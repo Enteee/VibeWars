@@ -9,7 +9,7 @@
  * near friend blue, foe red or nature green.
  */
 
-import { BIOME_TONES } from "../../arena-palette.js";
+import { ACT_DECK_STONE, ACT_TONES, BIOME_TONES, SLUSH, WATER_LOOK } from "../../arena-palette.js";
 import type { Material } from "./material.js";
 import { darker, lighter, mixTone } from "./tones.js";
 
@@ -113,7 +113,7 @@ export const SHARED = {
   wet: 0x171f1b,
   shallow: 0x2b545e,
   mid: 0x15323a,
-  deep: 0x0e2228,
+  deep: WATER_LOOK.deep.fill,
   foam: 0xb9d3d6,
   ripple: 0x78a4ab,
 } as const;
@@ -419,8 +419,8 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "lava-crust": {
     family: "lava",
     pattern: "slabs",
-    base: 0x2b2320,
-    secondary: [0x2b2320, 0x312824, 0x261f1c, 0x352b26],
+    base: ACT_TONES.volcanic.ground,
+    secondary: [ACT_TONES.volcanic.ground, 0x312824, 0x261f1c, 0x352b26],
     highlight: 0x4a3f3a,
     shadow: 0x1a1513,
     seam: 0x5a2c1c,
@@ -546,48 +546,48 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.4,
   }),
   // The Heroes' Ascent's acts (visual-style §1b): each lays its ground, rock and deck stone over the biome's.
-  "act-basalt-floor": stone(0x2b2320, {
+  "act-basalt-floor": stone(ACT_TONES.volcanic.ground, {
     seam: 0x15110f,
     wear: { ...STONE_WEAR, cracks: 0.5, moss: 0, warm: 0.2 },
     detailScale: 0.8,
   }),
-  "act-basalt-deck": stone(0x807b79, {
+  "act-basalt-deck": stone(ACT_DECK_STONE.volcanic, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
   }),
-  "underworld-slate": stone(0x1f2428, {
+  "underworld-slate": stone(ACT_TONES.underworld.ground, {
     wear: { ...STONE_WEAR, cracks: 0.45, moss: 0 },
     detailScale: 0.9,
   }),
-  "underworld-wall": stone(0x38424a, {
+  "underworld-wall": stone(ACT_TONES.underworld.rock, {
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, moss: 0 },
     detailScale: 0.8,
   }),
-  "underworld-deck": stone(0x747b80, {
+  "underworld-deck": stone(ACT_DECK_STONE.underworld, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
   }),
   /** Heavenly: the one pale floor; its cream slabs keep a low spread so bodies still part from it. */
-  "heavenly-marble": stone(0xe8dfc8, {
-    secondary: [0xe8dfc8, 0xeee6d2, 0xe0d6bd, 0xf2ebd8],
+  "heavenly-marble": stone(ACT_TONES.heavenly.ground, {
+    secondary: [ACT_TONES.heavenly.ground, 0xeee6d2, 0xe0d6bd, 0xf2ebd8],
     highlight: 0xfbf6ea,
-    shadow: 0xb9ad92,
+    shadow: ACT_TONES.heavenly.rock,
     seam: 0xa8997e,
-    face: 0xb0a58a,
+    face: ACT_DECK_STONE.heavenly,
     roughness: 0.05,
     wear: { ...DECK_WEAR, moss: 0, warm: 0.05 },
     detailScale: 1.5,
   }),
-  "heavenly-wall": stone(0xb9ad92, {
+  "heavenly-wall": stone(ACT_TONES.heavenly.rock, {
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, moss: 0 },
     detailScale: 0.9,
   }),
   /** Darker than its floor (Q292), the one deck that is; its lip is still the lightest line and its face the darkest. */
-  "heavenly-deck": stone(0xb0a58a, {
+  "heavenly-deck": stone(ACT_DECK_STONE.heavenly, {
     highlight: 0xfbf6ea,
     face: 0x8a7f68,
     edge: DECK_EDGE,
@@ -680,9 +680,9 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     base: SHARED.deep,
     secondary: [SHARED.shallow, SHARED.mid, SHARED.deep],
     highlight: SHARED.ripple,
-    shadow: 0x040c10,
+    shadow: WATER_LOOK.deep.ring,
     seam: SHARED.wet,
-    face: 0x040c10,
+    face: WATER_LOOK.deep.ring,
     roughness: 0.03,
     edge: { lit: 0.2, shade: 0.3, width: 1.4, lip: "round" },
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.5 },
@@ -758,10 +758,10 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   /** River ice: cracked plates, mid-grey so friend blue holds on it, with a wet sheen (docs/art/3072-frozen-crossing.md). */
   "river-ice": snow(BIOME_TONES.snow.ground, {
     pattern: "slabs",
-    secondary: [BIOME_TONES.snow.ground, 0x8a959b, 0x6b777e, 0x86929a],
-    highlight: 0xf2f8fc,
+    secondary: [BIOME_TONES.snow.ground, SLUSH.light, SLUSH.dark, 0x86929a],
+    highlight: SLUSH.sheen,
     shadow: 0x5a666c,
-    seam: 0x3a4248,
+    seam: SLUSH.halo,
     face: 0x4a5560,
     roughness: 0.05,
     edge: { lit: 0.18, shade: 0.12, width: 0.9, lip: "front" },
@@ -772,11 +772,11 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   /** Thaw slush: meltwater over dirty snow, grey-blue with a pale wet sheen and a little grit (SLUSH). */
   slush: snow(BIOME_TONES.snow.earth, {
     pattern: "trodden",
-    secondary: [BIOME_TONES.snow.earth, 0x87929a, 0x6b777e],
-    highlight: 0xf2f8fc,
-    shadow: 0x4a4238,
-    seam: 0x3a4248,
-    face: 0x4a4238,
+    secondary: [BIOME_TONES.snow.earth, darker(SLUSH.light, 0.03), SLUSH.dark],
+    highlight: SLUSH.sheen,
+    shadow: SLUSH.grit,
+    seam: SLUSH.halo,
+    face: SLUSH.grit,
     roughness: 0.06,
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.6 },
     detailScale: 1,
