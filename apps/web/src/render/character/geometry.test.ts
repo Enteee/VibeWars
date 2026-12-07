@@ -11,8 +11,8 @@ import {
   POC_POSES,
   POC_VIEWS,
 } from "./poc-dervish.js";
-import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
-import { drawCharacter, tint, type VectorContext } from "./vector-render.js";
+import { POC_FRAME, pocEmissive, pocPose, pocView } from "./poc-frames.js";
+import { GLOW, drawCharacter, tint, type VectorContext } from "./vector-render.js";
 
 /** A canvas that writes down every call a vector figure makes, and draws nothing. */
 class Recorder implements VectorContext {
@@ -66,11 +66,28 @@ class Recorder implements VectorContext {
       },
     };
   }
+  public createRadialGradient(
+    x0: number,
+    y0: number,
+    r0: number,
+    x1: number,
+    y1: number,
+    r1: number,
+  ): CanvasGradient {
+    const id = this.gradients;
+    this.gradients += 1;
+    this.calls.push(`radial ${String(id)} ${[x0, y0, r0, x1, y1, r1].join(" ")}`);
+    return {
+      addColorStop: (offset: number, colour: string) => {
+        this.calls.push(`stop ${String(id)} ${String(offset)} ${colour}`);
+      },
+    };
+  }
   public clearRect(): void {
     this.calls.push("clear");
   }
-  public rect(): void {
-    this.calls.push("rect");
+  public rect(x: number, y: number, width: number, height: number): void {
+    this.calls.push(`rect ${[x, y, width, height].join(" ")}`);
   }
   public clip(): void {
     this.calls.push("clip");
@@ -106,7 +123,13 @@ const TONES = { ...DERVISH_TONES, team: "#59c2ff" };
 
 function render(groups: readonly ShapeGroup[], scale: number, shadow = false): Recorder {
   const recorder = new Recorder();
-  drawCharacter(recorder, groups, TONES, { feetX: 0, feetY: 0, scale }, shadow);
+  drawCharacter(
+    recorder,
+    groups,
+    TONES,
+    { feetX: 0, feetY: 0, scale, frame: { x: -1000, y: -1000, width: 2000, height: 2000 } },
+    { shadow, emissive: null },
+  );
   return recorder;
 }
 
@@ -160,14 +183,25 @@ describe("drawCharacter", () => {
     expect(calls[firstFill + 1]).toBe("stroke 2 1");
   });
 
-  it("lights a cloth shape with a three-stop gradient and metal with a held band", () => {
+  it("lays every gradient lit end first: a surface over 16 stops, a rim over 2", () => {
     const { calls } = render(groups, 21);
-    const stops = new Map<string, number>();
+    const stops = new Map<string, number[]>();
     for (const call of calls.filter((each) => each.startsWith("stop"))) {
-      const id = call.split(" ")[1] ?? "";
-      stops.set(id, (stops.get(id) ?? 0) + 1);
+      const [, id = "", offset = ""] = call.split(" ");
+      stops.set(id, [...(stops.get(id) ?? []), Number(offset)]);
     }
-    expect(new Set(stops.values())).toEqual(new Set([3, 4]));
+    expect(stops.size).toBeGreaterThan(10);
+    for (const offsets of stops.values()) {
+      expect(offsets[0]).toBe(0);
+      expect([16, 2]).toContain(offsets.length);
+      expect(offsets.at(-1)).toBe(offsets.length === 16 ? 1 : 0.5);
+      expect([...offsets].sort((a, b) => a - b)).toEqual(offsets);
+    }
+  });
+
+  it("clips everything it draws to the frame first", () => {
+    const { calls } = render(groups, 21);
+    expect(calls.slice(1, 4)).toEqual(["begin", "rect -1000 -1000 2000 2000", "clip"]);
   });
 
   it("lays its contact shadow first, when asked", () => {
@@ -185,6 +219,7 @@ describe("drawCharacter", () => {
           depth: 0,
           path: path().move(0, 0).line(1, 0).line(1, 1).done(),
           fill: { material: "cloth", tone: "team" },
+          normal: "flat",
         },
       ],
     };
@@ -234,6 +269,33 @@ describe("pocView and pocPose", () => {
         expect(POC_FRAME.feetY - b.minY * 21 + 1).toBeLessThanOrEqual(POC_FRAME.height);
       }
     }
+  });
+
+  it("clips the magic's halo to the frame: drawn after the clip", () => {
+    const { calls } = render(assemble(DERVISH_POC, "front", "cast"), 21);
+    const halo = (2 * GLOW.reach * 21 * GLOW.rings) / GLOW.rings;
+    const clip = calls.indexOf("clip");
+    expect(clip).toBeGreaterThan(-1);
+    expect(clip).toBeLessThan(calls.findIndex((call) => call.startsWith(`stroke ${String(halo)}`)));
+  });
+
+  it("breathes the magic across the two breath frames, and nowhere else", () => {
+    expect(pocEmissive("breath-a")).toBe(0.45);
+    expect(pocEmissive("breath-b")).toBe(0.9);
+    expect(pocEmissive("cast")).toBeNull();
+    expect(pocEmissive("contact-a")).toBeNull();
+    const at = (emissive: number | null): string[] => {
+      const recorder = new Recorder();
+      drawCharacter(
+        recorder,
+        assemble(DERVISH_POC, "front", "cast"),
+        TONES,
+        { feetX: 0, feetY: 0, scale: 21, frame: { x: -100, y: -100, width: 200, height: 200 } },
+        { shadow: false, emissive },
+      );
+      return recorder.calls;
+    };
+    expect(at(pocEmissive("breath-b"))).not.toEqual(at(pocEmissive("breath-a")));
   });
 });
 

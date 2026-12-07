@@ -28,15 +28,34 @@ import { VIEW_SQUASH } from "../camera.js";
  * are the figure's own, resolved by the renderer's palette.
  */
 export type ToneId =
-  "team" | "cloth" | "lining" | "accent" | "skin" | "steel" | "wood" | "leather" | "ink" | "light";
+  | "team"
+  | "cloth"
+  | "lining"
+  | "accent"
+  | "skin"
+  | "steel"
+  | "wood"
+  | "leather"
+  | "bone"
+  | "magic"
+  | "ink"
+  | "light";
 
 /**
- * How a surface takes the light. The renderer turns a material into a
- * gradient along the light direction: cloth is soft, metal is hard and
- * bright, `flat` is a plain fill (for folds, shadows and highlights that
- * are authored as their own paths).
+ * How a surface takes the light (`materials/library.ts`): cloth is soft,
+ * metal is hard and bright, gold warm and bright, magic glows. `flat` is
+ * a plain fill, for folds, shadows and highlights that are authored as
+ * their own paths.
  */
-export type MaterialKind = "cloth" | "leather" | "metal" | "skin" | "wood" | "flat";
+export type MaterialKind =
+  "cloth" | "leather" | "metal" | "skin" | "wood" | "gold" | "bone" | "magic" | "flat";
+
+/**
+ * The surface a shape stands for, so the light can bend over it: a flat
+ * panel, a cylinder standing up (a sleeve, the robe), a dome (a head, a
+ * hand). `lighting.ts` shades by it.
+ */
+export type NormalHint = "flat" | "cylinder" | "dome";
 
 export interface MaterialRef {
   readonly material: MaterialKind;
@@ -61,6 +80,7 @@ export interface VectorShape {
   readonly stroke?: StrokeDefinition;
   /** Draw order inside the group: lower is drawn first. */
   readonly depth: number;
+  readonly normal: NormalHint;
   /** A named point another component attaches to. */
   readonly anchor?: string;
 }
@@ -119,21 +139,3 @@ export function mapGroup(
 export function discPath(cx: number, cy: number, r: number): PathCommand[] {
   return ellipsePath(cx, cy, r, r * VIEW_SQUASH);
 }
-
-/**
- * How each material turns into a gradient along the light: `lit` and
- * `dark` multiply the tone's lightness at the lit and the shaded end.
- * Metal is hard: a bright band near the lit end, then a quick fall to
- * dark. `flat` is a plain fill. The PoC's stylised model; the material
- * system proper is #4914.
- */
-export const MATERIAL_SHADING: Readonly<
-  Record<MaterialKind, { readonly lit: number; readonly dark: number; readonly hard: boolean }>
-> = {
-  cloth: { lit: 1.14, dark: 0.78, hard: false },
-  leather: { lit: 1.08, dark: 0.74, hard: false },
-  metal: { lit: 1.5, dark: 0.6, hard: true },
-  skin: { lit: 1.1, dark: 0.84, hard: false },
-  wood: { lit: 1.1, dark: 0.72, hard: false },
-  flat: { lit: 1, dark: 1, hard: false },
-};

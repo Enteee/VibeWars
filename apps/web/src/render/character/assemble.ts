@@ -95,6 +95,7 @@ export function assemble(
             path: deformPath(deformPath(carried, own.deform), posing.deform),
             fill: material(s.material ?? component.material),
             depth: s.depth,
+            normal: s.normal,
           };
         }),
       },

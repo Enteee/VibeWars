@@ -57,3 +57,20 @@ export function pocPose(pose: StackPose): PocPoseId {
       return "stand";
   }
 }
+
+/**
+ * How much the figure's magic glows in a stacker pose: it breathes
+ * across the two breath frames, so the pulse costs no frame of its own
+ * (#4914, materials.md "Magic"). Every other pose glows as its material
+ * does: null.
+ */
+export function pocEmissive(pose: StackPose): number | null {
+  switch (pose) {
+    case "breath-a":
+      return 0.45;
+    case "breath-b":
+      return 0.9;
+    default:
+      return null;
+  }
+}

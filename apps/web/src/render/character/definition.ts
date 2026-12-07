@@ -12,7 +12,7 @@ import type { WorldPoint } from "../camera.js";
 import type { PathCommand } from "../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "./anchors.js";
 import { mirrorAnchor } from "./anchors.js";
-import type { MaterialRef, ToneId } from "./geometry.js";
+import type { MaterialRef, NormalHint, ToneId } from "./geometry.js";
 import { DEFAULT_LAYER_ORDER, type LayerId } from "./layers.js";
 import { inDirection, type PoseTransform, type Transform } from "./transform.js";
 
@@ -59,6 +59,8 @@ export interface GeometryShape {
   readonly path: readonly PathCommand[];
   /** Draw order inside the component: lower is drawn first. */
   readonly depth: number;
+  /** The surface it stands for, which the light bends over. */
+  readonly normal: NormalHint;
   readonly material?: string;
 }
 

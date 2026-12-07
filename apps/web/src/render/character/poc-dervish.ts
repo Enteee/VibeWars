@@ -31,7 +31,7 @@ import {
   type MaterialDefinition,
   type VectorGeometry,
 } from "./definition.js";
-import { type MaterialRef, type ToneId, discPath } from "./geometry.js";
+import { type MaterialRef, type NormalHint, type ToneId, discPath } from "./geometry.js";
 import type { Transform } from "./transform.js";
 import { ellipsePath, mirrorX, path, translatePath, type PathCommand } from "../vector/path.js";
 
@@ -54,6 +54,8 @@ export const DERVISH_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = 
   steel: "#9aa0a8",
   wood: "#4a3220",
   leather: "#3a2a20",
+  bone: "#e8dcc0",
+  magic: "#a8f0c0",
   ink: "#08080a",
   light: "#fff4e0",
 };
@@ -117,14 +119,17 @@ const fold = (alpha: number): MaterialRef => ({ material: "flat", tone: "ink", a
 const ridge = (alpha: number): MaterialRef => ({ material: "flat", tone: "light", alpha });
 const flat = (tone: ToneId, alpha?: number): MaterialRef =>
   alpha === undefined ? { material: "flat", tone } : { material: "flat", tone, alpha };
+/** The cast's light: it glows, so shadow and occlusion leave it alone. */
+const magic = (alpha: number): MaterialRef => ({ material: "magic", tone: "magic", alpha });
 
 function shape(
   id: string,
   p: readonly PathCommand[],
   fill: MaterialRef,
   depth: number,
+  normal: NormalHint,
 ): GeometryShape {
-  return { id, path: p, material: material(fill), depth };
+  return { id, path: p, material: material(fill), depth, normal };
 }
 
 /** The shapes moved by (`dx`, `dy`). */
@@ -403,16 +408,40 @@ function skirt(): GeometryShape[] {
   const { waistY } = DERVISH_MEASURE;
   const low = HEM_Z + 0.12;
   return [
-    shape("bell", bellPath(), cloth("team"), 0),
-    shape("hem-band", bandPath(), cloth("accent"), 1),
+    shape("bell", bellPath(), cloth("team"), 0, "cylinder"),
+    shape("hem-band", bandPath(), cloth("accent"), 1, "cylinder"),
     // Folds hang from the waist and splay to the hem.
-    shape("fold-l", skirtSliver(-0.18, waistY - 0.02, -0.5, low, 0.09, -0.04), fold(0.2), 2),
-    shape("fold-r", skirtSliver(0.22, waistY - 0.02, 0.56, low, 0.09, 0.04), fold(0.2), 2),
-    shape("fold-ll", skirtSliver(-0.36, waistY - 0.04, -0.82, low, 0.08, -0.05), fold(0.26), 2),
-    shape("fold-rr", skirtSliver(0.34, waistY - 0.04, 0.84, low, 0.07, 0.05), fold(0.26), 2),
-    shape("ridge-l", skirtSliver(-0.3, waistY - 0.06, -0.7, low, 0.05, -0.03), ridge(0.18), 3),
-    shape("ridge-c", skirtSliver(0.04, waistY - 0.06, 0.2, low, 0.05, 0.0), ridge(0.14), 3),
-    shape("rim", bellRimPath(), ridge(0.28), 4),
+    shape(
+      "fold-l",
+      skirtSliver(-0.18, waistY - 0.02, -0.5, low, 0.09, -0.04),
+      fold(0.2),
+      2,
+      "flat",
+    ),
+    shape("fold-r", skirtSliver(0.22, waistY - 0.02, 0.56, low, 0.09, 0.04), fold(0.2), 2, "flat"),
+    shape(
+      "fold-ll",
+      skirtSliver(-0.36, waistY - 0.04, -0.82, low, 0.08, -0.05),
+      fold(0.26),
+      2,
+      "flat",
+    ),
+    shape(
+      "fold-rr",
+      skirtSliver(0.34, waistY - 0.04, 0.84, low, 0.07, 0.05),
+      fold(0.26),
+      2,
+      "flat",
+    ),
+    shape(
+      "ridge-l",
+      skirtSliver(-0.3, waistY - 0.06, -0.7, low, 0.05, -0.03),
+      ridge(0.18),
+      3,
+      "flat",
+    ),
+    shape("ridge-c", skirtSliver(0.04, waistY - 0.06, 0.2, low, 0.05, 0.0), ridge(0.14), 3, "flat"),
+    shape("rim", bellRimPath(), ridge(0.28), 4, "flat"),
   ];
 }
 
@@ -420,18 +449,20 @@ function skirt(): GeometryShape[] {
 function torso(): GeometryShape[] {
   const { waistY, shoulder, shoulderY } = DERVISH_MEASURE;
   return [
-    shape("body", torsoPath(shoulder, shoulder), cloth("team"), 0),
+    shape("body", torsoPath(shoulder, shoulder), cloth("team"), 0, "cylinder"),
     shape(
       "chest-ridge",
       chestSliver(-0.22, shoulderY - 0.1, -0.3, waistY + 0.12, 0.1, -0.05),
       ridge(0.16),
       1,
+      "flat",
     ),
     shape(
       "side-fold",
       chestSliver(0.3, shoulderY - 0.2, 0.36, waistY + 0.1, 0.1, 0.04),
       fold(0.18),
       1,
+      "flat",
     ),
   ];
 }
@@ -455,8 +486,14 @@ function sash(): GeometryShape[] {
     .close()
     .done();
   return [
-    shape("band", band, cloth("accent"), 0),
-    shape("band-shade", chestSliver(0.36, 1.68, -0.26, waistY + 0.04, 0.05, 0.02), fold(0.22), 1),
+    shape("band", band, cloth("accent"), 0, "cylinder"),
+    shape(
+      "band-shade",
+      chestSliver(0.36, 1.68, -0.26, waistY + 0.04, 0.05, 0.02),
+      fold(0.22),
+      1,
+      "flat",
+    ),
   ];
 }
 
@@ -482,11 +519,11 @@ function armDown(): GeometryShape[] {
     .done();
   const bracer = cuff(-0.74, 1.12, 1.02, 0.1);
   return [
-    shape("sleeve", sleeve, cloth("cloth"), 0),
-    shape("sleeve-fold", sliver(-0.62, 1.6, -0.84, 1.3, 0.05, -0.03), fold(0.22), 1),
-    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2),
-    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3),
-    shape("hand", discPath(-0.72, 0.92, 0.1), { material: "skin", tone: "skin" }, 4),
+    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
+    shape("sleeve-fold", sliver(-0.62, 1.6, -0.84, 1.3, 0.05, -0.03), fold(0.22), 1, "flat"),
+    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
+    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
+    shape("hand", discPath(-0.72, 0.92, 0.1), { material: "skin", tone: "skin" }, 4, "dome"),
   ];
 }
 
@@ -514,18 +551,18 @@ function armCasting(): GeometryShape[] {
     .close()
     .done();
   return [
-    shape("sleeve", sleeve, cloth("cloth"), 0),
-    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2),
-    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3),
-    shape("hand", discPath(0.36, 1.48, 0.1), { material: "skin", tone: "skin" }, 4),
+    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
+    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
+    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
+    shape("hand", discPath(0.36, 1.48, 0.1), { material: "skin", tone: "skin" }, 4, "dome"),
   ];
 }
 
 /** The cast's light over the open palm: no outline, it is not cloth. */
 function castLight(x: number, y: number): GeometryShape[] {
   return [
-    shape("glow", discPath(x, y, 0.22), flat("light", 0.35), 0),
-    shape("core", discPath(x, y, 0.11), flat("light", 0.8), 1),
+    shape("glow", discPath(x, y, 0.22), magic(0.35), 0, "dome"),
+    shape("core", discPath(x, y, 0.11), magic(0.8), 1, "dome"),
   ];
 }
 
@@ -566,33 +603,49 @@ function hood(back: boolean): GeometryShape[] {
     .close()
     .done();
   const shapes: GeometryShape[] = [
-    shape("mantle", mantlePath(), cloth("cloth"), 0),
+    shape("mantle", mantlePath(), cloth("cloth"), 0, "cylinder"),
     shape(
       "mantle-fold",
       sliver(-0.3, shoulderY + 0.1, -0.08, mantleEdge(-0.08) + 0.06, 0.05, -0.02),
       fold(0.24),
       1,
+      "flat",
     ),
-    shape("dome", dome, cloth("cloth"), 2),
-    shape("crown", crown, ridge(0.22), 3),
+    shape("dome", dome, cloth("cloth"), 2, "dome"),
+    shape("crown", crown, ridge(0.22), 3, "flat"),
     // Folds down the back of the cowl, from the peak.
-    shape("peak-fold", sliver(PEAK.x + 0.02, PEAK.y - 0.04, 0.4, 1.86, 0.06, 0.08), fold(0.22), 3),
+    shape(
+      "peak-fold",
+      sliver(PEAK.x + 0.02, PEAK.y - 0.04, 0.4, 1.86, 0.06, 0.08),
+      fold(0.22),
+      3,
+      "flat",
+    ),
     shape(
       "peak-ridge",
       sliver(PEAK.x - 0.06, PEAK.y - 0.06, -0.36, 2.0, 0.07, -0.08),
       ridge(0.2),
       3,
+      "flat",
     ),
   ];
   if (back) {
     const nape = onFront(0, z, r).y + 0.06;
-    shapes.push(shape("seam", sliver(PEAK.x, PEAK.y - 0.1, -0.02, nape, 0.03, 0.0), fold(0.3), 4));
+    shapes.push(
+      shape("seam", sliver(PEAK.x, PEAK.y - 0.1, -0.02, nape, 0.03, 0.0), fold(0.3), 4, "flat"),
+    );
   } else {
     // The face is at the front of the cowl, nearer the camera: it drops.
     const front = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, -FACE_DROP);
     shapes.push(
-      shape("opening", front(opening), flat("lining"), 4),
-      shape("face", front(ellipsePath(0, 1.92, 0.2, 0.17)), { material: "skin", tone: "skin" }, 5),
+      shape("opening", front(opening), flat("lining"), 4, "flat"),
+      shape(
+        "face",
+        front(ellipsePath(0, 1.92, 0.2, 0.17)),
+        { material: "skin", tone: "skin" },
+        5,
+        "dome",
+      ),
       // The brow's shadow: the eyes are dark under the cowl.
       shape(
         "brow",
@@ -606,6 +659,7 @@ function hood(back: boolean): GeometryShape[] {
         ),
         fold(0.5),
         6,
+        "flat",
       ),
       // The lit edge of the opening, upper left.
       shape(
@@ -620,6 +674,7 @@ function hood(back: boolean): GeometryShape[] {
         ),
         ridge(0.35),
         7,
+        "flat",
       ),
     );
   }
@@ -646,7 +701,7 @@ function cape(back: boolean): GeometryShape[] {
       .done(),
     CLOSE,
   );
-  const shapes: GeometryShape[] = [shape("cloak", cloak, cloth("team", 0.88), 0)];
+  const shapes: GeometryShape[] = [shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder")];
   if (back) {
     // Folds run down the cape to its hem, bending with the back.
     const hemAt = (x: number): number => onFront(x, z + 0.06, r).y;
@@ -656,18 +711,21 @@ function cape(back: boolean): GeometryShape[] {
         sliver(-0.3, shoulderY - 0.1, -0.46, hemAt(-0.46), 0.08, -0.03),
         fold(0.22),
         1,
+        "flat",
       ),
       shape(
         "cape-fold-r",
         sliver(0.26, shoulderY - 0.1, 0.4, hemAt(0.4), 0.08, 0.03),
         fold(0.22),
         1,
+        "flat",
       ),
       shape(
         "cape-ridge",
         sliver(-0.06, shoulderY - 0.14, 0.0, hemAt(0), 0.08, -0.02),
         ridge(0.14),
         1,
+        "flat",
       ),
       // The lining shows along the bottom edge.
       shape(
@@ -683,6 +741,7 @@ function cape(back: boolean): GeometryShape[] {
         ),
         cloth("cloth"),
         2,
+        "flat",
       ),
     );
   }
@@ -737,11 +796,11 @@ function scythe(): GeometryShape[] {
     [-0.56, 0, 2.7],
   ]);
   return [
-    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0),
-    shape("grip", grip, { material: "leather", tone: "leather" }, 1),
-    shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2),
-    shape("blade", blade, { material: "metal", tone: "steel" }, 3),
-    shape("edge", edge, ridge(0.55), 4),
+    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0, "cylinder"),
+    shape("grip", grip, { material: "leather", tone: "leather" }, 1, "cylinder"),
+    shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2, "cylinder"),
+    shape("blade", blade, { material: "metal", tone: "steel" }, 3, "flat"),
+    shape("edge", edge, ridge(0.55), 4, "flat"),
   ];
 }
 
@@ -763,10 +822,16 @@ function armRaised(raise: number): GeometryShape[] {
     .done();
   const bracer = cuff(-0.74, 1.26 + raise * 0.4, 1.16 + raise * 0.4, 0.09);
   return [
-    shape("sleeve", sleeve, cloth("cloth"), 0),
-    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2),
-    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3),
-    shape("hand", discPath(-0.74, 0.92 + raise, 0.1), { material: "skin", tone: "skin" }, 4),
+    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
+    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
+    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
+    shape(
+      "hand",
+      discPath(-0.74, 0.92 + raise, 0.1),
+      { material: "skin", tone: "skin" },
+      4,
+      "dome",
+    ),
   ];
 }
 
@@ -798,8 +863,14 @@ function sideCape(): GeometryShape[] {
     CLOSE,
   );
   return [
-    shape("cloak", cloak, cloth("team", 0.88), 0),
-    shape("cape-fold", sliver(-0.3, shoulderY - 0.1, -0.7, 0.4, 0.08, -0.04), fold(0.22), 1),
+    shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder"),
+    shape(
+      "cape-fold",
+      sliver(-0.3, shoulderY - 0.1, -0.7, 0.4, 0.08, -0.04),
+      fold(0.22),
+      1,
+      "flat",
+    ),
   ];
 }
 
@@ -807,25 +878,44 @@ function sideSkirt(): GeometryShape[] {
   const { waistY } = DERVISH_MEASURE;
   const low = HEM_Z + 0.12;
   return [
-    shape("bell", bellPath(), cloth("team"), 0),
-    shape("hem-band", bandPath(), cloth("accent"), 1),
-    shape("fold-a", skirtSliver(-0.14, waistY - 0.02, -0.46, low, 0.09, -0.04), fold(0.2), 2),
-    shape("fold-b", skirtSliver(-0.3, waistY - 0.04, -0.74, low, 0.08, -0.05), fold(0.26), 2),
-    shape("fold-c", skirtSliver(0.26, waistY - 0.04, 0.68, low, 0.08, 0.04), fold(0.2), 2),
-    shape("ridge", skirtSliver(-0.22, waistY - 0.06, -0.6, low, 0.05, -0.03), ridge(0.18), 3),
-    shape("rim", bellRimPath(), ridge(0.28), 4),
+    shape("bell", bellPath(), cloth("team"), 0, "cylinder"),
+    shape("hem-band", bandPath(), cloth("accent"), 1, "cylinder"),
+    shape(
+      "fold-a",
+      skirtSliver(-0.14, waistY - 0.02, -0.46, low, 0.09, -0.04),
+      fold(0.2),
+      2,
+      "flat",
+    ),
+    shape(
+      "fold-b",
+      skirtSliver(-0.3, waistY - 0.04, -0.74, low, 0.08, -0.05),
+      fold(0.26),
+      2,
+      "flat",
+    ),
+    shape("fold-c", skirtSliver(0.26, waistY - 0.04, 0.68, low, 0.08, 0.04), fold(0.2), 2, "flat"),
+    shape(
+      "ridge",
+      skirtSliver(-0.22, waistY - 0.06, -0.6, low, 0.05, -0.03),
+      ridge(0.18),
+      3,
+      "flat",
+    ),
+    shape("rim", bellRimPath(), ridge(0.28), 4, "flat"),
   ];
 }
 
 function sideTorso(): GeometryShape[] {
   const { waistY, shoulderY } = DERVISH_MEASURE;
   return [
-    shape("body", torsoPath(0.6, 0.56), cloth("team"), 0),
+    shape("body", torsoPath(0.6, 0.56), cloth("team"), 0, "cylinder"),
     shape(
       "chest-ridge",
       chestSliver(-0.2, shoulderY - 0.12, -0.28, waistY + 0.12, 0.1, -0.04),
       ridge(0.16),
       1,
+      "flat",
     ),
   ];
 }
@@ -863,13 +953,13 @@ function sideHood(): GeometryShape[] {
     .close()
     .done();
   return [
-    shape("mantle", mantlePath(), cloth("cloth"), 0),
-    shape("dome", dome, cloth("cloth"), 1),
-    shape("peak-fold", sliver(-0.36, PEAK.y - 0.04, -0.5, 1.9, 0.06, -0.06), fold(0.22), 2),
-    shape("peak-ridge", sliver(-0.12, PEAK.y - 0.02, 0.1, 2.1, 0.07, 0.02), ridge(0.2), 2),
-    shape("opening", opening, flat("lining"), 3),
-    shape("face", face, { material: "skin", tone: "skin" }, 4),
-    shape("brow", brow, fold(0.5), 5),
+    shape("mantle", mantlePath(), cloth("cloth"), 0, "cylinder"),
+    shape("dome", dome, cloth("cloth"), 1, "dome"),
+    shape("peak-fold", sliver(-0.36, PEAK.y - 0.04, -0.5, 1.9, 0.06, -0.06), fold(0.22), 2, "flat"),
+    shape("peak-ridge", sliver(-0.12, PEAK.y - 0.02, 0.1, 2.1, 0.07, 0.02), ridge(0.2), 2, "flat"),
+    shape("opening", opening, flat("lining"), 3, "flat"),
+    shape("face", face, { material: "skin", tone: "skin" }, 4, "dome"),
+    shape("brow", brow, fold(0.5), 5, "flat"),
   ];
 }
 
@@ -891,11 +981,11 @@ function sideArm(raise: number): GeometryShape[] {
   const bracer = cuff(0.315, 1.16, 1.02, 0.11);
   const up = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, raise);
   const shapes = [
-    shape("sleeve", sleeve, cloth("cloth"), 0),
-    shape("sleeve-fold", sliver(0.16, 1.62, 0.4, 1.32, 0.05, 0.03), fold(0.22), 1),
-    shape("forearm", up(forearm), { material: "skin", tone: "skin" }, 2),
-    shape("bracer", up(bracer), { material: "leather", tone: "leather" }, 3),
-    shape("hand", up(discPath(0.32, 0.92, 0.1)), { material: "skin", tone: "skin" }, 4),
+    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
+    shape("sleeve-fold", sliver(0.16, 1.62, 0.4, 1.32, 0.05, 0.03), fold(0.22), 1, "flat"),
+    shape("forearm", up(forearm), { material: "skin", tone: "skin" }, 2, "cylinder"),
+    shape("bracer", up(bracer), { material: "leather", tone: "leather" }, 3, "cylinder"),
+    shape("hand", up(discPath(0.32, 0.92, 0.1)), { material: "skin", tone: "skin" }, 4, "dome"),
   ];
   return moved(shapes, 0, -NEAR_ARM);
 }
@@ -943,11 +1033,11 @@ function sideScythe(): GeometryShape[] {
     [0.4, 0, 2.72],
   ]);
   const shapes = [
-    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0),
-    shape("grip", grip, { material: "leather", tone: "leather" }, 1),
-    shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2),
-    shape("blade", blade, { material: "metal", tone: "steel" }, 3),
-    shape("edge", edge, ridge(0.55), 4),
+    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0, "cylinder"),
+    shape("grip", grip, { material: "leather", tone: "leather" }, 1, "cylinder"),
+    shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2, "cylinder"),
+    shape("blade", blade, { material: "metal", tone: "steel" }, 3, "flat"),
+    shape("edge", edge, ridge(0.55), 4, "flat"),
   ];
   return moved(shapes, 0, -NEAR_ARM);
 }
@@ -1023,8 +1113,8 @@ const COMPONENTS: readonly CharacterComponent[] = [
     id: "belt",
     slot: "belt",
     geometry: turning(
-      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0)],
-      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0)],
+      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0, "cylinder")],
+      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0, "cylinder")],
     ),
     material: material({ material: "leather", tone: "leather" }),
     anchor: "waist",
@@ -1103,11 +1193,11 @@ const COMPONENTS: readonly CharacterComponent[] = [
     layer: "weapon",
   },
   {
-    // The cast's light over the open palm: flat, so it draws no outline.
+    // The cast's light over the open palm: magic, so it draws no outline.
     id: "cast-light",
     slot: "decoration",
     geometry: turning(castLight(0.36, 1.6), castLight(0.72, 1.28 - NEAR_ARM)),
-    material: material(flat("light", 0.8)),
+    material: material(magic(0.8)),
     anchor: "hand-l",
     depth: 0,
     layer: "foreground",

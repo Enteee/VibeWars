@@ -24,6 +24,7 @@ const square: GeometryShape = {
     { op: "close" },
   ],
   depth: 0,
+  normal: "flat",
 };
 
 /** A part drawn round the screen point `x`, `y`. */
@@ -194,6 +195,7 @@ describe("assemble", () => {
       id: `wrap-${String(z)}`,
       path: ring(0, z, r),
       depth: z,
+      normal: "cylinder",
     });
     const turban: CharacterComponent = {
       id: "turban",
