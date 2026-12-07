@@ -11,13 +11,13 @@ import {
   between,
   blobPath,
   boxOfPoints,
+  distanceToOutline,
   ellipsePath,
   insidePolygon,
   polygonPath,
   path,
   polylinePath,
   slabPoints,
-  smoothPath,
   translatePath,
   type Box,
   type Path,
@@ -397,7 +397,8 @@ export function slabFloor(
 /**
  * Packed dirt inside `outline` (research.md element 2): clay with
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch
- * thinning out with tufts, its edge wandering into the floor round it.
+ * thinning out with tufts. Its edge is the outline: where it meets the
+ * floor round it, that floor's transition band (#4928) breaks it.
  */
 export function dirtFloor(
   out: Placed[],
@@ -405,31 +406,38 @@ export function dirtFloor(
   material: Material,
   random: Random,
 ): void {
-  const edge = smoothPath(wanderingOutline(outline, 30, 9, random), true);
+  const edge = polygonPath(outline);
   const box = boxOfPoints(outline);
   const [w, h] = [box.right - box.left, box.bottom - box.top];
   const inner: Placed[] = [];
   const add: Placed[] = [];
   put(add, fill(edge, material.base));
+  // Its patches fade out toward the edge, each over its own depth, so the
+  // plain rim runs on into the transition band round it with no line where
+  // the texture stops.
+  const fade = (at: Point, rx: number): number =>
+    Math.max(0, Math.min(1, (distanceToOutline(at, outline) - rx) / between(random, 24, 60))) ** 2;
   for (let i = 0; i < (w * h) / 900; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
+    const rx = between(random, 14, 36);
     put(
       inner,
       fill(
-        blobPath(at, between(random, 14, 36), between(random, 8, 20), random, 8, 0.4),
+        blobPath(at, rx, between(random, 8, 20), random, 8, 0.4),
         random() < 0.5 ? material.highlight : material.shadow,
-        0.65,
+        0.65 * fade(at, rx),
       ),
     );
   }
   for (let i = 0; i < (w * h) / 4000; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
+    const rx = between(random, 6, 14);
     put(
       inner,
       fill(
-        blobPath(at, between(random, 6, 14), between(random, 2.5, 5.5), random, 7, 0.4),
+        blobPath(at, rx, between(random, 2.5, 5.5), random, 7, 0.4),
         material.shadow,
-        0.5,
+        0.5 * fade(at, rx),
       ),
     );
   }

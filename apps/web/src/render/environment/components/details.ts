@@ -65,3 +65,32 @@ export function crack(
   put(out, stroke(translatePath(line, 0.7, 0.7), light, 0.8, 0.35), true);
   put(out, stroke(line, dark, 0.9), true);
 }
+
+/** Rubble: a heap of fallen stones, the big ones at its back, on one contact shadow. */
+export function rubble(
+  out: Placed[],
+  at: Point,
+  scale: number,
+  random: Random,
+  tone: number,
+): void {
+  put(
+    out,
+    fill(ellipsePath(at.x + 2, at.y + 2, 11 * scale, 4.5 * scale), SHARED.shadow, 0.35),
+    true,
+  );
+  const n = 4 + Math.floor(random() * 4);
+  for (let i = 0; i < n; i += 1) {
+    const t = i / n;
+    pebble(
+      out,
+      {
+        x: at.x + (random() - 0.5) * 16 * scale,
+        y: at.y - (1 - t) * 3 * scale + (random() - 0.5) * 4 * scale,
+      },
+      between(random, 1.8, 4.2) * scale * (1.3 - t * 0.6),
+      random,
+      random() < 0.3 ? darker(tone, 0.15) : tone,
+    );
+  }
+}

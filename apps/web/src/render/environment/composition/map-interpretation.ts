@@ -49,15 +49,6 @@ export interface FloorRegion {
   readonly source: "ground" | "paving" | "deck";
 }
 
-/** Where a paving meets the floor round it: the softer one laps over the harder. */
-export interface MaterialBoundary {
-  readonly floor: string;
-  readonly layer: number;
-  readonly outline: readonly Point[];
-  readonly inner: MaterialId;
-  readonly outer: MaterialId;
-}
-
 /** One side of a wall: its top edge, and the face that falls from it. */
 export interface WallSegment {
   readonly from: Point;
@@ -183,7 +174,6 @@ export interface EnvironmentScene {
   /** The sun's shadow per unit of height: zero for a map without a sun. */
   readonly shadowPerHeight: Point;
   readonly floors: readonly FloorRegion[];
-  readonly boundaries: readonly MaterialBoundary[];
   readonly walls: readonly WallPiece[];
   readonly decks: readonly DeckPlatform[];
   readonly stairs: readonly Stair[];
@@ -492,19 +482,6 @@ export function interpretMap(map: MapData): EnvironmentScene {
       source: "deck",
     })),
   ];
-  const floorUnder = (layer: number): MaterialId =>
-    layer === ground
-      ? groundMaterial(map)
-      : (decks.find((deck) => deck.layer === layer)?.material ?? groundMaterial(map));
-  const boundaries = floors
-    .filter(({ source }) => source === "paving")
-    .map((floor): MaterialBoundary => ({
-      floor: floor.id,
-      layer: floor.layer,
-      outline: floor.outline,
-      inner: floor.material,
-      outer: floorUnder(floor.layer),
-    }));
 
   const water = (map.water ?? []).map((body): WaterRegion => {
     checkLayer(body.layer, `water ${body.id}`);
@@ -558,7 +535,6 @@ export function interpretMap(map: MapData): EnvironmentScene {
     outline,
     shadowPerHeight: perHeight,
     floors,
-    boundaries,
     walls,
     decks,
     stairs,
