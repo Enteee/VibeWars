@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   bakeCoverMask,
   COVER_CELL,
+  crackCover,
   bakeNatural,
   bakeTile,
   noiseP,
@@ -11,7 +12,7 @@ import {
   type TilePixels,
 } from "./bake-tile.js";
 import { mapVariant } from "./map-variant.js";
-import { NATURAL, TILE, material } from "./materials.js";
+import { NATURAL, TILE, material, type Material } from "./materials.js";
 
 /** The study's lit floor p95 luminance per biome (docs/art/texture-pack-study.md, Readability). */
 const STUDY_P95: Record<Biome, number> = {
@@ -240,5 +241,69 @@ describe("bakeCoverMask (#4309)", () => {
         map.id,
       ).toBe(true);
     }
+  });
+});
+
+describe("crackCover (#4903)", () => {
+  /** The texels at least half covered by a crack, over one tile of `m`. */
+  function crackMask(m: Material): boolean[] {
+    return Array.from({ length: TILE * TILE }, (_, i) => {
+      const u = ((i % TILE) + 0.5) / TILE;
+      const v = (Math.floor(i / TILE) + 0.5) / TILE;
+      return crackCover(m.seed, m.cracks ?? 0, u, v) >= 0.5;
+    });
+  }
+
+  /** The sizes of `mask`'s 8-connected runs, joined across the seam as the tile repeats. */
+  function runs(mask: readonly boolean[]): number[] {
+    const seen = new Set<number>();
+    const sizes: number[] = [];
+    mask.forEach((cracked, start) => {
+      if (!cracked || seen.has(start)) {
+        return;
+      }
+      seen.add(start);
+      const stack = [start];
+      let size = 0;
+      for (let at = stack.pop(); at !== undefined; at = stack.pop()) {
+        size++;
+        for (const dy of [-1, 0, 1]) {
+          for (const dx of [-1, 0, 1]) {
+            const x = ((((at % TILE) + dx) % TILE) + TILE) % TILE;
+            const y = (((Math.floor(at / TILE) + dy) % TILE) + TILE) % TILE;
+            const next = y * TILE + x;
+            if (mask[next] === true && !seen.has(next)) {
+              seen.add(next);
+              stack.push(next);
+            }
+          }
+        }
+      }
+      sizes.push(size);
+    });
+    return sizes;
+  }
+
+  it("draws cracks as lines, not dashes: few crack texels lie in specks of 3 or fewer", () => {
+    // The hard cut it replaced left up to 37% of a tile's crack in specks.
+    let checked = 0;
+    for (const biome of BIOMES) {
+      for (const slot of ["floor", "top", "face"] as const) {
+        const m = material(biome, slot, mapVariant(`${biome}-test`), null);
+        const sizes = runs(crackMask(m));
+        const total = sizes.reduce((sum, size) => sum + size, 0);
+        if (total === 0) {
+          continue;
+        }
+        checked++;
+        const specks = sizes.filter((size) => size <= 3).reduce((sum, size) => sum + size, 0);
+        expect(specks / total, `${biome} ${slot}`).toBeLessThan(0.1);
+      }
+    }
+    expect(checked).toBeGreaterThan(10);
+  });
+
+  it("covers nothing on a material without cracks", () => {
+    expect(crackCover(7, 0, 0.3, 0.6)).toBe(0);
   });
 });
