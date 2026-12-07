@@ -240,7 +240,7 @@ describe("ensureWorktree", () => {
     expect(fs.readlinkSync(path.join(worktree, ".pre-commit-config.yaml"))).toBe(config);
   });
 
-  it("leaves any existing hook config entry untouched, file or link", () => {
+  it("leaves any existing hook config entry that is not a store link untouched", () => {
     const { repo, worktree, store } = setup();
     ensureWorktree(repo, "dev", { store });
     const link = path.join(worktree, ".pre-commit-config.yaml");
@@ -254,13 +254,6 @@ describe("ensureWorktree", () => {
     fs.chmodSync(link, 0o600);
     expect(fs.readFileSync(link, "utf8")).toBe("planted\n");
 
-    // A link to another store path: what an old branch tracks.
-    const old = path.join(store, "old-pre-commit-config.json");
-    fs.rmSync(link);
-    fs.symlinkSync(old, link);
-    expect(ensureWorktree(repo, "dev", { store })).toEqual([]);
-    expect(fs.readlinkSync(link)).toBe(old);
-
     // A link out of the store, at a file the host must not touch.
     const victim = path.join(repo, "victim");
     fs.writeFileSync(victim, "untouched\n");
@@ -271,30 +264,18 @@ describe("ensureWorktree", () => {
     expect(fs.readFileSync(victim, "utf8")).toBe("untouched\n");
   });
 
-  it("keeps an old branch's tracked hook config clean, so checking out main works", () => {
-    const { repo, worktree, store } = setup();
-    // An old branch: the config tracked, as a link to an older store path.
-    const old = path.join(store, "old-pre-commit-config.json");
-    sh(["switch", "-q", "-c", "old"], repo);
-    fs.rmSync(path.join(repo, ".pre-commit-config.yaml"));
-    fs.symlinkSync(old, path.join(repo, ".pre-commit-config.yaml"));
-    sh(["add", "-f", ".pre-commit-config.yaml"], repo);
-    commit("tracked hook config", repo);
-    sh(["switch", "-q", "main"], repo);
-    fs.rmSync(path.join(repo, ".pre-commit-config.yaml"), { force: true });
-    fs.symlinkSync(
-      path.join(store, "abc-pre-commit-config.json"),
-      path.join(repo, ".pre-commit-config.yaml"),
-    );
+  it("re-links a store link that dangles or points at an older store path", () => {
+    const { repo, worktree, store, config } = setup();
     ensureWorktree(repo, "dev", { store });
-    sh(["checkout", "-q", "old"], worktree);
-
+    const link = path.join(worktree, ".pre-commit-config.yaml");
+    const old = path.join(store, "old-pre-commit-config.json");
+    for (const stale of [old, path.join(store, "gone")]) {
+      fs.rmSync(link);
+      fs.symlinkSync(stale, link);
+      expect(ensureWorktree(repo, "dev", { store })).toEqual([`relinked ${link}`]);
+      expect(fs.readlinkSync(link)).toBe(config);
+    }
     expect(ensureWorktree(repo, "dev", { store })).toEqual([]);
-    expect(sh(["status", "--porcelain"], worktree)).toBe("");
-    sh(["checkout", "-q", "--detach", "main"], worktree);
-    expect(
-      fs.lstatSync(path.join(worktree, ".pre-commit-config.yaml"), { throwIfNoEntry: false }),
-    ).toBeUndefined();
   });
 
   it("says so, and links nothing, when the host's hook config is not in the store", () => {

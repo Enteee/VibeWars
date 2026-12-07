@@ -113,25 +113,26 @@ const NIX_STORE = "/nix/store/";
  * devenv's `config.git-hooks.configFile` names (claude-bot passes it, so it
  * does not hang on `devenv shell` having linked the host's own copy, which
  * untracking it in #283 deleted); without one, to the store path the host's
- * `<repo>/.pre-commit-config.yaml` resolves to. Only when nothing is at that
- * path.
+ * `<repo>/.pre-commit-config.yaml` resolves to.
  *
- * Anything already there is left alone, unread and unfollowed. On a branch
- * from before #283 the file is still tracked, and retargeting it would dirty
- * the worktree, so that checking out main aborts. A stale link costs that
- * agent its local hooks until it deletes the entry. CI's `git hooks` job is
- * the gate either way. Never throws: a jail without hooks still starts.
+ * What is already there decides: nothing, link it. A symlink into the store
+ * that is not the current target, or that no longer resolves (the host's
+ * shell was re-evaluated and the old path collected), is replaced. Anything
+ * else, a file, a directory or a link out of the store, is left alone,
+ * unread and unfollowed: only a link provably ours is ever replaced. Never
+ * throws: a jail without hooks still starts.
  *
  * @param {string} repo
  * @param {string} worktree
  * @param {string} store
  * @param {string | undefined} hookConfig
- * @returns {string | null} what was done, or null if something is already there
+ * @returns {string | null} what was done, or null if nothing needed doing
  */
 function linkHookConfig(repo, worktree, store, hookConfig) {
   const name = ".pre-commit-config.yaml";
   const link = path.join(worktree, name);
-  if (fs.lstatSync(link, { throwIfNoEntry: false }) !== undefined) {
+  const existing = fs.lstatSync(link, { throwIfNoEntry: false });
+  if (existing !== undefined && !existing.isSymbolicLink()) {
     return null;
   }
   /** @type {string} */
@@ -141,12 +142,23 @@ function linkHookConfig(repo, worktree, store, hookConfig) {
   } catch {
     target = "";
   }
+  let relinked = false;
+  if (existing !== undefined) {
+    const current = fs.readlinkSync(link);
+    if (!current.startsWith(store) || current === target) {
+      return null;
+    }
+    relinked = true;
+  }
   if (!target.startsWith(store)) {
     return `no ${hookConfig ?? path.join(repo, name)} in ${store} (has devenv shell run?); git hooks will not run in ${worktree}`;
   }
   try {
+    if (relinked) {
+      fs.unlinkSync(link);
+    }
     fs.symlinkSync(target, link);
-    return `linked ${link}`;
+    return `${relinked ? "relinked" : "linked"} ${link}`;
   } catch (error) {
     return `could not link ${link}: ${error instanceof Error ? error.message : String(error)}`;
   }
