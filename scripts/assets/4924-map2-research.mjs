@@ -728,6 +728,9 @@ function thickWall(x, y, w, h, R) {
     s += `<ellipse cx="${f(x1 - 6 + (R() - 0.5) * 8)}" cy="${f(y0 + 2 + i * 9)}" rx="2.6" ry="1.6" fill="${i % 2 ? P.plant : P.plantLit}" transform="rotate(${f(R() * 90)} ${f(x1 - 6)} ${f(y0 + 2 + i * 9)})"/>`;
   }
   s += fern(x0 + 30, y0 + T + H + 14, 11, R);
+  s += vine(x0 + 70, y0 - 4, Math.PI / 2, 64, R);
+  s += fern(x1 - T - 14, y0 + T + H + 10, 9, R);
+  s += fern(x1 + 12, armBottom + 6, 10, R);
   s += grain(x, y, w, h, 0.3, 0.1);
   return s;
 }
@@ -810,6 +813,15 @@ function ruinedWall(x, y, w, h, R) {
   for (let i = 0; i < 6; i++) {
     s += `<path d="${blob(x0 + 4 + R() * 70, y0 + T + H - 3 - R() * 6, 4 + R() * 6, 2.2 + R() * 2, R, 7, 0.4)}" fill="${P.moss}" opacity="0.65"/>`;
     s += `<path d="${blob(x0 + R() * 60, y0 + 2 + R() * 6, 5 + R() * 6, 2 + R() * 2, R, 7, 0.4)}" fill="${P.moss}" opacity="0.6"/>`;
+  }
+  // overgrowth: a vine over the break and down the face, a fern at the foot, rosettes and
+  // tufts rooted in the bare foundation's joints
+  s += vine(x0 + 40, y0 - 2, Math.PI / 2, 54, R);
+  s += vine(x0 + 72, y0 + 4, Math.PI * 0.62, 30, R);
+  s += fern(x0 + 14, y0 + T + H + 12, 9, R);
+  for (let i = 0; i < 6; i++) {
+    s += rosette(x0 + 120 + R() * (foundW - 150), fy + 6 + R() * (fh - 14), 3.5 + R() * 2.5, R);
+    s += tuft(x0 + 110 + R() * (foundW - 130), fy + 4 + R() * (fh - 10), 3 + R() * 2, R);
   }
   // rubble: a fallen block and stones, denser near the break, SE of it (where they rolled)
   const bx = x0 + 104,
@@ -935,6 +947,12 @@ function deckStair(x, y, w, h, R) {
       s += `<path d="${blob(stairX + 3 + R() * 8, ty + treadH - 3, 3 + R() * 3, 1.6, R, 6, 0.4)}" fill="${P.moss}" opacity="0.6"/>`;
     }
   }
+  // overgrowth: a vine over the edge and down the face, a root that found its way down, ferns
+  // at the foot in the face's shade
+  s += vine(x + w * 0.15, deckBottom - 10, Math.PI / 2, 50, R);
+  s += hangingRoot(x + w * 0.82, deckBottom - 6, H + 8, R);
+  s += fern(x + w * 0.08, deckBottom + H + 14, 10, R);
+  s += fern(x + w * 0.93, deckBottom + H + 12, 11, R);
   // cheek walls: low kerbs each side, with their own lip, face and shadow
   for (const kx of [stairX - 9, stairX + stairW]) {
     const kd = `M${f(kx)} ${f(deckBottom)} h9 v${f(treads * treadH)} h-9 Z`;
@@ -1068,7 +1086,8 @@ function bush(x, y, r, R) {
 
 /**
  * 7. Nature components on the jungle floor: a boulder, a root from a trunk, two ferns and a bush,
- * each with a designed silhouette, grouped as they would grow (the fern in the boulder's lee).
+ * each with a designed silhouette, grouped as they would grow (the fern in the boulder's lee),
+ * on ground cover (rosettes, tufts, darker patches).
  *
  * @param {number} x
  * @param {number} y
@@ -1079,6 +1098,7 @@ function bush(x, y, r, R) {
 function nature(x, y, w, h, R) {
   let s = groundBed(x, y, w, h, R);
   s += `<path d="${blob(x + w * 0.5, y + h * 0.5, w * 0.3, h * 0.3, R, 10, 0.3)}" fill="${P.earth}" opacity="0.35"/>`;
+  s += undergrowth(x, y, w, h, R, () => 0.75);
   s += root(x + w * 0.17, y + h * 0.3, R);
   s += boulder(x + w * 0.5, y + h * 0.42, 18, R, 16);
   s += fern(x + w * 0.5 + 30, y + h * 0.42 + 14, 13, R);
@@ -1091,6 +1111,212 @@ function nature(x, y, w, h, R) {
     s += pebble(x + 8 + R() * (w - 16), y + 8 + R() * (h - 16), 1.5 + R() * 1.5, R, P.rock);
   }
   s += grain(x, y, w, h, 0.3, 0.1);
+  return s;
+}
+
+// ------------------------------------------------------------- vegetation
+// The jungle pass: what grows on the dirt and into the ruins. Large forms first (patches, the
+// canopy), clumps after, single blades last (§14.3). Everything stays olive and low chroma, so
+// the nature green of a skill and the team hues stay the loudest things (visual-style.md §9).
+
+/**
+ * A leaf rosette: five to eight leaves radiating flat from a dark heart, the sunward ones lit.
+ * The jungle's low undergrowth, cheap enough to scatter.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {() => number} R
+ */
+function rosette(x, y, r, R) {
+  let s = `<ellipse cx="${f(x + 1.5)}" cy="${f(y + 1.5)}" rx="${f(r)}" ry="${f(r * 0.6)}" fill="${P.shadow}" opacity="0.25"/>`;
+  const n = 5 + Math.floor(R() * 4);
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + R() * 0.5;
+    const L = r * (0.7 + R() * 0.5);
+    const cx = x + Math.cos(a) * L * 0.55,
+      cy = y + Math.sin(a) * L * 0.45;
+    const sunward = Math.cos(a - Math.PI * 1.25) > 0;
+    s += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(L * 0.5)}" ry="${f(r * 0.28)}" fill="${sunward ? P.plantLit : P.plant}" transform="rotate(${f((a * 180) / Math.PI)} ${f(cx)} ${f(cy)})"/>`;
+  }
+  s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r * 0.22)}" fill="${P.plantDark}"/>`;
+  return s;
+}
+
+/**
+ * A vine: a dark stem from (x, y) heading in direction `a` for `len`, swaying and pulling back
+ * to its heading, leaves alternating along it, the sunward ones lit. Draped over walls, deck
+ * edges and broken tops: it is how the ruin reads as overgrown rather than merely old.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @param {number} a  heading in radians (down the screen is PI / 2)
+ * @param {number} len
+ * @param {() => number} R
+ */
+function vine(x, y, a, len, R) {
+  /** @type {Pt[]} */
+  const pts = [[x, y]];
+  let dir = a;
+  const step = 6;
+  for (let i = 0; i < len / step; i++) {
+    dir += (R() - 0.5) * 0.7 + (a - dir) * 0.3;
+    const l = pts[pts.length - 1];
+    pts.push([l[0] + Math.cos(dir) * step, l[1] + Math.sin(dir) * step]);
+  }
+  const d = smooth(pts, false);
+  let s = `<path d="${d}" fill="none" stroke="${P.shadow}" stroke-width="2.4" opacity="0.3" transform="translate(1.5 2)"/>`;
+  s += `<path d="${d}" fill="none" stroke="${P.plantDark}" stroke-width="1.9" stroke-linecap="round"/>`;
+  for (let i = 1; i < pts.length; i++) {
+    const lx = pts[i][0],
+      ly = pts[i][1];
+    const ang = Math.atan2(ly - pts[i - 1][1], lx - pts[i - 1][0]) + (i % 2 ? 1.1 : -1.1);
+    const cx = lx + Math.cos(ang) * 3,
+      cy = ly + Math.sin(ang) * 3;
+    const sunward = Math.cos(ang - Math.PI * 1.25) > 0;
+    s += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="3.8" ry="2.1" fill="${sunward ? P.plantLit : P.plant}" stroke="${P.plantDark}" stroke-width="0.5" transform="rotate(${f((ang * 180) / Math.PI)} ${f(cx)} ${f(cy)})"/>`;
+  }
+  return s;
+}
+
+/**
+ * A hanging root: down a wall face from the top (x, y), `drop` to the ground, then a short run
+ * over it; four nested tapered strokes like the floor root, in earth tones, so a root over
+ * masonry reads as wood, not as a vine.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @param {number} drop
+ * @param {() => number} R
+ */
+function hangingRoot(x, y, drop, R) {
+  /** @type {Pt[]} */
+  const pts = [[x, y - 4]];
+  const n = 5;
+  for (let i = 1; i <= n; i++) {
+    pts.push([x + Math.sin(i * 1.7) * 1.4 + (R() - 0.5) * 1.6, y + (drop * i) / n]);
+  }
+  let gx = x,
+    gy = y + drop,
+    a = Math.PI / 2 + (R() - 0.5) * 1.4;
+  for (let i = 0; i < 3; i++) {
+    a += (R() - 0.5) * 0.9;
+    gx += Math.cos(a) * 9;
+    gy += Math.abs(Math.sin(a)) * 5 + 1;
+    pts.push([gx, gy]);
+  }
+  /** @type {[number, number, number, string, number][]} */
+  const layers = [
+    [5.5, 2.5, 3.5, P.shadow, 0.35],
+    [5, 0, 0, P.earthDark, 1],
+    [3.5, -0.4, -0.7, mix(P.earth, P.rock, 0.3), 1],
+    [1.4, -1, -1.6, lit(P.earthLit, 0.3), 0.9],
+  ];
+  let s = "";
+  for (const [width, dx, dy, c, o] of layers) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i],
+        p1 = pts[i + 1];
+      const taper = width * (1 - (i / pts.length) * 0.75);
+      s += `<path d="M${f(p0[0] + dx)} ${f(p0[1] + dy)} L${f(p1[0] + dx)} ${f(p1[1] + dy)}" fill="none" stroke="${c}" stroke-width="${f(taper)}" stroke-linecap="round" opacity="${o}"/>`;
+    }
+  }
+  return s;
+}
+
+/**
+ * Ground cover: undergrowth on the dirt. Large forms first (broad low-contrast patches a shade
+ * darker and greener than the earth), then clumps (rosettes and tall tufts), then single blades.
+ * `weight(px, py)` in 0..1 is the density at a point: the sheet keeps the fight's floor at 0
+ * and grows to 1 at its edges, so the cover frames the arena and never sits under a body.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @param {number} w
+ * @param {number} h
+ * @param {() => number} R
+ * @param {(px: number, py: number) => number} [weight]
+ */
+function undergrowth(x, y, w, h, R, weight = () => 1) {
+  let s = "";
+  const area = (w * h) / 10000;
+  for (let i = 0; i < 9 * area; i++) {
+    const px = x + R() * w,
+      py = y + R() * h;
+    if (R() > weight(px, py)) {
+      continue;
+    }
+    s += `<path d="${blob(px, py, 14 + R() * 22, 8 + R() * 12, R, 11, 0.35)}" fill="${P.plantDark}" opacity="${f(0.22 + R() * 0.16)}"/>`;
+  }
+  for (let i = 0; i < 34 * area; i++) {
+    const px = x + R() * w,
+      py = y + R() * h;
+    if (R() > weight(px, py)) {
+      continue;
+    }
+    const kind = R();
+    s +=
+      kind < 0.2
+        ? fern(px, py, 6 + R() * 3, R)
+        : kind < 0.65
+          ? rosette(px, py, 4 + R() * 4, R)
+          : tuft(px, py, 5 + R() * 4, R);
+  }
+  for (let i = 0; i < 40 * area; i++) {
+    const px = x + R() * w,
+      py = y + R() * h;
+    if (R() > weight(px, py) * 0.8) {
+      continue;
+    }
+    s += tuft(px, py, 2.5 + R() * 2, R);
+  }
+  return s;
+}
+
+/**
+ * A canopy: a tree crown seen from above, hanging in from the sheet's edge at height `hgt`.
+ * The sun's double shade on the ground first (visual-style.md, overhangs), then the crown's
+ * darker underside peeking out along the south-east as a thin eave, the dark base, lobes
+ * clustered on it with the north-west ones lit and a glint each, a few single leaves, and an
+ * ink outline. The trunk is under it and not seen.
+ *
+ * @param {number} x
+ * @param {number} y
+ * @param {number} r
+ * @param {() => number} R
+ * @param {number} [hgt]
+ */
+function canopy(x, y, r, R, hgt = 40) {
+  const base = blob(x, y, r, r * 0.88, R, 13, 0.18);
+  let s = sunShadow(base, hgt);
+  s += `<path d="${base}" fill="${shade(P.plantDark, 0.45)}" transform="translate(3 3)"/>`;
+  s += `<path d="${base}" fill="${P.plantDark}"/>`;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + R() * 0.4,
+      d = r * (i < 8 ? 0.6 : 0.2) * (0.8 + R() * 0.3);
+    const lx = x + Math.cos(a) * d,
+      ly = y + Math.sin(a) * d * 0.88;
+    const sunward = lx - x + (ly - y) < -r * 0.1;
+    const tone = sunward
+      ? lit(P.plantLit, 0.12)
+      : lx - x + (ly - y) > r * 0.5
+        ? P.plantDark
+        : P.plant;
+    const lr = r * (0.26 + R() * 0.1);
+    s += `<path d="${blob(lx, ly, lr, lr * 0.85, R, 8, 0.28)}" fill="${tone}"/>`;
+    if (sunward) {
+      s += `<path d="${blob(lx - lr * 0.3, ly - lr * 0.3, lr * 0.35, lr * 0.22, R, 6, 0.3)}" fill="${lit(tone, 0.3)}" opacity="0.8"/>`;
+    }
+  }
+  for (let i = 0; i < 18; i++) {
+    const a = R() * Math.PI * 2,
+      d = R() * r * 0.85;
+    const lx = x + Math.cos(a) * d,
+      ly = y + Math.sin(a) * d * 0.88;
+    const sunward = lx - x + (ly - y) < 0;
+    s += `<ellipse cx="${f(lx)}" cy="${f(ly)}" rx="3.4" ry="1.8" fill="${sunward ? P.plantLit : P.plantDark}" opacity="0.8" transform="rotate(${f(R() * 180)} ${f(lx)} ${f(ly)})"/>`;
+  }
+  s += `<path d="${base}" fill="none" stroke="${P.ink}" stroke-width="1.6" opacity="0.85"/>`;
   return s;
 }
 
@@ -1192,7 +1418,12 @@ const ELEMENTS = [
     at: [2700, 1900],
     draw: deckStair,
   },
-  { key: "nature", name: "7 rock, root, fern, bush — east bank", at: [3620, 1950], draw: nature },
+  {
+    key: "nature",
+    name: "7 rock, root, fern, bush, ground cover — east bank",
+    at: [3620, 1950],
+    draw: nature,
+  },
 ];
 
 const FONT = `font-family="DejaVu Sans, Liberation Sans, sans-serif"`;
@@ -1316,6 +1547,14 @@ function todayCrop(i, dir) {
   let s = dirtGrass(0, 0, W, H, R, { stone: false });
   // the stone floor: an irregular paved court in the middle, dirt lapping its edge
   const court = { x: 300, y: 215, rx: 150, ry: 85 };
+  // ground cover on the dirt: none on the court and its surround, full at the sheet's edges
+  /** @type {(px: number, py: number) => number} */
+  const cover = (px, py) =>
+    Math.min(
+      1,
+      Math.max(0, (Math.hypot((px - court.x) / court.rx, (py - court.y) / court.ry) - 1.25) / 1.1),
+    );
+  s += undergrowth(0, 0, W, H, R, cover);
   const cid = uid("q");
   s += `<clipPath id="${cid}"><path d="${blob(court.x, court.y, court.rx, court.ry, R, 14, 0.12)}"/></clipPath><g clip-path="url(#${cid})">${stoneFloor(court.x - court.rx - 20, court.y - court.ry - 10, court.rx * 2 + 40, court.ry * 2 + 20, R)}</g>`;
   for (let i = 0; i < 26; i++) {
@@ -1323,6 +1562,18 @@ function todayCrop(i, dir) {
     const ex = court.x + Math.cos(a) * court.rx,
       ey = court.y + Math.sin(a) * court.ry;
     s += `<path d="${blob(ex, ey, 10 + R() * 10, 5 + R() * 6, R, 8, 0.45)}" fill="${P.earth}" opacity="${f(0.35 + R() * 0.3)}"/>`;
+  }
+  // grass in the floor's cracks: small tufts and moss in the seams at the court's rim, well
+  // outside the ring and the figures
+  for (let i = 0; i < 22; i++) {
+    const a = R() * Math.PI * 2,
+      t = 0.74 + R() * 0.2;
+    const px = court.x + Math.cos(a) * court.rx * t,
+      py = court.y + Math.sin(a) * court.ry * t;
+    s += tuft(px, py, 2.5 + R() * 1.5, R);
+    if (R() < 0.4) {
+      s += `<path d="${blob(px + 3, py + 1, 3 + R() * 3, 1.4, R, 6, 0.4)}" fill="${P.moss}" opacity="0.7"/>`;
+    }
   }
   // every element keeps its own orientation, so the sun stays at 315°: the wall with its corner
   // top-left, the deck and its stair along the top edge right, the water bottom-left, the ruin
@@ -1335,6 +1586,13 @@ function todayCrop(i, dir) {
   s += `<clipPath id="${deckId}"><rect x="299" y="0" width="${f(W - 299)}" height="125"/></clipPath><g clip-path="url(#${deckId})">${deckStair(299, -30, W - 299, 160, R)}</g>`;
   const ruinId = uid("q");
   s += `<clipPath id="${ruinId}"><path d="${blob(575, 335, 165, 64, R, 12, 0.15)}"/></clipPath><g clip-path="url(#${ruinId})">${ruinedWall(420, 250, 300, 160, R)}</g>`;
+  // more growing into the ruin: undergrowth rooted along its bare foundation
+  s += undergrowth(540, 280, 170, 24, R, () => 0.8);
+  s += fern(500, 342, 9, R);
+  // canopies hanging in from the west and east edges, their shade over the dirt and the shore,
+  // so the arena reads as a clearing under trees
+  s += canopy(14, 200, 60, R, 40);
+  s += canopy(W + 6, 183, 44, R, 36);
   // nature in the dirt between them
   s += root(560, 190, R);
   s += boulder(90, 180, 15, R, 13);

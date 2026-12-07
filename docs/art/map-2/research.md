@@ -8,8 +8,9 @@ clip-path edge shading, hard sun shadows from 315°
 `apps/` is untouched, the scripts live in `scripts/assets/`.
 
 - `4924-map2-research-sheet.png` (800×450): the seven together in one scene at
-  1× (the default camera, 640 units high in 720 px), a Dervish swinging at a
-  foe and a strike telegraph over the floor. Readability check per §9.
+  1× (the default camera, 640 units high in 720 px), overgrown as a jungle is,
+  a Dervish swinging at a foe and a strike telegraph over the floor.
+  Readability check per §9.
 - `4924-map2-research-compare.png` (461×1251): one row per element, today's
   rendering of the same spot on Jungle Ruins on the left, the design on the
   right, both 196×140 world units at 1×.
@@ -122,7 +123,7 @@ cheek walls either side with their own lip, face and shadow; a worn pale patch
 of trodden dirt at the foot. Today the stair is panel lines on a flat ramp
 tone.
 
-### 7. Rock, root, fern, bush
+### 7. Rock, root, fern, bush, ground cover
 
 Each has a silhouette you could cut from paper. The boulder is an irregular
 outline with two upright facets below a lit crown and a moss patch on its
@@ -133,6 +134,25 @@ fronds from one crown, each a midrib with five leaflets shrinking to the tip,
 the sunward fronds a shade lighter. The bush is six lobes on a dark base, the
 north-west lobes lit, one glint each, outlined in ink. They are grouped as
 they grow: the fern in the boulder's lee. Today each is one sprite.
+
+**The vegetation pass.** The four components alone leave the map a dry
+courtyard; what makes it read as jungle is what grows between and into the
+ruins, and it is one pass with three layers, large forms first. _Ground
+cover_: broad low-contrast patches a shade darker and greener than the earth,
+then clumps (leaf rosettes, five to eight flat leaves round a dark heart, and
+tall tufts), then single blades. Its density is a weight per point: zero on
+the court and its surround, one at the sheet's edges, so the cover frames the
+arena and never sits under a body (§9). _Plants into the ruins_: moss and
+ferns at every wall foot and in the face's shade; vines (a swaying dark stem
+with alternating leaves, the sunward ones lit) over the camp wall's face, the
+ruin's break and the deck edge; a hanging root in earth tones down the deck
+face, so it reads as wood and not as another vine; rosettes and tufts rooted
+in the bare foundation's joints; small tufts and moss in the floor's seams at
+the court's rim only. _A canopy_: one tree crown hanging in from the west
+edge at height 40, the sun's double shade on the ground first, a thin darker
+eave along its south-east, lobes with the north-west ones lit, an ink outline,
+as the overhang rule in visual-style.md has it. Every tone is the biome's
+olive and clay: nothing green enough to be mistaken for a nature skill.
 
 ## Readability (§9), checked on the sheet
 
