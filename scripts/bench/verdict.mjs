@@ -173,3 +173,90 @@ export function shardOf(list, spec) {
   }
   return mine;
 }
+
+/**
+ * @typedef {object} CharacterNumbers one pipeline's roster, as the character bench measures it (#4917)
+ * @property {number} textureBytes RGBA bytes over every atlas texture
+ * @property {number} perLookMs median ms to bake one look alone
+ * @property {number} maxStepMs the longest one task of the roster baked in steps
+ * @property {number} stepBoundMs the bound the bake promises its tasks, printed as information
+ * @property {number} frameP50 ms, the 16-body match scene's median frame
+ * @property {number} textureSwitches texture binds per frame
+ */
+
+/**
+ * The new character pipeline against the legacy one measured in the same
+ * run (#4917, epic #4910 §9). With no `current` nothing fires: until a
+ * new pipeline has a look there is nothing to compare.
+ *
+ * @param {object} input
+ * @param {CharacterNumbers} input.baseline
+ * @param {CharacterNumbers | undefined} input.current
+ * @param {import("./ceilings.mjs").CharacterCeilings} input.ceilings
+ * @returns {string[]} why the run fails, none when it passes
+ */
+export function characterVerdict({ baseline, current, ceilings }) {
+  if (current === undefined) {
+    return [];
+  }
+  /** @type {string[]} */
+  const failures = [];
+  const frameLimit = baseline.frameP50 * (1 + ceilings.noiseBand);
+  if (!(current.frameP50 <= frameLimit)) {
+    failures.push(
+      `frame p50 ${current.frameP50.toFixed(2)} ms is over the baseline's ${baseline.frameP50.toFixed(2)} ms plus the noise band (${frameLimit.toFixed(2)} ms)`,
+    );
+  }
+  if (!(current.textureSwitches <= baseline.textureSwitches)) {
+    failures.push(
+      `${current.textureSwitches.toFixed(1)} texture switches a frame, over the baseline's ${baseline.textureSwitches.toFixed(1)}`,
+    );
+  }
+  if (!(current.textureBytes <= baseline.textureBytes * ceilings.memory)) {
+    failures.push(
+      `texture memory ${String(current.textureBytes)} B is over ${String(ceilings.memory)}× the baseline's ${String(baseline.textureBytes)} B`,
+    );
+  }
+  if (!(current.perLookMs <= baseline.perLookMs * ceilings.bake)) {
+    failures.push(
+      `bake ${current.perLookMs.toFixed(1)} ms a look is over ${String(ceilings.bake)}× the baseline's ${baseline.perLookMs.toFixed(1)} ms`,
+    );
+  }
+  if (!(current.maxStepMs <= baseline.maxStepMs * ceilings.step)) {
+    failures.push(
+      `a bake step took ${current.maxStepMs.toFixed(1)} ms, over ${String(ceilings.step)}× the baseline's ${baseline.maxStepMs.toFixed(1)} ms`,
+    );
+  }
+  return failures;
+}
+
+/**
+ * The frame the `p`th percent of the run's time falls in: `frames`
+ * sorted ascending, each weighed by its length.
+ *
+ * @param {readonly number[]} frames
+ * @param {number} p
+ */
+export function percentile(frames, p) {
+  const total = frames.reduce((sum, frame) => sum + frame, 0);
+  let passed = 0;
+  for (const frame of frames) {
+    passed += frame;
+    if (passed >= (total * p) / 100) {
+      return frame;
+    }
+  }
+  return NaN;
+}
+
+/**
+ * The median of numbers.
+ *
+ * @param {number[]} values
+ * @returns {number}
+ */
+export function median(values) {
+  const sorted = [...values].sort((a, b) => a - b);
+  const low = Math.floor((sorted.length - 1) / 2);
+  return ((sorted[low] ?? 0) + (sorted[Math.floor(sorted.length / 2)] ?? 0)) / 2;
+}

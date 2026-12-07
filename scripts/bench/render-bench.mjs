@@ -78,7 +78,15 @@ import { UNHOSTED_MAPS } from "../ci/perf-plan.mjs";
 import { serveClient } from "../lib/serve-client.mjs";
 
 import { BENCH_CEILINGS } from "./ceilings.mjs";
-import { exitCode, settled, shardOf, verdict, flatBaseline } from "./verdict.mjs";
+import {
+  exitCode,
+  flatBaseline,
+  median,
+  percentile,
+  settled,
+  shardOf,
+  verdict,
+} from "./verdict.mjs";
 
 /* global document, requestAnimationFrame, window -- in page.evaluate, which runs in the page */
 
@@ -216,25 +224,6 @@ function serve() {
     // A profile names its functions: unminified (#3499).
     minify: PROFILE === undefined,
   });
-}
-
-/**
- * The frame the `p`th percent of the run's time falls in: `frames`
- * sorted ascending, each weighed by its length.
- *
- * @param {readonly number[]} frames
- * @param {number} p
- */
-function percentile(frames, p) {
-  const total = frames.reduce((sum, frame) => sum + frame, 0);
-  let passed = 0;
-  for (const frame of frames) {
-    passed += frame;
-    if (passed >= (total * p) / 100) {
-      return frame;
-    }
-  }
-  return NaN;
 }
 
 /**
@@ -679,18 +668,6 @@ async function crowd(page, query) {
     return /** @type {FrameTiming} */ (shown);
   });
   return { frames, update, render };
-}
-
-/**
- * The median of numbers.
- *
- * @param {number[]} values
- * @returns {number}
- */
-function median(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const low = Math.floor((sorted.length - 1) / 2);
-  return ((sorted[low] ?? 0) + (sorted[Math.floor(sorted.length / 2)] ?? 0)) / 2;
 }
 
 const served = options.url === undefined ? await serve() : undefined;

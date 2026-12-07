@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { EXIT_TOO_NOISY, exitCode, flatBaseline, settled, shardOf, verdict } from "./verdict.mjs";
+import { CHARACTER_CEILINGS } from "./ceilings.mjs";
+import {
+  EXIT_TOO_NOISY,
+  characterVerdict,
+  exitCode,
+  flatBaseline,
+  settled,
+  shardOf,
+  verdict,
+} from "./verdict.mjs";
 
 /**
  * Maps in a row, each bracketed by the windows either side of it.
@@ -188,5 +197,45 @@ describe("flatBaseline (#4879)", () => {
 
   it("needs two samples", () => {
     expect(() => flatBaseline([100], 0.2)).toThrow();
+  });
+});
+
+describe("characterVerdict (#4917)", () => {
+  const baseline = {
+    textureBytes: 1000,
+    perLookMs: 10,
+    maxStepMs: 3,
+    stepBoundMs: 4,
+    frameP50: 16.7,
+    textureSwitches: 2,
+  };
+  const ceilings = CHARACTER_CEILINGS;
+
+  it("fires on nothing while there is no new pipeline to judge", () => {
+    expect(characterVerdict({ baseline, current: undefined, ceilings })).toEqual([]);
+  });
+
+  it("passes a pipeline at the baseline, and at every limit", () => {
+    expect(characterVerdict({ baseline, current: baseline, ceilings })).toEqual([]);
+    const edge = {
+      ...baseline,
+      textureBytes: 1500,
+      perLookMs: 20,
+      frameP50: 16.7 * 1.15,
+      maxStepMs: 3.75,
+    };
+    expect(characterVerdict({ baseline, current: edge, ceilings })).toEqual([]);
+  });
+
+  it("fails each measure on its own, past its limit", () => {
+    /** @param {Partial<typeof baseline>} change */
+    const fails = (change) =>
+      characterVerdict({ baseline, current: { ...baseline, ...change }, ceilings });
+    expect(fails({ frameP50: 20 })).toHaveLength(1);
+    expect(fails({ textureSwitches: 3 })).toHaveLength(1);
+    expect(fails({ textureBytes: 1501 })).toHaveLength(1);
+    expect(fails({ perLookMs: 20.1 })).toHaveLength(1);
+    expect(fails({ maxStepMs: 3.8 })).toHaveLength(1);
+    expect(fails({ frameP50: 20, textureSwitches: 3 })).toHaveLength(2);
   });
 });
