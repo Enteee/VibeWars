@@ -31,7 +31,12 @@ export interface Transform {
   readonly rotate?: number;
   /** About the anchor, per axis. */
   readonly scale?: Point;
-  /** Across the body's axis: the geometry flips and a left anchor becomes the right one. */
+  /**
+   * Across the body's axis: the geometry flips and a left anchor becomes the
+   * right one. Only in a direction facing front or rear (heading 0 or 180):
+   * turned, the body's left-right axis is screen depth, and a screen flip is
+   * not its mirror. `defineCharacter` rejects it anywhere else.
+   */
   readonly mirror?: boolean;
   /** Draws the component in another layer. */
   readonly layer?: LayerId;
@@ -39,6 +44,14 @@ export interface Transform {
   /** What changes in one direction: its fields replace this transform's there. */
   readonly directional?: Readonly<Record<string, Omit<Transform, "directional">>>;
 }
+
+/**
+ * What a pose does to a component: a transform without `mirror`, which is
+ * the component's own and a pose cannot change.
+ */
+export type PoseTransform = Omit<Transform, "mirror" | "directional"> & {
+  readonly directional?: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>>;
+};
 
 /** The transform as it applies in `direction`. */
 export function inDirection(transform: Transform | undefined, direction: string): Transform {

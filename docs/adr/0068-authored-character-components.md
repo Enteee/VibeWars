@@ -1,4 +1,4 @@
-# ADR-0068: Characters are authored vector components, baked through a renderer-independent definition
+# ADR-0068: Characters are authored vector components, assembled from a definition
 
 ## Status
 
@@ -73,7 +73,11 @@ there. A component is carried by as far as its anchor moved on screen,
 and rotated and scaled about it. A weapon is in the hand because it
 hangs from the weapon grip, not because of an offset someone typed.
 Mirroring a component across the body's axis swaps its left and right
-anchors.
+anchors and flips its geometry on screen. That flip is the body's mirror
+only facing front or rear (heading 0 or 180). Turned, the left-right axis
+is screen depth, so `defineCharacter` rejects a mirror in any other
+direction until #4916 derives the directions. A pose cannot mirror: it is
+the component's own.
 
 **One camera**: `render/camera.ts` (#4971). The floor is drawn in plan,
 heights go straight up 1:1 (`HEIGHT_SCALE`), and a round cross-section is
@@ -92,8 +96,8 @@ it from behind. Within a layer, lower depth draws first, and equal
 depths keep definition order.
 
 **Transforms** (`transform.ts`): translation, rotation, scaling,
-mirroring, a layer change, a deformation (per-point offsets: a hem
-swings while the waist stays) and directional adjustments, whose fields
+mirroring, a layer change, a deformation (per-point offsets below a
+`top` above 0: a hem swings while the waist stays) and directional adjustments, whose fields
 replace the transform's in one direction.
 
 **Consumption stays.** Heading buckets, pose frames, the match-time

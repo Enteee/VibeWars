@@ -14,7 +14,7 @@ import type { AnchorId, AttachmentDefinition } from "./anchors.js";
 import { mirrorAnchor } from "./anchors.js";
 import type { MaterialRef, ToneId } from "./geometry.js";
 import { DEFAULT_LAYER_ORDER, type LayerId } from "./layers.js";
-import type { Transform } from "./transform.js";
+import { inDirection, type PoseTransform, type Transform } from "./transform.js";
 
 /** The concept's component groups: body, head, clothing, equipment, details. */
 export type ComponentSlot =
@@ -90,7 +90,7 @@ export interface CharacterPoseDefinition {
   /** How far the pose moves anchors from rest; children follow. */
   readonly anchors?: Readonly<Partial<Record<AnchorId, WorldPoint>>>;
   /** Per component id. */
-  readonly transforms?: Readonly<Record<string, Transform>>;
+  readonly transforms?: Readonly<Record<string, PoseTransform>>;
 }
 
 /** A drawn direction: the body turned `heading` degrees (see `turned`). */
@@ -189,7 +189,13 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
     )) {
       fail(`${where} moves to layer "${layer}", which is not in the layer order`);
     }
+    for (const t of changed) {
+      if (t.deform !== undefined && !(t.deform.top > 0)) {
+        fail(`${where} deforms with top ${String(t.deform.top)}; top must be above 0`);
+      }
+    }
   };
+  const headings = new Map(directions.map((d) => [d.id, d.heading]));
 
   for (const c of components) {
     const where = `component "${c.id}"`;
@@ -207,6 +213,18 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
     }
     for (const direction of unknown(Object.keys(c.geometry), directionIds)) {
       fail(`${where} has geometry for unknown direction "${direction}"`);
+    }
+    for (const direction of Object.keys(c.geometry)) {
+      const heading = headings.get(direction);
+      if (heading === undefined || inDirection(c.transform, direction).mirror !== true) continue;
+      if (c.anchor !== undefined && !anchors.has(mirrorAnchor(c.anchor))) {
+        fail(`${where} names unknown anchor "${mirrorAnchor(c.anchor)}" in "${direction}"`);
+      }
+      if (((heading % 180) + 180) % 180 !== 0) {
+        fail(
+          `${where} mirrors in "${direction}" (heading ${String(heading)}): only front and rear can`,
+        );
+      }
     }
     for (const direction of unknown(c.visibility?.directions ?? [], directionIds)) {
       fail(`${where} shows in unknown direction "${direction}"`);

@@ -237,6 +237,47 @@ describe("defineCharacter", () => {
     ).toThrow(/unknown anchor "hand-l"/);
   });
 
+  it("throws on a component mirrored in a direction that is not front or rear", () => {
+    const side = { front: [square], side: [square] };
+    expect(() =>
+      figure([
+        part("glove", "hands", {
+          anchor: "shoulder-r",
+          geometry: side,
+          transform: { mirror: true },
+        }),
+      ]),
+    ).toThrow(/component "glove" mirrors in "side" \(heading 90\)/);
+    expect(() =>
+      figure([
+        part("glove", "hands", {
+          anchor: "shoulder-r",
+          geometry: side,
+          transform: { directional: { side: { mirror: true } } },
+        }),
+      ]),
+    ).toThrow(/mirrors in "side"/);
+    expect(() =>
+      figure([part("glove", "hands", { anchor: "shoulder-r", transform: { mirror: true } })], {
+        directions: [
+          { id: "front", heading: 0 },
+          { id: "rear", heading: 180 },
+        ],
+      }),
+    ).not.toThrow();
+  });
+
+  it("throws on a deformation whose top is not above 0", () => {
+    expect(() =>
+      figure([part("hem", "legs", { transform: { deform: { shear: 0.1, top: 0 } } })]),
+    ).toThrow(/component "hem" deforms with top 0;/);
+    expect(() =>
+      figure([part("hem", "legs")], {
+        poses: [{ id: "swing", transforms: { hem: { deform: { shear: 0.1, top: -1 } } } }],
+      }),
+    ).toThrow(/pose "swing" on "hem" deforms with top -1;/);
+  });
+
   it("throws on a material it does not define, on the component or on one shape", () => {
     expect(() => figure([part("sash", "torso", { material: "silk" })])).toThrow(
       /component "sash" names unknown material "silk"/,
