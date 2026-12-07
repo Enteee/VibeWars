@@ -1,0 +1,39 @@
+{
+  "triangles": {
+    "stand": 2524,
+    "walk-a": 2524,
+    "walk-b": 2524,
+    "cast": 2620
+  },
+  "parts": {
+    "robe": 396,
+    "torso": 276,
+    "belt": 192,
+    "sash": 84,
+    "hood": 816,
+    "arm-r": 192,
+    "arm-l": 192,
+    "cape": 200,
+    "scythe": 176
+  },
+  "marksDropped": 21,
+  "buildMs": 46.7,
+  "framesPerLook": 64,
+  "bakeMsPerLook": {
+    "ally": 1891.7,
+    "foe": 1712
+  },
+  "bakeMsPerFrame": 28.15,
+  "atlasFrames": 36,
+  "atlasMsPerLook": {
+    "supersample4": 912.1,
+    "supersample1": 182.1
+  },
+  "frame": {
+    "width": 62,
+    "height": 88,
+    "feetX": 31,
+    "feetY": 68
+  },
+  "scale": 21
+}
