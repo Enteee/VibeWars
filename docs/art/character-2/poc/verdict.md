@@ -56,3 +56,21 @@ worse, and it is the row #4916 exists for.
 
 Recommendation: proceed with #4913 onward. The operator's verdict is
 the gate.
+
+## Camera (Q303)
+
+The operator liked the look but asked for the map's camera. Before,
+all three views were eye-level elevations: the hem dipped about 0.14
+units at the front where the stacker's view dips 0.82. Now every
+horizontal ring (hem, belt, sash, cuffs, collar, hood rim) is the
+ellipse `apps/web/src/render/camera.ts` projects, the hood and
+shoulder tops show as lit surfaces, the contact shadow is the hem's
+own ellipse, and heights stay 1:1. The back view is the same camera
+turned round. `compare.png` shows the result next to the stacked
+Dervish: the hem ellipses now match.
+
+The deeper hem grew the PoC frame from 62×80 to 62×88. Game sizing
+stays with #4918.
+
+The visible hood top does not change the badge finding: the badge
+still covers the head, as it did before.
