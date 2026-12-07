@@ -47,6 +47,15 @@ function wearsShape(commands: readonly DecorCommand[], team: Team): boolean {
   );
 }
 
+/** The area a polygon covers, by the shoelace formula. */
+function area(points: readonly { x: number; y: number }[]): number {
+  const twice = points.reduce((sum, from, k) => {
+    const to = points[(k + 1) % points.length] ?? from;
+    return sum + from.x * to.y - to.x * from.y;
+  }, 0);
+  return Math.abs(twice) / 2;
+}
+
 function colours(commands: readonly DecorCommand[]): Set<number> {
   return new Set(commands.flatMap((command) => (command.kind === "line" ? [] : [command.colour])));
 }
@@ -137,12 +146,14 @@ describe("standArt (#4387)", () => {
     // No pole of its own with a flag in it.
     expect(half.top.some((command) => command.kind === "line")).toBe(false);
     const lit = (commands: readonly DecorCommand[]) =>
-      commands.filter(
-        (command) =>
-          command.kind === "poly" && command.colour === teamColour(team) && command.alpha === 1,
-      ).length;
-    expect(lit(full.ground)).toBeGreaterThan(lit(half.ground));
-    expect(lit(half.ground)).toBeGreaterThan(0);
+      commands.reduce(
+        (sum, command) =>
+          command.kind === "poly" && command.colour === teamColour(team) && command.alpha === 1
+            ? sum + area(command.points)
+            : sum,
+        0,
+      );
+    expect(lit(half.ground) / lit(full.ground)).toBeCloseTo(0.5, 2);
   });
 
   it("bursts once full, and draws the same frames under reduced motion", () => {

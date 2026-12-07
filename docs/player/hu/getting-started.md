@@ -191,14 +191,13 @@ Minden lépés megvárja, hogy minden játékos megtegye. A helyek a játékosok
 sorolják fel; a meccsen a karakter neve látszik.
 
 A **Csapatarénában** (oldalanként 2, 4 vagy 8, a házigazda
-**Csapatmérete** szerint, amelyet szavazás közben a Csapatlobbi
-címsora is mutat), a **Hősök Útján** és a **GvG**-ben
+**Csapatmérete** szerint a sávon), a **Hősök Útján** és a **GvG**-ben
 (oldalanként 8) a lobbid az egyik oldal, az osztagod, és nincs Indítás,
 botszám vagy **Meccskeresés**: a Csapatlobbi abban a pillanatban
 megnyílik az osztag minden játékosának, amikor a házigazda megnyitja a
 módot, csak pontosan ilyen méretű Csapatbuildekkel; minden hely, amelyet
-senki sem foglal el, bot. A **Vissza** szavazás közben elhagyja a
-lobbit, és a **Karakterszerkesztőbe** visz. A keresés magától indul,
+senki sem foglal el, bot. A sáv mellette marad, és ez a kiút: a sáv
+bármely másik eleme elhagyja a lobbit, és megnyitja azt az elemet. A keresés magától indul,
 amint a build ki van választva, és minden játékos elfoglalt egy helyet:
 az osztag sorba áll, és
 ugyanaz a forgó gyűrű mutatja a **Súgó**tól balra: az ablaka megnevezi a

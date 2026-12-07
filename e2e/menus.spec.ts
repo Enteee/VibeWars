@@ -459,7 +459,7 @@ test("#1525: the rail switches screens and keeps the last; each mode hosts on it
   await expect(vote).toHaveText("Choose a team build");
   // Outside a Hosted Game no screen shows the map: the match says it (#3925).
   await expect(page.locator(".lobby-map")).toHaveCount(0);
-  // Back leaves the vote for the rail (#4812).
+  // The rail leaves the vote (#4812, #4894).
   await leaveVote(page);
 
   for (const mode of ["Heroes' Ascent", "Team Arena"] as const) {

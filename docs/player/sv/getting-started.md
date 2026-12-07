@@ -175,14 +175,14 @@ för att ta en av dess karaktärer. Varje steg väntar tills alla spelare har
 gjort det.
 Platserna listar spelarna och deras yrken; en karaktärs namn syns i matchen.
 
-I **Lagarena** (2, 4 eller 8 per sida, värdens **Lagstorlek**, även i
-laglobbyns titelrad medan gruppen röstar),
+I **Lagarena** (2, 4 eller 8 per sida, värdens **Lagstorlek** i raden),
 **Heroes' Ascent** och **GvG** (8 per sida)
 är din lobby en sida, din grupp, och det finns ingen Start, inget
 bottantal och ingen **Hitta match**: laglobbyn öppnas i samma stund som
 värden öppnar läget, för varje spelare i gruppen, med bara lagbuilds av
-exakt den storleken; varje plats som ingen tar är en bot. **Tillbaka**
-medan den röstar lämnar lobbyn för **Karaktärsbyggare**. Sökningen
+exakt den storleken; varje plats som ingen tar är en bot. Raden stannar
+bredvid och är vägen ut: varje annan post i den lämnar lobbyn och öppnar
+den posten. Sökningen
 startar av sig själv när builden är vald och varje spelare har tagit en
 plats: gruppen köas, och samma snurrande ring till vänster om
 **Hjälp** visar det: dess fönster namnger kön (**Lagarena 2v2**, **Heroes'

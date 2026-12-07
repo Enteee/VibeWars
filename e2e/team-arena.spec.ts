@@ -9,10 +9,11 @@ import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { joinFriend, lobbyWindow, openRail, shutLobbyWindow } from "./helpers/menu.js";
 import {
   copyInvite,
+  expectTeamSize,
   openPeers,
   openToFriends,
   proposeTeam,
-  setVoteTeamSize,
+  setTeamSize,
 } from "./helpers/peers.js";
 import { namePlayer, ownPlayerKey } from "./helpers/player.js";
 
@@ -152,6 +153,8 @@ async function runTeamLobby(
     // Team Arena's side is four, unless its leader picked another size.
     await expect(page.locator(".team-lobby-seat")).toHaveCount(seats);
   }
+  // Past the vote the size is the queue's: the leader's rail locks it too (#4894).
+  await expectTeamSize(host.locator(".mode-rail"), seats === 2 ? 2 : 4, { locked: true });
   await press(host, host.locator(".team-lobby-seat").nth(0));
   await expect(guest.locator(".team-lobby-seat").nth(0)).toBeDisabled();
   // The last seat taken ends the stage.
@@ -367,8 +370,8 @@ async function warmUp(ann: Page, bea: Page): Promise<void> {
   // warmup over, while a slow runner leaves it one human at a time.
   await formParty([ann, bea], ["Ann", "Bea"], HOLD_BOTS);
   await ann.bringToFront();
-  await setVoteTeamSize(ann, 2);
-  await expect(bea.locator(".team-lobby-size")).toBeHidden();
+  await setTeamSize(ann, 2);
+  await expectTeamSize(bea.locator(".mode-rail"), 2, { locked: true });
   await runTeamLobby([ann, bea], () => voteTeam(ann, bea, "Duo"), 2);
   await press(ann, ann.locator("#topbar .topbar-queue"));
   await press(
@@ -394,7 +397,7 @@ async function expectWarmup(page: Page, title: RegExp): Promise<void> {
 async function expectLanded(page: Page): Promise<void> {
   await expect(page.locator("#viewport")).toBeHidden();
   await expect(page.locator("#screens")).toBeVisible();
-  await expect(page.locator("#screens .screen")).toBeVisible();
+  await expect(page.locator("#screens .screen").first()).toBeVisible();
   await expect(page.locator("#topbar")).toBeVisible();
 }
 
@@ -506,10 +509,11 @@ test("#2107: a Team Arena leader picks 2v2, and the party queues for Team Arena 
 
   try {
     await formParty([ann, bea], ["Ann", "Bea"]);
-    // The leader sets the size in the vote (#4812); a member has no stepper.
+    // The leader sets the size in the vote, on the rail (#4812, #4894); a
+    // member's follows it, locked.
     await ann.bringToFront();
-    await setVoteTeamSize(ann, 2);
-    await expect(bea.locator(".team-lobby-size")).toBeHidden();
+    await setTeamSize(ann, 2);
+    await expectTeamSize(bea.locator(".mode-rail"), 2, { locked: true });
     await runTeamLobby([ann, bea], undefined, 2);
     await ann.locator("#topbar .topbar-queue").click();
     await expect(ann.locator("#topbar .queue-window")).toContainText("Team Arena 2v2");
@@ -634,7 +638,7 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
     ] as const) {
       await formParty(party, names);
       await party[0].bringToFront();
-      await setVoteTeamSize(party[0], 2);
+      await setTeamSize(party[0], 2);
       await runTeamLobby(party, undefined, 2);
     }
     // Ann's party warms up while Cid's votes: its bar is the warmup's
@@ -680,7 +684,7 @@ test("#3815: a Team Arena party that wins queues again with the same team, with 
   }
 });
 
-test("#4812: Back in the vote leaves for Character Builder, where nothing queues; Team Arena opens a fresh vote", async ({
+test("#4894: the vote keeps the rail, its way out: Character Builder leaves, where nothing queues; Team Arena opens a fresh vote", async ({
   page,
 }) => {
   await page.goto("./");
@@ -688,11 +692,21 @@ test("#4812: Back in the vote leaves for Character Builder, where nothing queues
   await openRail(page, "Team Arena");
   const stage = page.locator(".team-lobby-stage");
   await expect(stage).toHaveText("Choose a team build");
-  await expect(page.locator(".topbar-back-button")).toHaveAccessibleName("Leave");
-  await page.locator(".topbar-back-button").click();
-  const characters = page
-    .locator(".mode-rail")
-    .getByRole("button", { name: "Character Builder", exact: true, includeHidden: true });
+  // The rail is there, Team Arena pressed; the bar has no Back.
+  const rail = page.locator(".mode-rail");
+  await expect(
+    rail.getByRole("button", { name: "Team Arena", exact: true, includeHidden: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(
+    page.locator(".mode-rail:visible, .rail-drawer-toggle:visible").first(),
+  ).toBeVisible();
+  await expect(page.locator(".topbar-back-button")).toHaveCount(0);
+  await openRail(page, "Character Builder");
+  const characters = rail.getByRole("button", {
+    name: "Character Builder",
+    exact: true,
+    includeHidden: true,
+  });
   await expect(characters).toHaveAttribute("aria-pressed", "true");
   // No find-match was sent there: no vote, and no queue, comes after.
   await page.waitForTimeout(2_000);

@@ -23,6 +23,7 @@ import {
   proposableTeams,
   soloCharacterKey,
   soloEntries,
+  teamSelectionExit,
   type SoloChoice,
   type TeamLobbyCallbacks,
   type TeamLobbyScreen,
@@ -421,6 +422,33 @@ describe("who the Team Lobby waits for (#4529)", () => {
   });
 });
 
+describe("Team Selection's rail, its way out (#4894)", () => {
+  const arena = (self: string, stage: WireTeamLobby["stage"], forQueue = true): LobbySnapshot => ({
+    ...lobby(self, stage, voteSide([]), PLAYERS, new Map(), forQueue),
+    mode: "team-arena",
+  });
+
+  it("leaves the vote for another entry, and does nothing on its own", () => {
+    expect(teamSelectionExit(arena("aria", "vote"), "characters")).toBe("leave");
+    expect(teamSelectionExit(arena("aria", "vote"), "gvg")).toBe("leave");
+    expect(teamSelectionExit(arena("aria", "vote"), "team-arena")).toBe("stay");
+  });
+
+  it("has a claiming or searching host leave the search first; a guest only leaves", () => {
+    expect(teamSelectionExit(arena("aria", "claim"), "teams")).toBe("leave-queue");
+    expect(teamSelectionExit(arena("brann", "claim"), "teams")).toBe("leave");
+    expect(teamSelectionExit(arena("brann", "vote"), "characters")).toBe("leave");
+  });
+
+  it("switches as anywhere else outside a team mode's Team Selection", () => {
+    expect(teamSelectionExit(undefined, "characters")).toBeUndefined();
+    expect(teamSelectionExit(arena("aria", "vote", false), "characters")).toBeUndefined();
+    expect(
+      teamSelectionExit({ ...arena("aria", "vote"), phase: "waiting", teamLobby: null }, "gvg"),
+    ).toBeUndefined();
+  });
+});
+
 describe("the Team Lobby's body (#1460)", () => {
   let sent: { kind: string; value: string | number | null | undefined }[];
   const callbacks: TeamLobbyCallbacks = {
@@ -430,8 +458,6 @@ describe("the Team Lobby's body (#1460)", () => {
     onClaim: (slot) => sent.push({ kind: "claim", value: slot }),
     onPickSolo: (key) => sent.push({ kind: "pick", value: key }),
     onLeave: () => sent.push({ kind: "leave", value: undefined }),
-    onLeaveQueue: () => sent.push({ kind: "leave-queue", value: undefined }),
-    onTeamSize: (size) => sent.push({ kind: "size", value: size }),
   };
   /** The screen last mounted, which `refresh` updates as the next snapshot would. */
   let screen: TeamLobbyScreen | undefined;
@@ -555,55 +581,23 @@ describe("the Team Lobby's body (#1460)", () => {
     });
   });
 
-  it("has the claiming or searching host's Back leave the queue, everyone else's the lobby (#4751, #4812)", () => {
-    const backOf = (
-      self: string,
-      stage: WireTeamLobby["stage"],
-      forQueue: boolean,
-    ): string | undefined => {
-      body(lobby(self, stage, voteSide([]), PLAYERS, new Map(), forQueue));
-      bar.back?.onBack();
-      return bar.back?.label;
-    };
-    expect(backOf("aria", "claim", true)).toBe("Leave Queue");
-    expect(backOf("aria", "vote", true)).toBe("Leave");
-    expect(backOf("brann", "claim", true)).toBe("Leave");
-    expect(backOf("aria", "vote", false)).toBe("Leave");
-    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave", "leave", "leave"]);
+  it("gives a team mode's bar no Back and no size, at any stage, host or guest (#4894)", () => {
+    for (const [self, stage] of [
+      ["aria", "vote"],
+      ["aria", "claim"],
+      ["brann", "vote"],
+    ] as const) {
+      body({ ...lobby(self, stage, voteSide([]), PLAYERS, new Map(), true), mode: "team-arena" });
+      expect(bar.back).toBeUndefined();
+      expect(bar.actions).toEqual([]);
+    }
   });
 
-  it("relabels Back as the party's vote turns to its claim, and Back follows (#4812)", () => {
-    body(lobby("aria", "vote", voteSide([]), PLAYERS, new Map(), true));
-    expect(bar.button?.getAttribute("aria-label")).toBe("Leave");
-    refresh(lobby("aria", "claim", voteSide([]), PLAYERS, new Map(), true));
-    expect(bar.button?.getAttribute("aria-label")).toBe("Leave Queue");
+  it("keeps a Hosted Game's Back, which leaves the lobby (#4894)", () => {
+    body(lobby("aria", "vote", voteSide([])));
+    expect(bar.back?.label).toBe("Leave");
     bar.back?.onBack();
-    // Handed the host, the bar keeps its place and only Back's label turns.
-    const shown = bar.shown;
-    refresh({ ...lobby("aria", "claim", voteSide([]), PLAYERS, new Map(), true), isHost: false });
-    expect(bar.shown).toBe(shown);
-    expect(bar.button?.getAttribute("aria-label")).toBe("Leave");
-    bar.back?.onBack();
-    expect(sent.map(({ kind }) => kind)).toEqual(["leave-queue", "leave"]);
-  });
-
-  it("puts a Team Arena host's size stepper in the bar in its vote, hidden after and for guests (#4812)", () => {
-    const arena = (self: string, stage: WireTeamLobby["stage"]): LobbySnapshot => ({
-      ...lobby(self, stage, voteSide([]), PLAYERS, new Map(), true),
-      mode: "team-arena",
-    });
-    const size = (): FakeElement | undefined => bar.actions[0] as FakeElement | undefined;
-    body(arena("aria", "vote"));
-    expect(size()?.hidden).toBe(false);
-    expect(size()?.text()).toContain("4v4");
-    size()?.all("mode-rail-step")[1]?.click();
-    expect(sent).toEqual([{ kind: "size", value: 8 }]);
-    refresh(arena("aria", "claim"));
-    expect(size()?.hidden).toBe(true);
-    body(arena("brann", "vote"));
-    expect(size()?.hidden).toBe(true);
-    body({ ...arena("aria", "vote"), mode: "gvg" });
-    expect(size()?.hidden).toBe(true);
+    expect(sent).toEqual([{ kind: "leave", value: undefined }]);
   });
 
   it("puts no Team size in the bar's status, at any stage, host or guest (#2141)", () => {

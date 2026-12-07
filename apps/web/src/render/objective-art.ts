@@ -173,7 +173,9 @@ export function burstRing(
 
 /**
  * The ring round `at` between `inner` and `outer`, from `from` to `to` of
- * the way round, clockwise from the top, as quads a few degrees each.
+ * the way round, clockwise from the top, as a strip of triangles that
+ * share their corners exactly (#4900), so no pixel of it is filled twice.
+ * A triangle is drawn as it is, not cut up every frame as a polygon is.
  */
 export function annulus(
   at: Vec2,
@@ -189,25 +191,19 @@ export function annulus(
   }
   const steps = Math.max(1, Math.ceil((to - from) * ARC_STEPS));
   const angle = (share: number): number => -Math.PI / 2 + share * 2 * Math.PI;
-  const commands: DecorCommand[] = [];
-  for (let k = 0; k < steps; k += 1) {
-    const a = angle(from + ((to - from) * k) / steps);
-    const b = angle(from + ((to - from) * (k + 1)) / steps);
-    commands.push(
-      poly(
-        [
-          { x: at.x + Math.cos(a) * inner, y: at.y + Math.sin(a) * inner },
-          { x: at.x + Math.cos(a) * outer, y: at.y + Math.sin(a) * outer },
-          { x: at.x + Math.cos(b) * outer, y: at.y + Math.sin(b) * outer },
-          { x: at.x + Math.cos(b) * inner, y: at.y + Math.sin(b) * inner },
-        ],
-        colour,
-        alpha,
-        true,
-      ),
-    );
-  }
-  return commands;
+  const arc = (radius: number): Vec2[] =>
+    Array.from({ length: steps + 1 }, (_, k) => {
+      const a = angle(from + ((to - from) * k) / steps);
+      return { x: at.x + Math.cos(a) * radius, y: at.y + Math.sin(a) * radius };
+    });
+  const outside = arc(outer);
+  const inside = arc(inner);
+  return Array.from({ length: steps }, (_, k) => {
+    const [a, b, c, d] = [outside[k], outside[k + 1], inside[k + 1], inside[k]];
+    return a === undefined || b === undefined || c === undefined || d === undefined
+      ? []
+      : [poly([a, b, c], colour, alpha, true), poly([a, c, d], colour, alpha, true)];
+  }).flat();
 }
 
 /** The points of an ellipse's edge from angle `from` to `to`, radians clockwise from east. */
