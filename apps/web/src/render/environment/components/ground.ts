@@ -257,7 +257,7 @@ export function slabFloor(
   random: Random,
   missing: boolean,
 ): void {
-  const { edge, wear, lighting, roughness } = material;
+  const { edge, wear, lighting, roughness, detailScale: scale } = material;
   const outlinePath = polygonPath(outline);
   put(out, fill(outlinePath, material.seam));
   const slabs = slabsOver(boxOfPoints(outline), random, material.detailScale);
@@ -347,23 +347,21 @@ export function slabFloor(
           fill(polygonPath([at, turned(r, 0), turned(-r * 0.3 + r, r * 0.8)]), material.seam),
         );
       }
-      for (let k = 0; k < 2; k += 1) {
-        if (random() < wear.specks) {
-          put(
-            drawn,
-            fill(
-              ellipsePath(
-                slab.x + 3 + random() * (slab.w - 6),
-                slab.y + 3 + random() * (slab.h - 6),
-                1.3,
-                0.8,
-              ),
-              lighter(tone, lighting.sheen),
-              0.7,
+      for (let k = 0; k < (wear.specks * slab.w * slab.h) / (500 * scale * scale); k += 1) {
+        put(
+          drawn,
+          fill(
+            ellipsePath(
+              slab.x + 3 + random() * (slab.w - 6),
+              slab.y + 3 + random() * (slab.h - 6),
+              1.3 * scale,
+              0.8 * scale,
             ),
-            true,
-          );
-        }
+            lighter(tone, lighting.sheen),
+            0.7,
+          ),
+          true,
+        );
       }
       if (random() < wear.moss) {
         // Moss in the shaded seam, in the lee of its north or west neighbour.

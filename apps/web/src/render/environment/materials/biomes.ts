@@ -20,7 +20,7 @@ import type {
 
 import { BIOME_TONES, type BiomeTones } from "../../arena-palette.js";
 import type { Grime, MaterialShape, Pattern, Slot } from "../../texture-pack/materials.js";
-import type { MaterialId } from "./library.js";
+import { MATERIALS, type MaterialId } from "./library.js";
 
 /** One biome: what it is built of, tinted in, and baked as. */
 export interface BiomeDefinition {
@@ -42,6 +42,8 @@ export interface BiomeDefinition {
 export interface ActDefinition {
   readonly ground: MaterialId;
   readonly wall: MaterialId;
+  /** Every deck its biome builds in stone; timber and snow decks stay the biome's. */
+  readonly deck: MaterialId;
 }
 
 function J<K extends Pattern["kind"]>(
@@ -549,9 +551,9 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
 
 /** The Heroes' Ascent's acts (visual-style §1b): each lays its ground and rock over the biome's; its accent is a light, never a surface. */
 export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
-  volcanic: { ground: "act-basalt-floor", wall: "basalt-wall" },
-  underworld: { ground: "underworld-slate", wall: "underworld-wall" },
-  heavenly: { ground: "heavenly-marble", wall: "heavenly-wall" },
+  volcanic: { ground: "act-basalt-floor", wall: "basalt-wall", deck: "act-basalt-deck" },
+  underworld: { ground: "underworld-slate", wall: "underworld-wall", deck: "underworld-deck" },
+  heavenly: { ground: "heavenly-marble", wall: "heavenly-wall", deck: "heavenly-deck" },
 };
 /** Thrown for a look Map 2.0 has no material for yet: never guessed (#4925). */
 function unknown(what: string, value: string): never {
@@ -576,8 +578,11 @@ export function pavingMaterial({ biome }: Look, look: PavingLook): MaterialId {
   return BIOME_DEFINITIONS[biome].paving[look] ?? unknown("paving", look);
 }
 
-export function deckMaterial({ biome }: Look, look: DeckLook): MaterialId {
-  return BIOME_DEFINITIONS[biome].deck[look] ?? unknown("deck", look);
+export function deckMaterial({ biome, ascentAct }: Look, look: DeckLook): MaterialId {
+  const id = BIOME_DEFINITIONS[biome].deck[look] ?? unknown("deck", look);
+  return ascentAct !== null && MATERIALS[id].family === "stone"
+    ? ACT_DEFINITIONS[ascentAct].deck
+    : id;
 }
 
 export function stairMaterial({ biome }: Look, look: TransitionLook): MaterialId {

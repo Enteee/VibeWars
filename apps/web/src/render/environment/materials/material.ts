@@ -49,7 +49,8 @@ export interface Material {
   };
   /**
    * Crack and wear frequency: the share of pieces with a crack, a chipped
-   * corner, moss in a seam, or a warm cast; `specks` per small highlight.
+   * corner, moss in a seam, or a warm cast; `specks`, small highlights per
+   * 500 square units at the detail scale.
    */
   readonly wear: {
     readonly cracks: number;

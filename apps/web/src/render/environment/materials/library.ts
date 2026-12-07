@@ -9,6 +9,7 @@
  * near friend blue, foe red or nature green.
  */
 
+import { BIOME_TONES } from "../../arena-palette.js";
 import type { Material } from "./material.js";
 import { darker, lighter, mixTone } from "./tones.js";
 
@@ -101,10 +102,10 @@ export const SHARED = {
   shadow: 0x080b10,
   ink: 0x0b0f14,
   moss: 0x5c6a36,
-  plant: 0x545a38,
+  plant: BIOME_TONES.jungle.plant,
   plantLit: 0x6e7644,
   plantDark: 0x3b4128,
-  earth: 0x5a4a30,
+  earth: BIOME_TONES.jungle.earth,
   earthLit: 0x6a5a3b,
   earthDark: 0x4a3c27,
   rockTop: 0x737666,
@@ -263,8 +264,8 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
     family: "grass",
     pattern: "patches",
-    base: 0x232c26,
-    secondary: [0x232c26, 0x283126, 0x1f2822],
+    base: BIOME_TONES.jungle.ground,
+    secondary: [BIOME_TONES.jungle.ground, 0x283126, 0x1f2822],
     highlight: 0x2c3529,
     shadow: 0x1b231f,
     seam: 0x1b231f,
@@ -278,8 +279,8 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   meadow: {
     family: "grass",
     pattern: "patches",
-    base: 0x3b3f2a,
-    secondary: [0x3b3f2a, 0x41462e, 0x363a27],
+    base: BIOME_TONES.wilds.ground,
+    secondary: [BIOME_TONES.wilds.ground, 0x41462e, 0x363a27],
     highlight: 0x484d33,
     shadow: 0x2f3322,
     seam: 0x2f3322,
@@ -293,8 +294,8 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "camp-dirt": {
     family: "dirt",
     pattern: "trodden",
-    base: 0x5a4a30,
-    secondary: [0x5a4a30, 0x55462e, 0x604f34],
+    base: BIOME_TONES.jungle.earth,
+    secondary: [BIOME_TONES.jungle.earth, 0x55462e, 0x604f34],
     highlight: 0x6a5a3b,
     shadow: 0x4a3c27,
     seam: 0x3e3322,
@@ -372,7 +373,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   fieldstone: {
     family: "stone",
     pattern: "fieldstone",
-    base: 0x5a5c52,
+    base: BIOME_TONES.jungle.rock,
     secondary: [0x737666, 0x6b6e5f, 0x7a7c6b, 0x66695a],
     highlight: 0xb7b9a4,
     shadow: 0x33352f,
@@ -448,90 +449,98 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
 
   // ---- Stone: a biome's floors, walls and deck stone (visual-style §1 tones).
   /** The hall's floor: cold blue-grey flags, a crack in a third. */
-  "hall-flagstone": stone(0x26303f, { wear: { ...STONE_WEAR, moss: 0.1 } }),
-  "hall-ashlar": stone(0x4b5a70, { edge: WALL_EDGE, wear: WALL_WEAR, detailScale: 0.8 }),
-  "hall-deck-stone": stone(0xa0b2c7, { edge: DECK_EDGE, wear: DECK_WEAR, detailScale: 1.5 }),
+  "hall-flagstone": stone(BIOME_TONES.hall.ground, { wear: { ...STONE_WEAR, moss: 0.1 } }),
+  "hall-ashlar": stone(BIOME_TONES.hall.rock, {
+    edge: WALL_EDGE,
+    wear: WALL_WEAR,
+    detailScale: 0.8,
+  }),
+  "hall-deck-stone": stone(BIOME_TONES.hall.stone, {
+    edge: DECK_EDGE,
+    wear: DECK_WEAR,
+    detailScale: 1.5,
+  }),
   /** The heights: larger weathered slabs, more broken than the hall's. */
-  "weathered-slab": stone(0x26303f, {
+  "weathered-slab": stone(BIOME_TONES.hall.ground, {
     roughness: 0.1,
     edge: { ...SLAB_EDGE, lit: 0.28, shade: 0.36 },
     wear: { ...STONE_WEAR, cracks: 0.5, chips: 0.4 },
     detailScale: 1.3,
   }),
-  "mossy-wall-stone": stone(0x5b5f58, {
+  "mossy-wall-stone": stone(BIOME_TONES.wilds.rock, {
     pattern: "fieldstone",
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, moss: 0.55 },
     detailScale: 0.8,
   }),
-  "sandstone-ashlar": stone(0x6e6252, {
+  "sandstone-ashlar": stone(BIOME_TONES.desert.rock, {
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, warm: 0.2 },
     detailScale: 0.9,
   }),
-  "sandstone-deck": stone(0xc2b296, {
+  "sandstone-deck": stone(BIOME_TONES.desert.stone, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, warm: 0.2 },
     detailScale: 1.5,
   }),
   /** Basalt: tight dark plates, a breath warm, so lava on it is by far the hottest thing on the ground. */
-  "basalt-crust": stone(0x2b2421, {
-    secondary: [0x2b2421, 0x312824, 0x261f1c, 0x352b26],
+  "basalt-crust": stone(BIOME_TONES.volcanic.ground, {
+    secondary: [BIOME_TONES.volcanic.ground, 0x312824, 0x261f1c, 0x352b26],
     seam: 0x15110f,
     edge: { ...SLAB_EDGE, shade: 0.4 },
     wear: { ...STONE_WEAR, cracks: 0.5, moss: 0, warm: 0.2 },
     detailScale: 0.8,
   }),
-  "basalt-wall": stone(0x4a4340, {
+  "basalt-wall": stone(BIOME_TONES.volcanic.rock, {
     edge: { ...WALL_EDGE, shade: 0.42 },
     wear: { ...WALL_WEAR, moss: 0 },
     detailScale: 0.7,
   }),
-  "basalt-deck": stone(0x8c827a, {
+  "basalt-deck": stone(BIOME_TONES.volcanic.stone, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
   }),
   /** Snow's dressed stone: frost-split granite and a frosted deck, neutral greys. */
-  "frost-granite": stone(0x4d4a4a, {
+  "frost-granite": stone(BIOME_TONES.snow.rock, {
     pattern: "fieldstone",
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, cracks: 0.3, moss: 0 },
     detailScale: 0.9,
   }),
-  "frosted-deck-stone": stone(0x9ea4ab, {
+  "frosted-deck-stone": stone(BIOME_TONES.snow.stone, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.5,
     lighting: { sheen: 0.65, rise: 1 },
   }),
-  "bog-stone": stone(0x54594f, {
+  "bog-stone": stone(BIOME_TONES.marsh.rock, {
     pattern: "fieldstone",
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, moss: 0.35 },
   }),
-  "sea-rock": stone(0x5b6770, {
+  "sea-rock": stone(BIOME_TONES.coast.rock, {
     pattern: "fieldstone",
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, moss: 0.05 },
     detailScale: 0.9,
   }),
-  "shell-lime": stone(0xa49c88, {
+  "shell-lime": stone(BIOME_TONES.coast.stone, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, warm: 0.15 },
     detailScale: 1.5,
   }),
   /** The cavern's slate: cold, close-jointed, its violet is a light and never a surface tone. */
-  "slate-floor": stone(0x232a33, {
+  "slate-floor": stone(BIOME_TONES.cavern.ground, {
     wear: { ...STONE_WEAR, cracks: 0.45, moss: 0 },
     detailScale: 0.9,
   }),
-  "slate-wall": stone(0x4a5260, {
+  "slate-wall": stone(BIOME_TONES.cavern.rock, {
     edge: WALL_EDGE,
     wear: { ...WALL_WEAR, cracks: 0.4, moss: 0 },
     detailScale: 0.8,
   }),
-  "slate-deck": stone(0x8a909c, {
+  "slate-deck": stone(BIOME_TONES.cavern.stone, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
@@ -587,18 +596,18 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
 
   // ---- Dirt: earth floors and paths, sand, silt, ash and gravel.
-  "hall-earth": dirt(0x5a4630),
+  "hall-earth": dirt(BIOME_TONES.hall.earth),
   /** Wind-rippled sand: patches, not trodden marks; cracked where it dried. */
-  "desert-sand": dirt(0x5e5441, {
+  "desert-sand": dirt(BIOME_TONES.desert.ground, {
     pattern: "patches",
     roughness: 0.05,
     wear: { cracks: 0.35, chips: 0, moss: 0, warm: 0.1, specks: 0.6 },
     detailScale: 1.2,
   }),
-  "desert-earth": dirt(0x6e5a40, {
+  "desert-earth": dirt(BIOME_TONES.desert.earth, {
     wear: { cracks: 0.2, chips: 0, moss: 0, warm: 0.1, specks: 0.5 },
   }),
-  "cinder-earth": dirt(0x4a3426, {
+  "cinder-earth": dirt(BIOME_TONES.volcanic.earth, {
     wear: { cracks: 0.1, chips: 0, moss: 0, warm: 0.15, specks: 0.6 },
   }),
   ash: dirt(0x2a2724, {
@@ -609,20 +618,24 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.8 },
   }),
   /** Wet silt: a sheen on it, moss where it is still. */
-  "marsh-silt": dirt(0x2a3430, {
+  "marsh-silt": dirt(BIOME_TONES.marsh.ground, {
     wear: { cracks: 0, chips: 0, moss: 0.25, warm: 0, specks: 0.3 },
     lighting: { sheen: 0.5, rise: 1 },
   }),
-  "silt-earth": dirt(0x4a4034, { wear: { cracks: 0, chips: 0, moss: 0.2, warm: 0, specks: 0.4 } }),
-  "wet-sand": dirt(0x7d7358, {
+  "silt-earth": dirt(BIOME_TONES.marsh.earth, {
+    wear: { cracks: 0, chips: 0, moss: 0.2, warm: 0, specks: 0.4 },
+  }),
+  "wet-sand": dirt(BIOME_TONES.coast.ground, {
     pattern: "patches",
     roughness: 0.05,
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0.05, specks: 0.7 },
     detailScale: 1.2,
     lighting: { sheen: 0.45, rise: 1 },
   }),
-  "coast-earth": dirt(0x5e5644),
-  "cave-silt": dirt(0x403428, { wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.4 } }),
+  "coast-earth": dirt(BIOME_TONES.coast.earth),
+  "cave-silt": dirt(BIOME_TONES.cavern.earth, {
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.4 },
+  }),
   gravel: dirt(0x585650, {
     pattern: "patches",
     secondary: [0x585650, 0x726e64, 0x4a4842],
@@ -647,17 +660,17 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
 
   // ---- Grass: each biome's plant tone.
   "moss-grass": grass(0x545e3a),
-  scrub: grass(0x6a6448, { wear: { ...NO_WEAR, warm: 0.2 } }),
-  "ash-scrub": grass(0x5a5444, { roughness: 0.04 }),
-  "frost-grass": grass(0x6a6a58, { lighting: { sheen: 0.4, rise: 1 } }),
-  reed: grass(0x5c5a3a, { wear: { ...NO_WEAR, warm: 0.2 }, detailScale: 1.4 }),
-  vine: grass(0x545a38, {
-    secondary: [0x545a38, 0x6e7644, 0x444a2f],
+  scrub: grass(BIOME_TONES.desert.plant, { wear: { ...NO_WEAR, warm: 0.2 } }),
+  "ash-scrub": grass(BIOME_TONES.volcanic.plant, { roughness: 0.04 }),
+  "frost-grass": grass(BIOME_TONES.snow.plant, { lighting: { sheen: 0.4, rise: 1 } }),
+  reed: grass(BIOME_TONES.marsh.plant, { wear: { ...NO_WEAR, warm: 0.2 }, detailScale: 1.4 }),
+  vine: grass(BIOME_TONES.jungle.plant, {
+    secondary: [BIOME_TONES.jungle.plant, 0x6e7644, 0x444a2f],
     highlight: 0x6e7644,
     shadow: 0x3b4128,
   }),
-  "coast-olive": grass(0x6d6a3e, { wear: { ...NO_WEAR, warm: 0.1 } }),
-  lichen: grass(0x4f4a5c, { roughness: 0.04, detailScale: 0.6 }),
+  "coast-olive": grass(BIOME_TONES.coast.plant, { wear: { ...NO_WEAR, warm: 0.1 } }),
+  lichen: grass(BIOME_TONES.cavern.plant, { roughness: 0.04, detailScale: 0.6 }),
 
   // ---- Water and lava: never graded, their tones shared by every biome.
   /** Deep water: dark, still and opaque, its bands stepping down from the shore; the ford above it is `shallow-water`. */
@@ -710,26 +723,26 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   },
 
   // ---- Wood: each biome's timber (BIOME_TONES' wood), as planks and as logs.
-  "oak-plank": wood(0x8a6a46, "plank"),
-  "oak-log": wood(0x8a6a46, "log"),
-  "charred-plank": wood(0x5e4632, "plank", {
+  "oak-plank": wood(BIOME_TONES.hall.wood, "plank"),
+  "oak-log": wood(BIOME_TONES.hall.wood, "log"),
+  "charred-plank": wood(BIOME_TONES.volcanic.wood, "plank", {
     wear: { cracks: 0.35, chips: 0.1, moss: 0, warm: 0.1, specks: 0.1 },
   }),
-  "charred-log": wood(0x5e4632, "log", {
+  "charred-log": wood(BIOME_TONES.volcanic.wood, "log", {
     wear: { cracks: 0.35, chips: 0.1, moss: 0, warm: 0.1, specks: 0.1 },
   }),
-  "frost-plank": wood(0x7a6248, "plank", { lighting: { sheen: 0.4, rise: 1 } }),
-  "frost-log": wood(0x7a6248, "log", { lighting: { sheen: 0.4, rise: 1 } }),
-  driftwood: wood(0x7a6a56, "plank", {
+  "frost-plank": wood(BIOME_TONES.snow.wood, "plank", { lighting: { sheen: 0.4, rise: 1 } }),
+  "frost-log": wood(BIOME_TONES.snow.wood, "log", { lighting: { sheen: 0.4, rise: 1 } }),
+  driftwood: wood(BIOME_TONES.coast.wood, "plank", {
     wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
   }),
-  "driftwood-log": wood(0x7a6a56, "log", {
+  "driftwood-log": wood(BIOME_TONES.coast.wood, "log", {
     wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
   }),
-  "cave-plank": wood(0x6a6052, "plank", {
+  "cave-plank": wood(BIOME_TONES.cavern.wood, "plank", {
     wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },
   }),
-  "cave-log": wood(0x6a6052, "log", {
+  "cave-log": wood(BIOME_TONES.cavern.wood, "log", {
     wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },
   }),
 
@@ -743,9 +756,9 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.6,
   }),
   /** River ice: cracked plates, mid-grey so friend blue holds on it, with a wet sheen (docs/art/3072-frozen-crossing.md). */
-  "river-ice": snow(0x7d8a8e, {
+  "river-ice": snow(BIOME_TONES.snow.ground, {
     pattern: "slabs",
-    secondary: [0x7d8a8e, 0x8a959b, 0x6b777e, 0x86929a],
+    secondary: [BIOME_TONES.snow.ground, 0x8a959b, 0x6b777e, 0x86929a],
     highlight: 0xf2f8fc,
     shadow: 0x5a666c,
     seam: 0x3a4248,
@@ -757,9 +770,9 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     lighting: { sheen: 0.7, rise: 1 },
   }),
   /** Thaw slush: meltwater over dirty snow, grey-blue with a pale wet sheen and a little grit (SLUSH). */
-  slush: snow(0x6a6050, {
+  slush: snow(BIOME_TONES.snow.earth, {
     pattern: "trodden",
-    secondary: [0x6a6050, 0x87929a, 0x6b777e],
+    secondary: [BIOME_TONES.snow.earth, 0x87929a, 0x6b777e],
     highlight: 0xf2f8fc,
     shadow: 0x4a4238,
     seam: 0x3a4248,

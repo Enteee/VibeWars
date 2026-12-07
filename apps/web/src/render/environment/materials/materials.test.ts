@@ -126,7 +126,11 @@ describe("biomes as combinations (#4927)", () => {
           ...Object.values(stair),
         ];
       }),
-      ...ASCENT_ACTS.flatMap((act) => [ACT_DEFINITIONS[act].ground, ACT_DEFINITIONS[act].wall]),
+      ...ASCENT_ACTS.flatMap((act) => [
+        ACT_DEFINITIONS[act].ground,
+        ACT_DEFINITIONS[act].wall,
+        ACT_DEFINITIONS[act].deck,
+      ]),
     ];
     for (const id of listed) {
       expect(Object.hasOwn(MATERIALS, id), id).toBe(true);
@@ -138,6 +142,17 @@ describe("biomes as combinations (#4927)", () => {
       const look = { biome: "hall" as const, ascentAct: act };
       expect(groundMaterial(look)).toBe(ACT_DEFINITIONS[act].ground);
       expect(wallMaterial(look)).toBe(ACT_DEFINITIONS[act].wall);
+    }
+  });
+
+  it("lays an Ascent act's deck over its biome's stone decks, never its timber", () => {
+    for (const act of ASCENT_ACTS) {
+      const look = { biome: "jungle" as const, ascentAct: act };
+      expect(deckMaterial(look, "terrace")).toBe(ACT_DEFINITIONS[act].deck);
+      expect(deckMaterial(look, "bridge-plank")).toBe(
+        BIOME_DEFINITIONS.jungle.deck["bridge-plank"],
+      );
+      expect(deckMaterial(look, "drift")).toBe(BIOME_DEFINITIONS.jungle.deck.drift);
     }
   });
 
