@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -133,6 +135,18 @@ const width = (band: TransitionBand): number =>
     }),
   );
 
+/** `n` dirt pavings 50 wide, ten a row 40 apart, on one ground floor. */
+const pavingField = (n: number): EnvironmentScene =>
+  scene(rect(0, 0, 1000, 1000), {
+    pavings: Array.from({ length: n }, (_, i) =>
+      paving(
+        `camp-${String(i)}`,
+        rect(50 + (i % 10) * 90, 50 + Math.floor(i / 10) * 90, 50, 50),
+        "camp-dirt",
+      ),
+    ),
+  });
+
 describe("transitions", () => {
   const dirt = paving("camp", rect(400, 400, 200, 200), "camp-dirt");
   const pit = rect(620, 420, 60, 60);
@@ -264,5 +278,52 @@ describe("transitions on Jungle Ruins", () => {
         }
       }
     }
+  });
+});
+
+/** Every arena and training map. */
+const MAPS = import.meta.glob<unknown>(
+  [
+    "../../../../../../packages/game-maps/maps/*/map.json",
+    "../../../../../../packages/game-maps/training/*/map.json",
+  ],
+  { eager: true, import: "default" },
+);
+
+/** `map`'s scene, or null for a map whose looks env2 has no material for yet. */
+function sceneOf(map: unknown): EnvironmentScene | null {
+  try {
+    return interpretMap(validateMapData(structuredClone(map)));
+  } catch (error) {
+    if (error instanceof Error && error.message.startsWith("env2 has no material")) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+describe("transitions on every map env2 draws", () => {
+  it("lays the same bands as before the blocker index (#4993)", () => {
+    const scenes: EnvironmentScene[] = Object.keys(MAPS)
+      .sort()
+      .flatMap((file) => {
+        const scene = sceneOf(MAPS[file]);
+        return scene === null ? [] : [scene];
+      });
+    expect(scenes.length).toBeGreaterThan(10);
+    // Each map's band count and the digest of its bands, as JSON.
+    const digests = Object.fromEntries(
+      scenes.map((scene) => {
+        const bands = transitions(scene);
+        const digest = createHash("sha256").update(JSON.stringify(bands)).digest("hex");
+        return [scene.mapId, `${String(bands.length)} ${digest}`];
+      }),
+    );
+    for (const n of [20, 80]) {
+      const bands = transitions(pavingField(n));
+      const digest = createHash("sha256").update(JSON.stringify(bands)).digest("hex");
+      digests[`paving-field-${String(n)}`] = `${String(bands.length)} ${digest}`;
+    }
+    expect(digests).toMatchSnapshot();
   });
 });
