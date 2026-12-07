@@ -41,7 +41,7 @@ import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
-import { FILTER_KEYS, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
+import { FILTER_LIST, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
 import { obj } from "./protocol.mjs";
 import { roleOf } from "./staff.mjs";
 
@@ -210,7 +210,7 @@ export function ensureWorktree(repo, employee, options = {}) {
   const worktree = path.join(repo, ".bots", "wt", employee);
   const dotGit = path.join(worktree, ".git");
   const admin = path.join(repo, ".git", "worktrees", employee);
-  const pins = filterPins(run(repo, ["config", "--get-regexp", FILTER_KEYS]).stdout);
+  const pins = filterPins(run(repo, FILTER_LIST).stdout);
   /** @type {string[]} */
   const done = [];
   /**

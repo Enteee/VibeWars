@@ -317,7 +317,8 @@ describe("on disk (#4884)", () => {
     git(["worktree", "add", "-q", "--detach", ghost]);
     fs.writeFileSync(path.join(repo, ".git", "info", "exclude"), ".bots/\n");
     const marker = path.join(repo, "ran");
-    git(["config", "filter.evil.clean", `touch ${marker}; cat`]);
+    // A value that imitates another key's name must not hide the driver.
+    git(["config", "filter.evil.clean", `touch ${marker}; cat #.smudge x`]);
     fs.writeFileSync(path.join(ghost, "a.txt"), "two\n");
 
     runClean({ repo, now: NOW, apply: false, panes: new Set([]), remote: () => new Set(["x"]) });

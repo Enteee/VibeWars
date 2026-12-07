@@ -111,20 +111,27 @@ export const GIT_ENV = {
 export const FILTER_KEYS = "^filter\\..*\\.(smudge|clean|process|required)$";
 
 /**
+ * The `git config` arguments that list those settings' names, NUL-separated
+ * and without their values: a value is the repository's own text and can
+ * imitate a name (`... #.smudge x`), so it must never be parsed.
+ */
+export const FILTER_LIST = ["config", "-z", "--name-only", "--get-regexp", FILTER_KEYS];
+
+/**
  * Pins for the filter drivers a repository configures. A driver is named by
  * the repository itself (`filter.<name>.smudge`), so it cannot be pinned in
  * advance like the settings above: list them with `FILTER_KEYS`, then pin
  * each one's commands empty. `git config --get-regexp` follows
  * `include.path` the way every other command does, and runs nothing.
  *
- * @param {string} configList the output of `git config --get-regexp FILTER_KEYS`
+ * @param {string} configList the output of `git ...FILTER_LIST`: NUL-separated names
  * @returns {string[]} `-c` arguments
  */
 export function filterPins(configList) {
   /** @type {Set<string>} */
   const names = new Set();
-  for (const line of configList.split("\n")) {
-    const match = /^filter\.(.+)\.(?:smudge|clean|process|required) /.exec(line);
+  for (const key of configList.split("\0")) {
+    const match = /^filter\.(.+)\.(?:smudge|clean|process|required)$/.exec(key);
     if (match?.[1] !== undefined) {
       names.add(match[1]);
     }

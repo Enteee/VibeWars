@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 import { tamperedPaths, treeMismatches, writeTreeFromMirror } from "./checkout-verify.mjs";
 import { builds } from "./company-build.mjs";
-import { FILTER_KEYS, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
+import { FILTER_LIST, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
 import { obj } from "./protocol.mjs";
 
 export const LOCK_FILE = "company.lock";
@@ -236,7 +236,7 @@ function git(args) {
  */
 function checkoutGit(repoDir) {
   const base = ["-C", repoDir];
-  const pins = filterPins(git([...base, "config", "--get-regexp", FILTER_KEYS]).stdout);
+  const pins = filterPins(git([...base, ...FILTER_LIST]).stdout);
   return (args) => git([...base, ...pins, ...args]);
 }
 
