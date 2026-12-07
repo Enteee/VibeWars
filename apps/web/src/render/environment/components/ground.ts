@@ -11,13 +11,13 @@ import {
   between,
   blobPath,
   boxOfPoints,
+  distanceToOutline,
   ellipsePath,
   insidePolygon,
   polygonPath,
   path,
   polylinePath,
   slabPoints,
-  smoothPath,
   translatePath,
   type Box,
   type Path,
@@ -97,44 +97,6 @@ export function wanderingOutline(
       points.push({
         x: from.x + (to.x - from.x) * t + (random() - 0.5) * 2 * jitter,
         y: from.y + (to.y - from.y) * t + (random() - 0.5) * 2 * jitter,
-      });
-    }
-  });
-  return points;
-}
-
-/**
- * `outline` walked every `step` units with each point pushed between
- * `from` and `to` units inside it, square to its side: a line that
- * wanders along the inside of an edge without crossing it.
- */
-export function wanderingInset(
-  outline: readonly Point[],
-  step: number,
-  from: number,
-  to: number,
-  random: Random,
-): readonly Point[] {
-  const area = outline.reduce((sum, a, i) => {
-    const b = outline[(i + 1) % outline.length] ?? a;
-    return sum + a.x * b.y - b.x * a.y;
-  }, 0);
-  const inward = area > 0 ? 1 : -1;
-  const points: Point[] = [];
-  outline.forEach((a, i) => {
-    const b = outline[(i + 1) % outline.length] ?? a;
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (length === 0) {
-      return;
-    }
-    const [nx, ny] = [(-(b.y - a.y) / length) * inward, ((b.x - a.x) / length) * inward];
-    const count = Math.max(1, Math.round(length / step));
-    for (let k = 0; k < count; k += 1) {
-      const t = (k + 0.5) / count;
-      const depth = between(random, from, to);
-      points.push({
-        x: a.x + (b.x - a.x) * t + nx * depth,
-        y: a.y + (b.y - a.y) * t + ny * depth,
       });
     }
   });
@@ -450,35 +412,39 @@ export function dirtFloor(
   const inner: Placed[] = [];
   const add: Placed[] = [];
   put(add, fill(edge, material.base));
+  // Its patches fade out toward the edge, each over its own depth, so the
+  // plain rim runs on into the transition band round it with no line where
+  // the texture stops.
+  const fade = (at: Point, rx: number): number =>
+    Math.max(0, Math.min(1, (distanceToOutline(at, outline) - rx) / between(random, 24, 60))) ** 2;
   for (let i = 0; i < (w * h) / 900; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
+    const rx = between(random, 14, 36);
     put(
       inner,
       fill(
-        blobPath(at, between(random, 14, 36), between(random, 8, 20), random, 8, 0.4),
+        blobPath(at, rx, between(random, 8, 20), random, 8, 0.4),
         random() < 0.5 ? material.highlight : material.shadow,
-        0.65,
+        0.65 * fade(at, rx),
       ),
     );
   }
   for (let i = 0; i < (w * h) / 4000; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
+    const rx = between(random, 6, 14);
     put(
       inner,
       fill(
-        blobPath(at, between(random, 6, 14), between(random, 2.5, 5.5), random, 7, 0.4),
+        blobPath(at, rx, between(random, 2.5, 5.5), random, 7, 0.4),
         material.shadow,
-        0.5,
+        0.5 * fade(at, rx),
       ),
     );
   }
   // Grass on its north-west side, thinning toward the middle.
   const grass = { x: box.left + w * 0.22, y: box.top + h * 0.25 };
   put(inner, fill(blobPath(grass, w * 0.26, h * 0.3, random, 11, 0.3), SHARED.plant, 0.3));
-  // Its patches stop short of the edge on a wandering line, so the plain rim
-  // runs on into the transition band round it with no seam.
-  const worn = smoothPath(wanderingInset(outline, 30, 8, 20, random), true);
-  put(add, clip(edge, [placed(clip(worn, inner))]));
+  put(add, clip(edge, inner));
   for (let i = 0; i < (w * h) / 1600; i += 1) {
     const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
     const near = Math.hypot((at.x - grass.x) / w, (at.y - grass.y) / h);

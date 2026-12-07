@@ -5,12 +5,13 @@
  * hard (#4928), the band along it.
  */
 
-import { clip, fill, put, type Placed } from "../../vector/display-list.js";
+import { clip, fill, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
   blobPoints,
   polygonPath,
+  polylinePath,
   slabPoints,
   smoothPath,
   type Point,
@@ -294,6 +295,12 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
         );
       }
       break;
+  }
+  // The paving and the band are both cut on the boundary, and two soft edges
+  // on one line let the floor beneath show through as a dark hairline: a
+  // thin line of the paving's own tone under the band closes it.
+  if (rule.hard !== "shore" && rule.hard !== "wall-foot") {
+    put(out, stroke(polylinePath(boundary), tone, 2));
   }
   put(out, clip(polygonPath(band.band), inner));
 
