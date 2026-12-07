@@ -85,6 +85,8 @@ export interface LobbySnapshot {
    * in the claim. A proposal not here yet shows its balls only.
    */
   readonly proposalBuilds: ReadonlyMap<string, readonly WireProposalBuild[]>;
+  /** Each proposal's Team Build name (#4941), sent and forgotten with its `proposalBuilds`. */
+  readonly proposalNames: ReadonlyMap<string, string>;
   /** While the party is queued (#1766), a warmup too (#3899), this queueing's nonce; `null` otherwise. */
   readonly queueNonce: string | null;
   /** The match on is a queued party's warmup against bots (#3899): it counts for nothing. */
@@ -177,8 +179,13 @@ export interface LobbyConnection {
   queueParty(key: TicketKey): void;
   /** A team mode's party host, in its match's lobby (ADR-0042): its side's seats, in order. */
   sendTeamPlan(seats: readonly PartyPlanSeat[]): void;
-  /** In a Team Lobby's vote (#1458): propose `members` for this side, or withdraw with `null`. */
-  propose(members: readonly PlayerBuild[] | null): void;
+  /**
+   * In a Team Lobby's vote (#1458): propose the Team Build `name` (#4941),
+   * `members`, for this side, or withdraw with `null`.
+   */
+  propose(
+    proposal: { readonly name: string; readonly members: readonly PlayerBuild[] } | null,
+  ): void;
   /** In a Team Lobby's vote: vote for `proposerId`'s proposal, or `null`, a random preset team (#4447). */
   vote(proposerId: string | null): void;
   /** In a Team Lobby's claim: take slot `slot` of the chosen build. */

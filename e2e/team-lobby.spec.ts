@@ -180,6 +180,10 @@ test("#1460: two players and a bot propose, vote, take seats and play the claime
         .first()
         .locator(".mini-skill-bar"),
     ).toHaveAttribute("aria-label", new RegExp(`(^|, )${escapeRegExp(addedName)}$`));
+    // Proposed again under its new name, its card's top row (#4941).
+    await expect(
+      guest.getByRole("button", { name: "Host's team build" }).locator(".play-card-name"),
+    ).toHaveText("Four Renamed");
     await expect(host.locator(".team-lobby-proposals")).toBeVisible();
     await tab.click();
     await expect(drawer.locator(".team-lobby-drawer-row.is-proposed")).toContainText(

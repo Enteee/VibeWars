@@ -224,12 +224,18 @@ interface PartyProposal {
   settled: boolean;
 }
 
+/** A standing proposal (#1458): its Team Build's name (#4941) and `size` legal builds. */
+interface TeamProposal {
+  readonly name: string;
+  readonly builds: readonly PlayerBuild[];
+}
+
 /** One side of a Team Lobby (#1458), as its host keeps it. */
 interface TeamSide {
   /** The lobby's team size (#2104): every proposal is this many; a party's foe side, 0. */
   size: number;
-  /** Each proposer's builds, `size` legal ones, in the order proposed. */
-  readonly proposals: Map<string, readonly PlayerBuild[]>;
+  /** Each proposer's proposal, in the order proposed. */
+  readonly proposals: Map<string, TeamProposal>;
   /** Each proposer's slots of its next proposal, as they arrive, one a message. */
   readonly pending: Map<string, (PlayerBuild | undefined)[]>;
   /** Each voter's proposer, `null` for a random preset team (#4447). */
@@ -241,6 +247,8 @@ interface TeamSide {
         readonly reason: WireTeamChoice["reason"];
         /** The preset team's name when `reason` is `"preset"`, else `null`. */
         readonly presetName: string | null;
+        /** The proposal's Team Build name (#4941), `null` for a preset team. */
+        readonly proposalName: string | null;
         readonly builds: readonly PlayerBuild[];
       }
     | undefined;
@@ -1021,7 +1029,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       captainId: captainOf(team),
       // The vote's, over in the claim: a side's state fits one message (#1458).
       proposals: (lobby.stage === "vote" ? [...side.proposals] : []).map(
-        ([proposerId, builds]) => ({
+        ([proposerId, { builds }]) => ({
           proposerId,
           members: builds.map((build) => ({
             primary: build.primaryProfession,
@@ -1267,11 +1275,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   const tellProposalBuilds = (
     team: 0 | 1,
     proposerId: string,
-    builds: readonly PlayerBuild[],
+    { name, builds }: TeamProposal,
     to?: string,
   ): void => {
     const message: WireTeamProposalBuilds = {
       proposerId,
+      name,
       builds: builds.map(({ skillBar, equipment }) => {
         const [set] = equipment.weaponSets;
         return {
@@ -1597,7 +1606,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   ): NonNullable<TeamSide["chosen"]> => {
     const preset = (): NonNullable<TeamSide["chosen"]> => {
       const { name, builds } = presetTeamFor(size, not);
-      return { proposerId: null, reason: "preset", presetName: name, builds };
+      return { proposerId: null, reason: "preset", presetName: name, proposalName: null, builds };
     };
     if (playsPreset(team)) {
       return preset();
@@ -1622,11 +1631,17 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     if (proposerId === null) {
       return preset();
     }
-    const builds = proposerId === undefined ? undefined : side.proposals.get(proposerId);
-    if (proposerId === undefined || builds === undefined) {
+    const proposal = proposerId === undefined ? undefined : side.proposals.get(proposerId);
+    if (proposerId === undefined || proposal === undefined) {
       throw new Error("a side with proposals chose none");
     }
-    return { proposerId, reason, presetName: null, builds };
+    return {
+      proposerId,
+      reason,
+      presetName: null,
+      proposalName: proposal.name,
+      builds: proposal.builds,
+    };
   };
 
   /**
@@ -2060,7 +2075,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     for (const side of teamLobby.sides) {
       side.size = size;
       side.pending.clear();
-      for (const [proposerId, builds] of [...side.proposals]) {
+      for (const [proposerId, { builds }] of [...side.proposals]) {
         if (builds.length !== size) {
           dropProposal(side, proposerId);
           note(
@@ -2145,8 +2160,9 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
         // Complete: a new proposal, last in the list, with no votes yet.
         side.pending.delete(member.id);
         dropProposal(side, member.id);
-        side.proposals.set(member.id, builds);
-        tellProposalBuilds(team, member.id, builds);
+        const proposal = { name: command.name, builds };
+        side.proposals.set(member.id, proposal);
+        tellProposalBuilds(team, member.id, proposal);
         return true;
       }
       case "vote": {
@@ -2804,11 +2820,12 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       if (teamLobby !== undefined && returningSide !== null) {
         const side = teamLobby.sides[returningSide];
         const shown = [...side.proposals];
-        if (side.chosen !== undefined && side.chosen.proposerId !== null) {
-          shown.push([side.chosen.proposerId, side.chosen.builds]);
+        const { proposerId = null, proposalName = null, builds = [] } = side.chosen ?? {};
+        if (proposerId !== null && proposalName !== null) {
+          shown.push([proposerId, { name: proposalName, builds }]);
         }
-        for (const [proposerId, builds] of shown) {
-          tellProposalBuilds(returningSide, proposerId, builds, from);
+        for (const [proposerId, proposal] of shown) {
+          tellProposalBuilds(returningSide, proposerId, proposal, from);
         }
         // Its vote or seat stands (#2872); it was all the stage waited for.
         returning.ready = hasNothingLeftToDo(teamLobby, side, returning);

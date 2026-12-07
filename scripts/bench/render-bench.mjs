@@ -497,18 +497,21 @@ async function follow(page, mapId) {
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "start match" }).click();
   // A fresh browser has no character of its own: it takes the lobby's.
-  const stage = page.locator(".team-lobby-stage");
-  await stage.waitFor({ timeout: 60_000 });
-  if ((await stage.textContent()) === "Choose your character") {
+  // The lobby renders exactly one region at a time; which one says what to do.
+  const solo = page.locator(".team-lobby-solo");
+  const proposals = page.locator(".team-lobby-proposals");
+  await page
+    .locator(".team-lobby-solo, .team-lobby-proposals, .team-lobby-seats")
+    .first()
+    .waitFor({ timeout: 60_000 });
+  if ((await solo.count()) > 0) {
     // The same redraw race as the seats below: dispatch the click, do not aim it.
-    await page
-      .locator('.team-lobby-solo .play-card-open[aria-pressed="true"]')
-      .dispatchEvent("click");
+    await solo.locator('.play-card-open[aria-pressed="true"]').dispatchEvent("click");
   } else {
-    if ((await stage.textContent()) === "Choose a team build") {
+    if ((await proposals.count()) > 0) {
       // No clock runs (#4447): the seats wait for this vote, so take the preset.
-      await page
-        .locator('.team-lobby-proposals .play-card-open[aria-label="Random preset team"]')
+      await proposals
+        .locator('.play-card-open[aria-label="Random preset team"]')
         .dispatchEvent("click");
     }
     // The Team Lobby redraws its seats faster than a click can settle on one.
