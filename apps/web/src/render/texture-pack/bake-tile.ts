@@ -182,10 +182,11 @@ const CRACK_TAPER = 0.05;
 const CRACK_FREQ = 6;
 /**
  * The steepest the crack noise can be, per texel: the smooth fade's slope
- * peaks at 1.5, over cells `1 / CRACK_FREQ` wide. Farther from the iso-line
- * than this times the width, no texel can be on the crack.
+ * peaks at 1.5 along each axis, over cells `1 / CRACK_FREQ` wide, so √2
+ * times that across a diagonal. Farther from the iso-line than this times
+ * the width, no texel can be on the crack.
  */
-const CRACK_REACH = (CRACK_WIDTH * 1.5 * CRACK_FREQ) / TILE;
+const CRACK_REACH = (CRACK_WIDTH * 1.5 * Math.SQRT2 * CRACK_FREQ) / TILE;
 
 /**
  * How much of the texel at `(u, v)` a crack covers, 0..1 (#4903): the
