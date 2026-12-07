@@ -202,7 +202,7 @@ import {
   saveTeamSize,
   onTeamSizeChange,
   railParty,
-  railScreen,
+  railContent,
   redrawModeRail,
   redrawsOnLobbyChange,
   setRailParty,
@@ -3177,7 +3177,7 @@ async function main(): Promise<void> {
     if (teamLobbyScreen?.shown() !== true) {
       teamLobbyScreen?.dispose();
       teamLobbyRail = railFor;
-      const root = forQueue ? railScreen(screenRoot, snapshot.mode, switchTo) : screenRoot;
+      const root = forQueue ? railContent(screenRoot, snapshot.mode, switchTo) : screenRoot;
       if (forQueue) {
         // The menu quest's size step points at the rail's (#3544).
         onTeamSizeChange((size) => {

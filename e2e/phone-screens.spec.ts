@@ -94,6 +94,26 @@ test("upright, the rail is a drawer behind a finger-wide toggle (#3924)", async 
   await expectFitsPhone(page, "menu, drawer put away");
 });
 
+test("upright, every team mode's Team Selection keeps the drawer's toggle (#4986)", async ({
+  page,
+}) => {
+  await openPhone(page);
+  await namePlayer(page, "Leader");
+  const toggle = page.locator(".rail-drawer-toggle");
+  const rail = page.locator(".mode-rail");
+  for (const label of ["Team Arena", "Heroes' Ascent", "GvG"] as const) {
+    await openRail(page, label);
+    await expect(page.locator(".screen-team-lobby")).toBeVisible();
+    await expect(page.locator(".rail-title")).toHaveText(label);
+    await expect(toggle).toHaveCount(1);
+    await expect(toggle).toBeVisible();
+    await toggle.tap();
+    await expect(rail).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(rail).toBeHidden();
+  }
+});
+
 test.describe("on its side", () => {
   test.use(PIXEL_8A_LANDSCAPE);
 
