@@ -42,7 +42,6 @@ import {
   LYING_LIFTS,
   LYING_PIVOT,
   STACK_HEIGHT,
-  STACK_SQUASH,
   STACK_STEP,
   bucketFacing,
   creatureSlices,
@@ -52,6 +51,7 @@ import {
   stackLifts,
   stackOverheadRise,
 } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 import type { MapDecor } from "./decor-art.js";
 import type { RenderablePing } from "./call-marks.js";
 import { FOE_COLOUR, FRIEND_COLOUR } from "./colour-wheel.js";
@@ -842,7 +842,7 @@ export function lyingMiddle(actor: RenderableActor, facing: number, stretch: num
     LYING_PIVOT * STACK_STEP * HEIGHT_SCALE[actor.physique.height] * actor.radius * stretch;
   return {
     x: actor.position.x - Math.cos(facing) * back,
-    y: actor.position.y - Math.sin(facing) * back * STACK_SQUASH,
+    y: actor.position.y - Math.sin(facing) * back * VIEW_SQUASH,
   };
 }
 

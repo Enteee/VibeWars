@@ -13,7 +13,7 @@
 import type { Vec2 } from "@vibewars/game-core";
 
 import { mix } from "./arena-palette.js";
-import { STACK_SQUASH } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 
 /** What threw a particle; each kind flies as its `PARTICLE_LOOK` says. */
 const KINDS = ["spark", "gather", "release", "heal-rise", "sparkle", "shard", "rise"] as const;
@@ -38,7 +38,7 @@ interface ParticleLook {
   readonly core: number;
   /**
    * How much its ring is squashed top to bottom: 1 flat round a body on
-   * the ground, `STACK_SQUASH` lying round a standing figure (#4660).
+   * the ground, `VIEW_SQUASH` lying round a standing figure (#4660).
    */
   readonly squash: number;
 }
@@ -52,7 +52,7 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     lifeMs: [380, 480],
     size: [3, 4],
     core: 0.7,
-    squash: STACK_SQUASH,
+    squash: VIEW_SQUASH,
   },
   // Thrown out of the glow as the cast goes off, or greyed as it fizzles (#4660).
   release: {
@@ -61,7 +61,7 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     lifeMs: [260, 360],
     size: [3, 5],
     core: 0.7,
-    squash: STACK_SQUASH,
+    squash: VIEW_SQUASH,
   },
   // A heal's motes (#4662): from the feet, drifting a little apart as they rise.
   "heal-rise": {
@@ -70,7 +70,7 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     lifeMs: [450, 600],
     size: [3, 5],
     core: 0.6,
-    squash: STACK_SQUASH,
+    squash: VIEW_SQUASH,
   },
   // An enchantment's ring of sparkles (#4662), rising round the figure as one.
   sparkle: {
@@ -79,7 +79,7 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     lifeMs: [450, 600],
     size: [3, 4],
     core: 0.8,
-    squash: STACK_SQUASH,
+    squash: VIEW_SQUASH,
   },
   // A hex's shards (#4662), falling in onto the torso.
   shard: {
@@ -88,7 +88,7 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     lifeMs: [320, 420],
     size: [4, 6],
     core: 0.5,
-    squash: STACK_SQUASH,
+    squash: VIEW_SQUASH,
   },
   // A respawn's motes (#4662), climbing its light column close in.
   rise: {
@@ -97,7 +97,7 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     lifeMs: [300, 400],
     size: [3, 4],
     core: 0.7,
-    squash: STACK_SQUASH,
+    squash: VIEW_SQUASH,
   },
 };
 

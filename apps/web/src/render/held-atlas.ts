@@ -10,10 +10,10 @@ import {
   STACK_HEADINGS,
   STACK_OUTLINE,
   STACK_OUTLINE_WIDTH,
-  STACK_SQUASH,
   bucketFacing,
   stackShade,
 } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 
 /**
  * The held atlas (#4348, docs/art/weapon-stack-study.md option B): every
@@ -128,7 +128,7 @@ function heldExtent(part: HeldPart, bucket: number): Extent {
   for (const slice of part.slices) {
     for (const [u, v] of slice.poly) {
       const x = (u * cos - v * sin) * R;
-      const y = ((u * sin + v * cos) * STACK_SQUASH - slice.z) * R;
+      const y = ((u * sin + v * cos) * VIEW_SQUASH - slice.z) * R;
       [left, top, right, bottom] = [
         Math.min(left, x),
         Math.min(top, y),
@@ -475,7 +475,7 @@ export function paintHeldPart(
     context.beginPath();
     poly.forEach(([u, v], i) => {
       const x = cx + (u * cos - v * sin) * px;
-      const y = cy + ((u * sin + v * cos) * STACK_SQUASH - z) * px;
+      const y = cy + ((u * sin + v * cos) * VIEW_SQUASH - z) * px;
       if (i === 0) {
         context.moveTo(x, y);
       } else {

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { STACK_SQUASH } from "../sprite-stack.js";
-import { path, pathBounds } from "../vector/path.js";
-import { VIEW_SQUASH, assertClosed, groupsBounds, type ShapeGroup } from "./geometry.js";
-import { DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } from "./poc-dervish.js";
+import { VIEW_SQUASH } from "../camera.js";
+import { path, pathBounds, type PathCommand } from "../vector/path.js";
+import { assertClosed, groupsBounds, type ShapeGroup } from "./geometry.js";
+import { DERVISH_MEASURE, DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } from "./poc-dervish.js";
 import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
 import { drawCharacter, tint, type VectorContext } from "./vector-render.js";
 
@@ -230,8 +230,45 @@ describe("pocView and pocPose", () => {
   });
 });
 
-describe("the view's squash", () => {
-  it("is the stacker's, so the PoC stands on the same ground as every other figure", () => {
-    expect(VIEW_SQUASH).toBe(STACK_SQUASH);
+/** Points along a path, its curves sampled: where it actually runs, not its control points. */
+function sampled(p: readonly PathCommand[]): { x: number; y: number }[] {
+  const out: { x: number; y: number }[] = [];
+  let [px, py] = [0, 0];
+  for (const c of p) {
+    if (c.op === "move" || c.op === "line") {
+      out.push({ x: c.x, y: c.y });
+      [px, py] = [c.x, c.y];
+    } else if (c.op === "cubic") {
+      for (let i = 1; i <= 32; i++) {
+        const t = i / 32;
+        const u = 1 - t;
+        out.push({
+          x: u * u * u * px + 3 * u * u * t * c.c1x + 3 * u * t * t * c.c2x + t * t * t * c.x,
+          y: u * u * u * py + 3 * u * u * t * c.c1y + 3 * u * t * t * c.c2y + t * t * t * c.y,
+        });
+      }
+      [px, py] = [c.x, c.y];
+    } else if (c.op === "quad") {
+      out.push({ x: c.x, y: c.y });
+      [px, py] = [c.x, c.y];
+    }
+  }
+  return out;
+}
+
+describe("the PoC's camera (#4971)", () => {
+  it("sees the hem from above in every view: its front dips hem × VIEW_SQUASH below its sides", () => {
+    for (const view of POC_VIEWS) {
+      const skirt = dervishPoc(view, "stand").find((g) => g.id.startsWith("skirt"));
+      const bell = skirt?.shapes.find((s) => s.id === "bell");
+      expect(bell, view).toBeDefined();
+      const points = sampled(bell?.path ?? []);
+      const lowest = Math.min(...points.map((p) => p.y));
+      const leftmost = points.reduce((a, b) => (b.x < a.x ? b : a));
+      expect(
+        Math.abs(leftmost.y - lowest - DERVISH_MEASURE.hem * VIEW_SQUASH),
+        view,
+      ).toBeLessThanOrEqual(0.05);
+    }
   });
 });

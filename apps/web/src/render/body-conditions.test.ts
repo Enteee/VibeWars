@@ -21,7 +21,7 @@ import {
   type FigureCue,
   type FigureMark,
 } from "./body-conditions.js";
-import { STACK_SQUASH } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
 
 const CUES: readonly DiscCue[] = ["burning", "bleeding", "poisoned"];
 const FIGURE_CUES: readonly FigureCue[] = [
@@ -297,7 +297,7 @@ describe("placeFigureMark (#4661)", () => {
     // Facing the camera, forward is down the screen.
     const front = placeFigureMark(mark, FRONT, R, TALL, 0)?.points[0];
     expect(front?.x).toBeCloseTo(0);
-    expect(front?.y).toBeCloseTo(R * STACK_SQUASH - 0.5 * TALL);
+    expect(front?.y).toBeCloseTo(R * VIEW_SQUASH - 0.5 * TALL);
     // A weapon mark hangs from the tip: 1 at it, 0 on the ground under it.
     const flake = placeFigureMark(
       { ...mark, anchor: "weapon", points: [{ x: 0, y: 0, lift: 0.25 }] },

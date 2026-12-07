@@ -23,7 +23,6 @@ import "./ts-resolve.mjs";
 const sp = await import("../../apps/web/src/render/sprite-stack.ts");
 const {
   STACK_STEP,
-  STACK_SQUASH,
   STACK_OUTLINE,
   stackLayers,
   stackSlices,
@@ -31,6 +30,7 @@ const {
   creatureLayers,
   creatureSlices,
 } = sp;
+const { VIEW_SQUASH } = await import("../../apps/web/src/render/camera.ts");
 const { PROFESSION_OUTFITS, WARRIOR_OUTFIT } =
   await import("../../apps/web/src/render/profession-outfits.ts");
 const { HEIGHT_SCALE } = await import("../../apps/web/src/render/figure-body.ts");
@@ -334,8 +334,8 @@ function draw(layers, x, y, px = 1, shadow) {
   if (shadow) {
     const { r, facing, lying } = shadow;
     const back = lying ? 1.2 * r : 0;
-    const [cx, cy] = [x - Math.cos(facing) * back, y - Math.sin(facing) * back * STACK_SQUASH];
-    out += `<ellipse transform="translate(${f2(cx)} ${f2(cy)}) scale(1 ${STACK_SQUASH}) rotate(${f2((facing * 180) / Math.PI)})" rx="${f2((lying ? 1.5 : 0.7) * r)}" ry="${f2((lying ? 0.65 : 0.7) * r)}" fill="#000" opacity=".4"/>`;
+    const [cx, cy] = [x - Math.cos(facing) * back, y - Math.sin(facing) * back * VIEW_SQUASH];
+    out += `<ellipse transform="translate(${f2(cx)} ${f2(cy)}) scale(1 ${VIEW_SQUASH}) rotate(${f2((facing * 180) / Math.PI)})" rx="${f2((lying ? 1.5 : 0.7) * r)}" ry="${f2((lying ? 0.65 : 0.7) * r)}" fill="#000" opacity=".4"/>`;
   }
   let o = "";
   let fl = "";
