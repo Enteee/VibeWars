@@ -10,7 +10,7 @@
  * read throws: it never guesses.
  */
 
-import type { MapData } from "@vibewars/game-maps/schema";
+import type { Biome, MapData } from "@vibewars/game-maps/schema";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
 import {
@@ -166,6 +166,8 @@ export interface CombatFloor {
 /** What env2 draws of a map. */
 export interface EnvironmentScene {
   readonly mapId: string;
+  /** What its materials and details are chosen by (#4929). */
+  readonly biome: Biome;
   readonly width: number;
   readonly height: number;
   readonly ground: number;
@@ -529,6 +531,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
 
   return {
     mapId: map.id,
+    biome: map.biome,
     width: map.width,
     height: map.height,
     ground,

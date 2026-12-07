@@ -18,7 +18,7 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
-import { defineComponent, UPRIGHT, type Component } from "./component.js";
+import { defineComponent, floorDetail, UPRIGHT, type Component } from "./component.js";
 import { SHARED } from "../materials/library.js";
 import { shaded, tuft } from "./ground.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
@@ -173,7 +173,7 @@ export function bush(out: Placed[], at: Point, r: number, random: Random): void 
         lighter(tone, 0.3),
         0.8,
       ),
-      true,
+      "fine",
     );
   }
   put(out, stroke(base, SHARED.ink, 1.5, 0.8));
@@ -293,7 +293,7 @@ export function mossPatch(out: Placed[], at: Point, scale: number, random: Rando
       lighter(SHARED.moss, 0.2),
       0.6,
     ),
-    true,
+    "fine",
   );
 }
 
@@ -315,7 +315,7 @@ export function vine(out: Placed[], from: Point, a: number, length: number, rand
     const centre = { x: p.x + Math.cos(angle) * 3, y: p.y + Math.sin(angle) * 3 };
     const leaf = ellipsePath(centre.x, centre.y, 3.8, 2.1, angle);
     put(out, fill(leaf, sunward(angle) ? SHARED.plantLit : SHARED.plant));
-    put(out, stroke(leaf, SHARED.plantDark, 0.5), true);
+    put(out, stroke(leaf, SHARED.plantDark, 0.5), "fine");
   });
 }
 
@@ -336,59 +336,6 @@ export function hangingRoot(out: Placed[], from: Point, drop: number, random: Ra
     points.push({ x, y });
   }
   rootStroke(out, points, 5, 0.75);
-}
-
-/**
- * The ground cover over one cell (research.md "The vegetation pass"), in
- * three passes, large forms first: low dark patches, then clumps (leaf
- * rosettes, small ferns, tufts), then single blades. `weight` is how
- * dense it grows at a point, 0 to 1. Each pass is its own list, so a
- * neighbour's patch never covers this cell's clumps.
- */
-export function groundCover(
-  passes: readonly [Placed[], Placed[], Placed[]],
-  box: { readonly left: number; readonly top: number; readonly size: number },
-  weight: (at: Point) => number,
-  random: Random,
-): void {
-  const [patches, clumps, blades] = passes;
-  const area = (box.size * box.size) / 10000;
-  const at = (): Point => ({ x: box.left + random() * box.size, y: box.top + random() * box.size });
-  for (let i = 0; i < 9 * area; i += 1) {
-    const p = at();
-    if (random() > weight(p)) {
-      continue;
-    }
-    put(
-      patches,
-      fill(
-        blobPath(p, between(random, 14, 36), between(random, 8, 20), random, 11, 0.35),
-        SHARED.plantDark,
-        between(random, 0.22, 0.38),
-      ),
-    );
-  }
-  for (let i = 0; i < 34 * area; i += 1) {
-    const p = at();
-    if (random() > weight(p)) {
-      continue;
-    }
-    const kind = random();
-    if (kind < 0.2) {
-      fern(clumps, p, between(random, 6, 9), random);
-    } else if (kind < 0.65) {
-      rosette(clumps, p, between(random, 4, 8), random);
-    } else {
-      tuft(clumps, p, between(random, 5, 9), random);
-    }
-  }
-  for (let i = 0; i < 40 * area; i += 1) {
-    const p = at();
-    if (random() > weight(p) * 0.8) {
-      continue;
-    }
-    tuft(blades, p, between(random, 2.5, 4.5), random);
-  }
 }
 
 /** A tree's crown seen from above, hanging in at `height` (research.md "A canopy"): its double shade first, then lobes lit north-west, inked. */
@@ -418,7 +365,6 @@ export function canopy(out: Placed[], at: Point, r: number, height: number, rand
 const prop = (
   id: string,
   draw: (out: Placed[], at: Point, random: Random) => void,
-  scale = { min: 0.75, max: 1.5 },
 ): Component<null> =>
   defineComponent<null>({
     id,
@@ -428,7 +374,7 @@ const prop = (
     dimensions: { width: 26, height: 26 },
     variants: ["a"],
     rotation: UPRIGHT,
-    scale,
+    scale: { min: 0.75, max: 1.5 },
     layers: ["floor"],
     build: (built, _spec, _variant, random) => {
       draw(built.floor, { x: 0, y: 0 }, random);
@@ -447,14 +393,6 @@ export const mossProp = prop("moss-patch", (out, at, random) => {
 export const reedsProp = prop("reed", (out, at, random) => {
   reeds(out, at, 1, random);
 });
-/** A boulder of radius 10 to 20. */
-export const boulderProp = prop(
-  "boulder",
-  (out, at, random) => {
-    boulder(out, at, 10, random);
-  },
-  { min: 1, max: 2 },
-);
 
 /** The map decor kinds env2 draws, and the component each is. */
 export const DECOR_COMPONENTS: ReadonlyMap<string, Component<null>> = new Map([
@@ -463,3 +401,113 @@ export const DECOR_COMPONENTS: ReadonlyMap<string, Component<null>> = new Map([
   ["moss-patch", mossProp],
   ["reed", reedsProp],
 ]);
+
+// What a wild floor is scattered with (#4929): the ground cover's three
+// passes, large forms first, then roots, moss, fallen wood and boulders.
+
+const ORIGIN = { x: 0, y: 0 };
+
+/** A low dark patch of ground cover, under the clumps that grow in it. */
+export const coverPatch = floorDetail({
+  id: "cover-patch",
+  category: "nature",
+  variants: ["dark"],
+  height: 0,
+  draw: (out, _variant, _material, random) => {
+    put(
+      out,
+      fill(
+        blobPath(ORIGIN, between(random, 14, 36), between(random, 8, 20), random, 11, 0.35),
+        SHARED.plantDark,
+        between(random, 0.22, 0.38),
+      ),
+    );
+  },
+});
+
+/** A clump of ground cover: a small fern, a leaf rosette, a grass tuft, or reeds by water. */
+export const coverClump = floorDetail({
+  id: "clump",
+  category: "nature",
+  variants: ["fern", "rosette", "tuft", "reed"],
+  height: 10,
+  draw: (out, variant, _material, random) => {
+    switch (variant) {
+      case "fern":
+        fern(out, ORIGIN, between(random, 6, 9), random);
+        return;
+      case "rosette":
+        rosette(out, ORIGIN, between(random, 4, 8), random);
+        return;
+      case "reed":
+        reeds(out, ORIGIN, between(random, 0.5, 0.7), random);
+        return;
+      default:
+        tuft(out, ORIGIN, between(random, 5, 9), random);
+    }
+  },
+});
+
+/** A single blade of grass. */
+export const coverBlade = floorDetail({
+  id: "blade",
+  category: "nature",
+  variants: ["blade"],
+  height: 4,
+  draw: (out, _variant, _material, random) => {
+    tuft(out, ORIGIN, between(random, 2.5, 4.5), random);
+  },
+});
+
+/** A boulder of radius 10 to 20: it stands, so it is never scattered on open walkable floor. */
+export const boulderProp = floorDetail({
+  id: "boulder",
+  category: "nature",
+  variants: ["stone"],
+  height: 20,
+  scale: { min: 1, max: 2 },
+  draw: (out, _variant, _material, random) => {
+    boulder(out, ORIGIN, 10, random);
+  },
+});
+
+/** A surface root running out from what it feeds. */
+export const groundRoots = floorDetail({
+  id: "ground-roots",
+  category: "nature",
+  variants: ["root"],
+  height: 6,
+  scale: { min: 0.6, max: 1 },
+  draw: (out, _variant, _material, random) => {
+    root(out, ORIGIN, 1, random);
+  },
+});
+
+/** Moss creeping over a floor in a structure's damp. */
+export const groundMoss = floorDetail({
+  id: "ground-moss",
+  category: "nature",
+  variants: ["moss"],
+  height: 2,
+  scale: { min: 0.6, max: 1.2 },
+  draw: (out, _variant, _material, random) => {
+    mossPatch(out, ORIGIN, 1, random);
+  },
+});
+
+/** A fallen branch lying flat: bark lit along its north-west crest, a twig off it, on its shadow. */
+export const fallenBranch = floorDetail({
+  id: "fallen-branch",
+  category: "nature",
+  variants: ["branch"],
+  height: 4,
+  scale: { min: 0.7, max: 1.1 },
+  draw: (out, _variant, _material, random) => {
+    const a = random() * Math.PI * 2;
+    const limb = wander(ORIGIN, a, 4, between(random, 5, 8), random);
+    const fork = limb[2] ?? ORIGIN;
+    const twig = wander(fork, a + (random() < 0.5 ? 0.8 : -0.8), 2, between(random, 3, 5), random);
+    rootStroke(out, twig, 1.6, 0.8);
+    rootStroke(out, limb, 3, 0.8);
+  },
+});

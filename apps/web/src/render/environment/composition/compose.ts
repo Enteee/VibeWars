@@ -15,7 +15,6 @@ import {
   insidePolygon,
   joinPaths,
   polygonPath,
-  seededRandom,
   type Point,
 } from "../../vector/path.js";
 import { asIs, partRandom, place, within, type Built } from "../components/component.js";
@@ -23,10 +22,13 @@ import { stairs } from "../components/elevation.js";
 import { groundPatches } from "../components/ground.js";
 import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS } from "../materials/library.js";
-import { boulderProp, DECOR_COMPONENTS, groundCover } from "../components/nature.js";
+import { DECOR_COMPONENTS } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
+import { siteOf } from "./placement.js";
+import { scatterCell, scattering } from "./scatter.js";
+import { composeRandom } from "./seed.js";
 import { transitions, type TransitionBand } from "./transitions.js";
 
 /** Art drawn on a floor and nowhere else. */
@@ -68,9 +70,11 @@ export interface Composition {
   readonly cell: (cx: number, cy: number) => readonly (readonly Placed[])[];
 }
 
-/** Composes `scene` into planes. Deterministic: the same scene always gives the same paints. */
-export function compose(scene: EnvironmentScene): Composition {
-  const seed = (what: string) => seededRandom(`${scene.mapId}:${what}`);
+/**
+ * Composes `scene` into planes, its floor scattered at `density` times
+ * its biome's own. Deterministic: the same scene always gives the same paints.
+ */
+export function compose(scene: EnvironmentScene, density = 1): Composition {
   const ground = scene.ground;
   const floorPaints = new Map<number, Placed[]>();
   const floorOf = (layer: number): Placed[] => {
@@ -106,7 +110,13 @@ export function compose(scene: EnvironmentScene): Composition {
 
   // Water, then paving, then where materials meet, on each floor.
   for (const body of scene.water) {
-    place(onFloor(floorOf(body.layer)), pool, body, asIs(pool), seed(`water:${body.id}`));
+    place(
+      onFloor(floorOf(body.layer)),
+      pool,
+      body,
+      asIs(pool),
+      composeRandom(scene, `water:${body.id}`),
+    );
   }
   for (const floor of scene.floors) {
     if (floor.source !== "paving") {
@@ -120,11 +130,11 @@ export function compose(scene: EnvironmentScene): Composition {
         material: floor.material,
       },
       asIs(paving),
-      seed(`paving:${floor.id}`),
+      composeRandom(scene, `paving:${floor.id}`),
     );
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.
-  const mapSeed = seed("transitions")();
+  const mapSeed = composeRandom(scene, "transitions")();
   const bands = transitions(scene);
   for (const band of bands) {
     const lifted = (points: readonly Point[]) =>
@@ -155,7 +165,7 @@ export function compose(scene: EnvironmentScene): Composition {
       stoneDeck,
       { platform, floorLift },
       asIs(stoneDeck),
-      seed(`deck:${platform.id}`),
+      composeRandom(scene, `deck:${platform.id}`),
     );
   }
   for (const piece of scene.walls) {
@@ -169,7 +179,7 @@ export function compose(scene: EnvironmentScene): Composition {
       side: list,
       top: [],
     };
-    place(built, ruinedWall, piece, asIs(ruinedWall), seed(`wall:${piece.id}`));
+    place(built, ruinedWall, piece, asIs(ruinedWall), composeRandom(scene, `wall:${piece.id}`));
     list.push(...built.top);
   }
   for (const flight of scene.stairs) {
@@ -181,7 +191,7 @@ export function compose(scene: EnvironmentScene): Composition {
       stairs,
       flight,
       asIs(stairs),
-      seed(`stair:${flight.id}`),
+      composeRandom(scene, `stair:${flight.id}`),
     );
   }
   // The props env2 draws, on their floors.
@@ -200,13 +210,14 @@ export function compose(scene: EnvironmentScene): Composition {
       component,
       null,
       within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
-      seed(`decor:${prop.id}`),
+      composeRandom(scene, `decor:${prop.id}`),
     );
   }
 
   const coverWeight = weightOf(scene, bands);
+  const scatter = scattering(siteOf(scene, bands), coverWeight, density);
   const cell = (cx: number, cy: number): readonly (readonly Placed[])[] => {
-    const random = seed(`cell:${String(cx)}:${String(cy)}`);
+    const random = composeRandom(scene, `cell:${String(cx)}:${String(cy)}`);
     const box = { left: cx * CELL, top: cy * CELL, size: CELL };
     const centre = { x: box.left + CELL / 2, y: box.top + CELL / 2 };
     const patches: Placed[] = [];
@@ -218,18 +229,7 @@ export function compose(scene: EnvironmentScene): Composition {
         random,
       );
     }
-    const passes: [Placed[], Placed[], Placed[]] = [[], [], []];
-    groundCover(passes, box, coverWeight, random);
-    // A boulder now and then where the cover is thick.
-    if (coverWeight(centre) > 0.7 && random() < 0.35) {
-      const at = {
-        x: centre.x + (random() - 0.5) * CELL * 0.6,
-        y: centre.y + (random() - 0.5) * CELL * 0.6,
-      };
-      const scale = 1 + random();
-      place(onFloor(passes[1]), boulderProp, null, { ...asIs(boulderProp, at), scale }, random);
-    }
-    return [patches, ...passes];
+    return [patches, ...scatterCell(scatter, cx, cy)];
   };
 
   const planes: Plane[] = [

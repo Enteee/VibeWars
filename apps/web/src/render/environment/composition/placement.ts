@@ -1,0 +1,197 @@
+/**
+ * Where a scattered detail may lie (#4929, §9): never on a fight's floor
+ * or near enough to muddy its telegraphs, never on water, a pit, stairs,
+ * a deck or a transition band, and nothing that stands on open walkable
+ * floor. Pure, over the scene.
+ */
+
+import { TALL_DECOR_KINDS } from "../../decor-art.js";
+import type { DetailLevel } from "../../vector/display-list.js";
+import {
+  boxOfPoints,
+  distanceToOutline,
+  grownBox,
+  insidePolygon,
+  type Box,
+  type Point,
+} from "../../vector/path.js";
+import type { Category, Component } from "../components/component.js";
+import type { MaterialId } from "../materials/library.js";
+import type { EnvironmentScene } from "./map-interpretation.js";
+import type { TransitionBand } from "./transitions.js";
+
+/** What a detail is placed by: its level, and whether it keeps to a structure. */
+export interface Placing {
+  readonly level: DetailLevel;
+  readonly anchor: "open" | "structure";
+  readonly reach: number;
+}
+
+/** Something details gather round: a wall's footprint, or a tall prop's. */
+export interface Anchor {
+  readonly category: Category;
+  readonly outline: readonly Point[];
+  readonly box: Box;
+}
+
+/** An area kept clear, and how far round it. */
+interface Clear {
+  readonly outline: readonly Point[];
+  readonly box: Box;
+  readonly margin: number;
+}
+
+/** The scene and what is worked out from it once, for placing on it. */
+export interface Site {
+  readonly scene: EnvironmentScene;
+  readonly anchors: readonly Anchor[];
+  readonly clear: readonly Clear[];
+}
+
+/** How far round a fight's floor no detail or fine mark lies, so telegraphs read on plain ground. */
+export const FIGHT_MARGIN = 40;
+/** The tallest a detail may draw and still lie on open walkable floor, world units. */
+export const LOW = 12;
+/** How near a standing detail must be to a wall to count as touching it. */
+const TOUCH = 18;
+/** A tall prop's footprint radius, as an anchor. */
+const TRUNK = 12;
+
+const area = (outline: readonly Point[], margin: number): Clear => ({
+  outline,
+  box: grownBox(boxOfPoints(outline), margin),
+  margin,
+});
+
+const square = ({ x, y }: Point, r: number): readonly Point[] => [
+  { x: x - r, y: y - r },
+  { x: x + r, y: y - r },
+  { x: x + r, y: y + r },
+  { x: x - r, y: y + r },
+];
+
+/** Works out `scene`'s anchors and clear areas once. */
+export function siteOf(scene: EnvironmentScene, bands: readonly TransitionBand[]): Site {
+  const anchors: Anchor[] = [
+    ...scene.walls
+      .filter(({ layer }) => layer === scene.ground)
+      .map(({ footprint }) => ({
+        category: "structures" as const,
+        outline: footprint,
+        box: boxOfPoints(footprint),
+      })),
+    ...scene.decor
+      .filter(({ kind, layer }) => layer === scene.ground && TALL_DECOR_KINDS.includes(kind))
+      .map(({ at }) => {
+        const outline = square(at, TRUNK);
+        return { category: "nature" as const, outline, box: boxOfPoints(outline) };
+      }),
+    ...scene.water
+      .filter(({ layer }) => layer === scene.ground)
+      .map(({ outline }) => ({ category: "water" as const, outline, box: boxOfPoints(outline) })),
+  ];
+  const clear: Clear[] = [
+    ...bands.map(({ band }) => area(band, 0)),
+    ...scene.water.map(({ outline }) => area(outline, 4)),
+    ...scene.openings.map(({ outline }) => area(outline, 6)),
+    ...scene.walls.map(({ footprint }) => area(footprint, 0)),
+    ...scene.floors
+      .filter(({ source }) => source === "deck")
+      .map(({ outline }) => area(outline, 0)),
+    ...scene.stairs.map(({ area: { left, top, right, bottom } }) =>
+      area(
+        [
+          { x: left, y: top },
+          { x: right, y: top },
+          { x: right, y: bottom },
+          { x: left, y: bottom },
+        ],
+        8,
+      ),
+    ),
+  ];
+  return { scene, anchors, clear };
+}
+
+const inBox = ({ x, y }: Point, box: Box): boolean =>
+  x >= box.left && x <= box.right && y >= box.top && y <= box.bottom;
+
+/** How far `at` is from `outline`: zero inside it. */
+const distance = (at: Point, outline: readonly Point[]): number =>
+  insidePolygon(at, outline) ? 0 : distanceToOutline(at, outline);
+
+/** Whether `component` stands up off the floor, rather than lying flat on it. */
+export const stands = (component: Pick<Component<unknown>, "layers" | "dimensions">): boolean =>
+  component.layers.some((layer) => layer !== "floor") || component.dimensions.height > LOW;
+
+/** The anchors within `reach` of `at`. */
+export function anchorsNear(at: Point, reach: number, anchors: readonly Anchor[]): Anchor[] {
+  return anchors.filter(
+    ({ outline, box }) => inBox(at, grownBox(box, reach)) && distance(at, outline) < reach,
+  );
+}
+
+/** Whether a detail placed by `rule` may lie at `at`. */
+export function allowed(
+  at: Point,
+  rule: Placing,
+  component: Pick<Component<unknown>, "layers" | "dimensions">,
+  site: Site,
+): boolean {
+  const { scene } = site;
+  const margin = rule.level === "form" ? 0 : FIGHT_MARGIN;
+  for (const { at: centre, radius } of scene.combat) {
+    if (Math.hypot(at.x - centre.x, at.y - centre.y) < radius + margin) {
+      return false;
+    }
+  }
+  for (const { outline, box, margin: round } of site.clear) {
+    if (inBox(at, grownBox(box, round)) && distance(at, outline) <= round) {
+      return false;
+    }
+  }
+  const walls = site.anchors.filter(({ category }) => category === "structures");
+  if (rule.anchor === "structure") {
+    const near = anchorsNear(
+      at,
+      rule.reach,
+      site.anchors.filter(({ category }) => category !== "water"),
+    );
+    if (near.length === 0) {
+      return false;
+    }
+  }
+  if (
+    stands(component) &&
+    insidePolygon(at, scene.outline) &&
+    anchorsNear(at, TOUCH, walls).length === 0
+  ) {
+    return false;
+  }
+  return true;
+}
+
+/** The material of the floor `at` lies on: a paving over the ground, else the ground. */
+export function materialAt(scene: EnvironmentScene, at: Point): MaterialId {
+  let material: MaterialId | undefined;
+  for (const floor of scene.floors) {
+    if (
+      floor.layer === scene.ground &&
+      floor.source !== "deck" &&
+      insidePolygon(at, floor.outline) &&
+      !floor.holes.some((hole) => insidePolygon(at, hole))
+    ) {
+      material = floor.material;
+    }
+  }
+  return material ?? groundOf(scene);
+}
+
+/** The ground floor's material. */
+export function groundOf(scene: EnvironmentScene): MaterialId {
+  const ground = scene.floors.find(({ source }) => source === "ground");
+  if (ground === undefined) {
+    throw new Error(`env2: map ${scene.mapId} has no ground`);
+  }
+  return ground.material;
+}

@@ -12,6 +12,7 @@ import type { Paint, Placed } from "../../vector/display-list.js";
 import { placed } from "../../vector/display-list.js";
 import { mapPath, seededRandom, type Point, type Random } from "../../vector/path.js";
 import { MATERIALS, type MaterialId } from "../materials/library.js";
+import type { Material } from "../materials/material.js";
 
 /** Where a raised element's art goes: the floor under it, its sides, and its top. */
 export interface Built {
@@ -95,6 +96,37 @@ export function defineComponent<Spec>(definition: ComponentDefinition<Spec>): Co
   }
   return { ...definition, kind: "component" };
 }
+/**
+ * A small thing scattered on a floor (#4929): drawn about its origin
+ * onto the floor plane, on the material of the floor it lies on, held
+ * upright (its light comes from the north-west). `height` is how tall it
+ * draws, world units: flat marks are a few, a boulder stands.
+ */
+export function floorDetail(definition: {
+  readonly id: string;
+  readonly category: Category;
+  readonly variants: readonly string[];
+  readonly height: number;
+  readonly scale?: Span;
+  readonly draw: (out: Placed[], variant: string, material: Material, random: Random) => void;
+}): Component<Material> {
+  const { id, category, variants, height, scale = LIFE_SIZE, draw } = definition;
+  return defineComponent<Material>({
+    id,
+    category,
+    material: null,
+    origin: { x: 0, y: 0 },
+    dimensions: { width: 24, height },
+    variants,
+    rotation: UPRIGHT,
+    scale,
+    layers: ["floor"],
+    build: (built, material, variant, random) => {
+      draw(built.floor, variant, material, random);
+    },
+  });
+}
+
 
 /**
  * A composite (#4915 §5: ruined wall = foundation + face + broken top +
@@ -233,6 +265,6 @@ function mover(
         return { ...p, path, paints: p.paints.map(move) };
     }
   };
-  const move = (p: Placed): Placed => placed(paint(p.paint), p.fine);
+  const move = (p: Placed): Placed => placed(paint(p.paint), p.level);
   return move;
 }

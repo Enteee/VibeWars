@@ -133,7 +133,7 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
           SHARED.foam,
           between(random, 0.45, 0.75),
         ),
-        true,
+        "fine",
       );
     }
     put(
