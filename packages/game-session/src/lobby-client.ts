@@ -1,5 +1,6 @@
 import {
   LOBBY_REFUSALS,
+  MAX_TEAM_BUILD_NAME_WIRE,
   MAX_WIRE_CHAT_TEXT,
   PROTOCOL_VERSION,
   parseWireChatLine,
@@ -254,6 +255,24 @@ export interface RankedPlay {
   readonly onCancel: () => void;
 }
 
+/** What a proposal of a Team Build without a name is called. */
+const UNNAMED_TEAM_BUILD = "Team Build";
+
+/**
+ * `name` as a proposal sends it (#4941): no control character, cut to
+ * `MAX_TEAM_BUILD_NAME_WIRE` UTF-16 units, never inside a character.
+ */
+function teamBuildName(name: string): string {
+  let cut = "";
+  for (const character of name.replace(/\p{Cc}/gu, "")) {
+    if (cut.length + character.length > MAX_TEAM_BUILD_NAME_WIRE) {
+      break;
+    }
+    cut += character;
+  }
+  return cut.length > 0 ? cut : UNNAMED_TEAM_BUILD;
+}
+
 /** Whether `a` is `b`, its leavers in any order. */
 function sameRankedResult(a: RankedResult, b: RankedResult | undefined): boolean {
   if (b === undefined) {
@@ -409,6 +428,8 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
   let latest: WireLobbyState | undefined;
   /** What the host sent of each proposal on this side (#1811), by proposer. */
   const proposalBuilds = new Map<string, readonly WireProposalBuild[]>();
+  /** Each of those proposals' Team Build name (#4941). */
+  const proposalNames = new Map<string, string>();
   /** What the host last said each keyed seat wears (ADR-0056), by peer id. */
   const worn = new Map<string, WireSeatCosmetics>();
   /** The match whose start was already handed on, so a repeat is not. */
@@ -815,6 +836,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     countdownSeconds: state.countdownSeconds,
     teamLobby: state.teamLobby,
     proposalBuilds: new Map(proposalBuilds),
+    proposalNames: new Map(proposalNames),
     queueNonce: state.queueNonce,
     warmup: state.warmup,
     ascentRound: state.ascentRound,
@@ -832,6 +854,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     const side = team === null || team === 2 ? null : (state.teamLobby?.sides[team] ?? null);
     if (side === null) {
       proposalBuilds.clear();
+      proposalNames.clear();
       return;
     }
     if (state.teamLobby?.stage !== "vote") {
@@ -841,6 +864,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
     for (const proposerId of proposalBuilds.keys()) {
       if (!listed.has(proposerId)) {
         proposalBuilds.delete(proposerId);
+        proposalNames.delete(proposerId);
       }
     }
   };
@@ -934,11 +958,13 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
           });
         });
       },
-      propose(members) {
-        if (members === null) {
+      propose(proposal) {
+        if (proposal === null) {
           send({ kind: "propose", slot: null });
           return;
         }
+        const { members } = proposal;
+        const name = teamBuildName(proposal.name);
         // One a message, so large builds still fit; plain JSON, as a
         // hello's build: the host parses and checks each.
         members.forEach((build, slot) => {
@@ -946,6 +972,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
             kind: "propose",
             slot,
             size: members.length,
+            name,
             build: JSON.parse(JSON.stringify(build)) as JsonValue,
           });
         });
@@ -1297,6 +1324,7 @@ export function joinLobby(options: JoinLobbyOptions): Promise<LobbyConnection> {
           return;
         }
         proposalBuilds.set(message.proposerId, message.builds);
+        proposalNames.set(message.proposerId, message.name);
         for (const handler of [...changeHandlers]) {
           handler();
         }

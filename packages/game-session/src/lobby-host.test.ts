@@ -1373,8 +1373,8 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, MONK]);
-    bob.connection.propose([RANGER, ELE]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
+    bob.connection.propose({ name: "Team", members: [RANGER, ELE] });
     await settle();
     ann.connection.vote(idOf(host));
     ann.connection.setReady(true);
@@ -1399,8 +1399,8 @@ describe("a Team Lobby (#1458)", () => {
     expect(teamOf(ann)?.stage).toBe("vote");
     // Of the new size, a proposal stands; of the old, it is refused.
     const refused = refusals(ann);
-    ann.connection.propose([WARRIOR, MONK]);
-    host.connection.propose([WARRIOR, MONK, RANGER, ELE]);
+    ann.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK, RANGER, ELE] });
     await settle();
     expect(refused).toEqual(["invalid-proposal", "invalid-proposal"]);
     expect(sideOf(ann)?.proposals.map(({ proposerId }) => proposerId)).toEqual([idOf(host)]);
@@ -1414,19 +1414,22 @@ describe("a Team Lobby (#1458)", () => {
     }
     await begin(lobby);
     const refused = refusals(host);
-    host.connection.propose([WARRIOR]);
-    host.connection.propose([WARRIOR, RANGER, MONK]);
-    host.connection.propose([
-      WARRIOR,
-      MONK,
-      RANGER,
-      { ...RANGER, attributes: [], skillBar: ["no.such-skill", ...RANGER.skillBar.slice(1)] },
-    ]);
+    host.connection.propose({ name: "Team", members: [WARRIOR] });
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK] });
+    host.connection.propose({
+      name: "Team",
+      members: [
+        WARRIOR,
+        MONK,
+        RANGER,
+        { ...RANGER, attributes: [], skillBar: ["no.such-skill", ...RANGER.skillBar.slice(1)] },
+      ],
+    });
     await settle();
     // One a slot: each slot of the wrong size, and the illegal build.
     expect(refused).toEqual(Array.from({ length: 5 }, () => "invalid-proposal"));
     expect(sideOf(host)?.proposals).toEqual([]);
-    host.connection.propose([WARRIOR, MONK, RANGER, NECRO]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK, RANGER, NECRO] });
     await settle();
     expect(sideOf(host)?.proposals).toEqual([
       {
@@ -1457,14 +1460,14 @@ describe("a Team Lobby (#1458)", () => {
     }
     await begin(lobby);
     const refused = refusals(host);
-    host.connection.propose([WARRIOR, MONK]);
-    host.connection.propose([WARRIOR, MONK, RANGER]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK, RANGER] });
     await settle();
     // One refusal a slot.
     expect(refused).toHaveLength(5);
     expect(sideOf(host)?.proposals).toEqual([]);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
-    cy.connection.propose([NECRO, ELE, MONK, WARRIOR]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
+    cy.connection.propose({ name: "Team", members: [NECRO, ELE, MONK, WARRIOR] });
     await settle();
     expect(refused).toHaveLength(5);
     expect(sideOf(host)?.proposals.map(({ members: builds }) => builds.length)).toEqual([4]);
@@ -1478,13 +1481,14 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("two members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, MONK]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
     await settle();
     const slot = (index: number, build: typeof WARRIOR) =>
       ask(lobby, host, {
         kind: "propose",
         slot: index,
         size: 2,
+        name: "Team",
         build: JSON.parse(JSON.stringify(build)) as JsonValue,
       });
     await slot(1, ELE);
@@ -1502,6 +1506,7 @@ describe("a Team Lobby (#1458)", () => {
       kind: "propose",
       slot: 0,
       size: 2,
+      name: "Team",
       build: JSON.parse(JSON.stringify(NECRO)) as JsonValue,
     });
     await finishVote([host, ann], idOf(host));
@@ -1515,12 +1520,12 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("two members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, MONK]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
     await settle();
     ann.connection.vote(idOf(host));
     await settle();
     expect(sideOf(ann)?.proposals[0]?.voterIds).toEqual([idOf(ann)]);
-    host.connection.propose([RANGER, MONK]);
+    host.connection.propose({ name: "Team", members: [RANGER, MONK] });
     await settle();
     expect(sideOf(ann)?.proposals).toMatchObject([
       {
@@ -1548,8 +1553,8 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, MONK]);
-    bob.connection.propose([ELE, MONK]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
+    bob.connection.propose({ name: "Team", members: [ELE, MONK] });
     await settle();
     const refused = refusals(ann);
     ann.connection.vote(idOf(bob));
@@ -1562,7 +1567,7 @@ describe("a Team Lobby (#1458)", () => {
     expect(sideOf(host)?.proposals[0]?.voterIds).toEqual([idOf(host), idOf(ann)]);
   });
 
-  it("sends a proposal's builds once it stands, to its side alone, again on a rejoin, never for a withdrawal (#1811)", async () => {
+  it("sends a proposal's builds once it stands, to its side alone, again on a rejoin, never for a withdrawal, named (#1811, #4941)", async () => {
     const { lobby, members } = await teamLobby(
       ["Ann", "Cy"],
       [0, 0, 1],
@@ -1583,10 +1588,12 @@ describe("a Team Lobby (#1458)", () => {
       });
       return got;
     });
-    host.connection.propose([WARRIOR, MONK]);
+    host.connection.propose({ name: "Sunrise Spike", members: [WARRIOR, MONK] });
     await settle();
     // Two slots, two messages to the host: one proposal, told once.
     expect(told).toEqual([[idOf(host)], [idOf(host)], []]);
+    // Its Team Build's name comes with it (#4941).
+    expect(ann.connection.getSnapshot().proposalNames.get(idOf(host))).toBe("Sunrise Spike");
     const [set] = WARRIOR.equipment.weaponSets;
     expect(ann.connection.getSnapshot().proposalBuilds.get(idOf(host))?.[0]).toEqual({
       skills: WARRIOR.skillBar,
@@ -1594,14 +1601,18 @@ describe("a Team Lobby (#1458)", () => {
       offHand: set.offHand?.offhandId ?? null,
     });
     expect(cy.connection.getSnapshot().proposalBuilds.size).toBe(0);
+    expect(cy.connection.getSnapshot().proposalNames.size).toBe(0);
 
-    ann.connection.propose([MONK, WARRIOR]);
+    // A name past the wire's is cut by its sender, never inside a character.
+    ann.connection.propose({ name: `${"a".repeat(39)}𝔄 Spike`, members: [MONK, WARRIOR] });
     await settle();
+    expect(host.connection.getSnapshot().proposalNames.get(idOf(ann))).toBe("a".repeat(39));
     ann.connection.propose(null);
     await settle();
     expect(told).toEqual([[idOf(host), idOf(ann)], [idOf(host), idOf(ann)], []]);
     // Gone from the state, so gone from the cards.
     expect([...host.connection.getSnapshot().proposalBuilds.keys()]).toEqual([idOf(host)]);
+    expect([...host.connection.getSnapshot().proposalNames.keys()]).toEqual([idOf(host)]);
 
     // Back from a drop, it is told of what its side lists.
     lobby.network.partition("host", ann.transport.selfId);
@@ -1610,6 +1621,11 @@ describe("a Team Lobby (#1458)", () => {
     await until(() => told[1]?.length === 3);
     expect(told[1]).toEqual([idOf(host), idOf(ann), idOf(host)]);
     expect(told[0]).toHaveLength(2);
+    expect(ann.connection.getSnapshot().proposalNames.get(idOf(host))).toBe("Sunrise Spike");
+
+    // Proposed again, under a new name, the new name stands.
+    host.connection.propose({ name: "Dusk Spike", members: [MONK, WARRIOR] });
+    await until(() => ann.connection.getSnapshot().proposalNames.get(idOf(host)) === "Dusk Spike");
   });
 
   it("shows each side only its own vote, and a spectator neither", async () => {
@@ -1626,8 +1642,8 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR]);
-    ann.connection.propose([MONK]);
+    host.connection.propose({ name: "Team", members: [WARRIOR] });
+    ann.connection.propose({ name: "Team", members: [MONK] });
     await settle();
     expect(teamOf(host)?.sides[1]).toBeNull();
     expect(teamOf(host)?.sides[0]?.proposals.map(({ proposerId }) => proposerId)).toEqual([
@@ -1653,9 +1669,18 @@ describe("a Team Lobby (#1458)", () => {
       );
       await begin(lobby);
       const [a, b, c] = members;
-      a?.connection.propose([WARRIOR, RANGER, MONK, NECRO, ELE, WARRIOR, RANGER, MONK]);
-      b?.connection.propose([RANGER, MONK, NECRO, ELE, WARRIOR, RANGER, MONK, NECRO]);
-      c?.connection.propose([MONK, NECRO, ELE, WARRIOR, RANGER, MONK, NECRO, ELE]);
+      a?.connection.propose({
+        name: "Team",
+        members: [WARRIOR, RANGER, MONK, NECRO, ELE, WARRIOR, RANGER, MONK],
+      });
+      b?.connection.propose({
+        name: "Team",
+        members: [RANGER, MONK, NECRO, ELE, WARRIOR, RANGER, MONK, NECRO],
+      });
+      c?.connection.propose({
+        name: "Team",
+        members: [MONK, NECRO, ELE, WARRIOR, RANGER, MONK, NECRO, ELE],
+      });
       await settle();
       const proposers = [a, b, c].map((who) => (who === undefined ? "" : idOf(who)));
       votes.forEach((choice, i) => {
@@ -1687,7 +1712,10 @@ describe("a Team Lobby (#1458)", () => {
         8,
       );
       await begin(lobby);
-      members[1]?.connection.propose([WARRIOR, RANGER, MONK, NECRO, ELE, MONK, WARRIOR, RANGER]);
+      members[1]?.connection.propose({
+        name: "Team",
+        members: [WARRIOR, RANGER, MONK, NECRO, ELE, MONK, WARRIOR, RANGER],
+      });
       await settle();
       const [host, ann] = members;
       await finishVote(host === undefined ? [] : [host]);
@@ -1842,7 +1870,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
     await settle();
     host.connection.vote(idOf(host));
     ann.connection.vote(null);
@@ -1880,7 +1908,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
     await settle();
     host.connection.vote(idOf(host));
     bob.connection.vote(null);
@@ -1901,14 +1929,14 @@ describe("a Team Lobby (#1458)", () => {
         throw new Error("three members");
       }
       await begin(lobby);
-      ann.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+      ann.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
       await settle();
       bob.connection.vote(idOf(ann));
       await settle();
       if (how === "withdraws") {
         ann.connection.propose(null);
       } else if (how === "re-proposes") {
-        ann.connection.propose([RANGER, WARRIOR, MONK, NECRO]);
+        ann.connection.propose({ name: "Team", members: [RANGER, WARRIOR, MONK, NECRO] });
       } else {
         await ann.connection.disconnect();
       }
@@ -1954,9 +1982,9 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
-    ann.connection.propose([ELE, MONK, RANGER, WARRIOR]);
-    bob.connection.propose([ELE, MONK, RANGER, WARRIOR]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
+    ann.connection.propose({ name: "Team", members: [ELE, MONK, RANGER, WARRIOR] });
+    bob.connection.propose({ name: "Team", members: [ELE, MONK, RANGER, WARRIOR] });
     await settle();
     const readyOf = (name: string): boolean | undefined =>
       playersOf(host).find((player) => player.name === name)?.ready;
@@ -2032,7 +2060,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
     await settle();
     ann.connection.vote(idOf(host));
     await settle();
@@ -2063,8 +2091,8 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
-    bob.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
+    bob.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
     await settle();
     ann.connection.vote(idOf(host));
     bob.connection.vote(idOf(bob));
@@ -2111,7 +2139,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    ann.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    ann.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
     await settle();
     ann.connection.vote(idOf(ann));
     await settle();
@@ -2164,7 +2192,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    ann.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    ann.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
     await settle();
     host.connection.vote(idOf(ann));
     bob.connection.vote(idOf(ann));
@@ -2190,7 +2218,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("three members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
     await settle();
     await finishVote(members, idOf(host));
     ann.connection.claim(0);
@@ -2259,8 +2287,8 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("two members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER, MONK, NECRO]);
-    ann.connection.propose([ELE, MONK, RANGER, WARRIOR]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER, MONK, NECRO] });
+    ann.connection.propose({ name: "Team", members: [ELE, MONK, RANGER, WARRIOR] });
     await settle();
     host.connection.vote(idOf(host));
     ann.connection.vote(idOf(ann));
@@ -2310,7 +2338,7 @@ describe("a Team Lobby (#1458)", () => {
       throw new Error("two members");
     }
     await begin(lobby);
-    host.connection.propose([WARRIOR, RANGER]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, RANGER] });
     await settle();
     host.connection.vote(idOf(host));
     ann.connection.vote(null);
@@ -2353,7 +2381,7 @@ describe("a Team Lobby (#1458)", () => {
     host.connection.onStartRejected((reason) => rejected.push(reason));
     const toStart = async (): Promise<void> => {
       await begin(lobby);
-      host.connection.propose([WARRIOR, RANGER]);
+      host.connection.propose({ name: "Team", members: [WARRIOR, RANGER] });
       await settle();
       host.connection.vote(idOf(host));
       ann.connection.vote(null);
@@ -2386,7 +2414,7 @@ describe("a Team Lobby (#1458)", () => {
     await begin(lobby);
     const late = await lobby.join("Late");
     late.connection.chooseTeam(0);
-    late.connection.propose([WARRIOR, MONK]);
+    late.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
     host.connection.claim(0);
     await settle();
     expect(
@@ -2395,7 +2423,7 @@ describe("a Team Lobby (#1458)", () => {
     expect(sideOf(host)?.proposals).toEqual([]);
     expect(teamOf(late)?.sides).toEqual([null, null]);
     await finishVote([host, ann]);
-    host.connection.propose([WARRIOR, MONK]);
+    host.connection.propose({ name: "Team", members: [WARRIOR, MONK] });
     host.connection.vote(idOf(host));
     await settle();
     expect(sideOf(host)?.chosen?.reason).toBe("preset");

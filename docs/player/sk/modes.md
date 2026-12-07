@@ -359,7 +359,7 @@ hlasovať za jeden z návrhov svojej
 strany, aj za vlastný, alebo za kartu **Náhodný**, vždy poslednú,
 aj keď nikto nič nenavrhol. Za ňou karta **Nehlasovali** ukazuje, kto
 na tvojej strane ešte nehlasoval. Každý návrh je karta
-ukazujúca každého člena s jeho zbraňami a schopnosťami a
+ukazujúca jeho názov, kto ho navrhol, každého člena s jeho zbraňami a schopnosťami a
 iniciály toho, kto zaň hlasoval: kliknutím na kartu hlasuješ, kliknutím na inú
 zmeníš hlas; hlas sa nedá vziať späť. Nič sa nenavrhuje za teba: menu len
 vytvára a upravuje tímové buildy. Nový návrh nahradí tvoj starý a

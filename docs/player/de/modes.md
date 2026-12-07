@@ -297,7 +297,7 @@ vorgeschlagen. Esc schließt das Fenster.
 Nur deine Team-Builds dieser Größe und ohne Probleme werden gezeigt; das Fenster sagt, wie viele anderer Größen es
 weglässt. Jeder darf für einen der Vorschläge seiner Seite stimmen, auch den eigenen, oder für
 die Karte **Zufall**, immer die letzte, auch wenn niemand etwas vorgeschlagen hat. Danach zeigt eine Karte **Nicht abgestimmt**, wer auf deiner Seite noch nicht abgestimmt hat. Jeder Vorschlag ist eine Karte,
-die jedes Mitglied mit seinen Waffen zeigt, mit seinen Skills und den Initialen derer, die dafür gestimmt haben: Klick
+die seinen Namen, wer ihn vorgeschlagen hat, und jedes Mitglied mit seinen Waffen zeigt, mit seinen Skills und den Initialen derer, die dafür gestimmt haben: Klick
 auf eine Karte, um zu stimmen, oder auf eine andere, um deine Stimme zu ändern; zurücknehmen kannst du sie nicht. Nichts wird für dich vorgeschlagen: Das
 Menü erstellt und bearbeitet nur Team-Builds. Ein neuer Vorschlag ersetzt deinen alten, und seine Stimmen gehen auf null
 zurück. Die meisten Stimmen gewinnen. Bei einem Gleichstand entscheidet die Stimme des Kapitäns: der Host auf der Seite des

@@ -154,6 +154,8 @@ export interface TeamFigureMember {
 export interface TeamFigureCardOptions {
   /** The team's name, or its proposer and crown in the lobby. */
   readonly title: HTMLElement | string;
+  /** A second line under the title: a lobby proposal's proposer and crown (#4941). */
+  readonly byline?: HTMLElement;
   /** A row each, in order. */
   readonly members: readonly TeamFigureMember[];
   /** Under the members: the lobby's voter tokens and count, "Your vote ✓". */
@@ -175,6 +177,7 @@ export interface TeamFigureCardOptions {
  */
 export function teamFigureCard({
   title,
+  byline,
   members: shown,
   footer = [],
   ...card
@@ -189,5 +192,9 @@ export function teamFigureCard({
     member.className += " play-card-member";
     members.appendChild(member);
   }
-  return playCard({ name: title, content: [members, ...footer], ...card });
+  return playCard({
+    name: title,
+    content: [...(byline === undefined ? [] : [byline]), members, ...footer],
+    ...card,
+  });
 }

@@ -360,7 +360,7 @@ leaves out. Anyone may vote for one of their
 side's proposals, their own included, or for the **Random** card,
 always the last, even when nobody proposed. After it, a **Not Voted**
 card lists who on your side has not voted yet. Each proposal is a card
-showing each member holding its weapons, with its skills, and the
+showing its name, who proposed it, each member holding its weapons, with its skills, and the
 initials of who voted for it: click a card to vote, or another to
 change your vote; a vote cannot be taken back. Nothing is proposed for you: the menu only
 makes and edits Team Builds. A new proposal replaces your old one, and

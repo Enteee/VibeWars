@@ -366,7 +366,7 @@ desse tamanho e sem problemas; a gaveta diz quantas de outros tamanhos
 ficaram de fora. Qualquer pessoa pode votar em uma das propostas do seu
 lado, inclusive a própria, ou no cartão **Aleatória**, sempre o
 último, mesmo quando ninguém propôs nada. Depois dele, um cartão **Não votaram**
-lista quem do seu lado ainda não votou. Cada proposta é um cartão que mostra cada
+lista quem do seu lado ainda não votou. Cada proposta é um cartão que mostra seu nome, quem a propôs, cada
 membro segurando as armas, com as habilidades e as iniciais de quem votou
 nela: clique em um cartão para votar, ou em outro para mudar seu
 voto; não é possível retirá-lo. Ninguém propõe nada em seu lugar: o menu só cria e edita Builds de Equipe.

@@ -3021,7 +3021,12 @@ async function main(): Promise<void> {
     }
     const team = teamPicks.teams.find((saved) => saved.id === teamId);
     lobby?.propose(
-      team === undefined ? null : team.members.map((member) => toPlayerBuild(member.character)),
+      team === undefined
+        ? null
+        : {
+            name: team.name,
+            members: team.members.map((member) => toPlayerBuild(member.character)),
+          },
     );
     teamPicks.proposed = team?.id;
     if (team !== undefined) {
@@ -3095,7 +3100,7 @@ async function main(): Promise<void> {
     const solo = picked?.legal === true ? toPlayerBuild(picked.character) : lobbyEntrant?.build;
     if (solo !== undefined && JSON.stringify(solo) !== JSON.stringify(picks.soloProposed)) {
       picks.soloProposed = solo;
-      joined.propose([solo]);
+      joined.propose({ name: solo.name, members: [solo] });
     }
   };
 

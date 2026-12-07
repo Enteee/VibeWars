@@ -404,7 +404,7 @@ javaslatainak egyikére, a sajátját is beleértve, vagy a **Véletlen**
 kártyára, amely mindig az utolsó, akkor is,
 ha senki sem javasolt semmit. Utána egy **Nem szavazott** kártya
 sorolja fel, ki nem szavazott még az oldaladon. Minden javaslat egy
-kártya, amely minden tagot a fegyvereivel a kezében mutat, a
+kártya, amely a nevét, azt, aki javasolta, és minden tagot a fegyvereivel a kezében mutat, a
 készségeivel, és azok monogramjával, akik rá szavaztak: kattints egy
 kártyára, hogy szavazz, vagy egy másikra, hogy megváltoztasd a
 szavazatodat; a szavazatot nem lehet visszavonni. Helyetted senki sem

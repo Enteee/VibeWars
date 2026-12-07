@@ -350,7 +350,7 @@ tidak ditampilkan. Siapa pun boleh memberi suara untuk salah satu usulan
 sisinya, termasuk usulannya sendiri, atau untuk kartu **Acak**,
 selalu yang terakhir, bahkan saat tak ada yang mengusulkan. Sesudahnya, kartu **Belum Memberi Suara**
 mendaftar siapa di sisimu yang belum memberi suara. Setiap usulan adalah kartu
-yang menampilkan setiap anggota memegang senjatanya, dengan skill-skillnya, dan
+yang menampilkan namanya, siapa yang mengusulkannya, setiap anggota memegang senjatanya, dengan skill-skillnya, dan
 inisial siapa saja yang memilihnya: klik kartu untuk memberi suara, atau kartu lain untuk
 mengubah suaramu; suara tidak bisa ditarik kembali. Tak ada yang diusulkan untukmu: menu hanya
 membuat dan mengedit Build Tim. Usulan baru menggantikan usulan lamamu, dan
