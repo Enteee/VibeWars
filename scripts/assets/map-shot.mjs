@@ -24,13 +24,19 @@
  *   --zoom <list> the camera steps to shoot, comma separated, or all;
  *                 near without it
  *   --combat      instead, the shot during a fight (#4923): a bot match on
- *                 the map, its own rules and objectives, 4 a side on the
- *                 starter builds, seeded by the map, played to --tick and
- *                 shot centred on its two closest foes, or on --at:
- *                 <map-id>-combat-<zoom>.png. The same tick draws the same
- *                 frame; the point it found is printed, for a --at shot of
- *                 the same place without the fight
- *   --tick <n>    the fight's sim tick, 20 a second; 600 (30 s) without it
+ *                 the map, its own rules and objectives, a warrior, ranger,
+ *                 elementalist and monk a side on starter builds, seeded
+ *                 by the map, played from --tick to the first tick whose
+ *                 fight has a shot in the air, a telegraph (a ward or a
+ *                 cast) and an objective within the close camera's view,
+ *                 and shot centred on its two closest foes, or on --at:
+ *                 <map-id>-combat-<zoom>.png. It stops with an error when
+ *                 the match ends, or two minutes pass, with none. The same
+ *                 tick draws the same frame; the point, the tick and what
+ *                 is in frame are printed, for a --at shot of the same
+ *                 place without the fight
+ *   --tick <n>    the fight's earliest sim tick, 20 a second; 400 (20 s)
+ *                 without it
  *   --renderer legacy|env2  which map renderer draws; legacy without it.
  *                 env2 is Map Rendering 2.0's (#4925), and fails until it exists
  *   --compare     each shot by both renderers, side by side, legacy left,
@@ -60,7 +66,8 @@ import { DEFAULT_ZOOM, compareLayout, zoomList } from "./map-shot-lib.mjs";
  * (`apps/web/src/dev/scene.ts`), and `?capture=step`'s frame step.
  * @typedef {{ name: string, zoom: number }} Zoom
  * @typedef {{ x: number, y: number }} Point
- * @typedef {{ width: number, height: number, zooms: Zoom[], lead: number, lookAt: (x: number, y: number, zoom: number) => void, setScreenVignette: (shown: boolean) => void, fight: () => Point | undefined }} MapShotHook
+ * @typedef {Point & { tick: number, projectiles: number, telegraphs: number, objective: string | undefined }} Fight
+ * @typedef {{ width: number, height: number, zooms: Zoom[], lead: number, lookAt: (x: number, y: number, zoom: number) => void, setScreenVignette: (shown: boolean) => void, baking: () => boolean, fight: () => Fight | undefined }} MapShotHook
  * @typedef {(frames: number) => Promise<void>} CaptureStep
  */
 
@@ -72,8 +79,8 @@ const OVERLAP = 0.1;
 const OVERVIEW_MAX = 1600;
 /** Frames drawn after the camera moves, before the shot: the draw reaches the canvas. */
 const SETTLE_FRAMES = 4;
-/** The fight's sim tick without `--tick`: 30 s in, the teams met. */
-const DEFAULT_TICK = 600;
+/** The fight search's first tick without `--tick`: 20 s in, as the teams meet. */
+const DEFAULT_TICK = 400;
 const RENDERERS = ["legacy", "env2"];
 
 const { values: options, positionals } = parseArgs({
@@ -282,12 +289,37 @@ async function open(page, renderer, fightTick) {
     await page.waitForTimeout(250);
   }
   page.off("pageerror", onError);
+  await baked(page);
   return page.evaluate(() => {
     /** @type {unknown} */
     const shown = Reflect.get(window, "__mapShot");
     const hook = /** @type {MapShotHook} */ (shown);
     return { width: hook.width, height: hook.height, zooms: hook.zooms, lead: hook.lead };
   });
+}
+
+/**
+ * Waits for the opened map's figures and held items to bake: they bake in
+ * timer tasks, so a frame stepped before they are done would show a
+ * weapon on one run and not on the next.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function baked(page) {
+  for (let waited = 0; ; waited += 100) {
+    const baking = await page.evaluate(() => {
+      /** @type {unknown} */
+      const hook = Reflect.get(window, "__mapShot");
+      return /** @type {MapShotHook} */ (hook).baking();
+    });
+    if (!baking) {
+      return;
+    }
+    if (waited > 60_000) {
+      throw new Error(`map ${mapId}'s figures did not bake in 60 s`);
+    }
+    await page.waitForTimeout(100);
+  }
 }
 
 /**
@@ -321,18 +353,35 @@ async function fightShot(page, renderer, name) {
     const step = Reflect.get(window, "__captureStep");
     await /** @type {CaptureStep} */ (step)(frames);
   }, map.lead);
-  const centre =
-    at ??
-    (await page.evaluate(() => {
-      /** @type {unknown} */
-      const hook = Reflect.get(window, "__mapShot");
-      return /** @type {MapShotHook} */ (hook).fight();
-    }));
-  if (centre === undefined) {
+  const fight = await page.evaluate(() => {
+    /** @type {unknown} */
+    const hook = Reflect.get(window, "__mapShot");
+    return /** @type {MapShotHook} */ (hook).fight();
+  });
+  if (fight === undefined) {
     throw new Error(`nobody fights on ${mapId} at tick ${String(tick)}: try another --tick`);
   }
-  console.log(`fight at ${String(Math.round(centre.x))},${String(Math.round(centre.y))}`);
-  return shoot(page, { ...centre, zoom: zoomNamed(map, name), vignette: true });
+  const holds = `${String(fight.projectiles)} in the air, ${String(fight.telegraphs)} telegraphs, objective ${fight.objective ?? "none"}`;
+  const full = fight.projectiles > 0 && fight.telegraphs > 0 && fight.objective !== undefined;
+  if (full || at !== undefined) {
+    console.log(
+      `fight at ${String(Math.round(fight.x))},${String(Math.round(fight.y))}, tick ${String(fight.tick)}: ${holds}`,
+    );
+  } else {
+    throw new Error(
+      `no fight on ${mapId} from tick ${String(tick)} has a shot in the air, a telegraph and an objective in frame (at tick ${String(fight.tick)}: ${holds}): try another --tick, or --at`,
+    );
+  }
+  const shot = await shoot(page, { ...(at ?? fight), zoom: zoomNamed(map, name), vignette: true });
+  const late = await page.evaluate(() => {
+    /** @type {unknown} */
+    const hook = Reflect.get(window, "__mapShot");
+    return /** @type {MapShotHook} */ (hook).baking();
+  });
+  if (late) {
+    console.warn(`a figure was still baking at the ${name} shot: it may differ run to run`);
+  }
+  return shot;
 }
 
 /**

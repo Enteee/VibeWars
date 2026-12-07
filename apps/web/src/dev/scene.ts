@@ -3,6 +3,7 @@ import {
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
   STARTER_BUILDS,
+  type PlayerBuild,
   loadoutOf,
   loadoutSpec,
   resolveLoadout,
@@ -12,7 +13,7 @@ import {
 import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { mapMatchRules, mapSimulationFields } from "@vibewars/game-maps/match-fields";
 import type { MapData } from "@vibewars/game-maps/schema";
-import { NO_GUILD, type PlayerSnapshot } from "@vibewars/game-session";
+import { NO_GUILD } from "@vibewars/game-session";
 
 import {
   KnockdownLengths,
@@ -45,6 +46,7 @@ import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
+import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 
 /** The scene `?scene=<id>` names, or undefined for none: an unknown id does nothing. */
@@ -150,21 +152,15 @@ interface MountedMap {
 }
 
 /**
- * Mounts map `mapId` into `parent` with `setup`'s bodies standing on it,
- * its ground and zones loaded. Local, no network; the menus are hidden.
- * A `fight` plays the map's own match rules, with its objectives drawn.
+ * Map `file`'s sim with `setup`'s bodies on it, as a match's connection,
+ * at tick 0. A `fight` plays the map's own match rules and objectives.
  */
-async function mountMap(
-  parent: HTMLElement,
-  mapId: string,
+function localMatch(
+  file: MapData,
   seed: string,
   { participants, professions }: SceneSetup,
-  fight = false,
-): Promise<MountedMap> {
-  const file = fileMap(mapId);
-  if (file === undefined) {
-    throw new Error(`${seed}: no map ${mapId}`);
-  }
+  fight: boolean,
+): LocalMatchConnection {
   const map = hostMapOf(file);
   const teamCount = map.descriptor.teamCount;
   // A fight plays the map's own match, its objectives and their guards in it.
@@ -195,7 +191,7 @@ async function mountMap(
           participants: [...participants],
         },
   );
-  const connection = createLocalConnection({
+  return createLocalConnection({
     simulation,
     selfId: "scene-nobody",
     map: map.descriptor,
@@ -203,6 +199,27 @@ async function mountMap(
     guildOf: () => NO_GUILD,
     professionsOf: (id) => professions.get(id) ?? NO_PROFESSIONS,
   });
+}
+
+/**
+ * Mounts map `mapId` into `parent` with `setup`'s bodies standing on it,
+ * its ground and zones loaded. Local, no network; the menus are hidden.
+ * A `fight` plays the map's own match rules, with its objectives drawn.
+ */
+async function mountMap(
+  parent: HTMLElement,
+  mapId: string,
+  seed: string,
+  { participants, professions }: SceneSetup,
+  fight = false,
+): Promise<MountedMap> {
+  const file = fileMap(mapId);
+  if (file === undefined) {
+    throw new Error(`${seed}: no map ${mapId}`);
+  }
+  const map = hostMapOf(file);
+  const teamCount = map.descriptor.teamCount;
+  const connection = localMatch(file, seed, { participants, professions }, fight);
   // Nothing but the map in the frame: the menus' room goes to the viewport.
   document.querySelector<HTMLElement>("#screens")?.style.setProperty("display", "none");
   document.querySelector<HTMLElement>("#topbar")?.style.setProperty("display", "none");
@@ -334,28 +351,50 @@ export interface MapShotHook {
   setScreenVignette(shown: boolean): void;
   /** Frames to step after it loads for its fight to stand at its tick (#4923): 0 for none. */
   readonly lead: number;
-  /** Where the fight is (#4923): `undefined` on a map with nobody on it, or nobody near a foe. */
-  fight(): { readonly x: number; readonly y: number } | undefined;
+  /**
+   * Whether the figure and held-item atlases still have bakes queued: a
+   * shot waits for them, or a weapon shows on one run and not the next.
+   */
+  baking(): boolean;
+  /**
+   * Where the fight is (#4923), the tick it stands at and what its frame
+   * holds: `undefined` on a map with nobody on it, or nobody near a foe.
+   */
+  fight(): (FightFrame & { readonly tick: number }) | undefined;
 }
 
-/** A fight's bots a side (#4923): Jungle Ruins' and most maps' match size. */
-const FIGHT_TEAM_SIZE = 4;
+/**
+ * A fight's team (#4923), by its bots' primary professions: a front line,
+ * a bow, a caster and a healer, so the fight has shots in the air, casts
+ * and heals. Its length is Jungle Ruins' and most maps' match size.
+ */
+const FIGHT_PROFESSIONS: readonly PlayerBuild["primaryProfession"][] = [
+  "warrior",
+  "ranger",
+  "elementalist",
+  "monk",
+];
 
 /**
- * Bots for a fight on `map` (#4923), `FIGHT_TEAM_SIZE` a side, as the
- * host seats them: each on its team's next spawn, facing the foe, on the
- * starter builds in turn. Pure: the same map always gets the same bots.
+ * Bots for a fight on `map` (#4923), a `FIGHT_PROFESSIONS` team a side,
+ * as the host seats them: each on its team's next spawn, facing the foe,
+ * on its profession's starter builds in turn, the first team the first.
+ * Pure: the same map always gets the same bots.
  */
 export function fightSetup(map: MapData): SceneSetup {
   const professions = new Map<string, Professions>();
   const participants = Array.from({ length: map.teams }, (_, team) => {
     const spawns = map.spawnPoints.filter((spawn) => spawn.team === team);
     const others = map.spawnPoints.filter((spawn) => spawn.team !== team);
-    return Array.from({ length: FIGHT_TEAM_SIZE }, (_, index) => {
+    return FIGHT_PROFESSIONS.map((profession, index) => {
       const spawn = spawns[index % spawns.length];
-      const build = STARTER_BUILDS[(team * FIGHT_TEAM_SIZE + index) % STARTER_BUILDS.length];
-      if (spawn === undefined || build === undefined) {
+      const builds = STARTER_BUILDS.filter((one) => one.primaryProfession === profession);
+      const build = builds[team % builds.length];
+      if (spawn === undefined) {
         throw new Error(`${map.id} has no spawn for team ${String(team)}`);
+      }
+      if (build === undefined) {
+        throw new Error(`no ${profession} starter build`);
       }
       const loadout = loadoutOf(build);
       const resolved = resolveLoadout(
@@ -391,36 +430,25 @@ export function fightSetup(map: MapData): SceneSetup {
   return { participants, professions };
 }
 
-/**
- * Where a fight is (#4923): halfway between the two closest living foes,
- * or `undefined` when no two of different teams are alive.
- */
-export function fightCentre(
-  players: readonly Pick<PlayerSnapshot, "x" | "y" | "team" | "health">[],
-): { readonly x: number; readonly y: number } | undefined {
-  const alive = players.filter((player) => player.health > 0);
-  let best: { x: number; y: number; distance: number } | undefined;
-  for (const [at, one] of alive.entries()) {
-    for (const other of alive.slice(at + 1)) {
-      const distance = Math.hypot(one.x - other.x, one.y - other.y);
-      if (one.team !== other.team && (best === undefined || distance < best.distance)) {
-        best = { x: (one.x + other.x) / 2, y: (one.y + other.y) / 2, distance };
-      }
-    }
-  }
-  return best === undefined ? undefined : { x: best.x, y: best.y };
-}
-
 /** Ticks a fight plays frame by frame before its shot: its sparks and numbers are on screen. */
 export const FIGHT_LEAD_TICKS = 20;
+
+/** Ticks past its `fightTick` a fight is searched for a full frame (#4923): two minutes. */
+export const FIGHT_SEARCH_TICKS = 2400;
+
+/** The share of the closest camera's view a full frame's contents keep inside, off its edges. */
+const FRAME_MARGIN = 0.9;
 
 /**
  * Draws map `mapId` and hands its camera to the map-shot tool through
  * `window.__mapShot` (#4664). The tool loads it with `?capture=step`, so
  * it decides when frames, and the map's time, move. With `fightTick`
- * (#4923), a seeded bot match on it is played to `FIGHT_LEAD_TICKS` short
- * of that tick at once, then a tick a frame up to it, where it stops: the
- * same seed draws the same frame. Without, nobody is on it.
+ * (#4923), a seeded bot match on it is searched from that tick for the
+ * first one whose fight has a shot in the air, a telegraph and an
+ * objective within the closest camera's view, or played to the search's
+ * end or the match's. Then it is played to `FIGHT_LEAD_TICKS` short of that tick at
+ * once, a tick a frame up to it, where it stops: the same seed draws the
+ * same frame. Without, nobody is on it.
  */
 export async function showMapShot(
   parent: HTMLElement,
@@ -429,24 +457,51 @@ export async function showMapShot(
 ): Promise<void> {
   const file = fileMap(mapId);
   const fight = fightTick !== undefined && file !== undefined;
+  const seed = `map-shot-${mapId}`;
+  const setup = fight ? fightSetup(file) : { participants: [], professions: new Map() };
   const { viewport, width, height, connection, ground, snapshot } = await mountMap(
     parent,
     mapId,
-    `map-shot-${mapId}`,
-    fight ? fightSetup(file) : { participants: [], professions: new Map() },
+    seed,
+    setup,
     fight,
   );
-  let ticks = 0;
+  const size = viewport.size();
+  const zooms = VIEW_STEPS.map((step, at) => ({
+    name: step.name.toLowerCase(),
+    zoom: zoomFor(at, size),
+  }));
+  const closest = zooms[0]?.zoom ?? 1;
+  const half = {
+    x: (size.width / closest / 2) * FRAME_MARGIN,
+    y: (size.height / closest / 2) * FRAME_MARGIN,
+  };
+  const objectives = file?.objectives ?? [];
+  let shotTick = 0;
   if (fight) {
+    // Searched on a sim of its own: the drawn one plays up to it with its sparks.
+    const search = localMatch(file, seed, setup, true);
+    for (; shotTick < fightTick; shotTick += 1) {
+      search.advance(TICK_SECONDS);
+    }
+    // Up to the match's end: a won match's bodies stand about.
+    for (; shotTick < fightTick + FIGHT_SEARCH_TICKS; shotTick += 1) {
+      const now = search.getSnapshot();
+      if (now.phase !== "active" || fullFrame(fightFrame(now, objectives, half))) {
+        break;
+      }
+      search.advance(TICK_SECONDS);
+    }
+    let ticks = 0;
     // A tick at a time: one long step would be cut to the clock's catch-up.
-    for (; ticks < fightTick - FIGHT_LEAD_TICKS; ticks += 1) {
+    for (; ticks < shotTick - FIGHT_LEAD_TICKS; ticks += 1) {
       connection.advance(TICK_SECONDS);
     }
     connection.onCombat((message) => {
       showCombatFeedback(viewport.scene, message, connection.getSnapshot(), ground);
     });
     viewport.onFrame(() => {
-      if (ticks < fightTick) {
+      if (ticks < shotTick) {
         connection.advance(TICK_SECONDS);
         ticks += 1;
         viewport.scene.setSnapshot(snapshot());
@@ -454,23 +509,23 @@ export async function showMapShot(
     });
   }
   viewport.scene.setSnapshot(snapshot());
-  const size = viewport.size();
   window.__mapShot = {
     width,
     height,
-    zooms: VIEW_STEPS.map((step, at) => ({
-      name: step.name.toLowerCase(),
-      zoom: zoomFor(at, size),
-    })),
+    zooms,
     lookAt(x, y, zoom) {
       viewport.setCamera({ x, y, zoom }, NO_COVER);
     },
     setScreenVignette(shown) {
       viewport.scene.setScreenVignette(shown);
     },
-    lead: fight ? fightTick - Math.max(0, fightTick - FIGHT_LEAD_TICKS) : 0,
+    baking() {
+      return viewport.scene.baking();
+    },
+    lead: fight ? shotTick - Math.max(0, shotTick - FIGHT_LEAD_TICKS) : 0,
     fight() {
-      return fight ? fightCentre(connection.getSnapshot().players) : undefined;
+      const frame = fight ? fightFrame(connection.getSnapshot(), objectives, half) : undefined;
+      return frame === undefined ? undefined : { ...frame, tick: shotTick };
     },
   };
 }

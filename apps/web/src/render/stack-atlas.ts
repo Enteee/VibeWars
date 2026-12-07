@@ -747,6 +747,11 @@ export class StackAtlas {
     return this.bakes;
   }
 
+  /** Whether a look is still waiting to be baked, or its rows to be drawn (#4923). */
+  public get baking(): boolean {
+    return this.pending.size > 0 || this.steps.size > 0 || this.laying !== undefined;
+  }
+
   /** The roster's looks, baked at once: what match start calls. */
   public bake(looks: Iterable<StackLook>): void {
     let added = false;

@@ -26,17 +26,26 @@ node scripts/assets/map-shot.mjs jungle-ruins out --combat --zoom all --reduced-
 - **Zoom** is the camera's own three steps, the only ones a player has:
   `close` (460 world units tall), `near` (640, where every match starts)
   and `wide` (860). Nothing is shot closer or wider than a player can see.
-- **Combat** is a bot match on the map, its own rules and objectives, four
-  a side on the starter builds, seeded by the map's id and played to a
-  fixed tick (`--tick`, 600 = 30 s without it). The shot centres on its two
-  closest foes. The same tick always draws the same frame, so a shot before
-  a change compares with one after it.
+- **Combat** is a bot match on the map, its own rules and objectives, a
+  warrior, ranger, elementalist and monk a side on starter builds, seeded
+  by the map's id. It is played from `--tick` (400 = 20 s without it) to
+  the first tick where, within the close camera's view of the fight, a
+  shot is in the air, a telegraph (a ward or a cast) is up and an
+  objective stands. The shot centres on the two closest foes, and the
+  tool prints the tick and what is in frame. With none before the match
+  ends, or in the two minutes after `--tick`, it stops with an error
+  rather than shoot a frame the rubric can't use. The figures and held items are
+  baked before the first frame is stepped, so the same tick always draws
+  the same frame, and a shot before a change compares with one after it.
 - **Renderer**: `legacy` is today's. `env2` is the epic's, from #4925; until
   then `--renderer env2` and `--compare` stop with a message saying so.
 
 The legacy shots of Jungle Ruins are in [`baseline/jungle-ruins/`](baseline/jungle-ruins/):
 each zoom with the fight, `jungle-ruins-combat-<zoom>.png`, and without it,
-`jungle-ruins-<zoom>-at-<x>-<y>.png`.
+`jungle-ruins-<zoom>-at-2709-1370.png`. The fight is at tick 592, on the
+Storm Beacon's deck. They were shot after #4900's drop-off lips. Shoot
+them again, with the same commands, when a change outside this epic
+changes how Jungle Ruins looks.
 
 ## The rubric
 
