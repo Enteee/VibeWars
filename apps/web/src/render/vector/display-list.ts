@@ -99,11 +99,15 @@ export interface Placed {
   readonly level: DetailLevel;
 }
 
-/** The coarsest bake, px per world unit, that still draws each level. */
+/**
+ * The coarsest bake, px per world unit, that still draws each level. On
+ * a 1x display the wide camera bakes at 1 (forms only), the near one at
+ * 1.25 (and details) and the close one at 1.75 (and fine marks).
+ */
 export const DETAIL_SCALES: Readonly<Record<DetailLevel, number>> = {
   form: 0,
-  detail: 1,
-  fine: 1.2,
+  detail: 1.25,
+  fine: 1.5,
 };
 
 /** Whether a bake at `scale` px per world unit draws `level`. */
