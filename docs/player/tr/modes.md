@@ -373,7 +373,8 @@ onu şimdiki hâliyle yeniden önerir. Esc çekmeceyi kapatır. Yalnızca o boyu
 Takım Dizilimlerin listelenir; çekmece diğer boyutlardan kaçını dışarıda
 bıraktığını söyler. Herkes kendi tarafının önerilerinden birine, kendi
 önerisi dahil, ya da kimse önermemiş olsa bile hep sonda olan
-**Rastgele** kartına oy verebilir. Her öneri, her üyeyi silahlarını tutarken,
+**Rastgele** kartına oy verebilir. Ondan sonra gelen **Oy Vermeyenler**
+kartı, tarafında henüz oy vermemiş olanları listeler. Her öneri, her üyeyi silahlarını tutarken,
 becerileriyle birlikte ve ona oy verenlerin baş harfleriyle gösteren bir
 karttır: oy vermek için bir karta, oyunu değiştirmek için başka birine
 tıkla; oy geri alınamaz. Senin için hiçbir şey önerilmez: menü yalnızca
@@ -391,7 +392,8 @@ oynar ve bu, maç açılırken kendisine söylenir. Her taraf kendininkini
 
 **Al.** Seçilen dizilimin karakterleri yerlerdir; her biri becerilerinin
 üstünde silahlarını tutan karakterdir: almak için boş bir yere, taşınmak
-için başka bir boş yere tıkla; ilk gelen alır, kişi başı bir tane. Alma,
+için başka bir boş yere tıkla; ilk gelen alır, kişi başı bir tane. Yerlerden sonra gelen
+**Seçmeyenler** kartı, henüz yeri olmayanları listeler. Alma,
 her oyuncunun bir yeri olana kadar bekler, geri kalanını botlar karakterlerinin adı
 altında oynar. Sonra maç başlar ya da sıradaki bir grup sıraya katılır.
 

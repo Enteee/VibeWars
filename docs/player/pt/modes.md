@@ -365,7 +365,8 @@ você propôs a propõe de novo como está agora. Esc fecha a gaveta. Só aparec
 desse tamanho e sem problemas; a gaveta diz quantas de outros tamanhos
 ficaram de fora. Qualquer pessoa pode votar em uma das propostas do seu
 lado, inclusive a própria, ou no cartão **Aleatória**, sempre o
-último, mesmo quando ninguém propôs nada. Cada proposta é um cartão que mostra cada
+último, mesmo quando ninguém propôs nada. Depois dele, um cartão **Não votaram**
+lista quem do seu lado ainda não votou. Cada proposta é um cartão que mostra cada
 membro segurando as armas, com as habilidades e as iniciais de quem votou
 nela: clique em um cartão para votar, ou em outro para mudar seu
 voto; não é possível retirá-lo. Ninguém propõe nada em seu lugar: o menu só cria e edita Builds de Equipe.
@@ -384,7 +385,8 @@ lado vê as propostas, os votos ou a escolha do outro.
 **Escolha.** Os personagens da build escolhida são assentos, cada um com o
 personagem segurando as armas sobre as habilidades: clique em um assento
 livre para pegá-lo, ou em outro livre para trocar, quem chegar primeiro leva, um
-cada. A escolha espera até todo jogador ter um assento, e os bots jogam os
+cada. Um cartão **Não escolheram** depois dos assentos lista quem ainda não tem
+assento. A escolha espera até todo jogador ter um assento, e os bots jogam os
 outros, com o nome do personagem. Então a partida começa, ou um grupo na
 fila entra na fila.
 

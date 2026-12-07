@@ -29,6 +29,7 @@ import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 
 import { HUBD_ALIVE, parseAlive } from "./hub-health.mjs";
 import { releaseLock, takeLock } from "./instance-lock.mjs";
@@ -49,8 +50,9 @@ import { parseStaff, withoutEmployees, withStaffLock, writeStaff } from "./staff
  * @typedef {{
  *   root: string, session: string, tmux: string, cwd: string,
  *   sampleMs: number, killGraceMs: number, holdoffMs: number,
- *   restarter: string | undefined,
+ *   restarter: string | undefined, cleanEveryMs?: number,
  * }} Config
+ *   `cleanEveryMs` runs `clean.mjs --apply` that often (#4884), never if unset;
  *   `root` is the company's state directory, `tmux` the binary, `cwd`
  *   where a started pane begins, `restarter` `claude-llc-restart`
  */
@@ -77,6 +79,9 @@ const BOOT_GRACE_MS = 30_000;
 
 /** How long the restarts are kept, for the dashboard. */
 const RESTARTS_KEPT_MS = 24 * 60 * 60_000;
+
+/** How often the running company cleans `.bots` (#4884). */
+const CLEAN_EVERY_MS = 6 * 60 * 60_000;
 
 /** How often to look at the reboot record and the agents. */
 const SAMPLE_MS = 5_000;
@@ -403,6 +408,38 @@ function restart(cfg) {
 }
 
 /**
+ * Run `clean.mjs --apply` in the background (#4884): the loop never waits for
+ * it, and its last line, the summary, goes to this log.
+ *
+ * @param {Config} cfg
+ * @param {{ running: boolean }} state
+ */
+function startClean(cfg, state) {
+  state.running = true;
+  const child = spawn(
+    process.execPath,
+    [fileURLToPath(new URL("./clean.mjs", import.meta.url)), "--apply"],
+    {
+      env: { ...process.env, VIBEWARS_BOT_ROOT: cfg.root },
+      stdio: ["ignore", "pipe", "inherit"],
+    },
+  );
+  let out = "";
+  child.stdout.on("data", (chunk) => {
+    out += String(chunk);
+  });
+  child.on("error", (error) => {
+    state.running = false;
+    console.error(`supervisor: clean failed to start: ${String(error)}`);
+  });
+  child.on("close", (code) => {
+    state.running = false;
+    const last = out.trim().split("\n").at(-1) ?? "";
+    console.error(`supervisor: clean exited ${String(code)}: ${last}`);
+  });
+}
+
+/**
  * The supervisor's loop: sample the panes and the reboot record until
  * `signal` aborts or the company is handed to the restarter.
  *
@@ -416,6 +453,8 @@ export async function supervise(cfg) {
   /** @type {Map<string, number>} */
   const started = new Map();
   const since = Date.now();
+  const clean = { running: false };
+  let nextClean = 0;
 
   while (cfg.signal?.aborted !== true) {
     try {
@@ -431,6 +470,16 @@ export async function supervise(cfg) {
       drain = null;
     } else if (drain?.requestedAt !== reboot.requestedAt) {
       drain = { requestedAt: reboot.requestedAt, drainedAt: null };
+    }
+
+    if (
+      cfg.cleanEveryMs !== undefined &&
+      reboot === null &&
+      !clean.running &&
+      Date.now() >= nextClean
+    ) {
+      nextClean = Date.now() + cfg.cleanEveryMs;
+      startClean(cfg, clean);
     }
 
     if (drain !== null && reboot !== null) {
@@ -480,6 +529,7 @@ async function main() {
     killGraceMs: KILL_GRACE_MS,
     holdoffMs: RESTART_HOLDOFF_MS,
     restarter: process.env.VIBEWARS_LLC_RESTART,
+    cleanEveryMs: CLEAN_EVERY_MS,
   };
   const { lock } = paths(cfg);
   // One supervisor: two would hand a reboot to the restarter twice (#23).

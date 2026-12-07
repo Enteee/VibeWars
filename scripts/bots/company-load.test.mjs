@@ -65,12 +65,33 @@ const facts = () => ({
     todayOutput: 0,
   },
   kpis: null,
+  disk: null,
 });
 
 /** @type {import("./kpi.mjs").JobStats} */
 const stats = { count: 0, waitP50S: null, waitP90S: null, durationP50S: null, durationP90S: null };
 
 describe("loadLines (#747)", () => {
+  it("prints the disk line from the last clean report (#4884)", () => {
+    const at = NOW - 120 * MIN;
+    const G = 2 ** 30;
+    /** @type {import("./disk-report.mjs").DiskReport} */
+    const disk = {
+      at,
+      applied: true,
+      totalBytes: 49.1 * G,
+      freeBytes: 120 * G,
+      byArea: { wt: 41 * G, git: 5.2 * G, other: 2.9 * G },
+      perWorktree: {},
+      removed: [{ path: ".bots/wt/x", bytes: 6.3 * G, why: "w" }],
+      kept: [],
+      large: [],
+    };
+    expect(loadLines({ ...facts(), disk }).at(-1)).toBe(
+      "disk: .bots 49.1G (wt 41.0G, git 5.2G, other 2.9G) · free 120G · cleaned 6.3G 2h00m ago",
+    );
+  });
+
   it("prints the board's queues, each employee's activity and each role's tokens", () => {
     expect(loadLines(facts())).toEqual([
       `LOAD  as of ${hhmm(NOW)}   staff 4/12`,
@@ -81,6 +102,7 @@ describe("loadLines (#747)", () => {
       "qa-tester        1  qa-tester firing (ready)                             0",
       "asset-designer   0  -                                                    0",
       "CI      unknown (no KPI snapshot yet)",
+      "disk: no clean run yet",
     ]);
   });
 
@@ -101,7 +123,7 @@ describe("loadLines (#747)", () => {
     expect(lines[0]).toMatch(/staff 4\/\?$/);
     expect(lines[1]).toBe("board   unknown (hubd has no copy of the board yet)");
     expect(lines[3]).toMatch(/manager in turn 0m\s+\?$/);
-    expect(lines.at(-2)).toBe("tokens  unknown (no usage logs)");
+    expect(lines.at(-3)).toBe("tokens  unknown (no usage logs)");
 
     const nobody = loadLines({ ...facts(), staff: null });
     expect(nobody[0]).toMatch(/staff unknown \(no staff\.json\)$/);
@@ -154,7 +176,7 @@ describe("loadLines (#747)", () => {
         errors: {},
       },
     });
-    expect(lines.slice(-5)).toEqual([
+    expect(lines.slice(-6, -1)).toEqual([
       "CI 24h  workflow                      wait p50/p90    run p50/p90  jobs",
       "        ci.yml (company)                  4s/1m15s    4m10s/1h06m    12",
       "        e2e-repeat.yml (hosted)                -/-            -/-     3",
@@ -169,9 +191,10 @@ describe("loadLines (#747)", () => {
       ...{ staff: null, webCache: null, ci: null, ciJobs: null, machine: null },
       errors: { ciJobs: "no history" },
     });
-    expect(loadLines({ ...facts(), kpis }).slice(-2)).toEqual([
+    expect(loadLines({ ...facts(), kpis }).slice(-3)).toEqual([
       "CI      unknown (no history)",
       "host    unknown (not read)",
+      "disk: no clean run yet",
     ]);
   });
 

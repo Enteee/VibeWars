@@ -161,6 +161,21 @@ its session on that server and switches your client to it, rather than
 nesting an attach. Run without a terminal, from a Claude Code prompt say,
 it brings the company up and tells you to attach with `claude-llc`.
 
+## Cleaning `.bots`
+
+Nothing else removes anything from `.bots`, so the company cleans it (#4884).
+`claude-llc clean` is a dry run: it prints each target with its size and why,
+each kept item with the reason, and the total it would free. `claude-llc clean
+--apply` deletes. The supervisor runs the same with `--apply` at start and every
+6 h, never during a reboot drain.
+
+It removes the worktrees of employees no longer in `staff.json` (kept while they
+have uncommitted changes or a `bot/<id>/*` branch GitHub does not have), build
+output and old scratch (`test-results/`, `dist/`, `.scratch-*`, `.shots*` older
+than 3 days) in the worktrees of employees between turns, and repacks loose
+objects past 1 GiB. Files over 100 MiB directly in `.bots/` are listed only. The
+last run is in `.bots/disk-report.json` and on the `disk:` line of `company load`.
+
 ## Pinning the commit the company runs
 
 `claude-llc up` runs the commit in `.bots/company.lock` (ADR-0044), whatever

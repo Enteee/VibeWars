@@ -449,14 +449,14 @@ test("#1525: the rail switches screens and keeps the last; each mode hosts on it
     "aria-pressed",
     "true",
   );
-  const vote = page.locator(".team-lobby-stage");
+  const vote = page.locator(".team-lobby-proposals");
   await openRail(page, "GvG");
   // GvG's party votes at once, with no Find a match in the bar (#1766, #4812).
-  await expect(vote).toHaveText("Choose a team build");
+  await expect(vote).toBeVisible();
   await expect(page.locator("#topbar .topbar-queue-action").getByRole("button")).toHaveCount(0);
   // Reloaded, the rail kept GvG: its vote opens again.
   await page.reload();
-  await expect(vote).toHaveText("Choose a team build");
+  await expect(vote).toBeVisible();
   // Outside a Hosted Game no screen shows the map: the match says it (#3925).
   await expect(page.locator(".lobby-map")).toHaveCount(0);
   // The rail leaves the vote (#4812, #4894).
@@ -464,7 +464,7 @@ test("#1525: the rail switches screens and keeps the last; each mode hosts on it
 
   for (const mode of ["Heroes' Ascent", "Team Arena"] as const) {
     await openRail(page, mode);
-    await expect(vote).toHaveText("Choose a team build");
+    await expect(vote).toBeVisible();
     await expect(page.locator(".lobby-map")).toHaveCount(0);
     await leaveVote(page);
   }

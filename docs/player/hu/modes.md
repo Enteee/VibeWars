@@ -402,7 +402,8 @@ az ilyen méretű, probléma nélküli Csapatbuildjeid szerepelnek; a fiók
 kiírja, hány más méretűt hagy ki. Bárki szavazhat az oldala
 javaslatainak egyikére, a sajátját is beleértve, vagy a **Véletlen**
 kártyára, amely mindig az utolsó, akkor is,
-ha senki sem javasolt semmit. Minden javaslat egy
+ha senki sem javasolt semmit. Utána egy **Nem szavazott** kártya
+sorolja fel, ki nem szavazott még az oldaladon. Minden javaslat egy
 kártya, amely minden tagot a fegyvereivel a kezében mutat, a
 készségeivel, és azok monogramjával, akik rá szavaztak: kattints egy
 kártyára, hogy szavazz, vagy egy másikra, hogy megváltoztasd a
@@ -425,7 +426,8 @@ Egyik oldal sem látja a másik javaslatait, szavazatait vagy döntését.
 **Foglalás.** A választott build karakterei a helyek, mindegyik a
 karakter, a fegyvereit a készségei fölött tartva: kattints egy szabad
 helyre, hogy elfoglald, vagy egy másik szabadra, hogy átülj, aki
-előbb jön, előbb kap, mindenki egyet. A foglalás addig vár, amíg
+előbb jön, előbb kap, mindenki egyet. A helyek utáni **Nem választott**
+kártya sorolja fel, kinek nincs még helye. A foglalás addig vár, amíg
 minden játékosnak nem lesz helye, a többit pedig botok játsszák, a karakterük nevén.
 Aztán a meccs elindul, vagy a sorban álló osztag beáll a sorba.
 

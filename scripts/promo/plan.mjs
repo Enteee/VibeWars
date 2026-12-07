@@ -5,7 +5,7 @@
  */
 
 /**
- * @typedef {{ t: number, kind: string, skillId: string, range?: number | null }} CaptureEvent  `t` in seconds of the video; `range` from the player to the nearer of caster and target
+ * @typedef {{ t: number, kind: string, skillId: string, own?: boolean, range?: number | null }} CaptureEvent  `t` in seconds of the video; `own` whether the player caused it; `range` from the player to the nearer of caster and target
  * @typedef {{ scene: string, from: number, to: number, speed: number }} Cut  a slice of a scene video, played at `speed`
  */
 
@@ -14,8 +14,8 @@ export const FPS = 30;
 /** The capture's distinct images a second: `CAPTURE_FPS` in `apps/web/src/capture-clock.ts`, the sim's tick rate. */
 export const CAPTURE_FPS = 20;
 
-/** How near the player the first clash is, world units (#4627). */
-export const CLASH_RANGE = 400;
+/** The longest the filmed player may go without a hit or heal of their own, seconds of game time (#4791). */
+export const ACTION_GAP_SECONDS = 2;
 /** The shortest and longest lone run before the clash, and the clash's own shot, seconds. */
 export const RUSH_MIN_SECONDS = 2;
 export const RUSH_SECONDS = 4.5;
@@ -32,63 +32,185 @@ export function firstOf(events, kind, after = 0) {
   return events.find((event) => event.kind === kind && event.t >= after);
 }
 
+/** The events that show the filmed player acting (#4791). */
+const ACTION_KINDS = new Set(["damage", "heal", "skill-used", "attack-blocked", "attack-missed"]);
+
+/** A condition ticks its damage every frame; a weapon never hits twice this close, seconds. */
+const TICK_SECONDS = 0.3;
+
 /**
- * The fight's clash (#4627): the first `damage` within `CLASH_RANGE` of the
- * player, at least `RUSH_MIN_SECONDS` after their first move.
+ * The filmed player acting (#4791): a hit or a heal of theirs landing, a
+ * skill of theirs used, or a weapon swing of theirs that was blocked or
+ * missed. A key pressed is not an action, and nor is the damage of a
+ * condition on them: own `damage` within `TICK_SECONDS` of the one before it
+ * is a tick, and only the first of such a run counts.
+ *
+ * @param {readonly CaptureEvent[]} events  in time order
+ * @returns {CaptureEvent[]}
+ */
+export function ownActions(events) {
+  let lastDamage = -Infinity;
+  return events.filter((event) => {
+    if (event.own !== true || !ACTION_KINDS.has(event.kind)) {
+      return false;
+    }
+    if (event.kind !== "damage") {
+      return true;
+    }
+    const tick = event.t - lastDamage < TICK_SECONDS;
+    lastDamage = event.t;
+    return !tick;
+  });
+}
+
+/**
+ * The fight's possible clashes (#4627, #4791), in time order: the player's
+ * own `damage`s (a condition's ticks aside), at least `RUSH_MIN_SECONDS`
+ * after their first move. The run-in ends at their own hit, not at anyone's
+ * damage near them.
  *
  * @param {readonly CaptureEvent[]} events
  * @param {number} moved seconds of the video the player first moved
  */
-export function fightClash(events, moved) {
-  return events.find(
-    (event) =>
-      event.kind === "damage" &&
-      event.t >= moved + RUSH_MIN_SECONDS &&
-      typeof event.range === "number" &&
-      event.range <= CLASH_RANGE,
+export function fightClashes(events, moved) {
+  return ownActions(events).filter(
+    (event) => event.kind === "damage" && event.t >= moved + RUSH_MIN_SECONDS,
   );
+}
+
+/**
+ * The earliest clash.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {number} moved
+ */
+export function fightClash(events, moved) {
+  return fightClashes(events, moved)[0];
+}
+
+/**
+ * The longest stretch of one shot with no action of the player's own
+ * (#4791), in seconds of game time: slow motion does not stretch it.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {readonly Cut[]} cuts  one shot's cuts, in scene order and touching
+ * @returns {{ gap: number, at: number }}  the gap, and the scene second it starts at
+ */
+export function actionGap(events, cuts) {
+  const first = cuts[0];
+  const last = cuts[cuts.length - 1];
+  if (first === undefined || last === undefined) {
+    return { gap: 0, at: 0 };
+  }
+  const marks = [
+    first.from,
+    ...ownActions(events)
+      .filter((e) => e.t > first.from && e.t < last.to)
+      .map((e) => e.t),
+    last.to,
+  ];
+  let worst = { gap: 0, at: first.from };
+  for (let i = 1; i < marks.length; i += 1) {
+    const from = marks[i - 1] ?? 0;
+    const gap = (marks[i] ?? 0) - from;
+    if (gap > worst.gap) {
+      worst = { gap, at: from };
+    }
+  }
+  return worst;
 }
 
 /**
  * The fight video's shots (#4627), in cut order:
  *
- * - `rush`: the player's lone run, from their first move to the first
- *   `damage` within `CLASH_RANGE` of them, at least `RUSH_MIN_SECONDS` and
- *   at most `RUSH_SECONDS`;
+ * - `rush`: the player's lone run, from their first move to a clash, their
+ *   own `damage`, at least `RUSH_MIN_SECONDS` and at most `RUSH_SECONDS`;
  * - `legacy`: that clash, `LEGACY_SECONDS`, where the music picks up;
- * - `fight`: the first interrupt after it, the run-up at full speed, the
- *   hit in slow motion, then its aftermath (6 s on the timeline);
+ * - `fight`: an interrupt after it, the run-up at full speed, the hit in
+ *   slow motion, then its aftermath (6 s on the timeline);
  * - `friends`: the battle going on after that, 4 s.
  *
- * Returns `undefined` when the take has no clash, no interrupt after it,
- * or too little after the interrupt, which the caller treats as a failed run.
+ * Every shot but the run-in shows the player acting at least every
+ * `ACTION_GAP_SECONDS` of game time (#4791). The take is searched for the first
+ * clash and interrupt for which that holds. Returns `{ problem }` when none
+ * does, naming what stopped the earliest clash.
  *
  * @param {readonly CaptureEvent[]} events
  * @param {number} moved seconds of the video the player first moved
  * @param {number} sceneSeconds length of the scene video
- * @returns {{ rush: Cut, legacy: Cut, fight: Cut[], friends: Cut } | undefined}
+ * @returns {{ plan: { rush: Cut, legacy: Cut, fight: Cut[], friends: Cut } } | { problem: string }}
+ */
+export function fightOutcome(events, moved, sceneSeconds) {
+  const clashes = fightClashes(events, moved);
+  if (clashes.length === 0) {
+    return { problem: "no hit of the player's own after the run-in" };
+  }
+  // The run-in is the lone run up to the first own hit, whichever clash is searched out.
+  const firstHit = clashes[0].t;
+  /** @type {string | undefined} */
+  let first;
+  for (const clash of clashes) {
+    const legacyEnd = clash.t + LEGACY_SECONDS;
+    // The interrupt's run-up starts after the clash's shot: no frame twice.
+    const hits = events.filter(
+      (event) =>
+        event.kind === "interrupted" && event.t >= legacyEnd + 2 && event.t + 7 <= sceneSeconds,
+    );
+    if (hits.length === 0) {
+      first ??= "no interrupt clear of the clash, or too little video after it";
+      continue;
+    }
+    const legacy = { scene: "legacy", from: clash.t, to: legacyEnd, speed: 1 };
+    const flaw = actionGap(events, [legacy]);
+    if (flaw.gap > ACTION_GAP_SECONDS) {
+      first ??= `the player does nothing for ${flaw.gap.toFixed(1)} s of legacy from ${flaw.at.toFixed(1)} s`;
+      continue;
+    }
+    for (const hit of hits) {
+      const plan = {
+        rush: {
+          scene: "rush",
+          from: Math.max(moved, firstHit - RUSH_SECONDS),
+          to: firstHit,
+          speed: 1,
+        },
+        legacy,
+        fight: [
+          { scene: "montage", from: hit.t - 2, to: hit.t - 0.4, speed: 1 },
+          { scene: "montage", from: hit.t - 0.4, to: hit.t + 0.6, speed: 0.5 },
+          { scene: "montage", from: hit.t + 0.6, to: hit.t + 3, speed: 1 },
+        ],
+        friends: { scene: "friends", from: hit.t + 3, to: hit.t + 7, speed: 1 },
+      };
+      // A player who dies has no more actions, so a window over the death fails here too.
+      const shots = { fight: plan.fight, friends: [plan.friends] };
+      let bad = "";
+      for (const [name, cuts] of Object.entries(shots)) {
+        const { gap, at } = actionGap(events, cuts);
+        if (gap > ACTION_GAP_SECONDS) {
+          bad = `the player does nothing for ${gap.toFixed(1)} s of ${name} from ${at.toFixed(1)} s`;
+          break;
+        }
+      }
+      if (bad === "") {
+        return { plan };
+      }
+      first ??= bad;
+    }
+  }
+  return { problem: first ?? "no plan" };
+}
+
+/**
+ * `fightOutcome`'s plan, or `undefined` for a failed take.
+ *
+ * @param {readonly CaptureEvent[]} events
+ * @param {number} moved
+ * @param {number} sceneSeconds
  */
 export function fightPlan(events, moved, sceneSeconds) {
-  const clash = fightClash(events, moved);
-  if (clash === undefined) {
-    return undefined;
-  }
-  const legacyEnd = clash.t + LEGACY_SECONDS;
-  // The interrupt's run-up starts after the clash's shot: no frame twice.
-  const hit = firstOf(events, "interrupted", legacyEnd + 2);
-  if (hit === undefined || hit.t + 7 > sceneSeconds) {
-    return undefined;
-  }
-  return {
-    rush: { scene: "rush", from: Math.max(moved, clash.t - RUSH_SECONDS), to: clash.t, speed: 1 },
-    legacy: { scene: "legacy", from: clash.t, to: legacyEnd, speed: 1 },
-    fight: [
-      { scene: "montage", from: hit.t - 2, to: hit.t - 0.4, speed: 1 },
-      { scene: "montage", from: hit.t - 0.4, to: hit.t + 0.6, speed: 0.5 },
-      { scene: "montage", from: hit.t + 0.6, to: hit.t + 3, speed: 1 },
-    ],
-    friends: { scene: "friends", from: hit.t + 3, to: hit.t + 7, speed: 1 },
-  };
+  const outcome = fightOutcome(events, moved, sceneSeconds);
+  return "plan" in outcome ? outcome.plan : undefined;
 }
 
 /**

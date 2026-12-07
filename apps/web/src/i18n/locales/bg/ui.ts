@@ -1417,9 +1417,7 @@ export default {
   "teamLobby.captain": "Капитан",
   "teamLobby.captainLabel": "капитан",
   "teamLobby.captainMark": "К",
-  "teamLobby.claimTitle": "Вземи герой",
   "teamLobby.closeBuildsDrawer": "Затвори Твоите отборни билдове",
-  "teamLobby.crumb": "Избор на отбор",
   "teamLobby.drawerShowing": "Показани билдове за {size} играчи",
   "teamLobby.drawerShowingHidden": {
     one: "Показани билдове за {size} играчи · {count} друг скрит",
@@ -1436,9 +1434,10 @@ export default {
   "teamLobby.noTeamBuildOf":
     "Няма отборни билдове за {size} играчи — направи в Редактора на отбори.",
   "teamLobby.noTeamBuilds": "Нямаш отборни билдове. Направи в Редактора на отбори.",
+  "teamLobby.notChosen": "Не избрали",
+  "teamLobby.notVoted": "Не гласували",
   "teamLobby.openSeat": "Свободно: билд {professions}",
   "teamLobby.presetVote": "Случаен готов отбор",
-  "teamLobby.proposals": "Предложения",
   "teamLobby.proposeBuild": "Предложи {name}",
   "teamLobby.proposeForced": "Предложи отбора, който току-що изгради",
   "teamLobby.proposed": "предложен",
@@ -1451,9 +1450,6 @@ export default {
   "teamLobby.soloTitle": "Избери героя си",
   "teamLobby.spectating": "Отборите избират билдовете си",
   "teamLobby.teamNote": "Отбор: {team}",
-  "teamLobby.voteTitle": "Избери отборен билд",
-  "teamLobby.waitingFor": "Чакаме: {names}",
-  "teamLobby.waitingMore": "+{count} още",
   "teamLobby.withdrawProposal": "Оттегли предложението: {name}",
   "teamLobby.yourVote": "Твоят глас ✓",
 

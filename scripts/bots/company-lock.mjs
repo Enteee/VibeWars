@@ -24,7 +24,7 @@ import { fileURLToPath } from "node:url";
 
 import { tamperedPaths, treeMismatches, writeTreeFromMirror } from "./checkout-verify.mjs";
 import { builds } from "./company-build.mjs";
-import { FILTER_KEYS, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
+import { FILTER_LIST, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
 import { obj } from "./protocol.mjs";
 
 export const LOCK_FILE = "company.lock";
@@ -217,11 +217,12 @@ function failureLine(stderr) {
 
 /**
  * @param {string[]} args
+ * @param {Record<string, string>} [pins] filter pins, as `filterPins` returns
  * @returns {{ code: number, stdout: string, stderr: string }}
  */
-function git(args) {
+function git(args, pins = {}) {
   const result = spawnSync("git", [...GIT_HARDENING, ...args], {
-    env: { ...process.env, ...GIT_ENV },
+    env: { ...process.env, ...GIT_ENV, ...pins },
     encoding: "utf8",
   });
   return { code: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
@@ -236,8 +237,8 @@ function git(args) {
  */
 function checkoutGit(repoDir) {
   const base = ["-C", repoDir];
-  const pins = filterPins(git([...base, "config", "--get-regexp", FILTER_KEYS]).stdout);
-  return (args) => git([...base, ...pins, ...args]);
+  const pins = filterPins(git([...base, ...FILTER_LIST]).stdout);
+  return (args) => git([...base, ...args], pins);
 }
 
 /**

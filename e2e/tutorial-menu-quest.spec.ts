@@ -192,6 +192,8 @@ test.describe("the menu quest (#3540)", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".toast")).toHaveText("Saved");
 
+    // A clock of the test's own, so the farewell's 5 s timer cannot run out under a click's retries (#4945).
+    await page.clock.install();
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=arena`);
     const panel = page.locator(".coach-panel");
     const bubble = page.locator(".coach-bubble");
@@ -200,7 +202,7 @@ test.describe("the menu quest (#3540)", () => {
 
     // Team Arena opens its party's vote at once, its size in the bar (#4812).
     await target("rail-team-arena").click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-size"]');
     await expect(stepper).toHaveClass(/tutorial-pulse/);
     await expect(bubble).toContainText("Only teams of the same size are matched");
@@ -220,17 +222,19 @@ test.describe("the menu quest (#3540)", () => {
     await expect(target("team-lobby")).toHaveClass(/tutorial-pulse/);
     // The only vote ends the stage, the only seat taken the next.
     await page.locator(".team-lobby-proposals .play-card-open").first().click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(page.locator(".team-lobby-seats")).toBeVisible();
     await expect(bubble.locator(".coach-bubble-line")).toHaveText(
       "Pick the character you want to play. The game starts as soon as everybody has picked; free seats are filled with bots.",
     );
     // The Team Lobby says it no more (#4632): the coach does.
     await expect(page.locator(".team-lobby-seats-line")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
+    // Paused before the seat is taken: the queue search, and with it the 5 s line, starts under it.
+    await page.clock.pauseAt(Date.now() + 5_000);
     await page.locator(".team-lobby-seat").first().click();
 
-    // Queued: the closing line shows. It dismisses itself after 5 s, so the click
-    // that takes it away comes right after this assertion, before any other check.
+    // Queued: the closing line shows. It dismisses itself after 5 s of the paused clock,
+    // which does not run while this test looks and clicks.
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
     // A click takes the line away; the party stays queued.
     await panel.click();
@@ -250,11 +254,12 @@ test.describe("the menu quest (#3540)", () => {
   test("a vote for the random preset team carries the quest on (#3785, #4447)", async ({
     page,
   }) => {
+    await page.clock.install();
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=arena`);
     const panel = page.locator(".coach-panel");
     const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
     await target("rail-team-arena").click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+    await expect(page.locator(".team-lobby-proposals")).toBeVisible();
     const stepper = page.locator('.mode-rail-stepper[data-tutorial~="team-size"]');
     await expect(stepper).toHaveClass(/tutorial-pulse/);
     const smaller = stepper.getByRole("button", { name: "Smaller team" });
@@ -269,10 +274,14 @@ test.describe("the menu quest (#3540)", () => {
     await page
       .locator('.team-lobby-proposals .play-card-open[aria-label="Random preset team"]')
       .click();
-    await expect(page.locator(".team-lobby-stage")).toHaveText("Take a character");
+    await expect(page.locator(".team-lobby-seats")).toBeVisible();
     await expect(target("team-lobby")).toHaveClass(/tutorial-pulse/);
+    await page.clock.pauseAt(Date.now() + 5_000);
     await page.locator(".team-lobby-seat").first().click();
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
+    // Left alone, the line dismisses itself after 5 s (#4945).
+    await page.clock.runFor(5_000);
+    await expect(page.locator(".coach")).toHaveCount(0);
   });
 
   test("Skip tutorial, confirmed, ends it for good", async ({ page }) => {

@@ -488,7 +488,7 @@ test("queued, Team Arena stays browsable with no Find a match, and out of the qu
   await expect(page.locator("#topbar .topbar-queue")).toBeHidden();
   // Out of it, the player's own lobby opens here, and its party votes at
   // once, at a Team Arena size of its own (#4812).
-  await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
+  await expect(page.locator(".team-lobby-proposals")).toBeVisible();
   await expect(find).toHaveCount(0);
   // Its size is the rail's, beside the vote (#4894), and not the queue's.
   const voteSize = page.locator(".mode-rail .mode-rail-size");

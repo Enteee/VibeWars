@@ -348,7 +348,8 @@ build yang kamu usulkan akan mengusulkannya lagi seperti sekarang. Esc menutup l
 tanpa masalah yang ditampilkan; laci itu menyebutkan berapa banyak build ukuran lain yang
 tidak ditampilkan. Siapa pun boleh memberi suara untuk salah satu usulan
 sisinya, termasuk usulannya sendiri, atau untuk kartu **Acak**,
-selalu yang terakhir, bahkan saat tak ada yang mengusulkan. Setiap usulan adalah kartu
+selalu yang terakhir, bahkan saat tak ada yang mengusulkan. Sesudahnya, kartu **Belum Memberi Suara**
+mendaftar siapa di sisimu yang belum memberi suara. Setiap usulan adalah kartu
 yang menampilkan setiap anggota memegang senjatanya, dengan skill-skillnya, dan
 inisial siapa saja yang memilihnya: klik kartu untuk memberi suara, atau kartu lain untuk
 mengubah suaramu; suara tidak bisa ditarik kembali. Tak ada yang diusulkan untukmu: menu hanya
@@ -365,7 +366,7 @@ Tak ada sisi yang melihat usulan, suara, atau pilihan sisi lain.
 
 **Klaim.** Karakter-karakter dari build terpilih adalah kursi, masing-masing berupa karakter
 yang memegang senjatanya di atas skill-skillnya: klik kursi kosong
-untuk mengambilnya, atau kursi kosong lain untuk pindah, siapa cepat dia dapat, satu per orang. Klaim menunggu sampai setiap pemain punya kursi, dan
+untuk mengambilnya, atau kursi kosong lain untuk pindah, siapa cepat dia dapat, satu per orang. Kartu **Belum Memilih** sesudah kursi-kursi mendaftar siapa yang belum punya kursi. Klaim menunggu sampai setiap pemain punya kursi, dan
 bot memainkan sisanya, dengan nama karakternya. Lalu laga dimulai, atau party yang mengantre
 masuk ke antrean.
 

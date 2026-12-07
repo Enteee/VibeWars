@@ -78,6 +78,34 @@ export function verdict({ maps, maxRatio, maxSpread, ceilings = [] }) {
   });
 }
 
+/**
+ * The follow gate's flat baseline (#4879): the median of the flat's walked
+ * p50s, once the last two agree within `spread` of their mean. One sample
+ * is no baseline, and a flat that never holds still is `noisy`.
+ *
+ * @param {readonly number[]} samples  the flat's follow p50s, ms, in the order taken
+ * @param {number} spread
+ * @returns {{ p50: number } | { noisy: true }}
+ */
+export function flatBaseline(samples, spread) {
+  const a = samples.at(-2);
+  const b = samples.at(-1);
+  if (a === undefined || b === undefined) {
+    throw new Error("a flat baseline needs at least two samples");
+  }
+  if (Math.abs(a - b) / ((a + b) / 2) > spread) {
+    return { noisy: true };
+  }
+  const sorted = [...samples].sort((x, y) => x - y);
+  const mid = sorted.length >> 1;
+  return {
+    p50:
+      sorted.length % 2 === 1
+        ? (sorted[mid] ?? NaN)
+        : ((sorted[mid - 1] ?? NaN) + (sorted[mid] ?? NaN)) / 2,
+  };
+}
+
 /** EX_TEMPFAIL: the runner was too noisy to judge, and a rerun is the remedy. */
 export const EXIT_TOO_NOISY = 75;
 
