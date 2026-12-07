@@ -12,7 +12,7 @@
 //                  the compare image shows a placeholder in that column.
 // Needs inkscape (svg -> png) and imagemagick (crops, colour squeeze).
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -1407,7 +1407,10 @@ const ELEMENTS = [
   },
   {
     key: "wall",
-    name: "4 a wall with thickness — south-west camp wall",
+    // the only walls with a top and a face on this map are the two camp walls, and both sit
+    // under a vine canopy overhang, which today's render draws as a field of grey leaf clumps
+    // at the overhang's layer height: that is what today's crop shows
+    name: "4 a wall with thickness — camp wall under vines",
     at: [570, 1945],
     draw: thickWall,
   },
@@ -1467,7 +1470,38 @@ function render(base, svg) {
 function panel(i, x, y, caption) {
   const e = ELEMENTS[i];
   const id = uid("v");
-  return `<text x="${f(x)}" y="${f(y - 3.5)}" ${FONT} font-size="7.5" fill="#d9dde2">${caption}</text><clipPath id="${id}"><rect x="${f(x)}" y="${f(y)}" width="${PANEL.w}" height="${PANEL.h}"/></clipPath><g clip-path="url(#${id})">${e.draw(x, y, PANEL.w, PANEL.h, rng(4924 + i * 97))}</g><rect x="${f(x)}" y="${f(y)}" width="${PANEL.w}" height="${PANEL.h}" fill="none" stroke="#2a313b" stroke-width="0.8"/>`;
+  return `<text x="${f(x)}" y="${f(y - 3.5)}" ${FONT} font-size="7.5" fill="#d9dde2">${caption}</text><clipPath id="${id}"><rect x="${f(x)}" y="${f(y)}" width="${PANEL.w}" height="${PANEL.h}"/></clipPath><g clip-path="url(#${id})" filter="url(#gamelight)">${e.draw(x, y, PANEL.w, PANEL.h, rng(4924 + i * 97))}</g><rect x="${f(x)}" y="${f(y)}" width="${PANEL.w}" height="${PANEL.h}" fill="none" stroke="#2a313b" stroke-width="0.8"/>`;
+}
+
+/**
+ * The light Jungle Ruins' renderer multiplies an outdoor, unlit-by-torch point by, from the
+ * map's lighting block, per lightAt() in apps/web/src/render/lighting-model.ts: ambient colour
+ * times its intensity, plus the sun's colour times its intensity times the sine of its
+ * elevation; the brightest channel over 255 is the intensity, the rest the hue. Each channel
+ * as a 0..1 multiplier, so the designs in the compare image sit under the same light as
+ * today's crops do.
+ *
+ * @returns {[number, number, number]}
+ */
+function outdoorTint() {
+  /** @type {unknown} */
+  const raw = JSON.parse(readFileSync("packages/game-maps/maps/jungle-ruins/map.json", "utf8"));
+  const { lighting } =
+    /** @type {{ lighting: { ambient: { colour: number, intensity: number }, sun: { colour: number, intensity: number, elevationDeg: number } } }} */ (
+      raw
+    );
+  /** @type {(c: number, k: number) => [number, number, number]} */
+  const scaled = (c, k) => [((c >> 16) & 255) * k, ((c >> 8) & 255) * k, (c & 255) * k];
+  const a = scaled(lighting.ambient.colour, lighting.ambient.intensity);
+  const s = scaled(
+    lighting.sun.colour,
+    lighting.sun.intensity * Math.sin((lighting.sun.elevationDeg * Math.PI) / 180),
+  );
+  return [
+    Math.min(1, (a[0] + s[0]) / 255),
+    Math.min(1, (a[1] + s[1]) / 255),
+    Math.min(1, (a[2] + s[2]) / 255),
+  ];
 }
 
 /**
@@ -1520,7 +1554,11 @@ function todayCrop(i, dir) {
     cap = 12;
   const W = gap * 3 + PANEL.w * 2;
   const H = gap + ELEMENTS.length * (cap + PANEL.h + gap);
-  let body = "";
+  const tint = outdoorTint();
+  let body = `<filter id="gamelight" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${f(tint[0])} 0 0 0 0  0 ${f(tint[1])} 0 0 0  0 0 ${f(tint[2])} 0 0  0 0 0 1 0"/></filter>`;
+  console.log(
+    `designs under Jungle Ruins' outdoor light: multiply by ${tint.map((v) => v.toFixed(3)).join(", ")}`,
+  );
   ELEMENTS.forEach((e, i) => {
     const y = gap + cap + i * (cap + PANEL.h + gap);
     const uri = options.shots === undefined ? undefined : todayCrop(i, options.shots);

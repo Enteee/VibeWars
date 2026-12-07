@@ -13,7 +13,18 @@ clip-path edge shading, hard sun shadows from 315°
   Readability check per §9.
 - `4924-map2-research-compare.png` (461×1251): one row per element, today's
   rendering of the same spot on Jungle Ruins on the left, the design on the
-  right, both 196×140 world units at 1×.
+  right, both 196×140 world units at 1×, **both under the map's outdoor
+  light**. map-shot renders the map lit, and there is no unlit mode, so the
+  design column is multiplied by the same light the renderer multiplies an
+  outdoor point by: the ambient (`#B0BCD4` at 0.45) plus the sun (`#FFF1D6`
+  at 0.55, elevation 50°), per `lightAt()`, read from the map's `lighting`
+  block by the script. For Jungle Ruins that is a near-neutral 0.73. What the
+  compare shows is therefore art, not exposure. The jungle's floor is dark by
+  design (visual-style.md: "a dark wet floor"), and stays dark on both sides.
+- The sheet is at full value, as the art is authored: the renderer lights it
+  as it lights today's art. Nothing in the designs needs full brightness to
+  work; the slab, wall and shore reads come from shape and shadow, which the
+  multiply preserves. No renderer constraint follows for Stage 4.
 
 Regenerate with
 
@@ -98,6 +109,16 @@ and a 3.5-unit contact shadow on the ground. The sun's shadow of the whole L
 falls east and south, which is what makes the corner read as a corner. A vine
 hangs over it and a fern grows at its foot, so it belongs to its ground. Today
 a wall is a top texture and a face texture with the same even courses.
+
+Today's crop is a field of grey discs, and that is the wall: the two camp
+walls are the only walls with a top and a face on Jungle Ruins (the other
+wall footprints are the colonnade pillars, the court and pyramid edges, and
+the bridges' timber), and each sits under a vine canopy overhang
+(`west-vines`, `east-vines`, look "canopy"). The renderer draws the overhang
+at its layer's height, so its leaf clumps cover the wall top and the face
+and the wall is never seen. That is a finding for the next cards as much as a
+comparison: an overgrown wall should show its top and its face through the
+growth, as the design's vine and ferns do, not vanish under a roof of clumps.
 
 ### 5. A ruined wall
 
