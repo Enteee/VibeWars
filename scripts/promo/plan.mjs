@@ -14,8 +14,8 @@ export const FPS = 30;
 /** The capture's distinct images a second: `CAPTURE_FPS` in `apps/web/src/capture-clock.ts`, the sim's tick rate. */
 export const CAPTURE_FPS = 20;
 
-/** The longest the filmed player may go without a hit or heal of their own, seconds of film (#4791). */
-export const ACTION_GAP_SECONDS = 1.5;
+/** The longest the filmed player may go without a hit or heal of their own, seconds of game time (#4791). */
+export const ACTION_GAP_SECONDS = 2;
 /** The shortest and longest lone run before the clash, and the clash's own shot, seconds. */
 export const RUSH_MIN_SECONDS = 2;
 export const RUSH_SECONDS = 4.5;
@@ -90,7 +90,7 @@ export function fightClash(events, moved) {
 
 /**
  * The longest stretch of one shot with no action of the player's own
- * (#4791), in seconds of film: a slowed cut counts at its slowed length.
+ * (#4791), in seconds of game time: slow motion does not stretch it.
  *
  * @param {readonly CaptureEvent[]} events
  * @param {readonly Cut[]} cuts  one shot's cuts, in scene order and touching
@@ -102,12 +102,6 @@ export function actionGap(events, cuts) {
   if (first === undefined || last === undefined) {
     return { gap: 0, at: 0 };
   }
-  /** @param {number} t */
-  const film = (t) =>
-    cuts.reduce(
-      (sum, cut) => sum + (Math.min(Math.max(t, cut.from), cut.to) - cut.from) / cut.speed,
-      0,
-    );
   const marks = [
     first.from,
     ...ownActions(events)
@@ -118,7 +112,7 @@ export function actionGap(events, cuts) {
   let worst = { gap: 0, at: first.from };
   for (let i = 1; i < marks.length; i += 1) {
     const from = marks[i - 1] ?? 0;
-    const gap = film(marks[i] ?? 0) - film(from);
+    const gap = (marks[i] ?? 0) - from;
     if (gap > worst.gap) {
       worst = { gap, at: from };
     }
@@ -137,7 +131,7 @@ export function actionGap(events, cuts) {
  * - `friends`: the battle going on after that, 4 s.
  *
  * Every shot but the run-in shows the player acting at least every
- * `ACTION_GAP_SECONDS` of film (#4791). The take is searched for the first
+ * `ACTION_GAP_SECONDS` of game time (#4791). The take is searched for the first
  * clash and interrupt for which that holds. Returns `{ problem }` when none
  * does, naming what stopped the earliest clash.
  *

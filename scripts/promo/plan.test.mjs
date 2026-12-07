@@ -129,10 +129,10 @@ describe("fightPlan (#4627)", () => {
     expect(problemOf(idle)).toMatch(/does nothing for 3\.0 s of legacy from 13\.5 s/);
   });
 
-  it("accepts an action every second, and rejects a gap in the slowed interrupt", () => {
+  it("accepts an action every second, and rejects a 3 s gap in the interrupt", () => {
     expect(fightOutcome(events, 10, 40)).toHaveProperty("plan");
-    // 17..20 empty: 1 s of slow motion in the middle of it is 2 s of film.
-    const slow = [...acting(13.5, 18.5, 1), ...acting(20.5, 26.5, 1), event(19, "interrupted")];
+    // 17..20 empty: 3 s of game time with no action, slow motion or not.
+    const slow = [...acting(13.5, 18.5, 1), ...acting(21.5, 26.5, 1), event(19, "interrupted")];
     expect(problemOf(slow)).toContain("of fight");
   });
 
