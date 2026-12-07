@@ -110,9 +110,12 @@ issue #4918 wires it in.
 - **Static hand-painted sprites** (concept §12): rejected. They give up
   team colour, look keys, cosmetics and every pose that is not painted,
   and each profession costs a sheet.
-- **Full 3D** (concept §5 option B): kept open, see #4921. The
-  definition does not depend on how it is rendered, and its anchors are
-  already 3D, so a 3D backend can read the same data.
+- **Full 3D** (concept §5 option B): studied in #4921
+  (`docs/art/character-2/3d-study.md`) and rejected as a backend. The
+  look lives in authored marks (folds, seams, glints) that a mesh does
+  not carry, the rubric scores the 3D Dervish below the vector one, and
+  a software render costs about 1 s per look against the 35 ms baseline
+  (a GPU path would be a second renderer and a WebGL atlas pass).
 - **Anchors as screen points per view**: simpler, but it puts the
   hand-picked offsets back. A part would be on the shoulder in the views
   someone checked and nowhere in particular in the others.
@@ -129,3 +132,13 @@ issue #4918 wires it in.
   #4916's direction geometry ends the disagreement.
 - Geometry is still authored per drawn direction. Deriving all 16
   headings is #4916, and materials and lighting are #4914.
+
+## Amendment (2026-12-07, #4921): vector stays; a hybrid is a door, not a plan
+
+The low-poly 3D study confirms the vector backend. Direction is solved
+by derived geometry in #4916, not by 3D. A hybrid (a mesh for the parts
+view snapping hurts most, such as a held weapon or a cape, over a vector
+body) stays possible because anchors are already 3D and a component
+could carry a mesh instead of paths. Nothing is built for it until a
+profession's weapon fails #4916's turn test, and then it needs its own
+ADR.
