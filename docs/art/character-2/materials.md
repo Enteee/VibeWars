@@ -96,8 +96,10 @@ worth its draw.
 
 ## Magic
 
-Magic is an aura, not a strobe. Its `emissive` differs between the two
-breath frames of `poc-frames.ts` and nowhere else:
+Magic is an aura, not a strobe. Its resting `emissive` is 0.7, the
+table's value, on every frame that is not a breath frame: stand, walk,
+cast, all of them. Only the two breath frames of `poc-frames.ts` differ,
+and that is the whole pulse:
 
 | Frame      | `emissive` |
 | ---------- | ---------: |
@@ -111,17 +113,17 @@ bleeds into the neighbour on the atlas.
 
 ## Tones
 
-| Material | Tone      | Swatch    | Dark      | Lit       | Hue gap to ally / foe |
-| -------- | --------- | --------- | --------- | --------- | --------------------- |
-| cloth    | `cloth`   | `#7a4a2a` | `#5f3a21` | `#8d6348` | 178° / 20°            |
-| leather  | `leather` | `#3a2a20` | `#291d16` | `#52443b` | 179° / 19°            |
-| metal    | `steel`   | `#9aa0a8` | `#55585c` | `#c2c6cb` | 12° / 150°            |
-| skin     | `skin`    | `#b89a84` | `#9b816f` | `#bfa490` | 177° / 22°            |
-| wood     | `wood`    | `#4a3220` | `#352417` | `#5c4736` | 176° / 22°            |
-| flat     | `ink`     | `#08080a` | `#08080a` | `#08080a` | 38° / 124°            |
-| gold     | `accent`  | `#e0a040` | `#8b6328` | `#ebc183` | 166° / 32°            |
-| bone     | `bone`    | `#e8dcc0` | `#a79e8a` | `#ebe0c8` | 160° / 38°            |
-| magic    | `magic`   | `#a8f0c0` | `#97d8ad` | `#b9f3cd` | 62° / 136°            |
+| Material | Tone      | Swatch    | Dark      | Lit       | Sat. | Hue gap ally / foe | Rule                                                       |
+| -------- | --------- | --------- | --------- | --------- | ---: | ------------------ | ---------------------------------------------------------- |
+| cloth    | `cloth`   | `#7a4a2a` | `#5f3a21` | `#8d6348` | 0.49 | 178° / 20°         | n/a: no band                                               |
+| leather  | `leather` | `#3a2a20` | `#291d16` | `#52443b` | 0.29 | 179° / 19°         | n/a: soft band                                             |
+| metal    | `steel`   | `#9aa0a8` | `#55585c` | `#c2c6cb` | 0.07 | 12° / 150°         | n/a: grey                                                  |
+| skin     | `skin`    | `#b89a84` | `#9b816f` | `#bfa490` | 0.27 | 177° / 22°         | n/a: soft band                                             |
+| wood     | `wood`    | `#4a3220` | `#352417` | `#5c4736` | 0.40 | 176° / 22°         | n/a: no band                                               |
+| flat     | `ink`     | `#08080a` | `#08080a` | `#08080a` | 0.11 | —                  | n/a: ink                                                   |
+| gold     | `accent`  | `#e0a040` | `#8b6328` | `#ebc183` | 0.72 | 166° / 32°         | exception: trim only, never a surface wider than 2 bake px |
+| bone     | `bone`    | `#e8dcc0` | `#a79e8a` | `#ebe0c8` | 0.47 | 160° / 38°         | n/a: soft band                                             |
+| magic    | `magic`   | `#a8f0c0` | `#97d8ad` | `#b9f3cd` | 0.71 | 62° / 136°         | passes                                                     |
 
 The swatches are the PoC Dervish's `DERVISH_TONES` where one exists;
 they are the reference, not a rule: a character picks its own tones. Two
@@ -131,13 +133,30 @@ existing `accent` tone under the `gold` material; metal is `steel` under
 `metal`. A material is how a surface takes light, a tone is what colour
 it is, and the two are chosen separately.
 
-The hue-gap column is the readability check. A tone with a material that
-carries a highlight or a glow (metal, gold, bone, magic) keeps at least
-50° of hue from both team colours (`#59c2ff` ally, `#ff7b72` foe,
-[`visual-style.md` §1](../visual-style.md#1-palette)), or a bright
-patch on a figure reads as the wrong team. Steel's 12° to ally is the
-exception the swatch sheet justifies: it is grey, and saturation, not
-hue, tells it apart.
+The **hue-gap rule** is the readability check, and the `Rule` column
+is the script applying it (`hueCheck`; it throws on a violation that is
+not a listed exception, so the table cannot drift from the rule). It
+applies to a tone of HSL saturation 0.25 or more under a _loud_
+material: one whose highlight `gain` is 0.25 or more, or whose
+`emissive` is above 0. Such a tone keeps at least 50° of hue from both
+team colours (`#59c2ff` ally, `#ff7b72` foe,
+[`visual-style.md` §1](../visual-style.md#1-palette)), or its bright
+patch reads as the wrong team. So:
+
+- Cloth and wood have no band, leather, skin and bone a soft one (gain
+  below 0.25): their hue is free. Bone's 38° to foe is fine because
+  nothing on bone is bright enough to be mistaken for a team patch.
+- Steel is grey (saturation 0.07): saturation, not hue, tells it apart,
+  and the swatch sheet's team row shows it.
+- Gold, 32° to foe under a loud material, is the one exception, and it
+  is allowed only as trim: never a surface wider than 2 bake px. A gold
+  breastplate is a foe's chest at game zoom.
+- Magic passes at 62° / 136°. A profession that picks another `magic`
+  tone runs the script: the table says whether it passes.
+- Ink has no meaningful hue at that lightness and is left out.
+
+If `library.ts` or a test encodes this rule, it is this rule, with these
+three numbers (`HUE_RULE` in the script), and gold as the one exception.
 
 ## The team slot
 

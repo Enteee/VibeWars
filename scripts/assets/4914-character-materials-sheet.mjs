@@ -203,6 +203,52 @@ function hueGap(a, b) {
   return d > 180 ? 360 - d : d;
 }
 
+/** HSL saturation, 0..1. @param {string} hex */
+function saturation(hex) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  return max === min ? 0 : (max - min) / (1 - Math.abs(2 * l - 1));
+}
+/** HSL lightness, 0..1. @param {string} hex */
+function lightnessOf(hex) {
+  const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+  return (Math.max(...v) + Math.min(...v)) / 2;
+}
+
+/**
+ * The hue-gap rule: a saturated tone under a loud material (a highlight of
+ * at least `minGain`, or any emissive) keeps `minGapDeg` from both team
+ * colours, or its bright patch reads as the wrong team. Greys are exempt:
+ * saturation, not hue, tells them apart.
+ */
+export const HUE_RULE = { minSaturation: 0.25, minGain: 0.25, minGapDeg: 50 };
+/** The tones allowed to break it, and the condition that makes that safe. */
+const HUE_EXCEPTIONS = /** @type {Partial<Record<MaterialKind, string>>} */ ({
+  gold: "trim only, never a surface wider than 2 bake px",
+});
+/**
+ * What the rule says about a material in its swatch tone; throws on a
+ * violation that is not a listed exception, so the table cannot lie.
+ * @param {MaterialKind} kind
+ */
+function hueCheck(kind) {
+  const m = MATERIALS[kind];
+  const s = SWATCH[kind];
+  if (lightnessOf(s.hex) < 0.1) return "n/a: ink";
+  const loud = (m.highlight?.gain ?? 0) >= HUE_RULE.minGain || m.emissive > 0;
+  if (!loud) return m.highlight ? "n/a: soft band" : "n/a: no band";
+  if (saturation(s.hex) < HUE_RULE.minSaturation) return "n/a: grey";
+  const gap = Math.min(hueGap(s.hex, TEAM.ally), hueGap(s.hex, TEAM.foe));
+  if (gap >= HUE_RULE.minGapDeg) return "passes";
+  const why = HUE_EXCEPTIONS[kind];
+  if (why) return `exception: ${why}`;
+  throw new Error(
+    `${kind} (${s.hex}) is ${gap.toFixed(0)}° from a team colour under a loud material`,
+  );
+}
+
 // ------------------------------------------------------------------ the SVG
 
 let ids = 0;
@@ -450,15 +496,19 @@ function table() {
   }
   lines.push(
     "",
-    "| Material | Tone | Swatch | Dark | Lit | Hue gap to ally / foe |",
-    "| -------- | ---- | ------ | ---- | --- | --------------------- |",
+    "| Material | Tone | Swatch | Dark | Lit | Sat. | Hue gap ally / foe | Rule |",
+    "| -------- | ---- | ------ | ---- | --- | ---: | ------------------ | ---- |",
   );
   for (const kind of ORDER) {
     const m = MATERIALS[kind];
     const s = SWATCH[kind];
-    const gap = `${hueGap(s.hex, TEAM.ally).toFixed(0)}° / ${hueGap(s.hex, TEAM.foe).toFixed(0)}°`;
+    const check = hueCheck(kind);
+    const gap =
+      check === "n/a: ink"
+        ? "—"
+        : `${hueGap(s.hex, TEAM.ally).toFixed(0)}° / ${hueGap(s.hex, TEAM.foe).toFixed(0)}°`;
     lines.push(
-      `| ${kind} | \`${s.tone}\` | \`${s.hex}\` | \`${tint(s.hex, m.dark)}\` | \`${tint(s.hex, m.lit)}\` | ${gap} |`,
+      `| ${kind} | \`${s.tone}\` | \`${s.hex}\` | \`${tint(s.hex, m.dark)}\` | \`${tint(s.hex, m.lit)}\` | ${saturation(s.hex).toFixed(2)} | ${gap} | ${check} |`,
     );
   }
   return lines.join("\n");
