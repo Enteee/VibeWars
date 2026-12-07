@@ -174,6 +174,46 @@ const MOSS_OCTAVES: readonly Octave[] = [
   { freq: 16, amp: 0.25 },
 ];
 
+/** A crack's width, in texels: a hairline (#4903). */
+const CRACK_WIDTH = 1;
+/** How far either side of its threshold the coarse field fades a crack in. */
+const CRACK_TAPER = 0.05;
+/** The crack noise's cells per tile side. */
+const CRACK_FREQ = 6;
+/**
+ * The steepest the crack noise can be, per texel: the smooth fade's slope
+ * peaks at 1.5, over cells `1 / CRACK_FREQ` wide. Farther from the iso-line
+ * than this times the width, no texel can be on the crack.
+ */
+const CRACK_REACH = (CRACK_WIDTH * 1.5 * CRACK_FREQ) / TILE;
+
+/**
+ * How much of the texel at `(u, v)` a crack covers, 0..1 (#4903): the
+ * iso-line `a = 0.5` of a noise, where a coarse field allows it. The
+ * distance to the line is the noise's offset over its slope, so the line
+ * is one width in texels however steep the noise; drawn by coverage, not
+ * a cut, and faded in and out by the field, so it never breaks into
+ * dashes and tapers at its ends. Periodic, as `noiseP` is.
+ */
+export function crackCover(seed: number, cracks: number, u: number, v: number): number {
+  const edge = 1 - cracks;
+  const gate = smoothstep(edge - CRACK_TAPER, edge + CRACK_TAPER, noiseP(seed + 93, u, v, 3));
+  if (gate <= 0) {
+    return 0;
+  }
+  const at = (du: number, dv: number): number => noiseP(seed + 91, u + du, v + dv, CRACK_FREQ);
+  const a = at(0, 0) - 0.5;
+  if (Math.abs(a) >= CRACK_REACH) {
+    return 0;
+  }
+  const h = 1 / TILE;
+  const slope = Math.hypot((at(h, 0) - at(-h, 0)) / 2, (at(0, h) - at(0, -h)) / 2);
+  if (slope === 0) {
+    return 0;
+  }
+  return gate * Math.max(0, 1 - Math.abs(a) / slope / CRACK_WIDTH);
+}
+
 /** One seamless tile of material `m`, as 0..255 RGB floats. */
 function bakeRgb(m: Material): Float32Array {
   const pat = patternOf(m);
@@ -203,13 +243,8 @@ function bakeRgb(m: Material): Float32Array {
         col = mul(col, 1 + m.bevel * k * Math.max(-1, Math.min(1, face)));
         col = mix(col, pal.dark, 0.25 * k);
       }
-      // Cracks: an iso-line of a noise, only where a coarse field allows it.
       if (m.cracks) {
-        const a = noiseP(m.seed + 91, u, v, 6);
-        const gate = noiseP(m.seed + 93, u, v, 3);
-        if (Math.abs(a - 0.5) < 0.012 && gate > 1 - m.cracks) {
-          col = mix(col, pal.dark, 0.85);
-        }
+        col = mix(col, pal.dark, 0.85 * crackCover(m.seed, m.cracks, u, v));
       }
       // Moss: grows from the joints and low places, and never glows.
       if (m.moss) {
