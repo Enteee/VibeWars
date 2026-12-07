@@ -2,7 +2,14 @@ import { isProfessionId, type ProfessionId } from "@vibewars/game-core";
 import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
-import { STACK_HEADINGS, headingBucket, type StackPose } from "../render/sprite-stack.js";
+import { HEIGHT_SCALE } from "../render/figure-body.js";
+import {
+  STACK_HEADINGS,
+  STACK_HEIGHT,
+  headingBucket,
+  stackBadge,
+  type StackPose,
+} from "../render/sprite-stack.js";
 
 /**
  * The character-sheet tool's looks and layout (#4911), for
@@ -93,7 +100,7 @@ export interface SheetCell {
  * every heading a row, bucket 0 first, and every pose a column for each
  * team, ally first. A cell is the largest frame of any of `looks`, world
  * units, so a heavy or tall build fits and every look of a comparison
- * stands on the same grid.
+ * stands on the same grid. Its top clears the badge on the figure's head.
  */
 export function sheetLayout(
   looks: readonly SheetLook[],
@@ -111,7 +118,11 @@ export function sheetLayout(
   // A frame is baked at `STACK_BAKE_RADIUS`, `STACK_BAKE_SCALE` px per unit.
   const toWorld = radius / STACK_BAKE_RADIUS / STACK_BAKE_SCALE;
   const width = Math.max(...frames.map((frame) => frame.width)) * toWorld;
-  const above = Math.max(...frames.map((frame) => frame.feetY)) * toWorld;
+  const badges = looks.map((look) => {
+    const badge = stackBadge(radius, STACK_HEIGHT * HEIGHT_SCALE[look.physique.height]);
+    return badge.rise + badge.radius + 1;
+  });
+  const above = Math.max(...frames.map((frame) => frame.feetY * toWorld), ...badges);
   const below = Math.max(...frames.map((frame) => frame.height - frame.feetY)) * toWorld;
   const cells: SheetCell[] = [];
   for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {

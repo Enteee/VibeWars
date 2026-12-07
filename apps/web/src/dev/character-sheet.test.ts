@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
-import { STACK_HEADINGS, bucketFacing } from "../render/sprite-stack.js";
+import { HEIGHT_SCALE } from "../render/figure-body.js";
+import { STACK_HEADINGS, STACK_HEIGHT, bucketFacing, stackBadge } from "../render/sprite-stack.js";
 import {
   FOUR_HEADINGS,
   SHEET_POSES,
@@ -68,16 +69,26 @@ describe("sheetLayout", () => {
 
   it("sizes its cells to the largest frame of any look in it", () => {
     const average = stackFrameSize({ height: "average", build: "average" });
-    expect(sheetLayout([parseLookId("dervish")], radius).cell).toEqual({
-      width: average.width * toWorld,
-      height: average.height * toWorld,
-      feetY: average.feetY * toWorld,
-    });
+    const below = (average.height - average.feetY) * toWorld;
+    const cell = sheetLayout([parseLookId("dervish")], radius).cell;
+    expect(cell.width).toBe(average.width * toWorld);
+    expect(cell.height).toBeCloseTo(cell.feetY + below, 9);
+    expect(cell.feetY).toBeGreaterThanOrEqual(average.feetY * toWorld);
     const big = stackFrameSize({ height: "tall", build: "heavy" });
     const both = sheetLayout([parseLookId("dervish"), parseLookId("warrior+tall+heavy")], radius);
     expect(both.cell.width).toBe(big.width * toWorld);
-    expect(both.cell.feetY).toBe(big.feetY * toWorld);
+    expect(both.cell.feetY).toBeGreaterThan(cell.feetY);
     expect(both.cell.width).toBeGreaterThan(average.width * toWorld);
+  });
+
+  it("clears the badge on the tallest head in it", () => {
+    for (const id of ["dervish", "warrior+tall", "monk+short"]) {
+      const look = parseLookId(id);
+      const badge = stackBadge(radius, STACK_HEIGHT * HEIGHT_SCALE[look.physique.height]);
+      expect(sheetLayout([look], radius).cell.feetY).toBeGreaterThanOrEqual(
+        badge.rise + badge.radius + 1,
+      );
+    }
   });
 
   it("scales its cells with the body's radius", () => {

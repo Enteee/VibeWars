@@ -1628,7 +1628,8 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Every figure, its cape and what it holds multiplied by `colour`
-   * instead of the light at its feet (#4911): black, the tool's silhouette.
+   * instead of the light at its feet, and no badge or glyph on it (#4911):
+   * black, the tool's silhouette.
    */
   public setFigureFill(colour: number | undefined): void {
     this.figureFill = colour;
@@ -5607,7 +5608,8 @@ export class ArenaScene extends Phaser.Scene {
 
   /** The dark disc the glyph rides on, on top of `actor`'s figure (ADR-0057). */
   private drawFigureBadge(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
-    if (actor.profession === undefined && actor.creatureLook === undefined) {
+    const bare = actor.profession === undefined && actor.creatureLook === undefined;
+    if (bare || this.figureFill !== undefined) {
       return;
     }
     const { x, y } = actor.position;
@@ -5635,7 +5637,8 @@ export class ArenaScene extends Phaser.Scene {
         band: characterBand(actor.layer),
         part: "glyph",
       });
-      if (layout === undefined) {
+      // The tool's silhouette is the figure alone, its badge and glyph off.
+      if (layout === undefined || this.figureFill !== undefined) {
         glyph?.setVisible(false);
         continue;
       }
