@@ -147,6 +147,8 @@ describe("fightPlan (#4627)", () => {
     const outcome = fightOutcome(take, 10, 40);
     expect(outcome).toHaveProperty("plan");
     expect("plan" in outcome && outcome.plan.legacy.from).toBe(20);
+    // The run-in stays the lone run up to the first hit, not the fight before the later clash.
+    expect("plan" in outcome && outcome.plan.rush.to).toBe(13.5);
   });
 
   it("counts a heal as an action, an enemy's hit as none", () => {

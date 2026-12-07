@@ -145,6 +145,8 @@ export function fightOutcome(events, moved, sceneSeconds) {
   if (clashes.length === 0) {
     return { problem: "no hit of the player's own after the run-in" };
   }
+  // The run-in is the lone run up to the first own hit, whichever clash is searched out.
+  const firstHit = clashes[0].t;
   /** @type {string | undefined} */
   let first;
   for (const clash of clashes) {
@@ -168,8 +170,8 @@ export function fightOutcome(events, moved, sceneSeconds) {
       const plan = {
         rush: {
           scene: "rush",
-          from: Math.max(moved, clash.t - RUSH_SECONDS),
-          to: clash.t,
+          from: Math.max(moved, firstHit - RUSH_SECONDS),
+          to: firstHit,
           speed: 1,
         },
         legacy,
