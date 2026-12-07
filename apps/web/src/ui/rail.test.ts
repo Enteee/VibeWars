@@ -15,6 +15,7 @@ import {
   openRailDrawer,
   redrawModeRail,
   redrawsOnLobbyChange,
+  railContent,
   railScreen,
   saveRail,
   saveTeamSize,
@@ -535,6 +536,22 @@ describe("the rail's drawer on an upright phone (#3924)", () => {
     expect(toggle?.attributes.get("aria-expanded")).toBe("false");
     expect(panel?.classes.has("is-drawer-open")).toBe(false);
     expect(toggle?.focused).toBe(true);
+  });
+
+  it("keeps its toggle and heading under content that clears its own root, as Team Selection does (#4986)", () => {
+    const root = new FakeElement("div");
+    const content = railContent(root as unknown as HTMLElement, "gvg", () => undefined);
+    content.replaceChildren(document.createElement("div"));
+    const [panel] = root.children;
+    const body = panel?.children[2];
+    const [head, mount] = body?.children ?? [];
+    const [toggle, title] = head?.children ?? [];
+    expect(mount).toBe(content);
+    expect(toggle?.className).toBe("rail-drawer-toggle");
+    expect(title?.className).toBe("rail-title");
+
+    toggle?.click();
+    expect(panel?.classes.has("is-drawer-open")).toBe(true);
   });
 
   it("stays open through a redraw of its screen, as a lobby's new size, but not of another", () => {

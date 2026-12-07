@@ -543,7 +543,8 @@ type Region = "spectating" | "vote" | "solo" | "claim" | "none";
  * Mount the Team Lobby on `root` (#3929, ADR-0030): the panel, the bar,
  * the drawer and the lists are built here once, and `update` changes in
  * place only what a lobby change changed, so a vote or a proposal
- * never drops the page's scroll, the drawer's, or the focus.
+ * never drops the page's scroll, the drawer's, or the focus. `root` is
+ * cleared, so it is the lobby's own container (#4986).
  */
 export function mountTeamLobbyScreen(
   root: HTMLElement,

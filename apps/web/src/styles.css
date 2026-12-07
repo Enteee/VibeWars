@@ -2754,6 +2754,11 @@ body:has(> .splash) #menu-background::after {
   padding: 1.2rem 1.5rem 2rem;
 }
 
+/* A screen that clears its own root, laid out as if it were the body's (#4986). */
+.rail-content {
+  display: contents;
+}
+
 /* The heading, after the drawer's toggle where the rail is one (#3924). */
 .rail-head {
   display: flex;
