@@ -8,8 +8,8 @@
  * any order, draws the same.
  */
 
-import type { RenderItem } from "../render-order.js";
-import { fill, put, type Placed } from "../vector/display-list.js";
+import type { RenderItem } from "../../render-order.js";
+import { fill, put, type Placed } from "../../vector/display-list.js";
 import {
   distanceToOutline,
   insidePolygon,
@@ -17,13 +17,14 @@ import {
   polygonPath,
   seededRandom,
   type Point,
-} from "../vector/path.js";
+} from "../../vector/path.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
-import { MATERIALS } from "./materials.js";
-import { groundCover, fern, mossPatch, reeds, root, boulder } from "./plants.js";
-import { deck, stair, wall, type Built } from "./structure.js";
-import { dirtFloor, groundPatches, pavingEdge, slabFloor } from "./surface.js";
-import { water } from "./water.js";
+import { MATERIALS } from "../components/materials.js";
+import { groundCover, fern, mossPatch, reeds, root, boulder } from "../components/nature.js";
+import { stair } from "../components/elevation.js";
+import { deck, wall, type Built } from "../components/structures.js";
+import { dirtFloor, groundPatches, pavingEdge, slabFloor } from "../components/ground.js";
+import { water } from "../components/water.js";
 
 /** One run of a plane's paint order: a fixed list, or one pass of its cells. */
 export type Stratum =

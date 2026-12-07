@@ -1,6 +1,6 @@
 /**
- * Map 2.0's built components (#4925): a wall with thickness, a deck's top,
- * edge and face, and a stair (#4924's elements 4 and 6). Every raised
+ * Map 2.0's structure components (#4925, #4926): a wall with thickness
+ * and a deck's top, edge and face (#4924's element 4). Every raised
  * element shares four operations, as research.md has them: edge light by
  * an offset outline, a face graded dark to its foot, a contact shadow and
  * the sun's hard shadow on the floor under it.
@@ -8,7 +8,7 @@
 
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
-import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -18,11 +18,11 @@ import {
   slabPoints,
   type Point,
   type Random,
-} from "../vector/path.js";
-import type { DeckPlatform, Stair, WallPiece } from "./map-interpretation.js";
+} from "../../vector/path.js";
+import type { DeckPlatform, WallPiece } from "../composition/map-interpretation.js";
 import { MATERIALS, SHARED, type Material } from "./materials.js";
-import { fern, hangingRoot, vine } from "./plants.js";
-import { shaded, slabFloor } from "./surface.js";
+import { fern, hangingRoot, vine } from "./nature.js";
+import { shaded, slabFloor } from "./ground.js";
 import { darker, lighter } from "./tones.js";
 
 /** How dark the sun's shadow falls: research.md's 55 % of the shadow tone. */
@@ -124,7 +124,7 @@ function fieldstone(
 }
 
 /** A face falling from a top edge to a foot: stone courses, graded dark to the foot, moss at the damp bottom. */
-function face(
+export function face(
   out: Placed[],
   quad: readonly Point[],
   material: Material,
@@ -338,80 +338,4 @@ export function deck(
     }
   }
   put(built.top, stroke(path, SHARED.ink, 1.2, 0.9));
-}
-
-/**
- * A stair (research.md element 6): its south side when it shows, a dark
- * riser under each tread's downhill edge, then the treads, each a slab
- * lit along its north-west edges, a shade darker toward the foot, moss on
- * the lowest.
- */
-export function stair(out: Placed[], flight: Stair, random: Random): void {
-  const material = MATERIALS[flight.material];
-  if (flight.side.length > 0) {
-    face(out, flight.side, material, random, 8);
-  }
-  const rise = (flight.high - flight.low) / flight.treads.length;
-  flight.treads.forEach((tread, k) => {
-    if (k === 0) {
-      return;
-    }
-    const [a, b] = [tread[0], tread[3]];
-    if (a !== undefined && b !== undefined) {
-      put(
-        out,
-        fill(
-          polygonPath([a, b, { x: b.x, y: b.y + rise }, { x: a.x, y: a.y + rise }]),
-          darker(material.face, 0.35),
-        ),
-      );
-    }
-  });
-  flight.treads.forEach((tread, k) => {
-    const t = k / Math.max(1, flight.treads.length - 1);
-    const tone = darker(
-      material.shades[k % material.shades.length] ?? material.base,
-      0.2 * (1 - t),
-    );
-    const path = polygonPath(tread);
-    const inner: Placed[] = [];
-    if (k < 2) {
-      const box = boxOfPoints(tread);
-      put(
-        inner,
-        fill(
-          blobPath(
-            { x: box.left + random() * (box.right - box.left), y: (box.top + box.bottom) / 2 },
-            between(random, 6, 12),
-            3,
-            random,
-            7,
-            0.4,
-          ),
-          SHARED.moss,
-          0.6,
-        ),
-      );
-    }
-    shaded(out, path, tone, lighter(tone, 0.35), darker(tone, 0.45), 1.1, inner);
-  });
-  if (flight.uphill === "e" || flight.uphill === "w") {
-    // Across the view, the treads' box is wider than the slope: no ink round it.
-    return;
-  }
-  const box = boxOfPoints(flight.treads.flat());
-  put(
-    out,
-    stroke(
-      polygonPath([
-        { x: box.left, y: box.top },
-        { x: box.right, y: box.top },
-        { x: box.right, y: box.bottom },
-        { x: box.left, y: box.bottom },
-      ]),
-      SHARED.ink,
-      0.8,
-      0.5,
-    ),
-  );
 }

@@ -20,8 +20,8 @@ import {
   stairMaterial,
   wallMaterial,
   type MaterialId,
-} from "./materials.js";
-import { boxOfPoints, insidePolygon, signedArea, type Box, type Point } from "../vector/path.js";
+} from "../components/materials.js";
+import { boxOfPoints, insidePolygon, signedArea, type Box, type Point } from "../../vector/path.js";
 
 /** A shape as a map file has it. */
 type MapShape =

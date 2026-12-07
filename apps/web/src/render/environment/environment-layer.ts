@@ -3,7 +3,7 @@ import type Phaser from "phaser";
 import { renderOrder } from "../render-order.js";
 import { boxesMeet, type Box } from "../vector/path.js";
 import { paintBoxOf, type Placed } from "../vector/display-list.js";
-import { CELL, CELL_REACH, CELL_PASSES, type Composition, type Plane } from "./compose.js";
+import { CELL, CELL_REACH, CELL_PASSES, type Composition, type Plane } from "./composition/compose.js";
 
 /** A tile's side, world units. */
 export const TILE = 256;

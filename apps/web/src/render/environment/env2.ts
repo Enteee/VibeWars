@@ -7,9 +7,9 @@
 import type Phaser from "phaser";
 
 import type { Box } from "../vector/path.js";
-import { compose } from "./compose.js";
+import { compose } from "./composition/compose.js";
 import { BAKE_BUDGET_MS, EnvironmentLayer } from "./environment-layer.js";
-import { drawsStair, drawsWall, ENV2_DECOR, type EnvironmentScene } from "./map-interpretation.js";
+import { drawsStair, drawsWall, ENV2_DECOR, type EnvironmentScene } from "./composition/map-interpretation.js";
 
 export interface Environment2 {
   /** The layer that draws the scene over `world`, made on the first frame. */

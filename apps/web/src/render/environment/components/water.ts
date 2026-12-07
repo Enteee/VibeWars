@@ -15,7 +15,7 @@ import {
   stroke,
   type Paint,
   type Placed,
-} from "../vector/display-list.js";
+} from "../../vector/display-list.js";
 import {
   between,
   boxOfPoints,
@@ -25,11 +25,11 @@ import {
   smoothPath,
   type Point,
   type Random,
-} from "../vector/path.js";
-import type { WaterRegion } from "./map-interpretation.js";
+} from "../../vector/path.js";
+import type { WaterRegion } from "../composition/map-interpretation.js";
 import { SHARED } from "./materials.js";
-import { boulder, reeds } from "./plants.js";
-import { pebble, wanderingOutline } from "./surface.js";
+import { boulder, reeds } from "./nature.js";
+import { pebble, wanderingOutline } from "./ground.js";
 import { mixTone } from "./tones.js";
 
 /** Its bands, from the shore in: how far in each starts, and its tone. Deep water has all, a ford the first. */

@@ -6,7 +6,7 @@
  * materials lapping rather than abutting.
  */
 
-import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -23,7 +23,7 @@ import {
   type Path,
   type Point,
   type Random,
-} from "../vector/path.js";
+} from "../../vector/path.js";
 import { SHARED, type Material } from "./materials.js";
 import { darker, lighter, mixTone } from "./tones.js";
 

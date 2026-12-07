@@ -5,7 +5,7 @@
  * biome's olive and clay: nothing green enough to pass for a nature skill.
  */
 
-import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -17,9 +17,9 @@ import {
   translatePath,
   type Point,
   type Random,
-} from "../vector/path.js";
+} from "../../vector/path.js";
 import { SHARED } from "./materials.js";
-import { shaded, tuft } from "./surface.js";
+import { shaded, tuft } from "./ground.js";
 import { darker, lighter, mixTone } from "./tones.js";
 
 /** Whether a leaf pointing `a` radians faces the north-west sun. */
