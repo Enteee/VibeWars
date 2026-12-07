@@ -57,6 +57,12 @@ technically impressive result whose characters still look poor fails,
 whatever the other rows say. Judge readability from `zoom-light.png` and
 `zoom-dark.png`, never from `four.png`.
 
+## Materials
+
+[`materials.md`](materials.md) holds the shading values of every
+`MaterialKind` (#4914), the reference tones and the rules for the team
+slot, with the swatch sheet that shows them under the game's light.
+
 ## Baseline
 
 [`baseline/`](baseline/) holds the run for today's Dervish and Warrior,
