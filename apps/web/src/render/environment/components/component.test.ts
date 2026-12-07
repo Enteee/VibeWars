@@ -1,0 +1,175 @@
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import { validateMapData } from "@vibewars/game-maps/schema";
+import { describe, expect, it } from "vitest";
+
+import { fill, put } from "../../vector/display-list.js";
+import { polygonPath, seededRandom } from "../../vector/path.js";
+import { compose } from "../composition/compose.js";
+import { ENV2_DECOR, interpretMap } from "../composition/map-interpretation.js";
+import {
+  asIs,
+  defineComponent,
+  partRandom,
+  place,
+  within,
+  LAYER_ORDER,
+  UPRIGHT,
+  type Built,
+  type ComponentDefinition,
+} from "./component.js";
+import type { MaterialId } from "./materials.js";
+import { DECOR_COMPONENTS, fernProp } from "./nature.js";
+import {
+  ruinedWall,
+  wallCracks,
+  wallDebris,
+  wallFace,
+  wallFootGrowth,
+  wallFoundation,
+  wallTop,
+} from "./structures.js";
+
+const scene = () => interpretMap(validateMapData(structuredClone(jungleRuins)));
+
+const empty = (): Built => ({ floor: [], side: [], top: [] });
+
+const square: ComponentDefinition<null> = {
+  id: "test-square",
+  category: "details",
+  material: "fieldstone",
+  origin: { x: 0, y: 0 },
+  dimensions: { width: 10, height: 10 },
+  variants: ["a", "b"],
+  rotation: { min: -30, max: 30 },
+  scale: { min: 0.5, max: 2 },
+  layers: ["floor"],
+  build: (built) => {
+    put(
+      built.floor,
+      fill(
+        polygonPath([
+          { x: 10, y: 0 },
+          { x: 10, y: 10 },
+          { x: 0, y: 10 },
+        ]),
+        0,
+      ),
+    );
+  },
+};
+
+describe("defineComponent", () => {
+  it("throws at load on an unknown material, no or repeated variants, or an empty range", () => {
+    const marble = "marble" as MaterialId;
+    expect(() => defineComponent({ ...square, material: marble })).toThrow(/unknown material/);
+    expect(() => defineComponent({ ...square, variants: [] })).toThrow(/no variants/);
+    expect(() => defineComponent({ ...square, variants: ["a", "a"] })).toThrow(/twice/);
+    expect(() => defineComponent({ ...square, scale: { min: 2, max: 1 } })).toThrow(/range/);
+    expect(() => defineComponent({ ...square, layers: [] })).toThrow(/no layers/);
+  });
+});
+
+describe("place", () => {
+  const component = defineComponent(square);
+  const random = () => 0.5;
+
+  it("throws on an unknown variant, a turn or scale out of range, and an undeclared plane", () => {
+    const at = { x: 0, y: 0 };
+    const go = (transform: Partial<Parameters<typeof place>[3]>) => () => {
+      place(empty(), component, null, { ...asIs(component, at), ...transform }, random);
+    };
+    expect(go({ variant: "c" })).toThrow(/unknown variant c/);
+    expect(go({ rotation: 31 })).toThrow(/rotation/);
+    expect(go({ scale: 3 })).toThrow(/scale/);
+    const sideways = defineComponent({ ...square, id: "test-sideways", layers: ["top"] });
+    expect(() => {
+      place(empty(), sideways, null, asIs(sideways), random);
+    }).toThrow(/does not declare/);
+  });
+
+  it("moves, turns and scales what it draws about its origin", () => {
+    const built = empty();
+    place(
+      built,
+      component,
+      null,
+      { at: { x: 100, y: 50 }, rotation: 0, scale: 2, variant: "b" },
+      random,
+    );
+    expect(built.floor[0]?.box).toEqual({ left: 100, top: 50, right: 120, bottom: 70 });
+  });
+
+  it("keeps every placement the map asks for inside the component's ranges", () => {
+    const random = seededRandom("within");
+    for (let i = 0; i < 200; i += 1) {
+      const asked = { rotation: random() * 360, scale: random() * 3, variant: i };
+      for (const each of [component, fernProp]) {
+        const transform = within(each, { x: 0, y: 0 }, asked);
+        expect(transform.rotation).toBeGreaterThanOrEqual(each.rotation.min);
+        expect(transform.rotation).toBeLessThanOrEqual(each.rotation.max);
+        expect(transform.scale).toBeGreaterThanOrEqual(each.scale.min);
+        expect(transform.scale).toBeLessThanOrEqual(each.scale.max);
+        expect(each.variants).toContain(transform.variant);
+      }
+    }
+    expect(fernProp.rotation).toEqual(UPRIGHT);
+  });
+});
+
+describe("the ruined wall", () => {
+  const piece = scene().walls.find(({ segments }) => segments.some(({ seen }) => seen));
+
+  it("is its parts, drawn in layer order", () => {
+    if (piece === undefined) {
+      throw new Error("Jungle Ruins has no seen wall");
+    }
+    const parts = [wallFoundation, wallDebris, wallFootGrowth, wallFace, wallCracks, wallTop];
+    expect(ruinedWall.layers).toEqual(LAYER_ORDER);
+    const ranks = parts.map(({ layers }) => LAYER_ORDER.indexOf(layers[0] ?? "floor"));
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+
+    const whole = empty();
+    place(whole, ruinedWall, piece, asIs(ruinedWall), seededRandom("wall"));
+    const seed = seededRandom("wall")();
+    const separately = empty();
+    for (const part of parts) {
+      place(separately, part, piece, asIs(part), partRandom(seed, part.id));
+    }
+    expect(whole).toEqual(separately);
+    expect(whole.floor.length).toBeGreaterThan(0);
+    expect(whole.side.length).toBeGreaterThan(0);
+    expect(whole.top.length).toBeGreaterThan(0);
+  });
+});
+
+describe("composition", () => {
+  it("is deterministic: the same scene composes to the same paints", () => {
+    const [a, b] = [compose(scene()), compose(scene())];
+    expect(a.planes).toEqual(b.planes);
+    expect(a.cell(3, 4)).toEqual(b.cell(3, 4));
+  });
+
+  it("has a component for every decor kind env2 draws", () => {
+    expect([...DECOR_COMPONENTS.keys()].sort()).toEqual([...ENV2_DECOR].sort());
+  });
+});
+
+describe("the simulation", () => {
+  it("imports nothing from the environment's art (§9)", () => {
+    const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../..");
+    const source = path.join(root, "packages/game-core/src");
+    const files = readdirSync(source, { recursive: true, encoding: "utf8" }).filter((file) =>
+      file.endsWith(".ts"),
+    );
+    expect(files.length).toBeGreaterThan(0);
+    for (const file of files) {
+      expect(readFileSync(path.join(source, file), "utf8"), file).not.toMatch(
+        /from "[^"]*(render\/environment|apps\/web)[^"]*"/,
+      );
+    }
+  });
+});
