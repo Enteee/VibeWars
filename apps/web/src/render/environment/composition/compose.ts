@@ -8,8 +8,8 @@
  * any order, draws the same.
  */
 
-import type { RenderItem } from "../render-order.js";
-import { fill, put, type Placed } from "../vector/display-list.js";
+import type { RenderItem } from "../../render-order.js";
+import { fill, put, type Placed } from "../../vector/display-list.js";
 import {
   distanceToOutline,
   insidePolygon,
@@ -17,13 +17,18 @@ import {
   polygonPath,
   seededRandom,
   type Point,
-} from "../vector/path.js";
+} from "../../vector/path.js";
+import { asIs, place, within, type Built } from "../components/component.js";
+import { stairs } from "../components/elevation.js";
+import { groundPatches, paving, pavingBorder } from "../components/ground.js";
+import { MATERIALS } from "../components/materials.js";
+import { boulderProp, DECOR_COMPONENTS, groundCover } from "../components/nature.js";
+import { ruinedWall, stoneDeck } from "../components/structures.js";
+import { pool } from "../components/water.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
-import { MATERIALS } from "./materials.js";
-import { groundCover, fern, mossPatch, reeds, root, boulder } from "./plants.js";
-import { deck, stair, wall, type Built } from "./structure.js";
-import { dirtFloor, groundPatches, pavingEdge, slabFloor } from "./surface.js";
-import { water } from "./water.js";
+
+/** Art drawn on a floor and nowhere else. */
+const onFloor = (floor: Placed[]): Built => ({ floor, side: [], top: [] });
 
 /** One run of a plane's paint order: a fixed list, or one pass of its cells. */
 export type Stratum =
@@ -99,32 +104,37 @@ export function compose(scene: EnvironmentScene): Composition {
 
   // Water, then paving and its edges, on each floor.
   for (const body of scene.water) {
-    water(floorOf(body.layer), body, seed(`water:${body.id}`));
+    place(onFloor(floorOf(body.layer)), pool, body, asIs(pool), seed(`water:${body.id}`));
   }
   for (const floor of scene.floors) {
     if (floor.source !== "paving") {
       continue;
     }
-    const outline = floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift }));
-    const material = MATERIALS[floor.material];
-    const random = seed(`paving:${floor.id}`);
-    if (material.kind === "dirt") {
-      dirtFloor(floorOf(floor.layer), outline, material, random);
-    } else {
-      slabFloor(floorOf(floor.layer), outline, material, random, { missing: true, scale: 1 });
-    }
+    place(
+      onFloor(floorOf(floor.layer)),
+      paving,
+      {
+        outline: floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
+        material: floor.material,
+      },
+      asIs(paving),
+      seed(`paving:${floor.id}`),
+    );
   }
   for (const boundary of scene.boundaries) {
     const floor = scene.floors.find(({ id }) => id === boundary.floor);
-    const inner = MATERIALS[boundary.inner];
-    if (floor === undefined || inner.kind !== "slabs") {
+    if (floor === undefined || MATERIALS[boundary.inner].kind !== "slabs") {
       continue;
     }
-    pavingEdge(
-      floorOf(boundary.layer),
-      boundary.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
-      inner,
-      MATERIALS[boundary.outer],
+    place(
+      onFloor(floorOf(boundary.layer)),
+      pavingBorder,
+      {
+        outline: boundary.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
+        inner: boundary.inner,
+        outer: boundary.outer,
+      },
+      asIs(pavingBorder),
       seed(`edge:${boundary.floor}`),
     );
   }
@@ -137,14 +147,15 @@ export function compose(scene: EnvironmentScene): Composition {
       below === ground ? 0 : (scene.decks.find((d) => d.layer === below)?.lift ?? 0);
     const tops = deckTops.get(platform.layer) ?? [];
     deckTops.set(platform.layer, tops);
-    deck(
+    place(
       {
         floor: below === ground ? floorOf(below) : (deckTops.get(below) ?? floorOf(below)),
         side: sideOf(platform.layer),
         top: tops,
       },
-      platform,
-      floorLift,
+      stoneDeck,
+      { platform, floorLift },
+      asIs(stoneDeck),
       seed(`deck:${platform.id}`),
     );
   }
@@ -159,40 +170,39 @@ export function compose(scene: EnvironmentScene): Composition {
       side: list,
       top: [],
     };
-    wall(built, piece, seed(`wall:${piece.id}`));
+    place(built, ruinedWall, piece, asIs(ruinedWall), seed(`wall:${piece.id}`));
     list.push(...built.top);
   }
   for (const flight of scene.stairs) {
     const upper = Math.max(flight.from, flight.to);
     const list = stairPaints.get(upper) ?? [];
     stairPaints.set(upper, list);
-    stair(list, flight, seed(`stair:${flight.id}`));
+    place(
+      { floor: [], side: list, top: [] },
+      stairs,
+      flight,
+      asIs(stairs),
+      seed(`stair:${flight.id}`),
+    );
   }
   // The props env2 draws, on their floors.
   for (const prop of scene.decor) {
     if (prop.drawnBy !== "env2") {
       continue;
     }
+    const component = DECOR_COMPONENTS.get(prop.kind);
+    if (component === undefined) {
+      throw new Error(`env2 draws no ${prop.kind}`);
+    }
     const list =
       prop.layer === ground ? floorOf(ground) : (deckTops.get(prop.layer) ?? floorOf(prop.layer));
-    const at = { x: prop.at.x, y: prop.at.y - prop.lift };
-    const random = seed(`decor:${prop.id}`);
-    switch (prop.kind) {
-      case "fern":
-        fern(list, at, 13 * prop.scale, random);
-        break;
-      case "roots":
-        root(list, at, prop.scale, random);
-        break;
-      case "moss-patch":
-        mossPatch(list, at, prop.scale, random);
-        break;
-      case "reed":
-        reeds(list, at, prop.scale, random);
-        break;
-      default:
-        throw new Error(`env2 draws no ${prop.kind}`);
-    }
+    place(
+      onFloor(list),
+      component,
+      null,
+      within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
+      seed(`decor:${prop.id}`),
+    );
   }
 
   const coverWeight = weightOf(scene);
@@ -213,15 +223,12 @@ export function compose(scene: EnvironmentScene): Composition {
     groundCover(passes, box, coverWeight, random);
     // A boulder now and then where the cover is thick.
     if (coverWeight(centre) > 0.7 && random() < 0.35) {
-      boulder(
-        passes[1],
-        {
-          x: centre.x + (random() - 0.5) * CELL * 0.6,
-          y: centre.y + (random() - 0.5) * CELL * 0.6,
-        },
-        10 + random() * 10,
-        random,
-      );
+      const at = {
+        x: centre.x + (random() - 0.5) * CELL * 0.6,
+        y: centre.y + (random() - 0.5) * CELL * 0.6,
+      };
+      const scale = 1 + random();
+      place(onFloor(passes[1]), boulderProp, null, { ...asIs(boulderProp, at), scale }, random);
     }
     return [patches, ...passes];
   };

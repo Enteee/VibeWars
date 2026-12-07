@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (2026-11-25). Issue #4013, epic #3976, following the populate study (`docs/art/populate-survey.md`, #4004). Builds on ADR-0006 (map format), ADR-0051 (discrete layers), ADR-0052 (map lighting) and ADR-0054 (static map art stays live).
+Accepted (2026-11-25). Issue #4013, epic #3976, following the populate study (`docs/art/populate-survey.md`, #4004). Builds on ADR-0006 (map format), ADR-0051 (discrete layers), ADR-0052 (map lighting) and ADR-0054 (static map art stays live). Amended by ADR-0069: the decor kinds env2 draws are components.
 
 ## Context
 

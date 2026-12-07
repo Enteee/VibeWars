@@ -1,6 +1,6 @@
 /**
- * Map 2.0's built components (#4925): a wall with thickness, a deck's top,
- * edge and face, and a stair (#4924's elements 4 and 6). Every raised
+ * Map 2.0's structure components (#4925, #4926): a wall with thickness
+ * and a deck's top, edge and face (#4924's element 4). Every raised
  * element shares four operations, as research.md has them: edge light by
  * an offset outline, a face graded dark to its foot, a contact shadow and
  * the sun's hard shadow on the floor under it.
@@ -8,7 +8,7 @@
 
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
-import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -18,22 +18,25 @@ import {
   slabPoints,
   type Point,
   type Random,
-} from "../vector/path.js";
-import type { DeckPlatform, Stair, WallPiece } from "./map-interpretation.js";
+} from "../../vector/path.js";
+import type { DeckPlatform, WallPiece, WallSegment } from "../composition/map-interpretation.js";
+import {
+  composite,
+  defineComponent,
+  LIFE_SIZE,
+  UPRIGHT,
+  type Built,
+  type Component,
+  type Layering,
+} from "./component.js";
+import { crack, pebble } from "./details.js";
 import { MATERIALS, SHARED, type Material } from "./materials.js";
-import { fern, hangingRoot, vine } from "./plants.js";
-import { shaded, slabFloor } from "./surface.js";
+import { fern, hangingRoot, vine } from "./nature.js";
+import { shaded, slabFloor } from "./ground.js";
 import { darker, lighter } from "./tones.js";
 
 /** How dark the sun's shadow falls: research.md's 55 % of the shadow tone. */
 const SHADOW_ALPHA = 0.55;
-
-/** Where a raised element's art goes: the floor under it, its sides, and its top. */
-export interface Built {
-  readonly floor: Placed[];
-  readonly side: Placed[];
-  readonly top: Placed[];
-}
 
 /** How much light a deck's top gains per level above the ground. */
 const LEVEL_LIGHT = 0.07;
@@ -124,7 +127,7 @@ function fieldstone(
 }
 
 /** A face falling from a top edge to a foot: stone courses, graded dark to the foot, moss at the damp bottom. */
-function face(
+export function face(
   out: Placed[],
   quad: readonly Point[],
   material: Material,
@@ -171,23 +174,41 @@ function shadowOn(out: Placed[], shadow: readonly Point[], floorLift: number): v
   }
 }
 
-/**
- * A wall (research.md element 4): its sun shadow and contact shadow on
- * its floor; each seen face in fieldstone graded to its foot, moss and a
- * fern there; a top in larger stones, its north-west edges lit, inked.
- */
-export function wall(built: Built, piece: WallPiece, random: Random): void {
-  const material = MATERIALS[piece.material];
+/** A ruined wall's parts: placed from the map's own geometry, never turned or scaled. */
+const wallPart = (
+  id: string,
+  layers: readonly Layering[],
+  build: (built: Built, piece: WallPiece, random: Random) => void,
+): Component<WallPiece> =>
+  defineComponent<WallPiece>({
+    id,
+    category: "structures",
+    material: null,
+    origin: { x: 0, y: 0 },
+    dimensions: { width: 0, height: 0 },
+    variants: ["ruin"],
+    rotation: UPRIGHT,
+    scale: LIFE_SIZE,
+    layers,
+    build: (built, piece, _variant, random) => {
+      build(built, piece, random);
+    },
+  });
+
+/** Each seen side of `piece`, with its foot on the floor. */
+function seenSides(
+  piece: WallPiece,
+): readonly { readonly segment: WallSegment; readonly a: Point; readonly b: Point }[] {
+  return piece.segments.flatMap((segment) => {
+    const [a, b] = lifted([segment.from, segment.to], piece.lift);
+    return segment.seen && a !== undefined && b !== undefined ? [{ segment, a, b }] : [];
+  });
+}
+
+/** Foundation: the sun's shadow on the floor, and a contact shadow along each seen foot. */
+export const wallFoundation = wallPart("wall-foundation", ["floor"], (built, piece) => {
   shadowOn(built.floor, piece.shadow, piece.lift);
-  for (const segment of piece.segments) {
-    if (!segment.seen) {
-      continue;
-    }
-    const foot = lifted([segment.from, segment.to], piece.lift);
-    const [a, b] = [foot[0], foot[1]];
-    if (a === undefined || b === undefined) {
-      continue;
-    }
+  for (const { a, b } of seenSides(piece)) {
     put(
       built.floor,
       fill(
@@ -196,7 +217,32 @@ export function wall(built: Built, piece: WallPiece, random: Random): void {
         0.35,
       ),
     );
-    face(built.side, segment.face, material, random, 8);
+  }
+});
+
+/** Debris: stones fallen from the wall, lying along its seen feet. */
+export const wallDebris = wallPart("wall-debris", ["floor"], (built, piece, random) => {
+  const tone = lighter(MATERIALS[piece.material].face, 0.15);
+  for (const { a, b } of seenSides(piece)) {
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    for (let i = 0; i < length / 50; i += 1) {
+      if (random() < 0.45) {
+        const t = random();
+        pebble(
+          built.floor,
+          { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + between(random, 4, 11) },
+          between(random, 1.6, 3.4),
+          random,
+          tone,
+        );
+      }
+    }
+  }
+});
+
+/** Growth at the foot: a fern now and then against a long side. */
+export const wallFootGrowth = wallPart("wall-foot-growth", ["floor"], (built, piece, random) => {
+  for (const { a, b } of seenSides(piece)) {
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     if (length > 60 && random() < 0.7) {
       const t = between(random, 0.2, 0.8);
@@ -208,6 +254,43 @@ export function wall(built: Built, piece: WallPiece, random: Random): void {
       );
     }
   }
+});
+
+/** Face: each seen side in fieldstone graded to its foot, moss there. */
+export const wallFace = wallPart("wall-face", ["side"], (built, piece, random) => {
+  const material = MATERIALS[piece.material];
+  for (const { segment } of seenSides(piece)) {
+    face(built.side, segment.face, material, random, 8);
+  }
+});
+
+/** Cracks: a hairline or two running down a seen side from its broken top. */
+export const wallCracks = wallPart("wall-cracks", ["side"], (built, piece, random) => {
+  const material = MATERIALS[piece.material];
+  for (const { segment, a, b } of seenSides(piece)) {
+    if (Math.hypot(b.x - a.x, b.y - a.y) < 40 || random() > 0.6) {
+      continue;
+    }
+    const box = boxOfPoints(segment.face);
+    const lines: Placed[] = [];
+    for (let i = 0; i < 1 + Math.floor(random() * 2); i += 1) {
+      crack(
+        lines,
+        { x: between(random, box.left + 6, box.right - 6), y: box.top + 1 },
+        (box.bottom - box.top) * between(random, 0.5, 0.9),
+        Math.PI / 2 + (random() - 0.5) * 0.6,
+        random,
+        darker(material.face, 0.6),
+        lighter(material.face, 0.2),
+      );
+    }
+    put(built.side, clip(polygonPath(segment.face), lines));
+  }
+});
+
+/** Top: larger stones, the north-west edges of the lip lit, inked; a vine over a wide one. */
+export const wallTop = wallPart("wall-top", ["top"], (built, piece, random) => {
+  const material = MATERIALS[piece.material];
   const top = polygonPath(piece.top);
   const topBox = boxOfPoints(piece.top);
   put(built.top, fill(top, SHARED.rockTop));
@@ -240,7 +323,20 @@ export function wall(built: Built, piece: WallPiece, random: Random): void {
       random,
     );
   }
-}
+});
+
+/**
+ * A ruined wall (research.md element 4, #4915 §5): foundation, debris and
+ * growth on its floor, then its faces and their cracks, then its top.
+ */
+export const ruinedWall = composite("ruined-wall", "structures", [
+  wallFoundation,
+  wallDebris,
+  wallFootGrowth,
+  wallFace,
+  wallCracks,
+  wallTop,
+]);
 
 /** Timber decking over `outline`: logs side by side across the span, each lit on its crest, ends dark. */
 function timberTop(
@@ -285,12 +381,7 @@ function timberTop(
  * in larger, paler slabs (or logs, on a bridge), a lip along its front
  * edges and an ink edge round it; a root hangs down a face here and there.
  */
-export function deck(
-  built: Built,
-  platform: DeckPlatform,
-  floorLift: number,
-  random: Random,
-): void {
+function deck(built: Built, platform: DeckPlatform, floorLift: number, random: Random): void {
   const material = MATERIALS[platform.material];
   shadowOn(built.floor, platform.shadow, floorLift);
   const bridge = material.kind === "timber";
@@ -340,78 +431,23 @@ export function deck(
   put(built.top, stroke(path, SHARED.ink, 1.2, 0.9));
 }
 
-/**
- * A stair (research.md element 6): its south side when it shows, a dark
- * riser under each tread's downhill edge, then the treads, each a slab
- * lit along its north-west edges, a shade darker toward the foot, moss on
- * the lowest.
- */
-export function stair(out: Placed[], flight: Stair, random: Random): void {
-  const material = MATERIALS[flight.material];
-  if (flight.side.length > 0) {
-    face(out, flight.side, material, random, 8);
-  }
-  const rise = (flight.high - flight.low) / flight.treads.length;
-  flight.treads.forEach((tread, k) => {
-    if (k === 0) {
-      return;
-    }
-    const [a, b] = [tread[0], tread[3]];
-    if (a !== undefined && b !== undefined) {
-      put(
-        out,
-        fill(
-          polygonPath([a, b, { x: b.x, y: b.y + rise }, { x: a.x, y: a.y + rise }]),
-          darker(material.face, 0.35),
-        ),
-      );
-    }
-  });
-  flight.treads.forEach((tread, k) => {
-    const t = k / Math.max(1, flight.treads.length - 1);
-    const tone = darker(
-      material.shades[k % material.shades.length] ?? material.base,
-      0.2 * (1 - t),
-    );
-    const path = polygonPath(tread);
-    const inner: Placed[] = [];
-    if (k < 2) {
-      const box = boxOfPoints(tread);
-      put(
-        inner,
-        fill(
-          blobPath(
-            { x: box.left + random() * (box.right - box.left), y: (box.top + box.bottom) / 2 },
-            between(random, 6, 12),
-            3,
-            random,
-            7,
-            0.4,
-          ),
-          SHARED.moss,
-          0.6,
-        ),
-      );
-    }
-    shaded(out, path, tone, lighter(tone, 0.35), darker(tone, 0.45), 1.1, inner);
-  });
-  if (flight.uphill === "e" || flight.uphill === "w") {
-    // Across the view, the treads' box is wider than the slope: no ink round it.
-    return;
-  }
-  const box = boxOfPoints(flight.treads.flat());
-  put(
-    out,
-    stroke(
-      polygonPath([
-        { x: box.left, y: box.top },
-        { x: box.right, y: box.top },
-        { x: box.right, y: box.bottom },
-        { x: box.left, y: box.bottom },
-      ]),
-      SHARED.ink,
-      0.8,
-      0.5,
-    ),
-  );
+/** A deck over the floor `floorLift` up. */
+export interface DeckSpec {
+  readonly platform: DeckPlatform;
+  readonly floorLift: number;
 }
+
+export const stoneDeck = defineComponent<DeckSpec>({
+  id: "deck",
+  category: "structures",
+  material: null,
+  origin: { x: 0, y: 0 },
+  dimensions: { width: 0, height: 0 },
+  variants: ["deck"],
+  rotation: UPRIGHT,
+  scale: LIFE_SIZE,
+  layers: ["floor", "side", "top"],
+  build: (built, { platform, floorLift }, _variant, random) => {
+    deck(built, platform, floorLift, random);
+  },
+});
