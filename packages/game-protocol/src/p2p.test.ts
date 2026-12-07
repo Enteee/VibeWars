@@ -35,6 +35,7 @@ import {
   MAX_WIRE_STATUS_INDEX,
   MAX_WIRE_STRING,
   MAX_WIRE_TEXT,
+  MAX_TEAM_BUILD_NAME_WIRE,
   MAX_WIRE_JSON_DEPTH,
   MAX_WIRE_JSON_VALUES,
   helloProtocolVersion,
@@ -1414,7 +1415,18 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "propose a slot (#1458)",
     parseWireLobbyCommand,
-    { kind: "propose", slot: 1, size: 2, build: { name: "Devona" } },
+    { kind: "propose", slot: 1, size: 2, name: "Sunrise Spike", build: { name: "Devona" } },
+  ],
+  [
+    "propose a slot of a Team Build named as long as allowed, in any script (#4941)",
+    parseWireLobbyCommand,
+    {
+      kind: "propose",
+      slot: 0,
+      size: 1,
+      name: "𝔄".repeat(MAX_TEAM_BUILD_NAME_WIRE / 2),
+      build: {},
+    },
   ],
   ["withdraw a proposal (#1458)", parseWireLobbyCommand, { kind: "propose", slot: null }],
   ["vote (#1458)", parseWireLobbyCommand, { kind: "vote", proposerId: "peer-2" }],
@@ -1477,7 +1489,11 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "a proposal's builds, a whole side (#1811)",
     parseWireTeamProposalBuilds,
-    { proposerId: "peer-1", builds: Array.from({ length: 8 }, () => proposalBuild) },
+    {
+      proposerId: "peer-1",
+      name: "Sunrise Spike",
+      builds: Array.from({ length: 8 }, () => proposalBuild),
+    },
   ],
 ];
 
@@ -1488,19 +1504,27 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "a proposal's builds past a side (#1811)",
     parseWireTeamProposalBuilds,
-    { proposerId: "peer-1", builds: Array.from({ length: 9 }, () => proposalBuild) },
+    { proposerId: "peer-1", name: "Spike", builds: Array.from({ length: 9 }, () => proposalBuild) },
   ],
   [
     "a proposal's build of seven skills (#1811)",
     parseWireTeamProposalBuilds,
-    { proposerId: "peer-1", builds: [{ ...proposalBuild, skills: proposalBuild.skills.slice(1) }] },
+    {
+      proposerId: "peer-1",
+      name: "Spike",
+      builds: [{ ...proposalBuild, skills: proposalBuild.skills.slice(1) }],
+    },
   ],
   [
     "a proposal's build with a number for a weapon (#1811)",
     parseWireTeamProposalBuilds,
-    { proposerId: "peer-1", builds: [{ ...proposalBuild, mainHand: 1 }] },
+    { proposerId: "peer-1", name: "Spike", builds: [{ ...proposalBuild, mainHand: 1 }] },
   ],
-  ["a proposal's builds with no proposer (#1811)", parseWireTeamProposalBuilds, { builds: [] }],
+  [
+    "a proposal's builds with no proposer (#1811)",
+    parseWireTeamProposalBuilds,
+    { name: "Spike", builds: [] },
+  ],
   ["a call of an unknown kind (#443)", parsePeerCall, { kind: "focus", targetId: "peer-2" }],
   ["a call with no target (#443)", parsePeerCall, { kind: "target" }],
   ["a remove-member with no id (#2746)", parseWireLobbyCommand, { kind: "remove-member" }],
@@ -3419,24 +3443,69 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
   [
     "propose past MAX_TEAM_LOBBY_SIDE (#1458)",
     parseWireLobbyCommand,
-    { kind: "propose", slot: 0, size: MAX_TEAM_LOBBY_SIDE + 1, build: {} },
+    { kind: "propose", slot: 0, size: MAX_TEAM_LOBBY_SIDE + 1, name: "Spike", build: {} },
   ],
   [
     "propose a slot past its size (#1458)",
     parseWireLobbyCommand,
-    { kind: "propose", slot: 2, size: 2, build: {} },
+    { kind: "propose", slot: 2, size: 2, name: "Spike", build: {} },
   ],
   [
     "propose a fractional slot (#1458)",
     parseWireLobbyCommand,
-    { kind: "propose", slot: 0.5, size: 2, build: {} },
+    { kind: "propose", slot: 0.5, size: 2, name: "Spike", build: {} },
   ],
   [
     "propose of a non-JSON build (#1458)",
     parseWireLobbyCommand,
-    { kind: "propose", slot: 0, size: 1, build: Number.NaN },
+    { kind: "propose", slot: 0, size: 1, name: "Spike", build: Number.NaN },
   ],
   ["propose without a slot (#1458)", parseWireLobbyCommand, { kind: "propose" }],
+  [
+    "propose without a name (#4941)",
+    parseWireLobbyCommand,
+    { kind: "propose", slot: 0, size: 1, build: {} },
+  ],
+  [
+    "propose of an empty name (#4941)",
+    parseWireLobbyCommand,
+    { kind: "propose", slot: 0, size: 1, name: "", build: {} },
+  ],
+  [
+    "propose of a name past MAX_TEAM_BUILD_NAME_WIRE (#4941)",
+    parseWireLobbyCommand,
+    {
+      kind: "propose",
+      slot: 0,
+      size: 1,
+      name: "x".repeat(MAX_TEAM_BUILD_NAME_WIRE + 1),
+      build: {},
+    },
+  ],
+  [
+    "propose of a name with a control character (#4941)",
+    parseWireLobbyCommand,
+    { kind: "propose", slot: 0, size: 1, name: "Spike\u0007", build: {} },
+  ],
+  [
+    "a proposal's builds without a name (#4941)",
+    parseWireTeamProposalBuilds,
+    { proposerId: "peer-1", builds: [proposalBuild] },
+  ],
+  [
+    "a proposal's builds named past MAX_TEAM_BUILD_NAME_WIRE (#4941)",
+    parseWireTeamProposalBuilds,
+    {
+      proposerId: "peer-1",
+      name: "x".repeat(MAX_TEAM_BUILD_NAME_WIRE + 1),
+      builds: [proposalBuild],
+    },
+  ],
+  [
+    "a proposal's builds named with a newline (#4941)",
+    parseWireTeamProposalBuilds,
+    { proposerId: "peer-1", name: "Sunrise\nSpike", builds: [proposalBuild] },
+  ],
   [
     "a team plan past MAX_TEAM_LOBBY_SIDE (ADR-0042)",
     parseWireLobbyCommand,
@@ -3467,7 +3536,11 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     parseWirePartyFormed,
     partyOf(["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => digit.repeat(64))),
   ],
-  ["propose without a build (#1458)", parseWireLobbyCommand, { kind: "propose", slot: 0, size: 1 }],
+  [
+    "propose without a build (#1458)",
+    parseWireLobbyCommand,
+    { kind: "propose", slot: 0, size: 1, name: "Spike" },
+  ],
   ["vote of a number (#1458)", parseWireLobbyCommand, { kind: "vote", proposerId: 2 }],
   ["vote naming nobody (#4447)", parseWireLobbyCommand, { kind: "vote" }],
   ["claim of a string (#1458)", parseWireLobbyCommand, { kind: "claim", slot: "1" }],

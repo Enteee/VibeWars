@@ -28,6 +28,7 @@ import {
   MAX_LOBBY_PLAYERS,
   MAX_COSMETIC_IDS,
   MAX_COSMETIC_ID_LENGTH,
+  MAX_TEAM_BUILD_NAME_WIRE,
   MAX_TEAM_LOBBY_SIDE,
   MAX_WIRE_CHAT_TEXT,
   MAX_SHARED_SOURCE_BYTES,
@@ -105,6 +106,8 @@ function rounded(places: number): number {
 }
 /** A peer id: Trystero's are 20 characters; the host's own player adds `/local`. */
 const PEER_ID = "abcdefghijklmnopqrst/local";
+/** The longest Team Build name (#4941), each unit three bytes of UTF-8. */
+const TEAM_BUILD_NAME = "\u{FFFD}".repeat(MAX_TEAM_BUILD_NAME_WIRE);
 /** A name as long in bytes as `sanitizeName` lets through: 16 three-code-point graphemes. */
 const NAME = sanitizeName("👩‍🚀".repeat(40), "player");
 /** A guild tag as long as `sanitizeGuildTag` lets through (#1406). */
@@ -551,6 +554,7 @@ describe("every message fits in one Trystero chunk (#403)", () => {
     const skills = [...SKILL_IDS].sort((a, b) => b.length - a.length).slice(0, 8);
     const builds: WireTeamProposalBuilds = {
       proposerId: `${PEER_ID}0`,
+      name: TEAM_BUILD_NAME,
       builds: Array.from({ length: MAX_TEAM_LOBBY_SIDE }, () => ({
         skills,
         mainHand: WEAPON_ID,
@@ -608,6 +612,7 @@ describe("every message fits in one Trystero chunk (#403)", () => {
       kind: "propose",
       slot: MAX_TEAM_LOBBY_SIDE - 1,
       size: MAX_TEAM_LOBBY_SIDE,
+      name: TEAM_BUILD_NAME,
       build: JSON.parse(JSON.stringify(fullBuild())) as JsonValue,
     };
     expect(messageBytes(propose)).toBeLessThanOrEqual(MAX_MESSAGE_BYTES);

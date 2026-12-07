@@ -294,7 +294,7 @@ describe("a party lobby's matchmaking (#1766)", () => {
     host.connection.findMatch(null, false);
     await settle();
     const build = starterBuild("Warrior/Monk");
-    ann.connection.propose([build, build, build, build]);
+    ann.connection.propose({ name: "Team", members: [build, build, build, build] });
     await settle();
     const told: string[] = [];
     ann.connection.onNotice((text) => told.push(text));

@@ -371,7 +371,7 @@ storlekar den utelämnar. Vem som helst får rösta på ett av sin
 sidas förslag, sitt eget inräknat, eller på kortet **Slump**, alltid
 det sista, även när ingen har föreslagit något. Efter det visar ett
 **Har inte röstat**-kort vem på din sida som inte har röstat än. Varje förslag är ett kort
-som visar varje medlem med sina vapen, med sina förmågor, och initialerna
+som visar dess namn, vem som föreslog det, varje medlem med sina vapen, med sina förmågor, och initialerna
 för dem som röstat på det: klicka på ett kort för att rösta, eller på ett
 annat för att ändra din röst; en röst kan inte tas tillbaka. Inget föreslås åt dig: menyn bara
 skapar och ändrar lagbuilds. Ett nytt förslag ersätter ditt gamla, och
