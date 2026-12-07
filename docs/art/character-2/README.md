@@ -24,7 +24,7 @@ shot. For each look it writes, into `<out-dir>/<look-id>/`:
 | ---------------- | ------------------------------------------------------------------------------------------------ |
 | `sheet.png`      | All 16 headings (rows) × stand, contact-a, pass-a, cast (columns), ally then foe, at game zoom   |
 | `four.png`       | Front, three-quarter, side and back, ally and foe, at 3×                                         |
-| `silhouette.png` | The same four directions, flat black                                                             |
+| `silhouette.png` | The same four directions, flat black, without the badge and glyph                                |
 | `zoom-light.png` | At game zoom beside today's Warrior, ally and foe, walking then casting, on a light floor (snow) |
 | `zoom-dark.png`  | The same on a dark floor (Hollow Deep)                                                           |
 
