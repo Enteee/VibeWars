@@ -17,6 +17,7 @@ import {
   path,
   polylinePath,
   slabPoints,
+  smoothPath,
   translatePath,
   type Box,
   type Path,
@@ -96,6 +97,44 @@ export function wanderingOutline(
       points.push({
         x: from.x + (to.x - from.x) * t + (random() - 0.5) * 2 * jitter,
         y: from.y + (to.y - from.y) * t + (random() - 0.5) * 2 * jitter,
+      });
+    }
+  });
+  return points;
+}
+
+/**
+ * `outline` walked every `step` units with each point pushed between
+ * `from` and `to` units inside it, square to its side: a line that
+ * wanders along the inside of an edge without crossing it.
+ */
+export function wanderingInset(
+  outline: readonly Point[],
+  step: number,
+  from: number,
+  to: number,
+  random: Random,
+): readonly Point[] {
+  const area = outline.reduce((sum, a, i) => {
+    const b = outline[(i + 1) % outline.length] ?? a;
+    return sum + a.x * b.y - b.x * a.y;
+  }, 0);
+  const inward = area > 0 ? 1 : -1;
+  const points: Point[] = [];
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length] ?? a;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length === 0) {
+      return;
+    }
+    const [nx, ny] = [(-(b.y - a.y) / length) * inward, ((b.x - a.x) / length) * inward];
+    const count = Math.max(1, Math.round(length / step));
+    for (let k = 0; k < count; k += 1) {
+      const t = (k + 0.5) / count;
+      const depth = between(random, from, to);
+      points.push({
+        x: a.x + (b.x - a.x) * t + nx * depth,
+        y: a.y + (b.y - a.y) * t + ny * depth,
       });
     }
   });
@@ -436,7 +475,10 @@ export function dirtFloor(
   // Grass on its north-west side, thinning toward the middle.
   const grass = { x: box.left + w * 0.22, y: box.top + h * 0.25 };
   put(inner, fill(blobPath(grass, w * 0.26, h * 0.3, random, 11, 0.3), SHARED.plant, 0.3));
-  put(add, clip(edge, inner));
+  // Its patches stop short of the edge on a wandering line, so the plain rim
+  // runs on into the transition band round it with no seam.
+  const worn = smoothPath(wanderingInset(outline, 30, 8, 20, random), true);
+  put(add, clip(edge, [placed(clip(worn, inner))]));
   for (let i = 0; i < (w * h) / 1600; i += 1) {
     const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
     const near = Math.hypot((at.x - grass.x) / w, (at.y - grass.y) / h);

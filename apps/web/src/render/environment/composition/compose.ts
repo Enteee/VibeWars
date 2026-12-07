@@ -27,7 +27,7 @@ import { boulderProp, DECOR_COMPONENTS, groundCover } from "../components/nature
 import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
-import { transitions } from "./transitions.js";
+import { transitions, type TransitionBand } from "./transitions.js";
 
 /** Art drawn on a floor and nowhere else. */
 const onFloor = (floor: Placed[]): Built => ({ floor, side: [], top: [] });
@@ -125,7 +125,8 @@ export function compose(scene: EnvironmentScene): Composition {
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.
   const mapSeed = seed("transitions")();
-  for (const band of transitions(scene)) {
+  const bands = transitions(scene);
+  for (const band of bands) {
     const lifted = (points: readonly Point[]) =>
       points.map(({ x, y }) => ({ x, y: y - band.lift }));
     place(
@@ -203,7 +204,7 @@ export function compose(scene: EnvironmentScene): Composition {
     );
   }
 
-  const coverWeight = weightOf(scene);
+  const coverWeight = weightOf(scene, bands);
   const cell = (cx: number, cy: number): readonly (readonly Placed[])[] => {
     const random = seed(`cell:${String(cx)}:${String(cy)}`);
     const box = { left: cx * CELL, top: cy * CELL, size: CELL };
@@ -283,10 +284,14 @@ export function compose(scene: EnvironmentScene): Composition {
  * pass", and the #4924 review: push it harder at the edges and along the
  * ruins, keep the fight's floors clear): one at the ground's edge and
  * along walls and deck faces, a little on open floor, none on water,
- * paving, stairs, decks, openings or a fight's floor.
+ * paving or its transition band, stairs, decks, openings or a fight's floor.
  */
-function weightOf(scene: EnvironmentScene): (at: Point) => number {
+function weightOf(
+  scene: EnvironmentScene,
+  bands: readonly TransitionBand[],
+): (at: Point) => number {
   const clearOf = [
+    ...bands.map(({ band }) => ({ outline: band, margin: 4 })),
     ...scene.water.map(({ outline }) => ({ outline, margin: 14 })),
     ...scene.floors
       .filter(({ source }) => source !== "ground")

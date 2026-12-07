@@ -138,9 +138,10 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
   // Part 1: the edge shape, along the boundary.
   switch (rule.edge) {
     case "ragged": {
-      // Fewer, bigger tongues of the hard side's own tone, so the boundary
-      // itself does not show, their reach wandering slowly along the edge,
-      // and loose bits of it out by the band's far edge.
+      // Fewer, bigger tongues of the hard side's own tone, plain like the
+      // rim it leaves untextured (see `dirtFloor`), so the boundary does not
+      // show; their reach wanders slowly along the edge, and loose bits of
+      // it lie out by the band's far edge.
       const phase = random() * Math.PI * 2;
       for (let k = 0; k < across.length; k += 4) {
         const w = widthAt(k);
@@ -152,20 +153,11 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
         const angle = Math.atan2(next.y - at.y, next.x - at.x);
         const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
         const lobe = blobPoints({ x: 0, y: 0 }, r * between(random, 1.3, 1.7), r, random, 9, 0.45);
-        put(
-          inner,
-          fill(
-            smoothPath(
-              lobe.map(({ x, y }) => ({
-                x: at.x + x * cos - y * sin,
-                y: at.y + x * sin + y * cos,
-              })),
-              true,
-            ),
-            tone,
-            1,
-          ),
+        const tongue = smoothPath(
+          lobe.map(({ x, y }) => ({ x: at.x + x * cos - y * sin, y: at.y + x * sin + y * cos })),
+          true,
         );
+        put(inner, fill(tongue, tone, 1));
       }
       for (let i = many(4); i > 0; i -= 1) {
         const k = Math.floor(random() * across.length);
