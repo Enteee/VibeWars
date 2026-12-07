@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getSkill, segment, vec2 } from "@vibewars/game-core";
+import { getSkill, segment, sightOn, vec2, wallsByLayer } from "@vibewars/game-core";
 import type { PlayerSnapshot, SkillSlot } from "@vibewars/game-session";
 
 import {
@@ -352,6 +352,52 @@ describe("outOfRange", () => {
       outOfRange(RANGED_BAR, self({ layer: 0 }), foe(100, { layer: 1 }), undefined, [], [bridge]),
     ).toEqual([false, false, false]);
     expect(outOfRange(RANGED_BAR, above, under, undefined, [], [])).toEqual([false, false, false]);
+  });
+
+  // Blackwater Ford's culvert steps: you on layer 0, a ground (layer 1) wall in the line (#4974).
+  it("tests only the caster's layer's walls, as the host does (#4974)", () => {
+    const wall = segment(vec2(50, -100), vec2(50, 100));
+    const byLayer = wallsByLayer(
+      {
+        layerWalls: [[], [wall]],
+        ground: 1,
+        outlineEdge: [],
+        outlineBlocksSight: false,
+        gates: [],
+        breakables: [],
+      },
+      true,
+    );
+    const walls = (layer: number) => sightOn(byLayer, layer, [wall]);
+    const steps = self({ layer: 0 });
+    const ground = self({ layer: 1 });
+    expect(outOfRange(RANGED_BAR, steps, foe(100), undefined, walls(0), [])).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    expect(outOfRange(RANGED_BAR, ground, foe(100), undefined, walls(1), [])).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    // A pet skill reads the same walls: the host checks it from the caster's layer.
+    const COMFORT = "ranger.comfort-animal";
+    const pet = self({
+      sessionId: "me/c1",
+      x: 100,
+      creature: {
+        ownerId: "me",
+        kind: "pet",
+        look: "beast",
+        mode: "guard",
+        armedAttack: null,
+        leaderId: null,
+        auraRadius: null,
+      },
+    });
+    expect(outOfRange([slot(COMFORT)], steps, undefined, pet, walls(0), [])).toEqual([false]);
+    expect(outOfRange([slot(COMFORT)], ground, undefined, pet, walls(1), [])).toEqual([true]);
   });
 });
 

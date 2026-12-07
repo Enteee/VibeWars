@@ -59,7 +59,13 @@ export type {
 } from "./match/zones.js";
 
 export type { Polygon, Segment } from "./geometry.js";
-export { closestPointOnPolygon, pointInPolygon, polygonCentre, progressAlong } from "./geometry.js";
+export {
+  closestPointOnPolygon,
+  pointInPolygon,
+  polygonCentre,
+  polygonSides,
+  progressAlong,
+} from "./geometry.js";
 export {
   HARMFUL_NAV_TOLERANCES,
   MAX_HARMFUL_ZONE_POINTS,
@@ -300,6 +306,7 @@ export {
   type DeckFootprint,
   type Uphill,
 } from "./match/layer-rules.js";
+export { sightOn, wallsByLayer, type LayerWallSources } from "./match/sight-walls.js";
 export { sharedLayeredNavGraph } from "./match/nav-cache.js";
 export type { CorpseCandidate } from "./match/corpses.js";
 export { isFreshCorpse, nearestFreshCorpse } from "./match/corpses.js";

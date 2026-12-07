@@ -269,7 +269,9 @@ export function ownCompanion(
 /**
  * Which slots could not reach `target` from where `self` stands (#485):
  * too far, a wall in the way, or a deck of `decks` between your layers
- * (#4836, ADR-0051). The same game-core checks activation makes, so the hint and the refusal cannot disagree. A hint, not a gate:
+ * (#4836, ADR-0051). `walls` are `self`'s layer's sight walls (#4974),
+ * game-core's `sightOn`, which the host tests a cast and a pet's skill
+ * against. The same game-core checks activation makes, so the hint and the refusal cannot disagree. A hint, not a gate:
  * the press still goes to the host (brief §32).
  *
  * Nothing is out of range with no target, or for a skill that only targets
