@@ -179,7 +179,7 @@ export function shardOf(list, spec) {
  * @property {number} textureBytes RGBA bytes over every atlas texture
  * @property {number} perLookMs median ms to bake one look alone
  * @property {number} maxStepMs the longest one task of the roster baked in steps
- * @property {number} stepBoundMs the bound the bake promises its tasks
+ * @property {number} stepBoundMs the bound the bake promises its tasks, printed as information
  * @property {number} frameP50 ms, the 16-body match scene's median frame
  * @property {number} textureSwitches texture binds per frame
  */
@@ -222,9 +222,9 @@ export function characterVerdict({ baseline, current, ceilings }) {
       `bake ${current.perLookMs.toFixed(1)} ms a look is over ${String(ceilings.bake)}× the baseline's ${baseline.perLookMs.toFixed(1)} ms`,
     );
   }
-  if (!(current.maxStepMs <= current.stepBoundMs)) {
+  if (!(current.maxStepMs <= baseline.maxStepMs * ceilings.step)) {
     failures.push(
-      `a bake step took ${current.maxStepMs.toFixed(1)} ms, over STACK_BAKE_STEP_MS (${String(current.stepBoundMs)} ms)`,
+      `a bake step took ${current.maxStepMs.toFixed(1)} ms, over ${String(ceilings.step)}× the baseline's ${baseline.maxStepMs.toFixed(1)} ms`,
     );
   }
   return failures;

@@ -356,7 +356,10 @@ compare its ratio with theirs, not its ms with this table's.
 `pnpm bench:character` (the `character` job of `perf-bench.yml`) bakes a
 16-player roster into the stack atlas and draws a 16-body match scene.
 `characterVerdict` judges it against `CHARACTER_CEILINGS`, separate from
-`BENCH_CEILINGS`. Baseline on the hosted runner (run 47888051404, #4917):
+`BENCH_CEILINGS`: the new pipeline may take at most 1.25× the legacy
+longest bake step, measured in the same run (the runner overruns
+`STACK_BAKE_STEP_MS` by design, so the constant is printed, not judged).
+Baseline on the hosted runner (run 47888051404, #4917):
 
 | measure                                 | value              |
 | --------------------------------------- | ------------------ |

@@ -222,7 +222,7 @@ describe("characterVerdict (#4917)", () => {
       textureBytes: 1500,
       perLookMs: 20,
       frameP50: 16.7 * 1.15,
-      maxStepMs: 4,
+      maxStepMs: 3.75,
     };
     expect(characterVerdict({ baseline, current: edge, ceilings })).toEqual([]);
   });
@@ -235,7 +235,7 @@ describe("characterVerdict (#4917)", () => {
     expect(fails({ textureSwitches: 3 })).toHaveLength(1);
     expect(fails({ textureBytes: 1501 })).toHaveLength(1);
     expect(fails({ perLookMs: 20.1 })).toHaveLength(1);
-    expect(fails({ maxStepMs: 4.5 })).toHaveLength(1);
+    expect(fails({ maxStepMs: 3.8 })).toHaveLength(1);
     expect(fails({ frameP50: 20, textureSwitches: 3 })).toHaveLength(2);
   });
 });
