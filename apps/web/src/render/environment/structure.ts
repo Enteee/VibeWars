@@ -6,6 +6,8 @@
  * the sun's hard shadow on the floor under it.
  */
 
+import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
+
 import { clip, fill, put, stroke, type Paint, type Placed } from "../vector/display-list.js";
 import {
   between,
@@ -33,6 +35,9 @@ export interface Built {
   readonly side: Placed[];
   readonly top: Placed[];
 }
+
+/** How much light a deck's top gains per level above the ground. */
+const LEVEL_LIGHT = 0.07;
 
 const lifted = (points: readonly Point[], by: number): readonly Point[] =>
   points.map(({ x, y }) => ({ x, y: y - by }));
@@ -280,6 +285,8 @@ export function deck(
     slabFloor(built.top, top, material, random, { missing: platform.look === "ruin", scale: 1.25 });
   }
   const path = polygonPath(top);
+  // Each level up is a little brighter, so a deck over a deck reads as higher.
+  put(built.top, fill(path, material.lit, LEVEL_LIGHT * (platform.lift / ELEVATION_STEP)));
   for (const edge of platform.edges) {
     const [from, to] = [edge.face[0], edge.face[1]];
     if (from !== undefined && to !== undefined) {
@@ -291,8 +298,8 @@ export function deck(
             { x: to.x, y: to.y - 1.5 },
           ]),
           lighter(material.lit, 0.15),
-          2,
-          0.8,
+          3.2,
+          0.95,
         ),
       );
     }

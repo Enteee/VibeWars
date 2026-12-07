@@ -269,7 +269,8 @@ export function slabFloor(
           random() < 0.5 ? lighter(tone, 0.07) : darker(tone, 0.08),
         ),
       );
-      shaded(drawn, path, tone, lighter(tone, 0.38), darker(tone, 0.42), 1.1, mottle);
+      // Soft edges: §9 keeps high-contrast patterns from under the characters.
+      shaded(drawn, path, tone, lighter(tone, 0.24), darker(tone, 0.3), 1.1, mottle);
       if (random() < 0.35) {
         crack(
           drawn,
@@ -277,8 +278,8 @@ export function slabFloor(
           between(random, 10, 24),
           random() * Math.PI * 2,
           random,
-          darker(tone, 0.6),
-          lighter(tone, 0.4),
+          darker(tone, 0.48),
+          lighter(tone, 0.3),
         );
       }
       if (random() < 0.3) {
