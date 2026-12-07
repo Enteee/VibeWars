@@ -33,7 +33,7 @@
  *   --follow           only the follow case (#3240), below.
  *   --crowd            only the crowd case (#4171), below.
  *
- * Then the follow case: on every map measured and `FLAT_BASELINE`, a Hosted
+ * Then the follow case: on every map measured and `FLAT_BASELINE` (walked first and last, again while they disagree: #4879), a Hosted
  * 1v1 whose body walks `followLoop` while the camera follows it and the
  * pointer hovers the ground, uncapped, and the wheel zooms all the way out
  * and in again and again (#3545). Its rows join the table, outside
@@ -78,7 +78,7 @@ import { UNHOSTED_MAPS } from "../ci/perf-plan.mjs";
 import { serveClient } from "../lib/serve-client.mjs";
 
 import { BENCH_CEILINGS } from "./ceilings.mjs";
-import { exitCode, settled, shardOf, verdict } from "./verdict.mjs";
+import { exitCode, settled, shardOf, verdict, flatBaseline } from "./verdict.mjs";
 
 /* global document, requestAnimationFrame, window -- in page.evaluate, which runs in the page */
 
@@ -805,8 +805,12 @@ try {
     }
     timed("still", stillStart);
     const followStart = Date.now();
-    const followed = [];
-    for (const mapId of noisy ? [] : [...mapsToMeasure(), FLAT_BASELINE]) {
+    /**
+     * One walked follow of `mapId`.
+     *
+     * @param {string} mapId
+     */
+    const followRow = async (mapId) => {
       const match = await browser.newPage({ viewport });
       try {
         await match.goto(`${url}${FULL_LIGHTING}&frametiming`);
@@ -816,7 +820,7 @@ try {
         /** @type {(times: number[]) => number[]} */
         const sorted = (times) => [...times].sort((a, b) => a - b);
         const mean = sum(run.snapshots) / run.snapshots.length;
-        followed.push({
+        return {
           mapId: `${mapId} (follow)`,
           frames: run.frames.length,
           p50: percentile(run.frames, 50),
@@ -833,9 +837,37 @@ try {
           hostP50: percentile(sorted(run.host), 50),
           hostP95: percentile(sorted(run.host), 95),
           passes: run.passes,
-        });
+        };
       } finally {
         await match.close();
+      }
+    };
+    // The flat is walked first and last, and again while the two last ones disagree: one
+    // fast or slow sample would skew every ratio of the shard (#4879).
+    const maps = noisy ? [] : mapsToMeasure();
+    const flats = [];
+    /** @type {Awaited<ReturnType<typeof followRow>>[]} */
+    const followed = [];
+    if (!noisy) {
+      flats.push(await followRow(FLAT_BASELINE));
+      for (const mapId of maps) {
+        followed.push(await followRow(mapId));
+      }
+      flats.push(await followRow(FLAT_BASELINE));
+      while (
+        flats.length < 2 + MAX_REMEASURES &&
+        "noisy" in
+          flatBaseline(
+            flats.map((row) => row.p50),
+            MAX_CALIBRATION_SPREAD,
+          )
+      ) {
+        const last = flats.at(-1)?.p50 ?? NaN;
+        const prev = flats.at(-2)?.p50 ?? NaN;
+        console.log(
+          `re-measure ${FLAT_BASELINE} (spread ${((Math.abs(last - prev) / ((last + prev) / 2)) * 100).toFixed(0)} %)`,
+        );
+        flats.push(await followRow(FLAT_BASELINE));
       }
     }
     timed("follow", followStart);
@@ -894,20 +926,35 @@ try {
       "| follow | frames | p50 ms | p95 ms | update p50 ms | render p50 ms | update share | snapshot p50 ms | snapshot p95 ms | snapshot jitter ms | host p50 ms | host p95 ms | waypoints | p50 / flat |",
     );
     console.log("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|");
-    const flat = followed.at(-1);
-    for (const row of followed) {
+    const flatSamples = flats.map((row) => row.p50);
+    const baseline =
+      flats.length < 2 ? undefined : flatBaseline(flatSamples, MAX_CALIBRATION_SPREAD);
+    const lastFlat = flats.at(-1);
+    const flat =
+      baseline !== undefined && "p50" in baseline && lastFlat !== undefined
+        ? { ...lastFlat, p50: baseline.p50 }
+        : undefined;
+    if (baseline !== undefined && "noisy" in baseline) {
+      console.error(
+        `${FLAT_BASELINE}: the flat follow never held still (${flatSamples.map((p50) => p50.toFixed(1)).join(", ")} ms), so no map is judged against it`,
+      );
+      noisy = true;
+    }
+    for (const row of flat === undefined ? followed : [flat, ...followed]) {
       const ratio = flat === undefined ? Number.NaN : row.p50 / flat.p50;
       console.log(
         `| ${row.mapId} | ${String(row.frames)} | ${row.p50.toFixed(1)} | ${row.p95.toFixed(1)} | ${row.update.toFixed(1)} | ${row.render.toFixed(1)} | ${(row.share * 100).toFixed(0)} % | ${row.snapshotP50.toFixed(1)} | ${row.snapshotP95.toFixed(1)} | ${row.jitter.toFixed(1)} | ${row.hostP50.toFixed(1)} | ${row.hostP95.toFixed(1)} | ${String(row.reached)} | ${ratio.toFixed(2)} |`,
       );
-      if (MAX_FOLLOW_RATIO !== undefined && !(ratio <= MAX_FOLLOW_RATIO)) {
+      if (flat !== undefined && MAX_FOLLOW_RATIO !== undefined && !(ratio <= MAX_FOLLOW_RATIO)) {
         console.error(
           `${row.mapId}: p50 is ${ratio.toFixed(2)}× the flat baseline's walked, over ${String(MAX_FOLLOW_RATIO)}×`,
         );
         failed = true;
       }
     }
-    printPasses("passes (follow)", followed);
+    if (flats.length > 0)
+      console.log(`flat samples: ${flatSamples.map((p50) => p50.toFixed(1)).join(", ")} ms`);
+    printPasses("passes (follow)", flat === undefined ? followed : [flat, ...followed]);
   }
 } finally {
   await browser?.close();

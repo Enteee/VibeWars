@@ -39,6 +39,7 @@ import {
 import {
   advance,
   captureState,
+  actInFight,
   castOne,
   clearWay,
   damageSkill,
@@ -55,12 +56,13 @@ import { CLIMB_MATCHES, CLIMB_SECRET, climbPubkey, climbRecords } from "./climb.
 import { CAPTURE_AT_MS, determinismScript } from "./determinism.mjs";
 import { HEARTBEAT_STEP, heartbeat } from "./heartbeat.mjs";
 import {
-  CLASH_RANGE,
   LEVELS,
   ALIGN_SECONDS,
   SONG,
   alignTakes,
   fightClash,
+  fightOutcome,
+  ownActions,
   fightPlan,
   songStart,
 } from "./plan.mjs";
@@ -164,6 +166,8 @@ const CASTER_SEAT = (labels) => labels.findIndex((label) => /Elementalist|\(E\/|
  * @param {string[]} labels
  */
 const HEALER_SEAT = (labels) => labels.findLastIndex((label) => /Monk|\(Mo\/|\/Mo\)/.test(label));
+/** A fight take is given up when the player has done nothing of their own for this long, seconds (#4791). */
+const IDLE_GIVE_UP_SECONDS = 8;
 /** The longest an action shot waits for its event, ms. */
 const ACTION_MS = 35_000;
 /** @typedef {{ kind: string, skillId: string, own: boolean, layer: number | null }} Combat */
@@ -836,17 +840,18 @@ async function walk(page, key, ms, stepper) {
 async function pageEvents(page) {
   return page.evaluate(() => ({
     timeOrigin: performance.timeOrigin,
-    events: /** @type {{ t: number, kind: string, skillId: string, range?: number | null }[]} */ (
-      /** @type {unknown} */ (Reflect.get(globalThis, "__capture")) ?? []
-    ),
+    events:
+      /** @type {{ t: number, kind: string, skillId: string, own: boolean, range?: number | null }[]} */ (
+        /** @type {unknown} */ (Reflect.get(globalThis, "__capture")) ?? []
+      ),
   }));
 }
 
 /**
  * The fight (#4627, shots 3-6), on Ember Pits (#4699), where the sides
  * face each other across the floor: after the countdown the player runs
- * alone into the first clash near them, and the fight is watched on until
- * an interrupt after it, and a little more (`fightPlan`). Frame-stepped
+ * alone into the first clash, and acts from then on (#4791): heals, casts
+ * and attacks through to an interrupt after it, and a little more (`fightPlan`). Frame-stepped
  * (#4006), so the video is smooth; the music is the `song` scene's.
  * Seeded (`determinism.mjs`): the same bots do the same every run, so there is one take, no retry.
  *
@@ -867,7 +872,7 @@ async function fight(browser, url) {
   await frame.steps(frames(12_000));
   await frame.start(path.join(OUT, "fight.webm"));
   // Due east, at the foes: no lava on that line from any west spawn.
-  // Space takes the nearest foe on and keeps at it.
+  // The player then acts all the way (#4791): see the loop below.
   const moved = scene.now();
   scene.marks.fightStart = moved;
   await walk(scene.page, "KeyD", 3000, frame);
@@ -876,42 +881,63 @@ async function fight(browser, url) {
   const watch = async () => {
     const { events } = await pageEvents(scene.page);
     const timed = events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
+    const lastOwn = ownActions(timed).at(-1)?.t ?? moved;
     return {
       clashed: fightClash(timed, moved) !== undefined,
+      // Dead or stuck: no action of their own for this long, so the take is no use (#4791).
+      stalled:
+        fightClash(timed, moved) !== undefined && scene.now() - lastOwn > IDLE_GIVE_UP_SECONDS,
       found: fightPlan(timed, moved, Number.POSITIVE_INFINITY) !== undefined,
     };
   };
   let watched = 0;
+  /** What each beat did and when, seconds of the video, for a failed take's log. */
+  const beats = [];
   let state = await watch();
-  while (watched < FIGHT_MS && (state.clashed || watched < CLASH_MS) && !state.found) {
-    await scene.page.keyboard.press("Space");
-    await frame.steps(frames(2000));
-    watched += 2000;
+  while (
+    watched < FIGHT_MS &&
+    (state.clashed || watched < CLASH_MS) &&
+    !state.stalled &&
+    !state.found
+  ) {
+    // A heal, a cast or an attack about every second of stepped time (#4791).
+    const did = await actInFight(scene.page, frame, healRule, damages, castSeconds);
+    beats.push(`${scene.now().toFixed(1)} ${did}`);
+    if (did === "dead") {
+      // Out for the rest of the match: no more film can make a take.
+      break;
+    }
+    watched = (scene.now() - moved) * 1000;
     state = await watch();
   }
   const { found } = state;
   // The interrupt's aftermath and the battle after it: `friends` ends 7 s past it.
-  await frame.steps(frames(10_000));
+  // The player keeps acting through it: `friends` shows them (#4791).
+  const aftermathEnd = scene.now() + 10;
+  while (scene.now() < aftermathEnd) {
+    const did = await actInFight(scene.page, frame, healRule, damages, castSeconds);
+    beats.push(`${scene.now().toFixed(1)} ${did}`);
+    if (did === "dead") {
+      await frame.steps(frames(Math.max(0, (aftermathEnd - scene.now()) * 1000)));
+    }
+  }
   const seen = await pageEvents(scene.page);
   await closeScene(scene, "fight", seen.events, seen.timeOrigin);
   if (found) {
     return;
   }
-  // Which half failed: no damage with a range, none near, or no interrupt after.
+  // Which part failed: no own hit, no interrupt after it, or a shot the player idles in.
   const timed = seen.events.map((e) => ({ ...e, t: (e.t - frame.origin()) / 1000 }));
-  const ranged = timed.filter((e) => e.kind === "damage" && typeof e.range === "number");
-  const near = ranged.find((e) => e.t >= moved && Number(e.range) <= CLASH_RANGE);
+  const outcome = fightOutcome(timed, moved, Number.POSITIVE_INFINITY);
   throw new Error(
-    `fight: no clash near the player with an interrupt after it` +
-      ` (damage with a range: ${String(ranged.length)},` +
-      ` nearest ${String(Math.min(...ranged.map((e) => Number(e.range))))},` +
-      ` first clash at ${String(near?.t)} s,` +
+    `fight: ${"problem" in outcome ? outcome.problem : "no plan"}` +
+      ` (own hits: ${String(timed.filter((e) => e.own && e.kind === "damage").length)},` +
       ` interrupts at ${
         timed
           .filter((e) => e.kind === "interrupted")
           .map((e) => e.t.toFixed(1))
           .join(" ") || "none"
-      } s)`,
+      } s; beats: ${beats.join("; ")})`,
   );
 }
 

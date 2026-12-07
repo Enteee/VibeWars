@@ -192,6 +192,8 @@ test.describe("the menu quest (#3540)", () => {
     await page.getByRole("button", { name: "Save", exact: true }).click();
     await expect(page.locator(".toast")).toHaveText("Saved");
 
+    // A clock of the test's own, so the farewell's 5 s timer cannot run out under a click's retries (#4945).
+    await page.clock.install();
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=arena`);
     const panel = page.locator(".coach-panel");
     const bubble = page.locator(".coach-bubble");
@@ -227,10 +229,12 @@ test.describe("the menu quest (#3540)", () => {
     // The Team Lobby says it no more (#4632): the coach does.
     await expect(page.locator(".team-lobby-seats-line")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
+    // Paused before the seat is taken: the queue search, and with it the 5 s line, starts under it.
+    await page.clock.pauseAt(Date.now() + 5_000);
     await page.locator(".team-lobby-seat").first().click();
 
-    // Queued: the closing line shows. It dismisses itself after 5 s, so the click
-    // that takes it away comes right after this assertion, before any other check.
+    // Queued: the closing line shows. It dismisses itself after 5 s of the paused clock,
+    // which does not run while this test looks and clicks.
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
     // A click takes the line away; the party stays queued.
     await panel.click();
@@ -250,6 +254,7 @@ test.describe("the menu quest (#3540)", () => {
   test("a vote for the random preset team carries the quest on (#3785, #4447)", async ({
     page,
   }) => {
+    await page.clock.install();
     await page.goto(`./?menu-background=${FLAT_MAP}&tutorial-menu=arena`);
     const panel = page.locator(".coach-panel");
     const target = (id: string): Locator => page.locator(`[data-tutorial~="${id}"]`);
@@ -271,8 +276,12 @@ test.describe("the menu quest (#3540)", () => {
       .click();
     await expect(page.locator(".team-lobby-seats")).toBeVisible();
     await expect(target("team-lobby")).toHaveClass(/tutorial-pulse/);
+    await page.clock.pauseAt(Date.now() + 5_000);
     await page.locator(".team-lobby-seat").first().click();
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
+    // Left alone, the line dismisses itself after 5 s (#4945).
+    await page.clock.runFor(5_000);
+    await expect(page.locator(".coach")).toHaveCount(0);
   });
 
   test("Skip tutorial, confirmed, ends it for good", async ({ page }) => {

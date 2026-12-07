@@ -84,7 +84,6 @@ export async function castAt(page, slot) {
 const APPROACH_MS = 6000;
 /** Past a cast's activation, the aftercast before the next press, ms (#4646). */
 const AFTERCAST_MS = 750;
-
 /**
  * Wait out a cast just pressed in `slot` (1 to 8) (#4646): until the HUD
  * shows it casting, at most `APPROACH_MS` while the player walks into
@@ -120,10 +119,11 @@ async function castOut(page, stepper, slot, castSeconds) {
  * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
  * @param {(skillId: string) => number} castSeconds  a skill's activation
  * @param {boolean} approach
+ * @param {string} [targetKey]  the key that takes the foe: Tab cycles to the next one each time, KeyC always the closest
  * @returns {Promise<string>}  what it did, for the try's log
  */
-export async function castOne(page, stepper, damages, castSeconds, approach) {
-  await page.keyboard.press("Tab");
+export async function castOne(page, stepper, damages, castSeconds, approach, targetKey = "Tab") {
+  await page.keyboard.press(targetKey);
   // A frame, so the HUD measures the range to the foe just taken.
   await stepper.steps(1);
   const hud = await readHud(page);
@@ -301,6 +301,44 @@ export async function healHurt(page, stepper, healRule, castSeconds) {
     return "no cast started";
   }
   return hurt.self ? "healed self" : "healed an ally";
+}
+
+/** Below this percent of health, self or an ally is healed before anything else (#4791). */
+const HEAL_BELOW = 60;
+
+/**
+ * One beat of a fight the player takes part in (#4791), real inputs only:
+ * a heal on self or an ally below `HEAL_BELOW` percent when one is ready,
+ * else a damage skill on the nearest foe, else a plain attack (Space), which
+ * also covers a spent bar. Says "dead" at once when the player has no row
+ * left in the party window. Lasts about a second of stepped time, a cast
+ * waited out.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {Steps} stepper
+ * @param {(skillId: string) => string | undefined} healRule  a heal's target rule; undefined for any other skill
+ * @param {(skillId: string) => boolean} damages  whether a skill damages its target on every use
+ * @param {(skillId: string) => number} castSeconds  a skill's activation
+ * @returns {Promise<string>}  what it did, for the try's log
+ */
+export async function actInFight(page, stepper, healRule, damages, castSeconds) {
+  const hud = await readHud(page);
+  if (!hud.members.some((member) => member.self)) {
+    return "dead";
+  }
+  if (hud.members.some((member) => member.health < HEAL_BELOW)) {
+    const healed = await healHurt(page, stepper, healRule, castSeconds);
+    if (healed.startsWith("healed")) {
+      return healed;
+    }
+  }
+  const cast = await castOne(page, stepper, damages, castSeconds, true, "KeyC");
+  if (cast.startsWith("cast ")) {
+    return cast;
+  }
+  await page.keyboard.press("Space");
+  await stepper.steps(frames(600));
+  return "attacked";
 }
 
 /**
