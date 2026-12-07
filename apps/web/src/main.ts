@@ -458,6 +458,12 @@ async function main(): Promise<void> {
       );
       return;
     }
+    // The character bench's roster bake (#4917), read off window.__characterBench.
+    if (search.has("character-bench")) {
+      const { showCharacterBench } = await import("./dev/character-bench.js");
+      await showCharacterBench();
+      return;
+    }
     // The character-sheet tool's stage (#4911): its looks on a map.
     const sheetMap = search.get("character-sheet");
     if (sheetMap !== null) {

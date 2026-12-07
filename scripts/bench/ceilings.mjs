@@ -10,3 +10,22 @@
  * @type {readonly import("./verdict.mjs").Ceiling[]}
  */
 export const BENCH_CEILINGS = [];
+
+/**
+ * @typedef {object} CharacterCeilings
+ * @property {number} noiseBand a fraction of the baseline's frame time
+ * @property {number} memory times the baseline's texture memory
+ * @property {number} bake times the baseline's bake time per look
+ */
+
+/**
+ * What the new character pipeline may cost against the legacy atlas, both
+ * measured in one run by `character-bench.mjs` (#4917, epic #4910 §9).
+ * Frame time may differ by the noise band (the same 15 % as the map ceilings
+ * above); texture switches may not rise; memory and bake time are multiples.
+ * A step is held to `STACK_BAKE_STEP_MS` itself, which the bench reads from
+ * the bake, not here.
+ */
+
+/** @type {CharacterCeilings} */
+export const CHARACTER_CEILINGS = { noiseBand: 0.15, memory: 1.5, bake: 2 };
