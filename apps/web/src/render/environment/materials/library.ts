@@ -337,7 +337,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     edge: { ...SLAB_EDGE, lip: "round" },
     wear: STONE_WEAR,
     detailScale: 1.5,
-    lighting: STONE_LIGHT,
+    lighting: { ...STONE_LIGHT, rise: 2 },
   },
   "ruin-stone": {
     family: "stone",
@@ -625,7 +625,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "cave-silt": dirt(0x403428, { wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.4 } }),
   gravel: dirt(0x585650, {
     pattern: "patches",
-    secondary: [0x585650, 0x7a766c, 0x2c2a26],
+    secondary: [0x585650, 0x726e64, 0x4a4842],
     highlight: 0xa09a8c,
     shadow: 0x2c2a26,
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 1 },
@@ -639,7 +639,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   "leaf-litter": dirt(0x33301c, {
     pattern: "patches",
-    secondary: [0x33301c, 0x5a4a24, 0x1c1a10],
+    secondary: [0x33301c, 0x5a4a24, 0x201e13],
     highlight: 0x8a6a30,
     shadow: 0x1c1a10,
     wear: { cracks: 0, chips: 0, moss: 0.2, warm: 0.3, specks: 0.4 },
@@ -652,7 +652,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "frost-grass": grass(0x6a6a58, { lighting: { sheen: 0.4, rise: 1 } }),
   reed: grass(0x5c5a3a, { wear: { ...NO_WEAR, warm: 0.2 }, detailScale: 1.4 }),
   vine: grass(0x545a38, {
-    secondary: [0x545a38, 0x6e7644, 0x3b4128],
+    secondary: [0x545a38, 0x6e7644, 0x444a2f],
     highlight: 0x6e7644,
     shadow: 0x3b4128,
   }),
@@ -736,7 +736,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   // ---- Snow and ice (`packed-snow` above is the drift).
   /** Wind-scoured snow: paler and bluer than the drifts it patches (#4859). */
   "wind-frost": snow(0xaebccb, {
-    secondary: [0xaebccb, 0xd0d9e2, 0x8494a8],
+    secondary: [0xaebccb, 0xd0d9e2, 0x93a2b4],
     highlight: 0xf4f7fa,
     shadow: 0x8494a8,
     roughness: 0.03,
@@ -759,7 +759,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   /** Thaw slush: meltwater over dirty snow, grey-blue with a pale wet sheen and a little grit (SLUSH). */
   slush: snow(0x6a6050, {
     pattern: "trodden",
-    secondary: [0x6a6050, 0x8a959b, 0x6b777e],
+    secondary: [0x6a6050, 0x87929a, 0x6b777e],
     highlight: 0xf2f8fc,
     shadow: 0x4a4238,
     seam: 0x3a4248,

@@ -1,0 +1,160 @@
+import { ASCENT_ACTS, BIOMES, type Biome } from "@vibewars/game-maps/schema";
+import { describe, expect, it } from "vitest";
+
+import { relativeLuminance } from "../../luminance.test-support.js";
+import { material } from "../../texture-pack/materials.js";
+import type { Placed } from "../../vector/display-list.js";
+import { seededRandom, type Point } from "../../vector/path.js";
+import { surface } from "../components/surface.js";
+import {
+  ACT_DEFINITIONS,
+  BIOME_DEFINITIONS,
+  deckMaterial,
+  groundMaterial,
+  pavingMaterial,
+  stairMaterial,
+  wallMaterial,
+} from "./biomes.js";
+import { MATERIALS, type MaterialId } from "./library.js";
+import type { Material } from "./material.js";
+
+const IDS = Object.keys(MATERIALS) as MaterialId[];
+const SQUARE: readonly Point[] = [
+  { x: 0, y: 0 },
+  { x: 160, y: 0 },
+  { x: 160, y: 160 },
+  { x: 0, y: 160 },
+];
+
+/** `m` laid over the same square from the same seed, as text. */
+function swatch(m: Material): string {
+  const out: Placed[] = [];
+  surface(out, SQUARE, m, seededRandom("swatch"), false);
+  return JSON.stringify(out);
+}
+
+/** The contrast between `tones`' lightest and darkest, as WCAG has it. */
+function spread(tones: readonly number[]): number {
+  const lum = tones.map(relativeLuminance);
+  return (Math.max(...lum) + 0.05) / (Math.min(...lum) + 0.05);
+}
+
+/**
+ * The most a material's body may spread (§9): under the 3:1 a signal
+ * needs, so nothing under a character reads as one.
+ */
+const SPREAD_CEILING = 2;
+
+/** Surfaces that are a signal themselves: molten lava's glow is the hazard's danger orange. */
+const SIGNALS: ReadonlySet<MaterialId> = new Set<MaterialId>(["molten-lava"]);
+
+describe("the material library (#4927)", () => {
+  it("has the first set: stone, dirt, grass, water, lava, wood and snow", () => {
+    const families = new Set(IDS.map((id) => MATERIALS[id].family));
+    expect([...families].sort()).toEqual(
+      ["dirt", "grass", "lava", "snow", "stone", "water", "wood"].sort(),
+    );
+  });
+
+  it("draws every material differently from every other", () => {
+    const drawn = IDS.map((id) => swatch(MATERIALS[id]));
+    expect(drawn.every((one) => one.length > 2)).toBe(true);
+    expect(new Set(drawn).size).toBe(IDS.length);
+  });
+
+  it("draws the same material the same from the same seed", () => {
+    for (const id of IDS) {
+      expect(swatch(MATERIALS[id]), id).toBe(swatch(MATERIALS[id]));
+    }
+  });
+
+  it("draws differently when only one property changes", () => {
+    const stone = MATERIALS["limestone-slabs"];
+    const variants: readonly Material[] = [
+      { ...stone, pattern: "patches" },
+      { ...stone, roughness: 0.2 },
+      { ...stone, edge: { ...stone.edge, lit: 0.5 } },
+      { ...stone, wear: { ...stone.wear, cracks: 0.9 } },
+      { ...stone, wear: { ...stone.wear, chips: 0 } },
+      { ...stone, detailScale: 2 },
+      { ...stone, lighting: { ...stone.lighting, sheen: 0.9 } },
+      { ...stone, seam: 0x202020 },
+    ];
+    const plain = swatch(stone);
+    for (const variant of variants) {
+      expect(swatch(variant)).not.toBe(plain);
+    }
+  });
+
+  it("keeps each material's body within the spread ceiling (§9)", () => {
+    for (const id of IDS.filter((id) => !SIGNALS.has(id))) {
+      const { base, secondary } = MATERIALS[id];
+      expect(spread([base, ...secondary]), id).toBeLessThanOrEqual(SPREAD_CEILING);
+    }
+  });
+});
+
+describe("biomes as combinations (#4927)", () => {
+  const off = (biome: Biome) => ({ biome, ascentAct: null });
+
+  it("resolves each biome to the materials it lists", () => {
+    for (const biome of BIOMES) {
+      const definition = BIOME_DEFINITIONS[biome];
+      expect(groundMaterial(off(biome))).toBe(definition.ground);
+      expect(wallMaterial(off(biome))).toBe(definition.wall);
+      for (const [look, id] of Object.entries(definition.paving)) {
+        expect(pavingMaterial(off(biome), look as keyof typeof definition.paving)).toBe(id);
+      }
+      for (const [look, id] of Object.entries(definition.deck)) {
+        expect(deckMaterial(off(biome), look as keyof typeof definition.deck)).toBe(id);
+      }
+      for (const [look, id] of Object.entries(definition.stair)) {
+        expect(stairMaterial(off(biome), look as keyof typeof definition.stair)).toBe(id);
+      }
+    }
+  });
+
+  it("lists only materials the library has", () => {
+    const listed = [
+      ...BIOMES.flatMap((biome) => {
+        const { ground, wall, paving, deck, stair } = BIOME_DEFINITIONS[biome];
+        return [
+          ground,
+          wall,
+          ...Object.values(paving),
+          ...Object.values(deck),
+          ...Object.values(stair),
+        ];
+      }),
+      ...ASCENT_ACTS.flatMap((act) => [ACT_DEFINITIONS[act].ground, ACT_DEFINITIONS[act].wall]),
+    ];
+    for (const id of listed) {
+      expect(Object.hasOwn(MATERIALS, id), id).toBe(true);
+    }
+  });
+
+  it("lays an Ascent act's ground and walls over its biome's", () => {
+    for (const act of ASCENT_ACTS) {
+      const look = { biome: "hall" as const, ascentAct: act };
+      expect(groundMaterial(look)).toBe(ACT_DEFINITIONS[act].ground);
+      expect(wallMaterial(look)).toBe(ACT_DEFINITIONS[act].wall);
+    }
+  });
+
+  it("throws for a look it lists no material for", () => {
+    expect(() => deckMaterial(off("hall"), "rooftop")).toThrow(/no material for deck "rooftop"/);
+  });
+
+  it("bakes the legacy floor tile from the biome's bake slots", () => {
+    const variant = { seed: 7, scaleK: 1, wearK: 1 };
+    for (const biome of BIOMES) {
+      const { bake } = BIOME_DEFINITIONS[biome];
+      for (const slot of ["floor", "top", "face"] as const) {
+        const baked = material(biome, slot, variant, null);
+        expect(baked.pattern, `${biome} ${slot}`).toEqual(bake[slot].pattern);
+        expect(baked.scale, `${biome} ${slot}`).toBe(bake[slot].scale);
+        expect(baked.mortar, `${biome} ${slot}`).toBe(bake[slot].mortar);
+      }
+    }
+  });
+});
