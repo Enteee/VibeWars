@@ -47,6 +47,12 @@ Storm Beacon's deck. They were shot after #4900's drop-off lips. Shoot
 them again, with the same commands, when a change outside this epic
 changes how Jungle Ruins looks.
 
+A component's own evidence goes in [`components/`](components/): the
+close compare at the element's spot, 800 px wide, and a 2x crop of each
+case the component tells apart, named `<component>-<case>-2x.png`. The
+stairs (#4926) are shot at `--at 2709,1370`, the Storm Beacon's west and
+south flights.
+
 ## The rubric
 
 A card that changes how the map looks answers every question below in its
