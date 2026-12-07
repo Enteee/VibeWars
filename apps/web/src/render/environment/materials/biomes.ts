@@ -400,52 +400,159 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
   },
 };
 
-const PAVING: BiomeDefinition["paving"] = {
-  dirt: "camp-dirt",
-  flagstones: "limestone-slabs",
-  lava: "lava-crust",
-};
+/** A biome's timber and dressed stone, laid under every look that is built of them. Roofs, ladders and lifts have no material yet. */
+const looks = (
+  stone: MaterialId,
+  timber: { readonly plank: MaterialId; readonly log: MaterialId },
+  over: Partial<Pick<BiomeDefinition, "paving" | "deck" | "stair">> = {},
+): Pick<BiomeDefinition, "paving" | "deck" | "stair"> => ({
+  paving: { flagstones: stone, lava: "lava-crust", ...over.paving },
+  deck: {
+    platform: stone,
+    tower: stone,
+    "wall-walk": stone,
+    terrace: stone,
+    "bridge-stone": stone,
+    ledge: stone,
+    ruin: stone,
+    arch: stone,
+    plinth: stone,
+    gallery: stone,
+    "bridge-plank": timber.plank,
+    pier: timber.plank,
+    "bridge-log": timber.log,
+    drift: "packed-snow",
+    ...over.deck,
+  },
+  stair: {
+    stairs: stone,
+    "stairs-landing": stone,
+    "rough-steps": stone,
+    ramp: stone,
+    ...over.stair,
+  },
+});
 
-const DECK: BiomeDefinition["deck"] = {
-  terrace: "terrace-stone",
-  ruin: "ruin-stone",
-  "bridge-log": "log-timber",
-};
+const OAK = { plank: "oak-plank", log: "oak-log" } as const;
 
-const STAIR: BiomeDefinition["stair"] = { stairs: "stair-stone" };
-
-/** `biome`'s row: its ground and walls, the shared looks, its palette and bake. */
+/** `biome`'s row: its ground and walls, its looks, its palette and bake. */
 const biome = (
   id: Biome,
-  materials: Pick<BiomeDefinition, "ground" | "wall"> & Partial<BiomeDefinition>,
+  materials: Pick<BiomeDefinition, "ground" | "wall" | "paving" | "deck" | "stair">,
 ): BiomeDefinition => ({
-  paving: PAVING,
-  deck: DECK,
-  stair: STAIR,
   palette: BIOME_TONES[id],
   bake: BAKE[id],
   ...materials,
 });
 
+/**
+ * Each biome as a combination (#4927, docs/art/map-2/materials.md): its
+ * ground and walls, and what its decks, stairs and pavings are built of.
+ * Jungle is the proof of concept's (#4925) and keeps its hand-tuned rows.
+ */
 export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
-  hall: biome("hall", { ground: "limestone-slabs", wall: "fieldstone" }),
-  heights: biome("heights", { ground: "limestone-slabs", wall: "fieldstone" }),
-  wilds: biome("wilds", { ground: "meadow", wall: "fieldstone" }),
-  desert: biome("desert", { ground: "camp-dirt", wall: "fieldstone" }),
-  volcanic: biome("volcanic", { ground: "lava-crust", wall: "fieldstone" }),
-  snow: biome("snow", { ground: "packed-snow", wall: "fieldstone" }),
-  marsh: biome("marsh", { ground: "meadow", wall: "fieldstone" }),
-  jungle: biome("jungle", { ground: "jungle-floor", wall: "fieldstone" }),
-  coast: biome("coast", { ground: "meadow", wall: "fieldstone" }),
-  cavern: biome("cavern", { ground: "camp-dirt", wall: "fieldstone" }),
+  /** Gothic fortress: cold flagstones, dressed ashlar, pale deck stone, moss in the seams. */
+  hall: biome("hall", {
+    ground: "hall-flagstone",
+    wall: "hall-ashlar",
+    ...looks("hall-deck-stone", OAK, { paving: { dirt: "hall-earth" } }),
+  }),
+  /** The heights: the hall's stone, weathered and broken, and gravel in its cracks. */
+  heights: biome("heights", {
+    ground: "weathered-slab",
+    wall: "hall-ashlar",
+    ...looks("hall-deck-stone", OAK, { paving: { dirt: "gravel" } }),
+  }),
+  /** A wood: moss on dark earth, fieldstone walls, the hall's decks built among the trees. */
+  wilds: biome("wilds", {
+    ground: "meadow",
+    wall: "mossy-wall-stone",
+    ...looks("hall-deck-stone", OAK, {
+      paving: { dirt: "hall-earth", flagstones: "hall-flagstone" },
+    }),
+  }),
+  /** Sand and sandstone, desaturated so danger orange and yellow stay the loudest warm things. */
+  desert: biome("desert", {
+    ground: "desert-sand",
+    wall: "sandstone-ashlar",
+    ...looks("sandstone-deck", OAK, {
+      paving: { dirt: "desert-earth", flagstones: "sandstone-ashlar" },
+    }),
+  }),
+  /** Volcanic: basalt crust, charred timber, cinder paths; the lava on it is the only hot thing. */
+  volcanic: biome("volcanic", {
+    ground: "lava-crust",
+    wall: "basalt-wall",
+    ...looks(
+      "basalt-deck",
+      { plank: "charred-plank", log: "charred-log" },
+      {
+        paving: { dirt: "cinder-earth", flagstones: "basalt-crust" },
+      },
+    ),
+  }),
+  /** Frozen fortress: river ice between snow banks, frost-split granite, slush where it is trodden. */
+  snow: biome("snow", {
+    ground: "river-ice",
+    wall: "frost-granite",
+    ...looks(
+      "frosted-deck-stone",
+      { plank: "frost-plank", log: "frost-log" },
+      { paving: { dirt: "slush" } },
+    ),
+  }),
+  /** A dark ford: wet silt, old bog stone, the hall's decks on piles. */
+  marsh: biome("marsh", {
+    ground: "marsh-silt",
+    wall: "bog-stone",
+    ...looks("hall-deck-stone", OAK, { paving: { dirt: "silt-earth" } }),
+  }),
+  /** Overgrown temple, the proof of concept (#4925): its rows are judged on Jungle Ruins' shots. */
+  jungle: biome("jungle", {
+    ground: "jungle-floor",
+    wall: "fieldstone",
+    ...looks(
+      "terrace-stone",
+      { plank: "oak-plank", log: "log-timber" },
+      {
+        paving: { dirt: "camp-dirt", flagstones: "limestone-slabs" },
+        deck: { ruin: "ruin-stone" },
+        stair: {
+          stairs: "stair-stone",
+          "stairs-landing": "stair-stone",
+          "rough-steps": "stair-stone",
+        },
+      },
+    ),
+  }),
+  /** An island: wet sand, grey sea rock, shell-lime decks and driftwood piers. */
+  coast: biome("coast", {
+    ground: "wet-sand",
+    wall: "sea-rock",
+    ...looks(
+      "shell-lime",
+      { plank: "driftwood", log: "driftwood-log" },
+      { paving: { dirt: "coast-earth" } },
+    ),
+  }),
+  /** A cavern: cold slate, damp timber, silt paths; its violet is a light, never a surface. */
+  cavern: biome("cavern", {
+    ground: "slate-floor",
+    wall: "slate-wall",
+    ...looks(
+      "slate-deck",
+      { plank: "cave-plank", log: "cave-log" },
+      { paving: { dirt: "cave-silt" } },
+    ),
+  }),
 };
 
+/** The Heroes' Ascent's acts (visual-style §1b): each lays its ground and rock over the biome's; its accent is a light, never a surface. */
 export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
-  volcanic: { ground: "lava-crust", wall: "fieldstone" },
-  underworld: { ground: "camp-dirt", wall: "fieldstone" },
-  heavenly: { ground: "limestone-slabs", wall: "fieldstone" },
+  volcanic: { ground: "act-basalt-floor", wall: "basalt-wall" },
+  underworld: { ground: "underworld-slate", wall: "underworld-wall" },
+  heavenly: { ground: "heavenly-marble", wall: "heavenly-wall" },
 };
-
 /** Thrown for a look Map 2.0 has no material for yet: never guessed (#4925). */
 function unknown(what: string, value: string): never {
   throw new Error(`env2 has no material for ${what} "${value}" yet`);
