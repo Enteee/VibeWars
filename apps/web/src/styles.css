@@ -5593,6 +5593,20 @@ body:has(> .splash) #menu-background::after {
   white-space: nowrap;
 }
 
+/* A named proposal's proposer (#4941): a smaller line under its name. */
+.play-card-open > .team-lobby-card-name {
+  margin-top: -0.2rem;
+  color: var(--ink-dim);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+/* The chosen proposal's name over its seats (#4941). */
+.team-lobby-chosen-name {
+  margin-bottom: 0.6rem;
+  font-size: 1.1rem;
+}
+
 /* The captain's crown: a small token after the name, as in the study. */
 .team-lobby-captain {
   flex: 0 0 auto;

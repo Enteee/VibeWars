@@ -390,7 +390,7 @@ ehdotuksista, omansa mukaan lukien, tai **Arvottu**-korttia,
 joka on aina viimeinen, vaikka kukaan ei olisi ehdottanut mitään. Sen jälkeen
 **Ei äänestänyt** -kortti luettelee, ketkä puolellasi eivät ole vielä äänestäneet.
 Jokainen ehdotus on kortti, joka
-näyttää jokaisen jäsenen aseineen ja taitoineen sekä sitä äänestäneiden
+näyttää sen nimen, sen ehdottajan ja jokaisen jäsenen aseineen ja taitoineen sekä sitä äänestäneiden
 nimikirjaimet: napsauta korttia äänestääksesi tai toista vaihtaaksesi
 ääntäsi; ääntä ei voi perua. Mitään ei ehdoteta puolestasi: valikko
 vain luo ja muokkaa tiimibuildeja. Uusi ehdotus korvaa vanhan, ja sen

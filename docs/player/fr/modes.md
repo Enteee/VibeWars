@@ -374,7 +374,7 @@ Chacun peut voter pour l'une des propositions de son camp, la sienne comprise,
 ou pour la carte **Aléatoire**, toujours la dernière, même quand
 personne n'a rien proposé. Après elle, une carte **Pas voté** liste qui,
 dans ton camp, n'a pas encore voté.
-Chaque proposition est une carte montrant chaque membre tenant ses armes, avec
+Chaque proposition est une carte montrant son nom, qui l'a proposée, chaque membre tenant ses armes, avec
 ses compétences, et les initiales de ceux qui ont voté pour elle : clique sur une
 carte pour voter, ou sur une autre pour changer ton vote ; tu ne peux pas le retirer. Rien n'est proposé
 à ta place : le menu sert seulement à créer et modifier des Builds d'équipe. Une

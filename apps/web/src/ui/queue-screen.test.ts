@@ -92,6 +92,7 @@ function snapshot(selfTeam: 0 | 1, countdownSeconds: number | null): LobbySnapsh
     ascentLock: null,
     teamKept: null,
     proposalBuilds: new Map(),
+    proposalNames: new Map(),
   };
 }
 

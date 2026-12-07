@@ -108,6 +108,7 @@ function lobby(players: readonly LobbyPlayerSnapshot[]): LobbySnapshot {
     ascentLock: null,
     teamKept: null,
     proposalBuilds: new Map(),
+    proposalNames: new Map(),
   };
 }
 

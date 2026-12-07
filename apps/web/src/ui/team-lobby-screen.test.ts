@@ -280,6 +280,7 @@ function lobby(
   players: readonly LobbyPlayerSnapshot[] = PLAYERS,
   proposalBuilds: LobbySnapshot["proposalBuilds"] = new Map(),
   forQueue = false,
+  proposalNames: LobbySnapshot["proposalNames"] = new Map(),
 ): LobbySnapshot {
   const team = players.find((p) => p.sessionId === self)?.team ?? null;
   return {
@@ -300,6 +301,7 @@ function lobby(
     ascentLock: null,
     teamKept: null,
     proposalBuilds,
+    proposalNames,
     teamLobby: {
       stage,
       forQueue,
@@ -647,6 +649,57 @@ describe("the Team Lobby's body (#1460)", () => {
     expect(cards[1]?.text()).toContain("Your vote ✓");
     // No hint that the cards are clicked (#2642): they look pressable.
     expect(shown.text()).not.toContain("Click a card");
+  });
+
+  it("tops a proposal with its Team Build's name, the proposer under it, the votes after the members (#4941)", () => {
+    const shown = body(
+      lobby(
+        "brann",
+        "vote",
+        voteSide([proposal("aria", ["aria", "brann"]), proposal("cass", [])]),
+        PLAYERS,
+        new Map(),
+        false,
+        new Map([["aria", "Sunrise Spike"]]),
+      ),
+    );
+    const [named, unnamed] = buildCards(shown);
+    const parts = (card: FakeElement | undefined) =>
+      press(card)?.children.map((child) => child.className);
+    expect(parts(named)).toEqual([
+      "play-card-head",
+      "team-lobby-card-name",
+      "play-card-members",
+      "team-lobby-votes",
+      "team-lobby-your-vote",
+    ]);
+    const title = named?.all("play-card-name")[0];
+    expect(title?.textContent).toBe("Sunrise Spike");
+    // Cut with an ellipsis, the whole name in its title.
+    expect(title?.title).toBe("Sunrise Spike");
+    expect(named?.all("team-lobby-card-name")[0]?.text()).toContain("Aria");
+    expect(named?.all("team-lobby-captain")).toHaveLength(1);
+    // Its builds and name not here yet: the proposer is the title, as before.
+    expect(parts(unnamed)).toEqual(["play-card-head", "play-card-members", "team-lobby-votes"]);
+    expect(unnamed?.all("play-card-head")[0]?.all("team-lobby-name-text")[0]?.textContent).toBe(
+      "Cass",
+    );
+  });
+
+  it("names the chosen proposal over its seats, and a preset team's nothing (#4941)", () => {
+    const named = new Map([["aria", "Sunrise Spike"]]);
+    const chosenName = (side: WireTeamSide) =>
+      body(lobby("brann", "claim", side, PLAYERS, new Map(), false, named)).all(
+        "team-lobby-chosen-name",
+      )[0];
+    const proposed = chosenName(claimSide([null, null, null, null]));
+    expect(proposed?.hidden).toBe(false);
+    expect(proposed?.textContent).toBe("Sunrise Spike");
+    const preset = chosenName({
+      ...claimSide([null, null, null, null]),
+      chosen: { ...SUNRISE, proposerId: null, reason: "preset" },
+    });
+    expect(preset?.hidden).toBe(true);
   });
 
   it("votes for a card on a click, and a click on its own vote sends nothing", () => {

@@ -1,0 +1,67 @@
+# Character Rendering 2.0: how a look is judged
+
+Every card of epic #4910 is judged here, from the same images taken the
+same way (#4911, from the epic's §11). The aim is to settle whether a new
+look is better with evidence, not to argue over which preview is nicer.
+The principles behind the scores are in
+[`visual-style.md` §9](../visual-style.md#9-characters).
+
+## The images
+
+One command shoots them from the game's own renderer, with the same
+bake, mirroring, light and zoom a match uses:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs <look>[,<look>] <out-dir>
+```
+
+A look id is `<primary>[/<secondary>]`, then any of `+<height>`,
+`+<build>` and `+cape`, for example `dervish` or
+`warrior/monk+tall+heavy+cape`. The body colour is the team's in every
+shot. For each look it writes, into `<out-dir>/<look-id>/`:
+
+| Image            | What it shows                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------------------------ |
+| `sheet.png`      | All 16 headings (rows) × stand, contact-a, pass-a, cast (columns), ally then foe, at game zoom   |
+| `four.png`       | Front, three-quarter, side and back, ally and foe, at 3×                                         |
+| `silhouette.png` | The same four directions, flat black, without the badge and glyph                                |
+| `zoom-light.png` | At game zoom beside today's Warrior, ally and foe, walking then casting, on a light floor (snow) |
+| `zoom-dark.png`  | The same on a dark floor (Hollow Deep)                                                           |
+
+Given two looks, current and new, it also writes `<out-dir>/compare.png`:
+their `four` images side by side. Every image is at most 800 px on a
+side. Of the 16 headings, 9 are baked and the rest drawn mirrored, as in
+the game: the sheet shows them that way on purpose.
+
+## The rubric
+
+Score every row against the current look: **worse**, **same**,
+**better** or **much better**, with one line of evidence that names the
+image it comes from.
+
+| Category    | What we want                                | Score | Evidence |
+| ----------- | ------------------------------------------- | ----- | -------- |
+| Silhouette  | Recognisable and distinctive                |       |          |
+| Anatomy     | Natural body proportions                    |       |          |
+| Clothing    | Believable construction and folds           |       |          |
+| Equipment   | Properly integrated with the body           |       |          |
+| Materials   | Clear visual separation                     |       |          |
+| Direction   | Consistent across all headings              |       |          |
+| Animation   | Components move naturally                   |       |          |
+| Readability | Clear at actual game zoom                   |       |          |
+| Performance | Within the existing rendering budget        |       |          |
+| Reusability | Components can support multiple professions |       |          |
+
+**Silhouette, readability and overall character quality weigh most.** A
+technically impressive result whose characters still look poor fails,
+whatever the other rows say. Judge readability from `zoom-light.png` and
+`zoom-dark.png`, never from `four.png`.
+
+## Baseline
+
+[`baseline/`](baseline/) holds the run for today's Dervish and Warrior,
+the looks the epic has to beat:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs dervish,warrior docs/art/character-2/baseline
+```

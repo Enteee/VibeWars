@@ -2,8 +2,9 @@
 
 How a map looks, and how to tell that it looks right. This page covers the
 **world**: ground, walls, height, light, water, effects and things a player
-walks up to. UI, HUD, icons and characters stay in
-[`art-direction.md`](art-direction.md).
+walks up to, and the principles every character is judged by
+([§9](#9-characters)). UI, HUD, icons and how today's characters are built
+stay in [`art-direction.md`](art-direction.md).
 
 One owner per topic. [`art-direction.md`](art-direction.md#25d-graphic-layers-direction-d)
 owns the planes: deck, ramp, wall, support, deck shadow and the x-ray
@@ -715,3 +716,36 @@ A reviewer or QA ticks these on a map or world-art PR, from a screenshot.
 - [ ] No fill is flat; texture is about one feature per body.
 - [ ] Zone edges differ by pattern (dashed harmful, solid help).
 - [ ] Contact shadows under bodies and props.
+
+## 9. Characters
+
+The principles every character is designed and judged by (#4911, from
+Character Rendering 2.0, epic #4910 §8). A better renderer does not make
+better characters on its own. These hold for every profession without
+forcing them into one template; [`character-2/`](character-2/README.md)
+holds the rubric a new look is scored by and the tool that shoots it.
+
+- **Silhouette first.** Judge every new character first as a flat
+  silhouette. If it is not interesting in black, shading and detail will
+  not fix it.
+- **Readability at actual game zoom.** Design a character at the size
+  players see it. Never approve one because it looks good in a large
+  preview: the question is whether it looks good in the game.
+- **Distinctive profession identity.** Every profession has a shape
+  language of its own. A Warrior feels different from a Dervish before
+  you look at the weapon.
+- **Controlled detail.** No trim, chains, spikes, belts or small shapes
+  just because the renderer can draw them. A detail reinforces the
+  character's identity or goes.
+- **Consistent visual language.** Different proportions and equipment
+  still look like one game: the same outline treatment, shading,
+  lighting, material rendering, level of detail, colour relationships and
+  perspective.
+
+On a character PR, tick these from the tool's images, never from a large
+preview:
+
+- [ ] `silhouette.png` reads, and tells this profession from the Warrior.
+- [ ] `zoom-light.png` and `zoom-dark.png` read at game zoom, beside
+      the Warrior, in both team colours.
+- [ ] `sheet.png` holds together across all 16 headings and every pose.

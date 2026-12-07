@@ -34,7 +34,7 @@ import {
 import { createArenaViewport, type ArenaViewport } from "../render/arena-viewport.js";
 import { showCombatFeedback } from "../render/combat-feedback.js";
 import { groundRequest } from "../render/texture-pack/ground-request.js";
-import { NO_COVER, VIEW_STEPS, zoomFor } from "../render/camera-rig.js";
+import { DEFAULT_STEP, NO_COVER, VIEW_STEPS, zoomFor } from "../render/camera-rig.js";
 import {
   NO_PROFESSIONS,
   TICK_SECONDS,
@@ -47,8 +47,17 @@ import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { interpretMap } from "../render/environment/map-interpretation.js";
+import { liftAt } from "../render/layer-surfaces.js";
+import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
 import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
+import {
+  FOUR_HEADINGS,
+  parseLookId,
+  sheetLayout,
+  type SheetPose,
+  type SheetTeam,
+} from "./character-sheet.js";
 
 /** The scene `?scene=<id>` names, or undefined for none: an unknown id does nothing. */
 export function sceneNamed(id: string | null): DiagramScene | undefined {
@@ -136,6 +145,7 @@ declare global {
   interface Window {
     __sceneReady?: boolean;
     __mapShot?: MapShotHook;
+    __characterSheet?: CharacterSheetHook;
   }
 }
 
@@ -536,6 +546,158 @@ export async function showMapShot(
     fight() {
       const frame = fight ? fightFrame(connection.getSnapshot(), objectives, half) : undefined;
       return frame === undefined ? undefined : { ...frame, tick: shotTick };
+    },
+  };
+}
+
+/** A figure the character-sheet tool stands on its stage (#4911). */
+export interface SheetFigure {
+  /** A look id (`parseLookId`); `warrior` is today's Warrior, the yardstick. */
+  readonly look: string;
+  readonly team: SheetTeam;
+  /** Where it stands, world units from the stage's centre. */
+  readonly dx: number;
+  readonly dy: number;
+  readonly bucket: number;
+  /** Pinned, or cast; ignored while the stage walks, which strides as a match does. */
+  readonly pose: SheetPose;
+}
+
+/** What `?character-sheet=<map-id>` puts on `window.__characterSheet` (#4911). */
+export interface CharacterSheetHook {
+  /** CSS px per world unit: the default camera's, as a match starts. */
+  readonly zoom: number;
+  /** The full directional sheet of the looks `ids` name (`sheetLayout`), world units. */
+  layout(ids: readonly string[]): ReturnType<typeof sheetLayout>;
+  /** The four representative headings, as buckets. */
+  readonly four: typeof FOUR_HEADINGS;
+  /**
+   * Stands `figures` on the stage, the bodies there before gone, and
+   * looks at its centre at `zoom`. With `walk` a bucket, the stage walks
+   * that way at a body's top speed, every figure facing it, the camera
+   * following; the next frame draws it.
+   */
+  stage(figures: readonly SheetFigure[], zoom: number, walk: number | undefined): void;
+  /** Every figure flat in `colour`, black for a silhouette, or `undefined` lit as in game. */
+  setFill(colour: number | undefined): void;
+  setScreenVignette(shown: boolean): void;
+}
+
+/** The cape a `+cape` look wears: plain, its colours the cosmetics' first. */
+const SHEET_CAPE = { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] };
+
+/**
+ * Draws map `mapId` with the character-sheet tool's figures on it, at
+ * team 0's first spawn, and hands the stage to it through
+ * `window.__characterSheet` (#4911). `lookIds` are every look it may
+ * stand, so each has its profession's starter build in hand. Loaded with
+ * `?capture=step`, the tool decides when frames, and time, move.
+ */
+export async function showCharacterSheet(
+  parent: HTMLElement,
+  mapId: string,
+  lookIds: readonly string[],
+): Promise<void> {
+  const looks = new Map(["warrior", ...lookIds].map((id) => [id, parseLookId(id)]));
+  const spawn = fileMap(mapId)?.spawnPoints.find((point) => point.team === 0);
+  if (spawn === undefined) {
+    throw new Error(`character-sheet: no map ${mapId}, or no spawn on it`);
+  }
+  const primaries = [...new Set([...looks.values()].map((look) => look.primary))];
+  const setup = sceneSetup({
+    id: "character-sheet",
+    map: mapId,
+    camera: { ...spawn.position, zoom: 1 },
+    actors: primaries.map((profession) => ({ profession, team: 0, ...spawn.position })),
+    creatures: [],
+    markers: [],
+  });
+  const { viewport, snapshot } = await mountMap(parent, mapId, `character-sheet-${mapId}`, setup);
+  const still = snapshot();
+  const templates = new Map(
+    primaries.map((profession, index) => [
+      profession,
+      still.actors.find((actor) => actor.id === `scene-${String(index)}`),
+    ]),
+  );
+  const [template] = still.actors;
+  if (template === undefined) {
+    throw new Error("character-sheet: no body to copy");
+  }
+  const { structure } = mapStructure(mapId);
+  const speed = RULESET.movement.maxSpeedUnitsPerSecond;
+  const pins = new Map<string, StackPose>();
+  let staged = 0;
+  let figures: readonly SheetFigure[] = [];
+  let centre = spawn.position;
+  let zoom = zoomFor(DEFAULT_STEP, viewport.size());
+  let walk: number | undefined;
+  const draw = (): void => {
+    const actors = figures.map((figure, index) => {
+      const look = looks.get(figure.look) ?? parseLookId(figure.look);
+      const bucket = walk ?? figure.bucket;
+      const casting = walk === undefined && figure.pose === "cast";
+      return {
+        ...(templates.get(look.primary) ?? template),
+        id: `sheet-${String(staged)}-${String(index)}`,
+        name: "",
+        position: { x: centre.x + figure.dx, y: centre.y + figure.dy },
+        layer: spawn.layer,
+        facing: bucketFacing(bucket),
+        team: figure.team,
+        profession: look.primary,
+        secondaryProfession: look.secondary,
+        physique: look.physique,
+        cape: look.cape ? SHEET_CAPE : undefined,
+        castProgress: casting ? 0.5 : undefined,
+      };
+    });
+    viewport.scene.setSnapshot({ ...still, actors });
+    // On its layer's lift, as the bodies are: their feet at the canvas's centre.
+    const lift = liftAt(structure, still.lifts, centre, spawn.layer);
+    viewport.setCamera({ x: centre.x, y: centre.y - lift, zoom }, NO_COVER);
+  };
+  viewport.onFrame((seconds) => {
+    if (walk === undefined) {
+      return;
+    }
+    const facing = bucketFacing(walk);
+    centre = {
+      x: centre.x + Math.cos(facing) * speed * seconds,
+      y: centre.y + Math.sin(facing) * speed * seconds,
+    };
+    draw();
+  });
+  viewport.scene.setPosePin((id) => pins.get(id));
+  window.__characterSheet = {
+    zoom,
+    layout(ids) {
+      return sheetLayout(
+        ids.map((id) => looks.get(id) ?? parseLookId(id)),
+        template.radius,
+      );
+    },
+    four: FOUR_HEADINGS,
+    stage(next, at, walking) {
+      staged += 1;
+      figures = next;
+      centre = spawn.position;
+      zoom = at;
+      walk = walking;
+      pins.clear();
+      next.forEach((figure, index) => {
+        // A cast is its own: the body casts, so what it holds lifts too.
+        if (walking === undefined && figure.pose !== "cast") {
+          pins.set(`sheet-${String(staged)}-${String(index)}`, figure.pose);
+        }
+      });
+      draw();
+    },
+    setFill(colour) {
+      viewport.scene.setFigureFill(colour);
+    },
+    setScreenVignette(shown) {
+      viewport.scene.setScreenVignette(shown);
     },
   };
 }

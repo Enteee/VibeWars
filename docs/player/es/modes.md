@@ -358,7 +358,7 @@ votar una de las propuestas de su bando, incluida la suya, o
 la carta **Aleatorio**, siempre la última, aunque nadie haya
 propuesto nada. Tras ella, una carta **Sin votar** muestra quién de tu
 bando aún no ha votado. Cada propuesta es una
-carta que muestra a cada miembro con sus armas, con sus habilidades, y las iniciales
+carta que muestra su nombre, quién la propuso, a cada miembro con sus armas, con sus habilidades, y las iniciales
 de quien la votó: haz clic en una carta para votar, o en otra para cambiar tu voto; no puedes retirarlo.
 Nada se propone por ti: el menú solo crea y edita builds de equipo. Una propuesta
 nueva sustituye a la anterior, y sus votos vuelven a cero. Gana la más votada. En

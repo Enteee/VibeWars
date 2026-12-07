@@ -380,7 +380,7 @@ udelader. Alle kan stemme på et af deres sides forslag, også deres eget,
 eller på kortet **Tilfældig**, altid det sidste, også når ingen
 har foreslået noget. Efter det viser et **Ikke stemt**-kort, hvem på
 din side der ikke har stemt endnu.
-Hvert forslag er et kort, der viser hvert medlem med sine våben, med sine
+Hvert forslag er et kort, der viser dets navn, hvem der foreslog det, hvert medlem med sine våben, med sine
 evner, og initialerne på dem, der stemte på det: klik på et kort for at
 stemme, eller på et andet for at ændre din stemme; en stemme kan ikke
 trækkes tilbage. Intet foreslås for dig: menuen laver og retter kun

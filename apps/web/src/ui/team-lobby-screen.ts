@@ -235,7 +235,11 @@ function personName(className: string, person: Person, captain: boolean): HTMLEl
   return label;
 }
 
-/** One proposal's card: proposer, its members, voter tokens and count. */
+/**
+ * One proposal's card: its Team Build's name (#4941), its proposer under
+ * it, its members, voter tokens and count. Until the host sends the
+ * name, with the builds, the proposer is the title.
+ */
 export function proposalCard(
   proposal: WireTeamProposal,
   side: WireTeamSide,
@@ -243,9 +247,15 @@ export function proposalCard(
   onVote: (proposerId: string) => void,
 ): HTMLElement {
   const proposer = personOf(snapshot.players, proposal.proposerId);
+  const byProposer = personName(
+    "team-lobby-card-name",
+    proposer,
+    proposal.proposerId === side.captainId,
+  );
+  const name = snapshot.proposalNames.get(proposal.proposerId);
   return voteCard(
     {
-      title: personName("team-lobby-card-name", proposer, proposal.proposerId === side.captainId),
+      ...(name === undefined ? { title: byProposer } : { title: name, byline: byProposer }),
       members: cardMembers(proposal.members, snapshot.proposalBuilds.get(proposal.proposerId)),
       label: t("teamLobby.proposerBuild", { name: proposer.name }),
     },
@@ -338,7 +348,7 @@ export function waitingCard(
 
 /** A card of the vote: what is voted for, its voters' tokens and count, pressed to vote. */
 function voteCard(
-  shown: Pick<TeamFigureCardOptions, "title" | "members" | "label" | "disabled">,
+  shown: Pick<TeamFigureCardOptions, "title" | "byline" | "members" | "label" | "disabled">,
   voterIds: readonly string[],
   snapshot: LobbySnapshot,
   vote: () => void,
@@ -571,11 +581,15 @@ export function mountTeamLobbyScreen(
   const proposals = h("div", "play-cards team-lobby-proposals");
   const soloCards = h("div", "play-cards team-lobby-solo");
   const seats = h("div", "team-lobby-seats");
+  // The chosen proposal's Team Build name (#4941), over its seats.
+  const chosenName = h("div", "play-card-name team-lobby-chosen-name");
+  // A player typed it: it reads, and is cut at its end, in its own direction (#2655).
+  chosenName.dir = "auto";
   const regions: Readonly<Record<Region, readonly HTMLElement[]>> = {
     spectating: [h("div", "screen-info team-lobby-spectating", t("teamLobby.spectating"))],
     vote: [drawer.tab, drawer.element, proposals],
     solo: [soloCards],
-    claim: [seats],
+    claim: [chosenName, seats],
     none: [],
   };
   let region: Region | undefined;
@@ -667,6 +681,11 @@ export function mountTeamLobbyScreen(
       show("none");
     } else {
       show("claim");
+      const { proposerId } = side.chosen;
+      chosenName.textContent =
+        proposerId === null ? "" : (snapshot.proposalNames.get(proposerId) ?? "");
+      chosenName.title = chosenName.textContent;
+      chosenName.hidden = chosenName.textContent === "";
       syncSeats(seats, side, side.chosen, snapshot, callbacks.onClaim, waiting);
     }
   };
@@ -717,6 +736,7 @@ function syncProposals(
                 personOf(snapshot.players, id),
               ),
               snapshot.proposalBuilds.get(proposal.proposerId),
+              snapshot.proposalNames.get(proposal.proposerId),
             ]),
     (proposal) =>
       proposal === "waiting"
