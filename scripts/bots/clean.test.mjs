@@ -298,7 +298,7 @@ describe("on disk (#4884)", () => {
     });
   });
 
-  it("never runs a filter driver the worktree's config names", () => {
+  it("never runs a filter driver the worktree's config names, however it is named", () => {
     const repo = tmp();
     /** @param {string[]} args */
     const git = (args) =>
@@ -306,7 +306,7 @@ describe("on disk (#4884)", () => {
         stdio: "pipe",
       });
     git(["init", "-q", "-b", "main"]);
-    fs.writeFileSync(path.join(repo, ".gitattributes"), "a.txt filter=evil\n");
+    fs.writeFileSync(path.join(repo, ".gitattributes"), "a.txt filter=e=vil\n");
     fs.writeFileSync(path.join(repo, "a.txt"), "one\n");
     git(["add", "."]);
     git(["commit", "-q", "-m", "init"]);
@@ -318,7 +318,7 @@ describe("on disk (#4884)", () => {
     fs.writeFileSync(path.join(repo, ".git", "info", "exclude"), ".bots/\n");
     const marker = path.join(repo, "ran");
     // A value that imitates another key's name must not hide the driver.
-    git(["config", "filter.evil.clean", `touch ${marker}; cat #.smudge x`]);
+    git(["config", "filter.e=vil.clean", `touch ${marker}; cat #.smudge x`]);
     fs.writeFileSync(path.join(ghost, "a.txt"), "two\n");
 
     runClean({ repo, now: NOW, apply: false, panes: new Set([]), remote: () => new Set(["x"]) });

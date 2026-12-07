@@ -217,11 +217,12 @@ function failureLine(stderr) {
 
 /**
  * @param {string[]} args
+ * @param {Record<string, string>} [pins] filter pins, as `filterPins` returns
  * @returns {{ code: number, stdout: string, stderr: string }}
  */
-function git(args) {
+function git(args, pins = {}) {
   const result = spawnSync("git", [...GIT_HARDENING, ...args], {
-    env: { ...process.env, ...GIT_ENV },
+    env: { ...process.env, ...GIT_ENV, ...pins },
     encoding: "utf8",
   });
   return { code: result.status ?? 1, stdout: result.stdout, stderr: result.stderr };
@@ -237,7 +238,7 @@ function git(args) {
 function checkoutGit(repoDir) {
   const base = ["-C", repoDir];
   const pins = filterPins(git([...base, ...FILTER_LIST]).stdout);
-  return (args) => git([...base, ...pins, ...args]);
+  return (args) => git([...base, ...args], pins);
 }
 
 /**

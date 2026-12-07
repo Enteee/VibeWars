@@ -261,8 +261,8 @@ function git(cwd, args) {
     encoding: "utf8",
   });
   const pins = filterPins(typeof listed.stdout === "string" ? listed.stdout : "");
-  const result = spawnSync("git", [...GIT_HARDENING, ...pins, "-C", cwd, ...args], {
-    env,
+  const result = spawnSync("git", [...GIT_HARDENING, "-C", cwd, ...args], {
+    env: { ...env, ...pins },
     encoding: "utf8",
   });
   return {
