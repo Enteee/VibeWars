@@ -34,10 +34,12 @@ Every next map would have added more of them.
   in `game-core` imports `render/environment/`, and a test holds that.
   Decor and components never feed collision, navigation, line of sight,
   targeting, movement or combat (§9).
-- **B. Environment appearance** (`render/environment/components/materials.ts`):
-  visual intent only. A material is a set of tones and a kind. Which
-  material a wall, deck, paving or stair takes is read from the map's
-  existing data (biome, deck look, paving look).
+- **B. Environment appearance** (`render/environment/materials/`):
+  visual intent only. A material is a set of tones, a surface pattern,
+  edge, wear, detail scale and lighting (#4927); a biome is a row of
+  materials (`biomes.ts`), never a renderer of its own. Which material a
+  wall, deck, paving or stair takes is read from the map's existing data
+  (biome, Ascent act, deck look, paving look).
 - **C. Procedural composition** (`render/environment/composition/`):
   `map-interpretation.ts` reads `MapData` into a scene, and `compose.ts`
   places components into planes. The same scene always composes to the
