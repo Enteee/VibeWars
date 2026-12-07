@@ -351,6 +351,24 @@ compare its ratio with theirs, not its ms with this table's.
 | frozen-crossing            | 0.542  | 1.152  | 2.106  |
 | sandstone-steps            | 0.691  | 1.202  | 2.089  |
 
+## The character bench
+
+`pnpm bench:character` (the `character` job of `perf-bench.yml`) bakes a
+16-player roster into the stack atlas and draws a 16-body match scene.
+`characterVerdict` judges it against `CHARACTER_CEILINGS`, separate from
+`BENCH_CEILINGS`. Baseline on the hosted runner (run 47888051404, #4917):
+
+| measure                                 | value              |
+| --------------------------------------- | ------------------ |
+| looks / textures / dimensions           | 16 / 1 / 3888×2848 |
+| texture memory                          | 42.24 MB           |
+| bake per look (p50)                     | 34.9 ms            |
+| roster bake                             | 1362 ms            |
+| max step                                | 18.8 ms (bound 4)  |
+| load to first frame                     | 5441 ms            |
+| frame p50 / p95                         | 290.3 / 311.7 ms   |
+| texture switches / draw calls per frame | 58.5 / 98.0        |
+
 ## What is not measured
 
 **Client FPS on a real GPU.** The render bench draws in headless
