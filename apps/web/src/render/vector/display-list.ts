@@ -38,10 +38,10 @@ export type Paint =
       }[];
     }
   | {
-      /** `paints`, drawn only inside `path`. */
+      /** `paints`, drawn only inside `path`; a fine one only at a fine scale. */
       readonly kind: "clip";
       readonly path: Path;
-      readonly paints: readonly Paint[];
+      readonly paints: readonly Placed[];
     };
 
 export const fill = (
@@ -72,7 +72,7 @@ export const stroke = (
   round,
 });
 
-export const clip = (path: Path, paints: readonly Paint[]): Paint => ({
+export const clip = (path: Path, paints: readonly Placed[]): Paint => ({
   kind: "clip",
   path,
   paints,
@@ -147,8 +147,11 @@ function trace(context: CanvasRenderingContext2D, path: Path): void {
   }
 }
 
-/** Paints `paint` on `context`, which is already set to world units. */
-export function paintOn(context: CanvasRenderingContext2D, paint: Paint): void {
+/**
+ * Paints `paint` on `context`, which is already set to world units;
+ * inside a clip, a fine detail only when `fine`.
+ */
+export function paintOn(context: CanvasRenderingContext2D, paint: Paint, fine: boolean): void {
   switch (paint.kind) {
     case "fill":
       trace(context, paint.path);
@@ -183,7 +186,9 @@ export function paintOn(context: CanvasRenderingContext2D, paint: Paint): void {
       trace(context, paint.path);
       context.clip();
       for (const inner of paint.paints) {
-        paintOn(context, inner);
+        if (fine || !inner.fine) {
+          paintOn(context, inner.paint, fine);
+        }
       }
       context.restore();
       return;
@@ -205,7 +210,7 @@ export function paintBoxOf(
   const fine = scale >= FINE_SCALE;
   for (const { paint, box: reach, fine: detail } of list) {
     if ((fine || !detail) && boxesMeet(reach, box)) {
-      paintOn(context, paint);
+      paintOn(context, paint, fine);
     }
   }
   context.restore();

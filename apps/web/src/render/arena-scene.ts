@@ -657,9 +657,8 @@ import {
 } from "./body-painter.js";
 import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
-import { compose } from "./environment/compose.js";
-import { BAKE_BUDGET_MS, EnvironmentLayer } from "./environment/environment-layer.js";
-import { drawsStair, ENV2_DECOR, type EnvironmentScene } from "./environment/map-interpretation.js";
+import type { Environment2 } from "./environment/env2.js";
+import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
@@ -1082,14 +1081,12 @@ export class ArenaScene extends Phaser.Scene {
   /** What `mapGraphics` shows; `undefined` until it is first drawn. */
   private drawnMap: MapLayer | undefined;
   /**
-   * Map Rendering 2.0's scene (#4925), when the bench's `renderer=env2`
-   * asks for it: it draws the floors, water, walls, decks and stairs, and
-   * the props it has components for, instead of the legacy art.
+   * Map Rendering 2.0 (#4925), when the bench's `renderer=env2` asks for
+   * it: it draws the floors, water, walls, decks and stairs, and the props
+   * it has components for, instead of the legacy art.
    */
-  private environmentScene: EnvironmentScene | undefined;
+  private env2: Environment2 | undefined;
   private environment: EnvironmentLayer | undefined;
-  /** How long a frame may spend baking Map 2.0's tiles, ms. */
-  private environmentBudget = BAKE_BUDGET_MS;
   /** The camera's zoom at the last `drawMap`, to tell a settled zoom from an easing one (#3545). */
   private lastViewZoom: number | undefined;
   /** What hides a body on the drawn map (#2831). */
@@ -1693,16 +1690,13 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * Draws the map with Map Rendering 2.0's renderer (#4925), from `scene`,
-   * from the next frame, each frame baking its tiles for at most `budget`
-   * ms: the map-shot tool, stepping frames, has every tile in view baked
-   * in the frame it is shot.
+   * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
+   * frame. The dev scene builds `env2`, so its code is loaded on demand.
    */
-  public setEnvironment(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): void {
+  public setEnvironment(env2: Environment2): void {
     this.environment?.destroy();
     this.environment = undefined;
-    this.environmentScene = scene;
-    this.environmentBudget = budget;
+    this.env2 = env2;
     this.drawnMap = undefined;
   }
 
@@ -2099,6 +2093,7 @@ export class ArenaScene extends Phaser.Scene {
     this.updateGroundEffects();
     this.drawMap();
     if (this.environment !== undefined) {
+      // Pixel ratio 1: tiles bake soft on a HiDPI screen. Enough for the PoC.
       this.environment.update(this.cameraView(), this.view?.zoom ?? this.cameras.main.zoom, 1);
     }
     if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT) {
@@ -5925,23 +5920,18 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / next.zoom;
     const palette = arenaPalette(next.structure);
     const { ground } = next.structure;
-    const env2 = this.environmentScene;
+    const { env2 } = this;
     this.drawFloor(line);
     if (env2 === undefined) {
       this.drawGrain(next.structure, palette);
     } else {
       this.dropGrain();
-      this.environment ??= new EnvironmentLayer(
-        this,
-        compose(env2),
-        {
-          left: 0,
-          top: 0,
-          right: this.arena.width,
-          bottom: this.arena.height,
-        },
-        this.environmentBudget,
-      );
+      this.environment ??= env2.layer(this, {
+        left: 0,
+        top: 0,
+        right: this.arena.width,
+        bottom: this.arena.height,
+      });
       this.environment.setTint(
         next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
       );
@@ -5999,7 +5989,7 @@ export class ArenaScene extends Phaser.Scene {
     const lifts: { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
     this.dropLiftPads();
     for (const transition of next.structure.transitions) {
-      if (env2 !== undefined && drawsStair(transition, ground)) {
+      if (env2?.drawsStair(transition, ground) === true) {
         continue;
       }
       const lit = litStructurePalette(
@@ -6059,8 +6049,11 @@ export class ArenaScene extends Phaser.Scene {
           ? { kind: "wall", layer: wall.layer }
           : { kind: "support", deckLayer: held.layer },
       );
-      // A breakable wall draws on its own (#3370), set up below. Map 2.0 draws every wall but a gate.
-      if (isBreakableWall(wall) || (env2 !== undefined && !isDoor(wall))) {
+      // A breakable wall draws on its own (#3370), set up below. Map 2.0 draws every wall it can but a gate.
+      if (
+        isBreakableWall(wall) ||
+        (env2?.drawsWall(wall.layer, ground) === true && !isDoor(wall))
+      ) {
         continue;
       }
       const base = elevationOf(wall.layer, ground);
@@ -6421,7 +6414,7 @@ export class ArenaScene extends Phaser.Scene {
     const covers = tunnelCoverBoxes(structure);
     for (const prop of structure.decor) {
       // Map 2.0 draws these itself (#4925).
-      if (this.environmentScene !== undefined && ENV2_DECOR.has(prop.kind)) {
+      if (this.env2?.decor.has(prop.kind) === true) {
         continue;
       }
       const lift = elevationOf(prop.layer, structure.ground);

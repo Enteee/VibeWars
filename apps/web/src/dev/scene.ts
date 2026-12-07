@@ -46,6 +46,7 @@ import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
+import { environment2 } from "../render/environment/env2.js";
 import { interpretMap } from "../render/environment/map-interpretation.js";
 import { liftAt } from "../render/layer-surfaces.js";
 import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
@@ -484,7 +485,7 @@ export async function showMapShot(
       throw new Error(`${seed}: no map ${mapId}`);
     }
     // Every tile in view baked in the frame it is shot: the tool steps frames.
-    viewport.scene.setEnvironment(interpretMap(file), Infinity);
+    viewport.scene.setEnvironment(environment2(interpretMap(file), Infinity));
   }
   const size = viewport.size();
   const zooms = VIEW_STEPS.map((step, at) => ({

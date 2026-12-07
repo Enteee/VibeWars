@@ -1,0 +1,31 @@
+/**
+ * Map Rendering 2.0 as the arena scene asks for it (#4925): its layer and
+ * which legacy art it replaces. Built here, from the dev scene that is
+ * imported on demand, so the arena scene names env2 by type alone and
+ * none of env2's code ships in a player's build.
+ */
+import type Phaser from "phaser";
+
+import type { Box } from "../vector/path.js";
+import { compose } from "./compose.js";
+import { BAKE_BUDGET_MS, EnvironmentLayer } from "./environment-layer.js";
+import { drawsStair, drawsWall, ENV2_DECOR, type EnvironmentScene } from "./map-interpretation.js";
+
+export interface Environment2 {
+  /** The layer that draws the scene over `world`, made on the first frame. */
+  readonly layer: (scene: Phaser.Scene, world: Box) => EnvironmentLayer;
+  readonly drawsStair: typeof drawsStair;
+  readonly drawsWall: typeof drawsWall;
+  /** The decor kinds env2 draws itself. */
+  readonly decor: ReadonlySet<string>;
+}
+
+/** env2 for `scene`, each frame baking its tiles for at most `budget` ms. */
+export function environment2(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): Environment2 {
+  return {
+    layer: (phaser, world) => new EnvironmentLayer(phaser, compose(scene), world, budget),
+    drawsStair,
+    drawsWall,
+    decor: ENV2_DECOR,
+  };
+}

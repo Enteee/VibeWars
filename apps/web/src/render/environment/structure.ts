@@ -8,7 +8,7 @@
 
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
-import { clip, fill, put, stroke, type Paint, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -16,7 +16,6 @@ import {
   polygonPath,
   polylinePath,
   slabPoints,
-  type Box,
   type Point,
   type Random,
 } from "../vector/path.js";
@@ -42,16 +41,48 @@ const LEVEL_LIGHT = 0.07;
 const lifted = (points: readonly Point[], by: number): readonly Point[] =>
   points.map(({ x, y }) => ({ x, y: y - by }));
 
-/** Fieldstone in courses over `box`, as paints: mortar, then each stone lit north-west and dark south-east. */
+/**
+ * Where `outline` reaches across the band from `top` to `bottom`: its
+ * least and greatest x there, or undefined if it misses the band.
+ */
+function spanAcross(
+  outline: readonly Point[],
+  top: number,
+  bottom: number,
+): readonly [number, number] | undefined {
+  let [least, most] = [Infinity, -Infinity];
+  outline.forEach((a, i) => {
+    const b = outline[(i + 1) % outline.length] ?? a;
+    const [low, high] = [Math.max(top, Math.min(a.y, b.y)), Math.min(bottom, Math.max(a.y, b.y))];
+    if (low > high) {
+      return;
+    }
+    for (const y of [low, high]) {
+      const x = a.y === b.y ? Math.min(a.x, b.x) : a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+      const far = a.y === b.y ? Math.max(a.x, b.x) : x;
+      least = Math.min(least, x);
+      most = Math.max(most, far);
+    }
+  });
+  return least <= most ? [least, most] : undefined;
+}
+
+/**
+ * Fieldstone in courses over `outline`, as paints: mortar, then each
+ * stone lit north-west and dark south-east. A course lays stones only
+ * across the outline's span, so a long diagonal wall costs its length,
+ * not its box's area.
+ */
 function fieldstone(
-  box: Box,
+  outline: readonly Point[],
   tone: number,
   mortar: number,
   course: number,
   random: Random,
-): Paint[] {
+): Placed[] {
   const out: Placed[] = [];
-  const [w, h] = [box.right - box.left, box.bottom - box.top];
+  const box = boxOfPoints(outline);
+  const h = box.bottom - box.top;
   put(
     out,
     fill(
@@ -67,10 +98,11 @@ function fieldstone(
   let [y, row] = [box.top, 0];
   while (y < box.bottom - 1) {
     const ch = Math.min(course * between(random, 0.8, 1.3), box.bottom - y);
-    let x = box.left - (row % 2) * between(random, 4, 10);
-    while (x < box.left + w) {
+    const [left, right] = spanAcross(outline, y, y + ch) ?? [0, 0];
+    let x = left - (row % 2) * between(random, 4, 10);
+    while (x < right) {
       const sw = between(random, 7, 19);
-      const [from, to] = [Math.max(box.left, x) + 0.8, Math.min(box.right, x + sw) - 0.8];
+      const [from, to] = [Math.max(left, x) + 0.8, Math.min(right, x + sw) - 0.8];
       if (to - from > 2 && ch > 2) {
         const pick = random();
         const shade = pick < 0.5 ? tone : pick < 0.75 ? lighter(tone, 0.08) : darker(tone, 0.1);
@@ -88,7 +120,7 @@ function fieldstone(
     y += ch;
     row += 1;
   }
-  return h > 0 ? out.map(({ paint }) => paint) : [];
+  return h > 0 ? out : [];
 }
 
 /** A face falling from a top edge to a foot: stone courses, graded dark to the foot, moss at the damp bottom. */
@@ -102,9 +134,9 @@ function face(
   const path = polygonPath(quad);
   const box = boxOfPoints(quad);
   const [topY, footY] = [box.top, box.bottom];
-  const inner: Paint[] = [
-    ...fieldstone(box, material.face, darker(material.face, 0.45), course, random),
-    {
+  const inner: Placed[] = [
+    ...fieldstone(quad, material.face, darker(material.face, 0.45), course, random),
+    placed({
       kind: "gradient",
       path,
       from: { x: box.left, y: topY },
@@ -113,12 +145,13 @@ function face(
         { at: 0, colour: SHARED.shadow, alpha: 0.05 },
         { at: 1, colour: SHARED.shadow, alpha: 0.5 },
       ],
-    },
+    }),
   ];
   const [w] = [box.right - box.left];
   for (let i = 0; i < w / 14; i += 1) {
     const at = { x: box.left + random() * w, y: footY - 2 - random() * 5 };
-    inner.push(
+    put(
+      inner,
       fill(
         blobPath(at, between(random, 4, 9), between(random, 2, 4), random, 7, 0.4),
         SHARED.moss,
@@ -178,7 +211,7 @@ export function wall(built: Built, piece: WallPiece, random: Random): void {
   const top = polygonPath(piece.top);
   const topBox = boxOfPoints(piece.top);
   put(built.top, fill(top, SHARED.rockTop));
-  put(built.top, clip(top, fieldstone(topBox, SHARED.rockTop, material.bed, 10, random)));
+  put(built.top, clip(top, fieldstone(piece.top, SHARED.rockTop, material.bed, 10, random)));
   // The lip: lit along the north and west edges of the top, a hairline along the others.
   for (const segment of piece.segments) {
     const [from, to] = segment.top;
@@ -219,7 +252,7 @@ function timberTop(
   const path = polygonPath(outline);
   const box = boxOfPoints(outline);
   const along = box.right - box.left > box.bottom - box.top;
-  const inner: Paint[] = [];
+  const inner: Placed[] = [];
   const span = along ? box.right - box.left : box.bottom - box.top;
   const across = along ? box.bottom - box.top : box.right - box.left;
   for (let at = 0; at < span; at += between(random, 9, 12)) {
@@ -229,8 +262,8 @@ function timberTop(
       ? { x: box.left + at, y: box.top - 2, w: log, h: across + 4 }
       : { x: box.left - 2, y: box.top + at, w: across + 4, h: log };
     const logPath = polygonPath(slabPoints(rect.x, rect.y, rect.w, rect.h, random, 0.8));
-    inner.push(fill(logPath, tone));
-    inner.push(stroke(logPath, material.bed, 1));
+    put(inner, fill(logPath, tone));
+    put(inner, stroke(logPath, material.bed, 1));
     const crest = along
       ? [
           { x: rect.x + rect.w * 0.3, y: rect.y + 3 },
@@ -240,7 +273,7 @@ function timberTop(
           { x: rect.x + 3, y: rect.y + rect.h * 0.3 },
           { x: rect.x + rect.w - 3, y: rect.y + rect.h * 0.3 },
         ];
-    inner.push(stroke(polylinePath(crest), lighter(tone, 0.25), 1.6, 0.7));
+    put(inner, stroke(polylinePath(crest), lighter(tone, 0.25), 1.6, 0.7));
   }
   put(out, fill(path, material.bed));
   put(out, clip(path, inner));
@@ -341,10 +374,11 @@ export function stair(out: Placed[], flight: Stair, random: Random): void {
       0.2 * (1 - t),
     );
     const path = polygonPath(tread);
-    const inner: Paint[] = [];
+    const inner: Placed[] = [];
     if (k < 2) {
       const box = boxOfPoints(tread);
-      inner.push(
+      put(
+        inner,
         fill(
           blobPath(
             { x: box.left + random() * (box.right - box.left), y: (box.top + box.bottom) / 2 },

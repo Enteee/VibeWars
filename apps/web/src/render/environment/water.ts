@@ -7,7 +7,15 @@
  * on open water and reeds grow on the bank.
  */
 
-import { clip, fill, put, stroke, type Paint, type Placed } from "../vector/display-list.js";
+import {
+  clip,
+  fill,
+  placed,
+  put,
+  stroke,
+  type Paint,
+  type Placed,
+} from "../vector/display-list.js";
 import {
   between,
   boxOfPoints,
@@ -40,11 +48,11 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
   put(out, stroke(shore, SHARED.wet, 18, 0.85));
   put(out, fill(shore, lap));
   const bands = body.depth === "deep" ? BANDS : BANDS.slice(0, 1);
-  const inner: Paint[] = [];
+  const inner: Placed[] = [];
   // Each band is the water inside it: the colour beyond fills, the band's own is a wide stroke on the shore.
   const deepest = bands[bands.length - 1];
   if (deepest !== undefined) {
-    inner.push(fill(shore, deepest.tone));
+    put(inner, fill(shore, deepest.tone));
   }
   for (let i = bands.length - 2; i >= 0; i -= 1) {
     const band = bands[i];
@@ -53,9 +61,9 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
       continue;
     }
     const curve = smoothPath(wanderingOutline(outline, 40, next.from * 0.15, random), true);
-    inner.push(stroke(curve, band.tone, next.from * 2));
+    put(inner, stroke(curve, band.tone, next.from * 2));
   }
-  inner.push(stroke(shore, lap, 6));
+  put(inner, stroke(shore, lap, 6));
   // The bed's pebbles through the shallow, dimmed.
   const box = boxOfPoints(outline);
   const pebbles: Placed[] = [];
@@ -73,7 +81,7 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
       );
     }
   });
-  inner.push(...pebbles.map(({ paint }) => withAlpha(paint, 0.4)));
+  inner.push(...pebbles.map((pebble) => ({ ...pebble, paint: withAlpha(pebble.paint, 0.4) })));
   // Highlights on the open water: short pale dashes, tilted toward the sun.
   const [w, h] = [box.right - box.left, box.bottom - box.top];
   for (let i = 0; i < (w * h) / 5000; i += 1) {
@@ -81,7 +89,8 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
     if (!insidePolygon(at, outline)) {
       continue;
     }
-    inner.push(
+    put(
+      inner,
       stroke(
         polylinePath([
           at,
@@ -104,7 +113,9 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
     boulder(out, stone, r, random, r * 0.8);
     put(
       out,
-      clip(shore, [fill(ellipsePath(stone.x, stone.y, r * 1.1, r * 0.9), SHARED.shallow, 0.55)]),
+      clip(shore, [
+        placed(fill(ellipsePath(stone.x, stone.y, r * 1.1, r * 0.9), SHARED.shallow, 0.55)),
+      ]),
     );
     for (let k = 0; k < 4; k += 1) {
       const a = Math.PI * between(random, 0.1, 0.7);
@@ -126,8 +137,12 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
     put(
       out,
       clip(shore, [
-        stroke(ellipsePath(stone.x + 2, stone.y + 2, r * 1.5, r * 1.1), SHARED.ripple, 0.9, 0.45),
-        stroke(ellipsePath(stone.x + 3, stone.y + 3, r * 2, r * 1.45), SHARED.ripple, 0.8, 0.28),
+        placed(
+          stroke(ellipsePath(stone.x + 2, stone.y + 2, r * 1.5, r * 1.1), SHARED.ripple, 0.9, 0.45),
+        ),
+        placed(
+          stroke(ellipsePath(stone.x + 3, stone.y + 3, r * 2, r * 1.45), SHARED.ripple, 0.8, 0.28),
+        ),
       ]),
     );
   });
@@ -158,6 +173,9 @@ function withAlpha(paint: Paint, alpha: number): Paint {
         stops: paint.stops.map((stop) => ({ ...stop, alpha: stop.alpha * alpha })),
       };
     case "clip":
-      return { ...paint, paints: paint.paints.map((inner) => withAlpha(inner, alpha)) };
+      return {
+        ...paint,
+        paints: paint.paints.map((inner) => ({ ...inner, paint: withAlpha(inner.paint, alpha) })),
+      };
   }
 }

@@ -6,7 +6,7 @@
  * materials lapping rather than abutting.
  */
 
-import { clip, fill, put, stroke, type Paint, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -39,15 +39,15 @@ export function shaded(
   lit: number,
   dark: number,
   width: number,
-  inner: readonly Paint[] = [],
+  inner: readonly Placed[] = [],
 ): void {
   put(out, fill(path, tone));
   put(
     out,
     clip(path, [
       ...inner,
-      stroke(translatePath(path, width, width), lit, width * 2, 1, false),
-      stroke(translatePath(path, -width, -width), dark, width * 2, 1, false),
+      placed(stroke(translatePath(path, width, width), lit, width * 2, 1, false)),
+      placed(stroke(translatePath(path, -width, -width), dark, width * 2, 1, false)),
     ]),
   );
 }
@@ -251,16 +251,18 @@ export function slabFloor(
           ? warm
           : (material.shades[Math.floor(random() * material.shades.length)] ?? material.base);
       const mottle = [0, 1].map(() =>
-        fill(
-          blobPath(
-            { x: slab.x + random() * slab.w, y: slab.y + random() * slab.h },
-            between(random, 8, 18),
-            between(random, 5, 11),
-            random,
-            7,
-            0.4,
+        placed(
+          fill(
+            blobPath(
+              { x: slab.x + random() * slab.w, y: slab.y + random() * slab.h },
+              between(random, 8, 18),
+              between(random, 5, 11),
+              random,
+              7,
+              0.4,
+            ),
+            random() < 0.5 ? lighter(tone, 0.07) : darker(tone, 0.08),
           ),
-          random() < 0.5 ? lighter(tone, 0.07) : darker(tone, 0.08),
         ),
       );
       // Soft edges: §9 keeps high-contrast patterns from under the characters.
@@ -336,13 +338,7 @@ export function slabFloor(
     if (inside === 4) {
       out.push(...drawn);
     } else {
-      put(
-        out,
-        clip(
-          outlinePath,
-          drawn.map(({ paint }) => paint),
-        ),
-      );
+      put(out, clip(outlinePath, drawn));
     }
   });
 }
@@ -361,12 +357,13 @@ export function dirtFloor(
   const edge = smoothPath(wanderingOutline(outline, 30, 9, random), true);
   const box = boxOfPoints(outline);
   const [w, h] = [box.right - box.left, box.bottom - box.top];
-  const inner: Paint[] = [];
+  const inner: Placed[] = [];
   const add: Placed[] = [];
   put(add, fill(edge, material.base));
   for (let i = 0; i < (w * h) / 900; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
-    inner.push(
+    put(
+      inner,
       fill(
         blobPath(at, between(random, 14, 36), between(random, 8, 20), random, 8, 0.4),
         random() < 0.5 ? material.lit : material.dark,
@@ -376,7 +373,8 @@ export function dirtFloor(
   }
   for (let i = 0; i < (w * h) / 4000; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
-    inner.push(
+    put(
+      inner,
       fill(
         blobPath(at, between(random, 6, 14), between(random, 2.5, 5.5), random, 7, 0.4),
         material.dark,
@@ -386,7 +384,7 @@ export function dirtFloor(
   }
   // Grass on its north-west side, thinning toward the middle.
   const grass = { x: box.left + w * 0.22, y: box.top + h * 0.25 };
-  inner.push(fill(blobPath(grass, w * 0.26, h * 0.3, random, 11, 0.3), SHARED.plant, 0.3));
+  put(inner, fill(blobPath(grass, w * 0.26, h * 0.3, random, 11, 0.3), SHARED.plant, 0.3));
   put(add, clip(edge, inner));
   for (let i = 0; i < (w * h) / 1600; i += 1) {
     const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };

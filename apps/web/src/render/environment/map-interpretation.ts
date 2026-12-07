@@ -392,7 +392,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
   const walls = map.walls.flatMap((wall, index): WallPiece[] => {
     checkLayer(wall.layer, `wall ${String(index)}`);
     const footprint = outlineOf(map, wall, `wall ${String(index)}`);
-    if (wall.layer < ground || supports(wall.layer, footprint)) {
+    if (!drawsWall(wall.layer, ground) || supports(wall.layer, footprint)) {
       return [];
     }
     const lift = liftOf(wall.layer);
@@ -576,6 +576,14 @@ export function drawsStair(
   ground: number,
 ): boolean {
   return transition.lift === null && Math.min(transition.from, transition.to) >= ground;
+}
+
+/**
+ * Whether env2 draws a wall on `layer`, itself or as the side of the deck
+ * it holds up: a wall below ground, in a tunnel, keeps the legacy art (#4925).
+ */
+export function drawsWall(layer: number, ground: number): boolean {
+  return layer >= ground;
 }
 
 /** Unit steps along a stair's climb. */

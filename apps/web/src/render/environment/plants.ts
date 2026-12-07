@@ -5,7 +5,7 @@
  * biome's olive and clay: nothing green enough to pass for a nature skill.
  */
 
-import { clip, fill, put, stroke, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -25,7 +25,11 @@ import { darker, lighter, mixTone } from "./tones.js";
 /** Whether a leaf pointing `a` radians faces the north-west sun. */
 const sunward = (a: number): boolean => Math.cos(a - Math.PI * 1.25) > 0;
 
-/** The sun's shadow of a blob of radius `r` standing `height`: its outline moved south-east, twice, half dark each. */
+/**
+ * The sun's shadow of a blob of radius `r` standing `height`, moved
+ * south-east, twice, half dark each. A fresh random blob, not the rock's
+ * own outline: close enough for the PoC.
+ */
 function blobShadow(out: Placed[], at: Point, r: number, height: number, random: Random): void {
   const o = (height * 0.84) / Math.SQRT2;
   const body = blobPath(at, r, r * 0.78, random, 8, 0.2);
@@ -58,20 +62,28 @@ export function boulder(
     { x: x + r * 0.3, y: y + r * 0.75 },
   ]);
   const face = 0x484a42;
-  shaded(out, outline, SHARED.rockTop, SHARED.rockLit, 0x33352f, 1.2, [
-    fill(faceA, face),
-    fill(faceB, darker(face, 0.25)),
-    fill(
-      blobPath({ x: x - r * 0.2, y: y - r * 0.35 }, r * 0.55, r * 0.3, random, 7, 0.3),
-      lighter(SHARED.rockTop, 0.35),
-      0.8,
-    ),
-    fill(
-      blobPath({ x: x + r * 0.35, y: y + r * 0.15 }, r * 0.25, r * 0.18, random, 6, 0.3),
-      SHARED.moss,
-      0.7,
-    ),
-  ]);
+  shaded(
+    out,
+    outline,
+    SHARED.rockTop,
+    SHARED.rockLit,
+    0x33352f,
+    1.2,
+    [
+      fill(faceA, face),
+      fill(faceB, darker(face, 0.25)),
+      fill(
+        blobPath({ x: x - r * 0.2, y: y - r * 0.35 }, r * 0.55, r * 0.3, random, 7, 0.3),
+        lighter(SHARED.rockTop, 0.35),
+        0.8,
+      ),
+      fill(
+        blobPath({ x: x + r * 0.35, y: y + r * 0.15 }, r * 0.25, r * 0.18, random, 6, 0.3),
+        SHARED.moss,
+        0.7,
+      ),
+    ].map((paint) => placed(paint)),
+  );
   put(out, stroke(outline, SHARED.ink, 1.6, 0.85));
 }
 
@@ -393,12 +405,6 @@ export function canopy(out: Placed[], at: Point, r: number, height: number, rand
     put(lobes, fill(blobPath(centre, r * 0.42, r * 0.36, random, 8, 0.25), tone));
   }
   put(lobes, fill(blobPath(at, r * 0.45, r * 0.4, random, 8, 0.25), SHARED.plant));
-  put(
-    out,
-    clip(
-      crown,
-      lobes.map(({ paint }) => paint),
-    ),
-  );
+  put(out, clip(crown, lobes));
   put(out, stroke(crown, SHARED.ink, 1.5, 0.8));
 }
