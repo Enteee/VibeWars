@@ -24,6 +24,7 @@ import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
+import { liftAt } from "../render/layer-surfaces.js";
 import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 import {
@@ -395,6 +396,7 @@ export async function showCharacterSheet(
   if (template === undefined) {
     throw new Error("character-sheet: no body to copy");
   }
+  const { structure } = mapStructure(mapId);
   const speed = RULESET.movement.maxSpeedUnitsPerSecond;
   const pins = new Map<string, StackPose>();
   let staged = 0;
@@ -423,7 +425,9 @@ export async function showCharacterSheet(
       };
     });
     viewport.scene.setSnapshot({ ...still, actors });
-    viewport.setCamera({ ...centre, zoom }, NO_COVER);
+    // On its layer's lift, as the bodies are: their feet at the canvas's centre.
+    const lift = liftAt(structure, still.lifts, centre, spawn.layer);
+    viewport.setCamera({ x: centre.x, y: centre.y - lift, zoom }, NO_COVER);
   };
   viewport.onFrame((seconds) => {
     if (walk === undefined) {
