@@ -38,7 +38,7 @@ export type Paint =
       }[];
     }
   | {
-      /** `paints`, drawn only inside `path`; a fine one only at a fine scale. */
+      /** `paints`, drawn only inside `path`; each only at a scale that draws its level. */
       readonly kind: "clip";
       readonly path: Path;
       readonly paints: readonly Placed[];
@@ -85,27 +85,41 @@ export function paintBox(paint: Paint): Box {
 }
 
 /**
- * A paint and the box it stays in, for a tile to find what reaches it.
- * A fine one is a detail (a hairline, a fleck, a blade): it is left out
- * of a bake coarser than `FINE_SCALE`, so a distant zoom draws simpler
- * rather than smaller (§9).
+ * How small a paint is (§9, §14.3): a form (a body, a patch, a worn
+ * area), a detail on it (a clump, a crack, a heap of rubble) or a fine
+ * touch (a hairline, a fleck, a blade). A bake too coarse for a level
+ * leaves it out, so a distant zoom draws simpler rather than smaller.
  */
+export type DetailLevel = "form" | "detail" | "fine";
+
+/** A paint and the box it stays in, for a tile to find what reaches it, and its level. */
 export interface Placed {
   readonly paint: Paint;
   readonly box: Box;
-  readonly fine: boolean;
+  readonly level: DetailLevel;
 }
 
-/** The coarsest bake, px per world unit, that still draws fine details. */
-export const FINE_SCALE = 1.2;
+/**
+ * The coarsest bake, px per world unit, that still draws each level. On
+ * a 1x display the wide camera bakes at 1 (forms only), the near one at
+ * 1.25 (and details) and the close one at 1.75 (and fine marks).
+ */
+export const DETAIL_SCALES: Readonly<Record<DetailLevel, number>> = {
+  form: 0,
+  detail: 1.25,
+  fine: 1.5,
+};
 
-export function placed(paint: Paint, fine = false): Placed {
-  return { paint, box: paintBox(paint), fine };
+/** Whether a bake at `scale` px per world unit draws `level`. */
+export const draws = (level: DetailLevel, scale: number): boolean => scale >= DETAIL_SCALES[level];
+
+export function placed(paint: Paint, level: DetailLevel = "form"): Placed {
+  return { paint, box: paintBox(paint), level };
 }
 
 /** Adds `paint` to `list`. */
-export function put(list: Placed[], paint: Paint, fine = false): void {
-  list.push(placed(paint, fine));
+export function put(list: Placed[], paint: Paint, level: DetailLevel = "form"): void {
+  list.push(placed(paint, level));
 }
 
 /** `0xRRGGBB` and `alpha` as a canvas colour. */
@@ -149,9 +163,9 @@ function trace(context: CanvasRenderingContext2D, path: Path): void {
 
 /**
  * Paints `paint` on `context`, which is already set to world units;
- * inside a clip, a fine detail only when `fine`.
+ * inside a clip, only the levels a bake at `scale` draws.
  */
-export function paintOn(context: CanvasRenderingContext2D, paint: Paint, fine: boolean): void {
+export function paintOn(context: CanvasRenderingContext2D, paint: Paint, scale: number): void {
   switch (paint.kind) {
     case "fill":
       trace(context, paint.path);
@@ -186,8 +200,8 @@ export function paintOn(context: CanvasRenderingContext2D, paint: Paint, fine: b
       trace(context, paint.path);
       context.clip();
       for (const inner of paint.paints) {
-        if (fine || !inner.fine) {
-          paintOn(context, inner.paint, fine);
+        if (draws(inner.level, scale)) {
+          paintOn(context, inner.paint, scale);
         }
       }
       context.restore();
@@ -207,10 +221,9 @@ export function paintBoxOf(
 ): void {
   context.save();
   context.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
-  const fine = scale >= FINE_SCALE;
-  for (const { paint, box: reach, fine: detail } of list) {
-    if ((fine || !detail) && boxesMeet(reach, box)) {
-      paintOn(context, paint, fine);
+  for (const { paint, box: reach, level } of list) {
+    if (draws(level, scale) && boxesMeet(reach, box)) {
+      paintOn(context, paint, scale);
     }
   }
   context.restore();

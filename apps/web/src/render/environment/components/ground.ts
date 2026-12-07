@@ -72,7 +72,7 @@ export function tuft(out: Placed[], at: Point, r: number, random: Random): void 
         a < -Math.PI / 2 ? SHARED.plantLit : SHARED.plant,
         1.1,
       ),
-      true,
+      "fine",
     );
   }
 }
@@ -138,7 +138,7 @@ function specks(out: Placed[], box: Box, material: Material, random: Random): vo
         lighter(material.base, material.lighting.sheen),
         0.5,
       ),
-      true,
+      "fine",
     );
   }
 }
@@ -360,7 +360,7 @@ export function slabFloor(
             lighter(tone, lighting.sheen),
             0.7,
           ),
-          true,
+          "fine",
         );
       }
       if (random() < wear.moss) {

@@ -65,6 +65,7 @@ function scene(
   const holes = on.holes ?? [];
   return {
     mapId: "fixture",
+    biome: "jungle",
     width: 1000,
     height: 1000,
     ground: 1,
