@@ -181,14 +181,14 @@ depois clique em um assento para pegar um dos personagens. Cada etapa
 espera até todos os jogadores a terem feito. Os assentos listam os jogadores e
 suas profissões; o nome de um personagem aparece na partida.
 
-Em **Arena de Equipes** (2, 4 ou 8 por lado, o **Tamanho** do host, também
-na barra de título da Sala de Equipe enquanto o grupo vota),
+Em **Arena de Equipes** (2, 4 ou 8 por lado, o **Tamanho** do host
+na barra),
 **Ascensão dos Heróis** e **GvG** (8 por lado), sua sala é um lado, o seu
 grupo, e não há Iniciar, número de bots nem **Buscar partida**: a Sala de
 Equipe abre no momento em que o host abre o modo, para cada jogador do
 grupo, só com Builds de Equipe exatamente desse tamanho; cada assento que
-ninguém pegar é um bot. **Voltar** durante a votação sai da sala para o
-**Criador de Personagem**. A busca começa sozinha assim que a build é
+ninguém pegar é um bot. A barra fica ao lado e é a saída: qualquer outra entrada
+nela sai da sala e abre essa entrada. A busca começa sozinha assim que a build é
 escolhida e cada jogador pegou um assento: o grupo entra na fila, e o mesmo anel girando à esquerda de **Ajuda**
 mostra isso: a janela dele diz o nome da fila (**Arena de Equipes 2v2**,
 **Ascensão dos Heróis · rodada 3**, **Guilda contra Guilda**) com o tempo

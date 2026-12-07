@@ -166,6 +166,7 @@ import {
   proposableTeams,
   soloCharacterKey,
   soloEntries,
+  teamSelectionExit,
   type SoloEntry,
   type TeamLobbyScreen,
 } from "./ui/team-lobby-screen.js";
@@ -201,6 +202,7 @@ import {
   saveTeamSize,
   onTeamSizeChange,
   railParty,
+  railScreen,
   redrawModeRail,
   redrawsOnLobbyChange,
   setRailParty,
@@ -646,6 +648,8 @@ async function main(): Promise<void> {
   let teamLobbyShown = false;
   /** The Team Lobby, mounted once while it is up (#3929). */
   let teamLobbyScreen: TeamLobbyScreen | undefined;
+  /** What Team Selection's rail was last drawn for (#4894): its size and locks follow the lobby. */
+  let teamLobbyRail = "";
   /** The party the rail was last drawn for: a builder's rail redraws only when its locks change. */
   let drawnParty = "";
   /** The rail entry last drawn: a guest's mode screen follows its host's (#1526). */
@@ -963,8 +967,17 @@ async function main(): Promise<void> {
   const inAnyQueue = (): boolean => queue !== undefined || teamQueue !== undefined;
 
   const paintQueue = (): void => {
+    // Past its vote a team mode's party is on its way to the queue (#4751):
+    // the host refuses a new size, so the rail locks it as a queued one's (#4894).
+    const own = lobby?.getSnapshot();
+    const onItsWay =
+      own?.teamLobby?.forQueue === true && own.teamLobby.stage !== "vote"
+        ? own.teamSize
+        : undefined;
     setRailQueued(
-      queue !== undefined ? teamSizeOf(queue.mode) : teamQueue?.party.getSnapshot().teamSize,
+      queue !== undefined
+        ? teamSizeOf(queue.mode)
+        : (teamQueue?.party.getSnapshot().teamSize ?? onItsWay),
     );
     topbarView.setQueue(queueInput());
   };
@@ -1266,6 +1279,20 @@ async function main(): Promise<void> {
    * its lobby's too (#1526), and every member's screen follows.
    */
   const switchTo = (entry: RailEntry): void => {
+    // Team Selection's rail is its way out (#4894): another entry leaves,
+    // and lands on that entry, which is all a leave opens (#4812).
+    const exit = teamSelectionExit(lobby?.getSnapshot(), entry);
+    if (exit !== undefined) {
+      if (exit !== "stay") {
+        shownEntry = entry;
+        menuNotice = undefined;
+        if (exit === "leave-queue") {
+          leaveAnyQueue();
+        }
+        void leaveLobby();
+      }
+      return;
+    }
     shownEntry = entry;
     menuNotice = undefined;
     // Queued, a screen is only looked at: the queued lobby keeps its mode and size (#2781).
@@ -3121,9 +3148,24 @@ async function main(): Promise<void> {
     proposeSolo(joined, snapshot, teamPicks);
     // Mounted once, then updated in place (ADR-0030); drawn again only
     // after another screen took the root.
+    const forQueue = snapshot.teamLobby?.forQueue === true;
+    // A team mode's Team Selection sits beside the rail, as its mode's
+    // screen does (#4894); the rail follows the lobby's size and locks.
+    const railFor = forQueue
+      ? `${snapshot.mode}:${String(snapshot.isHost)}:${String(snapshot.teamSize)}:${String(queuedMsOf(snapshot) !== null)}:${snapshot.teamLobby.stage}`
+      : "";
     if (teamLobbyScreen?.shown() !== true) {
       teamLobbyScreen?.dispose();
-      teamLobbyScreen = mountTeamLobbyScreen(screenRoot, {
+      teamLobbyRail = railFor;
+      const root = forQueue ? railScreen(screenRoot, snapshot.mode, switchTo) : screenRoot;
+      if (forQueue) {
+        // The menu quest's size step points at the rail's (#3544).
+        onTeamSizeChange((size) => {
+          lobby?.selectTeamSize(size);
+          menuQuest?.event({ kind: "team-size", size });
+        });
+      }
+      teamLobbyScreen = mountTeamLobbyScreen(root, {
         onVote: (proposerId) => {
           lobby?.vote(proposerId);
         },
@@ -3145,19 +3187,12 @@ async function main(): Promise<void> {
           lobby?.claim(slot);
         },
         onLeave: () => {
-          // Out of a team mode's vote (#4812): on Characters, where nothing
-          // opens another, so the player is out.
-          if (lobby?.getSnapshot().teamLobby?.forQueue === true) {
-            shownEntry = "characters";
-          }
           void leaveLobby();
         },
-        onLeaveQueue: leaveAnyQueue,
-        onTeamSize: (size) => {
-          lobby?.selectTeamSize(size);
-          menuQuest?.event({ kind: "team-size", size });
-        },
       });
+    } else if (railFor !== teamLobbyRail) {
+      teamLobbyRail = railFor;
+      redrawModeRail(screenRoot, snapshot.mode, switchTo);
     }
     teamLobbyScreen.update({
       snapshot,

@@ -184,14 +184,15 @@ l'aient faite. Les
 places listent les joueurs et leurs professions ; le nom d'un personnage
 s'affiche en match.
 
-Sur **Arène d'équipe** (2, 4 ou 8 par camp, la **Taille d'équipe** de l'hôte,
-aussi dans la barre de titre du Salon d'équipe pendant que le groupe vote),
+Sur **Arène d'équipe** (2, 4 ou 8 par camp, la **Taille d'équipe** de l'hôte
+dans la colonne),
 **Ascension des héros** et **GvG** (8 par camp), ton salon est un camp, ton
 groupe, et il n'y a ni Lancer, ni nombre de bots, ni **Trouver un match** : le
 Salon d'équipe s'ouvre dès que l'hôte ouvre le mode, pour chaque joueur du
 groupe, avec seulement des Builds d'équipe d'exactement cette taille ; chaque
-place que personne ne prend est un bot. **Retour** pendant le vote quitte le
-salon pour l'**Atelier de personnages**. La recherche démarre d'elle-même une
+place que personne ne prend est un bot. La colonne reste à côté et sert de
+sortie : toute autre entrée de la colonne quitte le salon et ouvre cette
+entrée. La recherche démarre d'elle-même une
 fois le build choisi et chaque joueur assis à une place : le groupe entre dans la file, et le même anneau à gauche d'**Aide**
 l'indique : sa fenêtre nomme la file (**Arène d'équipe 2v2**, **Ascension des
 héros · manche 3**, **Guilde contre guilde**) avec le temps d'attente, et en

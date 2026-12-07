@@ -171,14 +171,13 @@ da uzmeš jednog od njegovih likova. Svaki korak čeka dok ga ne obave svi igra�
 Mjesta navode
 igrače i njihove profesije; ime lika prikazuje se u meču.
 
-U **Timskoj areni** (2, 4 ili 8 po strani, prema **Veličini tima** domaćina, i u
-naslovnoj traci Timske sobe dok grupa glasa),
+U **Timskoj areni** (2, 4 ili 8 po strani, prema **Veličini tima** domaćina na traci),
 **Usponu heroja** i **GvG** (8 po strani)
 tvoja soba je jedna strana, tvoja grupa, i nema pokretanja, broja botova ni
 **Pronađi meč**: Timska soba otvara se čim domaćin otvori način, za svakog
 igrača u grupi, samo s timskim sastavima točno te veličine; svako mjesto koje
-nitko ne uzme je bot. **Natrag** dok se glasa napušta sobu i vodi u **Uređivač
-likova**. Traženje počinje samo od sebe čim je sastav odabran i svaki igrač je
+nitko ne uzme je bot. Traka ostaje uz nju i put je van: svaka
+druga stavka na njoj napušta sobu i otvara tu stavku. Traženje počinje samo od sebe čim je sastav odabran i svaki igrač je
 zauzeo mjesto: grupa ulazi u red, a isti prsten koji se vrti lijevo od **Pomoć**
 to pokazuje: njegov prozor imenuje red (**Timska arena 2v2**, **Uspon
 heroja · runda 3**, **Ceh protiv ceha**) s vremenom čekanja, a u
