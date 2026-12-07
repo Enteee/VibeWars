@@ -22,6 +22,10 @@ const { VIEW_SQUASH } = await import("../../apps/web/src/render/camera.ts");
 const { DERVISH_POC, DERVISH_TONES, POC_POSES, POC_VIEWS } =
   await import("../../apps/web/src/render/character/poc-dervish.ts");
 const { assemble } = await import("../../apps/web/src/render/character/assemble.ts");
+/**
+ * @param {import("../../apps/web/src/render/character/poc-dervish.ts").PocViewId} view
+ * @param {import("../../apps/web/src/render/character/poc-dervish.ts").PocPoseId} pose
+ */
 const pocGroups = (view, pose) => assemble(DERVISH_POC, view, pose);
 
 const out = process.argv[2] ?? "docs/art/character-2/poc/design";
