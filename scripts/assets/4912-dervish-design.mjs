@@ -19,8 +19,14 @@ const geometry = await import("../../apps/web/src/render/character/geometry.ts")
 const { LIGHT_AZIMUTH_DEG, MATERIAL_SHADING, assertClosed, groupsBounds } = geometry;
 const { pathBounds } = await import("../../apps/web/src/render/vector/path.ts");
 const { VIEW_SQUASH } = await import("../../apps/web/src/render/camera.ts");
-const { DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } =
+const { DERVISH_POC, DERVISH_TONES, POC_POSES, POC_VIEWS } =
   await import("../../apps/web/src/render/character/poc-dervish.ts");
+const { assemble } = await import("../../apps/web/src/render/character/assemble.ts");
+/**
+ * @param {import("../../apps/web/src/render/character/poc-dervish.ts").PocViewId} view
+ * @param {import("../../apps/web/src/render/character/poc-dervish.ts").PocPoseId} pose
+ */
+const pocGroups = (view, pose) => assemble(DERVISH_POC, view, pose);
 
 const out = process.argv[2] ?? "docs/art/character-2/poc/design";
 mkdirSync(out, { recursive: true });
@@ -240,7 +246,7 @@ const foe = palette(TEAM.foe);
   const cells = [];
   for (const team of [ally, foe]) {
     for (const view of POC_VIEWS)
-      cells.push({ groups: dervishPoc(view, "stand"), tones: team, label: view });
+      cells.push({ groups: pocGroups(view, "stand"), tones: team, label: view });
   }
   files.push(
     sheet("views", cells, {
@@ -259,10 +265,10 @@ const foe = palette(TEAM.foe);
   const px = BAKE_PX * 2.4;
   /** @type {Cell[]} */
   const cells = [
-    ...POC_POSES.map((p) => ({ groups: dervishPoc("front", p), tones: ally, label: `front ${p}` })),
-    { groups: dervishPoc("side", "walk-a"), tones: ally, label: "side walk-a" },
-    { groups: dervishPoc("side", "cast"), tones: ally, label: "side cast" },
-    { groups: dervishPoc("rear", "cast"), tones: ally, label: "rear cast" },
+    ...POC_POSES.map((p) => ({ groups: pocGroups("front", p), tones: ally, label: `front ${p}` })),
+    { groups: pocGroups("side", "walk-a"), tones: ally, label: "side walk-a" },
+    { groups: pocGroups("side", "cast"), tones: ally, label: "side cast" },
+    { groups: pocGroups("rear", "cast"), tones: ally, label: "rear cast" },
   ];
   files.push(sheet("poses", cells, { px, cols: 7, cellW: 112, cellH: 190, background: "#1b1d22" }));
 }
@@ -273,13 +279,13 @@ const foe = palette(TEAM.foe);
   /** @type {Cell[]} */
   const cells = [
     ...POC_VIEWS.map((v) => ({
-      groups: dervishPoc(v, "stand"),
+      groups: pocGroups(v, "stand"),
       tones: ally,
       mode: "silhouette",
       label: v,
     })),
-    { groups: dervishPoc("front", "cast"), tones: ally, mode: "silhouette", label: "front cast" },
-    { groups: dervishPoc("side", "walk-a"), tones: ally, mode: "silhouette", label: "side walk-a" },
+    { groups: pocGroups("front", "cast"), tones: ally, mode: "silhouette", label: "front cast" },
+    { groups: pocGroups("side", "walk-a"), tones: ally, mode: "silhouette", label: "side walk-a" },
   ];
   files.push(
     sheet("silhouette", cells, { px, cols: 5, cellW: 120, cellH: 190, background: "#f2f2f2" }),
@@ -295,7 +301,7 @@ const foe = palette(TEAM.foe);
     for (const team of [ally, foe]) {
       for (const view of POC_VIEWS) {
         for (const pose of ["stand", "walk-a", "cast"])
-          cells.push({ groups: dervishPoc(view, pose), tones: team, floor });
+          cells.push({ groups: pocGroups(view, pose), tones: team, floor });
       }
     }
   }
@@ -320,10 +326,10 @@ const foe = palette(TEAM.foe);
   const px = BAKE_PX;
   /** @type {Cell[]} */
   const cells = [
-    { groups: dervishPoc("front", "stand"), tones: ally },
-    { groups: dervishPoc("front", "cast"), tones: ally },
-    { groups: dervishPoc("side", "stand"), tones: ally },
-    { groups: dervishPoc("side", "cast"), tones: ally },
+    { groups: pocGroups("front", "stand"), tones: ally },
+    { groups: pocGroups("front", "cast"), tones: ally },
+    { groups: pocGroups("side", "stand"), tones: ally },
+    { groups: pocGroups("side", "cast"), tones: ally },
   ];
   const cols = cells.length;
   const W = cols * (FRAME.w + 8);
@@ -359,7 +365,7 @@ console.log("| View | Pose | Width px | Height px | Left | Right | Top | Fits 44
 console.log("| --- | --- | --- | --- | --- | --- | --- | --- |");
 for (const view of POC_VIEWS) {
   for (const pose of POC_POSES) {
-    const b = groupsBounds(dervishPoc(view, pose));
+    const b = groupsBounds(pocGroups(view, pose));
     const left = Math.floor(FRAME.w / 2 + b.minX * BAKE_PX);
     const right = Math.ceil(FRAME.w / 2 + b.maxX * BAKE_PX);
     const top = Math.floor(FRAME.feetY - b.maxY * BAKE_PX);

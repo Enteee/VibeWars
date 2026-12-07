@@ -13,20 +13,27 @@
  * right hand with its crescent floating over the hood, pointing the way
  * the figure faces.
  *
- * The three views are authored one by one; a direction system that
- * derives all 16 headings is #4916. Nothing here is wired into a match.
+ * Since #4913 the figure is a `CharacterDefinition` (`definition.ts`):
+ * components on the body's anchors, each authored as the camera sees it
+ * in the three drawn views at rest, and poses that move anchors and
+ * transform components. `assemble` draws it in a view and pose. The
+ * views are authored one by one; a direction system that derives all
+ * 16 headings is #4916. Nothing here is wired into a match.
  */
 import { project, ringArc } from "../camera.js";
-import { type ShapeGroup, type ToneId, type VectorShape, discPath, mapGroup } from "./geometry.js";
+import type { AttachmentDefinition } from "./anchors.js";
 import {
-  ellipsePath,
-  mirrorX,
-  path,
-  rotatePath,
-  scalePath,
-  translatePath,
-  type PathCommand,
-} from "../vector/path.js";
+  defineCharacter,
+  type CharacterComponent,
+  type CharacterDefinition,
+  type CharacterPoseDefinition,
+  type GeometryShape,
+  type MaterialDefinition,
+  type VectorGeometry,
+} from "./definition.js";
+import { type MaterialRef, type ToneId, discPath } from "./geometry.js";
+import type { Transform } from "./transform.js";
+import { ellipsePath, mirrorX, path, translatePath, type PathCommand } from "../vector/path.js";
 
 export type PocViewId = "front" | "side" | "rear";
 export type PocPoseId = "stand" | "walk-a" | "walk-b" | "cast";
@@ -65,48 +72,69 @@ export const DERVISH_MEASURE = {
   bladeY: 2.93,
 } as const;
 
+/** How a pose moves the figure; `pose()` turns it into anchors and transforms. */
 interface Pose {
   /** Whole-figure rise, the walk's bob. */
   readonly bob: number;
   /** Hem shift at the bottom, the walk's sway (waist stays). */
   readonly sway: number;
-  /** Swing of the free arm about its shoulder, degrees, forward positive. */
+  /** Swing of the arms about their shoulders, degrees, forward positive. */
   readonly swing: number;
   /** The scythe's tilt about the hand, degrees, blade outward positive. */
   readonly tilt: number;
   /** The scythe hand's rise, the cast. */
   readonly raise: number;
-  /** The free hand is held out, palm up, with a cast light. */
-  readonly casting: boolean;
   /** Hem flare, the cast's robe catching the turn. */
   readonly flare: number;
 }
 
 const POSES: Readonly<Record<PocPoseId, Pose>> = {
-  stand: { bob: 0, sway: 0, swing: 0, tilt: 0, raise: 0, casting: false, flare: 1 },
-  "walk-a": { bob: 0.04, sway: 0.08, swing: 8, tilt: 6, raise: 0, casting: false, flare: 1 },
-  "walk-b": { bob: 0.04, sway: -0.08, swing: -8, tilt: -6, raise: 0, casting: false, flare: 1 },
-  cast: { bob: 0, sway: 0, swing: 0, tilt: 14, raise: 0.28, casting: true, flare: 1.06 },
+  stand: { bob: 0, sway: 0, swing: 0, tilt: 0, raise: 0, flare: 1 },
+  "walk-a": { bob: 0.04, sway: 0.08, swing: 8, tilt: 6, raise: 0, flare: 1 },
+  "walk-b": { bob: 0.04, sway: -0.08, swing: -8, tilt: -6, raise: 0, flare: 1 },
+  cast: { bob: 0, sway: 0, swing: 0, tilt: 14, raise: 0.28, flare: 1.06 },
 };
 
 // ------------------------------------------------------------------ helpers
 
-type Fill = NonNullable<VectorShape["fill"]>;
+const MATERIALS = new Map<string, MaterialDefinition>();
 
-const cloth = (tone: ToneId, shade?: number): Fill =>
+/** The material's id, registering it the first time it is used. */
+function material(ref: MaterialRef): string {
+  const id = [
+    ref.material,
+    ref.tone,
+    ...(ref.shade === undefined ? [] : [`shade-${String(ref.shade)}`]),
+    ...(ref.alpha === undefined ? [] : [`alpha-${String(ref.alpha)}`]),
+  ].join("-");
+  MATERIALS.set(id, { id, ...ref });
+  return id;
+}
+
+const cloth = (tone: ToneId, shade?: number): MaterialRef =>
   shade === undefined ? { material: "cloth", tone } : { material: "cloth", tone, shade };
-const fold = (alpha: number): Fill => ({ material: "flat", tone: "ink", alpha });
-const ridge = (alpha: number): Fill => ({ material: "flat", tone: "light", alpha });
-const flat = (tone: ToneId, alpha?: number): Fill =>
+const fold = (alpha: number): MaterialRef => ({ material: "flat", tone: "ink", alpha });
+const ridge = (alpha: number): MaterialRef => ({ material: "flat", tone: "light", alpha });
+const flat = (tone: ToneId, alpha?: number): MaterialRef =>
   alpha === undefined ? { material: "flat", tone } : { material: "flat", tone, alpha };
 
 function shape(
   id: string,
   p: readonly PathCommand[],
-  fill: NonNullable<Fill>,
+  fill: MaterialRef,
   depth: number,
-): VectorShape {
-  return { id, path: p, fill, depth };
+): GeometryShape {
+  return { id, path: p, material: material(fill), depth };
+}
+
+/** The shapes moved by (`dx`, `dy`). */
+function moved(shapes: readonly GeometryShape[], dx: number, dy: number): GeometryShape[] {
+  return shapes.map((s) => ({ ...s, path: translatePath(s.path, dx, dy) }));
+}
+
+/** The rear view of front-authored shapes: the same camera, the figure turned round. */
+function rear(shapes: readonly GeometryShape[]): GeometryShape[] {
+  return shapes.map((s) => ({ ...s, path: mirrorX(s.path) }));
 }
 
 /**
@@ -147,36 +175,6 @@ function sliver(
     .quad(mx + width / 4, my, x0, y0)
     .close()
     .done();
-}
-
-/**
- * The sway of the hem: the bottom moves by `sway`, the waist stays.
- * Everything below the ground is the hem's near half, and moves whole.
- */
-function swayed(p: readonly PathCommand[], sway: number, waistY: number): PathCommand[] {
-  if (sway === 0) return p.slice();
-  return p.map((c) => {
-    const k = (y: number): number => sway * Math.min(1, Math.max(0, 1 - y / waistY));
-    switch (c.op) {
-      case "move":
-      case "line":
-        return { op: c.op, x: c.x + k(c.y), y: c.y };
-      case "quad":
-        return { op: "quad", cx: c.cx + k(c.cy), cy: c.cy, x: c.x + k(c.y), y: c.y };
-      case "cubic":
-        return {
-          op: "cubic",
-          c1x: c.c1x + k(c.c1y),
-          c1y: c.c1y,
-          c2x: c.c2x + k(c.c2y),
-          c2y: c.c2y,
-          x: c.x + k(c.y),
-          y: c.y,
-        };
-      case "close":
-        return c;
-    }
-  });
 }
 
 /** Paths, and the cubics of a `ringArc`, as one path. */
@@ -391,9 +389,6 @@ const HOOD_BASE = { z: 1.74, r: 0.5 } as const;
  */
 const FACE_DROP = -project({ x: 0, y: 0.36, z: 0 }).y;
 
-/** How far the side view's near arm drops: it hangs `0.4` towards the camera. */
-const NEAR_ARM = -project({ x: 0, y: 0.4, z: 0 }).y;
-
 /** The cowl's peak: leaning back, so above the axis on screen. */
 const PEAK = project({ x: 0.02, y: -0.2, z: DERVISH_MEASURE.peakY - 0.06 });
 
@@ -404,10 +399,10 @@ const PEAK = project({ x: 0.02, y: -0.2, z: DERVISH_MEASURE.peakY - 0.06 });
  * the front, with a scalloped edge, an accent hem band, four folds and
  * two ridges. Shared by the front and rear views.
  */
-function skirt(pose: Pose, back: boolean): ShapeGroup {
+function skirt(): GeometryShape[] {
   const { waistY } = DERVISH_MEASURE;
   const low = HEM_Z + 0.12;
-  const shapes: VectorShape[] = [
+  return [
     shape("bell", bellPath(), cloth("team"), 0),
     shape("hem-band", bandPath(), cloth("accent"), 1),
     // Folds hang from the waist and splay to the hem.
@@ -419,17 +414,12 @@ function skirt(pose: Pose, back: boolean): ShapeGroup {
     shape("ridge-c", skirtSliver(0.04, waistY - 0.06, 0.2, low, 0.05, 0.0), ridge(0.14), 3),
     shape("rim", bellRimPath(), ridge(0.28), 4),
   ];
-  const flared = shapes.map((s) => ({
-    ...s,
-    path: swayed(scalePath(s.path, pose.flare, 1), pose.sway, waistY),
-  }));
-  return { id: back ? "skirt-back" : "skirt", shapes: flared, depth: 1 };
 }
 
-/** The torso: team cloth from the waist to sloping shoulders, with the belt. */
-function torso(pose: Pose): ShapeGroup {
+/** The torso: team cloth from the waist to sloping shoulders. */
+function torso(): GeometryShape[] {
   const { waistY, shoulder, shoulderY } = DERVISH_MEASURE;
-  const shapes = [
+  return [
     shape("body", torsoPath(shoulder, shoulder), cloth("team"), 0),
     shape(
       "chest-ridge",
@@ -443,20 +433,14 @@ function torso(pose: Pose): ShapeGroup {
       fold(0.18),
       1,
     ),
-    shape("belt", beltPath(), { material: "leather", tone: "leather" }, 2),
   ];
-  return {
-    id: "torso",
-    shapes: shapes.map((s) => ({ ...s, path: translatePath(s.path, 0, pose.bob) })),
-    depth: 2,
-  };
 }
 
 /**
  * The sash: an accent band from the left shoulder to the right hip,
  * lying on the chest, so it bends down with the torso's front. Front only.
  */
-function sash(pose: Pose): ShapeGroup {
+function sash(): GeometryShape[] {
   const { waistY } = DERVISH_MEASURE;
   const at = (x: number, z: number): { readonly x: number; readonly y: number } =>
     onFront(x, z, chestRadius(z));
@@ -470,23 +454,18 @@ function sash(pose: Pose): ShapeGroup {
     .cubic(cd1.x, cd1.y, cd2.x, cd2.y, d.x, d.y)
     .close()
     .done();
-  const shapes = [
+  return [
     shape("band", band, cloth("accent"), 0),
     shape("band-shade", chestSliver(0.36, 1.68, -0.26, waistY + 0.04, 0.05, 0.02), fold(0.22), 1),
   ];
-  return {
-    id: "sash",
-    shapes: shapes.map((s) => ({ ...s, path: translatePath(s.path, 0, pose.bob) })),
-    depth: 3,
-  };
 }
 
 /**
  * An arm at the figure's side: a wide sleeve to the elbow, a bare
  * forearm, a leather bracer at the wrist, the hand. Authored for the
- * screen-left side; `mirrorX` gives the other.
+ * screen-left side; a mirroring transform gives the other.
  */
-function armDown(swing: number): VectorShape[] {
+function armDown(): GeometryShape[] {
   // The sleeve's open end is a ring round the arm, its near half dipping.
   const sleeve = join(
     path().move(-0.56, 1.66).cubic(-0.72, 1.6, -0.86, 1.42, -0.92, 1.24).done(),
@@ -502,18 +481,17 @@ function armDown(swing: number): VectorShape[] {
     .close()
     .done();
   const bracer = cuff(-0.74, 1.12, 1.02, 0.1);
-  const parts = [
+  return [
     shape("sleeve", sleeve, cloth("cloth"), 0),
     shape("sleeve-fold", sliver(-0.62, 1.6, -0.84, 1.3, 0.05, -0.03), fold(0.22), 1),
     shape("forearm", forearm, { material: "skin", tone: "skin" }, 2),
     shape("bracer", bracer, { material: "leather", tone: "leather" }, 3),
     shape("hand", discPath(-0.72, 0.92, 0.1), { material: "skin", tone: "skin" }, 4),
   ];
-  return parts.map((s) => ({ ...s, path: rotatePath(s.path, swing, -0.56, 1.66) }));
 }
 
 /** The free arm held out, palm up, with the cast's light. Screen-right side. */
-function armCasting(): VectorShape[] {
+function armCasting(): GeometryShape[] {
   const sleeve = path()
     .move(0.5, 1.68)
     .cubic(0.66, 1.62, 0.8, 1.5, 0.86, 1.34)
@@ -544,16 +522,11 @@ function armCasting(): VectorShape[] {
 }
 
 /** The cast's light over the open palm: no outline, it is not cloth. */
-function castLight(x: number, y: number): ShapeGroup {
-  return {
-    id: "cast-light",
-    depth: 9,
-    outlined: false,
-    shapes: [
-      shape("glow", discPath(x, y, 0.22), flat("light", 0.35), 0),
-      shape("core", discPath(x, y, 0.11), flat("light", 0.8), 1),
-    ],
-  };
+function castLight(x: number, y: number): GeometryShape[] {
+  return [
+    shape("glow", discPath(x, y, 0.22), flat("light", 0.35), 0),
+    shape("core", discPath(x, y, 0.11), flat("light", 0.8), 1),
+  ];
 }
 
 /**
@@ -562,7 +535,7 @@ function castLight(x: number, y: number): ShapeGroup {
  * draping to the shoulders as a pointed mantle. `back` is the rear view:
  * no opening, a seam down the back.
  */
-function hood(pose: Pose, back: boolean): ShapeGroup {
+function hood(back: boolean): GeometryShape[] {
   const { shoulderY } = DERVISH_MEASURE;
   const { z, r } = HOOD_BASE;
   // The base is the near half of the ring it sits in; the crown, seen
@@ -592,7 +565,7 @@ function hood(pose: Pose, back: boolean): ShapeGroup {
     .cubic(0.1, 1.72, -0.1, 1.72, -0.3, 1.78)
     .close()
     .done();
-  const shapes: VectorShape[] = [
+  const shapes: GeometryShape[] = [
     shape("mantle", mantlePath(), cloth("cloth"), 0),
     shape(
       "mantle-fold",
@@ -650,18 +623,14 @@ function hood(pose: Pose, back: boolean): ShapeGroup {
       ),
     );
   }
-  return {
-    id: "hood",
-    shapes: shapes.map((s) => ({ ...s, path: translatePath(s.path, 0, pose.bob) })),
-    depth: 6,
-  };
+  return shapes;
 }
 
 /** The cape's hem ring, and how far its two scallops hang. */
 const CAPE_HEM = { r: 0.72, z: 0.4, sag: 0.05 } as const;
 
 /** The short cape: behind the body in the front view, over it in the rear. */
-function cape(pose: Pose, back: boolean): ShapeGroup {
+function cape(back: boolean): GeometryShape[] {
   const { shoulderY } = DERVISH_MEASURE;
   const { r, z, sag } = CAPE_HEM;
   // The hem is the near half of a ring: from behind, nearest the camera.
@@ -677,7 +646,7 @@ function cape(pose: Pose, back: boolean): ShapeGroup {
       .done(),
     CLOSE,
   );
-  const shapes: VectorShape[] = [shape("cloak", cloak, cloth("team", 0.88), 0)];
+  const shapes: GeometryShape[] = [shape("cloak", cloak, cloth("team", 0.88), 0)];
   if (back) {
     // Folds run down the cape to its hem, bending with the back.
     const hemAt = (x: number): number => onFront(x, z + 0.06, r).y;
@@ -717,23 +686,16 @@ function cape(pose: Pose, back: boolean): ShapeGroup {
       ),
     );
   }
-  return {
-    id: "cape",
-    shapes: shapes.map((s) => ({
-      ...s,
-      path: swayed(translatePath(s.path, 0, pose.bob), pose.sway * 0.6, 1.6),
-    })),
-    depth: back ? 4 : 0,
-  };
+  return shapes;
 }
 
 /**
  * The scythe, upright in the right hand (screen left in the front view):
  * a leaning shaft with a leather grip and a steel ferrule, the crescent
  * sweeping across above the hood. Authored about the hand at
- * (-0.72, 0.92); the pose lifts and tilts it there.
+ * (-0.72, 0.92), the weapon grip; the pose lifts and tilts it there.
  */
-function scythe(pose: Pose): ShapeGroup {
+function scythe(): GeometryShape[] {
   const shaft = path()
     .move(-0.9, 0.46)
     .line(-0.82, 0.46)
@@ -774,22 +736,17 @@ function scythe(pose: Pose): ShapeGroup {
     [-0.4, -0.1, 2.82],
     [-0.56, 0, 2.7],
   ]);
-  const shapes = [
+  return [
     shape("shaft", shaft, { material: "wood", tone: "wood" }, 0),
     shape("grip", grip, { material: "leather", tone: "leather" }, 1),
     shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2),
     shape("blade", blade, { material: "metal", tone: "steel" }, 3),
     shape("edge", edge, ridge(0.55), 4),
   ];
-  const held = shapes.map((s) => ({
-    ...s,
-    path: translatePath(rotatePath(s.path, -pose.tilt, -0.72, 0.92), 0, pose.bob + pose.raise),
-  }));
-  return { id: "scythe", shapes: held, depth: 8 };
 }
 
 /** The scythe arm raised for the cast: the sleeve follows the hand up. */
-function armRaised(raise: number): VectorShape[] {
+function armRaised(raise: number): GeometryShape[] {
   const sleeve = path()
     .move(-0.56, 1.66)
     .cubic(-0.76, 1.66, -0.94, 1.56, -1.0, 1.4)
@@ -813,40 +770,20 @@ function armRaised(raise: number): VectorShape[] {
   ];
 }
 
-function frontOrRear(pose: Pose, back: boolean): ShapeGroup[] {
-  const groups: ShapeGroup[] = [cape(pose, back), skirt(pose, back), torso(pose)];
-  if (!back) groups.push(sash(pose));
-  // The scythe hand: screen left when facing us, screen right from behind.
-  const weaponArm = pose.casting ? armRaised(pose.raise) : armDown(-pose.swing);
-  const free: VectorShape[] = pose.casting
-    ? armCasting()
-    : armDown(pose.swing).map((s) => ({ ...s, path: mirrorX(s.path) }));
-  const arms: ShapeGroup = {
-    id: "arms",
-    depth: 5,
-    shapes: [...weaponArm, ...free.map((s) => ({ ...s, id: `${s.id}-free` }))].map((s) => ({
-      ...s,
-      path: translatePath(s.path, 0, pose.bob),
-    })),
-  };
-  groups.push(arms, hood(pose, back), scythe(pose));
-  if (pose.casting) groups.push(castLight(0.36, 1.6 + pose.bob));
-  const oriented = back ? groups.map((g) => mapGroup(g, mirrorX)) : groups;
-  return oriented;
-}
-
 // --------------------------------------------------------------------- side
+
+/** How far the side view's near arm drops: it hangs `0.4` towards the camera. */
+const NEAR_ARM = -project({ x: 0, y: 0.4, z: 0 }).y;
 
 /**
  * The side view, facing screen right: the cape hangs at the back, the
  * cowl's peak leans back and the face shows in profile at the front of
  * the opening, the scythe is in the near hand in front of the hip with
- * its crescent sweeping forward, the way the figure faces.
+ * its crescent sweeping forward, the way the figure faces. Rest shapes
+ * per component.
  */
-function side(pose: Pose): ShapeGroup[] {
-  const { waistY, shoulderY } = DERVISH_MEASURE;
-  const low = HEM_Z + 0.12;
-  const bob = pose.bob;
+function sideCape(): GeometryShape[] {
+  const { shoulderY } = DERVISH_MEASURE;
   // The cape's hem is a ring round the back: only its near half shows.
   const capeBack = nearAngle(-0.4, 0.92);
   const cloak = join(
@@ -860,6 +797,40 @@ function side(pose: Pose): ShapeGroup[] {
       .done(),
     CLOSE,
   );
+  return [
+    shape("cloak", cloak, cloth("team", 0.88), 0),
+    shape("cape-fold", sliver(-0.3, shoulderY - 0.1, -0.7, 0.4, 0.08, -0.04), fold(0.22), 1),
+  ];
+}
+
+function sideSkirt(): GeometryShape[] {
+  const { waistY } = DERVISH_MEASURE;
+  const low = HEM_Z + 0.12;
+  return [
+    shape("bell", bellPath(), cloth("team"), 0),
+    shape("hem-band", bandPath(), cloth("accent"), 1),
+    shape("fold-a", skirtSliver(-0.14, waistY - 0.02, -0.46, low, 0.09, -0.04), fold(0.2), 2),
+    shape("fold-b", skirtSliver(-0.3, waistY - 0.04, -0.74, low, 0.08, -0.05), fold(0.26), 2),
+    shape("fold-c", skirtSliver(0.26, waistY - 0.04, 0.68, low, 0.08, 0.04), fold(0.2), 2),
+    shape("ridge", skirtSliver(-0.22, waistY - 0.06, -0.6, low, 0.05, -0.03), ridge(0.18), 3),
+    shape("rim", bellRimPath(), ridge(0.28), 4),
+  ];
+}
+
+function sideTorso(): GeometryShape[] {
+  const { waistY, shoulderY } = DERVISH_MEASURE;
+  return [
+    shape("body", torsoPath(0.6, 0.56), cloth("team"), 0),
+    shape(
+      "chest-ridge",
+      chestSliver(-0.2, shoulderY - 0.12, -0.28, waistY + 0.12, 0.1, -0.04),
+      ridge(0.16),
+      1,
+    ),
+  ];
+}
+
+function sideHood(): GeometryShape[] {
   // The cowl in profile: the peak leans back (left), the opening faces right.
   const { z: baseZ } = HOOD_BASE;
   const dome = join(
@@ -885,6 +856,25 @@ function side(pose: Pose): ShapeGroup[] {
     .cubic(0.48, 1.92, 0.46, 1.82, 0.42, 1.76)
     .close()
     .done();
+  const brow = path()
+    .move(0.16, 1.9)
+    .cubic(0.26, 2.14, 0.4, 2.12, 0.46, 2.0)
+    .cubic(0.36, 2.0, 0.26, 1.96, 0.16, 1.9)
+    .close()
+    .done();
+  return [
+    shape("mantle", mantlePath(), cloth("cloth"), 0),
+    shape("dome", dome, cloth("cloth"), 1),
+    shape("peak-fold", sliver(-0.36, PEAK.y - 0.04, -0.5, 1.9, 0.06, -0.06), fold(0.22), 2),
+    shape("peak-ridge", sliver(-0.12, PEAK.y - 0.02, 0.1, 2.1, 0.07, 0.02), ridge(0.2), 2),
+    shape("opening", opening, flat("lining"), 3),
+    shape("face", face, { material: "skin", tone: "skin" }, 4),
+    shape("brow", brow, fold(0.5), 5),
+  ];
+}
+
+/** The near arm, on the camera's side of the body; `raise` lifts the forearm for the cast. */
+function sideArm(raise: number): GeometryShape[] {
   const sleeve = join(
     path().move(0.2, 1.68).cubic(0.36, 1.6, 0.46, 1.42, 0.5, 1.24).done(),
     ringArc(0.32, 1.24, 0.18, 0, Math.PI),
@@ -899,8 +889,19 @@ function side(pose: Pose): ShapeGroup[] {
     .close()
     .done();
   const bracer = cuff(0.315, 1.16, 1.02, 0.11);
-  const handX = 0.32;
-  const handY = 0.92;
+  const up = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, raise);
+  const shapes = [
+    shape("sleeve", sleeve, cloth("cloth"), 0),
+    shape("sleeve-fold", sliver(0.16, 1.62, 0.4, 1.32, 0.05, 0.03), fold(0.22), 1),
+    shape("forearm", up(forearm), { material: "skin", tone: "skin" }, 2),
+    shape("bracer", up(bracer), { material: "leather", tone: "leather" }, 3),
+    shape("hand", up(discPath(0.32, 0.92, 0.1)), { material: "skin", tone: "skin" }, 4),
+  ];
+  return moved(shapes, 0, -NEAR_ARM);
+}
+
+/** The scythe in the near hand, its crescent sweeping forward. */
+function sideScythe(): GeometryShape[] {
   const shaft = path()
     .move(0.24, 0.46)
     .line(0.32, 0.46)
@@ -941,171 +942,225 @@ function side(pose: Pose): ShapeGroup[] {
     [0.6, -0.18, 2.75],
     [0.4, 0, 2.72],
   ]);
-  const lift = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, bob);
-  // The near arm, and the scythe in it, hang on the camera's side of the body.
-  const near = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, bob - NEAR_ARM);
-  const swingArm = (p: readonly PathCommand[]): PathCommand[] =>
-    rotatePath(near(p), -pose.swing * 0.6, 0.2, 1.68 + bob - NEAR_ARM);
-  const weapon = (p: readonly PathCommand[]): PathCommand[] =>
-    translatePath(rotatePath(p, -pose.tilt, handX, handY), 0, bob - NEAR_ARM + pose.raise);
-  const castRaise = pose.casting ? pose.raise : 0;
-  const groups: ShapeGroup[] = [
-    {
-      id: "cape",
-      depth: 0,
-      shapes: [
-        shape("cloak", swayed(lift(cloak), -pose.sway * 0.8, 1.6), cloth("team", 0.88), 0),
-        shape(
-          "cape-fold",
-          swayed(
-            lift(sliver(-0.3, shoulderY - 0.1, -0.7, 0.4, 0.08, -0.04)),
-            -pose.sway * 0.8,
-            1.6,
-          ),
-          fold(0.22),
-          1,
-        ),
-      ],
-    },
-    {
-      id: "skirt",
-      depth: 1,
-      shapes: [
-        shape(
-          "bell",
-          swayed(scalePath(bellPath(), pose.flare, 1), pose.sway, waistY),
-          cloth("team"),
-          0,
-        ),
-        shape(
-          "hem-band",
-          swayed(scalePath(bandPath(), pose.flare, 1), pose.sway, waistY),
-          cloth("accent"),
-          1,
-        ),
-        shape(
-          "fold-a",
-          swayed(skirtSliver(-0.14, waistY - 0.02, -0.46, low, 0.09, -0.04), pose.sway, waistY),
-          fold(0.2),
-          2,
-        ),
-        shape(
-          "fold-b",
-          swayed(skirtSliver(-0.3, waistY - 0.04, -0.74, low, 0.08, -0.05), pose.sway, waistY),
-          fold(0.26),
-          2,
-        ),
-        shape(
-          "fold-c",
-          swayed(skirtSliver(0.26, waistY - 0.04, 0.68, low, 0.08, 0.04), pose.sway, waistY),
-          fold(0.2),
-          2,
-        ),
-        shape(
-          "ridge",
-          swayed(skirtSliver(-0.22, waistY - 0.06, -0.6, low, 0.05, -0.03), pose.sway, waistY),
-          ridge(0.18),
-          3,
-        ),
-        shape("rim", swayed(bellRimPath(), pose.sway, waistY), ridge(0.28), 4),
-      ],
-    },
-    {
-      id: "torso",
-      depth: 2,
-      shapes: [
-        shape("body", lift(torsoPath(0.6, 0.56)), cloth("team"), 0),
-        shape(
-          "chest-ridge",
-          lift(chestSliver(-0.2, shoulderY - 0.12, -0.28, waistY + 0.12, 0.1, -0.04)),
-          ridge(0.16),
-          1,
-        ),
-        shape("belt", lift(beltPath()), { material: "leather", tone: "leather" }, 2),
-      ],
-    },
-    {
-      id: "hood",
-      depth: 6,
-      shapes: [
-        shape("mantle", lift(mantlePath()), cloth("cloth"), 0),
-        shape("dome", lift(dome), cloth("cloth"), 1),
-        shape(
-          "peak-fold",
-          lift(sliver(-0.36, PEAK.y - 0.04, -0.5, 1.9, 0.06, -0.06)),
-          fold(0.22),
-          2,
-        ),
-        shape(
-          "peak-ridge",
-          lift(sliver(-0.12, PEAK.y - 0.02, 0.1, 2.1, 0.07, 0.02)),
-          ridge(0.2),
-          2,
-        ),
-        shape("opening", lift(opening), flat("lining"), 3),
-        shape("face", lift(face), { material: "skin", tone: "skin" }, 4),
-        shape(
-          "brow",
-          lift(
-            path()
-              .move(0.16, 1.9)
-              .cubic(0.26, 2.14, 0.4, 2.12, 0.46, 2.0)
-              .cubic(0.36, 2.0, 0.26, 1.96, 0.16, 1.9)
-              .close()
-              .done(),
-          ),
-          fold(0.5),
-          5,
-        ),
-      ],
-    },
-    {
-      id: "arms",
-      depth: 7,
-      shapes: [
-        shape("sleeve", swingArm(sleeve), cloth("cloth"), 0),
-        shape("sleeve-fold", swingArm(sliver(0.16, 1.62, 0.4, 1.32, 0.05, 0.03)), fold(0.22), 1),
-        shape(
-          "forearm",
-          swingArm(translatePath(forearm, 0, castRaise)),
-          { material: "skin", tone: "skin" },
-          2,
-        ),
-        shape(
-          "bracer",
-          swingArm(translatePath(bracer, 0, castRaise)),
-          { material: "leather", tone: "leather" },
-          3,
-        ),
-        shape(
-          "hand",
-          swingArm(discPath(handX, handY + castRaise, 0.1)),
-          { material: "skin", tone: "skin" },
-          4,
-        ),
-      ],
-    },
-    {
-      id: "scythe",
-      depth: 8,
-      shapes: [
-        shape("shaft", weapon(shaft), { material: "wood", tone: "wood" }, 0),
-        shape("grip", weapon(grip), { material: "leather", tone: "leather" }, 1),
-        shape("ferrule", weapon(ferrule), { material: "metal", tone: "steel" }, 2),
-        shape("blade", weapon(blade), { material: "metal", tone: "steel" }, 3),
-        shape("edge", weapon(edge), ridge(0.55), 4),
-      ],
-    },
+  const shapes = [
+    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0),
+    shape("grip", grip, { material: "leather", tone: "leather" }, 1),
+    shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2),
+    shape("blade", blade, { material: "metal", tone: "steel" }, 3),
+    shape("edge", edge, ridge(0.55), 4),
   ];
-  if (pose.casting) groups.push(castLight(0.72, 1.28 + bob - NEAR_ARM));
-  return groups;
+  return moved(shapes, 0, -NEAR_ARM);
 }
 
-// ------------------------------------------------------------------- export
+// --------------------------------------------------------------- definition
 
-/** The PoC Dervish in one view and pose, as groups in draw order. */
-export function dervishPoc(view: PocViewId, poseId: PocPoseId): ShapeGroup[] {
-  const pose = POSES[poseId];
-  const groups = view === "side" ? side(pose) : frontOrRear(pose, view === "rear");
-  return groups.slice().sort((a, b) => a.depth - b.depth);
+/**
+ * The body's anchors, `x` towards the figure's left. The scythe hand is
+ * its right, screen left when it faces the camera.
+ *
+ * The three views were drawn one by one, and they disagree about the
+ * hands by 0.4 units: the side holds the scythe forward of the hip, the
+ * rear is the front mirrored. The hands sit between them, 0.16 forward,
+ * exact from the front and within 1.3 px of the drawn hand in the other
+ * views' casts. #4916's direction geometry ends the disagreement.
+ */
+const ATTACHMENTS: readonly AttachmentDefinition[] = [
+  { anchor: "waist", at: { x: 0, y: 0, z: DERVISH_MEASURE.waistY } },
+  { anchor: "hip-l", at: { x: 0.3, y: 0, z: 0.9 } },
+  { anchor: "hip-r", at: { x: -0.3, y: 0, z: 0.9 } },
+  { anchor: "foot-l", at: { x: 0.24, y: 0, z: 0 } },
+  { anchor: "foot-r", at: { x: -0.24, y: 0, z: 0 } },
+  { anchor: "neck", at: { x: 0, y: 0, z: HOOD_BASE.z }, parent: "waist" },
+  { anchor: "head-centre", at: { x: 0, y: 0, z: 1.95 }, parent: "neck" },
+  { anchor: "back", at: { x: 0, y: -0.3, z: 1.6 }, parent: "neck" },
+  { anchor: "shoulder-l", at: { x: 0.56, y: 0, z: 1.66 }, parent: "neck" },
+  { anchor: "shoulder-r", at: { x: -0.56, y: 0, z: 1.66 }, parent: "neck" },
+  { anchor: "elbow-l", at: { x: 0.76, y: 0, z: 1.24 }, parent: "shoulder-l" },
+  { anchor: "elbow-r", at: { x: -0.76, y: 0, z: 1.24 }, parent: "shoulder-r" },
+  { anchor: "hand-l", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "elbow-l" },
+  { anchor: "hand-r", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "elbow-r" },
+  { anchor: "weapon-grip", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "hand-r" },
+];
+
+/** Front, side and rear geometry of a component authored for the front. */
+function turning(front: readonly GeometryShape[], side: readonly GeometryShape[]): VectorGeometry {
+  return { front, side, rear: rear(front) };
 }
+
+const WALKING: readonly PocPoseId[] = ["stand", "walk-a", "walk-b"];
+
+const COMPONENTS: readonly CharacterComponent[] = [
+  {
+    id: "cape",
+    slot: "cape",
+    geometry: { front: cape(false), side: sideCape(), rear: rear(cape(true)) },
+    material: material(cloth("team", 0.88)),
+    anchor: "back",
+    depth: 0,
+    layer: "rear-cape",
+    // From behind, the cape hangs over the body.
+    transform: { directional: { rear: { layer: "front-clothing" } } },
+  },
+  {
+    id: "robe",
+    slot: "robe",
+    geometry: turning(skirt(), sideSkirt()),
+    material: material(cloth("team")),
+    depth: 0,
+    // The bell is the Dervish's legs: under the torso, which hides its top.
+    layer: "legs",
+  },
+  {
+    id: "torso",
+    slot: "torso",
+    geometry: turning(torso(), sideTorso()),
+    material: material(cloth("team")),
+    anchor: "waist",
+    depth: 0,
+    layer: "torso",
+  },
+  {
+    id: "belt",
+    slot: "belt",
+    geometry: turning(
+      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0)],
+      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0)],
+    ),
+    material: material({ material: "leather", tone: "leather" }),
+    anchor: "waist",
+    depth: 1,
+    layer: "torso",
+  },
+  {
+    id: "sash",
+    slot: "sash",
+    geometry: { front: sash() },
+    material: material(cloth("accent")),
+    anchor: "neck",
+    depth: 0,
+    layer: "front-clothing",
+  },
+  {
+    id: "arm-r",
+    slot: "arms",
+    geometry: turning(armDown(), sideArm(0)),
+    material: material(cloth("cloth")),
+    anchor: "shoulder-r",
+    depth: 0,
+    layer: "arms",
+    visibility: { poses: WALKING },
+  },
+  {
+    // The same arm across the body's axis: on the left shoulder.
+    id: "arm-l",
+    slot: "arms",
+    geometry: { front: armDown(), rear: rear(armDown()) },
+    material: material(cloth("cloth")),
+    anchor: "shoulder-r",
+    depth: 0,
+    layer: "arms",
+    visibility: { poses: WALKING },
+    transform: { mirror: true },
+  },
+  {
+    id: "arm-r-cast",
+    slot: "arms",
+    geometry: turning(armRaised(POSES.cast.raise), sideArm(POSES.cast.raise)),
+    material: material(cloth("cloth")),
+    anchor: "shoulder-r",
+    depth: 0,
+    layer: "arms",
+    visibility: { poses: ["cast"] },
+  },
+  {
+    id: "arm-l-cast",
+    slot: "arms",
+    geometry: { front: armCasting(), rear: rear(armCasting()) },
+    material: material(cloth("cloth")),
+    anchor: "shoulder-l",
+    depth: 0,
+    layer: "arms",
+    visibility: { poses: ["cast"] },
+  },
+  {
+    id: "hood",
+    slot: "hood",
+    geometry: { front: hood(false), side: sideHood(), rear: rear(hood(true)) },
+    material: material(cloth("cloth")),
+    anchor: "neck",
+    depth: 0,
+    layer: "front-head-covering",
+    // In profile the near arm hangs over the mantle.
+    transform: { directional: { side: { layer: "front-clothing" } } },
+  },
+  {
+    id: "scythe",
+    slot: "main-weapon",
+    geometry: turning(scythe(), sideScythe()),
+    material: material({ material: "wood", tone: "wood" }),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  },
+  {
+    // The cast's light over the open palm: flat, so it draws no outline.
+    id: "cast-light",
+    slot: "decoration",
+    geometry: turning(castLight(0.36, 1.6), castLight(0.72, 1.28 - NEAR_ARM)),
+    material: material(flat("light", 0.8)),
+    anchor: "hand-l",
+    depth: 0,
+    layer: "foreground",
+    visibility: { poses: ["cast"] },
+  },
+];
+
+/**
+ * A pose as anchors and transforms. Rotations and sways are on screen:
+ * from behind they turn the other way, and from the side the arm swings
+ * less and the cape trails.
+ */
+function pose(id: PocPoseId): CharacterPoseDefinition {
+  const { bob, sway, swing, tilt, raise, flare } = POSES[id];
+  const { waistY } = DERVISH_MEASURE;
+  const arm: Transform = {
+    rotate: -swing,
+    directional: { rear: { rotate: swing }, side: { rotate: -swing * 0.6 } },
+  };
+  return {
+    id,
+    anchors: { waist: { x: 0, y: 0, z: bob }, "hand-r": { x: 0, y: 0, z: raise } },
+    transforms: {
+      robe: {
+        scale: { x: flare, y: 1 },
+        deform: { shear: sway, top: waistY },
+        directional: { rear: { deform: { shear: -sway, top: waistY } } },
+      },
+      cape: {
+        deform: { shear: sway * 0.6, top: 1.6 },
+        directional: {
+          rear: { deform: { shear: -sway * 0.6, top: 1.6 } },
+          side: { deform: { shear: -sway * 0.8, top: 1.6 } },
+        },
+      },
+      "arm-r": arm,
+      "arm-l": arm,
+      scythe: { rotate: -tilt, directional: { rear: { rotate: tilt } } },
+    },
+  };
+}
+
+/** The PoC Dervish as a character definition: `assemble` draws it in a view and pose. */
+export const DERVISH_POC: CharacterDefinition = defineCharacter({
+  id: "dervish-poc",
+  components: COMPONENTS,
+  materials: [...MATERIALS.values()],
+  attachments: ATTACHMENTS,
+  poses: POC_POSES.map(pose),
+  directions: [
+    { id: "front", heading: 0 },
+    { id: "side", heading: 90 },
+    { id: "rear", heading: 180 },
+  ],
+  palette: DERVISH_TONES,
+});
