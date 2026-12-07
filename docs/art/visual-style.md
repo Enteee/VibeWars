@@ -135,7 +135,7 @@ copy of any GW1 level, and it is render-only: play stays symmetric.
 
 The act's ground and wall / rock override the biome's; every other material of the map, its decks, stairs, paving, dressing and breakable walls, is tinted from them (#3618). A stone deck takes the act's own deck stone instead (#4799): volcanic and underworld their rock 30 % toward white, lighter than their floor; heavenly its rock 5 % darker, `#b0a58a`. Its stair treads stay in the act's stone, so a stair stands out from the deck.
 
-**Heavenly's decks are the exception to the lightest top (Q292).** Its cream floor bakes lighter than any stone top can, so on heavenly a stone deck is the darker plane on most biomes (lighter on snow and coast). It tells apart from the floor by at least 0.07 mean luminance, and its bright lip and darker face carry the height. This is the rule, not a stopgap: `ground-bake.test.ts` holds it on every heavenly biome.
+**Heavenly's decks are the exception to the lightest top (Q292).** Its cream floor bakes lighter than any stone top can, so on heavenly a stone deck is the darker plane on most biomes (lighter on snow and coast). It tells apart from the floor by at least 0.07 mean luminance, and its bright lip and darker face carry the height. This is the rule, not a stopgap: `ground-bake.test.ts` holds it on every heavenly biome. Lip > top > face holds here too, and on an Ascent terrace, whose grass lip is lifted off its earth top (#4963).
 
 - **Volcanic.** Basalt crust lit from below. Lava is the warm rim light; embers
   rise over the view as small, slow, flickering points, never larger than a
