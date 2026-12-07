@@ -3,7 +3,14 @@ import { describe, expect, it } from "vitest";
 import { VIEW_SQUASH } from "../camera.js";
 import { path, pathBounds, type PathCommand } from "../vector/path.js";
 import { assertClosed, groupsBounds, type ShapeGroup } from "./geometry.js";
-import { DERVISH_MEASURE, DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } from "./poc-dervish.js";
+import { assemble } from "./assemble.js";
+import {
+  DERVISH_MEASURE,
+  DERVISH_POC,
+  DERVISH_TONES,
+  POC_POSES,
+  POC_VIEWS,
+} from "./poc-dervish.js";
 import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
 import { drawCharacter, tint, type VectorContext } from "./vector-render.js";
 
@@ -119,7 +126,7 @@ describe("the PoC Dervish (#4912)", () => {
   it.each(POC_VIEWS.flatMap((view) => POC_POSES.map((pose) => [view, pose] as const)))(
     "%s %s closes every filled path and stands on its feet",
     (view, pose) => {
-      const groups = dervishPoc(view, pose);
+      const groups = assemble(DERVISH_POC, view, pose);
       expect(() => {
         assertClosed(groups);
       }).not.toThrow();
@@ -131,7 +138,7 @@ describe("the PoC Dervish (#4912)", () => {
 });
 
 describe("drawCharacter", () => {
-  const groups = dervishPoc("front", "cast");
+  const groups = assemble(DERVISH_POC, "front", "cast");
 
   it("draws the same calls twice: deterministic", () => {
     expect(render(groups, 21).calls).toEqual(render(groups, 21).calls);
@@ -219,7 +226,7 @@ describe("pocView and pocPose", () => {
   it("fits every view and pose in its frame at the bake's 21 px a radius", () => {
     for (const view of POC_VIEWS) {
       for (const pose of POC_POSES) {
-        const b = groupsBounds(dervishPoc(view, pose));
+        const b = groupsBounds(assemble(DERVISH_POC, view, pose));
         // The outline's 1 px rim outside the paths.
         expect(POC_FRAME.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
         expect(POC_FRAME.feetX + b.maxX * 21 + 1).toBeLessThanOrEqual(POC_FRAME.width);
@@ -259,7 +266,7 @@ function sampled(p: readonly PathCommand[]): { x: number; y: number }[] {
 describe("the PoC's camera (#4971)", () => {
   it("sees the hem from above in every view: its front dips hem × VIEW_SQUASH below its sides", () => {
     for (const view of POC_VIEWS) {
-      const skirt = dervishPoc(view, "stand").find((g) => g.id.startsWith("skirt"));
+      const skirt = assemble(DERVISH_POC, view, "stand").find((g) => g.id === "robe");
       const bell = skirt?.shapes.find((s) => s.id === "bell");
       expect(bell, view).toBeDefined();
       const points = sampled(bell?.path ?? []);

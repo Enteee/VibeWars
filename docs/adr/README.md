@@ -73,4 +73,5 @@ rewriting history.
 | [0065](0065-deterministic-trailer-capture.md) | The trailer capture is deterministic: seeded, stepped, no retries            |
 | [0066](0066-role-scoped-mcp.md)               | Role-scoped MCP servers go through a host proxy; the key never enters a jail |
 | [0067](0067-bundled-fonts.md)                 | Two bundled fonts: Alegreya Sans to read, Cinzel for identity                |
+| [0068](0068-authored-character-components.md) | Characters are authored vector components, assembled from a definition       |
 | [0069](0069-map-rendering-2.md)               | Map Rendering 2.0: four systems, art as a library of components              |

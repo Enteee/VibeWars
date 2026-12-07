@@ -53,11 +53,12 @@ import { STACK_HEADINGS, bucketFacing, type StackPose } from "../render/sprite-s
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { FOE_COLOUR, FRIEND_COLOUR } from "../render/colour-wheel.js";
 import type { ArenaScene } from "../render/arena-scene.js";
+import { assemble } from "../render/character/assemble.js";
 import {
+  DERVISH_POC,
   DERVISH_TONES,
   POC_POSES,
   POC_VIEWS,
-  dervishPoc,
 } from "../render/character/poc-dervish.js";
 import { POC_FRAME, pocPose, pocView } from "../render/character/poc-frames.js";
 import { drawCharacter, type VectorContext } from "../render/character/vector-render.js";
@@ -626,7 +627,7 @@ function bakePocDervish(scene: ArenaScene): void {
     const x = index * POC_FRAME.width;
     drawCharacter(
       context,
-      dervishPoc(view, pose),
+      assemble(DERVISH_POC, view, pose),
       { ...DERVISH_TONES, team: `#${side.toString(16).padStart(6, "0")}` },
       {
         feetX: x + POC_FRAME.feetX,
