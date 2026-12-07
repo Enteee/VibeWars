@@ -10,6 +10,7 @@
  */
 
 import type { Material } from "./material.js";
+import { darker, lighter, mixTone } from "./tones.js";
 
 /** Every material Map 2.0 draws. */
 export type MaterialId =
@@ -24,7 +25,76 @@ export type MaterialId =
   | "log-timber"
   | "shallow-water"
   | "lava-crust"
-  | "packed-snow";
+  | "packed-snow"
+  // Stone (#4927): each biome's floors, walls and deck stone, and the three Ascent acts'.
+  | "hall-flagstone"
+  | "hall-ashlar"
+  | "hall-deck-stone"
+  | "weathered-slab"
+  | "mossy-wall-stone"
+  | "sandstone-ashlar"
+  | "sandstone-deck"
+  | "basalt-crust"
+  | "basalt-wall"
+  | "basalt-deck"
+  | "frost-granite"
+  | "frosted-deck-stone"
+  | "bog-stone"
+  | "sea-rock"
+  | "shell-lime"
+  | "slate-floor"
+  | "slate-wall"
+  | "slate-deck"
+  | "act-basalt-floor"
+  | "act-basalt-deck"
+  | "underworld-slate"
+  | "underworld-wall"
+  | "underworld-deck"
+  | "heavenly-marble"
+  | "heavenly-wall"
+  | "heavenly-deck"
+  // Dirt: earth, sand, silt, ash and gravel.
+  | "hall-earth"
+  | "desert-sand"
+  | "desert-earth"
+  | "cinder-earth"
+  | "ash"
+  | "marsh-silt"
+  | "silt-earth"
+  | "wet-sand"
+  | "coast-earth"
+  | "cave-silt"
+  | "gravel"
+  | "mud"
+  | "leaf-litter"
+  // Grass: each biome's plant, olive and never nature's green.
+  | "moss-grass"
+  | "scrub"
+  | "ash-scrub"
+  | "frost-grass"
+  | "reed"
+  | "vine"
+  | "coast-olive"
+  | "lichen"
+  // Water and lava.
+  | "deep-water"
+  | "molten-lava"
+  | "ember-crust"
+  // Wood: each biome's timber, as planks and as logs.
+  | "oak-plank"
+  | "oak-log"
+  | "charred-plank"
+  | "charred-log"
+  | "frost-plank"
+  | "frost-log"
+  | "driftwood"
+  | "driftwood-log"
+  | "cave-plank"
+  | "cave-log"
+  // Snow and ice.
+  | "wind-frost"
+  | "river-ice"
+  | "slush";
 
 /** The tones every material shares: shadow, ink, moss and the biome's plants. */
 export const SHARED = {
@@ -65,6 +135,129 @@ const NO_WEAR: Material["wear"] = { cracks: 0, chips: 0, moss: 0, warm: 0, speck
 
 const MATTE: Material["lighting"] = { sheen: 0.3, rise: 1 };
 const STONE_LIGHT: Material["lighting"] = { sheen: 0.55, rise: 1 };
+
+// ---------------------------------------------------------------- the families' rules (#4927)
+// What each family is built of, written up in docs/art/map-2/materials.md.
+// A material below names its family, its tones and the few numbers that
+// make it itself; the rest is the family's.
+
+/** A stone's shades: the base, a lighter, a darker and a lightest, as the Jungle Ruins study dealt its slabs. */
+const dealt = (base: number): readonly number[] => [
+  base,
+  lighter(base, 0.07),
+  darker(base, 0.1),
+  lighter(base, 0.13),
+];
+/** A cover's shades: the base, its lighter patch and its darker mark. */
+const patched = (base: number, t = 0.1): readonly number[] => [
+  base,
+  lighter(base, t),
+  darker(base, 0.1),
+];
+
+type Over = Partial<Material>;
+/** Walls and dressed courses: a sharper lit edge than a floor's slabs. */
+const WALL_EDGE: Material["edge"] = { lit: 0.28, shade: 0.36, width: 1.3, lip: "front" };
+/** A deck's stone: larger, paler pieces and a lip all the way round, so its top reads raised (#4950). */
+const DECK_EDGE: Material["edge"] = { ...SLAB_EDGE, lip: "round" };
+const DECK_WEAR: Material["wear"] = { cracks: 0.15, chips: 0.2, moss: 0.1, warm: 0.1, specks: 0.5 };
+const WALL_WEAR: Material["wear"] = {
+  cracks: 0.25,
+  chips: 0.3,
+  moss: 0.15,
+  warm: 0.1,
+  specks: 0.5,
+};
+
+/** Stone: slabs or courses in several shades, dark seams, a lit north-west edge and a dark south-east one, cracks and chipped corners. */
+const stone = (base: number, over: Over = {}): Material => ({
+  family: "stone",
+  pattern: "slabs",
+  base,
+  secondary: dealt(base),
+  highlight: lighter(base, 0.4),
+  shadow: darker(base, 0.35),
+  seam: darker(base, 0.55),
+  face: darker(base, 0.4),
+  roughness: 0.08,
+  edge: SLAB_EDGE,
+  wear: STONE_WEAR,
+  detailScale: 1,
+  lighting: STONE_LIGHT,
+  ...over,
+});
+
+/** Dirt: low-contrast patches in two shades, trodden marks and pebbles, no seam; it laps softly over what it meets. */
+const dirt = (base: number, over: Over = {}): Material => ({
+  family: "dirt",
+  pattern: "trodden",
+  base,
+  secondary: patched(base, 0.08),
+  highlight: lighter(base, 0.12),
+  shadow: darker(base, 0.25),
+  seam: darker(base, 0.4),
+  face: darker(base, 0.3),
+  roughness: 0.06,
+  edge: SOFT_EDGE,
+  wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.5 },
+  detailScale: 1,
+  lighting: MATTE,
+  ...over,
+});
+
+/** Grass: olive patches with tufts, feathered edges, no seam. Never nature's green: a plant's hue sits near 70°. */
+const grass = (base: number, over: Over = {}): Material => ({
+  family: "grass",
+  pattern: "patches",
+  base,
+  secondary: patched(base, 0.12),
+  highlight: lighter(base, 0.2),
+  shadow: darker(base, 0.3),
+  seam: darker(base, 0.4),
+  face: darker(base, 0.3),
+  roughness: 0.05,
+  edge: SOFT_EDGE,
+  wear: NO_WEAR,
+  detailScale: 1,
+  lighting: MATTE,
+  ...over,
+});
+
+/** Wood: boards side by side with a dark seam, grain and a knot now and then, a lit top edge; logs are the darkest and warmest. */
+const wood = (base: number, board: "plank" | "log", over: Over = {}): Material => ({
+  family: "wood",
+  pattern: "logs",
+  base: board === "log" ? mixTone(base, SHARED.earth, 0.3) : base,
+  secondary: [base, lighter(base, 0.08), darker(base, 0.08)],
+  highlight: lighter(base, 0.3),
+  shadow: darker(base, 0.4),
+  seam: darker(base, 0.6),
+  face: darker(base, 0.4),
+  roughness: 0.06,
+  edge: board === "log" ? { lit: 0.24, shade: 0.3, width: 1.4, lip: "round" } : SLAB_EDGE,
+  wear: { cracks: 0.2, chips: 0.05, moss: 0.1, warm: 0, specks: 0.2 },
+  detailScale: board === "log" ? 1 : 0.8,
+  lighting: MATTE,
+  ...over,
+});
+
+/** Snow: pale patches that vary in light, never in umber, a sheen on the lit side; mid-grey, so friend blue keeps its contrast on it. */
+const snow = (base: number, over: Over = {}): Material => ({
+  family: "snow",
+  pattern: "patches",
+  base,
+  secondary: [base, lighter(base, 0.12), mixTone(base, 0x6c7a8a, 0.35)],
+  highlight: lighter(base, 0.3),
+  shadow: mixTone(base, 0x6c7a8a, 0.6),
+  seam: mixTone(base, 0x6c7a8a, 0.6),
+  face: mixTone(base, 0x4a5560, 0.5),
+  roughness: 0.04,
+  edge: SOFT_EDGE,
+  wear: NO_WEAR,
+  detailScale: 1.3,
+  lighting: { sheen: 0.4, rise: 1 },
+  ...over,
+});
 
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
@@ -252,4 +445,328 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.3,
     lighting: { sheen: 0.4, rise: 1 },
   },
+
+  // ---- Stone: a biome's floors, walls and deck stone (visual-style §1 tones).
+  /** The hall's floor: cold blue-grey flags, a crack in a third. */
+  "hall-flagstone": stone(0x26303f, { wear: { ...STONE_WEAR, moss: 0.1 } }),
+  "hall-ashlar": stone(0x4b5a70, { edge: WALL_EDGE, wear: WALL_WEAR, detailScale: 0.8 }),
+  "hall-deck-stone": stone(0xa0b2c7, { edge: DECK_EDGE, wear: DECK_WEAR, detailScale: 1.5 }),
+  /** The heights: larger weathered slabs, more broken than the hall's. */
+  "weathered-slab": stone(0x26303f, {
+    roughness: 0.1,
+    edge: { ...SLAB_EDGE, lit: 0.28, shade: 0.36 },
+    wear: { ...STONE_WEAR, cracks: 0.5, chips: 0.4 },
+    detailScale: 1.3,
+  }),
+  "mossy-wall-stone": stone(0x5b5f58, {
+    pattern: "fieldstone",
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, moss: 0.55 },
+    detailScale: 0.8,
+  }),
+  "sandstone-ashlar": stone(0x6e6252, {
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, warm: 0.2 },
+    detailScale: 0.9,
+  }),
+  "sandstone-deck": stone(0xc2b296, {
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, warm: 0.2 },
+    detailScale: 1.5,
+  }),
+  /** Basalt: tight dark plates, a breath warm, so lava on it is by far the hottest thing on the ground. */
+  "basalt-crust": stone(0x2b2421, {
+    secondary: [0x2b2421, 0x312824, 0x261f1c, 0x352b26],
+    seam: 0x15110f,
+    edge: { ...SLAB_EDGE, shade: 0.4 },
+    wear: { ...STONE_WEAR, cracks: 0.5, moss: 0, warm: 0.2 },
+    detailScale: 0.8,
+  }),
+  "basalt-wall": stone(0x4a4340, {
+    edge: { ...WALL_EDGE, shade: 0.42 },
+    wear: { ...WALL_WEAR, moss: 0 },
+    detailScale: 0.7,
+  }),
+  "basalt-deck": stone(0x8c827a, {
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, moss: 0 },
+    detailScale: 1.4,
+  }),
+  /** Snow's dressed stone: frost-split granite and a frosted deck, neutral greys. */
+  "frost-granite": stone(0x4d4a4a, {
+    pattern: "fieldstone",
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, cracks: 0.3, moss: 0 },
+    detailScale: 0.9,
+  }),
+  "frosted-deck-stone": stone(0x9ea4ab, {
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, moss: 0 },
+    detailScale: 1.5,
+    lighting: { sheen: 0.65, rise: 1 },
+  }),
+  "bog-stone": stone(0x54594f, {
+    pattern: "fieldstone",
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, moss: 0.35 },
+  }),
+  "sea-rock": stone(0x5b6770, {
+    pattern: "fieldstone",
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, moss: 0.05 },
+    detailScale: 0.9,
+  }),
+  "shell-lime": stone(0xa49c88, {
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, warm: 0.15 },
+    detailScale: 1.5,
+  }),
+  /** The cavern's slate: cold, close-jointed, its violet is a light and never a surface tone. */
+  "slate-floor": stone(0x232a33, {
+    wear: { ...STONE_WEAR, cracks: 0.45, moss: 0 },
+    detailScale: 0.9,
+  }),
+  "slate-wall": stone(0x4a5260, {
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, cracks: 0.4, moss: 0 },
+    detailScale: 0.8,
+  }),
+  "slate-deck": stone(0x8a909c, {
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, moss: 0 },
+    detailScale: 1.4,
+  }),
+  // The Heroes' Ascent's acts (visual-style §1b): each lays its ground, rock and deck stone over the biome's.
+  "act-basalt-floor": stone(0x2b2320, {
+    seam: 0x15110f,
+    wear: { ...STONE_WEAR, cracks: 0.5, moss: 0, warm: 0.2 },
+    detailScale: 0.8,
+  }),
+  "act-basalt-deck": stone(0x807b79, {
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, moss: 0 },
+    detailScale: 1.4,
+  }),
+  "underworld-slate": stone(0x1f2428, {
+    wear: { ...STONE_WEAR, cracks: 0.45, moss: 0 },
+    detailScale: 0.9,
+  }),
+  "underworld-wall": stone(0x38424a, {
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, moss: 0 },
+    detailScale: 0.8,
+  }),
+  "underworld-deck": stone(0x747b80, {
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, moss: 0 },
+    detailScale: 1.4,
+  }),
+  /** Heavenly: the one pale floor; its cream slabs keep a low spread so bodies still part from it. */
+  "heavenly-marble": stone(0xe8dfc8, {
+    secondary: [0xe8dfc8, 0xeee6d2, 0xe0d6bd, 0xf2ebd8],
+    highlight: 0xfbf6ea,
+    shadow: 0xb9ad92,
+    seam: 0xa8997e,
+    face: 0xb0a58a,
+    roughness: 0.05,
+    wear: { ...DECK_WEAR, moss: 0, warm: 0.05 },
+    detailScale: 1.5,
+  }),
+  "heavenly-wall": stone(0xb9ad92, {
+    edge: WALL_EDGE,
+    wear: { ...WALL_WEAR, moss: 0 },
+    detailScale: 0.9,
+  }),
+  /** Darker than its floor (Q292), the one deck that is; its lip is still the lightest line and its face the darkest. */
+  "heavenly-deck": stone(0xb0a58a, {
+    highlight: 0xfbf6ea,
+    face: 0x8a7f68,
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, moss: 0 },
+    detailScale: 1.5,
+  }),
+
+  // ---- Dirt: earth floors and paths, sand, silt, ash and gravel.
+  "hall-earth": dirt(0x5a4630),
+  /** Wind-rippled sand: patches, not trodden marks; cracked where it dried. */
+  "desert-sand": dirt(0x5e5441, {
+    pattern: "patches",
+    roughness: 0.05,
+    wear: { cracks: 0.35, chips: 0, moss: 0, warm: 0.1, specks: 0.6 },
+    detailScale: 1.2,
+  }),
+  "desert-earth": dirt(0x6e5a40, {
+    wear: { cracks: 0.2, chips: 0, moss: 0, warm: 0.1, specks: 0.5 },
+  }),
+  "cinder-earth": dirt(0x4a3426, {
+    wear: { cracks: 0.1, chips: 0, moss: 0, warm: 0.15, specks: 0.6 },
+  }),
+  ash: dirt(0x2a2724, {
+    pattern: "patches",
+    secondary: [0x2a2724, 0x45403a, 0x141210],
+    highlight: 0x6a645a,
+    shadow: 0x141210,
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.8 },
+  }),
+  /** Wet silt: a sheen on it, moss where it is still. */
+  "marsh-silt": dirt(0x2a3430, {
+    wear: { cracks: 0, chips: 0, moss: 0.25, warm: 0, specks: 0.3 },
+    lighting: { sheen: 0.5, rise: 1 },
+  }),
+  "silt-earth": dirt(0x4a4034, { wear: { cracks: 0, chips: 0, moss: 0.2, warm: 0, specks: 0.4 } }),
+  "wet-sand": dirt(0x7d7358, {
+    pattern: "patches",
+    roughness: 0.05,
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0.05, specks: 0.7 },
+    detailScale: 1.2,
+    lighting: { sheen: 0.45, rise: 1 },
+  }),
+  "coast-earth": dirt(0x5e5644),
+  "cave-silt": dirt(0x403428, { wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.4 } }),
+  gravel: dirt(0x585650, {
+    pattern: "patches",
+    secondary: [0x585650, 0x726e64, 0x4a4842],
+    highlight: 0xa09a8c,
+    shadow: 0x2c2a26,
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 1 },
+  }),
+  mud: dirt(0x33291f, {
+    secondary: [0x33291f, 0x4a3c2c, 0x1a1410],
+    highlight: 0x6a5a48,
+    shadow: 0x1a1410,
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.2 },
+    lighting: { sheen: 0.6, rise: 1 },
+  }),
+  "leaf-litter": dirt(0x33301c, {
+    pattern: "patches",
+    secondary: [0x33301c, 0x5a4a24, 0x201e13],
+    highlight: 0x8a6a30,
+    shadow: 0x1c1a10,
+    wear: { cracks: 0, chips: 0, moss: 0.2, warm: 0.3, specks: 0.4 },
+  }),
+
+  // ---- Grass: each biome's plant tone.
+  "moss-grass": grass(0x4f5e3c),
+  scrub: grass(0x6a6448, { wear: { ...NO_WEAR, warm: 0.2 } }),
+  "ash-scrub": grass(0x5a5444, { roughness: 0.04 }),
+  "frost-grass": grass(0x6a6a58, { lighting: { sheen: 0.4, rise: 1 } }),
+  reed: grass(0x5c5a3a, { wear: { ...NO_WEAR, warm: 0.2 }, detailScale: 1.4 }),
+  vine: grass(0x545a38, {
+    secondary: [0x545a38, 0x6e7644, 0x444a2f],
+    highlight: 0x6e7644,
+    shadow: 0x3b4128,
+  }),
+  "coast-olive": grass(0x6d6a3e, { wear: { ...NO_WEAR, warm: 0.1 } }),
+  lichen: grass(0x4f4a5c, { roughness: 0.04, detailScale: 0.6 }),
+
+  // ---- Water and lava: never graded, their tones shared by every biome.
+  /** Deep water: dark, still and opaque, its bands stepping down from the shore; the ford above it is `shallow-water`. */
+  "deep-water": {
+    family: "water",
+    pattern: "ripples",
+    base: SHARED.deep,
+    secondary: [SHARED.shallow, SHARED.mid, SHARED.deep],
+    highlight: SHARED.ripple,
+    shadow: 0x040c10,
+    seam: SHARED.wet,
+    face: 0x040c10,
+    roughness: 0.03,
+    edge: { lit: 0.2, shade: 0.3, width: 1.4, lip: "round" },
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.5 },
+    detailScale: 1,
+    lighting: { sheen: 0.6, rise: 0 },
+  },
+  /** Molten lava: a hot sheet under crust plates, the seams blazing (zone-look.ts's molten hues, visual-style §7 Lava). */
+  "molten-lava": {
+    family: "lava",
+    pattern: "slabs",
+    base: 0xb8401a,
+    secondary: [0xb8401a, 0xff5a1f, 0x8a2e12, 0xd9481c],
+    highlight: 0xffd23d,
+    shadow: 0x5a1c0a,
+    seam: 0xff5a1f,
+    face: 0x5a1c0a,
+    roughness: 0.08,
+    edge: { lit: 0.3, shade: 0.2, width: 1.2, lip: "front" },
+    wear: { cracks: 0.6, chips: 0, moss: 0, warm: 0.5, specks: 0.6 },
+    detailScale: 1.4,
+    lighting: { sheen: 0.8, rise: 0 },
+  },
+  /** Scorched ground: char with dying ember seams (zone-look.ts's scorched hues). */
+  "ember-crust": {
+    family: "lava",
+    pattern: "slabs",
+    base: 0x3a1a10,
+    secondary: [0x3a1a10, 0x45201a, 0x2c130c, 0x50251a],
+    highlight: 0xff8a3d,
+    shadow: 0x1a0c08,
+    seam: 0xb8401a,
+    face: 0x1a0c08,
+    roughness: 0.06,
+    edge: { lit: 0.14, shade: 0.3, width: 1.2, lip: "front" },
+    wear: { cracks: 0.35, chips: 0.1, moss: 0, warm: 0.3, specks: 0.3 },
+    detailScale: 1.2,
+    lighting: { sheen: 0.3, rise: 1 },
+  },
+
+  // ---- Wood: each biome's timber (BIOME_TONES' wood), as planks and as logs.
+  "oak-plank": wood(0x8a6a46, "plank"),
+  "oak-log": wood(0x8a6a46, "log"),
+  "charred-plank": wood(0x5e4632, "plank", {
+    wear: { cracks: 0.35, chips: 0.1, moss: 0, warm: 0.1, specks: 0.1 },
+  }),
+  "charred-log": wood(0x5e4632, "log", {
+    wear: { cracks: 0.35, chips: 0.1, moss: 0, warm: 0.1, specks: 0.1 },
+  }),
+  "frost-plank": wood(0x7a6248, "plank", { lighting: { sheen: 0.4, rise: 1 } }),
+  "frost-log": wood(0x7a6248, "log", { lighting: { sheen: 0.4, rise: 1 } }),
+  driftwood: wood(0x7a6a56, "plank", {
+    wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
+  }),
+  "driftwood-log": wood(0x7a6a56, "log", {
+    wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
+  }),
+  "cave-plank": wood(0x6a6052, "plank", {
+    wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },
+  }),
+  "cave-log": wood(0x6a6052, "log", {
+    wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },
+  }),
+
+  // ---- Snow and ice (`packed-snow` above is the drift).
+  /** Wind-scoured snow: paler and bluer than the drifts it patches (#4859). */
+  "wind-frost": snow(0xaebccb, {
+    secondary: [0xaebccb, 0xd0d9e2, 0x93a2b4],
+    highlight: 0xf4f7fa,
+    shadow: 0x8494a8,
+    roughness: 0.03,
+    detailScale: 1.6,
+  }),
+  /** River ice: cracked plates, mid-grey so friend blue holds on it, with a wet sheen (docs/art/3072-frozen-crossing.md). */
+  "river-ice": snow(0x7d8a8e, {
+    pattern: "slabs",
+    secondary: [0x7d8a8e, 0x8a959b, 0x6b777e, 0x86929a],
+    highlight: 0xf2f8fc,
+    shadow: 0x5a666c,
+    seam: 0x3a4248,
+    face: 0x4a5560,
+    roughness: 0.05,
+    edge: { lit: 0.18, shade: 0.12, width: 0.9, lip: "front" },
+    wear: { cracks: 0.6, chips: 0.1, moss: 0, warm: 0, specks: 0.4 },
+    detailScale: 1.6,
+    lighting: { sheen: 0.7, rise: 1 },
+  }),
+  /** Thaw slush: meltwater over dirty snow, grey-blue with a pale wet sheen and a little grit (SLUSH). */
+  slush: snow(0x6a6050, {
+    pattern: "trodden",
+    secondary: [0x6a6050, 0x87929a, 0x6b777e],
+    highlight: 0xf2f8fc,
+    shadow: 0x4a4238,
+    seam: 0x3a4248,
+    face: 0x4a4238,
+    roughness: 0.06,
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.6 },
+    detailScale: 1,
+    lighting: { sheen: 0.55, rise: 1 },
+  }),
 };

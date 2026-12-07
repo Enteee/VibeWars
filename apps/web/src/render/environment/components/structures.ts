@@ -341,7 +341,7 @@ export const ruinedWall = composite("ruined-wall", "structures", [
   wallTop,
 ]);
 
-/** Timber decking over `outline`: logs side by side across the span, each lit on its crest, ends dark. */
+/** Timber decking over `outline`: logs side by side across the span, as wide as the detail scale, each lit on its crest, ends dark. */
 export function timberTop(
   out: Placed[],
   outline: readonly Point[],
@@ -354,8 +354,8 @@ export function timberTop(
   const inner: Placed[] = [];
   const span = along ? box.right - box.left : box.bottom - box.top;
   const across = along ? box.bottom - box.top : box.right - box.left;
-  for (let at = 0; at < span; at += between(random, 9, 12)) {
-    const log = between(random, 8, 11);
+  for (let at = 0; at < span; at += between(random, 9, 12) * material.detailScale) {
+    const log = between(random, 8, 11) * material.detailScale;
     const tone =
       material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base;
     const rect = along
