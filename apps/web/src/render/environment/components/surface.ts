@@ -9,8 +9,10 @@ import { clip, fill, put, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
+  blobPoints,
   polygonPath,
   slabPoints,
+  smoothPath,
   type Point,
   type Random,
 } from "../../vector/path.js";
@@ -144,9 +146,25 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
         const w = widthAt(k);
         const reach = 0.5 + 0.35 * Math.sin(phase + (k * 2 * Math.PI) / 18);
         const r = w * reach * between(random, 0.45, 0.6);
+        // Laid along the edge, whichever way it runs.
+        const at = across[k]?.at ?? { x: 0, y: 0 };
+        const next = boundary[k + 1] ?? boundary[k - 1] ?? at;
+        const angle = Math.atan2(next.y - at.y, next.x - at.x);
+        const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
+        const lobe = blobPoints({ x: 0, y: 0 }, r * between(random, 1.3, 1.7), r, random, 9, 0.45);
         put(
           inner,
-          fill(blobPath(out_(k, 0), r * between(random, 1, 1.25), r, random, 9, 0.45), tone, 1),
+          fill(
+            smoothPath(
+              lobe.map(({ x, y }) => ({
+                x: at.x + x * cos - y * sin,
+                y: at.y + x * sin + y * cos,
+              })),
+              true,
+            ),
+            tone,
+            1,
+          ),
         );
       }
       for (let i = many(4); i > 0; i -= 1) {
