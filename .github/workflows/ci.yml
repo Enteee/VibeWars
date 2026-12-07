@@ -151,7 +151,13 @@ jobs:
           applies=false
           if [ "$EVENT" = pull_request ]; then
             git fetch --no-tags --depth=1 origin "$BASE_REF"
-            if git diff --name-only FETCH_HEAD HEAD | grep -qE '^(apps/web/src/render/|apps/web/package.json|apps/web/vite.config|packages/game-maps/|scripts/bench/|pnpm-lock.yaml|.github/workflows/ci.yml)'; then
+            changed=$(git diff --name-only FETCH_HEAD HEAD)
+            # The bench also drives the menus to reach a match (#4951 broke
+            # silently after #4939): the files whose selectors or flow it
+            # depends on. A new selector on another file means adding it here.
+            drives='^(apps/web/src/ui/(lobby-screen|team-lobby-screen|team-play|rail|menu-background)\.ts|apps/web/src/main\.ts|apps/web/src/i18n/en\.ts)$'
+            if echo "$changed" | grep -qE '^(apps/web/src/render/|apps/web/package.json|apps/web/vite.config|packages/game-maps/|scripts/bench/|pnpm-lock.yaml|.github/workflows/ci.yml)' ||
+              echo "$changed" | grep -qE "$drives"; then
               applies=true
             fi
           fi
