@@ -75,7 +75,7 @@ export function ringArc(
   // The tangent of the ring at `a`: d/da of `ringPoint`.
   const tangent = (a: number): Point => ({
     x: -r * Math.sin(a),
-    y: -r * Math.cos(a) * VIEW_SQUASH * HEIGHT_SCALE,
+    y: -r * Math.cos(a) * VIEW_SQUASH,
   });
   const out: PathCommand[] = [];
   for (let i = 0; i < pieces; i += 1) {

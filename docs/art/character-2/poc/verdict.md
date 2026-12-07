@@ -74,3 +74,9 @@ stays with #4918.
 
 The visible hood top does not change the badge finding: the badge
 still covers the head, as it did before.
+
+For the operator to judge on the sheet: from the high camera, the
+mantle and hood read much larger, because their tops now show. In the
+front views the scythe blade is mostly hidden under the badge. This
+card re-projects the figure and redesigns nothing, so both are left as
+they are.

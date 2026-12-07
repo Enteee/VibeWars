@@ -40,4 +40,27 @@ describe("the camera", () => {
     expect(b.maxY).toBeCloseTo(0.3);
     expect(b.minY).toBeCloseTo(0.3 - 0.8 * VIEW_SQUASH, 3);
   });
+
+  it("keeps an arc's curves on the ellipse, whatever its height", () => {
+    // The ellipse is written from the ring's own side point, not from
+    // HEIGHT_SCALE: the arc's control points must not depend on the lift.
+    const cx = 0.3;
+    const z = 2;
+    const r = 1.5;
+    const centre = ringPoint(cx, z, r, 0);
+    let at = ringPoint(cx, z, r, 0);
+    for (const c of ringArc(cx, z, r, 0, Math.PI * 2)) {
+      if (c.op !== "cubic") continue;
+      for (const t of [0.25, 0.5, 0.75]) {
+        const u = 1 - t;
+        const x =
+          u * u * u * at.x + 3 * u * u * t * c.c1x + 3 * u * t * t * c.c2x + t * t * t * c.x;
+        const y =
+          u * u * u * at.y + 3 * u * u * t * c.c1y + 3 * u * t * t * c.c2y + t * t * t * c.y;
+        const e = ((x - cx) / r) ** 2 + ((y - centre.y) / (r * VIEW_SQUASH)) ** 2;
+        expect(e).toBeCloseTo(1, 2);
+      }
+      at = { x: c.x, y: c.y };
+    }
+  });
 });
