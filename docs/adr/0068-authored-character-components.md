@@ -98,8 +98,8 @@ replace the transform's in one direction.
 
 **Consumption stays.** Heading buckets, pose frames, the match-time
 atlas, the per-team bake, look keys and the game renderer are ADR-0057's
-and do not change. A definition feeds them in place of the stacker when
-#4918 wires it in.
+and do not change. A definition feeds them in place of the stacker once
+issue #4918 wires it in.
 
 ## Considered
 
