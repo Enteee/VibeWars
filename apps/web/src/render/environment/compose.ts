@@ -21,7 +21,8 @@ import {
 import type { EnvironmentScene } from "./map-interpretation.js";
 import { MATERIALS } from "./materials.js";
 import { groundCover, fern, mossPatch, reeds, root, boulder } from "./plants.js";
-import { deck, stair, wall, type Built } from "./structure.js";
+import { stair } from "./stairs.js";
+import { deck, wall, type Built } from "./structure.js";
 import { dirtFloor, groundPatches, pavingEdge, slabFloor } from "./surface.js";
 import { water } from "./water.js";
 
