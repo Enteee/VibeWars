@@ -722,6 +722,12 @@ let zoneGroundTextures = 0;
 /** Pavings painted so far: each texture gets a key of its own, across maps and restarts. */
 let pavingTextures = 0;
 
+/** A body's figure the character-sheet tool draws itself (#4912): a frame of its own texture. */
+export interface SwappedFigure {
+  readonly texture: string;
+  readonly frame: StackFrame;
+}
+
 /**
  * A zone's ground: its material (#4311), the image of its bake and the
  * texture the image shows, and the art its motion is drawn by (#3052),
@@ -1531,6 +1537,8 @@ export class ArenaScene extends Phaser.Scene {
   private figures: {
     readonly actor: RenderableActor;
     readonly frame: StackFrame;
+    /** The texture its frame is on, the stack atlas's unless the sheet tool swapped it (#4912). */
+    readonly texture: string;
     readonly band: number;
     /** How far over its feet it is drawn, world units: a spirit's bob (#4171). */
     readonly rise: number;
@@ -1571,6 +1579,9 @@ export class ArenaScene extends Phaser.Scene {
   /** The character-sheet tool's pose pins and silhouette fill (#4911); a match has none. */
   private posePin: (id: string) => StackPose | undefined = () => undefined;
   private figureFill: number | undefined;
+  /** The character-sheet tool's own frames for a body (#4912): a figure the stacker does not draw. */
+  private figureSwap: (id: string, heading: number, pose: StackPose) => SwappedFigure | undefined =
+    () => undefined;
   /** Where the wards draw: under the grid, or over the light. */
   private groundDepth = GROUND_DEPTH;
   /** Reused every body, every frame: the lighting allocates nothing per frame. */
@@ -1633,6 +1644,18 @@ export class ArenaScene extends Phaser.Scene {
    */
   public setPosePin(pin: (id: string) => StackPose | undefined): void {
     this.posePin = pin;
+  }
+
+  /**
+   * The character-sheet tool's swap (#4912): a body whose figure is a
+   * frame of another texture, by its id, heading and pose, or
+   * `undefined` for the stacker's. A swapped figure wears no cape and
+   * holds nothing: its frame draws all of it.
+   */
+  public setFigureSwap(
+    swap: (id: string, heading: number, pose: StackPose) => SwappedFigure | undefined,
+  ): void {
+    this.figureSwap = swap;
   }
 
   /**
@@ -3401,6 +3424,7 @@ export class ArenaScene extends Phaser.Scene {
     this.figures.push({
       actor,
       frame: lying,
+      texture: this.stackTexture,
       band: figureBand,
       rise: 0,
       alpha: blend.lyingAlpha,
@@ -3413,6 +3437,7 @@ export class ArenaScene extends Phaser.Scene {
       this.figures.push({
         actor,
         frame: standing,
+        texture: this.stackTexture,
         band: figureBand,
         rise: 0,
         alpha: blend.standingAlpha,
@@ -4473,7 +4498,8 @@ export class ArenaScene extends Phaser.Scene {
       // Sinking onto its bad leg (#4728): the figure, its cape and what it
       // holds; not its ground, nor its badge and glyph, bar and name over it.
       const dip = limpDip(poseState, actor.radius);
-      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
+      const swapped = this.figureSwap(actor.id, heading, pose);
+      const figure = swapped?.frame ?? this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
@@ -4483,12 +4509,13 @@ export class ArenaScene extends Phaser.Scene {
         this.figures.push({
           actor,
           frame: figure,
+          texture: swapped?.texture ?? this.stackTexture,
           band: characterBand(actor.layer),
           rise: -dip,
           alpha: 1,
-          cape: this.figureCape(actor, heading),
+          cape: swapped === undefined ? this.figureCape(actor, heading) : undefined,
         });
-        held = this.queueHeld(actor, heading, pose, dip);
+        held = swapped === undefined ? this.queueHeld(actor, heading, pose, dip) : undefined;
       }
       const tip = this.weaponTip(actor, frame, held);
       this.drawCastGlow(marks, actor, tip);
@@ -4581,6 +4608,7 @@ export class ArenaScene extends Phaser.Scene {
       this.figures.push({
         actor,
         frame: figure,
+        texture: this.stackTexture,
         band: characterBand(actor.layer),
         rise: -bob,
         alpha: 1,
@@ -5531,16 +5559,16 @@ export class ArenaScene extends Phaser.Scene {
     const scale = 1 / STACK_BAKE_SCALE;
     const depthPerY = this.arena.height > 0 ? FIGURE_DEPTH_SPAN / this.arena.height : 0;
     const capes = new Set<string>();
-    for (const { actor, frame, band, rise, alpha, lying, cape } of this.figures) {
+    for (const { actor, frame, texture, band, rise, alpha, lying, cape } of this.figures) {
       const key = lying === undefined ? actor.id : lyingImage(actor.id);
       shown.add(key);
       let image = this.bodyFigures.get(key);
       if (image === undefined) {
-        image = this.add.image(0, 0, this.stackTexture, frame.name);
+        image = this.add.image(0, 0, texture, frame.name);
         this.bodyFigures.set(key, image);
       }
-      if (image.texture.key !== this.stackTexture) {
-        image.setTexture(this.stackTexture, frame.name);
+      if (image.texture.key !== texture) {
+        image.setTexture(texture, frame.name);
       } else if (image.frame.name !== frame.name) {
         image.setFrame(frame.name);
       }

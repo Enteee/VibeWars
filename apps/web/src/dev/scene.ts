@@ -49,11 +49,23 @@ import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { environment2 } from "../render/environment/env2.js";
 import { interpretMap } from "../render/environment/map-interpretation.js";
 import { liftAt } from "../render/layer-surfaces.js";
-import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
+import { STACK_HEADINGS, bucketFacing, type StackPose } from "../render/sprite-stack.js";
+import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
+import { FOE_COLOUR, FRIEND_COLOUR } from "../render/colour-wheel.js";
+import type { ArenaScene } from "../render/arena-scene.js";
+import {
+  DERVISH_TONES,
+  POC_POSES,
+  POC_VIEWS,
+  dervishPoc,
+} from "../render/character/poc-dervish.js";
+import { POC_FRAME, pocPose, pocView } from "../render/character/poc-frames.js";
+import { drawCharacter, type VectorContext } from "../render/character/vector-render.js";
 import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 import {
   FOUR_HEADINGS,
+  SHEET_TEAMS,
   parseLookId,
   sheetLayout,
   type SheetPose,
@@ -584,6 +596,50 @@ export interface CharacterSheetHook {
   setScreenVignette(shown: boolean): void;
 }
 
+/** The texture the PoC Dervish's frames are baked on (#4912). */
+const POC_TEXTURE = "character-poc-dervish";
+
+/**
+ * Bakes the PoC Dervish (#4912) onto its own canvas texture, once: every
+ * drawn view and pose, ally and foe, a `POC_FRAME` each, at the
+ * stacker's bake scale, so it stands beside a stacked figure at the same
+ * size. The contact shadow is the ground's, as a stacked figure's is.
+ */
+function bakePocDervish(scene: ArenaScene): void {
+  if (scene.textures.exists(POC_TEXTURE)) {
+    return;
+  }
+  const frames = SHEET_TEAMS.flatMap((team) =>
+    POC_VIEWS.flatMap((view) => POC_POSES.map((pose) => ({ team, view, pose }))),
+  );
+  const texture = scene.textures.createCanvas(
+    POC_TEXTURE,
+    POC_FRAME.width * frames.length,
+    POC_FRAME.height,
+  );
+  if (texture === null) {
+    throw new Error("character-sheet: could not make the PoC texture");
+  }
+  const context: VectorContext = texture.context;
+  frames.forEach(({ team, view, pose }, index) => {
+    const side = team === "ally" ? FRIEND_COLOUR : FOE_COLOUR;
+    const x = index * POC_FRAME.width;
+    drawCharacter(
+      context,
+      dervishPoc(view, pose),
+      { ...DERVISH_TONES, team: `#${side.toString(16).padStart(6, "0")}` },
+      {
+        feetX: x + POC_FRAME.feetX,
+        feetY: POC_FRAME.feetY,
+        scale: STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
+      },
+      false,
+    );
+    texture.add(`${view}/${pose}/${team}`, 0, x, 0, POC_FRAME.width, POC_FRAME.height);
+  });
+  texture.refresh();
+}
+
 /** The cape a `+cape` look wears: plain, its colours the cosmetics' first. */
 const SHEET_CAPE = { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] };
 
@@ -670,6 +726,30 @@ export async function showCharacterSheet(
     draw();
   });
   viewport.scene.setPosePin((id) => pins.get(id));
+  // The PoC Dervish's bodies, by id, and their side (#4912): their figures are its frames.
+  const pocs = new Map<string, SheetTeam>();
+  if ([...looks.values()].some((look) => look.poc)) {
+    bakePocDervish(viewport.scene);
+  }
+  viewport.scene.setFigureSwap((id, heading, pose) => {
+    const team = pocs.get(id);
+    if (team === undefined) {
+      return undefined;
+    }
+    const { view, flipped } = pocView(heading, STACK_HEADINGS);
+    return {
+      texture: POC_TEXTURE,
+      frame: {
+        name: `${view}/${pocPose(pose)}/${team}`,
+        flipped,
+        width: POC_FRAME.width,
+        height: POC_FRAME.height,
+        feetX: POC_FRAME.feetX,
+        feetY: POC_FRAME.feetY,
+        radius: STACK_BAKE_RADIUS,
+      },
+    };
+  });
   window.__characterSheet = {
     zoom,
     layout(ids) {
@@ -686,7 +766,11 @@ export async function showCharacterSheet(
       zoom = at;
       walk = walking;
       pins.clear();
+      pocs.clear();
       next.forEach((figure, index) => {
+        if ((looks.get(figure.look) ?? parseLookId(figure.look)).poc) {
+          pocs.set(`sheet-${String(staged)}-${String(index)}`, figure.team);
+        }
         // A cast is its own: the body casts, so what it holds lifts too.
         if (walking === undefined && figure.pose !== "cast") {
           pins.set(`sheet-${String(staged)}-${String(index)}`, figure.pose);
