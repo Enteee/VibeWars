@@ -344,6 +344,8 @@ i en match](getting-started.md#var-värd-för-eller-gå-med-i-en-match)) får en
 sida, lika stor som lägets lag (Lagarenas valda storlek, 8 för de andra)
 oavsett hur många som är i gruppen, i samma stund som dess värd öppnar läget;
 bottar spelar platserna som ingen tar, och gruppen köas när omröstningen är klar.
+Raden stannar bredvid, med Lagstorleken: varje annan post i den lämnar
+laglobbyn och öppnar den posten.
 Medan den står i kö får du bläddra bland de andra lägena: gruppen behåller
 sitt läge och sin storlek tills den lämnar kön. I Lagarena och GvG spelar
 en grupp som har väntat 30 s uppvärmningar mot bottar, fortfarande i kön,

@@ -177,13 +177,12 @@ Los asientos muestran a los jugadores y sus profesiones; el nombre de un
 personaje se ve en la partida.
 
 En **Arena por equipos** (2, 4 u 8 por bando, según el **Tamaño del equipo**
-del anfitrión, también en la barra de título de la Sala de equipo mientras el
-grupo vota), **Ascenso de los Héroes** y **GvG** (8 por bando), tu sala es
+del anfitrión en la barra), **Ascenso de los Héroes** y **GvG** (8 por bando), tu sala es
 un bando, tu grupo, y no hay Empezar, número de bots ni **Buscar partida**: la
 Sala de equipo se abre en cuanto el anfitrión abre el modo, para cada jugador
 del grupo, solo con builds de equipo de ese tamaño exacto; cada asiento que
-nadie reclama es un bot. **Atrás** mientras se vota sale de la sala hacia el
-**Creador de personajes**. La búsqueda empieza sola en cuanto se elige la build
+nadie reclama es un bot. La barra sigue a su lado y es la salida: cualquier
+otra entrada de ella sale de la sala y abre esa entrada. La búsqueda empieza sola en cuanto se elige la build
 y cada jugador ha tomado un asiento: el grupo
 entra en la cola, y el mismo anillo que gira a la izquierda de **Ayuda** lo
 indica: su ventana nombra la cola (**Arena por equipos 2v2**, **Ascenso de los

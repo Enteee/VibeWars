@@ -251,7 +251,7 @@ test("a party's Team Lobby and its Team Arena queue fit the phone (#3776)", asyn
   // Ranking page (#3787), not a note here.
   for (const page of [leader, member]) {
     await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");
-    await expect(page.locator(".screen")).not.toContainText(/ranked/i);
+    await expect(page.locator(".screen-team-lobby")).not.toContainText(/ranked/i);
   }
   for (const page of [leader, member]) {
     await expect(page.locator(".team-lobby-stage")).toHaveText("Choose a team build");

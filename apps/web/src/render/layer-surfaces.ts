@@ -452,27 +452,77 @@ export function edgesFacing(
   );
 }
 
-/** How far apart a drop-off's broken lip notches its edge (#3069). */
-const LIP_NOTCH_EVERY = 10;
-/** How deep a notch bites into the edge, either side of it. */
-const LIP_NOTCH_DEPTH = 3;
+/** How far apart a drop-off's broken lip is chipped (#4900): about one chip per body. */
+const LIP_CHIP_EVERY = 30;
+/** An edge shorter than this is left whole. */
+const LIP_SHORTEST_CHIPPED = 15;
+/** How wide a chip is along the edge, least and most. */
+const LIP_CHIP_WIDTH = { least: 6, most: 10 } as const;
+/** How deep a chip bites into the deck, least and most. */
+const LIP_CHIP_DEPTH = { least: 2, most: 4 } as const;
+/** How far a chip's centre strays from its even slot, either way. */
+const LIP_CHIP_JITTER = 6;
+/** No chip comes nearer an end of the edge than this. */
+const LIP_END_CLEAR = 4;
+/** The shortest straight run left between two chips. */
+const LIP_RUN_BETWEEN = 10;
 
 /**
- * A drop-off's edge as a broken lip (#3069): a line that zigzags across
- * it, one notch every `LIP_NOTCH_EVERY`, starting and ending on it.
+ * A drop-off's edge as a broken lip (#3069, #4900): a line along it from
+ * `from` to `to`, straight but for a chip bitten into the deck, the way
+ * of the unit vector `deck`, about every `LIP_CHIP_EVERY`. With no
+ * `deck`, a malformed drop-off, or one too short to chip, it is straight. Each chip's size and place
+ * come from a hash of the edge's ends, so it is the same every frame and
+ * in every client.
  */
-export function brokenLip(from: Vec2, to: Vec2): readonly Vec2[] {
+export function brokenLip(from: Vec2, to: Vec2, deck: Vec2 | undefined): readonly Vec2[] {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
-  const notches = Math.max(1, Math.round(length / LIP_NOTCH_EVERY));
-  const across =
-    length === 0 ? { x: 0, y: 0 } : { x: (from.y - to.y) / length, y: (to.x - from.x) / length };
-  return Array.from({ length: notches + 1 }, (_, k) => {
-    const bite = k === 0 || k === notches ? 0 : (k % 2 === 0 ? 1 : -1) * LIP_NOTCH_DEPTH;
-    return {
-      x: from.x + ((to.x - from.x) * k) / notches + across.x * bite,
-      y: from.y + ((to.y - from.y) * k) / notches + across.y * bite,
-    };
+  if (deck === undefined || length < LIP_SHORTEST_CHIPPED) {
+    return [from, to];
+  }
+  const chips = Math.max(1, Math.round(length / LIP_CHIP_EVERY));
+  const along = { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+  const at = (distance: number, bite: number): Vec2 => ({
+    x: from.x + along.x * distance + deck.x * bite,
+    y: from.y + along.y * distance + deck.y * bite,
   });
+  const random = lipHash(from, to);
+  const points: Vec2[] = [from];
+  let clearFrom = LIP_END_CLEAR;
+  for (let k = 0; k < chips; k += 1) {
+    const width = Math.min(
+      LIP_CHIP_WIDTH.least + random() * (LIP_CHIP_WIDTH.most - LIP_CHIP_WIDTH.least),
+      length - 2 * LIP_END_CLEAR,
+    );
+    const depth = LIP_CHIP_DEPTH.least + random() * (LIP_CHIP_DEPTH.most - LIP_CHIP_DEPTH.least);
+    const slot = ((k + 0.5) * length) / chips;
+    const wanted = slot + (random() * 2 - 1) * LIP_CHIP_JITTER;
+    const after = (chips - 1 - k) * (LIP_RUN_BETWEEN + LIP_CHIP_WIDTH.most);
+    const centre = Math.min(
+      Math.max(wanted, clearFrom + width / 2),
+      length - LIP_END_CLEAR - after - width / 2,
+    );
+    const start = centre - width / 2;
+    const end = centre + width / 2;
+    points.push(at(start, 0), at(start, depth), at(end, depth), at(end, 0));
+    clearFrom = end + LIP_RUN_BETWEEN;
+  }
+  points.push(to);
+  return points;
+}
+
+/** A stream of numbers in [0, 1) seeded by an edge's ends: the same edge, the same stream. */
+function lipHash(from: Vec2, to: Vec2): () => number {
+  let state = 0x9e3779b9;
+  for (const value of [from.x, from.y, to.x, to.y]) {
+    state = Math.imul(state ^ Math.round(value * 16), 0x85ebca6b);
+    state ^= state >>> 13;
+  }
+  return () => {
+    state = Math.imul(state ^ (state >>> 15), 0x2c1b3c6d) + 0x6d2b79f5;
+    state = Math.imul(state ^ (state >>> 12), 0x297a2d39);
+    return ((state ^ (state >>> 15)) >>> 0) / 0x100000000;
+  };
 }
 
 /** How near a drop-off a body that just changed layer is when it went over it. */

@@ -8,7 +8,7 @@ import {
 } from "@vibewars/game-maps/match-fields";
 import { pointInShape, shapeVertices } from "@vibewars/game-maps/geometry";
 import { polygonCentre } from "@vibewars/game-core";
-import type { GateLook, MapData } from "@vibewars/game-maps/schema";
+import { dropOffOutward, type GateLook, type MapData } from "@vibewars/game-maps/schema";
 import { bundledMaps } from "./bundled-maps.js";
 import type { BreakableTarget } from "../render/breakable-objects.js";
 import { linkTargets, type SwitchTarget } from "../render/switch-link.js";
@@ -493,7 +493,13 @@ export function structureOf(map: MapData): LoadedStructure {
                   body.depth === "shallow" && body.layer === layer && pointInShape(at, body.area),
               ),
             })),
-            dropOffs: map.dropOffs,
+            dropOffs: map.dropOffs.map((dropOff) => {
+              const outward = dropOffOutward(map, dropOff);
+              return {
+                ...dropOff,
+                deck: outward === undefined ? undefined : { x: -outward.x, y: -outward.y },
+              };
+            }),
             pits: map.pits,
             tunnels: map.tunnels,
             transitions: map.transitions,

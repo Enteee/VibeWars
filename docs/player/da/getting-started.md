@@ -176,14 +176,12 @@ for at tage en af dets figurer. Hvert trin venter, til alle spillere har
 gjort det. Pladserne viser spillerne og deres klasser; en figurs navn vises
 i kampen.
 
-På **Holdarena** (2, 4 eller 8 på hver side, værtens **Holdstørrelse**, også
-i Holdlobbyens titellinje, mens gruppen stemmer),
+På **Holdarena** (2, 4 eller 8 på hver side, værtens **Holdstørrelse** på skinnen),
 **Heltenes opstigning** og **GvG** (8 på hver side) er din lobby én side,
 din gruppe, og der er ingen Start, antal bots eller **Find kamp**:
 Holdlobbyen åbner i det øjeblik, værten åbner spiltilstanden, for hver
 spiller i gruppen, kun med Holdbuilds af præcis den størrelse; hver
-plads, som ingen tager, er en bot. **Tilbage**, mens der stemmes, forlader
-lobbyen til **Figureditor**. Søgningen starter af sig selv, når buildet
+plads, som ingen tager, er en bot. Skinnen bliver ved siden af den og er vejen ud: enhver anden post på den forlader lobbyen og åbner den post. Søgningen starter af sig selv, når buildet
 er valgt, og hver spiller har taget en plads: gruppen stilles i kø, og den samme roterende ring til venstre for **Hjælp** viser
 det: dens vindue nævner køen (**Holdarena 2v2**, **Heltenes opstigning ·
 runde 3**, **Laug mod laug**) med ventetiden og i Holdarena, hvor mange

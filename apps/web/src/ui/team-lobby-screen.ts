@@ -10,7 +10,7 @@ import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session"
 import { ownBody } from "../cosmetics/view.js";
 import { formatList, locale, t } from "../i18n/index.js";
 import { validateBuild } from "../storage/build-validation.js";
-import type { StoredCharacter, StoredTeam, TeamCharacter, TeamSize } from "../storage/schema.js";
+import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
 import {
   characterFigureCard,
   lookOfCharacter,
@@ -22,7 +22,7 @@ import {
 import { professionLabel } from "./character-preview.js";
 import { button, h, playCard, screenBar, syncList, wordmark } from "./kit.js";
 import { SIGNET_ROW_PX, signetElement, signetOf } from "./player-label.js";
-import { teamSizeStepper } from "./rail.js";
+import type { RailEntry } from "./rail.js";
 import { memberCount, validateTeam } from "./team-builder.js";
 
 /**
@@ -44,12 +44,8 @@ export interface TeamLobbyCallbacks {
   readonly onClaim: (slot: number) => void;
   /** At 1v1 (#2387), play the character of the chooser's entry `key`. */
   readonly onPickSolo: (key: string) => void;
-  /** Back in the vote, or a guest's (#4812): out of the lobby. */
+  /** A Hosted Game's Back: out of the lobby. A team mode's way out is the rail (#4894). */
   readonly onLeave: () => void;
-  /** The host's Back while its party claims or searches (#4751): out of the search, the party kept. */
-  readonly onLeaveQueue: () => void;
-  /** A Team Arena host's size step in the vote (#4812). */
-  readonly onTeamSize: (size: TeamSize) => void;
 }
 
 /** One character a 1v1 can play (#2387): a saved one, or a Team Build's member. */
@@ -66,6 +62,26 @@ export interface SoloEntry {
 export interface SoloChoice {
   readonly entries: readonly SoloEntry[];
   readonly picked: string | undefined;
+}
+
+/**
+ * What a rail click on `entry` does from a team mode's Team Selection
+ * (#4894), whose rail is its only way out: `undefined` when the lobby is
+ * not one, so the click switches as anywhere else; "stay" on its own
+ * mode's entry; "leave-queue" for a host whose party claims or searches,
+ * which leaves the search and then the lobby (#4751); else "leave".
+ */
+export function teamSelectionExit(
+  snapshot: LobbySnapshot | undefined,
+  entry: RailEntry,
+): "stay" | "leave" | "leave-queue" | undefined {
+  if (snapshot?.phase !== "team-lobby" || snapshot.teamLobby?.forQueue !== true) {
+    return undefined;
+  }
+  if (entry === snapshot.mode) {
+    return "stay";
+  }
+  return snapshot.isHost && snapshot.teamLobby.stage !== "vote" ? "leave-queue" : "leave";
 }
 
 /** The key of the saved character `id` in a 1v1's chooser. */
@@ -539,16 +555,6 @@ export function mountTeamLobbyScreen(
   let region: Region | undefined;
   // Whether the shown bar has Join; undefined before the first.
   let barJoin: boolean | undefined;
-  let back: HTMLButtonElement | undefined;
-  // The host's party claims or searches (#4751): Back leaves the search, not
-  // the lobby. In the vote it leaves the lobby (#4812).
-  let searching = false;
-  // A Team Arena host's size in the vote (#4812): the sidebar's, stored and
-  // pointed at by the menu quest as that is; redrawn when the lobby's size
-  // changes, so it never shows a refused step.
-  const size = h("div", "team-lobby-size");
-  size.hidden = true;
-  let sizeShown: number | undefined;
   panel.appendChild(notice);
   root.appendChild(panel);
 
@@ -578,8 +584,6 @@ export function mountTeamLobbyScreen(
     }
     const team = snapshot.players.find((p) => p.sessionId === snapshot.selfSessionId)?.team ?? null;
     const side = team === null || team === 2 ? null : lobby.sides[team];
-    searching = snapshot.isHost && lobby.forQueue && lobby.stage !== "vote";
-    const backLabel = t(searching ? "queue.leaveQueue" : "teamLobby.leave");
     // A team mode's vote is its mode screen (#4812): a friend's invite is
     // joined from it, as from the menu. Past it the party is on its way
     // to a queue, which nobody joins from (#2743).
@@ -588,45 +592,19 @@ export function mountTeamLobbyScreen(
     // once, and again only for Join.
     if (barJoin !== join) {
       barJoin = join;
-      back = screenBar({
+      screenBar({
         crumbs: [wordmark("topbar-wordmark"), t("teamLobby.crumb")],
-        back: {
-          label: backLabel,
-          onBack: () => {
-            if (searching) {
-              callbacks.onLeaveQueue();
-            } else {
-              callbacks.onLeave();
-            }
-          },
-        },
+        // A team mode's Team Selection has no Back: its rail is the way
+        // out, and holds its team size (#4894). A Hosted Game's has one.
+        ...(lobby.forQueue
+          ? {}
+          : { back: { label: t("teamLobby.leave"), onBack: callbacks.onLeave } }),
         // Esc puts the builds drawer away before it leaves (#2116).
         putAway: drawer.putAway,
         status: [status],
-        actions: [size],
+        actions: [],
         join,
-      }).back;
-    } else if (back !== undefined && back.getAttribute("aria-label") !== backLabel) {
-      back.setAttribute("aria-label", backLabel);
-      const label = back.querySelector(".topbar-back-label");
-      if (label !== null) {
-        label.textContent = backLabel;
-      }
-    }
-    size.hidden = !(
-      snapshot.isHost &&
-      lobby.forQueue &&
-      lobby.stage === "vote" &&
-      snapshot.mode === "team-arena"
-    );
-    if (size.hidden) {
-      sizeShown = undefined;
-    } else if (sizeShown !== snapshot.teamSize) {
-      sizeShown = snapshot.teamSize;
-      size.replaceChildren(
-        h("span", "field-label", t("rail.teamSize")),
-        teamSizeStepper("team-arena", snapshot.teamSize, false, true, callbacks.onTeamSize),
-      );
+      });
     }
     stage.textContent = stageTitle(lobby.stage, side?.size);
     // Your side's humans the lobby still waits for (#4529); a 1v1 waits for you alone.
@@ -668,7 +646,7 @@ export function mountTeamLobbyScreen(
   return {
     update,
     putAway: drawer.putAway,
-    shown: () => panel.parentElement === root,
+    shown: () => panel.parentElement === root && root.isConnected,
     dispose: () => {
       drawer.forget();
       topbarWatch?.disconnect();
