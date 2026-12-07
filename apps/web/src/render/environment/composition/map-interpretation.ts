@@ -19,8 +19,8 @@ import {
   pavingMaterial,
   stairMaterial,
   wallMaterial,
-  type MaterialId,
-} from "../components/materials.js";
+} from "../materials/biomes.js";
+import type { MaterialId } from "../materials/library.js";
 import { boxOfPoints, insidePolygon, signedArea, type Box, type Point } from "../../vector/path.js";
 
 /** A shape as a map file has it. */
@@ -374,7 +374,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
       id: deck.id,
       layer: deck.layer,
       footprint,
-      material: deckMaterial(deck.look),
+      material: deckMaterial(map, deck.look),
       look: deck.look,
       lift,
       foot,
@@ -388,7 +388,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
     decks.some(
       (deck) => deck.layer === layer + 1 && insidePolygon(middle(footprint), deck.footprint),
     );
-  const material = wallMaterial(map.biome);
+  const material = wallMaterial(map);
   const walls = map.walls.flatMap((wall, index): WallPiece[] => {
     checkLayer(wall.layer, `wall ${String(index)}`);
     const footprint = outlineOf(map, wall, `wall ${String(index)}`);
@@ -445,7 +445,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
         to: transition.to,
         area,
         uphill: transition.uphill,
-        material: stairMaterial(transition.look),
+        material: stairMaterial(map, transition.look),
         low,
         high,
         ...stairShape(
@@ -466,7 +466,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
       layer: ground,
       outline,
       holes: openings.map(({ outline: hole }) => hole),
-      material: groundMaterial(map.biome),
+      material: groundMaterial(map),
       lift: 0,
       source: "ground",
     },
@@ -477,7 +477,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
         layer: paving.layer,
         outline: outlineOf(map, paving.area, `paving ${paving.id}`),
         holes: [],
-        material: pavingMaterial(paving.look),
+        material: pavingMaterial(map, paving.look),
         lift: liftOf(paving.layer),
         source: "paving",
       };
@@ -494,8 +494,8 @@ export function interpretMap(map: MapData): EnvironmentScene {
   ];
   const floorUnder = (layer: number): MaterialId =>
     layer === ground
-      ? groundMaterial(map.biome)
-      : (decks.find((deck) => deck.layer === layer)?.material ?? groundMaterial(map.biome));
+      ? groundMaterial(map)
+      : (decks.find((deck) => deck.layer === layer)?.material ?? groundMaterial(map));
   const boundaries = floors
     .filter(({ source }) => source === "paving")
     .map((floor): MaterialBoundary => ({

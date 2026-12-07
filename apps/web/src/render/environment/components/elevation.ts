@@ -29,9 +29,10 @@ import {
 import type { Stair } from "../composition/map-interpretation.js";
 import { defineComponent, LIFE_SIZE, UPRIGHT } from "./component.js";
 import { shaded } from "./ground.js";
-import { MATERIALS, SHARED, type Material } from "./materials.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
+import type { Material } from "../materials/material.js";
 import { face } from "./structures.js";
-import { darker, lighter } from "./tones.js";
+import { darker, lighter } from "../materials/tones.js";
 
 /** A tread's four corners as its interpretation lays them: downhill-near, uphill-near, uphill-far, downhill-far. */
 type Quad = readonly [Point, Point, Point, Point];
@@ -106,7 +107,7 @@ function moss(inner: Placed[], tread: readonly Point[], random: Random): void {
 /** A tread's tone: its material's shades dealt in turn, a shade darker toward the foot. */
 function treadTone(material: Material, k: number, count: number): number {
   const t = k / Math.max(1, count - 1);
-  return darker(material.shades[k % material.shades.length] ?? material.base, 0.2 * (1 - t));
+  return darker(material.secondary[k % material.secondary.length] ?? material.base, 0.2 * (1 - t));
 }
 
 /**
@@ -153,7 +154,7 @@ function treadsAcross(out: Placed[], flight: Stair, material: Material, random: 
     if (k + 1 < count) {
       // The step up: a little shade at the foot of the next riser, then the bed seam.
       put(inner, stroke(polylinePath([b, c]), SHARED.shadow, 5, litRisers ? 0.16 : 0.26, false));
-      put(inner, stroke(polylinePath([b, c]), material.bed, 1.3, 0.65, false));
+      put(inner, stroke(polylinePath([b, c]), material.seam, 1.3, 0.65, false));
     }
     if (k > 0 && litRisers) {
       put(inner, stroke(polylinePath([a, d]), lighter(tone, 0.4), 1.1, 0.45, false));
@@ -169,7 +170,7 @@ function treadsAcross(out: Placed[], flight: Stair, material: Material, random: 
           { x: a.x + (d.x - a.x) * u, y: a.y + (d.y - a.y) * u },
           { x: b.x + (c.x - b.x) * u, y: b.y + (c.y - b.y) * u },
         ];
-        put(inner, stroke(polylinePath(joint), material.bed, 1.2, 0.7, false));
+        put(inner, stroke(polylinePath(joint), material.seam, 1.2, 0.7, false));
       }
     }
     put(out, fill(path, tone));
@@ -199,7 +200,7 @@ function cheekLip(out: Placed[], flight: Stair, material: Material): void {
       { x: c.x, y: c.y - 1.2 },
     ];
   });
-  put(out, stroke(polylinePath(crest), lighter(material.lit, 0.15), 2.4, 0.95, false));
+  put(out, stroke(polylinePath(crest), lighter(material.highlight, 0.15), 2.4, 0.95, false));
 }
 
 /** The stair, in draw order: cheek, risers, treads, lip, ink. */

@@ -20,8 +20,9 @@ import {
 } from "../../vector/path.js";
 import { asIs, place, within, type Built } from "../components/component.js";
 import { stairs } from "../components/elevation.js";
-import { groundPatches, paving, pavingBorder } from "../components/ground.js";
-import { MATERIALS } from "../components/materials.js";
+import { groundPatches } from "../components/ground.js";
+import { paving, pavingBorder } from "../components/surface.js";
+import { MATERIALS } from "../materials/library.js";
 import { boulderProp, DECOR_COMPONENTS, groundCover } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
@@ -123,7 +124,7 @@ export function compose(scene: EnvironmentScene): Composition {
   }
   for (const boundary of scene.boundaries) {
     const floor = scene.floors.find(({ id }) => id === boundary.floor);
-    if (floor === undefined || MATERIALS[boundary.inner].kind !== "slabs") {
+    if (floor === undefined || MATERIALS[boundary.inner].pattern !== "slabs") {
       continue;
     }
     place(

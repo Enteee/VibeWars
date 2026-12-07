@@ -13,8 +13,8 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
-import { SHARED } from "./materials.js";
-import { darker, lighter } from "./tones.js";
+import { SHARED } from "../materials/library.js";
+import { darker, lighter } from "../materials/tones.js";
 
 /** A pebble: an oval lit north-west, dark under, on its contact shadow. */
 export function pebble(out: Placed[], at: Point, r: number, random: Random, tone: number): void {

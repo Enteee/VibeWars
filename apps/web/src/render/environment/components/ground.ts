@@ -15,6 +15,7 @@ import {
   insidePolygon,
   polygonPath,
   path,
+  polylinePath,
   slabPoints,
   smoothPath,
   translatePath,
@@ -24,9 +25,9 @@ import {
   type Random,
 } from "../../vector/path.js";
 import { crack, pebble } from "./details.js";
-import { defineComponent, LIFE_SIZE, UPRIGHT, type Component } from "./component.js";
-import { MATERIALS, SHARED, type Material, type MaterialId } from "./materials.js";
-import { darker, lighter, mixTone } from "./tones.js";
+import { SHARED } from "../materials/library.js";
+import type { Material } from "../materials/material.js";
+import { darker, lighter, mixTone } from "../materials/tones.js";
 
 /**
  * A raised plane's edge light (research.md rule 3): the shape, then inside
@@ -104,23 +105,114 @@ export function wanderingOutline(
 
 /**
  * The ground's low-contrast patches over `box` (research.md "Jungle
- * floor"): one blob every 1 800 square units, a shade lighter or darker.
+ * floor"): one blob every 1 800 square units at its material's detail
+ * scale, a shade lighter or darker.
  */
 export function groundPatches(out: Placed[], box: Box, material: Material, random: Random): void {
   const [w, h] = [box.right - box.left, box.bottom - box.top];
-  const count = Math.round((w * h) / 1800);
+  const s = material.detailScale;
+  const count = Math.round((w * h) / (1800 * s * s));
   for (let i = 0; i < count; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
-    const tone = random() < 0.5 ? material.lit : material.dark;
+    const tone = random() < 0.5 ? material.highlight : material.shadow;
     put(
       out,
       fill(
-        blobPath(at, between(random, 18, 44), between(random, 10, 26), random, 8, 0.35),
+        blobPath(at, between(random, 18, 44) * s, between(random, 10, 26) * s, random, 8, 0.35),
         tone,
         0.7,
       ),
     );
   }
+}
+
+/** Small highlights over `box`, as often and as bright as `material` says. */
+function specks(out: Placed[], box: Box, material: Material, random: Random): void {
+  const [w, h] = [box.right - box.left, box.bottom - box.top];
+  const s = material.detailScale;
+  for (let i = 0; i < (material.wear.specks * w * h) / (500 * s * s); i += 1) {
+    put(
+      out,
+      fill(
+        ellipsePath(box.left + random() * w, box.top + random() * h, 1.3 * s, 0.8 * s),
+        lighter(material.base, material.lighting.sheen),
+        0.5,
+      ),
+      true,
+    );
+  }
+}
+
+/**
+ * A soft floor inside `outline` (§8.1 dirt, grass, snow): its body,
+ * low-contrast patches with soft edges, and specks; no pieces to cut it.
+ */
+export function patchFloor(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+): void {
+  const outlinePath = polygonPath(outline);
+  const box = boxOfPoints(outline);
+  const inner: Placed[] = [];
+  groundPatches(inner, box, material, random);
+  specks(inner, box, material, random);
+  put(out, fill(outlinePath, material.base));
+  put(out, clip(outlinePath, inner));
+}
+
+/**
+ * Water inside `outline` (§8.1 water): a distinct edge, its depth tones
+ * banded in from the edge, short lit ripples and highlights. Its motion
+ * is #4931's.
+ */
+export function rippleFloor(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+): void {
+  const outlinePath = polygonPath(outline);
+  const box = boxOfPoints(outline);
+  const [w, h] = [box.right - box.left, box.bottom - box.top];
+  const centre = { x: box.left + w / 2, y: box.top + h / 2 };
+  const s = material.detailScale;
+  const inner: Placed[] = [];
+  material.secondary.forEach((tone, i) => {
+    const k = 1 - i / material.secondary.length;
+    put(inner, fill(blobPath(centre, (w / 2) * k, (h / 2) * k, random, 10, 0.2), tone));
+  });
+  for (let i = 0; i < (w * h) / (2400 * s * s); i += 1) {
+    const at = { x: box.left + random() * w, y: box.top + random() * h };
+    const half = between(random, 4, 10) * s;
+    put(
+      inner,
+      stroke(
+        polylinePath([
+          { x: at.x - half, y: at.y },
+          { x: at.x, y: at.y - 1.2 * s },
+          { x: at.x + half, y: at.y },
+        ]),
+        material.highlight,
+        1.1,
+        0.45,
+      ),
+    );
+  }
+  specks(inner, box, material, random);
+  put(out, fill(outlinePath, material.base));
+  put(out, clip(outlinePath, inner));
+  put(out, stroke(outlinePath, material.seam, material.edge.width * 2, 0.9));
+  put(
+    out,
+    stroke(
+      translatePath(outlinePath, material.edge.width, material.edge.width),
+      lighter(material.base, material.edge.lit),
+      material.edge.width,
+      0.6,
+    ),
+  );
 }
 
 /** One slab of a floor laid in running bond. */
@@ -155,19 +247,21 @@ function slabsOver(box: Box, random: Random, scale: number): readonly Slab[] {
  * shades and one warm in eight, each mottled, lit north-west and dark
  * south-east so it reads as a plate; cracks, chipped corners, specks,
  * moss in the shaded seams, and, when `missing`, one slab gone to the
- * bed. A slab the outline cuts is clipped to it; the rest are not.
+ * bed, each as often and as large as its material says. A slab the
+ * outline cuts is clipped to it; the rest are not.
  */
 export function slabFloor(
   out: Placed[],
   outline: readonly Point[],
   material: Material,
   random: Random,
-  options: { readonly missing: boolean; readonly scale: number },
+  missing: boolean,
 ): void {
+  const { edge, wear, lighting, roughness, detailScale: scale } = material;
   const outlinePath = polygonPath(outline);
-  put(out, fill(outlinePath, material.bed));
-  const slabs = slabsOver(boxOfPoints(outline), random, options.scale);
-  const gone = options.missing ? Math.floor(slabs.length * 0.55) : -1;
+  put(out, fill(outlinePath, material.seam));
+  const slabs = slabsOver(boxOfPoints(outline), random, material.detailScale);
+  const gone = missing ? Math.floor(slabs.length * 0.55) : -1;
   const warm = mixTone(material.base, SHARED.earthLit, 0.35);
   slabs.forEach((slab, index) => {
     const corners = [
@@ -185,7 +279,7 @@ export function slabFloor(
     const path = polygonPath(slab.points);
     if (index === gone) {
       // The bed shows: packed earth, pebbles and a tuft.
-      put(drawn, fill(path, mixTone(material.bed, SHARED.earth, 0.45)));
+      put(drawn, fill(path, mixTone(material.seam, SHARED.earth, 0.45)));
       for (let k = 0; k < 5; k += 1) {
         pebble(
           drawn,
@@ -198,9 +292,9 @@ export function slabFloor(
       tuft(drawn, { x: slab.x + slab.w * 0.6, y: slab.y + slab.h * 0.5 }, 5, random);
     } else {
       const tone =
-        random() < 0.12
+        random() < wear.warm
           ? warm
-          : (material.shades[Math.floor(random() * material.shades.length)] ?? material.base);
+          : (material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base);
       const mottle = [0, 1].map(() =>
         placed(
           fill(
@@ -212,13 +306,21 @@ export function slabFloor(
               7,
               0.4,
             ),
-            random() < 0.5 ? lighter(tone, 0.07) : darker(tone, 0.08),
+            random() < 0.5 ? lighter(tone, roughness) : darker(tone, roughness),
           ),
         ),
       );
       // Soft edges: §9 keeps high-contrast patterns from under the characters.
-      shaded(drawn, path, tone, lighter(tone, 0.24), darker(tone, 0.3), 1.1, mottle);
-      if (random() < 0.35) {
+      shaded(
+        drawn,
+        path,
+        tone,
+        lighter(tone, edge.lit),
+        darker(tone, edge.shade),
+        edge.width,
+        mottle,
+      );
+      if (random() < wear.cracks) {
         crack(
           drawn,
           { x: slab.x + 4 + random() * (slab.w - 8), y: slab.y + 3 + random() * (slab.h - 6) },
@@ -229,7 +331,7 @@ export function slabFloor(
           lighter(tone, 0.3),
         );
       }
-      if (random() < 0.3) {
+      if (random() < wear.chips) {
         // A chip off a corner: the bed shows.
         const at = {
           x: random() < 0.5 ? slab.x + 1.5 : slab.x + slab.w - 1.5,
@@ -242,28 +344,26 @@ export function slabFloor(
         });
         put(
           drawn,
-          fill(polygonPath([at, turned(r, 0), turned(-r * 0.3 + r, r * 0.8)]), material.bed),
+          fill(polygonPath([at, turned(r, 0), turned(-r * 0.3 + r, r * 0.8)]), material.seam),
         );
       }
-      for (let k = 0; k < 2; k += 1) {
-        if (random() < 0.6) {
-          put(
-            drawn,
-            fill(
-              ellipsePath(
-                slab.x + 3 + random() * (slab.w - 6),
-                slab.y + 3 + random() * (slab.h - 6),
-                1.3,
-                0.8,
-              ),
-              lighter(tone, 0.55),
-              0.7,
+      for (let k = 0; k < (wear.specks * slab.w * slab.h) / (500 * scale * scale); k += 1) {
+        put(
+          drawn,
+          fill(
+            ellipsePath(
+              slab.x + 3 + random() * (slab.w - 6),
+              slab.y + 3 + random() * (slab.h - 6),
+              1.3 * scale,
+              0.8 * scale,
             ),
-            true,
-          );
-        }
+            lighter(tone, lighting.sheen),
+            0.7,
+          ),
+          true,
+        );
       }
-      if (random() < 0.3) {
+      if (random() < wear.moss) {
         // Moss in the shaded seam, in the lee of its north or west neighbour.
         const along = random() < 0.5;
         const at = along
@@ -299,7 +399,7 @@ export function slabFloor(
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch
  * thinning out with tufts, its edge wandering into the floor round it.
  */
-function dirtFloor(
+export function dirtFloor(
   out: Placed[],
   outline: readonly Point[],
   material: Material,
@@ -317,7 +417,7 @@ function dirtFloor(
       inner,
       fill(
         blobPath(at, between(random, 14, 36), between(random, 8, 20), random, 8, 0.4),
-        random() < 0.5 ? material.lit : material.dark,
+        random() < 0.5 ? material.highlight : material.shadow,
         0.65,
       ),
     );
@@ -328,7 +428,7 @@ function dirtFloor(
       inner,
       fill(
         blobPath(at, between(random, 6, 14), between(random, 2.5, 5.5), random, 7, 0.4),
-        material.dark,
+        material.shadow,
         0.5,
       ),
     );
@@ -352,116 +452,8 @@ function dirtFloor(
       at,
       between(random, 1.4, 3.2),
       random,
-      random() < 0.5 ? SHARED.rockTop : material.lit,
+      random() < 0.5 ? SHARED.rockTop : material.highlight,
     );
   }
   out.push(...add);
 }
-
-/**
- * Where a paving meets the floor round it (research.md rule 4): tongues of
- * the outer material lap over the paving's edge, and loose bits of the
- * paving lie half buried in the outer one, up to 30 units out.
- */
-function pavingEdge(
-  out: Placed[],
-  outline: readonly Point[],
-  paving: Material,
-  outer: Material,
-  random: Random,
-): void {
-  const edge = wanderingOutline(outline, 22, 4, random);
-  edge.forEach((at, i) => {
-    if (i % 2 === 1) {
-      return;
-    }
-    put(
-      out,
-      fill(
-        blobPath(at, between(random, 9, 18), between(random, 5, 10), random, 8, 0.45),
-        outer.base,
-        0.55,
-      ),
-    );
-    if (random() < 0.45) {
-      put(
-        out,
-        fill(
-          blobPath(at, between(random, 4, 8), between(random, 3, 5), random, 7, 0.45),
-          outer.dark,
-          0.5,
-        ),
-      );
-    }
-  });
-  const box = boxOfPoints(outline);
-  const perimeter = 2 * (box.right - box.left + (box.bottom - box.top));
-  for (let i = 0; i < perimeter / 40; i += 1) {
-    const from = edge[Math.floor(random() * edge.length)];
-    if (from === undefined) {
-      continue;
-    }
-    const centre = { x: (box.left + box.right) / 2, y: (box.top + box.bottom) / 2 };
-    const away = Math.hypot(from.x - centre.x, from.y - centre.y) || 1;
-    const out_ = between(random, 8, 32);
-    const at = {
-      x: from.x + ((from.x - centre.x) / away) * out_,
-      y: from.y + ((from.y - centre.y) / away) * out_,
-    };
-    const tone = paving.shades[2] ?? paving.base;
-    const bit = polygonPath(
-      slabPoints(at.x, at.y, between(random, 7, 16), between(random, 5, 10), random, 1.2),
-    );
-    shaded(out, bit, mixTone(tone, outer.base, 0.3), lighter(tone, 0.3), darker(tone, 0.4), 0.9);
-    put(out, fill(blobPath({ x: at.x + 6, y: at.y + 5 }, 7, 3.5, random, 7, 0.4), outer.base, 0.4));
-  }
-}
-
-/** A paved floor: its outline on the floor, and the material it is laid in. */
-export interface PavingSpec {
-  readonly outline: readonly Point[];
-  readonly material: MaterialId;
-}
-
-const floorComponent = <Spec>(
-  id: string,
-  build: (out: Placed[], spec: Spec, random: Random) => void,
-): Component<Spec> =>
-  defineComponent<Spec>({
-    id,
-    category: "ground",
-    material: null,
-    origin: { x: 0, y: 0 },
-    dimensions: { width: 0, height: 0 },
-    variants: ["laid"],
-    rotation: UPRIGHT,
-    scale: LIFE_SIZE,
-    layers: ["floor"],
-    build: (built, spec, _variant, random) => {
-      build(built.floor, spec, random);
-    },
-  });
-
-/** Paving: slabs, some missing, or trodden dirt, as its material is. */
-export const paving = floorComponent<PavingSpec>("paving", (out, { outline, material }, random) => {
-  const laid = MATERIALS[material];
-  if (laid.kind === "dirt") {
-    dirtFloor(out, outline, laid, random);
-  } else {
-    slabFloor(out, outline, laid, random, { missing: true, scale: 1 });
-  }
-});
-
-/** Where paving meets the floor round it. */
-export interface EdgeSpec {
-  readonly outline: readonly Point[];
-  readonly inner: MaterialId;
-  readonly outer: MaterialId;
-}
-
-export const pavingBorder = floorComponent<EdgeSpec>(
-  "paving-edge",
-  (out, { outline, inner, outer }, random) => {
-    pavingEdge(out, outline, MATERIALS[inner], MATERIALS[outer], random);
-  },
-);

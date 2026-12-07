@@ -21,7 +21,7 @@ import {
   type Built,
   type ComponentDefinition,
 } from "./component.js";
-import type { MaterialId } from "./materials.js";
+import type { MaterialId } from "../materials/library.js";
 import { DECOR_COMPONENTS, fernProp } from "./nature.js";
 import {
   ruinedWall,
