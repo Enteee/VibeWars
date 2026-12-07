@@ -497,15 +497,16 @@ async function follow(page, mapId) {
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "start match" }).click();
   // A fresh browser has no character of its own: it takes the lobby's.
-  const stage = page.locator(".team-lobby-stage");
-  await stage.waitFor({ timeout: 60_000 });
-  if ((await stage.textContent()) === "Choose your character") {
+  // The panel shows exactly one region; only a 1v1 titles its stage (#4939).
+  const region = page.locator(".team-lobby-solo, .team-lobby-proposals, .team-lobby-seats");
+  await region.first().waitFor({ timeout: 60_000 });
+  if ((await page.locator(".team-lobby-solo").count()) > 0) {
     // The same redraw race as the seats below: dispatch the click, do not aim it.
     await page
       .locator('.team-lobby-solo .play-card-open[aria-pressed="true"]')
       .dispatchEvent("click");
   } else {
-    if ((await stage.textContent()) === "Choose a team build") {
+    if ((await page.locator(".team-lobby-proposals").count()) > 0) {
       // No clock runs (#4447): the seats wait for this vote, so take the preset.
       await page
         .locator('.team-lobby-proposals .play-card-open[aria-label="Random preset team"]')
