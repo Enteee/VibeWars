@@ -102,14 +102,18 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
     const r = between(random, 7, 14);
     const stone = { x: at.x + (random() - 0.5) * 6, y: at.y + (random() - 0.5) * 6 };
     boulder(out, stone, r, random, r * 0.8);
-    put(out, clip(shore, [fill(ellipsePath(stone, r * 1.1, r * 0.9), SHARED.shallow, 0.55)]));
+    put(
+      out,
+      clip(shore, [fill(ellipsePath(stone.x, stone.y, r * 1.1, r * 0.9), SHARED.shallow, 0.55)]),
+    );
     for (let k = 0; k < 4; k += 1) {
       const a = Math.PI * between(random, 0.1, 0.7);
       put(
         out,
         fill(
           ellipsePath(
-            { x: stone.x + Math.cos(a) * r * 1.1, y: stone.y + Math.sin(a) * r * 0.9 },
+            stone.x + Math.cos(a) * r * 1.1,
+            stone.y + Math.sin(a) * r * 0.9,
             between(random, 1.5, 3.5),
             0.9,
           ),
@@ -122,18 +126,8 @@ export function water(out: Placed[], body: WaterRegion, random: Random): void {
     put(
       out,
       clip(shore, [
-        stroke(
-          ellipsePath({ x: stone.x + 2, y: stone.y + 2 }, r * 1.5, r * 1.1),
-          SHARED.ripple,
-          0.9,
-          0.45,
-        ),
-        stroke(
-          ellipsePath({ x: stone.x + 3, y: stone.y + 3 }, r * 2, r * 1.45),
-          SHARED.ripple,
-          0.8,
-          0.28,
-        ),
+        stroke(ellipsePath(stone.x + 2, stone.y + 2, r * 1.5, r * 1.1), SHARED.ripple, 0.9, 0.45),
+        stroke(ellipsePath(stone.x + 3, stone.y + 3, r * 2, r * 1.45), SHARED.ripple, 0.8, 0.28),
       ]),
     );
   });

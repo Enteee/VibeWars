@@ -120,24 +120,24 @@ export function cssColour(colour: number, alpha = 1): string {
 function trace(context: CanvasRenderingContext2D, path: Path): void {
   context.beginPath();
   for (const command of path) {
-    switch (command.kind) {
+    switch (command.op) {
       case "move":
-        context.moveTo(command.to.x, command.to.y);
+        context.moveTo(command.x, command.y);
         break;
       case "line":
-        context.lineTo(command.to.x, command.to.y);
+        context.lineTo(command.x, command.y);
         break;
       case "quad":
-        context.quadraticCurveTo(command.control.x, command.control.y, command.to.x, command.to.y);
+        context.quadraticCurveTo(command.cx, command.cy, command.x, command.y);
         break;
       case "cubic":
         context.bezierCurveTo(
-          command.c1.x,
-          command.c1.y,
-          command.c2.x,
-          command.c2.y,
-          command.to.x,
-          command.to.y,
+          command.c1x,
+          command.c1y,
+          command.c2x,
+          command.c2y,
+          command.x,
+          command.y,
         );
         break;
       case "close":

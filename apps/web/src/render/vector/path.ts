@@ -1,8 +1,9 @@
 /**
- * Authored vector geometry (#4925, epic #4915): paths of straight and
- * curved pieces in world units, the shapes Map 2.0's components are drawn
- * from. Plain data, no DOM and no Phaser, and deterministic: the same
- * inputs, and the same seed, always give the same path.
+ * Authored vector geometry, the one home of the path shape both
+ * Character 2.0 (#4912, in character units) and Map 2.0 (#4925, in world
+ * units) draw from: paths of straight and curved pieces, their bounds and
+ * transforms. Plain data, no DOM and no Phaser, and deterministic: the
+ * same inputs, and the same seed, always give the same path.
  */
 
 export interface Point {
@@ -11,12 +12,27 @@ export interface Point {
 }
 
 /** One piece of a path, as a canvas or an SVG `d` has them. */
+/** One drawing command. A filled path must end in `close`. */
 export type PathCommand =
-  | { readonly kind: "move"; readonly to: Point }
-  | { readonly kind: "line"; readonly to: Point }
-  | { readonly kind: "quad"; readonly control: Point; readonly to: Point }
-  | { readonly kind: "cubic"; readonly c1: Point; readonly c2: Point; readonly to: Point }
-  | { readonly kind: "close" };
+  | { readonly op: "move"; readonly x: number; readonly y: number }
+  | { readonly op: "line"; readonly x: number; readonly y: number }
+  | {
+      readonly op: "quad";
+      readonly cx: number;
+      readonly cy: number;
+      readonly x: number;
+      readonly y: number;
+    }
+  | {
+      readonly op: "cubic";
+      readonly c1x: number;
+      readonly c1y: number;
+      readonly c2x: number;
+      readonly c2y: number;
+      readonly x: number;
+      readonly y: number;
+    }
+  | { readonly op: "close" };
 
 /** A path: one or more sub-paths, each opened by a `move`. */
 export type Path = readonly PathCommand[];
@@ -29,6 +45,211 @@ export interface Box {
   readonly bottom: number;
 }
 
+export interface Bounds {
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+/** Points along a cubic, enough that the bounds are within 1/1000 unit. */
+const CURVE_STEPS = 24;
+
+/**
+ * The bounds of a path, the curves included: sampled, so a cubic's bulge
+ * past its end points counts.
+ */
+export function pathBounds(path: readonly PathCommand[]): Bounds {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  const take = (x: number, y: number): void => {
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+  };
+  let px = 0;
+  let py = 0;
+  for (const c of path) {
+    switch (c.op) {
+      case "move":
+      case "line":
+        take(c.x, c.y);
+        px = c.x;
+        py = c.y;
+        break;
+      case "quad":
+        for (let i = 1; i <= CURVE_STEPS; i++) {
+          const t = i / CURVE_STEPS;
+          const u = 1 - t;
+          take(
+            u * u * px + 2 * u * t * c.cx + t * t * c.x,
+            u * u * py + 2 * u * t * c.cy + t * t * c.y,
+          );
+        }
+        px = c.x;
+        py = c.y;
+        break;
+      case "cubic":
+        for (let i = 1; i <= CURVE_STEPS; i++) {
+          const t = i / CURVE_STEPS;
+          const u = 1 - t;
+          take(
+            u * u * u * px + 3 * u * u * t * c.c1x + 3 * u * t * t * c.c2x + t * t * t * c.x,
+            u * u * u * py + 3 * u * u * t * c.c1y + 3 * u * t * t * c.c2y + t * t * t * c.y,
+          );
+        }
+        px = c.x;
+        py = c.y;
+        break;
+      case "close":
+        break;
+    }
+  }
+  return { minX, minY, maxX, maxY };
+}
+
+/** True when a filled path is closed: an open filled path is an authoring error. */
+export function isClosed(path: readonly PathCommand[]): boolean {
+  return path.length > 1 && path[path.length - 1]?.op === "close";
+}
+
+/** Apply an affine map to every point of a path. */
+export function mapPath(
+  path: readonly PathCommand[],
+  f: (x: number, y: number) => readonly [number, number],
+): PathCommand[] {
+  return path.map((c): PathCommand => {
+    switch (c.op) {
+      case "move":
+      case "line": {
+        const [x, y] = f(c.x, c.y);
+        return { op: c.op, x, y };
+      }
+      case "quad": {
+        const [cx, cy] = f(c.cx, c.cy);
+        const [x, y] = f(c.x, c.y);
+        return { op: "quad", cx, cy, x, y };
+      }
+      case "cubic": {
+        const [c1x, c1y] = f(c.c1x, c.c1y);
+        const [c2x, c2y] = f(c.c2x, c.c2y);
+        const [x, y] = f(c.x, c.y);
+        return { op: "cubic", c1x, c1y, c2x, c2y, x, y };
+      }
+      case "close":
+        return c;
+    }
+  });
+}
+
+/** The path mirrored about the vertical axis. */
+export function mirrorX(path: readonly PathCommand[]): PathCommand[] {
+  return mapPath(path, (x, y) => [-x, y]);
+}
+
+export function translatePath(path: readonly PathCommand[], dx: number, dy: number): PathCommand[] {
+  return mapPath(path, (x, y) => [x + dx, y + dy]);
+}
+
+/** The path turned `deg` degrees counter-clockwise about (ox, oy). */
+export function rotatePath(
+  path: readonly PathCommand[],
+  deg: number,
+  ox: number,
+  oy: number,
+): PathCommand[] {
+  const a = (deg * Math.PI) / 180;
+  const cos = Math.cos(a);
+  const sin = Math.sin(a);
+  return mapPath(path, (x, y) => {
+    const dx = x - ox;
+    const dy = y - oy;
+    return [ox + dx * cos - dy * sin, oy + dx * sin + dy * cos];
+  });
+}
+
+/** Scale about (ox, oy), separately per axis. */
+export function scalePath(
+  path: readonly PathCommand[],
+  sx: number,
+  sy: number,
+  ox = 0,
+  oy = 0,
+): PathCommand[] {
+  return mapPath(path, (x, y) => [ox + (x - ox) * sx, oy + (y - oy) * sy]);
+}
+
+/**
+ * A small path builder, so a definition reads as drawing instructions.
+ * Every method returns the builder; `done()` returns the commands.
+ */
+export class PathBuilder {
+  private readonly commands: PathCommand[] = [];
+
+  move(x: number, y: number): this {
+    this.commands.push({ op: "move", x, y });
+    return this;
+  }
+
+  line(x: number, y: number): this {
+    this.commands.push({ op: "line", x, y });
+    return this;
+  }
+
+  quad(cx: number, cy: number, x: number, y: number): this {
+    this.commands.push({ op: "quad", cx, cy, x, y });
+    return this;
+  }
+
+  cubic(c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number): this {
+    this.commands.push({ op: "cubic", c1x, c1y, c2x, c2y, x, y });
+    return this;
+  }
+
+  close(): this {
+    this.commands.push({ op: "close" });
+    return this;
+  }
+
+  done(): PathCommand[] {
+    return this.commands.slice();
+  }
+}
+
+export function path(): PathBuilder {
+  return new PathBuilder();
+}
+
+/** Four cubics round an ellipse: the magic 0.5523 puts a Bézier on a circle. */
+const KAPPA = 0.5523;
+
+/**
+ * A closed ellipse centred on (cx, cy), radii `rx` and `ry`, turned by
+ * `angle` radians, as four cubics.
+ */
+export function ellipsePath(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  angle = 0,
+): PathCommand[] {
+  const kx = rx * KAPPA;
+  const ky = ry * KAPPA;
+  const upright = path()
+    .move(cx + rx, cy)
+    .cubic(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry)
+    .cubic(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy)
+    .cubic(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry)
+    .cubic(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy)
+    .close()
+    .done();
+  return angle === 0 ? upright : rotatePath(upright, (angle * 180) / Math.PI, cx, cy);
+}
+
 /** A closed polygon through `points`. */
 export function polygonPath(points: readonly Point[]): Path {
   const [first, ...rest] = points;
@@ -36,9 +257,9 @@ export function polygonPath(points: readonly Point[]): Path {
     return [];
   }
   return [
-    { kind: "move", to: first },
-    ...rest.map((to): PathCommand => ({ kind: "line", to })),
-    { kind: "close" },
+    { op: "move", x: first.x, y: first.y },
+    ...rest.map(({ x, y }): PathCommand => ({ op: "line", x, y })),
+    { op: "close" },
   ];
 }
 
@@ -48,7 +269,10 @@ export function polylinePath(points: readonly Point[]): Path {
   if (first === undefined) {
     return [];
   }
-  return [{ kind: "move", to: first }, ...rest.map((to): PathCommand => ({ kind: "line", to }))];
+  return [
+    { op: "move", x: first.x, y: first.y },
+    ...rest.map(({ x, y }): PathCommand => ({ op: "line", x, y })),
+  ];
 }
 
 /**
@@ -66,58 +290,45 @@ export function smoothPath(points: readonly Point[], closed: boolean): Path {
     return point;
   };
   if (n < 2) {
-    return n === 1 ? [{ kind: "move", to: at(0) }] : [];
+    return n === 1 ? [{ op: "move", x: at(0).x, y: at(0).y }] : [];
   }
-  const path: PathCommand[] = [{ kind: "move", to: at(0) }];
+  const out: PathCommand[] = [{ op: "move", x: at(0).x, y: at(0).y }];
   for (let i = 0; i < (closed ? n : n - 1); i += 1) {
     const [p0, p1, p2, p3] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
-    path.push({
-      kind: "cubic",
-      c1: { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 },
-      c2: { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 },
-      to: p2,
+    out.push({
+      op: "cubic",
+      c1x: p1.x + (p2.x - p0.x) / 6,
+      c1y: p1.y + (p2.y - p0.y) / 6,
+      c2x: p2.x - (p3.x - p1.x) / 6,
+      c2y: p2.y - (p3.y - p1.y) / 6,
+      x: p2.x,
+      y: p2.y,
     });
   }
   if (closed) {
-    path.push({ kind: "close" });
+    out.push({ op: "close" });
   }
-  return path;
-}
-
-/** `path` moved by `dx`, `dy`. */
-export function translatePath(path: Path, dx: number, dy: number): Path {
-  const moved = (p: Point): Point => ({ x: p.x + dx, y: p.y + dy });
-  return path.map((command): PathCommand => {
-    switch (command.kind) {
-      case "move":
-      case "line":
-        return { kind: command.kind, to: moved(command.to) };
-      case "quad":
-        return { kind: "quad", control: moved(command.control), to: moved(command.to) };
-      case "cubic":
-        return {
-          kind: "cubic",
-          c1: moved(command.c1),
-          c2: moved(command.c2),
-          to: moved(command.to),
-        };
-      case "close":
-        return command;
-    }
-  });
+  return out;
 }
 
 /** Every point `path` names, its control points too: its hull is inside their box. */
 export function pathPoints(path: Path): readonly Point[] {
   return path.flatMap((command): Point[] => {
-    switch (command.kind) {
+    switch (command.op) {
       case "move":
       case "line":
-        return [command.to];
+        return [{ x: command.x, y: command.y }];
       case "quad":
-        return [command.control, command.to];
+        return [
+          { x: command.cx, y: command.cy },
+          { x: command.x, y: command.y },
+        ];
       case "cubic":
-        return [command.c1, command.c2, command.to];
+        return [
+          { x: command.c1x, y: command.c1y },
+          { x: command.c2x, y: command.c2y },
+          { x: command.x, y: command.y },
+        ];
       case "close":
         return [];
     }
@@ -298,27 +509,6 @@ export function distanceToOutline(point: Point, points: readonly Point[]): numbe
     best = Math.min(best, Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy)));
   });
   return best;
-}
-
-/** The cubic Bézier handle of a quarter circle, per unit radius. */
-const KAPPA = 0.5523;
-
-/** An ellipse round `centre`, radii `rx`, `ry`, turned by `angle` radians: four cubic arcs. */
-export function ellipsePath(centre: Point, rx: number, ry: number, angle = 0): Path {
-  const [cos, sin] = [Math.cos(angle), Math.sin(angle)];
-  const at = (x: number, y: number): Point => ({
-    x: centre.x + x * cos - y * sin,
-    y: centre.y + x * sin + y * cos,
-  });
-  const [kx, ky] = [rx * KAPPA, ry * KAPPA];
-  return [
-    { kind: "move", to: at(rx, 0) },
-    { kind: "cubic", c1: at(rx, ky), c2: at(kx, ry), to: at(0, ry) },
-    { kind: "cubic", c1: at(-kx, ry), c2: at(-rx, ky), to: at(-rx, 0) },
-    { kind: "cubic", c1: at(-rx, -ky), c2: at(-kx, -ry), to: at(0, -ry) },
-    { kind: "cubic", c1: at(kx, -ry), c2: at(rx, -ky), to: at(rx, 0) },
-    { kind: "close" },
-  ];
 }
 
 /** Several paths as one, for a fill with holes. */

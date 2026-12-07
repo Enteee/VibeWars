@@ -14,6 +14,7 @@ import {
   ellipsePath,
   insidePolygon,
   polygonPath,
+  path,
   polylinePath,
   slabPoints,
   smoothPath,
@@ -57,23 +58,19 @@ export function pebble(out: Placed[], at: Point, r: number, random: Random, tone
   const turn = (random() - 0.5) * (Math.PI / 3);
   put(
     out,
-    fill(
-      ellipsePath({ x: at.x + r * 0.35, y: at.y + ry * 0.45 }, r, ry, turn),
-      SHARED.shadow,
-      0.35,
-    ),
+    fill(ellipsePath(at.x + r * 0.35, at.y + ry * 0.45, r, ry, turn), SHARED.shadow, 0.35),
     true,
   );
-  put(out, fill(ellipsePath(at, r, ry, turn), darker(tone, 0.35)), true);
+  put(out, fill(ellipsePath(at.x, at.y, r, ry, turn), darker(tone, 0.35)), true);
   put(
     out,
-    fill(ellipsePath({ x: at.x - r * 0.18, y: at.y - ry * 0.22 }, r * 0.72, ry * 0.6, turn), tone),
+    fill(ellipsePath(at.x - r * 0.18, at.y - ry * 0.22, r * 0.72, ry * 0.6, turn), tone),
     true,
   );
   put(
     out,
     fill(
-      ellipsePath({ x: at.x - r * 0.35, y: at.y - ry * 0.4 }, r * 0.3, ry * 0.22, turn),
+      ellipsePath(at.x - r * 0.35, at.y - ry * 0.4, r * 0.3, ry * 0.22, turn),
       lighter(tone, 0.45),
     ),
     true,
@@ -94,10 +91,7 @@ export function tuft(out: Placed[], at: Point, r: number, random: Random): void 
     put(
       out,
       stroke(
-        [
-          { kind: "move", to: at },
-          { kind: "quad", control: bend, to: tip },
-        ],
+        path().move(at.x, at.y).quad(bend.x, bend.y, tip.x, tip.y).done(),
         a < -Math.PI / 2 ? SHARED.plantLit : SHARED.plant,
         1.1,
       ),
@@ -304,10 +298,8 @@ export function slabFloor(
             drawn,
             fill(
               ellipsePath(
-                {
-                  x: slab.x + 3 + random() * (slab.w - 6),
-                  y: slab.y + 3 + random() * (slab.h - 6),
-                },
+                slab.x + 3 + random() * (slab.w - 6),
+                slab.y + 3 + random() * (slab.h - 6),
                 1.3,
                 0.8,
               ),

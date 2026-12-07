@@ -10,6 +10,7 @@ import {
   between,
   blobPath,
   ellipsePath,
+  path,
   polygonPath,
   polylinePath,
   smoothPath,
@@ -42,10 +43,7 @@ export function boulder(
 ): void {
   const outline = blobPath(at, r, r * 0.78, random, 8, 0.28);
   blobShadow(out, at, r, height, random);
-  put(
-    out,
-    fill(ellipsePath({ x: at.x + 3, y: at.y + r * 0.5 }, r * 1.05, r * 0.5), SHARED.shadow, 0.35),
-  );
+  put(out, fill(ellipsePath(at.x + 3, at.y + r * 0.5, r * 1.05, r * 0.5), SHARED.shadow, 0.35));
   const { x, y } = at;
   const faceA = polygonPath([
     { x: x - r * 0.9, y: y + r * 0.1 },
@@ -79,7 +77,7 @@ export function boulder(
 
 /** A fern: seven fronds from one crown, five leaflets each shrinking to the tip, the sunward ones lit. */
 export function fern(out: Placed[], at: Point, r: number, random: Random): void {
-  put(out, fill(ellipsePath({ x: at.x + 3, y: at.y + 3 }, r * 0.9, r * 0.5), SHARED.shadow, 0.3));
+  put(out, fill(ellipsePath(at.x + 3, at.y + 3, r * 0.9, r * 0.5), SHARED.shadow, 0.3));
   const n = 7;
   for (let i = 0; i < n; i += 1) {
     const a = (i / n) * Math.PI * 2 + random() * 0.3;
@@ -93,10 +91,7 @@ export function fern(out: Placed[], at: Point, r: number, random: Random): void 
     put(
       out,
       stroke(
-        [
-          { kind: "move", to: at },
-          { kind: "quad", control: bend, to: tip },
-        ],
+        path().move(at.x, at.y).quad(bend.x, bend.y, tip.x, tip.y).done(),
         SHARED.plantDark,
         0.9,
       ),
@@ -109,15 +104,15 @@ export function fern(out: Placed[], at: Point, r: number, random: Random): void 
         y: (1 - t) * (1 - t) * at.y + 2 * (1 - t) * t * bend.y + t * t * tip.y,
       };
       const leaf = r * 0.22 * (1 - t * 0.7);
-      put(out, fill(ellipsePath(p, leaf, leaf * 2.2, angle), tone));
+      put(out, fill(ellipsePath(p.x, p.y, leaf, leaf * 2.2, angle), tone));
     }
   }
-  put(out, fill(ellipsePath(at, 1.5, 1.5), SHARED.plantDark));
+  put(out, fill(ellipsePath(at.x, at.y, 1.5, 1.5), SHARED.plantDark));
 }
 
 /** A leaf rosette: five to eight flat leaves round a dark heart. */
 export function rosette(out: Placed[], at: Point, r: number, random: Random): void {
-  put(out, fill(ellipsePath({ x: at.x + 1.5, y: at.y + 1.5 }, r, r * 0.6), SHARED.shadow, 0.25));
+  put(out, fill(ellipsePath(at.x + 1.5, at.y + 1.5, r, r * 0.6), SHARED.shadow, 0.25));
   const n = 5 + Math.floor(random() * 4);
   for (let i = 0; i < n; i += 1) {
     const a = (i / n) * Math.PI * 2 + random() * 0.5;
@@ -126,20 +121,17 @@ export function rosette(out: Placed[], at: Point, r: number, random: Random): vo
     put(
       out,
       fill(
-        ellipsePath(centre, length * 0.5, r * 0.28, a),
+        ellipsePath(centre.x, centre.y, length * 0.5, r * 0.28, a),
         sunward(a) ? SHARED.plantLit : SHARED.plant,
       ),
     );
   }
-  put(out, fill(ellipsePath(at, r * 0.22, r * 0.22), SHARED.plantDark));
+  put(out, fill(ellipsePath(at.x, at.y, r * 0.22, r * 0.22), SHARED.plantDark));
 }
 
 /** A bush: six lobes on a dark base, the north-west ones lit, one glint each, inked. */
 export function bush(out: Placed[], at: Point, r: number, random: Random): void {
-  put(
-    out,
-    fill(ellipsePath({ x: at.x + 4, y: at.y + r * 0.6 }, r * 1.15, r * 0.55), SHARED.shadow, 0.35),
-  );
+  put(out, fill(ellipsePath(at.x + 4, at.y + r * 0.6, r * 1.15, r * 0.55), SHARED.shadow, 0.35));
   const base = blobPath({ x: at.x, y: at.y + 1 }, r * 1.1, r * 0.85, random, 9, 0.2);
   put(out, fill(base, SHARED.plantDark));
   const lobes: readonly [number, number][] = [
@@ -224,18 +216,18 @@ export function root(out: Placed[], at: Point, scale: number, random: Random): v
   rootStroke(out, spine, 7 * scale, 0.85);
   const dip = spine[5] ?? at;
   put(out, fill(blobPath(dip, 7 * scale, 4 * scale, random, 7, 0.3), SHARED.earth, 0.8));
-  put(out, fill(ellipsePath(at, 7 * scale, 7 * scale), SHARED.earthDark));
+  put(out, fill(ellipsePath(at.x, at.y, 7 * scale, 7 * scale), SHARED.earthDark));
   put(
     out,
     fill(
-      ellipsePath({ x: at.x - 1, y: at.y - 1.5 }, 5 * scale, 5 * scale),
+      ellipsePath(at.x - 1, at.y - 1.5, 5 * scale, 5 * scale),
       mixTone(SHARED.earth, 0x5a5c52, 0.25),
     ),
   );
   put(
     out,
     fill(
-      ellipsePath({ x: at.x - 2, y: at.y - 2.5 }, 2.2 * scale, 2.2 * scale),
+      ellipsePath(at.x - 2, at.y - 2.5, 2.2 * scale, 2.2 * scale),
       lighter(SHARED.earthLit, 0.3),
       0.8,
     ),
@@ -244,10 +236,7 @@ export function root(out: Placed[], at: Point, scale: number, random: Random): v
 
 /** A clump of reeds on a bank: stems leaning out of one root, a seed head on some. */
 export function reeds(out: Placed[], at: Point, scale: number, random: Random): void {
-  put(
-    out,
-    fill(ellipsePath({ x: at.x + 3, y: at.y + 2 }, 9 * scale, 3.5 * scale), SHARED.shadow, 0.3),
-  );
+  put(out, fill(ellipsePath(at.x + 3, at.y + 2, 9 * scale, 3.5 * scale), SHARED.shadow, 0.3));
   const n = 6 + Math.floor(random() * 4);
   for (let k = 0; k < n; k += 1) {
     const foot = { x: at.x + (k - n / 2) * 1.6 * scale, y: at.y + (random() - 0.5) * 2 };
@@ -258,20 +247,16 @@ export function reeds(out: Placed[], at: Point, scale: number, random: Random): 
     put(
       out,
       stroke(
-        [
-          { kind: "move", to: foot },
-          {
-            kind: "quad",
-            control: { x: (foot.x + tip.x) / 2 + 2, y: (foot.y + tip.y) / 2 },
-            to: tip,
-          },
-        ],
+        path()
+          .move(foot.x, foot.y)
+          .quad((foot.x + tip.x) / 2 + 2, (foot.y + tip.y) / 2, tip.x, tip.y)
+          .done(),
         k % 2 === 1 ? SHARED.plantLit : SHARED.plant,
         1.1,
       ),
     );
     if (k % 3 === 1) {
-      put(out, fill(ellipsePath({ x: tip.x, y: tip.y - 1 }, 1.1, 2.8 * scale), SHARED.earthLit));
+      put(out, fill(ellipsePath(tip.x, tip.y - 1, 1.1, 2.8 * scale), SHARED.earthLit));
     }
   }
 }
@@ -315,7 +300,7 @@ export function vine(out: Placed[], from: Point, a: number, length: number, rand
     const before = points[i] ?? p;
     const angle = Math.atan2(p.y - before.y, p.x - before.x) + (i % 2 === 1 ? 1.1 : -1.1);
     const centre = { x: p.x + Math.cos(angle) * 3, y: p.y + Math.sin(angle) * 3 };
-    const leaf = ellipsePath(centre, 3.8, 2.1, angle);
+    const leaf = ellipsePath(centre.x, centre.y, 3.8, 2.1, angle);
     put(out, fill(leaf, sunward(angle) ? SHARED.plantLit : SHARED.plant));
     put(out, stroke(leaf, SHARED.plantDark, 0.5), true);
   });
