@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import type { Placed } from "../vector/display-list.js";
-import { seededRandom } from "../vector/path.js";
-import { type Stair, stairShape } from "./map-interpretation.js";
+import type { Placed } from "../../vector/display-list.js";
+import { seededRandom } from "../../vector/path.js";
+import { type Stair, stairShape } from "../composition/map-interpretation.js";
+import { flightOutline, stairs, steppedCheek } from "./elevation.js";
 import { MATERIALS, SHARED } from "./materials.js";
-import { flightOutline, stair, steppedCheek } from "./stairs.js";
 import { darker } from "./tones.js";
 
 /**
@@ -42,10 +42,13 @@ const reach = (list: readonly Placed[]) => ({
   bottom: Math.max(...list.map((p) => p.box.bottom)),
 });
 
+/** The flight as the component builds it: everything on its side plane. */
 const draw = (f: Stair, seed = "stair:test"): Placed[] => {
-  const out: Placed[] = [];
-  stair(out, f, seededRandom(seed));
-  return out;
+  const built = { floor: [], side: [], top: [] };
+  stairs.build(built, f, "stairs", seededRandom(seed));
+  expect(built.floor).toHaveLength(0);
+  expect(built.top).toHaveLength(0);
+  return built.side;
 };
 
 /** Every paint in `list`, with those inside clips, in draw order. */

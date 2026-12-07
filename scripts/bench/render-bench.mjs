@@ -243,6 +243,10 @@ function percentile(frames, p) {
  * does not play, like the 1v1 tutorial canyon (#3245), it steps the size,
  * down then up, until the map is offered.
  *
+ * The menus this drives are a gate input: a new selector on a file not
+ * listed in ci.yml's "Does the render bench apply" step (`drives`) means
+ * adding that file there, or its PRs break this silently (#4951).
+ *
  * @param {import("@playwright/test").Page} page
  * @param {string} mapId
  */

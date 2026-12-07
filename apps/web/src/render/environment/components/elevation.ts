@@ -1,20 +1,22 @@
 /**
- * Map 2.0's elevation/stairs component (#4926; research.md element 6): a
- * flight of treads, each a slab a shade darker toward the foot and lit
- * along its north edge, moss on the lowest two.
+ * Map 2.0's elevation components (#4926): what carries a walker from one
+ * level to another. A stair is the first; cliff faces, pit rims and
+ * bridge sides join it as a map needs them.
  *
- * How a step is told depends on which way the flight climbs. Climbing
- * north, each tread's downhill edge ends in a dark riser the camera sees.
- * Climbing east or west, the risers stand edge-on to the camera, so the
- * step is in the treads' heights instead: the south cheek is a stepped
- * face under a lit lip, and at every step a bed seam, a contact shadow
- * on the lower tread and, where the riser faces the light, a lit edge on
- * the upper one. The PoC lit every edge of every tread, which drew an
- * across flight as a ribbed ramp (#4925's review); this is what replaces
- * it.
+ * The stair (research.md element 6) is a flight of treads, each a slab a
+ * shade darker toward the foot and lit along its north edge, moss on the
+ * lowest two. How a step is told depends on which way the flight climbs.
+ * Climbing north, each tread's downhill edge ends in a dark riser the
+ * camera sees. Climbing east or west, the risers stand edge-on to the
+ * camera, so the step is in the treads' heights instead: the south cheek
+ * is a stepped face under a lit lip, and at every step a bed seam, a
+ * contact shadow on the lower tread and, where the riser faces the light,
+ * a lit edge on the upper one. The PoC lit every edge of every tread,
+ * which drew an across flight as a ribbed ramp (#4925's review); this is
+ * what replaced it.
  */
 
-import { clip, fill, put, stroke, type Placed } from "../vector/display-list.js";
+import { clip, fill, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -23,11 +25,12 @@ import {
   polylinePath,
   type Point,
   type Random,
-} from "../vector/path.js";
-import type { Stair } from "./map-interpretation.js";
+} from "../../vector/path.js";
+import type { Stair } from "../composition/map-interpretation.js";
+import { defineComponent, LIFE_SIZE, UPRIGHT } from "./component.js";
+import { shaded } from "./ground.js";
 import { MATERIALS, SHARED, type Material } from "./materials.js";
-import { face } from "./structure.js";
-import { shaded } from "./surface.js";
+import { face } from "./structures.js";
 import { darker, lighter } from "./tones.js";
 
 /** A tread's four corners as its interpretation lays them: downhill-near, uphill-near, uphill-far, downhill-far. */
@@ -200,7 +203,7 @@ function cheekLip(out: Placed[], flight: Stair, material: Material): void {
 }
 
 /** The stair, in draw order: cheek, risers, treads, lip, ink. */
-export function stair(out: Placed[], flight: Stair, random: Random): void {
+function stair(out: Placed[], flight: Stair, random: Random): void {
   const material = MATERIALS[flight.material];
   const showsCheek = flight.side.length > 0;
   if (showsCheek) {
@@ -222,3 +225,18 @@ export function stair(out: Placed[], flight: Stair, random: Random): void {
   }
   put(out, stroke(polygonPath(flightOutline(flight.treads)), SHARED.ink, 0.8, 0.5));
 }
+
+export const stairs = defineComponent<Stair>({
+  id: "stairs",
+  category: "elevation",
+  material: null,
+  origin: { x: 0, y: 0 },
+  dimensions: { width: 0, height: 0 },
+  variants: ["stairs"],
+  rotation: UPRIGHT,
+  scale: LIFE_SIZE,
+  layers: ["side"],
+  build: (built, flight, _variant, random) => {
+    stair(built.side, flight, random);
+  },
+});

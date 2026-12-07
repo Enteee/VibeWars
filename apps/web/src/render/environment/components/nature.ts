@@ -5,7 +5,7 @@
  * biome's olive and clay: nothing green enough to pass for a nature skill.
  */
 
-import { clip, fill, placed, put, stroke, type Placed } from "../vector/display-list.js";
+import { clip, fill, placed, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
@@ -17,9 +17,10 @@ import {
   translatePath,
   type Point,
   type Random,
-} from "../vector/path.js";
+} from "../../vector/path.js";
+import { defineComponent, UPRIGHT, type Component } from "./component.js";
 import { SHARED } from "./materials.js";
-import { shaded, tuft } from "./surface.js";
+import { shaded, tuft } from "./ground.js";
 import { darker, lighter, mixTone } from "./tones.js";
 
 /** Whether a leaf pointing `a` radians faces the north-west sun. */
@@ -408,3 +409,57 @@ export function canopy(out: Placed[], at: Point, r: number, height: number, rand
   put(out, clip(crown, lobes));
   put(out, stroke(crown, SHARED.ink, 1.5, 0.8));
 }
+
+/**
+ * A prop that stands on a floor at a point: drawn about the origin, held
+ * upright (its light comes from the north-west), scaled as the map's
+ * decor allows.
+ */
+const prop = (
+  id: string,
+  draw: (out: Placed[], at: Point, random: Random) => void,
+  scale = { min: 0.75, max: 1.5 },
+): Component<null> =>
+  defineComponent<null>({
+    id,
+    category: "nature",
+    material: null,
+    origin: { x: 0, y: 0 },
+    dimensions: { width: 26, height: 26 },
+    variants: ["a"],
+    rotation: UPRIGHT,
+    scale,
+    layers: ["floor"],
+    build: (built, _spec, _variant, random) => {
+      draw(built.floor, { x: 0, y: 0 }, random);
+    },
+  });
+
+export const fernProp = prop("fern", (out, at, random) => {
+  fern(out, at, 13, random);
+});
+export const rootsProp = prop("roots", (out, at, random) => {
+  root(out, at, 1, random);
+});
+export const mossProp = prop("moss-patch", (out, at, random) => {
+  mossPatch(out, at, 1, random);
+});
+export const reedsProp = prop("reed", (out, at, random) => {
+  reeds(out, at, 1, random);
+});
+/** A boulder of radius 10 to 20. */
+export const boulderProp = prop(
+  "boulder",
+  (out, at, random) => {
+    boulder(out, at, 10, random);
+  },
+  { min: 1, max: 2 },
+);
+
+/** The map decor kinds env2 draws, and the component each is. */
+export const DECOR_COMPONENTS: ReadonlyMap<string, Component<null>> = new Map([
+  ["fern", fernProp],
+  ["roots", rootsProp],
+  ["moss-patch", mossProp],
+  ["reed", reedsProp],
+]);

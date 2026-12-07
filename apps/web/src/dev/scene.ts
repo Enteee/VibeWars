@@ -47,7 +47,7 @@ import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { environment2 } from "../render/environment/env2.js";
-import { interpretMap } from "../render/environment/map-interpretation.js";
+import { interpretMap } from "../render/environment/composition/map-interpretation.js";
 import { liftAt } from "../render/layer-surfaces.js";
 import { STACK_HEADINGS, bucketFacing, type StackPose } from "../render/sprite-stack.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
