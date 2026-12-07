@@ -1,0 +1,117 @@
+import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
+import { describe, expect, it } from "vitest";
+
+import { ENV2_DECOR, interpretMap, WALL_HEIGHT } from "./map-interpretation.js";
+
+/** The PoC map (#4925), read the way the client reads it. */
+const map = (): MapData => validateMapData(structuredClone(jungleRuins));
+
+describe("interpretMap on Jungle Ruins", () => {
+  const scene = interpretMap(map());
+  const source = map();
+
+  it("lists every wall, deck, stair, pit, tunnel, water and prop the map has", () => {
+    expect(scene.mapId).toBe("jungle-ruins");
+    // A wall that holds up a deck is the deck's side, which the deck draws.
+    expect(scene.walls).toHaveLength(18);
+    expect(scene.walls.length).toBeLessThan(source.walls.length);
+    expect(scene.decks).toHaveLength(source.decks.length);
+    expect(scene.water).toHaveLength(6);
+    expect(scene.decor).toHaveLength(source.decor.length);
+    // A tunnel is entered by a pit: the pit is its opening.
+    expect(source.tunnels).toHaveLength(1);
+    expect(scene.openings).toHaveLength(source.pits.length);
+    expect(scene.stairs.length).toBeGreaterThan(0);
+    expect(scene.stairs.length).toBeLessThanOrEqual(source.transitions.length);
+  });
+
+  it("gives every floor a material, the ground first, and each paving a boundary", () => {
+    expect(
+      scene.floors.some(({ source: kind, layer }) => kind === "ground" && layer === scene.ground),
+    ).toBe(true);
+    const pavings = scene.floors.filter(({ source: kind }) => kind === "paving");
+    expect(pavings).toHaveLength(4);
+    expect(scene.boundaries).toHaveLength(pavings.length);
+    for (const floor of scene.floors) {
+      expect(floor.material).toEqual(expect.any(String));
+      expect(floor.outline.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("splits the props between env2's components and the legacy art", () => {
+    for (const prop of scene.decor) {
+      expect(prop.drawnBy).toBe(ENV2_DECOR.has(prop.kind) ? "env2" : "legacy");
+    }
+    expect(scene.decor.some(({ drawnBy }) => drawnBy === "env2")).toBe(true);
+  });
+
+  it("gives every wall segment a lifted top and a face down to its foot", () => {
+    for (const wall of scene.walls) {
+      expect(wall.height).toBe(WALL_HEIGHT);
+      expect(wall.segments).toHaveLength(wall.footprint.length);
+      expect(wall.corners).toHaveLength(wall.footprint.length);
+      for (const segment of wall.segments) {
+        const [a, b] = segment.top;
+        expect(a.y).toBeCloseTo(segment.from.y - wall.lift - wall.height);
+        expect(b.y).toBeCloseTo(segment.to.y - wall.lift - wall.height);
+        expect(segment.face).toHaveLength(4);
+        expect(Math.hypot(segment.normal.x, segment.normal.y)).toBeCloseTo(1);
+      }
+      expect(wall.segments.some(({ seen }) => seen)).toBe(true);
+    }
+  });
+
+  it("casts the sun's shadow of every wall and deck", () => {
+    expect(Math.hypot(scene.shadowPerHeight.x, scene.shadowPerHeight.y)).toBeGreaterThan(0);
+    for (const wall of scene.walls) {
+      expect(wall.shadow.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("is deterministic", () => {
+    expect(interpretMap(map())).toEqual(scene);
+  });
+
+  it("does not change the map it reads", () => {
+    const read = map();
+    const before = structuredClone(read);
+    interpretMap(read);
+    expect(read).toEqual(before);
+  });
+});
+
+describe("interpretMap on a malformed map", () => {
+  it("throws for a wall with too few points", () => {
+    const broken = map();
+    const [wall] = broken.walls;
+    if (wall === undefined) {
+      throw new Error("Jungle Ruins has no wall");
+    }
+    const bad: MapData = {
+      ...broken,
+      walls: [
+        {
+          kind: "polygon",
+          layer: wall.layer,
+          points: [
+            { x: 0, y: 0 },
+            { x: 10, y: 0 },
+          ],
+        },
+      ],
+    };
+    expect(() => interpretMap(bad)).toThrow(/malformed/);
+  });
+
+  it("throws for a deck on a layer the map does not have", () => {
+    const broken = map();
+    const [deck] = broken.decks;
+    if (deck === undefined) {
+      throw new Error("Jungle Ruins has no deck");
+    }
+    expect(() =>
+      interpretMap({ ...broken, decks: [{ ...deck, layer: broken.layers + 1 }] }),
+    ).toThrow(/malformed/);
+  });
+});

@@ -657,6 +657,8 @@ import {
 } from "./body-painter.js";
 import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
+import type { Environment2 } from "./environment/env2.js";
+import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
@@ -1084,6 +1086,13 @@ export class ArenaScene extends Phaser.Scene {
   private outside: OutsideLand | undefined;
   /** What `mapGraphics` shows; `undefined` until it is first drawn. */
   private drawnMap: MapLayer | undefined;
+  /**
+   * Map Rendering 2.0 (#4925), when the bench's `renderer=env2` asks for
+   * it: it draws the floors, water, walls, decks and stairs, and the props
+   * it has components for, instead of the legacy art.
+   */
+  private env2: Environment2 | undefined;
+  private environment: EnvironmentLayer | undefined;
   /** The camera's zoom at the last `drawMap`, to tell a settled zoom from an easing one (#3545). */
   private lastViewZoom: number | undefined;
   /** What hides a body on the drawn map (#2831). */
@@ -1694,9 +1703,24 @@ export class ArenaScene extends Phaser.Scene {
     return this.clickables;
   }
 
-  /** Whether a figure or held item is still queued to bake: the map-shot tool waits for it (#4923). */
+  /** Whether a figure, a held item or a Map 2.0 tile is still queued to bake: the map-shot tool waits for it (#4923). */
   public baking(): boolean {
-    return this.stackAtlas?.baking === true || this.heldAtlas?.baking === true;
+    return (
+      this.stackAtlas?.baking === true ||
+      this.heldAtlas?.baking === true ||
+      this.environment?.baking() === true
+    );
+  }
+
+  /**
+   * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
+   * frame. The dev scene builds `env2`, so its code is loaded on demand.
+   */
+  public setEnvironment(env2: Environment2): void {
+    this.environment?.destroy();
+    this.environment = undefined;
+    this.env2 = env2;
+    this.drawnMap = undefined;
   }
 
   /** Replace the snapshot to draw on the next frame. */
@@ -2091,6 +2115,10 @@ export class ArenaScene extends Phaser.Scene {
     decayShoutMarks(this.shoutMarks, dt);
     this.updateGroundEffects();
     this.drawMap();
+    if (this.environment !== undefined) {
+      // Pixel ratio 1: tiles bake soft on a HiDPI screen. Enough for the PoC.
+      this.environment.update(this.cameraView(), this.view?.zoom ?? this.cameras.main.zoom, 1);
+    }
     if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT) {
       this.markWarmedUp();
     }
@@ -5920,10 +5948,26 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / next.zoom;
     const palette = arenaPalette(next.structure);
     const { ground } = next.structure;
+    const { env2 } = this;
     this.drawFloor(line);
-    this.drawGrain(next.structure, palette);
+    if (env2 === undefined) {
+      this.drawGrain(next.structure, palette);
+    } else {
+      this.dropGrain();
+      this.environment ??= env2.layer(this, {
+        left: 0,
+        top: 0,
+        right: this.arena.width,
+        bottom: this.arena.height,
+      });
+      this.environment.setTint(
+        next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
+      );
+    }
     this.drawOutside(next.structure.bounds, next.lighting);
-    this.drawPaving(next.structure);
+    if (env2 === undefined) {
+      this.drawPaving(next.structure);
+    }
     paintDeckShadows(
       {
         save: () => g.save(),
@@ -5934,7 +5978,7 @@ export class ArenaScene extends Phaser.Scene {
           this.fillShape(g, shape);
         },
       },
-      next.structure,
+      env2 === undefined ? next.structure : { ...next.structure, decks: [] },
       next.lightShadows,
     );
     for (const graphics of this.structureGraphics.values()) {
@@ -5949,7 +5993,7 @@ export class ArenaScene extends Phaser.Scene {
         this.waterOverTunnels.delete(at);
       }
     }
-    for (const { shape, pieces } of this.waterShapes) {
+    for (const { shape, pieces } of env2 === undefined ? this.waterShapes : []) {
       for (const piece of pieces) {
         const surface =
           piece.tunnel === undefined
@@ -5966,11 +6010,16 @@ export class ArenaScene extends Phaser.Scene {
         surface.restore();
       }
     }
-    this.buildWaterCells(ground);
+    if (env2 === undefined) {
+      this.buildWaterCells(ground);
+    }
     this.drawPits(next.structure, line, palette);
     const lifts: { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
     this.dropLiftPads();
     for (const transition of next.structure.transitions) {
+      if (env2?.drawsStair(transition, ground) === true) {
+        continue;
+      }
       const lit = litStructurePalette(
         transitionPalette(palette, materialsOf(next.structure).transition[transition.look]),
         next.lighting,
@@ -6028,8 +6077,11 @@ export class ArenaScene extends Phaser.Scene {
           ? { kind: "wall", layer: wall.layer }
           : { kind: "support", deckLayer: held.layer },
       );
-      // A breakable wall draws on its own (#3370), set up below.
-      if (isBreakableWall(wall)) {
+      // A breakable wall draws on its own (#3370), set up below. Map 2.0 draws every wall it can but a gate.
+      if (
+        isBreakableWall(wall) ||
+        (env2?.drawsWall(wall.layer, ground) === true && !isDoor(wall))
+      ) {
         continue;
       }
       const base = elevationOf(wall.layer, ground);
@@ -6137,7 +6189,10 @@ export class ArenaScene extends Phaser.Scene {
         g.restore();
       }
     }
-    for (const deck of [...next.structure.decks, ...next.structure.downDecks]) {
+    for (const deck of [
+      ...(env2 === undefined ? next.structure.decks : []),
+      ...next.structure.downDecks,
+    ]) {
       this.drawDeck(
         next.structure,
         deck,
@@ -6386,6 +6441,10 @@ export class ArenaScene extends Phaser.Scene {
     };
     const covers = tunnelCoverBoxes(structure);
     for (const prop of structure.decor) {
+      // Map 2.0 draws these itself (#4925).
+      if (this.env2?.decor.has(prop.kind) === true) {
+        continue;
+      }
       const lift = elevationOf(prop.layer, structure.ground);
       const tint = this.tintAt(prop.at, prop.layer);
       const band = characterBand(prop.layer);

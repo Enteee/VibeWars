@@ -38,7 +38,7 @@
  *   --tick <n>    the fight's earliest sim tick, 20 a second; 400 (20 s)
  *                 without it
  *   --renderer legacy|env2  which map renderer draws; legacy without it.
- *                 env2 is Map Rendering 2.0's (#4925), and fails until it exists
+ *                 env2 is Map Rendering 2.0's proof of concept (#4925)
  *   --compare     each shot by both renderers, side by side, legacy left,
  *                 at most 1600 px wide: <map-id>[-combat]-compare-<zoom>.png
  *                 (the overview's, without --at or --combat)
@@ -120,13 +120,6 @@ if (!RENDERERS.includes(options.renderer)) {
 }
 /** @type {string[]} */
 const renderers = options.compare ? RENDERERS : [options.renderer];
-if (renderers.includes("env2")) {
-  // Map Rendering 2.0's renderer (#4925): the client has only the legacy one yet.
-  console.error(
-    "--renderer env2 and --compare need Map Rendering 2.0's renderer (#4925), not built yet",
-  );
-  process.exit(2);
-}
 /** Every file name ends so: `-still` for a reduced-motion shot. */
 const still = options["reduced-motion"] ? "-still" : "";
 

@@ -1,12 +1,10 @@
 import type { BakeContext } from "../stack-atlas.js";
+import { ellipsePath, pathBounds, type PathCommand } from "../vector/path.js";
 import {
   LIGHT_AZIMUTH_DEG,
   MATERIAL_SHADING,
   assertClosed,
-  ellipsePath,
-  pathBounds,
   type MaterialRef,
-  type PathCommand,
   type ShapeGroup,
   type ToneId,
 } from "./geometry.js";

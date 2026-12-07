@@ -14,27 +14,13 @@
  * backend can read the same definitions.
  */
 
-/** One drawing command. A filled path must end in `close`. */
-export type PathCommand =
-  | { readonly op: "move"; readonly x: number; readonly y: number }
-  | { readonly op: "line"; readonly x: number; readonly y: number }
-  | {
-      readonly op: "quad";
-      readonly cx: number;
-      readonly cy: number;
-      readonly x: number;
-      readonly y: number;
-    }
-  | {
-      readonly op: "cubic";
-      readonly c1x: number;
-      readonly c1y: number;
-      readonly c2x: number;
-      readonly c2y: number;
-      readonly x: number;
-      readonly y: number;
-    }
-  | { readonly op: "close" };
+import {
+  ellipsePath,
+  isClosed,
+  pathBounds,
+  type Bounds,
+  type PathCommand,
+} from "../vector/path.js";
 
 /**
  * A named colour of the character. `team` is the side's colour; the rest
@@ -97,72 +83,6 @@ export const LIGHT_AZIMUTH_DEG = 315;
  */
 export const VIEW_SQUASH = 0.82;
 
-export interface Bounds {
-  readonly minX: number;
-  readonly minY: number;
-  readonly maxX: number;
-  readonly maxY: number;
-}
-
-/** Points along a cubic, enough that the bounds are within 1/1000 unit. */
-const CURVE_STEPS = 24;
-
-/**
- * The bounds of a path, the curves included: sampled, so a cubic's bulge
- * past its end points counts.
- */
-export function pathBounds(path: readonly PathCommand[]): Bounds {
-  let minX = Infinity;
-  let minY = Infinity;
-  let maxX = -Infinity;
-  let maxY = -Infinity;
-  const take = (x: number, y: number): void => {
-    if (x < minX) minX = x;
-    if (x > maxX) maxX = x;
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
-  };
-  let px = 0;
-  let py = 0;
-  for (const c of path) {
-    switch (c.op) {
-      case "move":
-      case "line":
-        take(c.x, c.y);
-        px = c.x;
-        py = c.y;
-        break;
-      case "quad":
-        for (let i = 1; i <= CURVE_STEPS; i++) {
-          const t = i / CURVE_STEPS;
-          const u = 1 - t;
-          take(
-            u * u * px + 2 * u * t * c.cx + t * t * c.x,
-            u * u * py + 2 * u * t * c.cy + t * t * c.y,
-          );
-        }
-        px = c.x;
-        py = c.y;
-        break;
-      case "cubic":
-        for (let i = 1; i <= CURVE_STEPS; i++) {
-          const t = i / CURVE_STEPS;
-          const u = 1 - t;
-          take(
-            u * u * u * px + 3 * u * u * t * c.c1x + 3 * u * t * t * c.c2x + t * t * t * c.x,
-            u * u * u * py + 3 * u * u * t * c.c1y + 3 * u * t * t * c.c2y + t * t * t * c.y,
-          );
-        }
-        px = c.x;
-        py = c.y;
-        break;
-      case "close":
-        break;
-    }
-  }
-  return { minX, minY, maxX, maxY };
-}
-
 /** The bounds of every shape of every group together. */
 export function groupsBounds(groups: readonly ShapeGroup[]): Bounds {
   let b: Bounds = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
@@ -180,11 +100,6 @@ export function groupsBounds(groups: readonly ShapeGroup[]): Bounds {
   return b;
 }
 
-/** True when a filled path is closed: an open filled path is an authoring error. */
-export function isClosed(path: readonly PathCommand[]): boolean {
-  return path.length > 1 && path[path.length - 1]?.op === "close";
-}
-
 /** Throws on the first filled shape whose path is not closed. */
 export function assertClosed(groups: readonly ShapeGroup[]): void {
   for (const g of groups) {
@@ -196,72 +111,6 @@ export function assertClosed(groups: readonly ShapeGroup[]): void {
   }
 }
 
-/** Apply an affine map to every point of a path. */
-export function mapPath(
-  path: readonly PathCommand[],
-  f: (x: number, y: number) => readonly [number, number],
-): PathCommand[] {
-  return path.map((c): PathCommand => {
-    switch (c.op) {
-      case "move":
-      case "line": {
-        const [x, y] = f(c.x, c.y);
-        return { op: c.op, x, y };
-      }
-      case "quad": {
-        const [cx, cy] = f(c.cx, c.cy);
-        const [x, y] = f(c.x, c.y);
-        return { op: "quad", cx, cy, x, y };
-      }
-      case "cubic": {
-        const [c1x, c1y] = f(c.c1x, c.c1y);
-        const [c2x, c2y] = f(c.c2x, c.c2y);
-        const [x, y] = f(c.x, c.y);
-        return { op: "cubic", c1x, c1y, c2x, c2y, x, y };
-      }
-      case "close":
-        return c;
-    }
-  });
-}
-
-/** The path mirrored about the vertical axis. */
-export function mirrorX(path: readonly PathCommand[]): PathCommand[] {
-  return mapPath(path, (x, y) => [-x, y]);
-}
-
-export function translatePath(path: readonly PathCommand[], dx: number, dy: number): PathCommand[] {
-  return mapPath(path, (x, y) => [x + dx, y + dy]);
-}
-
-/** The path turned `deg` degrees counter-clockwise about (ox, oy). */
-export function rotatePath(
-  path: readonly PathCommand[],
-  deg: number,
-  ox: number,
-  oy: number,
-): PathCommand[] {
-  const a = (deg * Math.PI) / 180;
-  const cos = Math.cos(a);
-  const sin = Math.sin(a);
-  return mapPath(path, (x, y) => {
-    const dx = x - ox;
-    const dy = y - oy;
-    return [ox + dx * cos - dy * sin, oy + dx * sin + dy * cos];
-  });
-}
-
-/** Scale about (ox, oy), separately per axis. */
-export function scalePath(
-  path: readonly PathCommand[],
-  sx: number,
-  sy: number,
-  ox = 0,
-  oy = 0,
-): PathCommand[] {
-  return mapPath(path, (x, y) => [ox + (x - ox) * sx, oy + (y - oy) * sy]);
-}
-
 /** The same transform on every shape of a group. */
 export function mapGroup(
   group: ShapeGroup,
@@ -269,65 +118,6 @@ export function mapGroup(
 ): ShapeGroup {
   return { ...group, shapes: group.shapes.map((s) => ({ ...s, path: f(s.path) })) };
 }
-
-/**
- * A small path builder, so a definition reads as drawing instructions.
- * Every method returns the builder; `done()` returns the commands.
- */
-export class PathBuilder {
-  private readonly commands: PathCommand[] = [];
-
-  move(x: number, y: number): this {
-    this.commands.push({ op: "move", x, y });
-    return this;
-  }
-
-  line(x: number, y: number): this {
-    this.commands.push({ op: "line", x, y });
-    return this;
-  }
-
-  quad(cx: number, cy: number, x: number, y: number): this {
-    this.commands.push({ op: "quad", cx, cy, x, y });
-    return this;
-  }
-
-  cubic(c1x: number, c1y: number, c2x: number, c2y: number, x: number, y: number): this {
-    this.commands.push({ op: "cubic", c1x, c1y, c2x, c2y, x, y });
-    return this;
-  }
-
-  close(): this {
-    this.commands.push({ op: "close" });
-    return this;
-  }
-
-  done(): PathCommand[] {
-    return this.commands.slice();
-  }
-}
-
-export function path(): PathBuilder {
-  return new PathBuilder();
-}
-
-/** Four cubics round an ellipse: the magic 0.5523 puts a Bézier on a circle. */
-const KAPPA = 0.5523;
-
-/** A closed ellipse centred on (cx, cy), `rx` wide and `ry` tall, as cubics. */
-export function ellipsePath(cx: number, cy: number, rx: number, ry: number): PathCommand[] {
-  const kx = rx * KAPPA;
-  const ky = ry * KAPPA;
-  return path()
-    .move(cx + rx, cy)
-    .cubic(cx + rx, cy + ky, cx + kx, cy + ry, cx, cy + ry)
-    .cubic(cx - kx, cy + ry, cx - rx, cy + ky, cx - rx, cy)
-    .cubic(cx - rx, cy - ky, cx - kx, cy - ry, cx, cy - ry)
-    .cubic(cx + kx, cy - ry, cx + rx, cy - ky, cx + rx, cy)
-    .close()
-    .done();
-}
-
 /**
  * A round cross-section as the camera sees it: an ellipse `r` wide and
  * `r * VIEW_SQUASH` tall.

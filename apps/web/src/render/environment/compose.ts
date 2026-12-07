@@ -1,0 +1,330 @@
+/**
+ * Map 2.0's composition (#4925): a scene description turned into planes,
+ * each a display list the scene shows at one depth of its existing layer
+ * order (ADR-0051): the ground's floor, each layer's walls, each deck
+ * layer's side faces and top, and each climb's stairs. What is the same
+ * everywhere (the ground's patches and cover) is dealt per cell, seeded by
+ * the cell, so a tile draws only the cells it shows and any tile, baked in
+ * any order, draws the same.
+ */
+
+import type { RenderItem } from "../render-order.js";
+import { fill, put, type Placed } from "../vector/display-list.js";
+import {
+  distanceToOutline,
+  insidePolygon,
+  joinPaths,
+  polygonPath,
+  seededRandom,
+  type Point,
+} from "../vector/path.js";
+import type { EnvironmentScene } from "./map-interpretation.js";
+import { MATERIALS } from "./materials.js";
+import { groundCover, fern, mossPatch, reeds, root, boulder } from "./plants.js";
+import { deck, stair, wall, type Built } from "./structure.js";
+import { dirtFloor, groundPatches, pavingEdge, slabFloor } from "./surface.js";
+import { water } from "./water.js";
+
+/** One run of a plane's paint order: a fixed list, or one pass of its cells. */
+export type Stratum =
+  | { readonly kind: "static"; readonly placed: readonly Placed[] }
+  | { readonly kind: "cells"; readonly pass: number };
+
+/** What a plane is lit by: the scene's light map over it, or a tint on it (it stands over its layer's map). */
+export type PlaneLight = "light-map" | "tint";
+
+export interface Plane {
+  readonly key: string;
+  readonly item: RenderItem;
+  readonly light: PlaneLight;
+  readonly strata: readonly Stratum[];
+}
+
+/** The side of a cell, world units. */
+export const CELL = 160;
+/** How far a cell's art can reach past its edge: a tile asks for the cells this near too. */
+export const CELL_REACH = 48;
+/** The passes a ground cell deals: patches, cover patches, clumps, blades. */
+export const CELL_PASSES = 4;
+
+/** How dense the ground cover grows (research.md): one at the map's edge, little on open floor, none on a fight's floor. */
+const EDGE_REACH = 260;
+const RUIN_REACH = 90;
+const OPEN_FLOOR = 0.18;
+
+/** The planes env2 draws `scene` in. */
+export interface Composition {
+  readonly planes: readonly Plane[];
+  /** The ground cover's density at a point, 0 to 1. */
+  readonly coverWeight: (at: Point) => number;
+  /** The paints of ground cell `cx`, `cy`, by pass. */
+  readonly cell: (cx: number, cy: number) => readonly (readonly Placed[])[];
+}
+
+/** Composes `scene` into planes. Deterministic: the same scene always gives the same paints. */
+export function compose(scene: EnvironmentScene): Composition {
+  const seed = (what: string) => seededRandom(`${scene.mapId}:${what}`);
+  const ground = scene.ground;
+  const floorPaints = new Map<number, Placed[]>();
+  const floorOf = (layer: number): Placed[] => {
+    const list = floorPaints.get(layer) ?? [];
+    floorPaints.set(layer, list);
+    return list;
+  };
+  const sidePaints = new Map<number, Placed[]>();
+  const sideOf = (layer: number): Placed[] => {
+    const list = sidePaints.get(layer) ?? [];
+    sidePaints.set(layer, list);
+    return list;
+  };
+  const wallPaints = new Map<number, Placed[]>();
+  const stairPaints = new Map<number, Placed[]>();
+
+  // The ground's base: its material over its outline, its openings cut out.
+  const groundFloor = scene.floors.find(({ source }) => source === "ground");
+  if (groundFloor === undefined) {
+    throw new Error(`env2: map ${scene.mapId} has no ground`);
+  }
+  const groundMaterial = MATERIALS[groundFloor.material];
+  const base: Placed[] = [];
+  put(
+    base,
+    fill(
+      joinPaths([polygonPath(groundFloor.outline), ...groundFloor.holes.map(polygonPath)]),
+      groundMaterial.base,
+      1,
+      "evenodd",
+    ),
+  );
+
+  // Water, then paving and its edges, on each floor.
+  for (const body of scene.water) {
+    water(floorOf(body.layer), body, seed(`water:${body.id}`));
+  }
+  for (const floor of scene.floors) {
+    if (floor.source !== "paving") {
+      continue;
+    }
+    const outline = floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift }));
+    const material = MATERIALS[floor.material];
+    const random = seed(`paving:${floor.id}`);
+    if (material.kind === "dirt") {
+      dirtFloor(floorOf(floor.layer), outline, material, random);
+    } else {
+      slabFloor(floorOf(floor.layer), outline, material, random, { missing: true, scale: 1 });
+    }
+  }
+  for (const boundary of scene.boundaries) {
+    const floor = scene.floors.find(({ id }) => id === boundary.floor);
+    const inner = MATERIALS[boundary.inner];
+    if (floor === undefined || inner.kind !== "slabs") {
+      continue;
+    }
+    pavingEdge(
+      floorOf(boundary.layer),
+      boundary.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
+      inner,
+      MATERIALS[boundary.outer],
+      seed(`edge:${boundary.floor}`),
+    );
+  }
+
+  // Decks: the shadow on the floor below, the side faces, the top. Lower decks first.
+  const deckTops = new Map<number, Placed[]>();
+  for (const platform of [...scene.decks].sort((a, b) => a.layer - b.layer)) {
+    const below = platform.layer - 1;
+    const floorLift =
+      below === ground ? 0 : (scene.decks.find((d) => d.layer === below)?.lift ?? 0);
+    const tops = deckTops.get(platform.layer) ?? [];
+    deckTops.set(platform.layer, tops);
+    deck(
+      {
+        floor: below === ground ? floorOf(below) : (deckTops.get(below) ?? floorOf(below)),
+        side: sideOf(platform.layer),
+        top: tops,
+      },
+      platform,
+      floorLift,
+      seed(`deck:${platform.id}`),
+    );
+  }
+  for (const piece of scene.walls) {
+    const list = wallPaints.get(piece.layer) ?? [];
+    wallPaints.set(piece.layer, list);
+    const built: Built = {
+      floor:
+        piece.layer === ground
+          ? floorOf(ground)
+          : (deckTops.get(piece.layer) ?? floorOf(piece.layer)),
+      side: list,
+      top: [],
+    };
+    wall(built, piece, seed(`wall:${piece.id}`));
+    list.push(...built.top);
+  }
+  for (const flight of scene.stairs) {
+    const upper = Math.max(flight.from, flight.to);
+    const list = stairPaints.get(upper) ?? [];
+    stairPaints.set(upper, list);
+    stair(list, flight, seed(`stair:${flight.id}`));
+  }
+  // The props env2 draws, on their floors.
+  for (const prop of scene.decor) {
+    if (prop.drawnBy !== "env2") {
+      continue;
+    }
+    const list =
+      prop.layer === ground ? floorOf(ground) : (deckTops.get(prop.layer) ?? floorOf(prop.layer));
+    const at = { x: prop.at.x, y: prop.at.y - prop.lift };
+    const random = seed(`decor:${prop.id}`);
+    switch (prop.kind) {
+      case "fern":
+        fern(list, at, 13 * prop.scale, random);
+        break;
+      case "roots":
+        root(list, at, prop.scale, random);
+        break;
+      case "moss-patch":
+        mossPatch(list, at, prop.scale, random);
+        break;
+      case "reed":
+        reeds(list, at, prop.scale, random);
+        break;
+      default:
+        throw new Error(`env2 draws no ${prop.kind}`);
+    }
+  }
+
+  const coverWeight = weightOf(scene);
+  const cell = (cx: number, cy: number): readonly (readonly Placed[])[] => {
+    const random = seed(`cell:${String(cx)}:${String(cy)}`);
+    const box = { left: cx * CELL, top: cy * CELL, size: CELL };
+    const centre = { x: box.left + CELL / 2, y: box.top + CELL / 2 };
+    const patches: Placed[] = [];
+    if (insidePolygon(centre, scene.outline) || distanceToOutline(centre, scene.outline) < CELL) {
+      groundPatches(
+        patches,
+        { left: box.left, top: box.top, right: box.left + CELL, bottom: box.top + CELL },
+        groundMaterial,
+        random,
+      );
+    }
+    const passes: [Placed[], Placed[], Placed[]] = [[], [], []];
+    groundCover(passes, box, coverWeight, random);
+    // A boulder now and then where the cover is thick.
+    if (coverWeight(centre) > 0.7 && random() < 0.35) {
+      boulder(
+        passes[1],
+        {
+          x: centre.x + (random() - 0.5) * CELL * 0.6,
+          y: centre.y + (random() - 0.5) * CELL * 0.6,
+        },
+        10 + random() * 10,
+        random,
+      );
+    }
+    return [patches, ...passes];
+  };
+
+  const planes: Plane[] = [
+    {
+      key: "ground",
+      item: { kind: "ground-grain", part: "floor" },
+      light: "light-map",
+      strata: [
+        { kind: "static", placed: base },
+        { kind: "cells", pass: 0 },
+        { kind: "cells", pass: 1 },
+        { kind: "static", placed: floorOf(ground) },
+        { kind: "cells", pass: 2 },
+        { kind: "cells", pass: 3 },
+      ],
+    },
+    ...[...wallPaints].map(([layer, placed]): Plane => ({
+      key: `wall-${String(layer)}`,
+      item: { kind: "wall", layer },
+      light: "tint",
+      strata: [{ kind: "static", placed }],
+    })),
+    ...[...sidePaints].map(([layer, placed]): Plane => ({
+      key: `side-${String(layer)}`,
+      item: { kind: "side-face", deckLayer: layer },
+      light: "light-map",
+      strata: [{ kind: "static", placed }],
+    })),
+    ...[...deckTops].map(([layer, placed]): Plane => ({
+      key: `deck-${String(layer)}`,
+      item: { kind: "deck", deckLayer: layer },
+      light: "light-map",
+      strata: [
+        {
+          kind: "static",
+          placed: [...placed, ...(layer === ground ? [] : (floorPaints.get(layer) ?? []))],
+        },
+      ],
+    })),
+    ...[...stairPaints].map(([layer, placed]): Plane => ({
+      key: `stair-${String(layer)}`,
+      item: { kind: "ramp", upperLayer: layer },
+      light: "light-map",
+      strata: [{ kind: "static", placed }],
+    })),
+  ];
+  return { planes, coverWeight, cell };
+}
+
+/**
+ * The ground cover's density at a point (research.md "The vegetation
+ * pass", and the #4924 review: push it harder at the edges and along the
+ * ruins, keep the fight's floors clear): one at the ground's edge and
+ * along walls and deck faces, a little on open floor, none on water,
+ * paving, stairs, decks, openings or a fight's floor.
+ */
+function weightOf(scene: EnvironmentScene): (at: Point) => number {
+  const clearOf = [
+    ...scene.water.map(({ outline }) => ({ outline, margin: 14 })),
+    ...scene.floors
+      .filter(({ source }) => source !== "ground")
+      .map(({ outline }) => ({ outline, margin: 18 })),
+    ...scene.openings.map(({ outline }) => ({ outline, margin: 20 })),
+    ...scene.stairs.map(({ area }) => ({
+      outline: [
+        { x: area.left, y: area.top },
+        { x: area.right, y: area.top },
+        { x: area.right, y: area.bottom },
+        { x: area.left, y: area.bottom },
+      ],
+      margin: 24,
+    })),
+  ];
+  const ruins = [
+    ...scene.walls.map(({ footprint }) => footprint),
+    ...scene.decks
+      .filter(({ layer }) => layer === scene.ground + 1)
+      .map(({ footprint }) => footprint),
+  ];
+  return (at) => {
+    if (!insidePolygon(at, scene.outline)) {
+      return 0;
+    }
+    for (const { at: centre, radius } of scene.combat) {
+      if (Math.hypot(at.x - centre.x, at.y - centre.y) < radius) {
+        return 0;
+      }
+    }
+    for (const { outline, margin } of clearOf) {
+      if (insidePolygon(at, outline) || distanceToOutline(at, outline) < margin) {
+        return 0;
+      }
+    }
+    const edge = Math.max(0, 1 - distanceToOutline(at, scene.outline) / EDGE_REACH);
+    let ruin = 0;
+    for (const footprint of ruins) {
+      const d = distanceToOutline(at, footprint);
+      if (d < RUIN_REACH) {
+        ruin = Math.max(ruin, 1 - d / RUIN_REACH);
+      }
+    }
+    return Math.min(1, Math.max(OPEN_FLOOR, edge, ruin * 0.9));
+  };
+}

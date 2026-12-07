@@ -16,7 +16,8 @@ import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const geometry = await import("../../apps/web/src/render/character/geometry.ts");
-const { LIGHT_AZIMUTH_DEG, MATERIAL_SHADING, assertClosed, groupsBounds, pathBounds } = geometry;
+const { LIGHT_AZIMUTH_DEG, MATERIAL_SHADING, assertClosed, groupsBounds } = geometry;
+const { pathBounds } = await import("../../apps/web/src/render/vector/path.ts");
 const { DERVISH_TONES, POC_POSES, POC_VIEWS, dervishPoc } =
   await import("../../apps/web/src/render/character/poc-dervish.ts");
 
@@ -59,7 +60,7 @@ const palette = (team) => ({ ...DERVISH_TONES, team });
 // ------------------------------------------------------------------- SVG
 /** @type {(n: number) => string} */
 const f = (n) => n.toFixed(4).replace(/\.?0+$/, "");
-/** @param {readonly import("../../apps/web/src/render/character/geometry.ts").PathCommand[]} p */
+/** @param {readonly import("../../apps/web/src/render/vector/path.ts").PathCommand[]} p */
 function svgPath(p) {
   return p
     .map((c) => {

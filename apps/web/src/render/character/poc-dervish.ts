@@ -16,20 +16,16 @@
  * The three views are authored one by one; a direction system that
  * derives all 16 headings is #4916. Nothing here is wired into a match.
  */
+import { type ShapeGroup, type ToneId, type VectorShape, discPath, mapGroup } from "./geometry.js";
 import {
-  type PathCommand,
-  type ShapeGroup,
-  type ToneId,
-  type VectorShape,
-  discPath,
   ellipsePath,
-  mapGroup,
   mirrorX,
   path,
   rotatePath,
   scalePath,
   translatePath,
-} from "./geometry.js";
+  type PathCommand,
+} from "../vector/path.js";
 
 export type PocViewId = "front" | "side" | "rear";
 export type PocPoseId = "stand" | "walk-a" | "walk-b" | "cast";
