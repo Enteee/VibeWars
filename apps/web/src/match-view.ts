@@ -1,7 +1,18 @@
 import type { DeckFootprint, FlagField, RelicField, Segment, Vec2 } from "@vibewars/game-core";
-import { ELITE_ZAISHEN_MAP, teamBubble } from "@vibewars/game-core";
+import {
+  ELITE_ZAISHEN_MAP,
+  polygonSides,
+  sightOn,
+  teamBubble,
+  wallsByLayer,
+} from "@vibewars/game-core";
 import { allWallSegments } from "@vibewars/game-maps/geometry";
-import { matchLayers, matchSwitchedDecks } from "@vibewars/game-maps/layers";
+import {
+  matchBreakables,
+  matchGates,
+  matchLayers,
+  matchSwitchedDecks,
+} from "@vibewars/game-maps/layers";
 import type { MapShrine } from "@vibewars/game-maps/match-fields";
 import type { GateLook, MapData } from "@vibewars/game-maps/schema";
 import type {
@@ -406,6 +417,51 @@ export function sightDecks(
       known.set(key, standing);
     }
     return standing;
+  };
+}
+
+/**
+ * What stops sight on each layer for how the gates and breakable walls
+ * stand (#4974): game-core's `wallsByLayer`, built as the host builds it,
+ * so the skill bar's hint tests only the caster's layer's walls, as the
+ * host's refusal does. Pick a layer's with `sightOn`. A map the client has
+ * no file for has none, and the hint falls back to every wall.
+ */
+export function sightWalls(
+  map: MapData | undefined,
+): (open: readonly boolean[], health: readonly number[]) => readonly (readonly Segment[])[] {
+  if (map === undefined) {
+    return () => [];
+  }
+  const layers = matchLayers(map);
+  const gates = matchGates(map);
+  const breakables = matchBreakables(map);
+  const outlineEdge = polygonSides(layers.outline?.polygon ?? []);
+  const known = new Map<string, readonly (readonly Segment[])[]>();
+  return (open, health) => {
+    const now = {
+      gates: gates.map((gate, at) => ({ ...gate, open: open[at] === true })),
+      breakables: breakables.map((breakable, at) => ({
+        ...breakable,
+        health: health[at] ?? breakable.maxHealth,
+      })),
+    };
+    const key = `${now.gates.map((gate) => (gate.open ? "o" : "c")).join("")}/${now.breakables.map(({ health }) => (health > 0 ? "s" : "r")).join("")}`;
+    let byLayer = known.get(key);
+    if (byLayer === undefined) {
+      byLayer = wallsByLayer(
+        {
+          layerWalls: layers.walls,
+          ground: layers.ground,
+          outlineEdge,
+          outlineBlocksSight: layers.outline?.blocksSight === true,
+          ...now,
+        },
+        true,
+      );
+      known.set(key, byLayer);
+    }
+    return byLayer;
   };
 }
 
@@ -853,6 +909,7 @@ export async function startMatchView(
   );
   const standing = switchedStructure(structure);
   const decksInSight = sightDecks(fileMap(viewed.map.id));
+  const wallsInSight = sightWalls(fileMap(viewed.map.id));
   const mode = mapMode(viewed.map.id);
   const shrines = mapShrines(viewed.map.id, viewed.map.teamCount);
   viewport?.scene.setMatchMap(fileMap(viewed.map.id));
@@ -1653,7 +1710,14 @@ export async function startMatchView(
       seat.getAdrenaline(),
       seat.getAdrenalineLossIn(),
       (targetId) => seat.getChainMark(targetId),
-      blocking(match.gates, match.breakables).segments,
+      // The caster's layer's walls alone (#4974), as the host tests the cast.
+      self === undefined
+        ? []
+        : sightOn(
+            wallsInSight(match.gates, match.breakables),
+            self.layer,
+            blocking(match.gates, match.breakables).segments,
+          ),
       decksInSight(match.decks),
       seat.timeLimitSeconds,
       mode,

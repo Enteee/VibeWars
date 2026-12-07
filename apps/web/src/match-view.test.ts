@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { CREATURE_LOOKS, MINIMAL_GW_INSPIRED_PVP_V1, type StatusId } from "@vibewars/game-core";
+import {
+  CREATURE_LOOKS,
+  Vec,
+  hasLineOfSight,
+  MINIMAL_GW_INSPIRED_PVP_V1,
+  sightOn,
+  vec2,
+  type StatusId,
+} from "@vibewars/game-core";
 import type { MatchSnapshot, PlayerSnapshot, StatusSnapshot } from "@vibewars/game-session";
 import { packEmblem } from "@vibewars/game-protocol";
 
@@ -8,6 +16,7 @@ import {
   KnockdownLengths,
   outcomeArrived,
   sightDecks,
+  sightWalls,
   startingArena,
   switchedStructure,
   toArenaSnapshot,
@@ -641,5 +650,46 @@ describe("sightDecks (#4836)", () => {
 
   it("is none on a map the client has no file for", () => {
     expect(sightDecks(undefined)([])).toEqual([]);
+  });
+});
+
+describe("sightWalls (#4974)", () => {
+  // The host's repro: a foe in range across the ground's wall, seen from the culvert's steps.
+  it("gives a caster on Blackwater Ford's culvert steps none of the ground's walls", () => {
+    const map = fileMap("blackwater-ford");
+    const steps = map?.transitions.find(({ id }) => id === "west-culvert-south-steps");
+    if (map === undefined || steps?.area.kind !== "rect") {
+      throw new Error("no culvert steps on blackwater-ford");
+    }
+    const health = (map.breakables ?? []).map(({ health }) => health);
+    // The culvert's gate open, as it would be with the foe seen through it.
+    const byLayer = sightWalls(map)(
+      map.gates.map(() => true),
+      health,
+    );
+    const from = vec2(steps.area.x + steps.area.width / 2, steps.area.y + steps.area.height / 2);
+    const to = vec2(from.x, 1250);
+    expect(Vec.distance(from, to)).toBeLessThan(420);
+    expect(steps.from).not.toBe(map.groundLayer);
+    expect(hasLineOfSight(from, to, sightOn(byLayer, steps.from, []))).toBe(true);
+    expect(hasLineOfSight(from, to, sightOn(byLayer, map.groundLayer, []))).toBe(false);
+    // Shut, the culvert's gate stands on the steps' layer and does block.
+    const shut = sightWalls(map)(
+      map.gates.map(() => false),
+      health,
+    );
+    expect(hasLineOfSight(from, to, sightOn(shut, steps.from, []))).toBe(false);
+  });
+
+  it("is measured once per standing of the gates and walls", () => {
+    const map = fileMap("blackwater-ford");
+    if (map === undefined) throw new Error("no blackwater-ford");
+    const walls = sightWalls(map);
+    const health = (map.breakables ?? []).map(({ health }) => health);
+    expect(walls([], health)).toBe(walls([], health));
+  });
+
+  it("is none on a map the client has no file for", () => {
+    expect(sightWalls(undefined)([], [])).toEqual([]);
   });
 });

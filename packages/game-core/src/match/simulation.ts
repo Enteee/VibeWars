@@ -23,6 +23,7 @@ import {
 } from "../geometry.js";
 import type { Segment } from "../geometry.js";
 import { indexSegments, segmentsInBox } from "../segment-grid.js";
+import { sightOn, wallsByLayer } from "./sight-walls.js";
 import {
   AREA_ADJACENT,
   AREA_EARSHOT,
@@ -8512,24 +8513,16 @@ export class MatchSimulation {
    * stand now, for `sight` without the barriers; `[]` on a map of one layer.
    */
   #wallsByLayer(sight: boolean): readonly (readonly Segment[])[] {
-    return (this.#layers?.walls ?? []).map((walls, layer) =>
-      indexSegments([
-        ...walls,
-        ...(layer === this.#ground && this.#layers?.outline?.blocksSight === true
-          ? this.#outlineEdge
-          : []),
-        ...this.#gates
-          .filter(
-            (gate) =>
-              !gate.open &&
-              (gate.layer ?? this.#ground) === layer &&
-              !(sight && gate.blocks === "bodies-and-shots"),
-          )
-          .flatMap((gate) => gate.segments),
-        ...this.#breakables
-          .filter((breakable) => standing(breakable) && breakable.layer === layer)
-          .flatMap((breakable) => breakable.segments),
-      ]),
+    return wallsByLayer(
+      {
+        layerWalls: this.#layers?.walls ?? [],
+        ground: this.#ground,
+        outlineEdge: this.#outlineEdge,
+        outlineBlocksSight: this.#layers?.outline?.blocksSight === true,
+        gates: this.#gates,
+        breakables: this.#breakables,
+      },
+      sight,
     );
   }
 
@@ -8581,7 +8574,7 @@ export class MatchSimulation {
 
   /** What stops sight on `layer`: its walls, less a closed energy barrier (#3031). */
   #sightOn(layer: number): readonly Segment[] {
-    return this.#layerSight[layer] ?? this.#sightWalls;
+    return sightOn(this.#layerSight, layer, this.#sightWalls);
   }
 
   /** What a body on `layer` collides with: its walls, deep water (#2983) and ramp rims (#2975). */

@@ -2,6 +2,7 @@ import {
   TRAINING_SCENARIOS,
   creatureSummonerOf,
   getTrainingScenario,
+  sightOn,
   type StepResult,
   type TrainingScenario,
 } from "@vibewars/game-core";
@@ -47,6 +48,7 @@ import {
   gateWalls,
   KnockdownLengths,
   sightDecks,
+  sightWalls,
   switchedStructure,
   toArenaSnapshot,
   toRenderableWall,
@@ -228,6 +230,8 @@ interface Session {
   readonly structure: ReturnType<typeof switchedStructure>;
   /** The decks standing as a snapshot says (#4836): one between two layers hides a target. */
   readonly decks: ReturnType<typeof sightDecks>;
+  /** What stops sight on each layer as a snapshot says (#4974): only the caster's own count. */
+  readonly sight: ReturnType<typeof sightWalls>;
   /** The map's resurrection shrines (#1199), as a match's. */
   readonly shrines: readonly MapShrine[];
   readonly sounds: MatchSounds;
@@ -637,7 +641,13 @@ export function createTrainingPanel(): TrainingPanel {
       self,
       target,
       ownCompanion(match.players, self),
-      session?.blocking(match.gates, match.breakables).segments ?? [],
+      session === undefined
+        ? []
+        : sightOn(
+            session.sight(match.gates, match.breakables),
+            self.layer,
+            session.blocking(match.gates, match.breakables).segments,
+          ),
       session?.decks(match.decks) ?? [],
     );
     const unwielded = wrongWeapon(slots, self);
@@ -755,6 +765,7 @@ export function createTrainingPanel(): TrainingPanel {
       ),
       structure: switchedStructure(setup.structure.structure),
       decks: sightDecks(fileMap(setup.map.id)),
+      sight: sightWalls(fileMap(setup.map.id)),
       shrines: mapShrines(setup.map.id, setup.map.teamCount),
       // The same sounds as a match (#112), muted by the same M.
       sounds: attachMatchSounds(
