@@ -31,7 +31,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 
 import { freeBytes } from "./disk.mjs";
-import { GIT_ENV, GIT_HARDENING } from "./git-hardening.mjs";
+import { FILTER_KEYS, GIT_ENV, GIT_HARDENING, filterPins } from "./git-hardening.mjs";
 import { readStaffFile } from "./company-facts.mjs";
 import { obj } from "./protocol.mjs";
 import { betweenTurns, parseReboot } from "./reboot.mjs";
@@ -253,8 +253,17 @@ export function removeInside(wt, rel) {
  * @returns {{ code: number, stdout: string }}
  */
 function git(cwd, args) {
-  const result = spawnSync("git", [...GIT_HARDENING, "-C", cwd, ...args], {
-    env: { ...process.env, ...GIT_ENV },
+  const env = { ...process.env, ...GIT_ENV };
+  // An agent can write filter drivers into its worktree's own config: pin
+  // whatever this directory configures before git may run one.
+  const listed = spawnSync(
+    "git",
+    [...GIT_HARDENING, "-C", cwd, "config", "--get-regexp", FILTER_KEYS],
+    { env, encoding: "utf8" },
+  );
+  const pins = filterPins(typeof listed.stdout === "string" ? listed.stdout : "");
+  const result = spawnSync("git", [...GIT_HARDENING, ...pins, "-C", cwd, ...args], {
+    env,
     encoding: "utf8",
   });
   return {

@@ -297,6 +297,32 @@ describe("on disk (#4884)", () => {
       why: "employee is in a turn",
     });
   });
+
+  it("never runs a filter driver the worktree's config names", () => {
+    const repo = tmp();
+    /** @param {string[]} args */
+    const git = (args) =>
+      execFileSync("git", ["-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", ...args], {
+        stdio: "pipe",
+      });
+    git(["init", "-q", "-b", "main"]);
+    fs.writeFileSync(path.join(repo, ".gitattributes"), "a.txt filter=evil\n");
+    fs.writeFileSync(path.join(repo, "a.txt"), "one\n");
+    git(["add", "."]);
+    git(["commit", "-q", "-m", "init"]);
+    const bots = path.join(repo, ".bots");
+    fs.mkdirSync(path.join(bots, "wt"), { recursive: true });
+    fs.writeFileSync(path.join(bots, "staff.json"), JSON.stringify({ employees: {}, recent: [] }));
+    const ghost = path.join(bots, "wt", "ghost");
+    git(["worktree", "add", "-q", "--detach", ghost]);
+    fs.writeFileSync(path.join(repo, ".git", "info", "exclude"), ".bots/\n");
+    const marker = path.join(repo, "ran");
+    git(["config", "filter.evil.clean", `touch ${marker}; cat`]);
+    fs.writeFileSync(path.join(ghost, "a.txt"), "two\n");
+
+    runClean({ repo, now: NOW, apply: false, panes: new Set([]), remote: () => new Set(["x"]) });
+    expect(fs.existsSync(marker)).toBe(false);
+  });
 });
 
 describe("parseDiskReport", () => {
