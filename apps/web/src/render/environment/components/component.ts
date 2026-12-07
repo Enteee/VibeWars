@@ -127,7 +127,6 @@ export function floorDetail(definition: {
   });
 }
 
-
 /**
  * A composite (#4915 §5: ruined wall = foundation + face + broken top +
  * cracks + debris): its parts drawn in order on one spec, each seeded by

@@ -1,0 +1,107 @@
+import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import { validateMapData } from "@vibewars/game-maps/schema";
+import { describe, expect, it } from "vitest";
+
+import { boxesMeet, grownBox } from "../../vector/path.js";
+import type { Placed } from "../../vector/display-list.js";
+import { pebbleDetail } from "../components/details.js";
+import { compose } from "./compose.js";
+import { interpretMap, type EnvironmentScene } from "./map-interpretation.js";
+import { siteOf } from "./placement.js";
+import { SCATTER, scatterCell, scattering } from "./scatter.js";
+
+const jungle = (): EnvironmentScene => interpretMap(validateMapData(structuredClone(jungleRuins)));
+
+/**
+ * The cells round the west ruin and its spawns (cells 3..5, 9..12), so a
+ * test deals walls, fights and open floor without dealing the whole map.
+ */
+const BOX: [number, number][] = (() => {
+  const cells: [number, number][] = [];
+  for (let cy = 9; cy <= 12; cy += 1) {
+    for (let cx = 3; cx <= 5; cx += 1) {
+      cells.push([cx, cy]);
+    }
+  }
+  return cells;
+})();
+
+/** What `cells` of `scene` scatter, each as JSON, the cover thick everywhere. */
+const dealt = (scene: EnvironmentScene, cells: [number, number][], density = 1): string[] => {
+  const scatter = scattering(siteOf(scene, []), () => 1, density);
+  return cells.map(([cx, cy]) => JSON.stringify(scatterCell(scatter, cx, cy)));
+};
+
+describe("scatter", () => {
+  it("deals the same paints per cell for the same scene, density and seed", () => {
+    const cells = BOX;
+    expect(dealt(jungle(), cells)).toEqual(dealt(jungle(), cells));
+  });
+
+  it("deals a cell the same whatever order the cells are dealt in", () => {
+    const cells = BOX;
+    const backwards = dealt(jungle(), [...cells].reverse()).reverse();
+    expect(backwards).toEqual(dealt(jungle(), cells));
+  });
+
+  it("deals differently for another map's variant seed", () => {
+    const cells = BOX;
+    const other = { ...jungle(), mapId: "jungle-ruins-other" };
+    expect(dealt(other, cells)).not.toEqual(dealt(jungle(), cells));
+  });
+
+  it("deals a composed cell the same twice", () => {
+    const [first, second] = [compose(jungle()), compose(jungle())];
+    expect(JSON.stringify(first.cell(4, 12))).toEqual(JSON.stringify(second.cell(4, 12)));
+  });
+
+  it("scatters about half as much at density 0.5", () => {
+    const scene = jungle();
+    const count = (density: number): number => {
+      const scatter = scattering(siteOf(scene, []), () => 1, density);
+      return BOX.reduce((sum, [cx, cy]) => sum + scatterCell(scatter, cx, cy).flat().length, 0);
+    };
+    const ratio = count(0.5) / count(1);
+    expect(ratio).toBeGreaterThan(0.5 * 0.85);
+    expect(ratio).toBeLessThan(0.5 * 1.15);
+  });
+
+  it("places structure rules only within reach of an anchor", () => {
+    const scene = jungle();
+    const site = siteOf(scene, []);
+    const near = site.anchors.filter(({ category }) => category !== "water");
+    expect(near.length).toBeGreaterThan(0);
+    const rules = SCATTER.jungle.filter(({ anchor }) => anchor === "structure");
+    expect(rules.length).toBeGreaterThan(0);
+    for (const rule of rules) {
+      // A pebble marks where each placement lies: a root or a heap spreads further than its footprint.
+      const marked = { ...rule, component: pebbleDetail, variants: [] };
+      const scatter = { site, rules: [marked], weight: () => 1, density: 1 };
+      const paints: Placed[] = BOX.flatMap(([cx, cy]) => scatterCell(scatter, cx, cy).flat());
+      expect(paints.length).toBeGreaterThan(0);
+      for (const { box } of paints) {
+        // A placement lies within reach, its pebbles within their size of it.
+        const slack = pebbleDetail.dimensions.width * pebbleDetail.scale.max;
+        const meets = near.some((anchor) =>
+          boxesMeet(grownBox(anchor.box, rule.reach + slack), box),
+        );
+        expect(meets).toBe(true);
+      }
+    }
+  });
+
+  it("scatters only open rules on a map with no walls or tall decor", () => {
+    const scene = { ...jungle(), walls: [], decor: [] };
+    const site = siteOf(scene, []);
+    const rules = SCATTER.jungle.filter(({ anchor }) => anchor === "structure");
+    const scatter = { site, rules, weight: () => 1, density: 1 };
+    const water = site.anchors.filter(({ category }) => category === "water");
+    const reach = Math.max(...rules.map((rule) => rule.reach));
+    for (const [cx, cy] of BOX) {
+      for (const { box } of scatterCell(scatter, cx, cy).flat()) {
+        // Only water is left to gather round, and water is no anchor for these.
+        expect(water.some((anchor) => boxesMeet(grownBox(anchor.box, reach), box))).toBe(false);
+      }
+    }
+  });
+});
