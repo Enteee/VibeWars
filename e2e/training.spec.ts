@@ -383,7 +383,7 @@ test("Wilds: a double click on the lever opens the side room's door, and you wal
   // the lever, clear of the HUD.
   const doorTop = { x: 252, y: 700 - 28 };
   const amber = async (): Promise<boolean> => {
-    const [r, g, b] = await meanColour(page, (await trainingView(page, canvas)).onPage(doorTop));
+    const [r, g, b] = await meanColour(page, (await trainingView(page, canvas)).onPage(doorTop), 4);
     return r > g && g > b && r - b > 40;
   };
   const lever = { x: 330, y: 640 };
@@ -437,20 +437,8 @@ async function walkedToHeightsWater(page: Page): Promise<{
     const box = await canvas.boundingBox();
     if (box === null) throw new Error("no canvas");
     const vignette = vignetteAlpha(at.x - box.x, at.y - box.y, box.width, box.height);
-    const shot = await page.screenshot({ clip: { x: at.x - 4, y: at.y - 4, width: 8, height: 8 } });
-    const mean = await page.evaluate(async (png) => {
-      const image = new Image();
-      image.src = `data:image/png;base64,${png}`;
-      await image.decode();
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d");
-      if (context === null) throw new Error("no 2d context");
-      context.drawImage(image, 0, 0);
-      const { data } = context.getImageData(0, 0, image.width, image.height);
-      // Every fourth byte is alpha, always opaque on a screenshot.
-      const rgb = Array.from(data).filter((_, at) => at % 4 !== 3);
-      return rgb.reduce((sum, value) => sum + value, 0) / rgb.length;
-    }, shot.toString("base64"));
-    return mean / (1 - vignette);
+    const [r, g, b] = await meanColour(page, at, 8);
+    return (r + g + b) / 3 / (1 - vignette);
   };
   // The stage shows less than the map's width: from the spawn, walk east
   // in hops, each in view.
@@ -1038,12 +1026,15 @@ test("(22) a stored VibeWars keymap casts on Q to F, whatever the default (#302,
  * than wall time under load (#327), so this polls rather than waits once.
  * Armed or not, as long as both shots are taken the same way.
  */
-/** The mean red, green and blue of a 4 px square round `at` on the page. */
+/** The mean red, green and blue of a `size` px square round `at` on the page. */
 async function meanColour(
   page: Page,
   at: { readonly x: number; readonly y: number },
+  size: number,
 ): Promise<[number, number, number]> {
-  const shot = await page.screenshot({ clip: { x: at.x - 2, y: at.y - 2, width: 4, height: 4 } });
+  const shot = await page.screenshot({
+    clip: { x: at.x - size / 2, y: at.y - size / 2, width: size, height: size },
+  });
   return page.evaluate(async (png) => {
     const image = new Image();
     image.src = `data:image/png;base64,${png}`;
@@ -1492,16 +1483,25 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
     timeout: 40_000,
   });
 
-  // One pixel across the dummy's facing (it faces the player, along x),
-  // inside the standing figure's shadow, which reaches about 0.9 r, and
-  // outside the lying body, flattened to 0.55 r along its facing: shadow
-  // while it stands, floor once it lies. Read where the camera is now.
-  const probe = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 + 0.62 * 14 });
-  const pixel = (): Promise<Buffer> =>
-    page.screenshot({
-      clip: { x: Math.round(probe.x), y: Math.round(probe.y), width: 1, height: 1 },
-    });
-  const standing = await pixel();
+  // A 3 px square across the dummy's facing (it faces the player, along
+  // x), inside the standing figure's shadow, which reaches about 0.9 r,
+  // and outside the lying body, flattened to 0.55 r along its facing:
+  // shadow while it stands, floor once it lies. Projected on every read,
+  // since the view follows the player and can shift a pixel meanwhile;
+  // averaged, since light and shadow move a byte or two (#4955).
+  const shade = async (): Promise<number> => {
+    const probe = (await trainingView(page, canvas)).onPage({ x: 360, y: 210 + 0.62 * 14 });
+    const [r, g, b] = await meanColour(page, probe, 3);
+    return (r + g + b) / 3;
+  };
+  // The swings it is taking flicker across that square now and then: the
+  // middle of five reads is the shadow itself.
+  const reads: number[] = [];
+  for (let read = 0; read < 5; read += 1) {
+    reads.push(await shade());
+  }
+  const standing = reads.sort((a, b) => a - b)[2] ?? 0;
+  const offStanding = async (): Promise<number> => Math.abs((await shade()) - standing);
 
   await page.keyboard.press(skillKey(0));
   await expect(page.locator(".training-log")).toContainText(
@@ -1509,9 +1509,21 @@ test("(34) Backbreaker lays the melee dummy flat until it rises (#545)", async (
   );
   // The log can beat the frame that draws it lying: the view renders
   // the snapshots a little behind. Down within its 4 s.
-  await expect.poll(pixel, { timeout: 3_000 }).not.toEqual(standing);
-  // Up again after its 4 s, drawn from the snapshot alone.
-  await expect.poll(pixel, { timeout: 15_000 }).toEqual(standing);
+  // Down within its 4 s: 12 of 255 is well past the shimmer of light on
+  // a still shadow, and well short of shadow against bare floor.
+  let lying = 0;
+  await expect
+    .poll(
+      async () => {
+        lying = await offStanding();
+        return lying;
+      },
+      { timeout: 3_000 },
+    )
+    .toBeGreaterThan(12);
+  // Up again after its 4 s, drawn from the snapshot alone: back nearer
+  // standing than lying.
+  await expect.poll(offStanding, { timeout: 15_000 }).toBeLessThan(lying / 2);
 });
 
 test("(35) the bars show net regeneration as arrows: an Elementalist's 4 energy pips (#504)", async ({

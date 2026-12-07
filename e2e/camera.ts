@@ -19,11 +19,19 @@ export interface Projection {
  * Ground (#709). Read once; a camera that moves after makes it stale.
  */
 export async function projection(stage: Locator, canvas: Locator): Promise<Projection> {
-  await expect(stage).toHaveAttribute("data-camera", /^-?\d+,-?\d+$/);
-  const [cx = 0, cy = 0] = ((await stage.getAttribute("data-camera")) ?? "").split(",").map(Number);
-  await expect(stage).toHaveAttribute("data-zoom", /^\d+\.\d+$/);
-  const zoom = Number(await stage.getAttribute("data-zoom"));
-  const box = await canvas.boundingBox();
+  // The three reads at once: one at a time, they take seconds on a busy
+  // runner, longer than some states being read last (#4955).
+  const read = async (name: string, shape: RegExp): Promise<string> => {
+    await expect(stage).toHaveAttribute(name, shape);
+    return (await stage.getAttribute(name)) ?? "";
+  };
+  const [camera, zoomText, box] = await Promise.all([
+    read("data-camera", /^-?\d+,-?\d+$/),
+    read("data-zoom", /^\d+\.\d+$/),
+    canvas.boundingBox(),
+  ]);
+  const [cx = 0, cy = 0] = camera.split(",").map(Number);
+  const zoom = Number(zoomText);
   if (box === null) {
     throw new Error("the arena canvas has no box");
   }
