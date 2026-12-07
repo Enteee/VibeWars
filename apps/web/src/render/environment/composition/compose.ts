@@ -18,15 +18,16 @@ import {
   seededRandom,
   type Point,
 } from "../../vector/path.js";
-import { asIs, place, within, type Built } from "../components/component.js";
+import { asIs, partRandom, place, within, type Built } from "../components/component.js";
 import { stairs } from "../components/elevation.js";
 import { groundPatches } from "../components/ground.js";
-import { paving, pavingBorder } from "../components/surface.js";
+import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS } from "../materials/library.js";
 import { boulderProp, DECOR_COMPONENTS, groundCover } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
+import { transitions } from "./transitions.js";
 
 /** Art drawn on a floor and nowhere else. */
 const onFloor = (floor: Placed[]): Built => ({ floor, side: [], top: [] });
@@ -103,7 +104,7 @@ export function compose(scene: EnvironmentScene): Composition {
     ),
   );
 
-  // Water, then paving and its edges, on each floor.
+  // Water, then paving, then where materials meet, on each floor.
   for (const body of scene.water) {
     place(onFloor(floorOf(body.layer)), pool, body, asIs(pool), seed(`water:${body.id}`));
   }
@@ -122,21 +123,17 @@ export function compose(scene: EnvironmentScene): Composition {
       seed(`paving:${floor.id}`),
     );
   }
-  for (const boundary of scene.boundaries) {
-    const floor = scene.floors.find(({ id }) => id === boundary.floor);
-    if (floor === undefined || MATERIALS[boundary.inner].pattern !== "slabs") {
-      continue;
-    }
+  // Each band seeded by its own id, so editing one region leaves every other band as it was.
+  const mapSeed = seed("transitions")();
+  for (const band of transitions(scene)) {
+    const lifted = (points: readonly Point[]) =>
+      points.map(({ x, y }) => ({ x, y: y - band.lift }));
     place(
-      onFloor(floorOf(boundary.layer)),
-      pavingBorder,
-      {
-        outline: boundary.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
-        inner: boundary.inner,
-        outer: boundary.outer,
-      },
-      asIs(pavingBorder),
-      seed(`edge:${boundary.floor}`),
+      onFloor(floorOf(band.layer)),
+      transitionBorder,
+      { ...band, boundary: lifted(band.boundary), band: lifted(band.band) },
+      asIs(transitionBorder),
+      partRandom(mapSeed, band.id),
     );
   }
 

@@ -32,7 +32,6 @@ describe("interpretMap on Jungle Ruins", () => {
     ).toBe(true);
     const pavings = scene.floors.filter(({ source: kind }) => kind === "paving");
     expect(pavings).toHaveLength(4);
-    expect(scene.boundaries).toHaveLength(pavings.length);
     for (const floor of scene.floors) {
       expect(floor.material).toEqual(expect.any(String));
       expect(floor.outline.length).toBeGreaterThanOrEqual(3);
