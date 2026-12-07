@@ -17,7 +17,6 @@ import {
   path,
   polylinePath,
   slabPoints,
-  smoothPath,
   translatePath,
   type Box,
   type Path,
@@ -397,7 +396,8 @@ export function slabFloor(
 /**
  * Packed dirt inside `outline` (research.md element 2): clay with
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch
- * thinning out with tufts, its edge wandering into the floor round it.
+ * thinning out with tufts. Its edge is the outline: where it meets the
+ * floor round it, that floor's transition band (#4928) breaks it.
  */
 export function dirtFloor(
   out: Placed[],
@@ -405,7 +405,7 @@ export function dirtFloor(
   material: Material,
   random: Random,
 ): void {
-  const edge = smoothPath(wanderingOutline(outline, 30, 9, random), true);
+  const edge = polygonPath(outline);
   const box = boxOfPoints(outline);
   const [w, h] = [box.right - box.left, box.bottom - box.top];
   const inner: Placed[] = [];

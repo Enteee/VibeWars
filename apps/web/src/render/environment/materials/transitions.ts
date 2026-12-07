@@ -67,7 +67,7 @@ const wallFoot = (soft: MaterialId): TransitionRule => ({
   width: 26,
   edge: "ragged",
   details: [
-    { kind: "moss", density: 1.6 },
+    { kind: "moss", density: 3 },
     { kind: "pebble", density: 2 },
   ],
   decor: [{ kind: "rubble", density: 0.5 }],

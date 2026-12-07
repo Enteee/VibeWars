@@ -114,57 +114,73 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
   };
 
   const inner: Placed[] = [];
-  // Part 2: the secondary region, the two materials mixed in patches fading out over it.
+  // Part 2: the secondary region, the two materials mixed in patches
+  // that thin out over it. A patch stays inside the band's far edge, so
+  // the clip never shows as a line.
   for (let k = 0; k < across.length; k += 3) {
     const w = widthAt(k);
     if (w < 2) {
       continue;
     }
+    const share = between(random, 0.15, 0.5);
+    const r = w * (1 - share) * between(random, 0.4, 0.65);
     put(
       inner,
       fill(
-        blobPath(
-          out_(k, between(random, 0.3, 0.8)),
-          w * between(random, 0.4, 0.8),
-          w * between(random, 0.25, 0.5),
-          random,
-          8,
-          0.4,
-        ),
-        mixTone(tone, soft.base, 0.7),
-        0.35,
+        blobPath(out_(k, share), r, r * between(random, 0.6, 1), random, 8, 0.4),
+        mixTone(tone, soft.base, 0.6),
+        0.4,
       ),
     );
   }
   // Part 1: the edge shape, along the boundary.
   switch (rule.edge) {
     case "ragged":
+      // Tongues of the hard side's own tone reaching out of the boundary,
+      // so the boundary itself does not show, and a fainter one past some.
       for (let k = 0; k < across.length; k += 2) {
         const w = widthAt(k);
+        const r = w * between(random, 0.3, 0.65);
         put(
           inner,
-          fill(
-            blobPath(
-              out_(k, between(random, 0, 0.3)),
-              w * between(random, 0.3, 0.6),
-              w * between(random, 0.2, 0.4),
-              random,
-              8,
-              0.45,
-            ),
-            mixTone(tone, soft.base, 0.35),
-            0.7,
-          ),
+          fill(blobPath(out_(k, 0), r, r * between(random, 0.5, 0.9), random, 8, 0.45), tone, 1),
         );
+        if (random() < 0.4) {
+          const far = between(random, 0.35, 0.55);
+          const small = w * (1 - far) * 0.5;
+          put(
+            inner,
+            fill(
+              blobPath(out_(k, far), small, small * 0.7, random, 7, 0.45),
+              mixTone(tone, soft.base, 0.4),
+              0.6,
+            ),
+          );
+        }
       }
       break;
     case "broken-slab":
-      // The paving's lip: a dark seam where the floor meets it, then its bits half buried.
+      // The paving's lip: slabs broken out of its edge, a dark seam
+      // round them, then its bits half buried further out.
       for (let k = 0; k < across.length; k += 2) {
         const w = widthAt(k);
         put(
           inner,
-          fill(blobPath(out_(k, 0), w * 0.35, w * 0.18, random, 7, 0.45), soft.shadow, 0.45),
+          fill(blobPath(out_(k, 0), w * 0.4, w * 0.22, random, 7, 0.45), soft.shadow, 0.5),
+        );
+        if (w < 6 || random() < 0.35) {
+          continue;
+        }
+        const at = out_(k, between(random, 0, 0.12));
+        const [sw, sh] = [w * between(random, 0.3, 0.5), w * between(random, 0.25, 0.4)];
+        const stone = slabTone(rule.hard);
+        shaded(
+          inner,
+          polygonPath(slabPoints(at.x - sw / 2, at.y - sh / 2, sw, sh, random, 1.4)),
+          stone,
+          lighter(stone, 0.25),
+          darker(stone, 0.4),
+          1,
         );
       }
       for (let i = many(2.5); i > 0; i -= 1) {
