@@ -525,6 +525,19 @@ export function openRailDrawer(): void {
 }
 
 /**
+ * A rail screen whose content clears its own root, as the Team Lobby
+ * does (#4986): a container of its own after the rail's head, so the
+ * phone's drawer toggle and the heading stay.
+ */
+export function railContent(
+  root: HTMLElement,
+  active: RailEntry,
+  onSwitch: (entry: RailEntry) => void,
+): HTMLElement {
+  return railScreen(root, active, onSwitch).appendChild(h("div", "rail-content"));
+}
+
+/**
  * A rail screen (#1525): the rail on the left, and `body` beside it, the
  * screen's own, under its heading. Who is in the party is the top bar's
  * Lobby window's (#2385), and whether it is queued its queue icon's (#2743).

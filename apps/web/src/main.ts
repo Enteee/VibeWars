@@ -202,7 +202,7 @@ import {
   saveTeamSize,
   onTeamSizeChange,
   railParty,
-  railScreen,
+  railContent,
   redrawModeRail,
   redrawsOnLobbyChange,
   setRailParty,
@@ -456,6 +456,12 @@ async function main(): Promise<void> {
         combat === null ? undefined : Number(combat),
         search.get("renderer") === "env2" ? "env2" : "legacy",
       );
+      return;
+    }
+    // The character bench's roster bake (#4917), read off window.__characterBench.
+    if (search.has("character-bench")) {
+      const { showCharacterBench } = await import("./dev/character-bench.js");
+      await showCharacterBench();
       return;
     }
     // The character-sheet tool's stage (#4911): its looks on a map.
@@ -3177,7 +3183,7 @@ async function main(): Promise<void> {
     if (teamLobbyScreen?.shown() !== true) {
       teamLobbyScreen?.dispose();
       teamLobbyRail = railFor;
-      const root = forQueue ? railScreen(screenRoot, snapshot.mode, switchTo) : screenRoot;
+      const root = forQueue ? railContent(screenRoot, snapshot.mode, switchTo) : screenRoot;
       if (forQueue) {
         // The menu quest's size step points at the rail's (#3544).
         onTeamSizeChange((size) => {

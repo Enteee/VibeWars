@@ -37,6 +37,7 @@
     "bench:ranking": "BENCH_RANKING=1 vitest run packages/ranking/src/rate.test.ts",
     "ranking:build": "node scripts/ranking/build.mjs",
     "bench:render": "node scripts/bench/render-bench.mjs",
+    "bench:character": "node scripts/bench/character-bench.mjs",
     "wire:snapshot": "tsc --build tsconfig.build.json && WIRE_SNAPSHOT=write vitest run packages/game-session/src/tools/wire-snapshot.test.ts",
     "regen": "pnpm run wire:snapshot && vitest run packages/game-core/src/skills/roles.test.ts -u && node scripts/assets/icons.mjs",
     "ci": "pnpm run format:check && pnpm run typecheck && pnpm run lint && pnpm run test && pnpm run build",

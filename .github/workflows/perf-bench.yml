@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - apps/web/src/render/**
+      - apps/web/src/dev/character-bench.ts
       - packages/game-core/src/match/simulation.ts
       - packages/game-core/src/match/layer-rules.ts
       - packages/game-core/src/match/pathing.ts
@@ -129,6 +130,29 @@ jobs:
         with:
           name: perf-host
           path: host.md
+
+  # The character atlas for a 16-player roster (#4917, epic #4910 §9): atlas
+  # size and memory, bake time, load, draw cost and texture switches. The
+  # legacy atlas is the baseline a new pipeline (#4918) is held to.
+  # Information: a breach would be printed, never failed here.
+  character:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - uses: ./.github/actions/devenv
+
+      - name: Build packages
+        run: devenv shell -- pnpm exec tsc --build tsconfig.build.json
+
+      - name: Character bench
+        env:
+          BENCH_REPORT_ONLY: "1"
+        run: |
+          set -o pipefail
+          devenv shell -- pnpm run bench:character | tee character.log
+          { echo "## Character bench"; echo; sed 's/\x1b\[[0-9;]*m//g' character.log | grep '^|\|^$'; } >> "$GITHUB_STEP_SUMMARY"
 
   report:
     needs: [render, host]
