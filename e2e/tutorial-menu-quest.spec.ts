@@ -279,8 +279,9 @@ test.describe("the menu quest (#3540)", () => {
     await page.clock.pauseAt(Date.now() + 5_000);
     await page.locator(".team-lobby-seat").first().click();
     await expect(panel).toHaveText(/You're in the queue\. Good luck\./);
-    // Left alone, the line dismisses itself after 5 s (#4945).
-    await page.clock.runFor(5_000);
+    // Left alone, the line dismisses itself after 5 s (#4945): its one timer
+    // fires, and the warmup behind is not rendered frame by frame (#4961).
+    await page.clock.fastForward(5_000);
     await expect(page.locator(".coach")).toHaveCount(0);
   });
 

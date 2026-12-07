@@ -46,8 +46,9 @@ describe("a stone deck's top (#4799)", () => {
     );
   });
 
-  // Heavenly's floor is lighter than any baked stone top (#4801): its decks
-  // tell apart by being darker on most biomes, lighter on snow and coast.
+  // Heavenly's floor is lighter than any baked stone top, so its decks tell
+  // apart by being darker on most biomes, lighter on snow and coast: the
+  // written rule (Q292, visual-style.md §1b), the lip carrying the height.
   const pale = cases.filter(({ ascentAct }) => ascentAct === "heavenly");
   it.each(pale)("tells apart from the pale floor under it: $biome, $ascentAct", (look) => {
     const ground = baked(look);
