@@ -595,7 +595,7 @@ const UPHILL: Readonly<Record<Stair["uphill"], Point>> = {
 };
 
 /** A stair's treads and its south side, lifted along its climb as the legacy ramp is. */
-function stairShape(
+export function stairShape(
   area: Box,
   uphill: Stair["uphill"],
   low: number,

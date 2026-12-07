@@ -106,7 +106,11 @@ function treadTone(material: Material, k: number, count: number): number {
   return darker(material.shades[k % material.shades.length] ?? material.base, 0.2 * (1 - t));
 }
 
-/** Climbing north or south: a dark riser under each tread's downhill edge, drawn before the treads. */
+/**
+ * Climbing north, the only climb whose risers the camera sees: a dark
+ * riser under each tread's downhill edge, drawn before the treads. A
+ * south climb's risers face away and are not drawn at all.
+ */
 function risers(out: Placed[], flight: Stair, material: Material): void {
   const rise = (flight.high - flight.low) / flight.treads.length;
   flight.treads.forEach((tread, k) => {
@@ -211,7 +215,9 @@ export function stair(out: Placed[], flight: Stair, random: Random): void {
       cheekLip(out, flight, material);
     }
   } else {
-    risers(out, flight, material);
+    if (flight.uphill === "n") {
+      risers(out, flight, material);
+    }
     treadsAlong(out, flight, material, random);
   }
   put(out, stroke(polygonPath(flightOutline(flight.treads)), SHARED.ink, 0.8, 0.5));

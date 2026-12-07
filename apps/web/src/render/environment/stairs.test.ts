@@ -1,36 +1,25 @@
 import { describe, expect, it } from "vitest";
 
 import type { Placed } from "../vector/display-list.js";
-import { seededRandom, type Point } from "../vector/path.js";
-import type { Stair } from "./map-interpretation.js";
+import { seededRandom } from "../vector/path.js";
+import { type Stair, stairShape } from "./map-interpretation.js";
+import { MATERIALS, SHARED } from "./materials.js";
 import { flightOutline, stair, steppedCheek } from "./stairs.js";
+import { darker } from "./tones.js";
 
 /**
- * A flight the way `interpretMap` lays one: `count` treads from the foot
- * at `low` to the head at `high`, each a quad lifted to its upper edge's
- * height, with the south side as a sloped quad when it shows.
+ * A flight the way `interpretMap` lays one, through the same `stairShape`:
+ * `count` treads from the foot at `low` to the head at `high`, with the
+ * south side showing unless `withSide` is false (a deck hides it).
  */
 function flight(uphill: Stair["uphill"], count: number, withSide = true): Stair {
   const [low, high] = [0, 28];
-  const area = { left: 100, top: 200, right: 100 + count * 11, bottom: 260 };
-  const along = uphill === "e" || uphill === "w" ? area.right - area.left : area.bottom - area.top;
-  const at = (t: number, across: number): Point => {
-    switch (uphill) {
-      case "n":
-        return { x: area.left + across * (area.right - area.left), y: area.bottom - t * along };
-      case "s":
-        return { x: area.left + across * (area.right - area.left), y: area.top + t * along };
-      case "e":
-        return { x: area.left + t * along, y: area.top + across * (area.bottom - area.top) };
-      case "w":
-        return { x: area.right - t * along, y: area.top + across * (area.bottom - area.top) };
-    }
-  };
-  const treads = Array.from({ length: count }, (_, k) => {
-    const [t0, t1] = [k / count, (k + 1) / count];
-    const flat = (p: Point): Point => ({ x: p.x, y: p.y - (low + t1 * (high - low)) });
-    return [flat(at(t0, 0)), flat(at(t1, 0)), flat(at(t1, 1)), flat(at(t0, 1))];
-  });
+  const along = count * 11;
+  const area =
+    uphill === "n" || uphill === "s"
+      ? { left: 100, top: 200, right: 160, bottom: 200 + along }
+      : { left: 100, top: 200, right: 100 + along, bottom: 260 };
+  const shape = stairShape(area, uphill, low, high, [], 1);
   return {
     id: "test",
     from: 0,
@@ -40,15 +29,8 @@ function flight(uphill: Stair["uphill"], count: number, withSide = true): Stair 
     material: "stair-stone",
     low,
     high,
-    treads,
-    side: withSide
-      ? [
-          { x: area.left, y: area.bottom - low },
-          { x: area.right, y: area.bottom - high },
-          { x: area.right, y: area.bottom - low },
-          { x: area.left, y: area.bottom - low },
-        ]
-      : [],
+    treads: shape.treads,
+    side: withSide ? shape.side : [],
   };
 }
 
@@ -66,9 +48,25 @@ const draw = (f: Stair, seed = "stair:test"): Placed[] => {
   return out;
 };
 
+/** Every paint in `list`, with those inside clips, in draw order. */
+const flatten = (list: readonly Placed[]): Placed[] =>
+  list.flatMap((p) => (p.paint.kind === "clip" ? [p, ...flatten(p.paint.paints)] : [p]));
+
+const fillsOf = (list: readonly Placed[], colour: number): Placed[] =>
+  flatten(list).filter((p) => p.paint.kind === "fill" && p.paint.colour === colour);
+
+const RISER = darker(MATERIALS["stair-stone"].face, 0.35);
+
 describe("the stairs component", () => {
   it("is deterministic for a seed", () => {
     expect(draw(flight("e", 6))).toEqual(draw(flight("e", 6)));
+  });
+
+  it("lays its fixture the way the interpretation does", () => {
+    const f = flight("e", 4);
+    expect(f.treads).toHaveLength(4);
+    expect(f.side).toHaveLength(4);
+    expect(flight("e", 4, false).side).toHaveLength(0);
   });
 
   it("outlines the flight tread by tread, so an across flight steps", () => {
@@ -109,5 +107,40 @@ describe("the stairs component", () => {
     const withSide = draw(flight("e", 6)).length;
     const without = draw(flight("e", 6, false)).length;
     expect(withSide).toBeGreaterThan(without);
+  });
+
+  it("draws a riser under every tread but the foot's, climbing north only", () => {
+    const north = flight("n", 6);
+    expect(fillsOf(draw(north), RISER)).toHaveLength(north.treads.length - 1);
+    for (const uphill of ["s", "e", "w"] as const) {
+      expect(fillsOf(draw(flight(uphill, 6)), RISER)).toHaveLength(0);
+    }
+  });
+
+  it("puts moss on the lowest two treads and nowhere else", () => {
+    for (const uphill of ["n", "e"] as const) {
+      // Without the side: the cheek face grows its own moss at its foot.
+      const f = flight(uphill, 6, false);
+      const moss = fillsOf(draw(f), SHARED.moss);
+      expect(moss).toHaveLength(2);
+      // A blob is centred on its tread's middle; its box may bulge past the tread's.
+      const lowest = f.treads.slice(0, 2).flat();
+      const xs = lowest.map((p) => p.x);
+      const ys = lowest.map((p) => p.y);
+      const bed = {
+        left: Math.min(...xs) - 6,
+        top: Math.min(...ys) - 6,
+        right: Math.max(...xs) + 6,
+        bottom: Math.max(...ys) + 6,
+      };
+      for (const blob of moss) {
+        const cx = (blob.box.left + blob.box.right) / 2;
+        const cy = (blob.box.top + blob.box.bottom) / 2;
+        expect(cx).toBeGreaterThanOrEqual(bed.left);
+        expect(cx).toBeLessThanOrEqual(bed.right);
+        expect(cy).toBeGreaterThanOrEqual(bed.top);
+        expect(cy).toBeLessThanOrEqual(bed.bottom);
+      }
+    }
   });
 });
