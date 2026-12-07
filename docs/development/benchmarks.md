@@ -220,7 +220,13 @@ is over `BENCH_MAX_RATIO` times the reference's. It measures two cases:
   `ArenaScene.update`, then Phaser's render of the scene), the update's
   share of the frame time, the time between two frames that drew a
   new snapshot (its p50, p95 and standard deviation, the jitter), and
-  each map's p50 over the baseline's. The `BENCH_MAX_RATIO` gate does not judge these
+  each map's p50 over the baseline's. The baseline is bracketed, as the
+  still maps are (#4879): the flat is walked first and last, and again (twice
+  at most) while the last two differ by over the calibration's spread; the
+  baseline is the median of the flat p50s taken, printed as one
+  `bench-flat (follow)` row beside a `flat samples:` line. A flat that
+  never holds still is too noisy to judge against: exit 75, no map judged
+  against it. The `BENCH_MAX_RATIO` gate does not judge these
   rows: walking costs a frame about twice what standing does.
   `BENCH_MAX_FOLLOW_RATIO` fails a map walked that is over that many
   times the baseline walked. CI gates it at 10 (#3488): a cost every layered
