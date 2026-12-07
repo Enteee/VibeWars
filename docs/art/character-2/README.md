@@ -65,3 +65,13 @@ the looks the epic has to beat:
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior docs/art/character-2/baseline
 ```
+
+## The 3D study
+
+[`3d-study.md`](3d-study.md) (#4921) builds the PoC Dervish as low-poly
+3D from its own definition and renders it through the game's camera, to
+weigh a 3D backend against the vector one on the rubric above:
+
+```sh
+node scripts/assets/character-3d-study.mjs
+```
