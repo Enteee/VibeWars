@@ -21,6 +21,7 @@ import {
   type Built,
   type ComponentDefinition,
 } from "./component.js";
+import { envLight } from "../lighting/light.js";
 import type { MaterialId } from "../materials/library.js";
 import { DECOR_COMPONENTS, fernProp } from "./nature.js";
 import {
@@ -73,6 +74,9 @@ describe("defineComponent", () => {
   });
 });
 
+/** The light the tests bake in: indoor, so no sun shadows. */
+const light = envLight(undefined);
+
 describe("place", () => {
   const component = defineComponent(square);
   const random = () => 0.5;
@@ -80,14 +84,14 @@ describe("place", () => {
   it("throws on an unknown variant, a turn or scale out of range, and an undeclared plane", () => {
     const at = { x: 0, y: 0 };
     const go = (transform: Partial<Parameters<typeof place>[3]>) => () => {
-      place(empty(), component, null, { ...asIs(component, at), ...transform }, random);
+      place(empty(), component, null, { ...asIs(component, at), ...transform }, random, light);
     };
     expect(go({ variant: "c" })).toThrow(/unknown variant c/);
     expect(go({ rotation: 31 })).toThrow(/rotation/);
     expect(go({ scale: 3 })).toThrow(/scale/);
     const sideways = defineComponent({ ...square, id: "test-sideways", layers: ["top"] });
     expect(() => {
-      place(empty(), sideways, null, asIs(sideways), random);
+      place(empty(), sideways, null, asIs(sideways), random, light);
     }).toThrow(/does not declare/);
   });
 
@@ -99,6 +103,7 @@ describe("place", () => {
       null,
       { at: { x: 100, y: 50 }, rotation: 0, scale: 2, variant: "b" },
       random,
+      light,
     );
     expect(built.floor[0]?.box).toEqual({ left: 100, top: 50, right: 120, bottom: 70 });
   });
@@ -133,11 +138,11 @@ describe("the ruined wall", () => {
     expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
 
     const whole = empty();
-    place(whole, ruinedWall, piece, asIs(ruinedWall), seededRandom("wall"));
+    place(whole, ruinedWall, piece, asIs(ruinedWall), seededRandom("wall"), light);
     const seed = seededRandom("wall")();
     const separately = empty();
     for (const part of parts) {
-      place(separately, part, piece, asIs(part), partRandom(seed, part.id));
+      place(separately, part, piece, asIs(part), partRandom(seed, part.id), light);
     }
     expect(whole).toEqual(separately);
     expect(whole.floor.length).toBeGreaterThan(0);

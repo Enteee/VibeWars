@@ -12,6 +12,7 @@ import type { Paint, Placed } from "../../vector/display-list.js";
 import { placed } from "../../vector/display-list.js";
 import { mapPath, seededRandom, type Point, type Random } from "../../vector/path.js";
 import { MATERIALS, type MaterialId } from "../materials/library.js";
+import type { EnvLight } from "../lighting/light.js";
 import type { Material } from "../materials/material.js";
 
 /** Where a raised element's art goes: the floor under it, its sides, and its top. */
@@ -64,7 +65,13 @@ export interface ComponentDefinition<Spec> {
   /** The planes it draws into. */
   readonly layers: readonly Layering[];
   /** Draws one placement in local space, about `origin`. */
-  readonly build: (built: Built, spec: Spec, variant: string, random: Random) => void;
+  readonly build: (
+    built: Built,
+    spec: Spec,
+    variant: string,
+    random: Random,
+    light: EnvLight,
+  ) => void;
 }
 
 /** A checked component. */
@@ -108,7 +115,13 @@ export function floorDetail(definition: {
   readonly variants: readonly string[];
   readonly height: number;
   readonly scale?: Span;
-  readonly draw: (out: Placed[], variant: string, material: Material, random: Random) => void;
+  readonly draw: (
+    out: Placed[],
+    variant: string,
+    material: Material,
+    random: Random,
+    light: EnvLight,
+  ) => void;
 }): Component<Material> {
   const { id, category, variants, height, scale = LIFE_SIZE, draw } = definition;
   return defineComponent<Material>({
@@ -121,8 +134,8 @@ export function floorDetail(definition: {
     rotation: UPRIGHT,
     scale,
     layers: ["floor"],
-    build: (built, material, variant, random) => {
-      draw(built.floor, variant, material, random);
+    build: (built, material, variant, random, light) => {
+      draw(built.floor, variant, material, random, light);
     },
   });
 }
@@ -155,10 +168,10 @@ export function composite<Spec>(
     rotation: first.rotation,
     scale: first.scale,
     layers: LAYER_ORDER.filter((layer) => parts.some((part) => part.layers.includes(layer))),
-    build: (built, spec, variant, random) => {
+    build: (built, spec, variant, random, light) => {
       const seed = random();
       for (const part of parts) {
-        part.build(built, spec, variant, partRandom(seed, part.id));
+        part.build(built, spec, variant, partRandom(seed, part.id), light);
       }
     },
   });
@@ -198,7 +211,7 @@ export const asIs = <Spec>(component: Component<Spec>, at: Point = { x: 0, y: 0 
 });
 
 /**
- * Draws `component` into `built` at `transform`. Throws on an unknown
+ * Draws `component` into `built` at `transform`, lit by `light`. Throws on an unknown
  * variant, a rotation or scale out of its ranges, or art drawn into a
  * plane it did not declare.
  */
@@ -208,6 +221,7 @@ export function place<Spec>(
   spec: Spec,
   transform: Transform,
   random: Random,
+  light: EnvLight,
 ): void {
   const fail = (why: string): never => {
     throw new Error(`env2 component ${component.id}: ${why}`);
@@ -222,7 +236,7 @@ export function place<Spec>(
     fail(`scale ${String(transform.scale)} out of range`);
   }
   const local: Built = { floor: [], side: [], top: [] };
-  component.build(local, spec, transform.variant, random);
+  component.build(local, spec, transform.variant, random, light);
   const move = mover(component.origin, transform);
   for (const layer of LAYER_ORDER) {
     if (local[layer].length > 0 && !component.layers.includes(layer)) {

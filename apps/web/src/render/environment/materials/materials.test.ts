@@ -17,6 +17,7 @@ import {
 } from "./biomes.js";
 import { MATERIALS, type MaterialId } from "./library.js";
 import type { Material } from "./material.js";
+import { envLight } from "../lighting/light.js";
 
 const IDS = Object.keys(MATERIALS) as MaterialId[];
 const SQUARE: readonly Point[] = [
@@ -29,7 +30,7 @@ const SQUARE: readonly Point[] = [
 /** `m` laid over the same square from the same seed, as text. */
 function swatch(m: Material): string {
   const out: Placed[] = [];
-  surface(out, SQUARE, m, seededRandom("swatch"), false);
+  surface(out, envLight(undefined), SQUARE, m, seededRandom("swatch"), false);
   return JSON.stringify(out);
 }
 

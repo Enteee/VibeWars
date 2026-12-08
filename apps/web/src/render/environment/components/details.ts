@@ -17,41 +17,52 @@ import {
 import { floorDetail } from "./component.js";
 import { SHARED } from "../materials/library.js";
 import { darker, lighter } from "../materials/tones.js";
+import { awayFromLight, contactShadowOffset, type EnvLight } from "../lighting/light.js";
 
-/** A pebble: an oval lit north-west, dark under, on its contact shadow. */
-export function pebble(out: Placed[], at: Point, r: number, random: Random, tone: number): void {
+/** A pebble: an oval lit on its side towards the light, dark under, on its contact shadow. */
+export function pebble(
+  out: Placed[],
+  light: EnvLight,
+  at: Point,
+  r: number,
+  random: Random,
+  tone: number,
+): void {
   const ry = r * between(random, 0.6, 0.9);
   const turn = (random() - 0.5) * (Math.PI / 3);
+  const drop = contactShadowOffset(light, r * 0.65);
   put(
     out,
-    fill(ellipsePath(at.x + r * 0.35, at.y + ry * 0.45, r, ry, turn), SHARED.shadow, 0.35),
+    fill(ellipsePath(at.x + drop.dx, at.y + drop.dy, r, ry, turn), SHARED.shadow, 0.35),
     "fine",
   );
+  const [body, glint] = [awayFromLight(light, -r * 0.28), awayFromLight(light, -r * 0.52)];
   put(out, fill(ellipsePath(at.x, at.y, r, ry, turn), darker(tone, 0.35)), "fine");
   put(
     out,
-    fill(ellipsePath(at.x - r * 0.18, at.y - ry * 0.22, r * 0.72, ry * 0.6, turn), tone),
+    fill(ellipsePath(at.x + body.dx, at.y + body.dy, r * 0.72, ry * 0.6, turn), tone),
     "fine",
   );
   put(
     out,
     fill(
-      ellipsePath(at.x - r * 0.35, at.y - ry * 0.4, r * 0.3, ry * 0.22, turn),
+      ellipsePath(at.x + glint.dx, at.y + glint.dy, r * 0.3, ry * 0.22, turn),
       lighter(tone, 0.45),
     ),
     "fine",
   );
 }
 
-/** A crack: a wandering hairline, with a faint lit twin south-east of it. */
+/** A crack: a wandering hairline, with a faint lit twin on its side away from the light. */
 export function crack(
   out: Placed[],
+  light: EnvLight,
   at: Point,
   length: number,
   direction: number,
   random: Random,
   dark: number,
-  light: number,
+  lit: number,
 ): void {
   const points: Point[] = [at];
   let [x, y, a] = [at.x, at.y, direction];
@@ -64,21 +75,24 @@ export function crack(
     points.push({ x, y });
   }
   const line = polylinePath(points);
-  put(out, stroke(translatePath(line, 0.7, 0.7), light, 0.8, 0.35), "fine");
+  const twin = awayFromLight(light, 0.7 * Math.SQRT2);
+  put(out, stroke(translatePath(line, twin.dx, twin.dy), lit, 0.8, 0.35), "fine");
   put(out, stroke(line, dark, 0.9), "fine");
 }
 
 /** Rubble: a heap of fallen stones, the big ones at its back, on one contact shadow. */
 export function rubble(
   out: Placed[],
+  light: EnvLight,
   at: Point,
   scale: number,
   random: Random,
   tone: number,
 ): void {
+  const drop = contactShadowOffset(light, 3.4);
   put(
     out,
-    fill(ellipsePath(at.x + 2, at.y + 2, 11 * scale, 4.5 * scale), SHARED.shadow, 0.35),
+    fill(ellipsePath(at.x + drop.dx, at.y + drop.dy, 11 * scale, 4.5 * scale), SHARED.shadow, 0.35),
     "fine",
   );
   const n = 4 + Math.floor(random() * 4);
@@ -86,6 +100,7 @@ export function rubble(
     const t = i / n;
     pebble(
       out,
+      light,
       {
         x: at.x + (random() - 0.5) * 16 * scale,
         y: at.y - (1 - t) * 3 * scale + (random() - 0.5) * 4 * scale,
@@ -108,12 +123,13 @@ export const crackDetail = floorDetail({
   category: "details",
   variants: ["hair", "seared"],
   height: 0,
-  draw: (out, variant, material, random) => {
+  draw: (out, variant, material, random, light) => {
     const direction = random() * Math.PI * 2;
     if (variant === "hair") {
       const length = between(random, 10, 22);
       crack(
         out,
+        light,
         ORIGIN,
         length,
         direction,
@@ -124,10 +140,11 @@ export const crackDetail = floorDetail({
       return;
     }
     const length = between(random, 16, 30);
-    crack(out, ORIGIN, length, direction, random, material.shadow, material.seam);
+    crack(out, light, ORIGIN, length, direction, random, material.shadow, material.seam);
     const fork = { x: Math.cos(direction) * length * 0.4, y: Math.sin(direction) * length * 0.4 };
     crack(
       out,
+      light,
       fork,
       length * 0.45,
       direction + (random() < 0.5 ? 0.9 : -0.9),
@@ -145,8 +162,8 @@ export const rubbleDetail = floorDetail({
   variants: ["own", "ruin"],
   height: 8,
   scale: { min: 0.5, max: 0.9 },
-  draw: (out, variant, material, random) => {
-    rubble(out, ORIGIN, 1, random, variant === "ruin" ? SHARED.rockTop : material.highlight);
+  draw: (out, variant, material, random, light) => {
+    rubble(out, light, ORIGIN, 1, random, variant === "ruin" ? SHARED.rockTop : material.highlight);
   },
 });
 
@@ -156,9 +173,9 @@ export const pebbleDetail = floorDetail({
   category: "details",
   variants: ["stone", "own"],
   height: 3,
-  draw: (out, variant, material, random) => {
+  draw: (out, variant, material, random, light) => {
     const tone = variant === "stone" ? SHARED.rockTop : material.highlight;
-    pebble(out, ORIGIN, between(random, 1.2, 2.8), random, tone);
+    pebble(out, light, ORIGIN, between(random, 1.2, 2.8), random, tone);
   },
 });
 

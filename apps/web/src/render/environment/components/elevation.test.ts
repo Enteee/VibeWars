@@ -6,6 +6,7 @@ import { type Stair, stairShape } from "../composition/map-interpretation.js";
 import { flightOutline, stairs, steppedCheek } from "./elevation.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { darker } from "../materials/tones.js";
+import { envLight } from "../lighting/light.js";
 
 /**
  * A flight the way `interpretMap` lays one, through the same `stairShape`:
@@ -45,7 +46,7 @@ const reach = (list: readonly Placed[]) => ({
 /** The flight as the component builds it: everything on its side plane. */
 const draw = (f: Stair, seed = "stair:test"): Placed[] => {
   const built = { floor: [], side: [], top: [] };
-  stairs.build(built, f, "stairs", seededRandom(seed));
+  stairs.build(built, f, "stairs", seededRandom(seed), envLight(undefined));
   expect(built.floor).toHaveLength(0);
   expect(built.top).toHaveLength(0);
   return built.side;

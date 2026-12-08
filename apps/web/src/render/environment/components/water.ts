@@ -33,6 +33,7 @@ import { boulder, reeds } from "./nature.js";
 import { pebble } from "./details.js";
 import { wanderingOutline } from "./ground.js";
 import { mixTone } from "../materials/tones.js";
+import type { EnvLight } from "../lighting/light.js";
 
 /** Its bands, from the shore in: how far in each starts, and its tone. Deep water has all, a ford the first. */
 const BANDS: readonly { readonly from: number; readonly tone: number }[] = [
@@ -42,7 +43,7 @@ const BANDS: readonly { readonly from: number; readonly tone: number }[] = [
 ];
 
 /** Draws `water`, lifted to its layer. */
-function water(out: Placed[], body: WaterRegion, random: Random): void {
+function water(out: Placed[], light: EnvLight, body: WaterRegion, random: Random): void {
   const outline = body.outline.map(({ x, y }) => ({ x, y: y - body.lift }));
   const shore = smoothPath(outline, true);
   const lap = mixTone(SHARED.wet, SHARED.shallow, 0.35);
@@ -76,6 +77,7 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
     for (let k = 0; k < 3; k += 1) {
       pebble(
         pebbles,
+        light,
         { x: at.x + (random() - 0.5) * 20, y: at.y + (random() - 0.5) * 20 },
         between(random, 1.2, 2.6),
         random,
@@ -112,7 +114,7 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
     }
     const r = between(random, 7, 14);
     const stone = { x: at.x + (random() - 0.5) * 6, y: at.y + (random() - 0.5) * 6 };
-    boulder(out, stone, r, random, r * 0.8);
+    boulder(out, light, stone, r, random, r * 0.8);
     put(
       out,
       clip(shore, [
@@ -159,7 +161,7 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
       x: at.x + ((at.x - centre.x) / away) * between(random, 10, 18),
       y: at.y + ((at.y - centre.y) / away) * between(random, 10, 18),
     };
-    reeds(out, bank, between(random, 0.8, 1.15), random);
+    reeds(out, light, bank, between(random, 0.8, 1.15), random);
   });
 }
 
@@ -192,7 +194,7 @@ export const pool = defineComponent<WaterRegion>({
   rotation: UPRIGHT,
   scale: LIFE_SIZE,
   layers: ["floor"],
-  build: (built, body, _variant, random) => {
-    water(built.floor, body, random);
+  build: (built, body, _variant, random, light) => {
+    water(built.floor, light, body, random);
   },
 });

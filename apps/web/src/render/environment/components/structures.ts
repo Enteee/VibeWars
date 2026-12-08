@@ -34,13 +34,18 @@ import { MATERIALS, SHARED } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { fern, hangingRoot, vine } from "./nature.js";
 import { shaded, slabFloor } from "./ground.js";
-import { darker, lighter } from "../materials/tones.js";
+import { darker, LIGHT, lighter, mixTone, SHADE } from "../materials/tones.js";
+import { faceTone, facing, levelTone, type EnvLight } from "../lighting/light.js";
 
 /** How dark the sun's shadow falls: research.md's 55 % of the shadow tone. */
 const SHADOW_ALPHA = 0.55;
 
-/** How much light a deck's top gains per level above the ground. */
-const LEVEL_LIGHT = 0.07;
+/** A contact band's width at a foot facing the light, and how much wider it grows facing away. */
+const BAND_WIDTH = 2;
+const BAND_GROWTH = 4;
+/** A contact band's darkness at its foot, facing the light, and how much darker facing away. */
+const BAND_ALPHA = 0.2;
+const BAND_DEEPER = 0.25;
 /** How much larger a deck's slabs are per level it stands over the first: a deck on a deck reads as nearer (#4950 review). */
 const LEVEL_GROWTH = 0.25;
 
@@ -80,6 +85,7 @@ function spanAcross(
  * not its box's area.
  */
 export function fieldstone(
+  light: EnvLight,
   outline: readonly Point[],
   tone: number,
   mortar: number,
@@ -114,6 +120,7 @@ export function fieldstone(
         const shade = pick < 0.5 ? tone : pick < 0.75 ? lighter(tone, 0.08) : darker(tone, 0.1);
         shaded(
           out,
+          light,
           polygonPath(slabPoints(from, y + 0.8, to - from, ch - 1.6, random, 0.9)),
           shade,
           lighter(shade, 0.35),
@@ -129,10 +136,16 @@ export function fieldstone(
   return h > 0 ? out : [];
 }
 
-/** A face falling from a top edge to a foot: stone courses, graded dark to the foot, moss at the damp bottom. */
+/**
+ * A face falling from a top edge to a foot: stone courses, graded dark to
+ * the foot, moss at the damp bottom, and toned by how far its outward
+ * `normal` faces the light.
+ */
 export function face(
   out: Placed[],
+  light: EnvLight,
   quad: readonly Point[],
+  normal: Point,
   material: Material,
   random: Random,
   course: number,
@@ -141,7 +154,7 @@ export function face(
   const box = boxOfPoints(quad);
   const [topY, footY] = [box.top, box.bottom];
   const inner: Placed[] = [
-    ...fieldstone(quad, material.face, darker(material.face, 0.45), course, random),
+    ...fieldstone(light, quad, material.face, darker(material.face, 0.45), course, random),
     placed({
       kind: "gradient",
       path,
@@ -165,6 +178,10 @@ export function face(
       ),
     );
   }
+  const tone = faceTone(material, facing(light, normal.x, normal.y));
+  if (tone !== 0) {
+    put(inner, fill(path, tone > 0 ? LIGHT : SHADE, Math.abs(tone)));
+  }
   put(out, fill(path, material.face));
   put(out, clip(path, inner));
   put(out, stroke(path, SHARED.ink, 0.9, 0.6));
@@ -177,11 +194,44 @@ function shadowOn(out: Placed[], shadow: readonly Point[], floorLift: number): v
   }
 }
 
+/**
+ * The soft dark band where a face's foot `from`-`to` meets the floor
+ * (§8.2 ambient occlusion): out along its outward `normal`, wider and
+ * darker the further the face turns from the light.
+ */
+export function contactBand(
+  out: Placed[],
+  light: EnvLight,
+  from: Point,
+  to: Point,
+  normal: Point,
+): void {
+  const away = (1 - facing(light, normal.x, normal.y)) / 2;
+  const width = BAND_WIDTH + BAND_GROWTH * away;
+  const [dx, dy] = [normal.x * width, normal.y * width];
+  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
+  put(out, {
+    kind: "gradient",
+    path: polygonPath([
+      from,
+      to,
+      { x: to.x + dx, y: to.y + dy },
+      { x: from.x + dx, y: from.y + dy },
+    ]),
+    from: mid,
+    to: { x: mid.x + dx, y: mid.y + dy },
+    stops: [
+      { at: 0, colour: SHARED.shadow, alpha: BAND_ALPHA + BAND_DEEPER * away },
+      { at: 1, colour: SHARED.shadow, alpha: 0 },
+    ],
+  });
+}
+
 /** A ruined wall's parts: placed from the map's own geometry, never turned or scaled. */
 const wallPart = (
   id: string,
   layers: readonly Layering[],
-  build: (built: Built, piece: WallPiece, random: Random) => void,
+  build: (built: Built, piece: WallPiece, random: Random, light: EnvLight) => void,
 ): Component<WallPiece> =>
   defineComponent<WallPiece>({
     id,
@@ -193,8 +243,8 @@ const wallPart = (
     rotation: UPRIGHT,
     scale: LIFE_SIZE,
     layers,
-    build: (built, piece, _variant, random) => {
-      build(built, piece, random);
+    build: (built, piece, _variant, random, light) => {
+      build(built, piece, random, light);
     },
   });
 
@@ -208,23 +258,23 @@ function seenSides(
   });
 }
 
-/** Foundation: the sun's shadow on the floor, and a contact shadow along each seen foot. */
-export const wallFoundation = wallPart("wall-foundation", ["floor"], (built, piece) => {
-  shadowOn(built.floor, piece.shadow, piece.lift);
-  for (const { a, b } of seenSides(piece)) {
-    put(
-      built.floor,
-      fill(
-        polygonPath([a, b, { x: b.x + 1, y: b.y + 3.5 }, { x: a.x + 1, y: a.y + 3.5 }]),
-        SHARED.shadow,
-        0.35,
-      ),
-    );
-  }
-});
+/** Foundation: the sun's shadow on the floor, and a contact band along each foot. */
+export const wallFoundation = wallPart(
+  "wall-foundation",
+  ["floor"],
+  (built, piece, _random, light) => {
+    shadowOn(built.floor, piece.shadow, piece.lift);
+    for (const segment of piece.segments) {
+      const [a, b] = lifted([segment.from, segment.to], piece.lift);
+      if (a !== undefined && b !== undefined) {
+        contactBand(built.floor, light, a, b, segment.normal);
+      }
+    }
+  },
+);
 
 /** Debris: stones fallen from the wall, lying along its seen feet. */
-export const wallDebris = wallPart("wall-debris", ["floor"], (built, piece, random) => {
+export const wallDebris = wallPart("wall-debris", ["floor"], (built, piece, random, light) => {
   const tone = lighter(MATERIALS[piece.material].face, 0.15);
   for (const { a, b } of seenSides(piece)) {
     const length = Math.hypot(b.x - a.x, b.y - a.y);
@@ -233,6 +283,7 @@ export const wallDebris = wallPart("wall-debris", ["floor"], (built, piece, rand
         const t = random();
         pebble(
           built.floor,
+          light,
           { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + between(random, 4, 11) },
           between(random, 1.6, 3.4),
           random,
@@ -244,31 +295,36 @@ export const wallDebris = wallPart("wall-debris", ["floor"], (built, piece, rand
 });
 
 /** Growth at the foot: a fern now and then against a long side. */
-export const wallFootGrowth = wallPart("wall-foot-growth", ["floor"], (built, piece, random) => {
-  for (const { a, b } of seenSides(piece)) {
-    const length = Math.hypot(b.x - a.x, b.y - a.y);
-    if (length > 60 && random() < 0.7) {
-      const t = between(random, 0.2, 0.8);
-      fern(
-        built.floor,
-        { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + 10 },
-        between(random, 8, 11),
-        random,
-      );
+export const wallFootGrowth = wallPart(
+  "wall-foot-growth",
+  ["floor"],
+  (built, piece, random, light) => {
+    for (const { a, b } of seenSides(piece)) {
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      if (length > 60 && random() < 0.7) {
+        const t = between(random, 0.2, 0.8);
+        fern(
+          built.floor,
+          light,
+          { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t + 10 },
+          between(random, 8, 11),
+          random,
+        );
+      }
     }
-  }
-});
+  },
+);
 
 /** Face: each seen side in fieldstone graded to its foot, moss there. */
-export const wallFace = wallPart("wall-face", ["side"], (built, piece, random) => {
+export const wallFace = wallPart("wall-face", ["side"], (built, piece, random, light) => {
   const material = MATERIALS[piece.material];
   for (const { segment } of seenSides(piece)) {
-    face(built.side, segment.face, material, random, 8);
+    face(built.side, light, segment.face, segment.normal, material, random, 8);
   }
 });
 
 /** Cracks: a hairline or two running down a seen side from its broken top. */
-export const wallCracks = wallPart("wall-cracks", ["side"], (built, piece, random) => {
+export const wallCracks = wallPart("wall-cracks", ["side"], (built, piece, random, light) => {
   const material = MATERIALS[piece.material];
   for (const { segment, a, b } of seenSides(piece)) {
     if (Math.hypot(b.x - a.x, b.y - a.y) < 40 || random() > 0.6) {
@@ -279,6 +335,7 @@ export const wallCracks = wallPart("wall-cracks", ["side"], (built, piece, rando
     for (let i = 0; i < 1 + Math.floor(random() * 2); i += 1) {
       crack(
         lines,
+        light,
         { x: between(random, box.left + 6, box.right - 6), y: box.top + 1 },
         (box.bottom - box.top) * between(random, 0.5, 0.9),
         Math.PI / 2 + (random() - 0.5) * 0.6,
@@ -291,17 +348,20 @@ export const wallCracks = wallPart("wall-cracks", ["side"], (built, piece, rando
   }
 });
 
-/** Top: larger stones, the north-west edges of the lip lit, inked; a vine over a wide one. */
-export const wallTop = wallPart("wall-top", ["top"], (built, piece, random) => {
+/** Top: larger stones, the lip lit by how far each edge faces the light, inked; a vine over a wide one. */
+export const wallTop = wallPart("wall-top", ["top"], (built, piece, random, light) => {
   const material = MATERIALS[piece.material];
   const top = polygonPath(piece.top);
   const topBox = boxOfPoints(piece.top);
   put(built.top, fill(top, SHARED.rockTop));
-  put(built.top, clip(top, fieldstone(piece.top, SHARED.rockTop, material.seam, 10, random)));
-  // The lip: lit along the north and west edges of the top, a hairline along the others.
+  put(
+    built.top,
+    clip(top, fieldstone(light, piece.top, SHARED.rockTop, material.seam, 10, random)),
+  );
+  // The lip: lit along the edges that face the light, a dark hairline along the others.
   for (const segment of piece.segments) {
     const [from, to] = segment.top;
-    const sunward = segment.normal.x + segment.normal.y < 0;
+    const f = facing(light, segment.normal.x, segment.normal.y);
     put(
       built.top,
       stroke(
@@ -309,9 +369,9 @@ export const wallTop = wallPart("wall-top", ["top"], (built, piece, random) => {
           { x: from.x - segment.normal.x * 0.9, y: from.y - segment.normal.y * 0.9 },
           { x: to.x - segment.normal.x * 0.9, y: to.y - segment.normal.y * 0.9 },
         ]),
-        sunward ? SHARED.rockLit : darker(SHARED.rockTop, 0.4),
-        sunward ? 1.8 : 1,
-        sunward ? 0.9 : 0.6,
+        f > 0 ? mixTone(SHARED.rockTop, SHARED.rockLit, f) : darker(SHARED.rockTop, 0.4 * -f),
+        1 + 0.8 * Math.max(0, f),
+        0.6 + 0.3 * Math.abs(f),
       ),
     );
   }
@@ -320,6 +380,7 @@ export const wallTop = wallPart("wall-top", ["top"], (built, piece, random) => {
   if (wide && random() < 0.6) {
     vine(
       built.top,
+      light,
       { x: topBox.left + between(random, 20, topBox.right - topBox.left - 20), y: topBox.top + 4 },
       Math.PI / 2,
       between(random, 40, 64),
@@ -344,6 +405,7 @@ export const ruinedWall = composite("ruined-wall", "structures", [
 /** Timber decking over `outline`: logs side by side across the span, as wide as the detail scale, each lit on its crest, ends dark. */
 export function timberTop(
   out: Placed[],
+  light: EnvLight,
   outline: readonly Point[],
   material: Material,
   random: Random,
@@ -354,6 +416,7 @@ export function timberTop(
   const inner: Placed[] = [];
   const span = along ? box.right - box.left : box.bottom - box.top;
   const across = along ? box.bottom - box.top : box.right - box.left;
+  const [litX, litY] = [light.toLight.x < 0 ? 0.3 : 0.7, light.toLight.y < 0 ? 0.3 : 0.7];
   for (let at = 0; at < span; at += between(random, 9, 12) * material.detailScale) {
     const log = between(random, 8, 11) * material.detailScale;
     const tone =
@@ -364,14 +427,15 @@ export function timberTop(
     const logPath = polygonPath(slabPoints(rect.x, rect.y, rect.w, rect.h, random, 0.8));
     put(inner, fill(logPath, tone));
     put(inner, stroke(logPath, material.seam, 1));
+    // A log's crest runs along its side towards the light.
     const crest = along
       ? [
-          { x: rect.x + rect.w * 0.3, y: rect.y + 3 },
-          { x: rect.x + rect.w * 0.3, y: rect.y + rect.h - 3 },
+          { x: rect.x + rect.w * litX, y: rect.y + 3 },
+          { x: rect.x + rect.w * litX, y: rect.y + rect.h - 3 },
         ]
       : [
-          { x: rect.x + 3, y: rect.y + rect.h * 0.3 },
-          { x: rect.x + rect.w - 3, y: rect.y + rect.h * 0.3 },
+          { x: rect.x + 3, y: rect.y + rect.h * litY },
+          { x: rect.x + rect.w - 3, y: rect.y + rect.h * litY },
         ];
     put(inner, stroke(polylinePath(crest), lighter(tone, 0.25), 1.6, 0.7));
   }
@@ -385,18 +449,33 @@ export function timberTop(
  * in larger, paler slabs (or logs, on a bridge), a lip along its front
  * edges and an ink edge round it; a root hangs down a face here and there.
  */
-function deck(built: Built, platform: DeckPlatform, floorLift: number, random: Random): void {
+function deck(
+  built: Built,
+  light: EnvLight,
+  platform: DeckPlatform,
+  floorLift: number,
+  random: Random,
+): void {
   const material = MATERIALS[platform.material];
   shadowOn(built.floor, platform.shadow, floorLift);
   const bridge = material.pattern === "logs";
+  if (!bridge) {
+    for (const edge of platform.edges) {
+      const [a, b] = lifted([edge.from, edge.to], floorLift);
+      if (a !== undefined && b !== undefined) {
+        contactBand(built.floor, light, a, b, edge.normal);
+      }
+    }
+  }
   for (const edge of platform.edges) {
-    face(built.side, edge.face, material, random, bridge ? 5 : 9);
+    face(built.side, light, edge.face, edge.normal, material, random, bridge ? 5 : 9);
     const length = Math.hypot(edge.to.x - edge.from.x, edge.to.y - edge.from.y);
     const drop = platform.lift - platform.foot;
     if (!bridge && length > 80 && random() < 0.6) {
       const t = between(random, 0.2, 0.8);
       hangingRoot(
         built.side,
+        light,
         {
           x: edge.from.x + (edge.to.x - edge.from.x) * t,
           y: edge.from.y + (edge.to.y - edge.from.y) * t - platform.lift,
@@ -408,11 +487,12 @@ function deck(built: Built, platform: DeckPlatform, floorLift: number, random: R
   }
   const top = lifted(platform.footprint, platform.lift);
   if (bridge) {
-    timberTop(built.top, top, material, random);
+    timberTop(built.top, light, top, material, random);
   } else {
     const grown = 1 + LEVEL_GROWTH * Math.max(0, platform.lift / ELEVATION_STEP - 1);
     slabFloor(
       built.top,
+      light,
       top,
       { ...material, detailScale: material.detailScale * grown },
       random,
@@ -423,11 +503,7 @@ function deck(built: Built, platform: DeckPlatform, floorLift: number, random: R
   // Each level up is a little brighter, so a deck over a deck reads as higher.
   put(
     built.top,
-    fill(
-      path,
-      material.highlight,
-      LEVEL_LIGHT * material.lighting.rise * (platform.lift / ELEVATION_STEP),
-    ),
+    fill(path, material.highlight, levelTone(material, platform.lift / ELEVATION_STEP)),
   );
   if (material.edge.lip === "round") {
     // Its back edges lit too, so the top reads raised from every side (#4950 review).
@@ -469,7 +545,7 @@ export const stoneDeck = defineComponent<DeckSpec>({
   rotation: UPRIGHT,
   scale: LIFE_SIZE,
   layers: ["floor", "side", "top"],
-  build: (built, { platform, floorLift }, _variant, random) => {
-    deck(built, platform, floorLift, random);
+  build: (built, { platform, floorLift }, _variant, random, light) => {
+    deck(built, light, platform, floorLift, random);
   },
 });

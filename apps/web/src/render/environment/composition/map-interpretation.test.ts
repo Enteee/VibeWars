@@ -62,7 +62,7 @@ describe("interpretMap on Jungle Ruins", () => {
   });
 
   it("casts the sun's shadow of every wall and deck", () => {
-    expect(Math.hypot(scene.shadowPerHeight.x, scene.shadowPerHeight.y)).toBeGreaterThan(0);
+    expect(scene.light.shadowPerHeight).toBeGreaterThan(0);
     for (const wall of scene.walls) {
       expect(wall.shadow.length).toBeGreaterThanOrEqual(3);
     }

@@ -26,16 +26,19 @@ import {
 } from "../../vector/path.js";
 import { crack, pebble } from "./details.js";
 import { SHARED } from "../materials/library.js";
+import type { EnvLight } from "../lighting/light.js";
+import { awayFromLight } from "../lighting/light.js";
 import type { Material } from "../materials/material.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
 
 /**
  * A raised plane's edge light (research.md rule 3): the shape, then inside
- * it a copy of its outline pushed south-east drawn lit, so its north-west
- * edge lights up, and one pushed north-west drawn dark.
+ * it a copy of its outline pushed away from `light` drawn lit, so its
+ * lit edge lights up, and one pushed towards it drawn dark.
  */
 export function shaded(
   out: Placed[],
+  light: EnvLight,
   path: Path,
   tone: number,
   lit: number,
@@ -43,19 +46,20 @@ export function shaded(
   width: number,
   inner: readonly Placed[] = [],
 ): void {
+  const { dx, dy } = awayFromLight(light, width * Math.SQRT2);
   put(out, fill(path, tone));
   put(
     out,
     clip(path, [
       ...inner,
-      placed(stroke(translatePath(path, width, width), lit, width * 2, 1, false)),
-      placed(stroke(translatePath(path, -width, -width), dark, width * 2, 1, false)),
+      placed(stroke(translatePath(path, dx, dy), lit, width * 2, 1, false)),
+      placed(stroke(translatePath(path, -dx, -dy), dark, width * 2, 1, false)),
     ]),
   );
 }
 
-/** A grass tuft: four to six tapered blades from one root, the sunward ones lit. */
-export function tuft(out: Placed[], at: Point, r: number, random: Random): void {
+/** A grass tuft: four to six tapered blades from one root, the ones leaning towards the light lit. */
+export function tuft(out: Placed[], light: EnvLight, at: Point, r: number, random: Random): void {
   const n = 4 + Math.floor(random() * 3);
   for (let i = 0; i < n; i += 1) {
     const a = -Math.PI / 2 + (i / (n - 1) - 0.5) * 1.9 + (random() - 0.5) * 0.3;
@@ -69,7 +73,7 @@ export function tuft(out: Placed[], at: Point, r: number, random: Random): void 
       out,
       stroke(
         path().move(at.x, at.y).quad(bend.x, bend.y, tip.x, tip.y).done(),
-        a < -Math.PI / 2 ? SHARED.plantLit : SHARED.plant,
+        Math.cos(a) * light.toLight.x > 0 ? SHARED.plantLit : SHARED.plant,
         1.1,
       ),
       "fine",
@@ -169,6 +173,7 @@ export function patchFloor(
  */
 export function rippleFloor(
   out: Placed[],
+  light: EnvLight,
   outline: readonly Point[],
   material: Material,
   random: Random,
@@ -204,10 +209,11 @@ export function rippleFloor(
   put(out, fill(outlinePath, material.base));
   put(out, clip(outlinePath, inner));
   put(out, stroke(outlinePath, material.seam, material.edge.width * 2, 0.9));
+  const inset = awayFromLight(light, material.edge.width * Math.SQRT2);
   put(
     out,
     stroke(
-      translatePath(outlinePath, material.edge.width, material.edge.width),
+      translatePath(outlinePath, inset.dx, inset.dy),
       lighter(material.base, material.edge.lit),
       material.edge.width,
       0.6,
@@ -252,6 +258,7 @@ function slabsOver(box: Box, random: Random, scale: number): readonly Slab[] {
  */
 export function slabFloor(
   out: Placed[],
+  light: EnvLight,
   outline: readonly Point[],
   material: Material,
   random: Random,
@@ -283,13 +290,14 @@ export function slabFloor(
       for (let k = 0; k < 5; k += 1) {
         pebble(
           drawn,
+          light,
           { x: slab.x + 6 + random() * (slab.w - 12), y: slab.y + 5 + random() * (slab.h - 10) },
           between(random, 1.6, 3.2),
           random,
           SHARED.rockTop,
         );
       }
-      tuft(drawn, { x: slab.x + slab.w * 0.6, y: slab.y + slab.h * 0.5 }, 5, random);
+      tuft(drawn, light, { x: slab.x + slab.w * 0.6, y: slab.y + slab.h * 0.5 }, 5, random);
     } else {
       const tone =
         random() < wear.warm
@@ -313,6 +321,7 @@ export function slabFloor(
       // Soft edges: §9 keeps high-contrast patterns from under the characters.
       shaded(
         drawn,
+        light,
         path,
         tone,
         lighter(tone, edge.lit),
@@ -323,6 +332,7 @@ export function slabFloor(
       if (random() < wear.cracks) {
         crack(
           drawn,
+          light,
           { x: slab.x + 4 + random() * (slab.w - 8), y: slab.y + 3 + random() * (slab.h - 6) },
           between(random, 10, 24),
           random() * Math.PI * 2,
@@ -347,13 +357,19 @@ export function slabFloor(
           fill(polygonPath([at, turned(r, 0), turned(-r * 0.3 + r, r * 0.8)]), material.seam),
         );
       }
+      // Its sheen catches only on the edges that face the light (§8.2).
+      const [litX, litY] = [
+        light.toLight.x < 0 ? slab.x + 2.5 : slab.x + slab.w - 2.5,
+        light.toLight.y < 0 ? slab.y + 2.5 : slab.y + slab.h - 2.5,
+      ];
       for (let k = 0; k < (wear.specks * slab.w * slab.h) / (500 * scale * scale); k += 1) {
+        const across = random() < 0.5;
         put(
           drawn,
           fill(
             ellipsePath(
-              slab.x + 3 + random() * (slab.w - 6),
-              slab.y + 3 + random() * (slab.h - 6),
+              across ? slab.x + 3 + random() * (slab.w - 6) : litX,
+              across ? litY : slab.y + 3 + random() * (slab.h - 6),
               1.3 * scale,
               0.8 * scale,
             ),
@@ -402,6 +418,7 @@ export function slabFloor(
  */
 export function dirtFloor(
   out: Placed[],
+  light: EnvLight,
   outline: readonly Point[],
   material: Material,
   random: Random,
@@ -451,12 +468,13 @@ export function dirtFloor(
     if (random() > 0.9 - near * 1.4) {
       continue;
     }
-    tuft(add, at, between(random, 3.5, 6.5), random);
+    tuft(add, light, at, between(random, 3.5, 6.5), random);
   }
   for (let i = 0; i < (w * h) / 2200; i += 1) {
     const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
     pebble(
       add,
+      light,
       at,
       between(random, 1.4, 3.2),
       random,

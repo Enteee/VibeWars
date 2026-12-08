@@ -10,9 +10,13 @@ export function mixTone(a: number, b: number, t: number): number {
 }
 
 /** The warm light the study lights a tone toward. */
-const LIGHT = 0xfff6e0;
+export const LIGHT = 0xfff6e0;
 /** The shadow it shades one toward. */
-const SHADE = 0x080b10;
+export const SHADE = 0x080b10;
 
 export const lighter = (tone: number, t = 0.2): number => mixTone(tone, LIGHT, t);
 export const darker = (tone: number, t = 0.3): number => mixTone(tone, SHADE, t);
+
+/** `tone` lit by a positive factor `t`, shaded by a negative one. */
+export const toned = (tone: number, t: number): number =>
+  t >= 0 ? lighter(tone, t) : darker(tone, -t);

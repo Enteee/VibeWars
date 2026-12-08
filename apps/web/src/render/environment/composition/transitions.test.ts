@@ -15,6 +15,7 @@ import {
   type WaterRegion,
 } from "./map-interpretation.js";
 import { layTransitions, transitions, type TransitionBand } from "./transitions.js";
+import { envLight } from "../lighting/light.js";
 
 const rect = (x: number, y: number, width: number, height: number): Point[] => [
   { x, y },
@@ -72,7 +73,7 @@ function scene(
     height: 1000,
     ground: 1,
     outline,
-    shadowPerHeight: { x: 0, y: 0 },
+    light: envLight(undefined),
     floors: [
       {
         id: "ground",
