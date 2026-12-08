@@ -587,10 +587,10 @@ function castLight(x: number, y: number): GeometryShape[] {
 /**
  * The cowl: a hood whose back rises to a peak leaning back, cheeks
  * covered, a shadowed opening with the face low in it, lower cloth
- * draping to the shoulders as a pointed mantle. `back` is the rear view:
- * no opening, a seam down the back.
+ * draping to the shoulders as a pointed mantle. Front only: the other
+ * headings are turned from it, and `hoodTail` hangs down the back.
  */
-function hood(back: boolean): GeometryShape[] {
+function hood(): GeometryShape[] {
   const { shoulderY } = DERVISH_MEASURE;
   const { z, r } = HOOD_BASE;
   // The base is the near half of the ring it sits in; the crown, seen
@@ -647,74 +647,143 @@ function hood(back: boolean): GeometryShape[] {
       "flat",
     ),
   ];
-  if (back) {
-    const nape = onFront(0, z, r).y + 0.06;
-    shapes.push(
-      shape("seam", sliver(PEAK.x, PEAK.y - 0.1, -0.02, nape, 0.03, 0.0), fold(0.3), 4, "flat"),
-    );
-  } else {
-    // The face is at the front of the cowl, nearer the camera: it drops.
-    const front = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, -FACE_DROP);
-    shapes.push(
-      shape("opening", front(opening), flat("lining"), 4, "flat"),
-      shape(
-        "face",
-        front(ellipsePath(0, 1.92, 0.2, 0.17)),
-        { material: "skin", tone: "skin" },
-        5,
-        "dome",
+  // The face is at the front of the cowl, nearer the camera: it drops.
+  const front = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, -FACE_DROP);
+  shapes.push(
+    shape("opening", front(opening), flat("lining"), 4, "flat"),
+    shape(
+      "face",
+      front(ellipsePath(0, 1.92, 0.2, 0.17)),
+      { material: "skin", tone: "skin" },
+      5,
+      "dome",
+    ),
+    // The brow's shadow: the eyes are dark under the cowl.
+    shape(
+      "brow",
+      front(
+        path()
+          .move(-0.26, 1.96)
+          .cubic(-0.2, 2.18, 0.2, 2.18, 0.26, 1.96)
+          .cubic(0.1, 2.0, -0.1, 2.0, -0.26, 1.96)
+          .close()
+          .done(),
       ),
-      // The brow's shadow: the eyes are dark under the cowl.
-      shape(
-        "brow",
-        front(
-          path()
-            .move(-0.26, 1.96)
-            .cubic(-0.2, 2.18, 0.2, 2.18, 0.26, 1.96)
-            .cubic(0.1, 2.0, -0.1, 2.0, -0.26, 1.96)
-            .close()
-            .done(),
-        ),
-        fold(0.5),
-        6,
-        "flat",
+      fold(0.5),
+      6,
+      "flat",
+    ),
+    // The lit edge of the opening, upper left.
+    shape(
+      "opening-rim",
+      front(
+        path()
+          .move(-0.3, 1.78)
+          .cubic(-0.34, 2.02, -0.2, 2.22, 0.02, 2.24)
+          .cubic(-0.14, 2.18, -0.26, 2.02, -0.24, 1.8)
+          .close()
+          .done(),
       ),
-      // The lit edge of the opening, upper left.
-      shape(
-        "opening-rim",
-        front(
-          path()
-            .move(-0.3, 1.78)
-            .cubic(-0.34, 2.02, -0.2, 2.22, 0.02, 2.24)
-            .cubic(-0.14, 2.18, -0.26, 2.02, -0.24, 1.8)
-            .close()
-            .done(),
-        ),
-        ridge(0.35),
-        7,
-        "flat",
-      ),
-    );
-  }
+      ridge(0.35),
+      7,
+      "flat",
+    ),
+  );
   return shapes;
 }
 
-/** The cape's hem ring, and how far its two scallops hang. */
-const CAPE_HEM = { r: 0.72, z: 0.4, sag: 0.05 } as const;
+/** Where the hood's tail ends, on screen: between the shoulder blades, below the badge. */
+const HOOD_TAIL_TIP = 1.35;
 
-/** The short cape: behind the body in the front view, over it in the rear. */
+/**
+ * The cowl's point falling down the back as a tapering tail of hood
+ * cloth, from the peak to between the shoulder blades (#5010). `back`
+ * is the rear view, down the centre seam, where the turned hood puts its
+ * peak mirrored; otherwise the side view facing screen right, hanging
+ * off the back of the cowl and inside its outline.
+ */
+function hoodTail(back: boolean): GeometryShape[] {
+  const tip = HOOD_TAIL_TIP;
+  if (back) {
+    const x = -PEAK.x;
+    const y = PEAK.y - 0.06;
+    const tail = path()
+      .move(x, y)
+      .cubic(x - 0.14, y - 0.2, -0.16, 1.9, 0, tip)
+      .cubic(0.16, 1.9, x + 0.14, y - 0.2, x, y)
+      .close()
+      .done();
+    return [
+      shape("tail", tail, cloth("cloth"), 0, "flat"),
+      shape("tail-fold", sliver(x, y - 0.08, 0.01, tip + 0.12, 0.03, 0.02), fold(0.3), 1, "flat"),
+    ];
+  }
+  const y = PEAK.y - 0.08;
+  const tail = path()
+    .move(-0.06, y)
+    .cubic(-0.34, y - 0.12, -0.5, 2.0, -0.42, tip)
+    .cubic(-0.34, 1.8, -0.2, 2.3, -0.06, y)
+    .close()
+    .done();
+  return [
+    shape("tail", tail, cloth("cloth"), 0, "flat"),
+    shape(
+      "tail-fold",
+      sliver(-0.14, y - 0.06, -0.41, tip + 0.14, 0.03, -0.06),
+      fold(0.3),
+      1,
+      "flat",
+    ),
+  ];
+}
+
+/** The cape's hem ring, and how far its two scallops hang, behind the body in the front view. */
+const CAPE_HEM_FRONT = { r: 0.72, z: 0.4, sag: 0.05 } as const;
+/** How far inside the robe's bell the rear cape hangs. */
+const CAPE_INSET = 0.04;
+/** The rear cape's hem: lower than the front's, just inside the bell, so the robe's hem shows below it. */
+const CAPE_HEM_REAR = { r: bellRadius(0.3) - CAPE_INSET, z: 0.3, sag: 0.05 } as const;
+
+/**
+ * The short cape: behind the body in the front view, over it in the
+ * rear. From behind it pinches in at the waist and flares with the
+ * robe's bell, so the back keeps the front's waist (#5010).
+ */
 function cape(back: boolean): GeometryShape[] {
-  const { shoulderY } = DERVISH_MEASURE;
-  const { r, z, sag } = CAPE_HEM;
+  const { shoulderY, waist, waistY } = DERVISH_MEASURE;
+  const { r, z, sag } = back ? CAPE_HEM_REAR : CAPE_HEM_FRONT;
+  // Down the left edge to the hem: straight in the front view; from
+  // behind, in to the waist, then out along the bell from `bendZ` down.
+  const bendZ = 0.7;
+  const bend = bellRadius(bendZ) - CAPE_INSET;
+  // The bell's slope, so the edge meets it without a corner.
+  const slope = (bellRadius(bendZ - 0.1) - bellRadius(bendZ)) / 0.1;
+  const left = back
+    ? path()
+        .move(-0.64, shoulderY - 0.02)
+        .cubic(-0.68, 1.5, -(waist + 0.12), 1.24, -(waist + 0.12), waistY)
+        .cubic(-(waist + 0.12), 0.92, -(bend - slope * 0.1), bendZ + 0.1, -bend, bendZ)
+        .line(-r, z)
+        .done()
+    : path()
+        .move(-0.64, shoulderY - 0.02)
+        .cubic(-0.74, 1.3, -0.78, 0.8, -r, z)
+        .done();
+  const right = back
+    ? path()
+        .line(bend, bendZ)
+        .cubic(bend - slope * 0.1, bendZ + 0.1, waist + 0.12, 0.92, waist + 0.12, waistY)
+        .cubic(waist + 0.12, 1.24, 0.68, 1.5, 0.64, shoulderY - 0.02)
+        .done()
+    : path()
+        .cubic(0.78, 0.8, 0.74, 1.3, 0.64, shoulderY - 0.02)
+        .done();
   // The hem is the near half of a ring: from behind, nearest the camera.
   const cloak = join(
-    path()
-      .move(-0.64, shoulderY - 0.02)
-      .cubic(-0.74, 1.3, -0.78, 0.8, -r, z)
-      .done(),
+    left,
     ringArc(0, z, r, Math.PI, 0, sag, 2),
+    right,
     path()
-      .cubic(0.78, 0.8, 0.74, 1.3, 0.64, shoulderY - 0.02)
       .cubic(0.3, shoulderY + 0.1, -0.3, shoulderY + 0.1, -0.64, shoulderY - 0.02)
       .done(),
     CLOSE,
@@ -1166,7 +1235,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "hood",
     slot: "hood",
-    geometry: { h000: hood(false) },
+    geometry: { h000: hood() },
     revolve: { axisX: 0, top: "closed", bottom: "open", depth: 0.85 },
     material: material(cloth("cloth")),
     anchor: "neck",
@@ -1176,6 +1245,17 @@ const COMPONENTS: readonly CharacterComponent[] = [
     transform: {
       directional: Object.fromEntries(SIDE_VIEWS.map((v) => [v, { layer: "front-clothing" }])),
     },
+  },
+  {
+    // The cowl's point down the back: over the mantle and the rear cape.
+    id: "hood-tail",
+    slot: "hood",
+    geometry: nearest([], hoodTail(false), hoodTail(true)),
+    material: material(cloth("cloth")),
+    anchor: "neck",
+    depth: 1,
+    layer: "front-head-covering",
+    visibility: { directions: ["h090", "h112", "h135", "h157", "h180"] },
   },
   {
     id: "scythe",
