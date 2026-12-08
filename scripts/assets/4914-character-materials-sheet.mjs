@@ -96,24 +96,22 @@ export function lightness(m, t) {
  * of its shading and sits at the plain tone there.
  * @param {MaterialShading} m
  * @param {number} t
- * @param {number} [emissive]
  */
-export function shade(m, t, emissive = m.emissive) {
+export function shade(m, t) {
   const k = lightness(m, t);
-  return k + (1 - k) * emissive;
+  return k + (1 - k) * m.emissive;
 }
 
 /**
  * Gradient stops for a material in a tone, as `{offset, colour}`.
  * @param {MaterialShading} m
  * @param {string} tone
- * @param {number} [emissive]
  */
-function stops(m, tone, emissive = m.emissive) {
+function stops(m, tone) {
   const N = 16;
   return Array.from({ length: N + 1 }, (_, i) => {
     const t = i / N;
-    return { offset: t, colour: tint(tone, shade(m, t, emissive)) };
+    return { offset: t, colour: tint(tone, shade(m, t)) };
   });
 }
 
@@ -201,15 +199,14 @@ let ids = 0;
  * @param {number} r
  * @param {number} outlinePx
  * @param {string[]} defs
- * @param {{ emissive?: number }} [opt]
  */
-function dome(m, tone, cx, cy, r, outlinePx, defs, opt = {}) {
-  const emissive = opt.emissive ?? m.emissive;
+function dome(m, tone, cx, cy, r, outlinePx, defs) {
+  const { emissive } = m;
   const id = `g${ids++}`;
   const fx = 0.5 + 0.32 * LIGHT.x;
   const fy = 0.5 + 0.32 * LIGHT.y;
   defs.push(
-    `<radialGradient id="${id}" cx="${fx}" cy="${fy}" r="0.78">${stops(m, tone, emissive)
+    `<radialGradient id="${id}" cx="${fx}" cy="${fy}" r="0.78">${stops(m, tone)
       .map((s) => `<stop offset="${s.offset}" stop-color="${s.colour}"/>`)
       .join("")}</radialGradient>`,
   );
@@ -381,7 +378,7 @@ function sheet(out) {
       9,
     ),
   );
-  /** @type {Array<{ m: MaterialShading; tone: string; emissive?: number }>} */
+  /** @type {Array<{ m: MaterialShading; tone: string }>} */
   const teamRow = [
     { m: MATERIALS.cloth, tone: TEAM.ally },
     { m: MATERIALS.cloth, tone: TEAM.foe },
@@ -398,7 +395,7 @@ function sheet(out) {
     for (const [i, s] of teamRow.entries()) {
       const cx = left + 40 + i * 60;
       const r = DOME_R * GAME_PX;
-      body.push(dome(s.m, s.tone, cx, y + 22, r, (2 / 1.5) * 0.5, defs, { emissive: s.emissive }));
+      body.push(dome(s.m, s.tone, cx, y + 22, r, (2 / 1.5) * 0.5, defs));
     }
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${defs.join("")}</defs>${body.join("")}</svg>`;
