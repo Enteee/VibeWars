@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { project, ring } from "../camera.js";
-import { pathBounds, translatePath } from "../vector/path.js";
+import { pathBounds, translatePath, type Point } from "../vector/path.js";
 import { assemble } from "./assemble.js";
 import {
   defineCharacter,
@@ -12,7 +12,8 @@ import {
   type CharacterDefinition,
   type GeometryShape,
 } from "./definition.js";
-import { DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
+import { DERVISH_MEASURE, DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
+import { flatten } from "./revolve.js";
 
 const square: GeometryShape = {
   id: "square",
@@ -319,6 +320,84 @@ describe("defineCharacter", () => {
     expect(() =>
       figure([], { poses: [{ id: "wave", transforms: { flag: { rotate: 5 } } }] }),
     ).toThrow(/pose "wave" transforms unknown component "flag"/);
+  });
+});
+
+describe("the Dervish from behind (#5010)", () => {
+  const { waistY, shoulderY } = DERVISH_MEASURE;
+  const neckZ = DERVISH_POC.attachments.find((a) => a.anchor === "neck")?.at.z ?? NaN;
+
+  /** One shape of one component, assembled in a view and pose. */
+  const drawn = (view: string, pose: string, component: string, id: string): Point[][] => {
+    const group = assemble(DERVISH_POC, view, pose).find((g) => g.id === component);
+    const found = group?.shapes.find((s) => s.id === id);
+    if (found === undefined) throw new Error(`no ${component}/${id} in ${view} ${pose}`);
+    return flatten(found.path);
+  };
+
+  /** Where polygons cross the horizontal line at `y`: their leftmost and rightmost x. */
+  const across = (polygons: readonly Point[][], y: number): { min: number; max: number } => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const poly of polygons) {
+      poly.forEach((a, i) => {
+        const b = poly[(i + 1) % poly.length] ?? a;
+        if ((a.y - y) * (b.y - y) > 0 || a.y === b.y) return;
+        const x = a.x + ((b.x - a.x) * (y - a.y)) / (b.y - a.y);
+        min = Math.min(min, x);
+        max = Math.max(max, x);
+      });
+    }
+    return { min, max };
+  };
+  const halfWidth = (polygons: readonly Point[][], y: number): number => {
+    const { min, max } = across(polygons, y);
+    return (max - min) / 2;
+  };
+
+  it("hangs the hood's tail from behind and in profile only", () => {
+    for (const view of POC_VIEWS) {
+      const ids = assemble(DERVISH_POC, view, "stand").map((g) => g.id);
+      const heading = DERVISH_POC.directions.find((d) => d.id === view)?.heading ?? 0;
+      expect(ids.includes("hood-tail"), view).toBe(heading >= 90);
+    }
+  });
+
+  it("ends the tail below the hood and above the waist", () => {
+    const lowest = Math.min(
+      ...drawn("h180", "stand", "hood-tail", "tail")
+        .flat()
+        .map((p) => p.y),
+    );
+    expect(lowest).toBeLessThan(neckZ);
+    expect(lowest).toBeGreaterThan(waistY);
+  });
+
+  it("pinches the rear cape at the waist, narrower than at the shoulders and the hem", () => {
+    const cloak = drawn("h180", "stand", "cape", "cloak");
+    const waist = halfWidth(cloak, waistY);
+    expect(waist).toBeLessThan(halfWidth(cloak, shoulderY - 0.1));
+    expect(waist).toBeLessThan(halfWidth(cloak, 0.35));
+  });
+
+  it("keeps the rear cape's hem inside the robe's bell, however the walk sways it", () => {
+    for (const pose of ["stand", "walk-a", "walk-b"]) {
+      // The hem band: higher up, the cape is wider than the bell by design, round the waist.
+      for (const y of [0.32, 0.4, 0.5]) {
+        const cape = across(drawn("h180", pose, "cape", "cloak"), y);
+        const robe = across(drawn("h180", pose, "robe", "bell"), y);
+        expect(cape.min, `${pose} at ${String(y)}`).toBeGreaterThanOrEqual(robe.min);
+        expect(cape.max, `${pose} at ${String(y)}`).toBeLessThanOrEqual(robe.max);
+      }
+    }
+  });
+
+  it("leaves the front cape hanging straight, the same in every front view", () => {
+    const front = DERVISH_POC.components.find((c) => c.id === "cape")?.geometry;
+    expect(front?.h022).toEqual(front?.h000);
+    expect(front?.h045).toEqual(front?.h000);
+    const cloak = flatten(front?.h000?.find((s) => s.id === "cloak")?.path ?? []);
+    expect(halfWidth(cloak, waistY)).toBeGreaterThan(halfWidth(cloak, shoulderY - 0.1));
   });
 });
 
