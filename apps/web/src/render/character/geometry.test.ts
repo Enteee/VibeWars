@@ -162,6 +162,31 @@ describe("the PoC Dervish (#4912)", () => {
   );
 });
 
+describe("the PoC Dervish lying down (#5013)", () => {
+  const bounds = (groups: readonly ShapeGroup[], id: string) =>
+    groupsBounds(groups.filter((g) => g.id === id));
+  const centreX = (b: { minX: number; maxX: number }): number => (b.minX + b.maxX) / 2;
+
+  it.each(POC_VIEWS)("%s lies across the screen, at least 1.6× as wide as tall", (view) => {
+    const b = groupsBounds(assemble(DERVISH_POC, view, "lying"));
+    expect(b.maxX - b.minX).toBeGreaterThanOrEqual(1.6 * (b.maxY - b.minY));
+  });
+
+  it.each(POC_VIEWS)("%s lies with its head on the screen's left of its legs", (view) => {
+    const groups = assemble(DERVISH_POC, view, "lying");
+    expect(centreX(bounds(groups, "hood"))).toBeLessThan(centreX(bounds(groups, "robe")));
+  });
+
+  it("moves its anchors per direction only lying: the other poses share one set", () => {
+    for (const pose of DERVISH_POC.poses) {
+      expect(pose.directionalAnchors !== undefined).toBe(pose.id === "lying");
+    }
+    const lying = DERVISH_POC.poses.find((p) => p.id === "lying");
+    expect(Object.keys(lying?.directionalAnchors ?? {})).toEqual([...POC_VIEWS]);
+    expect(lying?.anchors).toBeUndefined();
+  });
+});
+
 describe("drawCharacter", () => {
   const groups = assemble(DERVISH_POC, "h000", "cast");
 

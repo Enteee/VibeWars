@@ -56,7 +56,10 @@ export function assemble(
   }
   const swung = definition.capeStates?.[capeState];
   const rest = posedAnchors(definition.attachments, {});
-  const posed = posedAnchors(definition.attachments, pose.anchors ?? {});
+  const posed = posedAnchors(
+    definition.attachments,
+    pose.directionalAnchors?.[direction.id] ?? pose.anchors ?? {},
+  );
   const onScreen = (
     anchors: ReadonlyMap<AnchorId, { x: number; y: number; z: number }>,
     id: AnchorId,

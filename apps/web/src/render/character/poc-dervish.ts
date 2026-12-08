@@ -1330,21 +1330,28 @@ function roll(p: WorldPoint, pivot: WorldPoint, deg: number, side: number): Worl
   });
 }
 
-/** Knocked down: the body on its back, its head where its back was. */
-function fallen(p: WorldPoint): WorldPoint {
-  return { x: p.x, y: -p.z, z: p.y + LYING_LIFT };
+/**
+ * Knocked down in `view` (#5013): the body on its back, its head where
+ * its back was, then turned about the ground under its waist so that it
+ * lies across the screen with its head on the left. Lying along its own
+ * back, it would point into the screen in the front view and, squashed,
+ * still stand head over feet there.
+ */
+function fallen(p: WorldPoint, view: PocViewId): WorldPoint {
+  const down = { x: p.x, y: -p.z, z: p.y + LYING_LIFT };
+  const waist = rest("waist");
+  const pivot = { x: waist.x, y: -waist.z, z: 0 };
+  // The head lies along the body's back, -y: turning the body by the
+  // view's heading less a quarter turn carries the back to screen-left.
+  return plus(pivot, turned(minus(down, pivot), 90 - pocHeading(view)));
 }
 
 /** Where every anchor of the body is in a pose: the joints turned, children with them. */
-function posedBody(id: PocPoseId): ReadonlyMap<AnchorId, WorldPoint> {
+function posedBody(id: Exclude<PocPoseId, "lying">): ReadonlyMap<AnchorId, WorldPoint> {
   const at = new Map(REST);
   const move = (root: AnchorId, f: (p: WorldPoint) => WorldPoint): void => {
     for (const [anchor, p] of at) if (under(anchor, root)) at.set(anchor, f(p));
   };
-  if (id === "lying") {
-    for (const [anchor, p] of at) at.set(anchor, fallen(p));
-    return at;
-  }
   const m = MOTIONS[id];
   // Children first, each about its joint at rest: the arm swings, then the body leans it.
   for (const [side, swing, sign] of [
@@ -1362,6 +1369,11 @@ function posedBody(id: PocPoseId): ReadonlyMap<AnchorId, WorldPoint> {
   move("foot-l", (p) => plus(p, { x: 0, y: m.step, z: 0 }));
   move("foot-r", (p) => plus(p, { x: 0, y: -m.step, z: 0 }));
   return at;
+}
+
+/** Where every anchor of the knocked-down body is in `view`. */
+function lyingBody(view: PocViewId): ReadonlyMap<AnchorId, WorldPoint> {
+  return new Map([...REST].map(([anchor, p]) => [anchor, fallen(p, view)]));
 }
 
 /** The pose's own offset for each anchor: where it went, less what its parent carried it. */
@@ -1433,10 +1445,14 @@ function perView(f: (view: PocViewId) => Omit<Transform, "mirror" | "directional
  * body.
  */
 function pose(id: PocPoseId): CharacterPoseDefinition {
-  const posed = posedBody(id);
-  const at = (anchor: AnchorId): WorldPoint => posed.get(anchor) ?? rest(anchor);
+  // Lying, the body lies across the screen, so where it lies is each view's own.
+  const bodies = new Map(
+    POC_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(id)]),
+  );
+  const at = (view: PocViewId, anchor: AnchorId): WorldPoint =>
+    bodies.get(view)?.get(anchor) ?? rest(anchor);
   const along = (view: PocViewId, from: AnchorId, to: AnchorId) =>
-    follow(view, [rest(from), rest(to)], [at(from), at(to)]);
+    follow(view, [rest(from), rest(to)], [at(view, from), at(view, to)]);
   const m = id === "lying" ? STILL : MOTIONS[id];
   const { waistY } = DERVISH_MEASURE;
   const chest = (view: PocViewId): { scale: Point; rotate: number } => {
@@ -1448,13 +1464,23 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
   const ground = { x: 0, y: 0, z: 0 };
   return {
     id,
-    anchors: offsets(posed),
+    ...(id === "lying"
+      ? {
+          directionalAnchors: Object.fromEntries(
+            [...bodies].map(([view, body]) => [view, offsets(body)]),
+          ),
+        }
+      : { anchors: offsets(posedBody(id)) }),
     transforms: {
       robe:
         id === "lying"
           ? perView((view) => {
-              const lie = follow(view, [ground, rest("waist")], [fallen(ground), at("waist")]);
-              const to = onScreen(fallen(ground), view);
+              const lie = follow(
+                view,
+                [ground, rest("waist")],
+                [fallen(ground, view), at(view, "waist")],
+              );
+              const to = onScreen(fallen(ground, view), view);
               return { ...lie, translate: to };
             })
           : perView((view) => ({
