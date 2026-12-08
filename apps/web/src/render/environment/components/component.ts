@@ -10,19 +10,53 @@
 
 import type { Paint, Placed } from "../../vector/display-list.js";
 import { placed } from "../../vector/display-list.js";
-import { mapPath, seededRandom, type Point, type Random } from "../../vector/path.js";
+import {
+  boxOfPoints,
+  mapPath,
+  seededRandom,
+  type Box,
+  type Point,
+  type Random,
+} from "../../vector/path.js";
+import { MAX_SWAY_RAD, PERIOD_S } from "../animation/motion.js";
 import { MATERIALS, type MaterialId } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 
-/** Where a raised element's art goes: the floor under it, its sides, and its top. */
+/** How a moving element moves (#4931): a sway about its pivot, `amplitude` radians either way. */
+export interface Motion {
+  readonly kind: "sway";
+  readonly amplitude: number;
+  readonly periodS: number;
+}
+
+/**
+ * Art that moves (#4931): drawn about its pivot, the point that stays put
+ * (the base of a stem), and kept out of the baked tiles. Elements of one
+ * `look` draw the same `parts`, so the motion layer bakes each look once.
+ */
+export interface Moving {
+  /** World, once placed. */
+  readonly pivot: Point;
+  /** Relative to the pivot, unscaled. */
+  readonly parts: readonly Placed[];
+  readonly scale: number;
+  readonly look: string;
+  readonly motion: Motion;
+}
+
+/** Where a raised element's art goes: the floor under it, its sides, and its top; and what of it moves. */
 export interface Built {
   readonly floor: Placed[];
   readonly side: Placed[];
   readonly top: Placed[];
+  readonly moving: Moving[];
 }
 
+/** An empty `Built`. */
+export const nothingBuilt = (): Built => ({ floor: [], side: [], top: [], moving: [] });
+
 /** A plane of `Built`, in the order they paint. */
-export type Layering = keyof Built;
+export type Layering = "floor" | "side" | "top";
 export const LAYER_ORDER: readonly Layering[] = ["floor", "side", "top"];
 
 /** The library's shelves (#4915 §Stage 3). */
@@ -100,7 +134,8 @@ export function defineComponent<Spec>(definition: ComponentDefinition<Spec>): Co
  * A small thing scattered on a floor (#4929): drawn about its origin
  * onto the floor plane, on the material of the floor it lies on, held
  * upright (its light comes from the north-west). `height` is how tall it
- * draws, world units: flat marks are a few, a boulder stands.
+ * draws, world units: flat marks are a few, a boulder stands. A variant
+ * `motion` gives one sways about its origin instead (#4931).
  */
 export function floorDetail(definition: {
   readonly id: string;
@@ -108,9 +143,10 @@ export function floorDetail(definition: {
   readonly variants: readonly string[];
   readonly height: number;
   readonly scale?: Span;
+  readonly motion?: (variant: string) => Motion | undefined;
   readonly draw: (out: Placed[], variant: string, material: Material, random: Random) => void;
 }): Component<Material> {
-  const { id, category, variants, height, scale = LIFE_SIZE, draw } = definition;
+  const { id, category, variants, height, scale = LIFE_SIZE, motion, draw } = definition;
   return defineComponent<Material>({
     id,
     category,
@@ -122,9 +158,66 @@ export function floorDetail(definition: {
     scale,
     layers: ["floor"],
     build: (built, material, variant, random) => {
-      draw(built.floor, variant, material, random);
+      const moves = motion?.(variant);
+      if (moves === undefined) {
+        draw(built.floor, variant, material, random);
+        return;
+      }
+      swaying(built, `${id}:${variant}`, moves, random, (out, look) => {
+        draw(out, variant, material, look);
+      });
     },
   });
+}
+
+/** The box `parts` reach about their pivot, unscaled. */
+export function reachOf(parts: readonly Placed[]): Box {
+  return boxOfPoints(
+    parts.flatMap(({ box }) => [
+      { x: box.left, y: box.top },
+      { x: box.right, y: box.bottom },
+    ]),
+  );
+}
+
+/** The box `one` reaches at rest, world. */
+export function restingBox({ pivot, parts, scale }: Moving): Box {
+  const reach = reachOf(parts);
+  return {
+    left: pivot.x + reach.left * scale,
+    top: pivot.y + reach.top * scale,
+    right: pivot.x + reach.right * scale,
+    bottom: pivot.y + reach.bottom * scale,
+  };
+}
+
+/** The looks a moving thing is drawn in: few, so each bakes once, yet a field of them does not repeat. */
+export const LOOKS = 6;
+
+/**
+ * Adds to `built` one element of `kind` that sways with `motion` about
+ * the origin: one of its `LOOKS`, picked by `random`, drawn by `draw`
+ * from the look's own stream, so every element of a look draws the same.
+ */
+export function swaying(
+  built: Built,
+  kind: string,
+  motion: Motion,
+  random: Random,
+  draw: (out: Placed[], random: Random) => void,
+): void {
+  if (!(motion.amplitude >= 0 && motion.amplitude <= MAX_SWAY_RAD)) {
+    throw new Error(
+      `env2 ${kind}: sways ${String(motion.amplitude)} rad, more than ${String(MAX_SWAY_RAD)}`,
+    );
+  }
+  if (!(motion.periodS >= PERIOD_S.min && motion.periodS <= PERIOD_S.max)) {
+    throw new Error(`env2 ${kind}: sways every ${String(motion.periodS)} s`);
+  }
+  const look = `${kind}:${String(Math.floor(random() * LOOKS))}`;
+  const parts: Placed[] = [];
+  draw(parts, seededRandom(look));
+  built.moving.push({ pivot: { x: 0, y: 0 }, parts, scale: 1, look, motion });
 }
 
 /**
@@ -221,15 +314,38 @@ export function place<Spec>(
   if (clamp(transform.scale, component.scale) !== transform.scale) {
     fail(`scale ${String(transform.scale)} out of range`);
   }
-  const local: Built = { floor: [], side: [], top: [] };
+  const local = nothingBuilt();
   component.build(local, spec, transform.variant, random);
+  if (local.moving.length > 0 && transform.rotation !== 0) {
+    fail("turned, but what moves is drawn upright");
+  }
   const move = mover(component.origin, transform);
+  const to = toWorld(component.origin, transform);
+  built.moving.push(
+    ...local.moving.map((one) => {
+      const [x, y] = to(one.pivot.x, one.pivot.y);
+      return { ...one, pivot: { x, y }, scale: one.scale * transform.scale };
+    }),
+  );
   for (const layer of LAYER_ORDER) {
     if (local[layer].length > 0 && !component.layers.includes(layer)) {
       fail(`drew into ${layer}, which it does not declare`);
     }
     built[layer].push(...(move === undefined ? local[layer] : local[layer].map(move)));
   }
+}
+
+/** Maps a local point to the world: about `origin`, scaled, turned, then put at `at`. */
+function toWorld(
+  origin: Point,
+  { at, rotation, scale }: Pick<Transform, "at" | "rotation" | "scale">,
+): (x: number, y: number) => readonly [number, number] {
+  const a = (rotation * Math.PI) / 180;
+  const [cos, sin] = [Math.cos(a) * scale, Math.sin(a) * scale];
+  return (x, y) => {
+    const [lx, ly] = [x - origin.x, y - origin.y];
+    return [at.x + lx * cos - ly * sin, at.y + lx * sin + ly * cos];
+  };
 }
 
 /** Maps a local paint to the world: about `origin`, scaled, turned, then put at `at`. None when that changes nothing. */
@@ -241,12 +357,7 @@ function mover(
   if (rotation === 0 && scale === 1 && dx === 0 && dy === 0) {
     return undefined;
   }
-  const a = (rotation * Math.PI) / 180;
-  const [cos, sin] = [Math.cos(a) * scale, Math.sin(a) * scale];
-  const point = (x: number, y: number): readonly [number, number] => {
-    const [lx, ly] = [x - origin.x, y - origin.y];
-    return [at.x + lx * cos - ly * sin, at.y + lx * sin + ly * cos];
-  };
+  const point = toWorld(origin, { at, rotation, scale });
   const xy = ({ x, y }: Point): Point => {
     const [px, py] = point(x, y);
     return { x: px, y: py };

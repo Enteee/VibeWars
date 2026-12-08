@@ -3,12 +3,19 @@ import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { distanceToOutline, insidePolygon, type Box, type Point } from "../../vector/path.js";
+import { restingBox } from "../components/component.js";
 import { boulderProp } from "../components/nature.js";
 import { interpretMap, type EnvironmentScene } from "./map-interpretation.js";
 import { allowed, anchorsNear, FIGHT_MARGIN, siteOf, stands } from "./placement.js";
-import { SCATTER, scatterCell, scattering } from "./scatter.js";
+import { SCATTER, scatterCell, scattering, type CellScatter } from "./scatter.js";
 
 const jungle = (): EnvironmentScene => interpretMap(validateMapData(structuredClone(jungleRuins)));
+
+/** The boxes of all a cell scatters: its passes' paints, and what moves at rest. */
+const boxesOf = ({ passes, moving }: CellScatter): Box[] => [
+  ...passes.flat().map(({ box }) => box),
+  ...moving.map(restingBox),
+];
 
 /** Points every `step` units over `scene`. */
 const sample = (scene: EnvironmentScene, step: number): Point[] => {
@@ -47,7 +54,7 @@ describe("placement", () => {
     // The cells round the west ruin and its spawns.
     for (let cy = 9; cy <= 12; cy += 1) {
       for (let cx = 3; cx <= 5; cx += 1) {
-        for (const { box } of scatterCell(scatter, cx, cy).flat()) {
+        for (const box of boxesOf(scatterCell(scatter, cx, cy))) {
           const corners = [
             { x: box.left, y: box.top },
             { x: box.right, y: box.top },

@@ -1,0 +1,153 @@
+import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import { validateMapData } from "@vibewars/game-maps/schema";
+import { describe, expect, it } from "vitest";
+
+import type { Placed } from "../../vector/display-list.js";
+import { seededRandom } from "../../vector/path.js";
+import { asIs, nothingBuilt, place, type Motion, type Moving } from "../components/component.js";
+import { coverClump, fernProp, reedsProp } from "../components/nature.js";
+import { compose, type Composition } from "../composition/compose.js";
+import { interpretMap } from "../composition/map-interpretation.js";
+import { MATERIALS } from "../materials/library.js";
+import { MAX_SWAY_RAD, phaseOf, pick, poseAt, type MovingRef } from "./motion.js";
+
+const jungle = (): Composition =>
+  compose(interpretMap(validateMapData(structuredClone(jungleRuins))));
+
+/** Every moving element of `composition`: its decor's, and its ground cells round the west ruin. */
+function allMoving(composition: Composition): Moving[] {
+  const all = composition.moving.map(({ moving }) => moving);
+  for (let cy = 8; cy <= 12; cy += 1) {
+    for (let cx = 2; cx <= 5; cx += 1) {
+      all.push(...composition.cell(cx, cy).moving);
+    }
+  }
+  return all;
+}
+
+const SWAY: Motion = { kind: "sway", amplitude: 0.05, periodS: 3.5 };
+
+describe("poseAt", () => {
+  it("holds still under reduced motion, at any time", () => {
+    for (const seconds of [0, 0.4, 1.7, 12.25, 3600]) {
+      expect(poseAt(SWAY, 0.3, seconds, true)).toBe(0);
+    }
+  });
+
+  it("never turns further than its amplitude, and does turn", () => {
+    const turns = Array.from({ length: 2000 }, (_, i) => poseAt(SWAY, 0.7, i * 0.013, false));
+    expect(Math.max(...turns.map(Math.abs))).toBeLessThanOrEqual(SWAY.amplitude);
+    expect(Math.max(...turns)).toBeGreaterThan(SWAY.amplitude / 2);
+  });
+});
+
+describe("phaseOf", () => {
+  it("is deterministic, in 0 to 1, and differs for neighbouring pivots", () => {
+    const at = { x: 412, y: 1033 };
+    expect(phaseOf(7, at)).toBe(phaseOf(7, { ...at }));
+    const phases = [at, { x: 413, y: 1033 }, { x: 412, y: 1034 }].map((p) => phaseOf(7, p));
+    expect(new Set(phases).size).toBe(3);
+    for (const phase of phases) {
+      expect(phase).toBeGreaterThanOrEqual(0);
+      expect(phase).toBeLessThan(1);
+    }
+  });
+});
+
+describe("pick", () => {
+  const refs: MovingRef[] = Array.from({ length: 40 }, (_, i) => ({
+    id: `e${String(i)}`,
+    pivot: { x: (i * 37) % 300, y: (i * 53) % 200 },
+  }));
+  const centre = { x: 150, y: 100 };
+
+  it("picks at most the budget, nearest the centre first", () => {
+    const picked = pick(refs, centre, 10);
+    expect(picked).toHaveLength(10);
+    const far = ({ pivot }: MovingRef): number =>
+      Math.hypot(pivot.x - centre.x, pivot.y - centre.y);
+    const furthestPicked = Math.max(...picked.map(far));
+    for (const left of refs.filter((ref) => !picked.includes(ref))) {
+      expect(far(left)).toBeGreaterThanOrEqual(furthestPicked);
+    }
+  });
+
+  it("picks the same set in any order, ties by id", () => {
+    const tied = [
+      { id: "b", pivot: { x: 1, y: 0 } },
+      { id: "a", pivot: { x: -1, y: 0 } },
+      { id: "c", pivot: { x: 0, y: 1 } },
+    ];
+    const ids = (list: readonly MovingRef[]): string[] =>
+      pick(list, { x: 0, y: 0 }, 2).map(({ id }) => id);
+    expect(ids(tied)).toEqual(["a", "b"]);
+    expect(ids([...tied].reverse())).toEqual(["a", "b"]);
+    const shuffled = [...refs].sort((a, b) => phaseOf(1, a.pivot) - phaseOf(1, b.pivot));
+    expect(pick(shuffled, centre, 10)).toEqual(pick(refs, centre, 10));
+  });
+
+  it("picks nothing that was not offered", () => {
+    expect(pick([], centre, 10)).toEqual([]);
+    const some = refs.slice(0, 5);
+    expect(pick(some, centre, 10)).toEqual(some);
+  });
+});
+
+describe("moving art", () => {
+  it("keeps what sways out of the static planes", () => {
+    for (const component of [fernProp, reedsProp]) {
+      const built = nothingBuilt();
+      place(built, component, null, asIs(component, { x: 40, y: 60 }), seededRandom("sway"));
+      expect(built.floor).toEqual([]);
+      expect(built.moving).toHaveLength(1);
+      expect(built.moving[0]?.pivot).toEqual({ x: 40, y: 60 });
+      expect(built.moving[0]?.parts.length).toBeGreaterThan(0);
+    }
+    const rosette = nothingBuilt();
+    place(
+      rosette,
+      coverClump,
+      MATERIALS.meadow,
+      { ...asIs(coverClump), variant: "rosette" },
+      seededRandom("r"),
+    );
+    expect(rosette.moving).toEqual([]);
+    expect(rosette.floor.length).toBeGreaterThan(0);
+  });
+
+  it("draws the same parts for every element of a look", () => {
+    const parts = new Map<string, readonly Placed[]>();
+    for (let i = 0; i < 40; i += 1) {
+      const built = nothingBuilt();
+      place(
+        built,
+        fernProp,
+        null,
+        asIs(fernProp, { x: i * 10, y: 0 }),
+        seededRandom(`f${String(i)}`),
+      );
+      for (const { look, parts: drawn } of built.moving) {
+        expect(drawn).toEqual(parts.get(look) ?? drawn);
+        parts.set(look, drawn);
+      }
+    }
+    expect(parts.size).toBeGreaterThan(1);
+  });
+
+  it("composes Jungle Ruins with swaying plants, none past MAX_SWAY_RAD, none baked", () => {
+    const composition = jungle();
+    const moving = allMoving(composition);
+    expect(moving.length).toBeGreaterThan(0);
+    for (const { motion } of moving) {
+      expect(motion.amplitude).toBeLessThanOrEqual(MAX_SWAY_RAD);
+    }
+    const parts = new Set(moving.flatMap((one) => one.parts));
+    for (const plane of composition.planes) {
+      for (const stratum of plane.strata) {
+        if (stratum.kind === "static") {
+          expect(stratum.placed.some((p) => parts.has(p))).toBe(false);
+        }
+      }
+    }
+  });
+});

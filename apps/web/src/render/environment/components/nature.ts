@@ -18,7 +18,14 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
-import { defineComponent, floorDetail, UPRIGHT, type Component } from "./component.js";
+import {
+  defineComponent,
+  floorDetail,
+  swaying,
+  UPRIGHT,
+  type Component,
+  type Motion,
+} from "./component.js";
 import { SHARED } from "../materials/library.js";
 import { shaded, tuft } from "./ground.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
@@ -360,10 +367,11 @@ export function canopy(out: Placed[], at: Point, r: number, height: number, rand
 /**
  * A prop that stands on a floor at a point: drawn about the origin, held
  * upright (its light comes from the north-west), scaled as the map's
- * decor allows.
+ * decor allows; swaying about it with `motion` (#4931), if it has one.
  */
 const prop = (
   id: string,
+  motion: Motion | undefined,
   draw: (out: Placed[], at: Point, random: Random) => void,
 ): Component<null> =>
   defineComponent<null>({
@@ -377,20 +385,35 @@ const prop = (
     scale: { min: 0.75, max: 1.5 },
     layers: ["floor"],
     build: (built, _spec, _variant, random) => {
-      draw(built.floor, { x: 0, y: 0 }, random);
+      if (motion === undefined) {
+        draw(built.floor, { x: 0, y: 0 }, random);
+        return;
+      }
+      swaying(built, id, motion, random, (out, look) => {
+        draw(out, { x: 0, y: 0 }, look);
+      });
     },
   });
 
-export const fernProp = prop("fern", (out, at, random) => {
+/**
+ * How the plants sway (#4931): fronds slow and little, grass and reeds
+ * quicker and further, nothing past MAX_SWAY_RAD. What lies flat (roots,
+ * moss, rosettes, single blades) holds still.
+ */
+const FROND: Motion = { kind: "sway", amplitude: 0.04, periodS: 4.5 };
+const GRASS: Motion = { kind: "sway", amplitude: 0.05, periodS: 3.5 };
+const REED: Motion = { kind: "sway", amplitude: 0.06, periodS: 3 };
+
+export const fernProp = prop("fern", FROND, (out, at, random) => {
   fern(out, at, 13, random);
 });
-export const rootsProp = prop("roots", (out, at, random) => {
+export const rootsProp = prop("roots", undefined, (out, at, random) => {
   root(out, at, 1, random);
 });
-export const mossProp = prop("moss-patch", (out, at, random) => {
+export const mossProp = prop("moss-patch", undefined, (out, at, random) => {
   mossPatch(out, at, 1, random);
 });
-export const reedsProp = prop("reed", (out, at, random) => {
+export const reedsProp = prop("reed", REED, (out, at, random) => {
   reeds(out, at, 1, random);
 });
 
@@ -431,6 +454,8 @@ export const coverClump = floorDetail({
   category: "nature",
   variants: ["fern", "rosette", "tuft", "reed"],
   height: 10,
+  motion: (variant) =>
+    variant === "fern" ? FROND : variant === "tuft" ? GRASS : variant === "reed" ? REED : undefined,
   draw: (out, variant, _material, random) => {
     switch (variant) {
       case "fern":

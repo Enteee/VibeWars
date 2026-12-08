@@ -13,6 +13,7 @@ import { ENV2_DECOR, interpretMap } from "../composition/map-interpretation.js";
 import {
   asIs,
   defineComponent,
+  nothingBuilt,
   partRandom,
   place,
   within,
@@ -35,7 +36,7 @@ import {
 
 const scene = () => interpretMap(validateMapData(structuredClone(jungleRuins)));
 
-const empty = (): Built => ({ floor: [], side: [], top: [] });
+const empty = (): Built => nothingBuilt();
 
 const square: ComponentDefinition<null> = {
   id: "test-square",

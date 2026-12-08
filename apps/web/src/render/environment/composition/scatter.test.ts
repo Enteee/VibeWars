@@ -2,15 +2,21 @@ import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { 
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { boxesMeet, grownBox } from "../../vector/path.js";
-import type { Placed } from "../../vector/display-list.js";
+import { boxesMeet, grownBox, type Box } from "../../vector/path.js";
+import { restingBox } from "../components/component.js";
 import { pebbleDetail } from "../components/details.js";
 import { compose } from "./compose.js";
 import { interpretMap, type EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
-import { SCATTER, scatterCell, scattering } from "./scatter.js";
+import { SCATTER, scatterCell, scattering, type CellScatter } from "./scatter.js";
 
 const jungle = (): EnvironmentScene => interpretMap(validateMapData(structuredClone(jungleRuins)));
+
+/** The boxes of all a cell scatters: its passes' paints, and what moves at rest. */
+const boxesOf = ({ passes, moving }: CellScatter): Box[] => [
+  ...passes.flat().map(({ box }) => box),
+  ...moving.map(restingBox),
+];
 
 /**
  * The cells round the west ruin and its spawns (cells 3..5, 9..12), so a
@@ -59,7 +65,7 @@ describe("scatter", () => {
     const scene = jungle();
     const count = (density: number): number => {
       const scatter = scattering(siteOf(scene, []), () => 1, density);
-      return BOX.reduce((sum, [cx, cy]) => sum + scatterCell(scatter, cx, cy).flat().length, 0);
+      return BOX.reduce((sum, [cx, cy]) => sum + boxesOf(scatterCell(scatter, cx, cy)).length, 0);
     };
     const ratio = count(0.5) / count(1);
     expect(ratio).toBeGreaterThan(0.5 * 0.85);
@@ -77,9 +83,9 @@ describe("scatter", () => {
       // A pebble marks where each placement lies: a root or a heap spreads further than its footprint.
       const marked = { ...rule, component: pebbleDetail, variants: [] };
       const scatter = { site, rules: [marked], weight: () => 1, density: 1 };
-      const paints: Placed[] = BOX.flatMap(([cx, cy]) => scatterCell(scatter, cx, cy).flat());
-      expect(paints.length).toBeGreaterThan(0);
-      for (const { box } of paints) {
+      const boxes = BOX.flatMap(([cx, cy]) => boxesOf(scatterCell(scatter, cx, cy)));
+      expect(boxes.length).toBeGreaterThan(0);
+      for (const box of boxes) {
         // A placement lies within reach, its pebbles within their size of it.
         const slack = pebbleDetail.dimensions.width * pebbleDetail.scale.max;
         const meets = near.some((anchor) =>
@@ -98,7 +104,7 @@ describe("scatter", () => {
     const water = site.anchors.filter(({ category }) => category === "water");
     const reach = Math.max(...rules.map((rule) => rule.reach));
     for (const [cx, cy] of BOX) {
-      for (const { box } of scatterCell(scatter, cx, cy).flat()) {
+      for (const box of boxesOf(scatterCell(scatter, cx, cy))) {
         // Only water is left to gather round, and water is no anchor for these.
         expect(water.some((anchor) => boxesMeet(grownBox(anchor.box, reach), box))).toBe(false);
       }

@@ -17,7 +17,15 @@ import {
   polygonPath,
   type Point,
 } from "../../vector/path.js";
-import { asIs, partRandom, place, within, type Built } from "../components/component.js";
+import {
+  asIs,
+  nothingBuilt,
+  partRandom,
+  place,
+  within,
+  type Built,
+  type Moving,
+} from "../components/component.js";
 import { stairs } from "../components/elevation.js";
 import { groundPatches } from "../components/ground.js";
 import { paving, transitionBorder } from "../components/surface.js";
@@ -32,7 +40,7 @@ import { composeRandom } from "./seed.js";
 import { transitions, type TransitionBand } from "./transitions.js";
 
 /** Art drawn on a floor and nowhere else. */
-const onFloor = (floor: Placed[]): Built => ({ floor, side: [], top: [] });
+const onFloor = (floor: Placed[]): Built => ({ ...nothingBuilt(), floor });
 
 /** One run of a plane's paint order: a fixed list, or one pass of its cells. */
 export type Stratum =
@@ -61,13 +69,32 @@ const EDGE_REACH = 260;
 const RUIN_REACH = 90;
 const OPEN_FLOOR = 0.18;
 
+/** A moving element (#4931) and the plane it stands on, shown just over that plane. */
+export interface Standing {
+  readonly item: RenderItem;
+  readonly moving: Moving;
+}
+
+/** A ground cell's art: its paints by pass, and what of it moves, on the ground's floor. */
+export interface CellArt {
+  readonly passes: readonly (readonly Placed[])[];
+  readonly moving: readonly Moving[];
+}
+
+/** Where the ground's floor plane paints, and what moves on it stands. */
+export const GROUND_FLOOR: RenderItem = { kind: "ground-grain", part: "floor" };
+
 /** The planes env2 draws `scene` in. */
 export interface Composition {
   readonly planes: readonly Plane[];
+  /** What moves, beyond the ground cells' scattering. */
+  readonly moving: readonly Standing[];
+  /** What each moving element's phase is seeded by. */
+  readonly motionSeed: number;
   /** The ground cover's density at a point, 0 to 1. */
   readonly coverWeight: (at: Point) => number;
-  /** The paints of ground cell `cx`, `cy`, by pass. */
-  readonly cell: (cx: number, cy: number) => readonly (readonly Placed[])[];
+  /** Ground cell `cx`, `cy`'s art. */
+  readonly cell: (cx: number, cy: number) => CellArt;
 }
 
 /**
@@ -161,6 +188,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
         floor: below === ground ? floorOf(below) : (deckTops.get(below) ?? floorOf(below)),
         side: sideOf(platform.layer),
         top: tops,
+        moving: [],
       },
       stoneDeck,
       { platform, floorLift },
@@ -178,6 +206,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
           : (deckTops.get(piece.layer) ?? floorOf(piece.layer)),
       side: list,
       top: [],
+      moving: [],
     };
     place(built, ruinedWall, piece, asIs(ruinedWall), composeRandom(scene, `wall:${piece.id}`));
     list.push(...built.top);
@@ -187,14 +216,15 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
     const list = stairPaints.get(upper) ?? [];
     stairPaints.set(upper, list);
     place(
-      { floor: [], side: list, top: [] },
+      { ...nothingBuilt(), side: list },
       stairs,
       flight,
       asIs(stairs),
       composeRandom(scene, `stair:${flight.id}`),
     );
   }
-  // The props env2 draws, on their floors.
+  // The props env2 draws, on their floors; what of them moves, over them.
+  const moving: Standing[] = [];
   for (const prop of scene.decor) {
     if (prop.drawnBy !== "env2") {
       continue;
@@ -205,18 +235,22 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
     }
     const list =
       prop.layer === ground ? floorOf(ground) : (deckTops.get(prop.layer) ?? floorOf(prop.layer));
+    const built = onFloor(list);
     place(
-      onFloor(list),
+      built,
       component,
       null,
       within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
       composeRandom(scene, `decor:${prop.id}`),
     );
+    const item: RenderItem =
+      prop.layer === ground ? GROUND_FLOOR : { kind: "deck", deckLayer: prop.layer };
+    moving.push(...built.moving.map((one) => ({ item, moving: one })));
   }
 
   const coverWeight = weightOf(scene, bands);
   const scatter = scattering(siteOf(scene, bands), coverWeight, density);
-  const cell = (cx: number, cy: number): readonly (readonly Placed[])[] => {
+  const cell = (cx: number, cy: number): CellArt => {
     const random = composeRandom(scene, `cell:${String(cx)}:${String(cy)}`);
     const box = { left: cx * CELL, top: cy * CELL, size: CELL };
     const centre = { x: box.left + CELL / 2, y: box.top + CELL / 2 };
@@ -229,13 +263,14 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
         random,
       );
     }
-    return [patches, ...scatterCell(scatter, cx, cy)];
+    const { passes, moving: swaying } = scatterCell(scatter, cx, cy);
+    return { passes: [patches, ...passes], moving: swaying };
   };
 
   const planes: Plane[] = [
     {
       key: "ground",
-      item: { kind: "ground-grain", part: "floor" },
+      item: GROUND_FLOOR,
       light: "light-map",
       strata: [
         { kind: "static", placed: base },
@@ -276,7 +311,8 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       strata: [{ kind: "static", placed }],
     })),
   ];
-  return { planes, coverWeight, cell };
+  const motionSeed = Math.floor(composeRandom(scene, "motion")() * 2 ** 32);
+  return { planes, moving, motionSeed, coverWeight, cell };
 }
 
 /**

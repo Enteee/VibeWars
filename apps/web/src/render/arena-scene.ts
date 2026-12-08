@@ -2118,7 +2118,13 @@ export class ArenaScene extends Phaser.Scene {
     this.drawMap();
     if (this.environment !== undefined) {
       // Pixel ratio 1: tiles bake soft on a HiDPI screen. Enough for the PoC.
-      this.environment.update(this.cameraView(), this.view?.zoom ?? this.cameras.main.zoom, 1);
+      this.environment.update(
+        this.cameraView(),
+        this.view?.zoom ?? this.cameras.main.zoom,
+        1,
+        this.now,
+        this.reducedMotion,
+      );
     }
     if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT) {
       this.markWarmedUp();
