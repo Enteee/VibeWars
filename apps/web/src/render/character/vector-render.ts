@@ -23,7 +23,13 @@ import { shadowsOf } from "./shadows.js";
 export type VectorContext = BakeContext &
   Pick<
     CanvasRenderingContext2D,
-    "bezierCurveTo" | "quadraticCurveTo" | "createLinearGradient" | "createRadialGradient"
+    | "bezierCurveTo"
+    | "quadraticCurveTo"
+    | "createLinearGradient"
+    | "createRadialGradient"
+    | "globalCompositeOperation"
+    | "translate"
+    | "scale"
   >;
 
 /** Every tone a figure names, as `#rrggbb`: its own colours and its side's. */
@@ -81,22 +87,15 @@ export function tint(colour: string, k: number): string {
   return `#${channels.join("")}`;
 }
 
-/**
- * Draws `groups`, in their order, each group's shapes by depth, standing
- * at `at`, clipped to its frame. With `shadow`, an ink ellipse
- * under the feet first; a match lays its own on the ground
- * (`paintFigureGround`). Throws on a filled path that is not closed: an
- * authoring error.
- */
-export function drawCharacter(
+/** Where character units land on the canvas at `at`, and a path traced there. */
+function tracer(
   context: VectorContext,
-  groups: readonly ShapeGroup[],
-  tones: VectorTones,
   at: VectorPlacement,
-  shadow: boolean,
-): void {
-  assertClosed(groups);
-  const shadows = shadowsOf(groups);
+): {
+  readonly x: (v: number) => number;
+  readonly y: (v: number) => number;
+  readonly trace: (commands: readonly PathCommand[]) => void;
+} {
   const x = (v: number): number => at.feetX + v * at.scale;
   const y = (v: number): number => at.feetY - v * at.scale;
   const trace = (commands: readonly PathCommand[]): void => {
@@ -120,6 +119,48 @@ export function drawCharacter(
       }
     }
   };
+  return { x, y, trace };
+}
+
+/** The union of `groups`' outlined surfaces, filled and stroked `OUTLINE_PX` wide. */
+function silhouette(
+  context: VectorContext,
+  groups: readonly ShapeGroup[],
+  trace: (commands: readonly PathCommand[]) => void,
+): void {
+  context.lineWidth = OUTLINE_PX;
+  context.beginPath();
+  for (const group of groups) {
+    if (group.outlined === false) {
+      continue;
+    }
+    for (const shape of group.shapes) {
+      if (shape.fill !== undefined && isSurface(shape.fill.material)) {
+        trace(shape.path);
+      }
+    }
+  }
+  context.fill();
+  context.stroke();
+}
+
+/**
+ * Draws `groups`, in their order, each group's shapes by depth, standing
+ * at `at`, clipped to its frame. With `shadow`, an ink ellipse
+ * under the feet first; a match lays its own on the ground
+ * (`paintFigureGround`). Throws on a filled path that is not closed: an
+ * authoring error.
+ */
+export function drawCharacter(
+  context: VectorContext,
+  groups: readonly ShapeGroup[],
+  tones: VectorTones,
+  at: VectorPlacement,
+  shadow: boolean,
+): void {
+  assertClosed(groups);
+  const shadows = shadowsOf(groups);
+  const { x, y, trace } = tracer(context, at);
   context.save();
   context.beginPath();
   context.rect(at.frame.x, at.frame.y, at.frame.width, at.frame.height);
@@ -136,20 +177,7 @@ export function drawCharacter(
   context.globalAlpha = 1;
   context.fillStyle = tones.ink;
   context.strokeStyle = tones.ink;
-  context.lineWidth = OUTLINE_PX;
-  context.beginPath();
-  for (const group of groups) {
-    if (group.outlined === false) {
-      continue;
-    }
-    for (const shape of group.shapes) {
-      if (shape.fill !== undefined && isSurface(shape.fill.material)) {
-        trace(shape.path);
-      }
-    }
-  }
-  context.fill();
-  context.stroke();
+  silhouette(context, groups, trace);
   groups.forEach((group, g) => {
     const order = group.shapes.map((shape, s) => ({ shape, s }));
     order.sort((a, b) => a.shape.depth - b.shape.depth);
@@ -296,4 +324,29 @@ function rimOf(
   gradient.addColorStop(0, `${light}${opacity(rim)}`);
   gradient.addColorStop(0.5, `${light}00`);
   return gradient;
+}
+
+/**
+ * Cuts `groups`' silhouette, outline and all, out of what the canvas
+ * already holds inside `at`'s frame (#4918): the parts of a figure that
+ * draw over a layer baked on its own, so the layer laid over the figure
+ * leaves them showing.
+ */
+export function eraseCharacter(
+  context: VectorContext,
+  groups: readonly ShapeGroup[],
+  at: VectorPlacement,
+): void {
+  const { trace } = tracer(context, at);
+  context.save();
+  context.beginPath();
+  context.rect(at.frame.x, at.frame.y, at.frame.width, at.frame.height);
+  context.clip();
+  context.lineJoin = "round";
+  context.globalCompositeOperation = "destination-out";
+  context.globalAlpha = 1;
+  context.fillStyle = "#000000";
+  context.strokeStyle = "#000000";
+  silhouette(context, groups, trace);
+  context.restore();
 }

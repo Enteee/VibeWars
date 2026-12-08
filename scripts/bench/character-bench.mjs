@@ -3,8 +3,8 @@
  * `pnpm bench:character` — what the character atlas costs for a full match
  * roster: 16 players, 8 professions a side, both team colours, emblems on,
  * a tall heavy and a short lean body among them (#4917, epic #4910 §9).
- * It measures the pipeline as it is, so a new one (#4918) has a baseline
- * to be held to.
+ * It measures the stacker's slices as the baseline, and the same atlas
+ * baking the Dervish through its character definition (#4918) against it.
  *
  * Builds the static client as the render bench does and, in headless
  * Chromium, reads three things:
@@ -204,8 +204,9 @@ try {
   console.log(`| texture switches per frame | ${textureSwitches.toFixed(1)} |`);
   console.log(`| draw calls per frame | ${drawCalls.toFixed(1)} |`);
 
-  // A pipeline other than the legacy one shares the legacy frame and switch
-  // numbers above until it has its own draw (#4918 adds a scene query for it).
+  // The new pipeline bakes into the same atlas texture, its frames named
+  // as the legacy ones (#4918): a frame draws the same images with the same
+  // binds, so both share the frame and switch numbers above.
   const baseline = numbers.get("stack-atlas");
   for (const [pipeline, current] of numbers) {
     if (baseline === undefined || pipeline === "stack-atlas") {

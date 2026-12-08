@@ -7,11 +7,12 @@ import {
   STACK_BAKE_STEP_MS,
   StackAtlas,
   stackLookKey,
-  type AtlasSurface,
-  type BakeContext,
+  type SurfaceFactory,
   type BodyStackLook,
   type StackLook,
 } from "../render/stack-atlas.js";
+import type { VectorContext } from "../render/character/vector-render.js";
+import { HOOK_DEFINITIONS, type CharacterDefinitions } from "../render/character/registry.js";
 
 /**
  * `?character-bench` (#4917): the character atlas bake of a full match
@@ -20,7 +21,7 @@ import {
  * `window.__characterBench`. Dev and bench builds only (main.ts).
  */
 
-/** A pipeline's numbers for the roster. A new pipeline (#4918) adds an entry to `PIPELINES`. */
+/** A pipeline's numbers for the roster. */
 export interface PipelineResult {
   readonly pipeline: string;
   /** Distinct looks in the roster, and how many the bake produced a frame for. */
@@ -46,11 +47,16 @@ export interface CharacterBench {
   readonly pipelines: readonly PipelineResult[];
 }
 
-/** 8 professions a side, in both team colours, emblems on; one tall heavy body each side. */
+/**
+ * 8 professions a side, in both team colours, emblems on; one tall heavy
+ * body each side. The Dervish among them, the one profession with a
+ * character definition under the hook (#4918).
+ */
 export function rosterLooks(): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
+  const seated: ProfessionId[] = [...professions.slice(0, 7), "dervish"];
   return (["ally", "enemy"] as const).flatMap((team) =>
-    professions.slice(0, 8).map((primary, index): BodyStackLook => {
+    seated.map((primary, index): BodyStackLook => {
       const emblem = EMBLEM_PRESET_NAMES[index % EMBLEM_PRESET_NAMES.length] ?? "cross";
       return {
         kind: "body",
@@ -76,7 +82,7 @@ export function rosterLooks(): readonly BodyStackLook[] {
 }
 
 interface Counting {
-  readonly create: (width: number, height: number) => AtlasSurface;
+  readonly create: SurfaceFactory<VectorContext>;
   readonly sizes: [number, number][];
 }
 
@@ -94,7 +100,7 @@ function canvases(): Counting {
       if (context === null) {
         throw new Error("character-bench: no 2d context");
       }
-      const bake: BakeContext = context;
+      const bake: VectorContext = context;
       return {
         context: bake,
         addFrame: () => undefined,
@@ -106,8 +112,16 @@ function canvases(): Counting {
   };
 }
 
-/** The legacy figure atlas (`StackAtlas`), measured on `looks`. */
-async function stackAtlas(looks: readonly StackLook[]): Promise<PipelineResult> {
+/**
+ * The figure atlas (`StackAtlas`) measured on `looks` as `pipeline`,
+ * baking through `definitions`: the stacker's slices alone, or the
+ * hook's character definitions where they have one (#4918).
+ */
+async function stackAtlas(
+  pipeline: string,
+  definitions: CharacterDefinitions,
+  looks: readonly StackLook[],
+): Promise<PipelineResult> {
   const keys = new Set(looks.map(stackLookKey));
   if (keys.size !== looks.length) {
     throw new Error(
@@ -121,6 +135,7 @@ async function stackAtlas(looks: readonly StackLook[]): Promise<PipelineResult> 
         task();
       },
       () => performance.now(),
+      definitions,
     );
     const start = performance.now();
     alone.bake([look]);
@@ -133,6 +148,7 @@ async function stackAtlas(looks: readonly StackLook[]): Promise<PipelineResult> 
       task();
     },
     () => performance.now(),
+    definitions,
   );
   const start = performance.now();
   atlas.bake(looks);
@@ -150,10 +166,11 @@ async function stackAtlas(looks: readonly StackLook[]): Promise<PipelineResult> 
       }, 0);
     },
     () => performance.now(),
+    definitions,
   );
   await steps.bakeInSteps(looks);
   return {
-    pipeline: "stack-atlas",
+    pipeline,
     looks: keys.size,
     baked: looks.filter((look) => atlas.frame(look, 0, "stand") !== undefined).length,
     textures: surfaces.sizes.length,
@@ -169,7 +186,10 @@ async function stackAtlas(looks: readonly StackLook[]): Promise<PipelineResult> 
 /** Bake the roster with every pipeline, and publish the numbers. */
 export async function showCharacterBench(): Promise<void> {
   const looks = rosterLooks();
-  const pipelines = [await stackAtlas(looks)];
+  const pipelines = [
+    await stackAtlas("stack-atlas", new Map(), looks),
+    await stackAtlas("character-2", HOOK_DEFINITIONS, looks),
+  ];
   const result: CharacterBench = { pipelines };
   Object.assign(window, { __characterBench: result });
 }

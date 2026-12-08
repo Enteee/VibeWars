@@ -128,8 +128,23 @@ export interface DirectionDefinition {
 /** The character's own tones; `team` comes from the side. */
 export type CharacterPalette = Readonly<Record<Exclude<ToneId, "team">, string>>;
 
+/**
+ * The frame a character bakes into, px at the stacker's bake scale
+ * (`STACK_BAKE_RADIUS` × `STACK_BAKE_SCALE` per body radius), and where
+ * the centre of its feet is in it. Centred across on the feet, as a
+ * mirrored frame turns about its middle.
+ */
+export interface CharacterBounds {
+  readonly width: number;
+  readonly height: number;
+  readonly feetX: number;
+  readonly feetY: number;
+}
+
 export interface CharacterDefinition {
   readonly id: string;
+  /** What the atlas sizes this character's frame to (#4918). */
+  readonly bounds: CharacterBounds;
   readonly components: readonly CharacterComponent[];
   readonly materials: readonly MaterialDefinition[];
   /** The body's anchors, every parent before its children. */
@@ -164,7 +179,12 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
   const fail = (message: string): never => {
     throw new Error(`character "${definition.id}": ${message}`);
   };
-  const { components, materials, attachments, poses, directions } = definition;
+  const { components, materials, attachments, poses, directions, bounds } = definition;
+  if (bounds.width !== 2 * bounds.feetX) {
+    fail(
+      `its frame is ${String(bounds.width)} wide with the feet at ${String(bounds.feetX)}, not centred`,
+    );
+  }
   unique(
     "components",
     components.map((c) => c.id),

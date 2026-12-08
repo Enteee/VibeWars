@@ -1,0 +1,311 @@
+import type { Height } from "@vibewars/game-protocol";
+
+import { VIEW_SQUASH } from "../camera.js";
+import { HEIGHT_SCALE } from "../figure-body.js";
+import {
+  LYING_PIVOT,
+  STACK_STEP,
+  bucketFacing,
+  type CapeState,
+  type StackPose,
+} from "../sprite-stack.js";
+import type { Bounds } from "../vector/path.js";
+import { assemble, type DrawList } from "./assemble.js";
+import type { CharacterBounds, CharacterDefinition } from "./definition.js";
+import { groupsBounds } from "./geometry.js";
+import {
+  OUTLINE_PX,
+  drawCharacter,
+  eraseCharacter,
+  type VectorContext,
+  type VectorTones,
+} from "./vector-render.js";
+
+/**
+ * How the stacker's atlas bakes a character definition (#4918, epic
+ * #4910 Phase 4): which of its directions a heading bucket shows, and
+ * its body, lying and cape frames, each drawn by `vector-render.ts` into
+ * the frame the atlas gives it. The atlas keeps its frame names, rows
+ * and mirroring; only the image in a frame is the new pipeline's.
+ */
+
+/** A point on a frame, px, relative to the centre of the feet. */
+export interface FramePoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * The direction a stacker heading `bucket` shows, and whether mirrored:
+ * the definition turns from the front (0°) round to the rear (180°)
+ * facing screen right, so a bucket facing left of the screen is its
+ * mirror image. A bucket straight up or down the screen is not mirrored.
+ */
+export function characterView(
+  definition: CharacterDefinition,
+  bucket: number,
+): { readonly direction: string; readonly mirrored: boolean } {
+  const facing = bucketFacing(bucket);
+  // The world's y runs down the screen, towards the camera.
+  const across = Math.cos(facing);
+  const towards = Math.sin(facing);
+  const heading = (Math.atan2(Math.abs(across), towards) * 180) / Math.PI;
+  let nearest = definition.directions[0];
+  for (const direction of definition.directions) {
+    if (Math.abs(direction.heading - heading) < Math.abs((nearest?.heading ?? 0) - heading)) {
+      nearest = direction;
+    }
+  }
+  if (nearest === undefined) {
+    throw new Error(`character "${definition.id}" has no directions`);
+  }
+  return { direction: nearest.id, mirrored: across < -1e-9 };
+}
+
+/** The definition's tones, its side's `team` colour as `colour`. */
+export function characterTones(definition: CharacterDefinition, colour: number): VectorTones {
+  return { ...definition.palette, team: `#${colour.toString(16).padStart(6, "0")}` };
+}
+
+/** The ids of the definition's components in its `cape` slot. */
+function capeIds(definition: CharacterDefinition): ReadonlySet<string> {
+  return new Set(definition.components.filter((c) => c.slot === "cape").map((c) => c.id));
+}
+
+/** What `bucket` shows in `pose` and cape `state`, and whether it is drawn mirrored. */
+function viewed(
+  definition: CharacterDefinition,
+  bucket: number,
+  pose: string,
+  state: CapeState,
+): { readonly groups: DrawList; readonly mirror: boolean } {
+  const view = characterView(definition, bucket);
+  return {
+    groups: assemble(definition, view.direction, pose, state),
+    mirror: view.mirrored,
+  };
+}
+
+/** `b` seen in a mirror about the feet, or as it is. */
+function mirroredBounds(b: Bounds, mirror: boolean): Bounds {
+  return mirror ? { ...b, minX: -b.maxX, maxX: -b.minX } : b;
+}
+
+/**
+ * `draw` mirrored about the line down the canvas at `x`, or as it is:
+ * the whole image, light and all, so a mirrored frame is the frame it
+ * mirrors flipped, as the atlas flips one in a match.
+ */
+function inMirror(context: VectorContext, x: number, mirror: boolean, draw: () => void): void {
+  if (!mirror) {
+    draw();
+    return;
+  }
+  context.save();
+  context.translate(x, 0);
+  context.scale(-1, 1);
+  context.translate(-x, 0);
+  draw();
+  context.restore();
+}
+
+/**
+ * The centre of the feet at `x`, `y`, `scale` px per character unit,
+ * clipped to the frame `frame` puts round them.
+ */
+function placement(
+  x: number,
+  y: number,
+  frame: CharacterBounds,
+  scale: number,
+): Parameters<typeof drawCharacter>[3] {
+  return {
+    feetX: x,
+    feetY: y,
+    scale,
+    frame: { x: x - frame.feetX, y: y - frame.feetY, width: frame.width, height: frame.height },
+  };
+}
+
+/**
+ * What `bucket` shows in `pose` and cape `state`, split as the atlas
+ * bakes it: the figure without its cape, the cape, and the parts of the
+ * figure the assembly lays over the cape in this direction, which the
+ * cape frame leaves a hole for. Whether it is drawn mirrored.
+ */
+export function characterLayers(
+  definition: CharacterDefinition,
+  bucket: number,
+  pose: string,
+  state: CapeState,
+): {
+  readonly body: DrawList;
+  readonly cape: DrawList;
+  readonly over: DrawList;
+  readonly mirror: boolean;
+} {
+  const ids = capeIds(definition);
+  const { groups, mirror } = viewed(definition, bucket, pose, state);
+  const first = groups.findIndex((g) => ids.has(g.id));
+  return {
+    body: groups.filter((g) => !ids.has(g.id)),
+    cape: groups.filter((g) => ids.has(g.id)),
+    over: first < 0 ? [] : groups.slice(first + 1).filter((g) => !ids.has(g.id)),
+    mirror,
+  };
+}
+
+/**
+ * The figure at `bucket` in `pose`, its cape left out: that is its own
+ * layer (`bakeCharacterCape`), as the stacker's is (#4312).
+ */
+export function bakeCharacterBody(
+  context: VectorContext,
+  x: number,
+  y: number,
+  scale: number,
+  definition: CharacterDefinition,
+  bucket: number,
+  pose: StackPose,
+  tones: VectorTones,
+): void {
+  const { body, mirror } = characterLayers(definition, bucket, pose, "hang");
+  inMirror(context, x, mirror, () => {
+    drawCharacter(context, body, tones, placement(x, y, definition.bounds, scale), false);
+  });
+}
+
+/**
+ * The cape at `bucket` in `state`, with a hole where the figure draws
+ * over it: the scene lays the cape layer over the whole body facing
+ * away, so the hood and its tail would vanish under it (#5010). The
+ * figure and its cape laid together are the figure drawn in one piece.
+ */
+export function bakeCharacterCape(
+  context: VectorContext,
+  x: number,
+  y: number,
+  scale: number,
+  definition: CharacterDefinition,
+  bucket: number,
+  state: CapeState,
+  tones: VectorTones,
+): void {
+  const { cape, over, mirror } = characterLayers(definition, bucket, "stand", state);
+  if (cape.length === 0) {
+    return;
+  }
+  const at = placement(x, y, definition.bounds, scale);
+  inMirror(context, x, mirror, () => {
+    drawCharacter(context, cape, tones, at, false);
+    if (over.length > 0) {
+      eraseCharacter(context, over, at);
+    }
+  });
+}
+
+/**
+ * Where the cape hangs from at `bucket` (#4312): the top of its middle,
+ * hanging still, relative to the feet, px down the screen. What the
+ * cape layer turns and stretches about.
+ */
+export function characterCapeAnchor(
+  definition: CharacterDefinition,
+  bucket: number,
+  scale: number,
+): FramePoint {
+  const { cape, mirror } = characterLayers(definition, bucket, "stand", "hang");
+  const b = mirroredBounds(groupsBounds(cape), mirror);
+  if (!Number.isFinite(b.maxY)) {
+    return { x: 0, y: 0 };
+  }
+  return { x: ((b.minX + b.maxX) / 2) * scale, y: -b.maxY * scale };
+}
+
+/** Whether the definition has a cape: then its look always has a cape row. */
+export function wearsCharacterCape(definition: CharacterDefinition): boolean {
+  return capeIds(definition).size > 0;
+}
+
+/**
+ * Where a lying body's middle is, px from its feet, at `bucket` (#4286):
+ * `LYING_PIVOT` stations behind them along its heading, as the scene
+ * lays the lying frame (`lyingMiddle`).
+ */
+function lyingMiddle(bucket: number, height: Height, scale: number): FramePoint {
+  const facing = bucketFacing(bucket);
+  // A character unit is a body radius.
+  const back = LYING_PIVOT * STACK_STEP * HEIGHT_SCALE[height] * scale;
+  return { x: -Math.cos(facing) * back, y: -Math.sin(facing) * back * VIEW_SQUASH };
+}
+
+/**
+ * The frame the figure lying on its back bakes into at every one of
+ * `buckets`: its middle at the frame's centre (`feetX`, `feetY`), as the
+ * scene lays it, big enough for every heading, outline and all.
+ */
+export function characterLyingFrame(
+  definition: CharacterDefinition,
+  buckets: readonly number[],
+  height: Height,
+  scale: number,
+): CharacterBounds {
+  let across = 0;
+  let down = 0;
+  for (const bucket of buckets) {
+    const middle = lyingMiddle(bucket, height, scale);
+    const { groups, mirror } = viewed(definition, bucket, "lying", "hang");
+    const b = mirroredBounds(groupsBounds(groups), mirror);
+    // The figure's box on screen, px from its middle.
+    across = Math.max(
+      across,
+      Math.abs(b.minX * scale - middle.x),
+      Math.abs(b.maxX * scale - middle.x),
+    );
+    down = Math.max(
+      down,
+      Math.abs(-b.maxY * scale - middle.y),
+      Math.abs(-b.minY * scale - middle.y),
+    );
+  }
+  const pad = OUTLINE_PX + 1;
+  const feetX = Math.ceil(across + pad);
+  const feetY = Math.ceil(down + pad);
+  return { width: 2 * feetX, height: 2 * feetY, feetX, feetY };
+}
+
+/**
+ * The figure lying on its back at `bucket`, its middle at `x`, `y` in
+ * the frame `frame` (`characterLyingFrame`): its feet `LYING_PIVOT`
+ * stations ahead of it.
+ */
+export function bakeCharacterLying(
+  context: VectorContext,
+  x: number,
+  y: number,
+  frame: CharacterBounds,
+  scale: number,
+  height: Height,
+  definition: CharacterDefinition,
+  bucket: number,
+  tones: VectorTones,
+): void {
+  const middle = lyingMiddle(bucket, height, scale);
+  const { groups, mirror } = viewed(definition, bucket, "lying", "hang");
+  // Mirrored about the middle, the feet are drawn where the mirror puts them back.
+  const feetX = mirror ? x + middle.x : x - middle.x;
+  inMirror(context, x, mirror, () => {
+    drawCharacter(
+      context,
+      groups,
+      tones,
+      {
+        feetX,
+        feetY: y - middle.y,
+        scale,
+        frame: { x: x - frame.feetX, y: y - frame.feetY, width: frame.width, height: frame.height },
+      },
+      false,
+    );
+  });
+}
