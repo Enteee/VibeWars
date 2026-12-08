@@ -4284,7 +4284,6 @@
     },
     "indoor": [],
     "sun": {
-      "directionDeg": 315,
       "elevationDeg": 55,
       "colour": 16773334,
       "intensity": 0.55

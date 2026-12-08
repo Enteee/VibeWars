@@ -5,6 +5,7 @@ import { DECK_SHADOW, DECK_TINT, GALLERY_MOUTH, OVERHANG_SHADE } from "./arena-p
 import type { MapStructure, RenderableShape, RenderableWall } from "./arena-snapshot.js";
 import { edgesFacing, openEdges, shapeOutline } from "./layer-surfaces.js";
 import { isIndoors } from "./lighting-model.js";
+import { SUN_AZIMUTH_DEG } from "./sun.js";
 
 /**
  * The hard shadows of a lit arena (#2988, ADR-0052), as polygons whose
@@ -27,7 +28,7 @@ export type Outline = readonly Vec2[];
  * ground: away from where it comes from, longer as it stands lower.
  */
 export function sunShadowOffset(sun: NonNullable<MapLighting["sun"]>, height: number): Vec2 {
-  const towards = (sun.directionDeg * Math.PI) / 180;
+  const towards = (SUN_AZIMUTH_DEG * Math.PI) / 180;
   const length = height / Math.tan((sun.elevationDeg * Math.PI) / 180);
   // From the top of the map, clockwise: the light comes from (sin, -cos).
   return { x: -Math.sin(towards) * length, y: Math.cos(towards) * length };

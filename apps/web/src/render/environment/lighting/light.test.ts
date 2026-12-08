@@ -10,7 +10,7 @@ import { MATERIALS } from "../materials/library.js";
 import { contactShadowOffset, envLight, faceTone, facing } from "./light.js";
 
 const AMBIENT = { colour: 0xb0bcd4, intensity: 0.45 };
-const SUN = { directionDeg: 315, elevationDeg: 50, colour: 0xfff1d6, intensity: 0.55 };
+const SUN = { elevationDeg: 50, colour: 0xfff1d6, intensity: 0.55 };
 const DAY: MapLighting = {
   ambient: AMBIENT,
   indoorAmbient: AMBIENT,

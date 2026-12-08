@@ -486,8 +486,6 @@ const lightingSchema = z.object({
   indoor: z.array(z.object({ layer: layerSchema, footprint: shapeSchema })),
   sun: z
     .object({
-      /** Where the light comes from, clockwise from the top of the map. */
-      directionDeg: z.number().min(0).lt(360),
       /** How high it stands: 90 is straight overhead. */
       elevationDeg: z.number().gt(0).max(90),
       colour: colourSchema,

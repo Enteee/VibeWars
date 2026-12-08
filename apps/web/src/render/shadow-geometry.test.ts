@@ -24,8 +24,7 @@ const SQUARE: Outline = [
   { x: 100, y: 110 },
 ];
 
-const sun = (directionDeg: number, elevationDeg: number) => ({
-  directionDeg,
+const sun = (elevationDeg: number) => ({
   elevationDeg,
   colour: 0xffffff,
   intensity: 1,
@@ -36,36 +35,40 @@ function shaded(point: Vec2, shadows: readonly Outline[]): boolean {
 }
 
 describe("the sun's shadow (#2988)", () => {
-  it("falls away from the sun, a caster's height long at 45°", () => {
-    const fromTop = sunShadowOffset(sun(0, 45), CASTER_HEIGHT);
-    expect(fromTop.x).toBeCloseTo(0, 9);
-    expect(fromTop.y).toBeCloseTo(CASTER_HEIGHT, 9);
-    const fromRight = sunShadowOffset(sun(90, 45), CASTER_HEIGHT);
-    expect(fromRight.x).toBeCloseTo(-CASTER_HEIGHT, 9);
-    expect(fromRight.y).toBeCloseTo(0, 9);
+  it("falls south-east, away from the one north-west sun, at any elevation (#5005)", () => {
+    for (const elevation of [10, 30, 45, 60, 89]) {
+      const { x, y } = sunShadowOffset(sun(elevation), CASTER_HEIGHT);
+      expect(x).toBeGreaterThan(0);
+      expect(y).toBeGreaterThan(0);
+      expect(x).toBeCloseTo(y, 9);
+    }
+    const at45 = sunShadowOffset(sun(45), CASTER_HEIGHT);
+    expect(Math.hypot(at45.x, at45.y)).toBeCloseTo(CASTER_HEIGHT, 9);
   });
 
   it("lengthens as the sun stands lower", () => {
-    const high = sunShadowOffset(sun(0, 60), CASTER_HEIGHT).y;
-    const low = sunShadowOffset(sun(0, 20), CASTER_HEIGHT).y;
-    expect(low).toBeGreaterThan(high);
-    expect(sunShadowOffset(sun(0, 30), CASTER_HEIGHT).y).toBeCloseTo(
-      CASTER_HEIGHT * Math.sqrt(3),
-      9,
-    );
+    const length = (elevation: number) => {
+      const { x, y } = sunShadowOffset(sun(elevation), CASTER_HEIGHT);
+      return Math.hypot(x, y);
+    };
+    expect(length(20)).toBeGreaterThan(length(60));
+    expect(length(30)).toBeCloseTo(CASTER_HEIGHT * Math.sqrt(3), 9);
   });
 
   it("covers the ground behind a square caster, and nothing before it", () => {
-    const shadows = sunShadow(SQUARE, sunShadowOffset(sun(0, 45), CASTER_HEIGHT));
-    expect(shaded({ x: 110, y: 110 + CASTER_HEIGHT / 2 }, shadows)).toBe(true);
-    expect(shaded({ x: 110, y: 110 + CASTER_HEIGHT - 1 }, shadows)).toBe(true);
-    expect(shaded({ x: 110, y: 110 + CASTER_HEIGHT + 1 }, shadows)).toBe(false);
+    const offset = sunShadowOffset(sun(45), CASTER_HEIGHT);
+    const shadows = sunShadow(SQUARE, offset);
+    const corner = (by: number) => ({ x: 120 + offset.x + by, y: 110 + offset.y + by });
+    expect(shaded(corner(-offset.x / 2), shadows)).toBe(true);
+    expect(shaded(corner(-1), shadows)).toBe(true);
+    expect(shaded(corner(1), shadows)).toBe(false);
     expect(shaded({ x: 110, y: 80 }, shadows)).toBe(false);
-    expect(shaded({ x: 125, y: 130 }, shadows)).toBe(false);
+    expect(shaded({ x: 95, y: 115 }, shadows)).toBe(false);
+    expect(shaded({ x: 130, y: 92 }, shadows)).toBe(false);
   });
 
   it("throws none from a sun overhead", () => {
-    expect(sunShadow(SQUARE, sunShadowOffset(sun(0, 90), CASTER_HEIGHT))).toEqual([]);
+    expect(sunShadow(SQUARE, sunShadowOffset(sun(90), CASTER_HEIGHT))).toEqual([]);
   });
 
   it("throws none from a caster standing wholly indoors, where it does not reach", () => {
@@ -74,7 +77,7 @@ describe("the sun's shadow (#2988)", () => {
       ambient: dark,
       indoorAmbient: dark,
       indoor: [{ layer: 0, footprint: { kind: "rect" as const, x, y: 80, width: 40, height: 40 } }],
-      sun: sun(0, 45),
+      sun: sun(45),
       lights: [],
     });
     expect(layerSunShadows(roofed(90), [SQUARE], 0)).toEqual([]);
