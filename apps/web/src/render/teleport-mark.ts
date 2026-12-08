@@ -1,6 +1,7 @@
 import type { Vec2 } from "@vibewars/game-core";
 
 import { TELEPORT_MARK_LOOK } from "./arena-palette.js";
+import { VIEW_SQUASH } from "./camera.js";
 import { OBJECTIVE_BURST_SECONDS } from "./objective-art.js";
 
 /**
@@ -23,8 +24,6 @@ export interface TeleportMarkPainter {
   lineBetween(x1: number, y1: number, x2: number, y2: number): void;
 }
 
-/** How flat the ground's circles draw: the arena is seen from above and in front. */
-const SQUASH = 0.42;
 const STONES = 10;
 /** The entry's radius, whatever its area: the stones ring the area's centre. */
 export const TELEPORT_RADIUS = 24;
@@ -59,7 +58,7 @@ export const COOLING_ALPHA = 0.45;
 /** A point `turn` (0..1) round a ground circle of `radius` about `at`. */
 function round(at: Vec2, radius: number, turn: number): Vec2 {
   const angle = turn * Math.PI * 2;
-  return { x: at.x + Math.cos(angle) * radius, y: at.y + Math.sin(angle) * radius * SQUASH };
+  return { x: at.x + Math.cos(angle) * radius, y: at.y + Math.sin(angle) * radius * VIEW_SQUASH };
 }
 
 /** The stones round `at`, back ones first so front ones stand over them; `lit`, their runes glow `hue`. */
@@ -119,9 +118,9 @@ export function paintTeleportEntry(
   const radius = TELEPORT_RADIUS;
   const hue = pairHue(pair);
   painter.fillStyle(look.shadow, 0.3);
-  painter.fillEllipse(at.x + 2, at.y + 2, radius * 2.3, radius * 2.3 * SQUASH);
+  painter.fillEllipse(at.x + 2, at.y + 2, radius * 2.3, radius * 2.3 * VIEW_SQUASH);
   painter.fillStyle(look.dish, 1);
-  painter.fillEllipse(at.x, at.y, radius * 1.6, radius * 1.6 * SQUASH);
+  painter.fillEllipse(at.x, at.y, radius * 1.6, radius * 1.6 * VIEW_SQUASH);
   if (!on) {
     dashedRing(painter, at, radius * 0.62);
     stones(painter, at, radius, false, hue);
@@ -129,11 +128,11 @@ export function paintTeleportEntry(
   }
   const glow = ready === undefined ? 1 : COOLING_ALPHA;
   painter.fillStyle(hue, 0.14 * glow);
-  painter.fillEllipse(at.x, at.y, radius * 2.6, radius * 2.6 * SQUASH);
+  painter.fillEllipse(at.x, at.y, radius * 2.6, radius * 2.6 * VIEW_SQUASH);
   painter.lineStyle(2, hue, 0.9 * glow);
-  painter.strokeEllipse(at.x, at.y, radius * 1.4, radius * 1.4 * SQUASH);
+  painter.strokeEllipse(at.x, at.y, radius * 1.4, radius * 1.4 * VIEW_SQUASH);
   painter.lineStyle(1.5, hue, 0.7 * glow);
-  painter.strokeEllipse(at.x, at.y, radius * 0.9, radius * 0.9 * SQUASH);
+  painter.strokeEllipse(at.x, at.y, radius * 0.9, radius * 0.9 * VIEW_SQUASH);
   const turn = time / SWIRL_SECONDS;
   for (let arm = 0; arm < 3; arm += 1) {
     for (let step = 0; step < 4; step += 1) {
@@ -143,7 +142,7 @@ export function paintTeleportEntry(
     }
   }
   painter.fillStyle(look.core, 0.9 * glow);
-  painter.fillEllipse(at.x, at.y, radius * 0.45, radius * 0.45 * SQUASH);
+  painter.fillEllipse(at.x, at.y, radius * 0.45, radius * 0.45 * VIEW_SQUASH);
   if (ready !== undefined) {
     coolingArc(painter, at, radius * COOLING_RING, 1 - ready, hue);
   }
@@ -197,7 +196,7 @@ export function paintTeleportReady(
   const t = age / OBJECTIVE_BURST_SECONDS;
   const radius = TELEPORT_RADIUS * (0.3 + t);
   painter.lineStyle(2.5, pairHue(pair), 1 - t);
-  painter.strokeEllipse(at.x, at.y, radius * 2, radius * 2 * SQUASH);
+  painter.strokeEllipse(at.x, at.y, radius * 2, radius * 2 * VIEW_SQUASH);
 }
 
 /** A portal's exit at `at`: a smaller ring of stones, faint in `pair`'s hue inside while its portal is `on`. */
@@ -211,10 +210,10 @@ export function paintTeleportExit(
   const look = TELEPORT_MARK_LOOK;
   const radius = TELEPORT_EXIT_RADIUS;
   painter.fillStyle(look.dish, 0.6);
-  painter.fillEllipse(at.x, at.y, radius * 1.6, radius * 1.6 * SQUASH);
+  painter.fillEllipse(at.x, at.y, radius * 1.6, radius * 1.6 * VIEW_SQUASH);
   if (on) {
     painter.lineStyle(1.5, hue, 0.45);
-    painter.strokeEllipse(at.x, at.y, radius * 1.3, radius * 1.3 * SQUASH);
+    painter.strokeEllipse(at.x, at.y, radius * 1.3, radius * 1.3 * VIEW_SQUASH);
   } else {
     dashedRing(painter, at, radius * 0.65);
   }
@@ -244,5 +243,5 @@ export function paintArrival(
   const spent = age / cooldown;
   const radius = TELEPORT_EXIT_RADIUS * (1 + spent * 0.6);
   painter.lineStyle(2.5, look.core, 0.85 * (1 - spent));
-  painter.strokeEllipse(at.x, at.y, radius * 2, radius * 2 * SQUASH);
+  painter.strokeEllipse(at.x, at.y, radius * 2, radius * 2 * VIEW_SQUASH);
 }

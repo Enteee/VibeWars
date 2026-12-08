@@ -2,6 +2,7 @@ import type { Vec2 } from "@vibewars/game-core";
 
 import type { DecorColours } from "./arena-palette.js";
 import { BODY_EDGE, teamColour } from "./arena-snapshot.js";
+import { VIEW_SQUASH } from "./camera.js";
 import type { DecorCommand } from "./decor-art.js";
 import type { Team } from "./flag-objects.js";
 
@@ -27,8 +28,6 @@ export type Stone = Pick<DecorColours, "rock" | "rockLit" | "rockShade">;
 export const UNLIT = 0x2a2e34;
 /** A specular streak, and the line on a fill. */
 export const SHINE = 0xffffff;
-/** How much a drum's ellipse is squashed: the arena's look-down. */
-export const SQUASH = 0.45;
 /** The owned glow: its disc and its edge. */
 export const GLOW_DISC = 0.22;
 export const GLOW_EDGE = 0.6;
@@ -98,18 +97,18 @@ export function stoneDrum(
 ): DecorCommand[] {
   const { x, y } = at;
   const top = y - height;
-  const front = halfRing({ x, y }, radius, radius * SQUASH, 0, Math.PI);
+  const front = halfRing({ x, y }, radius, radius * VIEW_SQUASH, 0, Math.PI);
   // The south point goes in both halves, so no seam opens between them.
   const left = front.filter((point) => point.x <= x + 0.01);
   const right = front.filter((point) => point.x >= x - 0.01);
   const body = [{ x: x + radius, y: top }, ...front, { x: x - radius, y: top }];
   return [
-    ellipse({ x, y }, shadow, shadow * SQUASH, 0x000000, SHADOW_ALPHA),
+    ellipse({ x, y }, shadow, shadow * VIEW_SQUASH, 0x000000, SHADOW_ALPHA),
     poly([{ x, y: top }, { x: x + radius, y: top }, ...right], stone.rockShade),
     poly([...left, { x: x - radius, y: top }, { x, y: top }], stone.rock),
     outline(body),
-    ellipse({ x, y: top }, radius, radius * SQUASH, stone.rockLit),
-    outline(halfRing({ x, y: top }, radius, radius * SQUASH, 0, 2 * Math.PI)),
+    ellipse({ x, y: top }, radius, radius * VIEW_SQUASH, stone.rockLit),
+    outline(halfRing({ x, y: top }, radius, radius * VIEW_SQUASH, 0, 2 * Math.PI)),
   ];
 }
 
