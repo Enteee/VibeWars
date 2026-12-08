@@ -396,13 +396,19 @@ const prop = (
   });
 
 /**
- * How the plants sway (#4931): fronds slow and little, grass and reeds
- * quicker and further, nothing past MAX_SWAY_RAD. What lies flat (roots,
- * moss, rosettes, single blades) holds still.
+ * How the plants sway (#4931, the asset-designer's list): fronds slow and
+ * little, grass and reeds quicker and further, nothing past MAX_SWAY_RAD.
+ * The map's own ferns and reeds move at the close and near cameras, the
+ * scattered clumps at the close one only. What lies flat (roots, moss,
+ * rosettes, single blades, boulders) holds still.
  */
-const FROND: Motion = { kind: "sway", amplitude: 0.04, periodS: 4.5 };
-const GRASS: Motion = { kind: "sway", amplitude: 0.05, periodS: 3.5 };
-const REED: Motion = { kind: "sway", amplitude: 0.06, periodS: 3 };
+const FROND: Motion = { kind: "sway", amplitude: 0.04, periodS: 4.5, movesFrom: "detail" };
+const REED: Motion = { kind: "sway", amplitude: 0.06, periodS: 3, movesFrom: "detail" };
+const CLUMP_MOTION: Readonly<Record<string, Motion>> = {
+  fern: { kind: "sway", amplitude: 0.03, periodS: 5, movesFrom: "fine" },
+  tuft: { kind: "sway", amplitude: 0.04, periodS: 3.5, movesFrom: "fine" },
+  reed: { kind: "sway", amplitude: 0.05, periodS: 3, movesFrom: "fine" },
+};
 
 export const fernProp = prop("fern", FROND, (out, at, random) => {
   fern(out, at, 13, random);
@@ -454,8 +460,7 @@ export const coverClump = floorDetail({
   category: "nature",
   variants: ["fern", "rosette", "tuft", "reed"],
   height: 10,
-  motion: (variant) =>
-    variant === "fern" ? FROND : variant === "tuft" ? GRASS : variant === "reed" ? REED : undefined,
+  motion: (variant) => CLUMP_MOTION[variant],
   draw: (out, variant, _material, random) => {
     switch (variant) {
       case "fern":

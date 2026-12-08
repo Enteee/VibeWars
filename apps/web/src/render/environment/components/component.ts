@@ -8,7 +8,7 @@
  * is an authoring error, not something a map can cause.
  */
 
-import type { Paint, Placed } from "../../vector/display-list.js";
+import type { DetailLevel, Paint, Placed } from "../../vector/display-list.js";
 import { placed } from "../../vector/display-list.js";
 import {
   boxOfPoints,
@@ -22,11 +22,16 @@ import { MAX_SWAY_RAD, PERIOD_S } from "../animation/motion.js";
 import { MATERIALS, type MaterialId } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 
-/** How a moving element moves (#4931): a sway about its pivot, `amplitude` radians either way. */
+/**
+ * How a moving element moves (#4931): a sway, sheared about its pivot by
+ * up to `amplitude` radians either way, once each `periodS`, at cameras
+ * that draw `movesFrom` or finer; wider ones see it still.
+ */
 export interface Motion {
   readonly kind: "sway";
   readonly amplitude: number;
   readonly periodS: number;
+  readonly movesFrom: DetailLevel;
 }
 
 /**
@@ -357,7 +362,23 @@ function mover(
   if (rotation === 0 && scale === 1 && dx === 0 && dy === 0) {
     return undefined;
   }
-  const point = toWorld(origin, { at, rotation, scale });
+  return mapPlaced(toWorld(origin, { at, rotation, scale }), scale);
+}
+
+/**
+ * `parts` sheared about their pivot's row (#4931): each point moved
+ * along x by `shear` times its height above the pivot, so a stem leans
+ * and its foot stays put.
+ */
+export function sheared(parts: readonly Placed[], shear: number): Placed[] {
+  return parts.map(mapPlaced((x, y) => [x - shear * y, y], 1));
+}
+
+/** Maps a paint's points through `point`, its strokes widened `widen` times. */
+function mapPlaced(
+  point: (x: number, y: number) => readonly [number, number],
+  widen: number,
+): (p: Placed) => Placed {
   const xy = ({ x, y }: Point): Point => {
     const [px, py] = point(x, y);
     return { x: px, y: py };
@@ -368,7 +389,7 @@ function mover(
       case "fill":
         return { ...p, path };
       case "stroke":
-        return { ...p, path, width: p.width * scale };
+        return { ...p, path, width: p.width * widen };
       case "gradient":
         return { ...p, path, from: xy(p.from), to: xy(p.to) };
       case "clip":

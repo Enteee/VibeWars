@@ -23,8 +23,8 @@ export function phaseOf(seed: number, pivot: Point): number {
 }
 
 /**
- * How far an element with `motion` is turned at `seconds`, radians: a
- * main swing with a quicker, smaller one over it, so it never ticks like
+ * How far an element with `motion` leans at `seconds`, radians of shear:
+ * a main swing with a quicker, smaller one over it, so it never ticks like
  * a pendulum, both within its amplitude. None under reduced motion.
  */
 export function poseAt(
@@ -38,6 +38,23 @@ export function poseAt(
   }
   const turn = 2 * Math.PI * (seconds / motion.periodS + phase);
   return motion.amplitude * (0.75 * Math.sin(turn) + 0.25 * Math.sin(2.3 * turn + 1));
+}
+
+/** The frames a look is baked in, from leaning fully one way to fully the other; the middle one at rest. */
+export const SWAY_FRAMES = 9;
+
+/** The shear of frame `frame` of a look that sways by `amplitude`. */
+export function frameShear(frame: number, amplitude: number): number {
+  return Math.tan(amplitude * ((2 * frame) / (SWAY_FRAMES - 1) - 1));
+}
+
+/** The frame nearest a lean of `angle` for a look that sways by `amplitude`. */
+export function frameAt(angle: number, amplitude: number): number {
+  if (amplitude === 0) {
+    return (SWAY_FRAMES - 1) / 2;
+  }
+  const t = Math.min(1, Math.max(-1, angle / amplitude));
+  return Math.round(((t + 1) / 2) * (SWAY_FRAMES - 1));
 }
 
 /** A moving element as `pick` sees it. */

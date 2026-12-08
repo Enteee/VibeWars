@@ -2,14 +2,30 @@ import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { 
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import type { Placed } from "../../vector/display-list.js";
-import { seededRandom } from "../../vector/path.js";
-import { asIs, nothingBuilt, place, type Motion, type Moving } from "../components/component.js";
+import { placed, stroke, type Placed } from "../../vector/display-list.js";
+import { path, pathPoints, seededRandom } from "../../vector/path.js";
+import {
+  asIs,
+  nothingBuilt,
+  place,
+  sheared,
+  type Motion,
+  type Moving,
+} from "../components/component.js";
 import { coverClump, fernProp, reedsProp } from "../components/nature.js";
 import { compose, type Composition } from "../composition/compose.js";
 import { interpretMap } from "../composition/map-interpretation.js";
-import { MATERIALS } from "../materials/library.js";
-import { MAX_SWAY_RAD, phaseOf, pick, poseAt, type MovingRef } from "./motion.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
+import {
+  frameAt,
+  frameShear,
+  MAX_SWAY_RAD,
+  phaseOf,
+  pick,
+  poseAt,
+  SWAY_FRAMES,
+  type MovingRef,
+} from "./motion.js";
 
 const jungle = (): Composition =>
   compose(interpretMap(validateMapData(structuredClone(jungleRuins))));
@@ -25,7 +41,7 @@ function allMoving(composition: Composition): Moving[] {
   return all;
 }
 
-const SWAY: Motion = { kind: "sway", amplitude: 0.05, periodS: 3.5 };
+const SWAY: Motion = { kind: "sway", amplitude: 0.05, periodS: 3.5, movesFrom: "fine" };
 
 describe("poseAt", () => {
   it("holds still under reduced motion, at any time", () => {
@@ -38,6 +54,27 @@ describe("poseAt", () => {
     const turns = Array.from({ length: 2000 }, (_, i) => poseAt(SWAY, 0.7, i * 0.013, false));
     expect(Math.max(...turns.map(Math.abs))).toBeLessThanOrEqual(SWAY.amplitude);
     expect(Math.max(...turns)).toBeGreaterThan(SWAY.amplitude / 2);
+  });
+});
+
+describe("frames", () => {
+  it("rest is the middle frame, unsheared; the ends lean the amplitude either way", () => {
+    const rest = (SWAY_FRAMES - 1) / 2;
+    expect(frameAt(0, SWAY.amplitude)).toBe(rest);
+    expect(frameShear(rest, SWAY.amplitude)).toBe(0);
+    expect(frameAt(SWAY.amplitude, SWAY.amplitude)).toBe(SWAY_FRAMES - 1);
+    expect(frameAt(-SWAY.amplitude * 2, SWAY.amplitude)).toBe(0);
+    expect(frameShear(SWAY_FRAMES - 1, SWAY.amplitude)).toBeCloseTo(Math.tan(SWAY.amplitude));
+  });
+
+  it("leans a stem and leaves its foot where it stands", () => {
+    const stem = [placed(stroke(path().move(0, 0).line(0, -20).done(), SHARED.plant, 1))];
+    const [leant] = sheared(stem, 0.05);
+    expect(leant?.box.bottom).toBe(stem[0]?.box.bottom);
+    expect(pathPoints(leant?.paint.path ?? [])).toEqual([
+      { x: 0, y: 0 },
+      { x: 1, y: -20 },
+    ]);
   });
 });
 

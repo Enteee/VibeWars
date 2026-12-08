@@ -3,9 +3,17 @@ import type Phaser from "phaser";
 import { renderOrder } from "../../render-order.js";
 import { draws, paintBoxOf, type DetailLevel } from "../../vector/display-list.js";
 import { boxesMeet, grownBox, type Box, type Point } from "../../vector/path.js";
-import { reachOf, restingBox, type Moving } from "../components/component.js";
+import { reachOf, restingBox, sheared, type Moving } from "../components/component.js";
 import { CELL, GROUND_FLOOR, type CellArt, type Composition } from "../composition/compose.js";
-import { MOTION_BUDGET, phaseOf, pick, poseAt } from "./motion.js";
+import {
+  frameAt,
+  frameShear,
+  MOTION_BUDGET,
+  phaseOf,
+  pick,
+  poseAt,
+  SWAY_FRAMES,
+} from "./motion.js";
 
 /** How much finer than the tiles a look bakes: a moving element may be drawn up to this much larger. */
 const OVERSAMPLE = 1.5;
@@ -30,11 +38,12 @@ interface Baked {
 
 /**
  * Map 2.0's moving art on screen (#4931): each look baked once onto a
- * small canvas at the tiles' scale, and each element in view shown as an
- * image of its look, turned about its pivot every frame. The `budget`
- * nearest the camera's centre move, the rest stand at rest; under reduced
- * motion all of them do, and a still camera costs nothing. What leaves
- * the view is let go.
+ * strip at the tiles' scale, one frame for each lean from fully one way
+ * to fully the other, and each element in view shown as an image of its
+ * look, at the frame of its lean every frame. Of those that move at the
+ * camera's level, the `budget` nearest its centre move; the rest stand at
+ * rest. Under reduced motion all of them do, and a still camera costs
+ * nothing. What leaves the view is let go.
  */
 export class MotionLayer {
   private readonly standing: readonly Element[];
@@ -93,7 +102,7 @@ export class MotionLayer {
     if (reducedMotion) {
       if (!this.still) {
         for (const image of this.images.values()) {
-          image.setRotation(0);
+          pose(image, REST);
         }
         this.still = true;
       }
@@ -101,7 +110,11 @@ export class MotionLayer {
     }
     this.still = false;
     for (const one of this.animated) {
-      this.images.get(one.id)?.setRotation(poseAt(one.moving.motion, one.phase, seconds, false));
+      const image = this.images.get(one.id);
+      if (image !== undefined) {
+        const { motion } = one.moving;
+        pose(image, frameAt(poseAt(motion, one.phase, seconds, false), motion.amplitude));
+      }
     }
   }
 
@@ -133,17 +146,24 @@ export class MotionLayer {
       this.images.set(
         one.id,
         this.scene.add
-          .image(one.pivot.x, one.pivot.y, look.key)
+          .image(one.pivot.x, one.pivot.y, look.key, String(REST))
           .setOrigin(look.origin.x, look.origin.y)
           .setScale(one.moving.scale / (this.scale * OVERSAMPLE))
           .setDepth(one.depth + OVER_PLANE),
       );
     }
     for (const one of this.animated) {
-      this.images.get(one.id)?.setRotation(0);
+      const image = this.images.get(one.id);
+      if (image !== undefined) {
+        pose(image, REST);
+      }
     }
     this.seen = view;
-    this.animated = pick(inView, centreOf(view), this.budget);
+    this.animated = pick(
+      inView.filter(({ moving }) => draws(moving.motion.movesFrom, this.finest)),
+      centreOf(view),
+      this.budget,
+    );
   }
 
   /** The elements whose art at rest reaches `view`. */
@@ -201,7 +221,7 @@ export class MotionLayer {
   }
 
   /** `moving`'s look baked at the layer's scale and level, the first time it is asked for. */
-  private bakedLook({ look, parts }: Moving): Baked | null {
+  private bakedLook({ look, parts, motion }: Moving): Baked | null {
     const known = this.baked.get(look);
     if (known !== undefined) {
       return known;
@@ -211,18 +231,25 @@ export class MotionLayer {
       return null;
     }
     const scale = this.scale * OVERSAMPLE;
-    const reach = grownBox(reachOf(parts), 1);
+    const frames = Array.from({ length: SWAY_FRAMES }, (_, frame) =>
+      sheared(parts, frameShear(frame, motion.amplitude)),
+    );
+    const reach = grownBox(reachOf(frames.flat()), 1);
     const [width, height] = [
       Math.ceil((reach.right - reach.left) * scale),
       Math.ceil((reach.bottom - reach.top) * scale),
     ];
     const key = `env2-motion-${String(this.textures)}`;
     this.textures += 1;
-    const texture = this.scene.textures.createCanvas(key, width, height);
+    const texture = this.scene.textures.createCanvas(key, width * SWAY_FRAMES, height);
     if (texture === null) {
       throw new Error("env2: could not create a moving look's texture");
     }
-    paintBoxOf(texture.context, parts, reach, scale, this.finest);
+    frames.forEach((drawn, frame) => {
+      const left = reach.left - (frame * width) / scale;
+      paintBoxOf(texture.context, drawn, { ...reach, left }, scale, this.finest);
+      texture.add(String(frame), 0, frame * width, 0, width, height);
+    });
     texture.refresh();
     const baked = {
       key,
@@ -246,6 +273,17 @@ export class MotionLayer {
     this.baked.clear();
     this.seen = undefined;
     this.animated = [];
+  }
+}
+
+/** A look's frame at rest. */
+const REST = (SWAY_FRAMES - 1) / 2;
+
+/** Shows `image` at its look's `frame`. */
+function pose(image: Phaser.GameObjects.Image, frame: number): void {
+  const name = String(frame);
+  if (image.frame.name !== name) {
+    image.setFrame(name, false, false);
   }
 }
 
