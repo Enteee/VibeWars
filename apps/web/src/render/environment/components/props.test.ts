@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+
+import { paintBox } from "../../vector/display-list.js";
+import { seededRandom } from "../../vector/path.js";
+import { envLight } from "../lighting/light.js";
+import { nothingBuilt, place, within } from "./component.js";
+import { cratesProp, puddleProp, treeProp } from "./props.js";
+
+const LIGHT = envLight(undefined);
+const SUN = envLight({
+  ambient: { colour: 0xffffff, intensity: 0.5 },
+  indoorAmbient: { colour: 0xffffff, intensity: 0.5 },
+  sun: { elevationDeg: 50, colour: 0xffffff, intensity: 1 },
+  lights: [],
+  indoor: [],
+});
+
+/** `component` placed at the origin in `variant`, life size, by one seed. */
+function built(component: typeof cratesProp, variant: number, seed = "props") {
+  const out = nothingBuilt();
+  place(
+    out,
+    component,
+    null,
+    within(component, { x: 0, y: 0 }, { rotation: 0, scale: 1, variant }),
+    seededRandom(seed),
+    SUN,
+  );
+  return out;
+}
+
+describe("the props env2 draws (#4933)", () => {
+  it.each([
+    ["crates", cratesProp],
+    ["tree", treeProp],
+    ["puddle", puddleProp],
+  ])("%s is deterministic and draws into the floor plane only", (_, component) => {
+    for (let variant = 0; variant < component.variants.length; variant += 1) {
+      const [a, b] = [built(component, variant), built(component, variant)];
+      expect(a).toEqual(b);
+      expect(a.floor.length).toBeGreaterThan(0);
+      expect(a.side).toEqual([]);
+      expect(a.top).toEqual([]);
+    }
+  });
+
+  it("crates stand on their foot: every variant reaches up the screen from the origin", () => {
+    for (let variant = 0; variant < cratesProp.variants.length; variant += 1) {
+      const boxes = built(cratesProp, variant).floor.map((p) => paintBox(p.paint));
+      expect(Math.min(...boxes.map((b) => b.top))).toBeLessThan(-10);
+    }
+  });
+
+  it("a stack of crates draws more than one crate", () => {
+    const one = built(cratesProp, cratesProp.variants.indexOf("one")).floor.length;
+    const stack = built(cratesProp, cratesProp.variants.indexOf("stack")).floor.length;
+    expect(stack).toBeGreaterThan(one * 3);
+  });
+
+  it("a tree's crown is the part that sways, above its trunk, and holds still indoors", () => {
+    for (const variant of ["round", "small", "broad", "pine"]) {
+      const out = built(treeProp, treeProp.variants.indexOf(variant));
+      expect(out.moving).toHaveLength(1);
+      const [crown] = out.moving;
+      expect(crown?.pivot).toEqual({ x: 0, y: 0 });
+      expect(crown?.motion.amplitude).toBeLessThanOrEqual(0.02);
+      const boxes = crown?.parts.map((p) => paintBox(p.paint)) ?? [];
+      expect(Math.max(...boxes.map((b) => b.bottom))).toBeLessThan(0);
+    }
+  });
+
+  it("casts no sun shadow where there is no sun, but keeps its contact shadow", () => {
+    const sunless = nothingBuilt();
+    place(
+      sunless,
+      cratesProp,
+      null,
+      within(cratesProp, { x: 0, y: 0 }, { rotation: 0, scale: 1, variant: 0 }),
+      seededRandom("props"),
+      LIGHT,
+    );
+    const sunny = built(cratesProp, 0);
+    expect(sunless.floor.length).toBe(sunny.floor.length);
+    expect(sunless.floor).not.toEqual(sunny.floor);
+  });
+
+  it("a puddle lies flat: nothing reaches above the ground by more than its own depth", () => {
+    const boxes = built(puddleProp, 0).floor.map((p) => paintBox(p.paint));
+    expect(Math.min(...boxes.map((b) => b.top))).toBeGreaterThan(-16);
+    expect(built(puddleProp, 0).moving).toEqual([]);
+  });
+
+  it("refuses a rotation: it would turn height sideways", () => {
+    expect(() =>
+      place(
+        nothingBuilt(),
+        cratesProp,
+        null,
+        { at: { x: 0, y: 0 }, rotation: 30, scale: 1, variant: "one" },
+        seededRandom("props"),
+        LIGHT,
+      ),
+    ).toThrow(/rotation/);
+  });
+});

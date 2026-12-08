@@ -143,8 +143,9 @@ high-quality components beats a large library of mediocre ones.
   compose takes 0.2-0.3 s and the first full view 24-42 s. Both are
   reported, not gated (#4933).
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
-  and `reed`) are components, placed through `within()`. The legacy
-  renderer draws the rest, as before. Its rule that only the renderer
+  and `reed`, and since #4933 `crates`, `tree` and `puddle`) are
+  components, placed through `within()`. The legacy renderer draws the
+  rest, as before. Its rule that only the renderer
   reads decor holds for both.
 - `compose.ts` places components and decides nothing about how they
   look. Material work (#4927), transitions (#4928) and scattering rules

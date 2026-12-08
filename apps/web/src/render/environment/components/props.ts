@@ -1,0 +1,494 @@
+/**
+ * The made things that stand about a map (#4933): crates, a tree and a
+ * puddle, Jungle Ruins' three commonest props after the plants, drawn as
+ * env2 components so the first production map is one art, not env2 ground
+ * under legacy props.
+ *
+ * Each follows visual-style.md §3: the top is the lightest plane, the
+ * faces toward the viewer darker and lit or shaded by which way they look,
+ * a contact shadow under the foot and the sun's throw on the ground, an
+ * ink outline round the silhouette. Everything is drawn into the floor
+ * plane, under the figures (ADR-0061): a crown never hides a fight.
+ */
+
+import { fill, put, stroke, type Placed } from "../../vector/display-list.js";
+import {
+  between,
+  blobPath,
+  ellipsePath,
+  path,
+  polygonPath,
+  translatePath,
+  type Point,
+  type Random,
+} from "../../vector/path.js";
+import {
+  defineComponent,
+  swaying,
+  UPRIGHT,
+  type Built,
+  type Component,
+  type Motion,
+} from "./component.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
+import { darker, lighter, mixTone } from "../materials/tones.js";
+import {
+  awayFromLight,
+  contactShadowOffset,
+  facedTone,
+  facing,
+  type EnvLight,
+} from "../lighting/light.js";
+
+/** The crates' and the trunk's wood: the jungle's timber. */
+const TIMBER = MATERIALS["log-timber"];
+const INK_WIDTH = 1.4;
+const INK_ALPHA = 0.85;
+
+/** Legacy's sizes (decor-art.ts), so the map's scales place the same footprint. */
+const CRATE_SIZE = 22;
+const CRATE_HEIGHT = 15;
+const TRUNK_HEIGHT = 48;
+const TRUNK_HALF = 4;
+const CROWN_RADIUS = 36;
+const PUDDLE_RX = 16;
+const PUDDLE_RY = 9;
+
+/** A tree's crown sways slow and little, from the near camera in (#4931). */
+const CROWN_SWAY: Motion = { kind: "sway", amplitude: 0.02, periodS: 5.5, movesFrom: "detail" };
+
+const ORIGIN: Point = { x: 0, y: 0 };
+
+/** The sun's throw of a thing `height` tall. */
+const sunThrow = (light: EnvLight, height: number): { dx: number; dy: number } =>
+  awayFromLight(light, height * light.shadowPerHeight);
+
+/** A contact shadow under a foot of `rx` by `ry` at `at`, offset for a thing `height` tall. */
+function contactShadow(
+  out: Placed[],
+  at: Point,
+  rx: number,
+  ry: number,
+  height: number,
+  light: EnvLight,
+): void {
+  const { dx, dy } = contactShadowOffset(light, height);
+  put(out, fill(ellipsePath(at.x + dx, at.y + dy, rx, ry), SHARED.shadow, 0.35));
+}
+
+/** `p` lifted `h` up the screen: height in this view is straight up. */
+const up = (p: Point, h: number): Point => ({ x: p.x, y: p.y - h });
+
+/** `p` turned by `a` radians about the origin. */
+const turn = (x: number, y: number, a: number): Point => ({
+  x: x * Math.cos(a) - y * Math.sin(a),
+  y: x * Math.sin(a) + y * Math.cos(a),
+});
+
+// Crates.
+
+/**
+ * A box `size` square and `height` tall standing on `foot`, its footprint
+ * turned by `a`: the sun's throw and a contact shadow first, then each side
+ * the camera sees (the ones facing south), lit or shaded by which way it
+ * looks, with two darker bands; then the lid, the lightest plane, its
+ * planks and lit north-west edge, and the ink round what shows.
+ */
+function box(
+  out: Placed[],
+  foot: Point,
+  size: number,
+  height: number,
+  a: number,
+  light: EnvLight,
+): void {
+  const half = size / 2;
+  const corners = [
+    turn(-half, -half, a),
+    turn(half, -half, a),
+    turn(half, half, a),
+    turn(-half, half, a),
+  ].map((c) => ({ x: foot.x + c.x, y: foot.y + c.y }));
+  const throwBy = sunThrow(light, height);
+  put(out, fill(translatePath(polygonPath(corners), throwBy.dx, throwBy.dy), SHARED.shadow, 0.3));
+  contactShadow(out, foot, half * 1.25, half * 0.7, height, light);
+  const lid = corners.map((c) => up(c, height));
+  corners.forEach((p, i) => {
+    const q = corners[(i + 1) % corners.length] ?? p;
+    // The side's outward normal, the box turning clockwise on screen.
+    const nx = q.y - p.y;
+    const ny = p.x - q.x;
+    if (ny <= 0) {
+      return;
+    }
+    const tone = facedTone(TIMBER.base, TIMBER, facing(light, nx, ny));
+    const face = polygonPath([p, q, up(q, height), up(p, height)]);
+    put(out, fill(face, tone));
+    for (const band of [0.18, 0.66]) {
+      const [low, high] = [band * height, (band + 0.14) * height];
+      put(
+        out,
+        fill(polygonPath([up(p, high), up(q, high), up(q, low), up(p, low)]), TIMBER.seam, 0.45),
+        "detail",
+      );
+    }
+    put(out, stroke(polygonPath([p, q, up(q, height), up(p, height)]), SHARED.ink, 1, 0.5));
+  });
+  put(out, fill(polygonPath(lid), lighter(TIMBER.base, 0.14)));
+  const [n, e, s, w] = lid;
+  if (n !== undefined && e !== undefined && s !== undefined && w !== undefined) {
+    for (const share of [1 / 3, 2 / 3]) {
+      const from = { x: n.x + (e.x - n.x) * share, y: n.y + (e.y - n.y) * share };
+      const to = { x: w.x + (s.x - w.x) * share, y: w.y + (s.y - w.y) * share };
+      put(
+        out,
+        stroke(path().move(from.x, from.y).line(to.x, to.y).done(), TIMBER.seam, 0.9, 0.7),
+        "detail",
+      );
+    }
+    // The lid's edges that face the light carry the lip.
+    lid.forEach((p, i) => {
+      const q = lid[(i + 1) % lid.length] ?? p;
+      if (facing(light, q.y - p.y, p.x - q.x) > 0.3) {
+        put(
+          out,
+          stroke(path().move(p.x, p.y).line(q.x, q.y).done(), TIMBER.highlight, 1.1, 0.8),
+          "detail",
+        );
+      }
+    });
+  }
+  put(out, stroke(polygonPath(lid), SHARED.ink, INK_WIDTH, INK_ALPHA));
+}
+
+/** A barrel of radius `r` and `tall` standing on `foot`: three staves across the light, two hoops, a lit lid. */
+function barrel(out: Placed[], foot: Point, r: number, tall: number, light: EnvLight): void {
+  const throwBy = sunThrow(light, tall);
+  put(
+    out,
+    fill(
+      translatePath(ellipsePath(foot.x, foot.y, r, r * 0.5), throwBy.dx, throwBy.dy),
+      SHARED.shadow,
+      0.3,
+    ),
+  );
+  contactShadow(out, foot, r * 1.2, r * 0.6, tall, light);
+  const staves = [
+    [-1, -1 / 3, -0.9],
+    [-1 / 3, 1 / 3, 0],
+    [1 / 3, 1, 0.9],
+  ] as const;
+  for (const [from, to, nx] of staves) {
+    const tone = facedTone(TIMBER.base, TIMBER, facing(light, nx, 0.45));
+    const [x0, x1] = [foot.x + from * r, foot.x + to * r];
+    put(
+      out,
+      fill(
+        polygonPath([
+          { x: x0, y: foot.y },
+          { x: x1, y: foot.y },
+          { x: x1, y: foot.y - tall },
+          { x: x0, y: foot.y - tall },
+        ]),
+        tone,
+      ),
+    );
+  }
+  put(out, fill(ellipsePath(foot.x, foot.y, r, r * 0.5), darker(TIMBER.base, 0.2)));
+  for (const share of [0.28, 0.74]) {
+    const y = foot.y - tall * share;
+    put(out, stroke(ellipsePath(foot.x, y, r, r * 0.5), TIMBER.seam, 1.2), "detail");
+  }
+  const top = foot.y - tall;
+  put(out, fill(ellipsePath(foot.x, top, r, r * 0.5), lighter(TIMBER.base, 0.14)));
+  put(out, stroke(ellipsePath(foot.x, top, r, r * 0.5), SHARED.ink, INK_WIDTH, INK_ALPHA));
+  const silhouette = path()
+    .move(foot.x - r, top)
+    .line(foot.x - r, foot.y)
+    .move(foot.x + r, top)
+    .line(foot.x + r, foot.y)
+    .done();
+  put(out, stroke(silhouette, SHARED.ink, INK_WIDTH, INK_ALPHA));
+  put(out, stroke(ellipsePath(foot.x, foot.y, r, r * 0.5), SHARED.ink, 1, 0.5));
+}
+
+/**
+ * Crates, as the map's variant asks: one; two side by side; a stack, three
+ * on the ground and one on top; or one beside a barrel. The footprint turns
+ * a little by seed, never so far that a lid loses its north-west lip.
+ */
+export function crates(out: Placed[], variant: string, random: Random, light: EnvLight): void {
+  const a = (between(random, -28, 28) * Math.PI) / 180;
+  const size = CRATE_SIZE;
+  const height = CRATE_HEIGHT;
+  const beside = turn(size * 1.05, 0, a);
+  if (variant === "one") {
+    box(out, ORIGIN, size, height, a, light);
+    return;
+  }
+  if (variant === "pair") {
+    box(out, ORIGIN, size, height, a, light);
+    box(out, beside, size, height, a + 0.2, light);
+    return;
+  }
+  if (variant === "stack") {
+    const back = turn(size * 0.5, -size * 0.9, a);
+    box(out, back, size, height, a, light);
+    box(out, ORIGIN, size, height, a, light);
+    box(out, beside, size, height, a + 0.14, light);
+    box(out, up(ORIGIN, height), size, height, a + 0.35, light);
+    return;
+  }
+  const keg = turn(-size * 0.95, size * 0.2, a);
+  barrel(out, keg, size * 0.42, height * 1.2, light);
+  box(out, ORIGIN, size, height, a, light);
+}
+
+// A tree.
+
+/**
+ * A round crown: four lobes of foliage over a dark base, the lobes toward
+ * the light in the lit leaf tone, a paler cap on top, leaf ticks at the
+ * fine level. Each lobe is inked before it is filled, so the outlines left
+ * showing part the lobes and the last one closes the silhouette.
+ */
+function roundCrown(
+  out: Placed[],
+  centre: Point,
+  r: number,
+  spread: number,
+  random: Random,
+  light: EnvLight,
+): void {
+  const lobes = [
+    { dx: 0.25, dy: 0.2, rx: 1, ry: 0.8 },
+    { dx: spread, dy: 0, rx: 0.7, ry: 0.6 },
+    { dx: -spread, dy: 0.1, rx: 0.7, ry: 0.6 },
+    { dx: -0.25, dy: -0.3, rx: 0.75, ry: 0.6 },
+  ];
+  put(
+    out,
+    fill(
+      blobPath({ x: centre.x, y: centre.y + r * 0.15 }, r * 1.15, r * 0.95, random, 9, 0.12),
+      SHARED.plantDark,
+    ),
+  );
+  for (const lobe of lobes) {
+    const at = { x: centre.x + lobe.dx * r, y: centre.y + lobe.dy * r };
+    const lit = facing(light, lobe.dx, lobe.dy) > 0.2;
+    const body = blobPath(at, lobe.rx * r, lobe.ry * r, random, 8, 0.14);
+    put(out, stroke(body, SHARED.ink, INK_WIDTH, INK_ALPHA));
+    put(out, fill(body, lit ? SHARED.plantLit : SHARED.plant));
+  }
+  const cap = {
+    x: centre.x + light.toLight.x * r * 0.35,
+    y: centre.y + light.toLight.y * r * 0.35 - r * 0.1,
+  };
+  put(
+    out,
+    fill(blobPath(cap, r * 0.45, r * 0.3, random, 7, 0.2), lighter(SHARED.plantLit, 0.18), 0.8),
+    "detail",
+  );
+  for (let i = 0; i < 9; i += 1) {
+    const angle = random() * Math.PI * 2;
+    const d = r * between(random, 0.2, 0.85);
+    const p = { x: centre.x + Math.cos(angle) * d, y: centre.y + Math.sin(angle) * d * 0.8 };
+    const tick = path()
+      .move(p.x, p.y)
+      .line(p.x + Math.cos(angle + 1.2) * 3, p.y + Math.sin(angle + 1.2) * 3)
+      .done();
+    put(out, stroke(tick, SHARED.plantDark, 0.8, 0.9), "fine");
+  }
+}
+
+/** A pine's crown: three tiers rising, each lit on the half that faces the light, inked. */
+function pineCrown(out: Placed[], centre: Point, r: number, light: EnvLight): void {
+  const westLit = facing(light, -1, 0) >= 0;
+  for (let tier = 0; tier < 3; tier += 1) {
+    const base = centre.y + r * 0.6 - tier * r * 0.55;
+    const half = r * (1 - tier * 0.25);
+    const tip = { x: centre.x, y: base - r * 0.9 };
+    const west = { x: centre.x - half, y: base };
+    const foot = { x: centre.x, y: base + r * 0.12 };
+    const east = { x: centre.x + half, y: base };
+    const tone = mixTone(SHARED.plantDark, SHARED.plant, tier / 2);
+    put(out, stroke(polygonPath([tip, west, foot, east]), SHARED.ink, INK_WIDTH, INK_ALPHA));
+    put(
+      out,
+      fill(polygonPath([tip, west, foot]), westLit ? lighter(tone, 0.12) : darker(tone, 0.2)),
+    );
+    put(
+      out,
+      fill(polygonPath([tip, foot, east]), westLit ? darker(tone, 0.2) : lighter(tone, 0.12)),
+    );
+  }
+}
+
+/**
+ * A tree: its shadows and trunk on the floor, its crown over them as the
+ * part that sways. The trunk is a round bole, the half toward the light
+ * lit and the other in shade, flaring into three roots at the foot.
+ */
+export function tree(built: Built, variant: string, random: Random, light: EnvLight): void {
+  const out = built.floor;
+  const r = CROWN_RADIUS * (variant === "small" ? 0.85 : 1);
+  const h = TRUNK_HEIGHT;
+  const crownAt = { x: 0, y: -h - r * 0.4 };
+  const standing = h + r * 0.4;
+  // The crown's throw lands where the crown is, moved by the sun; the trunk's under it.
+  const throwBy = sunThrow(light, standing);
+  const crownFoot = { x: crownAt.x, y: crownAt.y + standing };
+  const shade =
+    variant === "pine"
+      ? polygonPath([
+          { x: crownFoot.x, y: crownFoot.y - r * 1.5 },
+          { x: crownFoot.x - r * 0.9, y: crownFoot.y + r * 0.3 },
+          { x: crownFoot.x + r * 0.9, y: crownFoot.y + r * 0.3 },
+        ])
+      : blobPath(crownFoot, r * 1.1, r * 0.85, random, 8, 0.2);
+  put(out, fill(translatePath(shade, throwBy.dx, throwBy.dy), SHARED.shadow, 0.3));
+  put(out, fill(translatePath(shade, throwBy.dx / 2, throwBy.dy / 2), SHARED.shadow, 0.2));
+  contactShadow(out, ORIGIN, TRUNK_HALF * 3, TRUNK_HALF * 1.6, TRUNK_HALF * 2, light);
+  const westTone = facedTone(TIMBER.base, TIMBER, facing(light, -1, 0.2));
+  const eastTone = facedTone(TIMBER.base, TIMBER, facing(light, 1, 0.2));
+  const w = TRUNK_HALF;
+  const bole = (x0: number, x1: number, tone: number): void => {
+    put(
+      out,
+      fill(
+        polygonPath([
+          { x: x0 * 1.6, y: 0 },
+          { x: x1 * 1.6, y: 0 },
+          { x: x1, y: -h * 0.25 },
+          { x: x1, y: -h },
+          { x: x0, y: -h },
+          { x: x0, y: -h * 0.25 },
+        ]),
+        tone,
+      ),
+    );
+  };
+  bole(-w, 0, westTone);
+  bole(0, w, eastTone);
+  for (const side of [-1, 0.2, 1]) {
+    const root = path()
+      .move(side * w * 1.2, -2)
+      .quad(side * w * 2.2, 2, side * w * 3.4, 4 + Math.abs(side))
+      .done();
+    put(out, stroke(root, TIMBER.shadow, 2.2, 0.9), "detail");
+  }
+  put(
+    out,
+    stroke(
+      path()
+        .move(-w * 0.3, -h * 0.9)
+        .line(-w * 0.3, -h * 0.3)
+        .done(),
+      TIMBER.seam,
+      0.8,
+      0.6,
+    ),
+    "fine",
+  );
+  put(
+    out,
+    stroke(
+      path()
+        .move(-w * 1.6, 0)
+        .line(-w, -h * 0.25)
+        .line(-w, -h)
+        .move(w, -h)
+        .line(w, -h * 0.25)
+        .line(w * 1.6, 0)
+        .done(),
+      SHARED.ink,
+      INK_WIDTH,
+      INK_ALPHA,
+    ),
+  );
+  swaying(built, `tree-${variant}`, CROWN_SWAY, random, (parts, look) => {
+    if (variant === "pine") {
+      pineCrown(parts, crownAt, r, light);
+    } else {
+      roundCrown(parts, crownAt, r, variant === "broad" ? 0.75 : 0.55, look, light);
+    }
+  });
+}
+
+// A puddle.
+
+/**
+ * A puddle: a ring of wet earth, the still water in it dark with a paler
+ * sky toward the light, two glints at the fine level. Flat, so no shadow.
+ */
+export function puddle(out: Placed[], random: Random, light: EnvLight): void {
+  const body = blobPath(ORIGIN, PUDDLE_RX, PUDDLE_RY, random, 9, 0.3);
+  const rim = blobPath(ORIGIN, PUDDLE_RX * 1.18, PUDDLE_RY * 1.22, random, 9, 0.3);
+  put(out, fill(rim, darker(SHARED.earthDark, 0.35), 0.6));
+  put(out, fill(body, mixTone(SHARED.wet, SHARED.mid, 0.45)));
+  const { x, y } = light.toLight;
+  const sky = { x: x * PUDDLE_RX * 0.3, y: y * PUDDLE_RY * 0.3 };
+  put(
+    out,
+    fill(blobPath(sky, PUDDLE_RX * 0.55, PUDDLE_RY * 0.5, random, 7, 0.25), SHARED.shallow, 0.4),
+    "detail",
+  );
+  put(out, stroke(body, SHARED.ink, 0.7, 0.45), "detail");
+  for (const [gx, gy, len] of [
+    [-0.45, -0.25, 5],
+    [0.15, 0.2, 6],
+  ] as const) {
+    const glint = path()
+      .move(gx * PUDDLE_RX, gy * PUDDLE_RY)
+      .line(gx * PUDDLE_RX + len, gy * PUDDLE_RY - len * 0.15)
+      .done();
+    put(out, stroke(glint, SHARED.foam, 0.9, 0.5), "fine");
+  }
+}
+
+// The components.
+
+export const cratesProp: Component<null> = defineComponent<null>({
+  id: "crates",
+  category: "details",
+  material: "log-timber",
+  origin: ORIGIN,
+  dimensions: { width: CRATE_SIZE * 2.4, height: CRATE_HEIGHT * 2 },
+  variants: ["one", "pair", "stack", "keg"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, _spec, variant, random, light) => {
+    crates(built.floor, variant, random, light);
+  },
+});
+
+export const treeProp: Component<null> = defineComponent<null>({
+  id: "tree",
+  category: "nature",
+  material: null,
+  origin: ORIGIN,
+  dimensions: { width: CROWN_RADIUS * 2.4, height: TRUNK_HEIGHT + CROWN_RADIUS * 1.5 },
+  variants: ["round", "small", "broad", "pine"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, _spec, variant, random, light) => {
+    tree(built, variant, random, light);
+  },
+});
+
+export const puddleProp: Component<null> = defineComponent<null>({
+  id: "puddle",
+  category: "details",
+  material: null,
+  origin: ORIGIN,
+  dimensions: { width: PUDDLE_RX * 2.4, height: 0 },
+  variants: ["a"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, _spec, _variant, random, light) => {
+    puddle(built.floor, random, light);
+  },
+});
