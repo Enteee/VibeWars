@@ -2,12 +2,13 @@ import type Phaser from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
 import { fileMap } from "../../net/maps.js";
-import type { Box } from "../vector/path.js";
+import { fill, placed } from "../vector/display-list.js";
+import { polygonPath, type Box } from "../vector/path.js";
 import type * as composition from "./composition/compose.js";
 import { composing } from "./composition/compose.js";
 import { interpretMap } from "./composition/map-interpretation.js";
 import { environment2 } from "./env2.js";
-import { TILE, type EnvironmentLayer } from "./environment-layer.js";
+import { TILE, trimmed, type EnvironmentLayer } from "./environment-layer.js";
 
 vi.mock("./composition/compose.js", async (importOriginal) => {
   const real = await importOriginal<typeof composition>();
@@ -121,7 +122,8 @@ describe("environment layer", () => {
       bottom: world.bottom,
     };
     layer.update(far, 1, 1, 0, true);
-    const nearTiles = [...images].filter(({ at }) => at.x === 0 && at.y === 0);
+    // A tile's image sits where its plane's paint starts in it, trimmed (#4932).
+    const nearTiles = [...images].filter(({ at }) => at.x < TILE && at.y < TILE);
     expect(nearTiles.length).toBeGreaterThan(0);
     expect(nearTiles.every(({ visible }) => !visible)).toBe(true);
     layer.destroy();
@@ -156,5 +158,36 @@ describe("environment layer", () => {
     expect(layer.cost().textureBytes).toBe(0);
     expect(live.size).toBe(0);
     expect(images.size).toBe(0);
+  });
+});
+
+describe("a tile's trim", () => {
+  const tile: Box = { left: 256, top: 0, right: 512, bottom: 256 };
+  const square = (left: number, top: number, side: number) =>
+    placed(
+      fill(
+        polygonPath([
+          { x: left, y: top },
+          { x: left + side, y: top },
+          { x: left + side, y: top + side },
+          { x: left, y: top + side },
+        ]),
+        0x808080,
+      ),
+    );
+
+  it("holds only what reaches the tile, grown to whole px", () => {
+    const box = trimmed(tile, [[square(300.3, 10, 20)], [square(500, 200, 100)]], 1.25, "form");
+    expect(box).toEqual({ left: 300, top: 9.6, right: 512, bottom: 256 });
+    const px = (from: number, to: number) => (to - from) * 1.25;
+    expect(Number.isInteger(px(tile.left, box?.left ?? 0))).toBe(true);
+    expect(Number.isInteger(px(tile.top, box?.top ?? 0))).toBe(true);
+  });
+
+  it("is nothing when nothing reaches the tile, or only a finer level", () => {
+    expect(trimmed(tile, [[square(0, 0, 50)]], 1, "detail")).toBeUndefined();
+    const fine = { ...square(300, 10, 20), level: "detail" as const };
+    expect(trimmed(tile, [[fine]], 1, "form")).toBeUndefined();
+    expect(trimmed(tile, [[fine]], 1, "detail")).toBeDefined();
   });
 });
