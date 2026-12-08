@@ -21,6 +21,7 @@ import {
   wallMaterial,
 } from "../materials/biomes.js";
 import type { MaterialId } from "../materials/library.js";
+import { awayFromLight, envLight, type EnvLight } from "../lighting/light.js";
 import { boxOfPoints, insidePolygon, signedArea, type Box, type Point } from "../../vector/path.js";
 
 /** A shape as a map file has it. */
@@ -84,6 +85,8 @@ export interface WallPiece {
 export interface CliffEdge {
   readonly from: Point;
   readonly to: Point;
+  /** Its outward normal on the map: which way the face looks, so how lit it is. */
+  readonly normal: Point;
   /** The face's outline, lifted: top edge then foot edge. */
   readonly face: readonly Point[];
 }
@@ -173,8 +176,8 @@ export interface EnvironmentScene {
   readonly ground: number;
   /** The ground's outline, clockwise. */
   readonly outline: readonly Point[];
-  /** The sun's shadow per unit of height: zero for a map without a sun. */
-  readonly shadowPerHeight: Point;
+  /** The one light its art is shaded by, and the sun's shadow length per unit of height. */
+  readonly light: EnvLight;
   readonly floors: readonly FloorRegion[];
   readonly walls: readonly WallPiece[];
   readonly decks: readonly DeckPlatform[];
@@ -265,8 +268,8 @@ function sides(outline: readonly Point[]): { from: Point; to: Point; normal: Poi
 }
 
 /** The sun's shadow of a block on `outline`: the outline moved, and its sides swept (convex hull of both). */
-function shadowOf(outline: readonly Point[], height: number, perHeight: Point): readonly Point[] {
-  const [dx, dy] = [perHeight.x * height, perHeight.y * height];
+function shadowOf(outline: readonly Point[], height: number, light: EnvLight): readonly Point[] {
+  const { dx, dy } = awayFromLight(light, light.shadowPerHeight * height);
   if (Math.hypot(dx, dy) < 0.5) {
     return [];
   }
@@ -297,18 +300,6 @@ function hull(points: readonly Point[]): readonly Point[] {
   return signedArea(ring) > 0 ? ring : ring.reverse();
 }
 
-/** The sun's shadow per unit of height on `map`. */
-function shadowPerHeight(map: MapData): Point {
-  const sun = map.lighting?.sun;
-  if (sun === undefined) {
-    return { x: 0, y: 0 };
-  }
-  const towards = (sun.directionDeg * Math.PI) / 180;
-  const length = 1 / Math.tan((sun.elevationDeg * Math.PI) / 180);
-  // From the top of the map, clockwise: the light comes from (sin, -cos).
-  return { x: -Math.sin(towards) * length, y: Math.cos(towards) * length };
-}
-
 /** The scene env2 draws of `map`. Throws for a malformed map. */
 export function interpretMap(map: MapData): EnvironmentScene {
   if (!(map.width > 0 && map.height > 0)) {
@@ -321,7 +312,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
     }
   };
   const liftOf = (layer: number): number => (layer - ground) * ELEVATION_STEP;
-  const perHeight = shadowPerHeight(map);
+  const light = envLight(map.lighting);
   const outline =
     map.bounds.kind === "outline"
       ? outlineOf(map, { kind: "polygon", points: map.bounds.outline }, "the ground's outline")
@@ -352,9 +343,10 @@ export function interpretMap(map: MapData): EnvironmentScene {
     const foot = BRIDGES.has(deck.look) ? lift - DECK_SLAB : liftOf(deck.layer - 1);
     const edges = sides(footprint)
       .filter(({ normal }) => normal.y > 0.25)
-      .map(({ from, to }): CliffEdge => ({
+      .map(({ from, to, normal }): CliffEdge => ({
         from,
         to,
+        normal,
         face: [
           { x: from.x, y: from.y - lift },
           { x: to.x, y: to.y - lift },
@@ -371,7 +363,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
       lift,
       foot,
       edges,
-      shadow: shadowOf(footprint, lift - liftOf(deck.layer - 1), perHeight),
+      shadow: shadowOf(footprint, lift - liftOf(deck.layer - 1), light),
     };
   });
 
@@ -414,7 +406,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
         top: lifted(footprint, lift + height),
         segments,
         corners: footprint,
-        shadow: shadowOf(footprint, height, perHeight),
+        shadow: shadowOf(footprint, height, light),
       },
     ];
   });
@@ -536,7 +528,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
     height: map.height,
     ground,
     outline,
-    shadowPerHeight: perHeight,
+    light,
     floors,
     walls,
     decks,

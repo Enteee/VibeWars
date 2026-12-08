@@ -21,6 +21,7 @@ import {
 import { MAX_SWAY_RAD, PERIOD_S } from "../animation/motion.js";
 import { MATERIALS, type MaterialId } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
+import { turned, type EnvLight } from "../lighting/light.js";
 
 /**
  * How a moving element moves (#4931): a sway, sheared about its pivot by
@@ -103,7 +104,13 @@ export interface ComponentDefinition<Spec> {
   /** The planes it draws into. */
   readonly layers: readonly Layering[];
   /** Draws one placement in local space, about `origin`. */
-  readonly build: (built: Built, spec: Spec, variant: string, random: Random) => void;
+  readonly build: (
+    built: Built,
+    spec: Spec,
+    variant: string,
+    random: Random,
+    light: EnvLight,
+  ) => void;
 }
 
 /** A checked component. */
@@ -149,7 +156,13 @@ export function floorDetail(definition: {
   readonly height: number;
   readonly scale?: Span;
   readonly motion?: (variant: string) => Motion | undefined;
-  readonly draw: (out: Placed[], variant: string, material: Material, random: Random) => void;
+  readonly draw: (
+    out: Placed[],
+    variant: string,
+    material: Material,
+    random: Random,
+    light: EnvLight,
+  ) => void;
 }): Component<Material> {
   const { id, category, variants, height, scale = LIFE_SIZE, motion, draw } = definition;
   return defineComponent<Material>({
@@ -162,14 +175,14 @@ export function floorDetail(definition: {
     rotation: UPRIGHT,
     scale,
     layers: ["floor"],
-    build: (built, material, variant, random) => {
+    build: (built, material, variant, random, light) => {
       const moves = motion?.(variant);
       if (moves === undefined) {
-        draw(built.floor, variant, material, random);
+        draw(built.floor, variant, material, random, light);
         return;
       }
       swaying(built, `${id}:${variant}`, moves, random, (out, look) => {
-        draw(out, variant, material, look);
+        draw(out, variant, material, look, light);
       });
     },
   });
@@ -253,10 +266,10 @@ export function composite<Spec>(
     rotation: first.rotation,
     scale: first.scale,
     layers: LAYER_ORDER.filter((layer) => parts.some((part) => part.layers.includes(layer))),
-    build: (built, spec, variant, random) => {
+    build: (built, spec, variant, random, light) => {
       const seed = random();
       for (const part of parts) {
-        part.build(built, spec, variant, partRandom(seed, part.id));
+        part.build(built, spec, variant, partRandom(seed, part.id), light);
       }
     },
   });
@@ -296,9 +309,10 @@ export const asIs = <Spec>(component: Component<Spec>, at: Point = { x: 0, y: 0 
 });
 
 /**
- * Draws `component` into `built` at `transform`. Throws on an unknown
- * variant, a rotation or scale out of its ranges, or art drawn into a
- * plane it did not declare.
+ * Draws `component` into `built` at `transform`, lit by `light` as it
+ * stands in the world: a turned one is lit in its own frame turned back.
+ * Throws on an unknown variant, a rotation or scale out of its ranges, or
+ * art drawn into a plane it did not declare.
  */
 export function place<Spec>(
   built: Built,
@@ -306,6 +320,7 @@ export function place<Spec>(
   spec: Spec,
   transform: Transform,
   random: Random,
+  light: EnvLight,
 ): void {
   const fail = (why: string): never => {
     throw new Error(`env2 component ${component.id}: ${why}`);
@@ -320,7 +335,7 @@ export function place<Spec>(
     fail(`scale ${String(transform.scale)} out of range`);
   }
   const local = nothingBuilt();
-  component.build(local, spec, transform.variant, random);
+  component.build(local, spec, transform.variant, random, turned(light, -transform.rotation));
   if (local.moving.length > 0 && transform.rotation !== 0) {
     fail("turned, but what moves is drawn upright");
   }

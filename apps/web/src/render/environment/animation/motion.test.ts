@@ -15,6 +15,7 @@ import {
 import { coverClump, fernProp, reedsProp } from "../components/nature.js";
 import { compose, type Composition } from "../composition/compose.js";
 import { interpretMap } from "../composition/map-interpretation.js";
+import { envLight } from "../lighting/light.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import {
   frameAt,
@@ -130,11 +131,13 @@ describe("pick", () => {
   });
 });
 
+const LIGHT = envLight(undefined);
+
 describe("moving art", () => {
   it("keeps what sways out of the static planes", () => {
     for (const component of [fernProp, reedsProp]) {
       const built = nothingBuilt();
-      place(built, component, null, asIs(component, { x: 40, y: 60 }), seededRandom("sway"));
+      place(built, component, null, asIs(component, { x: 40, y: 60 }), seededRandom("sway"), LIGHT);
       expect(built.floor).toEqual([]);
       expect(built.moving).toHaveLength(1);
       expect(built.moving[0]?.pivot).toEqual({ x: 40, y: 60 });
@@ -147,6 +150,7 @@ describe("moving art", () => {
       MATERIALS.meadow,
       { ...asIs(coverClump), variant: "rosette" },
       seededRandom("r"),
+      LIGHT,
     );
     expect(rosette.moving).toEqual([]);
     expect(rosette.floor.length).toBeGreaterThan(0);
@@ -162,6 +166,7 @@ describe("moving art", () => {
         null,
         asIs(fernProp, { x: i * 10, y: 0 }),
         seededRandom(`f${String(i)}`),
+        LIGHT,
       );
       for (const { look, parts: drawn } of built.moving) {
         expect(drawn).toEqual(parts.get(look) ?? drawn);

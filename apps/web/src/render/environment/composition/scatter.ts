@@ -323,6 +323,7 @@ function laid(
     MATERIALS[material],
     { at, rotation: 0, scale: between(random, scale.min, scale.max), variant },
     random,
+    scene.light,
   );
   const pass =
     rule.level === "fine"

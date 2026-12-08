@@ -95,10 +95,9 @@ maps use. Shading has two layers, and a renderer needs both:
 1. **Material gradient.** Every filled shape takes a linear gradient
    along the light direction over its own bounds, from the tone
    lightened by `lit` to the tone darkened by `dark`, with the plain tone
-   in the middle. The factors per material are `MATERIAL_SHADING`:
-   cloth and skin soft (1.14/0.78, 1.10/0.84), leather and wood
-   restrained, metal hard (1.5/0.6 with the bright band held to 30 % of
-   the run, then a quick fall). `flat` is a plain fill.
+   in the middle. Phase 3 (#4914) replaced these stand-in factors with
+   the material system: the values and the model are
+   [`materials.md`](../materials.md). `flat` is a plain fill.
 2. **Authored folds, ridges and highlights.** Translucent paths in the
    definition: `ink` at 0.18 to 0.3 for a fold or a brow shadow, `light`
    at 0.14 to 0.35 for a ridge or a lit rim, 0.55 for the blade's edge.

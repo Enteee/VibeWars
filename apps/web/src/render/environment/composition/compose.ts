@@ -27,7 +27,7 @@ import {
   type Moving,
 } from "../components/component.js";
 import { stairs } from "../components/elevation.js";
-import { groundPatches } from "../components/ground.js";
+import { groundPatches, pitRim } from "../components/ground.js";
 import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS } from "../materials/library.js";
 import { DECOR_COMPONENTS } from "../components/nature.js";
@@ -68,6 +68,8 @@ export const CELL_PASSES = 4;
 const EDGE_REACH = 260;
 const RUIN_REACH = 90;
 const OPEN_FLOOR = 0.18;
+/** How deep the darkening round a pit's rim reaches onto the ground (§8.3). */
+const PIT_RIM = 5;
 
 /** A moving element (#4931) and the plane it stands on, shown just over that plane. */
 export interface Standing {
@@ -143,6 +145,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       body,
       asIs(pool),
       composeRandom(scene, `water:${body.id}`),
+      scene.light,
     );
   }
   for (const floor of scene.floors) {
@@ -158,6 +161,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       },
       asIs(paving),
       composeRandom(scene, `paving:${floor.id}`),
+      scene.light,
     );
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.
@@ -172,7 +176,13 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       { ...band, boundary: lifted(band.boundary), band: lifted(band.band) },
       asIs(transitionBorder),
       partRandom(mapSeed, band.id),
+      scene.light,
     );
+  }
+
+  // The ground darkened just outside each pit, above its transition band.
+  for (const { outline } of scene.openings) {
+    pitRim(floorOf(ground), outline, scene.light, PIT_RIM);
   }
 
   // Decks: the shadow on the floor below, the side faces, the top. Lower decks first.
@@ -194,6 +204,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       { platform, floorLift },
       asIs(stoneDeck),
       composeRandom(scene, `deck:${platform.id}`),
+      scene.light,
     );
   }
   for (const piece of scene.walls) {
@@ -208,7 +219,14 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       top: [],
       moving: [],
     };
-    place(built, ruinedWall, piece, asIs(ruinedWall), composeRandom(scene, `wall:${piece.id}`));
+    place(
+      built,
+      ruinedWall,
+      piece,
+      asIs(ruinedWall),
+      composeRandom(scene, `wall:${piece.id}`),
+      scene.light,
+    );
     list.push(...built.top);
   }
   for (const flight of scene.stairs) {
@@ -221,6 +239,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       flight,
       asIs(stairs),
       composeRandom(scene, `stair:${flight.id}`),
+      scene.light,
     );
   }
   // The props env2 draws, on their floors; what of them moves, over them.
@@ -242,6 +261,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       null,
       within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
       composeRandom(scene, `decor:${prop.id}`),
+      scene.light,
     );
     const item: RenderItem =
       prop.layer === ground ? GROUND_FLOOR : { kind: "deck", deckLayer: prop.layer };
