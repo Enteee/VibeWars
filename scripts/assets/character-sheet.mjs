@@ -20,8 +20,8 @@
  * game mirrors it, its cape, what it holds, the light at its feet. For
  * each look, in `<out-dir>/<look-id>/` (`/` and `+` as `-`):
  *
- *   sheet.png        all 16 headings (rows) by stand, contact-a, pass-a and
- *                    cast (columns), ally then foe, at game zoom
+ *   sheet.png        all 16 headings (rows) by the 8 stacker poses
+ *                    (columns), ally then foe, at game zoom
  *   four.png         front, three-quarter, side and back, ally and foe, at 3×
  *   silhouette.png   the same four, flat black, ally (§8 "silhouette first")
  *   zoom-light.png   at game zoom beside today's Warrior, ally and foe,

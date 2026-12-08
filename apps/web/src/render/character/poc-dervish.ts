@@ -20,8 +20,20 @@
  * views are authored one by one; a direction system that derives all
  * 16 headings is #4916. Nothing here is wired into a match.
  */
-import { project, ringArc } from "../camera.js";
-import type { AttachmentDefinition } from "./anchors.js";
+import { project, ringArc, type WorldPoint } from "../camera.js";
+import { STACK_POSES, type CapeState, type StackPose } from "../sprite-stack.js";
+import {
+  STILL,
+  offsetsTo,
+  pitch,
+  roll,
+  screenTurn,
+  then,
+  turned,
+  type AnchorId,
+  type AttachmentDefinition,
+  type Turn,
+} from "./anchors.js";
 import {
   defineCharacter,
   type CharacterComponent,
@@ -33,13 +45,21 @@ import {
 } from "./definition.js";
 import { type MaterialRef, type NormalHint, type ToneId, discPath } from "./geometry.js";
 import { widthAt, type Revolve } from "./revolve.js";
-import type { Transform } from "./transform.js";
-import { ellipsePath, mirrorX, path, translatePath, type PathCommand } from "../vector/path.js";
+import type { PoseTransform, Transform } from "./transform.js";
+import {
+  ellipsePath,
+  mirrorX,
+  path,
+  translatePath,
+  type PathCommand,
+  type Point,
+} from "../vector/path.js";
 
 /** A heading every 22.5° from the front (0) round to the rear (180); the other half is mirrored. */
 export type PocViewId =
   "h000" | "h022" | "h045" | "h067" | "h090" | "h112" | "h135" | "h157" | "h180";
-export type PocPoseId = "stand" | "walk-a" | "walk-b" | "cast";
+/** The stacker's poses by name (#4999), the knockdown's `lying`, and `attack` (played from #4920). */
+export type PocPoseId = StackPose | "attack" | "lying";
 
 export const POC_VIEWS: readonly PocViewId[] = [
   "h000",
@@ -57,7 +77,7 @@ export const POC_VIEWS: readonly PocViewId[] = [
 export function pocHeading(view: PocViewId): number {
   return POC_VIEWS.indexOf(view) * 22.5;
 }
-export const POC_POSES: readonly PocPoseId[] = ["stand", "walk-a", "walk-b", "cast"];
+export const POC_POSES: readonly PocPoseId[] = [...STACK_POSES, "attack", "lying"];
 
 /**
  * The Dervish's own colours, the stacker's tones where one exists
@@ -92,28 +112,114 @@ export const DERVISH_MEASURE = {
   bladeY: 2.93,
 } as const;
 
-/** How a pose moves the figure; `pose()` turns it into anchors and transforms. */
+/** An arm's turn about its shoulder, degrees: its hand forward, and out to its side. */
+interface ArmTurn {
+  readonly forward: number;
+  readonly out: number;
+}
+
+/**
+ * How a pose moves the figure's parts; `pose()` turns it into anchors
+ * and transforms. A walk swings the arms and the hem, a breath lifts the
+ * chest, a cast leans the torso and raises the arms; the head rides on
+ * the torso, so it moves least.
+ */
 interface Pose {
-  /** Whole-figure rise, the walk's bob. */
+  /** The rise from the waist up, the walk's bob. */
   readonly bob: number;
-  /** Hem shift at the bottom, the walk's sway (waist stays). */
+  /** The torso's shift to the body's left, the walk's weight. */
+  readonly shift: number;
+  /** The chest and shoulders' rise, a breath. */
+  readonly breathe: number;
+  /** The torso's lean forward about the waist, degrees. */
+  readonly lean: number;
+  /** Hem shift at the bottom, the stride (waist stays). */
   readonly sway: number;
-  /** Swing of the arms about their shoulders, degrees, forward positive. */
-  readonly swing: number;
+  readonly armR: ArmTurn;
+  readonly armL: ArmTurn;
   /** The scythe's tilt about the hand, degrees, blade outward positive. */
   readonly tilt: number;
-  /** The scythe hand's rise, the cast. */
-  readonly raise: number;
-  /** Hem flare, the cast's robe catching the turn. */
+  /** Hem flare, the robe catching the turn. */
   readonly flare: number;
 }
 
-const POSES: Readonly<Record<PocPoseId, Pose>> = {
-  stand: { bob: 0, sway: 0, swing: 0, tilt: 0, raise: 0, flare: 1 },
-  "walk-a": { bob: 0.04, sway: 0.08, swing: 8, tilt: 6, raise: 0, flare: 1 },
-  "walk-b": { bob: 0.04, sway: -0.08, swing: -8, tilt: -6, raise: 0, flare: 1 },
-  cast: { bob: 0, sway: 0, swing: 0, tilt: 14, raise: 0.28, flare: 1.06 },
+const HANG: ArmTurn = { forward: 0, out: 0 };
+const REST: Pose = {
+  bob: 0,
+  shift: 0,
+  breathe: 0,
+  lean: 0,
+  sway: 0,
+  armR: HANG,
+  armL: HANG,
+  tilt: 0,
+  flare: 1,
 };
+
+/** Draft values (#4999); the asset designer tunes them against the sheet. */
+const POSES: Readonly<Record<Exclude<PocPoseId, "lying">, Pose>> = {
+  stand: REST,
+  "breath-a": { ...REST, breathe: 0.01 },
+  "breath-b": { ...REST, breathe: 0.02 },
+  "contact-a": {
+    ...REST,
+    shift: 0.02,
+    sway: 0.08,
+    armR: { forward: 14, out: 0 },
+    armL: { forward: -14, out: 0 },
+    tilt: 6,
+  },
+  "pass-a": {
+    ...REST,
+    bob: 0.04,
+    shift: 0.01,
+    sway: 0.02,
+    armR: { forward: 4, out: 0 },
+    armL: { forward: -4, out: 0 },
+    tilt: 2,
+  },
+  "contact-b": {
+    ...REST,
+    shift: -0.02,
+    sway: -0.08,
+    armR: { forward: -14, out: 0 },
+    armL: { forward: 14, out: 0 },
+    tilt: -6,
+  },
+  "pass-b": {
+    ...REST,
+    bob: 0.04,
+    shift: -0.01,
+    sway: -0.02,
+    armR: { forward: -4, out: 0 },
+    armL: { forward: 4, out: 0 },
+    tilt: -2,
+  },
+  cast: {
+    ...REST,
+    lean: 8,
+    armR: { forward: 40, out: 10 },
+    armL: { forward: 30, out: 60 },
+    tilt: 14,
+    flare: 1.06,
+  },
+  attack: {
+    ...REST,
+    lean: 10,
+    sway: 0.06,
+    armR: { forward: 30, out: 0 },
+    armL: { forward: 20, out: 10 },
+    tilt: 18,
+    flare: 1.04,
+  },
+};
+
+/**
+ * The knockdown: the body laid on its back about its feet, its waist
+ * over where the feet stood, so the frame holds it from every heading.
+ */
+const LYING: Turn = (v) => ({ x: v.x, y: -v.z, z: v.y });
+const LYING_AT: WorldPoint = { x: 0, y: 1.25, z: 0.3 };
 
 // ------------------------------------------------------------------ helpers
 
@@ -541,38 +647,13 @@ function armDown(): GeometryShape[] {
     shape("sleeve-fold", sliver(-0.62, 1.6, -0.84, 1.3, 0.05, -0.03), fold(0.22), 1, "flat"),
     shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
     shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
-    shape("hand", discPath(-0.72, 0.92, 0.1), { material: "skin", tone: "skin" }, 4, "dome"),
-  ];
-}
-
-/** The free arm held out, palm up, with the cast's light. Screen-right side. */
-function armCasting(): GeometryShape[] {
-  const sleeve = path()
-    .move(0.5, 1.68)
-    .cubic(0.66, 1.62, 0.8, 1.5, 0.86, 1.34)
-    .cubic(0.8, 1.26, 0.68, 1.26, 0.6, 1.3)
-    .cubic(0.56, 1.44, 0.5, 1.56, 0.42, 1.66)
-    .close()
-    .done();
-  const forearm = path()
-    .move(0.82, 1.4)
-    .cubic(0.7, 1.46, 0.56, 1.5, 0.42, 1.52)
-    .line(0.42, 1.4)
-    .cubic(0.56, 1.36, 0.68, 1.3, 0.76, 1.28)
-    .close()
-    .done();
-  const bracer = path()
-    .move(0.62, 1.5)
-    .line(0.5, 1.53)
-    .line(0.5, 1.38)
-    .line(0.62, 1.35)
-    .close()
-    .done();
-  return [
-    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
-    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
-    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
-    shape("hand", discPath(0.36, 1.48, 0.1), { material: "skin", tone: "skin" }, 4, "dome"),
+    shape(
+      "hand",
+      discPath(ARM_AXIS, ARM_HAND_Y, 0.1),
+      { material: "skin", tone: "skin" },
+      4,
+      "dome",
+    ),
   ];
 }
 
@@ -891,37 +972,6 @@ function scythe(): GeometryShape[] {
   ];
 }
 
-/** The scythe arm raised for the cast: the sleeve follows the hand up. */
-function armRaised(raise: number): GeometryShape[] {
-  const sleeve = path()
-    .move(-0.56, 1.66)
-    .cubic(-0.76, 1.66, -0.94, 1.56, -1.0, 1.4)
-    .cubic(-0.94, 1.32, -0.8, 1.32, -0.72, 1.38)
-    .cubic(-0.66, 1.5, -0.56, 1.56, -0.46, 1.64)
-    .close()
-    .done();
-  const forearm = path()
-    .move(-0.96, 1.42)
-    .cubic(-0.9, 1.3, -0.84, 1.2, -0.8, 1.1 + raise)
-    .line(-0.68, 1.1 + raise)
-    .cubic(-0.72, 1.22, -0.76, 1.3, -0.8, 1.4)
-    .close()
-    .done();
-  const bracer = cuff(-0.74, 1.26 + raise * 0.4, 1.16 + raise * 0.4, 0.09);
-  return [
-    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
-    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
-    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
-    shape(
-      "hand",
-      discPath(-0.74, 0.92 + raise, 0.1),
-      { material: "skin", tone: "skin" },
-      4,
-      "dome",
-    ),
-  ];
-}
-
 // --------------------------------------------------------------------- side
 
 /** How far the side view's near arm drops: it hangs `0.4` towards the camera. */
@@ -959,33 +1009,6 @@ function sideCape(): GeometryShape[] {
       "flat",
     ),
   ];
-}
-
-/** The near arm, on the camera's side of the body; `raise` lifts the forearm for the cast. */
-function sideArm(raise: number): GeometryShape[] {
-  const sleeve = join(
-    path().move(0.2, 1.68).cubic(0.36, 1.6, 0.46, 1.42, 0.5, 1.24).done(),
-    ringArc(0.32, 1.24, 0.18, 0, Math.PI),
-    path().cubic(0.1, 1.42, 0.08, 1.56, 0.04, 1.66).done(),
-    CLOSE,
-  );
-  const forearm = path()
-    .move(0.42, 1.26)
-    .cubic(0.4, 1.16, 0.38, 1.06, 0.36, 0.98)
-    .line(0.22, 0.98)
-    .cubic(0.22, 1.06, 0.22, 1.16, 0.2, 1.24)
-    .close()
-    .done();
-  const bracer = cuff(0.315, 1.16, 1.02, 0.11);
-  const up = (p: readonly PathCommand[]): PathCommand[] => translatePath(p, 0, raise);
-  const shapes = [
-    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
-    shape("sleeve-fold", sliver(0.16, 1.62, 0.4, 1.32, 0.05, 0.03), fold(0.22), 1, "flat"),
-    shape("forearm", up(forearm), { material: "skin", tone: "skin" }, 2, "cylinder"),
-    shape("bracer", up(bracer), { material: "leather", tone: "leather" }, 3, "cylinder"),
-    shape("hand", up(discPath(0.32, 0.92, 0.1)), { material: "skin", tone: "skin" }, 4, "dome"),
-  ];
-  return moved(shapes, 0, -NEAR_ARM);
 }
 
 /** The scythe in the near hand, its crescent sweeping forward. */
@@ -1071,6 +1094,34 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
 ];
 
 /**
+ * Where a sleeve's hand is drawn at rest, the body facing `heading`: the
+ * sleeve turns about its own axis, through the hand (`SLEEVE`), and
+ * hangs from its shoulder as the shoulder turns. Not quite the hand
+ * anchor, which turns with the body: a pose moves this one as far as it
+ * moves the anchor (`aimed`).
+ */
+function drawnHand(side: "l" | "r", heading: number): Point {
+  const shoulder = restAt(`shoulder-${side}`);
+  const from = project(shoulder);
+  const to = project(turned(shoulder, heading));
+  return {
+    x: (side === "l" ? -ARM_AXIS : ARM_AXIS) + to.x - from.x,
+    y: ARM_HAND_Y + to.y - from.y,
+  };
+}
+
+/** Every anchor's rest point. */
+const ANCHOR_AT: ReadonlyMap<AnchorId, WorldPoint> = new Map(
+  ATTACHMENTS.map(({ anchor, at }) => [anchor, at]),
+);
+
+function restAt(anchor: AnchorId): WorldPoint {
+  const at = ANCHOR_AT.get(anchor);
+  if (at === undefined) throw new Error(`the PoC Dervish has no anchor "${anchor}"`);
+  return at;
+}
+
+/**
  * A component that is not round, drawn front, side and rear: each
  * heading shows the drawing nearest it, its anchor turning with the
  * body. The front's three headings, the side's three, the rear's three.
@@ -1109,13 +1160,13 @@ function everyView<T>(f: (heading: number) => T): Readonly<Record<string, T>> {
 const SIDE_VIEWS: readonly PocViewId[] = ["h067", "h090", "h112"];
 const REAR_VIEWS: readonly PocViewId[] = ["h135", "h157", "h180"];
 
-const WALKING: readonly PocPoseId[] = ["stand", "walk-a", "walk-b"];
-
 /** The torso and belt are this deep for their width: turned, the shoulders narrow. */
 const TORSO_DEPTH = 0.7;
 const TORSO_REVOLVE: Revolve = { axisX: 0, top: "closed", bottom: "open", depth: TORSO_DEPTH };
 /** A sleeve hangs round its own axis, through the hand, open at the hand. */
 const ARM_AXIS = -0.72;
+/** The hand's height at the sleeve's foot, at rest. */
+const ARM_HAND_Y = 0.92;
 const SLEEVE: Revolve = { axisX: ARM_AXIS, top: "closed", bottom: "open", depth: 1 };
 
 const COMPONENTS: readonly CharacterComponent[] = [
@@ -1190,7 +1241,6 @@ const COMPONENTS: readonly CharacterComponent[] = [
     anchor: "shoulder-r",
     depth: 0,
     layer: "arms",
-    visibility: { poses: WALKING },
   },
   {
     // The same arm across the body's axis: on the left shoulder.
@@ -1202,35 +1252,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     anchor: "shoulder-r",
     depth: 0,
     layer: "arms",
-    visibility: { poses: WALKING },
     transform: { mirror: true },
-  },
-  {
-    id: "arm-r-cast",
-    slot: "arms",
-    geometry: turning(armRaised(POSES.cast.raise), sideArm(POSES.cast.raise)),
-    material: material(cloth("cloth")),
-    anchor: "shoulder-r",
-    depth: 0,
-    layer: "arms",
-    visibility: { poses: ["cast"] },
-  },
-  {
-    id: "arm-l-cast",
-    slot: "arms",
-    // Behind the body from the side: drawn front and rear only.
-    geometry: Object.fromEntries(
-      POC_VIEWS.flatMap((view) =>
-        SIDE_VIEWS.includes(view)
-          ? []
-          : [[view, pocHeading(view) < 90 ? armCasting() : rear(armCasting())]],
-      ),
-    ),
-    material: material(cloth("cloth")),
-    anchor: "shoulder-l",
-    depth: 0,
-    layer: "arms",
-    visibility: { poses: ["cast"] },
   },
   {
     id: "hood",
@@ -1270,7 +1292,11 @@ const COMPONENTS: readonly CharacterComponent[] = [
     // The cast's light over the open palm: magic, so it draws no outline.
     id: "cast-light",
     slot: "decoration",
-    geometry: turning(castLight(0.36, 1.6), castLight(0.72, 1.28 - NEAR_ARM)),
+    // Over the open palm wherever the hand is: drawn at the hand at rest.
+    geometry: everyView((h) => {
+      const palm = drawnHand("l", h);
+      return castLight(palm.x, palm.y + 0.2);
+    }),
     material: material(magic(0.8)),
     anchor: "hand-l",
     depth: 0,
@@ -1279,42 +1305,181 @@ const COMPONENTS: readonly CharacterComponent[] = [
   },
 ];
 
+const plus = (a: WorldPoint, b: WorldPoint): WorldPoint => ({
+  x: a.x + b.x,
+  y: a.y + b.y,
+  z: a.z + b.z,
+});
+const minus = (a: WorldPoint, b: WorldPoint): WorldPoint => ({
+  x: a.x - b.x,
+  y: a.y - b.y,
+  z: a.z - b.z,
+});
+
+/** The anchors the torso carries: it turns them about the waist. */
+const TORSO_ANCHORS: readonly AnchorId[] = [
+  "neck",
+  "head-centre",
+  "back",
+  "shoulder-l",
+  "shoulder-r",
+];
+
+/** A screen transform per view: `turn` seen from it, then `more` of the view's own. */
+function turnedEveryView(
+  turn: Turn,
+  more: (heading: number) => PoseTransform = () => ({}),
+): PoseTransform {
+  return {
+    directional: everyView((h) => {
+      const { rotate, scale } = screenTurn(turn, h);
+      const own = more(h);
+      return {
+        ...own,
+        rotate: rotate + (own.rotate ?? 0),
+        scale: { x: scale.x * (own.scale?.x ?? 1), y: scale.y * (own.scale?.y ?? 1) },
+      };
+    }),
+  };
+}
+
 /**
- * A pose as anchors and transforms. Rotations and sways are on screen:
- * from behind they turn the other way, and from the side the arm swings
- * less and the cape trails.
+ * A pose as anchors and transforms: the parts turned in 3D about their
+ * joints, every anchor below a joint carried with it, and each component
+ * given the turn as the camera sees it from each view (`screenTurn`).
+ * `body` lays the whole figure down about `at`, for the knockdown.
  */
 function pose(id: PocPoseId): CharacterPoseDefinition {
-  const { bob, sway, swing, tilt, raise, flare } = POSES[id];
+  const lying = id === "lying";
+  const { bob, shift, breathe, lean, sway, armR, armL, tilt, flare } = lying ? REST : POSES[id];
+  const body = lying ? LYING : STILL;
+  const at = lying ? LYING_AT : { x: 0, y: 0, z: 0 };
+  const placed = (p: WorldPoint): WorldPoint => plus(at, body(p));
   const { waistY } = DERVISH_MEASURE;
-  const arm: Transform = {
-    rotate: -swing,
-    directional: everyView((h) => ({ rotate: across(h, -swing, -swing * 0.6, swing) })),
+
+  const waist = restAt("waist");
+  const torso = pitch(-lean);
+  const posedWaist = plus(waist, { x: shift, y: 0, z: bob });
+  const targets = new Map<AnchorId, WorldPoint>([["waist", posedWaist]]);
+  for (const anchor of TORSO_ANCHORS) {
+    const lifted = plus(torso(minus(restAt(anchor), waist)), { x: 0, y: 0, z: breathe });
+    targets.set(anchor, plus(posedWaist, lifted));
+  }
+  const arm = (side: "l" | "r", turn: ArmTurn): Turn => {
+    const joint = then(then(roll(turn.out, side === "l" ? 1 : -1), pitch(turn.forward)), torso);
+    const shoulder = restAt(`shoulder-${side}`);
+    const posedShoulder = targets.get(`shoulder-${side}`) ?? shoulder;
+    for (const anchor of [`elbow-${side}`, `hand-${side}`] as const) {
+      targets.set(anchor, plus(posedShoulder, joint(minus(restAt(anchor), shoulder))));
+    }
+    return joint;
   };
+  const right = arm("r", armR);
+  const left = arm("l", armL);
+  for (const { anchor } of ATTACHMENTS) {
+    const target = targets.get(anchor) ?? restAt(anchor);
+    targets.set(anchor, placed(target));
+  }
+  // The grip stays in the hand: the hand carries it.
+  targets.delete("weapon-grip");
+
+  /**
+   * An arm's transform from each view: as `joint` turns it, but rotated
+   * and stretched so its drawn hand moves exactly as far as its hand
+   * anchor, and the scythe in that hand stays in it.
+   */
+  const aimed =
+    (side: "l" | "r", joint: Turn) =>
+    (h: number): Transform => {
+      const seen = (p: WorldPoint): Point => project(turned(p, h));
+      const moved = (anchor: AnchorId): Point => {
+        const to = seen(targets.get(anchor) ?? restAt(anchor));
+        const from = seen(restAt(anchor));
+        return { x: to.x - from.x, y: to.y - from.y };
+      };
+      const { scale } = screenTurn(then(joint, body), h);
+      const pivot = seen(restAt(`shoulder-${side}`));
+      const hand = drawnHand(side, h);
+      const reach = { x: hand.x - pivot.x, y: hand.y - pivot.y };
+      const handMoved = moved(`hand-${side}`);
+      const shoulderMoved = moved(`shoulder-${side}`);
+      const goal = {
+        x: reach.x + handMoved.x - shoulderMoved.x,
+        y: reach.y + handMoved.y - shoulderMoved.y,
+      };
+      const wide = reach.x * scale.x;
+      const tall =
+        (Math.sign(scale.y) * Math.sqrt(Math.max(0, goal.x ** 2 + goal.y ** 2 - wide ** 2))) /
+        Math.abs(reach.y);
+      const rotate = Math.atan2(goal.y, goal.x) - Math.atan2(tall * reach.y, wide);
+      return { rotate: (rotate * 180) / Math.PI, scale: { x: scale.x, y: tall } };
+    };
+  const aimR = aimed("r", right);
+  const aimL = aimed("l", left);
+
+  const chest = 1 + breathe / (restAt("neck").z - waist.z);
+  const upper = then(torso, body);
   return {
     id,
-    anchors: { waist: { x: 0, y: 0, z: bob }, "hand-r": { x: 0, y: 0, z: raise } },
+    anchors: offsetsTo(ATTACHMENTS, targets),
     transforms: {
-      robe: {
-        scale: { x: flare, y: 1 },
-        deform: { shear: sway, top: waistY },
-        directional: everyView((h) => ({
+      robe: turnedEveryView(body, (h) => {
+        // The bell has no anchor: it goes where the body takes its feet.
+        const feet = project(turned(at, h));
+        return {
+          translate: { x: feet.x, y: feet.y },
+          scale: { x: flare, y: 1 },
           deform: { shear: across(h, sway, sway, -sway), top: waistY },
-        })),
-      },
-      cape: {
-        deform: { shear: sway * 0.6, top: 1.6 },
-        directional: everyView((h) => ({
-          deform: { shear: sway * across(h, 0.6, -0.8, -0.6), top: 1.6 },
-        })),
-      },
-      "arm-r": arm,
-      "arm-l": arm,
+        };
+      }),
+      torso: turnedEveryView(upper, () => ({ scale: { x: 1, y: chest } })),
+      belt: turnedEveryView(upper),
+      sash: turnedEveryView(upper),
+      hood: turnedEveryView(upper),
+      "hood-tail": turnedEveryView(upper),
+      cape: turnedEveryView(upper, (h) => ({
+        deform: { shear: sway * across(h, 0.6, -0.8, -0.6), top: 1.6 },
+      })),
+      "arm-r": { directional: everyView(aimR) },
+      "arm-l": { directional: everyView(aimL) },
+      // The scythe turns with the hand that grips it, and tilts in it.
       scythe: {
-        rotate: -tilt,
-        directional: everyView((h) => ({ rotate: across(h, -tilt, -tilt, tilt) })),
+        directional: everyView((h) => ({
+          rotate: (aimR(h).rotate ?? 0) + across(h, -tilt, -tilt, tilt),
+        })),
       },
+      "cast-light": turnedEveryView(body),
     },
+  };
+}
+
+/** How far each cape state swings the hem, body units: out behind, to the body's left, and up. */
+const CAPE_SWING: Readonly<Record<CapeState, WorldPoint>> = {
+  hang: { x: 0, y: 0, z: 0 },
+  lift: { x: 0, y: -0.25, z: 0.15 },
+  trail: { x: 0, y: -0.5, z: 0.3 },
+  "swing-left": { x: 0.35, y: -0.2, z: 0.1 },
+  "swing-right": { x: -0.35, y: -0.2, z: 0.1 },
+};
+
+/** The cape's top, where it hangs from the back, and its hem, screen height at rest. */
+const CAPE_TOP = 1.6;
+const CAPE_HEM = 0.35;
+
+/**
+ * A cape state as one transform of the one cape: from each view, the
+ * hem goes where the swing takes it, the top stays.
+ */
+function capeState(state: CapeState): PoseTransform {
+  const swing = CAPE_SWING[state];
+  return {
+    directional: everyView((h) => {
+      const hem = project(turned(swing, h));
+      return {
+        scale: { x: 1, y: 1 - hem.y / (CAPE_TOP - CAPE_HEM) },
+        deform: { shear: hem.x / (1 - CAPE_HEM / CAPE_TOP), top: CAPE_TOP },
+      };
+    }),
   };
 }
 
@@ -1325,6 +1490,13 @@ export const DERVISH_POC: CharacterDefinition = defineCharacter({
   materials: [...MATERIALS.values()],
   attachments: ATTACHMENTS,
   poses: POC_POSES.map(pose),
+  capes: {
+    hang: capeState("hang"),
+    lift: capeState("lift"),
+    trail: capeState("trail"),
+    "swing-left": capeState("swing-left"),
+    "swing-right": capeState("swing-right"),
+  },
   directions: POC_VIEWS.map((id) => ({ id, heading: pocHeading(id) })),
   palette: DERVISH_TONES,
 });

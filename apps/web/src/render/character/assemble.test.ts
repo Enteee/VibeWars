@@ -4,15 +4,26 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { project, ring } from "../camera.js";
+import { CAPE_STATES, STACK_POSES } from "../sprite-stack.js";
 import { pathBounds, translatePath, type Point } from "../vector/path.js";
+import { posedAnchors, turned, type AnchorId } from "./anchors.js";
 import { assemble } from "./assemble.js";
+import { groupsBounds } from "./geometry.js";
 import {
   defineCharacter,
   type CharacterComponent,
   type CharacterDefinition,
   type GeometryShape,
 } from "./definition.js";
-import { DERVISH_MEASURE, DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
+import {
+  DERVISH_MEASURE,
+  DERVISH_POC,
+  POC_POSES,
+  POC_VIEWS,
+  pocHeading,
+  type PocViewId,
+} from "./poc-dervish.js";
+import * as pocFrames from "./poc-frames.js";
 import { flatten } from "./revolve.js";
 
 const square: GeometryShape = {
@@ -321,6 +332,155 @@ describe("defineCharacter", () => {
       figure([], { poses: [{ id: "wave", transforms: { flag: { rotate: 5 } } }] }),
     ).toThrow(/pose "wave" transforms unknown component "flag"/);
   });
+
+  it("throws on a cape state that adjusts a direction it does not have", () => {
+    const hang = { directional: { up: { rotate: 5 } } };
+    expect(() =>
+      figure([], {
+        capes: { hang, lift: {}, trail: {}, "swing-left": {}, "swing-right": {} },
+      }),
+    ).toThrow(/cape state "hang" adjusts unknown direction "up"/);
+  });
+});
+
+describe("the Dervish's poses (#4999)", () => {
+  /** Where an anchor of the PoC Dervish is on screen in a view and pose. */
+  const anchorOnScreen = (view: PocViewId, pose: string, anchor: AnchorId): Point => {
+    const posing = DERVISH_POC.poses.find((p) => p.id === pose);
+    const at = posedAnchors(DERVISH_POC.attachments, posing?.anchors ?? {}).get(anchor);
+    if (at === undefined) throw new Error(`no ${anchor} in ${pose}`);
+    return project(turned(at, pocHeading(view)));
+  };
+  /** The middle of one drawn shape's bounds. */
+  const middle = (view: PocViewId, pose: string, component: string, id: string): Point => {
+    const shape = assemble(DERVISH_POC, view, pose)
+      .find((g) => g.id === component)
+      ?.shapes.find((s) => s.id === id);
+    if (shape === undefined) throw new Error(`no ${component}/${id} in ${view} ${pose}`);
+    const b = pathBounds(shape.path);
+    return { x: (b.minX + b.maxX) / 2, y: (b.minY + b.maxY) / 2 };
+  };
+  const between = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
+  /** Half a pixel at the bake's 21 px a radius. */
+  const HALF_PX = 0.5 / 21;
+
+  it("names every stacker pose, the knockdown and the attack: no second pose vocabulary", () => {
+    const ids = DERVISH_POC.poses.map((p) => p.id);
+    for (const pose of [...STACK_POSES, "lying", "attack"]) {
+      expect(ids, pose).toContain(pose);
+      expect(() => assemble(DERVISH_POC, "h090", pose)).not.toThrow();
+    }
+    expect("pocPose" in pocFrames).toBe(false);
+  });
+
+  it("draws the cast arms as the walking arms, turned: no swapped drawing", () => {
+    for (const component of DERVISH_POC.components.filter((c) => c.slot === "arms")) {
+      expect(component.visibility?.poses, component.id).toBeUndefined();
+    }
+  });
+
+  it("keeps the scythe's grip in the drawn hand, in every pose and direction", () => {
+    for (const view of POC_VIEWS) {
+      const hand = middle(view, "stand", "arm-r", "hand");
+      const grip = anchorOnScreen(view, "stand", "weapon-grip");
+      for (const pose of POC_POSES) {
+        const handMoved = middle(view, pose, "arm-r", "hand");
+        const gripMoved = anchorOnScreen(view, pose, "weapon-grip");
+        const offBy = between(
+          { x: handMoved.x - hand.x, y: handMoved.y - hand.y },
+          { x: gripMoved.x - grip.x, y: gripMoved.y - grip.y },
+        );
+        expect(offBy, `${view} ${pose}`).toBeLessThan(HALF_PX);
+        // The grip anchor is the hand anchor's: the hand carries it.
+        expect(gripMoved, `${view} ${pose}`).toEqual(anchorOnScreen(view, pose, "hand-r"));
+      }
+    }
+  });
+
+  it("swings the hands further than the head across the walk", () => {
+    const walk = ["contact-a", "pass-a", "contact-b", "pass-b"] as const;
+    for (const view of POC_VIEWS) {
+      const travel = (anchor: AnchorId): number =>
+        Math.max(
+          ...walk.map((pose, i) =>
+            between(
+              anchorOnScreen(view, pose, anchor),
+              anchorOnScreen(view, walk[(i + 1) % walk.length] ?? pose, anchor),
+            ),
+          ),
+        );
+      const head = travel("head-centre");
+      expect(head, view).toBeLessThan(travel("hand-r"));
+      expect(head, view).toBeLessThan(travel("hand-l"));
+    }
+  });
+
+  it("breathes by at most a pixel, and passes nearly upright but not as it stands", () => {
+    /** The furthest any drawn point is from where it stands, at 21 px a radius. */
+    const fromStand = (view: PocViewId, pose: string): number => {
+      const stand = assemble(DERVISH_POC, view, "stand");
+      const posed = assemble(DERVISH_POC, view, pose);
+      let furthest = 0;
+      stand.forEach((group, g) => {
+        expect(posed[g]?.id).toBe(group.id);
+        group.shapes.forEach((shape, s) => {
+          const there = flatten(posed[g]?.shapes[s]?.path ?? []).flat();
+          flatten(shape.path)
+            .flat()
+            .forEach((p, i) => {
+              furthest = Math.max(furthest, between(p, there[i] ?? p));
+            });
+        });
+      });
+      return furthest * 21;
+    };
+    for (const view of POC_VIEWS) {
+      for (const breath of ["breath-a", "breath-b"]) {
+        const by = fromStand(view, breath);
+        expect(by, `${view} ${breath}`).toBeGreaterThan(0);
+        expect(by, `${view} ${breath}`).toBeLessThanOrEqual(1);
+      }
+      for (const [pass, contact] of [
+        ["pass-a", "contact-a"],
+        ["pass-b", "contact-b"],
+      ] as const) {
+        expect(fromStand(view, pass), `${view} ${pass}`).toBeGreaterThan(0);
+        expect(fromStand(view, pass), `${view} ${pass}`).toBeLessThan(fromStand(view, contact));
+      }
+    }
+  });
+
+  it("lays the knockdown down: lower than it is long, from the side", () => {
+    const b = groupsBounds(assemble(DERVISH_POC, "h090", "lying"));
+    expect(b.maxY - b.minY).toBeLessThan((b.maxX - b.minX) * 0.75);
+    expect(b.maxY).toBeLessThan(DERVISH_MEASURE.peakY * 0.7);
+  });
+
+  it("gives every cape state its own outline of the one cape, in every direction", () => {
+    for (const view of POC_VIEWS) {
+      const outlines = CAPE_STATES.map((state) =>
+        JSON.stringify(assemble(DERVISH_POC, view, "stand", state).find((g) => g.id === "cape")),
+      );
+      expect(new Set(outlines).size, view).toBe(CAPE_STATES.length);
+      expect(assemble(DERVISH_POC, view, "stand", "hang")).toEqual(
+        assemble(DERVISH_POC, view, "stand"),
+      );
+      // Only the cape: every other component is the pose's.
+      const others = (state: (typeof CAPE_STATES)[number]): string =>
+        JSON.stringify(
+          assemble(DERVISH_POC, view, "contact-a", state).filter((g) => g.id !== "cape"),
+        );
+      expect(others("trail"), view).toBe(others("hang"));
+    }
+  });
+
+  it("is deterministic in every cape state", () => {
+    for (const state of CAPE_STATES) {
+      expect(assemble(DERVISH_POC, "h135", "cast", state)).toEqual(
+        assemble(DERVISH_POC, "h135", "cast", state),
+      );
+    }
+  });
 });
 
 describe("the Dervish from behind (#5010)", () => {
@@ -381,7 +541,7 @@ describe("the Dervish from behind (#5010)", () => {
   });
 
   it("keeps the rear cape's hem inside the robe's bell, however the walk sways it", () => {
-    for (const pose of ["stand", "walk-a", "walk-b"]) {
+    for (const pose of ["stand", "contact-a", "pass-a", "contact-b", "pass-b"]) {
       // The hem band: higher up, the cape is wider than the bell by design, round the waist.
       for (const y of [0.32, 0.4, 0.5]) {
         const cape = across(drawn("h180", pose, "cape", "cloak"), y);

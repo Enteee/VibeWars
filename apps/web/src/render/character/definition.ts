@@ -9,6 +9,7 @@
  * moves anchors and transforms components; the geometry never changes.
  */
 import type { WorldPoint } from "../camera.js";
+import type { CapeState } from "../sprite-stack.js";
 import type { PathCommand } from "../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "./anchors.js";
 import { mirrorAnchor } from "./anchors.js";
@@ -118,6 +119,12 @@ export interface CharacterDefinition {
   readonly palette: CharacterPalette;
   /** Back to front; `DEFAULT_LAYER_ORDER` when absent. */
   readonly layerOrder?: readonly LayerId[];
+  /**
+   * What each cape state does to the components in the `cape` slot, layered
+   * on the pose's own transform: one drawing, swung or lifted, not five.
+   * Without it, a cape hangs in every state.
+   */
+  readonly capes?: Readonly<Record<CapeState, PoseTransform>>;
 }
 
 /** The ids in `list` that are not in `known`, in order. */
@@ -259,6 +266,9 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
       if (!componentIds.has(id)) fail(`pose "${pose.id}" transforms unknown component "${id}"`);
       checkTransform(`pose "${pose.id}" on "${id}"`, transform);
     }
+  }
+  for (const [state, transform] of Object.entries(definition.capes ?? {})) {
+    checkTransform(`cape state "${state}"`, transform);
   }
   return definition;
 }

@@ -1,12 +1,12 @@
-import type { StackPose } from "../sprite-stack.js";
-import { POC_VIEWS, type PocPoseId, type PocViewId } from "./poc-dervish.js";
+import { POC_VIEWS, type PocViewId } from "./poc-dervish.js";
 
 /**
- * Which direction and pose of the PoC Dervish (#4912) stands for a
- * stacker heading and pose, so the character-sheet tool can put it on
- * the stacker's sheet. The definition has a direction every 22.5° from
- * the front round to the rear (#4916); the stacker's other half shows
- * them mirrored, as it mirrors (#4060). Pure: names and numbers only.
+ * Which direction of the PoC Dervish (#4912) stands for a stacker
+ * heading, so the character-sheet tool can put it on the stacker's
+ * sheet; its pose is the stacker's own, by name (#4999). The definition
+ * has a direction every 22.5° from the front round to the rear (#4916);
+ * the stacker's other half shows them mirrored, as it mirrors (#4060).
+ * Pure: names and numbers only.
  */
 
 /**
@@ -36,22 +36,4 @@ export function pocView(
   const direction = POC_VIEWS[Math.round(heading / 22.5)];
   if (direction === undefined) throw new Error(`no PoC direction for heading ${String(heading)}`);
   return { direction, flipped };
-}
-
-/**
- * The drawn pose a stacker pose shows: a contact is the stride's reach,
- * one way or the other; the pass between them stands upright, as does a
- * breath.
- */
-export function pocPose(pose: StackPose): PocPoseId {
-  switch (pose) {
-    case "contact-a":
-      return "walk-a";
-    case "contact-b":
-      return "walk-b";
-    case "cast":
-      return "cast";
-    default:
-      return "stand";
-  }
 }

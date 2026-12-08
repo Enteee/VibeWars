@@ -9,11 +9,13 @@
  * (`revolve.ts`, #4916), mirrored if its transform says so; an arm turned
  * away goes behind the torso (`armLayer`). Then they are scaled and rotated
  * about its anchor and moved by as far as the pose moved that anchor,
- * then deformed. Anchors are 3D: they are turned to the direction and
+ * then deformed. A cape is then swung or lifted by its `capeState`'s
+ * transform, on top of the pose's. Anchors are 3D: they are turned to the direction and
  * projected through the one camera (`../camera.ts`) here and nowhere
  * else.
  */
 import { project } from "../camera.js";
+import type { CapeState } from "../sprite-stack.js";
 import { translatePath, type Point } from "../vector/path.js";
 import { mirrorAnchor, posedAnchors, turned, type AnchorId } from "./anchors.js";
 import type {
@@ -43,6 +45,7 @@ export function assemble(
   definition: CharacterDefinition,
   directionId: string,
   poseId: string,
+  capeState: CapeState = "hang",
 ): DrawList {
   const direction = definition.directions.find((d) => d.id === directionId);
   const pose = definition.poses.find((p) => p.id === poseId);
@@ -117,6 +120,8 @@ export function assemble(
     if (visibility?.poses !== undefined && !visibility.poses.includes(pose.id)) return;
     const own = inDirection(component.transform, direction.id);
     const posing = inDirection(pose.transforms?.[component.id], direction.id);
+    const caping =
+      component.slot === "cape" ? inDirection(definition.capes?.[capeState], direction.id) : {};
     const anchor =
       component.anchor === undefined
         ? undefined
@@ -137,11 +142,18 @@ export function assemble(
         id: component.id,
         depth: component.depth,
         shapes: shapes.map((s) => {
-          const shaped = placePath(placePath(s.path, own, pivot), posing, pivot);
+          const shaped = placePath(
+            placePath(placePath(s.path, own, pivot), posing, pivot),
+            caping,
+            pivot,
+          );
           const carried = translatePath(shaped, moved.x - pivot.x, moved.y - pivot.y);
           return {
             id: s.id,
-            path: deformPath(deformPath(carried, own.deform), posing.deform),
+            path: deformPath(
+              deformPath(deformPath(carried, own.deform), posing.deform),
+              caping.deform,
+            ),
             fill: material(s.material ?? component.material),
             depth: s.depth,
             normal: s.normal,

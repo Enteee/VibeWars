@@ -11,7 +11,7 @@ import {
   POC_POSES,
   POC_VIEWS,
 } from "./poc-dervish.js";
-import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
+import { POC_FRAME, pocView } from "./poc-frames.js";
 import { GLOW, drawCharacter, tint, type VectorContext } from "./vector-render.js";
 
 /** A canvas that writes down every call a vector figure makes, and draws nothing. */
@@ -145,8 +145,11 @@ describe("pathBounds", () => {
   });
 });
 
+/** The poses the figure stands in: all but the knockdown. */
+const UPRIGHT = POC_POSES.filter((pose) => pose !== "lying");
+
 describe("the PoC Dervish (#4912)", () => {
-  it.each(POC_VIEWS.flatMap((view) => POC_POSES.map((pose) => [view, pose] as const)))(
+  it.each(POC_VIEWS.flatMap((view) => UPRIGHT.map((pose) => [view, pose] as const)))(
     "%s %s closes every filled path and stands on its feet",
     (view, pose) => {
       const groups = assemble(DERVISH_POC, view, pose);
@@ -158,6 +161,12 @@ describe("the PoC Dervish (#4912)", () => {
       expect(b.maxY).toBeGreaterThan(2);
     },
   );
+
+  it.each(POC_VIEWS)("%s lying closes every filled path", (view) => {
+    expect(() => {
+      assertClosed(assemble(DERVISH_POC, view, "lying"));
+    }).not.toThrow();
+  });
 });
 
 describe("drawCharacter", () => {
@@ -235,7 +244,7 @@ describe("tint", () => {
   });
 });
 
-describe("pocView and pocPose", () => {
+describe("pocView", () => {
   const headings = 16;
 
   it("shows the front towards the camera, the rear away, the side east, mirrored west", () => {
@@ -261,17 +270,10 @@ describe("pocView and pocPose", () => {
     expect([...ids].sort()).toEqual([...POC_VIEWS].sort());
   });
 
-  it("strides on the contacts and stands upright on the passes", () => {
-    expect(pocPose("contact-a")).toBe("walk-a");
-    expect(pocPose("contact-b")).toBe("walk-b");
-    expect(pocPose("pass-a")).toBe("stand");
-    expect(pocPose("breath-b")).toBe("stand");
-    expect(pocPose("cast")).toBe("cast");
-  });
-
-  it("fits every view and pose in its frame at the bake's 21 px a radius", () => {
+  // The knockdown lies longer than the frame is wide: its frame is the game's (#4918).
+  it("fits every view and upright pose in its frame at the bake's 21 px a radius", () => {
     for (const view of POC_VIEWS) {
-      for (const pose of POC_POSES) {
+      for (const pose of UPRIGHT) {
         const b = groupsBounds(assemble(DERVISH_POC, view, pose));
         // The outline's 1 px rim outside the paths.
         expect(POC_FRAME.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);

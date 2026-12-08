@@ -6,10 +6,10 @@ import { HEIGHT_SCALE } from "../render/figure-body.js";
 import { POC_FRAME } from "../render/character/poc-frames.js";
 import {
   STACK_HEADINGS,
+  STACK_POSES,
   STACK_HEIGHT,
   headingBucket,
   stackBadge,
-  type StackPose,
 } from "../render/sprite-stack.js";
 
 /**
@@ -74,13 +74,8 @@ export function parseLookId(id: string): SheetLook {
   };
 }
 
-/** The sheet's columns, per team (§11: walking and casting poses). */
-export const SHEET_POSES = [
-  "stand",
-  "contact-a",
-  "pass-a",
-  "cast",
-] as const satisfies readonly StackPose[];
+/** The sheet's columns, per team: every stacker pose (§11, #4999). */
+export const SHEET_POSES = STACK_POSES;
 export type SheetPose = (typeof SHEET_POSES)[number];
 
 /** The teams every sheet shows, ally's colour first. */
