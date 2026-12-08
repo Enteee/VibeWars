@@ -906,6 +906,9 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       environment: { viewBaked(): boolean } | undefined;
       loadGround(request: { mapId: string; zones: [] }): Promise<number>;
       mapInView(): boolean;
+      mapShown(): boolean;
+      showMapUnbaked(): void;
+      setEnvironment(env2: undefined): void;
     };
   /** Loads map `mapId`: the worker's floor bake is not these tests', only the renderer it takes. */
   const load = async (scene: ReturnType<typeof loading>, mapId: string): Promise<void> => {
@@ -959,5 +962,23 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.mapInView()).toBe(false);
     baked = true;
     expect(scene.mapInView()).toBe(true);
+  });
+
+  it("shows an env2 map unbaked once the countdown runs, until the next map", () => {
+    const scene = loading();
+    const unbaked = () => {
+      Object.assign(scene, {
+        env2: { mapId: "jungle-ruins" },
+        environment: { viewBaked: () => false, destroy: () => undefined },
+      });
+    };
+    unbaked();
+    expect(scene.mapShown()).toBe(false);
+    scene.showMapUnbaked();
+    expect(scene.mapInView()).toBe(false);
+    expect(scene.mapShown()).toBe(true);
+    scene.setEnvironment(undefined);
+    unbaked();
+    expect(scene.mapShown()).toBe(false);
   });
 });

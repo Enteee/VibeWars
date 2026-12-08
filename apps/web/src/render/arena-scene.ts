@@ -1517,6 +1517,8 @@ export class ArenaScene extends Phaser.Scene {
   private warm = false;
   /** Who waits for the map to be in view, let go by the update that has it. */
   private inViewWaiters: (() => void)[] = [];
+  /** Whether the camera shows the map baked or not, since the match's countdown started (#4933). */
+  private shownUnbaked = false;
   /** Counts the warmups ended early: a step of one ended does nothing. */
   private warmupGeneration = 0;
   /** Resolves `warmedUp()`, once the first frame's work is done. */
@@ -1729,16 +1731,31 @@ export class ArenaScene extends Phaser.Scene {
     this.environment = undefined;
     this.env2 = env2;
     this.drawnMap = undefined;
+    this.shownUnbaked = false;
   }
 
   /**
    * Whether the map's first view is on screen whole (#4933): at once for
    * legacy, for env2 once every tile in it is baked. Until then the
-   * camera shows nothing, behind the loading or countdown screen, so no
-   * tile pops in.
+   * camera shows nothing, behind the loading screen, so no
+   * tile pops in, until the countdown runs (`showMapUnbaked`).
    */
   public mapInView(): boolean {
     return this.env2 === undefined || this.environment?.viewBaked() === true;
+  }
+
+  /**
+   * Shows the map from now on, its first view baked or not (#4933): once the
+   * countdown runs, the match starts with or without this player, and tiles
+   * popping in beat playing blind.
+   */
+  public showMapUnbaked(): void {
+    this.shownUnbaked = true;
+  }
+
+  /** Whether the camera shows the map: once it is in view, or once it must show unbaked. */
+  public mapShown(): boolean {
+    return this.shownUnbaked || this.mapInView();
   }
 
   /** Resolves on the update that has the map in view, or at once if it is. */
@@ -2194,7 +2211,7 @@ export class ArenaScene extends Phaser.Scene {
       );
     }
     const inView = this.mapInView();
-    this.cameras.main.setVisible(inView);
+    this.cameras.main.setVisible(this.mapShown());
     if (inView) {
       for (const waiter of this.inViewWaiters.splice(0)) {
         waiter();
