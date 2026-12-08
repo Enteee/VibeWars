@@ -227,6 +227,21 @@ describe("assemble", () => {
 });
 
 describe("defineCharacter", () => {
+  it("throws on a round component that authors more than its front", () => {
+    const revolve = { axisX: 0, top: "closed", bottom: "closed", depth: 1 } as const;
+    expect(() =>
+      figure([part("head", "head", { revolve, geometry: { front: [square], side: [square] } })]),
+    ).toThrow(/component "head" revolves, so authors only its front; it also has "side"/);
+    expect(() => figure([part("head", "head", { revolve })])).not.toThrow();
+  });
+
+  it("throws on a round component with no depth", () => {
+    const revolve = { axisX: 0, top: "closed", bottom: "closed", depth: 0 } as const;
+    expect(() => figure([part("head", "head", { revolve })])).toThrow(
+      /component "head" revolves with depth 0, not above 0/,
+    );
+  });
+
   it("throws on a component that names an anchor the body does not define", () => {
     expect(() => figure([part("boot", "legs", { anchor: "foot-l" })])).toThrow(
       /component "boot" names unknown anchor "foot-l"/,

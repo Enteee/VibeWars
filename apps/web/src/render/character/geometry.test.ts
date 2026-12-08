@@ -161,7 +161,7 @@ describe("the PoC Dervish (#4912)", () => {
 });
 
 describe("drawCharacter", () => {
-  const groups = assemble(DERVISH_POC, "front", "cast");
+  const groups = assemble(DERVISH_POC, "h000", "cast");
 
   it("draws the same calls twice: deterministic", () => {
     expect(render(groups, 21).calls).toEqual(render(groups, 21).calls);
@@ -240,14 +240,25 @@ describe("pocView and pocPose", () => {
 
   it("shows the front towards the camera, the rear away, the side east, mirrored west", () => {
     // The world's y runs down the screen: a quarter turn faces the camera.
-    expect(pocView(4, headings)).toEqual({ view: "front", flipped: false });
-    expect(pocView(12, headings)).toEqual({ view: "rear", flipped: false });
-    expect(pocView(0, headings)).toEqual({ view: "side", flipped: false });
-    expect(pocView(8, headings)).toEqual({ view: "side", flipped: true });
-    // Three-quarters on is the front or the rear, mirrored when it faces west.
-    expect(pocView(2, headings)).toEqual({ view: "front", flipped: false });
-    expect(pocView(6, headings)).toEqual({ view: "front", flipped: true });
-    expect(pocView(10, headings)).toEqual({ view: "rear", flipped: true });
+    expect(pocView(4, headings)).toEqual({ direction: "h000", flipped: false });
+    expect(pocView(12, headings)).toEqual({ direction: "h180", flipped: false });
+    expect(pocView(0, headings)).toEqual({ direction: "h090", flipped: false });
+    expect(pocView(8, headings)).toEqual({ direction: "h090", flipped: true });
+    expect(pocView(2, headings)).toEqual({ direction: "h045", flipped: false });
+    expect(pocView(6, headings)).toEqual({ direction: "h045", flipped: true });
+    expect(pocView(10, headings)).toEqual({ direction: "h135", flipped: true });
+  });
+
+  it("maps the 16 buckets onto the 9 directions, b and 8 - b the same one mirrored", () => {
+    const ids = new Set<string>();
+    for (let b = 0; b < headings; b++) {
+      const one = pocView(b, headings);
+      const other = pocView((((8 - b) % headings) + headings) % headings, headings);
+      ids.add(one.direction);
+      expect(other.direction).toBe(one.direction);
+      if (b !== 4 && b !== 12) expect(other.flipped).toBe(!one.flipped);
+    }
+    expect([...ids].sort()).toEqual([...POC_VIEWS].sort());
   });
 
   it("strides on the contacts and stands upright on the passes", () => {
@@ -272,7 +283,7 @@ describe("pocView and pocPose", () => {
   });
 
   it("clips the magic's halo to the frame: drawn after the clip", () => {
-    const { calls } = render(assemble(DERVISH_POC, "front", "cast"), 21);
+    const { calls } = render(assemble(DERVISH_POC, "h000", "cast"), 21);
     const halo = (2 * GLOW.reach * 21 * GLOW.rings) / GLOW.rings;
     const clip = calls.indexOf("clip");
     expect(clip).toBeGreaterThan(-1);

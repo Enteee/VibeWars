@@ -240,7 +240,7 @@ const files = [];
 const ally = palette(TEAM.ally);
 const foe = palette(TEAM.foe);
 
-// 1. The three views, stand, ally and foe, at 3× the bake.
+// 1. Every authored view, stand, ally and foe, at 3× the bake.
 {
   const px = BAKE_PX * 3;
   /** @type {Cell[]} */
@@ -252,11 +252,11 @@ const foe = palette(TEAM.foe);
   files.push(
     sheet("views", cells, {
       px,
-      cols: 3,
+      cols: POC_VIEWS.length,
       cellW: 150,
       cellH: 230,
       background: "#1b1d22",
-      labels: ["front", "side", "rear"],
+      labels: [...POC_VIEWS],
     }),
   );
 }
@@ -266,10 +266,10 @@ const foe = palette(TEAM.foe);
   const px = BAKE_PX * 2.4;
   /** @type {Cell[]} */
   const cells = [
-    ...POC_POSES.map((p) => ({ groups: pocGroups("front", p), tones: ally, label: `front ${p}` })),
-    { groups: pocGroups("side", "walk-a"), tones: ally, label: "side walk-a" },
-    { groups: pocGroups("side", "cast"), tones: ally, label: "side cast" },
-    { groups: pocGroups("rear", "cast"), tones: ally, label: "rear cast" },
+    ...POC_POSES.map((p) => ({ groups: pocGroups("h000", p), tones: ally, label: `front ${p}` })),
+    { groups: pocGroups("h090", "walk-a"), tones: ally, label: "side walk-a" },
+    { groups: pocGroups("h090", "cast"), tones: ally, label: "side cast" },
+    { groups: pocGroups("h180", "cast"), tones: ally, label: "rear cast" },
   ];
   files.push(sheet("poses", cells, { px, cols: 7, cellW: 112, cellH: 190, background: "#1b1d22" }));
 }
@@ -285,8 +285,8 @@ const foe = palette(TEAM.foe);
       mode: "silhouette",
       label: v,
     })),
-    { groups: pocGroups("front", "cast"), tones: ally, mode: "silhouette", label: "front cast" },
-    { groups: pocGroups("side", "walk-a"), tones: ally, mode: "silhouette", label: "side walk-a" },
+    { groups: pocGroups("h000", "cast"), tones: ally, mode: "silhouette", label: "front cast" },
+    { groups: pocGroups("h090", "walk-a"), tones: ally, mode: "silhouette", label: "side walk-a" },
   ];
   files.push(
     sheet("silhouette", cells, { px, cols: 5, cellW: 120, cellH: 190, background: "#f2f2f2" }),
@@ -327,10 +327,10 @@ const foe = palette(TEAM.foe);
   const px = BAKE_PX;
   /** @type {Cell[]} */
   const cells = [
-    { groups: pocGroups("front", "stand"), tones: ally },
-    { groups: pocGroups("front", "cast"), tones: ally },
-    { groups: pocGroups("side", "stand"), tones: ally },
-    { groups: pocGroups("side", "cast"), tones: ally },
+    { groups: pocGroups("h000", "stand"), tones: ally },
+    { groups: pocGroups("h000", "cast"), tones: ally },
+    { groups: pocGroups("h090", "stand"), tones: ally },
+    { groups: pocGroups("h090", "cast"), tones: ally },
   ];
   const cols = cells.length;
   const W = cols * (FRAME.w + 8);

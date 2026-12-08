@@ -14,6 +14,7 @@ import type { AnchorId, AttachmentDefinition } from "./anchors.js";
 import { mirrorAnchor } from "./anchors.js";
 import type { MaterialRef, NormalHint, ToneId } from "./geometry.js";
 import { DEFAULT_LAYER_ORDER, type LayerId } from "./layers.js";
+import type { Revolve } from "./revolve.js";
 import { inDirection, type PoseTransform, type Transform } from "./transform.js";
 
 /** The concept's component groups: body, head, clothing, equipment, details. */
@@ -85,6 +86,8 @@ export interface CharacterComponent {
   readonly layer: LayerId;
   readonly visibility?: DirectionVisibility;
   readonly transform?: Transform;
+  /** A round component: only its front (heading 0) geometry is authored, every other heading derived (`revolve.ts`). */
+  readonly revolve?: Revolve;
 }
 
 export interface CharacterPoseDefinition {
@@ -226,6 +229,17 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
         fail(
           `${where} mirrors in "${direction}" (heading ${String(heading)}): only front and rear can`,
         );
+      }
+    }
+    if (c.revolve !== undefined) {
+      const front = directions.find((d) => d.heading === 0);
+      if (front === undefined) fail(`${where} revolves, but no direction has heading 0`);
+      const other = Object.keys(c.geometry).filter((id) => id !== front?.id);
+      if (other.length > 0) {
+        fail(`${where} revolves, so authors only its front; it also has "${other.join('", "')}"`);
+      }
+      if (!(c.revolve.depth > 0)) {
+        fail(`${where} revolves with depth ${String(c.revolve.depth)}, not above 0`);
       }
     }
     for (const direction of unknown(c.visibility?.directions ?? [], directionIds)) {
