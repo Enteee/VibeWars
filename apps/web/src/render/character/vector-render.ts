@@ -2,8 +2,8 @@ import type { BakeContext } from "../stack-atlas.js";
 import { ring } from "../camera.js";
 import { pathBounds, type Bounds, type PathCommand } from "../vector/path.js";
 import { assertClosed, type NormalHint, type ShapeGroup, type ToneId } from "./geometry.js";
-import { LIGHT, rimPx, shade, type ColourStop } from "./lighting.js";
-import { MATERIALS, glowing, isSurface } from "./materials/library.js";
+import { LIGHT, floorOf, rimPx, shade, type ColourStop } from "./lighting.js";
+import { MATERIALS, isSurface } from "./materials/library.js";
 import { shadowsOf } from "./shadows.js";
 
 /**
@@ -45,17 +45,6 @@ export interface VectorPlacement {
   };
 }
 
-/**
- * How a figure is drawn: with its contact shadow under its feet, or
- * without (a match lays its own on the ground, `paintFigureGround`);
- * and how much its magic glows in this frame (`pocEmissive`), or null
- * for as much as its material does.
- */
-export interface VectorLook {
-  readonly shadow: boolean;
-  readonly emissive: number | null;
-}
-
 /** The outline round the silhouette, device px: every outlined shape stroked once, under the fills. */
 export const OUTLINE_PX = 2;
 /**
@@ -94,8 +83,9 @@ export function tint(colour: string, k: number): string {
 
 /**
  * Draws `groups`, in their order, each group's shapes by depth, standing
- * at `at`, clipped to its frame. With `look.shadow`, an ink ellipse
- * under the feet first. Throws on a filled path that is not closed: an
+ * at `at`, clipped to its frame. With `shadow`, an ink ellipse
+ * under the feet first; a match lays its own on the ground
+ * (`paintFigureGround`). Throws on a filled path that is not closed: an
  * authoring error.
  */
 export function drawCharacter(
@@ -103,7 +93,7 @@ export function drawCharacter(
   groups: readonly ShapeGroup[],
   tones: VectorTones,
   at: VectorPlacement,
-  look: VectorLook,
+  shadow: boolean,
 ): void {
   assertClosed(groups);
   const shadows = shadowsOf(groups);
@@ -135,7 +125,7 @@ export function drawCharacter(
   context.rect(at.frame.x, at.frame.y, at.frame.width, at.frame.height);
   context.clip();
   context.lineJoin = "round";
-  if (look.shadow) {
+  if (shadow) {
     context.globalAlpha = SHADOW.alpha;
     context.fillStyle = tones.ink;
     context.beginPath();
@@ -169,7 +159,7 @@ export function drawCharacter(
         continue;
       }
       const shadowed = shadows[g]?.[s] ?? { occlusion: 0, casts: [] };
-      const material = glowing(MATERIALS[fill.material], look.emissive);
+      const material = MATERIALS[fill.material];
       const bounds = pathBounds(shape.path);
       const alpha = fill.alpha ?? 1;
       // A halo under what glows: rings from its reach in to its contour, each a little more.
@@ -183,7 +173,10 @@ export function drawCharacter(
           context.stroke();
         }
       }
-      const stops = shade({ normal: shape.normal, occlusion: shadowed.occlusion }, material);
+      const stops = shade(
+        { normal: shape.normal, occlusion: shadowed.occlusion, floor: floorOf(fill) },
+        material,
+      );
       context.fillStyle = fillOf(context, tint(tones[fill.tone], fill.shade ?? 1), stops, {
         bounds,
         normal: shape.normal,

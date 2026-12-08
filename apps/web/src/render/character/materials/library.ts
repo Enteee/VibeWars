@@ -51,11 +51,3 @@ export const MATERIALS: Readonly<Record<MaterialKind, MaterialShading>> = {
 export function isSurface(kind: MaterialKind): boolean {
   return kind !== "flat" && kind !== "magic";
 }
-
-/**
- * A material that glows at `emissive` instead of its own (the magic's
- * breath, `pocEmissive`); one that does not glow is unchanged.
- */
-export function glowing(material: MaterialShading, emissive: number | null): MaterialShading {
-  return material.emissive === 0 || emissive === null ? material : { ...material, emissive };
-}

@@ -5,17 +5,19 @@ import type { ShapeGroup } from "./geometry.js";
 import {
   OCCLUSION_FLOOR,
   RIM,
+  TEAM_DARK,
+  floorOf,
   rimPx,
   shade,
   type ColourStop,
   type ShadedShape,
 } from "./lighting.js";
-import { MATERIALS, glowing } from "./materials/library.js";
-import { DERVISH_POC } from "./poc-dervish.js";
+import { MATERIALS } from "./materials/library.js";
+import { DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
 import { CAST_STEPS, shadowsOf } from "./shadows.js";
 import { discPath } from "./geometry.js";
 
-const SLEEVE: ShadedShape = { normal: "cylinder", occlusion: 0 };
+const SLEEVE: ShadedShape = { normal: "cylinder", occlusion: 0, floor: 0 };
 
 /** The lightness at `t` along the light, between the stops either side. */
 function at(stops: readonly ColourStop[], t: number): number {
@@ -82,20 +84,50 @@ describe("shade (#4914)", () => {
     );
   });
 
-  it("glows more on the high breath, and only what glows", () => {
-    expect(glowing(MATERIALS.cloth, 0.9)).toBe(MATERIALS.cloth);
-    expect(glowing(MATERIALS.magic, null)).toBe(MATERIALS.magic);
-    const low = shade(SLEEVE, glowing(MATERIALS.magic, 0.45));
-    const high = shade(SLEEVE, glowing(MATERIALS.magic, 0.9));
-    // The more it glows, the nearer its plain tone it stays along the whole run.
-    expect(Math.abs(at(high, 1) - 1)).toBeLessThan(Math.abs(at(low, 1) - 1));
-  });
-
-  it("keeps every team surface cloth, its shadow no darker than 0.7", () => {
+  it("keeps every team surface cloth, without a band", () => {
     for (const m of DERVISH_POC.materials.filter((each) => each.tone === "team")) {
       expect(m.material).toBe("cloth");
-      expect(MATERIALS[m.material].dark).toBeGreaterThanOrEqual(0.7);
       expect(MATERIALS[m.material].highlight).toBeNull();
+    }
+  });
+
+  it("draws no team surface under TEAM_DARK, occluded or not", () => {
+    const team = { material: "cloth", tone: "team", shade: 0.88 } as const;
+    for (const normal of ["flat", "cylinder", "dome"] as const) {
+      const stops = shade({ normal, occlusion: 1, floor: floorOf(team) }, MATERIALS.cloth);
+      expect(Math.min(...stops.map((s) => s.lightness)) * team.shade).toBeGreaterThanOrEqual(
+        TEAM_DARK - 1e-4,
+      );
+    }
+    expect(floorOf({ material: "cloth", tone: "cloth" })).toBe(0);
+  });
+
+  it("draws every PoC team surface at TEAM_DARK or lighter, in every view and pose", () => {
+    for (const view of POC_VIEWS) {
+      for (const pose of POC_POSES) {
+        const groups = assemble(DERVISH_POC, view, pose);
+        const shadows = shadowsOf(groups);
+        groups.forEach((group, g) => {
+          group.shapes.forEach((shape, s) => {
+            if (shape.fill?.tone !== "team") {
+              return;
+            }
+            const shadowed = shadows[g]?.[s];
+            // No ink cast lies over a team surface: nothing would floor it.
+            expect(shadowed?.casts).toEqual([]);
+            const stops = shade(
+              {
+                normal: shape.normal,
+                occlusion: shadowed?.occlusion ?? 0,
+                floor: floorOf(shape.fill),
+              },
+              MATERIALS[shape.fill.material],
+            );
+            const darkest = Math.min(...stops.map((each) => each.lightness));
+            expect(darkest * (shape.fill.shade ?? 1)).toBeGreaterThanOrEqual(TEAM_DARK - 1e-4);
+          });
+        });
+      }
     }
   });
 
@@ -118,7 +150,7 @@ describe("shadowsOf (#4914)", () => {
       {
         id,
         path: discPath(x, 1, 0.3),
-        fill: { material: "cloth", tone: "team" },
+        fill: { material: "cloth", tone: "cloth" },
         depth: 0,
         normal: "dome",
       },
@@ -140,12 +172,14 @@ describe("shadowsOf (#4914)", () => {
     expect(under?.[0]).toEqual({ occlusion: 0, casts: [] });
   });
 
-  it("shades the PoC's torso under its hood and arms", () => {
+  it("shades the PoC's sleeve under what is drawn over it, never its team robe", () => {
     const groups = assemble(DERVISH_POC, "front", "stand");
     const shadows = shadowsOf(groups);
+    const arm = groups.findIndex((g) => g.id === "arm-l");
+    expect(arm).toBeGreaterThan(-1);
+    expect(shadows[arm]?.[0]?.casts.length).toBeGreaterThan(0);
+    expect(shadows[arm]?.[0]?.occlusion).toBeGreaterThan(0);
     const torso = groups.findIndex((g) => g.id === "torso");
-    expect(torso).toBeGreaterThan(-1);
-    expect(shadows[torso]?.[0]?.casts.length).toBeGreaterThan(0);
-    expect(shadows[torso]?.[0]?.occlusion).toBeGreaterThan(0);
+    expect(shadows[torso]?.[0]).toEqual({ occlusion: 0, casts: [] });
   });
 });

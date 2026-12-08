@@ -11,7 +11,7 @@
  * draw order: that is the order, not a distance.
  */
 import type { Bounds } from "../vector/path.js";
-import { LIGHT_AZIMUTH_DEG, type NormalHint } from "./geometry.js";
+import { LIGHT_AZIMUTH_DEG, type MaterialRef, type NormalHint } from "./geometry.js";
 import type { MaterialShading } from "./materials/library.js";
 
 /** Towards the light on screen, in character units (y up): 315° is the upper left. */
@@ -36,10 +36,24 @@ export interface ShadedShape {
   readonly normal: NormalHint;
   /** 0..1: how much of it lies under components drawn over it. */
   readonly occlusion: number;
+  /** The least lightness any stop takes (`floorOf`); 0 for no floor. */
+  readonly floor: number;
 }
 
 /** The darkest a fully occluded surface gets: a crease is darker, never another hue. */
 export const OCCLUSION_FLOOR = 0.8;
+/**
+ * The darkest a team surface is drawn, tone and stop together
+ * (materials.md, "The team slot"): darker, an ally blue passes for a
+ * foe's shadow.
+ */
+export const TEAM_DARK = 0.7;
+
+/** The floor of a fill's stops: a team fill's `TEAM_DARK` over its own shade, else none. */
+export function floorOf(fill: MaterialRef): number {
+  return fill.tone === "team" ? TEAM_DARK / (fill.shade ?? 1) : 0;
+}
+
 /** How many stops a curved surface's run is sampled at. */
 export const STOPS = 16;
 /** A rim is this much of the shape's radius wide, and never under this many px. */
@@ -67,7 +81,8 @@ function along(material: MaterialShading, t: number): number {
  * The stops of a shape's gradient along the light, lit contour first.
  * A cylinder's run is a line across it, a dome's the distance from its
  * point nearest the light; a flat panel takes the run's middle, one
- * stop. Occlusion darkens it down to `OCCLUSION_FLOOR`, unless it glows.
+ * stop. Occlusion darkens it down to `OCCLUSION_FLOOR`, unless it glows;
+ * no stop goes under the shape's `floor`.
  */
 export function shade(shape: ShadedShape, material: MaterialShading): ColourStop[] {
   const occluded =
@@ -76,7 +91,7 @@ export function shade(shape: ShadedShape, material: MaterialShading): ColourStop
       : 1 - (1 - OCCLUSION_FLOOR) * Math.max(0, Math.min(1, shape.occlusion));
   const at = (t: number): ColourStop => ({
     offset: t,
-    lightness: round(along(material, t) * occluded),
+    lightness: round(Math.max(shape.floor, along(material, t) * occluded)),
   });
   // A material the light does not change (`flat`) is its plain tone.
   if (material.lit === 1 && material.dark === 1 && material.highlight === null) {

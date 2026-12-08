@@ -11,7 +11,7 @@ import {
   POC_POSES,
   POC_VIEWS,
 } from "./poc-dervish.js";
-import { POC_FRAME, pocEmissive, pocPose, pocView } from "./poc-frames.js";
+import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
 import { GLOW, drawCharacter, tint, type VectorContext } from "./vector-render.js";
 
 /** A canvas that writes down every call a vector figure makes, and draws nothing. */
@@ -128,7 +128,7 @@ function render(groups: readonly ShapeGroup[], scale: number, shadow = false): R
     groups,
     TONES,
     { feetX: 0, feetY: 0, scale, frame: { x: -1000, y: -1000, width: 2000, height: 2000 } },
-    { shadow, emissive: null },
+    shadow,
   );
   return recorder;
 }
@@ -277,25 +277,6 @@ describe("pocView and pocPose", () => {
     const clip = calls.indexOf("clip");
     expect(clip).toBeGreaterThan(-1);
     expect(clip).toBeLessThan(calls.findIndex((call) => call.startsWith(`stroke ${String(halo)}`)));
-  });
-
-  it("breathes the magic across the two breath frames, and nowhere else", () => {
-    expect(pocEmissive("breath-a")).toBe(0.45);
-    expect(pocEmissive("breath-b")).toBe(0.9);
-    expect(pocEmissive("cast")).toBeNull();
-    expect(pocEmissive("contact-a")).toBeNull();
-    const at = (emissive: number | null): string[] => {
-      const recorder = new Recorder();
-      drawCharacter(
-        recorder,
-        assemble(DERVISH_POC, "front", "cast"),
-        TONES,
-        { feetX: 0, feetY: 0, scale: 21, frame: { x: -100, y: -100, width: 200, height: 200 } },
-        { shadow: false, emissive },
-      );
-      return recorder.calls;
-    };
-    expect(at(pocEmissive("breath-b"))).not.toEqual(at(pocEmissive("breath-a")));
   });
 });
 

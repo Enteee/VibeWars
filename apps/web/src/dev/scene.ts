@@ -635,7 +635,7 @@ function bakePocDervish(scene: ArenaScene): void {
         scale: STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
         frame: { x, y: 0, width: POC_FRAME.width, height: POC_FRAME.height },
       },
-      { shadow: false, emissive: null },
+      false,
     );
     texture.add(`${view}/${pose}/${team}`, 0, x, 0, POC_FRAME.width, POC_FRAME.height);
   });

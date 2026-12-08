@@ -62,8 +62,15 @@ function area(b: Bounds): number {
 /**
  * Every shape's shadows, by group and shape, in the draw list's order.
  * Only surfaces cast and take them; a group casts on the groups drawn
- * before it, never on its own shapes. Occlusion is the share of a
- * shape's bounds the casters' bounds cover, at most 1.
+ * before it, never on its own shapes. A team surface takes none: an ink
+ * shadow on it would take the team tone under `TEAM_DARK` (materials.md,
+ * "The team slot"). Occlusion is the share of a shape's bounds the
+ * casters' bounds cover, summed and at most 1.
+ *
+ * A first cut, not the spec's rule: the spec casts only from what is
+ * later in the layer order *and nearer in depth*; this casts from every
+ * later group whatever its depth, and judges overlap by bounds, not by
+ * the paths themselves.
  */
 export function shadowsOf(groups: readonly ShapeGroup[], light: Light = LIGHT): ShapeShadows[][] {
   const solids = groups.map((g) =>
@@ -75,7 +82,11 @@ export function shadowsOf(groups: readonly ShapeGroup[], light: Light = LIGHT): 
   );
   return groups.map((group, index) =>
     group.shapes.map((shape) => {
-      if (shape.fill === undefined || !isSurface(shape.fill.material)) {
+      if (
+        shape.fill === undefined ||
+        !isSurface(shape.fill.material) ||
+        shape.fill.tone === "team"
+      ) {
         return { occlusion: 0, casts: [] };
       }
       const bounds = pathBounds(shape.path);
