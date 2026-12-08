@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { distanceToOutline, insidePolygon, type Box, type Point } from "../../vector/path.js";
 import { restingBox } from "../components/component.js";
-import { boulderProp } from "../components/nature.js";
+import { boulderProp, groundRoots } from "../components/nature.js";
 import { interpretMap, type EnvironmentScene } from "./map-interpretation.js";
 import { allowed, anchorsNear, FIGHT_MARGIN, siteOf, stands } from "./placement.js";
 import { SCATTER, scatterCell, scattering, type CellScatter } from "./scatter.js";
@@ -94,5 +94,26 @@ describe("placement", () => {
     }
     expect(away).toBeGreaterThan(0);
     expect(outside).toBeGreaterThan(0);
+  });
+});
+
+describe("standing props (#4933)", () => {
+  it("lets no scattered detail lie on a crate or a trunk", () => {
+    const scene = jungle();
+    const site = siteOf(scene, []);
+    const roots = SCATTER.jungle.find(({ component }) => component === groundRoots);
+    if (roots === undefined) {
+      throw new Error("the jungle scatters no roots");
+    }
+    const standing = scene.decor.filter(
+      ({ kind, layer }) => (kind === "crates" || kind === "tree") && layer === scene.ground,
+    );
+    expect(standing.length).toBeGreaterThan(0);
+    for (const { at, kind, scale } of standing) {
+      const foot = (kind === "tree" ? 24 : 26) * scale;
+      expect(allowed(at, roots, groundRoots, site)).toBe(false);
+      expect(allowed({ x: at.x + foot * 0.9, y: at.y }, roots, groundRoots, site)).toBe(false);
+      expect(allowed({ x: at.x, y: at.y - foot * 0.9 }, roots, groundRoots, site)).toBe(false);
+    }
   });
 });

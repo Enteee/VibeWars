@@ -270,7 +270,7 @@ function roundCrown(
     out,
     fill(
       blobPath({ x: centre.x, y: centre.y + r * 0.15 }, r * 1.15, r * 0.95, random, 9, 0.12),
-      SHARED.plantDark,
+      darker(SHARED.plantDark, 0.25),
     ),
   );
   for (const lobe of lobes) {
@@ -278,17 +278,13 @@ function roundCrown(
     const lit = facing(light, lobe.dx, lobe.dy) > 0.2;
     const body = blobPath(at, lobe.rx * r, lobe.ry * r, random, 8, 0.14);
     put(out, stroke(body, SHARED.ink, INK_WIDTH, INK_ALPHA));
-    put(out, fill(body, lit ? SHARED.plantLit : SHARED.plant));
+    put(out, fill(body, lit ? SHARED.plant : SHARED.plantDark));
   }
   const cap = {
     x: centre.x + light.toLight.x * r * 0.35,
     y: centre.y + light.toLight.y * r * 0.35 - r * 0.1,
   };
-  put(
-    out,
-    fill(blobPath(cap, r * 0.45, r * 0.3, random, 7, 0.2), lighter(SHARED.plantLit, 0.18), 0.8),
-    "detail",
-  );
+  put(out, fill(blobPath(cap, r * 0.45, r * 0.3, random, 7, 0.2), SHARED.plantLit, 0.9), "detail");
   for (let i = 0; i < 9; i += 1) {
     const angle = random() * Math.PI * 2;
     const d = r * between(random, 0.2, 0.85);
