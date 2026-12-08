@@ -328,7 +328,7 @@ let lastCost = /** @type {MapCost | undefined} */ (undefined);
  * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
  * which a page under `?frametiming` reports.
  *
- * @typedef {{ composeMs: number, textureBytes: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number }} EnvironmentCost
+ * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number }} EnvironmentCost
  * @typedef {{ renderer: "legacy" | "env2", textureBytes: number, env2?: EnvironmentCost }} MapCost
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<MapCost | undefined>}
@@ -767,7 +767,7 @@ function env2Report(still, walked, flat) {
   const failures = [];
   console.log();
   console.log(
-    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB | screens | compose ms | first view ms | load frame ms | tiles baked |",
+    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB (env2: peak) | screens | compose ms | first view ms | load frame ms | tiles baked |",
   );
   console.log("|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
@@ -779,7 +779,10 @@ function env2Report(still, walked, flat) {
         return undefined;
       }
       const costs = [standing.cost, walking.cost];
-      const bytes = Math.max(...costs.map((cost) => cost?.textureBytes ?? 0));
+      // env2's peak, not its end: the walk zooms in and back out, and a closer zoom's tiles are dropped by the end.
+      const bytes = Math.max(
+        ...costs.map((cost) => cost?.env2?.peakTextureBytes ?? cost?.textureBytes ?? 0),
+      );
       // The load as the still page drew it: the walked page's camera never lets its tiles settle.
       const env2 = standing.cost?.env2;
       console.log(

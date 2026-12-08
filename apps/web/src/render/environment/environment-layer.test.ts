@@ -148,6 +148,22 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
+    const { scene } = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    settle(layer, corner);
+    const before = layer.cost().textureBytes;
+    let frames = 0;
+    do {
+      layer.update(corner, 4, 1, 0, true);
+      frames += 1;
+    } while (layer.baking() && frames < 1000);
+    settle(layer, corner);
+    const { textureBytes, peakTextureBytes } = layer.cost();
+    expect(textureBytes).toBeLessThanOrEqual(before);
+    expect(peakTextureBytes).toBeGreaterThan(textureBytes);
+  });
+
   it("frees every texture on destroy", () => {
     const { scene, live, images } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);

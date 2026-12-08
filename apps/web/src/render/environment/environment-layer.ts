@@ -110,6 +110,8 @@ export interface EnvironmentCost {
   readonly composeMs: number;
   /** The live tile and motion textures, w × h × 4. */
   readonly textureBytes: number;
+  /** The most `textureBytes` has been, at the end of a bake or a frame's looks. */
+  readonly peakTextureBytes: number;
   /** Tiles baked since the layer was made. */
   readonly tilesBaked: number;
   /** From the map's load until no tile in view waited to bake, ms; `undefined` until then. */
@@ -222,6 +224,7 @@ export class EnvironmentLayer {
     return {
       composeMs: this.composeMs,
       textureBytes: drawn?.textureBytes ?? 0,
+      peakTextureBytes: drawn?.peakTextureBytes ?? 0,
       tilesBaked: drawn?.tilesBaked ?? 0,
       firstViewMs: drawn?.firstViewMs,
       loadFrameMs: Math.max(this.loadFrameMs, drawn?.loadFrameMs ?? 0),
@@ -295,6 +298,7 @@ class TileLayer {
   private pending = true;
   private tint = 0xffffff;
   private bytes = 0;
+  private peakBytes = 0;
   private tilesBaked = 0;
   private firstViewMs: number | undefined;
   private loadFrameMs = 0;
@@ -352,6 +356,7 @@ class TileLayer {
   public cost(): Omit<EnvironmentCost, "composeMs"> {
     return {
       textureBytes: this.bytes + this.motion.textureBytes(),
+      peakTextureBytes: this.peakBytes,
       tilesBaked: this.tilesBaked,
       firstViewMs: this.firstViewMs,
       loadFrameMs: this.loadFrameMs,
@@ -434,6 +439,7 @@ class TileLayer {
       reducedMotion,
       started + this.budget,
     );
+    this.peakBytes = Math.max(this.peakBytes, this.bytes + this.motion.textureBytes());
     this.pending = pending || moving;
     if (this.firstViewMs === undefined) {
       const now = performance.now();
@@ -611,6 +617,7 @@ class TileLayer {
     }
     const bytes = width * height * 4;
     this.bytes += bytes;
+    this.peakBytes = Math.max(this.peakBytes, this.bytes + this.motion.textureBytes());
     this.tilesBaked += 1;
     return { index, image, bytes, seen: this.frame };
   }
