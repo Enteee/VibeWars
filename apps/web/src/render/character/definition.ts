@@ -9,6 +9,7 @@
  * moves anchors and transforms components; the geometry never changes.
  */
 import type { WorldPoint } from "../camera.js";
+import type { CapeState } from "../sprite-stack.js";
 import type { PathCommand } from "../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "./anchors.js";
 import { mirrorAnchor } from "./anchors.js";
@@ -98,6 +99,15 @@ export interface CharacterPoseDefinition {
   readonly transforms?: Readonly<Record<string, PoseTransform>>;
 }
 
+/**
+ * What a cape state (#4312) does to the cape, over the pose: transforms
+ * per component id, as a pose's. A state a character does not define
+ * moves nothing: a figure without a cape has none.
+ */
+export type CapeStateDefinitions = Readonly<
+  Partial<Record<CapeState, Readonly<Record<string, PoseTransform>>>>
+>;
+
 /** A drawn direction: the body turned `heading` degrees (see `turned`). */
 export interface DirectionDefinition {
   readonly id: string;
@@ -114,6 +124,7 @@ export interface CharacterDefinition {
   /** The body's anchors, every parent before its children. */
   readonly attachments: readonly AttachmentDefinition[];
   readonly poses: readonly CharacterPoseDefinition[];
+  readonly capeStates?: CapeStateDefinitions;
   readonly directions: readonly DirectionDefinition[];
   readonly palette: CharacterPalette;
   /** Back to front; `DEFAULT_LAYER_ORDER` when absent. */
@@ -258,6 +269,12 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
     for (const [id, transform] of Object.entries(pose.transforms ?? {})) {
       if (!componentIds.has(id)) fail(`pose "${pose.id}" transforms unknown component "${id}"`);
       checkTransform(`pose "${pose.id}" on "${id}"`, transform);
+    }
+  }
+  for (const [state, transforms] of Object.entries(definition.capeStates ?? {})) {
+    for (const [id, transform] of Object.entries(transforms)) {
+      if (!componentIds.has(id)) fail(`cape state "${state}" transforms unknown component "${id}"`);
+      checkTransform(`cape state "${state}" on "${id}"`, transform);
     }
   }
   return definition;
