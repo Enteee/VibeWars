@@ -49,6 +49,12 @@
  *   BENCH_PROFILE=<mapId> record a CPU profile of that map's walk to
  *                      `bench-<mapId>.cpuprofile` and print its 15
  *                      functions of most self time (#3499). Off in CI.
+ *   BENCH_RENDERER=env2 each map measured twice, still and walked: by the
+ *                      legacy renderer, then by Map Rendering 2.0
+ *                      (`?renderer=env2`, #4932). A last table sets env2's
+ *                      p95 ratios, texture bytes and load frames beside
+ *                      legacy's, and exit 1 when one is over `ENV2_CEILINGS`.
+ *                      Default `legacy`: each map once, as it is drawn.
  *
  * The crowd case, on its own (`--crowd`), as no gate judges it: the
  * bench scene `creature-crowd` (`apps/web/src/dev/diagram-scenes.ts`),
@@ -77,8 +83,9 @@ import { chromium } from "@playwright/test";
 import { UNHOSTED_MAPS } from "../ci/perf-plan.mjs";
 import { serveClient } from "../lib/serve-client.mjs";
 
-import { BENCH_CEILINGS } from "./ceilings.mjs";
+import { BENCH_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
+  env2Verdict,
   exitCode,
   flatBaseline,
   median,
@@ -144,6 +151,13 @@ const MAX_FOLLOW_RATIO =
   process.env.BENCH_MAX_FOLLOW_RATIO === undefined
     ? undefined
     : Number(process.env.BENCH_MAX_FOLLOW_RATIO);
+const RENDERER = process.env.BENCH_RENDERER ?? "legacy";
+if (RENDERER !== "legacy" && RENDERER !== "env2") {
+  throw new Error(`BENCH_RENDERER is legacy or env2, not `);
+}
+/** The renderers each map is drawn by: env2 beside the legacy one it is judged against (#4932). */
+/** @type {readonly ("legacy" | "env2")[]} */
+const RENDERERS = RENDERER === "env2" ? ["legacy", "env2"] : ["legacy"];
 const { values: options } = parseArgs({
   options: {
     url: { type: "string" },
@@ -303,6 +317,35 @@ function takePasses(page) {
 
 /** The passes of the latest still window, which `measure` leaves for its caller. */
 let lastPasses = /** @type {Record<string, number>} */ ({});
+/** The map cost of the latest still window, under BENCH_RENDERER=env2: `measure` leaves it too. */
+let lastCost = /** @type {MapCost | undefined} */ (undefined);
+
+/**
+ * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
+ * which a page under `?frametiming` reports.
+ *
+ * @typedef {{ composeMs: number, textureBytes: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number }} EnvironmentCost
+ * @typedef {{ renderer: "legacy" | "env2", textureBytes: number, env2?: EnvironmentCost }} MapCost
+ * @param {import("@playwright/test").Page} page
+ * @returns {Promise<MapCost | undefined>}
+ */
+function mapCost(page) {
+  return page.evaluate(() => {
+    /** @type {unknown} */
+    const shown = Reflect.get(window, "__frameTiming");
+    const stats = /** @type {{ map?: () => MapCost } | undefined} */ (shown);
+    return stats?.map?.();
+  });
+}
+
+/**
+ * The query a page of `renderer` opens with: under BENCH_RENDERER=env2
+ * every page measures itself, so each reports its map's cost.
+ *
+ * @param {"legacy" | "env2"} renderer
+ */
+const pageQuery = (renderer) =>
+  `${FULL_LIGHTING}${RENDERER === "env2" ? "&frametiming" : ""}${renderer === "env2" ? "&renderer=env2" : ""}`;
 
 /**
  * Frame times on `mapId`'s menu background, in ms, sorted.
@@ -332,6 +375,7 @@ async function measure(page, mapId, seconds) {
   await takePasses(page);
   const frames = await frameTimes(page, seconds);
   lastPasses = await takePasses(page);
+  lastCost = RENDERER === "env2" ? await mapCost(page) : undefined;
   return frames;
 }
 
@@ -670,6 +714,63 @@ async function crowd(page, query) {
   return { frames, update, render };
 }
 
+/**
+ * One map's still or walked row, drawn by one renderer.
+ *
+ * @typedef {{ map: string, renderer: "legacy" | "env2", p95: number, cost: MapCost | undefined }} DrawnRow
+ */
+
+/**
+ * BENCH_RENDERER=env2's table (#4932): each map's legacy and env2 runs
+ * side by side, judged against `ENV2_CEILINGS` once the flat baseline
+ * held still.
+ *
+ * @param {(DrawnRow & { base: number })[]} still the still rows, each with its calibration's p50
+ * @param {DrawnRow[]} walked the follow rows
+ * @param {number | undefined} flat the flat baseline's walked p50
+ * @returns {string[]} why env2 fails, none when it passes
+ */
+function env2Report(still, walked, flat) {
+  /** @type {string[]} */
+  const failures = [];
+  console.log();
+  console.log(
+    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB | compose ms | first view ms | load frame ms | tiles baked |",
+  );
+  console.log("|---|---|---|---|---|---|---|---|---|");
+  for (const mapId of new Set(still.map(({ map }) => map))) {
+    /** @type {(renderer: "legacy" | "env2") => import("./verdict.mjs").RendererRun | undefined} */
+    const run = (renderer) => {
+      const standing = still.find((row) => row.map === mapId && row.renderer === renderer);
+      const walking = walked.find((row) => row.map === mapId && row.renderer === renderer);
+      if (standing === undefined || walking === undefined) {
+        return undefined;
+      }
+      const costs = [standing.cost, walking.cost];
+      const env2 = walking.cost?.env2;
+      console.log(
+        `| ${mapId} | ${renderer} | ${(standing.p95 / standing.base).toFixed(2)} | ${flat === undefined ? "-" : (walking.p95 / flat).toFixed(2)} | ${(Math.max(...costs.map((cost) => cost?.textureBytes ?? 0)) / 2 ** 20).toFixed(1)} | ${env2?.composeMs.toFixed(0) ?? "-"} | ${env2?.firstViewMs?.toFixed(0) ?? "-"} | ${env2?.loadFrameMs.toFixed(1) ?? "-"} | ${env2 === undefined ? "-" : String(env2.tilesBaked)} |`,
+      );
+      if (renderer === "env2" && costs.some((cost) => cost?.env2 === undefined)) {
+        failures.push(`${mapId}: env2 was asked for and never drew the map`);
+      }
+      return {
+        mapId,
+        stillRatio: standing.p95 / standing.base,
+        followRatio: flat === undefined ? Number.NaN : walking.p95 / flat,
+        textureBytes: Math.max(...costs.map((cost) => cost?.textureBytes ?? 0)),
+        loadFrameMs: Math.max(...costs.map((cost) => cost?.env2?.loadFrameMs ?? 0)),
+      };
+    };
+    const legacy = run("legacy");
+    const env2 = run("env2");
+    if (legacy !== undefined && env2 !== undefined && flat !== undefined) {
+      failures.push(...env2Verdict(legacy, env2, ENV2_CEILINGS));
+    }
+  }
+  return failures;
+}
+
 const served = options.url === undefined ? await serve() : undefined;
 const url = options.url ?? served?.url ?? "";
 const executablePath = process.env.VIBEWARS_CHROMIUM;
@@ -686,10 +787,14 @@ try {
   });
   const viewport = { width: 1280, height: 720 };
   /** One map on a page of its own, which is collected and closed before the next calibration. */
-  const mapWindow = async (/** @type {string} */ mapId, /** @type {number} */ seconds) => {
+  const mapWindow = async (
+    /** @type {string} */ mapId,
+    /** @type {number} */ seconds,
+    /** @type {"legacy" | "env2"} */ renderer = "legacy",
+  ) => {
     const page = await browser.newPage({ viewport });
     try {
-      await page.goto(`${url}${FULL_LIGHTING}`);
+      await page.goto(`${url}${pageQuery(renderer)}`);
       return await measure(page, mapId, seconds);
     } finally {
       const session = await page.context().newCDPSession(page);
@@ -761,23 +866,30 @@ try {
     const stillStart = Date.now();
     const windows = [await calibrationWindow()];
     const rows = [];
-    for (const mapId of noisy ? [] : mapIds) {
+    for (const [mapId, renderer] of (noisy ? [] : mapIds).flatMap((id) =>
+      RENDERERS.map((drawn) => /** @type {const} */ ([id, drawn])),
+    )) {
+      const label = renderer === "env2" ? `${mapId} (env2)` : mapId;
       // A bracket the runner moved under is measured again, with the window that
       // closed it opening the next one: a few seconds, not a rerun (#3503).
       for (let attempt = 1; ; attempt++) {
         const before = windows.at(-1) ?? NaN;
-        const frames = await mapWindow(mapId, SECONDS);
+        const frames = await mapWindow(mapId, SECONDS, renderer);
         const passes = lastPasses;
+        const cost = lastCost;
         const after = await calibrationWindow();
         windows.push(after);
         const spread = Math.abs(before - after) / ((before + after) / 2);
         if (spread > MAX_CALIBRATION_SPREAD && attempt <= MAX_REMEASURES) {
-          console.log(`re-measure ${mapId} (spread ${(spread * 100).toFixed(0)} %)`);
+          console.log(`re-measure ${label} (spread ${(spread * 100).toFixed(0)} %)`);
           continue;
         }
         rows.push({
           passes,
-          mapId,
+          mapId: label,
+          map: mapId,
+          renderer,
+          cost,
           frames: frames.length,
           p50: percentile(frames, 50),
           p95: percentile(frames, 95),
@@ -790,22 +902,29 @@ try {
     timed("still", stillStart);
     const followStart = Date.now();
     /**
-     * One walked follow of `mapId`.
+     * One walked follow of `mapId`, drawn by `renderer`.
      *
      * @param {string} mapId
+     * @param {"legacy" | "env2"} [renderer]
      */
-    const followRow = async (mapId) => {
+    const followRow = async (mapId, renderer = "legacy") => {
       const match = await browser.newPage({ viewport });
       try {
-        await match.goto(`${url}${FULL_LIGHTING}&frametiming`);
+        await match.goto(
+          `${url}${FULL_LIGHTING}&frametiming${renderer === "env2" ? "&renderer=env2" : ""}`,
+        );
         const run = await follow(match, mapId);
+        const cost = RENDERER === "env2" ? await mapCost(match) : undefined;
         /** @type {(times: number[]) => number} */
         const sum = (times) => times.reduce((total, time) => total + time, 0);
         /** @type {(times: number[]) => number[]} */
         const sorted = (times) => [...times].sort((a, b) => a - b);
         const mean = sum(run.snapshots) / run.snapshots.length;
         return {
-          mapId: `${mapId} (follow)`,
+          mapId: `${mapId}${renderer === "env2" ? " (env2)" : ""} (follow)`,
+          map: mapId,
+          renderer,
+          cost,
           frames: run.frames.length,
           p50: percentile(run.frames, 50),
           p95: percentile(run.frames, 95),
@@ -835,7 +954,9 @@ try {
     if (!noisy) {
       flats.push(await followRow(FLAT_BASELINE));
       for (const mapId of maps) {
-        followed.push(await followRow(mapId));
+        for (const renderer of RENDERERS) {
+          followed.push(await followRow(mapId, renderer));
+        }
       }
       flats.push(await followRow(FLAT_BASELINE));
       while (
@@ -939,6 +1060,16 @@ try {
     if (flats.length > 0)
       console.log(`flat samples: ${flatSamples.map((p50) => p50.toFixed(1)).join(", ")} ms`);
     printPasses("passes (follow)", flat === undefined ? followed : [flat, ...followed]);
+    if (RENDERER === "env2") {
+      for (const failure of env2Report(
+        rows.map((row, i) => ({ ...row, base: verdicts[i]?.base ?? Number.NaN })),
+        followed,
+        flat?.p50,
+      )) {
+        console.error(failure);
+        failed = true;
+      }
+    }
   }
 } finally {
   await browser?.close();
