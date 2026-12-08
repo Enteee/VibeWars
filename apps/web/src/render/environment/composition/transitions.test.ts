@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { boxesMeet, boxOfPoints, insidePolygon, type Point } from "../../vector/path.js";
 import type { MaterialId } from "../materials/library.js";
+import { envLight } from "../lighting/light.js";
 import { TRANSITION_RULES } from "../materials/transitions.js";
 import {
   interpretMap,
@@ -72,7 +73,7 @@ function scene(
     height: 1000,
     ground: 1,
     outline,
-    shadowPerHeight: { x: 0, y: 0 },
+    light: envLight(undefined),
     floors: [
       {
         id: "ground",

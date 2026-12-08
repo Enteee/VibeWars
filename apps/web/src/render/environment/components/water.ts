@@ -27,6 +27,7 @@ import {
   type Random,
 } from "../../vector/path.js";
 import type { WaterRegion } from "../composition/map-interpretation.js";
+import { awayFromLight, type EnvLight } from "../lighting/light.js";
 import { defineComponent, LIFE_SIZE, UPRIGHT } from "./component.js";
 import { SHARED } from "../materials/library.js";
 import { boulder, reeds } from "./nature.js";
@@ -42,7 +43,7 @@ const BANDS: readonly { readonly from: number; readonly tone: number }[] = [
 ];
 
 /** Draws `water`, lifted to its layer. */
-function water(out: Placed[], body: WaterRegion, random: Random): void {
+function water(out: Placed[], body: WaterRegion, random: Random, light: EnvLight): void {
   const outline = body.outline.map(({ x, y }) => ({ x, y: y - body.lift }));
   const shore = smoothPath(outline, true);
   const lap = mixTone(SHARED.wet, SHARED.shallow, 0.35);
@@ -80,6 +81,7 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
         between(random, 1.2, 2.6),
         random,
         0x5a5c52,
+        light,
       );
     }
   });
@@ -112,7 +114,9 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
     }
     const r = between(random, 7, 14);
     const stone = { x: at.x + (random() - 0.5) * 6, y: at.y + (random() - 0.5) * 6 };
-    boulder(out, stone, r, random, r * 0.8);
+    // Its rings in the water lie on the side away from the light, where its shade falls.
+    const [near, far] = [awayFromLight(light, 2.8), awayFromLight(light, 4.2)];
+    boulder(out, stone, r, random, light, r * 0.8);
     put(
       out,
       clip(shore, [
@@ -140,10 +144,20 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
       out,
       clip(shore, [
         placed(
-          stroke(ellipsePath(stone.x + 2, stone.y + 2, r * 1.5, r * 1.1), SHARED.ripple, 0.9, 0.45),
+          stroke(
+            ellipsePath(stone.x + near.dx, stone.y + near.dy, r * 1.5, r * 1.1),
+            SHARED.ripple,
+            0.9,
+            0.45,
+          ),
         ),
         placed(
-          stroke(ellipsePath(stone.x + 3, stone.y + 3, r * 2, r * 1.45), SHARED.ripple, 0.8, 0.28),
+          stroke(
+            ellipsePath(stone.x + far.dx, stone.y + far.dy, r * 2, r * 1.45),
+            SHARED.ripple,
+            0.8,
+            0.28,
+          ),
         ),
       ]),
     );
@@ -159,7 +173,7 @@ function water(out: Placed[], body: WaterRegion, random: Random): void {
       x: at.x + ((at.x - centre.x) / away) * between(random, 10, 18),
       y: at.y + ((at.y - centre.y) / away) * between(random, 10, 18),
     };
-    reeds(out, bank, between(random, 0.8, 1.15), random);
+    reeds(out, bank, between(random, 0.8, 1.15), random, light);
   });
 }
 
@@ -192,7 +206,7 @@ export const pool = defineComponent<WaterRegion>({
   rotation: UPRIGHT,
   scale: LIFE_SIZE,
   layers: ["floor"],
-  build: (built, body, _variant, random) => {
-    water(built.floor, body, random);
+  build: (built, body, _variant, random, light) => {
+    water(built.floor, body, random, light);
   },
 });

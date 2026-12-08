@@ -17,6 +17,7 @@ import {
   polygonPath,
   path,
   polylinePath,
+  signedArea,
   slabPoints,
   translatePath,
   type Box,
@@ -28,11 +29,12 @@ import { crack, pebble } from "./details.js";
 import { SHARED } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
+import { awayFromLight, contactShadowOffset, facing, type EnvLight } from "../lighting/light.js";
 
 /**
  * A raised plane's edge light (research.md rule 3): the shape, then inside
- * it a copy of its outline pushed south-east drawn lit, so its north-west
- * edge lights up, and one pushed north-west drawn dark.
+ * it a copy of its outline pushed away from `light` drawn lit, so its
+ * edge facing the light lights up, and one pushed towards it drawn dark.
  */
 export function shaded(
   out: Placed[],
@@ -41,21 +43,85 @@ export function shaded(
   lit: number,
   dark: number,
   width: number,
+  light: EnvLight,
   inner: readonly Placed[] = [],
 ): void {
+  const { dx, dy } = awayFromLight(light, width * Math.SQRT2);
   put(out, fill(path, tone));
   put(
     out,
     clip(path, [
       ...inner,
-      placed(stroke(translatePath(path, width, width), lit, width * 2, 1, false)),
-      placed(stroke(translatePath(path, -width, -width), dark, width * 2, 1, false)),
+      placed(stroke(translatePath(path, dx, dy), lit, width * 2, 1, false)),
+      placed(stroke(translatePath(path, -dx, -dy), dark, width * 2, 1, false)),
     ]),
   );
 }
 
-/** A grass tuft: four to six tapered blades from one root, the sunward ones lit. */
-export function tuft(out: Placed[], at: Point, r: number, random: Random): void {
+/**
+ * The darkening along a foot from `a` to `b` on the floor in front of it,
+ * whose outward normal is `normal` (§8.3 contact shadows): a soft band
+ * `reach` deep, deeper and darker the further the face turns from `light`,
+ * leaning the way every contact shadow falls.
+ */
+export function footShade(
+  out: Placed[],
+  a: Point,
+  b: Point,
+  normal: Point,
+  light: EnvLight,
+  reach: number,
+): void {
+  const away = Math.max(0, -facing(light, normal.x, normal.y));
+  const lean = contactShadowOffset(light, reach);
+  const depth = reach * (1 + away);
+  const band = (k: number): Path => {
+    const [dx, dy] = [(normal.x * depth + lean.dx) * k, (normal.y * depth + lean.dy) * k];
+    return polygonPath([a, b, { x: b.x + dx, y: b.y + dy }, { x: a.x + dx, y: a.y + dy }]);
+  };
+  put(out, fill(band(1), SHARED.shadow, 0.18 + 0.16 * away));
+  put(out, fill(band(0.45), SHARED.shadow, 0.12 + 0.1 * away));
+}
+
+/**
+ * The darkening on the ground just outside a pit's `hole` (§8.3): a soft band
+ * `reach` deep all round the rim, and the same band again pushed away from
+ * `light`, so the south-east rim's band is the wider. Clipped to outside the
+ * hole: what is inside it is the level below, and its tone stays with that.
+ */
+export function pitRim(
+  out: Placed[],
+  hole: readonly Point[],
+  light: EnvLight,
+  reach: number,
+): void {
+  const { left, top, right, bottom } = boxOfPoints(hole);
+  const margin = reach * 4;
+  const frame = [
+    { x: left - margin, y: top - margin },
+    { x: right + margin, y: top - margin },
+    { x: right + margin, y: bottom + margin },
+    { x: left - margin, y: bottom + margin },
+  ];
+  // Wound against the frame, so the nonzero clip keeps only the ring between them.
+  const rim = signedArea(hole) * signedArea(frame) > 0 ? [...hole].reverse() : hole;
+  const { dx, dy } = awayFromLight(light, reach);
+  const edge = polygonPath(hole);
+  put(
+    out,
+    clip(
+      [...polygonPath(frame), ...polygonPath(rim)],
+      [
+        placed(stroke(edge, SHARED.shadow, reach * 2, 0.16)),
+        placed(stroke(translatePath(edge, dx, dy), SHARED.shadow, reach * 2, 0.16)),
+        placed(stroke(edge, SHARED.shadow, reach, 0.12)),
+      ],
+    ),
+  );
+}
+
+/** A grass tuft: four to six tapered blades from one root, those within 45° of the light lit. */
+export function tuft(out: Placed[], at: Point, r: number, random: Random, light: EnvLight): void {
   const n = 4 + Math.floor(random() * 3);
   for (let i = 0; i < n; i += 1) {
     const a = -Math.PI / 2 + (i / (n - 1) - 0.5) * 1.9 + (random() - 0.5) * 0.3;
@@ -69,7 +135,7 @@ export function tuft(out: Placed[], at: Point, r: number, random: Random): void 
       out,
       stroke(
         path().move(at.x, at.y).quad(bend.x, bend.y, tip.x, tip.y).done(),
-        a < -Math.PI / 2 ? SHARED.plantLit : SHARED.plant,
+        facing(light, Math.cos(a), Math.sin(a)) > Math.SQRT1_2 ? SHARED.plantLit : SHARED.plant,
         1.1,
       ),
       "fine",
@@ -172,6 +238,7 @@ export function rippleFloor(
   outline: readonly Point[],
   material: Material,
   random: Random,
+  light: EnvLight,
 ): void {
   const outlinePath = polygonPath(outline);
   const box = boxOfPoints(outline);
@@ -179,6 +246,7 @@ export function rippleFloor(
   const centre = { x: box.left + w / 2, y: box.top + h / 2 };
   const s = material.detailScale;
   const inner: Placed[] = [];
+  const edgeLit = awayFromLight(light, material.edge.width * Math.SQRT2);
   material.secondary.forEach((tone, i) => {
     const k = 1 - i / material.secondary.length;
     put(inner, fill(blobPath(centre, (w / 2) * k, (h / 2) * k, random, 10, 0.2), tone));
@@ -207,7 +275,7 @@ export function rippleFloor(
   put(
     out,
     stroke(
-      translatePath(outlinePath, material.edge.width, material.edge.width),
+      translatePath(outlinePath, edgeLit.dx, edgeLit.dy),
       lighter(material.base, material.edge.lit),
       material.edge.width,
       0.6,
@@ -244,8 +312,8 @@ function slabsOver(box: Box, random: Random, scale: number): readonly Slab[] {
 
 /**
  * A slab floor inside `outline` (research.md element 1): slabs in four
- * shades and one warm in eight, each mottled, lit north-west and dark
- * south-east so it reads as a plate; cracks, chipped corners, specks,
+ * shades and one warm in eight, each mottled, lit towards the light and dark
+ * away from it so it reads as a plate; cracks, chipped corners, specks,
  * moss in the shaded seams, and, when `missing`, one slab gone to the
  * bed, each as often and as large as its material says. A slab the
  * outline cuts is clipped to it; the rest are not.
@@ -256,6 +324,7 @@ export function slabFloor(
   material: Material,
   random: Random,
   missing: boolean,
+  light: EnvLight,
 ): void {
   const { edge, wear, lighting, roughness, detailScale: scale } = material;
   const outlinePath = polygonPath(outline);
@@ -263,6 +332,8 @@ export function slabFloor(
   const slabs = slabsOver(boxOfPoints(outline), random, material.detailScale);
   const gone = missing ? Math.floor(slabs.length * 0.55) : -1;
   const warm = mixTone(material.base, SHARED.earthLit, 0.35);
+  // Its sheen catches only the slab edges facing the light.
+  const [litTop, litLeft] = [facing(light, 0, -1) > 0, facing(light, -1, 0) > 0];
   slabs.forEach((slab, index) => {
     const corners = [
       { x: slab.x, y: slab.y },
@@ -287,9 +358,10 @@ export function slabFloor(
           between(random, 1.6, 3.2),
           random,
           SHARED.rockTop,
+          light,
         );
       }
-      tuft(drawn, { x: slab.x + slab.w * 0.6, y: slab.y + slab.h * 0.5 }, 5, random);
+      tuft(drawn, { x: slab.x + slab.w * 0.6, y: slab.y + slab.h * 0.5 }, 5, random, light);
     } else {
       const tone =
         random() < wear.warm
@@ -318,6 +390,7 @@ export function slabFloor(
         lighter(tone, edge.lit),
         darker(tone, edge.shade),
         edge.width,
+        light,
         mottle,
       );
       if (random() < wear.cracks) {
@@ -329,6 +402,7 @@ export function slabFloor(
           random,
           darker(tone, 0.48),
           lighter(tone, 0.3),
+          light,
         );
       }
       if (random() < wear.chips) {
@@ -347,13 +421,23 @@ export function slabFloor(
           fill(polygonPath([at, turned(r, 0), turned(-r * 0.3 + r, r * 0.8)]), material.seam),
         );
       }
-      for (let k = 0; k < (wear.specks * slab.w * slab.h) / (500 * scale * scale); k += 1) {
+      // As many as its material has on a band 3 units in from those edges.
+      for (let k = 0; k < (wear.specks * 3 * (slab.w + slab.h)) / (500 * scale * scale); k += 1) {
+        const along = random() < 0.5;
         put(
           drawn,
           fill(
             ellipsePath(
-              slab.x + 3 + random() * (slab.w - 6),
-              slab.y + 3 + random() * (slab.h - 6),
+              along
+                ? slab.x + 3 + random() * (slab.w - 6)
+                : litLeft
+                  ? slab.x + 2.5
+                  : slab.x + slab.w - 2.5,
+              along
+                ? litTop
+                  ? slab.y + 2.5
+                  : slab.y + slab.h - 2.5
+                : slab.y + 3 + random() * (slab.h - 6),
               1.3 * scale,
               0.8 * scale,
             ),
@@ -405,6 +489,7 @@ export function dirtFloor(
   outline: readonly Point[],
   material: Material,
   random: Random,
+  light: EnvLight,
 ): void {
   const edge = polygonPath(outline);
   const box = boxOfPoints(outline);
@@ -451,7 +536,7 @@ export function dirtFloor(
     if (random() > 0.9 - near * 1.4) {
       continue;
     }
-    tuft(add, at, between(random, 3.5, 6.5), random);
+    tuft(add, at, between(random, 3.5, 6.5), random, light);
   }
   for (let i = 0; i < (w * h) / 2200; i += 1) {
     const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
@@ -461,6 +546,7 @@ export function dirtFloor(
       between(random, 1.4, 3.2),
       random,
       random() < 0.5 ? SHARED.rockTop : material.highlight,
+      light,
     );
   }
   out.push(...add);

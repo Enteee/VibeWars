@@ -27,6 +27,7 @@ import { MATERIALS, SHARED, type MaterialId } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
 import type { TransitionRule } from "../materials/transitions.js";
+import type { EnvLight } from "../lighting/light.js";
 
 /** `material` laid inside `outline`; `missing` takes a slab or two out of a slab floor. */
 export function surface(
@@ -35,28 +36,29 @@ export function surface(
   material: Material,
   random: Random,
   missing: boolean,
+  light: EnvLight,
 ): void {
   switch (material.pattern) {
     case "slabs":
-      slabFloor(out, outline, material, random, missing);
+      slabFloor(out, outline, material, random, missing, light);
       return;
     case "fieldstone": {
       const path = polygonPath(outline);
       put(out, fill(path, material.seam));
-      put(out, clip(path, fieldstone(outline, material.base, material.seam, 10, random)));
+      put(out, clip(path, fieldstone(outline, material.base, material.seam, 10, random, light)));
       return;
     }
     case "logs":
-      timberTop(out, outline, material, random);
+      timberTop(out, outline, material, random, light);
       return;
     case "trodden":
-      dirtFloor(out, outline, material, random);
+      dirtFloor(out, outline, material, random, light);
       return;
     case "patches":
       patchFloor(out, outline, material, random);
       return;
     case "ripples":
-      rippleFloor(out, outline, material, random);
+      rippleFloor(out, outline, material, random, light);
       return;
   }
 }
@@ -94,7 +96,12 @@ function slabTone(hard: TransitionRule["hard"]): number {
  * point on the boundary to the band's far edge there, so a band squeezed
  * thin by its neighbours draws thin.
  */
-function transitionEdge(out: Placed[], band: TransitionBand, random: Random): void {
+function transitionEdge(
+  out: Placed[],
+  band: TransitionBand,
+  random: Random,
+  light: EnvLight,
+): void {
   const { rule, boundary } = band;
   const soft = MATERIALS[rule.soft];
   const tone = hardTone(rule.hard);
@@ -198,6 +205,7 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
           lighter(stone, 0.25),
           darker(stone, 0.4),
           1,
+          light,
         );
       };
       const bites = Array.from({ length: many(0.8) }, () => Math.floor(random() * across.length));
@@ -254,6 +262,7 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
           SHARED.rockTop,
           darker(soft.base, 0.35),
           0.9,
+          light,
         );
       }
       break;
@@ -292,6 +301,7 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
           random,
           darker(soft.base, 0.5),
           tone,
+          light,
         );
       }
       break;
@@ -315,22 +325,22 @@ function transitionEdge(out: Placed[], band: TransitionBand, random: Random): vo
       const at = out_(k, between(random, 0.15, 0.85));
       switch (kind) {
         case "tuft":
-          tuft(out, at, between(random, 3.5, 6.5), random);
+          tuft(out, at, between(random, 3.5, 6.5), random, light);
           break;
         case "pebble":
-          pebble(out, at, between(random, 1.4, 3.2), random, stone);
+          pebble(out, at, between(random, 1.4, 3.2), random, stone, light);
           break;
         case "moss":
-          mossPatch(out, at, between(random, 0.3, 0.55), random);
+          mossPatch(out, at, between(random, 0.3, 0.55), random, light);
           break;
         case "rubble":
-          rubble(out, at, between(random, 0.7, 1.1), random, stone);
+          rubble(out, at, between(random, 0.7, 1.1), random, stone, light);
           break;
         case "fern":
-          fern(out, at, between(random, 7, 10), random);
+          fern(out, at, between(random, 7, 10), random, light);
           break;
         case "reeds":
-          reeds(out, at, between(random, 0.7, 1), random);
+          reeds(out, at, between(random, 0.7, 1), random, light);
           break;
       }
     }
@@ -344,7 +354,7 @@ export interface PavingSpec {
 
 const floorComponent = <Spec>(
   id: string,
-  build: (out: Placed[], spec: Spec, random: Random) => void,
+  build: (out: Placed[], spec: Spec, random: Random, light: EnvLight) => void,
 ): Component<Spec> =>
   defineComponent<Spec>({
     id,
@@ -356,20 +366,23 @@ const floorComponent = <Spec>(
     rotation: UPRIGHT,
     scale: LIFE_SIZE,
     layers: ["floor"],
-    build: (built, spec, _variant, random) => {
-      build(built.floor, spec, random);
+    build: (built, spec, _variant, random, light) => {
+      build(built.floor, spec, random, light);
     },
   });
 
 /** Paving: laid as its material is, a slab or two missing. */
-export const paving = floorComponent<PavingSpec>("paving", (out, { outline, material }, random) => {
-  surface(out, outline, MATERIALS[material], random, true);
-});
+export const paving = floorComponent<PavingSpec>(
+  "paving",
+  (out, { outline, material }, random, light) => {
+    surface(out, outline, MATERIALS[material], random, true, light);
+  },
+);
 
 /** A transition band (#4928): where a soft floor meets something hard. */
 export const transitionBorder = floorComponent<TransitionBand>(
   "transition",
-  (out, band, random) => {
-    transitionEdge(out, band, random);
+  (out, band, random, light) => {
+    transitionEdge(out, band, random, light);
   },
 );

@@ -3,9 +3,9 @@ import { describe, expect, it } from "vitest";
 import type { Placed } from "../../vector/display-list.js";
 import { seededRandom } from "../../vector/path.js";
 import { type Stair, stairShape } from "../composition/map-interpretation.js";
+import { envLight, facedTone, facing } from "../lighting/light.js";
 import { flightOutline, stairs, steppedCheek } from "./elevation.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
-import { darker } from "../materials/tones.js";
 
 /**
  * A flight the way `interpretMap` lays one, through the same `stairShape`:
@@ -45,7 +45,7 @@ const reach = (list: readonly Placed[]) => ({
 /** The flight as the component builds it: everything on its side plane. */
 const draw = (f: Stair, seed = "stair:test"): Placed[] => {
   const built = { floor: [], side: [], top: [] };
-  stairs.build(built, f, "stairs", seededRandom(seed));
+  stairs.build(built, f, "stairs", seededRandom(seed), envLight(undefined));
   expect(built.floor).toHaveLength(0);
   expect(built.top).toHaveLength(0);
   return built.side;
@@ -58,7 +58,11 @@ const flatten = (list: readonly Placed[]): Placed[] =>
 const fillsOf = (list: readonly Placed[], colour: number): Placed[] =>
   flatten(list).filter((p) => p.paint.kind === "fill" && p.paint.colour === colour);
 
-const RISER = darker(MATERIALS["stair-stone"].face, 0.35);
+const RISER = facedTone(
+  MATERIALS["stair-stone"].face,
+  MATERIALS["stair-stone"],
+  facing(envLight(undefined), 0, 1),
+);
 
 describe("the stairs component", () => {
   it("is deterministic for a seed", () => {
@@ -113,10 +117,11 @@ describe("the stairs component", () => {
   });
 
   it("draws a riser under every tread but the foot's, climbing north only", () => {
-    const north = flight("n", 6);
+    // Without the side: its cheek faces south too, so it shares the risers' tone.
+    const north = flight("n", 6, false);
     expect(fillsOf(draw(north), RISER)).toHaveLength(north.treads.length - 1);
     for (const uphill of ["s", "e", "w"] as const) {
-      expect(fillsOf(draw(flight(uphill, 6)), RISER)).toHaveLength(0);
+      expect(fillsOf(draw(flight(uphill, 6, false)), RISER)).toHaveLength(0);
     }
   });
 
