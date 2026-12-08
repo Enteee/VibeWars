@@ -1296,6 +1296,9 @@ const MOTIONS: Readonly<Record<Exclude<PocPoseId, "lying">, Motion>> = {
 /** How high the lying body's middle is off the ground: it lies on its back, not in it. */
 const LYING_LIFT = 0.35;
 
+/** The view whose art the lying body draws in every view: on its back, its front faces up. */
+const LYING_DRAWN: PocViewId = "h000";
+
 /** Where the cape's hem moves to in each of the stacker's cape states (#4312), in the body's frame. */
 const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
   hang: { x: 0, y: 0, z: 0 },
@@ -1330,21 +1333,28 @@ function roll(p: WorldPoint, pivot: WorldPoint, deg: number, side: number): Worl
   });
 }
 
-/** Knocked down: the body on its back, its head where its back was. */
-function fallen(p: WorldPoint): WorldPoint {
-  return { x: p.x, y: -p.z, z: p.y + LYING_LIFT };
+/**
+ * Knocked down in `view` (#5013): the body on its back, its head where
+ * its back was, then turned about the ground under its waist so that it
+ * lies across the screen with its head on the left. Lying along its own
+ * back, it would point into the screen in the front view and, squashed,
+ * still stand head over feet there.
+ */
+function fallen(p: WorldPoint, view: PocViewId): WorldPoint {
+  const down = { x: p.x, y: -p.z, z: p.y + LYING_LIFT };
+  const waist = rest("waist");
+  const pivot = { x: waist.x, y: -waist.z, z: 0 };
+  // The head lies along the body's back, -y: turning the body by the
+  // view's heading less a quarter turn carries the back to screen-left.
+  return plus(pivot, turned(minus(down, pivot), 90 - pocHeading(view)));
 }
 
 /** Where every anchor of the body is in a pose: the joints turned, children with them. */
-function posedBody(id: PocPoseId): ReadonlyMap<AnchorId, WorldPoint> {
+function posedBody(id: Exclude<PocPoseId, "lying">): ReadonlyMap<AnchorId, WorldPoint> {
   const at = new Map(REST);
   const move = (root: AnchorId, f: (p: WorldPoint) => WorldPoint): void => {
     for (const [anchor, p] of at) if (under(anchor, root)) at.set(anchor, f(p));
   };
-  if (id === "lying") {
-    for (const [anchor, p] of at) at.set(anchor, fallen(p));
-    return at;
-  }
   const m = MOTIONS[id];
   // Children first, each about its joint at rest: the arm swings, then the body leans it.
   for (const [side, swing, sign] of [
@@ -1362,6 +1372,11 @@ function posedBody(id: PocPoseId): ReadonlyMap<AnchorId, WorldPoint> {
   move("foot-l", (p) => plus(p, { x: 0, y: m.step, z: 0 }));
   move("foot-r", (p) => plus(p, { x: 0, y: -m.step, z: 0 }));
   return at;
+}
+
+/** Where every anchor of the knocked-down body is in `view`. */
+function lyingBody(view: PocViewId): ReadonlyMap<AnchorId, WorldPoint> {
+  return new Map([...REST].map(([anchor, p]) => [anchor, fallen(p, view)]));
 }
 
 /** The pose's own offset for each anchor: where it went, less what its parent carried it. */
@@ -1382,18 +1397,19 @@ function onScreen(p: WorldPoint, view: PocViewId): Point {
 }
 
 /**
- * The transform that carries the segment `from`–`to` at rest onto where
- * the pose put it, on screen in `view`: stretched along its length,
- * never across, then turned. A part laid along it follows it, so a
- * sleeve ends where the hand went.
+ * The transform that carries the segment `from`–`to` at rest, as drawn
+ * in `drawn`, onto where the pose put it, on screen in `view`: stretched
+ * along its length, never across, then turned. A part laid along it
+ * follows it, so a sleeve ends where the hand went.
  */
 function follow(
+  drawn: PocViewId,
   view: PocViewId,
   [from, to]: readonly [WorldPoint, WorldPoint],
   [posedFrom, posedTo]: readonly [WorldPoint, WorldPoint],
 ): { readonly scale: Point; readonly rotate: number } {
-  const a = onScreen(from, view);
-  const b = onScreen(to, view);
+  const a = onScreen(from, drawn);
+  const b = onScreen(to, drawn);
   const v = { x: b.x - a.x, y: b.y - a.y };
   const pa = onScreen(posedFrom, view);
   const pb = onScreen(posedTo, view);
@@ -1433,10 +1449,16 @@ function perView(f: (view: PocViewId) => Omit<Transform, "mirror" | "directional
  * body.
  */
 function pose(id: PocPoseId): CharacterPoseDefinition {
-  const posed = posedBody(id);
-  const at = (anchor: AnchorId): WorldPoint => posed.get(anchor) ?? rest(anchor);
+  // Lying, the body lies across the screen, so where it lies is each view's own.
+  const bodies = new Map(
+    POC_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(id)]),
+  );
+  // Lying on its back, it shows the camera its front whichever way it lies (#5013).
+  const drawn = (view: PocViewId): PocViewId => (id === "lying" ? LYING_DRAWN : view);
+  const at = (view: PocViewId, anchor: AnchorId): WorldPoint =>
+    bodies.get(view)?.get(anchor) ?? rest(anchor);
   const along = (view: PocViewId, from: AnchorId, to: AnchorId) =>
-    follow(view, [rest(from), rest(to)], [at(from), at(to)]);
+    follow(drawn(view), view, [rest(from), rest(to)], [at(view, from), at(view, to)]);
   const m = id === "lying" ? STILL : MOTIONS[id];
   const { waistY } = DERVISH_MEASURE;
   const chest = (view: PocViewId): { scale: Point; rotate: number } => {
@@ -1446,16 +1468,30 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
     return { scale: { x: scale.x, y: scale.y * stretch }, rotate };
   };
   const ground = { x: 0, y: 0, z: 0 };
+  // Lying, the bell and the cape over it collapse along the body: no wider across it than the shoulders.
+  const collapse = id === "lying" ? DERVISH_MEASURE.shoulder / DERVISH_MEASURE.hem : 1;
   return {
     id,
-    anchors: offsets(posed),
+    ...(id === "lying" ? { drawnAs: LYING_DRAWN } : {}),
+    ...(id === "lying"
+      ? {
+          directionalAnchors: Object.fromEntries(
+            [...bodies].map(([view, body]) => [view, offsets(body)]),
+          ),
+        }
+      : { anchors: offsets(posedBody(id)) }),
     transforms: {
       robe:
         id === "lying"
           ? perView((view) => {
-              const lie = follow(view, [ground, rest("waist")], [fallen(ground), at("waist")]);
-              const to = onScreen(fallen(ground), view);
-              return { ...lie, translate: to };
+              const lie = follow(
+                LYING_DRAWN,
+                view,
+                [ground, rest("waist")],
+                [fallen(ground, view), at(view, "waist")],
+              );
+              const to = onScreen(fallen(ground, view), view);
+              return { ...lie, scale: { x: collapse, y: lie.scale.y }, translate: to };
             })
           : perView((view) => ({
               scale: { x: m.flare, y: 1 },
@@ -1466,21 +1502,29 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
       sash: perView(chest),
       // It hangs from the back: it leans with the body, but a breath does not stretch it,
       // and its hem sways with the legs. How it trails is its cape state's.
-      cape: perView((view) => ({
-        ...along(view, "waist", "neck"),
-        deform: { shear: m.sway * across(pocHeading(view), 0.6, -0.8, -0.6), top: 1.6 },
-      })),
+      cape: perView((view) => {
+        const { scale, rotate } = along(view, "waist", "neck");
+        return {
+          scale: { x: scale.x * collapse, y: scale.y },
+          rotate,
+          deform: { shear: m.sway * across(pocHeading(view), 0.6, -0.8, -0.6), top: 1.6 },
+        };
+      }),
       hood: perView((view) => along(view, "neck", "head-centre")),
       "hood-tail": perView((view) => along(view, "neck", "head-centre")),
       "arm-r": perView((view) => along(view, "shoulder-r", "hand-r")),
       "arm-l": perView((view) => along(view, "shoulder-l", "hand-l")),
-      // The wrist holds the scythe upright as the arm swings; lying, it falls with the arm.
-      scythe: perView((view) => ({
-        rotate:
-          id === "lying"
-            ? along(view, "shoulder-r", "hand-r").rotate
-            : across(pocHeading(view), -m.tilt, -m.tilt, m.tilt),
-      })),
+      // The wrist holds the scythe upright as the arm swings. Lying, it lies
+      // alongside the body on its far side, wherever the hand fell.
+      scythe: perView((view) => {
+        if (id !== "lying") return { rotate: across(pocHeading(view), -m.tilt, -m.tilt, m.tilt) };
+        const axis = onScreen(at(view, "waist"), view).y;
+        const off = onScreen(at(view, "hand-r"), view).y - axis;
+        return {
+          rotate: along(view, "waist", "neck").rotate + 180,
+          translate: { x: 0, y: Math.abs(off) - off },
+        };
+      }),
     },
   };
 }
