@@ -435,6 +435,13 @@ async function main(): Promise<void> {
     (typeof __VIBEWARS_BENCH_REFERENCE__ !== "undefined" && __VIBEWARS_BENCH_REFERENCE__)
   ) {
     const search = new URLSearchParams(window.location.search);
+    // `?renderer=legacy|env2` draws every map so, whatever ENV2_MAPS says
+    // (#4932, #4933): the map-shot tool's --compare and the bench's runs.
+    const renderer = search.get("renderer");
+    if (renderer === "legacy" || renderer === "env2") {
+      const { forceRenderer } = await import("./render/arena-scene.js");
+      forceRenderer(renderer);
+    }
     const wanted = search.get("scene");
     if (wanted !== null) {
       const { sceneNamed, showScene } = await import("./dev/scene.js");
@@ -454,7 +461,6 @@ async function main(): Promise<void> {
         requireElement("#viewport"),
         shotMap,
         combat === null ? undefined : Number(combat),
-        search.get("renderer") === "env2" ? "env2" : "legacy",
       );
       return;
     }
@@ -471,15 +477,6 @@ async function main(): Promise<void> {
       const looks = (search.get("looks") ?? "").split(",").filter((id) => id !== "");
       await showCharacterSheet(requireElement("#viewport"), sheetMap, looks);
       return;
-    }
-    // The render bench's env2 run (#4932): every map, menu fight and match
-    // alike, drawn by Map Rendering 2.0, its code loaded only when asked.
-    if (search.get("renderer") === "env2") {
-      const [{ drawMapsWith }, { mapEnvironment2 }] = await Promise.all([
-        import("./render/arena-scene.js"),
-        import("./render/environment/env2.js"),
-      ]);
-      drawMapsWith(mapEnvironment2);
     }
   }
   // Before anything mounts or waits.

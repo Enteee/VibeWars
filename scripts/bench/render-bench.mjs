@@ -54,7 +54,9 @@
  *                      (`?renderer=env2`, #4932). A last table sets env2's
  *                      p95 ratios, texture bytes and load frames beside
  *                      legacy's, and exit 1 when one is over `ENV2_CEILINGS`.
- *                      Default `legacy`: each map once, as it is drawn.
+ *                      Default `legacy`: each map once, by the legacy
+ *                      renderer (`?renderer=legacy`), even one in
+ *                      ENV2_MAPS (#4933).
  *
  * The crowd case, on its own (`--crowd`), as no gate judges it: the
  * bench scene `creature-crowd` (`apps/web/src/dev/diagram-scenes.ts`),
@@ -349,7 +351,7 @@ function mapCost(page) {
  * @param {"legacy" | "env2"} renderer
  */
 const pageQuery = (renderer) =>
-  `${FULL_LIGHTING}${RENDERER === "env2" ? "&frametiming" : ""}${renderer === "env2" ? "&renderer=env2" : ""}`;
+  `${FULL_LIGHTING}${RENDERER === "env2" ? "&frametiming" : ""}&renderer=${renderer}`;
 
 /** How long env2 may take to bake a map's first view on SwiftShader, ms. */
 const FIRST_VIEW_MS = 120_000;
@@ -362,7 +364,7 @@ const FIRST_VIEW_MS = 120_000;
  * @param {import("@playwright/test").Page} page
  */
 async function env2Drawn(page) {
-  if (!new URL(page.url()).searchParams.has("renderer")) {
+  if (new URL(page.url()).searchParams.get("renderer") !== "env2") {
     return;
   }
   await page.waitForFunction(
@@ -947,9 +949,7 @@ try {
     const followRow = async (mapId, renderer = "legacy") => {
       const match = await browser.newPage({ viewport: VIEWPORT });
       try {
-        await match.goto(
-          `${url}${FULL_LIGHTING}&frametiming${renderer === "env2" ? "&renderer=env2" : ""}`,
-        );
+        await match.goto(`${url}${FULL_LIGHTING}&frametiming&renderer=${renderer}`);
         const run = await follow(match, mapId);
         const cost = RENDERER === "env2" ? await mapCost(match) : undefined;
         /** @type {(times: number[]) => number} */

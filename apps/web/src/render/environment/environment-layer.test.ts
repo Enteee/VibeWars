@@ -148,6 +148,23 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("has its first view baked on the frame no tile in it is pending, not before (#4933)", () => {
+    const { scene } = fakeScene();
+    const layer = environment2(interpretMap(map), 20).layer(scene, world);
+    let frames = 0;
+    while (!layer.viewBaked() && frames < 1000) {
+      expect(layer.baking()).toBe(true);
+      layer.update(corner, 1, 1, 0, true);
+      frames += 1;
+    }
+    expect(frames).toBeGreaterThan(4);
+    expect(layer.baking()).toBe(false);
+    // A later view still pending does not hide the map again.
+    layer.update({ ...world, left: world.right - 640, top: world.bottom - 360 }, 1, 1, 0, true);
+    expect(layer.viewBaked()).toBe(true);
+    layer.destroy();
+  });
+
   it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
     const { scene } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);

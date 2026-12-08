@@ -57,7 +57,7 @@ import {
 } from "../render/sprite-stack.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { FOE_COLOUR, FRIEND_COLOUR } from "../render/colour-wheel.js";
-import type { ArenaScene } from "../render/arena-scene.js";
+import { rendererOf, type ArenaScene } from "../render/arena-scene.js";
 import { assemble } from "../render/character/assemble.js";
 import { DERVISH_POC, DERVISH_TONES, POC_VIEWS } from "../render/character/poc-dervish.js";
 import { POC_FRAME, pocView } from "../render/character/poc-frames.js";
@@ -473,14 +473,13 @@ const FRAME_MARGIN = 0.9;
  * objective within the closest camera's view, or played to the search's
  * end or the match's. Then it is played to `FIGHT_LEAD_TICKS` short of that tick at
  * once, a tick a frame up to it, where it stops: the same seed draws the
- * same frame. Without, nobody is on it. `renderer` draws the map: today's,
- * or Map Rendering 2.0's (#4925).
+ * same frame. Without, nobody is on it. The map is drawn by the renderer
+ * the game draws it with, or the one `?renderer=` forces (#4925, #4933).
  */
 export async function showMapShot(
   parent: HTMLElement,
   mapId: string,
   fightTick: number | undefined,
-  renderer: "legacy" | "env2",
 ): Promise<void> {
   const file = fileMap(mapId);
   const fight = fightTick !== undefined && file !== undefined;
@@ -493,7 +492,7 @@ export async function showMapShot(
     setup,
     fight,
   );
-  if (renderer === "env2") {
+  if (rendererOf(mapId) === "env2") {
     if (file === undefined) {
       throw new Error(`${seed}: no map ${mapId}`);
     }

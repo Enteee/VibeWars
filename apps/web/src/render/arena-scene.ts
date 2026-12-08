@@ -659,6 +659,7 @@ import {
 import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
 import type { Environment2 } from "./environment/env2.js";
+import { ENV2_MAPS } from "./environment/env2-maps.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
@@ -1089,11 +1090,13 @@ export class ArenaScene extends Phaser.Scene {
   /** What `mapGraphics` shows; `undefined` until it is first drawn. */
   private drawnMap: MapLayer | undefined;
   /**
-   * Map Rendering 2.0 (#4925), when the bench's `renderer=env2` asks for
-   * it: it draws the floors, water, walls, decks and stairs, and the props
-   * it has components for, instead of the legacy art.
+   * Map Rendering 2.0 (#4925), on a map `rendererOf` gives it (#4933): it
+   * draws the floors, water, walls, decks and stairs, and the props it has
+   * components for, instead of the legacy art.
    */
   private env2: Environment2 | undefined;
+  /** Counts the `loadGround`s, so a map left before its env2 loads never takes it. */
+  private groundLoads = 0;
   private environment: EnvironmentLayer | undefined;
   /** The camera's zoom at the last `drawMap`, to tell a settled zoom from an easing one (#3545). */
   private lastViewZoom: number | undefined;
@@ -1512,6 +1515,8 @@ export class ArenaScene extends Phaser.Scene {
   /** Whether the warmup in steps has started, and whether its map is made and the fight draws. */
   private warming = false;
   private warm = false;
+  /** Who waits for the map to be in view, let go by the update that has it. */
+  private inViewWaiters: (() => void)[] = [];
   /** Counts the warmups ended early: a step of one ended does nothing. */
   private warmupGeneration = 0;
   /** Resolves `warmedUp()`, once the first frame's work is done. */
@@ -1716,14 +1721,33 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
-   * frame, or with the legacy one when `env2` is undefined. The dev scene
-   * builds `env2`, so its code is loaded on demand.
+   * frame, or with the legacy one when `env2` is undefined. Its code is
+   * a chunk of its own, loaded on demand.
    */
   public setEnvironment(env2: Environment2 | undefined): void {
     this.environment?.destroy();
     this.environment = undefined;
     this.env2 = env2;
     this.drawnMap = undefined;
+  }
+
+  /**
+   * Whether the map's first view is on screen whole (#4933): at once for
+   * legacy, for env2 once every tile in it is baked. Until then the
+   * camera shows nothing, behind the loading or countdown screen, so no
+   * tile pops in.
+   */
+  public mapInView(): boolean {
+    return this.env2 === undefined || this.environment?.viewBaked() === true;
+  }
+
+  /** Resolves on the update that has the map in view, or at once if it is. */
+  private untilMapInView(): Promise<void> {
+    return this.mapInView()
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+          this.inViewWaiters.push(resolve);
+        });
   }
 
   /**
@@ -1795,13 +1819,18 @@ export class ArenaScene extends Phaser.Scene {
    * how long the worker took on the floor, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
-    // A map env2 has no material for is drawn by legacy, not by the
-    // previous map's composition.
-    if (environmentOf !== undefined) {
-      this.setEnvironment(environmentOf(request.mapId));
-    }
+    // The previous map's composition is never drawn on this one.
+    this.setEnvironment(undefined);
+    const load = ++this.groundLoads;
     this.zoneBakes = new Map();
+    // Its env2 loads while the floor bakes; a map left by then never takes it.
+    const environment = environmentFor(request.mapId).then((env2) => {
+      if (load === this.groundLoads) {
+        this.setEnvironment(env2);
+      }
+    });
     const bake = await bakeGroundOffThread.floor(request);
+    await environment;
     this.ground = groundTextures(this.textures, bake);
     // Its zones' materials take a second on a map of lava (#4311): baked
     // next, they never hold the first frame up. A zone has no ground until
@@ -2164,7 +2193,14 @@ export class ArenaScene extends Phaser.Scene {
         this.reducedMotion,
       );
     }
-    if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT) {
+    const inView = this.mapInView();
+    this.cameras.main.setVisible(inView);
+    if (inView) {
+      for (const waiter of this.inViewWaiters.splice(0)) {
+        waiter();
+      }
+    }
+    if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT && inView) {
       this.markWarmedUp();
     }
     // Only what the camera shows is tessellated (#3240): the map cut once in
@@ -5955,6 +5991,7 @@ export class ArenaScene extends Phaser.Scene {
         }
         return this.rosterDone;
       })
+      .then(() => this.untilMapInView())
       .then(() => {
         if (generation === this.warmupGeneration) {
           this.markWarmedUp();
@@ -9026,16 +9063,34 @@ type GroundPatch = GroundQuad | Phaser.GameObjects.TileSprite;
 /** The map's ground, baked off the main thread in one worker for the session (#4309). */
 const bakeGroundOffThread = groundBaker();
 
-/**
- * Each map's Map Rendering 2.0 (#4932), when a dev or bench page asks for
- * `?renderer=env2`: main.ts sets it, from the code it loads on demand, and
- * `loadGround` draws every map it loads with it.
- */
-let environmentOf: ((mapId: string) => Environment2 | undefined) | undefined;
+export type MapRenderer = "legacy" | "env2";
 
-/** Draws every map loaded from now on with the env2 `of` gives it (#4932). */
-export function drawMapsWith(of: (mapId: string) => Environment2 | undefined): void {
-  environmentOf = of;
+/**
+ * The renderer a dev or bench page's `?renderer=` forces on every map
+ * (#4932, #4933), so `--compare` draws any map both ways.
+ */
+let forcedRenderer: MapRenderer | undefined;
+
+/** Draws every map loaded from now on with `renderer`, whatever ENV2_MAPS says; `undefined` lets it say. */
+export function forceRenderer(renderer: MapRenderer | undefined): void {
+  forcedRenderer = renderer;
+}
+
+/** Which renderer draws map `mapId` (#4933): the one place it is decided. */
+export function rendererOf(mapId: string): MapRenderer {
+  return forcedRenderer ?? (ENV2_MAPS.has(mapId) ? "env2" : "legacy");
+}
+
+/**
+ * Map `mapId`'s env2, its code loaded only for a map env2 draws; none for
+ * a map legacy draws, or one env2 has no material for yet.
+ */
+async function environmentFor(mapId: string): Promise<Environment2 | undefined> {
+  if (rendererOf(mapId) === "legacy") {
+    return undefined;
+  }
+  const { mapEnvironment2 } = await import("./environment/env2.js");
+  return mapEnvironment2(mapId);
 }
 
 interface GroundGrain {

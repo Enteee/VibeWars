@@ -1641,8 +1641,9 @@ export async function startMatchView(
     }
     viewport?.scene.setSnapshot(latestArena);
     // Phaser draws after each step, so by the second the match's first
-    // frame is on screen: the host's countdown waits for that (#3852).
-    if (sceneFrames < 2) {
+    // frame is on screen: the host's countdown waits for that (#3852),
+    // and on an env2 map for its first view's tiles (#4933).
+    if (sceneFrames < 2 && viewport?.scene.mapInView() !== false) {
       sceneFrames += 1;
       if (sceneFrames === 2) {
         seat?.sceneReady();

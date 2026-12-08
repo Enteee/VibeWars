@@ -1,0 +1,6 @@
+/**
+ * The maps Map Rendering 2.0 draws in play (#4933): the rollout list, read
+ * by the renderer alone. The simulation, the server and the map files
+ * never see it. Emptied and removed when the last map moves (#4934).
+ */
+export const ENV2_MAPS: ReadonlySet<string> = new Set(["jungle-ruins"]);
