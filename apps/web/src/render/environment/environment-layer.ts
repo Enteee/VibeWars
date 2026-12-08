@@ -2,7 +2,7 @@ import type Phaser from "phaser";
 
 import { renderOrder } from "../render-order.js";
 import { boxesMeet, type Box } from "../vector/path.js";
-import { paintBoxOf, type Placed } from "../vector/display-list.js";
+import { detailAt, paintBoxOf, type DetailLevel, type Placed } from "../vector/display-list.js";
 import {
   CELL,
   CELL_REACH,
@@ -109,13 +109,16 @@ interface BakedTile {
  * baked onto a canvas when the camera first nears it, at the scale the
  * camera wants, and shown as an image at its plane's depth. Planes the
  * scene's light map does not reach take the map's outdoor light as a
- * tint. Baked once per tile and scale: a still camera draws nothing new.
+ * tint. Baked once per tile, scale and detail level: a still camera
+ * draws nothing new. The scale follows zoom × pixel ratio, the level the
+ * zoom alone, so a sharper display draws the same marks sharper.
  */
 export class EnvironmentLayer {
   private readonly planes: readonly PlaneIndex[];
   private readonly tiles = new Map<string, BakedTile>();
   private readonly cells = new Map<string, readonly (readonly Placed[])[]>();
   private scale = 1;
+  private finest: DetailLevel = "form";
   private frame = 0;
   private pending = false;
   private tint = 0xffffff;
@@ -164,9 +167,11 @@ export class EnvironmentLayer {
   public update(view: Box, zoom: number, ratio: number): void {
     this.frame += 1;
     const scale = bakeScale(zoom, ratio);
-    if (scale !== this.scale) {
+    const finest = detailAt(zoom);
+    if (scale !== this.scale || finest !== this.finest) {
       this.dropTiles(() => true);
       this.scale = scale;
+      this.finest = finest;
     }
     const near: Box = {
       left: view.left - VIEW_MARGIN,
@@ -271,7 +276,7 @@ export class EnvironmentLayer {
     };
     for (const stratum of index.strata) {
       if (stratum.kind === "static") {
-        paintBoxOf(context, stratum.tiles.get(tileKey(tx, ty)) ?? [], box, scale);
+        paintBoxOf(context, stratum.tiles.get(tileKey(tx, ty)) ?? [], box, scale, this.finest);
         continue;
       }
       if (stratum.pass >= CELL_PASSES) {
@@ -289,7 +294,7 @@ export class EnvironmentLayer {
           ) {
             continue;
           }
-          paintBoxOf(context, this.cell(cx, cy)[stratum.pass] ?? [], box, scale);
+          paintBoxOf(context, this.cell(cx, cy)[stratum.pass] ?? [], box, scale, this.finest);
         }
       }
     }

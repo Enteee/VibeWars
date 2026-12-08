@@ -38,7 +38,7 @@ export type Paint =
       }[];
     }
   | {
-      /** `paints`, drawn only inside `path`; each only at a scale that draws its level. */
+      /** `paints`, drawn only inside `path`; each only in a bake that draws its level. */
       readonly kind: "clip";
       readonly path: Path;
       readonly paints: readonly Placed[];
@@ -100,18 +100,31 @@ export interface Placed {
 }
 
 /**
- * The coarsest bake, px per world unit, that still draws each level. On
- * a 1x display the wide camera bakes at 1 (forms only), the near one at
- * 1.25 (and details) and the close one at 1.75 (and fine marks).
+ * The widest camera, CSS px per world unit, that still draws each level.
+ * Readability follows the CSS zoom, not the display's pixel density, so
+ * a 2x screen draws the same marks as a 1x one (#4996). In a 720 px tall
+ * window the wide camera draws forms only, the near one details too and
+ * the close one fine marks as well.
  */
-export const DETAIL_SCALES: Readonly<Record<DetailLevel, number>> = {
+export const DETAIL_ZOOMS: Readonly<Record<DetailLevel, number>> = {
   form: 0,
-  detail: 1.25,
-  fine: 1.5,
+  detail: 1,
+  fine: 1.3,
 };
 
-/** Whether a bake at `scale` px per world unit draws `level`. */
-export const draws = (level: DetailLevel, scale: number): boolean => scale >= DETAIL_SCALES[level];
+const LEVEL_RANK: Readonly<Record<DetailLevel, number>> = { form: 0, detail: 1, fine: 2 };
+
+/** The finest level a camera at `zoom` CSS px per world unit draws. */
+export function detailAt(zoom: number): DetailLevel {
+  if (zoom >= DETAIL_ZOOMS.fine) {
+    return "fine";
+  }
+  return zoom >= DETAIL_ZOOMS.detail ? "detail" : "form";
+}
+
+/** Whether a bake that draws up to `finest` draws `level`. */
+export const draws = (level: DetailLevel, finest: DetailLevel): boolean =>
+  LEVEL_RANK[level] <= LEVEL_RANK[finest];
 
 export function placed(paint: Paint, level: DetailLevel = "form"): Placed {
   return { paint, box: paintBox(paint), level };
@@ -163,9 +176,13 @@ function trace(context: CanvasRenderingContext2D, path: Path): void {
 
 /**
  * Paints `paint` on `context`, which is already set to world units;
- * inside a clip, only the levels a bake at `scale` draws.
+ * inside a clip, only the levels up to `finest`.
  */
-export function paintOn(context: CanvasRenderingContext2D, paint: Paint, scale: number): void {
+export function paintOn(
+  context: CanvasRenderingContext2D,
+  paint: Paint,
+  finest: DetailLevel,
+): void {
   switch (paint.kind) {
     case "fill":
       trace(context, paint.path);
@@ -200,8 +217,8 @@ export function paintOn(context: CanvasRenderingContext2D, paint: Paint, scale: 
       trace(context, paint.path);
       context.clip();
       for (const inner of paint.paints) {
-        if (draws(inner.level, scale)) {
-          paintOn(context, inner.paint, scale);
+        if (draws(inner.level, finest)) {
+          paintOn(context, inner.paint, finest);
         }
       }
       context.restore();
@@ -211,19 +228,20 @@ export function paintOn(context: CanvasRenderingContext2D, paint: Paint, scale: 
 
 /**
  * Paints, in order, every paint of `list` that reaches `box`, onto a
- * canvas showing `box` at `scale` px per world unit.
+ * canvas showing `box` at `scale` px per world unit, levels up to `finest`.
  */
 export function paintBoxOf(
   context: CanvasRenderingContext2D,
   list: readonly Placed[],
   box: Box,
   scale: number,
+  finest: DetailLevel,
 ): void {
   context.save();
   context.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
   for (const { paint, box: reach, level } of list) {
-    if (draws(level, scale) && boxesMeet(reach, box)) {
-      paintOn(context, paint, scale);
+    if (draws(level, finest) && boxesMeet(reach, box)) {
+      paintOn(context, paint, finest);
     }
   }
   context.restore();
