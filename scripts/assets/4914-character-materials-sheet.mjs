@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /* eslint-disable @typescript-eslint/restrict-template-expressions -- an SVG generator: numbers go into strings everywhere. */
 // The Character 2.0 material swatch sheet (#4914, epic #4910 Phase 3), the
-// asset-designer's half of the card. The values here are the spec that
-// `character/materials/library.ts` copies; the sheet shows what they look
-// like under the game's light, at 3x and at game zoom, on a light and on a
-// dark floor, next to both team colours.
+// asset-designer's half of the card. The values are the game's own, read
+// from `character/materials/library.ts` (#5004); the sheet shows what they
+// look like under the game's light, at 3x and at game zoom, on a light and
+// on a dark floor, next to both team colours.
 //
 //   node scripts/assets/4914-character-materials-sheet.mjs           # docs/art/character-2/materials/swatches.png
 //   node scripts/assets/4914-character-materials-sheet.mjs --table   # the doc's tables, as markdown, on stdout
@@ -27,77 +27,16 @@ const { tint } =
 
 // ------------------------------------------------------------------ the spec
 
-/**
- * @typedef {object} Highlight
- * @property {number} at     where the specular band peaks along the light run, 0 lit contour .. 1 shadow contour
- * @property {number} width  the band's full width, as a fraction of the run
- * @property {number} gain   lightness added at the peak (a multiplier, so 0.5 = +50 %)
- */
-/**
- * @typedef {object} MaterialShading
- * @property {number} lit       lightness multiplier at the lit contour
- * @property {number} dark      lightness multiplier at the shadow contour
- * @property {Highlight | null} highlight
- * @property {number} rim       alpha of the `light` rim stroke inside the outline on the lit contour, 0 = none
- * @property {number} emissive  0..1, how much of the shade is ignored (flattened to the tone) and how strong the glow is
- */
-/** @typedef {"cloth" | "leather" | "metal" | "skin" | "wood" | "flat" | "gold" | "bone" | "magic"} MaterialKind */
+/** @typedef {import("../../apps/web/src/render/character/materials/library.ts").MaterialShading} MaterialShading */
+/** @typedef {import("../../apps/web/src/render/character/geometry.ts").MaterialKind} MaterialKind */
 
-/**
- * The values. Every number is a lightness multiplier in `tint`'s terms: below
- * 1 scales the channels, above 1 mixes toward white by k - 1.
- * @type {Readonly<Record<MaterialKind, MaterialShading>>}
- */
-export const MATERIALS = {
-  cloth: { lit: 1.14, dark: 0.78, highlight: null, rim: 0.1, emissive: 0 },
-  leather: {
-    lit: 1.12,
-    dark: 0.7,
-    highlight: { at: 0.2, width: 0.18, gain: 0.12 },
-    rim: 0.1,
-    emissive: 0,
-  },
-  metal: {
-    lit: 1.4,
-    dark: 0.55,
-    highlight: { at: 0.22, width: 0.16, gain: 0.5 },
-    rim: 0.3,
-    emissive: 0,
-  },
-  skin: {
-    lit: 1.1,
-    dark: 0.84,
-    highlight: { at: 0.32, width: 0.3, gain: 0.06 },
-    rim: 0.04,
-    emissive: 0,
-  },
-  wood: { lit: 1.1, dark: 0.72, highlight: null, rim: 0.08, emissive: 0 },
-  flat: { lit: 1, dark: 1, highlight: null, rim: 0, emissive: 0 },
-  gold: {
-    lit: 1.35,
-    dark: 0.62,
-    highlight: { at: 0.26, width: 0.2, gain: 0.45 },
-    rim: 0.35,
-    emissive: 0,
-  },
-  bone: {
-    lit: 1.12,
-    dark: 0.72,
-    highlight: { at: 0.3, width: 0.26, gain: 0.18 },
-    rim: 0.2,
-    emissive: 0,
-  },
-  magic: {
-    lit: 1.2,
-    dark: 0.9,
-    highlight: { at: 0.5, width: 0.5, gain: 0.25 },
-    rim: 0.4,
-    emissive: 0.7,
-  },
-};
-
-/** Magic's pulse: `emissive` on the two breath frames (`poc-frames.ts`), no extra frames. */
-export const MAGIC_PULSE = { "breath-a": 0.45, "breath-b": 0.9 };
+// The values are the game's, read from its library so the doc and the sheet
+// cannot drift from what is drawn (#5004). `lightness` and `shade` below are
+// the reference maths `lighting.ts` reproduces (`along` there is not exported).
+const { MATERIALS } =
+  /** @type {typeof import("../../apps/web/src/render/character/materials/library.ts")} */ (
+    await import("../../apps/web/src/render/character/materials/library.ts")
+  );
 
 /** The reference tone each material is shown in: the PoC Dervish's where one exists (`DERVISH_TONES`). */
 /** @type {Readonly<Record<MaterialKind, { tone: string; hex: string }>>} */
@@ -157,24 +96,22 @@ export function lightness(m, t) {
  * of its shading and sits at the plain tone there.
  * @param {MaterialShading} m
  * @param {number} t
- * @param {number} [emissive]
  */
-export function shade(m, t, emissive = m.emissive) {
+export function shade(m, t) {
   const k = lightness(m, t);
-  return k + (1 - k) * emissive;
+  return k + (1 - k) * m.emissive;
 }
 
 /**
  * Gradient stops for a material in a tone, as `{offset, colour}`.
  * @param {MaterialShading} m
  * @param {string} tone
- * @param {number} [emissive]
  */
-function stops(m, tone, emissive = m.emissive) {
+function stops(m, tone) {
   const N = 16;
   return Array.from({ length: N + 1 }, (_, i) => {
     const t = i / N;
-    return { offset: t, colour: tint(tone, shade(m, t, emissive)) };
+    return { offset: t, colour: tint(tone, shade(m, t)) };
   });
 }
 
@@ -262,15 +199,14 @@ let ids = 0;
  * @param {number} r
  * @param {number} outlinePx
  * @param {string[]} defs
- * @param {{ emissive?: number }} [opt]
  */
-function dome(m, tone, cx, cy, r, outlinePx, defs, opt = {}) {
-  const emissive = opt.emissive ?? m.emissive;
+function dome(m, tone, cx, cy, r, outlinePx, defs) {
+  const { emissive } = m;
   const id = `g${ids++}`;
   const fx = 0.5 + 0.32 * LIGHT.x;
   const fy = 0.5 + 0.32 * LIGHT.y;
   defs.push(
-    `<radialGradient id="${id}" cx="${fx}" cy="${fy}" r="0.78">${stops(m, tone, emissive)
+    `<radialGradient id="${id}" cx="${fx}" cy="${fy}" r="0.78">${stops(m, tone)
       .map((s) => `<stop offset="${s.offset}" stop-color="${s.colour}"/>`)
       .join("")}</radialGradient>`,
   );
@@ -437,20 +373,19 @@ function sheet(out) {
     label(
       left - 6,
       teamTop - 6,
-      "team slot: ally, foe cloth · metal, gold, bone, magic (a, b pulse)",
+      "team slot: ally, foe cloth · metal, gold, bone, magic",
       "start",
       9,
     ),
   );
-  /** @type {Array<{ m: MaterialShading; tone: string; emissive?: number }>} */
+  /** @type {Array<{ m: MaterialShading; tone: string }>} */
   const teamRow = [
     { m: MATERIALS.cloth, tone: TEAM.ally },
     { m: MATERIALS.cloth, tone: TEAM.foe },
     { m: MATERIALS.metal, tone: SWATCH.metal.hex },
     { m: MATERIALS.gold, tone: SWATCH.gold.hex },
     { m: MATERIALS.bone, tone: SWATCH.bone.hex },
-    { m: MATERIALS.magic, tone: SWATCH.magic.hex, emissive: MAGIC_PULSE["breath-a"] },
-    { m: MATERIALS.magic, tone: SWATCH.magic.hex, emissive: MAGIC_PULSE["breath-b"] },
+    { m: MATERIALS.magic, tone: SWATCH.magic.hex },
   ];
   for (const [j, floor] of [FLOOR.light, FLOOR.dark].entries()) {
     const y = teamTop + 44 * j;
@@ -460,7 +395,7 @@ function sheet(out) {
     for (const [i, s] of teamRow.entries()) {
       const cx = left + 40 + i * 60;
       const r = DOME_R * GAME_PX;
-      body.push(dome(s.m, s.tone, cx, y + 22, r, (2 / 1.5) * 0.5, defs, { emissive: s.emissive }));
+      body.push(dome(s.m, s.tone, cx, y + 22, r, (2 / 1.5) * 0.5, defs));
     }
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs>${defs.join("")}</defs>${body.join("")}</svg>`;
