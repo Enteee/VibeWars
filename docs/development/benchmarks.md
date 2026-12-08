@@ -390,6 +390,9 @@ so 256. frozen-crossing is the memory outlier: its open ice paints most
 tiles, so little is trimmed. First view is long because SwiftShader
 rasterises the bake on the CPU; it is information, not gated.
 
+`MOTION_BUDGET` (150 moving elements animated a frame) is kept: with it,
+env2's follow p95 is under legacy's on all three maps.
+
 ## The hosted perf bench
 
 `.github/workflows/perf-bench.yml` (#3368) runs the render bench and the

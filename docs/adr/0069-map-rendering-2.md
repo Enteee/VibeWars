@@ -103,6 +103,17 @@ high-quality components beats a large library of mediocre ones.
 - **Bake tiles of 128 or 512 px** (#4932). 128 loads slowest; 512
   holds up to 10.3 screens of texture and spends 87 ms in one load
   frame. Tiles are 256 px.
+- **Keep env2's art in cached Phaser `Graphics`** (option B, #4932),
+  not tiles. Ruled out without a bench: a `Graphics` re-triangulates
+  every filled path with Earcut each render
+  (`renderNodes/FillPath.js:91` in Phaser 4.2), so caching it saves
+  nothing per frame, and it has no clip, even-odd fill or gradient,
+  which env2's components paint with.
+- **Keep more or fewer baked tiles.** `KEPT_TILES` was 160 in the
+  proof of concept. 48 keeps the textures under the memory gate at
+  their peak, while a camera that turns back over ground it just left
+  still finds it baked. Fewer would bake that ground again on every
+  turn.
 - **Low-poly 3D with an orthographic camera** (§10). It is kept for
   later, and evaluated only if this hybrid pipeline reaches a visual
   ceiling. Gameplay would still run on the deterministic 2D map model,
@@ -117,7 +128,9 @@ high-quality components beats a large library of mediocre ones.
   They answer to its benchmark instead (#4932): `BENCH_RENDERER=env2`,
   gated by `ENV2_CEILINGS` against legacy on the same map. A map pays
   in texture memory (up to 8.5 screens) for its cheaper frames, and
-  composes and bakes over several frames as it loads.
+  composes and bakes over several frames as it loads. On SwiftShader
+  compose takes 0.2-0.3 s and the first full view 24-42 s. Both are reported, not gated
+  (#4933).
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
   and `reed`) are components, placed through `within()`. The legacy
   renderer draws the rest, as before. Its rule that only the renderer
