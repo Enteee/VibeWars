@@ -70,11 +70,28 @@ export function transitions(scene: EnvironmentScene): TransitionBand[] {
   return layTransitions(scene).bands;
 }
 
-/** `transitions`, and how many blockers laying them built: what #4993's test counts. */
-export function layTransitions(scene: EnvironmentScene): {
+/** The bands laid, and how many blockers laying them built: what #4993's test counts. */
+interface Laid {
   readonly bands: TransitionBand[];
   readonly blockers: number;
-} {
+}
+
+/** `transitions`, and how many blockers laying them built. */
+export function layTransitions(scene: EnvironmentScene): Laid {
+  const steps = layingTransitions(scene);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) {
+      return step.value;
+    }
+  }
+}
+
+/**
+ * `layTransitions` a hard shape at a time, so a map's load spreads it
+ * over frames (#4932). The same bands as `layTransitions`.
+ */
+export function* layingTransitions(scene: EnvironmentScene): Generator<void, Laid> {
   let built = 0;
   const blocker = (polygon: readonly Point[], solid = true): Blocker => {
     built += 1;
@@ -162,6 +179,7 @@ export function layTransitions(scene: EnvironmentScene): {
     laid.slice(first).forEach(({ band }) => {
       onLayer.add(blocker(band));
     });
+    yield;
   }
   return { bands: laid, blockers: built };
 }

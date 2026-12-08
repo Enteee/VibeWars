@@ -26,6 +26,7 @@ import {
   nothingBuilt,
   partRandom,
   place,
+  placing,
   within,
   type Built,
   type Moving,
@@ -41,7 +42,7 @@ import type { EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
 import { scatterCell, scattering } from "./scatter.js";
 import { composeRandom } from "./seed.js";
-import { transitions, type TransitionBand } from "./transitions.js";
+import { layingTransitions, type TransitionBand } from "./transitions.js";
 
 /** Art drawn on a floor and nowhere else. */
 const onFloor = (floor: Placed[]): Built => ({ ...nothingBuilt(), floor });
@@ -187,8 +188,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.
   const mapSeed = composeRandom(scene, "transitions")();
-  const bands = transitions(scene);
-  yield;
+  const { bands } = yield* layingTransitions(scene);
   for (const band of bands) {
     const lifted = (points: readonly Point[]) =>
       points.map(({ x, y }) => ({ x, y: y - band.lift }));
@@ -217,7 +217,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       below === ground ? 0 : (scene.decks.find((d) => d.layer === below)?.lift ?? 0);
     const tops = deckTops.get(platform.layer) ?? [];
     deckTops.set(platform.layer, tops);
-    place(
+    yield* placing(
       {
         floor: below === ground ? floorOf(below) : (deckTops.get(below) ?? floorOf(below)),
         side: sideOf(platform.layer),

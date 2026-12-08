@@ -103,14 +103,18 @@ export interface ComponentDefinition<Spec> {
   readonly scale: Span;
   /** The planes it draws into. */
   readonly layers: readonly Layering[];
-  /** Draws one placement in local space, about `origin`. */
+  /**
+   * Draws one placement in local space, about `origin`. A dear one may
+   * draw in steps, yielding between its parts, so a map's load spreads
+   * it over frames (#4932).
+   */
   readonly build: (
     built: Built,
     spec: Spec,
     variant: string,
     random: Random,
     light: EnvLight,
-  ) => void;
+  ) => Iterable<void> | undefined;
 }
 
 /** A checked component. */
@@ -266,10 +270,10 @@ export function composite<Spec>(
     rotation: first.rotation,
     scale: first.scale,
     layers: LAYER_ORDER.filter((layer) => parts.some((part) => part.layers.includes(layer))),
-    build: (built, spec, variant, random, light) => {
+    build: function* (built, spec, variant, random, light) {
       const seed = random();
       for (const part of parts) {
-        part.build(built, spec, variant, partRandom(seed, part.id), light);
+        yield* part.build(built, spec, variant, partRandom(seed, part.id), light) ?? [];
       }
     },
   });
@@ -322,6 +326,20 @@ export function place<Spec>(
   random: Random,
   light: EnvLight,
 ): void {
+  for (const _ of placing(built, component, spec, transform, random, light)) {
+    // Each step of a component that builds in steps, all in one go.
+  }
+}
+
+/** `place`, a step of the component's build at a time (#4932). */
+export function* placing<Spec>(
+  built: Built,
+  component: Component<Spec>,
+  spec: Spec,
+  transform: Transform,
+  random: Random,
+  light: EnvLight,
+): Generator<void, void> {
   const fail = (why: string): never => {
     throw new Error(`env2 component ${component.id}: ${why}`);
   };
@@ -335,7 +353,13 @@ export function place<Spec>(
     fail(`scale ${String(transform.scale)} out of range`);
   }
   const local = nothingBuilt();
-  component.build(local, spec, transform.variant, random, turned(light, -transform.rotation));
+  yield* component.build(
+    local,
+    spec,
+    transform.variant,
+    random,
+    turned(light, -transform.rotation),
+  ) ?? [];
   if (local.moving.length > 0 && transform.rotation !== 0) {
     fail("turned, but what moves is drawn upright");
   }
