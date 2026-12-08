@@ -8,11 +8,9 @@
 import type { MapLighting } from "@vibewars/game-maps/schema";
 
 import { sunShadowOffset } from "../../shadow-geometry.js";
+import { TO_SUN } from "../../sun.js";
 import type { Material } from "../materials/material.js";
 import { darker, lighter } from "../materials/tones.js";
-
-/** visual-style.md §2: the sun is always north-west; maps change only elevation and colour. */
-export const LIGHT_AZIMUTH_DEG = 315;
 
 export interface EnvLight {
   /** Unit screen vector pointing towards the light (y down): (-√½, -√½). */
@@ -24,17 +22,14 @@ export interface EnvLight {
 /** How far a contact shadow is pushed off its object per unit of the object's height. */
 const CONTACT_PER_HEIGHT = 0.5;
 
-/** LIGHT_AZIMUTH_DEG as a screen vector, exact so a face square to it gets 0. */
-const TO_LIGHT = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
-
 /** The light of a map with `lighting`: none, or one with no sun, is indoor. */
 export function envLight(lighting: MapLighting | undefined): EnvLight {
   const sun = lighting?.sun;
   if (sun === undefined) {
-    return { toLight: TO_LIGHT, shadowPerHeight: 0 };
+    return { toLight: TO_SUN, shadowPerHeight: 0 };
   }
   const offset = sunShadowOffset(sun, 1);
-  return { toLight: TO_LIGHT, shadowPerHeight: Math.hypot(offset.x, offset.y) };
+  return { toLight: TO_SUN, shadowPerHeight: Math.hypot(offset.x, offset.y) };
 }
 
 /** −1 (faces away) … +1 (faces the light), for an outward screen normal. */

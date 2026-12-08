@@ -29,7 +29,7 @@ const TORCH = {
 };
 const BASE: MapLighting = { ambient: DARK, indoorAmbient: DARK, indoor: [], lights: [] };
 const ROOM = { layer: 0, footprint: { kind: "rect", x: 0, y: 0, width: 50, height: 50 } } as const;
-const SUN = { directionDeg: 0, elevationDeg: 90, colour: 0xffffff, intensity: 0.9 };
+const SUN = { elevationDeg: 90, colour: 0xffffff, intensity: 0.9 };
 const at = (x: number, y: number): { x: number; y: number } => ({ x, y });
 
 describe("lightAt", () => {

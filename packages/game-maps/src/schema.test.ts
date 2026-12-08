@@ -1787,7 +1787,7 @@ describe("lighting (#2986, ADR-0052)", () => {
     ambient,
     indoorAmbient: ambient,
     indoor: [{ layer: 0, footprint: { kind: "rect", x: 0, y: 0, width: 20, height: 20 } }],
-    sun: { directionDeg: 135, elevationDeg: 45, colour: 0xfff0d0, intensity: 0.5 },
+    sun: { elevationDeg: 45, colour: 0xfff0d0, intensity: 0.5 },
     lights: [light],
   };
   const accepts = (value: unknown): boolean =>

@@ -55,11 +55,8 @@ const FRAME = liftFrame(
   transitionPalette(arenaPalette({ biome: "hall", ascentAct: null }), BIOME.hall.transition.lift),
 );
 const TOP = elevationOf(1, 0);
-/** Where a sun from the north-west, as every lift map has today, throws the platform's shadow from its top. */
-const SOUTH_EAST = sunShadowOffset(
-  { directionDeg: 315, elevationDeg: 60, colour: 0, intensity: 1 },
-  TOP,
-);
+/** Where the one north-west sun throws the platform's shadow from its top. */
+const SOUTH_EAST = sunShadowOffset({ elevationDeg: 60, colour: 0, intensity: 1 }, TOP);
 const NONE = { x: 0, y: 0 };
 
 describe("a lift's art (#3079)", () => {
@@ -136,12 +133,7 @@ describe("a lift's art (#3079)", () => {
       [left + SOUTH_EAST.x, right],
       [top + SOUTH_EAST.y, bottom],
     ]);
-    const northWest = sunShadowOffset(
-      { directionDeg: 135, elevationDeg: 60, colour: 0, intensity: 1 },
-      TOP,
-    );
-    expect(northWest.x).toBeCloseTo(-SOUTH_EAST.x);
-    expect(northWest.y).toBeCloseTo(-SOUTH_EAST.y);
+    const northWest = { x: -SOUTH_EAST.x, y: -SOUTH_EAST.y };
     const [xs = [], ys = []] = shadowBox(northWest);
     expect(xs[0]).toBe(left);
     expect(xs[1]).toBeCloseTo(right + northWest.x);

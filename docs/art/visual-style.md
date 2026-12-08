@@ -161,9 +161,10 @@ outline on it (§4) to stay clear.
 
 ## 2. Light
 
-One sun for every map: **from the north-west (`directionDeg` 315)**, so every
-shadow falls south-east, as the deck shadow already does. A map changes the
-sun's height and colour, never its direction, so a player learns it once.
+One sun for every map: **from the north-west (`SUN_AZIMUTH_DEG`, 315, in
+`apps/web/src/render/sun.ts`)**, so every shadow falls south-east, as the deck
+shadow already does. A map sets the sun's height and colour and cannot set its
+direction: `map.json` has no field for it, so a player learns it once.
 
 | Time of day | Ambient (colour, intensity) | Sun elevation, colour, intensity |
 | ----------- | --------------------------- | -------------------------------- |

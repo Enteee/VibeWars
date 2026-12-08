@@ -151,7 +151,7 @@ describe("baseTint", () => {
   const lit: MapLighting = {
     ...BASE,
     ambient: { colour: 0xffffff, intensity: 0.6 },
-    sun: { directionDeg: 0, elevationDeg: 90, colour: 0xff0000, intensity: 0.2 },
+    sun: { elevationDeg: 90, colour: 0xff0000, intensity: 0.2 },
     lights: [{ ...light("torch", 0, 0), position: { x: 0, y: 0 } }],
   };
 
@@ -755,7 +755,7 @@ describe("LightingPass", () => {
     ambient: { colour: 0xffffff, intensity: 0.6 },
     indoorAmbient: { colour: 0xffffff, intensity: 0.1 },
     indoor: [{ layer: 0, footprint: { kind: "rect", x: 0, y: 0, width: 50, height: 50 } }],
-    sun: { directionDeg: 90, elevationDeg: 30, colour: 0xffffff, intensity: 0.4 },
+    sun: { elevationDeg: 30, colour: 0xffffff, intensity: 0.4 },
   };
 
   it("paints the sun's shadows and the indoors into the light map (#2988)", () => {

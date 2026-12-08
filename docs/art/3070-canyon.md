@@ -17,7 +17,7 @@ is not committed). Layout is new and asymmetric; the PNG is a guide, not coordin
   north end; cave under the south rim with two mouths (bed side x=470 and x=700) and
   a torch at each (`#ffb060`, radius 150); scorched patches in the west half; a mire
   where the river seeps in the east.
-- **Light:** sun from the NW (directionDeg 315), low (dusk row of visual-style §2):
+- **Light:** sun from the NW, low (dusk row of visual-style §2):
   hard SE shadows, north cliff shades the bed.
 - **Teams:** A west, B east on the bed; sides differ on purpose (A has the arch and
   ledges, B the mire, cave mouth and terraces) and must be balanced by the bench and
