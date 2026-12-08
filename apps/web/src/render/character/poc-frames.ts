@@ -1,14 +1,12 @@
 import type { StackPose } from "../sprite-stack.js";
-import type { PocPoseId, PocViewId } from "./poc-dervish.js";
+import { POC_VIEWS, type PocPoseId, type PocViewId } from "./poc-dervish.js";
 
 /**
- * Which drawn view and pose of the PoC Dervish (#4912) stands for a
- * heading and a stacker pose, so the character-sheet tool can put it on
- * the stacker's sheet. Three views were drawn by hand; the direction
- * system that derives all 16 headings is #4916. Until then the headings
- * nearest the camera show the front, the furthest the rear, and east and
- * west the side, mirrored for the west, as the stacker mirrors (#4060).
- * Pure: names and numbers only.
+ * Which direction and pose of the PoC Dervish (#4912) stands for a
+ * stacker heading and pose, so the character-sheet tool can put it on
+ * the stacker's sheet. The definition has a direction every 22.5° from
+ * the front round to the rear (#4916); the stacker's other half shows
+ * them mirrored, as it mirrors (#4060). Pure: names and numbers only.
  */
 
 /**
@@ -22,22 +20,22 @@ import type { PocPoseId, PocViewId } from "./poc-dervish.js";
  */
 export const POC_FRAME = { width: 62, height: 88, feetX: 31, feetY: 68 } as const;
 
-/** What a stacker heading bucket shows: a view, and whether mirrored. */
+/** What a stacker heading bucket shows: a direction, and whether mirrored. */
 export function pocView(
   bucket: number,
   headings: number,
-): { readonly view: PocViewId; readonly flipped: boolean } {
+): { readonly direction: PocViewId; readonly flipped: boolean } {
   const facing = (bucket * Math.PI * 2) / headings;
   // The world's y runs down the screen, towards the camera.
   const across = Math.cos(facing);
   const towards = Math.sin(facing);
   // Rounding: a heading straight up or down the screen is not mirrored.
   const flipped = across < -1e-9;
-  // Three-quarters on, exactly between, is the front or the rear.
-  if (Math.abs(across) > Math.abs(towards) + 1e-9) {
-    return { view: "side", flipped };
-  }
-  return { view: towards > 0 ? "front" : "rear", flipped };
+  // The figure's heading: 0 towards the camera, 90 across, 180 away.
+  const heading = (Math.atan2(Math.abs(across), towards) * 180) / Math.PI;
+  const direction = POC_VIEWS[Math.round(heading / 22.5)];
+  if (direction === undefined) throw new Error(`no PoC direction for heading ${String(heading)}`);
+  return { direction, flipped };
 }
 
 /**

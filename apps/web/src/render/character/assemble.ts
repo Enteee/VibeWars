@@ -14,10 +14,16 @@
 import { project } from "../camera.js";
 import { translatePath, type Point } from "../vector/path.js";
 import { mirrorAnchor, posedAnchors, turned, type AnchorId } from "./anchors.js";
-import type { CharacterDefinition, MaterialDefinition } from "./definition.js";
+import type {
+  CharacterComponent,
+  CharacterDefinition,
+  GeometryShape,
+  MaterialDefinition,
+} from "./definition.js";
 import type { MaterialRef, ShapeGroup } from "./geometry.js";
-import { DEFAULT_LAYER_ORDER } from "./layers.js";
-import { deformPath, inDirection, mirrorPath, placePath } from "./transform.js";
+import { DEFAULT_LAYER_ORDER, armLayer } from "./layers.js";
+import { revolve } from "./revolve.js";
+import { deformPath, inDirection, mirrorPath, placePath, type Transform } from "./transform.js";
 
 /** What `assemble` gives the renderer: groups in draw order, materials resolved. */
 export type DrawList = readonly ShapeGroup[];
@@ -60,6 +66,46 @@ export function assemble(
     return ref;
   };
   const order = definition.layerOrder ?? DEFAULT_LAYER_ORDER;
+  const front = definition.directions.find((d) => d.heading === 0);
+  /** How far an anchor at rest is towards the camera in this direction. */
+  const depthOf = (id: AnchorId): number => {
+    const at = rest.get(id);
+    return at === undefined ? 0 : turned(at, direction.heading).y;
+  };
+  /**
+   * A component's shapes in this direction, mirrored if it mirrors,
+   * before its transforms: a round one's turned from its front, about
+   * the anchor as it lies in this direction.
+   */
+  const authored = (
+    component: CharacterComponent,
+    own: Transform,
+    pivot: Point,
+    anchor: AnchorId | undefined,
+  ): readonly GeometryShape[] | undefined => {
+    if (component.revolve === undefined) {
+      return component.geometry[direction.id]?.map((s) => ({
+        ...s,
+        path: mirrorPath(s.path, own),
+      }));
+    }
+    const shapes = front === undefined ? undefined : component.geometry[front.id];
+    if (shapes === undefined) return undefined;
+    const mirrored = own.mirror === true;
+    const turnedShapes = revolve(
+      shapes.map((s) => ({ ...s, path: mirrorPath(s.path, own) })),
+      {
+        ...component.revolve,
+        axisX: mirrored ? -component.revolve.axisX : component.revolve.axisX,
+      },
+      direction.heading,
+    );
+    const from = anchor === undefined ? pivot : project(rest.get(anchor) ?? { x: 0, y: 0, z: 0 });
+    return turnedShapes.map((s) => ({
+      ...s,
+      path: translatePath(s.path, pivot.x - from.x, pivot.y - from.y),
+    }));
+  };
 
   const placed: { rank: number; depth: number; index: number; group: ShapeGroup }[] = [];
   definition.components.forEach((component, index) => {
@@ -67,8 +113,6 @@ export function assemble(
     if (visibility?.directions !== undefined && !visibility.directions.includes(direction.id))
       return;
     if (visibility?.poses !== undefined && !visibility.poses.includes(pose.id)) return;
-    const shapes = component.geometry[direction.id];
-    if (shapes === undefined) return;
     const own = inDirection(component.transform, direction.id);
     const posing = inDirection(pose.transforms?.[component.id], direction.id);
     const anchor =
@@ -79,7 +123,10 @@ export function assemble(
           : component.anchor;
     const pivot = anchor === undefined ? { x: 0, y: 0 } : onScreen(rest, anchor);
     const moved = anchor === undefined ? pivot : onScreen(posed, anchor);
-    const layer = posing.layer ?? own.layer ?? component.layer;
+    const shapes = authored(component, own, pivot, anchor);
+    if (shapes === undefined) return;
+    const depth = anchor === undefined ? 0 : depthOf(anchor);
+    const layer = posing.layer ?? own.layer ?? armLayer(component.layer, direction.heading, depth);
     placed.push({
       rank: order.indexOf(layer),
       depth: component.depth,
@@ -88,7 +135,7 @@ export function assemble(
         id: component.id,
         depth: component.depth,
         shapes: shapes.map((s) => {
-          const shaped = placePath(placePath(mirrorPath(s.path, own), own, pivot), posing, pivot);
+          const shaped = placePath(placePath(s.path, own, pivot), posing, pivot);
           const carried = translatePath(shaped, moved.x - pivot.x, moved.y - pivot.y);
           return {
             id: s.id,

@@ -32,13 +32,31 @@ import {
   type VectorGeometry,
 } from "./definition.js";
 import { type MaterialRef, type NormalHint, type ToneId, discPath } from "./geometry.js";
+import { widthAt, type Revolve } from "./revolve.js";
 import type { Transform } from "./transform.js";
 import { ellipsePath, mirrorX, path, translatePath, type PathCommand } from "../vector/path.js";
 
-export type PocViewId = "front" | "side" | "rear";
+/** A heading every 22.5° from the front (0) round to the rear (180); the other half is mirrored. */
+export type PocViewId =
+  "h000" | "h022" | "h045" | "h067" | "h090" | "h112" | "h135" | "h157" | "h180";
 export type PocPoseId = "stand" | "walk-a" | "walk-b" | "cast";
 
-export const POC_VIEWS: readonly PocViewId[] = ["front", "side", "rear"];
+export const POC_VIEWS: readonly PocViewId[] = [
+  "h000",
+  "h022",
+  "h045",
+  "h067",
+  "h090",
+  "h112",
+  "h135",
+  "h157",
+  "h180",
+];
+
+/** A view's heading, degrees: 0 faces the camera, 90 screen right, 180 away. */
+export function pocHeading(view: PocViewId): number {
+  return POC_VIEWS.indexOf(view) * 22.5;
+}
 export const POC_POSES: readonly PocPoseId[] = ["stand", "walk-a", "walk-b", "cast"];
 
 /**
@@ -874,95 +892,6 @@ function sideCape(): GeometryShape[] {
   ];
 }
 
-function sideSkirt(): GeometryShape[] {
-  const { waistY } = DERVISH_MEASURE;
-  const low = HEM_Z + 0.12;
-  return [
-    shape("bell", bellPath(), cloth("team"), 0, "cylinder"),
-    shape("hem-band", bandPath(), cloth("accent"), 1, "cylinder"),
-    shape(
-      "fold-a",
-      skirtSliver(-0.14, waistY - 0.02, -0.46, low, 0.09, -0.04),
-      fold(0.2),
-      2,
-      "flat",
-    ),
-    shape(
-      "fold-b",
-      skirtSliver(-0.3, waistY - 0.04, -0.74, low, 0.08, -0.05),
-      fold(0.26),
-      2,
-      "flat",
-    ),
-    shape("fold-c", skirtSliver(0.26, waistY - 0.04, 0.68, low, 0.08, 0.04), fold(0.2), 2, "flat"),
-    shape(
-      "ridge",
-      skirtSliver(-0.22, waistY - 0.06, -0.6, low, 0.05, -0.03),
-      ridge(0.18),
-      3,
-      "flat",
-    ),
-    shape("rim", bellRimPath(), ridge(0.28), 4, "flat"),
-  ];
-}
-
-function sideTorso(): GeometryShape[] {
-  const { waistY, shoulderY } = DERVISH_MEASURE;
-  return [
-    shape("body", torsoPath(0.6, 0.56), cloth("team"), 0, "cylinder"),
-    shape(
-      "chest-ridge",
-      chestSliver(-0.2, shoulderY - 0.12, -0.28, waistY + 0.12, 0.1, -0.04),
-      ridge(0.16),
-      1,
-      "flat",
-    ),
-  ];
-}
-
-function sideHood(): GeometryShape[] {
-  // The cowl in profile: the peak leans back (left), the opening faces right.
-  const { z: baseZ } = HOOD_BASE;
-  const dome = join(
-    path().move(-0.46, baseZ).done(),
-    ringArc(0, baseZ, 0.46, Math.PI, 0),
-    path()
-      .cubic(0.5, 1.84, 0.5, 1.96, 0.46, 2.08)
-      .cubic(0.42, 2.3, 0.2, 2.56, -0.1, PEAK.y + 0.02)
-      .cubic(-0.3, PEAK.y + 0.06, -0.44, 2.6, -0.52, 2.5)
-      .cubic(-0.74, 2.34, -0.7, 1.96, -0.46, baseZ)
-      .done(),
-    CLOSE,
-  );
-  const opening = path()
-    .move(0.12, 1.76)
-    .cubic(0.16, 1.98, 0.3, 2.18, 0.48, 2.08)
-    .cubic(0.52, 1.94, 0.48, 1.8, 0.44, 1.74)
-    .close()
-    .done();
-  const face = path()
-    .move(0.2, 1.78)
-    .cubic(0.22, 1.9, 0.3, 2.02, 0.44, 2.02)
-    .cubic(0.48, 1.92, 0.46, 1.82, 0.42, 1.76)
-    .close()
-    .done();
-  const brow = path()
-    .move(0.16, 1.9)
-    .cubic(0.26, 2.14, 0.4, 2.12, 0.46, 2.0)
-    .cubic(0.36, 2.0, 0.26, 1.96, 0.16, 1.9)
-    .close()
-    .done();
-  return [
-    shape("mantle", mantlePath(), cloth("cloth"), 0, "cylinder"),
-    shape("dome", dome, cloth("cloth"), 1, "dome"),
-    shape("peak-fold", sliver(-0.36, PEAK.y - 0.04, -0.5, 1.9, 0.06, -0.06), fold(0.22), 2, "flat"),
-    shape("peak-ridge", sliver(-0.12, PEAK.y - 0.02, 0.1, 2.1, 0.07, 0.02), ridge(0.2), 2, "flat"),
-    shape("opening", opening, flat("lining"), 3, "flat"),
-    shape("face", face, { material: "skin", tone: "skin" }, 4, "dome"),
-    shape("brow", brow, fold(0.5), 5, "flat"),
-  ];
-}
-
 /** The near arm, on the camera's side of the body; `raise` lifts the forearm for the cast. */
 function sideArm(raise: number): GeometryShape[] {
   const sleeve = join(
@@ -1072,29 +1001,73 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
   { anchor: "weapon-grip", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "hand-r" },
 ];
 
-/** Front, side and rear geometry of a component authored for the front. */
-function turning(front: readonly GeometryShape[], side: readonly GeometryShape[]): VectorGeometry {
-  return { front, side, rear: rear(front) };
+/**
+ * A component that is not round, drawn front, side and rear: each
+ * heading shows the drawing nearest it, its anchor turning with the
+ * body. The front's three headings, the side's three, the rear's three.
+ */
+function nearest(
+  front: readonly GeometryShape[],
+  side: readonly GeometryShape[],
+  back: readonly GeometryShape[],
+): VectorGeometry {
+  return Object.fromEntries(
+    POC_VIEWS.map((view) => {
+      const heading = pocHeading(view);
+      return [view, heading < 56 ? front : heading < 124 ? side : back];
+    }),
+  );
 }
 
+/** Front, side and rear geometry of a component authored for the front. */
+function turning(front: readonly GeometryShape[], side: readonly GeometryShape[]): VectorGeometry {
+  return nearest(front, side, rear(front));
+}
+
+/** `front`, `side` and `rear` values at 0, 90 and 180, straight between: what a heading takes. */
+function across(heading: number, front: number, side: number, back: number): number {
+  return heading <= 90
+    ? front + ((side - front) * heading) / 90
+    : side + ((back - side) * (heading - 90)) / 90;
+}
+
+/** A per-direction transform for every view, from its heading. */
+function everyView<T>(f: (heading: number) => T): Readonly<Record<string, T>> {
+  return Object.fromEntries(POC_VIEWS.map((view) => [view, f(pocHeading(view))]));
+}
+
+/** The views whose drawing is the side's or the rear's. */
+const SIDE_VIEWS: readonly PocViewId[] = ["h067", "h090", "h112"];
+const REAR_VIEWS: readonly PocViewId[] = ["h135", "h157", "h180"];
+
 const WALKING: readonly PocPoseId[] = ["stand", "walk-a", "walk-b"];
+
+/** The torso and belt are this deep for their width: turned, the shoulders narrow. */
+const TORSO_DEPTH = 0.7;
+const TORSO_REVOLVE: Revolve = { axisX: 0, top: "closed", bottom: "open", depth: TORSO_DEPTH };
+/** A sleeve hangs round its own axis, through the hand, open at the hand. */
+const ARM_AXIS = -0.72;
+const SLEEVE: Revolve = { axisX: ARM_AXIS, top: "closed", bottom: "open", depth: 1 };
 
 const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "cape",
     slot: "cape",
-    geometry: { front: cape(false), side: sideCape(), rear: rear(cape(true)) },
+    geometry: nearest(cape(false), sideCape(), rear(cape(true))),
     material: material(cloth("team", 0.88)),
     anchor: "back",
     depth: 0,
     layer: "rear-cape",
     // From behind, the cape hangs over the body.
-    transform: { directional: { rear: { layer: "front-clothing" } } },
+    transform: {
+      directional: Object.fromEntries(REAR_VIEWS.map((v) => [v, { layer: "front-clothing" }])),
+    },
   },
   {
     id: "robe",
     slot: "robe",
-    geometry: turning(skirt(), sideSkirt()),
+    geometry: { h000: skirt() },
+    revolve: { axisX: 0, top: "open", bottom: "open", depth: 1 },
     material: material(cloth("team")),
     depth: 0,
     // The bell is the Dervish's legs: under the torso, which hides its top.
@@ -1103,7 +1076,9 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "torso",
     slot: "torso",
-    geometry: turning(torso(), sideTorso()),
+    geometry: { h000: torso() },
+    // Wider at the shoulders than deep: turned, it narrows.
+    revolve: { axisX: 0, top: "closed", bottom: "open", depth: TORSO_DEPTH },
     material: material(cloth("team")),
     anchor: "waist",
     depth: 0,
@@ -1112,10 +1087,10 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "belt",
     slot: "belt",
-    geometry: turning(
-      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0, "cylinder")],
-      [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0, "cylinder")],
-    ),
+    geometry: {
+      h000: [shape("belt", beltPath(), { material: "leather", tone: "leather" }, 0, "cylinder")],
+    },
+    revolve: { axisX: 0, top: "open", bottom: "open", depth: TORSO_DEPTH },
     material: material({ material: "leather", tone: "leather" }),
     anchor: "waist",
     depth: 1,
@@ -1124,16 +1099,24 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "sash",
     slot: "sash",
-    geometry: { front: sash() },
+    // Across the chest: it narrows with the torso, and is gone once the chest is.
+    geometry: { h000: sash(), h022: sash(), h045: sash() },
     material: material(cloth("accent")),
     anchor: "neck",
     depth: 0,
     layer: "front-clothing",
+    transform: {
+      directional: {
+        h022: { scale: { x: widthAt(TORSO_REVOLVE, 22.5), y: 1 } },
+        h045: { scale: { x: widthAt(TORSO_REVOLVE, 45), y: 1 } },
+      },
+    },
   },
   {
     id: "arm-r",
     slot: "arms",
-    geometry: turning(armDown(), sideArm(0)),
+    geometry: { h000: armDown() },
+    revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",
     depth: 0,
@@ -1144,7 +1127,8 @@ const COMPONENTS: readonly CharacterComponent[] = [
     // The same arm across the body's axis: on the left shoulder.
     id: "arm-l",
     slot: "arms",
-    geometry: { front: armDown(), rear: rear(armDown()) },
+    geometry: { h000: armDown() },
+    revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",
     depth: 0,
@@ -1165,7 +1149,14 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "arm-l-cast",
     slot: "arms",
-    geometry: { front: armCasting(), rear: rear(armCasting()) },
+    // Behind the body from the side: drawn front and rear only.
+    geometry: Object.fromEntries(
+      POC_VIEWS.flatMap((view) =>
+        SIDE_VIEWS.includes(view)
+          ? []
+          : [[view, pocHeading(view) < 90 ? armCasting() : rear(armCasting())]],
+      ),
+    ),
     material: material(cloth("cloth")),
     anchor: "shoulder-l",
     depth: 0,
@@ -1175,13 +1166,16 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "hood",
     slot: "hood",
-    geometry: { front: hood(false), side: sideHood(), rear: rear(hood(true)) },
+    geometry: { h000: hood(false) },
+    revolve: { axisX: 0, top: "closed", bottom: "open", depth: 0.85 },
     material: material(cloth("cloth")),
     anchor: "neck",
     depth: 0,
     layer: "front-head-covering",
     // In profile the near arm hangs over the mantle.
-    transform: { directional: { side: { layer: "front-clothing" } } },
+    transform: {
+      directional: Object.fromEntries(SIDE_VIEWS.map((v) => [v, { layer: "front-clothing" }])),
+    },
   },
   {
     id: "scythe",
@@ -1215,7 +1209,7 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
   const { waistY } = DERVISH_MEASURE;
   const arm: Transform = {
     rotate: -swing,
-    directional: { rear: { rotate: swing }, side: { rotate: -swing * 0.6 } },
+    directional: everyView((h) => ({ rotate: across(h, -swing, -swing * 0.6, swing) })),
   };
   return {
     id,
@@ -1224,18 +1218,22 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
       robe: {
         scale: { x: flare, y: 1 },
         deform: { shear: sway, top: waistY },
-        directional: { rear: { deform: { shear: -sway, top: waistY } } },
+        directional: everyView((h) => ({
+          deform: { shear: across(h, sway, sway, -sway), top: waistY },
+        })),
       },
       cape: {
         deform: { shear: sway * 0.6, top: 1.6 },
-        directional: {
-          rear: { deform: { shear: -sway * 0.6, top: 1.6 } },
-          side: { deform: { shear: -sway * 0.8, top: 1.6 } },
-        },
+        directional: everyView((h) => ({
+          deform: { shear: sway * across(h, 0.6, -0.8, -0.6), top: 1.6 },
+        })),
       },
       "arm-r": arm,
       "arm-l": arm,
-      scythe: { rotate: -tilt, directional: { rear: { rotate: tilt } } },
+      scythe: {
+        rotate: -tilt,
+        directional: everyView((h) => ({ rotate: across(h, -tilt, -tilt, tilt) })),
+      },
     },
   };
 }
@@ -1247,10 +1245,6 @@ export const DERVISH_POC: CharacterDefinition = defineCharacter({
   materials: [...MATERIALS.values()],
   attachments: ATTACHMENTS,
   poses: POC_POSES.map(pose),
-  directions: [
-    { id: "front", heading: 0 },
-    { id: "side", heading: 90 },
-    { id: "rear", heading: 180 },
-  ],
+  directions: POC_VIEWS.map((id) => ({ id, heading: pocHeading(id) })),
   palette: DERVISH_TONES,
 });

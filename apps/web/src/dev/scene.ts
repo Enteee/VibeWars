@@ -738,11 +738,11 @@ export async function showCharacterSheet(
     if (team === undefined) {
       return undefined;
     }
-    const { view, flipped } = pocView(heading, STACK_HEADINGS);
+    const { direction, flipped } = pocView(heading, STACK_HEADINGS);
     return {
       texture: POC_TEXTURE,
       frame: {
-        name: `${view}/${pocPose(pose)}/${team}`,
+        name: `${direction}/${pocPose(pose)}/${team}`,
         flipped,
         width: POC_FRAME.width,
         height: POC_FRAME.height,

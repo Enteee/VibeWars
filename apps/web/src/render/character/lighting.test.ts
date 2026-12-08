@@ -173,7 +173,7 @@ describe("shadowsOf (#4914)", () => {
   });
 
   it("shades the PoC's sleeve under what is drawn over it, never its team robe", () => {
-    const groups = assemble(DERVISH_POC, "front", "stand");
+    const groups = assemble(DERVISH_POC, "h000", "stand");
     const shadows = shadowsOf(groups);
     const arm = groups.findIndex((g) => g.id === "arm-l");
     expect(arm).toBeGreaterThan(-1);
