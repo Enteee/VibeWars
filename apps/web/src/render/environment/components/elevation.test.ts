@@ -4,6 +4,7 @@ import type { Placed } from "../../vector/display-list.js";
 import { seededRandom } from "../../vector/path.js";
 import { type Stair, stairShape } from "../composition/map-interpretation.js";
 import { envLight, facedTone, facing } from "../lighting/light.js";
+import { nothingBuilt } from "./component.js";
 import { flightOutline, stairs, steppedCheek } from "./elevation.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 
@@ -44,7 +45,7 @@ const reach = (list: readonly Placed[]) => ({
 
 /** The flight as the component builds it: everything on its side plane. */
 const draw = (f: Stair, seed = "stair:test"): Placed[] => {
-  const built = { floor: [], side: [], top: [] };
+  const built = nothingBuilt();
   stairs.build(built, f, "stairs", seededRandom(seed), envLight(undefined));
   expect(built.floor).toHaveLength(0);
   expect(built.top).toHaveLength(0);

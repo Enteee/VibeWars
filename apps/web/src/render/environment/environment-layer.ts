@@ -3,10 +3,12 @@ import type Phaser from "phaser";
 import { renderOrder } from "../render-order.js";
 import { boxesMeet, type Box } from "../vector/path.js";
 import { detailAt, paintBoxOf, type DetailLevel, type Placed } from "../vector/display-list.js";
+import { MotionLayer } from "./animation/motion-layer.js";
 import {
   CELL,
   CELL_REACH,
   CELL_PASSES,
+  type CellArt,
   type Composition,
   type Plane,
 } from "./composition/compose.js";
@@ -116,7 +118,8 @@ interface BakedTile {
 export class EnvironmentLayer {
   private readonly planes: readonly PlaneIndex[];
   private readonly tiles = new Map<string, BakedTile>();
-  private readonly cells = new Map<string, readonly (readonly Placed[])[]>();
+  private readonly cells = new Map<string, CellArt>();
+  private readonly motion: MotionLayer;
   private scale = 1;
   private finest: DetailLevel = "form";
   private frame = 0;
@@ -138,6 +141,7 @@ export class EnvironmentLayer {
     this.composition = composition;
     this.world = world;
     this.planes = composition.planes.map((plane) => indexPlane(plane, world));
+    this.motion = new MotionLayer(scene, composition, (cx, cy) => this.cell(cx, cy), world);
   }
 
   /** The tint planes the light map does not reach take. */
@@ -163,8 +167,18 @@ export class EnvironmentLayer {
     return this.pending;
   }
 
-  /** Shows the tiles in `view` at a camera of `zoom` on a `ratio` px display, baking what is missing. */
-  public update(view: Box, zoom: number, ratio: number): void {
+  /**
+   * Shows the tiles in `view` at a camera of `zoom` on a `ratio` px
+   * display, baking what is missing, and what moves in it posed at
+   * `seconds`, or at rest under `reducedMotion`.
+   */
+  public update(
+    view: Box,
+    zoom: number,
+    ratio: number,
+    seconds: number,
+    reducedMotion: boolean,
+  ): void {
     this.frame += 1;
     const scale = bakeScale(zoom, ratio);
     const finest = detailAt(zoom);
@@ -212,9 +226,11 @@ export class EnvironmentLayer {
       const gone = new Set(old.map(({ key }) => key));
       this.dropTiles((key) => gone.has(key));
     }
+    this.motion.update(view, scale, finest, seconds, reducedMotion);
   }
 
   public destroy(): void {
+    this.motion.destroy();
     this.dropTiles(() => true);
     this.cells.clear();
   }
@@ -231,8 +247,8 @@ export class EnvironmentLayer {
     }
   }
 
-  /** Cell `cx`, `cy`'s paints, dealt once and kept a while. */
-  private cell(cx: number, cy: number): readonly (readonly Placed[])[] {
+  /** Cell `cx`, `cy`'s art, dealt once and kept a while. */
+  private cell(cx: number, cy: number): CellArt {
     const key = tileKey(cx, cy);
     const known = this.cells.get(key);
     if (known !== undefined) {
@@ -294,7 +310,13 @@ export class EnvironmentLayer {
           ) {
             continue;
           }
-          paintBoxOf(context, this.cell(cx, cy)[stratum.pass] ?? [], box, scale, this.finest);
+          paintBoxOf(
+            context,
+            this.cell(cx, cy).passes[stratum.pass] ?? [],
+            box,
+            scale,
+            this.finest,
+          );
         }
       }
     }
