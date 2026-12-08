@@ -1,6 +1,7 @@
 import type { Height } from "@vibewars/game-protocol";
 
 import { VIEW_SQUASH } from "../camera.js";
+import { capeOver } from "../cape-motion.js";
 import { HEIGHT_SCALE } from "../figure-body.js";
 import {
   LYING_PIVOT,
@@ -166,7 +167,8 @@ export function characterLayers(
 
 /**
  * The figure at `bucket` in `pose`, its cape left out: that is its own
- * layer (`bakeCharacterCape`), as the stacker's is (#4312).
+ * layer (`bakeCharacterCape`), as the stacker's is (#4312). Where the
+ * scene lays the cape under it, its outline stops at the hanging cape.
  */
 export function bakeCharacterBody(
   context: VectorContext,
@@ -178,10 +180,11 @@ export function bakeCharacterBody(
   pose: StackPose,
   tones: VectorTones,
 ): void {
-  const { body, bodyShadows, mirror } = characterLayers(definition, bucket, pose, "hang");
+  const { body, bodyShadows, cape, mirror } = characterLayers(definition, bucket, pose, "hang");
+  const under = capeOver(bucketFacing(bucket)) ? [] : cape;
   inMirror(context, x, mirror, () => {
     const at = placement(x, y, definition.bounds, scale);
-    drawCharacter(context, body, tones, at, false, bodyShadows);
+    drawCharacter(context, body, tones, at, false, bodyShadows, under);
   });
 }
 
@@ -189,7 +192,8 @@ export function bakeCharacterBody(
  * The cape at `bucket` in `state`, with a hole where the figure draws
  * over it: the scene lays the cape layer over the whole body facing
  * away, so the hood and its tail would vanish under it (#5010). The
- * figure and its cape laid together are the figure drawn in one piece.
+ * figure and its cape laid together are the figure drawn in one piece:
+ * laid over the figure, the cape's outline stops at it.
  */
 export function bakeCharacterCape(
   context: VectorContext,
@@ -201,14 +205,21 @@ export function bakeCharacterCape(
   state: CapeState,
   tones: VectorTones,
 ): void {
-  const { cape, capeShadows, over, mirror } = characterLayers(definition, bucket, "stand", state);
+  const { body, cape, capeShadows, over, mirror } = characterLayers(
+    definition,
+    bucket,
+    "stand",
+    state,
+  );
   if (cape.length === 0) {
     return;
   }
+  // Laid under the figure, the cape is all covered where the figure draws: nothing to cut.
+  const laidOver = capeOver(bucketFacing(bucket));
   const at = placement(x, y, definition.bounds, scale);
   inMirror(context, x, mirror, () => {
-    drawCharacter(context, cape, tones, at, false, capeShadows);
-    if (over.length > 0) {
+    drawCharacter(context, cape, tones, at, false, capeShadows, laidOver ? body : []);
+    if (laidOver && over.length > 0) {
       eraseCharacter(context, over, at);
     }
   });

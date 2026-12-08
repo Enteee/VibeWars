@@ -21,7 +21,7 @@ test("the body and cape layers laid together are the figure in one piece", async
   const split = (await results.jsonValue()) ?? [];
   expect(split.length).toBeGreaterThan(0);
   for (const { bucket, figure, differing } of split) {
-    expect(figure, `bucket ${String(bucket)} draws a figure`).toBeGreaterThan(100);
-    expect(differing / figure, `bucket ${String(bucket)}`).toBeLessThanOrEqual(0.01);
+    expect.soft(figure, `bucket ${String(bucket)} draws a figure`).toBeGreaterThan(100);
+    expect.soft(differing / figure, `bucket ${String(bucket)}`).toBeLessThanOrEqual(0.01);
   }
 });

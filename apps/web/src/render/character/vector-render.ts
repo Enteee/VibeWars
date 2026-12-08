@@ -150,8 +150,10 @@ function silhouette(
  * under the feet first; a match lays its own on the ground
  * (`paintFigureGround`). `shadows`, each group's shapes', are the ones
  * `groups` cast on each other, unless they are part of a figure drawn in
- * layers, which casts its shadows across them (#4918). Throws on a filled
- * path that is not closed: an authoring error.
+ * layers, which casts its shadows across them (#4918). `under` is the
+ * figure's layer laid under this one: its outline is cut where that layer
+ * paints, as the figure in one piece has no outline between the two.
+ * Throws on a filled path that is not closed: an authoring error.
  */
 export function drawCharacter(
   context: VectorContext,
@@ -160,6 +162,7 @@ export function drawCharacter(
   at: VectorPlacement,
   shadow: boolean,
   shadows: readonly (readonly ShapeShadows[])[] = shadowsOf(groups),
+  under: readonly ShapeGroup[] = [],
 ): void {
   assertClosed(groups);
   const { x, y, trace } = tracer(context, at);
@@ -180,6 +183,19 @@ export function drawCharacter(
   context.fillStyle = tones.ink;
   context.strokeStyle = tones.ink;
   silhouette(context, groups, trace);
+  if (under.length > 0) {
+    context.globalCompositeOperation = "destination-out";
+    for (const group of under) {
+      for (const shape of group.shapes) {
+        if (shape.fill !== undefined) {
+          context.beginPath();
+          trace(shape.path);
+          context.fill();
+        }
+      }
+    }
+    context.globalCompositeOperation = "source-over";
+  }
   groups.forEach((group, g) => {
     const order = group.shapes.map((shape, s) => ({ shape, s }));
     order.sort((a, b) => a.shape.depth - b.shape.depth);
@@ -330,8 +346,9 @@ function rimOf(
 
 /**
  * Cuts all `groups` paint out of what the canvas already holds inside
- * `at`'s frame (#4918): their silhouette, outline and all, and every
- * shape, a flat fill past the outline too, with its seam and its glow.
+ * `at`'s frame (#4918): every shape, a flat fill past the outline too,
+ * with its glow. Not their outline: drawn in one piece, the figure lays
+ * its outline under every shape, so the layer shows there.
  * They are the parts of a figure that draw over a layer baked on its own,
  * so the layer laid over the figure leaves them showing.
  */
@@ -350,19 +367,19 @@ export function eraseCharacter(
   context.globalAlpha = 1;
   context.fillStyle = "#000000";
   context.strokeStyle = "#000000";
-  silhouette(context, groups, trace);
   for (const group of groups) {
     for (const shape of group.shapes) {
       const { fill } = shape;
       if (fill === undefined) {
         continue;
       }
-      const glow = MATERIALS[fill.material].emissive > 0 ? 2 * GLOW.reach * at.scale : 0;
-      context.lineWidth = Math.max(SEAM_PX, glow);
       context.beginPath();
       trace(shape.path);
       context.fill();
-      context.stroke();
+      if (MATERIALS[fill.material].emissive > 0) {
+        context.lineWidth = 2 * GLOW.reach * at.scale;
+        context.stroke();
+      }
     }
   }
   context.restore();

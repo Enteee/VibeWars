@@ -65,12 +65,18 @@ describe("bakeCharacterCape", () => {
     const recorder = new Recorder();
     bakeCharacterCape(recorder, 100, 100, PX, DERVISH_POC, 12, "hang", TONES);
     const fills = recorder.calls.filter((call) => call.startsWith("fill"));
-    const erased = fills.findIndex((call) => call.endsWith("erase"));
-    expect(erased).toBeGreaterThan(0);
-    // Every cut after every drawn fill: the hole goes through the whole cape.
-    expect(fills.slice(erased).every((call) => call.endsWith("erase"))).toBe(true);
+    const drawn = fills.findLastIndex((call) => !call.endsWith("erase"));
+    // Cuts after the last drawn fill: the hole goes through the whole cape.
+    expect(drawn).toBeLessThan(fills.length - 1);
+    expect(fills.slice(drawn + 1).every((call) => call.endsWith("erase"))).toBe(true);
     // And the canvas is back to drawing over what it holds.
     expect(recorder.globalCompositeOperation).toBe("source-over");
+  });
+
+  it("cuts nothing out of a cape the scene lays under the figure", () => {
+    const recorder = new Recorder();
+    bakeCharacterCape(recorder, 100, 100, PX, DERVISH_POC, 4, "hang", TONES);
+    expect(recorder.calls.some((call) => call.endsWith("erase"))).toBe(false);
   });
 
   it("mirrors a bucket facing left of the screen about the feet", () => {
