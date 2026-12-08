@@ -127,6 +127,11 @@ arm and the open palm with the light. The cape sways with the hem at
 | `walk-b` | The same the other way                                                                                                   |
 | `cast`   | Scythe hand raised 0.28 and tilted 14°, so the crescent lifts; the free hand held out with the light; the hem flares 6 % |
 
+These were Phase 1's poses. Since #4999 the figure has the stacker's
+eight poses by name, plus `lying` and `attack`, as joint motions that
+the parts follow, with no swapped arms. See
+[the poses](../README.md#poses).
+
 ## Findings
 
 **The scythe does not fit the frame in motion.** Bounds at the bake's

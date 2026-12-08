@@ -49,18 +49,18 @@ import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { environment2 } from "../render/environment/env2.js";
 import { interpretMap } from "../render/environment/composition/map-interpretation.js";
 import { liftAt } from "../render/layer-surfaces.js";
-import { STACK_HEADINGS, bucketFacing, type StackPose } from "../render/sprite-stack.js";
+import {
+  STACK_HEADINGS,
+  STACK_POSES,
+  bucketFacing,
+  type StackPose,
+} from "../render/sprite-stack.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { FOE_COLOUR, FRIEND_COLOUR } from "../render/colour-wheel.js";
 import type { ArenaScene } from "../render/arena-scene.js";
 import { assemble } from "../render/character/assemble.js";
-import {
-  DERVISH_POC,
-  DERVISH_TONES,
-  POC_POSES,
-  POC_VIEWS,
-} from "../render/character/poc-dervish.js";
-import { POC_FRAME, pocPose, pocView } from "../render/character/poc-frames.js";
+import { DERVISH_POC, DERVISH_TONES, POC_VIEWS } from "../render/character/poc-dervish.js";
+import { POC_FRAME, pocView } from "../render/character/poc-frames.js";
 import { drawCharacter, type VectorContext } from "../render/character/vector-render.js";
 import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
@@ -602,7 +602,8 @@ const POC_TEXTURE = "character-poc-dervish";
 
 /**
  * Bakes the PoC Dervish (#4912) onto its own canvas texture, once: every
- * drawn view and pose, ally and foe, a `POC_FRAME` each, at the
+ * drawn view in each of the stacker's poses (#4999), ally and foe, a
+ * `POC_FRAME` each, a row per pose, at the
  * stacker's bake scale, so it stands beside a stacked figure at the same
  * size. The contact shadow is the ground's, as a stacked figure's is.
  */
@@ -610,34 +611,40 @@ function bakePocDervish(scene: ArenaScene): void {
   if (scene.textures.exists(POC_TEXTURE)) {
     return;
   }
-  const frames = SHEET_TEAMS.flatMap((team) =>
-    POC_VIEWS.flatMap((view) => POC_POSES.map((pose) => ({ team, view, pose }))),
+  const row = SHEET_TEAMS.flatMap((team) => POC_VIEWS.map((view) => ({ team, view })));
+  const frames = STACK_POSES.flatMap((pose, r) =>
+    row.map(({ team, view }, c) => ({
+      team,
+      view,
+      pose,
+      x: c * POC_FRAME.width,
+      y: r * POC_FRAME.height,
+    })),
   );
   const texture = scene.textures.createCanvas(
     POC_TEXTURE,
-    POC_FRAME.width * frames.length,
-    POC_FRAME.height,
+    POC_FRAME.width * row.length,
+    POC_FRAME.height * STACK_POSES.length,
   );
   if (texture === null) {
     throw new Error("character-sheet: could not make the PoC texture");
   }
   const context: VectorContext = texture.context;
-  frames.forEach(({ team, view, pose }, index) => {
+  frames.forEach(({ team, view, pose, x, y }) => {
     const side = team === "ally" ? FRIEND_COLOUR : FOE_COLOUR;
-    const x = index * POC_FRAME.width;
     drawCharacter(
       context,
       assemble(DERVISH_POC, view, pose),
       { ...DERVISH_TONES, team: `#${side.toString(16).padStart(6, "0")}` },
       {
         feetX: x + POC_FRAME.feetX,
-        feetY: POC_FRAME.feetY,
+        feetY: y + POC_FRAME.feetY,
         scale: STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
-        frame: { x, y: 0, width: POC_FRAME.width, height: POC_FRAME.height },
+        frame: { x, y, width: POC_FRAME.width, height: POC_FRAME.height },
       },
       false,
     );
-    texture.add(`${view}/${pose}/${team}`, 0, x, 0, POC_FRAME.width, POC_FRAME.height);
+    texture.add(`${view}/${pose}/${team}`, 0, x, y, POC_FRAME.width, POC_FRAME.height);
   });
   texture.refresh();
 }
@@ -742,7 +749,7 @@ export async function showCharacterSheet(
     return {
       texture: POC_TEXTURE,
       frame: {
-        name: `${direction}/${pocPose(pose)}/${team}`,
+        name: `${direction}/${pose}/${team}`,
         flipped,
         width: POC_FRAME.width,
         height: POC_FRAME.height,

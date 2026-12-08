@@ -9,7 +9,8 @@
  * (`revolve.ts`, #4916), mirrored if its transform says so; an arm turned
  * away goes behind the torso (`armLayer`). Then they are scaled and rotated
  * about its anchor and moved by as far as the pose moved that anchor,
- * then deformed. Anchors are 3D: they are turned to the direction and
+ * then deformed. The cape state (#4999) transforms after the pose, as
+ * a second one. Anchors are 3D: they are turned to the direction and
  * projected through the one camera (`../camera.ts`) here and nowhere
  * else.
  */
@@ -23,6 +24,7 @@ import type {
   MaterialDefinition,
 } from "./definition.js";
 import type { MaterialRef, ShapeGroup } from "./geometry.js";
+import type { CapeState } from "../sprite-stack.js";
 import { DEFAULT_LAYER_ORDER, armLayer } from "./layers.js";
 import { revolve } from "./revolve.js";
 import { deformPath, inDirection, mirrorPath, placePath, type Transform } from "./transform.js";
@@ -43,6 +45,7 @@ export function assemble(
   definition: CharacterDefinition,
   directionId: string,
   poseId: string,
+  capeState: CapeState = "hang",
 ): DrawList {
   const direction = definition.directions.find((d) => d.id === directionId);
   const pose = definition.poses.find((p) => p.id === poseId);
@@ -51,6 +54,7 @@ export function assemble(
       `character "${definition.id}" has no direction "${directionId}" or pose "${poseId}"`,
     );
   }
+  const swung = definition.capeStates?.[capeState];
   const rest = posedAnchors(definition.attachments, {});
   const posed = posedAnchors(definition.attachments, pose.anchors ?? {});
   const onScreen = (
@@ -117,6 +121,7 @@ export function assemble(
     if (visibility?.poses !== undefined && !visibility.poses.includes(pose.id)) return;
     const own = inDirection(component.transform, direction.id);
     const posing = inDirection(pose.transforms?.[component.id], direction.id);
+    const swinging = inDirection(swung?.[component.id], direction.id);
     const anchor =
       component.anchor === undefined
         ? undefined
@@ -128,7 +133,11 @@ export function assemble(
     const shapes = authored(component, own, pivot, anchor);
     if (shapes === undefined) return;
     const depth = anchor === undefined ? 0 : depthOf(anchor);
-    const layer = posing.layer ?? own.layer ?? armLayer(component.layer, direction.heading, depth);
+    const layer =
+      swinging.layer ??
+      posing.layer ??
+      own.layer ??
+      armLayer(component.layer, direction.heading, depth);
     placed.push({
       rank: order.indexOf(layer),
       depth: component.depth,
@@ -137,11 +146,18 @@ export function assemble(
         id: component.id,
         depth: component.depth,
         shapes: shapes.map((s) => {
-          const shaped = placePath(placePath(s.path, own, pivot), posing, pivot);
+          const shaped = placePath(
+            placePath(placePath(s.path, own, pivot), posing, pivot),
+            swinging,
+            pivot,
+          );
           const carried = translatePath(shaped, moved.x - pivot.x, moved.y - pivot.y);
           return {
             id: s.id,
-            path: deformPath(deformPath(carried, own.deform), posing.deform),
+            path: deformPath(
+              deformPath(deformPath(carried, own.deform), posing.deform),
+              swinging.deform,
+            ),
             fill: material(s.material ?? component.material),
             depth: s.depth,
             normal: s.normal,
