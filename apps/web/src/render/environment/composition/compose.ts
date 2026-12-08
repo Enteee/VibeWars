@@ -116,6 +116,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       body,
       asIs(pool),
       composeRandom(scene, `water:${body.id}`),
+      scene.light,
     );
   }
   for (const floor of scene.floors) {
@@ -131,6 +132,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       },
       asIs(paving),
       composeRandom(scene, `paving:${floor.id}`),
+      scene.light,
     );
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.
@@ -145,6 +147,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       { ...band, boundary: lifted(band.boundary), band: lifted(band.band) },
       asIs(transitionBorder),
       partRandom(mapSeed, band.id),
+      scene.light,
     );
   }
 
@@ -166,6 +169,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       { platform, floorLift },
       asIs(stoneDeck),
       composeRandom(scene, `deck:${platform.id}`),
+      scene.light,
     );
   }
   for (const piece of scene.walls) {
@@ -179,7 +183,14 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       side: list,
       top: [],
     };
-    place(built, ruinedWall, piece, asIs(ruinedWall), composeRandom(scene, `wall:${piece.id}`));
+    place(
+      built,
+      ruinedWall,
+      piece,
+      asIs(ruinedWall),
+      composeRandom(scene, `wall:${piece.id}`),
+      scene.light,
+    );
     list.push(...built.top);
   }
   for (const flight of scene.stairs) {
@@ -192,6 +203,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       flight,
       asIs(stairs),
       composeRandom(scene, `stair:${flight.id}`),
+      scene.light,
     );
   }
   // The props env2 draws, on their floors.
@@ -211,6 +223,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       null,
       within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
       composeRandom(scene, `decor:${prop.id}`),
+      scene.light,
     );
   }
 

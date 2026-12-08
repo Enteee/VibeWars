@@ -1,3 +1,5 @@
+/** Which way a north climb's risers and a stair's south cheek look. */
+const SOUTH = { x: 0, y: 1 };
 /**
  * Map 2.0's elevation components (#4926): what carries a walker from one
  * level to another. A stair is the first; cliff faces, pit rims and
@@ -33,6 +35,7 @@ import { MATERIALS, SHARED } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { face } from "./structures.js";
 import { darker, lighter } from "../materials/tones.js";
+import { facedTone, facing, type EnvLight } from "../lighting/light.js";
 
 /** A tread's four corners as its interpretation lays them: downhill-near, uphill-near, uphill-far, downhill-far. */
 type Quad = readonly [Point, Point, Point, Point];
@@ -115,32 +118,35 @@ function treadTone(material: Material, k: number, count: number): number {
  * riser under each tread's downhill edge, drawn before the treads. A
  * south climb's risers face away and are not drawn at all.
  */
-function risers(out: Placed[], flight: Stair, material: Material): void {
+function risers(out: Placed[], flight: Stair, material: Material, light: EnvLight): void {
   const rise = (flight.high - flight.low) / flight.treads.length;
+  const tone = facedTone(material.face, material, facing(light, SOUTH.x, SOUTH.y));
   flight.treads.forEach((tread, k) => {
     if (k === 0) {
       return;
     }
     const [a, , , d] = quad(tread);
-    put(
-      out,
-      fill(
-        polygonPath([a, d, { x: d.x, y: d.y + rise }, { x: a.x, y: a.y + rise }]),
-        darker(material.face, 0.35),
-      ),
-    );
+    put(out, fill(polygonPath([a, d, { x: d.x, y: d.y + rise }, { x: a.x, y: a.y + rise }]), tone));
   });
 }
 
 /**
- * Climbing east or west: each tread flat, lit along its north edge only;
- * at the step up to the next tread a bed seam and a contact shadow on this
- * tread, and a lit downhill edge on the next when its riser faces the
- * light (the sun is north-west, so a flight climbing east has lit risers).
+ * Climbing east or west: each tread flat, lit along its north edge as far
+ * as that faces the light; at the step up to the next tread a bed seam and
+ * a contact shadow on this tread, lighter the more the riser faces the
+ * light, and a lit downhill edge on the next when it does.
  */
-function treadsAcross(out: Placed[], flight: Stair, material: Material, random: Random): void {
+function treadsAcross(
+  out: Placed[],
+  flight: Stair,
+  material: Material,
+  random: Random,
+  light: EnvLight,
+): void {
   const count = flight.treads.length;
-  const litRisers = flight.uphill === "e";
+  // A riser looks downhill.
+  const riser = facing(light, flight.uphill === "e" ? -1 : 1, 0);
+  const north = Math.max(0, facing(light, 0, -1)) / Math.SQRT1_2;
   flight.treads.forEach((tread, k) => {
     const tone = treadTone(material, k, count);
     const [a, b, c, d] = quad(tread);
@@ -150,14 +156,14 @@ function treadsAcross(out: Placed[], flight: Stair, material: Material, random: 
       moss(inner, tread, random);
     }
     // The north edge, lit: a stroke on the edge, half of it inside the clip.
-    put(inner, stroke(polylinePath([a, b]), lighter(tone, 0.35), 1.8, 1, false));
+    put(inner, stroke(polylinePath([a, b]), lighter(tone, 0.35), 1.8, north, false));
     if (k + 1 < count) {
       // The step up: a little shade at the foot of the next riser, then the bed seam.
-      put(inner, stroke(polylinePath([b, c]), SHARED.shadow, 5, litRisers ? 0.16 : 0.26, false));
+      put(inner, stroke(polylinePath([b, c]), SHARED.shadow, 5, 0.21 - 0.07 * riser, false));
       put(inner, stroke(polylinePath([b, c]), material.seam, 1.3, 0.65, false));
     }
-    if (k > 0 && litRisers) {
-      put(inner, stroke(polylinePath([a, d]), lighter(tone, 0.4), 1.1, 0.45, false));
+    if (k > 0 && riser > 0) {
+      put(inner, stroke(polylinePath([a, d]), lighter(tone, 0.4), 1.1, 0.64 * riser, false));
     }
     // A tread is laid in stones, their joints staggered tread to tread, so the
     // flight reads as masonry and not as one rib per tread.
@@ -178,8 +184,14 @@ function treadsAcross(out: Placed[], flight: Stair, material: Material, random: 
   });
 }
 
-/** Climbing north or south: each tread a slab lit north-west and dark south-east, over its riser. */
-function treadsAlong(out: Placed[], flight: Stair, material: Material, random: Random): void {
+/** Climbing north or south: each tread a slab lit towards the light and dark away from it, over its riser. */
+function treadsAlong(
+  out: Placed[],
+  flight: Stair,
+  material: Material,
+  random: Random,
+  light: EnvLight,
+): void {
   const count = flight.treads.length;
   flight.treads.forEach((tread, k) => {
     const tone = treadTone(material, k, count);
@@ -187,7 +199,16 @@ function treadsAlong(out: Placed[], flight: Stair, material: Material, random: R
     if (k < 2) {
       moss(inner, tread, random);
     }
-    shaded(out, polygonPath(tread), tone, lighter(tone, 0.35), darker(tone, 0.45), 1.1, inner);
+    shaded(
+      out,
+      polygonPath(tread),
+      tone,
+      lighter(tone, 0.35),
+      darker(tone, 0.45),
+      1.1,
+      light,
+      inner,
+    );
   });
 }
 
@@ -204,25 +225,25 @@ function cheekLip(out: Placed[], flight: Stair, material: Material): void {
 }
 
 /** The stair, in draw order: cheek, risers, treads, lip, ink. */
-function stair(out: Placed[], flight: Stair, random: Random): void {
+function stair(out: Placed[], flight: Stair, random: Random, light: EnvLight): void {
   const material = MATERIALS[flight.material];
   const showsCheek = flight.side.length > 0;
   if (showsCheek) {
     const cheek = across(flight)
       ? steppedCheek(flight.treads, flight.area.bottom - flight.low)
       : flight.side;
-    face(out, cheek, material, random, 8);
+    face(out, cheek, SOUTH, material, random, 8, light);
   }
   if (across(flight)) {
-    treadsAcross(out, flight, material, random);
+    treadsAcross(out, flight, material, random, light);
     if (showsCheek) {
       cheekLip(out, flight, material);
     }
   } else {
     if (flight.uphill === "n") {
-      risers(out, flight, material);
+      risers(out, flight, material, light);
     }
-    treadsAlong(out, flight, material, random);
+    treadsAlong(out, flight, material, random, light);
   }
   put(out, stroke(polygonPath(flightOutline(flight.treads)), SHARED.ink, 0.8, 0.5));
 }
@@ -237,7 +258,7 @@ export const stairs = defineComponent<Stair>({
   rotation: UPRIGHT,
   scale: LIFE_SIZE,
   layers: ["side"],
-  build: (built, flight, _variant, random) => {
-    stair(built.side, flight, random);
+  build: (built, flight, _variant, random, light) => {
+    stair(built.side, flight, random, light);
   },
 });
