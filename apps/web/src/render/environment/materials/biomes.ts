@@ -137,9 +137,23 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
       mortar: 0,
       bevelWidth: 1,
       bevel: 0,
-      grime: OCT(1.5, [2, 4, 8, 16, 32]),
+      // Fine grain at 32 and 64 as strong as the swells at 2, and a few dry
+      // fissures, so a gap in the cover reads as earth, not a smudge (#4849).
+      // Grain darkens on the whole, so the palette is lifted back.
+      grime: {
+        amount: 0.9,
+        octaves: [
+          { freq: 2, amp: 1 },
+          { freq: 4, amp: 0.5 },
+          { freq: 8, amp: 0.4 },
+          { freq: 16, amp: 0.6 },
+          { freq: 32, amp: 1 },
+          { freq: 64, amp: 1 },
+        ],
+      },
+      lift: 1.06,
       moss: 0.45,
-      cracks: 0,
+      cracks: 0.2,
       scale: 384,
       pebbles: true,
     },

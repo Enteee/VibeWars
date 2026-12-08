@@ -65,7 +65,7 @@ export interface MaterialShape {
   readonly moss?: number;
   readonly ripple?: Ripple;
   readonly pebbles?: true;
-  /** Darkens the slot's palette: snow and coast floors, so marks still read on them. */
+  /** Scales the slot's palette: darkens snow and coast floors, so marks still read on them; lifts the wilds floor back from its grain (#4849). */
   readonly lift?: number;
   /** World units one tile covers. */
   readonly scale: number;
