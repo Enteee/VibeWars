@@ -735,6 +735,16 @@ describe("hubd and the GraphQL budget", () => {
     expect(JSON.stringify(snapshot.cards)).toContain('"number":10');
   }, 20_000);
 
+  it("answers `company load` with the table when a hired employee is working or idle (#5018)", async () => {
+    const hubd = await startHubd(5000);
+    employ(hubd.root, ["developer@3"]);
+
+    const load = await hubd.request("manager", "load", []);
+
+    expect(load.code, String(load.reason)).toBe(0);
+    expect(String(load.stdout)).toMatch(/^LOAD /);
+    expect(String(load.stdout)).toContain("developer@3");
+  }, 20_000);
   it("applies a move it ran to its copy, so the move shows at once and costs no re-read", async () => {
     const hubd = await startHubd(5000);
 
