@@ -1285,10 +1285,10 @@ const MOTIONS: Readonly<Record<Exclude<PocPoseId, "lying">, Motion>> = {
   attack: {
     ...STILL,
     lean: 8,
-    armR: { forward: 35, out: 30 },
+    armR: { forward: 40, out: 60 },
     armL: { forward: -15, out: 10 },
     sway: 0.04,
-    tilt: 20,
+    tilt: 30,
     flare: 1.04,
   },
 };
