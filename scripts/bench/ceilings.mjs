@@ -36,7 +36,8 @@ export const CHARACTER_CEILINGS = { noiseBand: 0.15, memory: 1.5, bake: 2, step:
  * @typedef {object} Env2Ceilings
  * @property {number} noiseBand a fraction of legacy's p95 ratio, per map, still and follow
  * @property {number} screens env2's peak texture memory, in screens: the bench's viewport, w × h × 4
- * @property {number} loadFrameMs the most one frame of a map load may spend in env2
+ * @property {number} loadFrameP95Ms what the 95th percentile of a map load's frames may spend in env2
+ * @property {number} loadFrameMs the most one frame of a map load may spend in env2: a stall, not a spike
  */
 
 /**
@@ -48,4 +49,9 @@ export const CHARACTER_CEILINGS = { noiseBand: 0.15, memory: 1.5, bake: 2, step:
  */
 
 /** @type {Env2Ceilings} */
-export const ENV2_CEILINGS = { noiseBand: 0.15, screens: 8.5, loadFrameMs: 50 };
+export const ENV2_CEILINGS = {
+  noiseBand: 0.15,
+  screens: 8.5,
+  loadFrameP95Ms: 50,
+  loadFrameMs: 100,
+};

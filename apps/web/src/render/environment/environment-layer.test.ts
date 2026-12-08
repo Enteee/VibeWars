@@ -164,6 +164,15 @@ describe("environment layer", () => {
     expect(peakTextureBytes).toBeGreaterThan(textureBytes);
   });
 
+  it("reports its load's frames at the 95th percentile and at the worst", () => {
+    const { scene } = fakeScene();
+    const layer = environment2(interpretMap(map), 0).layer(scene, world);
+    settle(layer, corner);
+    const { loadFrameMs, loadFrameP95Ms } = layer.cost();
+    expect(loadFrameP95Ms).toBeGreaterThan(0);
+    expect(loadFrameP95Ms).toBeLessThanOrEqual(loadFrameMs);
+  });
+
   it("frees every texture on destroy", () => {
     const { scene, live, images } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);

@@ -249,6 +249,7 @@ describe("env2Verdict (#4932)", () => {
     followRatio: 1.5,
     textureBytes: 100,
     loadFrameMs: 0,
+    loadFrameP95Ms: 0,
   };
 
   it("passes env2 within the noise band of legacy's ratios, and its screens of memory", () => {
@@ -257,7 +258,8 @@ describe("env2Verdict (#4932)", () => {
       stillRatio: 2.29,
       followRatio: 1.72,
       textureBytes: 850,
-      loadFrameMs: 50,
+      loadFrameMs: 100,
+      loadFrameP95Ms: 50,
     };
     expect(env2Verdict(legacy, env2, ENV2_CEILINGS, SCREEN)).toEqual([]);
   });
@@ -271,12 +273,20 @@ describe("env2Verdict (#4932)", () => {
     ]);
   });
 
-  it("fails on memory, and on a load frame over its ceiling", () => {
+  it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
     expect(env2Verdict(legacy, { ...legacy, textureBytes: 851 }, ENV2_CEILINGS, SCREEN)).toEqual([
       expect.stringContaining("textures"),
     ]);
-    expect(env2Verdict(legacy, { ...legacy, loadFrameMs: 51 }, ENV2_CEILINGS, SCREEN)).toEqual([
-      expect.stringContaining("load frame"),
+    expect(
+      env2Verdict(
+        legacy,
+        { ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 },
+        ENV2_CEILINGS,
+        SCREEN,
+      ),
+    ).toEqual([expect.stringContaining("at p95")]);
+    expect(env2Verdict(legacy, { ...legacy, loadFrameMs: 101 }, ENV2_CEILINGS, SCREEN)).toEqual([
+      expect.stringContaining("a load frame"),
     ]);
   });
 

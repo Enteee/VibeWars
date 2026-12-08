@@ -104,6 +104,12 @@ const tileKey = (tx: number, ty: number): number =>
 /** Textures made by every layer so far: the texture manager is the game's, not a layer's. */
 let texturesMade = 0;
 
+/** The `p`th fraction of `values`, by count: 0 for none. */
+function percentile(values: readonly number[], p: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.max(0, Math.ceil(sorted.length * p) - 1)] ?? 0;
+}
+
 /** What the layer has cost, for the render bench (#4932). */
 export interface EnvironmentCost {
   /** How long `compose` took, ms. */
@@ -118,6 +124,8 @@ export interface EnvironmentCost {
   readonly firstViewMs: number | undefined;
   /** The most one frame of that spent in the layer, compose included, ms. */
   readonly loadFrameMs: number;
+  /** The 95th percentile of those frames, by count, ms. */
+  readonly loadFrameP95Ms: number;
 }
 
 /** A plane's fixed paints, by the tile they reach, in paint order. */
@@ -187,7 +195,8 @@ export class EnvironmentLayer {
   private drawn: TileLayer | undefined;
   private tint = 0xffffff;
   private composeMs = 0;
-  private loadFrameMs = 0;
+  /** Each frame of the load: composing, then baking until the first view. */
+  private readonly loadFrames: number[] = [];
   private readonly loadedAt = performance.now();
 
   private readonly scene: Phaser.Scene;
@@ -227,7 +236,8 @@ export class EnvironmentLayer {
       peakTextureBytes: drawn?.peakTextureBytes ?? 0,
       tilesBaked: drawn?.tilesBaked ?? 0,
       firstViewMs: drawn?.firstViewMs,
-      loadFrameMs: Math.max(this.loadFrameMs, drawn?.loadFrameMs ?? 0),
+      loadFrameMs: Math.max(0, ...this.loadFrames),
+      loadFrameP95Ms: percentile(this.loadFrames, 0.95),
     };
   }
 
@@ -257,14 +267,21 @@ export class EnvironmentLayer {
       const step = steps.next();
       if (step.done === true) {
         this.steps = undefined;
-        this.drawn = new TileLayer(this.scene, step.value, this.world, this.budget, this.loadedAt);
+        this.drawn = new TileLayer(
+          this.scene,
+          step.value,
+          this.world,
+          this.budget,
+          this.loadedAt,
+          this.loadFrames,
+        );
         this.drawn.setTint(this.tint);
         break;
       }
     } while (performance.now() - started <= this.budget);
     const spent = performance.now() - started;
     this.composeMs += spent;
-    this.loadFrameMs = Math.max(this.loadFrameMs, spent);
+    this.loadFrames.push(spent);
   }
 
   public destroy(): void {
@@ -301,7 +318,6 @@ class TileLayer {
   private peakBytes = 0;
   private tilesBaked = 0;
   private firstViewMs: number | undefined;
-  private loadFrameMs = 0;
 
   private readonly scene: Phaser.Scene;
   private readonly composition: Composition;
@@ -312,6 +328,8 @@ class TileLayer {
   private readonly budget: number;
   /** When the map began to load, a `performance.now()`. */
   private readonly loadedAt: number;
+  /** The load's frames, ms, shared with the layer that composed: pushed to until the first view. */
+  private readonly loadFrames: number[];
 
   public constructor(
     scene: Phaser.Scene,
@@ -319,12 +337,14 @@ class TileLayer {
     world: Box,
     budget: number,
     loadedAt: number,
+    loadFrames: number[],
   ) {
     this.scene = scene;
     this.budget = budget;
     this.composition = composition;
     this.world = world;
     this.loadedAt = loadedAt;
+    this.loadFrames = loadFrames;
     this.planes = composition.planes.map((plane) => indexPlane(plane, world));
     this.motion = new MotionLayer(
       scene,
@@ -353,13 +373,12 @@ class TileLayer {
   }
 
   /** What the layer has cost so far, but for composing. */
-  public cost(): Omit<EnvironmentCost, "composeMs"> {
+  public cost(): Omit<EnvironmentCost, "composeMs" | "loadFrameMs" | "loadFrameP95Ms"> {
     return {
       textureBytes: this.bytes + this.motion.textureBytes(),
       peakTextureBytes: this.peakBytes,
       tilesBaked: this.tilesBaked,
       firstViewMs: this.firstViewMs,
-      loadFrameMs: this.loadFrameMs,
     };
   }
 
@@ -443,7 +462,7 @@ class TileLayer {
     this.pending = pending || moving;
     if (this.firstViewMs === undefined) {
       const now = performance.now();
-      this.loadFrameMs = Math.max(this.loadFrameMs, now - started);
+      this.loadFrames.push(now - started);
       if (!this.pending) {
         this.firstViewMs = now - this.loadedAt;
       }

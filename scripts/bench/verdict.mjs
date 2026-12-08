@@ -237,13 +237,15 @@ export function characterVerdict({ baseline, current, ceilings }) {
  * @property {number} followRatio p95 over the flat baseline, the map walked
  * @property {number} textureBytes the renderer's map textures, w × h × 4
  * @property {number} loadFrameMs the most one frame of the map's load spent in the renderer
+ * @property {number} loadFrameP95Ms the 95th percentile of those frames
  */
 
 /**
  * Map Rendering 2.0 against the legacy renderer on the same map in the
  * same run (#4932, ADR-0069): its p95 ratios within the noise band of
  * legacy's, its textures within `screens` screens of `screenBytes`, and
- * no frame of the map's load over `loadFrameMs`. Legacy's textures are
+ * its load frames within `loadFrameP95Ms` at the 95th percentile and
+ * `loadFrameMs` at the worst. Legacy's textures are
  * not the measure: a tile layer that covers the screen once already holds
  * more than legacy's ground bake.
  *
@@ -271,6 +273,11 @@ export function env2Verdict(legacy, env2, ceilings, screenBytes) {
   if (!(screens <= ceilings.screens)) {
     failures.push(
       `${env2.mapId}: env2 textures are ${screens.toFixed(2)} screens, over ${String(ceilings.screens)}`,
+    );
+  }
+  if (!(env2.loadFrameP95Ms <= ceilings.loadFrameP95Ms)) {
+    failures.push(
+      `${env2.mapId}: env2's load frames are ${env2.loadFrameP95Ms.toFixed(1)} ms at p95, over ${String(ceilings.loadFrameP95Ms)} ms`,
     );
   }
   if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {

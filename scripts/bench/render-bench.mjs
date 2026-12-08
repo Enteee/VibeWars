@@ -328,7 +328,7 @@ let lastCost = /** @type {MapCost | undefined} */ (undefined);
  * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
  * which a page under `?frametiming` reports.
  *
- * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number }} EnvironmentCost
+ * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
  * @typedef {{ renderer: "legacy" | "env2", textureBytes: number, env2?: EnvironmentCost }} MapCost
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<MapCost | undefined>}
@@ -767,7 +767,7 @@ function env2Report(still, walked, flat) {
   const failures = [];
   console.log();
   console.log(
-    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB (env2: peak) | screens | compose ms | first view ms | load frame ms | tiles baked |",
+    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB (env2: peak) | screens | compose ms | first view ms | load frame p95 / max ms | tiles baked |",
   );
   console.log("|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
@@ -786,7 +786,7 @@ function env2Report(still, walked, flat) {
       // The load as the still page drew it: the walked page's camera never lets its tiles settle.
       const env2 = standing.cost?.env2;
       console.log(
-        `| ${mapId} | ${renderer} | ${(standing.p95 / standing.base).toFixed(2)} | ${flat === undefined ? "-" : (walking.p95 / flat).toFixed(2)} | ${(bytes / 2 ** 20).toFixed(1)} | ${(bytes / SCREEN_BYTES).toFixed(2)} | ${env2?.composeMs.toFixed(0) ?? "-"} | ${env2?.firstViewMs?.toFixed(0) ?? "-"} | ${env2?.loadFrameMs.toFixed(1) ?? "-"} | ${env2 === undefined ? "-" : String(env2.tilesBaked)} |`,
+        `| ${mapId} | ${renderer} | ${(standing.p95 / standing.base).toFixed(2)} | ${flat === undefined ? "-" : (walking.p95 / flat).toFixed(2)} | ${(bytes / 2 ** 20).toFixed(1)} | ${(bytes / SCREEN_BYTES).toFixed(2)} | ${env2?.composeMs.toFixed(0) ?? "-"} | ${env2?.firstViewMs?.toFixed(0) ?? "-"} | ${env2 === undefined ? "-" : `${env2.loadFrameP95Ms.toFixed(1)} / ${env2.loadFrameMs.toFixed(1)}`} | ${env2 === undefined ? "-" : String(env2.tilesBaked)} |`,
       );
       if (renderer === "env2" && costs.some((cost) => cost?.env2 === undefined)) {
         failures.push(`${mapId}: env2 was asked for and never drew the map`);
@@ -797,6 +797,7 @@ function env2Report(still, walked, flat) {
         followRatio: flat === undefined ? Number.NaN : walking.p95 / flat,
         textureBytes: bytes,
         loadFrameMs: env2?.loadFrameMs ?? 0,
+        loadFrameP95Ms: env2?.loadFrameP95Ms ?? 0,
       };
     };
     const legacy = run("legacy");
