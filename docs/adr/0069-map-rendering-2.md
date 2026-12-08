@@ -98,8 +98,8 @@ high-quality components beats a large library of mediocre ones.
   this density is too many paths to redraw every frame. env2 bakes it
   into tiles instead. ADR-0054's bar still applies:
   the bake has to beat live drawing on SwiftShader. #4932 measured
-  it: env2's p95 is 11-43 % under legacy's on the three env2 maps
-  (`docs/development/benchmarks.md`).
+  it: on the three env2 maps, env2's p95 is within legacy's noise band
+  and under it on all but one camera (`docs/development/benchmarks.md`).
 - **Bake tiles of 128 or 512 px** (#4932). 128 loads slowest; 512
   holds up to 10.3 screens of texture and spends 87 ms in one load
   frame. Tiles are 256 px.

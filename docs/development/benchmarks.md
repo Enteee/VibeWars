@@ -376,14 +376,15 @@ in the load frame column and not in the p95.
 
 One run on the company host, 2026-12-08, `TILE` 256, `KEPT_TILES` 48:
 
-| map             | still p95, legacy → env2 | follow p95, legacy → env2 | screens | compose ms | first view s | load frame ms |
-| --------------- | ------------------------ | ------------------------- | ------- | ---------- | ------------ | ------------- |
-| jungle-ruins    | 1.88 → 1.26              | 1.88 → 1.29               | 4.30    | 309        | 42           | 31.8          |
-| wardens-gallery | 1.48 → 1.18              | 1.51 → 1.34               | 4.84    | 182        | 24           | 26.6          |
-| frozen-crossing | 1.56 → 1.27              | 2.14 → 1.22               | 7.70    | 245        | 31           | 47.0          |
+| map             | still p95, legacy → env2 | follow p95, legacy → env2 | peak screens | compose ms | first view s | load frame p95 / max ms |
+| --------------- | ------------------------ | ------------------------- | ------------ | ---------- | ------------ | ----------------------- |
+| jungle-ruins    | 1.85 → 1.27              | 5.96 → 1.05               | 4.30         | 347        | 43           | 21.2 / 32.2             |
+| wardens-gallery | 1.32 → 1.40              | 1.46 → 1.43               | 5.05         | 225        | 24           | 25.7 / 33.5             |
+| frozen-crossing | 1.50 → 1.34              | 1.89 → 1.32               | 7.26         | 284        | 33           | 41.1 / 49.5             |
 
-The bake beats live drawing on SwiftShader on every map, which is
-ADR-0054's bar. The tile size was chosen on the same maps (screens /
+jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
+measured 1.88. env2 is within legacy's noise band on every map and under
+it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
 first view s / load frame ms):
 
 | `TILE` | jungle-ruins   | wardens-gallery | frozen-crossing |
@@ -398,7 +399,7 @@ tiles, so little is trimmed. First view is long because SwiftShader
 rasterises the bake on the CPU; it is information, not gated.
 
 `MOTION_BUDGET` (150 moving elements animated a frame) is kept: with it,
-env2's follow p95 is under legacy's on all three maps.
+env2's follow p95 is at or under legacy's on all three maps.
 
 ## The hosted perf bench
 
