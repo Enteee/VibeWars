@@ -11,5 +11,6 @@ events: 16
 receipts: 1 archived, 0 new, 1 kept
 over-cap: 0
 rejected:
+  stale: 16
 identities: 2, ranked: 0
 leaderboard.json sha256: c6fede2da6eb7c0ae6d2306060a5834297129535f35387bdbcbf6f8afd5b2496
