@@ -11,7 +11,7 @@ import {
   POC_POSES,
   POC_VIEWS,
 } from "./poc-dervish.js";
-import { STACK_POSES } from "../sprite-stack.js";
+import { CAPE_STATES, STACK_POSES } from "../sprite-stack.js";
 import { POC_FRAME, pocView } from "./poc-frames.js";
 import { GLOW, drawCharacter, tint, type VectorContext } from "./vector-render.js";
 
@@ -175,6 +175,18 @@ describe("the PoC Dervish lying down (#5013)", () => {
   it.each(POC_VIEWS)("%s lies with its head on the screen's left of its legs", (view) => {
     const groups = assemble(DERVISH_POC, view, "lying");
     expect(centreX(bounds(groups, "hood"))).toBeLessThan(centreX(bounds(groups, "robe")));
+  });
+
+  it("keeps the cape inside the body's outline in every cape state and view", () => {
+    for (const view of POC_VIEWS) {
+      for (const state of CAPE_STATES) {
+        const groups = assemble(DERVISH_POC, view, "lying", state);
+        const cape = bounds(groups, "cape");
+        const rest = groupsBounds(groups.filter((g) => g.id !== "cape"));
+        expect(cape.minY, `${state} ${view}`).toBeGreaterThanOrEqual(rest.minY);
+        expect(cape.maxY, `${state} ${view}`).toBeLessThanOrEqual(rest.maxY);
+      }
+    }
   });
 
   it("moves its anchors per direction only lying: the other poses share one set", () => {

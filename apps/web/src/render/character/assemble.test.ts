@@ -335,6 +335,9 @@ describe("defineCharacter", () => {
     expect(() => figure([], { poses: [{ id: "down", directionalAnchors: { up: {} } }] })).toThrow(
       /pose "down" moves anchors in unknown direction "up"/,
     );
+    expect(() => figure([], { poses: [{ id: "down", drawnAs: "up" }] })).toThrow(
+      /pose "down" is drawn as unknown direction "up"/,
+    );
     expect(() => figure([], { capeStates: { trail: { flag: { rotate: 5 } } } })).toThrow(
       /cape state "trail" transforms unknown component "flag"/,
     );
