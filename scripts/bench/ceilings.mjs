@@ -31,3 +31,21 @@ export const BENCH_CEILINGS = [];
 
 /** @type {CharacterCeilings} */
 export const CHARACTER_CEILINGS = { noiseBand: 0.15, memory: 1.5, bake: 2, step: 1.25 };
+
+/**
+ * @typedef {object} Env2Ceilings
+ * @property {number} noiseBand a fraction of legacy's p95 ratio, per map, still and follow
+ * @property {number} memory times legacy's texture memory
+ * @property {number} loadFrameMs the most one frame of a map load may spend in env2
+ */
+
+/**
+ * What Map Rendering 2.0 may cost against the legacy renderer, both
+ * measured on the same maps in one run by `render-bench.mjs` with
+ * `BENCH_RENDERER=env2` (#4932, epic #4915 §11, ADR-0069). The p95 ratios
+ * are each run's own (still: over the calibration; follow: over the flat
+ * baseline), so a runner's speed cancels out.
+ */
+
+/** @type {Env2Ceilings} */
+export const ENV2_CEILINGS = { noiseBand: 0.15, memory: 1.5, loadFrameMs: 50 };

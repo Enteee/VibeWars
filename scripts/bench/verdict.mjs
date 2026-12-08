@@ -231,6 +231,53 @@ export function characterVerdict({ baseline, current, ceilings }) {
 }
 
 /**
+ * @typedef {object} RendererRun
+ * @property {string} mapId
+ * @property {number} stillRatio p95 over the calibration, the map standing
+ * @property {number} followRatio p95 over the flat baseline, the map walked
+ * @property {number} textureBytes the renderer's map textures, w × h × 4
+ * @property {number} loadFrameMs the most one frame of the map's load spent in the renderer
+ */
+
+/**
+ * Map Rendering 2.0 against the legacy renderer on the same map in the
+ * same run (#4932, ADR-0069): its p95 ratios within the noise band of
+ * legacy's, its textures within `memory` times legacy's, and no frame of
+ * the map's load over `loadFrameMs`.
+ *
+ * @param {RendererRun} legacy
+ * @param {RendererRun} env2
+ * @param {import("./ceilings.mjs").Env2Ceilings} ceilings
+ * @returns {string[]} why the run fails, none when it passes
+ */
+export function env2Verdict(legacy, env2, ceilings) {
+  /** @type {string[]} */
+  const failures = [];
+  for (const [what, base, ratio] of /** @type {const} */ ([
+    ["still", legacy.stillRatio, env2.stillRatio],
+    ["follow", legacy.followRatio, env2.followRatio],
+  ])) {
+    const limit = base * (1 + ceilings.noiseBand);
+    if (!(ratio <= limit)) {
+      failures.push(
+        `${env2.mapId}: env2 ${what} p95 ratio ${ratio.toFixed(2)} is over legacy's ${base.toFixed(2)} plus the noise band (${limit.toFixed(2)})`,
+      );
+    }
+  }
+  if (!(env2.textureBytes <= legacy.textureBytes * ceilings.memory)) {
+    failures.push(
+      `${env2.mapId}: env2 textures ${String(env2.textureBytes)} B are over ${String(ceilings.memory)}× legacy's ${String(legacy.textureBytes)} B`,
+    );
+  }
+  if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {
+    failures.push(
+      `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
+    );
+  }
+  return failures;
+}
+
+/**
  * The frame the `p`th percent of the run's time falls in: `frames`
  * sorted ascending, each weighed by its length.
  *

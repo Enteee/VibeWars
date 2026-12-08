@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { CHARACTER_CEILINGS } from "./ceilings.mjs";
+import { CHARACTER_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
   EXIT_TOO_NOISY,
   characterVerdict,
+  env2Verdict,
   exitCode,
   flatBaseline,
   settled,
@@ -237,5 +238,50 @@ describe("characterVerdict (#4917)", () => {
     expect(fails({ perLookMs: 20.1 })).toHaveLength(1);
     expect(fails({ maxStepMs: 3.8 })).toHaveLength(1);
     expect(fails({ frameP50: 20, textureSwitches: 3 })).toHaveLength(2);
+  });
+});
+
+describe("env2Verdict (#4932)", () => {
+  const legacy = {
+    mapId: "jungle-ruins",
+    stillRatio: 2,
+    followRatio: 1.5,
+    textureBytes: 1000,
+    loadFrameMs: 0,
+  };
+
+  it("passes env2 within the noise band of legacy's ratios and memory", () => {
+    const env2 = {
+      ...legacy,
+      stillRatio: 2.29,
+      followRatio: 1.72,
+      textureBytes: 1500,
+      loadFrameMs: 50,
+    };
+    expect(env2Verdict(legacy, env2, ENV2_CEILINGS)).toEqual([]);
+  });
+
+  it("fails a p95 ratio above the band, still or walked", () => {
+    expect(env2Verdict(legacy, { ...legacy, stillRatio: 2.31 }, ENV2_CEILINGS)).toEqual([
+      expect.stringContaining("still p95"),
+    ]);
+    expect(env2Verdict(legacy, { ...legacy, followRatio: 1.74 }, ENV2_CEILINGS)).toEqual([
+      expect.stringContaining("follow p95"),
+    ]);
+  });
+
+  it("fails on memory, and on a load frame over its ceiling", () => {
+    expect(env2Verdict(legacy, { ...legacy, textureBytes: 1501 }, ENV2_CEILINGS)).toEqual([
+      expect.stringContaining("textures"),
+    ]);
+    expect(env2Verdict(legacy, { ...legacy, loadFrameMs: 51 }, ENV2_CEILINGS)).toEqual([
+      expect.stringContaining("load frame"),
+    ]);
+  });
+
+  it("fails a ratio it could not measure", () => {
+    expect(env2Verdict(legacy, { ...legacy, followRatio: Number.NaN }, ENV2_CEILINGS)).toEqual([
+      expect.stringContaining("follow p95"),
+    ]);
   });
 });
