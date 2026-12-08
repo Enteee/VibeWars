@@ -26,7 +26,7 @@ const OVERLAP_PX = 2;
 /** How long a frame may spend baking, ms, by default: the rest waits for the next frame. */
 export const BAKE_BUDGET_MS = 12;
 /** Tiles kept baked beyond those in view, the least recently seen dropped first. */
-export const KEPT_TILES = 160;
+export const KEPT_TILES = 48;
 /** Ground cells kept dealt. */
 const KEPT_CELLS = 512;
 /** World units past the camera's view baked ahead. */
