@@ -1716,9 +1716,10 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
-   * frame. The dev scene builds `env2`, so its code is loaded on demand.
+   * frame, or with the legacy one when `env2` is undefined. The dev scene
+   * builds `env2`, so its code is loaded on demand.
    */
-  public setEnvironment(env2: Environment2): void {
+  public setEnvironment(env2: Environment2 | undefined): void {
     this.environment?.destroy();
     this.environment = undefined;
     this.env2 = env2;
@@ -1794,9 +1795,10 @@ export class ArenaScene extends Phaser.Scene {
    * how long the worker took on the floor, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
-    const env2 = environmentOf?.(request.mapId);
-    if (env2 !== undefined) {
-      this.setEnvironment(env2);
+    // A map env2 has no material for is drawn by legacy, not by the
+    // previous map's composition.
+    if (environmentOf !== undefined) {
+      this.setEnvironment(environmentOf(request.mapId));
     }
     this.zoneBakes = new Map();
     const bake = await bakeGroundOffThread.floor(request);
