@@ -97,8 +97,12 @@ high-quality components beats a large library of mediocre ones.
 - **Keep all static map art live** (ADR-0054). Authored vector art at
   this density is too many paths to redraw every frame. env2 bakes it
   into tiles instead. ADR-0054's bar still applies:
-  the bake has to beat live drawing on SwiftShader, and #4932 measures
-  that.
+  the bake has to beat live drawing on SwiftShader. #4932 measured
+  it: env2's p95 is 11-43 % under legacy's on the three env2 maps
+  (`docs/development/benchmarks.md`).
+- **Bake tiles of 128 or 512 px** (#4932). 128 loads slowest; 512
+  holds up to 10.3 screens of texture and spends 87 ms in one load
+  frame. Tiles are 256 px.
 - **Low-poly 3D with an orthographic camera** (§10). It is kept for
   later, and evaluated only if this hybrid pipeline reaches a visual
   ceiling. Gameplay would still run on the deterministic 2D map model,
@@ -110,7 +114,10 @@ high-quality components beats a large library of mediocre ones.
   characters and effects. Map art drawn by env2 is authored vector paths
   baked into tiles.
 - ADR-0054's "static map art stays live" no longer covers env2's tiles.
-  They answer to its benchmark instead (#4932).
+  They answer to its benchmark instead (#4932): `BENCH_RENDERER=env2`,
+  gated by `ENV2_CEILINGS` against legacy on the same map. A map pays
+  in texture memory (up to 8.5 screens) for its cheaper frames, and
+  composes and bakes over several frames as it loads.
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
   and `reed`) are components, placed through `within()`. The legacy
   renderer draws the rest, as before. Its rule that only the renderer

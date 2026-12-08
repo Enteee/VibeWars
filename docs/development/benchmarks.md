@@ -349,7 +349,46 @@ passes cheaper. A listed map that measures at or under the gate ÷ 1.25
 lands. The margin keeps a map just under the gate from flaking: long-hall
 measured 2.99-3.45 before #3254.
 
-@@ENV2@@
+### Map Rendering 2.0 (env2)
+
+`BENCH_RENDERER=env2` (#4932, ADR-0069) measures each map twice in one
+run, legacy then env2, still and walked, and puts the two side by side.
+`ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2 against the
+legacy run of the same map, so the runner's speed cancels out:
+
+- **p95 ratio**, still (over the calibration) and follow (over the flat
+  baseline): at most legacy's plus a 15 % noise band;
+- **textures**: at most 8.5 screens, a screen being the bench viewport's
+  RGBA bytes. Legacy's ceiling was 1.5 × its own 5.8 MB, which a tiled
+  bake cannot meet; the architect set the gate in screens instead;
+- **load frame**: no frame spends over 50 ms in env2 while a map loads.
+  Compose and the first bakes are spread over frames for this.
+
+env2 is measured once its first view is drawn, so the loading frames are
+in the load frame column and not in the p95.
+
+One run on the company host, 2026-12-08, `TILE` 256, `KEPT_TILES` 48:
+
+| map             | still p95, legacy → env2 | follow p95, legacy → env2 | screens | compose ms | first view s | load frame ms |
+| --------------- | ------------------------ | ------------------------- | ------- | ---------- | ------------ | ------------- |
+| jungle-ruins    | 1.88 → 1.26              | 1.88 → 1.29               | 4.30    | 309        | 42           | 31.8          |
+| wardens-gallery | 1.48 → 1.18              | 1.51 → 1.34               | 4.84    | 182        | 24           | 26.6          |
+| frozen-crossing | 1.56 → 1.27              | 2.14 → 1.22               | 7.70    | 245        | 31           | 47.0          |
+
+The bake beats live drawing on SwiftShader on every map, which is
+ADR-0054's bar. The tile size was chosen on the same maps (screens /
+first view s / load frame ms):
+
+| `TILE` | jungle-ruins   | wardens-gallery | frozen-crossing |
+| ------ | -------------- | --------------- | --------------- |
+| 128    | 4.36 / 51 / 61 | 3.40 / 27 / 27  | 5.62 / 59 / 39  |
+| 256    | 4.30 / 36 / 48 | 3.88 / 23 / 40  | 7.04 / 32 / 51  |
+| 512    | 5.60 / 42 / 80 | 5.61 / 20 / 41  | 10.33 / 23 / 87 |
+
+128 loads slowly and 512 breaks both the memory and the load-frame gate,
+so 256. frozen-crossing is the memory outlier: its open ice paints most
+tiles, so little is trimmed. First view is long because SwiftShader
+rasterises the bake on the CPU; it is information, not gated.
 
 ## The hosted perf bench
 
