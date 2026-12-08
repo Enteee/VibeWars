@@ -358,11 +358,18 @@ legacy run of the same map, so the runner's speed cancels out:
 
 - **p95 ratio**, still (over the calibration) and follow (over the flat
   baseline): at most legacy's plus a 15 % noise band;
-- **textures**: at most 8.5 screens, a screen being the bench viewport's
-  RGBA bytes. Legacy's ceiling was 1.5 × its own 5.8 MB, which a tiled
-  bake cannot meet; the architect set the gate in screens instead;
-- **load frame**: no frame spends over 50 ms in env2 while a map loads.
-  Compose and the first bakes are spread over frames for this.
+- **textures**: at their peak, at most 8.5 screens, a screen being the
+  bench viewport's RGBA bytes. The peak, not the end of the run: the walk
+  zooms in and back out, and a closer zoom's tiles are dropped by then.
+  Legacy keeps one floor texture and env2 a window of tiles, so the gate
+  is in screens, not in multiples of legacy;
+- **load frames**: at most 50 ms at the 95th percentile, and none over
+  100 ms. Compose and the first bakes are spread over frames for this.
+  The worst frame is the budget plus one step that spikes on SwiftShader:
+  a tile's upload (`texImage2D`) took 8 ms at the median and up to 28 ms,
+  whatever its size, and the same compose step took 8 ms in one run and
+  36 ms in the next. So the worst frame is only a backstop against a real
+  stall, at twice the worst seen.
 
 env2 is measured once its first view is drawn, so the loading frames are
 in the load frame column and not in the p95.
@@ -385,7 +392,7 @@ first view s / load frame ms):
 | 256    | 4.30 / 36 / 48 | 3.88 / 23 / 40  | 7.04 / 32 / 51  |
 | 512    | 5.60 / 42 / 80 | 5.61 / 20 / 41  | 10.33 / 23 / 87 |
 
-128 loads slowly and 512 breaks both the memory and the load-frame gate,
+128 loads slowly and 512 breaks the memory gate and stalls a frame 87 ms,
 so 256. frozen-crossing is the memory outlier: its open ice paints most
 tiles, so little is trimmed. First view is long because SwiftShader
 rasterises the bake on the CPU; it is information, not gated.

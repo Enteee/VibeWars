@@ -114,6 +114,17 @@ high-quality components beats a large library of mediocre ones.
   their peak, while a camera that turns back over ground it just left
   still finds it baked. Fewer would bake that ground again on every
   turn.
+- **Split a bake into a paint step and an upload step, and start a step
+  only if its recent cost fits the frame's budget** (#4932), to get the
+  worst load frame (47-51 ms on frozen-crossing) under a 50 ms gate. It
+  measured 43 ms worst and made the first view 50-75 % slower, so it
+  was rejected. The worst frame is the budget plus one step that spikes
+  on SwiftShader. A tile's upload (`texImage2D`) took 8 ms at the
+  median and up to 28 ms, whatever its size, and the same compose step
+  took 8 ms in one run and 36 ms in the next. That is noise, not one
+  step to split, so load frames are gated at the 95th percentile (50 ms)
+  and the worst frame only as a backstop against a real stall (100 ms,
+  twice the worst seen).
 - **Low-poly 3D with an orthographic camera** (§10). It is kept for
   later, and evaluated only if this hybrid pipeline reaches a visual
   ceiling. Gameplay would still run on the deterministic 2D map model,
@@ -129,8 +140,8 @@ high-quality components beats a large library of mediocre ones.
   gated by `ENV2_CEILINGS` against legacy on the same map. A map pays
   in texture memory (up to 8.5 screens) for its cheaper frames, and
   composes and bakes over several frames as it loads. On SwiftShader
-  compose takes 0.2-0.3 s and the first full view 24-42 s. Both are reported, not gated
-  (#4933).
+  compose takes 0.2-0.3 s and the first full view 24-42 s. Both are
+  reported, not gated (#4933).
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
   and `reed`) are components, placed through `within()`. The legacy
   renderer draws the rest, as before. Its rule that only the renderer
