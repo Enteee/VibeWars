@@ -43,9 +43,9 @@ const { DERVISH_POC, DERVISH_TONES, POC_POSES } =
   /** @type {typeof import("../../apps/web/src/render/character/poc-dervish.ts")} */ (
     await import("../../apps/web/src/render/character/poc-dervish.ts")
   );
-const { MATERIAL_SHADING } =
-  /** @type {typeof import("../../apps/web/src/render/character/geometry.ts")} */ (
-    await import("../../apps/web/src/render/character/geometry.ts")
+const { MATERIALS } =
+  /** @type {typeof import("../../apps/web/src/render/character/materials/library.ts")} */ (
+    await import("../../apps/web/src/render/character/materials/library.ts")
   );
 const { POC_FRAME } =
   /** @type {typeof import("../../apps/web/src/render/character/poc-frames.ts")} */ (
@@ -68,10 +68,10 @@ const TEAM_IDS = Object.keys(TEAMS);
 const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
 const materials = materialTable(DERVISH_POC);
 /** @type {Readonly<Record<string, ShadingRule>>} */
-const SHADING = MATERIAL_SHADING;
+const SHADING = MATERIALS;
 /** @type {Readonly<Record<string, ShadingRule>>} */
 const FLAT_SHADING = Object.fromEntries(
-  Object.keys(MATERIAL_SHADING).map((k) => [k, { lit: 1, dark: 1 }]),
+  Object.keys(MATERIALS).map((k) => [k, { lit: 1, dark: 1 }]),
 );
 
 /** The stacker's heading bucket `k` faces `k × 22.5°`; the definition's heading 0 faces the camera. @param {number} bucket */

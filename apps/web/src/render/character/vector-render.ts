@@ -1,40 +1,62 @@
 import type { BakeContext } from "../stack-atlas.js";
 import { ring } from "../camera.js";
-import { pathBounds, type PathCommand } from "../vector/path.js";
-import {
-  LIGHT_AZIMUTH_DEG,
-  MATERIAL_SHADING,
-  assertClosed,
-  type MaterialRef,
-  type ShapeGroup,
-  type ToneId,
-} from "./geometry.js";
+import { pathBounds, type Bounds, type PathCommand } from "../vector/path.js";
+import { assertClosed, type NormalHint, type ShapeGroup, type ToneId } from "./geometry.js";
+import { LIGHT, floorOf, rimPx, shade, type ColourStop } from "./lighting.js";
+import { MATERIALS, isSurface } from "./materials/library.js";
+import { shadowsOf } from "./shadows.js";
 
 /**
  * Draws authored vector characters (#4912, epic #4910 Stage 1) onto a
  * canvas: the one file of `character/` that touches the DOM's types. It
  * draws what `scripts/assets/4912-dervish-design.mjs` draws as SVG, in
  * the same order, so its PNGs are the reference: an ink outline under
- * the fills, every filled shape lit along the light with its material's
- * gradient, a faint seam round every solid part.
+ * the fills, every filled shape lit along the light with the gradient
+ * `lighting.ts` shades it with, then the shadows `shadows.ts` lays on
+ * it, a rim of light inside its lit contour and a faint seam round it,
+ * and a halo under what is magic. The numbers are
+ * `docs/art/character-2/materials.md`'s. Everything stays inside the
+ * figure's frame.
  */
 
-/** The bake's canvas calls, widened by the curves and the gradient a vector figure needs. */
+/** The bake's canvas calls, widened by the curves and the gradients a vector figure needs. */
 export type VectorContext = BakeContext &
-  Pick<CanvasRenderingContext2D, "bezierCurveTo" | "quadraticCurveTo" | "createLinearGradient">;
+  Pick<
+    CanvasRenderingContext2D,
+    "bezierCurveTo" | "quadraticCurveTo" | "createLinearGradient" | "createRadialGradient"
+  >;
 
 /** Every tone a figure names, as `#rrggbb`: its own colours and its side's. */
 export type VectorTones = Readonly<Record<ToneId, string>>;
 
-/** Where a figure stands on the canvas: its feet, px, and px per character unit. */
+/**
+ * Where a figure stands on the canvas: its feet, px, px per character
+ * unit, and its frame's box, px, which nothing it draws leaves.
+ */
 export interface VectorPlacement {
   readonly feetX: number;
   readonly feetY: number;
   readonly scale: number;
+  readonly frame: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
 }
 
 /** The outline round the silhouette, device px: every outlined shape stroked once, under the fills. */
 export const OUTLINE_PX = 2;
+/**
+ * The halo under a magic shape: how far past its contour it reaches,
+ * character units, its opacity at the contour per unit of `emissive`,
+ * fading to nothing at its reach over `GLOW.rings` strokes.
+ */
+export const GLOW: { readonly reach: number; readonly alpha: number; readonly rings: number } = {
+  reach: 0.3,
+  alpha: 0.5,
+  rings: 4,
+};
 /** The seam round every solid part, device px, and its opacity. */
 export const SEAM_PX = 0.6;
 export const SEAM_ALPHA = 0.3;
@@ -43,12 +65,6 @@ export const SEAM_ALPHA = 0.3;
  * sees it, the hem's radius, so the hem stands on it. Character units.
  */
 const SHADOW = { r: 1, alpha: 0.28 } as const;
-
-/** Towards the light, character units (y up): 315° on screen is the upper left. */
-const LIGHT = (() => {
-  const angle = ((LIGHT_AZIMUTH_DEG - 90) * Math.PI) / 180;
-  return { x: Math.cos(angle), y: -Math.sin(angle) };
-})();
 
 /**
  * `colour` with its lightness multiplied by `k`: below 1 towards black,
@@ -67,9 +83,10 @@ export function tint(colour: string, k: number): string {
 
 /**
  * Draws `groups`, in their order, each group's shapes by depth, standing
- * at `at`. With `shadow`, an ink ellipse under the feet first; a match
- * lays its own on the ground (`paintFigureGround`). Throws on a filled
- * path that is not closed: an authoring error.
+ * at `at`, clipped to its frame. With `shadow`, an ink ellipse
+ * under the feet first; a match lays its own on the ground
+ * (`paintFigureGround`). Throws on a filled path that is not closed: an
+ * authoring error.
  */
 export function drawCharacter(
   context: VectorContext,
@@ -79,6 +96,7 @@ export function drawCharacter(
   shadow: boolean,
 ): void {
   assertClosed(groups);
+  const shadows = shadowsOf(groups);
   const x = (v: number): number => at.feetX + v * at.scale;
   const y = (v: number): number => at.feetY - v * at.scale;
   const trace = (commands: readonly PathCommand[]): void => {
@@ -103,6 +121,9 @@ export function drawCharacter(
     }
   };
   context.save();
+  context.beginPath();
+  context.rect(at.frame.x, at.frame.y, at.frame.width, at.frame.height);
+  context.clip();
   context.lineJoin = "round";
   if (shadow) {
     context.globalAlpha = SHADOW.alpha;
@@ -122,69 +143,157 @@ export function drawCharacter(
       continue;
     }
     for (const shape of group.shapes) {
-      if (shape.fill !== undefined && shape.fill.material !== "flat") {
+      if (shape.fill !== undefined && isSurface(shape.fill.material)) {
         trace(shape.path);
       }
     }
   }
   context.fill();
   context.stroke();
-  for (const group of groups) {
-    for (const shape of [...group.shapes].sort((a, b) => a.depth - b.depth)) {
-      if (shape.fill === undefined) {
+  groups.forEach((group, g) => {
+    const order = group.shapes.map((shape, s) => ({ shape, s }));
+    order.sort((a, b) => a.shape.depth - b.shape.depth);
+    for (const { shape, s } of order) {
+      const { fill } = shape;
+      if (fill === undefined) {
         continue;
       }
-      context.fillStyle = fillOf(context, shape.fill, shape.path, tones, x, y);
-      context.globalAlpha = shape.fill.alpha ?? 1;
+      const shadowed = shadows[g]?.[s] ?? { occlusion: 0, casts: [] };
+      const material = MATERIALS[fill.material];
+      const bounds = pathBounds(shape.path);
+      const alpha = fill.alpha ?? 1;
+      // A halo under what glows: rings from its reach in to its contour, each a little more.
+      if (material.emissive > 0) {
+        context.strokeStyle = tones[fill.tone];
+        context.globalAlpha = (GLOW.alpha * material.emissive * alpha) / GLOW.rings;
+        for (let ring = GLOW.rings; ring > 0; ring -= 1) {
+          context.lineWidth = (2 * GLOW.reach * at.scale * ring) / GLOW.rings;
+          context.beginPath();
+          trace(shape.path);
+          context.stroke();
+        }
+      }
+      const stops = shade(
+        { normal: shape.normal, occlusion: shadowed.occlusion, floor: floorOf(fill) },
+        material,
+      );
+      context.fillStyle = fillOf(context, tint(tones[fill.tone], fill.shade ?? 1), stops, {
+        bounds,
+        normal: shape.normal,
+        x,
+        y,
+      });
+      context.globalAlpha = alpha;
       context.beginPath();
       trace(shape.path);
       context.fill();
-      // A faint seam separates hood from torso, arm from robe; folds and highlights have none.
-      if (shape.fill.material !== "flat") {
-        context.globalAlpha = SEAM_ALPHA;
-        context.strokeStyle = tones.ink;
-        context.lineWidth = SEAM_PX;
+      if (!isSurface(fill.material)) {
+        continue;
+      }
+      // Inside its own contour only: what is drawn over it shades it, and its lit edge catches the light.
+      context.save();
+      context.clip();
+      context.fillStyle = tones.ink;
+      for (const cast of shadowed.casts) {
+        context.globalAlpha = cast.alpha;
+        context.beginPath();
+        for (const p of cast.paths) {
+          trace(p);
+        }
+        context.fill();
+      }
+      if (material.rim > 0) {
+        context.globalAlpha = 1;
+        context.strokeStyle = rimOf(context, tones.light, material.rim, bounds, x, y);
+        context.lineWidth = 2 * rimPx(bounds, at.scale);
+        context.beginPath();
+        trace(shape.path);
         context.stroke();
       }
+      context.restore();
+      // A faint seam separates hood from torso, arm from robe; folds and highlights have none.
+      context.globalAlpha = SEAM_ALPHA;
+      context.strokeStyle = tones.ink;
+      context.lineWidth = SEAM_PX;
+      context.beginPath();
+      trace(shape.path);
+      context.stroke();
     }
-  }
+  });
   context.restore();
 }
 
+/** A shape's run along the light: from its lit contour to its shadow contour, px. */
+function run(
+  bounds: Bounds,
+  x: (v: number) => number,
+  y: (v: number) => number,
+): {
+  readonly x0: number;
+  readonly y0: number;
+  readonly x1: number;
+  readonly y1: number;
+  readonly r: number;
+} {
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cy = (bounds.minY + bounds.maxY) / 2;
+  const r = Math.hypot(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) / 2;
+  return {
+    x0: x(cx + LIGHT.x * r),
+    y0: y(cy + LIGHT.y * r),
+    x1: x(cx - LIGHT.x * r),
+    y1: y(cy - LIGHT.y * r),
+    r: Math.abs(x(r) - x(0)),
+  };
+}
+
 /**
- * A shape's fill: its material's gradient along the light over the
- * shape's own bounds, lit end to shaded, or its plain tone for `flat`.
+ * A shape's fill: `stops` laid along the light over the shape's own
+ * bounds, a line across a cylinder, rings out from a dome's point
+ * nearest the light; or one colour when they are all the same.
  */
 function fillOf(
   context: VectorContext,
-  fill: MaterialRef,
-  commands: readonly PathCommand[],
-  tones: VectorTones,
+  base: string,
+  stops: readonly ColourStop[],
+  shape: {
+    readonly bounds: Bounds;
+    readonly normal: NormalHint;
+    readonly x: (v: number) => number;
+    readonly y: (v: number) => number;
+  },
+): string | CanvasGradient {
+  const [first] = stops;
+  if (first === undefined || stops.every((stop) => stop.lightness === first.lightness)) {
+    return tint(base, first?.lightness ?? 1);
+  }
+  const { x0, y0, x1, y1, r } = run(shape.bounds, shape.x, shape.y);
+  const gradient =
+    shape.normal === "dome"
+      ? context.createRadialGradient(x0, y0, 0, x0, y0, 2 * r)
+      : context.createLinearGradient(x0, y0, x1, y1);
+  for (const stop of stops) {
+    gradient.addColorStop(stop.offset, tint(base, stop.lightness));
+  }
+  return gradient;
+}
+
+/** The rim's stroke: `light` at `rim` on the lit contour, gone by the middle. */
+function rimOf(
+  context: VectorContext,
+  light: string,
+  rim: number,
+  bounds: Bounds,
   x: (v: number) => number,
   y: (v: number) => number,
-): string | CanvasGradient {
-  const base = tint(tones[fill.tone], fill.shade ?? 1);
-  const rule = MATERIAL_SHADING[fill.material];
-  if (rule.lit === 1 && rule.dark === 1) {
-    return base;
-  }
-  const b = pathBounds(commands);
-  const cx = (b.minX + b.maxX) / 2;
-  const cy = (b.minY + b.maxY) / 2;
-  const r = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2;
-  const gradient = context.createLinearGradient(
-    x(cx + LIGHT.x * r),
-    y(cy + LIGHT.y * r),
-    x(cx - LIGHT.x * r),
-    y(cy - LIGHT.y * r),
-  );
-  const lit = tint(base, rule.lit);
-  gradient.addColorStop(0, lit);
-  // Metal is hard: its bright band holds for 30 % of the run, then falls.
-  if (rule.hard) {
-    gradient.addColorStop(0.3, lit);
-  }
-  gradient.addColorStop(0.5, base);
-  gradient.addColorStop(1, tint(base, rule.dark));
+): CanvasGradient {
+  const { x0, y0, x1, y1 } = run(bounds, x, y);
+  const gradient = context.createLinearGradient(x0, y0, x1, y1);
+  const opacity = (a: number): string =>
+    Math.round(a * 255)
+      .toString(16)
+      .padStart(2, "0");
+  gradient.addColorStop(0, `${light}${opacity(rim)}`);
+  gradient.addColorStop(0.5, `${light}00`);
   return gradient;
 }

@@ -16,7 +16,8 @@ import { mkdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const geometry = await import("../../apps/web/src/render/character/geometry.ts");
-const { LIGHT_AZIMUTH_DEG, MATERIAL_SHADING, assertClosed, groupsBounds } = geometry;
+const { LIGHT_AZIMUTH_DEG, assertClosed, groupsBounds } = geometry;
+const { MATERIALS } = await import("../../apps/web/src/render/character/materials/library.ts");
 const { pathBounds } = await import("../../apps/web/src/render/vector/path.ts");
 const { VIEW_SQUASH } = await import("../../apps/web/src/render/camera.ts");
 const { DERVISH_POC, DERVISH_TONES, POC_POSES, POC_VIEWS } =
@@ -127,7 +128,7 @@ function figure(groups, tones, px, mode = "lit") {
     for (const s of [...g.shapes].sort((a, b) => a.depth - b.depth)) {
       if (!s.fill) continue;
       const base = tint(tones[s.fill.tone], s.fill.shade ?? 1);
-      const rule = MATERIAL_SHADING[s.fill.material];
+      const rule = MATERIALS[s.fill.material];
       const alpha = s.fill.alpha ?? 1;
       let fill = base;
       if (rule.lit !== 1 || rule.dark !== 1) {
@@ -136,7 +137,7 @@ function figure(groups, tones, px, mode = "lit") {
         const cy = (b.minY + b.maxY) / 2;
         const r = Math.hypot(b.maxX - b.minX, b.maxY - b.minY) / 2;
         const id = `g${gradientId++}`;
-        const stops = rule.hard
+        const stops = rule.highlight
           ? [
               [0, tint(base, rule.lit)],
               [0.3, tint(base, rule.lit)],
