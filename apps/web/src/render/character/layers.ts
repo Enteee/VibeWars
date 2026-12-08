@@ -41,9 +41,11 @@ export const FAR_ARM_LAYER: LayerId = "rear-clothing";
 
 /**
  * The layer an arm is drawn in at `heading` (0 to 180), its shoulder
- * `depth` towards the camera: turned far enough, the far arm goes behind
- * the torso. Decided by the heading's sector, never per pose.
+ * `depth` towards the camera: turned far enough, an arm whose shoulder
+ * is no nearer than the body's axis goes behind the torso. Straight
+ * from behind that is both, so neither hand shows on the back. Decided
+ * by the heading's sector, never per pose.
  */
 export function armLayer(layer: LayerId, heading: number, depth: number): LayerId {
-  return layer === "arms" && heading >= FAR_ARM_HEADING && depth < -1e-9 ? FAR_ARM_LAYER : layer;
+  return layer === "arms" && heading >= FAR_ARM_HEADING && depth < 1e-9 ? FAR_ARM_LAYER : layer;
 }

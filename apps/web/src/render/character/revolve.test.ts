@@ -151,10 +151,12 @@ describe("far arm", () => {
     expect(armLayer("arms", FAR_ARM_HEADING, -0.5)).toBe(FAR_ARM_LAYER);
     expect(armLayer("arms", 180, -0.5)).toBe(FAR_ARM_LAYER);
     expect(armLayer("arms", 90, 0.5)).toBe("arms");
+    expect(armLayer("arms", 180, 0)).toBe(FAR_ARM_LAYER);
+    expect(armLayer("arms", 45, 0)).toBe("arms");
     expect(armLayer("head", 90, -0.5)).toBe("head");
   });
 
-  it("draws one of the Dervish's arms under its torso from 67.5° until straight from behind", () => {
+  it("draws the Dervish's far arm under its torso from 67.5°, and both from behind", () => {
     for (const view of POC_VIEWS) {
       const heading = DERVISH_POC.directions.find((d) => d.id === view)?.heading ?? 0;
       const list = assemble(DERVISH_POC, view, "stand").map((g) => g.id);
@@ -163,9 +165,8 @@ describe("far arm", () => {
         const at = list.indexOf(a);
         return at >= 0 && at < torso;
       });
-      // Straight from behind, both arms are side-on: neither is the far one.
-      const far = heading >= FAR_ARM_HEADING && heading < 180;
-      expect(under, view).toHaveLength(far ? 1 : 0);
+      const far = heading >= 180 ? 2 : heading >= FAR_ARM_HEADING ? 1 : 0;
+      expect(under, view).toHaveLength(far);
     }
   });
 
