@@ -9,6 +9,7 @@
  * moves anchors and transforms components; the geometry never changes.
  */
 import type { WorldPoint } from "../camera.js";
+import type { CapeState } from "../sprite-stack.js";
 import type { PathCommand } from "../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "./anchors.js";
 import { mirrorAnchor } from "./anchors.js";
@@ -94,9 +95,29 @@ export interface CharacterPoseDefinition {
   readonly id: string;
   /** How far the pose moves anchors from rest; children follow. */
   readonly anchors?: Readonly<Partial<Record<AnchorId, WorldPoint>>>;
+  /** Per direction id: anchor offsets that replace `anchors` in that direction. */
+  readonly directionalAnchors?: Readonly<
+    Record<string, Readonly<Partial<Record<AnchorId, WorldPoint>>>>
+  >;
+  /**
+   * A direction id: in every direction the pose draws its components as
+   * in this one (art, visibility, own transform, rest pivots), while its
+   * anchors still turn by the direction it is drawn in. A body on its
+   * back shows the camera its front, whichever way it lies.
+   */
+  readonly drawnAs?: string;
   /** Per component id. */
   readonly transforms?: Readonly<Record<string, PoseTransform>>;
 }
+
+/**
+ * What a cape state (#4312) does to the cape, over the pose: transforms
+ * per component id, as a pose's. A state a character does not define
+ * moves nothing: a figure without a cape has none.
+ */
+export type CapeStateDefinitions = Readonly<
+  Partial<Record<CapeState, Readonly<Record<string, PoseTransform>>>>
+>;
 
 /** A drawn direction: the body turned `heading` degrees (see `turned`). */
 export interface DirectionDefinition {
@@ -114,6 +135,7 @@ export interface CharacterDefinition {
   /** The body's anchors, every parent before its children. */
   readonly attachments: readonly AttachmentDefinition[];
   readonly poses: readonly CharacterPoseDefinition[];
+  readonly capeStates?: CapeStateDefinitions;
   readonly directions: readonly DirectionDefinition[];
   readonly palette: CharacterPalette;
   /** Back to front; `DEFAULT_LAYER_ORDER` when absent. */
@@ -255,9 +277,26 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
     for (const anchor of unknown(Object.keys(pose.anchors ?? {}), anchors)) {
       fail(`pose "${pose.id}" moves unknown anchor "${anchor}"`);
     }
+    if (pose.drawnAs !== undefined && !directionIds.has(pose.drawnAs)) {
+      fail(`pose "${pose.id}" is drawn as unknown direction "${pose.drawnAs}"`);
+    }
+    for (const [direction, moved] of Object.entries(pose.directionalAnchors ?? {})) {
+      if (!directionIds.has(direction)) {
+        fail(`pose "${pose.id}" moves anchors in unknown direction "${direction}"`);
+      }
+      for (const anchor of unknown(Object.keys(moved), anchors)) {
+        fail(`pose "${pose.id}" moves unknown anchor "${anchor}" in "${direction}"`);
+      }
+    }
     for (const [id, transform] of Object.entries(pose.transforms ?? {})) {
       if (!componentIds.has(id)) fail(`pose "${pose.id}" transforms unknown component "${id}"`);
       checkTransform(`pose "${pose.id}" on "${id}"`, transform);
+    }
+  }
+  for (const [state, transforms] of Object.entries(definition.capeStates ?? {})) {
+    for (const [id, transform] of Object.entries(transforms)) {
+      if (!componentIds.has(id)) fail(`cape state "${state}" transforms unknown component "${id}"`);
+      checkTransform(`cape state "${state}" on "${id}"`, transform);
     }
   }
   return definition;

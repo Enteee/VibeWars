@@ -9,7 +9,8 @@
  * (`revolve.ts`, #4916), mirrored if its transform says so; an arm turned
  * away goes behind the torso (`armLayer`). Then they are scaled and rotated
  * about its anchor and moved by as far as the pose moved that anchor,
- * then deformed. Anchors are 3D: they are turned to the direction and
+ * then deformed. The cape state (#4999) transforms after the pose, as
+ * a second one. Anchors are 3D: they are turned to the direction and
  * projected through the one camera (`../camera.ts`) here and nowhere
  * else.
  */
@@ -23,6 +24,7 @@ import type {
   MaterialDefinition,
 } from "./definition.js";
 import type { MaterialRef, ShapeGroup } from "./geometry.js";
+import type { CapeState } from "../sprite-stack.js";
 import { DEFAULT_LAYER_ORDER, armLayer } from "./layers.js";
 import { revolve } from "./revolve.js";
 import { deformPath, inDirection, mirrorPath, placePath, type Transform } from "./transform.js";
@@ -43,6 +45,7 @@ export function assemble(
   definition: CharacterDefinition,
   directionId: string,
   poseId: string,
+  capeState: CapeState = "hang",
 ): DrawList {
   const direction = definition.directions.find((d) => d.id === directionId);
   const pose = definition.poses.find((p) => p.id === poseId);
@@ -51,15 +54,28 @@ export function assemble(
       `character "${definition.id}" has no direction "${directionId}" or pose "${poseId}"`,
     );
   }
+  // The direction whose art the pose draws: its own, unless it is drawn as another.
+  const art =
+    pose.drawnAs === undefined
+      ? direction
+      : definition.directions.find((d) => d.id === pose.drawnAs);
+  if (art === undefined) {
+    throw new Error(`pose "${pose.id}" is drawn as unknown direction "${String(pose.drawnAs)}"`);
+  }
+  const swung = definition.capeStates?.[capeState];
   const rest = posedAnchors(definition.attachments, {});
-  const posed = posedAnchors(definition.attachments, pose.anchors ?? {});
+  const posed = posedAnchors(
+    definition.attachments,
+    pose.directionalAnchors?.[direction.id] ?? pose.anchors ?? {},
+  );
   const onScreen = (
     anchors: ReadonlyMap<AnchorId, { x: number; y: number; z: number }>,
     id: AnchorId,
+    heading: number,
   ): Point => {
     const at = anchors.get(id);
     if (at === undefined) throw new Error(`character "${definition.id}" has no anchor "${id}"`);
-    return project(turned(at, direction.heading));
+    return project(turned(at, heading));
   };
   const materials = new Map(definition.materials.map((m) => [m.id, materialRef(m)]));
   const material = (id: string): MaterialRef => {
@@ -72,7 +88,7 @@ export function assemble(
   /** How far an anchor at rest is towards the camera in this direction. */
   const depthOf = (id: AnchorId): number => {
     const at = rest.get(id);
-    return at === undefined ? 0 : turned(at, direction.heading).y;
+    return at === undefined ? 0 : turned(at, art.heading).y;
   };
   /**
    * A component's shapes in this direction, mirrored if it mirrors,
@@ -86,7 +102,7 @@ export function assemble(
     anchor: AnchorId | undefined,
   ): readonly GeometryShape[] | undefined => {
     if (component.revolve === undefined) {
-      return component.geometry[direction.id]?.map((s) => ({
+      return component.geometry[art.id]?.map((s) => ({
         ...s,
         path: mirrorPath(s.path, own),
       }));
@@ -100,7 +116,7 @@ export function assemble(
         ...component.revolve,
         axisX: mirrored ? -component.revolve.axisX : component.revolve.axisX,
       },
-      direction.heading,
+      art.heading,
     );
     const from = anchor === undefined ? pivot : project(rest.get(anchor) ?? { x: 0, y: 0, z: 0 });
     return turnedShapes.map((s) => ({
@@ -112,23 +128,24 @@ export function assemble(
   const placed: { rank: number; depth: number; index: number; group: ShapeGroup }[] = [];
   definition.components.forEach((component, index) => {
     const { visibility } = component;
-    if (visibility?.directions !== undefined && !visibility.directions.includes(direction.id))
-      return;
+    if (visibility?.directions !== undefined && !visibility.directions.includes(art.id)) return;
     if (visibility?.poses !== undefined && !visibility.poses.includes(pose.id)) return;
-    const own = inDirection(component.transform, direction.id);
+    const own = inDirection(component.transform, art.id);
     const posing = inDirection(pose.transforms?.[component.id], direction.id);
+    const swinging = inDirection(swung?.[component.id], direction.id);
     const anchor =
       component.anchor === undefined
         ? undefined
         : own.mirror === true
           ? mirrorAnchor(component.anchor)
           : component.anchor;
-    const pivot = anchor === undefined ? { x: 0, y: 0 } : onScreen(rest, anchor);
-    const moved = anchor === undefined ? pivot : onScreen(posed, anchor);
+    const pivot = anchor === undefined ? { x: 0, y: 0 } : onScreen(rest, anchor, art.heading);
+    const moved = anchor === undefined ? pivot : onScreen(posed, anchor, direction.heading);
     const shapes = authored(component, own, pivot, anchor);
     if (shapes === undefined) return;
     const depth = anchor === undefined ? 0 : depthOf(anchor);
-    const layer = posing.layer ?? own.layer ?? armLayer(component.layer, direction.heading, depth);
+    const layer =
+      swinging.layer ?? posing.layer ?? own.layer ?? armLayer(component.layer, art.heading, depth);
     placed.push({
       rank: order.indexOf(layer),
       depth: component.depth,
@@ -137,11 +154,18 @@ export function assemble(
         id: component.id,
         depth: component.depth,
         shapes: shapes.map((s) => {
-          const shaped = placePath(placePath(s.path, own, pivot), posing, pivot);
+          const shaped = placePath(
+            placePath(placePath(s.path, own, pivot), posing, pivot),
+            swinging,
+            pivot,
+          );
           const carried = translatePath(shaped, moved.x - pivot.x, moved.y - pivot.y);
           return {
             id: s.id,
-            path: deformPath(deformPath(carried, own.deform), posing.deform),
+            path: deformPath(
+              deformPath(deformPath(carried, own.deform), posing.deform),
+              swinging.deform,
+            ),
             fill: material(s.material ?? component.material),
             depth: s.depth,
             normal: s.normal,

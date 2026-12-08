@@ -11,7 +11,8 @@ import {
   POC_POSES,
   POC_VIEWS,
 } from "./poc-dervish.js";
-import { POC_FRAME, pocPose, pocView } from "./poc-frames.js";
+import { CAPE_STATES, STACK_POSES } from "../sprite-stack.js";
+import { POC_FRAME, pocView } from "./poc-frames.js";
 import { GLOW, drawCharacter, tint, type VectorContext } from "./vector-render.js";
 
 /** A canvas that writes down every call a vector figure makes, and draws nothing. */
@@ -147,17 +148,55 @@ describe("pathBounds", () => {
 
 describe("the PoC Dervish (#4912)", () => {
   it.each(POC_VIEWS.flatMap((view) => POC_POSES.map((pose) => [view, pose] as const)))(
-    "%s %s closes every filled path and stands on its feet",
+    "%s %s closes every filled path, and stands on its feet unless lying",
     (view, pose) => {
       const groups = assemble(DERVISH_POC, view, pose);
       expect(() => {
         assertClosed(groups);
       }).not.toThrow();
+      if (pose === "lying") return;
       const b = groupsBounds(groups);
       expect(b.minY).toBeLessThan(0.1);
       expect(b.maxY).toBeGreaterThan(2);
     },
   );
+});
+
+describe("the PoC Dervish lying down (#5013)", () => {
+  const bounds = (groups: readonly ShapeGroup[], id: string) =>
+    groupsBounds(groups.filter((g) => g.id === id));
+  const centreX = (b: { minX: number; maxX: number }): number => (b.minX + b.maxX) / 2;
+
+  it.each(POC_VIEWS)("%s lies across the screen, at least 1.6× as wide as tall", (view) => {
+    const b = groupsBounds(assemble(DERVISH_POC, view, "lying"));
+    expect(b.maxX - b.minX).toBeGreaterThanOrEqual(1.6 * (b.maxY - b.minY));
+  });
+
+  it.each(POC_VIEWS)("%s lies with its head on the screen's left of its legs", (view) => {
+    const groups = assemble(DERVISH_POC, view, "lying");
+    expect(centreX(bounds(groups, "hood"))).toBeLessThan(centreX(bounds(groups, "robe")));
+  });
+
+  it("keeps the cape inside the body's outline in every cape state and view", () => {
+    for (const view of POC_VIEWS) {
+      for (const state of CAPE_STATES) {
+        const groups = assemble(DERVISH_POC, view, "lying", state);
+        const cape = bounds(groups, "cape");
+        const rest = groupsBounds(groups.filter((g) => g.id !== "cape"));
+        expect(cape.minY, `${state} ${view}`).toBeGreaterThanOrEqual(rest.minY);
+        expect(cape.maxY, `${state} ${view}`).toBeLessThanOrEqual(rest.maxY);
+      }
+    }
+  });
+
+  it("moves its anchors per direction only lying: the other poses share one set", () => {
+    for (const pose of DERVISH_POC.poses) {
+      expect(pose.directionalAnchors !== undefined).toBe(pose.id === "lying");
+    }
+    const lying = DERVISH_POC.poses.find((p) => p.id === "lying");
+    expect(Object.keys(lying?.directionalAnchors ?? {})).toEqual([...POC_VIEWS]);
+    expect(lying?.anchors).toBeUndefined();
+  });
 });
 
 describe("drawCharacter", () => {
@@ -235,7 +274,7 @@ describe("tint", () => {
   });
 });
 
-describe("pocView and pocPose", () => {
+describe("pocView", () => {
   const headings = 16;
 
   it("shows the front towards the camera, the rear away, the side east, mirrored west", () => {
@@ -261,17 +300,9 @@ describe("pocView and pocPose", () => {
     expect([...ids].sort()).toEqual([...POC_VIEWS].sort());
   });
 
-  it("strides on the contacts and stands upright on the passes", () => {
-    expect(pocPose("contact-a")).toBe("walk-a");
-    expect(pocPose("contact-b")).toBe("walk-b");
-    expect(pocPose("pass-a")).toBe("stand");
-    expect(pocPose("breath-b")).toBe("stand");
-    expect(pocPose("cast")).toBe("cast");
-  });
-
-  it("fits every view and pose in its frame at the bake's 21 px a radius", () => {
+  it("fits every view in every stacker pose in its frame at the bake's 21 px a radius", () => {
     for (const view of POC_VIEWS) {
-      for (const pose of POC_POSES) {
+      for (const pose of STACK_POSES) {
         const b = groupsBounds(assemble(DERVISH_POC, view, pose));
         // The outline's 1 px rim outside the paths.
         expect(POC_FRAME.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);

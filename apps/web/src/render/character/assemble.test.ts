@@ -3,17 +3,22 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { project, ring } from "../camera.js";
+import { project, ring, type WorldPoint } from "../camera.js";
+import { CAPE_STATES, STACK_POSES } from "../sprite-stack.js";
 import { pathBounds, translatePath, type Point } from "../vector/path.js";
+import { posedAnchors, turned, type AnchorId } from "./anchors.js";
 import { assemble } from "./assemble.js";
 import {
   defineCharacter,
   type CharacterComponent,
   type CharacterDefinition,
+  type CharacterPoseDefinition,
   type GeometryShape,
 } from "./definition.js";
 import { DERVISH_MEASURE, DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
+import * as pocFrames from "./poc-frames.js";
 import { flatten } from "./revolve.js";
+import { inDirection, placePath } from "./transform.js";
 
 const square: GeometryShape = {
   id: "square",
@@ -209,10 +214,17 @@ describe("assemble", () => {
       depth: 0,
       layer: "front-head-covering",
     };
+    // The turban wears the hood's pose: the head moves as it did.
     const variant = defineCharacter({
       ...DERVISH_POC,
       id: "dervish-turban",
       components: DERVISH_POC.components.map((c) => (c.id === "hood" ? turban : c)),
+      poses: DERVISH_POC.poses.map((p) => ({
+        ...p,
+        transforms: Object.fromEntries(
+          Object.entries(p.transforms ?? {}).map(([id, t]) => [id === "hood" ? "turban" : id, t]),
+        ),
+      })),
     });
     for (const view of POC_VIEWS) {
       for (const pose of POC_POSES) {
@@ -320,6 +332,150 @@ describe("defineCharacter", () => {
     expect(() =>
       figure([], { poses: [{ id: "wave", transforms: { flag: { rotate: 5 } } }] }),
     ).toThrow(/pose "wave" transforms unknown component "flag"/);
+    expect(() => figure([], { poses: [{ id: "down", directionalAnchors: { up: {} } }] })).toThrow(
+      /pose "down" moves anchors in unknown direction "up"/,
+    );
+    expect(() => figure([], { poses: [{ id: "down", drawnAs: "up" }] })).toThrow(
+      /pose "down" is drawn as unknown direction "up"/,
+    );
+    expect(() => figure([], { capeStates: { trail: { flag: { rotate: 5 } } } })).toThrow(
+      /cape state "trail" transforms unknown component "flag"/,
+    );
+  });
+});
+
+describe("the Dervish's poses (#4999)", () => {
+  const pose = (id: string): CharacterPoseDefinition => {
+    const found = DERVISH_POC.poses.find((p) => p.id === id);
+    if (found === undefined) throw new Error(`no pose "${id}"`);
+    return found;
+  };
+  const heading = (view: string): number =>
+    DERVISH_POC.directions.find((d) => d.id === view)?.heading ?? NaN;
+  /** Every anchor of the body in a pose and direction, in the body's frame. */
+  const body = (id: string, view: string): ReadonlyMap<AnchorId, WorldPoint> =>
+    posedAnchors(
+      DERVISH_POC.attachments,
+      pose(id).directionalAnchors?.[view] ?? pose(id).anchors ?? {},
+    );
+  const anchor = (id: string, at: AnchorId, view: string): WorldPoint => {
+    const found = body(id, view).get(at);
+    if (found === undefined) throw new Error(`no anchor "${at}"`);
+    return found;
+  };
+  const onScreen = (p: WorldPoint, view: string): Point => project(turned(p, heading(view)));
+
+  it("has every stacker pose by name, lying and the attack: the stacker pose is the pose", () => {
+    expect(DERVISH_POC.poses.map((p) => p.id)).toEqual([...STACK_POSES, "lying", "attack"]);
+    expect(POC_POSES).toEqual([...STACK_POSES, "lying", "attack"]);
+    expect(Object.keys(pocFrames)).not.toContain("pocPose");
+  });
+
+  it("moves parts, not drawings: only the cast's light shows in one pose alone", () => {
+    const swapped = DERVISH_POC.components.filter((c) => c.visibility?.poses !== undefined);
+    expect(swapped.map((c) => c.id)).toEqual(["cast-light"]);
+  });
+
+  it("holds the scythe's grip at the hand in every pose and direction", () => {
+    for (const id of POC_POSES) {
+      for (const view of POC_VIEWS) {
+        const grip = onScreen(anchor(id, "weapon-grip", view), view);
+        const hand = onScreen(anchor(id, "hand-r", view), view);
+        expect(grip.x, `${id} ${view}`).toBeCloseTo(hand.x, 9);
+        expect(grip.y, `${id} ${view}`).toBeCloseTo(hand.y, 9);
+      }
+    }
+  });
+
+  it("ends each sleeve where the pose put its hand, in every pose and direction", () => {
+    for (const [arm, shoulder, hand] of [
+      ["arm-r", "shoulder-r", "hand-r"],
+      ["arm-l", "shoulder-l", "hand-l"],
+    ] as const) {
+      for (const id of POC_POSES) {
+        for (const view of POC_VIEWS) {
+          // At rest, as the pose draws it.
+          const drawn = pose(id).drawnAs ?? view;
+          const pivot = onScreen(anchor("stand", shoulder, view), drawn);
+          const from = onScreen(anchor("stand", hand, view), drawn);
+          const moved = onScreen(anchor(id, shoulder, view), view);
+          const posing = inDirection(pose(id).transforms?.[arm], view);
+          const [end] = placePath([{ op: "move", ...from }], posing, pivot);
+          if (end?.op !== "move") throw new Error("a moved point is a move");
+          const want = onScreen(anchor(id, hand, view), view);
+          const where = `${arm} ${id} ${view}`;
+          expect(end.x + moved.x - pivot.x, where).toBeCloseTo(want.x, 9);
+          expect(end.y + moved.y - pivot.y, where).toBeCloseTo(want.y, 9);
+        }
+      }
+    }
+  });
+
+  it("keeps the head steadier than either hand through the walk", () => {
+    const cycle = ["contact-a", "pass-a", "contact-b", "pass-b", "contact-a"];
+    const travel = (at: AnchorId): number =>
+      cycle.slice(1).reduce((sum, id, i) => {
+        const a = anchor(cycle[i] ?? "", at, "h000");
+        const b = anchor(id, at, "h000");
+        return sum + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
+      }, 0);
+    const head = travel("head-centre");
+    expect(head).toBeGreaterThan(0);
+    expect(head).toBeLessThan(travel("hand-r"));
+    expect(head).toBeLessThan(travel("hand-l"));
+  });
+
+  it("passes nearly upright, but not as it stands; breathes within a pixel at game size", () => {
+    const outline = (view: string, id: string): string =>
+      JSON.stringify(assemble(DERVISH_POC, view, id));
+    // The stacker's figures are 14 px a radius in a match (`STACK_BAKE_RADIUS`).
+    const pixel = 1 / 14;
+    for (const view of POC_VIEWS) {
+      for (const id of ["pass-a", "pass-b", "breath-a", "breath-b"]) {
+        expect(outline(view, id), `${id} ${view}`).not.toEqual(outline(view, "stand"));
+      }
+      const still = assemble(DERVISH_POC, view, "stand");
+      for (const id of ["breath-a", "breath-b"]) {
+        assemble(DERVISH_POC, view, id).forEach((group, g) => {
+          const was = still[g];
+          expect(group.id).toBe(was?.id);
+          group.shapes.forEach((shape, i) => {
+            const a = pathBounds(shape.path);
+            const b = pathBounds(was?.shapes[i]?.path ?? []);
+            const where = `${id} ${view} ${group.id}/${shape.id}`;
+            for (const k of ["minX", "maxX", "minY", "maxY"] as const) {
+              expect(Math.abs(a[k] - b[k]), where).toBeLessThanOrEqual(pixel);
+            }
+          });
+        });
+      }
+    }
+  });
+
+  it("swings the cape a different way in every cape state, and only the cape", () => {
+    for (const view of POC_VIEWS) {
+      const hang = assemble(DERVISH_POC, view, "contact-a");
+      expect(assemble(DERVISH_POC, view, "contact-a", "hang")).toEqual(hang);
+      const capes = CAPE_STATES.map((state) => {
+        const groups = assemble(DERVISH_POC, view, "contact-a", state);
+        expect(
+          groups.filter((g) => g.id !== "cape"),
+          `${state} ${view}`,
+        ).toEqual(hang.filter((g) => g.id !== "cape"));
+        return JSON.stringify(groups.find((g) => g.id === "cape"));
+      });
+      expect(new Set(capes).size, view).toBe(CAPE_STATES.length);
+    }
+  });
+
+  it("is deterministic in every cape state", () => {
+    for (const view of POC_VIEWS) {
+      for (const state of CAPE_STATES) {
+        expect(assemble(DERVISH_POC, view, "cast", state)).toEqual(
+          assemble(DERVISH_POC, view, "cast", state),
+        );
+      }
+    }
   });
 });
 
@@ -381,7 +537,7 @@ describe("the Dervish from behind (#5010)", () => {
   });
 
   it("keeps the rear cape's hem inside the robe's bell, however the walk sways it", () => {
-    for (const pose of ["stand", "walk-a", "walk-b"]) {
+    for (const pose of ["stand", "contact-a", "pass-a", "contact-b", "pass-b"]) {
       // The hem band: higher up, the cape is wider than the bell by design, round the waist.
       for (const y of [0.32, 0.4, 0.5]) {
         const cape = across(drawn("h180", pose, "cape", "cloak"), y);
