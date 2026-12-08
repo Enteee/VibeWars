@@ -17,6 +17,7 @@ import {
   polygonPath,
   path,
   polylinePath,
+  signedArea,
   slabPoints,
   translatePath,
   type Box,
@@ -80,6 +81,43 @@ export function footShade(
   };
   put(out, fill(band(1), SHARED.shadow, 0.18 + 0.16 * away));
   put(out, fill(band(0.45), SHARED.shadow, 0.12 + 0.1 * away));
+}
+
+/**
+ * The darkening on the ground just outside a pit's `hole` (§8.3): a soft band
+ * `reach` deep all round the rim, and the same band again pushed away from
+ * `light`, so the south-east rim's band is the wider. Clipped to outside the
+ * hole: what is inside it is the level below, and its tone stays with that.
+ */
+export function pitRim(
+  out: Placed[],
+  hole: readonly Point[],
+  light: EnvLight,
+  reach: number,
+): void {
+  const { left, top, right, bottom } = boxOfPoints(hole);
+  const margin = reach * 4;
+  const frame = [
+    { x: left - margin, y: top - margin },
+    { x: right + margin, y: top - margin },
+    { x: right + margin, y: bottom + margin },
+    { x: left - margin, y: bottom + margin },
+  ];
+  // Wound against the frame, so the nonzero clip keeps only the ring between them.
+  const rim = signedArea(hole) * signedArea(frame) > 0 ? [...hole].reverse() : hole;
+  const { dx, dy } = awayFromLight(light, reach);
+  const edge = polygonPath(hole);
+  put(
+    out,
+    clip(
+      [...polygonPath(frame), ...polygonPath(rim)],
+      [
+        placed(stroke(edge, SHARED.shadow, reach * 2, 0.16)),
+        placed(stroke(translatePath(edge, dx, dy), SHARED.shadow, reach * 2, 0.16)),
+        placed(stroke(edge, SHARED.shadow, reach, 0.12)),
+      ],
+    ),
+  );
 }
 
 /** A grass tuft: four to six tapered blades from one root, those within 45° of the light lit. */
