@@ -1462,6 +1462,8 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
     return { scale: { x: scale.x, y: scale.y * stretch }, rotate };
   };
   const ground = { x: 0, y: 0, z: 0 };
+  // Lying, the bell and the cape over it collapse along the body: no wider across it than the shoulders.
+  const collapse = id === "lying" ? DERVISH_MEASURE.shoulder / DERVISH_MEASURE.hem : 1;
   return {
     id,
     ...(id === "lying"
@@ -1481,7 +1483,7 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
                 [fallen(ground, view), at(view, "waist")],
               );
               const to = onScreen(fallen(ground, view), view);
-              return { ...lie, translate: to };
+              return { ...lie, scale: { x: collapse, y: lie.scale.y }, translate: to };
             })
           : perView((view) => ({
               scale: { x: m.flare, y: 1 },
@@ -1492,21 +1494,29 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
       sash: perView(chest),
       // It hangs from the back: it leans with the body, but a breath does not stretch it,
       // and its hem sways with the legs. How it trails is its cape state's.
-      cape: perView((view) => ({
-        ...along(view, "waist", "neck"),
-        deform: { shear: m.sway * across(pocHeading(view), 0.6, -0.8, -0.6), top: 1.6 },
-      })),
+      cape: perView((view) => {
+        const { scale, rotate } = along(view, "waist", "neck");
+        return {
+          scale: { x: scale.x * collapse, y: scale.y },
+          rotate,
+          deform: { shear: m.sway * across(pocHeading(view), 0.6, -0.8, -0.6), top: 1.6 },
+        };
+      }),
       hood: perView((view) => along(view, "neck", "head-centre")),
       "hood-tail": perView((view) => along(view, "neck", "head-centre")),
       "arm-r": perView((view) => along(view, "shoulder-r", "hand-r")),
       "arm-l": perView((view) => along(view, "shoulder-l", "hand-l")),
-      // The wrist holds the scythe upright as the arm swings; lying, it falls with the arm.
-      scythe: perView((view) => ({
-        rotate:
-          id === "lying"
-            ? along(view, "shoulder-r", "hand-r").rotate
-            : across(pocHeading(view), -m.tilt, -m.tilt, m.tilt),
-      })),
+      // The wrist holds the scythe upright as the arm swings. Lying, it lies
+      // alongside the body on its far side, wherever the hand fell.
+      scythe: perView((view) => {
+        if (id !== "lying") return { rotate: across(pocHeading(view), -m.tilt, -m.tilt, m.tilt) };
+        const axis = onScreen(at(view, "waist"), view).y;
+        const off = onScreen(at(view, "hand-r"), view).y - axis;
+        return {
+          rotate: along(view, "waist", "neck").rotate + 180,
+          translate: { x: 0, y: Math.abs(off) - off },
+        };
+      }),
     },
   };
 }
