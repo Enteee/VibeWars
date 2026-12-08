@@ -4,7 +4,7 @@ import { pathBounds, type Bounds, type PathCommand } from "../vector/path.js";
 import { assertClosed, type NormalHint, type ShapeGroup, type ToneId } from "./geometry.js";
 import { LIGHT, floorOf, rimPx, shade, type ColourStop } from "./lighting.js";
 import { MATERIALS, isSurface } from "./materials/library.js";
-import { shadowsOf } from "./shadows.js";
+import { shadowsOf, type ShapeShadows } from "./shadows.js";
 
 /**
  * Draws authored vector characters (#4912, epic #4910 Stage 1) onto a
@@ -148,8 +148,10 @@ function silhouette(
  * Draws `groups`, in their order, each group's shapes by depth, standing
  * at `at`, clipped to its frame. With `shadow`, an ink ellipse
  * under the feet first; a match lays its own on the ground
- * (`paintFigureGround`). Throws on a filled path that is not closed: an
- * authoring error.
+ * (`paintFigureGround`). `shadows`, each group's shapes', are the ones
+ * `groups` cast on each other, unless they are part of a figure drawn in
+ * layers, which casts its shadows across them (#4918). Throws on a filled
+ * path that is not closed: an authoring error.
  */
 export function drawCharacter(
   context: VectorContext,
@@ -157,9 +159,9 @@ export function drawCharacter(
   tones: VectorTones,
   at: VectorPlacement,
   shadow: boolean,
+  shadows: readonly (readonly ShapeShadows[])[] = shadowsOf(groups),
 ): void {
   assertClosed(groups);
-  const shadows = shadowsOf(groups);
   const { x, y, trace } = tracer(context, at);
   context.save();
   context.beginPath();
@@ -327,10 +329,11 @@ function rimOf(
 }
 
 /**
- * Cuts `groups`' silhouette, outline and all, out of what the canvas
- * already holds inside `at`'s frame (#4918): the parts of a figure that
- * draw over a layer baked on its own, so the layer laid over the figure
- * leaves them showing.
+ * Cuts all `groups` paint out of what the canvas already holds inside
+ * `at`'s frame (#4918): their silhouette, outline and all, and every
+ * shape, a flat fill past the outline too, with its seam and its glow.
+ * They are the parts of a figure that draw over a layer baked on its own,
+ * so the layer laid over the figure leaves them showing.
  */
 export function eraseCharacter(
   context: VectorContext,
@@ -348,5 +351,19 @@ export function eraseCharacter(
   context.fillStyle = "#000000";
   context.strokeStyle = "#000000";
   silhouette(context, groups, trace);
+  for (const group of groups) {
+    for (const shape of group.shapes) {
+      const { fill } = shape;
+      if (fill === undefined) {
+        continue;
+      }
+      const glow = MATERIALS[fill.material].emissive > 0 ? 2 * GLOW.reach * at.scale : 0;
+      context.lineWidth = Math.max(SEAM_PX, glow);
+      context.beginPath();
+      trace(shape.path);
+      context.fill();
+      context.stroke();
+    }
+  }
   context.restore();
 }

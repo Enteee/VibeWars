@@ -13,6 +13,7 @@ import type { Bounds } from "../vector/path.js";
 import { assemble, type DrawList } from "./assemble.js";
 import type { CharacterBounds, CharacterDefinition } from "./definition.js";
 import { groupsBounds } from "./geometry.js";
+import { shadowsOf, type ShapeShadows } from "./shadows.js";
 import {
   OUTLINE_PX,
   drawCharacter,
@@ -131,7 +132,9 @@ function placement(
  * What `bucket` shows in `pose` and cape `state`, split as the atlas
  * bakes it: the figure without its cape, the cape, and the parts of the
  * figure the assembly lays over the cape in this direction, which the
- * cape frame leaves a hole for. Whether it is drawn mirrored.
+ * cape frame leaves a hole for. The shadows the whole assembly casts on
+ * the figure's and the cape's shapes, so neither layer loses those the
+ * other casts on it. Whether it is drawn mirrored.
  */
 export function characterLayers(
   definition: CharacterDefinition,
@@ -140,16 +143,22 @@ export function characterLayers(
   state: CapeState,
 ): {
   readonly body: DrawList;
+  readonly bodyShadows: readonly (readonly ShapeShadows[])[];
   readonly cape: DrawList;
+  readonly capeShadows: readonly (readonly ShapeShadows[])[];
   readonly over: DrawList;
   readonly mirror: boolean;
 } {
   const ids = capeIds(definition);
   const { groups, mirror } = viewed(definition, bucket, pose, state);
+  const shadows = shadowsOf(groups);
   const first = groups.findIndex((g) => ids.has(g.id));
+  const inCape = groups.map((g) => ids.has(g.id));
   return {
-    body: groups.filter((g) => !ids.has(g.id)),
-    cape: groups.filter((g) => ids.has(g.id)),
+    body: groups.filter((_, g) => inCape[g] === false),
+    bodyShadows: shadows.filter((_, g) => inCape[g] === false),
+    cape: groups.filter((_, g) => inCape[g] === true),
+    capeShadows: shadows.filter((_, g) => inCape[g] === true),
     over: first < 0 ? [] : groups.slice(first + 1).filter((g) => !ids.has(g.id)),
     mirror,
   };
@@ -169,9 +178,10 @@ export function bakeCharacterBody(
   pose: StackPose,
   tones: VectorTones,
 ): void {
-  const { body, mirror } = characterLayers(definition, bucket, pose, "hang");
+  const { body, bodyShadows, mirror } = characterLayers(definition, bucket, pose, "hang");
   inMirror(context, x, mirror, () => {
-    drawCharacter(context, body, tones, placement(x, y, definition.bounds, scale), false);
+    const at = placement(x, y, definition.bounds, scale);
+    drawCharacter(context, body, tones, at, false, bodyShadows);
   });
 }
 
@@ -191,16 +201,37 @@ export function bakeCharacterCape(
   state: CapeState,
   tones: VectorTones,
 ): void {
-  const { cape, over, mirror } = characterLayers(definition, bucket, "stand", state);
+  const { cape, capeShadows, over, mirror } = characterLayers(definition, bucket, "stand", state);
   if (cape.length === 0) {
     return;
   }
   const at = placement(x, y, definition.bounds, scale);
   inMirror(context, x, mirror, () => {
-    drawCharacter(context, cape, tones, at, false);
+    drawCharacter(context, cape, tones, at, false, capeShadows);
     if (over.length > 0) {
       eraseCharacter(context, over, at);
     }
+  });
+}
+
+/**
+ * The figure at `bucket` standing, its cape in `state`, in one piece:
+ * what `bakeCharacterBody` and `bakeCharacterCape` laid together, the
+ * cape over or under as the scene lays it, must draw (#4918).
+ */
+export function bakeCharacterWhole(
+  context: VectorContext,
+  x: number,
+  y: number,
+  scale: number,
+  definition: CharacterDefinition,
+  bucket: number,
+  state: CapeState,
+  tones: VectorTones,
+): void {
+  const { groups, mirror } = viewed(definition, bucket, "stand", state);
+  inMirror(context, x, mirror, () => {
+    drawCharacter(context, groups, tones, placement(x, y, definition.bounds, scale), false);
   });
 }
 
