@@ -610,34 +610,37 @@ function bakePocDervish(scene: ArenaScene): void {
   if (scene.textures.exists(POC_TEXTURE)) {
     return;
   }
-  const frames = SHEET_TEAMS.flatMap((team) =>
-    POC_VIEWS.flatMap((view) => STACK_POSES.map((pose) => ({ team, view, pose }))),
-  );
+  // A row per pose, a column per team and view: one row of every frame
+  // would be wider than a texture may be (8 poses × 18 columns × 62 px).
+  const columns = SHEET_TEAMS.flatMap((team) => POC_VIEWS.map((view) => ({ team, view })));
   const texture = scene.textures.createCanvas(
     POC_TEXTURE,
-    POC_FRAME.width * frames.length,
-    POC_FRAME.height,
+    POC_FRAME.width * columns.length,
+    POC_FRAME.height * STACK_POSES.length,
   );
   if (texture === null) {
     throw new Error("character-sheet: could not make the PoC texture");
   }
   const context: VectorContext = texture.context;
-  frames.forEach(({ team, view, pose }, index) => {
-    const side = team === "ally" ? FRIEND_COLOUR : FOE_COLOUR;
-    const x = index * POC_FRAME.width;
-    drawCharacter(
-      context,
-      assemble(DERVISH_POC, view, pose),
-      { ...DERVISH_TONES, team: `#${side.toString(16).padStart(6, "0")}` },
-      {
-        feetX: x + POC_FRAME.feetX,
-        feetY: POC_FRAME.feetY,
-        scale: STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
-        frame: { x, y: 0, width: POC_FRAME.width, height: POC_FRAME.height },
-      },
-      false,
-    );
-    texture.add(`${view}/${pose}/${team}`, 0, x, 0, POC_FRAME.width, POC_FRAME.height);
+  STACK_POSES.forEach((pose, row) => {
+    const y = row * POC_FRAME.height;
+    columns.forEach(({ team, view }, column) => {
+      const side = team === "ally" ? FRIEND_COLOUR : FOE_COLOUR;
+      const x = column * POC_FRAME.width;
+      drawCharacter(
+        context,
+        assemble(DERVISH_POC, view, pose),
+        { ...DERVISH_TONES, team: `#${side.toString(16).padStart(6, "0")}` },
+        {
+          feetX: x + POC_FRAME.feetX,
+          feetY: y + POC_FRAME.feetY,
+          scale: STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
+          frame: { x, y, width: POC_FRAME.width, height: POC_FRAME.height },
+        },
+        false,
+      );
+      texture.add(`${view}/${pose}/${team}`, 0, x, y, POC_FRAME.width, POC_FRAME.height);
+    });
   });
   texture.refresh();
 }
