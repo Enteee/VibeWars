@@ -1,13 +1,13 @@
 import type { Vec2 } from "@vibewars/game-core";
 
 import { teamColour } from "./arena-snapshot.js";
+import { VIEW_SQUASH } from "./camera.js";
 import type { DecorCommand } from "./decor-art.js";
 import type { RenderableFlag, RenderableStand, Team } from "./flag-objects.js";
 import { standingOccluder, type Occluder } from "./layer-surfaces.js";
 import {
   OBJECTIVE_BREATH_SECONDS,
   SHINE,
-  SQUASH,
   UNLIT,
   annulus,
   breathing,
@@ -218,10 +218,10 @@ export function reliquary(
     { x: x - GEM_RADIUS * k, y: gemY },
   ];
   return [
-    ellipse({ x, y }, 9 * k, 9 * k * SQUASH, 0x000000, 0.28),
+    ellipse({ x, y }, 9 * k, 9 * k * VIEW_SQUASH, 0x000000, 0.28),
     poly(clip(urn, 1, 0, x), stone.rock),
     poly(clip(urn, -1, 0, -x), stone.rockShade),
-    ellipse({ x, y: rimY }, 6 * k, 6 * k * SQUASH, stone.rockLit),
+    ellipse({ x, y: rimY }, 6 * k, 6 * k * VIEW_SQUASH, stone.rockLit),
     outline(urn),
     poly(gem, lit === undefined ? UNLIT : teamColour(lit), 1, lit !== undefined),
     ...(lit === undefined ? [] : [poly(clip(gem, 1, 0, x - 1), SHINE, 0.35, true)]),
@@ -237,7 +237,7 @@ function fallenReliquary(at: Vec2, stone: Stone): DecorCommand[] {
   // The urn turned to lie east, its foot west.
   const urn = URN.map((p) => ({ x: x - 9 + p.y * 0.9, y: y + p.x * 0.6 }));
   return [
-    ellipse({ x, y: y + 2 }, 12, 12 * SQUASH, 0x000000, 0.28),
+    ellipse({ x, y: y + 2 }, 12, 12 * VIEW_SQUASH, 0x000000, 0.28),
     poly(clip(urn, 0, -1, -y), stone.rock),
     poly(clip(urn, 0, 1, y), stone.rockShade),
     outline(urn),
@@ -283,7 +283,13 @@ export function standTop(stand: RenderableStand, flagOn: boolean): DecorCommand[
   const top = y - STAND_HEIGHT;
   const commands: DecorCommand[] = [];
   for (const side of [-1, 1]) {
-    const socket = halfRing({ x: x + side * SOCKET_SPREAD, y: top }, 3.5, 1.8, 0, 2 * Math.PI);
+    const socket = halfRing(
+      { x: x + side * SOCKET_SPREAD, y: top },
+      3.5,
+      3.5 * VIEW_SQUASH,
+      0,
+      2 * Math.PI,
+    );
     commands.push(
       poly(
         socket,

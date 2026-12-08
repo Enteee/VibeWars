@@ -1,8 +1,9 @@
 import type { Vec2 } from "@vibewars/game-core";
 
+import { VIEW_SQUASH } from "./camera.js";
 import type { DecorCommand } from "./decor-art.js";
 import { reliquary } from "./flag-art.js";
-import { SQUASH, ellipse, line, outline, poly, stoneDrum, type Stone } from "./objective-art.js";
+import { ellipse, line, outline, poly, stoneDrum, type Stone } from "./objective-art.js";
 
 /**
  * The tutorial's holy hall (#4553, #4586, docs/art/4579-canyon-hall-study.md
@@ -50,7 +51,7 @@ const ROUND = 32;
 /** The shrine's plinth, and its vessel. */
 const SHRINE_PLINTH = { radius: 13, height: 20, shadow: 17 } as const;
 const VESSEL_HALF = 9;
-const VESSEL_HEIGHT = 10;
+const VESSEL_HEIGHT = 14;
 const VESSEL_SHADE = 0xb8862c;
 /** The relic on the shrine, at its size. */
 const RELIC_SCALE = 0.8;
@@ -59,7 +60,7 @@ const RELIC_SCALE = 0.8;
 function round(at: Vec2, rx: number, from = 0, to = 2 * Math.PI, steps = ROUND): Vec2[] {
   return Array.from({ length: steps + 1 }, (_, k) => {
     const angle = from + ((to - from) * k) / steps;
-    return { x: at.x + Math.cos(angle) * rx, y: at.y + Math.sin(angle) * rx * SQUASH };
+    return { x: at.x + Math.cos(angle) * rx, y: at.y + Math.sin(angle) * rx * VIEW_SQUASH };
   });
 }
 
@@ -108,7 +109,7 @@ function shrine(
   ];
   const breath = still ? 1 : 0.85 + 0.15 * Math.cos((clock / BLESSING_PULSE_SECONDS) * 2 * Math.PI);
   return [
-    ...(home ? [ellipse(at, 26, 26 * SQUASH, BLESSING_GOLD, 0.25 * breath, true)] : []),
+    ...(home ? [ellipse(at, 26, 26 * VIEW_SQUASH, BLESSING_GOLD, 0.25 * breath, true)] : []),
     ...stoneDrum(at, SHRINE_PLINTH.radius, SHRINE_PLINTH.height, SHRINE_PLINTH.shadow, stone),
     // Its right half in shade, its left lit.
     poly(vessel, VESSEL_SHADE),
@@ -125,7 +126,7 @@ function shrine(
     ellipse(
       { x, y: foot - VESSEL_HEIGHT },
       VESSEL_HALF,
-      VESSEL_HALF * SQUASH,
+      VESSEL_HALF * VIEW_SQUASH,
       BLESSING_PALE,
       home ? breath : 0.6,
       home,

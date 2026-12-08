@@ -1,12 +1,12 @@
 import { BUNDLE_REACH_UNITS, type Vec2 } from "@vibewars/game-core";
 
 import { teamColour } from "./arena-snapshot.js";
+import { VIEW_SQUASH } from "./camera.js";
 import type { DecorCommand } from "./decor-art.js";
 import type { RenderableAltar } from "./flag-objects.js";
 import { standingOccluder, type Occluder } from "./layer-surfaces.js";
 import {
   SHINE,
-  SQUASH,
   annulus,
   breathing,
   burstRing,
@@ -73,7 +73,7 @@ export function altarBase(at: Vec2, stone: Stone): DecorCommand[] {
 export function altarTop(altar: RenderableAltar, clock: number, still: boolean): DecorCommand[] {
   const { x, y } = altar.position;
   const top = y - ALTAR_HEIGHT;
-  const slab = halfRing({ x, y: top }, SLAB, SLAB * SQUASH, 0, 2 * Math.PI);
+  const slab = halfRing({ x, y: top }, SLAB, SLAB * VIEW_SQUASH, 0, 2 * Math.PI);
   if (altar.holder === undefined) {
     return [poly(slab, NEUTRAL_SLAB), outline(slab)];
   }
@@ -83,17 +83,18 @@ export function altarTop(altar: RenderableAltar, clock: number, still: boolean):
     // The specular streak across its lit, north-west edge.
     poly(
       [
-        { x: x - 9, y: top - 2 },
-        { x: x - 3, y: top - 4.5 },
-        { x: x - 2, y: top - 3.5 },
-        { x: x - 8, y: top - 1 },
+        { x: x - 9, y: top - 3.5 },
+        { x: x - 3, y: top - 8 },
+        { x: x - 2, y: top - 6.5 },
+        { x: x - 8, y: top - 2 },
       ],
       SHINE,
       0.6,
       true,
     ),
     outline(slab),
-    ...shapeMark(altar.holder, { x, y: y - ALTAR_HEIGHT / 2 + 3 }),
+    // Astride the rim's front edge.
+    ...shapeMark(altar.holder, { x, y: top + DAIS * VIEW_SQUASH + 1 }),
   ];
 }
 
