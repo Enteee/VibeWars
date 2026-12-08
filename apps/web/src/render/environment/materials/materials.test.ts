@@ -6,6 +6,7 @@ import { material } from "../../texture-pack/materials.js";
 import type { Placed } from "../../vector/display-list.js";
 import { seededRandom, type Point } from "../../vector/path.js";
 import { surface } from "../components/surface.js";
+import { envLight } from "../lighting/light.js";
 import {
   ACT_DEFINITIONS,
   BIOME_DEFINITIONS,
@@ -29,7 +30,7 @@ const SQUARE: readonly Point[] = [
 /** `m` laid over the same square from the same seed, as text. */
 function swatch(m: Material): string {
   const out: Placed[] = [];
-  surface(out, SQUARE, m, seededRandom("swatch"), false);
+  surface(out, SQUARE, m, seededRandom("swatch"), false, envLight(undefined));
   return JSON.stringify(out);
 }
 
