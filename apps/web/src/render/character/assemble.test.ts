@@ -332,6 +332,12 @@ describe("defineCharacter", () => {
     expect(() =>
       figure([], { poses: [{ id: "wave", transforms: { flag: { rotate: 5 } } }] }),
     ).toThrow(/pose "wave" transforms unknown component "flag"/);
+    expect(() => figure([], { poses: [{ id: "down", directionalAnchors: { up: {} } }] })).toThrow(
+      /pose "down" moves anchors in unknown direction "up"/,
+    );
+    expect(() => figure([], { poses: [{ id: "down", drawnAs: "up" }] })).toThrow(
+      /pose "down" is drawn as unknown direction "up"/,
+    );
     expect(() => figure([], { capeStates: { trail: { flag: { rotate: 5 } } } })).toThrow(
       /cape state "trail" transforms unknown component "flag"/,
     );
@@ -346,11 +352,14 @@ describe("the Dervish's poses (#4999)", () => {
   };
   const heading = (view: string): number =>
     DERVISH_POC.directions.find((d) => d.id === view)?.heading ?? NaN;
-  /** Every anchor of the body in a pose, in the body's frame. */
-  const body = (id: string): ReadonlyMap<AnchorId, WorldPoint> =>
-    posedAnchors(DERVISH_POC.attachments, pose(id).anchors ?? {});
-  const anchor = (id: string, at: AnchorId): WorldPoint => {
-    const found = body(id).get(at);
+  /** Every anchor of the body in a pose and direction, in the body's frame. */
+  const body = (id: string, view: string): ReadonlyMap<AnchorId, WorldPoint> =>
+    posedAnchors(
+      DERVISH_POC.attachments,
+      pose(id).directionalAnchors?.[view] ?? pose(id).anchors ?? {},
+    );
+  const anchor = (id: string, at: AnchorId, view: string): WorldPoint => {
+    const found = body(id, view).get(at);
     if (found === undefined) throw new Error(`no anchor "${at}"`);
     return found;
   };
@@ -370,8 +379,8 @@ describe("the Dervish's poses (#4999)", () => {
   it("holds the scythe's grip at the hand in every pose and direction", () => {
     for (const id of POC_POSES) {
       for (const view of POC_VIEWS) {
-        const grip = onScreen(anchor(id, "weapon-grip"), view);
-        const hand = onScreen(anchor(id, "hand-r"), view);
+        const grip = onScreen(anchor(id, "weapon-grip", view), view);
+        const hand = onScreen(anchor(id, "hand-r", view), view);
         expect(grip.x, `${id} ${view}`).toBeCloseTo(hand.x, 9);
         expect(grip.y, `${id} ${view}`).toBeCloseTo(hand.y, 9);
       }
@@ -385,13 +394,15 @@ describe("the Dervish's poses (#4999)", () => {
     ] as const) {
       for (const id of POC_POSES) {
         for (const view of POC_VIEWS) {
-          const pivot = onScreen(anchor("stand", shoulder), view);
-          const from = onScreen(anchor("stand", hand), view);
-          const moved = onScreen(anchor(id, shoulder), view);
+          // At rest, as the pose draws it.
+          const drawn = pose(id).drawnAs ?? view;
+          const pivot = onScreen(anchor("stand", shoulder, view), drawn);
+          const from = onScreen(anchor("stand", hand, view), drawn);
+          const moved = onScreen(anchor(id, shoulder, view), view);
           const posing = inDirection(pose(id).transforms?.[arm], view);
           const [end] = placePath([{ op: "move", ...from }], posing, pivot);
           if (end?.op !== "move") throw new Error("a moved point is a move");
-          const want = onScreen(anchor(id, hand), view);
+          const want = onScreen(anchor(id, hand, view), view);
           const where = `${arm} ${id} ${view}`;
           expect(end.x + moved.x - pivot.x, where).toBeCloseTo(want.x, 9);
           expect(end.y + moved.y - pivot.y, where).toBeCloseTo(want.y, 9);
@@ -404,8 +415,8 @@ describe("the Dervish's poses (#4999)", () => {
     const cycle = ["contact-a", "pass-a", "contact-b", "pass-b", "contact-a"];
     const travel = (at: AnchorId): number =>
       cycle.slice(1).reduce((sum, id, i) => {
-        const a = anchor(cycle[i] ?? "", at);
-        const b = anchor(id, at);
+        const a = anchor(cycle[i] ?? "", at, "h000");
+        const b = anchor(id, at, "h000");
         return sum + Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
       }, 0);
     const head = travel("head-centre");

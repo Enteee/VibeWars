@@ -95,6 +95,17 @@ export interface CharacterPoseDefinition {
   readonly id: string;
   /** How far the pose moves anchors from rest; children follow. */
   readonly anchors?: Readonly<Partial<Record<AnchorId, WorldPoint>>>;
+  /** Per direction id: anchor offsets that replace `anchors` in that direction. */
+  readonly directionalAnchors?: Readonly<
+    Record<string, Readonly<Partial<Record<AnchorId, WorldPoint>>>>
+  >;
+  /**
+   * A direction id: in every direction the pose draws its components as
+   * in this one (art, visibility, own transform, rest pivots), while its
+   * anchors still turn by the direction it is drawn in. A body on its
+   * back shows the camera its front, whichever way it lies.
+   */
+  readonly drawnAs?: string;
   /** Per component id. */
   readonly transforms?: Readonly<Record<string, PoseTransform>>;
 }
@@ -265,6 +276,17 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
   for (const pose of poses) {
     for (const anchor of unknown(Object.keys(pose.anchors ?? {}), anchors)) {
       fail(`pose "${pose.id}" moves unknown anchor "${anchor}"`);
+    }
+    if (pose.drawnAs !== undefined && !directionIds.has(pose.drawnAs)) {
+      fail(`pose "${pose.id}" is drawn as unknown direction "${pose.drawnAs}"`);
+    }
+    for (const [direction, moved] of Object.entries(pose.directionalAnchors ?? {})) {
+      if (!directionIds.has(direction)) {
+        fail(`pose "${pose.id}" moves anchors in unknown direction "${direction}"`);
+      }
+      for (const anchor of unknown(Object.keys(moved), anchors)) {
+        fail(`pose "${pose.id}" moves unknown anchor "${anchor}" in "${direction}"`);
+      }
     }
     for (const [id, transform] of Object.entries(pose.transforms ?? {})) {
       if (!componentIds.has(id)) fail(`pose "${pose.id}" transforms unknown component "${id}"`);
