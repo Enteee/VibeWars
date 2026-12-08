@@ -7,9 +7,10 @@
 import type Phaser from "phaser";
 
 import type { Box } from "../vector/path.js";
-import { compose } from "./composition/compose.js";
+import { composing } from "./composition/compose.js";
 import { BAKE_BUDGET_MS, EnvironmentLayer } from "./environment-layer.js";
 import { fileMap } from "../../net/maps.js";
+import { NoMaterialYet } from "./materials/biomes.js";
 import {
   drawsStair,
   drawsWall,
@@ -27,22 +28,32 @@ export interface Environment2 {
   readonly decor: ReadonlySet<string>;
 }
 
-/** env2 for `scene`, each frame baking its tiles for at most `budget` ms. */
+/** env2 for `scene`, each frame composing or baking its tiles for at most `budget` ms. */
 export function environment2(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): Environment2 {
   return {
-    layer: (phaser, world) => {
-      const started = performance.now();
-      const composition = compose(scene);
-      return new EnvironmentLayer(phaser, composition, world, budget, performance.now() - started);
-    },
+    layer: (phaser, world) => new EnvironmentLayer(phaser, composing(scene), world, budget),
     drawsStair,
     drawsWall,
     decor: ENV2_DECOR,
   };
 }
 
-/** Map `mapId`'s env2, for a page that draws every map with it (#4932); none for an unknown map. */
+/**
+ * Map `mapId`'s env2, for a page that draws every map with it (#4932);
+ * none for an unknown map, or one env2 has no material for yet, which the
+ * legacy renderer draws.
+ */
 export function mapEnvironment2(mapId: string): Environment2 | undefined {
   const file = fileMap(mapId);
-  return file === undefined ? undefined : environment2(interpretMap(file));
+  if (file === undefined) {
+    return undefined;
+  }
+  try {
+    return environment2(interpretMap(file));
+  } catch (error) {
+    if (error instanceof NoMaterialYet) {
+      return undefined;
+    }
+    throw error;
+  }
 }

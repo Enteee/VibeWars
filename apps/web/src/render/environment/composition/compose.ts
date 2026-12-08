@@ -11,10 +11,14 @@
 import type { RenderItem } from "../../render-order.js";
 import { fill, put, type Placed } from "../../vector/display-list.js";
 import {
+  boxOfPoints,
   distanceToOutline,
+  grownBox,
   insidePolygon,
   joinPaths,
+  outlineNear,
   polygonPath,
+  type Box,
   type Point,
 } from "../../vector/path.js";
 import {
@@ -104,6 +108,21 @@ export interface Composition {
  * its biome's own. Deterministic: the same scene always gives the same paints.
  */
 export function compose(scene: EnvironmentScene, density = 1): Composition {
+  const steps = composing(scene, density);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) {
+      return step.value;
+    }
+  }
+}
+
+/**
+ * `compose` a piece at a time: each step one water body, floor, band,
+ * pit, deck, wall, flight or prop, so a map's load spreads it over
+ * frames (#4932). The same paints as `compose`.
+ */
+export function* composing(scene: EnvironmentScene, density = 1): Generator<void, Composition> {
   const ground = scene.ground;
   const floorPaints = new Map<number, Placed[]>();
   const floorOf = (layer: number): Placed[] => {
@@ -147,6 +166,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       composeRandom(scene, `water:${body.id}`),
       scene.light,
     );
+    yield;
   }
   for (const floor of scene.floors) {
     if (floor.source !== "paving") {
@@ -163,10 +183,12 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       composeRandom(scene, `paving:${floor.id}`),
       scene.light,
     );
+    yield;
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.
   const mapSeed = composeRandom(scene, "transitions")();
   const bands = transitions(scene);
+  yield;
   for (const band of bands) {
     const lifted = (points: readonly Point[]) =>
       points.map(({ x, y }) => ({ x, y: y - band.lift }));
@@ -178,11 +200,13 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       partRandom(mapSeed, band.id),
       scene.light,
     );
+    yield;
   }
 
   // The ground darkened just outside each pit, above its transition band.
   for (const { outline } of scene.openings) {
     pitRim(floorOf(ground), outline, scene.light, PIT_RIM);
+    yield;
   }
 
   // Decks: the shadow on the floor below, the side faces, the top. Lower decks first.
@@ -206,6 +230,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       composeRandom(scene, `deck:${platform.id}`),
       scene.light,
     );
+    yield;
   }
   for (const piece of scene.walls) {
     const list = wallPaints.get(piece.layer) ?? [];
@@ -228,6 +253,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       scene.light,
     );
     list.push(...built.top);
+    yield;
   }
   for (const flight of scene.stairs) {
     const upper = Math.max(flight.from, flight.to);
@@ -241,6 +267,7 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       composeRandom(scene, `stair:${flight.id}`),
       scene.light,
     );
+    yield;
   }
   // The props env2 draws, on their floors; what of them moves, over them.
   const moving: Standing[] = [];
@@ -266,10 +293,12 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
     const item: RenderItem =
       prop.layer === ground ? GROUND_FLOOR : { kind: "deck", deckLayer: prop.layer };
     moving.push(...built.moving.map((one) => ({ item, moving: one })));
+    yield;
   }
 
   const coverWeight = weightOf(scene, bands);
   const scatter = scattering(siteOf(scene, bands), coverWeight, density);
+  yield;
   const cell = (cx: number, cy: number): CellArt => {
     const random = composeRandom(scene, `cell:${String(cx)}:${String(cy)}`);
     const box = { left: cx * CELL, top: cy * CELL, size: CELL };
@@ -335,6 +364,10 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
   return { planes, moving, motionSeed, coverWeight, cell };
 }
 
+/** Whether `at` lies in `box`, edges included. */
+const inBox = (at: Point, box: Box): boolean =>
+  at.x >= box.left && at.x <= box.right && at.y >= box.top && at.y <= box.bottom;
+
 /**
  * The ground cover's density at a point (research.md "The vegetation
  * pass", and the #4924 review: push it harder at the edges and along the
@@ -363,12 +396,21 @@ function weightOf(
       margin: 24,
     })),
   ];
+  // Each with the box past which it cannot matter: asked of every point
+  // dealt, the weight looks only at what is near (#4932).
+  const clear = clearOf.map(({ outline, margin }) => ({
+    outline,
+    margin,
+    reach: grownBox(boxOfPoints(outline), margin),
+    near: outlineNear(outline, margin),
+  }));
+  const fromEdge = outlineNear(scene.outline, EDGE_REACH);
   const ruins = [
     ...scene.walls.map(({ footprint }) => footprint),
     ...scene.decks
       .filter(({ layer }) => layer === scene.ground + 1)
       .map(({ footprint }) => footprint),
-  ];
+  ].map((footprint) => ({ footprint, reach: grownBox(boxOfPoints(footprint), RUIN_REACH) }));
   return (at) => {
     if (!insidePolygon(at, scene.outline)) {
       return 0;
@@ -378,14 +420,17 @@ function weightOf(
         return 0;
       }
     }
-    for (const { outline, margin } of clearOf) {
-      if (insidePolygon(at, outline) || distanceToOutline(at, outline) < margin) {
+    for (const { outline, margin, reach, near } of clear) {
+      if (inBox(at, reach) && (insidePolygon(at, outline) || near(at) < margin)) {
         return 0;
       }
     }
-    const edge = Math.max(0, 1 - distanceToOutline(at, scene.outline) / EDGE_REACH);
+    const edge = Math.max(0, 1 - fromEdge(at) / EDGE_REACH);
     let ruin = 0;
-    for (const footprint of ruins) {
+    for (const { footprint, reach } of ruins) {
+      if (!inBox(at, reach)) {
+        continue;
+      }
       const d = distanceToOutline(at, footprint);
       if (d < RUIN_REACH) {
         ruin = Math.max(ruin, 1 - d / RUIN_REACH);

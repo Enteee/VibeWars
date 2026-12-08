@@ -153,7 +153,7 @@ const MAX_FOLLOW_RATIO =
     : Number(process.env.BENCH_MAX_FOLLOW_RATIO);
 const RENDERER = process.env.BENCH_RENDERER ?? "legacy";
 if (RENDERER !== "legacy" && RENDERER !== "env2") {
-  throw new Error(`BENCH_RENDERER is legacy or env2, not `);
+  throw new Error(`BENCH_RENDERER is legacy or env2, not ${RENDERER}`);
 }
 /** The renderers each map is drawn by: env2 beside the legacy one it is judged against (#4932). */
 /** @type {readonly ("legacy" | "env2")[]} */

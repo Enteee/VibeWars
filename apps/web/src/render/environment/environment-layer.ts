@@ -132,6 +132,101 @@ interface BakedTile {
 }
 
 /**
+ * Map 2.0 on screen: its scene composed a step at a time, for at most a
+ * frame's budget a frame, so a map's load never stalls one (#4932), then
+ * drawn in tiles.
+ */
+export class EnvironmentLayer {
+  private steps: Iterator<void, Composition> | undefined;
+  private drawn: TileLayer | undefined;
+  private tint = 0xffffff;
+  private composeMs = 0;
+  private loadFrameMs = 0;
+  private readonly loadedAt = performance.now();
+
+  private readonly scene: Phaser.Scene;
+  private readonly world: Box;
+  /** How long a frame may spend composing or baking, ms. */
+  private readonly budget: number;
+
+  public constructor(
+    scene: Phaser.Scene,
+    steps: Iterator<void, Composition>,
+    world: Box,
+    budget: number,
+  ) {
+    this.scene = scene;
+    this.steps = steps;
+    this.world = world;
+    this.budget = budget;
+  }
+
+  /** The tint planes the light map does not reach take. */
+  public setTint(tint: number): void {
+    this.tint = tint;
+    this.drawn?.setTint(tint);
+  }
+
+  /** Whether the scene is still composing, or tiles or moving looks in view wait to bake. */
+  public baking(): boolean {
+    return this.drawn?.baking() ?? true;
+  }
+
+  /** What the layer has cost so far. */
+  public cost(): EnvironmentCost {
+    const drawn = this.drawn?.cost();
+    return {
+      composeMs: this.composeMs,
+      textureBytes: drawn?.textureBytes ?? 0,
+      tilesBaked: drawn?.tilesBaked ?? 0,
+      firstViewMs: drawn?.firstViewMs,
+      loadFrameMs: Math.max(this.loadFrameMs, drawn?.loadFrameMs ?? 0),
+    };
+  }
+
+  /**
+   * Composes on, or once composed shows the tiles in `view` at a camera
+   * of `zoom` on a `ratio` px display, baking what is missing, and what
+   * moves in it posed at `seconds`, or at rest under `reducedMotion`.
+   */
+  public update(
+    view: Box,
+    zoom: number,
+    ratio: number,
+    seconds: number,
+    reducedMotion: boolean,
+  ): void {
+    if (this.drawn !== undefined) {
+      this.drawn.update(view, zoom, ratio, seconds, reducedMotion);
+      return;
+    }
+    const steps = this.steps;
+    if (steps === undefined) {
+      return;
+    }
+    const started = performance.now();
+    // At least one step a frame, however long the last one took.
+    do {
+      const step = steps.next();
+      if (step.done === true) {
+        this.steps = undefined;
+        this.drawn = new TileLayer(this.scene, step.value, this.world, this.budget, this.loadedAt);
+        this.drawn.setTint(this.tint);
+        break;
+      }
+    } while (performance.now() - started <= this.budget);
+    const spent = performance.now() - started;
+    this.composeMs += spent;
+    this.loadFrameMs = Math.max(this.loadFrameMs, spent);
+  }
+
+  public destroy(): void {
+    this.steps = undefined;
+    this.drawn?.destroy();
+  }
+}
+
+/**
  * Map 2.0's planes on screen (#4925): each plane cut in tiles, a tile
  * baked onto a canvas when the camera first nears it, at the scale the
  * camera wants, and shown as an image at its plane's depth. Planes the
@@ -141,7 +236,7 @@ interface BakedTile {
  * zoom alone, so a sharper display draws the same marks sharper. A frame
  * makes no strings or lists unless it bakes (#4932).
  */
-export class EnvironmentLayer {
+class TileLayer {
   private readonly planes: readonly PlaneIndex[];
   /** By plane and tile: the plane's place × `TILE_SPAN`² plus `tileKey`. */
   private readonly tiles = new Map<number, BakedTile>();
@@ -150,7 +245,8 @@ export class EnvironmentLayer {
   private scale = 1;
   private finest: DetailLevel = "form";
   private frame = 0;
-  private pending = false;
+  /** Until its first frame, nothing in view is shown. */
+  private pending = true;
   private tint = 0xffffff;
   private bytes = 0;
   private tilesBaked = 0;
@@ -164,8 +260,7 @@ export class EnvironmentLayer {
 
   /** How long a frame may spend baking, ms. */
   private readonly budget: number;
-  /** How long `composition` took to compose, ms, and when that began. */
-  private readonly composeMs: number;
+  /** When the map began to load, a `performance.now()`. */
   private readonly loadedAt: number;
 
   public constructor(
@@ -173,16 +268,20 @@ export class EnvironmentLayer {
     composition: Composition,
     world: Box,
     budget: number,
-    composeMs = 0,
+    loadedAt: number,
   ) {
     this.scene = scene;
     this.budget = budget;
     this.composition = composition;
     this.world = world;
-    this.composeMs = composeMs;
-    this.loadedAt = performance.now() - composeMs;
+    this.loadedAt = loadedAt;
     this.planes = composition.planes.map((plane) => indexPlane(plane, world));
-    this.motion = new MotionLayer(scene, composition, (cx, cy) => this.cell(cx, cy), world);
+    this.motion = new MotionLayer(
+      scene,
+      composition,
+      (cx, cy, deadline) => this.dealt(cx, cy, deadline),
+      world,
+    );
   }
 
   /** The tint planes the light map does not reach take. */
@@ -198,15 +297,14 @@ export class EnvironmentLayer {
     }
   }
 
-  /** Whether tiles in view are still waiting to bake. */
+  /** Whether tiles or moving looks in view are still waiting to bake. */
   public baking(): boolean {
     return this.pending;
   }
 
-  /** What the layer has cost so far. */
-  public cost(): EnvironmentCost {
+  /** What the layer has cost so far, but for composing. */
+  public cost(): Omit<EnvironmentCost, "composeMs"> {
     return {
-      composeMs: this.composeMs,
       textureBytes: this.bytes + this.motion.textureBytes(),
       tilesBaked: this.tilesBaked,
       firstViewMs: this.firstViewMs,
@@ -258,7 +356,10 @@ export class EnvironmentLayer {
             baked.seen = this.frame;
             continue;
           }
-          if (performance.now() - started > this.budget) {
+          if (
+            performance.now() - started > this.budget ||
+            !this.cellsDealt(index, tx, ty, started + this.budget)
+          ) {
             pending = true;
             continue;
           }
@@ -266,7 +367,6 @@ export class EnvironmentLayer {
         }
       }
     }
-    this.pending = pending;
     for (const tile of this.tiles.values()) {
       tile.image.setVisible(tile.seen === this.frame);
     }
@@ -278,14 +378,19 @@ export class EnvironmentLayer {
       const gone = new Set(old.map(([key]) => key));
       this.dropTiles((key) => gone.has(key));
     }
-    this.motion.update(view, scale, finest, seconds, reducedMotion);
+    const moving = this.motion.update(
+      view,
+      scale,
+      finest,
+      seconds,
+      reducedMotion,
+      started + this.budget,
+    );
+    this.pending = pending || moving;
     if (this.firstViewMs === undefined) {
       const now = performance.now();
-      this.loadFrameMs = Math.max(
-        this.loadFrameMs,
-        now - started + (this.frame === 1 ? this.composeMs : 0),
-      );
-      if (!pending) {
+      this.loadFrameMs = Math.max(this.loadFrameMs, now - started);
+      if (!this.pending) {
         this.firstViewMs = now - this.loadedAt;
       }
     }
@@ -307,6 +412,61 @@ export class EnvironmentLayer {
       this.scene.textures.remove(texture);
       this.bytes -= tile.bytes;
       this.tiles.delete(key);
+    }
+  }
+
+  /**
+   * Whether the cells whose art tile `tx`, `ty` of `index` paints are
+   * dealt, dealing them only until `deadline`, a `performance.now()`: a
+   * cell's dealing is the dearest part of a bake, so a map's first tiles
+   * spread it over frames (#4932).
+   */
+  private cellsDealt(index: PlaneIndex, tx: number, ty: number, deadline: number): boolean {
+    if (!index.strata.some((stratum) => stratum.kind !== "static" && stratum.pass < CELL_PASSES)) {
+      return true;
+    }
+    for (const [cx, cy] of this.cellsNear(this.tileBox(tx, ty))) {
+      if (this.dealt(cx, cy, deadline) === undefined) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  /** Cell `cx`, `cy`'s art, if dealt already or there is time to deal it before `deadline`. */
+  private dealt(cx: number, cy: number, deadline: number): CellArt | undefined {
+    if (!this.cells.has(tileKey(cx, cy)) && performance.now() > deadline) {
+      return undefined;
+    }
+    return this.cell(cx, cy);
+  }
+
+  /** Tile `tx`, `ty`'s box in the world, its overlap included. */
+  private tileBox(tx: number, ty: number): Box {
+    const size = (TILE * this.scale + OVERLAP_PX) / this.scale;
+    return { left: tx * TILE, top: ty * TILE, right: tx * TILE + size, bottom: ty * TILE + size };
+  }
+
+  /** The cells in the world whose art may reach `box`. */
+  private *cellsNear(box: Box): Generator<readonly [number, number]> {
+    const near: Box = {
+      left: box.left - CELL_REACH,
+      top: box.top - CELL_REACH,
+      right: box.right + CELL_REACH,
+      bottom: box.bottom + CELL_REACH,
+    };
+    for (let cy = Math.floor(near.top / CELL); cy * CELL < near.bottom; cy += 1) {
+      for (let cx = Math.floor(near.left / CELL); cx * CELL < near.right; cx += 1) {
+        const cell = {
+          left: cx * CELL,
+          top: cy * CELL,
+          right: (cx + 1) * CELL,
+          bottom: (cy + 1) * CELL,
+        };
+        if (boxesMeet(this.world, cell)) {
+          yield [cx, cy];
+        }
+      }
     }
   }
 
@@ -334,12 +494,7 @@ export class EnvironmentLayer {
   private bake(index: PlaneIndex, tx: number, ty: number): BakedTile {
     const scale = this.scale;
     const size = TILE * scale + OVERLAP_PX;
-    const box: Box = {
-      left: tx * TILE,
-      top: ty * TILE,
-      right: tx * TILE + size / scale,
-      bottom: ty * TILE + size / scale,
-    };
+    const box = this.tileBox(tx, ty);
     const key = `env2-${String(texturesMade)}`;
     texturesMade += 1;
     const texture = this.scene.textures.createCanvas(key, size, size);
@@ -347,12 +502,7 @@ export class EnvironmentLayer {
       throw new Error("env2: could not create a tile's texture");
     }
     const context = texture.context;
-    const near: Box = {
-      left: box.left - CELL_REACH,
-      top: box.top - CELL_REACH,
-      right: box.right + CELL_REACH,
-      bottom: box.bottom + CELL_REACH,
-    };
+    const cells = [...this.cellsNear(box)];
     for (const stratum of index.strata) {
       if (stratum.kind === "static") {
         paintBoxOf(context, stratum.tiles.get(tileKey(tx, ty)) ?? [], box, scale, this.finest);
@@ -361,26 +511,8 @@ export class EnvironmentLayer {
       if (stratum.pass >= CELL_PASSES) {
         continue;
       }
-      for (let cy = Math.floor(near.top / CELL); cy * CELL < near.bottom; cy += 1) {
-        for (let cx = Math.floor(near.left / CELL); cx * CELL < near.right; cx += 1) {
-          if (
-            !boxesMeet(this.world, {
-              left: cx * CELL,
-              top: cy * CELL,
-              right: (cx + 1) * CELL,
-              bottom: (cy + 1) * CELL,
-            })
-          ) {
-            continue;
-          }
-          paintBoxOf(
-            context,
-            this.cell(cx, cy).passes[stratum.pass] ?? [],
-            box,
-            scale,
-            this.finest,
-          );
-        }
+      for (const [cx, cy] of cells) {
+        paintBoxOf(context, this.cell(cx, cy).passes[stratum.pass] ?? [], box, scale, this.finest);
       }
     }
     texture.refresh();

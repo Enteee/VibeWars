@@ -4,14 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { fileMap } from "../../net/maps.js";
 import type { Box } from "../vector/path.js";
 import type * as composition from "./composition/compose.js";
-import { compose } from "./composition/compose.js";
+import { composing } from "./composition/compose.js";
 import { interpretMap } from "./composition/map-interpretation.js";
 import { environment2 } from "./env2.js";
-import { TILE } from "./environment-layer.js";
+import { TILE, type EnvironmentLayer } from "./environment-layer.js";
 
 vi.mock("./composition/compose.js", async (importOriginal) => {
   const real = await importOriginal<typeof composition>();
-  return { ...real, compose: vi.fn(real.compose) };
+  return { ...real, composing: vi.fn(real.composing) };
 });
 
 /** A 2D context that takes every call and draws nothing. */
@@ -81,18 +81,28 @@ if (map === undefined) {
 const world: Box = { left: 0, top: 0, right: map.width, bottom: map.height };
 const corner: Box = { left: 0, top: 0, right: 640, bottom: 360 };
 
+/** Updates `layer` on `view` until nothing waits to compose or bake; the frames that took. */
+function settle(layer: EnvironmentLayer, view: Box, reducedMotion = true): number {
+  let frames = 0;
+  do {
+    layer.update(view, 1, 1, 0, reducedMotion);
+    frames += 1;
+  } while (layer.baking() && frames < 1000);
+  return frames;
+}
+
 describe("environment layer", () => {
   it("composes once per map load, and a still camera bakes nothing new", () => {
-    vi.mocked(compose).mockClear();
+    vi.mocked(composing).mockClear();
     const { scene } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
-    layer.update(corner, 1, 1, 0, true);
+    settle(layer, corner);
     const baked = layer.cost().tilesBaked;
     expect(baked).toBeGreaterThan(0);
-    for (let frame = 1; frame < 100; frame += 1) {
+    for (let frame = 0; frame < 100; frame += 1) {
       layer.update(corner, 1, 1, frame / 60, true);
     }
-    expect(compose).toHaveBeenCalledTimes(1);
+    expect(composing).toHaveBeenCalledTimes(1);
     expect(layer.cost().tilesBaked).toBe(baked);
     expect(layer.cost().firstViewMs).toBeDefined();
     layer.destroy();
@@ -101,7 +111,7 @@ describe("environment layer", () => {
   it("bakes and shows only the tiles near the camera", () => {
     const { scene, images } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
-    layer.update(corner, 1, 1, 0, true);
+    settle(layer, corner);
     const reach = (at: Point): boolean => at.x < corner.right + TILE && at.y < corner.bottom + TILE;
     expect([...images].every(({ at }) => reach(at))).toBe(true);
     const far: Box = {
@@ -117,10 +127,29 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("spreads composing and a first view over frames, and ends with the same tiles", () => {
+    const at = (images: Set<FakeImage>): string[] =>
+      [...images]
+        .filter(({ visible }) => visible)
+        .map(({ at: { x, y } }) => `${String(x)},${String(y)}`)
+        .sort();
+    const whole = fakeScene();
+    const once = environment2(interpretMap(map), Infinity).layer(whole.scene, world);
+    // Composed in one frame, drawn whole in the next.
+    expect(settle(once, corner)).toBe(2);
+    const spread = fakeScene();
+    const layer = environment2(interpretMap(map), 20).layer(spread.scene, world);
+    expect(settle(layer, corner)).toBeGreaterThan(4);
+    expect(layer.baking()).toBe(false);
+    expect(at(spread.images)).toEqual(at(whole.images));
+    once.destroy();
+    layer.destroy();
+  });
+
   it("frees every texture on destroy", () => {
     const { scene, live, images } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
-    layer.update(corner, 1, 1, 0, false);
+    settle(layer, corner, false);
     expect(layer.cost().textureBytes).toBeGreaterThan(0);
     expect(live.size).toBeGreaterThan(0);
     layer.destroy();

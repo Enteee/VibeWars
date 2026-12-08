@@ -66,7 +66,8 @@ export class MotionLayer {
   private animated: readonly Element[] = [];
 
   private readonly scene: Phaser.Scene;
-  private readonly cell: (cx: number, cy: number) => CellArt;
+  /** A cell's art, if dealt or there is time to deal it before the deadline. */
+  private readonly cell: (cx: number, cy: number, deadline: number) => CellArt | undefined;
   private readonly world: Box;
   private readonly seed: number;
   private readonly budget: number;
@@ -74,7 +75,7 @@ export class MotionLayer {
   public constructor(
     scene: Phaser.Scene,
     composition: Composition,
-    cell: (cx: number, cy: number) => CellArt,
+    cell: (cx: number, cy: number, deadline: number) => CellArt | undefined,
     world: Box,
     budget = MOTION_BUDGET,
   ) {
@@ -88,14 +89,19 @@ export class MotionLayer {
     );
   }
 
-  /** Shows what moves in `view`, baked at `scale` up to `finest`, posed at `seconds`. */
+  /**
+   * Shows what moves in `view`, baked at `scale` up to `finest`, posed
+   * at `seconds`, baking new looks only until `deadline`, a
+   * `performance.now()`. Whether a look in view is still to bake.
+   */
   public update(
     view: Box,
     scale: number,
     finest: DetailLevel,
     seconds: number,
     reducedMotion: boolean,
-  ): void {
+    deadline: number,
+  ): boolean {
     if (scale !== this.scale || finest !== this.finest) {
       this.letGo();
       this.scale = scale;
@@ -104,8 +110,9 @@ export class MotionLayer {
     // A view inside the box last shown shows nothing new: a walking
     // camera's frame makes nothing (#4932).
     if (this.seen === undefined || !holds(this.seen, view)) {
-      this.show(grownBox(view, SHOWN_MARGIN));
+      this.show(grownBox(view, SHOWN_MARGIN), deadline);
     }
+    const pending = this.seen === undefined;
     if (reducedMotion) {
       if (!this.still) {
         for (const image of this.images.values()) {
@@ -113,7 +120,7 @@ export class MotionLayer {
         }
         this.still = true;
       }
-      return;
+      return pending;
     }
     this.still = false;
     for (const one of this.animated) {
@@ -123,6 +130,7 @@ export class MotionLayer {
         pose(image, frameAt(poseAt(motion, one.phase, seconds, false), motion.amplitude));
       }
     }
+    return pending;
   }
 
   public destroy(): void {
@@ -136,10 +144,11 @@ export class MotionLayer {
 
   /**
    * Makes an image at rest for each element in `view`, lets go of those
-   * of elements no longer in it, and picks the ones that move.
+   * of elements no longer in it, and picks the ones that move. A look not
+   * yet baked by `deadline` waits for a later frame, which shows again.
    */
-  private show(view: Box): void {
-    const inView = [...this.shownElements(view)];
+  private show(view: Box, deadline: number): void {
+    const { elements: inView, complete: dealt } = this.shownElements(view, deadline);
     const wanted = new Set(inView.map(({ id }) => id));
     for (const [id, image] of this.images) {
       if (!wanted.has(id)) {
@@ -147,8 +156,13 @@ export class MotionLayer {
         this.images.delete(id);
       }
     }
+    let complete = dealt;
     for (const one of inView) {
       if (this.images.has(one.id)) {
+        continue;
+      }
+      if (!this.baked.has(one.moving.look) && performance.now() > deadline) {
+        complete = false;
         continue;
       }
       const look = this.bakedLook(one.moving);
@@ -170,7 +184,7 @@ export class MotionLayer {
         pose(image, REST);
       }
     }
-    this.seen = view;
+    this.seen = complete ? view : undefined;
     this.animated = pick(
       inView.filter(
         ({ id, moving }) => this.images.has(id) && draws(moving.motion.movesFrom, this.finest),
@@ -180,13 +194,13 @@ export class MotionLayer {
     );
   }
 
-  /** The elements whose art at rest reaches `view`. */
-  private *shownElements(view: Box): Generator<Element> {
-    for (const one of this.standing) {
-      if (boxesMeet(one.box, view)) {
-        yield one;
-      }
-    }
+  /**
+   * The elements whose art at rest reaches `view`, of the cells dealt by
+   * `deadline`: whether none is missing.
+   */
+  private shownElements(view: Box, deadline: number): { elements: Element[]; complete: boolean } {
+    const elements = this.standing.filter((one) => boxesMeet(one.box, view));
+    let complete = true;
     // A cell's elements reach no further past it than its other art does.
     const near = grownBox(view, CELL / 2);
     for (let cy = Math.floor(near.top / CELL); cy * CELL < near.bottom; cy += 1) {
@@ -200,17 +214,22 @@ export class MotionLayer {
         if (!boxesMeet(this.world, box)) {
           continue;
         }
-        for (const one of this.cellElements(cx, cy)) {
+        const art = this.cell(cx, cy, deadline);
+        if (art === undefined) {
+          complete = false;
+          continue;
+        }
+        for (const one of this.cellElements(art, cx, cy)) {
           if (boxesMeet(one.box, view)) {
-            yield one;
+            elements.push(one);
           }
         }
       }
     }
+    return { elements, complete };
   }
 
-  private cellElements(cx: number, cy: number): readonly Element[] {
-    const art = this.cell(cx, cy);
+  private cellElements(art: CellArt, cx: number, cy: number): readonly Element[] {
     const known = this.ofCell.get(art);
     if (known !== undefined) {
       return known;

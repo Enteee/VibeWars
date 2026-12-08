@@ -499,16 +499,58 @@ export function insidePolygon(point: Point, points: readonly Point[]): boolean {
 export function distanceToOutline(point: Point, points: readonly Point[]): number {
   let best = Infinity;
   points.forEach((a, i) => {
-    const b = points[(i + 1) % points.length] ?? a;
-    const [dx, dy] = [b.x - a.x, b.y - a.y];
-    const length = dx * dx + dy * dy;
-    const t =
-      length === 0
-        ? 0
-        : Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length));
-    best = Math.min(best, Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy)));
+    best = Math.min(best, segmentDistance(point, a, points[(i + 1) % points.length] ?? a));
   });
   return best;
+}
+
+/** How far `point` is from the segment `a`-`b`. */
+function segmentDistance(point: Point, a: Point, b: Point): number {
+  const [dx, dy] = [b.x - a.x, b.y - a.y];
+  const length = dx * dx + dy * dy;
+  const t =
+    length === 0
+      ? 0
+      : Math.max(0, Math.min(1, ((point.x - a.x) * dx + (point.y - a.y) * dy) / length));
+  return Math.hypot(point.x - (a.x + t * dx), point.y - (a.y + t * dy));
+}
+
+/** World units on a side of an `outlineNear` bucket. */
+const NEAR_BUCKET = 64;
+
+/**
+ * `distanceToOutline` for a point asked of the same polygon many times,
+ * when only a distance under `reach` matters: exactly it, if under
+ * `reach`, or at least `reach` otherwise. Each segment is looked at
+ * only from the points that could be within `reach` of it (#4932).
+ */
+export function outlineNear(points: readonly Point[], reach: number): (point: Point) => number {
+  const box = grownBox(boxOfPoints(points), reach);
+  const columns = Math.max(1, Math.ceil((box.right - box.left) / NEAR_BUCKET));
+  const rows = Math.max(1, Math.ceil((box.bottom - box.top) / NEAR_BUCKET));
+  const buckets: [Point, Point][][] = Array.from({ length: columns * rows }, () => []);
+  const column = (x: number): number =>
+    Math.min(columns - 1, Math.floor((x - box.left) / NEAR_BUCKET));
+  const row = (y: number): number => Math.min(rows - 1, Math.floor((y - box.top) / NEAR_BUCKET));
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length] ?? a;
+    const reached = grownBox(boxOfPoints([a, b]), reach);
+    for (let r = row(reached.top); r <= row(reached.bottom); r += 1) {
+      for (let c = column(reached.left); c <= column(reached.right); c += 1) {
+        buckets[r * columns + c]?.push([a, b]);
+      }
+    }
+  });
+  return (point) => {
+    if (point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom) {
+      return Infinity;
+    }
+    let best = Infinity;
+    for (const [a, b] of buckets[row(point.y) * columns + column(point.x)] ?? []) {
+      best = Math.min(best, segmentDistance(point, a, b));
+    }
+    return best;
+  };
 }
 
 /** Several paths as one, for a fill with holes. */
