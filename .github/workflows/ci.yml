@@ -133,7 +133,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, env2]
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
 
@@ -181,7 +181,7 @@ jobs:
         run: devenv shell -- pnpm -r --filter "./packages/**" run build
 
       - name: Render bench
-        if: steps.applies.outputs.applies == 'true'
+        if: steps.applies.outputs.applies == 'true' && matrix.shard != 'env2'
         # 20 min bounds a hang, not a threshold (#3428): the ratio above is the
         # gate. A shard took 8-9 min with three shards at first, 16-20 with four (#3624, #4980: shard 2 timed out in run
         # 47855872738), 13.5-17.5 with six (job; step 11.6-15.1), then eight (#4983); when one
@@ -200,6 +200,16 @@ jobs:
         timeout-minutes: 20
         env:
           BENCH_SHARD: ${{ matrix.shard }}/8
+        run: BENCH_MAX_RATIO=2.65 BENCH_MAX_FOLLOW_RATIO=3 devenv shell -- pnpm run bench:render
+
+      # The env2 renderer's own shard (#4932): three maps, each measured on
+      # legacy and env2, failing on ENV2_CEILINGS. Not sharded by map.
+      - name: Render bench (env2)
+        if: steps.applies.outputs.applies == 'true' && matrix.shard == 'env2'
+        timeout-minutes: 20
+        env:
+          BENCH_RENDERER: env2
+          BENCH_MAP: jungle-ruins,wardens-gallery,frozen-crossing
         run: BENCH_MAX_RATIO=2.65 BENCH_MAX_FOLLOW_RATIO=3 devenv shell -- pnpm run bench:render
 
   # Green only if every shard succeeded, as `e2e` below; a skipped shard step
