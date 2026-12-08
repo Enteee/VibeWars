@@ -2,7 +2,13 @@ import type Phaser from "phaser";
 
 import { renderOrder } from "../render-order.js";
 import { boxesMeet, type Box } from "../vector/path.js";
-import { detailAt, paintBoxOf, type DetailLevel, type Placed } from "../vector/display-list.js";
+import {
+  detailAt,
+  draws,
+  paintBoxOf,
+  type DetailLevel,
+  type Placed,
+} from "../vector/display-list.js";
 import { MotionLayer } from "./animation/motion-layer.js";
 import {
   CELL,
@@ -38,6 +44,42 @@ const VIEW_MARGIN = 96;
 export function bakeScale(zoom: number, ratio: number): number {
   const wanted = zoom * ratio;
   return BAKE_SCALES.find((scale) => scale >= wanted) ?? BAKE_SCALES[BAKE_SCALES.length - 1] ?? 2;
+}
+
+/**
+ * The part of `box` that `lists` paint at levels up to `finest`, grown
+ * to whole px at `scale`: what a tile's texture need hold, so a plane
+ * that reaches a tile by a corner costs that corner (#4932). Undefined
+ * when nothing reaches it.
+ */
+export function trimmed(
+  box: Box,
+  lists: readonly (readonly Placed[])[],
+  scale: number,
+  finest: DetailLevel,
+): Box | undefined {
+  let [left, top, right, bottom] = [box.right, box.bottom, box.left, box.top];
+  for (const list of lists) {
+    for (const { box: reach, level } of list) {
+      if (draws(level, finest) && boxesMeet(reach, box)) {
+        left = Math.min(left, reach.left);
+        top = Math.min(top, reach.top);
+        right = Math.max(right, reach.right);
+        bottom = Math.max(bottom, reach.bottom);
+      }
+    }
+  }
+  if (left >= right || top >= bottom) {
+    return undefined;
+  }
+  const snap = (at: number, from: number, round: (px: number) => number) =>
+    from + round((at - from) * scale) / scale;
+  return {
+    left: Math.max(box.left, snap(left, box.left, Math.floor)),
+    top: Math.max(box.top, snap(top, box.top, Math.floor)),
+    right: Math.min(box.right, snap(right, box.left, Math.ceil)),
+    bottom: Math.min(box.bottom, snap(bottom, box.top, Math.ceil)),
+  };
 }
 
 /** The tiles, by column and row, that `box` reaches. */
@@ -530,27 +572,33 @@ class TileLayer {
 
   private bake(index: PlaneIndex, tx: number, ty: number): BakedTile {
     const scale = this.scale;
-    const size = TILE * scale + OVERLAP_PX;
-    const box = this.tileBox(tx, ty);
+    const tile = this.tileBox(tx, ty);
+    const cells = [...this.cellsNear(tile)];
+    const lists = index.strata.flatMap((stratum) =>
+      stratum.kind === "static"
+        ? [stratum.tiles.get(tileKey(tx, ty)) ?? []]
+        : stratum.pass >= CELL_PASSES
+          ? []
+          : cells.map(([cx, cy]) => this.cell(cx, cy).passes[stratum.pass] ?? []),
+    );
+    // A tile its plane reaches but paints nothing on, at this detail, still holds a px.
+    const box = trimmed(tile, lists, scale, this.finest) ?? {
+      ...tile,
+      right: tile.left + 1 / scale,
+      bottom: tile.top + 1 / scale,
+    };
+    const [width, height] = [
+      Math.round((box.right - box.left) * scale),
+      Math.round((box.bottom - box.top) * scale),
+    ];
     const key = `env2-${String(texturesMade)}`;
     texturesMade += 1;
-    const texture = this.scene.textures.createCanvas(key, size, size);
+    const texture = this.scene.textures.createCanvas(key, width, height);
     if (texture === null) {
       throw new Error("env2: could not create a tile's texture");
     }
-    const context = texture.context;
-    const cells = [...this.cellsNear(box)];
-    for (const stratum of index.strata) {
-      if (stratum.kind === "static") {
-        paintBoxOf(context, stratum.tiles.get(tileKey(tx, ty)) ?? [], box, scale, this.finest);
-        continue;
-      }
-      if (stratum.pass >= CELL_PASSES) {
-        continue;
-      }
-      for (const [cx, cy] of cells) {
-        paintBoxOf(context, this.cell(cx, cy).passes[stratum.pass] ?? [], box, scale, this.finest);
-      }
+    for (const list of lists) {
+      paintBoxOf(texture.context, list, box, scale, this.finest);
     }
     texture.refresh();
     const image = this.scene.add
@@ -561,7 +609,7 @@ class TileLayer {
     if (index.plane.light === "tint") {
       image.setTint(this.tint);
     }
-    const bytes = size * size * 4;
+    const bytes = width * height * 4;
     this.bytes += bytes;
     this.tilesBaked += 1;
     return { index, image, bytes, seen: this.frame };
