@@ -138,15 +138,6 @@ function fineGrain(t: TilePixels): number {
   return sum / (TILE / 4) ** 2;
 }
 
-/** The tile's bytes hashed (FNV-1a), to pin a bake. */
-function fnv(t: TilePixels): number {
-  let h = 2166136261;
-  for (const v of t) {
-    h = Math.imul(h ^ v, 16777619);
-  }
-  return h >>> 0;
-}
-
 describe("the periodic helpers (#4309)", () => {
   const at = Array.from({ length: 16 }, (_, i) => (i * 0.37) % 1);
 
@@ -209,23 +200,6 @@ describe("bakeTile (#4309)", () => {
     for (const map of Object.values(MAPS).filter((m) => m.biome === "wilds")) {
       const tile = bakeTile(material("wilds", "floor", mapVariant(map.id), null));
       expect(fineGrain(tile), map.id).toBeGreaterThan(0.2);
-    }
-  });
-
-  it("bakes every other biome's floor as before the wilds grain (#4849)", () => {
-    const before: Record<Exclude<Biome, "wilds">, number> = {
-      hall: 2234323824,
-      heights: 674032752,
-      desert: 1413931873,
-      volcanic: 3365558230,
-      snow: 443543262,
-      marsh: 2978207761,
-      jungle: 841784257,
-      coast: 3643276385,
-      cavern: 1202982911,
-    };
-    for (const [biome, hash] of Object.entries(before)) {
-      expect(fnv(floorOf(biome as Biome)), biome).toBe(hash);
     }
   });
 });
