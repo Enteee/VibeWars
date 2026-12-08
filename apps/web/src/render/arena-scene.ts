@@ -101,7 +101,6 @@ import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
   StackAtlas,
-  type BakeContext,
   type BodyStackLook,
   type CapeFrame,
   type StackFrame,
@@ -662,6 +661,8 @@ import type { Environment2 } from "./environment/env2.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
+import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
+import type { VectorContext } from "./character/vector-render.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
   ArenaSnapshot,
@@ -723,12 +724,6 @@ const ZONE_TEXTURE_MAX_SIDE = 2048;
 let zoneGroundTextures = 0;
 /** Pavings painted so far: each texture gets a key of its own, across maps and restarts. */
 let pavingTextures = 0;
-
-/** A body's figure the character-sheet tool draws itself (#4912): a frame of its own texture. */
-export interface SwappedFigure {
-  readonly texture: string;
-  readonly frame: StackFrame;
-}
 
 /**
  * A zone's ground: its material (#4311), the image of its bake and the
@@ -1539,7 +1534,7 @@ export class ArenaScene extends Phaser.Scene {
   private figures: {
     readonly actor: RenderableActor;
     readonly frame: StackFrame;
-    /** The texture its frame is on, the stack atlas's unless the sheet tool swapped it (#4912). */
+    /** The texture its frame is on: the stack atlas's latest. */
     readonly texture: string;
     readonly band: number;
     /** How far over its feet it is drawn, world units: a spirit's bob (#4171). */
@@ -1581,9 +1576,8 @@ export class ArenaScene extends Phaser.Scene {
   /** The character-sheet tool's pose pins and silhouette fill (#4911); a match has none. */
   private posePin: (id: string) => StackPose | undefined = () => undefined;
   private figureFill: number | undefined;
-  /** The character-sheet tool's own frames for a body (#4912): a figure the stacker does not draw. */
-  private figureSwap: (id: string, heading: number, pose: StackPose) => SwappedFigure | undefined =
-    () => undefined;
+  /** What the figure atlas bakes through the new pipeline (#4918): a match's, or a dev hook's. */
+  private characterDefinitions: CharacterDefinitions = CHARACTER_DEFINITIONS;
   /** Where the wards draw: under the grid, or over the light. */
   private groundDepth = GROUND_DEPTH;
   /** Reused every body, every frame: the lighting allocates nothing per frame. */
@@ -1649,15 +1643,13 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The character-sheet tool's swap (#4912): a body whose figure is a
-   * frame of another texture, by its id, heading and pose, or
-   * `undefined` for the stacker's. A swapped figure wears no cape and
-   * holds nothing: its frame draws all of it.
+   * The professions whose bodies the figure atlas bakes through the new
+   * pipeline (#4918): the character-sheet tool's, not a match's. Every
+   * figure baked so far bakes again.
    */
-  public setFigureSwap(
-    swap: (id: string, heading: number, pose: StackPose) => SwappedFigure | undefined,
-  ): void {
-    this.figureSwap = swap;
+  public setCharacterDefinitions(definitions: CharacterDefinitions): void {
+    this.characterDefinitions = definitions;
+    this.stackAtlas?.useDefinitions(definitions);
   }
 
   /**
@@ -1946,7 +1938,7 @@ export class ArenaScene extends Phaser.Scene {
       throw new Error(`[arena] could not make the atlas ${key}`);
     }
     named(key);
-    const context: BakeContext = texture.context;
+    const context: VectorContext = texture.context;
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
@@ -2077,6 +2069,7 @@ export class ArenaScene extends Phaser.Scene {
       (width, height) => this.stackSurface(width, height),
       this.schedule,
       () => performance.now(),
+      this.characterDefinitions,
     );
     this.heldAtlas = new HeldAtlas(
       HELD_ITEMS,
@@ -4543,8 +4536,7 @@ export class ArenaScene extends Phaser.Scene {
       // Sinking onto its bad leg (#4728): the figure, its cape and what it
       // holds; not its ground, nor its badge and glyph, bar and name over it.
       const dip = limpDip(poseState, actor.radius);
-      const swapped = this.figureSwap(actor.id, heading, pose);
-      const figure = swapped?.frame ?? this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
+      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
@@ -4554,13 +4546,13 @@ export class ArenaScene extends Phaser.Scene {
         this.figures.push({
           actor,
           frame: figure,
-          texture: swapped?.texture ?? this.stackTexture,
+          texture: this.stackTexture,
           band: characterBand(actor.layer),
           rise: -dip,
           alpha: 1,
-          cape: swapped === undefined ? this.figureCape(actor, heading) : undefined,
+          cape: this.figureCape(actor, heading),
         });
-        held = swapped === undefined ? this.queueHeld(actor, heading, pose, dip) : undefined;
+        held = this.queueHeld(actor, heading, pose, dip);
       }
       const tip = this.weaponTip(actor, frame, held);
       this.drawCastGlow(marks, actor, tip);

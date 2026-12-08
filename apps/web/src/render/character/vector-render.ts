@@ -4,7 +4,7 @@ import { pathBounds, type Bounds, type PathCommand } from "../vector/path.js";
 import { assertClosed, type NormalHint, type ShapeGroup, type ToneId } from "./geometry.js";
 import { LIGHT, floorOf, rimPx, shade, type ColourStop } from "./lighting.js";
 import { MATERIALS, isSurface } from "./materials/library.js";
-import { shadowsOf } from "./shadows.js";
+import { shadowsOf, type ShapeShadows } from "./shadows.js";
 
 /**
  * Draws authored vector characters (#4912, epic #4910 Stage 1) onto a
@@ -23,7 +23,13 @@ import { shadowsOf } from "./shadows.js";
 export type VectorContext = BakeContext &
   Pick<
     CanvasRenderingContext2D,
-    "bezierCurveTo" | "quadraticCurveTo" | "createLinearGradient" | "createRadialGradient"
+    | "bezierCurveTo"
+    | "quadraticCurveTo"
+    | "createLinearGradient"
+    | "createRadialGradient"
+    | "globalCompositeOperation"
+    | "translate"
+    | "scale"
   >;
 
 /** Every tone a figure names, as `#rrggbb`: its own colours and its side's. */
@@ -81,22 +87,15 @@ export function tint(colour: string, k: number): string {
   return `#${channels.join("")}`;
 }
 
-/**
- * Draws `groups`, in their order, each group's shapes by depth, standing
- * at `at`, clipped to its frame. With `shadow`, an ink ellipse
- * under the feet first; a match lays its own on the ground
- * (`paintFigureGround`). Throws on a filled path that is not closed: an
- * authoring error.
- */
-export function drawCharacter(
+/** Where character units land on the canvas at `at`, and a path traced there. */
+function tracer(
   context: VectorContext,
-  groups: readonly ShapeGroup[],
-  tones: VectorTones,
   at: VectorPlacement,
-  shadow: boolean,
-): void {
-  assertClosed(groups);
-  const shadows = shadowsOf(groups);
+): {
+  readonly x: (v: number) => number;
+  readonly y: (v: number) => number;
+  readonly trace: (commands: readonly PathCommand[]) => void;
+} {
   const x = (v: number): number => at.feetX + v * at.scale;
   const y = (v: number): number => at.feetY - v * at.scale;
   const trace = (commands: readonly PathCommand[]): void => {
@@ -120,6 +119,53 @@ export function drawCharacter(
       }
     }
   };
+  return { x, y, trace };
+}
+
+/** The union of `groups`' outlined surfaces, filled and stroked `OUTLINE_PX` wide. */
+function silhouette(
+  context: VectorContext,
+  groups: readonly ShapeGroup[],
+  trace: (commands: readonly PathCommand[]) => void,
+): void {
+  context.lineWidth = OUTLINE_PX;
+  context.beginPath();
+  for (const group of groups) {
+    if (group.outlined === false) {
+      continue;
+    }
+    for (const shape of group.shapes) {
+      if (shape.fill !== undefined && isSurface(shape.fill.material)) {
+        trace(shape.path);
+      }
+    }
+  }
+  context.fill();
+  context.stroke();
+}
+
+/**
+ * Draws `groups`, in their order, each group's shapes by depth, standing
+ * at `at`, clipped to its frame. With `shadow`, an ink ellipse
+ * under the feet first; a match lays its own on the ground
+ * (`paintFigureGround`). `shadows`, each group's shapes', are the ones
+ * `groups` cast on each other, unless they are part of a figure drawn in
+ * layers, which casts its shadows across them (#4918). `under` is the
+ * figure's layer laid under this one: its outline is cut where that layer
+ * paints, as the figure in one piece has no outline between the two.
+ * Throws on a filled path that is not closed: an authoring error.
+ */
+export function drawCharacter(
+  context: VectorContext,
+  groups: readonly ShapeGroup[],
+  tones: VectorTones,
+  at: VectorPlacement,
+  shadow: boolean,
+  shadows: readonly (readonly ShapeShadows[])[] = shadowsOf(groups),
+  under: readonly ShapeGroup[] = [],
+): void {
+  assertClosed(groups);
+  const { x, y, trace } = tracer(context, at);
   context.save();
   context.beginPath();
   context.rect(at.frame.x, at.frame.y, at.frame.width, at.frame.height);
@@ -136,20 +182,20 @@ export function drawCharacter(
   context.globalAlpha = 1;
   context.fillStyle = tones.ink;
   context.strokeStyle = tones.ink;
-  context.lineWidth = OUTLINE_PX;
-  context.beginPath();
-  for (const group of groups) {
-    if (group.outlined === false) {
-      continue;
-    }
-    for (const shape of group.shapes) {
-      if (shape.fill !== undefined && isSurface(shape.fill.material)) {
-        trace(shape.path);
+  silhouette(context, groups, trace);
+  if (under.length > 0) {
+    context.globalCompositeOperation = "destination-out";
+    for (const group of under) {
+      for (const shape of group.shapes) {
+        if (shape.fill !== undefined) {
+          context.beginPath();
+          trace(shape.path);
+          context.fill();
+        }
       }
     }
+    context.globalCompositeOperation = "source-over";
   }
-  context.fill();
-  context.stroke();
   groups.forEach((group, g) => {
     const order = group.shapes.map((shape, s) => ({ shape, s }));
     order.sort((a, b) => a.shape.depth - b.shape.depth);
@@ -296,4 +342,45 @@ function rimOf(
   gradient.addColorStop(0, `${light}${opacity(rim)}`);
   gradient.addColorStop(0.5, `${light}00`);
   return gradient;
+}
+
+/**
+ * Cuts all `groups` paint out of what the canvas already holds inside
+ * `at`'s frame (#4918): every shape, a flat fill past the outline too,
+ * with its glow. Not their outline: drawn in one piece, the figure lays
+ * its outline under every shape, so the layer shows there.
+ * They are the parts of a figure that draw over a layer baked on its own,
+ * so the layer laid over the figure leaves them showing.
+ */
+export function eraseCharacter(
+  context: VectorContext,
+  groups: readonly ShapeGroup[],
+  at: VectorPlacement,
+): void {
+  const { trace } = tracer(context, at);
+  context.save();
+  context.beginPath();
+  context.rect(at.frame.x, at.frame.y, at.frame.width, at.frame.height);
+  context.clip();
+  context.lineJoin = "round";
+  context.globalCompositeOperation = "destination-out";
+  context.globalAlpha = 1;
+  context.fillStyle = "#000000";
+  context.strokeStyle = "#000000";
+  for (const group of groups) {
+    for (const shape of group.shapes) {
+      const { fill } = shape;
+      if (fill === undefined) {
+        continue;
+      }
+      context.beginPath();
+      trace(shape.path);
+      context.fill();
+      if (MATERIALS[fill.material].emissive > 0) {
+        context.lineWidth = 2 * GLOW.reach * at.scale;
+        context.stroke();
+      }
+    }
+  }
+  context.restore();
 }

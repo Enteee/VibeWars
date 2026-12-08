@@ -1549,6 +1549,12 @@ const CAPE_STATE_TRANSFORMS: Readonly<Record<CapeState, Readonly<Record<string, 
 /** The PoC Dervish as a character definition: `assemble` draws it in a view and pose. */
 export const DERVISH_POC: CharacterDefinition = defineCharacter({
   id: "dervish-poc",
+  // The design asks for 54×80 (design.md, Findings), but the side view's
+  // cast sweeps its crescent 29.4 px ahead of the feet, and a frame
+  // mirrors about its feet: 62 wide holds it with the outline's pixel. 68
+  // above the feet holds the lifted blade; 20 below holds the hem's near
+  // half and the contact shadow, seen from the map's camera (#4971).
+  bounds: { width: 62, height: 88, feetX: 31, feetY: 68 },
   components: COMPONENTS,
   materials: [...MATERIALS.values()],
   attachments: ATTACHMENTS,
