@@ -3472,7 +3472,7 @@ function serveLoad(cfg) {
   };
   const now = Date.now();
   const staff = readStaffFile(ROOT);
-  const { live, stale } = readPresence(ROOT, staff, now);
+  const { live, idle, stale } = readPresence(ROOT, staff, now);
   /** @type {import("./peek.mjs").PeekRow[]} */
   let peek = [];
   try {
@@ -3487,6 +3487,7 @@ function serveLoad(cfg) {
     staff,
     maxAgents: cfg.maxAgents,
     live,
+    idle,
     stale,
     peek,
     usage: readUsage(usage, now, null)?.summary ?? null,

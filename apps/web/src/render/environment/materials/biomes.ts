@@ -555,9 +555,11 @@ export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
   underworld: { ground: "underworld-slate", wall: "underworld-wall", deck: "underworld-deck" },
   heavenly: { ground: "heavenly-marble", wall: "heavenly-wall", deck: "heavenly-deck" },
 };
-/** Thrown for a look Map 2.0 has no material for yet: never guessed (#4925). */
+/** A look Map 2.0 has no material for yet: never guessed (#4925). */
+export class NoMaterialYet extends Error {}
+
 function unknown(what: string, value: string): never {
-  throw new Error(`env2 has no material for ${what} "${value}" yet`);
+  throw new NoMaterialYet(`env2 has no material for ${what} "${value}" yet`);
 }
 
 /** A map's biome, and the Ascent act laid over it. */

@@ -231,6 +231,89 @@ export function characterVerdict({ baseline, current, ceilings }) {
 }
 
 /**
+ * @typedef {object} RendererRun
+ * @property {string} mapId
+ * @property {number} stillRatio p95 over the calibration, the map standing
+ * @property {number} followRatio p95 over the flat baseline, the map walked
+ * @property {number} textureBytes the renderer's map textures, w × h × 4
+ * @property {number} loadFrameMs the most one frame of the map's load spent in the renderer
+ * @property {number} loadFrameP95Ms the 95th percentile of those frames
+ */
+
+/**
+ * Map Rendering 2.0 against the legacy renderer on the same map in the
+ * same run (#4932, ADR-0069): its p95 ratios within the noise band of
+ * legacy's, its textures within `screens` screens of `screenBytes`, and
+ * its load frames within `loadFrameP95Ms` at the 95th percentile and
+ * `loadFrameMs` at the worst. Legacy's textures are
+ * not the measure: a tile layer that covers the screen once already holds
+ * more than legacy's ground bake.
+ *
+ * Legacy is measured before and after env2, as the calibration windows
+ * bracket a map in `verdict` (#5022): its base is the mean of the two, and
+ * a pair that differs by more than `maxSpread` of that mean leaves the axis
+ * `noisy`, a reason to rerun and never a pass.
+ *
+ * @param {object} input
+ * @param {readonly [RendererRun | undefined, RendererRun | undefined]} input.legacy before and after env2
+ * @param {RendererRun} input.env2
+ * @param {import("./ceilings.mjs").Env2Ceilings} input.ceilings
+ * @param {number} input.screenBytes the bench's viewport, w × h × 4
+ * @param {number} input.maxSpread the calibration bracket's
+ * @returns {{ failures: string[], noisy: string[] }} why the run fails, and why
+ *   an axis was too noisy to judge; both empty when it passes
+ */
+export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) {
+  /** @type {string[]} */
+  const failures = [];
+  /** @type {string[]} */
+  const noisy = [];
+  const [before, after] = legacy;
+  if (before === undefined || after === undefined) {
+    failures.push(
+      `${env2.mapId}: legacy was not measured ${before === undefined ? "before" : "after"} env2, so env2 has no base`,
+    );
+  } else {
+    for (const [what, first, second, ratio] of /** @type {const} */ ([
+      ["still", before.stillRatio, after.stillRatio, env2.stillRatio],
+      ["follow", before.followRatio, after.followRatio, env2.followRatio],
+    ])) {
+      const base = (first + second) / 2;
+      const spread = Math.abs(first - second) / base;
+      if (!(spread <= maxSpread)) {
+        noisy.push(
+          `${env2.mapId}: legacy's ${what} p95 ratios around env2 disagree (${first.toFixed(2)}, ${second.toFixed(2)}, spread ${(spread * 100).toFixed(0)} % > ${String(maxSpread * 100)} %): the runner is too noisy to judge`,
+        );
+        continue;
+      }
+      const limit = base * (1 + ceilings.noiseBand);
+      if (!(ratio <= limit)) {
+        failures.push(
+          `${env2.mapId}: env2 ${what} p95 ratio ${ratio.toFixed(2)} is over legacy's ${base.toFixed(2)} plus the noise band (${limit.toFixed(2)})`,
+        );
+      }
+    }
+  }
+  const screens = env2.textureBytes / screenBytes;
+  if (!(screens <= ceilings.screens)) {
+    failures.push(
+      `${env2.mapId}: env2 textures are ${screens.toFixed(2)} screens, over ${String(ceilings.screens)}`,
+    );
+  }
+  if (!(env2.loadFrameP95Ms <= ceilings.loadFrameP95Ms)) {
+    failures.push(
+      `${env2.mapId}: env2's load frames are ${env2.loadFrameP95Ms.toFixed(1)} ms at p95, over ${String(ceilings.loadFrameP95Ms)} ms`,
+    );
+  }
+  if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {
+    failures.push(
+      `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
+    );
+  }
+  return { failures, noisy };
+}
+
+/**
  * The frame the `p`th percent of the run's time falls in: `frames`
  * sorted ascending, each weighed by its length.
  *

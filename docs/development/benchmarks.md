@@ -269,6 +269,141 @@ case prints their mean ms a frame and their sum as a share of the frame
 p50. Only the bench's build measures; a player build folds the timing to
 nothing.
 
+### The still gate
+
+A layered map's frame cost in software GL, as a ratio to a frozen
+reference map drawn the same way on the same run. CI gates it at
+`BENCH_MAX_RATIO=2.65` on pull requests that touch the renderer, the
+maps or the menus it drives to reach a match (#3157, #3190, #3243, #3255, #4956),
+in its own `render bench` job of `ci.yml` (#3382).
+
+**The reference map.** `packages/game-maps/bench/reference-map.json` is a
+synthetic medium arena in the real map schema: three layers, walls, three decks
+and a ramp, a pit with a tunnel, lights and a zone. Only the bench's build
+(`VIBEWARS_BENCH_REFERENCE=1`) offers it, and `bench-flat`, in the Hosted
+lobby, never in a draw; the e2e build sets it too, for the tutorial spec's
+flat map. It is
+drawn through the menu background like any map, so whatever bounds a
+runner (fill, geometry, JS) bounds the reference and the maps alike. It
+is frozen: a pull request that edits it re-derives the gate below in the
+same pull request.
+
+**Drawn bare (#4129).** The reference map is drawn with no whole-screen pass:
+none of the vignette (#4057) and its deck tops' (#4070), or whatever else
+`apps/web/src/render/whole-screen-passes.ts` lists. Drawn with them, a cost
+every map pays landed in the calibration as well: #4057 and #4070 raised the
+maps' p50 by 35-50 % and the ratio by 14 %. The bench's build sets
+`VIBEWARS_BENCH_BARE_REFERENCE=1`, and only `bench-reference` is drawn bare.
+`bench-flat`, the follow case's baseline, keeps them: its gate (10×, maps walk
+at 2.4-3.1×) is a guard against a map gone wrong, not a +15 % gate, and
+would not become one.
+
+On scarred-earth, locally, before #4057 (`5cae38b0c^`) and with it
+(`5cae38b0c`), each with the switch: 1.30, 1.30 → 1.68, 1.65, +28 %. A
+cap of 1.30 + 15 % fails it.
+
+**The gate** was 3.5 against a reference that measured 38 to 82 ms; on a
+fast runner the calibration landed on the 30 fps beat (31.7-34.3 ms) and the
+cap guard failed the job (#3285). The reference now has 3 decks with their
+stairs, 14 walls, 10 lights and 3 zones of different kinds: it grew mostly in
+walls, decks and transitions, so the lights and zones stay in the maps' mix.
+(Six decks were tried: its calibration windows oscillated 92 / 103 ms on the
+slower runners and the warm-up failed once, so there are three.) It measures
+68 to 87 ms on the CI runners; every calibration window of five runs on one
+head is over 65 ms, well over the guard. Five runs (reference p50 in ms: 68,
+69, 87, 68, 70):
+
+| map              | ratios                       | median | before (median) | factor |
+| ---------------- | ---------------------------- | ------ | --------------- | ------ |
+| arena-canyon     | 1.14, 1.26, 1.20, 1.12, 1.25 | 1.20   | 1.67            | 0.72   |
+| arena-crossroads | 1.51, 1.50, 1.59, 1.54, 1.49 | 1.51   | 2.29            | 0.66   |
+| arena-long-hall  | 2.05, 2.07, 2.40, 2.05, 2.24 | 2.07   | 3.12            | 0.66   |
+
+Medians throughout; "before" is the old five-run table. Each new median is the
+old one × the factor, 0.66-0.72 (old × 0.68 gives 1.14, 1.56, 2.12). Within a
+map the runs stay within -7 % / +5 % of the median, except long-hall's 2.40,
++16 %, on the slowest runner (reference 87 ms).
+
+**The gate since #4129** is each map's worst ratio of three CI runs on the bare
+reference, plus 15 %: 2.65 for the 23 maps up to broken-tower (2.29), and a
+ceiling of its own for the five heavier ones. Across the three runs a map moved
+by up to 11 % (tutorial-canyon by 26 %, far under the gate).
+
+The gate before kept the headroom of long-hall, the map nearest it: after #3254 it
+measured 2.71 against 3.5, a factor of 1.29, and 2.07 × 1.29 = 2.67, so 2.7.
+Its worst run, 2.40, is 11 % under. The old rule (1.5 × the highest of canyon
+and crossroads, 1.59 → 2.4) would put that run on the gate.
+
+The runner is slow for its first 20-40 s, so the run warms up first: it
+loads the first map, then calibrates for at least 45 s and until two
+windows in a row agree within 5 % (cap 75 s, else it fails). None of
+that is measured. Each map is then judged against the mean of the two
+calibration windows around it, and fails as too noisy if those two
+differ by over 20 %.
+
+**Ceilings.** `scripts/bench/ceilings.mjs` lists maps that are over or
+near the gate for a known reason, each gated at its own ratio and tied to the perf
+issue that will cut it. It is empty since #4130 made the whole-screen
+passes cheaper. A listed map that measures at or under the gate ÷ 1.25
+(2.12 at 2.65) fails as stale, so its entry is deleted when its issue
+lands. The margin keeps a map just under the gate from flaking: long-hall
+measured 2.99-3.45 before #3254.
+
+### Map Rendering 2.0 (env2)
+
+`BENCH_RENDERER=env2` (#4932, ADR-0069) measures each map three times in
+one run, legacy, env2, then legacy again, still and walked, and puts them
+side by side. `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
+against the mean of the two legacy runs of the same map, so the runner's
+speed cancels out. When the two legacy ratios differ by more than
+`MAX_CALIBRATION_SPREAD` (20 %), that axis is too noisy to judge: exit 75,
+rerun (#5022). The table's env2 row gives that spread, still and follow:
+
+- **p95 ratio**, still (over the calibration) and follow (over the flat
+  baseline): at most legacy's plus a 15 % noise band;
+- **textures**: at their peak, at most 8.5 screens, a screen being the
+  bench viewport's RGBA bytes. The peak, not the end of the run: the walk
+  zooms in and back out, and a closer zoom's tiles are dropped by then.
+  Legacy keeps one floor texture and env2 a window of tiles, so the gate
+  is in screens, not in multiples of legacy;
+- **load frames**: at most 50 ms at the 95th percentile, and none over
+  100 ms. Compose and the first bakes are spread over frames for this.
+  The worst frame is the budget plus one step that spikes on SwiftShader:
+  a tile's upload (`texImage2D`) took 8 ms at the median and up to 28 ms,
+  whatever its size, and the same compose step took 8 ms in one run and
+  36 ms in the next. So the worst frame is only a backstop against a real
+  stall, at twice the worst seen.
+
+env2 is measured once its first view is drawn, so the loading frames are
+in the load frame column and not in the p95.
+
+One run on the company host, 2026-12-08, `TILE` 256, `KEPT_TILES` 48:
+
+| map             | still p95, legacy → env2 | follow p95, legacy → env2 | peak screens | compose ms | first view s | load frame p95 / max ms |
+| --------------- | ------------------------ | ------------------------- | ------------ | ---------- | ------------ | ----------------------- |
+| jungle-ruins    | 1.85 → 1.27              | 5.96 → 1.05               | 4.30         | 347        | 43           | 21.2 / 32.2             |
+| wardens-gallery | 1.32 → 1.40              | 1.46 → 1.43               | 5.05         | 225        | 24           | 25.7 / 33.5             |
+| frozen-crossing | 1.50 → 1.34              | 1.89 → 1.32               | 7.26         | 284        | 33           | 41.1 / 49.5             |
+
+jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
+measured 1.88. env2 is within legacy's noise band on every map and under
+it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
+first view s / load frame ms):
+
+| `TILE` | jungle-ruins   | wardens-gallery | frozen-crossing |
+| ------ | -------------- | --------------- | --------------- |
+| 128    | 4.36 / 51 / 61 | 3.40 / 27 / 27  | 5.62 / 59 / 39  |
+| 256    | 4.30 / 36 / 48 | 3.88 / 23 / 40  | 7.04 / 32 / 51  |
+| 512    | 5.60 / 42 / 80 | 5.61 / 20 / 41  | 10.33 / 23 / 87 |
+
+128 loads slowly and 512 breaks the memory gate and stalls a frame 87 ms,
+so 256. frozen-crossing is the memory outlier: its open ice paints most
+tiles, so little is trimmed. First view is long because SwiftShader
+rasterises the bake on the CPU; it is information, not gated.
+
+`MOTION_BUDGET` (150 moving elements animated a frame) is kept: with it,
+env2's follow p95 is at or under legacy's on all three maps.
+
 ## The hosted perf bench
 
 `.github/workflows/perf-bench.yml` (#3368) runs the render bench and the
@@ -387,83 +522,3 @@ real network, add the WebRTC round trip between the two browsers.
 
 **Memory.** The host's heap is a browser tab's, which a Node process does
 not stand for.
-
-## Render bench (`pnpm bench:render`)
-
-A layered map's frame cost in software GL, as a ratio to a frozen
-reference map drawn the same way on the same run. CI gates it at
-`BENCH_MAX_RATIO=2.65` on pull requests that touch the renderer, the
-maps or the menus it drives to reach a match (#3157, #3190, #3243, #3255, #4956),
-in its own `render bench` job of `ci.yml` (#3382).
-
-**The reference map.** `packages/game-maps/bench/reference-map.json` is a
-synthetic medium arena in the real map schema: three layers, walls, three decks
-and a ramp, a pit with a tunnel, lights and a zone. Only the bench's build
-(`VIBEWARS_BENCH_REFERENCE=1`) offers it, and `bench-flat`, in the Hosted
-lobby, never in a draw; the e2e build sets it too, for the tutorial spec's
-flat map. It is
-drawn through the menu background like any map, so whatever bounds a
-runner (fill, geometry, JS) bounds the reference and the maps alike. It
-is frozen: a pull request that edits it re-derives the gate below in the
-same pull request.
-
-**Drawn bare (#4129).** The reference map is drawn with no whole-screen pass:
-none of the vignette (#4057) and its deck tops' (#4070), or whatever else
-`apps/web/src/render/whole-screen-passes.ts` lists. Drawn with them, a cost
-every map pays landed in the calibration as well: #4057 and #4070 raised the
-maps' p50 by 35-50 % and the ratio by 14 %. The bench's build sets
-`VIBEWARS_BENCH_BARE_REFERENCE=1`, and only `bench-reference` is drawn bare.
-`bench-flat`, the follow case's baseline, keeps them: its gate (10×, maps walk
-at 2.4-3.1×) is a guard against a map gone wrong, not a +15 % gate, and
-would not become one.
-
-On scarred-earth, locally, before #4057 (`5cae38b0c^`) and with it
-(`5cae38b0c`), each with the switch: 1.30, 1.30 → 1.68, 1.65, +28 %. A
-cap of 1.30 + 15 % fails it.
-
-**The gate** was 3.5 against a reference that measured 38 to 82 ms; on a
-fast runner the calibration landed on the 30 fps beat (31.7-34.3 ms) and the
-cap guard failed the job (#3285). The reference now has 3 decks with their
-stairs, 14 walls, 10 lights and 3 zones of different kinds: it grew mostly in
-walls, decks and transitions, so the lights and zones stay in the maps' mix.
-(Six decks were tried: its calibration windows oscillated 92 / 103 ms on the
-slower runners and the warm-up failed once, so there are three.) It measures
-68 to 87 ms on the CI runners; every calibration window of five runs on one
-head is over 65 ms, well over the guard. Five runs (reference p50 in ms: 68,
-69, 87, 68, 70):
-
-| map              | ratios                       | median | before (median) | factor |
-| ---------------- | ---------------------------- | ------ | --------------- | ------ |
-| arena-canyon     | 1.14, 1.26, 1.20, 1.12, 1.25 | 1.20   | 1.67            | 0.72   |
-| arena-crossroads | 1.51, 1.50, 1.59, 1.54, 1.49 | 1.51   | 2.29            | 0.66   |
-| arena-long-hall  | 2.05, 2.07, 2.40, 2.05, 2.24 | 2.07   | 3.12            | 0.66   |
-
-Medians throughout; "before" is the old five-run table. Each new median is the
-old one × the factor, 0.66-0.72 (old × 0.68 gives 1.14, 1.56, 2.12). Within a
-map the runs stay within -7 % / +5 % of the median, except long-hall's 2.40,
-+16 %, on the slowest runner (reference 87 ms).
-
-**The gate since #4129** is each map's worst ratio of three CI runs on the bare
-reference, plus 15 %: 2.65 for the 23 maps up to broken-tower (2.29), and a
-ceiling of its own for the five heavier ones. Across the three runs a map moved
-by up to 11 % (tutorial-canyon by 26 %, far under the gate).
-
-The gate before kept the headroom of long-hall, the map nearest it: after #3254 it
-measured 2.71 against 3.5, a factor of 1.29, and 2.07 × 1.29 = 2.67, so 2.7.
-Its worst run, 2.40, is 11 % under. The old rule (1.5 × the highest of canyon
-and crossroads, 1.59 → 2.4) would put that run on the gate.
-
-The runner is slow for its first 20-40 s, so the run warms up first: it
-loads the first map, then calibrates for at least 45 s and until two
-windows in a row agree within 5 % (cap 75 s, else it fails). None of
-that is measured. Each map is then judged against the mean of the two
-calibration windows around it, and fails as too noisy if those two
-differ by over 20 %.
-
-**Ceilings.** `scripts/bench/ceilings.mjs` lists maps that are over or
-near the gate for a known reason, each gated at its own ratio and tied to the perf
-issue that will cut it. It is empty since #4130 made the whole-screen
-passes cheaper. A listed map that measures at or under the gate ÷ 1.25
-(2.12 at 2.65) fails as stale, so its entry is deleted when its issue
-lands. The margin keeps a map just under the gate from flaking: long-hall
-measured 2.99-3.45 before #3254.

@@ -885,3 +885,20 @@ describe("the cape layer (#4312)", () => {
     expect((await caped(false))?.draw.state).toBe("trail");
   });
 });
+
+describe("ArenaScene env2 per map (#4932)", () => {
+  it("draws a map env2 has no material for with legacy, not the previous map's env2", async () => {
+    const { drawMapsWith } = await import("./arena-scene.js");
+    const env2 = { decor: new Set() };
+    drawMapsWith((mapId) => (mapId === "jungle-ruins" ? (env2 as never) : undefined));
+    const scene = new ArenaScene() as unknown as {
+      env2: unknown;
+      loadGround(request: { mapId: string; zones: [] }): Promise<number>;
+    };
+    // The worker's bake is not this test's: only what is set before it.
+    void scene.loadGround({ mapId: "jungle-ruins", zones: [] }).catch(() => undefined);
+    expect(scene.env2).toBe(env2);
+    void scene.loadGround({ mapId: "sandstone-steps", zones: [] }).catch(() => undefined);
+    expect(scene.env2).toBeUndefined();
+  });
+});

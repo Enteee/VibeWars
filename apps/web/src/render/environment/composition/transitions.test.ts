@@ -5,6 +5,7 @@ import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { boxesMeet, boxOfPoints, insidePolygon, type Point } from "../../vector/path.js";
+import { NoMaterialYet } from "../materials/biomes.js";
 import type { MaterialId } from "../materials/library.js";
 import { envLight } from "../lighting/light.js";
 import { TRANSITION_RULES } from "../materials/transitions.js";
@@ -282,7 +283,7 @@ function sceneOf(raw: unknown): EnvironmentScene | null {
   try {
     return interpretMap(validateMapData(structuredClone(raw)));
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith("env2 has no material")) {
+    if (error instanceof NoMaterialYet) {
       return null;
     }
     throw error;

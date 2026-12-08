@@ -19,6 +19,10 @@ import {
 const OVERSAMPLE = 1.5;
 /** Shown just over the plane an element stands on, so the plane's tiles, baked later, never cover it. */
 const OVER_PLANE = 0.001;
+/** World units past the view an element is shown ahead, so a walking camera shows anew only every so often. */
+const SHOWN_MARGIN = 96;
+/** Looks baked by every layer so far: the texture manager is the game's, not a layer's. */
+let texturesMade = 0;
 
 /** A moving element where the layer can find it. */
 interface Element {
@@ -34,6 +38,8 @@ interface Element {
 interface Baked {
   readonly key: string;
   readonly origin: Point;
+  /** Its texture's w × h × 4. */
+  readonly bytes: number;
 }
 
 /**
@@ -53,14 +59,15 @@ export class MotionLayer {
   private readonly baked = new Map<string, Baked | null>();
   private scale = 0;
   private finest: DetailLevel = "form";
-  private textures = 0;
+  private bytes = 0;
   private still = false;
-  /** The view last shown, and the elements in it that move. */
+  /** The box last shown, the view grown by `SHOWN_MARGIN`, and the elements in it that move. */
   private seen: Box | undefined;
   private animated: readonly Element[] = [];
 
   private readonly scene: Phaser.Scene;
-  private readonly cell: (cx: number, cy: number) => CellArt;
+  /** A cell's art, if dealt or there is time to deal it before the deadline. */
+  private readonly cell: (cx: number, cy: number, deadline: number) => CellArt | undefined;
   private readonly world: Box;
   private readonly seed: number;
   private readonly budget: number;
@@ -68,7 +75,7 @@ export class MotionLayer {
   public constructor(
     scene: Phaser.Scene,
     composition: Composition,
-    cell: (cx: number, cy: number) => CellArt,
+    cell: (cx: number, cy: number, deadline: number) => CellArt | undefined,
     world: Box,
     budget = MOTION_BUDGET,
   ) {
@@ -82,23 +89,30 @@ export class MotionLayer {
     );
   }
 
-  /** Shows what moves in `view`, baked at `scale` up to `finest`, posed at `seconds`. */
+  /**
+   * Shows what moves in `view`, baked at `scale` up to `finest`, posed
+   * at `seconds`, baking new looks only until `deadline`, a
+   * `performance.now()`. Whether a look in view is still to bake.
+   */
   public update(
     view: Box,
     scale: number,
     finest: DetailLevel,
     seconds: number,
     reducedMotion: boolean,
-  ): void {
+    deadline: number,
+  ): boolean {
     if (scale !== this.scale || finest !== this.finest) {
       this.letGo();
       this.scale = scale;
       this.finest = finest;
     }
-    const moved = this.seen === undefined || !sameBox(this.seen, view);
-    if (moved) {
-      this.show(view);
+    // A view inside the box last shown shows nothing new: a walking
+    // camera's frame makes nothing (#4932).
+    if (this.seen === undefined || !holds(this.seen, view)) {
+      this.show(grownBox(view, SHOWN_MARGIN), deadline);
     }
+    const pending = this.seen === undefined;
     if (reducedMotion) {
       if (!this.still) {
         for (const image of this.images.values()) {
@@ -106,7 +120,7 @@ export class MotionLayer {
         }
         this.still = true;
       }
-      return;
+      return pending;
     }
     this.still = false;
     for (const one of this.animated) {
@@ -116,18 +130,25 @@ export class MotionLayer {
         pose(image, frameAt(poseAt(motion, one.phase, seconds, false), motion.amplitude));
       }
     }
+    return pending;
   }
 
   public destroy(): void {
     this.letGo();
   }
 
+  /** The live textures of the looks baked, w × h × 4. */
+  public textureBytes(): number {
+    return this.bytes;
+  }
+
   /**
    * Makes an image at rest for each element in `view`, lets go of those
-   * of elements no longer in it, and picks the ones that move.
+   * of elements no longer in it, and picks the ones that move. A look not
+   * yet baked by `deadline` waits for a later frame, which shows again.
    */
-  private show(view: Box): void {
-    const inView = [...this.shownElements(view)];
+  private show(view: Box, deadline: number): void {
+    const { elements: inView, complete: dealt } = this.shownElements(view, deadline);
     const wanted = new Set(inView.map(({ id }) => id));
     for (const [id, image] of this.images) {
       if (!wanted.has(id)) {
@@ -135,8 +156,13 @@ export class MotionLayer {
         this.images.delete(id);
       }
     }
+    let complete = dealt;
     for (const one of inView) {
       if (this.images.has(one.id)) {
+        continue;
+      }
+      if (!this.baked.has(one.moving.look) && performance.now() > deadline) {
+        complete = false;
         continue;
       }
       const look = this.bakedLook(one.moving);
@@ -158,7 +184,7 @@ export class MotionLayer {
         pose(image, REST);
       }
     }
-    this.seen = view;
+    this.seen = complete ? view : undefined;
     this.animated = pick(
       inView.filter(
         ({ id, moving }) => this.images.has(id) && draws(moving.motion.movesFrom, this.finest),
@@ -168,13 +194,13 @@ export class MotionLayer {
     );
   }
 
-  /** The elements whose art at rest reaches `view`. */
-  private *shownElements(view: Box): Generator<Element> {
-    for (const one of this.standing) {
-      if (boxesMeet(one.box, view)) {
-        yield one;
-      }
-    }
+  /**
+   * The elements whose art at rest reaches `view`, of the cells dealt by
+   * `deadline`: whether none is missing.
+   */
+  private shownElements(view: Box, deadline: number): { elements: Element[]; complete: boolean } {
+    const elements = this.standing.filter((one) => boxesMeet(one.box, view));
+    let complete = true;
     // A cell's elements reach no further past it than its other art does.
     const near = grownBox(view, CELL / 2);
     for (let cy = Math.floor(near.top / CELL); cy * CELL < near.bottom; cy += 1) {
@@ -188,17 +214,22 @@ export class MotionLayer {
         if (!boxesMeet(this.world, box)) {
           continue;
         }
-        for (const one of this.cellElements(cx, cy)) {
+        const art = this.cell(cx, cy, deadline);
+        if (art === undefined) {
+          complete = false;
+          continue;
+        }
+        for (const one of this.cellElements(art, cx, cy)) {
           if (boxesMeet(one.box, view)) {
-            yield one;
+            elements.push(one);
           }
         }
       }
     }
+    return { elements, complete };
   }
 
-  private cellElements(cx: number, cy: number): readonly Element[] {
-    const art = this.cell(cx, cy);
+  private cellElements(art: CellArt, cx: number, cy: number): readonly Element[] {
     const known = this.ofCell.get(art);
     if (known !== undefined) {
       return known;
@@ -241,8 +272,8 @@ export class MotionLayer {
       Math.ceil((reach.right - reach.left) * scale),
       Math.ceil((reach.bottom - reach.top) * scale),
     ];
-    const key = `env2-motion-${String(this.textures)}`;
-    this.textures += 1;
+    const key = `env2-motion-${String(texturesMade)}`;
+    texturesMade += 1;
     const texture = this.scene.textures.createCanvas(key, width * SWAY_FRAMES, height);
     if (texture === null) {
       throw new Error("env2: could not create a moving look's texture");
@@ -253,8 +284,11 @@ export class MotionLayer {
       texture.add(String(frame), 0, frame * width, 0, width, height);
     });
     texture.refresh();
+    const bytes = width * SWAY_FRAMES * height * 4;
+    this.bytes += bytes;
     const baked = {
       key,
+      bytes,
       origin: { x: (-reach.left * scale) / width, y: (-reach.top * scale) / height },
     };
     this.baked.set(look, baked);
@@ -270,6 +304,7 @@ export class MotionLayer {
     for (const look of this.baked.values()) {
       if (look !== null) {
         this.scene.textures.remove(look.key);
+        this.bytes -= look.bytes;
       }
     }
     this.baked.clear();
@@ -281,9 +316,12 @@ export class MotionLayer {
 /** A look's frame at rest. */
 const REST = (SWAY_FRAMES - 1) / 2;
 
+/** Each frame's name, made once rather than every frame. */
+const FRAME_NAMES = Array.from({ length: SWAY_FRAMES }, (_, frame) => String(frame));
+
 /** Shows `image` at its look's `frame`. */
 function pose(image: Phaser.GameObjects.Image, frame: number): void {
-  const name = String(frame);
+  const name = FRAME_NAMES[frame] ?? String(frame);
   if (image.frame.name !== name) {
     image.setFrame(name, false, false);
   }
@@ -294,5 +332,9 @@ const centreOf = (box: Box): Point => ({
   y: (box.top + box.bottom) / 2,
 });
 
-const sameBox = (a: Box, b: Box): boolean =>
-  a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
+/** Whether `outer` holds all of `inner`. */
+const holds = (outer: Box, inner: Box): boolean =>
+  outer.left <= inner.left &&
+  outer.top <= inner.top &&
+  outer.right >= inner.right &&
+  outer.bottom >= inner.bottom;

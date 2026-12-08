@@ -1,0 +1,218 @@
+import type Phaser from "phaser";
+import { describe, expect, it, vi } from "vitest";
+
+import { fileMap } from "../../net/maps.js";
+import { fill, placed } from "../vector/display-list.js";
+import { polygonPath, type Box } from "../vector/path.js";
+import type * as composition from "./composition/compose.js";
+import { composing } from "./composition/compose.js";
+import { interpretMap } from "./composition/map-interpretation.js";
+import { environment2 } from "./env2.js";
+import { TILE, trimmed, type EnvironmentLayer } from "./environment-layer.js";
+
+vi.mock("./composition/compose.js", async (importOriginal) => {
+  const real = await importOriginal<typeof composition>();
+  return { ...real, composing: vi.fn(real.composing) };
+});
+
+/** A 2D context that takes every call and draws nothing. */
+const blank: unknown = new Proxy(() => undefined, {
+  get: (_, name) => (name === Symbol.toPrimitive ? () => 0 : blank),
+  apply: () => blank,
+  set: () => true,
+});
+
+interface FakeImage {
+  readonly at: Point;
+  visible: boolean;
+}
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** A scene that keeps the textures made and the images shown, and draws nothing. */
+function fakeScene(): {
+  readonly scene: Phaser.Scene;
+  readonly live: Set<string>;
+  readonly images: Set<FakeImage>;
+} {
+  const live = new Set<string>();
+  const images = new Set<FakeImage>();
+  const image = (x: number, y: number, key: string): unknown => {
+    const shown: FakeImage = { at: { x, y }, visible: true };
+    images.add(shown);
+    const self = {
+      texture: { key },
+      frame: { name: "" },
+      setOrigin: () => self,
+      setScale: () => self,
+      setDepth: () => self,
+      setTint: () => self,
+      setFrame: () => self,
+      setVisible: (visible: boolean) => {
+        shown.visible = visible;
+        return self;
+      },
+      destroy: () => {
+        images.delete(shown);
+      },
+    };
+    return self;
+  };
+  const scene = {
+    add: { image },
+    textures: {
+      createCanvas: (key: string) => {
+        live.add(key);
+        return { context: blank, refresh: () => undefined, add: () => undefined };
+      },
+      remove: (key: string) => {
+        live.delete(key);
+      },
+    },
+  };
+  return { scene: scene as unknown as Phaser.Scene, live, images };
+}
+
+const map = fileMap("jungle-ruins");
+if (map === undefined) {
+  throw new Error("no jungle-ruins");
+}
+const world: Box = { left: 0, top: 0, right: map.width, bottom: map.height };
+const corner: Box = { left: 0, top: 0, right: 640, bottom: 360 };
+
+/** Updates `layer` on `view` until nothing waits to compose or bake; the frames that took. */
+function settle(layer: EnvironmentLayer, view: Box, reducedMotion = true): number {
+  let frames = 0;
+  do {
+    layer.update(view, 1, 1, 0, reducedMotion);
+    frames += 1;
+  } while (layer.baking() && frames < 1000);
+  return frames;
+}
+
+describe("environment layer", () => {
+  it("composes once per map load, and a still camera bakes nothing new", () => {
+    vi.mocked(composing).mockClear();
+    const { scene } = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    settle(layer, corner);
+    const baked = layer.cost().tilesBaked;
+    expect(baked).toBeGreaterThan(0);
+    for (let frame = 0; frame < 100; frame += 1) {
+      layer.update(corner, 1, 1, frame / 60, true);
+    }
+    expect(composing).toHaveBeenCalledTimes(1);
+    expect(layer.cost().tilesBaked).toBe(baked);
+    expect(layer.cost().firstViewMs).toBeDefined();
+    layer.destroy();
+  });
+
+  it("bakes and shows only the tiles near the camera", () => {
+    const { scene, images } = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    settle(layer, corner);
+    const reach = (at: Point): boolean => at.x < corner.right + TILE && at.y < corner.bottom + TILE;
+    expect([...images].every(({ at }) => reach(at))).toBe(true);
+    const far: Box = {
+      left: world.right - 640,
+      top: world.bottom - 360,
+      right: world.right,
+      bottom: world.bottom,
+    };
+    layer.update(far, 1, 1, 0, true);
+    // A tile's image sits where its plane's paint starts in it, trimmed (#4932).
+    const nearTiles = [...images].filter(({ at }) => at.x < TILE && at.y < TILE);
+    expect(nearTiles.length).toBeGreaterThan(0);
+    expect(nearTiles.every(({ visible }) => !visible)).toBe(true);
+    layer.destroy();
+  });
+
+  it("spreads composing and a first view over frames, and ends with the same tiles", () => {
+    const at = (images: Set<FakeImage>): string[] =>
+      [...images]
+        .filter(({ visible }) => visible)
+        .map(({ at: { x, y } }) => `${String(x)},${String(y)}`)
+        .sort();
+    const whole = fakeScene();
+    const once = environment2(interpretMap(map), Infinity).layer(whole.scene, world);
+    // Composed in one frame, drawn whole in the next.
+    expect(settle(once, corner)).toBe(2);
+    const spread = fakeScene();
+    const layer = environment2(interpretMap(map), 20).layer(spread.scene, world);
+    expect(settle(layer, corner)).toBeGreaterThan(4);
+    expect(layer.baking()).toBe(false);
+    expect(at(spread.images)).toEqual(at(whole.images));
+    once.destroy();
+    layer.destroy();
+  });
+
+  it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
+    const { scene } = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    settle(layer, corner);
+    const before = layer.cost().textureBytes;
+    let frames = 0;
+    do {
+      layer.update(corner, 4, 1, 0, true);
+      frames += 1;
+    } while (layer.baking() && frames < 1000);
+    settle(layer, corner);
+    const { textureBytes, peakTextureBytes } = layer.cost();
+    expect(textureBytes).toBeLessThanOrEqual(before);
+    expect(peakTextureBytes).toBeGreaterThan(textureBytes);
+  });
+
+  it("reports its load's frames at the 95th percentile and at the worst", () => {
+    const { scene } = fakeScene();
+    const layer = environment2(interpretMap(map), 0).layer(scene, world);
+    settle(layer, corner);
+    const { loadFrameMs, loadFrameP95Ms } = layer.cost();
+    expect(loadFrameP95Ms).toBeGreaterThan(0);
+    expect(loadFrameP95Ms).toBeLessThanOrEqual(loadFrameMs);
+  });
+
+  it("frees every texture on destroy", () => {
+    const { scene, live, images } = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    settle(layer, corner, false);
+    expect(layer.cost().textureBytes).toBeGreaterThan(0);
+    expect(live.size).toBeGreaterThan(0);
+    layer.destroy();
+    expect(layer.cost().textureBytes).toBe(0);
+    expect(live.size).toBe(0);
+    expect(images.size).toBe(0);
+  });
+});
+
+describe("a tile's trim", () => {
+  const tile: Box = { left: 256, top: 0, right: 512, bottom: 256 };
+  const square = (left: number, top: number, side: number) =>
+    placed(
+      fill(
+        polygonPath([
+          { x: left, y: top },
+          { x: left + side, y: top },
+          { x: left + side, y: top + side },
+          { x: left, y: top + side },
+        ]),
+        0x808080,
+      ),
+    );
+
+  it("holds only what reaches the tile, grown to whole px", () => {
+    const box = trimmed(tile, [[square(300.3, 10, 20)], [square(500, 200, 100)]], 1.25, "form");
+    expect(box).toEqual({ left: 300, top: 9.6, right: 512, bottom: 256 });
+    const px = (from: number, to: number) => (to - from) * 1.25;
+    expect(Number.isInteger(px(tile.left, box?.left ?? 0))).toBe(true);
+    expect(Number.isInteger(px(tile.top, box?.top ?? 0))).toBe(true);
+  });
+
+  it("is nothing when nothing reaches the tile, or only a finer level", () => {
+    expect(trimmed(tile, [[square(0, 0, 50)]], 1, "detail")).toBeUndefined();
+    const fine = { ...square(300, 10, 20), level: "detail" as const };
+    expect(trimmed(tile, [[fine]], 1, "form")).toBeUndefined();
+    expect(trimmed(tile, [[fine]], 1, "detail")).toBeDefined();
+  });
+});

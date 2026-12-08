@@ -3077,6 +3077,21 @@ describe("hubd hiring and firing", () => {
     writeAtomic(hubd.root, "company.json", JSON.stringify(cfg));
   };
 
+  it("company load: prints the table with an idle employee on the roster (#5018)", async () => {
+    const hubd = await startHubd(5000);
+    employ(hubd, 5);
+    const roster = path.join(hubd.root, "bus", "roster");
+    fs.mkdirSync(roster, { recursive: true });
+    fs.writeFileSync(
+      path.join(roster, "qa-tester.json"),
+      JSON.stringify({ lastSeen: Date.now(), state: "idle" }),
+    );
+
+    const load = await hubd.request("manager", "load", []);
+    expect(load.code, String(load.reason)).toBe(0);
+    expect(String(load.stdout)).toMatch(/staff 2\/5/);
+  });
+
   it("company runners: the manager sets the target within the max, and reads the status", async () => {
     const hubd = await startHubd(5000);
     capRunners(hubd, 2);

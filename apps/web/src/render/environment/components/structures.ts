@@ -407,14 +407,16 @@ export function timberTop(
  * face down each front edge in stone courses graded to the foot, its top
  * in larger, paler slabs (or logs, on a bridge), a lip along its front
  * edges and an ink edge round it; a root hangs down a face here and there.
+ * A step per face and one for the top: a big deck is a map's dearest
+ * piece to compose (#4932).
  */
-function deck(
+function* deck(
   built: Built,
   platform: DeckPlatform,
   floorLift: number,
   random: Random,
   light: EnvLight,
-): void {
+): Generator<void, void> {
   const material = MATERIALS[platform.material];
   shadowOn(built.floor, platform.shadow, floorLift);
   const bridge = material.pattern === "logs";
@@ -439,6 +441,7 @@ function deck(
         light,
       );
     }
+    yield;
   }
   const top = lifted(platform.footprint, platform.lift);
   if (bridge) {
@@ -500,7 +503,6 @@ export const stoneDeck = defineComponent<DeckSpec>({
   rotation: UPRIGHT,
   scale: LIFE_SIZE,
   layers: ["floor", "side", "top"],
-  build: (built, { platform, floorLift }, _variant, random, light) => {
-    deck(built, platform, floorLift, random, light);
-  },
+  build: (built, { platform, floorLift }, _variant, random, light) =>
+    deck(built, platform, floorLift, random, light),
 });

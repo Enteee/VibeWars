@@ -1,3 +1,7 @@
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import { describe, expect, it } from "vitest";
 
 import { HEIGHT_SCALE, VIEW_SQUASH, project, ring, ringArc, ringPoint } from "./camera.js";
@@ -62,5 +66,24 @@ describe("the camera", () => {
       }
       at = { x: c.x, y: c.y };
     }
+  });
+});
+
+describe("the one squash (#4985)", () => {
+  it("is declared in camera.ts alone: no other render module squashes its own ground", () => {
+    const dir = path.dirname(fileURLToPath(import.meta.url));
+    // A declaration of a squash, not a use of `VIEW_SQUASH`.
+    const own = /SQUASH\w*\s*=(?!=)/;
+    expect(own.test("const SQUASH = 0.45;")).toBe(true);
+    expect(own.test("y * VIEW_SQUASH;")).toBe(false);
+    const offenders = readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && f !== "camera.ts")
+      .flatMap((f) =>
+        readFileSync(path.join(dir, f), "utf8")
+          .split("\n")
+          .filter((line) => own.test(line))
+          .map((line) => `${f}: ${line.trim()}`),
+      );
+    expect(offenders).toEqual([]);
   });
 });

@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { CHARACTER_CEILINGS } from "./ceilings.mjs";
+import { CHARACTER_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
   EXIT_TOO_NOISY,
   characterVerdict,
+  env2Verdict,
   exitCode,
   flatBaseline,
   settled,
@@ -237,5 +238,114 @@ describe("characterVerdict (#4917)", () => {
     expect(fails({ perLookMs: 20.1 })).toHaveLength(1);
     expect(fails({ maxStepMs: 3.8 })).toHaveLength(1);
     expect(fails({ frameP50: 20, textureSwitches: 3 })).toHaveLength(2);
+  });
+});
+
+describe("env2Verdict (#4932, #5022)", () => {
+  const SCREEN = 100;
+  const SPREAD = 0.2;
+  const legacy = {
+    mapId: "jungle-ruins",
+    stillRatio: 2,
+    followRatio: 1.5,
+    textureBytes: 100,
+    loadFrameMs: 0,
+    loadFrameP95Ms: 0,
+  };
+  /** @type {(env2: typeof legacy, before?: typeof legacy, after?: typeof legacy) => ReturnType<typeof env2Verdict>} */
+  const judge = (env2, before = legacy, after = legacy) =>
+    env2Verdict({
+      legacy: [before, after],
+      env2,
+      ceilings: ENV2_CEILINGS,
+      screenBytes: SCREEN,
+      maxSpread: SPREAD,
+    });
+
+  it("passes env2 within the noise band of legacy's ratios, and its screens of memory", () => {
+    const env2 = {
+      ...legacy,
+      stillRatio: 2.29,
+      followRatio: 1.72,
+      textureBytes: 850,
+      loadFrameMs: 100,
+      loadFrameP95Ms: 50,
+    };
+    expect(judge(env2)).toEqual({ failures: [], noisy: [] });
+  });
+
+  it("judges env2 against the mean of an agreeing legacy pair", () => {
+    // Legacy at 1.9 and 2.1 (10 % apart): base 2, limit 2.3.
+    const before = { ...legacy, stillRatio: 1.9 };
+    const after = { ...legacy, stillRatio: 2.1 };
+    expect(judge({ ...legacy, stillRatio: 2.29 }, before, after)).toEqual({
+      failures: [],
+      noisy: [],
+    });
+    expect(judge({ ...legacy, stillRatio: 2.31 }, before, after)).toEqual({
+      failures: [expect.stringContaining("still p95")],
+      noisy: [],
+    });
+  });
+
+  it("fails a p95 ratio above the band, still or walked", () => {
+    expect(judge({ ...legacy, stillRatio: 2.31 }).failures).toEqual([
+      expect.stringContaining("still p95"),
+    ]);
+    expect(judge({ ...legacy, followRatio: 1.74 }).failures).toEqual([
+      expect.stringContaining("follow p95"),
+    ]);
+  });
+
+  it("calls a disagreeing legacy pair noisy, never a breach and never a pass", () => {
+    // The jungle run in #5017: one legacy follow ratio at 5.96.
+    const after = { ...legacy, followRatio: 5.96 };
+    const verdict = judge({ ...legacy, followRatio: 5 }, legacy, after);
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.noisy).toEqual([expect.stringContaining("follow p95 ratios")]);
+    expect(exitCode({ breach: false, noisy: true, unsettled: false, reportOnly: false })).toBe(
+      EXIT_TOO_NOISY,
+    );
+  });
+
+  it("lets a texture breach win over a disagreeing legacy pair", () => {
+    const verdict = judge({ ...legacy, textureBytes: 851 }, legacy, {
+      ...legacy,
+      stillRatio: 3,
+    });
+    expect(verdict.failures).toEqual([expect.stringContaining("textures")]);
+    expect(verdict.noisy).toEqual([expect.stringContaining("still p95 ratios")]);
+  });
+
+  it("fails, not calls noisy, a legacy run that is missing", () => {
+    const verdict = env2Verdict({
+      legacy: [legacy, undefined],
+      env2: legacy,
+      ceilings: ENV2_CEILINGS,
+      screenBytes: SCREEN,
+      maxSpread: SPREAD,
+    });
+    expect(verdict).toEqual({
+      failures: [expect.stringContaining("legacy was not measured after env2")],
+      noisy: [],
+    });
+  });
+
+  it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
+    expect(judge({ ...legacy, textureBytes: 851 }).failures).toEqual([
+      expect.stringContaining("textures"),
+    ]);
+    expect(judge({ ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
+      expect.stringContaining("at p95"),
+    ]);
+    expect(judge({ ...legacy, loadFrameMs: 101 }).failures).toEqual([
+      expect.stringContaining("a load frame"),
+    ]);
+  });
+
+  it("fails a ratio it could not measure", () => {
+    expect(judge({ ...legacy, followRatio: Number.NaN }).failures).toEqual([
+      expect.stringContaining("follow p95"),
+    ]);
   });
 });
