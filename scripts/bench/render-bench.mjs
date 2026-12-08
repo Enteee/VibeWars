@@ -817,7 +817,7 @@ function env2Report(still, walked, flat) {
       const cost = drawn.env2;
       const pair =
         renderer === "env2" && before !== undefined && after !== undefined
-          ? `${spread(before.stillRatio, after.stillRatio)} / ${spread(before.followRatio, after.followRatio)}`
+          ? `${spread(before.stillRatio, after.stillRatio)} / ${flat === undefined ? "-" : spread(before.followRatio, after.followRatio)}`
           : "-";
       console.log(
         `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost?.firstViewMs?.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} |`,
