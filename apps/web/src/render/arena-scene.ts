@@ -659,7 +659,7 @@ import {
 import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
 import type { Environment2 } from "./environment/env2.js";
-import { ENV2_MAPS } from "./environment/env2-maps.js";
+import { rendererOf } from "./environment/env2-maps.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
@@ -9062,24 +9062,6 @@ type GroundPatch = GroundQuad | Phaser.GameObjects.TileSprite;
 
 /** The map's ground, baked off the main thread in one worker for the session (#4309). */
 const bakeGroundOffThread = groundBaker();
-
-export type MapRenderer = "legacy" | "env2";
-
-/**
- * The renderer a dev or bench page's `?renderer=` forces on every map
- * (#4932, #4933), so `--compare` draws any map both ways.
- */
-let forcedRenderer: MapRenderer | undefined;
-
-/** Draws every map loaded from now on with `renderer`, whatever ENV2_MAPS says; `undefined` lets it say. */
-export function forceRenderer(renderer: MapRenderer | undefined): void {
-  forcedRenderer = renderer;
-}
-
-/** Which renderer draws map `mapId` (#4933): the one place it is decided. */
-export function rendererOf(mapId: string): MapRenderer {
-  return forcedRenderer ?? (ENV2_MAPS.has(mapId) ? "env2" : "legacy");
-}
 
 /**
  * Map `mapId`'s env2, its code loaded only for a map env2 draws; none for

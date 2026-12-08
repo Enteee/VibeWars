@@ -34,15 +34,9 @@ vi.mock("./environment/env2.js", () => {
   };
 });
 
-const {
-  ArenaScene,
-  DIAGRAM_RING_SCALE,
-  drawDiagramRing,
-  drawRing,
-  forceRenderer,
-  rendererOf,
-  texturedWall,
-} = await import("./arena-scene.js");
+const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall } =
+  await import("./arena-scene.js");
+const { forceRenderer, rendererOf } = await import("./environment/env2-maps.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
 const { mapStructure } = await import("../net/maps.js");

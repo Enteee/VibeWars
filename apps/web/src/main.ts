@@ -439,7 +439,7 @@ async function main(): Promise<void> {
     // (#4932, #4933): the map-shot tool's --compare and the bench's runs.
     const renderer = search.get("renderer");
     if (renderer === "legacy" || renderer === "env2") {
-      const { forceRenderer } = await import("./render/arena-scene.js");
+      const { forceRenderer } = await import("./render/environment/env2-maps.js");
       forceRenderer(renderer);
     }
     const wanted = search.get("scene");

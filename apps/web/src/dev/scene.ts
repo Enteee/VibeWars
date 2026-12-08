@@ -57,7 +57,8 @@ import {
 } from "../render/sprite-stack.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { FOE_COLOUR, FRIEND_COLOUR } from "../render/colour-wheel.js";
-import { rendererOf, type ArenaScene } from "../render/arena-scene.js";
+import type { ArenaScene } from "../render/arena-scene.js";
+import { rendererOf } from "../render/environment/env2-maps.js";
 import { assemble } from "../render/character/assemble.js";
 import { DERVISH_POC, DERVISH_TONES, POC_VIEWS } from "../render/character/poc-dervish.js";
 import { POC_FRAME, pocView } from "../render/character/poc-frames.js";
