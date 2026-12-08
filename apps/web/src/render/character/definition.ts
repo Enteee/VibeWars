@@ -238,6 +238,9 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
       if (other.length > 0) {
         fail(`${where} revolves, so authors only its front; it also has "${other.join('", "')}"`);
       }
+      if (!(c.revolve.depth > 0)) {
+        fail(`${where} revolves with depth ${String(c.revolve.depth)}, not above 0`);
+      }
     }
     for (const direction of unknown(c.visibility?.directions ?? [], directionIds)) {
       fail(`${where} shows in unknown direction "${direction}"`);

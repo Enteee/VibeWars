@@ -155,8 +155,8 @@ export function buildDervish(definition, poseId) {
   // ---- Robe: the bell and its hem band, lathed, swayed and flared.
   {
     const robe = comp("robe");
-    const bell = shapeOf(robe, "front", "bell");
-    const band = shapeOf(robe, "front", "hem-band");
+    const bell = shapeOf(robe, "h000", "bell");
+    const band = shapeOf(robe, "h000", "hem-band");
     const tr = transforms.robe ?? {};
     const bellProfile = profile(bell.path);
     const bellTop = bellProfile[0]?.z ?? 0;
@@ -179,7 +179,7 @@ export function buildDervish(definition, poseId) {
   // ---- Torso and belt, lathed about the waist; the sash extruded in front.
   {
     const torso = comp("torso");
-    const body = shapeOf(torso, "front", "body");
+    const body = shapeOf(torso, "h000", "body");
     const lift = moved("waist");
     const bodyProfile = profile(body.path);
     add(
@@ -189,7 +189,7 @@ export function buildDervish(definition, poseId) {
       ),
     );
     const belt = comp("belt");
-    const strap = shapeOf(belt, "front", "belt");
+    const strap = shapeOf(belt, "h000", "belt");
     add(
       "belt",
       mapMesh(
@@ -201,7 +201,7 @@ export function buildDervish(definition, poseId) {
       ),
     );
     const sash = comp("sash");
-    const bandShape = shapeOf(sash, "front", "band");
+    const bandShape = shapeOf(sash, "h000", "band");
     const torsoRadiusAtSash = bodyProfile.find((s) => s.z <= 1.0)?.r ?? 0.45;
     add(
       "sash",
@@ -223,9 +223,9 @@ export function buildDervish(definition, poseId) {
   {
     const hood = comp("hood");
     const lift = moved("neck");
-    const mantle = shapeOf(hood, "front", "mantle");
-    const dome = shapeOf(hood, "front", "dome");
-    const face = shapeOf(hood, "front", "face");
+    const mantle = shapeOf(hood, "h000", "mantle");
+    const dome = shapeOf(hood, "h000", "dome");
+    const face = shapeOf(hood, "h000", "face");
     const mesh = lathe(
       profile(mantle.path, { top: "closed" }),
       SEGMENTS,
@@ -298,7 +298,7 @@ export function buildDervish(definition, poseId) {
   // ---- Cape: the rear-view cloak, a sheet hung from the back anchor.
   {
     const cape = comp("cape");
-    const cloak = shapeOf(cape, "rear", "cloak");
+    const cloak = shapeOf(cape, "h180", "cloak");
     const back = got(posed, "back");
     const tr = transforms.cape ?? {};
     let mesh = extrude(flatten(cloak.path), 0.05, back.y - 0.04, materialOf(cape, cloak), "cape");
@@ -314,7 +314,7 @@ export function buildDervish(definition, poseId) {
   // the blade extruded; tilted about the grip, lifted with the hand.
   {
     const scythe = comp("scythe");
-    const shaft = flatten(shapeOf(scythe, "front", "shaft").path).flat();
+    const shaft = flatten(shapeOf(scythe, "h000", "shaft").path).flat();
     const low = shaft.reduce((a, b) => (b.y < a.y ? b : a));
     const high = shaft.reduce((a, b) => (b.y > a.y ? b : a));
     const gripAt = got(rest, "weapon-grip");
@@ -323,11 +323,11 @@ export function buildDervish(definition, poseId) {
       const t = (y - low.y) / (high.y - low.y);
       return { x: low.x + (high.x - low.x) * t, y: gripAt.y, z: y };
     };
-    const gripB = bounds(flatten(shapeOf(scythe, "front", "grip").path));
-    const ferruleB = bounds(flatten(shapeOf(scythe, "front", "ferrule").path));
-    const bladeShape = shapeOf(scythe, "front", "blade");
+    const gripB = bounds(flatten(shapeOf(scythe, "h000", "grip").path));
+    const ferruleB = bounds(flatten(shapeOf(scythe, "h000", "ferrule").path));
+    const bladeShape = shapeOf(scythe, "h000", "blade");
     /** @param {string} id */
-    const materialFor = (id) => materialOf(scythe, shapeOf(scythe, "front", id));
+    const materialFor = (id) => materialOf(scythe, shapeOf(scythe, "h000", id));
     let mesh = [
       ...tube(along(low.y), along(high.y), 0.045, 0.04, 8, materialFor("shaft"), "shaft"),
       ...tube(along(gripB.minY), along(gripB.maxY), 0.06, 0.06, 8, materialFor("grip"), "grip"),
@@ -358,7 +358,7 @@ export function buildDervish(definition, poseId) {
   // ---- The cast's light: a small bright sphere in the left hand.
   if (cast && visible(comp("cast-light"))) {
     const glow = comp("cast-light");
-    const core = shapeOf(glow, "front", "core");
+    const core = shapeOf(glow, "h000", "core");
     add(
       "cast-light",
       sphere({ x: 0.36, y: 0.6, z: 1.48 }, 0.11, materialOf(glow, core), "cast-light"),
@@ -372,7 +372,7 @@ export function buildDervish(definition, poseId) {
 function countMarks(definition, table) {
   let n = 0;
   for (const c of definition.components) {
-    for (const s of c.geometry.front ?? []) {
+    for (const s of c.geometry.h000 ?? []) {
       const m = table.get(s.material ?? c.material);
       if (m !== undefined && isMark(m)) n++;
     }

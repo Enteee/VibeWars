@@ -5,7 +5,9 @@
  *
  * Each component visible there becomes one group, in layer order, then
  * by depth, then in definition order. Its shapes are the direction's
- * geometry, mirrored if its transform says so, then scaled and rotated
+ * geometry, or a round component's front turned to the heading
+ * (`revolve.ts`, #4916), mirrored if its transform says so; an arm turned
+ * away goes behind the torso (`armLayer`). Then they are scaled and rotated
  * about its anchor and moved by as far as the pose moved that anchor,
  * then deformed. Anchors are 3D: they are turned to the direction and
  * projected through the one camera (`../camera.ts`) here and nowhere
