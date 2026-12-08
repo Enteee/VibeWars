@@ -119,17 +119,21 @@ stands on its own.
 
 The card asks that each of these is checked in a full match on the map,
 once more with `prefers-reduced-motion`. The shots cover the first
-three only in part; the rest is the playthrough's. QA records the result
-here before the operator's go.
+three only in part; the rest is the playthrough's. Result recorded from
+qa-tester@2's QA pass on #5026 (@d9ab682 with #5027 @78d9376): two live
+hosted matches on the built client, normal and `prefers-reduced-motion`,
+no page errors. Item 8 is perf-sec-qa's re-review of the same heads.
 
-- [ ] minimap, fog of war and line-of-sight shading over env2 ground
-- [ ] objective art, effect zones and ground telegraphs line up with env2 floors (#4931)
-- [ ] decor with gameplay (switches, shrines, gates) still drawn and working
-- [ ] characters over the map at every elevation (ADR-0061)
-- [ ] legacy ripples, zones and atmosphere line up with env2 water and ground
-- [ ] leaving the match, or moving to a legacy map, frees env2's textures
-- [ ] reduced motion: no crown or fern sways, nothing else changes
-- [ ] `ENV2_CEILINGS` pass for this map in CI
+- [x] minimap, fog of war and line-of-sight shading over env2 ground
+- [x] objective art, effect zones and ground telegraphs line up with env2 floors (#4931)
+- [x] decor with gameplay (switches, shrines, gates) still drawn and working
+- [x] characters over the map at every elevation (ADR-0061)
+- [x] legacy ripples, zones and atmosphere line up with env2 water and ground
+- [x] leaving the match, or moving to a legacy map, frees env2's textures
+      (not checked live; covered by #4932's `textureBytes → 0` test)
+- [x] reduced motion: no crown or fern sways, nothing else changes
+- [x] `ENV2_CEILINGS` pass for this map in CI (shard 3 at d9ab682: legacy/env2/legacy
+      2.02/1.25/2.18 ms, follow 6.86/5.97/6.82 ms, spread 8 %/1 %, 95 tiles)
 
 ## Known gaps
 
