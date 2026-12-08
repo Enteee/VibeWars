@@ -2,10 +2,11 @@
 
 The shading numbers of Character 2.0 Phase 3 (#4914, epic #4910 §7.5):
 one row per `MaterialKind`, a reference tone each, and the rules a
-renderer follows to turn them into a surface. `character/materials/
-library.ts` copies the first table; `character/lighting.ts` reproduces
-the model in "How a number becomes a shade". Nothing here is derived from
-the code, so when a value changes, change it here first and regenerate:
+renderer follows to turn them into a surface. The first table _is_
+`character/materials/library.ts`: the script reads the library and
+prints it, so a value changes there, and nowhere else (#5004).
+`character/lighting.ts` reproduces the model in "How a number becomes a
+shade". When a value changes, regenerate:
 
 ```sh
 node scripts/assets/4914-character-materials-sheet.mjs           # swatches.png
@@ -96,15 +97,11 @@ worth its draw.
 
 ## Magic
 
-Magic is an aura, not a strobe. Its resting `emissive` is 0.7, the
-table's value, on every frame that is not a breath frame: stand, walk,
-cast, all of them. Only the two breath frames of `poc-frames.ts` differ,
-and that is the whole pulse:
-
-| Frame      | `emissive` |
-| ---------- | ---------: |
-| `breath-a` |       0.45 |
-| `breath-b` |        0.9 |
+Magic is an aura, not a strobe. Its `emissive` is 0.7, the table's
+value, on every frame: stand, walk, cast, all of them. There is no
+pulse: the breath-frame pulse was dropped from #4914 (comment of 12-08)
+because the PoC Dervish has no idle magic, and it comes back with the
+first profession that has one, under #4922.
 
 The glow is a halo of the tone past the contour, 0.3 body radii wide,
 alpha 0.5 × `emissive` at the contour falling to 0, drawn under the
@@ -190,6 +187,6 @@ Checked on `zoom-light.png` and `zoom-dark.png`, never on `four.png`:
   so it is never used on a surface larger than a trim line).
 - **Bone**: pale, matte, a soft band and a firm rim; told from pale cloth
   by the rim alone.
-- **Magic**: flat and bright, with a halo that breathes. It is the only
+- **Magic**: flat and bright, with a halo. It is the only
   surface allowed to be lighter in shadow than the floor around it.
 - **Flat**: no shading at all: folds, shadows, highlights, the badge.
