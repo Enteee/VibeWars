@@ -40,7 +40,7 @@ import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
 import type { EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
-import { scatterCell, scattering } from "./scatter.js";
+import { scattering, scatteringCell } from "./scatter.js";
 import { composeRandom } from "./seed.js";
 import { layingTransitions, type TransitionBand } from "./transitions.js";
 
@@ -102,6 +102,8 @@ export interface Composition {
   readonly coverWeight: (at: Point) => number;
   /** Ground cell `cx`, `cy`'s art. */
   readonly cell: (cx: number, cy: number) => CellArt;
+  /** `cell` a step at a time, so a tile's first cells spread over frames (#4932). */
+  readonly dealing: (cx: number, cy: number) => Generator<void, CellArt>;
 }
 
 /**
@@ -299,7 +301,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
   const coverWeight = weightOf(scene, bands);
   const scatter = scattering(siteOf(scene, bands), coverWeight, density);
   yield;
-  const cell = (cx: number, cy: number): CellArt => {
+  const dealing = function* (cx: number, cy: number): Generator<void, CellArt> {
     const random = composeRandom(scene, `cell:${String(cx)}:${String(cy)}`);
     const box = { left: cx * CELL, top: cy * CELL, size: CELL };
     const centre = { x: box.left + CELL / 2, y: box.top + CELL / 2 };
@@ -312,8 +314,18 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
         random,
       );
     }
-    const { passes, moving: swaying } = scatterCell(scatter, cx, cy);
+    yield;
+    const { passes, moving: swaying } = yield* scatteringCell(scatter, cx, cy);
     return { passes: [patches, ...passes], moving: swaying };
+  };
+  const cell = (cx: number, cy: number): CellArt => {
+    const steps = dealing(cx, cy);
+    for (;;) {
+      const step = steps.next();
+      if (step.done === true) {
+        return step.value;
+      }
+    }
   };
 
   const planes: Plane[] = [
@@ -361,7 +373,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     })),
   ];
   const motionSeed = Math.floor(composeRandom(scene, "motion")() * 2 ** 32);
-  return { planes, moving, motionSeed, coverWeight, cell };
+  return { planes, moving, motionSeed, coverWeight, cell, dealing };
 }
 
 /** Whether `at` lies in `box`, edges included. */
