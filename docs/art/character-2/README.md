@@ -69,7 +69,9 @@ slot, with the swatch sheet that shows them under the game's light.
 drawn straight from its definition at the bake's 21 px a radius:
 `sheet.png` has the 16 headings (rows) × the stacker's 8 poses, mirrored
 as the game mirrors them; `poses.png` has front, side and back in the
-walk, the cast and the attack; `lying.png` the knockdown; and
+walk, the cast and the attack; `lying.png` the knockdown at all 16
+headings (#5013): on its back it always lies across the screen, head
+behind it, and shows its front, so it reads as down from every side; and
 `cape-states.png` the five cape states (columns) in four directions.
 
 ## Baseline

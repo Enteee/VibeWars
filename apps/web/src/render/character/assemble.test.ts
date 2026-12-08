@@ -391,8 +391,10 @@ describe("the Dervish's poses (#4999)", () => {
     ] as const) {
       for (const id of POC_POSES) {
         for (const view of POC_VIEWS) {
-          const pivot = onScreen(anchor("stand", shoulder, view), view);
-          const from = onScreen(anchor("stand", hand, view), view);
+          // At rest, as the pose draws it.
+          const drawn = pose(id).drawnAs ?? view;
+          const pivot = onScreen(anchor("stand", shoulder, view), drawn);
+          const from = onScreen(anchor("stand", hand, view), drawn);
           const moved = onScreen(anchor(id, shoulder, view), view);
           const posing = inDirection(pose(id).transforms?.[arm], view);
           const [end] = placePath([{ op: "move", ...from }], posing, pivot);

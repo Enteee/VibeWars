@@ -54,6 +54,14 @@ export function assemble(
       `character "${definition.id}" has no direction "${directionId}" or pose "${poseId}"`,
     );
   }
+  // The direction whose art the pose draws: its own, unless it is drawn as another.
+  const art =
+    pose.drawnAs === undefined
+      ? direction
+      : definition.directions.find((d) => d.id === pose.drawnAs);
+  if (art === undefined) {
+    throw new Error(`pose "${pose.id}" is drawn as unknown direction "${String(pose.drawnAs)}"`);
+  }
   const swung = definition.capeStates?.[capeState];
   const rest = posedAnchors(definition.attachments, {});
   const posed = posedAnchors(
@@ -63,10 +71,11 @@ export function assemble(
   const onScreen = (
     anchors: ReadonlyMap<AnchorId, { x: number; y: number; z: number }>,
     id: AnchorId,
+    heading: number,
   ): Point => {
     const at = anchors.get(id);
     if (at === undefined) throw new Error(`character "${definition.id}" has no anchor "${id}"`);
-    return project(turned(at, direction.heading));
+    return project(turned(at, heading));
   };
   const materials = new Map(definition.materials.map((m) => [m.id, materialRef(m)]));
   const material = (id: string): MaterialRef => {
@@ -79,7 +88,7 @@ export function assemble(
   /** How far an anchor at rest is towards the camera in this direction. */
   const depthOf = (id: AnchorId): number => {
     const at = rest.get(id);
-    return at === undefined ? 0 : turned(at, direction.heading).y;
+    return at === undefined ? 0 : turned(at, art.heading).y;
   };
   /**
    * A component's shapes in this direction, mirrored if it mirrors,
@@ -93,7 +102,7 @@ export function assemble(
     anchor: AnchorId | undefined,
   ): readonly GeometryShape[] | undefined => {
     if (component.revolve === undefined) {
-      return component.geometry[direction.id]?.map((s) => ({
+      return component.geometry[art.id]?.map((s) => ({
         ...s,
         path: mirrorPath(s.path, own),
       }));
@@ -107,7 +116,7 @@ export function assemble(
         ...component.revolve,
         axisX: mirrored ? -component.revolve.axisX : component.revolve.axisX,
       },
-      direction.heading,
+      art.heading,
     );
     const from = anchor === undefined ? pivot : project(rest.get(anchor) ?? { x: 0, y: 0, z: 0 });
     return turnedShapes.map((s) => ({
@@ -119,10 +128,9 @@ export function assemble(
   const placed: { rank: number; depth: number; index: number; group: ShapeGroup }[] = [];
   definition.components.forEach((component, index) => {
     const { visibility } = component;
-    if (visibility?.directions !== undefined && !visibility.directions.includes(direction.id))
-      return;
+    if (visibility?.directions !== undefined && !visibility.directions.includes(art.id)) return;
     if (visibility?.poses !== undefined && !visibility.poses.includes(pose.id)) return;
-    const own = inDirection(component.transform, direction.id);
+    const own = inDirection(component.transform, art.id);
     const posing = inDirection(pose.transforms?.[component.id], direction.id);
     const swinging = inDirection(swung?.[component.id], direction.id);
     const anchor =
@@ -131,16 +139,13 @@ export function assemble(
         : own.mirror === true
           ? mirrorAnchor(component.anchor)
           : component.anchor;
-    const pivot = anchor === undefined ? { x: 0, y: 0 } : onScreen(rest, anchor);
-    const moved = anchor === undefined ? pivot : onScreen(posed, anchor);
+    const pivot = anchor === undefined ? { x: 0, y: 0 } : onScreen(rest, anchor, art.heading);
+    const moved = anchor === undefined ? pivot : onScreen(posed, anchor, direction.heading);
     const shapes = authored(component, own, pivot, anchor);
     if (shapes === undefined) return;
     const depth = anchor === undefined ? 0 : depthOf(anchor);
     const layer =
-      swinging.layer ??
-      posing.layer ??
-      own.layer ??
-      armLayer(component.layer, direction.heading, depth);
+      swinging.layer ?? posing.layer ?? own.layer ?? armLayer(component.layer, art.heading, depth);
     placed.push({
       rank: order.indexOf(layer),
       depth: component.depth,
