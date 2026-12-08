@@ -14,6 +14,7 @@ import { envLight } from "../lighting/light.js";
 import {
   asIs,
   defineComponent,
+  nothingBuilt,
   partRandom,
   place,
   within,
@@ -36,7 +37,7 @@ import {
 
 const scene = () => interpretMap(validateMapData(structuredClone(jungleRuins)));
 
-const empty = (): Built => ({ floor: [], side: [], top: [] });
+const empty = (): Built => nothingBuilt();
 const LIGHT = envLight(undefined);
 
 const square: ComponentDefinition<null> = {

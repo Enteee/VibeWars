@@ -18,7 +18,14 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
-import { defineComponent, floorDetail, UPRIGHT, type Component } from "./component.js";
+import {
+  defineComponent,
+  floorDetail,
+  swaying,
+  UPRIGHT,
+  type Component,
+  type Motion,
+} from "./component.js";
 import { SHARED } from "../materials/library.js";
 import { shaded, tuft } from "./ground.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
@@ -443,10 +450,11 @@ export function canopy(
 /**
  * A prop that stands on a floor at a point: drawn about the origin, held
  * upright (its light is the scene's, never turned), scaled as the map's
- * decor allows.
+ * decor allows; swaying about it with `motion` (#4931), if it has one.
  */
 const prop = (
   id: string,
+  motion: Motion | undefined,
   draw: (out: Placed[], at: Point, random: Random, light: EnvLight) => void,
 ): Component<null> =>
   defineComponent<null>({
@@ -460,20 +468,41 @@ const prop = (
     scale: { min: 0.75, max: 1.5 },
     layers: ["floor"],
     build: (built, _spec, _variant, random, light) => {
-      draw(built.floor, { x: 0, y: 0 }, random, light);
+      if (motion === undefined) {
+        draw(built.floor, { x: 0, y: 0 }, random, light);
+        return;
+      }
+      swaying(built, id, motion, random, (out, look) => {
+        draw(out, { x: 0, y: 0 }, look, light);
+      });
     },
   });
 
-export const fernProp = prop("fern", (out, at, random, light) => {
+/**
+ * How the plants sway (#4931, the asset-designer's list): fronds slow and
+ * little, grass and reeds quicker and further, nothing past MAX_SWAY_RAD.
+ * The map's own ferns and reeds move at the close and near cameras, the
+ * scattered clumps at the close one only. What lies flat (roots, moss,
+ * rosettes, single blades, boulders) holds still.
+ */
+const FROND: Motion = { kind: "sway", amplitude: 0.04, periodS: 4.5, movesFrom: "detail" };
+const REED: Motion = { kind: "sway", amplitude: 0.06, periodS: 3, movesFrom: "detail" };
+const CLUMP_MOTION: Readonly<Record<string, Motion>> = {
+  fern: { kind: "sway", amplitude: 0.03, periodS: 5, movesFrom: "fine" },
+  tuft: { kind: "sway", amplitude: 0.04, periodS: 3.5, movesFrom: "fine" },
+  reed: { kind: "sway", amplitude: 0.05, periodS: 3, movesFrom: "fine" },
+};
+
+export const fernProp = prop("fern", FROND, (out, at, random, light) => {
   fern(out, at, 13, random, light);
 });
-export const rootsProp = prop("roots", (out, at, random, light) => {
+export const rootsProp = prop("roots", undefined, (out, at, random, light) => {
   root(out, at, 1, random, light);
 });
-export const mossProp = prop("moss-patch", (out, at, random, light) => {
+export const mossProp = prop("moss-patch", undefined, (out, at, random, light) => {
   mossPatch(out, at, 1, random, light);
 });
-export const reedsProp = prop("reed", (out, at, random, light) => {
+export const reedsProp = prop("reed", REED, (out, at, random, light) => {
   reeds(out, at, 1, random, light);
 });
 
@@ -514,6 +543,7 @@ export const coverClump = floorDetail({
   category: "nature",
   variants: ["fern", "rosette", "tuft", "reed"],
   height: 10,
+  motion: (variant) => CLUMP_MOTION[variant],
   draw: (out, variant, _material, random, light) => {
     switch (variant) {
       case "fern":

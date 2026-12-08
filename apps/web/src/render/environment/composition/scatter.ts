@@ -12,7 +12,7 @@ import type { Biome } from "@vibewars/game-maps/schema";
 
 import { placed, type DetailLevel, type Placed } from "../../vector/display-list.js";
 import { between, boxesMeet, grownBox, type Point, type Random } from "../../vector/path.js";
-import { place, type Built, type Component } from "../components/component.js";
+import { nothingBuilt, place, type Component, type Moving } from "../components/component.js";
 import {
   ashPatch,
   cinderFlecks,
@@ -235,6 +235,12 @@ function grid(rule: ScatterRule, density: number): { n: number; chance: number }
   return { n, chance: Math.min(1, (d * g * g) / 10000) };
 }
 
+/** A ground cell's scattering: its three passes, and what of it moves (#4931). */
+export interface CellScatter {
+  readonly passes: [Placed[], Placed[], Placed[]];
+  readonly moving: Moving[];
+}
+
 /**
  * Ground cell `cx`, `cy`'s scattering, in three passes: forms on the
  * ground itself (under pavings and bands), then forms on pavings and
@@ -244,9 +250,9 @@ export function scatterCell(
   { site, rules, weight, density }: Scattering,
   cx: number,
   cy: number,
-): [Placed[], Placed[], Placed[]] {
+): CellScatter {
   const { scene } = site;
-  const passes: [Placed[], Placed[], Placed[]] = [[], [], []];
+  const dealt: CellScatter = { passes: [[], [], []], moving: [] };
   const ground = groundOf(scene);
   rules.forEach((rule, index) => {
     const { n, chance } = grid(rule, density);
@@ -274,16 +280,16 @@ export function scatterCell(
           x: left + gx * g + (g - jitter) / 2 + jx * jitter,
           y: top + gy * g + (g - jitter) / 2 + jy * jitter,
         };
-        laid(passes, rule, at, ground, site, weight, random);
+        laid(dealt, rule, at, ground, site, weight, random);
       }
     }
   });
-  return passes;
+  return dealt;
 }
 
 /** Places one of `rule` at `at` into its pass, if it may lie there. */
 function laid(
-  passes: [Placed[], Placed[], Placed[]],
+  { passes, moving }: CellScatter,
   rule: ScatterRule,
   at: Point,
   ground: MaterialId,
@@ -310,7 +316,7 @@ function laid(
     return;
   }
   const { scale } = rule.component;
-  const built: Built = { floor: [], side: [], top: [] };
+  const built = nothingBuilt();
   place(
     built,
     rule.component,
@@ -326,6 +332,13 @@ function laid(
         ? passes[1]
         : passes[0];
   pass.push(...built.floor.map((p) => atLevel(p, rule.level)));
+  moving.push(
+    ...built.moving.map((one) => ({
+      ...one,
+      parts: one.parts.map((p) => atLevel(p, rule.level)),
+      look: `${one.look}@${rule.level}`,
+    })),
+  );
 }
 
 /** What `at` is, for its variant. */
