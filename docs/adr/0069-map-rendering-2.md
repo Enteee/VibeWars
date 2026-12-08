@@ -142,6 +142,13 @@ high-quality components beats a large library of mediocre ones.
   composes and bakes over several frames as it loads. On SwiftShader
   compose takes 0.2-0.3 s and the first full view 24-42 s. Both are
   reported, not gated (#4933).
+- env2's base is a bracketed legacy run (#5022). Each map and axis is
+  measured legacy, env2, legacy, as the calibration windows bracket a map;
+  env2 is judged against the mean of the two legacy ratios. A pair that
+  differs by more than `MAX_CALIBRATION_SPREAD` makes that axis noisy:
+  exit 75, rerun. One noisy legacy run would otherwise raise the bar env2
+  has to stay under, as a legacy follow ratio of 5.96 did on one jungle run
+  in #5017. A breach on textures or load frames still wins over noise.
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
   and `reed`) are components, placed through `within()`. The legacy
   renderer draws the rest, as before. Its rule that only the renderer
