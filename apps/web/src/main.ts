@@ -472,6 +472,15 @@ async function main(): Promise<void> {
       await showCharacterSheet(requireElement("#viewport"), sheetMap, looks);
       return;
     }
+    // The render bench's env2 run (#4932): every map, menu fight and match
+    // alike, drawn by Map Rendering 2.0, its code loaded only when asked.
+    if (search.get("renderer") === "env2") {
+      const [{ drawMapsWith }, { mapEnvironment2 }] = await Promise.all([
+        import("./render/arena-scene.js"),
+        import("./render/environment/env2.js"),
+      ]);
+      drawMapsWith(mapEnvironment2);
+    }
   }
   // Before anything mounts or waits.
   const relayLink = takeRelayLink();

@@ -660,6 +660,7 @@ import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
 import type { Environment2 } from "./environment/env2.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
+import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
@@ -1715,13 +1716,45 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
-   * frame. The dev scene builds `env2`, so its code is loaded on demand.
+   * frame, or with the legacy one when `env2` is undefined. The dev scene
+   * builds `env2`, so its code is loaded on demand.
    */
-  public setEnvironment(env2: Environment2): void {
+  public setEnvironment(env2: Environment2 | undefined): void {
     this.environment?.destroy();
     this.environment = undefined;
     this.env2 = env2;
     this.drawnMap = undefined;
+  }
+
+  /**
+   * What the drawn map's renderer costs (#4932): env2's tiles and moving
+   * looks, or legacy's ground bake and decor sheets.
+   */
+  public mapCost(): MapCost {
+    if (this.env2 !== undefined) {
+      const env2 = this.environment?.cost();
+      return { renderer: "env2", textureBytes: env2?.textureBytes ?? 0, env2 };
+    }
+    const ground = this.ground;
+    const keys =
+      ground === undefined
+        ? []
+        : [
+            ground.floor,
+            ground.coverA,
+            ground.coverB,
+            ground.mask,
+            ground.top.key,
+            ground.face.key,
+            ground.paving.key,
+            ...Object.values(ground.decks).map(({ key }) => key),
+          ];
+    let textureBytes = 0;
+    for (const key of [...keys, ...this.decorSheets.held()]) {
+      const source = this.textures.exists(key) ? this.textures.get(key).source[0] : undefined;
+      textureBytes += source === undefined ? 0 : source.width * source.height * 4;
+    }
+    return { renderer: "legacy", textureBytes, env2: undefined };
   }
 
   /** Replace the snapshot to draw on the next frame. */
@@ -1762,6 +1795,11 @@ export class ArenaScene extends Phaser.Scene {
    * how long the worker took on the floor, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
+    // A map env2 has no material for is drawn by legacy, not by the
+    // previous map's composition.
+    if (environmentOf !== undefined) {
+      this.setEnvironment(environmentOf(request.mapId));
+    }
     this.zoneBakes = new Map();
     const bake = await bakeGroundOffThread.floor(request);
     this.ground = groundTextures(this.textures, bake);
@@ -8442,6 +8480,8 @@ export class ArenaScene extends Phaser.Scene {
     this.dropWallTextures();
     this.dropLiftPads();
     this.dropPaving();
+    this.environment?.destroy();
+    this.environment = undefined;
     this.dropDecorBake();
     this.leverFlips.clear();
     this.gatesSeen.clear();
@@ -8985,6 +9025,18 @@ type GroundPatch = GroundQuad | Phaser.GameObjects.TileSprite;
 
 /** The map's ground, baked off the main thread in one worker for the session (#4309). */
 const bakeGroundOffThread = groundBaker();
+
+/**
+ * Each map's Map Rendering 2.0 (#4932), when a dev or bench page asks for
+ * `?renderer=env2`: main.ts sets it, from the code it loads on demand, and
+ * `loadGround` draws every map it loads with it.
+ */
+let environmentOf: ((mapId: string) => Environment2 | undefined) | undefined;
+
+/** Draws every map loaded from now on with the env2 `of` gives it (#4932). */
+export function drawMapsWith(of: (mapId: string) => Environment2 | undefined): void {
+  environmentOf = of;
+}
 
 interface GroundGrain {
   readonly bounds: MapBounds;

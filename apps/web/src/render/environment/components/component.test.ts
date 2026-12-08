@@ -17,6 +17,7 @@ import {
   nothingBuilt,
   partRandom,
   place,
+  placing,
   within,
   LAYER_ORDER,
   UPRIGHT,
@@ -27,6 +28,7 @@ import type { MaterialId } from "../materials/library.js";
 import { DECOR_COMPONENTS, fernProp } from "./nature.js";
 import {
   ruinedWall,
+  stoneDeck,
   wallCracks,
   wallDebris,
   wallFace,
@@ -121,6 +123,20 @@ describe("place", () => {
       }
     }
     expect(fernProp.rotation).toEqual(UPRIGHT);
+  });
+
+  it("builds a deck a face at a time, to the same paints as in one go (#4932)", () => {
+    const platform = scene().decks.reduce((most, one) =>
+      one.edges.length > most.edges.length ? one : most,
+    );
+    const spec = { platform, floorLift: 0 };
+    const [whole, stepped] = [empty(), empty()];
+    place(whole, stoneDeck, spec, asIs(stoneDeck), seededRandom("deck"), LIGHT);
+    const steps = [
+      ...placing(stepped, stoneDeck, spec, asIs(stoneDeck), seededRandom("deck"), LIGHT),
+    ];
+    expect(steps).toHaveLength(platform.edges.length);
+    expect(stepped).toEqual(whole);
   });
 });
 

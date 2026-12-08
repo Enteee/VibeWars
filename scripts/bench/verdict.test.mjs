@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { CHARACTER_CEILINGS } from "./ceilings.mjs";
+import { CHARACTER_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
   EXIT_TOO_NOISY,
   characterVerdict,
+  env2Verdict,
   exitCode,
   flatBaseline,
   settled,
@@ -237,5 +238,61 @@ describe("characterVerdict (#4917)", () => {
     expect(fails({ perLookMs: 20.1 })).toHaveLength(1);
     expect(fails({ maxStepMs: 3.8 })).toHaveLength(1);
     expect(fails({ frameP50: 20, textureSwitches: 3 })).toHaveLength(2);
+  });
+});
+
+describe("env2Verdict (#4932)", () => {
+  const SCREEN = 100;
+  const legacy = {
+    mapId: "jungle-ruins",
+    stillRatio: 2,
+    followRatio: 1.5,
+    textureBytes: 100,
+    loadFrameMs: 0,
+    loadFrameP95Ms: 0,
+  };
+
+  it("passes env2 within the noise band of legacy's ratios, and its screens of memory", () => {
+    const env2 = {
+      ...legacy,
+      stillRatio: 2.29,
+      followRatio: 1.72,
+      textureBytes: 850,
+      loadFrameMs: 100,
+      loadFrameP95Ms: 50,
+    };
+    expect(env2Verdict(legacy, env2, ENV2_CEILINGS, SCREEN)).toEqual([]);
+  });
+
+  it("fails a p95 ratio above the band, still or walked", () => {
+    expect(env2Verdict(legacy, { ...legacy, stillRatio: 2.31 }, ENV2_CEILINGS, SCREEN)).toEqual([
+      expect.stringContaining("still p95"),
+    ]);
+    expect(env2Verdict(legacy, { ...legacy, followRatio: 1.74 }, ENV2_CEILINGS, SCREEN)).toEqual([
+      expect.stringContaining("follow p95"),
+    ]);
+  });
+
+  it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
+    expect(env2Verdict(legacy, { ...legacy, textureBytes: 851 }, ENV2_CEILINGS, SCREEN)).toEqual([
+      expect.stringContaining("textures"),
+    ]);
+    expect(
+      env2Verdict(
+        legacy,
+        { ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 },
+        ENV2_CEILINGS,
+        SCREEN,
+      ),
+    ).toEqual([expect.stringContaining("at p95")]);
+    expect(env2Verdict(legacy, { ...legacy, loadFrameMs: 101 }, ENV2_CEILINGS, SCREEN)).toEqual([
+      expect.stringContaining("a load frame"),
+    ]);
+  });
+
+  it("fails a ratio it could not measure", () => {
+    expect(
+      env2Verdict(legacy, { ...legacy, followRatio: Number.NaN }, ENV2_CEILINGS, SCREEN),
+    ).toEqual([expect.stringContaining("follow p95")]);
   });
 });

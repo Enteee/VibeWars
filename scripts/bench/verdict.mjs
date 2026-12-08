@@ -231,6 +231,64 @@ export function characterVerdict({ baseline, current, ceilings }) {
 }
 
 /**
+ * @typedef {object} RendererRun
+ * @property {string} mapId
+ * @property {number} stillRatio p95 over the calibration, the map standing
+ * @property {number} followRatio p95 over the flat baseline, the map walked
+ * @property {number} textureBytes the renderer's map textures, w × h × 4
+ * @property {number} loadFrameMs the most one frame of the map's load spent in the renderer
+ * @property {number} loadFrameP95Ms the 95th percentile of those frames
+ */
+
+/**
+ * Map Rendering 2.0 against the legacy renderer on the same map in the
+ * same run (#4932, ADR-0069): its p95 ratios within the noise band of
+ * legacy's, its textures within `screens` screens of `screenBytes`, and
+ * its load frames within `loadFrameP95Ms` at the 95th percentile and
+ * `loadFrameMs` at the worst. Legacy's textures are
+ * not the measure: a tile layer that covers the screen once already holds
+ * more than legacy's ground bake.
+ *
+ * @param {RendererRun} legacy
+ * @param {RendererRun} env2
+ * @param {import("./ceilings.mjs").Env2Ceilings} ceilings
+ * @param {number} screenBytes the bench's viewport, w × h × 4
+ * @returns {string[]} why the run fails, none when it passes
+ */
+export function env2Verdict(legacy, env2, ceilings, screenBytes) {
+  /** @type {string[]} */
+  const failures = [];
+  for (const [what, base, ratio] of /** @type {const} */ ([
+    ["still", legacy.stillRatio, env2.stillRatio],
+    ["follow", legacy.followRatio, env2.followRatio],
+  ])) {
+    const limit = base * (1 + ceilings.noiseBand);
+    if (!(ratio <= limit)) {
+      failures.push(
+        `${env2.mapId}: env2 ${what} p95 ratio ${ratio.toFixed(2)} is over legacy's ${base.toFixed(2)} plus the noise band (${limit.toFixed(2)})`,
+      );
+    }
+  }
+  const screens = env2.textureBytes / screenBytes;
+  if (!(screens <= ceilings.screens)) {
+    failures.push(
+      `${env2.mapId}: env2 textures are ${screens.toFixed(2)} screens, over ${String(ceilings.screens)}`,
+    );
+  }
+  if (!(env2.loadFrameP95Ms <= ceilings.loadFrameP95Ms)) {
+    failures.push(
+      `${env2.mapId}: env2's load frames are ${env2.loadFrameP95Ms.toFixed(1)} ms at p95, over ${String(ceilings.loadFrameP95Ms)} ms`,
+    );
+  }
+  if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {
+    failures.push(
+      `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
+    );
+  }
+  return failures;
+}
+
+/**
  * The frame the `p`th percent of the run's time falls in: `frames`
  * sorted ascending, each weighed by its length.
  *
