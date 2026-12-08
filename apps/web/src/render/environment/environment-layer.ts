@@ -29,6 +29,8 @@ export const BAKE_BUDGET_MS = 12;
 export const KEPT_TILES = 48;
 /** Ground cells kept dealt. */
 const KEPT_CELLS = 512;
+/** Ground cells kept part dealt: those the camera left mid-deal are dropped. */
+const KEPT_DEALING = 16;
 /** World units past the camera's view baked ahead. */
 const VIEW_MARGIN = 96;
 
@@ -241,6 +243,8 @@ class TileLayer {
   /** By plane and tile: the plane's place × `TILE_SPAN`² plus `tileKey`. */
   private readonly tiles = new Map<number, BakedTile>();
   private readonly cells = new Map<number, CellArt>();
+  /** Cells part dealt, a deadline having come first, oldest first. */
+  private readonly dealing = new Map<number, Generator<void, CellArt>>();
   private readonly motion: MotionLayer;
   private scale = 1;
   private finest: DetailLevel = "form";
@@ -356,9 +360,11 @@ class TileLayer {
             baked.seen = this.frame;
             continue;
           }
+          // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
           if (
             performance.now() - started > this.budget ||
-            !this.cellsDealt(index, tx, ty, started + this.budget)
+            !this.cellsDealt(index, tx, ty, started + this.budget) ||
+            performance.now() - started > this.budget
           ) {
             pending = true;
             continue;
@@ -433,12 +439,37 @@ class TileLayer {
     return true;
   }
 
-  /** Cell `cx`, `cy`'s art, if dealt already or there is time to deal it before `deadline`. */
+  /**
+   * Cell `cx`, `cy`'s art, if dealt already or there is time to finish
+   * dealing it before `deadline`; else it waits, part dealt, for a later frame.
+   */
   private dealt(cx: number, cy: number, deadline: number): CellArt | undefined {
-    if (!this.cells.has(tileKey(cx, cy)) && performance.now() > deadline) {
+    const key = tileKey(cx, cy);
+    if (this.cells.has(key)) {
+      return this.cell(cx, cy);
+    }
+    if (performance.now() > deadline) {
       return undefined;
     }
-    return this.cell(cx, cy);
+    const steps = this.dealing.get(key) ?? this.composition.dealing(cx, cy);
+    this.dealing.delete(key);
+    for (;;) {
+      const step = steps.next();
+      if (step.done === true) {
+        this.keep(key, step.value);
+        return step.value;
+      }
+      if (performance.now() > deadline) {
+        this.dealing.set(key, steps);
+        if (this.dealing.size > KEPT_DEALING) {
+          const oldest = this.dealing.keys().next().value;
+          if (oldest !== undefined) {
+            this.dealing.delete(oldest);
+          }
+        }
+        return undefined;
+      }
+    }
   }
 
   /** Tile `tx`, `ty`'s box in the world, its overlap included. */
@@ -481,6 +512,13 @@ class TileLayer {
       return known;
     }
     const dealt = this.composition.cell(cx, cy);
+    this.dealing.delete(key);
+    this.keep(key, dealt);
+    return dealt;
+  }
+
+  /** Keeps cell `key`'s art, letting go of the least recently used past `KEPT_CELLS`. */
+  private keep(key: number, dealt: CellArt): void {
     this.cells.set(key, dealt);
     if (this.cells.size > KEPT_CELLS) {
       const oldest = this.cells.keys().next().value;
@@ -488,7 +526,6 @@ class TileLayer {
         this.cells.delete(oldest);
       }
     }
-    return dealt;
   }
 
   private bake(index: PlaneIndex, tx: number, ty: number): BakedTile {

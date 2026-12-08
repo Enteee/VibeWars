@@ -61,6 +61,19 @@ describe("scatter", () => {
     expect(JSON.stringify(first.cell(4, 12))).toEqual(JSON.stringify(second.cell(4, 12)));
   });
 
+  it("deals a cell in steps to the same art as in one go (#4932)", () => {
+    const composition = compose(jungle());
+    const steps = composition.dealing(4, 12);
+    let step = steps.next();
+    let count = 1;
+    while (step.done !== true) {
+      step = steps.next();
+      count += 1;
+    }
+    expect(count).toBeGreaterThan(2);
+    expect(JSON.stringify(step.value)).toEqual(JSON.stringify(composition.cell(4, 12)));
+  });
+
   it("scatters about half as much at density 0.5", () => {
     const scene = jungle();
     const count = (density: number): number => {

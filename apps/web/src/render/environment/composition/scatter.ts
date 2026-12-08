@@ -246,18 +246,33 @@ export interface CellScatter {
  * ground itself (under pavings and bands), then forms on pavings and
  * details, then fine marks.
  */
-export function scatterCell(
+export function scatterCell(scattering: Scattering, cx: number, cy: number): CellScatter {
+  const steps = scatteringCell(scattering, cx, cy);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) {
+      return step.value;
+    }
+  }
+}
+
+/**
+ * `scatterCell` a row of a rule's grid at a time: a dense cell is the
+ * dearest thing a tile waits for, so it spreads over frames (#4932). Each
+ * rule draws from its own stream, so the steps change nothing.
+ */
+export function* scatteringCell(
   { site, rules, weight, density }: Scattering,
   cx: number,
   cy: number,
-): CellScatter {
+): Generator<void, CellScatter> {
   const { scene } = site;
   const dealt: CellScatter = { passes: [[], [], []], moving: [] };
   const ground = groundOf(scene);
-  rules.forEach((rule, index) => {
+  for (const [index, rule] of rules.entries()) {
     const { n, chance } = grid(rule, density);
     if (n === 0) {
-      return;
+      continue;
     }
     const [left, top] = [cx * CELL, cy * CELL];
     const box = { left, top, right: left + CELL, bottom: top + CELL };
@@ -265,7 +280,7 @@ export function scatterCell(
       rule.anchor === "structure" &&
       !site.anchors.some((anchor) => boxesMeet(grownBox(anchor.box, rule.reach), box))
     ) {
-      return;
+      continue;
     }
     const g = CELL / n;
     const jitter = Math.max(0, g - rule.spacing);
@@ -282,8 +297,9 @@ export function scatterCell(
         };
         laid(dealt, rule, at, ground, site, weight, random);
       }
+      yield;
     }
-  });
+  }
   return dealt;
 }
 
