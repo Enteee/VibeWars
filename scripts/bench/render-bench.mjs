@@ -49,11 +49,13 @@
  *   BENCH_PROFILE=<mapId> record a CPU profile of that map's walk to
  *                      `bench-<mapId>.cpuprofile` and print its 15
  *                      functions of most self time (#3499). Off in CI.
- *   BENCH_RENDERER=env2 each map measured twice, still and walked: by the
- *                      legacy renderer, then by Map Rendering 2.0
- *                      (`?renderer=env2`, #4932). A last table sets env2's
- *                      p95 ratios, texture bytes and load frames beside
- *                      legacy's, and exit 1 when one is over `ENV2_CEILINGS`.
+ *   BENCH_RENDERER=env2 each map measured three times, still and walked: by
+ *                      the legacy renderer, by Map Rendering 2.0
+ *                      (`?renderer=env2`, #4932), then by legacy again
+ *                      (#5022). A last table sets env2's p95 ratios, texture
+ *                      bytes and load frames beside legacy's, and exit 1 when
+ *                      one is over `ENV2_CEILINGS`, or 75 when the two legacy
+ *                      runs disagree by more than `MAX_CALIBRATION_SPREAD`.
  *                      Default `legacy`: each map once, as it is drawn.
  *
  * The crowd case, on its own (`--crowd`), as no gate judges it: the
@@ -157,7 +159,8 @@ if (RENDERER !== "legacy" && RENDERER !== "env2") {
 }
 /** The renderers each map is drawn by: env2 beside the legacy one it is judged against (#4932). */
 /** @type {readonly ("legacy" | "env2")[]} */
-const RENDERERS = RENDERER === "env2" ? ["legacy", "env2"] : ["legacy"];
+// env2 sits between two legacy runs, so a noisy legacy one is caught rather than raising its bar (#5022).
+const RENDERERS = RENDERER === "env2" ? ["legacy", "env2", "legacy"] : ["legacy"];
 const { values: options } = parseArgs({
   options: {
     url: { type: "string" },
@@ -753,28 +756,30 @@ async function crowd(page, query) {
  */
 
 /**
- * BENCH_RENDERER=env2's table (#4932): each map's legacy and env2 runs
- * side by side, judged against `ENV2_CEILINGS` once the flat baseline
- * held still.
+ * BENCH_RENDERER=env2's table (#4932): each map's legacy, env2 and legacy
+ * runs side by side, judged against `ENV2_CEILINGS` once the flat baseline
+ * held still. env2's row gives the spread of the legacy pair around it (#5022).
  *
  * @param {(DrawnRow & { base: number })[]} still the still rows, each with its calibration's p50
  * @param {DrawnRow[]} walked the follow rows
  * @param {number | undefined} flat the flat baseline's walked p50
- * @returns {string[]} why env2 fails, none when it passes
+ * @returns {{ failures: string[], noisy: string[] }} why env2 fails, and why a map was too noisy to judge
  */
 function env2Report(still, walked, flat) {
   /** @type {string[]} */
   const failures = [];
+  /** @type {string[]} */
+  const noisy = [];
   console.log();
   console.log(
-    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB (env2: peak) | screens | compose ms | first view ms | load frame p95 / max ms | tiles baked |",
+    "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first view ms | load frame p95 / max ms | tiles baked |",
   );
-  console.log("|---|---|---|---|---|---|---|---|---|---|");
+  console.log("|---|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
-    /** @type {(renderer: "legacy" | "env2") => import("./verdict.mjs").RendererRun | undefined} */
-    const run = (renderer) => {
-      const standing = still.find((row) => row.map === mapId && row.renderer === renderer);
-      const walking = walked.find((row) => row.map === mapId && row.renderer === renderer);
+    /** @type {(renderer: "legacy" | "env2", nth: number) => (import("./verdict.mjs").RendererRun & { env2: MapCost["env2"] }) | undefined} */
+    const run = (renderer, nth) => {
+      const standing = still.filter((row) => row.map === mapId && row.renderer === renderer)[nth];
+      const walking = walked.filter((row) => row.map === mapId && row.renderer === renderer)[nth];
       if (standing === undefined || walking === undefined) {
         return undefined;
       }
@@ -785,9 +790,6 @@ function env2Report(still, walked, flat) {
       );
       // The load as the still page drew it: the walked page's camera never lets its tiles settle.
       const env2 = standing.cost?.env2;
-      console.log(
-        `| ${mapId} | ${renderer} | ${(standing.p95 / standing.base).toFixed(2)} | ${flat === undefined ? "-" : (walking.p95 / flat).toFixed(2)} | ${(bytes / 2 ** 20).toFixed(1)} | ${(bytes / SCREEN_BYTES).toFixed(2)} | ${env2?.composeMs.toFixed(0) ?? "-"} | ${env2?.firstViewMs?.toFixed(0) ?? "-"} | ${env2 === undefined ? "-" : `${env2.loadFrameP95Ms.toFixed(1)} / ${env2.loadFrameMs.toFixed(1)}`} | ${env2 === undefined ? "-" : String(env2.tilesBaked)} |`,
-      );
       if (renderer === "env2" && costs.some((cost) => cost?.env2 === undefined)) {
         failures.push(`${mapId}: env2 was asked for and never drew the map`);
       }
@@ -798,15 +800,42 @@ function env2Report(still, walked, flat) {
         textureBytes: bytes,
         loadFrameMs: env2?.loadFrameMs ?? 0,
         loadFrameP95Ms: env2?.loadFrameP95Ms ?? 0,
+        env2,
       };
     };
-    const legacy = run("legacy");
-    const env2 = run("env2");
-    if (legacy !== undefined && env2 !== undefined && flat !== undefined) {
-      failures.push(...env2Verdict(legacy, env2, ENV2_CEILINGS, SCREEN_BYTES));
+    const before = run("legacy", 0);
+    const env2 = run("env2", 0);
+    const after = run("legacy", 1);
+    /** @type {(a: number, b: number) => string} */
+    const spread = (a, b) => `${((Math.abs(a - b) / ((a + b) / 2)) * 100).toFixed(0)} %`;
+    for (const [renderer, drawn] of /** @type {const} */ ([
+      ["legacy", before],
+      ["env2", env2],
+      ["legacy", after],
+    ])) {
+      if (drawn === undefined) continue;
+      const cost = drawn.env2;
+      const pair =
+        renderer === "env2" && before !== undefined && after !== undefined
+          ? `${spread(before.stillRatio, after.stillRatio)} / ${flat === undefined ? "-" : spread(before.followRatio, after.followRatio)}`
+          : "-";
+      console.log(
+        `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost?.firstViewMs?.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} |`,
+      );
+    }
+    if (env2 !== undefined && flat !== undefined) {
+      const judged = env2Verdict({
+        legacy: [before, after],
+        env2,
+        ceilings: ENV2_CEILINGS,
+        screenBytes: SCREEN_BYTES,
+        maxSpread: MAX_CALIBRATION_SPREAD,
+      });
+      failures.push(...judged.failures);
+      noisy.push(...judged.noisy);
     }
   }
-  return failures;
+  return { failures, noisy };
 }
 
 const served = options.url === undefined ? await serve() : undefined;
@@ -1098,13 +1127,18 @@ try {
       console.log(`flat samples: ${flatSamples.map((p50) => p50.toFixed(1)).join(", ")} ms`);
     printPasses("passes (follow)", flat === undefined ? followed : [flat, ...followed]);
     if (RENDERER === "env2") {
-      for (const failure of env2Report(
+      const report = env2Report(
         rows.map((row, i) => ({ ...row, base: verdicts[i]?.base ?? Number.NaN })),
         followed,
         flat?.p50,
-      )) {
+      );
+      for (const failure of report.failures) {
         console.error(failure);
         failed = true;
+      }
+      for (const reason of report.noisy) {
+        console.error(reason);
+        noisy = true;
       }
     }
   }
