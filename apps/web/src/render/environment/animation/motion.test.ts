@@ -1,9 +1,12 @@
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
+import { pointInPolygon } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
+import { RIPPLE_SHORE_CLEARANCE, shoreDistance, waterShapeOf } from "../../water-shape.js";
+
 import { placed, stroke, type Placed } from "../../vector/display-list.js";
-import { path, pathPoints, seededRandom } from "../../vector/path.js";
+import { path, pathPoints, seededRandom, type Box, type Point } from "../../vector/path.js";
 import {
   asIs,
   nothingBuilt,
@@ -13,7 +16,7 @@ import {
   type Moving,
 } from "../components/component.js";
 import { coverClump, fernProp, reedsProp } from "../components/nature.js";
-import { compose, type Composition } from "../composition/compose.js";
+import { compose, type CellArt, type Composition } from "../composition/compose.js";
 import { interpretMap } from "../composition/map-interpretation.js";
 import { envLight } from "../lighting/light.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
@@ -31,15 +34,15 @@ import {
 const jungle = (): Composition =>
   compose(interpretMap(validateMapData(structuredClone(jungleRuins))));
 
-/** Every moving element of `composition`: its decor's, and its ground cells round the west ruin. */
-function allMoving(composition: Composition): Moving[] {
-  const all = composition.moving.map(({ moving }) => moving);
-  for (let cy = 8; cy <= 12; cy += 1) {
-    for (let cx = 2; cx <= 5; cx += 1) {
-      all.push(...composition.cell(cx, cy).moving);
+/** Jungle Ruins' ground cells south of the west ruin, thick with swaying clumps. */
+function jungleCells(composition: Composition): CellArt[] {
+  const cells: CellArt[] = [];
+  for (let cy = 11; cy <= 12; cy += 1) {
+    for (let cx = 2; cx <= 4; cx += 1) {
+      cells.push(composition.cell(cx, cy));
     }
   }
-  return all;
+  return cells;
 }
 
 const SWAY: Motion = { kind: "sway", amplitude: 0.05, periodS: 3.5, movesFrom: "fine" };
@@ -178,18 +181,75 @@ describe("moving art", () => {
 
   it("composes Jungle Ruins with swaying plants, none past MAX_SWAY_RAD, none baked", () => {
     const composition = jungle();
-    const moving = allMoving(composition);
+    const cells = jungleCells(composition);
+    const decorMoving = composition.moving.map(({ moving: one }) => one);
+    const moving = [...decorMoving, ...cells.flatMap((cell) => cell.moving)];
     expect(moving.length).toBeGreaterThan(0);
     for (const { motion } of moving) {
       expect(motion.amplitude).toBeLessThanOrEqual(MAX_SWAY_RAD);
     }
-    const parts = new Set(moving.flatMap((one) => one.parts));
+    // Baked as well, a moving part would also lie in the static paints
+    // where it stands: the same box, put at its pivot and scale.
+    const key = ({ left, top, right, bottom }: Box): string =>
+      [left, top, right, bottom].map((v) => v.toFixed(2)).join(",");
+    const where = (all: readonly Moving[]): Set<string> =>
+      new Set(
+        all.flatMap(({ pivot, scale, parts }) =>
+          parts.map(({ box }) =>
+            key({
+              left: pivot.x + box.left * scale,
+              top: pivot.y + box.top * scale,
+              right: pivot.x + box.right * scale,
+              bottom: pivot.y + box.bottom * scale,
+            }),
+          ),
+        ),
+      );
+    const decor = where(decorMoving);
     for (const plane of composition.planes) {
       for (const stratum of plane.strata) {
         if (stratum.kind === "static") {
-          expect(stratum.placed.some((p) => parts.has(p))).toBe(false);
+          expect(stratum.placed.filter((p) => decor.has(key(p.box)))).toEqual([]);
         }
       }
     }
+    for (const cell of cells) {
+      const scattered = where(cell.moving);
+      expect(cell.passes.flat().filter((p) => scattered.has(key(p.box)))).toEqual([]);
+    }
+  });
+});
+
+/** Whether `a` and `b` are the same ring of corners, from any start, either way round. */
+function sameRing(a: readonly Point[], b: readonly Point[]): boolean {
+  const first = a[0];
+  const start = b.findIndex(({ x, y }) => x === first?.x && y === first.y);
+  const along = (step: number): boolean =>
+    a.every(({ x, y }, i) => {
+      const p = b[(((start + step * i) % b.length) + b.length) % b.length];
+      return p?.x === x && p.y === y;
+    });
+  return a.length === b.length && start >= 0 && (along(1) || along(-1));
+}
+
+describe("legacy ripples over env2 water", () => {
+  it("lie in the outline env2 draws Jungle Ruins' water in, clear of its shore", () => {
+    const map = validateMapData(structuredClone(jungleRuins));
+    const scene = interpretMap(map);
+    const bodies = map.water ?? [];
+    expect(bodies.length).toBeGreaterThan(0);
+    expect(scene.water).toHaveLength(bodies.length);
+    let ripples = 0;
+    bodies.forEach((body, i) => {
+      const legacy = waterShapeOf({ layer: body.layer, depth: body.depth, area: body.area });
+      const outline = scene.water[i]?.outline ?? [];
+      expect(sameRing(legacy.outline, outline)).toBe(true);
+      ripples += legacy.ripples.length;
+      for (const { at } of legacy.ripples) {
+        expect(pointInPolygon(at, outline)).toBe(true);
+        expect(shoreDistance(at, outline)).toBeGreaterThanOrEqual(RIPPLE_SHORE_CLEARANCE);
+      }
+    });
+    expect(ripples).toBeGreaterThan(0);
   });
 });

@@ -160,7 +160,9 @@ export class MotionLayer {
     }
     this.seen = view;
     this.animated = pick(
-      inView.filter(({ moving }) => draws(moving.motion.movesFrom, this.finest)),
+      inView.filter(
+        ({ id, moving }) => this.images.has(id) && draws(moving.motion.movesFrom, this.finest),
+      ),
       centreOf(view),
       this.budget,
     );
