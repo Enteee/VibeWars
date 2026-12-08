@@ -281,6 +281,10 @@ async function hostedMap(page, mapId) {
   await select.selectOption(mapId);
 }
 
+/** Every page's size, and so one screen of texture: w × h × 4 bytes. */
+const VIEWPORT = { width: 1280, height: 720 };
+const SCREEN_BYTES = VIEWPORT.width * VIEWPORT.height * 4;
+
 /** CI draws on SwiftShader, where the arena would start its lighting flat (#4432): measure it full. */
 const FULL_LIGHTING = "?lighting=full";
 
@@ -347,6 +351,32 @@ function mapCost(page) {
 const pageQuery = (renderer) =>
   `${FULL_LIGHTING}${RENDERER === "env2" ? "&frametiming" : ""}${renderer === "env2" ? "&renderer=env2" : ""}`;
 
+/** How long env2 may take to bake a map's first view on SwiftShader, ms. */
+const FIRST_VIEW_MS = 120_000;
+
+/**
+ * Waits, on a page that asked for `renderer=env2`, until env2 has drawn
+ * everything in view (#4932): the run measures the map drawn, as it does
+ * legacy's, and its load is in `firstViewMs` and `loadFrameMs` instead.
+ *
+ * @param {import("@playwright/test").Page} page
+ */
+async function env2Drawn(page) {
+  if (!new URL(page.url()).searchParams.has("renderer")) {
+    return;
+  }
+  await page.waitForFunction(
+    () => {
+      /** @type {unknown} */
+      const shown = Reflect.get(window, "__frameTiming");
+      const stats = /** @type {{ map?: () => MapCost } | undefined} */ (shown);
+      return stats?.map?.().env2?.firstViewMs !== undefined;
+    },
+    undefined,
+    { timeout: FIRST_VIEW_MS, polling: 500 },
+  );
+}
+
 /**
  * Frame times on `mapId`'s menu background, in ms, sorted.
  *
@@ -371,6 +401,7 @@ async function measure(page, mapId, seconds) {
   if ((await background.locator("canvas").count()) !== 1) {
     throw new Error(`${mapId}: the menu background has no canvas`);
   }
+  await env2Drawn(page);
   await sleep(SETTLE_MS);
   await takePasses(page);
   const frames = await frameTimes(page, seconds);
@@ -561,6 +592,7 @@ async function follow(page, mapId) {
     undefined,
     { timeout: 60_000 },
   );
+  await env2Drawn(page);
   await sleep(SETTLE_MS);
   const box = await page.locator("#viewport canvas:not(.compass)").boundingBox();
   if (box === null) {
@@ -735,9 +767,9 @@ function env2Report(still, walked, flat) {
   const failures = [];
   console.log();
   console.log(
-    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB | compose ms | first view ms | load frame ms | tiles baked |",
+    "| env2 | renderer | still p95 / calibration | follow p95 / flat | texture MB | screens | compose ms | first view ms | load frame ms | tiles baked |",
   );
-  console.log("|---|---|---|---|---|---|---|---|---|");
+  console.log("|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
     /** @type {(renderer: "legacy" | "env2") => import("./verdict.mjs").RendererRun | undefined} */
     const run = (renderer) => {
@@ -747,9 +779,11 @@ function env2Report(still, walked, flat) {
         return undefined;
       }
       const costs = [standing.cost, walking.cost];
-      const env2 = walking.cost?.env2;
+      const bytes = Math.max(...costs.map((cost) => cost?.textureBytes ?? 0));
+      // The load as the still page drew it: the walked page's camera never lets its tiles settle.
+      const env2 = standing.cost?.env2;
       console.log(
-        `| ${mapId} | ${renderer} | ${(standing.p95 / standing.base).toFixed(2)} | ${flat === undefined ? "-" : (walking.p95 / flat).toFixed(2)} | ${(Math.max(...costs.map((cost) => cost?.textureBytes ?? 0)) / 2 ** 20).toFixed(1)} | ${env2?.composeMs.toFixed(0) ?? "-"} | ${env2?.firstViewMs?.toFixed(0) ?? "-"} | ${env2?.loadFrameMs.toFixed(1) ?? "-"} | ${env2 === undefined ? "-" : String(env2.tilesBaked)} |`,
+        `| ${mapId} | ${renderer} | ${(standing.p95 / standing.base).toFixed(2)} | ${flat === undefined ? "-" : (walking.p95 / flat).toFixed(2)} | ${(bytes / 2 ** 20).toFixed(1)} | ${(bytes / SCREEN_BYTES).toFixed(2)} | ${env2?.composeMs.toFixed(0) ?? "-"} | ${env2?.firstViewMs?.toFixed(0) ?? "-"} | ${env2?.loadFrameMs.toFixed(1) ?? "-"} | ${env2 === undefined ? "-" : String(env2.tilesBaked)} |`,
       );
       if (renderer === "env2" && costs.some((cost) => cost?.env2 === undefined)) {
         failures.push(`${mapId}: env2 was asked for and never drew the map`);
@@ -758,14 +792,14 @@ function env2Report(still, walked, flat) {
         mapId,
         stillRatio: standing.p95 / standing.base,
         followRatio: flat === undefined ? Number.NaN : walking.p95 / flat,
-        textureBytes: Math.max(...costs.map((cost) => cost?.textureBytes ?? 0)),
-        loadFrameMs: Math.max(...costs.map((cost) => cost?.env2?.loadFrameMs ?? 0)),
+        textureBytes: bytes,
+        loadFrameMs: env2?.loadFrameMs ?? 0,
       };
     };
     const legacy = run("legacy");
     const env2 = run("env2");
     if (legacy !== undefined && env2 !== undefined && flat !== undefined) {
-      failures.push(...env2Verdict(legacy, env2, ENV2_CEILINGS));
+      failures.push(...env2Verdict(legacy, env2, ENV2_CEILINGS, SCREEN_BYTES));
     }
   }
   return failures;
@@ -785,14 +819,13 @@ try {
     ...(executablePath === undefined ? {} : { executablePath }),
     args: ["--no-sandbox", "--disable-gpu-vsync", "--disable-frame-rate-limit"],
   });
-  const viewport = { width: 1280, height: 720 };
   /** One map on a page of its own, which is collected and closed before the next calibration. */
   const mapWindow = async (
     /** @type {string} */ mapId,
     /** @type {number} */ seconds,
     /** @type {"legacy" | "env2"} */ renderer = "legacy",
   ) => {
-    const page = await browser.newPage({ viewport });
+    const page = await browser.newPage({ viewport: VIEWPORT });
     try {
       await page.goto(`${url}${pageQuery(renderer)}`);
       return await measure(page, mapId, seconds);
@@ -812,7 +845,7 @@ try {
     console.log("|---|---|---|---|---|---|---|");
     const runs = [];
     for (const draw of CROWD_DRAWS) {
-      const page = await browser.newPage({ viewport });
+      const page = await browser.newPage({ viewport: VIEWPORT });
       try {
         runs.push({ ...draw, ...(await crowd(page, draw.query)) });
       } finally {
@@ -908,7 +941,7 @@ try {
      * @param {"legacy" | "env2"} [renderer]
      */
     const followRow = async (mapId, renderer = "legacy") => {
-      const match = await browser.newPage({ viewport });
+      const match = await browser.newPage({ viewport: VIEWPORT });
       try {
         await match.goto(
           `${url}${FULL_LIGHTING}&frametiming${renderer === "env2" ? "&renderer=env2" : ""}`,

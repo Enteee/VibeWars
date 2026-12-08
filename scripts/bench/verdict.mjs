@@ -242,15 +242,18 @@ export function characterVerdict({ baseline, current, ceilings }) {
 /**
  * Map Rendering 2.0 against the legacy renderer on the same map in the
  * same run (#4932, ADR-0069): its p95 ratios within the noise band of
- * legacy's, its textures within `memory` times legacy's, and no frame of
- * the map's load over `loadFrameMs`.
+ * legacy's, its textures within `screens` screens of `screenBytes`, and
+ * no frame of the map's load over `loadFrameMs`. Legacy's textures are
+ * not the measure: a tile layer that covers the screen once already holds
+ * more than legacy's ground bake.
  *
  * @param {RendererRun} legacy
  * @param {RendererRun} env2
  * @param {import("./ceilings.mjs").Env2Ceilings} ceilings
+ * @param {number} screenBytes the bench's viewport, w × h × 4
  * @returns {string[]} why the run fails, none when it passes
  */
-export function env2Verdict(legacy, env2, ceilings) {
+export function env2Verdict(legacy, env2, ceilings, screenBytes) {
   /** @type {string[]} */
   const failures = [];
   for (const [what, base, ratio] of /** @type {const} */ ([
@@ -264,9 +267,10 @@ export function env2Verdict(legacy, env2, ceilings) {
       );
     }
   }
-  if (!(env2.textureBytes <= legacy.textureBytes * ceilings.memory)) {
+  const screens = env2.textureBytes / screenBytes;
+  if (!(screens <= ceilings.screens)) {
     failures.push(
-      `${env2.mapId}: env2 textures ${String(env2.textureBytes)} B are over ${String(ceilings.memory)}× legacy's ${String(legacy.textureBytes)} B`,
+      `${env2.mapId}: env2 textures are ${screens.toFixed(2)} screens, over ${String(ceilings.screens)}`,
     );
   }
   if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {
