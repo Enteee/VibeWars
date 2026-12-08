@@ -9,10 +9,12 @@ import type Phaser from "phaser";
 import type { Box } from "../vector/path.js";
 import { compose } from "./composition/compose.js";
 import { BAKE_BUDGET_MS, EnvironmentLayer } from "./environment-layer.js";
+import { fileMap } from "../../net/maps.js";
 import {
   drawsStair,
   drawsWall,
   ENV2_DECOR,
+  interpretMap,
   type EnvironmentScene,
 } from "./composition/map-interpretation.js";
 
@@ -28,9 +30,19 @@ export interface Environment2 {
 /** env2 for `scene`, each frame baking its tiles for at most `budget` ms. */
 export function environment2(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): Environment2 {
   return {
-    layer: (phaser, world) => new EnvironmentLayer(phaser, compose(scene), world, budget),
+    layer: (phaser, world) => {
+      const started = performance.now();
+      const composition = compose(scene);
+      return new EnvironmentLayer(phaser, composition, world, budget, performance.now() - started);
+    },
     drawsStair,
     drawsWall,
     decor: ENV2_DECOR,
   };
+}
+
+/** Map `mapId`'s env2, for a page that draws every map with it (#4932); none for an unknown map. */
+export function mapEnvironment2(mapId: string): Environment2 | undefined {
+  const file = fileMap(mapId);
+  return file === undefined ? undefined : environment2(interpretMap(file));
 }

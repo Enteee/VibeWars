@@ -26,7 +26,7 @@ const OVERLAP_PX = 2;
 /** How long a frame may spend baking, ms, by default: the rest waits for the next frame. */
 export const BAKE_BUDGET_MS = 12;
 /** Tiles kept baked beyond those in view, the least recently seen dropped first. */
-const KEPT_TILES = 160;
+export const KEPT_TILES = 160;
 /** Ground cells kept dealt. */
 const KEPT_CELLS = 512;
 /** World units past the camera's view baked ahead. */
@@ -49,28 +49,51 @@ export function tilesOver(box: Box): readonly { readonly tx: number; readonly ty
   return tiles;
 }
 
+/**
+ * Tile `tx`, `ty` as one number, which a frame looks up without making
+ * a string: a map is far fewer than `TILE_SPAN` tiles a side.
+ */
+const TILE_SPAN = 1 << 12;
+const tileKey = (tx: number, ty: number): number =>
+  (ty + TILE_SPAN / 2) * TILE_SPAN + tx + TILE_SPAN / 2;
+
+/** Textures made by every layer so far: the texture manager is the game's, not a layer's. */
+let texturesMade = 0;
+
+/** What the layer has cost, for the render bench (#4932). */
+export interface EnvironmentCost {
+  /** How long `compose` took, ms. */
+  readonly composeMs: number;
+  /** The live tile and motion textures, w × h × 4. */
+  readonly textureBytes: number;
+  /** Tiles baked since the layer was made. */
+  readonly tilesBaked: number;
+  /** From the map's load until no tile in view waited to bake, ms; `undefined` until then. */
+  readonly firstViewMs: number | undefined;
+  /** The most one frame of that spent in the layer, compose included, ms. */
+  readonly loadFrameMs: number;
+}
+
 /** A plane's fixed paints, by the tile they reach, in paint order. */
 interface PlaneIndex {
   readonly plane: Plane;
   readonly depth: number;
   /** Per stratum: for a static one, its paints by tile; for a cell pass, its pass. */
   readonly strata: readonly (
-    | { readonly kind: "static"; readonly tiles: ReadonlyMap<string, readonly Placed[]> }
+    | { readonly kind: "static"; readonly tiles: ReadonlyMap<number, readonly Placed[]> }
     | { readonly kind: "cells"; readonly pass: number }
   )[];
   /** Whether any of it reaches a tile: a tile none reaches is never baked. */
   reaches(tx: number, ty: number): boolean;
 }
 
-const tileKey = (tx: number, ty: number): string => `${String(tx)},${String(ty)}`;
-
 function indexPlane(plane: Plane, cellBox: Box | undefined): PlaneIndex {
-  const reached = new Set<string>();
+  const reached = new Set<number>();
   const strata = plane.strata.map((stratum) => {
     if (stratum.kind === "cells") {
       return stratum;
     }
-    const tiles = new Map<string, Placed[]>();
+    const tiles = new Map<number, Placed[]>();
     for (const one of stratum.placed) {
       for (const { tx, ty } of tilesOver(one.box)) {
         const key = tileKey(tx, ty);
@@ -101,8 +124,10 @@ function indexPlane(plane: Plane, cellBox: Box | undefined): PlaneIndex {
 }
 
 interface BakedTile {
-  readonly key: string;
+  readonly index: PlaneIndex;
   readonly image: Phaser.GameObjects.Image;
+  /** Its texture's w × h × 4. */
+  readonly bytes: number;
   seen: number;
 }
 
@@ -113,19 +138,24 @@ interface BakedTile {
  * scene's light map does not reach take the map's outdoor light as a
  * tint. Baked once per tile, scale and detail level: a still camera
  * draws nothing new. The scale follows zoom × pixel ratio, the level the
- * zoom alone, so a sharper display draws the same marks sharper.
+ * zoom alone, so a sharper display draws the same marks sharper. A frame
+ * makes no strings or lists unless it bakes (#4932).
  */
 export class EnvironmentLayer {
   private readonly planes: readonly PlaneIndex[];
-  private readonly tiles = new Map<string, BakedTile>();
-  private readonly cells = new Map<string, CellArt>();
+  /** By plane and tile: the plane's place × `TILE_SPAN`² plus `tileKey`. */
+  private readonly tiles = new Map<number, BakedTile>();
+  private readonly cells = new Map<number, CellArt>();
   private readonly motion: MotionLayer;
   private scale = 1;
   private finest: DetailLevel = "form";
   private frame = 0;
   private pending = false;
   private tint = 0xffffff;
-  private textures = 0;
+  private bytes = 0;
+  private tilesBaked = 0;
+  private firstViewMs: number | undefined;
+  private loadFrameMs = 0;
 
   private readonly scene: Phaser.Scene;
   private readonly composition: Composition;
@@ -134,12 +164,23 @@ export class EnvironmentLayer {
 
   /** How long a frame may spend baking, ms. */
   private readonly budget: number;
+  /** How long `composition` took to compose, ms, and when that began. */
+  private readonly composeMs: number;
+  private readonly loadedAt: number;
 
-  public constructor(scene: Phaser.Scene, composition: Composition, world: Box, budget: number) {
+  public constructor(
+    scene: Phaser.Scene,
+    composition: Composition,
+    world: Box,
+    budget: number,
+    composeMs = 0,
+  ) {
     this.scene = scene;
     this.budget = budget;
     this.composition = composition;
     this.world = world;
+    this.composeMs = composeMs;
+    this.loadedAt = performance.now() - composeMs;
     this.planes = composition.planes.map((plane) => indexPlane(plane, world));
     this.motion = new MotionLayer(scene, composition, (cx, cy) => this.cell(cx, cy), world);
   }
@@ -150,14 +191,9 @@ export class EnvironmentLayer {
       return;
     }
     this.tint = tint;
-    for (const index of this.planes) {
-      if (index.plane.light !== "tint") {
-        continue;
-      }
-      for (const tile of this.tiles.values()) {
-        if (tile.key.startsWith(`${index.plane.key}:`)) {
-          tile.image.setTint(tint);
-        }
+    for (const tile of this.tiles.values()) {
+      if (tile.index.plane.light === "tint") {
+        tile.image.setTint(tint);
       }
     }
   }
@@ -165,6 +201,17 @@ export class EnvironmentLayer {
   /** Whether tiles in view are still waiting to bake. */
   public baking(): boolean {
     return this.pending;
+  }
+
+  /** What the layer has cost so far. */
+  public cost(): EnvironmentCost {
+    return {
+      composeMs: this.composeMs,
+      textureBytes: this.bytes + this.motion.textureBytes(),
+      tilesBaked: this.tilesBaked,
+      firstViewMs: this.firstViewMs,
+      loadFrameMs: this.loadFrameMs,
+    };
   }
 
   /**
@@ -179,6 +226,7 @@ export class EnvironmentLayer {
     seconds: number,
     reducedMotion: boolean,
   ): void {
+    const started = performance.now();
     this.frame += 1;
     const scale = bakeScale(zoom, ratio);
     const finest = detailAt(zoom);
@@ -187,46 +235,60 @@ export class EnvironmentLayer {
       this.scale = scale;
       this.finest = finest;
     }
-    const near: Box = {
-      left: view.left - VIEW_MARGIN,
-      top: view.top - VIEW_MARGIN,
-      right: view.right + VIEW_MARGIN,
-      bottom: view.bottom + VIEW_MARGIN,
-    };
-    const wanted = tilesOver(near);
-    const started = performance.now();
+    const left = Math.floor((view.left - VIEW_MARGIN) / TILE);
+    const top = Math.floor((view.top - VIEW_MARGIN) / TILE);
+    const right = view.right + VIEW_MARGIN;
+    const bottom = view.bottom + VIEW_MARGIN;
+    let wanted = 0;
     let pending = false;
-    for (const index of this.planes) {
-      for (const { tx, ty } of wanted) {
-        if (!index.reaches(tx, ty)) {
-          continue;
+    for (let place = 0; place < this.planes.length; place += 1) {
+      const index = this.planes[place];
+      if (index === undefined) {
+        continue;
+      }
+      for (let ty = top; ty * TILE < bottom; ty += 1) {
+        for (let tx = left; tx * TILE < right; tx += 1) {
+          wanted += 1;
+          if (!index.reaches(tx, ty)) {
+            continue;
+          }
+          const key = place * TILE_SPAN * TILE_SPAN + tileKey(tx, ty);
+          const baked = this.tiles.get(key);
+          if (baked !== undefined) {
+            baked.seen = this.frame;
+            continue;
+          }
+          if (performance.now() - started > this.budget) {
+            pending = true;
+            continue;
+          }
+          this.tiles.set(key, this.bake(index, tx, ty));
         }
-        const key = `${index.plane.key}:${tileKey(tx, ty)}`;
-        const baked = this.tiles.get(key);
-        if (baked !== undefined) {
-          baked.seen = this.frame;
-          continue;
-        }
-        if (performance.now() - started > this.budget) {
-          pending = true;
-          continue;
-        }
-        this.tiles.set(key, { key, image: this.bake(index, tx, ty), seen: this.frame });
       }
     }
     this.pending = pending;
     for (const tile of this.tiles.values()) {
       tile.image.setVisible(tile.seen === this.frame);
     }
-    if (this.tiles.size > KEPT_TILES + wanted.length * this.planes.length) {
-      const old = [...this.tiles.values()]
-        .filter(({ seen }) => seen !== this.frame)
-        .sort((a, b) => a.seen - b.seen)
+    if (this.tiles.size > KEPT_TILES + wanted) {
+      const old = [...this.tiles.entries()]
+        .filter(([, { seen }]) => seen !== this.frame)
+        .sort(([, a], [, b]) => a.seen - b.seen)
         .slice(0, this.tiles.size - KEPT_TILES);
-      const gone = new Set(old.map(({ key }) => key));
+      const gone = new Set(old.map(([key]) => key));
       this.dropTiles((key) => gone.has(key));
     }
     this.motion.update(view, scale, finest, seconds, reducedMotion);
+    if (this.firstViewMs === undefined) {
+      const now = performance.now();
+      this.loadFrameMs = Math.max(
+        this.loadFrameMs,
+        now - started + (this.frame === 1 ? this.composeMs : 0),
+      );
+      if (!pending) {
+        this.firstViewMs = now - this.loadedAt;
+      }
+    }
   }
 
   public destroy(): void {
@@ -235,7 +297,7 @@ export class EnvironmentLayer {
     this.cells.clear();
   }
 
-  private dropTiles(which: (key: string) => boolean): void {
+  private dropTiles(which: (key: number) => boolean): void {
     for (const [key, tile] of this.tiles) {
       if (!which(key)) {
         continue;
@@ -243,6 +305,7 @@ export class EnvironmentLayer {
       const texture = tile.image.texture.key;
       tile.image.destroy();
       this.scene.textures.remove(texture);
+      this.bytes -= tile.bytes;
       this.tiles.delete(key);
     }
   }
@@ -268,7 +331,7 @@ export class EnvironmentLayer {
     return dealt;
   }
 
-  private bake(index: PlaneIndex, tx: number, ty: number): Phaser.GameObjects.Image {
+  private bake(index: PlaneIndex, tx: number, ty: number): BakedTile {
     const scale = this.scale;
     const size = TILE * scale + OVERLAP_PX;
     const box: Box = {
@@ -277,8 +340,8 @@ export class EnvironmentLayer {
       right: tx * TILE + size / scale,
       bottom: ty * TILE + size / scale,
     };
-    const key = `env2-${String(this.textures)}`;
-    this.textures += 1;
+    const key = `env2-${String(texturesMade)}`;
+    texturesMade += 1;
     const texture = this.scene.textures.createCanvas(key, size, size);
     if (texture === null) {
       throw new Error("env2: could not create a tile's texture");
@@ -329,6 +392,9 @@ export class EnvironmentLayer {
     if (index.plane.light === "tint") {
       image.setTint(this.tint);
     }
-    return image;
+    const bytes = size * size * 4;
+    this.bytes += bytes;
+    this.tilesBaked += 1;
+    return { index, image, bytes, seen: this.frame };
   }
 }

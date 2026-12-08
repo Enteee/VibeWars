@@ -211,6 +211,7 @@ export async function createArenaViewport(
 
   const stats = frameTiming();
   if (stats !== undefined) {
+    stats.map = () => scene.mapCost();
     let stepped = 0;
     let rendering = 0;
     game.events.on(Phaser.Core.Events.PRE_STEP, () => {

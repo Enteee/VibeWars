@@ -19,6 +19,10 @@ import {
 const OVERSAMPLE = 1.5;
 /** Shown just over the plane an element stands on, so the plane's tiles, baked later, never cover it. */
 const OVER_PLANE = 0.001;
+/** World units past the view an element is shown ahead, so a walking camera shows anew only every so often. */
+const SHOWN_MARGIN = 96;
+/** Looks baked by every layer so far: the texture manager is the game's, not a layer's. */
+let texturesMade = 0;
 
 /** A moving element where the layer can find it. */
 interface Element {
@@ -34,6 +38,8 @@ interface Element {
 interface Baked {
   readonly key: string;
   readonly origin: Point;
+  /** Its texture's w × h × 4. */
+  readonly bytes: number;
 }
 
 /**
@@ -53,9 +59,9 @@ export class MotionLayer {
   private readonly baked = new Map<string, Baked | null>();
   private scale = 0;
   private finest: DetailLevel = "form";
-  private textures = 0;
+  private bytes = 0;
   private still = false;
-  /** The view last shown, and the elements in it that move. */
+  /** The box last shown, the view grown by `SHOWN_MARGIN`, and the elements in it that move. */
   private seen: Box | undefined;
   private animated: readonly Element[] = [];
 
@@ -95,9 +101,10 @@ export class MotionLayer {
       this.scale = scale;
       this.finest = finest;
     }
-    const moved = this.seen === undefined || !sameBox(this.seen, view);
-    if (moved) {
-      this.show(view);
+    // A view inside the box last shown shows nothing new: a walking
+    // camera's frame makes nothing (#4932).
+    if (this.seen === undefined || !holds(this.seen, view)) {
+      this.show(grownBox(view, SHOWN_MARGIN));
     }
     if (reducedMotion) {
       if (!this.still) {
@@ -120,6 +127,11 @@ export class MotionLayer {
 
   public destroy(): void {
     this.letGo();
+  }
+
+  /** The live textures of the looks baked, w × h × 4. */
+  public textureBytes(): number {
+    return this.bytes;
   }
 
   /**
@@ -241,8 +253,8 @@ export class MotionLayer {
       Math.ceil((reach.right - reach.left) * scale),
       Math.ceil((reach.bottom - reach.top) * scale),
     ];
-    const key = `env2-motion-${String(this.textures)}`;
-    this.textures += 1;
+    const key = `env2-motion-${String(texturesMade)}`;
+    texturesMade += 1;
     const texture = this.scene.textures.createCanvas(key, width * SWAY_FRAMES, height);
     if (texture === null) {
       throw new Error("env2: could not create a moving look's texture");
@@ -253,8 +265,11 @@ export class MotionLayer {
       texture.add(String(frame), 0, frame * width, 0, width, height);
     });
     texture.refresh();
+    const bytes = width * SWAY_FRAMES * height * 4;
+    this.bytes += bytes;
     const baked = {
       key,
+      bytes,
       origin: { x: (-reach.left * scale) / width, y: (-reach.top * scale) / height },
     };
     this.baked.set(look, baked);
@@ -270,6 +285,7 @@ export class MotionLayer {
     for (const look of this.baked.values()) {
       if (look !== null) {
         this.scene.textures.remove(look.key);
+        this.bytes -= look.bytes;
       }
     }
     this.baked.clear();
@@ -281,9 +297,12 @@ export class MotionLayer {
 /** A look's frame at rest. */
 const REST = (SWAY_FRAMES - 1) / 2;
 
+/** Each frame's name, made once rather than every frame. */
+const FRAME_NAMES = Array.from({ length: SWAY_FRAMES }, (_, frame) => String(frame));
+
 /** Shows `image` at its look's `frame`. */
 function pose(image: Phaser.GameObjects.Image, frame: number): void {
-  const name = String(frame);
+  const name = FRAME_NAMES[frame] ?? String(frame);
   if (image.frame.name !== name) {
     image.setFrame(name, false, false);
   }
@@ -294,5 +313,9 @@ const centreOf = (box: Box): Point => ({
   y: (box.top + box.bottom) / 2,
 });
 
-const sameBox = (a: Box, b: Box): boolean =>
-  a.left === b.left && a.top === b.top && a.right === b.right && a.bottom === b.bottom;
+/** Whether `outer` holds all of `inner`. */
+const holds = (outer: Box, inner: Box): boolean =>
+  outer.left <= inner.left &&
+  outer.top <= inner.top &&
+  outer.right >= inner.right &&
+  outer.bottom >= inner.bottom;

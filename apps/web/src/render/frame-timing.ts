@@ -5,6 +5,17 @@
  * `window.__frameTiming`, then resets it to measure a window of its own.
  */
 
+import type { EnvironmentCost } from "./environment/environment-layer.js";
+
+/** What the drawn map's renderer costs (#4932), the legacy one's or Map 2.0's. */
+export interface MapCost {
+  readonly renderer: "legacy" | "env2";
+  /** Its map textures, w × h × 4: legacy's ground bake and decor sheets, or env2's tiles and moving looks. */
+  readonly textureBytes: number;
+  /** env2's own costs, once its layer is made. */
+  readonly env2: EnvironmentCost | undefined;
+}
+
 /** Times in ms, appended as they happen. */
 export interface FrameTiming {
   /** Per frame: the game's step, the match view's frame and `ArenaScene.update`. */
@@ -15,6 +26,8 @@ export interface FrameTiming {
   readonly snapshots: number[];
   /** Per host beat: one `host.advance` of a Hosted game, its ticks and sends (#3499). */
   readonly host: number[];
+  /** The latest viewport's map cost, read when asked: set by the viewport. */
+  map?: () => MapCost;
 }
 
 /** Whether the page asked to measure its frames: `?frametiming`. */
