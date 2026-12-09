@@ -3,8 +3,10 @@ import { describe, expect, it } from "vitest";
 import { paintBox } from "../../vector/display-list.js";
 import { seededRandom } from "../../vector/path.js";
 import { envLight } from "../lighting/light.js";
-import { nothingBuilt, place, within } from "./component.js";
+import { nothingBuilt, place, within, type Component } from "./component.js";
+import type { Biome } from "@vibewars/game-maps/schema";
 import {
+  cairnProp,
   cratesProp,
   puddleProp,
   rockProp,
@@ -25,12 +27,17 @@ const SUN = envLight({
 });
 
 /** `component` placed at the origin in `variant`, life size, by one seed. */
-function built(component: typeof cratesProp, variant: number, seed = "props") {
+function built(
+  component: Component<Biome>,
+  variant: number,
+  seed = "props",
+  biome: Biome = "snow",
+) {
   const out = nothingBuilt();
   place(
     out,
     component,
-    null,
+    biome,
     within(component, { x: 0, y: 0 }, { rotation: 0, scale: 1, variant }),
     seededRandom(seed),
     SUN,
@@ -46,6 +53,7 @@ describe("the props env2 draws (#4933)", () => {
     ["snowdrift", snowdriftProp],
     ["rock", rockProp],
     ["rubble-heap", rubbleHeapProp],
+    ["cairn", cairnProp],
   ])("%s is deterministic and draws into the floor plane only", (_, component) => {
     for (let variant = 0; variant < component.variants.length; variant += 1) {
       const [a, b] = [built(component, variant), built(component, variant)];
@@ -96,7 +104,7 @@ describe("the props env2 draws (#4933)", () => {
     place(
       sunless,
       cratesProp,
-      null,
+      "snow",
       within(cratesProp, { x: 0, y: 0 }, { rotation: 0, scale: 1, variant: 0 }),
       seededRandom("props"),
       LIGHT,
@@ -117,7 +125,7 @@ describe("the props env2 draws (#4933)", () => {
       place(
         nothingBuilt(),
         cratesProp,
-        null,
+        "snow",
         { at: { x: 0, y: 0 }, rotation: 30, scale: 1, variant: "one" },
         seededRandom("props"),
         LIGHT,

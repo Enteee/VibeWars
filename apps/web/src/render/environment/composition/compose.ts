@@ -140,6 +140,11 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     return list;
   };
   const wallPaints = new Map<number, Placed[]>();
+  const wallsOf = (layer: number): Placed[] => {
+    const list = wallPaints.get(layer) ?? [];
+    wallPaints.set(layer, list);
+    return list;
+  };
   const stairPaints = new Map<number, Placed[]>();
 
   // The ground's base: its material over its outline, its openings cut out.
@@ -235,8 +240,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     yield;
   }
   for (const piece of scene.walls) {
-    const list = wallPaints.get(piece.layer) ?? [];
-    wallPaints.set(piece.layer, list);
+    const list = wallsOf(piece.layer);
     const built: Built = {
       floor:
         piece.layer === ground
@@ -265,7 +269,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       { ...nothingBuilt(), side: list },
       stairs,
       flight,
-      asIs(stairs),
+      { ...asIs(stairs), variant: flight.look === "ladder" ? "ladder" : "stairs" },
       composeRandom(scene, `stair:${flight.id}`),
       scene.light,
     );
@@ -283,11 +287,16 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     }
     const list =
       prop.layer === ground ? floorOf(ground) : (deckTops.get(prop.layer) ?? floorOf(prop.layer));
-    const built = onFloor(list);
+    // Growth on a wall draws up the wall's seen face: into its layer's wall plane (#5051).
+    const built: Built = {
+      ...nothingBuilt(),
+      floor: list,
+      side: component.layers.includes("side") ? wallsOf(prop.layer) : [],
+    };
     place(
       built,
       component,
-      null,
+      scene.biome,
       within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
       composeRandom(scene, `decor:${prop.id}`),
       scene.light,

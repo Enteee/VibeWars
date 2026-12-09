@@ -288,7 +288,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     pattern: "patches",
     base: BIOME_TONES.wilds.ground,
     secondary: [BIOME_TONES.wilds.ground, 0x41462e, 0x363a27],
-    highlight: 0x484d33,
+    highlight: 0x42472f,
     shadow: 0x2f3322,
     seam: 0x2f3322,
     face: 0x2f3322,

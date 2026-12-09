@@ -22,6 +22,7 @@ import {
   LAYER_ORDER,
   UPRIGHT,
   type Built,
+  type Component,
   type ComponentDefinition,
 } from "./component.js";
 import type { MaterialId } from "../materials/library.js";
@@ -113,7 +114,7 @@ describe("place", () => {
     const random = seededRandom("within");
     for (let i = 0; i < 200; i += 1) {
       const asked = { rotation: random() * 360, scale: random() * 3, variant: i };
-      for (const each of [component, fernProp]) {
+      for (const each of [component, fernProp] as Component<unknown>[]) {
         const transform = within(each, { x: 0, y: 0 }, asked);
         expect(transform.rotation).toBeGreaterThanOrEqual(each.rotation.min);
         expect(transform.rotation).toBeLessThanOrEqual(each.rotation.max);

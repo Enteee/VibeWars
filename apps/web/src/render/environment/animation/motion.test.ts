@@ -140,7 +140,14 @@ describe("moving art", () => {
   it("keeps what sways out of the static planes", () => {
     for (const component of [fernProp, reedsProp]) {
       const built = nothingBuilt();
-      place(built, component, null, asIs(component, { x: 40, y: 60 }), seededRandom("sway"), LIGHT);
+      place(
+        built,
+        component,
+        "wilds",
+        asIs(component, { x: 40, y: 60 }),
+        seededRandom("sway"),
+        LIGHT,
+      );
       expect(built.floor).toEqual([]);
       expect(built.moving).toHaveLength(1);
       expect(built.moving[0]?.pivot).toEqual({ x: 40, y: 60 });
@@ -166,7 +173,7 @@ describe("moving art", () => {
       place(
         built,
         fernProp,
-        null,
+        "wilds",
         asIs(fernProp, { x: i * 10, y: 0 }),
         seededRandom(`f${String(i)}`),
         LIGHT,

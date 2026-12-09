@@ -32,7 +32,9 @@ import {
   type Component,
   type Motion,
 } from "./component.js";
+import type { Biome } from "@vibewars/game-maps/schema";
 import { MATERIALS, SHARED } from "../materials/library.js";
+import type { Material } from "../materials/material.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
 import {
   awayFromLight,
@@ -48,6 +50,8 @@ const TIMBER = MATERIALS["log-timber"];
 const SNOW = MATERIALS["packed-snow"];
 const GRANITE = MATERIALS["frost-granite"];
 const MASONRY = MATERIALS["frosted-deck-stone"];
+/** The wilds' stone, what a mossy rock or a cairn is piled of (#5051). */
+const WILD_STONE = MATERIALS["mossy-wall-stone"];
 const INK_WIDTH = 1.4;
 const INK_ALPHA = 0.85;
 
@@ -61,6 +65,8 @@ const PUDDLE_RX = 16;
 const PUDDLE_RY = 9;
 const SNOWDRIFT_RADIUS = 50;
 const ROCK_RADIUS = 30;
+/** Half a cairn's width at scale one, legacy's (decor-art.ts). */
+const CAIRN_RADIUS = 22;
 const RUBBLE_RADIUS = 14;
 
 /** A tree's crown sways slow and little, from the near camera in (#4931). */
@@ -535,12 +541,36 @@ export function snowdrift(out: Placed[], variant: string, random: Random, light:
 }
 
 /**
- * One boulder of frost-split granite `size` across at `foot`: its shadow
- * thrown by the sun and a contact shadow under it, a lumpy inked body in
- * the shade tone, a lit face toward the light, a crack, and a cap of snow
- * on top, which is what marks it as this map's rock.
+ * What a biome's stones are made of and what grows or lies on them: the
+ * snow's frost-split granite under a cap of snow; every other biome's the
+ * wilds' mossy stone under a cap of moss (#5051), until a dry biome places
+ * a rock and earns its own.
  */
-function boulder(out: Placed[], foot: Point, size: number, random: Random, light: EnvLight): void {
+interface StoneLook {
+  readonly stone: Material;
+  readonly cap: number;
+  readonly capAlpha: number;
+}
+
+const stoneLook = (biome: Biome): StoneLook =>
+  biome === "snow"
+    ? { stone: GRANITE, cap: SNOW.base, capAlpha: 0.9 }
+    : { stone: WILD_STONE, cap: SHARED.moss, capAlpha: 0.85 };
+
+/**
+ * One boulder `size` across at `foot`: its shadow thrown by the sun and a
+ * contact shadow under it, a lumpy inked body in the shade tone, a lit
+ * face toward the light, a crack, and the biome's cap on top, snow or
+ * moss, which is what marks it as a rock of this map and not a pebble.
+ */
+function boulder(
+  out: Placed[],
+  foot: Point,
+  size: number,
+  random: Random,
+  light: EnvLight,
+  { stone, cap, capAlpha }: StoneLook,
+): void {
   const height = size * 0.9;
   const thrown = sunThrow(light, height);
   put(
@@ -555,14 +585,14 @@ function boulder(out: Placed[], foot: Point, size: number, random: Random, light
   const middle = { x: foot.x, y: foot.y - height * 0.45 };
   const body = blobPath(middle, size, size * 0.5 + height * 0.45, random, 9, 0.2);
   put(out, stroke(body, SHARED.ink, INK_WIDTH, INK_ALPHA));
-  put(out, fill(body, facedTone(GRANITE.base, GRANITE, -0.5)));
+  put(out, fill(body, facedTone(stone.base, stone, -0.5)));
   const lit = {
     x: foot.x + light.toLight.x * size * 0.35,
     y: foot.y - height * 0.55 + light.toLight.y * size * 0.2,
   };
   put(
     out,
-    fill(blobPath(lit, size * 0.6, size * 0.45, random, 8, 0.25), lighter(GRANITE.base, 0.2), 0.9),
+    fill(blobPath(lit, size * 0.6, size * 0.45, random, 8, 0.25), lighter(stone.base, 0.2), 0.9),
     "detail",
   );
   const from = { x: foot.x + between(random, -0.3, 0.3) * size, y: foot.y - height * 0.2 };
@@ -571,17 +601,24 @@ function boulder(out: Placed[], foot: Point, size: number, random: Random, light
     .line(from.x + size * 0.15, from.y - height * 0.35)
     .line(from.x + size * 0.05, from.y - height * 0.6)
     .done();
-  put(out, stroke(crack, darker(GRANITE.base, 0.45), 0.9, 0.8), "fine");
+  put(out, stroke(crack, darker(stone.base, 0.45), 0.9, 0.8), "fine");
   const top = { x: foot.x - size * 0.05, y: foot.y - height - size * 0.22 };
-  put(out, fill(blobPath(top, size * 0.55, size * 0.2, random, 8, 0.3), SNOW.base, 0.9), "detail");
+  put(out, fill(blobPath(top, size * 0.55, size * 0.2, random, 8, 0.3), cap, capAlpha), "detail");
 }
 
 /**
- * Rocks: one boulder or a group, the largest in front, each with a snow
- * cap. The feet are legacy's (decor-art.ts), so the map's scales place the
- * same footprint. Variants: how many.
+ * Rocks: one boulder or a group, the largest in front, each capped as its
+ * biome caps stone. The feet are legacy's (decor-art.ts), so the map's
+ * scales place the same footprint. Variants: how many.
  */
-export function rocks(out: Placed[], variant: string, random: Random, light: EnvLight): void {
+export function rocks(
+  out: Placed[],
+  variant: string,
+  random: Random,
+  light: EnvLight,
+  biome: Biome,
+): void {
+  const look = stoneLook(biome);
   const r = ROCK_RADIUS;
   const count = variant === "one" ? 1 : variant === "pair" ? 2 : 4;
   const stones = [
@@ -594,8 +631,125 @@ export function rocks(out: Placed[], variant: string, random: Random, light: Env
     .map(({ dx, dy, size }) => ({ foot: { x: dx * r, y: dy * r * 0.5 }, size: size * r }))
     .sort((a, b) => a.foot.y - b.foot.y);
   for (const { foot, size } of stones) {
-    boulder(out, foot, size, random, light);
+    boulder(out, foot, size, random, light, look);
   }
+}
+
+/**
+ * A cairn (#5051, legacy's #4020): three to five flat stones stacked, each
+ * smaller than the one under it and a little off its centre. The sun's
+ * throw and a contact shadow under the pile; each stone a banded side in
+ * the shade tone under an inked cap lit toward the light; the biome's cap,
+ * moss or snow, on the top stone and gathered in the bottom one's lee. Low,
+ * grey and unlit, it has none of a capture point's rings or glow. The foot
+ * is legacy's (CAIRN_RADIUS), so the map's scales place the same pile.
+ * Variants: how many stones.
+ */
+function cairn(
+  out: Placed[],
+  variant: string,
+  random: Random,
+  light: EnvLight,
+  biome: Biome,
+): void {
+  const { stone, cap, capAlpha } = stoneLook(biome);
+  const r = CAIRN_RADIUS;
+  const count = variant === "three" ? 3 : variant === "four" ? 4 : 5;
+  const stones = Array.from({ length: count }, (_, k) => {
+    const size = r * (1 - k * 0.2);
+    return { size, thick: size * 0.38, ry: size * 0.42, off: between(random, -0.15, 0.15) * size };
+  });
+  const height = stones.reduce((sum, { thick }) => sum + thick, 0);
+  const thrown = sunThrow(light, height);
+  put(
+    out,
+    fill(ellipsePath(thrown.dx * 0.5, thrown.dy * 0.5, r * 1.05, r * 0.5), SHARED.shadow, 0.2),
+  );
+  contactShadow(out, ORIGIN, r * 1.1, r * 0.5, height, light);
+  const side = facedTone(stone.base, stone, -0.5);
+  const lee = awayFromLight(light, r * 0.75);
+  let lift = 0;
+  stones.forEach(({ size, thick, ry, off }, k) => {
+    const foot = { x: off, y: -lift };
+    const top = foot.y - thick;
+    // The side: the foot's ellipse and the band up to the cap, its lower half a shade darker.
+    put(out, fill(ellipsePath(foot.x, foot.y, size, ry), side));
+    put(
+      out,
+      fill(
+        polygonPath([
+          { x: foot.x - size, y: foot.y },
+          { x: foot.x - size, y: top },
+          { x: foot.x + size, y: top },
+          { x: foot.x + size, y: foot.y },
+        ]),
+        side,
+      ),
+    );
+    put(
+      out,
+      fill(
+        polygonPath([
+          { x: foot.x - size, y: foot.y - thick * 0.45 },
+          { x: foot.x + size, y: foot.y - thick * 0.45 },
+          { x: foot.x + size, y: foot.y },
+          { x: foot.x - size, y: foot.y },
+        ]),
+        darker(side, 0.2),
+        0.6,
+      ),
+      "detail",
+    );
+    put(out, stroke(ellipsePath(foot.x, foot.y, size, ry), SHARED.ink, INK_WIDTH * 0.7, 0.45));
+    // The cap, inked, and its lit facet toward the light.
+    const capPath = ellipsePath(foot.x, top, size, ry);
+    put(out, stroke(capPath, SHARED.ink, INK_WIDTH, INK_ALPHA));
+    put(out, fill(capPath, stone.base));
+    put(
+      out,
+      fill(
+        ellipsePath(
+          foot.x + light.toLight.x * size * 0.3,
+          top + light.toLight.y * ry * 0.3,
+          size * 0.55,
+          ry * 0.5,
+        ),
+        lighter(stone.base, 0.2),
+        0.9,
+      ),
+      "detail",
+    );
+    if (k === 0) {
+      put(
+        out,
+        fill(
+          blobPath({ x: lee.dx, y: lee.dy * 0.5 }, r * 0.4, r * 0.18, random, 7, 0.35),
+          cap,
+          capAlpha,
+        ),
+        "detail",
+      );
+    }
+    if (k === count - 1) {
+      put(
+        out,
+        fill(
+          blobPath(
+            { x: foot.x - size * 0.1, y: top - ry * 0.1 },
+            size * 0.6,
+            ry * 0.5,
+            random,
+            7,
+            0.3,
+          ),
+          cap,
+          capAlpha,
+        ),
+        "detail",
+      );
+    }
+    lift += thick;
+  });
 }
 
 /**
@@ -652,7 +806,7 @@ export function rubbleHeap(out: Placed[], variant: string, random: Random, light
 
 // The components.
 
-export const cratesProp: Component<null> = defineComponent<null>({
+export const cratesProp: Component<Biome> = defineComponent<Biome>({
   id: "crates",
   category: "details",
   material: "log-timber",
@@ -667,7 +821,7 @@ export const cratesProp: Component<null> = defineComponent<null>({
   },
 });
 
-export const treeProp: Component<null> = defineComponent<null>({
+export const treeProp: Component<Biome> = defineComponent<Biome>({
   id: "tree",
   category: "nature",
   material: null,
@@ -682,7 +836,7 @@ export const treeProp: Component<null> = defineComponent<null>({
   },
 });
 
-export const snowdriftProp: Component<null> = defineComponent<null>({
+export const snowdriftProp: Component<Biome> = defineComponent<Biome>({
   id: "snowdrift",
   category: "details",
   material: "packed-snow",
@@ -697,22 +851,39 @@ export const snowdriftProp: Component<null> = defineComponent<null>({
   },
 });
 
-export const rockProp: Component<null> = defineComponent<null>({
+/** A rock: the biome's stone (`stoneLook`), so no one material. */
+export const rockProp: Component<Biome> = defineComponent<Biome>({
   id: "rock",
   category: "details",
-  material: "frost-granite",
+  material: null,
   origin: ORIGIN,
   dimensions: { width: ROCK_RADIUS * 2.4, height: ROCK_RADIUS * 1.4 },
   variants: ["one", "pair", "cluster"],
   rotation: UPRIGHT,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
-  build: (built, _spec, variant, random, light) => {
-    rocks(built.floor, variant, random, light);
+  build: (built, biome, variant, random, light) => {
+    rocks(built.floor, variant, random, light, biome);
   },
 });
 
-export const rubbleHeapProp: Component<null> = defineComponent<null>({
+/** A cairn: stacked stones of the biome's rock (`stoneLook`). */
+export const cairnProp: Component<Biome> = defineComponent<Biome>({
+  id: "cairn",
+  category: "details",
+  material: null,
+  origin: ORIGIN,
+  dimensions: { width: CAIRN_RADIUS * 2.2, height: CAIRN_RADIUS * 1.2 },
+  variants: ["three", "four", "five"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, biome, variant, random, light) => {
+    cairn(built.floor, variant, random, light, biome);
+  },
+});
+
+export const rubbleHeapProp: Component<Biome> = defineComponent<Biome>({
   id: "rubble-heap",
   category: "details",
   material: "frosted-deck-stone",
@@ -727,7 +898,7 @@ export const rubbleHeapProp: Component<null> = defineComponent<null>({
   },
 });
 
-export const puddleProp: Component<null> = defineComponent<null>({
+export const puddleProp: Component<Biome> = defineComponent<Biome>({
   id: "puddle",
   category: "details",
   material: null,
