@@ -51,6 +51,7 @@ import { interpretMap } from "../render/environment/composition/map-interpretati
 import { liftAt } from "../render/layer-surfaces.js";
 import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
 import { HOOK_DEFINITIONS } from "../render/character/registry.js";
+import { rendererOf } from "../render/environment/env2-maps.js";
 import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 import {
@@ -461,14 +462,13 @@ const FRAME_MARGIN = 0.9;
  * objective within the closest camera's view, or played to the search's
  * end or the match's. Then it is played to `FIGHT_LEAD_TICKS` short of that tick at
  * once, a tick a frame up to it, where it stops: the same seed draws the
- * same frame. Without, nobody is on it. `renderer` draws the map: today's,
- * or Map Rendering 2.0's (#4925).
+ * same frame. Without, nobody is on it. The map is drawn by the renderer
+ * the game draws it with, or the one `?renderer=` forces (#4925, #4933).
  */
 export async function showMapShot(
   parent: HTMLElement,
   mapId: string,
   fightTick: number | undefined,
-  renderer: "legacy" | "env2",
 ): Promise<void> {
   const file = fileMap(mapId);
   const fight = fightTick !== undefined && file !== undefined;
@@ -481,7 +481,7 @@ export async function showMapShot(
     setup,
     fight,
   );
-  if (renderer === "env2") {
+  if (rendererOf(mapId) === "env2") {
     if (file === undefined) {
       throw new Error(`${seed}: no map ${mapId}`);
     }

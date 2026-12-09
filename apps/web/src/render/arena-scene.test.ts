@@ -22,8 +22,21 @@ vi.mock("phaser", () => ({
   },
 }));
 
+/** Each import of env2's chunk, and the maps it was asked for (#4933). */
+const env2Chunk = vi.hoisted(() => ({ imports: 0, maps: [] as string[] }));
+vi.mock("./environment/env2.js", () => {
+  env2Chunk.imports += 1;
+  return {
+    mapEnvironment2: (mapId: string) => {
+      env2Chunk.maps.push(mapId);
+      return { decor: new Set(), mapId };
+    },
+  };
+});
+
 const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall } =
   await import("./arena-scene.js");
+const { forceRenderer, rendererOf } = await import("./environment/env2-maps.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
 const { mapStructure } = await import("../net/maps.js");
@@ -886,19 +899,86 @@ describe("the cape layer (#4312)", () => {
   });
 });
 
-describe("ArenaScene env2 per map (#4932)", () => {
-  it("draws a map env2 has no material for with legacy, not the previous map's env2", async () => {
-    const { drawMapsWith } = await import("./arena-scene.js");
-    const env2 = { decor: new Set() };
-    drawMapsWith((mapId) => (mapId === "jungle-ruins" ? (env2 as never) : undefined));
-    const scene = new ArenaScene() as unknown as {
-      env2: unknown;
+describe("ArenaScene env2 per map (#4932, #4933)", () => {
+  const loading = () =>
+    new ArenaScene() as unknown as {
+      env2: { mapId: string } | undefined;
+      environment: { viewBaked(): boolean } | undefined;
       loadGround(request: { mapId: string; zones: [] }): Promise<number>;
+      mapInView(): boolean;
+      mapShown(): boolean;
+      showMapUnbaked(): void;
+      setEnvironment(env2: undefined): void;
     };
-    // The worker's bake is not this test's: only what is set before it.
-    void scene.loadGround({ mapId: "jungle-ruins", zones: [] }).catch(() => undefined);
-    expect(scene.env2).toBe(env2);
-    void scene.loadGround({ mapId: "sandstone-steps", zones: [] }).catch(() => undefined);
+  /** Loads map `mapId`: the worker's floor bake is not these tests', only the renderer it takes. */
+  const load = async (scene: ReturnType<typeof loading>, mapId: string): Promise<void> => {
+    await scene.loadGround({ mapId, zones: [] }).catch(() => undefined);
+  };
+
+  it("draws a map in ENV2_MAPS with env2, and loads env2's chunk for no other", async () => {
+    const scene = loading();
+    await load(scene, "sandstone-steps");
     expect(scene.env2).toBeUndefined();
+    expect(env2Chunk.imports).toBe(0);
+    await load(scene, "jungle-ruins");
+    // Its chunk loads while the floor bakes, which here fails at once.
+    await vi.waitFor(() => {
+      expect(scene.env2?.mapId).toBe("jungle-ruins");
+    });
+    expect(env2Chunk.imports).toBe(1);
+    // Not the previous map's env2, even before the next map's floor is in.
+    void load(scene, "sandstone-steps");
+    expect(scene.env2).toBeUndefined();
+  });
+
+  it("draws any map with the renderer ?renderer= forces", async () => {
+    try {
+      forceRenderer("legacy");
+      expect(rendererOf("jungle-ruins")).toBe("legacy");
+      const scene = loading();
+      await load(scene, "jungle-ruins");
+      expect(scene.env2).toBeUndefined();
+      forceRenderer("env2");
+      expect(rendererOf("sandstone-steps")).toBe("env2");
+      env2Chunk.maps.length = 0;
+      await load(scene, "sandstone-steps");
+      await vi.waitFor(() => {
+        expect(scene.env2?.mapId).toBe("sandstone-steps");
+      });
+      expect(env2Chunk.maps).toEqual(["sandstone-steps"]);
+    } finally {
+      forceRenderer(undefined);
+    }
+  });
+
+  it("has a map in view at once on legacy, on env2 once its first view is baked", () => {
+    const scene = loading();
+    expect(scene.mapInView()).toBe(true);
+    let baked = false;
+    Object.assign(scene, {
+      env2: { mapId: "jungle-ruins" },
+      environment: { viewBaked: () => baked },
+    });
+    expect(scene.mapInView()).toBe(false);
+    baked = true;
+    expect(scene.mapInView()).toBe(true);
+  });
+
+  it("shows an env2 map unbaked once the countdown runs, until the next map", () => {
+    const scene = loading();
+    const unbaked = () => {
+      Object.assign(scene, {
+        env2: { mapId: "jungle-ruins" },
+        environment: { viewBaked: () => false, destroy: () => undefined },
+      });
+    };
+    unbaked();
+    expect(scene.mapShown()).toBe(false);
+    scene.showMapUnbaked();
+    expect(scene.mapInView()).toBe(false);
+    expect(scene.mapShown()).toBe(true);
+    scene.setEnvironment(undefined);
+    unbaked();
+    expect(scene.mapShown()).toBe(false);
   });
 });
