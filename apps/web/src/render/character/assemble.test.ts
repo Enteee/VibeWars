@@ -365,7 +365,7 @@ describe("the Dervish's poses (#4999)", () => {
   };
   const onScreen = (p: WorldPoint, view: string): Point => project(turned(p, heading(view)));
 
-  it("has every stacker pose by name, lying and the attack: the stacker pose is the pose", () => {
+  it("has every stacker pose by name, lying and the attack pair: the stacker pose is the pose", () => {
     expect(DERVISH_POC.poses.map((p) => p.id)).toEqual([
       ...STACK_POSES,
       "lying",
