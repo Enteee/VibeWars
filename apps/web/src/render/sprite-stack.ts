@@ -13,12 +13,7 @@ import {
   spikesSlices,
   wrapSkirtRadii,
 } from "./outfits-necromancer-mesmer-assassin.js";
-import {
-  headdressSlices,
-  spearsSlices,
-  tabardSlices,
-  turbanSlices,
-} from "./outfits-ritualist-paragon-dervish.js";
+import { headdressSlices, spearsSlices, tabardSlices } from "./outfits-ritualist-paragon.js";
 import {
   PROFESSION_OUTFITS,
   WARRIOR_OUTFIT,
@@ -521,9 +516,6 @@ function headSlices({ push, motion }: Figure, kind: HeadKind): void {
       return;
     case "hat":
       hatSlices(push, cx);
-      return;
-    case "turban":
-      turbanSlices(push, cx);
       return;
     case "headdress":
       headdressSlices(push, cx);

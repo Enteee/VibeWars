@@ -8,6 +8,8 @@
  * camera (`../camera.ts`) sees it in each direction at rest. A pose
  * moves anchors and transforms components; the geometry never changes.
  */
+import type { WeaponId } from "@vibewars/game-core";
+
 import type { WorldPoint } from "../camera.js";
 import type { CapeState } from "../sprite-stack.js";
 import type { PathCommand } from "../vector/path.js";
@@ -89,6 +91,12 @@ export interface CharacterComponent {
   readonly transform?: Transform;
   /** A round component: only its front (heading 0) geometry is authored, every other heading derived (`revolve.ts`). */
   readonly revolve?: Revolve;
+  /**
+   * In the `main-weapon` slot, the weapon it is (#4919): the figure bakes
+   * it only for a body holding that weapon and no off-hand. Any other
+   * weapon draws apart from the figure, as a held item.
+   */
+  readonly weapon?: WeaponId;
 }
 
 export interface CharacterPoseDefinition {
@@ -246,6 +254,9 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
 
   for (const c of components) {
     const where = `component "${c.id}"`;
+    if ((c.slot === "main-weapon") !== (c.weapon !== undefined)) {
+      fail(`${where} names a weapon only in the main-weapon slot, and must there`);
+    }
     if (c.anchor !== undefined) {
       const anchor = c.transform?.mirror === true ? mirrorAnchor(c.anchor) : c.anchor;
       if (!anchors.has(anchor)) fail(`${where} names unknown anchor "${anchor}"`);

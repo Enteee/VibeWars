@@ -15,7 +15,7 @@ import {
   type CharacterPoseDefinition,
   type GeometryShape,
 } from "./definition.js";
-import { DERVISH_MEASURE, DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
+import { DERVISH_MEASURE, DERVISH, DERVISH_POSES, DERVISH_VIEWS } from "./definitions/dervish.js";
 import { flatten } from "./revolve.js";
 import { inDirection, placePath } from "./transform.js";
 
@@ -75,7 +75,7 @@ function figure(
       { id: "front", heading: 0 },
       { id: "side", heading: 90 },
     ],
-    palette: DERVISH_POC.palette,
+    palette: DERVISH.palette,
     ...extra,
   });
 }
@@ -187,15 +187,15 @@ describe("assemble", () => {
   });
 
   it("is deterministic: the same definition, view and pose give the same list", () => {
-    for (const view of POC_VIEWS) {
-      for (const pose of POC_POSES) {
-        expect(assemble(DERVISH_POC, view, pose)).toEqual(assemble(DERVISH_POC, view, pose));
+    for (const view of DERVISH_VIEWS) {
+      for (const pose of DERVISH_POSES) {
+        expect(assemble(DERVISH, view, pose)).toEqual(assemble(DERVISH, view, pose));
       }
     }
   });
 
   it("swaps one component without touching any other: the Dervish in a turban", () => {
-    const hood = DERVISH_POC.components.find((c) => c.id === "hood");
+    const hood = DERVISH.components.find((c) => c.id === "hood");
     expect(hood).toBeDefined();
     const wrap = (z: number, r: number): GeometryShape => ({
       id: `wrap-${String(z)}`,
@@ -207,7 +207,7 @@ describe("assemble", () => {
       id: "turban",
       slot: "hood",
       geometry: Object.fromEntries(
-        POC_VIEWS.map((view) => [view, [wrap(1.8, 0.42), wrap(1.95, 0.38), wrap(2.1, 0.3)]]),
+        DERVISH_VIEWS.map((view) => [view, [wrap(1.8, 0.42), wrap(1.95, 0.38), wrap(2.1, 0.3)]]),
       ),
       material: hood?.material ?? "",
       anchor: "neck",
@@ -216,19 +216,19 @@ describe("assemble", () => {
     };
     // The turban wears the hood's pose: the head moves as it did.
     const variant = defineCharacter({
-      ...DERVISH_POC,
+      ...DERVISH,
       id: "dervish-turban",
-      components: DERVISH_POC.components.map((c) => (c.id === "hood" ? turban : c)),
-      poses: DERVISH_POC.poses.map((p) => ({
+      components: DERVISH.components.map((c) => (c.id === "hood" ? turban : c)),
+      poses: DERVISH.poses.map((p) => ({
         ...p,
         transforms: Object.fromEntries(
           Object.entries(p.transforms ?? {}).map(([id, t]) => [id === "hood" ? "turban" : id, t]),
         ),
       })),
     });
-    for (const view of POC_VIEWS) {
-      for (const pose of POC_POSES) {
-        const before = assemble(DERVISH_POC, view, pose);
+    for (const view of DERVISH_VIEWS) {
+      for (const pose of DERVISH_POSES) {
+        const before = assemble(DERVISH, view, pose);
         const after = assemble(variant, view, pose);
         expect(after.filter((g) => g.id !== "turban")).toEqual(
           before.filter((g) => g.id !== "hood"),
@@ -346,16 +346,16 @@ describe("defineCharacter", () => {
 
 describe("the Dervish's poses (#4999)", () => {
   const pose = (id: string): CharacterPoseDefinition => {
-    const found = DERVISH_POC.poses.find((p) => p.id === id);
+    const found = DERVISH.poses.find((p) => p.id === id);
     if (found === undefined) throw new Error(`no pose "${id}"`);
     return found;
   };
   const heading = (view: string): number =>
-    DERVISH_POC.directions.find((d) => d.id === view)?.heading ?? NaN;
+    DERVISH.directions.find((d) => d.id === view)?.heading ?? NaN;
   /** Every anchor of the body in a pose and direction, in the body's frame. */
   const body = (id: string, view: string): ReadonlyMap<AnchorId, WorldPoint> =>
     posedAnchors(
-      DERVISH_POC.attachments,
+      DERVISH.attachments,
       pose(id).directionalAnchors?.[view] ?? pose(id).anchors ?? {},
     );
   const anchor = (id: string, at: AnchorId, view: string): WorldPoint => {
@@ -366,23 +366,23 @@ describe("the Dervish's poses (#4999)", () => {
   const onScreen = (p: WorldPoint, view: string): Point => project(turned(p, heading(view)));
 
   it("has every stacker pose by name, lying and the attack pair: the stacker pose is the pose", () => {
-    expect(DERVISH_POC.poses.map((p) => p.id)).toEqual([
+    expect(DERVISH.poses.map((p) => p.id)).toEqual([
       ...STACK_POSES,
       "lying",
       "attack-a",
       "attack-b",
     ]);
-    expect(POC_POSES).toEqual([...STACK_POSES, "lying", "attack-a", "attack-b"]);
+    expect(DERVISH_POSES).toEqual([...STACK_POSES, "lying", "attack-a", "attack-b"]);
   });
 
   it("moves parts, not drawings: only the cast's light shows in one pose alone", () => {
-    const swapped = DERVISH_POC.components.filter((c) => c.visibility?.poses !== undefined);
+    const swapped = DERVISH.components.filter((c) => c.visibility?.poses !== undefined);
     expect(swapped.map((c) => c.id)).toEqual(["cast-light"]);
   });
 
   it("holds the scythe's grip at the hand in every pose and direction", () => {
-    for (const id of POC_POSES) {
-      for (const view of POC_VIEWS) {
+    for (const id of DERVISH_POSES) {
+      for (const view of DERVISH_VIEWS) {
         const grip = onScreen(anchor(id, "weapon-grip", view), view);
         const hand = onScreen(anchor(id, "hand-r", view), view);
         expect(grip.x, `${id} ${view}`).toBeCloseTo(hand.x, 9);
@@ -396,8 +396,8 @@ describe("the Dervish's poses (#4999)", () => {
       ["arm-r", "shoulder-r", "hand-r"],
       ["arm-l", "shoulder-l", "hand-l"],
     ] as const) {
-      for (const id of POC_POSES) {
-        for (const view of POC_VIEWS) {
+      for (const id of DERVISH_POSES) {
+        for (const view of DERVISH_VIEWS) {
           // At rest, as the pose draws it.
           const drawn = pose(id).drawnAs ?? view;
           const pivot = onScreen(anchor("stand", shoulder, view), drawn);
@@ -431,16 +431,16 @@ describe("the Dervish's poses (#4999)", () => {
 
   it("passes nearly upright, but not as it stands; breathes within a pixel at game size", () => {
     const outline = (view: string, id: string): string =>
-      JSON.stringify(assemble(DERVISH_POC, view, id));
+      JSON.stringify(assemble(DERVISH, view, id));
     // The stacker's figures are 14 px a radius in a match (`STACK_BAKE_RADIUS`).
     const pixel = 1 / 14;
-    for (const view of POC_VIEWS) {
+    for (const view of DERVISH_VIEWS) {
       for (const id of ["pass-a", "pass-b", "breath-a", "breath-b"]) {
         expect(outline(view, id), `${id} ${view}`).not.toEqual(outline(view, "stand"));
       }
-      const still = assemble(DERVISH_POC, view, "stand");
+      const still = assemble(DERVISH, view, "stand");
       for (const id of ["breath-a", "breath-b"]) {
-        assemble(DERVISH_POC, view, id).forEach((group, g) => {
+        assemble(DERVISH, view, id).forEach((group, g) => {
           const was = still[g];
           expect(group.id).toBe(was?.id);
           group.shapes.forEach((shape, i) => {
@@ -457,11 +457,11 @@ describe("the Dervish's poses (#4999)", () => {
   });
 
   it("swings the cape a different way in every cape state, and only the cape", () => {
-    for (const view of POC_VIEWS) {
-      const hang = assemble(DERVISH_POC, view, "contact-a");
-      expect(assemble(DERVISH_POC, view, "contact-a", "hang")).toEqual(hang);
+    for (const view of DERVISH_VIEWS) {
+      const hang = assemble(DERVISH, view, "contact-a");
+      expect(assemble(DERVISH, view, "contact-a", "hang")).toEqual(hang);
       const capes = CAPE_STATES.map((state) => {
-        const groups = assemble(DERVISH_POC, view, "contact-a", state);
+        const groups = assemble(DERVISH, view, "contact-a", state);
         expect(
           groups.filter((g) => g.id !== "cape"),
           `${state} ${view}`,
@@ -473,10 +473,10 @@ describe("the Dervish's poses (#4999)", () => {
   });
 
   it("is deterministic in every cape state", () => {
-    for (const view of POC_VIEWS) {
+    for (const view of DERVISH_VIEWS) {
       for (const state of CAPE_STATES) {
-        expect(assemble(DERVISH_POC, view, "cast", state)).toEqual(
-          assemble(DERVISH_POC, view, "cast", state),
+        expect(assemble(DERVISH, view, "cast", state)).toEqual(
+          assemble(DERVISH, view, "cast", state),
         );
       }
     }
@@ -485,11 +485,11 @@ describe("the Dervish's poses (#4999)", () => {
 
 describe("the Dervish from behind (#5010)", () => {
   const { waistY, shoulderY } = DERVISH_MEASURE;
-  const neckZ = DERVISH_POC.attachments.find((a) => a.anchor === "neck")?.at.z ?? NaN;
+  const neckZ = DERVISH.attachments.find((a) => a.anchor === "neck")?.at.z ?? NaN;
 
   /** One shape of one component, assembled in a view and pose. */
   const drawn = (view: string, pose: string, component: string, id: string): Point[][] => {
-    const group = assemble(DERVISH_POC, view, pose).find((g) => g.id === component);
+    const group = assemble(DERVISH, view, pose).find((g) => g.id === component);
     const found = group?.shapes.find((s) => s.id === id);
     if (found === undefined) throw new Error(`no ${component}/${id} in ${view} ${pose}`);
     return flatten(found.path);
@@ -516,9 +516,9 @@ describe("the Dervish from behind (#5010)", () => {
   };
 
   it("hangs the hood's tail from behind and in profile only", () => {
-    for (const view of POC_VIEWS) {
-      const ids = assemble(DERVISH_POC, view, "stand").map((g) => g.id);
-      const heading = DERVISH_POC.directions.find((d) => d.id === view)?.heading ?? 0;
+    for (const view of DERVISH_VIEWS) {
+      const ids = assemble(DERVISH, view, "stand").map((g) => g.id);
+      const heading = DERVISH.directions.find((d) => d.id === view)?.heading ?? 0;
       expect(ids.includes("hood-tail"), view).toBe(heading >= 90);
     }
   });
@@ -553,7 +553,7 @@ describe("the Dervish from behind (#5010)", () => {
   });
 
   it("leaves the front cape hanging straight, the same in every front view", () => {
-    const front = DERVISH_POC.components.find((c) => c.id === "cape")?.geometry;
+    const front = DERVISH.components.find((c) => c.id === "cape")?.geometry;
     expect(front?.h022).toEqual(front?.h000);
     expect(front?.h045).toEqual(front?.h000);
     const cloak = flatten(front?.h000?.find((s) => s.id === "cloak")?.path ?? []);

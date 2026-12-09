@@ -235,6 +235,32 @@ describe("figureBody (#1250, #4032)", () => {
       }
     }
   });
+
+  it("draws a Dervish by its definition: its own scythe, no item apart, its cape worn or not (#4919)", () => {
+    const dervish: FigureWearing = { ...BARE, primary: "dervish" };
+    const paint = (body: StandingBody): string[] => {
+      const { context, fills } = recording();
+      paintFigure(silent, context, body, dervish, "stand", boxDecor(body), () => undefined);
+      return fills;
+    };
+    const armed = paint(figureBody({ weaponId: "scythe", offhandId: undefined }, undefined));
+    const bare = paint(figureBody({ weaponId: undefined, offhandId: undefined }, undefined));
+    expect(armed.length).toBeGreaterThan(0);
+    // Holding nothing, or any other weapon (#4919), it is drawn without
+    // its scythe: none of the blade's and the haft's shades.
+    const scythe = armed.filter((fill) => !bare.includes(fill));
+    expect(scythe.length).toBeGreaterThan(0);
+    for (const held of [
+      { weaponId: "sword", offhandId: undefined },
+      { weaponId: "staff", offhandId: "focus" as const },
+    ]) {
+      const fills = paint(figureBody(held, undefined));
+      expect(fills.filter((fill) => scythe.includes(fill))).toEqual([]);
+    }
+    // Its costume cape hangs without one worn (Q307): a worn one draws no second.
+    const caped = paint(figureBody({ weaponId: "scythe", offhandId: undefined }, cape));
+    expect(caped).toHaveLength(armed.length);
+  });
 });
 
 interface Bounds {
@@ -352,6 +378,16 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
     },
     moveTo: point,
     lineTo: point,
+    // A curve's end is a point it draws through (#4919).
+    quadraticCurveTo: (_cx, _cy, x, y) => {
+      point(x, y);
+    },
+    bezierCurveTo: (_ax, _ay, _bx, _by, x, y) => {
+      point(x, y);
+    },
+    createLinearGradient: () => ({ addColorStop: () => undefined }),
+    createRadialGradient: () => ({ addColorStop: () => undefined }),
+    globalCompositeOperation: "source-over",
     closePath: () => undefined,
     fill: () => {
       if (polygon && typeof context.fillStyle === "string") {
@@ -518,6 +554,7 @@ describe("paintFigure (#1290, #4032)", () => {
       primary: undefined,
       secondary: undefined,
       physique: AVERAGE_BODY,
+      armed: false,
     });
     for (const weaponId of ["sword", "staff"]) {
       for (let h = 0; h < 16; h++) {

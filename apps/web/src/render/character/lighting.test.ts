@@ -13,7 +13,7 @@ import {
   type ShadedShape,
 } from "./lighting.js";
 import { MATERIALS } from "./materials/library.js";
-import { DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
+import { DERVISH, DERVISH_POSES, DERVISH_VIEWS } from "./definitions/dervish.js";
 import { CAST_STEPS, shadowsOf } from "./shadows.js";
 import { discPath } from "./geometry.js";
 
@@ -85,7 +85,7 @@ describe("shade (#4914)", () => {
   });
 
   it("keeps every team surface cloth, without a band", () => {
-    for (const m of DERVISH_POC.materials.filter((each) => each.tone === "team")) {
+    for (const m of DERVISH.materials.filter((each) => each.tone === "team")) {
       expect(m.material).toBe("cloth");
       expect(MATERIALS[m.material].highlight).toBeNull();
     }
@@ -103,9 +103,9 @@ describe("shade (#4914)", () => {
   });
 
   it("draws every PoC team surface at TEAM_DARK or lighter, in every view and pose", () => {
-    for (const view of POC_VIEWS) {
-      for (const pose of POC_POSES) {
-        const groups = assemble(DERVISH_POC, view, pose);
+    for (const view of DERVISH_VIEWS) {
+      for (const pose of DERVISH_POSES) {
+        const groups = assemble(DERVISH, view, pose);
         const shadows = shadowsOf(groups);
         groups.forEach((group, g) => {
           group.shapes.forEach((shape, s) => {
@@ -173,7 +173,7 @@ describe("shadowsOf (#4914)", () => {
   });
 
   it("shades the PoC's sleeve under what is drawn over it, never its team robe", () => {
-    const groups = assemble(DERVISH_POC, "h000", "stand");
+    const groups = assemble(DERVISH, "h000", "stand");
     const shadows = shadowsOf(groups);
     const arm = groups.findIndex((g) => g.id === "arm-l");
     expect(arm).toBeGreaterThan(-1);

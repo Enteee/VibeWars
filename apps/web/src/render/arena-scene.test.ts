@@ -982,3 +982,115 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.mapShown()).toBe(false);
   });
 });
+
+describe("ArenaScene a Dervish not holding its scythe (#4919)", () => {
+  const dervish = (weaponId: string, offhandId?: "shield" | "focus") => ({
+    id: `dervish-${weaponId}`,
+    team: "ally" as const,
+    layer: 0,
+    radius: 14,
+    position: { x: 200, y: 200 },
+    dead: false,
+    creatureLook: undefined,
+    profession: "dervish" as const,
+    secondaryProfession: undefined,
+    cape: undefined,
+    cosmetics: {},
+    formed: false,
+    physique: { height: "average" as const, build: "average" as const },
+    weaponId,
+    offhandId,
+    castProgress: undefined,
+  });
+  const HELD_FRAME = { name: "f", radius: 14, width: 10, height: 10, pivotX: 5, pivotY: 5 };
+  /** A scene whose atlases record what they are asked for. */
+  const holdingScene = (actors: readonly ReturnType<typeof dervish>[]) => {
+    const asked: { readonly item: string }[] = [];
+    const reaches: unknown[] = [];
+    const keyed: unknown[] = [];
+    const looks: unknown[] = [];
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { actors },
+      stackAtlas: {
+        bake: (baked: Iterable<unknown>) => looks.push(...baked),
+        bakeLater: () => undefined,
+      },
+      heldAtlas: {
+        frame: (look: { readonly item: string }) => {
+          asked.push(look);
+          return HELD_FRAME;
+        },
+        bakeNow: (baked: Iterable<{ readonly item: string }>) => asked.push(...baked),
+        bakeReaches: (baked: Iterable<unknown>) => reaches.push(...baked),
+        bakeKeys: (look: unknown) => keyed.push(look),
+      },
+    }) as unknown as {
+      heldDraws: { readonly id: string; readonly x: number; readonly y: number }[];
+      bakeRoster(): void;
+      bakesWeapon(actor: unknown): boolean;
+      stackLook(actor: unknown): { readonly armed: boolean };
+      queueHeld(actor: unknown, heading: number, pose: "stand", dip: number): unknown;
+    };
+    return { scene, asked, reaches, keyed, looks };
+  };
+
+  it("holds a sword, a staff and a focus, or a wand and a shield apart from its figure, with no stacker arms", () => {
+    // A staff is two-handed: its focus is carried, not drawn (#4348).
+    for (const [actor, items] of [
+      [dervish("sword"), ["sword"]],
+      [dervish("staff", "focus"), ["staff"]],
+      [dervish("wand", "shield"), ["wand", "shield"]],
+    ] as const) {
+      const { scene, asked } = holdingScene([actor]);
+      expect(scene.bakesWeapon(actor)).toBe(false);
+      expect(scene.stackLook(actor).armed).toBe(false);
+      expect(() => scene.queueHeld(actor, 4, "stand", 0)).not.toThrow();
+      expect(scene.heldDraws.some((draw) => draw.id.includes("#arm-"))).toBe(false);
+      expect(scene.heldDraws.length).toBeGreaterThan(0);
+      expect(new Set(asked.map((look) => look.item))).toEqual(new Set(items));
+    }
+  });
+
+  it("holds a sword and shield, or a bow, at its definition's grips in all 16 headings", async () => {
+    const { characterGrip } = await import("./character/atlas.js");
+    const { DERVISH } = await import("./character/definitions/dervish.js");
+    for (const actor of [dervish("sword", "shield"), dervish("longbow")]) {
+      const { scene } = holdingScene([actor]);
+      for (let bucket = 0; bucket < 16; bucket += 1) {
+        scene.heldDraws = [];
+        scene.queueHeld(actor, bucket, "stand", 0);
+        const grips = (["r", "l"] as const).map((hand) =>
+          characterGrip(DERVISH, bucket, "stand", hand),
+        );
+        expect(scene.heldDraws.length).toBe(actor.offhandId === undefined ? 1 : 2);
+        for (const draw of scene.heldDraws) {
+          const at = grips.some(
+            (grip) =>
+              Math.abs(draw.x - (200 + grip.dx * 14)) < 1e-9 &&
+              Math.abs(draw.y - (200 + grip.dy * 14)) < 1e-9,
+          );
+          expect(at, `${actor.id} ${String(bucket)}`).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("bakes the roster's held items, and no arms, for it; its scythe only into its figure", () => {
+    const scythe = dervish("scythe");
+    const { scene, asked, reaches, keyed, looks } = holdingScene([
+      dervish("sword"),
+      dervish("staff", "focus"),
+      scythe,
+    ]);
+    expect(scene.bakesWeapon(scythe)).toBe(true);
+    expect(() => {
+      scene.bakeRoster();
+    }).not.toThrow();
+    expect(asked.map((look) => look.item).sort()).toEqual(["focus", "staff", "sword"]);
+    expect(reaches).toEqual([]);
+    expect(keyed).toEqual([]);
+    expect(
+      looks.filter((look) => (look as { readonly armed?: boolean }).armed === true),
+    ).toHaveLength(1);
+  });
+});

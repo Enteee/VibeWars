@@ -20,8 +20,9 @@ import {
 } from "./stack-atlas.js";
 import { presetEmblem } from "./cape-shape.js";
 import type { VectorContext } from "./character/vector-render.js";
-import { DERVISH_POC } from "./character/poc-dervish.js";
-import { HOOK_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
+import { unarmedCharacter } from "./character/atlas.js";
+import { DERVISH } from "./character/definitions/dervish.js";
+import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import {
   ATTACK_POSES,
   CAPE_STATES,
@@ -43,7 +44,12 @@ import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { PROFESSION_OUTFITS, SECONDARY_ACCENTS } from "./profession-outfits.js";
 
-const BARE = { primary: undefined, secondary: undefined, physique: AVERAGE_BODY } as const;
+const BARE = {
+  primary: undefined,
+  secondary: undefined,
+  physique: AVERAGE_BODY,
+  armed: false,
+} as const;
 const FRIEND: BodyStackLook = {
   kind: "body",
   body: 0x59c2ff,
@@ -892,14 +898,14 @@ describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
 });
 
 describe("StackAtlas through a character definition (#4918)", () => {
-  const DERVISH: BodyStackLook = { ...FRIEND, primary: "dervish" };
-  const RED_DERVISH: BodyStackLook = { ...FOE, primary: "dervish" };
-  const hooked = (): ReturnType<typeof atlas> => atlas(0, HOOK_DEFINITIONS);
+  const DERVISH_LOOK: BodyStackLook = { ...FRIEND, primary: "dervish", armed: true };
+  const RED_DERVISH: BodyStackLook = { ...FOE, primary: "dervish", armed: true };
+  const live = (): ReturnType<typeof atlas> => atlas(0, CHARACTER_DEFINITIONS);
 
   it("bakes a registered profession's every frame under the stacker's names, its cape worn or not", () => {
-    const { atlas: made, surfaces } = hooked();
-    made.bake([DERVISH]);
-    const key = stackLookKey(DERVISH);
+    const { atlas: made, surfaces } = live();
+    made.bake([DERVISH_LOOK]);
+    const key = stackLookKey(DERVISH_LOOK);
     const names = [
       ...[...STACK_POSES, ...ATTACK_POSES].flatMap((pose) =>
         STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
@@ -911,32 +917,36 @@ describe("StackAtlas through a character definition (#4918)", () => {
       ),
     ];
     expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
-    expect(made.capeFrame(DERVISH, 4, "hang")).toBeDefined();
+    expect(made.capeFrame(DERVISH_LOOK, 4, "hang")).toBeDefined();
   });
 
   it("frames every heading and pose as the stacker does, in the definition's frame", () => {
+    // The stacker has no Dervish (#4919): its Ritualist shows how it frames a body.
+    const RITUALIST: BodyStackLook = { ...FRIEND, primary: "ritualist" };
     const { atlas: legacy } = atlas();
-    const { atlas: made } = hooked();
-    legacy.bake([DERVISH]);
-    made.bake([DERVISH]);
+    const { atlas: made } = live();
+    legacy.bake([RITUALIST]);
+    made.bake([DERVISH_LOOK]);
+    const named = (name: string | undefined, look: BodyStackLook): string | undefined =>
+      name?.replace(stackLookKey(look), "<look>");
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       for (const pose of STACK_POSES) {
-        const was = legacy.frame(DERVISH, bucket, pose);
-        const now = made.frame(DERVISH, bucket, pose);
-        expect(now?.name).toBe(was?.name);
+        const was = legacy.frame(RITUALIST, bucket, pose);
+        const now = made.frame(DERVISH_LOOK, bucket, pose);
+        expect(named(now?.name, DERVISH_LOOK)).toBe(named(was?.name, RITUALIST));
         expect(now?.flipped).toBe(was?.flipped);
         expect(now?.radius).toBe(was?.radius);
-        expect(now).toMatchObject(DERVISH_POC.bounds);
+        expect(now).toMatchObject(DERVISH.bounds);
       }
-      const lyingWas = legacy.lyingFrame(DERVISH, bucket);
-      const lyingNow = made.lyingFrame(DERVISH, bucket);
-      expect(lyingNow?.name).toBe(lyingWas?.name);
+      const lyingWas = legacy.lyingFrame(RITUALIST, bucket);
+      const lyingNow = made.lyingFrame(DERVISH_LOOK, bucket);
+      expect(named(lyingNow?.name, DERVISH_LOOK)).toBe(named(lyingWas?.name, RITUALIST));
       expect(lyingNow?.flipped).toBe(lyingWas?.flipped);
       // Its middle at the frame's centre, as the scene lays a lying frame.
       expect(lyingNow?.width).toBe(2 * (lyingNow?.feetX ?? 0));
       expect(lyingNow?.height).toBe(2 * (lyingNow?.feetY ?? 0));
-      const capeNow = made.capeFrame(DERVISH, bucket, "hang");
-      expect(capeNow?.flipped).toBe(made.frame(DERVISH, bucket, "stand")?.flipped);
+      const capeNow = made.capeFrame(DERVISH_LOOK, bucket, "hang");
+      expect(capeNow?.flipped).toBe(made.frame(DERVISH_LOOK, bucket, "stand")?.flipped);
       // It hangs from above the feet, inside its frame.
       expect(capeNow?.anchorY).toBeLessThan(capeNow?.feetY ?? 0);
       expect(capeNow?.anchorY).toBeGreaterThan(0);
@@ -944,13 +954,13 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("frames a swing's wind-up and strike (#4920), mirrored as a stand, its blade's tip in them", () => {
-    const { atlas: made } = hooked();
-    made.bake([DERVISH]);
-    const { width, feetX, feetY } = DERVISH_POC.bounds;
+    const { atlas: made } = live();
+    made.bake([DERVISH_LOOK]);
+    const { width, feetX, feetY } = DERVISH.bounds;
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
-      const stand = made.frame(DERVISH, bucket, "stand");
-      const windUp = made.attackFrame(DERVISH, bucket, "attack-a");
-      const strike = made.attackFrame(DERVISH, bucket, "attack-b");
+      const stand = made.frame(DERVISH_LOOK, bucket, "stand");
+      const windUp = made.attackFrame(DERVISH_LOOK, bucket, "attack-a");
+      const strike = made.attackFrame(DERVISH_LOOK, bucket, "attack-b");
       expect(windUp?.name).toBe(stand?.name.replace(/stand$/, "attack-a"));
       expect(strike?.name).toBe(stand?.name.replace(/stand$/, "attack-b"));
       expect(windUp?.flipped).toBe(stand?.flipped);
@@ -966,17 +976,53 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("frames no swing for a look whose weapon is drawn apart (#4920)", () => {
-    const { atlas: made } = hooked();
+    const { atlas: made } = live();
     const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
     made.bake([warrior]);
     expect(made.attackFrame(warrior, 4, "attack-b")).toBeUndefined();
     expect(made.frame(warrior, 4, "stand")?.tip).toBeUndefined();
   });
 
+  it("bakes a Dervish holding another weapon, or an off-hand, without its scythe (#4919)", () => {
+    // A sword, or a staff and a focus: the look is the same, unarmed.
+    const unarmed: BodyStackLook = { ...DERVISH_LOOK, armed: false };
+    const { atlas: made, surfaces } = live();
+    made.bake([unarmed]);
+    const key = stackLookKey(unarmed);
+    const names = [...(surfaces[0]?.frames.keys() ?? [])];
+    expect(
+      names.filter((name) => name.endsWith(":attack-a") || name.endsWith(":attack-b")),
+    ).toEqual([]);
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const stand = made.frame(unarmed, bucket, "stand");
+      expect(stand?.name.startsWith(key)).toBe(true);
+      // No scythe in it: no blade's tip, and no swing of its own.
+      expect(stand?.tip).toBeUndefined();
+      expect(made.attackFrame(unarmed, bucket, "attack-b")).toBeUndefined();
+    }
+    expect(unarmedCharacter(DERVISH).components.some((c) => c.slot === "main-weapon")).toBe(false);
+    expect(unarmedCharacter(DERVISH)).toBe(unarmedCharacter(DERVISH));
+  });
+
+  it("names a weapon-set swap's look apart (#4919): scythe to sword bakes another row", () => {
+    const { atlas: made } = live();
+    const sword: BodyStackLook = { ...DERVISH_LOOK, armed: false };
+    made.bake([DERVISH_LOOK, sword]);
+    expect(stackLookKey(sword)).not.toBe(stackLookKey(DERVISH_LOOK));
+    expect(made.frame(sword, 4, "stand")?.name).not.toBe(
+      made.frame(DERVISH_LOOK, 4, "stand")?.name,
+    );
+    expect(made.frame(DERVISH_LOOK, 4, "stand")?.tip).toBeDefined();
+  });
+
+  it("names a stacker look as before: `armed` is never set for it (#4919)", () => {
+    expect(stackLookKey(FRIEND)).not.toContain("armed");
+  });
+
   it("bakes each team colour its own look", () => {
-    const { atlas: made, surfaces } = hooked();
-    made.bake([DERVISH, RED_DERVISH]);
-    expect(stackLookKey(DERVISH)).not.toBe(stackLookKey(RED_DERVISH));
+    const { atlas: made, surfaces } = live();
+    made.bake([DERVISH_LOOK, RED_DERVISH]);
+    expect(stackLookKey(DERVISH_LOOK)).not.toBe(stackLookKey(RED_DERVISH));
     const rows = new Set(
       [...(surfaces[0]?.frames.entries() ?? [])]
         .filter(([name]) => name.endsWith(":stand"))
@@ -986,7 +1032,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("bakes a profession without a definition through the stacker's slices", () => {
-    const { atlas: made } = hooked();
+    const { atlas: made } = live();
     const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
     made.bake([warrior]);
     expect(made.frame(warrior, 4, "stand")).toMatchObject({
@@ -997,8 +1043,8 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("wraps a wider frame's row onto a second line, within the texture limit", () => {
-    const { atlas: made, surfaces } = hooked();
-    made.bake([DERVISH]);
+    const { atlas: made, surfaces } = live();
+    made.bake([DERVISH_LOOK]);
     const surface = surfaces[0];
     expect(surface?.width).toBeLessThanOrEqual(4096);
     for (const [x, , width] of surface?.boxes.values() ?? []) {
@@ -1006,16 +1052,17 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
-  it("drops every bake when the hook swaps its definitions in, and bakes again when drawn", () => {
-    const { atlas: made, surfaces, queued } = atlas();
-    made.bake([DERVISH]);
-    expect(made.frame(DERVISH, 4, "stand")?.width).toBe(STACK_FRAME_WIDTH);
-    made.useDefinitions(HOOK_DEFINITIONS);
-    expect(surfaces[0]?.destroyed).toBe(true);
-    expect(made.frame(DERVISH, 4, "stand")).toBeUndefined();
-    for (const bake of queued.splice(0)) {
-      bake();
-    }
-    expect(made.frame(DERVISH, 4, "stand")?.width).toBe(DERVISH_POC.bounds.width);
+  it("bakes a match's Dervish by its definition (#4919), each secondary's accent its own look", () => {
+    const made = new StackAtlas(
+      (width, height) => new FakeSurface(width, height),
+      (bake) => {
+        bake();
+      },
+      () => 0,
+    );
+    const monk: BodyStackLook = { ...DERVISH_LOOK, secondary: "monk" };
+    made.bake([DERVISH_LOOK, monk]);
+    expect(made.frame(DERVISH_LOOK, 4, "stand")?.width).toBe(DERVISH.bounds.width);
+    expect(made.frame(monk, 4, "stand")?.name).not.toBe(made.frame(DERVISH_LOOK, 4, "stand")?.name);
   });
 });

@@ -50,7 +50,6 @@ import { environment2 } from "../render/environment/env2.js";
 import { interpretMap } from "../render/environment/composition/map-interpretation.js";
 import { liftAt } from "../render/layer-surfaces.js";
 import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
-import { HOOK_DEFINITIONS } from "../render/character/registry.js";
 import { rendererOf } from "../render/environment/env2-maps.js";
 import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
@@ -639,7 +638,7 @@ export async function showCharacterSheet(
       const look = looks.get(figure.look) ?? parseLookId(figure.look);
       const bucket = walk ?? figure.bucket;
       const casting = walk === undefined && figure.pose === "cast";
-      return {
+      const body = {
         ...(templates.get(look.primary) ?? template),
         id: `sheet-${String(staged)}-${String(index)}`,
         name: "",
@@ -653,6 +652,10 @@ export async function showCharacterSheet(
         cape: look.cape ? SHEET_CAPE : undefined,
         castProgress: casting ? 0.5 : undefined,
       };
+      // A look naming a weapon (#4919) holds it, and the off-hand it names or none.
+      return look.weaponId === undefined
+        ? body
+        : { ...body, weaponId: look.weaponId, offhandId: look.offhandId };
     });
     viewport.scene.setSnapshot({ ...still, actors });
     // On its layer's lift, as the bodies are: their feet at the canvas's centre.
@@ -671,15 +674,6 @@ export async function showCharacterSheet(
     draw();
   });
   viewport.scene.setPosePin((id) => pins.get(id));
-  // The PoC Dervish (#4912) is the atlas's own Dervish under the hook (#4918):
-  // a sheet's Dervishes are all the PoC, or none is.
-  const dervishes = [...looks.values()].filter((look) => look.primary === "dervish");
-  if (dervishes.some((look) => look.poc)) {
-    if (!dervishes.every((look) => look.poc)) {
-      throw new Error("character-sheet: dervish+poc stands with no other Dervish");
-    }
-    viewport.scene.setCharacterDefinitions(HOOK_DEFINITIONS);
-  }
   window.__characterSheet = {
     zoom,
     layout(ids) {

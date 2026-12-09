@@ -3,8 +3,9 @@
 The first character of epic #4910, drawn as authored vector geometry.
 This page is the asset half of the card: what the figure is made of,
 how it is lit, and what the developer's renderer has to do with it. The
-definition itself is `apps/web/src/render/character/poc-dervish.ts`, on
-the types in `geometry.ts` beside it. The images here come from the
+definition itself is `apps/web/src/render/character/definitions/dervish.ts`
+(the PoC's `poc-dervish.ts` until #4919), on
+the types in `../geometry.ts`. The images here come from the
 reference SVG renderer in `scripts/assets/4912-dervish-design.mjs`; the
 rubric's images (`four.png`, `zoom-*.png`, `compare.png`) come from
 `character-sheet.mjs` once the renderer is wired, and the verdict is

@@ -12,12 +12,13 @@ One command shoots them from the game's own renderer, with the same
 bake, mirroring, light and zoom a match uses:
 
 ```sh
-company heavy node scripts/assets/character-sheet.mjs <look>[,<look>] <out-dir>
+company heavy node scripts/assets/character-sheet.mjs <look>[,<look>[,<look>]] <out-dir>
 ```
 
 A look id is `<primary>[/<secondary>]`, then any of `+<height>`,
-`+<build>` and `+cape`, for example `dervish` or
-`warrior/monk+tall+heavy+cape`. The body colour is the team's in every
+`+<build>`, `+cape`, and a weapon id with an off-hand if any, held
+instead of the starter build's (`+sword+shield`, #4919), for example
+`dervish`, `warrior/monk+tall+heavy+cape` or `dervish+sword+shield`. The body colour is the team's in every
 shot. For each look it writes, into `<out-dir>/<look-id>/`:
 
 | Image            | What it shows                                                                                    |
@@ -28,7 +29,7 @@ shot. For each look it writes, into `<out-dir>/<look-id>/`:
 | `zoom-light.png` | At game zoom beside today's Warrior, ally and foe, walking then casting, on a light floor (snow) |
 | `zoom-dark.png`  | The same on a dark floor (Hollow Deep)                                                           |
 
-Given two looks, current and new, it also writes `<out-dir>/compare.png`:
+Given two or three looks, it also writes `<out-dir>/compare.png`:
 their `four` images side by side. Every image is at most 800 px on a
 side. Of the 16 headings, 9 are baked and the rest drawn mirrored, as in
 the game: the sheet shows them that way on purpose.
@@ -83,6 +84,18 @@ the looks the epic has to beat:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior docs/art/character-2/baseline
+```
+
+## The live Dervish
+
+[`dervish/`](dervish/) holds the run of the Dervish as it ships (#4919),
+drawn from `apps/web/src/render/character/definitions/dervish.ts`, with
+a Monk-secondary, caped variant and one holding a sword and shield, drawn
+at its grips without its scythe; [`dervish/verdict.md`](dervish/verdict.md)
+scores it against the baseline and the #4905 and #4891 studies:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs dervish,dervish/monk+cape,dervish+sword+shield docs/art/character-2/dervish
 ```
 
 ## The 3D study

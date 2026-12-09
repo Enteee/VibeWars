@@ -6,8 +6,10 @@
  * tool. Wrap it in `company heavy`.
  *
  * A look id is `<primary>[/<secondary>]`, then any of `+<height>`
- * (short, average, tall), `+<build>` (lean, average, heavy) and `+cape`:
- * `dervish`, `warrior/monk+tall+heavy+cape`. Unnamed, the body is average
+ * (short, average, tall), `+<build>` (lean, average, heavy), `+cape`,
+ * and a weapon id and an off-hand (`+sword+shield`, #4919) held instead
+ * of the starter build's: `dervish`, `warrior/monk+tall+heavy+cape`,
+ * `dervish+sword+shield`. Unnamed, the body is average
  * and wears no cape. The body colour is always the team's: every shot has
  * both. It is what `stackLookKey` takes, and `parseLookId` reads it
  * (`apps/web/src/dev/character-sheet.ts`).
@@ -27,7 +29,8 @@
  *   zoom-light.png   at game zoom beside today's Warrior, ally and foe,
  *   zoom-dark.png    walking, then casting, on a light and a dark floor
  *
- * and with two looks, `<out-dir>/compare.png`: their `four` side by side.
+ * and with two or three looks, `<out-dir>/compare.png`: their `four` side
+ * by side.
  * Every image is at most 800 px a side.
  *
  *   --light <map>  the light floor, default frozen-crossing
@@ -88,13 +91,13 @@ const { values: options, positionals } = parseArgs({
 const [lookList, outDir] = positionals;
 if (lookList === undefined || outDir === undefined || positionals.length > 2) {
   console.error(
-    "usage: node scripts/assets/character-sheet.mjs <look>[,<look>] <out-dir> [--light map] [--dark map] [--url url]",
+    "usage: node scripts/assets/character-sheet.mjs <look>[,<look>[,<look>]] <out-dir> [--light map] [--dark map] [--url url]",
   );
   process.exit(2);
 }
 const looks = lookList.split(",").filter((id) => id !== "");
-if (looks.length === 0 || looks.length > 2) {
-  console.error("one look, or two to compare");
+if (looks.length === 0 || looks.length > 3) {
+  console.error("one look, or two or three to compare");
   process.exit(2);
 }
 
@@ -453,17 +456,18 @@ try {
     await floor.page.close();
   }
 
-  // Two looks: their four headings side by side, the first on the left.
-  const [first, second] = looks.map((look) => fours.get(look));
-  if (first !== undefined && second !== undefined) {
+  // Two or three looks: their four headings side by side, the first on the left.
+  const runs = looks.flatMap((look) => fours.get(look) ?? []);
+  const [first] = runs;
+  if (first !== undefined && runs.length > 1) {
     const file = path.join(outDir, "compare.png");
     fs.writeFileSync(
       file,
       await compose(
         context,
-        first.four.map((shots, i) => ({
+        first.four.map((_, i) => ({
           label: i === 0 ? "ally" : "foe",
-          shots: [...shots, ...(second.four[i] ?? [])],
+          shots: runs.flatMap((run) => run.four[i] ?? []),
         })),
         looks,
         first.cell,

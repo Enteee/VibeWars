@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { CREATURE_LOOKS } from "@vibewars/game-core";
+import { CREATURE_LOOKS, PROFESSIONS, type ProfessionId } from "@vibewars/game-core";
 import { BUILDS, EMBLEM_GRID, HEIGHTS, packEmblem, type FigureBody } from "@vibewars/game-protocol";
 
 import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, lyingFrameSize } from "./stack-atlas.js";
 import { stackEmblem } from "./stack-emblem.js";
+import { CHARACTER_DEFINITIONS } from "./character/registry.js";
 
 import {
   CAPE_STATES,
@@ -926,7 +927,12 @@ describe("profession outfits (#4175)", () => {
   };
 
   it("dresses every profession its own way (#4175, #4179, #4180)", () => {
-    expect(OUTFITS).toHaveLength(10);
+    // Every profession is dressed one way: by an outfit, or by its character definition (#4919).
+    for (const profession of Object.keys(PROFESSIONS) as ProfessionId[]) {
+      expect(PROFESSION_OUTFITS[profession] === undefined).toBe(
+        CHARACTER_DEFINITIONS.has(profession),
+      );
+    }
     const looks = OUTFITS.map((outfit) => JSON.stringify(standing(outfit)));
     expect(new Set(looks).size).toBe(OUTFITS.length);
   });
@@ -935,6 +941,12 @@ describe("profession outfits (#4175)", () => {
     expect(outfitOf("warrior")).toBe(WARRIOR_OUTFIT);
     expect(outfitOf(undefined)).toBe(WARRIOR_OUTFIT);
     expect(accentOf(undefined)).toBeUndefined();
+  });
+
+  it("has no outfit for the Dervish, drawn by its character definition (#4919)", () => {
+    expect(() => outfitOf("dervish")).toThrow(/character definition/);
+    // As a secondary it still marks the outfit with its sash.
+    expect(accentOf("dervish")).toEqual({ kind: "sash", tone: 0xe0a040 });
   });
 
   it("adds exactly its secondary's accent slices, and none without a secondary", () => {
@@ -1008,8 +1020,8 @@ describe("profession outfits (#4175)", () => {
     expect(stackTones(0x59c2ff, undefined, outfitOf("necromancer"), undefined).bone).toBe(0xd8d0b8);
   });
 
-  it("feathers the ritualist, tabards the paragon with spears on its back, turbans the dervish (#4180)", () => {
-    const tones = (primary: "warrior" | "ritualist" | "paragon" | "dervish"): StackTone[] =>
+  it("feathers the ritualist, tabards the paragon with spears on its back (#4180)", () => {
+    const tones = (primary: "warrior" | "ritualist" | "paragon"): StackTone[] =>
       standing(outfitOf(primary)).map((slice) => slice.tone);
     expect(tones("ritualist").at(-1)).toBe("gold");
     expect(tones("ritualist")).toContain("crest");
@@ -1019,8 +1031,6 @@ describe("profession outfits (#4175)", () => {
     expect(tones("paragon")).toContain("cloth");
     expect(tones("paragon")).toContain("leather");
     expect(tones("warrior")).not.toContain("cloth");
-    expect(tones("dervish").at(-1)).toBe("gold");
-    expect(tones("dervish")).not.toContain("hair");
   });
 });
 
@@ -1086,7 +1096,7 @@ describe("pet and NPC figures (#4173)", () => {
       const ys = layers.flatMap((layer) => layer.points.map((p) => p.y));
       return Math.max(...ys) - Math.min(...ys);
     };
-    const warrior = PROFESSION_OUTFITS.warrior;
+    const warrior = outfitOf("warrior");
     const body = stackLayers(
       stackSlices("stand", warrior, undefined, AVERAGE_BODY),
       0,
@@ -1172,7 +1182,7 @@ describe("a figure lying on its back (#4286)", () => {
 
   it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
     const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    for (const primary of ["warrior", "monk", "dervish"] as const) {
+    for (const primary of ["warrior", "monk", "paragon"] as const) {
       const outfit = outfitOf(primary);
       for (const physique of PHYSIQUES) {
         const frame = lyingFrameSize({
@@ -1183,6 +1193,7 @@ describe("a figure lying on its back (#4286)", () => {
           primary,
           secondary: undefined,
           physique,
+          armed: false,
         });
         expect(frame.feetX).toBe(frame.width / 2);
         expect(frame.feetY).toBe(frame.height / 2);
