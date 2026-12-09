@@ -243,9 +243,6 @@ const ROCK_ONE_IN = 11;
 /** One flagstone in this many is gone from a ruin's top, and one in this many cracked. */
 const STONE_MISSING_ONE_IN = 6;
 const STONE_CRACKED_ONE_IN = 4;
-/** How far a plinth's capture ring stands out past its base, in world units. */
-const RING_MARGIN = 14;
-const RING_SEGMENTS = 24;
 /** A plinth's statue: its base's share of the top. */
 const STATUE_BASE = 0.4;
 /** A rough step's depths, in turn, in world units: cut by hand, never even. */
@@ -773,27 +770,6 @@ function boxMiddle(shape: RenderableShape): { readonly middle: Vec2; readonly ha
   };
 }
 
-/** A brass ring on the layer under a plinth, round it: its capture spot. */
-function captureRing(painter: StructurePainter, deck: DeckFrame): void {
-  const { footprint, base, line, palette } = deck;
-  const { middle, half } = boxMiddle(footprint);
-  const ring = Array.from({ length: RING_SEGMENTS + 1 }, (_, k) => {
-    const angle = (2 * Math.PI * k) / RING_SEGMENTS;
-    return raised(
-      {
-        x: middle.x + Math.cos(angle) * (half.x + RING_MARGIN),
-        y: middle.y + Math.sin(angle) * (half.y + RING_MARGIN),
-      },
-      base,
-    );
-  });
-  painter.lineStyle(line * 2, palette.wallLit, 1);
-  strokeSegments(
-    painter,
-    ring.slice(1).map((to, k) => ({ from: ring[k] ?? to, to })),
-  );
-}
-
 /** A statue on a plinth's top, in the top's frame: a stepped base, a body, a head. */
 function statue(painter: StructurePainter, deck: DeckFrame): void {
   const { footprint, palette } = deck;
@@ -1068,10 +1044,12 @@ export const DECK_ART: Record<DeckLook, DeckArt> = {
       strokeSegments(painter, southFacingEdges(deck.footprint));
     },
   },
-  /** A statue on a stone base one step up (its baked top, #4713), a brass capture ring round it on the ground. */
+  /**
+   * A statue on a stone base one step up (its baked top, #4713). No ring
+   * round it on the ground: nothing is captured at a plinth (#4804).
+   */
   plinth: {
     side: (painter, deck) => {
-      captureRing(painter, deck);
       courses(painter, deck, true);
     },
     top: (painter, deck) => {

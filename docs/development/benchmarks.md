@@ -377,6 +377,14 @@ rerun (#5022). The table's env2 row gives that spread, still and follow:
 env2 is measured once its first view is drawn, so the loading frames are
 in the load frame column and not in the p95.
 
+By default (`BENCH_RENDERER=player`) the bench draws each map as players
+do: a map in `ENV2_MAPS` (`apps/web/src/render/environment/env2-maps.ts`)
+gets the three runs and the env2 verdict above, every other map one legacy
+run. So CI's render bench gates every map env2 draws in play, and a map
+moved to env2 is gated from the pull request that moves it (#4933).
+`BENCH_RENDERER=legacy` draws every map once by legacy, even one in
+`ENV2_MAPS`.
+
 One run on the company host, 2026-12-08, `TILE` 256, `KEPT_TILES` 48:
 
 | map             | still p95, legacy → env2 | follow p95, legacy → env2 | peak screens | compose ms | first view s | load frame p95 / max ms |

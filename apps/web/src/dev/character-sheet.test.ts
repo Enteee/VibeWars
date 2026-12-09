@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
-import { POC_FRAME } from "../render/character/poc-frames.js";
+import { DERVISH_POC } from "../render/character/poc-dervish.js";
 import { STACK_HEADINGS, STACK_HEIGHT, bucketFacing, stackBadge } from "../render/sprite-stack.js";
 import {
   FOUR_HEADINGS,
@@ -58,11 +58,11 @@ describe("sheetLayout", () => {
 
   it("makes a cell the PoC Dervish's frame fits, beside a stacked look (#4912)", () => {
     const layout = sheetLayout([parseLookId("dervish"), parseLookId("dervish+poc")], radius);
-    expect(layout.cell.width).toBeCloseTo(POC_FRAME.width * toWorld);
+    expect(layout.cell.width).toBeCloseTo(DERVISH_POC.bounds.width * toWorld);
     expect(layout.cell.height - layout.cell.feetY).toBeGreaterThanOrEqual(
-      (POC_FRAME.height - POC_FRAME.feetY) * toWorld - 1e-9,
+      (DERVISH_POC.bounds.height - DERVISH_POC.bounds.feetY) * toWorld - 1e-9,
     );
-    expect(layout.cell.feetY).toBeGreaterThanOrEqual(POC_FRAME.feetY * toWorld - 1e-9);
+    expect(layout.cell.feetY).toBeGreaterThanOrEqual(DERVISH_POC.bounds.feetY * toWorld - 1e-9);
   });
 
   it("puts every heading in a row and every pose of each team in a column, ally first", () => {

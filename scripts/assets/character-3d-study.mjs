@@ -43,13 +43,11 @@ const { DERVISH_POC, DERVISH_TONES, POC_POSES } =
   /** @type {typeof import("../../apps/web/src/render/character/poc-dervish.ts")} */ (
     await import("../../apps/web/src/render/character/poc-dervish.ts")
   );
+/** The PoC's frame: feet where the atlas puts them (#4918). */
+const POC_FRAME = DERVISH_POC.bounds;
 const { MATERIALS } =
   /** @type {typeof import("../../apps/web/src/render/character/materials/library.ts")} */ (
     await import("../../apps/web/src/render/character/materials/library.ts")
-  );
-const { POC_FRAME } =
-  /** @type {typeof import("../../apps/web/src/render/character/poc-frames.ts")} */ (
-    await import("../../apps/web/src/render/character/poc-frames.ts")
   );
 const { FRIEND_COLOUR, FOE_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (

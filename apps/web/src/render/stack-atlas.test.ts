@@ -15,12 +15,15 @@ import {
   stackFrameSize,
   stackLookKey,
   type AtlasSurface,
-  type BakeContext,
   type BodyStackLook,
   type CreatureStackLook,
 } from "./stack-atlas.js";
 import { presetEmblem } from "./cape-shape.js";
+import type { VectorContext } from "./character/vector-render.js";
+import { DERVISH_POC } from "./character/poc-dervish.js";
+import { HOOK_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import {
+  ATTACK_POSES,
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
   STACK_EMBLEM_HEADINGS,
@@ -79,7 +82,7 @@ class FakeSurface implements AtlasSurface {
   public destroyed = false;
   public fills = 0;
   public clears = 0;
-  public readonly context: BakeContext;
+  public readonly context: VectorContext;
   public readonly width: number;
   public readonly height: number;
 
@@ -108,6 +111,13 @@ class FakeSurface implements AtlasSurface {
       restore: noop,
       rect: noop,
       clip: noop,
+      bezierCurveTo: noop,
+      quadraticCurveTo: noop,
+      createLinearGradient: () => ({ addColorStop: noop }),
+      createRadialGradient: () => ({ addColorStop: noop }),
+      globalCompositeOperation: "source-over",
+      translate: noop,
+      scale: noop,
     };
   }
 
@@ -130,7 +140,10 @@ class FakeSurface implements AtlasSurface {
   }
 }
 
-function atlas(msPerFrame = 0): {
+function atlas(
+  msPerFrame = 0,
+  definitions: CharacterDefinitions = new Map(),
+): {
   readonly atlas: StackAtlas;
   readonly surfaces: FakeSurface[];
   readonly queued: (() => void)[];
@@ -146,6 +159,7 @@ function atlas(msPerFrame = 0): {
     (bake) => queued.push(bake),
     // A step clears each frame it draws: its clock reads that many frames' time.
     () => surfaces.reduce((sum, surface) => sum + surface.clears, 0) * msPerFrame,
+    definitions,
   );
   return { atlas: made, surfaces, queued };
 }
@@ -874,5 +888,134 @@ describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
     }
     expect(surfaces).toHaveLength(0);
     expect(made.bakedFigures).toBe(0);
+  });
+});
+
+describe("StackAtlas through a character definition (#4918)", () => {
+  const DERVISH: BodyStackLook = { ...FRIEND, primary: "dervish" };
+  const RED_DERVISH: BodyStackLook = { ...FOE, primary: "dervish" };
+  const hooked = (): ReturnType<typeof atlas> => atlas(0, HOOK_DEFINITIONS);
+
+  it("bakes a registered profession's every frame under the stacker's names, its cape worn or not", () => {
+    const { atlas: made, surfaces } = hooked();
+    made.bake([DERVISH]);
+    const key = stackLookKey(DERVISH);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, "lying")),
+      // The Dervish's cape is costume: its cape row bakes without a cosmetic one.
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    expect(made.capeFrame(DERVISH, 4, "hang")).toBeDefined();
+  });
+
+  it("frames every heading and pose as the stacker does, in the definition's frame", () => {
+    const { atlas: legacy } = atlas();
+    const { atlas: made } = hooked();
+    legacy.bake([DERVISH]);
+    made.bake([DERVISH]);
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      for (const pose of STACK_POSES) {
+        const was = legacy.frame(DERVISH, bucket, pose);
+        const now = made.frame(DERVISH, bucket, pose);
+        expect(now?.name).toBe(was?.name);
+        expect(now?.flipped).toBe(was?.flipped);
+        expect(now?.radius).toBe(was?.radius);
+        expect(now).toMatchObject(DERVISH_POC.bounds);
+      }
+      const lyingWas = legacy.lyingFrame(DERVISH, bucket);
+      const lyingNow = made.lyingFrame(DERVISH, bucket);
+      expect(lyingNow?.name).toBe(lyingWas?.name);
+      expect(lyingNow?.flipped).toBe(lyingWas?.flipped);
+      // Its middle at the frame's centre, as the scene lays a lying frame.
+      expect(lyingNow?.width).toBe(2 * (lyingNow?.feetX ?? 0));
+      expect(lyingNow?.height).toBe(2 * (lyingNow?.feetY ?? 0));
+      const capeNow = made.capeFrame(DERVISH, bucket, "hang");
+      expect(capeNow?.flipped).toBe(made.frame(DERVISH, bucket, "stand")?.flipped);
+      // It hangs from above the feet, inside its frame.
+      expect(capeNow?.anchorY).toBeLessThan(capeNow?.feetY ?? 0);
+      expect(capeNow?.anchorY).toBeGreaterThan(0);
+    }
+  });
+
+  it("frames a swing's wind-up and strike (#4920), mirrored as a stand, its blade's tip in them", () => {
+    const { atlas: made } = hooked();
+    made.bake([DERVISH]);
+    const { width, feetX, feetY } = DERVISH_POC.bounds;
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const stand = made.frame(DERVISH, bucket, "stand");
+      const windUp = made.attackFrame(DERVISH, bucket, "attack-a");
+      const strike = made.attackFrame(DERVISH, bucket, "attack-b");
+      expect(windUp?.name).toBe(stand?.name.replace(/stand$/, "attack-a"));
+      expect(strike?.name).toBe(stand?.name.replace(/stand$/, "attack-b"));
+      expect(windUp?.flipped).toBe(stand?.flipped);
+      for (const tip of [stand?.tip, windUp?.tip, strike?.tip]) {
+        expect(tip).toBeDefined();
+        expect(Math.abs(tip?.x ?? Infinity)).toBeLessThanOrEqual(Math.max(feetX, width - feetX));
+        expect(tip?.y).toBeLessThan(0);
+        expect(tip?.y).toBeGreaterThanOrEqual(-feetY);
+      }
+      // The blade moves between the two.
+      expect(windUp?.tip).not.toEqual(strike?.tip);
+    }
+  });
+
+  it("frames no swing for a look whose weapon is drawn apart (#4920)", () => {
+    const { atlas: made } = hooked();
+    const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
+    made.bake([warrior]);
+    expect(made.attackFrame(warrior, 4, "attack-b")).toBeUndefined();
+    expect(made.frame(warrior, 4, "stand")?.tip).toBeUndefined();
+  });
+
+  it("bakes each team colour its own look", () => {
+    const { atlas: made, surfaces } = hooked();
+    made.bake([DERVISH, RED_DERVISH]);
+    expect(stackLookKey(DERVISH)).not.toBe(stackLookKey(RED_DERVISH));
+    const rows = new Set(
+      [...(surfaces[0]?.frames.entries() ?? [])]
+        .filter(([name]) => name.endsWith(":stand"))
+        .map(([, y]) => y),
+    );
+    expect(rows.size).toBe(2);
+  });
+
+  it("bakes a profession without a definition through the stacker's slices", () => {
+    const { atlas: made } = hooked();
+    const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
+    made.bake([warrior]);
+    expect(made.frame(warrior, 4, "stand")).toMatchObject({
+      width: STACK_FRAME_WIDTH,
+      height: STACK_FRAME_HEIGHT,
+    });
+    expect(made.capeFrame(warrior, 4, "hang")).toBeUndefined();
+  });
+
+  it("wraps a wider frame's row onto a second line, within the texture limit", () => {
+    const { atlas: made, surfaces } = hooked();
+    made.bake([DERVISH]);
+    const surface = surfaces[0];
+    expect(surface?.width).toBeLessThanOrEqual(4096);
+    for (const [x, , width] of surface?.boxes.values() ?? []) {
+      expect(x + width).toBeLessThanOrEqual(surface?.width ?? 0);
+    }
+  });
+
+  it("drops every bake when the hook swaps its definitions in, and bakes again when drawn", () => {
+    const { atlas: made, surfaces, queued } = atlas();
+    made.bake([DERVISH]);
+    expect(made.frame(DERVISH, 4, "stand")?.width).toBe(STACK_FRAME_WIDTH);
+    made.useDefinitions(HOOK_DEFINITIONS);
+    expect(surfaces[0]?.destroyed).toBe(true);
+    expect(made.frame(DERVISH, 4, "stand")).toBeUndefined();
+    for (const bake of queued.splice(0)) {
+      bake();
+    }
+    expect(made.frame(DERVISH, 4, "stand")?.width).toBe(DERVISH_POC.bounds.width);
   });
 });

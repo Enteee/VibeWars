@@ -68,9 +68,9 @@ export function pocHeading(view: PocViewId): number {
 /**
  * Every pose the figure has (#4999): the stacker's eight by name, so a
  * stacker pose is the pose it shows, then the knockdown's `lying` and
- * the `attack` #4920 plays.
+ * the swing's `attack-a` (wind-up) and `attack-b` (strike) #4920 plays.
  */
-export const POC_POSES = [...STACK_POSES, "lying", "attack"] as const;
+export const POC_POSES = [...STACK_POSES, "lying", "attack-a", "attack-b"] as const;
 export type PocPoseId = (typeof POC_POSES)[number];
 
 /**
@@ -1184,10 +1184,15 @@ const COMPONENTS: readonly CharacterComponent[] = [
 
 // -------------------------------------------------------------------- poses
 
-/** An arm's swing about its shoulder, degrees: forward, then out to its own side. */
+/**
+ * An arm's swing about its shoulder, degrees: forward, then out to its own
+ * side; then its elbow's bend, the forearm raised forward and up, which
+ * lifts the hand without carrying it outward.
+ */
 interface Swing {
   readonly forward: number;
   readonly out: number;
+  readonly bend?: number;
 }
 
 /**
@@ -1208,8 +1213,18 @@ interface Motion {
   readonly step: number;
   /** Hem shift at the bottom, screen units: the legs' sway inside the bell (the waist stays). */
   readonly sway: number;
-  /** The scythe's tilt on the hand, degrees, blade outward. */
+  /**
+   * The scythe's tilt on the hand, degrees: positive sweeps the blade
+   * across the body in the front and rear views and forward in the side's,
+   * negative draws it out and back.
+   */
   readonly tilt: number;
+  /**
+   * The side view's tilt when it is not `tilt`: the frame holds less of a
+   * swing ahead of the figure than across it, so a strike sweeps less seen
+   * from the side.
+   */
+  readonly sideTilt?: number;
   /** Hem flare, the robe catching the turn. */
   readonly flare: number;
 }
@@ -1231,8 +1246,10 @@ const STILL: Motion = {
  * The standing poses. A contact reaches: the free arm swings against
  * the leading foot, the scythe arm less. A pass stands nearly upright,
  * the waist risen. A cast leans in with the free arm out and up, the
- * light over its palm, and draws the scythe back out of its way; the attack (#4920)
- * raises the scythe arm high and out, the blade tipped to strike.
+ * light over its palm, and draws the scythe back out of its way. A swing
+ * (#4920) winds up with the scythe arm raised back and out, the body
+ * turned away and the blade tipped back, then strikes: the arm comes
+ * through forward, the body leans into it and the robe flares.
  */
 const MOTIONS: Readonly<Record<Exclude<PocPoseId, "lying">, Motion>> = {
   stand: STILL,
@@ -1282,14 +1299,28 @@ const MOTIONS: Readonly<Record<Exclude<PocPoseId, "lying">, Motion>> = {
     tilt: 14,
     flare: 1.06,
   },
-  attack: {
+  "attack-a": {
     ...STILL,
-    lean: 8,
-    armR: { forward: 40, out: 60 },
-    armL: { forward: -15, out: 10 },
-    sway: 0.04,
-    tilt: 30,
-    flare: 1.04,
+    bob: 0.02,
+    lean: -5,
+    armR: { forward: -15, out: 20, bend: 55 },
+    armL: { forward: 18, out: 5 },
+    step: 0.1,
+    sway: -0.05,
+    tilt: 25,
+    sideTilt: -20,
+  },
+  "attack-b": {
+    ...STILL,
+    bob: -0.03,
+    lean: 14,
+    armR: { forward: -10, out: -12 },
+    armL: { forward: -28, out: 0 },
+    step: -0.2,
+    sway: 0.08,
+    tilt: 38,
+    sideTilt: 8,
+    flare: 1.08,
   },
 };
 
@@ -1365,6 +1396,10 @@ function posedBody(id: Exclude<PocPoseId, "lying">): ReadonlyMap<AnchorId, World
     move(`elbow-${side}`, (p) =>
       roll(pitch(p, shoulder, swing.forward), shoulder, swing.out, sign),
     );
+    if (swing.bend !== undefined) {
+      const elbow = at.get(`elbow-${side}`) ?? rest(`elbow-${side}`);
+      move(`hand-${side}`, (p) => pitch(p, elbow, swing.bend ?? 0));
+    }
     move(`shoulder-${side}`, (p) => plus(p, { x: 0, y: 0, z: m.breath }));
   }
   move("neck", (p) => pitch(p, rest("waist"), -m.lean));
@@ -1517,7 +1552,9 @@ function pose(id: PocPoseId): CharacterPoseDefinition {
       // The wrist holds the scythe upright as the arm swings. Lying, it lies
       // alongside the body on its far side, wherever the hand fell.
       scythe: perView((view) => {
-        if (id !== "lying") return { rotate: across(pocHeading(view), -m.tilt, -m.tilt, m.tilt) };
+        if (id !== "lying") {
+          return { rotate: across(pocHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt) };
+        }
         const axis = onScreen(at(view, "waist"), view).y;
         const off = onScreen(at(view, "hand-r"), view).y - axis;
         return {
@@ -1549,6 +1586,14 @@ const CAPE_STATE_TRANSFORMS: Readonly<Record<CapeState, Readonly<Record<string, 
 /** The PoC Dervish as a character definition: `assemble` draws it in a view and pose. */
 export const DERVISH_POC: CharacterDefinition = defineCharacter({
   id: "dervish-poc",
+  // The design asks for 54×80 (design.md, Findings), but the side view's
+  // cast sweeps its crescent 29.4 px ahead of the feet, and a frame
+  // mirrors about its feet. A swing (#4920) reaches further: the strike's
+  // blade sweeps 30.6 px across at h022, and 68 wide holds it with the
+  // outline's pixel and 3 to spare. 68 above the feet holds the lifted
+  // blade; 20 below holds the hem's near half and the contact shadow, seen
+  // from the map's camera (#4971).
+  bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
   components: COMPONENTS,
   materials: [...MATERIALS.values()],
   attachments: ATTACHMENTS,

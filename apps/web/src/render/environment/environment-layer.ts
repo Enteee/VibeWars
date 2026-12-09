@@ -227,6 +227,11 @@ export class EnvironmentLayer {
     return this.drawn?.baking() ?? true;
   }
 
+  /** Whether every tile and moving look of the first view is baked (#4933): the map is shown from then. */
+  public viewBaked(): boolean {
+    return this.drawn?.viewBaked() ?? false;
+  }
+
   /** What the layer has cost so far. */
   public cost(): EnvironmentCost {
     const drawn = this.drawn?.cost();
@@ -370,6 +375,10 @@ class TileLayer {
   /** Whether tiles or moving looks in view are still waiting to bake. */
   public baking(): boolean {
     return this.pending;
+  }
+
+  public viewBaked(): boolean {
+    return this.firstViewMs !== undefined;
   }
 
   /** What the layer has cost so far, but for composing. */

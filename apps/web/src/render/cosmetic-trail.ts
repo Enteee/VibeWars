@@ -52,7 +52,9 @@ export function isMeleeWeapon(weaponId: string | undefined): boolean {
  * and fades over `SWING_FADE_SECONDS` from the hit, through the hold and
  * into the recovery. A spell's release strikes too (#3320): while `beat`
  * is a spell under way, or one released within `SWING_TRAIL_SECONDS`,
- * there is none.
+ * there is none. `sweepOf` gives the path a weapon baked into its figure
+ * strikes along (#4920), asked only once there is a ribbon; its tip is
+ * at `weaponId`'s mark's without one, or while that path is `undefined`.
  */
 export function swingRibbon(
   at: { readonly x: number; readonly y: number; readonly r: number; readonly facing: number },
@@ -60,6 +62,7 @@ export function swingRibbon(
   frame: AttackFrame,
   beat: CastBeat | undefined,
   reducedMotion: boolean,
+  sweepOf?: () => ((progress: number) => Point) | undefined,
 ): SwingRibbon | undefined {
   const { clip } = frame;
   const spell =
@@ -89,18 +92,41 @@ export function swingRibbon(
   if (upTo <= 0 || alpha <= 0) {
     return undefined;
   }
+  const sweep = sweepOf?.();
   const width = at.r * SWING_WIDTH_OF_BODY;
   const points: Point[] = [];
   for (let k = 0; k <= SWING_SAMPLES; k += 1) {
-    const tip = weaponTipAt(at.x, at.y, at.r, at.facing, weaponId, {
-      clip: { phase: "strike", progress: (upTo * k) / SWING_SAMPLES },
-      hit: frame.hit,
-    });
+    const progress = (upTo * k) / SWING_SAMPLES;
+    const tip =
+      sweep === undefined
+        ? weaponTipAt(at.x, at.y, at.r, at.facing, weaponId, {
+            clip: { phase: "strike", progress },
+            hit: frame.hit,
+          })
+        : sweep(progress);
     if (tip !== undefined) {
       points.push(clearOfBody(tip, at, width));
     }
   }
   return points.length < 2 ? undefined : { points, alpha, width };
+}
+
+/**
+ * A strike's path for a weapon baked into its figure (#4920), which has
+ * only its wind-up's and its strike's tips: round `centre` from `from`
+ * to `to` the short way, its distance from `centre` eased between theirs.
+ */
+export function sweepRound(centre: Point, from: Point, to: Point): (progress: number) => Point {
+  const a = Math.atan2(from.y - centre.y, from.x - centre.x);
+  const turn = Math.atan2(to.y - centre.y, to.x - centre.x) - a;
+  const span = Math.atan2(Math.sin(turn), Math.cos(turn));
+  const near = Math.hypot(from.x - centre.x, from.y - centre.y);
+  const far = Math.hypot(to.x - centre.x, to.y - centre.y);
+  return (progress) => {
+    const angle = a + span * progress;
+    const away = near + (far - near) * progress;
+    return { x: centre.x + away * Math.cos(angle), y: centre.y + away * Math.sin(angle) };
+  };
 }
 
 /**

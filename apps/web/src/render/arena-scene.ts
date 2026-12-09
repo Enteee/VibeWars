@@ -93,6 +93,7 @@ import {
   stackPose,
   type StackPoseState,
   stepTurn,
+  type AttackPose,
   type StackPose,
   type StackTurn,
 } from "./sprite-stack.js";
@@ -101,7 +102,6 @@ import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
   StackAtlas,
-  type BakeContext,
   type BodyStackLook,
   type CapeFrame,
   type StackFrame,
@@ -218,6 +218,7 @@ import { weaponMarkLayout, weaponTipAt } from "./weapon-mark.js";
 import {
   AttackClock,
   REST_FRAME,
+  attackPose,
   heldFrame,
   shownFrame,
   type AttackFrame,
@@ -492,7 +493,7 @@ import { paintDeckShadows, sunShadowOffset } from "./shadow-geometry.js";
 import { fullLightingAsked, rendererName, softwareRenderer } from "./software-gl.js";
 import { passEnd, passStart } from "./pass-timing.js";
 import { FootstepTrails, auraOf, paintAura, paintMotes } from "./cosmetic-ground.js";
-import { swingRibbon } from "./cosmetic-trail.js";
+import { swingRibbon, sweepRound } from "./cosmetic-trail.js";
 import {
   dissolveStyleOf,
   fallSeconds,
@@ -659,9 +660,16 @@ import {
 import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
 import type { Environment2 } from "./environment/env2.js";
+import { rendererOf } from "./environment/env2-maps.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
+import {
+  CHARACTER_DEFINITIONS,
+  type CharacterDefinitions,
+  weaponDrawing,
+} from "./character/registry.js";
+import type { VectorContext } from "./character/vector-render.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
   ArenaSnapshot,
@@ -723,12 +731,6 @@ const ZONE_TEXTURE_MAX_SIDE = 2048;
 let zoneGroundTextures = 0;
 /** Pavings painted so far: each texture gets a key of its own, across maps and restarts. */
 let pavingTextures = 0;
-
-/** A body's figure the character-sheet tool draws itself (#4912): a frame of its own texture. */
-export interface SwappedFigure {
-  readonly texture: string;
-  readonly frame: StackFrame;
-}
 
 /**
  * A zone's ground: its material (#4311), the image of its bake and the
@@ -1089,11 +1091,13 @@ export class ArenaScene extends Phaser.Scene {
   /** What `mapGraphics` shows; `undefined` until it is first drawn. */
   private drawnMap: MapLayer | undefined;
   /**
-   * Map Rendering 2.0 (#4925), when the bench's `renderer=env2` asks for
-   * it: it draws the floors, water, walls, decks and stairs, and the props
-   * it has components for, instead of the legacy art.
+   * Map Rendering 2.0 (#4925), on a map `rendererOf` gives it (#4933): it
+   * draws the floors, water, walls, decks and stairs, and the props it has
+   * components for, instead of the legacy art.
    */
   private env2: Environment2 | undefined;
+  /** Counts the `loadGround`s, so a map left before its env2 loads never takes it. */
+  private groundLoads = 0;
   private environment: EnvironmentLayer | undefined;
   /** The camera's zoom at the last `drawMap`, to tell a settled zoom from an easing one (#3545). */
   private lastViewZoom: number | undefined;
@@ -1512,6 +1516,10 @@ export class ArenaScene extends Phaser.Scene {
   /** Whether the warmup in steps has started, and whether its map is made and the fight draws. */
   private warming = false;
   private warm = false;
+  /** Who waits for the map to be in view, let go by the update that has it. */
+  private inViewWaiters: (() => void)[] = [];
+  /** Whether the camera shows the map baked or not, since the match's countdown started (#4933). */
+  private shownUnbaked = false;
   /** Counts the warmups ended early: a step of one ended does nothing. */
   private warmupGeneration = 0;
   /** Resolves `warmedUp()`, once the first frame's work is done. */
@@ -1539,7 +1547,7 @@ export class ArenaScene extends Phaser.Scene {
   private figures: {
     readonly actor: RenderableActor;
     readonly frame: StackFrame;
-    /** The texture its frame is on, the stack atlas's unless the sheet tool swapped it (#4912). */
+    /** The texture its frame is on: the stack atlas's latest. */
     readonly texture: string;
     readonly band: number;
     /** How far over its feet it is drawn, world units: a spirit's bob (#4171). */
@@ -1581,9 +1589,8 @@ export class ArenaScene extends Phaser.Scene {
   /** The character-sheet tool's pose pins and silhouette fill (#4911); a match has none. */
   private posePin: (id: string) => StackPose | undefined = () => undefined;
   private figureFill: number | undefined;
-  /** The character-sheet tool's own frames for a body (#4912): a figure the stacker does not draw. */
-  private figureSwap: (id: string, heading: number, pose: StackPose) => SwappedFigure | undefined =
-    () => undefined;
+  /** What the figure atlas bakes through the new pipeline (#4918): a match's, or a dev hook's. */
+  private characterDefinitions: CharacterDefinitions = CHARACTER_DEFINITIONS;
   /** Where the wards draw: under the grid, or over the light. */
   private groundDepth = GROUND_DEPTH;
   /** Reused every body, every frame: the lighting allocates nothing per frame. */
@@ -1649,15 +1656,13 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The character-sheet tool's swap (#4912): a body whose figure is a
-   * frame of another texture, by its id, heading and pose, or
-   * `undefined` for the stacker's. A swapped figure wears no cape and
-   * holds nothing: its frame draws all of it.
+   * The professions whose bodies the figure atlas bakes through the new
+   * pipeline (#4918): the character-sheet tool's, not a match's. Every
+   * figure baked so far bakes again.
    */
-  public setFigureSwap(
-    swap: (id: string, heading: number, pose: StackPose) => SwappedFigure | undefined,
-  ): void {
-    this.figureSwap = swap;
+  public setCharacterDefinitions(definitions: CharacterDefinitions): void {
+    this.characterDefinitions = definitions;
+    this.stackAtlas?.useDefinitions(definitions);
   }
 
   /**
@@ -1716,14 +1721,48 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
-   * frame, or with the legacy one when `env2` is undefined. The dev scene
-   * builds `env2`, so its code is loaded on demand.
+   * frame, or with the legacy one when `env2` is undefined. Its code is
+   * a chunk of its own, loaded on demand.
    */
   public setEnvironment(env2: Environment2 | undefined): void {
     this.environment?.destroy();
     this.environment = undefined;
     this.env2 = env2;
     this.drawnMap = undefined;
+    this.shownUnbaked = false;
+  }
+
+  /**
+   * Whether the map's first view is on screen whole (#4933): at once for
+   * legacy, for env2 once every tile in it is baked. Until then the
+   * camera shows nothing, behind the loading screen, so no
+   * tile pops in, until the countdown runs (`showMapUnbaked`).
+   */
+  public mapInView(): boolean {
+    return this.env2 === undefined || this.environment?.viewBaked() === true;
+  }
+
+  /**
+   * Shows the map from now on, its first view baked or not (#4933): once the
+   * countdown runs, the match starts with or without this player, and tiles
+   * popping in beat playing blind.
+   */
+  public showMapUnbaked(): void {
+    this.shownUnbaked = true;
+  }
+
+  /** Whether the camera shows the map: once it is in view, or once it must show unbaked. */
+  public mapShown(): boolean {
+    return this.shownUnbaked || this.mapInView();
+  }
+
+  /** Resolves on the update that has the map in view, or at once if it is. */
+  private untilMapInView(): Promise<void> {
+    return this.mapInView()
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+          this.inViewWaiters.push(resolve);
+        });
   }
 
   /**
@@ -1795,13 +1834,18 @@ export class ArenaScene extends Phaser.Scene {
    * how long the worker took on the floor, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
-    // A map env2 has no material for is drawn by legacy, not by the
-    // previous map's composition.
-    if (environmentOf !== undefined) {
-      this.setEnvironment(environmentOf(request.mapId));
-    }
+    // The previous map's composition is never drawn on this one.
+    this.setEnvironment(undefined);
+    const load = ++this.groundLoads;
     this.zoneBakes = new Map();
+    // Its env2 loads while the floor bakes; a map left by then never takes it.
+    const environment = environmentFor(request.mapId).then((env2) => {
+      if (load === this.groundLoads) {
+        this.setEnvironment(env2);
+      }
+    });
     const bake = await bakeGroundOffThread.floor(request);
+    await environment;
     this.ground = groundTextures(this.textures, bake);
     // Its zones' materials take a second on a map of lava (#4311): baked
     // next, they never hold the first frame up. A zone has no ground until
@@ -1946,7 +1990,7 @@ export class ArenaScene extends Phaser.Scene {
       throw new Error(`[arena] could not make the atlas ${key}`);
     }
     named(key);
-    const context: BakeContext = texture.context;
+    const context: VectorContext = texture.context;
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
@@ -2077,6 +2121,7 @@ export class ArenaScene extends Phaser.Scene {
       (width, height) => this.stackSurface(width, height),
       this.schedule,
       () => performance.now(),
+      this.characterDefinitions,
     );
     this.heldAtlas = new HeldAtlas(
       HELD_ITEMS,
@@ -2164,7 +2209,14 @@ export class ArenaScene extends Phaser.Scene {
         this.reducedMotion,
       );
     }
-    if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT) {
+    const inView = this.mapInView();
+    this.cameras.main.setVisible(this.mapShown());
+    if (inView) {
+      for (const waiter of this.inViewWaiters.splice(0)) {
+        waiter();
+      }
+    }
+    if (this.warmup === "now" && this.snapshot !== EMPTY_SNAPSHOT && inView) {
       this.markWarmedUp();
     }
     // Only what the camera shows is tessellated (#3240): the map cut once in
@@ -2435,8 +2487,19 @@ export class ArenaScene extends Phaser.Scene {
     return { look: actor.cape, motion, emblemFrame: emblemFrameOf(actor) };
   }
 
-  /** The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579); `undefined` for none. */
-  private swingTrail(actor: RenderableActor, frame: AttackFrame): StandingBody["swingTrail"] {
+  /**
+   * The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579);
+   * `undefined` for none. A body whose weapon is `baked` into it (#4920)
+   * strikes along its frames' tips at `heading`, sunk by `dip`, looked
+   * up only once there is a ribbon to draw.
+   */
+  private swingTrail(
+    actor: RenderableActor,
+    frame: AttackFrame,
+    baked: boolean,
+    heading: number,
+    dip: number,
+  ): StandingBody["swingTrail"] {
     const look = actor.cosmetics.swing?.look;
     if (look?.kind !== "swing") {
       return undefined;
@@ -2448,6 +2511,7 @@ export class ArenaScene extends Phaser.Scene {
       frame,
       this.attackClocks.get(actor.id)?.castBeat(this.clock.read(this.now)),
       this.reducedMotion,
+      baked ? () => this.bakedSweep(actor, heading, dip) : undefined,
     );
     return ribbon === undefined ? undefined : { ribbon, colour: look.colour };
   }
@@ -3698,6 +3762,50 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * Whether `actor`'s look is drawn by its character definition (#4920):
+   * its weapon is baked into its figure, which swings in its own frames,
+   * and draws neither a held item nor a weapon mark.
+   */
+  private bakesWeapon(actor: RenderableActor): boolean {
+    return weaponDrawing(actor.profession, this.characterDefinitions) === "figure";
+  }
+
+  /** The far end of the weapon baked into `figure` (#4920), where it stands; `undefined` holding none. */
+  private figureTip(actor: RenderableActor, figure: StackFrame, dip: number): Vec2 | undefined {
+    if (figure.tip === undefined) {
+      return undefined;
+    }
+    const size = actor.radius / STACK_BAKE_SCALE / figure.radius;
+    const { x, y } = actor.position;
+    return {
+      x: x + (figure.flipped ? -figure.tip.x : figure.tip.x) * size,
+      y: y + dip + figure.tip.y * size,
+    };
+  }
+
+  /**
+   * The path a swing's ribbon follows for a body whose weapon is baked
+   * into it (#4920): round the body, from the wind-up's weapon tip to the
+   * strike's, or `undefined` until both frames are baked.
+   */
+  private bakedSweep(
+    actor: RenderableActor,
+    heading: number,
+    dip: number,
+  ): ((progress: number) => Vec2) | undefined {
+    const tipIn = (pose: AttackPose): Vec2 | undefined => {
+      const figure = this.stackAtlas?.attackFrame(this.stackLook(actor), heading, pose);
+      return figure === undefined ? undefined : this.figureTip(actor, figure, dip);
+    };
+    const from = tipIn("attack-a");
+    const to = tipIn("attack-b");
+    if (from === undefined || to === undefined) {
+      return undefined;
+    }
+    return sweepRound(actor.position, from, to);
+  }
+
+  /**
    * The glow at a standing caster's weapon (#3320), at its far end, over
    * the weapon mark and under the bars: it grows with a spell cast, flashes
    * on release and fizzles when stopped short, and throws its motes (#4660).
@@ -4524,27 +4632,34 @@ export class ArenaScene extends Phaser.Scene {
     } else {
       const frame = this.weaponFrame(actor);
       let held: HeldBody | undefined;
+      const heading = this.figureHeading(actor);
+      const poseState = this.figurePoseState(actor, true);
+      const pin = this.posePin(actor.id);
+      const pose = pin ?? stackPose(poseState);
+      // Sinking onto its bad leg (#4728): the figure, its cape and what it
+      // holds; not its ground, nor its badge and glyph, bar and name over it.
+      const dip = limpDip(poseState, actor.radius);
+      // A body whose weapon is baked into it swings in its own frames (#4920).
+      const baked = this.bakesWeapon(actor);
+      const look = this.stackLook(actor);
+      const swing = baked && pin === undefined ? attackPose(this.heldFrameOf(actor)) : undefined;
+      const figure =
+        (swing === undefined ? undefined : this.stackAtlas?.attackFrame(look, heading, swing)) ??
+        this.stackAtlas?.frame(look, heading, pose);
       const body: StandingBody = {
         x,
         y,
         r: actor.radius,
         facing: actor.facing,
         team: actor.team,
-        weaponId: actor.weaponId,
+        // Baked into the figure, the weapon draws no mark of its own (#4920).
+        weaponId: baked ? undefined : actor.weaponId,
         offhandId: actor.offhandId,
         frame,
         cape: this.wornCape(actor),
         tint: this.bodyTint(actor),
-        swingTrail: this.swingTrail(actor, frame),
+        swingTrail: this.swingTrail(actor, frame, baked, heading, dip),
       };
-      const heading = this.figureHeading(actor);
-      const poseState = this.figurePoseState(actor, true);
-      const pose = this.posePin(actor.id) ?? stackPose(poseState);
-      // Sinking onto its bad leg (#4728): the figure, its cape and what it
-      // holds; not its ground, nor its badge and glyph, bar and name over it.
-      const dip = limpDip(poseState, actor.radius);
-      const swapped = this.figureSwap(actor.id, heading, pose);
-      const figure = swapped?.frame ?? this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
@@ -4554,15 +4669,21 @@ export class ArenaScene extends Phaser.Scene {
         this.figures.push({
           actor,
           frame: figure,
-          texture: swapped?.texture ?? this.stackTexture,
+          texture: this.stackTexture,
           band: characterBand(actor.layer),
           rise: -dip,
           alpha: 1,
-          cape: swapped === undefined ? this.figureCape(actor, heading) : undefined,
+          cape: this.figureCape(actor, heading),
         });
-        held = swapped === undefined ? this.queueHeld(actor, heading, pose, dip) : undefined;
+        if (!baked) {
+          held = this.queueHeld(actor, heading, pose, dip);
+        }
       }
-      const tip = this.weaponTip(actor, frame, held);
+      const tip = baked
+        ? figure === undefined
+          ? undefined
+          : this.figureTip(actor, figure, dip)
+        : this.weaponTip(actor, frame, held);
       this.drawCastGlow(marks, actor, tip);
       cueFacing = bucketFacing(heading);
       cueTip = tip;
@@ -5955,6 +6076,7 @@ export class ArenaScene extends Phaser.Scene {
         }
         return this.rosterDone;
       })
+      .then(() => this.untilMapInView())
       .then(() => {
         if (generation === this.warmupGeneration) {
           this.markWarmedUp();
@@ -6341,7 +6463,7 @@ export class ArenaScene extends Phaser.Scene {
       this.occluders,
       this.strokeHiddenSegment,
     );
-    if (actor.creatureLook === undefined) {
+    if (actor.creatureLook === undefined && !this.bakesWeapon(actor)) {
       const { x, y } = actor.position;
       const { strokes, fills, strings, alpha } = weaponMarkLayout(
         x,
@@ -9027,15 +9149,15 @@ type GroundPatch = GroundQuad | Phaser.GameObjects.TileSprite;
 const bakeGroundOffThread = groundBaker();
 
 /**
- * Each map's Map Rendering 2.0 (#4932), when a dev or bench page asks for
- * `?renderer=env2`: main.ts sets it, from the code it loads on demand, and
- * `loadGround` draws every map it loads with it.
+ * Map `mapId`'s env2, its code loaded only for a map env2 draws; none for
+ * a map legacy draws, or one env2 has no material for yet.
  */
-let environmentOf: ((mapId: string) => Environment2 | undefined) | undefined;
-
-/** Draws every map loaded from now on with the env2 `of` gives it (#4932). */
-export function drawMapsWith(of: (mapId: string) => Environment2 | undefined): void {
-  environmentOf = of;
+async function environmentFor(mapId: string): Promise<Environment2 | undefined> {
+  if (rendererOf(mapId) === "legacy") {
+    return undefined;
+  }
+  const { mapEnvironment2 } = await import("./environment/env2.js");
+  return mapEnvironment2(mapId);
 }
 
 interface GroundGrain {

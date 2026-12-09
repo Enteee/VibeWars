@@ -67,7 +67,7 @@ Per biome (slot, pattern, scale in world units, cracks, moss):
 | -------------------------------- | ---------------------------------------- | --------------------------------------- | --------------------------------- |
 | hall (flagstone hall)            | cell n4 j0.38, 384u, cracks 0.35         | courses 4x3, 256u, cracks 0.2           | courses 8x4, 256u, cracks 0.25    |
 | heights (cut slab, weathered)    | cell n3 j0.22, 448u, cracks 0.5          | courses 3x2, 320u, cracks 0.4           | courses 6x3, 320u, cracks 0.4     |
-| wilds (mossy earth and stone)    | ground, 384u, moss 0.45                  | cell n5 j0.6, 256u, moss 0.55           | cell n4 j0.5, 256u, moss 0.4      |
+| wilds (mossy earth and stone)    | ground, 384u, cracks 0.2, moss 0.45      | cell n5 j0.6, 256u, moss 0.55           | cell n4 j0.5, 256u, moss 0.4      |
 | desert (sand and sandstone)      | ripple, 448u                             | courses 4x3, 256u, cracks 0.3           | courses 8x4, 256u, cracks 0.35    |
 | volcanic (basalt crust)          | basalt n6 j0.2, 384u, cracks 0.5         | basalt n4 j0.2, 256u                    | basalt n4 j0.25, 256u, cracks 0.3 |
 | snow (river ice and packed snow) | cell n3 j0.7, 448u, cracks 0.6           | courses 3x2, 256u                       | courses 6x3, 256u, cracks 0.3     |

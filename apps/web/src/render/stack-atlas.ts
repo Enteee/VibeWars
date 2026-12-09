@@ -2,6 +2,19 @@ import { CREATURE_LOOKS, type CreatureLook, type ProfessionId } from "@vibewars/
 import type { FigureBody } from "@vibewars/game-protocol";
 
 import type { CapeLook } from "./cape-shape.js";
+import {
+  bakeCharacterBody,
+  bakeCharacterCape,
+  bakeCharacterLying,
+  characterCapeAnchor,
+  characterLyingFrame,
+  characterTones,
+  characterWeaponTip,
+  wearsCharacterCape,
+} from "./character/atlas.js";
+import type { CharacterDefinition } from "./character/definition.js";
+import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
+import type { VectorContext } from "./character/vector-render.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { accentOf, outfitOf } from "./profession-outfits.js";
 import {
@@ -13,6 +26,8 @@ import {
   STACK_OUTLINE,
   STACK_OUTLINE_WIDTH,
   STACK_POSES,
+  ATTACK_POSES,
+  bakedAttack,
   bakedCape,
   bakedFrame,
   bucketFacing,
@@ -30,6 +45,7 @@ import {
   stackLayers,
   stackSlices,
   stackTones,
+  type AttackPose,
   type CapeState,
   type CreaturePose,
   type StackLayer,
@@ -132,8 +148,8 @@ export type BakeContext = Pick<
 >;
 
 /** Where an atlas lives: a canvas texture, in a match Phaser's. */
-export interface AtlasSurface {
-  readonly context: BakeContext;
+export interface AtlasSurface<Context extends BakeContext = BakeContext> {
+  readonly context: Context;
   /** Name the region of the canvas a frame is. */
   addFrame(name: string, x: number, y: number, width: number, height: number): void;
   /** Upload what the canvas now holds. */
@@ -147,7 +163,10 @@ export interface AtlasSurface {
 }
 
 /** A surface `width` × `height` pixels, empty. */
-export type SurfaceFactory = (width: number, height: number) => AtlasSurface;
+export type SurfaceFactory<Context extends BakeContext = BakeContext> = (
+  width: number,
+  height: number,
+) => AtlasSurface<Context>;
 
 const css = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
 
@@ -181,6 +200,12 @@ export interface StackFrame {
   readonly feetX: number;
   readonly feetY: number;
   readonly radius: number;
+  /**
+   * Where the far end of the weapon a look drawn by its character
+   * definition holds is (#4920), px from the feet, unflipped; `undefined`
+   * for a figure whose weapon is drawn apart from it.
+   */
+  readonly tip?: Point;
 }
 
 /**
@@ -199,7 +224,7 @@ export interface CapeFrame extends StackFrame {
 export function stackFrameName(
   key: string,
   bucket: number,
-  pose: StackPose | CreaturePose | CapeState | "lying",
+  pose: StackPose | AttackPose | CreaturePose | CapeState | "lying",
 ): string {
   return `${key}:${String(bucket)}:${pose}`;
 }
@@ -399,12 +424,31 @@ interface StackRow {
   readonly feetY: number;
   readonly radius: number;
   readonly perLine: number;
-  /** Where each of a cape row's frames hangs from, relative to the feet (#4312). */
+  /**
+   * Where each of a cape row's frames hangs from, relative to the feet
+   * (#4312); in a character definition's body row, where its weapon's
+   * far end is (#4920).
+   */
   readonly anchors?: ReadonlyMap<string, Point>;
   readonly frames: readonly {
     readonly name: string;
-    readonly bake: (context: BakeContext, x: number, y: number) => void;
+    readonly bake: (context: VectorContext, x: number, y: number) => void;
   }[];
+}
+
+/** `row`'s frame `name`, with its weapon's far end where the row has one (#4920). */
+function framed(row: StackRow, name: string, flipped: boolean): StackFrame {
+  const tip = row.anchors?.get(name);
+  return {
+    name,
+    flipped,
+    width: row.width,
+    height: row.height,
+    feetX: row.feetX,
+    feetY: row.feetY,
+    radius: row.radius,
+    ...(tip === undefined ? {} : { tip }),
+  };
 }
 
 /** How much of the atlas `row` covers, pixels: its lines of frames. */
@@ -431,7 +475,7 @@ function bodyRow(key: string, look: BodyStackLook): StackRow {
   const frames: StackRow["frames"] = STACK_POSES.flatMap((pose) =>
     STACK_BAKED_HEADINGS.map((bucket) => ({
       name: stackFrameName(key, bucket, pose),
-      bake: (context: BakeContext, x: number, y: number) => {
+      bake: (context: VectorContext, x: number, y: number) => {
         bakeFigure(context, x, y, look, bucket, pose, false);
       },
     })),
@@ -484,7 +528,7 @@ function capeRow(key: string, look: BodyStackLook): StackRow {
   const frames = CAPE_STATES.flatMap((state) =>
     buckets.map((bucket) => ({
       name: stackFrameName(capeKey(key), bucket, state),
-      bake: (context: BakeContext, x: number, y: number) => {
+      bake: (context: VectorContext, x: number, y: number) => {
         bakeCape(context, x, y, look, bucket, state);
       },
     })),
@@ -522,7 +566,7 @@ function lyingRow(key: string, look: BodyStackLook): StackRow {
     perLine: STACK_BAKED_HEADINGS.length,
     frames: STACK_BAKED_HEADINGS.map((bucket) => ({
       name: stackFrameName(key, bucket, "lying"),
-      bake: (context: BakeContext, x: number, y: number) => {
+      bake: (context: VectorContext, x: number, y: number) => {
         bakeLayers(
           context,
           x,
@@ -568,7 +612,7 @@ function creatureRow(key: string, look: CreatureLook): StackRow | undefined {
     perLine: frames.length,
     frames: frames.map(({ name, layers }) => ({
       name,
-      bake: (context: BakeContext, x: number, y: number) => {
+      bake: (context: VectorContext, x: number, y: number) => {
         bakeLayers(context, x, y, layers);
       },
     })),
@@ -641,25 +685,165 @@ function creatureShelves(): CreatureShelves {
   return creatureShelvesOnce;
 }
 
+/** Px per character unit (#4918): a unit is a body radius, baked as the stacker bakes one. */
+const CHARACTER_PX = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
+
+/**
+ * How many of a definition's `width`-wide frames a line of the atlas
+ * holds (#4918): no wider than an average body's row, so a wider frame
+ * wraps onto a second line instead of passing a GPU's texture limit.
+ */
+function perLineOf(width: number, frames: number): number {
+  return Math.max(1, Math.min(frames, Math.floor(ATLAS_WIDTH / width)));
+}
+
+/**
+ * A body look drawn by its character definition (#4918): its baked
+ * headings by its poses and a swing's two (#4920), as `bodyRow`, in the
+ * frame its definition declares, without its cape, each frame with
+ * where its weapon's far end is.
+ */
+function characterBodyRow(
+  key: string,
+  look: BodyStackLook,
+  definition: CharacterDefinition,
+): StackRow {
+  const tones = characterTones(definition, look.body);
+  const poses = [...STACK_POSES, ...ATTACK_POSES];
+  const anchors = new Map<string, Point>();
+  for (const pose of poses) {
+    for (const bucket of STACK_BAKED_HEADINGS) {
+      const tip = characterWeaponTip(definition, bucket, pose, CHARACTER_PX);
+      if (tip !== undefined) {
+        anchors.set(stackFrameName(key, bucket, pose), tip);
+      }
+    }
+  }
+  const frames: StackRow["frames"] = poses.flatMap((pose) =>
+    STACK_BAKED_HEADINGS.map((bucket) => ({
+      name: stackFrameName(key, bucket, pose),
+      bake: (context: VectorContext, x: number, y: number) => {
+        bakeCharacterBody(context, x, y, CHARACTER_PX, definition, bucket, pose, tones);
+      },
+    })),
+  );
+  return {
+    key,
+    anchors,
+    lying: false,
+    ...definition.bounds,
+    radius: STACK_BAKE_RADIUS,
+    perLine: perLineOf(definition.bounds.width, frames.length),
+    frames,
+  };
+}
+
+/** A body look drawn by its character definition lying on its back (#4918), as `lyingRow`. */
+function characterLyingRow(
+  key: string,
+  look: BodyStackLook,
+  definition: CharacterDefinition,
+): StackRow {
+  const tones = characterTones(definition, look.body);
+  const { height } = look.physique;
+  const frame = characterLyingFrame(definition, STACK_BAKED_HEADINGS, height, CHARACTER_PX);
+  return {
+    key: lyingKey(key),
+    lying: true,
+    ...frame,
+    radius: STACK_BAKE_RADIUS,
+    perLine: STACK_BAKED_HEADINGS.length,
+    frames: STACK_BAKED_HEADINGS.map((bucket) => ({
+      name: stackFrameName(key, bucket, "lying"),
+      bake: (context: VectorContext, x: number, y: number) => {
+        bakeCharacterLying(context, x, y, frame, CHARACTER_PX, height, definition, bucket, tones);
+      },
+    })),
+  };
+}
+
+/**
+ * A body look drawn by its character definition's cape row (#4918): its
+ * cape in each cape state at each baked heading, in its definition's
+ * frame, hung from where its cape's top is. Worn or not: the cape is
+ * part of the costume. A worn cape's main colour tints it; its emblem is
+ * not drawn yet (#4919, #4922).
+ */
+function characterCapeRow(
+  key: string,
+  look: BodyStackLook,
+  definition: CharacterDefinition,
+): StackRow {
+  const tones = characterTones(definition, look.cape?.main ?? look.body);
+  const anchors = new Map<string, Point>();
+  for (const bucket of STACK_BAKED_HEADINGS) {
+    const anchor = characterCapeAnchor(definition, bucket, CHARACTER_PX);
+    for (const state of CAPE_STATES) {
+      anchors.set(stackFrameName(capeKey(key), bucket, state), anchor);
+    }
+  }
+  const frames = CAPE_STATES.flatMap((state) =>
+    STACK_BAKED_HEADINGS.map((bucket) => ({
+      name: stackFrameName(capeKey(key), bucket, state),
+      bake: (context: VectorContext, x: number, y: number) => {
+        bakeCharacterCape(context, x, y, CHARACTER_PX, definition, bucket, state, tones);
+      },
+    })),
+  );
+  return {
+    key: capeKey(key),
+    anchors,
+    lying: false,
+    ...definition.bounds,
+    radius: STACK_BAKE_RADIUS,
+    perLine: perLineOf(definition.bounds.width, frames.length),
+    frames,
+  };
+}
+
+/** Whether `look` has a cape row: it wears a cape, or its definition's costume has one. */
+function hasCapeRow(look: BodyStackLook, definition: CharacterDefinition | undefined): boolean {
+  return definition === undefined ? look.cape !== undefined : wearsCharacterCape(definition);
+}
+
 /**
  * The rows `look` bakes into: a body's standing row, its lying one
- * (#4286) and, caped, its cape row (#4312), a creature's row, or none for a creature still drawn as a disc.
+ * (#4286) and, caped, its cape row (#4312), a creature's row, or none for
+ * a creature still drawn as a disc. A body whose profession has a
+ * character definition (#4918) bakes its rows through it.
  */
-function stackRows(key: string, look: StackLook): StackRow[] {
-  if (look.kind === "body") {
-    const rows = [bodyRow(key, look), lyingRow(key, look)];
-    return look.cape === undefined ? rows : [...rows, capeRow(key, look)];
+function stackRows(
+  key: string,
+  look: StackLook,
+  definition: CharacterDefinition | undefined,
+): StackRow[] {
+  if (look.kind === "creature") {
+    const row = creatureRowOf(look.look);
+    return row === undefined ? [] : [row];
   }
-  const row = creatureRowOf(look.look);
-  return row === undefined ? [] : [row];
+  const rows =
+    definition === undefined
+      ? [bodyRow(key, look), lyingRow(key, look)]
+      : [characterBodyRow(key, look, definition), characterLyingRow(key, look, definition)];
+  if (!hasCapeRow(look, definition)) {
+    return rows;
+  }
+  return [
+    ...rows,
+    definition === undefined ? capeRow(key, look) : characterCapeRow(key, look, definition),
+  ];
 }
 
 /** The names of the rows `look` bakes into, its `key` first. */
-function rowKeys(key: string, look: StackLook): string[] {
+function rowKeys(
+  key: string,
+  look: StackLook,
+  definition: CharacterDefinition | undefined,
+): string[] {
   if (look.kind === "creature") {
     return [key];
   }
-  return look.cape === undefined ? [key, lyingKey(key)] : [key, lyingKey(key), capeKey(key)];
+  return hasCapeRow(look, definition) ? [key, lyingKey(key), capeKey(key)] : [key, lyingKey(key)];
 }
 
 /**
@@ -700,7 +884,8 @@ function cover(
 
 /** The atlas of one match's figures. */
 export class StackAtlas {
-  private readonly create: SurfaceFactory;
+  private readonly create: SurfaceFactory<VectorContext>;
+  private definitions: CharacterDefinitions;
   private readonly schedule: (bake: () => void) => void;
   private readonly now: () => number;
   /** Every look the atlas holds, in its row order, and each by its key. */
@@ -720,7 +905,7 @@ export class StackAtlas {
   private waiting: (() => void)[] = [];
   /** Bumped by `destroy`, so a step queued before it draws nothing. */
   private generation = 0;
-  private surface: AtlasSurface | undefined;
+  private surface: AtlasSurface<VectorContext> | undefined;
   /** The surface's height, pixels, and how many of the rows are on it. */
   private capacity = 0;
   private width = 0;
@@ -732,14 +917,40 @@ export class StackAtlas {
    * `setTimeout` does in a match; `now` is the clock `bakeInSteps`
    * keeps each task under `STACK_BAKE_STEP_MS` by.
    */
+  /**
+   * `definitions` (#4918): the professions whose bodies bake through the
+   * new pipeline, a match's unless a dev hook asks for others.
+   */
   public constructor(
-    create: SurfaceFactory,
+    create: SurfaceFactory<VectorContext>,
     schedule: (bake: () => void) => void,
     now: () => number,
+    definitions: CharacterDefinitions = CHARACTER_DEFINITIONS,
   ) {
     this.create = create;
     this.schedule = schedule;
     this.now = now;
+    this.definitions = definitions;
+  }
+
+  /**
+   * Bake through `definitions` from now on (#4918): the character-sheet
+   * hook's, set once its scene is up. Every look baked so far is dropped,
+   * and bakes again when next drawn.
+   */
+  public useDefinitions(definitions: CharacterDefinitions): void {
+    if (definitions === this.definitions) {
+      return;
+    }
+    this.destroy();
+    this.definitions = definitions;
+  }
+
+  /** The definition `look` bakes through, or `undefined` for the stacker's slices. */
+  private definitionOf(look: StackLook): CharacterDefinition | undefined {
+    return look.kind === "body" && look.primary !== undefined
+      ? this.definitions.get(look.primary)
+      : undefined;
   }
 
   /** How many figures have been baked: one per look, per frame, per (re)build. */
@@ -758,14 +969,16 @@ export class StackAtlas {
     for (const look of looks) {
       const key = stackLookKey(look);
       // A look mid-steps finishes every row of it still being drawn.
-      const steps = rowKeys(key, look).flatMap((name) => this.steps.get(name) ?? []);
+      const steps = rowKeys(key, look, this.definitionOf(look)).flatMap(
+        (name) => this.steps.get(name) ?? [],
+      );
       for (const step of steps) {
         this.finishStep(step);
       }
       if (steps.length > 0 || this.baked.has(key) || this.places.has(key)) {
         continue;
       }
-      const rows = stackRows(key, look);
+      const rows = stackRows(key, look, this.definitionOf(look));
       if (rows.length > 0) {
         this.pending.delete(key);
         for (const row of rows) {
@@ -835,7 +1048,7 @@ export class StackAtlas {
       if (this.baked.has(key) || this.steps.has(key)) {
         continue;
       }
-      for (const row of stackRows(key, look)) {
+      for (const row of stackRows(key, look, this.definitionOf(look))) {
         this.pending.add(key);
         this.add(row);
         this.steps.set(row.key, { row, next: 0 });
@@ -863,15 +1076,7 @@ export class StackAtlas {
     const key = stackLookKey(look);
     const row = this.baked.get(key);
     if (row !== undefined) {
-      const at = (name: string, flipped: boolean): StackFrame => ({
-        name,
-        flipped,
-        width: row.width,
-        height: row.height,
-        feetX: row.feetX,
-        feetY: row.feetY,
-        radius: row.radius,
-      });
+      const at = (name: string, flipped: boolean): StackFrame => framed(row, name, flipped);
       if (look.kind === "creature") {
         const stack = creatureStack(look.look);
         return stack === undefined
@@ -886,6 +1091,26 @@ export class StackAtlas {
     }
     this.bakeLater([look]);
     return undefined;
+  }
+
+  /**
+   * The frame `look` draws at heading `bucket` in a swing's `pose`
+   * (#4920), mirrored as `frame`'s, or `undefined` for a look whose
+   * weapon is drawn apart from its body, or while it is not baked yet:
+   * then its bake is scheduled, once.
+   */
+  public attackFrame(look: StackLook, bucket: number, pose: AttackPose): StackFrame | undefined {
+    if (this.definitionOf(look) === undefined) {
+      return undefined;
+    }
+    const key = stackLookKey(look);
+    const row = this.baked.get(key);
+    if (row === undefined) {
+      this.bakeLater([look]);
+      return undefined;
+    }
+    const baked = bakedAttack(bucket, pose);
+    return framed(row, stackFrameName(key, baked.bucket, baked.pose), baked.flipped);
   }
 
   /**
@@ -921,7 +1146,8 @@ export class StackAtlas {
    * scheduled, once.
    */
   public capeFrame(look: BodyStackLook, bucket: number, state: CapeState): CapeFrame | undefined {
-    if (look.cape === undefined) {
+    const definition = this.definitionOf(look);
+    if (!hasCapeRow(look, definition)) {
       return undefined;
     }
     const key = stackLookKey(look);
@@ -930,7 +1156,8 @@ export class StackAtlas {
       this.bakeLater([look]);
       return undefined;
     }
-    const baked = bakedCape(bucket, state, wearsEmblem(look.cape));
+    // A definition's cape draws no emblem yet: every heading mirrors.
+    const baked = bakedCape(bucket, state, definition === undefined && wearsEmblem(look.cape));
     const name = stackFrameName(capeKey(key), baked.bucket, baked.state);
     const anchor = row.anchors?.get(name) ?? { x: 0, y: 0 };
     return {
@@ -1121,7 +1348,12 @@ export class StackAtlas {
   }
 
   /** Draw `row`'s frames `from` up to `to` at its place, and what that covers. */
-  private draw(surface: AtlasSurface, row: StackRow, from: number, to: number): Drawn | undefined {
+  private draw(
+    surface: AtlasSurface<VectorContext>,
+    row: StackRow,
+    from: number,
+    to: number,
+  ): Drawn | undefined {
     const place = this.places.get(row.key);
     if (place === undefined || from >= to) {
       return undefined;
@@ -1138,7 +1370,7 @@ export class StackAtlas {
     return covered;
   }
 
-  private addFrames(surface: AtlasSurface, row: StackRow): void {
+  private addFrames(surface: AtlasSurface<VectorContext>, row: StackRow): void {
     const place = this.places.get(row.key);
     if (place === undefined) {
       return;
@@ -1150,7 +1382,7 @@ export class StackAtlas {
   }
 
   /** `row` is drawn whole: it shows from now, and any steps of it end. */
-  private finish(surface: AtlasSurface, row: StackRow): void {
+  private finish(surface: AtlasSurface<VectorContext>, row: StackRow): void {
     this.addFrames(surface, row);
     this.baked.set(row.key, row);
     this.pending.delete(row.key);
@@ -1175,7 +1407,7 @@ export class StackAtlas {
    * regenerates the whole atlas's mipmaps, and a row shows only once
    * whole anyway.
    */
-  private finishUploaded(surface: AtlasSurface, row: StackRow): void {
+  private finishUploaded(surface: AtlasSurface<VectorContext>, row: StackRow): void {
     const place = this.places.get(row.key);
     this.finish(surface, row);
     if (place !== undefined) {
