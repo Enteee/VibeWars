@@ -272,9 +272,10 @@ describe("the Dervish's hem (#5034)", () => {
   /**
    * The widest a legacy `primary`'s body reaches either side of its feet
    * at `bucket`, px, standing without its cape: its slices placed as the
-   * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius.
+   * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius. No
+   * primary wears the plate the Warrior's slices wore before #5035.
    */
-  const legacyHalfWidth = (primary: "warrior" | "monk", bucket: number): number => {
+  const legacyHalfWidth = (primary: "monk" | undefined, bucket: number): number => {
     const outfit = outfitOf(primary);
     const layers = stackLayers(
       stackSlices("stand", outfit, undefined, AVERAGE_BODY, false),
@@ -286,7 +287,7 @@ describe("the Dervish's hem (#5034)", () => {
     return Math.max(...layers.flatMap((layer) => layer.points.map((p) => Math.abs(p.x))));
   };
 
-  it("reads no wider on screen at heading 000 than the Warrior's or the Monk's body", () => {
+  it("reads no wider on screen at heading 000 than the legacy Warrior's plate or the Monk's body", () => {
     // Bucket 4 faces the camera: the Dervish's h000, not mirrored.
     const bucket = 4;
     expect(characterView(DERVISH, bucket)).toEqual({ direction: "h000", mirrored: false });
@@ -296,7 +297,7 @@ describe("the Dervish's hem (#5034)", () => {
     const { body } = characterLayers(DERVISH, bucket, "stand", "hang");
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
     const hem = Math.max(-robe.minX, robe.maxX) * PX;
-    const legacy = Math.max(legacyHalfWidth("warrior", bucket), legacyHalfWidth("monk", bucket));
+    const legacy = Math.max(legacyHalfWidth(undefined, bucket), legacyHalfWidth("monk", bucket));
     expect(hem).toBeLessThanOrEqual(legacy);
   });
 });

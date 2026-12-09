@@ -1033,13 +1033,13 @@ describe("StackAtlas through a character definition (#4918)", () => {
 
   it("bakes a profession without a definition through the stacker's slices", () => {
     const { atlas: made } = live();
-    const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
-    made.bake([warrior]);
-    expect(made.frame(warrior, 4, "stand")).toMatchObject({
+    const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
+    made.bake([monk]);
+    expect(made.frame(monk, 4, "stand")).toMatchObject({
       width: STACK_FRAME_WIDTH,
       height: STACK_FRAME_HEIGHT,
     });
-    expect(made.capeFrame(warrior, 4, "hang")).toBeUndefined();
+    expect(made.capeFrame(monk, 4, "hang")).toBeUndefined();
   });
 
   it("wraps a wider frame's row onto a second line, within the texture limit", () => {
