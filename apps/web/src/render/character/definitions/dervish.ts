@@ -597,15 +597,22 @@ function hoodTail(back: boolean): GeometryShape[] {
 
 /** The cape's hem ring, and how far its two scallops hang, behind the body in the front view. */
 const CAPE_HEM_FRONT = { r: 0.72, z: 0.4, sag: 0.05 } as const;
-/** How far inside the robe's bell the rear cape hangs. */
-const CAPE_INSET = 0.04;
+/**
+ * How far inside the robe's bell the rear cape hangs: two bake px. The
+ * cape layer's outline is cut where the robe is under it, and a cut that
+ * close to the robe's own edge is only partial, where the figure drawn in
+ * one piece has no line at all (#5034, `?character-split`).
+ */
+const CAPE_INSET = 0.1;
 /** The rear cape's hem: lower than the front's, just inside the bell, so the robe's hem shows below it. */
 const CAPE_HEM_REAR = { r: bellRadius(0.3) - CAPE_INSET, z: 0.3, sag: 0.05 } as const;
 
 /**
  * The short cape: behind the body in the front view, over it in the
  * rear. From behind it pinches in at the waist and flares with the
- * robe's bell, so the back keeps the front's waist (#5010).
+ * robe's bell, so the back keeps the front's waist (#5010). The pinch
+ * stays 0.2 outside the waist, so the cape's edge crosses the robe's
+ * steeply instead of running along it (#5034).
  */
 function cape(back: boolean): GeometryShape[] {
   const { shoulderY, waist, waistY } = DERVISH_MEASURE;
@@ -619,8 +626,8 @@ function cape(back: boolean): GeometryShape[] {
   const left = back
     ? path()
         .move(-0.64, shoulderY - 0.02)
-        .cubic(-0.68, 1.5, -(waist + 0.12), 1.24, -(waist + 0.12), waistY)
-        .cubic(-(waist + 0.12), 0.92, -(bend - slope * 0.1), bendZ + 0.1, -bend, bendZ)
+        .cubic(-0.68, 1.5, -(waist + 0.2), 1.24, -(waist + 0.2), waistY)
+        .cubic(-(waist + 0.2), 0.92, -(bend - slope * 0.1), bendZ + 0.1, -bend, bendZ)
         .line(-r, z)
         .done()
     : path()
@@ -630,8 +637,8 @@ function cape(back: boolean): GeometryShape[] {
   const right = back
     ? path()
         .line(bend, bendZ)
-        .cubic(bend - slope * 0.1, bendZ + 0.1, waist + 0.12, 0.92, waist + 0.12, waistY)
-        .cubic(waist + 0.12, 1.24, 0.68, 1.5, 0.64, shoulderY - 0.02)
+        .cubic(bend - slope * 0.1, bendZ + 0.1, waist + 0.2, 0.92, waist + 0.2, waistY)
+        .cubic(waist + 0.2, 1.24, 0.68, 1.5, 0.64, shoulderY - 0.02)
         .done()
     : path()
         .cubic(0.78, 0.8, 0.74, 1.3, 0.64, shoulderY - 0.02)
