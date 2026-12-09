@@ -115,6 +115,7 @@ import {
   pitFloor,
   pitWall,
   tunnelMouth,
+  TUNNEL_MOUTH_STEPS,
   WALL_STROKE,
   arenaPalette,
   type ArenaPalette,
@@ -146,6 +147,9 @@ import {
   occludersOf,
   overhangAt,
   pickSurface,
+  mouthBands,
+  type PitMouth,
+  mouthShadow,
   pitDrawing,
   openEdges,
   sharedDeckEdge,
@@ -211,7 +215,7 @@ import {
   walkMarkerTicks,
   type WalkMarker,
 } from "./walk-marker.js";
-import { deckVignetteTops, Vignette } from "./vignette.js";
+import { deckVignetteTops, tunnelVignetteCovers, Vignette } from "./vignette.js";
 import { clipDecor, wallDecorFace } from "./wall-decor.js";
 import { wholeScreenPasses } from "./whole-screen-passes.js";
 import { weaponMarkLayout, weaponTipAt } from "./weapon-mark.js";
@@ -724,6 +728,9 @@ const WALL_LIT_WIDTH = 2;
 /** A covered tunnel's outline (#3236, #4402): its line, in CSS px, and a grating slot's bars across it. */
 const TUNNEL_OUTLINE_WIDTH = 2;
 const GRATING_BARS = 3;
+/** A tunnel's mouth (#4814): its jambs' black and the shadow it casts on the pit's floor, at its darkest. */
+const MOUTH_JAMB_ALPHA = 0.35;
+const MOUTH_SHADOW_ALPHA = 0.35;
 /** Pixels per world unit of a zone's painted ground (#3052): sharp at a close zoom. */
 const ZONE_TEXTURE_SCALE = 2;
 /** The longest side of a zone's ground texture, in pixels, however large the zone. */
@@ -6408,6 +6415,10 @@ export class ArenaScene extends Phaser.Scene {
     this.vignette?.setDecks(
       passes.includes("deck-vignette") ? deckVignetteTops(next.structure) : new Map(),
     );
+    this.vignette?.setTunnels(
+      passes.includes("vignette") ? tunnelVignetteCovers(next.structure) : new Map(),
+      next.structure.ground,
+    );
     this.drawOverhangs(next.structure, next.lighting, line);
     for (const dropOff of next.structure.dropOffs) {
       this.drawDropOff(dropOff, ground, line);
@@ -6553,6 +6564,7 @@ export class ArenaScene extends Phaser.Scene {
       for (const piece of this.pavingDrawn?.overTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
       }
+      this.vignette?.fadeTunnel(at, ground.alpha);
       for (const piece of this.decksOverTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
       }
@@ -7318,6 +7330,8 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const pit = this.structureAt({ kind: "pit" });
+    // Over the ramp down into the pit, which runs into its tunnel (#4814).
+    const mouths = this.structureAt({ kind: "pit-mouth" });
     const cover = this.structureAt({ kind: "deck", deckLayer: structure.ground });
     const lipLines = this.structureAt({
       kind: "lip-grain",
@@ -7349,9 +7363,8 @@ export class ArenaScene extends Phaser.Scene {
       fill(drawing.farWall);
       pit.fillStyle(floor, 1);
       fill(drawing.floor);
-      pit.fillStyle(tunnelMouth(palette), 1);
       for (const mouth of drawing.mouths) {
-        this.fillFan(pit, mouth);
+        this.drawMouth(mouths, mouth);
       }
       // Where a tunnel runs on north, its floor shows, lit by its layer (#3329).
       pit.fillStyle(tunnelGround, 1);
@@ -7393,6 +7406,35 @@ export class ArenaScene extends Phaser.Scene {
         }
       }
       this.drawTunnelSeam(drawn.seam, structure, tunnel, line, palette);
+    }
+  }
+
+  /**
+   * A tunnel's mouth in a pit (#4814): a soft shadow on the floor in front
+   * of it, then `TUNNEL_MOUTH_STEPS` of black over the ramp, darkening from
+   * that floor to the wall, each a band of `mouthBands`, and its jambs
+   * darker still.
+   */
+  private drawMouth(g: Phaser.GameObjects.Graphics, mouth: PitMouth): void {
+    const shadow = mouthShadow(mouth);
+    const [far, near] = mouth.wall === "east" ? [0, MOUTH_SHADOW_ALPHA] : [MOUTH_SHADOW_ALPHA, 0];
+    g.fillGradientStyle(0, 0, 0, 0, far, near, far, near).fillRect(
+      shadow.left,
+      shadow.top,
+      shadow.right - shadow.left,
+      shadow.bottom - shadow.top,
+    );
+    for (const [at, band] of mouthBands(mouth).entries()) {
+      g.fillStyle(0x000000, TUNNEL_MOUTH_STEPS[at] ?? 1).fillRect(
+        band.left,
+        band.top,
+        band.right - band.left,
+        band.bottom - band.top,
+      );
+    }
+    g.fillStyle(0x000000, MOUTH_JAMB_ALPHA);
+    for (const jamb of mouth.jambs) {
+      g.fillRect(jamb.left, jamb.top, jamb.right - jamb.left, jamb.bottom - jamb.top);
     }
   }
 

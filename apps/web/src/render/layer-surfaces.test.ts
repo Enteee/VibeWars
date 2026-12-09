@@ -32,6 +32,9 @@ import {
   sweptEdges,
   WALL_HEIGHT,
   pickSurface,
+  mouthBands,
+  mouthShadow,
+  MOUTH_STEPS,
   pitDrawing,
   pitLipTop,
   TUNNEL_GRATING_STEP,
@@ -940,9 +943,38 @@ describe("a level under the ground (#2973)", () => {
     expect(drawn.floor[0]).toEqual({ x: 500, y: 520 + STEP });
     expect(drawn.farWall[2]).toEqual({ x: 700, y: 520 + STEP });
     expect(drawn.mouths).toHaveLength(1);
-    expect(drawn.mouths[0]?.[1]).toEqual({ x: 700, y: 550 + STEP });
-    expect(drawn.mouths[0]?.[2]).toEqual({ x: 700, y: 620 + STEP });
+    expect(drawn.mouths[0]?.box).toEqual({
+      left: 680,
+      top: 550 + STEP,
+      right: 700,
+      bottom: 620 + STEP,
+    });
+    expect(drawn.mouths[0]?.wall).toBe("east");
     expect(drawn.passages).toEqual([]);
+  });
+
+  it("steps a tunnel's mouth from the pit's floor to its wall, its shadow on the floor in front (#4814)", () => {
+    const [pit] = SUNK.pits;
+    if (pit === undefined) throw new Error("no pit");
+    const [mouth] = pitDrawing(SUNK, pit).mouths;
+    if (mouth === undefined) throw new Error("no mouth");
+    const bands = mouthBands(mouth);
+    expect(bands).toHaveLength(MOUTH_STEPS);
+    // Floor side first, the last against the east wall, each where the last ends.
+    expect(bands[0]?.left).toBe(680);
+    expect(bands.at(-1)?.right).toBe(700);
+    bands.slice(1).forEach((band, at) => {
+      expect(band.left).toBeCloseTo(bands[at]?.right ?? Number.NaN);
+    });
+    expect(mouthShadow(mouth)).toEqual({ ...mouth.box, left: 654, right: 680 });
+    // Its jambs end where the near lip hides the floor.
+    expect(mouth.jambs.map(({ top, bottom }) => [top, bottom])).toEqual([
+      [550 + STEP, 553 + STEP],
+      [647, 650],
+    ]);
+    const west = { ...mouth, wall: "west" as const };
+    expect(mouthBands(west).at(-1)?.left).toBe(680);
+    expect(mouthShadow(west)).toEqual({ ...mouth.box, left: 700, right: 726 });
   });
 
   it("draws a rect pit exactly as before polygon pits (#4703)", () => {
