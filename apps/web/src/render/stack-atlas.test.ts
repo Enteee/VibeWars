@@ -23,6 +23,7 @@ import type { VectorContext } from "./character/vector-render.js";
 import { DERVISH_POC } from "./character/poc-dervish.js";
 import { HOOK_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import {
+  ATTACK_POSES,
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
   STACK_EMBLEM_HEADINGS,
@@ -900,7 +901,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
     made.bake([DERVISH]);
     const key = stackLookKey(DERVISH);
     const names = [
-      ...STACK_POSES.flatMap((pose) =>
+      ...[...STACK_POSES, ...ATTACK_POSES].flatMap((pose) =>
         STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
       ),
       ...STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, "lying")),
@@ -940,6 +941,36 @@ describe("StackAtlas through a character definition (#4918)", () => {
       expect(capeNow?.anchorY).toBeLessThan(capeNow?.feetY ?? 0);
       expect(capeNow?.anchorY).toBeGreaterThan(0);
     }
+  });
+
+  it("frames a swing's wind-up and strike (#4920), mirrored as a stand, its blade's tip in them", () => {
+    const { atlas: made } = hooked();
+    made.bake([DERVISH]);
+    const { width, feetX, feetY } = DERVISH_POC.bounds;
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const stand = made.frame(DERVISH, bucket, "stand");
+      const windUp = made.attackFrame(DERVISH, bucket, "attack-a");
+      const strike = made.attackFrame(DERVISH, bucket, "attack-b");
+      expect(windUp?.name).toBe(stand?.name.replace(/stand$/, "attack-a"));
+      expect(strike?.name).toBe(stand?.name.replace(/stand$/, "attack-b"));
+      expect(windUp?.flipped).toBe(stand?.flipped);
+      for (const tip of [stand?.tip, windUp?.tip, strike?.tip]) {
+        expect(tip).toBeDefined();
+        expect(Math.abs(tip?.x ?? Infinity)).toBeLessThanOrEqual(Math.max(feetX, width - feetX));
+        expect(tip?.y).toBeLessThan(0);
+        expect(tip?.y).toBeGreaterThanOrEqual(-feetY);
+      }
+      // The blade moves between the two.
+      expect(windUp?.tip).not.toEqual(strike?.tip);
+    }
+  });
+
+  it("frames no swing for a look whose weapon is drawn apart (#4920)", () => {
+    const { atlas: made } = hooked();
+    const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
+    made.bake([warrior]);
+    expect(made.attackFrame(warrior, 4, "attack-b")).toBeUndefined();
+    expect(made.frame(warrior, 4, "stand")?.tip).toBeUndefined();
   });
 
   it("bakes each team colour its own look", () => {

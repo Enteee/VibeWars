@@ -8,6 +8,7 @@ import {
   RAISE_SECONDS,
   REST_FRAME,
   attackCastOf,
+  attackPose,
   heldFrame,
   shownFrame,
   spellCastOf,
@@ -446,5 +447,32 @@ describe("heldFrame (#4348)", () => {
     const clock = attacking(INTERVAL - TICK);
     expect(heldFrame(clock, WIND_AT + TICK, "sword", false).clip.phase).toBe("wind-up");
     expect(heldFrame(undefined, 5, "sword", false)).toEqual(REST_FRAME);
+  });
+});
+
+describe("attackPose (#4920)", () => {
+  it("winds up, then strikes through the hold, and is no swing at rest or recovering", () => {
+    expect(attackPose(heldFrame(attacking(INTERVAL - TICK), WIND_AT + TICK, "sword", false))).toBe(
+      "attack-a",
+    );
+    expect(attackPose(heldFrame(attacking(STRIKE_AT), STRIKE_AT + EPS, "sword", false))).toBe(
+      "attack-b",
+    );
+    const clock = attacking(INTERVAL + TICK);
+    expect(attackPose(heldFrame(clock, INTERVAL + SWORD.hold / 2, "sword", false))).toBe(
+      "attack-b",
+    );
+    expect(
+      attackPose(heldFrame(clock, INTERVAL + SWORD.hold + SWORD.recover / 2, "sword", false)),
+    ).toBeUndefined();
+    expect(attackPose(REST_FRAME)).toBeUndefined();
+  });
+
+  it("holds only the strike under reduced motion, as the held item does", () => {
+    expect(
+      attackPose(heldFrame(attacking(INTERVAL - TICK), WIND_AT + TICK, "sword", true)),
+    ).toBeUndefined();
+    const clock = attacking(INTERVAL + TICK);
+    expect(attackPose(heldFrame(clock, INTERVAL + SWORD.hold / 2, "sword", true))).toBe("attack-b");
   });
 });

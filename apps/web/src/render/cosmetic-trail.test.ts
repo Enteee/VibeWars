@@ -134,6 +134,21 @@ describe("swingRibbon (#3579)", () => {
   it("is never drawn under reduced motion", () => {
     expect(swingRibbon(AT, "sword", strike(0.5), undefined, true)).toBe(undefined);
   });
+
+  it("follows a baked weapon's path, asked for only once there is a ribbon (#4920)", () => {
+    let asked = 0;
+    const sweepOf = () => {
+      asked += 1;
+      return (progress: number) => ({ x: AT.x + 40, y: AT.y - 40 * progress });
+    };
+    expect(swingRibbon(AT, "scythe", REST_FRAME, undefined, false, sweepOf)).toBe(undefined);
+    expect(swingRibbon(AT, "scythe", strike(0.5), undefined, true, sweepOf)).toBe(undefined);
+    expect(asked).toBe(0);
+    const ribbon = swingRibbon(AT, "scythe", strike(1), undefined, false, sweepOf);
+    expect(asked).toBe(1);
+    expect(ribbon?.points.at(0)).toEqual({ x: AT.x + 40, y: AT.y });
+    expect(ribbon?.points.at(-1)).toEqual({ x: AT.x + 40, y: AT.y - 40 });
+  });
 });
 
 describe("paintStandingBody with a swing trail (#3579)", () => {
