@@ -392,16 +392,19 @@ export function heldAtGrips<
 const UNARMED = new WeakMap<CharacterDefinition, CharacterDefinition>();
 
 /**
- * The definition without its `main-weapon` components (#4919): what a
- * body holding another weapon, or an off-hand, bakes, its weapon drawn
- * apart as a held item. One per definition, so its rows bake once.
+ * The definition without its `main-weapon` and `off-hand` components
+ * (#4919, #5035): what a body holding any loadout but its signature one
+ * bakes, its weapon and off-hand drawn apart as held items. One per
+ * definition, so its rows bake once.
  */
 export function unarmedCharacter(definition: CharacterDefinition): CharacterDefinition {
   let unarmed = UNARMED.get(definition);
   if (unarmed === undefined) {
     unarmed = {
       ...definition,
-      components: definition.components.filter((c) => c.slot !== "main-weapon"),
+      components: definition.components.filter(
+        (c) => c.slot !== "main-weapon" && c.slot !== "off-hand",
+      ),
     };
     UNARMED.set(definition, unarmed);
   }

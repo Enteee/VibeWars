@@ -290,9 +290,9 @@ export function paintFigure(
   };
   const behind = (s: { readonly front: boolean }): boolean => !s.front;
   if (definition !== undefined) {
-    // Holding another weapon than its own, or an off-hand (#4919), it is
-    // drawn without its weapon, which it holds apart at its grips, as a
-    // match draws it.
+    // Holding any loadout but its signature one (#4919, #5035), it is
+    // drawn without it, its weapon and off-hand held apart at its grips,
+    // as a match draws it.
     const held = look.armed ? [] : heldAtGrips(items, definition, heading, pose);
     paintHeld(held.filter(behind));
     paintCharacter(

@@ -3784,10 +3784,10 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * Whether `actor`'s weapon is baked into its figure (#4920): its look is
-   * drawn by its character definition and it holds that figure's weapon
-   * and no off-hand (#4919). Its figure swings in its own frames, and it
-   * draws neither a held item nor a weapon mark.
+   * Whether `actor`'s loadout is baked into its figure (#4920): its look
+   * is drawn by its character definition and it holds that figure's
+   * signature weapon and off-hand (#5035). Its figure swings in its own
+   * frames, and it draws neither a held item nor a weapon mark.
    */
   private bakesWeapon(actor: RenderableActor): boolean {
     return weaponDrawing(actor, this.characterDefinitions) === "figure";
@@ -4680,9 +4680,9 @@ export class ArenaScene extends Phaser.Scene {
         r: actor.radius,
         facing: actor.facing,
         team: actor.team,
-        // Baked into the figure, the weapon draws no mark of its own (#4920).
+        // Baked into the figure, its loadout draws no mark of its own (#4920, #5035).
         weaponId: baked ? undefined : actor.weaponId,
-        offhandId: actor.offhandId,
+        offhandId: baked ? undefined : actor.offhandId,
         frame,
         cape: this.wornCape(actor),
         tint: this.bodyTint(actor),

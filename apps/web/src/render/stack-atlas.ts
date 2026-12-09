@@ -81,11 +81,12 @@ export interface BodyStackLook {
   readonly secondary: ProfessionId | undefined;
   readonly physique: FigureBody;
   /**
-   * Whether the figure bakes its weapon in (#4919): a look drawn by its
-   * character definition, holding the weapon its `main-weapon` component
-   * is and no off-hand (`weaponDrawing` is `figure`). Otherwise it bakes
-   * without that component, and the weapon draws as a held item. Always
-   * `false` for a look the stacker's slices bake, which hold nothing.
+   * Whether the figure bakes its signature loadout in (#4919, #5035): a
+   * look drawn by its character definition, holding exactly the weapon
+   * and off-hand its `main-weapon` and `off-hand` components are
+   * (`weaponDrawing` is `figure`). Otherwise it bakes without them, and
+   * they draw as held items. Always `false` for a look the stacker's
+   * slices bake, which hold nothing.
    */
   readonly armed: boolean;
 }

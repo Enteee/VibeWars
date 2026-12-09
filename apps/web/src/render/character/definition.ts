@@ -8,7 +8,7 @@
  * camera (`../camera.ts`) sees it in each direction at rest. A pose
  * moves anchors and transforms components; the geometry never changes.
  */
-import type { WeaponId } from "@vibewars/game-core";
+import type { OffhandId, WeaponId } from "@vibewars/game-core";
 
 import type { WorldPoint } from "../camera.js";
 import type { CapeState } from "../sprite-stack.js";
@@ -92,11 +92,14 @@ export interface CharacterComponent {
   /** A round component: only its front (heading 0) geometry is authored, every other heading derived (`revolve.ts`). */
   readonly revolve?: Revolve;
   /**
-   * In the `main-weapon` slot, the weapon it is (#4919): the figure bakes
-   * it only for a body holding that weapon and no off-hand. Any other
-   * weapon draws apart from the figure, as a held item.
+   * In the `main-weapon` slot, the weapon it is (#4919): with the
+   * `off-hand` component's `offhand`, or none, the definition's signature
+   * loadout (#5035), which the figure bakes only for a body holding
+   * exactly that. Any other loadout draws apart, as held items.
    */
   readonly weapon?: WeaponId;
+  /** In the `off-hand` slot, the off-hand it is: the other half of the signature loadout. */
+  readonly offhand?: OffhandId;
 }
 
 export interface CharacterPoseDefinition {
@@ -252,10 +255,17 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
   };
   const headings = new Map(directions.map((d) => [d.id, d.heading]));
 
+  for (const slot of ["main-weapon", "off-hand"] as const) {
+    const held = components.filter((c) => c.slot === slot).map((c) => c.id);
+    if (held.length > 1) fail(`"${held.join('", "')}" all fill the ${slot} slot; one at most can`);
+  }
   for (const c of components) {
     const where = `component "${c.id}"`;
     if ((c.slot === "main-weapon") !== (c.weapon !== undefined)) {
       fail(`${where} names a weapon only in the main-weapon slot, and must there`);
+    }
+    if ((c.slot === "off-hand") !== (c.offhand !== undefined)) {
+      fail(`${where} names an off-hand only in the off-hand slot, and must there`);
     }
     if (c.anchor !== undefined) {
       const anchor = c.transform?.mirror === true ? mirrorAnchor(c.anchor) : c.anchor;

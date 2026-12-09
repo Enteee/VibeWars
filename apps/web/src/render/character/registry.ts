@@ -23,11 +23,12 @@ export interface WeaponHolder {
 
 /**
  * How a standing body draws its weapon (#4920): `figure` when its look
- * is drawn by its character definition and it holds the weapon that
- * definition's `main-weapon` component is, and no off-hand (#4919): the
- * weapon baked into its figure and swung in its own frames. `mark`
- * otherwise: a held item and a weapon mark apart from the figure, as a
- * Dervish with a sword, or with a staff and a focus, draws.
+ * is drawn by its character definition and it holds exactly that
+ * definition's signature loadout (#5035): the `main-weapon` component's
+ * weapon, and the `off-hand` component's off-hand, or none when it has
+ * none. Both baked into its figure and swung in its own frames. `mark`
+ * otherwise: held items and a weapon mark apart from the figure, as a
+ * Dervish with a sword, or a Warrior with an axe, draws.
  */
 export function weaponDrawing(
   holder: WeaponHolder,
@@ -35,8 +36,10 @@ export function weaponDrawing(
 ): "figure" | "mark" {
   const definition =
     holder.profession === undefined ? undefined : definitions.get(holder.profession);
-  const baked = definition?.components.some(
-    (c) => c.slot === "main-weapon" && c.weapon === holder.weaponId,
-  );
-  return baked === true && holder.offhandId === undefined ? "figure" : "mark";
+  if (definition === undefined) return "mark";
+  const weapon = definition.components.find((c) => c.slot === "main-weapon")?.weapon;
+  const offhand = definition.components.find((c) => c.slot === "off-hand")?.offhand;
+  return weapon !== undefined && weapon === holder.weaponId && offhand === holder.offhandId
+    ? "figure"
+    : "mark";
 }

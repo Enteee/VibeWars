@@ -342,6 +342,27 @@ describe("defineCharacter", () => {
       /cape state "trail" transforms unknown component "flag"/,
     );
   });
+
+  it("holds one signature loadout: one main weapon and one off-hand at most (#5035)", () => {
+    const sword = part("sword", "weapon", { slot: "main-weapon", weapon: "sword" });
+    const shield = part("shield", "weapon", { slot: "off-hand", offhand: "shield" });
+    expect(() => figure([sword, shield])).not.toThrow();
+    expect(() =>
+      figure([sword, shield, part("buckler", "weapon", { slot: "off-hand", offhand: "shield" })]),
+    ).toThrow(/"shield", "buckler" all fill the off-hand slot; one at most can/);
+    expect(() =>
+      figure([sword, part("axe", "weapon", { slot: "main-weapon", weapon: "axe" })]),
+    ).toThrow(/"sword", "axe" all fill the main-weapon slot/);
+  });
+
+  it("names an off-hand exactly in the off-hand slot (#5035)", () => {
+    expect(() => figure([part("shield", "weapon", { slot: "off-hand" })])).toThrow(
+      /component "shield" names an off-hand only in the off-hand slot, and must there/,
+    );
+    expect(() => figure([part("shield", "weapon", { offhand: "shield" })])).toThrow(
+      /component "shield" names an off-hand only in the off-hand slot/,
+    );
+  });
 });
 
 describe("the Dervish's poses (#4999)", () => {
