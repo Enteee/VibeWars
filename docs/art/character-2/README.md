@@ -85,6 +85,17 @@ the looks the epic has to beat:
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior docs/art/character-2/baseline
 ```
 
+## The live Dervish
+
+[`dervish/`](dervish/) holds the run of the Dervish as it ships (#4919),
+drawn from `apps/web/src/render/character/definitions/dervish.ts`, with
+a Monk-secondary, caped variant; [`dervish/verdict.md`](dervish/verdict.md)
+scores it against the baseline and the #4905 and #4891 studies:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs dervish,dervish/monk+cape docs/art/character-2/dervish
+```
+
 ## The 3D study
 
 [`3d-study.md`](3d-study.md) (#4921) builds the PoC Dervish as low-poly
