@@ -1,3 +1,4 @@
+import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
@@ -125,5 +126,34 @@ describe("interpretMap on Frozen Crossing (#5037)", () => {
     );
     expect([...byEnv2].sort()).toEqual(["rock", "rubble-heap", "snowdrift"]);
     expect(scene.decor.some(({ drawnBy }) => drawnBy === "legacy")).toBe(true);
+  });
+});
+
+describe("interpretMap on Arena Long Hall (#5051)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(arenaLongHall)));
+
+  it("draws its cairns, rocks, wall growth and plants by env2, and its crypt dressing by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual([
+      "cairn",
+      "creeping-vines",
+      "fern",
+      "moss-patch",
+      "moss-run",
+      "puddle",
+      "rock",
+      "roots",
+    ]);
+    const byLegacy = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "legacy").map(({ kind }) => kind),
+    );
+    expect(byLegacy).toContain("bones");
+    expect(byLegacy).toContain("iron-grating");
+  });
+
+  it("reads its ladder as a ladder", () => {
+    expect(scene.stairs.some(({ look }) => look === "ladder")).toBe(true);
   });
 });
