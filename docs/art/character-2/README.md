@@ -98,6 +98,18 @@ scores it against the baseline and the #4905 and #4891 studies:
 company heavy node scripts/assets/character-sheet.mjs dervish,dervish/monk+cape,dervish+sword+shield docs/art/character-2/dervish
 ```
 
+## The live Warrior
+
+[`warrior/`](warrior/) holds the run of the Warrior on the new pipeline
+(#5035), drawn from `apps/web/src/render/character/definitions/warrior.ts`,
+with a Monk-secondary, caped variant and one holding an axe at the
+sword's grip; [`warrior/verdict.md`](warrior/verdict.md) scores it
+against the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs warrior,warrior/monk+cape,warrior+axe docs/art/character-2/warrior
+```
+
 ## The 3D study
 
 [`3d-study.md`](3d-study.md) (#4921) builds the PoC Dervish as low-poly
