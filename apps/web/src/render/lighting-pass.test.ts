@@ -956,6 +956,23 @@ describe("LightingPass", () => {
       expect(textures.length).toBeGreaterThan(made);
       expect(removed.length).toBeGreaterThan(dropped);
     });
+
+    it("says what caused a rebuild after the first build, and nothing for the first", () => {
+      const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+      const pass = new LightingPass(fakeScene().scene);
+      const walls: [] = [];
+      pass.show(LIT, TWO, walls, 400, 400, false);
+      pass.show(LIT, TWO, walls, 400, 400, false);
+      expect(info).not.toHaveBeenCalled();
+      const moved: [] = [];
+      pass.show({ ...LIT }, TWO, moved, 400, 400, false);
+      pass.show(LIT, TWO, moved, 800, 400, false);
+      expect(info.mock.calls).toEqual([
+        ["[lighting] rebuild: lighting, walls"],
+        ["[lighting] rebuild: lighting, size"],
+      ]);
+      info.mockRestore();
+    });
   });
 
   describe("built in steps (#4318)", () => {

@@ -911,6 +911,17 @@ export class LightingPass {
       this.stage = stage;
       return "steady";
     }
+    if (this.layers.length > 0) {
+      // A rebuild mid-match is a hitch on a slow machine (#5047): say what caused it.
+      const changed = [
+        lighting !== this.lighting && "lighting",
+        structure !== this.structure && "structure",
+        walls !== this.walls && "walls",
+        (width !== this.width || height !== this.height) && "size",
+        stage !== this.stage && `stage ${this.stage} -> ${stage}`,
+      ].filter((reason) => reason !== false);
+      console.info(`[lighting] rebuild: ${changed.join(", ")}`);
+    }
     this.lighting = lighting;
     this.structure = structure;
     this.walls = walls;
