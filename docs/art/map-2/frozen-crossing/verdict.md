@@ -9,11 +9,11 @@ Jungle Ruins' verdict ([../jungle-ruins/verdict.md](../jungle-ruins/verdict.md))
 
 All shots are `map-shot --compare`, legacy left and env2 right, through
 `scripts/assets/map-shot.mjs` on the bench build. Combat is the seeded
-bot fight at tick TICK, where a shot is in the air and a telegraph is on
+bot fight at `--tick 600`, which lands on frame 602, where a shot is in the air and a telegraph is on
 the ground.
 
 ```sh
-company heavy node scripts/assets/map-shot.mjs frozen-crossing <dir> --compare --combat --zoom all --tick TICK
+company heavy node scripts/assets/map-shot.mjs frozen-crossing <dir> --compare --combat --zoom all --tick 600
 ```
 
 | Zoom    | The fight                                                                              |
@@ -61,12 +61,15 @@ every combat shot.
 env2 components, so `ENV2_DECOR` now also holds `snowdrift`, `rock` and
 `rubble-heap`:
 
-- **snowdrift** (2 on the map): snow heaped into a low ridge as one, two
-  or three mounds. Each mound is the drift snow's base with a blue-grey
-  hollow in its lee, a cap toward the light no lighter than the snow's
-  ceiling, and a soft ink line, so it reads as a thing on the snow and
-  not a bright patch of it. Upright like every env2 component: the map's
-  rotation is not applied.
+- **snowdrift** (2 on the map): snow heaped into a low ridge as one or
+  two mounds. Each mound has the sun's throw and a contact shadow, a body
+  in the drift snow's base, and a shaded lee face below a crest that runs
+  along the ridge, inked where it falls away, with a cap along the crest's
+  lit side no lighter than the snow's ceiling and the wind's scour as a
+  faint hollow beyond. The shade is what makes it a mound on the snow and
+  not a bright patch of it, which is what the first draft, a flat inked
+  lens like legacy's, still was. Upright like every env2 component: the
+  map's rotation is not applied.
 - **rock** (1): one to four boulders of frost-split granite, the largest
   in front, on legacy's footprint. Each has the sun's throw and a contact
   shadow, an inked lumpy body in the shade tone, a lit face toward the
@@ -157,8 +160,10 @@ To be checked in a full match on the map, once more with
   props; the torch brackets and torn banners are the most visible of it.
 - A snowdrift does not take the map's rotation; both drifts lie across the
   screen.
-- No snow-biome scatter of its own yet: the shots decide whether the bare
-  floor needs frost tufts and small stones.
+- No snow-biome scatter of its own, by decision: the drift decks already
+  carry the soft snow patches, and `drift-compare-close` shows the bare
+  floor reading as snow between the landmarks. Frost tufts or small stones
+  would put back the noise under the fights that this card takes out.
 
 No **worse** in gameplay readability. The gate is the operator's: is the
 improvement obvious in play, and is the snow calm under a fight?

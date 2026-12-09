@@ -15,9 +15,11 @@ import { fill, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
+  blobPoints,
   ellipsePath,
   path,
   polygonPath,
+  smoothPath,
   translatePath,
   type Point,
   type Random,
@@ -452,45 +454,83 @@ export function puddle(out: Placed[], random: Random, light: EnvLight): void {
 // Frozen Crossing's landmarks (#5037): a snowdrift, rocks and a rubble heap.
 
 /**
- * A snowdrift: snow the wind heaped into a low ridge across the screen,
- * its crest toward the light and its lee slope falling away in shade,
- * with the hollow the wind scoured beyond it. The body is the drift
- * snow's base, the crest a cap no lighter than the snow's ceiling (#5037),
- * the lee slope the shade tone and the hollow the face tone, inked round,
- * so it reads as a thing on the snow and not a bright patch of it.
- * Variants: a ridge, a longer one, or a ridge with a smaller mound beside.
+ * One mound of a snowdrift, `rx` by `ry` on the ground at `foot`: the
+ * sun's throw and a contact shadow, the wind's scour in the lee, then the
+ * body in the drift snow's base with its lee slope a shaded face closed
+ * along the crest, inked where it falls away, and a cap along the crest's
+ * lit side no lighter than the snow's ceiling (#5037). The shade is what
+ * makes it a mound on the snow and not a bright patch of it.
+ */
+function mound(
+  out: Placed[],
+  foot: Point,
+  rx: number,
+  ry: number,
+  random: Random,
+  light: EnvLight,
+): void {
+  const height = ry * 0.9;
+  const thrown = sunThrow(light, height);
+  put(
+    out,
+    fill(
+      ellipsePath(foot.x + thrown.dx * 0.7, foot.y + thrown.dy * 0.7, rx * 1.05, ry * 0.9),
+      SHARED.shadow,
+      0.25,
+    ),
+  );
+  contactShadow(out, foot, rx * 1.05, ry * 0.8, height, light);
+  const lee = awayFromLight(light, 1);
+  const hollow = { x: foot.x + lee.dx * rx * 0.45, y: foot.y + Math.max(lee.dy, 0.25) * ry * 1.2 };
+  put(out, fill(blobPath(hollow, rx * 0.8, ry * 0.8, random, 9, 0.2), SNOW.face, 0.25));
+  // The lee foot is the steeper slope: the rim below the crest sits closer in.
+  const rim = blobPoints(foot, rx, ry, random, 11, 0.08).map((p) =>
+    p.y > foot.y ? { x: p.x, y: foot.y + (p.y - foot.y) * 0.8 } : p,
+  );
+  const body = smoothPath(rim, true);
+  put(out, fill(body, SNOW.base));
+  put(out, stroke(body, SHARED.ink, 1, 0.25), "detail");
+  // The lee face: the rim below the crest, which runs along the ridge and tilts
+  // a little with the light, in ring order from the most lit point.
+  const ring = rim.map((p) => ({
+    p,
+    lee: ((p.x - foot.x) / rx) * lee.dx * 0.35 + ((p.y - foot.y) / ry) * lee.dy,
+  }));
+  const lit = ring.indexOf(ring.reduce((m, q) => (q.lee < m.lee ? q : m)));
+  const leeRim = [...ring.slice(lit), ...ring.slice(0, lit)]
+    .filter((q) => q.lee > -0.55)
+    .map((q) => q.p);
+  const face = smoothPath(leeRim, true);
+  put(out, fill(face, mixTone(SNOW.base, SNOW.face, 0.7)), "detail");
+  put(out, stroke(face, SHARED.ink, 1.1, 0.6), "detail");
+  const crest = { x: foot.x + light.toLight.x * rx * 0.15, y: foot.y - ry * 0.55 };
+  put(
+    out,
+    fill(blobPath(crest, rx * 0.55, ry * 0.22, random, 8, 0.2), SNOW.highlight, 0.9),
+    "detail",
+  );
+}
+
+/**
+ * A snowdrift: snow the wind heaped into a low ridge across the screen as
+ * one, two or three mounds, each lit toward the light and shaded in its lee
+ * (`mound`). Variants: a ridge, a longer one, or a ridge with a smaller
+ * mound beside.
  */
 export function snowdrift(out: Placed[], variant: string, random: Random, light: EnvLight): void {
   const r = SNOWDRIFT_RADIUS;
   const mounds =
     variant === "long"
-      ? [{ x: 0, rx: 1.05, ry: 0.3 }]
+      ? [{ x: 0, rx: 1.05, ry: 0.28 }]
       : variant === "pair"
         ? [
-            { x: 0.5, rx: 0.42, ry: 0.22 },
-            { x: -0.25, rx: 0.7, ry: 0.3 },
+            { x: 0.5, rx: 0.42, ry: 0.2 },
+            { x: -0.25, rx: 0.7, ry: 0.28 },
           ]
-        : [{ x: 0, rx: 0.85, ry: 0.3 }];
-  const lee = awayFromLight(light, 1);
-  for (const mound of mounds) {
-    const [rx, ry] = [mound.rx * r, mound.ry * r];
-    const foot = { x: mound.x * r, y: between(random, -0.05, 0.05) * r };
-    const hollow = { x: foot.x + lee.dx * rx * 0.3, y: foot.y + lee.dy * ry * 0.8 + ry * 0.5 };
-    put(out, fill(blobPath(hollow, rx * 1.1, ry * 1.3, random, 9, 0.2), SNOW.face, 0.35));
-    const body = blobPath(foot, rx, ry, random, 9, 0.14);
-    put(out, stroke(body, SHARED.ink, 1.1, 0.55), "detail");
-    put(out, fill(body, SNOW.base));
-    const slope = { x: foot.x + lee.dx * rx * 0.2, y: foot.y + lee.dy * ry * 0.3 + ry * 0.4 };
-    put(out, fill(blobPath(slope, rx * 0.8, ry * 0.5, random, 8, 0.2), SNOW.shadow, 0.9), "detail");
-    const crest = {
-      x: foot.x + light.toLight.x * rx * 0.2,
-      y: foot.y + light.toLight.y * ry * 0.4 - ry * 0.25,
-    };
-    put(
-      out,
-      fill(blobPath(crest, rx * 0.65, ry * 0.4, random, 8, 0.2), SNOW.highlight, 0.9),
-      "detail",
-    );
+        : [{ x: 0, rx: 0.85, ry: 0.28 }];
+  for (const m of mounds) {
+    const foot = { x: m.x * r, y: between(random, -0.05, 0.05) * r };
+    mound(out, foot, m.rx * r, m.ry * r, random, light);
   }
 }
 
