@@ -196,8 +196,16 @@ export const DECK_SLAB = 12;
 /** How deep a stair's tread is, world units. */
 const TREAD = 11;
 
-/** The decor env2 draws in its own components; the rest keeps the legacy art (#4925). */
-export const ENV2_DECOR: ReadonlySet<string> = new Set(["fern", "roots", "moss-patch", "reed"]);
+/** The decor env2 draws in its own components; the rest keeps the legacy art (#4925, #4933). */
+export const ENV2_DECOR: ReadonlySet<string> = new Set([
+  "fern",
+  "roots",
+  "moss-patch",
+  "reed",
+  "crates",
+  "tree",
+  "puddle",
+]);
 
 /** Deck looks that span open air, on no side face to the floor. */
 const BRIDGES: ReadonlySet<string> = new Set(["bridge-log", "bridge-plank", "bridge-stone"]);
