@@ -956,6 +956,14 @@ try {
       renderersOf(id).map((drawn) => /** @type {const} */ ([id, drawn])),
     )) {
       const label = renderer === "env2" ? `${mapId} (env2)` : mapId;
+      // The first legacy window of a map is cold, so its p95 was the high one
+      // and the bracket's legacy ratios disagreed (#5042): warm it, discard
+      // it, and open the bracket on a calibration measured after it.
+      if (judgesEnv2(mapId) && renderer === "legacy" && !rows.some((row) => row.map === mapId)) {
+        await mapWindow(mapId, SECONDS, "legacy");
+        console.log(`warm ${mapId} (legacy, discarded)`);
+        windows.push(await calibrationWindow());
+      }
       // A bracket the runner moved under is measured again, with the window that
       // closed it opening the next one: a few seconds, not a rerun (#3503).
       for (let attempt = 1; ; attempt++) {

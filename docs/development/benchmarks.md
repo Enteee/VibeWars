@@ -353,7 +353,9 @@ measured 2.99-3.45 before #3254.
 
 `BENCH_RENDERER=env2` (#4932, ADR-0069) measures each map three times in
 one run, legacy, env2, then legacy again, still and walked, and puts them
-side by side. `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
+side by side. Each env2 map first gets one discarded legacy window and a
+fresh calibration: the first legacy run of a map is cold, and its high p95
+made the two legacy ratios disagree (#5042). `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
 against the mean of the two legacy runs of the same map, so the runner's
 speed cancels out. When the two legacy ratios differ by more than
 `MAX_CALIBRATION_SPREAD` (20 %), that axis is too noisy to judge: exit 75,
