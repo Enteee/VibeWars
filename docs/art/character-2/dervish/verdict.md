@@ -70,3 +70,17 @@ at the bake's 21 px a radius.
   not a cone. Lying, the cape collapses by its own reach (hem 0.72 plus
   a 0.3 swing) instead of the robe's, so a swung cape still stays inside
   the lying body's outline.
+
+At game zoom, beside its peers, from one sheet run:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs dervish,warrior,monk docs/art/character-2/dervish/readability
+```
+
+`readability/compare.png` has the Dervish, Warrior and Monk in four
+views; `readability/dervish/zoom-light.png` and `zoom-dark.png` the
+Dervish beside the Warrior on snow and on Hollow Deep. Only the
+Dervish's images are kept: the Warrior's and Monk's are in
+[`../baseline/`](../baseline/) and unchanged. `atlas.test.ts` holds the
+hem to the rule: its on-screen half-width at h000 may be no wider than
+the Warrior's or the Monk's, both read from their own stack data.
