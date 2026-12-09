@@ -533,28 +533,28 @@ export const reedsProp = prop("reed", REED, (out, at, random, light) => {
 function mossRun(built: Built, height: number, random: Random, light: EnvLight): void {
   const top = -height;
   const streak = polygonPath([
-    { x: -3, y: top },
-    { x: 3, y: top },
-    { x: 6, y: top * 0.5 },
-    { x: 10, y: 0 },
-    { x: -9, y: 0 },
-    { x: -5, y: top * 0.5 },
+    { x: -4, y: top },
+    { x: 4, y: top },
+    { x: 9, y: top * 0.5 },
+    { x: 15, y: 0 },
+    { x: -14, y: 0 },
+    { x: -8, y: top * 0.5 },
   ]);
-  put(built.side, fill(streak, darker(SHARED.moss, 0.45), 0.55));
+  put(built.side, fill(streak, darker(SHARED.moss, 0.45), 0.7));
   for (let i = 0; i < 6; i += 1) {
     const y = top + 4 + (i * (-top - 6)) / 5;
-    const at = { x: between(random, -4, 4) * (0.4 + i * 0.12), y };
+    const at = { x: between(random, -6, 6) * (0.4 + i * 0.12), y };
     put(
       built.side,
-      fill(blobPath(at, 3 + i * 0.6, 2.2 + i * 0.3, random, 7, 0.4), SHARED.moss, 0.85),
+      fill(blobPath(at, 4 + i * 0.9, 3 + i * 0.45, random, 7, 0.4), SHARED.moss, 0.85),
     );
   }
   put(
     built.side,
-    fill(blobPath({ x: -1, y: -5 }, 3.2, 1.8, random, 6, 0.3), lighter(SHARED.moss, 0.2), 0.7),
+    fill(blobPath({ x: -1, y: -6 }, 4.5, 2.4, random, 6, 0.3), lighter(SHARED.moss, 0.2), 0.7),
     "fine",
   );
-  mossPatch(built.floor, { x: 0, y: 1 }, 0.5, random, light);
+  mossPatch(built.floor, { x: 0, y: 1 }, 0.8, random, light);
 }
 
 /**
@@ -592,7 +592,7 @@ const wallGrowth = (
     },
   });
 
-export const mossRunProp = wallGrowth("moss-run", 20, mossRun);
+export const mossRunProp = wallGrowth("moss-run", 30, mossRun);
 export const creepingVinesProp = wallGrowth("creeping-vines", 16, creepingVines);
 
 /** The map decor kinds env2 draws, and the component each is. */
