@@ -95,7 +95,7 @@ export const DERVISH_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = 
   lining: "#2e1a12",
   accent: "#e0a040",
   skin: "#b89a84",
-  steel: "#9aa0a8",
+  steel: "#c4ccd6",
   wood: "#4a3220",
   leather: "#3a2a20",
   bone: "#e8dcc0",
@@ -106,8 +106,12 @@ export const DERVISH_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = 
 
 /** The figure's measurements, in body radii. */
 export const DERVISH_MEASURE = {
-  /** Hem half-width: the bell. */
-  hem: 1.0,
+  /**
+   * Hem half-width: the bell. No wider than the legacy Warrior's pauldrons
+   * (0.86) or the Monk's hem (0.91), the widest legacy bodies, so the
+   * Dervish's footprint matches its peers' at game zoom (#5034).
+   */
+  hem: 0.86,
   waist: 0.42,
   waistY: 1.05,
   shoulder: 0.72,
@@ -182,11 +186,11 @@ function bellPath(): PathCommand[] {
   return join(
     path()
       .move(-waist, waistY)
-      .cubic(-waist - 0.1, 0.7, -hem + 0.06, 0.4, -hem, HEM_Z)
+      .cubic(-waist - 0.08, 0.66, -hem, 0.38, -hem, HEM_Z)
       .done(),
     ringArc(0, HEM_Z, hem, Math.PI, 0, HEM_SAG, 4),
     path()
-      .cubic(hem - 0.06, 0.4, waist + 0.1, 0.7, waist, waistY)
+      .cubic(hem, 0.38, waist + 0.08, 0.66, waist, waistY)
       .done(),
     ringArc(0, waistY, waist, 0, -Math.PI),
     CLOSE,
@@ -212,8 +216,8 @@ function bellRimPath(): PathCommand[] {
   const { hem, waist, waistY } = DERVISH_MEASURE;
   return path()
     .move(-waist, waistY)
-    .cubic(-waist - 0.1, 0.7, -hem + 0.06, 0.4, -hem, HEM_Z)
-    .cubic(-hem + 0.1, 0.4, -waist - 0.04, 0.72, -waist + 0.05, waistY)
+    .cubic(-waist - 0.08, 0.66, -hem, 0.38, -hem, HEM_Z)
+    .cubic(-hem + 0.04, 0.38, -waist - 0.03, 0.68, -waist + 0.05, waistY)
     .close()
     .done();
 }
@@ -717,31 +721,33 @@ function scythe(): GeometryShape[] {
     .line(-0.69, 2.78)
     .close()
     .done();
-  // The crescent lies flat over the hood, its tip towards the camera.
+  // The crescent lies flat over the hood, its tip towards the camera. Deep
+  // in its curve and a lighter steel than the body's shades (#5034): at game
+  // zoom it is a few pixels, and has to read against the hood and the robe.
   const blade = flatPath([
-    [-0.66, 0, 2.7],
-    [-0.5, -0.34, 2.7],
-    [0.24, -0.36, 2.7],
-    [0.66, 0.3, 2.62],
-    [0.34, 0.02, 2.66],
-    [-0.14, -0.14, 2.7],
-    [-0.54, 0, 2.62],
+    [-0.68, 0, 2.66],
+    [-0.5, -0.48, 2.66],
+    [0.3, -0.5, 2.66],
+    [0.72, 0.3, 2.56],
+    [0.4, 0.0, 2.62],
+    [-0.1, -0.18, 2.66],
+    [-0.56, 0, 2.58],
   ]);
   const edge = flatPath([
-    [-0.6, 0, 2.76],
-    [-0.44, -0.24, 2.76],
-    [0.2, -0.26, 2.76],
-    [0.66, 0.3, 2.62],
-    [0.24, -0.08, 2.82],
-    [-0.4, -0.1, 2.82],
-    [-0.56, 0, 2.7],
+    [-0.62, 0, 2.72],
+    [-0.46, -0.38, 2.72],
+    [0.26, -0.4, 2.72],
+    [0.72, 0.3, 2.56],
+    [0.3, -0.12, 2.78],
+    [-0.34, -0.2, 2.78],
+    [-0.58, 0, 2.66],
   ]);
   return [
     shape("shaft", shaft, { material: "wood", tone: "wood" }, 0, "cylinder"),
     shape("grip", grip, { material: "leather", tone: "leather" }, 1, "cylinder"),
     shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2, "cylinder"),
     shape("blade", blade, { material: "metal", tone: "steel" }, 3, "flat"),
-    shape("edge", edge, ridge(0.55), 4, "flat"),
+    shape("edge", edge, ridge(0.8), 4, "flat"),
   ];
 }
 
@@ -810,20 +816,20 @@ function sideScythe(): GeometryShape[] {
   // The crescent lies flat, sweeping forward: the camera squashes it like a ring.
   const blade = flatPath([
     [0.32, 0, 2.7],
-    [0.5, -0.34, 2.7],
-    [1.0, -0.24, 2.7],
-    [1.04, 0.25, 2.66],
-    [0.9, 0.0, 2.74],
-    [0.6, -0.1, 2.76],
+    [0.5, -0.5, 2.72],
+    [1.06, -0.4, 2.72],
+    [1.1, 0.25, 2.64],
+    [0.94, -0.02, 2.74],
+    [0.6, -0.18, 2.76],
     [0.42, 0, 2.62],
   ]);
   const edge = flatPath([
     [0.38, 0, 2.76],
-    [0.54, -0.22, 2.76],
-    [0.96, -0.12, 2.76],
-    [1.04, 0.25, 2.66],
-    [0.94, -0.1, 2.72],
-    [0.6, -0.18, 2.75],
+    [0.54, -0.38, 2.78],
+    [1.02, -0.28, 2.78],
+    [1.1, 0.25, 2.64],
+    [0.98, -0.12, 2.72],
+    [0.62, -0.26, 2.76],
     [0.4, 0, 2.72],
   ]);
   const shapes = [
@@ -831,7 +837,7 @@ function sideScythe(): GeometryShape[] {
     shape("grip", grip, { material: "leather", tone: "leather" }, 1, "cylinder"),
     shape("ferrule", ferrule, { material: "metal", tone: "steel" }, 2, "cylinder"),
     shape("blade", blade, { material: "metal", tone: "steel" }, 3, "flat"),
-    shape("edge", edge, ridge(0.55), 4, "flat"),
+    shape("edge", edge, ridge(0.8), 4, "flat"),
   ];
   return moved(shapes, 0, -NEAR_ARM);
 }
@@ -1369,6 +1375,10 @@ function pose(id: DervishPoseId): CharacterPoseDefinition {
   const ground = { x: 0, y: 0, z: 0 };
   // Lying, the bell and the cape over it collapse along the body: no wider across it than the shoulders.
   const collapse = id === "lying" ? DERVISH_MEASURE.shoulder / DERVISH_MEASURE.hem : 1;
+  // The cape's hem is its own width and swings out past the bell's, so its collapse is its own.
+  const capeReach =
+    CAPE_HEM_FRONT.r + Math.max(...Object.values(CAPE_SWAYS).map((s) => Math.abs(s.x)));
+  const capeCollapse = id === "lying" ? DERVISH_MEASURE.shoulder / capeReach : 1;
   return {
     id,
     ...(id === "lying" ? { drawnAs: LYING_DRAWN } : {}),
@@ -1404,7 +1414,7 @@ function pose(id: DervishPoseId): CharacterPoseDefinition {
       cape: perView((view) => {
         const { scale, rotate } = along(view, "waist", "neck");
         return {
-          scale: { x: scale.x * collapse, y: scale.y },
+          scale: { x: scale.x * capeCollapse, y: scale.y },
           rotate,
           deform: { shear: m.sway * across(dervishHeading(view), 0.6, -0.8, -0.6), top: 1.6 },
         };
