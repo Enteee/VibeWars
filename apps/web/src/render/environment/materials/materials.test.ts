@@ -1,3 +1,4 @@
+import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { ASCENT_ACTS, BIOMES, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
@@ -38,6 +39,15 @@ function swatch(m: Material): string {
 function spread(tones: readonly number[]): number {
   const lum = tones.map(relativeLuminance);
   return (Math.max(...lum) + 0.05) / (Math.min(...lum) + 0.05);
+}
+
+/**
+ * How far `m`'s lit tones rise over its base (#5037): the WCAG contrast
+ * of the lightest of its highlight and secondary tones against its base.
+ */
+function lightSpread(m: Material): number {
+  const lightest = Math.max(...[m.highlight, ...m.secondary].map(relativeLuminance));
+  return (lightest + 0.05) / (relativeLuminance(m.base) + 0.05);
 }
 
 /**
@@ -91,6 +101,16 @@ describe("the material library (#4927)", () => {
     for (const id of IDS.filter((id) => !SIGNALS.has(id))) {
       const { base, secondary } = MATERIALS[id];
       expect(spread([base, ...secondary]), id).toBeLessThanOrEqual(SPREAD_CEILING);
+    }
+  });
+
+  it("lights Frozen Crossing's snow and ice no harder than Jungle Ruins' ground (#5037)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    expect(jungleRuins.ascentAct).toBeNull();
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    for (const id of ["packed-snow", "river-ice"] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
     }
   });
 });
