@@ -637,8 +637,10 @@ describe("LightingPass", () => {
     const drawn: { colour: number; alive: boolean }[] = [];
     const images: { key: string; alpha: number; blendMode: number; visible: boolean }[] = [];
     const flats: { colour: number; blendMode: number; rects: number }[] = [];
-    // Each light map made, by size, with its erases and clears in order.
-    const textures: { width: number; height: number; ops: string[] }[] = [];
+    // Each light map made, by size, with its erases and clears in order,
+    // and the alpha of each light stamped on it.
+    const textures: { width: number; height: number; ops: string[]; lights: number[] }[] = [];
+    const removed: string[] = [];
     const graphics = () => {
       const painter = {
         colour: -1,
@@ -666,12 +668,18 @@ describe("LightingPass", () => {
     const texture = (width: number, height: number) => {
       const queued: ReturnType<typeof graphics>[] = [];
       const ops: string[] = [];
-      textures.push({ width, height, ops });
+      const lights: number[] = [];
+      textures.push({ width, height, ops, lights });
       const self = {
         width,
         height,
         fill: () => self,
-        stamp: () => self,
+        stamp(_key: string, _frame: unknown, _x: number, _y: number, config?: { alpha?: number }) {
+          if (config?.alpha !== undefined) {
+            lights.push(config.alpha);
+          }
+          return self;
+        },
         erase() {
           ops.push("erase");
           return self;
@@ -699,7 +707,7 @@ describe("LightingPass", () => {
       game: { renderer: { on: () => undefined, off: () => undefined } },
       textures: {
         exists: () => true,
-        remove: () => undefined,
+        remove: (key: string) => removed.push(key),
         addDynamicTexture: (_key: string, width: number, height: number) => texture(width, height),
         // A raised or sunk layer's mask is a canvas: drawn on, never read here.
         createCanvas: () => ({
@@ -744,7 +752,7 @@ describe("LightingPass", () => {
         },
       },
     };
-    return { scene: scene as unknown as Phaser.Scene, drawn, images, flats, textures };
+    return { scene: scene as unknown as Phaser.Scene, drawn, images, flats, textures, removed };
   }
 
   const STRUCTURE: MapStructure = {
@@ -857,6 +865,97 @@ describe("LightingPass", () => {
     expect(images.some(({ visible }) => !visible)).toBe(true);
     pass.update(0, { left: 0, top: 0, right: 400, bottom: 400 });
     expect(images.every(({ visible }) => visible)).toBe(true);
+  });
+
+  describe("flicker given up (#5047)", () => {
+    const TWO: MapStructure = { ...STRUCTURE, layerCount: 2 };
+    const LIT: MapLighting = {
+      ...SUNLIT,
+      lights: [
+        { ...light("torch", 0, 0.5), intensity: 0.8 },
+        { ...light("brazier", 1, 0.5), intensity: 0.7 },
+      ],
+    };
+    const VIEW = { left: 0, top: 0, right: 400, bottom: 400 };
+    const stamped = (textures: { lights: number[] }[]): number[] =>
+      textures.flatMap(({ lights }) => lights.splice(0));
+    /**
+     * A pass shown `LIT`, one frame at a time as the scene does, its
+     * flicker redraws timed over budget until it gives flicker up; then
+     * the lights each frame after that stamped.
+     */
+    const givenUp = () => {
+      let clock = 0;
+      const timed = vi
+        .spyOn(performance, "now")
+        .mockImplementation(() => (clock += LIGHTING_BUDGET_MS + 1));
+      const fake = fakeScene();
+      const pass = new LightingPass(fake.scene);
+      const walls: [] = [];
+      let now = 0;
+      const frame = (): number[] => {
+        now += FLICKER_INTERVAL_MS;
+        pass.show(LIT, TWO, walls, 400, 400, false);
+        pass.update(now, VIEW);
+        return stamped(fake.textures);
+      };
+      frame();
+      const made = fake.textures.length;
+      for (let frames = 0; pass.flickers && frames < OVER_BUDGET_LIMIT * 2; frames += 1) {
+        frame();
+      }
+      timed.mockRestore();
+      return { ...fake, pass, frame, made };
+    };
+
+    it("repaints each layer's flicker once, steady, one a frame, and makes or drops no texture", () => {
+      const { pass, frame, textures, removed, made } = givenUp();
+      expect(pass.flickers).toBe(false);
+      // The frame it was given up in repainted the first layer.
+      expect(frame()).toEqual([0.7]);
+      for (let frames = 0; frames < 10; frames += 1) {
+        expect(frame()).toEqual([]);
+      }
+      expect(textures).toHaveLength(made);
+      expect(removed).toEqual([]);
+    });
+
+    it("repaints the first layer, steady, in the frame flicker is given up", () => {
+      let clock = 0;
+      const timed = vi
+        .spyOn(performance, "now")
+        .mockImplementation(() => (clock += LIGHTING_BUDGET_MS + 1));
+      const { scene, textures } = fakeScene();
+      const pass = new LightingPass(scene);
+      const walls: [] = [];
+      let last: number[] = [];
+      for (let frame = 1; pass.flickers && frame < OVER_BUDGET_LIMIT * 2; frame += 1) {
+        pass.show(LIT, TWO, walls, 400, 400, false);
+        pass.update(frame * FLICKER_INTERVAL_MS, VIEW);
+        last = stamped(textures);
+      }
+      timed.mockRestore();
+      expect(last).toEqual([0.8]);
+    });
+
+    it("still rebuilds on any other change, as a step down to no shadows", () => {
+      const { pass, textures, removed } = givenUp();
+      let clock = 0;
+      const timed = vi
+        .spyOn(performance, "now")
+        .mockImplementation(() => (clock += LIGHTING_BUDGET_MS + 1));
+      for (let rebuild = 0; rebuild < OVER_BUDGET_LIMIT; rebuild += 1) {
+        // A new walls list each time: a rebuild, timed slow.
+        pass.show(LIT, TWO, [], 400, 400, false);
+      }
+      timed.mockRestore();
+      expect(pass.shadows).toBe(false);
+      const made = textures.length;
+      const dropped = removed.length;
+      pass.show(LIT, TWO, [], 400, 400, false);
+      expect(textures.length).toBeGreaterThan(made);
+      expect(removed.length).toBeGreaterThan(dropped);
+    });
   });
 
   describe("built in steps (#4318)", () => {
