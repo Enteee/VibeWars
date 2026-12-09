@@ -543,7 +543,7 @@ const DECK_LOOK: Record<DeckLook, DeckLookColours> = {
     edgeFace: 0x3a2a1a,
     support: 0x3a2a1a,
   },
-  /** Two tiers of stone; its capture ring `edgeTop`, the same brass as a lever's. */
+  /** Two tiers of stone; `edgeTop` the brass of a lever's, though a plinth draws no edge or ring (#4804). */
   plinth: {
     top: 0xa9adb4,
     detail: shade(0xa9adb4, 0.22),
