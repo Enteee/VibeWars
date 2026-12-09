@@ -28,6 +28,7 @@ export type AnchorId =
   | "foot-l"
   | "foot-r"
   | "weapon-grip"
+  | "offhand-grip"
   | "back";
 
 /**

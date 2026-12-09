@@ -255,6 +255,29 @@ describe("defineCharacter", () => {
     );
   });
 
+  it("throws on a second component in the main-weapon or off-hand slot (#5035)", () => {
+    const sword = { slot: "main-weapon", weapon: "sword" } as const;
+    const shield = { slot: "off-hand", offhand: "shield" } as const;
+    expect(() =>
+      figure([part("sword", "weapon", sword), part("shield", "weapon", shield)]),
+    ).not.toThrow();
+    expect(() => figure([part("a", "weapon", shield), part("b", "weapon", shield)])).toThrow(
+      /2 components are in the off-hand slot; at most one may be/,
+    );
+    expect(() => figure([part("a", "weapon", sword), part("b", "weapon", sword)])).toThrow(
+      /2 components are in the main-weapon slot; at most one may be/,
+    );
+  });
+
+  it("throws on an off-hand named outside the off-hand slot, or missing in it (#5035)", () => {
+    expect(() => figure([part("shield", "weapon", { offhand: "shield" })])).toThrow(
+      /component "shield" names an off-hand only in the off-hand slot, and must there/,
+    );
+    expect(() => figure([part("shield", "weapon", { slot: "off-hand" })])).toThrow(
+      /component "shield" names an off-hand only in the off-hand slot, and must there/,
+    );
+  });
+
   it("throws on a component that names an anchor the body does not define", () => {
     expect(() => figure([part("boot", "legs", { anchor: "foot-l" })])).toThrow(
       /component "boot" names unknown anchor "foot-l"/,

@@ -42,7 +42,7 @@ import {
 } from "./sprite-stack.js";
 import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
-import { PROFESSION_OUTFITS, SECONDARY_ACCENTS } from "./profession-outfits.js";
+import { PROFESSION_OUTFITS, SECONDARY_ACCENTS, WARRIOR_OUTFIT } from "./profession-outfits.js";
 
 const BARE = {
   primary: undefined,
@@ -354,7 +354,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     (body) => {
       const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
       const pad = STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE;
-      const outfits = Object.values(PROFESSION_OUTFITS);
+      const outfits = [WARRIOR_OUTFIT, ...Object.values(PROFESSION_OUTFITS)];
       // An accent's tone moves no point: one accent of each kind covers every shape.
       const accents = [
         undefined,
@@ -977,10 +977,10 @@ describe("StackAtlas through a character definition (#4918)", () => {
 
   it("frames no swing for a look whose weapon is drawn apart (#4920)", () => {
     const { atlas: made } = live();
-    const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
-    made.bake([warrior]);
-    expect(made.attackFrame(warrior, 4, "attack-b")).toBeUndefined();
-    expect(made.frame(warrior, 4, "stand")?.tip).toBeUndefined();
+    const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
+    made.bake([monk]);
+    expect(made.attackFrame(monk, 4, "attack-b")).toBeUndefined();
+    expect(made.frame(monk, 4, "stand")?.tip).toBeUndefined();
   });
 
   it("bakes a Dervish holding another weapon, or an off-hand, without its scythe (#4919)", () => {

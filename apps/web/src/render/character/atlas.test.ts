@@ -191,7 +191,7 @@ describe("characterGrip (#4919)", () => {
   it("is each hand's anchor as the figure draws it, in all 16 headings and every pose, mirrored ones too", () => {
     for (const [hand, anchor] of [
       ["r", "weapon-grip"],
-      ["l", "hand-l"],
+      ["l", "offhand-grip"],
     ] as const) {
       const definition = probed(anchor);
       for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
