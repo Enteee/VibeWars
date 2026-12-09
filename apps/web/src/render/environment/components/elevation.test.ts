@@ -27,6 +27,7 @@ function flight(uphill: Stair["uphill"], count: number, withSide = true): Stair 
     to: 1,
     area,
     uphill,
+    look: "stairs",
     material: "stair-stone",
     low,
     high,

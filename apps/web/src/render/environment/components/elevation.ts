@@ -35,7 +35,7 @@ import { MATERIALS, SHARED } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { face } from "./structures.js";
 import { darker, lighter } from "../materials/tones.js";
-import { facedTone, facing, type EnvLight } from "../lighting/light.js";
+import { awayFromLight, facedTone, facing, type EnvLight } from "../lighting/light.js";
 
 /** A tread's four corners as its interpretation lays them: downhill-near, uphill-near, uphill-far, downhill-far. */
 type Quad = readonly [Point, Point, Point, Point];
@@ -248,17 +248,83 @@ function stair(out: Placed[], flight: Stair, random: Random, light: EnvLight): v
   put(out, stroke(polygonPath(flightOutline(flight.treads)), SHARED.ink, 0.8, 0.5));
 }
 
+/** Where a ladder's rails run, as shares of the climb's width from its near edge (legacy's LADDER_RAIL). */
+const RAILS = [0.1, 0.9] as const;
+const RAIL_WIDTH = 3.2;
+const RUNG_WIDTH = 2.6;
+
+/** The point `u` of the way from `a` to `b`. */
+const between2 = (a: Point, b: Point, u: number): Point => ({
+  x: a.x + (b.x - a.x) * u,
+  y: a.y + (b.y - a.y) * u,
+});
+
+/** `points` shifted by `dx`, `dy`. */
+const shifted = (points: readonly Point[], dx: number, dy: number): Point[] =>
+  points.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+
+/**
+ * A ladder (#5051): two timber rails from the foot of the climb to its
+ * head, lifted with it, and a rung at each tread's downhill edge between
+ * them, every piece with its shadow on the ground under it and its lit
+ * upper edge. The ground shows between the rungs, which is what makes it
+ * a ladder and not a narrow stair: it has no treads, risers or cheek.
+ */
+function ladder(out: Placed[], flight: Stair, light: EnvLight): void {
+  const material = MATERIALS[flight.material];
+  const count = flight.treads.length;
+  const [first, last] = [flight.treads[0], flight.treads[count - 1]];
+  if (first === undefined || last === undefined) {
+    return;
+  }
+  // A tread is flat at its upper edge's height: tread 0's downhill edge sits one step above the foot.
+  const step = (flight.high - flight.low) / count;
+  const [a0, , , d0] = quad(first);
+  const [, b1, c1] = quad(last);
+  const shadow = awayFromLight(light, 2.5 * light.shadowPerHeight + 1.5);
+  const rails = RAILS.map((u) => {
+    const foot = between2(a0, d0, u);
+    return [{ x: foot.x, y: foot.y + step }, between2(b1, c1, u)];
+  });
+  const rungs = flight.treads.map((tread) => {
+    const [a, , , d] = quad(tread);
+    return [between2(a, d, RAILS[0]), between2(a, d, RAILS[1])];
+  });
+  for (const piece of [...rungs, ...rails]) {
+    put(out, stroke(polylinePath(shifted(piece, shadow.dx, shadow.dy)), SHARED.shadow, 4, 0.3));
+  }
+  rungs.forEach((rung, k) => {
+    const tone = material.secondary[k % material.secondary.length] ?? material.base;
+    put(out, stroke(polylinePath(rung), SHARED.ink, RUNG_WIDTH + 1.2, 0.7));
+    put(out, stroke(polylinePath(rung), tone, RUNG_WIDTH));
+    put(out, stroke(polylinePath(shifted(rung, 0, -0.8)), lighter(tone, 0.35), 0.8, 0.8), "detail");
+  });
+  for (const rail of rails) {
+    put(out, stroke(polylinePath(rail), SHARED.ink, RAIL_WIDTH + 1.4, 0.75));
+    put(out, stroke(polylinePath(rail), darker(material.base, 0.1), RAIL_WIDTH));
+    put(
+      out,
+      stroke(polylinePath(shifted(rail, 0, -1)), lighter(material.base, 0.35), 0.9, 0.85),
+      "detail",
+    );
+  }
+}
+
 export const stairs = defineComponent<Stair>({
   id: "stairs",
   category: "elevation",
   material: null,
   origin: { x: 0, y: 0 },
   dimensions: { width: 0, height: 0 },
-  variants: ["stairs"],
+  variants: ["stairs", "ladder"],
   rotation: UPRIGHT,
   scale: LIFE_SIZE,
   layers: ["side"],
-  build: (built, flight, _variant, random, light) => {
-    stair(built.side, flight, random, light);
+  build: (built, flight, variant, random, light) => {
+    if (variant === "ladder") {
+      ladder(built.side, flight, light);
+    } else {
+      stair(built.side, flight, random, light);
+    }
   },
 });
