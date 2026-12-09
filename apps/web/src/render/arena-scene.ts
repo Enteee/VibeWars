@@ -663,7 +663,11 @@ import type { Environment2 } from "./environment/env2.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
-import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
+import {
+  CHARACTER_DEFINITIONS,
+  type CharacterDefinitions,
+  weaponDrawing,
+} from "./character/registry.js";
 import type { VectorContext } from "./character/vector-render.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
@@ -2430,11 +2434,18 @@ export class ArenaScene extends Phaser.Scene {
     return { look: actor.cape, motion, emblemFrame: emblemFrameOf(actor) };
   }
 
-  /** The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579); `undefined` for none. */
+  /**
+   * The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579);
+   * `undefined` for none. A body whose weapon is `baked` into it (#4920)
+   * strikes along its frames' tips at `heading`, sunk by `dip`, looked
+   * up only once there is a ribbon to draw.
+   */
   private swingTrail(
     actor: RenderableActor,
     frame: AttackFrame,
-    sweep: ((progress: number) => Vec2) | undefined,
+    baked: boolean,
+    heading: number,
+    dip: number,
   ): StandingBody["swingTrail"] {
     const look = actor.cosmetics.swing?.look;
     if (look?.kind !== "swing") {
@@ -2447,7 +2458,7 @@ export class ArenaScene extends Phaser.Scene {
       frame,
       this.attackClocks.get(actor.id)?.castBeat(this.clock.read(this.now)),
       this.reducedMotion,
-      sweep,
+      baked ? () => this.bakedSweep(actor, heading, dip) : undefined,
     );
     return ribbon === undefined ? undefined : { ribbon, colour: look.colour };
   }
@@ -3703,7 +3714,7 @@ export class ArenaScene extends Phaser.Scene {
    * and draws neither a held item nor a weapon mark.
    */
   private bakesWeapon(actor: RenderableActor): boolean {
-    return actor.profession !== undefined && this.characterDefinitions.has(actor.profession);
+    return weaponDrawing(actor.profession, this.characterDefinitions) === "figure";
   }
 
   /** The far end of the weapon baked into `figure` (#4920), where it stands; `undefined` holding none. */
@@ -4594,11 +4605,7 @@ export class ArenaScene extends Phaser.Scene {
         frame,
         cape: this.wornCape(actor),
         tint: this.bodyTint(actor),
-        swingTrail: this.swingTrail(
-          actor,
-          frame,
-          baked ? this.bakedSweep(actor, heading, dip) : undefined,
-        ),
+        swingTrail: this.swingTrail(actor, frame, baked, heading, dip),
       };
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).

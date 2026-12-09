@@ -52,8 +52,9 @@ export function isMeleeWeapon(weaponId: string | undefined): boolean {
  * and fades over `SWING_FADE_SECONDS` from the hit, through the hold and
  * into the recovery. A spell's release strikes too (#3320): while `beat`
  * is a spell under way, or one released within `SWING_TRAIL_SECONDS`,
- * there is none. `sweep` is the path a weapon baked into its figure
- * strikes along (#4920), its tip at `weaponId`'s mark's without one.
+ * there is none. `sweepOf` gives the path a weapon baked into its figure
+ * strikes along (#4920), asked only once there is a ribbon; its tip is
+ * at `weaponId`'s mark's without one, or while that path is `undefined`.
  */
 export function swingRibbon(
   at: { readonly x: number; readonly y: number; readonly r: number; readonly facing: number },
@@ -61,7 +62,7 @@ export function swingRibbon(
   frame: AttackFrame,
   beat: CastBeat | undefined,
   reducedMotion: boolean,
-  sweep?: (progress: number) => Point,
+  sweepOf?: () => ((progress: number) => Point) | undefined,
 ): SwingRibbon | undefined {
   const { clip } = frame;
   const spell =
@@ -91,6 +92,7 @@ export function swingRibbon(
   if (upTo <= 0 || alpha <= 0) {
     return undefined;
   }
+  const sweep = sweepOf?.();
   const width = at.r * SWING_WIDTH_OF_BODY;
   const points: Point[] = [];
   for (let k = 0; k <= SWING_SAMPLES; k += 1) {
