@@ -14,7 +14,7 @@ The 2.5D arenas are flat-lit. The operator wants sun, torches, fire, shadows and
 
 **The model is a half-resolution light map per layer, multiplied over that layer's surfaces.** Each map starts from the ambient, indoor or outdoor, and adds a radial quadratic falloff per light, clipped by shadow polygons. The sun adds outdoors only, scaled by the sine of its elevation. On WebGL through Phaser 4 (ADR-0010).
 
-**Static geometry is drawn once.** A layer's light map is rebuilt only when flicker needs it, and only the lights that flicker are redrawn.
+**Static geometry is drawn once.** A layer's light map is rebuilt only when flicker needs it, and only the lights that flicker are redrawn. A gate opening or a breakable falling rebuilds only the layers whose shadows or cover it changes, one a frame (#5047).
 
 **The budget is 2 ms per frame** for the lighting pass at the reference `perf-sec-qa` measures on, with no per-frame allocation in the hot path. `lightAt` fills a caller's sample for that reason. Over budget, it degrades in this order: flicker off, shadows off, flat.
 

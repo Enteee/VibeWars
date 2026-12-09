@@ -3,7 +3,14 @@ import Phaser from "phaser";
 import type { Vec2 } from "@vibewars/game-core";
 
 import type { MapStructure } from "./arena-snapshot.js";
-import { type Box, shapeOutline } from "./layer-surfaces.js";
+import {
+  type Box,
+  boxOutline,
+  boxWithout,
+  shapeOutline,
+  tunnelCover,
+  tunnelCoverBox,
+} from "./layer-surfaces.js";
 import { deckFades } from "./lighting-pass.js";
 import { elevationOf, renderOrder } from "./render-order.js";
 import {
@@ -36,6 +43,41 @@ export function deckVignetteTops(
   return tops;
 }
 
+/**
+ * The ground over each tunnel the vignette darkens (#4814), by tunnel: its
+ * cover's pieces, as drawn over the ground's own vignette. Where covers
+ * overlap, at a junction, the earlier tunnel owns the shared corner, so
+ * it is darkened once.
+ */
+export function tunnelVignetteCovers(
+  structure: MapStructure,
+): ReadonlyMap<number, readonly (readonly Vec2[])[]> {
+  const owned: Box[] = [];
+  const covers = new Map<number, readonly (readonly Vec2[])[]>();
+  for (const [at, tunnel] of structure.tunnels.entries()) {
+    const pieces = tunnelCover(structure, tunnel)
+      .flatMap((piece) => boxWithout(outlineBox(piece), owned))
+      .map(({ left, top, right, bottom }) => boxOutline(left, top, right, bottom));
+    owned.push(tunnelCoverBox(structure, tunnel));
+    if (pieces.length > 0) {
+      covers.set(at, pieces);
+    }
+  }
+  return covers;
+}
+
+/** The box round `outline`. */
+function outlineBox(outline: readonly Vec2[]): Box {
+  const xs = outline.map(({ x }) => x);
+  const ys = outline.map(({ y }) => y);
+  return {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+  };
+}
+
 /** One deck layer's vignette: its tops as convex pieces that do not overlap, and what they are drawn in. */
 interface DeckPass {
   readonly pieces: readonly (readonly Vec2[])[];
@@ -59,6 +101,9 @@ export class Vignette {
   private readonly scene: Phaser.Scene;
   private readonly ground: Phaser.GameObjects.Graphics;
   private decks: DeckPass[] = [];
+  /** The ground over each tunnel (#4814), by tunnel, shown with the ground's. */
+  private tunnels = new Map<number, DeckPass>();
+  private shown = true;
   private view: Box | undefined;
 
   public constructor(scene: Phaser.Scene) {
@@ -89,11 +134,42 @@ export class Vignette {
     for (const deck of this.decks) {
       this.shade(deck);
     }
+    for (const tunnel of this.tunnels.values()) {
+      this.shade(tunnel);
+      tunnel.graphics.visible &&= this.shown;
+    }
   }
 
   /** Draw the vignette over the view, or not (#4129); its deck tops are `setDecks`'. */
   public setShown(shown: boolean): void {
     this.ground.setVisible(shown);
+    this.shown = shown;
+    for (const tunnel of this.tunnels.values()) {
+      this.shade(tunnel);
+      tunnel.graphics.visible &&= shown;
+    }
+  }
+
+  /** Darken the ground over each tunnel, as `tunnelVignetteCovers` gives it; replaces the last. */
+  public setTunnels(
+    covers: ReadonlyMap<number, readonly (readonly Vec2[])[]>,
+    deckLayer: number,
+  ): void {
+    this.dropTunnels();
+    for (const [at, pieces] of covers) {
+      const graphics = this.scene.add
+        .graphics()
+        .setDepth(renderOrder({ kind: "tunnel-vignette", deckLayer }));
+      const tunnel = { pieces: deckPieces(pieces), graphics };
+      this.tunnels.set(at, tunnel);
+      this.shade(tunnel);
+      graphics.visible &&= this.shown;
+    }
+  }
+
+  /** Fade the vignette over tunnel `at` with its cover (#3234). */
+  public fadeTunnel(at: number, alpha: number): void {
+    this.tunnels.get(at)?.graphics.setAlpha(alpha);
   }
 
   /** Darken `tops`, by deck layer, as `deckVignetteTops` gives them; replaces the last ones. */
@@ -111,6 +187,7 @@ export class Vignette {
 
   public destroy(): void {
     this.dropDecks();
+    this.dropTunnels();
     this.ground.destroy();
   }
 
@@ -131,6 +208,13 @@ export class Vignette {
       graphics.destroy();
     }
     this.decks = [];
+  }
+
+  private dropTunnels(): void {
+    for (const { graphics } of this.tunnels.values()) {
+      graphics.destroy();
+    }
+    this.tunnels.clear();
   }
 }
 
