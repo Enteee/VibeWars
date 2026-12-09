@@ -447,10 +447,17 @@ function frameTimes(page, seconds = SECONDS) {
         /** @type {number[]} */
         const frames = [];
         let last = performance.now();
+        const start = last;
         const end = last + ms;
         /** @param {number} now */
         const step = (now) => {
           frames.push(now - last);
+          // A frame over 250 ms, by when it came, for the follow to line up with the lighting stages (#5047).
+          if (now - last > 250) {
+            console.info(
+              `[hitch] ${(now - last).toFixed(0)} ms at ${((now - start) / 1000).toFixed(1)} s`,
+            );
+          }
           last = now;
           if (now < end) {
             requestAnimationFrame(step);
@@ -639,12 +646,14 @@ async function follow(page, mapId) {
   const frames = frameTimes(page, FOLLOW_SECONDS);
   const started = Date.now();
   const end = started + FOLLOW_SECONDS * 1000;
-  // The lighting budget's steps down (#5047), by when in the walk they came.
+  // The lighting budget's steps down and the hitches (#5047), by when in the walk they came.
   /** @type {string[]} */
   const stages = [];
   /** @type {(message: import("@playwright/test").ConsoleMessage) => void} */
   const onConsole = (message) => {
-    if (message.text().startsWith("[lighting]")) {
+    if (message.text().startsWith("[hitch]")) {
+      stages.push(message.text());
+    } else if (message.text().startsWith("[lighting]")) {
       stages.push(`${message.text()} at ${((Date.now() - started) / 1000).toFixed(1)} s`);
     }
   };
@@ -692,11 +701,9 @@ async function follow(page, mapId) {
   }
   const measured = await frames;
   page.off("console", onConsole);
-  if (stages.length > 0) {
-    console.log(
-      `${mapId} (follow): ${stages.join(", ")}; slowest frame ${Math.max(...measured).toFixed(0)} ms`,
-    );
-  }
+  console.log(
+    `${mapId} (follow): ${stages.length > 0 ? stages.join(", ") : "no stage change or hitch"}; slowest frame ${Math.max(...measured).toFixed(0)} ms`,
+  );
   if (profiler !== undefined) {
     const { profile } = await profiler.send("Profiler.stop");
     writeProfile(mapId, /** @type {CpuProfile} */ (profile));
