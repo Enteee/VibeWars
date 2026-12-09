@@ -11,7 +11,7 @@ import {
   POC_POSES,
   POC_VIEWS,
 } from "./poc-dervish.js";
-import { CAPE_STATES, STACK_POSES } from "../sprite-stack.js";
+import { CAPE_STATES } from "../sprite-stack.js";
 import { GLOW, drawCharacter, tint } from "./vector-render.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -170,9 +170,10 @@ describe("tint", () => {
 });
 
 describe("the PoC's frame", () => {
-  it("fits every view in every stacker pose in its frame at the bake's 21 px a radius", () => {
+  it("fits every view in every standing pose in its frame at the bake's 21 px a radius", () => {
+    // Lying is drawn across the screen and bakes into its own row (#5013).
     for (const view of POC_VIEWS) {
-      for (const pose of STACK_POSES) {
+      for (const pose of POC_POSES.filter((p) => p !== "lying")) {
         const b = groupsBounds(assemble(DERVISH_POC, view, pose));
         // The outline's 1 px rim outside the paths.
         expect(DERVISH_POC.bounds.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
