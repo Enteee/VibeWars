@@ -1,8 +1,8 @@
 /**
  * Map Rendering 2.0 as the arena scene asks for it (#4925): its layer and
- * which legacy art it replaces. Built here, from the dev scene that is
- * imported on demand, so the arena scene names env2 by type alone and
- * none of env2's code ships in a player's build.
+ * which legacy art it replaces. The arena scene names env2 by type alone
+ * and imports this module on demand, for a map in ENV2_MAPS (#4933), so
+ * env2's code is a chunk of its own that a legacy map never loads.
  */
 import type Phaser from "phaser";
 

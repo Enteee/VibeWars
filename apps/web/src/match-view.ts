@@ -1640,9 +1640,15 @@ export async function startMatchView(
       latestArena = { ...latestArena, goals: tutorial.goals() };
     }
     viewport?.scene.setSnapshot(latestArena);
+    // The countdown runs whether or not this view is baked (the host's join
+    // timeout): from then the map shows as its tiles come (#4933).
+    if (match.phase !== "waiting") {
+      viewport?.scene.showMapUnbaked();
+    }
     // Phaser draws after each step, so by the second the match's first
-    // frame is on screen: the host's countdown waits for that (#3852).
-    if (sceneFrames < 2) {
+    // frame is on screen: the host's countdown waits for that (#3852),
+    // and on an env2 map for its first view's tiles (#4933).
+    if (sceneFrames < 2 && viewport?.scene.mapInView() !== false) {
       sceneFrames += 1;
       if (sceneFrames === 2) {
         seat?.sceneReady();

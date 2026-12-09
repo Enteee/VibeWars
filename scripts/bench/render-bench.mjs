@@ -56,7 +56,13 @@
  *                      bytes and load frames beside legacy's, and exit 1 when
  *                      one is over `ENV2_CEILINGS`, or 75 when the two legacy
  *                      runs disagree by more than `MAX_CALIBRATION_SPREAD`.
- *                      Default `legacy`: each map once, as it is drawn.
+ *                      BENCH_RENDERER=legacy: each map once, by the legacy
+ *                      renderer (`?renderer=legacy`), even one in
+ *                      ENV2_MAPS (#4933). Default `player`: a map as
+ *                      players draw it, so one in ENV2_MAPS is measured
+ *                      and judged as under `env2`, and every other one
+ *                      as under `legacy`. CI's gate on the maps env2
+ *                      draws in play, which follows ENV2_MAPS (#4933).
  *
  * The crowd case, on its own (`--crowd`), as no gate judges it: the
  * bench scene `creature-crowd` (`apps/web/src/dev/diagram-scenes.ts`),
@@ -84,6 +90,8 @@ import { chromium } from "@playwright/test";
 
 import { UNHOSTED_MAPS } from "../ci/perf-plan.mjs";
 import { serveClient } from "../lib/serve-client.mjs";
+
+import { ENV2_MAPS } from "../../apps/web/src/render/environment/env2-maps.ts";
 
 import { BENCH_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
@@ -153,14 +161,25 @@ const MAX_FOLLOW_RATIO =
   process.env.BENCH_MAX_FOLLOW_RATIO === undefined
     ? undefined
     : Number(process.env.BENCH_MAX_FOLLOW_RATIO);
-const RENDERER = process.env.BENCH_RENDERER ?? "legacy";
-if (RENDERER !== "legacy" && RENDERER !== "env2") {
-  throw new Error(`BENCH_RENDERER is legacy or env2, not ${RENDERER}`);
+const RENDERER = process.env.BENCH_RENDERER ?? "player";
+if (RENDERER !== "player" && RENDERER !== "legacy" && RENDERER !== "env2") {
+  throw new Error(`BENCH_RENDERER is player, legacy or env2, not ${RENDERER}`);
 }
-/** The renderers each map is drawn by: env2 beside the legacy one it is judged against (#4932). */
-/** @type {readonly ("legacy" | "env2")[]} */
-// env2 sits between two legacy runs, so a noisy legacy one is caught rather than raising its bar (#5022).
-const RENDERERS = RENDERER === "env2" ? ["legacy", "env2", "legacy"] : ["legacy"];
+/**
+ * Whether `mapId` is drawn by env2 too, and judged against `ENV2_CEILINGS` (#4932, #4933).
+ *
+ * @param {string} mapId
+ */
+const judgesEnv2 = (mapId) =>
+  RENDERER === "env2" || (RENDERER === "player" && ENV2_MAPS.has(mapId));
+/**
+ * The renderers `mapId` is drawn by: env2 beside the legacy one it is judged against (#4932).
+ * env2 sits between two legacy runs, so a noisy legacy one is caught rather than raising its bar (#5022).
+ *
+ * @param {string} mapId
+ * @returns {readonly ("legacy" | "env2")[]}
+ */
+const renderersOf = (mapId) => (judgesEnv2(mapId) ? ["legacy", "env2", "legacy"] : ["legacy"]);
 const { values: options } = parseArgs({
   options: {
     url: { type: "string" },
@@ -324,7 +343,7 @@ function takePasses(page) {
 
 /** The passes of the latest still window, which `measure` leaves for its caller. */
 let lastPasses = /** @type {Record<string, number>} */ ({});
-/** The map cost of the latest still window, under BENCH_RENDERER=env2: `measure` leaves it too. */
+/** The map cost of the latest still window, of a map `judgesEnv2`: `measure` leaves it too. */
 let lastCost = /** @type {MapCost | undefined} */ (undefined);
 
 /**
@@ -346,13 +365,14 @@ function mapCost(page) {
 }
 
 /**
- * The query a page of `renderer` opens with: under BENCH_RENDERER=env2
- * every page measures itself, so each reports its map's cost.
+ * The query a page of `mapId` drawn by `renderer` opens with: a page of a
+ * map `judgesEnv2` measures itself, so each reports its map's cost.
  *
+ * @param {string} mapId
  * @param {"legacy" | "env2"} renderer
  */
-const pageQuery = (renderer) =>
-  `${FULL_LIGHTING}${RENDERER === "env2" ? "&frametiming" : ""}${renderer === "env2" ? "&renderer=env2" : ""}`;
+const pageQuery = (mapId, renderer) =>
+  `${FULL_LIGHTING}${judgesEnv2(mapId) ? "&frametiming" : ""}&renderer=${renderer}`;
 
 /** How long env2 may take to bake a map's first view on SwiftShader, ms. */
 const FIRST_VIEW_MS = 120_000;
@@ -365,7 +385,7 @@ const FIRST_VIEW_MS = 120_000;
  * @param {import("@playwright/test").Page} page
  */
 async function env2Drawn(page) {
-  if (!new URL(page.url()).searchParams.has("renderer")) {
+  if (new URL(page.url()).searchParams.get("renderer") !== "env2") {
     return;
   }
   await page.waitForFunction(
@@ -409,7 +429,7 @@ async function measure(page, mapId, seconds) {
   await takePasses(page);
   const frames = await frameTimes(page, seconds);
   lastPasses = await takePasses(page);
-  lastCost = RENDERER === "env2" ? await mapCost(page) : undefined;
+  lastCost = judgesEnv2(mapId) ? await mapCost(page) : undefined;
   return frames;
 }
 
@@ -756,7 +776,7 @@ async function crowd(page, query) {
  */
 
 /**
- * BENCH_RENDERER=env2's table (#4932): each map's legacy, env2 and legacy
+ * The env2 table (#4932): each map `judgesEnv2`'s legacy, env2 and legacy
  * runs side by side, judged against `ENV2_CEILINGS` once the flat baseline
  * held still. env2's row gives the spread of the legacy pair around it (#5022).
  *
@@ -860,7 +880,7 @@ try {
   ) => {
     const page = await browser.newPage({ viewport: VIEWPORT });
     try {
-      await page.goto(`${url}${pageQuery(renderer)}`);
+      await page.goto(`${url}${pageQuery(mapId, renderer)}`);
       return await measure(page, mapId, seconds);
     } finally {
       const session = await page.context().newCDPSession(page);
@@ -933,7 +953,7 @@ try {
     const windows = [await calibrationWindow()];
     const rows = [];
     for (const [mapId, renderer] of (noisy ? [] : mapIds).flatMap((id) =>
-      RENDERERS.map((drawn) => /** @type {const} */ ([id, drawn])),
+      renderersOf(id).map((drawn) => /** @type {const} */ ([id, drawn])),
     )) {
       const label = renderer === "env2" ? `${mapId} (env2)` : mapId;
       // A bracket the runner moved under is measured again, with the window that
@@ -976,11 +996,9 @@ try {
     const followRow = async (mapId, renderer = "legacy") => {
       const match = await browser.newPage({ viewport: VIEWPORT });
       try {
-        await match.goto(
-          `${url}${FULL_LIGHTING}&frametiming${renderer === "env2" ? "&renderer=env2" : ""}`,
-        );
+        await match.goto(`${url}${FULL_LIGHTING}&frametiming&renderer=${renderer}`);
         const run = await follow(match, mapId);
-        const cost = RENDERER === "env2" ? await mapCost(match) : undefined;
+        const cost = judgesEnv2(mapId) ? await mapCost(match) : undefined;
         /** @type {(times: number[]) => number} */
         const sum = (times) => times.reduce((total, time) => total + time, 0);
         /** @type {(times: number[]) => number[]} */
@@ -1020,7 +1038,7 @@ try {
     if (!noisy) {
       flats.push(await followRow(FLAT_BASELINE));
       for (const mapId of maps) {
-        for (const renderer of RENDERERS) {
+        for (const renderer of renderersOf(mapId)) {
           followed.push(await followRow(mapId, renderer));
         }
       }
@@ -1126,10 +1144,12 @@ try {
     if (flats.length > 0)
       console.log(`flat samples: ${flatSamples.map((p50) => p50.toFixed(1)).join(", ")} ms`);
     printPasses("passes (follow)", flat === undefined ? followed : [flat, ...followed]);
-    if (RENDERER === "env2") {
+    if (rows.some((row) => judgesEnv2(row.map))) {
       const report = env2Report(
-        rows.map((row, i) => ({ ...row, base: verdicts[i]?.base ?? Number.NaN })),
-        followed,
+        rows
+          .map((row, i) => ({ ...row, base: verdicts[i]?.base ?? Number.NaN }))
+          .filter((row) => judgesEnv2(row.map)),
+        followed.filter((row) => judgesEnv2(row.map)),
         flat?.p50,
       );
       for (const failure of report.failures) {
