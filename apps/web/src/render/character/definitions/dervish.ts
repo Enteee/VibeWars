@@ -877,6 +877,7 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
   { anchor: "hand-l", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "elbow-l" },
   { anchor: "hand-r", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "elbow-r" },
   { anchor: "weapon-grip", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "hand-r" },
+  { anchor: "offhand-grip", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "hand-l" },
 ];
 
 const REST: ReadonlyMap<AnchorId, WorldPoint> = new Map(ATTACHMENTS.map((a) => [a.anchor, a.at]));
