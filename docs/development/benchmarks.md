@@ -353,9 +353,10 @@ measured 2.99-3.45 before #3254.
 
 `BENCH_RENDERER=env2` (#4932, ADR-0069) measures each map three times in
 one run, legacy, env2, then legacy again, still and walked, and puts them
-side by side. Each env2 map first gets one discarded env2 window and a fresh calibration:
-the first legacy run of a map had a high p95 even after a legacy warm
-window, and the legacy run after env2 never did (#5042). `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
+side by side. A discarded env2 window and a fresh calibration open each env2 map's
+bracket: they brought the first legacy p95 in line (spread 36 % -> 17 %,
+run 48307221393, #5042). Cause not found: the slow frames, logged per
+legacy window, are spread out, not a load tail. `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
 against the mean of the two legacy runs of the same map, so the runner's
 speed cancels out. When the two legacy ratios differ by more than
 `MAX_CALIBRATION_SPREAD` (20 %), that axis is too noisy to judge: exit 75,
