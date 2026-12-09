@@ -1,3 +1,4 @@
+import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -112,5 +113,17 @@ describe("interpretMap on a malformed map", () => {
     expect(() =>
       interpretMap({ ...broken, decks: [{ ...deck, layer: broken.layers + 1 }] }),
     ).toThrow(/malformed/);
+  });
+});
+
+describe("interpretMap on Frozen Crossing (#5037)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(frozenCrossing)));
+
+  it("draws its snowdrifts, rocks and rubble heaps by env2 and the other decor by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual(["rock", "rubble-heap", "snowdrift"]);
+    expect(scene.decor.some(({ drawnBy }) => drawnBy === "legacy")).toBe(true);
   });
 });
