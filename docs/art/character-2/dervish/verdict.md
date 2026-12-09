@@ -48,3 +48,25 @@ company heavy node scripts/assets/character-sheet.mjs dervish,dervish/monk+cape,
 Better on the rows that weigh most: silhouette and clothing read as a
 Dervish, and readability at game zoom improves, held back by the badge
 over the head as in Phase 1. The operator's go on this sheet is the gate.
+
+## Follow-up #5034: the blade and the hem
+
+QA on the live Dervish found the scythe's blade a thin dark sliver lost
+against the robe at game zoom, and the bell's hem wider than the
+Warrior's or the Monk's. `scythe-hem.webp` has before (left) and after
+(right): stand, attack-a, attack-b and cast at h000 and h022, at 3× and
+at the bake's 21 px a radius.
+
+- **Blade.** The crescent is deeper in its curve (0.48 radii across
+  instead of 0.34), its tip reaches 0.72 radii, the steel tone is lifted
+  from `#9aa0a8` to `#c4ccd6` and the lit edge is drawn at 0.8 alpha
+  instead of 0.55. The steel tone is the scythe's alone (blade and
+  ferrule), so nothing else changes colour. The frame stays 68 × 88: the
+  tightest margin is now 1.7 px at the top of attack-a h045 and 2.4 px at
+  the right of attack-b h067, with the outline's pixel counted.
+- **Hem.** `DERVISH_MEASURE.hem` goes from 1.0 to 0.86 radii, the legacy
+  Warrior's pauldrons; the Monk's hem is 0.893 as drawn. The bell's
+  control points move out at mid-height so it still flares as a bell and
+  not a cone. Lying, the cape collapses by its own reach (hem 0.72 plus
+  a 0.3 swing) instead of the robe's, so a swung cape still stays inside
+  the lying body's outline.
