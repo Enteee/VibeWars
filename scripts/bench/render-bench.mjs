@@ -637,7 +637,18 @@ async function follow(page, mapId) {
     await profiler.send("Profiler.start");
   }
   const frames = frameTimes(page, FOLLOW_SECONDS);
-  const end = Date.now() + FOLLOW_SECONDS * 1000;
+  const started = Date.now();
+  const end = started + FOLLOW_SECONDS * 1000;
+  // The lighting budget's steps down (#5047), by when in the walk they came.
+  /** @type {string[]} */
+  const stages = [];
+  /** @type {(message: import("@playwright/test").ConsoleMessage) => void} */
+  const onConsole = (message) => {
+    if (message.text().startsWith("[lighting]")) {
+      stages.push(`${message.text()} at ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    }
+  };
+  page.on("console", onConsole);
   let next = 0;
   for (let step = 0; Date.now() < end; step += 1) {
     if (step % CLICK_EVERY === 0) {
@@ -680,6 +691,12 @@ async function follow(page, mapId) {
     await sleep(STEP_MS);
   }
   const measured = await frames;
+  page.off("console", onConsole);
+  if (stages.length > 0) {
+    console.log(
+      `${mapId} (follow): ${stages.join(", ")}; slowest frame ${Math.max(...measured).toFixed(0)} ms`,
+    );
+  }
   if (profiler !== undefined) {
     const { profile } = await profiler.send("Profiler.stop");
     writeProfile(mapId, /** @type {CpuProfile} */ (profile));

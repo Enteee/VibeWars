@@ -135,8 +135,13 @@ export class LightingBudget {
   public record(milliseconds: number): void {
     this.over = milliseconds > LIGHTING_BUDGET_MS ? this.over + 1 : 0;
     if (this.over >= OVER_BUDGET_LIMIT) {
-      this.stage = degraded(this.stage);
+      const from = this.stage;
+      this.stage = degraded(from);
       this.over = 0;
+      if (this.stage !== from) {
+        // Once per step, in the field as on the bench (#5047).
+        console.info(`[lighting] stage ${from} -> ${this.stage}`);
+      }
     }
   }
 }

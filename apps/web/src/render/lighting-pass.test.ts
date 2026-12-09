@@ -98,6 +98,20 @@ describe("the lighting budget (ADR-0052)", () => {
     expect(budget.stage).toBe("flat");
   });
 
+  it("logs each step down once, and nothing once flat (#5047)", () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
+    const budget = new LightingBudget();
+    for (let i = 0; i < OVER_BUDGET_LIMIT * 4; i++) {
+      budget.record(LIGHTING_BUDGET_MS + 1);
+    }
+    expect(info.mock.calls).toEqual([
+      ["[lighting] stage full -> no-flicker"],
+      ["[lighting] stage no-flicker -> no-shadows"],
+      ["[lighting] stage no-shadows -> flat"],
+    ]);
+    info.mockRestore();
+  });
+
   it("forgives a slow frame that a fast one follows", () => {
     const budget = new LightingBudget();
     for (let i = 0; i < OVER_BUDGET_LIMIT * 2; i++) {
