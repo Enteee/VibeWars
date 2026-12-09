@@ -21,7 +21,7 @@ import {
 import { presetEmblem } from "./cape-shape.js";
 import type { VectorContext } from "./character/vector-render.js";
 import { DERVISH } from "./character/definitions/dervish.js";
-import { HOOK_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
+import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import {
   ATTACK_POSES,
   CAPE_STATES,
@@ -894,10 +894,10 @@ describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
 describe("StackAtlas through a character definition (#4918)", () => {
   const DERVISH_LOOK: BodyStackLook = { ...FRIEND, primary: "dervish" };
   const RED_DERVISH: BodyStackLook = { ...FOE, primary: "dervish" };
-  const hooked = (): ReturnType<typeof atlas> => atlas(0, HOOK_DEFINITIONS);
+  const live = (): ReturnType<typeof atlas> => atlas(0, CHARACTER_DEFINITIONS);
 
   it("bakes a registered profession's every frame under the stacker's names, its cape worn or not", () => {
-    const { atlas: made, surfaces } = hooked();
+    const { atlas: made, surfaces } = live();
     made.bake([DERVISH_LOOK]);
     const key = stackLookKey(DERVISH_LOOK);
     const names = [
@@ -915,22 +915,26 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("frames every heading and pose as the stacker does, in the definition's frame", () => {
+    // The stacker has no Dervish (#4919): its Ritualist shows how it frames a body.
+    const RITUALIST: BodyStackLook = { ...FRIEND, primary: "ritualist" };
     const { atlas: legacy } = atlas();
-    const { atlas: made } = hooked();
-    legacy.bake([DERVISH_LOOK]);
+    const { atlas: made } = live();
+    legacy.bake([RITUALIST]);
     made.bake([DERVISH_LOOK]);
+    const named = (name: string | undefined, look: BodyStackLook): string | undefined =>
+      name?.replace(stackLookKey(look), "<look>");
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       for (const pose of STACK_POSES) {
-        const was = legacy.frame(DERVISH_LOOK, bucket, pose);
+        const was = legacy.frame(RITUALIST, bucket, pose);
         const now = made.frame(DERVISH_LOOK, bucket, pose);
-        expect(now?.name).toBe(was?.name);
+        expect(named(now?.name, DERVISH_LOOK)).toBe(named(was?.name, RITUALIST));
         expect(now?.flipped).toBe(was?.flipped);
         expect(now?.radius).toBe(was?.radius);
         expect(now).toMatchObject(DERVISH.bounds);
       }
-      const lyingWas = legacy.lyingFrame(DERVISH_LOOK, bucket);
+      const lyingWas = legacy.lyingFrame(RITUALIST, bucket);
       const lyingNow = made.lyingFrame(DERVISH_LOOK, bucket);
-      expect(lyingNow?.name).toBe(lyingWas?.name);
+      expect(named(lyingNow?.name, DERVISH_LOOK)).toBe(named(lyingWas?.name, RITUALIST));
       expect(lyingNow?.flipped).toBe(lyingWas?.flipped);
       // Its middle at the frame's centre, as the scene lays a lying frame.
       expect(lyingNow?.width).toBe(2 * (lyingNow?.feetX ?? 0));
@@ -944,7 +948,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("frames a swing's wind-up and strike (#4920), mirrored as a stand, its blade's tip in them", () => {
-    const { atlas: made } = hooked();
+    const { atlas: made } = live();
     made.bake([DERVISH_LOOK]);
     const { width, feetX, feetY } = DERVISH.bounds;
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
@@ -966,7 +970,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("frames no swing for a look whose weapon is drawn apart (#4920)", () => {
-    const { atlas: made } = hooked();
+    const { atlas: made } = live();
     const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
     made.bake([warrior]);
     expect(made.attackFrame(warrior, 4, "attack-b")).toBeUndefined();
@@ -974,7 +978,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("bakes each team colour its own look", () => {
-    const { atlas: made, surfaces } = hooked();
+    const { atlas: made, surfaces } = live();
     made.bake([DERVISH_LOOK, RED_DERVISH]);
     expect(stackLookKey(DERVISH_LOOK)).not.toBe(stackLookKey(RED_DERVISH));
     const rows = new Set(
@@ -986,7 +990,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("bakes a profession without a definition through the stacker's slices", () => {
-    const { atlas: made } = hooked();
+    const { atlas: made } = live();
     const warrior: BodyStackLook = { ...FRIEND, primary: "warrior" };
     made.bake([warrior]);
     expect(made.frame(warrior, 4, "stand")).toMatchObject({
@@ -997,7 +1001,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("wraps a wider frame's row onto a second line, within the texture limit", () => {
-    const { atlas: made, surfaces } = hooked();
+    const { atlas: made, surfaces } = live();
     made.bake([DERVISH_LOOK]);
     const surface = surfaces[0];
     expect(surface?.width).toBeLessThanOrEqual(4096);
@@ -1006,16 +1010,17 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
-  it("drops every bake when the hook swaps its definitions in, and bakes again when drawn", () => {
-    const { atlas: made, surfaces, queued } = atlas();
-    made.bake([DERVISH_LOOK]);
-    expect(made.frame(DERVISH_LOOK, 4, "stand")?.width).toBe(STACK_FRAME_WIDTH);
-    made.useDefinitions(HOOK_DEFINITIONS);
-    expect(surfaces[0]?.destroyed).toBe(true);
-    expect(made.frame(DERVISH_LOOK, 4, "stand")).toBeUndefined();
-    for (const bake of queued.splice(0)) {
-      bake();
-    }
+  it("bakes a match's Dervish by its definition (#4919), each secondary's accent its own look", () => {
+    const made = new StackAtlas(
+      (width, height) => new FakeSurface(width, height),
+      (bake) => {
+        bake();
+      },
+      () => 0,
+    );
+    const monk: BodyStackLook = { ...DERVISH_LOOK, secondary: "monk" };
+    made.bake([DERVISH_LOOK, monk]);
     expect(made.frame(DERVISH_LOOK, 4, "stand")?.width).toBe(DERVISH.bounds.width);
+    expect(made.frame(monk, 4, "stand")?.name).not.toBe(made.frame(DERVISH_LOOK, 4, "stand")?.name);
   });
 });

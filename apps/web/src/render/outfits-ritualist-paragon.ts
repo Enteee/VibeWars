@@ -1,11 +1,12 @@
 import { ellipse, type Figure, type Push } from "./sprite-stack.js";
 
 /**
- * The slices the ritualist's, paragon's and dervish's outfits add to the
- * stacked figure (#4180), from the outfit study
+ * The slices the ritualist's and paragon's outfits add to the stacked
+ * figure (#4180), from the outfit study
  * (`docs/art/profession-outfit-study.svg`): a paragon's tabard over its
- * plate and the spears on its back, a dervish's turban, a ritualist's
- * feathered headdress. `stackSlices` dispatches each kind here.
+ * plate and the spears on its back, a ritualist's feathered headdress.
+ * The Dervish is drawn by its character definition (#4919).
+ * `stackSlices` dispatches each kind here.
  */
 
 /**
@@ -32,17 +33,6 @@ export function spearsSlices({ push }: Figure, i: number, x: number): void {
     0.6 + 0.06 * i,
     true,
   );
-}
-
-/** A wound turban round `cx`, the face under its front, a gold jewel on top. */
-export function turbanSlices(push: Push, cx: number): void {
-  [0.34, 0.42, 0.46, 0.46, 0.4, 0.3].forEach((r, i) => {
-    push([ellipse(cx, 0, r * 1.05, r)], "cloth", 0.7 + 0.07 * i);
-    if (i === 3) {
-      push([ellipse(cx + 0.06, 0, r * 0.8, r * 0.7)], "skin", 0.95, true);
-    }
-  });
-  push([ellipse(cx, 0, 0.12, 0.12, 8)], "gold", 1.05);
 }
 
 /** A bare head round `cx`, a fan of feathers up and back in the crest's colour, bound in gold. */

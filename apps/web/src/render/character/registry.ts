@@ -11,11 +11,8 @@ import { DERVISH } from "./definitions/dervish.js";
  */
 export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition>;
 
-/** What a match bakes: none yet. The Dervish goes live in #4919. */
-export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map();
-
-/** What the character-sheet and character-bench hooks bake: the PoC Dervish (#4912). */
-export const HOOK_DEFINITIONS: CharacterDefinitions = new Map([["dervish", DERVISH]]);
+/** What a match, the sheet and the bench bake: the Dervish since #4919. */
+export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([["dervish", DERVISH]]);
 
 /**
  * How a standing body of `profession` draws its weapon (#4920): `figure`

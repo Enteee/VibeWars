@@ -20,12 +20,7 @@ describe("parseLookId", () => {
       secondary: undefined,
       physique: { height: "average", build: "average" },
       cape: false,
-      poc: false,
     });
-  });
-
-  it("reads dervish+poc as the PoC Dervish (#4912)", () => {
-    expect(parseLookId("dervish+poc")).toMatchObject({ primary: "dervish", poc: true });
   });
 
   it("reads a secondary, a height, a build and a cape in any order", () => {
@@ -44,9 +39,7 @@ describe("parseLookId", () => {
     "warrior/monk/ranger",
     "warrior+huge",
     "warrior+tall+tall",
-    "warrior+poc",
-    "dervish/monk+poc",
-    "dervish+poc+cape",
+    "dervish+poc",
   ])("refuses %j", (id) => {
     expect(() => parseLookId(id)).toThrow();
   });
@@ -56,8 +49,8 @@ describe("sheetLayout", () => {
   const radius = STACK_BAKE_RADIUS;
   const toWorld = 1 / STACK_BAKE_SCALE;
 
-  it("makes a cell the PoC Dervish's frame fits, beside a stacked look (#4912)", () => {
-    const layout = sheetLayout([parseLookId("dervish"), parseLookId("dervish+poc")], radius);
+  it("makes a cell the Dervish's definition frame fits, beside a stacked look (#4918, #4919)", () => {
+    const layout = sheetLayout([parseLookId("warrior"), parseLookId("dervish")], radius);
     expect(layout.cell.width).toBeCloseTo(DERVISH.bounds.width * toWorld);
     expect(layout.cell.height - layout.cell.feetY).toBeGreaterThanOrEqual(
       (DERVISH.bounds.height - DERVISH.bounds.feetY) * toWorld - 1e-9,
@@ -88,12 +81,12 @@ describe("sheetLayout", () => {
   it("sizes its cells to the largest frame of any look in it", () => {
     const average = stackFrameSize({ height: "average", build: "average" });
     const below = (average.height - average.feetY) * toWorld;
-    const cell = sheetLayout([parseLookId("dervish")], radius).cell;
+    const cell = sheetLayout([parseLookId("monk")], radius).cell;
     expect(cell.width).toBe(average.width * toWorld);
     expect(cell.height).toBeCloseTo(cell.feetY + below, 9);
     expect(cell.feetY).toBeGreaterThanOrEqual(average.feetY * toWorld);
     const big = stackFrameSize({ height: "tall", build: "heavy" });
-    const both = sheetLayout([parseLookId("dervish"), parseLookId("warrior+tall+heavy")], radius);
+    const both = sheetLayout([parseLookId("monk"), parseLookId("warrior+tall+heavy")], radius);
     expect(both.cell.width).toBe(big.width * toWorld);
     expect(both.cell.feetY).toBeGreaterThan(cell.feetY);
     expect(both.cell.width).toBeGreaterThan(average.width * toWorld);

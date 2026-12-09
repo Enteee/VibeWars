@@ -3,8 +3,9 @@
  * `pnpm bench:character` — what the character atlas costs for a full match
  * roster: 16 players, 8 professions a side, both team colours, emblems on,
  * a tall heavy and a short lean body among them (#4917, epic #4910 §9).
- * It measures the stacker's slices as the baseline, and the same atlas
- * baking the Dervish through its character definition (#4918) against it.
+ * It measures the stacker's slices as the baseline, the Dervish's seat a
+ * Ritualist since the stacker has no Dervish (#4919), and the atlas a match
+ * bakes, the Dervish through its character definition, against it.
  *
  * Builds the static client as the render bench does and, in headless
  * Chromium, reads three things:

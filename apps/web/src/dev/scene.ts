@@ -50,7 +50,6 @@ import { environment2 } from "../render/environment/env2.js";
 import { interpretMap } from "../render/environment/composition/map-interpretation.js";
 import { liftAt } from "../render/layer-surfaces.js";
 import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
-import { HOOK_DEFINITIONS } from "../render/character/registry.js";
 import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 import {
@@ -671,15 +670,6 @@ export async function showCharacterSheet(
     draw();
   });
   viewport.scene.setPosePin((id) => pins.get(id));
-  // The PoC Dervish (#4912) is the atlas's own Dervish under the hook (#4918):
-  // a sheet's Dervishes are all the PoC, or none is.
-  const dervishes = [...looks.values()].filter((look) => look.primary === "dervish");
-  if (dervishes.some((look) => look.poc)) {
-    if (!dervishes.every((look) => look.poc)) {
-      throw new Error("character-sheet: dervish+poc stands with no other Dervish");
-    }
-    viewport.scene.setCharacterDefinitions(HOOK_DEFINITIONS);
-  }
   window.__characterSheet = {
     zoom,
     layout(ids) {

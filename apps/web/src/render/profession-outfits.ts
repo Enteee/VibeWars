@@ -19,11 +19,10 @@ export type LegKind = "trousers" | "robe";
 export type ShoulderKind = "pauldrons" | "collar" | "mantle" | "spikes" | "none";
 /**
  * The head: a visored helm, a hood, a cowl that hides the face, a
- * wide-brimmed plumed hat, a turban, a feathered headdress, a bare head
+ * wide-brimmed plumed hat, a feathered headdress, a bare head
  * with or without a circlet.
  */
-export type HeadKind =
-  "helm" | "hood" | "cowl" | "hat" | "turban" | "headdress" | "circlet" | "bare";
+export type HeadKind = "helm" | "hood" | "cowl" | "hat" | "headdress" | "circlet" | "bare";
 /** On the back, behind the torso: a quiver, two crossed blades, or a bundle of spears. */
 export type BackKind = "quiver" | "blades" | "spears";
 
@@ -56,8 +55,12 @@ export const WARRIOR_OUTFIT: Outfit = {
   cloth: 0x4a4e58,
 };
 
-/** Each primary's outfit. */
-export const PROFESSION_OUTFITS: Readonly<Record<ProfessionId, Outfit>> = {
+/**
+ * Each primary's outfit. A primary without one, the Dervish (#4919), is
+ * drawn by its character definition (`character/registry.ts`), never by
+ * the stacker's slices.
+ */
+export const PROFESSION_OUTFITS: Readonly<Partial<Record<ProfessionId, Outfit>>> = {
   warrior: WARRIOR_OUTFIT,
   ranger: {
     torso: "coat",
@@ -123,14 +126,6 @@ export const PROFESSION_OUTFITS: Readonly<Record<ProfessionId, Outfit>> = {
     back: "spears",
     cloth: 0xb89a4a,
   },
-  dervish: {
-    torso: "robe",
-    legs: "robe",
-    shoulders: "none",
-    head: "turban",
-    back: undefined,
-    cloth: 0x7a4a2a,
-  },
 };
 
 /** Each secondary's accent; one with none adds nothing. */
@@ -147,9 +142,19 @@ export const SECONDARY_ACCENTS: Readonly<Partial<Record<ProfessionId, Accent>>> 
   dervish: { kind: "sash", tone: 0xe0a040 },
 };
 
-/** What a body of `primary` wears: the warrior's outfit for none. */
+/**
+ * What a body of `primary` wears: the warrior's outfit for none. A
+ * primary drawn by its character definition has none to wear.
+ */
 export function outfitOf(primary: ProfessionId | undefined): Outfit {
-  return primary === undefined ? WARRIOR_OUTFIT : PROFESSION_OUTFITS[primary];
+  if (primary === undefined) {
+    return WARRIOR_OUTFIT;
+  }
+  const outfit = PROFESSION_OUTFITS[primary];
+  if (outfit === undefined) {
+    throw new Error(`a ${primary} is drawn by its character definition, not by slices`);
+  }
+  return outfit;
 }
 
 /** The accent a `secondary` adds: none for no secondary. */

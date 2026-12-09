@@ -12,7 +12,7 @@ import {
   type StackLook,
 } from "../render/stack-atlas.js";
 import type { VectorContext } from "../render/character/vector-render.js";
-import { HOOK_DEFINITIONS, type CharacterDefinitions } from "../render/character/registry.js";
+import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "../render/character/registry.js";
 
 /**
  * `?character-bench` (#4917): the character atlas bake of a full match
@@ -49,12 +49,13 @@ export interface CharacterBench {
 
 /**
  * 8 professions a side, in both team colours, emblems on; one tall heavy
- * body each side. The Dervish among them, the one profession with a
- * character definition under the hook (#4918).
+ * body each side. The eighth seat is `eighth`: the Dervish, drawn by its
+ * character definition (#4919), or for the legacy atlas, which has no
+ * Dervish, the Ritualist, so both bake as many looks.
  */
-export function rosterLooks(): readonly BodyStackLook[] {
+export function rosterLooks(eighth: ProfessionId = "dervish"): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
-  const seated: ProfessionId[] = [...professions.slice(0, 7), "dervish"];
+  const seated: ProfessionId[] = [...professions.slice(0, 7), eighth];
   return (["ally", "enemy"] as const).flatMap((team) =>
     seated.map((primary, index): BodyStackLook => {
       const emblem = EMBLEM_PRESET_NAMES[index % EMBLEM_PRESET_NAMES.length] ?? "cross";
@@ -187,8 +188,8 @@ async function stackAtlas(
 export async function showCharacterBench(): Promise<void> {
   const looks = rosterLooks();
   const pipelines = [
-    await stackAtlas("stack-atlas", new Map(), looks),
-    await stackAtlas("character-2", HOOK_DEFINITIONS, looks),
+    await stackAtlas("stack-atlas", new Map(), rosterLooks("ritualist")),
+    await stackAtlas("character-2", CHARACTER_DEFINITIONS, looks),
   ];
   const result: CharacterBench = { pipelines };
   Object.assign(window, { __characterBench: result });

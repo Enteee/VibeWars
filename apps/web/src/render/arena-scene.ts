@@ -1582,8 +1582,8 @@ export class ArenaScene extends Phaser.Scene {
   /** The character-sheet tool's pose pins and silhouette fill (#4911); a match has none. */
   private posePin: (id: string) => StackPose | undefined = () => undefined;
   private figureFill: number | undefined;
-  /** What the figure atlas bakes through the new pipeline (#4918): a match's, or a dev hook's. */
-  private characterDefinitions: CharacterDefinitions = CHARACTER_DEFINITIONS;
+  /** What the figure atlas bakes through the new pipeline (#4918). */
+  private readonly characterDefinitions: CharacterDefinitions = CHARACTER_DEFINITIONS;
   /** Where the wards draw: under the grid, or over the light. */
   private groundDepth = GROUND_DEPTH;
   /** Reused every body, every frame: the lighting allocates nothing per frame. */
@@ -1646,16 +1646,6 @@ export class ArenaScene extends Phaser.Scene {
    */
   public setPosePin(pin: (id: string) => StackPose | undefined): void {
     this.posePin = pin;
-  }
-
-  /**
-   * The professions whose bodies the figure atlas bakes through the new
-   * pipeline (#4918): the character-sheet tool's, not a match's. Every
-   * figure baked so far bakes again.
-   */
-  public setCharacterDefinitions(definitions: CharacterDefinitions): void {
-    this.characterDefinitions = definitions;
-    this.stackAtlas?.useDefinitions(definitions);
   }
 
   /**
@@ -1840,8 +1830,12 @@ export class ArenaScene extends Phaser.Scene {
     this.rosterBaking = true;
     // The roster's held items and arms bake with the bodies, in this task
     // (#4400): a bake in steps left them bare for its first seconds, for
-    // ten and more on a slow machine.
-    const held = this.snapshot.actors.filter(isStackedFigure).flatMap((actor) => {
+    // ten and more on a slow machine. A body drawn by its character
+    // definition holds nothing apart from its figure (#4920): none for it.
+    const holding = this.snapshot.actors
+      .filter(isStackedFigure)
+      .filter((actor) => !this.bakesWeapon(actor));
+    const held = holding.flatMap((actor) => {
       const accent = teamColour(actor.team);
       const weapon =
         actor.weaponId !== undefined && isWeaponId(actor.weaponId) ? actor.weaponId : "unarmed";
@@ -1857,11 +1851,9 @@ export class ArenaScene extends Phaser.Scene {
     } else {
       this.heldAtlas?.bakeNow(held);
     }
-    const armLooks = this.snapshot.actors
-      .filter(isStackedFigure)
-      .map((actor) => armLookOf(this.stackLook(actor)));
+    const armLooks = holding.map((actor) => armLookOf(this.stackLook(actor)));
     this.heldAtlas?.bakeReaches(armLooks);
-    for (const actor of this.snapshot.actors.filter(isStackedFigure)) {
+    for (const actor of holding) {
       if (actor.weaponId !== undefined) {
         this.heldAtlas?.bakeKeys(
           armLookOf(this.stackLook(actor)),

@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import { CAPE_STATES, STACK_BAKED_HEADINGS, STACK_HEADINGS } from "../sprite-stack.js";
 import { assemble } from "./assemble.js";
-import { bakeCharacterCape, characterLayers, characterLyingFrame, characterView } from "./atlas.js";
+import {
+  bakeCharacterBody,
+  bakeCharacterCape,
+  characterLayers,
+  characterLyingFrame,
+  characterTones,
+  characterView,
+} from "./atlas.js";
 import { DERVISH, DERVISH_VIEWS } from "./definitions/dervish.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -94,5 +101,39 @@ describe("characterLyingFrame", () => {
     // Lying across the screen: wider than tall, and wider than standing.
     expect(frame.width).toBeGreaterThan(frame.height);
     expect(frame.width).toBeGreaterThan(DERVISH.bounds.width);
+  });
+});
+
+/** A bake's calls without its colours: the shapes it draws. */
+const shapes = (calls: readonly string[]): string[] =>
+  calls.filter((call) => !call.startsWith("fill") && !call.startsWith("stop"));
+
+describe("the Dervish's costume cape (#4919, Q307)", () => {
+  it("draws with no cosmetic cape worn, and a worn one recolours the same shape", () => {
+    const bare = new Recorder();
+    bakeCharacterCape(bare, 100, 100, PX, DERVISH, 4, "hang", characterTones(DERVISH, 0x59c2ff));
+    const worn = new Recorder();
+    bakeCharacterCape(worn, 100, 100, PX, DERVISH, 4, "hang", characterTones(DERVISH, 0x203040));
+    expect(bare.calls.some((call) => call.startsWith("fill"))).toBe(true);
+    expect(shapes(worn.calls)).toEqual(shapes(bare.calls));
+    expect(worn.calls).not.toEqual(bare.calls);
+  });
+});
+
+describe("characterTones (#4919)", () => {
+  it("keeps the definition's own accent with no secondary", () => {
+    expect(characterTones(DERVISH, 0x59c2ff)).toEqual(TONES);
+  });
+
+  it("lays a secondary's accent over the definition's, and only that tone", () => {
+    const tones = characterTones(DERVISH, 0x59c2ff, 0x40d0b8);
+    expect(tones).toEqual({ ...TONES, accent: "#40d0b8" });
+    const own = new Recorder();
+    bakeCharacterBody(own, 100, 100, PX, DERVISH, 4, "stand", TONES);
+    const marked = new Recorder();
+    bakeCharacterBody(marked, 100, 100, PX, DERVISH, 4, "stand", tones);
+    // The hem band and the sash change colour; the figure keeps its shape.
+    expect(shapes(marked.calls)).toEqual(shapes(own.calls));
+    expect(marked.calls).not.toEqual(own.calls);
   });
 });

@@ -58,9 +58,26 @@ export function characterView(
   return { direction: nearest.id, mirrored: across < -1e-9 };
 }
 
-/** The definition's tones, its side's `team` colour as `colour`. */
-export function characterTones(definition: CharacterDefinition, colour: number): VectorTones {
-  return { ...definition.palette, team: `#${colour.toString(16).padStart(6, "0")}` };
+/**
+ * The definition's tones, its side's `team` colour as `colour`, and a
+ * secondary profession's `accent` (`SECONDARY_ACCENTS`, #4919) over its
+ * own accent tone when it has a secondary.
+ */
+export function characterTones(
+  definition: CharacterDefinition,
+  colour: number,
+  accent?: number,
+): VectorTones {
+  return {
+    ...definition.palette,
+    team: hex(colour),
+    ...(accent === undefined ? {} : { accent: hex(accent) }),
+  };
+}
+
+/** `colour` as a CSS hex colour. */
+function hex(colour: number): string {
+  return `#${colour.toString(16).padStart(6, "0")}`;
 }
 
 /** The ids of the definition's components in its `cape` slot. */

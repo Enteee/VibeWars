@@ -3,7 +3,7 @@ import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
-import { DERVISH } from "../render/character/definitions/dervish.js";
+import { CHARACTER_DEFINITIONS } from "../render/character/registry.js";
 import {
   STACK_HEADINGS,
   STACK_HEIGHT,
@@ -28,15 +28,12 @@ export interface SheetLook {
   readonly secondary: ProfessionId | undefined;
   readonly physique: FigureBody;
   readonly cape: boolean;
-  /** The authored vector Dervish of #4912 in place of the stacked one. */
-  readonly poc: boolean;
 }
 
 /**
  * The look `id` names: `<primary>[/<secondary>]`, then any of
  * `+<height>`, `+<build>` and `+cape`, e.g. `warrior/monk+tall+heavy+cape`.
- * Unnamed, the body is average and wears no cape. `dervish+poc`, alone,
- * is the PoC Dervish of #4912, drawn from vector paths. Throws on anything
+ * Unnamed, the body is average and wears no cape. Throws on anything
  * else.
  */
 export function parseLookId(id: string): SheetLook {
@@ -54,15 +51,9 @@ export function parseLookId(id: string): SheetLook {
   const height = HEIGHTS.find((each) => tags.includes(each));
   const build = BUILDS.find((each) => tags.includes(each));
   const cape = tags.includes("cape");
-  const poc = tags.includes("poc");
-  if (poc && (primary !== "dervish" || secondary !== undefined || tags.length > 1)) {
-    throw new Error(`look ${id}: +poc is the plain Dervish, dervish+poc`);
-  }
-  const known = [height, build, cape ? "cape" : undefined, poc ? "poc" : undefined].filter(
-    (tag) => tag !== undefined,
-  );
+  const known = [height, build, cape ? "cape" : undefined].filter((tag) => tag !== undefined);
   if (known.length < tags.length || (height !== undefined && height === build)) {
-    throw new Error(`look ${id}: tags are a height, a build, cape and poc`);
+    throw new Error(`look ${id}: tags are a height, a build and cape`);
   }
   return {
     id,
@@ -70,7 +61,6 @@ export function parseLookId(id: string): SheetLook {
     secondary,
     physique: { height: height ?? "average", build: build ?? "average" },
     cape,
-    poc,
   };
 }
 
@@ -123,7 +113,10 @@ export function sheetLayout(
   readonly columns: number;
   readonly cells: readonly SheetCell[];
 } {
-  const frames = looks.map((look) => (look.poc ? DERVISH.bounds : stackFrameSize(look.physique)));
+  // A look drawn by its character definition bakes in the frame it declares (#4918).
+  const frames = looks.map(
+    (look) => CHARACTER_DEFINITIONS.get(look.primary)?.bounds ?? stackFrameSize(look.physique),
+  );
   if (frames.length === 0) {
     throw new Error("a sheet wants a look");
   }

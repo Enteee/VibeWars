@@ -708,7 +708,7 @@ function characterBodyRow(
   look: BodyStackLook,
   definition: CharacterDefinition,
 ): StackRow {
-  const tones = characterTones(definition, look.body);
+  const tones = characterTones(definition, look.body, accentOf(look.secondary)?.tone);
   const poses = [...STACK_POSES, ...ATTACK_POSES];
   const anchors = new Map<string, Point>();
   for (const pose of poses) {
@@ -744,7 +744,7 @@ function characterLyingRow(
   look: BodyStackLook,
   definition: CharacterDefinition,
 ): StackRow {
-  const tones = characterTones(definition, look.body);
+  const tones = characterTones(definition, look.body, accentOf(look.secondary)?.tone);
   const { height } = look.physique;
   const frame = characterLyingFrame(definition, STACK_BAKED_HEADINGS, height, CHARACTER_PX);
   return {
@@ -774,7 +774,11 @@ function characterCapeRow(
   look: BodyStackLook,
   definition: CharacterDefinition,
 ): StackRow {
-  const tones = characterTones(definition, look.cape?.main ?? look.body);
+  const tones = characterTones(
+    definition,
+    look.cape?.main ?? look.body,
+    accentOf(look.secondary)?.tone,
+  );
   const anchors = new Map<string, Point>();
   for (const bucket of STACK_BAKED_HEADINGS) {
     const anchor = characterCapeAnchor(definition, bucket, CHARACTER_PX);
@@ -885,7 +889,7 @@ function cover(
 /** The atlas of one match's figures. */
 export class StackAtlas {
   private readonly create: SurfaceFactory<VectorContext>;
-  private definitions: CharacterDefinitions;
+  private readonly definitions: CharacterDefinitions;
   private readonly schedule: (bake: () => void) => void;
   private readonly now: () => number;
   /** Every look the atlas holds, in its row order, and each by its key. */
@@ -919,7 +923,7 @@ export class StackAtlas {
    */
   /**
    * `definitions` (#4918): the professions whose bodies bake through the
-   * new pipeline, a match's unless a dev hook asks for others.
+   * new pipeline: a match's, or a test's or the bench's own.
    */
   public constructor(
     create: SurfaceFactory<VectorContext>,
@@ -930,19 +934,6 @@ export class StackAtlas {
     this.create = create;
     this.schedule = schedule;
     this.now = now;
-    this.definitions = definitions;
-  }
-
-  /**
-   * Bake through `definitions` from now on (#4918): the character-sheet
-   * hook's, set once its scene is up. Every look baked so far is dropped,
-   * and bakes again when next drawn.
-   */
-  public useDefinitions(definitions: CharacterDefinitions): void {
-    if (definitions === this.definitions) {
-      return;
-    }
-    this.destroy();
     this.definitions = definitions;
   }
 

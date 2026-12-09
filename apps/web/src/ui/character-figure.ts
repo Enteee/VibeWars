@@ -40,10 +40,18 @@ import {
   bakeCape,
   bakeFigure,
   capeAnchor,
-  type BakeContext,
   type BodyStackLook,
 } from "../render/stack-atlas.js";
-import { WARRIOR_OUTFIT } from "../render/profession-outfits.js";
+import { WARRIOR_OUTFIT, accentOf } from "../render/profession-outfits.js";
+import {
+  bakeCharacterBody,
+  bakeCharacterCape,
+  characterCapeAnchor,
+  characterTones,
+} from "../render/character/atlas.js";
+import type { CharacterDefinition } from "../render/character/definition.js";
+import { CHARACTER_DEFINITIONS } from "../render/character/registry.js";
+import type { VectorContext } from "../render/character/vector-render.js";
 import { professionGlyphTint } from "../render/profession-colours.js";
 import { AVERAGE_BODY, HEIGHT_SCALE } from "../render/figure-body.js";
 import type { FigureBody } from "../cosmetics/body.js";
@@ -170,9 +178,11 @@ export function figureBody(
 /** The professions a figure's outfit and accent follow (#4175), and its height and build (#4176). */
 export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary" | "physique">;
 
-/** What a figure's slices are drawn into: a bake's calls, and a transform to place them. */
-export type FigureContext = BakeContext &
-  Pick<CanvasRenderingContext2D, "translate" | "scale" | "rotate">;
+/**
+ * What a figure is drawn into: a bake's calls, the curves and gradients a
+ * character definition draws with (#4919), and a transform to place them.
+ */
+export type FigureContext = VectorContext & Pick<CanvasRenderingContext2D, "rotate">;
 
 /** Where a figure's badge goes: the badge's centre. */
 export interface FigureDecor {
@@ -206,7 +216,8 @@ export function boxDecor(body: StandingBody): FigureDecor {
  * The figure's body as a match draws a standing one (ADR-0057): what
  * lies on the ground under it through `painter`; its stacked figure in
  * `pose` at its nearest heading, `body.r` wide, in the outfit `wearing`
- * picks (#4175), into `context`; the badge
+ * picks (#4175), or drawn by its character definition with its weapon
+ * in hand (#4919), into `context`; the badge
  * where `decor` puts it, `paintGlyph` on that; then its marks.
  */
 export function paintFigure(
@@ -242,6 +253,13 @@ export function paintFigure(
     facing,
     casting: false,
   };
+  const definition =
+    wearing.primary === undefined ? undefined : CHARACTER_DEFINITIONS.get(wearing.primary);
+  if (definition !== undefined) {
+    paintCharacter(context, body, definition, wearing, heading, pose);
+    paintBadge(painter, body, decor, paintGlyph);
+    return;
+  }
   const arm = armLookOf(look);
   const sleeves = { sleeve: arm.sleeve ?? 0, hand: arm.hand ?? 0 };
   const arms = armSprites(
@@ -308,6 +326,67 @@ export function paintFigure(
     capeLayer();
   }
   paintHeld([...arms.filter((s) => s.front), ...items.filter((s) => s.front)]);
+  paintBadge(painter, body, decor, paintGlyph);
+}
+
+/**
+ * A figure drawn by its character `definition` (#4919), as the atlas
+ * bakes it: its weapon is part of it, so no arms or items apart. Its
+ * costume cape hangs whether or not one is worn (Q307), a worn cape's
+ * main colour on it, swung by its spring, over the body facing away.
+ */
+function paintCharacter(
+  context: FigureContext,
+  body: StandingBody,
+  definition: CharacterDefinition,
+  wearing: FigureWearing,
+  heading: number,
+  pose: StackPose,
+): void {
+  const size = body.r / (STACK_BAKE_RADIUS * STACK_BAKE_SCALE);
+  const px = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
+  const accent = accentOf(wearing.secondary)?.tone;
+  const colour = teamColour(body.team);
+  const tones = characterTones(definition, colour, accent);
+  const capeTones = characterTones(definition, body.cape?.look.main ?? colour, accent);
+  const facing = bucketFacing(heading);
+  const draw =
+    body.cape === undefined
+      ? { state: "hang" as const, angle: 0, scaleY: 1 }
+      : capeDrawState(body.cape.motion, facing);
+  const capeLayer = (): void => {
+    const anchor = characterCapeAnchor(definition, heading, px);
+    context.save();
+    context.translate(body.x, body.y);
+    context.scale(size, size);
+    context.translate(anchor.x, anchor.y);
+    context.rotate(draw.angle);
+    context.scale(1, draw.scaleY);
+    context.translate(-anchor.x, -anchor.y);
+    bakeCharacterCape(context, 0, 0, px, definition, heading, draw.state, capeTones);
+    context.restore();
+  };
+  const over = capeOver(facing);
+  if (!over) {
+    capeLayer();
+  }
+  context.save();
+  context.translate(body.x, body.y);
+  context.scale(size, size);
+  bakeCharacterBody(context, 0, 0, px, definition, heading, pose, tones);
+  context.restore();
+  if (over) {
+    capeLayer();
+  }
+}
+
+/** The badge where `decor` puts it, `paintGlyph` on that. */
+function paintBadge(
+  painter: Painter,
+  body: StandingBody,
+  decor: FigureDecor,
+  paintGlyph: () => void,
+): void {
   const badge = stackBadge(body.r);
   painter.fillStyle(STACK_BADGE_RIM, 1);
   painter.fillCircle(decor.badge.x, decor.badge.y, badge.radius + 1);
