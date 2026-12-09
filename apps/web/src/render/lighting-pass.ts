@@ -1219,13 +1219,12 @@ export class LightingPass {
     const seen = seenFromAbove(structure, layer);
     if (seen.length > 0) {
       // Erased too wherever the layer is never seen (#4814).
-      const hidden = document.createElement("canvas");
-      hidden.width = width;
-      hidden.height = height;
-      const hiding = hidden.getContext("2d");
-      if (hiding === null) {
+      const hiddenKey = `${key}-hidden`;
+      const hidden = this.scene.textures.createCanvas(hiddenKey, width, height);
+      if (hidden === null) {
         throw new Error("lighting: could not create a layer mask");
       }
+      const hiding = hidden.context;
       hiding.fillStyle = "#fff";
       hiding.fillRect(0, 0, width, height);
       hiding.globalCompositeOperation = "destination-out";
@@ -1233,7 +1232,8 @@ export class LightingPass {
         fill(hiding, outline);
       }
       context.globalCompositeOperation = "source-over";
-      context.drawImage(hidden, 0, 0);
+      context.drawImage(hidden.canvas, 0, 0);
+      this.scene.textures.remove(hiddenKey);
     }
     canvas.refresh();
     return key;
