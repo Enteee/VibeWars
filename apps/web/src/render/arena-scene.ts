@@ -4680,9 +4680,9 @@ export class ArenaScene extends Phaser.Scene {
         r: actor.radius,
         facing: actor.facing,
         team: actor.team,
-        // Baked into the figure, the weapon draws no mark of its own (#4920).
+        // Baked into the figure, the weapon and off-hand draw no mark of their own (#4920, #5035).
         weaponId: baked ? undefined : actor.weaponId,
-        offhandId: actor.offhandId,
+        offhandId: baked ? undefined : actor.offhandId,
         frame,
         cape: this.wornCape(actor),
         tint: this.bodyTint(actor),
