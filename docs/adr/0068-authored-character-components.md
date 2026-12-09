@@ -20,11 +20,11 @@ profession inherits the same construction and differs only in its
 clothes.
 
 The #4912 PoC drew the Dervish as authored vector paths instead
-(`render/character/poc-dervish.ts`), lit by material and drawn by
-`vector-render.ts`. The operator liked it. But it was one module of
-hand-placed functions, three views each written out in full. Nothing
-could be reused, and a weapon was placed by numbers that happened to
-match a hand.
+(`render/character/poc-dervish.ts`, since #4919 `definitions/dervish.ts`),
+lit by material and drawn by `vector-render.ts`. The operator liked it.
+But it was one module of hand-placed functions, three views each
+written out in full. Nothing could be reused, and a weapon was placed
+by numbers that happened to match a hand.
 
 ## What was tried
 
