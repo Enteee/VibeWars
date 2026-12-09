@@ -345,6 +345,8 @@ function takePasses(page) {
 let lastPasses = /** @type {Record<string, number>} */ ({});
 /** The map cost of the latest still window, of a map `judgesEnv2`: `measure` leaves it too. */
 let lastCost = /** @type {MapCost | undefined} */ (undefined);
+/** The five slowest frames of the latest still window, as `ms@index`: `measure` leaves them too. */
+let lastSlowest = "";
 
 /**
  * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
@@ -427,7 +429,14 @@ async function measure(page, mapId, seconds) {
   await env2Drawn(page);
   await sleep(SETTLE_MS);
   await takePasses(page);
-  const frames = await frameTimes(page, seconds);
+  const inOrder = await frameIntervals(page, seconds);
+  lastSlowest = inOrder
+    .map((ms, index) => ({ ms, index }))
+    .sort((a, b) => b.ms - a.ms)
+    .slice(0, 5)
+    .map(({ ms, index }) => `${ms.toFixed(0)}@${String(index)}`)
+    .join(", ");
+  const frames = inOrder.sort((a, b) => a - b);
   lastPasses = await takePasses(page);
   lastCost = judgesEnv2(mapId) ? await mapCost(page) : undefined;
   return frames;
@@ -440,7 +449,18 @@ async function measure(page, mapId, seconds) {
  * @param {number} [seconds]
  * @returns {Promise<number[]>}
  */
-function frameTimes(page, seconds = SECONDS) {
+async function frameTimes(page, seconds = SECONDS) {
+  return (await frameIntervals(page, seconds)).sort((a, b) => a - b);
+}
+
+/**
+ * Frame intervals over `seconds` of animation frames, in ms, in the order drawn.
+ *
+ * @param {import("@playwright/test").Page} page
+ * @param {number} [seconds]
+ * @returns {Promise<number[]>}
+ */
+function frameIntervals(page, seconds = SECONDS) {
   return page.evaluate(
     (ms) =>
       new Promise((resolve) => {
@@ -455,7 +475,7 @@ function frameTimes(page, seconds = SECONDS) {
           if (now < end) {
             requestAnimationFrame(step);
           } else {
-            resolve(frames.sort((a, b) => a - b));
+            resolve(frames);
           }
         };
         requestAnimationFrame(step);
@@ -956,12 +976,12 @@ try {
       renderersOf(id).map((drawn) => /** @type {const} */ ([id, drawn])),
     )) {
       const label = renderer === "env2" ? `${mapId} (env2)` : mapId;
-      // The first legacy window of a map is cold, so its p95 was the high one
-      // and the bracket's legacy ratios disagreed (#5042): warm it, discard
-      // it, and open the bracket on a calibration measured after it.
+      // The first legacy window of a map had the high p95, even after a legacy
+      // warm window, and the one after env2 never did (#5042): warm with env2,
+      // discard it, and open the bracket on a calibration measured after it.
       if (judgesEnv2(mapId) && renderer === "legacy" && !rows.some((row) => row.map === mapId)) {
-        await mapWindow(mapId, SECONDS, "legacy");
-        console.log(`warm ${mapId} (legacy, discarded)`);
+        await mapWindow(mapId, SECONDS, "env2");
+        console.log(`warm ${mapId} (env2, discarded)`);
         windows.push(await calibrationWindow());
       }
       // A bracket the runner moved under is measured again, with the window that
@@ -971,6 +991,11 @@ try {
         const frames = await mapWindow(mapId, SECONDS, renderer);
         const passes = lastPasses;
         const cost = lastCost;
+        if (judgesEnv2(mapId) && renderer === "legacy") {
+          console.log(
+            `slowest ${label} (legacy, attempt ${String(attempt)}): ${lastSlowest} ms@frame`,
+          );
+        }
         const after = await calibrationWindow();
         windows.push(after);
         const spread = Math.abs(before - after) / ((before + after) / 2);
