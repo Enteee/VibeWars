@@ -26,7 +26,7 @@ export const TILE = 256;
  * least the camera's, so a tile is never magnified. Each gives a whole
  * number of px per tile.
  */
-export const BAKE_SCALES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+export const BAKE_SCALES = [0.75, 0.875, 1, 1.25, 1.5, 1.75, 2] as const;
 /** Px a tile overlaps its east and south neighbours, so no seam shows between them. */
 const OVERLAP_PX = 2;
 /** How long a frame may spend baking, ms, by default: the rest waits for the next frame. */

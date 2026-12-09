@@ -8,7 +8,14 @@ import type * as composition from "./composition/compose.js";
 import { composing } from "./composition/compose.js";
 import { interpretMap } from "./composition/map-interpretation.js";
 import { environment2 } from "./env2.js";
-import { KEPT_TILES, TILE, trimmed, type EnvironmentLayer } from "./environment-layer.js";
+import {
+  BAKE_SCALES,
+  bakeScale,
+  KEPT_TILES,
+  TILE,
+  trimmed,
+  type EnvironmentLayer,
+} from "./environment-layer.js";
 
 vi.mock("./composition/compose.js", async (importOriginal) => {
   const real = await importOriginal<typeof composition>();
@@ -218,6 +225,21 @@ describe("environment layer", () => {
     expect(layer.cost().textureBytes).toBe(0);
     expect(live.size).toBe(0);
     expect(images.size).toBe(0);
+  });
+});
+
+describe("a tile's bake scale", () => {
+  it("is never below the camera's and gives whole px per tile", () => {
+    for (const scale of BAKE_SCALES) {
+      expect(Number.isInteger(TILE * scale)).toBe(true);
+    }
+    for (let wanted = 0.5; wanted <= 2; wanted += 0.01) {
+      expect(bakeScale(wanted, 1)).toBeGreaterThanOrEqual(wanted - 1e-9);
+    }
+  });
+
+  it("bakes the Wide step of a 720 px view at 0.875, not 1 (#5037)", () => {
+    expect(bakeScale(720 / 860, 1)).toBe(0.875);
   });
 });
 
