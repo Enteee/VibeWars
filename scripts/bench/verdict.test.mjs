@@ -243,6 +243,8 @@ describe("characterVerdict (#4917)", () => {
 
 describe("env2Verdict (#4932, #5022)", () => {
   const SCREEN = 100;
+  /** Textures at the ceiling, in bytes. */
+  const CEILING = SCREEN * ENV2_CEILINGS.screens;
   const SPREAD = 0.2;
   const legacy = {
     mapId: "jungle-ruins",
@@ -267,7 +269,7 @@ describe("env2Verdict (#4932, #5022)", () => {
       ...legacy,
       stillRatio: 2.29,
       followRatio: 1.72,
-      textureBytes: 850,
+      textureBytes: CEILING,
       loadFrameMs: 100,
       loadFrameP95Ms: 50,
     };
@@ -309,7 +311,7 @@ describe("env2Verdict (#4932, #5022)", () => {
   });
 
   it("lets a texture breach win over a disagreeing legacy pair", () => {
-    const verdict = judge({ ...legacy, textureBytes: 851 }, legacy, {
+    const verdict = judge({ ...legacy, textureBytes: CEILING + 1 }, legacy, {
       ...legacy,
       stillRatio: 3,
     });
@@ -332,7 +334,7 @@ describe("env2Verdict (#4932, #5022)", () => {
   });
 
   it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
-    expect(judge({ ...legacy, textureBytes: 851 }).failures).toEqual([
+    expect(judge({ ...legacy, textureBytes: CEILING + 1 }).failures).toEqual([
       expect.stringContaining("textures"),
     ]);
     expect(judge({ ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
