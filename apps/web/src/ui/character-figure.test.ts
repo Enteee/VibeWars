@@ -244,9 +244,19 @@ describe("figureBody (#1250, #4032)", () => {
       return fills;
     };
     const armed = paint(figureBody({ weaponId: "scythe", offhandId: undefined }, undefined));
-    const unarmed = paint(figureBody({ weaponId: undefined, offhandId: undefined }, undefined));
+    const bare = paint(figureBody({ weaponId: undefined, offhandId: undefined }, undefined));
     expect(armed.length).toBeGreaterThan(0);
-    expect(armed).toEqual(unarmed);
+    // Holding nothing, or any other weapon (#4919), it is drawn without
+    // its scythe: none of the blade's and the haft's shades.
+    const scythe = armed.filter((fill) => !bare.includes(fill));
+    expect(scythe.length).toBeGreaterThan(0);
+    for (const held of [
+      { weaponId: "sword", offhandId: undefined },
+      { weaponId: "staff", offhandId: "focus" as const },
+    ]) {
+      const fills = paint(figureBody(held, undefined));
+      expect(fills.filter((fill) => scythe.includes(fill))).toEqual([]);
+    }
     // Its costume cape hangs without one worn (Q307): a worn one draws no second.
     const caped = paint(figureBody({ weaponId: "scythe", offhandId: undefined }, cape));
     expect(caped).toHaveLength(armed.length);
@@ -544,6 +554,7 @@ describe("paintFigure (#1290, #4032)", () => {
       primary: undefined,
       secondary: undefined,
       physique: AVERAGE_BODY,
+      armed: false,
     });
     for (const weaponId of ["sword", "staff"]) {
       for (let h = 0; h < 16; h++) {

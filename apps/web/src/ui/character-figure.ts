@@ -48,9 +48,10 @@ import {
   bakeCharacterCape,
   characterCapeAnchor,
   characterTones,
+  unarmedCharacter,
 } from "../render/character/atlas.js";
 import type { CharacterDefinition } from "../render/character/definition.js";
-import { CHARACTER_DEFINITIONS } from "../render/character/registry.js";
+import { CHARACTER_DEFINITIONS, weaponDrawing } from "../render/character/registry.js";
 import type { VectorContext } from "../render/character/vector-render.js";
 import { professionGlyphTint } from "../render/profession-colours.js";
 import { AVERAGE_BODY, HEIGHT_SCALE } from "../render/figure-body.js";
@@ -216,8 +217,8 @@ export function boxDecor(body: StandingBody): FigureDecor {
  * The figure's body as a match draws a standing one (ADR-0057): what
  * lies on the ground under it through `painter`; its stacked figure in
  * `pose` at its nearest heading, `body.r` wide, in the outfit `wearing`
- * picks (#4175), or drawn by its character definition with its weapon
- * in hand (#4919), into `context`; the badge
+ * picks (#4175), or drawn by its character definition, its own weapon
+ * in hand or another held apart (#4919), into `context`; the badge
  * where `decor` puts it, `paintGlyph` on that; then its marks.
  */
 export function paintFigure(
@@ -239,6 +240,11 @@ export function paintFigure(
     primary: wearing.primary,
     secondary: wearing.secondary,
     physique: wearing.physique,
+    armed:
+      weaponDrawing(
+        { profession: wearing.primary, weaponId: body.weaponId, offhandId: body.offhandId },
+        CHARACTER_DEFINITIONS,
+      ) === "figure",
   };
   const size = body.r / (STACK_BAKE_RADIUS * STACK_BAKE_SCALE);
   // Its arms and the items it holds, as a match draws them (#4349): those
@@ -255,21 +261,9 @@ export function paintFigure(
   };
   const definition =
     wearing.primary === undefined ? undefined : CHARACTER_DEFINITIONS.get(wearing.primary);
-  if (definition !== undefined) {
-    paintCharacter(context, body, definition, wearing, heading, pose);
-    paintBadge(painter, body, decor, paintGlyph);
-    return;
-  }
-  const arm = armLookOf(look);
-  const sleeves = { sleeve: arm.sleeve ?? 0, hand: arm.hand ?? 0 };
-  const arms = armSprites(
-    HELD_ITEMS,
-    holder,
-    body.frame,
-    wearing.physique.build,
-    wearing.physique.height,
-    armMotionOf(pose),
-  ).map((sprite) => ({ ...sprite, alpha: 1, accent: 0 }));
+  // A figure drawn by its character definition has its own arms (#4919).
+  const arm = definition === undefined ? armLookOf(look) : undefined;
+  const sleeves = { sleeve: arm?.sleeve ?? 0, hand: arm?.hand ?? 0 };
   const items = heldSprites(HELD_ITEMS, holder, body.frame).map((sprite) => ({
     ...sprite,
     accent: teamColour(body.team),
@@ -293,6 +287,32 @@ export function paintFigure(
     }
     context.globalAlpha = 1;
   };
+  const behind = (s: { readonly front: boolean }): boolean => !s.front;
+  if (definition !== undefined) {
+    // Holding another weapon than its own, or an off-hand (#4919), it is
+    // drawn without its weapon, which it holds apart, as a match draws it.
+    const held = look.armed ? [] : items;
+    paintHeld(held.filter(behind));
+    paintCharacter(
+      context,
+      body,
+      look.armed ? definition : unarmedCharacter(definition),
+      wearing,
+      heading,
+      pose,
+    );
+    paintHeld(held.filter((s) => s.front));
+    paintBadge(painter, body, decor, paintGlyph);
+    return;
+  }
+  const arms = armSprites(
+    HELD_ITEMS,
+    holder,
+    body.frame,
+    wearing.physique.build,
+    wearing.physique.height,
+    armMotionOf(pose),
+  ).map((sprite) => ({ ...sprite, alpha: 1, accent: 0 }));
   // Its cape layer as a match draws it (#4312): swung by its spring, about
   // its shoulder, over the body facing away and under it otherwise.
   const capeLayer = (): void => {
@@ -312,7 +332,6 @@ export function paintFigure(
     context.restore();
   };
   const over = capeOver(facing);
-  const behind = (s: { readonly front: boolean }): boolean => !s.front;
   paintHeld([...items.filter(behind), ...arms.filter(behind)]);
   if (!over) {
     capeLayer();
@@ -331,7 +350,7 @@ export function paintFigure(
 
 /**
  * A figure drawn by its character `definition` (#4919), as the atlas
- * bakes it: its weapon is part of it, so no arms or items apart. Its
+ * bakes it: no arms apart, its weapon part of it when it holds its own. Its
  * costume cape hangs whether or not one is worn (Q307), a worn cape's
  * main colour on it, swung by its spring, over the body facing away.
  */

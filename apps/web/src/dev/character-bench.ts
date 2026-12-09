@@ -77,6 +77,8 @@ export function rosterLooks(eighth: ProfessionId = "dervish"): readonly BodyStac
             : index === 1
               ? { height: "short", build: "lean" }
               : { height: "average", build: "average" },
+        // The Dervish holds its scythe, baked into its figure (#4919).
+        armed: CHARACTER_DEFINITIONS.has(primary),
       };
     }),
   );

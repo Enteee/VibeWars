@@ -306,6 +306,25 @@ export function characterWeaponTip(
     : { x: (mirror ? -tip.x : tip.x) * scale, y: -tip.y * scale };
 }
 
+const UNARMED = new WeakMap<CharacterDefinition, CharacterDefinition>();
+
+/**
+ * The definition without its `main-weapon` components (#4919): what a
+ * body holding another weapon, or an off-hand, bakes, its weapon drawn
+ * apart as a held item. One per definition, so its rows bake once.
+ */
+export function unarmedCharacter(definition: CharacterDefinition): CharacterDefinition {
+  let unarmed = UNARMED.get(definition);
+  if (unarmed === undefined) {
+    unarmed = {
+      ...definition,
+      components: definition.components.filter((c) => c.slot !== "main-weapon"),
+    };
+    UNARMED.set(definition, unarmed);
+  }
+  return unarmed;
+}
+
 /** Whether the definition has a cape: then its look always has a cape row. */
 export function wearsCharacterCape(definition: CharacterDefinition): boolean {
   return capeIds(definition).size > 0;

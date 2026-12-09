@@ -20,6 +20,7 @@ import {
 } from "./stack-atlas.js";
 import { presetEmblem } from "./cape-shape.js";
 import type { VectorContext } from "./character/vector-render.js";
+import { unarmedCharacter } from "./character/atlas.js";
 import { DERVISH } from "./character/definitions/dervish.js";
 import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import {
@@ -43,7 +44,12 @@ import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { PROFESSION_OUTFITS, SECONDARY_ACCENTS } from "./profession-outfits.js";
 
-const BARE = { primary: undefined, secondary: undefined, physique: AVERAGE_BODY } as const;
+const BARE = {
+  primary: undefined,
+  secondary: undefined,
+  physique: AVERAGE_BODY,
+  armed: false,
+} as const;
 const FRIEND: BodyStackLook = {
   kind: "body",
   body: 0x59c2ff,
@@ -892,8 +898,8 @@ describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
 });
 
 describe("StackAtlas through a character definition (#4918)", () => {
-  const DERVISH_LOOK: BodyStackLook = { ...FRIEND, primary: "dervish" };
-  const RED_DERVISH: BodyStackLook = { ...FOE, primary: "dervish" };
+  const DERVISH_LOOK: BodyStackLook = { ...FRIEND, primary: "dervish", armed: true };
+  const RED_DERVISH: BodyStackLook = { ...FOE, primary: "dervish", armed: true };
   const live = (): ReturnType<typeof atlas> => atlas(0, CHARACTER_DEFINITIONS);
 
   it("bakes a registered profession's every frame under the stacker's names, its cape worn or not", () => {
@@ -975,6 +981,42 @@ describe("StackAtlas through a character definition (#4918)", () => {
     made.bake([warrior]);
     expect(made.attackFrame(warrior, 4, "attack-b")).toBeUndefined();
     expect(made.frame(warrior, 4, "stand")?.tip).toBeUndefined();
+  });
+
+  it("bakes a Dervish holding another weapon, or an off-hand, without its scythe (#4919)", () => {
+    // A sword, or a staff and a focus: the look is the same, unarmed.
+    const unarmed: BodyStackLook = { ...DERVISH_LOOK, armed: false };
+    const { atlas: made, surfaces } = live();
+    made.bake([unarmed]);
+    const key = stackLookKey(unarmed);
+    const names = [...(surfaces[0]?.frames.keys() ?? [])];
+    expect(
+      names.filter((name) => name.endsWith(":attack-a") || name.endsWith(":attack-b")),
+    ).toEqual([]);
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const stand = made.frame(unarmed, bucket, "stand");
+      expect(stand?.name.startsWith(key)).toBe(true);
+      // No scythe in it: no blade's tip, and no swing of its own.
+      expect(stand?.tip).toBeUndefined();
+      expect(made.attackFrame(unarmed, bucket, "attack-b")).toBeUndefined();
+    }
+    expect(unarmedCharacter(DERVISH).components.some((c) => c.slot === "main-weapon")).toBe(false);
+    expect(unarmedCharacter(DERVISH)).toBe(unarmedCharacter(DERVISH));
+  });
+
+  it("names a weapon-set swap's look apart (#4919): scythe to sword bakes another row", () => {
+    const { atlas: made } = live();
+    const sword: BodyStackLook = { ...DERVISH_LOOK, armed: false };
+    made.bake([DERVISH_LOOK, sword]);
+    expect(stackLookKey(sword)).not.toBe(stackLookKey(DERVISH_LOOK));
+    expect(made.frame(sword, 4, "stand")?.name).not.toBe(
+      made.frame(DERVISH_LOOK, 4, "stand")?.name,
+    );
+    expect(made.frame(DERVISH_LOOK, 4, "stand")?.tip).toBeDefined();
+  });
+
+  it("names a stacker look as before: `armed` is never set for it (#4919)", () => {
+    expect(stackLookKey(FRIEND)).not.toContain("armed");
   });
 
   it("bakes each team colour its own look", () => {

@@ -10,6 +10,7 @@ import {
   characterLyingFrame,
   characterTones,
   characterWeaponTip,
+  unarmedCharacter,
   wearsCharacterCape,
 } from "./character/atlas.js";
 import type { CharacterDefinition } from "./character/definition.js";
@@ -68,7 +69,8 @@ import type { Point } from "./weapon-mark-geometry.js";
 /**
  * A body's figure: its body colour, the cape it wears and the frame
  * round its emblem (#4308), the professions its outfit and accent follow
- * (#4175), and its height and build (#4176).
+ * (#4175), its height and build (#4176), and whether it bakes its weapon
+ * in (#4919).
  */
 export interface BodyStackLook {
   readonly kind: "body";
@@ -78,6 +80,14 @@ export interface BodyStackLook {
   readonly primary: ProfessionId | undefined;
   readonly secondary: ProfessionId | undefined;
   readonly physique: FigureBody;
+  /**
+   * Whether the figure bakes its weapon in (#4919): a look drawn by its
+   * character definition, holding the weapon its `main-weapon` component
+   * is and no off-hand (`weaponDrawing` is `figure`). Otherwise it bakes
+   * without that component, and the weapon draws as a held item. Always
+   * `false` for a look the stacker's slices bake, which hold nothing.
+   */
+  readonly armed: boolean;
 }
 
 /** A creature's figure: its look alone (#4171). */
@@ -171,8 +181,9 @@ export type SurfaceFactory<Context extends BakeContext = BakeContext> = (
 const css = (colour: number): string => `#${colour.toString(16).padStart(6, "0")}`;
 
 /**
- * A look's name: a body's colours, its emblem (#4308), professions and
- * physique, or a creature's look, which is all a bake depends on.
+ * A look's name: a body's colours, its emblem (#4308), professions,
+ * physique and whether it bakes its weapon in (#4919), or a creature's
+ * look, which is all a bake depends on.
  */
 export function stackLookKey(look: StackLook): string {
   if (look.kind === "creature") {
@@ -184,7 +195,8 @@ export function stackLookKey(look: StackLook): string {
       ? ""
       : `/${css(cape.main)}${css(cape.trim)}${emblemKey(cape, look.emblemFrame)}`;
   const { height, build } = look.physique;
-  return `${css(look.body)}${worn}+${look.primary ?? ""}+${look.secondary ?? ""}+${height}+${build}`;
+  const armed = look.armed ? "+armed" : "";
+  return `${css(look.body)}${worn}+${look.primary ?? ""}+${look.secondary ?? ""}+${height}+${build}${armed}`;
 }
 
 /**
@@ -699,9 +711,10 @@ function perLineOf(width: number, frames: number): number {
 
 /**
  * A body look drawn by its character definition (#4918): its baked
- * headings by its poses and a swing's two (#4920), as `bodyRow`, in the
- * frame its definition declares, without its cape, each frame with
- * where its weapon's far end is.
+ * headings by its poses and, armed, a swing's two (#4920), as `bodyRow`,
+ * in the frame its definition declares, without its cape, each frame
+ * with where its weapon's far end is. Unarmed (#4919), it swings nothing
+ * of its own: its held item does.
  */
 function characterBodyRow(
   key: string,
@@ -709,7 +722,7 @@ function characterBodyRow(
   definition: CharacterDefinition,
 ): StackRow {
   const tones = characterTones(definition, look.body, accentOf(look.secondary)?.tone);
-  const poses = [...STACK_POSES, ...ATTACK_POSES];
+  const poses = look.armed ? [...STACK_POSES, ...ATTACK_POSES] : STACK_POSES;
   const anchors = new Map<string, Point>();
   for (const pose of poses) {
     for (const bucket of STACK_BAKED_HEADINGS) {
@@ -937,11 +950,18 @@ export class StackAtlas {
     this.definitions = definitions;
   }
 
-  /** The definition `look` bakes through, or `undefined` for the stacker's slices. */
+  /**
+   * The definition `look` bakes through, without its weapon when it is
+   * not armed (#4919), or `undefined` for the stacker's slices.
+   */
   private definitionOf(look: StackLook): CharacterDefinition | undefined {
-    return look.kind === "body" && look.primary !== undefined
-      ? this.definitions.get(look.primary)
-      : undefined;
+    const definition =
+      look.kind === "body" && look.primary !== undefined
+        ? this.definitions.get(look.primary)
+        : undefined;
+    return definition === undefined || look.kind !== "body" || look.armed
+      ? definition
+      : unarmedCharacter(definition);
   }
 
   /** How many figures have been baked: one per look, per frame, per (re)build. */
@@ -1091,7 +1111,7 @@ export class StackAtlas {
    * then its bake is scheduled, once.
    */
   public attackFrame(look: StackLook, bucket: number, pose: AttackPose): StackFrame | undefined {
-    if (this.definitionOf(look) === undefined) {
+    if (look.kind !== "body" || !look.armed || this.definitionOf(look) === undefined) {
       return undefined;
     }
     const key = stackLookKey(look);

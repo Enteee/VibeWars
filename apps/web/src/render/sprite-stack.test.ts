@@ -1193,6 +1193,7 @@ describe("a figure lying on its back (#4286)", () => {
           primary,
           secondary: undefined,
           physique,
+          armed: false,
         });
         expect(frame.feetX).toBe(frame.width / 2);
         expect(frame.feetY).toBe(frame.height / 2);

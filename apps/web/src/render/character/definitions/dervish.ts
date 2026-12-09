@@ -1040,6 +1040,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "scythe",
     slot: "main-weapon",
+    weapon: "scythe",
     geometry: turning(scythe(), sideScythe()),
     material: material({ material: "wood", tone: "wood" }),
     anchor: "weapon-grip",
