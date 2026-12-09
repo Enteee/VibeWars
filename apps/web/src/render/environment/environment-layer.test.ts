@@ -8,7 +8,7 @@ import type * as composition from "./composition/compose.js";
 import { composing } from "./composition/compose.js";
 import { interpretMap } from "./composition/map-interpretation.js";
 import { environment2 } from "./env2.js";
-import { TILE, trimmed, type EnvironmentLayer } from "./environment-layer.js";
+import { KEPT_TILES, TILE, trimmed, type EnvironmentLayer } from "./environment-layer.js";
 
 vi.mock("./composition/compose.js", async (importOriginal) => {
   const real = await importOriginal<typeof composition>();
@@ -162,6 +162,24 @@ describe("environment layer", () => {
     // A later view still pending does not hide the map again.
     layer.update({ ...world, left: world.right - 640, top: world.bottom - 360 }, 1, 1, 0, true);
     expect(layer.viewBaked()).toBe(true);
+    layer.destroy();
+  });
+
+  it("keeps KEPT_TILES beyond the tiles in view that its planes reach, however many planes it has", () => {
+    const { scene, images } = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    // Down the map and back up a column over: the planes reach more tiles than KEPT_TILES.
+    for (const [x, down] of [
+      [0, true],
+      [640, false],
+    ] as const) {
+      for (let step = 0; step * TILE + 360 <= world.bottom; step += 1) {
+        const y = down ? step * TILE : world.bottom - 360 - step * TILE;
+        settle(layer, { left: x, top: y, right: x + 640, bottom: y + 360 });
+        const shown = [...images].filter(({ visible }) => visible).length;
+        expect(images.size).toBeLessThanOrEqual(KEPT_TILES + shown);
+      }
+    }
     layer.destroy();
   });
 

@@ -425,10 +425,10 @@ class TileLayer {
       }
       for (let ty = top; ty * TILE < bottom; ty += 1) {
         for (let tx = left; tx * TILE < right; tx += 1) {
-          wanted += 1;
           if (!index.reaches(tx, ty)) {
             continue;
           }
+          wanted += 1;
           const key = place * TILE_SPAN * TILE_SPAN + tileKey(tx, ty);
           const baked = this.tiles.get(key);
           if (baked !== undefined) {
