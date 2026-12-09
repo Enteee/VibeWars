@@ -8,7 +8,15 @@ import type * as composition from "./composition/compose.js";
 import { composing } from "./composition/compose.js";
 import { interpretMap } from "./composition/map-interpretation.js";
 import { environment2 } from "./env2.js";
-import { TILE, trimmed, type EnvironmentLayer } from "./environment-layer.js";
+import {
+  BAKE_SCALES,
+  bakeScale,
+  KEPT_BYTES,
+  TEXTURE_BUDGET,
+  TILE,
+  trimmed,
+  type EnvironmentLayer,
+} from "./environment-layer.js";
 
 vi.mock("./composition/compose.js", async (importOriginal) => {
   const real = await importOriginal<typeof composition>();
@@ -24,6 +32,7 @@ const blank: unknown = new Proxy(() => undefined, {
 
 interface FakeImage {
   readonly at: Point;
+  readonly key: string;
   visible: boolean;
 }
 interface Point {
@@ -36,11 +45,13 @@ function fakeScene(): {
   readonly scene: Phaser.Scene;
   readonly live: Set<string>;
   readonly images: Set<FakeImage>;
+  readonly bytes: Map<string, number>;
 } {
   const live = new Set<string>();
+  const bytes = new Map<string, number>();
   const images = new Set<FakeImage>();
   const image = (x: number, y: number, key: string): unknown => {
-    const shown: FakeImage = { at: { x, y }, visible: true };
+    const shown: FakeImage = { at: { x, y }, key, visible: true };
     images.add(shown);
     const self = {
       texture: { key },
@@ -63,16 +74,44 @@ function fakeScene(): {
   const scene = {
     add: { image },
     textures: {
-      createCanvas: (key: string) => {
+      createCanvas: (key: string, width: number, height: number) => {
         live.add(key);
+        bytes.set(key, width * height * 4);
         return { context: blank, refresh: () => undefined, add: () => undefined };
       },
       remove: (key: string) => {
         live.delete(key);
+        bytes.delete(key);
       },
     },
   };
-  return { scene: scene as unknown as Phaser.Scene, live, images };
+  return { scene: scene as unknown as Phaser.Scene, live, images, bytes };
+}
+
+/** The bytes of the tiles of `scene` hidden, out of view, and of its motion textures. */
+function keptBytes({ images, bytes }: ReturnType<typeof fakeScene>): {
+  hidden: number;
+  shown: number;
+  motion: number;
+} {
+  let hidden = 0;
+  let shown = 0;
+  for (const { key, visible } of images) {
+    if (/^env2-\d+$/.test(key)) {
+      if (visible) {
+        shown += bytes.get(key) ?? 0;
+      } else {
+        hidden += bytes.get(key) ?? 0;
+      }
+    }
+  }
+  let motion = 0;
+  for (const [key, made] of bytes) {
+    if (key.startsWith("env2-motion-")) {
+      motion += made;
+    }
+  }
+  return { hidden, shown, motion };
 }
 
 const map = fileMap("jungle-ruins");
@@ -165,6 +204,90 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("keeps KEPT_BYTES of tiles beyond those in view, however many planes it has", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    // Down the map and back up a column over: the planes reach more than KEPT_BYTES of tiles.
+    let mostHidden = 0;
+    for (const [x, down] of [
+      [0, true],
+      [640, false],
+    ] as const) {
+      for (let step = 0; step * TILE + 360 <= world.bottom; step += 1) {
+        const y = down ? step * TILE : world.bottom - 360 - step * TILE;
+        settle(layer, { left: x, top: y, right: x + 640, bottom: y + 360 });
+        const { hidden } = keptBytes(fake);
+        expect(hidden).toBeLessThanOrEqual(KEPT_BYTES);
+        mostHidden = Math.max(mostHidden, hidden);
+      }
+    }
+    expect(mostHidden).toBeGreaterThan(KEPT_BYTES / 2);
+    layer.destroy();
+  });
+
+  it("bakes a view zoomed out from 2 with no more than KEPT_BYTES of tiles beside it (#5037)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    const close = { left: 0, top: 0, right: 320, bottom: 180 };
+    let frames = 0;
+    do {
+      layer.update(close, 2, 1, 0, true);
+      frames += 1;
+    } while (layer.baking() && frames < 1000);
+    const zoomed = layer.cost().peakTextureBytes;
+    // Wide on a 720 px view, and a jump far across the map with it.
+    for (const left of [0, world.right / 2]) {
+      const wide = { left, top: 0, right: left + 860, bottom: 484 };
+      frames = 0;
+      do {
+        layer.update(wide, 720 / 860, 1, 0, true);
+        expect(keptBytes(fake).hidden).toBeLessThanOrEqual(KEPT_BYTES);
+        frames += 1;
+      } while (layer.baking() && frames < 1000);
+    }
+    const { peakTextureBytes, peakViewBytes } = layer.cost();
+    // The peak is the wide view's, so it says what that bake kept beside it.
+    expect(peakTextureBytes).toBeGreaterThan(zoomed);
+    expect(peakTextureBytes - peakViewBytes).toBeLessThanOrEqual(
+      KEPT_BYTES + keptBytes(fake).motion,
+    );
+    layer.destroy();
+  });
+
+  it("keeps tiles beyond those in view only up to TEXTURE_BUDGET screens in all, and never drops one in view (#5037)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    let tight = false;
+    let over = false;
+    // Views ever smaller on the same tiles: their screens shrink, the tiles in view do not.
+    for (const [index, width] of [640, 240, 200, 160, 64].entries()) {
+      const height = width * (9 / 16);
+      const y = index * TILE;
+      const view = { left: 0, top: y, right: width, bottom: y + height };
+      const budget = TEXTURE_BUDGET * width * height * 4;
+      let frames = 0;
+      do {
+        layer.update(view, 1, 1, 0, true);
+        const { hidden, shown } = keptBytes(fake);
+        expect(hidden).toBeLessThanOrEqual(Math.max(0, Math.min(KEPT_BYTES, budget - shown)));
+        frames += 1;
+      } while (layer.baking() && frames < 1000);
+      const { hidden, shown } = keptBytes(fake);
+      expect(layer.baking()).toBe(false);
+      if (shown > budget) {
+        // Over budget: the view keeps every tile it needs and nothing else.
+        over = true;
+        expect(hidden).toBe(0);
+        expect(layer.cost().textureBytes - keptBytes(fake).motion).toBe(shown);
+      } else if (budget - shown < KEPT_BYTES && hidden > 0) {
+        tight = true;
+      }
+    }
+    expect(tight).toBe(true);
+    expect(over).toBe(true);
+    layer.destroy();
+  });
+
   it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
     const { scene } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
@@ -176,9 +299,12 @@ describe("environment layer", () => {
       frames += 1;
     } while (layer.baking() && frames < 1000);
     settle(layer, corner);
-    const { textureBytes, peakTextureBytes } = layer.cost();
+    const { textureBytes, peakTextureBytes, peakBakeScale, peakTiles } = layer.cost();
     expect(textureBytes).toBeLessThanOrEqual(before);
     expect(peakTextureBytes).toBeGreaterThan(textureBytes);
+    // Reached zoomed in, so at that zoom's bake scale (#5037).
+    expect(peakBakeScale).toBe(bakeScale(4, 1));
+    expect(peakTiles).toBeGreaterThan(0);
   });
 
   it("reports its load's frames at the 95th percentile and at the worst", () => {
@@ -200,6 +326,21 @@ describe("environment layer", () => {
     expect(layer.cost().textureBytes).toBe(0);
     expect(live.size).toBe(0);
     expect(images.size).toBe(0);
+  });
+});
+
+describe("a tile's bake scale", () => {
+  it("is never below the camera's and gives whole px per tile", () => {
+    for (const scale of BAKE_SCALES) {
+      expect(Number.isInteger(TILE * scale)).toBe(true);
+    }
+    for (let wanted = 0.5; wanted <= 2; wanted += 0.01) {
+      expect(bakeScale(wanted, 1)).toBeGreaterThanOrEqual(wanted - 1e-9);
+    }
+  });
+
+  it("bakes the Wide step of a 720 px view at 0.875, not 1 (#5037)", () => {
+    expect(bakeScale(720 / 860, 1)).toBe(0.875);
   });
 });
 

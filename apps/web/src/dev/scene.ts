@@ -51,7 +51,7 @@ import { interpretMap } from "../render/environment/composition/map-interpretati
 import { liftAt } from "../render/layer-surfaces.js";
 import { bucketFacing, type StackPose } from "../render/sprite-stack.js";
 import { rendererOf } from "../render/environment/env2-maps.js";
-import { fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
+import { drawsObjective, fightFrame, fullFrame, type FightFrame } from "./fight-frame.js";
 import { BENCH_SCENES, DIAGRAM_SCENES, type DiagramScene } from "./diagram-scenes.js";
 import {
   FOUR_HEADINGS,
@@ -372,8 +372,9 @@ export interface MapShotHook {
   /**
    * Where the fight is (#4923), the tick it stands at and what its frame
    * holds: `undefined` on a map with nobody on it, or nobody near a foe.
+   * `wantsObjective` is whether the map draws one for a full frame to hold.
    */
-  fight(): (FightFrame & { readonly tick: number }) | undefined;
+  fight(): (FightFrame & { readonly tick: number; readonly wantsObjective: boolean }) | undefined;
 }
 
 /**
@@ -508,7 +509,7 @@ export async function showMapShot(
     // Up to the match's end: a won match's bodies stand about.
     for (; shotTick < fightTick + FIGHT_SEARCH_TICKS; shotTick += 1) {
       const now = search.getSnapshot();
-      if (now.phase !== "active" || fullFrame(fightFrame(now, objectives, half))) {
+      if (now.phase !== "active" || fullFrame(fightFrame(now, objectives, half), objectives)) {
         break;
       }
       search.advance(TICK_SECONDS);
@@ -546,7 +547,9 @@ export async function showMapShot(
     lead: fight ? shotTick - Math.max(0, shotTick - FIGHT_LEAD_TICKS) : 0,
     fight() {
       const frame = fight ? fightFrame(connection.getSnapshot(), objectives, half) : undefined;
-      return frame === undefined ? undefined : { ...frame, tick: shotTick };
+      return frame === undefined
+        ? undefined
+        : { ...frame, tick: shotTick, wantsObjective: drawsObjective(objectives) };
     },
   };
 }

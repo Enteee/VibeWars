@@ -63,7 +63,7 @@ const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall 
 const { forceRenderer, rendererOf } = await import("./environment/env2-maps.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
-const { mapStructure } = await import("../net/maps.js");
+const { ARENA_MAPS, mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
 
@@ -1015,6 +1015,11 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     // Not the previous map's env2, even before the next map's floor is in.
     void load(scene, "sandstone-steps");
     expect(scene.env2).toBeUndefined();
+  });
+
+  it("draws Jungle Ruins and Frozen Crossing with env2, every other map with legacy (#5037)", () => {
+    const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
+    expect(env2.sort()).toEqual(["frozen-crossing", "jungle-ruins"]);
   });
 
   it("draws any map with the renderer ?renderer= forces", async () => {

@@ -15,9 +15,11 @@ import { fill, put, stroke, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
+  blobPoints,
   ellipsePath,
   path,
   polygonPath,
+  smoothPath,
   translatePath,
   type Point,
   type Random,
@@ -42,6 +44,10 @@ import {
 
 /** The crates' and the trunk's wood: the jungle's timber. */
 const TIMBER = MATERIALS["log-timber"];
+/** Frozen Crossing's snow, its split granite and its fallen deck stone (#5037). */
+const SNOW = MATERIALS["packed-snow"];
+const GRANITE = MATERIALS["frost-granite"];
+const MASONRY = MATERIALS["frosted-deck-stone"];
 const INK_WIDTH = 1.4;
 const INK_ALPHA = 0.85;
 
@@ -53,6 +59,9 @@ const TRUNK_HALF = 4;
 const CROWN_RADIUS = 36;
 const PUDDLE_RX = 16;
 const PUDDLE_RY = 9;
+const SNOWDRIFT_RADIUS = 50;
+const ROCK_RADIUS = 30;
+const RUBBLE_RADIUS = 14;
 
 /** A tree's crown sways slow and little, from the near camera in (#4931). */
 const CROWN_SWAY: Motion = { kind: "sway", amplitude: 0.02, periodS: 5.5, movesFrom: "detail" };
@@ -442,6 +451,205 @@ export function puddle(out: Placed[], random: Random, light: EnvLight): void {
   }
 }
 
+// Frozen Crossing's landmarks (#5037): a snowdrift, rocks and a rubble heap.
+
+/**
+ * One mound of a snowdrift, `rx` by `ry` on the ground at `foot`: the
+ * sun's throw and a contact shadow, the wind's scour in the lee, then the
+ * body in the drift snow's base with its lee slope a shaded face closed
+ * along the crest, inked where it falls away, and a cap along the crest's
+ * lit side no lighter than the snow's ceiling (#5037). The shade is what
+ * makes it a mound on the snow and not a bright patch of it.
+ */
+function mound(
+  out: Placed[],
+  foot: Point,
+  rx: number,
+  ry: number,
+  random: Random,
+  light: EnvLight,
+): void {
+  const height = ry * 0.9;
+  const thrown = sunThrow(light, height);
+  put(
+    out,
+    fill(
+      ellipsePath(foot.x + thrown.dx * 0.7, foot.y + thrown.dy * 0.7, rx * 1.05, ry * 0.9),
+      SHARED.shadow,
+      0.25,
+    ),
+  );
+  contactShadow(out, foot, rx * 1.05, ry * 0.8, height, light);
+  const lee = awayFromLight(light, 1);
+  const hollow = { x: foot.x + lee.dx * rx * 0.45, y: foot.y + Math.max(lee.dy, 0.25) * ry * 1.2 };
+  put(out, fill(blobPath(hollow, rx * 0.8, ry * 0.8, random, 9, 0.2), SNOW.face, 0.25));
+  // The lee foot is the steeper slope: the rim below the crest sits closer in.
+  const rim = blobPoints(foot, rx, ry, random, 11, 0.08).map((p) =>
+    p.y > foot.y ? { x: p.x, y: foot.y + (p.y - foot.y) * 0.8 } : p,
+  );
+  const body = smoothPath(rim, true);
+  put(out, fill(body, SNOW.base));
+  put(out, stroke(body, SHARED.ink, 1, 0.25), "detail");
+  // The lee face: the rim below the crest, which runs along the ridge and tilts
+  // a little with the light, in ring order from the most lit point.
+  const ring = rim.map((p) => ({
+    p,
+    lee: ((p.x - foot.x) / rx) * lee.dx * 0.35 + ((p.y - foot.y) / ry) * lee.dy,
+  }));
+  const lit = ring.indexOf(ring.reduce((m, q) => (q.lee < m.lee ? q : m)));
+  const leeRim = [...ring.slice(lit), ...ring.slice(0, lit)]
+    .filter((q) => q.lee > -0.55)
+    .map((q) => q.p);
+  const face = smoothPath(leeRim, true);
+  put(out, fill(face, mixTone(SNOW.base, SNOW.face, 0.7)), "detail");
+  put(out, stroke(face, SHARED.ink, 1.1, 0.6), "detail");
+  const crest = { x: foot.x + light.toLight.x * rx * 0.15, y: foot.y - ry * 0.55 };
+  put(
+    out,
+    fill(blobPath(crest, rx * 0.55, ry * 0.22, random, 8, 0.2), SNOW.highlight, 0.9),
+    "detail",
+  );
+}
+
+/**
+ * A snowdrift: snow the wind heaped into a low ridge across the screen as
+ * one, two or three mounds, each lit toward the light and shaded in its lee
+ * (`mound`). Variants: a ridge, a longer one, or a ridge with a smaller
+ * mound beside.
+ */
+export function snowdrift(out: Placed[], variant: string, random: Random, light: EnvLight): void {
+  const r = SNOWDRIFT_RADIUS;
+  const mounds =
+    variant === "long"
+      ? [{ x: 0, rx: 1.05, ry: 0.28 }]
+      : variant === "pair"
+        ? [
+            { x: 0.5, rx: 0.42, ry: 0.2 },
+            { x: -0.25, rx: 0.7, ry: 0.28 },
+          ]
+        : [{ x: 0, rx: 0.85, ry: 0.28 }];
+  for (const m of mounds) {
+    const foot = { x: m.x * r, y: between(random, -0.05, 0.05) * r };
+    mound(out, foot, m.rx * r, m.ry * r, random, light);
+  }
+}
+
+/**
+ * One boulder of frost-split granite `size` across at `foot`: its shadow
+ * thrown by the sun and a contact shadow under it, a lumpy inked body in
+ * the shade tone, a lit face toward the light, a crack, and a cap of snow
+ * on top, which is what marks it as this map's rock.
+ */
+function boulder(out: Placed[], foot: Point, size: number, random: Random, light: EnvLight): void {
+  const height = size * 0.9;
+  const thrown = sunThrow(light, height);
+  put(
+    out,
+    fill(
+      ellipsePath(foot.x + thrown.dx * 0.5, foot.y + thrown.dy * 0.5, size * 1.1, size * 0.5),
+      SHARED.shadow,
+      0.2,
+    ),
+  );
+  contactShadow(out, foot, size * 1.15, size * 0.55, height, light);
+  const middle = { x: foot.x, y: foot.y - height * 0.45 };
+  const body = blobPath(middle, size, size * 0.5 + height * 0.45, random, 9, 0.2);
+  put(out, stroke(body, SHARED.ink, INK_WIDTH, INK_ALPHA));
+  put(out, fill(body, facedTone(GRANITE.base, GRANITE, -0.5)));
+  const lit = {
+    x: foot.x + light.toLight.x * size * 0.35,
+    y: foot.y - height * 0.55 + light.toLight.y * size * 0.2,
+  };
+  put(
+    out,
+    fill(blobPath(lit, size * 0.6, size * 0.45, random, 8, 0.25), lighter(GRANITE.base, 0.2), 0.9),
+    "detail",
+  );
+  const from = { x: foot.x + between(random, -0.3, 0.3) * size, y: foot.y - height * 0.2 };
+  const crack = path()
+    .move(from.x, from.y)
+    .line(from.x + size * 0.15, from.y - height * 0.35)
+    .line(from.x + size * 0.05, from.y - height * 0.6)
+    .done();
+  put(out, stroke(crack, darker(GRANITE.base, 0.45), 0.9, 0.8), "fine");
+  const top = { x: foot.x - size * 0.05, y: foot.y - height - size * 0.22 };
+  put(out, fill(blobPath(top, size * 0.55, size * 0.2, random, 8, 0.3), SNOW.base, 0.9), "detail");
+}
+
+/**
+ * Rocks: one boulder or a group, the largest in front, each with a snow
+ * cap. The feet are legacy's (decor-art.ts), so the map's scales place the
+ * same footprint. Variants: how many.
+ */
+export function rocks(out: Placed[], variant: string, random: Random, light: EnvLight): void {
+  const r = ROCK_RADIUS;
+  const count = variant === "one" ? 1 : variant === "pair" ? 2 : 4;
+  const stones = [
+    { dx: 0, dy: 0, size: 0.62 },
+    { dx: 0.5, dy: -0.25, size: 0.42 },
+    { dx: -0.55, dy: 0.15, size: 0.36 },
+    { dx: 0.3, dy: 0.4, size: 0.28 },
+  ]
+    .slice(0, count)
+    .map(({ dx, dy, size }) => ({ foot: { x: dx * r, y: dy * r * 0.5 }, size: size * r }))
+    .sort((a, b) => a.foot.y - b.foot.y);
+  for (const { foot, size } of stones) {
+    boulder(out, foot, size, random, light);
+  }
+}
+
+/**
+ * A rubble heap: angular chunks of the fallen deck stone in a low pile,
+ * each a five-sided block inked and lit by the way it faces, snow drifted
+ * against the pile's lee and dusted on the top chunks. Variants: how many
+ * chunks.
+ */
+export function rubbleHeap(out: Placed[], variant: string, random: Random, light: EnvLight): void {
+  const r = RUBBLE_RADIUS;
+  const count = variant === "few" ? 4 : variant === "heap" ? 7 : 5;
+  contactShadow(out, ORIGIN, r * 1.3, r * 0.7, r * 0.4, light);
+  const lee = awayFromLight(light, r * 0.45);
+  put(
+    out,
+    fill(
+      blobPath({ x: lee.dx, y: lee.dy + r * 0.25 }, r * 1.15, r * 0.55, random, 8, 0.25),
+      SNOW.base,
+      0.75,
+    ),
+  );
+  const chunks = Array.from({ length: count }, (_, i) => {
+    const angle = (i / count) * Math.PI * 2 + random() * 0.8;
+    const d = between(random, 0.1, 0.7) * r;
+    return {
+      at: { x: Math.cos(angle) * d, y: Math.sin(angle) * d * 0.6 },
+      size: between(random, 0.32, 0.5) * r,
+      tilt: random() * Math.PI,
+    };
+  }).sort((a, b) => a.at.y - b.at.y);
+  // Well under the deck stone it fell from, so a heap on a deck still shows.
+  const stone = darker(MASONRY.base, 0.4);
+  for (const [index, { at, size, tilt }] of chunks.entries()) {
+    const lift = size * 0.5;
+    const points = Array.from({ length: 5 }, (_, k) => {
+      const a = tilt + (k / 5) * Math.PI * 2;
+      const reach = size * between(random, 0.75, 1);
+      return { x: at.x + Math.cos(a) * reach, y: at.y - lift + Math.sin(a) * reach * 0.7 };
+    });
+    const block = polygonPath(points);
+    put(out, stroke(block, SHARED.ink, 1.1, INK_ALPHA));
+    put(out, fill(block, facedTone(stone, MASONRY, facing(light, Math.cos(tilt), Math.sin(tilt)))));
+    const topFace = polygonPath(points.slice(0, 3).map((p) => ({ x: p.x, y: p.y - size * 0.1 })));
+    put(out, fill(topFace, lighter(stone, 0.12), 0.8), "detail");
+    if (index >= chunks.length - 2) {
+      put(
+        out,
+        fill(ellipsePath(at.x, at.y - lift - size * 0.4, size * 0.6, size * 0.2), SNOW.base, 0.85),
+        "fine",
+      );
+    }
+  }
+}
+
 // The components.
 
 export const cratesProp: Component<null> = defineComponent<null>({
@@ -471,6 +679,51 @@ export const treeProp: Component<null> = defineComponent<null>({
   layers: ["floor"],
   build: (built, _spec, variant, random, light) => {
     tree(built, variant, random, light);
+  },
+});
+
+export const snowdriftProp: Component<null> = defineComponent<null>({
+  id: "snowdrift",
+  category: "details",
+  material: "packed-snow",
+  origin: ORIGIN,
+  dimensions: { width: SNOWDRIFT_RADIUS * 2.4, height: SNOWDRIFT_RADIUS * 0.4 },
+  variants: ["one", "pair", "long"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, _spec, variant, random, light) => {
+    snowdrift(built.floor, variant, random, light);
+  },
+});
+
+export const rockProp: Component<null> = defineComponent<null>({
+  id: "rock",
+  category: "details",
+  material: "frost-granite",
+  origin: ORIGIN,
+  dimensions: { width: ROCK_RADIUS * 2.4, height: ROCK_RADIUS * 1.4 },
+  variants: ["one", "pair", "cluster"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, _spec, variant, random, light) => {
+    rocks(built.floor, variant, random, light);
+  },
+});
+
+export const rubbleHeapProp: Component<null> = defineComponent<null>({
+  id: "rubble-heap",
+  category: "details",
+  material: "frosted-deck-stone",
+  origin: ORIGIN,
+  dimensions: { width: RUBBLE_RADIUS * 2.8, height: RUBBLE_RADIUS * 0.9 },
+  variants: ["few", "some", "heap"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, _spec, variant, random, light) => {
+    rubbleHeap(built.floor, variant, random, light);
   },
 });
 

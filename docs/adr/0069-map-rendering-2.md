@@ -109,11 +109,18 @@ high-quality components beats a large library of mediocre ones.
   (`renderNodes/FillPath.js:91` in Phaser 4.2), so caching it saves
   nothing per frame, and it has no clip, even-odd fill or gradient,
   which env2's components paint with.
-- **Keep more or fewer baked tiles.** `KEPT_TILES` was 160 in the
-  proof of concept. 48 keeps the textures under the memory gate at
-  their peak, while a camera that turns back over ground it just left
-  still finds it baked. Fewer would bake that ground again on every
-  turn.
+- **Keep more or fewer baked tiles.** The proof of concept kept 160
+  tiles beyond those in view, then 48. A count let the textures' peak
+  depend on the zoom the kept tiles were baked at: a tile baked at 2
+  holds 4× one at 1, so Frozen Crossing's peaked between 6.6 and 10.7
+  screens with no change to the map (#5037). `KEPT_BYTES`, three
+  screens of a 1280 × 720 view, caps the bytes instead, the least
+  recently seen dropped first, and before the frame's bake, so tiles
+  left behind never add to a new view's peak. A camera that turns back
+  over ground it just left still finds it baked; less would bake that
+  ground again on every turn. Those kept also fit `TEXTURE_BUDGET`, ten
+  screens of the current view with the tiles in view, which are never
+  dropped (#5037).
 - **Split a bake into a paint step and an upload step, and start a step
   only if its recent cost fits the frame's budget** (#4932), to get the
   worst load frame (47-51 ms on frozen-crossing) under a 50 ms gate. It
@@ -138,7 +145,8 @@ high-quality components beats a large library of mediocre ones.
 - ADR-0054's "static map art stays live" no longer covers env2's tiles.
   They answer to its benchmark instead (#4932): `BENCH_RENDERER=env2`,
   gated by `ENV2_CEILINGS` against legacy on the same map. A map pays
-  in texture memory (up to 8.5 screens) for its cheaper frames, and
+  in texture memory (up to 10 screens: Frozen Crossing's Close view alone
+  is 9.26, Q314) for its cheaper frames, and
   composes and bakes over several frames as it loads. On SwiftShader
   compose takes 0.2-0.3 s and the first full view 24-42 s. Both are
   reported, not gated (#4933).
@@ -150,8 +158,9 @@ high-quality components beats a large library of mediocre ones.
   has to stay under, as a legacy follow ratio of 5.96 did on one jungle run
   in #5017. A breach on textures or load frames still wins over noise.
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
-  and `reed`, and since #4933 `crates`, `tree` and `puddle`) are
-  components, placed through `within()`. The legacy renderer draws the
+  and `reed`, since #4933 `crates`, `tree` and `puddle`, and since #5037
+  `snowdrift`, `rock` and `rubble-heap`) are components, placed through
+  `within()`. The legacy renderer draws the
   rest, as before. Its rule that only the renderer
   reads decor holds for both.
 - `compose.ts` places components and decides nothing about how they

@@ -181,14 +181,16 @@ export function groundPatches(out: Placed[], box: Box, material: Material, rando
   for (let i = 0; i < count; i += 1) {
     const at = { x: box.left + random() * w, y: box.top + random() * h };
     const tone = random() < 0.5 ? material.highlight : material.shadow;
-    put(
-      out,
-      fill(
-        blobPath(at, between(random, 18, 44) * s, between(random, 10, 26) * s, random, 8, 0.35),
-        tone,
-        0.7,
-      ),
-    );
+    const [rx, ry] = [between(random, 18, 44) * s, between(random, 10, 26) * s];
+    if (material.family === "snow") {
+      // Snow's patches have no edge (#5037): a faint wide hollow or rise
+      // with a smaller core, two steps of the same low amplitude, so no
+      // shape with a hard rim lies under a fight on a drift.
+      put(out, fill(blobPath(at, rx, ry, random, 8, 0.35), tone, 0.25));
+      put(out, fill(blobPath(at, rx * 0.6, ry * 0.6, random, 8, 0.35), tone, 0.3));
+      continue;
+    }
+    put(out, fill(blobPath(at, rx, ry, random, 8, 0.35), tone, 0.7));
   }
 }
 

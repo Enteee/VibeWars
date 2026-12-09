@@ -51,7 +51,7 @@ export const CHARACTER_CEILINGS = { noiseBand: 0.15, memory: 1.5, bake: 2, step:
 /** @type {Env2Ceilings} */
 export const ENV2_CEILINGS = {
   noiseBand: 0.15,
-  screens: 8.5,
+  screens: 10,
   loadFrameP95Ms: 50,
   loadFrameMs: 100,
 };

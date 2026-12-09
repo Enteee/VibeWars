@@ -28,7 +28,14 @@ import {
 } from "./component.js";
 import { SHARED } from "../materials/library.js";
 import { shaded, tuft } from "./ground.js";
-import { cratesProp, puddleProp, treeProp } from "./props.js";
+import {
+  cratesProp,
+  puddleProp,
+  rockProp,
+  rubbleHeapProp,
+  snowdriftProp,
+  treeProp,
+} from "./props.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
 import { awayFromLight, contactShadowOffset, facing, type EnvLight } from "../lighting/light.js";
 
@@ -516,6 +523,9 @@ export const DECOR_COMPONENTS: ReadonlyMap<string, Component<null>> = new Map([
   ["crates", cratesProp],
   ["tree", treeProp],
   ["puddle", puddleProp],
+  ["snowdrift", snowdriftProp],
+  ["rock", rockProp],
+  ["rubble-heap", rubbleHeapProp],
 ]);
 
 // What a wild floor is scattered with (#4929): the ground cover's three

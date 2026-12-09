@@ -26,13 +26,22 @@ export const TILE = 256;
  * least the camera's, so a tile is never magnified. Each gives a whole
  * number of px per tile.
  */
-export const BAKE_SCALES = [0.75, 1, 1.25, 1.5, 1.75, 2] as const;
+export const BAKE_SCALES = [0.75, 0.875, 1, 1.25, 1.5, 1.75, 2] as const;
 /** Px a tile overlaps its east and south neighbours, so no seam shows between them. */
 const OVERLAP_PX = 2;
 /** How long a frame may spend baking, ms, by default: the rest waits for the next frame. */
 export const BAKE_BUDGET_MS = 12;
-/** Tiles kept baked beyond those in view, the least recently seen dropped first. */
-export const KEPT_TILES = 48;
+/**
+ * Bytes of tiles kept baked beyond those in view, the least recently seen
+ * dropped first: three screens of a 1280 × 720 view. A budget of bytes, not
+ * of tiles, as a tile baked zoomed in holds up to 4× a tile at scale 1 (#5037).
+ */
+export const KEPT_BYTES = 3 * 1280 * 720 * 4;
+/**
+ * Screens of the current view's bytes the tiles may hold in all: those
+ * beyond the view are dropped to fit it, those in view never (#5037).
+ */
+export const TEXTURE_BUDGET = 10;
 /** Ground cells kept dealt. */
 const KEPT_CELLS = 512;
 /** Ground cells kept part dealt: those the camera left mid-deal are dropped. */
@@ -118,6 +127,14 @@ export interface EnvironmentCost {
   readonly textureBytes: number;
   /** The most `textureBytes` has been, at the end of a bake or a frame's looks. */
   readonly peakTextureBytes: number;
+  /** The bake scale its tiles had when `peakTextureBytes` was reached, 0 before. */
+  readonly peakBakeScale: number;
+  /** How many tiles were live then. */
+  readonly peakTiles: number;
+  /** How many of them were in view, */
+  readonly peakViewTiles: number;
+  /** and their textures' bytes. */
+  readonly peakViewBytes: number;
   /** Tiles baked since the layer was made. */
   readonly tilesBaked: number;
   /** From the map's load until no tile in view waited to bake, ms; `undefined` until then. */
@@ -239,6 +256,10 @@ export class EnvironmentLayer {
       composeMs: this.composeMs,
       textureBytes: drawn?.textureBytes ?? 0,
       peakTextureBytes: drawn?.peakTextureBytes ?? 0,
+      peakBakeScale: drawn?.peakBakeScale ?? 0,
+      peakTiles: drawn?.peakTiles ?? 0,
+      peakViewTiles: drawn?.peakViewTiles ?? 0,
+      peakViewBytes: drawn?.peakViewBytes ?? 0,
       tilesBaked: drawn?.tilesBaked ?? 0,
       firstViewMs: drawn?.firstViewMs,
       loadFrameMs: Math.max(0, ...this.loadFrames),
@@ -321,6 +342,10 @@ class TileLayer {
   private tint = 0xffffff;
   private bytes = 0;
   private peakBytes = 0;
+  private peakScale = 0;
+  private peakTiles = 0;
+  private peakViewTiles = 0;
+  private peakViewBytes = 0;
   private tilesBaked = 0;
   private firstViewMs: number | undefined;
 
@@ -386,6 +411,10 @@ class TileLayer {
     return {
       textureBytes: this.bytes + this.motion.textureBytes(),
       peakTextureBytes: this.peakBytes,
+      peakBakeScale: this.peakScale,
+      peakTiles: this.peakTiles,
+      peakViewTiles: this.peakViewTiles,
+      peakViewBytes: this.peakViewBytes,
       tilesBaked: this.tilesBaked,
       firstViewMs: this.firstViewMs,
     };
@@ -416,8 +445,9 @@ class TileLayer {
     const top = Math.floor((view.top - VIEW_MARGIN) / TILE);
     const right = view.right + VIEW_MARGIN;
     const bottom = view.bottom + VIEW_MARGIN;
-    let wanted = 0;
     let pending = false;
+    /** The tiles in view not baked yet, in the order they bake. */
+    const missing: { index: PlaneIndex; key: number; tx: number; ty: number }[] = [];
     for (let place = 0; place < this.planes.length; place += 1) {
       const index = this.planes[place];
       if (index === undefined) {
@@ -425,7 +455,6 @@ class TileLayer {
       }
       for (let ty = top; ty * TILE < bottom; ty += 1) {
         for (let tx = left; tx * TILE < right; tx += 1) {
-          wanted += 1;
           if (!index.reaches(tx, ty)) {
             continue;
           }
@@ -433,31 +462,31 @@ class TileLayer {
           const baked = this.tiles.get(key);
           if (baked !== undefined) {
             baked.seen = this.frame;
-            continue;
+          } else {
+            missing.push({ index, key, tx, ty });
           }
-          // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
-          if (
-            performance.now() - started > this.budget ||
-            !this.cellsDealt(index, tx, ty, started + this.budget) ||
-            performance.now() - started > this.budget
-          ) {
-            pending = true;
-            continue;
-          }
-          this.tiles.set(key, this.bake(index, tx, ty));
         }
       }
     }
+    const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
+    // Before the bake, so the tiles left behind never add to a new view's peak.
+    this.dropUnseen(screen);
+    for (const { index, key, tx, ty } of missing) {
+      // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
+      if (
+        performance.now() - started > this.budget ||
+        !this.cellsDealt(index, tx, ty, started + this.budget) ||
+        performance.now() - started > this.budget
+      ) {
+        pending = true;
+        continue;
+      }
+      this.tiles.set(key, this.bake(index, tx, ty));
+      this.dropUnseen(screen);
+      this.notePeak();
+    }
     for (const tile of this.tiles.values()) {
       tile.image.setVisible(tile.seen === this.frame);
-    }
-    if (this.tiles.size > KEPT_TILES + wanted) {
-      const old = [...this.tiles.entries()]
-        .filter(([, { seen }]) => seen !== this.frame)
-        .sort(([, a], [, b]) => a.seen - b.seen)
-        .slice(0, this.tiles.size - KEPT_TILES);
-      const gone = new Set(old.map(([key]) => key));
-      this.dropTiles((key) => gone.has(key));
     }
     const moving = this.motion.update(
       view,
@@ -467,7 +496,7 @@ class TileLayer {
       reducedMotion,
       started + this.budget,
     );
-    this.peakBytes = Math.max(this.peakBytes, this.bytes + this.motion.textureBytes());
+    this.notePeak();
     this.pending = pending || moving;
     if (this.firstViewMs === undefined) {
       const now = performance.now();
@@ -482,6 +511,52 @@ class TileLayer {
     this.motion.destroy();
     this.dropTiles(() => true);
     this.cells.clear();
+  }
+
+  /**
+   * Drops the tiles not in view, the least recently seen first, until those
+   * left fit `KEPT_BYTES`, and the view's `TEXTURE_BUDGET` of `screen`
+   * bytes with the tiles in view.
+   */
+  private dropUnseen(screen: number): void {
+    let inView = 0;
+    for (const { seen, bytes } of this.tiles.values()) {
+      if (seen === this.frame) {
+        inView += bytes;
+      }
+    }
+    const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - inView);
+    const unseen = [...this.tiles.entries()]
+      .filter(([, { seen }]) => seen !== this.frame)
+      .sort(([, a], [, b]) => b.seen - a.seen);
+    let kept = 0;
+    const gone = new Set<number>();
+    for (const [key, { bytes }] of unseen) {
+      kept += bytes;
+      if (kept > spare) {
+        gone.add(key);
+      }
+    }
+    this.dropTiles((key) => gone.has(key));
+  }
+
+  /** Keeps the peak of the live textures, and the bake scale and tiles, all and in view, it was reached with. */
+  private notePeak(): void {
+    const bytes = this.bytes + this.motion.textureBytes();
+    if (bytes <= this.peakBytes) {
+      return;
+    }
+    this.peakBytes = bytes;
+    this.peakScale = this.scale;
+    this.peakTiles = this.tiles.size;
+    this.peakViewTiles = 0;
+    this.peakViewBytes = 0;
+    for (const tile of this.tiles.values()) {
+      if (tile.seen === this.frame) {
+        this.peakViewTiles += 1;
+        this.peakViewBytes += tile.bytes;
+      }
+    }
   }
 
   private dropTiles(which: (key: number) => boolean): void {
@@ -645,7 +720,6 @@ class TileLayer {
     }
     const bytes = width * height * 4;
     this.bytes += bytes;
-    this.peakBytes = Math.max(this.peakBytes, this.bytes + this.motion.textureBytes());
     this.tilesBaked += 1;
     return { index, image, bytes, seen: this.frame };
   }

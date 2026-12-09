@@ -242,21 +242,28 @@ const wood = (base: number, board: "plank" | "log", over: Over = {}): Material =
   ...over,
 });
 
-/** Snow: pale patches that vary in light, never in umber, a sheen on the lit side; mid-grey, so friend blue keeps its contrast on it. */
+/**
+ * Snow: calm, mid-grey, so friend blue and foe red keep their contrast on
+ * it (visual-style §2, #5037). Its variation is in the hollows: the shadow
+ * tone is a blue-grey well under the base, while the lit tones rise no
+ * further over the base than Jungle Ruins' floor's do (a WCAG spread of
+ * 1.13; `materials.test.ts` holds it), so no patch reads as a bright
+ * shape under a fight. The sheen is low for the same reason.
+ */
 const snow = (base: number, over: Over = {}): Material => ({
   family: "snow",
   pattern: "patches",
   base,
-  secondary: [base, lighter(base, 0.12), mixTone(base, 0x6c7a8a, 0.35)],
-  highlight: lighter(base, 0.3),
+  secondary: [base, lighter(base, 0.05), mixTone(base, 0x6c7a8a, 0.35)],
+  highlight: lighter(base, 0.08),
   shadow: mixTone(base, 0x6c7a8a, 0.6),
   seam: mixTone(base, 0x6c7a8a, 0.6),
   face: mixTone(base, 0x4a5560, 0.5),
   roughness: 0.04,
   edge: SOFT_EDGE,
   wear: NO_WEAR,
-  detailScale: 1.3,
-  lighting: { sheen: 0.4, rise: 1 },
+  detailScale: 1.6,
+  lighting: { sheen: 0.15, rise: 1 },
   ...over,
 });
 
@@ -431,20 +438,21 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.4,
     lighting: { sheen: 0.25, rise: 1 },
   },
+  /** The drift decks (biomes.ts): the snow the fights stand on, calmest of all (#5037). */
   "packed-snow": {
     family: "snow",
     pattern: "patches",
     base: 0x9aa7ae,
-    secondary: [0x9aa7ae, 0xa3afb5, 0x929fa6],
-    highlight: 0xb4bfc4,
-    shadow: 0x84929a,
+    secondary: [0x9aa7ae, 0xa0acb2, 0x929fa6],
+    highlight: 0xa4b0b6,
+    shadow: 0x8c989f,
     seam: 0x84929a,
     face: 0x6f7c84,
     roughness: 0.04,
     edge: SOFT_EDGE,
     wear: NO_WEAR,
-    detailScale: 1.3,
-    lighting: { sheen: 0.4, rise: 1 },
+    detailScale: 1.2,
+    lighting: { sheen: 0.15, rise: 1 },
   },
 
   // ---- Stone: a biome's floors, walls and deck stone (visual-style §1 tones).
@@ -749,25 +757,31 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   // ---- Snow and ice (`packed-snow` above is the drift).
   /** Wind-scoured snow: paler and bluer than the drifts it patches (#4859). */
   "wind-frost": snow(0xaebccb, {
-    secondary: [0xaebccb, 0xd0d9e2, 0x93a2b4],
-    highlight: 0xf4f7fa,
+    secondary: [0xaebccb, 0xb4c1cd, 0x93a2b4],
+    highlight: 0xb8c5d1,
     shadow: 0x8494a8,
     roughness: 0.03,
     detailScale: 1.6,
   }),
-  /** River ice: cracked plates, mid-grey so friend blue holds on it, with a wet sheen (docs/art/3072-frozen-crossing.md). */
+  /**
+   * River ice: cracked plates, mid-grey so friend blue holds on it
+   * (docs/art/3072-frozen-crossing.md). The plates part by their dark
+   * joints and cracks and a thin lit rim, not by brightness: no slab is
+   * lighter than the snow's ceiling allows (#5037), and the specks are
+   * few and dull.
+   */
   "river-ice": snow(BIOME_TONES.snow.ground, {
     pattern: "slabs",
-    secondary: [BIOME_TONES.snow.ground, SLUSH.light, SLUSH.dark, 0x86929a],
-    highlight: SLUSH.sheen,
+    secondary: [BIOME_TONES.snow.ground, 0x86929a, SLUSH.dark, 0x74818a],
+    highlight: 0x86929a,
     shadow: 0x5a666c,
     seam: SLUSH.halo,
     face: 0x4a5560,
-    roughness: 0.05,
-    edge: { lit: 0.18, shade: 0.12, width: 0.9, lip: "front" },
-    wear: { cracks: 0.6, chips: 0.1, moss: 0, warm: 0, specks: 0.4 },
+    roughness: 0.04,
+    edge: { lit: 0.14, shade: 0.12, width: 0.9, lip: "front" },
+    wear: { cracks: 0.6, chips: 0.1, moss: 0, warm: 0, specks: 0.2 },
     detailScale: 1.6,
-    lighting: { sheen: 0.7, rise: 1 },
+    lighting: { sheen: 0.25, rise: 1 },
   }),
   /** Thaw slush: meltwater over dirty snow, grey-blue with a pale wet sheen and a little grit (SLUSH). */
   slush: snow(BIOME_TONES.snow.earth, {
