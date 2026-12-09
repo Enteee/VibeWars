@@ -365,9 +365,14 @@ describe("the Dervish's poses (#4999)", () => {
   };
   const onScreen = (p: WorldPoint, view: string): Point => project(turned(p, heading(view)));
 
-  it("has every stacker pose by name, lying and the attack: the stacker pose is the pose", () => {
-    expect(DERVISH_POC.poses.map((p) => p.id)).toEqual([...STACK_POSES, "lying", "attack"]);
-    expect(POC_POSES).toEqual([...STACK_POSES, "lying", "attack"]);
+  it("has every stacker pose by name, lying and the attack pair: the stacker pose is the pose", () => {
+    expect(DERVISH_POC.poses.map((p) => p.id)).toEqual([
+      ...STACK_POSES,
+      "lying",
+      "attack-a",
+      "attack-b",
+    ]);
+    expect(POC_POSES).toEqual([...STACK_POSES, "lying", "attack-a", "attack-b"]);
   });
 
   it("moves parts, not drawings: only the cast's light shows in one pose alone", () => {
