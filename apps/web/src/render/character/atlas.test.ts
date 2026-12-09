@@ -4,14 +4,18 @@ import { project } from "../camera.js";
 import { REST_FRAME } from "../attack-clock.js";
 import { AVERAGE_BODY } from "../figure-body.js";
 import { HELD_ITEMS, heldPhysique, heldSprites } from "../held-pose.js";
+import { outfitOf } from "../profession-outfits.js";
 import {
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
   STACK_HEADINGS,
   STACK_POSES,
   bucketFacing,
+  stackLayers,
+  stackSlices,
+  stackTones,
 } from "../sprite-stack.js";
-import { discPath } from "./geometry.js";
+import { discPath, groupsBounds } from "./geometry.js";
 import { posedAnchors, turned, type AnchorId } from "./anchors.js";
 import { assemble } from "./assemble.js";
 import {
@@ -261,5 +265,38 @@ describe("characterGrip (#4919)", () => {
         }
       }
     }
+  });
+});
+
+describe("the Dervish's hem (#5034)", () => {
+  /**
+   * The widest a legacy `primary`'s body reaches either side of its feet
+   * at `bucket`, px, standing without its cape: its slices placed as the
+   * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius.
+   */
+  const legacyHalfWidth = (primary: "warrior" | "monk", bucket: number): number => {
+    const outfit = outfitOf(primary);
+    const layers = stackLayers(
+      stackSlices("stand", outfit, undefined, AVERAGE_BODY, false),
+      bucketFacing(bucket),
+      PX,
+      stackTones(0x59c2ff, undefined, outfit, undefined),
+      AVERAGE_BODY.height,
+    );
+    return Math.max(...layers.flatMap((layer) => layer.points.map((p) => Math.abs(p.x))));
+  };
+
+  it("reads no wider on screen at heading 000 than the Warrior's or the Monk's body", () => {
+    // Bucket 4 faces the camera: the Dervish's h000, not mirrored.
+    const bucket = 4;
+    expect(characterView(DERVISH, bucket)).toEqual({ direction: "h000", mirrored: false });
+    // A character unit is a body radius, already projected, so the robe's
+    // bounds times `PX` are px as `bakeCharacterBody` draws them; the
+    // slices are placed at `PX` a body radius too: the same scale.
+    const { body } = characterLayers(DERVISH, bucket, "stand", "hang");
+    const robe = groupsBounds(body.filter((g) => g.id === "robe"));
+    const hem = Math.max(-robe.minX, robe.maxX) * PX;
+    const legacy = Math.max(legacyHalfWidth("warrior", bucket), legacyHalfWidth("monk", bucket));
+    expect(hem).toBeLessThanOrEqual(legacy);
   });
 });
