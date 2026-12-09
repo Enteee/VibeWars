@@ -96,8 +96,9 @@ describe("characterLyingFrame", () => {
     const frame = characterLyingFrame(DERVISH_POC, STACK_BAKED_HEADINGS, "average", PX);
     expect(frame.width).toBe(2 * frame.feetX);
     expect(frame.height).toBe(2 * frame.feetY);
-    // Lying across the screen: wider than tall, and wider than standing.
+    // Lying across the screen: wider than tall, and as long as it stands
+    // high (its standing frame is as wide as a swing reaches, #4920).
     expect(frame.width).toBeGreaterThan(frame.height);
-    expect(frame.width).toBeGreaterThan(DERVISH_POC.bounds.width);
+    expect(frame.width).toBeGreaterThan(DERVISH_POC.bounds.feetY);
   });
 });
