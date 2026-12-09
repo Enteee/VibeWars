@@ -452,32 +452,43 @@ export function puddle(out: Placed[], random: Random, light: EnvLight): void {
 // Frozen Crossing's landmarks (#5037): a snowdrift, rocks and a rubble heap.
 
 /**
- * A snowdrift: snow the wind heaped into a low ridge, as mounds along it.
- * Each mound is the drift snow's base, shaded in its lee, with a cap toward
- * the light no lighter than the snow's ceiling (#5037) and a soft ink line
- * round it, so it reads as a thing on the snow and not a bright patch of it.
- * Variants: how many mounds the ridge has.
+ * A snowdrift: snow the wind heaped into a low ridge across the screen,
+ * its crest toward the light and its lee slope falling away in shade,
+ * with the hollow the wind scoured beyond it. The body is the drift
+ * snow's base, the crest a cap no lighter than the snow's ceiling (#5037),
+ * the lee slope the shade tone and the hollow the face tone, inked round,
+ * so it reads as a thing on the snow and not a bright patch of it.
+ * Variants: a ridge, a longer one, or a ridge with a smaller mound beside.
  */
 export function snowdrift(out: Placed[], variant: string, random: Random, light: EnvLight): void {
   const r = SNOWDRIFT_RADIUS;
-  const along = variant === "long" ? [-0.55, 0.42, -0.08] : variant === "pair" ? [-0.4, 0.38] : [0];
+  const mounds =
+    variant === "long"
+      ? [{ x: 0, rx: 1.05, ry: 0.3 }]
+      : variant === "pair"
+        ? [
+            { x: 0.5, rx: 0.42, ry: 0.22 },
+            { x: -0.25, rx: 0.7, ry: 0.3 },
+          ]
+        : [{ x: 0, rx: 0.85, ry: 0.3 }];
   const lee = awayFromLight(light, 1);
-  for (const [index, x] of along.entries()) {
-    const rx = (index === along.length - 1 ? 0.6 : 0.46) * r;
-    const ry = rx * 0.4;
-    const foot = { x: x * r, y: between(random, -0.06, 0.06) * r };
-    const hollow = { x: foot.x + lee.dx * rx * 0.3, y: foot.y + lee.dy * ry * 0.6 + ry * 0.3 };
-    put(out, fill(blobPath(hollow, rx * 1.05, ry * 1.15, random, 9, 0.2), SNOW.shadow, 0.6));
-    const body = blobPath(foot, rx, ry, random, 9, 0.16);
-    put(out, stroke(body, SHARED.ink, 0.9, 0.3), "detail");
+  for (const mound of mounds) {
+    const [rx, ry] = [mound.rx * r, mound.ry * r];
+    const foot = { x: mound.x * r, y: between(random, -0.05, 0.05) * r };
+    const hollow = { x: foot.x + lee.dx * rx * 0.3, y: foot.y + lee.dy * ry * 0.8 + ry * 0.5 };
+    put(out, fill(blobPath(hollow, rx * 1.1, ry * 1.3, random, 9, 0.2), SNOW.face, 0.35));
+    const body = blobPath(foot, rx, ry, random, 9, 0.14);
+    put(out, stroke(body, SHARED.ink, 1.1, 0.55), "detail");
     put(out, fill(body, SNOW.base));
-    const cap = {
-      x: foot.x + light.toLight.x * rx * 0.3,
-      y: foot.y + light.toLight.y * ry * 0.3 - ry * 0.2,
+    const slope = { x: foot.x + lee.dx * rx * 0.2, y: foot.y + lee.dy * ry * 0.3 + ry * 0.4 };
+    put(out, fill(blobPath(slope, rx * 0.8, ry * 0.5, random, 8, 0.2), SNOW.shadow, 0.9), "detail");
+    const crest = {
+      x: foot.x + light.toLight.x * rx * 0.2,
+      y: foot.y + light.toLight.y * ry * 0.4 - ry * 0.25,
     };
     put(
       out,
-      fill(blobPath(cap, rx * 0.6, ry * 0.5, random, 8, 0.2), SNOW.highlight, 0.8),
+      fill(blobPath(crest, rx * 0.65, ry * 0.4, random, 8, 0.2), SNOW.highlight, 0.9),
       "detail",
     );
   }
@@ -575,7 +586,8 @@ export function rubbleHeap(out: Placed[], variant: string, random: Random, light
       tilt: random() * Math.PI,
     };
   }).sort((a, b) => a.at.y - b.at.y);
-  const stone = darker(MASONRY.base, 0.15);
+  // Well under the deck stone it fell from, so a heap on a deck still shows.
+  const stone = darker(MASONRY.base, 0.4);
   for (const [index, { at, size, tilt }] of chunks.entries()) {
     const lift = size * 0.5;
     const points = Array.from({ length: 5 }, (_, k) => {
