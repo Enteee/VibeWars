@@ -1104,7 +1104,10 @@ export class ArenaScene extends Phaser.Scene {
    * components for, instead of the legacy art.
    */
   private env2: Environment2 | undefined;
-  /** Counts the `loadGround`s, so a map left before its env2 loads never takes it. */
+  /**
+   * Counts the `loadGround`s, and each shutdown, so a map left before its
+   * env2, floor or zones load never takes them (#5040).
+   */
   private groundLoads = 0;
   private environment: EnvironmentLayer | undefined;
   /** The camera's zoom at the last `drawMap`, to tell a settled zoom from an easing one (#3545). */
@@ -1844,13 +1847,18 @@ export class ArenaScene extends Phaser.Scene {
     });
     const bake = await bakeGroundOffThread.floor(request);
     await environment;
+    // Left mid-bake (#5040): a stopped scene's textures are gone, and being
+    // left is no failure, so it resolves and draws nothing.
+    if (load !== this.groundLoads) {
+      return bake.ms;
+    }
     this.ground = groundTextures(this.textures, bake);
     // Its zones' materials take a second on a map of lava (#4311): baked
     // next, they never hold the first frame up. A zone has no ground until
     // they come, and a map left by then never takes them.
     this.zonesDone = bakeGroundOffThread.zones(request.zones).then(
       (zones) => {
-        if (this.ground?.mapId !== request.mapId) {
+        if (load !== this.groundLoads || this.ground?.mapId !== request.mapId) {
           return;
         }
         this.zoneBakes = new Map(
@@ -8652,6 +8660,8 @@ export class ArenaScene extends Phaser.Scene {
   private shutdown(): void {
     // A warmup's steps left paint nothing on a stopped scene (#4318).
     this.warmupGeneration += 1;
+    // Nor does a ground still baking for it (#5040).
+    this.groundLoads += 1;
     this.lightingPass?.destroy();
     this.lightingPass = undefined;
     this.vignette?.destroy();

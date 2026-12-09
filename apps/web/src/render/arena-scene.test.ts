@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 
@@ -33,6 +33,30 @@ vi.mock("./environment/env2.js", () => {
     },
   };
 });
+
+/**
+ * The worker's ground bakes (#5040): a floor fails at once, as with no
+ * worker, unless a test hands one out; and each floor taken into textures.
+ */
+const groundBakes = vi.hoisted(() => ({
+  floor: (_request: { mapId: string }): Promise<unknown> => Promise.reject(new Error("no worker")),
+  zones: (): Promise<unknown> => Promise.resolve({ kind: "zones", zones: [] }),
+  textured: [] as string[],
+}));
+vi.mock("./texture-pack/ground-bake.js", async (original) => ({
+  ...(await original<object>()),
+  groundBaker: () => ({
+    floor: (request: { mapId: string }) => groundBakes.floor(request),
+    zones: () => groundBakes.zones(),
+  }),
+}));
+vi.mock("./texture-pack/ground-quad.js", async (original) => ({
+  ...(await original<object>()),
+  groundTextures: (_textures: unknown, bake: { mapId: string }) => {
+    groundBakes.textured.push(bake.mapId);
+    return { mapId: bake.mapId };
+  },
+}));
 
 const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall } =
   await import("./arena-scene.js");
@@ -896,6 +920,68 @@ describe("the cape layer (#4312)", () => {
     expect(still?.frame).toEqual({ state: "hang" });
     expect(still?.draw).toEqual({ state: "hang", angle: 0, scaleY: 1 });
     expect((await caped(false))?.draw.state).toBe("trail");
+  });
+});
+
+describe("a ground left mid-bake (#5040)", () => {
+  interface Loading {
+    ground: { mapId: string } | undefined;
+    loadGround(request: { mapId: string; zones: [] }): Promise<number>;
+    shutdown(): void;
+  }
+  /** A floor bake each test resolves itself, in the order it likes. */
+  const deferredFloors = () => {
+    const pending = new Map<string, () => void>();
+    groundBakes.floor = ({ mapId }) =>
+      new Promise((resolve) => {
+        pending.set(mapId, () => {
+          resolve({ kind: "floor", mapId, ms: 1 });
+        });
+      });
+    return (mapId: string): void => {
+      pending.get(mapId)?.();
+    };
+  };
+  const original = groundBakes.floor;
+  afterEach(() => {
+    groundBakes.floor = original;
+    groundBakes.textured = [];
+    vi.restoreAllMocks();
+  });
+
+  it("resolves, logs nothing and takes no textures when the scene stops before the floor is in", async () => {
+    const bake = deferredFloors();
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const scene = new ArenaScene() as unknown as Loading;
+    const loading = scene.loadGround({ mapId: "sandstone-steps", zones: [] });
+    scene.shutdown();
+    bake("sandstone-steps");
+    await expect(loading).resolves.toBe(1);
+    expect(groundBakes.textured).toEqual([]);
+    expect(scene.ground).toBeUndefined();
+    expect(errors).not.toHaveBeenCalled();
+  });
+
+  it("keeps the last of two overlapping loads' ground, whichever floor comes in first", async () => {
+    for (const order of [
+      ["arena-canyon", "sandstone-steps"],
+      ["sandstone-steps", "arena-canyon"],
+    ]) {
+      const bake = deferredFloors();
+      const scene = new ArenaScene() as unknown as Loading;
+      const first = scene.loadGround({ mapId: "arena-canyon", zones: [] });
+      const second = scene.loadGround({ mapId: "sandstone-steps", zones: [] });
+      order.forEach(bake);
+      await Promise.all([first, second]);
+      expect(scene.ground?.mapId).toBe("sandstone-steps");
+    }
+  });
+
+  it("still rejects a floor that fails to bake on a live scene", async () => {
+    const scene = new ArenaScene() as unknown as Loading;
+    await expect(scene.loadGround({ mapId: "sandstone-steps", zones: [] })).rejects.toThrow(
+      "no worker",
+    );
   });
 });
 
