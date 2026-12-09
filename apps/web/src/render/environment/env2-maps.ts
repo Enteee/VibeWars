@@ -3,7 +3,11 @@
  * by the renderer alone. The simulation, the server and the map files
  * never see it. Emptied and removed when the last map moves (#4934).
  */
-export const ENV2_MAPS: ReadonlySet<string> = new Set(["jungle-ruins", "frozen-crossing"]);
+export const ENV2_MAPS: ReadonlySet<string> = new Set([
+  "jungle-ruins",
+  "frozen-crossing",
+  "arena-long-hall",
+]);
 
 export type MapRenderer = "legacy" | "env2";
 
