@@ -155,6 +155,12 @@ const WARMUP_CAP_MS = 150_000;
 /** After a map page closes, before the next calibration window: its renderer winds down (#3243). */
 const CALIBRATION_SETTLE_MS = 1500;
 const SECONDS = Number(process.env.BENCH_SECONDS ?? 5);
+/**
+ * A still window of a map `judgesEnv2` lasts this long instead: 5 s draws about
+ * 40 frames, so p95 was the 2nd-slowest frame and one stray frame flipped the
+ * legacy spread gate (#5042). 15 s is about 120 frames, p95 the 6th-slowest.
+ */
+const ENV2_STILL_SECONDS = 15;
 const MAX_RATIO =
   process.env.BENCH_MAX_RATIO === undefined ? undefined : Number(process.env.BENCH_MAX_RATIO);
 const MAX_FOLLOW_RATIO =
@@ -980,7 +986,7 @@ try {
       // warm window, and the one after env2 never did (#5042): warm with env2,
       // discard it, and open the bracket on a calibration measured after it.
       if (judgesEnv2(mapId) && renderer === "legacy" && !rows.some((row) => row.map === mapId)) {
-        await mapWindow(mapId, SECONDS, "env2");
+        await mapWindow(mapId, ENV2_STILL_SECONDS, "env2");
         console.log(`warm ${mapId} (env2, discarded)`);
         windows.push(await calibrationWindow());
       }
@@ -988,7 +994,11 @@ try {
       // closed it opening the next one: a few seconds, not a rerun (#3503).
       for (let attempt = 1; ; attempt++) {
         const before = windows.at(-1) ?? NaN;
-        const frames = await mapWindow(mapId, SECONDS, renderer);
+        const frames = await mapWindow(
+          mapId,
+          judgesEnv2(mapId) ? ENV2_STILL_SECONDS : SECONDS,
+          renderer,
+        );
         const passes = lastPasses;
         const cost = lastCost;
         if (judgesEnv2(mapId) && renderer === "legacy") {

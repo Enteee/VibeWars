@@ -356,7 +356,10 @@ one run, legacy, env2, then legacy again, still and walked, and puts them
 side by side. A discarded env2 window and a fresh calibration open each env2 map's
 bracket: they brought the first legacy p95 in line (spread 36 % -> 17 %,
 run 48307221393, #5042). Cause not found: the slow frames, logged per
-legacy window, are spread out, not a load tail. `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
+legacy window, are spread out, not a load tail. The still windows of an env2 map
+last `ENV2_STILL_SECONDS` (15 s) instead of 5: at about 40 frames p95 was
+the 2nd-slowest frame, so one stray frame flipped the spread gate; at about
+120 it is the 6th (#5042). `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
 against the mean of the two legacy runs of the same map, so the runner's
 speed cancels out. When the two legacy ratios differ by more than
 `MAX_CALIBRATION_SPREAD` (20 %), that axis is too noisy to judge: exit 75,
