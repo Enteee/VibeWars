@@ -4,9 +4,18 @@ import { paintBox } from "../../vector/display-list.js";
 import { seededRandom } from "../../vector/path.js";
 import { envLight } from "../lighting/light.js";
 import { nothingBuilt, place, within } from "./component.js";
-import { cratesProp, puddleProp, treeProp } from "./props.js";
+import {
+  cratesProp,
+  puddleProp,
+  rockProp,
+  rubbleHeapProp,
+  snowdriftProp,
+  treeProp,
+} from "./props.js";
 
 const LIGHT = envLight(undefined);
+/** A rock's largest boulder is 18.6 across and stands 0.9 of that; a drift or a heap never reaches so high. */
+const ROCK_FOOT = 20;
 const SUN = envLight({
   ambient: { colour: 0xffffff, intensity: 0.5 },
   indoorAmbient: { colour: 0xffffff, intensity: 0.5 },
@@ -34,6 +43,9 @@ describe("the props env2 draws (#4933)", () => {
     ["crates", cratesProp],
     ["tree", treeProp],
     ["puddle", puddleProp],
+    ["snowdrift", snowdriftProp],
+    ["rock", rockProp],
+    ["rubble-heap", rubbleHeapProp],
   ])("%s is deterministic and draws into the floor plane only", (_, component) => {
     for (let variant = 0; variant < component.variants.length; variant += 1) {
       const [a, b] = [built(component, variant), built(component, variant)];
@@ -42,6 +54,16 @@ describe("the props env2 draws (#4933)", () => {
       expect(a.side).toEqual([]);
       expect(a.top).toEqual([]);
     }
+  });
+
+  it("rocks stand and a snowdrift and a rubble heap lie low (#5037)", () => {
+    const reach = (component: typeof rockProp, variant: number) =>
+      Math.min(...built(component, variant).floor.map((p) => paintBox(p.paint).top));
+    for (let variant = 0; variant < rockProp.variants.length; variant += 1) {
+      expect(reach(rockProp, variant), `rock ${String(variant)}`).toBeLessThan(-ROCK_FOOT);
+    }
+    expect(reach(snowdriftProp, 2)).toBeGreaterThan(-ROCK_FOOT);
+    expect(reach(rubbleHeapProp, 2)).toBeGreaterThan(-ROCK_FOOT);
   });
 
   it("crates stand on their foot: every variant reaches up the screen from the origin", () => {

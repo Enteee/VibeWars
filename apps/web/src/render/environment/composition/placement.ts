@@ -6,7 +6,7 @@
  */
 
 import { TALL_DECOR_KINDS } from "../../decor-art.js";
-import { cratesProp } from "../components/props.js";
+import { cratesProp, rockProp, rubbleHeapProp, snowdriftProp } from "../components/props.js";
 import type { DetailLevel } from "../../vector/display-list.js";
 import {
   boxOfPoints,
@@ -68,6 +68,9 @@ const STANDING_FEET: ReadonlyMap<string, number> = new Map([
   ["tree", TRUNK * 2],
   ["dead-tree", TRUNK * 2],
   ["crates", cratesProp.dimensions.width / 2],
+  ["rock", rockProp.dimensions.width / 2],
+  ["rubble-heap", rubbleHeapProp.dimensions.width / 2],
+  ["snowdrift", snowdriftProp.dimensions.width / 2],
 ]);
 
 const area = (outline: readonly Point[], margin: number): Clear => ({
