@@ -36,9 +36,9 @@ const { characterTones } =
   /** @type {typeof import("../../apps/web/src/render/character/atlas.ts")} */ (
     await import("../../apps/web/src/render/character/atlas.ts")
   );
-const { DERVISH_POC, POC_VIEWS } =
-  /** @type {typeof import("../../apps/web/src/render/character/poc-dervish.ts")} */ (
-    await import("../../apps/web/src/render/character/poc-dervish.ts")
+const { DERVISH, DERVISH_VIEWS } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/dervish.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/dervish.ts")
   );
 const { FRIEND_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (
@@ -60,8 +60,8 @@ const views = values.views.split(",");
 const BAKE = 21;
 const SCALES = [3, 1];
 const GAP = 6;
-const { bounds } = DERVISH_POC;
-const tones = characterTones(DERVISH_POC, FRIEND_COLOUR);
+const { bounds } = DERVISH;
+const tones = characterTones(DERVISH, FRIEND_COLOUR);
 
 const width = GAP + poses.length * (bounds.width * 3 + GAP);
 const blockHeight = (k) => GAP + views.length * (bounds.height * k + GAP);
@@ -80,7 +80,7 @@ for (const k of SCALES) {
       );
       drawCharacter(
         canvas,
-        assemble(DERVISH_POC, view, pose),
+        assemble(DERVISH, view, pose),
         tones,
         {
           feetX: x + bounds.feetX * k,
@@ -117,8 +117,8 @@ console.log(
 console.log("| pose | view | left | right | top | bottom |");
 console.log("| --- | --- | --- | --- | --- | --- |");
 for (const pose of poses) {
-  for (const view of POC_VIEWS) {
-    const b = groupsBounds(assemble(DERVISH_POC, view, pose));
+  for (const view of DERVISH_VIEWS) {
+    const b = groupsBounds(assemble(DERVISH, view, pose));
     const left = bounds.feetX + b.minX * BAKE - 1;
     const right = bounds.width - (bounds.feetX + b.maxX * BAKE + 1);
     const top = bounds.feetY - b.maxY * BAKE - 1;

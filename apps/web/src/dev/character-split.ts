@@ -5,7 +5,7 @@ import {
   bakeCharacterWhole,
   characterTones,
 } from "../render/character/atlas.js";
-import { DERVISH_POC } from "../render/character/poc-dervish.js";
+import { DERVISH } from "../render/character/definitions/dervish.js";
 import { STACK_BAKED_HEADINGS, bucketFacing } from "../render/sprite-stack.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 
@@ -75,18 +75,18 @@ function matchedNear(a: Uint8ClampedArray, i: number, b: Uint8ClampedArray): boo
 }
 
 function compare(bucket: number, parent: HTMLElement): SplitResult {
-  const tones = characterTones(DERVISH_POC, 0x59c2ff);
+  const tones = characterTones(DERVISH, 0x59c2ff);
   const body = canvas();
-  bakeCharacterBody(body.context, FEET.x, FEET.y, PX, DERVISH_POC, bucket, "stand", tones);
+  bakeCharacterBody(body.context, FEET.x, FEET.y, PX, DERVISH, bucket, "stand", tones);
   const cape = canvas();
-  bakeCharacterCape(cape.context, FEET.x, FEET.y, PX, DERVISH_POC, bucket, "hang", tones);
+  bakeCharacterCape(cape.context, FEET.x, FEET.y, PX, DERVISH, bucket, "hang", tones);
   const laid = canvas();
   const order = capeOver(bucketFacing(bucket)) ? [body, cape] : [cape, body];
   for (const layer of order) {
     laid.context.drawImage(layer.canvas, 0, 0);
   }
   const whole = canvas();
-  bakeCharacterWhole(whole.context, FEET.x, FEET.y, PX, DERVISH_POC, bucket, "hang", tones);
+  bakeCharacterWhole(whole.context, FEET.x, FEET.y, PX, DERVISH, bucket, "hang", tones);
   const a = laid.context.getImageData(0, 0, SIZE, SIZE).data;
   const b = whole.context.getImageData(0, 0, SIZE, SIZE).data;
   const diff = canvas();

@@ -1,7 +1,7 @@
 import type { ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
-import { DERVISH_POC } from "./poc-dervish.js";
+import { DERVISH } from "./definitions/dervish.js";
 
 /**
  * Which professions the atlas bakes through the new pipeline (#4918,
@@ -15,7 +15,7 @@ export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition
 export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map();
 
 /** What the character-sheet and character-bench hooks bake: the PoC Dervish (#4912). */
-export const HOOK_DEFINITIONS: CharacterDefinitions = new Map([["dervish", DERVISH_POC]]);
+export const HOOK_DEFINITIONS: CharacterDefinitions = new Map([["dervish", DERVISH]]);
 
 /**
  * How a standing body of `profession` draws its weapon (#4920): `figure`

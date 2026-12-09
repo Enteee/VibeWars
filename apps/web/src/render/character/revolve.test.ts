@@ -4,14 +4,14 @@ import { pathBounds, type PathCommand, type Point } from "../vector/path.js";
 import { assemble } from "./assemble.js";
 import type { CharacterComponent, GeometryShape } from "./definition.js";
 import { FAR_ARM_HEADING, FAR_ARM_LAYER, armLayer } from "./layers.js";
-import { DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
+import { DERVISH, DERVISH_POSES, DERVISH_VIEWS } from "./definitions/dervish.js";
 import { flatten, revolve, widthAt, type Revolve } from "./revolve.js";
 
 const HEADINGS = [0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 180];
 
 /** The PoC's round component `id`. */
 function round(id: string): CharacterComponent & { readonly revolve: Revolve } {
-  const c = DERVISH_POC.components.find((k) => k.id === id);
+  const c = DERVISH.components.find((k) => k.id === id);
   if (c?.revolve === undefined) throw new Error(`no round component "${id}"`);
   return { ...c, revolve: c.revolve };
 }
@@ -157,9 +157,9 @@ describe("far arm", () => {
   });
 
   it("draws the Dervish's far arm under its torso from 67.5°, and both from behind", () => {
-    for (const view of POC_VIEWS) {
-      const heading = DERVISH_POC.directions.find((d) => d.id === view)?.heading ?? 0;
-      const list = assemble(DERVISH_POC, view, "stand").map((g) => g.id);
+    for (const view of DERVISH_VIEWS) {
+      const heading = DERVISH.directions.find((d) => d.id === view)?.heading ?? 0;
+      const list = assemble(DERVISH, view, "stand").map((g) => g.id);
       const torso = list.indexOf("torso");
       const under = ["arm-r", "arm-l"].filter((a) => {
         const at = list.indexOf(a);
@@ -171,9 +171,9 @@ describe("far arm", () => {
   });
 
   it("assembles every view and pose the same way twice", () => {
-    for (const view of POC_VIEWS) {
-      for (const pose of POC_POSES) {
-        expect(assemble(DERVISH_POC, view, pose)).toEqual(assemble(DERVISH_POC, view, pose));
+    for (const view of DERVISH_VIEWS) {
+      for (const pose of DERVISH_POSES) {
+        expect(assemble(DERVISH, view, pose)).toEqual(assemble(DERVISH, view, pose));
       }
     }
   });

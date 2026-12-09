@@ -6,11 +6,11 @@ import { assertClosed, groupsBounds, type ShapeGroup } from "./geometry.js";
 import { assemble } from "./assemble.js";
 import {
   DERVISH_MEASURE,
-  DERVISH_POC,
+  DERVISH,
   DERVISH_TONES,
-  POC_POSES,
-  POC_VIEWS,
-} from "./poc-dervish.js";
+  DERVISH_POSES,
+  DERVISH_VIEWS,
+} from "./definitions/dervish.js";
 import { CAPE_STATES } from "../sprite-stack.js";
 import { GLOW, drawCharacter, tint } from "./vector-render.js";
 import { Recorder } from "./recorder.test-support.js";
@@ -42,10 +42,10 @@ describe("pathBounds", () => {
 });
 
 describe("the PoC Dervish (#4912)", () => {
-  it.each(POC_VIEWS.flatMap((view) => POC_POSES.map((pose) => [view, pose] as const)))(
+  it.each(DERVISH_VIEWS.flatMap((view) => DERVISH_POSES.map((pose) => [view, pose] as const)))(
     "%s %s closes every filled path, and stands on its feet unless lying",
     (view, pose) => {
-      const groups = assemble(DERVISH_POC, view, pose);
+      const groups = assemble(DERVISH, view, pose);
       expect(() => {
         assertClosed(groups);
       }).not.toThrow();
@@ -62,20 +62,20 @@ describe("the PoC Dervish lying down (#5013)", () => {
     groupsBounds(groups.filter((g) => g.id === id));
   const centreX = (b: { minX: number; maxX: number }): number => (b.minX + b.maxX) / 2;
 
-  it.each(POC_VIEWS)("%s lies across the screen, at least 1.6× as wide as tall", (view) => {
-    const b = groupsBounds(assemble(DERVISH_POC, view, "lying"));
+  it.each(DERVISH_VIEWS)("%s lies across the screen, at least 1.6× as wide as tall", (view) => {
+    const b = groupsBounds(assemble(DERVISH, view, "lying"));
     expect(b.maxX - b.minX).toBeGreaterThanOrEqual(1.6 * (b.maxY - b.minY));
   });
 
-  it.each(POC_VIEWS)("%s lies with its head on the screen's left of its legs", (view) => {
-    const groups = assemble(DERVISH_POC, view, "lying");
+  it.each(DERVISH_VIEWS)("%s lies with its head on the screen's left of its legs", (view) => {
+    const groups = assemble(DERVISH, view, "lying");
     expect(centreX(bounds(groups, "hood"))).toBeLessThan(centreX(bounds(groups, "robe")));
   });
 
   it("keeps the cape inside the body's outline in every cape state and view", () => {
-    for (const view of POC_VIEWS) {
+    for (const view of DERVISH_VIEWS) {
       for (const state of CAPE_STATES) {
-        const groups = assemble(DERVISH_POC, view, "lying", state);
+        const groups = assemble(DERVISH, view, "lying", state);
         const cape = bounds(groups, "cape");
         const rest = groupsBounds(groups.filter((g) => g.id !== "cape"));
         expect(cape.minY, `${state} ${view}`).toBeGreaterThanOrEqual(rest.minY);
@@ -85,17 +85,17 @@ describe("the PoC Dervish lying down (#5013)", () => {
   });
 
   it("moves its anchors per direction only lying: the other poses share one set", () => {
-    for (const pose of DERVISH_POC.poses) {
+    for (const pose of DERVISH.poses) {
       expect(pose.directionalAnchors !== undefined).toBe(pose.id === "lying");
     }
-    const lying = DERVISH_POC.poses.find((p) => p.id === "lying");
-    expect(Object.keys(lying?.directionalAnchors ?? {})).toEqual([...POC_VIEWS]);
+    const lying = DERVISH.poses.find((p) => p.id === "lying");
+    expect(Object.keys(lying?.directionalAnchors ?? {})).toEqual([...DERVISH_VIEWS]);
     expect(lying?.anchors).toBeUndefined();
   });
 });
 
 describe("drawCharacter", () => {
-  const groups = assemble(DERVISH_POC, "h000", "cast");
+  const groups = assemble(DERVISH, "h000", "cast");
 
   it("draws the same calls twice: deterministic", () => {
     expect(render(groups, 21).calls).toEqual(render(groups, 21).calls);
@@ -172,24 +172,20 @@ describe("tint", () => {
 describe("the PoC's frame", () => {
   it("fits every view in every standing pose in its frame at the bake's 21 px a radius", () => {
     // Lying is drawn across the screen and bakes into its own row (#5013).
-    for (const view of POC_VIEWS) {
-      for (const pose of POC_POSES.filter((p) => p !== "lying")) {
-        const b = groupsBounds(assemble(DERVISH_POC, view, pose));
+    for (const view of DERVISH_VIEWS) {
+      for (const pose of DERVISH_POSES.filter((p) => p !== "lying")) {
+        const b = groupsBounds(assemble(DERVISH, view, pose));
         // The outline's 1 px rim outside the paths.
-        expect(DERVISH_POC.bounds.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
-        expect(DERVISH_POC.bounds.feetX + b.maxX * 21 + 1).toBeLessThanOrEqual(
-          DERVISH_POC.bounds.width,
-        );
-        expect(DERVISH_POC.bounds.feetY - b.maxY * 21 - 1).toBeGreaterThanOrEqual(0);
-        expect(DERVISH_POC.bounds.feetY - b.minY * 21 + 1).toBeLessThanOrEqual(
-          DERVISH_POC.bounds.height,
-        );
+        expect(DERVISH.bounds.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
+        expect(DERVISH.bounds.feetX + b.maxX * 21 + 1).toBeLessThanOrEqual(DERVISH.bounds.width);
+        expect(DERVISH.bounds.feetY - b.maxY * 21 - 1).toBeGreaterThanOrEqual(0);
+        expect(DERVISH.bounds.feetY - b.minY * 21 + 1).toBeLessThanOrEqual(DERVISH.bounds.height);
       }
     }
   });
 
   it("clips the magic's halo to the frame: drawn after the clip", () => {
-    const { calls } = render(assemble(DERVISH_POC, "h000", "cast"), 21);
+    const { calls } = render(assemble(DERVISH, "h000", "cast"), 21);
     const halo = (2 * GLOW.reach * 21 * GLOW.rings) / GLOW.rings;
     const clip = calls.indexOf("clip");
     expect(clip).toBeGreaterThan(-1);
@@ -225,8 +221,8 @@ function sampled(p: readonly PathCommand[]): { x: number; y: number }[] {
 
 describe("the PoC's camera (#4971)", () => {
   it("sees the hem from above in every view: its front dips hem × VIEW_SQUASH below its sides", () => {
-    for (const view of POC_VIEWS) {
-      const skirt = assemble(DERVISH_POC, view, "stand").find((g) => g.id === "robe");
+    for (const view of DERVISH_VIEWS) {
+      const skirt = assemble(DERVISH, view, "stand").find((g) => g.id === "robe");
       const bell = skirt?.shapes.find((s) => s.id === "bell");
       expect(bell, view).toBeDefined();
       const points = sampled(bell?.path ?? []);
