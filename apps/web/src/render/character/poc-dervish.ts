@@ -1246,8 +1246,10 @@ const STILL: Motion = {
  * The standing poses. A contact reaches: the free arm swings against
  * the leading foot, the scythe arm less. A pass stands nearly upright,
  * the waist risen. A cast leans in with the free arm out and up, the
- * light over its palm, and draws the scythe back out of its way; the attack (#4920)
- * raises the scythe arm high and out, the blade tipped to strike.
+ * light over its palm, and draws the scythe back out of its way. A swing
+ * (#4920) winds up with the scythe arm raised back and out, the body
+ * turned away and the blade tipped back, then strikes: the arm comes
+ * through forward, the body leans into it and the robe flares.
  */
 const MOTIONS: Readonly<Record<Exclude<PocPoseId, "lying">, Motion>> = {
   stand: STILL,
@@ -1586,10 +1588,12 @@ export const DERVISH_POC: CharacterDefinition = defineCharacter({
   id: "dervish-poc",
   // The design asks for 54×80 (design.md, Findings), but the side view's
   // cast sweeps its crescent 29.4 px ahead of the feet, and a frame
-  // mirrors about its feet: 62 wide holds it with the outline's pixel. 68
-  // above the feet holds the lifted blade; 20 below holds the hem's near
-  // half and the contact shadow, seen from the map's camera (#4971).
-  bounds: { width: 62, height: 88, feetX: 31, feetY: 68 },
+  // mirrors about its feet. A swing (#4920) reaches further: the strike's
+  // blade sweeps 30.6 px across at h022, and 68 wide holds it with the
+  // outline's pixel and 3 to spare. 68 above the feet holds the lifted
+  // blade; 20 below holds the hem's near half and the contact shadow, seen
+  // from the map's camera (#4971).
+  bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
   components: COMPONENTS,
   materials: [...MATERIALS.values()],
   attachments: ATTACHMENTS,
