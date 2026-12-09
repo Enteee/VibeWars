@@ -3,7 +3,7 @@ import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
-import { POC_FRAME } from "../render/character/poc-frames.js";
+import { DERVISH_POC } from "../render/character/poc-dervish.js";
 import {
   STACK_HEADINGS,
   STACK_HEIGHT,
@@ -123,7 +123,9 @@ export function sheetLayout(
   readonly columns: number;
   readonly cells: readonly SheetCell[];
 } {
-  const frames = looks.map((look) => (look.poc ? POC_FRAME : stackFrameSize(look.physique)));
+  const frames = looks.map((look) =>
+    look.poc ? DERVISH_POC.bounds : stackFrameSize(look.physique),
+  );
   if (frames.length === 0) {
     throw new Error("a sheet wants a look");
   }

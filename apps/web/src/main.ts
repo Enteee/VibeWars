@@ -464,6 +464,12 @@ async function main(): Promise<void> {
       );
       return;
     }
+    // The character atlas's layers laid together against the figure in one piece (#4918).
+    if (search.has("character-split")) {
+      const { showCharacterSplit } = await import("./dev/character-split.js");
+      showCharacterSplit(document.body);
+      return;
+    }
     // The character bench's roster bake (#4917), read off window.__characterBench.
     if (search.has("character-bench")) {
       const { showCharacterBench } = await import("./dev/character-bench.js");

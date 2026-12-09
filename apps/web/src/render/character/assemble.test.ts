@@ -16,7 +16,6 @@ import {
   type GeometryShape,
 } from "./definition.js";
 import { DERVISH_MEASURE, DERVISH_POC, POC_POSES, POC_VIEWS } from "./poc-dervish.js";
-import * as pocFrames from "./poc-frames.js";
 import { flatten } from "./revolve.js";
 import { inDirection, placePath } from "./transform.js";
 
@@ -57,6 +56,7 @@ function figure(
 ): CharacterDefinition {
   return defineCharacter({
     id: "test",
+    bounds: { width: 62, height: 88, feetX: 31, feetY: 68 },
     components,
     materials: [{ id: "cloth", material: "cloth", tone: "cloth" }],
     attachments: [
@@ -368,7 +368,6 @@ describe("the Dervish's poses (#4999)", () => {
   it("has every stacker pose by name, lying and the attack: the stacker pose is the pose", () => {
     expect(DERVISH_POC.poses.map((p) => p.id)).toEqual([...STACK_POSES, "lying", "attack"]);
     expect(POC_POSES).toEqual([...STACK_POSES, "lying", "attack"]);
-    expect(Object.keys(pocFrames)).not.toContain("pocPose");
   });
 
   it("moves parts, not drawings: only the cast's light shows in one pose alone", () => {

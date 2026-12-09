@@ -119,6 +119,25 @@ function luminance(t: TilePixels, i: number): number {
   return 0.2126 * f(t[i] ?? 0) + 0.7152 * f(t[i + 1] ?? 0) + 0.0722 * f(t[i + 2] ?? 0);
 }
 
+/** The mean, over the tile's 4x4 texel windows, of each one's luminance std-dev over its mean. */
+function fineGrain(t: TilePixels): number {
+  let sum = 0;
+  for (let y = 0; y < TILE; y += 4) {
+    for (let x = 0; x < TILE; x += 4) {
+      const lums: number[] = [];
+      for (let j = 0; j < 4; j++) {
+        for (let i = 0; i < 4; i++) {
+          lums.push(luminance(t, ((y + j) * TILE + x + i) * 4));
+        }
+      }
+      const mean = lums.reduce((a, b) => a + b, 0) / lums.length;
+      const variance = lums.reduce((a, l) => a + (l - mean) ** 2, 0) / lums.length;
+      sum += Math.sqrt(variance) / mean;
+    }
+  }
+  return sum / (TILE / 4) ** 2;
+}
+
 describe("the periodic helpers (#4309)", () => {
   const at = Array.from({ length: 16 }, (_, i) => (i * 0.37) % 1);
 
@@ -172,6 +191,15 @@ describe("bakeTile (#4309)", () => {
         (a, b) => a - b,
       );
       expect(lums[Math.floor(lums.length * 0.95)]).toBeLessThanOrEqual(STUDY_P95[biome] + 0.01);
+    }
+  });
+
+  // A gap in the cover shows the bare floor: without fine detail, Moss Vale's
+  // read as a smudge (#4849). Before, the wilds maps' floors measured 0.15-0.19.
+  it("gives every wilds map's bare floor fine grain, so a gap reads as earth", () => {
+    for (const map of Object.values(MAPS).filter((m) => m.biome === "wilds")) {
+      const tile = bakeTile(material("wilds", "floor", mapVariant(map.id), null));
+      expect(fineGrain(tile), map.id).toBeGreaterThan(0.2);
     }
   });
 });

@@ -12,113 +12,8 @@ import {
   POC_VIEWS,
 } from "./poc-dervish.js";
 import { CAPE_STATES, STACK_POSES } from "../sprite-stack.js";
-import { POC_FRAME, pocView } from "./poc-frames.js";
-import { GLOW, drawCharacter, tint, type VectorContext } from "./vector-render.js";
-
-/** A canvas that writes down every call a vector figure makes, and draws nothing. */
-class Recorder implements VectorContext {
-  public readonly calls: string[] = [];
-  public fillStyle: string | CanvasGradient | CanvasPattern = "";
-  public strokeStyle: string | CanvasGradient | CanvasPattern = "";
-  public lineWidth = 1;
-  public lineJoin: CanvasLineJoin = "miter";
-  public globalAlpha = 1;
-  private gradients = 0;
-
-  public beginPath(): void {
-    this.calls.push("begin");
-  }
-  public moveTo(x: number, y: number): void {
-    this.calls.push(`M ${String(x)} ${String(y)}`);
-  }
-  public lineTo(x: number, y: number): void {
-    this.calls.push(`L ${String(x)} ${String(y)}`);
-  }
-  public quadraticCurveTo(cx: number, cy: number, x: number, y: number): void {
-    this.calls.push(`Q ${[cx, cy, x, y].join(" ")}`);
-  }
-  public bezierCurveTo(
-    c1x: number,
-    c1y: number,
-    c2x: number,
-    c2y: number,
-    x: number,
-    y: number,
-  ): void {
-    this.calls.push(`C ${[c1x, c1y, c2x, c2y, x, y].join(" ")}`);
-  }
-  public closePath(): void {
-    this.calls.push("Z");
-  }
-  public fill(): void {
-    const style = typeof this.fillStyle === "string" ? this.fillStyle : "gradient";
-    this.calls.push(`fill ${style} ${String(this.globalAlpha)}`);
-  }
-  public stroke(): void {
-    this.calls.push(`stroke ${String(this.lineWidth)} ${String(this.globalAlpha)}`);
-  }
-  public createLinearGradient(x0: number, y0: number, x1: number, y1: number): CanvasGradient {
-    const id = this.gradients;
-    this.gradients += 1;
-    this.calls.push(`gradient ${String(id)} ${[x0, y0, x1, y1].join(" ")}`);
-    return {
-      addColorStop: (offset: number, colour: string) => {
-        this.calls.push(`stop ${String(id)} ${String(offset)} ${colour}`);
-      },
-    };
-  }
-  public createRadialGradient(
-    x0: number,
-    y0: number,
-    r0: number,
-    x1: number,
-    y1: number,
-    r1: number,
-  ): CanvasGradient {
-    const id = this.gradients;
-    this.gradients += 1;
-    this.calls.push(`radial ${String(id)} ${[x0, y0, r0, x1, y1, r1].join(" ")}`);
-    return {
-      addColorStop: (offset: number, colour: string) => {
-        this.calls.push(`stop ${String(id)} ${String(offset)} ${colour}`);
-      },
-    };
-  }
-  public clearRect(): void {
-    this.calls.push("clear");
-  }
-  public rect(x: number, y: number, width: number, height: number): void {
-    this.calls.push(`rect ${[x, y, width, height].join(" ")}`);
-  }
-  public clip(): void {
-    this.calls.push("clip");
-  }
-  public save(): void {
-    this.calls.push("save");
-  }
-  public restore(): void {
-    this.calls.push("restore");
-  }
-
-  /** Every point the figure's paths pass through or pull towards, px. */
-  public bounds(): { minX: number; minY: number; maxX: number; maxY: number } {
-    const xs: number[] = [];
-    const ys: number[] = [];
-    for (const call of this.calls) {
-      const [op, ...rest] = call.split(" ");
-      if (op === "M" || op === "L" || op === "Q" || op === "C") {
-        const values = rest.map(Number);
-        values.forEach((v, i) => (i % 2 === 0 ? xs : ys).push(v));
-      }
-    }
-    return {
-      minX: Math.min(...xs),
-      minY: Math.min(...ys),
-      maxX: Math.max(...xs),
-      maxY: Math.max(...ys),
-    };
-  }
-}
+import { GLOW, drawCharacter, tint } from "./vector-render.js";
+import { Recorder } from "./recorder.test-support.js";
 
 const TONES = { ...DERVISH_TONES, team: "#59c2ff" };
 
@@ -274,41 +169,20 @@ describe("tint", () => {
   });
 });
 
-describe("pocView", () => {
-  const headings = 16;
-
-  it("shows the front towards the camera, the rear away, the side east, mirrored west", () => {
-    // The world's y runs down the screen: a quarter turn faces the camera.
-    expect(pocView(4, headings)).toEqual({ direction: "h000", flipped: false });
-    expect(pocView(12, headings)).toEqual({ direction: "h180", flipped: false });
-    expect(pocView(0, headings)).toEqual({ direction: "h090", flipped: false });
-    expect(pocView(8, headings)).toEqual({ direction: "h090", flipped: true });
-    expect(pocView(2, headings)).toEqual({ direction: "h045", flipped: false });
-    expect(pocView(6, headings)).toEqual({ direction: "h045", flipped: true });
-    expect(pocView(10, headings)).toEqual({ direction: "h135", flipped: true });
-  });
-
-  it("maps the 16 buckets onto the 9 directions, b and 8 - b the same one mirrored", () => {
-    const ids = new Set<string>();
-    for (let b = 0; b < headings; b++) {
-      const one = pocView(b, headings);
-      const other = pocView((((8 - b) % headings) + headings) % headings, headings);
-      ids.add(one.direction);
-      expect(other.direction).toBe(one.direction);
-      if (b !== 4 && b !== 12) expect(other.flipped).toBe(!one.flipped);
-    }
-    expect([...ids].sort()).toEqual([...POC_VIEWS].sort());
-  });
-
+describe("the PoC's frame", () => {
   it("fits every view in every stacker pose in its frame at the bake's 21 px a radius", () => {
     for (const view of POC_VIEWS) {
       for (const pose of STACK_POSES) {
         const b = groupsBounds(assemble(DERVISH_POC, view, pose));
         // The outline's 1 px rim outside the paths.
-        expect(POC_FRAME.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
-        expect(POC_FRAME.feetX + b.maxX * 21 + 1).toBeLessThanOrEqual(POC_FRAME.width);
-        expect(POC_FRAME.feetY - b.maxY * 21 - 1).toBeGreaterThanOrEqual(0);
-        expect(POC_FRAME.feetY - b.minY * 21 + 1).toBeLessThanOrEqual(POC_FRAME.height);
+        expect(DERVISH_POC.bounds.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
+        expect(DERVISH_POC.bounds.feetX + b.maxX * 21 + 1).toBeLessThanOrEqual(
+          DERVISH_POC.bounds.width,
+        );
+        expect(DERVISH_POC.bounds.feetY - b.maxY * 21 - 1).toBeGreaterThanOrEqual(0);
+        expect(DERVISH_POC.bounds.feetY - b.minY * 21 + 1).toBeLessThanOrEqual(
+          DERVISH_POC.bounds.height,
+        );
       }
     }
   });
