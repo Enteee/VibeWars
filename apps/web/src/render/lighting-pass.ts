@@ -791,6 +791,8 @@ interface LayerMap {
   readonly flickerRegions: readonly FlickerRegion[];
   /** Each light whose shadows were cut from its own texture, by light id (#2988). */
   readonly shadowed: ReadonlyMap<string, string>;
+  /** The walls it was drawn with: a change of walls rebuilds it only when they differ for it (#5047). */
+  readonly walls: readonly RenderableWall[];
   drawnAt: number;
 }
 
@@ -802,15 +804,12 @@ export class LightingPass {
   private structure: MapStructure | undefined;
   private walls: readonly RenderableWall[] = [];
   private layers: LayerMap[] = [];
+  /** The layers a change of walls left to rebuild, one a frame (#5047). */
+  private dirty: number[] = [];
   private width = 0;
   private height = 0;
   private stage: LightingStage = "full";
   private readonly budget: LightingBudget;
-  /**
-   * The layers still to repaint with their lights held steady, one a
-   * frame, since the budget gave up flicker (#5047).
-   */
-  private steadying: LayerMap[] = [];
   /** Counts the maps dropped: a build in steps ends when it moves on (#4318). */
   private generation = 0;
   private readonly rebuild = (): void => {
@@ -844,11 +843,18 @@ export class LightingPass {
       case "build":
         this.build();
         return;
-      case "steady":
-        this.steady();
-        return;
+      case "walls":
+        this.dirty = this.dirtyLayers(structure, walls);
+        if (this.dirty.length > 0) {
+          console.info(`[lighting] rebuild: walls, layers ${this.dirty.join(", ")}`);
+        }
+        break;
       case "same":
-        return;
+        break;
+    }
+    const layer = this.dirty.shift();
+    if (layer !== undefined) {
+      this.rebuildLayer(layer);
     }
   }
 
@@ -867,22 +873,15 @@ export class LightingPass {
     reducedMotion: boolean,
     schedule: Schedule,
   ): Promise<void> {
-    switch (this.take(lighting, structure, walls, width, height, reducedMotion)) {
-      case "build":
-        return this.buildInSteps(schedule);
-      case "steady":
-        this.steady();
-        return Promise.resolve();
-      case "same":
-        return Promise.resolve();
-    }
+    return this.take(lighting, structure, walls, width, height, reducedMotion) === "same"
+      ? Promise.resolve()
+      : this.buildInSteps(schedule);
   }
 
   /**
-   * Takes what is to be shown; what that asks of the maps. Only flicker
-   * given up on maps fully built keeps them (#5047): their light is
-   * already drawn, and a rebuild of every layer in one frame was a
-   * ~300 ms hitch on a slow machine. Any other change rebuilds.
+   * Takes what is to be shown; how it differs from what was. A change of
+   * walls alone, a gate opening or a breakable falling, rebuilds only the
+   * layers it changes (#5047): rebuilt whole, a slow machine froze ~800 ms.
    */
   private take(
     lighting: MapLighting | undefined,
@@ -891,25 +890,20 @@ export class LightingPass {
     width: number,
     height: number,
     reducedMotion: boolean,
-  ): "same" | "steady" | "build" {
+  ): "same" | "walls" | "build" {
     const stage = shownStage(this.budget.stage, reducedMotion);
     const kept =
       lighting === this.lighting &&
       structure === this.structure &&
-      walls === this.walls &&
       width === this.width &&
-      height === this.height;
-    if (kept && stage === this.stage) {
+      height === this.height &&
+      stage === this.stage;
+    if (kept && walls === this.walls) {
       return "same";
     }
-    if (
-      kept &&
-      this.stage === "full" &&
-      stage === "no-flicker" &&
-      this.layers.length === structure.layerCount
-    ) {
-      this.stage = stage;
-      return "steady";
+    if (kept && lighting !== undefined && this.layers.length === structure.layerCount) {
+      this.walls = walls;
+      return "walls";
     }
     if (this.layers.length > 0) {
       // A rebuild mid-match is a hitch on a slow machine (#5047): say what caused it.
@@ -931,9 +925,42 @@ export class LightingPass {
     return "build";
   }
 
-  /** Queues every layer whose lights flicker for its steady repaint. */
-  private steady(): void {
-    this.steadying = this.layers.filter((map) => map.flickerRegions.length > 0);
+  /**
+   * The layers whose map `walls` would draw otherwise than the one shown:
+   * their shadow casters or their cover differ, by value (#5047). A deck's
+   * cover reads the walls of the layers round it, so a layer's own walls
+   * alone are not enough.
+   */
+  private dirtyLayers(structure: MapStructure, walls: readonly RenderableWall[]): number[] {
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    return this.layers.flatMap(({ layer, extent, walls: shown }) =>
+      same(shadowCasters(shown, structure, layer), shadowCasters(walls, structure, layer)) &&
+      same(
+        lightMapCover(structure, shown, layer, extent),
+        lightMapCover(structure, walls, layer, extent),
+      )
+        ? []
+        : [layer],
+    );
+  }
+
+  /**
+   * Rebuilds `layer`'s map alone: the new one is made before the old one is
+   * dropped, and the other layers keep theirs (#5047).
+   */
+  private rebuildLayer(layer: number): void {
+    const { lighting, structure } = this;
+    const at = this.layers.findIndex((map) => map.layer === layer);
+    const old = this.layers[at];
+    if (lighting === undefined || structure === undefined || old === undefined) {
+      return;
+    }
+    const started = performance.now();
+    this.layers[at] = this.buildLayer(lighting, structure, layer);
+    this.dropLayer(old);
+    if (stageShadows(this.stage)) {
+      this.budget.record(performance.now() - started);
+    }
   }
 
   /** Whether the lights shown flicker: bodies are lit the same way as the maps. */
@@ -961,16 +988,11 @@ export class LightingPass {
 
   /** Shows what of the maps the camera's `view` meets; redraws what flickers in it, when due. */
   public update(nowMs: number, view: Box): void {
-    const steadied = this.steadying.shift();
-    if (steadied !== undefined) {
-      // All of it, not what is in view: no light stays frozen mid-flicker.
-      this.paint(steadied, steadied.flickerRegions, (light) => light.intensity);
-    }
     for (const map of this.layers) {
       for (const { image, box } of map.images) {
         image.setVisible(boxInView(box, map.extent, map.lift, view));
       }
-      if (this.flickers && flickerRedrawDue(map.flickering, map.drawnAt, nowMs)) {
+      if (flickerRedrawDue(map.flickering, map.drawnAt, nowMs)) {
         const started = performance.now();
         this.drawFlicker(map, nowMs, regionsInView(map.flickerRegions, map.extent, map.lift, view));
         this.budget.record(performance.now() - started);
@@ -985,26 +1007,30 @@ export class LightingPass {
 
   private drop(): void {
     this.generation += 1;
-    this.steadying = [];
-    const textures = this.scene.textures;
     for (const map of this.layers) {
-      for (const { image } of map.images) {
-        image.destroy();
-      }
-      map.flat.destroy();
-      for (const key of [
-        map.baseKey,
-        map.shownKey,
-        map.outsideKey,
-        map.glowKey,
-        ...map.shadowed.values(),
-      ]) {
-        if (key !== undefined && textures.exists(key)) {
-          textures.remove(key);
-        }
-      }
+      this.dropLayer(map);
     }
     this.layers = [];
+    this.dirty = [];
+  }
+
+  private dropLayer(map: LayerMap): void {
+    const textures = this.scene.textures;
+    for (const { image } of map.images) {
+      image.destroy();
+    }
+    map.flat.destroy();
+    for (const key of [
+      map.baseKey,
+      map.shownKey,
+      map.outsideKey,
+      map.glowKey,
+      ...map.shadowed.values(),
+    ]) {
+      if (key !== undefined && textures.exists(key)) {
+        textures.remove(key);
+      }
+    }
   }
 
   private build(): void {
@@ -1224,6 +1250,7 @@ export class LightingPass {
       flickering,
       flickerRegions: flickerRegions(flickering, extent),
       shadowed,
+      walls: this.walls,
       drawnAt: Number.NEGATIVE_INFINITY,
     };
     this.drawFlicker(map, 0);
@@ -1398,20 +1425,6 @@ export class LightingPass {
       { box: { ...map.extent, x: 0, y: 0 }, lights: map.flickering },
     ],
   ): void {
-    this.paint(
-      map,
-      regions,
-      (light) => light.intensity * flickerAt(light.id, light.flicker, nowMs),
-    );
-    map.drawnAt = nowMs;
-  }
-
-  /** `regions` of the steady map, each of their lights at `intensityOf` it. */
-  private paint(
-    map: LayerMap,
-    regions: readonly FlickerRegion[],
-    intensityOf: (light: LightsOf) => number,
-  ): void {
     const centre = ({ x, y, width, height }: LightMapBox): Vec2 => ({
       x: x + width / 2,
       y: y + height / 2,
@@ -1434,7 +1447,7 @@ export class LightingPass {
           map.shown,
           map.extent,
           light,
-          intensityOf(light),
+          light.intensity * flickerAt(light.id, light.flicker, nowMs),
           map.shadowed.get(light.id),
         );
       }
@@ -1460,6 +1473,7 @@ export class LightingPass {
       clearRim(map.shown);
     }
     map.shown.render();
+    map.drawnAt = nowMs;
   }
 
   /** The frame of texture `key` that is the box given, made the first time it is asked for. */

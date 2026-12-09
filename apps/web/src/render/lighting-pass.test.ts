@@ -1,10 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { pointInPolygon, type Uphill, type Vec2 } from "@vibewars/game-core";
 import { ELEVATION_STEP, type MapLighting } from "@vibewars/game-maps/schema";
 
 import { arenaPalette } from "./arena-palette.js";
-import type { MapStructure } from "./arena-snapshot.js";
+import type { MapStructure, RenderableWall } from "./arena-snapshot.js";
 import type Phaser from "phaser";
 
 import {
@@ -635,11 +635,17 @@ describe("LightingPass", () => {
   function fakeScene() {
     const destroyed = new Set<object>();
     const drawn: { colour: number; alive: boolean }[] = [];
-    const images: { key: string; alpha: number; blendMode: number; visible: boolean }[] = [];
+    const images: {
+      key: string;
+      alpha: number;
+      blendMode: number;
+      visible: boolean;
+      alive: boolean;
+    }[] = [];
     const flats: { colour: number; blendMode: number; rects: number }[] = [];
-    // Each light map made, by size, with its erases and clears in order,
-    // and the alpha of each light stamped on it.
-    const textures: { width: number; height: number; ops: string[]; lights: number[] }[] = [];
+    // Each light map made, by size, with its erases and clears in order.
+    const textures: { key: string; width: number; height: number; ops: string[] }[] = [];
+    // Each texture key removed, in order.
     const removed: string[] = [];
     const graphics = () => {
       const painter = {
@@ -665,21 +671,15 @@ describe("LightingPass", () => {
       };
       return painter;
     };
-    const texture = (width: number, height: number) => {
+    const texture = (key: string, width: number, height: number) => {
       const queued: ReturnType<typeof graphics>[] = [];
       const ops: string[] = [];
-      const lights: number[] = [];
-      textures.push({ width, height, ops, lights });
+      textures.push({ key, width, height, ops });
       const self = {
         width,
         height,
         fill: () => self,
-        stamp(_key: string, _frame: unknown, _x: number, _y: number, config?: { alpha?: number }) {
-          if (config?.alpha !== undefined) {
-            lights.push(config.alpha);
-          }
-          return self;
-        },
+        stamp: () => self,
         erase() {
           ops.push("erase");
           return self;
@@ -708,7 +708,8 @@ describe("LightingPass", () => {
       textures: {
         exists: () => true,
         remove: (key: string) => removed.push(key),
-        addDynamicTexture: (_key: string, width: number, height: number) => texture(width, height),
+        addDynamicTexture: (key: string, width: number, height: number) =>
+          texture(key, width, height),
         // A raised or sunk layer's mask is a canvas: drawn on, never read here.
         createCanvas: () => ({
           context: new Proxy({}, { get: () => () => undefined, set: () => true }),
@@ -730,6 +731,7 @@ describe("LightingPass", () => {
             alpha: 1,
             blendMode: -1,
             visible: true,
+            alive: true,
             setOrigin: () => image,
             setVisible(visible: boolean) {
               image.visible = visible;
@@ -745,7 +747,9 @@ describe("LightingPass", () => {
               image.alpha = alpha;
               return image;
             },
-            destroy: () => undefined,
+            destroy() {
+              image.alive = false;
+            },
           };
           images.push(image);
           return image;
@@ -867,111 +871,91 @@ describe("LightingPass", () => {
     expect(images.every(({ visible }) => visible)).toBe(true);
   });
 
-  describe("flicker given up (#5047)", () => {
-    const TWO: MapStructure = { ...STRUCTURE, layerCount: 2 };
-    const LIT: MapLighting = {
-      ...SUNLIT,
-      lights: [
-        { ...light("torch", 0, 0.5), intensity: 0.8 },
-        { ...light("brazier", 1, 0.5), intensity: 0.7 },
+  describe("a change of walls alone (#5047)", () => {
+    // A ground and a platform over it, at the arena's west, off the walls' way.
+    const TWO: MapStructure = {
+      ...STRUCTURE,
+      layerCount: 2,
+      decks: [
+        {
+          layer: 1,
+          footprint: { kind: "rect", x: 20, y: 20, width: 160, height: 160 },
+          look: "platform",
+          switched: null,
+        },
       ],
     };
-    const VIEW = { left: 0, top: 0, right: 400, bottom: 400 };
-    const stamped = (textures: { lights: number[] }[]): number[] =>
-      textures.flatMap(({ lights }) => lights.splice(0));
-    /**
-     * A pass shown `LIT`, one frame at a time as the scene does, its
-     * flicker redraws timed over budget until it gives flicker up; then
-     * the lights each frame after that stamped.
-     */
-    const givenUp = () => {
-      let clock = 0;
-      const timed = vi
-        .spyOn(performance, "now")
-        .mockImplementation(() => (clock += LIGHTING_BUDGET_MS + 1));
+    const ON_DECK = { kind: "rect", x: 40, y: 40, width: 10, height: 10, layer: 1 } as const;
+    const ON_GROUND = { kind: "rect", x: 300, y: 300, width: 20, height: 20, layer: 0 } as const;
+    /** A pass shown `TWO` with `walls`, and what it made of it. */
+    const shown = (walls: readonly RenderableWall[]) => {
       const fake = fakeScene();
       const pass = new LightingPass(fake.scene);
-      const walls: [] = [];
-      let now = 0;
-      const frame = (): number[] => {
-        now += FLICKER_INTERVAL_MS;
-        pass.show(LIT, TWO, walls, 400, 400, false);
-        pass.update(now, VIEW);
-        return stamped(fake.textures);
-      };
-      frame();
-      const made = fake.textures.length;
-      for (let frames = 0; pass.flickers && frames < OVER_BUDGET_LIMIT * 2; frames += 1) {
-        frame();
-      }
-      timed.mockRestore();
-      return { ...fake, pass, frame, made };
-    };
-
-    it("repaints each layer's flicker once, steady, one a frame, and makes or drops no texture", () => {
-      const { pass, frame, textures, removed, made } = givenUp();
-      expect(pass.flickers).toBe(false);
-      // The frame it was given up in repainted the first layer.
-      expect(frame()).toEqual([0.7]);
-      for (let frames = 0; frames < 10; frames += 1) {
-        expect(frame()).toEqual([]);
-      }
-      expect(textures).toHaveLength(made);
-      expect(removed).toEqual([]);
-    });
-
-    it("repaints the first layer, steady, in the frame flicker is given up", () => {
-      let clock = 0;
-      const timed = vi
-        .spyOn(performance, "now")
-        .mockImplementation(() => (clock += LIGHTING_BUDGET_MS + 1));
-      const { scene, textures } = fakeScene();
-      const pass = new LightingPass(scene);
-      const walls: [] = [];
-      let last: number[] = [];
-      for (let frame = 1; pass.flickers && frame < OVER_BUDGET_LIMIT * 2; frame += 1) {
-        pass.show(LIT, TWO, walls, 400, 400, false);
-        pass.update(frame * FLICKER_INTERVAL_MS, VIEW);
-        last = stamped(textures);
-      }
-      timed.mockRestore();
-      expect(last).toEqual([0.8]);
-    });
-
-    it("still rebuilds on any other change, as a step down to no shadows", () => {
-      const { pass, textures, removed } = givenUp();
-      let clock = 0;
-      const timed = vi
-        .spyOn(performance, "now")
-        .mockImplementation(() => (clock += LIGHTING_BUDGET_MS + 1));
-      for (let rebuild = 0; rebuild < OVER_BUDGET_LIMIT; rebuild += 1) {
-        // A new walls list each time: a rebuild, timed slow.
-        pass.show(LIT, TWO, [], 400, 400, false);
-      }
-      timed.mockRestore();
-      expect(pass.shadows).toBe(false);
-      const made = textures.length;
-      const dropped = removed.length;
-      pass.show(LIT, TWO, [], 400, 400, false);
-      expect(textures.length).toBeGreaterThan(made);
-      expect(removed.length).toBeGreaterThan(dropped);
-    });
-
-    it("says what caused a rebuild after the first build, and nothing for the first", () => {
+      pass.show(SUNLIT, TWO, walls, 400, 400, false);
       const info = vi.spyOn(console, "info").mockImplementation(() => undefined);
-      const pass = new LightingPass(fakeScene().scene);
-      const walls: [] = [];
-      pass.show(LIT, TWO, walls, 400, 400, false);
-      pass.show(LIT, TWO, walls, 400, 400, false);
+      return { ...fake, pass, info, made: fake.textures.map(({ key }) => key) };
+    };
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("rebuilds only the layer whose walls changed: its maps replaced, the other's kept", () => {
+      const { pass, textures, removed, images, info, made } = shown([]);
+      // Each layer's keys share its build's prefix: the ground's first, then the platform's.
+      const prefix = (key: string | undefined) => key?.replace(/[^-]+$/, "") ?? "?";
+      const [ground, platform] = [prefix(made[0]), prefix(made[2])];
+      expect(ground).not.toBe(platform);
+      pass.show(SUNLIT, TWO, [ON_DECK], 400, 400, false);
+      expect(info.mock.calls).toEqual([["[lighting] rebuild: walls, layers 1"]]);
+      const fresh = textures.slice(made.length).map(({ key }) => prefix(key));
+      expect(fresh).toHaveLength(2);
+      expect(fresh.every((key) => key !== ground && key !== platform)).toBe(true);
+      expect(removed).toEqual(expect.arrayContaining(made.slice(2)));
+      expect(removed.every((key) => key.startsWith(platform))).toBe(true);
+      const of = (start: string) => images.filter(({ key }) => key.startsWith(start));
+      expect(of(ground).length).toBeGreaterThan(0);
+      expect(of(ground).every(({ alive }) => alive)).toBe(true);
+      expect(of(platform).every(({ alive }) => !alive)).toBe(true);
+    });
+
+    it("rebuilds two changed layers in two frames, one each, then nothing", () => {
+      const { pass, textures, made } = shown([]);
+      const walls = [ON_GROUND, ON_DECK];
+      pass.show(SUNLIT, TWO, walls, 400, 400, false);
+      expect(textures.length - made.length).toBe(2);
+      pass.show(SUNLIT, TWO, walls, 400, 400, false);
+      expect(textures.length - made.length).toBe(4);
+      pass.show(SUNLIT, TWO, walls, 400, 400, false);
+      expect(textures.length - made.length).toBe(4);
+    });
+
+    it("rebuilds nothing for walls the same as those shown", () => {
+      const { pass, textures, removed, info, made } = shown([ON_DECK]);
+      pass.show(SUNLIT, TWO, [{ ...ON_DECK }], 400, 400, false);
+      pass.show(SUNLIT, TWO, [{ ...ON_DECK }], 400, 400, false);
+      expect(textures).toHaveLength(made.length);
+      expect(removed).toEqual([]);
       expect(info).not.toHaveBeenCalled();
-      const moved: [] = [];
-      pass.show({ ...LIT }, TWO, moved, 400, 400, false);
-      pass.show(LIT, TWO, moved, 800, 400, false);
-      expect(info.mock.calls).toEqual([
-        ["[lighting] rebuild: lighting, walls"],
-        ["[lighting] rebuild: lighting, size"],
-      ]);
-      info.mockRestore();
+    });
+
+    it("rebuilds the ground, not the platform, for a pillar under the platform", () => {
+      const { pass, info } = shown([]);
+      const pillar = { kind: "rect", x: 90, y: 90, width: 20, height: 20, layer: 0 } as const;
+      pass.show(SUNLIT, TWO, [pillar], 400, 400, false);
+      expect(info.mock.calls).toEqual([["[lighting] rebuild: walls, layers 0"]]);
+    });
+
+    it("still rebuilds whole on any other change, and drops a layer left to rebuild", () => {
+      const { pass, textures, info, made } = shown([]);
+      const walls = [ON_GROUND, ON_DECK];
+      pass.show(SUNLIT, TWO, walls, 400, 400, false);
+      const lit = { ...SUNLIT };
+      pass.show(lit, TWO, walls, 400, 400, false);
+      expect(info.mock.calls.at(-1)).toEqual(["[lighting] rebuild: lighting"]);
+      // One layer of the walls' change, then both of the rebuild.
+      expect(textures.length - made.length).toBe(6);
+      pass.show(lit, TWO, walls, 400, 400, false);
+      expect(textures.length - made.length).toBe(6);
     });
   });
 
