@@ -135,8 +135,13 @@ export class LightingBudget {
   public record(milliseconds: number): void {
     this.over = milliseconds > LIGHTING_BUDGET_MS ? this.over + 1 : 0;
     if (this.over >= OVER_BUDGET_LIMIT) {
-      this.stage = degraded(this.stage);
+      const from = this.stage;
+      this.stage = degraded(from);
       this.over = 0;
+      if (this.stage !== from) {
+        // Once per step, in the field as on the bench (#5047).
+        console.info(`[lighting] stage ${from} -> ${this.stage}`);
+      }
     }
   }
 }
@@ -786,6 +791,8 @@ interface LayerMap {
   readonly flickerRegions: readonly FlickerRegion[];
   /** Each light whose shadows were cut from its own texture, by light id (#2988). */
   readonly shadowed: ReadonlyMap<string, string>;
+  /** The walls it was drawn with: a change of walls rebuilds it only when they differ for it (#5047). */
+  readonly walls: readonly RenderableWall[];
   drawnAt: number;
 }
 
@@ -797,6 +804,8 @@ export class LightingPass {
   private structure: MapStructure | undefined;
   private walls: readonly RenderableWall[] = [];
   private layers: LayerMap[] = [];
+  /** The layers a change of walls left to rebuild, one a frame (#5047). */
+  private dirty: number[] = [];
   private width = 0;
   private height = 0;
   private stage: LightingStage = "full";
@@ -830,8 +839,22 @@ export class LightingPass {
     height: number,
     reducedMotion: boolean,
   ): void {
-    if (this.take(lighting, structure, walls, width, height, reducedMotion)) {
-      this.build();
+    switch (this.take(lighting, structure, walls, width, height, reducedMotion)) {
+      case "build":
+        this.build();
+        return;
+      case "walls":
+        this.dirty = this.dirtyLayers(structure, walls);
+        if (this.dirty.length > 0) {
+          console.info(`[lighting] rebuild: walls, layers ${this.dirty.join(", ")}`);
+        }
+        break;
+      case "same":
+        break;
+    }
+    const layer = this.dirty.shift();
+    if (layer !== undefined) {
+      this.rebuildLayer(layer);
     }
   }
 
@@ -850,12 +873,16 @@ export class LightingPass {
     reducedMotion: boolean,
     schedule: Schedule,
   ): Promise<void> {
-    return this.take(lighting, structure, walls, width, height, reducedMotion)
-      ? this.buildInSteps(schedule)
-      : Promise.resolve();
+    return this.take(lighting, structure, walls, width, height, reducedMotion) === "same"
+      ? Promise.resolve()
+      : this.buildInSteps(schedule);
   }
 
-  /** Takes what is to be shown; whether it differs from what was. */
+  /**
+   * Takes what is to be shown; how it differs from what was. A change of
+   * walls alone, a gate opening or a breakable falling, rebuilds only the
+   * layers it changes (#5047): rebuilt whole, a slow machine froze ~800 ms.
+   */
   private take(
     lighting: MapLighting | undefined,
     structure: MapStructure,
@@ -863,17 +890,31 @@ export class LightingPass {
     width: number,
     height: number,
     reducedMotion: boolean,
-  ): boolean {
+  ): "same" | "walls" | "build" {
     const stage = shownStage(this.budget.stage, reducedMotion);
-    if (
+    const kept =
       lighting === this.lighting &&
       structure === this.structure &&
-      walls === this.walls &&
       width === this.width &&
       height === this.height &&
-      stage === this.stage
-    ) {
-      return false;
+      stage === this.stage;
+    if (kept && walls === this.walls) {
+      return "same";
+    }
+    if (kept && lighting !== undefined && this.layers.length === structure.layerCount) {
+      this.walls = walls;
+      return "walls";
+    }
+    if (this.layers.length > 0) {
+      // A rebuild mid-match is a hitch on a slow machine (#5047): say what caused it.
+      const changed = [
+        lighting !== this.lighting && "lighting",
+        structure !== this.structure && "structure",
+        walls !== this.walls && "walls",
+        (width !== this.width || height !== this.height) && "size",
+        stage !== this.stage && `stage ${this.stage} -> ${stage}`,
+      ].filter((reason) => reason !== false);
+      console.info(`[lighting] rebuild: ${changed.join(", ")}`);
     }
     this.lighting = lighting;
     this.structure = structure;
@@ -881,7 +922,45 @@ export class LightingPass {
     this.width = width;
     this.height = height;
     this.stage = stage;
-    return true;
+    return "build";
+  }
+
+  /**
+   * The layers whose map `walls` would draw otherwise than the one shown:
+   * their shadow casters or their cover differ, by value (#5047). A deck's
+   * cover reads the walls of the layers round it, so a layer's own walls
+   * alone are not enough.
+   */
+  private dirtyLayers(structure: MapStructure, walls: readonly RenderableWall[]): number[] {
+    const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+    return this.layers.flatMap(({ layer, extent, walls: shown }) =>
+      same(shadowCasters(shown, structure, layer), shadowCasters(walls, structure, layer)) &&
+      same(
+        lightMapCover(structure, shown, layer, extent),
+        lightMapCover(structure, walls, layer, extent),
+      )
+        ? []
+        : [layer],
+    );
+  }
+
+  /**
+   * Rebuilds `layer`'s map alone: the new one is made before the old one is
+   * dropped, and the other layers keep theirs (#5047).
+   */
+  private rebuildLayer(layer: number): void {
+    const { lighting, structure } = this;
+    const at = this.layers.findIndex((map) => map.layer === layer);
+    const old = this.layers[at];
+    if (lighting === undefined || structure === undefined || old === undefined) {
+      return;
+    }
+    const started = performance.now();
+    this.layers[at] = this.buildLayer(lighting, structure, layer);
+    this.dropLayer(old);
+    if (stageShadows(this.stage)) {
+      this.budget.record(performance.now() - started);
+    }
   }
 
   /** Whether the lights shown flicker: bodies are lit the same way as the maps. */
@@ -928,25 +1007,30 @@ export class LightingPass {
 
   private drop(): void {
     this.generation += 1;
-    const textures = this.scene.textures;
     for (const map of this.layers) {
-      for (const { image } of map.images) {
-        image.destroy();
-      }
-      map.flat.destroy();
-      for (const key of [
-        map.baseKey,
-        map.shownKey,
-        map.outsideKey,
-        map.glowKey,
-        ...map.shadowed.values(),
-      ]) {
-        if (key !== undefined && textures.exists(key)) {
-          textures.remove(key);
-        }
-      }
+      this.dropLayer(map);
     }
     this.layers = [];
+    this.dirty = [];
+  }
+
+  private dropLayer(map: LayerMap): void {
+    const textures = this.scene.textures;
+    for (const { image } of map.images) {
+      image.destroy();
+    }
+    map.flat.destroy();
+    for (const key of [
+      map.baseKey,
+      map.shownKey,
+      map.outsideKey,
+      map.glowKey,
+      ...map.shadowed.values(),
+    ]) {
+      if (key !== undefined && textures.exists(key)) {
+        textures.remove(key);
+      }
+    }
   }
 
   private build(): void {
@@ -1166,6 +1250,7 @@ export class LightingPass {
       flickering,
       flickerRegions: flickerRegions(flickering, extent),
       shadowed,
+      walls: this.walls,
       drawnAt: Number.NEGATIVE_INFINITY,
     };
     this.drawFlicker(map, 0);
