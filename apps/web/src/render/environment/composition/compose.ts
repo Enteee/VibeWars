@@ -35,10 +35,10 @@ import { stairs } from "../components/elevation.js";
 import { groundPatches, pitRim } from "../components/ground.js";
 import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS } from "../materials/library.js";
-import { DECOR_COMPONENTS } from "../components/nature.js";
+import { DECOR_COMPONENTS, GROWTH_FACES } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
-import type { EnvironmentScene } from "./map-interpretation.js";
+import type { DeckPlatform, DecorPlacement, EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
 import { scattering, scatteringCell } from "./scatter.js";
 import { composeRandom } from "./seed.js";
@@ -118,6 +118,18 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
       return step.value;
     }
   }
+}
+
+/** How near a prop stands to a deck's foot edge to be at that deck's foot. */
+const AT_FOOT = 8;
+
+/** The deck above `prop`'s layer at whose foot edge `prop` stands, if any. */
+function deckFootAt(scene: EnvironmentScene, prop: DecorPlacement): DeckPlatform | undefined {
+  return scene.decks.find(
+    (deck) =>
+      deck.layer > prop.layer &&
+      deck.edges.some((edge) => distanceToOutline(prop.at, [edge.from, edge.to]) <= AT_FOOT),
+  );
 }
 
 /**
@@ -287,17 +299,23 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     }
     const list =
       prop.layer === ground ? floorOf(ground) : (deckTops.get(prop.layer) ?? floorOf(prop.layer));
-    // Growth on a wall draws up the wall's seen face: into its layer's wall plane (#5051).
+    // Growth draws up the face it stands at, into that face's plane: a deck's
+    // side plane at a deck's foot, else its layer's wall plane (#5051).
+    const climbs = component.layers.includes("side");
+    const deck = climbs ? deckFootAt(scene, prop) : undefined;
     const built: Built = {
       ...nothingBuilt(),
       floor: list,
-      side: component.layers.includes("side") ? wallsOf(prop.layer) : [],
+      side: climbs ? (deck === undefined ? wallsOf(prop.layer) : sideOf(deck.layer)) : [],
     };
+    const asked = climbs
+      ? { ...prop, variant: GROWTH_FACES.indexOf(deck === undefined ? "wall" : "deck") }
+      : prop;
     place(
       built,
       component,
       scene.biome,
-      within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
+      within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, asked),
       composeRandom(scene, `decor:${prop.id}`),
       scene.light,
     );

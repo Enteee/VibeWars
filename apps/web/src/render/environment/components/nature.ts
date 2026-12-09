@@ -18,7 +18,7 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
-import type { Biome } from "@vibewars/game-maps/schema";
+import { ELEVATION_STEP, type Biome } from "@vibewars/game-maps/schema";
 import {
   defineComponent,
   floorDetail,
@@ -519,9 +519,10 @@ export const reedsProp = prop("reed", REED, (out, at, random, light) => {
 });
 
 // Long Hall's wall growth (#5051): moss running down a wall's face and
-// vines creeping up it. The map puts both at the wall's foot on the floor;
-// they draw up the seen face, WALL_HEIGHT above the foot, in the wall
-// plane, and what spills off the face lands on the floor.
+// vines creeping up it. The map puts both at a foot on the floor: a wall's,
+// WALL_HEIGHT tall, or a deck's, ELEVATION_STEP tall, which the variant
+// says. They draw up the seen face in that face's plane, and what spills
+// off the face lands on the floor.
 
 /**
  * A moss run: the damp's streak down the face from the wall's top, narrow
@@ -529,8 +530,8 @@ export const reedsProp = prop("reed", REED, (out, at, random, light) => {
  * it, bigger lower down where the damp collects, the lowest lit; and a
  * patch of it spilling onto the floor at the foot.
  */
-function mossRun(built: Built, random: Random, light: EnvLight): void {
-  const top = -WALL_HEIGHT;
+function mossRun(built: Built, height: number, random: Random, light: EnvLight): void {
+  const top = -height;
   const streak = polygonPath([
     { x: -3, y: top },
     { x: 3, y: top },
@@ -561,30 +562,33 @@ function mossRun(built: Built, random: Random, light: EnvLight): void {
  * the face's height and one shorter, leaning apart, with their alternate
  * leaves (`vine`); dark ground cover at their root on the floor.
  */
-function creepingVines(built: Built, random: Random, light: EnvLight): void {
+function creepingVines(built: Built, height: number, random: Random, light: EnvLight): void {
   put(built.floor, fill(blobPath({ x: 0, y: 1 }, 6, 3, random, 7, 0.4), SHARED.plantDark, 0.6));
-  vine(built.side, { x: -3, y: -1 }, -Math.PI / 2 - 0.25, WALL_HEIGHT - 6, random, light);
-  vine(built.side, { x: 4, y: -1 }, -Math.PI / 2 + 0.3, WALL_HEIGHT * 0.55, random, light);
+  vine(built.side, { x: -3, y: -1 }, -Math.PI / 2 - 0.25, height - 6, random, light);
+  vine(built.side, { x: 4, y: -1 }, -Math.PI / 2 + 0.3, height * 0.55, random, light);
 }
 
-/** Growth on a wall's face: drawn into the wall plane, its spill onto the floor. */
+/** The faces growth climbs, and how tall each is: the composition picks one by where the prop stands. */
+export const GROWTH_FACES = ["wall", "deck"] as const;
+
+/** Growth on a face: drawn into the face's plane, its spill onto the floor. */
 const wallGrowth = (
   id: string,
   width: number,
-  draw: (built: Built, random: Random, light: EnvLight) => void,
+  draw: (built: Built, height: number, random: Random, light: EnvLight) => void,
 ): Component<Biome> =>
   defineComponent<Biome>({
     id,
     category: "nature",
     material: null,
     origin: { x: 0, y: 0 },
-    dimensions: { width, height: WALL_HEIGHT },
-    variants: ["a"],
+    dimensions: { width, height: ELEVATION_STEP },
+    variants: GROWTH_FACES,
     rotation: UPRIGHT,
     scale: { min: 0.5, max: 1.5 },
     layers: ["floor", "side"],
-    build: (built, _biome, _variant, random, light) => {
-      draw(built, random, light);
+    build: (built, _biome, variant, random, light) => {
+      draw(built, variant === "deck" ? ELEVATION_STEP : WALL_HEIGHT, random, light);
     },
   });
 
