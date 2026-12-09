@@ -41,6 +41,7 @@ export type RenderItem =
   | { readonly kind: "outside" }
   | { readonly kind: "ground-grain"; readonly part: GrainPart }
   | { readonly kind: "pit" }
+  | { readonly kind: "pit-mouth" }
   | { readonly kind: "paving"; readonly layer: number }
   | { readonly kind: "water"; readonly layer: number; readonly part: WaterPart }
   | { readonly kind: "zone"; readonly layer: number; readonly part: ZonePart }
@@ -71,6 +72,7 @@ export type RenderItem =
   | { readonly kind: "side-face"; readonly deckLayer: number }
   | { readonly kind: "tunnel-cover"; readonly deckLayer: number }
   | { readonly kind: "tunnel-grain"; readonly deckLayer: number }
+  | { readonly kind: "tunnel-vignette"; readonly deckLayer: number }
   | { readonly kind: "lip-grain"; readonly deckLayer: number; readonly part: LipGrainPart }
   | { readonly kind: "tunnel-seam"; readonly deckLayer: number }
   | { readonly kind: "deck-texture"; readonly deckLayer: number }
@@ -94,6 +96,11 @@ const OUTSIDE = -3;
  * water, wards and bodies in it, and under the ground's lip in front of it.
  */
 const PIT = -1.8;
+/**
+ * A tunnel's mouth in a pit, its jambs and the shadow it casts (#4814):
+ * over the pit's floor and the ramp down it, under the pit's water.
+ */
+const PIT_MOUTH = -1.75;
 /**
  * The ground's floor in its material (#4309), its dressing over that
  * (#3484), both kept inside the ground's outline by a stencil, its edge
@@ -260,6 +267,11 @@ const TUNNEL_COVER = 4.9;
 /** The grain on the ground over a tunnel (#3484): over its cover, faded with it, under the deck. */
 const TUNNEL_GRAIN = 4.92;
 /**
+ * The vignette over the ground over a tunnel (#4814): the ground's own is
+ * under its cover, so it darkens it again, over its grain, faded with it.
+ */
+const TUNNEL_VIGNETTE = 4.94;
+/**
  * The baked stone of a stone deck's top (#4310): its stencil and tiled
  * sprite, over the ground and tunnel under it, under the deck's outline
  * and art, which draw on it.
@@ -296,6 +308,8 @@ export function renderOrder(item: RenderItem): number {
       return GROUND_GRAIN[item.part];
     case "pit":
       return PIT;
+    case "pit-mouth":
+      return PIT_MOUTH;
     case "paving":
       return item.layer === 0 ? GROUND_PAVING : (item.layer - 1) * LAYER_STACK + DECK_PAVING;
     case "water":
@@ -352,6 +366,8 @@ export function renderOrder(item: RenderItem): number {
       return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_COVER;
     case "tunnel-grain":
       return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_GRAIN;
+    case "tunnel-vignette":
+      return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_VIGNETTE;
     case "lip-grain":
       return (item.deckLayer - 1) * LAYER_STACK + LIP_GRAIN[item.part];
     case "tunnel-seam":

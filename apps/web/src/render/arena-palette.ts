@@ -186,6 +186,18 @@ export function tunnelMouth(palette: ArenaPalette): number {
   return shade(palette.floor ?? ARENA_BACKGROUND, TUNNEL_MOUTH_SHADE);
 }
 
+/** How much darker than the floor each step of a tunnel's mouth is, from the pit's floor to its wall (#4814). */
+const TUNNEL_MOUTH_STEPS = [0.24, 0.45, 0.64, 0.78, 0.89] as const;
+
+/**
+ * A tunnel's mouth in a pit, step by step from the pit's floor to its wall
+ * (#4814): the floor's tone ever darker, so it reads as an opening into
+ * the rock, black-grey and never the blue of deep water.
+ */
+export function tunnelMouthSteps(palette: ArenaPalette): readonly number[] {
+  return TUNNEL_MOUTH_STEPS.map((share) => shade(palette.floor ?? ARENA_BACKGROUND, share));
+}
+
 /**
  * How a depth of water looks (#2984, #4058): line widths are CSS px. Deep
  * water sits a pit wall below the floor behind a stone lip, in the

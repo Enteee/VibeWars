@@ -23,6 +23,8 @@ import {
   pitFloor,
   pitWall,
   shade,
+  tunnelMouth,
+  tunnelMouthSteps,
   ungradedMaterials,
   WALL_STROKE,
 } from "./arena-palette.js";
@@ -162,6 +164,20 @@ describe("BIOME", () => {
       expect(pitFloor(palette)).toBe(shade(floor, PIT_FLOOR_SHADE));
       expect(luma(pitFloor(palette))).toBeGreaterThanOrEqual(0.6 * luma(floor));
       expect(luma(pitFloor(palette))).toBeLessThanOrEqual(0.85 * luma(floor));
+    }
+  });
+
+  it("darkens a tunnel's mouth step by step into the rock, past its old flat fill (#4814)", () => {
+    const luma = (colour: number): number =>
+      0.2126 * (colour >> 16) + 0.7152 * ((colour >> 8) & 0xff) + 0.0722 * (colour & 0xff);
+    for (const biome of BIOMES) {
+      const { palette } = BIOME[biome];
+      const steps = tunnelMouthSteps(palette).map(luma);
+      expect(steps).toHaveLength(5);
+      steps.slice(1).forEach((step, at) => {
+        expect(step).toBeLessThan(steps[at] ?? 0);
+      });
+      expect(steps.at(-1)).toBeLessThan(luma(tunnelMouth(palette)));
     }
   });
 
