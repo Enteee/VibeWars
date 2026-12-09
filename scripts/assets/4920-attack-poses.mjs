@@ -36,11 +36,15 @@ const { characterTones } =
   /** @type {typeof import("../../apps/web/src/render/character/atlas.ts")} */ (
     await import("../../apps/web/src/render/character/atlas.ts")
   );
-const { DERVISH, DERVISH_VIEWS } =
+const { RIG_VIEWS } =
+  /** @type {typeof import("../../apps/web/src/render/character/components/rig.ts")} */ (
+    await import("../../apps/web/src/render/character/components/rig.ts")
+  );
+const { DERVISH } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/dervish.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/dervish.ts")
   );
-const { WARRIOR, WARRIOR_VIEWS } =
+const { WARRIOR } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/warrior.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/warrior.ts")
   );
@@ -61,8 +65,8 @@ const { values } = parseArgs({
 });
 /** The definitions the sheet can draw, by id, and their drawn views. */
 const CHARACTERS = {
-  dervish: { definition: DERVISH, views: DERVISH_VIEWS },
-  warrior: { definition: WARRIOR, views: WARRIOR_VIEWS },
+  dervish: { definition: DERVISH, views: RIG_VIEWS },
+  warrior: { definition: WARRIOR, views: RIG_VIEWS },
 };
 if (!Object.hasOwn(CHARACTERS, values.character)) {
   throw new Error(

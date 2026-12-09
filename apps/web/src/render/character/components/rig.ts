@@ -5,12 +5,42 @@
  * what moves is theirs (a `Motion` per pose), how it moves is this.
  */
 import { project, type WorldPoint } from "../../camera.js";
+import { STACK_POSES } from "../../sprite-stack.js";
 import type { Point } from "../../vector/path.js";
 import { turned, type AnchorId, type AttachmentDefinition } from "../anchors.js";
 import type { GeometryShape, VectorGeometry } from "../definition.js";
 import type { Deformation, PoseTransform, Transform } from "../transform.js";
 import { minus, pitch, plus, roll } from "./joints.js";
 import { rear } from "./shapes.js";
+
+/** The headings a body is drawn at, front to rear: the stacker mirrors the left half. */
+export type RigViewId =
+  "h000" | "h022" | "h045" | "h067" | "h090" | "h112" | "h135" | "h157" | "h180";
+
+export const RIG_VIEWS: readonly RigViewId[] = [
+  "h000",
+  "h022",
+  "h045",
+  "h067",
+  "h090",
+  "h112",
+  "h135",
+  "h157",
+  "h180",
+];
+
+/** A view's heading, degrees: 0 faces the camera, 90 screen right, 180 away. */
+export function rigHeading(view: RigViewId): number {
+  return RIG_VIEWS.indexOf(view) * 22.5;
+}
+
+/**
+ * Every pose a body has (#4999): the stacker's eight by name, so a
+ * stacker pose is the pose it shows, then the knockdown's `lying` and
+ * the swing's `attack-a` (wind-up) and `attack-b` (strike) #4920 plays.
+ */
+export const RIG_POSES = [...STACK_POSES, "lying", "attack-a", "attack-b"] as const;
+export type RigPoseId = (typeof RIG_POSES)[number];
 
 /**
  * An arm's swing about its shoulder, degrees: forward, then out to its own
@@ -44,8 +74,8 @@ export function across(heading: number, front: number, side: number, back: numbe
     : side + ((back - side) * (heading - 90)) / 90;
 }
 
-/** A body's rig in its views `V`: see `rig`. */
-export interface Rig<V extends string> {
+/** A body's rig: see `rig`. */
+export interface Rig {
   /** The rest point of an anchor of the body. */
   readonly rest: (anchor: AnchorId) => WorldPoint;
   /** Whether `anchor` hangs from `root`, or is it. */
@@ -66,7 +96,7 @@ export interface Rig<V extends string> {
     side: readonly GeometryShape[],
   ) => VectorGeometry;
   /** A body point on screen in a view. */
-  readonly onScreen: (p: WorldPoint, view: V) => Point;
+  readonly onScreen: (p: WorldPoint, view: RigViewId) => Point;
   /**
    * The transform that carries the segment `from`–`to` at rest, as drawn
    * in `drawn`, onto where the pose put it, on screen in `view`: stretched
@@ -74,13 +104,15 @@ export interface Rig<V extends string> {
    * follows it, so a sleeve ends where the hand went.
    */
   readonly follow: (
-    drawn: V,
-    view: V,
+    drawn: RigViewId,
+    view: RigViewId,
     rested: readonly [WorldPoint, WorldPoint],
     posed: readonly [WorldPoint, WorldPoint],
   ) => { readonly scale: Point; readonly rotate: number };
   /** A per-direction pose transform for every view. */
-  readonly perView: (f: (view: V) => Omit<Transform, "mirror" | "directional">) => PoseTransform;
+  readonly perView: (
+    f: (view: RigViewId) => Omit<Transform, "mirror" | "directional">,
+  ) => PoseTransform;
   /** Where every anchor of the body is in a pose: the joints turned, children with them. */
   readonly posedBody: (m: JointMotion) => ReadonlyMap<AnchorId, WorldPoint>;
   /**
@@ -90,9 +122,9 @@ export interface Rig<V extends string> {
    * back, it would point into the screen in the front view and, squashed,
    * still stand head over feet there.
    */
-  readonly fallen: (p: WorldPoint, view: V) => WorldPoint;
+  readonly fallen: (p: WorldPoint, view: RigViewId) => WorldPoint;
   /** Where every anchor of the knocked-down body is in `view`. */
-  readonly lyingBody: (view: V) => ReadonlyMap<AnchorId, WorldPoint>;
+  readonly lyingBody: (view: RigViewId) => ReadonlyMap<AnchorId, WorldPoint>;
   /** The pose's own offset for each anchor: where it went, less what its parent carried it. */
   readonly offsets: (
     posed: ReadonlyMap<AnchorId, WorldPoint>,
@@ -104,24 +136,22 @@ export interface Rig<V extends string> {
    * they are.
    */
   readonly hemMoved: (
-    view: V,
+    view: RigViewId,
     by: WorldPoint,
     hemY: number,
   ) => { scale: Point; deform: Deformation };
 }
 
 /**
- * The rig of a body with `attachments`, drawn in `views` at `heading`
- * each, its lying body `lyingLift` off the ground: on its back, not in
- * it. `name` is for the error an unknown anchor throws.
+ * The rig of a body with `attachments`, its lying body `lyingLift` off
+ * the ground: on its back, not in it. `name` is for the error an
+ * unknown anchor throws.
  */
-export function rig<V extends string>(
+export function rig(
   name: string,
   attachments: readonly AttachmentDefinition[],
-  views: readonly V[],
-  heading: (view: V) => number,
   lyingLift: number,
-): Rig<V> {
+): Rig {
   const REST: ReadonlyMap<AnchorId, WorldPoint> = new Map(attachments.map((a) => [a.anchor, a.at]));
   const PARENT: ReadonlyMap<AnchorId, AnchorId | undefined> = new Map(
     attachments.map((a) => [a.anchor, a.parent]),
@@ -143,19 +173,19 @@ export function rig<V extends string>(
     back: readonly GeometryShape[],
   ): VectorGeometry =>
     Object.fromEntries(
-      views.map((view) => {
-        const h = heading(view);
+      RIG_VIEWS.map((view) => {
+        const h = rigHeading(view);
         return [view, h < 56 ? front : h < 124 ? side : back];
       }),
     );
-  const onScreen = (p: WorldPoint, view: V): Point => project(turned(p, heading(view)));
-  const fallen = (p: WorldPoint, view: V): WorldPoint => {
+  const onScreen = (p: WorldPoint, view: RigViewId): Point => project(turned(p, rigHeading(view)));
+  const fallen = (p: WorldPoint, view: RigViewId): WorldPoint => {
     const down = { x: p.x, y: -p.z, z: p.y + lyingLift };
     const waist = rest("waist");
     const pivot = { x: waist.x, y: -waist.z, z: 0 };
     // The head lies along the body's back, -y: turning the body by the
     // view's heading less a quarter turn carries the back to screen-left.
-    return plus(pivot, turned(minus(down, pivot), 90 - heading(view)));
+    return plus(pivot, turned(minus(down, pivot), 90 - rigHeading(view)));
   };
   return {
     rest,
@@ -175,7 +205,7 @@ export function rig<V extends string>(
       const deg = (((turn * 180) / Math.PI + 540) % 360) - 180;
       return { scale: { x: 1, y: k }, rotate: deg };
     },
-    perView: (f) => ({ directional: Object.fromEntries(views.map((view) => [view, f(view)])) }),
+    perView: (f) => ({ directional: Object.fromEntries(RIG_VIEWS.map((view) => [view, f(view)])) }),
     posedBody(m) {
       const at = new Map(REST);
       const move = (root: AnchorId, f: (p: WorldPoint) => WorldPoint): void => {

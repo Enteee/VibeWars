@@ -15,7 +15,8 @@ import {
   type CharacterPoseDefinition,
   type GeometryShape,
 } from "./definition.js";
-import { DERVISH_MEASURE, DERVISH, DERVISH_POSES, DERVISH_VIEWS } from "./definitions/dervish.js";
+import { RIG_POSES, RIG_VIEWS } from "./components/rig.js";
+import { DERVISH_MEASURE, DERVISH } from "./definitions/dervish.js";
 import { flatten } from "./revolve.js";
 import { inDirection, placePath } from "./transform.js";
 
@@ -187,8 +188,8 @@ describe("assemble", () => {
   });
 
   it("is deterministic: the same definition, view and pose give the same list", () => {
-    for (const view of DERVISH_VIEWS) {
-      for (const pose of DERVISH_POSES) {
+    for (const view of RIG_VIEWS) {
+      for (const pose of RIG_POSES) {
         expect(assemble(DERVISH, view, pose)).toEqual(assemble(DERVISH, view, pose));
       }
     }
@@ -207,7 +208,7 @@ describe("assemble", () => {
       id: "turban",
       slot: "hood",
       geometry: Object.fromEntries(
-        DERVISH_VIEWS.map((view) => [view, [wrap(1.8, 0.42), wrap(1.95, 0.38), wrap(2.1, 0.3)]]),
+        RIG_VIEWS.map((view) => [view, [wrap(1.8, 0.42), wrap(1.95, 0.38), wrap(2.1, 0.3)]]),
       ),
       material: hood?.material ?? "",
       anchor: "neck",
@@ -226,8 +227,8 @@ describe("assemble", () => {
         ),
       })),
     });
-    for (const view of DERVISH_VIEWS) {
-      for (const pose of DERVISH_POSES) {
+    for (const view of RIG_VIEWS) {
+      for (const pose of RIG_POSES) {
         const before = assemble(DERVISH, view, pose);
         const after = assemble(variant, view, pose);
         expect(after.filter((g) => g.id !== "turban")).toEqual(
@@ -395,7 +396,7 @@ describe("the Dervish's poses (#4999)", () => {
       "attack-a",
       "attack-b",
     ]);
-    expect(DERVISH_POSES).toEqual([...STACK_POSES, "lying", "attack-a", "attack-b"]);
+    expect(RIG_POSES).toEqual([...STACK_POSES, "lying", "attack-a", "attack-b"]);
   });
 
   it("moves parts, not drawings: only the cast's light shows in one pose alone", () => {
@@ -404,8 +405,8 @@ describe("the Dervish's poses (#4999)", () => {
   });
 
   it("holds the scythe's grip at the hand in every pose and direction", () => {
-    for (const id of DERVISH_POSES) {
-      for (const view of DERVISH_VIEWS) {
+    for (const id of RIG_POSES) {
+      for (const view of RIG_VIEWS) {
         const grip = onScreen(anchor(id, "weapon-grip", view), view);
         const hand = onScreen(anchor(id, "hand-r", view), view);
         expect(grip.x, `${id} ${view}`).toBeCloseTo(hand.x, 9);
@@ -419,8 +420,8 @@ describe("the Dervish's poses (#4999)", () => {
       ["arm-r", "shoulder-r", "hand-r"],
       ["arm-l", "shoulder-l", "hand-l"],
     ] as const) {
-      for (const id of DERVISH_POSES) {
-        for (const view of DERVISH_VIEWS) {
+      for (const id of RIG_POSES) {
+        for (const view of RIG_VIEWS) {
           // At rest, as the pose draws it.
           const drawn = pose(id).drawnAs ?? view;
           const pivot = onScreen(anchor("stand", shoulder, view), drawn);
@@ -457,7 +458,7 @@ describe("the Dervish's poses (#4999)", () => {
       JSON.stringify(assemble(DERVISH, view, id));
     // The stacker's figures are 14 px a radius in a match (`STACK_BAKE_RADIUS`).
     const pixel = 1 / 14;
-    for (const view of DERVISH_VIEWS) {
+    for (const view of RIG_VIEWS) {
       for (const id of ["pass-a", "pass-b", "breath-a", "breath-b"]) {
         expect(outline(view, id), `${id} ${view}`).not.toEqual(outline(view, "stand"));
       }
@@ -480,7 +481,7 @@ describe("the Dervish's poses (#4999)", () => {
   });
 
   it("swings the cape a different way in every cape state, and only the cape", () => {
-    for (const view of DERVISH_VIEWS) {
+    for (const view of RIG_VIEWS) {
       const hang = assemble(DERVISH, view, "contact-a");
       expect(assemble(DERVISH, view, "contact-a", "hang")).toEqual(hang);
       const capes = CAPE_STATES.map((state) => {
@@ -496,7 +497,7 @@ describe("the Dervish's poses (#4999)", () => {
   });
 
   it("is deterministic in every cape state", () => {
-    for (const view of DERVISH_VIEWS) {
+    for (const view of RIG_VIEWS) {
       for (const state of CAPE_STATES) {
         expect(assemble(DERVISH, view, "cast", state)).toEqual(
           assemble(DERVISH, view, "cast", state),
@@ -539,7 +540,7 @@ describe("the Dervish from behind (#5010)", () => {
   };
 
   it("hangs the hood's tail from behind and in profile only", () => {
-    for (const view of DERVISH_VIEWS) {
+    for (const view of RIG_VIEWS) {
       const ids = assemble(DERVISH, view, "stand").map((g) => g.id);
       const heading = DERVISH.directions.find((d) => d.id === view)?.heading ?? 0;
       expect(ids.includes("hood-tail"), view).toBe(heading >= 90);

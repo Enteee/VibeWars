@@ -20,12 +20,14 @@ const { LIGHT_AZIMUTH_DEG, assertClosed, groupsBounds } = geometry;
 const { MATERIALS } = await import("../../apps/web/src/render/character/materials/library.ts");
 const { pathBounds } = await import("../../apps/web/src/render/vector/path.ts");
 const { VIEW_SQUASH } = await import("../../apps/web/src/render/camera.ts");
-const { DERVISH, DERVISH_TONES, DERVISH_POSES, DERVISH_VIEWS } =
+const { RIG_POSES, RIG_VIEWS } =
+  await import("../../apps/web/src/render/character/components/rig.ts");
+const { DERVISH, DERVISH_TONES } =
   await import("../../apps/web/src/render/character/definitions/dervish.ts");
 const { assemble } = await import("../../apps/web/src/render/character/assemble.ts");
 /**
- * @param {import("../../apps/web/src/render/character/definitions/dervish.ts").DervishViewId} view
- * @param {import("../../apps/web/src/render/character/definitions/dervish.ts").DervishPoseId} pose
+ * @param {import("../../apps/web/src/render/character/components/rig.ts").RigViewId} view
+ * @param {import("../../apps/web/src/render/character/components/rig.ts").RigPoseId} pose
  */
 const pocGroups = (view, pose) => assemble(DERVISH, view, pose);
 
@@ -246,17 +248,17 @@ const foe = palette(TEAM.foe);
   /** @type {Cell[]} */
   const cells = [];
   for (const team of [ally, foe]) {
-    for (const view of DERVISH_VIEWS)
+    for (const view of RIG_VIEWS)
       cells.push({ groups: pocGroups(view, "stand"), tones: team, label: view });
   }
   files.push(
     sheet("views", cells, {
       px,
-      cols: DERVISH_VIEWS.length,
+      cols: RIG_VIEWS.length,
       cellW: 150,
       cellH: 230,
       background: "#1b1d22",
-      labels: [...DERVISH_VIEWS],
+      labels: [...RIG_VIEWS],
     }),
   );
 }
@@ -266,7 +268,7 @@ const foe = palette(TEAM.foe);
   const px = BAKE_PX * 2.4;
   /** @type {Cell[]} */
   const cells = [
-    ...DERVISH_POSES.map((p) => ({
+    ...RIG_POSES.map((p) => ({
       groups: pocGroups("h000", p),
       tones: ally,
       label: `front ${p}`,
@@ -283,7 +285,7 @@ const foe = palette(TEAM.foe);
   const px = BAKE_PX * 2.4;
   /** @type {Cell[]} */
   const cells = [
-    ...DERVISH_VIEWS.map((v) => ({
+    ...RIG_VIEWS.map((v) => ({
       groups: pocGroups(v, "stand"),
       tones: ally,
       mode: "silhouette",
@@ -304,7 +306,7 @@ const foe = palette(TEAM.foe);
   const cells = [];
   for (const floor of [FLOOR.light, FLOOR.dark]) {
     for (const team of [ally, foe]) {
-      for (const view of DERVISH_VIEWS) {
+      for (const view of RIG_VIEWS) {
         for (const pose of ["stand", "walk-a", "cast"])
           cells.push({ groups: pocGroups(view, pose), tones: team, floor });
       }
@@ -368,8 +370,8 @@ for (const file of files) {
 // --------------------------------------------------------------- numbers
 console.log("| View | Pose | Width px | Height px | Left | Right | Top | Fits 44×75 |");
 console.log("| --- | --- | --- | --- | --- | --- | --- | --- |");
-for (const view of DERVISH_VIEWS) {
-  for (const pose of DERVISH_POSES) {
+for (const view of RIG_VIEWS) {
+  for (const pose of RIG_POSES) {
     const b = groupsBounds(pocGroups(view, pose));
     const left = Math.floor(FRAME.w / 2 + b.minX * BAKE_PX);
     const right = Math.ceil(FRAME.w / 2 + b.maxX * BAKE_PX);

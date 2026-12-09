@@ -22,6 +22,7 @@ import { presetEmblem } from "./cape-shape.js";
 import type { VectorContext } from "./character/vector-render.js";
 import { unarmedCharacter } from "./character/atlas.js";
 import { DERVISH } from "./character/definitions/dervish.js";
+import { WARRIOR } from "./character/definitions/warrior.js";
 import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import {
   ATTACK_POSES,
@@ -973,6 +974,33 @@ describe("StackAtlas through a character definition (#4918)", () => {
       // The blade moves between the two.
       expect(windUp?.tip).not.toEqual(strike?.tip);
     }
+  });
+
+  it("bakes the Warrior's every frame and its cape row, its sword's swing with them (#5035)", () => {
+    const warrior: BodyStackLook = { ...FRIEND, primary: "warrior", armed: true };
+    const { atlas: made, surfaces } = live();
+    made.bake([warrior]);
+    const key = stackLookKey(warrior);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(warrior, bucket, "stand")).toMatchObject(WARRIOR.bounds);
+      expect(made.attackFrame(warrior, bucket, "attack-b")?.tip).toBeDefined();
+    }
+  });
+
+  it("bakes an unarmed Warrior with neither its sword nor its shield (#5035)", () => {
+    const baked = unarmedCharacter(WARRIOR);
+    expect(baked.components.some((c) => c.slot === "main-weapon")).toBe(false);
+    expect(baked.components.some((c) => c.slot === "off-hand")).toBe(false);
+    expect(WARRIOR.components.some((c) => c.slot === "off-hand")).toBe(true);
   });
 
   it("frames no swing for a look whose weapon is drawn apart (#4920)", () => {

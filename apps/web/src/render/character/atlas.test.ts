@@ -30,7 +30,8 @@ import {
   unarmedCharacter,
 } from "./atlas.js";
 import type { CharacterDefinition } from "./definition.js";
-import { DERVISH, DERVISH_VIEWS, dervishHeading } from "./definitions/dervish.js";
+import { RIG_VIEWS, rigHeading } from "./components/rig.js";
+import { DERVISH } from "./definitions/dervish.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -59,7 +60,7 @@ describe("characterView", () => {
       expect(other.direction).toBe(one.direction);
       if (b !== 4 && b !== 12) expect(other.mirrored).toBe(!one.mirrored);
     }
-    expect([...ids].sort()).toEqual([...DERVISH_VIEWS].sort());
+    expect([...ids].sort()).toEqual([...RIG_VIEWS].sort());
   });
 });
 
@@ -175,8 +176,8 @@ describe("characterGrip (#4919)", () => {
           id: "probe",
           slot: "decoration",
           geometry: Object.fromEntries(
-            DERVISH_VIEWS.map((view) => {
-              const p = project(turned(at, dervishHeading(view)));
+            RIG_VIEWS.map((view) => {
+              const p = project(turned(at, rigHeading(view)));
               return [
                 view,
                 [{ id: "dot", path: discPath(p.x, p.y, 0.01), depth: 0, normal: "flat" }],

@@ -18,15 +18,24 @@
  * The figure is a `CharacterDefinition` (`../definition.ts`, #4913):
  * components on the body's anchors, each authored as the camera sees it
  * at the drawn headings at rest, and poses that move anchors and
- * transform components. The rig and pose machinery below is the
- * Dervish's (`dervish.ts`), marked `shared with dervish.ts`: #4922 lifts
- * it into `../components/` as soon as it has its second user here.
+ * transform components. The rig that poses it is the Dervish's,
+ * `../components/rig.ts`.
  */
 import { project, ringArc, type WorldPoint } from "../../camera.js";
-import { STACK_POSES, type CapeState } from "../../sprite-stack.js";
+import type { CapeState } from "../../sprite-stack.js";
 import { path, type PathCommand, type Point } from "../../vector/path.js";
-import { turned, type AnchorId, type AttachmentDefinition } from "../anchors.js";
-import { minus, pitch, plus, roll } from "../components/joints.js";
+import type { AnchorId, AttachmentDefinition } from "../anchors.js";
+import {
+  across,
+  rig,
+  RIG_POSES,
+  RIG_VIEWS,
+  rigHeading,
+  type JointMotion,
+  type RigPoseId,
+  type RigViewId,
+  type Swing,
+} from "../components/rig.js";
 import {
   CLOSE,
   cloth,
@@ -48,39 +57,10 @@ import {
   type CharacterDefinition,
   type CharacterPoseDefinition,
   type GeometryShape,
-  type VectorGeometry,
 } from "../definition.js";
 import { type ToneId, discPath } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
-import type { Deformation, PoseTransform, Transform } from "../transform.js";
-
-// shared with dervish.ts: views and poses
-export type WarriorViewId =
-  "h000" | "h022" | "h045" | "h067" | "h090" | "h112" | "h135" | "h157" | "h180";
-
-export const WARRIOR_VIEWS: readonly WarriorViewId[] = [
-  "h000",
-  "h022",
-  "h045",
-  "h067",
-  "h090",
-  "h112",
-  "h135",
-  "h157",
-  "h180",
-];
-
-/** A view's heading, degrees: 0 faces the camera, 90 screen right, 180 away. */
-export function warriorHeading(view: WarriorViewId): number {
-  return WARRIOR_VIEWS.indexOf(view) * 22.5;
-}
-
-/**
- * Every pose the figure has (#4999): the stacker's eight by name, the
- * knockdown's `lying` and the swing's `attack-a` and `attack-b` (#4920).
- */
-export const WARRIOR_POSES = [...STACK_POSES, "lying", "attack-a", "attack-b"] as const;
-export type WarriorPoseId = (typeof WARRIOR_POSES)[number];
+import type { PoseTransform, Transform } from "../transform.js";
 
 /**
  * The Warrior's own colours. `cloth` is the legacy Warrior's dark grey
@@ -711,55 +691,24 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
   { anchor: "offhand-grip", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "hand-l" },
 ];
 
-// shared with dervish.ts: the rig
-const REST: ReadonlyMap<AnchorId, WorldPoint> = new Map(ATTACHMENTS.map((a) => [a.anchor, a.at]));
-const PARENT: ReadonlyMap<AnchorId, AnchorId | undefined> = new Map(
-  ATTACHMENTS.map((a) => [a.anchor, a.parent]),
-);
+const LYING_LIFT = 0.35;
 
-/** The rest point of an anchor of the body. */
-function rest(anchor: AnchorId): WorldPoint {
-  const at = REST.get(anchor);
-  if (at === undefined) throw new Error(`the Warrior has no anchor "${anchor}"`);
-  return at;
-}
-
-/** Whether `anchor` hangs from `root`, or is it. */
-function under(anchor: AnchorId, root: AnchorId): boolean {
-  for (let a: AnchorId | undefined = anchor; a !== undefined; a = PARENT.get(a)) {
-    if (a === root) return true;
-  }
-  return false;
-}
-
-/**
- * A component that is not round, drawn front, side and rear: each
- * heading shows the drawing nearest it, its anchor turning with the
- * body. The front's three headings, the side's three, the rear's three.
- */
-function nearest(
-  front: readonly GeometryShape[],
-  side: readonly GeometryShape[],
-  back: readonly GeometryShape[],
-): VectorGeometry {
-  return Object.fromEntries(
-    WARRIOR_VIEWS.map((view) => {
-      const heading = warriorHeading(view);
-      return [view, heading < 56 ? front : heading < 124 ? side : back];
-    }),
-  );
-}
-
-/** `front`, `side` and `rear` values at 0, 90 and 180, straight between: what a heading takes. */
-function across(heading: number, front: number, side: number, back: number): number {
-  return heading <= 90
-    ? front + ((side - front) * heading) / 90
-    : side + ((back - side) * (heading - 90)) / 90;
-}
+const {
+  rest,
+  nearest,
+  turning,
+  onScreen,
+  follow,
+  perView,
+  lyingBody,
+  offsets,
+  hemMoved,
+  posedBody,
+} = rig("Warrior", ATTACHMENTS, LYING_LIFT);
 
 /** The views whose drawing is the side's or the rear's. */
-const SIDE_VIEWS: readonly WarriorViewId[] = ["h067", "h090", "h112"];
-const REAR_VIEWS: readonly WarriorViewId[] = ["h135", "h157", "h180"];
+const SIDE_VIEWS: readonly RigViewId[] = ["h067", "h090", "h112"];
+const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
 
 /** The cuirass, tassets and belt are this deep for their width: turned, the block narrows. */
 const TORSO_DEPTH = 0.7;
@@ -772,8 +721,8 @@ const TORSO_REVOLVE: Revolve = { axisX: 0, top: "closed", bottom: "open", depth:
  */
 const SHIELD_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
   Object.fromEntries(
-    WARRIOR_VIEWS.map((view) => {
-      const heading = warriorHeading(view);
+    RIG_VIEWS.map((view) => {
+      const heading = rigHeading(view);
       const facing = Math.abs(Math.cos((heading * Math.PI) / 180));
       const behind = SIDE_VIEWS.includes(view) || REAR_VIEWS.includes(view);
       return [
@@ -889,7 +838,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     id: "sword",
     slot: "main-weapon",
     weapon: "sword",
-    geometry: nearest(sword(ARM_AXIS, 0.22), sideSword(), rear(sword(ARM_AXIS, 0.22))),
+    geometry: turning(sword(ARM_AXIS, 0.22), sideSword()),
     material: material({ material: "metal", tone: "steel" }),
     anchor: "weapon-grip",
     depth: 0,
@@ -910,29 +859,8 @@ const COMPONENTS: readonly CharacterComponent[] = [
 
 // -------------------------------------------------------------------- poses
 
-// shared with dervish.ts: Swing, Motion and the pose machinery
-/**
- * An arm's swing about its shoulder, degrees: forward, then out to its own
- * side; then its elbow's bend, the forearm raised forward and up.
- */
-interface Swing {
-  readonly forward: number;
-  readonly out: number;
-  readonly bend?: number;
-}
-
-/** How a pose moves the body (#4999), in the body's frame. */
-interface Motion {
-  /** The waist's rise: a stride's bob. */
-  readonly bob: number;
-  /** The shoulders' rise in a breath; the chest stretches with them. */
-  readonly breath: number;
-  /** The upper body's lean forward about the waist, degrees. */
-  readonly lean: number;
-  readonly armR: Swing;
-  readonly armL: Swing;
-  /** The left foot's step forward; the right foot's is the other way. */
-  readonly step: number;
+/** How a pose moves the body (#4999), in the body's frame, and the sword with it. */
+interface Motion extends JointMotion {
   /**
    * The sword's tilt on the hand, degrees: positive sweeps the blade
    * across the body in the front and rear views and forward in the side's,
@@ -955,7 +883,7 @@ const STILL: Motion = { bob: 0, breath: 0, lean: 0, armR: HANG, armL: HANG, step
  * guard, then strikes: the arm comes through, the body leans into it
  * and the blade sweeps across.
  */
-const MOTIONS: Readonly<Record<Exclude<WarriorPoseId, "lying">, Motion>> = {
+const MOTIONS: Readonly<Record<Exclude<RigPoseId, "lying">, Motion>> = {
   stand: STILL,
   "breath-a": { ...STILL, breath: 0.017 },
   "breath-b": { ...STILL, breath: 0.035 },
@@ -1021,11 +949,8 @@ const MOTIONS: Readonly<Record<Exclude<WarriorPoseId, "lying">, Motion>> = {
   },
 };
 
-/** How high the lying body's middle is off the ground: it lies on its back, not in it. */
-const LYING_LIFT = 0.35;
-
 /** The view whose art the lying body draws in every view: on its back, its front faces up. */
-const LYING_DRAWN: WarriorViewId = "h000";
+const LYING_DRAWN: RigViewId = "h000";
 
 /** Where the cape's hem moves to in each of the stacker's cape states (#4312), in the body's frame. */
 const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
@@ -1040,109 +965,6 @@ const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
 const CAPE_HEM_Y = 0.35;
 
 /**
- * Knocked down in `view` (#5013): the body on its back, its head where
- * its back was, then turned about the ground under its waist so that it
- * lies across the screen with its head on the left.
- */
-function fallen(p: WorldPoint, view: WarriorViewId): WorldPoint {
-  const down = { x: p.x, y: -p.z, z: p.y + LYING_LIFT };
-  const waist = rest("waist");
-  const pivot = { x: waist.x, y: -waist.z, z: 0 };
-  return plus(pivot, turned(minus(down, pivot), 90 - warriorHeading(view)));
-}
-
-/** Where every anchor of the body is in a pose: the joints turned, children with them. */
-function posedBody(id: Exclude<WarriorPoseId, "lying">): ReadonlyMap<AnchorId, WorldPoint> {
-  const at = new Map(REST);
-  const move = (root: AnchorId, f: (p: WorldPoint) => WorldPoint): void => {
-    for (const [anchor, p] of at) if (under(anchor, root)) at.set(anchor, f(p));
-  };
-  const m = MOTIONS[id];
-  for (const [side, swing, sign] of [
-    ["r", m.armR, -1],
-    ["l", m.armL, 1],
-  ] as const) {
-    const shoulder = rest(`shoulder-${side}`);
-    move(`elbow-${side}`, (p) =>
-      roll(pitch(p, shoulder, swing.forward), shoulder, swing.out, sign),
-    );
-    if (swing.bend !== undefined) {
-      const elbow = at.get(`elbow-${side}`) ?? rest(`elbow-${side}`);
-      move(`hand-${side}`, (p) => pitch(p, elbow, swing.bend ?? 0));
-    }
-    move(`shoulder-${side}`, (p) => plus(p, { x: 0, y: 0, z: m.breath }));
-  }
-  move("neck", (p) => pitch(p, rest("waist"), -m.lean));
-  move("waist", (p) => plus(p, { x: 0, y: 0, z: m.bob }));
-  move("foot-l", (p) => plus(p, { x: 0, y: m.step, z: 0 }));
-  move("foot-r", (p) => plus(p, { x: 0, y: -m.step, z: 0 }));
-  return at;
-}
-
-/** Where every anchor of the knocked-down body is in `view`. */
-function lyingBody(view: WarriorViewId): ReadonlyMap<AnchorId, WorldPoint> {
-  return new Map([...REST].map(([anchor, p]) => [anchor, fallen(p, view)]));
-}
-
-/** The pose's own offset for each anchor: where it went, less what its parent carried it. */
-function offsets(posed: ReadonlyMap<AnchorId, WorldPoint>): Partial<Record<AnchorId, WorldPoint>> {
-  const by = (anchor: AnchorId): WorldPoint =>
-    minus(posed.get(anchor) ?? rest(anchor), rest(anchor));
-  const out: Partial<Record<AnchorId, WorldPoint>> = {};
-  for (const { anchor, parent } of ATTACHMENTS) {
-    const own = parent === undefined ? by(anchor) : minus(by(anchor), by(parent));
-    if (Math.hypot(own.x, own.y, own.z) > 1e-12) out[anchor] = own;
-  }
-  return out;
-}
-
-/** A body point on screen in a view. */
-function onScreen(p: WorldPoint, view: WarriorViewId): Point {
-  return project(turned(p, warriorHeading(view)));
-}
-
-/**
- * The transform that carries the segment `from`–`to` at rest, as drawn
- * in `drawn`, onto where the pose put it, on screen in `view`: stretched
- * along its length, never across, then turned.
- */
-function follow(
-  drawn: WarriorViewId,
-  view: WarriorViewId,
-  [from, to]: readonly [WorldPoint, WorldPoint],
-  [posedFrom, posedTo]: readonly [WorldPoint, WorldPoint],
-): { readonly scale: Point; readonly rotate: number } {
-  const a = onScreen(from, drawn);
-  const b = onScreen(to, drawn);
-  const v = { x: b.x - a.x, y: b.y - a.y };
-  const pa = onScreen(posedFrom, view);
-  const pb = onScreen(posedTo, view);
-  const w = { x: pb.x - pa.x, y: pb.y - pa.y };
-  const k = Math.sqrt(Math.max(w.x * w.x + w.y * w.y - v.x * v.x, 0)) / Math.abs(v.y);
-  const turn = Math.atan2(w.y, w.x) - Math.atan2(v.y * k, v.x);
-  const deg = (((turn * 180) / Math.PI + 540) % 360) - 180;
-  return { scale: { x: 1, y: k }, rotate: deg };
-}
-
-/** The cape's hem moved by `by`, in the body's frame, on screen in `view`. */
-function hemMoved(view: WarriorViewId, by: WorldPoint): { scale: Point; deform: Deformation } {
-  const top = onScreen(rest("back"), view).y;
-  const to = onScreen(by, view);
-  const drop = top - CAPE_HEM_Y;
-  return {
-    scale: { x: 1, y: (drop - to.y) / drop },
-    deform: { shear: to.x / (1 - CAPE_HEM_Y / top), top },
-  };
-}
-
-/** A per-direction pose transform for every view. */
-function perView(
-  f: (view: WarriorViewId) => Omit<Transform, "mirror" | "directional">,
-): PoseTransform {
-  return { directional: Object.fromEntries(WARRIOR_VIEWS.map((view) => [view, f(view)])) };
-}
-
-/**
  * A pose as anchors and transforms: the joints move the anchors, and
  * each part follows the segment it lies along. The cuirass, belt and
  * cape follow the waist to the neck, the tassets turn with them, the
@@ -1150,17 +972,17 @@ function perView(
  * hip to its foot, the sword the hand that grips it and the shield the
  * forearm it is strapped to.
  */
-function pose(id: WarriorPoseId): CharacterPoseDefinition {
+function pose(id: RigPoseId): CharacterPoseDefinition {
   const bodies = new Map(
-    WARRIOR_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(id)]),
+    RIG_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(MOTIONS[id])]),
   );
-  const drawn = (view: WarriorViewId): WarriorViewId => (id === "lying" ? LYING_DRAWN : view);
-  const at = (view: WarriorViewId, anchor: AnchorId): WorldPoint =>
+  const drawn = (view: RigViewId): RigViewId => (id === "lying" ? LYING_DRAWN : view);
+  const at = (view: RigViewId, anchor: AnchorId): WorldPoint =>
     bodies.get(view)?.get(anchor) ?? rest(anchor);
-  const along = (view: WarriorViewId, from: AnchorId, to: AnchorId) =>
+  const along = (view: RigViewId, from: AnchorId, to: AnchorId) =>
     follow(drawn(view), view, [rest(from), rest(to)], [at(view, from), at(view, to)]);
   const m = id === "lying" ? STILL : MOTIONS[id];
-  const chest = (view: WarriorViewId): { scale: Point; rotate: number } => {
+  const chest = (view: RigViewId): { scale: Point; rotate: number } => {
     const { scale, rotate } = along(view, "waist", "neck");
     const stretch = 1 + m.breath / (rest("neck").z - rest("waist").z);
     return { scale: { x: scale.x, y: scale.y * stretch }, rotate };
@@ -1177,7 +999,7 @@ function pose(id: WarriorPoseId): CharacterPoseDefinition {
             [...bodies].map(([view, body]) => [view, offsets(body)]),
           ),
         }
-      : { anchors: offsets(posedBody(id)) }),
+      : { anchors: offsets(posedBody(MOTIONS[id])) }),
     transforms: {
       "leg-r": perView((view) => along(view, "hip-r", "foot-r")),
       "leg-l": perView((view) => along(view, "hip-l", "foot-l")),
@@ -1196,7 +1018,7 @@ function pose(id: WarriorPoseId): CharacterPoseDefinition {
       // alongside the body on its far side, wherever the hand fell.
       sword: perView((view) => {
         if (id !== "lying") {
-          return { rotate: across(warriorHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt) };
+          return { rotate: across(rigHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt) };
         }
         const axis = onScreen(at(view, "waist"), view).y;
         const off = onScreen(at(view, "hand-r"), view).y - axis;
@@ -1225,7 +1047,7 @@ function pose(id: WarriorPoseId): CharacterPoseDefinition {
 
 /** The cape states (#4312) as transforms of the cape, over the pose. */
 const swung = (state: CapeState): Readonly<Record<string, PoseTransform>> => ({
-  cape: perView((view) => hemMoved(view, CAPE_SWAYS[state])),
+  cape: perView((view) => hemMoved(view, CAPE_SWAYS[state], CAPE_HEM_Y)),
 });
 const CAPE_STATE_TRANSFORMS: Readonly<Record<CapeState, Readonly<Record<string, PoseTransform>>>> =
   {
@@ -1246,8 +1068,8 @@ export const WARRIOR: CharacterDefinition = defineCharacter({
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,
-  poses: WARRIOR_POSES.map(pose),
+  poses: RIG_POSES.map(pose),
   capeStates: CAPE_STATE_TRANSFORMS,
-  directions: WARRIOR_VIEWS.map((id) => ({ id, heading: warriorHeading(id) })),
+  directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
   palette: WARRIOR_TONES,
 });
