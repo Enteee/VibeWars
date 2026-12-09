@@ -417,6 +417,24 @@ describe("deck tops and stairs (#4713)", () => {
     },
   );
 
+  it("draws a plinth no ring round it: every stroke of its side within its footprint (#4804)", () => {
+    if (towerDeck === undefined) throw new Error("no tower");
+    const deck = { ...towerDeck, look: "plinth" as const };
+    const frame = frameOf(deck, openEdges(STRUCTURE, deck));
+    const xs: number[] = [];
+    const painter: StructurePainter = {
+      ...recorder(),
+      lineBetween: (ax, _ay, bx) => xs.push(ax, bx),
+      fillRect: (x, _y, width) => xs.push(x, x + width),
+      fillTriangle: (ax, _ay, bx, _by, cx) => xs.push(ax, bx, cx),
+    };
+    DECK_ART.plinth.side(painter, frame);
+    // Its courses are drawn; nothing stands out past its base, as the ring did.
+    expect(xs.length).toBeGreaterThan(0);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(TOWER.x - 1);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(TOWER.x + TOWER.width + 1);
+  });
+
   const cellar = {
     from: 0,
     to: 1,
