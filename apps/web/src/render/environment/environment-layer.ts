@@ -118,6 +118,10 @@ export interface EnvironmentCost {
   readonly textureBytes: number;
   /** The most `textureBytes` has been, at the end of a bake or a frame's looks. */
   readonly peakTextureBytes: number;
+  /** The bake scale its tiles had when `peakTextureBytes` was reached, 0 before. */
+  readonly peakBakeScale: number;
+  /** How many tiles were live then. */
+  readonly peakTiles: number;
   /** Tiles baked since the layer was made. */
   readonly tilesBaked: number;
   /** From the map's load until no tile in view waited to bake, ms; `undefined` until then. */
@@ -239,6 +243,8 @@ export class EnvironmentLayer {
       composeMs: this.composeMs,
       textureBytes: drawn?.textureBytes ?? 0,
       peakTextureBytes: drawn?.peakTextureBytes ?? 0,
+      peakBakeScale: drawn?.peakBakeScale ?? 0,
+      peakTiles: drawn?.peakTiles ?? 0,
       tilesBaked: drawn?.tilesBaked ?? 0,
       firstViewMs: drawn?.firstViewMs,
       loadFrameMs: Math.max(0, ...this.loadFrames),
@@ -321,6 +327,8 @@ class TileLayer {
   private tint = 0xffffff;
   private bytes = 0;
   private peakBytes = 0;
+  private peakScale = 0;
+  private peakTiles = 0;
   private tilesBaked = 0;
   private firstViewMs: number | undefined;
 
@@ -386,6 +394,8 @@ class TileLayer {
     return {
       textureBytes: this.bytes + this.motion.textureBytes(),
       peakTextureBytes: this.peakBytes,
+      peakBakeScale: this.peakScale,
+      peakTiles: this.peakTiles,
       tilesBaked: this.tilesBaked,
       firstViewMs: this.firstViewMs,
     };
@@ -467,7 +477,7 @@ class TileLayer {
       reducedMotion,
       started + this.budget,
     );
-    this.peakBytes = Math.max(this.peakBytes, this.bytes + this.motion.textureBytes());
+    this.notePeak(this.tiles.size);
     this.pending = pending || moving;
     if (this.firstViewMs === undefined) {
       const now = performance.now();
@@ -482,6 +492,16 @@ class TileLayer {
     this.motion.destroy();
     this.dropTiles(() => true);
     this.cells.clear();
+  }
+
+  /** Keeps the peak of the live textures, and the bake scale and `tiles` live tiles it was reached with. */
+  private notePeak(tiles: number): void {
+    const bytes = this.bytes + this.motion.textureBytes();
+    if (bytes > this.peakBytes) {
+      this.peakBytes = bytes;
+      this.peakScale = this.scale;
+      this.peakTiles = tiles;
+    }
   }
 
   private dropTiles(which: (key: number) => boolean): void {
@@ -645,7 +665,8 @@ class TileLayer {
     }
     const bytes = width * height * 4;
     this.bytes += bytes;
-    this.peakBytes = Math.max(this.peakBytes, this.bytes + this.motion.textureBytes());
+    // Not in `tiles` yet: its caller puts it there.
+    this.notePeak(this.tiles.size + 1);
     this.tilesBaked += 1;
     return { index, image, bytes, seen: this.frame };
   }

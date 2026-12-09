@@ -350,7 +350,7 @@ let lastCost = /** @type {MapCost | undefined} */ (undefined);
  * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
  * which a page under `?frametiming` reports.
  *
- * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
+ * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, peakBakeScale: number, peakTiles: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
  * @typedef {{ renderer: "legacy" | "env2", textureBytes: number, env2?: EnvironmentCost }} MapCost
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<MapCost | undefined>}
@@ -790,13 +790,15 @@ function env2Report(still, walked, flat) {
   const failures = [];
   /** @type {string[]} */
   const noisy = [];
+  /** @type {string[]} */
+  const peaks = [];
   console.log();
   console.log(
     "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first view ms | load frame p95 / max ms | tiles baked |",
   );
   console.log("|---|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
-    /** @type {(renderer: "legacy" | "env2", nth: number) => (import("./verdict.mjs").RendererRun & { env2: MapCost["env2"] }) | undefined} */
+    /** @type {(renderer: "legacy" | "env2", nth: number) => (import("./verdict.mjs").RendererRun & { env2: MapCost["env2"], peak: string }) | undefined} */
     const run = (renderer, nth) => {
       const standing = still.filter((row) => row.map === mapId && row.renderer === renderer)[nth];
       const walking = walked.filter((row) => row.map === mapId && row.renderer === renderer)[nth];
@@ -808,6 +810,15 @@ function env2Report(still, walked, flat) {
       const bytes = Math.max(
         ...costs.map((cost) => cost?.env2?.peakTextureBytes ?? cost?.textureBytes ?? 0),
       );
+      // Where env2's peak was reached, so a peak over its ceiling can be told apart from a zoom the walk kept (#5037).
+      const peak = ["still", "follow"]
+        .map((page, nth) => ({ page, drawn: costs[nth]?.env2 }))
+        .filter(({ drawn }) => drawn?.peakTextureBytes === bytes)
+        .map(
+          ({ page, drawn }) =>
+            `${page}, bake scale ${String(drawn?.peakBakeScale)}, ${String(drawn?.peakTiles)} tiles`,
+        )
+        .join("; ");
       // The load as the still page drew it: the walked page's camera never lets its tiles settle.
       const env2 = standing.cost?.env2;
       if (renderer === "env2" && costs.some((cost) => cost?.env2 === undefined)) {
@@ -821,6 +832,7 @@ function env2Report(still, walked, flat) {
         loadFrameMs: env2?.loadFrameMs ?? 0,
         loadFrameP95Ms: env2?.loadFrameP95Ms ?? 0,
         env2,
+        peak,
       };
     };
     const before = run("legacy", 0);
@@ -843,6 +855,11 @@ function env2Report(still, walked, flat) {
         `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost?.firstViewMs?.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} |`,
       );
     }
+    if (env2 !== undefined && env2.peak !== "") {
+      peaks.push(
+        `peak ${mapId} (env2): ${(env2.textureBytes / SCREEN_BYTES).toFixed(2)} screens, ${env2.peak}`,
+      );
+    }
     if (env2 !== undefined && flat !== undefined) {
       const judged = env2Verdict({
         legacy: [before, after],
@@ -854,6 +871,9 @@ function env2Report(still, walked, flat) {
       failures.push(...judged.failures);
       noisy.push(...judged.noisy);
     }
+  }
+  for (const line of peaks) {
+    console.log(line);
   }
   return { failures, noisy };
 }

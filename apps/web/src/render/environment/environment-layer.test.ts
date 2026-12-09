@@ -201,9 +201,12 @@ describe("environment layer", () => {
       frames += 1;
     } while (layer.baking() && frames < 1000);
     settle(layer, corner);
-    const { textureBytes, peakTextureBytes } = layer.cost();
+    const { textureBytes, peakTextureBytes, peakBakeScale, peakTiles } = layer.cost();
     expect(textureBytes).toBeLessThanOrEqual(before);
     expect(peakTextureBytes).toBeGreaterThan(textureBytes);
+    // Reached zoomed in, so at that zoom's bake scale (#5037).
+    expect(peakBakeScale).toBe(bakeScale(4, 1));
+    expect(peakTiles).toBeGreaterThan(0);
   });
 
   it("reports its load's frames at the 95th percentile and at the worst", () => {
