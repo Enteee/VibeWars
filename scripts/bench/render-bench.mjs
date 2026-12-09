@@ -952,10 +952,19 @@ try {
     const stillStart = Date.now();
     const windows = [await calibrationWindow()];
     const rows = [];
+    /** @type {Set<string>} */
+    const warmed = new Set();
     for (const [mapId, renderer] of (noisy ? [] : mapIds).flatMap((id) =>
       renderersOf(id).map((drawn) => /** @type {const} */ ([id, drawn])),
     )) {
       const label = renderer === "env2" ? `${mapId} (env2)` : mapId;
+      // The first legacy run of a map is the first time its ground bakes, so it reads slower than
+      // the legacy run after env2 and the pair disagrees (#5022, jungle-ruins on shard 3). Load it
+      // once, unmeasured, so both legacy runs are warm.
+      if (renderer === "legacy" && judgesEnv2(mapId) && !warmed.has(mapId)) {
+        warmed.add(mapId);
+        await mapWindow(mapId, WARMUP_LOAD_SECONDS, "legacy");
+      }
       // A bracket the runner moved under is measured again, with the window that
       // closed it opening the next one: a few seconds, not a rerun (#3503).
       for (let attempt = 1; ; attempt++) {
