@@ -1,16 +1,16 @@
-relays reached: 4 of 8
+relays reached: 5 of 8
   ok   wss://cdn.satellite.earth
-  down wss://relay.degmods.com
+  ok   wss://relay.degmods.com
   ok   wss://nostr.stakey.net
   ok   wss://nostr.rblb.it
   ok   wss://relay.agentry.com
   down wss://relay.grigic.org
   down wss://relay.hackshed.dev
   down wss://nostr.chaima.info
-events: 12
+events: 16
 receipts: 1 archived, 0 new, 1 kept
 over-cap: 0
 rejected:
-  stale: 12
+  stale: 16
 identities: 2, ranked: 0
 leaderboard.json sha256: c6fede2da6eb7c0ae6d2306060a5834297129535f35387bdbcbf6f8afd5b2496
