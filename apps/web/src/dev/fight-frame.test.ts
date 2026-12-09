@@ -67,11 +67,11 @@ describe("fightFrame (#4923)", () => {
       telegraphs: 2,
       objective: "storm-beacon",
     });
-    expect(fullFrame(frame)).toBe(true);
+    expect(fullFrame(frame, [spawn, beacon])).toBe(true);
   });
 
-  it("is not full without a shot, a telegraph or a drawn objective", () => {
-    expect(fullFrame(fightFrame(snapshot({}), [beacon], half))).toBe(false);
+  it("is not full without a shot, a telegraph or a drawn objective the map has (#5037)", () => {
+    expect(fullFrame(fightFrame(snapshot({}), [beacon], half), [beacon])).toBe(false);
     const noObjective = fightFrame(
       snapshot({
         projectiles: [shot({ x: 90, y: 100 }, { x: 110, y: 100 })],
@@ -81,7 +81,9 @@ describe("fightFrame (#4923)", () => {
       half,
     );
     expect(noObjective?.objective).toBeUndefined();
-    expect(fullFrame(noObjective)).toBe(false);
-    expect(fullFrame(undefined)).toBe(false);
+    expect(fullFrame(noObjective, [beacon])).toBe(false);
+    // An annihilation map draws no objective: its fight is full without one.
+    expect(fullFrame(noObjective, [spawn])).toBe(true);
+    expect(fullFrame(undefined, [])).toBe(false);
   });
 });

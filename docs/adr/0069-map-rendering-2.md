@@ -150,8 +150,9 @@ high-quality components beats a large library of mediocre ones.
   has to stay under, as a legacy follow ratio of 5.96 did on one jungle run
   in #5017. A breach on textures or load frames still wins over noise.
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
-  and `reed`, and since #4933 `crates`, `tree` and `puddle`) are
-  components, placed through `within()`. The legacy renderer draws the
+  and `reed`, since #4933 `crates`, `tree` and `puddle`, and since #5037
+  `snowdrift`, `rock` and `rubble-heap`) are components, placed through
+  `within()`. The legacy renderer draws the
   rest, as before. Its rule that only the renderer
   reads decor holds for both.
 - `compose.ts` places components and decides nothing about how they

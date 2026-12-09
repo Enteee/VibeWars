@@ -100,12 +100,23 @@ export function fightFrame(
   return { ...centre, projectiles, telegraphs: wards + casts, objective: objective?.kind };
 }
 
-/** Whether `frame` has all a combat shot asks for (#4923): a shot, a telegraph and an objective. */
-export function fullFrame(frame: FightFrame | undefined): boolean {
+/**
+ * Whether `frame` has all a combat shot asks for (#4923): a shot, a
+ * telegraph and an objective, the last only on a map that draws one
+ * (#5037: an annihilation map has none, and its fight is still a frame).
+ */
+export function fullFrame(
+  frame: FightFrame | undefined,
+  objectives: MapData["objectives"],
+): boolean {
   return (
     frame !== undefined &&
     frame.projectiles > 0 &&
     frame.telegraphs > 0 &&
-    frame.objective !== undefined
+    (!drawsObjective(objectives) || frame.objective !== undefined)
   );
 }
+
+/** Whether a map with `objectives` draws any: whether a full frame wants one in view. */
+export const drawsObjective = (objectives: MapData["objectives"]): boolean =>
+  objectives.some((one) => DRAWN_OBJECTIVES.has(one.kind));

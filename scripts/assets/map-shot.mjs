@@ -66,7 +66,7 @@ import { DEFAULT_ZOOM, compareLayout, zoomList } from "./map-shot-lib.mjs";
  * (`apps/web/src/dev/scene.ts`), and `?capture=step`'s frame step.
  * @typedef {{ name: string, zoom: number }} Zoom
  * @typedef {{ x: number, y: number }} Point
- * @typedef {Point & { tick: number, projectiles: number, telegraphs: number, objective: string | undefined }} Fight
+ * @typedef {Point & { tick: number, projectiles: number, telegraphs: number, objective: string | undefined, wantsObjective: boolean }} Fight
  * @typedef {{ width: number, height: number, zooms: Zoom[], lead: number, lookAt: (x: number, y: number, zoom: number) => void, setScreenVignette: (shown: boolean) => void, baking: () => boolean, fight: () => Fight | undefined }} MapShotHook
  * @typedef {(frames: number) => Promise<void>} CaptureStep
  */
@@ -355,14 +355,17 @@ async function fightShot(page, renderer, name) {
     throw new Error(`nobody fights on ${mapId} at tick ${String(tick)}: try another --tick`);
   }
   const holds = `${String(fight.projectiles)} in the air, ${String(fight.telegraphs)} telegraphs, objective ${fight.objective ?? "none"}`;
-  const full = fight.projectiles > 0 && fight.telegraphs > 0 && fight.objective !== undefined;
+  const full =
+    fight.projectiles > 0 &&
+    fight.telegraphs > 0 &&
+    (!fight.wantsObjective || fight.objective !== undefined);
   if (full || at !== undefined) {
     console.log(
       `fight at ${String(Math.round(fight.x))},${String(Math.round(fight.y))}, tick ${String(fight.tick)}: ${holds}`,
     );
   } else {
     throw new Error(
-      `no fight on ${mapId} from tick ${String(tick)} has a shot in the air, a telegraph and an objective in frame (at tick ${String(fight.tick)}: ${holds}): try another --tick, or --at`,
+      `no fight on ${mapId} from tick ${String(tick)} has a shot in the air, a telegraph${fight.wantsObjective ? " and an objective" : ""} in frame (at tick ${String(fight.tick)}: ${holds}): try another --tick, or --at`,
     );
   }
   const shot = await shoot(page, { ...(at ?? fight), zoom: zoomNamed(map, name), vignette: true });
