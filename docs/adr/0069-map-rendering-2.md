@@ -109,13 +109,16 @@ high-quality components beats a large library of mediocre ones.
   (`renderNodes/FillPath.js:91` in Phaser 4.2), so caching it saves
   nothing per frame, and it has no clip, even-odd fill or gradient,
   which env2's components paint with.
-- **Keep more or fewer baked tiles.** `KEPT_TILES` was 160 in the
-  proof of concept. 48 keeps the textures under the memory gate at
-  their peak, while a camera that turns back over ground it just left
-  still finds it baked. Fewer would bake that ground again on every
-  turn. The tiles in view counted on top of it are only those a plane
-  reaches (#5037): counting every plane's whole view let a map of many
-  planes keep far more than 48 spare tiles.
+- **Keep more or fewer baked tiles.** The proof of concept kept 160
+  tiles beyond those in view, then 48. A count let the textures' peak
+  depend on the zoom the kept tiles were baked at: a tile baked at 2
+  holds 4× one at 1, so Frozen Crossing's peaked between 6.6 and 10.7
+  screens with no change to the map (#5037). `KEPT_BYTES`, three
+  screens of a 1280 × 720 view, caps the bytes instead, the least
+  recently seen dropped first, and before the frame's bake, so tiles
+  left behind never add to a new view's peak. A camera that turns back
+  over ground it just left still finds it baked; less would bake that
+  ground again on every turn.
 - **Split a bake into a paint step and an upload step, and start a step
   only if its recent cost fits the frame's budget** (#4932), to get the
   worst load frame (47-51 ms on frozen-crossing) under a 50 ms gate. It

@@ -350,7 +350,7 @@ let lastCost = /** @type {MapCost | undefined} */ (undefined);
  * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
  * which a page under `?frametiming` reports.
  *
- * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, peakBakeScale: number, peakTiles: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
+ * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, peakBakeScale: number, peakTiles: number, peakViewTiles: number, peakViewBytes: number, tilesBaked: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
  * @typedef {{ renderer: "legacy" | "env2", textureBytes: number, env2?: EnvironmentCost }} MapCost
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<MapCost | undefined>}
@@ -816,7 +816,7 @@ function env2Report(still, walked, flat) {
         .filter(({ drawn }) => drawn?.peakTextureBytes === bytes)
         .map(
           ({ page, drawn }) =>
-            `${page}, bake scale ${String(drawn?.peakBakeScale)}, ${String(drawn?.peakTiles)} tiles`,
+            `${page}, bake scale ${String(drawn?.peakBakeScale)}, ${String(drawn?.peakTiles)} tiles, ${String(drawn?.peakViewTiles)} in view (${((drawn?.peakViewBytes ?? 0) / SCREEN_BYTES).toFixed(2)} screens)`,
         )
         .join("; ");
       // The load as the still page drew it: the walked page's camera never lets its tiles settle.

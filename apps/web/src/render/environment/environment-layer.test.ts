@@ -11,7 +11,7 @@ import { environment2 } from "./env2.js";
 import {
   BAKE_SCALES,
   bakeScale,
-  KEPT_TILES,
+  KEPT_BYTES,
   TILE,
   trimmed,
   type EnvironmentLayer,
@@ -31,6 +31,7 @@ const blank: unknown = new Proxy(() => undefined, {
 
 interface FakeImage {
   readonly at: Point;
+  readonly key: string;
   visible: boolean;
 }
 interface Point {
@@ -43,11 +44,13 @@ function fakeScene(): {
   readonly scene: Phaser.Scene;
   readonly live: Set<string>;
   readonly images: Set<FakeImage>;
+  readonly bytes: Map<string, number>;
 } {
   const live = new Set<string>();
+  const bytes = new Map<string, number>();
   const images = new Set<FakeImage>();
   const image = (x: number, y: number, key: string): unknown => {
-    const shown: FakeImage = { at: { x, y }, visible: true };
+    const shown: FakeImage = { at: { x, y }, key, visible: true };
     images.add(shown);
     const self = {
       texture: { key },
@@ -70,16 +73,38 @@ function fakeScene(): {
   const scene = {
     add: { image },
     textures: {
-      createCanvas: (key: string) => {
+      createCanvas: (key: string, width: number, height: number) => {
         live.add(key);
+        bytes.set(key, width * height * 4);
         return { context: blank, refresh: () => undefined, add: () => undefined };
       },
       remove: (key: string) => {
         live.delete(key);
+        bytes.delete(key);
       },
     },
   };
-  return { scene: scene as unknown as Phaser.Scene, live, images };
+  return { scene: scene as unknown as Phaser.Scene, live, images, bytes };
+}
+
+/** The bytes of the tiles of `scene` hidden, out of view, and of its motion textures. */
+function keptBytes({ images, bytes }: ReturnType<typeof fakeScene>): {
+  hidden: number;
+  motion: number;
+} {
+  let hidden = 0;
+  for (const { key, visible } of images) {
+    if (!visible && /^env2-\d+$/.test(key)) {
+      hidden += bytes.get(key) ?? 0;
+    }
+  }
+  let motion = 0;
+  for (const [key, made] of bytes) {
+    if (key.startsWith("env2-motion-")) {
+      motion += made;
+    }
+  }
+  return { hidden, motion };
 }
 
 const map = fileMap("jungle-ruins");
@@ -172,10 +197,11 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
-  it("keeps KEPT_TILES beyond the tiles in view that its planes reach, however many planes it has", () => {
-    const { scene, images } = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
-    // Down the map and back up a column over: the planes reach more tiles than KEPT_TILES.
+  it("keeps KEPT_BYTES of tiles beyond those in view, however many planes it has", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    // Down the map and back up a column over: the planes reach more than KEPT_BYTES of tiles.
+    let mostHidden = 0;
     for (const [x, down] of [
       [0, true],
       [640, false],
@@ -183,10 +209,41 @@ describe("environment layer", () => {
       for (let step = 0; step * TILE + 360 <= world.bottom; step += 1) {
         const y = down ? step * TILE : world.bottom - 360 - step * TILE;
         settle(layer, { left: x, top: y, right: x + 640, bottom: y + 360 });
-        const shown = [...images].filter(({ visible }) => visible).length;
-        expect(images.size).toBeLessThanOrEqual(KEPT_TILES + shown);
+        const { hidden } = keptBytes(fake);
+        expect(hidden).toBeLessThanOrEqual(KEPT_BYTES);
+        mostHidden = Math.max(mostHidden, hidden);
       }
     }
+    expect(mostHidden).toBeGreaterThan(KEPT_BYTES / 2);
+    layer.destroy();
+  });
+
+  it("bakes a view zoomed out from 2 with no more than KEPT_BYTES of tiles beside it (#5037)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    const close = { left: 0, top: 0, right: 320, bottom: 180 };
+    let frames = 0;
+    do {
+      layer.update(close, 2, 1, 0, true);
+      frames += 1;
+    } while (layer.baking() && frames < 1000);
+    const zoomed = layer.cost().peakTextureBytes;
+    // Wide on a 720 px view, and a jump far across the map with it.
+    for (const left of [0, world.right / 2]) {
+      const wide = { left, top: 0, right: left + 860, bottom: 484 };
+      frames = 0;
+      do {
+        layer.update(wide, 720 / 860, 1, 0, true);
+        expect(keptBytes(fake).hidden).toBeLessThanOrEqual(KEPT_BYTES);
+        frames += 1;
+      } while (layer.baking() && frames < 1000);
+    }
+    const { peakTextureBytes, peakViewBytes } = layer.cost();
+    // The peak is the wide view's, so it says what that bake kept beside it.
+    expect(peakTextureBytes).toBeGreaterThan(zoomed);
+    expect(peakTextureBytes - peakViewBytes).toBeLessThanOrEqual(
+      KEPT_BYTES + keptBytes(fake).motion,
+    );
     layer.destroy();
   });
 
