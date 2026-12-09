@@ -68,9 +68,9 @@ export function pocHeading(view: PocViewId): number {
 /**
  * Every pose the figure has (#4999): the stacker's eight by name, so a
  * stacker pose is the pose it shows, then the knockdown's `lying` and
- * the `attack` #4920 plays.
+ * a swing's wind-up and strike (#4920).
  */
-export const POC_POSES = [...STACK_POSES, "lying", "attack"] as const;
+export const POC_POSES = [...STACK_POSES, "lying", "attack-a", "attack-b"] as const;
 export type PocPoseId = (typeof POC_POSES)[number];
 
 /**
@@ -1231,8 +1231,10 @@ const STILL: Motion = {
  * The standing poses. A contact reaches: the free arm swings against
  * the leading foot, the scythe arm less. A pass stands nearly upright,
  * the waist risen. A cast leans in with the free arm out and up, the
- * light over its palm, and draws the scythe back out of its way; the attack (#4920)
- * raises the scythe arm high and out, the blade tipped to strike.
+ * light over its palm, and draws the scythe back out of its way. A swing
+ * (#4920) winds up with the scythe arm raised back and out, the body
+ * turned away and the blade tipped back, then strikes: the arm comes
+ * through forward, the body leans into it and the robe flares.
  */
 const MOTIONS: Readonly<Record<Exclude<PocPoseId, "lying">, Motion>> = {
   stand: STILL,
@@ -1282,14 +1284,25 @@ const MOTIONS: Readonly<Record<Exclude<PocPoseId, "lying">, Motion>> = {
     tilt: 14,
     flare: 1.06,
   },
-  attack: {
+  "attack-a": {
     ...STILL,
-    lean: 8,
-    armR: { forward: 40, out: 60 },
-    armL: { forward: -15, out: 10 },
-    sway: 0.04,
-    tilt: 30,
-    flare: 1.04,
+    lean: -4,
+    armR: { forward: -15, out: 20 },
+    armL: { forward: -10, out: 15 },
+    sway: -0.06,
+    tilt: 40,
+    flare: 1.02,
+  },
+  "attack-b": {
+    ...STILL,
+    bob: -0.03,
+    lean: 12,
+    armR: { forward: 5, out: 10 },
+    armL: { forward: 20, out: 10 },
+    step: 0.12,
+    sway: 0.08,
+    tilt: 70,
+    flare: 1.08,
   },
 };
 

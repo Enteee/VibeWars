@@ -9,6 +9,7 @@ import {
   characterCapeAnchor,
   characterLyingFrame,
   characterTones,
+  characterWeaponTip,
   wearsCharacterCape,
 } from "./character/atlas.js";
 import type { CharacterDefinition } from "./character/definition.js";
@@ -25,6 +26,8 @@ import {
   STACK_OUTLINE,
   STACK_OUTLINE_WIDTH,
   STACK_POSES,
+  ATTACK_POSES,
+  bakedAttack,
   bakedCape,
   bakedFrame,
   bucketFacing,
@@ -42,6 +45,7 @@ import {
   stackLayers,
   stackSlices,
   stackTones,
+  type AttackPose,
   type CapeState,
   type CreaturePose,
   type StackLayer,
@@ -196,6 +200,12 @@ export interface StackFrame {
   readonly feetX: number;
   readonly feetY: number;
   readonly radius: number;
+  /**
+   * Where the far end of the weapon a look drawn by its character
+   * definition holds is (#4920), px from the feet, unflipped; `undefined`
+   * for a figure whose weapon is drawn apart from it.
+   */
+  readonly tip?: Point;
 }
 
 /**
@@ -214,7 +224,7 @@ export interface CapeFrame extends StackFrame {
 export function stackFrameName(
   key: string,
   bucket: number,
-  pose: StackPose | CreaturePose | CapeState | "lying",
+  pose: StackPose | AttackPose | CreaturePose | CapeState | "lying",
 ): string {
   return `${key}:${String(bucket)}:${pose}`;
 }
@@ -414,12 +424,31 @@ interface StackRow {
   readonly feetY: number;
   readonly radius: number;
   readonly perLine: number;
-  /** Where each of a cape row's frames hangs from, relative to the feet (#4312). */
+  /**
+   * Where each of a cape row's frames hangs from, relative to the feet
+   * (#4312); in a character definition's body row, where its weapon's
+   * far end is (#4920).
+   */
   readonly anchors?: ReadonlyMap<string, Point>;
   readonly frames: readonly {
     readonly name: string;
     readonly bake: (context: VectorContext, x: number, y: number) => void;
   }[];
+}
+
+/** `row`'s frame `name`, with its weapon's far end where the row has one (#4920). */
+function framed(row: StackRow, name: string, flipped: boolean): StackFrame {
+  const tip = row.anchors?.get(name);
+  return {
+    name,
+    flipped,
+    width: row.width,
+    height: row.height,
+    feetX: row.feetX,
+    feetY: row.feetY,
+    radius: row.radius,
+    ...(tip === undefined ? {} : { tip }),
+  };
 }
 
 /** How much of the atlas `row` covers, pixels: its lines of frames. */
@@ -670,8 +699,9 @@ function perLineOf(width: number, frames: number): number {
 
 /**
  * A body look drawn by its character definition (#4918): its baked
- * headings by its poses, as `bodyRow`, in the frame its definition
- * declares, without its cape.
+ * headings by its poses and a swing's two (#4920), as `bodyRow`, in the
+ * frame its definition declares, without its cape, each frame with
+ * where its weapon's far end is.
  */
 function characterBodyRow(
   key: string,
@@ -679,7 +709,17 @@ function characterBodyRow(
   definition: CharacterDefinition,
 ): StackRow {
   const tones = characterTones(definition, look.body);
-  const frames: StackRow["frames"] = STACK_POSES.flatMap((pose) =>
+  const poses = [...STACK_POSES, ...ATTACK_POSES];
+  const anchors = new Map<string, Point>();
+  for (const pose of poses) {
+    for (const bucket of STACK_BAKED_HEADINGS) {
+      const tip = characterWeaponTip(definition, bucket, pose, CHARACTER_PX);
+      if (tip !== undefined) {
+        anchors.set(stackFrameName(key, bucket, pose), tip);
+      }
+    }
+  }
+  const frames: StackRow["frames"] = poses.flatMap((pose) =>
     STACK_BAKED_HEADINGS.map((bucket) => ({
       name: stackFrameName(key, bucket, pose),
       bake: (context: VectorContext, x: number, y: number) => {
@@ -689,6 +729,7 @@ function characterBodyRow(
   );
   return {
     key,
+    anchors,
     lying: false,
     ...definition.bounds,
     radius: STACK_BAKE_RADIUS,
@@ -1035,15 +1076,7 @@ export class StackAtlas {
     const key = stackLookKey(look);
     const row = this.baked.get(key);
     if (row !== undefined) {
-      const at = (name: string, flipped: boolean): StackFrame => ({
-        name,
-        flipped,
-        width: row.width,
-        height: row.height,
-        feetX: row.feetX,
-        feetY: row.feetY,
-        radius: row.radius,
-      });
+      const at = (name: string, flipped: boolean): StackFrame => framed(row, name, flipped);
       if (look.kind === "creature") {
         const stack = creatureStack(look.look);
         return stack === undefined
@@ -1058,6 +1091,26 @@ export class StackAtlas {
     }
     this.bakeLater([look]);
     return undefined;
+  }
+
+  /**
+   * The frame `look` draws at heading `bucket` in a swing's `pose`
+   * (#4920), mirrored as `frame`'s, or `undefined` for a look whose
+   * weapon is drawn apart from its body, or while it is not baked yet:
+   * then its bake is scheduled, once.
+   */
+  public attackFrame(look: StackLook, bucket: number, pose: AttackPose): StackFrame | undefined {
+    if (this.definitionOf(look) === undefined) {
+      return undefined;
+    }
+    const key = stackLookKey(look);
+    const row = this.baked.get(key);
+    if (row === undefined) {
+      this.bakeLater([look]);
+      return undefined;
+    }
+    const baked = bakedAttack(bucket, pose);
+    return framed(row, stackFrameName(key, baked.bucket, baked.pose), baked.flipped);
   }
 
   /**

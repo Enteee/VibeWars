@@ -93,6 +93,7 @@ import {
   stackPose,
   type StackPoseState,
   stepTurn,
+  type AttackPose,
   type StackPose,
   type StackTurn,
 } from "./sprite-stack.js";
@@ -217,6 +218,7 @@ import { weaponMarkLayout, weaponTipAt } from "./weapon-mark.js";
 import {
   AttackClock,
   REST_FRAME,
+  attackPose,
   heldFrame,
   shownFrame,
   type AttackFrame,
@@ -491,7 +493,7 @@ import { paintDeckShadows, sunShadowOffset } from "./shadow-geometry.js";
 import { fullLightingAsked, rendererName, softwareRenderer } from "./software-gl.js";
 import { passEnd, passStart } from "./pass-timing.js";
 import { FootstepTrails, auraOf, paintAura, paintMotes } from "./cosmetic-ground.js";
-import { swingRibbon } from "./cosmetic-trail.js";
+import { swingRibbon, sweepRound } from "./cosmetic-trail.js";
 import {
   dissolveStyleOf,
   fallSeconds,
@@ -2429,7 +2431,11 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /** The weapon trail cosmetic behind `actor`'s swing at `frame` (#3579); `undefined` for none. */
-  private swingTrail(actor: RenderableActor, frame: AttackFrame): StandingBody["swingTrail"] {
+  private swingTrail(
+    actor: RenderableActor,
+    frame: AttackFrame,
+    sweep: ((progress: number) => Vec2) | undefined,
+  ): StandingBody["swingTrail"] {
     const look = actor.cosmetics.swing?.look;
     if (look?.kind !== "swing") {
       return undefined;
@@ -2441,6 +2447,7 @@ export class ArenaScene extends Phaser.Scene {
       frame,
       this.attackClocks.get(actor.id)?.castBeat(this.clock.read(this.now)),
       this.reducedMotion,
+      sweep,
     );
     return ribbon === undefined ? undefined : { ribbon, colour: look.colour };
   }
@@ -3691,6 +3698,50 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * Whether `actor`'s look is drawn by its character definition (#4920):
+   * its weapon is baked into its figure, which swings in its own frames,
+   * and draws neither a held item nor a weapon mark.
+   */
+  private bakesWeapon(actor: RenderableActor): boolean {
+    return actor.profession !== undefined && this.characterDefinitions.has(actor.profession);
+  }
+
+  /** The far end of the weapon baked into `figure` (#4920), where it stands; `undefined` holding none. */
+  private figureTip(actor: RenderableActor, figure: StackFrame, dip: number): Vec2 | undefined {
+    if (figure.tip === undefined) {
+      return undefined;
+    }
+    const size = actor.radius / STACK_BAKE_SCALE / figure.radius;
+    const { x, y } = actor.position;
+    return {
+      x: x + (figure.flipped ? -figure.tip.x : figure.tip.x) * size,
+      y: y + dip + figure.tip.y * size,
+    };
+  }
+
+  /**
+   * The path a swing's ribbon follows for a body whose weapon is baked
+   * into it (#4920): round the body, from the wind-up's weapon tip to the
+   * strike's, or `undefined` until both frames are baked.
+   */
+  private bakedSweep(
+    actor: RenderableActor,
+    heading: number,
+    dip: number,
+  ): ((progress: number) => Vec2) | undefined {
+    const tipIn = (pose: AttackPose): Vec2 | undefined => {
+      const figure = this.stackAtlas?.attackFrame(this.stackLook(actor), heading, pose);
+      return figure === undefined ? undefined : this.figureTip(actor, figure, dip);
+    };
+    const from = tipIn("attack-a");
+    const to = tipIn("attack-b");
+    if (from === undefined || to === undefined) {
+      return undefined;
+    }
+    return sweepRound(actor.position, from, to);
+  }
+
+  /**
    * The glow at a standing caster's weapon (#3320), at its far end, over
    * the weapon mark and under the bars: it grows with a spell cast, flashes
    * on release and fizzles when stopped short, and throws its motes (#4660).
@@ -4517,26 +4568,38 @@ export class ArenaScene extends Phaser.Scene {
     } else {
       const frame = this.weaponFrame(actor);
       let held: HeldBody | undefined;
+      const heading = this.figureHeading(actor);
+      const poseState = this.figurePoseState(actor, true);
+      const pin = this.posePin(actor.id);
+      const pose = pin ?? stackPose(poseState);
+      // Sinking onto its bad leg (#4728): the figure, its cape and what it
+      // holds; not its ground, nor its badge and glyph, bar and name over it.
+      const dip = limpDip(poseState, actor.radius);
+      // A body whose weapon is baked into it swings in its own frames (#4920).
+      const baked = this.bakesWeapon(actor);
+      const look = this.stackLook(actor);
+      const swing = baked && pin === undefined ? attackPose(this.heldFrameOf(actor)) : undefined;
+      const figure =
+        (swing === undefined ? undefined : this.stackAtlas?.attackFrame(look, heading, swing)) ??
+        this.stackAtlas?.frame(look, heading, pose);
       const body: StandingBody = {
         x,
         y,
         r: actor.radius,
         facing: actor.facing,
         team: actor.team,
-        weaponId: actor.weaponId,
+        // Baked into the figure, the weapon draws no mark of its own (#4920).
+        weaponId: baked ? undefined : actor.weaponId,
         offhandId: actor.offhandId,
         frame,
         cape: this.wornCape(actor),
         tint: this.bodyTint(actor),
-        swingTrail: this.swingTrail(actor, frame),
+        swingTrail: this.swingTrail(
+          actor,
+          frame,
+          baked ? this.bakedSweep(actor, heading, dip) : undefined,
+        ),
       };
-      const heading = this.figureHeading(actor);
-      const poseState = this.figurePoseState(actor, true);
-      const pose = this.posePin(actor.id) ?? stackPose(poseState);
-      // Sinking onto its bad leg (#4728): the figure, its cape and what it
-      // holds; not its ground, nor its badge and glyph, bar and name over it.
-      const dip = limpDip(poseState, actor.radius);
-      const figure = this.stackAtlas?.frame(this.stackLook(actor), heading, pose);
       if (figure === undefined) {
         // Its look is still baking: the flat disc until it is (ADR-0057).
         paintStandingBody(phaserPainter(g), body, phaserPainter(marks));
@@ -4552,9 +4615,15 @@ export class ArenaScene extends Phaser.Scene {
           alpha: 1,
           cape: this.figureCape(actor, heading),
         });
-        held = this.queueHeld(actor, heading, pose, dip);
+        if (!baked) {
+          held = this.queueHeld(actor, heading, pose, dip);
+        }
       }
-      const tip = this.weaponTip(actor, frame, held);
+      const tip = baked
+        ? figure === undefined
+          ? undefined
+          : this.figureTip(actor, figure, dip)
+        : this.weaponTip(actor, frame, held);
       this.drawCastGlow(marks, actor, tip);
       cueFacing = bucketFacing(heading);
       cueTip = tip;
@@ -6333,7 +6402,7 @@ export class ArenaScene extends Phaser.Scene {
       this.occluders,
       this.strokeHiddenSegment,
     );
-    if (actor.creatureLook === undefined) {
+    if (actor.creatureLook === undefined && !this.bakesWeapon(actor)) {
       const { x, y } = actor.position;
       const { strokes, fills, strings, alpha } = weaponMarkLayout(
         x,

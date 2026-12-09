@@ -3,13 +3,7 @@ import type { Height } from "@vibewars/game-protocol";
 import { VIEW_SQUASH } from "../camera.js";
 import { capeOver } from "../cape-motion.js";
 import { HEIGHT_SCALE } from "../figure-body.js";
-import {
-  LYING_PIVOT,
-  STACK_STEP,
-  bucketFacing,
-  type CapeState,
-  type StackPose,
-} from "../sprite-stack.js";
+import { LYING_PIVOT, STACK_STEP, bucketFacing, type CapeState } from "../sprite-stack.js";
 import type { Bounds } from "../vector/path.js";
 import { assemble, type DrawList } from "./assemble.js";
 import type { CharacterBounds, CharacterDefinition } from "./definition.js";
@@ -177,7 +171,7 @@ export function bakeCharacterBody(
   scale: number,
   definition: CharacterDefinition,
   bucket: number,
-  pose: StackPose,
+  pose: string,
   tones: VectorTones,
 ): void {
   const { body, bodyShadows, cape, mirror } = characterLayers(definition, bucket, pose, "hang");
@@ -262,6 +256,37 @@ export function characterCapeAnchor(
     return { x: 0, y: 0 };
   }
   return { x: ((b.minX + b.maxX) / 2) * scale, y: -b.maxY * scale };
+}
+
+/**
+ * Where the far end of what the figure holds in its main hand is at
+ * `bucket` in `pose` (#4920), px from its feet, as `characterCapeAnchor`:
+ * the highest point of its main weapon as baked, where a swing's ribbon
+ * runs and a cast glows. `undefined` for a figure holding none.
+ */
+export function characterWeaponTip(
+  definition: CharacterDefinition,
+  bucket: number,
+  pose: string,
+  scale: number,
+): FramePoint | undefined {
+  const weapons = new Set(
+    definition.components.filter((c) => c.slot === "main-weapon").map((c) => c.id),
+  );
+  const { body, mirror } = characterLayers(definition, bucket, pose, "hang");
+  let tip: FramePoint | undefined;
+  for (const group of body.filter((g) => weapons.has(g.id))) {
+    for (const shape of group.shapes) {
+      for (const c of shape.path) {
+        if (c.op !== "close" && (tip === undefined || c.y > tip.y)) {
+          tip = { x: c.x, y: c.y };
+        }
+      }
+    }
+  }
+  return tip === undefined
+    ? undefined
+    : { x: (mirror ? -tip.x : tip.x) * scale, y: -tip.y * scale };
 }
 
 /** Whether the definition has a cape: then its look always has a cape row. */

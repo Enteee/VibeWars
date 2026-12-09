@@ -1,5 +1,6 @@
 import { getSkill, type WeaponId } from "@vibewars/game-core";
 
+import type { AttackPose } from "./sprite-stack.js";
 import {
   REST_CLIP,
   WEAPON_MOTION,
@@ -494,6 +495,27 @@ export function heldFrame(
   }
   const frame = clock.frame(at, weaponId);
   return !reducedMotion || frame.clip.phase === "hold" ? frame : REST_FRAME;
+}
+
+/**
+ * The swing pose a body whose weapon is baked into it shows at `frame`
+ * (#4920), as its held item would (`heldFrame`): the wind-up's, then the
+ * strike's through the hold; `undefined` at rest, recovering, settling or
+ * raising a spell, which keep the walk, stand or cast pose.
+ */
+export function attackPose(frame: AttackFrame): AttackPose | undefined {
+  switch (frame.clip.phase) {
+    case "wind-up":
+      return "attack-a";
+    case "strike":
+    case "hold":
+      return "attack-b";
+    case "rest":
+    case "recover":
+    case "settle":
+    case "raise":
+      return undefined;
+  }
 }
 
 /** The frame an actor's mark shows: always at rest under reduced motion (#536 §9). */

@@ -100,6 +100,13 @@ export const STACK_POSES = [
 export type StackPose = (typeof STACK_POSES)[number];
 
 /**
+ * A swing's wind-up and strike (#4920): baked only for a look drawn by
+ * its character definition, whose weapon is part of its body.
+ */
+export const ATTACK_POSES = ["attack-a", "attack-b"] as const;
+export type AttackPose = (typeof ATTACK_POSES)[number];
+
+/**
  * Heading buckets a figure turns in: sixteen (#4060), as #4031's turning
  * sheet showed ADR-0057's eight step visibly.
  */
@@ -1369,6 +1376,18 @@ export function bakedFrame(
 ): { readonly bucket: number; readonly pose: StackPose; readonly flipped: boolean } {
   const baked = bakedHeading(bucket, false);
   return { ...baked, pose: baked.flipped ? mirroredPose(pose) : pose };
+}
+
+/**
+ * Where a figure at `bucket` in a swing's `pose` is in the atlas
+ * (#4920): mirrored as `bakedFrame`, the pose kept, as a swing has no
+ * left and right foot to swap.
+ */
+export function bakedAttack(
+  bucket: number,
+  pose: AttackPose,
+): { readonly bucket: number; readonly pose: AttackPose; readonly flipped: boolean } {
+  return { ...bakedHeading(bucket, false), pose };
 }
 
 /**
