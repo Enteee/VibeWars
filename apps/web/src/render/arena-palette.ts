@@ -187,6 +187,14 @@ export function tunnelMouth(palette: ArenaPalette): number {
 }
 
 /**
+ * A tunnel's mouth in a pit, step by step from the pit's floor to its wall
+ * (#4814): each step's black over whatever is under it, so it darkens into
+ * the rock from the ramp's own tone, pale or dark, black-grey and never the
+ * blue of deep water.
+ */
+export const TUNNEL_MOUTH_STEPS = [0.24, 0.45, 0.64, 0.78, 0.89] as const;
+
+/**
  * How a depth of water looks (#2984, #4058): line widths are CSS px. Deep
  * water sits a pit wall below the floor behind a stone lip, in the
  * biome's colours; `rings` fills darken it toward the middle. `cell` tints

@@ -780,7 +780,12 @@ export function deckCovers(
 }
 
 /** A box's corners, clockwise from its north-west. */
-function boxOutline(left: number, top: number, right: number, bottom: number): readonly Vec2[] {
+export function boxOutline(
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+): readonly Vec2[] {
   return [
     { x: left, y: top },
     { x: right, y: top },
@@ -820,7 +825,7 @@ export interface PitDrawing {
    */
   readonly farWall: readonly Vec2[];
   /** Where each tunnel leaves it east or west: a dark opening at the foot of its wall. */
-  readonly mouths: readonly (readonly Vec2[])[];
+  readonly mouths: readonly PitMouth[];
   /**
    * Where a tunnel runs on north out of it (#3329): no wall there, but the
    * tunnel's floor going on under the ground, as the pit's is a step down.
@@ -838,8 +843,47 @@ function sweptDown({ from, to }: Segment, step: number): readonly Vec2[] {
   return [from, to, { x: to.x, y: to.y + step }, { x: from.x, y: from.y + step }];
 }
 
+/**
+ * A tunnel's mouth in a pit (#4814): its box, the wall it opens in, and
+ * its north and south edges where they are seen, darkened as its jambs;
+ * the ground's near lip hides the rest of it.
+ */
+export interface PitMouth {
+  readonly box: Box;
+  readonly wall: "east" | "west";
+  readonly jambs: readonly Box[];
+}
+
 /** How far a tunnel's mouth reaches into a pit's floor, in world units. */
-const MOUTH_DEPTH = 14;
+const MOUTH_DEPTH = 20;
+/** The steps a mouth darkens in, from the pit's floor to its wall (#4814). */
+export const MOUTH_STEPS = 5;
+/** How wide a mouth's jambs are, in world units. */
+const MOUTH_JAMB = 3;
+/** How far the shadow a mouth casts reaches into the pit's floor, in world units. */
+const MOUTH_SHADOW = 26;
+
+/**
+ * `mouth` in `MOUTH_STEPS` strips (#4814), from the pit's floor to its
+ * wall, so it darkens into the rock as the asset study steps it.
+ */
+export function mouthBands(mouth: PitMouth): readonly Box[] {
+  const { box, wall } = mouth;
+  const width = (box.right - box.left) / MOUTH_STEPS;
+  return Array.from({ length: MOUTH_STEPS }, (_, at) =>
+    wall === "east"
+      ? { ...box, left: box.left + width * at, right: box.left + width * (at + 1) }
+      : { ...box, left: box.right - width * (at + 1), right: box.right - width * at },
+  );
+}
+
+/** The soft shadow `mouth` casts on the pit's floor in front of it (#4814), darkest at the mouth. */
+export function mouthShadow(mouth: PitMouth): Box {
+  const { box, wall } = mouth;
+  return wall === "east"
+    ? { ...box, left: box.left - MOUTH_SHADOW, right: box.left }
+    : { ...box, left: box.right, right: box.right + MOUTH_SHADOW };
+}
 
 /** The floor, far wall, tunnel mouths and near lip of `pit`. */
 export function pitDrawing(structure: MapStructure, pit: MapStructure["pits"][number]): PitDrawing {
@@ -865,18 +909,31 @@ export function pitDrawing(structure: MapStructure, pit: MapStructure["pits"][nu
     };
   }
   const box = boxOf(pit.footprint);
+  const mouth = (left: number, top: number, bottom: number, wall: PitMouth["wall"]): PitMouth => {
+    const right = left + MOUTH_DEPTH;
+    // The near lip covers the pit's floor south of its rim.
+    const seen = Math.min(bottom, box.bottom);
+    return {
+      box: { left, top, right, bottom },
+      wall,
+      jambs: [
+        { left, top, right, bottom: top + MOUTH_JAMB },
+        { left, top: seen - MOUTH_JAMB, right, bottom: seen },
+      ],
+    };
+  };
   const ways = structure.tunnels.map(
-    ({ footprint }): { readonly mouth?: readonly Vec2[]; readonly passage?: readonly Vec2[] } => {
+    ({ footprint }): { readonly mouth?: PitMouth; readonly passage?: readonly Vec2[] } => {
       const tunnel = boxOf(footprint);
       const top = Math.max(box.top, tunnel.top) + step;
       const bottom = Math.min(box.bottom, tunnel.bottom) + step;
       const left = Math.max(box.left, tunnel.left);
       const right = Math.min(box.right, tunnel.right);
       if (bottom > top && tunnel.left <= box.right && tunnel.right > box.right) {
-        return { mouth: boxOutline(box.right - MOUTH_DEPTH, top, box.right, bottom) };
+        return { mouth: mouth(box.right - MOUTH_DEPTH, top, bottom, "east") };
       }
       if (bottom > top && tunnel.right >= box.left && tunnel.left < box.left) {
-        return { mouth: boxOutline(box.left, top, box.left + MOUTH_DEPTH, bottom) };
+        return { mouth: mouth(box.left, top, bottom, "west") };
       }
       // Through the far wall, the whole of its height.
       if (right > left && tunnel.bottom >= box.top && tunnel.top < box.top) {

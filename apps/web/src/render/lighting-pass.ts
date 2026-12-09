@@ -8,6 +8,7 @@ import type { MapStructure, RenderableShape, RenderableWall } from "./arena-snap
 import { boxMeets, boxUnder, coverBoxes } from "./cell-cover.js";
 import type { Box } from "./graphics-cull.js";
 import {
+  boxOutline,
   deckCovers,
   rampDrawing,
   shapeOutline,
@@ -714,6 +715,32 @@ export function groundHoles(structure: MapStructure): readonly (readonly Vec2[])
 }
 
 /**
+ * Where the layer under the ground can be seen (#4814), in that layer's own
+ * coordinates, as its light map is drawn lifted whole: each pit's hole, and
+ * each tunnel's cover box, a light-map pixel inside its edge. Anywhere else
+ * the ground is drawn under the layer's light, so a light past these, as a
+ * smoothed edge leaves it, lit a seam on the ground round the cover. None on
+ * any other layer.
+ */
+export function seenFromAbove(
+  structure: MapStructure,
+  layer: number,
+): readonly (readonly Vec2[])[] {
+  if (layer !== structure.ground - 1) {
+    return [];
+  }
+  const lift = elevationOf(layer, structure.ground);
+  const inset = 1 / LIGHT_MAP_SCALE;
+  const covers = structure.tunnels.map((tunnel) => {
+    const { left, top, right, bottom } = tunnelCoverBox(structure, tunnel);
+    return boxOutline(left + inset, top + inset, right - inset, bottom - inset);
+  });
+  return [...structure.pits.map((pit) => shapeOutline(pit.footprint)), ...covers].map((outline) =>
+    outline.map(({ x, y }) => ({ x, y: y + lift })),
+  );
+}
+
+/**
  * Clears the outermost pixels of a light map erased outside its surfaces
  * (#4843). The erase leaves that frame as it was drawn, and drawn
  * multiplied over the ground under it, its tint was a dark seam along
@@ -1071,6 +1098,7 @@ export class LightingPass {
             onTunnels,
             shadowed,
             outsideKey,
+            clearsRim,
           )
         : undefined;
 
@@ -1171,19 +1199,41 @@ export class LightingPass {
       context.fillRect(0, 0, width, height);
       context.globalCompositeOperation = "destination-out";
     }
-    for (const outline of outlines) {
-      context.beginPath();
+    const fill = (target: CanvasRenderingContext2D, outline: readonly Vec2[]): void => {
+      target.beginPath();
       outline.forEach((point, index) => {
         const x = point.x * LIGHT_MAP_SCALE - extent.x;
         const y = point.y * LIGHT_MAP_SCALE - extent.y;
         if (index === 0) {
-          context.moveTo(x, y);
+          target.moveTo(x, y);
         } else {
-          context.lineTo(x, y);
+          target.lineTo(x, y);
         }
       });
-      context.closePath();
-      context.fill();
+      target.closePath();
+      target.fill();
+    };
+    for (const outline of outlines) {
+      fill(context, outline);
+    }
+    const seen = seenFromAbove(structure, layer);
+    if (seen.length > 0) {
+      // Erased too wherever the layer is never seen (#4814).
+      const hiddenKey = `${key}-hidden`;
+      const hidden = this.scene.textures.createCanvas(hiddenKey, width, height);
+      if (hidden === null) {
+        throw new Error("lighting: could not create a layer mask");
+      }
+      const hiding = hidden.context;
+      hiding.fillStyle = "#fff";
+      hiding.fillRect(0, 0, width, height);
+      hiding.globalCompositeOperation = "destination-out";
+      for (const outline of seen) {
+        fill(hiding, outline);
+      }
+      context.globalCompositeOperation = "source-over";
+      context.drawImage(hidden.canvas, 0, 0);
+      this.scene.textures.remove(hiddenKey);
     }
     canvas.refresh();
     return key;
@@ -1230,6 +1280,7 @@ export class LightingPass {
     onTunnels: boolean,
     shadowed: ReadonlyMap<string, string>,
     outsideKey: string | undefined,
+    clearsRim: boolean,
   ): string {
     const glow = this.scene.textures.addDynamicTexture(key, extent.width, extent.height);
     if (glow === null) {
@@ -1241,6 +1292,10 @@ export class LightingPass {
     }
     if (outsideKey !== undefined) {
       glow.erase(outsideKey, glow.width / 2, glow.height / 2);
+    }
+    // Its frame is left as drawn too, a bright seam where a pool reaches it (#4814).
+    if (clearsRim) {
+      clearRim(glow);
     }
     glow.render();
     return key;
