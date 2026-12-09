@@ -231,7 +231,10 @@ never darkens.
   heavenly a stone deck may be the darker one, §1b); its edge carries a
   bright lip; its front face is darker; its shadow lands on the
   ground. A **pit** is the reverse: the floor goes 45 % darker (`pitFloor`),
-  and its rim carries the lip. Ramp, wall and deck numbers are in
+  and its rim carries the lip. Where a tunnel leaves a pit east or west,
+  its mouth darkens into the rock in five steps of black over the ramp
+  (`TUNNEL_MOUTH_STEPS`, 24 % to 89 %), darkest at the wall, with darker
+  jambs and a soft shadow on the floor in front (#4814). Ramp, wall and deck numbers are in
   [`art-direction.md`](art-direction.md#25d-graphic-layers-direction-d).
 - **One step is 56 units** (`ELEVATION_STEP`). There is no in-between height
   except on a ramp.
@@ -330,7 +333,8 @@ tone and one outline and at most `MARK_MAX` 16 units, as a tile sprite from
 the world's origin. Both are stencilled to the ground's outline, under
 paving, pits and bodies; the outline's edge draws over them; the floor has no grid (#4384). A
 patch of ground redrawn over a tunnel or in front of a pit gets the same
-ground at the same place.
+ground at the same place, the same light and the same vignette, so a tunnel's
+roof leaves no edge on the ground until Alt is held (#4814).
 
 Deck tops and stairs (#4713, study [`4713-deck-stairs.md`](4713-deck-stairs.md)):
 every deck look's top is baked of its material in the map's tones, never

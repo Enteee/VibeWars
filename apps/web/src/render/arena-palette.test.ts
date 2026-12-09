@@ -24,7 +24,7 @@ import {
   pitWall,
   shade,
   tunnelMouth,
-  tunnelMouthSteps,
+  TUNNEL_MOUTH_STEPS,
   ungradedMaterials,
   WALL_STROKE,
 } from "./arena-palette.js";
@@ -172,7 +172,8 @@ describe("BIOME", () => {
       0.2126 * (colour >> 16) + 0.7152 * ((colour >> 8) & 0xff) + 0.0722 * (colour & 0xff);
     for (const biome of BIOMES) {
       const { palette } = BIOME[biome];
-      const steps = tunnelMouthSteps(palette).map(luma);
+      const floor = palette.floor ?? ARENA_BACKGROUND;
+      const steps = TUNNEL_MOUTH_STEPS.map((share) => luma(shade(floor, share)));
       expect(steps).toHaveLength(5);
       steps.slice(1).forEach((step, at) => {
         expect(step).toBeLessThan(steps[at] ?? 0);

@@ -115,7 +115,7 @@ import {
   pitFloor,
   pitWall,
   tunnelMouth,
-  tunnelMouthSteps,
+  TUNNEL_MOUTH_STEPS,
   WALL_STROKE,
   arenaPalette,
   type ArenaPalette,
@@ -7332,7 +7332,6 @@ export class ArenaScene extends Phaser.Scene {
     const pit = this.structureAt({ kind: "pit" });
     // Over the ramp down into the pit, which runs into its tunnel (#4814).
     const mouths = this.structureAt({ kind: "pit-mouth" });
-    const steps = tunnelMouthSteps(palette);
     const cover = this.structureAt({ kind: "deck", deckLayer: structure.ground });
     const lipLines = this.structureAt({
       kind: "lip-grain",
@@ -7365,7 +7364,7 @@ export class ArenaScene extends Phaser.Scene {
       pit.fillStyle(floor, 1);
       fill(drawing.floor);
       for (const mouth of drawing.mouths) {
-        this.drawMouth(mouths, mouth, steps);
+        this.drawMouth(mouths, mouth);
       }
       // Where a tunnel runs on north, its floor shows, lit by its layer (#3329).
       pit.fillStyle(tunnelGround, 1);
@@ -7412,14 +7411,11 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * A tunnel's mouth in a pit (#4814): a soft shadow on the floor in front
-   * of it, then `steps` darkening from that floor to the wall, each a band
-   * of `mouthBands`, and its jambs darker still.
+   * of it, then `TUNNEL_MOUTH_STEPS` of black over the ramp, darkening from
+   * that floor to the wall, each a band of `mouthBands`, and its jambs
+   * darker still.
    */
-  private drawMouth(
-    g: Phaser.GameObjects.Graphics,
-    mouth: PitMouth,
-    steps: readonly number[],
-  ): void {
+  private drawMouth(g: Phaser.GameObjects.Graphics, mouth: PitMouth): void {
     const shadow = mouthShadow(mouth);
     const [far, near] = mouth.wall === "east" ? [0, MOUTH_SHADOW_ALPHA] : [MOUTH_SHADOW_ALPHA, 0];
     g.fillGradientStyle(0, 0, 0, 0, far, near, far, near).fillRect(
@@ -7429,7 +7425,7 @@ export class ArenaScene extends Phaser.Scene {
       shadow.bottom - shadow.top,
     );
     for (const [at, band] of mouthBands(mouth).entries()) {
-      g.fillStyle(steps[at] ?? 0, 1).fillRect(
+      g.fillStyle(0x000000, TUNNEL_MOUTH_STEPS[at] ?? 1).fillRect(
         band.left,
         band.top,
         band.right - band.left,
