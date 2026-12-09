@@ -48,7 +48,7 @@ function built(
 }
 
 /** Every paint's box across `planes`: their union. */
-function extent(planes: ReturnType<typeof built>[keyof ReturnType<typeof built>][]) {
+function extent(planes: ReturnType<typeof built>["floor"][]) {
   const boxes = planes.flat().map((p) => paintBox(p.paint));
   return {
     left: Math.min(...boxes.map((b) => b.left)),
