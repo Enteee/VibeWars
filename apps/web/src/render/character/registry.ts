@@ -2,6 +2,7 @@ import type { ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { WARRIOR } from "./definitions/warrior.js";
 
 /**
  * Which professions the atlas bakes through the new pipeline (#4918,
@@ -11,8 +12,11 @@ import { DERVISH } from "./definitions/dervish.js";
  */
 export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition>;
 
-/** What a match, the sheet and the bench bake: the Dervish since #4919. */
-export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([["dervish", DERVISH]]);
+/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035. */
+export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
+  ["dervish", DERVISH],
+  ["warrior", WARRIOR],
+]);
 
 /** What a body holds, and the profession its look follows. */
 export interface WeaponHolder {

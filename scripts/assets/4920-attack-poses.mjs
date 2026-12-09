@@ -7,7 +7,7 @@
 // negative margin.
 //
 //   node scripts/assets/4920-attack-poses.mjs            # docs/art/character-2/poses/poses.png
-//   node scripts/assets/4920-attack-poses.mjs --poses stand,attack-a,attack-b \
+//   node scripts/assets/4920-attack-poses.mjs --character warrior --poses stand,attack-a,attack-b \
 //     --views h000,h045,h090,h135,h180 --out out/4920 --name review
 //
 // Needs inkscape (svg -> png) and imagemagick (a 255-colour palette, which
@@ -40,6 +40,10 @@ const { DERVISH, DERVISH_VIEWS } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/dervish.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/dervish.ts")
   );
+const { WARRIOR, WARRIOR_VIEWS } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/warrior.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/warrior.ts")
+  );
 const { FRIEND_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (
     await import("../../apps/web/src/render/colour-wheel.ts")
@@ -51,8 +55,22 @@ const { values } = parseArgs({
     views: { type: "string", default: "h000,h090,h180" },
     out: { type: "string", default: "docs/art/character-2/poses" },
     name: { type: "string", default: "poses" },
+    /** Which definition to draw (#5035): `dervish` or `warrior`. */
+    character: { type: "string", default: "dervish" },
   },
 });
+/** The definitions the sheet can draw, by id, and their drawn views. */
+const CHARACTERS = {
+  dervish: { definition: DERVISH, views: DERVISH_VIEWS },
+  warrior: { definition: WARRIOR, views: WARRIOR_VIEWS },
+};
+if (!Object.hasOwn(CHARACTERS, values.character)) {
+  throw new Error(
+    `no character "${values.character}": one of ${Object.keys(CHARACTERS).join(", ")}`,
+  );
+}
+const { definition: CHARACTER, views: CHARACTER_VIEWS } =
+  CHARACTERS[/** @type {keyof typeof CHARACTERS} */ (values.character)];
 const poses = values.poses.split(",");
 const views = values.views.split(",");
 
@@ -60,8 +78,8 @@ const views = values.views.split(",");
 const BAKE = 21;
 const SCALES = [3, 1];
 const GAP = 6;
-const { bounds } = DERVISH;
-const tones = characterTones(DERVISH, FRIEND_COLOUR);
+const { bounds } = CHARACTER;
+const tones = characterTones(CHARACTER, FRIEND_COLOUR);
 
 const width = GAP + poses.length * (bounds.width * 3 + GAP);
 const blockHeight = (k) => GAP + views.length * (bounds.height * k + GAP);
@@ -80,7 +98,7 @@ for (const k of SCALES) {
       );
       drawCharacter(
         canvas,
-        assemble(DERVISH, view, pose),
+        assemble(CHARACTER, view, pose),
         tones,
         {
           feetX: x + bounds.feetX * k,
@@ -117,8 +135,8 @@ console.log(
 console.log("| pose | view | left | right | top | bottom |");
 console.log("| --- | --- | --- | --- | --- | --- |");
 for (const pose of poses) {
-  for (const view of DERVISH_VIEWS) {
-    const b = groupsBounds(assemble(DERVISH, view, pose));
+  for (const view of CHARACTER_VIEWS) {
+    const b = groupsBounds(assemble(CHARACTER, view, pose));
     const left = bounds.feetX + b.minX * BAKE - 1;
     const right = bounds.width - (bounds.feetX + b.maxX * BAKE + 1);
     const top = bounds.feetY - b.maxY * BAKE - 1;
