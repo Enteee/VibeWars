@@ -4315,8 +4315,10 @@ describe("hubd deleting an approved branch proposal (#4518)", () => {
 
     fs.rmSync(path.join(hubd.state, "ref-hold"));
     await until(
-      () => outboxEntries(hubd).some(({ message }) => message.branchClosed === id),
-      "the proposal to close",
+      () =>
+        outboxEntries(hubd).some(({ message }) => message.branchClosed === id) &&
+        outboxEntries(hubd).some(({ message }) => message.to === "cicd-engineer"),
+      "the proposal to close and its proposer told",
     );
     const report = "Deleted 11 of 12\n• feat/old-h: HTTP 500: Server Error";
     expect(outboxEntries(hubd).find(({ message }) => message.branchClosed === id)?.message).toEqual(
@@ -4351,8 +4353,10 @@ describe("hubd deleting an approved branch proposal (#4518)", () => {
       fs.writeFileSync(path.join(root, "branch-run.json"), JSON.stringify({ id, deleted: 1 }));
     });
     await until(
-      () => outboxEntries(hubd).some(({ message }) => message.branchClosed === id),
-      "the interrupted proposal to close",
+      () =>
+        outboxEntries(hubd).some(({ message }) => message.branchClosed === id) &&
+        outboxEntries(hubd).some(({ message }) => message.to === "manager"),
+      "the interrupted proposal to close and its proposer told",
     );
     expect(outboxEntries(hubd).find(({ message }) => message.branchClosed === id)?.message).toEqual(
       { branchClosed: id, outcome: "interrupted", note: "1 of 2" },
