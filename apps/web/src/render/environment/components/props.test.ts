@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import { paintBox } from "../../vector/display-list.js";
 import { seededRandom } from "../../vector/path.js";
 import { envLight } from "../lighting/light.js";
+import { WALL_HEIGHT } from "../composition/map-interpretation.js";
 import { nothingBuilt, place, within, type Component } from "./component.js";
+import { creepingVinesProp, mossRunProp } from "./nature.js";
 import type { Biome } from "@vibewars/game-maps/schema";
 import {
   cairnProp,
@@ -44,6 +46,53 @@ function built(
   );
   return out;
 }
+
+/** Every paint's box across `planes`: their union. */
+function extent(planes: ReturnType<typeof built>[keyof ReturnType<typeof built>][]) {
+  const boxes = planes.flat().map((p) => paintBox(p.paint));
+  return {
+    left: Math.min(...boxes.map((b) => b.left)),
+    right: Math.max(...boxes.map((b) => b.right)),
+    top: Math.min(...boxes.map((b) => b.top)),
+    bottom: Math.max(...boxes.map((b) => b.bottom)),
+  };
+}
+
+describe("Arena Long Hall's cairns and wall growth (#5051)", () => {
+  it.each([
+    ["moss-run", mossRunProp],
+    ["creeping-vines", creepingVinesProp],
+  ])(
+    "%s is deterministic by seed and grows up the wall plane from a spill on the floor",
+    (_, component) => {
+      const a = built(component, 0, "hall", "wilds");
+      expect(a).toEqual(built(component, 0, "hall", "wilds"));
+      expect(a).not.toEqual(built(component, 0, "other", "wilds"));
+      expect(a.floor.length).toBeGreaterThan(0);
+      expect(a.side.length).toBeGreaterThan(0);
+      expect(a.top).toEqual([]);
+      // Up the wall's face to near its top, and never far over it: a curl, not a tree.
+      const side = extent([a.side]);
+      expect(side.top).toBeLessThan(-WALL_HEIGHT / 2);
+      expect(side.top).toBeGreaterThan(-WALL_HEIGHT - 4);
+      expect(side.bottom).toBeLessThan(4);
+    },
+  );
+
+  it("a cairn stands as tall as a rock, within a footprint of its width, and its variants differ", () => {
+    const variants = cairnProp.variants.map((_, variant) =>
+      built(cairnProp, variant, "hall", "wilds"),
+    );
+    for (const [variant, cairn] of variants.entries()) {
+      const { left, right, top } = extent([cairn.floor]);
+      expect(top, `cairn ${String(variant)}`).toBeLessThan(-ROCK_FOOT);
+      expect(Math.max(-left, right), `cairn ${String(variant)}`).toBeLessThan(
+        cairnProp.dimensions.width,
+      );
+    }
+    expect(new Set(variants.map((cairn) => JSON.stringify(cairn))).size).toBe(variants.length);
+  });
+});
 
 describe("the props env2 draws (#4933)", () => {
   it.each([
