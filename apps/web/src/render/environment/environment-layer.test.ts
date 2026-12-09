@@ -12,6 +12,7 @@ import {
   BAKE_SCALES,
   bakeScale,
   KEPT_BYTES,
+  TEXTURE_BUDGET,
   TILE,
   trimmed,
   type EnvironmentLayer,
@@ -90,12 +91,18 @@ function fakeScene(): {
 /** The bytes of the tiles of `scene` hidden, out of view, and of its motion textures. */
 function keptBytes({ images, bytes }: ReturnType<typeof fakeScene>): {
   hidden: number;
+  shown: number;
   motion: number;
 } {
   let hidden = 0;
+  let shown = 0;
   for (const { key, visible } of images) {
-    if (!visible && /^env2-\d+$/.test(key)) {
-      hidden += bytes.get(key) ?? 0;
+    if (/^env2-\d+$/.test(key)) {
+      if (visible) {
+        shown += bytes.get(key) ?? 0;
+      } else {
+        hidden += bytes.get(key) ?? 0;
+      }
     }
   }
   let motion = 0;
@@ -104,7 +111,7 @@ function keptBytes({ images, bytes }: ReturnType<typeof fakeScene>): {
       motion += made;
     }
   }
-  return { hidden, motion };
+  return { hidden, shown, motion };
 }
 
 const map = fileMap("jungle-ruins");
@@ -244,6 +251,40 @@ describe("environment layer", () => {
     expect(peakTextureBytes - peakViewBytes).toBeLessThanOrEqual(
       KEPT_BYTES + keptBytes(fake).motion,
     );
+    layer.destroy();
+  });
+
+  it("keeps tiles beyond those in view only up to TEXTURE_BUDGET screens in all, and never drops one in view (#5037)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    let tight = false;
+    let over = false;
+    // Views ever smaller on the same tiles: their screens shrink, the tiles in view do not.
+    for (const [index, width] of [640, 240, 200, 160, 64].entries()) {
+      const height = width * (9 / 16);
+      const y = index * TILE;
+      const view = { left: 0, top: y, right: width, bottom: y + height };
+      const budget = TEXTURE_BUDGET * width * height * 4;
+      let frames = 0;
+      do {
+        layer.update(view, 1, 1, 0, true);
+        const { hidden, shown } = keptBytes(fake);
+        expect(hidden).toBeLessThanOrEqual(Math.max(0, Math.min(KEPT_BYTES, budget - shown)));
+        frames += 1;
+      } while (layer.baking() && frames < 1000);
+      const { hidden, shown } = keptBytes(fake);
+      expect(layer.baking()).toBe(false);
+      if (shown > budget) {
+        // Over budget: the view keeps every tile it needs and nothing else.
+        over = true;
+        expect(hidden).toBe(0);
+        expect(layer.cost().textureBytes - keptBytes(fake).motion).toBe(shown);
+      } else if (budget - shown < KEPT_BYTES && hidden > 0) {
+        tight = true;
+      }
+    }
+    expect(tight).toBe(true);
+    expect(over).toBe(true);
     layer.destroy();
   });
 

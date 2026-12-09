@@ -37,6 +37,11 @@ export const BAKE_BUDGET_MS = 12;
  * of tiles, as a tile baked zoomed in holds up to 4× a tile at scale 1 (#5037).
  */
 export const KEPT_BYTES = 3 * 1280 * 720 * 4;
+/**
+ * Screens of the current view's bytes the tiles may hold in all: those
+ * beyond the view are dropped to fit it, those in view never (#5037).
+ */
+export const TEXTURE_BUDGET = 10;
 /** Ground cells kept dealt. */
 const KEPT_CELLS = 512;
 /** Ground cells kept part dealt: those the camera left mid-deal are dropped. */
@@ -463,8 +468,9 @@ class TileLayer {
         }
       }
     }
+    const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
     // Before the bake, so the tiles left behind never add to a new view's peak.
-    this.dropUnseen();
+    this.dropUnseen(screen);
     for (const { index, key, tx, ty } of missing) {
       // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
       if (
@@ -476,6 +482,7 @@ class TileLayer {
         continue;
       }
       this.tiles.set(key, this.bake(index, tx, ty));
+      this.dropUnseen(screen);
       this.notePeak();
     }
     for (const tile of this.tiles.values()) {
@@ -506,8 +513,19 @@ class TileLayer {
     this.cells.clear();
   }
 
-  /** Drops the tiles not in view, the least recently seen first, until those left fit `KEPT_BYTES`. */
-  private dropUnseen(): void {
+  /**
+   * Drops the tiles not in view, the least recently seen first, until those
+   * left fit `KEPT_BYTES`, and the view's `TEXTURE_BUDGET` of `screen`
+   * bytes with the tiles in view.
+   */
+  private dropUnseen(screen: number): void {
+    let inView = 0;
+    for (const { seen, bytes } of this.tiles.values()) {
+      if (seen === this.frame) {
+        inView += bytes;
+      }
+    }
+    const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - inView);
     const unseen = [...this.tiles.entries()]
       .filter(([, { seen }]) => seen !== this.frame)
       .sort(([, a], [, b]) => b.seen - a.seen);
@@ -515,7 +533,7 @@ class TileLayer {
     const gone = new Set<number>();
     for (const [key, { bytes }] of unseen) {
       kept += bytes;
-      if (kept > KEPT_BYTES) {
+      if (kept > spare) {
         gone.add(key);
       }
     }

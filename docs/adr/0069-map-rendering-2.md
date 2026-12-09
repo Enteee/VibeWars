@@ -118,7 +118,9 @@ high-quality components beats a large library of mediocre ones.
   recently seen dropped first, and before the frame's bake, so tiles
   left behind never add to a new view's peak. A camera that turns back
   over ground it just left still finds it baked; less would bake that
-  ground again on every turn.
+  ground again on every turn. Those kept also fit `TEXTURE_BUDGET`, ten
+  screens of the current view with the tiles in view, which are never
+  dropped (#5037).
 - **Split a bake into a paint step and an upload step, and start a step
   only if its recent cost fits the frame's budget** (#4932), to get the
   worst load frame (47-51 ms on frozen-crossing) under a 50 ms gate. It
