@@ -638,7 +638,7 @@ export async function showCharacterSheet(
       const look = looks.get(figure.look) ?? parseLookId(figure.look);
       const bucket = walk ?? figure.bucket;
       const casting = walk === undefined && figure.pose === "cast";
-      return {
+      const body = {
         ...(templates.get(look.primary) ?? template),
         id: `sheet-${String(staged)}-${String(index)}`,
         name: "",
@@ -652,6 +652,10 @@ export async function showCharacterSheet(
         cape: look.cape ? SHEET_CAPE : undefined,
         castProgress: casting ? 0.5 : undefined,
       };
+      // A look naming a weapon (#4919) holds it, and the off-hand it names or none.
+      return look.weaponId === undefined
+        ? body
+        : { ...body, weaponId: look.weaponId, offhandId: look.offhandId };
     });
     viewport.scene.setSnapshot({ ...still, actors });
     // On its layer's lift, as the bodies are: their feet at the canvas's centre.

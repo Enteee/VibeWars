@@ -48,6 +48,7 @@ import {
   bakeCharacterCape,
   characterCapeAnchor,
   characterTones,
+  heldAtGrips,
   unarmedCharacter,
 } from "../render/character/atlas.js";
 import type { CharacterDefinition } from "../render/character/definition.js";
@@ -290,8 +291,9 @@ export function paintFigure(
   const behind = (s: { readonly front: boolean }): boolean => !s.front;
   if (definition !== undefined) {
     // Holding another weapon than its own, or an off-hand (#4919), it is
-    // drawn without its weapon, which it holds apart, as a match draws it.
-    const held = look.armed ? [] : items;
+    // drawn without its weapon, which it holds apart at its grips, as a
+    // match draws it.
+    const held = look.armed ? [] : heldAtGrips(items, definition, heading, pose);
     paintHeld(held.filter(behind));
     paintCharacter(
       context,

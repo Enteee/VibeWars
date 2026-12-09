@@ -1,4 +1,11 @@
-import { isProfessionId, type ProfessionId } from "@vibewars/game-core";
+import {
+  isOffhandId,
+  isProfessionId,
+  isWeaponId,
+  type OffhandId,
+  type ProfessionId,
+  type WeaponId,
+} from "@vibewars/game-core";
 import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
@@ -28,13 +35,17 @@ export interface SheetLook {
   readonly secondary: ProfessionId | undefined;
   readonly physique: FigureBody;
   readonly cape: boolean;
+  /** What it holds instead of its starter build's weapon and off-hand (#4919). */
+  readonly weaponId: WeaponId | undefined;
+  readonly offhandId: OffhandId | undefined;
 }
 
 /**
  * The look `id` names: `<primary>[/<secondary>]`, then any of
- * `+<height>`, `+<build>` and `+cape`, e.g. `warrior/monk+tall+heavy+cape`.
- * Unnamed, the body is average and wears no cape. Throws on anything
- * else.
+ * `+<height>`, `+<build>`, `+cape`, and a weapon id with an off-hand if
+ * any (#4919), e.g. `warrior/monk+tall+heavy+cape`, `dervish+sword+shield`.
+ * Unnamed, the body is average, wears no cape and holds its starter
+ * build's weapon. Throws on anything else.
  */
 export function parseLookId(id: string): SheetLook {
   const [professions = "", ...tags] = id.split("+");
@@ -51,9 +62,16 @@ export function parseLookId(id: string): SheetLook {
   const height = HEIGHTS.find((each) => tags.includes(each));
   const build = BUILDS.find((each) => tags.includes(each));
   const cape = tags.includes("cape");
-  const known = [height, build, cape ? "cape" : undefined].filter((tag) => tag !== undefined);
+  const weaponId = tags.find(isWeaponId);
+  const offhandId = tags.find(isOffhandId);
+  const known = [height, build, cape ? "cape" : undefined, weaponId, offhandId].filter(
+    (tag) => tag !== undefined,
+  );
   if (known.length < tags.length || (height !== undefined && height === build)) {
-    throw new Error(`look ${id}: tags are a height, a build and cape`);
+    throw new Error(`look ${id}: tags are a height, a build, cape, a weapon and an off-hand`);
+  }
+  if (offhandId !== undefined && weaponId === undefined) {
+    throw new Error(`look ${id}: an off-hand is held with a weapon`);
   }
   return {
     id,
@@ -61,6 +79,8 @@ export function parseLookId(id: string): SheetLook {
     secondary,
     physique: { height: height ?? "average", build: build ?? "average" },
     cape,
+    weaponId,
+    offhandId,
   };
 }
 

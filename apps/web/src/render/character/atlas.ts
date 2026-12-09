@@ -1,10 +1,11 @@
 import type { Height } from "@vibewars/game-protocol";
 
-import { VIEW_SQUASH } from "../camera.js";
+import { VIEW_SQUASH, project } from "../camera.js";
 import { capeOver } from "../cape-motion.js";
 import { HEIGHT_SCALE } from "../figure-body.js";
 import { LYING_PIVOT, STACK_STEP, bucketFacing, type CapeState } from "../sprite-stack.js";
 import type { Bounds } from "../vector/path.js";
+import { posedAnchors, turned, type AnchorId } from "./anchors.js";
 import { assemble, type DrawList } from "./assemble.js";
 import type { CharacterBounds, CharacterDefinition } from "./definition.js";
 import { groupsBounds } from "./geometry.js";
@@ -304,6 +305,88 @@ export function characterWeaponTip(
   return tip === undefined
     ? undefined
     : { x: (mirror ? -tip.x : tip.x) * scale, y: -tip.y * scale };
+}
+
+/**
+ * Where a held item's grip is on a figure (#4919): screen offset from
+ * the centre of its feet, body radii, y down the screen, as a held
+ * sprite's; and whether it is nearer the camera than the body's middle.
+ */
+export interface CharacterGrip {
+  readonly dx: number;
+  readonly dy: number;
+  readonly front: boolean;
+}
+
+/** The anchor each hand holds an item at: the main hand's grip, the off-hand's palm. */
+const GRIP_ANCHORS: Readonly<Record<"r" | "l", AnchorId>> = { r: "weapon-grip", l: "hand-l" };
+
+const GRIPS = new WeakMap<CharacterDefinition, Map<string, CharacterGrip>>();
+
+/**
+ * Where `hand` holds an item at `bucket` in `pose` (#4919): its anchor
+ * posed, turned and projected as `assemble` places a component on it,
+ * mirrored with the frame. A character unit is a body radius. Kept per
+ * definition, bucket, pose and hand, so a frame allocates none.
+ */
+export function characterGrip(
+  definition: CharacterDefinition,
+  bucket: number,
+  pose: string,
+  hand: "r" | "l",
+): CharacterGrip {
+  let grips = GRIPS.get(definition);
+  if (grips === undefined) {
+    grips = new Map();
+    GRIPS.set(definition, grips);
+  }
+  const key = `${String(bucket)}:${pose}:${hand}`;
+  const known = grips.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const view = characterView(definition, bucket);
+  const direction = definition.directions.find((d) => d.id === view.direction);
+  const posing = definition.poses.find((p) => p.id === pose);
+  const anchor = GRIP_ANCHORS[hand];
+  const at =
+    direction === undefined || posing === undefined
+      ? undefined
+      : posedAnchors(
+          definition.attachments,
+          posing.directionalAnchors?.[direction.id] ?? posing.anchors ?? {},
+        ).get(anchor);
+  if (direction === undefined || at === undefined) {
+    throw new Error(`character "${definition.id}" has no pose "${pose}" or anchor "${anchor}"`);
+  }
+  const body = turned(at, direction.heading);
+  const point = project(body);
+  const grip = {
+    dx: view.mirrored ? -point.x : point.x,
+    dy: -point.y,
+    front: body.y > 0,
+  };
+  grips.set(key, grip);
+  return grip;
+}
+
+/**
+ * `sprites` held by a figure drawn by its `definition` (#4919): each at
+ * its hand's grip on the figure at `bucket` in `pose`, over or under
+ * it as that grip is, not where the stacker's arms would hold it.
+ */
+export function heldAtGrips<
+  T extends {
+    readonly hand: "r" | "l";
+    readonly dx: number;
+    readonly dy: number;
+    readonly front: boolean;
+  },
+>(sprites: readonly T[], definition: CharacterDefinition, bucket: number, pose: string): T[] {
+  return sprites.map((sprite) => ({
+    ...sprite,
+    ...characterGrip(definition, bucket, pose, sprite.hand),
+  }));
 }
 
 const UNARMED = new WeakMap<CharacterDefinition, CharacterDefinition>();

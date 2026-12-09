@@ -20,6 +20,16 @@ describe("parseLookId", () => {
       secondary: undefined,
       physique: { height: "average", build: "average" },
       cape: false,
+      weaponId: undefined,
+      offhandId: undefined,
+    });
+  });
+
+  it("reads a weapon and an off-hand to hold instead of the starter build's (#4919)", () => {
+    expect(parseLookId("dervish+shield+sword")).toMatchObject({
+      primary: "dervish",
+      weaponId: "sword",
+      offhandId: "shield",
     });
   });
 
@@ -40,6 +50,8 @@ describe("parseLookId", () => {
     "warrior+huge",
     "warrior+tall+tall",
     "dervish+poc",
+    "dervish+sword+sword",
+    "dervish+shield",
   ])("refuses %j", (id) => {
     expect(() => parseLookId(id)).toThrow();
   });

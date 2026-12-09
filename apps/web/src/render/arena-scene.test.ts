@@ -945,7 +945,7 @@ describe("ArenaScene a Dervish not holding its scythe (#4919)", () => {
         bakeKeys: (look: unknown) => keyed.push(look),
       },
     }) as unknown as {
-      readonly heldDraws: readonly { readonly id: string }[];
+      heldDraws: { readonly id: string; readonly x: number; readonly y: number }[];
       bakeRoster(): void;
       bakesWeapon(actor: unknown): boolean;
       stackLook(actor: unknown): { readonly armed: boolean };
@@ -968,6 +968,30 @@ describe("ArenaScene a Dervish not holding its scythe (#4919)", () => {
       expect(scene.heldDraws.some((draw) => draw.id.includes("#arm-"))).toBe(false);
       expect(scene.heldDraws.length).toBeGreaterThan(0);
       expect(new Set(asked.map((look) => look.item))).toEqual(new Set(items));
+    }
+  });
+
+  it("holds a sword and shield, or a bow, at its definition's grips in all 16 headings", async () => {
+    const { characterGrip } = await import("./character/atlas.js");
+    const { DERVISH } = await import("./character/definitions/dervish.js");
+    for (const actor of [dervish("sword", "shield"), dervish("longbow")]) {
+      const { scene } = holdingScene([actor]);
+      for (let bucket = 0; bucket < 16; bucket += 1) {
+        scene.heldDraws = [];
+        scene.queueHeld(actor, bucket, "stand", 0);
+        const grips = (["r", "l"] as const).map((hand) =>
+          characterGrip(DERVISH, bucket, "stand", hand),
+        );
+        expect(scene.heldDraws.length).toBe(actor.offhandId === undefined ? 1 : 2);
+        for (const draw of scene.heldDraws) {
+          const at = grips.some(
+            (grip) =>
+              Math.abs(draw.x - (200 + grip.dx * 14)) < 1e-9 &&
+              Math.abs(draw.y - (200 + grip.dy * 14)) < 1e-9,
+          );
+          expect(at, `${actor.id} ${String(bucket)}`).toBe(true);
+        }
+      }
     }
   });
 

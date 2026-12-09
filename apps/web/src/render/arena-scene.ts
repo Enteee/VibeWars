@@ -663,6 +663,7 @@ import type { Environment2 } from "./environment/env2.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
+import { characterGrip, heldAtGrips } from "./character/atlas.js";
 import {
   CHARACTER_DEFINITIONS,
   type CharacterDefinitions,
@@ -3559,8 +3560,10 @@ export class ArenaScene extends Phaser.Scene {
     const look = this.stackLook(actor);
     const held = this.heldFrameOf(actor);
     // A figure drawn by its character definition has its own arms (#4919):
-    // what it holds apart from it is drawn without the stacker's.
-    const arms = this.drawnByDefinition(actor) ? undefined : armLookOf(look);
+    // what it holds apart from it is drawn at its grips, without the stacker's.
+    const definition =
+      actor.profession === undefined ? undefined : this.characterDefinitions.get(actor.profession);
+    const arms = definition === undefined ? armLookOf(look) : undefined;
     if (arms !== undefined) {
       armSprites(
         HELD_ITEMS,
@@ -3588,24 +3591,27 @@ export class ArenaScene extends Phaser.Scene {
         }
       });
     }
-    heldSprites(HELD_ITEMS, body, held).forEach((sprite, i) => {
-      const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
-      if (frame !== undefined) {
-        this.heldDraws.push({
-          id: `${actor.id}#${String(i)}`,
-          actor,
-          frame,
-          x: x + sprite.dx * actor.radius,
-          y: y + sprite.dy * actor.radius + dip,
-          depthY: y,
-          band,
-          front: sprite.front,
-          alpha: sprite.alpha,
-          boost: HELD_DISPLAY_BOOST,
-          depth: 1,
-        });
-      }
-    });
+    const sprites = heldSprites(HELD_ITEMS, body, held);
+    (definition === undefined ? sprites : heldAtGrips(sprites, definition, heading, pose)).forEach(
+      (sprite, i) => {
+        const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
+        if (frame !== undefined) {
+          this.heldDraws.push({
+            id: `${actor.id}#${String(i)}`,
+            actor,
+            frame,
+            x: x + sprite.dx * actor.radius,
+            y: y + sprite.dy * actor.radius + dip,
+            depthY: y,
+            band,
+            front: sprite.front,
+            alpha: sprite.alpha,
+            boost: HELD_DISPLAY_BOOST,
+            depth: 1,
+          });
+        }
+      },
+    );
     return body;
   }
 
@@ -3692,16 +3698,36 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  /** The far end of what a standing body holds, where its cast glows; `undefined` holding nothing. */
+  /**
+   * The far end of what a standing body holds, where its cast glows;
+   * `undefined` holding nothing. Held by a figure drawn by its character
+   * definition, at that figure's grip at `heading` in `pose` (#4919).
+   */
   private weaponTip(
     actor: RenderableActor,
     frame: AttackFrame,
     held: HeldBody | undefined,
+    heading: number,
+    pose: StackPose,
   ): Vec2 | undefined {
     const { x, y } = actor.position;
-    return held === undefined
-      ? weaponTipAt(x, y, actor.radius, actor.facing, actor.weaponId, frame)
-      : heldTip(HELD_ITEMS, held, this.heldFrameOf(actor), x, y, actor.radius);
+    if (held === undefined) {
+      return weaponTipAt(x, y, actor.radius, actor.facing, actor.weaponId, frame);
+    }
+    const at = this.heldFrameOf(actor);
+    const tip = heldTip(HELD_ITEMS, held, at, x, y, actor.radius);
+    const definition =
+      actor.profession === undefined ? undefined : this.characterDefinitions.get(actor.profession);
+    const main = heldSprites(HELD_ITEMS, { ...held, offhandId: undefined }, at)[0];
+    if (tip === undefined || definition === undefined || main === undefined) {
+      return tip;
+    }
+    // Moved with the weapon, from where the stacker's hand holds it to the grip.
+    const grip = characterGrip(definition, heading, pose, main.hand);
+    return {
+      x: tip.x + (grip.dx - main.dx) * actor.radius,
+      y: tip.y + (grip.dy - main.dy) * actor.radius,
+    };
   }
 
   /**
@@ -4632,7 +4658,7 @@ export class ArenaScene extends Phaser.Scene {
         ? figure === undefined
           ? undefined
           : this.figureTip(actor, figure, dip)
-        : this.weaponTip(actor, frame, held);
+        : this.weaponTip(actor, frame, held, heading, pose);
       this.drawCastGlow(marks, actor, tip);
       cueFacing = bucketFacing(heading);
       cueTip = tip;

@@ -1,16 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { CAPE_STATES, STACK_BAKED_HEADINGS, STACK_HEADINGS } from "../sprite-stack.js";
+import { project } from "../camera.js";
+import { REST_FRAME } from "../attack-clock.js";
+import { AVERAGE_BODY } from "../figure-body.js";
+import { HELD_ITEMS, heldPhysique, heldSprites } from "../held-pose.js";
+import {
+  CAPE_STATES,
+  STACK_BAKED_HEADINGS,
+  STACK_HEADINGS,
+  STACK_POSES,
+  bucketFacing,
+} from "../sprite-stack.js";
+import { discPath } from "./geometry.js";
+import { posedAnchors, turned, type AnchorId } from "./anchors.js";
 import { assemble } from "./assemble.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
+  characterGrip,
   characterLayers,
   characterLyingFrame,
   characterTones,
   characterView,
+  heldAtGrips,
+  unarmedCharacter,
 } from "./atlas.js";
-import { DERVISH, DERVISH_VIEWS } from "./definitions/dervish.js";
+import type { CharacterDefinition } from "./definition.js";
+import { DERVISH, DERVISH_VIEWS, dervishHeading } from "./definitions/dervish.js";
+import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
 const TONES = { ...DERVISH.palette, team: "#59c2ff" };
@@ -135,5 +152,114 @@ describe("characterTones (#4919)", () => {
     // The hem band and the sash change colour; the figure keeps its shape.
     expect(shapes(marked.calls)).toEqual(shapes(own.calls));
     expect(marked.calls).not.toEqual(own.calls);
+  });
+});
+
+describe("characterGrip (#4919)", () => {
+  /**
+   * The Dervish with a dot at each grip anchor, drawn in every view where
+   * that anchor rests: `assemble` carries it wherever the pose moves it.
+   */
+  const probed = (anchor: AnchorId): CharacterDefinition => {
+    const rest = posedAnchors(DERVISH.attachments, {});
+    const at = rest.get(anchor) ?? { x: 0, y: 0, z: 0 };
+    return {
+      ...DERVISH,
+      components: [
+        ...DERVISH.components,
+        {
+          id: "probe",
+          slot: "decoration",
+          geometry: Object.fromEntries(
+            DERVISH_VIEWS.map((view) => {
+              const p = project(turned(at, dervishHeading(view)));
+              return [
+                view,
+                [{ id: "dot", path: discPath(p.x, p.y, 0.01), depth: 0, normal: "flat" }],
+              ];
+            }),
+          ),
+          material: DERVISH.components[0]?.material ?? "",
+          anchor,
+          depth: 0,
+          layer: "weapon",
+        },
+      ],
+    };
+  };
+
+  it("is each hand's anchor as the figure draws it, in all 16 headings and every pose, mirrored ones too", () => {
+    for (const [hand, anchor] of [
+      ["r", "weapon-grip"],
+      ["l", "hand-l"],
+    ] as const) {
+      const definition = probed(anchor);
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        for (const pose of STACK_POSES) {
+          const { body, mirror } = characterLayers(definition, bucket, pose, "hang");
+          const dot = body.find((g) => g.id === "probe")?.shapes[0]?.path ?? [];
+          const xs = dot.flatMap((c) => (c.op === "close" ? [] : [c.x]));
+          const ys = dot.flatMap((c) => (c.op === "close" ? [] : [c.y]));
+          const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+          const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+          const grip = characterGrip(DERVISH, bucket, pose, hand);
+          expect(grip.dx, `${hand} ${String(bucket)} ${pose}`).toBeCloseTo(mirror ? -x : x, 6);
+          expect(grip.dy, `${hand} ${String(bucket)} ${pose}`).toBeCloseTo(-y, 6);
+        }
+      }
+    }
+  });
+
+  it("mirrors across the screen with the frame: b and 8 - b hold at mirrored grips", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      if (bucket === 4 || bucket === 12) continue;
+      const other = (8 - bucket + STACK_HEADINGS) % STACK_HEADINGS;
+      const one = characterGrip(DERVISH, bucket, "stand", "r");
+      const mirrored = characterGrip(DERVISH, other, "stand", "r");
+      expect(mirrored.dx).toBeCloseTo(-one.dx, 9);
+      expect(mirrored.dy).toBeCloseTo(one.dy, 9);
+      expect(mirrored.front).toBe(one.front);
+    }
+  });
+
+  it("holds the near hand's grip over the figure facing the camera, under it facing away", () => {
+    expect(characterGrip(DERVISH, 4, "stand", "r").front).toBe(true);
+    expect(characterGrip(DERVISH, 12, "stand", "r").front).toBe(false);
+  });
+
+  it("is kept: a second ask allocates nothing new", () => {
+    expect(characterGrip(DERVISH, 3, "cast", "l")).toBe(characterGrip(DERVISH, 3, "cast", "l"));
+  });
+
+  it("holds a sword and shield, or a bow, at the grips in every heading, no scythe baked", () => {
+    for (const [weaponId, offhandId] of [
+      ["sword", "shield"],
+      ["longbow", undefined],
+    ] as const) {
+      const holder = { profession: "dervish" as const, weaponId, offhandId };
+      expect(weaponDrawing(holder, CHARACTER_DEFINITIONS)).toBe("mark");
+      const baked = unarmedCharacter(DERVISH);
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(baked, bucket, "stand", "hang");
+        expect(body.some((g) => g.id === "scythe")).toBe(false);
+        const sprites = heldSprites(
+          HELD_ITEMS,
+          {
+            weaponId,
+            offhandId,
+            physique: heldPhysique(AVERAGE_BODY),
+            facing: bucketFacing(bucket),
+            casting: false,
+          },
+          REST_FRAME,
+        );
+        expect(sprites.map((sprite) => sprite.item)).toEqual(
+          offhandId === undefined ? [weaponId] : [weaponId, offhandId],
+        );
+        for (const sprite of heldAtGrips(sprites, DERVISH, bucket, "stand")) {
+          expect(sprite).toMatchObject(characterGrip(DERVISH, bucket, "stand", sprite.hand));
+        }
+      }
+    }
   });
 });
