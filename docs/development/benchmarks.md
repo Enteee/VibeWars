@@ -361,7 +361,8 @@ rerun (#5022). The table's env2 row gives that spread, still and follow:
 
 - **p95 ratio**, still (over the calibration) and follow (over the flat
   baseline): at most legacy's plus a 15 % noise band;
-- **textures**: at their peak, at most 8.5 screens, a screen being the
+- **textures**: at their peak, at most 10 screens (Q314: Frozen
+  Crossing's tiles in view at Close are 9.26 alone), a screen being the
   bench viewport's RGBA bytes. The peak, not the end of the run: the walk
   zooms in and back out, and a closer zoom's tiles are dropped by then.
   Legacy keeps one floor texture and env2 a window of tiles, so the gate
@@ -392,6 +393,11 @@ One run on the company host, 2026-12-08, `TILE` 256, `KEPT_TILES` 48:
 | jungle-ruins    | 1.85 → 1.27              | 5.96 → 1.05               | 4.30         | 347        | 43           | 21.2 / 32.2             |
 | wardens-gallery | 1.32 → 1.40              | 1.46 → 1.43               | 5.05         | 225        | 24           | 25.7 / 33.5             |
 | frozen-crossing | 1.50 → 1.34              | 1.89 → 1.32               | 7.26         | 284        | 33           | 41.1 / 49.5             |
+
+frozen-crossing on CI with `KEPT_BYTES` (#5037, run 48363957478): still
+1.39 (legacy 1.51), follow 2.02 (legacy 2.40), peak 10.57 screens on the
+follow walk at bake scale 1.75, of which 66 tiles in view are 9.26 screens
+alone. That is why the ceiling is 10, not 8.5 (Q314).
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
