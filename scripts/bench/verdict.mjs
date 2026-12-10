@@ -106,6 +106,25 @@ export function flatBaseline(samples, spread) {
   };
 }
 
+/**
+ * Judges a map and, while the judgement is `noisy` and nothing `failures`,
+ * judges it again, up to `remeasures` more times, and returns the last
+ * judgement. `judge` measures first when its attempt is past the first.
+ * A failure is never retried: a regression fails on the first attempt (#5072).
+ *
+ * @param {(attempt: number) => Promise<{ failures: string[], noisy: string[] }>} judge attempt is 1-based
+ * @param {number} remeasures
+ * @returns {Promise<{ failures: string[], noisy: string[] }>}
+ */
+export async function judgeWithRemeasures(judge, remeasures) {
+  let judged = await judge(1);
+  for (let attempt = 2; attempt <= remeasures + 1; attempt++) {
+    if (judged.noisy.length === 0 || judged.failures.length > 0) break;
+    judged = await judge(attempt);
+  }
+  return judged;
+}
+
 /** EX_TEMPFAIL: the runner was too noisy to judge, and a rerun is the remedy. */
 export const EXIT_TOO_NOISY = 75;
 

@@ -7,6 +7,7 @@ import {
   env2Verdict,
   exitCode,
   flatBaseline,
+  judgeWithRemeasures,
   settled,
   shardOf,
   verdict,
@@ -349,5 +350,41 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(judge({ ...legacy, followRatio: Number.NaN }).failures).toEqual([
       expect.stringContaining("follow p95"),
     ]);
+  });
+});
+
+describe("judgeWithRemeasures", () => {
+  /** @type {(results: { failures: string[], noisy: string[] }[]) => { judge: (attempt: number) => Promise<{ failures: string[], noisy: string[] }>, attempts: number[] }} */
+  const sequence = (results) => {
+    /** @type {number[]} */
+    const attempts = [];
+    return {
+      attempts,
+      judge: (attempt) => {
+        attempts.push(attempt);
+        return Promise.resolve(results[attempt - 1] ?? { failures: [], noisy: ["x"] });
+      },
+    };
+  };
+  const noisy = { failures: [], noisy: ["x"] };
+  const clean = { failures: [], noisy: [] };
+
+  it("passes once a noisy attempt is followed by a clean one", async () => {
+    const { judge, attempts } = sequence([noisy, noisy, clean]);
+    expect(await judgeWithRemeasures(judge, 2)).toEqual(clean);
+    expect(attempts).toEqual([1, 2, 3]);
+  });
+
+  it("stays noisy when the noise persists after the re-measures", async () => {
+    const { judge, attempts } = sequence([noisy, noisy, noisy, clean]);
+    expect(await judgeWithRemeasures(judge, 2)).toEqual(noisy);
+    expect(attempts).toEqual([1, 2, 3]);
+  });
+
+  it("never retries a failure, noisy or not", async () => {
+    const failing = { failures: ["over"], noisy: ["x"] };
+    const { judge, attempts } = sequence([failing, clean]);
+    expect(await judgeWithRemeasures(judge, 2)).toEqual(failing);
+    expect(attempts).toEqual([1]);
   });
 });
