@@ -94,12 +94,15 @@ describe("sheetLayout", () => {
     // Stacker bodies: a registered definition (#5035) frames to its own bounds.
     const average = stackFrameSize({ height: "average", build: "average" });
     const below = (average.height - average.feetY) * toWorld;
-    const cell = sheetLayout([parseLookId("monk")], radius).cell;
+    const cell = sheetLayout([parseLookId("elementalist")], radius).cell;
     expect(cell.width).toBe(average.width * toWorld);
     expect(cell.height).toBeCloseTo(cell.feetY + below, 9);
     expect(cell.feetY).toBeGreaterThanOrEqual(average.feetY * toWorld);
     const big = stackFrameSize({ height: "tall", build: "heavy" });
-    const both = sheetLayout([parseLookId("monk"), parseLookId("mesmer+tall+heavy")], radius);
+    const both = sheetLayout(
+      [parseLookId("elementalist"), parseLookId("mesmer+tall+heavy")],
+      radius,
+    );
     expect(both.cell.width).toBe(big.width * toWorld);
     expect(both.cell.feetY).toBeGreaterThan(cell.feetY);
     expect(both.cell.width).toBeGreaterThan(average.width * toWorld);
