@@ -29,6 +29,7 @@ export type MaterialId =
   | "packed-snow"
   // Stone (#4927): each biome's floors, walls and deck stone, and the three Ascent acts'.
   | "hall-flagstone"
+  | "cobblestone"
   | "hall-ashlar"
   | "hall-deck-stone"
   | "weathered-slab"
@@ -270,6 +271,9 @@ const snow = (base: number, over: Over = {}): Material => ({
   ...over,
 });
 
+/** Cobbles (#5074): a worn grey-brown sett, between the wilds rock and its earth. */
+const COBBLE = 0x5c554b;
+
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
     family: "grass",
@@ -477,12 +481,39 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     edge: { ...SLAB_EDGE, lit: 0.16 },
     wear: { ...STONE_WEAR, moss: 0.1 },
   }),
+  /**
+   * Cobbles (#5074): small worn setts in a grey-brown, laid in courses and
+   * parted by their darker joints, chipped and mossed where the grass
+   * reaches them. Low-contrast like the flags, so a bridge landing stays
+   * calm under the fight for it. Every biome lays its `cobbles` in it.
+   */
+  cobblestone: stone(COBBLE, {
+    secondary: [
+      COBBLE,
+      lighter(COBBLE, 0.03),
+      darker(COBBLE, 0.08),
+      mixTone(COBBLE, 0x4e4034, 0.4),
+    ],
+    highlight: lighter(COBBLE, 0.04),
+    shadow: darker(COBBLE, 0.3),
+    seam: darker(COBBLE, 0.5),
+    roughness: 0.06,
+    edge: { ...SLAB_EDGE, lit: 0.14, shade: 0.2, width: 0.8 },
+    wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0.3 },
+    detailScale: 0.26,
+    lighting: { sheen: 0.4, rise: 1 },
+  }),
   "hall-ashlar": stone(BIOME_TONES.hall.rock, {
     edge: WALL_EDGE,
     wear: WALL_WEAR,
     detailScale: 0.8,
   }),
-  "hall-deck-stone": stone(BIOME_TONES.hall.stone, {
+  /**
+   * The hall's and the wilds' deck stone, a quarter of the way toward the
+   * biome's rock (#5074, as #5064 did for the basalt deck): straight, the
+   * pale stone glared near-white under Moss Vale's torches on the arches.
+   */
+  "hall-deck-stone": stone(mixTone(BIOME_TONES.hall.stone, BIOME_TONES.hall.rock, 0.25), {
     edge: DECK_EDGE,
     wear: DECK_WEAR,
     detailScale: 1.5,
@@ -623,7 +654,19 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
 
   // ---- Dirt: earth floors and paths, sand, silt, ash and gravel.
-  "hall-earth": dirt(BIOME_TONES.hall.earth),
+  /**
+   * The wilds' and the hall's trodden track: its lighter patches rise no
+   * further over the earth than Jungle Ruins' floor's do (#5074), so the
+   * tracks a fight runs along stay as calm as the meadow beside them.
+   */
+  "hall-earth": dirt(BIOME_TONES.hall.earth, {
+    secondary: [
+      BIOME_TONES.hall.earth,
+      lighter(BIOME_TONES.hall.earth, 0.03),
+      darker(BIOME_TONES.hall.earth, 0.08),
+    ],
+    highlight: lighter(BIOME_TONES.hall.earth, 0.04),
+  }),
   /** Wind-rippled sand: patches, not trodden marks; cracked where it dried. */
   "desert-sand": dirt(BIOME_TONES.desert.ground, {
     pattern: "patches",

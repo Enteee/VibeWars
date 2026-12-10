@@ -1,5 +1,6 @@
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
 import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type: "json" };
+import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
@@ -125,7 +126,13 @@ describe("interpretMap on Frozen Crossing (#5037)", () => {
     const byEnv2 = new Set(
       scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
     );
-    expect([...byEnv2].sort()).toEqual(["floor-crack", "rock", "rubble-heap", "snowdrift"]);
+    expect([...byEnv2].sort()).toEqual([
+      "floor-crack",
+      "grave-slab",
+      "rock",
+      "rubble-heap",
+      "snowdrift",
+    ]);
     expect(scene.decor.some(({ drawnBy }) => drawnBy === "legacy")).toBe(true);
   });
 });
@@ -141,6 +148,7 @@ describe("interpretMap on Arena Long Hall (#5051)", () => {
       "cairn",
       "creeping-vines",
       "fern",
+      "grave-slab",
       "moss-patch",
       "moss-run",
       "puddle",
@@ -182,6 +190,59 @@ describe("interpretMap on Ember Pits (#5064)", () => {
       "skull",
       "torch-bracket-unlit",
       "wall-crack",
+    ]);
+  });
+});
+
+describe("interpretMap on Moss Vale (#5074)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(mossVale)));
+
+  it("leaves its drawbridge to the arena scene, which draws it up or down", () => {
+    const ids = scene.decks.map(({ id }) => id);
+    expect(ids).not.toContain("drawbridge");
+    expect(ids).toHaveLength(mossVale.decks.length - 1);
+    expect(scene.floors.map(({ id }) => id)).not.toContain("drawbridge");
+  });
+
+  it("lays its cobbles as cobblestone", () => {
+    const cobbles = new Set(
+      mossVale.paving.filter(({ look }) => look === "cobbles").map(({ id }) => id),
+    );
+    const laid = scene.floors.filter(({ id }) => cobbles.has(id));
+    expect(laid.map(({ material }) => material)).toEqual(["cobblestone", "cobblestone"]);
+  });
+
+  it("draws its dead trees, grave slab and wild growth by env2, and its crypt dressing by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual([
+      "cairn",
+      "creeping-vines",
+      "dead-tree",
+      "fern",
+      "grave-slab",
+      "moss-patch",
+      "moss-run",
+      "puddle",
+      "rock",
+      "roots",
+      "tree",
+    ]);
+    const byLegacy = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "legacy").map(({ kind }) => kind),
+    );
+    expect([...byLegacy].sort()).toEqual([
+      "ash-drift",
+      "bone-scatter",
+      "bones",
+      "broken-sword",
+      "broken-urn",
+      "chain-pile",
+      "cobweb",
+      "hanging-chain",
+      "skull",
+      "torch-bracket-unlit",
     ]);
   });
 });

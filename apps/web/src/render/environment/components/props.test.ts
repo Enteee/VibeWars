@@ -16,6 +16,8 @@ import {
   cindersProp,
   floorCrackProp,
   fallenMasonryProp,
+  deadTreeProp,
+  graveSlabProp,
   snowdriftProp,
   treeProp,
 } from "./props.js";
@@ -117,6 +119,44 @@ describe("Ember Pits' cinders, floor cracks and fallen masonry (#5064)", () => {
       expect(new Set(variants.map((drawn) => JSON.stringify(drawn))).size).toBe(variants.length);
     },
   );
+});
+
+describe("Moss Vale's dead tree and grave slab (#5074)", () => {
+  it.each([
+    ["dead-tree", deadTreeProp],
+    ["grave-slab", graveSlabProp],
+  ])(
+    "%s stays within its dimensions around its origin, and its variants differ",
+    (_, component) => {
+      const variants = component.variants.map((_, variant) =>
+        built(component, variant, "vale", "wilds"),
+      );
+      const { width, height } = component.dimensions;
+      for (const [variant, drawn] of variants.entries()) {
+        const { left, right, top, bottom } = extent([
+          drawn.floor,
+          ...drawn.moving.map((moving) => [...moving.parts]),
+        ]);
+        expect(Math.max(-left, right), String(variant)).toBeLessThanOrEqual(width);
+        expect(Math.max(-top, bottom), String(variant)).toBeLessThanOrEqual(height);
+      }
+      expect(new Set(variants.map((drawn) => JSON.stringify(drawn))).size).toBe(variants.length);
+    },
+  );
+
+  it("draws the same dead tree for the same seed, and its limbs are the part that creaks", () => {
+    const once = built(deadTreeProp, 0, "vale", "wilds");
+    expect(built(deadTreeProp, 0, "vale", "wilds")).toEqual(once);
+    expect(once.moving.length).toBe(1);
+    expect(once.moving[0]?.motion.kind).toBe("sway");
+    expect(once.moving[0]?.parts.length).toBeGreaterThan(0);
+  });
+
+  it("lays the grave slab flat: nothing moves, and it draws low", () => {
+    const slab = built(graveSlabProp, 0, "vale", "wilds");
+    expect(slab.moving).toEqual([]);
+    expect(-extent([slab.floor]).top).toBeLessThan(deadTreeProp.dimensions.height / 2);
+  });
 });
 
 describe("the props env2 draws (#4933)", () => {

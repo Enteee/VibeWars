@@ -216,6 +216,8 @@ export const ENV2_DECOR: ReadonlySet<string> = new Set([
   "cinders",
   "floor-crack",
   "fallen-masonry",
+  "dead-tree",
+  "grave-slab",
 ]);
 
 /** Deck looks that span open air, on no side face to the floor. */
@@ -352,39 +354,43 @@ export function interpretMap(map: MapData): EnvironmentScene {
     malformed(map, "it has a tunnel and no pit to enter it");
   }
 
-  const decks = map.decks.map((deck): DeckPlatform => {
-    checkLayer(deck.layer, `deck ${deck.id}`);
-    if (deck.layer <= ground) {
-      malformed(map, `deck ${deck.id} is not above the ground`);
-    }
-    const footprint = outlineOf(map, deck.footprint, `deck ${deck.id}`);
-    const lift = liftOf(deck.layer);
-    const foot = BRIDGES.has(deck.look) ? lift - DECK_SLAB : liftOf(deck.layer - 1);
-    const edges = sides(footprint)
-      .filter(({ normal }) => normal.y > 0.25)
-      .map(({ from, to, normal }): CliffEdge => ({
-        from,
-        to,
-        normal,
-        face: [
-          { x: from.x, y: from.y - lift },
-          { x: to.x, y: to.y - lift },
-          { x: to.x, y: to.y - foot },
-          { x: from.x, y: from.y - foot },
-        ],
-      }));
-    return {
-      id: deck.id,
-      layer: deck.layer,
-      footprint,
-      material: deckMaterial(map, deck.look),
-      look: deck.look,
-      lift,
-      foot,
-      edges,
-      shadow: shadowOf(footprint, lift - liftOf(deck.layer - 1), light),
-    };
-  });
+  // A switched deck goes up and down in play: the arena scene draws it as it
+  // stands, so a bake that cannot change never holds it over its river.
+  const decks = map.decks
+    .filter(({ switched }) => switched === null)
+    .map((deck): DeckPlatform => {
+      checkLayer(deck.layer, `deck ${deck.id}`);
+      if (deck.layer <= ground) {
+        malformed(map, `deck ${deck.id} is not above the ground`);
+      }
+      const footprint = outlineOf(map, deck.footprint, `deck ${deck.id}`);
+      const lift = liftOf(deck.layer);
+      const foot = BRIDGES.has(deck.look) ? lift - DECK_SLAB : liftOf(deck.layer - 1);
+      const edges = sides(footprint)
+        .filter(({ normal }) => normal.y > 0.25)
+        .map(({ from, to, normal }): CliffEdge => ({
+          from,
+          to,
+          normal,
+          face: [
+            { x: from.x, y: from.y - lift },
+            { x: to.x, y: to.y - lift },
+            { x: to.x, y: to.y - foot },
+            { x: from.x, y: from.y - foot },
+          ],
+        }));
+      return {
+        id: deck.id,
+        layer: deck.layer,
+        footprint,
+        material: deckMaterial(map, deck.look),
+        look: deck.look,
+        lift,
+        foot,
+        edges,
+        shadow: shadowOf(footprint, lift - liftOf(deck.layer - 1), light),
+      };
+    });
 
   /** The deck a wall holds up: its side, which the deck draws. */
   const supports = (layer: number, footprint: readonly Point[]): boolean =>
