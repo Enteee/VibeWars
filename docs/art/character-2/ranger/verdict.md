@@ -49,7 +49,7 @@ bow's upper tip in the draw at h112, with the outline's pixel counted.
 | Animation   | Components move naturally                   | better      | `ranger/sheet.png`, `rear-draw.png`: walk, cast and the baked draw-and-loose pair (#4920) move arms, bow and string together                                                                                |
 | Readability | Clear at actual game zoom                   | same        | `ranger/zoom-light.png`, `zoom-dark.png`: the hood and quiver read beside the Warrior, but the bow is a thinner line than today's; team colour dominates; the badge still covers the hood's top             |
 | Performance | Within the existing rendering budget        | same        | One baked texture drawn like a stack frame; #4917's bench stays within its ceilings in CI                                                                                                                   |
-| Reusability | Components can support multiple professions | better      | The rig, views, poses and shapes are the shared `character/components/`; `ranger.ts` adds nothing below the garments, and the hood and quiver are the next candidates for the library                       |
+| Reusability | Components can support multiple professions | better      | The rig, views, poses, shapes and the cape with its sways are the shared `character/components/`; `ranger.ts` draws only its own clothes, and the hood and quiver are the next candidates for the library   |
 
 ## Overall
 

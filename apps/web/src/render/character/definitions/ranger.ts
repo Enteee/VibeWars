@@ -24,7 +24,6 @@
  * `../components/rig.ts`.
  */
 import { project, ringArc, type WorldPoint } from "../../camera.js";
-import type { CapeState } from "../../sprite-stack.js";
 import {
   ellipsePath,
   path,
@@ -45,6 +44,13 @@ import {
   type Swing,
 } from "../components/rig.js";
 import {
+  CAPE_SWAY_REACH,
+  type CapeCut,
+  capeStates,
+  sideWornCape,
+  wornCape,
+} from "../components/garments.js";
+import {
   CLOSE,
   cloth,
   cuff,
@@ -53,7 +59,6 @@ import {
   join,
   materialTable,
   moved,
-  nearAngle,
   onFront,
   rear,
   ridge,
@@ -68,7 +73,7 @@ import {
 } from "../definition.js";
 import { type ToneId, discPath } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
-import type { PoseTransform, Transform } from "../transform.js";
+import type { Transform } from "../transform.js";
 
 /**
  * The Ranger's own colours. `cloth` is the legacy Ranger's olive
@@ -113,7 +118,8 @@ export const RANGER_MEASURE = {
 
 // ------------------------------------------------------------------ helpers
 
-const { material, shape, materials } = materialTable();
+const TABLE = materialTable();
+const { material, shape, materials } = TABLE;
 
 /** The jerkin's radius at height `z`: from the waist to the shoulders. */
 function chestRadius(z: number): number {
@@ -523,18 +529,9 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
 
 const LYING_LIFT = 0.35;
 
-const {
-  rest,
-  nearest,
-  turning,
-  onScreen,
-  follow,
-  perView,
-  lyingBody,
-  offsets,
-  hemMoved,
-  posedBody,
-} = rig("Ranger", ATTACHMENTS, LYING_LIFT);
+const RANGER_RIG = rig("Ranger", ATTACHMENTS, LYING_LIFT);
+const { rest, nearest, turning, onScreen, follow, perView, lyingBody, offsets, posedBody } =
+  RANGER_RIG;
 
 /** The views whose drawing is the side's or the rear's. */
 const SIDE_VIEWS: readonly RigViewId[] = ["h067", "h090", "h112"];
@@ -883,130 +880,17 @@ function nockedArrow(view: RigViewId): GeometryShape[] {
 const BOW_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
   Object.fromEntries(SIDE_VIEWS.map((view) => [view, { layer: "rear-equipment" as const }]));
 
-/** Where the cape's hem moves to in each of the stacker's cape states (#4312), in the body's frame. */
-const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
-  hang: { x: 0, y: 0, z: 0 },
-  lift: { x: 0, y: -0.2, z: 0.1 },
-  trail: { x: 0, y: -0.4, z: 0.2 },
-  "swing-left": { x: 0.3, y: -0.2, z: 0.1 },
-  "swing-right": { x: -0.3, y: -0.2, z: 0.1 },
-};
-
-/** Where the cape's hem hangs on screen, near enough in every view. */
-const CAPE_HEM_Y = 0.35;
-
 // --------------------------------------------------------------------- cape
 
-/** The worn cape's hem: just outside the skirt's hem, above the knees. */
-const CAPE_HEM = { r: 0.6, z: 0.4, sag: 0.05 } as const;
-
-/**
- * The short cape: behind the body in the front view, over it in the
- * rear. It hangs from under the mantle to its hem, narrowing a little at
- * the waist from behind, where its folds and lining show.
- */
-function cape(back: boolean): GeometryShape[] {
-  const { shoulderY, waist, waistY } = RANGER_MEASURE;
-  const { r, z, sag } = CAPE_HEM;
-  const top = 0.56;
-  const left = back
-    ? path()
-        .move(-top, shoulderY - 0.02)
-        .cubic(-0.62, 1.46, -(waist + 0.16), 1.2, -(waist + 0.16), waistY)
-        .cubic(-(waist + 0.16), 0.84, -r + 0.02, 0.6, -r, z)
-        .done()
-    : path()
-        .move(-top, shoulderY - 0.02)
-        .cubic(-0.64, 1.3, -0.64, 0.8, -r, z)
-        .done();
-  const right = back
-    ? path()
-        .cubic(r - 0.02, 0.6, waist + 0.16, 0.84, waist + 0.16, waistY)
-        .cubic(waist + 0.16, 1.2, 0.62, 1.46, top, shoulderY - 0.02)
-        .done()
-    : path()
-        .cubic(0.64, 0.8, 0.64, 1.3, top, shoulderY - 0.02)
-        .done();
-  const cloak = join(
-    left,
-    ringArc(0, z, r, Math.PI, 0, sag, 2),
-    right,
-    path()
-      .cubic(0.3, shoulderY + 0.1, -0.3, shoulderY + 0.1, -top, shoulderY - 0.02)
-      .done(),
-    CLOSE,
-  );
-  const shapes: GeometryShape[] = [shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder")];
-  if (back) {
-    const hemAt = (x: number): number => onFront(x, z + 0.06, r).y;
-    shapes.push(
-      shape(
-        "cape-fold-l",
-        sliver(-0.3, shoulderY - 0.1, -0.4, hemAt(-0.4), 0.08, -0.03),
-        fold(0.22),
-        1,
-        "flat",
-      ),
-      shape(
-        "cape-fold-r",
-        sliver(0.26, shoulderY - 0.1, 0.36, hemAt(0.36), 0.08, 0.03),
-        fold(0.22),
-        1,
-        "flat",
-      ),
-      shape(
-        "cape-ridge",
-        sliver(-0.06, shoulderY - 0.14, 0, hemAt(0), 0.08, -0.02),
-        ridge(0.14),
-        1,
-        "flat",
-      ),
-      shape(
-        "cape-lining",
-        join(
-          path().move(-r, z).done(),
-          ringArc(0, z, r, Math.PI, 0, sag, 2),
-          path()
-            .line(r - 0.02, z + 0.08)
-            .done(),
-          ringArc(0, z + 0.08, r - 0.02, 0, Math.PI, sag, 2),
-          CLOSE,
-        ),
-        cloth("cloth"),
-        2,
-        "flat",
-      ),
-    );
-  }
-  return shapes;
-}
-
-/** The side view's cape, facing screen right: hanging at the back, only its near half's hem shows. */
-function sideCape(): GeometryShape[] {
-  const { shoulderY } = RANGER_MEASURE;
-  const capeBack = nearAngle(-0.34, 0.78);
-  const cloak = join(
-    path()
-      .move(-0.28, shoulderY + 0.04)
-      .cubic(-0.54, 1.5, -0.74, 1.0, -0.78, 0.4)
-      .done(),
-    ringArc(0, 0.4, 0.78, Math.PI, capeBack),
-    path()
-      .cubic(-0.28, 0.76, -0.18, 1.2, -0.1, shoulderY - 0.1)
-      .done(),
-    CLOSE,
-  );
-  return [
-    shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder"),
-    shape(
-      "cape-fold",
-      sliver(-0.28, shoulderY - 0.1, -0.6, 0.5, 0.08, -0.04),
-      fold(0.22),
-      1,
-      "flat",
-    ),
-  ];
-}
+/** The worn cape: from under the mantle to a hem just outside the skirt's, above the knees. */
+const CAPE_CUT: CapeCut = {
+  shoulderY: RANGER_MEASURE.shoulderY,
+  waist: RANGER_MEASURE.waist,
+  waistY: RANGER_MEASURE.waistY,
+  top: 0.56,
+  flare: 0.64,
+  hem: { r: 0.6, z: 0.4, sag: 0.05 },
+};
 
 // --------------------------------------------------------------- definition
 
@@ -1018,7 +902,11 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "cape",
     slot: "cape",
-    geometry: nearest(cape(false), sideCape(), rear(cape(true))),
+    geometry: nearest(
+      wornCape(TABLE, CAPE_CUT, false),
+      sideWornCape(TABLE, CAPE_CUT.shoulderY, 0.78),
+      rear(wornCape(TABLE, CAPE_CUT, true)),
+    ),
     material: material(cloth("team", 0.88)),
     anchor: "back",
     depth: 0,
@@ -1183,7 +1071,7 @@ function pose(id: RigPoseId): CharacterPoseDefinition {
     return { scale: { x: scale.x, y: scale.y * stretch }, rotate };
   };
   // Lying, the cape collapses along the body: no wider across it than the mantle.
-  const capeReach = CAPE_HEM.r + Math.max(...Object.values(CAPE_SWAYS).map((s) => Math.abs(s.x)));
+  const capeReach = CAPE_CUT.hem.r + CAPE_SWAY_REACH;
   const capeCollapse = id === "lying" ? RANGER_MEASURE.mantle / capeReach : 1;
   return {
     id,
@@ -1227,19 +1115,6 @@ function pose(id: RigPoseId): CharacterPoseDefinition {
   };
 }
 
-/** The cape states (#4312) as transforms of the cape, over the pose. */
-const swung = (state: CapeState): Readonly<Record<string, PoseTransform>> => ({
-  cape: perView((view) => hemMoved(view, CAPE_SWAYS[state], CAPE_HEM_Y)),
-});
-const CAPE_STATE_TRANSFORMS: Readonly<Record<CapeState, Readonly<Record<string, PoseTransform>>>> =
-  {
-    hang: swung("hang"),
-    lift: swung("lift"),
-    trail: swung("trail"),
-    "swing-left": swung("swing-left"),
-    "swing-right": swung("swing-right"),
-  };
-
 /** The Ranger as a character definition: `assemble` draws it in a view and pose. */
 export const RANGER: CharacterDefinition = defineCharacter({
   id: "ranger",
@@ -1251,7 +1126,7 @@ export const RANGER: CharacterDefinition = defineCharacter({
   materials: materials(),
   attachments: ATTACHMENTS,
   poses: RIG_POSES.map(pose),
-  capeStates: CAPE_STATE_TRANSFORMS,
+  capeStates: capeStates(RANGER_RIG),
   directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
   palette: RANGER_TONES,
 });
