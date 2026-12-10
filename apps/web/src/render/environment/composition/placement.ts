@@ -12,6 +12,7 @@ import {
   rockProp,
   rubbleHeapProp,
   fallenMasonryProp,
+  graveSlabProp,
   snowdriftProp,
 } from "../components/props.js";
 import type { DetailLevel } from "../../vector/display-list.js";
@@ -79,6 +80,7 @@ const STANDING_FEET: ReadonlyMap<string, number> = new Map([
   ["cairn", cairnProp.dimensions.width / 2],
   ["rubble-heap", rubbleHeapProp.dimensions.width / 2],
   ["fallen-masonry", fallenMasonryProp.dimensions.width / 2],
+  ["grave-slab", graveSlabProp.dimensions.width / 2],
   ["snowdrift", snowdriftProp.dimensions.width / 2],
 ]);
 

@@ -16,7 +16,7 @@ describe("a plane's underlay (#5060)", () => {
       const scene = interpretMap(map);
       const { planes } = compose(scene);
       for (const { key, underlay } of planes) {
-        const floor = key === "ground" || key.startsWith("deck-");
+        const floor = key === "ground" || key.startsWith("deck-") || key.startsWith("floor-");
         expect(underlay.length > 0, key).toBe(floor);
         expect(underlay.every(({ paint }) => paint.kind === "fill")).toBe(true);
       }
@@ -32,4 +32,26 @@ describe("a plane's underlay (#5060)", () => {
       );
     });
   }
+});
+
+describe("water below the ground (#5074)", () => {
+  it("is drawn on a plane of its own layer, sunk where the legacy renderer draws it", () => {
+    const map = fileMap("moss-vale");
+    if (map === undefined) {
+      throw new Error("no moss-vale");
+    }
+    const scene = interpretMap(map);
+    const { planes } = compose(scene);
+    const sunk = new Set(
+      scene.water.filter(({ layer }) => layer < scene.ground).map(({ layer }) => layer),
+    );
+    expect(sunk.size).toBeGreaterThan(0);
+    for (const layer of sunk) {
+      const plane = planes.find(({ key }) => key === `floor-${String(layer)}`);
+      expect(plane?.item).toEqual({ kind: "water", layer, part: "surface" });
+      expect(
+        plane?.strata.some((stratum) => stratum.kind === "static" && stratum.placed.length > 0),
+      ).toBe(true);
+    }
+  });
 });
