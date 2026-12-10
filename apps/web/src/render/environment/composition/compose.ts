@@ -34,7 +34,7 @@ import {
 import { stairs } from "../components/elevation.js";
 import { groundPatches, pitRim } from "../components/ground.js";
 import { paving, transitionBorder } from "../components/surface.js";
-import { MATERIALS } from "../materials/library.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
 import { DECOR_COMPONENTS } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
@@ -60,6 +60,13 @@ export interface Plane {
   readonly item: RenderItem;
   readonly light: PlaneLight;
   readonly strata: readonly Stratum[];
+  /**
+   * Its floors' outlines, each filled flat in its material's base tone
+   * (water in its own): shown under its tiles, so a tile not baked yet
+   * shows its floor's colour, never the clear colour (#5060). None for
+   * a plane with no floor.
+   */
+  readonly underlay: readonly Placed[];
 }
 
 /** The side of a cell, world units. */
@@ -328,11 +335,46 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     }
   };
 
+  // Each floor flat, in the order its art paints: the ground or deck tops, water, then paving.
+  const underlays = new Map<number, Placed[]>();
+  const underlayOf = (layer: number): Placed[] => {
+    const list = underlays.get(layer) ?? [];
+    underlays.set(layer, list);
+    return list;
+  };
+  const liftedPath = (points: readonly Point[], lift: number) =>
+    polygonPath(points.map(({ x, y }) => ({ x, y: y - lift })));
+  underlayOf(ground).push(...base);
+  for (const platform of [...scene.decks].sort((a, b) => a.layer - b.layer)) {
+    put(
+      underlayOf(platform.layer),
+      fill(liftedPath(platform.footprint, platform.lift), MATERIALS[platform.material].base),
+    );
+  }
+  for (const body of scene.water) {
+    put(
+      underlayOf(body.layer),
+      fill(
+        liftedPath(body.outline, body.lift),
+        body.depth === "deep" ? SHARED.deep : SHARED.shallow,
+      ),
+    );
+  }
+  for (const floor of scene.floors) {
+    if (floor.source === "paving") {
+      put(
+        underlayOf(floor.layer),
+        fill(liftedPath(floor.outline, floor.lift), MATERIALS[floor.material].base),
+      );
+    }
+  }
+
   const planes: Plane[] = [
     {
       key: "ground",
       item: GROUND_FLOOR,
       light: "light-map",
+      underlay: underlayOf(ground),
       strata: [
         { kind: "static", placed: base },
         { kind: "cells", pass: 0 },
@@ -347,12 +389,14 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       item: { kind: "wall", layer },
       light: "tint",
       strata: [{ kind: "static", placed }],
+      underlay: [],
     })),
     ...[...sidePaints].map(([layer, placed]): Plane => ({
       key: `side-${String(layer)}`,
       item: { kind: "side-face", deckLayer: layer },
       light: "light-map",
       strata: [{ kind: "static", placed }],
+      underlay: [],
     })),
     ...[...deckTops].map(([layer, placed]): Plane => ({
       key: `deck-${String(layer)}`,
@@ -364,12 +408,14 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
           placed: [...placed, ...(layer === ground ? [] : (floorPaints.get(layer) ?? []))],
         },
       ],
+      underlay: layer === ground ? [] : (underlays.get(layer) ?? []),
     })),
     ...[...stairPaints].map(([layer, placed]): Plane => ({
       key: `stair-${String(layer)}`,
       item: { kind: "ramp", upperLayer: layer },
       light: "light-map",
       strata: [{ kind: "static", placed }],
+      underlay: [],
     })),
   ];
   const motionSeed = Math.floor(composeRandom(scene, "motion")() * 2 ** 32);

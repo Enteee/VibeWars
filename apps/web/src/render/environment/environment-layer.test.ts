@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fileMap } from "../../net/maps.js";
 import { fill, placed } from "../vector/display-list.js";
-import { polygonPath, type Box } from "../vector/path.js";
+import { renderOrder } from "../render-order.js";
+import { insidePolygon, polygonPath, type Box } from "../vector/path.js";
 import type * as composition from "./composition/compose.js";
-import { composing } from "./composition/compose.js";
+import { composing, GROUND_FLOOR } from "./composition/compose.js";
 import { interpretMap } from "./composition/map-interpretation.js";
 import { environment2 } from "./env2.js";
 import {
@@ -33,32 +34,43 @@ const blank: unknown = new Proxy(() => undefined, {
 interface FakeImage {
   readonly at: Point;
   readonly key: string;
+  depth: number;
   visible: boolean;
+}
+/** Vector shapes made on the fake scene: their triangles, in fill order. */
+interface FakeShapes {
+  depth: number;
+  readonly triangles: { readonly colour: number; readonly corners: readonly Point[] }[];
 }
 interface Point {
   readonly x: number;
   readonly y: number;
 }
 
-/** A scene that keeps the textures made and the images shown, and draws nothing. */
+/** A scene that keeps the textures made, the images shown and the shapes drawn, and draws nothing. */
 function fakeScene(): {
   readonly scene: Phaser.Scene;
   readonly live: Set<string>;
   readonly images: Set<FakeImage>;
+  readonly shapes: Set<FakeShapes>;
   readonly bytes: Map<string, number>;
 } {
   const live = new Set<string>();
   const bytes = new Map<string, number>();
   const images = new Set<FakeImage>();
+  const shapes = new Set<FakeShapes>();
   const image = (x: number, y: number, key: string): unknown => {
-    const shown: FakeImage = { at: { x, y }, key, visible: true };
+    const shown: FakeImage = { at: { x, y }, key, depth: 0, visible: true };
     images.add(shown);
     const self = {
       texture: { key },
       frame: { name: "" },
       setOrigin: () => self,
       setScale: () => self,
-      setDepth: () => self,
+      setDepth: (depth: number) => {
+        shown.depth = depth;
+        return self;
+      },
       setTint: () => self,
       setFrame: () => self,
       setVisible: (visible: boolean) => {
@@ -71,8 +83,39 @@ function fakeScene(): {
     };
     return self;
   };
+  const graphics = (): unknown => {
+    const drawn: FakeShapes = { depth: 0, triangles: [] };
+    shapes.add(drawn);
+    let colour = 0;
+    const self = {
+      setDepth: (depth: number) => {
+        drawn.depth = depth;
+        return self;
+      },
+      fillStyle: (fill: number) => {
+        colour = fill;
+        return self;
+      },
+      fillTriangle: (...xy: number[]) => {
+        const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0] = xy;
+        drawn.triangles.push({
+          colour,
+          corners: [
+            { x: ax, y: ay },
+            { x: bx, y: by },
+            { x: cx, y: cy },
+          ],
+        });
+        return self;
+      },
+      destroy: () => {
+        shapes.delete(drawn);
+      },
+    };
+    return self;
+  };
   const scene = {
-    add: { image },
+    add: { image, graphics },
     textures: {
       createCanvas: (key: string, width: number, height: number) => {
         live.add(key);
@@ -85,7 +128,7 @@ function fakeScene(): {
       },
     },
   };
-  return { scene: scene as unknown as Phaser.Scene, live, images, bytes };
+  return { scene: scene as unknown as Phaser.Scene, live, images, shapes, bytes };
 }
 
 /** The bytes of the tiles of `scene` hidden, out of view, and of its motion textures. */
@@ -120,6 +163,17 @@ if (map === undefined) {
 }
 const world: Box = { left: 0, top: 0, right: map.width, bottom: map.height };
 const corner: Box = { left: 0, top: 0, right: 640, bottom: 360 };
+
+/** Whether `at` lies in the triangle `corners`, edges included. */
+function inTriangle(at: Point, corners: readonly Point[]): boolean {
+  const [a, b, c] = corners;
+  if (a === undefined || b === undefined || c === undefined) {
+    return false;
+  }
+  const side = (p: Point, q: Point) => (q.x - p.x) * (at.y - p.y) - (q.y - p.y) * (at.x - p.x);
+  const [ab, bc, ca] = [side(a, b), side(b, c), side(c, a)];
+  return (ab >= 0 && bc >= 0 && ca >= 0) || (ab <= 0 && bc <= 0 && ca <= 0);
+}
 
 /** Updates `layer` on `view` until nothing waits to compose or bake; the frames that took. */
 function settle(layer: EnvironmentLayer, view: Box, reducedMotion = true): number {
@@ -316,8 +370,80 @@ describe("environment layer", () => {
     expect(loadFrameP95Ms).toBeLessThanOrEqual(loadFrameMs);
   });
 
+  it("shows every floor plane's underlay over the whole view before a tile bakes (#5060)", () => {
+    const fake = fakeScene();
+    // A budget no bake fits in: composing still takes a step a frame.
+    const layer = environment2(interpretMap(map), -1).layer(fake.scene, world);
+    for (let frames = 0; fake.shapes.size === 0 && frames < 100_000; frames += 1) {
+      layer.update(corner, 1, 1, 0, true);
+    }
+    layer.update(corner, 1, 1, 0, true);
+    expect(layer.cost().tilesBaked).toBe(0);
+    expect(layer.cost().textureBytes).toBe(0);
+    const scene = interpretMap(map);
+    const floors = new Set([
+      renderOrder(GROUND_FLOOR),
+      ...scene.decks.map(({ layer: deckLayer }) => renderOrder({ kind: "deck", deckLayer })),
+    ]);
+    expect(new Set([...fake.shapes].map(({ depth }) => depth))).toEqual(floors);
+    const ground = [...fake.shapes].find(({ depth }) => depth === renderOrder(GROUND_FLOOR));
+    const floor = scene.floors.find(({ source }) => source === "ground");
+    if (ground === undefined || floor === undefined) {
+      throw new Error("no ground");
+    }
+    // Every point of the view on the ground's floor is under one of its shapes; none in a hole is.
+    let covered = 0;
+    for (let y = corner.top + 5; y < corner.bottom; y += 10) {
+      for (let x = corner.left + 5; x < corner.right; x += 10) {
+        const at = { x, y };
+        const onFloor =
+          insidePolygon(at, floor.outline) && !floor.holes.some((hole) => insidePolygon(at, hole));
+        const under = ground.triangles.some(({ corners }) => inTriangle(at, corners));
+        expect(under).toBe(onFloor);
+        covered += onFloor ? 1 : 0;
+      }
+    }
+    expect(covered).toBeGreaterThan(0);
+    layer.destroy();
+  });
+
+  it("after a jump, bakes a plane's tiles nearest the new view's centre first (#5060)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    settle(layer, corner);
+    const before = new Set(fake.images);
+    const far: Box = { left: 1800, top: 1200, right: 2440, bottom: 1560 };
+    layer.update(far, 1, 1, 0, true);
+    const centre = { x: (far.left + far.right) / 2, y: (far.top + far.bottom) / 2 };
+    // A trimmed tile's image sits in its tile: its tile's centre from where it starts.
+    const fromCentre = ({ at }: FakeImage): number =>
+      Math.hypot(
+        (Math.floor(at.x / TILE) + 0.5) * TILE - centre.x,
+        (Math.floor(at.y / TILE) + 0.5) * TILE - centre.y,
+      );
+    const ground = [...fake.images]
+      .filter((one) => !before.has(one) && one.depth === renderOrder(GROUND_FLOOR))
+      .map(fromCentre);
+    expect(ground.length).toBeGreaterThan(4);
+    expect(ground).toEqual([...ground].sort((a, b) => a - b));
+    layer.destroy();
+  });
+
+  it("keeps the underlay shown through a zoom step that drops every tile (#5060)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    settle(layer, corner);
+    const shapes = [...fake.shapes];
+    const tiles = new Set(fake.images);
+    layer.update(corner, 2, 1, 0, true);
+    expect([...fake.images].some((one) => tiles.has(one))).toBe(false);
+    expect([...fake.shapes]).toEqual(shapes);
+    expect(shapes.every(({ triangles }) => triangles.length > 0)).toBe(true);
+    layer.destroy();
+  });
+
   it("frees every texture on destroy", () => {
-    const { scene, live, images } = fakeScene();
+    const { scene, live, images, shapes } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
     settle(layer, corner, false);
     expect(layer.cost().textureBytes).toBeGreaterThan(0);
@@ -326,6 +452,7 @@ describe("environment layer", () => {
     expect(layer.cost().textureBytes).toBe(0);
     expect(live.size).toBe(0);
     expect(images.size).toBe(0);
+    expect(shapes.size).toBe(0);
   });
 });
 
