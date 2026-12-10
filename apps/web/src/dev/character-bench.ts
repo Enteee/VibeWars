@@ -7,11 +7,11 @@ import {
   STACK_BAKE_STEP_MS,
   StackAtlas,
   stackLookKey,
+  type AtlasContext,
   type SurfaceFactory,
   type BodyStackLook,
   type StackLook,
 } from "../render/stack-atlas.js";
-import type { VectorContext } from "../render/character/vector-render.js";
 import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "../render/character/registry.js";
 
 /**
@@ -32,7 +32,11 @@ export interface PipelineResult {
   readonly dimensions: readonly (readonly [number, number])[];
   /** RGBA bytes over every texture. */
   readonly textureBytes: number;
-  /** One look baked alone into a fresh atlas, ms, in roster order. */
+  /**
+   * One look baked alone into a fresh atlas, ms on the main thread, in
+   * roster order: a character definition's look is drawn in a bake
+   * worker (#5071), and only copied onto the atlas here.
+   */
   readonly perLookMs: readonly number[];
   /** The median of `perLookMs` over the looks drawn by a character definition, `null` with none. */
   readonly perLookMs2: number | null;
@@ -40,8 +44,10 @@ export interface PipelineResult {
   readonly perLookMsLegacy: number | null;
   /** Frames the whole roster baked. */
   readonly frames: number;
-  /** The whole roster at match start, ms. */
+  /** The whole roster at match start, ms, wall clock: until every look is on the atlas. */
   readonly rosterMs: number;
+  /** The whole roster at match start, ms on the main thread (#5071). */
+  readonly rosterMainMs: number;
   /** The roster in steps: every task's own duration, ms. */
   readonly stepMs: readonly number[];
   /** The step bound the bake promises, ms. */
@@ -95,7 +101,7 @@ export function rosterLooks(): readonly BodyStackLook[] {
 }
 
 interface Counting {
-  readonly create: SurfaceFactory<VectorContext>;
+  readonly create: SurfaceFactory<AtlasContext>;
   readonly sizes: [number, number][];
   /** Frames added to every surface made. */
   readonly frames: () => number;
@@ -117,7 +123,7 @@ function canvases(): Counting {
       if (context === null) {
         throw new Error("character-bench: no 2d context");
       }
-      const bake: VectorContext = context;
+      const bake: AtlasContext = context;
       return {
         context: bake,
         addFrame: () => {
@@ -147,7 +153,8 @@ async function stackAtlas(
       `character-bench: ${String(keys.size)} distinct looks in ${String(looks.length)}`,
     );
   }
-  const perLookMs = looks.map((look) => {
+  const perLookMs: number[] = [];
+  for (const look of looks) {
     const alone = new StackAtlas(
       canvases().create,
       (task) => {
@@ -156,10 +163,11 @@ async function stackAtlas(
       () => performance.now(),
       definitions,
     );
-    const start = performance.now();
-    alone.bake([look]);
-    return performance.now() - start;
-  });
+    await alone.bake([look]);
+    perLookMs.push(alone.busyMs);
+    // Its images closed, so the roster's bake draws it anew.
+    alone.destroy();
+  }
   const surfaces = canvases();
   const atlas = new StackAtlas(
     surfaces.create,
@@ -170,8 +178,9 @@ async function stackAtlas(
     definitions,
   );
   const start = performance.now();
-  atlas.bake(looks);
+  await atlas.bake(looks);
   const rosterMs = performance.now() - start;
+  const rosterMainMs = atlas.busyMs;
 
   const stepped = canvases();
   const stepMs: number[] = [];
@@ -203,6 +212,7 @@ async function stackAtlas(
     perLookMsLegacy: median(perLookMs.filter((_, index) => drawnBy2[index] === false)),
     frames: surfaces.frames(),
     rosterMs,
+    rosterMainMs,
     stepMs,
     stepBoundMs: STACK_BAKE_STEP_MS,
   };

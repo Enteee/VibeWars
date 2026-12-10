@@ -527,6 +527,11 @@ compare its ratio with theirs, not its ms with this table's.
 `BENCH_CEILINGS`: the new pipeline may take at most 1.25× the legacy
 longest bake step, measured in the same run (the runner overruns
 `STACK_BAKE_STEP_MS` by design, so the constant is printed, not judged).
+Since #5071 a look drawn by a character definition bakes in a worker,
+and the main thread only copies its frames onto the atlas. A look's bake
+time, the one `lookBake` judges, is therefore main-thread time. The
+roster bake is printed twice: main-thread time, and wall clock until
+every look is on the atlas.
 Baseline on the hosted runner (run 47888051404, #4917):
 
 | measure                                 | value              |

@@ -14,6 +14,7 @@ import {
   wearsCharacterCape,
 } from "./character/atlas.js";
 import type { CharacterDefinition } from "./character/definition.js";
+import { sessionBaker, type CharacterBaker, type LookBake } from "./character/bake-pool.js";
 import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import type { VectorContext } from "./character/vector-render.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
@@ -172,6 +173,12 @@ export interface AtlasSurface<Context extends BakeContext = BakeContext> {
   refreshRect(x: number, y: number, width: number, height: number): void;
   destroy(): void;
 }
+
+/**
+ * What the figure atlas draws with: a figure's vector paths, and the
+ * frames a bake worker drew (#5071), copied from its image.
+ */
+export type AtlasContext = VectorContext & Pick<CanvasRenderingContext2D, "drawImage">;
 
 /** A surface `width` × `height` pixels, empty. */
 export type SurfaceFactory<Context extends BakeContext = BakeContext> = (
@@ -427,7 +434,7 @@ interface RowPlace {
  * One look's row of the atlas: its frames, all one size, `perLine` of
  * them a line, the rest on lines under it.
  */
-interface StackRow {
+export interface StackRow {
   readonly key: string;
   /** A body's lying row (#4286): short, so several share a line of the canvas. */
   readonly lying: boolean;
@@ -445,7 +452,7 @@ interface StackRow {
   readonly anchors?: ReadonlyMap<string, Point>;
   readonly frames: readonly {
     readonly name: string;
-    readonly bake: (context: VectorContext, x: number, y: number) => void;
+    readonly bake: (context: AtlasContext, x: number, y: number) => void;
   }[];
 }
 
@@ -852,6 +859,89 @@ function stackRows(
   ];
 }
 
+/**
+ * The definition `look` bakes through out of `definitions`, without its
+ * weapon when it is not armed (#4919), or `undefined` for the stacker's
+ * slices.
+ */
+export function lookDefinition(
+  look: StackLook,
+  definitions: CharacterDefinitions,
+): CharacterDefinition | undefined {
+  if (look.kind !== "body" || look.primary === undefined) {
+    return undefined;
+  }
+  const definition = definitions.get(look.primary);
+  return definition === undefined || look.armed ? definition : unarmedCharacter(definition);
+}
+
+/**
+ * One of a character look's rows drawn whole by a bake worker (#5071):
+ * the row's layout, its frames' names in order, and `image`, its frames
+ * laid out from the image's corner as `frameAt` lays them.
+ */
+export interface PaintedRow<Image> extends Omit<StackRow, "frames"> {
+  readonly names: readonly string[];
+  readonly image: Image;
+}
+
+/** Where a row's frames are laid out from on its own image. */
+const ROW_ORIGIN: RowPlace = { x: 0, y: 0 };
+
+/**
+ * `look`'s rows, drawn by its definition out of `definitions` (#5071):
+ * each on an image `paint` makes as big as the row is on the atlas, and
+ * draws on with `draw`. What a bake worker posts.
+ */
+export function paintCharacterRows<Image>(
+  look: BodyStackLook,
+  definitions: CharacterDefinitions,
+  paint: (width: number, height: number, draw: (context: AtlasContext) => void) => Image,
+): PaintedRow<Image>[] {
+  const definition = lookDefinition(look, definitions);
+  if (definition === undefined) {
+    throw new Error(`no character definition draws a ${look.primary ?? "body without a primary"}`);
+  }
+  return stackRows(stackLookKey(look), look, definition).map((row) => {
+    const { width, height } = rowSpan(row);
+    const image = paint(width, height, (context) => {
+      row.frames.forEach((frame, i) => {
+        const { x, y } = frameAt(row, ROW_ORIGIN, i);
+        frame.bake(context, x + row.feetX, y + row.feetY);
+      });
+    });
+    const { frames, ...layout } = row;
+    return { ...layout, names: frames.map((frame) => frame.name), image };
+  });
+}
+
+/** A painted row (#5071) as the atlas's own: each frame copied from its image. */
+function blitRow(painted: PaintedRow<ImageBitmap>): StackRow {
+  const { names, image, ...layout } = painted;
+  const row: StackRow = {
+    ...layout,
+    frames: names.map((name, i) => ({
+      name,
+      bake: (context: AtlasContext, x: number, y: number) => {
+        const from = frameAt(row, ROW_ORIGIN, i);
+        const { width, height, feetX, feetY } = layout;
+        context.drawImage(
+          image,
+          from.x,
+          from.y,
+          width,
+          height,
+          x - feetX,
+          y - feetY,
+          width,
+          height,
+        );
+      },
+    })),
+  };
+  return row;
+}
+
 /** The names of the rows `look` bakes into, its `key` first. */
 function rowKeys(
   key: string,
@@ -902,8 +992,9 @@ function cover(
 
 /** The atlas of one match's figures. */
 export class StackAtlas {
-  private readonly create: SurfaceFactory<VectorContext>;
+  private readonly create: SurfaceFactory<AtlasContext>;
   private readonly definitions: CharacterDefinitions;
+  private readonly baker: CharacterBaker;
   private readonly schedule: (bake: () => void) => void;
   private readonly now: () => number;
   /** Every look the atlas holds, in its row order, and each by its key. */
@@ -921,9 +1012,19 @@ export class StackAtlas {
   /** The looks waiting for the creature rows to be laid out, while they are. */
   private laying: StackLook[] | undefined;
   private waiting: (() => void)[] = [];
+  /**
+   * The character looks the bake workers draw (#5071), by key, each held
+   * from the baker until `destroy`: one ask a look, its rows kept for a
+   * new surface.
+   */
+  private readonly painting = new Map<string, Promise<LookBake>>();
+  /** Looks a worker failed to draw: their error is out, and nothing asks again. */
+  private readonly failed = new Set<string>();
+  /** Main-thread ms spent baking and drawing since the atlas was made (#5071). */
+  private busy = 0;
   /** Bumped by `destroy`, so a step queued before it draws nothing. */
   private generation = 0;
-  private surface: AtlasSurface<VectorContext> | undefined;
+  private surface: AtlasSurface<AtlasContext> | undefined;
   /** The surface's height, pixels, and how many of the rows are on it. */
   private capacity = 0;
   private width = 0;
@@ -937,18 +1038,22 @@ export class StackAtlas {
    */
   /**
    * `definitions` (#4918): the professions whose bodies bake through the
-   * new pipeline: a match's, or a test's or the bench's own.
+   * new pipeline: a match's, or a test's or the bench's own. `baker`
+   * (#5071) draws those bodies in workers, through the registry's
+   * definitions, so `definitions` is some of the registry's.
    */
   public constructor(
-    create: SurfaceFactory<VectorContext>,
+    create: SurfaceFactory<AtlasContext>,
     schedule: (bake: () => void) => void,
     now: () => number,
     definitions: CharacterDefinitions = CHARACTER_DEFINITIONS,
+    baker: CharacterBaker = sessionBaker(),
   ) {
     this.create = create;
     this.schedule = schedule;
     this.now = now;
     this.definitions = definitions;
+    this.baker = baker;
   }
 
   /**
@@ -956,13 +1061,17 @@ export class StackAtlas {
    * not armed (#4919), or `undefined` for the stacker's slices.
    */
   private definitionOf(look: StackLook): CharacterDefinition | undefined {
-    const definition =
-      look.kind === "body" && look.primary !== undefined
-        ? this.definitions.get(look.primary)
-        : undefined;
-    return definition === undefined || look.kind !== "body" || look.armed
-      ? definition
-      : unarmedCharacter(definition);
+    return lookDefinition(look, this.definitions);
+  }
+
+  /** Whether `look` is drawn by the bake workers (#5071): it has a character definition. */
+  private painted(look: StackLook): look is BodyStackLook {
+    return look.kind === "body" && look.primary !== undefined && this.definitions.has(look.primary);
+  }
+
+  /** Main-thread ms spent baking and drawing since the atlas was made (#5071): what the bench reads. */
+  public get busyMs(): number {
+    return this.busy;
   }
 
   /** How many figures have been baked: one per look, per frame, per (re)build. */
@@ -975,8 +1084,39 @@ export class StackAtlas {
     return this.pending.size > 0 || this.steps.size > 0 || this.laying !== undefined;
   }
 
-  /** The roster's looks, baked at once: what match start calls. */
-  public bake(looks: Iterable<StackLook>): void {
+  /**
+   * The roster's looks, baked at once: what match start calls. The looks
+   * a character definition draws are drawn by the bake workers (#5071)
+   * meanwhile; then every look's rows go on together, in order, onto one
+   * surface in one upload. Resolves once they are on, and rejects when a
+   * worker fails a look, after putting the others on.
+   */
+  public bake(looks: Iterable<StackLook>): Promise<void> {
+    const wanted = [...looks];
+    const painted = wanted.filter(
+      (look): look is BodyStackLook => this.painted(look) && !this.baked.has(stackLookKey(look)),
+    );
+    if (painted.length === 0) {
+      this.put(wanted, new Map());
+      return Promise.resolve();
+    }
+    const generation = this.generation;
+    return this.paintAll(painted).then(({ bakes, errors }) => {
+      if (generation === this.generation) {
+        this.put(wanted, bakes);
+      }
+      if (errors.length > 0) {
+        throw errors[0];
+      }
+    });
+  }
+
+  /**
+   * Put `looks`' rows on the surface and draw them, one upload: a look a
+   * character definition draws from its rows in `bakes`, and none without.
+   */
+  private put(looks: readonly StackLook[], bakes: ReadonlyMap<string, LookBake>): void {
+    const start = this.now();
     let added = false;
     for (const look of looks) {
       const key = stackLookKey(look);
@@ -990,7 +1130,9 @@ export class StackAtlas {
       if (steps.length > 0 || this.baked.has(key) || this.places.has(key)) {
         continue;
       }
-      const rows = stackRows(key, look, this.definitionOf(look));
+      const rows = this.painted(look)
+        ? (bakes.get(key)?.rows.map(blitRow) ?? [])
+        : stackRows(key, look, this.definitionOf(look));
       if (rows.length > 0) {
         this.pending.delete(key);
         for (const row of rows) {
@@ -1002,6 +1144,51 @@ export class StackAtlas {
     if (added) {
       this.build();
     }
+    this.busy += this.now() - start;
+  }
+
+  /** `looks`' rows from the bake workers (#5071), by key, and why any failed. */
+  private paintAll(
+    looks: readonly BodyStackLook[],
+  ): Promise<{ readonly bakes: Map<string, LookBake>; readonly errors: unknown[] }> {
+    return Promise.allSettled(looks.map((look) => this.paint(look))).then((outcomes) => {
+      const bakes = new Map<string, LookBake>();
+      const errors: unknown[] = [];
+      for (const outcome of outcomes) {
+        if (outcome.status === "fulfilled") {
+          bakes.set(outcome.value.key, outcome.value);
+        } else {
+          errors.push(outcome.reason);
+        }
+      }
+      return { bakes, errors };
+    });
+  }
+
+  /**
+   * `look`'s rows, drawn by a bake worker (#5071): asked for once, and
+   * held until `destroy`. A look that fails is not held, and not asked
+   * for again by a frame.
+   */
+  private paint(look: BodyStackLook): Promise<LookBake> {
+    const key = stackLookKey(look);
+    this.pending.add(key);
+    const painting = this.painting.get(key);
+    if (painting !== undefined) {
+      return painting;
+    }
+    const generation = this.generation;
+    const asked = this.baker.bake(key, look);
+    // Failed, it holds nothing to let go of: the baker kept none of it.
+    void asked.catch(() => {
+      if (generation === this.generation) {
+        this.failed.add(key);
+        this.painting.delete(key);
+        this.pending.delete(key);
+      }
+    });
+    this.painting.set(key, asked);
+    return asked;
   }
 
   /**
@@ -1010,9 +1197,38 @@ export class StackAtlas {
    * screen: what the menu fight bakes, where nothing is at stake yet. Each
    * row takes its place on the surface first, so nothing moves mid-steps,
    * and shows as a disc until its last frame is drawn. Resolves once
-   * every row is.
+   * every row is. The looks a character definition draws are drawn by
+   * the bake workers (#5071) while the creature shelves are laid out,
+   * and go on first, together: their frames are only copied.
    */
   public bakeInSteps(looks: Iterable<StackLook>): Promise<void> {
+    const wanted = [...looks];
+    const painted = wanted.filter(
+      (look): look is BodyStackLook => this.painted(look) && !this.baked.has(stackLookKey(look)),
+    );
+    const sliced = wanted.filter((look) => !this.painted(look));
+    if (painted.length === 0) {
+      return this.inSteps(sliced);
+    }
+    const painting = this.paintAll(painted);
+    const generation = this.generation;
+    return this.inSteps([])
+      .then(() => painting)
+      .then(({ bakes, errors }) => {
+        if (generation !== this.generation) {
+          return undefined;
+        }
+        this.put(painted, bakes);
+        return this.inSteps(sliced).then(() => {
+          if (errors.length > 0) {
+            throw errors[0];
+          }
+        });
+      });
+  }
+
+  /** `bakeInSteps` of looks the stacker's slices draw, the creature shelves laid out first. */
+  private inSteps(looks: readonly StackLook[]): Promise<void> {
     const done = new Promise<void>((resolve) => {
       this.waiting.push(resolve);
     });
@@ -1022,18 +1238,17 @@ export class StackAtlas {
     }
     // Every row's place depends on the creature shelves, so they are laid
     // out first, a few rows a task; the looks wait as pending meanwhile.
-    const wanted = [...looks];
-    for (const look of wanted) {
+    for (const look of looks) {
       const key = stackLookKey(look);
       if (!this.baked.has(key) && !this.steps.has(key)) {
         this.pending.add(key);
       }
     }
     if (this.laying !== undefined) {
-      this.laying.push(...wanted);
+      this.laying.push(...looks);
       return done;
     }
-    this.laying = wanted;
+    this.laying = [...looks];
     const generation = this.generation;
     const lay = (): void => {
       if (generation !== this.generation) {
@@ -1195,6 +1410,7 @@ export class StackAtlas {
       if (
         this.baked.has(key) ||
         this.pending.has(key) ||
+        this.failed.has(key) ||
         (look.kind === "creature" && creatureStack(look.look) === undefined)
       ) {
         continue;
@@ -1202,7 +1418,7 @@ export class StackAtlas {
       this.pending.add(key);
       this.schedule(() => {
         if (this.pending.has(key)) {
-          this.bake([look]);
+          void this.bake([look]);
         }
       });
     }
@@ -1230,6 +1446,12 @@ export class StackAtlas {
     this.laying = undefined;
     this.generation += 1;
     this.settle();
+    // The baker closes what its workers drew, now or when it comes.
+    for (const key of this.painting.keys()) {
+      this.baker.release(key);
+    }
+    this.painting.clear();
+    this.failed.clear();
     this.capacity = 0;
     this.width = 0;
     this.filled = 0;
@@ -1361,7 +1583,7 @@ export class StackAtlas {
 
   /** Draw `row`'s frames `from` up to `to` at its place, and what that covers. */
   private draw(
-    surface: AtlasSurface<VectorContext>,
+    surface: AtlasSurface<AtlasContext>,
     row: StackRow,
     from: number,
     to: number,
@@ -1382,7 +1604,7 @@ export class StackAtlas {
     return covered;
   }
 
-  private addFrames(surface: AtlasSurface<VectorContext>, row: StackRow): void {
+  private addFrames(surface: AtlasSurface<AtlasContext>, row: StackRow): void {
     const place = this.places.get(row.key);
     if (place === undefined) {
       return;
@@ -1394,7 +1616,7 @@ export class StackAtlas {
   }
 
   /** `row` is drawn whole: it shows from now, and any steps of it end. */
-  private finish(surface: AtlasSurface<VectorContext>, row: StackRow): void {
+  private finish(surface: AtlasSurface<AtlasContext>, row: StackRow): void {
     this.addFrames(surface, row);
     this.baked.set(row.key, row);
     this.pending.delete(row.key);
@@ -1419,7 +1641,7 @@ export class StackAtlas {
    * regenerates the whole atlas's mipmaps, and a row shows only once
    * whole anyway.
    */
-  private finishUploaded(surface: AtlasSurface<VectorContext>, row: StackRow): void {
+  private finishUploaded(surface: AtlasSurface<AtlasContext>, row: StackRow): void {
     const place = this.places.get(row.key);
     this.finish(surface, row);
     if (place !== undefined) {
@@ -1460,6 +1682,7 @@ export class StackAtlas {
         this.finishUploaded(surface, step.row);
       }
     } while (this.steps.size > 0 && this.now() - start < STACK_BAKE_STEP_MS);
+    this.busy += this.now() - start;
     if (this.steps.size > 0) {
       this.queueStep();
     }
