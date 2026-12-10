@@ -502,6 +502,13 @@ const PLATE_JOINT = 1.0;
 const PLATE_REACH = 48;
 /** How far a plate's corner wanders off its Voronoi vertex, world units at scale 1. */
 const PLATE_SWAY = 1.1;
+/**
+ * The largest scale a plate is laid at. Its reach is bounded by
+ * `PLATE_REACH`, which does not grow with the scale: past this, a cell of
+ * the diagram overruns its bound and the sheet shows holes (#5052 review).
+ * A coarser material keeps its plates and coarsens the rest.
+ */
+const PLATE_SCALE_MAX = 1;
 /** How much of its grid cell a site is jittered over. */
 const PLATE_JITTER = 0.55;
 /**
@@ -620,7 +627,8 @@ function jointed(polygon: readonly Point[], salt: number, scale: number): Point[
  * `box`: two boxes side by side lay plates that meet on shared joints,
  * each plate laid once, and none reaches past `PLATE_REACH` of its site.
  */
-export function platesOver(box: Box, salt: number, scale: number): readonly Plate[] {
+export function platesOver(box: Box, salt: number, detailScale: number): readonly Plate[] {
+  const scale = Math.min(detailScale, PLATE_SCALE_MAX);
   const cell = PLATE_CELL * scale;
   const [i0, i1] = [Math.floor(box.left / cell) - 1, Math.ceil(box.right / cell)];
   const [j0, j1] = [Math.floor(box.top / cell) - 1, Math.ceil(box.bottom / cell)];
