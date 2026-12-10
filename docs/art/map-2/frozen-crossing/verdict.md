@@ -160,7 +160,10 @@ The first env2 river was a running bond of grey slabs: a stone paving's
 pattern in the snow's grey. #5052 lays it as floes instead, a Voronoi
 diagram over a jittered grid (`components/ground.ts`, `platesOver`) with
 no rows and no courses, each cell of the ground laying the plates whose
-sites fall in it, so two cells meet on shared joints.
+sites fall in it, so two cells meet on shared joints. The plates are
+laid at scale 1 whatever the material's detail scale: a plate's reach is
+fixed, and coarser plates overran it and left holes in the sheet (review
+of #5052), so the floes are about a character wide.
 
 The floes' first cut still read as cobbles: a dark mortar bed, a bevel
 lit on one side and shaded on the other, and four tones dealt plate
