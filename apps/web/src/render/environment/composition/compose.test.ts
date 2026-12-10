@@ -55,3 +55,29 @@ describe("water below the ground (#5074)", () => {
     }
   });
 });
+
+describe("water above the ground (#5091)", () => {
+  it("is drawn on its deck's plane, at the deck's height", () => {
+    const map = fileMap("canthan-terraces");
+    if (map === undefined) {
+      throw new Error("no canthan-terraces");
+    }
+    const scene = interpretMap(map);
+    const { planes } = compose(scene);
+    const raised = scene.water.filter(({ layer }) => layer > scene.ground);
+    expect(new Set(raised.map(({ layer }) => layer))).toEqual(new Set([2, 3]));
+    for (const body of raised) {
+      const deck = scene.decks.find(({ layer }) => layer === body.layer);
+      expect(body.lift).toBe(deck?.lift);
+      const plane = planes.find(({ key }) => key === `deck-${String(body.layer)}`);
+      const top = Math.min(...body.outline.map(({ y }) => y)) - body.lift;
+      expect(
+        plane?.underlay.some(
+          ({ paint, box }) =>
+            paint.kind === "fill" && paint.colour === SHARED.shallow && box.top === top,
+        ),
+        body.id,
+      ).toBe(true);
+    }
+  });
+});
