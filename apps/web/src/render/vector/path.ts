@@ -557,3 +557,70 @@ export function outlineNear(points: readonly Point[], reach: number): (point: Po
 export function joinPaths(paths: readonly Path[]): Path {
   return paths.flat();
 }
+
+/** Each sub-path of `path` as its corners; a curve as the chord to its end. */
+export function pathRings(path: Path): readonly (readonly Point[])[] {
+  const rings: Point[][] = [];
+  let ring: Point[] = [];
+  for (const command of path) {
+    if (command.op === "close") {
+      continue;
+    }
+    if (command.op === "move") {
+      ring = [];
+      rings.push(ring);
+    }
+    ring.push({ x: command.x, y: command.y });
+  }
+  return rings.filter(({ length }) => length >= 3);
+}
+
+/** A band's piece of a fill: its top edge left to right, then its bottom right to left. */
+export type Strip = readonly [Point, Point, Point, Point];
+
+/**
+ * What `rings` enclose by the even-odd rule, as convex pieces: cut in
+ * bands at every corner's y, each band holds the pieces between
+ * alternate edges across it. The rings must not cross one another, as an
+ * outline and its holes do not.
+ */
+export function evenOddStrips(rings: readonly (readonly Point[])[]): Strip[] {
+  const edges: { readonly top: Point; readonly bottom: Point }[] = [];
+  for (const ring of rings) {
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      if (b !== undefined && a.y !== b.y) {
+        edges.push(a.y < b.y ? { top: a, bottom: b } : { top: b, bottom: a });
+      }
+    });
+  }
+  const ys = [...new Set(edges.flatMap(({ top, bottom }) => [top.y, bottom.y]))].sort(
+    (a, b) => a - b,
+  );
+  const xAt = ({ top, bottom }: (typeof edges)[number], y: number): number =>
+    top.x + ((bottom.x - top.x) * (y - top.y)) / (bottom.y - top.y);
+  const strips: Strip[] = [];
+  for (let k = 0; k + 1 < ys.length; k += 1) {
+    const [high, low] = [ys[k] ?? 0, ys[k + 1] ?? 0];
+    const across = edges
+      .filter(({ top, bottom }) => top.y <= high && bottom.y >= low)
+      .map((edge) => ({
+        high: xAt(edge, high),
+        low: xAt(edge, low),
+        middle: xAt(edge, (high + low) / 2),
+      }))
+      .sort((a, b) => a.middle - b.middle);
+    for (let i = 0; i + 1 < across.length; i += 2) {
+      const [l, r] = [across[i], across[i + 1]];
+      if (l !== undefined && r !== undefined) {
+        strips.push([
+          { x: l.high, y: high },
+          { x: r.high, y: high },
+          { x: r.low, y: low },
+          { x: l.low, y: low },
+        ]);
+      }
+    }
+  }
+  return strips;
+}
