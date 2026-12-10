@@ -68,6 +68,15 @@ import {
 
 const stackShadeOfVisor = stackShade(0x101014, 1);
 
+/** A robed body with no headgear: no primary wears one since the Monk left the slices (#5066). */
+const BARE_HEADED: Outfit = {
+  ...WARRIOR_OUTFIT,
+  torso: "robe",
+  legs: "robe",
+  shoulders: "none",
+  head: "bare",
+};
+
 const centreX = (pose: (typeof STACK_POSES)[number], tone: string, part = 0): number => {
   const slice = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY).find(
     (s) => s.tone === tone,
@@ -989,20 +998,19 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("paints the outfit's cloth and the accent's tone", () => {
-    const monk = outfitOf("monk");
+    const necromancer = outfitOf("necromancer");
     const accent = accentOf("elementalist");
-    const tones = stackTones(0x59c2ff, undefined, monk, accent);
-    expect(tones.cloth).toBe(monk.cloth);
+    const tones = stackTones(0x59c2ff, undefined, necromancer, accent);
+    expect(tones.cloth).toBe(necromancer.cloth);
     expect(tones.accent).toBe(accent?.tone);
   });
 
-  it("bares the monk's head, crowns the elementalist", () => {
-    const tones = (primary: "monk" | "elementalist"): StackTone[] =>
-      standing(outfitOf(primary)).map((slice) => slice.tone);
-    expect(tones("monk")).toContain("hair");
-    expect(tones("monk")).not.toContain("metal");
-    expect(tones("elementalist")).toContain("gold");
-    expect(tones("elementalist").at(-1)).toBe("hair");
+  it("bares a bare head, crowns the elementalist", () => {
+    const tones = (outfit: Outfit): StackTone[] => standing(outfit).map((slice) => slice.tone);
+    expect(tones(BARE_HEADED)).toContain("hair");
+    expect(tones(BARE_HEADED)).not.toContain("metal");
+    expect(tones(outfitOf("elementalist"))).toContain("gold");
+    expect(tones(outfitOf("elementalist")).at(-1)).toBe("hair");
   });
 
   it("spikes the necromancer in bone, plumes the mesmer's hat, crosses blades on the assassin's back (#4179)", () => {
@@ -1151,7 +1159,7 @@ describe("a figure lying on its back (#4286)", () => {
       lyingSlices(outfit, undefined, AVERAGE_BODY).filter((slice) => slice.tone === "visor");
     expect(visors(WARRIOR_OUTFIT)).toHaveLength(1);
     expect(visors(WARRIOR_OUTFIT)[0]?.lift).toBe(LYING_LIFTS - 1);
-    expect(visors(outfitOf("monk"))).toHaveLength(0);
+    expect(visors(BARE_HEADED)).toHaveLength(0);
   });
 
   it("lies behind its feet, away from its facing, at most five lifts high", () => {
@@ -1182,7 +1190,7 @@ describe("a figure lying on its back (#4286)", () => {
 
   it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
     const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    for (const primary of [undefined, "monk", "paragon"] as const) {
+    for (const primary of [undefined, "elementalist", "paragon"] as const) {
       const outfit = outfitOf(primary);
       for (const physique of PHYSIQUES) {
         const frame = lyingFrameSize({

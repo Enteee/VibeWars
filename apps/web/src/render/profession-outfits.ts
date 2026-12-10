@@ -61,18 +61,10 @@ export const WARRIOR_OUTFIT: Outfit = {
 
 /**
  * Each primary's outfit. A primary without one, the Dervish (#4919), the
- * Warrior (#5035) and the Ranger (#5050), is drawn by its character definition
+ * Warrior (#5035), the Ranger (#5050) and the Monk (#5066), is drawn by its character definition
  * (`character/registry.ts`), never by the stacker's slices.
  */
 export const PROFESSION_OUTFITS: Readonly<Partial<Record<ProfessionId, Outfit>>> = {
-  monk: {
-    torso: "robe",
-    legs: "robe",
-    shoulders: "none",
-    head: "bare",
-    back: undefined,
-    cloth: 0xd8cfb8,
-  },
   elementalist: {
     torso: "robe",
     legs: "robe",

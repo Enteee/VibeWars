@@ -27,7 +27,16 @@ import {
   type Point,
 } from "../../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "../anchors.js";
-import { CAPE_SWAY_REACH, capeStates } from "../components/garments.js";
+import {
+  CAPE_SWAY_REACH,
+  capeStates,
+  robeBand,
+  robeBell,
+  robeRim,
+  SLEEVE,
+  wideSleeveArm,
+  type RobeCut,
+} from "../components/garments.js";
 import { plus } from "../components/joints.js";
 import {
   across,
@@ -43,7 +52,6 @@ import {
 import {
   CLOSE,
   cloth,
-  cuff,
   flat,
   flatPath,
   fold,
@@ -105,7 +113,8 @@ export const DERVISH_MEASURE = {
 
 // ------------------------------------------------------------------ helpers
 
-const { material, shape, materials } = materialTable();
+const TABLE = materialTable();
+const { material, shape, materials } = TABLE;
 
 /** The skirt's radius at height `z`: a cone from the waist to the hem. */
 function bellRadius(z: number): number {
@@ -151,57 +160,16 @@ function chestSliver(
 
 /** The height of the hem's ring: its side points, where the bell meets it. */
 const HEM_Z = 0.16;
-/** How far each of the hem's four scallops hangs between its points. */
-const HEM_SAG = 0.04;
-/** The accent band's height above the hem. */
-const BAND = 0.11;
 
-/**
- * The bell from the waist to the hem: the hem is the near half of a ring
- * seen from above, lowest at the front, in four scallops; the top is the
- * waist's far half, hidden under the torso. The same in every view: the
- * camera does not turn with the figure.
- */
-function bellPath(): PathCommand[] {
-  const { hem, waist, waistY } = DERVISH_MEASURE;
-  return join(
-    path()
-      .move(-waist, waistY)
-      .cubic(-waist - 0.08, 0.66, -hem, 0.38, -hem, HEM_Z)
-      .done(),
-    ringArc(0, HEM_Z, hem, Math.PI, 0, HEM_SAG, 4),
-    path()
-      .cubic(hem, 0.38, waist + 0.08, 0.66, waist, waistY)
-      .done(),
-    ringArc(0, waistY, waist, 0, -Math.PI),
-    CLOSE,
-  );
-}
-
-/** The accent band above the hem: between the hem's ring and a raised copy. */
-function bandPath(): PathCommand[] {
-  const { hem } = DERVISH_MEASURE;
-  return join(
-    path().move(-hem, HEM_Z).done(),
-    ringArc(0, HEM_Z, hem, Math.PI, 0, HEM_SAG, 4),
-    path()
-      .line(hem - 0.02, HEM_Z + BAND)
-      .done(),
-    ringArc(0, HEM_Z + BAND, hem - 0.02, 0, Math.PI, HEM_SAG, 4),
-    CLOSE,
-  );
-}
-
-/** The lit contour: a thin crescent down the upper-left edge of the bell. */
-function bellRimPath(): PathCommand[] {
-  const { hem, waist, waistY } = DERVISH_MEASURE;
-  return path()
-    .move(-waist, waistY)
-    .cubic(-waist - 0.08, 0.66, -hem, 0.38, -hem, HEM_Z)
-    .cubic(-hem + 0.04, 0.38, -waist - 0.03, 0.68, -waist + 0.05, waistY)
-    .close()
-    .done();
-}
+/** The bell's cut: the hem hangs in four scallops, an accent band above it. */
+const ROBE_CUT: RobeCut = {
+  waist: DERVISH_MEASURE.waist,
+  waistY: DERVISH_MEASURE.waistY,
+  hem: DERVISH_MEASURE.hem,
+  hemZ: HEM_Z,
+  sag: 0.04,
+  band: 0.11,
+};
 
 /**
  * The torso from the waist's near half up to the shoulders' far half,
@@ -296,8 +264,8 @@ function skirt(): GeometryShape[] {
   const { waistY } = DERVISH_MEASURE;
   const low = HEM_Z + 0.12;
   return [
-    shape("bell", bellPath(), cloth("team"), 0, "cylinder"),
-    shape("hem-band", bandPath(), cloth("accent"), 1, "cylinder"),
+    shape("bell", robeBell(ROBE_CUT), cloth("team"), 0, "cylinder"),
+    shape("hem-band", robeBand(ROBE_CUT), cloth("accent"), 1, "cylinder"),
     // Folds hang from the waist and splay to the hem.
     shape(
       "fold-l",
@@ -329,7 +297,7 @@ function skirt(): GeometryShape[] {
       "flat",
     ),
     shape("ridge-c", skirtSliver(0.04, waistY - 0.06, 0.2, low, 0.05, 0.0), ridge(0.14), 3, "flat"),
-    shape("rim", bellRimPath(), ridge(0.28), 4, "flat"),
+    shape("rim", robeRim(ROBE_CUT), ridge(0.28), 4, "flat"),
   ];
 }
 
@@ -382,36 +350,6 @@ function sash(): GeometryShape[] {
       1,
       "flat",
     ),
-  ];
-}
-
-/**
- * An arm at the figure's side: a wide sleeve to the elbow, a bare
- * forearm, a leather bracer at the wrist, the hand. Authored for the
- * screen-left side; a mirroring transform gives the other.
- */
-function armDown(): GeometryShape[] {
-  // The sleeve's open end is a ring round the arm, its near half dipping.
-  const sleeve = join(
-    path().move(-0.56, 1.66).cubic(-0.72, 1.6, -0.86, 1.42, -0.92, 1.24).done(),
-    ringArc(-0.76, 1.24, 0.16, Math.PI, 0),
-    path().cubic(-0.6, 1.4, -0.52, 1.56, -0.46, 1.64).done(),
-    CLOSE,
-  );
-  const forearm = path()
-    .move(-0.84, 1.26)
-    .cubic(-0.82, 1.16, -0.8, 1.06, -0.78, 0.98)
-    .line(-0.66, 0.98)
-    .cubic(-0.66, 1.06, -0.66, 1.16, -0.68, 1.24)
-    .close()
-    .done();
-  const bracer = cuff(-0.74, 1.12, 1.02, 0.1);
-  return [
-    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
-    shape("sleeve-fold", sliver(-0.62, 1.6, -0.84, 1.3, 0.05, -0.03), fold(0.22), 1, "flat"),
-    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
-    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
-    shape("hand", discPath(-0.72, 0.92, 0.1), { material: "skin", tone: "skin" }, 4, "dome"),
   ];
 }
 
@@ -877,8 +815,6 @@ const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
 const TORSO_DEPTH = 0.7;
 const TORSO_REVOLVE: Revolve = { axisX: 0, top: "closed", bottom: "open", depth: TORSO_DEPTH };
 /** A sleeve hangs round its own axis, through the hand, open at the hand. */
-const ARM_AXIS = -0.72;
-const SLEEVE: Revolve = { axisX: ARM_AXIS, top: "closed", bottom: "open", depth: 1 };
 
 const COMPONENTS: readonly CharacterComponent[] = [
   {
@@ -946,7 +882,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "arm-r",
     slot: "arms",
-    geometry: { h000: armDown() },
+    geometry: { h000: wideSleeveArm(TABLE) },
     revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",
@@ -957,7 +893,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     // The same arm across the body's axis: on the left shoulder.
     id: "arm-l",
     slot: "arms",
-    geometry: { h000: armDown() },
+    geometry: { h000: wideSleeveArm(TABLE) },
     revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",

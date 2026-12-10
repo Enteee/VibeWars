@@ -32,6 +32,7 @@ import {
 import type { CharacterDefinition } from "./definition.js";
 import { RIG_VIEWS, rigHeading } from "./components/rig.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { MONK } from "./definitions/monk.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -309,7 +310,7 @@ describe("the Dervish's hem (#5034)", () => {
    * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius. No
    * primary wears the plate the Warrior's slices wore before #5035.
    */
-  const legacyHalfWidth = (primary: "monk" | undefined, bucket: number): number => {
+  const legacyHalfWidth = (primary: "elementalist" | undefined, bucket: number): number => {
     const outfit = outfitOf(primary);
     const layers = stackLayers(
       stackSlices("stand", outfit, undefined, AVERAGE_BODY, false),
@@ -321,7 +322,7 @@ describe("the Dervish's hem (#5034)", () => {
     return Math.max(...layers.flatMap((layer) => layer.points.map((p) => Math.abs(p.x))));
   };
 
-  it("reads no wider on screen at heading 000 than the legacy Warrior's plate or the Monk's body", () => {
+  it("reads no wider on screen at heading 000 than the legacy Warrior's plate or a legacy robe", () => {
     // Bucket 4 faces the camera: the Dervish's h000, not mirrored.
     const bucket = 4;
     expect(characterView(DERVISH, bucket)).toEqual({ direction: "h000", mirrored: false });
@@ -331,7 +332,44 @@ describe("the Dervish's hem (#5034)", () => {
     const { body } = characterLayers(DERVISH, bucket, "stand", "hang");
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
     const hem = Math.max(-robe.minX, robe.maxX) * PX;
-    const legacy = Math.max(legacyHalfWidth(undefined, bucket), legacyHalfWidth("monk", bucket));
+    const legacy = Math.max(
+      legacyHalfWidth(undefined, bucket),
+      legacyHalfWidth("elementalist", bucket),
+    );
     expect(hem).toBeLessThanOrEqual(legacy);
+  });
+});
+
+describe("the Monk (#5066)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its sash and beads still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(MONK)).toEqual(expect.arrayContaining(["wand", "focus", "sash", "beads"]));
+    const baked = ids(unarmedCharacter(MONK));
+    expect(baked).not.toContain("wand");
+    expect(baked).not.toContain("focus");
+    expect(baked).toEqual(expect.arrayContaining(["sash", "sash-ends", "beads"]));
+  });
+
+  it("holds its wand and focus inside its frame in every standing pose and heading", () => {
+    // A character unit is `PX` px in the bake; the frame reaches `feetY`
+    // above the feet, the rest below, and `feetX` either side.
+    const { width, height, feetX, feetY } = MONK.bounds;
+    for (const { id: pose } of MONK.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(MONK, bucket, pose, "hang");
+        const held = body.filter((g) => g.id === "wand" || g.id === "focus");
+        expect(held.map((g) => g.id).sort(), `${pose} ${String(bucket)}`).toEqual([
+          "focus",
+          "wand",
+        ]);
+        const b = groupsBounds(body);
+        const where = `${pose} ${String(bucket)}`;
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
   });
 });
