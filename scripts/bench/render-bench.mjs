@@ -98,6 +98,8 @@ import {
   env2Verdict,
   exitCode,
   flatBaseline,
+  judgeWithRemeasures,
+  mapFailures,
   median,
   percentile,
   settled,
@@ -123,6 +125,11 @@ const MIN_CALIBRATION_MS = 2000 / 60 + 0.1;
 const MAX_CALIBRATION_SPREAD = 0.2;
 /** A map whose bracket is unstable is measured again this many times at most (#3503). */
 const MAX_REMEASURES = 2;
+/**
+ * No map is measured again once the run is this old: a shard's job times out at
+ * 20 min, a cancelled job nobody can tell from a hang, so it exits 75 as noisy instead.
+ */
+const REMEASURE_BUDGET_MS = 14 * 60_000;
 
 const PORT = 4322;
 /** Where the maps it measures live: the arenas, and the tutorial's (#3245). */
@@ -837,20 +844,22 @@ async function crowd(page, query) {
  * @param {(DrawnRow & { base: number })[]} still the still rows, each with its calibration's p50
  * @param {DrawnRow[]} walked the follow rows
  * @param {number | undefined} flat the flat baseline's walked p50
+ * @param {boolean} [print] false judges without printing the table
  * @returns {{ failures: string[], noisy: string[] }} why env2 fails, and why a map was too noisy to judge
  */
-function env2Report(still, walked, flat) {
+function env2Report(still, walked, flat, print = true) {
+  const log = print ? console.log : () => undefined;
   /** @type {string[]} */
   const failures = [];
   /** @type {string[]} */
   const noisy = [];
   /** @type {string[]} */
   const peaks = [];
-  console.log();
-  console.log(
+  log();
+  log(
     "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first view ms | load frame p95 / max ms | tiles baked |",
   );
-  console.log("|---|---|---|---|---|---|---|---|---|---|---|");
+  log("|---|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
     /** @type {(renderer: "legacy" | "env2", nth: number) => (import("./verdict.mjs").RendererRun & { env2: MapCost["env2"], peak: string }) | undefined} */
     const run = (renderer, nth) => {
@@ -905,7 +914,7 @@ function env2Report(still, walked, flat) {
         renderer === "env2" && before !== undefined && after !== undefined
           ? `${spread(before.stillRatio, after.stillRatio)} / ${flat === undefined ? "-" : spread(before.followRatio, after.followRatio)}`
           : "-";
-      console.log(
+      log(
         `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost?.firstViewMs?.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} |`,
       );
     }
@@ -927,7 +936,7 @@ function env2Report(still, walked, flat) {
     }
   }
   for (const line of peaks) {
-    console.log(line);
+    log(line);
   }
   return { failures, noisy };
 }
@@ -1025,21 +1034,16 @@ try {
     timed("warm-up", runStart);
     const stillStart = Date.now();
     const windows = [await calibrationWindow()];
-    const rows = [];
-    for (const [mapId, renderer] of (noisy ? [] : mapIds).flatMap((id) =>
-      renderersOf(id).map((drawn) => /** @type {const} */ ([id, drawn])),
-    )) {
+    /**
+     * One still window of `mapId` drawn by `renderer`, bracketed by calibration windows.
+     * A bracket the runner moved under is measured again, with the window that
+     * closed it opening the next one: a few seconds, not a rerun (#3503).
+     *
+     * @param {string} mapId
+     * @param {"legacy" | "env2"} renderer
+     */
+    const stillRow = async (mapId, renderer) => {
       const label = renderer === "env2" ? `${mapId} (env2)` : mapId;
-      // The first legacy window of a map had the high p95, even after a legacy
-      // warm window, and the one after env2 never did (#5042): warm with env2,
-      // discard it, and open the bracket on a calibration measured after it.
-      if (judgesEnv2(mapId) && renderer === "legacy" && !rows.some((row) => row.map === mapId)) {
-        await mapWindow(mapId, ENV2_STILL_SECONDS, "env2");
-        console.log(`warm ${mapId} (env2, discarded)`);
-        windows.push(await calibrationWindow());
-      }
-      // A bracket the runner moved under is measured again, with the window that
-      // closed it opening the next one: a few seconds, not a rerun (#3503).
       for (let attempt = 1; ; attempt++) {
         const before = windows.at(-1) ?? NaN;
         const frames = await mapWindow(
@@ -1061,7 +1065,7 @@ try {
           console.log(`re-measure ${label} (spread ${(spread * 100).toFixed(0)} %)`);
           continue;
         }
-        rows.push({
+        return {
           passes,
           mapId: label,
           map: mapId,
@@ -1072,9 +1076,23 @@ try {
           p95: percentile(frames, 95),
           before,
           after,
-        });
-        break;
+        };
       }
+    };
+    /** @type {Awaited<ReturnType<typeof stillRow>>[]} */
+    const rows = [];
+    for (const [mapId, renderer] of (noisy ? [] : mapIds).flatMap((id) =>
+      renderersOf(id).map((drawn) => /** @type {const} */ ([id, drawn])),
+    )) {
+      // The first legacy window of a map had the high p95, even after a legacy
+      // warm window, and the one after env2 never did (#5042): warm with env2,
+      // discard it, and open the bracket on a calibration measured after it.
+      if (judgesEnv2(mapId) && renderer === "legacy" && !rows.some((row) => row.map === mapId)) {
+        await mapWindow(mapId, ENV2_STILL_SECONDS, "env2");
+        console.log(`warm ${mapId} (env2, discarded)`);
+        windows.push(await calibrationWindow());
+      }
+      rows.push(await stillRow(mapId, renderer));
     }
     timed("still", stillStart);
     const followStart = Date.now();
@@ -1148,6 +1166,74 @@ try {
           `re-measure ${FLAT_BASELINE} (spread ${((Math.abs(last - prev) / ((last + prev) / 2)) * 100).toFixed(0)} %)`,
         );
         flats.push(await followRow(FLAT_BASELINE));
+      }
+    }
+    // An env2 map whose legacy pair disagreed, and that nothing else fails, is
+    // measured again, its legacy, env2 and legacy runs and their walks, and judged
+    // on the last attempt: a rerun of the job by hand otherwise (#5072).
+    const settledFlat =
+      flats.length < 2
+        ? undefined
+        : flatBaseline(
+            flats.map((row) => row.p50),
+            MAX_CALIBRATION_SPREAD,
+          );
+    if (!noisy && settledFlat !== undefined && "p50" in settledFlat) {
+      for (const mapId of maps.filter(judgesEnv2)) {
+        await judgeWithRemeasures(
+          async (attempt) => {
+            const mine = rows.filter((row) => row.map === mapId);
+            const walked = followed.filter((row) => row.map === mapId);
+            if (attempt > 1) {
+              for (const [nth, renderer] of renderersOf(mapId).entries()) {
+                const fresh = await stillRow(mapId, renderer);
+                const at = mine[nth] === undefined ? -1 : rows.indexOf(mine[nth]);
+                if (at < 0) throw new Error(`${mapId}: no ${renderer} still row to replace`);
+                rows[at] = fresh;
+              }
+              for (const [nth, renderer] of renderersOf(mapId).entries()) {
+                const fresh = await followRow(mapId, renderer);
+                const at = walked[nth] === undefined ? -1 : followed.indexOf(walked[nth]);
+                if (at < 0) throw new Error(`${mapId}: no ${renderer} walk to replace`);
+                followed[at] = fresh;
+              }
+            }
+            const judged = env2Report(
+              rows
+                .filter((row) => row.map === mapId)
+                .map((row) => ({ ...row, base: (row.before + row.after) / 2 })),
+              followed.filter((row) => row.map === mapId),
+              settledFlat.p50,
+              false,
+            );
+            const failures = [
+              ...judged.failures,
+              ...mapFailures({
+                maps: rows.filter((row) => row.map === mapId),
+                followed: followed.filter((row) => row.map === mapId),
+                flatP50: settledFlat.p50,
+                maxRatio: MAX_RATIO,
+                maxFollowRatio: MAX_FOLLOW_RATIO,
+                maxSpread: MAX_CALIBRATION_SPREAD,
+                ceilings: BENCH_CEILINGS,
+              }),
+            ];
+            if (judged.noisy.length > 0 && failures.length === 0) {
+              console.log(`re-measure ${mapId} env2 (${judged.noisy.join("; ")})`);
+            }
+            return { failures, noisy: judged.noisy };
+          },
+          MAX_REMEASURES,
+          () => {
+            const fits = Date.now() - runStart < REMEASURE_BUDGET_MS;
+            if (!fits) {
+              console.log(
+                `not re-measuring ${mapId}: ${String(REMEASURE_BUDGET_MS / 60_000)} min of the job spent`,
+              );
+            }
+            return fits;
+          },
+        );
       }
     }
     timed("follow", followStart);
