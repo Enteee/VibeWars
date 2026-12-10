@@ -291,7 +291,7 @@ describe("env2Verdict (#4932, #5022)", () => {
       loadFrameMs: 100,
       loadFrameP95Ms: 50,
     };
-    expect(judge(env2)).toEqual({ failures: [], noisy: [] });
+    expect(judge(env2)).toEqual({ failures: [], noisy: [], stalls: [] });
   });
 
   it("judges env2 against the mean of an agreeing legacy pair", () => {
@@ -301,10 +301,12 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(judge({ ...legacy, stillRatio: 2.29 }, before, after)).toEqual({
       failures: [],
       noisy: [],
+      stalls: [],
     });
     expect(judge({ ...legacy, stillRatio: 2.31 }, before, after)).toEqual({
       failures: [expect.stringContaining("still p95")],
       noisy: [],
+      stalls: [],
     });
   });
 
@@ -348,6 +350,7 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(verdict).toEqual({
       failures: [expect.stringContaining("legacy was not measured after env2")],
       noisy: [],
+      stalls: [],
     });
   });
 
@@ -358,6 +361,10 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(judge({ ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
       expect.stringContaining("at p95"),
     ]);
+    expect(judge({ ...legacy, loadFrameMs: 101 }).stalls).toEqual([
+      expect.stringContaining("a load frame"),
+    ]);
+    expect(judge({ ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 }).stalls).toEqual([]);
     expect(judge({ ...legacy, loadFrameMs: 101 }).failures).toEqual([
       expect.stringContaining("a load frame"),
     ]);

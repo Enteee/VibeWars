@@ -845,7 +845,7 @@ async function crowd(page, query) {
  * @param {DrawnRow[]} walked the follow rows
  * @param {number | undefined} flat the flat baseline's walked p50
  * @param {boolean} [print] false judges without printing the table
- * @returns {{ failures: string[], noisy: string[] }} why env2 fails, and why a map was too noisy to judge
+ * @returns {{ failures: string[], noisy: string[], stalls: string[] }} why env2 fails, and why a map was too noisy to judge; `stalls` are failures of one load frame
  */
 function env2Report(still, walked, flat, print = true) {
   const log = print ? console.log : () => undefined;
@@ -853,6 +853,8 @@ function env2Report(still, walked, flat, print = true) {
   const failures = [];
   /** @type {string[]} */
   const noisy = [];
+  /** @type {string[]} */
+  const stalls = [];
   /** @type {string[]} */
   const peaks = [];
   log();
@@ -933,12 +935,13 @@ function env2Report(still, walked, flat, print = true) {
       });
       failures.push(...judged.failures);
       noisy.push(...judged.noisy);
+      stalls.push(...judged.stalls);
     }
   }
   for (const line of peaks) {
     log(line);
   }
-  return { failures, noisy };
+  return { failures, noisy, stalls };
 }
 
 const served = options.url === undefined ? await serve() : undefined;
@@ -1206,8 +1209,10 @@ try {
               settledFlat.p50,
               false,
             );
+            // One stray load frame is re-measured like noise; the last attempt's rows
+            // are judged again for the exit, where it fails if it came back (#5084).
             const failures = [
-              ...judged.failures,
+              ...judged.failures.filter((failure) => !judged.stalls.includes(failure)),
               ...mapFailures({
                 maps: rows.filter((row) => row.map === mapId),
                 followed: followed.filter((row) => row.map === mapId),
@@ -1218,10 +1223,11 @@ try {
                 ceilings: BENCH_CEILINGS,
               }),
             ];
-            if (judged.noisy.length > 0 && failures.length === 0) {
-              console.log(`re-measure ${mapId} env2 (${judged.noisy.join("; ")})`);
+            const unsettled = [...judged.noisy, ...judged.stalls];
+            if (unsettled.length > 0 && failures.length === 0) {
+              console.log(`re-measure ${mapId} env2 (${unsettled.join("; ")})`);
             }
-            return { failures, noisy: judged.noisy };
+            return { failures, noisy: unsettled };
           },
           MAX_REMEASURES,
           () => {

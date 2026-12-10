@@ -327,14 +327,18 @@ export function characterVerdict({ baseline, current, ceilings }) {
  * @param {import("./ceilings.mjs").Env2Ceilings} input.ceilings
  * @param {number} input.screenBytes the bench's viewport, w × h × 4
  * @param {number} input.maxSpread the calibration bracket's
- * @returns {{ failures: string[], noisy: string[] }} why the run fails, and why
- *   an axis was too noisy to judge; both empty when it passes
+ * @returns {{ failures: string[], noisy: string[], stalls: string[] }} why the run fails, and why
+ *   an axis was too noisy to judge; both empty when it passes. `stalls` are the
+ *   failures of one stray load frame, also in `failures`: one stall is a runner's hiccup
+ *   until a measure again shows it twice (#5084)
  */
 export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) {
   /** @type {string[]} */
   const failures = [];
   /** @type {string[]} */
   const noisy = [];
+  /** @type {string[]} */
+  const stalls = [];
   const [before, after] = legacy;
   if (before === undefined || after === undefined) {
     failures.push(
@@ -373,11 +377,11 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
     );
   }
   if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {
-    failures.push(
-      `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
-    );
+    const stall = `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`;
+    failures.push(stall);
+    stalls.push(stall);
   }
-  return { failures, noisy };
+  return { failures, noisy, stalls };
 }
 
 /**

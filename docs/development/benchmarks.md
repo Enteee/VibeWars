@@ -376,7 +376,8 @@ noisy after that exits 75, rerun (#5022, #5072). The table's env2 row gives that
   Legacy keeps one floor texture and env2 a window of tiles, so the gate
   is in screens, not in multiples of legacy;
 - **load frames**: at most 50 ms at the 95th percentile, and none over
-  100 ms. Compose and the first bakes are spread over frames for this.
+  100 ms. One frame over 100 ms is measured again like noise (#5084) and fails
+  only if it comes back. Compose and the first bakes are spread over frames for this.
   The worst frame is the budget plus one step that spikes on SwiftShader:
   a tile's upload (`texImage2D`) took 8 ms at the median and up to 28 ms,
   whatever its size, and the same compose step took 8 ms in one run and
