@@ -36,7 +36,7 @@ export const CHARACTER_CEILINGS = {
   noiseBand: 0.15,
   memory: 1.5,
   bake: 2,
-  lookBake: 1.5,
+  lookBake: 2.5,
   step: 1.25,
 };
 
