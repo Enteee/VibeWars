@@ -487,6 +487,7 @@ import {
   coverPieces,
   liftedCovers,
   outlineArea,
+  splitZones,
   wallPieces,
   type CoverPiece,
   type TunnelCoverBox,
@@ -748,14 +749,27 @@ let pavingTextures = 0;
 interface ZoneGround {
   readonly material: ZoneMaterialArt;
   readonly art: ZoneArt | undefined;
-  readonly image: Phaser.GameObjects.Image;
   readonly key: string;
-  /** A liquid's caustics (#4062) over it, or none. */
+  /** Its image and caustics, one of each per piece of it the tunnel covers under it split (#5068). */
+  readonly pieces: readonly ZoneGroundPiece[];
+}
+/**
+ * A piece of a zone's ground (#5068): its image and a liquid's caustics
+ * (#4062), or none, cropped to the piece's box, over tunnel `tunnel` or of
+ * the rest when `undefined`.
+ */
+interface ZoneGroundPiece {
+  readonly tunnel: number | undefined;
+  readonly image: Phaser.GameObjects.Image;
   readonly caustics: ZoneCausticsDraw | undefined;
 }
-/** A liquid zone's caustics (#4062): its shader, and the time and alpha it draws at next. */
+/**
+ * A liquid zone's caustics (#4062): its shader, where its top left stands
+ * before the zone moves, and the time and alpha it draws at next.
+ */
 interface ZoneCausticsDraw {
   readonly shader: Phaser.GameObjects.Shader;
+  readonly at: Vec2;
   readonly uniforms: { time: number; alpha: number };
 }
 /** The hover marker on a layered map (#2831), its dashes on the ground. */
@@ -1298,6 +1312,19 @@ export class ArenaScene extends Phaser.Scene {
   private readonly waterFx = new WaterFx();
   /** Each layer's effect zones (ADR-0053), drawn every frame as they breathe. */
   private readonly zoneGraphics = new Map<number, Phaser.GameObjects.Graphics>();
+  /**
+   * The marks of the zones over each tunnel (#5068), by its index, then by
+   * the zones' layer: drawn apart, to fade with its cover.
+   */
+  private readonly zonesOverTunnels = new Map<number, Map<number, Phaser.GameObjects.Graphics>>();
+  /** The map's zones split by the tunnel covers under them (#5068), and what they were split from. */
+  private zoneSplit:
+    | {
+        readonly zones: readonly MapZone[];
+        readonly tunnels: MapStructure["tunnels"];
+        readonly pieces: readonly (readonly CoverPiece[])[];
+      }
+    | undefined;
   /** Fog banks and vents by layer, plumes by band, and the weather over all (#3032). */
   private readonly fogGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   private readonly plumeGraphics = new Map<number, Phaser.GameObjects.Graphics>();
@@ -1333,6 +1360,7 @@ export class ArenaScene extends Phaser.Scene {
     | {
         readonly zones: readonly MapZone[];
         readonly water: readonly MapWater[];
+        readonly tunnels: MapStructure["tunnels"];
         readonly grounds: readonly (ZoneGround | undefined)[];
         readonly shores: readonly {
           readonly image: Phaser.GameObjects.Image;
@@ -2236,7 +2264,7 @@ export class ArenaScene extends Phaser.Scene {
     this.drawRipples(dt);
     this.drawZones();
     this.drawAtmosphere(dt, view);
-    for (const graphics of this.zoneGraphics.values()) {
+    for (const graphics of this.zoneGraphicsAll()) {
       cullToView(graphics, view);
     }
     this.drawGroundCosmetics(dt, view);
@@ -6203,6 +6231,14 @@ export class ArenaScene extends Phaser.Scene {
         this.waterOverTunnels.delete(at);
       }
     }
+    for (const [at, byLayer] of this.zonesOverTunnels) {
+      if (at >= next.structure.tunnels.length) {
+        byLayer.forEach((zones) => {
+          zones.destroy();
+        });
+        this.zonesOverTunnels.delete(at);
+      }
+    }
     for (const { shape, pieces } of env2 === undefined ? this.waterShapes : []) {
       for (const piece of pieces) {
         const surface =
@@ -6597,6 +6633,9 @@ export class ArenaScene extends Phaser.Scene {
       const water = this.waterOverTunnels.get(at);
       water?.surface.setAlpha(ground.alpha);
       water?.ripples.setAlpha(ground.alpha);
+      for (const zones of this.zonesOverTunnels.get(at)?.values() ?? []) {
+        zones.setAlpha(ground.alpha);
+      }
       this.lightingPass?.fadeTunnel(at, ground.alpha);
     }
     // A breakable over a tunnel fades whole, as its cover does (#3418).
@@ -8331,12 +8370,13 @@ export class ArenaScene extends Phaser.Scene {
 
   /** The map's effect zones, lit or unlit: they are on the ground, as its water is. */
   private drawZones(): void {
-    for (const graphics of this.zoneGraphics.values()) {
+    for (const graphics of this.zoneGraphicsAll()) {
       graphics.clear();
     }
     const line = 1 / (this.view?.zoom ?? 1);
     const { zones, ground } = this.snapshot.structure;
     const grounds = this.zoneGroundsOf(this.snapshot.structure);
+    const split = this.zonePiecesOf(this.snapshot.structure);
     for (const [index, zone] of zones.entries()) {
       let g = this.zoneGraphics.get(zone.layer);
       if (g === undefined) {
@@ -8349,27 +8389,50 @@ export class ArenaScene extends Phaser.Scene {
       const { clock } = this.snapshot;
       const moved = zoneOffsetAt(zone.path, clock);
       const lift = elevationOf(zone.layer, ground);
-      g.save();
-      g.translateCanvas(moved.x, moved.y - lift);
+      // What of it is over a tunnel draws apart, to fade with its cover (#5068).
+      const pieces = (split[index] ?? []).map(({ tunnel, box, outline }) => ({
+        box,
+        outline,
+        graphics: tunnel === undefined ? g : this.zoneOverTunnel(tunnel, zone.layer),
+      }));
+      const drawnBy = [...new Set([g, ...pieces.map(({ graphics }) => graphics)])];
+      for (const graphics of drawnBy) {
+        graphics.save();
+        graphics.translateCanvas(moved.x, moved.y - lift);
+      }
       const painted = grounds[index];
       if (painted === undefined) {
         // Until its material is baked, or for good if the bake failed, a
         // zone stands in as its flat fill: never unseen lava (#4311).
-        g.fillStyle(look.fill, zoneFillAlpha(look, this.now, this.reducedMotion));
-        this.fillShape(g, zone.area);
+        const fill = zoneFillAlpha(look, this.now, this.reducedMotion);
+        if (pieces.length <= 1) {
+          g.fillStyle(look.fill, fill);
+          this.fillShape(g, zone.area);
+        }
+        for (const { outline, graphics } of pieces.length <= 1 ? [] : pieces) {
+          if (outline.length >= 3) {
+            graphics.fillStyle(look.fill, fill);
+            this.fillShape(graphics, { kind: "polygon", points: outline });
+          }
+        }
       } else {
         const { left, top } = painted.material.bounds;
         const { art } = painted;
         const alpha =
           art === undefined ? 1 : zoneGroundAlpha(art, look, this.now, this.reducedMotion);
-        painted.image.setPosition(left + moved.x, top + moved.y - lift).setAlpha(alpha);
-        if (painted.caustics !== undefined) {
-          painted.caustics.shader.setPosition(left + moved.x, top + moved.y - lift);
-          painted.caustics.uniforms.time = this.reducedMotion ? 0 : this.now;
-          painted.caustics.uniforms.alpha = alpha;
+        for (const { tunnel, image, caustics } of painted.pieces) {
+          const shown = alpha * this.cutAwayOf(tunnel);
+          image.setPosition(left + moved.x, top + moved.y - lift).setAlpha(shown);
+          if (caustics !== undefined) {
+            caustics.shader.setPosition(caustics.at.x + moved.x, caustics.at.y + moved.y - lift);
+            caustics.uniforms.time = this.reducedMotion ? 0 : this.now;
+            caustics.uniforms.alpha = shown;
+          }
         }
         if (art !== undefined) {
-          paintZoneMotion(this.zoneMotionPainter(g), art, line, this.now, this.reducedMotion);
+          const painter =
+            pieces.length <= 1 ? this.zoneMotionPainter(g) : this.splitMotionPainter(pieces);
+          paintZoneMotion(painter, art, line, this.now, this.reducedMotion);
         }
       }
       // A timed or moving hazard (#3029) is drawn by its phase on the match
@@ -8404,8 +8467,96 @@ export class ArenaScene extends Phaser.Scene {
       if (zone.kind === "draining-spire") {
         this.drawSpire(g, drawn, line);
       }
-      g.restore();
+      for (const graphics of drawnBy) {
+        graphics.restore();
+      }
     }
+  }
+
+  /** Every graphics the zones draw their marks in (#5068): each layer's, and those over the tunnels. */
+  private zoneGraphicsAll(): Phaser.GameObjects.Graphics[] {
+    return [
+      ...this.zoneGraphics.values(),
+      ...[...this.zonesOverTunnels.values()].flatMap((byLayer) => [...byLayer.values()]),
+    ];
+  }
+
+  /** The marks of the zones on `layer` over tunnel `at` (#5068), made the first time. */
+  private zoneOverTunnel(at: number, layer: number): Phaser.GameObjects.Graphics {
+    let byLayer = this.zonesOverTunnels.get(at);
+    if (byLayer === undefined) {
+      byLayer = new Map();
+      this.zonesOverTunnels.set(at, byLayer);
+    }
+    let g = byLayer.get(layer);
+    if (g === undefined) {
+      g = this.add.graphics().setDepth(renderOrder({ kind: "zone", layer, part: "marks" }));
+      byLayer.set(layer, g);
+    }
+    return g;
+  }
+
+  /** How far tunnel `at`'s cover is cut away (#3272): its alpha, 1 when none or none is given. */
+  private cutAwayOf(at: number | undefined): number {
+    return at === undefined ? 1 : (this.tunnelCovers.get(at)?.ground.alpha ?? 1);
+  }
+
+  /**
+   * A zone's moving marks split by its `pieces` (#5068): each mark drawn
+   * into the graphics of the piece its centre is in, whole. A mark is a
+   * few world units wide, so one across a cut edge fades with one side.
+   */
+  private splitMotionPainter(
+    pieces: readonly { readonly box: Box; readonly graphics: Phaser.GameObjects.Graphics }[],
+  ): ZoneMotionPainter {
+    const painters = pieces.map(({ box, graphics }) => ({
+      box,
+      painter: this.zoneMotionPainter(graphics),
+    }));
+    const [first] = painters;
+    if (first === undefined) {
+      throw new Error("zones: a zone split into no pieces");
+    }
+    const at = (x: number, y: number): ZoneMotionPainter =>
+      (
+        painters.find(
+          ({ box }) => x >= box.left && x < box.right && y >= box.top && y < box.bottom,
+        ) ?? first
+      ).painter;
+    const centre = (outline: readonly Vec2[]): ZoneMotionPainter => {
+      const sum = outline.reduce((total, { x, y }) => ({ x: total.x + x, y: total.y + y }), {
+        x: 0,
+        y: 0,
+      });
+      return at(sum.x / Math.max(1, outline.length), sum.y / Math.max(1, outline.length));
+    };
+    return {
+      fillStyle: (colour, alpha) => {
+        painters.forEach(({ painter }) => {
+          painter.fillStyle(colour, alpha);
+        });
+      },
+      lineStyle: (width, colour, alpha) => {
+        painters.forEach(({ painter }) => {
+          painter.lineStyle(width, colour, alpha);
+        });
+      },
+      fillCircle: (x, y, radius) => {
+        at(x, y).fillCircle(x, y, radius);
+      },
+      strokeCircle: (x, y, radius) => {
+        at(x, y).strokeCircle(x, y, radius);
+      },
+      lineBetween: (x1, y1, x2, y2) => {
+        at((x1 + x2) / 2, (y1 + y2) / 2).lineBetween(x1, y1, x2, y2);
+      },
+      fillOutline: (outline) => {
+        centre(outline).fillOutline(outline);
+      },
+      strokeOutline: (outline) => {
+        centre(outline).strokeOutline(outline);
+      },
+    };
   }
 
   /**
@@ -8514,11 +8665,16 @@ export class ArenaScene extends Phaser.Scene {
    * zones change.
    */
   private zoneGroundsOf(structure: MapStructure): readonly (ZoneGround | undefined)[] {
-    const { zones, water, ground } = structure;
-    if (this.zoneGrounds?.zones === zones && this.zoneGrounds.water === water) {
+    const { zones, water, ground, tunnels } = structure;
+    if (
+      this.zoneGrounds?.zones === zones &&
+      this.zoneGrounds.water === water &&
+      this.zoneGrounds.tunnels === tunnels
+    ) {
       return this.zoneGrounds.grounds;
     }
     this.dropZoneGrounds();
+    const split = this.zonePiecesOf(structure);
     const grounds = zones.map((zone, index) => {
       const material = zoneMaterialOf(zone, index, structure.biome);
       const bake = this.zoneBakes.get(zoneMaterialKey(material));
@@ -8527,10 +8683,13 @@ export class ArenaScene extends Phaser.Scene {
       }
       const art = zoneArtOf(zone, index, structure.biome);
       const depth = renderOrder({ kind: "zone", layer: zone.layer, part: "ground" });
-      const ground = this.materialGround(material, bake, depth);
-      const caustics =
-        art === undefined ? undefined : this.zoneCausticsOf(art, material, zone.layer, ground.key);
-      return { material, art, ...ground, caustics };
+      const { image, key } = this.materialGround(material, bake, depth);
+      const pieces = this.zoneGroundPieces(
+        { material, art, key, layer: zone.layer, scale: bake.scale },
+        image,
+        split[index] ?? [],
+      );
+      return { material, art, key, pieces };
     });
     // A bank is still and stays where its water is: placed once, on its layer.
     const shores = water.flatMap((body, index) => {
@@ -8545,21 +8704,80 @@ export class ArenaScene extends Phaser.Scene {
       shore.image.y -= elevationOf(body.layer, ground);
       return [shore];
     });
-    this.zoneGrounds = { zones, water, grounds, shores };
+    this.zoneGrounds = { zones, water, tunnels, grounds, shores };
     return grounds;
+  }
+
+  /** `structure`'s zones split by the tunnel covers under them (#5068), split again when they change. */
+  private zonePiecesOf(structure: MapStructure): readonly (readonly CoverPiece[])[] {
+    const { zones, tunnels } = structure;
+    if (this.zoneSplit?.zones !== zones || this.zoneSplit.tunnels !== tunnels) {
+      this.zoneSplit = { zones, tunnels, pieces: splitZones(structure) };
+    }
+    return this.zoneSplit.pieces;
+  }
+
+  /**
+   * A zone's ground cut by its `pieces` (#5068), so what is over a tunnel
+   * fades with its cover: `image` whole when it is one piece, else cropped
+   * to the first piece it reaches and copied for each other, each with
+   * caustics of its own cropped the same. A shader cannot be clipped to a
+   * polygon, nor an image without a mask (#4078): a crop costs nothing.
+   */
+  private zoneGroundPieces(
+    zone: {
+      readonly material: ZoneMaterialArt;
+      readonly art: ZoneArt | undefined;
+      readonly key: string;
+      readonly layer: number;
+      readonly scale: number;
+    },
+    image: Phaser.GameObjects.Image,
+    pieces: readonly CoverPiece[],
+  ): readonly ZoneGroundPiece[] {
+    const { material, art, key, layer, scale } = zone;
+    const caustics = (crop: Box | undefined): ZoneCausticsDraw | undefined =>
+      art === undefined ? undefined : this.zoneCausticsOf(art, material, layer, key, crop);
+    if (pieces.length <= 1) {
+      return [{ tunnel: undefined, image, caustics: caustics(undefined) }];
+    }
+    const { left, top, width, height } = material.bounds;
+    const bounds = { left, top, right: left + width, bottom: top + height };
+    const cut = pieces.flatMap(({ tunnel, box }) => {
+      const crop = boxWithin(box, bounds);
+      return crop === undefined ? [] : [{ tunnel, crop }];
+    });
+    return cut.map(({ tunnel, crop }, at) => {
+      const piece =
+        at === 0
+          ? image
+          : this.add
+              .image(left, top, key)
+              .setOrigin(0, 0)
+              .setScale(image.scaleX)
+              .setDepth(image.depth);
+      piece.setCrop(
+        (crop.left - left) * scale,
+        (crop.top - top) * scale,
+        (crop.right - crop.left) * scale,
+        (crop.bottom - crop.top) * scale,
+      );
+      return { tunnel, image: piece, caustics: caustics(crop) };
+    });
   }
 
   /**
    * A liquid zone's caustics (#4062): one shader quad over its bounds, its
    * ground's texture the mask, added. One draw a zone, no stencil and no
    * per-frame geometry, the cost #4078 found in masked sprites. None for a
-   * non-liquid.
+   * non-liquid. Cropped to `crop` (#5068), it draws only that box of it.
    */
   private zoneCausticsOf(
     art: ZoneArt,
     material: ZoneMaterialArt,
     layer: number,
     ground: string,
+    crop: Box | undefined,
   ): ZoneCausticsDraw | undefined {
     const liquid = liquidOf(art.painter);
     if (liquid === undefined) {
@@ -8567,6 +8785,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     const { colour, cell, strength } = ZONE_CAUSTICS[liquid];
     const { left, top, width, height } = material.bounds;
+    const drawn = crop ?? { left, top, right: left + width, bottom: top + height };
     const uniforms = { time: 0, alpha: 1 };
     const shader = this.add
       .shader(
@@ -8588,16 +8807,23 @@ export class ArenaScene extends Phaser.Scene {
             setUniform("uAlpha", uniforms.alpha * strength);
           },
         },
-        left,
-        top,
-        width,
-        height,
+        drawn.left,
+        drawn.top,
+        drawn.right - drawn.left,
+        drawn.bottom - drawn.top,
         [ground],
       )
       .setOrigin(0, 0)
       .setBlendMode(Phaser.BlendModes.ADD)
       .setDepth(renderOrder({ kind: "zone", layer, part: "cells" }));
-    return { shader, uniforms };
+    if (crop !== undefined) {
+      // In texture space, 0,0 bottom left: the ground's texture and the
+      // world the cells move in, both read from them, are cropped alike.
+      const [u0, u1] = [(crop.left - left) / width, (crop.right - left) / width];
+      const [v0, v1] = [1 - (crop.top - top) / height, 1 - (crop.bottom - top) / height];
+      shader.setTextureCoordinates(u0, v0, u1, v0, u0, v1, u1, v1);
+    }
+    return { shader, at: { x: drawn.left, y: drawn.top }, uniforms };
   }
 
   /** A zone's material, baked in the worker (#4311), as an image at `depth` over its bounds. */
@@ -8820,10 +9046,12 @@ export class ArenaScene extends Phaser.Scene {
   /** Drops the painted grounds of the zones drawn last, and their textures. */
   private dropZoneGrounds(): void {
     for (const painted of this.zoneGrounds?.grounds ?? []) {
+      for (const { image, caustics } of painted?.pieces ?? []) {
+        image.destroy();
+        caustics?.shader.destroy();
+      }
       if (painted !== undefined) {
-        painted.image.destroy();
         this.textures.remove(painted.key);
-        painted.caustics?.shader.destroy();
       }
     }
     for (const shore of this.zoneGrounds?.shores ?? []) {
@@ -9405,6 +9633,15 @@ function sideStretches(
         }),
   );
   return [...over, ...boxWithout(EVERYWHERE, owned).map((box) => ({ tunnel: undefined, box }))];
+}
+
+/** What of `box` is in `within`, or `undefined` when none of it is. */
+function boxWithin(box: Box, within: Box): Box | undefined {
+  const left = Math.max(box.left, within.left);
+  const top = Math.max(box.top, within.top);
+  const right = Math.min(box.right, within.right);
+  const bottom = Math.min(box.bottom, within.bottom);
+  return left < right && top < bottom ? { left, top, right, bottom } : undefined;
 }
 
 /** The box of the ground over each of the map's tunnels, by its index. */

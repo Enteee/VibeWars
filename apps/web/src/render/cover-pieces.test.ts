@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  type CoverPiece,
   EVERYWHERE,
   clipToBox,
   coverPieces,
   liftedCovers,
   outlineArea,
+  splitZones,
   wallPieces,
 } from "./cover-pieces.js";
+import { mapStructure } from "../net/maps.js";
 
 describe("clipToBox (#3350)", () => {
   const BOX = { left: 0, top: 0, right: 100, bottom: 100 };
@@ -207,5 +210,64 @@ describe("wallPieces (#3418)", () => {
     expect(at(1200, 420 - TOP + 1)?.tunnel).toBe(0);
     expect(at(1200, 460 - BASE - 1)?.tunnel).toBe(0);
     expect(at(900, 420 - TOP + 1)?.tunnel).toBeUndefined();
+  });
+});
+
+describe("splitZones (#5068)", () => {
+  const base = mapStructure("ember-pits").structure;
+  const [tube] = base.tunnels;
+  const [first] = base.zones;
+  if (tube === undefined || first === undefined) {
+    throw new Error("ember-pits has a tunnel and a zone");
+  }
+  const { path: _path, ...zone } = first;
+  const rect = (x: number, y: number, width: number, height: number) =>
+    ({ kind: "rect", x, y, width, height }) as const;
+  const structure = {
+    ...base,
+    tunnels: [
+      { ...tube, footprint: rect(100, 100, 100, 40) },
+      { ...tube, footprint: rect(400, 100, 100, 40) },
+    ],
+  };
+  const tunnelsOf = (pieces: readonly CoverPiece[]) =>
+    pieces.filter(({ outline }) => outline.length > 0).map(({ tunnel }) => tunnel);
+
+  it("splits a zone over two tunnels into a piece over each, and the rest", () => {
+    const over = { ...zone, layer: base.ground, area: rect(0, 0, 600, 300) };
+    const [pieces = []] = splitZones({ ...structure, zones: [over] });
+    expect(new Set(tunnelsOf(pieces))).toEqual(new Set([0, 1, undefined]));
+    const total = pieces.reduce((sum, { outline }) => sum + outlineArea(outline), 0);
+    expect(total).toBeCloseTo(600 * 300);
+    for (const { box, outline } of pieces) {
+      for (const { x, y } of outline) {
+        expect(x).toBeGreaterThanOrEqual(box.left);
+        expect(x).toBeLessThanOrEqual(box.right);
+        expect(y).toBeGreaterThanOrEqual(box.top);
+        expect(y).toBeLessThanOrEqual(box.bottom);
+      }
+    }
+  });
+
+  it("leaves a zone beside the tunnels whole", () => {
+    const beside = { ...zone, layer: base.ground, area: rect(0, 400, 600, 100) };
+    const [pieces = []] = splitZones({ ...structure, zones: [beside] });
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0]?.tunnel).toBeUndefined();
+    expect(pieces[0]?.box).toEqual(EVERYWHERE);
+  });
+
+  it("leaves a zone in the tunnels' layer whole, over them or not", () => {
+    const below = { ...zone, layer: base.ground - 1, area: rect(0, 0, 600, 300) };
+    const [pieces = []] = splitZones({ ...structure, zones: [below] });
+    expect(pieces).toHaveLength(1);
+    expect(pieces[0]?.tunnel).toBeUndefined();
+  });
+
+  it("splits Ember Pits' caldera flow over its lava tube", () => {
+    // The lava tube is Ember Pits' only tunnel.
+    expect(base.tunnels).toHaveLength(1);
+    const over = splitZones(base).filter((pieces) => tunnelsOf(pieces).includes(0));
+    expect(over).toHaveLength(1);
   });
 });
