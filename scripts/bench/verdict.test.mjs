@@ -291,7 +291,7 @@ describe("env2Verdict (#4932, #5022)", () => {
       loadFrameMs: 100,
       loadFrameP95Ms: 50,
     };
-    expect(judge(env2)).toEqual({ failures: [], noisy: [] });
+    expect(judge(env2)).toEqual({ failures: [], noisy: [], stalls: [] });
   });
 
   it("judges env2 against the mean of an agreeing legacy pair", () => {
@@ -301,10 +301,12 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(judge({ ...legacy, stillRatio: 2.29 }, before, after)).toEqual({
       failures: [],
       noisy: [],
+      stalls: [],
     });
     expect(judge({ ...legacy, stillRatio: 2.31 }, before, after)).toEqual({
       failures: [expect.stringContaining("still p95")],
       noisy: [],
+      stalls: [],
     });
   });
 
@@ -348,6 +350,7 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(verdict).toEqual({
       failures: [expect.stringContaining("legacy was not measured after env2")],
       noisy: [],
+      stalls: [],
     });
   });
 
@@ -358,9 +361,16 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(judge({ ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
       expect.stringContaining("at p95"),
     ]);
-    expect(judge({ ...legacy, loadFrameMs: 101 }).failures).toEqual([
+    expect(judge({ ...legacy, loadFrameMs: 101 }).stalls).toEqual([
       expect.stringContaining("a load frame"),
     ]);
+  });
+
+  it("keeps a lone stall apart from failures, so a re-measure can confirm it (#5084)", () => {
+    const verdict = judge({ ...legacy, loadFrameMs: 112 });
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.stalls).toHaveLength(1);
+    expect(judge({ ...legacy, loadFrameMs: 112, loadFrameP95Ms: 51 }).failures).toHaveLength(1);
   });
 
   it("fails a ratio it could not measure", () => {
@@ -402,6 +412,46 @@ describe("judgeWithRemeasures", () => {
     const failing = { failures: ["over"], noisy: ["x"] };
     const { judge, attempts } = sequence([failing, clean]);
     expect(await judgeWithRemeasures(judge, 2)).toEqual(failing);
+    expect(attempts).toEqual([1]);
+  });
+});
+
+describe("judgeWithRemeasures stalls (#5084)", () => {
+  const stall = { failures: [], noisy: [], stalls: ["slow"] };
+  const clean = { failures: [], noisy: [], stalls: [] };
+
+  /** @param {{ failures: string[], noisy: string[], stalls: string[] }[]} results */
+  const run = async (results) => {
+    /** @type {number[]} */
+    const attempts = [];
+    const judged = await judgeWithRemeasures((attempt) => {
+      attempts.push(attempt);
+      return Promise.resolve(results[attempt - 1] ?? clean);
+    }, 2);
+    return { judged, attempts };
+  };
+
+  it("passes a stall that does not repeat", async () => {
+    const { judged, attempts } = await run([stall, clean]);
+    expect(judged).toEqual({ failures: [], noisy: [] });
+    expect(attempts).toEqual([1, 2]);
+  });
+
+  it("fails a stall that repeats, as a failure and not as noise", async () => {
+    const { judged, attempts } = await run([stall, stall, stall]);
+    expect(judged).toEqual({ failures: ["slow"], noisy: [] });
+    expect(attempts).toEqual([1, 2]);
+  });
+
+  it("fails a second stall at once, even when a clean attempt would follow", async () => {
+    const { judged, attempts } = await run([stall, stall, clean]);
+    expect(judged).toEqual({ failures: ["slow"], noisy: [] });
+    expect(attempts).toEqual([1, 2]);
+  });
+
+  it("never retries a failure beside a stall", async () => {
+    const { judged, attempts } = await run([{ failures: ["over"], noisy: [], stalls: ["slow"] }]);
+    expect(judged.failures).toEqual(["over", "slow"]);
     expect(attempts).toEqual([1]);
   });
 });
