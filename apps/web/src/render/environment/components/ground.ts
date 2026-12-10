@@ -492,7 +492,7 @@ const PLATE_CELL = 46;
  * The joint between two plates, world units: thin and dull, so no joint
  * reads as a line at the scale of an AoE ring.
  */
-const PLATE_JOINT = 1.4;
+const PLATE_JOINT = 1.0;
 /**
  * How far a plate may reach from its site, world units. A ground cell lays
  * the plates whose sites it holds, whole, and a tile bakes the cells within
@@ -667,9 +667,12 @@ export interface FloorShape {
 
 /**
  * `plates` laid in `material` on a bed of its `seam`, which shows between
- * them as the joints (#5052): each dealt a tone from `secondary`, mottled
- * once, its rim lit towards the light and shaded away from it (`edge`); a
- * hairline crack in as many as `wear.cracks` says, at `detail`, so a wide
+ * them as the cracks (#5052): each dealt a tone from `secondary`, with a
+ * translucent heart, a soft darker blot towards `shadow` where the water
+ * shows through, and a frost rim the same on every side (`edge.lit`,
+ * `edge.width`): a sheet is flat, so no side is lit or shaded, and an ice
+ * crack is a pale line, not a dark one. A hairline crack, pale with a faint
+ * dark twin, in as many as `wear.cracks` says, at `detail`, so a wide
  * camera drops them before the joints; a frost bloom, a pale soft blotch
  * barely off the plate's tone, in as many as `wear.specks` says, `fine`.
  * A plate the floor's edge cuts is clipped to its outline; the rest are
@@ -684,7 +687,7 @@ function layPlates(
   random: Random,
   light: EnvLight,
 ): void {
-  const { edge, wear, lighting, roughness, detailScale: scale } = material;
+  const { edge, wear, lighting, detailScale: scale } = material;
   const outlinePath = polygonPath(floor.outline);
   const inHole = (p: Point): boolean => floor.holes.some((hole) => insidePolygon(p, hole));
   for (const plate of plates) {
@@ -704,39 +707,39 @@ function layPlates(
     const path = polygonPath(plate.points);
     const tone =
       material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base;
-    const mottle = placed(
+    const span = Math.min(box.right - box.left, box.bottom - box.top);
+    const heart = placed(
       fill(
         blobPath(
-          within(0),
-          between(random, 10, 22) * scale,
-          between(random, 6, 12) * scale,
+          {
+            x: plate.site.x + (random() - 0.5) * span * 0.2,
+            y: plate.site.y + (random() - 0.5) * span * 0.2,
+          },
+          between(random, 0.28, 0.4) * span,
+          between(random, 0.2, 0.3) * span,
           random,
           7,
           0.4,
         ),
-        random() < 0.5 ? lighter(tone, roughness) : darker(tone, roughness),
+        mixTone(tone, material.shadow, 0.5),
+        0.5,
       ),
     );
-    shaded(
+    put(drawn, fill(path, tone));
+    put(
       drawn,
-      path,
-      tone,
-      lighter(tone, edge.lit),
-      darker(tone, edge.shade),
-      edge.width,
-      light,
-      [mottle],
+      clip(path, [heart, placed(stroke(path, lighter(tone, edge.lit), edge.width * 2, 1, false))]),
     );
     if (random() < wear.cracks) {
       const hairline: Placed[] = [];
       crack(
         hairline,
         within(6),
-        between(random, 12, 30) * scale,
+        between(random, 16, 40) * scale,
         random() * Math.PI * 2,
         random,
-        darker(tone, 0.42),
-        lighter(tone, 0.22),
+        lighter(tone, 0.3),
+        darker(tone, 0.3),
         light,
       );
       put(drawn, clip(path, hairline), "detail");
