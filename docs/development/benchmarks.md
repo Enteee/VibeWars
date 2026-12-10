@@ -411,6 +411,13 @@ at bake scale 1.75, compose 189 ms, first view 7 s, load frame 27.3 /
 36.5 ms. Its narrow hall leaves most tiles unpainted, so it peaks well
 under Frozen Crossing.
 
+ember-pits on CI (#5064, run 48521344818): still 1.48 (legacy 1.69 /
+1.72), follow 1.79 (legacy 2.23 / 2.10), peak 3.37 screens on the follow
+walk at bake scale 1.25, compose 36 ms, first view 3.5 s, load frame
+16.5 / 19.0 ms. Its first view takes longer than the menu background's
+2 s reveal cap, so under reduced motion the menu shows it before it is
+drawn and holds it once it is.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
