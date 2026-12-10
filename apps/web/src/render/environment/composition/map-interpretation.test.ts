@@ -1,5 +1,6 @@
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
 import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type: "json" };
+import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
@@ -182,6 +183,52 @@ describe("interpretMap on Ember Pits (#5064)", () => {
       "skull",
       "torch-bracket-unlit",
       "wall-crack",
+    ]);
+  });
+});
+
+describe("interpretMap on Moss Vale (#5074)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(mossVale)));
+
+  it("lays its cobbles as cobblestone", () => {
+    const cobbles = new Set(
+      mossVale.paving.filter(({ look }) => look === "cobbles").map(({ id }) => id),
+    );
+    const laid = scene.floors.filter(({ id }) => cobbles.has(id));
+    expect(laid.map(({ material }) => material)).toEqual(["cobblestone", "cobblestone"]);
+  });
+
+  it("draws its dead trees, grave slab and wild growth by env2, and its crypt dressing by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual([
+      "cairn",
+      "creeping-vines",
+      "dead-tree",
+      "fern",
+      "grave-slab",
+      "moss-patch",
+      "moss-run",
+      "puddle",
+      "rock",
+      "roots",
+      "tree",
+    ]);
+    const byLegacy = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "legacy").map(({ kind }) => kind),
+    );
+    expect([...byLegacy].sort()).toEqual([
+      "ash-drift",
+      "bone-scatter",
+      "bones",
+      "broken-sword",
+      "broken-urn",
+      "chain-pile",
+      "cobweb",
+      "hanging-chain",
+      "skull",
+      "torch-bracket-unlit",
     ]);
   });
 });

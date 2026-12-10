@@ -16,6 +16,8 @@ import {
   cindersProp,
   floorCrackProp,
   fallenMasonryProp,
+  deadTreeProp,
+  graveSlabProp,
   snowdriftProp,
   treeProp,
 } from "./props.js";
@@ -119,6 +121,27 @@ describe("Ember Pits' cinders, floor cracks and fallen masonry (#5064)", () => {
   );
 });
 
+describe("Moss Vale's dead trees and grave slab (#5074)", () => {
+  it.each([
+    ["dead-tree", deadTreeProp],
+    ["grave-slab", graveSlabProp],
+  ])(
+    "%s stays within its dimensions around its origin, and its variants differ",
+    (_, component) => {
+      const variants = component.variants.map((_, variant) =>
+        built(component, variant, "vale", "wilds"),
+      );
+      const { width, height } = component.dimensions;
+      for (const [variant, drawn] of variants.entries()) {
+        const { left, right, top, bottom } = extent([drawn.floor]);
+        expect(Math.max(-left, right), String(variant)).toBeLessThanOrEqual(width);
+        expect(Math.max(-top, bottom), String(variant)).toBeLessThanOrEqual(height);
+      }
+      expect(new Set(variants.map((drawn) => JSON.stringify(drawn))).size).toBe(variants.length);
+    },
+  );
+});
+
 describe("the props env2 draws (#4933)", () => {
   it.each([
     ["crates", cratesProp],
@@ -131,6 +154,8 @@ describe("the props env2 draws (#4933)", () => {
     ["cinders", cindersProp],
     ["floor-crack", floorCrackProp],
     ["fallen-masonry", fallenMasonryProp],
+    ["dead-tree", deadTreeProp],
+    ["grave-slab", graveSlabProp],
   ])("%s is deterministic and draws into the floor plane only", (_, component) => {
     for (let variant = 0; variant < component.variants.length; variant += 1) {
       const [a, b] = [built(component, variant), built(component, variant)];
