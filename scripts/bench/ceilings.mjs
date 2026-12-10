@@ -16,6 +16,7 @@ export const BENCH_CEILINGS = [];
  * @property {number} noiseBand a fraction of the baseline's frame time
  * @property {number} memory times the baseline's texture memory
  * @property {number} bake times the baseline's bake time per look
+ * @property {number} lookBake times the baseline's bake time per legacy look, for one look drawn by a character definition
  * @property {number} step times the baseline's longest bake step
  */
 
@@ -23,14 +24,21 @@ export const BENCH_CEILINGS = [];
  * What the new character pipeline may cost against the legacy atlas, both
  * measured in one run by `character-bench.mjs` (#4917, epic #4910 §9).
  * Frame time may differ by the noise band (the same 15 % as the map ceilings
- * above); texture switches may not rise; memory and bake time are multiples.
+ * above); texture switches may not rise; memory and bake time are multiples. A look drawn by a character definition
+ * bakes within `lookBake` of a legacy look's time (#5067).
  * The longest bake step is a multiple of the baseline's, measured in the same
  * run: a hosted runner overruns `STACK_BAKE_STEP_MS` by design (a step is the
  * budget plus one frame's bake), so the constant is information only.
  */
 
 /** @type {CharacterCeilings} */
-export const CHARACTER_CEILINGS = { noiseBand: 0.15, memory: 1.5, bake: 2, step: 1.25 };
+export const CHARACTER_CEILINGS = {
+  noiseBand: 0.15,
+  memory: 1.5,
+  bake: 2,
+  lookBake: 1.5,
+  step: 1.25,
+};
 
 /**
  * @typedef {object} Env2Ceilings

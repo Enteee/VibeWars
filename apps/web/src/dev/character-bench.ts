@@ -34,6 +34,12 @@ export interface PipelineResult {
   readonly textureBytes: number;
   /** One look baked alone into a fresh atlas, ms, in roster order. */
   readonly perLookMs: readonly number[];
+  /** The median of `perLookMs` over the looks drawn by a character definition, `null` with none. */
+  readonly perLookMs2: number | null;
+  /** The median of `perLookMs` over the looks drawn by the stacker's slices, `null` with none. */
+  readonly perLookMsLegacy: number | null;
+  /** Frames the whole roster baked. */
+  readonly frames: number;
   /** The whole roster at match start, ms. */
   readonly rosterMs: number;
   /** The roster in steps: every task's own duration, ms. */
@@ -49,17 +55,17 @@ export interface CharacterBench {
 
 /**
  * 8 professions a side, in both team colours, emblems on; one tall heavy
- * body each side. The seats are the first seven professions and the
- * Dervish, the Warrior and the Dervish drawn by their character
- * definitions (#4919, #5035). For the legacy atlas, `slicesOnly`, which
- * draws neither, the first eight professions without a definition, so
- * both bake as many looks.
+ * body each side. Every profession with a character definition is
+ * seated, armed with its signature loadout (#4919, #5035), the rest of
+ * the seats going to the others in `PROFESSIONS` order (#5067). Both
+ * pipelines bake this one list: the legacy one through no definitions.
  */
-export function rosterLooks(slicesOnly = false): readonly BodyStackLook[] {
+export function rosterLooks(): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
-  const seated: ProfessionId[] = slicesOnly
-    ? professions.filter((p) => !CHARACTER_DEFINITIONS.has(p)).slice(0, 8)
-    : [...professions.slice(0, 7), "dervish"];
+  const seated = [
+    ...professions.filter((p) => CHARACTER_DEFINITIONS.has(p)),
+    ...professions.filter((p) => !CHARACTER_DEFINITIONS.has(p)),
+  ].slice(0, 8);
   return (["ally", "enemy"] as const).flatMap((team) =>
     seated.map((primary, index): BodyStackLook => {
       const emblem = EMBLEM_PRESET_NAMES[index % EMBLEM_PRESET_NAMES.length] ?? "cross";
@@ -82,7 +88,7 @@ export function rosterLooks(slicesOnly = false): readonly BodyStackLook[] {
               ? { height: "short", build: "lean" }
               : { height: "average", build: "average" },
         // A definition's signature loadout is baked into its figure (#4919, #5035).
-        armed: !slicesOnly && CHARACTER_DEFINITIONS.has(primary),
+        armed: CHARACTER_DEFINITIONS.has(primary),
       };
     }),
   );
@@ -91,13 +97,17 @@ export function rosterLooks(slicesOnly = false): readonly BodyStackLook[] {
 interface Counting {
   readonly create: SurfaceFactory<VectorContext>;
   readonly sizes: [number, number][];
+  /** Frames added to every surface made. */
+  readonly frames: () => number;
 }
 
 /** A surface factory over plain canvases, counting what it makes. */
 function canvases(): Counting {
   const sizes: [number, number][] = [];
+  let frames = 0;
   return {
     sizes,
+    frames: () => frames,
     create: (width, height) => {
       sizes.push([width, height]);
       const canvas = document.createElement("canvas");
@@ -110,7 +120,9 @@ function canvases(): Counting {
       const bake: VectorContext = context;
       return {
         context: bake,
-        addFrame: () => undefined,
+        addFrame: () => {
+          frames += 1;
+        },
         refresh: () => undefined,
         refreshRect: () => undefined,
         destroy: () => undefined,
@@ -176,6 +188,9 @@ async function stackAtlas(
     definitions,
   );
   await steps.bakeInSteps(looks);
+  const drawnBy2 = looks.map(
+    (look) => look.kind === "body" && look.primary !== undefined && definitions.has(look.primary),
+  );
   return {
     pipeline,
     looks: keys.size,
@@ -184,17 +199,32 @@ async function stackAtlas(
     dimensions: surfaces.sizes,
     textureBytes: surfaces.sizes.reduce((sum, [width, height]) => sum + width * height * 4, 0),
     perLookMs,
+    perLookMs2: median(perLookMs.filter((_, index) => drawnBy2[index] === true)),
+    perLookMsLegacy: median(perLookMs.filter((_, index) => drawnBy2[index] === false)),
+    frames: surfaces.frames(),
     rosterMs,
     stepMs,
     stepBoundMs: STACK_BAKE_STEP_MS,
   };
 }
 
+/** The median of `values`, `null` when there are none. */
+function median(values: readonly number[]): number | null {
+  if (values.length === 0) {
+    return null;
+  }
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] ?? 0)
+    : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
+}
+
 /** Bake the roster with every pipeline, and publish the numbers. */
 export async function showCharacterBench(): Promise<void> {
   const looks = rosterLooks();
   const pipelines = [
-    await stackAtlas("stack-atlas", new Map(), rosterLooks(true)),
+    await stackAtlas("stack-atlas", new Map(), looks),
     await stackAtlas("character-2", CHARACTER_DEFINITIONS, looks),
   ];
   const result: CharacterBench = { pipelines };
