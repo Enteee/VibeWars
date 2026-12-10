@@ -66,6 +66,7 @@ const { forceRenderer, rendererOf } = await import("./environment/env2-maps.js")
 const { ARENA_MAPS, mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
+const { splitZones } = await import("./cover-pieces.js");
 
 describe("ArenaScene preload (#1671)", () => {
   it("queues the icon sheet and its map, and nothing else, whatever the catalog", () => {
@@ -297,6 +298,92 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     self.layer = structure.ground;
     scene.cutAwayTunnels(0.016);
     expect(over.surface.alpha).toBe(1);
+  });
+
+  it("fades the zone marks over the viewer's tunnel with its cover, and no others (#5068)", () => {
+    const { structure } = mapStructure("ember-pits");
+    const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
+      alpha: 1,
+      setAlpha(alpha: number) {
+        this.alpha = alpha;
+        return this;
+      },
+    });
+    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
+    const over = fading();
+    const outside = fading();
+    const self = { team: "self", position: { x: 2250, y: 1460 }, layer: structure.ground - 1 };
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [self] },
+      tunnelCovers: new Map([[0, cover]]),
+      zonesOverTunnels: new Map([[0, new Map([[structure.ground, over]])]]),
+      zoneGraphics: new Map([[structure.ground, outside]]),
+      reducedMotion: true,
+    }) as unknown as { cutAwayTunnels(dt: number): void };
+
+    scene.cutAwayTunnels(0.016);
+    expect(cover.ground.alpha).toBeLessThan(1);
+    expect(over.alpha).toBe(cover.ground.alpha);
+    expect(outside.alpha).toBe(1);
+
+    self.position = { x: 2250, y: 1300 };
+    self.layer = structure.ground;
+    scene.cutAwayTunnels(0.016);
+    expect(over.alpha).toBe(1);
+    expect(outside.alpha).toBe(1);
+  });
+
+  it("draws the zone ground over a tunnel at its cover's alpha, the rest whole (#5068)", () => {
+    const { structure } = mapStructure("ember-pits");
+    const chain = (): object =>
+      new Proxy({}, { get: (_target, name) => (name === "then" ? undefined : () => chain()) });
+    const image = (): {
+      alpha: number;
+      setPosition(): unknown;
+      setAlpha(alpha: number): unknown;
+    } => ({
+      alpha: 1,
+      setPosition() {
+        return this;
+      },
+      setAlpha(alpha: number) {
+        this.alpha = alpha;
+        return this;
+      },
+    });
+    const [rest, overTube] = [image(), image()];
+    const lava = structure.zones.findIndex((zone) => zone.kind === "molten");
+    const grounds = structure.zones.map((_zone, index) => ({
+      material: { bounds: { left: 0, top: 0, width: 1, height: 1 }, outline: [] },
+      art: undefined,
+      key: `zone-${String(index)}`,
+      pieces:
+        index === lava
+          ? [
+              { tunnel: undefined, image: rest, caustics: undefined },
+              { tunnel: 0, image: overTube, caustics: undefined },
+            ]
+          : [{ tunnel: undefined, image: image(), caustics: undefined }],
+    }));
+    const cover = { ground: { alpha: 0.3 } };
+    const scene = Object.assign(new ArenaScene(), {
+      snapshot: { structure, actors: [], clock: 0 },
+      tunnelCovers: new Map([[0, cover]]),
+      zoneGrounds: { ...structure, grounds, shores: [] },
+      zoneGraphics: new Map([[structure.ground, chain()]]),
+      zonesOverTunnels: new Map([[0, new Map([[structure.ground, chain()]])]]),
+      add: { graphics: chain },
+      now: 0,
+      reducedMotion: true,
+    }) as unknown as { drawZones(): void };
+
+    scene.drawZones();
+    expect(overTube.alpha).toBe(0.3);
+    expect(rest.alpha).toBe(1);
+
+    cover.ground.alpha = 1;
+    scene.drawZones();
+    expect(overTube.alpha).toBe(1);
   });
 
   it("fades the decks over the viewer's tunnel with its cover, and no other deck (#3352)", () => {
@@ -823,7 +910,7 @@ describe("ArenaScene zones before their materials (#4311)", () => {
     return { calls, graphics };
   };
 
-  it("fills every zone flat in its own colour while it has no baked ground", () => {
+  it("fills every zone flat in its own colour while it has no baked ground, in pieces when split by a tunnel (#5068)", () => {
     const { structure } = mapStructure("ember-pits");
     expect(structure.zones.length).toBeGreaterThan(0);
     const { calls, graphics } = recording();
@@ -840,9 +927,19 @@ describe("ArenaScene zones before their materials (#4311)", () => {
 
     scene.drawZones();
     const fills = calls.filter((call) => call.name === "fillStyle").map((call) => call.args[0]);
-    for (const zone of structure.zones) {
+    const split = splitZones(structure);
+    expect(split.some((pieces) => pieces.length > 1)).toBe(true);
+    for (const [index, zone] of structure.zones.entries()) {
       expect(fills).toContain(ZONE_LOOK[zone.kind].fill);
-      expect(filled).toContain(zone.area);
+      const pieces = split[index] ?? [];
+      if (pieces.length <= 1) {
+        expect(filled).toContain(zone.area);
+      }
+      for (const { outline } of pieces.length <= 1
+        ? []
+        : pieces.filter(({ outline }) => outline.length >= 3)) {
+        expect(filled).toContainEqual({ kind: "polygon", points: outline });
+      }
     }
   });
 });
