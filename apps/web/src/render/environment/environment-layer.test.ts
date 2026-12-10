@@ -40,6 +40,7 @@ interface FakeImage {
 /** Vector shapes made on the fake scene: their triangles, in fill order. */
 interface FakeShapes {
   depth: number;
+  visible: boolean;
   readonly triangles: { readonly colour: number; readonly corners: readonly Point[] }[];
 }
 interface Point {
@@ -84,12 +85,16 @@ function fakeScene(): {
     return self;
   };
   const graphics = (): unknown => {
-    const drawn: FakeShapes = { depth: 0, triangles: [] };
+    const drawn: FakeShapes = { depth: 0, visible: true, triangles: [] };
     shapes.add(drawn);
     let colour = 0;
     const self = {
       setDepth: (depth: number) => {
         drawn.depth = depth;
+        return self;
+      },
+      setVisible: (visible: boolean) => {
+        drawn.visible = visible;
         return self;
       },
       fillStyle: (fill: number) => {
@@ -391,6 +396,8 @@ describe("environment layer", () => {
     if (ground === undefined || floor === undefined) {
       throw new Error("no ground");
     }
+    // Its tiles in view are not baked, so the ground's underlay shows.
+    expect(ground.visible).toBe(true);
     // Every point of the view on the ground's floor is under one of its shapes; none in a hole is.
     let covered = 0;
     for (let y = corner.top + 5; y < corner.bottom; y += 10) {
@@ -429,16 +436,19 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
-  it("keeps the underlay shown through a zoom step that drops every tile (#5060)", () => {
+  it("hides the underlay while every tile in view is baked, through a zoom step (#5060)", () => {
     const fake = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
     settle(layer, corner);
     const shapes = [...fake.shapes];
+    expect(shapes.length).toBeGreaterThan(0);
+    expect(shapes.some(({ visible }) => visible)).toBe(false);
     const tiles = new Set(fake.images);
     layer.update(corner, 2, 1, 0, true);
     expect([...fake.images].some((one) => tiles.has(one))).toBe(false);
     expect([...fake.shapes]).toEqual(shapes);
     expect(shapes.every(({ triangles }) => triangles.length > 0)).toBe(true);
+    expect(shapes.some(({ visible }) => visible)).toBe(false);
     layer.destroy();
   });
 

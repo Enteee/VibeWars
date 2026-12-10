@@ -349,14 +349,17 @@ export class EnvironmentLayer {
  * draws nothing new. The scale follows zoom × pixel ratio, the level the
  * zoom alone, so a sharper display draws the same marks sharper. A frame
  * makes no strings or lists unless it bakes (#4932). Under each plane's
- * tiles its underlay is always shown, flat vector shapes, so a tile not
- * baked yet shows its floor's colour (#5060); the nearest the view's
- * centre bake first.
+ * tiles its underlay, flat vector shapes, is shown while a tile of that
+ * plane in view is not baked yet, so it shows its floor's colour (#5060);
+ * the nearest the view's centre bake first. A baked view hides it: it
+ * would overdraw the screen every frame for nothing.
  */
 class TileLayer {
   private readonly planes: readonly PlaneIndex[];
-  /** Each plane's underlay, made before any tile so it draws under its plane's tiles. */
-  private readonly underlays: readonly Phaser.GameObjects.Graphics[];
+  /** By plane: its underlay, made before any tile so it draws under its plane's tiles. */
+  private readonly underlays: readonly (Phaser.GameObjects.Graphics | undefined)[];
+  /** By plane: whether a tile of it in view is left unbaked this frame. */
+  private readonly unbaked: boolean[];
   /** By plane and tile: the plane's place × `TILE_SPAN`² plus `tileKey`. */
   private readonly tiles = new Map<number, BakedTile>();
   private readonly cells = new Map<number, CellArt>();
@@ -405,9 +408,10 @@ class TileLayer {
     this.loadedAt = loadedAt;
     this.loadFrames = loadFrames;
     this.planes = composition.planes.map((plane) => indexPlane(plane, world));
-    this.underlays = this.planes.flatMap(({ plane, depth }) =>
-      plane.underlay.length === 0 ? [] : [underlay(scene, plane.underlay, depth)],
+    this.underlays = this.planes.map(({ plane, depth }) =>
+      plane.underlay.length === 0 ? undefined : underlay(scene, plane.underlay, depth),
     );
+    this.unbaked = this.planes.map(() => false);
     this.motion = new MotionLayer(
       scene,
       composition,
@@ -519,7 +523,8 @@ class TileLayer {
     const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
     // Before the bake, so the tiles left behind never add to a new view's peak.
     this.dropUnseen(screen);
-    for (const { index, key, tx, ty } of missing) {
+    this.unbaked.fill(false);
+    for (const { index, place, key, tx, ty } of missing) {
       // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
       if (
         performance.now() - started > this.budget ||
@@ -527,6 +532,7 @@ class TileLayer {
         performance.now() - started > this.budget
       ) {
         pending = true;
+        this.unbaked[place] = true;
         continue;
       }
       this.tiles.set(key, this.bake(index, tx, ty));
@@ -535,6 +541,9 @@ class TileLayer {
     }
     for (const tile of this.tiles.values()) {
       tile.image.setVisible(tile.seen === this.frame);
+    }
+    for (let place = 0; place < this.underlays.length; place += 1) {
+      this.underlays[place]?.setVisible(this.unbaked[place] === true);
     }
     const moving = this.motion.update(
       view,
@@ -558,7 +567,7 @@ class TileLayer {
   public destroy(): void {
     this.motion.destroy();
     for (const shapes of this.underlays) {
-      shapes.destroy();
+      shapes?.destroy();
     }
     this.dropTiles(() => true);
     this.cells.clear();
