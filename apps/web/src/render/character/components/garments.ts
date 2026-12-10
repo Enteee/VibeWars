@@ -1,21 +1,24 @@
 /**
  * Garments more than one figure wears (#5050, #4922's component library):
  * the short worn cape the Warrior and the Ranger hang from their backs,
- * the belt round their waists, and how every figure's cape moves in the
+ * the belt round their waists, the long robe and wide sleeves of the
+ * Dervish and the Monk (#5066), and how every figure's cape moves in the
  * stacker's cape states. Each takes the figure's measurements and its
  * material table, so a part is drawn in the wearer's own proportions and
  * registers its materials with the wearer.
  */
 import { ringArc, type WorldPoint } from "../../camera.js";
 import type { CapeState } from "../../sprite-stack.js";
-import { path } from "../../vector/path.js";
+import { path, type PathCommand } from "../../vector/path.js";
 import type { GeometryShape } from "../definition.js";
 import { discPath } from "../geometry.js";
+import type { Revolve } from "../revolve.js";
 import type { PoseTransform } from "../transform.js";
 import type { Rig, RigViewId } from "./rig.js";
 import {
   CLOSE,
   cloth,
+  cuff,
   fold,
   join,
   nearAngle,
@@ -179,6 +182,99 @@ export function belt({ shape }: MaterialTable, waist: number, waistY: number): G
       1,
       "dome",
     ),
+  ];
+}
+
+/** A long robe's bell, from the waist to the hem, in body radii (#5066). */
+export interface RobeCut {
+  readonly waist: number;
+  readonly waistY: number;
+  /** The hem's half-width. */
+  readonly hem: number;
+  /** The height of the hem's ring: its side points, where the bell meets it. */
+  readonly hemZ: number;
+  /** How far each of the hem's four scallops hangs between its points. */
+  readonly sag: number;
+  /** The hem band's height above the hem. */
+  readonly band: number;
+}
+
+/**
+ * The bell from the waist to the hem: the hem is the near half of a ring
+ * seen from above, lowest at the front, in four scallops; the top is the
+ * waist's far half, hidden under the torso. The same in every view: the
+ * camera does not turn with the figure.
+ */
+export function robeBell({ hem, hemZ, sag, waist, waistY }: RobeCut): PathCommand[] {
+  return join(
+    path()
+      .move(-waist, waistY)
+      .cubic(-waist - 0.08, 0.66, -hem, 0.38, -hem, hemZ)
+      .done(),
+    ringArc(0, hemZ, hem, Math.PI, 0, sag, 4),
+    path()
+      .cubic(hem, 0.38, waist + 0.08, 0.66, waist, waistY)
+      .done(),
+    ringArc(0, waistY, waist, 0, -Math.PI),
+    CLOSE,
+  );
+}
+
+/** The band above the hem: between the hem's ring and a raised copy. */
+export function robeBand({ hem, hemZ, sag, band }: RobeCut): PathCommand[] {
+  return join(
+    path().move(-hem, hemZ).done(),
+    ringArc(0, hemZ, hem, Math.PI, 0, sag, 4),
+    path()
+      .line(hem - 0.02, hemZ + band)
+      .done(),
+    ringArc(0, hemZ + band, hem - 0.02, 0, Math.PI, sag, 4),
+    CLOSE,
+  );
+}
+
+/** The lit contour: a thin crescent down the upper-left edge of the bell. */
+export function robeRim({ hem, hemZ, waist, waistY }: RobeCut): PathCommand[] {
+  return path()
+    .move(-waist, waistY)
+    .cubic(-waist - 0.08, 0.66, -hem, 0.38, -hem, hemZ)
+    .cubic(-hem + 0.04, 0.38, -waist - 0.03, 0.68, -waist + 0.05, waistY)
+    .close()
+    .done();
+}
+
+/** A wide-sleeved arm hangs round its own axis, through the hand. */
+const SLEEVE_AXIS = -0.72;
+export const SLEEVE: Revolve = { axisX: SLEEVE_AXIS, top: "closed", bottom: "open", depth: 1 };
+
+/**
+ * An arm at the figure's side: a wide sleeve to the elbow, a bare
+ * forearm, a leather bracer at the wrist, the hand. Authored for the
+ * screen-left side; a mirroring transform gives the other. It turns
+ * round `SLEEVE`.
+ */
+export function wideSleeveArm({ shape }: MaterialTable): GeometryShape[] {
+  // The sleeve's open end is a ring round the arm, its near half dipping.
+  const sleeve = join(
+    path().move(-0.56, 1.66).cubic(-0.72, 1.6, -0.86, 1.42, -0.92, 1.24).done(),
+    ringArc(-0.76, 1.24, 0.16, Math.PI, 0),
+    path().cubic(-0.6, 1.4, -0.52, 1.56, -0.46, 1.64).done(),
+    CLOSE,
+  );
+  const forearm = path()
+    .move(-0.84, 1.26)
+    .cubic(-0.82, 1.16, -0.8, 1.06, -0.78, 0.98)
+    .line(-0.66, 0.98)
+    .cubic(-0.66, 1.06, -0.66, 1.16, -0.68, 1.24)
+    .close()
+    .done();
+  const bracer = cuff(-0.74, 1.12, 1.02, 0.1);
+  return [
+    shape("sleeve", sleeve, cloth("cloth"), 0, "cylinder"),
+    shape("sleeve-fold", sliver(-0.62, 1.6, -0.84, 1.3, 0.05, -0.03), fold(0.22), 1, "flat"),
+    shape("forearm", forearm, { material: "skin", tone: "skin" }, 2, "cylinder"),
+    shape("bracer", bracer, { material: "leather", tone: "leather" }, 3, "cylinder"),
+    shape("hand", discPath(-0.72, 0.92, 0.1), { material: "skin", tone: "skin" }, 4, "dome"),
   ];
 }
 
