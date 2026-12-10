@@ -18,17 +18,21 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
+import { ELEVATION_STEP, type Biome } from "@vibewars/game-maps/schema";
 import {
   defineComponent,
   floorDetail,
   swaying,
   UPRIGHT,
+  type Built,
   type Component,
   type Motion,
 } from "./component.js";
+import { WALL_HEIGHT } from "../composition/map-interpretation.js";
 import { SHARED } from "../materials/library.js";
 import { shaded, tuft } from "./ground.js";
 import {
+  cairnProp,
   cratesProp,
   puddleProp,
   rockProp,
@@ -464,8 +468,8 @@ const prop = (
   id: string,
   motion: Motion | undefined,
   draw: (out: Placed[], at: Point, random: Random, light: EnvLight) => void,
-): Component<null> =>
-  defineComponent<null>({
+): Component<Biome> =>
+  defineComponent<Biome>({
     id,
     category: "nature",
     material: null,
@@ -514,8 +518,85 @@ export const reedsProp = prop("reed", REED, (out, at, random, light) => {
   reeds(out, at, 1, random, light);
 });
 
+// Long Hall's wall growth (#5051): moss running down a wall's face and
+// vines creeping up it. The map puts both at a foot on the floor: a wall's,
+// WALL_HEIGHT tall, or a deck's, ELEVATION_STEP tall, which the variant
+// says. They draw up the seen face in that face's plane, and what spills
+// off the face lands on the floor.
+
+/**
+ * A moss run: the damp's streak down the face from the wall's top, narrow
+ * there and widest at the foot, in the dark wet tone; moss in clumps along
+ * it, bigger lower down where the damp collects, the lowest lit; and a
+ * patch of it spilling onto the floor at the foot.
+ */
+function mossRun(built: Built, height: number, random: Random, light: EnvLight): void {
+  const top = -height;
+  const streak = polygonPath([
+    { x: -4, y: top },
+    { x: 4, y: top },
+    { x: 9, y: top * 0.5 },
+    { x: 15, y: 0 },
+    { x: -14, y: 0 },
+    { x: -8, y: top * 0.5 },
+  ]);
+  put(built.side, fill(streak, darker(SHARED.moss, 0.45), 0.7));
+  for (let i = 0; i < 6; i += 1) {
+    const y = top + 4 + (i * (-top - 6)) / 5;
+    const at = { x: between(random, -6, 6) * (0.4 + i * 0.12), y };
+    put(
+      built.side,
+      fill(blobPath(at, 4 + i * 0.9, 3 + i * 0.45, random, 7, 0.4), SHARED.moss, 0.85),
+    );
+  }
+  put(
+    built.side,
+    fill(blobPath({ x: -1, y: -6 }, 4.5, 2.4, random, 6, 0.3), lighter(SHARED.moss, 0.2), 0.7),
+    "fine",
+  );
+  mossPatch(built.floor, { x: 0, y: 1 }, 0.8, random, light);
+}
+
+/**
+ * Creeping vines: two stems climbing the face from the foot, one nearly
+ * the face's height and one shorter, leaning apart, with their alternate
+ * leaves (`vine`); dark ground cover at their root on the floor.
+ */
+function creepingVines(built: Built, height: number, random: Random, light: EnvLight): void {
+  put(built.floor, fill(blobPath({ x: 0, y: 1 }, 6, 3, random, 7, 0.4), SHARED.plantDark, 0.6));
+  vine(built.side, { x: -3, y: -1 }, -Math.PI / 2 - 0.25, height - 6, random, light);
+  vine(built.side, { x: 4, y: -1 }, -Math.PI / 2 + 0.3, height * 0.55, random, light);
+}
+
+/** The faces growth climbs, and how tall each is: the composition picks one by where the prop stands. */
+export const GROWTH_FACES = ["wall", "deck"] as const;
+
+/** Growth on a face: drawn into the face's plane, its spill onto the floor. */
+const wallGrowth = (
+  id: string,
+  width: number,
+  draw: (built: Built, height: number, random: Random, light: EnvLight) => void,
+): Component<Biome> =>
+  defineComponent<Biome>({
+    id,
+    category: "nature",
+    material: null,
+    origin: { x: 0, y: 0 },
+    dimensions: { width, height: ELEVATION_STEP },
+    variants: GROWTH_FACES,
+    rotation: UPRIGHT,
+    scale: { min: 0.5, max: 1.5 },
+    layers: ["floor", "side"],
+    build: (built, _biome, variant, random, light) => {
+      draw(built, variant === "deck" ? ELEVATION_STEP : WALL_HEIGHT, random, light);
+    },
+  });
+
+export const mossRunProp = wallGrowth("moss-run", 30, mossRun);
+export const creepingVinesProp = wallGrowth("creeping-vines", 16, creepingVines);
+
 /** The map decor kinds env2 draws, and the component each is. */
-export const DECOR_COMPONENTS: ReadonlyMap<string, Component<null>> = new Map([
+export const DECOR_COMPONENTS: ReadonlyMap<string, Component<Biome>> = new Map([
   ["fern", fernProp],
   ["roots", rootsProp],
   ["moss-patch", mossProp],
@@ -526,6 +607,9 @@ export const DECOR_COMPONENTS: ReadonlyMap<string, Component<null>> = new Map([
   ["snowdrift", snowdriftProp],
   ["rock", rockProp],
   ["rubble-heap", rubbleHeapProp],
+  ["cairn", cairnProp],
+  ["moss-run", mossRunProp],
+  ["creeping-vines", creepingVinesProp],
 ]);
 
 // What a wild floor is scattered with (#4929): the ground cover's three

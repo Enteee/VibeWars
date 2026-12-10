@@ -1017,9 +1017,9 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins and Frozen Crossing with env2, every other map with legacy (#5037)", () => {
+  it("draws Jungle Ruins, Frozen Crossing and Arena Long Hall with env2, every other map with legacy (#5051)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
-    expect(env2.sort()).toEqual(["frozen-crossing", "jungle-ruins"]);
+    expect(env2.sort()).toEqual(["arena-long-hall", "frozen-crossing", "jungle-ruins"]);
   });
 
   it("draws any map with the renderer ?renderer= forces", async () => {
