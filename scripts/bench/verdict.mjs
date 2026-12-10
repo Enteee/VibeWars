@@ -142,12 +142,14 @@ export function mapFailures({
 }
 
 /**
- * Judges a map and, while the judgement is `noisy` and nothing `failures`,
- * judges it again, up to `remeasures` more times, and returns the last
- * judgement. `judge` measures first when its attempt is past the first.
+ * Judges a map and, while the judgement is `noisy` or has `stalls` (one load
+ * frame over its ceiling) and nothing `failures`, judges it again, up to
+ * `remeasures` more times, and returns the last judgement, its stalls now
+ * failures: a stall that repeats is a regression (#5084). `judge` measures
+ * first when its attempt is past the first.
  * A failure is never retried: a regression fails on the first attempt (#5072).
  *
- * @param {(attempt: number) => Promise<{ failures: string[], noisy: string[] }>} judge attempt is 1-based
+ * @param {(attempt: number) => Promise<{ failures: string[], noisy: string[], stalls?: string[] }>} judge attempt is 1-based
  * @param {number} remeasures
  * @param {() => boolean} [mayRetry] false stops the retries, as when the job's time budget is spent
  * @returns {Promise<{ failures: string[], noisy: string[] }>}
@@ -155,10 +157,11 @@ export function mapFailures({
 export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => true) {
   let judged = await judge(1);
   for (let attempt = 2; attempt <= remeasures + 1; attempt++) {
-    if (judged.noisy.length === 0 || judged.failures.length > 0 || !mayRetry()) break;
+    const settled = judged.noisy.length === 0 && (judged.stalls ?? []).length === 0;
+    if (settled || judged.failures.length > 0 || !mayRetry()) break;
     judged = await judge(attempt);
   }
-  return judged;
+  return { failures: [...judged.failures, ...(judged.stalls ?? [])], noisy: judged.noisy };
 }
 
 /** EX_TEMPFAIL: the runner was too noisy to judge, and a rerun is the remedy. */
@@ -327,12 +330,15 @@ export function characterVerdict({ baseline, current, ceilings }) {
  * @param {import("./ceilings.mjs").Env2Ceilings} input.ceilings
  * @param {number} input.screenBytes the bench's viewport, w × h × 4
  * @param {number} input.maxSpread the calibration bracket's
- * @returns {{ failures: string[], noisy: string[] }} why the run fails, and why
- *   an axis was too noisy to judge; both empty when it passes
+ * @returns {{ failures: string[], noisy: string[], stalls: string[] }} why the run fails, why
+ *   an axis was too noisy to judge, and the load frame over `loadFrameMs`, which a
+ *   re-measure confirms before it fails (#5084); all empty when it passes
  */
 export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) {
   /** @type {string[]} */
   const failures = [];
+  /** @type {string[]} */
+  const stalls = [];
   /** @type {string[]} */
   const noisy = [];
   const [before, after] = legacy;
@@ -373,11 +379,11 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
     );
   }
   if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {
-    failures.push(
+    stalls.push(
       `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
     );
   }
-  return { failures, noisy };
+  return { failures, noisy, stalls };
 }
 
 /**

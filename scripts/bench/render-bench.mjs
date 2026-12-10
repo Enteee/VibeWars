@@ -845,7 +845,7 @@ async function crowd(page, query) {
  * @param {DrawnRow[]} walked the follow rows
  * @param {number | undefined} flat the flat baseline's walked p50
  * @param {boolean} [print] false judges without printing the table
- * @returns {{ failures: string[], noisy: string[] }} why env2 fails, and why a map was too noisy to judge
+ * @returns {{ failures: string[], noisy: string[], stalls: string[] }} why env2 fails, why a map was too noisy to judge, and its load-frame stalls
  */
 function env2Report(still, walked, flat, print = true) {
   const log = print ? console.log : () => undefined;
@@ -853,6 +853,8 @@ function env2Report(still, walked, flat, print = true) {
   const failures = [];
   /** @type {string[]} */
   const noisy = [];
+  /** @type {string[]} */
+  const stalls = [];
   /** @type {string[]} */
   const peaks = [];
   log();
@@ -933,12 +935,13 @@ function env2Report(still, walked, flat, print = true) {
       });
       failures.push(...judged.failures);
       noisy.push(...judged.noisy);
+      stalls.push(...judged.stalls);
     }
   }
   for (const line of peaks) {
     log(line);
   }
-  return { failures, noisy };
+  return { failures, noisy, stalls };
 }
 
 const served = options.url === undefined ? await serve() : undefined;
@@ -1218,10 +1221,12 @@ try {
                 ceilings: BENCH_CEILINGS,
               }),
             ];
-            if (judged.noisy.length > 0 && failures.length === 0) {
-              console.log(`re-measure ${mapId} env2 (${judged.noisy.join("; ")})`);
+            if ((judged.noisy.length > 0 || judged.stalls.length > 0) && failures.length === 0) {
+              console.log(
+                `re-measure ${mapId} env2 (${[...judged.noisy, ...judged.stalls].join("; ")})`,
+              );
             }
-            return { failures, noisy: judged.noisy };
+            return { failures, noisy: judged.noisy, stalls: judged.stalls };
           },
           MAX_REMEASURES,
           () => {
@@ -1329,7 +1334,7 @@ try {
         followed.filter((row) => judgesEnv2(row.map)),
         flat?.p50,
       );
-      for (const failure of report.failures) {
+      for (const failure of [...report.failures, ...report.stalls]) {
         console.error(failure);
         failed = true;
       }
