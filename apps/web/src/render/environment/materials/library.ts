@@ -767,31 +767,32 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.6,
   }),
   /**
-   * River ice: cracked plates, mid-grey so friend blue holds on it
-   * (docs/art/3072-frozen-crossing.md). The plates part by their dark
-   * joints and cracks and a thin lit rim, not by brightness: no slab is
-   * lighter than the snow's ceiling allows (#5037), and the specks are
-   * few and dull.
+   * River ice: a cracked sheet, mid-grey so friend blue holds on it
+   * (docs/art/3072-frozen-crossing.md). The plates part by pale hairline
+   * cracks, not by brightness or a bevel: no plate is lighter than the
+   * snow's ceiling allows (#5037), and the specks are few and dull.
    */
   "river-ice": snow(BIOME_TONES.snow.ground, {
-    // Floes (#5052): plates dealt in four close tones, the ground's grey and
-    // three leaning to ice blue, parted by dark blue-grey joints; a faint
-    // rim, so a plate is a plate and not a flagstone; half carry a hairline
-    // crack, two in five a frost bloom.
+    // Floes (#5052): one sheet in four tones a hair apart, all leaning to
+    // ice blue, so no plate is a flagstone dealt against its neighbour;
+    // parted by hairline cracks, a bed barely darker than the sheet with
+    // a frost rim along it, not mortar and a bevel: ice is flat, and its
+    // cracks are pale. Most plates carry a crack, two in five a frost bloom.
     pattern: "plates",
     secondary: [
-      BIOME_TONES.snow.ground,
-      mixTone(BIOME_TONES.snow.ground, ICE_BLUE, 0.35),
-      mixTone(darker(BIOME_TONES.snow.ground, 0.06), ICE_BLUE, 0.25),
-      mixTone(lighter(BIOME_TONES.snow.ground, 0.03), ICE_BLUE, 0.5),
+      mixTone(BIOME_TONES.snow.ground, ICE_BLUE, 0.3),
+      mixTone(BIOME_TONES.snow.ground, ICE_BLUE, 0.45),
+      mixTone(darker(BIOME_TONES.snow.ground, 0.03), ICE_BLUE, 0.4),
+      mixTone(lighter(BIOME_TONES.snow.ground, 0.02), ICE_BLUE, 0.55),
     ],
     highlight: 0x86929a,
     shadow: 0x66737a,
-    seam: 0x4f5f6b,
+    seam: mixTone(darker(BIOME_TONES.snow.ground, 0.2), ICE_BLUE, 0.5),
     face: 0x4a5560,
     roughness: 0.03,
-    edge: { lit: 0.08, shade: 0.08, width: 0.8, lip: "front" },
-    wear: { cracks: 0.5, chips: 0, moss: 0, warm: 0, specks: 0.4 },
+    // `lit` is the frost rim's lift, `width` its reach: ice has no shaded side.
+    edge: { lit: 0.12, shade: 0, width: 0.7, lip: "front" },
+    wear: { cracks: 0.7, chips: 0, moss: 0, warm: 0, specks: 0.4 },
     detailScale: 1.6,
     lighting: { sheen: 0.2, rise: 1 },
   }),
