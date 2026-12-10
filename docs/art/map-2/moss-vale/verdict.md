@@ -77,17 +77,18 @@ The four zones are legacy-painted and stay the loudest ground. The ten
 seam and read as before: the mire is the one yellow-green ground, louder
 than any moss patch, and the springs are the only teal at `wide`.
 
-**Water, the open finding.** On the bench build env2 draws none of the
-ten bodies' fill. The layer-0 falls pool, `race-north` and `race-tail`
-show the bare floor with the legacy ripple overlay and the falls' foam
-on it; the layer-1 waterfall, currents and rills show `pool`'s shore
-rim and nothing inside it. The river under the drawbridge is a black
-band at every zoom in the combat shots, where legacy paints it teal.
-`pool` draws the lap, shallow, mid and deep bands when a body reaches
-it, as Jungle Ruins' and Frozen Crossing's water shows, so the bodies
-are not reaching it from this map's interpretation: that is the
-developer's half, reported on 12-10, and the one thing this verdict
-waits on.
+**Water.** The first bench build drew none of the ten bodies' fill: the
+layer-0 falls pool and race showed the bare pit floor with the legacy
+ripple overlay on it, and the river under the drawbridge was a black
+band at every zoom. The developer's half fixed it in the same PR (a
+floor with no deck below the ground gets a plane of its own, at
+legacy's water depth), and the shots above are from the fixed build:
+the race is `pool`'s deep water with its lap and shallow bands along
+the shore, the falls pool the same under the falls' foam, both darker
+than legacy's bright teal, as Frozen Crossing's deep water is. The
+layer-1 waterfall and currents draw their bands; the two rills, a few
+units wide, are mostly lap and shore, a dark channel with a lit lip
+where legacy paints a teal ribbon (`spring-west-compare-close`).
 
 ## A calm meadow, and the cobbles that were missing
 
@@ -168,20 +169,20 @@ Read against Long Hall's verdict: **better**, **same** or **worse**.
 | 1   | Floors look like materials, not flat colour? | better  | `combat-compare-close`: meadow in grass patches with moss, a trodden earth track, cobbles in courses with joints; legacy is one green with scatter on it            |
 | 2   | Walls have thickness and depth?              | same    | `arch-compare-close`, `cobbles-compare-close`: coursed mossy wall faces under lit deck tops, stairs as treads; as Long Hall                                         |
 | 3   | Edges and transitions more natural?          | better  | `cobbles-compare-close`, `flagstones-compare-close`: the setts and flags break into the grass; `track-compare-close`: earth blends into meadow, no hard line        |
-| 4   | A coherent location?                         | worse   | `combat-compare-wide`: one damp green vale between mossy walls, until the river: a black trench through it. Same once the water draws                               |
+| 4   | A coherent location?                         | same    | `combat-compare-wide`: one damp green vale between mossy walls, the race through it dark deep water with a lit shore; legacy is the same vale with a brighter river |
 | 5   | Decorative components more convincing?       | better  | `dead-tree-*-compare-close`: a bleached trunk with lit and shaded limbs and a thrown shadow, where legacy has a brown stick; `grave-slab`: a lid with a sunk corner |
 | 6   | A stronger identity?                         | same    | `bog-west-compare-wide`: the mires and springs say which map this is, as they did; the dead trees and the grave add the crypt's side of it                          |
 | 7   | Art style consistent?                        | same    | Same tilt, ink weight and light as Long Hall's and Ember Pits' props; `arena-long-hall-combat-compare-near`: the shared deck stone no longer glares                 |
 
 ### Gameplay readability
 
-| #   | Question                            | Verdict | Evidence                                                                                                                                        |
-| --- | ----------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Characters still easy to identify?  | same    | `combat-compare-near`: team colour is the strongest contrast on meadow, planks, cobbles and deck                                                |
-| 2   | Projectiles and telegraphs visible? | same    | `combat-compare-close`: the shot and the telegraph read on the planks and on the meadow                                                         |
-| 3   | Objectives easy to recognise?       | same    | The objective art is the legacy renderer's, unchanged                                                                                           |
-| 4   | Readable at normal gameplay zoom?   | worse   | `combat-compare-near`: the meadow is calmer than legacy's, but the river is a black band, and a black band is where a drop-off reads, not water |
-| 5   | Elevation changes understandable?   | same    | `terrace-compare-close`, `cobbles-compare-close`: towers, terrace and bridge are lit decks with faces; the stairs read as treads                |
+| #   | Question                            | Verdict | Evidence                                                                                                                              |
+| --- | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Characters still easy to identify?  | same    | `combat-compare-near`: team colour is the strongest contrast on meadow, planks, cobbles and deck                                      |
+| 2   | Projectiles and telegraphs visible? | same    | `combat-compare-close`: the shot and the telegraph read on the planks and on the meadow                                               |
+| 3   | Objectives easy to recognise?       | same    | The objective art is the legacy renderer's, unchanged                                                                                 |
+| 4   | Readable at normal gameplay zoom?   | same    | `combat-compare-near`: the meadow is calmer than legacy's; the river is dark water with a shore band, so the drop into it still reads |
+| 5   | Elevation changes understandable?   | same    | `terrace-compare-close`, `cobbles-compare-close`: towers, terrace and bridge are lit decks with faces; the stairs read as treads      |
 
 ### Technical quality
 
@@ -221,11 +222,11 @@ To be checked in a full match on the map, once more with
 
 ## Known gaps
 
-- **The water**, above: no fill on any of the ten bodies, the river a
-  black band at every zoom. Two **worse** stand on it, visual 4 and
-  gameplay 4, and both lift when it draws. QA re-shoots
-  `combat-compare-near` and `falls-pool-compare-close` on the
-  developer's fix before merging; nothing else in this half changes.
+- The river is darker than legacy's: `pool`'s shared deep tone, read
+  against the meadow, not a bright teal. It is water at every zoom; if
+  play wants it louder, the step is `SHARED.deep`, for every env2 map.
+- The two rills read as a dark channel with a lit lip, not a ribbon of
+  water: at their width `pool` has room for the lap and the shore only.
 - The arch under each tower is a shadow band below the wall, not a
   drawn vault; the passage reads, the arch does not.
 - The north terrace is `hall-deck-stone` courses with the earth tracks
@@ -237,6 +238,5 @@ To be checked in a full match on the map, once more with
   are the most visible of it.
 - The drawbridge is shot up only: `map-shot` has no lever.
 
-Two **worse**, both on the river, both gone when the water draws; no
-other. Under the operator's standing order of 12-10, QA merges once
-the gates pass and the river is teal again.
+No **worse** in gameplay readability. Under the operator's standing
+order of 12-10, QA merges once the gates pass.
