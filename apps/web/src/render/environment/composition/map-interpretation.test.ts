@@ -197,6 +197,13 @@ describe("interpretMap on Ember Pits (#5064)", () => {
 describe("interpretMap on Moss Vale (#5074)", () => {
   const scene = interpretMap(validateMapData(structuredClone(mossVale)));
 
+  it("leaves its drawbridge to the arena scene, which draws it up or down", () => {
+    const ids = scene.decks.map(({ id }) => id);
+    expect(ids).not.toContain("drawbridge");
+    expect(ids).toHaveLength(mossVale.decks.length - 1);
+    expect(scene.floors.map(({ id }) => id)).not.toContain("drawbridge");
+  });
+
   it("lays its cobbles as cobblestone", () => {
     const cobbles = new Set(
       mossVale.paving.filter(({ look }) => look === "cobbles").map(({ id }) => id),

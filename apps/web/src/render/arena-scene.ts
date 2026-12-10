@@ -6206,6 +6206,11 @@ export class ArenaScene extends Phaser.Scene {
     if (env2 === undefined) {
       this.drawPaving(next.structure);
     }
+    // env2 bakes every deck but the switched ones, which change in play.
+    const decks =
+      env2 === undefined
+        ? next.structure.decks
+        : next.structure.decks.filter(({ switched }) => switched !== null);
     paintDeckShadows(
       {
         save: () => g.save(),
@@ -6216,7 +6221,7 @@ export class ArenaScene extends Phaser.Scene {
           this.fillShape(g, shape);
         },
       },
-      env2 === undefined ? next.structure : { ...next.structure, decks: [] },
+      { ...next.structure, decks },
       next.lightShadows,
     );
     for (const graphics of this.structureGraphics.values()) {
@@ -6435,10 +6440,7 @@ export class ArenaScene extends Phaser.Scene {
         g.restore();
       }
     }
-    for (const deck of [
-      ...(env2 === undefined ? next.structure.decks : []),
-      ...next.structure.downDecks,
-    ]) {
+    for (const deck of [...decks, ...next.structure.downDecks]) {
       this.drawDeck(
         next.structure,
         deck,
