@@ -21,10 +21,9 @@
  * The rig that poses it is the Dervish's, `../components/rig.ts`. The
  * wand and the focus are the library's, shared with the Monk.
  */
-import { project, ringArc, type WorldPoint } from "../../camera.js";
+import { ringArc, type WorldPoint } from "../../camera.js";
 import { ellipsePath, path, type PathCommand, type Point } from "../../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "../anchors.js";
-import { focus, wand } from "../components/casting-tmp.js";
 import {
   CAPE_SWAY_REACH,
   capeStates,
@@ -32,6 +31,7 @@ import {
   wornCape,
   type CapeCut,
 } from "../components/garments.js";
+import { focusComponent, wandComponent, type CasterHands } from "../components/held.js";
 import {
   across,
   rig,
@@ -50,7 +50,6 @@ import {
   fold,
   join,
   materialTable,
-  moved,
   onFront,
   rear,
   ridge,
@@ -65,7 +64,6 @@ import {
 } from "../definition.js";
 import { type ToneId, discPath } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
-import type { Transform } from "../transform.js";
 
 /**
  * The Necromancer's own colours. `cloth` is the tunic's plum-black, a
@@ -195,7 +193,13 @@ function leg(): GeometryShape[] {
     shape("boot", cuff(cx, 0.32, 0.06, 0.14), LEATHER, 2, "cylinder"),
     shape("boot-cuff", cuff(cx, 0.36, 0.27, 0.16), LEATHER, 3, "cylinder"),
     shape("boot-cuff-rim", cuff(cx, 0.37, 0.35, 0.162), ridge(0.22), 4, "flat"),
-    shape("boot-shade", sliver(cx + 0.09, 0.26, cx + 0.08, 0.12, 0.04, 0.01), fold(0.25), 5, "flat"),
+    shape(
+      "boot-shade",
+      sliver(cx + 0.09, 0.26, cx + 0.08, 0.12, 0.04, 0.01),
+      fold(0.25),
+      5,
+      "flat",
+    ),
     shape("toe", discPath(cx, 0.06, 0.16), LEATHER, 6, "dome"),
   ];
 }
@@ -218,9 +222,7 @@ function tunic(): GeometryShape[] {
   // Up the figure's right side, over the back of the waist, down the left
   // side, then the ragged hem back across the front from left to right.
   const body = join(
-    path()
-      .move(-waist, top)
-      .done(),
+    path().move(-waist, top).done(),
     ringArc(0, top, waist, Math.PI, Math.PI * 2),
     path()
       .line(hem, hemZ + 0.02)
@@ -281,11 +283,35 @@ function torso(): GeometryShape[] {
   return [
     shape("body", body, cloth("cloth"), 0, "cylinder"),
     shape("throat", throat, SKIN, 1, "flat"),
-    shape("side-shade", chestSliver(0.34, 1.6, 0.26, waistY + 0.04, 0.06, 0.03), fold(0.2), 2, "flat"),
+    shape(
+      "side-shade",
+      chestSliver(0.34, 1.6, 0.26, waistY + 0.04, 0.06, 0.03),
+      fold(0.2),
+      2,
+      "flat",
+    ),
     // The straps cross over the breastbone, each from a shoulder to the far hip.
-    shape("strap-l", chestSliver(0.3, 1.64, -0.22, waistY + 0.04, 0.07, 0.01), cloth("team"), 3, "flat"),
-    shape("strap-r", chestSliver(-0.3, 1.64, 0.22, waistY + 0.04, 0.07, -0.01), cloth("team"), 4, "flat"),
-    shape("strap-edge", chestSliver(-0.3, 1.66, 0.22, waistY + 0.06, 0.02, -0.01), ridge(0.18), 5, "flat"),
+    shape(
+      "strap-l",
+      chestSliver(0.3, 1.64, -0.22, waistY + 0.04, 0.07, 0.01),
+      cloth("team"),
+      3,
+      "flat",
+    ),
+    shape(
+      "strap-r",
+      chestSliver(-0.3, 1.64, 0.22, waistY + 0.04, 0.07, -0.01),
+      cloth("team"),
+      4,
+      "flat",
+    ),
+    shape(
+      "strap-edge",
+      chestSliver(-0.3, 1.66, 0.22, waistY + 0.06, 0.02, -0.01),
+      ridge(0.18),
+      5,
+      "flat",
+    ),
     ...trinkets,
   ];
 }
@@ -295,7 +321,13 @@ function belt(): GeometryShape[] {
   const { waist, waistY } = NECROMANCER_MEASURE;
   const buckle = onFront(0, waistY, waist + 0.05);
   return [
-    shape("band", cuff(0, waistY + 0.07, waistY - 0.05, waist + 0.04), cloth("team"), 0, "cylinder"),
+    shape(
+      "band",
+      cuff(0, waistY + 0.07, waistY - 0.05, waist + 0.04),
+      cloth("team"),
+      0,
+      "cylinder",
+    ),
     shape("band-fold", cuff(0, waistY - 0.03, waistY - 0.05, waist + 0.042), fold(0.3), 1, "flat"),
     shape("buckle", ellipsePath(buckle.x, buckle.y, 0.06, 0.05), BONE, 2, "dome"),
   ];
@@ -320,7 +352,13 @@ function arm(): GeometryShape[] {
   const px = cx + 0.08;
   return [
     shape("sleeve", cuff(cx, 1.7, 1.34, 0.11), cloth("cloth"), 0, "cylinder"),
-    shape("sleeve-fold", sliver(cx + 0.05, 1.64, cx + 0.06, 1.4, 0.035, 0.01), fold(0.22), 1, "flat"),
+    shape(
+      "sleeve-fold",
+      sliver(cx + 0.05, 1.64, cx + 0.06, 1.4, 0.035, 0.01),
+      fold(0.22),
+      1,
+      "flat",
+    ),
     shape("glove-cuff", cuff(cx, 1.37, 1.26, 0.135), cloth("lining"), 2, "cylinder"),
     shape("glove", cuff(cx, 1.27, 0.96, 0.105), LEATHER, 3, "cylinder"),
     shape("glove-ridge", sliver(cx - 0.04, 1.24, cx - 0.04, 1.0, 0.03, 0), ridge(0.2), 4, "flat"),
@@ -352,13 +390,55 @@ function head(): GeometryShape[] {
     shape("ear-r", ellipsePath(-headR + 0.01, headZ - 0.04, 0.045, 0.075), SKIN, 1, "dome"),
     shape("ear-l", ellipsePath(headR - 0.01, headZ - 0.04, 0.045, 0.075), SKIN, 1, "dome"),
     shape("skull", ellipsePath(0, headZ, headR, headR + 0.04), SKIN, 2, "dome"),
-    shape("brow", sliver(face.x - 0.15, face.y + 0.03, face.x + 0.15, face.y + 0.03, 0.04, 0.02), fold(0.4), 3, "flat"),
-    shape("cheek-r", sliver(face.x - 0.14, face.y - 0.02, face.x - 0.1, face.y - 0.14, 0.04, -0.01), fold(0.22), 3, "flat"),
-    shape("cheek-l", sliver(face.x + 0.14, face.y - 0.02, face.x + 0.1, face.y - 0.14, 0.04, 0.01), fold(0.22), 3, "flat"),
-    shape("scar", sliver(face.x - 0.12, face.y + 0.12, face.x - 0.03, face.y - 0.1, 0.028, 0.02), fold(0.7), 4, "flat"),
-    shape("scar-bar-a", sliver(face.x + 0.04, face.y + 0.1, face.x + 0.12, face.y + 0.11, 0.022, 0), fold(0.7), 4, "flat"),
-    shape("scar-bar-b", sliver(face.x + 0.05, face.y + 0.06, face.x + 0.13, face.y + 0.07, 0.022, 0), fold(0.7), 4, "flat"),
-    shape("crown-light", sliver(-0.14, headZ + 0.18, 0.06, headZ + 0.25, 0.04, 0.02), ridge(0.3), 5, "flat"),
+    shape(
+      "brow",
+      sliver(face.x - 0.15, face.y + 0.03, face.x + 0.15, face.y + 0.03, 0.04, 0.02),
+      fold(0.4),
+      3,
+      "flat",
+    ),
+    shape(
+      "cheek-r",
+      sliver(face.x - 0.14, face.y - 0.02, face.x - 0.1, face.y - 0.14, 0.04, -0.01),
+      fold(0.22),
+      3,
+      "flat",
+    ),
+    shape(
+      "cheek-l",
+      sliver(face.x + 0.14, face.y - 0.02, face.x + 0.1, face.y - 0.14, 0.04, 0.01),
+      fold(0.22),
+      3,
+      "flat",
+    ),
+    shape(
+      "scar",
+      sliver(face.x - 0.12, face.y + 0.12, face.x - 0.03, face.y - 0.1, 0.028, 0.02),
+      fold(0.7),
+      4,
+      "flat",
+    ),
+    shape(
+      "scar-bar-a",
+      sliver(face.x + 0.04, face.y + 0.1, face.x + 0.12, face.y + 0.11, 0.022, 0),
+      fold(0.7),
+      4,
+      "flat",
+    ),
+    shape(
+      "scar-bar-b",
+      sliver(face.x + 0.05, face.y + 0.06, face.x + 0.13, face.y + 0.07, 0.022, 0),
+      fold(0.7),
+      4,
+      "flat",
+    ),
+    shape(
+      "crown-light",
+      sliver(-0.14, headZ + 0.18, 0.06, headZ + 0.25, 0.04, 0.02),
+      ridge(0.3),
+      5,
+      "flat",
+    ),
   ];
 }
 
@@ -367,6 +447,9 @@ function head(): GeometryShape[] {
 /** The hands hang close in, a little forward; the gloves hold the wand and the focus. */
 const HAND_X = 0.6;
 const HAND_Z = 1.0;
+
+/** The gloves hold the library's wand and focus at the drawn hand's height. */
+const HANDS: CasterHands = { handX: HAND_X, gripZ: 0.88 };
 
 /**
  * The body's anchors, `x` towards the figure's left. The wand hand is
@@ -396,35 +479,11 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
 const LYING_LIFT = 0.33;
 
 const NECROMANCER_RIG = rig("Necromancer", ATTACHMENTS, LYING_LIFT);
-const { rest, nearest, turning, onScreen, follow, perView, fallen, lyingBody, offsets, posedBody } =
+const { rest, nearest, onScreen, follow, perView, fallen, lyingBody, offsets, posedBody } =
   NECROMANCER_RIG;
 
-/** The views whose drawing is the side's or the rear's. */
-const SIDE_VIEWS: readonly RigViewId[] = ["h067", "h090", "h112"];
+/** The views whose drawing is the rear's: the cape hangs over the body there. */
 const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
-
-// ------------------------------------------------------------ wand and focus
-
-/** How far the side view's near arm drops: it hangs `0.4` towards the camera. */
-const NEAR_ARM = -project({ x: 0, y: 0.4, z: 0 }).y;
-
-/** The drawn hand's height: the wand's and the focus's grip. */
-const GRIP_Z = 0.88;
-
-/** The wand in the near hand of the side view: forward of the hip, lower. */
-function sideWand(): GeometryShape[] {
-  return moved(wand(TABLE, 0.16, GRIP_Z), 0, -NEAR_ARM);
-}
-
-/**
- * The focus, in the side view, is in the far hand: it is held behind the
- * body there, the arm over it. From behind, it is in front of the body,
- * hidden by it.
- */
-const FOCUS_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
-  Object.fromEntries(
-    [...SIDE_VIEWS, ...REAR_VIEWS].map((view) => [view, { layer: "rear-equipment" as const }]),
-  );
 
 // --------------------------------------------------------------------- cape
 
@@ -547,31 +606,8 @@ const COMPONENTS: readonly CharacterComponent[] = [
     depth: 0,
     layer: "head",
   },
-  {
-    id: "wand",
-    slot: "main-weapon",
-    weapon: "wand",
-    geometry: turning(wand(TABLE, -HAND_X, GRIP_Z), sideWand()),
-    material: material({ material: "wood", tone: "wood" }),
-    anchor: "weapon-grip",
-    depth: 0,
-    layer: "weapon",
-  },
-  {
-    id: "focus",
-    slot: "off-hand",
-    offhand: "focus",
-    geometry: nearest(
-      focus(TABLE, HAND_X, 1, GRIP_Z),
-      moved(focus(TABLE, -0.16, 0.6, GRIP_Z), 0, NEAR_ARM),
-      focus(TABLE, HAND_X, 1, GRIP_Z),
-    ),
-    material: material({ material: "metal", tone: "magic" }),
-    anchor: "offhand-grip",
-    depth: 1,
-    layer: "weapon",
-    transform: { directional: FOCUS_TURN },
-  },
+  wandComponent(TABLE, NECROMANCER_RIG, HANDS),
+  focusComponent(TABLE, NECROMANCER_RIG, HANDS),
 ];
 
 // -------------------------------------------------------------------- poses
@@ -687,7 +723,7 @@ const MOTIONS: Readonly<Record<Exclude<RigPoseId, "lying">, Motion>> = {
     step: -0.12,
     sway: 0.06,
     tilt: 24,
-    sideTilt: 60,
+    sideTilt: 56,
     flare: 1.04,
   },
 };
