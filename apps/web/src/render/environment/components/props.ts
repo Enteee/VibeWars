@@ -1053,7 +1053,7 @@ export function fallenMasonry(
       out,
       fill(
         top,
-        facedTone(lighter(stone, 0.28), stoneOf, facing(light, -Math.sin(tilt) * 0.3, -0.8)),
+        facedTone(lighter(stone, 0.5), stoneOf, facing(light, -Math.sin(tilt) * 0.3, -0.8)),
       ),
     );
     put(out, stroke(top, SHARED.ink, INK_WIDTH, INK_ALPHA));
