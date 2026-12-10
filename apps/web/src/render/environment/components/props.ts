@@ -1238,3 +1238,405 @@ export const puddleProp: Component<Biome> = defineComponent<Biome>({
     puddle(built.floor, random, light);
   },
 });
+
+// ---------------------------------------------------------------------------
+// Moss Vale's landmarks (#5074): the dead tree and the grave slab.
+
+const DEAD_TREE_HEIGHT = 58;
+const DEAD_TREE_REACH = 25;
+const DEAD_TRUNK_HALF = 3.6;
+/** Bleached dead wood: a cool grey with a shade of brown left in it, matte. */
+const DEAD_WOOD: Material = {
+  ...TIMBER,
+  base: 0x6f675d,
+  secondary: [0x6f675d, 0x756d62, 0x665e55],
+  highlight: 0x8c8378,
+  shadow: 0x463f39,
+  seam: 0x332e2a,
+  face: 0x554e47,
+  lighting: { sheen: 0.2, rise: 1 },
+};
+/** A dead tree's limbs creak, slower and smaller than a crown sways. */
+const LIMB_SWAY: Motion = { kind: "sway", amplitude: 0.012, periodS: 4, movesFrom: "detail" };
+
+interface Limb {
+  readonly from: Point;
+  readonly tip: Point;
+  readonly limb: readonly Point[];
+  readonly twig: readonly Point[];
+  readonly thick: number;
+  readonly westward: boolean;
+}
+
+/**
+ * A dead tree's crooked limbs off a trunk that leans `lean` at its top:
+ * each kinks at an elbow and ends in a forked twig, so it reads as a claw,
+ * not a stub. Alternating sides, the lower ones longest.
+ */
+function deadLimbs(
+  count: number,
+  h: number,
+  lean: number,
+  w: number,
+  random: Random,
+): readonly Limb[] {
+  return Array.from({ length: count }, (_, k) => {
+    const up = 0.42 + k * 0.17 + between(random, 0, 0.08);
+    const westward = k % 2 === 0;
+    const from = { x: lean * up, y: -h * up };
+    const out = DEAD_TREE_REACH * between(random, 0.8, 1.15) * (1 - k * 0.12) * (westward ? -1 : 1);
+    const tip = { x: from.x + out, y: from.y - Math.abs(out) * 0.7 };
+    const elbow = {
+      x: from.x + out * 0.5,
+      y: from.y - Math.abs(out) * between(random, 0.15, 0.35),
+    };
+    const thick = w * (0.9 - k * 0.15);
+    const limb = [
+      { x: from.x, y: from.y - thick },
+      { x: elbow.x, y: elbow.y - thick * 0.6 },
+      tip,
+      { x: elbow.x, y: elbow.y + thick * 0.6 },
+      { x: from.x, y: from.y + thick },
+    ];
+    const twig = [
+      { x: tip.x - out * 0.05, y: tip.y + thick * 0.2 },
+      { x: tip.x + out * 0.1, y: tip.y - Math.abs(out) * 0.45 },
+      { x: tip.x + out * 0.05, y: tip.y - thick * 0.2 },
+    ];
+    return { from, tip, limb, twig, thick, westward };
+  });
+}
+
+/** Where a point `at`, standing `height` over the floor, lands as a shadow. */
+function groundedBy(light: EnvLight, at: Point, height: number): Point {
+  const { dx, dy } = sunThrow(light, height);
+  return { x: at.x + dx, y: dy };
+}
+
+/**
+ * A dead tree (#5074): a bare, bleached trunk that tapers and leans,
+ * flaring into roots, with crooked limbs that creak a little. Its shadow
+ * is the trunk's and the limbs' thrown by the sun, thin, not a crown's
+ * blob. The limbs are the part that moves; the east ones are drawn in
+ * their own shade, the west ones lit, so the tree keeps a lit side.
+ * Variants: `gaunt` (three limbs), `leaning` (shorter, leaning hard),
+ * `forked` (the trunk splits into two tips) and `snag` (snapped short,
+ * one limb).
+ */
+export function deadTree(built: Built, variant: string, random: Random, light: EnvLight): void {
+  const out = built.floor;
+  const w = DEAD_TRUNK_HALF;
+  const h = DEAD_TREE_HEIGHT * (variant === "leaning" ? 0.85 : variant === "snag" ? 0.6 : 1);
+  const lean =
+    variant === "leaning"
+      ? between(random, 7, 11) * (random() < 0.5 ? -1 : 1)
+      : between(random, -3, 3);
+  const top = { x: lean, y: -h };
+  const limbs = deadLimbs(variant === "gaunt" ? 3 : variant === "snag" ? 1 : 2, h, lean, w, random);
+  // The shadows: the trunk's as a tapering quad along the sun's throw, each limb's as a stroke.
+  const topShadow = groundedBy(light, top, h);
+  put(
+    out,
+    fill(
+      polygonPath([
+        { x: -w * 1.3, y: 0 },
+        { x: w * 1.3, y: 0 },
+        { x: topShadow.x + w * 0.5, y: topShadow.y },
+        { x: topShadow.x - w * 0.5, y: topShadow.y },
+      ]),
+      SHARED.shadow,
+      0.3,
+    ),
+  );
+  for (const { from, tip, thick } of limbs) {
+    const a = groundedBy(light, from, -from.y);
+    const b = groundedBy(light, tip, -tip.y);
+    put(out, stroke(polylinePath([a, b]), SHARED.shadow, thick * 1.6, 0.25), "detail");
+  }
+  contactShadow(out, ORIGIN, w * 3, w * 1.6, w * 2, light);
+  // The trunk: two boles, the half toward the light lit, tapering to the top with a kink.
+  const westTone = facedTone(DEAD_WOOD.base, DEAD_WOOD, facing(light, -1, 0.2));
+  const eastTone = facedTone(DEAD_WOOD.base, DEAD_WOOD, facing(light, 1, 0.2));
+  const kink = { x: lean * 0.3 + between(random, -1.5, 1.5), y: -h * 0.3 };
+  const topHalf = variant === "snag" ? 0.75 : 0.45;
+  const bole = (x0: number, x1: number, tone: number): void => {
+    put(
+      out,
+      fill(
+        polygonPath([
+          { x: x0 * 1.5, y: 0 },
+          { x: x1 * 1.5, y: 0 },
+          { x: kink.x + x1 * 1.1, y: kink.y },
+          { x: top.x + x1 * topHalf, y: top.y },
+          { x: top.x + x0 * topHalf, y: top.y },
+          { x: kink.x + x0 * 1.1, y: kink.y },
+        ]),
+        tone,
+      ),
+    );
+  };
+  bole(-w, 0, westTone);
+  bole(0, w, eastTone);
+  if (variant === "forked") {
+    // A second tip off the trunk's top, away from the lean.
+    const side = lean >= 0 ? -1 : 1;
+    const fork = { x: top.x + side * DEAD_TREE_REACH * 0.5, y: top.y - h * 0.22 };
+    put(
+      out,
+      fill(
+        polygonPath([
+          { x: top.x - w * 0.6, y: top.y + h * 0.12 },
+          { x: top.x + w * 0.6, y: top.y + h * 0.12 },
+          fork,
+        ]),
+        side < 0 ? westTone : eastTone,
+      ),
+    );
+    put(out, stroke(polylinePath([top, fork]), SHARED.ink, INK_WIDTH, INK_ALPHA));
+  }
+  if (variant === "snag") {
+    // The snapped top: a jagged crown of splinters over the trunk.
+    put(
+      out,
+      fill(
+        polygonPath([
+          { x: top.x - w * 0.9, y: top.y + 0.5 },
+          { x: top.x - w * 0.6, y: top.y - h * 0.08 },
+          { x: top.x - w * 0.1, y: top.y - h * 0.02 },
+          { x: top.x + w * 0.3, y: top.y - h * 0.11 },
+          { x: top.x + w * 0.8, y: top.y + 0.5 },
+        ]),
+        DEAD_WOOD.highlight,
+      ),
+    );
+  }
+  for (const side of [-1, 0.2, 1]) {
+    const root = path()
+      .move(side * w * 1.2, -2)
+      .quad(side * w * 2.2, 2, side * w * 3.2, 4 + Math.abs(side))
+      .done();
+    put(out, stroke(root, DEAD_WOOD.shadow, 2, 0.9), "detail");
+  }
+  // Bark checks: two seams up the trunk, the lit side's fainter.
+  for (const [x, alpha] of [
+    [-w * 0.35, 0.45],
+    [w * 0.3, 0.7],
+  ] as const) {
+    put(
+      out,
+      stroke(
+        polylinePath([
+          { x, y: -h * 0.12 },
+          { x: kink.x + x * 0.9, y: kink.y },
+          { x: top.x + x * 0.5, y: -h * 0.85 },
+        ]),
+        DEAD_WOOD.seam,
+        0.8,
+        alpha,
+      ),
+      "fine",
+    );
+  }
+  put(
+    out,
+    stroke(
+      polylinePath([
+        { x: -w * 1.5, y: 0 },
+        { x: kink.x - w * 1.1, y: kink.y },
+        { x: top.x - w * topHalf, y: top.y },
+        { x: top.x + w * topHalf, y: top.y },
+        { x: kink.x + w * 1.1, y: kink.y },
+        { x: w * 1.5, y: 0 },
+      ]),
+      SHARED.ink,
+      INK_WIDTH,
+      INK_ALPHA,
+    ),
+  );
+  // The limbs creak as one, the east ones in their own shade behind the west.
+  swaying(built, `dead-tree-${variant}`, LIMB_SWAY, random, (parts) => {
+    for (const west of [false, true]) {
+      const tone = west ? lighter(DEAD_WOOD.base, 0.12) : darker(DEAD_WOOD.base, 0.2);
+      for (const { limb, twig, westward } of limbs) {
+        if (westward !== west) continue;
+        put(parts, fill(polygonPath(limb), tone));
+        put(parts, stroke(polygonPath(limb), SHARED.ink, INK_WIDTH * 0.8, INK_ALPHA));
+        put(parts, fill(polygonPath(twig), tone), "detail");
+        put(parts, stroke(polygonPath(twig), SHARED.ink, INK_WIDTH * 0.6, INK_ALPHA), "detail");
+      }
+    }
+  });
+}
+
+export const deadTreeProp: Component<Biome> = defineComponent<Biome>({
+  id: "dead-tree",
+  category: "nature",
+  material: null,
+  origin: ORIGIN,
+  dimensions: { width: DEAD_TREE_REACH * 2.8, height: DEAD_TREE_HEIGHT * 1.5 },
+  variants: ["gaunt", "leaning", "forked", "snag"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, _spec, variant, random, light) => {
+    deadTree(built, variant, random, light);
+  },
+});
+
+const GRAVE_HALF_W = 10;
+const GRAVE_HALF_H = 14;
+const GRAVE_THICK = 4;
+
+/**
+ * A grave slab (#5074): a stone lid lying flat on the ground, a hand thick,
+ * one corner sunk, in the biome's rock (`stoneLook`) with its cap of moss
+ * or snow gathered in the lee corner. Its top takes the sun on its
+ * north-west edges and its side shows along the south and east. Low and
+ * grey, it has none of an objective's rings. Variants: `cross` (a cross
+ * cut into it), `plain` (a crack across it) and `broken` (split in two).
+ */
+function graveSlab(
+  out: Placed[],
+  variant: string,
+  random: Random,
+  light: EnvLight,
+  biome: Biome,
+): void {
+  const { stone, cap, capAlpha } = stoneLook(biome);
+  const [hw, hh, t] = [GRAVE_HALF_W, GRAVE_HALF_H, GRAVE_THICK];
+  const j = (): number => between(random, -0.8, 0.8);
+  // The top's corners, one sunk so the slab lies a little askew.
+  const sunk = random() < 0.5 ? 1 : -1;
+  const nw = { x: -hw + j(), y: -hh - t + j() };
+  const ne = { x: hw + j(), y: -hh * (sunk > 0 ? 0.94 : 1) - t + j() };
+  const se = { x: hw * 1.04 + j(), y: hh - t + j() };
+  const sw = { x: -hw * (sunk < 0 ? 0.96 : 1.02) + j(), y: hh * 0.98 - t + j() };
+  const top = [nw, ne, se, sw];
+  const down = (p: Point): Point => ({ x: p.x, y: p.y + t });
+  const foot = top.map(down);
+  const thrown = sunThrow(light, t);
+  put(out, fill(translatePath(polygonPath(foot), thrown.dx, thrown.dy), SHARED.shadow, 0.25));
+  contactShadow(out, ORIGIN, hw * 1.15, hh * 1.1, t, light);
+  // The side: the foot's outline in the face tone, the band up to the top.
+  const side = facedTone(stone.base, stone, -0.5);
+  put(out, fill(polygonPath(foot), side));
+  put(out, fill(polygonPath([nw, ne, down(ne), down(nw)]), side));
+  put(out, fill(polygonPath([ne, se, down(se), down(ne)]), darker(side, 0.1)));
+  put(out, fill(polygonPath([se, sw, down(sw), down(se)]), darker(side, 0.15)));
+  put(out, fill(polygonPath([sw, nw, down(nw), down(sw)]), side));
+  put(out, stroke(polygonPath(foot), SHARED.ink, INK_WIDTH * 0.7, 0.5));
+  // The top, mottled a little, its north-west edges lit and south-east ones shaded.
+  const topPath = polygonPath(top);
+  put(out, fill(topPath, stone.base));
+  put(
+    out,
+    fill(
+      blobPath({ x: hw * 0.2, y: -t + hh * 0.1 }, hw * 0.55, hh * 0.45, random, 7, 0.3),
+      stone.secondary[1] ?? lighter(stone.base, 0.04),
+      0.5,
+    ),
+    "detail",
+  );
+  put(out, stroke(polylinePath([sw, nw, ne]), stone.highlight, 1.1, 0.45), "detail");
+  put(out, stroke(polylinePath([ne, se, sw]), stone.shadow, 1.1, 0.5), "detail");
+  put(out, stroke(topPath, SHARED.ink, INK_WIDTH, INK_ALPHA));
+  const groove = (points: readonly Point[], width: number): void => {
+    // A chiselled groove: a dark cut and the thin lit lip the sun catches under it.
+    put(out, stroke(polylinePath(points), stone.seam, width, 0.9), "detail");
+    put(
+      out,
+      stroke(translatePath(polylinePath(points), 0.6, 0.6), stone.highlight, width * 0.4, 0.35),
+      "fine",
+    );
+  };
+  if (variant === "cross") {
+    groove(
+      [
+        { x: 0, y: -t - hh * 0.62 },
+        { x: 0, y: -t + hh * 0.5 },
+      ],
+      2,
+    );
+    groove(
+      [
+        { x: -hw * 0.5, y: -t - hh * 0.28 },
+        { x: hw * 0.5, y: -t - hh * 0.28 },
+      ],
+      2,
+    );
+  } else if (variant === "plain") {
+    groove(
+      [
+        { x: -hw * 1.02, y: -t + hh * between(random, -0.3, 0.1) },
+        { x: -hw * 0.3, y: -t + hh * between(random, -0.1, 0.2) },
+        { x: hw * 0.35, y: -t + hh * between(random, 0, 0.3) },
+        { x: hw * 1.04, y: -t + hh * between(random, 0.1, 0.4) },
+      ],
+      1.2,
+    );
+  } else {
+    // Split in two: the gap runs across it, the far half dropped a little, showing the bed.
+    const gap = [
+      { x: -hw * 1.02, y: -t + hh * 0.05 },
+      { x: -hw * 0.2, y: -t + hh * 0.2 },
+      { x: hw * 0.3, y: -t - hh * 0.05 },
+      { x: hw * 1.04, y: -t + hh * 0.1 },
+    ];
+    put(
+      out,
+      fill(
+        polygonPath([...gap, ...gap.map((p) => ({ x: p.x, y: p.y + 2.2 })).reverse()]),
+        stone.seam,
+      ),
+    );
+    put(out, stroke(polylinePath(gap), SHARED.ink, INK_WIDTH * 0.8, INK_ALPHA));
+    put(
+      out,
+      stroke(
+        polylinePath(gap.map((p) => ({ x: p.x, y: p.y + 2.2 }))),
+        SHARED.ink,
+        INK_WIDTH * 0.6,
+        0.6,
+      ),
+      "detail",
+    );
+  }
+  // The cap in the lee corner, and a lichen speck or two on the lit side.
+  const lee = awayFromLight(light, 1);
+  const corner = { x: lee.dx * hw * 0.6, y: -t + lee.dy * hh * 0.65 };
+  put(
+    out,
+    fill(blobPath(corner, hw * 0.45, hh * 0.28, random, 6, 0.3), cap, capAlpha * 0.75),
+    "detail",
+  );
+  for (let k = 0; k < 2; k += 1) {
+    const at = {
+      x: -lee.dx * hw * between(random, 0.1, 0.6),
+      y: -t - lee.dy * hh * between(random, 0.1, 0.5),
+    };
+    put(
+      out,
+      fill(
+        ellipsePath(at.x, at.y, between(random, 1.2, 2.2), between(random, 0.9, 1.6)),
+        stone.highlight,
+        0.35,
+      ),
+      "fine",
+    );
+  }
+}
+
+export const graveSlabProp: Component<Biome> = defineComponent<Biome>({
+  id: "grave-slab",
+  category: "details",
+  material: null,
+  origin: ORIGIN,
+  dimensions: { width: GRAVE_HALF_W * 3, height: GRAVE_HALF_H * 2.6 },
+  variants: ["cross", "plain", "broken"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, biome, variant, random, light) => {
+    graveSlab(built.floor, variant, random, light, biome);
+  },
+});

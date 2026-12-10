@@ -126,7 +126,13 @@ describe("interpretMap on Frozen Crossing (#5037)", () => {
     const byEnv2 = new Set(
       scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
     );
-    expect([...byEnv2].sort()).toEqual(["floor-crack", "rock", "rubble-heap", "snowdrift"]);
+    expect([...byEnv2].sort()).toEqual([
+      "floor-crack",
+      "grave-slab",
+      "rock",
+      "rubble-heap",
+      "snowdrift",
+    ]);
     expect(scene.decor.some(({ drawnBy }) => drawnBy === "legacy")).toBe(true);
   });
 });
@@ -142,6 +148,7 @@ describe("interpretMap on Arena Long Hall (#5051)", () => {
       "cairn",
       "creeping-vines",
       "fern",
+      "grave-slab",
       "moss-patch",
       "moss-run",
       "puddle",
