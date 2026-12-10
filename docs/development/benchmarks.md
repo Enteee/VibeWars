@@ -418,6 +418,13 @@ walk at bake scale 1.25, compose 36 ms, first view 3.5 s, load frame
 2 s reveal cap, so under reduced motion the menu shows it before it is
 drawn and holds it once it is.
 
+moss-vale on CI (#5074, run 48572673575): still 1.69 (legacy 1.53 /
+1.53), follow 1.97 (legacy 1.96 / 1.87), peak 4.99 screens on the follow
+walk at bake scale 1.75, compose 122 ms, first view 3.2 s, load frame
+16.9 / 20.4 ms. Its still camera is 0.16 ms over legacy; with
+wardens-gallery it is the only map where env2 is slower standing still.
+The bench gate passes it.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
