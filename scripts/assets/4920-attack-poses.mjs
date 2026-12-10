@@ -56,6 +56,10 @@ const { MONK } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/monk.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/monk.ts")
   );
+const { NECROMANCER } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/necromancer.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/necromancer.ts")
+  );
 const { FRIEND_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (
     await import("../../apps/web/src/render/colour-wheel.ts")
@@ -67,7 +71,7 @@ const { values } = parseArgs({
     views: { type: "string", default: "h000,h090,h180" },
     out: { type: "string", default: "docs/art/character-2/poses" },
     name: { type: "string", default: "poses" },
-    /** Which definition to draw (#5035, #5050, #5066): `dervish`, `warrior`, `ranger` or `monk`. */
+    /** Which definition to draw (#5035, #5050, #5066): `dervish`, `warrior`, `ranger`, `monk` or `necromancer`. */
     character: { type: "string", default: "dervish" },
   },
 });
@@ -77,6 +81,7 @@ const CHARACTERS = {
   warrior: { definition: WARRIOR, views: RIG_VIEWS },
   ranger: { definition: RANGER, views: RIG_VIEWS },
   monk: { definition: MONK, views: RIG_VIEWS },
+  necromancer: { definition: NECROMANCER, views: RIG_VIEWS },
 };
 if (!Object.hasOwn(CHARACTERS, values.character)) {
   throw new Error(
