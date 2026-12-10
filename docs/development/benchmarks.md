@@ -365,7 +365,12 @@ speed cancels out. When the two legacy ratios differ by more than
 `MAX_CALIBRATION_SPREAD` (20 %), that axis is too noisy to judge. The map is
 then measured again in the same job, twice at most, and only while nothing
 fails and the job is under 14 minutes old (`REMEASURE_BUDGET_MS`); a map still
-noisy after that exits 75, rerun (#5022, #5072). The table's env2 row gives that spread, still and follow:
+noisy after that exits 75, rerun (#5022, #5072). A re-measure replaces env2's
+run but adds its two legacy runs to the ones before, and the base is the mean
+of the two legacy ratios closest to each other: a stray window no longer
+vetoes a pair that already agreed (#5097). The table's env2 row gives that
+closest spread, still and follow, with the number of legacy runs when there
+are more than two:
 
 - **p95 ratio**, still (over the calibration) and follow (over the flat
   baseline): at most legacy's plus a 15 % noise band;

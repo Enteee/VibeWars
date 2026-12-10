@@ -54,8 +54,8 @@
  *                      (`?renderer=env2`, #4932), then by legacy again
  *                      (#5022). A last table sets env2's p95 ratios, texture
  *                      bytes and load frames beside legacy's, and exit 1 when
- *                      one is over `ENV2_CEILINGS`, or 75 when the two legacy
- *                      runs disagree by more than `MAX_CALIBRATION_SPREAD`.
+ *                      one is over `ENV2_CEILINGS`, or 75 when no two legacy
+ *                      runs agree within `MAX_CALIBRATION_SPREAD` (#5097).
  *                      BENCH_RENDERER=legacy: each map once, by the legacy
  *                      renderer (`?renderer=legacy`), even one in
  *                      ENV2_MAPS (#4933). Default `player`: a map as
@@ -95,6 +95,7 @@ import { ENV2_MAPS } from "../../apps/web/src/render/environment/env2-maps.ts";
 
 import { BENCH_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
+  closestPair,
   env2Verdict,
   exitCode,
   flatBaseline,
@@ -839,7 +840,8 @@ async function crowd(page, query) {
 /**
  * The env2 table (#4932): each map `judgesEnv2`'s legacy, env2 and legacy
  * runs side by side, judged against `ENV2_CEILINGS` once the flat baseline
- * held still. env2's row gives the spread of the legacy pair around it (#5022).
+ * held still. env2's row gives the spread of the closest legacy pair around
+ * it (#5022), and the count of legacy windows when a re-measure added some (#5097).
  *
  * @param {(DrawnRow & { base: number })[]} still the still rows, each with its calibration's p50
  * @param {DrawnRow[]} walked the follow rows
@@ -900,21 +902,26 @@ function env2Report(still, walked, flat, print = true) {
         peak,
       };
     };
-    const before = run("legacy", 0);
     const env2 = run("env2", 0);
-    const after = run("legacy", 1);
-    /** @type {(a: number, b: number) => string} */
-    const spread = (a, b) => `${((Math.abs(a - b) / ((a + b) / 2)) * 100).toFixed(0)} %`;
+    // Every legacy window, a re-measure's after the first pair (#5097).
+    const legacy = still
+      .filter((row) => row.map === mapId && row.renderer === "legacy")
+      .map((_, nth) => run("legacy", nth))
+      .filter((drawn) => drawn !== undefined);
+    /** @type {(ratios: number[]) => string} */
+    const spread = (ratios) =>
+      `${(closestPair(ratios).spread * 100).toFixed(0)} %${ratios.length > 2 ? ` (${String(ratios.length)})` : ""}`;
+    const [first, ...rest] = legacy;
     for (const [renderer, drawn] of /** @type {const} */ ([
-      ["legacy", before],
+      ["legacy", first],
       ["env2", env2],
-      ["legacy", after],
+      ...rest.map((drawn) => /** @type {const} */ (["legacy", drawn])),
     ])) {
       if (drawn === undefined) continue;
       const cost = drawn.env2;
       const pair =
-        renderer === "env2" && before !== undefined && after !== undefined
-          ? `${spread(before.stillRatio, after.stillRatio)} / ${flat === undefined ? "-" : spread(before.followRatio, after.followRatio)}`
+        renderer === "env2" && legacy.length >= 2
+          ? `${spread(legacy.map((run) => run.stillRatio))} / ${flat === undefined ? "-" : spread(legacy.map((run) => run.followRatio))}`
           : "-";
       log(
         `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost?.firstViewMs?.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} |`,
@@ -927,7 +934,7 @@ function env2Report(still, walked, flat, print = true) {
     }
     if (env2 !== undefined && flat !== undefined) {
       const judged = env2Verdict({
-        legacy: [before, after],
+        legacy,
         env2,
         ceilings: ENV2_CEILINGS,
         screenBytes: SCREEN_BYTES,
@@ -1171,9 +1178,9 @@ try {
         flats.push(await followRow(FLAT_BASELINE));
       }
     }
-    // An env2 map whose legacy pair disagreed, and that nothing else fails, is
+    // An env2 map whose legacy windows disagreed, and that nothing else fails, is
     // measured again, its legacy, env2 and legacy runs and their walks, and judged
-    // on the last attempt: a rerun of the job by hand otherwise (#5072).
+    // on every legacy window so far: a rerun of the job by hand otherwise (#5072, #5097).
     const settledFlat =
       flats.length < 2
         ? undefined
@@ -1188,17 +1195,21 @@ try {
             const mine = rows.filter((row) => row.map === mapId);
             const walked = followed.filter((row) => row.map === mapId);
             if (attempt > 1) {
-              for (const [nth, renderer] of renderersOf(mapId).entries()) {
+              // Legacy's windows join the ones before, so a pair that already
+              // agreed is kept; env2's row is replaced, it is what is judged (#5097).
+              for (const renderer of renderersOf(mapId)) {
                 const fresh = await stillRow(mapId, renderer);
-                const at = mine[nth] === undefined ? -1 : rows.indexOf(mine[nth]);
-                if (at < 0) throw new Error(`${mapId}: no ${renderer} still row to replace`);
-                rows[at] = fresh;
+                const at = rows.indexOf(mine.find((row) => row.renderer === "env2") ?? fresh);
+                if (renderer === "legacy") rows.push(fresh);
+                else if (at < 0) throw new Error(`${mapId}: no env2 still row to replace`);
+                else rows[at] = fresh;
               }
-              for (const [nth, renderer] of renderersOf(mapId).entries()) {
+              for (const renderer of renderersOf(mapId)) {
                 const fresh = await followRow(mapId, renderer);
-                const at = walked[nth] === undefined ? -1 : followed.indexOf(walked[nth]);
-                if (at < 0) throw new Error(`${mapId}: no ${renderer} walk to replace`);
-                followed[at] = fresh;
+                const at = followed.indexOf(walked.find((row) => row.renderer === "env2") ?? fresh);
+                if (renderer === "legacy") followed.push(fresh);
+                else if (at < 0) throw new Error(`${mapId}: no env2 walk to replace`);
+                else followed[at] = fresh;
               }
             }
             const judged = env2Report(

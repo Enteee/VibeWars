@@ -4,6 +4,7 @@ import { CHARACTER_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
   EXIT_TOO_NOISY,
   characterVerdict,
+  closestPair,
   env2Verdict,
   exitCode,
   flatBaseline,
@@ -259,7 +260,7 @@ describe("characterVerdict (#4917)", () => {
   });
 });
 
-describe("env2Verdict (#4932, #5022)", () => {
+describe("env2Verdict (#4932, #5022, #5097)", () => {
   const SCREEN = 100;
   /** Textures at the ceiling, in bytes. */
   const CEILING = SCREEN * ENV2_CEILINGS.screens;
@@ -272,10 +273,10 @@ describe("env2Verdict (#4932, #5022)", () => {
     loadFrameMs: 0,
     loadFrameP95Ms: 0,
   };
-  /** @type {(env2: typeof legacy, before?: typeof legacy, after?: typeof legacy) => ReturnType<typeof env2Verdict>} */
-  const judge = (env2, before = legacy, after = legacy) =>
+  /** @type {(env2: typeof legacy, ...windows: (typeof legacy)[]) => ReturnType<typeof env2Verdict>} */
+  const judge = (env2, ...windows) =>
     env2Verdict({
-      legacy: [before, after],
+      legacy: windows.length === 0 ? [legacy, legacy] : windows,
       env2,
       ceilings: ENV2_CEILINGS,
       screenBytes: SCREEN,
@@ -340,18 +341,42 @@ describe("env2Verdict (#4932, #5022)", () => {
   });
 
   it("fails, not calls noisy, a legacy run that is missing", () => {
-    const verdict = env2Verdict({
-      legacy: [legacy, undefined],
-      env2: legacy,
-      ceilings: ENV2_CEILINGS,
-      screenBytes: SCREEN,
-      maxSpread: SPREAD,
-    });
-    expect(verdict).toEqual({
+    expect(judge(legacy, legacy)).toEqual({
       failures: [expect.stringContaining("legacy was not measured after env2")],
       noisy: [],
       stalls: [],
     });
+  });
+
+  it("bases env2 on the closest pair when a re-measure added windows", () => {
+    // Shard 3's arena-long-hall follow windows in #5097: 3.01 and 3.00 agree, 6.15 is the stray.
+    const windows = [3.01, 6.15, 3.0].map((followRatio) => ({ ...legacy, followRatio }));
+    // Base 3.005, limit 3.005 × 1.15 = 3.456.
+    expect(judge({ ...legacy, followRatio: 3.45 }, ...windows)).toEqual({
+      failures: [],
+      noisy: [],
+      stalls: [],
+    });
+    expect(judge({ ...legacy, followRatio: 3.46 }, ...windows)).toEqual({
+      failures: [expect.stringContaining("over legacy's 3.00 plus the noise band (3.46)")],
+      noisy: [],
+      stalls: [],
+    });
+  });
+
+  it("calls windows noisy when no two of them agree", () => {
+    const windows = [2, 3, 4.5].map((stillRatio) => ({ ...legacy, stillRatio }));
+    const verdict = judge(legacy, ...windows);
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.noisy).toEqual([
+      expect.stringContaining("2.00, 3.00, 4.50, closest spread 40 %"),
+    ]);
+  });
+
+  it("takes the earlier of two equally close pairs", () => {
+    // 2/3 and 6/9 are both 40 % apart of their mean.
+    expect(closestPair([2, 3, 6, 9])).toEqual({ first: 2, second: 3, spread: 0.4 });
+    expect(closestPair([6, 9, 2, 3])).toEqual({ first: 6, second: 9, spread: 0.4 });
   });
 
   it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
