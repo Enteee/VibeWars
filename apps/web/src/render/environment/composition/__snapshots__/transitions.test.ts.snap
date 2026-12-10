@@ -21,15 +21,15 @@ exports[`transitions on every map (#4993) > lays the same bands as before they w
   "hall-of-heroes-capture": "0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "hall-of-heroes-king": "0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "hall-of-heroes-relic": "0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-  "hollow-deep": "not on env2",
+  "hollow-deep": "0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "jungle-ruins": "230 2faf96796602663b4e5616fec582e2c39104ac6deb55e1590234ebcb50d1884e",
-  "moss-vale": "not on env2",
+  "moss-vale": "54 b4bc2b976eb26751fa65dceaa47c2f8fd8f2de1fa574e6ab40d8361e6c0cd3ed",
   "mosslit-cairns": "0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "sandstone-steps": "not on env2",
   "scarred-earth": "12 26bb471ca7709b7db666a477f5f82862e16309a42d06563f6c1e6f52d1053b0a",
   "shiverpeak-pass": "23 dfc21d3d96f29dc89e3863e031e347a24d31e9eb6048a99143c6121463d79d8c",
   "sunken-bastion": "not on env2",
-  "threefold-keep": "not on env2",
+  "threefold-keep": "0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
   "wardens-gallery": "0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
 }
 `;
