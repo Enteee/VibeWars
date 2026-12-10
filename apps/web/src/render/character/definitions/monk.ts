@@ -84,8 +84,8 @@ import type { Transform } from "../transform.js";
  * (#4919). `team` comes from the side: the sash.
  */
 export const MONK_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
-  cloth: "#dcd2b8",
-  lining: "#8a806a",
+  cloth: "#e4ddc9",
+  lining: "#8f877a",
   accent: "#b8893a",
   skin: "#b89a84",
   steel: "#c4ccd6",
@@ -207,7 +207,7 @@ function skirt(): GeometryShape[] {
   const low = HEM_Z + 0.1;
   return [
     shape("bell", robeBell(ROBE_CUT), cloth("cloth"), 0, "cylinder"),
-    shape("hem-band", robeBand(ROBE_CUT), cloth("accent"), 1, "cylinder"),
+    shape("hem-band", robeBand(ROBE_CUT), cloth("team"), 1, "cylinder"),
     shape(
       "fold-l",
       robeSliver(-0.16, waistY - 0.04, -0.28, low, 0.07, -0.02),
@@ -506,7 +506,7 @@ function focus(cx: number, deep: number): GeometryShape[] {
     shape(
       "stone",
       ellipsePath(cx, z + 0.02, 0.1 * deep, 0.11),
-      { material: "metal", tone: "bone" },
+      { material: "metal", tone: "magic" },
       1,
       "dome",
     ),
@@ -688,7 +688,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     slot: "off-hand",
     offhand: "focus",
     geometry: nearest(focus(HAND_X, 1), moved(focus(-0.16, 0.6), 0, NEAR_ARM), focus(HAND_X, 1)),
-    material: material({ material: "metal", tone: "bone" }),
+    material: material({ material: "metal", tone: "magic" }),
     anchor: "offhand-grip",
     depth: 1,
     layer: "weapon",
