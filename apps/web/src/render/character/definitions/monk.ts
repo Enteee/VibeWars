@@ -79,9 +79,10 @@ import type { Transform } from "../transform.js";
  * The Monk's own colours. `cloth` is the robe's pale undyed linen, a
  * little lighter than the legacy Monk's (`profession-outfits.ts`), the
  * lightest body on the roster but not white, so it does not wash out on
- * snow or under a light; `accent` is the hem's ochre band and the
- * beads' tassel, which a secondary profession's accent replaces
- * (#4919). `team` comes from the side: the sash.
+ * snow or under a light; `accent` is the beads' tassel and the gold
+ * collars on the wand and focus, which a secondary profession's accent
+ * replaces (#4919). `team` comes from the side: the sash and the hem's
+ * band, so the team reads from behind, where the sash does not show.
  */
 export const MONK_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
   cloth: "#e4ddc9",
