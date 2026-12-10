@@ -1,4 +1,5 @@
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
+import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
@@ -155,5 +156,32 @@ describe("interpretMap on Arena Long Hall (#5051)", () => {
 
   it("reads its ladder as a ladder", () => {
     expect(scene.stairs.some(({ look }) => look === "ladder")).toBe(true);
+  });
+});
+
+describe("interpretMap on Ember Pits (#5064)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(emberPits)));
+
+  it("draws its cinders, floor cracks, fallen masonry and rubble by env2, and its crypt dressing by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual(["cinders", "fallen-masonry", "floor-crack", "rubble-heap"]);
+    const byLegacy = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "legacy").map(({ kind }) => kind),
+    );
+    expect([...byLegacy].sort()).toEqual([
+      "ash-drift",
+      "bone-scatter",
+      "broken-sword",
+      "broken-urn",
+      "chain-pile",
+      "iron-grating",
+      "rune-circle",
+      "shield-plaque",
+      "skull",
+      "torch-bracket-unlit",
+      "wall-crack",
+    ]);
   });
 });
