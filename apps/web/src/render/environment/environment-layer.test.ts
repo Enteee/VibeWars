@@ -414,7 +414,7 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
-  it("after a jump, bakes a plane's tiles nearest the new view's centre first (#5060)", () => {
+  it("after a jump, bakes the tiles nearest the new view's centre first, the topmost plane first (#5060)", () => {
     const fake = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
     settle(layer, corner);
@@ -428,11 +428,13 @@ describe("environment layer", () => {
         (Math.floor(at.x / TILE) + 0.5) * TILE - centre.x,
         (Math.floor(at.y / TILE) + 0.5) * TILE - centre.y,
       );
-    const ground = [...fake.images]
-      .filter((one) => !before.has(one) && one.depth === renderOrder(GROUND_FLOOR))
-      .map(fromCentre);
-    expect(ground.length).toBeGreaterThan(4);
-    expect(ground).toEqual([...ground].sort((a, b) => a - b));
+    const baked = [...fake.images].filter(
+      (one) => !before.has(one) && !one.key.startsWith("env2-motion-"),
+    );
+    expect(new Set(baked.map(({ depth }) => depth)).size).toBeGreaterThan(1);
+    // Not plane by plane: a deck's tiles never wait for the ground under it (#5060).
+    const order = baked.map((one) => [fromCentre(one), -one.depth] as const);
+    expect(order).toEqual([...order].sort(([a, b], [c, d]) => a - c || b - d));
     layer.destroy();
   });
 

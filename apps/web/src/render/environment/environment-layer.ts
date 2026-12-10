@@ -351,8 +351,8 @@ export class EnvironmentLayer {
  * makes no strings or lists unless it bakes (#4932). Under each plane's
  * tiles its underlay, flat vector shapes, is shown while a tile of that
  * plane in view is not baked yet, so it shows its floor's colour (#5060);
- * the nearest the view's centre bake first. A baked view hides it: it
- * would overdraw the screen every frame for nothing.
+ * the nearest the view's centre bake first, topmost plane first. A baked
+ * view hides it: it would overdraw the screen every frame for nothing.
  */
 class TileLayer {
   private readonly planes: readonly PlaneIndex[];
@@ -482,7 +482,12 @@ class TileLayer {
     const right = view.right + VIEW_MARGIN;
     const bottom = view.bottom + VIEW_MARGIN;
     let pending = false;
-    /** The tiles in view not baked yet: by plane, then the nearest the view's centre first. */
+    /**
+     * The tiles in view not baked yet: the nearest the view's centre first,
+     * and at one tile the topmost plane first, as it hides those under it.
+     * A bake can take a frame, so a jump fills from where the player looks
+     * out, never plane by plane under a deck still flat (#5060).
+     */
     const missing: {
       index: PlaneIndex;
       place: number;
@@ -519,7 +524,7 @@ class TileLayer {
         }
       }
     }
-    missing.sort((a, b) => a.place - b.place || a.far - b.far);
+    missing.sort((a, b) => a.far - b.far || b.index.depth - a.index.depth);
     const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
     // Before the bake, so the tiles left behind never add to a new view's peak.
     this.dropUnseen(screen);
