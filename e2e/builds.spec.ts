@@ -198,9 +198,31 @@ test("the problems chip says what is wrong in a sentence and shows where (#566)"
   await expect(save).toHaveAttribute("title", "Give the character a name.");
 
   await chip.click();
+  // The flag lasts 1.6 s, less than a loaded runner may take to poll it
+  // after the focus (#5079): record that it was set, from before the click.
+  await name.evaluate((node) => {
+    const record = { flagged: false };
+    const observer = new MutationObserver(() => {
+      if (node.classList.contains("is-flagged")) {
+        record.flagged = true;
+        observer.disconnect();
+      }
+    });
+    observer.observe(node, { attributes: true, attributeFilter: ["class"] });
+    Object.assign(window, { flagRecord: record });
+  });
   await page.getByRole("button", { name: "Give the character a name." }).click();
   await expect(name).toBeFocused();
-  await expect(name).toHaveClass(/is-flagged/);
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          (window as unknown as { flagRecord: { readonly flagged: boolean } }).flagRecord.flagged,
+      ),
+    )
+    .toBe(true);
+  // ... and that it clears again.
+  await expect(name).not.toHaveClass(/is-flagged/);
 
   // Unspent points and empty slots are hints: they never block the save.
   await name.fill("Ready");
