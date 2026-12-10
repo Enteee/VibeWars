@@ -771,17 +771,19 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
    * few and dull.
    */
   "river-ice": snow(BIOME_TONES.snow.ground, {
+    // Floes (#5052): plates dealt in four close grey-teals, parted by dark
+    // blue-grey joints; half carry a hairline crack, a third a frost bloom.
     pattern: "plates",
-    secondary: [BIOME_TONES.snow.ground, 0x86929a, SLUSH.dark, 0x74818a],
+    secondary: [BIOME_TONES.snow.ground, 0x84929a, 0x76858c, 0x7f8d95],
     highlight: 0x86929a,
-    shadow: 0x5a666c,
-    seam: SLUSH.halo,
+    shadow: 0x66737a,
+    seam: 0x55626b,
     face: 0x4a5560,
-    roughness: 0.04,
-    edge: { lit: 0.14, shade: 0.12, width: 0.9, lip: "front" },
-    wear: { cracks: 0.6, chips: 0.1, moss: 0, warm: 0, specks: 0.2 },
+    roughness: 0.035,
+    edge: { lit: 0.12, shade: 0.1, width: 0.9, lip: "front" },
+    wear: { cracks: 0.5, chips: 0, moss: 0, warm: 0, specks: 0.35 },
     detailScale: 1.6,
-    lighting: { sheen: 0.25, rise: 1 },
+    lighting: { sheen: 0.2, rise: 1 },
   }),
   /** Thaw slush: meltwater over dirty snow, grey-blue with a pale wet sheen and a little grit (SLUSH). */
   slush: snow(BIOME_TONES.snow.earth, {

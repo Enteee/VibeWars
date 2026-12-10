@@ -5,13 +5,13 @@ import {
   boxOfPoints,
   distanceToOutline,
   insidePolygon,
-  seededRandom,
   signedArea,
   type Path,
   type Point,
 } from "../../vector/path.js";
 import { envLight } from "../lighting/light.js";
-import { pitRim, platesOver } from "./ground.js";
+import { pitRim, platesOver, type Plate } from "./ground.js";
+import { CELL_REACH } from "../composition/compose.js";
 
 /** The rings a path's moves start, as point lists. */
 function rings(path: Path): Point[][] {
@@ -72,25 +72,43 @@ describe("pitRim", () => {
 
 describe("platesOver (#5052)", () => {
   const box = { left: 0, top: 0, right: 400, bottom: 300 };
-  const plates = platesOver(box, seededRandom("plates"), 1);
+  const plates = platesOver(box, 7, 1);
+  const corners = (points: readonly Point[]): Point[] =>
+    [
+      { x: box.left, y: box.top },
+      { x: box.right, y: box.top },
+      { x: box.right, y: box.bottom },
+      { x: box.left, y: box.bottom },
+    ].filter(() => points.length > 0);
 
-  it("fills its box, with no gap wider than a joint", () => {
+  it("fills its box, with no gap wider than a joint and its corner", () => {
+    // The plates round the box lay the edge; the box's own sites lay the rest.
+    const around = platesOver(
+      {
+        left: box.left - 100,
+        top: box.top - 100,
+        right: box.right + 100,
+        bottom: box.bottom + 100,
+      },
+      7,
+      1,
+    );
     for (let y = 2; y < box.bottom; y += 7) {
       for (let x = 3; x < box.right; x += 7) {
         const at = { x, y };
         const near = Math.min(
-          ...plates.map(({ points }) =>
+          ...around.map(({ points }) =>
             insidePolygon(at, points) ? 0 : distanceToOutline(at, points),
           ),
         );
-        expect(near, `${String(x)},${String(y)}`).toBeLessThanOrEqual(1.4);
+        expect(near, `${String(x)},${String(y)}`).toBeLessThanOrEqual(1.75);
       }
     }
   });
 
-  it("is the same plates for the same seed", () => {
-    expect(platesOver(box, seededRandom("plates"), 1)).toEqual(plates);
-    expect(platesOver(box, seededRandom("other"), 1)).not.toEqual(plates);
+  it("is the same plates for the same salt", () => {
+    expect(platesOver(box, 7, 1)).toEqual(plates);
+    expect(platesOver(box, 8, 1)).not.toEqual(plates);
   });
 
   it("lays its plates in no rows: no two share both a top and a bottom", () => {
@@ -103,17 +121,28 @@ describe("platesOver (#5052)", () => {
 
   it("is of uneven size", () => {
     const areas = plates
-      .filter(({ points }) =>
-        points.every((p) =>
-          insidePolygon(p, [
-            { x: box.left, y: box.top },
-            { x: box.right, y: box.top },
-            { x: box.right, y: box.bottom },
-            { x: box.left, y: box.bottom },
-          ]),
-        ),
-      )
+      .filter(({ points }) => points.every((p) => insidePolygon(p, corners(points))))
       .map(({ points }) => Math.abs(signedArea(points)));
     expect(Math.max(...areas) / Math.min(...areas)).toBeGreaterThan(2);
+  });
+
+  it("lays each plate once: two cells side by side lay the plates of both together", () => {
+    const left = platesOver({ left: 0, top: 0, right: 160, bottom: 160 }, 7, 1);
+    const right = platesOver({ left: 160, top: 0, right: 320, bottom: 160 }, 7, 1);
+    const both = platesOver({ left: 0, top: 0, right: 320, bottom: 160 }, 7, 1);
+    const bySite = (a: Plate, b: Plate): number => a.site.x - b.site.x || a.site.y - b.site.y;
+    expect([...left, ...right].sort(bySite)).toEqual([...both].sort(bySite));
+    expect(left.length).toBeGreaterThan(4);
+    expect(right.length).toBeGreaterThan(4);
+  });
+
+  it("reaches no further from a plate's site than a tile bakes cells (CELL_REACH)", () => {
+    for (let salt = 0; salt < 40; salt += 1) {
+      for (const { site, points } of platesOver(box, salt, 1)) {
+        for (const p of points) {
+          expect(Math.hypot(p.x - site.x, p.y - site.y)).toBeLessThan(CELL_REACH);
+        }
+      }
+    }
   });
 });

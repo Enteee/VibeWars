@@ -32,7 +32,7 @@ import {
   type Moving,
 } from "../components/component.js";
 import { stairs } from "../components/elevation.js";
-import { groundPatches, pitRim } from "../components/ground.js";
+import { groundPatches, pitRim, plateCell } from "../components/ground.js";
 import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS } from "../materials/library.js";
 import { DECOR_COMPONENTS } from "../components/nature.js";
@@ -148,12 +148,14 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     throw new Error(`env2: map ${scene.mapId} has no ground`);
   }
   const groundMaterial = MATERIALS[groundFloor.material];
+  // Plates lie on their bed (#5052): the joints between them are the base showing through.
+  const groundBed = groundMaterial.pattern === "plates" ? groundMaterial.seam : groundMaterial.base;
   const base: Placed[] = [];
   put(
     base,
     fill(
       joinPaths([polygonPath(groundFloor.outline), ...groundFloor.holes.map(polygonPath)]),
-      groundMaterial.base,
+      groundBed,
       1,
       "evenodd",
     ),
@@ -301,18 +303,19 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
   const coverWeight = weightOf(scene, bands);
   const scatter = scattering(siteOf(scene, bands), coverWeight, density);
   yield;
+  const plateSalt = Math.floor(composeRandom(scene, "plates")() * 0x7fffffff);
   const dealing = function* (cx: number, cy: number): Generator<void, CellArt> {
     const random = composeRandom(scene, `cell:${String(cx)}:${String(cy)}`);
     const box = { left: cx * CELL, top: cy * CELL, size: CELL };
     const centre = { x: box.left + CELL / 2, y: box.top + CELL / 2 };
     const patches: Placed[] = [];
     if (insidePolygon(centre, scene.outline) || distanceToOutline(centre, scene.outline) < CELL) {
-      groundPatches(
-        patches,
-        { left: box.left, top: box.top, right: box.left + CELL, bottom: box.top + CELL },
-        groundMaterial,
-        random,
-      );
+      const over = { left: box.left, top: box.top, right: box.left + CELL, bottom: box.top + CELL };
+      if (groundMaterial.pattern === "plates") {
+        plateCell(patches, over, groundFloor, groundMaterial, random, plateSalt, scene.light);
+      } else {
+        groundPatches(patches, over, groundMaterial, random);
+      }
     }
     yield;
     const { passes, moving: swaying } = yield* scatteringCell(scatter, cx, cy);

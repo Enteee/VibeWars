@@ -35,7 +35,7 @@ import { MATERIALS, SHARED, type MaterialId } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
 import { isHardEdge, type TransitionRule } from "../materials/transitions.js";
-import type { EnvLight } from "../lighting/light.js";
+import { awayFromLight, type EnvLight } from "../lighting/light.js";
 
 /** `material` laid inside `outline`; `missing` takes a slab or two out of a slab floor. */
 export function surface(
@@ -278,21 +278,30 @@ function transitionEdge(
         );
       }
       break;
-    case "drift":
+    case "drift": {
       // Snow heaped against the edge, deepest on it, in the band's own
-      // snow: never brighter than the snow it drifted from.
+      // snow: never brighter than the snow it drifted from. Its lee is a
+      // shade darker (#5052), so the drift sits on the ice, not in it.
+      const lee = awayFromLight(light, 1.8);
       for (let k = 0; k < across.length; k += 2) {
         const w = widthAt(k);
+        if (w < 2) {
+          continue;
+        }
+        const centre = out_(k, between(random, 0, 0.3));
+        const [rx, ry] = [w * between(random, 0.5, 0.7), w * between(random, 0.3, 0.42)];
         put(
           inner,
           fill(
-            blobPath(out_(k, between(random, 0, 0.35)), w * 0.55, w * 0.35, random, 9, 0.35),
-            tone,
-            0.8,
+            blobPath({ x: centre.x + lee.dx, y: centre.y + lee.dy }, rx, ry, random, 9, 0.35),
+            darker(tone, 0.12),
+            0.55,
           ),
         );
+        put(inner, fill(blobPath(centre, rx, ry, random, 9, 0.35), tone, 0.9));
       }
       break;
+    }
     case "crack":
       // Cracks running out of the edge into the crust, the heat in them.
       for (let i = many(3); i > 0; i -= 1) {
