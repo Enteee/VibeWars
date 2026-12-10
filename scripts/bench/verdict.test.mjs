@@ -7,6 +7,8 @@ import {
   env2Verdict,
   exitCode,
   flatBaseline,
+  judgeWithRemeasures,
+  mapFailures,
   settled,
   shardOf,
   verdict,
@@ -365,5 +367,79 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(judge({ ...legacy, followRatio: Number.NaN }).failures).toEqual([
       expect.stringContaining("follow p95"),
     ]);
+  });
+});
+
+describe("judgeWithRemeasures", () => {
+  /** @type {(results: { failures: string[], noisy: string[] }[]) => { judge: (attempt: number) => Promise<{ failures: string[], noisy: string[] }>, attempts: number[] }} */
+  const sequence = (results) => {
+    /** @type {number[]} */
+    const attempts = [];
+    return {
+      attempts,
+      judge: (attempt) => {
+        attempts.push(attempt);
+        return Promise.resolve(results[attempt - 1] ?? { failures: [], noisy: ["x"] });
+      },
+    };
+  };
+  const noisy = { failures: [], noisy: ["x"] };
+  const clean = { failures: [], noisy: [] };
+
+  it("passes once a noisy attempt is followed by a clean one", async () => {
+    const { judge, attempts } = sequence([noisy, noisy, clean]);
+    expect(await judgeWithRemeasures(judge, 2)).toEqual(clean);
+    expect(attempts).toEqual([1, 2, 3]);
+  });
+
+  it("stays noisy when the noise persists after the re-measures", async () => {
+    const { judge, attempts } = sequence([noisy, noisy, noisy, clean]);
+    expect(await judgeWithRemeasures(judge, 2)).toEqual(noisy);
+    expect(attempts).toEqual([1, 2, 3]);
+  });
+
+  it("never retries a failure, noisy or not", async () => {
+    const failing = { failures: ["over"], noisy: ["x"] };
+    const { judge, attempts } = sequence([failing, clean]);
+    expect(await judgeWithRemeasures(judge, 2)).toEqual(failing);
+    expect(attempts).toEqual([1]);
+  });
+});
+
+describe("mapFailures", () => {
+  const base = { maxRatio: 3, maxFollowRatio: 3, maxSpread: 0.2, flatP50: 10 };
+  const still = [{ mapId: "m", p50: 100, before: 100, after: 100 }];
+
+  it("is empty for a map inside both ratios", () => {
+    expect(mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 20 }] })).toEqual([]);
+  });
+
+  it("carries the still ratio's failure, so a re-measure cannot re-roll it", () => {
+    const slow = [{ mapId: "m", p50: 400, before: 100, after: 100 }];
+    expect(mapFailures({ ...base, maps: slow, followed: [] })).toHaveLength(1);
+  });
+
+  it("carries the follow ratio's failure", () => {
+    expect(mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 40 }] })).toHaveLength(
+      1,
+    );
+  });
+});
+
+describe("judgeWithRemeasures budget", () => {
+  it("stops retrying once mayRetry says no", async () => {
+    /** @type {number[]} */
+    const attempts = [];
+    const noisy = { failures: [], noisy: ["x"] };
+    const judged = await judgeWithRemeasures(
+      (attempt) => {
+        attempts.push(attempt);
+        return Promise.resolve(noisy);
+      },
+      2,
+      () => false,
+    );
+    expect(judged).toEqual(noisy);
+    expect(attempts).toEqual([1]);
   });
 });
