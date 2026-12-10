@@ -66,6 +66,7 @@ const { forceRenderer, rendererOf } = await import("./environment/env2-maps.js")
 const { ARENA_MAPS, mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
+const { splitZones } = await import("./cover-pieces.js");
 
 describe("ArenaScene preload (#1671)", () => {
   it("queues the icon sheet and its map, and nothing else, whatever the catalog", () => {
@@ -909,7 +910,7 @@ describe("ArenaScene zones before their materials (#4311)", () => {
     return { calls, graphics };
   };
 
-  it("fills every zone flat in its own colour while it has no baked ground", () => {
+  it("fills every zone flat in its own colour while it has no baked ground, in pieces when split by a tunnel (#5068)", () => {
     const { structure } = mapStructure("ember-pits");
     expect(structure.zones.length).toBeGreaterThan(0);
     const { calls, graphics } = recording();
@@ -926,9 +927,19 @@ describe("ArenaScene zones before their materials (#4311)", () => {
 
     scene.drawZones();
     const fills = calls.filter((call) => call.name === "fillStyle").map((call) => call.args[0]);
-    for (const zone of structure.zones) {
+    const split = splitZones(structure);
+    expect(split.some((pieces) => pieces.length > 1)).toBe(true);
+    for (const [index, zone] of structure.zones.entries()) {
       expect(fills).toContain(ZONE_LOOK[zone.kind].fill);
-      expect(filled).toContain(zone.area);
+      const pieces = split[index] ?? [];
+      if (pieces.length <= 1) {
+        expect(filled).toContain(zone.area);
+      }
+      for (const { outline } of pieces.length <= 1
+        ? []
+        : pieces.filter(({ outline }) => outline.length >= 3)) {
+        expect(filled).toContainEqual({ kind: "polygon", points: outline });
+      }
     }
   });
 });
