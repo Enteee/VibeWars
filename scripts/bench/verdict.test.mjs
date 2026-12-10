@@ -440,7 +440,13 @@ describe("judgeWithRemeasures stalls (#5084)", () => {
   it("fails a stall that repeats, as a failure and not as noise", async () => {
     const { judged, attempts } = await run([stall, stall, stall]);
     expect(judged).toEqual({ failures: ["slow"], noisy: [] });
-    expect(attempts).toEqual([1, 2, 3]);
+    expect(attempts).toEqual([1, 2]);
+  });
+
+  it("fails a second stall at once, even when a clean attempt would follow", async () => {
+    const { judged, attempts } = await run([stall, stall, clean]);
+    expect(judged).toEqual({ failures: ["slow"], noisy: [] });
+    expect(attempts).toEqual([1, 2]);
   });
 
   it("never retries a failure beside a stall", async () => {

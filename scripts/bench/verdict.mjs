@@ -145,7 +145,8 @@ export function mapFailures({
  * Judges a map and, while the judgement is `noisy` or has `stalls` (one load
  * frame over its ceiling) and nothing `failures`, judges it again, up to
  * `remeasures` more times, and returns the last judgement, its stalls now
- * failures: a stall that repeats is a regression (#5084). `judge` measures
+ * failures: a stall that repeats is a regression, so a second stall fails at
+ * once, even with re-measures left (#5084). `judge` measures
  * first when its attempt is past the first.
  * A failure is never retried: a regression fails on the first attempt (#5072).
  *
@@ -156,9 +157,13 @@ export function mapFailures({
  */
 export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => true) {
   let judged = await judge(1);
+  let stalledBefore = false;
   for (let attempt = 2; attempt <= remeasures + 1; attempt++) {
-    const settled = judged.noisy.length === 0 && (judged.stalls ?? []).length === 0;
-    if (settled || judged.failures.length > 0 || !mayRetry()) break;
+    const stalled = (judged.stalls ?? []).length > 0;
+    const settled = judged.noisy.length === 0 && !stalled;
+    // One clean re-measure clears a lone stall; a second stall never does.
+    if (settled || judged.failures.length > 0 || !mayRetry() || (stalledBefore && stalled)) break;
+    stalledBefore ||= stalled;
     judged = await judge(attempt);
   }
   return { failures: [...judged.failures, ...(judged.stalls ?? [])], noisy: judged.noisy };

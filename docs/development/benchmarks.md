@@ -382,7 +382,7 @@ noisy after that exits 75, rerun (#5022, #5072). The table's env2 row gives that
   whatever its size, and the same compose step took 8 ms in one run and
   36 ms in the next. So the worst frame is only a backstop against a real
   stall, at twice the worst seen. A map over it is measured again (as for
-  noise, up to twice) and fails only if the stall repeats: a real one
+  noise) and fails if the stall repeats, with no third try: a real one
   comes from the work, a runner hiccup does not (#5084).
 
 env2 is measured once its first view is drawn, so the loading frames are
