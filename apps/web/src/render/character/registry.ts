@@ -2,6 +2,7 @@ import type { ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { RANGER } from "./definitions/ranger.js";
 import { WARRIOR } from "./definitions/warrior.js";
 
 /**
@@ -16,6 +17,7 @@ export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition
 export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
   ["dervish", DERVISH],
   ["warrior", WARRIOR],
+  ["ranger", RANGER],
 ]);
 
 /** What a body holds, and the profession its look follows. */

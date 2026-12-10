@@ -48,6 +48,10 @@ const { WARRIOR } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/warrior.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/warrior.ts")
   );
+const { RANGER } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/ranger.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/ranger.ts")
+  );
 const { FRIEND_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (
     await import("../../apps/web/src/render/colour-wheel.ts")
@@ -59,7 +63,7 @@ const { values } = parseArgs({
     views: { type: "string", default: "h000,h090,h180" },
     out: { type: "string", default: "docs/art/character-2/poses" },
     name: { type: "string", default: "poses" },
-    /** Which definition to draw (#5035): `dervish` or `warrior`. */
+    /** Which definition to draw (#5035, #5050): `dervish`, `warrior` or `ranger`. */
     character: { type: "string", default: "dervish" },
   },
 });
@@ -67,6 +71,7 @@ const { values } = parseArgs({
 const CHARACTERS = {
   dervish: { definition: DERVISH, views: RIG_VIEWS },
   warrior: { definition: WARRIOR, views: RIG_VIEWS },
+  ranger: { definition: RANGER, views: RIG_VIEWS },
 };
 if (!Object.hasOwn(CHARACTERS, values.character)) {
   throw new Error(
