@@ -167,7 +167,9 @@ export function face(
     }),
   ];
   const [w] = [box.right - box.left];
-  for (let i = 0; i < w / 14; i += 1) {
+  // Moss only on a stone whose wear takes it: basalt stays bare (#5064).
+  const mossy = material.wear.moss > 0 ? w / 14 : 0;
+  for (let i = 0; i < mossy; i += 1) {
     const at = { x: box.left + random() * w, y: footY - 2 - random() * 5 };
     put(
       inner,

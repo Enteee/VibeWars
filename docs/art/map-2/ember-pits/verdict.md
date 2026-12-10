@@ -77,14 +77,14 @@ ground, `basalt-wall` walls, `basalt-deck` decks, `charred-plank` and
 `basalt-crust` where the caldera is paved. The first env2 shot of the
 map put a hot plate under the fight: wide warm seams between pale
 plates, a sheen on them and a lit rim on every plate, far brighter and
-busier than today's near-black crust. Two of the shared materials
+busier than today's near-black crust. Three of the shared materials
 changed, in `materials/library.ts`; the other two volcanic maps that
 will stand on them inherit the change.
 
 - **`lava-crust`** keeps its plates (`slabs` over the voronoi floor),
   but their shades sit closer to the base (`0x2e2522`, `0x27201d`,
   `0x322826` beside `#2b2421`), the highlight comes down from `#4a3f3a`
-  to `#3e3430`, the seam from `#5a2c1c` to a darker `#4e2a1c`, the
+  to `#342b28`, the seam from `#5a2c1c` to a darker `#4e2a1c`, the
   plates' lit edge from 0.14 to 0.08, the sheen from 0.25 to 0.12, and
   the crack and speck wear thins. The heat is in the seams, which is
   where the card wants it; the plates under a fight are dark and
@@ -95,8 +95,12 @@ will stand on them inherit the change.
   stone a third of the way toward the biome's rock, still lighter than
   the floor, so a deck reads raised, but no longer the thing the eye
   lands on in `combat-compare-wide`.
-- **`cinder-earth`**, `basalt-wall` and `basalt-crust` are unchanged.
-  The #5037 spread test covers `lava-crust` and `cinder-earth`.
+- **`cinder-earth`** kept `dirt()`'s default highlight and patches, which
+  spread 1.42 over its base; it now names its own (`#523b2c`, `#50392a`),
+  at 1.12. `basalt-wall` and `basalt-crust` are unchanged.
+- `materials.test.ts` holds both the crust and the ash tracks within
+  Jungle Ruins' light spread (1.13), as #5037 and #5051 did for theirs,
+  and asserts the crack row below.
 
 **The crack row.** `materials/transitions.ts` gets its first volcanic
 row: `lava-crust` meeting `cinder-earth`, edge `crack`, width 40. Where
