@@ -56,8 +56,27 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
+  it("bakes the Monk's signature wand and focus into its figure (#5066)", () => {
+    expect(weaponDrawing(holding("monk", "wand", "focus"), CHARACTER_DEFINITIONS)).toBe("figure");
+  });
+
+  it("draws any Monk loadout but wand and focus as a mark, never half baked (#5066)", () => {
+    for (const [weaponId, offhandId] of [
+      ["wand", undefined],
+      ["wand", "shield"],
+      ["staff", undefined],
+      ["sword", "focus"],
+      [undefined, "focus"],
+    ] as const) {
+      expect(
+        weaponDrawing(holding("monk", weaponId, offhandId), CHARACTER_DEFINITIONS),
+        `${String(weaponId)}+${String(offhandId)}`,
+      ).toBe("mark");
+    }
+  });
+
   it("draws a legacy look's weapon as a mark: unregistered, or no profession", () => {
-    expect(weaponDrawing(holding("monk", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
+    expect(weaponDrawing(holding("mesmer", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
     expect(weaponDrawing(holding("dervish", "scythe"), new Map())).toBe("mark");
     expect(weaponDrawing(holding(undefined, "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
   });
@@ -76,10 +95,11 @@ describe("weaponDrawing (#4920)", () => {
 });
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
-  it("draws the Dervish, the Warrior and the Ranger live, by their definitions (#5050)", () => {
+  it("draws the Dervish, the Warrior, the Ranger and the Monk live, by their definitions (#5066)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
     expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
+    expect(CHARACTER_DEFINITIONS.get("monk")?.id).toBe("monk");
   });
 });
 

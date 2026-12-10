@@ -362,8 +362,10 @@ the 2nd-slowest frame, so one stray frame flipped the spread gate; at about
 120 it is the 6th (#5042). `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
 against the mean of the two legacy runs of the same map, so the runner's
 speed cancels out. When the two legacy ratios differ by more than
-`MAX_CALIBRATION_SPREAD` (20 %), that axis is too noisy to judge: exit 75,
-rerun (#5022). The table's env2 row gives that spread, still and follow:
+`MAX_CALIBRATION_SPREAD` (20 %), that axis is too noisy to judge. The map is
+then measured again in the same job, twice at most, and only while nothing
+fails and the job is under 14 minutes old (`REMEASURE_BUDGET_MS`); a map still
+noisy after that exits 75, rerun (#5022, #5072). The table's env2 row gives that spread, still and follow:
 
 - **p95 ratio**, still (over the calibration) and follow (over the flat
   baseline): at most legacy's plus a 15 % noise band;

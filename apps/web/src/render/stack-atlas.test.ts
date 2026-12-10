@@ -22,6 +22,7 @@ import { presetEmblem } from "./cape-shape.js";
 import type { VectorContext } from "./character/vector-render.js";
 import { unarmedCharacter } from "./character/atlas.js";
 import { DERVISH } from "./character/definitions/dervish.js";
+import { MONK } from "./character/definitions/monk.js";
 import { RANGER } from "./character/definitions/ranger.js";
 import { WARRIOR } from "./character/definitions/warrior.js";
 import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
@@ -270,13 +271,13 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   });
 
   it("makes a look of a primary and of a secondary, each its own frames (#4175)", () => {
-    const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
-    const healer: BodyStackLook = { ...monk, secondary: "ranger" };
+    const mesmer: BodyStackLook = { ...FRIEND, primary: "mesmer" };
+    const duelist: BodyStackLook = { ...mesmer, secondary: "ranger" };
     const { atlas: made } = atlas();
-    made.bake([FRIEND, monk, healer]);
+    made.bake([FRIEND, mesmer, duelist]);
     expect(made.bakedFigures).toBe(3 * LOOK);
-    expect(new Set([FRIEND, monk, healer].map(stackLookKey)).size).toBe(3);
-    const names = [FRIEND, monk, healer].map((look) => made.frame(look, 4, "stand")?.name);
+    expect(new Set([FRIEND, mesmer, duelist].map(stackLookKey)).size).toBe(3);
+    const names = [FRIEND, mesmer, duelist].map((look) => made.frame(look, 4, "stand")?.name);
     expect(new Set(names).size).toBe(3);
     expect(names).not.toContain(undefined);
   });
@@ -1034,6 +1035,29 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("ranger");
   });
 
+  it("bakes the Monk's every frame and its cape row, its wand's cast with them (#5066)", () => {
+    const monk: BodyStackLook = { ...FRIEND, primary: "monk", armed: true };
+    const { atlas: made, surfaces } = live();
+    made.bake([monk]);
+    const key = stackLookKey(monk);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(monk, bucket, "stand")).toMatchObject(MONK.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Monk: its definition draws it (#5066)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("monk");
+  });
+
   it("frames no swing for a look whose weapon is drawn apart (#4920)", () => {
     const { atlas: made } = live();
     const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
@@ -1092,13 +1116,13 @@ describe("StackAtlas through a character definition (#4918)", () => {
 
   it("bakes a profession without a definition through the stacker's slices", () => {
     const { atlas: made } = live();
-    const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
-    made.bake([monk]);
-    expect(made.frame(monk, 4, "stand")).toMatchObject({
+    const mesmer: BodyStackLook = { ...FRIEND, primary: "mesmer" };
+    made.bake([mesmer]);
+    expect(made.frame(mesmer, 4, "stand")).toMatchObject({
       width: STACK_FRAME_WIDTH,
       height: STACK_FRAME_HEIGHT,
     });
-    expect(made.capeFrame(monk, 4, "hang")).toBeUndefined();
+    expect(made.capeFrame(mesmer, 4, "hang")).toBeUndefined();
   });
 
   it("wraps a wider frame's row onto a second line, within the texture limit", () => {
