@@ -24,7 +24,7 @@ export type ShoulderKind = "pauldrons" | "collar" | "mantle" | "spikes" | "none"
  */
 export type HeadKind = "helm" | "hood" | "cowl" | "hat" | "headdress" | "circlet" | "bare";
 /** On the back, behind the torso: a quiver, two crossed blades, or a bundle of spears. */
-export type BackKind = "quiver" | "blades" | "spears";
+export type BackKind = "blades" | "spears";
 
 /**
  * An outfit: a kind per slot, and its `cloth`, the second fabric, a dark
@@ -60,19 +60,11 @@ export const WARRIOR_OUTFIT: Outfit = {
 };
 
 /**
- * Each primary's outfit. A primary without one, the Dervish (#4919) and
- * the Warrior (#5035), is drawn by its character definition
+ * Each primary's outfit. A primary without one, the Dervish (#4919), the
+ * Warrior (#5035) and the Ranger (#5050), is drawn by its character definition
  * (`character/registry.ts`), never by the stacker's slices.
  */
 export const PROFESSION_OUTFITS: Readonly<Partial<Record<ProfessionId, Outfit>>> = {
-  ranger: {
-    torso: "coat",
-    legs: "trousers",
-    shoulders: "none",
-    head: "hood",
-    back: "quiver",
-    cloth: 0x4c5a3a,
-  },
   monk: {
     torso: "robe",
     legs: "robe",

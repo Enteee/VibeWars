@@ -996,11 +996,9 @@ describe("profession outfits (#4175)", () => {
     expect(tones.accent).toBe(accent?.tone);
   });
 
-  it("hoods the ranger with a quiver on its back, bares the monk's head, crowns the elementalist", () => {
-    const tones = (primary: "monk" | "elementalist" | "ranger"): StackTone[] =>
+  it("bares the monk's head, crowns the elementalist", () => {
+    const tones = (primary: "monk" | "elementalist"): StackTone[] =>
       standing(outfitOf(primary)).map((slice) => slice.tone);
-    expect(tones("ranger")).toContain("leather");
-    expect(tones("ranger")).not.toContain("visor");
     expect(tones("monk")).toContain("hair");
     expect(tones("monk")).not.toContain("metal");
     expect(tones("elementalist")).toContain("gold");

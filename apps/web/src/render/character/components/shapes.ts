@@ -152,3 +152,23 @@ export function cuff(cx: number, top: number, bottom: number, r: number): PathCo
     CLOSE,
   );
 }
+
+/**
+ * A rectangle lying on the front of a round body of radius `r`, `x0`..`x1`
+ * across, `z0`..`z1` up: its top and bottom edges bend with the surface,
+ * so a wide one dips at the front as the camera sees it.
+ */
+export function onPlate(x0: number, x1: number, z0: number, z1: number, r: number): PathCommand[] {
+  const steps = 6;
+  const p = path();
+  for (let i = 0; i <= steps; i += 1) {
+    const at = onFront(x0 + ((x1 - x0) * i) / steps, z1, r);
+    if (i === 0) p.move(at.x, at.y);
+    else p.line(at.x, at.y);
+  }
+  for (let i = steps; i >= 0; i -= 1) {
+    const at = onFront(x0 + ((x1 - x0) * i) / steps, z0, r);
+    p.line(at.x, at.y);
+  }
+  return p.close().done();
+}

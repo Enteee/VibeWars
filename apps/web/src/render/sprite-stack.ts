@@ -354,16 +354,8 @@ function torsoShape(kind: TorsoKind): {
 
 /** What is on the back at torso slice `i`, `x` behind its centre. */
 function backSlices(figure: Figure, kind: BackKind | undefined, i: number, x: number): void {
-  const { push } = figure;
   switch (kind) {
     case undefined:
-      return;
-    case "quiver":
-      push([ellipse(x, 0.24, 0.1, 0.1, 8)], "leather", 0.5 + 0.08 * i, true);
-      if (i === 6) {
-        // The fletchings of two arrows.
-        push([ellipse(x, 0.2, 0.05, 0.05, 6), ellipse(x, 0.3, 0.05, 0.05, 6)], "metal", 1, true);
-      }
       return;
     case "blades":
       bladesSlices(figure, i, x);

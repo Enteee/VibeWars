@@ -2,6 +2,7 @@ import type { ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { RANGER } from "./definitions/ranger.js";
 import { WARRIOR } from "./definitions/warrior.js";
 
 /**
@@ -12,10 +13,11 @@ import { WARRIOR } from "./definitions/warrior.js";
  */
 export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition>;
 
-/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035. */
+/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035, the Ranger since #5050. */
 export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
   ["dervish", DERVISH],
   ["warrior", WARRIOR],
+  ["ranger", RANGER],
 ]);
 
 /** What a body holds, and the profession its look follows. */
