@@ -19,7 +19,7 @@
  * shape helpers any profession can use are in `../components/`.
  */
 import { project, ringArc, type WorldPoint } from "../../camera.js";
-import { STACK_POSES, type CapeState } from "../../sprite-stack.js";
+import type { CapeState } from "../../sprite-stack.js";
 import {
   ellipsePath,
   path,
@@ -27,8 +27,19 @@ import {
   type PathCommand,
   type Point,
 } from "../../vector/path.js";
-import { turned, type AnchorId, type AttachmentDefinition } from "../anchors.js";
-import { minus, pitch, plus, roll } from "../components/joints.js";
+import type { AnchorId, AttachmentDefinition } from "../anchors.js";
+import { plus } from "../components/joints.js";
+import {
+  across,
+  rig,
+  RIG_POSES,
+  RIG_VIEWS,
+  rigHeading,
+  type JointMotion,
+  type RigPoseId,
+  type RigViewId,
+  type Swing,
+} from "../components/rig.js";
 import {
   CLOSE,
   cloth,
@@ -52,39 +63,10 @@ import {
   type CharacterDefinition,
   type CharacterPoseDefinition,
   type GeometryShape,
-  type VectorGeometry,
 } from "../definition.js";
 import { type ToneId, discPath } from "../geometry.js";
 import { widthAt, type Revolve } from "../revolve.js";
-import type { Deformation, PoseTransform, Transform } from "../transform.js";
-export type DervishViewId =
-  "h000" | "h022" | "h045" | "h067" | "h090" | "h112" | "h135" | "h157" | "h180";
-
-export const DERVISH_VIEWS: readonly DervishViewId[] = [
-  "h000",
-  "h022",
-  "h045",
-  "h067",
-  "h090",
-  "h112",
-  "h135",
-  "h157",
-  "h180",
-];
-
-/** A view's heading, degrees: 0 faces the camera, 90 screen right, 180 away. */
-export function dervishHeading(view: DervishViewId): number {
-  return DERVISH_VIEWS.indexOf(view) * 22.5;
-}
-
-/**
- * Every pose the figure has (#4999): the stacker's eight by name, so a
- * stacker pose is the pose it shows, then the knockdown's `lying` and
- * the swing's `attack-a` (wind-up) and `attack-b` (strike) #4920 plays.
- */
-export const DERVISH_POSES = [...STACK_POSES, "lying", "attack-a", "attack-b"] as const;
-export type DervishPoseId = (typeof DERVISH_POSES)[number];
-
+import type { PoseTransform } from "../transform.js";
 /**
  * The Dervish's own colours, the stacker's tones where one exists
  * (`sprite-stack.ts`, `profession-outfits.ts`), so the two figures stand
@@ -877,61 +859,29 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
   { anchor: "hand-l", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "elbow-l" },
   { anchor: "hand-r", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "elbow-r" },
   { anchor: "weapon-grip", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "hand-r" },
+  { anchor: "offhand-grip", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "hand-l" },
 ];
 
-const REST: ReadonlyMap<AnchorId, WorldPoint> = new Map(ATTACHMENTS.map((a) => [a.anchor, a.at]));
-const PARENT: ReadonlyMap<AnchorId, AnchorId | undefined> = new Map(
-  ATTACHMENTS.map((a) => [a.anchor, a.parent]),
-);
+/** How high the lying body's middle is off the ground: it lies on its back, not in it. */
+const LYING_LIFT = 0.35;
 
-/** The rest point of an anchor of the body. */
-function rest(anchor: AnchorId): WorldPoint {
-  const at = REST.get(anchor);
-  if (at === undefined) throw new Error(`the Dervish has no anchor "${anchor}"`);
-  return at;
-}
-
-/** Whether `anchor` hangs from `root`, or is it. */
-function under(anchor: AnchorId, root: AnchorId): boolean {
-  for (let a: AnchorId | undefined = anchor; a !== undefined; a = PARENT.get(a)) {
-    if (a === root) return true;
-  }
-  return false;
-}
-
-/**
- * A component that is not round, drawn front, side and rear: each
- * heading shows the drawing nearest it, its anchor turning with the
- * body. The front's three headings, the side's three, the rear's three.
- */
-function nearest(
-  front: readonly GeometryShape[],
-  side: readonly GeometryShape[],
-  back: readonly GeometryShape[],
-): VectorGeometry {
-  return Object.fromEntries(
-    DERVISH_VIEWS.map((view) => {
-      const heading = dervishHeading(view);
-      return [view, heading < 56 ? front : heading < 124 ? side : back];
-    }),
-  );
-}
-
-/** Front, side and rear geometry of a component authored for the front. */
-function turning(front: readonly GeometryShape[], side: readonly GeometryShape[]): VectorGeometry {
-  return nearest(front, side, rear(front));
-}
-
-/** `front`, `side` and `rear` values at 0, 90 and 180, straight between: what a heading takes. */
-function across(heading: number, front: number, side: number, back: number): number {
-  return heading <= 90
-    ? front + ((side - front) * heading) / 90
-    : side + ((back - side) * (heading - 90)) / 90;
-}
+const {
+  rest,
+  nearest,
+  turning,
+  onScreen,
+  follow,
+  perView,
+  fallen,
+  lyingBody,
+  offsets,
+  hemMoved,
+  posedBody,
+} = rig("Dervish", ATTACHMENTS, LYING_LIFT);
 
 /** The views whose drawing is the side's or the rear's. */
-const SIDE_VIEWS: readonly DervishViewId[] = ["h067", "h090", "h112"];
-const REAR_VIEWS: readonly DervishViewId[] = ["h135", "h157", "h180"];
+const SIDE_VIEWS: readonly RigViewId[] = ["h067", "h090", "h112"];
+const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
 
 /** The torso and belt are this deep for their width: turned, the shoulders narrow. */
 const TORSO_DEPTH = 0.7;
@@ -1066,7 +1016,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     slot: "decoration",
     // Over the palm of the hand at rest, which the cast lifts out and up.
     geometry: Object.fromEntries(
-      DERVISH_VIEWS.map((view) => {
+      RIG_VIEWS.map((view) => {
         const { x, y } = onScreen(plus(rest("hand-l"), { x: 0, y: 0, z: 0.16 }), view);
         return [view, castLight(x, y)];
       }),
@@ -1082,32 +1032,11 @@ const COMPONENTS: readonly CharacterComponent[] = [
 // -------------------------------------------------------------------- poses
 
 /**
- * An arm's swing about its shoulder, degrees: forward, then out to its own
- * side; then its elbow's bend, the forearm raised forward and up, which
- * lifts the hand without carrying it outward.
- */
-interface Swing {
-  readonly forward: number;
-  readonly out: number;
-  readonly bend?: number;
-}
-
-/**
  * How a pose moves the body (#4999), in the body's frame: the joints
  * turn and the parts follow them. `pose()` turns it into anchors and
  * the transforms that carry each part with its anchors.
  */
-interface Motion {
-  /** The waist's rise: a stride's bob. */
-  readonly bob: number;
-  /** The shoulders' rise in a breath; the chest stretches with them. */
-  readonly breath: number;
-  /** The upper body's lean forward about the waist, degrees. */
-  readonly lean: number;
-  readonly armR: Swing;
-  readonly armL: Swing;
-  /** The left foot's step forward; the right foot's is the other way. */
-  readonly step: number;
+interface Motion extends JointMotion {
   /** Hem shift at the bottom, screen units: the legs' sway inside the bell (the waist stays). */
   readonly sway: number;
   /**
@@ -1148,7 +1077,7 @@ const STILL: Motion = {
  * turned away and the blade tipped back, then strikes: the arm comes
  * through forward, the body leans into it and the robe flares.
  */
-const MOTIONS: Readonly<Record<Exclude<DervishPoseId, "lying">, Motion>> = {
+const MOTIONS: Readonly<Record<Exclude<RigPoseId, "lying">, Motion>> = {
   stand: STILL,
   "breath-a": { ...STILL, breath: 0.017 },
   "breath-b": { ...STILL, breath: 0.035 },
@@ -1221,11 +1150,8 @@ const MOTIONS: Readonly<Record<Exclude<DervishPoseId, "lying">, Motion>> = {
   },
 };
 
-/** How high the lying body's middle is off the ground: it lies on its back, not in it. */
-const LYING_LIFT = 0.35;
-
 /** The view whose art the lying body draws in every view: on its back, its front faces up. */
-const LYING_DRAWN: DervishViewId = "h000";
+const LYING_DRAWN: RigViewId = "h000";
 
 /** Where the cape's hem moves to in each of the stacker's cape states (#4312), in the body's frame. */
 const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
@@ -1240,119 +1166,6 @@ const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
 const CAPE_HEM_Y = 0.35;
 
 /**
- * Knocked down in `view` (#5013): the body on its back, its head where
- * its back was, then turned about the ground under its waist so that it
- * lies across the screen with its head on the left. Lying along its own
- * back, it would point into the screen in the front view and, squashed,
- * still stand head over feet there.
- */
-function fallen(p: WorldPoint, view: DervishViewId): WorldPoint {
-  const down = { x: p.x, y: -p.z, z: p.y + LYING_LIFT };
-  const waist = rest("waist");
-  const pivot = { x: waist.x, y: -waist.z, z: 0 };
-  // The head lies along the body's back, -y: turning the body by the
-  // view's heading less a quarter turn carries the back to screen-left.
-  return plus(pivot, turned(minus(down, pivot), 90 - dervishHeading(view)));
-}
-
-/** Where every anchor of the body is in a pose: the joints turned, children with them. */
-function posedBody(id: Exclude<DervishPoseId, "lying">): ReadonlyMap<AnchorId, WorldPoint> {
-  const at = new Map(REST);
-  const move = (root: AnchorId, f: (p: WorldPoint) => WorldPoint): void => {
-    for (const [anchor, p] of at) if (under(anchor, root)) at.set(anchor, f(p));
-  };
-  const m = MOTIONS[id];
-  // Children first, each about its joint at rest: the arm swings, then the body leans it.
-  for (const [side, swing, sign] of [
-    ["r", m.armR, -1],
-    ["l", m.armL, 1],
-  ] as const) {
-    const shoulder = rest(`shoulder-${side}`);
-    move(`elbow-${side}`, (p) =>
-      roll(pitch(p, shoulder, swing.forward), shoulder, swing.out, sign),
-    );
-    if (swing.bend !== undefined) {
-      const elbow = at.get(`elbow-${side}`) ?? rest(`elbow-${side}`);
-      move(`hand-${side}`, (p) => pitch(p, elbow, swing.bend ?? 0));
-    }
-    move(`shoulder-${side}`, (p) => plus(p, { x: 0, y: 0, z: m.breath }));
-  }
-  move("neck", (p) => pitch(p, rest("waist"), -m.lean));
-  move("waist", (p) => plus(p, { x: 0, y: 0, z: m.bob }));
-  move("foot-l", (p) => plus(p, { x: 0, y: m.step, z: 0 }));
-  move("foot-r", (p) => plus(p, { x: 0, y: -m.step, z: 0 }));
-  return at;
-}
-
-/** Where every anchor of the knocked-down body is in `view`. */
-function lyingBody(view: DervishViewId): ReadonlyMap<AnchorId, WorldPoint> {
-  return new Map([...REST].map(([anchor, p]) => [anchor, fallen(p, view)]));
-}
-
-/** The pose's own offset for each anchor: where it went, less what its parent carried it. */
-function offsets(posed: ReadonlyMap<AnchorId, WorldPoint>): Partial<Record<AnchorId, WorldPoint>> {
-  const by = (anchor: AnchorId): WorldPoint =>
-    minus(posed.get(anchor) ?? rest(anchor), rest(anchor));
-  const out: Partial<Record<AnchorId, WorldPoint>> = {};
-  for (const { anchor, parent } of ATTACHMENTS) {
-    const own = parent === undefined ? by(anchor) : minus(by(anchor), by(parent));
-    if (Math.hypot(own.x, own.y, own.z) > 1e-12) out[anchor] = own;
-  }
-  return out;
-}
-
-/** A body point on screen in a view. */
-function onScreen(p: WorldPoint, view: DervishViewId): Point {
-  return project(turned(p, dervishHeading(view)));
-}
-
-/**
- * The transform that carries the segment `from`–`to` at rest, as drawn
- * in `drawn`, onto where the pose put it, on screen in `view`: stretched
- * along its length, never across, then turned. A part laid along it
- * follows it, so a sleeve ends where the hand went.
- */
-function follow(
-  drawn: DervishViewId,
-  view: DervishViewId,
-  [from, to]: readonly [WorldPoint, WorldPoint],
-  [posedFrom, posedTo]: readonly [WorldPoint, WorldPoint],
-): { readonly scale: Point; readonly rotate: number } {
-  const a = onScreen(from, drawn);
-  const b = onScreen(to, drawn);
-  const v = { x: b.x - a.x, y: b.y - a.y };
-  const pa = onScreen(posedFrom, view);
-  const pb = onScreen(posedTo, view);
-  const w = { x: pb.x - pa.x, y: pb.y - pa.y };
-  const k = Math.sqrt(Math.max(w.x * w.x + w.y * w.y - v.x * v.x, 0)) / Math.abs(v.y);
-  const turn = Math.atan2(w.y, w.x) - Math.atan2(v.y * k, v.x);
-  const deg = (((turn * 180) / Math.PI + 540) % 360) - 180;
-  return { scale: { x: 1, y: k }, rotate: deg };
-}
-
-/**
- * The cape's hem moved by `by`, in the body's frame, on screen in
- * `view`: the hem's height by a stretch down from the shoulders, its
- * swing across by a shear that leaves the shoulders where they are.
- */
-function hemMoved(view: DervishViewId, by: WorldPoint): { scale: Point; deform: Deformation } {
-  const top = onScreen(rest("back"), view).y;
-  const moved = onScreen(by, view);
-  const drop = top - CAPE_HEM_Y;
-  return {
-    scale: { x: 1, y: (drop - moved.y) / drop },
-    deform: { shear: moved.x / (1 - CAPE_HEM_Y / top), top },
-  };
-}
-
-/** A per-direction pose transform for every view. */
-function perView(
-  f: (view: DervishViewId) => Omit<Transform, "mirror" | "directional">,
-): PoseTransform {
-  return { directional: Object.fromEntries(DERVISH_VIEWS.map((view) => [view, f(view)])) };
-}
-
-/**
  * A pose as anchors and transforms: the joints move the anchors, and
  * each part follows the segment it lies along. The torso, belt, sash
  * and cape follow the waist to the neck, the hood the neck to the head,
@@ -1360,20 +1173,20 @@ function perView(
  * it. The bell is the legs: it sways and flares, and lies down with the
  * body.
  */
-function pose(id: DervishPoseId): CharacterPoseDefinition {
+function pose(id: RigPoseId): CharacterPoseDefinition {
   // Lying, the body lies across the screen, so where it lies is each view's own.
   const bodies = new Map(
-    DERVISH_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(id)]),
+    RIG_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(MOTIONS[id])]),
   );
   // Lying on its back, it shows the camera its front whichever way it lies (#5013).
-  const drawn = (view: DervishViewId): DervishViewId => (id === "lying" ? LYING_DRAWN : view);
-  const at = (view: DervishViewId, anchor: AnchorId): WorldPoint =>
+  const drawn = (view: RigViewId): RigViewId => (id === "lying" ? LYING_DRAWN : view);
+  const at = (view: RigViewId, anchor: AnchorId): WorldPoint =>
     bodies.get(view)?.get(anchor) ?? rest(anchor);
-  const along = (view: DervishViewId, from: AnchorId, to: AnchorId) =>
+  const along = (view: RigViewId, from: AnchorId, to: AnchorId) =>
     follow(drawn(view), view, [rest(from), rest(to)], [at(view, from), at(view, to)]);
   const m = id === "lying" ? STILL : MOTIONS[id];
   const { waistY } = DERVISH_MEASURE;
-  const chest = (view: DervishViewId): { scale: Point; rotate: number } => {
+  const chest = (view: RigViewId): { scale: Point; rotate: number } => {
     const { scale, rotate } = along(view, "waist", "neck");
     // A breath stretches the chest up to the risen shoulders.
     const stretch = 1 + m.breath / (rest("neck").z - rest("waist").z);
@@ -1395,7 +1208,7 @@ function pose(id: DervishPoseId): CharacterPoseDefinition {
             [...bodies].map(([view, body]) => [view, offsets(body)]),
           ),
         }
-      : { anchors: offsets(posedBody(id)) }),
+      : { anchors: offsets(posedBody(MOTIONS[id])) }),
     transforms: {
       robe:
         id === "lying"
@@ -1411,7 +1224,7 @@ function pose(id: DervishPoseId): CharacterPoseDefinition {
             })
           : perView((view) => ({
               scale: { x: m.flare, y: 1 },
-              deform: { shear: across(dervishHeading(view), m.sway, m.sway, -m.sway), top: waistY },
+              deform: { shear: across(rigHeading(view), m.sway, m.sway, -m.sway), top: waistY },
             })),
       torso: perView(chest),
       belt: perView((view) => along(view, "waist", "neck")),
@@ -1423,7 +1236,7 @@ function pose(id: DervishPoseId): CharacterPoseDefinition {
         return {
           scale: { x: scale.x * capeCollapse, y: scale.y },
           rotate,
-          deform: { shear: m.sway * across(dervishHeading(view), 0.6, -0.8, -0.6), top: 1.6 },
+          deform: { shear: m.sway * across(rigHeading(view), 0.6, -0.8, -0.6), top: 1.6 },
         };
       }),
       hood: perView((view) => along(view, "neck", "head-centre")),
@@ -1434,7 +1247,7 @@ function pose(id: DervishPoseId): CharacterPoseDefinition {
       // alongside the body on its far side, wherever the hand fell.
       scythe: perView((view) => {
         if (id !== "lying") {
-          return { rotate: across(dervishHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt) };
+          return { rotate: across(rigHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt) };
         }
         const axis = onScreen(at(view, "waist"), view).y;
         const off = onScreen(at(view, "hand-r"), view).y - axis;
@@ -1453,7 +1266,7 @@ function pose(id: DervishPoseId): CharacterPoseDefinition {
  * hangs from the head and stays.
  */
 const swung = (state: CapeState): Readonly<Record<string, PoseTransform>> => ({
-  cape: perView((view) => hemMoved(view, CAPE_SWAYS[state])),
+  cape: perView((view) => hemMoved(view, CAPE_SWAYS[state], CAPE_HEM_Y)),
 });
 const CAPE_STATE_TRANSFORMS: Readonly<Record<CapeState, Readonly<Record<string, PoseTransform>>>> =
   {
@@ -1478,8 +1291,8 @@ export const DERVISH: CharacterDefinition = defineCharacter({
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,
-  poses: DERVISH_POSES.map(pose),
+  poses: RIG_POSES.map(pose),
   capeStates: CAPE_STATE_TRANSFORMS,
-  directions: DERVISH_VIEWS.map((id) => ({ id, heading: dervishHeading(id) })),
+  directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
   palette: DERVISH_TONES,
 });

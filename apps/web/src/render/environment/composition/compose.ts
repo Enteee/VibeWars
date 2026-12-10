@@ -35,10 +35,10 @@ import { stairs } from "../components/elevation.js";
 import { groundPatches, pitRim } from "../components/ground.js";
 import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
-import { DECOR_COMPONENTS } from "../components/nature.js";
+import { DECOR_COMPONENTS, GROWTH_FACES } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
 import { pool } from "../components/water.js";
-import type { EnvironmentScene } from "./map-interpretation.js";
+import type { DeckPlatform, DecorPlacement, EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
 import { scattering, scatteringCell } from "./scatter.js";
 import { composeRandom } from "./seed.js";
@@ -127,6 +127,18 @@ export function compose(scene: EnvironmentScene, density = 1): Composition {
   }
 }
 
+/** How near a prop stands to a deck's foot edge to be at that deck's foot. */
+const AT_FOOT = 8;
+
+/** The deck above `prop`'s layer at whose foot edge `prop` stands, if any. */
+function deckFootAt(scene: EnvironmentScene, prop: DecorPlacement): DeckPlatform | undefined {
+  return scene.decks.find(
+    (deck) =>
+      deck.layer > prop.layer &&
+      deck.edges.some((edge) => distanceToOutline(prop.at, [edge.from, edge.to]) <= AT_FOOT),
+  );
+}
+
 /**
  * `compose` a piece at a time: each step one water body, floor, band,
  * pit, deck, wall, flight or prop, so a map's load spreads it over
@@ -147,6 +159,11 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     return list;
   };
   const wallPaints = new Map<number, Placed[]>();
+  const wallsOf = (layer: number): Placed[] => {
+    const list = wallPaints.get(layer) ?? [];
+    wallPaints.set(layer, list);
+    return list;
+  };
   const stairPaints = new Map<number, Placed[]>();
 
   // The ground's base: its material over its outline, its openings cut out.
@@ -242,8 +259,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     yield;
   }
   for (const piece of scene.walls) {
-    const list = wallPaints.get(piece.layer) ?? [];
-    wallPaints.set(piece.layer, list);
+    const list = wallsOf(piece.layer);
     const built: Built = {
       floor:
         piece.layer === ground
@@ -272,7 +288,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       { ...nothingBuilt(), side: list },
       stairs,
       flight,
-      asIs(stairs),
+      { ...asIs(stairs), variant: flight.look === "ladder" ? "ladder" : "stairs" },
       composeRandom(scene, `stair:${flight.id}`),
       scene.light,
     );
@@ -290,12 +306,23 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     }
     const list =
       prop.layer === ground ? floorOf(ground) : (deckTops.get(prop.layer) ?? floorOf(prop.layer));
-    const built = onFloor(list);
+    // Growth draws up the face it stands at, into that face's plane: a deck's
+    // side plane at a deck's foot, else its layer's wall plane (#5051).
+    const climbs = component.layers.includes("side");
+    const deck = climbs ? deckFootAt(scene, prop) : undefined;
+    const built: Built = {
+      ...nothingBuilt(),
+      floor: list,
+      side: climbs ? (deck === undefined ? wallsOf(prop.layer) : sideOf(deck.layer)) : [],
+    };
+    const asked = climbs
+      ? { ...prop, variant: GROWTH_FACES.indexOf(deck === undefined ? "wall" : "deck") }
+      : prop;
     place(
       built,
       component,
-      null,
-      within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, prop),
+      scene.biome,
+      within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, asked),
       composeRandom(scene, `decor:${prop.id}`),
       scene.light,
     );

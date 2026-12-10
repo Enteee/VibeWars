@@ -30,7 +30,8 @@ import {
   unarmedCharacter,
 } from "./atlas.js";
 import type { CharacterDefinition } from "./definition.js";
-import { DERVISH, DERVISH_VIEWS, dervishHeading } from "./definitions/dervish.js";
+import { RIG_VIEWS, rigHeading } from "./components/rig.js";
+import { DERVISH } from "./definitions/dervish.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -59,7 +60,7 @@ describe("characterView", () => {
       expect(other.direction).toBe(one.direction);
       if (b !== 4 && b !== 12) expect(other.mirrored).toBe(!one.mirrored);
     }
-    expect([...ids].sort()).toEqual([...DERVISH_VIEWS].sort());
+    expect([...ids].sort()).toEqual([...RIG_VIEWS].sort());
   });
 });
 
@@ -175,8 +176,8 @@ describe("characterGrip (#4919)", () => {
           id: "probe",
           slot: "decoration",
           geometry: Object.fromEntries(
-            DERVISH_VIEWS.map((view) => {
-              const p = project(turned(at, dervishHeading(view)));
+            RIG_VIEWS.map((view) => {
+              const p = project(turned(at, rigHeading(view)));
               return [
                 view,
                 [{ id: "dot", path: discPath(p.x, p.y, 0.01), depth: 0, normal: "flat" }],
@@ -195,7 +196,7 @@ describe("characterGrip (#4919)", () => {
   it("is each hand's anchor as the figure draws it, in all 16 headings and every pose, mirrored ones too", () => {
     for (const [hand, anchor] of [
       ["r", "weapon-grip"],
-      ["l", "hand-l"],
+      ["l", "offhand-grip"],
     ] as const) {
       const definition = probed(anchor);
       for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
@@ -272,9 +273,10 @@ describe("the Dervish's hem (#5034)", () => {
   /**
    * The widest a legacy `primary`'s body reaches either side of its feet
    * at `bucket`, px, standing without its cape: its slices placed as the
-   * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius.
+   * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius. No
+   * primary wears the plate the Warrior's slices wore before #5035.
    */
-  const legacyHalfWidth = (primary: "warrior" | "monk", bucket: number): number => {
+  const legacyHalfWidth = (primary: "monk" | undefined, bucket: number): number => {
     const outfit = outfitOf(primary);
     const layers = stackLayers(
       stackSlices("stand", outfit, undefined, AVERAGE_BODY, false),
@@ -286,7 +288,7 @@ describe("the Dervish's hem (#5034)", () => {
     return Math.max(...layers.flatMap((layer) => layer.points.map((p) => Math.abs(p.x))));
   };
 
-  it("reads no wider on screen at heading 000 than the Warrior's or the Monk's body", () => {
+  it("reads no wider on screen at heading 000 than the legacy Warrior's plate or the Monk's body", () => {
     // Bucket 4 faces the camera: the Dervish's h000, not mirrored.
     const bucket = 4;
     expect(characterView(DERVISH, bucket)).toEqual({ direction: "h000", mirrored: false });
@@ -296,7 +298,7 @@ describe("the Dervish's hem (#5034)", () => {
     const { body } = characterLayers(DERVISH, bucket, "stand", "hang");
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
     const hem = Math.max(-robe.minX, robe.maxX) * PX;
-    const legacy = Math.max(legacyHalfWidth("warrior", bucket), legacyHalfWidth("monk", bucket));
+    const legacy = Math.max(legacyHalfWidth(undefined, bucket), legacyHalfWidth("monk", bucket));
     expect(hem).toBeLessThanOrEqual(legacy);
   });
 });

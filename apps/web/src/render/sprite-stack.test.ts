@@ -938,8 +938,10 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("wears the warrior's outfit with no primary, and adds no accent with no secondary", () => {
-    expect(outfitOf("warrior")).toBe(WARRIOR_OUTFIT);
     expect(outfitOf(undefined)).toBe(WARRIOR_OUTFIT);
+    // The Warrior itself is drawn by its character definition (#5035).
+    expect(PROFESSION_OUTFITS.warrior).toBeUndefined();
+    expect(() => outfitOf("warrior")).toThrow(/drawn by its character definition/);
     expect(accentOf(undefined)).toBeUndefined();
   });
 
@@ -1021,7 +1023,7 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("feathers the ritualist, tabards the paragon with spears on its back (#4180)", () => {
-    const tones = (primary: "warrior" | "ritualist" | "paragon"): StackTone[] =>
+    const tones = (primary: "ritualist" | "paragon" | undefined): StackTone[] =>
       standing(outfitOf(primary)).map((slice) => slice.tone);
     expect(tones("ritualist").at(-1)).toBe("gold");
     expect(tones("ritualist")).toContain("crest");
@@ -1030,7 +1032,7 @@ describe("profession outfits (#4175)", () => {
     expect(tones("paragon")).toContain("visor");
     expect(tones("paragon")).toContain("cloth");
     expect(tones("paragon")).toContain("leather");
-    expect(tones("warrior")).not.toContain("cloth");
+    expect(tones(undefined)).not.toContain("cloth");
   });
 });
 
@@ -1096,7 +1098,7 @@ describe("pet and NPC figures (#4173)", () => {
       const ys = layers.flatMap((layer) => layer.points.map((p) => p.y));
       return Math.max(...ys) - Math.min(...ys);
     };
-    const warrior = outfitOf("warrior");
+    const warrior = outfitOf(undefined);
     const body = stackLayers(
       stackSlices("stand", warrior, undefined, AVERAGE_BODY),
       0,
@@ -1182,7 +1184,7 @@ describe("a figure lying on its back (#4286)", () => {
 
   it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
     const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    for (const primary of ["warrior", "monk", "paragon"] as const) {
+    for (const primary of [undefined, "monk", "paragon"] as const) {
       const outfit = outfitOf(primary);
       for (const physique of PHYSIQUES) {
         const frame = lyingFrameSize({

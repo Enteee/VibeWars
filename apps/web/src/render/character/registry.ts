@@ -2,6 +2,7 @@ import type { ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { WARRIOR } from "./definitions/warrior.js";
 
 /**
  * Which professions the atlas bakes through the new pipeline (#4918,
@@ -11,8 +12,11 @@ import { DERVISH } from "./definitions/dervish.js";
  */
 export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition>;
 
-/** What a match, the sheet and the bench bake: the Dervish since #4919. */
-export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([["dervish", DERVISH]]);
+/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035. */
+export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
+  ["dervish", DERVISH],
+  ["warrior", WARRIOR],
+]);
 
 /** What a body holds, and the profession its look follows. */
 export interface WeaponHolder {
@@ -23,11 +27,12 @@ export interface WeaponHolder {
 
 /**
  * How a standing body draws its weapon (#4920): `figure` when its look
- * is drawn by its character definition and it holds the weapon that
- * definition's `main-weapon` component is, and no off-hand (#4919): the
- * weapon baked into its figure and swung in its own frames. `mark`
- * otherwise: a held item and a weapon mark apart from the figure, as a
- * Dervish with a sword, or with a staff and a focus, draws.
+ * is drawn by its character definition and it holds that definition's
+ * signature loadout (#5035): exactly the weapon its `main-weapon`
+ * component is, and the off-hand its `off-hand` component is, or none
+ * when it has none. Both are baked into its figure and swung in its own
+ * frames. `mark` otherwise: held items and a weapon mark apart from the
+ * figure, as a Dervish with a sword, or a Warrior with an axe, draws.
  */
 export function weaponDrawing(
   holder: WeaponHolder,
@@ -35,8 +40,10 @@ export function weaponDrawing(
 ): "figure" | "mark" {
   const definition =
     holder.profession === undefined ? undefined : definitions.get(holder.profession);
-  const baked = definition?.components.some(
-    (c) => c.slot === "main-weapon" && c.weapon === holder.weaponId,
-  );
-  return baked === true && holder.offhandId === undefined ? "figure" : "mark";
+  if (definition === undefined) return "mark";
+  const weapon = definition.components.find((c) => c.slot === "main-weapon")?.weapon;
+  const offhand = definition.components.find((c) => c.slot === "off-hand")?.offhand;
+  return weapon !== undefined && holder.weaponId === weapon && holder.offhandId === offhand
+    ? "figure"
+    : "mark";
 }

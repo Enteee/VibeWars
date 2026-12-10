@@ -288,7 +288,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     pattern: "patches",
     base: BIOME_TONES.wilds.ground,
     secondary: [BIOME_TONES.wilds.ground, 0x41462e, 0x363a27],
-    highlight: 0x484d33,
+    highlight: 0x42472f,
     shadow: 0x2f3322,
     seam: 0x2f3322,
     face: 0x2f3322,
@@ -457,7 +457,23 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
 
   // ---- Stone: a biome's floors, walls and deck stone (visual-style §1 tones).
   /** The hall's floor: cold blue-grey flags, a crack in a third. */
-  "hall-flagstone": stone(BIOME_TONES.hall.ground, { wear: { ...STONE_WEAR, moss: 0.1 } }),
+  /**
+   * The hall's paving: flags parted by their dark seams, cracks and chipped
+   * corners, not by brightness. No tone rises further over the base than
+   * Jungle Ruins' floor's does (materials.test.ts, #5051), so a paved
+   * route stays calm under a fight.
+   */
+  "hall-flagstone": stone(BIOME_TONES.hall.ground, {
+    secondary: [
+      BIOME_TONES.hall.ground,
+      lighter(BIOME_TONES.hall.ground, 0.04),
+      darker(BIOME_TONES.hall.ground, 0.1),
+      darker(BIOME_TONES.hall.ground, 0.05),
+    ],
+    highlight: lighter(BIOME_TONES.hall.ground, 0.04),
+    edge: { ...SLAB_EDGE, lit: 0.16 },
+    wear: { ...STONE_WEAR, moss: 0.1 },
+  }),
   "hall-ashlar": stone(BIOME_TONES.hall.rock, {
     edge: WALL_EDGE,
     wear: WALL_WEAR,
