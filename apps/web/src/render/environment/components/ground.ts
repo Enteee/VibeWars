@@ -480,6 +480,172 @@ export function slabFloor(
   });
 }
 
+/** One plate of an ice floor: its outline, and the site it grew from, inside it. */
+export interface Plate {
+  readonly site: Point;
+  readonly points: readonly Point[];
+}
+
+/** A plate's cell size at scale 1, world units: plates come out 25 to 70 across. */
+const PLATE_CELL = 46;
+/**
+ * The joint between two plates, world units: thin and dull, so no joint
+ * reads as a line at the scale of an AoE ring.
+ */
+const PLATE_JOINT = 1.4;
+
+/** `points` cut to the side of the bisector of `site` and `other` nearer `site`, `gap / 2` short of it. */
+function nearerSide(
+  points: readonly Point[],
+  site: Point,
+  other: Point,
+  gap: number,
+): readonly Point[] {
+  const length = Math.hypot(other.x - site.x, other.y - site.y);
+  const [ux, uy] = [(other.x - site.x) / length, (other.y - site.y) / length];
+  const [mx, my] = [(site.x + other.x) / 2, (site.y + other.y) / 2];
+  const beyond = (p: Point): number => (p.x - mx) * ux + (p.y - my) * uy + gap / 2;
+  const kept: Point[] = [];
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length] ?? a;
+    const [da, db] = [beyond(a), beyond(b)];
+    if (da <= 0) {
+      kept.push(a);
+    }
+    if (da <= 0 !== db <= 0) {
+      const t = da / (da - db);
+      kept.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
+  });
+  return kept;
+}
+
+/**
+ * Plates over `box`: the cells round the sites of a grid each jittered by
+ * most of a cell, every cell pulled back from its neighbours by half a
+ * joint. Plates of uneven size and no shared rows or courses, so the
+ * floor reads as one sheet broken into floes, never as paving.
+ */
+export function platesOver(box: Box, random: Random, scale: number): readonly Plate[] {
+  const cell = PLATE_CELL * scale;
+  const [columns, rows] = [
+    Math.ceil((box.right - box.left) / cell) + 2,
+    Math.ceil((box.bottom - box.top) / cell) + 2,
+  ];
+  const sites = Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: columns }, (_, column) => ({
+      x: box.left + (column - 1 + 0.1 + random() * 0.8) * cell,
+      y: box.top + (row - 1 + 0.1 + random() * 0.8) * cell,
+    })),
+  );
+  const frame = [
+    { x: box.left - cell, y: box.top - cell },
+    { x: box.left + (columns - 1) * cell, y: box.top - cell },
+    { x: box.left + (columns - 1) * cell, y: box.top + (rows - 1) * cell },
+    { x: box.left - cell, y: box.top + (rows - 1) * cell },
+  ];
+  const plates: Plate[] = [];
+  sites.forEach((line, row) => {
+    line.forEach((site, column) => {
+      let points: readonly Point[] = frame;
+      // A jittered grid's cell borders only on sites at most two away.
+      for (let r = row - 2; r <= row + 2; r += 1) {
+        for (let c = column - 2; c <= column + 2; c += 1) {
+          const other = sites[r]?.[c];
+          if (other !== undefined && other !== site) {
+            points = nearerSide(points, site, other, PLATE_JOINT);
+          }
+        }
+      }
+      const reach = boxOfPoints(points);
+      if (
+        points.length >= 3 &&
+        reach.right > box.left &&
+        reach.left < box.right &&
+        reach.bottom > box.top &&
+        reach.top < box.bottom
+      ) {
+        plates.push({ site, points });
+      }
+    });
+  });
+  return plates;
+}
+
+/**
+ * An ice floor inside `outline` (#5052): plates of uneven size dealt in
+ * its shades, mottled, their rims lit towards the light, laid on its seam
+ * tone so the joints between them show dark and thin; hairline cracks in
+ * as many as its material says, fine, so a wide camera drops them before
+ * the joints. A plate the outline cuts is clipped to it; the rest are not.
+ */
+export function plateFloor(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+  light: EnvLight,
+): void {
+  const { edge, wear, roughness, detailScale: scale } = material;
+  const outlinePath = polygonPath(outline);
+  put(out, fill(outlinePath, material.seam));
+  for (const plate of platesOver(boxOfPoints(outline), random, scale)) {
+    const inside = plate.points.filter((corner) => insidePolygon(corner, outline)).length;
+    if (inside === 0 && !insidePolygon(plate.site, outline)) {
+      continue;
+    }
+    const drawn: Placed[] = [];
+    const path = polygonPath(plate.points);
+    const tone =
+      material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base;
+    const mottle = placed(
+      fill(
+        blobPath(
+          plate.site,
+          between(random, 8, 16) * scale,
+          between(random, 5, 10) * scale,
+          random,
+          7,
+          0.4,
+        ),
+        random() < 0.5 ? lighter(tone, roughness) : darker(tone, roughness),
+      ),
+    );
+    shaded(
+      drawn,
+      path,
+      tone,
+      lighter(tone, edge.lit),
+      darker(tone, edge.shade),
+      edge.width,
+      light,
+      [mottle],
+    );
+    if (random() < wear.cracks) {
+      const hairline: Placed[] = [];
+      crack(
+        hairline,
+        {
+          x: plate.site.x + between(random, -6, 6) * scale,
+          y: plate.site.y + between(random, -6, 6) * scale,
+        },
+        between(random, 10, 22) * scale,
+        random() * Math.PI * 2,
+        random,
+        darker(tone, 0.4),
+        lighter(tone, 0.25),
+        light,
+      );
+      put(drawn, clip(path, hairline), "fine");
+    }
+    if (inside === plate.points.length) {
+      out.push(...drawn);
+    } else {
+      put(out, clip(outlinePath, drawn));
+    }
+  }
+}
+
 /**
  * Packed dirt inside `outline` (research.md element 2): clay with
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch

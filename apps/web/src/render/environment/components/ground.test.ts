@@ -1,9 +1,17 @@
 import { describe, expect, it } from "vitest";
 
 import type { Placed } from "../../vector/display-list.js";
-import { signedArea, type Path, type Point } from "../../vector/path.js";
+import {
+  boxOfPoints,
+  distanceToOutline,
+  insidePolygon,
+  seededRandom,
+  signedArea,
+  type Path,
+  type Point,
+} from "../../vector/path.js";
 import { envLight } from "../lighting/light.js";
-import { pitRim } from "./ground.js";
+import { pitRim, platesOver } from "./ground.js";
 
 /** The rings a path's moves start, as point lists. */
 function rings(path: Path): Point[][] {
@@ -59,5 +67,53 @@ describe("pitRim", () => {
     // Past the hole, the band reaches further south-east than north-west.
     expect(right - 200).toBeGreaterThan(100 - left);
     expect(bottom - 160).toBeGreaterThan(100 - top);
+  });
+});
+
+describe("platesOver (#5052)", () => {
+  const box = { left: 0, top: 0, right: 400, bottom: 300 };
+  const plates = platesOver(box, seededRandom("plates"), 1);
+
+  it("fills its box, with no gap wider than a joint", () => {
+    for (let y = 2; y < box.bottom; y += 7) {
+      for (let x = 3; x < box.right; x += 7) {
+        const at = { x, y };
+        const near = Math.min(
+          ...plates.map(({ points }) =>
+            insidePolygon(at, points) ? 0 : distanceToOutline(at, points),
+          ),
+        );
+        expect(near, `${String(x)},${String(y)}`).toBeLessThanOrEqual(1.4);
+      }
+    }
+  });
+
+  it("is the same plates for the same seed", () => {
+    expect(platesOver(box, seededRandom("plates"), 1)).toEqual(plates);
+    expect(platesOver(box, seededRandom("other"), 1)).not.toEqual(plates);
+  });
+
+  it("lays its plates in no rows: no two share both a top and a bottom", () => {
+    const spans = plates.map(({ points }) => {
+      const { top, bottom } = boxOfPoints(points);
+      return `${String(Math.round(top))}:${String(Math.round(bottom))}`;
+    });
+    expect(new Set(spans).size).toBe(spans.length);
+  });
+
+  it("is of uneven size", () => {
+    const areas = plates
+      .filter(({ points }) =>
+        points.every((p) =>
+          insidePolygon(p, [
+            { x: box.left, y: box.top },
+            { x: box.right, y: box.top },
+            { x: box.right, y: box.bottom },
+            { x: box.left, y: box.bottom },
+          ]),
+        ),
+      )
+      .map(({ points }) => Math.abs(signedArea(points)));
+    expect(Math.max(...areas) / Math.min(...areas)).toBeGreaterThan(2);
   });
 });

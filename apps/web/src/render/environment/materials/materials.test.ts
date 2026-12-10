@@ -18,6 +18,7 @@ import {
   wallMaterial,
 } from "./biomes.js";
 import { MATERIALS, type MaterialId } from "./library.js";
+import { transitionRule } from "./transitions.js";
 import type { Material } from "./material.js";
 
 const IDS = Object.keys(MATERIALS) as MaterialId[];
@@ -112,6 +113,16 @@ describe("the material library (#4927)", () => {
     for (const id of ["packed-snow", "river-ice"] as const) {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
     }
+  });
+
+  it("lays Frozen Crossing's river as ice plates, not paving (#5052)", () => {
+    expect(MATERIALS["river-ice"].pattern).toBe("plates");
+  });
+
+  it("drifts the fight snow onto the ice at a deck's foot (#5052)", () => {
+    const rule = transitionRule("river-ice", "deck-foot");
+    expect(rule?.edge).toBe("drift");
+    expect(rule?.of).toBe("packed-snow");
   });
 });
 

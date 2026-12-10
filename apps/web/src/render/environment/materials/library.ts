@@ -771,7 +771,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
    * few and dull.
    */
   "river-ice": snow(BIOME_TONES.snow.ground, {
-    pattern: "slabs",
+    pattern: "plates",
     secondary: [BIOME_TONES.snow.ground, 0x86929a, SLUSH.dark, 0x74818a],
     highlight: 0x86929a,
     shadow: 0x5a666c,
