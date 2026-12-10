@@ -79,11 +79,11 @@ behind it, and shows its front, so it reads as down from every side; and
 
 ## Baseline
 
-[`baseline/`](baseline/) holds the run for today's Dervish and Warrior,
-the looks the epic has to beat:
+[`baseline/`](baseline/) holds the run for today's Dervish, Warrior and
+Ranger, the looks the epic has to beat:
 
 ```sh
-company heavy node scripts/assets/character-sheet.mjs dervish,warrior docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -108,6 +108,19 @@ against the baseline:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs warrior,warrior/monk+cape,warrior+axe docs/art/character-2/warrior
+```
+
+## The live Ranger
+
+[`ranger/`](ranger/) holds the run of the Ranger on the new pipeline
+(#5050), drawn from `apps/web/src/render/character/definitions/ranger.ts`,
+with a Monk-secondary, caped variant and one holding a sword at the
+bow's grip, the quiver kept; [`ranger/verdict.md`](ranger/verdict.md)
+scores it against the baseline, and `ranger/rear-draw.png` shows the
+draw and the loose from behind:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs ranger,ranger/monk+cape,ranger+sword docs/art/character-2/ranger
 ```
 
 ## The 3D study

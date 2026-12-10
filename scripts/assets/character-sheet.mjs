@@ -59,7 +59,7 @@ import { serveClient } from "../lib/serve-client.mjs";
  * @typedef {{ look: string, team: "ally" | "enemy", dx: number, dy: number, bucket: number, pose: SheetPose }} SheetFigure
  * @typedef {{ row: number, column: number, bucket: number, pose: SheetPose, team: "ally" | "enemy" }} SheetCell
  * @typedef {{ cell: { width: number, height: number, feetY: number }, rows: number, columns: number, cells: SheetCell[] }} SheetLayout
- * @typedef {{ zoom: number, four: readonly { name: string, bucket: number }[], layout: (ids: string[]) => SheetLayout, stage: (figures: SheetFigure[], zoom: number, walk: number | undefined) => void, setFill: (colour: number | undefined) => void, setScreenVignette: (shown: boolean) => void }} CharacterSheetHook
+ * @typedef {{ zoom: number, four: readonly { name: string, bucket: number }[], layout: (ids: string[]) => SheetLayout, stage: (figures: SheetFigure[], zoom: number, walk: number | undefined) => void, setFill: (colour: number | undefined) => void, setScreenVignette: (shown: boolean) => void, baking: () => boolean }} CharacterSheetHook
  * @typedef {(frames: number) => Promise<void>} CaptureStep
  * @typedef {{ x: number, y: number, width: number, height: number }} Clip
  */
@@ -70,6 +70,8 @@ const VIEWPORT = { width: 1280, height: 720 };
 const MAX_SIDE = 800;
 /** Frames drawn after a stage, before the shot: the draw reaches the canvas. */
 const SETTLE_FRAMES = 4;
+/** Frames a stage may step while its tiles and figures bake, before it gives up. */
+const BAKE_FRAMES = 600;
 /** Frames a walking stage strides before its shot: a third of a second. */
 const WALK_FRAMES = 20;
 /** `four`'s and `silhouette`'s zoom, times the game's. */
@@ -121,23 +123,44 @@ function slug(id) {
  */
 async function shoot(page, stage, clip) {
   await page.evaluate(
-    async ({ figures, zoom, walk, fill, frames }) => {
+    async ({ figures, zoom, walk, fill, settle, frames, most }) => {
       /** @type {unknown} */
       const hook = Reflect.get(window, "__characterSheet");
       /** @type {unknown} */
-      const step = Reflect.get(window, "__captureStep");
+      const captureStep = Reflect.get(window, "__captureStep");
       const sheet = /** @type {CharacterSheetHook} */ (hook);
+      const step = /** @type {CaptureStep} */ (captureStep);
+      // Map 2.0 tiles bake a few a frame and figures in timer tasks: a shot
+      // before they are done is black ground, or a body missing.
+      const baked = async () => {
+        for (let stepped = 0; sheet.baking(); stepped += 1) {
+          if (stepped > most) {
+            throw new Error(`the stage still baked after ${String(most)} frames`);
+          }
+          await new Promise((resolve) => setTimeout(resolve, 10));
+          await step(1);
+        }
+      };
       sheet.setScreenVignette(false);
       sheet.setFill(fill);
-      sheet.stage(figures, zoom, walk);
-      await /** @type {CaptureStep} */ (step)(frames);
+      // Baked standing first, so a walk strides the same frames every run.
+      sheet.stage(figures, zoom, undefined);
+      await step(settle);
+      await baked();
+      if (walk !== undefined) {
+        sheet.stage(figures, zoom, walk);
+        await step(frames);
+        await baked();
+      }
     },
     {
       figures: stage.figures,
       zoom: stage.zoom,
       walk: stage.walk,
       fill: stage.fill,
-      frames: stage.walk === undefined ? SETTLE_FRAMES : WALK_FRAMES,
+      settle: SETTLE_FRAMES,
+      frames: WALK_FRAMES,
+      most: BAKE_FRAMES,
     },
   );
   return page.screenshot({

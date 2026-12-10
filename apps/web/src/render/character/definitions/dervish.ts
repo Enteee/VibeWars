@@ -19,7 +19,6 @@
  * shape helpers any profession can use are in `../components/`.
  */
 import { project, ringArc, type WorldPoint } from "../../camera.js";
-import type { CapeState } from "../../sprite-stack.js";
 import {
   ellipsePath,
   path,
@@ -28,6 +27,7 @@ import {
   type Point,
 } from "../../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "../anchors.js";
+import { CAPE_SWAY_REACH, capeStates } from "../components/garments.js";
 import { plus } from "../components/joints.js";
 import {
   across,
@@ -66,7 +66,6 @@ import {
 } from "../definition.js";
 import { type ToneId, discPath } from "../geometry.js";
 import { widthAt, type Revolve } from "../revolve.js";
-import type { PoseTransform } from "../transform.js";
 /**
  * The Dervish's own colours, the stacker's tones where one exists
  * (`sprite-stack.ts`, `profession-outfits.ts`), so the two figures stand
@@ -865,19 +864,10 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
 /** How high the lying body's middle is off the ground: it lies on its back, not in it. */
 const LYING_LIFT = 0.35;
 
-const {
-  rest,
-  nearest,
-  turning,
-  onScreen,
-  follow,
-  perView,
-  fallen,
-  lyingBody,
-  offsets,
-  hemMoved,
-  posedBody,
-} = rig("Dervish", ATTACHMENTS, LYING_LIFT);
+const DERVISH_RIG = rig("Dervish", ATTACHMENTS, LYING_LIFT);
+
+const { rest, nearest, turning, onScreen, follow, perView, fallen, lyingBody, offsets, posedBody } =
+  DERVISH_RIG;
 
 /** The views whose drawing is the side's or the rear's. */
 const SIDE_VIEWS: readonly RigViewId[] = ["h067", "h090", "h112"];
@@ -1153,18 +1143,6 @@ const MOTIONS: Readonly<Record<Exclude<RigPoseId, "lying">, Motion>> = {
 /** The view whose art the lying body draws in every view: on its back, its front faces up. */
 const LYING_DRAWN: RigViewId = "h000";
 
-/** Where the cape's hem moves to in each of the stacker's cape states (#4312), in the body's frame. */
-const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
-  hang: { x: 0, y: 0, z: 0 },
-  lift: { x: 0, y: -0.2, z: 0.1 },
-  trail: { x: 0, y: -0.4, z: 0.2 },
-  "swing-left": { x: 0.3, y: -0.2, z: 0.1 },
-  "swing-right": { x: -0.3, y: -0.2, z: 0.1 },
-};
-
-/** Where the cape's hem hangs on screen, near enough in every view. */
-const CAPE_HEM_Y = 0.35;
-
 /**
  * A pose as anchors and transforms: the joints move the anchors, and
  * each part follows the segment it lies along. The torso, belt, sash
@@ -1196,8 +1174,7 @@ function pose(id: RigPoseId): CharacterPoseDefinition {
   // Lying, the bell and the cape over it collapse along the body: no wider across it than the shoulders.
   const collapse = id === "lying" ? DERVISH_MEASURE.shoulder / DERVISH_MEASURE.hem : 1;
   // The cape's hem is its own width and swings out past the bell's, so its collapse is its own.
-  const capeReach =
-    CAPE_HEM_FRONT.r + Math.max(...Object.values(CAPE_SWAYS).map((s) => Math.abs(s.x)));
+  const capeReach = CAPE_HEM_FRONT.r + CAPE_SWAY_REACH;
   const capeCollapse = id === "lying" ? DERVISH_MEASURE.shoulder / capeReach : 1;
   return {
     id,
@@ -1260,23 +1237,6 @@ function pose(id: RigPoseId): CharacterPoseDefinition {
   };
 }
 
-/**
- * The cape states (#4312) as transforms of the cape, over the pose: its
- * hem lifted, trailed out behind or swung to a side. The hood's tail
- * hangs from the head and stays.
- */
-const swung = (state: CapeState): Readonly<Record<string, PoseTransform>> => ({
-  cape: perView((view) => hemMoved(view, CAPE_SWAYS[state], CAPE_HEM_Y)),
-});
-const CAPE_STATE_TRANSFORMS: Readonly<Record<CapeState, Readonly<Record<string, PoseTransform>>>> =
-  {
-    hang: swung("hang"),
-    lift: swung("lift"),
-    trail: swung("trail"),
-    "swing-left": swung("swing-left"),
-    "swing-right": swung("swing-right"),
-  };
-
 /** The Dervish as a character definition: `assemble` draws it in a view and pose. */
 export const DERVISH: CharacterDefinition = defineCharacter({
   id: "dervish",
@@ -1292,7 +1252,8 @@ export const DERVISH: CharacterDefinition = defineCharacter({
   materials: materials(),
   attachments: ATTACHMENTS,
   poses: RIG_POSES.map(pose),
-  capeStates: CAPE_STATE_TRANSFORMS,
+  // The hood's tail hangs from the head and stays.
+  capeStates: capeStates(DERVISH_RIG),
   directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
   palette: DERVISH_TONES,
 });

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ProfessionId } from "@vibewars/game-core";
 
+import { characterGrip } from "./atlas.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing, type WeaponHolder } from "./registry.js";
 
 describe("weaponDrawing (#4920)", () => {
@@ -36,6 +37,25 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
+  it("bakes the Ranger's signature recurve bow into its figure (#5050)", () => {
+    expect(weaponDrawing(holding("ranger", "recurve-bow"), CHARACTER_DEFINITIONS)).toBe("figure");
+  });
+
+  it("draws any Ranger loadout but the bow alone as a mark, never half baked (#5050)", () => {
+    for (const [weaponId, offhandId] of [
+      ["recurve-bow", "focus"],
+      ["longbow", undefined],
+      ["sword", undefined],
+      ["spear", "shield"],
+      [undefined, undefined],
+    ] as const) {
+      expect(
+        weaponDrawing(holding("ranger", weaponId, offhandId), CHARACTER_DEFINITIONS),
+        `${String(weaponId)}+${String(offhandId)}`,
+      ).toBe("mark");
+    }
+  });
+
   it("draws a legacy look's weapon as a mark: unregistered, or no profession", () => {
     expect(weaponDrawing(holding("monk", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
     expect(weaponDrawing(holding("dervish", "scythe"), new Map())).toBe("mark");
@@ -56,8 +76,27 @@ describe("weaponDrawing (#4920)", () => {
 });
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
-  it("draws the Dervish and the Warrior live, by their definitions (#5035)", () => {
+  it("draws the Dervish, the Warrior and the Ranger live, by their definitions (#5050)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
+    expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
+  });
+});
+
+describe("characterGrip for every definition (#4922)", () => {
+  it("finds both hands' grips in every heading and pose of every registered definition", () => {
+    // Any loadout but the signature one holds its items at the grips, in either hand.
+    for (const [profession, definition] of CHARACTER_DEFINITIONS) {
+      for (const { id: pose } of definition.poses) {
+        for (let bucket = 0; bucket < 16; bucket += 1) {
+          for (const hand of ["r", "l"] as const) {
+            expect(
+              () => characterGrip(definition, bucket, pose, hand),
+              `${profession} ${pose} ${String(bucket)} ${hand}`,
+            ).not.toThrow();
+          }
+        }
+      }
+    }
   });
 });

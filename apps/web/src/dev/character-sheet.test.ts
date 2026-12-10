@@ -99,7 +99,7 @@ describe("sheetLayout", () => {
     expect(cell.height).toBeCloseTo(cell.feetY + below, 9);
     expect(cell.feetY).toBeGreaterThanOrEqual(average.feetY * toWorld);
     const big = stackFrameSize({ height: "tall", build: "heavy" });
-    const both = sheetLayout([parseLookId("monk"), parseLookId("ranger+tall+heavy")], radius);
+    const both = sheetLayout([parseLookId("monk"), parseLookId("mesmer+tall+heavy")], radius);
     expect(both.cell.width).toBe(big.width * toWorld);
     expect(both.cell.feetY).toBeGreaterThan(cell.feetY);
     expect(both.cell.width).toBeGreaterThan(average.width * toWorld);
