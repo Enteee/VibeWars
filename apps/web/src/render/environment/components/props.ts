@@ -1244,7 +1244,7 @@ export const puddleProp: Component<Biome> = defineComponent<Biome>({
 
 const DEAD_TREE_HEIGHT = 58;
 const DEAD_TREE_REACH = 25;
-const DEAD_TRUNK_HALF = 3.6;
+const DEAD_TRUNK_HALF = 4.4;
 /** Bleached dead wood: a cool grey with a shade of brown left in it, matte. */
 const DEAD_WOOD: Material = {
   ...TIMBER,
@@ -1326,7 +1326,7 @@ function groundedBy(light: EnvLight, at: Point, height: number): Point {
 export function deadTree(built: Built, variant: string, random: Random, light: EnvLight): void {
   const out = built.floor;
   const w = DEAD_TRUNK_HALF;
-  const h = DEAD_TREE_HEIGHT * (variant === "leaning" ? 0.85 : variant === "snag" ? 0.6 : 1);
+  const h = DEAD_TREE_HEIGHT * (variant === "leaning" ? 0.9 : variant === "snag" ? 0.8 : 1);
   const lean =
     variant === "leaning"
       ? between(random, 7, 11) * (random() < 0.5 ? -1 : 1)
@@ -1483,8 +1483,8 @@ export const deadTreeProp: Component<Biome> = defineComponent<Biome>({
   },
 });
 
-const GRAVE_HALF_W = 10;
-const GRAVE_HALF_H = 14;
+const GRAVE_HALF_W = 14;
+const GRAVE_HALF_H = 17;
 const GRAVE_THICK = 4;
 
 /**
@@ -1527,7 +1527,7 @@ function graveSlab(
   put(out, stroke(polygonPath(foot), SHARED.ink, INK_WIDTH * 0.7, 0.5));
   // The top, mottled a little, its north-west edges lit and south-east ones shaded.
   const topPath = polygonPath(top);
-  put(out, fill(topPath, stone.base));
+  put(out, fill(topPath, lighter(stone.base, 0.1)));
   put(
     out,
     fill(
@@ -1633,7 +1633,7 @@ export const graveSlabProp: Component<Biome> = defineComponent<Biome>({
   origin: ORIGIN,
   dimensions: { width: GRAVE_HALF_W * 3, height: GRAVE_HALF_H * 2.6 },
   variants: ["cross", "plain", "broken"],
-  rotation: UPRIGHT,
+  rotation: ANY_WAY,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
   build: (built, biome, variant, random, light) => {
