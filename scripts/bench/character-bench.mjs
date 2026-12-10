@@ -50,6 +50,9 @@ const PORT = 4323;
  * @property {[number, number][]} dimensions
  * @property {number} textureBytes
  * @property {number[]} perLookMs
+ * @property {number | null} perLookMs2
+ * @property {number | null} perLookMsLegacy
+ * @property {number} frames
  * @property {number} rosterMs
  * @property {number[]} stepMs
  * @property {number} stepBoundMs
@@ -175,9 +178,9 @@ try {
   const drawCalls = drawn.draws / count;
 
   console.log(
-    "| pipeline | looks | textures | dimensions | texture MB | bake ms / look (p50) | roster ms | max step ms |",
+    "| pipeline | looks | frames | textures | dimensions | texture MB | bake ms / look (p50) | 2.0 / legacy look ms (p50) | roster ms | max step ms |",
   );
-  console.log("|---|---|---|---|---|---|---|---|");
+  console.log("|---|---|---|---|---|---|---|---|---|---|");
   /** @type {Map<string, import("./verdict.mjs").CharacterNumbers>} */
   const numbers = new Map();
   for (const run of bench.pipelines) {
@@ -188,13 +191,15 @@ try {
     numbers.set(run.pipeline, {
       textureBytes: run.textureBytes,
       perLookMs: median(run.perLookMs),
+      perLookMs2: run.perLookMs2,
+      perLookMsLegacy: run.perLookMsLegacy,
       maxStepMs,
       stepBoundMs: run.stepBoundMs,
       frameP50,
       textureSwitches,
     });
     console.log(
-      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.textures)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.rosterMs.toFixed(0)} | ${maxStepMs.toFixed(1)} (bound ${String(run.stepBoundMs)}) |`,
+      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.frames)} | ${String(run.textures)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.perLookMs2?.toFixed(1) ?? "–"} / ${run.perLookMsLegacy?.toFixed(1) ?? "–"} | ${run.rosterMs.toFixed(0)} | ${maxStepMs.toFixed(1)} (bound ${String(run.stepBoundMs)}) |`,
     );
   }
   console.log("");

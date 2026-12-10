@@ -1,6 +1,14 @@
 import { distancePointToSegment, type Vec2 } from "@vibewars/game-core";
 
-import { boxWithout, segmentInBox, type Box } from "./layer-surfaces.js";
+import type { MapStructure } from "./arena-snapshot.js";
+import {
+  boxWithout,
+  segmentInBox,
+  shapeOutline,
+  tunnelCoverBox,
+  type Box,
+} from "./layer-surfaces.js";
+import { elevationOf } from "./render-order.js";
 import type { StructurePainter } from "./structure-art.js";
 
 /**
@@ -123,6 +131,28 @@ export function coverPieces(
     );
     return { tunnel, box, outline: piece, shore };
   });
+}
+
+/**
+ * Each of `structure`'s zones split by the covers of the tunnels under it
+ * (#5068), as a deck over them is, so what of it is over a tunnel fades
+ * with its cover. A zone in a tunnel's layer is one piece, and so is a
+ * moving zone: its pieces would have to move with it, and no map has one
+ * over a tunnel.
+ */
+export function splitZones(structure: MapStructure): readonly (readonly CoverPiece[])[] {
+  const { zones, tunnels, ground } = structure;
+  const covers = tunnels.map((tunnel, at) => ({
+    tunnel: at,
+    box: tunnelCoverBox(structure, tunnel),
+  }));
+  return zones.map(({ area, layer, path }) =>
+    coverPieces(
+      shapeOutline(area),
+      EVERYWHERE,
+      layer < ground || path !== undefined ? [] : liftedCovers(covers, elevationOf(layer, ground)),
+    ),
+  );
 }
 
 /**

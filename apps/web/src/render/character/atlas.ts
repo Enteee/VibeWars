@@ -141,33 +141,52 @@ function placement(
   };
 }
 
-/**
- * What `bucket` shows in `pose` and cape `state`, split as the atlas
- * bakes it: the figure without its cape, the cape, and the parts of the
- * figure the assembly lays over the cape in this direction, which the
- * cape frame leaves a hole for. The shadows the whole assembly casts on
- * the figure's and the cape's shapes, so neither layer loses those the
- * other casts on it. Whether it is drawn mirrored.
- */
-export function characterLayers(
-  definition: CharacterDefinition,
-  bucket: number,
-  pose: string,
-  state: CapeState,
-): {
+/** What `characterLayers` returns. */
+export interface CharacterLayers {
   readonly body: DrawList;
   readonly bodyShadows: readonly (readonly ShapeShadows[])[];
   readonly cape: DrawList;
   readonly capeShadows: readonly (readonly ShapeShadows[])[];
   readonly over: DrawList;
   readonly mirror: boolean;
-} {
+}
+
+const LAYERS = new WeakMap<CharacterDefinition, Map<string, CharacterLayers>>();
+
+/**
+ * What `bucket` shows in `pose` and cape `state`, split as the atlas
+ * bakes it: the figure without its cape, the cape, and the parts of the
+ * figure the assembly lays over the cape in this direction, which the
+ * cape frame leaves a hole for. The shadows the whole assembly casts on
+ * the figure's and the cape's shapes, so neither layer loses those the
+ * other casts on it. Whether it is drawn mirrored. Kept per definition,
+ * bucket, pose and state (#5067): geometry only, the same for every look
+ * of a profession, so both teams and every cape reuse it. An unarmed
+ * look's definition is its own (`unarmedCharacter`), and the bucket
+ * says whether it is mirrored.
+ */
+export function characterLayers(
+  definition: CharacterDefinition,
+  bucket: number,
+  pose: string,
+  state: CapeState,
+): CharacterLayers {
+  let known = LAYERS.get(definition);
+  if (known === undefined) {
+    known = new Map();
+    LAYERS.set(definition, known);
+  }
+  const key = `${String(bucket)}|${pose}|${state}`;
+  const cached = known.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
   const ids = capeIds(definition);
   const { groups, mirror } = viewed(definition, bucket, pose, state);
   const shadows = shadowsOf(groups);
   const first = groups.findIndex((g) => ids.has(g.id));
   const inCape = groups.map((g) => ids.has(g.id));
-  return {
+  const layers: CharacterLayers = {
     body: groups.filter((_, g) => inCape[g] === false),
     bodyShadows: shadows.filter((_, g) => inCape[g] === false),
     cape: groups.filter((_, g) => inCape[g] === true),
@@ -175,6 +194,8 @@ export function characterLayers(
     over: first < 0 ? [] : groups.slice(first + 1).filter((g) => !ids.has(g.id)),
     mirror,
   };
+  known.set(key, layers);
+  return layers;
 }
 
 /**
