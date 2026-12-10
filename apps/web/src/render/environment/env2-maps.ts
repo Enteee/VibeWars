@@ -7,6 +7,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "jungle-ruins",
   "frozen-crossing",
   "arena-long-hall",
+  "ember-pits",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

@@ -151,6 +151,19 @@ describe("the material library (#4927)", () => {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
     }
   });
+
+  it("lights Ember Pits' crust and ash tracks no harder than Jungle Ruins' ground (#5064)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    for (const id of ["lava-crust", "cinder-earth"] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
+  it("breaks Ember Pits' crust into heat cracks along the ash tracks (#5064)", () => {
+    expect(transitionRule("lava-crust", "cinder-earth")?.edge).toBe("crack");
+  });
 });
 
 describe("biomes as combinations (#4927)", () => {
