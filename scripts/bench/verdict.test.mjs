@@ -8,6 +8,7 @@ import {
   exitCode,
   flatBaseline,
   judgeWithRemeasures,
+  mapFailures,
   settled,
   shardOf,
   verdict,
@@ -401,6 +402,44 @@ describe("judgeWithRemeasures", () => {
     const failing = { failures: ["over"], noisy: ["x"] };
     const { judge, attempts } = sequence([failing, clean]);
     expect(await judgeWithRemeasures(judge, 2)).toEqual(failing);
+    expect(attempts).toEqual([1]);
+  });
+});
+
+describe("mapFailures", () => {
+  const base = { maxRatio: 3, maxFollowRatio: 3, maxSpread: 0.2, flatP50: 10 };
+  const still = [{ mapId: "m", p50: 100, before: 100, after: 100 }];
+
+  it("is empty for a map inside both ratios", () => {
+    expect(mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 20 }] })).toEqual([]);
+  });
+
+  it("carries the still ratio's failure, so a re-measure cannot re-roll it", () => {
+    const slow = [{ mapId: "m", p50: 400, before: 100, after: 100 }];
+    expect(mapFailures({ ...base, maps: slow, followed: [] })).toHaveLength(1);
+  });
+
+  it("carries the follow ratio's failure", () => {
+    expect(mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 40 }] })).toHaveLength(
+      1,
+    );
+  });
+});
+
+describe("judgeWithRemeasures budget", () => {
+  it("stops retrying once mayRetry says no", async () => {
+    /** @type {number[]} */
+    const attempts = [];
+    const noisy = { failures: [], noisy: ["x"] };
+    const judged = await judgeWithRemeasures(
+      (attempt) => {
+        attempts.push(attempt);
+        return Promise.resolve(noisy);
+      },
+      2,
+      () => false,
+    );
+    expect(judged).toEqual(noisy);
     expect(attempts).toEqual([1]);
   });
 });

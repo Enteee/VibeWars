@@ -99,6 +99,7 @@ import {
   exitCode,
   flatBaseline,
   judgeWithRemeasures,
+  mapFailures,
   median,
   percentile,
   settled,
@@ -124,6 +125,11 @@ const MIN_CALIBRATION_MS = 2000 / 60 + 0.1;
 const MAX_CALIBRATION_SPREAD = 0.2;
 /** A map whose bracket is unstable is measured again this many times at most (#3503). */
 const MAX_REMEASURES = 2;
+/**
+ * No map is measured again once the run is this old: a shard's job times out at
+ * 20 min, a cancelled job nobody can tell from a hang, so it exits 75 as noisy instead.
+ */
+const REMEASURE_BUDGET_MS = 14 * 60_000;
 
 const PORT = 4322;
 /** Where the maps it measures live: the arenas, and the tutorial's (#3245). */
@@ -1174,32 +1180,60 @@ try {
           );
     if (!noisy && settledFlat !== undefined && "p50" in settledFlat) {
       for (const mapId of maps.filter(judgesEnv2)) {
-        await judgeWithRemeasures(async (attempt) => {
-          const mine = rows.filter((row) => row.map === mapId);
-          const walked = followed.filter((row) => row.map === mapId);
-          if (attempt > 1) {
-            for (const [nth, renderer] of renderersOf(mapId).entries()) {
-              const fresh = await stillRow(mapId, renderer);
-              rows[rows.indexOf(mine[nth] ?? fresh)] = fresh;
+        await judgeWithRemeasures(
+          async (attempt) => {
+            const mine = rows.filter((row) => row.map === mapId);
+            const walked = followed.filter((row) => row.map === mapId);
+            if (attempt > 1) {
+              for (const [nth, renderer] of renderersOf(mapId).entries()) {
+                const fresh = await stillRow(mapId, renderer);
+                const at = mine[nth] === undefined ? -1 : rows.indexOf(mine[nth]);
+                if (at < 0) throw new Error(`${mapId}: no ${renderer} still row to replace`);
+                rows[at] = fresh;
+              }
+              for (const [nth, renderer] of renderersOf(mapId).entries()) {
+                const fresh = await followRow(mapId, renderer);
+                const at = walked[nth] === undefined ? -1 : followed.indexOf(walked[nth]);
+                if (at < 0) throw new Error(`${mapId}: no ${renderer} walk to replace`);
+                followed[at] = fresh;
+              }
             }
-            for (const [nth, renderer] of renderersOf(mapId).entries()) {
-              const fresh = await followRow(mapId, renderer);
-              followed[followed.indexOf(walked[nth] ?? fresh)] = fresh;
+            const judged = env2Report(
+              rows
+                .filter((row) => row.map === mapId)
+                .map((row) => ({ ...row, base: (row.before + row.after) / 2 })),
+              followed.filter((row) => row.map === mapId),
+              settledFlat.p50,
+              false,
+            );
+            const failures = [
+              ...judged.failures,
+              ...mapFailures({
+                maps: rows.filter((row) => row.map === mapId),
+                followed: followed.filter((row) => row.map === mapId),
+                flatP50: settledFlat.p50,
+                maxRatio: MAX_RATIO,
+                maxFollowRatio: MAX_FOLLOW_RATIO,
+                maxSpread: MAX_CALIBRATION_SPREAD,
+                ceilings: BENCH_CEILINGS,
+              }),
+            ];
+            if (judged.noisy.length > 0 && failures.length === 0) {
+              console.log(`re-measure ${mapId} env2 (${judged.noisy.join("; ")})`);
             }
-          }
-          const judged = env2Report(
-            rows
-              .filter((row) => row.map === mapId)
-              .map((row) => ({ ...row, base: (row.before + row.after) / 2 })),
-            followed.filter((row) => row.map === mapId),
-            settledFlat.p50,
-            false,
-          );
-          if (judged.noisy.length > 0 && judged.failures.length === 0) {
-            console.log(`re-measure ${mapId} env2 (${judged.noisy.join("; ")})`);
-          }
-          return judged;
-        }, MAX_REMEASURES);
+            return { failures, noisy: judged.noisy };
+          },
+          MAX_REMEASURES,
+          () => {
+            const fits = Date.now() - runStart < REMEASURE_BUDGET_MS;
+            if (!fits) {
+              console.log(
+                `not re-measuring ${mapId}: ${String(REMEASURE_BUDGET_MS / 60_000)} min of the job spent`,
+              );
+            }
+            return fits;
+          },
+        );
       }
     }
     timed("follow", followStart);

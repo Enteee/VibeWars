@@ -107,6 +107,41 @@ export function flatBaseline(samples, spread) {
 }
 
 /**
+ * What `verdict()` and the follow gate fail for one map's rows, so a
+ * re-measure never erases a failure those later judge (#5072).
+ *
+ * @param {object} input
+ * @param {readonly MapRow[]} input.maps the map's still rows
+ * @param {readonly { mapId: string, p50: number }[]} input.followed the map's walked rows
+ * @param {number} input.flatP50 the settled flat baseline's walked p50
+ * @param {number | undefined} input.maxRatio
+ * @param {number | undefined} input.maxFollowRatio
+ * @param {number} input.maxSpread
+ * @param {readonly Ceiling[]} [input.ceilings]
+ * @returns {string[]}
+ */
+export function mapFailures({
+  maps,
+  followed,
+  flatP50,
+  maxRatio,
+  maxFollowRatio,
+  maxSpread,
+  ceilings,
+}) {
+  const failures = verdict({ maps, maxRatio, maxSpread, ceilings }).flatMap((v) => v.failures);
+  for (const row of followed) {
+    const ratio = row.p50 / flatP50;
+    if (maxFollowRatio !== undefined && !(ratio <= maxFollowRatio)) {
+      failures.push(
+        `${row.mapId}: p50 is ${ratio.toFixed(2)}× the flat baseline's walked, over ${String(maxFollowRatio)}×`,
+      );
+    }
+  }
+  return failures;
+}
+
+/**
  * Judges a map and, while the judgement is `noisy` and nothing `failures`,
  * judges it again, up to `remeasures` more times, and returns the last
  * judgement. `judge` measures first when its attempt is past the first.
@@ -114,12 +149,13 @@ export function flatBaseline(samples, spread) {
  *
  * @param {(attempt: number) => Promise<{ failures: string[], noisy: string[] }>} judge attempt is 1-based
  * @param {number} remeasures
+ * @param {() => boolean} [mayRetry] false stops the retries, as when the job's time budget is spent
  * @returns {Promise<{ failures: string[], noisy: string[] }>}
  */
-export async function judgeWithRemeasures(judge, remeasures) {
+export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => true) {
   let judged = await judge(1);
   for (let attempt = 2; attempt <= remeasures + 1; attempt++) {
-    if (judged.noisy.length === 0 || judged.failures.length > 0) break;
+    if (judged.noisy.length === 0 || judged.failures.length > 0 || !mayRetry()) break;
     judged = await judge(attempt);
   }
   return judged;
