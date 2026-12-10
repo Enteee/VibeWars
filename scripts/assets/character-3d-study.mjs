@@ -39,7 +39,11 @@ const out = resolve(
   args.find((a) => !a.startsWith("--")) ?? join(root, "docs/art/character-2/3d-study"),
 );
 
-const { DERVISH, DERVISH_TONES, DERVISH_POSES } =
+const { RIG_POSES } =
+  /** @type {typeof import("../../apps/web/src/render/character/components/rig.ts")} */ (
+    await import("../../apps/web/src/render/character/components/rig.ts")
+  );
+const { DERVISH, DERVISH_TONES } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/dervish.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/dervish.ts")
   );
@@ -78,7 +82,7 @@ const headingOf = (bucket) => 90 - (360 / HEADINGS) * bucket;
 /** @type {Map<string, ReturnType<typeof buildDervish>>} */
 const meshes = new Map();
 const t0 = performance.now();
-for (const pose of DERVISH_POSES) meshes.set(pose, buildDervish(DERVISH, pose));
+for (const pose of RIG_POSES) meshes.set(pose, buildDervish(DERVISH, pose));
 const buildMs = performance.now() - t0;
 /** @param {string} pose */
 const meshOf = (pose) => {
@@ -212,7 +216,7 @@ const frames = new Map();
 const bake = {};
 for (const team of TEAM_IDS) {
   const t1 = performance.now();
-  for (const pose of DERVISH_POSES) {
+  for (const pose of RIG_POSES) {
     for (let b = 0; b < HEADINGS; b++)
       frames.set(`${team}/${pose}/${String(b)}`, frame(pose, b, team));
   }
@@ -232,7 +236,7 @@ if (args.includes("--frames")) {
 // (sprite-stack.ts): time that set, with and without the 4× supersample.
 /** @type {[string, number][]} */
 const atlasSet = [];
-for (const pose of DERVISH_POSES) for (let b = 4; b <= 12; b++) atlasSet.push([pose, b]);
+for (const pose of RIG_POSES) for (let b = 4; b <= 12; b++) atlasSet.push([pose, b]);
 /** @param {number} supersample */
 const timeAtlas = (supersample) => {
   const t = performance.now();
@@ -365,15 +369,15 @@ const FOUR = [4, 2, 0, 12]; // facing the camera, three-quarter, side, back
 // ---- The numbers.
 const stand = meshOf("stand");
 const numbers = {
-  triangles: Object.fromEntries(DERVISH_POSES.map((p) => [p, meshOf(p).tris.length])),
+  triangles: Object.fromEntries(RIG_POSES.map((p) => [p, meshOf(p).tris.length])),
   parts: stand.counts,
   marksDropped: stand.marksDropped,
   buildMs: +buildMs.toFixed(1),
-  framesPerLook: DERVISH_POSES.length * HEADINGS,
+  framesPerLook: RIG_POSES.length * HEADINGS,
   bakeMsPerLook: Object.fromEntries(Object.entries(bake).map(([k, v]) => [k, +v.toFixed(1)])),
   bakeMsPerFrame: +(
     Object.values(bake).reduce((a, b) => a + b, 0) /
-    (2 * DERVISH_POSES.length * HEADINGS)
+    (2 * RIG_POSES.length * HEADINGS)
   ).toFixed(2),
   atlasFrames: atlasSet.length,
   atlasMsPerLook: atlasMs,

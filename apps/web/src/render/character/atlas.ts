@@ -318,8 +318,8 @@ export interface CharacterGrip {
   readonly front: boolean;
 }
 
-/** The anchor each hand holds an item at: the main hand's grip, the off-hand's palm. */
-const GRIP_ANCHORS: Readonly<Record<"r" | "l", AnchorId>> = { r: "weapon-grip", l: "hand-l" };
+/** The anchor each hand holds an item at: the main hand's grip, the off-hand's (#5035). */
+const GRIP_ANCHORS: Readonly<Record<"r" | "l", AnchorId>> = { r: "weapon-grip", l: "offhand-grip" };
 
 const GRIPS = new WeakMap<CharacterDefinition, Map<string, CharacterGrip>>();
 
@@ -392,16 +392,19 @@ export function heldAtGrips<
 const UNARMED = new WeakMap<CharacterDefinition, CharacterDefinition>();
 
 /**
- * The definition without its `main-weapon` components (#4919): what a
- * body holding another weapon, or an off-hand, bakes, its weapon drawn
- * apart as a held item. One per definition, so its rows bake once.
+ * The definition without its `main-weapon` and `off-hand` components
+ * (#4919, #5035): what a body holding anything but its signature loadout
+ * bakes, its weapon and off-hand drawn apart as held items. One per
+ * definition, so its rows bake once.
  */
 export function unarmedCharacter(definition: CharacterDefinition): CharacterDefinition {
   let unarmed = UNARMED.get(definition);
   if (unarmed === undefined) {
     unarmed = {
       ...definition,
-      components: definition.components.filter((c) => c.slot !== "main-weapon"),
+      components: definition.components.filter(
+        (c) => c.slot !== "main-weapon" && c.slot !== "off-hand",
+      ),
     };
     UNARMED.set(definition, unarmed);
   }

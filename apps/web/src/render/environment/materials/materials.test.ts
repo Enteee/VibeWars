@@ -142,6 +142,15 @@ describe("the material library (#4927)", () => {
     expect(rule?.edge).toBe("drift");
     expect(rule?.of).toBe("packed-snow");
   });
+
+  it("lights Arena Long Hall's meadow and flagstones no harder than Jungle Ruins' ground (#5051)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    for (const id of ["meadow", "hall-flagstone"] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
 });
 
 describe("biomes as combinations (#4927)", () => {

@@ -49,13 +49,17 @@ export interface CharacterBench {
 
 /**
  * 8 professions a side, in both team colours, emblems on; one tall heavy
- * body each side. The eighth seat is `eighth`: the Dervish, drawn by its
- * character definition (#4919), or for the legacy atlas, which has no
- * Dervish, the Ritualist, so both bake as many looks.
+ * body each side. The seats are the first seven professions and the
+ * Dervish, the Warrior and the Dervish drawn by their character
+ * definitions (#4919, #5035). For the legacy atlas, `slicesOnly`, which
+ * draws neither, the first eight professions without a definition, so
+ * both bake as many looks.
  */
-export function rosterLooks(eighth: ProfessionId = "dervish"): readonly BodyStackLook[] {
+export function rosterLooks(slicesOnly = false): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
-  const seated: ProfessionId[] = [...professions.slice(0, 7), eighth];
+  const seated: ProfessionId[] = slicesOnly
+    ? professions.filter((p) => !CHARACTER_DEFINITIONS.has(p)).slice(0, 8)
+    : [...professions.slice(0, 7), "dervish"];
   return (["ally", "enemy"] as const).flatMap((team) =>
     seated.map((primary, index): BodyStackLook => {
       const emblem = EMBLEM_PRESET_NAMES[index % EMBLEM_PRESET_NAMES.length] ?? "cross";
@@ -77,8 +81,8 @@ export function rosterLooks(eighth: ProfessionId = "dervish"): readonly BodyStac
             : index === 1
               ? { height: "short", build: "lean" }
               : { height: "average", build: "average" },
-        // The Dervish holds its scythe, baked into its figure (#4919).
-        armed: CHARACTER_DEFINITIONS.has(primary),
+        // A definition's signature loadout is baked into its figure (#4919, #5035).
+        armed: !slicesOnly && CHARACTER_DEFINITIONS.has(primary),
       };
     }),
   );
@@ -190,7 +194,7 @@ async function stackAtlas(
 export async function showCharacterBench(): Promise<void> {
   const looks = rosterLooks();
   const pipelines = [
-    await stackAtlas("stack-atlas", new Map(), rosterLooks("ritualist")),
+    await stackAtlas("stack-atlas", new Map(), rosterLooks(true)),
     await stackAtlas("character-2", CHARACTER_DEFINITIONS, looks),
   ];
   const result: CharacterBench = { pipelines };

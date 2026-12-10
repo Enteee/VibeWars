@@ -113,6 +113,8 @@ export interface Stair {
   readonly to: number;
   readonly area: Box;
   readonly uphill: "n" | "e" | "s" | "w";
+  /** The map's look for it: a ladder is drawn as one, every other look as a flight (#5051). */
+  readonly look: MapData["transitions"][number]["look"];
   readonly material: MaterialId;
   /** Its foot's and its head's lift. */
   readonly low: number;
@@ -208,6 +210,9 @@ export const ENV2_DECOR: ReadonlySet<string> = new Set([
   "snowdrift",
   "rock",
   "rubble-heap",
+  "cairn",
+  "moss-run",
+  "creeping-vines",
 ]);
 
 /** Deck looks that span open air, on no side face to the floor. */
@@ -440,6 +445,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
         to: transition.to,
         area,
         uphill: transition.uphill,
+        look: transition.look,
         material: stairMaterial(map, transition.look),
         low,
         high,

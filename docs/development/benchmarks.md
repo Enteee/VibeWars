@@ -405,6 +405,12 @@ frozen-crossing on CI with `KEPT_BYTES` (#5037, run 48363957478): still
 follow walk at bake scale 1.75, of which 66 tiles in view are 9.26 screens
 alone. That is why the ceiling is 10, not 8.5 (Q314).
 
+arena-long-hall on CI (#5051, run 48428225861): still 2.15 (legacy
+2.49), follow 2.00 (legacy 2.45), peak 6.02 screens on the follow walk
+at bake scale 1.75, compose 189 ms, first view 7 s, load frame 27.3 /
+36.5 ms. Its narrow hall leaves most tiles unpainted, so it peaks well
+under Frozen Crossing.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /

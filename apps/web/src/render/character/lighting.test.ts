@@ -13,7 +13,8 @@ import {
   type ShadedShape,
 } from "./lighting.js";
 import { MATERIALS } from "./materials/library.js";
-import { DERVISH, DERVISH_POSES, DERVISH_VIEWS } from "./definitions/dervish.js";
+import { RIG_POSES, RIG_VIEWS } from "./components/rig.js";
+import { DERVISH } from "./definitions/dervish.js";
 import { CAST_STEPS, shadowsOf } from "./shadows.js";
 import { discPath } from "./geometry.js";
 
@@ -103,8 +104,8 @@ describe("shade (#4914)", () => {
   });
 
   it("draws every PoC team surface at TEAM_DARK or lighter, in every view and pose", () => {
-    for (const view of DERVISH_VIEWS) {
-      for (const pose of DERVISH_POSES) {
+    for (const view of RIG_VIEWS) {
+      for (const pose of RIG_POSES) {
         const groups = assemble(DERVISH, view, pose);
         const shadows = shadowsOf(groups);
         groups.forEach((group, g) => {
