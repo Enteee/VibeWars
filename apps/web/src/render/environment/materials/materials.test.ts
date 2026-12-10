@@ -119,6 +119,24 @@ describe("the material library (#4927)", () => {
     expect(MATERIALS["river-ice"].pattern).toBe("plates");
   });
 
+  it("banks the snow biome's ground-like decks in snow; built decks stay stone (#5052)", () => {
+    const snow = { biome: "snow", ascentAct: null } as const;
+    for (const look of ["platform", "terrace", "ledge"] as const) {
+      expect(deckMaterial(snow, look), look).toBe("packed-snow");
+    }
+    for (const look of [
+      "tower",
+      "wall-walk",
+      "gallery",
+      "arch",
+      "plinth",
+      "bridge-stone",
+      "ruin",
+    ] as const) {
+      expect(deckMaterial(snow, look), look).toBe("frosted-deck-stone");
+    }
+  });
+
   it("drifts the fight snow onto the ice at a deck's foot (#5052)", () => {
     const rule = transitionRule("river-ice", "deck-foot");
     expect(rule?.edge).toBe("drift");

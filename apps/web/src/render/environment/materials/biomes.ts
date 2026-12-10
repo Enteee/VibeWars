@@ -507,14 +507,20 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
       },
     ),
   }),
-  /** Frozen fortress: river ice between snow banks, frost-split granite, slush where it is trodden. */
+  /**
+   * Frozen fortress: river ice between snow banks, frost-split granite, slush where it is trodden.
+   * Its ground-like decks are banks of snow; only what is built is stone (#5052).
+   */
   snow: biome("snow", {
     ground: "river-ice",
     wall: "frost-granite",
     ...looks(
       "frosted-deck-stone",
       { plank: "frost-plank", log: "frost-log" },
-      { paving: { dirt: "slush" } },
+      {
+        paving: { dirt: "slush" },
+        deck: { platform: "packed-snow", terrace: "packed-snow", ledge: "packed-snow" },
+      },
     ),
   }),
   /** A dark ford: wet silt, old bog stone, the hall's decks on piles. */
