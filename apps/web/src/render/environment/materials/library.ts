@@ -118,6 +118,9 @@ export const SHARED = {
   ripple: 0x78a4ab,
 } as const;
 
+/** The blue in river ice (#5052): what the plates lean to, never reach. */
+const ICE_BLUE = 0x6f8fa4;
+
 /** The study's slab edge (research.md rule 3): lit north-west, shaded south-east. */
 const SLAB_EDGE: Material["edge"] = { lit: 0.24, shade: 0.3, width: 1.1, lip: "front" };
 /** A soft surface's: barely there, so it reads as ground, not plates. */
@@ -771,17 +774,24 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
    * few and dull.
    */
   "river-ice": snow(BIOME_TONES.snow.ground, {
-    // Floes (#5052): plates dealt in four close grey-teals, parted by dark
-    // blue-grey joints; half carry a hairline crack, a third a frost bloom.
+    // Floes (#5052): plates dealt in four close tones, the ground's grey and
+    // three leaning to ice blue, parted by dark blue-grey joints; a faint
+    // rim, so a plate is a plate and not a flagstone; half carry a hairline
+    // crack, two in five a frost bloom.
     pattern: "plates",
-    secondary: [BIOME_TONES.snow.ground, 0x84929a, 0x76858c, 0x7f8d95],
+    secondary: [
+      BIOME_TONES.snow.ground,
+      mixTone(BIOME_TONES.snow.ground, ICE_BLUE, 0.35),
+      mixTone(darker(BIOME_TONES.snow.ground, 0.06), ICE_BLUE, 0.25),
+      mixTone(lighter(BIOME_TONES.snow.ground, 0.03), ICE_BLUE, 0.5),
+    ],
     highlight: 0x86929a,
     shadow: 0x66737a,
-    seam: 0x55626b,
+    seam: 0x4f5f6b,
     face: 0x4a5560,
-    roughness: 0.035,
-    edge: { lit: 0.12, shade: 0.1, width: 0.9, lip: "front" },
-    wear: { cracks: 0.5, chips: 0, moss: 0, warm: 0, specks: 0.35 },
+    roughness: 0.03,
+    edge: { lit: 0.08, shade: 0.08, width: 0.8, lip: "front" },
+    wear: { cracks: 0.5, chips: 0, moss: 0, warm: 0, specks: 0.4 },
     detailScale: 1.6,
     lighting: { sheen: 0.2, rise: 1 },
   }),
