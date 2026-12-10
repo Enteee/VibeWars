@@ -57,6 +57,13 @@ export class MotionLayer {
   private readonly images = new Map<string, Phaser.GameObjects.Image>();
   /** Looks baked at the current scale and level; null for one with nothing at that level. */
   private readonly baked = new Map<string, Baked | null>();
+  /**
+   * Images of an older scale or level standing in, by element, until
+   * their element's rebake shows; and their looks, let go once the view
+   * has every look rebaked (#5096).
+   */
+  private readonly standIns = new Map<string, Phaser.GameObjects.Image>();
+  private readonly staleLooks: Baked[] = [];
   private scale = 0;
   private finest: DetailLevel = "form";
   private bytes = 0;
@@ -103,7 +110,7 @@ export class MotionLayer {
     deadline: number,
   ): boolean {
     if (scale !== this.scale || finest !== this.finest) {
-      this.letGo();
+      this.standIn();
       this.scale = scale;
       this.finest = finest;
     }
@@ -150,10 +157,12 @@ export class MotionLayer {
   private show(view: Box, deadline: number): void {
     const { elements: inView, complete: dealt } = this.shownElements(view, deadline);
     const wanted = new Set(inView.map(({ id }) => id));
-    for (const [id, image] of this.images) {
-      if (!wanted.has(id)) {
-        image.destroy();
-        this.images.delete(id);
+    for (const images of [this.images, this.standIns]) {
+      for (const [id, image] of images) {
+        if (!wanted.has(id)) {
+          image.destroy();
+          images.delete(id);
+        }
       }
     }
     let complete = dealt;
@@ -166,6 +175,9 @@ export class MotionLayer {
         continue;
       }
       const look = this.bakedLook(one.moving);
+      // Its rebake shows from this frame on, so its stand-in goes.
+      this.standIns.get(one.id)?.destroy();
+      this.standIns.delete(one.id);
       if (look === null) {
         continue;
       }
@@ -185,6 +197,9 @@ export class MotionLayer {
       }
     }
     this.seen = complete ? view : undefined;
+    if (complete) {
+      this.dropStandIns();
+    }
     this.animated = pick(
       inView.filter(
         ({ id, moving }) => this.images.has(id) && draws(moving.motion.movesFrom, this.finest),
@@ -295,21 +310,47 @@ export class MotionLayer {
     return baked;
   }
 
-  /** Lets go of every image and baked look. */
-  private letGo(): void {
-    for (const image of this.images.values()) {
-      image.destroy();
+  /**
+   * Makes the images shown stand in, at rest, until their elements'
+   * looks rebake at a new scale or level (#5096). An element already
+   * standing in keeps its older stand-in: it holds one at most.
+   */
+  private standIn(): void {
+    for (const [id, image] of this.images) {
+      if (this.standIns.has(id)) {
+        image.destroy();
+      } else {
+        pose(image, REST);
+        this.standIns.set(id, image);
+      }
     }
     this.images.clear();
     for (const look of this.baked.values()) {
       if (look !== null) {
-        this.scene.textures.remove(look.key);
-        this.bytes -= look.bytes;
+        this.staleLooks.push(look);
       }
     }
     this.baked.clear();
     this.seen = undefined;
     this.animated = [];
+  }
+
+  /** Lets go of the stand-ins and their looks. */
+  private dropStandIns(): void {
+    for (const image of this.standIns.values()) {
+      image.destroy();
+    }
+    this.standIns.clear();
+    for (const look of this.staleLooks.splice(0)) {
+      this.scene.textures.remove(look.key);
+      this.bytes -= look.bytes;
+    }
+  }
+
+  /** Lets go of every image and baked look. */
+  private letGo(): void {
+    this.standIn();
+    this.dropStandIns();
   }
 }
 

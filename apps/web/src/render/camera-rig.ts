@@ -93,6 +93,8 @@ export interface CameraView {
   readonly y: number;
   /** CSS px per world unit. */
   readonly zoom: number;
+  /** The zoom `zoom` eases toward, its step's: `zoom` itself once settled (#5096). */
+  readonly targetZoom: number;
 }
 
 export function createCameraRig(): CameraRig {
@@ -212,6 +214,7 @@ export function stepCamera(
     x: input.self.x + offset.x,
     y: input.self.y + offset.y,
     zoom,
+    targetZoom: zoomForHeight(target, input.scaleTo),
   };
   return {
     rig: { step: rig.step, height, offset, panning: rig.panning, last: input.self },
@@ -267,5 +270,5 @@ export function feedWheel(
 export function snapView(view: CameraView, canvas: Size): CameraView {
   const snap = (centre: number, extent: number): number =>
     (Math.round(centre * view.zoom - extent / 2) + extent / 2) / view.zoom;
-  return { x: snap(view.x, canvas.width), y: snap(view.y, canvas.height), zoom: view.zoom };
+  return { ...view, x: snap(view.x, canvas.width), y: snap(view.y, canvas.height) };
 }
