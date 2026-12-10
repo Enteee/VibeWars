@@ -102,6 +102,7 @@ import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
   StackAtlas,
+  type AtlasContext,
   type BodyStackLook,
   type CapeFrame,
   type StackFrame,
@@ -675,7 +676,6 @@ import {
   type CharacterDefinitions,
   weaponDrawing,
 } from "./character/registry.js";
-import type { VectorContext } from "./character/vector-render.js";
 import { professionGlyphTint } from "./profession-colours.js";
 import type {
   ArenaSnapshot,
@@ -1566,10 +1566,12 @@ export class ArenaScene extends Phaser.Scene {
   private readonly warmedUpDone = new Promise<void>((resolve) => {
     this.markWarmedUp = resolve;
   });
-  /** Resolves once every roster look is drawn. */
+  /** Resolves once every roster look is drawn; rejects when a bake worker fails one (#5071). */
   private markRosterBaked = (): void => undefined;
-  private readonly rosterDone = new Promise<void>((resolve) => {
+  private failRoster: (error: unknown) => void = () => undefined;
+  private readonly rosterDone = new Promise<void>((resolve, reject) => {
     this.markRosterBaked = resolve;
+    this.failRoster = reject;
   });
   /** Runs a task off the frame: the atlas's late bakes and the warmup's steps. */
   private readonly schedule: Schedule = (task) => {
@@ -1970,19 +1972,21 @@ export class ArenaScene extends Phaser.Scene {
         this.matchMap,
       ),
     );
-    if (this.warmup === "steps") {
-      void atlas.bakeInSteps(roster).then(() => {
-        // Stopped mid-steps: the atlas is dropped, and nothing bakes on.
+    // The slices' looks are drawn by now; the character looks come from
+    // the bake workers (#5071), discs until they do.
+    const baked = this.warmup === "steps" ? atlas.bakeInSteps(roster) : atlas.bake(roster);
+    void baked.then(
+      () => {
+        // Stopped: the atlas is dropped, and nothing bakes on.
         if (this.stackAtlas === atlas) {
           this.markRosterBaked();
           atlas.bakeLater(later);
         }
-      });
-      return;
-    }
-    atlas.bake(roster);
-    this.markRosterBaked();
-    atlas.bakeLater(later);
+      },
+      (error: unknown) => {
+        this.failRoster(error);
+      },
+    );
   }
 
   /**
@@ -2026,7 +2030,7 @@ export class ArenaScene extends Phaser.Scene {
       throw new Error(`[arena] could not make the atlas ${key}`);
     }
     named(key);
-    const context: VectorContext = texture.context;
+    const context: AtlasContext = texture.context;
     return {
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {

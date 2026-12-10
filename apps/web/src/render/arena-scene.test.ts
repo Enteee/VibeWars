@@ -1206,7 +1206,10 @@ describe("ArenaScene a Dervish not holding its scythe (#4919)", () => {
     const scene = Object.assign(new ArenaScene(), {
       snapshot: { actors },
       stackAtlas: {
-        bake: (baked: Iterable<unknown>) => looks.push(...baked),
+        bake: (baked: Iterable<unknown>) => {
+          looks.push(...baked);
+          return Promise.resolve();
+        },
         bakeLater: () => undefined,
       },
       heldAtlas: {
