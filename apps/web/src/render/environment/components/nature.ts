@@ -29,7 +29,7 @@ import {
   type Motion,
 } from "./component.js";
 import { WALL_HEIGHT } from "../composition/map-interpretation.js";
-import { SHARED } from "../materials/library.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
 import { shaded, tuft } from "./ground.js";
 import {
   cairnProp,
@@ -703,6 +703,35 @@ export const groundMoss = floorDetail({
   scale: { min: 0.6, max: 1.2 },
   draw: (out, _variant, _material, random, light) => {
     mossPatch(out, ORIGIN, 1, random, light);
+  },
+});
+
+/**
+ * Snow the wind left on open ice (#5052): a soft heap of packed snow, its
+ * lee a shade darker so it sits on the plates, a paler crest to windward.
+ * It is the banks' own snow, never brighter than them.
+ */
+export const driftPatch = floorDetail({
+  id: "drift-patch",
+  category: "nature",
+  variants: ["drift"],
+  height: 3,
+  scale: { min: 0.7, max: 1.5 },
+  draw: (out, _variant, _material, random, light) => {
+    const snow = MATERIALS["packed-snow"];
+    const lee = awayFromLight(light, 2.4);
+    const [rx, ry] = [between(random, 22, 34), between(random, 10, 15)];
+    put(out, fill(blobPath({ x: lee.dx, y: lee.dy }, rx, ry, random, 10, 0.3), snow.shadow, 0.5));
+    put(out, fill(blobPath(ORIGIN, rx, ry, random, 10, 0.3), snow.base, 0.9));
+    put(
+      out,
+      fill(
+        blobPath({ x: -lee.dx * 0.6, y: -lee.dy * 0.6 }, rx * 0.55, ry * 0.5, random, 8, 0.3),
+        snow.highlight,
+        0.5,
+      ),
+      "fine",
+    );
   },
 });
 

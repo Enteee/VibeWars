@@ -4,12 +4,13 @@
  * like. A pair is a row here, never a code path; a pair with no row keeps
  * its hard boundary.
  *
- * Every row is a pair Jungle Ruins has, or the same pair in a biome that
- * shares it. Snow gathering on a structure's edge (`drift`) and lava
- * cracks in volcanic ground (`crack`) have drawers but no row yet: no
- * env2 map stands on them, and the map that first does (#4934) adds them.
- * A wall's foot (`wall-foot`) has no row: its face and cast shadow cover
- * any band there, and the wall draws the moss at its own foot.
+ * Every row is a pair Jungle Ruins or Frozen Crossing has, or the same
+ * pair in a biome that shares it. Lava cracks in volcanic ground
+ * (`crack`) have a drawer but no row yet: no env2 map stands on them,
+ * and the map that first does (#4934) adds them. A wall's foot
+ * (`wall-foot`) has no row: its face and cast shadow cover any band
+ * there, and the wall draws the moss at its own foot. A deck's foot
+ * (`deck-foot`) has a row only where snow drifts off it onto ice (#5052).
  */
 
 import type { MaterialId } from "./library.js";
@@ -26,15 +27,28 @@ export interface DetailRef {
   readonly density: number;
 }
 
+/** A hard side that is not a paving: water's edge, a wall's foot, or the foot of a deck's side. */
+export type HardEdge = "shore" | "wall-foot" | "deck-foot";
+
+/** Whether `hard` is an edge rather than a paving's material. */
+export const isHardEdge = (hard: MaterialId | HardEdge): hard is HardEdge =>
+  hard === "shore" || hard === "wall-foot" || hard === "deck-foot";
+
 /**
  * One pair: `soft` spreads in a band up to `width` units over its own
- * floor, along where it meets `hard`: a material, a wall's foot, or water.
+ * floor, along where it meets `hard`: a material, a wall's or a deck's
+ * foot, or water.
  */
 export interface TransitionRule {
   readonly soft: MaterialId;
-  readonly hard: MaterialId | "wall-foot" | "shore";
+  readonly hard: MaterialId | HardEdge;
   readonly width: number;
   readonly edge: EdgeFamily;
+  /**
+   * What the band is made of when that is not its hard side: snow drifted
+   * off a deck onto the ice is snow, not the earth at its foot.
+   */
+  readonly of?: MaterialId;
   /** Part 3: what lies in the band. */
   readonly details: readonly DetailRef[];
   /** Part 4: what now and then stands in it. */
@@ -84,6 +98,16 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   brokenPaving("jungle-floor", "limestone-slabs"),
   brokenPaving("meadow", "hall-flagstone"),
   brokenPaving("desert-sand", "sandstone-ashlar"),
+  // The banks' and the ridge's feet shed snow onto the river:
+  // a soft drift of the calm fight snow, never brighter (#5052).
+  {
+    soft: "river-ice",
+    hard: "deck-foot",
+    width: 56,
+    edge: "drift",
+    of: "packed-snow",
+    details: [],
+  },
 ];
 
 /** The row for `soft` meeting `hard`, or none: the boundary stays hard. */

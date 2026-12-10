@@ -106,6 +106,18 @@ export function* layingTransitions(scene: EnvironmentScene): Generator<void, Lai
       outline: footprint,
       hard: "wall-foot",
     })),
+    // A deck whose side reaches down to the floor a layer below stands on
+    // it, its footprint there; a bridge's side hangs clear of it.
+    ...scene.decks
+      .filter(({ layer, foot }) =>
+        scene.floors.some((floor) => floor.layer === layer - 1 && floor.lift === foot),
+      )
+      .map(({ id, layer, footprint }): Hard => ({
+        id,
+        layer: layer - 1,
+        outline: footprint,
+        hard: "deck-foot",
+      })),
     ...pavings.map(({ id, layer, outline, material }): Hard => ({
       id,
       layer,

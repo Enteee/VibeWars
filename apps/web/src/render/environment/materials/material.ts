@@ -11,9 +11,11 @@ export type MaterialFamily = "stone" | "dirt" | "grass" | "water" | "lava" | "wo
 /**
  * How a surface is cut, and so which drawer lays it: slabs in running
  * bond, fieldstone courses, logs side by side, low-contrast patches,
- * trodden dirt, or water's depth bands and ripples.
+ * trodden dirt, water's depth bands and ripples, or ice's polygonal
+ * plates of uneven size in no rows (#5052).
  */
-export type SurfacePattern = "slabs" | "fieldstone" | "logs" | "patches" | "trodden" | "ripples";
+export type SurfacePattern =
+  "slabs" | "fieldstone" | "logs" | "patches" | "trodden" | "ripples" | "plates";
 
 /** A material, its tones 0xRRGGBB and its shares 0..1. */
 export interface Material {
