@@ -431,7 +431,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     pattern: "slabs",
     base: ACT_TONES.volcanic.ground,
     secondary: [ACT_TONES.volcanic.ground, 0x2e2522, 0x27201d, 0x322826],
-    highlight: 0x3e3430,
+    highlight: 0x342b28,
     shadow: 0x1a1513,
     seam: 0x4e2a1c,
     face: 0x1f1917,
@@ -634,7 +634,10 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "desert-earth": dirt(BIOME_TONES.desert.earth, {
     wear: { cracks: 0.2, chips: 0, moss: 0, warm: 0.1, specks: 0.5 },
   }),
+  /** Ash-choked tracks: a dirt whose body spreads no further than Jungle Ruins' floor (#5064). */
   "cinder-earth": dirt(BIOME_TONES.volcanic.earth, {
+    secondary: [BIOME_TONES.volcanic.earth, 0x50392a, darker(BIOME_TONES.volcanic.earth, 0.1)],
+    highlight: 0x523b2c,
     wear: { cracks: 0.1, chips: 0, moss: 0, warm: 0.15, specks: 0.6 },
   }),
   ash: dirt(0x2a2724, {
