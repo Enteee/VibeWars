@@ -184,7 +184,7 @@ jobs:
         if: steps.applies.outputs.applies == 'true'
         # 20 min bounds a hang, not a threshold (#3428): the ratio above is the
         # gate. A shard took 8-9 min with three shards at first, 16-20 with four (#3624, #4980: shard 2 timed out in run
-        # 47855872738), 13.5-17.5 with six (job; step 11.6-15.1), then eight (#4983); when one
+        # 47855872738), 13.5-17.5 with six (job; step 11.6-15.1), then eight (#4983), eleven, thirteen (#5097); when one
         # nears 15 min, raise the shard count (matrix.shard, BENCH_SHARD's n
         # and the job's timeout together), not the timeout.
         #
