@@ -53,7 +53,6 @@ import {
   materialTable,
   moved,
   onFront,
-  onPlate,
   rear,
   ridge,
   sliver,
@@ -147,6 +146,28 @@ function chestSliver(
 function seam(z: number, r: number, cx = 0): PathCommand[] {
   return cuff(cx, z + 0.014, z - 0.014, r);
 }
+
+/**
+ * A rectangle lying on the front of a round body of radius `r`, `x0`..`x1`
+ * across, `z0`..`z1` up: its top and bottom edges bend with the surface,
+ * so a wide one dips at the front as the camera sees it.
+ */
+function onPlate(x0: number, x1: number, z0: number, z1: number, r: number): PathCommand[] {
+  const steps = 6;
+  const p = path();
+  for (let i = 0; i <= steps; i += 1) {
+    const at = onFront(x0 + ((x1 - x0) * i) / steps, z1, r);
+    if (i === 0) p.move(at.x, at.y);
+    else p.line(at.x, at.y);
+  }
+  for (let i = steps; i >= 0; i -= 1) {
+    const at = onFront(x0 + ((x1 - x0) * i) / steps, z0, r);
+    p.line(at.x, at.y);
+  }
+  return p.close().done();
+}
+
+// --------------------------------------------------------------------- legs
 
 /** A leg hangs round its own axis, closed at both ends. */
 const LEG_AXIS = -WARRIOR_MEASURE.stance;
