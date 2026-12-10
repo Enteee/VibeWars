@@ -500,7 +500,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     roughness: 0.06,
     edge: { ...SLAB_EDGE, lit: 0.14, shade: 0.2, width: 0.8 },
     wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0.3 },
-    detailScale: 0.42,
+    detailScale: 0.26,
     lighting: { sheen: 0.4, rise: 1 },
   }),
   "hall-ashlar": stone(BIOME_TONES.hall.rock, {
@@ -508,7 +508,12 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: WALL_WEAR,
     detailScale: 0.8,
   }),
-  "hall-deck-stone": stone(BIOME_TONES.hall.stone, {
+  /**
+   * The hall's and the wilds' deck stone, a quarter of the way toward the
+   * biome's rock (#5074, as #5064 did for the basalt deck): straight, the
+   * pale stone glared near-white under Moss Vale's torches on the arches.
+   */
+  "hall-deck-stone": stone(mixTone(BIOME_TONES.hall.stone, BIOME_TONES.hall.rock, 0.25), {
     edge: DECK_EDGE,
     wear: DECK_WEAR,
     detailScale: 1.5,
