@@ -205,6 +205,8 @@ describe("characterVerdict (#4917)", () => {
   const baseline = {
     textureBytes: 1000,
     perLookMs: 10,
+    perLookMs2: null,
+    perLookMsLegacy: 10,
     maxStepMs: 3,
     stepBoundMs: 4,
     frameP50: 16.7,
@@ -222,6 +224,7 @@ describe("characterVerdict (#4917)", () => {
       ...baseline,
       textureBytes: 1500,
       perLookMs: 20,
+      perLookMs2: 25,
       frameP50: 16.7 * 1.15,
       maxStepMs: 3.75,
     };
@@ -236,8 +239,21 @@ describe("characterVerdict (#4917)", () => {
     expect(fails({ textureSwitches: 3 })).toHaveLength(1);
     expect(fails({ textureBytes: 1501 })).toHaveLength(1);
     expect(fails({ perLookMs: 20.1 })).toHaveLength(1);
+    expect(fails({ perLookMs2: 25.1 })).toHaveLength(1);
     expect(fails({ maxStepMs: 3.8 })).toHaveLength(1);
     expect(fails({ frameP50: 20, textureSwitches: 3 })).toHaveLength(2);
+  });
+
+  it("judges a definition's look only when both pipelines bake one of each kind (#5067)", () => {
+    const slow = { ...baseline, perLookMs2: 100 };
+    expect(
+      characterVerdict({
+        baseline: { ...baseline, perLookMsLegacy: null },
+        current: slow,
+        ceilings,
+      }),
+    ).toEqual([]);
+    expect(characterVerdict({ baseline, current: slow, ceilings })).toHaveLength(1);
   });
 });
 

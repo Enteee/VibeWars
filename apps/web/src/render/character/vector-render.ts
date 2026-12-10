@@ -72,11 +72,23 @@ export const SEAM_ALPHA = 0.3;
  */
 const SHADOW = { r: 1, alpha: 0.28 } as const;
 
+/** Every `tint` worked out so far, by colour and `k` (#5067): a bake asks for few, thousands of times. */
+const TINTS = new Map<string, Map<number, string>>();
+
 /**
  * `colour` with its lightness multiplied by `k`: below 1 towards black,
  * above 1 towards white, 2 white.
  */
 export function tint(colour: string, k: number): string {
+  let byK = TINTS.get(colour);
+  if (byK === undefined) {
+    byK = new Map();
+    TINTS.set(colour, byK);
+  }
+  const known = byK.get(k);
+  if (known !== undefined) {
+    return known;
+  }
   const channels = [1, 3, 5].map((i) => {
     const n = parseInt(colour.slice(i, i + 2), 16);
     const v = k <= 1 ? n * k : n + (255 - n) * Math.min(1, k - 1);
@@ -84,7 +96,21 @@ export function tint(colour: string, k: number): string {
       .toString(16)
       .padStart(2, "0");
   });
-  return `#${channels.join("")}`;
+  const tinted = `#${channels.join("")}`;
+  byK.set(k, tinted);
+  return tinted;
+}
+
+const BOUNDS = new WeakMap<readonly PathCommand[], Bounds>();
+
+/** `pathBounds` of `path`, kept while the path is (#5067): a cached draw list's paths are drawn in every look. */
+function boundsOf(path: readonly PathCommand[]): Bounds {
+  let bounds = BOUNDS.get(path);
+  if (bounds === undefined) {
+    bounds = pathBounds(path);
+    BOUNDS.set(path, bounds);
+  }
+  return bounds;
 }
 
 /** Where character units land on the canvas at `at`, and a path traced there. */
@@ -206,7 +232,7 @@ export function drawCharacter(
       }
       const shadowed = shadows[g]?.[s] ?? { occlusion: 0, casts: [] };
       const material = MATERIALS[fill.material];
-      const bounds = pathBounds(shape.path);
+      const bounds = boundsOf(shape.path);
       const alpha = fill.alpha ?? 1;
       // A halo under what glows: rings from its reach in to its contour, each a little more.
       if (material.emissive > 0) {
@@ -240,6 +266,8 @@ export function drawCharacter(
       context.save();
       context.clip();
       context.fillStyle = tones.ink;
+      // The shape stays the canvas's path until a shadow cast on it replaces it (#5067).
+      let traced = shadowed.casts.length === 0;
       for (const cast of shadowed.casts) {
         context.globalAlpha = cast.alpha;
         context.beginPath();
@@ -252,8 +280,11 @@ export function drawCharacter(
         context.globalAlpha = 1;
         context.strokeStyle = rimOf(context, tones.light, material.rim, bounds, x, y);
         context.lineWidth = 2 * rimPx(bounds, at.scale);
-        context.beginPath();
-        trace(shape.path);
+        if (!traced) {
+          context.beginPath();
+          trace(shape.path);
+          traced = true;
+        }
         context.stroke();
       }
       context.restore();
@@ -261,8 +292,10 @@ export function drawCharacter(
       context.globalAlpha = SEAM_ALPHA;
       context.strokeStyle = tones.ink;
       context.lineWidth = SEAM_PX;
-      context.beginPath();
-      trace(shape.path);
+      if (!traced) {
+        context.beginPath();
+        trace(shape.path);
+      }
       context.stroke();
     }
   });

@@ -82,6 +82,39 @@ describe("characterLayers", () => {
     const { over } = characterLayers(DERVISH, 12, "stand", "hang");
     expect(over.map((g) => g.id)).toEqual(expect.arrayContaining(["hood", "hood-tail"]));
   });
+
+  it("works a frame out once and hands it back after (#5067)", () => {
+    const once = characterLayers(DERVISH, 5, "pass-a", "lift");
+    expect(characterLayers(DERVISH, 5, "pass-a", "lift")).toBe(once);
+    expect(characterLayers(DERVISH, 5, "pass-a", "trail")).not.toBe(once);
+    expect(characterLayers(DERVISH, 5, "pass-b", "lift")).not.toBe(once);
+  });
+
+  it("keeps each definition's frames its own: another profession's, and the unarmed body's (#5067)", () => {
+    const others = [...CHARACTER_DEFINITIONS.values()].filter((d) => d !== DERVISH);
+    expect(others.length).toBeGreaterThan(0);
+    const dervish = characterLayers(DERVISH, 4, "stand", "hang");
+    for (const other of others) {
+      expect(characterLayers(other, 4, "stand", "hang")).not.toBe(dervish);
+      const armed = characterLayers(other, 4, "stand", "hang");
+      const unarmed = characterLayers(unarmedCharacter(other), 4, "stand", "hang");
+      expect(unarmed).not.toBe(armed);
+      expect(unarmed.body.length).toBeLessThan(armed.body.length);
+    }
+  });
+
+  it("keeps a mirrored heading apart from the one it mirrors (#5067)", () => {
+    // Bucket 2 and its mirror image across the screen's vertical, as "characterView" pairs them.
+    const one = characterLayers(DERVISH, 2, "stand", "hang");
+    const twin = characterLayers(
+      DERVISH,
+      (8 - 2 + STACK_HEADINGS) % STACK_HEADINGS,
+      "stand",
+      "hang",
+    );
+    expect(twin).not.toBe(one);
+    expect(twin.mirror).toBe(!one.mirror);
+  });
 });
 
 describe("bakeCharacterCape", () => {
