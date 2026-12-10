@@ -22,13 +22,72 @@ company heavy node scripts/assets/map-shot.mjs moss-vale <dir> --compare --comba
 company heavy node scripts/assets/map-shot.mjs moss-vale <dir> --compare --at <x>,<y> --zoom close
 ```
 
-ZOOMTABLE
+The fight on the drawbridge, at each zoom, and Long Hall's fight once
+more at `near`: it shares `hall-deck-stone`, which this card toned down.
 
-PROPTABLE
+| Zoom              | The fight                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------ |
+| `close`           | [moss-vale-combat-compare-close.webp](moss-vale-combat-compare-close.webp)           |
+| `near`            | [moss-vale-combat-compare-near.webp](moss-vale-combat-compare-near.webp)             |
+| `wide`            | [moss-vale-combat-compare-wide.webp](moss-vale-combat-compare-wide.webp)             |
+| `near`, still     | [moss-vale-combat-compare-near-still.webp](moss-vale-combat-compare-near-still.webp) |
+| Long Hall, `near` | [arena-long-hall-combat-compare-near.webp](arena-long-hall-combat-compare-near.webp) |
+
+Each new component close, and the ground and structures it stands among:
+
+| What                          | Where (`--at`) | Shot                                                                                 |
+| ----------------------------- | -------------- | ------------------------------------------------------------------------------------ |
+| dead-tree, west meadow        | 374,1958       | [moss-vale-dead-tree-1-compare-close.webp](moss-vale-dead-tree-1-compare-close.webp) |
+| dead-tree, south-east meadow  | 3196,2123      | [moss-vale-dead-tree-2-compare-close.webp](moss-vale-dead-tree-2-compare-close.webp) |
+| grave-slab, by the east crypt | 4275,2272      | [moss-vale-grave-slab-compare-close.webp](moss-vale-grave-slab-compare-close.webp)   |
+| cobbles, west bridge landing  | 2275,1185      | [moss-vale-cobbles-compare-close.webp](moss-vale-cobbles-compare-close.webp)         |
+| flagstones, the mill yard     | 2310,1610      | [moss-vale-flagstones-compare-close.webp](moss-vale-flagstones-compare-close.webp)   |
+| the west track                | 1333,1299      | [moss-vale-track-compare-close.webp](moss-vale-track-compare-close.webp)             |
+| the mill                      | 2500,1880      | [moss-vale-mill-compare-close.webp](moss-vale-mill-compare-close.webp)               |
+| the arch under the west tower | 1780,1080      | [moss-vale-arch-compare-close.webp](moss-vale-arch-compare-close.webp)               |
+| the north terrace             | 1420,422       | [moss-vale-terrace-compare-close.webp](moss-vale-terrace-compare-close.webp)         |
+| the drawbridge, up            | 2500,1300      | [moss-vale-drawbridge-compare-close.webp](moss-vale-drawbridge-compare-close.webp)   |
+
+What the shots settled, against the first pass: the dead trees stand
+taller with a heavier trunk, so the smallest still reads as a tree and
+not a twig at `close`; the grave slab is wider, a shade lighter on top
+and turned with the map, where it had lain axis-aligned and lost in the
+terrace's shadow; the cobbles' setts are cobble-sized, where the first
+build laid them ashlar-sized and the landing read as a second deck; and
+`hall-deck-stone` went a quarter toward the rock, since the tower tops
+glared near-white under the torches (the arch shot), as the basalt deck
+had on Ember Pits. Long Hall's decks go the same way, a little calmer,
+and its figures and telegraphs read as before.
 
 ## Zone and water readability
 
-ZONES
+The four zones are legacy-painted and stay the loudest ground. The ten
+`water` bodies are env2's, through `pool` in `components/water.ts`.
+
+| Zone or water | Kind           | Where (`--at`) | Close                                                                      | Wide                                                                     |
+| ------------- | -------------- | -------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| bog-west      | `mire`         | 904,1494       | [bog-west-compare-close.webp](moss-vale-bog-west-compare-close.webp)       | [bog-west-compare-wide.webp](moss-vale-bog-west-compare-wide.webp)       |
+| bog-east      | `mire`         | 4096,1494      | [bog-east-compare-close.webp](moss-vale-bog-east-compare-close.webp)       |                                                                          |
+| spring-west   | `spring`       | 1877,1864      | [spring-west-compare-close.webp](moss-vale-spring-west-compare-close.webp) | [spring-west-compare-wide.webp](moss-vale-spring-west-compare-wide.webp) |
+| spring-east   | `spring`       | 3123,1864      | [spring-east-compare-close.webp](moss-vale-spring-east-compare-close.webp) |                                                                          |
+| waterfall     | water, layer 1 | 2501,166       | [waterfall-compare-close.webp](moss-vale-waterfall-compare-close.webp)     |                                                                          |
+| falls-pool    | water, layer 0 | 2500,540       | [falls-pool-compare-close.webp](moss-vale-falls-pool-compare-close.webp)   |                                                                          |
+
+**Zones.** Both mires and both springs sit on env2's meadow without a
+seam and read as before: the mire is the one yellow-green ground, louder
+than any moss patch, and the springs are the only teal at `wide`.
+
+**Water, the open finding.** On the bench build env2 draws none of the
+ten bodies' fill. The layer-0 falls pool, `race-north` and `race-tail`
+show the bare floor with the legacy ripple overlay and the falls' foam
+on it; the layer-1 waterfall, currents and rills show `pool`'s shore
+rim and nothing inside it. The river under the drawbridge is a black
+band at every zoom in the combat shots, where legacy paints it teal.
+`pool` draws the lap, shallow, mid and deep bands when a body reaches
+it, as Jungle Ruins' and Frozen Crossing's water shows, so the bodies
+are not reaching it from this map's interpretation: that is the
+developer's half, reported on 12-10, and the one thing this verdict
+waits on.
 
 ## A calm meadow, and the cobbles that were missing
 
@@ -102,7 +161,49 @@ plumes, and the tunnel's cover.
 
 Read against Long Hall's verdict: **better**, **same** or **worse**.
 
-RUBRIC
+### Visual quality
+
+| #   | Question                                     | Verdict | Evidence                                                                                                                                                            |
+| --- | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Floors look like materials, not flat colour? | better  | `combat-compare-close`: meadow in grass patches with moss, a trodden earth track, cobbles in courses with joints; legacy is one green with scatter on it            |
+| 2   | Walls have thickness and depth?              | same    | `arch-compare-close`, `cobbles-compare-close`: coursed mossy wall faces under lit deck tops, stairs as treads; as Long Hall                                         |
+| 3   | Edges and transitions more natural?          | better  | `cobbles-compare-close`, `flagstones-compare-close`: the setts and flags break into the grass; `track-compare-close`: earth blends into meadow, no hard line        |
+| 4   | A coherent location?                         | worse   | `combat-compare-wide`: one damp green vale between mossy walls, until the river: a black trench through it. Same once the water draws                               |
+| 5   | Decorative components more convincing?       | better  | `dead-tree-*-compare-close`: a bleached trunk with lit and shaded limbs and a thrown shadow, where legacy has a brown stick; `grave-slab`: a lid with a sunk corner |
+| 6   | A stronger identity?                         | same    | `bog-west-compare-wide`: the mires and springs say which map this is, as they did; the dead trees and the grave add the crypt's side of it                          |
+| 7   | Art style consistent?                        | same    | Same tilt, ink weight and light as Long Hall's and Ember Pits' props; `arena-long-hall-combat-compare-near`: the shared deck stone no longer glares                 |
+
+### Gameplay readability
+
+| #   | Question                            | Verdict | Evidence                                                                                                                                        |
+| --- | ----------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Characters still easy to identify?  | same    | `combat-compare-near`: team colour is the strongest contrast on meadow, planks, cobbles and deck                                                |
+| 2   | Projectiles and telegraphs visible? | same    | `combat-compare-close`: the shot and the telegraph read on the planks and on the meadow                                                         |
+| 3   | Objectives easy to recognise?       | same    | The objective art is the legacy renderer's, unchanged                                                                                           |
+| 4   | Readable at normal gameplay zoom?   | worse   | `combat-compare-near`: the meadow is calmer than legacy's, but the river is a black band, and a black band is where a drop-off reads, not water |
+| 5   | Elevation changes understandable?   | same    | `terrace-compare-close`, `cobbles-compare-close`: towers, terrace and bridge are lit decks with faces; the stairs read as treads                |
+
+### Technical quality
+
+| #   | Question                                       | Verdict | Evidence                                                              |
+| --- | ---------------------------------------------- | ------- | --------------------------------------------------------------------- |
+| 1   | Deterministic?                                 | same    | `props.test.ts`: each new prop built twice by seed is equal           |
+| 2   | Gameplay systems unchanged?                    | same    | `map.json` is byte-identical; interpretation only                     |
+| 3   | Static rendering efficient?                    | same    | Baked once per tile as Long Hall                                      |
+| 4   | Dynamic rendering bounded?                     | same    | `ENV2_CEILINGS` for moss-vale in CI's render bench (developer's half) |
+| 5   | Memory acceptable?                             | same    | Within `TEXTURE_BUDGET` and the env2 cap (developer's half)           |
+| 6   | Works with the existing map format?            | same    | Reads the map as it is, rotation and scale included                   |
+| 7   | New components and materials without the core? | same    | Two props, one material, one transition row and one material edit     |
+
+### Maintainability
+
+| #   | Question                            | Verdict | Evidence                                                                                                  |
+| --- | ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
+| 1   | Components authored independently?  | same    | `props.test.ts` builds each prop over a seed and a biome, no map                                          |
+| 2   | Materials reused?                   | better  | `cobblestone` is one material every biome lays; the dead tree and the slab take the biome's rock and moss |
+| 3   | A new biome without a new renderer? | same    | `wilds` is a row of materials; Long Hall shares it                                                        |
+| 4   | Map designers control composition?  | same    | Through the existing fields only                                                                          |
+| 5   | Responsibilities separated?         | same    | Interpretation, components, placement rules and materials stay apart                                      |
 
 ## The playthrough checklist (QA)
 
@@ -120,7 +221,22 @@ To be checked in a full match on the map, once more with
 
 ## Known gaps
 
-GAPS
+- **The water**, above: no fill on any of the ten bodies, the river a
+  black band at every zoom. Two **worse** stand on it, visual 4 and
+  gameplay 4, and both lift when it draws. QA re-shoots
+  `combat-compare-near` and `falls-pool-compare-close` on the
+  developer's fix before merging; nothing else in this half changes.
+- The arch under each tower is a shadow band below the wall, not a
+  drawn vault; the passage reads, the arch does not.
+- The north terrace is `hall-deck-stone` courses with the earth tracks
+  laid across them, where legacy paints earth steps. It reads as
+  elevation; it reads less as a garden terrace. If play minds, the next
+  step is a terrace material in the `wilds` row, not a new component.
+- The crypt dressing and the other legacy decor kinds listed above are
+  mixed art beside the new props; the ash drift and the bone scatter
+  are the most visible of it.
+- The drawbridge is shot up only: `map-shot` has no lever.
 
-No **worse** in gameplay readability. Under the operator's standing
-order of 12-10, QA merges once the gates pass.
+Two **worse**, both on the river, both gone when the water draws; no
+other. Under the operator's standing order of 12-10, QA merges once
+the gates pass and the river is teal again.
