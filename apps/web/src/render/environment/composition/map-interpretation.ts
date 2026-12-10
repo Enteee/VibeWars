@@ -213,6 +213,9 @@ export const ENV2_DECOR: ReadonlySet<string> = new Set([
   "cairn",
   "moss-run",
   "creeping-vines",
+  "cinders",
+  "floor-crack",
+  "fallen-masonry",
 ]);
 
 /** Deck looks that span open air, on no side face to the floor. */

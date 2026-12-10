@@ -160,7 +160,8 @@ high-quality components beats a large library of mediocre ones.
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
   and `reed`, since #4933 `crates`, `tree` and `puddle`, and since #5037
   `snowdrift`, `rock` and `rubble-heap`, and since #5051 `cairn`,
-  `moss-run` and `creeping-vines`) are components, placed through
+  `moss-run` and `creeping-vines`, and since #5064 `cinders`,
+  `floor-crack` and `fallen-masonry`) are components, placed through
   `within()`. The legacy renderer draws the
   rest, as before. Its rule that only the renderer
   reads decor holds for both.

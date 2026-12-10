@@ -87,7 +87,7 @@ export function steppedCheek(
   return [...crest, { x: last.x, y: floorY }, { x: first.x, y: floorY }];
 }
 
-/** The lowest two treads carry moss, where the damp collects. */
+/** The lowest two treads carry moss, where the damp collects, on a stone that takes moss. */
 function moss(inner: Placed[], tread: readonly Point[], random: Random): void {
   const box = boxOfPoints(tread);
   put(
@@ -152,7 +152,7 @@ function treadsAcross(
     const [a, b, c, d] = quad(tread);
     const path = polygonPath(tread);
     const inner: Placed[] = [];
-    if (k < 2) {
+    if (k < 2 && material.wear.moss > 0) {
       moss(inner, tread, random);
     }
     // The north edge, lit: a stroke on the edge, half of it inside the clip.
@@ -196,7 +196,7 @@ function treadsAlong(
   flight.treads.forEach((tread, k) => {
     const tone = treadTone(material, k, count);
     const inner: Placed[] = [];
-    if (k < 2) {
+    if (k < 2 && material.wear.moss > 0) {
       moss(inner, tread, random);
     }
     shaded(

@@ -110,6 +110,9 @@ test.describe("the live menu background (#3119)", () => {
         return seen.size;
       }, png.toString("base64"));
 
+    // Shown at the cap (FIRST_FRAME_CAP_MS) even if not yet drawn: env2
+    // bakes Ember Pits' first view longer than that on CI (#5064).
+    await expect.poll(async () => colours(await shot()), { timeout: 30_000 }).toBeGreaterThan(1);
     const held = await shot();
     expect(await colours(held)).toBeGreaterThan(1);
     await page.waitForTimeout(500);

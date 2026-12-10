@@ -19,11 +19,13 @@ import {
   ellipsePath,
   path,
   polygonPath,
+  polylinePath,
   smoothPath,
   translatePath,
   type Point,
   type Random,
 } from "../../vector/path.js";
+import { crack } from "./details.js";
 import {
   defineComponent,
   swaying,
@@ -34,6 +36,7 @@ import {
 } from "./component.js";
 import type { Biome } from "@vibewars/game-maps/schema";
 import { MATERIALS, SHARED } from "../materials/library.js";
+import { BIOME_DEFINITIONS } from "../materials/biomes.js";
 import type { Material } from "../materials/material.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
 import {
@@ -52,6 +55,9 @@ const GRANITE = MATERIALS["frost-granite"];
 const MASONRY = MATERIALS["frosted-deck-stone"];
 /** The wilds' stone, what a mossy rock or a cairn is piled of (#5051). */
 const WILD_STONE = MATERIALS["mossy-wall-stone"];
+const BASALT = MATERIALS["basalt-wall"];
+const CRUST = MATERIALS["lava-crust"];
+const ASH = MATERIALS.ash;
 const INK_WIDTH = 1.4;
 const INK_ALPHA = 0.85;
 
@@ -68,6 +74,12 @@ const ROCK_RADIUS = 30;
 /** Half a cairn's width at scale one, legacy's (decor-art.ts). */
 const CAIRN_RADIUS = 22;
 const RUBBLE_RADIUS = 14;
+/** Half the length of a cinder drift at scale 1: legacy's footprint, so the 26 of Ember Pits land where they did. */
+const CINDER_RADIUS = 60;
+/** Half the length of a floor crack's main fissure at scale 1. */
+const CRACK_REACH = 18;
+/** The long side of a fallen masonry block at scale 1. */
+const MASONRY_BLOCK = 17;
 
 /** A tree's crown sways slow and little, from the near camera in (#4931). */
 const CROWN_SWAY: Motion = { kind: "sway", amplitude: 0.02, periodS: 5.5, movesFrom: "detail" };
@@ -754,23 +766,32 @@ function cairn(
 
 /**
  * A rubble heap: angular chunks of the fallen deck stone in a low pile,
- * each a five-sided block inked and lit by the way it faces, snow drifted
- * against the pile's lee and dusted on the top chunks. Variants: how many
- * chunks.
+ * each a five-sided block inked and lit by the way it faces, the biome's
+ * dust drifted against the pile's lee and on the top chunks: snow on a
+ * snow map, pale ash on a volcanic one. Variants: how many chunks.
  */
-export function rubbleHeap(out: Placed[], variant: string, random: Random, light: EnvLight): void {
+export function rubbleHeap(
+  out: Placed[],
+  variant: string,
+  random: Random,
+  light: EnvLight,
+  biome: Biome,
+): void {
   const r = RUBBLE_RADIUS;
   const count = variant === "few" ? 4 : variant === "heap" ? 7 : 5;
+  const dust = dusting(biome);
   contactShadow(out, ORIGIN, r * 1.3, r * 0.7, r * 0.4, light);
   const lee = awayFromLight(light, r * 0.45);
-  put(
-    out,
-    fill(
-      blobPath({ x: lee.dx, y: lee.dy + r * 0.25 }, r * 1.15, r * 0.55, random, 8, 0.25),
-      SNOW.base,
-      0.75,
-    ),
-  );
+  if (dust) {
+    put(
+      out,
+      fill(
+        blobPath({ x: lee.dx, y: lee.dy + r * 0.25 }, r * 1.15, r * 0.55, random, 8, 0.25),
+        dust.tone,
+        dust.alpha * 0.85,
+      ),
+    );
+  }
   const chunks = Array.from({ length: count }, (_, i) => {
     const angle = (i / count) * Math.PI * 2 + random() * 0.8;
     const d = between(random, 0.1, 0.7) * r;
@@ -794,10 +815,267 @@ export function rubbleHeap(out: Placed[], variant: string, random: Random, light
     put(out, fill(block, facedTone(stone, MASONRY, facing(light, Math.cos(tilt), Math.sin(tilt)))));
     const topFace = polygonPath(points.slice(0, 3).map((p) => ({ x: p.x, y: p.y - size * 0.1 })));
     put(out, fill(topFace, lighter(stone, 0.12), 0.8), "detail");
-    if (index >= chunks.length - 2) {
+    if (dust && index >= chunks.length - 2) {
       put(
         out,
-        fill(ellipsePath(at.x, at.y - lift - size * 0.4, size * 0.6, size * 0.2), SNOW.base, 0.85),
+        fill(
+          ellipsePath(at.x, at.y - lift - size * 0.4, size * 0.6, size * 0.2),
+          dust.tone,
+          dust.alpha,
+        ),
+        "fine",
+      );
+    }
+  }
+}
+
+/** What settles on a thing left lying in this biome: snow, pale ash, or nothing. */
+function dusting(biome: Biome): { tone: number; alpha: number } | undefined {
+  switch (biome) {
+    case "snow":
+      return { tone: SNOW.base, alpha: 0.85 };
+    case "volcanic":
+      return { tone: ASH.highlight, alpha: 0.4 };
+    default:
+      return undefined;
+  }
+}
+
+/** The dressed stone a wall of this biome is built of, which is what its fallen blocks are. */
+function wallStoneOf(biome: Biome): Material {
+  switch (biome) {
+    case "snow":
+      return GRANITE;
+    case "volcanic":
+      return BASALT;
+    default:
+      return WILD_STONE;
+  }
+}
+
+/**
+ * Cinders (#5064): a low drift of ash and clinker along the prop's axis,
+ * the way legacy laid it, flattened by the view. Three heaps in the ash's
+ * tones, the middle one with a pale crown toward the light, and a scatter
+ * of dark grains over them, a few still holding the crust's seam warmth:
+ * a dull red grain, no glow and nothing that moves, so the molten zones
+ * stay the hottest thing on the floor. Variants: how far the drift has
+ * been trodden out.
+ */
+export function cinders(out: Placed[], variant: string, random: Random, light: EnvLight): void {
+  const r = CINDER_RADIUS;
+  const spread = variant === "trodden" ? 1.15 : variant === "heaped" ? 0.85 : 1;
+  const ashBody = ASH.highlight;
+  const ashFoot = ASH.secondary[1] ?? ASH.base;
+  const heaps = [
+    { x: -0.42 * spread, y: 0.08, rx: 0.55, tone: ashFoot, alpha: 0.7 },
+    { x: 0.38 * spread, y: 0.04, rx: 0.6, tone: ashFoot, alpha: 0.7 },
+    { x: 0, y: 0, rx: 0.62 / spread, tone: ashBody, alpha: 0.6 },
+  ];
+  for (const heap of heaps) {
+    put(
+      out,
+      fill(
+        blobPath({ x: heap.x * r, y: heap.y * r }, heap.rx * r, heap.rx * r * 0.5, random, 9, 0.2),
+        heap.tone,
+        heap.alpha,
+      ),
+    );
+  }
+  // The crown: the middle heap's lit side, toward the light.
+  const crown = awayFromLight(light, -r * 0.12);
+  put(
+    out,
+    fill(
+      blobPath({ x: crown.dx, y: crown.dy - r * 0.04 }, r * 0.3, r * 0.12, random, 7, 0.3),
+      lighter(ASH.highlight, 0.3),
+      0.5,
+    ),
+    "detail",
+  );
+  // Grains along the drift: clinker, and the odd warm one.
+  const grains = variant === "trodden" ? 7 : 10;
+  for (let i = 0; i < grains; i += 1) {
+    const along = (random() * 2 - 1) * 0.8 * spread;
+    const across = (random() * 2 - 1) * 0.22;
+    const size = between(random, 0.9, 2);
+    const warm = i < 3;
+    put(
+      out,
+      fill(
+        ellipsePath(along * r, across * r, size, size * 0.7),
+        warm ? (i === 0 ? lighter(CRUST.seam, 0.25) : CRUST.seam) : SHARED.ink,
+        warm ? 0.85 : 0.7,
+      ),
+      "fine",
+    );
+  }
+}
+
+/**
+ * A floor crack (#5064): the crust split along a main fissure with a
+ * branch or two off it. The fissure is inked wide at its middle and
+ * tapers to hairlines, shows the seam's heat deep in its widest part,
+ * and has a lit lip on the side toward the light, so it reads as a split
+ * in a plate and not a line painted on it. Variants: how it branches.
+ */
+export function floorCrack(
+  out: Placed[],
+  variant: string,
+  random: Random,
+  light: EnvLight,
+  biome: Biome,
+): void {
+  const reach = CRACK_REACH;
+  const ground = MATERIALS[BIOME_DEFINITIONS[biome].ground];
+  const dark = darker(ground.base, 0.55);
+  const lit = lighter(ground.base, 0.3);
+  // The main fissure wanders from one end to the other.
+  const n = 6;
+  const points: Point[] = [];
+  let y = between(random, -4, 0);
+  for (let i = 0; i <= n; i += 1) {
+    const x = -reach + (2 * reach * i) / n;
+    y += (random() - 0.5) * 5;
+    points.push({ x, y });
+  }
+  const fissure = polylinePath(points);
+  const lip = awayFromLight(light, -1.1);
+  put(out, stroke(translatePath(fissure, lip.dx, lip.dy), lit, 1, 0.45), "fine");
+  put(out, stroke(fissure, dark, 1.6, 0.9));
+  // Its widest part, the middle third, with the heat in it.
+  const middle = polylinePath(points.slice(2, 5));
+  put(out, stroke(middle, SHARED.ink, 3, 0.85));
+  if (variant !== "hair" && biome === "volcanic") {
+    put(out, stroke(middle, CRUST.seam, 1.1, 0.75), "detail");
+  }
+  // Branches: hairlines off the fissure, each at its own angle.
+  const branches = variant === "forked" ? 2 : 1;
+  for (let i = 0; i < branches; i += 1) {
+    const from = points[2 + i * 2] ?? points[0] ?? ORIGIN;
+    const side = i === 0 ? 1 : -1;
+    crack(
+      out,
+      from,
+      reach * between(random, 0.5, 0.8),
+      side * between(random, 0.8, 1.4),
+      random,
+      dark,
+      lit,
+      light,
+    );
+  }
+}
+
+/**
+ * Fallen masonry (#5064): two or three dressed blocks of the wall's
+ * stone that came down together and lie where they landed, one across
+ * another. Each block is a tilted slab with an inked outline, its top
+ * face lit by the way it lies and a dark front, under the sun's throw and
+ * a contact shadow, with the biome's dust in the pile's lee. Variants:
+ * how many blocks, and whether one broke.
+ */
+export function fallenMasonry(
+  out: Placed[],
+  variant: string,
+  random: Random,
+  light: EnvLight,
+  biome: Biome,
+): void {
+  const stoneOf = wallStoneOf(biome);
+  const b = MASONRY_BLOCK;
+  // Darker than the wall it fell from, so it sits under the wall's face.
+  const stone = darker(stoneOf.base, 0.18);
+  const blocks = [
+    { at: { x: -b * 0.35, y: -b * 0.1 }, w: b, h: b * 0.62, t: b * 0.4, tilt: -0.25 },
+    { at: { x: b * 0.45, y: b * 0.35 }, w: b * 0.7, h: b * 0.5, t: b * 0.35, tilt: 0.45 },
+  ];
+  if (variant === "three") {
+    blocks.push({
+      at: { x: -b * 0.2, y: b * 0.55 },
+      w: b * 0.6,
+      h: b * 0.45,
+      t: b * 0.3,
+      tilt: 0.9,
+    });
+  } else if (variant === "split" && blocks[0]) {
+    blocks[0] = { ...blocks[0], w: b * 0.55 };
+    blocks.push({
+      at: { x: b * 0.35, y: -b * 0.3 },
+      w: b * 0.45,
+      h: b * 0.6,
+      t: b * 0.38,
+      tilt: -0.1,
+    });
+  }
+  const dust = dusting(biome);
+  contactShadow(out, ORIGIN, b * 1.2, b * 0.7, b * 0.35, light);
+  if (dust) {
+    const lee = awayFromLight(light, b * 0.5);
+    put(
+      out,
+      fill(
+        blobPath({ x: lee.dx, y: lee.dy + b * 0.2 }, b * 1.05, b * 0.45, random, 8, 0.25),
+        dust.tone,
+        dust.alpha * 0.8,
+      ),
+    );
+  }
+  const throwOf = sunThrow(light, b * 0.4);
+  for (const { at, w, h, t, tilt } of blocks.sort((p, q) => p.at.y - q.at.y)) {
+    const corner = (x: number, y: number): Point => {
+      const p = turn(x, y, tilt);
+      return { x: at.x + p.x, y: at.y + p.y * 0.7 };
+    };
+    const [nw, ne, se, sw] = [
+      corner(-w / 2, -h / 2),
+      corner(w / 2, -h / 2),
+      corner(w / 2, h / 2),
+      corner(-w / 2, h / 2),
+    ];
+    const foot = [nw, ne, se, sw];
+    const [topNw, topNe, topSe, topSw] = foot.map((p) => up(p, t)) as [Point, Point, Point, Point];
+    const topFace = [topNw, topNe, topSe, topSw];
+    // The sun's throw, then the front face between the foot and the top, then the top.
+    put(
+      out,
+      fill(
+        polygonPath(foot.map((p) => ({ x: p.x + throwOf.dx, y: p.y + throwOf.dy }))),
+        SHARED.shadow,
+        0.3,
+      ),
+    );
+    const front = polygonPath([sw, se, topSe, topSw]);
+    put(out, fill(front, facedTone(stone, stoneOf, facing(light, Math.sin(tilt), Math.cos(tilt)))));
+    put(out, stroke(front, SHARED.ink, 1, INK_ALPHA));
+    const top = polygonPath(topFace);
+    put(
+      out,
+      fill(
+        top,
+        facedTone(lighter(stone, 0.5), stoneOf, facing(light, -Math.sin(tilt) * 0.3, -0.8)),
+      ),
+    );
+    put(out, stroke(top, SHARED.ink, INK_WIDTH, INK_ALPHA));
+    // A chipped corner and the mortar line that was its bed.
+    put(
+      out,
+      stroke(
+        polylinePath([topNw, { x: (topNw.x + topNe.x) / 2, y: (topNw.y + topNe.y) / 2 }]),
+        lighter(stone, 0.3),
+        0.8,
+        0.5,
+      ),
+      "detail",
+    );
+    if (dust) {
+      put(
+        out,
+        fill(
+          ellipsePath((topNw.x + topSe.x) / 2, (topNw.y + topSe.y) / 2, w * 0.3, h * 0.18),
+          dust.tone,
+          dust.alpha * 0.8,
+        ),
         "fine",
       );
     }
@@ -893,8 +1171,56 @@ export const rubbleHeapProp: Component<Biome> = defineComponent<Biome>({
   rotation: UPRIGHT,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
+  build: (built, biome, variant, random, light) => {
+    rubbleHeap(built.floor, variant, random, light, biome);
+  },
+});
+
+/** A full turn: these lie along the axis the map gives them, like legacy's. */
+const ANY_WAY = { min: 0, max: 360 } as const;
+
+export const cindersProp: Component<Biome> = defineComponent<Biome>({
+  id: "cinders",
+  category: "details",
+  material: "ash",
+  origin: ORIGIN,
+  dimensions: { width: CINDER_RADIUS * 2.1, height: CINDER_RADIUS * 0.75 },
+  variants: ["drift", "trodden", "heaped"],
+  rotation: ANY_WAY,
+  scale: { min: 0.6, max: 1.4 },
+  layers: ["floor"],
   build: (built, _spec, variant, random, light) => {
-    rubbleHeap(built.floor, variant, random, light);
+    cinders(built.floor, variant, random, light);
+  },
+});
+
+export const floorCrackProp: Component<Biome> = defineComponent<Biome>({
+  id: "floor-crack",
+  category: "details",
+  material: "lava-crust",
+  origin: ORIGIN,
+  dimensions: { width: CRACK_REACH * 2.4, height: CRACK_REACH * 1.4 },
+  variants: ["split", "forked", "hair"],
+  rotation: ANY_WAY,
+  scale: { min: 0.6, max: 1.6 },
+  layers: ["floor"],
+  build: (built, biome, variant, random, light) => {
+    floorCrack(built.floor, variant, random, light, biome);
+  },
+});
+
+export const fallenMasonryProp: Component<Biome> = defineComponent<Biome>({
+  id: "fallen-masonry",
+  category: "details",
+  material: null,
+  origin: ORIGIN,
+  dimensions: { width: MASONRY_BLOCK * 2.6, height: MASONRY_BLOCK * 1.9 },
+  variants: ["pair", "three", "split"],
+  rotation: UPRIGHT,
+  scale: { min: 0.75, max: 1.5 },
+  layers: ["floor"],
+  build: (built, biome, variant, random, light) => {
+    fallenMasonry(built.floor, variant, random, light, biome);
   },
 });
 

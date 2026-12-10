@@ -315,16 +315,15 @@ function transitionEdge(
           continue;
         }
         const direction = Math.atan2(far.y - at.y, far.x - at.x);
-        crack(
-          inner,
-          at,
-          width * between(random, 0.5, 0.9),
-          direction,
-          random,
-          darker(soft.base, 0.5),
-          tone,
-          light,
-        );
+        const reach = width * between(random, 0.5, 0.9);
+        // The heat first, a soft stub in the crust's seam tone the crack is cut over:
+        // a hairline alone vanishes on a near-black crust (#5064).
+        const glow = {
+          x: at.x + Math.cos(direction) * reach * 0.6,
+          y: at.y + Math.sin(direction) * reach * 0.6,
+        };
+        put(inner, stroke(polylinePath([at, glow]), soft.seam, 2.4, 0.55), "fine");
+        crack(inner, at, reach, direction, random, darker(soft.base, 0.5), soft.seam, light);
       }
       break;
   }
