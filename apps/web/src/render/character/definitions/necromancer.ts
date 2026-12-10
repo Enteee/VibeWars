@@ -25,6 +25,7 @@ import { ringArc, type WorldPoint } from "../../camera.js";
 import { ellipsePath, path, type PathCommand, type Point } from "../../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "../anchors.js";
 import {
+  boot,
   CAPE_SWAY_REACH,
   capeStates,
   sideWornCape,
@@ -190,17 +191,19 @@ function leg(): GeometryShape[] {
     shape("wrap", cuff(cx, 0.7, 0.3, 0.12), cloth("lining"), 0, "cylinder"),
     shape("wrap-a", sliver(cx - 0.1, 0.58, cx + 0.1, 0.5, 0.03, 0), fold(0.3), 1, "flat"),
     shape("wrap-b", sliver(cx - 0.1, 0.46, cx + 0.1, 0.38, 0.03, 0), fold(0.3), 1, "flat"),
-    shape("boot", cuff(cx, 0.32, 0.06, 0.14), LEATHER, 2, "cylinder"),
-    shape("boot-cuff", cuff(cx, 0.36, 0.27, 0.16), LEATHER, 3, "cylinder"),
-    shape("boot-cuff-rim", cuff(cx, 0.37, 0.35, 0.162), ridge(0.22), 4, "flat"),
-    shape(
-      "boot-shade",
-      sliver(cx + 0.09, 0.26, cx + 0.08, 0.12, 0.04, 0.01),
-      fold(0.25),
-      5,
-      "flat",
+    ...boot(
+      TABLE,
+      cx,
+      {
+        top: 0.32,
+        r: 0.14,
+        cuff: { top: 0.36, bottom: 0.27 },
+        rim: { top: 0.37, bottom: 0.35, alpha: 0.22 },
+        shade: { top: 0.26, bottom: 0.12, alpha: 0.25 },
+        toe: 0.16,
+      },
+      2,
     ),
-    shape("toe", discPath(cx, 0.06, 0.16), LEATHER, 6, "dome"),
   ];
 }
 

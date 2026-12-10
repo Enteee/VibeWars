@@ -2,8 +2,9 @@
  * Garments more than one figure wears (#5050, #4922's component library):
  * the short worn cape the Warrior and the Ranger hang from their backs,
  * the belt round their waists, the long robe and wide sleeves of the
- * Dervish and the Monk (#5066), and how every figure's cape moves in the
- * stacker's cape states. Each takes the figure's measurements and its
+ * Dervish and the Monk (#5066), the Ranger's and the Necromancer's boot
+ * (#5083), and how every figure's cape moves in the stacker's cape
+ * states. Each takes the figure's measurements and its
  * material table, so a part is drawn in the wearer's own proportions and
  * registers its materials with the wearer.
  */
@@ -185,6 +186,53 @@ export function belt({ shape }: MaterialTable, waist: number, waistY: number): G
   ];
 }
 
+/** A heavy boot under a leg on the axis `cx`, its heights in body radii (#5083). */
+export interface BootCut {
+  /** The top of the shaft, under the cuff. */
+  readonly top: number;
+  /** The shaft's radius. */
+  readonly r: number;
+  /** The turned cuff: its top and bottom, its rim just round the top. */
+  readonly cuff: { readonly top: number; readonly bottom: number };
+  readonly rim: { readonly top: number; readonly bottom: number; readonly alpha: number };
+  /** The shade down the shaft's lit side, from `top` to `bottom`. */
+  readonly shade: { readonly top: number; readonly bottom: number; readonly alpha: number };
+  /** The toe's radius, towards the camera. */
+  readonly toe: number;
+}
+
+/**
+ * A leather boot with a turned cuff and its toe towards the camera, the
+ * Ranger's and the Necromancer's (#5083). Its layers start at `layer`
+ * and take five.
+ */
+export function boot(
+  { shape }: MaterialTable,
+  cx: number,
+  { top, r, cuff: turn, rim, shade, toe }: BootCut,
+  layer: number,
+): GeometryShape[] {
+  const leather = { material: "leather", tone: "leather" } as const;
+  return [
+    shape("boot", cuff(cx, top, 0.06, r), leather, layer, "cylinder"),
+    shape("boot-cuff", cuff(cx, turn.top, turn.bottom, 0.16), leather, layer + 1, "cylinder"),
+    shape(
+      "boot-cuff-rim",
+      cuff(cx, rim.top, rim.bottom, 0.162),
+      ridge(rim.alpha),
+      layer + 2,
+      "flat",
+    ),
+    shape(
+      "boot-shade",
+      sliver(cx + 0.09, shade.top, cx + 0.08, shade.bottom, 0.04, 0.01),
+      fold(shade.alpha),
+      layer + 3,
+      "flat",
+    ),
+    shape("toe", discPath(cx, 0.06, toe), leather, layer + 4, "dome"),
+  ];
+}
 /** A long robe's bell, from the waist to the hem, in body radii (#5066). */
 export interface RobeCut {
   readonly waist: number;
