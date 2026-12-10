@@ -201,6 +201,12 @@ describe("biomes as combinations (#4927)", () => {
     }
   });
 
+  it("lays cobbles as cobblestone in every biome (#5074)", () => {
+    for (const biome of BIOMES) {
+      expect(pavingMaterial(off(biome), "cobbles"), biome).toBe("cobblestone");
+    }
+  });
+
   it("lists only materials the library has", () => {
     const listed = [
       ...BIOMES.flatMap((biome) => {
