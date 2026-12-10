@@ -240,7 +240,7 @@ export function shardOf(list, spec) {
 /**
  * @typedef {object} CharacterNumbers one pipeline's roster, as the character bench measures it (#4917)
  * @property {number} textureBytes RGBA bytes over every atlas texture
- * @property {number} perLookMs median ms to bake one look alone
+ * @property {number} perLookMs median ms to bake one look alone, on the main thread (#5071)
  * @property {number | null} perLookMs2 that median over the looks a character definition draws, `null` with none
  * @property {number | null} perLookMsLegacy that median over the looks the stacker's slices draw, `null` with none
  * @property {number} maxStepMs the longest one task of the roster baked in steps
