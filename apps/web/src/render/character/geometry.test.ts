@@ -4,13 +4,8 @@ import { VIEW_SQUASH } from "../camera.js";
 import { path, pathBounds, type PathCommand } from "../vector/path.js";
 import { assertClosed, groupsBounds, type ShapeGroup } from "./geometry.js";
 import { assemble } from "./assemble.js";
-import {
-  DERVISH_MEASURE,
-  DERVISH,
-  DERVISH_TONES,
-  DERVISH_POSES,
-  DERVISH_VIEWS,
-} from "./definitions/dervish.js";
+import { DERVISH_MEASURE, DERVISH, DERVISH_TONES } from "./definitions/dervish.js";
+import { RIG_POSES, RIG_VIEWS } from "./components/rig.js";
 import { CAPE_STATES } from "../sprite-stack.js";
 import { GLOW, drawCharacter, tint } from "./vector-render.js";
 import { Recorder } from "./recorder.test-support.js";
@@ -42,7 +37,7 @@ describe("pathBounds", () => {
 });
 
 describe("the PoC Dervish (#4912)", () => {
-  it.each(DERVISH_VIEWS.flatMap((view) => DERVISH_POSES.map((pose) => [view, pose] as const)))(
+  it.each(RIG_VIEWS.flatMap((view) => RIG_POSES.map((pose) => [view, pose] as const)))(
     "%s %s closes every filled path, and stands on its feet unless lying",
     (view, pose) => {
       const groups = assemble(DERVISH, view, pose);
@@ -62,18 +57,18 @@ describe("the PoC Dervish lying down (#5013)", () => {
     groupsBounds(groups.filter((g) => g.id === id));
   const centreX = (b: { minX: number; maxX: number }): number => (b.minX + b.maxX) / 2;
 
-  it.each(DERVISH_VIEWS)("%s lies across the screen, at least 1.6× as wide as tall", (view) => {
+  it.each(RIG_VIEWS)("%s lies across the screen, at least 1.6× as wide as tall", (view) => {
     const b = groupsBounds(assemble(DERVISH, view, "lying"));
     expect(b.maxX - b.minX).toBeGreaterThanOrEqual(1.6 * (b.maxY - b.minY));
   });
 
-  it.each(DERVISH_VIEWS)("%s lies with its head on the screen's left of its legs", (view) => {
+  it.each(RIG_VIEWS)("%s lies with its head on the screen's left of its legs", (view) => {
     const groups = assemble(DERVISH, view, "lying");
     expect(centreX(bounds(groups, "hood"))).toBeLessThan(centreX(bounds(groups, "robe")));
   });
 
   it("keeps the cape inside the body's outline in every cape state and view", () => {
-    for (const view of DERVISH_VIEWS) {
+    for (const view of RIG_VIEWS) {
       for (const state of CAPE_STATES) {
         const groups = assemble(DERVISH, view, "lying", state);
         const cape = bounds(groups, "cape");
@@ -89,7 +84,7 @@ describe("the PoC Dervish lying down (#5013)", () => {
       expect(pose.directionalAnchors !== undefined).toBe(pose.id === "lying");
     }
     const lying = DERVISH.poses.find((p) => p.id === "lying");
-    expect(Object.keys(lying?.directionalAnchors ?? {})).toEqual([...DERVISH_VIEWS]);
+    expect(Object.keys(lying?.directionalAnchors ?? {})).toEqual([...RIG_VIEWS]);
     expect(lying?.anchors).toBeUndefined();
   });
 });
@@ -172,8 +167,8 @@ describe("tint", () => {
 describe("the PoC's frame", () => {
   it("fits every view in every standing pose in its frame at the bake's 21 px a radius", () => {
     // Lying is drawn across the screen and bakes into its own row (#5013).
-    for (const view of DERVISH_VIEWS) {
-      for (const pose of DERVISH_POSES.filter((p) => p !== "lying")) {
+    for (const view of RIG_VIEWS) {
+      for (const pose of RIG_POSES.filter((p) => p !== "lying")) {
         const b = groupsBounds(assemble(DERVISH, view, pose));
         // The outline's 1 px rim outside the paths.
         expect(DERVISH.bounds.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
@@ -221,7 +216,7 @@ function sampled(p: readonly PathCommand[]): { x: number; y: number }[] {
 
 describe("the PoC's camera (#4971)", () => {
   it("sees the hem from above in every view: its front dips hem × VIEW_SQUASH below its sides", () => {
-    for (const view of DERVISH_VIEWS) {
+    for (const view of RIG_VIEWS) {
       const skirt = assemble(DERVISH, view, "stand").find((g) => g.id === "robe");
       const bell = skirt?.shapes.find((s) => s.id === "bell");
       expect(bell, view).toBeDefined();

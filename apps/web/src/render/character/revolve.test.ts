@@ -4,7 +4,8 @@ import { pathBounds, type PathCommand, type Point } from "../vector/path.js";
 import { assemble } from "./assemble.js";
 import type { CharacterComponent, GeometryShape } from "./definition.js";
 import { FAR_ARM_HEADING, FAR_ARM_LAYER, armLayer } from "./layers.js";
-import { DERVISH, DERVISH_POSES, DERVISH_VIEWS } from "./definitions/dervish.js";
+import { RIG_POSES, RIG_VIEWS } from "./components/rig.js";
+import { DERVISH } from "./definitions/dervish.js";
 import { flatten, revolve, widthAt, type Revolve } from "./revolve.js";
 
 const HEADINGS = [0, 22.5, 45, 67.5, 90, 112.5, 135, 157.5, 180];
@@ -157,7 +158,7 @@ describe("far arm", () => {
   });
 
   it("draws the Dervish's far arm under its torso from 67.5°, and both from behind", () => {
-    for (const view of DERVISH_VIEWS) {
+    for (const view of RIG_VIEWS) {
       const heading = DERVISH.directions.find((d) => d.id === view)?.heading ?? 0;
       const list = assemble(DERVISH, view, "stand").map((g) => g.id);
       const torso = list.indexOf("torso");
@@ -171,8 +172,8 @@ describe("far arm", () => {
   });
 
   it("assembles every view and pose the same way twice", () => {
-    for (const view of DERVISH_VIEWS) {
-      for (const pose of DERVISH_POSES) {
+    for (const view of RIG_VIEWS) {
+      for (const pose of RIG_POSES) {
         expect(assemble(DERVISH, view, pose)).toEqual(assemble(DERVISH, view, pose));
       }
     }

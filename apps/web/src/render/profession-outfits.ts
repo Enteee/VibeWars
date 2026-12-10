@@ -45,7 +45,11 @@ export interface Accent {
   readonly tone: number;
 }
 
-/** Plate, helm and pauldrons: the figure every body wore before #4175. */
+/**
+ * Plate, helm and pauldrons: the figure of a body with no primary
+ * (`outfitOf(undefined)`). The Warrior itself is drawn by its character
+ * definition since #5035; this goes with the slices' body path (#4922).
+ */
 export const WARRIOR_OUTFIT: Outfit = {
   torso: "plate",
   legs: "trousers",
@@ -56,12 +60,11 @@ export const WARRIOR_OUTFIT: Outfit = {
 };
 
 /**
- * Each primary's outfit. A primary without one, the Dervish (#4919), is
- * drawn by its character definition (`character/registry.ts`), never by
- * the stacker's slices.
+ * Each primary's outfit. A primary without one, the Dervish (#4919) and
+ * the Warrior (#5035), is drawn by its character definition
+ * (`character/registry.ts`), never by the stacker's slices.
  */
 export const PROFESSION_OUTFITS: Readonly<Partial<Record<ProfessionId, Outfit>>> = {
-  warrior: WARRIOR_OUTFIT,
   ranger: {
     torso: "coat",
     legs: "trousers",
@@ -143,7 +146,7 @@ export const SECONDARY_ACCENTS: Readonly<Partial<Record<ProfessionId, Accent>>> 
 };
 
 /**
- * What a body of `primary` wears: the warrior's outfit for none. A
+ * What a body of `primary` wears: `WARRIOR_OUTFIT` for none. A
  * primary drawn by its character definition has none to wear.
  */
 export function outfitOf(primary: ProfessionId | undefined): Outfit {
