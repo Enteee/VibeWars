@@ -97,6 +97,28 @@ describe("Arena Long Hall's cairns and wall growth (#5051)", () => {
   });
 });
 
+describe("Ember Pits' cinders, floor cracks and fallen masonry (#5064)", () => {
+  it.each([
+    ["cinders", cindersProp],
+    ["floor-crack", floorCrackProp],
+    ["fallen-masonry", fallenMasonryProp],
+  ])(
+    "%s stays within its dimensions around its origin, and its variants differ",
+    (_, component) => {
+      const variants = component.variants.map((_, variant) =>
+        built(component, variant, "pits", "volcanic"),
+      );
+      const { width, height } = component.dimensions;
+      for (const [variant, drawn] of variants.entries()) {
+        const { left, right, top, bottom } = extent([drawn.floor]);
+        expect(Math.max(-left, right), String(variant)).toBeLessThanOrEqual(width);
+        expect(Math.max(-top, bottom), String(variant)).toBeLessThanOrEqual(height);
+      }
+      expect(new Set(variants.map((drawn) => JSON.stringify(drawn))).size).toBe(variants.length);
+    },
+  );
+});
+
 describe("the props env2 draws (#4933)", () => {
   it.each([
     ["crates", cratesProp],
