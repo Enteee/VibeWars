@@ -77,7 +77,7 @@ ground, `basalt-wall` walls, `basalt-deck` decks, `charred-plank` and
 `basalt-crust` where the caldera is paved. The first env2 shot of the
 map put a hot plate under the fight: wide warm seams between pale
 plates, a sheen on them and a lit rim on every plate, far brighter and
-busier than today's near-black crust. Three of the shared materials
+busier than today's near-black crust. Four of the shared materials
 changed, in `materials/library.ts`; the other two volcanic maps that
 will stand on them inherit the change.
 
@@ -95,9 +95,15 @@ will stand on them inherit the change.
   stone a third of the way toward the biome's rock, still lighter than
   the floor, so a deck reads raised, but no longer the thing the eye
   lands on in `combat-compare-wide`.
-- **`cinder-earth`** kept `dirt()`'s default highlight and patches, which
-  spread 1.42 over its base; it now names its own (`#523b2c`, `#50392a`),
-  at 1.12. `basalt-wall` and `basalt-crust` are unchanged.
+- **`cinder-earth`** was `dirt()` over the biome's earth (`#4a3426`). The
+  map's orange light turned that into a bright, hard-edged band across the
+  floor, the one thing the eye landed on in the first run's wide shot, and
+  `dirt()`'s default highlight spread 1.42 over the base. It is now a trodden
+  grey-brown a step above the crust (`#3a302a`, highlight `#423731`, 1.11).
+- **`ash`**, the dust on fallen things and the cinders' body, was a warm
+  grey that came out tan under the same light; its greys are now cool
+  (`#5f676c` at the crown), so ash reads as ash beside the crust.
+- `basalt-wall` and `basalt-crust` are unchanged.
 - `materials.test.ts` holds both the crust and the ash tracks within
   Jungle Ruins' light spread (1.13), as #5037 and #5051 did for theirs,
   and asserts the crack row below.
@@ -105,8 +111,9 @@ will stand on them inherit the change.
 **The crack row.** `materials/transitions.ts` gets its first volcanic
 row: `lava-crust` meeting `cinder-earth`, edge `crack`, width 40. Where
 an ash track crosses the crust the plates break into three cracks per
-stretch of band, running out of the edge into the crust, the earth's
-warm brown as the lit twin of each dark line, which is the "little heat"
+stretch of band, running out of the edge into the crust, each cut over a
+short stub in the crust's seam tone: a hairline alone vanished on the
+near-black crust in the first run, and that stub is the "little heat"
 the card asks for and nothing more. The header comment now lists the
 `crack` row and #5052's `drift`.
 
@@ -144,12 +151,14 @@ components, so `ENV2_DECOR` now also holds `cinders`, `floor-crack` and
   Ember Pits it would have had snow against it. The dust is now the
   biome's: snow on snow, pale ash on volcanic, nothing elsewhere.
 
-Two more volcanic fixes fell out of the close shots, both in shared
-code and both gated by the material, so no other biome changes:
+Three more volcanic fixes fell out of the close shots, all in shared
+code and all gated by the material, so no other biome changes:
 
 - the stairs' lowest treads carried moss on every map (`elevation.ts`);
   they carry it only on a stone whose wear takes moss, which the basalt
   does not;
+- a wall's foot carried the same moss on every map (`structures.ts`); it
+  follows the same rule now, and the basalt walls stand bare;
 - the ruins scatter's rubble and pebbles were pale grey rock around
   every structure (`scatter.ts`); the volcanic row now deals them in the
   floor's own tone, so a basalt wall sheds basalt.
