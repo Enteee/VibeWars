@@ -20,14 +20,22 @@ import {
 import type { TransitionBand } from "../composition/transitions.js";
 import { defineComponent, LIFE_SIZE, UPRIGHT, type Component } from "./component.js";
 import { crack, pebble, rubble } from "./details.js";
-import { dirtFloor, patchFloor, rippleFloor, shaded, slabFloor, tuft } from "./ground.js";
+import {
+  dirtFloor,
+  patchFloor,
+  plateFloor,
+  rippleFloor,
+  shaded,
+  slabFloor,
+  tuft,
+} from "./ground.js";
 import { fern, mossPatch, reeds } from "./nature.js";
 import { fieldstone, timberTop } from "./structures.js";
 import { MATERIALS, SHARED, type MaterialId } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
-import type { TransitionRule } from "../materials/transitions.js";
-import type { EnvLight } from "../lighting/light.js";
+import { isHardEdge, type TransitionRule } from "../materials/transitions.js";
+import { awayFromLight, type EnvLight } from "../lighting/light.js";
 
 /** `material` laid inside `outline`; `missing` takes a slab or two out of a slab floor. */
 export function surface(
@@ -60,15 +68,19 @@ export function surface(
     case "ripples":
       rippleFloor(out, outline, material, random, light);
       return;
+    case "plates":
+      plateFloor(out, outline, material, random, light);
+      return;
   }
 }
 
-/** A band's tone where it meets its hard side: the paving's, a wall foot's earth, the shore's wet. */
+/** A band's tone where it meets its hard side: the paving's, a wall or deck foot's earth, the shore's wet. */
 function hardTone(hard: TransitionRule["hard"]): number {
   switch (hard) {
     case "shore":
       return SHARED.wet;
     case "wall-foot":
+    case "deck-foot":
       return SHARED.earthDark;
     default:
       return MATERIALS[hard].base;
@@ -77,12 +89,12 @@ function hardTone(hard: TransitionRule["hard"]): number {
 
 /** The stones a band's pebbles and rubble are: the paving's broken off, or the rock round it. */
 function stoneTone(hard: TransitionRule["hard"]): number {
-  return hard === "shore" || hard === "wall-foot" ? SHARED.rockTop : lighter(hardTone(hard), 0.1);
+  return isHardEdge(hard) ? SHARED.rockTop : lighter(hardTone(hard), 0.1);
 }
 
 /** A broken-off slab's tone: the paving's own, or the rock round it. */
 function slabTone(hard: TransitionRule["hard"]): number {
-  if (hard === "shore" || hard === "wall-foot") {
+  if (isHardEdge(hard)) {
     return SHARED.rockTop;
   }
   const { secondary, base } = MATERIALS[hard];
@@ -104,7 +116,7 @@ function transitionEdge(
 ): void {
   const { rule, boundary } = band;
   const soft = MATERIALS[rule.soft];
-  const tone = hardTone(rule.hard);
+  const tone = rule.of === undefined ? hardTone(rule.hard) : MATERIALS[rule.of].base;
   const across = boundary.map((at, k) => {
     const far = band.band[band.band.length - 1 - k] ?? at;
     return { at, far, width: Math.hypot(far.x - at.x, far.y - at.y) };
@@ -266,20 +278,30 @@ function transitionEdge(
         );
       }
       break;
-    case "drift":
-      // Snow heaped against the edge, deepest on it.
+    case "drift": {
+      // Snow heaped against the edge, deepest on it, in the band's own
+      // snow: never brighter than the snow it drifted from. Its lee is a
+      // shade darker (#5052), so the drift sits on the ice, not in it.
+      const lee = awayFromLight(light, 1.8);
       for (let k = 0; k < across.length; k += 2) {
         const w = widthAt(k);
+        if (w < 2) {
+          continue;
+        }
+        const centre = out_(k, between(random, 0, 0.3));
+        const [rx, ry] = [w * between(random, 0.5, 0.7), w * between(random, 0.3, 0.42)];
         put(
           inner,
           fill(
-            blobPath(out_(k, between(random, 0, 0.35)), w * 0.55, w * 0.35, random, 9, 0.35),
-            lighter(soft.base, 0.25),
-            0.8,
+            blobPath({ x: centre.x + lee.dx, y: centre.y + lee.dy }, rx, ry, random, 9, 0.35),
+            darker(tone, 0.12),
+            0.55,
           ),
         );
+        put(inner, fill(blobPath(centre, rx, ry, random, 9, 0.35), tone, 0.9));
       }
       break;
+    }
     case "crack":
       // Cracks running out of the edge into the crust, the heat in them.
       for (let i = many(3); i > 0; i -= 1) {
@@ -309,7 +331,7 @@ function transitionEdge(
   // The paving and the band are both cut on the boundary, and two soft edges
   // on one line let the floor beneath show through as a dark hairline: a
   // thin line of the paving's own tone under the band closes it.
-  if (rule.hard !== "shore" && rule.hard !== "wall-foot") {
+  if (!isHardEdge(rule.hard)) {
     put(out, stroke(polylinePath(boundary), tone, 2));
   }
   put(out, clip(polygonPath(band.band), inner));

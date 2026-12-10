@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -333,5 +334,36 @@ describe("transitions' cost (#4993)", () => {
     // Four times the camps: about four times the builds. Rebuilt per camp, it was about sixteen.
     expect(eighty?.blockers).toBeLessThan(4.5 * (twenty?.blockers ?? 0));
     expect(eighty?.blockers).toBeLessThan(8 * 80);
+  });
+});
+
+describe("Frozen Crossing's drift onto the ice (#5052)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(frozenCrossing)));
+  const drifts = transitions(scene).filter(({ rule }) => rule.edge === "drift");
+  const banks = scene.decks.filter(({ id }) => id === "west-bank" || id === "east-bank");
+
+  it("sheds snow off both banks onto the river, and off nothing else", () => {
+    for (const { id } of banks) {
+      expect(drifts.filter((band) => band.id.startsWith(`${id}:`)).length, id).toBeGreaterThan(5);
+    }
+    for (const band of drifts) {
+      expect(
+        banks.some(({ id }) => band.id.startsWith(`${id}:`)),
+        band.id,
+      ).toBe(true);
+      expect(band.layer, band.id).toBe(0);
+      expect(band.rule.soft).toBe("river-ice");
+    }
+  });
+
+  it("lies on the ice in front of a bank, never up on it", () => {
+    for (const band of drifts) {
+      for (const point of farPoints(band)) {
+        expect(
+          banks.some(({ footprint }) => insidePolygon(point, footprint)),
+          band.id,
+        ).toBe(false);
+      }
+    }
   });
 });

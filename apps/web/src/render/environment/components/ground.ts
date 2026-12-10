@@ -480,6 +480,353 @@ export function slabFloor(
   });
 }
 
+/** One plate of an ice floor: its outline, and the site it grew from, inside it. */
+export interface Plate {
+  readonly site: Point;
+  readonly points: readonly Point[];
+}
+
+/** A plate's cell size at scale 1, world units: plates come out 25 to 70 across. */
+const PLATE_CELL = 46;
+/**
+ * The joint between two plates, world units: thin and dull, so no joint
+ * reads as a line at the scale of an AoE ring.
+ */
+const PLATE_JOINT = 1.0;
+/**
+ * How far a plate may reach from its site, world units. A ground cell lays
+ * the plates whose sites it holds, whole, and a tile bakes the cells within
+ * `CELL_REACH` (48, `compose.ts`) of it: this, plus the corners' wander,
+ * stays under that, so no tile misses a plate that reaches onto it.
+ */
+const PLATE_REACH = 48;
+/** How far a plate's corner wanders off its Voronoi vertex, world units at scale 1. */
+const PLATE_SWAY = 1.1;
+/**
+ * The largest scale a plate is laid at. Its reach is bounded by
+ * `PLATE_REACH`, which does not grow with the scale: past this, a cell of
+ * the diagram overruns its bound and the sheet shows holes (#5052 review).
+ * A coarser material keeps its plates and coarsens the rest.
+ */
+const PLATE_SCALE_MAX = 1;
+/** How much of its grid cell a site is jittered over. */
+const PLATE_JITTER = 0.55;
+/**
+ * How far a plate's heft pushes its joints towards a lighter neighbour a
+ * cell away, world units: a power diagram, so the plates come out of
+ * uneven size yet still tile the sheet with no gap.
+ */
+const PLATE_HEFT = 8;
+
+/** A hash of the integers `i`, `j` and `salt`, 0..1. */
+function gridHash(i: number, j: number, salt: number): number {
+  let h = (i * 73856093) ^ (j * 19349663) ^ (salt * 83492791);
+  h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+/**
+ * A hash of a point rounded to half a unit, 0..1: the two plates sharing
+ * a corner or a side wander it the same way, so the joint stays thin.
+ */
+function cornerHash(at: Point, salt: number): number {
+  return gridHash(Math.round(at.x * 2), Math.round(at.y * 2), salt);
+}
+
+/** The site of the plate grid's cell `i`, `j`: its centre, jittered by most of a cell. */
+function siteOf(i: number, j: number, salt: number, cell: number): Point {
+  return {
+    x: (i + (1 - PLATE_JITTER) / 2 + gridHash(i, j, salt) * PLATE_JITTER) * cell,
+    y: (j + (1 - PLATE_JITTER) / 2 + gridHash(i, j, salt + 1) * PLATE_JITTER) * cell,
+  };
+}
+
+/** The heft of the plate grid's cell `i`, `j`: its power-diagram weight, squared world units. */
+function heftOf(i: number, j: number, salt: number, cell: number): number {
+  return (gridHash(i, j, salt + 5) * 2 - 1) * PLATE_HEFT * cell;
+}
+
+/**
+ * `points` cut to the side of the bisector of `site` and `other` nearer
+ * `site`, the bisector moved towards the lighter of the two by their
+ * difference in heft (a power diagram's edge).
+ */
+function nearerSide(
+  points: readonly Point[],
+  site: Point,
+  other: Point,
+  heft: number,
+): readonly Point[] {
+  const [mx, my] = [(site.x + other.x) / 2, (site.y + other.y) / 2];
+  const [nx, ny] = [other.x - site.x, other.y - site.y];
+  const beyond = (p: Point): number => (p.x - mx) * nx + (p.y - my) * ny - heft / 2;
+  const kept: Point[] = [];
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length] ?? a;
+    const [da, db] = [beyond(a), beyond(b)];
+    if (da <= 0) {
+      kept.push(a);
+    }
+    if (da <= 0 !== db <= 0 && da !== db) {
+      const t = da / (da - db);
+      kept.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
+  });
+  return kept;
+}
+
+/**
+ * A plate's edge made a joint: each corner nudged and each long side bowed
+ * by the hash of the Voronoi point under it, the same from both plates on
+ * it, so the joints wander but still meet; then the whole drawn in by half
+ * a joint, so the bed shows between neighbours.
+ */
+function jointed(polygon: readonly Point[], salt: number, scale: number): Point[] {
+  const sway = PLATE_SWAY * scale;
+  const nudged = polygon.map((p) => {
+    const turn = cornerHash(p, salt + 2) * Math.PI * 2;
+    const r = cornerHash(p, salt + 3) * sway;
+    return { x: p.x + Math.cos(turn) * r, y: p.y + Math.sin(turn) * r };
+  });
+  const bowed: Point[] = [];
+  nudged.forEach((a, i) => {
+    const b = nudged[(i + 1) % nudged.length] ?? a;
+    const [va, vb] = [polygon[i] ?? a, polygon[(i + 1) % polygon.length] ?? b];
+    bowed.push(a);
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    if (length < sway * 4) {
+      return;
+    }
+    // The bow's side is the world's, not this plate's winding, so the
+    // neighbour across the joint bows the same way.
+    const ahead = va.x < vb.x || (va.x === vb.x && va.y < vb.y) ? 1 : -1;
+    const mid = { x: (va.x + vb.x) / 2, y: (va.y + vb.y) / 2 };
+    const bow = (cornerHash(mid, salt + 4) - 0.5) * Math.min(length * 0.16, sway * 2.4) * ahead;
+    bowed.push({
+      x: (a.x + b.x) / 2 + (-(b.y - a.y) / length) * bow,
+      y: (a.y + b.y) / 2 + ((b.x - a.x) / length) * bow,
+    });
+  });
+  const centre = bowed.reduce(
+    (sum, p) => ({ x: sum.x + p.x / bowed.length, y: sum.y + p.y / bowed.length }),
+    { x: 0, y: 0 },
+  );
+  return bowed.map((p) => {
+    const d = Math.hypot(p.x - centre.x, p.y - centre.y);
+    const k = d < PLATE_JOINT ? 0.5 : 1 - PLATE_JOINT / 2 / d;
+    return { x: centre.x + (p.x - centre.x) * k, y: centre.y + (p.y - centre.y) * k };
+  });
+}
+
+/**
+ * The plates whose sites lie in `box` (#5052): the cells of a Voronoi
+ * diagram over a grid of sites each jittered by most of a cell, so the
+ * plates are of uneven size and share no rows or courses, one sheet
+ * broken into floes. The sites hang on the world grid and `salt`, not on
+ * `box`: two boxes side by side lay plates that meet on shared joints,
+ * each plate laid once, and none reaches past `PLATE_REACH` of its site.
+ */
+export function platesOver(box: Box, salt: number, detailScale: number): readonly Plate[] {
+  const scale = Math.min(detailScale, PLATE_SCALE_MAX);
+  const cell = PLATE_CELL * scale;
+  const [i0, i1] = [Math.floor(box.left / cell) - 1, Math.ceil(box.right / cell)];
+  const [j0, j1] = [Math.floor(box.top / cell) - 1, Math.ceil(box.bottom / cell)];
+  const plates: Plate[] = [];
+  for (let j = j0; j <= j1; j += 1) {
+    for (let i = i0; i <= i1; i += 1) {
+      const site = siteOf(i, j, salt, cell);
+      const heft = heftOf(i, j, salt, cell);
+      if (site.x < box.left || site.x >= box.right || site.y < box.top || site.y >= box.bottom) {
+        continue;
+      }
+      // An octagon, not a square, bounds the reach: a cut it makes reads
+      // as one more facet, never as a row's edge.
+      let points: readonly Point[] = Array.from({ length: 8 }, (_, k) => ({
+        x: site.x + Math.cos((k / 8) * Math.PI * 2) * (PLATE_REACH - PLATE_SWAY * 2.4),
+        y: site.y + Math.sin((k / 8) * Math.PI * 2) * (PLATE_REACH - PLATE_SWAY * 2.4),
+      }));
+      // A jittered grid's cell borders only on sites at most two away.
+      for (let dj = -2; dj <= 2 && points.length >= 3; dj += 1) {
+        for (let di = -2; di <= 2 && points.length >= 3; di += 1) {
+          if (di !== 0 || dj !== 0) {
+            points = nearerSide(
+              points,
+              site,
+              siteOf(i + di, j + dj, salt, cell),
+              heft - heftOf(i + di, j + dj, salt, cell),
+            );
+          }
+        }
+      }
+      if (points.length >= 3) {
+        plates.push({ site, points: jointed(points, salt, scale) });
+      }
+    }
+  }
+  return plates;
+}
+
+/** A floor's outline and the holes cut out of it. */
+export interface FloorShape {
+  readonly outline: readonly Point[];
+  readonly holes: readonly (readonly Point[])[];
+}
+
+/**
+ * `plates` laid in `material` on a bed of its `seam`, which shows between
+ * them as the cracks (#5052): each dealt a tone from `secondary`, with a
+ * translucent heart, a soft darker blot towards `shadow` where the water
+ * shows through, and a frost rim the same on every side (`edge.lit`,
+ * `edge.width`): a sheet is flat, so no side is lit or shaded, and an ice
+ * crack is a pale line, not a dark one. A hairline crack, pale with a faint
+ * dark twin, in as many as `wear.cracks` says, at `detail`, so a wide
+ * camera drops them before the joints; a frost bloom, a pale soft blotch
+ * barely off the plate's tone, in as many as `wear.specks` says, `fine`.
+ * A plate the floor's edge cuts is clipped to its outline; the rest are
+ * not. A plate wholly in a hole is not laid; one a hole cuts is laid
+ * whole, under whatever the hole holds.
+ */
+function layPlates(
+  out: Placed[],
+  plates: readonly Plate[],
+  floor: FloorShape,
+  material: Material,
+  random: Random,
+  light: EnvLight,
+): void {
+  const { edge, wear, lighting, detailScale: scale } = material;
+  const outlinePath = polygonPath(floor.outline);
+  const inHole = (p: Point): boolean => floor.holes.some((hole) => insidePolygon(p, hole));
+  for (const plate of plates) {
+    const inside = plate.points.filter((corner) => insidePolygon(corner, floor.outline)).length;
+    if (inside === 0 && !insidePolygon(plate.site, floor.outline)) {
+      continue;
+    }
+    if (inHole(plate.site) && plate.points.every(inHole)) {
+      continue;
+    }
+    const box = boxOfPoints(plate.points);
+    const within = (margin: number): Point => ({
+      x: box.left + margin + random() * Math.max(1, box.right - box.left - margin * 2),
+      y: box.top + margin + random() * Math.max(1, box.bottom - box.top - margin * 2),
+    });
+    const drawn: Placed[] = [];
+    const path = polygonPath(plate.points);
+    const tone =
+      material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base;
+    const span = Math.min(box.right - box.left, box.bottom - box.top);
+    const heart = placed(
+      fill(
+        blobPath(
+          {
+            x: plate.site.x + (random() - 0.5) * span * 0.2,
+            y: plate.site.y + (random() - 0.5) * span * 0.2,
+          },
+          between(random, 0.28, 0.4) * span,
+          between(random, 0.2, 0.3) * span,
+          random,
+          7,
+          0.4,
+        ),
+        mixTone(tone, material.shadow, 0.5),
+        0.5,
+      ),
+    );
+    put(drawn, fill(path, tone));
+    put(
+      drawn,
+      clip(path, [heart, placed(stroke(path, lighter(tone, edge.lit), edge.width * 2, 1, false))]),
+    );
+    if (random() < wear.cracks) {
+      const hairline: Placed[] = [];
+      crack(
+        hairline,
+        within(6),
+        between(random, 16, 40) * scale,
+        random() * Math.PI * 2,
+        random,
+        lighter(tone, 0.3),
+        darker(tone, 0.3),
+        light,
+      );
+      put(drawn, clip(path, hairline), "detail");
+    }
+    if (random() < wear.specks) {
+      put(
+        drawn,
+        fill(
+          blobPath(
+            within(4),
+            between(random, 5, 11) * scale,
+            between(random, 3, 7) * scale,
+            random,
+            8,
+            0.4,
+          ),
+          lighter(tone, lighting.sheen * 0.5),
+          0.45,
+        ),
+        "fine",
+      );
+    }
+    if (inside === plate.points.length) {
+      out.push(...drawn);
+    } else {
+      put(out, clip(outlinePath, drawn));
+    }
+  }
+}
+
+/**
+ * A ground cell's share of an ice floor (#5052): the plates whose sites
+ * lie in `box`, whole, on the bed compose lays in the material's `seam`.
+ * `salt` is the floor's, the same for every cell, so the plates of two
+ * cells meet on shared joints and no seam shows at a cell's edge.
+ */
+export function plateCell(
+  out: Placed[],
+  box: Box,
+  floor: FloorShape,
+  material: Material,
+  random: Random,
+  salt: number,
+  light: EnvLight,
+): void {
+  layPlates(out, platesOver(box, salt, material.detailScale), floor, material, random, light);
+}
+
+/**
+ * An ice floor inside `outline` (#5052), for a deck top or a paving: its
+ * bed in `seam`, then every plate that reaches into it, clipped to it
+ * where it cuts them.
+ */
+export function plateFloor(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+  light: EnvLight,
+): void {
+  put(out, fill(polygonPath(outline), material.seam));
+  const salt = Math.floor(random() * 0x7fffffff);
+  const box = boxOfPoints(outline);
+  const reach = {
+    left: box.left - PLATE_REACH,
+    top: box.top - PLATE_REACH,
+    right: box.right + PLATE_REACH,
+    bottom: box.bottom + PLATE_REACH,
+  };
+  layPlates(
+    out,
+    platesOver(reach, salt, material.detailScale),
+    { outline, holes: [] },
+    material,
+    random,
+    light,
+  );
+}
+
 /**
  * Packed dirt inside `outline` (research.md element 2): clay with
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch

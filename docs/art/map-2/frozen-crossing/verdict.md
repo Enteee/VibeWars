@@ -47,10 +47,10 @@ and `river-ice`. Before, `packed-snow` spread 1.32 and `river-ice` 3.33.
   core, instead of one hard-edged blob at 0.7.
 - **`wind-frost`** loses its near-white highlight (`#f4f7fa`) for one
   inside the ceiling; it stays paler and bluer than the drift it patches.
-- **`river-ice`** parts its plates by their dark joints, their cracks and
-  a thin lit rim (`edge.lit` 0.14), not by brightness: no slab tone is
-  lighter than the ceiling allows, and its sheen specks are fewer and
-  dull (sheen 0.25 instead of 0.7).
+- **`river-ice`** parts its plates by pale hairline cracks, not by
+  brightness: no plate tone is lighter than the ceiling allows, and its
+  sheen specks are fewer and dull (sheen 0.2 instead of 0.7). How the
+  plates are laid is the next section's.
 
 Friend blue and foe red are the strongest contrast on the drift decks in
 every combat shot.
@@ -96,15 +96,15 @@ Read against Jungle Ruins' verdict: **better**, **same** or **worse**.
 
 ### Visual quality
 
-| #   | Question                                     | Verdict | Evidence                                                                                           |
-| --- | -------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------- |
-| 1   | Floors look like materials, not flat colour? | better  | `combat-compare-close`: ice plates with joints and cracks; drift snow with soft hollows            |
-| 2   | Walls have thickness and depth?              | better  | `combat-compare-near`: the banks and ridge stand over the river with lit edges and faces           |
-| 3   | Edges and transitions more natural?          | better  | `rock-compare-close`: snow meets ice at the bank's foot without a hard line                        |
-| 4   | A coherent location?                         | better  | `combat-compare-wide`: one cold place, ice between snow banks, dark water darkest                  |
-| 5   | Decorative components more convincing?       | better  | `rock-compare-close`, `rubble-compare-close`: lit and shaded stone with snow on it, not flat ovals |
-| 6   | A stronger identity?                         | better  | `drift-compare-close`: drifts, snow-capped rocks and rubble say which map this is                  |
-| 7   | Art style consistent?                        | same    | Same tilt, ink weight and light as Jungle Ruins' props                                             |
+| #   | Question                                     | Verdict | Evidence                                                                                              |
+| --- | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------- |
+| 1   | Floors look like materials, not flat colour? | better  | `combat-compare-close`: a cracked ice sheet, blue-grey with pale cracks; drift snow with soft hollows |
+| 2   | Walls have thickness and depth?              | better  | `combat-compare-near`: the banks and ridge stand over the river with lit edges and faces              |
+| 3   | Edges and transitions more natural?          | better  | `rock-compare-close`: snow meets ice at the bank's foot without a hard line                           |
+| 4   | A coherent location?                         | better  | `combat-compare-wide`: one cold place, ice between snow banks, dark water darkest                     |
+| 5   | Decorative components more convincing?       | better  | `rock-compare-close`, `rubble-compare-close`: lit and shaded stone with snow on it, not flat ovals    |
+| 6   | A stronger identity?                         | better  | `drift-compare-close`: drifts, snow-capped rocks and rubble say which map this is                     |
+| 7   | Art style consistent?                        | same    | Same tilt, ink weight and light as Jungle Ruins' props                                                |
 
 ### Gameplay readability
 
@@ -153,6 +153,36 @@ To be checked in a full match on the map, once more with
 - [ ] characters over the map at every elevation (ADR-0061)
 - [ ] reduced motion: nothing moves beyond env2's budgeted atmosphere; no snowfall
 - [ ] `ENV2_CEILINGS` pass for this map in CI
+
+## River ice (#5052)
+
+The first env2 river was a running bond of grey slabs: a stone paving's
+pattern in the snow's grey. #5052 lays it as floes instead, a Voronoi
+diagram over a jittered grid (`components/ground.ts`, `platesOver`) with
+no rows and no courses, each cell of the ground laying the plates whose
+sites fall in it, so two cells meet on shared joints. The plates are
+laid at scale 1 whatever the material's detail scale: a plate's reach is
+fixed, and coarser plates overran it and left holes in the sheet (review
+of #5052), so the floes are about a character wide.
+
+The floes' first cut still read as cobbles: a dark mortar bed, a bevel
+lit on one side and shaded on the other, and four tones dealt plate
+against plate. The cut in `combat-compare-close` holds the plates to how
+ice looks instead:
+
+- the bed between plates is a hair darker than the sheet, with a frost
+  rim the same on every side, not a lit and a shaded one: a sheet is
+  flat;
+- the four tones sit a hair apart and all lean to ice blue, so no plate
+  is a flagstone against its neighbour;
+- each plate carries a soft translucent heart towards its shadow tone,
+  where the water shows through;
+- the hairline cracks are pale with a faint dark twin, longer and on
+  seven plates in ten: an ice crack is a white line, not a dark one.
+
+The banks drift onto the ice: the snow biome's ground-like decks are
+`packed-snow`, and `driftPatch` scatters soft snow onto open ice near
+them. The decks that are built stone stay stone.
 
 ## Known gaps
 

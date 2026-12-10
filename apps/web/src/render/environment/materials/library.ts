@@ -118,6 +118,9 @@ export const SHARED = {
   ripple: 0x78a4ab,
 } as const;
 
+/** The blue in river ice (#5052): what the plates lean to, never reach. */
+const ICE_BLUE = 0x6f8fa4;
+
 /** The study's slab edge (research.md rule 3): lit north-west, shaded south-east. */
 const SLAB_EDGE: Material["edge"] = { lit: 0.24, shade: 0.3, width: 1.1, lip: "front" };
 /** A soft surface's: barely there, so it reads as ground, not plates. */
@@ -780,24 +783,34 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.6,
   }),
   /**
-   * River ice: cracked plates, mid-grey so friend blue holds on it
-   * (docs/art/3072-frozen-crossing.md). The plates part by their dark
-   * joints and cracks and a thin lit rim, not by brightness: no slab is
-   * lighter than the snow's ceiling allows (#5037), and the specks are
-   * few and dull.
+   * River ice: a cracked sheet, mid-grey so friend blue holds on it
+   * (docs/art/3072-frozen-crossing.md). The plates part by pale hairline
+   * cracks, not by brightness or a bevel: no plate is lighter than the
+   * snow's ceiling allows (#5037), and the specks are few and dull.
    */
   "river-ice": snow(BIOME_TONES.snow.ground, {
-    pattern: "slabs",
-    secondary: [BIOME_TONES.snow.ground, 0x86929a, SLUSH.dark, 0x74818a],
+    // Floes (#5052): one sheet in four tones a hair apart, all leaning to
+    // ice blue, so no plate is a flagstone dealt against its neighbour;
+    // parted by hairline cracks, a bed barely darker than the sheet with
+    // a frost rim along it, not mortar and a bevel: ice is flat, and its
+    // cracks are pale. Most plates carry a crack, two in five a frost bloom.
+    pattern: "plates",
+    secondary: [
+      mixTone(BIOME_TONES.snow.ground, ICE_BLUE, 0.3),
+      mixTone(BIOME_TONES.snow.ground, ICE_BLUE, 0.45),
+      mixTone(darker(BIOME_TONES.snow.ground, 0.03), ICE_BLUE, 0.4),
+      mixTone(lighter(BIOME_TONES.snow.ground, 0.02), ICE_BLUE, 0.55),
+    ],
     highlight: 0x86929a,
-    shadow: 0x5a666c,
-    seam: SLUSH.halo,
+    shadow: 0x66737a,
+    seam: mixTone(darker(BIOME_TONES.snow.ground, 0.2), ICE_BLUE, 0.5),
     face: 0x4a5560,
-    roughness: 0.04,
-    edge: { lit: 0.14, shade: 0.12, width: 0.9, lip: "front" },
-    wear: { cracks: 0.6, chips: 0.1, moss: 0, warm: 0, specks: 0.2 },
+    roughness: 0.03,
+    // `lit` is the frost rim's lift, `width` its reach: ice has no shaded side.
+    edge: { lit: 0.12, shade: 0, width: 0.7, lip: "front" },
+    wear: { cracks: 0.7, chips: 0, moss: 0, warm: 0, specks: 0.4 },
     detailScale: 1.6,
-    lighting: { sheen: 0.25, rise: 1 },
+    lighting: { sheen: 0.2, rise: 1 },
   }),
   /** Thaw slush: meltwater over dirty snow, grey-blue with a pale wet sheen and a little grit (SLUSH). */
   slush: snow(BIOME_TONES.snow.earth, {
