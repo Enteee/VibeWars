@@ -6,6 +6,7 @@ import { assertClosed, groupsBounds, type ShapeGroup } from "./geometry.js";
 import { assemble } from "./assemble.js";
 import { DERVISH_MEASURE, DERVISH, DERVISH_TONES } from "./definitions/dervish.js";
 import { RIG_POSES, RIG_VIEWS } from "./components/rig.js";
+import { CHARACTER_DEFINITIONS } from "./registry.js";
 import { CAPE_STATES } from "../sprite-stack.js";
 import { GLOW, drawCharacter, tint } from "./vector-render.js";
 import { Recorder } from "./recorder.test-support.js";
@@ -165,19 +166,24 @@ describe("tint", () => {
 });
 
 describe("the PoC's frame", () => {
-  it("fits every view in every standing pose in its frame at the bake's 21 px a radius", () => {
-    // Lying is drawn across the screen and bakes into its own row (#5013).
-    for (const view of RIG_VIEWS) {
-      for (const pose of RIG_POSES.filter((p) => p !== "lying")) {
-        const b = groupsBounds(assemble(DERVISH, view, pose));
-        // The outline's 1 px rim outside the paths.
-        expect(DERVISH.bounds.feetX + b.minX * 21 - 1).toBeGreaterThanOrEqual(0);
-        expect(DERVISH.bounds.feetX + b.maxX * 21 + 1).toBeLessThanOrEqual(DERVISH.bounds.width);
-        expect(DERVISH.bounds.feetY - b.maxY * 21 - 1).toBeGreaterThanOrEqual(0);
-        expect(DERVISH.bounds.feetY - b.minY * 21 + 1).toBeLessThanOrEqual(DERVISH.bounds.height);
+  it.each([...CHARACTER_DEFINITIONS.values()])(
+    "fits $id's every view in every standing pose in its frame at the bake's 21 px a radius (#5050)",
+    (definition) => {
+      const { bounds } = definition;
+      // Lying is drawn across the screen and bakes into its own row (#5013).
+      for (const view of RIG_VIEWS) {
+        for (const pose of RIG_POSES.filter((p) => p !== "lying")) {
+          const b = groupsBounds(assemble(definition, view, pose));
+          const at = `${view} ${pose}`;
+          // The outline's 1 px rim outside the paths.
+          expect(bounds.feetX + b.minX * 21 - 1, at).toBeGreaterThanOrEqual(0);
+          expect(bounds.feetX + b.maxX * 21 + 1, at).toBeLessThanOrEqual(bounds.width);
+          expect(bounds.feetY - b.maxY * 21 - 1, at).toBeGreaterThanOrEqual(0);
+          expect(bounds.feetY - b.minY * 21 + 1, at).toBeLessThanOrEqual(bounds.height);
+        }
       }
-    }
-  });
+    },
+  );
 
   it("clips the magic's halo to the frame: drawn after the clip", () => {
     const { calls } = render(assemble(DERVISH, "h000", "cast"), 21);

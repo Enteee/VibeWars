@@ -82,7 +82,7 @@ export const RANGER_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
   accent: "#b8904a",
   skin: "#c09a7c",
   steel: "#b8c0c8",
-  wood: "#6a4628",
+  wood: "#a8743e",
   leather: "#4e3524",
   bone: "#e8dcc0",
   magic: "#a8f0c0",
@@ -563,6 +563,9 @@ function quiverBack(): GeometryShape[] {
 
 // ---------------------------------------------------------------------- bow
 
+/** The bow's size, times its shapes' own: large enough to read at game zoom. */
+const BOW_SCALE = 1.2;
+
 /**
  * The recurve bow held at `grip`, its limbs bowed out to screen right and
  * its string to the left, the tips curling away from the string: a
@@ -570,23 +573,26 @@ function quiverBack(): GeometryShape[] {
  * pale string from tip to tip.
  */
 function bow(grip: Point): GeometryShape[] {
-  const at = (x: number, y: number): Point => ({ x: grip.x + x, y: grip.y + y });
+  const at = (x: number, y: number): Point => ({
+    x: grip.x + x * BOW_SCALE,
+    y: grip.y + y * BOW_SCALE,
+  });
   const limb = (s: 1 | -1): PathCommand[] =>
-    ribbon(at(0, 0.14 * s), at(0.12, 0.46 * s), at(0.06, 0.8 * s), at(-0.06, 0.92 * s), 0.08, 0.04);
+    ribbon(at(0, 0.14 * s), at(0.12, 0.46 * s), at(0.06, 0.8 * s), at(-0.06, 0.92 * s), 0.12, 0.06);
   const tip = (s: 1 | -1): PathCommand[] =>
     ribbon(
       at(-0.06, 0.92 * s),
       at(-0.08, 0.96 * s),
       at(-0.06, 1.0 * s),
       at(-0.01, 1.02 * s),
+      0.06,
       0.04,
-      0.03,
     );
   const wood = { material: "wood", tone: "wood" } as const;
   return [
     shape(
       "string",
-      strip(at(-0.065, 0.94), at(-0.065, -0.94), 0.018),
+      strip(at(-0.065, 0.94), at(-0.065, -0.94), 0.026),
       flat("bone", 0.9),
       0,
       "flat",
@@ -969,8 +975,9 @@ function pose(id: RigPoseId): CharacterPoseDefinition {
 /** The Ranger as a character definition: `assemble` draws it in a view and pose. */
 export const RANGER: CharacterDefinition = defineCharacter({
   id: "ranger",
-  // The Dervish's and the Warrior's frame (68×88, feet at 34/68).
-  bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  // The Dervish's and the Warrior's width; 12 px taller, for the bow's top tip
+  // held up at the shoulder in the draw.
+  bounds: { width: 68, height: 100, feetX: 34, feetY: 80 },
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,

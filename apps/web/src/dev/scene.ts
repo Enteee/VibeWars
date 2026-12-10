@@ -585,6 +585,8 @@ export interface CharacterSheetHook {
   /** Every figure flat in `colour`, black for a silhouette, or `undefined` lit as in game. */
   setFill(colour: number | undefined): void;
   setScreenVignette(shown: boolean): void;
+  /** Whether a figure, a held item or a Map 2.0 tile is still queued to bake: a shot waits for it. */
+  baking(): boolean;
 }
 
 /** The cape a `+cape` look wears: plain, its colours the cosmetics' first. */
@@ -706,6 +708,9 @@ export async function showCharacterSheet(
     },
     setScreenVignette(shown) {
       viewport.scene.setScreenVignette(shown);
+    },
+    baking() {
+      return viewport.scene.baking();
     },
   };
 }
