@@ -57,8 +57,8 @@ export interface CharacterBench {
  * 8 professions a side, in both team colours, emblems on; one tall heavy
  * body each side. Every profession with a character definition is
  * seated, armed with its signature loadout (#4919, #5035), the rest of
- * the seats going to the others in `PROFESSIONS` order (#5067). Both
- * pipelines bake this one list: the legacy one through no definitions.
+ * the seats going to the others in `PROFESSIONS` order (#5067). The
+ * legacy pipeline bakes it as `slicesOf` has it.
  */
 export function rosterLooks(): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
@@ -208,6 +208,19 @@ async function stackAtlas(
   };
 }
 
+/**
+ * `looks` as the stacker's slices can draw them (#5067): a primary with a
+ * character definition has no outfit of slices, so its seat wears the
+ * stacker's default one. Seats, teams, physiques and `armed` stay.
+ */
+export function slicesOf(looks: readonly BodyStackLook[]): readonly BodyStackLook[] {
+  return looks.map((look) =>
+    look.primary !== undefined && CHARACTER_DEFINITIONS.has(look.primary)
+      ? { ...look, primary: undefined }
+      : look,
+  );
+}
+
 /** The median of `values`, `null` when there are none. */
 function median(values: readonly number[]): number | null {
   if (values.length === 0) {
@@ -224,7 +237,7 @@ function median(values: readonly number[]): number | null {
 export async function showCharacterBench(): Promise<void> {
   const looks = rosterLooks();
   const pipelines = [
-    await stackAtlas("stack-atlas", new Map(), looks),
+    await stackAtlas("stack-atlas", new Map(), slicesOf(looks)),
     await stackAtlas("character-2", CHARACTER_DEFINITIONS, looks),
   ];
   const result: CharacterBench = { pipelines };

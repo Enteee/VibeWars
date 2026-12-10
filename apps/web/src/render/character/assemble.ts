@@ -41,6 +41,16 @@ function materialRef({ material, tone, shade, alpha }: MaterialDefinition): Mate
   };
 }
 
+/**
+ * Each definition's components as `authored` lays them in a drawn
+ * direction, by component and direction id (#5067): the same in every
+ * pose and cape state, so each is turned once a session.
+ */
+const AUTHORED = new WeakMap<
+  CharacterDefinition,
+  Map<CharacterComponent, Map<string, readonly GeometryShape[] | undefined>>
+>();
+
 export function assemble(
   definition: CharacterDefinition,
   directionId: string,
@@ -125,6 +135,30 @@ export function assemble(
     }));
   };
 
+  let laid = AUTHORED.get(definition);
+  if (laid === undefined) {
+    laid = new Map();
+    AUTHORED.set(definition, laid);
+  }
+  const known = laid;
+  /** `authored`, once per component in the drawn direction. */
+  const authoredOnce = (
+    component: CharacterComponent,
+    own: Transform,
+    pivot: Point,
+    anchor: AnchorId | undefined,
+  ): readonly GeometryShape[] | undefined => {
+    let byArt = known.get(component);
+    if (byArt === undefined) {
+      byArt = new Map();
+      known.set(component, byArt);
+    }
+    if (!byArt.has(art.id)) {
+      byArt.set(art.id, authored(component, own, pivot, anchor));
+    }
+    return byArt.get(art.id);
+  };
+
   const placed: { rank: number; depth: number; index: number; group: ShapeGroup }[] = [];
   definition.components.forEach((component, index) => {
     const { visibility } = component;
@@ -141,7 +175,7 @@ export function assemble(
           : component.anchor;
     const pivot = anchor === undefined ? { x: 0, y: 0 } : onScreen(rest, anchor, art.heading);
     const moved = anchor === undefined ? pivot : onScreen(posed, anchor, direction.heading);
-    const shapes = authored(component, own, pivot, anchor);
+    const shapes = authoredOnce(component, own, pivot, anchor);
     if (shapes === undefined) return;
     const depth = anchor === undefined ? 0 : depthOf(anchor);
     const layer =
