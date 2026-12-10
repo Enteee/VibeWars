@@ -37,6 +37,9 @@ import {
   puddleProp,
   rockProp,
   rubbleHeapProp,
+  cindersProp,
+  floorCrackProp,
+  fallenMasonryProp,
   snowdriftProp,
   treeProp,
 } from "./props.js";
@@ -610,6 +613,9 @@ export const DECOR_COMPONENTS: ReadonlyMap<string, Component<Biome>> = new Map([
   ["cairn", cairnProp],
   ["moss-run", mossRunProp],
   ["creeping-vines", creepingVinesProp],
+  ["cinders", cindersProp],
+  ["floor-crack", floorCrackProp],
+  ["fallen-masonry", fallenMasonryProp],
 ]);
 
 // What a wild floor is scattered with (#4929): the ground cover's three

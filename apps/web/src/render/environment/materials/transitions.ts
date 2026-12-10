@@ -4,13 +4,14 @@
  * like. A pair is a row here, never a code path; a pair with no row keeps
  * its hard boundary.
  *
- * Every row is a pair Jungle Ruins or Frozen Crossing has, or the same
- * pair in a biome that shares it. Lava cracks in volcanic ground
- * (`crack`) have a drawer but no row yet: no env2 map stands on them,
- * and the map that first does (#4934) adds them. A wall's foot
- * (`wall-foot`) has no row: its face and cast shadow cover any band
- * there, and the wall draws the moss at its own foot. A deck's foot
- * (`deck-foot`) has a row only where snow drifts off it onto ice (#5052).
+ * Every row is a pair an env2 map has, or the same pair in a biome that
+ * shares it: Jungle Ruins' and Long Hall's grass into dirt and paving,
+ * Frozen Crossing's snow drifting off a foot onto ice (`drift`, #5052),
+ * and Ember Pits' crust cracking where the ash tracks cross it (`crack`,
+ * #5064). A wall's foot (`wall-foot`) has no row: its face and cast
+ * shadow cover any band there, and the wall draws the moss at its own
+ * foot. A deck's foot (`deck-foot`) has a row only where snow drifts off
+ * it onto ice.
  */
 
 import type { MaterialId } from "./library.js";
@@ -106,6 +107,16 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     width: 56,
     edge: "drift",
     of: "packed-snow",
+    details: [],
+  },
+  // The ash tracks over the caldera's crust: where the trodden earth
+  // meets the plates they break into cracks, the earth's warm tone deep
+  // in them, nothing brighter than a molten zone (#5064).
+  {
+    soft: "lava-crust",
+    hard: "cinder-earth",
+    width: 40,
+    edge: "crack",
     details: [],
   },
 ];

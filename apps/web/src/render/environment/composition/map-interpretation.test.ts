@@ -120,11 +120,11 @@ describe("interpretMap on a malformed map", () => {
 describe("interpretMap on Frozen Crossing (#5037)", () => {
   const scene = interpretMap(validateMapData(structuredClone(frozenCrossing)));
 
-  it("draws its snowdrifts, rocks and rubble heaps by env2 and the other decor by legacy", () => {
+  it("draws its snowdrifts, rocks, rubble heaps and floor cracks by env2 and the other decor by legacy", () => {
     const byEnv2 = new Set(
       scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
     );
-    expect([...byEnv2].sort()).toEqual(["rock", "rubble-heap", "snowdrift"]);
+    expect([...byEnv2].sort()).toEqual(["floor-crack", "rock", "rubble-heap", "snowdrift"]);
     expect(scene.decor.some(({ drawnBy }) => drawnBy === "legacy")).toBe(true);
   });
 });

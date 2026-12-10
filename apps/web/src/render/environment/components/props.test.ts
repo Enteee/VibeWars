@@ -13,6 +13,9 @@ import {
   puddleProp,
   rockProp,
   rubbleHeapProp,
+  cindersProp,
+  floorCrackProp,
+  fallenMasonryProp,
   snowdriftProp,
   treeProp,
 } from "./props.js";
@@ -103,6 +106,9 @@ describe("the props env2 draws (#4933)", () => {
     ["rock", rockProp],
     ["rubble-heap", rubbleHeapProp],
     ["cairn", cairnProp],
+    ["cinders", cindersProp],
+    ["floor-crack", floorCrackProp],
+    ["fallen-masonry", fallenMasonryProp],
   ])("%s is deterministic and draws into the floor plane only", (_, component) => {
     for (let variant = 0; variant < component.variants.length; variant += 1) {
       const [a, b] = [built(component, variant), built(component, variant)];

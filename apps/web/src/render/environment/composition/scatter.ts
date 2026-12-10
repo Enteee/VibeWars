@@ -131,6 +131,20 @@ const ruins: readonly ScatterRule[] = [
   }),
 ];
 
+/** Ruins on a volcanic floor shed basalt, not pale rock: rubble and pebbles in the floor's own tone (#5064). */
+const volcanicRuins: readonly ScatterRule[] = [
+  rule(rubbleDetail, "detail", 14, 26, {
+    anchor: "structure",
+    reach: 48,
+    variants: [{ variant: "own", weight: 1 }],
+  }),
+  rule(pebbleDetail, "fine", 18, 9, {
+    anchor: "structure",
+    reach: 60,
+    variants: [{ variant: "own", weight: 1 }],
+  }),
+];
+
 /** A stone or paved floor: worn patches, now and then a crack, a little rubble, loose chips. */
 const stoneFloor: readonly ScatterRule[] = [
   rule(wornPatch, "form", 1.5, 50, { materials: STONE }),
@@ -181,7 +195,7 @@ export const SCATTER: Readonly<Record<Biome, readonly ScatterRule[]>> = {
   heights: [...stoneFloor, ...ruins, ...boulders],
   wilds: [...cover(1), ...wildFloor, ...stoneFloor, ...ruins, ...boulders],
   desert: [...stoneFloor, ...ruins, ...boulders],
-  volcanic: [...volcanicFloor, ...ruins, ...boulders],
+  volcanic: [...volcanicFloor, ...volcanicRuins, ...boulders],
   snow: [
     ...stoneFloor,
     ...ruins,

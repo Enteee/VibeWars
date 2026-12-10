@@ -430,16 +430,16 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     family: "lava",
     pattern: "slabs",
     base: ACT_TONES.volcanic.ground,
-    secondary: [ACT_TONES.volcanic.ground, 0x312824, 0x261f1c, 0x352b26],
-    highlight: 0x4a3f3a,
+    secondary: [ACT_TONES.volcanic.ground, 0x2e2522, 0x27201d, 0x322826],
+    highlight: 0x3e3430,
     shadow: 0x1a1513,
-    seam: 0x5a2c1c,
+    seam: 0x4e2a1c,
     face: 0x1f1917,
     roughness: 0.06,
-    edge: { lit: 0.14, shade: 0.3, width: 1.2, lip: "front" },
-    wear: { cracks: 0.5, chips: 0.1, moss: 0, warm: 0, specks: 0.15 },
+    edge: { lit: 0.08, shade: 0.3, width: 1.1, lip: "front" },
+    wear: { cracks: 0.35, chips: 0.08, moss: 0, warm: 0, specks: 0.12 },
     detailScale: 1.4,
-    lighting: { sheen: 0.25, rise: 1 },
+    lighting: { sheen: 0.12, rise: 1 },
   },
   /** The drift decks (biomes.ts): the snow the fights stand on, calmest of all (#5037). */
   "packed-snow": {
@@ -523,7 +523,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...WALL_WEAR, moss: 0 },
     detailScale: 0.7,
   }),
-  "basalt-deck": stone(BIOME_TONES.volcanic.stone, {
+  "basalt-deck": stone(mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.3), {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
