@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ProfessionId } from "@vibewars/game-core";
 
+import { characterGrip } from "./atlas.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing, type WeaponHolder } from "./registry.js";
 
 describe("weaponDrawing (#4920)", () => {
@@ -59,5 +60,23 @@ describe("CHARACTER_DEFINITIONS (#4919)", () => {
   it("draws the Dervish and the Warrior live, by their definitions (#5035)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
+  });
+});
+
+describe("characterGrip for every definition (#4922)", () => {
+  it("finds both hands' grips in every heading and pose of every registered definition", () => {
+    // Any loadout but the signature one holds its items at the grips, in either hand.
+    for (const [profession, definition] of CHARACTER_DEFINITIONS) {
+      for (const { id: pose } of definition.poses) {
+        for (let bucket = 0; bucket < 16; bucket += 1) {
+          for (const hand of ["r", "l"] as const) {
+            expect(
+              () => characterGrip(definition, bucket, pose, hand),
+              `${profession} ${pose} ${String(bucket)} ${hand}`,
+            ).not.toThrow();
+          }
+        }
+      }
+    }
   });
 });
