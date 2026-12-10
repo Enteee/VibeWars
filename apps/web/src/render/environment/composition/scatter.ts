@@ -27,6 +27,7 @@ import {
   coverClump,
   coverPatch,
   fallenBranch,
+  driftPatch,
   groundMoss,
   groundRoots,
 } from "../components/nature.js";
@@ -181,7 +182,12 @@ export const SCATTER: Readonly<Record<Biome, readonly ScatterRule[]>> = {
   wilds: [...cover(1), ...wildFloor, ...stoneFloor, ...ruins, ...boulders],
   desert: [...stoneFloor, ...ruins, ...boulders],
   volcanic: [...volcanicFloor, ...ruins, ...boulders],
-  snow: [...stoneFloor, ...ruins],
+  snow: [
+    ...stoneFloor,
+    ...ruins,
+    // Drifts onto the ice (#5052): a few on open ice, more at the banks' feet.
+    rule(driftPatch, "form", 2.5, 44, { materials: ["river-ice"], grows: true }),
+  ],
   marsh: [...cover(0.8), ...wildFloor, ...ruins],
   jungle: [...cover(1), ...wildFloor, ...stoneFloor, ...ruins, ...boulders],
   coast: [...cover(0.4), ...stoneFloor, ...ruins, ...boulders],

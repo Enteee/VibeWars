@@ -480,6 +480,224 @@ export function slabFloor(
   });
 }
 
+interface Plate {
+  readonly site: Point;
+  readonly points: readonly Point[];
+}
+
+/**
+ * A hash of a point rounded to half a unit, 0..1: the two plates sharing a
+ * corner or a joint wander it the same way, so the joint stays thin.
+ */
+function cornerHash(at: Point, salt: number): number {
+  let h = (Math.round(at.x * 2) * 73856093) ^ (Math.round(at.y * 2) * 19349663) ^ (salt * 83492791);
+  h = Math.imul(h ^ (h >>> 13), 0x5bd1e995);
+  h ^= h >>> 15;
+  return (h >>> 0) / 4294967296;
+}
+
+/** `polygon` cut to the half-plane nearer `site` than `other`. */
+function nearerSide(polygon: readonly Point[], site: Point, other: Point): Point[] {
+  const mid = { x: (site.x + other.x) / 2, y: (site.y + other.y) / 2 };
+  const [nx, ny] = [other.x - site.x, other.y - site.y];
+  const side = (p: Point): number => (p.x - mid.x) * nx + (p.y - mid.y) * ny;
+  const cut: Point[] = [];
+  polygon.forEach((a, i) => {
+    const b = polygon[(i + 1) % polygon.length] ?? a;
+    const [da, db] = [side(a), side(b)];
+    if (da <= 0) {
+      cut.push(a);
+    }
+    if ((da < 0 && db > 0) || (da > 0 && db < 0)) {
+      const t = da / (da - db);
+      cut.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    }
+  });
+  return cut;
+}
+
+/**
+ * A plate's edge made a joint: each corner nudged and each side bowed by
+ * the hash of the point, so joints wander but still meet, then the whole
+ * drawn in by `joint` so the bed shows between neighbours.
+ */
+function jointed(polygon: readonly Point[], joint: number, sway: number, salt: number): Point[] {
+  const nudged = polygon.map((p) => {
+    const turn = cornerHash(p, salt) * Math.PI * 2;
+    const r = cornerHash(p, salt + 1) * sway;
+    return { x: p.x + Math.cos(turn) * r, y: p.y + Math.sin(turn) * r };
+  });
+  const bowed: Point[] = [];
+  nudged.forEach((a, i) => {
+    const b = nudged[(i + 1) % nudged.length] ?? a;
+    const length = Math.hypot(b.x - a.x, b.y - a.y);
+    bowed.push(a);
+    if (length < sway * 4) {
+      return;
+    }
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    const bow = (cornerHash(mid, salt + 2) - 0.5) * Math.min(length * 0.16, sway * 2.4);
+    bowed.push({
+      x: mid.x + (-(b.y - a.y) / length) * bow,
+      y: mid.y + ((b.x - a.x) / length) * bow,
+    });
+  });
+  const centre = bowed.reduce(
+    (sum, p) => ({ x: sum.x + p.x / bowed.length, y: sum.y + p.y / bowed.length }),
+    { x: 0, y: 0 },
+  );
+  return bowed.map((p) => {
+    const d = Math.hypot(p.x - centre.x, p.y - centre.y);
+    const k = d < joint * 2 ? 0.5 : 1 - joint / d;
+    return { x: centre.x + (p.x - centre.x) * k, y: centre.y + (p.y - centre.y) * k };
+  });
+}
+
+/**
+ * Plates over `box` (#5052): the cells of sites dealt on a jittered grid,
+ * `cell` apart, each cut by the bisectors to its neighbours. No rows, no
+ * courses: the sizes and the corner counts vary with the jitter.
+ */
+function platesOver(box: Box, random: Random, scale: number): readonly Plate[] {
+  const cell = 60 * scale;
+  const jitter = 0.46;
+  const cols = Math.ceil((box.right - box.left) / cell) + 2;
+  const rows = Math.ceil((box.bottom - box.top) / cell) + 2;
+  const sites: Point[] = [];
+  for (let r = 0; r < rows; r += 1) {
+    for (let c = 0; c < cols; c += 1) {
+      sites.push({
+        x: box.left + (c - 0.5 + between(random, -jitter, jitter)) * cell,
+        y: box.top + (r - 0.5 + between(random, -jitter, jitter)) * cell,
+      });
+    }
+  }
+  const salt = Math.floor(random() * 1e6);
+  const plates: Plate[] = [];
+  sites.forEach((site, index) => {
+    const [r, c] = [Math.floor(index / cols), index % cols];
+    const reach = cell * 1.6;
+    let polygon: Point[] = [
+      { x: site.x - reach, y: site.y - reach },
+      { x: site.x + reach, y: site.y - reach },
+      { x: site.x + reach, y: site.y + reach },
+      { x: site.x - reach, y: site.y + reach },
+    ];
+    for (let dr = -2; dr <= 2 && polygon.length >= 3; dr += 1) {
+      for (let dc = -2; dc <= 2 && polygon.length >= 3; dc += 1) {
+        const [nr, nc] = [r + dr, c + dc];
+        const other = sites[nr * cols + nc];
+        if ((dr === 0 && dc === 0) || nr < 0 || nr >= rows || nc < 0 || nc >= cols || !other) {
+          continue;
+        }
+        polygon = nearerSide(polygon, site, other);
+      }
+    }
+    if (polygon.length >= 3) {
+      plates.push({ site, points: jointed(polygon, 1.2, 1.1 * scale, salt) });
+    }
+  });
+  return plates;
+}
+
+/**
+ * Irregular plates inside `outline` (#5052): a frozen sheet broken into
+ * floes, a crust. The bed shows as thin, dark, wandering joints; each
+ * plate is dealt a tone from `secondary`, has a faint lit rim to the light
+ * and a shaded one away from it (`edge`), and some carry a hairline crack
+ * (`wear.cracks`, thinned first at a distance) or a frost bloom
+ * (`wear.specks`, finer still). Nothing repeats in rows or right angles.
+ */
+export function plateFloor(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+  light: EnvLight,
+): void {
+  const { edge, wear, lighting, roughness, detailScale: scale } = material;
+  const outlinePath = polygonPath(outline);
+  put(out, fill(outlinePath, material.seam));
+  for (const plate of platesOver(boxOfPoints(outline), random, scale)) {
+    const inside = plate.points.filter((corner) => insidePolygon(corner, outline)).length;
+    if (inside === 0 && !insidePolygon(plate.site, outline)) {
+      continue;
+    }
+    const box = boxOfPoints(plate.points);
+    const within = (margin: number): Point => ({
+      x: box.left + margin + random() * Math.max(1, box.right - box.left - margin * 2),
+      y: box.top + margin + random() * Math.max(1, box.bottom - box.top - margin * 2),
+    });
+    const drawn: Placed[] = [];
+    const path = polygonPath(plate.points);
+    const tone =
+      material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base;
+    const mottle = [
+      placed(
+        fill(
+          blobPath(
+            within(0),
+            between(random, 10, 22) * scale,
+            between(random, 6, 12) * scale,
+            random,
+            7,
+            0.4,
+          ),
+          random() < 0.5 ? lighter(tone, roughness) : darker(tone, roughness),
+        ),
+      ),
+    ];
+    shaded(
+      drawn,
+      path,
+      tone,
+      lighter(tone, edge.lit),
+      darker(tone, edge.shade),
+      edge.width,
+      light,
+      mottle,
+    );
+    if (random() < wear.cracks) {
+      const hairline: Placed[] = [];
+      crack(
+        hairline,
+        within(6),
+        between(random, 12, 30) * scale,
+        random() * Math.PI * 2,
+        random,
+        darker(tone, 0.42),
+        lighter(tone, 0.22),
+        light,
+      );
+      drawn.push(...hairline.map((p) => ({ ...p, level: "detail" as const })));
+    }
+    if (random() < wear.specks) {
+      // A frost bloom: a pale, soft blotch, barely off the plate's tone.
+      put(
+        drawn,
+        fill(
+          blobPath(
+            within(4),
+            between(random, 5, 11) * scale,
+            between(random, 3, 7) * scale,
+            random,
+            8,
+            0.4,
+          ),
+          lighter(tone, lighting.sheen * 0.5),
+          0.45,
+        ),
+        "fine",
+      );
+    }
+    if (inside === plate.points.length) {
+      out.push(...drawn);
+    } else {
+      put(out, clip(outlinePath, drawn));
+    }
+  }
+}
+
 /**
  * Packed dirt inside `outline` (research.md element 2): clay with
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch
