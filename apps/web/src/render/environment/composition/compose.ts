@@ -440,6 +440,16 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       ],
       underlay: layer === ground ? [] : (underlays.get(layer) ?? []),
     })),
+    // A floor with no deck under it: water sunk in a pit below the ground (#5074), where the legacy renderer draws it.
+    ...[...floorPaints]
+      .filter(([layer]) => layer !== ground && !deckTops.has(layer))
+      .map(([layer, placed]): Plane => ({
+        key: `floor-${String(layer)}`,
+        item: { kind: "water", layer, part: "surface" },
+        light: "light-map",
+        strata: [{ kind: "static", placed }],
+        underlay: underlays.get(layer) ?? [],
+      })),
     ...[...stairPaints].map(([layer, placed]): Plane => ({
       key: `stair-${String(layer)}`,
       item: { kind: "ramp", upperLayer: layer },
