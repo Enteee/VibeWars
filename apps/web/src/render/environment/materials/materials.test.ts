@@ -164,6 +164,21 @@ describe("the material library (#4927)", () => {
   it("breaks Ember Pits' crust into heat cracks along the ash tracks (#5064)", () => {
     expect(transitionRule("lava-crust", "cinder-earth")?.edge).toBe("crack");
   });
+
+  it("lights Moss Vale's meadow, tracks and cobbles no harder than Jungle Ruins' ground (#5074)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    for (const id of ["meadow", "hall-earth", "cobblestone"] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
+  it("breaks the cobbles into the meadow in a narrow band of broken setts (#5074)", () => {
+    const rule = transitionRule("meadow", "cobblestone");
+    expect(rule?.edge).toBe("broken-slab");
+    expect(rule?.width).toBeLessThan(transitionRule("meadow", "hall-flagstone")?.width ?? 0);
+  });
 });
 
 describe("biomes as combinations (#4927)", () => {

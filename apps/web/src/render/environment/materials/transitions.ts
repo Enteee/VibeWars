@@ -98,6 +98,8 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   grassIntoDirt("meadow", "hall-earth"),
   brokenPaving("jungle-floor", "limestone-slabs"),
   brokenPaving("meadow", "hall-flagstone"),
+  // Cobbles are small stones, so the band they break into the meadow is narrow (#5074).
+  { ...brokenPaving("meadow", "cobblestone"), width: 20 },
   brokenPaving("desert-sand", "sandstone-ashlar"),
   // The banks' and the ridge's feet shed snow onto the river:
   // a soft drift of the calm fight snow, never brighter (#5052).

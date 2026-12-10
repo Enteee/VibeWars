@@ -422,7 +422,7 @@ const looks = (
   timber: { readonly plank: MaterialId; readonly log: MaterialId },
   over: Partial<Pick<BiomeDefinition, "paving" | "deck" | "stair">> = {},
 ): Pick<BiomeDefinition, "paving" | "deck" | "stair"> => ({
-  paving: { flagstones: stone, lava: "lava-crust", ...over.paving },
+  paving: { flagstones: stone, lava: "lava-crust", cobbles: "cobblestone", ...over.paving },
   deck: {
     platform: stone,
     tower: stone,
