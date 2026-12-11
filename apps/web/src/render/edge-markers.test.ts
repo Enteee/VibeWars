@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { NO_COVER, type ScreenRect } from "./camera-rig.js";
 import { EDGE_INSET_PX, edgeMarkers, type EdgeThing } from "./edge-markers.js";
 
-const VIEW = { x: 500, y: 500, zoom: 0.5 };
+const VIEW = { x: 500, y: 500, zoom: 0.5, targetZoom: 0.5 };
 const SCREEN = { width: 800, height: 600 };
 
 const body = (overrides: Partial<EdgeThing>): EdgeThing => ({

@@ -193,6 +193,9 @@ const stone = (base: number, over: Over = {}): Material => ({
 });
 
 /** Dirt: low-contrast patches in two shades, trodden marks and pebbles, no seam; it laps softly over what it meets. */
+/** Elonian Plateau's sand: the desert ground tone lifted a step, see `desert-sand`. */
+const SAND = lighter(BIOME_TONES.desert.ground, 0.1);
+
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
   pattern: "trodden",
@@ -533,12 +536,19 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   "sandstone-ashlar": stone(BIOME_TONES.desert.rock, {
     edge: WALL_EDGE,
-    wear: { ...WALL_WEAR, warm: 0.2 },
+    wear: { ...WALL_WEAR, warm: 0.2, moss: 0 },
     detailScale: 0.9,
   }),
-  "sandstone-deck": stone(BIOME_TONES.desert.stone, {
+  /**
+   * The mesa tops: the biome's pale stone pulled a third toward its rock
+   * (#5093, as #5074 did for the hall deck): straight, it is the lightest
+   * material in the library and glares under Elonian Plateau's sun; its
+   * lit edges rise no more than the hall deck's.
+   */
+  "sandstone-deck": stone(mixTone(BIOME_TONES.desert.stone, BIOME_TONES.desert.rock, 0.35), {
+    highlight: lighter(mixTone(BIOME_TONES.desert.stone, BIOME_TONES.desert.rock, 0.35), 0.3),
     edge: DECK_EDGE,
-    wear: { ...DECK_WEAR, warm: 0.2 },
+    wear: { ...DECK_WEAR, warm: 0.2, moss: 0 },
     detailScale: 1.5,
   }),
   /** Basalt: tight dark plates, a breath warm, so lava on it is by far the hottest thing on the ground. */
@@ -667,12 +677,23 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     ],
     highlight: lighter(BIOME_TONES.hall.earth, 0.04),
   }),
-  /** Wind-rippled sand: patches, not trodden marks; cracked where it dried. */
-  "desert-sand": dirt(BIOME_TONES.desert.ground, {
+  /**
+   * Wind-rippled sand, the fight floor of the desert (#5093). Its base is a
+   * step above the biome's ground tone, and its patches, which the ground
+   * painter draws in `highlight` and `shadow`, rise or fall a breath from
+   * it: `dirt()`'s shadow, a quarter darker, made large dark blotches that
+   * read as damp earth beside legacy's pale sand. The lit grain rises
+   * barely over the base, so under the 50 degree sun it lights no harder
+   * than Jungle Ruins' floor and team colour stays the contrast.
+   */
+  "desert-sand": dirt(SAND, {
     pattern: "patches",
+    secondary: [SAND, lighter(SAND, 0.03), darker(SAND, 0.03)],
+    shadow: darker(SAND, 0.04),
+    highlight: lighter(SAND, 0.04),
     roughness: 0.05,
     wear: { cracks: 0.35, chips: 0, moss: 0, warm: 0.1, specks: 0.6 },
-    detailScale: 1.2,
+    detailScale: 0.7,
   }),
   "desert-earth": dirt(BIOME_TONES.desert.earth, {
     wear: { cracks: 0.2, chips: 0, moss: 0, warm: 0.1, specks: 0.5 },
