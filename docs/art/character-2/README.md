@@ -79,11 +79,12 @@ behind it, and shows its front, so it reads as down from every side; and
 
 ## Baseline
 
-[`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger
-and Monk, the looks the epic has to beat:
+[`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger,
+Monk and Necromancer, the looks the epic has to beat:
 
 ```sh
-company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger,monk docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs monk,necromancer docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -135,6 +136,22 @@ scores it against the baseline:
 ```sh
 company heavy node scripts/assets/character-sheet.mjs monk,monk/warrior+cape,monk+staff docs/art/character-2/monk
 company heavy node scripts/assets/character-sheet.mjs monk+wand+shield docs/art/character-2/monk
+```
+
+## The live Necromancer
+
+[`necromancer/`](necromancer/) holds the run of the Necromancer on the new
+pipeline (#5083), the second caster and the Monk's opposite, drawn from
+`apps/web/src/render/character/definitions/necromancer.ts`, with a
+Monk-secondary, caped variant, one holding a staff upright, one with a
+wand and a shield, and the dark-floor zoom shot again on the Ember Pits'
+basalt; [`necromancer/verdict.md`](necromancer/verdict.md) scores it
+against the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs necromancer,necromancer/monk+cape,necromancer+staff docs/art/character-2/necromancer
+company heavy node scripts/assets/character-sheet.mjs necromancer+wand+shield docs/art/character-2/necromancer
+company heavy node scripts/assets/character-sheet.mjs necromancer out/ember --dark ember-pits && cp out/ember/necromancer/zoom-dark.png docs/art/character-2/necromancer/necromancer/zoom-basalt.png
 ```
 
 ## The 3D study

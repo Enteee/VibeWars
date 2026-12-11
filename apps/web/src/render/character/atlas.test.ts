@@ -33,6 +33,7 @@ import type { CharacterDefinition } from "./definition.js";
 import { RIG_VIEWS, rigHeading } from "./components/rig.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { MONK } from "./definitions/monk.js";
+import { NECROMANCER } from "./definitions/necromancer.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -365,6 +366,41 @@ describe("the Monk (#5066)", () => {
         ]);
         const b = groupsBounds(body);
         const where = `${pose} ${String(bucket)}`;
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+});
+
+describe("the Necromancer (#5083)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its belt and spiked shoulders still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(NECROMANCER)).toEqual(
+      expect.arrayContaining(["wand", "focus", "belt", "arm-r", "arm-l"]),
+    );
+    const baked = unarmedCharacter(NECROMANCER).components;
+    expect(baked.map((c) => c.id)).not.toContain("wand");
+    expect(baked.map((c) => c.id)).not.toContain("focus");
+    expect(baked.map((c) => c.id)).toEqual(expect.arrayContaining(["belt", "arm-r", "arm-l"]));
+    const shapes = baked
+      .filter((c) => c.id === "arm-r")
+      .flatMap((c) => Object.values(c.geometry).flat());
+    expect(shapes.map((s) => s.id)).toEqual(expect.arrayContaining(["spike-out", "spike-mid"]));
+  });
+
+  it("holds its wand, focus and shoulder spikes inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = NECROMANCER.bounds;
+    for (const { id: pose } of NECROMANCER.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(NECROMANCER, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const held = body.filter((g) => g.id === "wand" || g.id === "focus");
+        expect(held.map((g) => g.id).sort(), where).toEqual(["focus", "wand"]);
+        const b = groupsBounds(body);
         expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
         expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
         expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);

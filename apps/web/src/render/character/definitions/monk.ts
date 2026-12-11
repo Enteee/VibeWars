@@ -23,7 +23,7 @@
  * `../components/rig.ts`; its robe and sleeves are the Dervish's cut,
  * `../components/garments.ts`.
  */
-import { project, ringArc, type WorldPoint } from "../../camera.js";
+import { ringArc, type WorldPoint } from "../../camera.js";
 import { ellipsePath, path, type PathCommand, type Point } from "../../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "../anchors.js";
 import {
@@ -39,6 +39,7 @@ import {
   type CapeCut,
   type RobeCut,
 } from "../components/garments.js";
+import { focusComponent, wandComponent, type CasterHands } from "../components/held.js";
 import {
   across,
   rig,
@@ -56,9 +57,7 @@ import {
   cuff,
   fold,
   join,
-  magic,
   materialTable,
-  moved,
   onFront,
   rear,
   ridge,
@@ -73,7 +72,6 @@ import {
 } from "../definition.js";
 import { type ToneId, discPath } from "../geometry.js";
 import { widthAt, type Revolve } from "../revolve.js";
-import type { Transform } from "../transform.js";
 
 /**
  * The Monk's own colours. `cloth` is the robe's pale undyed linen, a
@@ -403,6 +401,9 @@ function beads(): GeometryShape[] {
 const HAND_X = 0.72;
 const HAND_Z = 1.05;
 
+/** The hands hold the wand and the focus at the drawn hand's height. */
+const HANDS: CasterHands = { handX: HAND_X, gripZ: 0.92 };
+
 /**
  * The body's anchors, `x` towards the figure's left. The wand hand is
  * its right, screen left when it faces the camera; the focus hand is
@@ -431,99 +432,11 @@ const ATTACHMENTS: readonly AttachmentDefinition[] = [
 const LYING_LIFT = 0.35;
 
 const MONK_RIG = rig("Monk", ATTACHMENTS, LYING_LIFT);
-const { rest, nearest, turning, onScreen, follow, perView, fallen, lyingBody, offsets, posedBody } =
+const { rest, nearest, onScreen, follow, perView, fallen, lyingBody, offsets, posedBody } =
   MONK_RIG;
 
-/** The views whose drawing is the side's or the rear's. */
-const SIDE_VIEWS: readonly RigViewId[] = ["h067", "h090", "h112"];
+/** The views whose drawing is the rear's. */
 const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
-
-// --------------------------------------------------------------------- wand
-
-/** How far the side view's near arm drops: it hangs `0.4` towards the camera. */
-const NEAR_ARM = -project({ x: 0, y: 0.4, z: 0 }).y;
-
-/** The drawn hand's height: the wand's and the focus's grip. */
-const GRIP_Z = 0.92;
-
-/**
- * The wand, upright in the right hand (screen left in the front view): a
- * short turned shaft of pale wood through the fist, a carved collar and
- * a small light at its tip. Authored about the hand at (`cx`, `GRIP_Z`).
- */
-function wand(cx: number): GeometryShape[] {
-  const tip = GRIP_Z + 0.62;
-  const shaft = path()
-    .move(cx - 0.035, GRIP_Z - 0.14)
-    .line(cx + 0.035, GRIP_Z - 0.14)
-    .line(cx + 0.028, tip - 0.06)
-    .line(cx - 0.028, tip - 0.06)
-    .close()
-    .done();
-  return [
-    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0, "cylinder"),
-    shape(
-      "pommel",
-      discPath(cx, GRIP_Z - 0.15, 0.045),
-      { material: "wood", tone: "wood" },
-      1,
-      "dome",
-    ),
-    shape(
-      "collar",
-      cuff(cx, tip - 0.04, tip - 0.1, 0.05),
-      { material: "gold", tone: "accent" },
-      2,
-      "cylinder",
-    ),
-    shape("glow", discPath(cx, tip + 0.02, 0.1), magic(0.35), 3, "dome"),
-    shape("light", discPath(cx, tip + 0.02, 0.05), magic(0.85), 4, "dome"),
-  ];
-}
-
-/** The wand in the near hand of the side view: forward of the hip, lower. */
-function sideWand(): GeometryShape[] {
-  return moved(wand(0.16), 0, -NEAR_ARM);
-}
-
-// -------------------------------------------------------------------- focus
-
-/**
- * The focus, held up in the open left hand: a small smooth stone in a
- * gold cradle, a soft light in it. Front and rear are one drawing; from
- * the side it shows edge-on, its cradle thinner. Authored about the hand
- * at (`cx`, `GRIP_Z`).
- */
-function focus(cx: number, deep: number): GeometryShape[] {
-  const z = GRIP_Z + 0.14;
-  return [
-    shape(
-      "cradle",
-      ellipsePath(cx, z - 0.06, 0.12 * deep, 0.07),
-      { material: "gold", tone: "accent" },
-      0,
-      "dome",
-    ),
-    shape(
-      "stone",
-      ellipsePath(cx, z + 0.02, 0.1 * deep, 0.11),
-      { material: "metal", tone: "magic" },
-      1,
-      "dome",
-    ),
-    shape("glow", ellipsePath(cx, z + 0.02, 0.07 * deep, 0.08), magic(0.6), 2, "dome"),
-  ];
-}
-
-/**
- * The focus, in the side view, is in the far hand: it is held behind the
- * body there, the arm over it. From behind, it is in front of the body,
- * hidden by it.
- */
-const FOCUS_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
-  Object.fromEntries(
-    [...SIDE_VIEWS, ...REAR_VIEWS].map((view) => [view, { layer: "rear-equipment" as const }]),
-  );
 
 // --------------------------------------------------------------------- cape
 
@@ -674,27 +587,8 @@ const COMPONENTS: readonly CharacterComponent[] = [
     depth: 0,
     layer: "head",
   },
-  {
-    id: "wand",
-    slot: "main-weapon",
-    weapon: "wand",
-    geometry: turning(wand(-HAND_X), sideWand()),
-    material: material({ material: "wood", tone: "wood" }),
-    anchor: "weapon-grip",
-    depth: 0,
-    layer: "weapon",
-  },
-  {
-    id: "focus",
-    slot: "off-hand",
-    offhand: "focus",
-    geometry: nearest(focus(HAND_X, 1), moved(focus(-0.16, 0.6), 0, NEAR_ARM), focus(HAND_X, 1)),
-    material: material({ material: "metal", tone: "magic" }),
-    anchor: "offhand-grip",
-    depth: 1,
-    layer: "weapon",
-    transform: { directional: FOCUS_TURN },
-  },
+  wandComponent(TABLE, MONK_RIG, HANDS),
+  focusComponent(TABLE, MONK_RIG, HANDS),
 ];
 
 // -------------------------------------------------------------------- poses
