@@ -172,18 +172,33 @@ function chestSliver(
   return sliver(a.x, a.y, b.x, b.y, width, bow);
 }
 
-/** A strip `width` wide on the bodice, from (`x0`, `z0`) to (`x1`, `z1`), lying on its surface. */
-function chestStrip(x0: number, z0: number, x1: number, z1: number, width: number): PathCommand[] {
+/**
+ * A strip `width` wide on the bodice, from (`x0`, `z0`) to (`x1`, `z1`),
+ * lying on its surface, its centre moved `offset` across.
+ */
+function chestStrip(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  width: number,
+  offset = 0,
+): PathCommand[] {
   const a = onFront(x0, z0, chestRadius(z0));
   const b = onFront(x1, z1, chestRadius(z1));
   return path()
-    .move(a.x - width / 2, a.y)
-    .line(b.x - width / 2, b.y)
-    .line(b.x + width / 2, b.y)
-    .line(a.x + width / 2, a.y)
+    .move(a.x + offset - width / 2, a.y)
+    .line(b.x + offset - width / 2, b.y)
+    .line(b.x + offset + width / 2, b.y)
+    .line(a.x + offset + width / 2, a.y)
     .close()
     .done();
 }
+
+/** The front facing: where it ends above the sash, its width, and the ridge down each side. */
+const WRAP_LOW = MONK_MEASURE.waistY + 0.04;
+const WRAP_WIDTH = 0.11;
+const WRAP_EDGE = 0.025;
 
 // -------------------------------------------------------------------- feet
 
@@ -271,12 +286,20 @@ function bodice(): GeometryShape[] {
   return [
     shape("body", body, cloth("cloth"), 0, "cylinder"),
     shape("throat", throat, { material: "skin", tone: "skin" }, 1, "flat"),
-    // The crossed-over front: the right panel's edge over the left, its lining turned out as a facing.
-    shape("wrap", chestStrip(-0.14, 1.68, 0.16, waistY + 0.04, 0.08), cloth("team"), 2, "flat"),
+    // The crossed-over front: the right panel's edge over the left, its lining turned out as a
+    // facing, a ridge down each side so a pale team colour still parts from the linen.
+    shape("wrap", chestStrip(-0.14, 1.68, 0.16, WRAP_LOW, WRAP_WIDTH), cloth("team"), 2, "flat"),
     shape(
       "wrap-ridge",
-      chestSliver(-0.13, 1.66, 0.16, waistY + 0.06, 0.03, -0.02),
-      ridge(0.2),
+      chestStrip(-0.14, 1.68, 0.16, WRAP_LOW, WRAP_EDGE, -WRAP_WIDTH / 2),
+      ridge(0.24),
+      3,
+      "flat",
+    ),
+    shape(
+      "wrap-ridge-in",
+      chestStrip(-0.14, 1.68, 0.16, WRAP_LOW, WRAP_EDGE, WRAP_WIDTH / 2),
+      ridge(0.24),
       3,
       "flat",
     ),

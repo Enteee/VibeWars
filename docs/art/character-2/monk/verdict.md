@@ -31,7 +31,7 @@ holds on snow), with soft folds falling from the waist and a hem band in
 the team's colour. The team's colour otherwise comes from a wide sash
 knotted at the waist with two ends hanging, and, from the front, from
 the robe's lining (#5092): the bodice's crossed-over edge turned out as
-a facing strip, and a ring of lining inside each sleeve's mouth. From
+a facing strip edged with a dark ridge on each side, so even the third team's yellow parts from the linen, and a ring of lining inside each sleeve's mouth. From
 behind, the hem band is what identifies the team. A shaved head with nothing on it,
 prayer beads at the neck with an ochre tassel, cloth wraps at the
 wrists. The signature loadout bakes in: a wand in the right hand with a
