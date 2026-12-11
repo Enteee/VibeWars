@@ -256,11 +256,19 @@ export const wallDebris = wallPart("wall-debris", ["floor"], (built, piece, rand
   }
 });
 
-/** Growth at the foot: a fern now and then against a long side. */
+/**
+ * Growth at the foot: a fern now and then against a long side, on a stone
+ * whose wear takes moss, as its face does (#5064). Frost-split granite,
+ * basalt, sandstone and slate stand on bare ground: a fern on the ice of
+ * Shiverpeak Pass said jungle, not mountain (#5094).
+ */
 export const wallFootGrowth = wallPart(
   "wall-foot-growth",
   ["floor"],
   (built, piece, random, light) => {
+    if (MATERIALS[piece.material].wear.moss <= 0) {
+      return;
+    }
     for (const { a, b } of seenSides(piece)) {
       const length = Math.hypot(b.x - a.x, b.y - a.y);
       if (length > 60 && random() < 0.7) {
@@ -338,7 +346,8 @@ export const wallTop = wallPart("wall-top", ["top"], (built, piece, random, ligh
     );
   }
   put(built.top, stroke(top, SHARED.ink, 1, 0.9));
-  const wide = topBox.right - topBox.left > 120;
+  // A vine over a wide top, only where the stone takes moss (#5094).
+  const wide = topBox.right - topBox.left > 120 && material.wear.moss > 0;
   if (wide && random() < 0.6) {
     vine(
       built.top,
