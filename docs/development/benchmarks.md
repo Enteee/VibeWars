@@ -429,6 +429,14 @@ walk at bake scale 1.75, compose 122 ms, first view 3.2 s, load frame
 wardens-gallery it is the only map where env2 is slower standing still.
 The bench gate passes it.
 
+elonian-plateau on CI (#5093, run 48676405062): still 1.89 (legacy 2.02 /
+3.40), follow 2.07 (legacy 8.42 / 8.87), peak 4.75 screens on the follow
+walk at bake scale 1.25, compose 157 ms, first view 3.4 s, load frame
+19.6 / 21.2 ms. The largest map on env2 so far, it peaks under Moss Vale:
+its open sand leaves 10 of the 65 baked tiles out of view. That run
+legacy disagreed with itself by 51 % standing still, so the bench could
+not judge it (exit 75); env2 was under both legacy runs.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
