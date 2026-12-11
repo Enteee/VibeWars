@@ -324,7 +324,8 @@ describe("transitions on every map (#4993)", () => {
       `${String(bands.length)} ${createHash("sha256").update(JSON.stringify(bands)).digest("hex")}`;
     expect(Object.keys(digests)).toContain("jungle-ruins");
     expect(digests).toMatchSnapshot();
-  });
+    // Every roofed map lays its bands since roofs are slate (#5095): about 5 s on a dev box.
+  }, 30_000);
 });
 
 describe("transitions' cost (#4993)", () => {

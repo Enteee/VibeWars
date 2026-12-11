@@ -1114,7 +1114,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale and Canthan Terraces with env2, every other map with legacy (#5091)", () => {
+  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces and Sunken Bastion with env2, every other map with legacy (#5095)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
     expect(env2.sort()).toEqual([
       "arena-long-hall",
@@ -1123,6 +1123,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "frozen-crossing",
       "jungle-ruins",
       "moss-vale",
+      "sunken-bastion",
     ]);
   });
 

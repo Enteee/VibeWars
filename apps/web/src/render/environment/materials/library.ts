@@ -30,6 +30,7 @@ export type MaterialId =
   // Stone (#4927): each biome's floors, walls and deck stone, and the three Ascent acts'.
   | "hall-flagstone"
   | "cobblestone"
+  | "roof-slate"
   | "hall-ashlar"
   | "hall-deck-stone"
   | "weathered-slab"
@@ -274,6 +275,9 @@ const snow = (base: number, over: Over = {}): Material => ({
 /** Cobbles (#5074): a worn grey-brown sett, between the wilds rock and its earth. */
 const COBBLE = 0x5c554b;
 
+/** Roof slate (#5095): a dark grey-blue, cooler and darker than any floor stone. */
+const SLATE = 0x4a5059;
+
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
     family: "grass",
@@ -502,6 +506,22 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0.3 },
     detailScale: 0.26,
     lighting: { sheen: 0.4, rise: 1 },
+  }),
+  /**
+   * Roof slate (#5095): small dark grey-blue slates laid in courses, their
+   * edges lit, so a roof reads as a roof from above and stays below the
+   * fight in contrast. Every biome roofs its `rooftop` and
+   * `gatehouse-roof` decks in it.
+   */
+  "roof-slate": stone(SLATE, {
+    secondary: [SLATE, lighter(SLATE, 0.03), darker(SLATE, 0.08), mixTone(SLATE, 0x3e454f, 0.5)],
+    highlight: lighter(SLATE, 0.05),
+    shadow: darker(SLATE, 0.3),
+    seam: darker(SLATE, 0.5),
+    roughness: 0.05,
+    edge: { ...SLAB_EDGE, lit: 0.16, shade: 0.24, width: 0.8 },
+    wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.2, moss: 0.15, warm: 0 },
+    detailScale: 0.4,
   }),
   "hall-ashlar": stone(BIOME_TONES.hall.rock, {
     edge: WALL_EDGE,

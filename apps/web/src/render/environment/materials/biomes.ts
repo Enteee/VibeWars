@@ -416,7 +416,7 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
   },
 };
 
-/** A biome's timber and dressed stone, laid under every look that is built of them. A ladder is the biome's plank timber; roofs and lifts have no material yet. */
+/** A biome's timber and dressed stone, laid under every look that is built of them. A ladder is the biome's plank timber, and every roof is slate (#5095); lifts have no material yet. */
 const looks = (
   stone: MaterialId,
   timber: { readonly plank: MaterialId; readonly log: MaterialId },
@@ -438,6 +438,8 @@ const looks = (
     pier: timber.plank,
     "bridge-log": timber.log,
     drift: "packed-snow",
+    rooftop: "roof-slate",
+    "gatehouse-roof": "roof-slate",
     ...over.deck,
   },
   stair: {
