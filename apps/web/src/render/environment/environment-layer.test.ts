@@ -215,6 +215,8 @@ describe("environment layer", () => {
     expect(composing).toHaveBeenCalledTimes(1);
     expect(layer.cost().tilesBaked).toBe(baked);
     expect(layer.cost().firstViewMs).toBeDefined();
+    // At a settled scale nothing stands in: painted and sharp on one frame (#5114).
+    expect(layer.cost().firstPaintMs).toBe(layer.cost().firstViewMs);
     layer.destroy();
   });
 
@@ -670,6 +672,44 @@ describe("a wheel zoom (#5096)", () => {
       done();
     });
   }
+
+  it("paints its first view with stale tiles standing in, and is sharp only once they are rebaked (#5114)", () => {
+    // Only the tiles at (0, 0) and (1, 0) are in this view, and they are the nearest the corner's centre.
+    const small: Box = { left: 240, top: 100, right: 280, bottom: 110 };
+    const dry = environment2(interpretMap(map), Infinity).layer(fakeScene().scene, world);
+    settle(dry, small, true, NEAR);
+    const near = dry.cost().tilesBaked;
+    dry.destroy();
+    expect(near).toBeGreaterThan(1);
+    let clock = 0;
+    let free = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => clock);
+    const fake = fakeScene(() => {
+      clock += free > 0 ? 0 : 100;
+      free -= 1;
+    });
+    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world);
+    // Composed, then the corner's nearest tiles baked and the rest left without a texture.
+    for (let frame = 0; frame < 2; frame += 1) {
+      free = near;
+      layer.update(corner, NEAR, NEAR, 1, 0, true);
+    }
+    expect([...fake.shapes].some(({ visible }) => visible)).toBe(true);
+    expect(layer.cost().firstPaintMs).toBeUndefined();
+    // A notch in on the baked tiles: every one stands in for its rebake.
+    free = 0;
+    layer.update(small, CLOSE, CLOSE, 1, 0, true);
+    expect(layer.baking()).toBe(true);
+    expect([...fake.shapes].some(({ visible }) => visible)).toBe(false);
+    const painted = layer.cost().firstPaintMs;
+    expect(painted).toBe(clock);
+    expect(layer.cost().firstViewMs).toBeUndefined();
+    settle(layer, small, true, CLOSE);
+    expect(layer.cost().firstPaintMs).toBe(painted);
+    expect(layer.cost().firstViewMs).toBeGreaterThan(painted ?? Infinity);
+    layer.destroy();
+    now.mockRestore();
+  });
 
   it("shows a plane's underlay for a tile with no texture, not for one with a stale one", () => {
     const { fake, layer, done } = bakedAt(NEAR);

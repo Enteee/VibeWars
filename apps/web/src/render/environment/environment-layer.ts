@@ -142,7 +142,17 @@ export interface EnvironmentCost {
   readonly peakViewBytes: number;
   /** Tiles baked since the layer was made. */
   readonly tilesBaked: number;
-  /** From the map's load until no tile in view waited to bake, ms; `undefined` until then. */
+  /**
+   * From the map's load until no tile in view is left without a texture, ms;
+   * a stale tile standing in for its rebake counts as painted (#5114).
+   * `undefined` until then.
+   */
+  readonly firstPaintMs: number | undefined;
+  /**
+   * From the map's load until every tile in view is baked at the settled
+   * scale and level, and no moving look waits, ms: the view is sharp.
+   * `undefined` until then.
+   */
   readonly firstViewMs: number | undefined;
   /** The most one frame of that spent in the layer, compose included, ms. */
   readonly loadFrameMs: number;
@@ -293,6 +303,7 @@ export class EnvironmentLayer {
       peakViewTiles: drawn?.peakViewTiles ?? 0,
       peakViewBytes: drawn?.peakViewBytes ?? 0,
       tilesBaked: drawn?.tilesBaked ?? 0,
+      firstPaintMs: drawn?.firstPaintMs,
       firstViewMs: drawn?.firstViewMs,
       loadFrameMs: Math.max(0, ...this.loadFrames),
       loadFrameP95Ms: percentile(this.loadFrames, 0.95),
@@ -392,6 +403,7 @@ class TileLayer {
   private peakViewTiles = 0;
   private peakViewBytes = 0;
   private tilesBaked = 0;
+  private firstPaintMs: number | undefined;
   private firstViewMs: number | undefined;
 
   private readonly scene: Phaser.Scene;
@@ -465,6 +477,7 @@ class TileLayer {
       peakViewTiles: this.peakViewTiles,
       peakViewBytes: this.peakViewBytes,
       tilesBaked: this.tilesBaked,
+      firstPaintMs: this.firstPaintMs,
       firstViewMs: this.firstViewMs,
     };
   }
@@ -598,6 +611,9 @@ class TileLayer {
     if (this.firstViewMs === undefined) {
       const now = performance.now();
       this.loadFrames.push(now - started);
+      if (this.firstPaintMs === undefined && !this.unbaked.includes(true)) {
+        this.firstPaintMs = now - this.loadedAt;
+      }
       if (!this.pending) {
         this.firstViewMs = now - this.loadedAt;
       }
