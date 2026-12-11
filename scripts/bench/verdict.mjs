@@ -224,16 +224,19 @@ export function settled(windows, times, { minMs, tol }) {
 }
 
 /**
- * This shard's share of a sorted list: every n-th entry from the i-th,
- * for `spec` "i/n" (1-based, #3509). No spec is the whole list. A spec that is
- * not two integers with 1 <= i <= n throws, and so does a shard left empty.
+ * This shard's share of a list of map ids, for `spec` "i/n" (1-based, #3509),
+ * balanced by weight (#5097): heaviest first (ties by id), each map to the
+ * lightest shard so far (ties to the lowest), so two heavy maps share a
+ * shard only once every shard has one. A shard keeps its maps in list
+ * order. No spec is the whole list. A spec that is not two integers with
+ * 1 <= i <= n throws, and so does a shard left empty.
  *
- * @template T
- * @param {readonly T[]} list
+ * @param {readonly string[]} list
  * @param {string | undefined} spec
- * @returns {T[]}
+ * @param {(id: string) => number} weightOf
+ * @returns {string[]}
  */
-export function shardOf(list, spec) {
+export function shardOf(list, spec, weightOf) {
   if (spec === undefined || spec === "") return [...list];
   const match = /^(\d+)\/(\d+)$/.exec(spec);
   const i = Number(match?.[1]);
@@ -241,7 +244,19 @@ export function shardOf(list, spec) {
   if (match === null || i < 1 || i > n) {
     throw new Error(`BENCH_SHARD must be i/n with 1 <= i <= n, got "${spec}"`);
   }
-  const mine = list.filter((_, index) => index % n === i - 1);
+  const loads = Array.from({ length: n }, () => 0);
+  /** @type {Map<string, number>} */
+  const shardOfId = new Map();
+  const heaviestFirst = [...list].sort(
+    (a, b) => weightOf(b) - weightOf(a) || (a < b ? -1 : a > b ? 1 : 0),
+  );
+  for (const id of heaviestFirst) {
+    const least = Math.min(...loads);
+    const lightest = loads.indexOf(least);
+    shardOfId.set(id, lightest);
+    loads[lightest] = least + weightOf(id);
+  }
+  const mine = list.filter((id) => shardOfId.get(id) === i - 1);
   if (mine.length === 0) {
     throw new Error(
       `BENCH_SHARD ${spec} has no map: ${String(list.length)} maps for ${String(n)} shards`,

@@ -191,6 +191,11 @@ if (RENDERER !== "player" && RENDERER !== "legacy" && RENDERER !== "env2") {
 const judgesEnv2 = (mapId) =>
   RENDERER === "env2" || (RENDERER === "player" && ENV2_MAPS.has(mapId));
 /**
+ * A shard's weight of an env2-judged map against a legacy one's 1 (#5097):
+ * its measured walks, legacy before, env2, legacy after and the warm follow walk.
+ */
+const ENV2_WEIGHT = 4;
+/**
  * The renderers `mapId` is drawn by: env2 beside the legacy one it is judged against (#4932).
  * env2 sits between two legacy runs, so a noisy legacy one is caught rather than raising its bar (#5022).
  *
@@ -254,7 +259,7 @@ function mapsToMeasure() {
           .split(",")
           .map((id) => id.trim())
           .filter((id) => id !== "");
-  return shardOf(ids, process.env.BENCH_SHARD);
+  return shardOf(ids, process.env.BENCH_SHARD, (id) => (judgesEnv2(id) ? ENV2_WEIGHT : 1));
 }
 
 /**
