@@ -39,11 +39,13 @@ interface FakeImage {
   visible: boolean;
   /** World units per texture px: 1 / its bake scale, for a tile. */
   scale: number;
+  alpha: number;
 }
 /** Vector shapes made on the fake scene: their triangles, in fill order. */
 interface FakeShapes {
   depth: number;
   visible: boolean;
+  alpha: number;
   readonly triangles: { readonly colour: number; readonly corners: readonly Point[] }[];
 }
 interface Point {
@@ -68,7 +70,7 @@ function fakeScene(baking: () => void = () => undefined): {
   const images = new Set<FakeImage>();
   const shapes = new Set<FakeShapes>();
   const image = (x: number, y: number, key: string): unknown => {
-    const shown: FakeImage = { at: { x, y }, key, depth: 0, visible: true, scale: 1 };
+    const shown: FakeImage = { at: { x, y }, key, depth: 0, visible: true, scale: 1, alpha: 1 };
     images.add(shown);
     const self = {
       texture: { key },
@@ -83,6 +85,10 @@ function fakeScene(baking: () => void = () => undefined): {
         return self;
       },
       setTint: () => self,
+      setAlpha: (alpha: number) => {
+        shown.alpha = alpha;
+        return self;
+      },
       setFrame: () => self,
       setVisible: (visible: boolean) => {
         shown.visible = visible;
@@ -95,7 +101,7 @@ function fakeScene(baking: () => void = () => undefined): {
     return self;
   };
   const graphics = (): unknown => {
-    const drawn: FakeShapes = { depth: 0, visible: true, triangles: [] };
+    const drawn: FakeShapes = { depth: 0, visible: true, alpha: 1, triangles: [] };
     shapes.add(drawn);
     let colour = 0;
     const self = {
@@ -105,6 +111,10 @@ function fakeScene(baking: () => void = () => undefined): {
       },
       setVisible: (visible: boolean) => {
         drawn.visible = visible;
+        return self;
+      },
+      setAlpha: (alpha: number) => {
+        drawn.alpha = alpha;
         return self;
       },
       fillStyle: (fill: number) => {
@@ -205,7 +215,7 @@ describe("environment layer", () => {
   it("composes once per map load, and a still camera bakes nothing new", () => {
     vi.mocked(composing).mockClear();
     const { scene } = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
     settle(layer, corner);
     const baked = layer.cost().tilesBaked;
     expect(baked).toBeGreaterThan(0);
@@ -220,7 +230,7 @@ describe("environment layer", () => {
 
   it("bakes and shows only the tiles near the camera", () => {
     const { scene, images } = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
     settle(layer, corner);
     const reach = (at: Point): boolean => at.x < corner.right + TILE && at.y < corner.bottom + TILE;
     expect([...images].every(({ at }) => reach(at))).toBe(true);
@@ -245,11 +255,11 @@ describe("environment layer", () => {
         .map(({ at: { x, y } }) => `${String(x)},${String(y)}`)
         .sort();
     const whole = fakeScene();
-    const once = environment2(interpretMap(map), Infinity).layer(whole.scene, world);
+    const once = environment2(interpretMap(map), Infinity).layer(whole.scene, world, []);
     // Composed in one frame, drawn whole in the next.
     expect(settle(once, corner)).toBe(2);
     const spread = fakeScene();
-    const layer = environment2(interpretMap(map), 20).layer(spread.scene, world);
+    const layer = environment2(interpretMap(map), 20).layer(spread.scene, world, []);
     expect(settle(layer, corner)).toBeGreaterThan(4);
     expect(layer.baking()).toBe(false);
     expect(at(spread.images)).toEqual(at(whole.images));
@@ -259,7 +269,7 @@ describe("environment layer", () => {
 
   it("has its first view baked on the frame no tile in it is pending, not before (#4933)", () => {
     const { scene } = fakeScene();
-    const layer = environment2(interpretMap(map), 20).layer(scene, world);
+    const layer = environment2(interpretMap(map), 20).layer(scene, world, []);
     let frames = 0;
     while (!layer.viewBaked() && frames < 1000) {
       expect(layer.baking()).toBe(true);
@@ -274,9 +284,110 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("draws its ground again over a tunnel's cover, at the cover's depth, and fades it with the cut-away (#5094)", () => {
+    const fake = fakeScene();
+    const cover: Box = { left: 1840, top: 1345, right: 3560, bottom: 1475 };
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, [
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
+    ]);
+    const view = { left: 2000, top: 1200, right: 2640, bottom: 1560 };
+    settle(layer, view);
+    const depth = renderOrder({ kind: "tunnel-cover", deckLayer: 1 });
+    const covers = [...fake.images].filter((image) => image.depth === depth);
+    expect(covers.length).toBeGreaterThan(0);
+    // Each holds only what of its tile the cover reaches.
+    for (const { at, key } of covers) {
+      expect(at.x).toBeGreaterThanOrEqual(cover.left);
+      expect(at.y).toBeGreaterThanOrEqual(cover.top);
+      expect(fake.bytes.get(key)).toBeLessThanOrEqual(
+        (TILE + 2) * (cover.bottom - cover.top + 2) * 4,
+      );
+    }
+    layer.fadeTunnel(0, 0.15);
+    expect(covers.every(({ alpha }) => alpha === 0.15)).toBe(true);
+    expect([...fake.images].filter(({ alpha }) => alpha !== 1)).toHaveLength(covers.length);
+    // A tile baked while it is cut away is cut away too.
+    settle(layer, { ...view, left: 3000, right: 3640 });
+    const later = [...fake.images].filter(
+      (image) => image.depth === depth && !covers.includes(image),
+    );
+    expect(later.length).toBeGreaterThan(0);
+    expect(later.every(({ alpha }) => alpha === 0.15)).toBe(true);
+    layer.destroy();
+  });
+
+  it("hides a tunnel until its cover's tiles bake: its pieces in the ground's floor colour, faded with the cut-away (#5094)", () => {
+    const cover: Box = { left: 1840, top: 1345, right: 3560, bottom: 1475 };
+    const view = { left: 2000, top: 1200, right: 2640, bottom: 1560 };
+    const depth = renderOrder({ kind: "tunnel-cover", deckLayer: 1 });
+    const fake = fakeScene();
+    // A budget no bake fits in: composing still takes a step a frame.
+    const layer = environment2(interpretMap(map), -1).layer(fake.scene, world, [
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
+    ]);
+    for (let frames = 0; fake.shapes.size === 0 && frames < 100_000; frames += 1) {
+      layer.update(view, 1, 1, 1, 0, true);
+    }
+    layer.update(view, 1, 1, 1, 0, true);
+    expect(layer.cost().tilesBaked).toBe(0);
+    const shapes = [...fake.shapes].find((one) => one.depth === depth);
+    const ground = [...fake.shapes].find((one) => one.depth === renderOrder(GROUND_FLOOR));
+    if (shapes === undefined || ground === undefined) {
+      throw new Error("no cover underlay");
+    }
+    expect(shapes.visible).toBe(true);
+    expect(new Set(shapes.triangles.map(({ colour }) => colour))).toEqual(
+      new Set([ground.triangles[0]?.colour]),
+    );
+    // Every point of the cover is under its shapes; nothing beside it is.
+    for (let y = cover.top - 15; y < cover.bottom + 20; y += 10) {
+      for (let x = cover.left - 15; x < cover.right + 20; x += 10) {
+        const inCover = x > cover.left && x < cover.right && y > cover.top && y < cover.bottom;
+        const under = shapes.triangles.some(({ corners }) => inTriangle({ x, y }, corners));
+        expect(under).toBe(inCover);
+      }
+    }
+    layer.fadeTunnel(0, 0.15);
+    expect(shapes.alpha).toBe(0.15);
+    expect(ground.alpha).toBe(1);
+    layer.destroy();
+    // Once its tiles bake it is hidden; a layer made mid cut-away starts faded.
+    const baked = fakeScene();
+    const later = environment2(interpretMap(map), Infinity).layer(baked.scene, world, [
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
+    ]);
+    later.fadeTunnel(0, 0.4);
+    settle(later, view);
+    const hidden = [...baked.shapes].find((one) => one.depth === depth);
+    expect(hidden?.visible).toBe(false);
+    expect(hidden?.alpha).toBe(0.4);
+    later.destroy();
+  });
+
+  it("draws a pit's near lip as its ground again, at the ground deck's depth, never faded (#5094)", () => {
+    const fake = fakeScene();
+    const lip: Box = { left: 2100, top: 1400, right: 2220, bottom: 1455 };
+    const view = { left: 2000, top: 1200, right: 2640, bottom: 1560 };
+    const depth = renderOrder({ kind: "deck", deckLayer: 1 });
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, [
+      { item: { kind: "deck", deckLayer: 1 }, pieces: [lip], tunnel: undefined },
+    ]);
+    settle(layer, view);
+    const lips = [...fake.images].filter((image) => image.depth === depth);
+    expect(lips.length).toBeGreaterThan(0);
+    for (const { at } of lips) {
+      expect(at.x).toBeGreaterThanOrEqual(lip.left);
+      expect(at.y).toBeGreaterThanOrEqual(lip.top);
+    }
+    layer.fadeTunnel(0, 0.15);
+    expect([...fake.images].every(({ alpha }) => alpha === 1)).toBe(true);
+    expect([...fake.shapes].every(({ alpha }) => alpha === 1)).toBe(true);
+    layer.destroy();
+  });
+
   it("keeps KEPT_BYTES of tiles beyond those in view, however many planes it has", () => {
     const fake = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
     // Down the map and back up a column over: the planes reach more than KEPT_BYTES of tiles.
     let mostHidden = 0;
     for (const [x, down] of [
@@ -297,7 +408,7 @@ describe("environment layer", () => {
 
   it("bakes a view zoomed out from 2 with no more than KEPT_BYTES of tiles beside it (#5037)", () => {
     const fake = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
     const close = { left: 0, top: 0, right: 320, bottom: 180 };
     let frames = 0;
     do {
@@ -326,7 +437,7 @@ describe("environment layer", () => {
 
   it("keeps tiles beyond those in view only up to TEXTURE_BUDGET screens in all, and never drops one in view (#5037)", () => {
     const fake = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
     let tight = false;
     let over = false;
     // Views ever smaller on the same tiles: their screens shrink, the tiles in view do not.
@@ -360,7 +471,7 @@ describe("environment layer", () => {
 
   it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
     const { scene } = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
     settle(layer, corner);
     const before = layer.cost().textureBytes;
     let frames = 0;
@@ -379,7 +490,7 @@ describe("environment layer", () => {
 
   it("reports its load's frames at the 95th percentile and at the worst", () => {
     const { scene } = fakeScene();
-    const layer = environment2(interpretMap(map), 0).layer(scene, world);
+    const layer = environment2(interpretMap(map), 0).layer(scene, world, []);
     settle(layer, corner);
     const { loadFrameMs, loadFrameP95Ms } = layer.cost();
     expect(loadFrameP95Ms).toBeGreaterThan(0);
@@ -389,7 +500,7 @@ describe("environment layer", () => {
   it("shows every floor plane's underlay over the whole view before a tile bakes (#5060)", () => {
     const fake = fakeScene();
     // A budget no bake fits in: composing still takes a step a frame.
-    const layer = environment2(interpretMap(map), -1).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), -1).layer(fake.scene, world, []);
     for (let frames = 0; fake.shapes.size === 0 && frames < 100_000; frames += 1) {
       layer.update(corner, 1, 1, 1, 0, true);
     }
@@ -427,7 +538,7 @@ describe("environment layer", () => {
 
   it("after a jump, bakes the tiles nearest the new view's centre first, the topmost plane first (#5060)", () => {
     const fake = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
     settle(layer, corner);
     const before = new Set(fake.images);
     const far: Box = { left: 1800, top: 1200, right: 2440, bottom: 1560 };
@@ -451,7 +562,7 @@ describe("environment layer", () => {
 
   it("hides the underlay while every tile in view is baked, through a zoom step (#5060)", () => {
     const fake = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
     settle(layer, corner);
     const shapes = [...fake.shapes];
     expect(shapes.length).toBeGreaterThan(0);
@@ -467,7 +578,7 @@ describe("environment layer", () => {
 
   it("frees every texture on destroy", () => {
     const { scene, live, images, shapes } = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(scene, world);
+    const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
     settle(layer, corner, false);
     expect(layer.cost().textureBytes).toBeGreaterThan(0);
     expect(live.size).toBeGreaterThan(0);
@@ -537,7 +648,7 @@ describe("a wheel zoom (#5096)", () => {
     const fake = fakeScene(() => {
       clock += 4;
     });
-    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world, []);
     settle(layer, view, true, zoom);
     return {
       fake,
