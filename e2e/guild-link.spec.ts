@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { joinFriend } from "./helpers/menu.js";
+import { hostLobby, playHouseTeams } from "./helpers/peers.js";
+
 /**
  * Guild links (#3167): a link carries a guild tag and cape into another
  * player's Options, but only once they say Join.
@@ -59,4 +62,29 @@ test("framed by another page, a guild link asks nothing: it says to open it in i
     game.locator(".screen-problem", { hasText: "Open the guild link in its own tab" }),
   ).toBeVisible();
   await expect(game.getByRole("dialog", { name: "Guild link" })).toHaveCount(0);
+});
+
+test("a guild joined by link plays in the lobby the menu already opened (#5113)", async ({
+  page,
+}) => {
+  test.slow();
+  await page.goto(`./#guild=VW.e6c04a.23272e.${CROSS}.e6c04a`);
+  const prompt = page.getByRole("dialog", { name: "Guild link" });
+  await prompt.getByRole("button", { name: "Join" }).click();
+  await expect(prompt).toHaveCount(0);
+  // Two a side, so the party window shows.
+  const code = await hostLobby(page, { size: 2 });
+  const foe = await page.context().newPage();
+  await foe.goto("./");
+  await joinFriend(foe, code);
+  await foe.getByRole("button", { name: "join team 2" }).click();
+  await foe.getByRole("button", { name: "Ready", exact: true }).click();
+  await page.getByRole("button", { name: "join team 1" }).click();
+  await page.getByRole("button", { name: "Ready", exact: true }).click();
+  await page.getByRole("button", { name: "start match" }).click();
+  await playHouseTeams([page, foe]);
+  // The match seats the lobby's member, its tag and cape together
+  // (lobby-host.test.ts, #1422): the tag is in the party window only if
+  // the guild reached the lobby.
+  await expect(page.locator(".party-window .guild-tag").first()).toHaveText("[VW]");
 });

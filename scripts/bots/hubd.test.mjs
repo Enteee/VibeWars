@@ -404,6 +404,8 @@ async function startHubd(remaining, before, extra) {
   await until(
     () => fs.existsSync(path.join(hub, HUBD_ALIVE)) && spoolsExist(hub, employed(root)),
     "hubd to start",
+    () =>
+      `; hubd ${child.exitCode === null && child.signalCode === null ? "still running" : `exited (code ${String(child.exitCode)}, signal ${String(child.signalCode)})`}, stderr tail: ${stderr.slice(-1000) || "(empty)"}`,
   );
 
   let next = 0;
@@ -647,8 +649,9 @@ const UNTIL_MARGIN_MS = 1000;
  *
  * @param {() => boolean} condition
  * @param {string} label
+ * @param {() => string} [detail] appended to the failure, read when it fails
  */
-async function until(condition, label) {
+async function until(condition, label, detail = () => "") {
   const test = TestRunner.getCurrentTest();
   if (test?.result?.startTime === undefined) {
     throw new Error(`until(${label}) outside a running test`);
@@ -656,7 +659,7 @@ async function until(condition, label) {
   const deadline = test.result.startTime + test.timeout - UNTIL_MARGIN_MS;
   while (!condition()) {
     if (Date.now() > deadline) {
-      throw new Error(`timed out waiting for ${label}`);
+      throw new Error(`timed out waiting for ${label}${detail()}`);
     }
     await sleep(50);
   }

@@ -30,6 +30,7 @@ export type MaterialId =
   // Stone (#4927): each biome's floors, walls and deck stone, and the three Ascent acts'.
   | "hall-flagstone"
   | "cobblestone"
+  | "roof-slate"
   | "hall-ashlar"
   | "hall-deck-stone"
   | "weathered-slab"
@@ -278,6 +279,8 @@ const snow = (base: number, over: Over = {}): Material => ({
 /** Cobbles (#5074): a worn grey-brown sett, between the wilds rock and its earth. */
 const COBBLE = 0x5c554b;
 
+/** Roof slate (#5095): a dark grey-blue, cooler and darker than any floor stone. */
+const SLATE = 0x484c5b;
 /** The underworld deck, a step under the palette tone: lit by env2 it stood a third brighter than legacy's terrace tops over a darker floor (#5104). */
 const UNDERWORLD_DECK = darker(ACT_DECK_STONE.underworld, 0.18);
 /** The underworld's trodden earth: a breath lighter and warmer than its slate, no more. */
@@ -511,6 +514,29 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0.3 },
     detailScale: 0.26,
     lighting: { sheen: 0.4, rise: 1 },
+  }),
+  /**
+   * Roof slate (#5095): small dark grey-blue slates laid in courses, their
+   * edges lit, so a roof reads as a roof from above and stays below the
+   * fight in contrast. Every biome roofs its `rooftop` and
+   * `gatehouse-roof` decks in it.
+   */
+  /**
+   * Every roof deck (#5095): slate courses, a cool blue-violet a shade
+   * darker than the hall's ashlar, so a roof is neither the walls nor a
+   * cobbled yard. Walkable, so held to the §9 light spread: its lift over
+   * the walks below comes from the level wash and the lit rim, not from
+   * its own tones. Moss in the courses, as on any roof over a moat.
+   */
+  "roof-slate": stone(SLATE, {
+    secondary: [SLATE, lighter(SLATE, 0.03), darker(SLATE, 0.08), mixTone(SLATE, 0x3b3f4e, 0.5)],
+    highlight: lighter(SLATE, 0.04),
+    shadow: darker(SLATE, 0.3),
+    seam: darker(SLATE, 0.5),
+    roughness: 0.05,
+    edge: { ...SLAB_EDGE, lit: 0.2, shade: 0.28, width: 0.9 },
+    wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.15, moss: 0.22, warm: 0 },
+    detailScale: 0.5,
   }),
   "hall-ashlar": stone(BIOME_TONES.hall.rock, {
     edge: WALL_EDGE,

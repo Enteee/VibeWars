@@ -11,6 +11,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "moss-vale",
   "elonian-plateau",
   "canthan-terraces",
+  "sunken-bastion",
   "barrow-field",
 ]);
 
