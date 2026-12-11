@@ -11,7 +11,7 @@ import { CAPE_STATES } from "../sprite-stack.js";
 import { GLOW, drawCharacter, tint } from "./vector-render.js";
 import { Recorder } from "./recorder.test-support.js";
 
-const TONES = { ...DERVISH_TONES, team: "#59c2ff" };
+const TONES = { ...DERVISH_TONES, team: "#59c2ff", trim: "#59c2ff" };
 
 function render(groups: readonly ShapeGroup[], scale: number, shadow = false): Recorder {
   const recorder = new Recorder();

@@ -24,11 +24,14 @@ import {
 import { VIEW_SQUASH } from "../camera.js";
 
 /**
- * A named colour of the character. `team` is the side's colour; the rest
- * are the figure's own, resolved by the renderer's palette.
+ * A named colour of the character. `team` is the side's colour, or a
+ * worn cape's main colour on the cape, and `trim` that cape's trim
+ * (#5121); the rest are the figure's own, resolved by the renderer's
+ * palette.
  */
 export type ToneId =
   | "team"
+  | "trim"
   | "cloth"
   | "lining"
   | "accent"

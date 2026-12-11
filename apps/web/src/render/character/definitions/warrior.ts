@@ -63,8 +63,9 @@ import {
   type CharacterDefinition,
   type CharacterPoseDefinition,
   type GeometryShape,
+  type CharacterPalette,
 } from "../definition.js";
-import { type ToneId, discPath } from "../geometry.js";
+import { discPath } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
 import type { Transform } from "../transform.js";
 
@@ -74,7 +75,7 @@ import type { Transform } from "../transform.js";
  * the gold trim of `visual-style.md`'s plate, which a secondary
  * profession's accent replaces (#4919). `team` comes from the side.
  */
-export const WARRIOR_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
+export const WARRIOR_TONES: CharacterPalette = {
   cloth: "#4a4e58",
   lining: "#262830",
   accent: "#c9a227",

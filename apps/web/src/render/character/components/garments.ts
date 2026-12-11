@@ -8,7 +8,7 @@
  * material table, so a part is drawn in the wearer's own proportions and
  * registers its materials with the wearer.
  */
-import { ringArc, type WorldPoint } from "../../camera.js";
+import { ringArc, ringPoint, type WorldPoint } from "../../camera.js";
 import type { CapeState } from "../../sprite-stack.js";
 import { path, type PathCommand } from "../../vector/path.js";
 import type { GeometryShape } from "../definition.js";
@@ -28,6 +28,36 @@ import {
   sliver,
   type MaterialTable,
 } from "./shapes.js";
+
+/** How tall a worn cape's trim band is along its hem (#5121). */
+const TRIM_BAND = 0.07;
+
+/**
+ * The guild emblem on a worn cape's back (#5121): how wide it is, of the
+ * back's width where it starts, and how far under the shoulders that is.
+ */
+const EMBLEM_SPAN = 0.6;
+const EMBLEM_DROP = 0.16;
+
+/**
+ * The shape on a cape's back the emblem is painted into (#5121), never
+ * drawn itself: the bake finds it moved with the cape and lays the
+ * emblem's square grid on it.
+ */
+export const EMBLEM_FIELD = "emblem-field";
+
+/** The band of a hem ring at `z`, radius `r`, from `from` to `to` radians, `TRIM_BAND` up. */
+function hemBand(z: number, r: number, from: number, to: number, sag = 0): PathCommand[] {
+  const start = ringPoint(0, z, r, from);
+  const turn = ringPoint(0, z + TRIM_BAND, r - 0.01, to);
+  return join(
+    path().move(start.x, start.y).done(),
+    ringArc(0, z, r, from, to, sag, 2),
+    path().line(turn.x, turn.y).done(),
+    ringArc(0, z + TRIM_BAND, r - 0.01, to, from, sag, 2),
+    CLOSE,
+  );
+}
 
 /** Where a worn cape hangs from and to, in body radii. */
 export interface CapeCut {
@@ -81,7 +111,12 @@ export function wornCape(
     CLOSE,
   );
   const shapes: GeometryShape[] = [shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder")];
+  if (!back) {
+    shapes.push(shape("cape-trim", hemBand(z, r, Math.PI, 0, sag), cloth("trim"), 2, "flat"));
+  }
   if (back) {
+    const emblem = EMBLEM_SPAN * 2 * Math.min(top, waist + 0.16);
+    const emblemTop = shoulderY - EMBLEM_DROP;
     const hemAt = (x: number): number => onFront(x, z + 0.06, r).y;
     shapes.push(
       shape(
@@ -120,6 +155,21 @@ export function wornCape(
         2,
         "flat",
       ),
+      // Above the lining, which shows under the hem from behind.
+      shape("cape-trim", hemBand(z + 0.08, r - 0.02, Math.PI, 0, sag), cloth("trim"), 2, "flat"),
+      shape(
+        EMBLEM_FIELD,
+        path()
+          .move(-emblem / 2, emblemTop)
+          .line(emblem / 2, emblemTop)
+          .line(emblem / 2, emblemTop - emblem)
+          .line(-emblem / 2, emblemTop - emblem)
+          .close()
+          .done(),
+        fold(0),
+        3,
+        "flat",
+      ),
     );
   }
   return shapes;
@@ -150,6 +200,7 @@ export function sideWornCape(
   );
   return [
     shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder"),
+    shape("cape-trim", hemBand(0.4, reach, Math.PI, capeBack), cloth("trim"), 2, "flat"),
     shape(
       "cape-fold",
       sliver(-0.3, shoulderY - 0.1, -0.64 * k, 0.5, 0.08, -0.04),

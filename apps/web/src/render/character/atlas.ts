@@ -1,12 +1,20 @@
-import type { Height } from "@vibewars/game-protocol";
+import { EMBLEM_GRID, type Height } from "@vibewars/game-protocol";
 
 import { VIEW_SQUASH, project } from "../camera.js";
 import { capeOver } from "../cape-motion.js";
+import { emblemFrameShape, emblemRects } from "../cape-shape.js";
 import { HEIGHT_SCALE } from "../figure-body.js";
-import { LYING_PIVOT, STACK_STEP, bucketFacing, type CapeState } from "../sprite-stack.js";
+import {
+  EMBLEM_AWAY,
+  LYING_PIVOT,
+  STACK_STEP,
+  bucketFacing,
+  type CapeState,
+} from "../sprite-stack.js";
 import type { Bounds } from "../vector/path.js";
 import { posedAnchors, turned, type AnchorId } from "./anchors.js";
 import { assemble, type DrawList } from "./assemble.js";
+import { EMBLEM_FIELD } from "./components/garments.js";
 import type { CharacterBounds, CharacterDefinition } from "./definition.js";
 import { groupsBounds } from "./geometry.js";
 import { shadowsOf, type ShapeShadows } from "./shadows.js";
@@ -15,6 +23,7 @@ import {
   drawCharacter,
   eraseCharacter,
   type VectorContext,
+  type VectorPlacement,
   type VectorTones,
 } from "./vector-render.js";
 
@@ -60,18 +69,21 @@ export function characterView(
 }
 
 /**
- * The definition's tones, its side's `team` colour as `colour`, and a
- * secondary profession's `accent` (`SECONDARY_ACCENTS`, #4919) over its
+ * The definition's tones, its side's `team` colour as `colour`, a worn
+ * cape's `trim` (#5121), the cloth's own colour on a cape with none, and
+ * a secondary profession's `accent` (`SECONDARY_ACCENTS`, #4919) over its
  * own accent tone when it has a secondary.
  */
 export function characterTones(
   definition: CharacterDefinition,
   colour: number,
   accent?: number,
+  trim: number = colour,
 ): VectorTones {
   return {
     ...definition.palette,
     team: hex(colour),
+    trim: hex(trim),
     ...(accent === undefined ? {} : { accent: hex(accent) }),
   };
 }
@@ -86,18 +98,38 @@ function capeIds(definition: CharacterDefinition): ReadonlySet<string> {
   return new Set(definition.components.filter((c) => c.slot === "cape").map((c) => c.id));
 }
 
-/** What `bucket` shows in `pose` and cape `state`, and whether it is drawn mirrored. */
+/**
+ * What `bucket` shows in `pose` and cape `state`, and whether it is drawn
+ * mirrored; the corners of the cape's `EMBLEM_FIELD` as the cape moved
+ * it, unmirrored, or `undefined` where the cape's back does not show
+ * (#5121). The field is taken out of the groups: it is never drawn.
+ */
 function viewed(
   definition: CharacterDefinition,
   bucket: number,
   pose: string,
   state: CapeState,
-): { readonly groups: DrawList; readonly mirror: boolean } {
+): {
+  readonly groups: DrawList;
+  readonly mirror: boolean;
+  readonly heading: number;
+  readonly field: readonly FramePoint[] | undefined;
+} {
   const view = characterView(definition, bucket);
-  return {
-    groups: assemble(definition, view.direction, pose, state),
-    mirror: view.mirrored,
-  };
+  let field: FramePoint[] | undefined;
+  const groups = assemble(definition, view.direction, pose, state).map((group) => {
+    const shown = group.shapes.filter((shape) => shape.id !== EMBLEM_FIELD);
+    if (shown.length === group.shapes.length) {
+      return group;
+    }
+    const corners = group.shapes.find((shape) => shape.id === EMBLEM_FIELD)?.path ?? [];
+    field = corners.flatMap((c) =>
+      c.op === "move" || c.op === "line" ? [{ x: c.x, y: c.y }] : [],
+    );
+    return { ...group, shapes: shown };
+  });
+  const heading = definition.directions.find((d) => d.id === view.direction)?.heading ?? 0;
+  return { groups, mirror: view.mirrored, heading, field };
 }
 
 /** `b` seen in a mirror about the feet, or as it is. */
@@ -149,6 +181,10 @@ export interface CharacterLayers {
   readonly capeShadows: readonly (readonly ShapeShadows[])[];
   readonly over: DrawList;
   readonly mirror: boolean;
+  /** The heading of the direction drawn, degrees. */
+  readonly heading: number;
+  /** The corners of the cape's emblem field, unmirrored, or `undefined` (`viewed`). */
+  readonly emblemField: readonly FramePoint[] | undefined;
 }
 
 const LAYERS = new WeakMap<CharacterDefinition, Map<string, CharacterLayers>>();
@@ -182,7 +218,7 @@ export function characterLayers(
     return cached;
   }
   const ids = capeIds(definition);
-  const { groups, mirror } = viewed(definition, bucket, pose, state);
+  const { groups, mirror, heading, field } = viewed(definition, bucket, pose, state);
   const shadows = shadowsOf(groups);
   const first = groups.findIndex((g) => ids.has(g.id));
   const inCape = groups.map((g) => ids.has(g.id));
@@ -193,6 +229,8 @@ export function characterLayers(
     capeShadows: shadows.filter((_, g) => inCape[g] === true),
     over: first < 0 ? [] : groups.slice(first + 1).filter((g) => !ids.has(g.id)),
     mirror,
+    heading,
+    emblemField: field,
   };
   known.set(key, layers);
   return layers;
@@ -226,7 +264,8 @@ export function bakeCharacterBody(
  * over it: the scene lays the cape layer over the whole body facing
  * away, so the hood and its tail would vanish under it (#5010). The
  * figure and its cape laid together are the figure drawn in one piece:
- * laid over the figure, the cape's outline stops at it.
+ * laid over the figure, the cape's outline stops at it. Facing away, the
+ * guild `emblem` it wears is on its back, never mirrored (#5121).
  */
 export function bakeCharacterCape(
   context: VectorContext,
@@ -237,8 +276,9 @@ export function bakeCharacterCape(
   bucket: number,
   state: CapeState,
   tones: VectorTones,
+  emblem?: CapeEmblem,
 ): void {
-  const { body, cape, capeShadows, over, mirror } = characterLayers(
+  const { body, cape, capeShadows, over, mirror, heading, emblemField } = characterLayers(
     definition,
     bucket,
     "stand",
@@ -252,10 +292,107 @@ export function bakeCharacterCape(
   const at = placement(x, y, definition.bounds, scale);
   inMirror(context, x, mirror, () => {
     drawCharacter(context, cape, tones, at, false, capeShadows, laidOver ? body : []);
-    if (laidOver && over.length > 0) {
-      eraseCharacter(context, over, at);
-    }
   });
+  if (
+    emblem !== undefined &&
+    emblemField !== undefined &&
+    Math.sin(bucketFacing(bucket)) <= -EMBLEM_AWAY
+  ) {
+    paintEmblem(context, at, emblemField, mirror, heading, emblem);
+  }
+  // The hole cuts the emblem too, as the figure would cover it.
+  if (laidOver && over.length > 0) {
+    inMirror(context, x, mirror, () => {
+      eraseCharacter(context, over, at);
+    });
+  }
+}
+
+/** The guild emblem a worn cape has (#5121): its packed grid, its palette, the frame round it. */
+export interface CapeEmblem {
+  readonly emblem: string;
+  readonly palette: readonly number[];
+  readonly frame: { readonly colour: number; readonly studs: boolean } | undefined;
+}
+
+/**
+ * `emblem` laid on the cape's emblem `field` at `at`, its frame round it:
+ * the field's top left is the grid's on screen whether the cape is drawn
+ * mirrored or not, so the emblem never reads reversed. On a direction
+ * turned from straight away (`heading` short of 180) it is narrower
+ * across, as it turns with the back (#5121).
+ */
+function paintEmblem(
+  context: VectorContext,
+  at: VectorPlacement,
+  field: readonly FramePoint[],
+  mirror: boolean,
+  heading: number,
+  emblem: CapeEmblem,
+): void {
+  const seen = field.map((p) => ({ x: mirror ? -p.x : p.x, y: p.y }));
+  const [a, b, c, d] = [...seen].sort((p, q) => q.y - p.y);
+  if (a === undefined || b === undefined || c === undefined || d === undefined) {
+    return;
+  }
+  const middle = (a.x + b.x + c.x + d.x) / 4;
+  const across = Math.abs(Math.cos((heading * Math.PI) / 180));
+  const narrowed = (p: FramePoint): FramePoint => ({ x: middle + (p.x - middle) * across, y: p.y });
+  const [topLeft, topRight] = (a.x <= b.x ? [a, b] : [b, a]).map(narrowed);
+  const bottomLeft = narrowed(c.x <= d.x ? c : d);
+  if (topLeft === undefined || topRight === undefined) {
+    return;
+  }
+  // A point given in the grid's cells, column and row from its top left, px on the canvas.
+  const place = (column: number, row: number): FramePoint => {
+    const u = column / EMBLEM_GRID;
+    const v = row / EMBLEM_GRID;
+    return {
+      x:
+        at.feetX +
+        (topLeft.x + (topRight.x - topLeft.x) * u + (bottomLeft.x - topLeft.x) * v) * at.scale,
+      y:
+        at.feetY -
+        (topLeft.y + (topRight.y - topLeft.y) * u + (bottomLeft.y - topLeft.y) * v) * at.scale,
+    };
+  };
+  const fill = (colour: number, corners: readonly FramePoint[]): void => {
+    context.fillStyle = hex(colour);
+    context.beginPath();
+    corners.forEach((p, i) => {
+      if (i === 0) {
+        context.moveTo(p.x, p.y);
+      } else {
+        context.lineTo(p.x, p.y);
+      }
+    });
+    context.closePath();
+    context.fill();
+  };
+  context.save();
+  context.globalAlpha = 1;
+  for (const { pixel, left, top, right, bottom } of emblemRects(emblem.emblem)) {
+    const colour = emblem.palette[pixel - 1];
+    if (colour !== undefined) {
+      fill(colour, [
+        place(left, top),
+        place(right, top),
+        place(right, bottom),
+        place(left, bottom),
+      ]);
+    }
+  }
+  if (emblem.frame !== undefined) {
+    const half = EMBLEM_GRID / 2;
+    const grid = { centre: { x: half, y: half }, turn: 0, size: EMBLEM_GRID };
+    for (const quad of emblemFrameShape(grid, emblem.frame.studs)) {
+      fill(
+        emblem.frame.colour,
+        quad.map((p) => place(p.x, p.y)),
+      );
+    }
+  }
+  context.restore();
 }
 
 /**
