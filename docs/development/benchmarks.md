@@ -486,11 +486,20 @@ that paints most tiles. That run legacy's follow ratios disagreed by a
 third (2.79, 3.70), so env2's 1.90 passed by the lowest-window rule, whose
 limit was 3.21.
 
+blackwater-ford on CI (#5120, run 48805017127): still 1.47 (legacy 4.23 /
+2.16), follow 1.33 (legacy 5.86 / 6.73), peak 6.85 screens on the follow
+walk at bake scale 1.75 (47 tiles, 29 in view for 3.87 screens), compose
+282 ms, first view 6.3 s, load frame 17.4 / 43.4 ms, texture 24.1 MB at
+peak against legacy's 5.5. The first marsh and second underworld map.
+Its legacy runs were slow and noisy on that shard, still ratios 4.23 and
+2.16, so env2's 1.47 passed by the lowest-window rule, whose limit was
+2.49.
+
 mosslit-cairns on CI (#5129, run 48811416596): still 1.12 (legacy 1.35 /
 2.26), follow 1.61 (legacy 7.51 / 1.57), peak 6.40 screens on the follow
 walk at bake scale 1.75 (47 tiles, 29 in view for 4.29 screens), compose
 270 ms, first view 3.3 s, load frame 27.8 / 85.7 ms, texture 22.5 MB at
-peak against legacy's 6.9. The second underworld map; legacy disagreed
+peak against legacy's 6.9. The third underworld map; legacy disagreed
 with itself on both cameras that run, so env2 passed by the lowest-window
 rule (limits 1.55 still, 1.80 follow), under both legacy runs standing
 still and 0.04 over the lower one walking.

@@ -55,6 +55,8 @@ export type MaterialId =
   | "underworld-deck"
   | "underworld-cairn"
   | "underworld-earth"
+  | "underworld-flags"
+  | "underworld-cobbles"
   | "heavenly-marble"
   | "heavenly-wall"
   | "heavenly-deck"
@@ -96,6 +98,8 @@ export type MaterialId =
   | "driftwood-log"
   | "cave-plank"
   | "cave-log"
+  | "bog-plank"
+  | "bog-log"
   // Snow and ice.
   | "wind-frost"
   | "river-ice"
@@ -143,6 +147,14 @@ const NO_WEAR: Material["wear"] = { cracks: 0, chips: 0, moss: 0, warm: 0, speck
 
 const MATTE: Material["lighting"] = { sheen: 0.3, rise: 1 };
 const STONE_LIGHT: Material["lighting"] = { sheen: 0.55, rise: 1 };
+/** Blackwater Ford's piles (#5120): the hall's oak half-way to the underworld's floor, black with its water. */
+const BOG_TIMBER = mixTone(BIOME_TONES.hall.wood, ACT_TONES.underworld.ground, 0.5);
+/** Its boards within a hair of each other: a pier under a 0.4 ambient is walked on, not read as a signal (§9). */
+const BOG_TIMBER_SHADES = [
+  BOG_TIMBER,
+  lighter(BOG_TIMBER, 0.02),
+  darker(BOG_TIMBER, 0.08),
+] as const;
 
 // ---------------------------------------------------------------- the families' rules (#4927)
 // What each family is built of, written up in docs/art/map-2/materials.md.
@@ -286,6 +298,8 @@ const SLATE = 0x484c5b;
 const UNDERWORLD_DECK = darker(ACT_DECK_STONE.underworld, 0.18);
 /** The underworld's trodden earth: a breath lighter and warmer than its slate, no more. */
 const UNDERWORLD_EARTH = 0x2e2b27;
+/** The underworld's laid floors (#5120): the deck stone a third of the way up from the slate, no further. */
+const UNDERWORLD_FLAGS = mixTone(ACT_TONES.underworld.ground, UNDERWORLD_DECK, 0.35);
 
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
@@ -723,6 +737,39 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...DECK_WEAR, moss: 0, cracks: 0.3, chips: 0.4 },
     detailScale: 0.55,
   }),
+  /**
+   * The underworld's camps (#5120): the deck stone laid as a floor takes
+   * the floor's tone. Laid as the deck itself it was a pale rectangle on a
+   * black floor, louder than a telegraph; a laid floor on the fight floor
+   * reads laid by its seams and slab size, never by brightness.
+   */
+  "underworld-flags": stone(UNDERWORLD_FLAGS, {
+    secondary: [
+      UNDERWORLD_FLAGS,
+      lighter(UNDERWORLD_FLAGS, 0.04),
+      darker(UNDERWORLD_FLAGS, 0.1),
+      darker(UNDERWORLD_FLAGS, 0.05),
+    ],
+    highlight: lighter(UNDERWORLD_FLAGS, 0.04),
+    edge: { ...SLAB_EDGE, lit: 0.16 },
+    wear: { ...STONE_WEAR, cracks: 0.25, moss: 0 },
+    detailScale: 1.2,
+  }),
+  /** The same stone as small setts: a cobbled yard under the act (Hollow Deep's camps). */
+  "underworld-cobbles": stone(UNDERWORLD_FLAGS, {
+    secondary: [
+      UNDERWORLD_FLAGS,
+      lighter(UNDERWORLD_FLAGS, 0.04),
+      darker(UNDERWORLD_FLAGS, 0.1),
+      darker(UNDERWORLD_FLAGS, 0.05),
+    ],
+    highlight: lighter(UNDERWORLD_FLAGS, 0.04),
+    shadow: darker(UNDERWORLD_FLAGS, 0.3),
+    seam: darker(UNDERWORLD_FLAGS, 0.5),
+    edge: { ...SLAB_EDGE, lit: 0.14, shade: 0.2, width: 0.8 },
+    wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0 },
+    detailScale: 0.26,
+  }),
   /** Heavenly: the one pale floor; its cream slabs keep a low spread so bodies still part from it. */
   "heavenly-marble": stone(ACT_TONES.heavenly.ground, {
     secondary: [ACT_TONES.heavenly.ground, 0xeee6d2, 0xe0d6bd, 0xf2ebd8],
@@ -928,6 +975,24 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   "cave-log": wood(BIOME_TONES.cavern.wood, "log", {
     wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },
+  }),
+  /**
+   * Blackwater Ford's mill and piers (#5120): the hall's oak gone black in
+   * the water, no bright grain, wet-sheened, moss in the seams, boards
+   * split. Its lit tones rise no further over its base than Jungle Ruins'
+   * floor's (materials.test.ts), the first timber held to the floor rule.
+   */
+  "bog-plank": wood(BOG_TIMBER, "plank", {
+    secondary: BOG_TIMBER_SHADES,
+    highlight: lighter(BOG_TIMBER, 0.03),
+    wear: { cracks: 0.3, chips: 0.05, moss: 0.25, warm: 0, specks: 0.25 },
+    lighting: { sheen: 0.3, rise: 1 },
+  }),
+  "bog-log": wood(BOG_TIMBER, "log", {
+    secondary: BOG_TIMBER_SHADES,
+    highlight: lighter(BOG_TIMBER, 0.03),
+    wear: { cracks: 0.3, chips: 0.05, moss: 0.25, warm: 0, specks: 0.25 },
+    lighting: { sheen: 0.3, rise: 1 },
   }),
 
   // ---- Snow and ice (`packed-snow` above is the drift).
