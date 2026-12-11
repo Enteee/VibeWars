@@ -562,7 +562,7 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "basalt-wall": stone(BIOME_TONES.volcanic.rock, {
     edge: { ...WALL_EDGE, shade: 0.42 },
     wear: { ...WALL_WEAR, moss: 0 },
-    detailScale: 0.5,
+    detailScale: 0.7,
   }),
   "basalt-deck": stone(mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.3), {
     edge: DECK_EDGE,
@@ -679,19 +679,21 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   /**
    * Wind-rippled sand, the fight floor of the desert (#5093). Its base is a
-   * step above the biome's ground tone, and its patches are small and rise
-   * or fall a breath from it: the palette's tone in large soft blotches
+   * step above the biome's ground tone, and its patches, which the ground
+   * painter draws in `highlight` and `shadow`, rise or fall a breath from
+   * it: `dirt()`'s shadow, a quarter darker, made large dark blotches that
    * read as damp earth beside legacy's pale sand. The lit grain rises
    * barely over the base, so under the 50 degree sun it lights no harder
    * than Jungle Ruins' floor and team colour stays the contrast.
    */
   "desert-sand": dirt(SAND, {
     pattern: "patches",
-    secondary: [SAND, lighter(SAND, 0.015), darker(SAND, 0.015)],
+    secondary: [SAND, lighter(SAND, 0.03), darker(SAND, 0.03)],
+    shadow: darker(SAND, 0.04),
     highlight: lighter(SAND, 0.04),
     roughness: 0.05,
     wear: { cracks: 0.35, chips: 0, moss: 0, warm: 0.1, specks: 0.6 },
-    detailScale: 0.5,
+    detailScale: 0.7,
   }),
   "desert-earth": dirt(BIOME_TONES.desert.earth, {
     wear: { cracks: 0.2, chips: 0, moss: 0, warm: 0.1, specks: 0.5 },
