@@ -787,7 +787,7 @@ describe("a wheel zoom (#5096)", () => {
   it("paints its first view with stale tiles standing in, and is sharp only once they are rebaked (#5114)", () => {
     // Only the tiles at (0, 0) and (1, 0) are in this view, and they are the nearest the corner's centre.
     const small: Box = { left: 240, top: 100, right: 280, bottom: 110 };
-    const dry = environment2(interpretMap(map), Infinity).layer(fakeScene().scene, world);
+    const dry = environment2(interpretMap(map), Infinity).layer(fakeScene().scene, world, []);
     settle(dry, small, true, NEAR);
     const near = dry.cost().tilesBaked;
     dry.destroy();
@@ -799,7 +799,7 @@ describe("a wheel zoom (#5096)", () => {
       clock += free > 0 ? 0 : 100;
       free -= 1;
     });
-    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world, []);
     // Composed, then the corner's nearest tiles baked and the rest left without a texture.
     for (let frame = 0; frame < 2; frame += 1) {
       free = near;
