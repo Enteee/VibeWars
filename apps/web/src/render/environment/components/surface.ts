@@ -46,9 +46,23 @@ export function surface(
   missing: boolean,
   light: EnvLight,
 ): void {
+  for (const _ of surfacing(out, outline, material, random, missing, light)) {
+    // Each step of a slab floor, all in one go.
+  }
+}
+
+/** `surface`, a step at a time: a slab floor yields between its slabs (#5140). */
+export function* surfacing(
+  out: Placed[],
+  outline: readonly Point[],
+  material: Material,
+  random: Random,
+  missing: boolean,
+  light: EnvLight,
+): Generator<void, void> {
   switch (material.pattern) {
     case "slabs":
-      slabFloor(out, outline, material, random, missing, light);
+      yield* slabFloor(out, outline, material, random, missing, light);
       return;
     case "fieldstone": {
       const path = polygonPath(outline);
@@ -375,7 +389,7 @@ export interface PavingSpec {
 
 const floorComponent = <Spec>(
   id: string,
-  build: (out: Placed[], spec: Spec, random: Random, light: EnvLight) => void,
+  build: (out: Placed[], spec: Spec, random: Random, light: EnvLight) => Iterable<void> | undefined,
 ): Component<Spec> =>
   defineComponent<Spec>({
     id,
@@ -387,17 +401,14 @@ const floorComponent = <Spec>(
     rotation: UPRIGHT,
     scale: LIFE_SIZE,
     layers: ["floor"],
-    build: (built, spec, _variant, random, light) => {
-      build(built.floor, spec, random, light);
-    },
+    build: (built, spec, _variant, random, light) => build(built.floor, spec, random, light),
   });
 
-/** Paving: laid as its material is, a slab or two missing. */
+/** Paving: laid as its material is, a slab or two missing, a step at a time. */
 export const paving = floorComponent<PavingSpec>(
   "paving",
-  (out, { outline, material }, random, light) => {
-    surface(out, outline, MATERIALS[material], random, true, light);
-  },
+  (out, { outline, material }, random, light) =>
+    surfacing(out, outline, MATERIALS[material], random, true, light),
 );
 
 /** A transition band (#4928): where a soft floor meets something hard. */
