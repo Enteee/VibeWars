@@ -276,7 +276,7 @@ const snow = (base: number, over: Over = {}): Material => ({
 const COBBLE = 0x5c554b;
 
 /** Roof slate (#5095): a dark grey-blue, cooler and darker than any floor stone. */
-const SLATE = 0x4a5059;
+const SLATE = 0x484c5b;
 
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
@@ -513,15 +513,22 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
    * fight in contrast. Every biome roofs its `rooftop` and
    * `gatehouse-roof` decks in it.
    */
+  /**
+   * Every roof deck (#5095): slate courses, a cool blue-violet a shade
+   * darker than the hall's ashlar, so a roof is neither the walls nor a
+   * cobbled yard. Walkable, so held to the §9 light spread: its lift over
+   * the walks below comes from the level wash and the lit rim, not from
+   * its own tones. Moss in the courses, as on any roof over a moat.
+   */
   "roof-slate": stone(SLATE, {
-    secondary: [SLATE, lighter(SLATE, 0.03), darker(SLATE, 0.08), mixTone(SLATE, 0x3e454f, 0.5)],
-    highlight: lighter(SLATE, 0.05),
+    secondary: [SLATE, lighter(SLATE, 0.03), darker(SLATE, 0.08), mixTone(SLATE, 0x3b3f4e, 0.5)],
+    highlight: lighter(SLATE, 0.04),
     shadow: darker(SLATE, 0.3),
     seam: darker(SLATE, 0.5),
     roughness: 0.05,
-    edge: { ...SLAB_EDGE, lit: 0.16, shade: 0.24, width: 0.8 },
-    wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.2, moss: 0.15, warm: 0 },
-    detailScale: 0.4,
+    edge: { ...SLAB_EDGE, lit: 0.2, shade: 0.28, width: 0.9 },
+    wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.15, moss: 0.22, warm: 0 },
+    detailScale: 0.5,
   }),
   "hall-ashlar": stone(BIOME_TONES.hall.rock, {
     edge: WALL_EDGE,

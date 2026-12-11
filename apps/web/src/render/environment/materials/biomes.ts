@@ -470,11 +470,18 @@ const biome = (
  * Jungle is the proof of concept's (#4925) and keeps its hand-tuned rows.
  */
 export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
-  /** Gothic fortress: cold flagstones, dressed ashlar, pale deck stone, moss in the seams. */
+  /**
+   * Gothic fortress: cold flagstones, dressed ashlar, pale deck stone, moss
+   * in the seams. A paved court is the same dark flags as the floor (#5095):
+   * in deck stone, Sunken Bastion's courtyard glared near-white under its
+   * torches, and the pale stone is what marks a walk as raised.
+   */
   hall: biome("hall", {
     ground: "hall-flagstone",
     wall: "hall-ashlar",
-    ...looks("hall-deck-stone", OAK, { paving: { dirt: "hall-earth" } }),
+    ...looks("hall-deck-stone", OAK, {
+      paving: { dirt: "hall-earth", flagstones: "hall-flagstone" },
+    }),
   }),
   /** The heights: the hall's stone, weathered and broken, and gravel in its cracks. */
   heights: biome("heights", {
