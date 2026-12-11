@@ -7,12 +7,14 @@ import {
   basinCentre,
   RING_PULSE_SECONDS,
   WATER_SUNK,
+  holdsRing,
+  paintRingPulse,
   insetShore,
   waterArtKey,
   waterSurface,
   type WaterPainter,
 } from "./water-painter.js";
-import { waterShapeOf } from "./water-shape.js";
+import { RIPPLE_DRIFT, RIPPLE_HALF_LENGTH, shoreDistance, waterShapeOf } from "./water-shape.js";
 
 /** A painter that writes down every call, rounded so the record is stable. */
 function recorder(): { readonly painter: WaterPainter; readonly calls: string[] } {
@@ -242,3 +244,120 @@ function inside(outline: readonly Vec2[], p: Vec2): boolean {
   });
   return sides.every((side) => side >= -0.5) || sides.every((side) => side <= 0.5);
 }
+
+describe("water too narrow for its rings (#5105)", () => {
+  // Moss Vale's waterfall: deep water some 23 units wide halfway down.
+  const waterfall = waterShapeOf({
+    layer: 1,
+    depth: "deep",
+    area: {
+      kind: "polygon",
+      points: [
+        [2411, 0],
+        [2470, 0],
+        [2500, 9],
+        [2530, 16],
+        [2551, 9],
+        [2550, 33],
+        [2551, 66],
+        [2536, 99],
+        [2523, 132],
+        [2519, 165],
+        [2532, 198],
+        [2541, 231],
+        [2567, 264],
+        [2581, 297],
+        [2560, 330],
+        [2530, 330],
+        [2500, 330],
+        [2470, 330],
+        [2440, 330],
+        [2420, 297],
+        [2455, 264],
+        [2496, 231],
+        [2496, 198],
+        [2496, 165],
+        [2479, 132],
+        [2470, 99],
+        [2446, 66],
+        [2417, 33],
+      ].map(([x = 0, y = 0]) => ({ x, y })),
+    },
+  });
+  const wide = waterShapeOf({
+    layer: 0,
+    depth: "deep",
+    area: { kind: "rect", x: 0, y: 0, width: 400, height: 300 },
+  });
+
+  const cross = (a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean => {
+    const side = (p: Vec2, q: Vec2, r: Vec2): number =>
+      Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+    return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+  };
+  /** Whether any two edges of a closed run of `edges`, not next to each other, cross. */
+  const crossesItself = (edges: readonly (readonly [Vec2, Vec2])[]): boolean =>
+    edges.some(([a, b], i) =>
+      edges.some(
+        ([c, d], j) => j > i + 1 && !(i === 0 && j === edges.length - 1) && cross(a, b, c, d),
+      ),
+    );
+  /** The pulse's strokes at `seconds`, one run of edges a ring. */
+  const pulseRings = (shape: typeof waterfall, seconds: number): [Vec2, Vec2][][] => {
+    const { painter, calls } = recorder();
+    paintRingPulse(painter, shape, 1, seconds, WATER_LOOK.deep);
+    const rings: [Vec2, Vec2][][] = [];
+    for (const call of calls) {
+      if (call.startsWith("lineStyle")) {
+        rings.push([]);
+      } else {
+        const [x1 = 0, y1 = 0, x2 = 0, y2 = 0] = (call.match(/-?[\d.]+/g) ?? []).map(Number);
+        rings.at(-1)?.push([
+          { x: x1, y: y1 },
+          { x: x2, y: y2 },
+        ]);
+      }
+    }
+    return rings;
+  };
+
+  it("strokes no ring of the pulse that crosses itself, at any point of the swell", () => {
+    for (let k = 0; k < 12; k += 1) {
+      for (const ring of pulseRings(waterfall, (k * RING_PULSE_SECONDS) / 12)) {
+        expect(crossesItself(ring)).toBe(false);
+      }
+    }
+  });
+
+  it("fills no darker ring that crosses itself or winds the wrong way", () => {
+    const fills = surface(waterfall)
+      .filter((call) => call.startsWith("fillOutline"))
+      .slice(2)
+      .map((call) =>
+        call
+          .slice("fillOutline(".length, -1)
+          .split(", ")
+          .map((pair) => {
+            const [x = 0, y = 0] = pair.split(" ").map(Number);
+            return { x, y };
+          }),
+      );
+    for (const ring of fills) {
+      expect(holdsRing(waterfall.outline, ring)).toBe(true);
+    }
+  });
+
+  it("keeps every ring on wide water, as before", () => {
+    expect(pulseRings(wide, 0)).toHaveLength(WATER_LOOK.deep.rings);
+    expect(surface(wide)).toMatchSnapshot();
+    expect(pulseRings(wide, 1)).toMatchSnapshot();
+  });
+
+  it("keeps every ripple's ellipse inside narrow water, however it drifts", () => {
+    for (const ripple of waterfall.ripples) {
+      expect(shoreDistance(ripple.at, waterfall.outline)).toBeGreaterThanOrEqual(
+        RIPPLE_HALF_LENGTH + RIPPLE_DRIFT,
+      );
+    }
+  });
+});
