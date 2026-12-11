@@ -386,9 +386,10 @@ export function closestPair(values) {
  * @param {import("./ceilings.mjs").Env2Ceilings} input.ceilings
  * @param {number} input.screenBytes the bench's viewport, w × h × 4
  * @param {number} input.maxSpread the calibration bracket's
- * @returns {{ failures: string[], noisy: string[], stalls: string[] }} why the run fails, why
- *   an axis was too noisy to judge, and the load frame over `loadFrameMs`, which a
- *   re-measure confirms before it fails (#5084); all empty when it passes
+ * @returns {{ failures: string[], noisy: string[], stalls: string[], lowest: string[] }} why
+ *   the run fails, why an axis was too noisy to judge, the load frame over `loadFrameMs`,
+ *   which a re-measure confirms before it fails (#5084), and each axis that passed by
+ *   legacy's lowest window, for the log; the first three are empty when it passes
  */
 export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) {
   /** @type {string[]} */
@@ -397,6 +398,8 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
   const stalls = [];
   /** @type {string[]} */
   const noisy = [];
+  /** @type {string[]} */
+  const lowest = [];
   if (legacy.length < 2) {
     failures.push(
       `${env2.mapId}: legacy was not measured ${legacy.length === 0 ? "before" : "after"} env2, so env2 has no base`,
@@ -409,7 +412,11 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
       const { first, second, spread } = closestPair(ratios);
       const base = (first + second) / 2;
       if (!(spread <= maxSpread)) {
-        if (ratio <= Math.min(...ratios) * (1 + ceilings.noiseBand)) {
+        const lowestLimit = Math.min(...ratios) * (1 + ceilings.noiseBand);
+        if (ratio <= lowestLimit) {
+          lowest.push(
+            `${env2.mapId}: legacy's ${what} p95 ratios disagree (${ratios.map((r) => r.toFixed(2)).join(", ")}); env2 ${ratio.toFixed(2)} passes by the lowest-window rule (${lowestLimit.toFixed(2)})`,
+          );
           continue;
         }
         noisy.push(
@@ -441,7 +448,7 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
       `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
     );
   }
-  return { failures, noisy, stalls };
+  return { failures, noisy, stalls, lowest };
 }
 
 /**

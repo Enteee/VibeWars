@@ -868,6 +868,8 @@ function env2Report(still, walked, flat, print = true) {
   const stalls = [];
   /** @type {string[]} */
   const peaks = [];
+  /** @type {string[]} */
+  const lowest = [];
   log();
   log(
     "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first view ms | load frame p95 / max ms | tiles baked |",
@@ -952,9 +954,10 @@ function env2Report(still, walked, flat, print = true) {
       failures.push(...judged.failures);
       noisy.push(...judged.noisy);
       stalls.push(...judged.stalls);
+      lowest.push(...judged.lowest);
     }
   }
-  for (const line of peaks) {
+  for (const line of [...peaks, ...lowest]) {
     log(line);
   }
   return { failures, noisy, stalls };

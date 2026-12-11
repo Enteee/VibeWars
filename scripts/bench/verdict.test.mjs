@@ -320,7 +320,7 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
       loadFrameMs: 100,
       loadFrameP95Ms: 50,
     };
-    expect(judge(env2)).toEqual({ failures: [], noisy: [], stalls: [] });
+    expect(judge(env2)).toEqual({ failures: [], noisy: [], stalls: [], lowest: [] });
   });
 
   it("judges env2 against the mean of an agreeing legacy pair", () => {
@@ -331,11 +331,13 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
       failures: [],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
     expect(judge({ ...legacy, stillRatio: 2.31 }, before, after)).toEqual({
       failures: [expect.stringContaining("still p95")],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
   });
 
@@ -367,6 +369,11 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
       failures: [],
       noisy: [],
       stalls: [],
+      lowest: [
+        expect.stringContaining(
+          "still p95 ratios disagree (2.46, 1.83); env2 1.93 passes by the lowest-window rule (2.10)",
+        ),
+      ],
     });
     // Its follow: legacy 2.16 and 9.37 around env2's 2.73, over 2.16 x 1.15.
     const verdict = judge(
@@ -376,6 +383,7 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
     );
     expect(verdict.failures).toEqual([]);
     expect(verdict.noisy).toEqual([expect.stringContaining("env2 2.73 is over the lowest")]);
+    expect(verdict.lowest).toEqual([]);
   });
 
   it("lets a texture breach win over a disagreeing legacy pair", () => {
@@ -392,6 +400,7 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
       failures: [expect.stringContaining("legacy was not measured after env2")],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
   });
 
@@ -403,11 +412,13 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
       failures: [],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
     expect(judge({ ...legacy, followRatio: 3.46 }, ...windows)).toEqual({
       failures: [expect.stringContaining("over legacy's 3.00 plus the noise band (3.46)")],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
   });
 
