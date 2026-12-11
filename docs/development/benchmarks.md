@@ -401,7 +401,12 @@ are more than two:
   comes from the work, a runner hiccup does not (#5084).
 
 env2 is measured once its first view is drawn, so the loading frames are
-in the load frame column and not in the p95.
+in the load frame column and not in the p95. The first paint / view
+column gives two times from the map's load: first paint, once no tile in
+view is left without a texture (a stale tile standing in for its rebake
+counts, #5096); first view, once every tile in view is baked at the
+settled scale and level, and the view is sharp (#5114). The run waits for
+first view.
 
 By default (`BENCH_RENDERER=player`) the bench draws each map as players
 do: a map in `ENV2_MAPS` (`apps/web/src/render/environment/env2-maps.ts`)
