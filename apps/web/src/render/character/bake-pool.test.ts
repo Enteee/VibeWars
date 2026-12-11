@@ -270,8 +270,13 @@ describe("bake worker (#5071)", () => {
     if (typeof handle !== "function") {
       throw new Error("the worker set no onmessage");
     }
-    const key = stackLookKey(MONK);
-    const message: LookMessage = { kind: "look", key, look: MONK };
+    // A worn cape (#5089): a capeless Monk bakes no cape row.
+    const caped: BodyStackLook = {
+      ...MONK,
+      cape: { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] },
+    };
+    const key = stackLookKey(caped);
+    const message: LookMessage = { kind: "look", key, look: caped };
     handle(new MessageEvent("message", { data: message }));
     expect(posted).toHaveLength(1);
     const [{ data, transfer } = { data: undefined, transfer: undefined }] = posted;
