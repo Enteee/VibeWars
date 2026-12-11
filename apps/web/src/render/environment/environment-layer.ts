@@ -48,6 +48,8 @@ const KEPT_CELLS = 512;
 const KEPT_DEALING = 16;
 /** World units past the camera's view baked ahead. */
 const VIEW_MARGIN = 96;
+/** How near its target, as a part of it, an eased zoom counts as there: too near to see (#5096). */
+const SETTLED = 0.001;
 
 /** The finer of levels `a` and `b`. */
 const finer = (a: DetailLevel, b: DetailLevel): DetailLevel => (draws(a, b) ? b : a);
@@ -482,13 +484,41 @@ class TileLayer {
   ): void {
     const started = performance.now();
     this.frame += 1;
-    this.follow(zoom, targetZoom, ratio);
-    const { scale, finest } = this;
     const left = Math.floor((view.left - VIEW_MARGIN) / TILE);
     const top = Math.floor((view.top - VIEW_MARGIN) / TILE);
     const right = view.right + VIEW_MARGIN;
     const bottom = view.bottom + VIEW_MARGIN;
     let pending = false;
+    const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
+    // The tiles in view, and the bytes they would hold all baked at the layer's scale.
+    const shown: { index: PlaneIndex; place: number; key: number; tx: number; ty: number }[] = [];
+    let held = 0;
+    for (let place = 0; place < this.planes.length; place += 1) {
+      const index = this.planes[place];
+      if (index === undefined) {
+        continue;
+      }
+      for (let ty = top; ty * TILE < bottom; ty += 1) {
+        for (let tx = left; tx * TILE < right; tx += 1) {
+          if (!index.reaches(tx, ty)) {
+            continue;
+          }
+          const key = place * TILE_SPAN * TILE_SPAN + tileKey(tx, ty);
+          const baked = this.tiles.get(key);
+          if (baked !== undefined) {
+            baked.seen = this.frame;
+          }
+          held +=
+            baked === undefined
+              ? (TILE * this.scale + OVERLAP_PX) ** 2 * 4
+              : baked.bytes * (this.scale / baked.scale) ** 2;
+          shown.push({ index, place, key, tx, ty });
+        }
+      }
+    }
+    // Held at half the budget: the rest for the tiles kept beside them and the looks that move.
+    this.follow(zoom, targetZoom, ratio, held <= (TEXTURE_BUDGET / 2) * screen);
+    const { scale, finest } = this;
     /**
      * The tiles in view not baked yet: the nearest the view's centre first,
      * and at one tile the topmost plane first, as it hides those under it.
@@ -506,37 +536,21 @@ class TileLayer {
       stale: boolean;
     }[] = [];
     const [midX, midY] = [(view.left + view.right) / 2, (view.top + view.bottom) / 2];
-    for (let place = 0; place < this.planes.length; place += 1) {
-      const index = this.planes[place];
-      if (index === undefined) {
-        continue;
-      }
-      for (let ty = top; ty * TILE < bottom; ty += 1) {
-        for (let tx = left; tx * TILE < right; tx += 1) {
-          if (!index.reaches(tx, ty)) {
-            continue;
-          }
-          const key = place * TILE_SPAN * TILE_SPAN + tileKey(tx, ty);
-          const baked = this.tiles.get(key);
-          if (baked !== undefined) {
-            baked.seen = this.frame;
-          }
-          if (baked?.scale !== scale || baked.finest !== finest) {
-            missing.push({
-              index,
-              place,
-              far: Math.hypot((tx + 0.5) * TILE - midX, (ty + 0.5) * TILE - midY),
-              key,
-              tx,
-              ty,
-              stale: baked !== undefined,
-            });
-          }
-        }
+    for (const { index, place, key, tx, ty } of shown) {
+      const baked = this.tiles.get(key);
+      if (baked?.scale !== scale || baked.finest !== finest) {
+        missing.push({
+          index,
+          place,
+          far: Math.hypot((tx + 0.5) * TILE - midX, (ty + 0.5) * TILE - midY),
+          key,
+          tx,
+          ty,
+          stale: baked !== undefined,
+        });
       }
     }
     missing.sort((a, b) => a.far - b.far || b.index.depth - a.index.depth);
-    const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
     // Before the bake, so the tiles left behind never add to a new view's peak.
     this.dropUnseen(screen);
     this.unbaked.fill(false);
@@ -647,17 +661,23 @@ class TileLayer {
    * `targetZoom` wants, rebaking once per wheel notch (#5096): zooming
    * in, straight to the notch's final ones; zooming out, the tiles shown
    * minified until the zoom reaches the target's scale and level, never
-   * magnified. Not until it settles: an eased zoom stops just short of
-   * its target, which may lie just past a threshold.
+   * magnified, and only while the view still `fits` the texture budget at
+   * the scale held. A zoom within `SETTLED` of its target counts as
+   * there: an eased zoom stops just short of it, and a target may lie on
+   * or just past a threshold.
    */
-  private follow(zoom: number, targetZoom: number, ratio: number): void {
-    const scale = bakeScale(zoom, ratio);
-    const finest = detailAt(zoom);
+  private follow(zoom: number, targetZoom: number, ratio: number, fits: boolean): void {
+    const at = Math.abs(zoom - targetZoom) <= SETTLED * targetZoom ? targetZoom : zoom;
+    const scale = bakeScale(at, ratio);
+    const finest = detailAt(at);
     if (scale > this.scale || !draws(finest, this.finest)) {
       // Both at once: a scale and a level crossed a few frames apart would rebake twice.
       this.scale = Math.max(this.scale, scale, bakeScale(targetZoom, ratio));
       this.finest = finer(finer(this.finest, finest), detailAt(targetZoom));
-    } else if (scale === bakeScale(targetZoom, ratio) && finest === detailAt(targetZoom)) {
+    } else if (
+      !fits ||
+      (scale === bakeScale(targetZoom, ratio) && finest === detailAt(targetZoom))
+    ) {
       this.scale = scale;
       this.finest = finest;
     }

@@ -523,9 +523,10 @@ describe("a wheel zoom (#5096)", () => {
       .filter(({ key }) => key.startsWith("env2-motion-"))
       .map(({ at }) => `${String(at.x)},${String(at.y)}`);
 
-  /** A layer baked on `corner` at a still `zoom`, each bake 4 ms of a 12 ms budget on a fake clock. */
+  /** A layer baked on `view` at a still `zoom`, each bake 4 ms of a 12 ms budget on a fake clock. */
   const bakedAt = (
     zoom: number,
+    view = corner,
   ): {
     fake: ReturnType<typeof fakeScene>;
     layer: EnvironmentLayer;
@@ -537,7 +538,7 @@ describe("a wheel zoom (#5096)", () => {
       clock += 4;
     });
     const layer = environment2(interpretMap(map), 12).layer(fake.scene, world);
-    settle(layer, corner, true, zoom);
+    settle(layer, view, true, zoom);
     return {
       fake,
       layer,
@@ -598,6 +599,42 @@ describe("a wheel zoom (#5096)", () => {
       expect(layer.baking()).toBe(false);
       expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
       for (const one of [...fake.images].filter(isTile)) {
+        expect(one.scale).toBe(1 / bakeScale(to, 1));
+      }
+      done();
+    });
+  }
+
+  /** A 1280 × 720 screen's bytes. */
+  const SCREEN = 1280 * 720 * 4;
+
+  /** The view of a 1280 × 720 screen at `zoom`, centred on the map: it grows as the camera zooms out. */
+  const screenAt = (zoom: number): Box => {
+    const [x, y] = [map.width / 2, map.height / 2];
+    const [half, halfHeight] = [640 / zoom, 360 / zoom];
+    return { left: x - half, top: y - halfHeight, right: x + half, bottom: y + halfHeight };
+  };
+
+  // Targets on a scale, which an eased zoom stops just above, and the Wide step from the closest.
+  for (const [from, to] of [
+    [2, 1],
+    [1.5, 0.75],
+    [2, 720 / 860],
+  ] as const) {
+    it(`zooms out from ${String(from)} to ${String(to)} as the view grows, to the target's scale, never over TEXTURE_BUDGET screens`, () => {
+      const { fake, layer, done } = bakedAt(from, screenAt(from));
+      const zooms = eased(from, to);
+      for (const zoom of zooms) {
+        layer.update(screenAt(zoom), zoom, to, 1, 0, true);
+        expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
+      }
+      const last = zooms[zooms.length - 1] ?? to;
+      for (let frames = 0; layer.baking() && frames < 1000; frames += 1) {
+        layer.update(screenAt(last), last, to, 1, 0, true);
+        expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
+      }
+      expect(layer.baking()).toBe(false);
+      for (const one of [...fake.images].filter((image) => isTile(image) && image.visible)) {
         expect(one.scale).toBe(1 / bakeScale(to, 1));
       }
       done();
