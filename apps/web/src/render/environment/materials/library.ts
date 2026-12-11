@@ -624,7 +624,21 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
   }),
+  /**
+   * The underworld's floor (#5104): cold split slate, parted by its cracks
+   * and seams, not by brightness. Held to the §9 light spread like every
+   * fight floor; the dark ambient of a Barrow Field is the point, and a
+   * paler tone in it would be the one thing that glows.
+   */
   "underworld-slate": stone(ACT_TONES.underworld.ground, {
+    secondary: [
+      ACT_TONES.underworld.ground,
+      lighter(ACT_TONES.underworld.ground, 0.04),
+      darker(ACT_TONES.underworld.ground, 0.1),
+      darker(ACT_TONES.underworld.ground, 0.05),
+    ],
+    highlight: lighter(ACT_TONES.underworld.ground, 0.04),
+    edge: { ...SLAB_EDGE, lit: 0.16 },
     wear: { ...STONE_WEAR, cracks: 0.45, moss: 0 },
     detailScale: 0.9,
   }),
@@ -633,7 +647,15 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...WALL_WEAR, moss: 0 },
     detailScale: 0.8,
   }),
+  /** The underworld's mounds and stairs: the same calm spread, the deck stone is walked on. */
   "underworld-deck": stone(ACT_DECK_STONE.underworld, {
+    secondary: [
+      ACT_DECK_STONE.underworld,
+      lighter(ACT_DECK_STONE.underworld, 0.04),
+      darker(ACT_DECK_STONE.underworld, 0.1),
+      darker(ACT_DECK_STONE.underworld, 0.05),
+    ],
+    highlight: lighter(ACT_DECK_STONE.underworld, 0.04),
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,

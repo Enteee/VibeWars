@@ -215,6 +215,28 @@ describe("the material library (#4927)", () => {
     expect(rule?.width).toBeLessThan(transitionRule("meadow", "hall-flagstone")?.width ?? 0);
     expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
   });
+  it("lights Barrow Field's slate and its mounds, the walkable stone, no harder than Jungle Ruins' ground (#5104)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    for (const id of ["underworld-slate", "underworld-deck"] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
+  it("breaks the underworld's slate into its roads, its pools and its barrows' feet, nothing green (#5104)", () => {
+    const road = transitionRule("underworld-slate", "hall-earth");
+    expect(road?.edge).toBe("broken-slab");
+    const pool = transitionRule("underworld-slate", "shore");
+    expect(pool?.edge).toBe("rocky");
+    expect(pool?.decor ?? []).toEqual([]);
+    const foot = transitionRule("underworld-slate", "deck-foot");
+    expect(foot?.edge).toBe("ragged");
+    expect(foot?.details.map(({ kind }) => kind)).toContain("rubble");
+    for (const rule of [road, pool, foot]) {
+      expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
+    }
+  });
 });
 
 describe("biomes as combinations (#4927)", () => {
