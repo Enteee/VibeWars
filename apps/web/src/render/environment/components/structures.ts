@@ -446,6 +446,9 @@ function* deck(
     }
     yield;
   }
+  if (platform.look === "arch") {
+    archMouths(built.side, platform, material);
+  }
   const top = lifted(platform.footprint, platform.lift);
   if (bridge) {
     timberTop(built.top, top, material, random, light);
@@ -489,6 +492,60 @@ function* deck(
     }
   }
   put(built.top, stroke(path, SHARED.ink, 1.2, 0.9));
+}
+
+/** The share of an arch's south face its round mouth takes, in its middle. */
+const ARCH_MOUTH_WIDTH = 0.5;
+/** The share of an arch's face its lintel keeps over a mouth the face's whole width. */
+const ARCH_LINTEL = 0.2;
+/** Segments in a round mouth's top. */
+const ARCH_SEGMENTS = 8;
+
+/**
+ * The way under an arch, dark in each south face from its foot (#5093):
+ * walked across its footprint's short axis, as legacy's arch is (#3312).
+ * Walked north–south, the middle of a south face opens in a round mouth;
+ * walked east–west, the face is edge-on to the walk and opens its whole
+ * width under a lintel. A lit edge rims each mouth, so it reads as a way
+ * through, not a stain on the wall.
+ */
+function archMouths(out: Placed[], platform: DeckPlatform, material: Material): void {
+  const box = boxOfPoints(platform.footprint);
+  const walk = box.right - box.left >= box.bottom - box.top ? "y" : "x";
+  const rim = lighter(material.highlight, 0.1);
+  for (const edge of platform.edges) {
+    const [topFrom, footTo, footFrom] = [edge.face[0], edge.face[2], edge.face[3]];
+    if (
+      edge.normal.y <= 0 ||
+      topFrom === undefined ||
+      footTo === undefined ||
+      footFrom === undefined
+    ) {
+      continue;
+    }
+    const height = footFrom.y - topFrom.y;
+    const at = (t: number, rise: number): Point => ({
+      x: footFrom.x + (footTo.x - footFrom.x) * t,
+      y: footFrom.y + (footTo.y - footFrom.y) * t - rise,
+    });
+    if (walk === "x") {
+      const high = height * (1 - ARCH_LINTEL);
+      const mouth = [at(0, 0), at(1, 0), at(1, high), at(0, high)];
+      put(out, fill(polygonPath(mouth), SHARED.ink, 0.9));
+      put(out, stroke(polylinePath([at(0, high), at(1, high)]), rim, 2.4, 0.9));
+      continue;
+    }
+    const [from, to] = [(1 - ARCH_MOUTH_WIDTH) / 2, (1 + ARCH_MOUTH_WIDTH) / 2];
+    const span = Math.hypot(footTo.x - footFrom.x, footTo.y - footFrom.y) * ARCH_MOUTH_WIDTH;
+    const radius = Math.min(span / 2, height * 0.45);
+    const spring = Math.max(0, height * 0.85 - radius);
+    const round = Array.from({ length: ARCH_SEGMENTS + 1 }, (_, k) => {
+      const angle = (Math.PI * k) / ARCH_SEGMENTS;
+      return at(to - (to - from) * ((1 - Math.cos(angle)) / 2), spring + Math.sin(angle) * radius);
+    });
+    put(out, fill(polygonPath([at(from, 0), at(to, 0), ...round]), SHARED.ink, 0.9));
+    put(out, stroke(polylinePath(round), rim, 2.4, 0.9));
+  }
 }
 
 /** A deck over the floor `floorLift` up. */

@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -10,7 +11,7 @@ import { describe, expect, it } from "vitest";
 import { fill, put } from "../../vector/display-list.js";
 import { polygonPath, seededRandom } from "../../vector/path.js";
 import { compose } from "../composition/compose.js";
-import { ENV2_DECOR, interpretMap } from "../composition/map-interpretation.js";
+import { ENV2_DECOR, interpretMap, type DeckPlatform } from "../composition/map-interpretation.js";
 import { envLight } from "../lighting/light.js";
 import {
   asIs,
@@ -26,7 +27,7 @@ import {
   type Component,
   type ComponentDefinition,
 } from "./component.js";
-import { MATERIALS, type MaterialId } from "../materials/library.js";
+import { MATERIALS, SHARED, type MaterialId } from "../materials/library.js";
 import { DECOR_COMPONENTS, fernProp } from "./nature.js";
 import {
   ruinedWall,
@@ -139,6 +140,36 @@ describe("place", () => {
     ];
     expect(steps).toHaveLength(platform.edges.length);
     expect(stepped).toEqual(whole);
+  });
+
+  it("opens the way under an arch in its south face, from the foot up, as legacy does (#5093)", () => {
+    const mouths = (platform: DeckPlatform) => {
+      const built = empty();
+      place(
+        built,
+        stoneDeck,
+        { platform, floorLift: 0 },
+        asIs(stoneDeck),
+        seededRandom("arch"),
+        LIGHT,
+      );
+      return built.side.filter(({ paint }) => paint.kind === "fill" && paint.colour === SHARED.ink);
+    };
+    const plateau = interpretMap(validateMapData(structuredClone(elonianPlateau)));
+    const arch = plateau.decks.find(({ id }) => id === "natural-arch");
+    const south = arch?.edges.find(({ normal }) => normal.y > 0);
+    const foot = south?.face[3];
+    if (arch === undefined || foot === undefined) {
+      throw new Error("Elonian Plateau has no natural arch with a south face");
+    }
+    expect(arch.look).toBe("arch");
+    const [mouth, ...more] = mouths(arch);
+    expect(more).toHaveLength(0);
+    // Walked north–south: a round mouth in the middle half of its south face.
+    expect(mouth?.box.bottom).toBeCloseTo(foot.y);
+    expect(((mouth?.box.left ?? 0) + (mouth?.box.right ?? 0)) / 2).toBeCloseTo(2270);
+    expect((mouth?.box.right ?? 0) - (mouth?.box.left ?? 0)).toBeCloseTo(250);
+    expect(mouths({ ...arch, look: "platform" })).toHaveLength(0);
   });
 
   it("lays a slabs deck's top as it did before decks drew their own pattern (#5052)", () => {
