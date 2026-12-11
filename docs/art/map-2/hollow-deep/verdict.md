@@ -10,8 +10,8 @@ and holds the bench; this is the asset-designer's half: the elevation
 read without a sun, the crown on the dais, the pavings, the shots and
 the rubric read against Barrow Field's verdict. No new material, no new
 row and no new component: the act's row of `materials/biomes.ts`
-resolved every look on this map before the card was opened, through
-#5104's pavings, #5120's camp rows and #5129's `decks`.
+resolved every look on this map before the card was opened, through the
+pavings of #5104, the camp rows of #5120 and the `decks` of #5129.
 
 All shots are `map-shot --compare`, legacy left and env2 right, through
 `scripts/assets/map-shot.mjs` on the bench build. Combat is the seeded
