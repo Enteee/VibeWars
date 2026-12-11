@@ -443,7 +443,7 @@ The bench gate passes it.
 
 canthan-terraces on CI (#5091, run 48708700014): still 1.25 (legacy 1.29 /
 1.40), follow 1.89 (legacy 1.99 / 2.00), peak 4.23 screens on the still
-camera at bake scale 0.875, all 118 tiles in view, compose 172 ms, first
+camera at bake scale 0.875 (118 tiles), compose 172 ms, first
 view 2.0 s, load frame 25.4 / 28.1 ms. Every baked tile is in view, so its
 peak is the still camera, not the follow walk.
 
