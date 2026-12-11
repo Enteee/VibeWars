@@ -4,6 +4,7 @@ import { CREATURE_LOOKS } from "@vibewars/game-core";
 import { BUILDS, HEIGHTS, packEmblem, type FigureBody } from "@vibewars/game-protocol";
 
 import {
+  ATLAS_MAX_SIDE,
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
   STACK_BAKE_STEP_MS,
@@ -91,7 +92,10 @@ const LOOK = FRAMES + LYING;
 const lying = (name: string): boolean => name.endsWith(":lying");
 
 /** A canvas that draws nothing: records its frames, uploads, rect uploads and whether it was dropped. */
+let fakeSurfaces = 0;
+
 class FakeSurface implements AtlasSurface {
+  public readonly key = `fake-${String((fakeSurfaces += 1))}`;
   public readonly frames = new Map<string, number>();
   public readonly areas = new Map<string, number>();
   public readonly boxes = new Map<string, readonly [number, number, number, number]>();
@@ -378,6 +382,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       const name = stackFrameName(key, bucket, "lying");
       expect(surfaces[0]?.boxes.get(name)?.slice(2)).toEqual([size.width, size.height]);
       expect(made.lyingFrame(FOE, bucket)).toEqual({
+        texture: surfaces[0]?.key,
         name,
         flipped: false,
         ...size,
@@ -1384,5 +1389,99 @@ describe("StackAtlas with its character looks drawn in workers (#5071)", () => {
     expect(made.frame(MONK_LOOK, 0, "stand")).toBeDefined();
     expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
     expect(made.baking).toBe(false);
+  });
+});
+
+describe("StackAtlas pages (#5142)", () => {
+  /**
+   * Look `i` of an 8v8 of one guild against another, each in a guild cape
+   * of its own, armed, cycling through every profession a character
+   * definition draws.
+   */
+  const professions = [...CHARACTER_DEFINITIONS.keys()];
+  const guilded = (i: number): BodyStackLook => ({
+    kind: "body",
+    body: 0x100000 * i + 0x40,
+    cape: {
+      main: 0x100000 * i + 0x20,
+      trim: 0xc0a060,
+      emblem: packEmblem(presetEmblem("chevron")),
+      palette: [0xe0d080],
+    },
+    emblemFrame: { colour: "trim", studs: false },
+    ...BARE,
+    primary: professions[i % professions.length],
+    armed: true,
+  });
+  const SIXTEEN = Array.from({ length: 16 }, (_, i) => guilded(i));
+  const CREATURES = CREATURE_LOOKS.map((look) => ({ kind: "creature" as const, look }));
+
+  /** The surfaces still in use: the atlas's pages. */
+  const pagesOf = (surfaces: readonly FakeSurface[]): FakeSurface[] =>
+    surfaces.filter((surface) => !surface.destroyed);
+
+  it("holds sixteen guild-caped definition looks and every creature on pages at most 4096 px a side", async () => {
+    const { atlas: made, surfaces } = atlas(0, CHARACTER_DEFINITIONS);
+    await made.bake([...SIXTEEN, ...CREATURES]);
+    const pages = pagesOf(surfaces);
+    expect(pages.length).toBeGreaterThan(1);
+    for (const page of pages) {
+      expect(page.width).toBeLessThanOrEqual(ATLAS_MAX_SIDE);
+      expect(page.height).toBeLessThanOrEqual(ATLAS_MAX_SIDE);
+    }
+    const bytes = pages.reduce((sum, page) => sum + page.width * page.height * 4, 0);
+    // Every profession a definition draws, 68 × 88 frames and a cape row
+    // a look: two pages, 3168 × 3972 and 3128 × 2472, 81.3 MB.
+    expect(bytes).toBeLessThan(82e6);
+  });
+
+  it("draws every frame on the page its texture names", async () => {
+    const { atlas: made, surfaces } = atlas(0, CHARACTER_DEFINITIONS);
+    await made.bake([...SIXTEEN, ...CREATURES]);
+    const pages = pagesOf(surfaces);
+    for (const look of SIXTEEN) {
+      const frames = [
+        made.frame(look, 4, "stand"),
+        made.attackFrame(look, 4, "attack-a"),
+        made.lyingFrame(look, 4),
+        made.capeFrame(look, 4, "hang"),
+      ];
+      for (const frame of frames) {
+        expect(frame).toBeDefined();
+        const page = pages.find((surface) => surface.key === frame?.texture);
+        expect(page?.frames.has(frame?.name ?? "")).toBe(true);
+      }
+    }
+  });
+
+  it("puts a 17th look on the last page alone: the pages already filled upload nothing", async () => {
+    const { atlas: made, surfaces } = atlas(0, CHARACTER_DEFINITIONS);
+    await made.bake([...SIXTEEN, ...CREATURES]);
+    const filled = pagesOf(surfaces).slice(0, -1);
+    expect(filled.length).toBeGreaterThan(0);
+    const before = filled.map((page) => ({ refreshes: page.refreshes, rects: page.rects.length }));
+    await made.bake([guilded(16)]);
+    expect(filled.map((page) => page.destroyed)).toEqual(filled.map(() => false));
+    expect(filled.map((page) => ({ refreshes: page.refreshes, rects: page.rects.length }))).toEqual(
+      before,
+    );
+    const frame = made.frame(guilded(16), 4, "stand");
+    expect(filled.some((page) => page.key === frame?.texture)).toBe(false);
+  });
+
+  it("makes every page anew after a lost context", async () => {
+    const { atlas: made, surfaces } = atlas(0, CHARACTER_DEFINITIONS);
+    await made.bake([...SIXTEEN, ...CREATURES]);
+    const before = pagesOf(surfaces);
+    made.rebuild();
+    expect(before.every((page) => page.destroyed)).toBe(true);
+    const after = pagesOf(surfaces);
+    expect(after).toHaveLength(before.length);
+    for (const look of SIXTEEN) {
+      const frame = made.frame(look, 4, "stand");
+      expect(after.find((page) => page.key === frame?.texture)?.frames.has(frame?.name ?? "")).toBe(
+        true,
+      );
+    }
   });
 });

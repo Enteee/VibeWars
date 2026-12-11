@@ -509,6 +509,16 @@ with itself on both cameras that run, so env2 passed by the lowest-window
 rule (limits 1.55 still, 1.80 follow), under both legacy runs standing
 still and 0.04 over the lower one walking.
 
+hollow-deep on CI (#5136, run 48854266516): still 1.76 (legacy 2.11 /
+2.73), follow 1.81 (legacy 6.74 / 6.60), peak 4.96 screens on the follow
+walk at bake scale 1.25 (60 tiles, 44 in view for 3.23 screens), compose
+281 ms, first paint and first view 5.6 s, load frame 25.2 / 35.3 ms,
+texture 17.4 MB at peak against legacy's 6.3. The first cavern and first
+sunless map, and at 6200x2400 the widest on env2; it baked at 1.25
+where Mosslit Cairns baked at 1.75. Legacy disagreed with itself standing
+still, so env2's 1.76 passed by the lowest-window rule, whose limit was
+2.42; walking, it ran under both legacy runs.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /

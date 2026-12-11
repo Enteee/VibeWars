@@ -10,8 +10,9 @@
  * Builds the static client as the render bench does and, in headless
  * Chromium, reads three things:
  * - the bake, from `?character-bench` (`apps/web/src/dev/character-bench.ts`):
- *   atlas dimensions and texture count, texture memory, bake time per look
- *   and for the whole roster, and the length of each step of a bake in steps;
+ *   the atlas pages and their dimensions, each at most 4096 px a side
+ *   (#5142), texture memory, bake time per look and for the whole roster,
+ *   and the length of each step of a bake in steps;
  * - loading: navigation to the 16-body match scene being on screen;
  * - drawing: that scene (`creature-crowd`, 16 bodies and 24 creatures
  *   fighting) for `BENCH_SECONDS`: frame time, and the texture binds and
@@ -46,7 +47,7 @@ const PORT = 4323;
  * @property {string} pipeline
  * @property {number} looks
  * @property {number} baked
- * @property {number} textures
+ * @property {number} pages
  * @property {[number, number][]} dimensions
  * @property {number} textureBytes
  * @property {number[]} perLookMs
@@ -179,7 +180,7 @@ try {
   const drawCalls = drawn.draws / count;
 
   console.log(
-    "| pipeline | looks | frames | textures | dimensions | texture MB | main-thread bake ms / look (p50) | 2.0 / legacy look ms (p50) | roster ms (main / wall) | max step ms |",
+    "| pipeline | looks | frames | pages | dimensions | texture MB | main-thread bake ms / look (p50) | 2.0 / legacy look ms (p50) | roster ms (main / wall) | max step ms |",
   );
   console.log("|---|---|---|---|---|---|---|---|---|---|");
   /** @type {Map<string, import("./verdict.mjs").CharacterNumbers>} */
@@ -187,6 +188,12 @@ try {
   for (const run of bench.pipelines) {
     if (run.baked !== run.looks) {
       throw new Error(`${run.pipeline}: baked ${String(run.baked)} of ${String(run.looks)} looks`);
+    }
+    // A GPU whose MAX_TEXTURE_SIZE is 4096 uploads no page larger (#5142).
+    if (run.dimensions.some(([w, h]) => w > 4096 || h > 4096)) {
+      throw new Error(
+        `${run.pipeline}: an atlas page is over 4096 px a side: ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")}`,
+      );
     }
     const maxStepMs = Math.max(0, ...run.stepMs);
     numbers.set(run.pipeline, {
@@ -200,7 +207,7 @@ try {
       textureSwitches,
     });
     console.log(
-      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.frames)} | ${String(run.textures)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.perLookMs2?.toFixed(1) ?? "–"} / ${run.perLookMsLegacy?.toFixed(1) ?? "–"} | ${run.rosterMainMs.toFixed(0)} / ${run.rosterMs.toFixed(0)} | ${maxStepMs.toFixed(1)} (bound ${String(run.stepBoundMs)}) |`,
+      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.frames)} | ${String(run.pages)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.perLookMs2?.toFixed(1) ?? "–"} / ${run.perLookMsLegacy?.toFixed(1) ?? "–"} | ${run.rosterMainMs.toFixed(0)} / ${run.rosterMs.toFixed(0)} | ${maxStepMs.toFixed(1)} (bound ${String(run.stepBoundMs)}) |`,
     );
   }
   console.log("");

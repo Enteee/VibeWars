@@ -1547,8 +1547,7 @@ export class ArenaScene extends Phaser.Scene {
   private bodyGlyphs = new Map<string, Phaser.GameObjects.Image>();
   /** Every look's stacked figure, baked once a match (ADR-0057, #4031). */
   private stackAtlas: StackAtlas | undefined;
-  /** The atlas's canvas texture now, and how many it has had. */
-  private stackTexture = "";
+  /** How many canvas textures the atlas's pages have had (#5142): each frame names its own. */
   private stackTextures = 0;
   /** Whether the roster's looks are baking: from the first snapshot with bodies in it. */
   private rosterBaking = false;
@@ -2015,28 +2014,26 @@ export class ArenaScene extends Phaser.Scene {
   /** A canvas texture for the figure atlas, `width` × `height`: a new key every time. */
   private stackSurface(width: number, height: number) {
     this.stackTextures += 1;
-    return this.atlasSurface(`stack-atlas-${String(this.stackTextures)}`, width, height, (key) => {
-      this.stackTexture = key;
-    });
+    return this.atlasSurface(`stack-atlas-${String(this.stackTextures)}`, width, height);
   }
 
   /** A canvas texture for the held atlas (#4348): a new key every time. */
   private heldSurface(width: number, height: number) {
     this.heldTextures += 1;
-    return this.atlasSurface(`held-atlas-${String(this.heldTextures)}`, width, height, (key) => {
-      this.heldTexture = key;
-    });
+    const surface = this.atlasSurface(`held-atlas-${String(this.heldTextures)}`, width, height);
+    this.heldTexture = surface.key;
+    return surface;
   }
 
-  /** A canvas texture `key`, `width` × `height`, as an atlas surface; `named` is told the key. */
-  private atlasSurface(key: string, width: number, height: number, named: (key: string) => void) {
+  /** A canvas texture `key`, `width` × `height`, as an atlas surface. */
+  private atlasSurface(key: string, width: number, height: number) {
     const texture = this.textures.createCanvas(key, width, height);
     if (texture === null) {
       throw new Error(`[arena] could not make the atlas ${key}`);
     }
-    named(key);
     const context: AtlasContext = texture.context;
     return {
+      key,
       context,
       addFrame: (name: string, x: number, y: number, w: number, h: number) => {
         texture.add(name, 0, x, y, w, h);
@@ -3580,7 +3577,7 @@ export class ArenaScene extends Phaser.Scene {
     this.figures.push({
       actor,
       frame: lying,
-      texture: this.stackTexture,
+      texture: lying.texture,
       band: figureBand,
       rise: 0,
       alpha: blend.lyingAlpha,
@@ -3593,7 +3590,7 @@ export class ArenaScene extends Phaser.Scene {
       this.figures.push({
         actor,
         frame: standing,
-        texture: this.stackTexture,
+        texture: standing.texture,
         band: figureBand,
         rise: 0,
         alpha: blend.standingAlpha,
@@ -4751,7 +4748,7 @@ export class ArenaScene extends Phaser.Scene {
         this.figures.push({
           actor,
           frame: figure,
-          texture: this.stackTexture,
+          texture: figure.texture,
           band: characterBand(actor.layer),
           rise: -dip,
           alpha: 1,
@@ -4856,7 +4853,7 @@ export class ArenaScene extends Phaser.Scene {
       this.figures.push({
         actor,
         frame: figure,
-        texture: this.stackTexture,
+        texture: figure.texture,
         band: characterBand(actor.layer),
         rise: -bob,
         alpha: 1,
@@ -5889,11 +5886,11 @@ export class ArenaScene extends Phaser.Scene {
     const { frame, draw, over } = cape;
     let image = this.capeFigures.get(id);
     if (image === undefined) {
-      image = this.add.image(0, 0, this.stackTexture, frame.name);
+      image = this.add.image(0, 0, frame.texture, frame.name);
       this.capeFigures.set(id, image);
     }
-    if (image.texture.key !== this.stackTexture) {
-      image.setTexture(this.stackTexture, frame.name);
+    if (image.texture.key !== frame.texture) {
+      image.setTexture(frame.texture, frame.name);
     } else if (image.frame.name !== frame.name) {
       image.setFrame(frame.name);
     }
