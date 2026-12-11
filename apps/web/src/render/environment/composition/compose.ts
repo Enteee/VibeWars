@@ -185,18 +185,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     ),
   );
 
-  // Water, then paving, then where materials meet, on each floor.
-  for (const body of scene.water) {
-    place(
-      onFloor(floorOf(body.layer)),
-      pool,
-      body,
-      asIs(pool),
-      composeRandom(scene, `water:${body.id}`),
-      scene.light,
-    );
-    yield;
-  }
+  // Paving, then water over it as the legacy renderer paints it (a paddy's bund inside its water, #5091), then where materials meet, on each floor.
   for (const floor of scene.floors) {
     if (floor.source !== "paving") {
       continue;
@@ -210,6 +199,17 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       },
       asIs(paving),
       composeRandom(scene, `paving:${floor.id}`),
+      scene.light,
+    );
+    yield;
+  }
+  for (const body of scene.water) {
+    place(
+      onFloor(floorOf(body.layer)),
+      pool,
+      body,
+      asIs(pool),
+      composeRandom(scene, `water:${body.id}`),
       scene.light,
     );
     yield;
@@ -365,7 +365,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     }
   };
 
-  // Each floor flat, in the order its art paints: the ground or deck tops, water, then paving.
+  // Each floor flat, in the order its art paints: the ground or deck tops, paving, then water.
   const underlays = new Map<number, Placed[]>();
   const underlayOf = (layer: number): Placed[] => {
     const list = underlays.get(layer) ?? [];
@@ -381,6 +381,14 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       fill(liftedPath(platform.footprint, platform.lift), MATERIALS[platform.material].base),
     );
   }
+  for (const floor of scene.floors) {
+    if (floor.source === "paving") {
+      put(
+        underlayOf(floor.layer),
+        fill(liftedPath(floor.outline, floor.lift), MATERIALS[floor.material].base),
+      );
+    }
+  }
   for (const body of scene.water) {
     put(
       underlayOf(body.layer),
@@ -389,14 +397,6 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
         body.depth === "deep" ? SHARED.deep : SHARED.shallow,
       ),
     );
-  }
-  for (const floor of scene.floors) {
-    if (floor.source === "paving") {
-      put(
-        underlayOf(floor.layer),
-        fill(liftedPath(floor.outline, floor.lift), MATERIALS[floor.material].base),
-      );
-    }
   }
 
   const planes: Plane[] = [
