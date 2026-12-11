@@ -458,6 +458,14 @@ camera at bake scale 0.875 (118 tiles), compose 172 ms, first
 view 2.0 s, load frame 25.4 / 28.1 ms. Every baked tile is in view, so its
 peak is the still camera, not the follow walk.
 
+shiverpeak-pass on CI (#5094, run 48765165514): still 1.13 (legacy 1.53 /
+1.36), follow 1.90 (legacy 2.79 / 3.70), peak 7.78 screens on the follow
+walk at bake scale 1.75 (62 tiles, 31 in view), compose 223 ms, first
+view 3.0 s, load frame 16.8 / 29.1 ms. Legacy's two follow walks
+disagreed by 28 %, so env2 passed by the lowest-window rule; it was
+under both. Its snowfields paint most tiles, so it peaks second only to
+Frozen Crossing.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
