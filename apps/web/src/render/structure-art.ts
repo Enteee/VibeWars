@@ -1150,16 +1150,18 @@ function treads(painter: StructurePainter, ramp: TransitionFrame, at: readonly n
     }
   }
   if (stair.mouth !== null) {
-    stairMouth(painter, stair.mouth, line, stair.rim);
+    // Down into a pit under env2, the pit's own lip is its lit edge (#5137).
+    stairMouth(painter, stair.mouth, line, stair.foot === null ? stair.rim : null);
   }
 }
 
 /**
  * The rim of a stair down out of the ground (#4713): a black edge round
  * the opening, the ground's own tone lit along its north and west lips,
- * as a pit's (#2973), and a cast shadow along its east side.
+ * as a pit's (#2973) unless `rim` is null, and a cast shadow along its
+ * east side.
  */
-function stairMouth(painter: StructurePainter, mouth: Box, line: number, rim: number): void {
+function stairMouth(painter: StructurePainter, mouth: Box, line: number, rim: number | null): void {
   const { left, top, right, bottom } = mouth;
   painter.fillStyle(0x000000, MOUTH_SHADOW_ALPHA);
   painter.fillRect(right, top + MOUTH_SHADOW, MOUTH_SHADOW, bottom - top);
@@ -1170,6 +1172,9 @@ function stairMouth(painter: StructurePainter, mouth: Box, line: number, rim: nu
     { from: { x: right, y: bottom }, to: { x: left, y: bottom } },
     { from: { x: left, y: bottom }, to: { x: left, y: top } },
   ]);
+  if (rim === null) {
+    return;
+  }
   // Just inside the edge, so the pit's outline drawn over it leaves it showing.
   const inset = line * 1.8;
   painter.lineStyle(line * 1.6, rim, 1);

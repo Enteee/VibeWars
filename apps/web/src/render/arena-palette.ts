@@ -179,7 +179,7 @@ export function pitWall(palette: ArenaPalette): number {
  * How far a pit's lit lip (#5137) is lifted from the ground toward white:
  * the ground's own highlight, in its hue, never a grey frame.
  */
-const PIT_LIP_LIFT = 0.22;
+const PIT_LIP_LIFT = 0.3;
 
 /** A pit's rim where the light falls on it (#5137): the ground, `PIT_LIP_LIFT` lighter. */
 export function pitLip(palette: ArenaPalette): number {
