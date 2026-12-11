@@ -127,11 +127,11 @@ export const SHARED = {
   ripple: 0x78a4ab,
   /**
    * A glow pool's surface (#5149) and the caustic cells on it: the Help
-   * family's clear-water end, paled toward grey so it stays scenery,
-   * quieter than a spring zone and off the friend blue.
+   * family's clear-water end, paler and greyer than a spring zone so it
+   * stays scenery, and off the friend blue.
    */
-  glow: 0x9bbcc8,
-  glowCell: 0xb8cfd6,
+  glow: 0x88b8d6,
+  glowCell: 0xa6cbe2,
 } as const;
 
 /** The blue in river ice (#5052): what the plates lean to, never reach. */

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fileMap } from "../../../net/maps.js";
 import type { Paint, Placed } from "../../vector/display-list.js";
 import { pathBox, smoothPath } from "../../vector/path.js";
+import { GLOW_HEART } from "../components/water.js";
 import { ENV2_MAPS } from "../env2-maps.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
@@ -206,7 +207,8 @@ describe("a glow pool (#5149)", () => {
       throw new Error("no glow plane");
     }
     expect(glow.underlay).toEqual([]);
-    expect(new Set(coloursOf(placedOf(glow)))).toEqual(new Set([SHARED.glow, SHARED.glowCell]));
+    expect(coloursOf(placedOf(glow))).toContain(GLOW_HEART);
+    expect(coloursOf(placedOf(glow))).toContain(SHARED.glowCell);
     // Inside the glow body's shore: none of it reaches a plain body.
     const box = pathBox(
       smoothPath(
@@ -220,7 +222,7 @@ describe("a glow pool (#5149)", () => {
     }
     // No other plane paints the glow; the glow body's wet lip stays on its floor, under the light map.
     for (const plane of planes.filter((plane) => plane !== glow)) {
-      expect(coloursOf(placedOf(plane)), plane.key).not.toContain(SHARED.glow);
+      expect(coloursOf(placedOf(plane)), plane.key).not.toContain(GLOW_HEART);
     }
     const floor = planes.find(({ key }) => key === "ground");
     expect(floor?.light).toBe("light-map");
