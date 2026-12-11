@@ -455,6 +455,8 @@ const looks = (
 });
 
 const OAK = { plank: "oak-plank", log: "oak-log" } as const;
+/** Blackwater Ford's (#5120): the hall's oak black with bog water. */
+const BOG = { plank: "bog-plank", log: "bog-log" } as const;
 
 /** `biome`'s row: its ground and walls, its looks, its palette and bake. */
 const biome = (
@@ -540,7 +542,7 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
   marsh: biome("marsh", {
     ground: "marsh-silt",
     wall: "bog-stone",
-    ...looks("hall-deck-stone", OAK, { paving: { dirt: "silt-earth" } }),
+    ...looks("hall-deck-stone", BOG, { paving: { dirt: "silt-earth" } }),
   }),
   /** Overgrown temple, the proof of concept (#4925): its rows are judged on Jungle Ruins' shots. */
   jungle: biome("jungle", {
@@ -589,7 +591,11 @@ export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
     ground: "underworld-slate",
     wall: "underworld-wall",
     deck: "underworld-deck",
-    paving: { dirt: "underworld-earth" },
+    paving: {
+      dirt: "underworld-earth",
+      flagstones: "underworld-flags",
+      cobbles: "underworld-cobbles",
+    },
   },
   heavenly: { ground: "heavenly-marble", wall: "heavenly-wall", deck: "heavenly-deck" },
 };
@@ -614,12 +620,14 @@ export function wallMaterial({ biome, ascentAct }: Look): MaterialId {
   return ascentAct === null ? BIOME_DEFINITIONS[biome].wall : ACT_DEFINITIONS[ascentAct].wall;
 }
 
+/** An act's own paving first; else the biome's, a stone one laid in the act's deck as its decks are (#5120). */
 export function pavingMaterial({ biome, ascentAct }: Look, look: PavingLook): MaterialId {
-  return (
-    (ascentAct === null ? undefined : ACT_DEFINITIONS[ascentAct].paving?.[look]) ??
-    BIOME_DEFINITIONS[biome].paving[look] ??
-    unknown("paving", look)
-  );
+  if (ascentAct === null) return BIOME_DEFINITIONS[biome].paving[look] ?? unknown("paving", look);
+  const act = ACT_DEFINITIONS[ascentAct];
+  const own = act.paving?.[look];
+  if (own !== undefined) return own;
+  const id = BIOME_DEFINITIONS[biome].paving[look] ?? unknown("paving", look);
+  return MATERIALS[id].family === "stone" ? act.deck : id;
 }
 
 export function deckMaterial({ biome, ascentAct }: Look, look: DeckLook): MaterialId {

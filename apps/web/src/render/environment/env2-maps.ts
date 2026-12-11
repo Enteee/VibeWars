@@ -15,6 +15,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "scarred-earth",
   "barrow-field",
   "shiverpeak-pass",
+  "blackwater-ford",
 ]);
 
 export type MapRenderer = "legacy" | "env2";
