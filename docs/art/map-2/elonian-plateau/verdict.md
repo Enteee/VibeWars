@@ -62,7 +62,7 @@ where legacy laid hatched slabs, under the same indoor light; the pale
 blocks make the passage read as a cut through the rock rather than a
 corridor of its own. The props on the sand, `bones-west`,
 `banner-north` and `rune-circle`, are legacy drawings and unchanged;
-what changes under them is the ground. TODO-SAND
+what changes under them is the ground. `bones-west-compare-close` and `rune-circle-compare-close` show that change best: legacy's sand is a grey gravel, pebble rings scattered over a speckled grain, so the bones and the circles sit in clutter of their own size; env2's `desert-sand` is a fine warm grain with broad soft patches a breath darker than the base, and the props sit on it as the only drawn things. The mean tone of the open sand stays within a few values of legacy's (bones-west window: env2 80,70,57 against legacy 71,65,58 under the same light), so the hazards and the figures keep their contrast; what moved is the texture, from pebbles to grain.
 
 ## Zone and water readability
 
@@ -139,15 +139,15 @@ the last new biome row.
 
 ### Visual quality
 
-| #   | Question                                     | Verdict | Evidence                                                                                                                                                                 |
-| --- | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Floors look like materials, not flat colour? | TODO    | TODO                                                                                                                                                                     |
-| 2   | Walls have thickness and depth?              | better  | `west-mesa-compare-wide`, `natural-arch-compare-close`: every mesa has a coursed face in shade under a lipped top and a shadow on the sand; legacy drew a flat dark band |
-| 3   | Edges and transitions more natural?          | better  | `seep-compare-close`: a shore of dry stones and reeds instead of a soft blur; the drift at the mesas' feet is laid but lies in shadow in every shot                      |
-| 4   | A coherent location?                         | TODO    | TODO                                                                                                                                                                     |
-| 5   | Decorative components more convincing?       | same    | Bones, banners, rune circles, torches and the lifts are legacy drawings on both halves; only the ground under them changes                                               |
-| 6   | A stronger identity?                         | TODO    | TODO                                                                                                                                                                     |
-| 7   | Art style consistent?                        | TODO    | TODO                                                                                                                                                                     |
+| #   | Question                                     | Verdict | Evidence                                                                                                                                                                                                                                                                      |
+| --- | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Floors look like materials, not flat colour? | better  | `bones-west-compare-close`, `rune-circle-compare-close`: legacy's sand is grey gravel with pebble rings; env2's is a fine warm grain with soft darker patches that reads as sand at `close` and settles to one warm floor at `wide`, which is what sand does                  |
+| 2   | Walls have thickness and depth?              | better  | `west-mesa-compare-wide`, `natural-arch-compare-close`: every mesa has a coursed face in shade under a lipped top and a shadow on the sand; legacy drew a flat dark band                                                                                                      |
+| 3   | Edges and transitions more natural?          | better  | `seep-compare-close`: a shore of dry stones and reeds instead of a soft blur; the drift at the mesas' feet is laid but lies in shadow in every shot                                                                                                                           |
+| 4   | A coherent location?                         | better  | `west-mesa-compare-wide`, `combat-compare-wide`: one warm sand floor, coursed mesa faces in shade, pale decks on top and the seep's dry stones share one light; legacy's grey gravel under grey slabs read as a quarry, not a desert                                          |
+| 5   | Decorative components more convincing?       | same    | Bones, banners, rune circles, torches and the lifts are legacy drawings on both halves; only the ground under them changes                                                                                                                                                    |
+| 6   | A stronger identity?                         | better  | the warm sand against shaded mesa faces says desert plateau at a glance; legacy's ground was the same grey as the other maps' stone                                                                                                                                           |
+| 7   | Art style consistent?                        | same    | the legacy props (bones, banners, rune circles, torches, lifts) are drawn in the house line and sit on env2's sand without a style gap (`bones-west-compare-close`); the fin stair's slabs are the one legacy texture still next to env2's blocks (`fin-stair-compare-close`) |
 
 ### Gameplay readability
 
@@ -216,4 +216,9 @@ To be checked in a full match on the map, once more with
   indoor light the cut reads as pale as the open top
   (`passage-inside-compare-close`). A darker floor inside is a
   composition question for the tunnel covers, not a material one.
-  TODO-SAND-GAP
+- **The sand's grain is softer than legacy's gravel.** env2's patches sit a
+  breath under the base (shadow 0.04), so at `near` the sand reads as
+  grain with less contrast than legacy's pebbles (bones-west window,
+  grey standard deviation 5.4 against 7.6). That is deliberate, sand is
+  not gravel; if figures or hazards ever need a busier floor, the patch
+  shadow is the one knob.
