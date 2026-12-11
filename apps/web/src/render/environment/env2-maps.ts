@@ -17,6 +17,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "shiverpeak-pass",
   "blackwater-ford",
   "mosslit-cairns",
+  "arena-crossroads",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

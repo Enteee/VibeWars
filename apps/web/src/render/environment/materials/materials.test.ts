@@ -1,4 +1,5 @@
 import blackwaterFord from "@vibewars/game-maps/maps/blackwater-ford/map.json" with { type: "json" };
+import crossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { ASCENT_ACTS, BIOMES, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -284,6 +285,38 @@ describe("the material library (#4927)", () => {
       "underworld-earth",
       "underworld-flags",
       "underworld-slate",
+    ]);
+    for (const id of walked) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
+  it("lights Crossroads' meadow, pavings, roofs, stone bridge, belfry and stairs no harder than Jungle Ruins' ground (#5146)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    const look = { biome: "wilds" as const, ascentAct: null };
+    expect(crossroads.biome).toBe(look.biome);
+    expect(crossroads.ascentAct).toBe(look.ascentAct);
+    // Its plank bridge is Moss Vale's oak, the wilds' timber as it is (#5074): a crossing, not the floor.
+    const walked = new Set<MaterialId>([
+      groundMaterial(look),
+      pavingMaterial(look, "cobbles"),
+      pavingMaterial(look, "flagstones"),
+      pavingMaterial(look, "dirt"),
+      deckMaterial(look, "rooftop"),
+      deckMaterial(look, "gatehouse-roof"),
+      deckMaterial(look, "bridge-stone"),
+      deckMaterial(look, "tower"),
+      stairMaterial(look, "stairs"),
+    ]);
+    expect([...walked].sort()).toEqual([
+      "cobblestone",
+      "hall-deck-stone",
+      "hall-earth",
+      "hall-flagstone",
+      "meadow",
+      "roof-slate",
     ]);
     for (const id of walked) {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
