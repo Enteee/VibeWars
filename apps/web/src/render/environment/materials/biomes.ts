@@ -590,7 +590,11 @@ export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
     ground: "underworld-slate",
     wall: "underworld-wall",
     deck: "underworld-deck",
-    paving: { dirt: "underworld-earth" },
+    paving: {
+      dirt: "underworld-earth",
+      flagstones: "underworld-flags",
+      cobbles: "underworld-cobbles",
+    },
   },
   heavenly: { ground: "heavenly-marble", wall: "heavenly-wall", deck: "heavenly-deck" },
 };

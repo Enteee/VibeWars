@@ -233,7 +233,13 @@ describe("the material library (#4927)", () => {
     const biome = BIOMES.find((one) => one === jungleRuins.biome);
     if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
     const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
-    for (const id of ["underworld-slate", "underworld-deck", "underworld-earth"] as const) {
+    for (const id of [
+      "underworld-slate",
+      "underworld-deck",
+      "underworld-earth",
+      "underworld-flags",
+      "underworld-cobbles",
+    ] as const) {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
     }
   });
@@ -259,6 +265,7 @@ describe("the material library (#4927)", () => {
       "bog-plank",
       "underworld-deck",
       "underworld-earth",
+      "underworld-flags",
       "underworld-slate",
     ]);
     for (const id of walked) {
@@ -381,11 +388,16 @@ describe("biomes as combinations (#4927)", () => {
     expect(pavingMaterial(off("wilds"), "dirt")).toBe("hall-earth");
   });
 
-  it("lays an Ascent act's deck over its biome's stone pavings, never its earth or lava (#5120)", () => {
+  it("lays an Ascent act's own stone pavings, else its deck, over its biome's; never its earth or lava (#5120)", () => {
+    const underworld = { biome: "marsh" as const, ascentAct: "underworld" as const };
+    expect(pavingMaterial(underworld, "flagstones")).toBe("underworld-flags");
+    expect(pavingMaterial(underworld, "cobbles")).toBe("underworld-cobbles");
     for (const act of ASCENT_ACTS) {
       const look = { biome: "marsh" as const, ascentAct: act };
-      expect(pavingMaterial(look, "flagstones")).toBe(ACT_DEFINITIONS[act].deck);
-      expect(pavingMaterial(look, "cobbles")).toBe(ACT_DEFINITIONS[act].deck);
+      if (act !== "underworld") {
+        expect(pavingMaterial(look, "flagstones")).toBe(ACT_DEFINITIONS[act].deck);
+        expect(pavingMaterial(look, "cobbles")).toBe(ACT_DEFINITIONS[act].deck);
+      }
       expect(pavingMaterial(look, "lava")).toBe("lava-crust");
     }
     expect(pavingMaterial({ biome: "marsh", ascentAct: "volcanic" }, "dirt")).toBe("silt-earth");

@@ -142,14 +142,15 @@ The deck column is the `platform` look; `tower`, `wall-walk`, `terrace`,
 stone, `pier` the same plank, and `lava` paving is `lava-crust` everywhere.
 Jungle is the proof of concept's (#4925) and keeps its hand-tuned rows.
 
-**Ascent acts** lay their own ground and wall over the biome; everything
-else stays the biome's (#3618):
+**Ascent acts** lay their own ground and wall over the biome, and may name
+their own pavings; a stone paving an act does not name is laid in the act's
+deck, as its stairs are (#5120). Everything else stays the biome's (#3618):
 
-| Act        | ground           | wall            |
-| ---------- | ---------------- | --------------- |
-| volcanic   | act-basalt-floor | basalt-wall     |
-| underworld | underworld-slate | underworld-wall |
-| heavenly   | heavenly-marble  | heavenly-wall   |
+| Act        | ground           | wall            | paving                                                 |
+| ---------- | ---------------- | --------------- | ------------------------------------------------------ |
+| volcanic   | act-basalt-floor | basalt-wall     |                                                        |
+| underworld | underworld-slate | underworld-wall | underworld-earth, underworld-flags, underworld-cobbles |
+| heavenly   | heavenly-marble  | heavenly-wall   |                                                        |
 
 ## The legacy tile, and what its fields became
 

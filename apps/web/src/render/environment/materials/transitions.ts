@@ -213,14 +213,14 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   // The underworld's camps (#5120): the act's deck stone, laid as a
   // paving, breaks into the slate as split slabs and loose stone; nothing
   // grows in its seams.
-  {
-    ...brokenPaving("underworld-slate", "underworld-deck"),
+  ...(["underworld-flags", "underworld-cobbles"] as const).map((paving): TransitionRule => ({
+    ...brokenPaving("underworld-slate", paving),
     width: 32,
     details: [
       { kind: "pebble", density: 2 },
       { kind: "rubble", density: 0.5 },
     ],
-  },
+  })),
 ];
 
 /** The row for `soft` meeting `hard`, or none: the boundary stays hard. */

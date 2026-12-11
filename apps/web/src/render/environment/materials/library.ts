@@ -54,6 +54,8 @@ export type MaterialId =
   | "underworld-wall"
   | "underworld-deck"
   | "underworld-earth"
+  | "underworld-flags"
+  | "underworld-cobbles"
   | "heavenly-marble"
   | "heavenly-wall"
   | "heavenly-deck"
@@ -295,6 +297,8 @@ const SLATE = 0x484c5b;
 const UNDERWORLD_DECK = darker(ACT_DECK_STONE.underworld, 0.18);
 /** The underworld's trodden earth: a breath lighter and warmer than its slate, no more. */
 const UNDERWORLD_EARTH = 0x2e2b27;
+/** The underworld's laid floors (#5120): the deck stone a third of the way up from the slate, no further. */
+const UNDERWORLD_FLAGS = mixTone(ACT_TONES.underworld.ground, UNDERWORLD_DECK, 0.35);
 
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
@@ -710,6 +714,39 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
+  }),
+  /**
+   * The underworld's camps (#5120): the deck stone laid as a floor takes
+   * the floor's tone. Laid as the deck itself it was a pale rectangle on a
+   * black floor, louder than a telegraph; a laid floor on the fight floor
+   * reads laid by its seams and slab size, never by brightness.
+   */
+  "underworld-flags": stone(UNDERWORLD_FLAGS, {
+    secondary: [
+      UNDERWORLD_FLAGS,
+      lighter(UNDERWORLD_FLAGS, 0.04),
+      darker(UNDERWORLD_FLAGS, 0.1),
+      darker(UNDERWORLD_FLAGS, 0.05),
+    ],
+    highlight: lighter(UNDERWORLD_FLAGS, 0.04),
+    edge: { ...SLAB_EDGE, lit: 0.16 },
+    wear: { ...STONE_WEAR, cracks: 0.25, moss: 0 },
+    detailScale: 1.2,
+  }),
+  /** The same stone as small setts: a cobbled yard under the act (Hollow Deep's camps). */
+  "underworld-cobbles": stone(UNDERWORLD_FLAGS, {
+    secondary: [
+      UNDERWORLD_FLAGS,
+      lighter(UNDERWORLD_FLAGS, 0.04),
+      darker(UNDERWORLD_FLAGS, 0.1),
+      darker(UNDERWORLD_FLAGS, 0.05),
+    ],
+    highlight: lighter(UNDERWORLD_FLAGS, 0.04),
+    shadow: darker(UNDERWORLD_FLAGS, 0.3),
+    seam: darker(UNDERWORLD_FLAGS, 0.5),
+    edge: { ...SLAB_EDGE, lit: 0.14, shade: 0.2, width: 0.8 },
+    wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0 },
+    detailScale: 0.26,
   }),
   /** Heavenly: the one pale floor; its cream slabs keep a low spread so bodies still part from it. */
   "heavenly-marble": stone(ACT_TONES.heavenly.ground, {
