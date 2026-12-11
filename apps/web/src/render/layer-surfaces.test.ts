@@ -36,6 +36,7 @@ import {
   mouthShadow,
   MOUTH_STEPS,
   pitDrawing,
+  pitRim,
   pitLipTop,
   TUNNEL_GRATING_STEP,
   tunnelCover,
@@ -1000,6 +1001,27 @@ describe("a level under the ground (#2973)", () => {
       { x: 500, y: 650 + STEP },
     ]);
     expect(pitLipTop(SUNK, pit, 600)).toBe(650 - STEP);
+  });
+
+  it("lips a pit's rim all round, but where its tunnel leaves it (#5137)", () => {
+    const [pit] = SUNK.pits;
+    if (pit === undefined) throw new Error("no pit");
+    const ends = (structure: MapStructure): readonly (readonly number[])[] =>
+      pitRim(structure, pit).map(({ from, to, out }) => [from.x, from.y, to.x, to.y, out.x, out.y]);
+    // The east wall, less its mouth from 550 to 620; each edge facing out onto the ground.
+    expect(ends(SUNK)).toEqual([
+      [500, 520, 700, 520, 0, -1],
+      [700, 520, 700, 550, 1, 0],
+      [700, 620, 700, 650, 1, 0],
+      [700, 650, 500, 650, 0, 1],
+      [500, 650, 500, 520, -1, 0],
+    ]);
+    const west = { ...SUNK, tunnels: [{ footprint: rect(220, 520, 280, 130) }] };
+    expect(ends(west)).toEqual([
+      [500, 520, 700, 520, 0, -1],
+      [700, 520, 700, 650, 1, 0],
+      [700, 650, 500, 650, 0, 1],
+    ]);
   });
 
   describe("a polygon pit (#4703)", () => {

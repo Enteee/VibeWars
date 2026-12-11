@@ -175,6 +175,30 @@ export function pitFloor(palette: ArenaPalette): number {
 export function pitWall(palette: ArenaPalette): number {
   return shade(palette.wallTop, 0.6);
 }
+/** `colour`, shaded until it is no lighter than `than`. */
+function noLighter(colour: number, than: number): number {
+  const luma = (c: number): number =>
+    0.2126 * (c >> 16) + 0.7152 * ((c >> 8) & 0xff) + 0.0722 * (c & 0xff);
+  const [own, cap] = [luma(colour), luma(than)];
+  return own <= cap ? colour : shade(colour, 1 - cap / own);
+}
+/**
+ * A ramp or stair down into a pit, under env2 (#5137): its treads
+ * `PIT_FLOOR_SHADE` darker than its own stone at the head, and never
+ * lighter than the ground at the rim, to the pit's floor at the foot
+ * (`rampChevron`, the riser's colour), its sides the pit's wall, so the
+ * hole reads darker than the ground round it.
+ */
+export function pitRampPalette(palette: ArenaPalette): ArenaPalette {
+  const ground = palette.floor ?? ARENA_BACKGROUND;
+  return {
+    ...palette,
+    rampTop: noLighter(shade(palette.rampTop, PIT_FLOOR_SHADE), ground),
+    rampPanel: noLighter(shade(palette.rampPanel, PIT_FLOOR_SHADE), ground),
+    rampChevron: pitFloor(palette),
+    slab: pitWall(palette),
+  };
+}
 /**
  * How much darker than the floor a tunnel's mouth is (#4380): dark enough
  * to read as an opening into shade under its rim, never a hole into nothing.

@@ -951,6 +951,86 @@ export function pitDrawing(structure: MapStructure, pit: MapStructure["pits"][nu
   };
 }
 
+/** A piece of a pit's rim (#5137), and the way out of the pit onto the ground there. */
+export interface PitRimEdge extends Segment {
+  readonly out: Vec2;
+}
+
+/**
+ * The rim of `pit` (#5137): its footprint's edges, coves and all, less
+ * where a tunnel leaves it, whose mouth and jambs are that edge (#4814).
+ */
+export function pitRim(
+  structure: MapStructure,
+  pit: MapStructure["pits"][number],
+): readonly PitRimEdge[] {
+  const outline = shapeOutline(pit.footprint);
+  const winding = outline.reduce((sum, from, k) => {
+    const to = outline[(k + 1) % outline.length] ?? from;
+    return sum + from.x * to.y - to.x * from.y;
+  }, 0);
+  const edges = outline.flatMap((from, k): PitRimEdge[] => {
+    const to = outline[(k + 1) % outline.length] ?? from;
+    const length = Math.hypot(to.x - from.x, to.y - from.y);
+    if (length === 0) {
+      return [];
+    }
+    const sign = Math.sign(winding);
+    return [
+      {
+        from,
+        to,
+        out: { x: (sign * (to.y - from.y)) / length, y: (sign * (from.x - to.x)) / length },
+      },
+    ];
+  });
+  if (pit.footprint.kind === "polygon") {
+    return edges;
+  }
+  const box = boxOf(pit.footprint);
+  // Where each tunnel leaves the pit, as pitDrawing finds its mouths and passages.
+  const cuts = structure.tunnels.map(({ footprint }) => {
+    const tunnel = boxOf(footprint);
+    const across: [number, number] = [
+      Math.max(box.top, tunnel.top),
+      Math.min(box.bottom, tunnel.bottom),
+    ];
+    const along: [number, number] = [
+      Math.max(box.left, tunnel.left),
+      Math.min(box.right, tunnel.right),
+    ];
+    return {
+      east:
+        across[1] > across[0] && tunnel.left <= box.right && tunnel.right > box.right
+          ? [across]
+          : [],
+      west:
+        across[1] > across[0] && tunnel.right >= box.left && tunnel.left < box.left ? [across] : [],
+      north: along[1] > along[0] && tunnel.bottom >= box.top && tunnel.top < box.top ? [along] : [],
+    };
+  });
+  return edges.flatMap((edge): PitRimEdge[] => {
+    const side =
+      edge.out.x > 0 ? "east" : edge.out.x < 0 ? "west" : edge.out.y < 0 ? "north" : undefined;
+    if (side === undefined) {
+      return [edge];
+    }
+    const vertical = side !== "north";
+    const [a, b] = vertical ? [edge.from.y, edge.to.y] : [edge.from.x, edge.to.x];
+    const at = (value: number): Vec2 =>
+      vertical ? { x: edge.from.x, y: value } : { x: value, y: edge.from.y };
+    const spans = spanWithout(
+      Math.min(a, b),
+      Math.max(a, b),
+      cuts.flatMap((cut) => cut[side]),
+    );
+    return spans.map(([low, high]) =>
+      a <= b
+        ? { from: at(low), to: at(high), out: edge.out }
+        : { from: at(high), to: at(low), out: edge.out },
+    );
+  });
+}
 /** Where `a` and `b` overlap; empty (right <= left or bottom <= top) if they do not. */
 function boxAnd(a: Box, b: Box): Box {
   return {

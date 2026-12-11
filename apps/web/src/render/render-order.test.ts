@@ -229,6 +229,15 @@ describe("the elevation offset (ADR-0051)", () => {
     );
   });
 
+  it("draws a pit's rim under env2 over the ground and its lip's edge, under whoever stands there (#5137)", () => {
+    const rim = renderOrder({ kind: "pit-rim", deckLayer: 1 });
+    expect(rim).toBeGreaterThan(renderOrder({ kind: "deck", deckLayer: 1 }));
+    expect(rim).toBeGreaterThan(renderOrder({ kind: "lip-grain", deckLayer: 1, part: "lines" }));
+    expect(rim).toBeLessThan(renderOrder({ kind: "character", band: 1, part: "body" }));
+    // The pit and the stair down into it stay under the tunnel's mouth.
+    expect(renderOrder({ kind: "pit" })).toBeLessThan(renderOrder({ kind: "pit-mouth" }));
+  });
+
   it("draws the ground's grain over the floor, its edge over the grain, both under the pits and the paving (#3484)", () => {
     const order: readonly RenderItem[] = [
       { kind: "ground-grain", part: "stencil" },
