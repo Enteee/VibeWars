@@ -35,6 +35,8 @@ export interface SheetLook {
   readonly secondary: ProfessionId | undefined;
   readonly physique: FigureBody;
   readonly cape: boolean;
+  /** Whether that cape wears a guild emblem and a trim emblem frame (#5121). */
+  readonly emblem: boolean;
   /** What it holds instead of its starter build's weapon and off-hand (#4919). */
   readonly weaponId: WeaponId | undefined;
   readonly offhandId: OffhandId | undefined;
@@ -42,8 +44,9 @@ export interface SheetLook {
 
 /**
  * The look `id` names: `<primary>[/<secondary>]`, then any of
- * `+<height>`, `+<build>`, `+cape`, and a weapon id with an off-hand if
- * any (#4919), e.g. `warrior/monk+tall+heavy+cape`, `dervish+sword+shield`.
+ * `+<height>`, `+<build>`, `+cape`, `+emblem` (a guild emblem and a trim
+ * frame on that cape, #5121), and a weapon id with an off-hand if any
+ * (#4919), e.g. `warrior/monk+tall+heavy+cape`, `dervish+sword+shield`.
  * Unnamed, the body is average, wears no cape and holds its starter
  * build's weapon. Throws on anything else.
  */
@@ -62,13 +65,24 @@ export function parseLookId(id: string): SheetLook {
   const height = HEIGHTS.find((each) => tags.includes(each));
   const build = BUILDS.find((each) => tags.includes(each));
   const cape = tags.includes("cape");
+  const emblem = tags.includes("emblem");
   const weaponId = tags.find(isWeaponId);
   const offhandId = tags.find(isOffhandId);
-  const known = [height, build, cape ? "cape" : undefined, weaponId, offhandId].filter(
-    (tag) => tag !== undefined,
-  );
+  const known = [
+    height,
+    build,
+    cape ? "cape" : undefined,
+    emblem ? "emblem" : undefined,
+    weaponId,
+    offhandId,
+  ].filter((tag) => tag !== undefined);
   if (known.length < tags.length || (height !== undefined && height === build)) {
-    throw new Error(`look ${id}: tags are a height, a build, cape, a weapon and an off-hand`);
+    throw new Error(
+      `look ${id}: tags are a height, a build, cape, emblem, a weapon and an off-hand`,
+    );
+  }
+  if (emblem && !cape) {
+    throw new Error(`look ${id}: an emblem is worn on a cape`);
   }
   if (offhandId !== undefined && weaponId === undefined) {
     throw new Error(`look ${id}: an off-hand is held with a weapon`);
@@ -79,6 +93,7 @@ export function parseLookId(id: string): SheetLook {
     secondary,
     physique: { height: height ?? "average", build: build ?? "average" },
     cape,
+    emblem,
     weaponId,
     offhandId,
   };
