@@ -34,6 +34,7 @@ import {
   robeRim,
   sideWornCape,
   SLEEVE,
+  sleeveLining,
   wideSleeveArm,
   wornCape,
   type CapeCut,
@@ -79,8 +80,9 @@ import { widthAt, type Revolve } from "../revolve.js";
  * lightest body on the roster but not white, so it does not wash out on
  * snow or under a light; `accent` is the beads' tassel and the gold
  * collars on the wand and focus, which a secondary profession's accent
- * replaces (#4919). `team` comes from the side: the sash and the hem's
- * band, so the team reads from behind, where the sash does not show.
+ * replaces (#4919). `team` is the sash, the hem's band, the bodice's
+ * front facing and the sleeves' linings: the team reads from the front,
+ * and from behind, where the sash does not show.
  */
 export const MONK_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
   cloth: "#e4ddc9",
@@ -256,8 +258,14 @@ function bodice(): GeometryShape[] {
   return [
     shape("body", body, cloth("cloth"), 0, "cylinder"),
     shape("throat", throat, { material: "skin", tone: "skin" }, 1, "flat"),
-    // The crossed-over front: the right panel's edge over the left.
-    shape("wrap", chestSliver(-0.16, 1.68, 0.14, waistY + 0.04, 0.05, -0.02), fold(0.3), 2, "flat"),
+    // The crossed-over front: the right panel's edge over the left, its lining turned out as a facing.
+    shape(
+      "wrap",
+      chestSliver(-0.16, 1.68, 0.14, waistY + 0.04, 0.07, -0.02),
+      cloth("team"),
+      2,
+      "flat",
+    ),
     shape(
       "wrap-ridge",
       chestSliver(-0.13, 1.66, 0.16, waistY + 0.06, 0.03, -0.02),
@@ -558,7 +566,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "arm-r",
     slot: "arms",
-    geometry: { h000: wideSleeveArm(TABLE) },
+    geometry: { h000: [...wideSleeveArm(TABLE), ...sleeveLining(TABLE)] },
     revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",
@@ -569,7 +577,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     // The same arm across the body's axis: on the left shoulder.
     id: "arm-l",
     slot: "arms",
-    geometry: { h000: wideSleeveArm(TABLE) },
+    geometry: { h000: [...wideSleeveArm(TABLE), ...sleeveLining(TABLE)] },
     revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",
