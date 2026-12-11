@@ -179,6 +179,28 @@ describe("the material library (#4927)", () => {
     expect(rule?.edge).toBe("broken-slab");
     expect(rule?.width).toBeLessThan(transitionRule("meadow", "hall-flagstone")?.width ?? 0);
   });
+
+  it("lights Elonian Plateau's sand no harder than Jungle Ruins' ground, and its mesa tops no harder than the hall deck (#5093)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    expect(lightSpread(MATERIALS["desert-sand"])).toBeLessThanOrEqual(jungle);
+    expect(lightSpread(MATERIALS["sandstone-deck"])).toBeLessThanOrEqual(
+      lightSpread(MATERIALS["hall-deck-stone"]),
+    );
+    expect(relativeLuminance(MATERIALS["sandstone-deck"].base)).toBeLessThanOrEqual(
+      relativeLuminance(MATERIALS["hall-deck-stone"].base),
+    );
+  });
+
+  it("drifts the sand against the mesas' feet and stones the seep's shore (#5093)", () => {
+    const foot = transitionRule("desert-sand", "deck-foot");
+    expect(foot?.edge).toBe("drift");
+    expect(foot?.of).toBe("desert-sand");
+    const shore = transitionRule("desert-sand", "shore");
+    expect(shore?.edge).toBe("rocky");
+    expect(shore?.decor?.some(({ kind }) => kind === "reeds")).toBe(true);
+  });
 });
 
 describe("biomes as combinations (#4927)", () => {

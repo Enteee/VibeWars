@@ -536,7 +536,14 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...WALL_WEAR, warm: 0.2 },
     detailScale: 0.9,
   }),
-  "sandstone-deck": stone(BIOME_TONES.desert.stone, {
+  /**
+   * The mesa tops: the biome's pale stone pulled a third toward its rock
+   * (#5093, as #5074 did for the hall deck): straight, it is the lightest
+   * material in the library and glares under Elonian Plateau's sun; its
+   * lit edges rise no more than the hall deck's.
+   */
+  "sandstone-deck": stone(mixTone(BIOME_TONES.desert.stone, BIOME_TONES.desert.rock, 0.35), {
+    highlight: lighter(mixTone(BIOME_TONES.desert.stone, BIOME_TONES.desert.rock, 0.35), 0.3),
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, warm: 0.2 },
     detailScale: 1.5,
@@ -668,8 +675,15 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     highlight: lighter(BIOME_TONES.hall.earth, 0.04),
   }),
   /** Wind-rippled sand: patches, not trodden marks; cracked where it dried. */
+  /**
+   * The fight floor of the desert: its patches and its lit grain rise
+   * barely over the base (#5093), so under the 50 degree sun it lights no
+   * harder than Jungle Ruins' floor and team colour stays the contrast.
+   */
   "desert-sand": dirt(BIOME_TONES.desert.ground, {
     pattern: "patches",
+    secondary: patched(BIOME_TONES.desert.ground, 0.03),
+    highlight: lighter(BIOME_TONES.desert.ground, 0.04),
     roughness: 0.05,
     wear: { cracks: 0.35, chips: 0, moss: 0, warm: 0.1, specks: 0.6 },
     detailScale: 1.2,
