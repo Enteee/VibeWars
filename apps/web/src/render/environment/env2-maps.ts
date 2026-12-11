@@ -13,6 +13,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "canthan-terraces",
   "sunken-bastion",
   "barrow-field",
+  "shiverpeak-pass",
   "blackwater-ford",
 ]);
 

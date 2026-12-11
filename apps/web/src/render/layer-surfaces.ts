@@ -1049,9 +1049,17 @@ export function tunnelCover(
   structure: MapStructure,
   tunnel: MapStructure["tunnels"][number],
 ): readonly (readonly Vec2[])[] {
-  return boxWithout(tunnelCoverBox(structure, tunnel), openingBoxes(structure, tunnel)).map(
-    (piece) => boxOutline(piece.left, piece.top, piece.right, piece.bottom),
+  return tunnelCoverPieces(structure, tunnel).map((piece) =>
+    boxOutline(piece.left, piece.top, piece.right, piece.bottom),
   );
+}
+
+/** `tunnelCover`'s pieces as boxes. */
+export function tunnelCoverPieces(
+  structure: MapStructure,
+  tunnel: MapStructure["tunnels"][number],
+): readonly Box[] {
+  return boxWithout(tunnelCoverBox(structure, tunnel), openingBoxes(structure, tunnel));
 }
 
 /**
