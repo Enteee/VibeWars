@@ -133,8 +133,10 @@ roofs, so bridge and roof read as two things.
 
 ## The pavings and the square
 
-Three pavings, as on Moss Vale: the streets in `cobbles`, the square in
-`flagstones`, the south track in `dirt`. The cobbles are small mossy
+Four pavings: the high street and the square in `flagstones`, the north
+lane in `cobbles`, the south track in `dirt`. The high street was cobbles
+until a town's worth of setts overran env2's load-frame ceiling (#5146);
+the lane keeps them. The cobbles are small mossy
 setts in courses with a lit kerb line where they meet the meadow
 (`cobbles-edge-compare-close`); the square is large dark slabs that
 break into the meadow and the track along a ragged strip
