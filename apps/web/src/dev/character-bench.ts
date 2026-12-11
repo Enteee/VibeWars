@@ -27,10 +27,10 @@ export interface PipelineResult {
   /** Distinct looks in the roster, and how many the bake produced a frame for. */
   readonly looks: number;
   readonly baked: number;
-  readonly textures: number;
-  /** Per texture, `[width, height]`. */
+  /** The atlas pages (#5142): how many, and each one's `[width, height]`. */
+  readonly pages: number;
   readonly dimensions: readonly (readonly [number, number])[];
-  /** RGBA bytes over every texture. */
+  /** RGBA bytes over every page. */
   readonly textureBytes: number;
   /**
    * One look baked alone into a fresh atlas, ms on the main thread, in
@@ -102,20 +102,24 @@ export function rosterLooks(): readonly BodyStackLook[] {
 
 interface Counting {
   readonly create: SurfaceFactory<AtlasContext>;
-  readonly sizes: [number, number][];
+  /** The surfaces made and not destroyed: the atlas's pages (#5142), by key. */
+  readonly pages: Map<string, readonly [number, number]>;
   /** Frames added to every surface made. */
   readonly frames: () => number;
 }
 
 /** A surface factory over plain canvases, counting what it makes. */
 function canvases(): Counting {
-  const sizes: [number, number][] = [];
+  const pages = new Map<string, readonly [number, number]>();
+  let made = 0;
   let frames = 0;
   return {
-    sizes,
+    pages,
     frames: () => frames,
     create: (width, height) => {
-      sizes.push([width, height]);
+      made += 1;
+      const key = `bench-${String(made)}`;
+      pages.set(key, [width, height]);
       const canvas = document.createElement("canvas");
       canvas.width = width;
       canvas.height = height;
@@ -125,13 +129,16 @@ function canvases(): Counting {
       }
       const bake: AtlasContext = context;
       return {
+        key,
         context: bake,
         addFrame: () => {
           frames += 1;
         },
         refresh: () => undefined,
         refreshRect: () => undefined,
-        destroy: () => undefined,
+        destroy: () => {
+          pages.delete(key);
+        },
       };
     },
   };
@@ -204,9 +211,12 @@ async function stackAtlas(
     pipeline,
     looks: keys.size,
     baked: looks.filter((look) => atlas.frame(look, 0, "stand") !== undefined).length,
-    textures: surfaces.sizes.length,
-    dimensions: surfaces.sizes,
-    textureBytes: surfaces.sizes.reduce((sum, [width, height]) => sum + width * height * 4, 0),
+    pages: surfaces.pages.size,
+    dimensions: [...surfaces.pages.values()],
+    textureBytes: [...surfaces.pages.values()].reduce(
+      (sum, [width, height]) => sum + width * height * 4,
+      0,
+    ),
     perLookMs,
     perLookMs2: median(perLookMs.filter((_, index) => drawnBy2[index] === true)),
     perLookMsLegacy: median(perLookMs.filter((_, index) => drawnBy2[index] === false)),
