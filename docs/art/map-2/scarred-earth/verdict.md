@@ -175,7 +175,7 @@ To be checked in a full match on the map, once more with
 - [ ] the 24 lights warm the crust and the hulks without blowing out the great deck; the low sun keeps the hulks' long shadows
 - [ ] characters over the map at every elevation
 - [ ] reduced motion: nothing moves beyond env2's budgeted atmosphere
-- [ ] `ENV2_CEILINGS` pass for this map in CI
+- [x] `ENV2_CEILINGS` pass for this map in CI (shard 9 at 6089f9a, run 48795383027)
 
 ## Known gaps
 
