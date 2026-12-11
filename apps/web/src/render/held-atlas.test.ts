@@ -15,6 +15,7 @@ import type { AtlasSurface, BakeContext } from "./stack-atlas.js";
 import { STACK_HEADINGS } from "./sprite-stack.js";
 
 class FakeSurface implements AtlasSurface {
+  public readonly key = "held";
   public readonly frames = new Map<string, readonly [number, number, number, number]>();
   public fills = 0;
   public uploads = 0;

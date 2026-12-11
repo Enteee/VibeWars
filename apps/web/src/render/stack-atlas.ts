@@ -144,6 +144,13 @@ export function stackFrameSize(physique: FigureBody): {
 const FRAMES_PER_LOOK = STACK_BAKED_HEADINGS.length * STACK_POSES.length;
 const ATLAS_WIDTH = STACK_FRAME_WIDTH * FRAMES_PER_LOOK;
 
+/**
+ * The longest side of an atlas page, pixels (#5142): what a GPU whose
+ * `MAX_TEXTURE_SIZE` is 4096 can upload. A row that would take a page
+ * past it goes on a new page.
+ */
+export const ATLAS_MAX_SIDE = 4096;
+
 /** The 2D canvas calls a bake needs. */
 export type BakeContext = Pick<
   CanvasRenderingContext2D,
@@ -167,6 +174,8 @@ export type BakeContext = Pick<
 
 /** Where an atlas lives: a canvas texture, in a match Phaser's. */
 export interface AtlasSurface<Context extends BakeContext = BakeContext> {
+  /** The texture it is, which a frame on it draws from (#5142). */
+  readonly key: string;
   readonly context: Context;
   /** Name the region of the canvas a frame is. */
   addFrame(name: string, x: number, y: number, width: number, height: number): void;
@@ -219,6 +228,8 @@ export function stackLookKey(look: StackLook): string {
  * figure was baked at, world units: a body of another radius scales it.
  */
 export interface StackFrame {
+  /** The texture of the atlas page the frame is on (#5142). */
+  readonly texture: string;
   readonly name: string;
   readonly flipped: boolean;
   readonly width: number;
@@ -430,10 +441,9 @@ export function stackRise(r: number): number {
   return STACK_HEIGHT * r;
 }
 
-/** Where a row's first frame sits on the atlas, pixels. */
-interface RowPlace {
-  readonly x: number;
-  readonly y: number;
+/** Where a row's first frame sits: the atlas page it is on (#5142), and where on it, pixels. */
+interface RowPlace extends Point {
+  readonly page: number;
 }
 
 /**
@@ -463,9 +473,10 @@ export interface StackRow {
 }
 
 /** `row`'s frame `name`, with its weapon's far end where the row has one (#4920). */
-function framed(row: StackRow, name: string, flipped: boolean): StackFrame {
+function framed(row: StackRow, texture: string, name: string, flipped: boolean): StackFrame {
   const tip = row.anchors?.get(name);
   return {
+    texture,
     name,
     flipped,
     width: row.width,
@@ -485,8 +496,8 @@ function rowSpan(row: StackRow): { readonly width: number; readonly height: numb
   };
 }
 
-/** Where `row`'s frame `i` sits on the atlas, its row at `place`. */
-function frameAt(row: StackRow, place: RowPlace, i: number): RowPlace {
+/** Where `row`'s frame `i` sits on its page, its row at `place`. */
+function frameAt(row: StackRow, place: Point, i: number): Point {
   return {
     x: place.x + (i % row.perLine) * row.width,
     y: place.y + Math.floor(i / row.perLine) * row.height,
@@ -651,7 +662,7 @@ function creatureRow(key: string, look: CreatureLook): StackRow | undefined {
  * summon's late row bakes into its own place and moves nothing.
  */
 interface CreatureShelves {
-  readonly at: ReadonlyMap<string, RowPlace>;
+  readonly at: ReadonlyMap<string, Point>;
   readonly width: number;
   readonly height: number;
 }
@@ -692,7 +703,7 @@ function creatureShelves(): CreatureShelves {
     );
     const span = (row: StackRow): number => row.width * row.frames.length;
     const width = Math.max(ATLAS_WIDTH, ...rows.map(span));
-    const at = new Map<string, RowPlace>();
+    const at = new Map<string, Point>();
     let x = 0;
     let y = 0;
     let shelf = 0;
@@ -902,7 +913,7 @@ export interface PaintedRow<Image> extends Omit<StackRow, "frames"> {
 }
 
 /** Where a row's frames are laid out from on its own image. */
-const ROW_ORIGIN: RowPlace = { x: 0, y: 0 };
+const ROW_ORIGIN: Point = { x: 0, y: 0 };
 
 /**
  * `look`'s rows, drawn by its definition out of `definitions` (#5071):
@@ -990,6 +1001,16 @@ interface Drawn {
   bottom: number;
 }
 
+/**
+ * One page of the atlas (#5142): a surface at most `ATLAS_MAX_SIDE` a
+ * side, and how tall and wide it was made.
+ */
+interface AtlasPage {
+  surface: AtlasSurface<AtlasContext>;
+  capacity: number;
+  width: number;
+}
+
 /** `drawn` grown to cover the `width` × `height` rectangle at `x`, `y`. */
 function cover(
   drawn: Drawn | undefined,
@@ -1017,8 +1038,12 @@ export class StackAtlas {
   private readonly rows: StackRow[] = [];
   private readonly baked = new Map<string, StackRow>();
   private readonly pending = new Set<string>();
-  /** Where each row's first frame sits, and how far down the body rows reach. */
+  /**
+   * Where each row's first frame sits, the page body rows are going on
+   * (#5142), and how far down it they reach.
+   */
   private readonly places = new Map<string, RowPlace>();
+  private page = 0;
   private bodiesBottom = 0;
   /** The line lying rows are being put side by side on (#4286), and how far along it they reach. */
   private lyingLine: { x: number; readonly y: number; readonly height: number } | undefined;
@@ -1040,10 +1065,8 @@ export class StackAtlas {
   private busy = 0;
   /** Bumped by `destroy`, so a step queued before it draws nothing. */
   private generation = 0;
-  private surface: AtlasSurface<AtlasContext> | undefined;
-  /** The surface's height, pixels, and how many of the rows are on it. */
-  private capacity = 0;
-  private width = 0;
+  /** The atlas's pages (#5142), and how many of the rows are on them. */
+  private readonly pages: AtlasPage[] = [];
   private filled = 0;
   private bakes = 0;
 
@@ -1319,7 +1342,8 @@ export class StackAtlas {
     const key = stackLookKey(look);
     const row = this.baked.get(key);
     if (row !== undefined) {
-      const at = (name: string, flipped: boolean): StackFrame => framed(row, name, flipped);
+      const at = (name: string, flipped: boolean): StackFrame =>
+        framed(row, this.textureOf(row), name, flipped);
       if (look.kind === "creature") {
         const stack = creatureStack(look.look);
         return stack === undefined
@@ -1353,7 +1377,12 @@ export class StackAtlas {
       return undefined;
     }
     const baked = bakedAttack(bucket, pose);
-    return framed(row, stackFrameName(key, baked.bucket, baked.pose), baked.flipped);
+    return framed(
+      row,
+      this.textureOf(row),
+      stackFrameName(key, baked.bucket, baked.pose),
+      baked.flipped,
+    );
   }
 
   /**
@@ -1372,6 +1401,7 @@ export class StackAtlas {
     }
     const baked = bakedFrame(bucket, "stand");
     return {
+      texture: this.textureOf(row),
       name: stackFrameName(key, baked.bucket, "lying"),
       flipped: baked.flipped,
       width: row.width,
@@ -1403,6 +1433,7 @@ export class StackAtlas {
     const name = stackFrameName(capeKey(key), baked.bucket, baked.state);
     const anchor = row.anchors?.get(name) ?? { x: 0, y: 0 };
     return {
+      texture: this.textureOf(row),
       name,
       flipped: baked.flipped,
       width: row.width,
@@ -1448,12 +1479,15 @@ export class StackAtlas {
 
   /** Drop the atlas: the match is over, or the menu fight stopped mid-steps. */
   public destroy(): void {
-    this.surface?.destroy();
-    this.surface = undefined;
+    for (const page of this.pages) {
+      page.surface.destroy();
+    }
+    this.pages.length = 0;
     this.rows.length = 0;
     this.baked.clear();
     this.pending.clear();
     this.places.clear();
+    this.page = 0;
     this.bodiesBottom = 0;
     this.lyingLine = undefined;
     this.steps.clear();
@@ -1467,27 +1501,44 @@ export class StackAtlas {
     }
     this.painting.clear();
     this.failed.clear();
-    this.capacity = 0;
-    this.width = 0;
     this.filled = 0;
+  }
+
+  /** The texture of the page `row` is on (#5142): a baked row's page has its surface. */
+  private textureOf(row: StackRow): string {
+    const place = this.places.get(row.key);
+    return place === undefined ? "" : (this.pages[place.page]?.surface.key ?? "");
+  }
+
+  /** The surface of the page `row` is on, if that page is made yet. */
+  private surfaceOf(row: StackRow): AtlasSurface<AtlasContext> | undefined {
+    const place = this.places.get(row.key);
+    return place === undefined ? undefined : this.pages[place.page]?.surface;
   }
 
   /**
    * Append `row`, at its place: every creature row has its place kept on
-   * the shelves at the top (#4172), which a body row never takes, so a
-   * summon's late row bakes alone, never every body's again mid-fight.
-   * Body rows stack down the canvas under them, lying rows side by side
-   * on lines of their own (#4286), as wide as an average body's row.
+   * the shelves at the top of the first page (#4172), which a body row
+   * never takes, so a summon's late row bakes alone, never every body's
+   * again mid-fight. Body rows stack down a page under them, lying rows
+   * side by side on lines of their own (#4286), as wide as an average
+   * body's row. A row that would take its page past `ATLAS_MAX_SIDE`
+   * starts the next page (#5142), whole: a row never splits.
    */
   private add(row: StackRow): void {
     const shelves = creatureShelves();
     this.rows.push(row);
     const shelf = shelves.at.get(row.key);
     if (shelf !== undefined) {
-      this.places.set(row.key, shelf);
+      this.places.set(row.key, { page: 0, ...shelf });
       return;
     }
     const span = rowSpan(row);
+    if (span.width > ATLAS_MAX_SIDE || span.height > ATLAS_MAX_SIDE) {
+      throw new Error(
+        `[stack-atlas] ${row.key}'s row is ${String(span.width)} × ${String(span.height)} px, more than a page's ${String(ATLAS_MAX_SIDE)} a side`,
+      );
+    }
     const line = this.lyingLine;
     if (
       row.lying &&
@@ -1495,54 +1546,80 @@ export class StackAtlas {
       line.x + span.width <= ATLAS_WIDTH &&
       span.height <= line.height
     ) {
-      this.places.set(row.key, { x: line.x, y: line.y });
+      this.places.set(row.key, { page: this.page, x: line.x, y: line.y });
       line.x += span.width;
       return;
     }
-    const y = shelves.height + this.bodiesBottom;
+    const top = (): number => (this.page === 0 ? shelves.height : 0) + this.bodiesBottom;
+    if (top() + span.height > ATLAS_MAX_SIDE) {
+      this.page += 1;
+      this.bodiesBottom = 0;
+      this.lyingLine = undefined;
+    }
+    const y = top();
     if (row.lying) {
       this.lyingLine = { x: span.width, y, height: span.height };
     }
-    this.places.set(row.key, { x: 0, y });
+    this.places.set(row.key, { page: this.page, x: 0, y });
     this.bodiesBottom += span.height;
   }
 
   /**
    * Make room for every row, the ones mid-steps too, without drawing
-   * those: a new surface when they no longer fit, a heavy body's wider
-   * row too (#4176), or `fresh`. Returns the index of the first row the
-   * surface lacks: 0 on a new one.
+   * those: a page gets a new surface when its rows no longer fit it, a
+   * heavy body's wider row too (#4176), or `fresh`. A page grows by
+   * doubling, never past `ATLAS_MAX_SIDE` (#5142). Returns the pages made
+   * anew, which lack every row; the others lack only the rows from
+   * `filled` on.
    */
-  private room(fresh: boolean): number {
+  private room(fresh: boolean): ReadonlySet<number> {
     const shelves = creatureShelves();
-    const height = shelves.height + this.bodiesBottom;
-    const across = Math.max(shelves.width, ...this.rows.map((row) => rowSpan(row).width));
-    if (this.surface === undefined || fresh || height > this.capacity || across > this.width) {
-      this.surface?.destroy();
-      this.capacity = Math.max(height, this.capacity * 2);
-      this.width = across;
-      this.surface = this.create(across, this.capacity);
-      return 0;
+    const extents = Array.from({ length: this.page + 1 }, (_, page) =>
+      page === 0 ? { height: shelves.height, across: shelves.width } : { height: 0, across: 0 },
+    );
+    for (const row of this.rows) {
+      const place = this.places.get(row.key);
+      const extent = place === undefined ? undefined : extents[place.page];
+      if (place !== undefined && extent !== undefined) {
+        const span = rowSpan(row);
+        extent.height = Math.max(extent.height, place.y + span.height);
+        extent.across = Math.max(extent.across, place.x + span.width);
+      }
     }
-    return this.filled;
+    const made = new Set<number>();
+    extents.forEach(({ height, across }, index) => {
+      const page = this.pages[index];
+      if (page !== undefined && !fresh && height <= page.capacity && across <= page.width) {
+        return;
+      }
+      page?.surface.destroy();
+      const capacity = Math.min(ATLAS_MAX_SIDE, Math.max(height, (page?.capacity ?? 0) * 2));
+      this.pages[index] = { surface: this.create(across, capacity), capacity, width: across };
+      made.add(index);
+    });
+    return made;
   }
 
   /**
-   * Room for rows `bakeInSteps` just added. A new surface draws again,
-   * at once, every row already baked, and the steps start over every row
-   * still being drawn.
+   * Room for rows `bakeInSteps` just added. A page made anew draws again,
+   * at once, every row on it already baked, and the steps start over
+   * every row on it still being drawn.
    */
   private lay(): void {
-    const from = this.room(false);
-    const surface = this.surface;
-    if (from === 0 && surface !== undefined) {
-      const finished = this.rows.filter((row) => this.baked.has(row.key));
-      for (const row of finished) {
-        this.draw(surface, row, 0, row.frames.length);
-        this.addFrames(surface, row);
+    for (const index of this.room(false)) {
+      const surface = this.pages[index]?.surface;
+      if (surface === undefined) {
+        continue;
+      }
+      const on = (row: StackRow): boolean => this.places.get(row.key)?.page === index;
+      for (const row of this.rows.filter((row) => on(row) && this.baked.has(row.key))) {
+        this.draw(row, 0, row.frames.length);
+        this.addFrames(row);
       }
       for (const step of this.steps.values()) {
-        step.next = 0;
+        if (on(step.row)) {
+          step.next = 0;
+        }
       }
       surface.refresh();
     }
@@ -1550,30 +1627,35 @@ export class StackAtlas {
   }
 
   /**
-   * Bake the rows not on the surface yet, or all of them on a new one when
-   * they no longer fit, or `fresh`: one canvas, one upload. A row being
-   * drawn in steps that this draws is finished, and its steps end. A new
-   * surface uploads whole; rows added to one upload only the rectangle
-   * they cover (#4271), not the whole 17.8 MB again: a look's lying row
-   * put beside others higher up (#4286) is a rectangle of its own.
+   * Bake the rows not on the pages yet, and every row of a page made anew
+   * when they no longer fit it, or of all of them when `fresh`: one
+   * upload a page. A row being drawn in steps that this draws is
+   * finished, and its steps end. A page made anew uploads whole; rows
+   * added to one upload only the rectangle they cover (#4271), not the
+   * whole page again: a look's lying row put beside others higher up
+   * (#4286) is a rectangle of its own. A page this draws nothing on
+   * uploads nothing (#5142).
    */
   private build(fresh = false): void {
-    const from = this.room(fresh);
-    const surface = this.surface;
-    if (surface === undefined) {
-      return;
-    }
-    const drawn: Drawn[] = [];
-    this.rows.slice(from).forEach((row) => {
-      if (from > 0 && this.steps.has(row.key)) {
+    const made = this.room(fresh);
+    const drawn = new Map<number, Drawn[]>();
+    this.rows.forEach((row, i) => {
+      const page = this.places.get(row.key)?.page;
+      if (page === undefined) {
         return;
       }
-      const last = drawn.at(-1);
-      const covered = this.draw(surface, row, 0, row.frames.length);
+      const anew = made.has(page);
+      if (!anew && (i < this.filled || this.steps.has(row.key))) {
+        return;
+      }
+      const rects = drawn.get(page) ?? [];
+      drawn.set(page, rects);
+      const last = rects.at(-1);
+      const covered = this.draw(row, 0, row.frames.length);
       if (covered !== undefined) {
         // Rows that meet upload as one rectangle; one apart, as its own.
         if (last !== undefined && covered.top <= last.bottom && covered.bottom >= last.top) {
-          drawn[drawn.length - 1] = cover(
+          rects[rects.length - 1] = cover(
             last,
             covered.left,
             covered.top,
@@ -1581,30 +1663,28 @@ export class StackAtlas {
             covered.bottom - covered.top,
           );
         } else {
-          drawn.push(covered);
+          rects.push(covered);
         }
       }
-      this.finish(surface, row);
+      this.finish(row);
     });
     this.filled = this.rows.length;
-    if (from === 0 || drawn.length === 0) {
-      surface.refresh();
-      return;
-    }
-    for (const rect of drawn) {
-      surface.refreshRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
-    }
+    this.pages.forEach(({ surface }, page) => {
+      if (made.has(page)) {
+        surface.refresh();
+        return;
+      }
+      for (const rect of drawn.get(page) ?? []) {
+        surface.refreshRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top);
+      }
+    });
   }
 
-  /** Draw `row`'s frames `from` up to `to` at its place, and what that covers. */
-  private draw(
-    surface: AtlasSurface<AtlasContext>,
-    row: StackRow,
-    from: number,
-    to: number,
-  ): Drawn | undefined {
+  /** Draw `row`'s frames `from` up to `to` at its place on its page, and what that covers. */
+  private draw(row: StackRow, from: number, to: number): Drawn | undefined {
     const place = this.places.get(row.key);
-    if (place === undefined || from >= to) {
+    const surface = this.surfaceOf(row);
+    if (place === undefined || surface === undefined || from >= to) {
       return undefined;
     }
     let covered: Drawn | undefined;
@@ -1619,9 +1699,10 @@ export class StackAtlas {
     return covered;
   }
 
-  private addFrames(surface: AtlasSurface<AtlasContext>, row: StackRow): void {
+  private addFrames(row: StackRow): void {
     const place = this.places.get(row.key);
-    if (place === undefined) {
+    const surface = this.surfaceOf(row);
+    if (place === undefined || surface === undefined) {
       return;
     }
     row.frames.forEach((frame, i) => {
@@ -1631,8 +1712,8 @@ export class StackAtlas {
   }
 
   /** `row` is drawn whole: it shows from now, and any steps of it end. */
-  private finish(surface: AtlasSurface<AtlasContext>, row: StackRow): void {
-    this.addFrames(surface, row);
+  private finish(row: StackRow): void {
+    this.addFrames(row);
     this.baked.set(row.key, row);
     this.pending.delete(row.key);
     if (this.steps.delete(row.key) && this.steps.size === 0) {
@@ -1642,24 +1723,24 @@ export class StackAtlas {
 
   /** Draw what is left of `step`'s row at once, as `bake` of a look mid-steps does. */
   private finishStep(step: RowStep): void {
-    const surface = this.surface;
-    if (surface === undefined) {
+    if (this.surfaceOf(step.row) === undefined) {
       return;
     }
-    this.draw(surface, step.row, step.next, step.row.frames.length);
-    this.finishUploaded(surface, step.row);
+    this.draw(step.row, step.next, step.row.frames.length);
+    this.finishUploaded(step.row);
   }
 
   /**
    * A row drawn in steps is drawn whole: it shows from now, and its
-   * rectangle uploads. Once a row, not once a task: every upload
-   * regenerates the whole atlas's mipmaps, and a row shows only once
-   * whole anyway.
+   * rectangle of its page uploads. Once a row, not once a task: every
+   * upload regenerates the whole page's mipmaps, and a row shows only
+   * once whole anyway.
    */
-  private finishUploaded(surface: AtlasSurface<AtlasContext>, row: StackRow): void {
+  private finishUploaded(row: StackRow): void {
     const place = this.places.get(row.key);
-    this.finish(surface, row);
-    if (place !== undefined) {
+    const surface = this.surfaceOf(row);
+    this.finish(row);
+    if (place !== undefined && surface !== undefined) {
       const { width, height } = rowSpan(row);
       surface.refreshRect(place.x, place.y, width, height);
     }
@@ -1681,8 +1762,7 @@ export class StackAtlas {
 
   /** One task of `bakeInSteps`: frames until the budget is spent. */
   private step(): void {
-    const surface = this.surface;
-    if (surface === undefined) {
+    if (this.pages.length === 0) {
       return;
     }
     const start = this.now();
@@ -1691,10 +1771,10 @@ export class StackAtlas {
       if (step === undefined) {
         break;
       }
-      this.draw(surface, step.row, step.next, step.next + 1);
+      this.draw(step.row, step.next, step.next + 1);
       step.next += 1;
       if (step.next >= step.row.frames.length) {
-        this.finishUploaded(surface, step.row);
+        this.finishUploaded(step.row);
       }
     } while (this.steps.size > 0 && this.now() - start < STACK_BAKE_STEP_MS);
     this.busy += this.now() - start;
