@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { fileMap } from "../../../net/maps.js";
 import { ENV2_MAPS } from "../env2-maps.js";
-import { SHARED } from "../materials/library.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
 import { compose } from "./compose.js";
 import { interpretMap } from "./map-interpretation.js";
 
@@ -79,5 +79,32 @@ describe("water above the ground (#5091)", () => {
         body.id,
       ).toBe(true);
     }
+  });
+});
+
+describe("water over paving (#5091)", () => {
+  it("paints after the paddy bunds reaching into it, as the legacy renderer does", () => {
+    const map = fileMap("canthan-terraces");
+    if (map === undefined) {
+      throw new Error("no canthan-terraces");
+    }
+    const scene = interpretMap(map);
+    const { planes } = compose(scene);
+    const underlay = planes.find(({ key }) => key === "deck-2")?.underlay ?? [];
+    const bund = scene.floors.find(({ id }) => id === "bund-terrace-west");
+    const paddy = scene.water.find(({ id }) => id === "paddy-terrace-west");
+    if (bund === undefined || paddy === undefined) {
+      throw new Error("no west terrace paddy");
+    }
+    const at = (colour: number, top: number) =>
+      underlay.findIndex(
+        ({ paint, box }) => paint.kind === "fill" && paint.colour === colour && box.top === top,
+      );
+    const topOf = (points: readonly { readonly y: number }[], lift: number) =>
+      Math.min(...points.map(({ y }) => y)) - lift;
+    const paving = at(MATERIALS[bund.material].base, topOf(bund.outline, bund.lift));
+    const water = at(SHARED.shallow, topOf(paddy.outline, paddy.lift));
+    expect(paving).toBeGreaterThanOrEqual(0);
+    expect(water).toBeGreaterThan(paving);
   });
 });
