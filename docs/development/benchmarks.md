@@ -401,7 +401,12 @@ are more than two:
   comes from the work, a runner hiccup does not (#5084).
 
 env2 is measured once its first view is drawn, so the loading frames are
-in the load frame column and not in the p95.
+in the load frame column and not in the p95. The first paint / view
+column gives two times from the map's load: first paint, once no tile in
+view is left without a texture (a stale tile standing in for its rebake
+counts, #5096); first view, once every tile in view is baked at the
+settled scale and level, and the view is sharp (#5114). The run waits for
+first view.
 
 By default (`BENCH_RENDERER=player`) the bench draws each map as players
 do: a map in `ENV2_MAPS` (`apps/web/src/render/environment/env2-maps.ts`)
@@ -475,6 +480,16 @@ scarred-earth on CI (#5125, run 48795383027): still 1.41 (legacy 1.43 /
 walk at bake scale 1.75 (33 tiles, 15 in view), compose 124 ms, first
 view 2.7 s, load frame 19.0 / 20.0 ms. The second volcanic map; env2 is
 within legacy's noise on both cameras.
+
+shiverpeak-pass on CI (#5094, run 48765165514): still 1.13 (legacy 1.53 /
+1.36), follow 1.90 (legacy 2.79 / 3.70), peak 7.78 screens on the follow
+walk at bake scale 1.75 (62 tiles, 31 in view for 5.26 screens), compose
+223 ms, first view 3.0 s, load frame 16.8 / 29.1 ms, texture 27.3 MB at
+peak against legacy's 6.0. The second snow map peaks beside Frozen
+Crossing's 7.26 on the host and under its 10.57 on CI: both are open ice
+that paints most tiles. That run legacy's follow ratios disagreed by a
+third (2.79, 3.70), so env2's 1.90 passed by the lowest-window rule, whose
+limit was 3.21.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under

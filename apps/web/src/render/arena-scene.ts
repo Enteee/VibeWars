@@ -163,6 +163,7 @@ import {
   seenFrom,
   tunnelCover,
   tunnelCoverBox,
+  tunnelCoverPieces,
   boxWithout,
   segmentInBox,
   tunnelFloor,
@@ -6198,12 +6199,30 @@ export class ArenaScene extends Phaser.Scene {
       this.drawGrain(next.structure, palette);
     } else {
       this.dropGrain();
-      this.environment ??= env2.layer(this, {
-        left: 0,
-        top: 0,
-        right: this.arena.width,
-        bottom: this.arena.height,
-      });
+      this.environment ??= env2.layer(
+        this,
+        { left: 0, top: 0, right: this.arena.width, bottom: this.arena.height },
+        [
+          ...next.structure.tunnels.map((tunnel, at) => ({
+            item: { kind: "tunnel-cover", deckLayer: ground } as const,
+            pieces: tunnelCoverPieces(next.structure, tunnel),
+            tunnel: at,
+          })),
+          // A pit's near lip is the ground's too, over its floor's south strip.
+          ...next.structure.pits.flatMap((pit) => {
+            const lip = boxOfPoints(pitDrawing(next.structure, pit).lip ?? []);
+            return lip === undefined
+              ? []
+              : [
+                  {
+                    item: { kind: "deck", deckLayer: ground } as const,
+                    pieces: [lip],
+                    tunnel: undefined,
+                  },
+                ];
+          }),
+        ],
+      );
       this.environment.setTint(
         next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
       );
@@ -6645,6 +6664,7 @@ export class ArenaScene extends Phaser.Scene {
         zones.setAlpha(ground.alpha);
       }
       this.lightingPass?.fadeTunnel(at, ground.alpha);
+      this.environment?.fadeTunnel(at, ground.alpha);
     }
     // A breakable over a tunnel fades whole, as its cover does (#3418).
     for (const [id, { graphics }] of this.breakableDrawings) {
@@ -7426,7 +7446,8 @@ export class ArenaScene extends Phaser.Scene {
       for (const passage of drawing.passages) {
         this.fillFan(pit, passage);
       }
-      if (drawing.lip !== undefined) {
+      // Under env2 its near lip is env2's ground (#5094).
+      if (drawing.lip !== undefined && this.env2 === undefined) {
         this.drawGroundPatch(cover, drawing.lip, palette);
         this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
       }
@@ -7454,7 +7475,8 @@ export class ArenaScene extends Phaser.Scene {
         piece.destroy();
       });
       drawn.grain = [];
-      for (const piece of tunnelCover(structure, tunnel)) {
+      // Under env2 its ground is env2's (#5094): this cover stays, unfilled, for the cut-away's alpha.
+      for (const piece of this.env2 === undefined ? tunnelCover(structure, tunnel) : []) {
         this.drawGroundPatch(drawn.ground, piece, palette);
         for (const grain of this.groundPatchGrain(piece, structure, palette, "tunnel-grain")) {
           drawn.grain.push(grain.setAlpha(drawn.ground.alpha));
