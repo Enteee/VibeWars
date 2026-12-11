@@ -75,7 +75,7 @@ import type { Revolve } from "../revolve.js";
  * `0x3a2a4a`) at a glance; `lining` is the pale lilac in the sleeves'
  * slashes and the collar's inner face; `leather` is the near-black of
  * the shoes and the hair; `bone` is the ivory of the gloves and the
- * mask; `skin` is fair; `magic` is the rose-violet of its light;
+ * mask; `skin` is a light tan, so the ivory mask reads at game zoom; `magic` is the rose-violet of its light;
  * `light` is a warm rim. `accent` is gold on the buttons, the glove
  * cuffs, the wand's collar and the focus's cradle, which a secondary
  * profession's accent replaces (#4919). `team` comes from the side: the
@@ -85,7 +85,7 @@ export const MESMER_TONES: CharacterPalette = {
   cloth: "#5a3a8e",
   lining: "#cdb9dc",
   accent: "#c9a24a",
-  skin: "#d4aa88",
+  skin: "#c89a74",
   steel: "#b8bcc8",
   // The wand's shaft: pale lacquered wood, so it shows against the coat.
   wood: "#c8b08a",
