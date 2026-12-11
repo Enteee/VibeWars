@@ -4,8 +4,10 @@ import { CHARACTER_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
 import {
   EXIT_TOO_NOISY,
   characterVerdict,
+  closestPair,
   env2Verdict,
   exitCode,
+  fitsRetry,
   flatBaseline,
   judgeWithRemeasures,
   mapFailures,
@@ -158,27 +160,54 @@ describe("settled", () => {
 
 describe("shardOf", () => {
   const list = ["a", "b", "c", "d", "e", "f", "g"];
+  const flat = () => 1;
+  // Twenty maps, two of them env2-judged: today's CI list in shape (#5097).
+  const maps = Array.from({ length: 20 }, (_, i) => `map-${String(i).padStart(2, "0")}`);
+  const env2 = new Set(["map-07", "map-08"]);
+  const weightOf = (/** @type {string} */ id) => (env2.has(id) ? 4 : 1);
+  const shards = (/** @type {number} */ n) =>
+    Array.from({ length: n }, (_, i) => shardOf(maps, `${String(i + 1)}/${String(n)}`, weightOf));
 
   it("is the whole list without a spec", () => {
-    expect(shardOf(list, undefined)).toEqual(list);
-    expect(shardOf(list, "")).toEqual(list);
+    expect(shardOf(list, undefined, flat)).toEqual(list);
+    expect(shardOf(list, "", flat)).toEqual(list);
   });
 
-  it("splits round-robin, and the shards together are the whole list", () => {
-    expect(shardOf(list, "1/3")).toEqual(["a", "d", "g"]);
-    expect(shardOf(list, "2/3")).toEqual(["b", "e"]);
-    const all = [1, 2, 3].flatMap((i) => shardOf(list, `${String(i)}/3`));
-    expect([...all].sort()).toEqual(list);
+  it("puts every map in exactly one shard, in list order", () => {
+    const all = shards(13).flat();
+    expect([...all].sort()).toEqual(maps);
+    for (const shard of shards(13)) {
+      expect(shard).toEqual(maps.filter((id) => shard.includes(id)));
+    }
+  });
+
+  it("never puts two env2 maps on one shard while another shard has none", () => {
+    for (const shard of shards(13)) {
+      expect(shard.filter((id) => env2.has(id)).length).toBeLessThanOrEqual(1);
+    }
+    // An env2 map shares its shard with no other map while legacy maps are spread one or two a shard.
+    expect(shards(13).find((shard) => shard.includes("map-07"))).toEqual(["map-07"]);
+  });
+
+  it("keeps shard weights within the heaviest single weight of each other", () => {
+    for (const n of [3, 5, 13]) {
+      const loads = shards(n).map((shard) => shard.reduce((sum, id) => sum + weightOf(id), 0));
+      expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("is the same split each time", () => {
+    expect(shards(13)).toEqual(shards(13));
   });
 
   it("throws on a bad spec, and never reads it as 1/1", () => {
     for (const bad of ["0/3", "4/3", "1", "a/b", "1/0", "1/3/2", "-1/3"]) {
-      expect(() => shardOf(list, bad)).toThrow(/BENCH_SHARD/);
+      expect(() => shardOf(list, bad, flat)).toThrow(/BENCH_SHARD/);
     }
   });
 
   it("throws on a shard with no map", () => {
-    expect(() => shardOf(["a", "b"], "3/3")).toThrow(/no map/);
+    expect(() => shardOf(["a", "b"], "3/3", flat)).toThrow(/no map/);
   });
 });
 
@@ -259,7 +288,7 @@ describe("characterVerdict (#4917)", () => {
   });
 });
 
-describe("env2Verdict (#4932, #5022)", () => {
+describe("env2Verdict (#4932, #5022, #5097)", () => {
   const SCREEN = 100;
   /** Textures at the ceiling, in bytes. */
   const CEILING = SCREEN * ENV2_CEILINGS.screens;
@@ -272,10 +301,10 @@ describe("env2Verdict (#4932, #5022)", () => {
     loadFrameMs: 0,
     loadFrameP95Ms: 0,
   };
-  /** @type {(env2: typeof legacy, before?: typeof legacy, after?: typeof legacy) => ReturnType<typeof env2Verdict>} */
-  const judge = (env2, before = legacy, after = legacy) =>
+  /** @type {(env2: typeof legacy, ...windows: (typeof legacy)[]) => ReturnType<typeof env2Verdict>} */
+  const judge = (env2, ...windows) =>
     env2Verdict({
-      legacy: [before, after],
+      legacy: windows.length === 0 ? [legacy, legacy] : windows,
       env2,
       ceilings: ENV2_CEILINGS,
       screenBytes: SCREEN,
@@ -291,7 +320,7 @@ describe("env2Verdict (#4932, #5022)", () => {
       loadFrameMs: 100,
       loadFrameP95Ms: 50,
     };
-    expect(judge(env2)).toEqual({ failures: [], noisy: [], stalls: [] });
+    expect(judge(env2)).toEqual({ failures: [], noisy: [], stalls: [], lowest: [] });
   });
 
   it("judges env2 against the mean of an agreeing legacy pair", () => {
@@ -302,11 +331,13 @@ describe("env2Verdict (#4932, #5022)", () => {
       failures: [],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
     expect(judge({ ...legacy, stillRatio: 2.31 }, before, after)).toEqual({
       failures: [expect.stringContaining("still p95")],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
   });
 
@@ -330,8 +361,33 @@ describe("env2Verdict (#4932, #5022)", () => {
     );
   });
 
+  it("passes env2 within the band of a disagreeing legacy's lowest window, never above it", () => {
+    // Moss Vale on PR 5099: legacy still 2.46 and 1.83 around env2's 1.93, limit 1.83 x 1.15.
+    const high = { ...legacy, stillRatio: 2.46 };
+    const low = { ...legacy, stillRatio: 1.83 };
+    expect(judge({ ...legacy, stillRatio: 1.93 }, high, low)).toEqual({
+      failures: [],
+      noisy: [],
+      stalls: [],
+      lowest: [
+        expect.stringContaining(
+          "still p95 ratios disagree (2.46, 1.83); env2 1.93 passes by the lowest-window rule (2.10)",
+        ),
+      ],
+    });
+    // Its follow: legacy 2.16 and 9.37 around env2's 2.73, over 2.16 x 1.15.
+    const verdict = judge(
+      { ...legacy, followRatio: 2.73 },
+      { ...legacy, followRatio: 2.16 },
+      { ...legacy, followRatio: 9.37 },
+    );
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.noisy).toEqual([expect.stringContaining("env2 2.73 is over the lowest")]);
+    expect(verdict.lowest).toEqual([]);
+  });
+
   it("lets a texture breach win over a disagreeing legacy pair", () => {
-    const verdict = judge({ ...legacy, textureBytes: CEILING + 1 }, legacy, {
+    const verdict = judge({ ...legacy, stillRatio: 2.5, textureBytes: CEILING + 1 }, legacy, {
       ...legacy,
       stillRatio: 3,
     });
@@ -340,18 +396,45 @@ describe("env2Verdict (#4932, #5022)", () => {
   });
 
   it("fails, not calls noisy, a legacy run that is missing", () => {
-    const verdict = env2Verdict({
-      legacy: [legacy, undefined],
-      env2: legacy,
-      ceilings: ENV2_CEILINGS,
-      screenBytes: SCREEN,
-      maxSpread: SPREAD,
-    });
-    expect(verdict).toEqual({
+    expect(judge(legacy, legacy)).toEqual({
       failures: [expect.stringContaining("legacy was not measured after env2")],
       noisy: [],
       stalls: [],
+      lowest: [],
     });
+  });
+
+  it("bases env2 on the closest pair when a re-measure added windows", () => {
+    // Shard 3's arena-long-hall follow windows in #5097: 3.01 and 3.00 agree, 6.15 is the stray.
+    const windows = [3.01, 6.15, 3.0].map((followRatio) => ({ ...legacy, followRatio }));
+    // Base 3.005, limit 3.005 × 1.15 = 3.456.
+    expect(judge({ ...legacy, followRatio: 3.45 }, ...windows)).toEqual({
+      failures: [],
+      noisy: [],
+      stalls: [],
+      lowest: [],
+    });
+    expect(judge({ ...legacy, followRatio: 3.46 }, ...windows)).toEqual({
+      failures: [expect.stringContaining("over legacy's 3.00 plus the noise band (3.46)")],
+      noisy: [],
+      stalls: [],
+      lowest: [],
+    });
+  });
+
+  it("calls windows noisy when no two of them agree", () => {
+    const windows = [2, 3, 4.5].map((stillRatio) => ({ ...legacy, stillRatio }));
+    const verdict = judge({ ...legacy, stillRatio: 2.5 }, ...windows);
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.noisy).toEqual([
+      expect.stringContaining("2.00, 3.00, 4.50, closest spread 40 %"),
+    ]);
+  });
+
+  it("takes the earlier of two equally close pairs", () => {
+    // 2/3 and 6/9 are both 40 % apart of their mean.
+    expect(closestPair([2, 3, 6, 9])).toEqual({ first: 2, second: 3, spread: 0.4 });
+    expect(closestPair([6, 9, 2, 3])).toEqual({ first: 6, second: 9, spread: 0.4 });
   });
 
   it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
@@ -377,6 +460,18 @@ describe("env2Verdict (#4932, #5022)", () => {
     expect(judge({ ...legacy, followRatio: Number.NaN }).failures).toEqual([
       expect.stringContaining("follow p95"),
     ]);
+  });
+});
+
+describe("fitsRetry (#5097)", () => {
+  const MIN = 60_000;
+
+  it("retries only when the run so far plus the round's measured cost ends by the deadline", () => {
+    // Shard 7 in run 48665818298: 16.7 min in, a 2 min round fits 19 but not 17.5.
+    expect(fitsRetry(16.7 * MIN, 2 * MIN, 19 * MIN)).toBe(true);
+    expect(fitsRetry(17.5 * MIN, 2 * MIN, 19 * MIN)).toBe(false);
+    expect(fitsRetry(17 * MIN, 2 * MIN, 19 * MIN)).toBe(true);
+    expect(fitsRetry(16.7 * MIN, 2 * MIN, 17.5 * MIN)).toBe(false);
   });
 });
 
