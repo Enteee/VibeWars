@@ -409,7 +409,9 @@ export function planMutation(argv, result, ids, state, repo) {
       }
       const optionId = flagValue(argv, "--single-select-option-id");
       const name = [...ids.options].find(([, option]) => option === optionId)?.[0];
-      if (card !== undefined && name !== undefined) {
+      // A card entering Ready is read back: its area labels may have changed
+      // since the copy last saw it, and they decide who it wakes (#5131).
+      if (card !== undefined && name !== undefined && name !== "Ready") {
         return {
           kind: "apply",
           facts: [{ kind: "item", id, item: { ...card.item, status: name } }],
@@ -598,8 +600,8 @@ const ITEM_FIELDS = `
   }
   content {
     __typename
-    ... on Issue { number title url state repository { nameWithOwner } }
-    ... on PullRequest { number title url state repository { nameWithOwner } }
+    ... on Issue { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
+    ... on PullRequest { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
     ... on DraftIssue { title }
   }`;
 
@@ -753,7 +755,7 @@ export function parseIssueAnswer(json, number, projectId, repo) {
  */
 function summary(item, repo) {
   const content = obj(item.content);
-  const labels = Array.isArray(content.labels) ? content.labels : [];
+  const labels = /** @type {string[]} */ (content.labels);
   return {
     id: String(item.id),
     number: itemNumber(item, repo),

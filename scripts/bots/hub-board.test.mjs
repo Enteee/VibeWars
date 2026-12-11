@@ -18,6 +18,8 @@ import {
   blockedAfterMove,
   blockedSwept,
   closedOutsideDone,
+  ISSUE_ITEMS_QUERY,
+  ITEM_QUERY,
   boardLines,
   columnsPlan,
   itemAddTarget,
@@ -322,6 +324,22 @@ describe("re-reading one item", () => {
     expect(answer?.facts).toEqual([{ kind: "item", id: "PVTI_8", item: item(8, "Done") }]);
     expect(answer?.cost).toBe(1);
     expect(answer?.budget?.remaining).toBe(4000);
+  });
+
+  it("keeps the labels of an item it re-reads, and asks for them (#5131)", () => {
+    const base = node(8);
+    const labelled = {
+      ...base,
+      content: { ...base.content, labels: { nodes: [{ name: "area:tooling" }] } },
+    };
+    const answer = parseItemAnswer(
+      JSON.stringify({ data: { rateLimit, item: labelled } }),
+      "PVTI_8",
+      "PVT_2",
+    );
+    expect(JSON.stringify(answer?.facts)).toContain('"labels":["area:tooling"]');
+    expect(ITEM_QUERY).toContain("labels(first: 20)");
+    expect(ISSUE_ITEMS_QUERY).toContain("labels(first: 20)");
   });
 
   it("reads an archived item, one on another board, or none at all as off this board", () => {

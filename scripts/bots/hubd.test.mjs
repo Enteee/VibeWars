@@ -244,7 +244,7 @@ if (group === "api" && sub === "graphql" && argv.some((word) => word.startsWith(
   const resetAt = new Date(Number(fs.readFileSync(path.join(state, "reset"), "utf8")) * 1000).toISOString();
   console.log(JSON.stringify({ data: {
     rateLimit: { cost: 1, remaining: remaining - 1, resetAt },
-    item: { id, isArchived: false, project: { id: "PVT_2" }, status: { name: "Backlog" },
+    item: { id, isArchived: false, project: { id: "PVT_2" }, status: { name: fs.existsSync(path.join(state, "status-" + number)) ? fs.readFileSync(path.join(state, "status-" + number), "utf8") : "Backlog" },
       content: { __typename: fs.existsSync(path.join(state, "pull-" + number)) ? "PullRequest" : "Issue", number, title: "item " + number, url: "https://github.com/Enteee/VibeWars/issues/" + number, repository: { nameWithOwner: "Enteee/VibeWars" } } },
   } }));
   process.exit(0);
@@ -852,6 +852,8 @@ describe("hubd and the GraphQL budget", () => {
       "only the architect moves a card from Backlog to Ready",
     );
     expect((await hubd.request("developer", "gh", move("o_ready"))).code).toBe(77);
+    // A move into Ready is read back (#5131), so GitHub now says Ready.
+    fs.writeFileSync(path.join(hubd.state, "status-8"), "Ready");
     expect((await hubd.request("architect", "gh", move("o_ready"))).code).toBe(0);
     expect(printed(await hubd.request("manager", "board", ["show", "8"])).card).toMatchObject({
       status: "Ready",
