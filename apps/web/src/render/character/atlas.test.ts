@@ -26,6 +26,7 @@ import {
   characterLyingFrame,
   characterTones,
   characterView,
+  hangsCharacterCape,
   heldAtGrips,
   unarmedCharacter,
 } from "./atlas.js";
@@ -173,6 +174,25 @@ describe("the Dervish's costume cape (#4919, Q307)", () => {
     expect(bare.calls.some((call) => call.startsWith("fill"))).toBe(true);
     expect(shapes(worn.calls)).toEqual(shapes(bare.calls));
     expect(worn.calls).not.toEqual(bare.calls);
+  });
+});
+
+describe("hangsCharacterCape (#5089)", () => {
+  it("hangs the Dervish's costume cape always, every other definition's only while one is worn", () => {
+    expect(hangsCharacterCape(DERVISH, false)).toBe(true);
+    expect(hangsCharacterCape(DERVISH, true)).toBe(true);
+    for (const definition of CHARACTER_DEFINITIONS.values()) {
+      if (definition !== DERVISH) {
+        expect([definition.id, hangsCharacterCape(definition, false)]).toEqual([
+          definition.id,
+          false,
+        ]);
+        expect([definition.id, hangsCharacterCape(definition, true)]).toEqual([
+          definition.id,
+          true,
+        ]);
+      }
+    }
   });
 });
 

@@ -820,6 +820,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "cape",
     slot: "cape",
+    costume: true,
     geometry: nearest(cape(false), sideCape(), rear(cape(true))),
     material: material(cloth("team", 0.88)),
     anchor: "back",

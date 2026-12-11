@@ -1045,8 +1045,8 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
-  it("bakes the Warrior's every frame and its cape row, its sword's swing with them (#5035)", async () => {
-    const warrior: BodyStackLook = { ...FRIEND, primary: "warrior", armed: true };
+  it("bakes the Warrior's every frame and its worn cape's row, its sword's swing with them (#5035)", async () => {
+    const warrior: BodyStackLook = { ...CAPED, primary: "warrior", armed: true };
     const { atlas: made, surfaces } = live();
     await made.bake([warrior]);
     const key = stackLookKey(warrior);
@@ -1072,8 +1072,8 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(WARRIOR.components.some((c) => c.slot === "off-hand")).toBe(true);
   });
 
-  it("bakes the Ranger's every frame and its cape row, its bow's shot with them (#5050)", async () => {
-    const ranger: BodyStackLook = { ...FRIEND, primary: "ranger", armed: true };
+  it("bakes the Ranger's every frame and its worn cape's row, its bow's shot with them (#5050)", async () => {
+    const ranger: BodyStackLook = { ...CAPED, primary: "ranger", armed: true };
     const { atlas: made, surfaces } = live();
     await made.bake([ranger]);
     const key = stackLookKey(ranger);
@@ -1102,20 +1102,27 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("ranger");
   });
 
-  it("bakes the Monk's every frame and its cape row, its wand's cast with them (#5066)", async () => {
+  it("bakes the Monk's every frame, its wand's cast with them, and a cape row only while it wears one (#5066, #5089)", async () => {
     const monk: BodyStackLook = { ...FRIEND, primary: "monk", armed: true };
+    const caped: BodyStackLook = { ...CAPED, primary: "monk", armed: true };
     const { atlas: made, surfaces } = live();
-    await made.bake([monk]);
-    const key = stackLookKey(monk);
-    const names = [
-      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+    await made.bake([monk, caped]);
+    const figure = (key: string): string[] =>
+      [...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
         STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
-      ),
+      );
+    const names = [
+      ...figure(stackLookKey(monk)),
+      ...figure(stackLookKey(caped)),
       ...CAPE_STATES.flatMap((state) =>
-        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+        STACK_BAKED_HEADINGS.map((bucket) =>
+          stackFrameName(`${stackLookKey(caped)}:cape`, bucket, state),
+        ),
       ),
     ];
     expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    expect(made.capeFrame(monk, 4, "hang")).toBeUndefined();
+    expect(made.capeFrame(caped, 4, "hang")).toBeDefined();
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       expect(made.frame(monk, bucket, "stand")).toMatchObject(MONK.bounds);
     }

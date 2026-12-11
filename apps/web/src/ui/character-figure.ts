@@ -46,6 +46,7 @@ import { WARRIOR_OUTFIT, accentOf } from "../render/profession-outfits.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
+  hangsCharacterCape,
   characterCapeAnchor,
   characterTones,
   heldAtGrips,
@@ -353,8 +354,8 @@ export function paintFigure(
 /**
  * A figure drawn by its character `definition` (#4919), as the atlas
  * bakes it: no arms apart, its weapon part of it when it holds its own. Its
- * costume cape hangs whether or not one is worn (Q307), a worn cape's
- * main colour on it, swung by its spring, over the body facing away.
+ * cape hangs as `hangsCharacterCape` has it (#5089), a worn cape's main
+ * colour on it, swung by its spring, over the body facing away.
  */
 function paintCharacter(
   context: FigureContext,
@@ -376,6 +377,9 @@ function paintCharacter(
       ? { state: "hang" as const, angle: 0, scaleY: 1 }
       : capeDrawState(body.cape.motion, facing);
   const capeLayer = (): void => {
+    if (!hangsCharacterCape(definition, body.cape !== undefined)) {
+      return;
+    }
     const anchor = characterCapeAnchor(definition, heading, px);
     context.save();
     context.translate(body.x, body.y);
