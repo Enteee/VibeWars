@@ -326,6 +326,22 @@ export function wideSleeveArm({ shape }: MaterialTable): GeometryShape[] {
   ];
 }
 
+/**
+ * The lining inside a `wideSleeveArm`'s open end: the far half of its
+ * ring, a touch darker, as a cape's back face. Appended to the arm, it
+ * lies over the sleeve and under the forearm, which passes in front.
+ */
+export function sleeveLining({ shape }: MaterialTable): GeometryShape[] {
+  const lining = join(
+    path().move(-0.6, 1.24).done(),
+    ringArc(-0.76, 1.24, 0.16, 0, -Math.PI),
+    path().line(-0.88, 1.24).done(),
+    ringArc(-0.76, 1.24, 0.12, -Math.PI, 0),
+    CLOSE,
+  );
+  return [shape("sleeve-lining", lining, cloth("team", 0.88), 1, "flat")];
+}
+
 /** Where a cape's hem moves to in each of the stacker's cape states (#4312), in the body's frame. */
 const CAPE_SWAYS: Readonly<Record<CapeState, WorldPoint>> = {
   hang: { x: 0, y: 0, z: 0 },
