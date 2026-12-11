@@ -369,7 +369,10 @@ then measured again in the same job, twice at most, and only while nothing
 fails and the run so far plus what the map's last round cost (its still and
 follow runs, timed) ends within 17.5 minutes (`REMEASURE_DEADLINE_MS`: the
 job's 20 less its steps before the bench and a margin); the flat baseline's
-re-measure follows the same rule. A skipped re-measure logs both times. A map
+re-measure follows the same rule. A skipped re-measure logs both times. Every still run and
+follow walk logs a `[time]` line with the seconds of each stage (goto, lobby,
+first frame, bake, settle, the window itself, close): a window costs about
+20 s beyond its own measuring, and a stage that grows shows there first (#5108). A map
 still noisy after that exits 75, rerun (#5022, #5072, #5097). Each env2 map's
 first walk is an env2 walk that is thrown away: the first legacy walk had an
 early hitch of over 600 ms, enough on its own to be the p95 of a 12 s walk. A re-measure replaces env2's
