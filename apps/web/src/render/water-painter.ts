@@ -110,8 +110,11 @@ function proceduralWater(depth: MapWater["depth"]): WaterArt {
       const wall = look.lip ? WATER_SUNK : 0;
       const step = Math.max(0, Math.min(width, height) / 2 - wall) / (look.rings + 1);
       for (let ring = 1; ring <= look.rings; ring += 1) {
-        painter.fillStyle(look.ring, look.ringAlpha);
-        painter.fillOutline(insetShore(shape.outline, shore, wall + ring * step));
+        const inset = insetShore(shape.outline, shore, wall + ring * step);
+        if (holdsRing(shape.outline, inset)) {
+          painter.fillStyle(look.ring, look.ringAlpha);
+          painter.fillOutline(inset);
+        }
       }
       if (look.lip) {
         painter.lineStyle((LIP_WIDTH + 2) * line, edge.outline, 1);
@@ -186,6 +189,12 @@ function ringEdgesOf(
   const edges: (readonly number[])[][] = [];
   for (let ring = 1; ring <= look.rings; ring += 1) {
     const steps: (readonly number[])[] = [];
+    // Water too narrow for this ring at its deepest swell strokes none of it (#5105).
+    const deepest = insetShore(shape.outline, shore, wall + ring * step + RING_PULSE_REACH);
+    if (!holdsRing(shape.outline, deepest)) {
+      edges.push(steps);
+      continue;
+    }
     for (let k = 0; k < RING_PULSE_STEPS; k += 1) {
       const swell = RING_PULSE_REACH * ((2 * k) / (RING_PULSE_STEPS - 1) - 1);
       const inset = insetShore(shape.outline, shore, Math.max(0, wall + ring * step - swell));
@@ -266,6 +275,59 @@ function sunk(
   }));
 }
 
+/** Square world units the least ring keeps: any smaller is a sliver, not a ring. */
+const RING_MIN_AREA = 64;
+
+/** Twice `outline`'s signed area: positive winds clockwise on screen, with y down. */
+function signedArea(outline: readonly Vec2[]): number {
+  return outline.reduce((sum, p, k) => {
+    const q = outline[(k + 1) % outline.length] ?? p;
+    return sum + p.x * q.y - q.x * p.y;
+  }, 0);
+}
+
+/**
+ * Whether `inset`, pulled in from `outline`, is still a ring (#5105):
+ * wound the same way, more than a sliver, and never crossing itself.
+ * Pulled in further than the water is wide, its edges cross over.
+ */
+export function holdsRing(outline: readonly Vec2[], inset: readonly Vec2[]): boolean {
+  const before = signedArea(outline);
+  const after = signedArea(inset);
+  if (Math.sign(after) !== Math.sign(before) || Math.abs(after) / 2 < RING_MIN_AREA) {
+    return false;
+  }
+  const count = inset.length;
+  for (let i = 0; i < count; i += 1) {
+    for (let j = i + 2; j < count; j += 1) {
+      if (i === 0 && j === count - 1) {
+        continue;
+      }
+      const a = inset[i];
+      const b = inset[(i + 1) % count];
+      const c = inset[j];
+      const d = inset[(j + 1) % count];
+      if (
+        a !== undefined &&
+        b !== undefined &&
+        c !== undefined &&
+        d !== undefined &&
+        segmentsCross(a, b, c, d)
+      ) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/** Whether segment `ab` crosses segment `cd` strictly: a shared end or a graze is no crossing. */
+function segmentsCross(a: Vec2, b: Vec2, c: Vec2, d: Vec2): boolean {
+  const side = (p: Vec2, q: Vec2, r: Vec2): number =>
+    Math.sign((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+  return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
 /** A mitre may reach this many times the inset at a sharp corner, no further. */
 const MITRE_LIMIT = 3;
 
@@ -278,10 +340,7 @@ export function insetShore(
   shore: readonly (readonly [Vec2, Vec2])[],
   by: number,
 ): readonly Vec2[] {
-  const area = outline.reduce((sum, p, k) => {
-    const q = outline[(k + 1) % outline.length] ?? p;
-    return sum + p.x * q.y - q.x * p.y;
-  }, 0);
+  const area = signedArea(outline);
   // With y down, a positive shoelace sum winds clockwise on screen, and (-dy, dx) points in.
   const inward = area > 0 ? 1 : -1;
   const isShore = (a: Vec2, b: Vec2): boolean =>
