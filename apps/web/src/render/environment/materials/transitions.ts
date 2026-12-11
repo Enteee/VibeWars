@@ -110,6 +110,23 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   brokenPaving("meadow", "hall-flagstone"),
   // Cobbles are small stones, so the band they break into the meadow is narrow (#5074).
   { ...brokenPaving("meadow", "cobblestone"), width: 20 },
+  // Tracks laid on a stone deck, Canthan Terraces' paddy bunds first (#5091):
+  // the deck takes no erosion, so the earth reaches over it in a narrow
+  // band of its own tone with the grit it shed, a weed in a joint now and
+  // then; flags set into it break out in a few loose bits, no grass.
+  {
+    ...grassIntoDirt("hall-deck-stone", "hall-earth"),
+    width: 24,
+    details: [
+      { kind: "pebble", density: 2 },
+      { kind: "tuft", density: 0.75 },
+    ],
+  },
+  {
+    ...brokenPaving("hall-deck-stone", "hall-flagstone"),
+    width: 20,
+    details: [{ kind: "pebble", density: 1.5 }],
+  },
   brokenPaving("desert-sand", "sandstone-ashlar"),
   // The banks' and the ridge's feet shed snow onto the river:
   // a soft drift of the calm fight snow, never brighter (#5052).

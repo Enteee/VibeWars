@@ -314,9 +314,22 @@ async function hostedMap(page, mapId) {
   // the size that offers the map, and the last pass comes back to it.
   for (const arrow of [arrows.first(), arrows.last(), arrows.first()]) {
     while (!(await offered()) && (await arrow.isEnabled())) {
+      // The lobby redraws its map part for the new size, so a marker on the
+      // old one is gone once it has: a size that does not offer the map
+      // ends this wait at the redraw, not at the timeout (#5108).
+      await page.evaluate(() =>
+        document.querySelector(".lobby-map")?.setAttribute("data-bench-stale", ""),
+      );
       await arrow.click();
-      // The lobby takes the new size, and redraws its maps, a moment later.
-      await option.waitFor({ state: "attached", timeout: 10_000 }).catch(() => undefined);
+      await page
+        .waitForFunction(
+          () => document.querySelector(".lobby-map[data-bench-stale]") === null,
+          undefined,
+          {
+            timeout: 10_000,
+          },
+        )
+        .catch(() => undefined);
     }
   }
   // The reference map is offered only by a build with VIBEWARS_BENCH_REFERENCE (#3255).
@@ -399,6 +412,36 @@ function mapCost(page) {
 const pageQuery = (mapId, renderer) =>
   `${FULL_LIGHTING}${judgesEnv2(mapId) ? "&frametiming" : ""}&renderer=${renderer}`;
 
+/**
+ * Where a window's wall time goes (#5108): `lapsFor` opens a clock, `lap`
+ * closes a stage on it, `lapsDone` prints the one line. No clock open, no-op.
+ *
+ * @type {{ label: string, at: number, stages: string[] } | undefined}
+ */
+let laps;
+
+/** @param {string} label */
+function lapsFor(label) {
+  laps = { label, at: Date.now(), stages: [] };
+}
+
+/** @param {string} stage */
+function lap(stage) {
+  if (laps === undefined) {
+    return;
+  }
+  const now = Date.now();
+  laps.stages.push(`${stage} ${((now - laps.at) / 1000).toFixed(1)}`);
+  laps.at = now;
+}
+
+function lapsDone() {
+  if (laps !== undefined) {
+    console.log(`[time] ${laps.label}: ${laps.stages.join(", ")} s`);
+  }
+  laps = undefined;
+}
+
 /** How long env2 may take to bake a map's first view on SwiftShader, ms. */
 const FIRST_VIEW_MS = 120_000;
 
@@ -435,6 +478,7 @@ async function env2Drawn(page) {
  */
 async function measure(page, mapId, seconds) {
   await hostedMap(page, mapId);
+  lap("lobby");
   const background = page.locator("#menu-background");
   await page.waitForFunction(
     (id) => {
@@ -449,8 +493,11 @@ async function measure(page, mapId, seconds) {
   if ((await background.locator("canvas").count()) !== 1) {
     throw new Error(`${mapId}: the menu background has no canvas`);
   }
+  lap("first-frame");
   await env2Drawn(page);
+  lap("bake");
   await sleep(SETTLE_MS);
+  lap("settle");
   await takePasses(page);
   const inOrder = await frameIntervals(page, seconds);
   lastSlowest = inOrder
@@ -459,6 +506,7 @@ async function measure(page, mapId, seconds) {
     .slice(0, 5)
     .map(({ ms, index }) => `${ms.toFixed(0)}@${String(index)}`)
     .join(", ");
+  lap("window");
   const frames = inOrder.sort((a, b) => a - b);
   lastPasses = await takePasses(page);
   lastCost = judgesEnv2(mapId) ? await mapCost(page) : undefined;
@@ -647,6 +695,7 @@ async function follow(page, mapId) {
   };
   page.on("console", onConsole);
   await hostedMap(page, mapId);
+  lap("lobby");
   await page.getByRole("button", { name: "join team 1" }).click();
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "start match" }).click();
@@ -678,8 +727,11 @@ async function follow(page, mapId) {
     undefined,
     { timeout: 60_000 },
   );
+  lap("match-start");
   await env2Drawn(page);
+  lap("bake");
   await sleep(SETTLE_MS);
+  lap("settle");
   const box = await page.locator("#viewport canvas:not(.compass)").boundingBox();
   if (box === null) {
     throw new Error(`${mapId}: the match has no canvas`);
@@ -744,6 +796,7 @@ async function follow(page, mapId) {
     await sleep(STEP_MS);
   }
   const measured = await frames;
+  lap("walk");
   page.off("console", onConsole);
   const named = stages.map(({ text, at }) =>
     at === undefined ? text : `${text} at ${((at - started) / 1000).toFixed(1)} s`,
@@ -983,15 +1036,20 @@ try {
     /** @type {number} */ seconds,
     /** @type {"legacy" | "env2"} */ renderer = "legacy",
   ) => {
+    lapsFor(`${mapId} (${renderer} still)`);
     const page = await browser.newPage({ viewport: VIEWPORT });
     try {
       await page.goto(`${url}${pageQuery(mapId, renderer)}`);
+      lap("goto");
       return await measure(page, mapId, seconds);
     } finally {
       const session = await page.context().newCDPSession(page);
       await session.send("HeapProfiler.collectGarbage");
       await page.close();
+      lap("close");
       await sleep(CALIBRATION_SETTLE_MS);
+      lap("wind-down");
+      lapsDone();
     }
   };
   /** One calibration window: the reference map, drawn as a map is, alone (#3255). */
@@ -1149,9 +1207,11 @@ try {
      * @param {"legacy" | "env2"} [renderer]
      */
     const followRow = async (mapId, renderer = "legacy") => {
+      lapsFor(`${mapId} (${renderer} follow)`);
       const match = await browser.newPage({ viewport: VIEWPORT });
       try {
         await match.goto(`${url}${FULL_LIGHTING}&frametiming&renderer=${renderer}`);
+        lap("goto");
         const run = await follow(match, mapId);
         const cost = judgesEnv2(mapId) ? await mapCost(match) : undefined;
         /** @type {(times: number[]) => number} */
@@ -1182,6 +1242,8 @@ try {
         };
       } finally {
         await match.close();
+        lap("close");
+        lapsDone();
       }
     };
     // The flat is walked first and last, and again while the two last ones disagree: one

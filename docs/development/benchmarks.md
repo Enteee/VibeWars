@@ -369,7 +369,10 @@ then measured again in the same job, twice at most, and only while nothing
 fails and the run so far plus what the map's last round cost (its still and
 follow runs, timed) ends within 17.5 minutes (`REMEASURE_DEADLINE_MS`: the
 job's 20 less its steps before the bench and a margin); the flat baseline's
-re-measure follows the same rule. A skipped re-measure logs both times. A map
+re-measure follows the same rule. A skipped re-measure logs both times. Every still run and
+follow walk logs a `[time]` line with the seconds of each stage (goto, lobby,
+first frame, bake, settle, the window itself, close): a window costs about
+20 s beyond its own measuring, and a stage that grows shows there first (#5108). A map
 still noisy after that exits 75, rerun (#5022, #5072, #5097). Each env2 map's
 first walk is an env2 walk that is thrown away: the first legacy walk had an
 early hitch of over 600 ms, enough on its own to be the p95 of a 12 s walk. A re-measure replaces env2's
@@ -448,6 +451,12 @@ walk at bake scale 1.25, compose 157 ms, first view 3.4 s, load frame
 its open sand leaves 10 of the 65 baked tiles out of view. That run
 legacy disagreed with itself by 51 % standing still, so the bench could
 not judge it (exit 75); env2 was under both legacy runs.
+
+canthan-terraces on CI (#5091, run 48708700014): still 1.25 (legacy 1.29 /
+1.40), follow 1.89 (legacy 1.99 / 2.00), peak 4.23 screens on the still
+camera at bake scale 0.875 (118 tiles), compose 172 ms, first
+view 2.0 s, load frame 25.4 / 28.1 ms. Every baked tile is in view, so its
+peak is the still camera, not the follow walk.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under

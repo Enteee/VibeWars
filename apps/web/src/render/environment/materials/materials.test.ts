@@ -201,6 +201,20 @@ describe("the material library (#4927)", () => {
     expect(shore?.edge).toBe("rocky");
     expect(shore?.decor?.some(({ kind }) => kind === "reeds")).toBe(true);
   });
+
+  it("lets a dirt track reach over a stone deck in a narrow ragged band of earth (#5091)", () => {
+    const rule = transitionRule("hall-deck-stone", "hall-earth");
+    expect(rule?.edge).toBe("ragged");
+    expect(rule?.width).toBeLessThan(transitionRule("meadow", "hall-earth")?.width ?? 0);
+    expect(rule?.details.map(({ kind }) => kind)).toContain("pebble");
+  });
+
+  it("sets flagstones into a stone deck in a narrow band of broken slabs, no grass (#5091)", () => {
+    const rule = transitionRule("hall-deck-stone", "hall-flagstone");
+    expect(rule?.edge).toBe("broken-slab");
+    expect(rule?.width).toBeLessThan(transitionRule("meadow", "hall-flagstone")?.width ?? 0);
+    expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
+  });
 });
 
 describe("biomes as combinations (#4927)", () => {

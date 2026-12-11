@@ -56,22 +56,27 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
-  it("bakes the Monk's signature wand and focus into its figure (#5066)", () => {
+  it("bakes the casters' signature wand and focus into their figures (#5066, #5083)", () => {
     expect(weaponDrawing(holding("monk", "wand", "focus"), CHARACTER_DEFINITIONS)).toBe("figure");
+    expect(weaponDrawing(holding("necromancer", "wand", "focus"), CHARACTER_DEFINITIONS)).toBe(
+      "figure",
+    );
   });
 
-  it("draws any Monk loadout but wand and focus as a mark, never half baked (#5066)", () => {
-    for (const [weaponId, offhandId] of [
-      ["wand", undefined],
-      ["wand", "shield"],
-      ["staff", undefined],
-      ["sword", "focus"],
-      [undefined, "focus"],
-    ] as const) {
-      expect(
-        weaponDrawing(holding("monk", weaponId, offhandId), CHARACTER_DEFINITIONS),
-        `${String(weaponId)}+${String(offhandId)}`,
-      ).toBe("mark");
+  it("draws any caster loadout but wand and focus as a mark, never half baked (#5066, #5083)", () => {
+    for (const profession of ["monk", "necromancer"] as const) {
+      for (const [weaponId, offhandId] of [
+        ["wand", undefined],
+        ["wand", "shield"],
+        ["staff", undefined],
+        ["sword", "focus"],
+        [undefined, "focus"],
+      ] as const) {
+        expect(
+          weaponDrawing(holding(profession, weaponId, offhandId), CHARACTER_DEFINITIONS),
+          `${profession} ${String(weaponId)}+${String(offhandId)}`,
+        ).toBe("mark");
+      }
     }
   });
 
@@ -95,11 +100,12 @@ describe("weaponDrawing (#4920)", () => {
 });
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
-  it("draws the Dervish, the Warrior, the Ranger and the Monk live, by their definitions (#5066)", () => {
+  it("draws the Dervish, the Warrior, the Ranger, the Monk and the Necromancer live, by their definitions (#5083)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
     expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
     expect(CHARACTER_DEFINITIONS.get("monk")?.id).toBe("monk");
+    expect(CHARACTER_DEFINITIONS.get("necromancer")?.id).toBe("necromancer");
   });
 });
 
