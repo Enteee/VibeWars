@@ -359,8 +359,27 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
     );
   });
 
+  it("passes env2 within the band of a disagreeing legacy's lowest window, never above it", () => {
+    // Moss Vale on PR 5099: legacy still 2.46 and 1.83 around env2's 1.93, limit 1.83 x 1.15.
+    const high = { ...legacy, stillRatio: 2.46 };
+    const low = { ...legacy, stillRatio: 1.83 };
+    expect(judge({ ...legacy, stillRatio: 1.93 }, high, low)).toEqual({
+      failures: [],
+      noisy: [],
+      stalls: [],
+    });
+    // Its follow: legacy 2.16 and 9.37 around env2's 2.73, over 2.16 x 1.15.
+    const verdict = judge(
+      { ...legacy, followRatio: 2.73 },
+      { ...legacy, followRatio: 2.16 },
+      { ...legacy, followRatio: 9.37 },
+    );
+    expect(verdict.failures).toEqual([]);
+    expect(verdict.noisy).toEqual([expect.stringContaining("env2 2.73 is over the lowest")]);
+  });
+
   it("lets a texture breach win over a disagreeing legacy pair", () => {
-    const verdict = judge({ ...legacy, textureBytes: CEILING + 1 }, legacy, {
+    const verdict = judge({ ...legacy, stillRatio: 2.5, textureBytes: CEILING + 1 }, legacy, {
       ...legacy,
       stillRatio: 3,
     });
@@ -394,7 +413,7 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
 
   it("calls windows noisy when no two of them agree", () => {
     const windows = [2, 3, 4.5].map((stillRatio) => ({ ...legacy, stillRatio }));
-    const verdict = judge(legacy, ...windows);
+    const verdict = judge({ ...legacy, stillRatio: 2.5 }, ...windows);
     expect(verdict.failures).toEqual([]);
     expect(verdict.noisy).toEqual([
       expect.stringContaining("2.00, 3.00, 4.50, closest spread 40 %"),

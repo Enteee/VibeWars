@@ -375,8 +375,10 @@ export function closestPair(values) {
  * bracket a map in `verdict` (#5022), and again on each re-measure, which
  * adds its windows to the ones before (#5097). On each axis the base is the
  * mean of the two windows closest to each other, the earlier pair on a tie;
- * when even that pair differs by more than `maxSpread` of its mean the axis
- * is `noisy`, a reason to rerun and never a pass.
+ * when even that pair differs by more than `maxSpread` of its mean, env2
+ * still passes the axis within the band of legacy's lowest window, a
+ * stricter base than any mean, and is otherwise `noisy`: a reason to rerun,
+ * never a breach (#5097).
  *
  * @param {object} input
  * @param {readonly RendererRun[]} input.legacy every legacy window around env2, in measured order
@@ -407,8 +409,11 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
       const { first, second, spread } = closestPair(ratios);
       const base = (first + second) / 2;
       if (!(spread <= maxSpread)) {
+        if (ratio <= Math.min(...ratios) * (1 + ceilings.noiseBand)) {
+          continue;
+        }
         noisy.push(
-          `${env2.mapId}: legacy's ${what} p95 ratios around env2 disagree (${ratios.map((r) => r.toFixed(2)).join(", ")}, closest spread ${(spread * 100).toFixed(0)} % > ${String(maxSpread * 100)} %): the runner is too noisy to judge`,
+          `${env2.mapId}: legacy's ${what} p95 ratios around env2 disagree (${ratios.map((r) => r.toFixed(2)).join(", ")}, closest spread ${(spread * 100).toFixed(0)} % > ${String(maxSpread * 100)} %; env2 ${ratio.toFixed(2)} is over the lowest plus the noise band): the runner is too noisy to judge`,
         );
         continue;
       }
