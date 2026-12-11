@@ -86,6 +86,10 @@ cover and the ledge's foot, with the ragged-skirt row below them.
 shows the ledge over the west barrow-way; the way itself is under the
 cut-away, which `map-shot` does not open. The gates, the pit mouths and
 their covers stay legacy and sit on env2's slate without a seam.
+`west-pit-before-after-close` and `east-pit-before-after-close` (#5137,
+before left, after right): under env2 a pit's steps darken from the rim
+to its floor, and its rim carries a lit lip, the ground lifted in its
+own hue, on the north and west edges the light falls on.
 
 ## Zone and water readability
 
