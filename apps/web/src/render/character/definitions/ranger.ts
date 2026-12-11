@@ -71,8 +71,9 @@ import {
   type CharacterDefinition,
   type CharacterPoseDefinition,
   type GeometryShape,
+  type CharacterPalette,
 } from "../definition.js";
-import { type ToneId, discPath } from "../geometry.js";
+import { discPath } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
 import type { Transform } from "../transform.js";
 
@@ -82,7 +83,7 @@ import type { Transform } from "../transform.js";
  * green for the skirt's hem and the arrows' fletching, which a secondary
  * profession's accent replaces (#4919). `team` comes from the side.
  */
-export const RANGER_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
+export const RANGER_TONES: CharacterPalette = {
   cloth: "#4f5a44",
   lining: "#262a22",
   accent: "#6a9a48",

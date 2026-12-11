@@ -1005,7 +1005,7 @@ function placeSlices<Tone>(
  * How far past a side heading a figure turns away before its cape's back,
  * and the emblem on it, faces the camera: the sine of its facing.
  */
-const EMBLEM_AWAY = 0.1;
+export const EMBLEM_AWAY = 0.1;
 
 /**
  * A body's `slices` shaded in `tones`, each cape slice followed, facing

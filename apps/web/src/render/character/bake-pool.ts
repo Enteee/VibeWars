@@ -38,16 +38,44 @@ function isBodyLook(data: unknown): data is BodyStackLook {
   if (typeof data !== "object" || data === null) {
     return false;
   }
-  const { kind, body, cape, primary, secondary, physique, armed } = data as Record<string, unknown>;
+  const { kind, body, cape, emblemFrame, primary, secondary, physique, armed } = data as Record<
+    string,
+    unknown
+  >;
   return (
     kind === "body" &&
     typeof body === "number" &&
-    (cape === undefined || (typeof cape === "object" && cape !== null)) &&
+    (cape === undefined || isCape(cape)) &&
+    (emblemFrame === undefined || isEmblemFrame(emblemFrame)) &&
     isProfessionId(primary) &&
     (secondary === undefined || isProfessionId(secondary)) &&
     isPhysique(physique) &&
     typeof armed === "boolean"
   );
+}
+
+/** A cape as the worker paints it: its colours, and its emblem's grid and palette (#5121). */
+function isCape(data: unknown): boolean {
+  if (typeof data !== "object" || data === null) {
+    return false;
+  }
+  const { main, trim, emblem, palette } = data as Record<string, unknown>;
+  return (
+    typeof main === "number" &&
+    typeof trim === "number" &&
+    typeof emblem === "string" &&
+    Array.isArray(palette) &&
+    palette.every((colour) => typeof colour === "number")
+  );
+}
+
+/** An emblem frame (#3581) as the worker paints it round the emblem (#5121). */
+function isEmblemFrame(data: unknown): boolean {
+  if (typeof data !== "object" || data === null) {
+    return false;
+  }
+  const { colour, studs } = data as Record<string, unknown>;
+  return (colour === "trim" || typeof colour === "number") && typeof studs === "boolean";
 }
 
 function isPhysique(data: unknown): boolean {

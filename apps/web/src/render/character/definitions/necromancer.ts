@@ -62,8 +62,9 @@ import {
   type CharacterDefinition,
   type CharacterPoseDefinition,
   type GeometryShape,
+  type CharacterPalette,
 } from "../definition.js";
-import { type ToneId, discPath } from "../geometry.js";
+import { discPath } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
 
 /**
@@ -78,7 +79,7 @@ import type { Revolve } from "../revolve.js";
  * which a secondary profession's accent replaces (#4919). `team` comes
  * from the side: the crossed straps and the belt.
  */
-export const NECROMANCER_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
+export const NECROMANCER_TONES: CharacterPalette = {
   cloth: "#2b2536",
   lining: "#56506a",
   accent: "#8c7f5a",

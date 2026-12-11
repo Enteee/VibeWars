@@ -71,15 +71,16 @@ import {
   type CharacterDefinition,
   type CharacterPoseDefinition,
   type GeometryShape,
+  type CharacterPalette,
 } from "../definition.js";
-import { type ToneId, discPath } from "../geometry.js";
+import { discPath } from "../geometry.js";
 import { widthAt, type Revolve } from "../revolve.js";
 /**
  * The Dervish's own colours, the stacker's tones where one exists
  * (`sprite-stack.ts`, `profession-outfits.ts`), so the two figures stand
  * side by side in one palette. `team` comes from the side.
  */
-export const DERVISH_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
+export const DERVISH_TONES: CharacterPalette = {
   cloth: "#7a4a2a",
   lining: "#2e1a12",
   accent: "#e0a040",

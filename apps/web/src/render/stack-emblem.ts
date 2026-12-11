@@ -2,6 +2,7 @@ import { EMBLEM_GRID, MAX_EMBLEM_COLOURS, unpackEmblem } from "@vibewars/game-pr
 
 import type { EmblemFrameLook } from "./body-painter.js";
 import { EMBLEM_FRAME_CELLS, emblemRects, type CapeLook } from "./cape-shape.js";
+import type { CapeEmblem } from "./character/atlas.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -48,6 +49,17 @@ export function stackEmblem(
         ? undefined
         : { colour: frame.colour === "trim" ? cape.trim : frame.colour, studs: frame.studs },
   };
+}
+
+/** The emblem `cape` wears as a Character 2.0 cape paints it (#5121), or `undefined` for none. */
+export function capeEmblem(
+  cape: CapeLook | undefined,
+  frame: StackEmblemFrame | undefined,
+): CapeEmblem | undefined {
+  const worn = stackEmblem(cape, frame);
+  return worn === undefined || cape === undefined
+    ? undefined
+    : { emblem: cape.emblem, palette: cape.palette, frame: worn.frame };
 }
 
 /**

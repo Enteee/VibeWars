@@ -20,6 +20,7 @@ import {
 } from "../render/held-pose.js";
 import { capeDrawState, capeOver, newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
+import { capeEmblem } from "../render/stack-emblem.js";
 import { paintFigureGround, type Painter, type StandingBody } from "../render/body-painter.js";
 import {
   STACK_BADGE_FILL,
@@ -370,7 +371,13 @@ function paintCharacter(
   const accent = accentOf(wearing.secondary)?.tone;
   const colour = teamColour(body.team);
   const tones = characterTones(definition, colour, accent);
-  const capeTones = characterTones(definition, body.cape?.look.main ?? colour, accent);
+  const capeTones = characterTones(
+    definition,
+    body.cape?.look.main ?? colour,
+    accent,
+    body.cape?.look.trim,
+  );
+  const emblem = capeEmblem(body.cape?.look, body.cape?.emblemFrame);
   const facing = bucketFacing(heading);
   const draw =
     body.cape === undefined
@@ -388,7 +395,7 @@ function paintCharacter(
     context.rotate(draw.angle);
     context.scale(1, draw.scaleY);
     context.translate(-anchor.x, -anchor.y);
-    bakeCharacterCape(context, 0, 0, px, definition, heading, draw.state, capeTones);
+    bakeCharacterCape(context, 0, 0, px, definition, heading, draw.state, capeTones, emblem);
     context.restore();
   };
   const over = capeOver(facing);
