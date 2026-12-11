@@ -95,6 +95,8 @@ export type MaterialId =
   | "driftwood-log"
   | "cave-plank"
   | "cave-log"
+  | "bog-plank"
+  | "bog-log"
   // Snow and ice.
   | "wind-frost"
   | "river-ice"
@@ -142,6 +144,14 @@ const NO_WEAR: Material["wear"] = { cracks: 0, chips: 0, moss: 0, warm: 0, speck
 
 const MATTE: Material["lighting"] = { sheen: 0.3, rise: 1 };
 const STONE_LIGHT: Material["lighting"] = { sheen: 0.55, rise: 1 };
+/** Blackwater Ford's piles (#5120): the hall's oak half-way to the underworld's floor, black with its water. */
+const BOG_TIMBER = mixTone(BIOME_TONES.hall.wood, ACT_TONES.underworld.ground, 0.5);
+/** Its boards within a hair of each other: a pier under a 0.4 ambient is walked on, not read as a signal (§9). */
+const BOG_TIMBER_SHADES = [
+  BOG_TIMBER,
+  lighter(BOG_TIMBER, 0.02),
+  darker(BOG_TIMBER, 0.08),
+] as const;
 
 // ---------------------------------------------------------------- the families' rules (#4927)
 // What each family is built of, written up in docs/art/map-2/materials.md.
@@ -906,6 +916,24 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   "cave-log": wood(BIOME_TONES.cavern.wood, "log", {
     wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },
+  }),
+  /**
+   * Blackwater Ford's mill and piers (#5120): the hall's oak gone black in
+   * the water, no bright grain, wet-sheened, moss in the seams, boards
+   * split. Its lit tones rise no further over its base than Jungle Ruins'
+   * floor's (materials.test.ts), the first timber held to the floor rule.
+   */
+  "bog-plank": wood(BOG_TIMBER, "plank", {
+    secondary: BOG_TIMBER_SHADES,
+    highlight: lighter(BOG_TIMBER, 0.03),
+    wear: { cracks: 0.3, chips: 0.05, moss: 0.25, warm: 0, specks: 0.25 },
+    lighting: { sheen: 0.3, rise: 1 },
+  }),
+  "bog-log": wood(BOG_TIMBER, "log", {
+    secondary: BOG_TIMBER_SHADES,
+    highlight: lighter(BOG_TIMBER, 0.03),
+    wear: { cracks: 0.3, chips: 0.05, moss: 0.25, warm: 0, specks: 0.25 },
+    lighting: { sheen: 0.3, rise: 1 },
   }),
 
   // ---- Snow and ice (`packed-snow` above is the drift).

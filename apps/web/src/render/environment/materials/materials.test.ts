@@ -256,7 +256,7 @@ describe("the material library (#4927)", () => {
       stairMaterial(look, "rough-steps"),
     ]);
     expect([...walked].sort()).toEqual([
-      "oak-plank",
+      "bog-plank",
       "underworld-deck",
       "underworld-earth",
       "underworld-slate",
