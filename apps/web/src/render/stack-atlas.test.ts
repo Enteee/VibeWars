@@ -1133,8 +1133,8 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("monk");
   });
 
-  it("bakes the Necromancer's every frame and its cape row, its wand's cast with them (#5083)", async () => {
-    const necromancer: BodyStackLook = { ...FRIEND, primary: "necromancer", armed: true };
+  it("bakes the Necromancer's every frame and its worn cape's row, its wand's cast with them (#5083)", async () => {
+    const necromancer: BodyStackLook = { ...CAPED, primary: "necromancer", armed: true };
     const { atlas: made, surfaces } = live();
     await made.bake([necromancer]);
     const key = stackLookKey(necromancer);
