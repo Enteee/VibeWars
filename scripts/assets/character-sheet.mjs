@@ -6,7 +6,8 @@
  * tool. Wrap it in `company heavy`.
  *
  * A look id is `<primary>[/<secondary>]`, then any of `+<height>`
- * (short, average, tall), `+<build>` (lean, average, heavy), `+cape`,
+ * (short, average, tall), `+<build>` (lean, average, heavy), `+cape`, `+emblem`
+ * (a guild emblem and a trim frame on that cape, #5121),
  * and a weapon id and an off-hand (`+sword+shield`, #4919) held instead
  * of the starter build's: `dervish`, `warrior/monk+tall+heavy+cape`,
  * `dervish+sword+shield`. Unnamed, the body is average

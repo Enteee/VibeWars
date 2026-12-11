@@ -13,6 +13,7 @@ import {
 import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { mapMatchRules, mapSimulationFields } from "@vibewars/game-maps/match-fields";
 import type { MapData } from "@vibewars/game-maps/schema";
+import { packEmblem } from "@vibewars/game-protocol";
 import { NO_GUILD } from "@vibewars/game-session";
 
 import {
@@ -46,6 +47,8 @@ import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
+import { presetEmblem } from "../render/cape-shape.js";
+import { cosmeticById, type CosmeticEntry } from "../cosmetics/catalog.js";
 import { environment2 } from "../render/environment/env2.js";
 import { interpretMap } from "../render/environment/composition/map-interpretation.js";
 import { liftAt } from "../render/layer-surfaces.js";
@@ -591,6 +594,20 @@ export interface CharacterSheetHook {
 
 /** The cape a `+cape` look wears: plain, its colours the cosmetics' first. */
 const SHEET_CAPE = { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] };
+/** A `+cape+emblem` look's cape (#5121): the chevron preset in pale gold, in a trim frame. */
+const SHEET_EMBLEM_CAPE = {
+  ...SHEET_CAPE,
+  emblem: packEmblem(presetEmblem("chevron")),
+  palette: [0xe0d080],
+};
+/** The trim emblem frame a `+cape+emblem` look wears. */
+function sheetEmblemFrame(): CosmeticEntry {
+  const frame = cosmeticById("emblem-frame-trim");
+  if (frame === undefined) {
+    throw new Error("character-sheet: no emblem-frame-trim cosmetic");
+  }
+  return frame;
+}
 
 /**
  * Draws map `mapId` with the character-sheet tool's figures on it, at
@@ -654,7 +671,10 @@ export async function showCharacterSheet(
         profession: look.primary,
         secondaryProfession: look.secondary,
         physique: look.physique,
-        cape: look.cape ? SHEET_CAPE : undefined,
+        cape: look.cape ? (look.emblem ? SHEET_EMBLEM_CAPE : SHEET_CAPE) : undefined,
+        cosmetics: look.emblem
+          ? { ...template.cosmetics, emblemFrame: sheetEmblemFrame() }
+          : template.cosmetics,
         castProgress: casting ? 0.5 : undefined,
       };
       // A look naming a weapon (#4919) holds it, and the off-hand it names or none.
