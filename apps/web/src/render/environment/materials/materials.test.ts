@@ -173,6 +173,8 @@ describe("the material library (#4927)", () => {
     expect(ruin.wear.cracks).toBeGreaterThan(MATERIALS["basalt-deck"].wear.cracks * 2);
     expect(ruin.wear.moss).toBe(0);
     expect(ruin.edge.lip).toBe("front");
+    expect(ruin.detailScale).toBeLessThan(MATERIALS["basalt-deck"].detailScale * 0.65);
+    expect(ruin.secondary.length).toBeGreaterThan(MATERIALS["basalt-deck"].secondary.length);
   });
 
   it("breaks Ember Pits' crust into heat cracks along the ash tracks (#5064)", () => {

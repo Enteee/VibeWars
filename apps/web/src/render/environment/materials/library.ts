@@ -137,6 +137,8 @@ const STONE_WEAR: Material["wear"] = {
   warm: 0.12,
   specks: 0.6,
 };
+/** Scarred Earth's hulks (#5125): the volcanic deck stone more than half-way to its rock. */
+const BASALT_RUIN_STONE = mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.55);
 /** No cracks or chips: a surface that does not break in pieces. */
 const NO_WEAR: Material["wear"] = { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.2 };
 
@@ -599,15 +601,25 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   /**
    * A volcanic ruin's deck (#5125): the hulks of Scarred Earth. The deck
-   * stone more than half-way to the biome's rock, so a hulk sits between
-   * the crust and the great deck, in broken slabs: a square, chipped lip
-   * where the deck's is rounded, twice the deck's cracks and chips, the
-   * seams nearly black, no moss, and a dull sheen. Nothing grows here.
+   * stone more than half-way to the biome's rock, laid as a broken
+   * pavement, not a deck: slabs little more than half the great deck's
+   * size, one in five scorched dark, parted by seams near black and
+   * wider than the deck's, a square chipped lip where the deck's is
+   * rounded, most slabs cracked or chipped, no moss, a dull sheen.
+   * Nothing grows here, and nothing on it is whole.
    */
-  "basalt-ruin": stone(mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.55), {
-    edge: { ...SLAB_EDGE, lit: 0.18, shade: 0.34 },
-    wear: { cracks: 0.55, chips: 0.5, moss: 0, warm: 0.15, specks: 0.6 },
-    detailScale: 1.25,
+  "basalt-ruin": stone(BASALT_RUIN_STONE, {
+    secondary: [
+      BASALT_RUIN_STONE,
+      darker(BASALT_RUIN_STONE, 0.24),
+      lighter(BASALT_RUIN_STONE, 0.08),
+      darker(BASALT_RUIN_STONE, 0.1),
+      lighter(BASALT_RUIN_STONE, 0.14),
+    ],
+    seam: darker(BASALT_RUIN_STONE, 0.78),
+    edge: { ...SLAB_EDGE, lit: 0.18, shade: 0.36, width: 1.6 },
+    wear: { cracks: 0.7, chips: 0.6, moss: 0, warm: 0.12, specks: 0.7 },
+    detailScale: 0.8,
     lighting: { sheen: 0.35, rise: 1 },
   }),
   /** Snow's dressed stone: frost-split granite and a frosted deck, neutral greys. */

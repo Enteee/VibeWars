@@ -79,19 +79,24 @@ clean platform is a wrong read of the map: the great deck is the one
 intact thing on it.
 
 `materials/library.ts` gets **`basalt-ruin`**: the volcanic deck stone
-taken more than half-way toward the biome's rock, in broken slabs. A
-square, chipped lip where the deck's is rounded, twice the deck's cracks
-and chips, seams nearly black, no moss, and a dull sheen. The `volcanic`
+taken more than half-way toward the biome's rock, laid as a broken
+pavement rather than a deck. Its slabs are little more than half the
+great deck's size, one in five scorched dark, parted by seams near black
+and wider than the deck's; a square, chipped lip where the deck's is
+rounded, most slabs cracked or chipped, no moss, and a dull sheen. A
+first cut kept the deck's slab size and only darkened the tone, and under
+the braziers' light it read as the same clean ashlar: the size of the
+pieces, not their shade, is what says broken. The `volcanic`
 row of `materials/biomes.ts` points its `ruin` look at it, as the jungle
 row points its at `ruin-stone`; no other biome's ruins change, and no
 map is special-cased. `materials.test.ts` holds the hulk between the
-crust and the deck in tone, twice as cracked as the deck, moss-free and
-square-lipped.
+crust and the deck in tone, twice as cracked as the deck, its slabs
+under two thirds the deck's size, moss-free and square-lipped.
 
 In `great-deck-compare-close` the hulk is now a shade between the crust
-and the deck, its slabs broken and its edge ragged against the crust,
-and the great deck stands on it as the one whole stone, lit by its
-brazier. In `combat-compare-wide` the five hulks read as five wrecks on
+and the deck, a tight pavement of small, scorched and chipped slabs,
+and the great deck stands on it in large whole blocks, the one intact
+stone, lit by its brazier. In `combat-compare-wide` the five hulks read as five wrecks on
 a dark field, the great deck as the prize in the middle.
 
 ## The art pass
