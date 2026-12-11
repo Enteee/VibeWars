@@ -172,6 +172,19 @@ function chestSliver(
   return sliver(a.x, a.y, b.x, b.y, width, bow);
 }
 
+/** A strip `width` wide on the bodice, from (`x0`, `z0`) to (`x1`, `z1`), lying on its surface. */
+function chestStrip(x0: number, z0: number, x1: number, z1: number, width: number): PathCommand[] {
+  const a = onFront(x0, z0, chestRadius(z0));
+  const b = onFront(x1, z1, chestRadius(z1));
+  return path()
+    .move(a.x - width / 2, a.y)
+    .line(b.x - width / 2, b.y)
+    .line(b.x + width / 2, b.y)
+    .line(a.x + width / 2, a.y)
+    .close()
+    .done();
+}
+
 // -------------------------------------------------------------------- feet
 
 /** A foot stands round its own axis under the hem. */
@@ -259,13 +272,7 @@ function bodice(): GeometryShape[] {
     shape("body", body, cloth("cloth"), 0, "cylinder"),
     shape("throat", throat, { material: "skin", tone: "skin" }, 1, "flat"),
     // The crossed-over front: the right panel's edge over the left, its lining turned out as a facing.
-    shape(
-      "wrap",
-      chestSliver(-0.16, 1.68, 0.14, waistY + 0.04, 0.07, -0.02),
-      cloth("team"),
-      2,
-      "flat",
-    ),
+    shape("wrap", chestStrip(-0.14, 1.68, 0.16, waistY + 0.04, 0.08), cloth("team"), 2, "flat"),
     shape(
       "wrap-ridge",
       chestSliver(-0.13, 1.66, 0.16, waistY + 0.06, 0.03, -0.02),
