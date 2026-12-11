@@ -481,6 +481,15 @@ that paints most tiles. That run legacy's follow ratios disagreed by a
 third (2.79, 3.70), so env2's 1.90 passed by the lowest-window rule, whose
 limit was 3.21.
 
+blackwater-ford on CI (#5120, run 48805017127): still 1.47 (legacy 4.23 /
+2.16), follow 1.33 (legacy 5.86 / 6.73), peak 6.85 screens on the follow
+walk at bake scale 1.75 (47 tiles, 29 in view for 3.87 screens), compose
+282 ms, first view 6.3 s, load frame 17.4 / 43.4 ms, texture 24.1 MB at
+peak against legacy's 5.5. The first marsh and second underworld map.
+Its legacy runs were slow and noisy on that shard, still ratios 4.23 and
+2.16, so env2's 1.47 passed by the lowest-window rule, whose limit was
+2.49.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
