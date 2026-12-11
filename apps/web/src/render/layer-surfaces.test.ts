@@ -36,6 +36,7 @@ import {
   mouthShadow,
   MOUTH_STEPS,
   pitDrawing,
+  pitLipBands,
   pitRim,
   pitLipTop,
   TUNNEL_GRATING_STEP,
@@ -1021,6 +1022,26 @@ describe("a level under the ground (#2973)", () => {
       [500, 520, 700, 520, 0, -1],
       [700, 520, 700, 650, 1, 0],
       [700, 650, 500, 650, 0, 1],
+    ]);
+  });
+
+  it("lights a pit's lip only on its north and west edges, one straight band each (#5137)", () => {
+    const [pit] = SUNK.pits;
+    if (pit === undefined) throw new Error("no pit");
+    // The north and west bands meet in one square corner at 494,514; nothing on the south or east.
+    expect(pitLipBands(pitRim(SUNK, pit), 6)).toEqual([
+      [
+        { x: 500, y: 520 },
+        { x: 700, y: 520 },
+        { x: 700, y: 514 },
+        { x: 494, y: 514 },
+      ],
+      [
+        { x: 500, y: 650 },
+        { x: 500, y: 520 },
+        { x: 494, y: 514 },
+        { x: 494, y: 650 },
+      ],
     ]);
   });
 

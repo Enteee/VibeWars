@@ -1031,6 +1031,33 @@ export function pitRim(
     );
   });
 }
+
+/**
+ * The lit lip along `rim` (#5137): a band `width` wide on the ground
+ * beside each edge the light falls on, from the north-west as everywhere
+ * (`visual-style.md`); an edge facing away is the ground's own tone. Two
+ * lit edges meet in a mitred corner, so each edge is one straight band.
+ */
+export function pitLipBands(rim: readonly PitRimEdge[], width: number): readonly Vec2[][] {
+  const lit = rim.filter(({ out }) => out.x + out.y < 0);
+  const same = (a: Vec2, b: Vec2): boolean => a.x === b.x && a.y === b.y;
+  // Where `end` meets another lit edge, the band's outer corner is theirs too.
+  const outer = (end: Vec2, out: Vec2, other: (edge: PitRimEdge) => Vec2): Vec2 => {
+    const next = lit.find((edge) => same(other(edge), end));
+    if (next === undefined) {
+      return { x: end.x + out.x * width, y: end.y + out.y * width };
+    }
+    const turn = 1 + out.x * next.out.x + out.y * next.out.y;
+    const scale = width / (turn === 0 ? 1 : turn);
+    return { x: end.x + (out.x + next.out.x) * scale, y: end.y + (out.y + next.out.y) * scale };
+  };
+  return lit.map(({ from, to, out }) => [
+    from,
+    to,
+    outer(to, out, (edge) => edge.from),
+    outer(from, out, (edge) => edge.to),
+  ]);
+}
 /** Where `a` and `b` overlap; empty (right <= left or bottom <= top) if they do not. */
 function boxAnd(a: Box, b: Box): Box {
   return {

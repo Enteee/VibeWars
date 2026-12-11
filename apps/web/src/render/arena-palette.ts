@@ -175,6 +175,16 @@ export function pitFloor(palette: ArenaPalette): number {
 export function pitWall(palette: ArenaPalette): number {
   return shade(palette.wallTop, 0.6);
 }
+/**
+ * How far a pit's lit lip (#5137) is lifted from the ground toward white:
+ * the ground's own highlight, in its hue, never a grey frame.
+ */
+const PIT_LIP_LIFT = 0.22;
+
+/** A pit's rim where the light falls on it (#5137): the ground, `PIT_LIP_LIFT` lighter. */
+export function pitLip(palette: ArenaPalette): number {
+  return mix(palette.floor ?? ARENA_BACKGROUND, 0xffffff, PIT_LIP_LIFT);
+}
 /** `colour`, shaded until it is no lighter than `than`. */
 function noLighter(colour: number, than: number): number {
   const luma = (c: number): number =>

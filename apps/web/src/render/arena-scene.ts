@@ -114,6 +114,7 @@ import {
   BRIDGE_DUST_LOOK,
   DECK_LIP,
   pitFloor,
+  pitLip,
   pitRampPalette,
   pitWall,
   tunnelMouth,
@@ -153,6 +154,7 @@ import {
   type PitMouth,
   mouthShadow,
   pitDrawing,
+  pitLipBands,
   pitRim,
   openEdges,
   sharedDeckEdge,
@@ -7466,17 +7468,12 @@ export class ArenaScene extends Phaser.Scene {
         this.strokeShape(lipLines, each.footprint);
         continue;
       }
-      // Under env2 its rim carries the lip (#5137): the ground lit along it, chipped toward the hole, the dark edge on top.
-      rim.lineStyle(line * 2, palette.wallTop, 1);
-      for (const { from, to, out } of pitRim(structure, each)) {
-        const shift = (point: Vec2): Vec2 => ({
-          x: point.x + out.x * line,
-          y: point.y + out.y * line,
-        });
-        rim.strokePoints(
-          brokenLip(shift(from), shift(to), { x: -out.x, y: -out.y }).map(
-            ({ x, y }) => new Phaser.Math.Vector2(x, y),
-          ),
+      // Under env2 its rim carries the lip (#5137): the ground lit where the light falls on it, the dark edge on top.
+      rim.fillStyle(pitLip(palette), 1);
+      for (const band of pitLipBands(pitRim(structure, each), line * 3)) {
+        rim.fillPoints(
+          band.map(({ x, y }) => new Phaser.Math.Vector2(x, y)),
+          true,
         );
       }
       rim.lineStyle(line, palette.wallStroke, 1);
