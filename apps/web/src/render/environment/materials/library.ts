@@ -40,6 +40,7 @@ export type MaterialId =
   | "basalt-crust"
   | "basalt-wall"
   | "basalt-deck"
+  | "basalt-ruin"
   | "frost-granite"
   | "frosted-deck-stone"
   | "bog-stone"
@@ -141,6 +142,8 @@ const STONE_WEAR: Material["wear"] = {
   warm: 0.12,
   specks: 0.6,
 };
+/** Scarred Earth's hulks (#5125): the volcanic deck stone more than half-way to its rock. */
+const BASALT_RUIN_STONE = mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.55);
 /** No cracks or chips: a surface that does not break in pieces. */
 const NO_WEAR: Material["wear"] = { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.2 };
 
@@ -614,6 +617,29 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
+  }),
+  /**
+   * A volcanic ruin's deck (#5125): the hulks of Scarred Earth. The deck
+   * stone more than half-way to the biome's rock, laid as a broken
+   * pavement, not a deck: slabs little more than half the great deck's
+   * size, one in five scorched dark, parted by seams near black and
+   * wider than the deck's, a square chipped lip where the deck's is
+   * rounded, most slabs cracked or chipped, no moss, a dull sheen.
+   * Nothing grows here, and nothing on it is whole.
+   */
+  "basalt-ruin": stone(BASALT_RUIN_STONE, {
+    secondary: [
+      BASALT_RUIN_STONE,
+      darker(BASALT_RUIN_STONE, 0.24),
+      lighter(BASALT_RUIN_STONE, 0.08),
+      darker(BASALT_RUIN_STONE, 0.1),
+      lighter(BASALT_RUIN_STONE, 0.14),
+    ],
+    seam: darker(BASALT_RUIN_STONE, 0.78),
+    edge: { ...SLAB_EDGE, lit: 0.18, shade: 0.36, width: 1.6 },
+    wear: { cracks: 0.7, chips: 0.6, moss: 0, warm: 0.12, specks: 0.7 },
+    detailScale: 0.8,
+    lighting: { sheen: 0.35, rise: 1 },
   }),
   /**
    * The underworld's roads (#5104): cold dark earth, the same calm spread as
