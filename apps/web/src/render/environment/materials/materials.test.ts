@@ -1,3 +1,4 @@
+import blackwaterFord from "@vibewars/game-maps/maps/blackwater-ford/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { ASCENT_ACTS, BIOMES, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -232,7 +233,42 @@ describe("the material library (#4927)", () => {
     const biome = BIOMES.find((one) => one === jungleRuins.biome);
     if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
     const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
-    for (const id of ["underworld-slate", "underworld-deck", "underworld-earth"] as const) {
+    for (const id of [
+      "underworld-slate",
+      "underworld-deck",
+      "underworld-earth",
+      "underworld-flags",
+      "underworld-cobbles",
+    ] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
+  it("lights Blackwater Ford's pavings, decks and stairs, all walked on, no harder than Jungle Ruins' ground (#5120)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    const look = { biome: "marsh" as const, ascentAct: "underworld" as const };
+    expect(blackwaterFord.biome).toBe(look.biome);
+    expect(blackwaterFord.ascentAct).toBe(look.ascentAct);
+    const walked = new Set<MaterialId>([
+      groundMaterial(look),
+      pavingMaterial(look, "dirt"),
+      pavingMaterial(look, "flagstones"),
+      deckMaterial(look, "pier"),
+      deckMaterial(look, "platform"),
+      deckMaterial(look, "bridge-stone"),
+      stairMaterial(look, "stairs"),
+      stairMaterial(look, "rough-steps"),
+    ]);
+    expect([...walked].sort()).toEqual([
+      "bog-plank",
+      "underworld-deck",
+      "underworld-earth",
+      "underworld-flags",
+      "underworld-slate",
+    ]);
+    for (const id of walked) {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
     }
   });
@@ -346,11 +382,27 @@ describe("biomes as combinations (#4927)", () => {
     expect(stairMaterial(off("wilds"), "stairs")).toBe("hall-deck-stone");
   });
 
-  it("lays the underworld's own earth for a dirt paving, the hall's for every other look (#5104)", () => {
+  it("lays the underworld's own earth for a dirt paving (#5104)", () => {
     const look = { biome: "wilds" as const, ascentAct: "underworld" as const };
     expect(pavingMaterial(look, "dirt")).toBe("underworld-earth");
-    expect(pavingMaterial(look, "cobbles")).toBe(pavingMaterial(off("wilds"), "cobbles"));
     expect(pavingMaterial(off("wilds"), "dirt")).toBe("hall-earth");
+  });
+
+  it("lays an Ascent act's own stone pavings, else its deck, over its biome's; never its earth or lava (#5120)", () => {
+    const underworld = { biome: "marsh" as const, ascentAct: "underworld" as const };
+    expect(pavingMaterial(underworld, "flagstones")).toBe("underworld-flags");
+    expect(pavingMaterial(underworld, "cobbles")).toBe("underworld-cobbles");
+    for (const act of ASCENT_ACTS) {
+      const look = { biome: "marsh" as const, ascentAct: act };
+      if (act !== "underworld") {
+        expect(pavingMaterial(look, "flagstones")).toBe(ACT_DEFINITIONS[act].deck);
+        expect(pavingMaterial(look, "cobbles")).toBe(ACT_DEFINITIONS[act].deck);
+      }
+      expect(pavingMaterial(look, "lava")).toBe("lava-crust");
+    }
+    expect(pavingMaterial({ biome: "marsh", ascentAct: "volcanic" }, "dirt")).toBe("silt-earth");
+    expect(pavingMaterial(off("marsh"), "flagstones")).toBe("hall-deck-stone");
+    expect(pavingMaterial(off("marsh"), "cobbles")).toBe("cobblestone");
   });
 
   it("throws for a look it lists no material for", () => {

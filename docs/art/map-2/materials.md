@@ -72,7 +72,8 @@ override them, and the override is the exception the comment on it explains.
    knot now and then, a lit top edge. Planks are the lighter, smaller pieces
    (`detailScale` 0.8); logs are the darkest and warmest (base pulled 30 %
    toward the shared earth) with a lip all round. Each biome has a timber:
-   oak, charred, frost, driftwood, cave.
+   oak, charred, frost, driftwood, cave, bog (#5120: oak black with the
+   ford's water, its lit tones held to the floor rule).
 7. **Snow** (`snow()`): pale patches that vary in light, never in umber, a
    sheen on the lit side. Mid-grey, so friend blue keeps its contrast on it;
    the shadow is pulled toward a cold grey, not the shared shadow.
@@ -131,7 +132,7 @@ throws (`unknown`), never guesses.
 | desert   | desert-sand    | sandstone-ashlar | sandstone-deck     | sandstone-deck     | desert-earth | oak-plank     | oak-log       | packed-snow |
 | volcanic | lava-crust     | basalt-wall      | basalt-deck        | basalt-deck        | cinder-earth | charred-plank | charred-log   | packed-snow |
 | snow     | river-ice      | frost-granite    | frosted-deck-stone | frosted-deck-stone | slush        | frost-plank   | frost-log     | packed-snow |
-| marsh    | marsh-silt     | bog-stone        | hall-deck-stone    | hall-deck-stone    | silt-earth   | oak-plank     | oak-log       | packed-snow |
+| marsh    | marsh-silt     | bog-stone        | hall-deck-stone    | hall-deck-stone    | silt-earth   | bog-plank     | bog-log       | packed-snow |
 | jungle   | jungle-floor   | fieldstone       | terrace-stone      | stair-stone        | camp-dirt    | oak-plank     | log-timber    | packed-snow |
 | coast    | wet-sand       | sea-rock         | shell-lime         | shell-lime         | coast-earth  | driftwood     | driftwood-log | packed-snow |
 | cavern   | slate-floor    | slate-wall       | slate-deck         | slate-deck         | cave-silt    | cave-plank    | cave-log      | packed-snow |
@@ -141,14 +142,15 @@ The deck column is the `platform` look; `tower`, `wall-walk`, `terrace`,
 stone, `pier` the same plank, and `lava` paving is `lava-crust` everywhere.
 Jungle is the proof of concept's (#4925) and keeps its hand-tuned rows.
 
-**Ascent acts** lay their own ground and wall over the biome; everything
-else stays the biome's (#3618):
+**Ascent acts** lay their own ground and wall over the biome, and may name
+their own pavings; a stone paving an act does not name is laid in the act's
+deck, as its stairs are (#5120). Everything else stays the biome's (#3618):
 
-| Act        | ground           | wall            |
-| ---------- | ---------------- | --------------- |
-| volcanic   | act-basalt-floor | basalt-wall     |
-| underworld | underworld-slate | underworld-wall |
-| heavenly   | heavenly-marble  | heavenly-wall   |
+| Act        | ground           | wall            | paving                                                 |
+| ---------- | ---------------- | --------------- | ------------------------------------------------------ |
+| volcanic   | act-basalt-floor | basalt-wall     |                                                        |
+| underworld | underworld-slate | underworld-wall | underworld-earth, underworld-flags, underworld-cobbles |
+| heavenly   | heavenly-marble  | heavenly-wall   |                                                        |
 
 ## The legacy tile, and what its fields became
 
