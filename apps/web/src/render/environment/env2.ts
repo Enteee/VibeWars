@@ -8,7 +8,7 @@ import type Phaser from "phaser";
 
 import type { Box } from "../vector/path.js";
 import { composing } from "./composition/compose.js";
-import { BAKE_BUDGET_MS, EnvironmentLayer, type TunnelCover } from "./environment-layer.js";
+import { BAKE_BUDGET_MS, EnvironmentLayer, type GroundCover } from "./environment-layer.js";
 import { fileMap } from "../../net/maps.js";
 import { NoMaterialYet } from "./materials/biomes.js";
 import {
@@ -20,11 +20,11 @@ import {
 } from "./composition/map-interpretation.js";
 
 export interface Environment2 {
-  /** The layer that draws the scene over `world`, and its ground over each tunnel's cover, made on the first frame. */
+  /** The layer that draws the scene over `world`, and its ground again over each of `covers`, made on the first frame. */
   readonly layer: (
     scene: Phaser.Scene,
     world: Box,
-    covers: readonly TunnelCover[],
+    covers: readonly GroundCover[],
   ) => EnvironmentLayer;
   readonly drawsStair: typeof drawsStair;
   readonly drawsWall: typeof drawsWall;

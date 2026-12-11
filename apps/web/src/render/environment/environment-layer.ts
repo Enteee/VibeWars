@@ -1,6 +1,6 @@
 import type Phaser from "phaser";
 
-import { renderOrder } from "../render-order.js";
+import { renderOrder, type RenderItem } from "../render-order.js";
 import { boxesMeet, evenOddStrips, pathRings, polygonPath, type Box } from "../vector/path.js";
 import {
   detailAt,
@@ -153,22 +153,25 @@ export interface EnvironmentCost {
 }
 
 /**
- * The ground over a tunnel (#5094): its cover's pieces, round the holes
- * its shafts go down by, drawn at the cover's depth over layer
- * `deckLayer` - 1. What is under it stays hidden under env2's ground, not
- * the legacy floor's flat tone, and the cut-away fades it.
+ * The ground again over what is below it (#5094): a tunnel's cover, round
+ * the holes its shafts go down by, or a pit's near lip, over the strip of
+ * its floor south of its rim. What is under it stays hidden under env2's
+ * ground, not the legacy ground's look.
  */
-export interface TunnelCover {
-  readonly deckLayer: number;
+export interface GroundCover {
+  /** Where it draws: a tunnel's cover, or the ground's deck for a lip. */
+  readonly item: RenderItem;
   readonly pieces: readonly Box[];
+  /** The tunnel, by index, whose cut-away fades it; undefined for a lip, which never fades. */
+  readonly tunnel: number | undefined;
 }
 
 /** A plane's fixed paints, by the tile they reach, in paint order. */
 interface PlaneIndex {
   readonly plane: Plane;
   readonly depth: number;
-  /** For a tunnel's cover: the tunnel, and the pieces its ground is clipped to. */
-  readonly cover: { readonly at: number; readonly pieces: readonly Box[] } | undefined;
+  /** For a cover: the tunnel that fades it, if one does, and the pieces its ground is clipped to. */
+  readonly cover: Pick<GroundCover, "tunnel" | "pieces"> | undefined;
   /** Per stratum: for a static one, its paints by tile; for a cell pass, its pass. */
   readonly strata: readonly (
     | { readonly kind: "static"; readonly tiles: ReadonlyMap<number, readonly Placed[]> }
@@ -303,7 +306,7 @@ export class EnvironmentLayer {
 
   private readonly scene: Phaser.Scene;
   private readonly world: Box;
-  private readonly covers: readonly TunnelCover[];
+  private readonly covers: readonly GroundCover[];
   /** How long a frame may spend composing or baking, ms. */
   private readonly budget: number;
 
@@ -311,7 +314,7 @@ export class EnvironmentLayer {
     scene: Phaser.Scene,
     steps: Iterator<void, Composition>,
     world: Box,
-    covers: readonly TunnelCover[],
+    covers: readonly GroundCover[],
     budget: number,
   ) {
     this.scene = scene;
@@ -476,7 +479,7 @@ class TileLayer {
     scene: Phaser.Scene,
     composition: Composition,
     world: Box,
-    covers: readonly TunnelCover[],
+    covers: readonly GroundCover[],
     coverAlpha: ReadonlyMap<number, number>,
     budget: number,
     loadedAt: number,
@@ -498,16 +501,16 @@ class TileLayer {
       throw new Error("env2: a ground plane with no base fill");
     }
     const floor = base.paint.colour;
-    // Each tunnel's cover is the ground's plane again, clipped to the cover, at its depth;
-    // until its tiles bake, its pieces in the ground's floor colour hide the tunnel (#5060).
+    // Each cover is the ground's plane again, clipped to its pieces, at its depth;
+    // until its tiles bake, its pieces in the ground's floor colour hide what is under it (#5060).
     this.planes = [
       ...composition.planes.map((plane) => indexPlane(plane, world)),
-      ...covers.map(({ deckLayer, pieces }, at) =>
+      ...covers.map(({ item, pieces, tunnel }, at) =>
         indexPlane(
           {
             ...ground,
             key: `cover-${String(at)}`,
-            item: { kind: "tunnel-cover", deckLayer },
+            item,
             underlay: pieces.map(({ left, top, right, bottom }) =>
               placed(
                 fill(
@@ -523,16 +526,14 @@ class TileLayer {
             ),
           },
           world,
-          { at, pieces },
+          { tunnel, pieces },
         ),
       ),
     ];
     this.underlays = this.planes.map(({ plane, depth, cover }) =>
       plane.underlay.length === 0
         ? undefined
-        : underlay(scene, plane.underlay, depth).setAlpha(
-            cover === undefined ? 1 : (coverAlpha.get(cover.at) ?? 1),
-          ),
+        : underlay(scene, plane.underlay, depth).setAlpha(this.alphaOf(cover)),
     );
     this.unbaked = this.planes.map(() => false);
     this.motion = new MotionLayer(
@@ -561,15 +562,20 @@ class TileLayer {
     return this.pending;
   }
 
+  /** A plane's alpha: a tunnel's cover's is the cut-away's, every other plane's whole. */
+  private alphaOf(cover: PlaneIndex["cover"]): number {
+    return cover?.tunnel === undefined ? 1 : (this.coverAlpha.get(cover.tunnel) ?? 1);
+  }
+
   /** Fades the tiles of tunnel `at`'s cover to `alpha`. */
   public fadeTunnel(at: number, alpha: number): void {
     for (const { index, image } of this.tiles.values()) {
-      if (index.cover?.at === at) {
+      if (index.cover?.tunnel === at) {
         image.setAlpha(alpha);
       }
     }
     this.planes.forEach(({ cover }, place) => {
-      if (cover?.at === at) {
+      if (cover?.tunnel === at) {
         this.underlays[place]?.setAlpha(alpha);
       }
     });
@@ -1014,9 +1020,7 @@ class TileLayer {
     if (index.plane.light === "tint") {
       image.setTint(this.tint);
     }
-    if (index.cover !== undefined) {
-      image.setAlpha(this.coverAlpha.get(index.cover.at) ?? 1);
-    }
+    image.setAlpha(this.alphaOf(index.cover));
     const bytes = width * height * 4;
     this.bytes += bytes;
     this.tilesBaked += 1;

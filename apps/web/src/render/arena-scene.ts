@@ -6202,10 +6202,26 @@ export class ArenaScene extends Phaser.Scene {
       this.environment ??= env2.layer(
         this,
         { left: 0, top: 0, right: this.arena.width, bottom: this.arena.height },
-        next.structure.tunnels.map((tunnel) => ({
-          deckLayer: ground,
-          pieces: tunnelCoverPieces(next.structure, tunnel),
-        })),
+        [
+          ...next.structure.tunnels.map((tunnel, at) => ({
+            item: { kind: "tunnel-cover", deckLayer: ground } as const,
+            pieces: tunnelCoverPieces(next.structure, tunnel),
+            tunnel: at,
+          })),
+          // A pit's near lip is the ground's too, over its floor's south strip.
+          ...next.structure.pits.flatMap((pit) => {
+            const lip = boxOfPoints(pitDrawing(next.structure, pit).lip ?? []);
+            return lip === undefined
+              ? []
+              : [
+                  {
+                    item: { kind: "deck", deckLayer: ground } as const,
+                    pieces: [lip],
+                    tunnel: undefined,
+                  },
+                ];
+          }),
+        ],
       );
       this.environment.setTint(
         next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
@@ -7430,7 +7446,8 @@ export class ArenaScene extends Phaser.Scene {
       for (const passage of drawing.passages) {
         this.fillFan(pit, passage);
       }
-      if (drawing.lip !== undefined) {
+      // Under env2 its near lip is env2's ground (#5094).
+      if (drawing.lip !== undefined && this.env2 === undefined) {
         this.drawGroundPatch(cover, drawing.lip, palette);
         this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
       }

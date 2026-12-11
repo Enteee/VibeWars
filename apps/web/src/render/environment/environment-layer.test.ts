@@ -288,7 +288,7 @@ describe("environment layer", () => {
     const fake = fakeScene();
     const cover: Box = { left: 1840, top: 1345, right: 3560, bottom: 1475 };
     const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, [
-      { deckLayer: 1, pieces: [cover] },
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
     ]);
     const view = { left: 2000, top: 1200, right: 2640, bottom: 1560 };
     settle(layer, view);
@@ -323,7 +323,7 @@ describe("environment layer", () => {
     const fake = fakeScene();
     // A budget no bake fits in: composing still takes a step a frame.
     const layer = environment2(interpretMap(map), -1).layer(fake.scene, world, [
-      { deckLayer: 1, pieces: [cover] },
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
     ]);
     for (let frames = 0; fake.shapes.size === 0 && frames < 100_000; frames += 1) {
       layer.update(view, 1, 1, 1, 0, true);
@@ -354,7 +354,7 @@ describe("environment layer", () => {
     // Once its tiles bake it is hidden; a layer made mid cut-away starts faded.
     const baked = fakeScene();
     const later = environment2(interpretMap(map), Infinity).layer(baked.scene, world, [
-      { deckLayer: 1, pieces: [cover] },
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
     ]);
     later.fadeTunnel(0, 0.4);
     settle(later, view);
@@ -362,6 +362,27 @@ describe("environment layer", () => {
     expect(hidden?.visible).toBe(false);
     expect(hidden?.alpha).toBe(0.4);
     later.destroy();
+  });
+
+  it("draws a pit's near lip as its ground again, at the ground deck's depth, never faded (#5094)", () => {
+    const fake = fakeScene();
+    const lip: Box = { left: 2100, top: 1400, right: 2220, bottom: 1455 };
+    const view = { left: 2000, top: 1200, right: 2640, bottom: 1560 };
+    const depth = renderOrder({ kind: "deck", deckLayer: 1 });
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, [
+      { item: { kind: "deck", deckLayer: 1 }, pieces: [lip], tunnel: undefined },
+    ]);
+    settle(layer, view);
+    const lips = [...fake.images].filter((image) => image.depth === depth);
+    expect(lips.length).toBeGreaterThan(0);
+    for (const { at } of lips) {
+      expect(at.x).toBeGreaterThanOrEqual(lip.left);
+      expect(at.y).toBeGreaterThanOrEqual(lip.top);
+    }
+    layer.fadeTunnel(0, 0.15);
+    expect([...fake.images].every(({ alpha }) => alpha === 1)).toBe(true);
+    expect([...fake.shapes].every(({ alpha }) => alpha === 1)).toBe(true);
+    layer.destroy();
   });
 
   it("keeps KEPT_BYTES of tiles beyond those in view, however many planes it has", () => {
