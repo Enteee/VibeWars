@@ -94,6 +94,18 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     ],
     decor: [{ kind: "reeds", density: 0.35 }],
   },
+  // A fort's moats and pools (#5095): the courtyard's flags stop at a
+  // narrow rocky lip, wet grit and a little moss, no reeds.
+  {
+    soft: "hall-flagstone",
+    hard: "shore",
+    width: 20,
+    edge: "rocky",
+    details: [
+      { kind: "pebble", density: 2 },
+      { kind: "tuft", density: 0.5 },
+    ],
+  },
   // The seep, the one water in a dry land (#5093): dry stones at the
   // waterhole and a few reeds, the only green the sand allows.
   {
@@ -125,6 +137,13 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   {
     ...brokenPaving("hall-deck-stone", "hall-flagstone"),
     width: 20,
+    details: [{ kind: "pebble", density: 1.5 }],
+  },
+  // Cobbles laid into a courtyard's flags (#5095): stone into stone, so a
+  // narrow band of loose setts, no grass.
+  {
+    ...brokenPaving("hall-flagstone", "cobblestone"),
+    width: 16,
     details: [{ kind: "pebble", density: 1.5 }],
   },
   brokenPaving("desert-sand", "sandstone-ashlar"),
