@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
@@ -361,6 +362,39 @@ describe("Frozen Crossing's drift onto the ice (#5052)", () => {
       for (const point of farPoints(band)) {
         expect(
           banks.some(({ footprint }) => insidePolygon(point, footprint)),
+          band.id,
+        ).toBe(false);
+      }
+    }
+  });
+});
+
+describe("Elonian Plateau's seep and mesa feet (#5093)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(elonianPlateau)));
+  const bands = transitions(scene);
+  const mesas = scene.decks.filter(({ layer }) => layer === scene.ground + 1);
+
+  it("borders the seep and the mesas' feet, and nothing else: the map has no pavings", () => {
+    const hards = new Set(bands.map(({ rule }) => rule.hard));
+    expect(hards).toEqual(new Set(["shore", "deck-foot"]));
+    expect(bands.filter(({ rule }) => rule.hard === "shore").length).toBeGreaterThan(0);
+  });
+
+  it("drifts sand off every mesa onto the floor, and off nothing on top of a mesa", () => {
+    const drifts = bands.filter(({ rule }) => rule.edge === "drift");
+    for (const { id } of mesas) {
+      expect(drifts.filter((band) => band.id.startsWith(`${id}:`)).length, id).toBeGreaterThan(0);
+    }
+    for (const band of drifts) {
+      expect(
+        mesas.some(({ id }) => band.id.startsWith(`${id}:`)),
+        band.id,
+      ).toBe(true);
+      expect(band.layer, band.id).toBe(scene.ground);
+      expect(band.rule.of).toBe("desert-sand");
+      for (const point of farPoints(band)) {
+        expect(
+          mesas.some(({ footprint }) => insidePolygon(point, footprint)),
           band.id,
         ).toBe(false);
       }
