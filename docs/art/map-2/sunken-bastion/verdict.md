@@ -163,7 +163,7 @@ To be checked in a full match on the map, once more with
 - [ ] the seventeen lights warm the stone without blowing it out; torches keep their flicker
 - [ ] characters over the map at every elevation (ADR-0061)
 - [ ] reduced motion: the water follows env2's water rule
-- [ ] `ENV2_CEILINGS` pass for this map in CI
+- [x] `ENV2_CEILINGS` pass for this map in CI (shard 8 at 23eb434, run 48759378506)
 
 ## Known gaps
 
