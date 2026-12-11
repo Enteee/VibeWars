@@ -145,10 +145,23 @@ export interface EnvironmentCost {
   readonly loadFrameP95Ms: number;
 }
 
+/**
+ * The ground over a tunnel (#5094): its cover's pieces, round the holes
+ * its shafts go down by, drawn at the cover's depth over layer
+ * `deckLayer` - 1. What is under it stays hidden under env2's ground, not
+ * the legacy floor's flat tone, and the cut-away fades it.
+ */
+export interface TunnelCover {
+  readonly deckLayer: number;
+  readonly pieces: readonly Box[];
+}
+
 /** A plane's fixed paints, by the tile they reach, in paint order. */
 interface PlaneIndex {
   readonly plane: Plane;
   readonly depth: number;
+  /** For a tunnel's cover: the tunnel, and the pieces its ground is clipped to. */
+  readonly cover: { readonly at: number; readonly pieces: readonly Box[] } | undefined;
   /** Per stratum: for a static one, its paints by tile; for a cell pass, its pass. */
   readonly strata: readonly (
     | { readonly kind: "static"; readonly tiles: ReadonlyMap<number, readonly Placed[]> }
@@ -158,7 +171,11 @@ interface PlaneIndex {
   reaches(tx: number, ty: number): boolean;
 }
 
-function indexPlane(plane: Plane, cellBox: Box | undefined): PlaneIndex {
+function indexPlane(
+  plane: Plane,
+  cellBox: Box | undefined,
+  cover?: PlaneIndex["cover"],
+): PlaneIndex {
   const reached = new Set<number>();
   const strata = plane.strata.map((stratum) => {
     if (stratum.kind === "cells") {
@@ -180,17 +197,49 @@ function indexPlane(plane: Plane, cellBox: Box | undefined): PlaneIndex {
   return {
     plane,
     depth: renderOrder(plane.item),
+    cover,
+    reaches: (tx, ty) => {
+      const tile = {
+        left: tx * TILE,
+        top: ty * TILE,
+        right: (tx + 1) * TILE,
+        bottom: (ty + 1) * TILE,
+      };
+      return (
+        (cover === undefined || cover.pieces.some((piece) => boxesMeet(piece, tile))) &&
+        (reached.has(tileKey(tx, ty)) ||
+          (cells && cellBox !== undefined && boxesMeet(cellBox, tile)))
+      );
+    },
     strata,
-    reaches: (tx, ty) =>
-      reached.has(tileKey(tx, ty)) ||
-      (cells &&
-        cellBox !== undefined &&
-        boxesMeet(cellBox, {
-          left: tx * TILE,
-          top: ty * TILE,
-          right: (tx + 1) * TILE,
-          bottom: (ty + 1) * TILE,
-        })),
+  };
+}
+
+/**
+ * What of `box`, a tile's trimmed box, `pieces` reach, as one box grown
+ * to whole px at `scale` from `box`'s corner, so it lies on the plane's
+ * own px; undefined when they miss it.
+ */
+export function clippedTo(box: Box, pieces: readonly Box[], scale: number): Box | undefined {
+  let [left, top, right, bottom] = [box.right, box.bottom, box.left, box.top];
+  for (const piece of pieces) {
+    if (boxesMeet(piece, box)) {
+      left = Math.min(left, piece.left);
+      top = Math.min(top, piece.top);
+      right = Math.max(right, piece.right);
+      bottom = Math.max(bottom, piece.bottom);
+    }
+  }
+  if (left >= right || top >= bottom) {
+    return undefined;
+  }
+  const snap = (at: number, from: number, round: (px: number) => number) =>
+    from + round((at - from) * scale) / scale;
+  return {
+    left: Math.max(box.left, snap(left, box.left, Math.floor)),
+    top: Math.max(box.top, snap(top, box.top, Math.floor)),
+    right: Math.min(box.right, snap(right, box.left, Math.ceil)),
+    bottom: Math.min(box.bottom, snap(bottom, box.top, Math.ceil)),
   };
 }
 
@@ -239,9 +288,12 @@ export class EnvironmentLayer {
   /** Each frame of the load: composing, then baking until the first view. */
   private readonly loadFrames: number[] = [];
   private readonly loadedAt = performance.now();
+  /** By tunnel: its cover's alpha, the cut-away's, kept from before the tiles are made. */
+  private readonly coverAlpha = new Map<number, number>();
 
   private readonly scene: Phaser.Scene;
   private readonly world: Box;
+  private readonly covers: readonly TunnelCover[];
   /** How long a frame may spend composing or baking, ms. */
   private readonly budget: number;
 
@@ -249,12 +301,20 @@ export class EnvironmentLayer {
     scene: Phaser.Scene,
     steps: Iterator<void, Composition>,
     world: Box,
+    covers: readonly TunnelCover[],
     budget: number,
   ) {
     this.scene = scene;
     this.steps = steps;
     this.world = world;
+    this.covers = covers;
     this.budget = budget;
+  }
+
+  /** Fades the ground over tunnel `at`, by its index, to `alpha`, as the cut-away fades its cover. */
+  public fadeTunnel(at: number, alpha: number): void {
+    this.coverAlpha.set(at, alpha);
+    this.drawn?.fadeTunnel(at, alpha);
   }
 
   /** The tint planes the light map does not reach take. */
@@ -321,6 +381,8 @@ export class EnvironmentLayer {
           this.scene,
           step.value,
           this.world,
+          this.covers,
+          this.coverAlpha,
           this.budget,
           this.loadedAt,
           this.loadFrames,
@@ -385,6 +447,8 @@ class TileLayer {
   private readonly composition: Composition;
   /** The world's box: cells outside it are never dealt. */
   private readonly world: Box;
+  /** By tunnel: its cover's alpha, shared with the layer that composed. */
+  private readonly coverAlpha: ReadonlyMap<number, number>;
 
   /** How long a frame may spend baking, ms. */
   private readonly budget: number;
@@ -397,6 +461,8 @@ class TileLayer {
     scene: Phaser.Scene,
     composition: Composition,
     world: Box,
+    covers: readonly TunnelCover[],
+    coverAlpha: ReadonlyMap<number, number>,
     budget: number,
     loadedAt: number,
     loadFrames: number[],
@@ -405,9 +471,29 @@ class TileLayer {
     this.budget = budget;
     this.composition = composition;
     this.world = world;
+    this.coverAlpha = coverAlpha;
     this.loadedAt = loadedAt;
     this.loadFrames = loadFrames;
-    this.planes = composition.planes.map((plane) => indexPlane(plane, world));
+    const ground = composition.planes.find(({ key }) => key === "ground");
+    if (ground === undefined) {
+      throw new Error("env2: a composition with no ground plane");
+    }
+    // Each tunnel's cover is the ground's plane again, clipped to the cover, at its depth.
+    this.planes = [
+      ...composition.planes.map((plane) => indexPlane(plane, world)),
+      ...covers.map(({ deckLayer, pieces }, at) =>
+        indexPlane(
+          {
+            ...ground,
+            key: `cover-${String(at)}`,
+            item: { kind: "tunnel-cover", deckLayer },
+            underlay: [],
+          },
+          world,
+          { at, pieces },
+        ),
+      ),
+    ];
     this.underlays = this.planes.map(({ plane, depth }) =>
       plane.underlay.length === 0 ? undefined : underlay(scene, plane.underlay, depth),
     );
@@ -436,6 +522,15 @@ class TileLayer {
   /** Whether tiles or moving looks in view are still waiting to bake. */
   public baking(): boolean {
     return this.pending;
+  }
+
+  /** Fades the tiles of tunnel `at`'s cover to `alpha`. */
+  public fadeTunnel(at: number, alpha: number): void {
+    for (const { index, image } of this.tiles.values()) {
+      if (index.cover?.at === at) {
+        image.setAlpha(alpha);
+      }
+    }
   }
 
   public viewBaked(): boolean {
@@ -755,8 +850,14 @@ class TileLayer {
           ? []
           : cells.map(([cx, cy]) => this.cell(cx, cy).passes[stratum.pass] ?? []),
     );
+    const trim = trimmed(tile, lists, scale, this.finest);
+    // A tunnel's cover holds only what of the ground is over the tunnel.
+    const reach =
+      trim === undefined || index.cover === undefined
+        ? trim
+        : clippedTo(trim, index.cover.pieces, scale);
     // A tile its plane reaches but paints nothing on, at this detail, still holds a px.
-    const box = trimmed(tile, lists, scale, this.finest) ?? {
+    const box = reach ?? {
       ...tile,
       right: tile.left + 1 / scale,
       bottom: tile.top + 1 / scale,
@@ -771,8 +872,21 @@ class TileLayer {
     if (texture === null) {
       throw new Error("env2: could not create a tile's texture");
     }
+    const { context } = texture;
+    if (index.cover !== undefined) {
+      context.save();
+      context.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
+      context.beginPath();
+      for (const piece of index.cover.pieces) {
+        context.rect(piece.left, piece.top, piece.right - piece.left, piece.bottom - piece.top);
+      }
+      context.clip();
+    }
     for (const list of lists) {
-      paintBoxOf(texture.context, list, box, scale, this.finest);
+      paintBoxOf(context, list, box, scale, this.finest);
+    }
+    if (index.cover !== undefined) {
+      context.restore();
     }
     texture.refresh();
     const image = this.scene.add
@@ -782,6 +896,9 @@ class TileLayer {
       .setDepth(index.depth);
     if (index.plane.light === "tint") {
       image.setTint(this.tint);
+    }
+    if (index.cover !== undefined) {
+      image.setAlpha(this.coverAlpha.get(index.cover.at) ?? 1);
     }
     const bytes = width * height * 4;
     this.bytes += bytes;

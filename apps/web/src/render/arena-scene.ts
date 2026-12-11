@@ -163,6 +163,7 @@ import {
   seenFrom,
   tunnelCover,
   tunnelCoverBox,
+  tunnelCoverPieces,
   boxWithout,
   segmentInBox,
   tunnelFloor,
@@ -6196,12 +6197,14 @@ export class ArenaScene extends Phaser.Scene {
       this.drawGrain(next.structure, palette);
     } else {
       this.dropGrain();
-      this.environment ??= env2.layer(this, {
-        left: 0,
-        top: 0,
-        right: this.arena.width,
-        bottom: this.arena.height,
-      });
+      this.environment ??= env2.layer(
+        this,
+        { left: 0, top: 0, right: this.arena.width, bottom: this.arena.height },
+        next.structure.tunnels.map((tunnel) => ({
+          deckLayer: ground,
+          pieces: tunnelCoverPieces(next.structure, tunnel),
+        })),
+      );
       this.environment.setTint(
         next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
       );
@@ -6643,6 +6646,7 @@ export class ArenaScene extends Phaser.Scene {
         zones.setAlpha(ground.alpha);
       }
       this.lightingPass?.fadeTunnel(at, ground.alpha);
+      this.environment?.fadeTunnel(at, ground.alpha);
     }
     // A breakable over a tunnel fades whole, as its cover does (#3418).
     for (const [id, { graphics }] of this.breakableDrawings) {
@@ -7452,7 +7456,8 @@ export class ArenaScene extends Phaser.Scene {
         piece.destroy();
       });
       drawn.grain = [];
-      for (const piece of tunnelCover(structure, tunnel)) {
+      // Under env2 its ground is env2's (#5094): this cover stays, unfilled, for the cut-away's alpha.
+      for (const piece of this.env2 === undefined ? tunnelCover(structure, tunnel) : []) {
         this.drawGroundPatch(drawn.ground, piece, palette);
         for (const grain of this.groundPatchGrain(piece, structure, palette, "tunnel-grain")) {
           drawn.grain.push(grain.setAlpha(drawn.ground.alpha));

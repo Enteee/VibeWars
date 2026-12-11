@@ -8,7 +8,7 @@ import type Phaser from "phaser";
 
 import type { Box } from "../vector/path.js";
 import { composing } from "./composition/compose.js";
-import { BAKE_BUDGET_MS, EnvironmentLayer } from "./environment-layer.js";
+import { BAKE_BUDGET_MS, EnvironmentLayer, type TunnelCover } from "./environment-layer.js";
 import { fileMap } from "../../net/maps.js";
 import { NoMaterialYet } from "./materials/biomes.js";
 import {
@@ -20,8 +20,12 @@ import {
 } from "./composition/map-interpretation.js";
 
 export interface Environment2 {
-  /** The layer that draws the scene over `world`, made on the first frame. */
-  readonly layer: (scene: Phaser.Scene, world: Box) => EnvironmentLayer;
+  /** The layer that draws the scene over `world`, and its ground over each tunnel's cover, made on the first frame. */
+  readonly layer: (
+    scene: Phaser.Scene,
+    world: Box,
+    covers: readonly TunnelCover[],
+  ) => EnvironmentLayer;
   readonly drawsStair: typeof drawsStair;
   readonly drawsWall: typeof drawsWall;
   /** The decor kinds env2 draws itself. */
@@ -31,7 +35,8 @@ export interface Environment2 {
 /** env2 for `scene`, each frame composing or baking its tiles for at most `budget` ms. */
 export function environment2(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): Environment2 {
   return {
-    layer: (phaser, world) => new EnvironmentLayer(phaser, composing(scene), world, budget),
+    layer: (phaser, world, covers) =>
+      new EnvironmentLayer(phaser, composing(scene), world, covers, budget),
     drawsStair,
     drawsWall,
     decor: ENV2_DECOR,
