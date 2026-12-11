@@ -342,7 +342,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       }
       return;
     }
-    viewport.setCamera(scene.camera, NO_COVER);
+    viewport.setCamera({ ...scene.camera, targetZoom: scene.camera.zoom }, NO_COVER);
     viewport.scene.setSnapshot(withCreatures(snapshot(), scene));
     framesSince = 0;
   });
@@ -536,7 +536,7 @@ export async function showMapShot(
     height,
     zooms,
     lookAt(x, y, zoom) {
-      viewport.setCamera({ x, y, zoom }, NO_COVER);
+      viewport.setCamera({ x, y, zoom, targetZoom: zoom }, NO_COVER);
     },
     setScreenVignette(shown) {
       viewport.scene.setScreenVignette(shown);
@@ -665,7 +665,7 @@ export async function showCharacterSheet(
     viewport.scene.setSnapshot({ ...still, actors });
     // On its layer's lift, as the bodies are: their feet at the canvas's centre.
     const lift = liftAt(structure, still.lifts, centre, spawn.layer);
-    viewport.setCamera({ x: centre.x, y: centre.y - lift, zoom }, NO_COVER);
+    viewport.setCamera({ x: centre.x, y: centre.y - lift, zoom, targetZoom: zoom }, NO_COVER);
   };
   viewport.onFrame((seconds) => {
     if (walk === undefined) {

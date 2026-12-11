@@ -48,6 +48,11 @@ const KEPT_CELLS = 512;
 const KEPT_DEALING = 16;
 /** World units past the camera's view baked ahead. */
 const VIEW_MARGIN = 96;
+/** How near its target, as a part of it, an eased zoom counts as there: too near to see (#5096). */
+const SETTLED = 0.001;
+
+/** The finer of levels `a` and `b`. */
+const finer = (a: DetailLevel, b: DetailLevel): DetailLevel => (draws(a, b) ? b : a);
 
 /** The bake scale for a camera at `zoom` CSS px per unit on a `ratio` px display. */
 export function bakeScale(zoom: number, ratio: number): number {
@@ -272,6 +277,9 @@ interface BakedTile {
   readonly image: Phaser.GameObjects.Image;
   /** Its texture's w × h × 4. */
   readonly bytes: number;
+  /** The scale and level it was baked at: stale once the layer's differ (#5096). */
+  readonly scale: number;
+  readonly finest: DetailLevel;
   seen: number;
 }
 
@@ -353,18 +361,20 @@ export class EnvironmentLayer {
 
   /**
    * Composes on, or once composed shows the tiles in `view` at a camera
-   * of `zoom` on a `ratio` px display, baking what is missing, and what
-   * moves in it posed at `seconds`, or at rest under `reducedMotion`.
+   * of `zoom` easing toward `targetZoom` on a `ratio` px display, baking
+   * what is missing, and what moves in it posed at `seconds`, or at rest
+   * under `reducedMotion`.
    */
   public update(
     view: Box,
     zoom: number,
+    targetZoom: number,
     ratio: number,
     seconds: number,
     reducedMotion: boolean,
   ): void {
     if (this.drawn !== undefined) {
-      this.drawn.update(view, zoom, ratio, seconds, reducedMotion);
+      this.drawn.update(view, zoom, targetZoom, ratio, seconds, reducedMotion);
       return;
     }
     const steps = this.steps;
@@ -415,6 +425,9 @@ export class EnvironmentLayer {
  * plane in view is not baked yet, so it shows its floor's colour (#5060);
  * the nearest the view's centre bake first, topmost plane first. A baked
  * view hides it: it would overdraw the screen every frame for nothing.
+ * A new scale or level leaves each tile in place, stale, until its
+ * rebake replaces it, so a zoom never shows a hole; and a wheel notch
+ * rebakes once, at the scale it ends on (#5096).
  */
 class TileLayer {
   private readonly planes: readonly PlaneIndex[];
@@ -552,46 +565,30 @@ class TileLayer {
   }
 
   /**
-   * Shows the tiles in `view` at a camera of `zoom` on a `ratio` px
-   * display, baking what is missing, and what moves in it posed at
-   * `seconds`, or at rest under `reducedMotion`.
+   * Shows the tiles in `view` at a camera of `zoom` easing toward
+   * `targetZoom` on a `ratio` px display, baking what is missing, and
+   * what moves in it posed at `seconds`, or at rest under `reducedMotion`.
    */
   public update(
     view: Box,
     zoom: number,
+    targetZoom: number,
     ratio: number,
     seconds: number,
     reducedMotion: boolean,
   ): void {
     const started = performance.now();
     this.frame += 1;
-    const scale = bakeScale(zoom, ratio);
-    const finest = detailAt(zoom);
-    if (scale !== this.scale || finest !== this.finest) {
-      this.dropTiles(() => true);
-      this.scale = scale;
-      this.finest = finest;
-    }
     const left = Math.floor((view.left - VIEW_MARGIN) / TILE);
     const top = Math.floor((view.top - VIEW_MARGIN) / TILE);
     const right = view.right + VIEW_MARGIN;
     const bottom = view.bottom + VIEW_MARGIN;
     let pending = false;
-    /**
-     * The tiles in view not baked yet: the nearest the view's centre first,
-     * and at one tile the topmost plane first, as it hides those under it.
-     * A bake can take a frame, so a jump fills from where the player looks
-     * out, never plane by plane under a deck still flat (#5060).
-     */
-    const missing: {
-      index: PlaneIndex;
-      place: number;
-      far: number;
-      key: number;
-      tx: number;
-      ty: number;
-    }[] = [];
-    const [midX, midY] = [(view.left + view.right) / 2, (view.top + view.bottom) / 2];
+    const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
+    // The tiles in view; of them, how many are not baked, and the baked ones' bytes per scale squared.
+    const shown: { index: PlaneIndex; place: number; key: number; tx: number; ty: number }[] = [];
+    let unbaked = 0;
+    let bakedPerScale = 0;
     for (let place = 0; place < this.planes.length; place += 1) {
       const index = this.planes[place];
       if (index === undefined) {
@@ -606,25 +603,57 @@ class TileLayer {
           const baked = this.tiles.get(key);
           if (baked !== undefined) {
             baked.seen = this.frame;
-          } else {
-            missing.push({
-              index,
-              place,
-              far: Math.hypot((tx + 0.5) * TILE - midX, (ty + 0.5) * TILE - midY),
-              key,
-              tx,
-              ty,
-            });
           }
+          if (baked === undefined) {
+            unbaked += 1;
+          } else {
+            bakedPerScale += baked.bytes / baked.scale ** 2;
+          }
+          shown.push({ index, place, key, tx, ty });
         }
       }
     }
+    // The bytes the tiles in view would hold all baked at `at`.
+    const held = (at: number): number =>
+      unbaked * (TILE * at + OVERLAP_PX) ** 2 * 4 + bakedPerScale * at ** 2;
+    this.follow(zoom, targetZoom, ratio, held, TEXTURE_BUDGET * screen);
+    const { scale, finest } = this;
+    /**
+     * The tiles in view not baked yet: the nearest the view's centre first,
+     * and at one tile the topmost plane first, as it hides those under it.
+     * A bake can take a frame, so a jump fills from where the player looks
+     * out, never plane by plane under a deck still flat (#5060). A stale
+     * tile is missing too, but shown until its rebake replaces it (#5096).
+     */
+    const missing: {
+      index: PlaneIndex;
+      place: number;
+      far: number;
+      key: number;
+      tx: number;
+      ty: number;
+      stale: boolean;
+    }[] = [];
+    const [midX, midY] = [(view.left + view.right) / 2, (view.top + view.bottom) / 2];
+    for (const { index, place, key, tx, ty } of shown) {
+      const baked = this.tiles.get(key);
+      if (baked?.scale !== scale || baked.finest !== finest) {
+        missing.push({
+          index,
+          place,
+          far: Math.hypot((tx + 0.5) * TILE - midX, (ty + 0.5) * TILE - midY),
+          key,
+          tx,
+          ty,
+          stale: baked !== undefined,
+        });
+      }
+    }
     missing.sort((a, b) => a.far - b.far || b.index.depth - a.index.depth);
-    const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
     // Before the bake, so the tiles left behind never add to a new view's peak.
     this.dropUnseen(screen);
     this.unbaked.fill(false);
-    for (const { index, place, key, tx, ty } of missing) {
+    for (const { index, place, key, tx, ty, stale } of missing) {
       // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
       if (
         performance.now() - started > this.budget ||
@@ -632,10 +661,16 @@ class TileLayer {
         performance.now() - started > this.budget
       ) {
         pending = true;
-        this.unbaked[place] = true;
+        // A stale tile stands in: its plane's floor colour would only cover it.
+        if (!stale) {
+          this.unbaked[place] = true;
+        }
         continue;
       }
-      this.tiles.set(key, this.bake(index, tx, ty));
+      const baked = this.bake(index, tx, ty);
+      // Replaced in the same frame it is baked: never a frame with neither.
+      this.dropTile(key);
+      this.tiles.set(key, baked);
       this.dropUnseen(screen);
       this.notePeak();
     }
@@ -686,9 +721,10 @@ class TileLayer {
       }
     }
     const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - inView);
+    // Kept first: the current tiles, then the stale (#5096), each the most recently seen first.
     const unseen = [...this.tiles.entries()]
       .filter(([, { seen }]) => seen !== this.frame)
-      .sort(([, a], [, b]) => b.seen - a.seen);
+      .sort(([, a], [, b]) => Number(this.stale(a)) - Number(this.stale(b)) || b.seen - a.seen);
     let kept = 0;
     const gone = new Set<number>();
     for (const [key, { bytes }] of unseen) {
@@ -719,17 +755,69 @@ class TileLayer {
     }
   }
 
-  private dropTiles(which: (key: number) => boolean): void {
-    for (const [key, tile] of this.tiles) {
-      if (!which(key)) {
-        continue;
+  /**
+   * Takes the scale and level a camera at `zoom` easing toward
+   * `targetZoom` wants, rebaking once per wheel notch (#5096): zooming
+   * in, straight to the notch's final ones once the tiles in view, `held`
+   * at both the old scale, as stand-ins, and the new, fit the `budget`,
+   * shown magnified until then; zooming out, the tiles shown minified
+   * until the zoom reaches the target's scale and level, never magnified,
+   * and only while those held at the old scale fit half the budget, the
+   * rest for the rebake and the looks that move. A zoom within `SETTLED`
+   * of its target counts as there: an eased zoom stops just short of it,
+   * and a target may lie on or just past a threshold.
+   */
+  private follow(
+    zoom: number,
+    targetZoom: number,
+    ratio: number,
+    held: (scale: number) => number,
+    budget: number,
+  ): void {
+    const at = Math.abs(zoom - targetZoom) <= SETTLED * targetZoom ? targetZoom : zoom;
+    const scale = bakeScale(at, ratio);
+    const finest = detailAt(at);
+    if (scale > this.scale || !draws(finest, this.finest)) {
+      // Both at once: a scale and a level crossed a few frames apart would rebake twice.
+      const raised = Math.max(this.scale, scale, bakeScale(targetZoom, ratio));
+      // On the way in the view shrinks until both fit: wait for that rather than bake twice.
+      if (at < targetZoom && held(this.scale) + held(raised) > budget) {
+        return;
       }
-      const texture = tile.image.texture.key;
-      tile.image.destroy();
-      this.scene.textures.remove(texture);
-      this.bytes -= tile.bytes;
-      this.tiles.delete(key);
+      this.scale = raised;
+      this.finest = finer(finer(this.finest, finest), detailAt(targetZoom));
+    } else if (
+      (targetZoom < at && held(this.scale) > budget / 2) ||
+      (scale === bakeScale(targetZoom, ratio) && finest === detailAt(targetZoom))
+    ) {
+      this.scale = scale;
+      this.finest = finest;
     }
+  }
+
+  /** Whether `tile` was baked at another scale or level than the layer's. */
+  private stale(tile: BakedTile): boolean {
+    return tile.scale !== this.scale || tile.finest !== this.finest;
+  }
+
+  private dropTiles(which: (key: number) => boolean): void {
+    for (const key of [...this.tiles.keys()]) {
+      if (which(key)) {
+        this.dropTile(key);
+      }
+    }
+  }
+
+  private dropTile(key: number): void {
+    const tile = this.tiles.get(key);
+    if (tile === undefined) {
+      return;
+    }
+    const texture = tile.image.texture.key;
+    tile.image.destroy();
+    this.scene.textures.remove(texture);
+    this.bytes -= tile.bytes;
+    this.tiles.delete(key);
   }
 
   /**
@@ -903,6 +991,6 @@ class TileLayer {
     const bytes = width * height * 4;
     this.bytes += bytes;
     this.tilesBaked += 1;
-    return { index, image, bytes, seen: this.frame };
+    return { index, image, bytes, scale, finest: this.finest, seen: this.frame };
   }
 }

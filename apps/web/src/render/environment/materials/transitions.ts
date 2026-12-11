@@ -94,6 +94,16 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     ],
     decor: [{ kind: "reeds", density: 0.35 }],
   },
+  // The seep, the one water in a dry land (#5093): dry stones at the
+  // waterhole and a few reeds, the only green the sand allows.
+  {
+    soft: "desert-sand",
+    hard: "shore",
+    width: 28,
+    edge: "rocky",
+    details: [{ kind: "pebble", density: 2.5 }],
+    decor: [{ kind: "reeds", density: 0.25 }],
+  },
   grassIntoDirt("jungle-floor", "camp-dirt"),
   grassIntoDirt("meadow", "hall-earth"),
   brokenPaving("jungle-floor", "limestone-slabs"),
@@ -126,6 +136,17 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     width: 56,
     edge: "drift",
     of: "packed-snow",
+    details: [],
+  },
+  // Sand drifted against the mesas' feet (#5093): heaps of the floor's
+  // own sand, their lee a shade darker, so the rock stands on the sand
+  // and not in it. No stones: the sand would bury them.
+  {
+    soft: "desert-sand",
+    hard: "deck-foot",
+    width: 44,
+    edge: "drift",
+    of: "desert-sand",
     details: [],
   },
   // The ash tracks over the caldera's crust: where the trodden earth
