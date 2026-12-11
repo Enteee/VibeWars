@@ -393,6 +393,21 @@ describe("the Monk (#5066)", () => {
       }
     }
   });
+
+  it("shows its team from the front, on the bodice's facing and the sleeves' linings, the facing never from behind (#5092)", () => {
+    const team = (view: string): string[] =>
+      assemble(MONK, view, "stand")
+        .flatMap((g) => g.shapes)
+        .filter((s) => s.fill?.tone === "team")
+        .map((s) => s.id);
+    expect(team("h000")).toEqual(expect.arrayContaining(["wrap", "sleeve-lining"]));
+    const behind = assemble(MONK, "h180", "stand").flatMap((g) => g.shapes);
+    expect(behind.map((s) => s.id)).not.toContain("wrap");
+    // The Dervish shares the wide sleeve, never its lining.
+    const dervish = DERVISH.components.flatMap((c) => Object.values(c.geometry).flat());
+    expect(dervish.map((s) => s.id)).toContain("sleeve");
+    expect(dervish.map((s) => s.id)).not.toContain("sleeve-lining");
+  });
 });
 
 describe("the Necromancer (#5083)", () => {

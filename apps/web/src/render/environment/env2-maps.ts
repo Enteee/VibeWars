@@ -13,6 +13,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "canthan-terraces",
   "sunken-bastion",
   "scarred-earth",
+  "barrow-field",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

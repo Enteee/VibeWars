@@ -244,6 +244,15 @@ describe("the material library (#4927)", () => {
     }
   });
 
+  it("lights Barrow Field's slate and its mounds, the walkable stone, no harder than Jungle Ruins' ground (#5104)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    for (const id of ["underworld-slate", "underworld-deck", "underworld-earth"] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
   it("edges the courtyard's flags at the cobbles and the water, no reeds (#5095)", () => {
     const cobbles = transitionRule("hall-flagstone", "cobblestone");
     expect(cobbles?.edge).toBe("broken-slab");
@@ -251,6 +260,20 @@ describe("the material library (#4927)", () => {
     const shore = transitionRule("hall-flagstone", "shore");
     expect(shore?.edge).toBe("rocky");
     expect(shore?.decor ?? []).toEqual([]);
+  });
+
+  it("breaks the underworld's slate into its roads, its pools and its barrows' feet, nothing green (#5104)", () => {
+    const road = transitionRule("underworld-slate", "underworld-earth");
+    expect(road?.edge).toBe("broken-slab");
+    const pool = transitionRule("underworld-slate", "shore");
+    expect(pool?.edge).toBe("rocky");
+    expect(pool?.decor ?? []).toEqual([]);
+    const foot = transitionRule("underworld-slate", "deck-foot");
+    expect(foot?.edge).toBe("ragged");
+    expect(foot?.details.map(({ kind }) => kind)).toContain("rubble");
+    for (const rule of [road, pool, foot]) {
+      expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
+    }
   });
 });
 
@@ -327,6 +350,23 @@ describe("biomes as combinations (#4927)", () => {
       expect(deckMaterial(off(biome), "rooftop"), biome).toBe("roof-slate");
       expect(deckMaterial(off(biome), "gatehouse-roof"), biome).toBe("roof-slate");
     }
+  });
+
+  it("lays an Ascent act's deck over its biome's stone stairs, never its ladders (#5104)", () => {
+    for (const act of ASCENT_ACTS) {
+      const look = { biome: "wilds" as const, ascentAct: act };
+      expect(stairMaterial(look, "stairs")).toBe(ACT_DEFINITIONS[act].deck);
+      expect(stairMaterial(look, "rough-steps")).toBe(ACT_DEFINITIONS[act].deck);
+      expect(stairMaterial(look, "ladder")).toBe(BIOME_DEFINITIONS.wilds.stair.ladder);
+    }
+    expect(stairMaterial(off("wilds"), "stairs")).toBe("hall-deck-stone");
+  });
+
+  it("lays the underworld's own earth for a dirt paving, the hall's for every other look (#5104)", () => {
+    const look = { biome: "wilds" as const, ascentAct: "underworld" as const };
+    expect(pavingMaterial(look, "dirt")).toBe("underworld-earth");
+    expect(pavingMaterial(look, "cobbles")).toBe(pavingMaterial(off("wilds"), "cobbles"));
+    expect(pavingMaterial(off("wilds"), "dirt")).toBe("hall-earth");
   });
 
   it("throws for a look it lists no material for", () => {

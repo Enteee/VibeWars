@@ -34,6 +34,7 @@ import {
   robeRim,
   sideWornCape,
   SLEEVE,
+  sleeveLining,
   wideSleeveArm,
   wornCape,
   type CapeCut,
@@ -79,8 +80,9 @@ import { widthAt, type Revolve } from "../revolve.js";
  * lightest body on the roster but not white, so it does not wash out on
  * snow or under a light; `accent` is the beads' tassel and the gold
  * collars on the wand and focus, which a secondary profession's accent
- * replaces (#4919). `team` comes from the side: the sash and the hem's
- * band, so the team reads from behind, where the sash does not show.
+ * replaces (#4919). `team` is the sash, the hem's band, the bodice's
+ * front facing and the sleeves' linings: the team reads from the front,
+ * and from behind, where the sash does not show.
  */
 export const MONK_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
   cloth: "#e4ddc9",
@@ -170,6 +172,34 @@ function chestSliver(
   return sliver(a.x, a.y, b.x, b.y, width, bow);
 }
 
+/**
+ * A strip `width` wide on the bodice, from (`x0`, `z0`) to (`x1`, `z1`),
+ * lying on its surface, its centre moved `offset` across.
+ */
+function chestStrip(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  width: number,
+  offset = 0,
+): PathCommand[] {
+  const a = onFront(x0, z0, chestRadius(z0));
+  const b = onFront(x1, z1, chestRadius(z1));
+  return path()
+    .move(a.x + offset - width / 2, a.y)
+    .line(b.x + offset - width / 2, b.y)
+    .line(b.x + offset + width / 2, b.y)
+    .line(a.x + offset + width / 2, a.y)
+    .close()
+    .done();
+}
+
+/** The front facing: where it ends above the sash, its width, and the ridge down each side. */
+const WRAP_LOW = MONK_MEASURE.waistY + 0.04;
+const WRAP_WIDTH = 0.11;
+const WRAP_EDGE = 0.025;
+
 // -------------------------------------------------------------------- feet
 
 /** A foot stands round its own axis under the hem. */
@@ -256,12 +286,20 @@ function bodice(): GeometryShape[] {
   return [
     shape("body", body, cloth("cloth"), 0, "cylinder"),
     shape("throat", throat, { material: "skin", tone: "skin" }, 1, "flat"),
-    // The crossed-over front: the right panel's edge over the left.
-    shape("wrap", chestSliver(-0.16, 1.68, 0.14, waistY + 0.04, 0.05, -0.02), fold(0.3), 2, "flat"),
+    // The crossed-over front: the right panel's edge over the left, its lining turned out as a
+    // facing, a ridge down each side so a pale team colour still parts from the linen.
+    shape("wrap", chestStrip(-0.14, 1.68, 0.16, WRAP_LOW, WRAP_WIDTH), cloth("team"), 2, "flat"),
     shape(
       "wrap-ridge",
-      chestSliver(-0.13, 1.66, 0.16, waistY + 0.06, 0.03, -0.02),
-      ridge(0.2),
+      chestStrip(-0.14, 1.68, 0.16, WRAP_LOW, WRAP_EDGE, -WRAP_WIDTH / 2),
+      ridge(0.24),
+      3,
+      "flat",
+    ),
+    shape(
+      "wrap-ridge-in",
+      chestStrip(-0.14, 1.68, 0.16, WRAP_LOW, WRAP_EDGE, WRAP_WIDTH / 2),
+      ridge(0.24),
       3,
       "flat",
     ),
@@ -558,7 +596,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
   {
     id: "arm-r",
     slot: "arms",
-    geometry: { h000: wideSleeveArm(TABLE) },
+    geometry: { h000: [...wideSleeveArm(TABLE), ...sleeveLining(TABLE)] },
     revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",
@@ -569,7 +607,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     // The same arm across the body's axis: on the left shoulder.
     id: "arm-l",
     slot: "arms",
-    geometry: { h000: wideSleeveArm(TABLE) },
+    geometry: { h000: [...wideSleeveArm(TABLE), ...sleeveLining(TABLE)] },
     revolve: SLEEVE,
     material: material(cloth("cloth")),
     anchor: "shoulder-r",

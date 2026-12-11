@@ -116,6 +116,15 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     details: [{ kind: "pebble", density: 2.5 }],
     decor: [{ kind: "reeds", density: 0.25 }],
   },
+  // The underworld's bog pools (#5104): the slate ends at a lip of wet
+  // broken stone, nothing grows at a dead moor's water.
+  {
+    soft: "underworld-slate",
+    hard: "shore",
+    width: 26,
+    edge: "rocky",
+    details: [{ kind: "pebble", density: 2.5 }],
+  },
   grassIntoDirt("jungle-floor", "camp-dirt"),
   grassIntoDirt("meadow", "hall-earth"),
   brokenPaving("jungle-floor", "limestone-slabs"),
@@ -177,6 +186,29 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     width: 40,
     edge: "crack",
     details: [],
+  },
+  // The underworld's moor roads (#5104): the slate breaks up into the
+  // trodden earth, split slabs half buried in it, loose stone, no grass.
+  {
+    ...brokenPaving("underworld-slate", "underworld-earth"),
+    width: 36,
+    details: [
+      { kind: "pebble", density: 2 },
+      { kind: "rubble", density: 0.4 },
+    ],
+  },
+  // The barrows' feet (#5104): the mounds stand in a ragged skirt of dark
+  // earth and fallen stone, so a terrace is a heap on the moor and not a
+  // slab set on it.
+  {
+    soft: "underworld-slate",
+    hard: "deck-foot",
+    width: 36,
+    edge: "ragged",
+    details: [
+      { kind: "rubble", density: 1.2 },
+      { kind: "pebble", density: 2 },
+    ],
   },
 ];
 
