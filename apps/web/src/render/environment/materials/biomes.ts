@@ -613,12 +613,14 @@ export function wallMaterial({ biome, ascentAct }: Look): MaterialId {
   return ascentAct === null ? BIOME_DEFINITIONS[biome].wall : ACT_DEFINITIONS[ascentAct].wall;
 }
 
+/** An act's own paving first; else the biome's, a stone one laid in the act's deck as its decks are (#5120). */
 export function pavingMaterial({ biome, ascentAct }: Look, look: PavingLook): MaterialId {
-  return (
-    (ascentAct === null ? undefined : ACT_DEFINITIONS[ascentAct].paving?.[look]) ??
-    BIOME_DEFINITIONS[biome].paving[look] ??
-    unknown("paving", look)
-  );
+  if (ascentAct === null) return BIOME_DEFINITIONS[biome].paving[look] ?? unknown("paving", look);
+  const act = ACT_DEFINITIONS[ascentAct];
+  const own = act.paving?.[look];
+  if (own !== undefined) return own;
+  const id = BIOME_DEFINITIONS[biome].paving[look] ?? unknown("paving", look);
+  return MATERIALS[id].family === "stone" ? act.deck : id;
 }
 
 export function deckMaterial({ biome, ascentAct }: Look, look: DeckLook): MaterialId {

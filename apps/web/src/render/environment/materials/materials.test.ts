@@ -1,3 +1,4 @@
+import blackwaterFord from "@vibewars/game-maps/maps/blackwater-ford/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { ASCENT_ACTS, BIOMES, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -237,6 +238,34 @@ describe("the material library (#4927)", () => {
     }
   });
 
+  it("lights Blackwater Ford's pavings, decks and stairs, all walked on, no harder than Jungle Ruins' ground (#5120)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    const look = { biome: "marsh" as const, ascentAct: "underworld" as const };
+    expect(blackwaterFord.biome).toBe(look.biome);
+    expect(blackwaterFord.ascentAct).toBe(look.ascentAct);
+    const walked = new Set<MaterialId>([
+      groundMaterial(look),
+      pavingMaterial(look, "dirt"),
+      pavingMaterial(look, "flagstones"),
+      deckMaterial(look, "pier"),
+      deckMaterial(look, "platform"),
+      deckMaterial(look, "bridge-stone"),
+      stairMaterial(look, "stairs"),
+      stairMaterial(look, "rough-steps"),
+    ]);
+    expect([...walked].sort()).toEqual([
+      "oak-plank",
+      "underworld-deck",
+      "underworld-earth",
+      "underworld-slate",
+    ]);
+    for (const id of walked) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
   it("edges the courtyard's flags at the cobbles and the water, no reeds (#5095)", () => {
     const cobbles = transitionRule("hall-flagstone", "cobblestone");
     expect(cobbles?.edge).toBe("broken-slab");
@@ -346,11 +375,22 @@ describe("biomes as combinations (#4927)", () => {
     expect(stairMaterial(off("wilds"), "stairs")).toBe("hall-deck-stone");
   });
 
-  it("lays the underworld's own earth for a dirt paving, the hall's for every other look (#5104)", () => {
+  it("lays the underworld's own earth for a dirt paving (#5104)", () => {
     const look = { biome: "wilds" as const, ascentAct: "underworld" as const };
     expect(pavingMaterial(look, "dirt")).toBe("underworld-earth");
-    expect(pavingMaterial(look, "cobbles")).toBe(pavingMaterial(off("wilds"), "cobbles"));
     expect(pavingMaterial(off("wilds"), "dirt")).toBe("hall-earth");
+  });
+
+  it("lays an Ascent act's deck over its biome's stone pavings, never its earth or lava (#5120)", () => {
+    for (const act of ASCENT_ACTS) {
+      const look = { biome: "marsh" as const, ascentAct: act };
+      expect(pavingMaterial(look, "flagstones")).toBe(ACT_DEFINITIONS[act].deck);
+      expect(pavingMaterial(look, "cobbles")).toBe(ACT_DEFINITIONS[act].deck);
+      expect(pavingMaterial(look, "lava")).toBe("lava-crust");
+    }
+    expect(pavingMaterial({ biome: "marsh", ascentAct: "volcanic" }, "dirt")).toBe("silt-earth");
+    expect(pavingMaterial(off("marsh"), "flagstones")).toBe("hall-deck-stone");
+    expect(pavingMaterial(off("marsh"), "cobbles")).toBe("cobblestone");
   });
 
   it("throws for a look it lists no material for", () => {
