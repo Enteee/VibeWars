@@ -520,6 +520,7 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
       { plank: "charred-plank", log: "charred-log" },
       {
         paving: { dirt: "cinder-earth", flagstones: "basalt-crust" },
+        deck: { ruin: "basalt-ruin" },
       },
     ),
   }),
