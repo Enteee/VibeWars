@@ -48,8 +48,6 @@ const KEPT_CELLS = 512;
 const KEPT_DEALING = 16;
 /** World units past the camera's view baked ahead. */
 const VIEW_MARGIN = 96;
-/** How near its target zoom, as a part of it, a camera counts as settled (#5096). */
-const SETTLED = 0.01;
 
 /** The finer of levels `a` and `b`. */
 const finer = (a: DetailLevel, b: DetailLevel): DetailLevel => (draws(a, b) ? b : a);
@@ -648,17 +646,18 @@ class TileLayer {
    * Takes the scale and level a camera at `zoom` easing toward
    * `targetZoom` wants, rebaking once per wheel notch (#5096): zooming
    * in, straight to the notch's final ones; zooming out, the tiles shown
-   * minified until the camera settles, never magnified.
+   * minified until the zoom reaches the target's scale and level, never
+   * magnified. Not until it settles: an eased zoom stops just short of
+   * its target, which may lie just past a threshold.
    */
   private follow(zoom: number, targetZoom: number, ratio: number): void {
-    const settled = Math.abs(zoom - targetZoom) <= SETTLED * targetZoom;
     const scale = bakeScale(zoom, ratio);
     const finest = detailAt(zoom);
     if (scale > this.scale || !draws(finest, this.finest)) {
       // Both at once: a scale and a level crossed a few frames apart would rebake twice.
       this.scale = Math.max(this.scale, scale, bakeScale(targetZoom, ratio));
       this.finest = finer(finer(this.finest, finest), detailAt(targetZoom));
-    } else if (settled) {
+    } else if (scale === bakeScale(targetZoom, ratio) && finest === detailAt(targetZoom)) {
       this.scale = scale;
       this.finest = finest;
     }

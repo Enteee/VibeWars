@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fileMap } from "../../net/maps.js";
 import { ZOOM_RATE } from "../camera-rig.js";
-import { fill, placed } from "../vector/display-list.js";
+import { detailAt, fill, placed } from "../vector/display-list.js";
 import { renderOrder } from "../render-order.js";
 import { insidePolygon, polygonPath, type Box } from "../vector/path.js";
 import type * as composition from "./composition/compose.js";
@@ -483,13 +483,24 @@ describe("a wheel zoom (#5096)", () => {
   const NEAR = 1.125;
   const CLOSE = 1.565;
 
-  /** A notch's zooms from `from` to `to`, a frame each at 60 Hz, eased as `stepCamera` eases them. */
+  /**
+   * A notch's zooms from `from` to `to`, a frame each at 60 Hz, eased as
+   * `stepCamera` eases them: until within 1 % of `to`, and as many frames
+   * again in that last 1 %, as near as an eased zoom ever gets.
+   */
   function eased(from: number, to: number): number[] {
     const zooms: number[] = [];
     let zoom = from;
-    for (let frame = 0; frame < 60; frame += 1) {
+    const step = (): void => {
       zoom += (to - zoom) * (1 - Math.exp(-ZOOM_RATE / 60));
       zooms.push(zoom);
+    };
+    while (Math.abs(to - zoom) > 0.01 * to) {
+      step();
+    }
+    const far = zooms.length;
+    for (let frame = 0; frame < far; frame += 1) {
+      step();
     }
     return zooms;
   }
@@ -537,53 +548,61 @@ describe("a wheel zoom (#5096)", () => {
     };
   };
 
-  it("never shows a hole on the way in, and rebakes each tile once, at the notch's scale", () => {
-    const { fake, layer, done } = bakedAt(NEAR);
-    const tiles = shownTiles(fake.images);
-    const moving = movingShown(fake.images);
-    expect(tiles.length).toBeGreaterThan(0);
-    expect(moving.length).toBeGreaterThan(0);
-    const baked = layer.cost().tilesBaked;
-    let spread = false;
-    for (const zoom of eased(NEAR, CLOSE)) {
-      layer.update(corner, zoom, CLOSE, 1, 0, true);
-      spread ||= layer.baking();
-      // Every tile in view shown, once, stale or rebaked; no floor colour over any.
-      expect(shownTiles(fake.images)).toEqual(tiles);
-      expect([...fake.shapes].some(({ visible }) => visible)).toBe(false);
-      expect(movingShown(fake.images)).toEqual(expect.arrayContaining(moving));
-    }
-    // The rebake took frames, so the stand-ins were what showed meanwhile.
-    expect(spread).toBe(true);
-    settle(layer, corner, true, CLOSE);
-    expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
-    for (const one of [...fake.images].filter(isTile)) {
-      expect(one.scale).toBe(1 / bakeScale(CLOSE, 1));
-    }
-    done();
-  });
-
-  it("keeps its scale on the way out until the camera settles, never magnified, then rebakes each tile once", () => {
-    const { fake, layer, done } = bakedAt(CLOSE);
-    const tiles = shownTiles(fake.images);
-    const baked = layer.cost().tilesBaked;
-    for (const zoom of eased(CLOSE, NEAR)) {
-      layer.update(corner, zoom, NEAR, 1, 0, true);
-      expect(shownTiles(fake.images)).toEqual(tiles);
+  // Targets on, and just over, a scale's or a level's threshold: an eased zoom stops just under them.
+  for (const to of [CLOSE, 1.51, 1.305]) {
+    it(`never shows a hole on the way in to ${String(to)}, and rebakes each tile once, at the notch's scale`, () => {
+      const { fake, layer, done } = bakedAt(NEAR);
+      const tiles = shownTiles(fake.images);
+      const moving = movingShown(fake.images);
+      expect(tiles.length).toBeGreaterThan(0);
+      expect(moving.length).toBeGreaterThan(0);
+      const baked = layer.cost().tilesBaked;
+      let spread = false;
+      for (const zoom of eased(NEAR, to)) {
+        layer.update(corner, zoom, to, 1, 0, true);
+        spread ||= layer.baking();
+        // Every tile in view shown, once, stale or rebaked; no floor colour over any.
+        expect(shownTiles(fake.images)).toEqual(tiles);
+        expect([...fake.shapes].some(({ visible }) => visible)).toBe(false);
+        expect(movingShown(fake.images)).toEqual(expect.arrayContaining(moving));
+      }
+      // The rebake took frames, so the stand-ins were what showed meanwhile.
+      expect(spread).toBe(true);
+      expect(layer.baking()).toBe(false);
+      expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
       for (const one of [...fake.images].filter(isTile)) {
-        expect(1 / one.scale).toBeGreaterThanOrEqual(zoom);
+        expect(one.scale).toBe(1 / bakeScale(to, 1));
       }
-      if (Math.abs(zoom - NEAR) > 0.01 * NEAR) {
-        expect(layer.cost().tilesBaked).toBe(baked);
+      done();
+    });
+  }
+
+  for (const [from, to] of [
+    [CLOSE, NEAR],
+    [2, 1.49],
+  ] as const) {
+    it(`keeps its scale on the way out from ${String(from)} to ${String(to)} until it reaches the target's, never magnified, then rebakes each tile once`, () => {
+      const { fake, layer, done } = bakedAt(from);
+      const tiles = shownTiles(fake.images);
+      const baked = layer.cost().tilesBaked;
+      for (const zoom of eased(from, to)) {
+        layer.update(corner, zoom, to, 1, 0, true);
+        expect(shownTiles(fake.images)).toEqual(tiles);
+        for (const one of [...fake.images].filter(isTile)) {
+          expect(1 / one.scale).toBeGreaterThanOrEqual(zoom);
+        }
+        if (bakeScale(zoom, 1) !== bakeScale(to, 1) || detailAt(zoom) !== detailAt(to)) {
+          expect(layer.cost().tilesBaked).toBe(baked);
+        }
       }
-    }
-    settle(layer, corner, true, NEAR);
-    expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
-    for (const one of [...fake.images].filter(isTile)) {
-      expect(one.scale).toBe(1 / bakeScale(NEAR, 1));
-    }
-    done();
-  });
+      expect(layer.baking()).toBe(false);
+      expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
+      for (const one of [...fake.images].filter(isTile)) {
+        expect(one.scale).toBe(1 / bakeScale(to, 1));
+      }
+      done();
+    });
+  }
 
   it("shows a plane's underlay for a tile with no texture, not for one with a stale one", () => {
     const { fake, layer, done } = bakedAt(NEAR);
