@@ -21,6 +21,8 @@ import {
   materialsOf,
   PIT_FLOOR_SHADE,
   pitFloor,
+  pitLip,
+  pitRampPalette,
   pitWall,
   shade,
   tunnelMouth,
@@ -164,6 +166,45 @@ describe("BIOME", () => {
       expect(pitFloor(palette)).toBe(shade(floor, PIT_FLOOR_SHADE));
       expect(luma(pitFloor(palette))).toBeGreaterThanOrEqual(0.6 * luma(floor));
       expect(luma(pitFloor(palette))).toBeLessThanOrEqual(0.85 * luma(floor));
+    }
+  });
+
+  it("darkens a stair down into a pit from the rim to the floor, nothing lit in it (#5137)", () => {
+    const luma = (colour: number): number =>
+      0.2126 * (colour >> 16) + 0.7152 * ((colour >> 8) & 0xff) + 0.0722 * (colour & 0xff);
+    for (const biome of BIOMES) {
+      const { palette } = BIOME[biome];
+      const pit = pitRampPalette(palette);
+      // Its head tread: its stone a shade darker, and no lighter than the ground at the rim.
+      expect(luma(pit.rampTop)).toBeLessThanOrEqual(luma(shade(palette.rampTop, PIT_FLOOR_SHADE)));
+      expect(luma(pit.rampTop)).toBeLessThanOrEqual(luma(palette.floor ?? ARENA_BACKGROUND) + 1);
+      // Its foot tread is the pit's floor.
+      expect(pit.rampChevron).toBe(pitFloor(palette));
+      expect(pit.slab).toBe(pitWall(palette));
+      for (const key of ["rampTop", "rampPanel", "slab"] as const) {
+        expect(luma(pit[key])).toBeLessThan(luma(palette[key]));
+      }
+      expect(luma(pit.rampChevron)).toBeLessThan(luma(pit.rampTop));
+    }
+  });
+
+  it("lifts a pit's lit lip from the ground in the ground's own hue, not a grey frame (#5137)", () => {
+    const luma = (colour: number): number =>
+      0.2126 * (colour >> 16) + 0.7152 * ((colour >> 8) & 0xff) + 0.0722 * (colour & 0xff);
+    for (const biome of BIOMES) {
+      const { palette } = BIOME[biome];
+      const ground = palette.floor ?? ARENA_BACKGROUND;
+      const lip = pitLip(palette);
+      expect(luma(lip)).toBeGreaterThan(luma(ground));
+      // Its bluest channel stays its bluest, its reddest its reddest.
+      const channels = (colour: number): number[] => [
+        colour >> 16,
+        (colour >> 8) & 0xff,
+        colour & 0xff,
+      ];
+      const order = (colour: number): number[] =>
+        [0, 1, 2].sort((a, b) => (channels(colour)[a] ?? 0) - (channels(colour)[b] ?? 0));
+      expect(order(lip)[2]).toBe(order(ground)[2]);
     }
   });
 

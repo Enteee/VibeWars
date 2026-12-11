@@ -74,6 +74,7 @@ export type RenderItem =
   | { readonly kind: "tunnel-grain"; readonly deckLayer: number }
   | { readonly kind: "tunnel-vignette"; readonly deckLayer: number }
   | { readonly kind: "lip-grain"; readonly deckLayer: number; readonly part: LipGrainPart }
+  | { readonly kind: "pit-rim"; readonly deckLayer: number }
   | { readonly kind: "tunnel-seam"; readonly deckLayer: number }
   | { readonly kind: "deck-texture"; readonly deckLayer: number }
   | { readonly kind: "deck"; readonly deckLayer: number }
@@ -280,6 +281,8 @@ const DECK_TEXTURE = 4.96;
 const DECK = 5;
 /** The grain on a pit's near lip (#3484), then the pit's edge: over the lip, drawn with the deck. */
 const LIP_GRAIN: Record<LipGrainPart, number> = { grain: 5.01, lines: 5.02 };
+/** A pit's rim under env2 (#5137): its lit lip and dark edge, over env2's ground and its lip cover. */
+const PIT_RIM = 5.03;
 /** A lift's landing pad (#4380): its baked stone, under its rim and frame, drawn at the ramps' place. */
 const LIFT_PAD = 5.45;
 const RAMP = 5.5;
@@ -370,6 +373,8 @@ export function renderOrder(item: RenderItem): number {
       return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_VIGNETTE;
     case "lip-grain":
       return (item.deckLayer - 1) * LAYER_STACK + LIP_GRAIN[item.part];
+    case "pit-rim":
+      return (item.deckLayer - 1) * LAYER_STACK + PIT_RIM;
     case "tunnel-seam":
       return (item.deckLayer - 1) * LAYER_STACK + TUNNEL_SEAM;
     case "deck-texture":

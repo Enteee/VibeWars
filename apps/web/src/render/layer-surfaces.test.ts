@@ -36,6 +36,8 @@ import {
   mouthShadow,
   MOUTH_STEPS,
   pitDrawing,
+  pitLipBands,
+  pitRim,
   pitLipTop,
   TUNNEL_GRATING_STEP,
   tunnelCover,
@@ -1000,6 +1002,47 @@ describe("a level under the ground (#2973)", () => {
       { x: 500, y: 650 + STEP },
     ]);
     expect(pitLipTop(SUNK, pit, 600)).toBe(650 - STEP);
+  });
+
+  it("lips a pit's rim all round, but where its tunnel leaves it (#5137)", () => {
+    const [pit] = SUNK.pits;
+    if (pit === undefined) throw new Error("no pit");
+    const ends = (structure: MapStructure): readonly (readonly number[])[] =>
+      pitRim(structure, pit).map(({ from, to, out }) => [from.x, from.y, to.x, to.y, out.x, out.y]);
+    // The east wall, less its mouth from 550 to 620; each edge facing out onto the ground.
+    expect(ends(SUNK)).toEqual([
+      [500, 520, 700, 520, 0, -1],
+      [700, 520, 700, 550, 1, 0],
+      [700, 620, 700, 650, 1, 0],
+      [700, 650, 500, 650, 0, 1],
+      [500, 650, 500, 520, -1, 0],
+    ]);
+    const west = { ...SUNK, tunnels: [{ footprint: rect(220, 520, 280, 130) }] };
+    expect(ends(west)).toEqual([
+      [500, 520, 700, 520, 0, -1],
+      [700, 520, 700, 650, 1, 0],
+      [700, 650, 500, 650, 0, 1],
+    ]);
+  });
+
+  it("lights a pit's lip only on its north and west edges, one straight band each (#5137)", () => {
+    const [pit] = SUNK.pits;
+    if (pit === undefined) throw new Error("no pit");
+    // The north and west bands meet in one square corner at 494,514; nothing on the south or east.
+    expect(pitLipBands(pitRim(SUNK, pit), 6)).toEqual([
+      [
+        { x: 500, y: 520 },
+        { x: 700, y: 520 },
+        { x: 700, y: 514 },
+        { x: 494, y: 514 },
+      ],
+      [
+        { x: 500, y: 650 },
+        { x: 500, y: 520 },
+        { x: 494, y: 514 },
+        { x: 494, y: 650 },
+      ],
+    ]);
   });
 
   describe("a polygon pit (#4703)", () => {

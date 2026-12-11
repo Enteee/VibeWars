@@ -112,6 +112,12 @@ export interface StairLook {
   readonly mouth: Box | null;
   /** The ground's tone, lit: a mouth's north and west lips. */
   readonly rim: number;
+  /**
+   * Down into a pit under env2 (#5137): its lowest tread's colour, the
+   * pit's floor, its treads darkening to it from `tread` at its head and
+   * none fading. Null: the flight's own shading, or the mouth's fade.
+   */
+  readonly foot: number | null;
 }
 
 /** How one transition look draws over its slope's fill, once per map. */
@@ -189,6 +195,9 @@ const FLIGHT_DARKENS = 0.24;
 const WOOD_SEAMS = [-0.15, 0.2] as const;
 /** A stair mouth's opening (#4713): near black, as a pit's depths. */
 const STAIR_MOUTH = 0x07080b;
+/** How much lighter than its tread a nosing is; in a pit (#5137), where no lit edge belongs, less. */
+const NOSING_LIFT = 0.5;
+const PIT_NOSING_LIFT = 0.12;
 /** How a mouth's treads fade: its lowest at most this far toward dark, none below this alpha. */
 const MOUTH_FADE_TAIL = 1.2;
 const MOUTH_FADE_FLOOR = 0.1;
@@ -862,6 +871,7 @@ export function stairLook(
     wood: tread === "wood",
     mouth: descendsFromGround(structure, ramp) ? stairMouthBox(structure, ramp) : null,
     rim: grade(mix(tones.ground, 0xffffff, STAIR_RIM_LIFT)),
+    foot: null,
   };
 }
 
@@ -1110,16 +1120,23 @@ function treads(painter: StructurePainter, ramp: TransitionFrame, at: readonly n
     const down = count - 1 - k;
     const fade = 1 - (down + 1) / (count + MOUTH_FADE_TAIL);
     const top =
-      stair.mouth === null
-        ? shade(stair.tread, (FLIGHT_DARKENS * down) / Math.max(1, count - 1))
-        : shade(stair.tread, 1 - fade * MOUTH_TOP);
-    const alpha = stair.mouth === null ? 1 : Math.max(MOUTH_FADE_FLOOR, fade);
+      stair.foot !== null
+        ? mix(stair.tread, stair.foot, down / Math.max(1, count - 1))
+        : stair.mouth === null
+          ? shade(stair.tread, (FLIGHT_DARKENS * down) / Math.max(1, count - 1))
+          : shade(stair.tread, 1 - fade * MOUTH_TOP);
+    const alpha =
+      stair.mouth === null || stair.foot !== null ? 1 : Math.max(MOUTH_FADE_FLOOR, fade);
     const riser = Math.min((to - from) / 2, STAIR_TREAD / RISER_SHARE / frame.length);
     painter.fillStyle(shade(top, 0.45), alpha);
     quad(from, from + riser);
     painter.fillStyle(top, alpha);
     quad(from + riser, to);
-    painter.lineStyle(line, mix(top, 0xffffff, 0.5), alpha);
+    painter.lineStyle(
+      line,
+      mix(top, 0xffffff, stair.foot === null ? NOSING_LIFT : PIT_NOSING_LIFT),
+      alpha,
+    );
     strokeSegments(painter, rungs(frame, [to - line / frame.length / 2]));
     if (stair.wood) {
       painter.lineStyle(line * 0.7, shade(top, 0.4), alpha);
@@ -1133,16 +1150,18 @@ function treads(painter: StructurePainter, ramp: TransitionFrame, at: readonly n
     }
   }
   if (stair.mouth !== null) {
-    stairMouth(painter, stair.mouth, line, stair.rim);
+    // Down into a pit under env2, the pit's own lip is its lit edge (#5137).
+    stairMouth(painter, stair.mouth, line, stair.foot === null ? stair.rim : null);
   }
 }
 
 /**
  * The rim of a stair down out of the ground (#4713): a black edge round
  * the opening, the ground's own tone lit along its north and west lips,
- * as a pit's (#2973), and a cast shadow along its east side.
+ * as a pit's (#2973) unless `rim` is null, and a cast shadow along its
+ * east side.
  */
-function stairMouth(painter: StructurePainter, mouth: Box, line: number, rim: number): void {
+function stairMouth(painter: StructurePainter, mouth: Box, line: number, rim: number | null): void {
   const { left, top, right, bottom } = mouth;
   painter.fillStyle(0x000000, MOUTH_SHADOW_ALPHA);
   painter.fillRect(right, top + MOUTH_SHADOW, MOUTH_SHADOW, bottom - top);
@@ -1153,6 +1172,9 @@ function stairMouth(painter: StructurePainter, mouth: Box, line: number, rim: nu
     { from: { x: right, y: bottom }, to: { x: left, y: bottom } },
     { from: { x: left, y: bottom }, to: { x: left, y: top } },
   ]);
+  if (rim === null) {
+    return;
+  }
   // Just inside the edge, so the pit's outline drawn over it leaves it showing.
   const inset = line * 1.8;
   painter.lineStyle(line * 1.6, rim, 1);
