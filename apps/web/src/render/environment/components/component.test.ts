@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import crossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
@@ -170,6 +171,34 @@ describe("place", () => {
     expect(((mouth?.box.left ?? 0) + (mouth?.box.right ?? 0)) / 2).toBeCloseTo(2270);
     expect((mouth?.box.right ?? 0) - (mouth?.box.left ?? 0)).toBeCloseTo(250);
     expect(mouths({ ...arch, look: "platform" })).toHaveLength(0);
+  });
+
+  it("opens a gatehouse's passage in its south face, an iron grid across it, as legacy does (#5146)", () => {
+    const passages = (platform: DeckPlatform) => {
+      const built = empty();
+      place(
+        built,
+        stoneDeck,
+        { platform, floorLift: 0 },
+        asIs(stoneDeck),
+        seededRandom("gatehouse"),
+        LIGHT,
+      );
+      return built.side.filter(({ paint }) => paint.kind === "fill" && paint.colour === SHARED.ink);
+    };
+    const town = interpretMap(validateMapData(structuredClone(crossroads)));
+    const gatehouse = town.decks.find(({ id }) => id === "gatehouse-roof");
+    const foot = gatehouse?.edges.find(({ normal }) => normal.y > 0)?.face[3];
+    if (gatehouse === undefined || foot === undefined) {
+      throw new Error("Crossroads has no gatehouse with a south face");
+    }
+    const [passage, ...more] = passages(gatehouse);
+    expect(more).toHaveLength(0);
+    // The middle half of its 480-wide face, over the portcullis' 240.
+    expect(passage?.box.bottom).toBeCloseTo(foot.y);
+    expect(((passage?.box.left ?? 0) + (passage?.box.right ?? 0)) / 2).toBeCloseTo(2200);
+    expect((passage?.box.right ?? 0) - (passage?.box.left ?? 0)).toBeCloseTo(240);
+    expect(passages({ ...gatehouse, look: "rooftop" })).toHaveLength(0);
   });
 
   it("lays a slabs deck's top as it did before decks drew their own pattern (#5052)", () => {
