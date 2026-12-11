@@ -371,6 +371,28 @@ let lastCost = /** @type {MapCost | undefined} */ (undefined);
 /** The five slowest frames of the latest still window, as `ms@index`: `measure` leaves them too. */
 let lastSlowest = "";
 
+/** The stage times of the window in flight, in s (#5108): where a window's wall time goes. */
+let laps = /** @type {string[]} */ ([]);
+let lapAt = Date.now();
+
+/** Starts a new split. */
+function lapStart() {
+  laps = [];
+  lapAt = Date.now();
+}
+
+/** Closes the stage that has run since the last lap, as `name`. */
+function lap(/** @type {string} */ name) {
+  const now = Date.now();
+  laps.push(`${name} ${((now - lapAt) / 1000).toFixed(1)}`);
+  lapAt = now;
+}
+
+/** One line with the split, so a slow shard says which stage ate it. */
+function lapLog(/** @type {string} */ label) {
+  console.log(`stages s: ${label}: ${laps.join(", ")}`);
+}
+
 /**
  * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
  * which a page under `?frametiming` reports.
@@ -435,6 +457,7 @@ async function env2Drawn(page) {
  */
 async function measure(page, mapId, seconds) {
   await hostedMap(page, mapId);
+  lap("lobby");
   const background = page.locator("#menu-background");
   await page.waitForFunction(
     (id) => {
@@ -446,13 +469,17 @@ async function measure(page, mapId, seconds) {
     mapId,
     { timeout: 60_000 },
   );
+  lap("map shown");
   if ((await background.locator("canvas").count()) !== 1) {
     throw new Error(`${mapId}: the menu background has no canvas`);
   }
   await env2Drawn(page);
+  lap("env2 first view");
   await sleep(SETTLE_MS);
+  lap("settle");
   await takePasses(page);
   const inOrder = await frameIntervals(page, seconds);
+  lap("window");
   lastSlowest = inOrder
     .map((ms, index) => ({ ms, index }))
     .sort((a, b) => b.ms - a.ms)
@@ -647,6 +674,7 @@ async function follow(page, mapId) {
   };
   page.on("console", onConsole);
   await hostedMap(page, mapId);
+  lap("lobby");
   await page.getByRole("button", { name: "join team 1" }).click();
   await page.getByRole("button", { name: "Ready", exact: true }).click();
   await page.getByRole("button", { name: "start match" }).click();
@@ -678,8 +706,11 @@ async function follow(page, mapId) {
     undefined,
     { timeout: 60_000 },
   );
+  lap("match load");
   await env2Drawn(page);
+  lap("env2 first view");
   await sleep(SETTLE_MS);
+  lap("settle");
   const box = await page.locator("#viewport canvas:not(.compass)").boundingBox();
   if (box === null) {
     throw new Error(`${mapId}: the match has no canvas`);
@@ -744,6 +775,7 @@ async function follow(page, mapId) {
     await sleep(STEP_MS);
   }
   const measured = await frames;
+  lap("window");
   page.off("console", onConsole);
   const named = stages.map(({ text, at }) =>
     at === undefined ? text : `${text} at ${((at - started) / 1000).toFixed(1)} s`,
@@ -983,15 +1015,21 @@ try {
     /** @type {number} */ seconds,
     /** @type {"legacy" | "env2"} */ renderer = "legacy",
   ) => {
+    lapStart();
     const page = await browser.newPage({ viewport: VIEWPORT });
+    lap("new page");
     try {
       await page.goto(`${url}${pageQuery(mapId, renderer)}`);
+      lap("goto");
       return await measure(page, mapId, seconds);
     } finally {
       const session = await page.context().newCDPSession(page);
       await session.send("HeapProfiler.collectGarbage");
       await page.close();
+      lap("gc + close");
       await sleep(CALIBRATION_SETTLE_MS);
+      lap("calibration settle");
+      lapLog(`${mapId} ${renderer} still`);
     }
   };
   /** One calibration window: the reference map, drawn as a map is, alone (#3255). */
@@ -1149,9 +1187,12 @@ try {
      * @param {"legacy" | "env2"} [renderer]
      */
     const followRow = async (mapId, renderer = "legacy") => {
+      lapStart();
       const match = await browser.newPage({ viewport: VIEWPORT });
+      lap("new page");
       try {
         await match.goto(`${url}${FULL_LIGHTING}&frametiming&renderer=${renderer}`);
+        lap("goto");
         const run = await follow(match, mapId);
         const cost = judgesEnv2(mapId) ? await mapCost(match) : undefined;
         /** @type {(times: number[]) => number} */
@@ -1182,6 +1223,8 @@ try {
         };
       } finally {
         await match.close();
+        lap("close");
+        lapLog(`${mapId} ${renderer} follow`);
       }
     };
     // The flat is walked first and last, and again while the two last ones disagree: one
