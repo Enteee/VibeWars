@@ -314,9 +314,22 @@ async function hostedMap(page, mapId) {
   // the size that offers the map, and the last pass comes back to it.
   for (const arrow of [arrows.first(), arrows.last(), arrows.first()]) {
     while (!(await offered()) && (await arrow.isEnabled())) {
+      // The lobby redraws its map part for the new size, so a marker on the
+      // old one is gone once it has: a size that does not offer the map
+      // ends this wait at the redraw, not at the timeout (#5108).
+      await page.evaluate(() =>
+        document.querySelector(".lobby-map")?.setAttribute("data-bench-stale", ""),
+      );
       await arrow.click();
-      // The lobby takes the new size, and redraws its maps, a moment later.
-      await option.waitFor({ state: "attached", timeout: 10_000 }).catch(() => undefined);
+      await page
+        .waitForFunction(
+          () => document.querySelector(".lobby-map[data-bench-stale]") === null,
+          undefined,
+          {
+            timeout: 10_000,
+          },
+        )
+        .catch(() => undefined);
     }
   }
   // The reference map is offered only by a build with VIBEWARS_BENCH_REFERENCE (#3255).
