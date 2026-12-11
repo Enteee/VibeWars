@@ -199,10 +199,6 @@ To be checked in a full match on the map, once more with
 
 ## Known gaps
 
-- Under each cave mouth's ramp, the pit shows a flat pale square where
-  legacy showed the dark pit: the L0 floor seen through the mouth
-  (`cave-mouth-west-compare-close`). Raised with the developer; it is
-  the pit's floor, not the ice's, and a hundred units wide.
 - The eleven legacy decor kinds (bones, unlit brackets, ash drift,
   broken swords, rune circles, torn banners, reliefs, plaques, wall
   cracks, bone scatter, a skull) are mixed art beside the env2 props, as
