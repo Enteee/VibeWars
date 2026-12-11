@@ -188,7 +188,7 @@ const GLOW_INSET = 10;
  * in the tone rather than in alpha. Dim: on screen a pool sits between
  * the slate round it and a spring zone, never louder than the spring.
  */
-const GLOW_STEPS = [0.06, 0.1, 0.14] as const;
+const GLOW_STEPS = [0.04, 0.09, 0.13] as const;
 /** The tone at a glow pool's heart. */
 export const GLOW_HEART = mixTone(SHARED.mid, SHARED.glow, GLOW_STEPS[2]);
 
@@ -238,7 +238,7 @@ function glowSurface(out: Placed[], body: WaterRegion, random: Random): void {
           blobPath(centre, between(random, 18, 24), between(random, 15, 20), random, 7, 0.25),
           SHARED.glowCell,
           between(random, 1.2, 1.6),
-          between(random, 0.35, 0.5),
+          between(random, 0.3, 0.45),
         ),
       );
     }
