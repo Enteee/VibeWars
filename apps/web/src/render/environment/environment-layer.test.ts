@@ -649,15 +649,17 @@ describe("a wheel zoom (#5096)", () => {
     it(`zooms in from ${String(from)} to ${String(to)} as the view shrinks, rebaking each tile once, never over TEXTURE_BUDGET screens`, () => {
       const { fake, layer, done } = bakedAt(from, screenAt(from));
       const baked = layer.cost().tilesBaked;
+      // The tiles' bytes: the budget leaves out the looks that move (#5037).
+      const tiles = (): number => layer.cost().textureBytes - keptBytes(fake).motion;
       const zooms = eased(from, to);
       for (const zoom of zooms) {
         layer.update(screenAt(zoom), zoom, to, 1, 0, true);
-        expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
+        expect(tiles()).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
       }
       const last = zooms[zooms.length - 1] ?? to;
       for (let frames = 0; layer.baking() && frames < 1000; frames += 1) {
         layer.update(screenAt(last), last, to, 1, 0, true);
-        expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
+        expect(tiles()).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
       }
       expect(layer.baking()).toBe(false);
       const shown = [...fake.images].filter((image) => isTile(image) && image.visible);
