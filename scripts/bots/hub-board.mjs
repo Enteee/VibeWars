@@ -25,6 +25,7 @@
  * Pure functions only, so all of it is tested without a network.
  */
 
+import { AREA_LABELS } from "./hub-guards.mjs";
 import { boardItem, parseBudget } from "./hub-spend.mjs";
 
 /**
@@ -32,7 +33,7 @@ import { boardItem, parseBudget } from "./hub-spend.mjs";
  * or otherwise, is discarded and the board read afresh: there is nothing to
  * be compatible with (ADR-0016).
  */
-export const BOARD_FORMAT_VERSION = 2;
+export const BOARD_FORMAT_VERSION = 3;
 
 /**
  * How long a full sweep stands. Ten minutes, because what it is still for is
@@ -408,7 +409,9 @@ export function planMutation(argv, result, ids, state, repo) {
       }
       const optionId = flagValue(argv, "--single-select-option-id");
       const name = [...ids.options].find(([, option]) => option === optionId)?.[0];
-      if (card !== undefined && name !== undefined) {
+      // A card entering Ready is read back: its area labels may have changed
+      // since the copy last saw it, and they decide who it wakes (#5131).
+      if (card !== undefined && name !== undefined && name !== "Ready") {
         return {
           kind: "apply",
           facts: [{ kind: "item", id, item: { ...card.item, status: name } }],
@@ -597,8 +600,8 @@ const ITEM_FIELDS = `
   }
   content {
     __typename
-    ... on Issue { number title url state repository { nameWithOwner } }
-    ... on PullRequest { number title url state repository { nameWithOwner } }
+    ... on Issue { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
+    ... on PullRequest { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
     ... on DraftIssue { title }
   }`;
 
@@ -742,6 +745,7 @@ export function parseIssueAnswer(json, number, projectId, repo) {
  * @property {string} title
  * @property {string} status `""` when it is in no column
  * @property {string} type Issue, PullRequest or DraftIssue
+ * @property {string[]} areas the card's area labels (`AREA_LABELS`)
  */
 
 /**
@@ -751,12 +755,14 @@ export function parseIssueAnswer(json, number, projectId, repo) {
  */
 function summary(item, repo) {
   const content = obj(item.content);
+  const labels = /** @type {string[]} */ (content.labels);
   return {
     id: String(item.id),
     number: itemNumber(item, repo),
     title: typeof content.title === "string" ? content.title : "",
     status: typeof item.status === "string" ? item.status : "",
     type: typeof content.type === "string" ? content.type : "",
+    areas: AREA_LABELS.filter((area) => labels.includes(area)),
   };
 }
 
@@ -1129,7 +1135,8 @@ export function readBoardState(value) {
       typeof card.rev !== "number" ||
       typeof item.id !== "string" ||
       typeof item.content !== "object" ||
-      item.content === null
+      item.content === null ||
+      !Array.isArray(obj(item.content).labels)
     ) {
       return null;
     }

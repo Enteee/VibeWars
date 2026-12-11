@@ -18,6 +18,8 @@ import {
   blockedAfterMove,
   blockedSwept,
   closedOutsideDone,
+  ISSUE_ITEMS_QUERY,
+  ITEM_QUERY,
   boardLines,
   columnsPlan,
   itemAddTarget,
@@ -71,6 +73,7 @@ const item = (number, status = "Ready", repo = REPO) => ({
     title: `item ${String(number)}`,
     url: `https://github.com/${repo}/issues/${String(number)}`,
     repository: repo,
+    labels: [],
   },
 });
 
@@ -323,6 +326,22 @@ describe("re-reading one item", () => {
     expect(answer?.budget?.remaining).toBe(4000);
   });
 
+  it("keeps the labels of an item it re-reads, and asks for them (#5131)", () => {
+    const base = node(8);
+    const labelled = {
+      ...base,
+      content: { ...base.content, labels: { nodes: [{ name: "area:tooling" }] } },
+    };
+    const answer = parseItemAnswer(
+      JSON.stringify({ data: { rateLimit, item: labelled } }),
+      "PVTI_8",
+      "PVT_2",
+    );
+    expect(JSON.stringify(answer?.facts)).toContain('"labels":["area:tooling"]');
+    expect(ITEM_QUERY).toContain("labels(first: 20)");
+    expect(ISSUE_ITEMS_QUERY).toContain("labels(first: 20)");
+  });
+
   it("reads an archived item, one on another board, or none at all as off this board", () => {
     for (const found of [
       node(8, { isArchived: true }),
@@ -390,7 +409,9 @@ describe("answering board", () => {
     expect(answerBoard(moved, { verb: "ls", column: "Done" }, REPO)).toEqual({
       token: "e1.2",
       sweptAt: NOW,
-      cards: [{ id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue" }],
+      cards: [
+        { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue", areas: [] },
+      ],
     });
     expect(answerBoard(moved, { verb: "show", number: 10, fresh: false }, REPO)).toMatchObject({
       card: { number: 10, status: "Ready" },
@@ -421,7 +442,9 @@ describe("answering board", () => {
     expect(answerBoard(later, { verb: "changes", since: "e1.1" }, REPO)).toEqual({
       token: "e1.2",
       reset: false,
-      cards: [{ id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue" }],
+      cards: [
+        { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue", areas: [] },
+      ],
       removed: [{ id: "PVTI_10", number: 10 }],
     });
     expect(answerBoard(later, { verb: "changes", since: "e1.2" }, REPO)).toMatchObject({
@@ -515,6 +538,9 @@ describe("readBoardState", () => {
     expect(readBoardState({ ...state, cards: [{ rev: 1, item: { id: "x" } }] })).toBeNull();
     expect(readBoardState({ ...state, removed: [{ id: "x", rev: 1 }] })).toBeNull();
     expect(readBoardState(null)).toBeNull();
+    const [card] = state.cards;
+    const unlabelled = { ...card?.item, content: { type: "Issue", title: "x" } };
+    expect(readBoardState({ ...state, cards: [{ rev: 1, item: unlabelled }] })).toBeNull();
   });
 });
 
@@ -875,5 +901,28 @@ describe("closedOutsideDone (#3126)", () => {
       "o/r",
     );
     expect(found).toEqual([]);
+  });
+});
+
+describe("areas on a card (#5131)", () => {
+  it("keeps only the area labels, and none for a card without labels", () => {
+    const labelled = {
+      ...item(8),
+      content: {
+        type: "Issue",
+        number: 8,
+        title: "item 8",
+        repository: REPO,
+        labels: ["meta", "area:maps", "area:tooling"],
+      },
+    };
+    const state = sweep(null, [labelled, item(10)], NOW, "e1", REPO);
+    const cards = /** @type {import("./hub-board.mjs").Summary[]} */ (
+      answerBoard(state, { verb: "changes", since: null }, REPO).cards
+    );
+    expect(cards.map((card) => [card.number, card.areas])).toEqual([
+      [8, ["area:maps", "area:tooling"]],
+      [10, []],
+    ]);
   });
 });

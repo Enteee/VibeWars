@@ -244,7 +244,7 @@ if (group === "api" && sub === "graphql" && argv.some((word) => word.startsWith(
   const resetAt = new Date(Number(fs.readFileSync(path.join(state, "reset"), "utf8")) * 1000).toISOString();
   console.log(JSON.stringify({ data: {
     rateLimit: { cost: 1, remaining: remaining - 1, resetAt },
-    item: { id, isArchived: false, project: { id: "PVT_2" }, status: { name: "Backlog" },
+    item: { id, isArchived: false, project: { id: "PVT_2" }, status: { name: fs.existsSync(path.join(state, "status-" + number)) ? fs.readFileSync(path.join(state, "status-" + number), "utf8") : "Backlog" },
       content: { __typename: fs.existsSync(path.join(state, "pull-" + number)) ? "PullRequest" : "Issue", number, title: "item " + number, url: "https://github.com/Enteee/VibeWars/issues/" + number, repository: { nameWithOwner: "Enteee/VibeWars" } } },
   } }));
   process.exit(0);
@@ -728,6 +728,7 @@ describe("hubd and the GraphQL budget", () => {
           title: `item ${String(n)}`,
           url: `https://github.com/Enteee/VibeWars/issues/${String(n)}`,
           repository: "Enteee/VibeWars",
+          labels: [],
         },
       })),
       totalCount: 2,
@@ -851,6 +852,8 @@ describe("hubd and the GraphQL budget", () => {
       "only the architect moves a card from Backlog to Ready",
     );
     expect((await hubd.request("developer", "gh", move("o_ready"))).code).toBe(77);
+    // A move into Ready is read back (#5131), so GitHub now says Ready.
+    fs.writeFileSync(path.join(hubd.state, "status-8"), "Ready");
     expect((await hubd.request("architect", "gh", move("o_ready"))).code).toBe(0);
     expect(printed(await hubd.request("manager", "board", ["show", "8"])).card).toMatchObject({
       status: "Ready",
@@ -1010,7 +1013,7 @@ describe("hubd and the GraphQL budget", () => {
     // Two pages for the board, one small query for the new card.
     expect(hubd.calls("api graphql")).toBe(3);
     expect(printed(backlog).cards).toEqual([
-      { id: "PVTI_7", number: 7, title: "item 7", status: "Backlog", type: "Issue" },
+      { id: "PVTI_7", number: 7, title: "item 7", status: "Backlog", type: "Issue", areas: [] },
     ]);
     const spend = /** @type {Record<string, unknown>[]} */ (
       readJson(path.join(hubd.hub, "ratelimit.json")).spend
@@ -1213,7 +1216,7 @@ describe("hubd and the GraphQL budget", () => {
 
     expect(changes.reset).toBe(false);
     expect(changes.cards).toEqual([
-      { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue" },
+      { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue", areas: [] },
     ]);
     expect(hubd.calls("api graphql")).toBe(2);
   }, 20_000);
@@ -1247,7 +1250,7 @@ describe("hubd and the GraphQL budget", () => {
 
     expect(printed(answer).totalCount).toBe(2);
     expect(hubd.calls("api graphql")).toBe(2);
-    expect(readJson(path.join(hubd.hub, "board.json")).format).toBe(2);
+    expect(readJson(path.join(hubd.hub, "board.json")).format).toBe(3);
   }, 20_000);
 
   it("keeps answering board reads from its copy while the budget is gone", async () => {
