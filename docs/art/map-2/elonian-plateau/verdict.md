@@ -56,7 +56,7 @@ lifts, the fin stair and the passage gate are legacy components and
 draw as before on both halves; `west-lift-compare-close` and
 `north-east-lift-compare-close` show them against env2's face without
 a seam. `natural-arch-compare-close`: the arch's top is the same deck,
-its face the same courses with the same dark round mouth under it (as legacy, #3312), the torch under it the same torch.
+its face the same courses, the torch under it the same torch, and under the lintel the same dark round mouth with a lit rim, the middle half of the south face, as legacy draws it (#3312). The first env2 cut had no mouth: the arch read as a wall with a stair, and a hero on the corridor under it stood in that wall (QA, PR 5103). The rim is what makes the mouth a way through rather than a stain; an open underside showing the corridor was weighed and set aside, since the mouth matches legacy's width and Moss Vale's arches.
 `passage-inside-compare-close`: inside, env2 lays the deck's blocks
 where legacy laid hatched slabs, under the same indoor light; the pale
 blocks make the passage read as a cut through the rock rather than a
@@ -199,24 +199,6 @@ To be checked in a full match on the map, once more with
 - [ ] `ENV2_CEILINGS` pass for this map in CI
 
 ## Known gaps
-
-- **The natural arch has no mouth (QA, PR 5103).** env2 gives the `arch`
-  deck look a face from its top to the ground, like any deck, where
-  legacy draws a thin lintel over a black opening
-  (`natural-arch-compare-close`). From the south the arch reads as a
-  wall with a stair, and a hero on the layer-1 corridor under it stands
-  in that wall. The target, mocked in
-  [natural-arch-mouth-mock.webp](natural-arch-mouth-mock.webp) with the
-  lintel outlined in red: the `arch` look is open underneath, its foot
-  two slabs (24) under its top, a rock band in the deck's own stone,
-  with no foot shade and no roots; under it nothing is drawn, so the
-  corridor shows through inside the deck's cast shadow, as the ground
-  does under the bridges. If that shade is too light to say "under",
-  an underside gradient from the lintel's foot down 40 units, the
-  shadow tone fading out, is the knob. The stair stays in front of the
-  mouth, and the top must still fade when a hero walks under it, as
-  legacy's covers do. A renderer change, in the developer's PR; this
-  verdict reshoots `natural-arch-compare-close` after it.
 
 - **The mesa faces are cool grey under a warm top.** `sandstone-ashlar`
   is the biome's rock through `stone()`'s shading, and its small courses
