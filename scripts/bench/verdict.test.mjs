@@ -160,27 +160,54 @@ describe("settled", () => {
 
 describe("shardOf", () => {
   const list = ["a", "b", "c", "d", "e", "f", "g"];
+  const flat = () => 1;
+  // Twenty maps, two of them env2-judged: today's CI list in shape (#5097).
+  const maps = Array.from({ length: 20 }, (_, i) => `map-${String(i).padStart(2, "0")}`);
+  const env2 = new Set(["map-07", "map-08"]);
+  const weightOf = (/** @type {string} */ id) => (env2.has(id) ? 4 : 1);
+  const shards = (/** @type {number} */ n) =>
+    Array.from({ length: n }, (_, i) => shardOf(maps, `${String(i + 1)}/${String(n)}`, weightOf));
 
   it("is the whole list without a spec", () => {
-    expect(shardOf(list, undefined)).toEqual(list);
-    expect(shardOf(list, "")).toEqual(list);
+    expect(shardOf(list, undefined, flat)).toEqual(list);
+    expect(shardOf(list, "", flat)).toEqual(list);
   });
 
-  it("splits round-robin, and the shards together are the whole list", () => {
-    expect(shardOf(list, "1/3")).toEqual(["a", "d", "g"]);
-    expect(shardOf(list, "2/3")).toEqual(["b", "e"]);
-    const all = [1, 2, 3].flatMap((i) => shardOf(list, `${String(i)}/3`));
-    expect([...all].sort()).toEqual(list);
+  it("puts every map in exactly one shard, in list order", () => {
+    const all = shards(13).flat();
+    expect([...all].sort()).toEqual(maps);
+    for (const shard of shards(13)) {
+      expect(shard).toEqual(maps.filter((id) => shard.includes(id)));
+    }
+  });
+
+  it("never puts two env2 maps on one shard while another shard has none", () => {
+    for (const shard of shards(13)) {
+      expect(shard.filter((id) => env2.has(id)).length).toBeLessThanOrEqual(1);
+    }
+    // An env2 map shares its shard with no other map while legacy maps are spread one or two a shard.
+    expect(shards(13).find((shard) => shard.includes("map-07"))).toEqual(["map-07"]);
+  });
+
+  it("keeps shard weights within the heaviest single weight of each other", () => {
+    for (const n of [3, 5, 13]) {
+      const loads = shards(n).map((shard) => shard.reduce((sum, id) => sum + weightOf(id), 0));
+      expect(Math.max(...loads) - Math.min(...loads)).toBeLessThanOrEqual(4);
+    }
+  });
+
+  it("is the same split each time", () => {
+    expect(shards(13)).toEqual(shards(13));
   });
 
   it("throws on a bad spec, and never reads it as 1/1", () => {
     for (const bad of ["0/3", "4/3", "1", "a/b", "1/0", "1/3/2", "-1/3"]) {
-      expect(() => shardOf(list, bad)).toThrow(/BENCH_SHARD/);
+      expect(() => shardOf(list, bad, flat)).toThrow(/BENCH_SHARD/);
     }
   });
 
   it("throws on a shard with no map", () => {
-    expect(() => shardOf(["a", "b"], "3/3")).toThrow(/no map/);
+    expect(() => shardOf(["a", "b"], "3/3", flat)).toThrow(/no map/);
   });
 });
 
