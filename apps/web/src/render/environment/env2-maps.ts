@@ -18,6 +18,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "blackwater-ford",
   "mosslit-cairns",
   "sandstone-steps",
+  "hollow-deep",
 ]);
 
 export type MapRenderer = "legacy" | "env2";
