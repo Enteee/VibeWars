@@ -77,6 +77,14 @@ const BARE_HEADED: Outfit = {
   head: "bare",
 };
 
+/** The legacy necromancer's spiked robe and cowl: no primary wears it since the Necromancer left the slices (#5083). */
+const SPIKED: Outfit = {
+  ...BARE_HEADED,
+  shoulders: "spikes",
+  head: "cowl",
+  cloth: 0x2e2a38,
+};
+
 const centreX = (pose: (typeof STACK_POSES)[number], tone: string, part = 0): number => {
   const slice = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY).find(
     (s) => s.tone === tone,
@@ -998,10 +1006,10 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("paints the outfit's cloth and the accent's tone", () => {
-    const necromancer = outfitOf("necromancer");
+    const mesmer = outfitOf("mesmer");
     const accent = accentOf("elementalist");
-    const tones = stackTones(0x59c2ff, undefined, necromancer, accent);
-    expect(tones.cloth).toBe(necromancer.cloth);
+    const tones = stackTones(0x59c2ff, undefined, mesmer, accent);
+    expect(tones.cloth).toBe(mesmer.cloth);
     expect(tones.accent).toBe(accent?.tone);
   });
 
@@ -1013,19 +1021,20 @@ describe("profession outfits (#4175)", () => {
     expect(tones(outfitOf("elementalist")).at(-1)).toBe("hair");
   });
 
-  it("spikes the necromancer in bone, plumes the mesmer's hat, crosses blades on the assassin's back (#4179)", () => {
-    const tones = (primary: "necromancer" | "mesmer" | "assassin"): StackTone[] =>
+  it("spikes a robe in bone, plumes the mesmer's hat, crosses blades on the assassin's back (#4179)", () => {
+    const tones = (primary: "mesmer" | "assassin"): StackTone[] =>
       standing(outfitOf(primary)).map((slice) => slice.tone);
+    const spiked = standing(SPIKED).map((slice) => slice.tone);
     // Both cowls hide the face in the dark.
-    expect(tones("necromancer")).toContain("bone");
-    expect(tones("necromancer")).toContain("visor");
-    expect(tones("necromancer")).not.toContain("metal");
+    expect(spiked).toContain("bone");
+    expect(spiked).toContain("visor");
+    expect(spiked).not.toContain("metal");
     expect(tones("mesmer").at(-1)).toBe("crest");
     expect(tones("mesmer")).not.toContain("visor");
     expect(tones("assassin")).toContain("visor");
     expect(tones("assassin")).toContain("metal");
     expect(tones("assassin")).not.toContain("bone");
-    expect(stackTones(0x59c2ff, undefined, outfitOf("necromancer"), undefined).bone).toBe(0xd8d0b8);
+    expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
   });
 
   it("feathers the ritualist, tabards the paragon with spears on its back (#4180)", () => {

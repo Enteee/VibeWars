@@ -3,6 +3,7 @@ import type { ProfessionId } from "@vibewars/game-core";
 import type { CharacterDefinition } from "./definition.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { MONK } from "./definitions/monk.js";
+import { NECROMANCER } from "./definitions/necromancer.js";
 import { RANGER } from "./definitions/ranger.js";
 import { WARRIOR } from "./definitions/warrior.js";
 
@@ -20,6 +21,7 @@ export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
   ["warrior", WARRIOR],
   ["ranger", RANGER],
   ["monk", MONK],
+  ["necromancer", NECROMANCER],
 ]);
 
 /** What a body holds, and the profession its look follows. */

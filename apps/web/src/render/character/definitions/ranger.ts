@@ -44,6 +44,7 @@ import {
   type Swing,
 } from "../components/rig.js";
 import {
+  boot,
   CAPE_SWAY_REACH,
   type CapeCut,
   capeStates,
@@ -194,7 +195,6 @@ function leg(): GeometryShape[] {
       .done(),
     CLOSE,
   );
-  const leather = { material: "leather", tone: "leather" } as const;
   return [
     shape("trouser", trouser, cloth("cloth"), 0, "cylinder"),
     shape(
@@ -204,11 +204,19 @@ function leg(): GeometryShape[] {
       1,
       "flat",
     ),
-    shape("boot", cuff(cx, 0.6, 0.06, 0.15), leather, 2, "cylinder"),
-    shape("boot-cuff", cuff(cx, 0.66, 0.56, 0.16), leather, 3, "cylinder"),
-    shape("boot-cuff-rim", cuff(cx, 0.67, 0.65, 0.162), ridge(0.2), 4, "flat"),
-    shape("boot-shade", sliver(cx + 0.09, 0.5, cx + 0.08, 0.14, 0.04, 0.01), fold(0.2), 5, "flat"),
-    shape("toe", discPath(cx, 0.06, 0.17), leather, 6, "dome"),
+    ...boot(
+      TABLE,
+      cx,
+      {
+        top: 0.6,
+        r: 0.15,
+        cuff: { top: 0.66, bottom: 0.56 },
+        rim: { top: 0.67, bottom: 0.65, alpha: 0.2 },
+        shade: { top: 0.5, bottom: 0.14, alpha: 0.2 },
+        toe: 0.17,
+      },
+      2,
+    ),
   ];
 }
 

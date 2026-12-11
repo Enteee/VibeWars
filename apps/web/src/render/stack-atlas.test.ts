@@ -31,6 +31,7 @@ import {
 import { unarmedCharacter } from "./character/atlas.js";
 import { DERVISH } from "./character/definitions/dervish.js";
 import { MONK } from "./character/definitions/monk.js";
+import { NECROMANCER } from "./character/definitions/necromancer.js";
 import { RANGER } from "./character/definitions/ranger.js";
 import { WARRIOR } from "./character/definitions/warrior.js";
 import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
@@ -1130,6 +1131,29 @@ describe("StackAtlas through a character definition (#4918)", () => {
 
   it("keeps no stacker outfit for the Monk: its definition draws it (#5066)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("monk");
+  });
+
+  it("bakes the Necromancer's every frame and its cape row, its wand's cast with them (#5083)", async () => {
+    const necromancer: BodyStackLook = { ...FRIEND, primary: "necromancer", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([necromancer]);
+    const key = stackLookKey(necromancer);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(necromancer, bucket, "stand")).toMatchObject(NECROMANCER.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Necromancer: its definition draws it (#5083)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("necromancer");
   });
 
   it("frames no swing for a look whose weapon is drawn apart (#4920)", async () => {
