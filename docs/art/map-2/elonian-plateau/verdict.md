@@ -200,6 +200,24 @@ To be checked in a full match on the map, once more with
 
 ## Known gaps
 
+- **The natural arch has no mouth (QA, PR 5103).** env2 gives the `arch`
+  deck look a face from its top to the ground, like any deck, where
+  legacy draws a thin lintel over a black opening
+  (`natural-arch-compare-close`). From the south the arch reads as a
+  wall with a stair, and a hero on the layer-1 corridor under it stands
+  in that wall. The target, mocked in
+  [natural-arch-mouth-mock.webp](natural-arch-mouth-mock.webp) with the
+  lintel outlined in red: the `arch` look is open underneath, its foot
+  two slabs (24) under its top, a rock band in the deck's own stone,
+  with no foot shade and no roots; under it nothing is drawn, so the
+  corridor shows through inside the deck's cast shadow, as the ground
+  does under the bridges. If that shade is too light to say "under",
+  an underside gradient from the lintel's foot down 40 units, the
+  shadow tone fading out, is the knob. The stair stays in front of the
+  mouth, and the top must still fade when a hero walks under it, as
+  legacy's covers do. A renderer change, in the developer's PR; this
+  verdict reshoots `natural-arch-compare-close` after it.
+
 - **The mesa faces are cool grey under a warm top.** `sandstone-ashlar`
   is the biome's rock through `stone()`'s shading, and its small courses
   come out a grey cobble beside the pale warm deck above them
