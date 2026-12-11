@@ -44,6 +44,8 @@ export interface ActDefinition {
   readonly wall: MaterialId;
   /** Every deck its biome builds in stone; timber and snow decks stay the biome's. */
   readonly deck: MaterialId;
+  /** A paving the act lays in its own tone; the rest stay the biome's (#5104). */
+  readonly paving?: Partial<Record<PavingLook, MaterialId>>;
 }
 
 function J<K extends Pattern["kind"]>(
@@ -573,7 +575,12 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
 /** The Heroes' Ascent's acts (visual-style §1b): each lays its ground and rock over the biome's; its accent is a light, never a surface. */
 export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
   volcanic: { ground: "act-basalt-floor", wall: "basalt-wall", deck: "act-basalt-deck" },
-  underworld: { ground: "underworld-slate", wall: "underworld-wall", deck: "underworld-deck" },
+  underworld: {
+    ground: "underworld-slate",
+    wall: "underworld-wall",
+    deck: "underworld-deck",
+    paving: { dirt: "underworld-earth" },
+  },
   heavenly: { ground: "heavenly-marble", wall: "heavenly-wall", deck: "heavenly-deck" },
 };
 /** A look Map 2.0 has no material for yet: never guessed (#4925). */
@@ -597,8 +604,12 @@ export function wallMaterial({ biome, ascentAct }: Look): MaterialId {
   return ascentAct === null ? BIOME_DEFINITIONS[biome].wall : ACT_DEFINITIONS[ascentAct].wall;
 }
 
-export function pavingMaterial({ biome }: Look, look: PavingLook): MaterialId {
-  return BIOME_DEFINITIONS[biome].paving[look] ?? unknown("paving", look);
+export function pavingMaterial({ biome, ascentAct }: Look, look: PavingLook): MaterialId {
+  return (
+    (ascentAct === null ? undefined : ACT_DEFINITIONS[ascentAct].paving?.[look]) ??
+    BIOME_DEFINITIONS[biome].paving[look] ??
+    unknown("paving", look)
+  );
 }
 
 export function deckMaterial({ biome, ascentAct }: Look, look: DeckLook): MaterialId {

@@ -171,7 +171,7 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   // The underworld's moor roads (#5104): the slate breaks up into the
   // trodden earth, split slabs half buried in it, loose stone, no grass.
   {
-    ...brokenPaving("underworld-slate", "hall-earth"),
+    ...brokenPaving("underworld-slate", "underworld-earth"),
     width: 36,
     details: [
       { kind: "pebble", density: 2 },

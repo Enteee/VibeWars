@@ -219,13 +219,13 @@ describe("the material library (#4927)", () => {
     const biome = BIOMES.find((one) => one === jungleRuins.biome);
     if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
     const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
-    for (const id of ["underworld-slate", "underworld-deck"] as const) {
+    for (const id of ["underworld-slate", "underworld-deck", "underworld-earth"] as const) {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
     }
   });
 
   it("breaks the underworld's slate into its roads, its pools and its barrows' feet, nothing green (#5104)", () => {
-    const road = transitionRule("underworld-slate", "hall-earth");
+    const road = transitionRule("underworld-slate", "underworld-earth");
     expect(road?.edge).toBe("broken-slab");
     const pool = transitionRule("underworld-slate", "shore");
     expect(pool?.edge).toBe("rocky");
@@ -315,6 +315,13 @@ describe("biomes as combinations (#4927)", () => {
       expect(stairMaterial(look, "ladder")).toBe(BIOME_DEFINITIONS.wilds.stair.ladder);
     }
     expect(stairMaterial(off("wilds"), "stairs")).toBe("hall-deck-stone");
+  });
+
+  it("lays the underworld's own earth for a dirt paving, the hall's for every other look (#5104)", () => {
+    const look = { biome: "wilds" as const, ascentAct: "underworld" as const };
+    expect(pavingMaterial(look, "dirt")).toBe("underworld-earth");
+    expect(pavingMaterial(look, "cobbles")).toBe(pavingMaterial(off("wilds"), "cobbles"));
+    expect(pavingMaterial(off("wilds"), "dirt")).toBe("hall-earth");
   });
 
   it("throws for a look it lists no material for", () => {

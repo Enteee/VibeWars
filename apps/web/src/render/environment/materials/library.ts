@@ -52,6 +52,7 @@ export type MaterialId =
   | "underworld-slate"
   | "underworld-wall"
   | "underworld-deck"
+  | "underworld-earth"
   | "heavenly-marble"
   | "heavenly-wall"
   | "heavenly-deck"
@@ -276,6 +277,11 @@ const snow = (base: number, over: Over = {}): Material => ({
 
 /** Cobbles (#5074): a worn grey-brown sett, between the wilds rock and its earth. */
 const COBBLE = 0x5c554b;
+
+/** The underworld deck, a step under the palette tone: lit by env2 it stood a third brighter than legacy's terrace tops over a darker floor (#5104). */
+const UNDERWORLD_DECK = darker(ACT_DECK_STONE.underworld, 0.18);
+/** The underworld's trodden earth: a breath lighter and warmer than its slate, no more. */
+const UNDERWORLD_EARTH = 0x2e2b27;
 
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
@@ -569,6 +575,15 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
   }),
+  /**
+   * The underworld's roads (#5104): cold dark earth, the same calm spread as
+   * `hall-earth`, whose warm tone under Barrow Field's dark ambient was a
+   * bright brown band across the moor, the one thing on the floor that glowed.
+   */
+  "underworld-earth": dirt(UNDERWORLD_EARTH, {
+    secondary: [UNDERWORLD_EARTH, lighter(UNDERWORLD_EARTH, 0.03), darker(UNDERWORLD_EARTH, 0.08)],
+    highlight: lighter(UNDERWORLD_EARTH, 0.04),
+  }),
   /** Snow's dressed stone: frost-split granite and a frosted deck, neutral greys. */
   "frost-granite": stone(BIOME_TONES.snow.rock, {
     pattern: "fieldstone",
@@ -648,14 +663,14 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 0.8,
   }),
   /** The underworld's mounds and stairs: the same calm spread, the deck stone is walked on. */
-  "underworld-deck": stone(ACT_DECK_STONE.underworld, {
+  "underworld-deck": stone(UNDERWORLD_DECK, {
     secondary: [
-      ACT_DECK_STONE.underworld,
-      lighter(ACT_DECK_STONE.underworld, 0.04),
-      darker(ACT_DECK_STONE.underworld, 0.1),
-      darker(ACT_DECK_STONE.underworld, 0.05),
+      UNDERWORLD_DECK,
+      lighter(UNDERWORLD_DECK, 0.04),
+      darker(UNDERWORLD_DECK, 0.1),
+      darker(UNDERWORLD_DECK, 0.05),
     ],
-    highlight: lighter(ACT_DECK_STONE.underworld, 0.04),
+    highlight: lighter(UNDERWORLD_DECK, 0.04),
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
