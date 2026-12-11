@@ -77,6 +77,16 @@ const BARE_HEADED: Outfit = {
   head: "bare",
 };
 
+/** The legacy mesmer's coat, mantle and plumed hat: no primary wears it since the Mesmer left the slices (#5088). */
+const PLUMED: Outfit = {
+  torso: "coat",
+  legs: "trousers",
+  shoulders: "mantle",
+  head: "hat",
+  back: undefined,
+  cloth: 0x3a2a4a,
+};
+
 /** The legacy necromancer's spiked robe and cowl: no primary wears it since the Necromancer left the slices (#5083). */
 const SPIKED: Outfit = {
   ...BARE_HEADED,
@@ -1006,10 +1016,10 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("paints the outfit's cloth and the accent's tone", () => {
-    const mesmer = outfitOf("mesmer");
+    const assassin = outfitOf("assassin");
     const accent = accentOf("elementalist");
-    const tones = stackTones(0x59c2ff, undefined, mesmer, accent);
-    expect(tones.cloth).toBe(mesmer.cloth);
+    const tones = stackTones(0x59c2ff, undefined, assassin, accent);
+    expect(tones.cloth).toBe(assassin.cloth);
     expect(tones.accent).toBe(accent?.tone);
   });
 
@@ -1022,18 +1032,17 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("spikes a robe in bone, plumes the mesmer's hat, crosses blades on the assassin's back (#4179)", () => {
-    const tones = (primary: "mesmer" | "assassin"): StackTone[] =>
-      standing(outfitOf(primary)).map((slice) => slice.tone);
-    const spiked = standing(SPIKED).map((slice) => slice.tone);
+    const tones = (outfit: Outfit): StackTone[] => standing(outfit).map((slice) => slice.tone);
+    const spiked = tones(SPIKED);
     // Both cowls hide the face in the dark.
     expect(spiked).toContain("bone");
     expect(spiked).toContain("visor");
     expect(spiked).not.toContain("metal");
-    expect(tones("mesmer").at(-1)).toBe("crest");
-    expect(tones("mesmer")).not.toContain("visor");
-    expect(tones("assassin")).toContain("visor");
-    expect(tones("assassin")).toContain("metal");
-    expect(tones("assassin")).not.toContain("bone");
+    expect(tones(PLUMED).at(-1)).toBe("crest");
+    expect(tones(PLUMED)).not.toContain("visor");
+    expect(tones(outfitOf("assassin"))).toContain("visor");
+    expect(tones(outfitOf("assassin"))).toContain("metal");
+    expect(tones(outfitOf("assassin"))).not.toContain("bone");
     expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
   });
 
