@@ -37,7 +37,7 @@ const stepName = (rig: CameraRig): string | undefined => VIEW_STEPS[rig.step]?.n
 
 /** `frames` steps of the camera on one input. */
 function run(rig: CameraRig, at: CameraInput, frames: number) {
-  let state = { rig, view: { x: 0, y: 0, zoom: 1 } };
+  let state = { rig, view: { x: 0, y: 0, zoom: 1, targetZoom: 1 } };
   for (let i = 0; i < frames; i += 1) {
     state = stepCamera(state.rig, at, FRAME);
   }
@@ -110,6 +110,15 @@ describe("stepCamera", () => {
     expect(run(rig, input(), 120).view.zoom).toBeCloseTo(
       zoomFor(DEFAULT_STEP - 1, input().viewport),
     );
+  });
+
+  it("names the zoom it eases toward, its step's, from the first frame (#5096)", () => {
+    const rig = wheelNotch(run(createCameraRig(), input(), 1).rig, -1);
+    const target = zoomFor(DEFAULT_STEP - 1, input().viewport);
+    const next = stepCamera(rig, input(), FRAME).view;
+    expect(next.zoom).not.toBeCloseTo(target);
+    expect(next.targetZoom).toBe(target);
+    expect(run(rig, input(), 120).view.targetZoom).toBe(target);
   });
 
   it("looks past the map's edge as anywhere else: no clamp (#721)", () => {
@@ -280,9 +289,9 @@ describe("a small canvas at a match's scale (#709)", () => {
 
 describe("snapView (#2393)", () => {
   const views = [
-    { x: 1234.567, y: 890.123, zoom: 0.65 },
-    { x: 17.3, y: 4021.77, zoom: 1.37 },
-    { x: 500.5, y: 500.5, zoom: 1 },
+    { x: 1234.567, y: 890.123, zoom: 0.65, targetZoom: 0.65 },
+    { x: 17.3, y: 4021.77, zoom: 1.37, targetZoom: 1.37 },
+    { x: 500.5, y: 500.5, zoom: 1, targetZoom: 1 },
   ];
   const canvases = [
     { width: 1280, height: 720 },

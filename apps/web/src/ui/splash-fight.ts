@@ -273,10 +273,8 @@ export async function startSplashFight(
     if (!fight.still) {
       connection.advance(Math.min(deltaSeconds, MAX_STEP_SECONDS));
     }
-    viewport.setCamera(
-      { x: width / 2, y: height / 2, zoom: zoomFor(WIDEST_STEP, viewport.size()) },
-      NO_COVER,
-    );
+    const zoom = zoomFor(WIDEST_STEP, viewport.size());
+    viewport.setCamera({ x: width / 2, y: height / 2, zoom, targetZoom: zoom }, NO_COVER);
     viewport.scene.setSnapshot(
       toArenaSnapshot(
         connection.getSnapshot(),
