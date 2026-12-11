@@ -460,10 +460,13 @@ peak is the still camera, not the follow walk.
 
 shiverpeak-pass on CI (#5094, run 48765165514): still 1.13 (legacy 1.53 /
 1.36), follow 1.90 (legacy 2.79 / 3.70), peak 7.78 screens on the follow
-walk at bake scale 1.75 (62 tiles, 31 in view), compose 223 ms, first
-view 3.0 s, load frame 16.8 / 29.1 ms. Legacy's two follow walks
-disagreed by 28 %, so env2 passed by the lowest-window rule; it was
-under both. Its peak is second only to Frozen Crossing's.
+walk at bake scale 1.75 (62 tiles, 31 in view for 5.26 screens), compose
+223 ms, first view 3.0 s, load frame 16.8 / 29.1 ms, texture 27.3 MB at
+peak against legacy's 6.0. The second snow map peaks beside Frozen
+Crossing's 7.26 on the host and under its 10.57 on CI: both are open ice
+that paints most tiles. That run legacy's follow ratios disagreed by a
+third (2.79, 3.70), so env2's 1.90 passed by the lowest-window rule, whose
+limit was 3.21.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
