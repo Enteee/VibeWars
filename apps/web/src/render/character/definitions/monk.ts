@@ -70,8 +70,9 @@ import {
   type CharacterDefinition,
   type CharacterPoseDefinition,
   type GeometryShape,
+  type CharacterPalette,
 } from "../definition.js";
-import { type ToneId, discPath } from "../geometry.js";
+import { discPath } from "../geometry.js";
 import { widthAt, type Revolve } from "../revolve.js";
 
 /**
@@ -84,7 +85,7 @@ import { widthAt, type Revolve } from "../revolve.js";
  * front facing and the sleeves' linings: the team reads from the front,
  * and from behind, where the sash does not show.
  */
-export const MONK_TONES: Readonly<Record<Exclude<ToneId, "team">, string>> = {
+export const MONK_TONES: CharacterPalette = {
   cloth: "#e4ddc9",
   lining: "#8f877a",
   accent: "#b8893a",

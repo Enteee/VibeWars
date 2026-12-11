@@ -54,6 +54,7 @@ export type MaterialId =
   | "underworld-slate"
   | "underworld-wall"
   | "underworld-deck"
+  | "underworld-cairn"
   | "underworld-earth"
   | "underworld-flags"
   | "underworld-cobbles"
@@ -740,6 +741,27 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
+  }),
+  /**
+   * The underworld's cairns (#5129): a `ruin` deck on the act is piled
+   * stone, not a dressed platform. The deck's tone and its calm spread,
+   * laid as small undressed stones a third the deck's size, chipped, in
+   * seams a step darker, so a cairn parts from the moss banks and the
+   * crowns, which stay `underworld-deck`, by its cut and not by its light.
+   */
+  "underworld-cairn": stone(UNDERWORLD_DECK, {
+    secondary: [
+      UNDERWORLD_DECK,
+      lighter(UNDERWORLD_DECK, 0.04),
+      darker(UNDERWORLD_DECK, 0.1),
+      darker(UNDERWORLD_DECK, 0.05),
+    ],
+    highlight: lighter(UNDERWORLD_DECK, 0.04),
+    seam: darker(UNDERWORLD_DECK, 0.65),
+    roughness: 0.12,
+    edge: DECK_EDGE,
+    wear: { ...DECK_WEAR, moss: 0, cracks: 0.3, chips: 0.4 },
+    detailScale: 0.55,
   }),
   /**
    * The underworld's camps (#5120): the deck stone laid as a floor takes

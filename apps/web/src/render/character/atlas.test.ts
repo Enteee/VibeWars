@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { EMBLEM_GRID, packEmblem } from "@vibewars/game-protocol";
+
 import { project } from "../camera.js";
 import { REST_FRAME } from "../attack-clock.js";
 import { AVERAGE_BODY } from "../figure-body.js";
@@ -21,6 +23,7 @@ import { assemble } from "./assemble.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
+  type CapeEmblem,
   characterGrip,
   characterLayers,
   characterLyingFrame,
@@ -33,12 +36,13 @@ import {
 import type { CharacterDefinition } from "./definition.js";
 import { RIG_VIEWS, rigHeading } from "./components/rig.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
-const TONES = { ...DERVISH.palette, team: "#59c2ff" };
+const TONES = { ...DERVISH.palette, team: "#59c2ff", trim: "#59c2ff" };
 /** The stacker's bake: 21 px a body radius. */
 const PX = 21;
 
@@ -442,5 +446,77 @@ describe("the Necromancer (#5083)", () => {
         expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
       }
     }
+  });
+});
+
+describe("a worn cape's trim and emblem (#5121)", () => {
+  /** An emblem of two blocks, the left in magenta, the right in cyan. */
+  const pixels = Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) => {
+    const column = i % EMBLEM_GRID;
+    return column < 4 ? 1 : column >= EMBLEM_GRID - 4 ? 2 : 0;
+  });
+  const EMBLEM: CapeEmblem = {
+    emblem: packEmblem(pixels),
+    palette: [0xff00ff, 0x00ffff],
+    frame: undefined,
+  };
+  const LEFT = "#ff00ff";
+  const RIGHT = "#00ffff";
+
+  const baked = (bucket: number, emblem: CapeEmblem = EMBLEM): Recorder => {
+    const recorder = new Recorder();
+    bakeCharacterCape(recorder, 100, 100, PX, WARRIOR, bucket, "hang", TONES, emblem);
+    return recorder;
+  };
+  const fills = (recorder: Recorder, colour: string): number =>
+    recorder.calls.filter((call) => call.startsWith(`fill ${colour} `)).length;
+  /** Where the first quad filled in `colour` starts across the canvas. */
+  const startX = (recorder: Recorder, colour: string): number => {
+    const at = recorder.calls.findIndex((call) => call.startsWith(`fill ${colour} `));
+    const move = recorder.calls.slice(0, at).findLast((call) => call.startsWith("M "));
+    return Number(move?.split(" ")[1]);
+  };
+
+  it("hems the cape with its trim tone from the front, the side and behind", () => {
+    for (const view of ["h000", "h090", "h180"]) {
+      const shapes = assemble(WARRIOR, view, "stand").flatMap((group) => group.shapes);
+      expect(shapes.find((shape) => shape.id === "cape-trim")?.fill?.tone).toBe("trim");
+    }
+    expect(characterTones(WARRIOR, 0x203040, undefined, 0xc0a060).trim).toBe("#c0a060");
+  });
+
+  it("paints the emblem on the back facing away, never facing the camera or side on", () => {
+    expect(fills(baked(12), LEFT)).toBeGreaterThan(0);
+    expect(fills(baked(12), RIGHT)).toBeGreaterThan(0);
+    for (const bucket of [0, 2, 4, 6, 8]) {
+      expect(fills(baked(bucket), LEFT)).toBe(0);
+    }
+  });
+
+  it("never draws the field it lays the emblem on", () => {
+    for (const view of RIG_VIEWS) {
+      const { cape } = characterLayers(WARRIOR, RIG_VIEWS.indexOf(view) + 4, "stand", "hang");
+      expect(cape.flatMap((group) => group.shapes).some((s) => s.id === "emblem-field")).toBe(
+        false,
+      );
+    }
+  });
+
+  it("reads the emblem left to right on a mirrored back as on an unmirrored one", () => {
+    // 10 is drawn mirrored, 14 is its twin unmirrored, 12 faces straight away.
+    for (const bucket of [10, 12, 14]) {
+      const recorder = baked(bucket);
+      expect(startX(recorder, LEFT)).toBeLessThan(startX(recorder, RIGHT));
+    }
+  });
+
+  it("frames the emblem in the frame's colour, four sides and, with studs, four corners", () => {
+    const frame = (studs: boolean): CapeEmblem => ({
+      ...EMBLEM,
+      frame: { colour: 0x00ff00, studs },
+    });
+    expect(fills(baked(12, frame(false)), "#00ff00")).toBe(4);
+    expect(fills(baked(12, frame(true)), "#00ff00")).toBe(8);
+    expect(fills(baked(4, frame(true)), "#00ff00")).toBe(0);
   });
 });

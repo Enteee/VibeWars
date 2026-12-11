@@ -53,7 +53,13 @@ import {
   type StackLayer,
   type StackPose,
 } from "./sprite-stack.js";
-import { emblemKey, stackEmblem, wearsEmblem, type StackEmblemFrame } from "./stack-emblem.js";
+import {
+  capeEmblem,
+  emblemKey,
+  stackEmblem,
+  wearsEmblem,
+  type StackEmblemFrame,
+} from "./stack-emblem.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -787,8 +793,10 @@ function characterLyingRow(
  * A body look drawn by its character definition's cape row (#4918): its
  * cape in each cape state at each baked heading, in its definition's
  * frame, hung from where its cape's top is. Worn or not: the cape is
- * part of the costume. A worn cape's main colour tints it; its emblem is
- * not drawn yet (#4919, #4922).
+ * part of the costume. A worn cape's main colour tints it and its trim
+ * runs along the hem; its emblem is on its back facing away, with
+ * `STACK_EMBLEM_HEADINGS` baked too, as `capeRow` does, so no mirror
+ * reverses it (#5121).
  */
 function characterCapeRow(
   key: string,
@@ -799,19 +807,25 @@ function characterCapeRow(
     definition,
     look.cape?.main ?? look.body,
     accentOf(look.secondary)?.tone,
+    look.cape?.trim,
   );
+  const emblem = capeEmblem(look.cape, look.emblemFrame);
+  const buckets =
+    emblem === undefined
+      ? STACK_BAKED_HEADINGS
+      : [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS];
   const anchors = new Map<string, Point>();
-  for (const bucket of STACK_BAKED_HEADINGS) {
+  for (const bucket of buckets) {
     const anchor = characterCapeAnchor(definition, bucket, CHARACTER_PX);
     for (const state of CAPE_STATES) {
       anchors.set(stackFrameName(capeKey(key), bucket, state), anchor);
     }
   }
   const frames = CAPE_STATES.flatMap((state) =>
-    STACK_BAKED_HEADINGS.map((bucket) => ({
+    buckets.map((bucket) => ({
       name: stackFrameName(capeKey(key), bucket, state),
       bake: (context: VectorContext, x: number, y: number) => {
-        bakeCharacterCape(context, x, y, CHARACTER_PX, definition, bucket, state, tones);
+        bakeCharacterCape(context, x, y, CHARACTER_PX, definition, bucket, state, tones, emblem);
       },
     })),
   );
@@ -1385,8 +1399,7 @@ export class StackAtlas {
       this.bakeLater([look]);
       return undefined;
     }
-    // A definition's cape draws no emblem yet: every heading mirrors.
-    const baked = bakedCape(bucket, state, definition === undefined && wearsEmblem(look.cape));
+    const baked = bakedCape(bucket, state, wearsEmblem(look.cape));
     const name = stackFrameName(capeKey(key), baked.bucket, baked.state);
     const anchor = row.anchors?.get(name) ?? { x: 0, y: 0 };
     return {

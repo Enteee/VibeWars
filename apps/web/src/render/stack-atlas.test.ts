@@ -1066,6 +1066,27 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
+  it("bakes an emblem-caped Warrior's back headings right of the screen unmirrored, so its emblem never reads reversed (#5121)", async () => {
+    const plain: BodyStackLook = { ...CAPED, primary: "warrior", armed: true };
+    const guild: BodyStackLook = {
+      ...plain,
+      cape: CAPED.cape && {
+        ...CAPED.cape,
+        emblem: packEmblem(presetEmblem("cross")),
+        palette: [0xe0d080],
+      },
+    };
+    const { atlas: made } = live();
+    await made.bake([plain, guild]);
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      const frame = made.capeFrame(guild, bucket, "swing-left");
+      expect(frame).toMatchObject({ flipped: false });
+      expect(frame?.name).toMatch(/:swing-left$/);
+      // Without an emblem, the same heading stays its mirror.
+      expect(made.capeFrame(plain, bucket, "swing-left")?.flipped).toBe(true);
+    }
+  });
+
   it("bakes an unarmed Warrior with neither its sword nor its shield (#5035)", () => {
     const baked = unarmedCharacter(WARRIOR);
     expect(baked.components.some((c) => c.slot === "main-weapon")).toBe(false);

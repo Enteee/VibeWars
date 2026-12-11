@@ -20,6 +20,7 @@ describe("parseLookId", () => {
       secondary: undefined,
       physique: { height: "average", build: "average" },
       cape: false,
+      emblem: false,
       weaponId: undefined,
       offhandId: undefined,
     });
@@ -39,10 +40,17 @@ describe("parseLookId", () => {
       secondary: "monk",
       physique: { height: "tall", build: "heavy" },
       cape: true,
+      emblem: false,
     });
   });
 
+  it("reads an emblem worn on a cape (#5121)", () => {
+    expect(parseLookId("monk+cape+emblem")).toMatchObject({ cape: true, emblem: true });
+  });
+
   it.each([
+    "warrior+emblem",
+    "warrior+emblem+emblem+cape",
     "",
     "knight",
     "warrior/knight",

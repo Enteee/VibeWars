@@ -142,8 +142,8 @@ export interface DirectionDefinition {
   readonly heading: number;
 }
 
-/** The character's own tones; `team` comes from the side. */
-export type CharacterPalette = Readonly<Record<Exclude<ToneId, "team">, string>>;
+/** The character's own tones; `team` and `trim` come from the side and the cape worn. */
+export type CharacterPalette = Readonly<Record<Exclude<ToneId, "team" | "trim">, string>>;
 
 /**
  * The frame a character bakes into, px at the stacker's bake scale

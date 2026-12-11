@@ -44,6 +44,8 @@ export interface ActDefinition {
   readonly wall: MaterialId;
   /** Every deck its biome builds in stone; timber and snow decks stay the biome's. */
   readonly deck: MaterialId;
+  /** A stone deck look the act lays in its own cut, over `deck` (#5129). */
+  readonly decks?: Partial<Record<DeckLook, MaterialId>>;
   /** A paving the act lays in its own tone; the rest stay the biome's (#5104). */
   readonly paving?: Partial<Record<PavingLook, MaterialId>>;
 }
@@ -595,6 +597,7 @@ export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
     ground: "underworld-slate",
     wall: "underworld-wall",
     deck: "underworld-deck",
+    decks: { ruin: "underworld-cairn" },
     paving: {
       dirt: "underworld-earth",
       flagstones: "underworld-flags",
@@ -636,9 +639,9 @@ export function pavingMaterial({ biome, ascentAct }: Look, look: PavingLook): Ma
 
 export function deckMaterial({ biome, ascentAct }: Look, look: DeckLook): MaterialId {
   const id = BIOME_DEFINITIONS[biome].deck[look] ?? unknown("deck", look);
-  return ascentAct !== null && MATERIALS[id].family === "stone"
-    ? ACT_DEFINITIONS[ascentAct].deck
-    : id;
+  if (ascentAct === null || MATERIALS[id].family !== "stone") return id;
+  const act = ACT_DEFINITIONS[ascentAct];
+  return act.decks?.[look] ?? act.deck;
 }
 
 export function stairMaterial({ biome, ascentAct }: Look, look: TransitionLook): MaterialId {

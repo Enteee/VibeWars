@@ -16,6 +16,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "barrow-field",
   "shiverpeak-pass",
   "blackwater-ford",
+  "mosslit-cairns",
   "sandstone-steps",
 ]);
 
