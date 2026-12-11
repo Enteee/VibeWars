@@ -8,7 +8,7 @@ import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { 
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { fill, put } from "../../vector/display-list.js";
+import { fill, put, type Placed } from "../../vector/display-list.js";
 import { polygonPath, seededRandom } from "../../vector/path.js";
 import { compose } from "../composition/compose.js";
 import { ENV2_DECOR, interpretMap, type DeckPlatform } from "../composition/map-interpretation.js";
@@ -217,6 +217,35 @@ describe("the ruined wall", () => {
     expect(whole.floor.length).toBeGreaterThan(0);
     expect(whole.side.length).toBeGreaterThan(0);
     expect(whole.top.length).toBeGreaterThan(0);
+  });
+
+  it("grows a fern at its foot and a vine over its top only on a stone that takes moss (#5094)", () => {
+    // A long seen side: the fern wants one over 60, the vine a top over 120.
+    const long = scene().walls.find(({ segments }) =>
+      segments.some(
+        ({ seen, top }) => seen && Math.hypot(top[1].x - top[0].x, top[1].y - top[0].y) > 130,
+      ),
+    );
+    if (long === undefined) {
+      throw new Error("Jungle Ruins has no long seen wall");
+    }
+    const flat = (list: readonly Placed[]): Placed[] =>
+      list.flatMap((p) => (p.paint.kind === "clip" ? [p, ...flat(p.paint.paints)] : [p]));
+    const plants = (built: Built): number =>
+      flat([...built.floor, ...built.top]).filter(
+        (p) => p.paint.kind === "stroke" && p.paint.colour === SHARED.plantDark,
+      ).length;
+    const mossy = empty();
+    place(mossy, ruinedWall, long, asIs(ruinedWall), seededRandom("wall"), LIGHT);
+    expect(MATERIALS[long.material].wear.moss).toBeGreaterThan(0);
+    expect(plants(mossy)).toBeGreaterThan(0);
+
+    const bare = empty();
+    const granite = { ...long, material: "frost-granite" as const };
+    expect(MATERIALS["frost-granite"].wear.moss).toBe(0);
+    place(bare, ruinedWall, granite, asIs(ruinedWall), seededRandom("wall"), LIGHT);
+    expect(plants(bare)).toBe(0);
+    expect(bare.floor.length).toBeGreaterThan(0);
   });
 });
 
