@@ -45,6 +45,7 @@ interface FakeImage {
 interface FakeShapes {
   depth: number;
   visible: boolean;
+  alpha: number;
   readonly triangles: { readonly colour: number; readonly corners: readonly Point[] }[];
 }
 interface Point {
@@ -100,7 +101,7 @@ function fakeScene(baking: () => void = () => undefined): {
     return self;
   };
   const graphics = (): unknown => {
-    const drawn: FakeShapes = { depth: 0, visible: true, triangles: [] };
+    const drawn: FakeShapes = { depth: 0, visible: true, alpha: 1, triangles: [] };
     shapes.add(drawn);
     let colour = 0;
     const self = {
@@ -110,6 +111,10 @@ function fakeScene(baking: () => void = () => undefined): {
       },
       setVisible: (visible: boolean) => {
         drawn.visible = visible;
+        return self;
+      },
+      setAlpha: (alpha: number) => {
+        drawn.alpha = alpha;
         return self;
       },
       fillStyle: (fill: number) => {
@@ -309,6 +314,54 @@ describe("environment layer", () => {
     expect(later.length).toBeGreaterThan(0);
     expect(later.every(({ alpha }) => alpha === 0.15)).toBe(true);
     layer.destroy();
+  });
+
+  it("hides a tunnel until its cover's tiles bake: its pieces in the ground's floor colour, faded with the cut-away (#5094)", () => {
+    const cover: Box = { left: 1840, top: 1345, right: 3560, bottom: 1475 };
+    const view = { left: 2000, top: 1200, right: 2640, bottom: 1560 };
+    const depth = renderOrder({ kind: "tunnel-cover", deckLayer: 1 });
+    const fake = fakeScene();
+    // A budget no bake fits in: composing still takes a step a frame.
+    const layer = environment2(interpretMap(map), -1).layer(fake.scene, world, [
+      { deckLayer: 1, pieces: [cover] },
+    ]);
+    for (let frames = 0; fake.shapes.size === 0 && frames < 100_000; frames += 1) {
+      layer.update(view, 1, 1, 1, 0, true);
+    }
+    layer.update(view, 1, 1, 1, 0, true);
+    expect(layer.cost().tilesBaked).toBe(0);
+    const shapes = [...fake.shapes].find((one) => one.depth === depth);
+    const ground = [...fake.shapes].find((one) => one.depth === renderOrder(GROUND_FLOOR));
+    if (shapes === undefined || ground === undefined) {
+      throw new Error("no cover underlay");
+    }
+    expect(shapes.visible).toBe(true);
+    expect(new Set(shapes.triangles.map(({ colour }) => colour))).toEqual(
+      new Set([ground.triangles[0]?.colour]),
+    );
+    // Every point of the cover is under its shapes; nothing beside it is.
+    for (let y = cover.top - 15; y < cover.bottom + 20; y += 10) {
+      for (let x = cover.left - 15; x < cover.right + 20; x += 10) {
+        const inCover = x > cover.left && x < cover.right && y > cover.top && y < cover.bottom;
+        const under = shapes.triangles.some(({ corners }) => inTriangle({ x, y }, corners));
+        expect(under).toBe(inCover);
+      }
+    }
+    layer.fadeTunnel(0, 0.15);
+    expect(shapes.alpha).toBe(0.15);
+    expect(ground.alpha).toBe(1);
+    layer.destroy();
+    // Once its tiles bake it is hidden; a layer made mid cut-away starts faded.
+    const baked = fakeScene();
+    const later = environment2(interpretMap(map), Infinity).layer(baked.scene, world, [
+      { deckLayer: 1, pieces: [cover] },
+    ]);
+    later.fadeTunnel(0, 0.4);
+    settle(later, view);
+    const hidden = [...baked.shapes].find((one) => one.depth === depth);
+    expect(hidden?.visible).toBe(false);
+    expect(hidden?.alpha).toBe(0.4);
+    later.destroy();
   });
 
   it("keeps KEPT_BYTES of tiles beyond those in view, however many planes it has", () => {

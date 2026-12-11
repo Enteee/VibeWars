@@ -1,11 +1,13 @@
 import type Phaser from "phaser";
 
 import { renderOrder } from "../render-order.js";
-import { boxesMeet, evenOddStrips, pathRings, type Box } from "../vector/path.js";
+import { boxesMeet, evenOddStrips, pathRings, polygonPath, type Box } from "../vector/path.js";
 import {
   detailAt,
   draws,
+  fill,
   paintBoxOf,
+  placed,
   type DetailLevel,
   type Placed,
 } from "../vector/display-list.js";
@@ -491,7 +493,13 @@ class TileLayer {
     if (ground === undefined) {
       throw new Error("env2: a composition with no ground plane");
     }
-    // Each tunnel's cover is the ground's plane again, clipped to the cover, at its depth.
+    const [base] = ground.underlay;
+    if (base?.paint.kind !== "fill") {
+      throw new Error("env2: a ground plane with no base fill");
+    }
+    const floor = base.paint.colour;
+    // Each tunnel's cover is the ground's plane again, clipped to the cover, at its depth;
+    // until its tiles bake, its pieces in the ground's floor colour hide the tunnel (#5060).
     this.planes = [
       ...composition.planes.map((plane) => indexPlane(plane, world)),
       ...covers.map(({ deckLayer, pieces }, at) =>
@@ -500,15 +508,31 @@ class TileLayer {
             ...ground,
             key: `cover-${String(at)}`,
             item: { kind: "tunnel-cover", deckLayer },
-            underlay: [],
+            underlay: pieces.map(({ left, top, right, bottom }) =>
+              placed(
+                fill(
+                  polygonPath([
+                    { x: left, y: top },
+                    { x: right, y: top },
+                    { x: right, y: bottom },
+                    { x: left, y: bottom },
+                  ]),
+                  floor,
+                ),
+              ),
+            ),
           },
           world,
           { at, pieces },
         ),
       ),
     ];
-    this.underlays = this.planes.map(({ plane, depth }) =>
-      plane.underlay.length === 0 ? undefined : underlay(scene, plane.underlay, depth),
+    this.underlays = this.planes.map(({ plane, depth, cover }) =>
+      plane.underlay.length === 0
+        ? undefined
+        : underlay(scene, plane.underlay, depth).setAlpha(
+            cover === undefined ? 1 : (coverAlpha.get(cover.at) ?? 1),
+          ),
     );
     this.unbaked = this.planes.map(() => false);
     this.motion = new MotionLayer(
@@ -544,6 +568,11 @@ class TileLayer {
         image.setAlpha(alpha);
       }
     }
+    this.planes.forEach(({ cover }, place) => {
+      if (cover?.at === at) {
+        this.underlays[place]?.setAlpha(alpha);
+      }
+    });
   }
 
   public viewBaked(): boolean {
