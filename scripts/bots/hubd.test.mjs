@@ -728,6 +728,7 @@ describe("hubd and the GraphQL budget", () => {
           title: `item ${String(n)}`,
           url: `https://github.com/Enteee/VibeWars/issues/${String(n)}`,
           repository: "Enteee/VibeWars",
+          labels: [],
         },
       })),
       totalCount: 2,
@@ -1010,7 +1011,7 @@ describe("hubd and the GraphQL budget", () => {
     // Two pages for the board, one small query for the new card.
     expect(hubd.calls("api graphql")).toBe(3);
     expect(printed(backlog).cards).toEqual([
-      { id: "PVTI_7", number: 7, title: "item 7", status: "Backlog", type: "Issue" },
+      { id: "PVTI_7", number: 7, title: "item 7", status: "Backlog", type: "Issue", areas: [] },
     ]);
     const spend = /** @type {Record<string, unknown>[]} */ (
       readJson(path.join(hubd.hub, "ratelimit.json")).spend
@@ -1213,7 +1214,7 @@ describe("hubd and the GraphQL budget", () => {
 
     expect(changes.reset).toBe(false);
     expect(changes.cards).toEqual([
-      { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue" },
+      { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue", areas: [] },
     ]);
     expect(hubd.calls("api graphql")).toBe(2);
   }, 20_000);
@@ -1247,7 +1248,7 @@ describe("hubd and the GraphQL budget", () => {
 
     expect(printed(answer).totalCount).toBe(2);
     expect(hubd.calls("api graphql")).toBe(2);
-    expect(readJson(path.join(hubd.hub, "board.json")).format).toBe(2);
+    expect(readJson(path.join(hubd.hub, "board.json")).format).toBe(3);
   }, 20_000);
 
   it("keeps answering board reads from its copy while the budget is gone", async () => {
