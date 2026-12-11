@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { fileMap } from "../../../net/maps.js";
 import { ENV2_MAPS } from "../env2-maps.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
+import { lighter } from "../materials/tones.js";
 import { compose } from "./compose.js";
 import { interpretMap } from "./map-interpretation.js";
 
@@ -118,5 +119,37 @@ describe("water over paving (#5091)", () => {
     const water = at(SHARED.shallow, topOf(paddy.outline, paddy.lift));
     expect(paving).toBeGreaterThanOrEqual(0);
     expect(water).toBeGreaterThan(paving);
+  });
+});
+
+describe("a map with no sun (#5136)", () => {
+  it("composes Hollow Deep with no cast shadow, every stone deck still lit along its front edges", () => {
+    const map = fileMap("hollow-deep");
+    if (map === undefined) {
+      throw new Error("no hollow-deep");
+    }
+    expect(map.lighting?.sun).toBeUndefined();
+    const scene = interpretMap(map);
+    expect(scene.light.shadowPerHeight).toBe(0);
+    expect(scene.decks.length).toBeGreaterThan(0);
+    for (const { id, shadow } of [...scene.decks, ...scene.walls]) {
+      expect(shadow, id).toEqual([]);
+    }
+    const paints = compose(scene).planes.flatMap(({ strata }) =>
+      strata.flatMap((stratum) =>
+        stratum.kind === "static" ? stratum.placed.map(({ paint }) => paint) : [],
+      ),
+    );
+    const stone = scene.decks.filter(({ material }) => MATERIALS[material].pattern !== "logs");
+    expect(stone.length).toBeGreaterThan(0);
+    for (const { id, material } of stone) {
+      const lip = lighter(MATERIALS[material].highlight, 0.15);
+      expect(
+        paints.some(
+          (paint) => paint.kind === "stroke" && paint.colour === lip && paint.width === 3.2,
+        ),
+        id,
+      ).toBe(true);
+    }
   });
 });
