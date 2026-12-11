@@ -381,9 +381,10 @@ describe("biomes as combinations (#4927)", () => {
     }
   });
 
-  it("roofs every biome in slate (#5095)", () => {
+  it("roofs every biome in slate (#5095) but the desert, whose flat roofs are its own stone (#5140)", () => {
     for (const biome of BIOMES) {
-      expect(deckMaterial(off(biome), "rooftop"), biome).toBe("roof-slate");
+      const roof = biome === "desert" ? "sandstone-deck" : "roof-slate";
+      expect(deckMaterial(off(biome), "rooftop"), biome).toBe(roof);
       expect(deckMaterial(off(biome), "gatehouse-roof"), biome).toBe("roof-slate");
     }
   });
