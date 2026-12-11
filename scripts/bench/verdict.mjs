@@ -169,6 +169,19 @@ export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => tr
   return { failures: [...judged.failures, ...(judged.stalls ?? [])], noisy: judged.noisy };
 }
 
+/**
+ * Whether one more re-measure, costing about `retryMs` as the last round of
+ * the same work did, ends by `deadlineMs` of the run (#5097).
+ *
+ * @param {number} elapsedMs the run so far
+ * @param {number} retryMs the measured cost of the round to repeat
+ * @param {number} deadlineMs
+ * @returns {boolean}
+ */
+export function fitsRetry(elapsedMs, retryMs, deadlineMs) {
+  return elapsedMs + retryMs <= deadlineMs;
+}
+
 /** EX_TEMPFAIL: the runner was too noisy to judge, and a rerun is the remedy. */
 export const EXIT_TOO_NOISY = 75;
 
@@ -211,16 +224,19 @@ export function settled(windows, times, { minMs, tol }) {
 }
 
 /**
- * This shard's share of a sorted list: every n-th entry from the i-th,
- * for `spec` "i/n" (1-based, #3509). No spec is the whole list. A spec that is
- * not two integers with 1 <= i <= n throws, and so does a shard left empty.
+ * This shard's share of a list of map ids, for `spec` "i/n" (1-based, #3509),
+ * balanced by weight (#5097): heaviest first (ties by id), each map to the
+ * lightest shard so far (ties to the lowest), so two heavy maps share a
+ * shard only once every shard has one. A shard keeps its maps in list
+ * order. No spec is the whole list. A spec that is not two integers with
+ * 1 <= i <= n throws, and so does a shard left empty.
  *
- * @template T
- * @param {readonly T[]} list
+ * @param {readonly string[]} list
  * @param {string | undefined} spec
- * @returns {T[]}
+ * @param {(id: string) => number} weightOf
+ * @returns {string[]}
  */
-export function shardOf(list, spec) {
+export function shardOf(list, spec, weightOf) {
   if (spec === undefined || spec === "") return [...list];
   const match = /^(\d+)\/(\d+)$/.exec(spec);
   const i = Number(match?.[1]);
@@ -228,7 +244,19 @@ export function shardOf(list, spec) {
   if (match === null || i < 1 || i > n) {
     throw new Error(`BENCH_SHARD must be i/n with 1 <= i <= n, got "${spec}"`);
   }
-  const mine = list.filter((_, index) => index % n === i - 1);
+  const loads = Array.from({ length: n }, () => 0);
+  /** @type {Map<string, number>} */
+  const shardOfId = new Map();
+  const heaviestFirst = [...list].sort(
+    (a, b) => weightOf(b) - weightOf(a) || (a < b ? -1 : a > b ? 1 : 0),
+  );
+  for (const id of heaviestFirst) {
+    const least = Math.min(...loads);
+    const lightest = loads.indexOf(least);
+    shardOfId.set(id, lightest);
+    loads[lightest] = least + weightOf(id);
+  }
+  const mine = list.filter((id) => shardOfId.get(id) === i - 1);
   if (mine.length === 0) {
     throw new Error(
       `BENCH_SHARD ${spec} has no map: ${String(list.length)} maps for ${String(n)} shards`,
@@ -316,6 +344,25 @@ export function characterVerdict({ baseline, current, ceilings }) {
  */
 
 /**
+ * The two of `values` closest to each other, by their difference over their
+ * mean: the earlier pair on a tie, so the base never depends on a sort's
+ * order (#5097).
+ *
+ * @param {readonly number[]} values at least two
+ * @returns {{ first: number, second: number, spread: number }}
+ */
+export function closestPair(values) {
+  let best = { first: Number.NaN, second: Number.NaN, spread: Number.POSITIVE_INFINITY };
+  for (const [i, first] of values.entries()) {
+    for (const second of values.slice(i + 1)) {
+      const spread = Math.abs(first - second) / ((first + second) / 2);
+      if (spread < best.spread) best = { first, second, spread };
+    }
+  }
+  return best;
+}
+
+/**
  * Map Rendering 2.0 against the legacy renderer on the same map in the
  * same run (#4932, ADR-0069): its p95 ratios within the noise band of
  * legacy's, its textures within `screens` screens of `screenBytes`, and
@@ -325,19 +372,24 @@ export function characterVerdict({ baseline, current, ceilings }) {
  * more than legacy's ground bake.
  *
  * Legacy is measured before and after env2, as the calibration windows
- * bracket a map in `verdict` (#5022): its base is the mean of the two, and
- * a pair that differs by more than `maxSpread` of that mean leaves the axis
- * `noisy`, a reason to rerun and never a pass.
+ * bracket a map in `verdict` (#5022), and again on each re-measure, which
+ * adds its windows to the ones before (#5097). On each axis the base is the
+ * mean of the two windows closest to each other, the earlier pair on a tie;
+ * when even that pair differs by more than `maxSpread` of its mean, env2
+ * still passes the axis within the band of legacy's lowest window, a
+ * stricter base than any mean, and is otherwise `noisy`: a reason to rerun,
+ * never a breach (#5097).
  *
  * @param {object} input
- * @param {readonly [RendererRun | undefined, RendererRun | undefined]} input.legacy before and after env2
+ * @param {readonly RendererRun[]} input.legacy every legacy window around env2, in measured order
  * @param {RendererRun} input.env2
  * @param {import("./ceilings.mjs").Env2Ceilings} input.ceilings
  * @param {number} input.screenBytes the bench's viewport, w × h × 4
  * @param {number} input.maxSpread the calibration bracket's
- * @returns {{ failures: string[], noisy: string[], stalls: string[] }} why the run fails, why
- *   an axis was too noisy to judge, and the load frame over `loadFrameMs`, which a
- *   re-measure confirms before it fails (#5084); all empty when it passes
+ * @returns {{ failures: string[], noisy: string[], stalls: string[], lowest: string[] }} why
+ *   the run fails, why an axis was too noisy to judge, the load frame over `loadFrameMs`,
+ *   which a re-measure confirms before it fails (#5084), and each axis that passed by
+ *   legacy's lowest window, for the log; the first three are empty when it passes
  */
 export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) {
   /** @type {string[]} */
@@ -346,21 +398,29 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
   const stalls = [];
   /** @type {string[]} */
   const noisy = [];
-  const [before, after] = legacy;
-  if (before === undefined || after === undefined) {
+  /** @type {string[]} */
+  const lowest = [];
+  if (legacy.length < 2) {
     failures.push(
-      `${env2.mapId}: legacy was not measured ${before === undefined ? "before" : "after"} env2, so env2 has no base`,
+      `${env2.mapId}: legacy was not measured ${legacy.length === 0 ? "before" : "after"} env2, so env2 has no base`,
     );
   } else {
-    for (const [what, first, second, ratio] of /** @type {const} */ ([
-      ["still", before.stillRatio, after.stillRatio, env2.stillRatio],
-      ["follow", before.followRatio, after.followRatio, env2.followRatio],
+    for (const [what, ratios, ratio] of /** @type {const} */ ([
+      ["still", legacy.map((run) => run.stillRatio), env2.stillRatio],
+      ["follow", legacy.map((run) => run.followRatio), env2.followRatio],
     ])) {
+      const { first, second, spread } = closestPair(ratios);
       const base = (first + second) / 2;
-      const spread = Math.abs(first - second) / base;
       if (!(spread <= maxSpread)) {
+        const lowestLimit = Math.min(...ratios) * (1 + ceilings.noiseBand);
+        if (ratio <= lowestLimit) {
+          lowest.push(
+            `${env2.mapId}: legacy's ${what} p95 ratios disagree (${ratios.map((r) => r.toFixed(2)).join(", ")}); env2 ${ratio.toFixed(2)} passes by the lowest-window rule (${lowestLimit.toFixed(2)})`,
+          );
+          continue;
+        }
         noisy.push(
-          `${env2.mapId}: legacy's ${what} p95 ratios around env2 disagree (${first.toFixed(2)}, ${second.toFixed(2)}, spread ${(spread * 100).toFixed(0)} % > ${String(maxSpread * 100)} %): the runner is too noisy to judge`,
+          `${env2.mapId}: legacy's ${what} p95 ratios around env2 disagree (${ratios.map((r) => r.toFixed(2)).join(", ")}, closest spread ${(spread * 100).toFixed(0)} % > ${String(maxSpread * 100)} %; env2 ${ratio.toFixed(2)} is over the lowest plus the noise band): the runner is too noisy to judge`,
         );
         continue;
       }
@@ -388,7 +448,7 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
       `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
     );
   }
-  return { failures, noisy, stalls };
+  return { failures, noisy, stalls, lowest };
 }
 
 /**
