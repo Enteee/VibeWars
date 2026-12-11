@@ -192,7 +192,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     if (floor.source !== "paving") {
       continue;
     }
-    place(
+    yield* placing(
       onFloor(floorOf(floor.layer)),
       paving,
       {
