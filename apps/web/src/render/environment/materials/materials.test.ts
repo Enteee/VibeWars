@@ -285,6 +285,16 @@ describe("biomes as combinations (#4927)", () => {
     }
   });
 
+  it("lays an Ascent act's deck over its biome's stone stairs, never its ladders (#5104)", () => {
+    for (const act of ASCENT_ACTS) {
+      const look = { biome: "wilds" as const, ascentAct: act };
+      expect(stairMaterial(look, "stairs")).toBe(ACT_DEFINITIONS[act].deck);
+      expect(stairMaterial(look, "rough-steps")).toBe(ACT_DEFINITIONS[act].deck);
+      expect(stairMaterial(look, "ladder")).toBe(BIOME_DEFINITIONS.wilds.stair.ladder);
+    }
+    expect(stairMaterial(off("wilds"), "stairs")).toBe("hall-deck-stone");
+  });
+
   it("throws for a look it lists no material for", () => {
     expect(() => deckMaterial(off("hall"), "rooftop")).toThrow(/no material for deck "rooftop"/);
   });

@@ -608,6 +608,9 @@ export function deckMaterial({ biome, ascentAct }: Look, look: DeckLook): Materi
     : id;
 }
 
-export function stairMaterial({ biome }: Look, look: TransitionLook): MaterialId {
-  return BIOME_DEFINITIONS[biome].stair[look] ?? unknown("transition", look);
+export function stairMaterial({ biome, ascentAct }: Look, look: TransitionLook): MaterialId {
+  const id = BIOME_DEFINITIONS[biome].stair[look] ?? unknown("transition", look);
+  return ascentAct !== null && MATERIALS[id].family === "stone"
+    ? ACT_DEFINITIONS[ascentAct].deck
+    : id;
 }

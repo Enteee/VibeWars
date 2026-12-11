@@ -11,6 +11,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "moss-vale",
   "elonian-plateau",
   "canthan-terraces",
+  "barrow-field",
 ]);
 
 export type MapRenderer = "legacy" | "env2";
