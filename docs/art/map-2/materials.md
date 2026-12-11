@@ -79,15 +79,15 @@ override them, and the override is the exception the comment on it explains.
    `river-ice` is snow cut as cracked plates; `slush` is snow trodden to
    meltwater over dirty ground.
 
-| Family | Materials | Patterns                | Body Δ (max) | Roughness | Cracks   | Specks   |
-| ------ | --------- | ----------------------- | ------------ | --------- | -------- | -------- |
-| stone  | 31        | slabs, fieldstone       | 0.12         | 0.05–0.1  | 0.15–0.5 | 0.5–0.6  |
-| dirt   | 14        | trodden, patches        | 0.18         | 0.05–0.06 | 0–0.35   | 0.2–1    |
-| grass  | 10        | patches                 | 0.16         | 0.04–0.06 | 0        | 0.2      |
-| water  | 2         | ripples                 | 0.18         | 0.03–0.04 | 0        | 0.5–0.8  |
-| lava   | 3         | slabs                   | 0.22         | 0.06–0.08 | 0.35–0.6 | 0.15–0.6 |
-| wood   | 11        | logs                    | 0.08         | 0.06      | 0.2–0.35 | 0.1–0.3  |
-| snow   | 4         | patches, slabs, trodden | 0.22         | 0.03–0.06 | 0–0.6    | 0.2–0.6  |
+| Family | Materials | Patterns                 | Body Δ (max) | Roughness | Cracks   | Specks   |
+| ------ | --------- | ------------------------ | ------------ | --------- | -------- | -------- |
+| stone  | 34        | slabs, fieldstone        | 0.12         | 0.05–0.12 | 0.1–0.5  | 0.5–0.6  |
+| dirt   | 15        | trodden, patches         | 0.18         | 0.05–0.06 | 0–0.35   | 0.2–1    |
+| grass  | 10        | patches                  | 0.16         | 0.04–0.06 | 0        | 0.2      |
+| water  | 2         | ripples                  | 0.18         | 0.03–0.04 | 0        | 0.5–0.8  |
+| lava   | 3         | slabs                    | 0.22         | 0.06–0.08 | 0.35–0.6 | 0.12–0.6 |
+| wood   | 11        | logs                     | 0.08         | 0.06      | 0.2–0.35 | 0.1–0.3  |
+| snow   | 4         | patches, plates, trodden | 0.18         | 0.03–0.06 | 0–0.7    | 0.2–0.6  |
 
 ## What lies under a character (§9)
 
@@ -149,6 +149,13 @@ else stays the biome's (#3618):
 | volcanic   | act-basalt-floor | basalt-wall     |
 | underworld | underworld-slate | underworld-wall |
 | heavenly   | heavenly-marble  | heavenly-wall   |
+
+An act also has one deck stone for every stone deck and stair its biome
+builds (`deck`), and may lay a deck look or a paving in its own cut on
+top of that (`decks`, `paving`): the underworld piles a `ruin` deck as
+`underworld-cairn` (#5129) and treads a `dirt` paving as
+`underworld-earth` (#5104); its `terrace` and `ledge` decks and all its
+stairs stay `underworld-deck`.
 
 ## The legacy tile, and what its fields became
 

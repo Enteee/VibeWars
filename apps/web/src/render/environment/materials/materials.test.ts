@@ -232,7 +232,12 @@ describe("the material library (#4927)", () => {
     const biome = BIOMES.find((one) => one === jungleRuins.biome);
     if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
     const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
-    for (const id of ["underworld-slate", "underworld-deck", "underworld-earth"] as const) {
+    for (const id of [
+      "underworld-slate",
+      "underworld-deck",
+      "underworld-cairn",
+      "underworld-earth",
+    ] as const) {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
     }
   });
@@ -344,6 +349,20 @@ describe("biomes as combinations (#4927)", () => {
       expect(stairMaterial(look, "ladder")).toBe(BIOME_DEFINITIONS.wilds.stair.ladder);
     }
     expect(stairMaterial(off("wilds"), "stairs")).toBe("hall-deck-stone");
+  });
+
+  it("piles the underworld's ruin decks as cairn stone and keeps the dressed deck for the rest (#5129)", () => {
+    const look = { biome: "wilds" as const, ascentAct: "underworld" as const };
+    expect(deckMaterial(look, "ruin")).toBe("underworld-cairn");
+    expect(deckMaterial(look, "terrace")).toBe("underworld-deck");
+    expect(deckMaterial(look, "ledge")).toBe("underworld-deck");
+    expect(deckMaterial(off("wilds"), "ruin")).toBe(BIOME_DEFINITIONS.wilds.deck.ruin);
+    expect(deckMaterial({ ...look, ascentAct: "volcanic" }, "ruin")).toBe(
+      ACT_DEFINITIONS.volcanic.deck,
+    );
+    expect(MATERIALS["underworld-cairn"].detailScale).toBeLessThan(
+      MATERIALS["underworld-deck"].detailScale / 2,
+    );
   });
 
   it("lays the underworld's own earth for a dirt paving, the hall's for every other look (#5104)", () => {
