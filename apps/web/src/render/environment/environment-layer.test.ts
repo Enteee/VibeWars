@@ -574,7 +574,7 @@ describe("a wheel zoom (#5096)", () => {
     const fake = fakeScene(() => {
       clock += 4;
     });
-    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world);
+    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world, []);
     settle(layer, view, true, zoom);
     return {
       fake,
