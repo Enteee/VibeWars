@@ -56,7 +56,7 @@ lifts, the fin stair and the passage gate are legacy components and
 draw as before on both halves; `west-lift-compare-close` and
 `north-east-lift-compare-close` show them against env2's face without
 a seam. `natural-arch-compare-close`: the arch's top is the same deck,
-its face the same courses, the torch under it the same torch.
+its face the same courses with the same dark round mouth under it (as legacy, #3312), the torch under it the same torch.
 `passage-inside-compare-close`: inside, env2 lays the deck's blocks
 where legacy laid hatched slabs, under the same indoor light; the pale
 blocks make the passage read as a cut through the rock rather than a
