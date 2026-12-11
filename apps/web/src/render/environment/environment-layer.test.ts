@@ -641,6 +641,34 @@ describe("a wheel zoom (#5096)", () => {
     });
   }
 
+  for (const [from, to] of [
+    [NEAR, CLOSE],
+    [1, 2],
+    [1.5, 2],
+  ] as const) {
+    it(`zooms in from ${String(from)} to ${String(to)} as the view shrinks, rebaking each tile once, never over TEXTURE_BUDGET screens`, () => {
+      const { fake, layer, done } = bakedAt(from, screenAt(from));
+      const baked = layer.cost().tilesBaked;
+      const zooms = eased(from, to);
+      for (const zoom of zooms) {
+        layer.update(screenAt(zoom), zoom, to, 1, 0, true);
+        expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
+      }
+      const last = zooms[zooms.length - 1] ?? to;
+      for (let frames = 0; layer.baking() && frames < 1000; frames += 1) {
+        layer.update(screenAt(last), last, to, 1, 0, true);
+        expect(layer.cost().textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * SCREEN);
+      }
+      expect(layer.baking()).toBe(false);
+      const shown = [...fake.images].filter((image) => isTile(image) && image.visible);
+      expect(layer.cost().tilesBaked - baked).toBe(shown.length);
+      for (const one of shown) {
+        expect(one.scale).toBe(1 / bakeScale(to, 1));
+      }
+      done();
+    });
+  }
+
   it("shows a plane's underlay for a tile with no texture, not for one with a stale one", () => {
     const { fake, layer, done } = bakedAt(NEAR);
     const far: Box = { left: 1800, top: 1200, right: 2440, bottom: 1560 };

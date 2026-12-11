@@ -490,9 +490,10 @@ class TileLayer {
     const bottom = view.bottom + VIEW_MARGIN;
     let pending = false;
     const screen = (view.right - view.left) * (view.bottom - view.top) * (zoom * ratio) ** 2 * 4;
-    // The tiles in view, and the bytes they would hold all baked at the layer's scale.
+    // The tiles in view; of them, how many are not baked, and the baked ones' bytes per scale squared.
     const shown: { index: PlaneIndex; place: number; key: number; tx: number; ty: number }[] = [];
-    let held = 0;
+    let unbaked = 0;
+    let bakedPerScale = 0;
     for (let place = 0; place < this.planes.length; place += 1) {
       const index = this.planes[place];
       if (index === undefined) {
@@ -508,16 +509,19 @@ class TileLayer {
           if (baked !== undefined) {
             baked.seen = this.frame;
           }
-          held +=
-            baked === undefined
-              ? (TILE * this.scale + OVERLAP_PX) ** 2 * 4
-              : baked.bytes * (this.scale / baked.scale) ** 2;
+          if (baked === undefined) {
+            unbaked += 1;
+          } else {
+            bakedPerScale += baked.bytes / baked.scale ** 2;
+          }
           shown.push({ index, place, key, tx, ty });
         }
       }
     }
-    // Held at half the budget: the rest for the tiles kept beside them and the looks that move.
-    this.follow(zoom, targetZoom, ratio, held <= (TEXTURE_BUDGET / 2) * screen);
+    // The bytes the tiles in view would hold all baked at `at`.
+    const held = (at: number): number =>
+      unbaked * (TILE * at + OVERLAP_PX) ** 2 * 4 + bakedPerScale * at ** 2;
+    this.follow(zoom, targetZoom, ratio, held, TEXTURE_BUDGET * screen);
     const { scale, finest } = this;
     /**
      * The tiles in view not baked yet: the nearest the view's centre first,
@@ -659,23 +663,36 @@ class TileLayer {
   /**
    * Takes the scale and level a camera at `zoom` easing toward
    * `targetZoom` wants, rebaking once per wheel notch (#5096): zooming
-   * in, straight to the notch's final ones; zooming out, the tiles shown
-   * minified until the zoom reaches the target's scale and level, never
-   * magnified, and only while the view still `fits` the texture budget at
-   * the scale held. A zoom within `SETTLED` of its target counts as
-   * there: an eased zoom stops just short of it, and a target may lie on
-   * or just past a threshold.
+   * in, straight to the notch's final ones once the tiles in view, `held`
+   * at both the old scale, as stand-ins, and the new, fit the `budget`,
+   * shown magnified until then; zooming out, the tiles shown minified
+   * until the zoom reaches the target's scale and level, never magnified,
+   * and only while those held at the old scale fit half the budget, the
+   * rest for the rebake and the looks that move. A zoom within `SETTLED`
+   * of its target counts as there: an eased zoom stops just short of it,
+   * and a target may lie on or just past a threshold.
    */
-  private follow(zoom: number, targetZoom: number, ratio: number, fits: boolean): void {
+  private follow(
+    zoom: number,
+    targetZoom: number,
+    ratio: number,
+    held: (scale: number) => number,
+    budget: number,
+  ): void {
     const at = Math.abs(zoom - targetZoom) <= SETTLED * targetZoom ? targetZoom : zoom;
     const scale = bakeScale(at, ratio);
     const finest = detailAt(at);
     if (scale > this.scale || !draws(finest, this.finest)) {
       // Both at once: a scale and a level crossed a few frames apart would rebake twice.
-      this.scale = Math.max(this.scale, scale, bakeScale(targetZoom, ratio));
+      const raised = Math.max(this.scale, scale, bakeScale(targetZoom, ratio));
+      // On the way in the view shrinks until both fit: wait for that rather than bake twice.
+      if (at < targetZoom && held(this.scale) + held(raised) > budget) {
+        return;
+      }
+      this.scale = raised;
       this.finest = finer(finer(this.finest, finest), detailAt(targetZoom));
     } else if (
-      !fits ||
+      (targetZoom < at && held(this.scale) > budget / 2) ||
       (scale === bakeScale(targetZoom, ratio) && finest === detailAt(targetZoom))
     ) {
       this.scale = scale;
