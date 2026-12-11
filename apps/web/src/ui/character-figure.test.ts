@@ -261,6 +261,20 @@ describe("figureBody (#1250, #4032)", () => {
     const caped = paint(figureBody({ weaponId: "scythe", offhandId: undefined }, cape));
     expect(caped).toHaveLength(armed.length);
   });
+
+  it("hangs a Warrior's cape only while one is worn (#5089)", () => {
+    const warrior: FigureWearing = { ...BARE, primary: "warrior" };
+    const paint = (body: StandingBody): string[] => {
+      const { context, fills } = recording();
+      paintFigure(silent, context, body, warrior, "stand", boxDecor(body), () => undefined);
+      return fills;
+    };
+    const held = { weaponId: "sword", offhandId: "shield" } as const;
+    const bare = paint(figureBody(held, undefined));
+    const caped = paint(figureBody(held, cape));
+    expect(bare.length).toBeGreaterThan(0);
+    expect(caped.length).toBeGreaterThan(bare.length);
+  });
 });
 
 interface Bounds {

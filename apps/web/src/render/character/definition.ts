@@ -100,6 +100,12 @@ export interface CharacterComponent {
   readonly weapon?: WeaponId;
   /** In the `off-hand` slot, the off-hand it is (#5035); see `weapon`. */
   readonly offhand?: OffhandId;
+  /**
+   * In the `cape` slot, a costume cape (Q307, #5089): part of the outfit,
+   * it hangs whether or not a cape is worn. Any other cape is a worn one,
+   * drawn only on a look that wears a cape.
+   */
+  readonly costume?: true;
 }
 
 export interface CharacterPoseDefinition {

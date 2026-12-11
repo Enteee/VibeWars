@@ -11,7 +11,7 @@ import {
   characterTones,
   characterWeaponTip,
   unarmedCharacter,
-  wearsCharacterCape,
+  hangsCharacterCape,
 } from "./character/atlas.js";
 import type { CharacterDefinition } from "./character/definition.js";
 import { sessionBaker, type CharacterBaker, type LookBake } from "./character/bake-pool.js";
@@ -828,7 +828,9 @@ function characterCapeRow(
 
 /** Whether `look` has a cape row: it wears a cape, or its definition's costume has one. */
 function hasCapeRow(look: BodyStackLook, definition: CharacterDefinition | undefined): boolean {
-  return definition === undefined ? look.cape !== undefined : wearsCharacterCape(definition);
+  return definition === undefined
+    ? look.cape !== undefined
+    : hangsCharacterCape(definition, look.cape !== undefined);
 }
 
 /**

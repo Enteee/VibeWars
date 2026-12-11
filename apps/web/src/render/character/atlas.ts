@@ -432,9 +432,13 @@ export function unarmedCharacter(definition: CharacterDefinition): CharacterDefi
   return unarmed;
 }
 
-/** Whether the definition has a cape: then its look always has a cape row. */
-export function wearsCharacterCape(definition: CharacterDefinition): boolean {
-  return capeIds(definition).size > 0;
+/**
+ * Whether a figure of `definition` hangs its cape (#5089): a look that
+ * wears a cape hangs the definition's, and one that wears none only a
+ * costume cape (Q307).
+ */
+export function hangsCharacterCape(definition: CharacterDefinition, worn: boolean): boolean {
+  return definition.components.some((c) => c.slot === "cape" && (worn || c.costume === true));
 }
 
 /**
