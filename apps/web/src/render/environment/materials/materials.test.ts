@@ -215,6 +215,27 @@ describe("the material library (#4927)", () => {
     expect(rule?.width).toBeLessThan(transitionRule("meadow", "hall-flagstone")?.width ?? 0);
     expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
   });
+
+  // The rule is about what lies under a character (#5037, §9). A wall is
+  // not: its highlight is its cap and lit edge, and every wall in the
+  // library spreads 2.2-2.9, so `hall-ashlar` is not held to it.
+  it("lights Sunken Bastion's flags and roofs, the walkable stone, no harder than Jungle Ruins' ground (#5095)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    for (const id of ["hall-flagstone", "roof-slate"] as const) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
+  it("edges the courtyard's flags at the cobbles and the water, no reeds (#5095)", () => {
+    const cobbles = transitionRule("hall-flagstone", "cobblestone");
+    expect(cobbles?.edge).toBe("broken-slab");
+    expect(cobbles?.details.map(({ kind }) => kind)).not.toContain("tuft");
+    const shore = transitionRule("hall-flagstone", "shore");
+    expect(shore?.edge).toBe("rocky");
+    expect(shore?.decor ?? []).toEqual([]);
+  });
 });
 
 describe("biomes as combinations (#4927)", () => {
@@ -285,8 +306,15 @@ describe("biomes as combinations (#4927)", () => {
     }
   });
 
+  it("roofs every biome in slate (#5095)", () => {
+    for (const biome of BIOMES) {
+      expect(deckMaterial(off(biome), "rooftop"), biome).toBe("roof-slate");
+      expect(deckMaterial(off(biome), "gatehouse-roof"), biome).toBe("roof-slate");
+    }
+  });
+
   it("throws for a look it lists no material for", () => {
-    expect(() => deckMaterial(off("hall"), "rooftop")).toThrow(/no material for deck "rooftop"/);
+    expect(() => stairMaterial(off("hall"), "lift")).toThrow(/no material for transition "lift"/);
   });
 
   it("bakes the legacy floor tile from the biome's bake slots", () => {

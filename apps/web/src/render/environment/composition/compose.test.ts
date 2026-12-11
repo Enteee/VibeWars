@@ -34,6 +34,18 @@ describe("a plane's underlay (#5060)", () => {
   }
 });
 
+describe("Sunken Bastion (#5095)", () => {
+  it("has a material for every look, its roofs included", () => {
+    const map = fileMap("sunken-bastion");
+    if (map === undefined) {
+      throw new Error("no sunken-bastion");
+    }
+    const roofs = map.decks.filter(({ look }) => look === "rooftop" || look === "gatehouse-roof");
+    expect(roofs.map(({ look }) => look).sort()).toEqual(["gatehouse-roof", "rooftop"]);
+    expect(() => compose(interpretMap(map))).not.toThrow();
+  });
+});
+
 describe("water below the ground (#5074)", () => {
   it("is drawn on a plane of its own layer, sunk where the legacy renderer draws it", () => {
     const map = fileMap("moss-vale");

@@ -458,6 +458,13 @@ camera at bake scale 0.875 (118 tiles), compose 172 ms, first
 view 2.0 s, load frame 25.4 / 28.1 ms. Every baked tile is in view, so its
 peak is the still camera, not the follow walk.
 
+sunken-bastion on CI (#5095, run 48759378506): still 1.67 (legacy 1.88 /
+2.01), follow 2.06 (legacy 2.65 / 2.81), peak 6.33 screens on the follow
+walk at bake scale 1.75 (57 tiles, 34 in view), compose 153 ms, first
+view 4.3 s, load frame 20.0 / 24.0 ms. The first hall map, it is under
+legacy on both cameras, and its peak is the highest of the env2 maps
+after jungle-ruins.
+
 shiverpeak-pass on CI (#5094, run 48765165514): still 1.13 (legacy 1.53 /
 1.36), follow 1.90 (legacy 2.79 / 3.70), peak 7.78 screens on the follow
 walk at bake scale 1.75 (62 tiles, 31 in view for 5.26 screens), compose
