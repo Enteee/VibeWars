@@ -15,6 +15,7 @@ import {
 import { MATERIALS } from "./materials/library.js";
 import { RIG_POSES, RIG_VIEWS } from "./components/rig.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { MONK } from "./definitions/monk.js";
 import { CAST_STEPS, shadowsOf } from "./shadows.js";
 import { discPath } from "./geometry.js";
 
@@ -85,12 +86,14 @@ describe("shade (#4914)", () => {
     );
   });
 
-  it("keeps every team surface cloth, without a band", () => {
-    for (const m of DERVISH.materials.filter((each) => each.tone === "team")) {
-      expect(m.material).toBe("cloth");
-      expect(MATERIALS[m.material].highlight).toBeNull();
-    }
-  });
+  for (const definition of [DERVISH, MONK]) {
+    it(`keeps every ${definition.id} team surface cloth, without a band`, () => {
+      for (const m of definition.materials.filter((each) => each.tone === "team")) {
+        expect(m.material).toBe("cloth");
+        expect(MATERIALS[m.material].highlight).toBeNull();
+      }
+    });
+  }
 
   it("draws no team surface under TEAM_DARK, occluded or not", () => {
     const team = { material: "cloth", tone: "team", shade: 0.88 } as const;
@@ -103,34 +106,36 @@ describe("shade (#4914)", () => {
     expect(floorOf({ material: "cloth", tone: "cloth" })).toBe(0);
   });
 
-  it("draws every PoC team surface at TEAM_DARK or lighter, in every view and pose", () => {
-    for (const view of RIG_VIEWS) {
-      for (const pose of RIG_POSES) {
-        const groups = assemble(DERVISH, view, pose);
-        const shadows = shadowsOf(groups);
-        groups.forEach((group, g) => {
-          group.shapes.forEach((shape, s) => {
-            if (shape.fill?.tone !== "team") {
-              return;
-            }
-            const shadowed = shadows[g]?.[s];
-            // No ink cast lies over a team surface: nothing would floor it.
-            expect(shadowed?.casts).toEqual([]);
-            const stops = shade(
-              {
-                normal: shape.normal,
-                occlusion: shadowed?.occlusion ?? 0,
-                floor: floorOf(shape.fill),
-              },
-              MATERIALS[shape.fill.material],
-            );
-            const darkest = Math.min(...stops.map((each) => each.lightness));
-            expect(darkest * (shape.fill.shade ?? 1)).toBeGreaterThanOrEqual(TEAM_DARK - 1e-4);
+  for (const definition of [DERVISH, MONK]) {
+    it(`draws every ${definition.id} team surface at TEAM_DARK or lighter, in every view and pose`, () => {
+      for (const view of RIG_VIEWS) {
+        for (const pose of RIG_POSES) {
+          const groups = assemble(definition, view, pose);
+          const shadows = shadowsOf(groups);
+          groups.forEach((group, g) => {
+            group.shapes.forEach((shape, s) => {
+              if (shape.fill?.tone !== "team") {
+                return;
+              }
+              const shadowed = shadows[g]?.[s];
+              // No ink cast lies over a team surface: nothing would floor it.
+              expect(shadowed?.casts).toEqual([]);
+              const stops = shade(
+                {
+                  normal: shape.normal,
+                  occlusion: shadowed?.occlusion ?? 0,
+                  floor: floorOf(shape.fill),
+                },
+                MATERIALS[shape.fill.material],
+              );
+              const darkest = Math.min(...stops.map((each) => each.lightness));
+              expect(darkest * (shape.fill.shade ?? 1)).toBeGreaterThanOrEqual(TEAM_DARK - 1e-4);
+            });
           });
-        });
+        }
       }
-    }
-  });
+    });
+  }
 
   it("gives a flat fill one plain stop", () => {
     expect(shade(SLEEVE, MATERIALS.flat)).toEqual([{ offset: 0, lightness: 1 }]);

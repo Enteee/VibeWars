@@ -465,6 +465,12 @@ view 4.3 s, load frame 20.0 / 24.0 ms. The first hall map, it is under
 legacy on both cameras, and its peak is the highest of the env2 maps
 after jungle-ruins.
 
+barrow-field on CI (#5104, run 48759745136): still 1.10 (legacy 1.21 /
+1.53), follow 1.74 (legacy 2.21 / 8.81), peak 8.55 screens on the follow
+walk at bake scale 1.75 (79 tiles, 49 in view), compose 158 ms, first
+view 3.5 s, load frame 16.8 / 18.9 ms. The first act map on env2; its
+legacy runs disagreed standing still, and env2 passed under the lower.
+
 shiverpeak-pass on CI (#5094, run 48765165514): still 1.13 (legacy 1.53 /
 1.36), follow 1.90 (legacy 2.79 / 3.70), peak 7.78 screens on the follow
 walk at bake scale 1.75 (62 tiles, 31 in view for 5.26 screens), compose
