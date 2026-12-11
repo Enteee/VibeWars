@@ -169,6 +169,19 @@ export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => tr
   return { failures: [...judged.failures, ...(judged.stalls ?? [])], noisy: judged.noisy };
 }
 
+/**
+ * Whether one more re-measure, costing about `retryMs` as the last round of
+ * the same work did, ends by `deadlineMs` of the run (#5097).
+ *
+ * @param {number} elapsedMs the run so far
+ * @param {number} retryMs the measured cost of the round to repeat
+ * @param {number} deadlineMs
+ * @returns {boolean}
+ */
+export function fitsRetry(elapsedMs, retryMs, deadlineMs) {
+  return elapsedMs + retryMs <= deadlineMs;
+}
+
 /** EX_TEMPFAIL: the runner was too noisy to judge, and a rerun is the remedy. */
 export const EXIT_TOO_NOISY = 75;
 

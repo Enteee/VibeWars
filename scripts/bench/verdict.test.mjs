@@ -7,6 +7,7 @@ import {
   closestPair,
   env2Verdict,
   exitCode,
+  fitsRetry,
   flatBaseline,
   judgeWithRemeasures,
   mapFailures,
@@ -402,6 +403,18 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
     expect(judge({ ...legacy, followRatio: Number.NaN }).failures).toEqual([
       expect.stringContaining("follow p95"),
     ]);
+  });
+});
+
+describe("fitsRetry (#5097)", () => {
+  const MIN = 60_000;
+
+  it("retries only when the run so far plus the round's measured cost ends by the deadline", () => {
+    // Shard 7 in run 48665818298: 16.7 min in, a 2 min round fits 19 but not 17.5.
+    expect(fitsRetry(16.7 * MIN, 2 * MIN, 19 * MIN)).toBe(true);
+    expect(fitsRetry(17.5 * MIN, 2 * MIN, 19 * MIN)).toBe(false);
+    expect(fitsRetry(17 * MIN, 2 * MIN, 19 * MIN)).toBe(true);
+    expect(fitsRetry(16.7 * MIN, 2 * MIN, 17.5 * MIN)).toBe(false);
   });
 });
 
