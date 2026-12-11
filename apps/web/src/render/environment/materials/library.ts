@@ -130,8 +130,8 @@ export const SHARED = {
    * family's clear-water end, paled toward grey so it stays scenery,
    * quieter than a spring zone and off the friend blue.
    */
-  glow: 0x9bbcc8,
-  glowCell: 0xb8cfd6,
+  glow: 0x88b8d6,
+  glowCell: 0xa6cbe2,
 } as const;
 
 /** The blue in river ice (#5052): what the plates lean to, never reach. */

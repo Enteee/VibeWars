@@ -63,6 +63,13 @@ override them, and the override is the exception the comment on it explains.
    shore, a lip all round, `rise` 0. Motion itself is #4931. `shallow-water`
    is a ford, `deep-water` the open pool; both relate to their shore the same
    way (research.md element 3).
+   A water row with `glow: true` (#5149) keeps that shore and lip in its
+   lit plane and lifts only its surface to an unlit plane: opaque sheets
+   stepped from `shallow` toward `SHARED.glow` (`#88b8d6`, hue 203, the
+   Help family's clear-water end) under a packed net of `glowCell`
+   (`#a6cbe2`) caustics. Both tones sit under the spring zone's in
+   luminance and chroma and a hand's width from the friend blue, so a
+   glow pool reads as scenery, never as a heal. Hollow Deep only.
 5. **Lava** (explicit rows): cooled crust plates with the heat showing only
    in the seam (`lava-crust`, `ember-crust`), or a hot sheet with blazing
    seams (`molten-lava`). Danger orange stays the hazard's: the crusts are
