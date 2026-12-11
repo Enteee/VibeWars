@@ -10,7 +10,7 @@ import {
   type Point,
 } from "../../vector/path.js";
 import { envLight } from "../lighting/light.js";
-import { pitRim, platesOver, slabFloor, type Plate } from "./ground.js";
+import { pitRim, platesOver, type Plate } from "./ground.js";
 import { CELL_REACH } from "../composition/compose.js";
 import { MATERIALS } from "../materials/library.js";
 
@@ -155,52 +155,4 @@ describe("platesOver (#5052)", () => {
       }
     },
   );
-});
-
-describe("slabFloor", () => {
-  /** Each slab's lit edges and mottle, its clip's paints, beside its face's width. */
-  const slabs = (material: "cobblestone" | "hall-flagstone") => {
-    const out: Placed[] = [];
-    const square = [
-      { x: 0, y: 0 },
-      { x: 400, y: 0 },
-      { x: 400, y: 400 },
-      { x: 0, y: 400 },
-    ];
-    let seed = 1;
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    for (const _ of slabFloor(
-      out,
-      square,
-      MATERIALS[material],
-      random,
-      false,
-      envLight(undefined),
-    )) {
-      // Laid in one go.
-    }
-    return out.flatMap(({ paint }) => {
-      if (paint.kind !== "clip" || paint.paints.at(-1)?.paint.kind !== "stroke") {
-        return [];
-      }
-      const { left, right } = boxOfPoints(rings(paint.path).flat());
-      const fills = paint.paints.filter((one) => one.paint.kind === "fill").length;
-      return [{ width: right - left, fills }];
-    });
-  };
-
-  it("mottles no cobble's sett: a mottle would cover it (#5146)", () => {
-    const setts = slabs("cobblestone");
-    // A face is its slab's width less 2.6, its corners jittered either
-    // way: clear of 16 by a margin; a double is wide enough to keep its mottle.
-    const [narrow, wide] = [10, 18];
-    expect(setts.filter(({ width }) => width < narrow).length).toBeGreaterThan(100);
-    expect(setts.filter(({ width }) => width > wide).length).toBeGreaterThan(10);
-    for (const { width, fills } of setts) {
-      if (width < narrow || width > wide) {
-        expect(fills).toBe(width < narrow ? 0 : 2);
-      }
-    }
-    expect(slabs("hall-flagstone").every(({ fills }) => fills === 2)).toBe(true);
-  });
 });

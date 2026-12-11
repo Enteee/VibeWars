@@ -320,9 +320,6 @@ function* slabsOver(box: Box, random: Random, scale: number): Generator<void, re
 /** The slabs a step of `slabFloor` lays. */
 const SLABS_PER_STEP = 40;
 
-/** A slab narrower than this, a cobble's sett, has no mottle: one would cover it (#5146). */
-const MOTTLED_WIDTH = 16;
-
 /**
  * A slab floor inside `outline` (research.md element 1): slabs in four
  * shades and one warm in eight, each mottled, lit towards the light and dark
@@ -387,7 +384,7 @@ export function* slabFloor(
         random() < wear.warm
           ? warm
           : (material.secondary[Math.floor(random() * material.secondary.length)] ?? material.base);
-      const mottle = (slab.w < MOTTLED_WIDTH ? [] : [0, 1]).map(() =>
+      const mottle = [0, 1].map(() =>
         placed(
           fill(
             blobPath(
