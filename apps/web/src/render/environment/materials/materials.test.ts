@@ -219,6 +219,19 @@ describe("the material library (#4927)", () => {
     expect(shore?.decor?.some(({ kind }) => kind === "reeds")).toBe(true);
   });
 
+  it("buries a desert town's dirt track in drifted sand and breaks its cobbled street out in loose setts, no grass (#5140)", () => {
+    const dirt = transitionRule("desert-sand", "desert-earth");
+    expect(dirt?.edge).toBe("drift");
+    expect(dirt?.of).toBe("desert-sand");
+    expect(dirt?.details).toEqual([]);
+    const cobbles = transitionRule("desert-sand", "cobblestone");
+    expect(cobbles?.edge).toBe("broken-slab");
+    expect(cobbles?.width).toBeLessThan(
+      transitionRule("desert-sand", "sandstone-ashlar")?.width ?? 0,
+    );
+    expect(cobbles?.details.map(({ kind }) => kind)).toEqual(["pebble"]);
+  });
+
   it("lets a dirt track reach over a stone deck in a narrow ragged band of earth (#5091)", () => {
     const rule = transitionRule("hall-deck-stone", "hall-earth");
     expect(rule?.edge).toBe("ragged");
