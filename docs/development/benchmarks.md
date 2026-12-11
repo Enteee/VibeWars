@@ -486,6 +486,15 @@ that paints most tiles. That run legacy's follow ratios disagreed by a
 third (2.79, 3.70), so env2's 1.90 passed by the lowest-window rule, whose
 limit was 3.21.
 
+mosslit-cairns on CI (#5129, run 48811416596): still 1.12 (legacy 1.35 /
+2.26), follow 1.61 (legacy 7.51 / 1.57), peak 6.40 screens on the follow
+walk at bake scale 1.75 (47 tiles, 29 in view for 4.29 screens), compose
+270 ms, first view 3.3 s, load frame 27.8 / 85.7 ms, texture 22.5 MB at
+peak against legacy's 6.9. The second underworld map; legacy disagreed
+with itself on both cameras that run, so env2 passed by the lowest-window
+rule (limits 1.55 still, 1.80 follow), under both legacy runs standing
+still and 0.04 over the lower one walking.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
