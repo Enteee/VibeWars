@@ -40,6 +40,7 @@ export type MaterialId =
   | "basalt-crust"
   | "basalt-wall"
   | "basalt-deck"
+  | "basalt-ruin"
   | "frost-granite"
   | "frosted-deck-stone"
   | "bog-stone"
@@ -595,6 +596,19 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
+  }),
+  /**
+   * A volcanic ruin's deck (#5125): the hulks of Scarred Earth. The deck
+   * stone more than half-way to the biome's rock, so a hulk sits between
+   * the crust and the great deck, in broken slabs: a square, chipped lip
+   * where the deck's is rounded, twice the deck's cracks and chips, the
+   * seams nearly black, no moss, and a dull sheen. Nothing grows here.
+   */
+  "basalt-ruin": stone(mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.55), {
+    edge: { ...SLAB_EDGE, lit: 0.18, shade: 0.34 },
+    wear: { cracks: 0.55, chips: 0.5, moss: 0, warm: 0.15, specks: 0.6 },
+    detailScale: 1.25,
+    lighting: { sheen: 0.35, rise: 1 },
   }),
   /** Snow's dressed stone: frost-split granite and a frosted deck, neutral greys. */
   "frost-granite": stone(BIOME_TONES.snow.rock, {

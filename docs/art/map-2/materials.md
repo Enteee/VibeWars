@@ -139,6 +139,9 @@ throws (`unknown`), never guesses.
 The deck column is the `platform` look; `tower`, `wall-walk`, `terrace`,
 `bridge-stone`, `ledge`, `ruin`, `arch`, `plinth` and `gallery` are the same
 stone, `pier` the same plank, and `lava` paving is `lava-crust` everywhere.
+Two rows override `ruin`: jungle's is `ruin-stone`, and volcanic's is
+`basalt-ruin`, the deck stone taken toward the rock and broken, so Scarred
+Earth's hulks read as wrecks beside its intact great deck (#5125).
 Jungle is the proof of concept's (#4925) and keeps its hand-tuned rows.
 
 **Ascent acts** lay their own ground and wall over the biome; everything

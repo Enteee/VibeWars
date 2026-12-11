@@ -161,6 +161,20 @@ describe("the material library (#4927)", () => {
     }
   });
 
+  it("wrecks Scarred Earth's hulks: the volcanic ruin look is its own broken stone, between crust and deck (#5125)", () => {
+    const volcanic = { biome: "volcanic", ascentAct: null } as const;
+    expect(deckMaterial(volcanic, "ruin")).toBe("basalt-ruin");
+    expect(deckMaterial(volcanic, "platform")).toBe("basalt-deck");
+    const lum = (c: number) =>
+      ((c >> 16) & 255) * 0.299 + ((c >> 8) & 255) * 0.587 + (c & 255) * 0.114;
+    const ruin = MATERIALS["basalt-ruin"];
+    expect(lum(ruin.base)).toBeGreaterThan(lum(MATERIALS["lava-crust"].base));
+    expect(lum(ruin.base)).toBeLessThan(lum(MATERIALS["basalt-deck"].base));
+    expect(ruin.wear.cracks).toBeGreaterThan(MATERIALS["basalt-deck"].wear.cracks * 2);
+    expect(ruin.wear.moss).toBe(0);
+    expect(ruin.edge.lip).toBe("front");
+  });
+
   it("breaks Ember Pits' crust into heat cracks along the ash tracks (#5064)", () => {
     expect(transitionRule("lava-crust", "cinder-earth")?.edge).toBe("crack");
   });
