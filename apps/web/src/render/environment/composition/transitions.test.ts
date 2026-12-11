@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
@@ -399,6 +400,22 @@ describe("Elonian Plateau's seep and mesa feet (#5093)", () => {
           mesas.some(({ footprint }) => insidePolygon(point, footprint)),
           band.id,
         ).toBe(false);
+      }
+    }
+  });
+});
+
+describe("Sandstone Steps' streets (#5140)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(sandstoneSteps)));
+  const bands = transitions(scene);
+
+  it("breaks its dirt alley and its cobbled street into the sand on the town floor", () => {
+    for (const hard of ["desert-earth", "cobblestone"] as const) {
+      const streets = bands.filter(({ rule }) => rule.hard === hard);
+      expect(streets.length, hard).toBeGreaterThan(0);
+      for (const band of streets) {
+        expect(band.rule.soft, band.id).toBe("desert-sand");
+        expect(band.layer, band.id).toBe(scene.ground);
       }
     }
   });

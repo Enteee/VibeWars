@@ -156,6 +156,19 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     details: [{ kind: "pebble", density: 1.5 }],
   },
   brokenPaving("desert-sand", "sandstone-ashlar"),
+  // A desert town's streets (#5140): the trodden earth's patches reach
+  // ragged into the sand with the grit it sheds, and the cobbles break
+  // out in a narrow band of loose setts. Nothing grows in either.
+  {
+    ...grassIntoDirt("desert-sand", "desert-earth"),
+    width: 36,
+    details: [{ kind: "pebble", density: 1.5 }],
+  },
+  {
+    ...brokenPaving("desert-sand", "cobblestone"),
+    width: 20,
+    details: [{ kind: "pebble", density: 1.5 }],
+  },
   // The banks' and the ridge's feet shed snow onto the river:
   // a soft drift of the calm fight snow, never brighter (#5052).
   {
