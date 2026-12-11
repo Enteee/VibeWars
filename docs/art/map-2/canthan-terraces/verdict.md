@@ -73,20 +73,25 @@ under them is busier than legacy's flat green at `close`, in tufts and
 fern clumps, but every tuft is darker than the spring and duller than
 the mire's rim. Nothing was tuned: the meadow is Moss Vale's.
 
-**The paddies do not, yet.** The 1v1 map's water is on env2's path and
-L2's and L3's bodies draw on their decks, at their height, which was
-the open question of the card. But in every paddy shot env2 shows a
-brown disc with a thin ring of water round it, where legacy shows a
-full paddy. The cause is in the data and the order together: each
-paddy's `bund` paving (a `dirt` look) lies _inside_ its water polygon
-(`bund-terrace-west` spans x 588 to 932, `paddy-terrace-west` x 587 to
-952), and `compose.ts` paints water first and paving over it, where the
-legacy renderer paints water last. Legacy never shows the bunds at all;
-env2 shows nothing but them. The developer's half fixes the order in the
-water composition, for every map, and this verdict's paddy shots are
-re-shot after it. The culvert flood is the one body that reads today:
-`culvert-west-compare-close` shows it dark through the pit, under the
-treads down.
+**The paddies draw.** The 1v1 map's water is on env2's path and L2's
+and L3's bodies draw on their decks, at their height, which was the
+open question of the card. The first shoot showed each paddy as a brown
+disc with a ring of water round it: each paddy's `bund` paving (a
+`dirt` look) lies _inside_ its water polygon, and `compose.ts` painted
+water first and paving over it, where the legacy renderer paints water
+last. The developer's half paints water over paving, for every map
+(cf0d31d), and the paddy shots here are from after it.
+`paddy-l1-compare-close`: a full body of still water on the meadow,
+deep teal by env2's shared pool tones, darker than legacy's cyan by
+design, a dark shore round it with a stone at either end and reeds at
+the rim. `paddy-l2-compare-close`, `paddy-l3-compare-close`: the water
+reaches over the terrace's ashlar to a dark shore line, the bund's
+earth tongues at its break; on L3 the deck's face runs under the paddy
+with the water above it, the height read legacy never gave. Legacy's
+pale cellular water is gone with the renderer; env2's paddies are
+stiller and darker, and the reeds are the one green on them. The
+culvert flood reads as before: `culvert-west-compare-close` shows it
+dark through the pit, under the treads down.
 
 ## Tracks on a stone deck
 
@@ -143,15 +148,15 @@ Read against Moss Vale's verdict, the other `wilds` map.
 
 ### Visual quality
 
-| #   | Question                                     | Verdict | Evidence                                                                                                                                  |
-| --- | -------------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Floors look like materials, not flat colour? | better  | `combat-compare-wide`: trodden earth into meadow, deck tops in courses; legacy is grey gravel and one green                               |
-| 2   | Walls have thickness and depth?              | better  | `court-north-compare-close`, `combat-compare-close`: coursed mossy faces under lit deck lips; legacy has flat dark blocks                 |
-| 3   | Edges and transitions more natural?          | better  | `paddy-l2-compare-close`: the bund reaches over the terrace in earth tongues with grit, the new row; legacy stamps the paving             |
-| 4   | A coherent location?                         | same    | `combat-compare-wide`: one terraced hillside; but the terraces are pale ashlar, not earth, which is the `wilds` row's deck (see gaps)     |
-| 5   | Decorative components more convincing?       | same    | The 52 env2 kinds are Moss Vale's rocks, reeds, roots and moss; no new prop here                                                          |
-| 6   | A stronger identity?                         | worse   | Until the paddies draw: `paddy-l1/l2/l3-compare-close` show earth discs where legacy shows water, and the paddies are what names this map |
-| 7   | Art style consistent?                        | same    | Same tilt, ink and light as Moss Vale's and Long Hall's; `arena-long-hall-combat-compare-near` unchanged                                  |
+| #   | Question                                     | Verdict | Evidence                                                                                                                                                                                   |
+| --- | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Floors look like materials, not flat colour? | better  | `combat-compare-wide`: trodden earth into meadow, deck tops in courses; legacy is grey gravel and one green                                                                                |
+| 2   | Walls have thickness and depth?              | better  | `court-north-compare-close`, `combat-compare-close`: coursed mossy faces under lit deck lips; legacy has flat dark blocks                                                                  |
+| 3   | Edges and transitions more natural?          | better  | `paddy-l2-compare-close`: the bund reaches over the terrace in earth tongues with grit, the new row; legacy stamps the paving                                                              |
+| 4   | A coherent location?                         | same    | `combat-compare-wide`: one terraced hillside; but the terraces are pale ashlar, not earth, which is the `wilds` row's deck (see gaps)                                                      |
+| 5   | Decorative components more convincing?       | same    | The 52 env2 kinds are Moss Vale's rocks, reeds, roots and moss; no new prop here                                                                                                           |
+| 6   | A stronger identity?                         | better  | `paddy-l1/l2/l3-compare-close`: eight bodies of still dark water with reeds, each at its own height, where legacy had one cyan texture at every level; the paddies are what names this map |
+| 7   | Art style consistent?                        | same    | Same tilt, ink and light as Moss Vale's and Long Hall's; `arena-long-hall-combat-compare-near` unchanged                                                                                   |
 
 ### Gameplay readability
 
@@ -202,10 +207,6 @@ To be checked in a full match on the map, once more with
 
 ## Known gaps
 
-- **The paddies are hidden under their bunds** until the water
-  composition paints water over paving (the developer's half, above).
-  The paddy shots in this verdict are the before; they are re-shot once
-  the fix is on the branch, and the identity row above is re-read.
 - **The terraces are pale ashlar.** Every `terrace` deck in the `wilds`
   row is `hall-deck-stone`, Long Hall's deck, and on a map whose decks
   are rice terraces that reads as a stone fort more than a hillside. It
