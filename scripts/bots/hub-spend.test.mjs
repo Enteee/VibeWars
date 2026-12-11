@@ -122,6 +122,7 @@ describe("parseBoardPage", () => {
                 title: "Shared skills",
                 url: "https://github.com/Enteee/VibeWars/issues/27",
                 repository: { nameWithOwner: "Enteee/VibeWars" },
+                labels: { nodes: [{ name: "meta" }, { name: "area:tooling" }] },
               },
             },
             {
@@ -186,6 +187,7 @@ describe("parseBoardPage", () => {
         title: fromGh.content.title,
         url: fromGh.content.url,
         repository: fromGh.content.repository,
+        labels: ["meta", "area:tooling"],
       },
     });
   });
@@ -196,7 +198,7 @@ describe("parseBoardPage", () => {
       id: "PVTI_c",
       title: "an idea",
       status: "Backlog",
-      content: { type: "DraftIssue", title: "an idea" },
+      content: { type: "DraftIssue", title: "an idea", labels: [] },
     });
   });
 

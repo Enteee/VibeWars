@@ -173,8 +173,8 @@ export const BOARD_QUERY = `query($project: ID!, $cursor: String) {
           }
           content {
             __typename
-            ... on Issue { number title url state repository { nameWithOwner } }
-            ... on PullRequest { number title url state repository { nameWithOwner } }
+            ... on Issue { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
+            ... on PullRequest { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
             ... on DraftIssue { title }
           }
         }
@@ -280,6 +280,8 @@ export function boardItem(node) {
   if (typeof repository === "string") {
     content.repository = repository;
   }
+  const nodes = obj(raw.labels).nodes;
+  content.labels = Array.isArray(nodes) ? nodes.map((label) => str(obj(label).name)) : [];
   /** @type {Record<string, unknown>} */
   const item = { id: str(node.id), title: content.title, content };
   const status = obj(node.status).name;

@@ -47,7 +47,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { RELEASE_AT, diskHold, freeBytes, gib } from "./disk.mjs";
 import { answerBoard, arrivals, readBoardState } from "./hub-board.mjs";
 import { obj, readInbox, SYSTEM, wakes } from "./protocol.mjs";
-import { roleOf, WORK_COLUMN } from "./staff.mjs";
+import { roleOf, WAKE_AREAS, WORK_COLUMN } from "./staff.mjs";
 import { IDLING_FILE } from "./wake-idle.mjs";
 import { appendWait, idleWaitsDir } from "./waits.mjs";
 
@@ -384,11 +384,14 @@ export function hasWaking(dir, employee) {
  * board), or `null` while there is no board to read; with none at the
  * start, the wait is on mail alone. `beat` is called at the start and
  * every `IDLE_BEAT_MS` after: the heartbeat that says the employee is idle,
- * not down (#4293).
+ * not down (#4293). With `areas`, only an arrival whose card carries one of
+ * them wakes it (#5131); a skipped card stays known, so it never wakes the
+ * wait later.
  *
  * @param {{
  *   seconds: number,
  *   column: string | null,
+ *   areas?: readonly string[] | null,
  *   mail: () => boolean,
  *   rebooting: () => boolean,
  *   changes: (since: string | null) => Record<string, unknown> | null,
@@ -401,6 +404,7 @@ export function hasWaking(dir, employee) {
 export async function idleWait({
   seconds: limit,
   column,
+  areas = null,
   mail,
   rebooting,
   changes,
@@ -431,7 +435,9 @@ export async function idleWait({
       // Unreadable for a moment: try again next time round.
       if (next !== null) {
         const seen = arrivals(watch.known, next, watch.column);
-        const [card] = seen.arrived;
+        const [card] = seen.arrived.filter(
+          (arrived) => areas === null || arrived.areas.some((area) => areas.includes(area)),
+        );
         if (card !== undefined) {
           return { by: "card", number: card.number, column: watch.column };
         }
@@ -621,6 +627,7 @@ async function main() {
       woken = await idleWait({
         seconds: IDLE_PAUSE,
         column: WORK_COLUMN[roleOf(employee) ?? ""] ?? null,
+        areas: WAKE_AREAS[roleOf(employee) ?? ""] ?? null,
         mail: () => hasWaking(dir, employee),
         rebooting: () => fs.existsSync(path.join(root, "reboot.json")),
         changes: boardChanges(root),
