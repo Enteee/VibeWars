@@ -3,6 +3,7 @@ import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type
 import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import scarredEarth from "@vibewars/game-maps/maps/scarred-earth/map.json" with { type: "json" };
 import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
@@ -241,6 +242,37 @@ describe("interpretMap on Moss Vale (#5074)", () => {
       "chain-pile",
       "cobweb",
       "hanging-chain",
+      "skull",
+      "torch-bracket-unlit",
+    ]);
+  });
+});
+
+describe("interpretMap on Scarred Earth (#5125)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(scarredEarth)));
+
+  it("draws its cinders, fallen masonry, floor crack and grave slabs by env2, and its braziers and crypt dressing by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual(["cinders", "fallen-masonry", "floor-crack", "grave-slab"]);
+    const byLegacy = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "legacy").map(({ kind }) => kind),
+    );
+    expect([...byLegacy].sort()).toEqual([
+      "ash-drift",
+      "banner-torn",
+      "bone-scatter",
+      "brazier",
+      "broken-sword",
+      "broken-urn",
+      "carved-relief",
+      "chain-pile",
+      "cobweb",
+      "hanging-chain",
+      "iron-grating",
+      "rune-circle",
+      "shield-plaque",
       "skull",
       "torch-bracket-unlit",
     ]);
