@@ -444,6 +444,12 @@ walk at bake scale 1.75, compose 122 ms, first view 3.2 s, load frame
 wardens-gallery it is the only map where env2 is slower standing still.
 The bench gate passes it.
 
+canthan-terraces on CI (#5091, run 48708700014): still 1.25 (legacy 1.29 /
+1.40), follow 1.89 (legacy 1.99 / 2.00), peak 4.23 screens on the still
+camera at bake scale 0.875 (118 tiles), compose 172 ms, first
+view 2.0 s, load frame 25.4 / 28.1 ms. Every baked tile is in view, so its
+peak is the still camera, not the follow walk.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
