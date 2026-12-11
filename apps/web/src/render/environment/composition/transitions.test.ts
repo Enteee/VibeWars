@@ -72,6 +72,7 @@ function scene(
   return {
     mapId: "fixture",
     biome: "jungle",
+    ascentAct: null,
     width: 1000,
     height: 1000,
     ground: 1,

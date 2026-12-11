@@ -8,7 +8,7 @@
  * the same.
  */
 
-import type { Biome } from "@vibewars/game-maps/schema";
+import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 
 import { placed, type DetailLevel, type Placed } from "../../vector/display-list.js";
 import { between, boxesMeet, grownBox, type Point, type Random } from "../../vector/path.js";
@@ -208,6 +208,16 @@ export const SCATTER: Readonly<Record<Biome, readonly ScatterRule[]>> = {
   cavern: [...stoneFloor, ...ruins, ...boulders],
 };
 
+/**
+ * An Ascent act's rules, in place of its biome's as its ground is (#5104):
+ * a dead or burning floor grows no ground cover, whatever the biome under it.
+ */
+export const ACT_SCATTER: Readonly<Record<AscentAct, readonly ScatterRule[]>> = {
+  volcanic: [...volcanicFloor, ...volcanicRuins, ...boulders],
+  underworld: [...stoneFloor, ...ruins, ...boulders],
+  heavenly: [...stoneFloor, ...ruins],
+};
+
 const ORDER: Readonly<Record<DetailLevel, number>> = { form: 0, detail: 1, fine: 2 };
 
 /** What a map's cells are scattered from. */
@@ -220,9 +230,11 @@ export interface Scattering {
   readonly density: number;
 }
 
-/** `scene`'s scattering: its biome's rules, large forms first. */
+/** `scene`'s scattering: its act's rules, else its biome's, large forms first. */
 export function scattering(site: Site, weight: (at: Point) => number, density: number): Scattering {
-  const rules = [...SCATTER[site.scene.biome]].sort((a, b) => ORDER[a.level] - ORDER[b.level]);
+  const { biome, ascentAct } = site.scene;
+  const own = ascentAct === null ? SCATTER[biome] : ACT_SCATTER[ascentAct];
+  const rules = [...own].sort((a, b) => ORDER[a.level] - ORDER[b.level]);
   return { site, rules, weight, density };
 }
 
