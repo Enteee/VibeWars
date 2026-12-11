@@ -34,7 +34,7 @@ import { MATERIALS, SHARED } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { fern, hangingRoot, vine } from "./nature.js";
 import { footShade, shaded } from "./ground.js";
-import { surfacing } from "./surface.js";
+import { surface } from "./surface.js";
 import { darker, lighter } from "../materials/tones.js";
 import { facedTone, facing, levelLight, type EnvLight } from "../lighting/light.js";
 
@@ -466,7 +466,7 @@ function* deck(
   } else {
     const grown = 1 + LEVEL_GROWTH * Math.max(0, platform.lift / ELEVATION_STEP - 1);
     // Its own material's pattern: snow banks lie as snow, ice as plates (#5052).
-    yield* surfacing(
+    surface(
       built.top,
       top,
       { ...material, detailScale: material.detailScale * grown },
