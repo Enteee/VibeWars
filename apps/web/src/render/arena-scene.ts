@@ -114,6 +114,8 @@ import {
   BRIDGE_DUST_LOOK,
   DECK_LIP,
   pitFloor,
+  pitLip,
+  pitRampPalette,
   pitWall,
   tunnelMouth,
   TUNNEL_MOUTH_STEPS,
@@ -152,6 +154,8 @@ import {
   type PitMouth,
   mouthShadow,
   pitDrawing,
+  pitLipBands,
+  pitRim,
   openEdges,
   sharedDeckEdge,
   besideDropOff,
@@ -7105,13 +7109,17 @@ export class ArenaScene extends Phaser.Scene {
     structure: MapStructure,
     ramp: MapStructure["transitions"][number],
     line: number,
-    palette: ArenaPalette,
+    lit: ArenaPalette,
   ): void {
     const upperLayer = Math.max(ramp.from, ramp.to);
     // A ramp up out of a pit draws in it, under the ground's near lip (#2973).
     const g = this.structureAt(
       upperLayer > structure.ground ? { kind: "ramp", upperLayer } : { kind: "pit" },
     );
+    // Under env2 it darkens from the rim to the pit's floor, no lit ramp in a hole (#5137).
+    const inPit = this.env2 !== undefined && Math.min(ramp.from, ramp.to) < structure.ground;
+    const palette = inPit ? pitRampPalette(lit) : lit;
+    const look = stairLook(structure, ramp);
     const drawing = rampDrawing(structure, ramp);
     g.fillStyle(palette.slab, 1);
     this.fillFan(g, drawing.side);
@@ -7122,7 +7130,7 @@ export class ArenaScene extends Phaser.Scene {
       frame: rampFrame(structure, ramp),
       line,
       palette,
-      stair: stairLook(structure, ramp),
+      stair: inPit ? { ...look, tread: palette.rampTop, foot: palette.rampChevron } : look,
     });
   }
 
@@ -7413,6 +7421,10 @@ export class ArenaScene extends Phaser.Scene {
       deckLayer: structure.ground,
       part: "lines",
     });
+    const rim =
+      this.env2 === undefined
+        ? undefined
+        : this.structureAt({ kind: "pit-rim", deckLayer: structure.ground });
     // Under its cover, seen only while that is cut away (#3234); a pit draws over it.
     // A tunnel's floor is the ground's: its roof, and the light under it, make it dark (#3329).
     const tunnelGround = palette.floor ?? ARENA_BACKGROUND;
@@ -7451,8 +7463,21 @@ export class ArenaScene extends Phaser.Scene {
         this.drawGroundPatch(cover, drawing.lip, palette);
         this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
       }
-      lipLines.lineStyle(line, palette.wallStroke, 1);
-      this.strokeShape(lipLines, each.footprint);
+      if (rim === undefined) {
+        lipLines.lineStyle(line, palette.wallStroke, 1);
+        this.strokeShape(lipLines, each.footprint);
+        continue;
+      }
+      // Under env2 its rim carries the lip (#5137): the ground lit where the light falls on it, the dark edge on top.
+      rim.fillStyle(pitLip(palette), 1);
+      for (const band of pitLipBands(pitRim(structure, each), line * 3)) {
+        rim.fillPoints(
+          band.map(({ x, y }) => new Phaser.Math.Vector2(x, y)),
+          true,
+        );
+      }
+      rim.lineStyle(line, palette.wallStroke, 1);
+      this.strokeShape(rim, each.footprint);
     }
     for (const [at, tunnel] of structure.tunnels.entries()) {
       let drawn = this.tunnelCovers.get(at);
