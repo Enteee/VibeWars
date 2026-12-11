@@ -64,9 +64,12 @@ function fakeScene(baking: () => void = () => undefined): {
   readonly images: Set<FakeImage>;
   readonly shapes: Set<FakeShapes>;
   readonly bytes: Map<string, number>;
+  /** By texture: the calls made on its context, by name, in order. */
+  readonly calls: Map<string, string[]>;
 } {
   const live = new Set<string>();
   const bytes = new Map<string, number>();
+  const calls = new Map<string, string[]>();
   const images = new Set<FakeImage>();
   const shapes = new Set<FakeShapes>();
   const image = (x: number, y: number, key: string): unknown => {
@@ -146,7 +149,20 @@ function fakeScene(baking: () => void = () => undefined): {
         baking();
         live.add(key);
         bytes.set(key, width * height * 4);
-        return { context: blank, refresh: () => undefined, add: () => undefined };
+        const called: string[] = [];
+        calls.set(key, called);
+        // Its context's calls, by name, kept; each draws nothing.
+        const context = new Proxy(
+          {},
+          {
+            get: (_, name) => () => {
+              called.push(String(name));
+              return blank;
+            },
+            set: () => true,
+          },
+        );
+        return { context, canvas: { key }, refresh: () => undefined, add: () => undefined };
       },
       remove: (key: string) => {
         live.delete(key);
@@ -154,7 +170,7 @@ function fakeScene(baking: () => void = () => undefined): {
       },
     },
   };
-  return { scene: scene as unknown as Phaser.Scene, live, images, shapes, bytes };
+  return { scene: scene as unknown as Phaser.Scene, live, images, shapes, bytes, calls };
 }
 
 /** The bytes of the tiles of `scene` hidden, out of view, and of its motion textures. */
@@ -315,6 +331,77 @@ describe("environment layer", () => {
     );
     expect(later.length).toBeGreaterThan(0);
     expect(later.every(({ alpha }) => alpha === 0.15)).toBe(true);
+    layer.destroy();
+  });
+
+  it("copies a cover's tile from the ground's, baked just before it, with no paint of its own (#5128)", () => {
+    const fake = fakeScene();
+    const cover: Box = { left: 1840, top: 1345, right: 3560, bottom: 1475 };
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, [
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
+    ]);
+    settle(layer, { left: 2000, top: 1200, right: 2640, bottom: 1560 });
+    const depth = renderOrder({ kind: "tunnel-cover", deckLayer: 1 });
+    const made = (key: string): number => Number(key.slice("env2-".length));
+    const tileOf = ({ at }: FakeImage): string =>
+      `${String(Math.floor(at.x / TILE))},${String(Math.floor(at.y / TILE))}`;
+    const grounds = new Map(
+      [...fake.images]
+        .filter((image) => image.depth === renderOrder(GROUND_FLOOR))
+        .map((image) => [tileOf(image), image]),
+    );
+    const covers = [...fake.images].filter((image) => image.depth === depth);
+    expect(covers.length).toBeGreaterThan(0);
+    for (const one of covers) {
+      const called = fake.calls.get(one.key) ?? [];
+      expect(called.filter((name) => name === "drawImage")).toHaveLength(1);
+      expect(called.filter((name) => /^(fill|stroke)/.test(name))).toEqual([]);
+      const ground = grounds.get(tileOf(one));
+      expect(made(ground?.key ?? "env2-Infinity")).toBeLessThan(made(one.key));
+    }
+    expect(layer.cost().coverTilesCopied).toBe(covers.length);
+    layer.destroy();
+  });
+
+  it("paints a cover's tile as the ground when the ground's tile is not baked at its scale (#5128)", () => {
+    const fake = fakeScene();
+    const cover: Box = { left: 1840, top: 1345, right: 3560, bottom: 1475 };
+    // Its centre is tile (7, 5)'s, which the cover reaches and no deck does.
+    const view: Box = { left: 1600, top: 1228, right: 2240, bottom: 1588 };
+    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world, [
+      { item: { kind: "tunnel-cover", deckLayer: 1 }, pieces: [cover], tunnel: 0 },
+    ]);
+    settle(layer, view);
+    const copied = layer.cost().coverTilesCopied;
+    const made = (key: string): number => Number(key.slice("env2-".length));
+    const tiles = (): FakeImage[] => [...fake.images].filter(({ key }) => /^env2-\d+$/.test(key));
+    const before = Math.max(...tiles().map(({ key }) => made(key)));
+    // A zoom step leaves every tile stale. That frame the budget runs out
+    // on the first, the centre's ground, once its cells are dealt, and not after.
+    let calls = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => {
+      calls += 1;
+      return calls === 3 ? Infinity : 0;
+    });
+    layer.update(view, 2, 2, 1, 0, true);
+    now.mockRestore();
+    const tileOf = ({ at }: FakeImage): string =>
+      `${String(Math.floor(at.x / TILE))},${String(Math.floor(at.y / TILE))}`;
+    const fresh = tiles().filter(({ key }) => made(key) > before);
+    const grounds = new Set(
+      fresh.filter(({ depth }) => depth === renderOrder(GROUND_FLOOR)).map(tileOf),
+    );
+    const covers = fresh.filter(
+      ({ depth }) => depth === renderOrder({ kind: "tunnel-cover", deckLayer: 1 }),
+    );
+    const painted = covers.filter((one) => !grounds.has(tileOf(one)));
+    expect(painted.map(tileOf)).toEqual(["7,5"]);
+    for (const one of painted) {
+      const called = fake.calls.get(one.key) ?? [];
+      expect(called).not.toContain("drawImage");
+      expect(called.some((name) => name.startsWith("fill"))).toBe(true);
+    }
+    expect(layer.cost().coverTilesCopied - copied).toBe(covers.length - 1);
     layer.destroy();
   });
 

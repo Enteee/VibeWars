@@ -144,6 +144,8 @@ export interface EnvironmentCost {
   readonly peakViewBytes: number;
   /** Tiles baked since the layer was made. */
   readonly tilesBaked: number;
+  /** Of them, covers' tiles copied from the ground's tile under them, not painted (#5128). */
+  readonly coverTilesCopied: number;
   /**
    * From the map's load until no tile in view is left without a texture, ms;
    * a stale tile standing in for its rebake counts as painted (#5114).
@@ -290,6 +292,10 @@ function underlay(
 interface BakedTile {
   readonly index: PlaneIndex;
   readonly image: Phaser.GameObjects.Image;
+  /** Its texture's canvas, and the world point its top left px starts at. */
+  readonly canvas: HTMLCanvasElement;
+  readonly left: number;
+  readonly top: number;
   /** Its texture's w × h × 4. */
   readonly bytes: number;
   /** The scale and level it was baked at: stale once the layer's differ (#5096). */
@@ -368,6 +374,7 @@ export class EnvironmentLayer {
       peakViewTiles: drawn?.peakViewTiles ?? 0,
       peakViewBytes: drawn?.peakViewBytes ?? 0,
       tilesBaked: drawn?.tilesBaked ?? 0,
+      coverTilesCopied: drawn?.coverTilesCopied ?? 0,
       firstPaintMs: drawn?.firstPaintMs,
       firstViewMs: drawn?.firstViewMs,
       loadFrameMs: Math.max(0, ...this.loadFrames),
@@ -447,6 +454,8 @@ export class EnvironmentLayer {
  */
 class TileLayer {
   private readonly planes: readonly PlaneIndex[];
+  /** The ground plane's place in `planes`: what a cover's tiles copy. */
+  private readonly groundPlace: number;
   /** By plane: its underlay, made before any tile so it draws under its plane's tiles. */
   private readonly underlays: readonly (Phaser.GameObjects.Graphics | undefined)[];
   /** By plane: whether a tile of it in view is left unbaked this frame. */
@@ -470,6 +479,7 @@ class TileLayer {
   private peakViewTiles = 0;
   private peakViewBytes = 0;
   private tilesBaked = 0;
+  private coverTilesCopied = 0;
   private firstPaintMs: number | undefined;
   private firstViewMs: number | undefined;
 
@@ -504,7 +514,8 @@ class TileLayer {
     this.coverAlpha = coverAlpha;
     this.loadedAt = loadedAt;
     this.loadFrames = loadFrames;
-    const ground = composition.planes.find(({ key }) => key === "ground");
+    this.groundPlace = composition.planes.findIndex(({ key }) => key === "ground");
+    const ground = composition.planes[this.groundPlace];
     if (ground === undefined) {
       throw new Error("env2: a composition with no ground plane");
     }
@@ -607,6 +618,7 @@ class TileLayer {
       peakViewTiles: this.peakViewTiles,
       peakViewBytes: this.peakViewBytes,
       tilesBaked: this.tilesBaked,
+      coverTilesCopied: this.coverTilesCopied,
       firstPaintMs: this.firstPaintMs,
       firstViewMs: this.firstViewMs,
     };
@@ -697,7 +709,16 @@ class TileLayer {
         });
       }
     }
-    missing.sort((a, b) => a.far - b.far || b.index.depth - a.index.depth);
+    // A cover sorts as the ground, just after it, so it finds the ground's tile to copy (#5128).
+    const ground = this.planes[this.groundPlace]?.depth ?? 0;
+    const order = ({ index }: (typeof missing)[number]): number =>
+      index.cover === undefined ? index.depth : ground;
+    missing.sort(
+      (a, b) =>
+        a.far - b.far ||
+        order(b) - order(a) ||
+        Number(a.index.cover !== undefined) - Number(b.index.cover !== undefined),
+    );
     // Before the bake, so the tiles left behind never add to a new view's peak.
     this.dropUnseen(screen);
     this.unbaked.fill(false);
@@ -1021,8 +1042,24 @@ class TileLayer {
       }
       context.clip();
     }
-    for (const list of lists) {
-      paintBoxOf(context, list, box, scale, this.finest);
+    // A cover is the ground under it, px for px: copied from the ground's
+    // tile when that is baked at this scale and level, painted when not (#5128).
+    const ground =
+      index.cover === undefined
+        ? undefined
+        : this.tiles.get(this.groundPlace * TILE_SPAN * TILE_SPAN + tileKey(tx, ty));
+    if (ground?.scale === scale && ground.finest === this.finest) {
+      context.setTransform(1, 0, 0, 1, 0, 0);
+      context.drawImage(
+        ground.canvas,
+        Math.round((ground.left - box.left) * scale),
+        Math.round((ground.top - box.top) * scale),
+      );
+      this.coverTilesCopied += 1;
+    } else {
+      for (const list of lists) {
+        paintBoxOf(context, list, box, scale, this.finest);
+      }
     }
     if (index.cover !== undefined) {
       context.restore();
@@ -1040,6 +1077,16 @@ class TileLayer {
     const bytes = width * height * 4;
     this.bytes += bytes;
     this.tilesBaked += 1;
-    return { index, image, bytes, scale, finest: this.finest, seen: this.frame };
+    return {
+      index,
+      image,
+      canvas: texture.canvas,
+      left: box.left,
+      top: box.top,
+      bytes,
+      scale,
+      finest: this.finest,
+      seen: this.frame,
+    };
   }
 }
