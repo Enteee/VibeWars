@@ -4183,6 +4183,8 @@ async function main(): Promise<void> {
    * Ask about a guild link (#3167), unless it is the guild the player
    * already wears, then `next`: a lobby or relay link opened with it
    * waits its turn. Joined over the menu, its characters wear the new cape.
+   * The lobby this tab already opened is told, as Options tells it (#5113):
+   * it opened under the guild the prompt replaced.
    * A framed page never asks, for the relay link's reason (#972).
    */
   const askGuild = (link: GuildFragment, next: () => void): void => {
@@ -4196,6 +4198,7 @@ async function main(): Promise<void> {
       return;
     }
     openGuildLinkPrompt(app, link.tag, link.cape, () => {
+      profilePacer.request();
       const menu = idleScreen && screenRoot.querySelector(".screen-rail") !== null;
       if (menu && menuCape !== JSON.stringify(playerGuild().guildCape)) {
         showMenu();
