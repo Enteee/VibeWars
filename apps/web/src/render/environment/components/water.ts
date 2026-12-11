@@ -182,8 +182,15 @@ function water(out: Placed[], body: WaterRegion, random: Random, light: EnvLight
 
 /** How far in from the shore a glow pool's surface starts: past the wet lip, which stays lit. */
 const GLOW_INSET = 10;
-/** The glow sheet's opacity over the lit water under it. */
-export const GLOW_ALPHA = 0.85;
+/**
+ * How far a glow pool's sheets step from mid water to `SHARED.glow`,
+ * from the rim in: opaque, so tiles meet without a seam, the soft edge
+ * in the tone rather than in alpha. Dim: on screen a pool sits between
+ * the slate round it and a spring zone, never louder than the spring.
+ */
+const GLOW_STEPS = [0.06, 0.1, 0.14] as const;
+/** The tone at a glow pool's heart. */
+export const GLOW_HEART = mixTone(SHARED.mid, SHARED.glow, GLOW_STEPS[2]);
 
 /** `outline` moved `by` inward along each corner's bisector. */
 function insetOutline(outline: readonly Point[], by: number): Point[] {
@@ -205,28 +212,33 @@ function insetOutline(outline: readonly Point[], by: number): Point[] {
  */
 function glowSurface(out: Placed[], body: WaterRegion, random: Random): void {
   const outline = body.outline.map(({ x, y }) => ({ x, y: y - body.lift }));
-  // The soft edge: three sheets, each further in, together GLOW_ALPHA at the heart.
-  const step = 1 - Math.cbrt(1 - GLOW_ALPHA);
-  for (let k = 0; k < 3; k += 1) {
-    put(out, fill(smoothPath(insetOutline(outline, GLOW_INSET + k * 4), true), SHARED.glow, step));
-  }
+  GLOW_STEPS.forEach((step, k) => {
+    put(
+      out,
+      fill(
+        smoothPath(insetOutline(outline, GLOW_INSET + k * 4), true),
+        mixTone(SHARED.mid, SHARED.glow, step),
+      ),
+    );
+  });
   const inside = insetOutline(outline, GLOW_INSET + 8);
   const surface = smoothPath(inside, true);
   const box = pathBox(surface);
   const cells: Placed[] = [];
-  for (let y = box.top; y < box.bottom; y += 22) {
-    for (let x = box.left; x < box.right; x += 26) {
-      const centre = { x: x + between(random, 0, 8), y: y + between(random, 0, 6) };
+  // Packed so each cell's outline crosses its neighbours': a net, not loose scales.
+  for (let y = box.top; y < box.bottom; y += 30) {
+    for (let x = box.left; x < box.right; x += 36) {
+      const centre = { x: x + between(random, 0, 10), y: y + between(random, 0, 8) };
       if (!insidePolygon(centre, inside)) {
         continue;
       }
       put(
         cells,
         stroke(
-          blobPath(centre, between(random, 9, 13), between(random, 7, 10), random, 7, 0.25),
+          blobPath(centre, between(random, 18, 24), between(random, 15, 20), random, 7, 0.25),
           SHARED.glowCell,
-          between(random, 1.2, 2),
-          between(random, 0.35, 0.6),
+          between(random, 1.2, 1.6),
+          between(random, 0.35, 0.5),
         ),
       );
     }

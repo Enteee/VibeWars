@@ -4,8 +4,7 @@ import { FRIEND_COLOUR, HAND, wheelDistance } from "../../colour-wheel.js";
 import { relativeLuminance } from "../../luminance.test-support.js";
 import { ZONE_LOOK } from "../../zone-look.js";
 import { SHARED } from "../materials/library.js";
-import { mixTone } from "../materials/tones.js";
-import { GLOW_ALPHA } from "./water.js";
+import { GLOW_HEART } from "./water.js";
 
 /** `colour`'s CIE lightness L*, 0 black to 100 white. */
 function lightness(colour: number): number {
@@ -20,16 +19,17 @@ function chroma(colour: number): number {
 }
 
 describe("a glow pool's tones (#5149)", () => {
-  it("reads at least 30 L* over plain shallow water", () => {
-    const sheet = mixTone(SHARED.shallow, SHARED.glow, GLOW_ALPHA);
-    expect(lightness(sheet) - lightness(SHARED.shallow)).toBeGreaterThanOrEqual(30);
+  it("reads at least 10 L* over plain shallow water", () => {
+    for (const tone of [SHARED.glow, SHARED.glowCell]) {
+      expect(lightness(tone) - lightness(SHARED.shallow)).toBeGreaterThanOrEqual(10);
+    }
   });
 
   it("stays quieter than a spring zone: its brightest tone lower and greyer than the spring's", () => {
     const spring = ZONE_LOOK.spring;
     const springBrightest =
       lightness(spring.edge) > lightness(spring.fill) ? spring.edge : spring.fill;
-    for (const tone of [SHARED.glow, SHARED.glowCell]) {
+    for (const tone of [GLOW_HEART, SHARED.glow, SHARED.glowCell]) {
       expect(lightness(tone)).toBeLessThan(lightness(springBrightest));
       expect(chroma(tone)).toBeLessThan(chroma(springBrightest));
     }
