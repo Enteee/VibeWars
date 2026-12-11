@@ -41,6 +41,7 @@ const water = (id: string, outline: Point[]): WaterRegion => ({
   id,
   layer: 1,
   depth: "deep",
+  glow: false,
   outline,
   lift: 0,
 });

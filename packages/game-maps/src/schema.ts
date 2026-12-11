@@ -323,6 +323,11 @@ const waterSchema = z.object({
    * Always deep.
    */
   basin: z.literal(true).optional(),
+  /**
+   * A lit pool (#5149): its surface is drawn self-lit, over its layer's
+   * lighting. Scenery only, no gameplay.
+   */
+  glow: z.literal(true).optional(),
   area: z.discriminatedUnion("kind", [
     rectWallSchema,
     polygonWallSchema.extend({ points: z.array(vec2Schema).min(3).max(MAX_WATER_POINTS) }),
@@ -2157,6 +2162,13 @@ export const mapDataSchema = z
           code: "custom",
           path: ["water", index, "basin"],
           message: `water ${body.id} is a basin, so it must be deep`,
+        });
+      }
+      if (body.basin === true && body.glow === true) {
+        context.addIssue({
+          code: "custom",
+          path: ["water", index, "glow"],
+          message: `water ${body.id} is a basin, so it cannot glow`,
         });
       }
       if (!shapeInBounds(body.area, map.width, map.height)) {

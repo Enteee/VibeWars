@@ -399,6 +399,37 @@ describe("an effect zone's place in the order (ADR-0053, #3024)", () => {
   });
 });
 
+describe("a glow pool's place in the order (#5149)", () => {
+  it("draws a ground glow pool over the ground's water and light, under its zones and wards", () => {
+    const items: readonly RenderItem[] = [
+      { kind: "water", layer: 0, part: "shore" },
+      { kind: "lighting", layer: 0 },
+      { kind: "water", layer: 0, part: "glow" },
+      { kind: "zone", layer: 0, part: "ground" },
+      { kind: "lit-ground-effect" },
+      { kind: "character", band: characterBand(0), part: "body" },
+    ];
+    const orders = items.map(renderOrder);
+    expect(orders).toEqual([...orders].sort((a, b) => a - b));
+    expect(new Set(orders).size).toBe(items.length);
+  });
+
+  it("draws a deck's glow pool over its water and light, under its zones, wards and the next deck up", () => {
+    const items: readonly RenderItem[] = [
+      { kind: "water", layer: 1, part: "shore" },
+      { kind: "lighting", layer: 1 },
+      { kind: "water", layer: 1, part: "glow" },
+      { kind: "zone", layer: 1, part: "ground" },
+      { kind: "ground-effect", layer: 1 },
+      { kind: "character", band: 1, part: "body" },
+      { kind: "deck", deckLayer: 2 },
+    ];
+    const orders = items.map(renderOrder);
+    expect(orders).toEqual([...orders].sort((a, b) => a - b));
+    expect(new Set(orders).size).toBe(items.length);
+  });
+});
+
 describe("a ground cosmetic's place in the order (ADR-0056 §4, #3578)", () => {
   it("draws a ground aura on the ground's water, under its wards, light, zones and bodies", () => {
     const items: readonly RenderItem[] = [

@@ -2446,6 +2446,29 @@ describe("water (#2983)", () => {
     );
   });
 
+  it("takes a glow pool and refuses a glowing basin (#5149)", () => {
+    accepts([
+      pond({ glow: true }),
+      pond({ id: "ford", depth: "shallow", glow: true, area: round(12) }),
+    ]);
+    refuses(
+      [pond({ basin: true, glow: true })],
+      /water\.0\.glow: water pond is a basin, so it cannot glow/,
+    );
+    const hollowDeep = validateMapData(
+      JSON.parse(
+        readFileSync(
+          fileURLToPath(new URL("../maps/hollow-deep/map.json", import.meta.url)),
+          "utf8",
+        ),
+      ),
+    );
+    expect(hollowDeep.water?.filter((body) => body.glow === true).map((body) => body.id)).toEqual([
+      "west-glow-pool",
+      "east-glow-pool",
+    ]);
+  });
+
   it("refuses more points than a curved shore needs, and more bodies than a map draws", () => {
     refuses([pond({ area: round(MAX_WATER_POINTS + 1) })], /water\.0\.area\.points/);
     const many = Array.from({ length: MAX_WATER_BODIES + 1 }, (_, at) =>

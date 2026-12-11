@@ -22,7 +22,7 @@ export type CharacterPart = "body" | "figure" | "badge" | "glyph" | "marks" | "b
  * A body of water's parts (#2984): its fill, its drifting cells (#4058),
  * the ripples on it, then a shallow one's bank of foam and wet ground (#4311).
  */
-export type WaterPart = "surface" | "cells" | "ripples" | "shore";
+export type WaterPart = "surface" | "cells" | "ripples" | "shore" | "glow";
 
 /** An effect zone's parts (#3052): its painted ground, then its moving marks and edge. */
 export type ZonePart = "ground" | "cells" | "marks";
@@ -195,17 +195,24 @@ const GROUND_PAVING = -1.7;
 const DECK_PAVING = 5.55;
 /** A covered tunnel's seam (#3236): over the paving on the ground above it, under its water. */
 const TUNNEL_SEAM = 5.57;
+/*
+ * A glow pool's surface (#5149) sits over its layer's lighting, as a
+ * zone does, so the light map never darkens it, and under the layer's
+ * wards and zones, so it never covers a cue.
+ */
 const GROUND_WATER: Record<WaterPart, number> = {
   surface: -1.6,
   cells: -1.55,
   ripples: -1.5,
   shore: -1.45,
+  glow: 0.52,
 };
 const DECK_WATER: Record<WaterPart, number> = {
   surface: 5.6,
   cells: 5.65,
   ripples: 5.7,
   shore: 5.72,
+  glow: 5.82,
 };
 /**
  * A ground aura or footstep trail (ADR-0056 §4, #3578): on its layer's

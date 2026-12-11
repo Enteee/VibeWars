@@ -136,6 +136,8 @@ export interface WaterRegion {
   readonly id: string;
   readonly layer: number;
   readonly depth: "deep" | "shallow";
+  /** A lit pool (#5149): its surface draws self-lit, in its layer's glow plane. */
+  readonly glow: boolean;
   readonly outline: readonly Point[];
   readonly lift: number;
 }
@@ -511,6 +513,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
       id: body.id,
       layer: body.layer,
       depth: body.depth,
+      glow: body.glow === true,
       outline: outlineOf(map, body.area, `water ${body.id}`),
       lift: liftOf(body.layer),
     };
