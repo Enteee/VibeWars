@@ -101,16 +101,17 @@ with a faint warmth under it (94,88,80 beside the lever against 70,70,77
 along the eave). Legacy's brazier washed the whole roof top to 172,182,188;
 env2's does not blow the slabs out, and does not light them much either.
 
-**The portcullis does not show on env2.** The gate wall is on layer 1 at
-y 450–474, inside the gatehouse roof's footprint (y 380–540). Legacy
-draws its teeth along the roof's south edge
-(`gatehouse-near-compare-near`, left); env2 draws the roof and nothing
-of the gate (right). The gate is a `LEGACY_FIELDS` item, so this is the
-draw order between a legacy field and an env2 deck over it, the
-developer's half, and it is the one thing in this card a player would
-miss: whether the gate is down decides the north route. It is flagged
-to the developer and listed under known gaps until it is resolved in
-the PR.
+**The gate shows as the gatehouse's passage.** The gate wall is on layer 1
+at y 450–474, inside the gatehouse roof's footprint (y 380–540), under
+the roof in both renderers. What a player sees of it is the passage
+through the gatehouse's south face, with an iron grid across it, which
+legacy drew as the deck's own art and env2 did not draw at all when
+first shot. The developer ported the passage to env2 in this card
+(`gatehouse-compare-close`, `gatehouse-near-compare-near`): a dark arch
+between the two stairs with vertical bars across it, which reads as a
+gate at `close` and `near`. As in legacy, the grid does not change with
+the lever; whether the gate is open is the portcullis itself, legacy's
+and unchanged. Sunken Bastion's gatehouse gets the same passage.
 
 The belfry is a `tower` deck on layer 3 and draws as a paler, smaller
 block on the inn's roof, with its own face and shadow down the roof's
@@ -209,15 +210,15 @@ Read against Moss Vale's verdict: **better**, **same** or **worse**.
 
 ### Gameplay readability
 
-| #   | Question                            | Verdict | Evidence                                                                                                  |
-| --- | ----------------------------------- | ------- | --------------------------------------------------------------------------------------------------------- |
-| 1   | Characters still easy to identify?  | same    | `combat-compare-near`: team colour is the strongest contrast on flags, setts and meadow                   |
-| 2   | Projectiles and telegraphs visible? | same    | `combat-compare-close`: the shot and the telegraph read on the slabs                                      |
-| 3   | Objectives easy to recognise?       | worse   | The portcullis under the gatehouse roof does not draw on env2 (`gatehouse-near-compare-near`); see gaps   |
-| 4   | Readable at normal gameplay zoom?   | same    | `combat-compare-near`: calm floor, the water loudest, roofs at the edges                                  |
-| 5   | Elevation changes understandable?   | same    | `roofs-west-near-compare-near`: eave, face, shadow and stairs; the bridges' shadows on the street         |
-| 6   | Zones read over the ground?         | same    | The spring and the grove are unchanged on a cooler floor                                                  |
-| 7   | Decks read as standable at `wide`?  | same    | `combat-compare-wide`: roofs and bridges with faces; their tops are the square's family, see the roofline |
+| #   | Question                            | Verdict | Evidence                                                                                                           |
+| --- | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------ |
+| 1   | Characters still easy to identify?  | same    | `combat-compare-near`: team colour is the strongest contrast on flags, setts and meadow                            |
+| 2   | Projectiles and telegraphs visible? | same    | `combat-compare-close`: the shot and the telegraph read on the slabs                                               |
+| 3   | Objectives easy to recognise?       | same    | `gatehouse-near-compare-near`: the gatehouse passage and its grid draw on env2 as on legacy; the lever is legacy's |
+| 4   | Readable at normal gameplay zoom?   | same    | `combat-compare-near`: calm floor, the water loudest, roofs at the edges                                           |
+| 5   | Elevation changes understandable?   | same    | `roofs-west-near-compare-near`: eave, face, shadow and stairs; the bridges' shadows on the street                  |
+| 6   | Zones read over the ground?         | same    | The spring and the grove are unchanged on a cooler floor                                                           |
+| 7   | Decks read as standable at `wide`?  | same    | `combat-compare-wide`: roofs and bridges with faces; their tops are the square's family, see the roofline          |
 
 ### Technical quality
 
@@ -244,7 +245,7 @@ Read against Moss Vale's verdict: **better**, **same** or **worse**.
 ## The playthrough checklist (QA)
 
 - [ ] minimap, fog of war and line-of-sight shading over env2's town
-- [ ] the gatehouse lever: the portcullis shows down and up on env2, and the north street is blocked while it is down
+- [ ] the gatehouse lever: the passage and its grid draw on env2; the north street is blocked while the portcullis is down and open after the pull
 - [ ] the four roofs, the gatehouse and the belfry: characters stand on their tops, not under them (ADR-0061)
 - [ ] both bridges: a character on the bridge draws over the street and the fight below
 - [ ] the two cellars: inside, nothing of layer 1 shows through; the drain reads as foul water
@@ -254,9 +255,8 @@ Read against Moss Vale's verdict: **better**, **same** or **worse**.
 
 ## Known gaps
 
-- **The portcullis under the gatehouse roof does not draw on env2.**
-  Flagged to the developer for this card's PR; this verdict's gameplay
-  row 3 is `worse` until it does.
+- The gatehouse grid is deck art and does not follow the lever, in
+  either renderer; the open gate is the portcullis's own legacy drawing.
 - The roof top is a dressed-slab platform, not slate. It is standable
   and lit; it does not read as a roof from `wide` without its stairs.
   A shingle deal for `roof-slate` is a later card.
