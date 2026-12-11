@@ -94,7 +94,10 @@ an edit to the library:
 - **The cave is under the ice, not through it.** The developer's tunnel
   cover underlay (#5094) bakes the ground plane again under the cover,
   so in `cave-compare-close` the floes run over the cave unbroken, and
-  the ice wall stands on them.
+  the ice wall stands on them. A pit's near lip, the strip south of
+  each cave mouth, is env2's ground the same way: the first shot of
+  `cave-mouth-west-compare-close` had a flat pale square there, the
+  legacy snow, and the shot here is after the fix.
 
 ## The wall's foot on ice
 
