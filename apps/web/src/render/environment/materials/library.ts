@@ -53,6 +53,7 @@ export type MaterialId =
   | "underworld-slate"
   | "underworld-wall"
   | "underworld-deck"
+  | "underworld-earth"
   | "heavenly-marble"
   | "heavenly-wall"
   | "heavenly-deck"
@@ -280,6 +281,10 @@ const COBBLE = 0x5c554b;
 
 /** Roof slate (#5095): a dark grey-blue, cooler and darker than any floor stone. */
 const SLATE = 0x484c5b;
+/** The underworld deck, a step under the palette tone: lit by env2 it stood a third brighter than legacy's terrace tops over a darker floor (#5104). */
+const UNDERWORLD_DECK = darker(ACT_DECK_STONE.underworld, 0.18);
+/** The underworld's trodden earth: a breath lighter and warmer than its slate, no more. */
+const UNDERWORLD_EARTH = 0x2e2b27;
 
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
@@ -596,6 +601,15 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
   }),
+  /**
+   * The underworld's roads (#5104): cold dark earth, the same calm spread as
+   * `hall-earth`, whose warm tone under Barrow Field's dark ambient was a
+   * bright brown band across the moor, the one thing on the floor that glowed.
+   */
+  "underworld-earth": dirt(UNDERWORLD_EARTH, {
+    secondary: [UNDERWORLD_EARTH, lighter(UNDERWORLD_EARTH, 0.03), darker(UNDERWORLD_EARTH, 0.08)],
+    highlight: lighter(UNDERWORLD_EARTH, 0.04),
+  }),
   /** Snow's dressed stone: frost-split granite and a frosted deck, neutral greys. */
   "frost-granite": stone(BIOME_TONES.snow.rock, {
     pattern: "fieldstone",
@@ -651,7 +665,21 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
   }),
+  /**
+   * The underworld's floor (#5104): cold split slate, parted by its cracks
+   * and seams, not by brightness. Held to the §9 light spread like every
+   * fight floor; the dark ambient of a Barrow Field is the point, and a
+   * paler tone in it would be the one thing that glows.
+   */
   "underworld-slate": stone(ACT_TONES.underworld.ground, {
+    secondary: [
+      ACT_TONES.underworld.ground,
+      lighter(ACT_TONES.underworld.ground, 0.04),
+      darker(ACT_TONES.underworld.ground, 0.1),
+      darker(ACT_TONES.underworld.ground, 0.05),
+    ],
+    highlight: lighter(ACT_TONES.underworld.ground, 0.04),
+    edge: { ...SLAB_EDGE, lit: 0.16 },
     wear: { ...STONE_WEAR, cracks: 0.45, moss: 0 },
     detailScale: 0.9,
   }),
@@ -660,7 +688,15 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...WALL_WEAR, moss: 0 },
     detailScale: 0.8,
   }),
-  "underworld-deck": stone(ACT_DECK_STONE.underworld, {
+  /** The underworld's mounds and stairs: the same calm spread, the deck stone is walked on. */
+  "underworld-deck": stone(UNDERWORLD_DECK, {
+    secondary: [
+      UNDERWORLD_DECK,
+      lighter(UNDERWORLD_DECK, 0.04),
+      darker(UNDERWORLD_DECK, 0.1),
+      darker(UNDERWORLD_DECK, 0.05),
+    ],
+    highlight: lighter(UNDERWORLD_DECK, 0.04),
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,

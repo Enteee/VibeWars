@@ -10,7 +10,7 @@
  * read throws: it never guesses.
  */
 
-import type { Biome, MapData } from "@vibewars/game-maps/schema";
+import type { AscentAct, Biome, MapData } from "@vibewars/game-maps/schema";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
 import {
@@ -173,6 +173,8 @@ export interface EnvironmentScene {
   readonly mapId: string;
   /** What its materials and details are chosen by (#4929). */
   readonly biome: Biome;
+  /** The Ascent act laid over its biome: its ground and its floor's scatter (#5104). */
+  readonly ascentAct: AscentAct | null;
   readonly width: number;
   readonly height: number;
   readonly ground: number;
@@ -550,6 +552,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
   return {
     mapId: map.id,
     biome: map.biome,
+    ascentAct: map.ascentAct,
     width: map.width,
     height: map.height,
     ground,

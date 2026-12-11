@@ -5,10 +5,11 @@ import { describe, expect, it } from "vitest";
 import { boxesMeet, grownBox, type Box } from "../../vector/path.js";
 import { restingBox } from "../components/component.js";
 import { pebbleDetail } from "../components/details.js";
+import { coverBlade, coverClump, coverPatch } from "../components/nature.js";
 import { compose } from "./compose.js";
 import { interpretMap, type EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
-import { SCATTER, scatterCell, scattering, type CellScatter } from "./scatter.js";
+import { ACT_SCATTER, SCATTER, scatterCell, scattering, type CellScatter } from "./scatter.js";
 
 const jungle = (): EnvironmentScene => interpretMap(validateMapData(structuredClone(jungleRuins)));
 
@@ -48,6 +49,17 @@ describe("scatter", () => {
     const cells = BOX;
     const backwards = dealt(jungle(), [...cells].reverse()).reverse();
     expect(backwards).toEqual(dealt(jungle(), cells));
+  });
+
+  it("scatters an Ascent act's floor by the act's rules, with no ground cover on the underworld (#5104)", () => {
+    const cover = [coverPatch, coverClump, coverBlade];
+    const rules = (scene: EnvironmentScene) =>
+      scattering(siteOf(scene, []), () => 1, 1).rules.map(({ component }) => component);
+    const wilds: EnvironmentScene = { ...jungle(), biome: "wilds", ascentAct: null };
+    expect(rules(wilds)).toEqual(expect.arrayContaining(cover));
+    const underworld = rules({ ...wilds, ascentAct: "underworld" });
+    expect(underworld).toHaveLength(ACT_SCATTER.underworld.length);
+    expect(underworld.filter((component) => cover.includes(component))).toEqual([]);
   });
 
   it("deals differently for another map's variant seed", () => {

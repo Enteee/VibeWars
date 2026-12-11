@@ -465,6 +465,12 @@ view 4.3 s, load frame 20.0 / 24.0 ms. The first hall map, it is under
 legacy on both cameras, and its peak is the highest of the env2 maps
 after jungle-ruins.
 
+barrow-field on CI (#5104, run 48759745136): still 1.10 (legacy 1.21 /
+1.53), follow 1.74 (legacy 2.21 / 8.81), peak 8.55 screens on the follow
+walk at bake scale 1.75 (79 tiles, 49 in view), compose 158 ms, first
+view 3.5 s, load frame 16.8 / 18.9 ms. The first act map on env2; its
+legacy runs disagreed standing still, and env2 passed under the lower.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
