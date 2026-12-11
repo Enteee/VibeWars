@@ -25,6 +25,7 @@
  * Pure functions only, so all of it is tested without a network.
  */
 
+import { AREA_LABELS } from "./hub-guards.mjs";
 import { boardItem, parseBudget } from "./hub-spend.mjs";
 
 /**
@@ -742,6 +743,7 @@ export function parseIssueAnswer(json, number, projectId, repo) {
  * @property {string} title
  * @property {string} status `""` when it is in no column
  * @property {string} type Issue, PullRequest or DraftIssue
+ * @property {string[]} areas the card's area labels (`AREA_LABELS`), `[]` for a draft
  */
 
 /**
@@ -751,12 +753,16 @@ export function parseIssueAnswer(json, number, projectId, repo) {
  */
 function summary(item, repo) {
   const content = obj(item.content);
+  /** @type {unknown} */
+  const rawLabels = content.labels;
+  const labels = Array.isArray(rawLabels) ? /** @type {unknown[]} */ (rawLabels) : [];
   return {
     id: String(item.id),
     number: itemNumber(item, repo),
     title: typeof content.title === "string" ? content.title : "",
     status: typeof item.status === "string" ? item.status : "",
     type: typeof content.type === "string" ? content.type : "",
+    areas: AREA_LABELS.filter((area) => labels.includes(area)),
   };
 }
 
@@ -1129,7 +1135,8 @@ export function readBoardState(value) {
       typeof card.rev !== "number" ||
       typeof item.id !== "string" ||
       typeof item.content !== "object" ||
-      item.content === null
+      item.content === null ||
+      !Array.isArray(obj(item.content).labels)
     ) {
       return null;
     }

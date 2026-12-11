@@ -71,6 +71,7 @@ const item = (number, status = "Ready", repo = REPO) => ({
     title: `item ${String(number)}`,
     url: `https://github.com/${repo}/issues/${String(number)}`,
     repository: repo,
+    labels: [],
   },
 });
 
@@ -390,7 +391,9 @@ describe("answering board", () => {
     expect(answerBoard(moved, { verb: "ls", column: "Done" }, REPO)).toEqual({
       token: "e1.2",
       sweptAt: NOW,
-      cards: [{ id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue" }],
+      cards: [
+        { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue", areas: [] },
+      ],
     });
     expect(answerBoard(moved, { verb: "show", number: 10, fresh: false }, REPO)).toMatchObject({
       card: { number: 10, status: "Ready" },
@@ -421,7 +424,9 @@ describe("answering board", () => {
     expect(answerBoard(later, { verb: "changes", since: "e1.1" }, REPO)).toEqual({
       token: "e1.2",
       reset: false,
-      cards: [{ id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue" }],
+      cards: [
+        { id: "PVTI_8", number: 8, title: "item 8", status: "Done", type: "Issue", areas: [] },
+      ],
       removed: [{ id: "PVTI_10", number: 10 }],
     });
     expect(answerBoard(later, { verb: "changes", since: "e1.2" }, REPO)).toMatchObject({
@@ -466,8 +471,8 @@ describe("arrivals", () => {
     const changes = {
       reset: false,
       cards: [
-        { id: "PVTI_8", number: 8, title: "", status: "QA", type: "Issue" },
-        { id: "PVTI_10", number: 10, title: "", status: "Done", type: "Issue" },
+        { id: "PVTI_8", number: 8, title: "", status: "QA", type: "Issue", areas: [] },
+        { id: "PVTI_10", number: 10, title: "", status: "Done", type: "Issue", areas: [] },
       ],
       removed: [],
     };
@@ -483,8 +488,8 @@ describe("arrivals", () => {
       {
         reset: true,
         cards: [
-          { id: "PVTI_8", number: 8, title: "", status: "QA", type: "Issue" },
-          { id: "PVTI_9", number: 9, title: "", status: "QA", type: "Issue" },
+          { id: "PVTI_8", number: 8, title: "", status: "QA", type: "Issue", areas: [] },
+          { id: "PVTI_9", number: 9, title: "", status: "QA", type: "Issue", areas: [] },
         ],
         removed: [],
       },
@@ -514,6 +519,13 @@ describe("readBoardState", () => {
     expect(readBoardState({ ...state, stale: undefined })).toBeNull();
     expect(readBoardState({ ...state, cards: [{ rev: 1, item: { id: "x" } }] })).toBeNull();
     expect(readBoardState({ ...state, removed: [{ id: "x", rev: 1 }] })).toBeNull();
+    // An item written before the board kept labels (#5131).
+    expect(
+      readBoardState({
+        ...state,
+        cards: [{ rev: 1, item: { id: "x", content: { type: "Issue" } } }],
+      }),
+    ).toBeNull();
     expect(readBoardState(null)).toBeNull();
   });
 });

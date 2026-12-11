@@ -173,8 +173,8 @@ export const BOARD_QUERY = `query($project: ID!, $cursor: String) {
           }
           content {
             __typename
-            ... on Issue { number title url state repository { nameWithOwner } }
-            ... on PullRequest { number title url state repository { nameWithOwner } }
+            ... on Issue { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
+            ... on PullRequest { number title url state repository { nameWithOwner } labels(first: 20) { nodes { name } } }
             ... on DraftIssue { title }
           }
         }
@@ -257,7 +257,8 @@ export function parseBudget(rateLimit) {
  * One item in the shape `gh project item-list --format json` gives it, cut
  * down to the fields anything here reads: `id`, `title`, `status`, and
  * `content` with `type`, `number`, `title`, `url` and `repository` as
- * `owner/name`. A field with no value is left out, as gh leaves it out.
+ * `owner/name`, and `labels` as names (empty for a draft). Any other field with no
+ * value is left out, as gh leaves it out.
  *
  * @param {Record<string, unknown>} node
  * @returns {Record<string, unknown>}
@@ -276,6 +277,10 @@ export function boardItem(node) {
   if (typeof raw.state === "string") {
     content.state = raw.state;
   }
+  const labelNodes = obj(raw.labels).nodes;
+  content.labels = (Array.isArray(labelNodes) ? labelNodes : [])
+    .map((label) => str(obj(label).name))
+    .filter((name) => name !== "");
   const repository = obj(raw.repository).nameWithOwner;
   if (typeof repository === "string") {
     content.repository = repository;

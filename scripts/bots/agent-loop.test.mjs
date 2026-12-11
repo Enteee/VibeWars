@@ -214,9 +214,10 @@ describe("idleWait (#1694)", () => {
   /**
    * @param {number} number
    * @param {string} status
+   * @param {string[]} [labels]
    * @returns {import("./hub-board.mjs").Item}
    */
-  const item = (number, status) => ({
+  const item = (number, status, labels = []) => ({
     id: `PVTI_${String(number)}`,
     title: `item ${String(number)}`,
     status,
@@ -226,6 +227,7 @@ describe("idleWait (#1694)", () => {
       title: `item ${String(number)}`,
       url: `https://github.com/${REPO}/issues/${String(number)}`,
       repository: REPO,
+      labels,
     },
   });
 
@@ -238,6 +240,7 @@ describe("idleWait (#1694)", () => {
    *   later?: import("./hub-board.mjs").Item[],
    *   at?: number,
    *   column?: string | null,
+   *   areas?: string[] | null,
    *   mail?: (t: number) => boolean,
    *   rebooting?: (t: number) => boolean,
    *   board?: boolean,
@@ -250,6 +253,7 @@ describe("idleWait (#1694)", () => {
       later = items,
       at = Infinity,
       column = "Ready",
+      areas = null,
       mail = () => false,
       rebooting = () => false,
       board = true,
@@ -264,6 +268,7 @@ describe("idleWait (#1694)", () => {
     const woken = await idleWait({
       seconds: IDLE_PAUSE,
       column,
+      areas,
       mail: () => mail(t),
       rebooting: () => rebooting(t),
       beat: () => {
@@ -323,6 +328,31 @@ describe("idleWait (#1694)", () => {
     expect(woken).toEqual({ by: "timer" });
   });
 
+  it("wakes a role limited to areas only for a card in one of them (#5131)", async () => {
+    const { woken, t } = await idle({
+      areas: ["area:tooling"],
+      items: [],
+      later: [item(9, "Ready", ["area:maps"]), item(10, "Ready", ["area:tooling", "area:render"])],
+      at: 120_000,
+    });
+    expect(woken).toEqual({ by: "card", number: 10, column: "Ready" });
+    expect(t).toBe(120_000);
+  });
+
+  it("lets a card outside the areas pass for good, and wakes every card with no areas (#5131)", async () => {
+    const outside = [item(9, "Ready", ["area:maps"])];
+    expect(
+      (await idle({ areas: ["area:tooling"], items: [], later: outside, at: 1 })).woken,
+    ).toEqual({
+      by: "timer",
+    });
+    expect((await idle({ areas: null, items: [], later: outside, at: 1 })).woken).toEqual({
+      by: "card",
+      number: 9,
+      column: "Ready",
+    });
+  });
+
   it("ends on a pending reboot", async () => {
     expect((await idle({ rebooting: (now) => now >= 4000 })).woken).toEqual({ by: "reboot" });
   });
@@ -377,7 +407,7 @@ describe("idleWait (#1694)", () => {
       JSON.stringify(sweep(null, [item(8, "Ready")], 0, "e1", REPO)),
     );
     expect(changes(null)?.cards).toEqual([
-      { id: "PVTI_8", number: 8, title: "item 8", status: "Ready", type: "Issue" },
+      { id: "PVTI_8", number: 8, title: "item 8", status: "Ready", type: "Issue", areas: [] },
     ]);
   });
 });

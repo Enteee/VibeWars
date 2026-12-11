@@ -503,6 +503,15 @@ export const WORK_COLUMN = Object.freeze(
   }),
 );
 
+/**
+ * The areas a role's arrival wake is limited to (#5131): a card arriving in its
+ * `WORK_COLUMN` wakes an idle employee only if it carries one of these area
+ * labels. A role not listed is woken by every arrival.
+ */
+export const WAKE_AREAS = Object.freeze(
+  /** @type {Record<string, readonly string[]>} */ ({ "cicd-engineer": ["area:tooling"] }),
+);
+
 /** How many employees a role starts with, where that is not one (#749). */
 export const DEFAULT_HEADCOUNT = Object.freeze(
   /** @type {Record<string, number>} */ ({ developer: 2 }),
