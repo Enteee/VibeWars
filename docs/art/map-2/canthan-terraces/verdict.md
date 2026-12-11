@@ -93,6 +93,24 @@ stiller and darker, and the reeds are the one green on them. The
 culvert flood reads as before: `culvert-west-compare-close` shows it
 dark through the pit, under the treads down.
 
+**The order is global, so Frozen Crossing changes too.** Outside
+Canthan's bunds, the only env2 paving that same-layer water overlaps is
+Frozen Crossing's north stepping stones: stone-6, between the two north
+fords, loses about 43 % to them, stone-2 17 %, the others 2 % or less.
+At its fords, `close` (`--at 1160,1200`), before and after:
+
+| Order                     | Shot                                                                                               |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| paving over water, before | [frozen-crossing-fords-before-compare-close.webp](frozen-crossing-fords-before-compare-close.webp) |
+| water over paving, after  | [frozen-crossing-fords-compare-close.webp](frozen-crossing-fords-compare-close.webp)               |
+
+Before, stone-6 stood as a square block on the deep fords, where no one
+can walk. After, the fords bite into it and leave a neck of stone
+between them, the shape legacy (left in both) draws and the walkable
+area has. The crossing still reads as one: the paved band east to west
+between the north fords and the south stream is whole, and only the
+part over deep water is gone. No map data changes.
+
 ## Tracks on a stone deck
 
 Four of the nine pavings lie on the L2 and L3 decks: the bunds, earth
