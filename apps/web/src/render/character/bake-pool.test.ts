@@ -199,7 +199,10 @@ describe("isLookMessage (#5071)", () => {
   it("takes a look message", () => {
     expect(isLookMessage(message)).toBe(true);
     expect(isLookMessage({ ...message, look: { ...MONK, secondary: undefined } })).toBe(true);
-    expect(isLookMessage({ ...message, look: { ...MONK, cape: { main: 1 } } })).toBe(true);
+    const cape = { main: 1, trim: 2, emblem: "0", palette: [3] };
+    expect(isLookMessage({ ...message, look: { ...MONK, cape } })).toBe(true);
+    const emblemFrame = { colour: "trim", studs: true };
+    expect(isLookMessage({ ...message, look: { ...MONK, cape, emblemFrame } })).toBe(true);
   });
 
   it("refuses anything else", () => {
@@ -213,6 +216,8 @@ describe("isLookMessage (#5071)", () => {
       { ...message, look: { ...MONK, kind: "creature" } },
       { ...message, look: { ...MONK, primary: undefined } },
       { ...message, look: { ...MONK, primary: "bard" } },
+      { ...message, look: { ...MONK, cape: { main: 1 } } },
+      { ...message, look: { ...MONK, emblemFrame: { colour: "gold", studs: true } } },
       { ...message, look: { ...MONK, secondary: "bard" } },
       { ...message, look: { ...MONK, body: "blue" } },
       { ...message, look: { ...MONK, cape: "red" } },
