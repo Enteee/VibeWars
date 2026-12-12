@@ -79,7 +79,17 @@ function compare(bucket: number, parent: HTMLElement): SplitResult {
   const body = canvas();
   bakeCharacterBody(body.context, FEET.x, FEET.y, PX, DERVISH, bucket, "stand", tones);
   const cape = canvas();
-  bakeCharacterCape(cape.context, FEET.x, FEET.y, PX, DERVISH, bucket, "hang", tones);
+  bakeCharacterCape(
+    cape.context,
+    FEET.x,
+    FEET.y,
+    DERVISH.bounds,
+    PX,
+    DERVISH,
+    bucket,
+    "hang",
+    tones,
+  );
   const laid = canvas();
   const order = capeOver(bucketFacing(bucket)) ? [body, cape] : [cape, body];
   for (const layer of order) {

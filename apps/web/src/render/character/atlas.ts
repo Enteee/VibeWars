@@ -5,6 +5,7 @@ import { capeOver } from "../cape-motion.js";
 import { emblemFrameShape, emblemRects } from "../cape-shape.js";
 import { HEIGHT_SCALE } from "../figure-body.js";
 import {
+  CAPE_STATES,
   EMBLEM_AWAY,
   LYING_PIVOT,
   STACK_STEP,
@@ -271,6 +272,7 @@ export function bakeCharacterCape(
   context: VectorContext,
   x: number,
   y: number,
+  frame: CharacterBounds,
   scale: number,
   definition: CharacterDefinition,
   bucket: number,
@@ -289,7 +291,7 @@ export function bakeCharacterCape(
   }
   // Laid under the figure, the cape is all covered where the figure draws: nothing to cut.
   const laidOver = capeOver(bucketFacing(bucket));
-  const at = placement(x, y, definition.bounds, scale);
+  const at = placement(x, y, frame, scale);
   inMirror(context, x, mirror, () => {
     drawCharacter(context, cape, tones, at, false, capeShadows, laidOver ? body : []);
   });
@@ -432,6 +434,42 @@ export function characterCapeAnchor(
     return { x: 0, y: 0 };
   }
   return { x: ((b.minX + b.maxX) / 2) * scale, y: -b.maxY * scale };
+}
+
+/**
+ * The frame the cape bakes into at every one of `buckets` in every cape
+ * state (#5088): the box round the cape alone, outline and all, centred
+ * on the feet across, as a flipped frame mirrors about its middle. It
+ * hangs from the shoulders, so most of the body's frame is no part of
+ * it, as the stacker's cape row (`capeRow`) knows.
+ */
+export function characterCapeFrame(
+  definition: CharacterDefinition,
+  buckets: readonly number[],
+  scale: number,
+): CharacterBounds {
+  let across = 0;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const bucket of buckets) {
+    for (const state of CAPE_STATES) {
+      const { cape, mirror } = characterLayers(definition, bucket, "stand", state);
+      const b = mirroredBounds(groupsBounds(cape), mirror);
+      if (Number.isFinite(b.maxY)) {
+        across = Math.max(across, Math.abs(b.minX * scale), Math.abs(b.maxX * scale));
+        // Up the figure is up the screen: its highest point is the frame's top.
+        top = Math.min(top, -b.maxY * scale);
+        bottom = Math.max(bottom, -b.minY * scale);
+      }
+    }
+  }
+  if (!Number.isFinite(top)) {
+    throw new Error(`${definition.id} hangs no cape to frame`);
+  }
+  const pad = OUTLINE_PX + 1;
+  const feetX = Math.ceil(across + pad);
+  const feetY = Math.ceil(pad - top);
+  return { width: 2 * feetX, height: Math.ceil(feetY + bottom + pad), feetX, feetY };
 }
 
 /**

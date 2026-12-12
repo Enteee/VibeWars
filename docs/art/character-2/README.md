@@ -81,11 +81,12 @@ behind it, and shows its front, so it reads as down from every side; and
 ## Baseline
 
 [`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger,
-Monk and Necromancer, the looks the epic has to beat:
+Monk, Necromancer and Mesmer, the looks the epic has to beat:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs monk,necromancer docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs mesmer docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -153,6 +154,22 @@ against the baseline:
 company heavy node scripts/assets/character-sheet.mjs necromancer,necromancer/monk+cape,necromancer+staff docs/art/character-2/necromancer
 company heavy node scripts/assets/character-sheet.mjs necromancer+wand+shield docs/art/character-2/necromancer
 company heavy node scripts/assets/character-sheet.mjs necromancer out/ember --dark ember-pits && cp out/ember/necromancer/zoom-dark.png docs/art/character-2/necromancer/necromancer/zoom-basalt.png
+```
+
+## The live Mesmer
+
+[`mesmer/`](mesmer/) holds the run of the Mesmer on the new pipeline
+(#5088), the third wand-and-focus caster, a masked courtier between the
+Monk's white and the Necromancer's black, drawn from
+`apps/web/src/render/character/definitions/mesmer.ts`, with a
+Necromancer-secondary, caped variant, one holding a staff upright, one
+with a sword, and a sheet of the three casters side by side;
+[`mesmer/verdict.md`](mesmer/verdict.md) scores it against the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs mesmer,mesmer/necromancer+cape,mesmer+staff docs/art/character-2/mesmer
+company heavy node scripts/assets/character-sheet.mjs mesmer+sword docs/art/character-2/mesmer
+company heavy node scripts/assets/character-sheet.mjs mesmer,necromancer,monk out/casters && cp out/casters/compare.png docs/art/character-2/mesmer/casters.png
 ```
 
 ## The 3D study
