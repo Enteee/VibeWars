@@ -597,6 +597,14 @@ tiles copied. The first coast map and the widest on env2 (6000), whose
 run on a noisy runner (calibration spread 23 %) measured 3.61 against
 legacy's 2.99 and failed. Standing still it ran under both legacy runs.
 
+wardens-gallery on CI (#5174, run 48997274784): still 1.60 (legacy 2.03 /
+1.92), follow 1.86 (legacy 2.66 / 2.46), peak 5.38 screens on the follow
+walk at bake scale 1.75 (46 tiles, 25 in view for 4.43 screens), compose
+154 ms, first paint and first view 4.3 s, load frame 17.0 / 24.8 ms,
+texture 18.9 MB at peak against legacy's 5.3; 124 tiles baked, 24 cover
+tiles copied. The first heavenly map, with two undercrofts whose covers
+are env2 ground. It ran under both legacy runs on both cameras.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /

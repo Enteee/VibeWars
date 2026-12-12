@@ -25,6 +25,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "broken-tower",
   "elite-zaishen-battle",
   "guild-hall-isle",
+  "wardens-gallery",
 ]);
 
 export type MapRenderer = "legacy" | "env2";
