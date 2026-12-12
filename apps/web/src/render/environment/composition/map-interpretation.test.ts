@@ -10,7 +10,15 @@ import scarredEarth from "@vibewars/game-maps/maps/scarred-earth/map.json" with 
 import { ELEVATION_STEP, validateMapData, type MapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { insidePolygon, type Point } from "../../vector/path.js";
+import { fileMap } from "../../../net/maps.js";
+import {
+  boxesMeet,
+  boxOfPoints,
+  distanceToOutline,
+  insidePolygon,
+  type Point,
+} from "../../vector/path.js";
+import { ENV2_MAPS } from "../env2-maps.js";
 import { ENV2_DECOR, interpretMap, WALL_HEIGHT } from "./map-interpretation.js";
 
 /** The PoC map (#4925), read the way the client reads it. */
@@ -396,3 +404,50 @@ describe("interpretMap on Ashen Courtyard (#5160)", () => {
     expect(paving("well-court-flags")?.holes).toEqual([]);
   });
 });
+
+describe("a paving's holes (#5160)", () => {
+  for (const mapId of ENV2_MAPS) {
+    it(`lie within the paving on ${mapId}, cut from convex pits`, () => {
+      const map = fileMap(mapId);
+      if (map === undefined) {
+        throw new Error(`no ${mapId}`);
+      }
+      const scene = interpretMap(map);
+      for (const floor of scene.floors.filter(({ source }) => source === "paving")) {
+        for (const hole of floor.holes) {
+          for (const corner of hole) {
+            expect(
+              insidePolygon(corner, floor.outline) ||
+                distanceToOutline(corner, floor.outline) < 1e-6,
+              floor.id,
+            ).toBe(true);
+          }
+        }
+      }
+      const pavings = scene.floors.filter(({ source }) => source === "paving");
+      const pits = scene.floors.find(({ source }) => source === "ground")?.holes ?? [];
+      for (const pit of pits) {
+        if (pavings.some(({ outline }) => boxesMeet(boxOfPoints(outline), boxOfPoints(pit)))) {
+          expect(convex(pit)).toBe(true);
+        }
+      }
+    });
+  }
+
+  it("leaves Arena Long Hall's hall floors whole: its pits lie outside them", () => {
+    const scene = interpretMap(validateMapData(structuredClone(arenaLongHall)));
+    for (const id of ["west-hall-floor", "east-hall-floor"]) {
+      expect(scene.floors.find((floor) => floor.id === id)?.holes, id).toEqual([]);
+    }
+  });
+});
+
+/** Whether `points` turn one way only. */
+function convex(points: readonly Point[]): boolean {
+  const turns = points.map((b, i) => {
+    const a = points[(i + points.length - 1) % points.length] ?? b;
+    const c = points[(i + 1) % points.length] ?? b;
+    return Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x));
+  });
+  return !(turns.includes(1) && turns.includes(-1));
+}

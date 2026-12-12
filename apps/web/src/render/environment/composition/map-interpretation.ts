@@ -25,6 +25,7 @@ import { awayFromLight, envLight, type EnvLight } from "../lighting/light.js";
 import {
   boxesMeet,
   boxOfPoints,
+  cutToConvex,
   insidePolygon,
   signedArea,
   type Box,
@@ -493,7 +494,9 @@ export function interpretMap(map: MapData): EnvironmentScene {
     ...(map.paving ?? []).map((paving): FloorRegion => {
       checkLayer(paving.layer, `paving ${paving.id}`);
       const outline = outlineOf(map, paving.area, `paving ${paving.id}`);
-      // Ground drawn on top of the ground: a pit under it is cut out, as from the ground (#5160).
+      // Ground drawn on top of the ground: a pit under it is cut out, as from the ground (#5160),
+      // as far as it reaches into the paving, or an evenodd fill paints the rest of it. Every
+      // pit a paving meets is convex (tested).
       const box = boxOfPoints(outline);
       return {
         id: paving.id,
@@ -502,8 +505,9 @@ export function interpretMap(map: MapData): EnvironmentScene {
         holes:
           paving.layer === ground
             ? openings
-                .map(({ outline: hole }) => hole)
-                .filter((hole) => boxesMeet(boxOfPoints(hole), box))
+                .filter(({ outline: pit }) => boxesMeet(boxOfPoints(pit), box))
+                .map(({ outline: pit }) => cutToConvex(outline, pit))
+                .filter((hole) => Math.abs(signedArea(hole)) > 1)
             : [],
         material: pavingMaterial(map, paving.look),
         lift: liftOf(paving.layer),
