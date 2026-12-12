@@ -1,6 +1,23 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { leaveVote, openRail } from "./helpers/menu.js";
 import { hostLobby, setTeamSize, startSoloMatch } from "./helpers/peers.js";
+
+/**
+ * The id of the fight once the background shows the lobby's choice. A
+ * restart drops `data-shown` first and keeps the old fight's attributes
+ * while it fades out, so all three together mean the fight read is the
+ * wanted one, not one on its way out (#5185).
+ */
+async function settledFight(
+  background: Locator,
+  { map, size }: { map: string; size: number },
+): Promise<string> {
+  await expect(background).toHaveAttribute("data-map", map);
+  await expect(background).toHaveAttribute("data-team-size", String(size));
+  await expect(background).toHaveAttribute("data-shown", "");
+  await expect(background).toHaveAttribute("data-fight", /.+/);
+  return (await background.getAttribute("data-fight")) ?? "";
+}
 
 test.describe("the live menu background (#3119)", () => {
   test("fights on the lobby's map and size, and follows a change", async ({ page }) => {
@@ -21,16 +38,15 @@ test.describe("the live menu background (#3119)", () => {
     await page.goto("./?menu-background");
     await hostLobby(page, { size: 1 });
     const background = page.locator("#menu-background");
-    await expect(background).toHaveAttribute("data-fight", /.+/);
-    const fight = await background.getAttribute("data-fight");
+    const fight = await settledFight(background, { map: "ember-pits", size: 1 });
 
     for (const screen of ["Character Builder", "Team Builder", "Matches", "Hosted Game"] as const) {
       await openRail(page, screen);
-      await expect(background).toHaveAttribute("data-fight", fight ?? "");
+      await expect(background).toHaveAttribute("data-fight", fight);
     }
 
     await setTeamSize(page, 2);
-    await expect(background).not.toHaveAttribute("data-fight", fight ?? "");
+    await expect(background).not.toHaveAttribute("data-fight", fight);
     await expect(background).toHaveAttribute("data-fight", /.+/);
   });
 
@@ -40,12 +56,11 @@ test.describe("the live menu background (#3119)", () => {
     await page.goto("./?menu-background");
     await hostLobby(page, { size: 1 });
     const background = page.locator("#menu-background");
-    await expect(background).toHaveAttribute("data-shown", "");
-    const fight = await background.getAttribute("data-fight");
+    const fight = await settledFight(background, { map: "ember-pits", size: 1 });
 
     for (const screen of ["Team Arena", "Random Arena"] as const) {
       await openRail(page, screen);
-      await expect(background).toHaveAttribute("data-fight", fight ?? "");
+      await expect(background).toHaveAttribute("data-fight", fight);
       await expect(background).toHaveAttribute("data-map", "ember-pits");
       if (screen === "Team Arena") {
         await leaveVote(page);

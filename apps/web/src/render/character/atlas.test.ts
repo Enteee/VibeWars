@@ -44,6 +44,7 @@ import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
+import { PARAGON } from "./definitions/paragon.js";
 import { RITUALIST } from "./definitions/ritualist.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
@@ -856,6 +857,47 @@ describe("the Ritualist (#5176)", () => {
         body.map((g) => g.id),
         String(bucket),
       ).toEqual(expect.arrayContaining(["wand", "focus", "headwrap"]));
+    }
+  });
+});
+
+describe("the Paragon (#5178)", () => {
+  it("bakes unarmed with neither its spear nor its shield, its crest still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(PARAGON)).toEqual(expect.arrayContaining(["spear", "shield", "crest"]));
+    const unarmed = unarmedCharacter(PARAGON);
+    expect(ids(unarmed)).not.toContain("spear");
+    expect(ids(unarmed)).not.toContain("shield");
+    expect(ids(unarmed)).toContain("crest");
+  });
+
+  it("holds its spear, shield and crest inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = PARAGON.bounds;
+    for (const { id: pose } of PARAGON.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(PARAGON, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        expect(
+          body.map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["spear", "shield", "crest"]));
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("keeps its crest on, and its spear and shield by its body, when lying", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(PARAGON, bucket, "lying", "hang");
+      expect(
+        body.map((g) => g.id),
+        String(bucket),
+      ).toEqual(expect.arrayContaining(["spear", "shield", "crest"]));
     }
   });
 });
