@@ -40,7 +40,11 @@ import { RANGER } from "./character/definitions/ranger.js";
 import { PARAGON } from "./character/definitions/paragon.js";
 import { RITUALIST } from "./character/definitions/ritualist.js";
 import { WARRIOR } from "./character/definitions/warrior.js";
-import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
+import {
+  CHARACTER_DEFINITIONS,
+  CREATURE_DEFINITIONS,
+  type CharacterDefinitions,
+} from "./character/registry.js";
 import {
   ATTACK_POSES,
   CAPE_STATES,
@@ -201,14 +205,19 @@ class InlineWorker implements LookWorker {
   public readonly images: (ImageBitmap & { readonly closed: boolean })[] = [];
 
   public postMessage(data: LookMessage): void {
-    const rows = paintCharacterRows(data.look, CHARACTER_DEFINITIONS, (width, height, draw) => {
-      const surface = new FakeSurface(width, height);
-      this.drawn.push(surface);
-      draw(surface.context);
-      const image = fakeBitmap(width, height);
-      this.images.push(image);
-      return image;
-    });
+    const rows = paintCharacterRows(
+      data.look,
+      CHARACTER_DEFINITIONS,
+      CREATURE_DEFINITIONS,
+      (width, height, draw) => {
+        const surface = new FakeSurface(width, height);
+        this.drawn.push(surface);
+        draw(surface.context);
+        const image = fakeBitmap(width, height);
+        this.images.push(image);
+        return image;
+      },
+    );
     const bake: LookBake = { kind: "look", key: data.key, rows, ms: 0 };
     queueMicrotask(() => {
       this.onmessage?.(new MessageEvent("message", { data: bake }));
@@ -630,6 +639,37 @@ describe("StackAtlas creatures (#4171)", () => {
     expect(made.frame(GHOST, 4, "contact-b")?.name).toBe(
       stackFrameName(stackLookKey(GHOST), 2, "stride-b"),
     );
+  });
+
+  it("paints the guard's row in the bake workers, 8 headings × 3 poses under a sliced creature's names (#5191)", async () => {
+    const { baker, worker } = inlineBaker();
+    const post = vi.spyOn(worker, "postMessage");
+    const { atlas: made, surfaces } = atlas(0, new Map(), baker);
+    const GUARD: CreatureStackLook = { kind: "creature", look: "guard" };
+    await made.bake([GUARD, SPIRIT, GHOST, { kind: "creature", look: "guard" }]);
+    // One ask, for the guard: the spirit's and the ghost's rows still come from slices.
+    expect(post.mock.calls.map(([message]) => message.look)).toEqual([GUARD]);
+    expect(worker.drawn).toHaveLength(1);
+    expect(worker.drawn[0]?.fills).toBeGreaterThan(0);
+    const names = [...(surfaces.at(-1)?.frames.keys() ?? [])].filter((name) =>
+      name.startsWith(stackLookKey(GUARD)),
+    );
+    const stack = creatureStack("guard");
+    const expected = (stack?.poses ?? []).flatMap((pose) =>
+      Array.from({ length: stack?.headings ?? 0 }, (_, bucket) =>
+        stackFrameName(stackLookKey(GUARD), bucket, pose),
+      ),
+    );
+    expect(expected).toHaveLength(24);
+    expect(names.sort()).toEqual([...expected].sort());
+    // Read as any creature's: its own headings and strides, never flipped, at its drawn radius.
+    expect(made.frame(GUARD, 10, "contact-b")).toMatchObject({
+      name: stackFrameName(stackLookKey(GUARD), 5, "stride-b"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS.guard,
+    });
+    // A body's frame scaled to its radius: smaller than a body's.
+    expect(made.frame(GUARD, 0, "stand")?.width).toBeLessThan(DERVISH.bounds.width);
   });
 
   it("bakes a binding spirit's ghost in its 16 headings, each its own frame (#4428)", async () => {

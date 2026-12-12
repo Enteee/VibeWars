@@ -2,8 +2,9 @@
  * Held items more than one figure carries (#5083, #4922's component
  * library): the caster's wand and focus, first drawn for the Monk
  * (#5066) and carried by the Necromancer too, and the Assassin's pair
- * of daggers, the one drawing in both hands (#5171), and the Warrior's
- * heater shield, carried by the Paragon too (#5178). Each takes the wearer's
+ * of daggers, the one drawing in both hands (#5171), the Warrior's
+ * heater shield, carried by the Paragon too (#5178), and the Guard's
+ * kite shield (#5191). Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
  * wearer tints it through its tones, never by copying it.
@@ -237,9 +238,10 @@ export function daggerComponent(
 }
 
 /**
- * A heater shield's plate (#5178): `x0`..`x1` across the off forearm,
- * its top at `top`, its point at `point`, in the wearer's body frame.
- * The boss and the strap behind sit where the plate puts them.
+ * A shield's plate (#5178), a heater's or a kite's (#5191): `x0`..`x1`
+ * across the off forearm, its top at `top`, its point at `point`, in
+ * the wearer's body frame. The boss and the strap behind sit where the
+ * plate puts them.
  */
 export interface ShieldCut {
   readonly x0: number;
@@ -248,7 +250,29 @@ export interface ShieldCut {
   readonly point: number;
 }
 
-/** The heater's plate, its top at `top`, its point at `point`, `x0`..`x1` across; `inset` shrinks it. */
+/** A plate's outline, its top at `top`, its point at `point`, `x0`..`x1` across; `inset` shrinks it. */
+type Plate = (x0: number, x1: number, top: number, point: number, inset: number) => PathCommand[];
+
+/**
+ * The kite's plate (#5191): a rounded top, its sides tapering nearly
+ * straight to a long point, taller for its width than the heater.
+ */
+function kite(x0: number, x1: number, top: number, point: number, inset: number): PathCommand[] {
+  const l = x0 + inset;
+  const r = x1 - inset;
+  const t = top - inset;
+  const p = point + inset * 1.6;
+  const cx = (x0 + x1) / 2;
+  return path()
+    .move(l, t)
+    .cubic(l, t + 0.16, r, t + 0.16, r, t)
+    .cubic(r, t - 0.46, cx + 0.12, p + 0.3, cx, p)
+    .cubic(cx - 0.12, p + 0.3, l, t - 0.46, l, t)
+    .close()
+    .done();
+}
+
+/** The heater's plate: a flat top, its sides curving in to a short point. */
 function heater(x0: number, x1: number, top: number, point: number, inset: number): PathCommand[] {
   const l = x0 + inset;
   const r = x1 - inset;
@@ -294,7 +318,11 @@ function shieldFront({ shape }: MaterialTable, { x0, x1, top, point }: ShieldCut
  * forearm goes through. The front mirrored puts it on the figure's left,
  * screen left from behind.
  */
-function shieldBack({ shape }: MaterialTable, { x0, x1, top, point }: ShieldCut): GeometryShape[] {
+function shieldBack(
+  { shape }: MaterialTable,
+  { x0, x1, top, point }: ShieldCut,
+  plate: Plate,
+): GeometryShape[] {
   const strap = path()
     .move(x0 + 0.14, top - 0.3)
     .line(x1 - 0.14, top - 0.3)
@@ -303,8 +331,8 @@ function shieldBack({ shape }: MaterialTable, { x0, x1, top, point }: ShieldCut)
     .close()
     .done();
   return rear([
-    shape("back", heater(x0, x1, top, point, 0), { material: "metal", tone: "steel" }, 0, "flat"),
-    shape("back-shade", heater(x0, x1, top, point, 0.06), fold(0.18), 1, "flat"),
+    shape("back", plate(x0, x1, top, point, 0), { material: "metal", tone: "steel" }, 0, "flat"),
+    shape("back-shade", plate(x0, x1, top, point, 0.06), fold(0.18), 1, "flat"),
     shape("strap", strap, { material: "leather", tone: "leather" }, 2, "cylinder"),
   ]);
 }
@@ -365,11 +393,49 @@ export function shieldComponent(
     id: "shield",
     slot: "off-hand",
     offhand: "shield",
-    geometry: nearest(shieldFront(table, cut), sideShield(table, cut), shieldBack(table, cut)),
+    geometry: nearest(
+      shieldFront(table, cut),
+      sideShield(table, cut),
+      shieldBack(table, cut, heater),
+    ),
     material: table.material({ material: "metal", tone: "steel" }),
     anchor: "offhand-grip",
     depth: 1,
     layer: "weapon",
     transform: { directional: SHIELD_TURN },
+  };
+}
+
+/**
+ * The kite shield facing the camera (#5191): a steel rim round a face
+ * in the wearer's `team` tone and a gold boss high on it, plainer than
+ * the heater: no chevron.
+ */
+function kiteFront({ shape }: MaterialTable, { x0, x1, top, point }: ShieldCut): GeometryShape[] {
+  const cx = (x0 + x1) / 2;
+  const bossZ = top - (top - point) * 0.34;
+  return [
+    shape("rim", kite(x0, x1, top, point, 0), { material: "metal", tone: "steel" }, 0, "flat"),
+    shape("face", kite(x0, x1, top, point, 0.06), cloth("team"), 1, "flat"),
+    shape("boss", discPath(cx, bossZ, 0.12), { material: "gold", tone: "accent" }, 2, "dome"),
+  ];
+}
+
+/**
+ * The kite shield strapped to the off forearm, first the Guard's
+ * (#5191): turned, edge-on and from behind as the heater is.
+ */
+export function kiteShieldComponent(
+  table: MaterialTable,
+  rig: Rig,
+  cut: ShieldCut,
+): CharacterComponent {
+  return {
+    ...shieldComponent(table, rig, cut),
+    geometry: rig.nearest(
+      kiteFront(table, cut),
+      sideShield(table, cut),
+      shieldBack(table, cut, kite),
+    ),
   };
 }

@@ -1,7 +1,8 @@
 import { isProfessionId } from "@vibewars/game-core";
 import { BUILDS, HEIGHTS } from "@vibewars/game-protocol";
 
-import type { BodyStackLook, PaintedRow } from "../stack-atlas.js";
+import type { BodyStackLook, CreatureStackLook, PaintedRow, StackLook } from "../stack-atlas.js";
+import { CREATURE_DEFINITIONS } from "./registry.js";
 
 /**
  * Character 2.0 bakes off the main thread (#5071): a pool of workers each
@@ -10,11 +11,14 @@ import type { BodyStackLook, PaintedRow } from "../stack-atlas.js";
  * the frames onto the atlas.
  */
 
-/** What the atlas asks a worker for: `look`'s rows, `key` its `stackLookKey`. */
+/**
+ * What the atlas asks a worker for: `look`'s rows, a body's or a
+ * creature's (#5191), `key` its `stackLookKey`.
+ */
 export interface LookMessage {
   readonly kind: "look";
   readonly key: string;
-  readonly look: BodyStackLook;
+  readonly look: StackLook;
 }
 
 /** What a worker posts back: `key`'s rows, drawn, and the ms it took. */
@@ -31,7 +35,16 @@ export function isLookMessage(data: unknown): data is LookMessage {
     return false;
   }
   const { kind, key, look } = data as Record<string, unknown>;
-  return kind === "look" && typeof key === "string" && isBodyLook(look);
+  return kind === "look" && typeof key === "string" && (isBodyLook(look) || isCreatureLook(look));
+}
+
+/** Whether `data` is a creature look a character definition draws (#5191): no other is baked here. */
+function isCreatureLook(data: unknown): data is CreatureStackLook {
+  if (typeof data !== "object" || data === null) {
+    return false;
+  }
+  const { kind, look } = data as Record<string, unknown>;
+  return kind === "creature" && [...CREATURE_DEFINITIONS.keys()].some((drawn) => drawn === look);
 }
 
 function isBodyLook(data: unknown): data is BodyStackLook {
@@ -120,7 +133,7 @@ export interface CharacterBaker {
    * while it is held shares its bake: each ask holds it once more.
    * Rejects when its worker fails.
    */
-  bake(key: string, look: BodyStackLook): Promise<LookBake>;
+  bake(key: string, look: StackLook): Promise<LookBake>;
   /** Let go of one hold on `key`: with none left, its images are closed. */
   release(key: string): void;
 }

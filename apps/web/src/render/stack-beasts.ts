@@ -15,8 +15,9 @@ import type { Point } from "./weapon-mark-geometry.js";
 /**
  * Pets and NPCs as stacked figures (#4173), after the creature stack
  * study (`docs/art/creature-stack-study.md`): a beast and a rat on four
- * legs, and a guard, a priest and a guild lord on the body's build in
- * their own tones, each holding its weapon in the stack. Nothing here
+ * legs, and a priest and a guild lord on the body's build in
+ * their own tones, each holding its weapon in the stack (the guard is
+ * drawn by its character definition since #5191). Nothing here
  * runs when the module loads: `sprite-stack.ts` imports it back.
  */
 
@@ -108,8 +109,6 @@ function quadrupedSlices(build: Quadruped, pose: CreaturePose): readonly StackSl
 
 /** The lift a held weapon's first slice is on: the hand's, not over the head. */
 const HAND_LIFT = 8;
-/** The lift a shield on the left arm starts on. */
-const SHIELD_LIFT = 6;
 const WOOD = 0x6a4a2c;
 const GOLD = 0xc9a227;
 
@@ -142,27 +141,6 @@ function pole(
   }
   return slices;
 }
-
-/**
- * A guard: a warrior's plate in steel, no cape and no crest, a spear
- * standing over its head and a kite shield on its left arm with a gold
- * boss. Steel and the two weapons, never a glyph, tell it from a body.
- */
-const GUARD: Humanoid = {
-  outfit: WARRIOR_OUTFIT,
-  accent: undefined,
-  caped: false,
-  crested: false,
-  tones: { team: 0x6c727c, metal: 0x9aa0a8, trouser: 0x3c4048 },
-  held: (stride) => {
-    const slices = pole(0.3 + 0.1 * stride, 0.75, 19, WOOD, 3, 0xc9ced6);
-    for (let i = 0; i < 6; i += 1) {
-      const parts = [ellipse(0.1, -0.88, 0.1, 0.34 - 0.025 * i, 8)];
-      slices.push(slice(parts, i === 5 ? GOLD : 0x7e8590, 0.7 + 0.05 * i, SHIELD_LIFT + i));
-    }
-    return slices;
-  },
-};
 
 /**
  * A priest: a pale robe to the ground with a brown belt, a hood over a
@@ -271,8 +249,6 @@ export function beastSlices(
       return quadrupedSlices(BEAST, pose);
     case "rat":
       return quadrupedSlices(RAT, pose);
-    case "guard":
-      return humanoidSlices(GUARD, pose);
     case "priest":
       return humanoidSlices(PRIEST, pose);
     case "guild-lord":

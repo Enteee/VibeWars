@@ -1,0 +1,766 @@
+/**
+ * The Guard as authored vector geometry (#5191, epic #4910 Phase 7): the
+ * first creature drawn by the new pipeline, a match's NPC guard
+ * (`match/guards.ts`, look `guard`).
+ *
+ * It is the Warrior's block in steel (`warrior.ts`): square shoulders
+ * under domed pauldrons, a plate cuirass over short tassets, greaved
+ * legs standing close, a closed helm with a visor slit. No cape and no
+ * crest. What tells it from a player's Warrior at a glance is steel
+ * where a body wears its team's colour, and its two weapons: a spear
+ * standing upright over its head in the right hand, the Paragon's
+ * (`paragon.ts`), and a kite shield with a gold boss on the left
+ * forearm (`../components/held.ts`), never a sword and a heater.
+ *
+ * The figure is a `CharacterDefinition` (`../definition.ts`, #4913) on
+ * the Dervish's rig (`../components/rig.ts`). A creature bakes only its
+ * stand and its two stride contacts, at its own drawn radius
+ * (`CREATURE_DRAWN_RADIUS.guard`), so the other poses are the Warrior's,
+ * kept so the rig's pose set stays whole.
+ */
+import { project, ringArc, type WorldPoint } from "../../camera.js";
+import { path, type PathCommand, type Point } from "../../vector/path.js";
+import type { AnchorId, AttachmentDefinition } from "../anchors.js";
+import {
+  across,
+  rig,
+  RIG_POSES,
+  RIG_VIEWS,
+  rigHeading,
+  type JointMotion,
+  type RigPoseId,
+  type RigViewId,
+  type Swing,
+} from "../components/rig.js";
+import { belt } from "../components/garments.js";
+import {
+  CLOSE,
+  cloth,
+  cuff,
+  flat,
+  fold,
+  join,
+  materialTable,
+  moved,
+  onFront,
+  ridge,
+  sliver,
+} from "../components/shapes.js";
+import {
+  defineCharacter,
+  type CharacterComponent,
+  type CharacterDefinition,
+  type CharacterPoseDefinition,
+  type GeometryShape,
+  type CharacterPalette,
+} from "../definition.js";
+import { discPath } from "../geometry.js";
+import { kiteShieldComponent, type ShieldCut } from "../components/held.js";
+import type { Revolve } from "../revolve.js";
+
+/**
+ * The Guard's own colours, the legacy Guard's (`stack-beasts.ts`):
+ * `cloth` is the plate's dark steel, which a creature's `team` tone
+ * takes (`creatureTones`, no side's colour), `lining` the padding
+ * under it, `steel` the helm, the greaves and the spear's head, and
+ * `accent` the gold of the trim and the shield's boss.
+ */
+export const GUARD_TONES: CharacterPalette = {
+  cloth: "#6c727c",
+  lining: "#3c4048",
+  accent: "#c9a227",
+  skin: "#b89a84",
+  steel: "#9aa0a8",
+  wood: "#4a3220",
+  leather: "#3a2a20",
+  bone: "#e8dcc0",
+  magic: "#a8f0c0",
+  ink: "#08080a",
+  light: "#fff4e0",
+};
+
+/** The figure's measurements, in body radii. */
+export const GUARD_MEASURE = {
+  waist: 0.44,
+  waistY: 1.0,
+  /** The cuirass's half-width at the shoulders: square, nearly straight down to the waist. */
+  shoulder: 0.74,
+  shoulderY: 1.7,
+  /** The pauldrons' reach from the axis: the widest the body gets, 0.92 like the legacy Warrior's 0.86. */
+  reach: 0.92,
+  /** The tassets' hem: short, so the legs show under them. */
+  hem: 0.56,
+  hemY: 0.64,
+  /** Each foot's distance from the axis: the feet stand close, the narrowest point. */
+  stance: 0.26,
+  /** Top of the helm's dome. */
+  topY: 2.38,
+  /** The spear's tip, stand pose: well over the helm. */
+  spearTip: 2.8,
+} as const;
+
+// ------------------------------------------------------------------ helpers
+
+const TABLE = materialTable();
+const { material, shape, materials } = TABLE;
+
+/** The cuirass's radius at height `z`: from the waist to the shoulders. */
+function chestRadius(z: number): number {
+  const { waist, waistY, shoulder, shoulderY } = GUARD_MEASURE;
+  return waist + ((shoulder - waist) * (z - waistY)) / (shoulderY - waistY);
+}
+
+/** The tassets' radius at height `z`: a short cone from the waist to the hem. */
+function tassetRadius(z: number): number {
+  const { hem, hemY, waist, waistY } = GUARD_MEASURE;
+  return hem + ((waist - hem) * (z - hemY)) / (waistY - hemY);
+}
+
+/** A fold or ridge on the cuirass, from (`x0`, `z0`) to (`x1`, `z1`), lying on its surface. */
+function chestSliver(
+  x0: number,
+  z0: number,
+  x1: number,
+  z1: number,
+  width: number,
+  bow: number,
+): PathCommand[] {
+  const a = onFront(x0, z0, chestRadius(z0));
+  const b = onFront(x1, z1, chestRadius(z1));
+  return sliver(a.x, a.y, b.x, b.y, width, bow);
+}
+
+/**
+ * A plate's seam round a body of radius `r` at height `z`: a thin band
+ * whose near half dips with the camera, the line between two lames.
+ */
+function seam(z: number, r: number, cx = 0): PathCommand[] {
+  return cuff(cx, z + 0.014, z - 0.014, r);
+}
+
+/**
+ * A rectangle lying on the front of a round body of radius `r`, `x0`..`x1`
+ * across, `z0`..`z1` up: its top and bottom edges bend with the surface,
+ * so a wide one dips at the front as the camera sees it.
+ */
+function onPlate(x0: number, x1: number, z0: number, z1: number, r: number): PathCommand[] {
+  const steps = 6;
+  const p = path();
+  for (let i = 0; i <= steps; i += 1) {
+    const at = onFront(x0 + ((x1 - x0) * i) / steps, z1, r);
+    if (i === 0) p.move(at.x, at.y);
+    else p.line(at.x, at.y);
+  }
+  for (let i = steps; i >= 0; i -= 1) {
+    const at = onFront(x0 + ((x1 - x0) * i) / steps, z0, r);
+    p.line(at.x, at.y);
+  }
+  return p.close().done();
+}
+
+// --------------------------------------------------------------------- legs
+
+/** A leg hangs round its own axis, closed at both ends. */
+const LEG_AXIS = -GUARD_MEASURE.stance;
+const LEG: Revolve = { axisX: LEG_AXIS, top: "closed", bottom: "closed", depth: 1 };
+
+/**
+ * A leg: a steel greave from the hip to the ankle, a knee cop, a leather
+ * boot with its toe towards the camera. Authored for the figure's right
+ * leg, screen left; a mirroring transform gives the left.
+ */
+function leg(): GeometryShape[] {
+  const cx = LEG_AXIS;
+  const greave = join(
+    path()
+      .move(cx - 0.2, 0.98)
+      .done(),
+    ringArc(cx, 0.98, 0.2, Math.PI, Math.PI * 2),
+    path()
+      .cubic(cx + 0.2, 0.72, cx + 0.16, 0.44, cx + 0.15, 0.2)
+      .done(),
+    ringArc(cx, 0.2, 0.15, 0, Math.PI),
+    path()
+      .cubic(cx - 0.16, 0.44, cx - 0.2, 0.72, cx - 0.2, 0.98)
+      .done(),
+    CLOSE,
+  );
+  return [
+    shape("greave", greave, { material: "metal", tone: "steel" }, 0, "cylinder"),
+    shape("greave-shade", sliver(cx + 0.12, 0.9, cx + 0.1, 0.3, 0.06, 0.02), fold(0.2), 1, "flat"),
+    shape("knee", discPath(cx, 0.58, 0.12), { material: "metal", tone: "steel" }, 2, "dome"),
+    shape(
+      "boot",
+      cuff(cx, 0.4, 0.06, 0.17),
+      { material: "leather", tone: "leather" },
+      3,
+      "cylinder",
+    ),
+    shape("toe", discPath(cx, 0.06, 0.18), { material: "leather", tone: "leather" }, 4, "dome"),
+  ];
+}
+
+// ------------------------------------------------------------------- tassets
+
+/**
+ * The tassets: a short skirt of plates from the belt to above the knee,
+ * the team's colour, its hem the near half of a ring and a gold seam
+ * between its two lames. The same in every view, turned by the revolve.
+ */
+function tassets(): GeometryShape[] {
+  const { hem, hemY, waist, waistY } = GUARD_MEASURE;
+  const skirt = join(
+    path().move(-waist, waistY).done(),
+    ringArc(0, waistY, waist, Math.PI, Math.PI * 2),
+    path().line(hem, hemY).done(),
+    ringArc(0, hemY, hem, 0, Math.PI),
+    CLOSE,
+  );
+  const lameZ = 0.84;
+  return [
+    shape("plates", skirt, { material: "metal", tone: "team" }, 0, "cylinder"),
+    shape(
+      "lame",
+      onPlate(-0.44, 0.44, lameZ - 0.012, lameZ + 0.012, tassetRadius(lameZ)),
+      fold(0.3),
+      1,
+      "flat",
+    ),
+    shape(
+      "hem-trim",
+      cuff(0, hemY + 0.05, hemY - 0.01, hem - 0.004),
+      { material: "gold", tone: "accent" },
+      2,
+      "cylinder",
+    ),
+    shape("tasset-fold", sliver(0.34, 0.96, 0.4, 0.7, 0.06, 0.02), fold(0.22), 3, "flat"),
+  ];
+}
+
+// ------------------------------------------------------------------ cuirass
+
+/**
+ * The cuirass: a plate block from the belt to the shoulders, flaring
+ * fast above the waist and then straight up, so the shoulders read
+ * square. A centre ridge down the breastplate, a seam where the
+ * breastplate meets the fauld, a steel gorget at the neck.
+ */
+function cuirass(): GeometryShape[] {
+  const { waist, waistY, shoulder, shoulderY } = GUARD_MEASURE;
+  const top = shoulderY - 0.04;
+  const plate = join(
+    path()
+      .move(-waist, waistY - 0.02)
+      .cubic(-0.62, 1.14, -shoulder, 1.32, -shoulder, top)
+      .done(),
+    ringArc(0, top, shoulder, Math.PI, Math.PI * 2),
+    path()
+      .cubic(shoulder, 1.32, 0.62, 1.14, waist, waistY - 0.02)
+      .done(),
+    ringArc(0, waistY - 0.02, waist, 0, Math.PI),
+    CLOSE,
+  );
+  return [
+    shape("plate", plate, { material: "metal", tone: "team" }, 0, "cylinder"),
+    shape("breast-ridge", chestSliver(0, 1.62, 0, 1.24, 0.08, 0), ridge(0.3), 1, "flat"),
+    shape("fauld-seam", onPlate(-0.34, 0.34, 1.21, 1.235, chestRadius(1.22)), fold(0.3), 1, "flat"),
+    shape("side-shade", chestSliver(0.5, 1.56, 0.36, 1.08, 0.08, 0.03), fold(0.2), 1, "flat"),
+    shape(
+      "gorget",
+      cuff(0, shoulderY + 0.12, shoulderY - 0.04, 0.3),
+      { material: "metal", tone: "steel" },
+      2,
+      "cylinder",
+    ),
+  ];
+}
+
+// --------------------------------------------------------------------- arms
+
+/** An arm hangs round its own axis, through the hand; the pauldron rides on top. */
+const ARM_AXIS = -0.72;
+const ARM: Revolve = { axisX: ARM_AXIS, top: "closed", bottom: "open", depth: 1 };
+
+/**
+ * An arm at the figure's side: a domed steel pauldron over a second
+ * lame at the shoulder, the dark padded upper arm, a steel vambrace and
+ * a gauntlet. Authored for the figure's right arm, screen left; a
+ * mirroring transform gives the other.
+ */
+function arm(): GeometryShape[] {
+  const { reach } = GUARD_MEASURE;
+  const cx = ARM_AXIS;
+  // The pauldron sits a little inboard of the arm, over the shoulder: a
+  // squared plate, its outer edge straight down, its top nearly flat and
+  // sloping in to the neck, so the shoulders read as a block's corners.
+  const px = -(reach - 0.3);
+  const pauldron = join(
+    path()
+      .move(px - 0.3, 1.58)
+      .line(px - 0.3, 1.82)
+      .cubic(px - 0.3, 1.92, px - 0.22, 1.98, px - 0.1, 1.98)
+      .line(px + 0.22, 1.93)
+      .cubic(px + 0.28, 1.92, px + 0.3, 1.88, px + 0.3, 1.84)
+      .line(px + 0.3, 1.58)
+      .done(),
+    ringArc(px, 1.58, 0.3, 0, Math.PI),
+    CLOSE,
+  );
+  const steel = { material: "metal", tone: "steel" } as const;
+  return [
+    shape("upper-arm", cuff(cx, 1.7, 1.24, 0.15), cloth("lining"), 0, "cylinder"),
+    shape("vambrace", cuff(cx, 1.27, 0.98, 0.14), steel, 1, "cylinder"),
+    shape(
+      "vambrace-ridge",
+      sliver(cx - 0.05, 1.24, cx - 0.05, 1.02, 0.04, 0),
+      ridge(0.3),
+      2,
+      "flat",
+    ),
+    shape("lame", cuff(px, 1.6, 1.46, 0.27), steel, 3, "cylinder"),
+    shape("pauldron", pauldron, steel, 4, "cylinder"),
+    shape(
+      "pauldron-ridge",
+      sliver(px - 0.24, 1.84, px - 0.06, 1.94, 0.05, -0.02),
+      ridge(0.35),
+      5,
+      "flat",
+    ),
+    shape("gauntlet", discPath(cx, 0.9, 0.12), steel, 6, "dome"),
+  ];
+}
+
+// --------------------------------------------------------------------- helm
+
+/** The helm turns about the head: a little deeper than it is wide. */
+const HELM: Revolve = { axisX: 0, top: "closed", bottom: "open", depth: 0.92 };
+const HELM_R = 0.4;
+const HELM_BRIM = 1.74;
+/**
+ * The eyes' height. On the front of the helm the camera sees a point
+ * `0.82 × HELM_R` lower than its height (`onFront`), so the slit sits in
+ * the lower half of the dome's drawing, where a face is read.
+ */
+const EYE_Z = 2.02;
+
+/**
+ * The helm: a closed steel dome, a little flattened, down over the
+ * cheeks; a brow ring above the eyes, a dark visor slit at them with a
+ * nasal bar down over it, and the dark of the face opening below. Front
+ * only: the revolve turns it.
+ */
+function helm(): GeometryShape[] {
+  const { topY } = GUARD_MEASURE;
+  const dome = join(
+    path()
+      .move(-HELM_R, EYE_Z)
+      .cubic(-HELM_R, topY - 0.12, -0.26, topY, 0, topY)
+      .cubic(0.26, topY, HELM_R, topY - 0.12, HELM_R, EYE_Z)
+      .line(HELM_R, HELM_BRIM)
+      .done(),
+    ringArc(0, HELM_BRIM, HELM_R, 0, Math.PI),
+    CLOSE,
+  );
+  const steel = { material: "metal", tone: "steel" } as const;
+  return [
+    shape("dome", dome, steel, 0, "dome"),
+    shape("brow", seam(EYE_Z + 0.2, HELM_R + 0.004), ridge(0.35), 1, "flat"),
+    shape("mouth", onPlate(-0.12, 0.12, 1.8, EYE_Z - 0.07, HELM_R), flat("ink", 0.6), 2, "flat"),
+    shape(
+      "visor",
+      onPlate(-0.3, 0.3, EYE_Z - 0.05, EYE_Z + 0.05, HELM_R),
+      flat("ink", 0.85),
+      3,
+      "flat",
+    ),
+    shape("nasal", onPlate(-0.045, 0.045, 1.84, EYE_Z + 0.1, HELM_R + 0.01), steel, 4, "cylinder"),
+  ];
+}
+
+// -------------------------------------------------------------------- spear
+
+/** How far the side view's near arm drops: it hangs `0.4` towards the camera. */
+const NEAR_ARM = -project({ x: 0, y: 0.4, z: 0 }).y;
+
+/**
+ * The spear, upright in the right hand (screen left in the front view),
+ * the Paragon's in steel: a dark shaft from a steel butt cap below the
+ * hand to a gold collar, a leather grip through the gauntlet, and a
+ * leaf-shaped head to its tip at `spearTip`, over the helm. Authored
+ * about the hand at (`cx`, 0.92), the weapon grip.
+ */
+function spear(cx: number): GeometryShape[] {
+  const { spearTip } = GUARD_MEASURE;
+  const hand = 0.92;
+  const butt = 0.3;
+  const collar = spearTip - 0.4;
+  const shaft = path()
+    .move(cx - 0.03, butt)
+    .line(cx + 0.03, butt)
+    .line(cx + 0.03, collar)
+    .line(cx - 0.03, collar)
+    .close()
+    .done();
+  const blade = path()
+    .move(cx - 0.02, collar - 0.02)
+    .cubic(cx - 0.1, collar + 0.1, cx - 0.08, spearTip - 0.14, cx, spearTip)
+    .cubic(cx + 0.08, spearTip - 0.14, cx + 0.1, collar + 0.1, cx + 0.02, collar - 0.02)
+    .close()
+    .done();
+  const steel = { material: "metal", tone: "steel" } as const;
+  return [
+    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0, "cylinder"),
+    shape(
+      "grip",
+      cuff(cx, hand + 0.12, hand - 0.14, 0.036),
+      { material: "leather", tone: "leather" },
+      1,
+      "cylinder",
+    ),
+    shape("butt", cuff(cx, butt + 0.06, butt - 0.02, 0.036), steel, 2, "cylinder"),
+    shape("blade", blade, steel, 3, "cylinder"),
+    shape(
+      "blade-ridge",
+      sliver(cx, collar + 0.06, cx, spearTip - 0.1, 0.02, 0),
+      ridge(0.3),
+      4,
+      "flat",
+    ),
+    shape(
+      "collar",
+      cuff(cx, collar + 0.04, collar - 0.06, 0.05),
+      { material: "gold", tone: "accent" },
+      5,
+      "cylinder",
+    ),
+  ];
+}
+
+/** The spear in the near hand of the side view: forward of the hip and lower. */
+function sideSpear(): GeometryShape[] {
+  return moved(spear(0.16), 0, -NEAR_ARM);
+}
+
+// ------------------------------------------------------------------- shield
+
+/**
+ * The kite on the left forearm, where the Warrior's heater is: its top
+ * hides the elbow, the pauldron shows above it, and its long point
+ * reaches past the tassets' hem.
+ */
+const SHIELD: ShieldCut = { x0: 0.42, x1: 1.14, top: 1.76, point: 0.5 };
+
+// --------------------------------------------------------------- definition
+
+/**
+ * The body's anchors, `x` towards the figure's left. The spear hand is
+ * its right, screen left when it faces the camera; the shield is on
+ * the left forearm. The hands sit 0.16 forward, as the Dervish's.
+ */
+const ATTACHMENTS: readonly AttachmentDefinition[] = [
+  { anchor: "waist", at: { x: 0, y: 0, z: GUARD_MEASURE.waistY } },
+  { anchor: "hip-l", at: { x: GUARD_MEASURE.stance, y: 0, z: 0.98 } },
+  { anchor: "hip-r", at: { x: -GUARD_MEASURE.stance, y: 0, z: 0.98 } },
+  { anchor: "foot-l", at: { x: GUARD_MEASURE.stance, y: 0, z: 0 } },
+  { anchor: "foot-r", at: { x: -GUARD_MEASURE.stance, y: 0, z: 0 } },
+  { anchor: "neck", at: { x: 0, y: 0, z: 1.76 }, parent: "waist" },
+  { anchor: "head-centre", at: { x: 0, y: 0, z: EYE_Z }, parent: "neck" },
+  { anchor: "back", at: { x: 0, y: -0.3, z: 1.62 }, parent: "neck" },
+  { anchor: "shoulder-l", at: { x: 0.6, y: 0, z: 1.68 }, parent: "neck" },
+  { anchor: "shoulder-r", at: { x: -0.6, y: 0, z: 1.68 }, parent: "neck" },
+  { anchor: "elbow-l", at: { x: 0.74, y: 0, z: 1.24 }, parent: "shoulder-l" },
+  { anchor: "elbow-r", at: { x: -0.74, y: 0, z: 1.24 }, parent: "shoulder-r" },
+  { anchor: "hand-l", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "elbow-l" },
+  { anchor: "hand-r", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "elbow-r" },
+  { anchor: "weapon-grip", at: { x: -0.72, y: 0.16, z: 1.05 }, parent: "hand-r" },
+  { anchor: "offhand-grip", at: { x: 0.72, y: 0.16, z: 1.05 }, parent: "hand-l" },
+];
+
+const LYING_LIFT = 0.35;
+
+const GUARD_RIG = rig("Guard", ATTACHMENTS, LYING_LIFT);
+
+const { rest, turning, onScreen, follow, perView, lyingBody, offsets, posedBody } = GUARD_RIG;
+
+/** The cuirass, tassets and belt are this deep for their width: turned, the block narrows. */
+const TORSO_DEPTH = 0.7;
+const TORSO_REVOLVE: Revolve = { axisX: 0, top: "closed", bottom: "open", depth: TORSO_DEPTH };
+
+const COMPONENTS: readonly CharacterComponent[] = [
+  {
+    id: "leg-r",
+    slot: "legs",
+    geometry: { h000: leg() },
+    revolve: LEG,
+    material: material({ material: "metal", tone: "steel" }),
+    anchor: "hip-r",
+    depth: 0,
+    layer: "legs",
+  },
+  {
+    // The same leg across the body's axis.
+    id: "leg-l",
+    slot: "legs",
+    geometry: { h000: leg() },
+    revolve: LEG,
+    material: material({ material: "metal", tone: "steel" }),
+    anchor: "hip-r",
+    depth: 0,
+    layer: "legs",
+    transform: { mirror: true },
+  },
+  {
+    id: "tassets",
+    slot: "tunic",
+    geometry: { h000: tassets() },
+    revolve: { axisX: 0, top: "open", bottom: "open", depth: TORSO_DEPTH },
+    material: material({ material: "metal", tone: "team" }),
+    anchor: "waist",
+    depth: 1,
+    // Over the legs' tops, under the cuirass.
+    layer: "legs",
+  },
+  {
+    id: "torso",
+    slot: "torso",
+    geometry: { h000: cuirass() },
+    revolve: TORSO_REVOLVE,
+    material: material({ material: "metal", tone: "team" }),
+    anchor: "waist",
+    depth: 0,
+    layer: "torso",
+  },
+  {
+    id: "belt",
+    slot: "belt",
+    geometry: { h000: belt(TABLE, GUARD_MEASURE.waist, GUARD_MEASURE.waistY) },
+    revolve: { axisX: 0, top: "open", bottom: "open", depth: TORSO_DEPTH },
+    material: material({ material: "leather", tone: "leather" }),
+    anchor: "waist",
+    depth: 1,
+    layer: "torso",
+  },
+  {
+    id: "arm-r",
+    slot: "arms",
+    geometry: { h000: arm() },
+    revolve: ARM,
+    material: material(cloth("lining")),
+    anchor: "shoulder-r",
+    depth: 0,
+    layer: "arms",
+  },
+  {
+    // The same arm across the body's axis: on the left shoulder.
+    id: "arm-l",
+    slot: "arms",
+    geometry: { h000: arm() },
+    revolve: ARM,
+    material: material(cloth("lining")),
+    anchor: "shoulder-r",
+    depth: 0,
+    layer: "arms",
+    transform: { mirror: true },
+  },
+  {
+    id: "helm",
+    slot: "helmet",
+    geometry: { h000: helm() },
+    revolve: HELM,
+    material: material({ material: "metal", tone: "steel" }),
+    anchor: "neck",
+    depth: 0,
+    layer: "front-head-covering",
+  },
+  {
+    id: "spear",
+    slot: "main-weapon",
+    weapon: "spear",
+    geometry: turning(spear(ARM_AXIS), sideSpear()),
+    material: material({ material: "metal", tone: "steel" }),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  },
+  kiteShieldComponent(TABLE, GUARD_RIG, SHIELD),
+];
+
+// -------------------------------------------------------------------- poses
+
+/** How a pose moves the body (#4999), in the body's frame, and the spear with it. */
+interface Motion extends JointMotion {
+  /**
+   * The spear's tilt on the hand, degrees: positive leans its tip
+   * across the body in the front and rear views and forward in the
+   * side's, negative out and back.
+   */
+  readonly tilt: number;
+  /** The side view's tilt when it is not `tilt`: a strike sweeps less seen from the side. */
+  readonly sideTilt?: number;
+}
+
+const HANG: Swing = { forward: 0, out: 0 };
+const STILL: Motion = { bob: 0, breath: 0, lean: 0, armR: HANG, armL: HANG, step: 0, tilt: 0 };
+
+/**
+ * The standing poses, the Warrior's. A creature bakes the stand and the
+ * two contacts: a contact reaches, the spear arm swinging against the
+ * leading foot and the spear leaning a little with it, the shield arm
+ * less, holding its guard. The rest are never baked for a creature.
+ */
+const MOTIONS: Readonly<Record<Exclude<RigPoseId, "lying">, Motion>> = {
+  stand: STILL,
+  "breath-a": { ...STILL, breath: 0.017 },
+  "breath-b": { ...STILL, breath: 0.035 },
+  "contact-a": {
+    ...STILL,
+    bob: -0.03,
+    armR: { forward: 16, out: 0 },
+    armL: { forward: -12, out: 0 },
+    step: 0.26,
+    tilt: 5,
+  },
+  "pass-a": {
+    ...STILL,
+    bob: 0.05,
+    armR: { forward: 4, out: 0 },
+    armL: { forward: -3, out: 0 },
+    step: 0.06,
+    tilt: 2,
+  },
+  "contact-b": {
+    ...STILL,
+    bob: -0.03,
+    armR: { forward: -16, out: 0 },
+    armL: { forward: 12, out: 0 },
+    step: -0.26,
+    tilt: -5,
+  },
+  "pass-b": {
+    ...STILL,
+    bob: 0.05,
+    armR: { forward: -4, out: 0 },
+    armL: { forward: 3, out: 0 },
+    step: -0.06,
+    tilt: -2,
+  },
+  cast: {
+    ...STILL,
+    lean: -4,
+    armR: { forward: -10, out: 28, bend: 70 },
+    armL: { forward: 22, out: 4 },
+    tilt: -14,
+    sideTilt: -10,
+  },
+  "attack-a": {
+    ...STILL,
+    bob: 0.02,
+    lean: -6,
+    armR: { forward: -24, out: 28, bend: 50 },
+    armL: { forward: 26, out: 6 },
+    step: 0.1,
+    tilt: 22,
+    sideTilt: -24,
+  },
+  "attack-b": {
+    ...STILL,
+    bob: -0.03,
+    lean: 14,
+    armR: { forward: 28, out: -6, bend: 10 },
+    armL: { forward: 8, out: 0 },
+    step: -0.2,
+    tilt: 46,
+    sideTilt: 14,
+  },
+};
+
+/** The view whose art the lying body draws in every view: on its back, its front faces up. */
+const LYING_DRAWN: RigViewId = "h000";
+
+/**
+ * A pose as anchors and transforms: the joints move the anchors, and
+ * each part follows the segment it lies along. The cuirass and belt
+ * follow the waist to the neck, the tassets turn with them, the helm
+ * the neck to the head, an arm its shoulder to its hand, a leg its hip
+ * to its foot, the spear the hand that grips it and the shield the
+ * forearm it is strapped to.
+ */
+function pose(id: RigPoseId): CharacterPoseDefinition {
+  const bodies = new Map(
+    RIG_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(MOTIONS[id])]),
+  );
+  const drawn = (view: RigViewId): RigViewId => (id === "lying" ? LYING_DRAWN : view);
+  const at = (view: RigViewId, anchor: AnchorId): WorldPoint =>
+    bodies.get(view)?.get(anchor) ?? rest(anchor);
+  const along = (view: RigViewId, from: AnchorId, to: AnchorId) =>
+    follow(drawn(view), view, [rest(from), rest(to)], [at(view, from), at(view, to)]);
+  const m = id === "lying" ? STILL : MOTIONS[id];
+  const chest = (view: RigViewId): { scale: Point; rotate: number } => {
+    const { scale, rotate } = along(view, "waist", "neck");
+    const stretch = 1 + m.breath / (rest("neck").z - rest("waist").z);
+    return { scale: { x: scale.x, y: scale.y * stretch }, rotate };
+  };
+  return {
+    id,
+    ...(id === "lying" ? { drawnAs: LYING_DRAWN } : {}),
+    ...(id === "lying"
+      ? {
+          directionalAnchors: Object.fromEntries(
+            [...bodies].map(([view, body]) => [view, offsets(body)]),
+          ),
+        }
+      : { anchors: offsets(posedBody(MOTIONS[id])) }),
+    transforms: {
+      "leg-r": perView((view) => along(view, "hip-r", "foot-r")),
+      "leg-l": perView((view) => along(view, "hip-l", "foot-l")),
+      // They hang from the belt: they turn with the body's lean, and lie down with it.
+      tassets: perView((view) => ({ rotate: along(view, "waist", "neck").rotate })),
+      torso: perView(chest),
+      belt: perView((view) => along(view, "waist", "neck")),
+      helm: perView((view) => along(view, "neck", "head-centre")),
+      "arm-r": perView((view) => along(view, "shoulder-r", "hand-r")),
+      "arm-l": perView((view) => along(view, "shoulder-l", "hand-l")),
+      // The wrist holds the spear upright as the arm swings. Lying, it lies
+      // alongside the body on its far side, wherever the hand fell.
+      spear: perView((view) => {
+        if (id !== "lying") {
+          return { rotate: across(rigHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt) };
+        }
+        const axis = onScreen(at(view, "waist"), view).y;
+        const off = onScreen(at(view, "hand-r"), view).y - axis;
+        return {
+          rotate: along(view, "waist", "neck").rotate + 180,
+          translate: { x: 0, y: Math.abs(off) - off },
+        };
+      }),
+      // Strapped to the forearm, it lies down with the body (#5013), drawn
+      // in over the chest, so the fallen figure is no taller than its body.
+      ...(id === "lying"
+        ? {
+            shield: perView((view) => {
+              const axis = onScreen(at(view, "waist"), view).y;
+              const off = onScreen(at(view, "hand-l"), view).y - axis;
+              return {
+                rotate: along(view, "waist", "neck").rotate,
+                translate: { x: 0, y: -off },
+              };
+            }),
+          }
+        : {}),
+    },
+  };
+}
+
+/** The Guard as a character definition: `assemble` draws it in a view and pose. */
+export const GUARD: CharacterDefinition = defineCharacter({
+  id: "guard",
+  // A body's frame (68×88, feet at 34/68), which the atlas scales to the
+  // Guard's drawn radius: the spear's tip and the kite's point stay inside it.
+  bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  components: COMPONENTS,
+  materials: materials(),
+  attachments: ATTACHMENTS,
+  poses: RIG_POSES.map(pose),
+  directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
+  palette: GUARD_TONES,
+});
