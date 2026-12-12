@@ -278,6 +278,17 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     width: 24,
     details: [{ kind: "pebble", density: 1.5 }],
   },
+  // Its camps (#5165): the wet sand drifts over the trodden coast earth
+  // in low heaps of its own, so the camp is worn into the island rather
+  // than laid on it; nothing lies in a drift the tide would not bury.
+  {
+    soft: "wet-sand",
+    hard: "coast-earth",
+    width: 36,
+    edge: "drift",
+    of: "wet-sand",
+    details: [],
+  },
 ];
 
 /** The row for `soft` meeting `hard`, or none: the boundary stays hard. */
