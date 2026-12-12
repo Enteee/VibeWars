@@ -158,32 +158,49 @@ describe("scatter", () => {
       ...map.transitions.map(({ area }) => rectBox(area)),
       ...map.pits.map(({ footprint }) => rectBox(footprint)),
       ...scene.openings.map(({ outline }) => boxOfPoints(outline)),
-      ...map.gates.map(({ wall }) => rectBox(wall)),
-      ...(map.breakables ?? []).map(({ wall }) => rectBox(wall)),
-      ...(map.switches ?? []).map(({ position: { x, y } }) => ({
-        left: x - 16,
-        top: y - 16,
-        right: x + 16,
-        bottom: y + 16,
-      })),
+      ...[...map.gates, ...(map.breakables ?? [])]
+        .filter(({ wall }) => wall.layer === map.groundLayer)
+        .map(({ wall }) => rectBox(wall)),
+      ...(map.switches ?? [])
+        .filter(({ layer }) => layer === map.groundLayer)
+        .map(({ position: { x, y } }) => ({
+          left: x - 16,
+          top: y - 16,
+          right: x + 16,
+          bottom: y + 16,
+        })),
     ];
+    const mouths = map.pits.map(({ footprint }) => rectBox(footprint));
     expect(map.breakables).toHaveLength(2);
     let dealtAny = false;
+    const misplaced: Box[] = [];
     for (let cy = 0; cy * 160 < map.height; cy += 1) {
       for (let cx = 0; cx * 160 < map.width; cx += 1) {
-        for (const { left, top, right, bottom } of boxesOf(scatterCell(scatter, cx, cy))) {
+        for (const box of boxesOf(scatterCell(scatter, cx, cy))) {
           dealtAny = true;
+          const { left, top, right, bottom } = box;
           const x = (left + right) / 2;
           const y = (top + bottom) / 2;
-          for (const keep of kept) {
-            expect(x >= keep.left && x <= keep.right && y >= keep.top && y <= keep.bottom).toBe(
-              false,
-            );
+          if (
+            kept.some(
+              (keep) => x >= keep.left && x <= keep.right && y >= keep.top && y <= keep.bottom,
+            ) ||
+            // Nothing hangs its body over a drop, either.
+            mouths.some(
+              (mouth) =>
+                left < mouth.right &&
+                right > mouth.left &&
+                top < mouth.bottom &&
+                bottom > mouth.top,
+            )
+          ) {
+            misplaced.push(box);
           }
         }
       }
     }
     expect(dealtAny).toBe(true);
+    expect(misplaced).toEqual([]);
   });
 
   it("scatters nothing on Sandstone Steps' stairs, ladder, ramp or pit mouths (#5140)", () => {

@@ -48,6 +48,8 @@ interface Clear {
   readonly outline: readonly Point[];
   readonly box: Box;
   readonly margin: number;
+  /** Whether it changes level, a drop or a stair, so nothing may lay its body over it (#5158). */
+  readonly level: boolean;
 }
 
 /** The scene and what is worked out from it once, for placing on it. */
@@ -84,10 +86,11 @@ const STANDING_FEET: ReadonlyMap<string, number> = new Map([
   ["snowdrift", snowdriftProp.dimensions.width / 2],
 ]);
 
-const area = (outline: readonly Point[], margin: number): Clear => ({
+const area = (outline: readonly Point[], margin: number, level = false): Clear => ({
   outline,
   box: grownBox(boxOfPoints(outline), margin),
   margin,
+  level,
 });
 
 const square = ({ x, y }: Point, r: number): readonly Point[] => [
@@ -126,7 +129,7 @@ export function siteOf(scene: EnvironmentScene, bands: readonly TransitionBand[]
         : [area(square(at, foot * scale), 2)];
     }),
     ...scene.water.map(({ outline }) => area(outline, 4)),
-    ...scene.openings.map(({ outline }) => area(outline, 6)),
+    ...scene.openings.map(({ outline }) => area(outline, 6, true)),
     ...scene.fixtures.map((outline) => area(outline, 8)),
     ...scene.walls.map(({ footprint }) => area(footprint, 0)),
     ...scene.floors
@@ -141,6 +144,7 @@ export function siteOf(scene: EnvironmentScene, bands: readonly TransitionBand[]
           { x: left, y: bottom },
         ],
         8,
+        true,
       ),
     ),
   ];
@@ -169,7 +173,7 @@ export function anchorsNear(at: Point, reach: number, anchors: readonly Anchor[]
 export function allowed(
   at: Point,
   rule: Placing,
-  component: Pick<Component<unknown>, "layers" | "dimensions">,
+  component: Pick<Component<unknown>, "layers" | "dimensions" | "scale">,
   site: Site,
 ): boolean {
   const { scene } = site;
@@ -179,7 +183,9 @@ export function allowed(
       return false;
     }
   }
-  for (const { outline, box, margin: round } of site.clear) {
+  const body = (component.dimensions.width / 2) * component.scale.max;
+  for (const { outline, box, margin: kept, level } of site.clear) {
+    const round = level ? kept + body : kept;
     if (inBox(at, grownBox(box, round)) && distance(at, outline) <= round) {
       return false;
     }
