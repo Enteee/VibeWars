@@ -564,6 +564,11 @@ texture 21.8 MB at peak against legacy's 5.5. The first heights map, on
 weathered slab with gravel camps. It ran under both legacy runs on both
 cameras.
 
+elite-zaishen-battle (#5164) has no numbers: the Hosted lobby never offers
+it (ELITE_ZAISHEN_MAP, #3589), so the bench cannot select it and
+`perf-plan.mjs` skips it as unhosted. Its env2 check is the verdict and
+shots in `docs/art/map-2/elite-zaishen-battle/`.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
