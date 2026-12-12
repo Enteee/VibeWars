@@ -347,7 +347,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     place(
       built,
       component,
-      scene.biome,
+      { biome: scene.biome, ascentAct: scene.ascentAct },
       within(component, { x: prop.at.x, y: prop.at.y - prop.lift }, asked),
       composeRandom(scene, `decor:${prop.id}`),
       scene.light,

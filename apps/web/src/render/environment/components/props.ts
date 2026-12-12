@@ -34,7 +34,7 @@ import {
   type Component,
   type Motion,
 } from "./component.js";
-import type { Biome } from "@vibewars/game-maps/schema";
+import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { BIOME_DEFINITIONS } from "../materials/biomes.js";
 import type { Material } from "../materials/material.js";
@@ -47,6 +47,12 @@ import {
   type EnvLight,
 } from "../lighting/light.js";
 
+/** Where decor stands: the map's biome, and the Ascent act laid over it (#5175). */
+export interface DecorSite {
+  readonly biome: Biome;
+  readonly ascentAct: AscentAct | null;
+}
+
 /** The crates' and the trunk's wood: the jungle's timber. */
 const TIMBER = MATERIALS["log-timber"];
 /** Frozen Crossing's snow, its split granite and its fallen deck stone (#5037). */
@@ -55,6 +61,8 @@ const GRANITE = MATERIALS["frost-granite"];
 const MASONRY = MATERIALS["frosted-deck-stone"];
 /** The wilds' stone, what a mossy rock or a cairn is piled of (#5051). */
 const WILD_STONE = MATERIALS["mossy-wall-stone"];
+/** The heavenly act's pale wall stone, a heavenly rock's or cairn's (#5175). */
+const HEAVENLY_STONE = MATERIALS["heavenly-wall"];
 const BASALT = MATERIALS["basalt-wall"];
 const CRUST = MATERIALS["lava-crust"];
 const ASH = MATERIALS.ash;
@@ -553,21 +561,23 @@ export function snowdrift(out: Placed[], variant: string, random: Random, light:
 }
 
 /**
- * What a biome's stones are made of and what grows or lies on them: the
- * snow's frost-split granite under a cap of snow; every other biome's the
- * wilds' mossy stone under a cap of moss (#5051), until a dry biome places
- * a rock and earns its own.
+ * What a site's stones are made of and what grows or lies on them: the
+ * snow's frost-split granite under a cap of snow; the heavenly act's pale
+ * wall stone, bare (#5175); every other biome's or act's the wilds' mossy
+ * stone under a cap of moss (#5051), until a dry biome places a rock and
+ * earns its own.
  */
 interface StoneLook {
   readonly stone: Material;
-  readonly cap: number;
-  readonly capAlpha: number;
+  readonly cap: { readonly tone: number; readonly alpha: number } | null;
 }
 
-const stoneLook = (biome: Biome): StoneLook =>
-  biome === "snow"
-    ? { stone: GRANITE, cap: SNOW.base, capAlpha: 0.9 }
-    : { stone: WILD_STONE, cap: SHARED.moss, capAlpha: 0.85 };
+const stoneLook = ({ biome, ascentAct }: DecorSite): StoneLook =>
+  ascentAct === "heavenly"
+    ? { stone: HEAVENLY_STONE, cap: null }
+    : biome === "snow"
+      ? { stone: GRANITE, cap: { tone: SNOW.base, alpha: 0.9 } }
+      : { stone: WILD_STONE, cap: { tone: SHARED.moss, alpha: 0.85 } };
 
 /**
  * One boulder `size` across at `foot`: its shadow thrown by the sun and a
@@ -581,7 +591,7 @@ function boulder(
   size: number,
   random: Random,
   light: EnvLight,
-  { stone, cap, capAlpha }: StoneLook,
+  { stone, cap }: StoneLook,
 ): void {
   const height = size * 0.9;
   const thrown = sunThrow(light, height);
@@ -614,8 +624,14 @@ function boulder(
     .line(from.x + size * 0.05, from.y - height * 0.6)
     .done();
   put(out, stroke(crack, darker(stone.base, 0.45), 0.9, 0.8), "fine");
-  const top = { x: foot.x - size * 0.05, y: foot.y - height - size * 0.22 };
-  put(out, fill(blobPath(top, size * 0.55, size * 0.2, random, 8, 0.3), cap, capAlpha), "detail");
+  if (cap !== null) {
+    const top = { x: foot.x - size * 0.05, y: foot.y - height - size * 0.22 };
+    put(
+      out,
+      fill(blobPath(top, size * 0.55, size * 0.2, random, 8, 0.3), cap.tone, cap.alpha),
+      "detail",
+    );
+  }
 }
 
 /**
@@ -628,9 +644,9 @@ export function rocks(
   variant: string,
   random: Random,
   light: EnvLight,
-  biome: Biome,
+  site: DecorSite,
 ): void {
-  const look = stoneLook(biome);
+  const look = stoneLook(site);
   const r = ROCK_RADIUS;
   const count = variant === "one" ? 1 : variant === "pair" ? 2 : 4;
   const stones = [
@@ -662,9 +678,9 @@ function cairn(
   variant: string,
   random: Random,
   light: EnvLight,
-  biome: Biome,
+  site: DecorSite,
 ): void {
-  const { stone, cap, capAlpha } = stoneLook(biome);
+  const { stone, cap } = stoneLook(site);
   const r = CAIRN_RADIUS;
   const count = variant === "three" ? 3 : variant === "four" ? 4 : 5;
   const stones = Array.from({ length: count }, (_, k) => {
@@ -731,18 +747,18 @@ function cairn(
       ),
       "detail",
     );
-    if (k === 0) {
+    if (k === 0 && cap !== null) {
       put(
         out,
         fill(
           blobPath({ x: lee.dx, y: lee.dy * 0.5 }, r * 0.4, r * 0.18, random, 7, 0.35),
-          cap,
-          capAlpha,
+          cap.tone,
+          cap.alpha,
         ),
         "detail",
       );
     }
-    if (k === count - 1) {
+    if (k === count - 1 && cap !== null) {
       put(
         out,
         fill(
@@ -754,8 +770,8 @@ function cairn(
             7,
             0.3,
           ),
-          cap,
-          capAlpha,
+          cap.tone,
+          cap.alpha,
         ),
         "detail",
       );
@@ -1084,7 +1100,7 @@ export function fallenMasonry(
 
 // The components.
 
-export const cratesProp: Component<Biome> = defineComponent<Biome>({
+export const cratesProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "crates",
   category: "details",
   material: "log-timber",
@@ -1099,7 +1115,7 @@ export const cratesProp: Component<Biome> = defineComponent<Biome>({
   },
 });
 
-export const treeProp: Component<Biome> = defineComponent<Biome>({
+export const treeProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "tree",
   category: "nature",
   material: null,
@@ -1114,7 +1130,7 @@ export const treeProp: Component<Biome> = defineComponent<Biome>({
   },
 });
 
-export const snowdriftProp: Component<Biome> = defineComponent<Biome>({
+export const snowdriftProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "snowdrift",
   category: "details",
   material: "packed-snow",
@@ -1130,7 +1146,7 @@ export const snowdriftProp: Component<Biome> = defineComponent<Biome>({
 });
 
 /** A rock: the biome's stone (`stoneLook`), so no one material. */
-export const rockProp: Component<Biome> = defineComponent<Biome>({
+export const rockProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "rock",
   category: "details",
   material: null,
@@ -1140,13 +1156,13 @@ export const rockProp: Component<Biome> = defineComponent<Biome>({
   rotation: UPRIGHT,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
-  build: (built, biome, variant, random, light) => {
-    rocks(built.floor, variant, random, light, biome);
+  build: (built, site, variant, random, light) => {
+    rocks(built.floor, variant, random, light, site);
   },
 });
 
 /** A cairn: stacked stones of the biome's rock (`stoneLook`). */
-export const cairnProp: Component<Biome> = defineComponent<Biome>({
+export const cairnProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "cairn",
   category: "details",
   material: null,
@@ -1156,12 +1172,12 @@ export const cairnProp: Component<Biome> = defineComponent<Biome>({
   rotation: UPRIGHT,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
-  build: (built, biome, variant, random, light) => {
-    cairn(built.floor, variant, random, light, biome);
+  build: (built, site, variant, random, light) => {
+    cairn(built.floor, variant, random, light, site);
   },
 });
 
-export const rubbleHeapProp: Component<Biome> = defineComponent<Biome>({
+export const rubbleHeapProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "rubble-heap",
   category: "details",
   material: "frosted-deck-stone",
@@ -1171,7 +1187,7 @@ export const rubbleHeapProp: Component<Biome> = defineComponent<Biome>({
   rotation: UPRIGHT,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
-  build: (built, biome, variant, random, light) => {
+  build: (built, { biome }, variant, random, light) => {
     rubbleHeap(built.floor, variant, random, light, biome);
   },
 });
@@ -1179,7 +1195,7 @@ export const rubbleHeapProp: Component<Biome> = defineComponent<Biome>({
 /** A full turn: these lie along the axis the map gives them, like legacy's. */
 const ANY_WAY = { min: 0, max: 360 } as const;
 
-export const cindersProp: Component<Biome> = defineComponent<Biome>({
+export const cindersProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "cinders",
   category: "details",
   material: "ash",
@@ -1194,7 +1210,7 @@ export const cindersProp: Component<Biome> = defineComponent<Biome>({
   },
 });
 
-export const floorCrackProp: Component<Biome> = defineComponent<Biome>({
+export const floorCrackProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "floor-crack",
   category: "details",
   material: "lava-crust",
@@ -1204,12 +1220,12 @@ export const floorCrackProp: Component<Biome> = defineComponent<Biome>({
   rotation: ANY_WAY,
   scale: { min: 0.6, max: 1.6 },
   layers: ["floor"],
-  build: (built, biome, variant, random, light) => {
+  build: (built, { biome }, variant, random, light) => {
     floorCrack(built.floor, variant, random, light, biome);
   },
 });
 
-export const fallenMasonryProp: Component<Biome> = defineComponent<Biome>({
+export const fallenMasonryProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "fallen-masonry",
   category: "details",
   material: null,
@@ -1219,12 +1235,12 @@ export const fallenMasonryProp: Component<Biome> = defineComponent<Biome>({
   rotation: UPRIGHT,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
-  build: (built, biome, variant, random, light) => {
+  build: (built, { biome }, variant, random, light) => {
     fallenMasonry(built.floor, variant, random, light, biome);
   },
 });
 
-export const puddleProp: Component<Biome> = defineComponent<Biome>({
+export const puddleProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "puddle",
   category: "details",
   material: null,
@@ -1468,7 +1484,7 @@ export function deadTree(built: Built, variant: string, random: Random, light: E
   });
 }
 
-export const deadTreeProp: Component<Biome> = defineComponent<Biome>({
+export const deadTreeProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "dead-tree",
   category: "nature",
   material: null,
@@ -1500,9 +1516,9 @@ function graveSlab(
   variant: string,
   random: Random,
   light: EnvLight,
-  biome: Biome,
+  site: DecorSite,
 ): void {
-  const { stone, cap, capAlpha } = stoneLook(biome);
+  const { stone, cap } = stoneLook(site);
   const [hw, hh, t] = [GRAVE_HALF_W, GRAVE_HALF_H, GRAVE_THICK];
   const j = (): number => between(random, -0.8, 0.8);
   // The top's corners, one sunk so the slab lies a little askew.
@@ -1601,14 +1617,16 @@ function graveSlab(
       "detail",
     );
   }
-  // The cap in the lee corner, and a lichen speck or two on the lit side.
+  // The cap in the lee corner, if its stone takes one, and a lichen speck or two on the lit side.
   const lee = awayFromLight(light, 1);
-  const corner = { x: lee.dx * hw * 0.6, y: -t + lee.dy * hh * 0.65 };
-  put(
-    out,
-    fill(blobPath(corner, hw * 0.45, hh * 0.28, random, 6, 0.3), cap, capAlpha * 0.75),
-    "detail",
-  );
+  if (cap !== null) {
+    const corner = { x: lee.dx * hw * 0.6, y: -t + lee.dy * hh * 0.65 };
+    put(
+      out,
+      fill(blobPath(corner, hw * 0.45, hh * 0.28, random, 6, 0.3), cap.tone, cap.alpha * 0.75),
+      "detail",
+    );
+  }
   for (let k = 0; k < 2; k += 1) {
     const at = {
       x: -lee.dx * hw * between(random, 0.1, 0.6),
@@ -1626,7 +1644,7 @@ function graveSlab(
   }
 }
 
-export const graveSlabProp: Component<Biome> = defineComponent<Biome>({
+export const graveSlabProp: Component<DecorSite> = defineComponent<DecorSite>({
   id: "grave-slab",
   category: "details",
   material: null,
@@ -1636,7 +1654,7 @@ export const graveSlabProp: Component<Biome> = defineComponent<Biome>({
   rotation: ANY_WAY,
   scale: { min: 0.75, max: 1.5 },
   layers: ["floor"],
-  build: (built, biome, variant, random, light) => {
-    graveSlab(built.floor, variant, random, light, biome);
+  build: (built, site, variant, random, light) => {
+    graveSlab(built.floor, variant, random, light, site);
   },
 });
