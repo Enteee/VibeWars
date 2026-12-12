@@ -73,7 +73,7 @@ has the great plinth's north stair on the baseline and after.
 All shots are `map-shot --compare`, legacy left and env2 right, through
 `scripts/assets/map-shot.mjs` on the bench build. The combat shots are
 the seeded bot fight; the finder framed a capture point, a shot in the
-air and a telegraph on the great plinth.
+air and a telegraph on the great plinth, at 2595,1222 on tick 959.
 
 ```sh
 company heavy node scripts/assets/map-shot.mjs wardens-gallery <dir> --compare --combat --zoom all
