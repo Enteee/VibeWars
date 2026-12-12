@@ -479,6 +479,20 @@ describe("biomes as combinations (#4927)", () => {
     expect(pavingMaterial(off("marsh"), "cobbles")).toBe("cobblestone");
   });
 
+  it("lays the heavenly act's deck for a hall's flagstones: no paving of its own (#5174)", () => {
+    const look = { biome: "hall" as const, ascentAct: "heavenly" as const };
+    expect(ACT_DEFINITIONS.heavenly).not.toHaveProperty("paving");
+    expect(pavingMaterial(look, "flagstones")).toBe("heavenly-deck");
+    expect(groundMaterial(look)).toBe("heavenly-marble");
+  });
+
+  it("breaks the heavenly deck's flags into the marble as split slabs, nothing green (#5174)", () => {
+    const rule = transitionRule("heavenly-marble", "heavenly-deck");
+    expect(rule?.edge).toBe("broken-slab");
+    expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
+    expect(transitionRule("heavenly-marble", "shore")?.decor ?? []).toEqual([]);
+  });
+
   it("throws for a look it lists no material for", () => {
     expect(() => stairMaterial(off("hall"), "lift")).toThrow(/no material for transition "lift"/);
   });
