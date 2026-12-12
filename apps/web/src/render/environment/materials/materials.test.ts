@@ -1,4 +1,5 @@
 import blackwaterFord from "@vibewars/game-maps/maps/blackwater-ford/map.json" with { type: "json" };
+import crossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { ASCENT_ACTS, BIOMES, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
@@ -284,6 +285,34 @@ describe("the material library (#4927)", () => {
       "underworld-earth",
       "underworld-flags",
       "underworld-slate",
+    ]);
+    for (const id of walked) {
+      expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);
+    }
+  });
+
+  it("lights Crossroads' meadow, pavings and roofs, the floor a fight stands on, no harder than Jungle Ruins' ground (#5146)", () => {
+    const biome = BIOMES.find((one) => one === jungleRuins.biome);
+    if (biome === undefined) throw new Error(`no biome "${jungleRuins.biome}"`);
+    const jungle = lightSpread(MATERIALS[groundMaterial({ biome, ascentAct: null })]);
+    const look = { biome: "wilds" as const, ascentAct: null };
+    expect(crossroads.biome).toBe(look.biome);
+    expect(crossroads.ascentAct).toBe(look.ascentAct);
+    // Its bridges, belfry and stairs are Moss Vale's deck stone and oak as they are (#5074): ways across and up, not the floor.
+    const walked = new Set<MaterialId>([
+      groundMaterial(look),
+      pavingMaterial(look, "cobbles"),
+      pavingMaterial(look, "flagstones"),
+      pavingMaterial(look, "dirt"),
+      deckMaterial(look, "rooftop"),
+      deckMaterial(look, "gatehouse-roof"),
+    ]);
+    expect([...walked].sort()).toEqual([
+      "cobblestone",
+      "hall-earth",
+      "hall-flagstone",
+      "meadow",
+      "roof-slate",
     ]);
     for (const id of walked) {
       expect(lightSpread(MATERIALS[id]), id).toBeLessThanOrEqual(jungle);

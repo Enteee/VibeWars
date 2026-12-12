@@ -3136,6 +3136,7 @@
       "id": "west-glow-pool",
       "layer": 1,
       "depth": "shallow",
+      "glow": true,
       "area": {
         "kind": "polygon",
         "points": [
@@ -3254,6 +3255,7 @@
       "id": "east-glow-pool",
       "layer": 1,
       "depth": "shallow",
+      "glow": true,
       "area": {
         "kind": "polygon",
         "points": [
