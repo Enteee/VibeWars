@@ -863,6 +863,23 @@ interface Motion extends JointMotion {
   readonly flare: number;
 }
 
+/**
+ * `across` for an angle: the rig's lerp runs numerically from the side
+ * value to the rear's, and a wand laid near tip-down (a `tilt` past 90°
+ * either way) has a rear value opposite in sign to its side value, so
+ * the lerp swung it the long way round through horizontal at the rear
+ * quarters and the tip left the frame at h157. This turns each step the
+ * short way round instead, so a wand that points down at the side and
+ * down at the rear points down in between.
+ */
+function acrossTurn(heading: number, front: number, side: number, back: number): number {
+  const turn = (from: number, to: number, t: number) => {
+    const d = ((((to - from) % 360) + 540) % 360) - 180;
+    return from + d * t;
+  };
+  return heading <= 90 ? turn(front, side, heading / 90) : turn(side, back, (heading - 90) / 90);
+}
+
 const HANG: Swing = { forward: 0, out: 5 };
 const STILL: Motion = {
   bob: 0,
@@ -1005,7 +1022,7 @@ function pose(id: RigPoseId): CharacterPoseDefinition {
     perView((view) => {
       if (id !== "lying") {
         return {
-          rotate: sign * across(rigHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt),
+          rotate: sign * acrossTurn(rigHeading(view), -m.tilt, -(m.sideTilt ?? m.tilt), m.tilt),
         };
       }
       const axis = onScreen(at(view, "waist"), view).y;
