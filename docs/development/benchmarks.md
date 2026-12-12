@@ -382,6 +382,14 @@ vetoes a pair that already agreed (#5097). The table's env2 row gives that
 closest spread, still and follow, with the number of legacy runs when there
 are more than two:
 
+In CI a shard that exits 75 runs the bench once more, in the same job
+(`scripts/ci/bench-retry.mjs`, #5169), when the job has time for a full
+attempt: the job's 40 min less its setup and a margin, less the first attempt,
+is the second attempt's `BENCH_DEADLINE_MS`, and at least 17.5 min of it. Exit 1
+is never retried, and the second attempt's code is the result. Without the
+time the shard prints `noisy, no time left to retry: rerun the failed job` and
+exits 75.
+
 - **p95 ratio**, still (over the calibration) and follow (over the flat
   baseline): at most legacy's plus a 15 % noise band;
 - **textures**: at their peak, at most 10 screens (Q314: Frozen
