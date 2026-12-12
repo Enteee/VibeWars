@@ -3,7 +3,8 @@
  * library): the caster's wand and focus, first drawn for the Monk
  * (#5066) and carried by the Necromancer too, and the Assassin's pair
  * of daggers, the one drawing in both hands (#5171), the Warrior's
- * heater shield, carried by the Paragon too (#5178), and the Guard's
+ * heater shield, carried by the Paragon too (#5178), the Paragon's
+ * upright spear, carried by the Guard too (#5191), and the Guard's
  * kite shield (#5191). Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
@@ -12,10 +13,20 @@
 import { project } from "../../camera.js";
 import { ellipsePath, path, type PathCommand } from "../../vector/path.js";
 import type { CharacterComponent, GeometryShape } from "../definition.js";
-import { discPath } from "../geometry.js";
+import { discPath, type MaterialRef } from "../geometry.js";
 import type { Transform } from "../transform.js";
 import { RIG_VIEWS, rigHeading, type Rig, type RigViewId } from "./rig.js";
-import { cloth, cuff, fold, magic, moved, rear, type MaterialTable } from "./shapes.js";
+import {
+  cloth,
+  cuff,
+  fold,
+  magic,
+  moved,
+  rear,
+  ridge,
+  sliver,
+  type MaterialTable,
+} from "./shapes.js";
 
 /** Where a figure's hands hold what it carries: a caster's wand and focus, a dual wielder's pair. */
 export interface HeldHands {
@@ -234,6 +245,83 @@ export function daggerComponent(
     depth: 1,
     layer: "weapon",
     transform: { directional: DAGGER_TURN },
+  };
+}
+
+/** An upright spear (#5191): its hand's distance from the axis, its tip's height, its butt cap's metal. */
+export interface SpearCut {
+  /** How far out from the axis the right hand hangs: the spear at `-handX`. */
+  readonly handX: number;
+  /** The spear's tip, stand pose. */
+  readonly tip: number;
+  /** The butt cap below the hand: the Paragon's gold, the Guard's steel. */
+  readonly butt: MaterialRef;
+}
+
+/**
+ * The spear, upright in the right hand (screen left in the front view):
+ * a dark shaft from a butt cap below the hand to a gold collar, a
+ * leather grip through the hand, and a leaf-shaped head in the
+ * wearer's `steel` to its tip at `tip`. Authored about the hand at
+ * (`cx`, 0.92), the weapon grip.
+ */
+function spear(
+  { shape }: MaterialTable,
+  cx: number,
+  { tip, butt: cap }: SpearCut,
+): GeometryShape[] {
+  const hand = 0.92;
+  const butt = 0.3;
+  const collar = tip - 0.4;
+  const shaft = path()
+    .move(cx - 0.03, butt)
+    .line(cx + 0.03, butt)
+    .line(cx + 0.03, collar)
+    .line(cx - 0.03, collar)
+    .close()
+    .done();
+  const blade = path()
+    .move(cx - 0.02, collar - 0.02)
+    .cubic(cx - 0.1, collar + 0.1, cx - 0.08, tip - 0.14, cx, tip)
+    .cubic(cx + 0.08, tip - 0.14, cx + 0.1, collar + 0.1, cx + 0.02, collar - 0.02)
+    .close()
+    .done();
+  const gold = { material: "gold", tone: "accent" } as const;
+  return [
+    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0, "cylinder"),
+    shape(
+      "grip",
+      cuff(cx, hand + 0.12, hand - 0.14, 0.036),
+      { material: "leather", tone: "leather" },
+      1,
+      "cylinder",
+    ),
+    shape("butt", cuff(cx, butt + 0.06, butt - 0.02, 0.036), cap, 2, "cylinder"),
+    shape("blade", blade, { material: "metal", tone: "steel" }, 3, "cylinder"),
+    shape("blade-ridge", sliver(cx, collar + 0.06, cx, tip - 0.1, 0.02, 0), ridge(0.3), 4, "flat"),
+    shape("collar", cuff(cx, collar + 0.04, collar - 0.06, 0.05), gold, 5, "cylinder"),
+  ];
+}
+
+/**
+ * The upright spear in the main hand, first the Paragon's (#5178) and
+ * carried by the Guard too (#5191): from the side it is in the near
+ * hand, forward of the hip and lower.
+ */
+export function spearComponent(
+  table: MaterialTable,
+  { turning }: Rig,
+  cut: SpearCut,
+): CharacterComponent {
+  return {
+    id: "spear",
+    slot: "main-weapon",
+    weapon: "spear",
+    geometry: turning(spear(table, -cut.handX, cut), moved(spear(table, 0.16, cut), 0, -NEAR_ARM)),
+    material: table.material({ material: "wood", tone: "wood" }),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
   };
 }
 

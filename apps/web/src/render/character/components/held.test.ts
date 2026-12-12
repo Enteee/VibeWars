@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { PathCommand } from "../../vector/path.js";
 import type { CharacterDefinition, GeometryShape } from "../definition.js";
 import { ELEMENTALIST } from "../definitions/elementalist.js";
+import { GUARD } from "../definitions/guard.js";
 import { MESMER } from "../definitions/mesmer.js";
 import { MONK } from "../definitions/monk.js";
 import { NECROMANCER } from "../definitions/necromancer.js";
@@ -62,6 +63,28 @@ describe("the heater shield (#5035, #5178)", () => {
       return rest;
     };
     expect(shield(PARAGON)).toEqual(shield(WARRIOR));
+  });
+});
+
+describe("the upright spear (#5178, #5191)", () => {
+  const spear = (definition: CharacterDefinition) =>
+    definition.components.find((c) => c.id === "spear");
+
+  it("draws the Paragon's and the Guard's spear from the one library drawing, the Guard's taller and steel-capped", () => {
+    const ids = (definition: CharacterDefinition) =>
+      spear(definition)?.geometry.h000?.map((s) => s.id);
+    expect(ids(GUARD)).toEqual(ids(PARAGON));
+    const butt = (definition: CharacterDefinition) =>
+      spear(definition)?.geometry.h000?.find((s) => s.id === "butt")?.material;
+    expect(butt(PARAGON)).toBe("gold-accent");
+    expect(butt(GUARD)).toBe("metal-steel");
+    const tip = (definition: CharacterDefinition) =>
+      Math.max(
+        ...(spear(definition)?.geometry.h000 ?? []).flatMap((s) =>
+          s.path.flatMap((c) => ("y" in c ? [c.y] : [])),
+        ),
+      );
+    expect(tip(GUARD)).toBeGreaterThan(tip(PARAGON));
   });
 });
 
