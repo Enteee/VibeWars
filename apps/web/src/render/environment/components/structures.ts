@@ -457,6 +457,8 @@ function* deck(
   }
   if (platform.look === "arch") {
     archMouths(built.side, platform, material);
+  } else if (platform.look === "gatehouse-roof") {
+    gatehouseMouths(built.side, platform, material);
   }
   const top = lifted(platform.footprint, platform.lift);
   if (bridge) {
@@ -554,6 +556,50 @@ function archMouths(out: Placed[], platform: DeckPlatform, material: Material): 
     });
     put(out, fill(polygonPath([at(from, 0), at(to, 0), ...round]), SHARED.ink, 0.9));
     put(out, stroke(polylinePath(round), rim, 2.4, 0.9));
+  }
+}
+
+/** A gatehouse's passage, as shares of its south face, as legacy's (#3078). */
+const PASSAGE_WIDTH = 0.5;
+const PASSAGE_HEIGHT = 0.7;
+/** How far apart its iron grid's bars are, in world units. */
+const GRID_EVERY = 8;
+
+/**
+ * The way through a gatehouse (#5146): a square dark passage in the
+ * middle of each south face, from its foot, an iron grid across it, as
+ * legacy's is. Without it the road runs into a blank wall, and the gate
+ * shut under the roof has no face to show in.
+ */
+function gatehouseMouths(out: Placed[], platform: DeckPlatform, material: Material): void {
+  const iron = lighter(material.highlight, 0.1);
+  for (const edge of platform.edges) {
+    const [topFrom, footTo, footFrom] = [edge.face[0], edge.face[2], edge.face[3]];
+    if (
+      edge.normal.y <= 0 ||
+      topFrom === undefined ||
+      footTo === undefined ||
+      footFrom === undefined
+    ) {
+      continue;
+    }
+    const high = (footFrom.y - topFrom.y) * PASSAGE_HEIGHT;
+    const at = (t: number, rise: number): Point => ({
+      x: footFrom.x + (footTo.x - footFrom.x) * t,
+      y: footFrom.y + (footTo.y - footFrom.y) * t - rise,
+    });
+    const [from, to] = [(1 - PASSAGE_WIDTH) / 2, (1 + PASSAGE_WIDTH) / 2];
+    put(
+      out,
+      fill(polygonPath([at(from, 0), at(to, 0), at(to, high), at(from, high)]), SHARED.ink, 0.9),
+    );
+    const span = Math.hypot(footTo.x - footFrom.x, footTo.y - footFrom.y) * PASSAGE_WIDTH;
+    const bars = Math.max(2, Math.round(span / GRID_EVERY));
+    for (let k = 1; k < bars; k += 1) {
+      const t = from + ((to - from) * k) / bars;
+      put(out, stroke(polylinePath([at(t, 0), at(t, high)]), iron, 1.5, 0.9));
+    }
+    put(out, stroke(polylinePath([at(from, high), at(to, high)]), iron, 2.4, 0.9));
   }
 }
 

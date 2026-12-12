@@ -527,6 +527,15 @@ where Mosslit Cairns baked at 1.75. Legacy disagreed with itself standing
 still, so env2's 1.76 passed by the lowest-window rule, whose limit was
 2.42; walking, it ran under both legacy runs.
 
+arena-crossroads on CI (#5146, run 48891716346): still 1.14 (legacy 1.50 /
+1.50), follow 1.40 (legacy 5.09 / 5.05), peak 5.86 screens on the follow
+walk at bake scale 1.75 (54 tiles, 32 in view for 4.27 screens), compose
+391 ms, first paint 4.6 s and first view 4.7 s, load frame 35.2 / 53.6
+ms, texture 20.6 MB at peak against legacy's 5.7. The first wilds town
+and first full roofline; its cobbled streets put the load frame over 50
+ms until the high street was paved in flagstones and only the north lane
+kept its cobbles. It ran under both legacy runs on both cameras.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /

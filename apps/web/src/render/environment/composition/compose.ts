@@ -202,7 +202,6 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     if (floor.source !== "paving") {
       continue;
     }
-    // A step at a time: Sandstone Steps' cobbled street is thousands of setts (#5140).
     yield* placing(
       onFloor(floorOf(floor.layer)),
       paving,

@@ -294,8 +294,12 @@ interface Slab {
   readonly points: readonly Point[];
 }
 
-/** Slabs in running bond over `box`: rows 26 to 42 deep, slabs 34 to 60 wide, one in six a double. */
-function slabsOver(box: Box, random: Random, scale: number): readonly Slab[] {
+/**
+ * Slabs in running bond over `box`: rows 26 to 42 deep, slabs 34 to 60
+ * wide, one in six a double. A row a step: a town's streets are rows of
+ * hundreds (#5146).
+ */
+function* slabsOver(box: Box, random: Random, scale: number): Generator<void, readonly Slab[]> {
   const slabs: Slab[] = [];
   let [y, row] = [box.top - 6, 0];
   while (y < box.bottom) {
@@ -308,12 +312,13 @@ function slabsOver(box: Box, random: Random, scale: number): readonly Slab[] {
     }
     y += h;
     row += 1;
+    yield;
   }
   return slabs;
 }
 
-/** How many slabs a slab floor draws between two yields. */
-const SLABS_A_STEP = 64;
+/** The slabs a step of `slabFloor` lays. */
+const SLABS_PER_STEP = 40;
 
 /**
  * A slab floor inside `outline` (research.md element 1): slabs in four
@@ -321,9 +326,9 @@ const SLABS_A_STEP = 64;
  * away from it so it reads as a plate; cracks, chipped corners, specks,
  * moss in the shaded seams, and, when `missing`, one slab gone to the
  * bed, each as often and as large as its material says. A slab the
- * outline cuts is clipped to it; the rest are not. Yields every
- * `SLABS_A_STEP` slabs: a street of small setts is thousands of them,
- * a stalled frame drawn in one go (#5140).
+ * outline cuts is clipped to it; the rest are not. `SLABS_PER_STEP`
+ * slabs a step: a town's streets are thousands of slabs, so a map's
+ * load spreads them over frames (#4932).
  */
 export function* slabFloor(
   out: Placed[],
@@ -336,15 +341,13 @@ export function* slabFloor(
   const { edge, wear, lighting, roughness, detailScale: scale } = material;
   const outlinePath = polygonPath(outline);
   put(out, fill(outlinePath, material.seam));
-  const slabs = slabsOver(boxOfPoints(outline), random, material.detailScale);
+  const slabs = yield* slabsOver(boxOfPoints(outline), random, material.detailScale);
   const gone = missing ? Math.floor(slabs.length * 0.55) : -1;
   const warm = mixTone(material.base, SHARED.earthLit, 0.35);
   // Its sheen catches only the slab edges facing the light.
   const [litTop, litLeft] = [facing(light, 0, -1) > 0, facing(light, -1, 0) > 0];
+  let laid = 0;
   for (const [index, slab] of slabs.entries()) {
-    if (index > 0 && index % SLABS_A_STEP === 0) {
-      yield;
-    }
     const corners = [
       { x: slab.x, y: slab.y },
       { x: slab.x + slab.w, y: slab.y },
@@ -355,6 +358,10 @@ export function* slabFloor(
     const centre = { x: slab.x + slab.w / 2, y: slab.y + slab.h / 2 };
     if (inside === 0 && !insidePolygon(centre, outline)) {
       continue;
+    }
+    laid += 1;
+    if (laid % SLABS_PER_STEP === 0) {
+      yield;
     }
     const drawn: Placed[] = [];
     const path = polygonPath(slab.points);

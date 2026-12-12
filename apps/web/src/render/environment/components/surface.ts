@@ -47,11 +47,11 @@ export function surface(
   light: EnvLight,
 ): void {
   for (const _ of surfacing(out, outline, material, random, missing, light)) {
-    // Each step of a slab floor, all in one go.
+    // Each step of it, all in one go.
   }
 }
 
-/** `surface`, a step at a time: a slab floor yields between its slabs (#5140). */
+/** `surface`, a step at a time: a slab floor lays its slabs in steps (#4932). */
 export function* surfacing(
   out: Placed[],
   outline: readonly Point[],
