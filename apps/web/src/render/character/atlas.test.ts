@@ -38,6 +38,7 @@ import {
 import type { CharacterDefinition } from "./definition.js";
 import { RIG_VIEWS, rigHeading } from "./components/rig.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { ELEMENTALIST } from "./definitions/elementalist.js";
 import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
@@ -699,4 +700,63 @@ describe("characterCapeFrame (#5088)", () => {
       }
     },
   );
+});
+
+describe("the Elementalist (#5156)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its floating eye still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(ELEMENTALIST)).toEqual(expect.arrayContaining(["wand", "focus", "eye", "skirt"]));
+    const baked = ids(unarmedCharacter(ELEMENTALIST));
+    expect(baked).not.toContain("wand");
+    expect(baked).not.toContain("focus");
+    expect(baked).toEqual(expect.arrayContaining(["eye", "skirt"]));
+  });
+
+  it("holds its wand, focus, eye and robe panels inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = ELEMENTALIST.bounds;
+    for (const { id: pose } of ELEMENTALIST.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(ELEMENTALIST, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const ids = body.map((g) => g.id);
+        expect(ids, where).toEqual(expect.arrayContaining(["wand", "focus", "eye", "skirt"]));
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("floats its eye clear of the head, a pixel or more above it, at every standing heading", () => {
+    for (const { id: pose } of ELEMENTALIST.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(ELEMENTALIST, bucket, pose, "hang");
+        const eye = groupsBounds(body.filter((g) => g.id === "eye"));
+        const head = groupsBounds(body.filter((g) => g.id === "head"));
+        // Up is +y: the eye's lowest point clears the hair's highest.
+        expect((eye.minY - head.maxY) * PX, `${pose} ${String(bucket)}`).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  it("lays its eye just off the head when lying, not where the head stood", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(ELEMENTALIST, bucket, "lying", "hang");
+      const eye = groupsBounds(body.filter((g) => g.id === "eye"));
+      const head = groupsBounds(body.filter((g) => g.id === "head"));
+      const where = String(bucket);
+      // Clear of the head, by no more than the head is wide.
+      const apart = Math.max(
+        head.minX - eye.maxX,
+        eye.minX - head.maxX,
+        head.minY - eye.maxY,
+        eye.minY - head.maxY,
+      );
+      expect(apart * PX, where).toBeGreaterThan(0);
+      expect(apart, where).toBeLessThanOrEqual(head.maxX - head.minX);
+    }
+  });
 });

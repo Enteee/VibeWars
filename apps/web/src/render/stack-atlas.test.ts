@@ -31,6 +31,7 @@ import {
 } from "./character/bake-pool.js";
 import { unarmedCharacter } from "./character/atlas.js";
 import { DERVISH } from "./character/definitions/dervish.js";
+import { ELEMENTALIST } from "./character/definitions/elementalist.js";
 import { MESMER } from "./character/definitions/mesmer.js";
 import { MONK } from "./character/definitions/monk.js";
 import { NECROMANCER } from "./character/definitions/necromancer.js";
@@ -1254,6 +1255,29 @@ describe("StackAtlas through a character definition (#4918)", () => {
 
   it("keeps no stacker outfit for the Mesmer: its definition draws it (#5088)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("mesmer");
+  });
+
+  it("bakes the Elementalist's every frame and its worn cape's row, its wand and focus's channel with them (#5156)", async () => {
+    const elementalist: BodyStackLook = { ...CAPED, primary: "elementalist", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([elementalist]);
+    const key = stackLookKey(elementalist);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(elementalist, bucket, "stand")).toMatchObject(ELEMENTALIST.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Elementalist: its definition draws it (#5156)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("elementalist");
   });
 
   it("frames no swing for a look whose weapon is drawn apart (#4920)", async () => {
