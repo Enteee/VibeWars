@@ -1,8 +1,9 @@
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { boxesMeet, grownBox, type Box } from "../../vector/path.js";
+import { boxesMeet, boxOfPoints, grownBox, type Box } from "../../vector/path.js";
 import { restingBox } from "../components/component.js";
 import { pebbleDetail } from "../components/details.js";
 import { coverBlade, coverClump, coverPatch } from "../components/nature.js";
@@ -134,5 +135,42 @@ describe("scatter", () => {
         expect(water.some((anchor) => boxesMeet(grownBox(anchor.box, reach), box))).toBe(false);
       }
     }
+  });
+
+  it("scatters nothing on Sandstone Steps' stairs, ladder, ramp or pit mouths (#5140)", () => {
+    const map = validateMapData(structuredClone(sandstoneSteps));
+    const scene = interpretMap(map);
+    const scatter = scattering(siteOf(scene, []), () => 1, 1);
+    const kept = [
+      ...map.transitions.map(({ area }) => {
+        if (area.kind !== "rect") throw new Error("a rect transition");
+        return {
+          left: area.x,
+          top: area.y,
+          right: area.x + area.width,
+          bottom: area.y + area.height,
+        };
+      }),
+      ...scene.openings.map(({ outline }) => boxOfPoints(outline)),
+    ];
+    const centre = ({ left, top, right, bottom }: Box) => ({
+      x: (left + right) / 2,
+      y: (top + bottom) / 2,
+    });
+    let dealtAny = false;
+    for (let cy = 0; cy * 160 < map.height; cy += 1) {
+      for (let cx = 0; cx * 160 < map.width; cx += 1) {
+        for (const box of boxesOf(scatterCell(scatter, cx, cy))) {
+          dealtAny = true;
+          const { x, y } = centre(box);
+          for (const keep of kept) {
+            expect(x >= keep.left && x <= keep.right && y >= keep.top && y <= keep.bottom).toBe(
+              false,
+            );
+          }
+        }
+      }
+    }
+    expect(dealtAny).toBe(true);
   });
 });

@@ -509,6 +509,14 @@ with itself on both cameras that run, so env2 passed by the lowest-window
 rule (limits 1.55 still, 1.80 follow), under both legacy runs standing
 still and 0.04 over the lower one walking.
 
+sandstone-steps on CI (#5140, run 48875149829): still 1.32 (legacy 1.22 /
+1.48), follow 1.52 (legacy 1.98 / 1.69), peak 6.72 screens on the follow
+walk at bake scale 1.75 (63 tiles, 49 in view for 5.22 screens), compose
+257 ms, first view 4.3 s, load frame 41.9 / 64.0 ms, texture 23.6 MB at
+peak against legacy's 2.3. The second desert map. Its first run failed on
+a 216 ms load frame: compose laid the whole cobbled street, thousands of
+small setts, in one step. A slab floor now yields every 64 slabs.
+
 hollow-deep on CI (#5136, run 48854266516): still 1.76 (legacy 2.11 /
 2.73), follow 1.81 (legacy 6.74 / 6.60), peak 4.96 screens on the follow
 walk at bake scale 1.25 (60 tiles, 44 in view for 3.23 screens), compose
