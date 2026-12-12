@@ -1061,12 +1061,12 @@ describe("a ground left mid-bake (#5040)", () => {
 
   it("keeps the last of two overlapping loads' ground, whichever floor comes in first", async () => {
     for (const order of [
-      ["guild-hall-isle", "threefold-keep"],
-      ["threefold-keep", "guild-hall-isle"],
+      ["wardens-gallery", "threefold-keep"],
+      ["threefold-keep", "wardens-gallery"],
     ]) {
       const bake = deferredFloors();
       const scene = new ArenaScene() as unknown as Loading;
-      const first = scene.loadGround({ mapId: "guild-hall-isle", zones: [] });
+      const first = scene.loadGround({ mapId: "wardens-gallery", zones: [] });
       const second = scene.loadGround({ mapId: "threefold-keep", zones: [] });
       order.forEach(bake);
       await Promise.all([first, second]);
