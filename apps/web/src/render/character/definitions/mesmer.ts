@@ -36,7 +36,7 @@ import {
   type CapeCut,
   type SplitCut,
 } from "../components/garments.js";
-import { focusComponent, wandComponent, type CasterHands } from "../components/held.js";
+import { focusComponent, wandComponent, type HeldHands } from "../components/held.js";
 import {
   across,
   rig,
@@ -603,7 +603,7 @@ const HAND_X = 0.62;
 const HAND_Z = 1.0;
 
 /** The gloves hold the library's wand and focus at the drawn hand's height. */
-const HANDS: CasterHands = { handX: HAND_X, gripZ: 0.88 };
+const HANDS: HeldHands = { handX: HAND_X, gripZ: 0.88 };
 
 /**
  * The body's anchors, `x` towards the figure's left. The wand hand is

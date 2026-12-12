@@ -1,7 +1,8 @@
 /**
  * Held items more than one figure carries (#5083, #4922's component
  * library): the caster's wand and focus, first drawn for the Monk
- * (#5066) and carried by the Necromancer too. Each takes the wearer's
+ * (#5066) and carried by the Necromancer too, and the Assassin's pair
+ * of daggers, the one drawing in both hands (#5171). Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
  * wearer tints it through its tones, never by copying it.
@@ -12,10 +13,10 @@ import type { CharacterComponent, GeometryShape } from "../definition.js";
 import { discPath } from "../geometry.js";
 import type { Transform } from "../transform.js";
 import type { Rig, RigViewId } from "./rig.js";
-import { cuff, magic, moved, type MaterialTable } from "./shapes.js";
+import { cuff, magic, moved, rear, type MaterialTable } from "./shapes.js";
 
-/** Where a caster's hands hold the wand and the focus. */
-export interface CasterHands {
+/** Where a figure's hands hold what it carries: a caster's wand and focus, a dual wielder's pair. */
+export interface HeldHands {
   /** How far out from the axis each hand hangs: the wand's in the right, at `-handX`. */
   readonly handX: number;
   /** The drawn hand's height: the wand's and the focus's grip. */
@@ -71,7 +72,7 @@ function wand({ shape }: MaterialTable, cx: number, gripZ: number): GeometryShap
 export function wandComponent(
   table: MaterialTable,
   { turning }: Rig,
-  { handX, gripZ }: CasterHands,
+  { handX, gripZ }: HeldHands,
 ): CharacterComponent {
   return {
     id: "wand",
@@ -126,7 +127,7 @@ const FOCUS_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directiona
 export function focusComponent(
   table: MaterialTable,
   { nearest }: Rig,
-  { handX, gripZ }: CasterHands,
+  { handX, gripZ }: HeldHands,
 ): CharacterComponent {
   return {
     id: "focus",
@@ -142,5 +143,94 @@ export function focusComponent(
     depth: 1,
     layer: "weapon",
     transform: { directional: FOCUS_TURN },
+  };
+}
+
+/**
+ * A dagger, held reversed in the right hand (screen left in the front
+ * view): a small steel pommel above the fist, a wrapped leather grip
+ * through it, a short guard and a narrow blade running point-down along
+ * the forearm. Authored about the hand at (`cx`, `gripZ`).
+ */
+function dagger({ shape }: MaterialTable, cx: number, gripZ: number): GeometryShape[] {
+  const guard = gripZ - 0.1;
+  const point = gripZ - 0.6;
+  const blade = path()
+    .move(cx - 0.04, guard)
+    .line(cx + 0.04, guard)
+    .line(cx + 0.03, point + 0.14)
+    .line(cx, point)
+    .line(cx - 0.03, point + 0.14)
+    .close()
+    .done();
+  const grip = path()
+    .move(cx - 0.03, gripZ + 0.1)
+    .line(cx + 0.03, gripZ + 0.1)
+    .line(cx + 0.03, guard)
+    .line(cx - 0.03, guard)
+    .close()
+    .done();
+  return [
+    shape("blade", blade, { material: "metal", tone: "steel" }, 0, "cylinder"),
+    shape("grip", grip, { material: "cloth", tone: "leather" }, 1, "cylinder"),
+    shape(
+      "guard",
+      cuff(cx, guard + 0.02, guard - 0.02, 0.07),
+      { material: "metal", tone: "accent" },
+      2,
+      "cylinder",
+    ),
+    shape(
+      "pommel",
+      discPath(cx, gripZ + 0.12, 0.04),
+      { material: "metal", tone: "steel" },
+      3,
+      "dome",
+    ),
+  ];
+}
+
+/** The off hand's dagger, from the side, is in the far hand: behind the body. */
+const DAGGER_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
+  Object.fromEntries(SIDE_VIEWS.map((view) => [view, { layer: "rear-equipment" as const }]));
+/**
+ * One of a pair of daggers (#5171), the weapon both hands hold: the main
+ * hand's in the `main-weapon` slot, the off hand's in the `off-hand` slot
+ * as its pair. The off hand's is the same drawing mirrored across the
+ * body, never a second shape. From the side the main hand's is in the
+ * near hand, forward of the hip, and the off hand's in the far one,
+ * behind the body and under its arm, as the focus is. The wearer's tones
+ * name `steel`, `leather` and `accent`.
+ */
+export function daggerComponent(
+  table: MaterialTable,
+  { nearest }: Rig,
+  { handX, gripZ }: HeldHands,
+  hand: "main" | "off",
+): CharacterComponent {
+  const front = dagger(table, -handX, gripZ);
+  const material = table.material({ material: "metal", tone: "steel" });
+  if (hand === "main") {
+    return {
+      id: "dagger",
+      slot: "main-weapon",
+      weapon: "daggers",
+      geometry: nearest(front, moved(dagger(table, 0.16, gripZ), 0, -NEAR_ARM), rear(front)),
+      material,
+      anchor: "weapon-grip",
+      depth: 0,
+      layer: "weapon",
+    };
+  }
+  return {
+    id: "dagger-off",
+    slot: "off-hand",
+    weapon: "daggers",
+    geometry: nearest(rear(front), moved(dagger(table, -0.16, gripZ), 0, NEAR_ARM), front),
+    material,
+    anchor: "offhand-grip",
+    depth: 1,
+    layer: "weapon",
+    transform: { directional: DAGGER_TURN },
   };
 }
