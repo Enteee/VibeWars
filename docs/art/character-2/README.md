@@ -251,7 +251,7 @@ baseline:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs paragon,paragon/warrior+cape,paragon+sword docs/art/character-2/paragon
-company heavy node scripts/assets/character-sheet.mjs paragon+bow docs/art/character-2/paragon
+company heavy node scripts/assets/character-sheet.mjs paragon+recurve-bow docs/art/character-2/paragon
 magick docs/art/character-2/{baseline/paragon,paragon/paragon}/four.png -gravity west -append docs/art/character-2/paragon/before-after.png
 magick docs/art/character-2/{warrior/warrior,ranger/ranger,monk/monk,necromancer/necromancer,mesmer/mesmer}/four.png -background none -gravity South +append -resize 1000x out/row1.png
 magick docs/art/character-2/{elementalist/elementalist,assassin/assassin,ritualist/ritualist,dervish/dervish,paragon/paragon}/four.png -background none -gravity South +append -resize 1000x out/row2.png
