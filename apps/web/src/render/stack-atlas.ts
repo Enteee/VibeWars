@@ -191,9 +191,11 @@ export interface AtlasSurface<Context extends BakeContext = BakeContext> {
 
 /**
  * What the figure atlas draws with: a figure's vector paths, and the
- * frames a bake worker drew (#5071), copied from its image.
+ * frames a bake worker drew (#5071), copied from its image. Its canvas
+ * is what a page grown anew copies across (#5088).
  */
-export type AtlasContext = VectorContext & Pick<CanvasRenderingContext2D, "drawImage">;
+export type AtlasContext = VectorContext &
+  Pick<CanvasRenderingContext2D, "drawImage"> & { readonly canvas: CanvasImageSource };
 
 /** A surface `width` × `height` pixels, empty. */
 export type SurfaceFactory<Context extends BakeContext = BakeContext> = (
@@ -1125,10 +1127,11 @@ export class StackAtlas {
 
   /**
    * The roster's looks, baked at once: what match start calls. The looks
-   * a character definition draws are drawn by the bake workers (#5071)
-   * meanwhile; then every look's rows go on together, in order, onto one
-   * surface in one upload. Resolves once they are on, and rejects when a
-   * worker fails a look, after putting the others on.
+   * the stacker's slices draw go on now, in one upload; the looks a
+   * character definition draws, drawn by the bake workers (#5071), go on
+   * together when they come, their frames only copied (#5088). Resolves
+   * once they are on, and rejects when a worker fails a look, after
+   * putting the others on.
    */
   public bake(looks: Iterable<StackLook>): Promise<void> {
     const wanted = [...looks];
@@ -1139,10 +1142,16 @@ export class StackAtlas {
       this.put(wanted, new Map());
       return Promise.resolve();
     }
+    // The slices' looks go on now. Held for the workers, they drew all
+    // at once with them, late, a second's frame mid-play (#5088).
+    this.put(
+      wanted.filter((look) => !this.painted(look)),
+      new Map(),
+    );
     const generation = this.generation;
     return this.paintAll(painted).then(({ bakes, errors }) => {
       if (generation === this.generation) {
-        this.put(wanted, bakes);
+        this.put(painted, bakes);
       }
       if (errors.length > 0) {
         throw errors[0];
@@ -1568,11 +1577,15 @@ export class StackAtlas {
    * Make room for every row, the ones mid-steps too, without drawing
    * those: a page gets a new surface when its rows no longer fit it, a
    * heavy body's wider row too (#4176), or `fresh`. A page grows by
-   * doubling, never past `ATLAS_MAX_SIDE` (#5142). Returns the pages made
-   * anew, which lack every row; the others lack only the rows from
-   * `filled` on.
+   * doubling, never past `ATLAS_MAX_SIDE` (#5142), and copies what it
+   * held across (#5088). Returns the pages made anew, which lack every
+   * row, and the pages grown, which upload whole; the others lack only
+   * the rows from `filled` on.
    */
-  private room(fresh: boolean): ReadonlySet<number> {
+  private room(fresh: boolean): {
+    readonly made: ReadonlySet<number>;
+    readonly grown: ReadonlySet<number>;
+  } {
     const shelves = creatureShelves();
     const extents = Array.from({ length: this.page + 1 }, (_, page) =>
       page === 0 ? { height: shelves.height, across: shelves.width } : { height: 0, across: 0 },
@@ -1587,17 +1600,33 @@ export class StackAtlas {
       }
     }
     const made = new Set<number>();
+    const grown = new Set<number>();
     extents.forEach(({ height, across }, index) => {
       const page = this.pages[index];
       if (page !== undefined && !fresh && height <= page.capacity && across <= page.width) {
         return;
       }
-      page?.surface.destroy();
       const capacity = Math.min(ATLAS_MAX_SIDE, Math.max(height, (page?.capacity ?? 0) * 2));
-      this.pages[index] = { surface: this.create(across, capacity), capacity, width: across };
-      made.add(index);
+      const width = Math.max(across, page?.width ?? 0);
+      const surface = this.create(width, capacity);
+      this.pages[index] = { surface, capacity, width };
+      if (page === undefined || fresh) {
+        page?.surface.destroy();
+        made.add(index);
+        return;
+      }
+      // Drawn again, every row on it held a page's growth up by a second
+      // (#5088): its pixels are copied, and only its frames named again.
+      surface.context.drawImage(page.surface.context.canvas, 0, 0);
+      page.surface.destroy();
+      for (const row of this.rows) {
+        if (this.places.get(row.key)?.page === index && this.baked.has(row.key)) {
+          this.addFrames(row);
+        }
+      }
+      grown.add(index);
     });
-    return made;
+    return { made, grown };
   }
 
   /**
@@ -1606,7 +1635,11 @@ export class StackAtlas {
    * every row on it still being drawn.
    */
   private lay(): void {
-    for (const index of this.room(false)) {
+    const { made, grown } = this.room(false);
+    for (const index of grown) {
+      this.pages[index]?.surface.refresh();
+    }
+    for (const index of made) {
       const surface = this.pages[index]?.surface;
       if (surface === undefined) {
         continue;
@@ -1637,7 +1670,7 @@ export class StackAtlas {
    * uploads nothing (#5142).
    */
   private build(fresh = false): void {
-    const made = this.room(fresh);
+    const { made, grown } = this.room(fresh);
     const drawn = new Map<number, Drawn[]>();
     this.rows.forEach((row, i) => {
       const page = this.places.get(row.key)?.page;
@@ -1670,7 +1703,7 @@ export class StackAtlas {
     });
     this.filled = this.rows.length;
     this.pages.forEach(({ surface }, page) => {
-      if (made.has(page)) {
+      if (made.has(page) || grown.has(page)) {
         surface.refresh();
         return;
       }

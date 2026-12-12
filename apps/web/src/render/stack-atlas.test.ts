@@ -146,6 +146,7 @@ class FakeSurface implements AtlasSurface {
       drawImage: () => {
         this.blits += 1;
       },
+      canvas: fakeBitmap(width, height),
     };
   }
 
@@ -570,20 +571,23 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(queued).toHaveLength(1);
     expect(made.bakedFigures).toBe(LOOK);
     queued[0]?.();
-    // A second row does not fit the first canvas: both bake onto a new one.
-    expect(made.bakedFigures).toBe(3 * LOOK);
+    // A second row does not fit the first canvas: the new one copies it (#5088), drawing only the late look.
+    expect(made.bakedFigures).toBe(2 * LOOK);
     queued[0]?.();
-    expect(made.bakedFigures).toBe(3 * LOOK);
+    expect(made.bakedFigures).toBe(2 * LOOK);
     expect(made.frame(FOE, 4, "stand")?.name).toBe(stackFrameName(stackLookKey(FOE), 4, "stand"));
   });
 
-  it("grows onto a new canvas when a look no longer fits, baking every row again", async () => {
+  it("grows onto a new canvas when a look no longer fits, copying the rows it held (#5088)", async () => {
     const { atlas: made, surfaces } = atlas();
     await made.bake([FRIEND]);
     await made.bake([FOE]);
     expect(surfaces).toHaveLength(2);
     expect(surfaces[0]?.destroyed).toBe(true);
     expect(surfaces[1]?.frames.size).toBe(2 * LOOK);
+    // The first canvas is copied across in one blit: only the new look is drawn.
+    expect(surfaces[1]?.blits).toBe(1);
+    expect(made.bakedFigures).toBe(2 * LOOK);
     // A new canvas uploads whole (#4271).
     expect(surfaces[1]?.refreshes).toBe(1);
     expect(surfaces[1]?.rects).toEqual([]);
@@ -1308,19 +1312,22 @@ describe("StackAtlas with its character looks drawn in workers (#5071)", () => {
     const { baker, worker } = inlineBaker();
     const { atlas: made, surfaces } = atlas(0, CHARACTER_DEFINITIONS, baker);
     const baking = made.bake([DERVISH_LOOK, FRIEND]);
+    // The slices' look goes on at once, not held for the worker's (#5088).
+    expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
+    expect(made.frame(DERVISH_LOOK, 0, "stand")).toBeUndefined();
     expect(made.baking).toBe(true);
     await baking;
     expect(made.baking).toBe(false);
-    // Every look goes on together, once the worker's is in: one surface, one upload.
-    expect(surfaces).toHaveLength(1);
-    expect(surfaces[0]?.refreshes).toBe(1);
+    // The worker's look grows the page: the first copied across in one blit, and one upload.
+    expect(surfaces).toHaveLength(2);
+    expect(surfaces[1]?.refreshes).toBe(1);
     expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
     const surface = surfaces.at(-1);
     const workerFrames = [...(surface?.frames.keys() ?? [])].filter((name) =>
       name.startsWith(stackLookKey(DERVISH_LOOK)),
     );
     expect(workerFrames.length).toBeGreaterThan(0);
-    expect(surface?.blits).toBe(workerFrames.length);
+    expect(surface?.blits).toBe(workerFrames.length + 1);
     expect(worker.drawn.reduce((sum, drawn) => sum + drawn.fills, 0)).toBeGreaterThan(0);
     expect(made.frame(DERVISH_LOOK, 4, "stand")?.width).toBe(DERVISH.bounds.width);
     expect(made.attackFrame(DERVISH_LOOK, 4, "attack-a")?.tip).toBeDefined();
