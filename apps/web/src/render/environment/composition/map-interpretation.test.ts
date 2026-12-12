@@ -1,3 +1,4 @@
+import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
 import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type: "json" };
 import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
@@ -299,6 +300,37 @@ describe("interpretMap on Sandstone Steps (#5140)", () => {
       "broken-urn",
       "chain-pile",
       "cobweb",
+      "iron-grating",
+      "rune-circle",
+      "shield-plaque",
+      "skull",
+      "torch-bracket-unlit",
+      "wall-crack",
+    ]);
+  });
+});
+
+describe("interpretMap on Canyon (#5144)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(arenaCanyon)));
+
+  it("draws its rock, rubble, fallen masonry and floor cracks by env2, and its wall cracks, torches, bones and gallery dressing by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual(["fallen-masonry", "floor-crack", "rock", "rubble-heap"]);
+    const byLegacy = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "legacy").map(({ kind }) => kind),
+    );
+    expect([...byLegacy].sort()).toEqual([
+      "ash-drift",
+      "banner-torn",
+      "bone-scatter",
+      "bones",
+      "broken-sword",
+      "broken-urn",
+      "chain-pile",
+      "cobweb",
+      "hanging-chain",
       "iron-grating",
       "rune-circle",
       "shield-plaque",
