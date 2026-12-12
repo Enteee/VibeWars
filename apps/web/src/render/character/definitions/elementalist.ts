@@ -34,7 +34,10 @@ import {
   capeStates,
   sideWornCape,
   wornCape,
+  splitRadius,
+  splitSkirt,
   type CapeCut,
+  type SplitCut,
 } from "../components/garments.js";
 import { focusComponent, wandComponent, type CasterHands } from "../components/held.js";
 import {
@@ -133,10 +136,20 @@ export const ELEMENTALIST_MEASURE = {
 const TABLE = materialTable();
 const { material, shape, materials } = TABLE;
 
+/** The robe's two panels, split up the front to the hip and standing open at the hem. */
+const PANELS: SplitCut = {
+  ...ELEMENTALIST_MEASURE,
+  drop: 0.08,
+  splitZ: 0.92,
+  open: 0.22,
+  inner: 0.24,
+  hemLift: 0.01,
+  edgeLift: 0.03,
+};
+
 /** The robe's radius at height `z`: a cone from the waist to the hem. */
 function skirtRadius(z: number): number {
-  const { hem, hemZ, waist, waistY } = ELEMENTALIST_MEASURE;
-  return hem + ((waist - hem) * (z - hemZ)) / (waistY - hemZ);
+  return splitRadius(PANELS, z);
 }
 
 /** The chest's radius at height `z`: from the waist to the shoulders. */
@@ -204,13 +217,6 @@ function leg(): GeometryShape[] {
 
 // -------------------------------------------------------------------- robe
 
-/** How far the panels' outer corners hang below the hem's line, flaring. */
-const PANEL_DROP = 0.08;
-/** Where the split between the panels closes, at the hip. */
-const SPLIT_Z = 0.92;
-/** The split's half-width at the hem: how far the panels stand open at rest. */
-const SPLIT_OPEN = 0.22;
-
 /**
  * The robe's skirt: a cone from the waist to the shin, split up the
  * front to the hip into two panels that stand open at the hem, so the
@@ -220,55 +226,23 @@ const SPLIT_OPEN = 0.22;
  * the legs and flare in the cast.
  */
 function skirt(): GeometryShape[] {
-  const { hem, hemZ, waist, waistY } = ELEMENTALIST_MEASURE;
+  const { hem, hemZ, waistY } = ELEMENTALIST_MEASURE;
   const top = waistY - 0.02;
-  const corner = hemZ - PANEL_DROP;
-  // The split's two edges, each from the hem's inner point up to the hip.
-  const edge = (side: number): { op: "line"; x: number; y: number }[] =>
-    [0, 0.25, 0.5, 0.75, 1].map((t) => {
-      const x = side * (SPLIT_OPEN - SPLIT_OPEN * t);
-      const z = hemZ + 0.03 + (SPLIT_Z - hemZ - 0.03) * t;
-      const at = onFront(x, z, skirtRadius(z));
-      return { op: "line" as const, x: at.x, y: at.y };
-    });
-  const leftCorner = onFront(hem - 0.02, corner, hem);
-  const leftInner = onFront(SPLIT_OPEN + 0.02, hemZ + 0.01, hem);
-  const rightInner = onFront(-SPLIT_OPEN - 0.02, hemZ + 0.01, hem);
-  const rightCorner = onFront(-hem + 0.02, corner, hem);
-  // Up the figure's right side, over the back of the waist, down the left
-  // side, then the hem back across the front: out to the left corner, in
-  // to the split, up it and down again, out to the right corner.
-  const body = join(
-    path().move(-waist, top).done(),
-    ringArc(0, top, waist, Math.PI, Math.PI * 2),
-    path()
-      .line(hem, hemZ + 0.01)
-      .line(leftCorner.x, leftCorner.y)
-      .line(leftInner.x, leftInner.y)
-      .done(),
-    edge(1),
-    edge(-1).reverse(),
-    path()
-      .line(rightInner.x, rightInner.y)
-      .line(rightCorner.x, rightCorner.y)
-      .line(-hem, hemZ + 0.01)
-      .done(),
-    CLOSE,
-  );
+  const body = splitSkirt(PANELS);
   const low = hemZ + 0.08;
   return [
     shape("skirt", body, cloth("cloth"), 0, "cylinder"),
     // The lining turned out along the split, gold-cream.
     shape(
       "lining-l",
-      skirtSliver(0.04, SPLIT_Z - 0.04, SPLIT_OPEN - 0.02, low, 0.06, 0.03),
+      skirtSliver(0.04, PANELS.splitZ - 0.04, PANELS.open - 0.02, low, 0.06, 0.03),
       cloth("lining"),
       1,
       "flat",
     ),
     shape(
       "lining-r",
-      skirtSliver(-0.04, SPLIT_Z - 0.04, -SPLIT_OPEN + 0.02, low, 0.06, -0.03),
+      skirtSliver(-0.04, PANELS.splitZ - 0.04, -PANELS.open + 0.02, low, 0.06, -0.03),
       cloth("lining"),
       1,
       "flat",
@@ -276,14 +250,14 @@ function skirt(): GeometryShape[] {
     // The hem band, in the team's colour, from each corner in to the split.
     shape(
       "hem-l",
-      skirtSliver(hem - 0.08, hemZ + 0.04, SPLIT_OPEN + 0.04, hemZ + 0.05, 0.07, 0.03),
+      skirtSliver(hem - 0.08, hemZ + 0.04, PANELS.open + 0.04, hemZ + 0.05, 0.07, 0.03),
       cloth("team"),
       2,
       "flat",
     ),
     shape(
       "hem-r",
-      skirtSliver(-hem + 0.08, hemZ + 0.04, -SPLIT_OPEN - 0.04, hemZ + 0.05, 0.07, -0.03),
+      skirtSliver(-hem + 0.08, hemZ + 0.04, -PANELS.open - 0.04, hemZ + 0.05, 0.07, -0.03),
       cloth("team"),
       2,
       "flat",

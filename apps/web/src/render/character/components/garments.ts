@@ -342,6 +342,74 @@ export function robeRim({ hem, hemZ, waist, waistY }: RobeCut): PathCommand[] {
     .done();
 }
 
+/** A skirt split up the front to the hip, in body radii (#5088, #5156). */
+export interface SplitCut {
+  readonly waist: number;
+  readonly waistY: number;
+  /** The hem's half-width. */
+  readonly hem: number;
+  /** The height of the hem's line at its sides. */
+  readonly hemZ: number;
+  /** How far the outer corners hang below the hem's line, flaring. */
+  readonly drop: number;
+  /** Where the split closes, at the hip. */
+  readonly splitZ: number;
+  /** The split's half-width at the hem: how far the two panels stand open. */
+  readonly open: number;
+  /** The inner corners' half-width at the hem, just outside the split. */
+  readonly inner: number;
+  /** How far above the hem's line the hem's sides and inner corners sit. */
+  readonly hemLift: number;
+  /** How far above the hem's line the split's edges start. */
+  readonly edgeLift: number;
+}
+
+/** The split skirt's radius at height `z`: a cone from the waist to the hem. */
+export function splitRadius({ hem, hemZ, waist, waistY }: SplitCut, z: number): number {
+  return hem + ((waist - hem) * (z - hemZ)) / (waistY - hemZ);
+}
+
+/**
+ * The split skirt's outline: up the figure's right side, over the back
+ * of the waist, down the left side, then the hem back across the front:
+ * out to the left corner, in to the split, up it and down again, out to
+ * the right corner. The same in every view: the revolve turns it.
+ */
+export function splitSkirt(cut: SplitCut): PathCommand[] {
+  const { waist, waistY, hem, hemZ, drop, splitZ, open, inner, hemLift, edgeLift } = cut;
+  const top = waistY - 0.02;
+  const corner = hemZ - drop;
+  // The split's two edges, each from the hem's inner point up to the hip.
+  const edge = (side: number): { op: "line"; x: number; y: number }[] =>
+    [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const x = side * (open - open * t);
+      const z = hemZ + edgeLift + (splitZ - hemZ - edgeLift) * t;
+      const at = onFront(x, z, splitRadius(cut, z));
+      return { op: "line" as const, x: at.x, y: at.y };
+    });
+  const leftCorner = onFront(hem - 0.02, corner, hem);
+  const leftInner = onFront(inner, hemZ + hemLift, hem);
+  const rightInner = onFront(-inner, hemZ + hemLift, hem);
+  const rightCorner = onFront(-hem + 0.02, corner, hem);
+  return join(
+    path().move(-waist, top).done(),
+    ringArc(0, top, waist, Math.PI, Math.PI * 2),
+    path()
+      .line(hem, hemZ + hemLift)
+      .line(leftCorner.x, leftCorner.y)
+      .line(leftInner.x, leftInner.y)
+      .done(),
+    edge(1),
+    edge(-1).reverse(),
+    path()
+      .line(rightInner.x, rightInner.y)
+      .line(rightCorner.x, rightCorner.y)
+      .line(-hem, hemZ + hemLift)
+      .done(),
+    CLOSE,
+  );
+}
+
 /** A wide-sleeved arm hangs round its own axis, through the hand. */
 const SLEEVE_AXIS = -0.72;
 export const SLEEVE: Revolve = { axisX: SLEEVE_AXIS, top: "closed", bottom: "open", depth: 1 };
