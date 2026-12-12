@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  cutToConvex,
   evenOddStrips,
   pathRings,
   polygonPath,
@@ -45,5 +46,37 @@ describe("a fill's even-odd strips", () => {
     expect(strips.some((strip) => inStrip({ x: 45, y: 42 }, strip))).toBe(false);
     expect(strips.some((strip) => inStrip({ x: 80, y: 40 }, strip))).toBe(true);
     expect(strips.some((strip) => inStrip({ x: 120, y: 40 }, strip))).toBe(false);
+  });
+});
+
+describe("a polygon cut to a convex one (#5160)", () => {
+  const square = (left: number, top: number, side: number): Point[] => [
+    { x: left, y: top },
+    { x: left + side, y: top },
+    { x: left + side, y: top + side },
+    { x: left, y: top + side },
+  ];
+
+  it("is what of it lies inside, whichever way the convex one turns", () => {
+    const overlap = square(5, 5, 10);
+    expect(area(cutToConvex(square(0, 0, 10), overlap))).toBeCloseTo(25);
+    expect(area(cutToConvex(square(0, 0, 10), [...overlap].reverse()))).toBeCloseTo(25);
+  });
+
+  it("is empty where they do not meet", () => {
+    expect(cutToConvex(square(0, 0, 10), square(20, 0, 10))).toEqual([]);
+  });
+
+  it("keeps a concave outline's notch out", () => {
+    // An L: the square (0,0)-(20,20) less its top right quarter.
+    const l = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 20, y: 10 },
+      { x: 20, y: 20 },
+      { x: 0, y: 20 },
+    ];
+    expect(area(cutToConvex(l, square(5, 5, 10)))).toBeCloseTo(75);
   });
 });

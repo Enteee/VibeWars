@@ -382,6 +382,14 @@ vetoes a pair that already agreed (#5097). The table's env2 row gives that
 closest spread, still and follow, with the number of legacy runs when there
 are more than two:
 
+In CI a shard that exits 75 runs the bench once more, in the same job
+(`scripts/ci/bench-retry.mjs`, #5169), when the job has time for a full
+attempt: the job's 40 min less its setup and a margin, less the first attempt,
+is the second attempt's `BENCH_DEADLINE_MS`, and at least 17.5 min of it. Exit 1
+is never retried, and the second attempt's code is the result. Without the
+time the shard prints `noisy, no time left to retry: rerun the failed job` and
+exits 75.
+
 - **p95 ratio**, still (over the calibration) and follow (over the flat
   baseline): at most legacy's plus a 15 % noise band;
 - **textures**: at their peak, at most 10 screens (Q314: Frozen
@@ -555,6 +563,14 @@ under the underworld act, and with six bridges over two lava rivers the
 most bridged on env2. Legacy disagreed with itself standing still, so
 env2's 1.70 passed by the lowest-window rule, whose limit was 2.30;
 walking, it ran under both legacy runs.
+
+broken-tower on CI (#5158, run 48929980158): still 1.39 (legacy 2.02 /
+2.24), follow 1.50 (legacy 5.01 / 4.88), peak 6.19 screens on the follow
+walk at bake scale 1.25 (74 tiles, 46 in view for 3.25 screens), compose
+208 ms, first paint and first view 6.1 s, load frame 20.4 / 37.4 ms,
+texture 21.8 MB at peak against legacy's 5.5. The first heights map, on
+weathered slab with gravel camps. It ran under both legacy runs on both
+cameras.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under

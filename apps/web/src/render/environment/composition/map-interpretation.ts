@@ -22,7 +22,15 @@ import {
 } from "../materials/biomes.js";
 import type { MaterialId } from "../materials/library.js";
 import { awayFromLight, envLight, type EnvLight } from "../lighting/light.js";
-import { boxOfPoints, insidePolygon, signedArea, type Box, type Point } from "../../vector/path.js";
+import {
+  boxesMeet,
+  boxOfPoints,
+  cutToConvex,
+  insidePolygon,
+  signedArea,
+  type Box,
+  type Point,
+} from "../../vector/path.js";
 
 /** A shape as a map file has it. */
 type MapShape =
@@ -193,8 +201,15 @@ export interface EnvironmentScene {
   readonly decor: readonly DecorPlacement[];
   readonly lights: readonly LightSource[];
   readonly combat: readonly CombatFloor[];
+  /**
+   * What the legacy renderer stands on the ground floor (#5158): its
+   * gates, breakable walls and levers, which env2 keeps clear.
+   */
+  readonly fixtures: readonly (readonly Point[])[];
 }
 
+/** How far round a lever's post its legacy art reaches, world units. */
+const LEVER_REACH = 16;
 /** How tall a wall stands (the legacy renderer's `WALL_HEIGHT`). */
 export const WALL_HEIGHT = 28;
 /** How thick a bridge's deck is: under it is open air (the legacy `DECK_SLAB`). */
@@ -478,11 +493,22 @@ export function interpretMap(map: MapData): EnvironmentScene {
     },
     ...(map.paving ?? []).map((paving): FloorRegion => {
       checkLayer(paving.layer, `paving ${paving.id}`);
+      const outline = outlineOf(map, paving.area, `paving ${paving.id}`);
+      // Ground drawn on top of the ground: a pit under it is cut out, as from the ground (#5160),
+      // as far as it reaches into the paving, or an evenodd fill paints the rest of it. Every
+      // pit a paving meets is convex (tested).
+      const box = boxOfPoints(outline);
       return {
         id: paving.id,
         layer: paving.layer,
-        outline: outlineOf(map, paving.area, `paving ${paving.id}`),
-        holes: [],
+        outline,
+        holes:
+          paving.layer === ground
+            ? openings
+                .filter(({ outline: pit }) => boxesMeet(boxOfPoints(pit), box))
+                .map(({ outline: pit }) => cutToConvex(outline, pit))
+                .filter((hole) => Math.abs(signedArea(hole)) > 1)
+            : [],
         material: pavingMaterial(map, paving.look),
         lift: liftOf(paving.layer),
         source: "paving",
@@ -544,6 +570,20 @@ export function interpretMap(map: MapData): EnvironmentScene {
     ),
   ];
 
+  const fixtures = [
+    ...[...map.gates, ...(map.breakables ?? [])]
+      .filter(({ wall }) => wall.layer === ground)
+      .map(({ id, wall }) => outlineOf(map, wall, `fixture ${id}`)),
+    ...(map.switches ?? [])
+      .filter(({ layer }) => layer === ground)
+      .map(({ position: { x, y } }) => [
+        { x: x - LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y + LEVER_REACH },
+        { x: x - LEVER_REACH, y: y + LEVER_REACH },
+      ]),
+  ];
+
   return {
     mapId: map.id,
     biome: map.biome,
@@ -562,6 +602,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
     decor,
     lights,
     combat,
+    fixtures,
   };
 }
 

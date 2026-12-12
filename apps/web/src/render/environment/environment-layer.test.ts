@@ -302,6 +302,69 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("bakes a tile too dear for a frame over frames, from where it stopped, and shows it only once done (#5161)", () => {
+    // Each look at the clock costs 1 ms of a 12 ms budget: no tile here paints in one frame.
+    let clock = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 1));
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world, []);
+    const tile = /^env2-\d+$/;
+    let parted = 0;
+    let frames = 0;
+    do {
+      layer.update(corner, 1, 1, 1, 0, true);
+      frames += 1;
+      const shown = new Set([...fake.images].map(({ key }) => key));
+      // A texture made but not shown is a bake part painted: its floor's colour shows meanwhile.
+      if ([...fake.live].some((key) => tile.test(key) && !shown.has(key))) {
+        parted += 1;
+        expect([...fake.shapes].some(({ visible }) => visible)).toBe(true);
+      }
+    } while (layer.baking() && frames < 5000);
+    expect(layer.baking()).toBe(false);
+    expect(parted).toBeGreaterThan(1);
+    // Each tile's texture made once, however many frames it took, and none left behind.
+    const made = [...fake.bytes.keys()].filter((key) => tile.test(key));
+    expect(made.length).toBe(layer.cost().tilesBaked);
+    expect([...fake.images].filter(({ key }) => tile.test(key)).length).toBe(made.length);
+    layer.destroy();
+    now.mockRestore();
+  });
+
+  it("counts a bake part painted in its textures, and lets it go with its texture on a zoom (#5161)", () => {
+    let clock = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => (clock += 1));
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), 12).layer(fake.scene, world, []);
+    const tile = /^env2-\d+$/;
+    const shown = (): Set<string> => new Set([...fake.images].map(({ key }) => key));
+    let parted: string[] = [];
+    for (let frame = 0; parted.length === 0 && frame < 5000; frame += 1) {
+      layer.update(corner, 1, 1, 1, 0, true);
+      parted = [...fake.live].filter((key) => tile.test(key) && !shown().has(key));
+    }
+    expect(parted.length).toBeGreaterThan(0);
+    // What is part painted is live texture, and the peak sees it.
+    const live = [...fake.bytes].reduce(
+      (sum, [key, bytes]) => sum + (tile.test(key) ? bytes : 0),
+      0,
+    );
+    expect(layer.cost().textureBytes).toBeGreaterThanOrEqual(live);
+    expect(layer.cost().peakTextureBytes).toBeGreaterThanOrEqual(live);
+    // A zoom mid-bake: the part painted at the old scale go, their textures with them.
+    let frames = 0;
+    do {
+      layer.update(corner, 2, 2, 1, 0, true);
+      frames += 1;
+    } while (layer.baking() && frames < 5000);
+    expect(layer.baking()).toBe(false);
+    for (const key of parted) {
+      expect(fake.live.has(key)).toBe(false);
+    }
+    layer.destroy();
+    now.mockRestore();
+  });
+
   it("draws its ground again over a tunnel's cover, at the cover's depth, and fades it with the cut-away (#5094)", () => {
     const fake = fakeScene();
     const cover: Box = { left: 1840, top: 1345, right: 3560, bottom: 1475 };

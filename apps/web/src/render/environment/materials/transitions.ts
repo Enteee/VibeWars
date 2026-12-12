@@ -125,6 +125,18 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     edge: "rocky",
     details: [{ kind: "pebble", density: 2.5 }],
   },
+  // Broken Tower's meltwater pools (#5158): the slab ends at a lip of
+  // frost-split stone and wet grit, a rare tuft in it; no reeds this high.
+  {
+    soft: "weathered-slab",
+    hard: "shore",
+    width: 22,
+    edge: "rocky",
+    details: [
+      { kind: "pebble", density: 2 },
+      { kind: "tuft", density: 0.4 },
+    ],
+  },
   grassIntoDirt("jungle-floor", "camp-dirt"),
   grassIntoDirt("meadow", "hall-earth"),
   brokenPaving("jungle-floor", "limestone-slabs"),
@@ -239,6 +251,16 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     ...brokenPaving("desert-sand", "cobblestone"),
     width: 24,
     details: [{ kind: "pebble", density: 1.5 }],
+  },
+  // Broken Tower's camps (#5158): the slab frays into the gravel in a
+  // wide ragged band of grit, few tufts in it on the heights.
+  {
+    ...grassIntoDirt("weathered-slab", "gravel"),
+    width: 40,
+    details: [
+      { kind: "pebble", density: 3 },
+      { kind: "tuft", density: 1 },
+    ],
   },
 ];
 
