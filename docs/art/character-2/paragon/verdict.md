@@ -50,10 +50,7 @@ the tabard and the shield's face, the dominant read from every side;
 the bronze, the gold and the warm brown skin are the only other pixels
 of any brightness. The signature loadout bakes in: the spear, the
 Paragon's own and the longest held item, upright beside the body with
-its tip at 2.66 radii just under the plume, and the shield, the
-Warrior's pixel for pixel, moved to this figure's hand by one constant
-so the library move can take a hand position (`shieldComponent` on the
-developer's half). A cast is a shout, the spear arm thrown up and out
+its tip at 2.66 radii just under the plume, and the shield, the library's `shieldComponent` (`components/held.ts`), the Warrior's heater cut to this figure's hand by a `ShieldCut`. A cast is a shout, the spear arm thrown up and out
 and the shield brought forward; the attack pair is a thrust and a
 throw, not a swing: `attack-a` raises the spear hand and brings it
 forward with the tip leaning over the shield before the body, and
@@ -82,7 +79,7 @@ short way round (`acrossTurn`) all the same.
 | Animation   | Components move naturally                   | better      | `paragon/sheet.png`: the stride swings the arms a little against the feet with the spear near upright; the cast throws the spear arm up and out and brings the shield forward; the thrust (`attack-a`) brings the spear forward over the raised shield from every heading, and the wind-up (`attack-b`) draws the hand back beside the head with the tip cocked; the frame holds 68 × 88 with 3.8 px to spare at the tightest heading                                                                                                                 |
 | Readability | Clear at actual game zoom                   | better      | `paragon/zoom-light.png`, `zoom-dark.png`: a crested head over a team top with a bronze chest, a shield on one side and a spear's tip above the other reads as a Paragon beside the Warrior at game zoom, and ally parts from foe without the badge; `professions.png`: the ten part at a glance, and the Paragon is the one plated figure that is narrow, short-hemmed and crested where the Warrior is broad and helmed                                                                                                                             |
 | Performance | Within the existing rendering budget        | same        | One baked texture drawn like a stack frame; the CI character bench (developer@4 reports it on the PR) is the number                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| Reusability | Components can support multiple professions | better      | The shield becomes the library's (`components/held.ts`, `shieldComponent`, the Warrior and the Paragon its users) on the developer's half; the cape comes from `garments.ts`; the crest, the breastplate, the tabard, the armguards, the sandals and the spear are the Paragon's own, drawn with the library's `shapes.ts` helpers and revolves, and nothing else in `components/` changed                                                                                                                                                            |
+| Reusability | Components can support multiple professions | better      | The shield is the library's (`components/held.ts`, `shieldComponent`, moved there for #5178 with the Warrior and the Paragon its users); the cape comes from `garments.ts`; the crest, the breastplate, the tabard, the armguards, the sandals and the spear are the Paragon's own, drawn with the library's `shapes.ts` helpers and revolves, and nothing else in `components/` changed                                                                                                                                                              |
 
 ## Overall
 
@@ -100,7 +97,5 @@ inside the frame. The shield shows the rig's held-item trait at the rear
 quarters, riding outboard of the hand by about 0.4 radii at h135
 exactly as the Warrior's does, so it is the pipeline's to fix for both
 and not this figure's. The cape on the Warrior-secondary look hangs
-behind the tabard as the pipeline draws it for every profession. The
-shield moves into the library this time, as `shieldComponent` taking a
-hand position, with the Paragon its second user; the spear stays the
+behind the tabard as the pipeline draws it for every profession. The shield moved into the library this time, as `shieldComponent` taking a cut for the hand, with the Paragon its second user; the spear stays the
 Paragon's own, its only user.
