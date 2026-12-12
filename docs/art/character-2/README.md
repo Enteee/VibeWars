@@ -187,6 +187,7 @@ the baseline:
 ```sh
 company heavy node scripts/assets/character-sheet.mjs elementalist,elementalist/monk+cape,elementalist+staff docs/art/character-2/elementalist
 company heavy node scripts/assets/character-sheet.mjs elementalist+sword docs/art/character-2/elementalist
+magick docs/art/character-2/{baseline/elementalist,elementalist/elementalist}/four.png -gravity west -append docs/art/character-2/elementalist/before-after.png
 magick docs/art/character-2/{monk/monk,necromancer/necromancer,mesmer/mesmer,elementalist/elementalist}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/elementalist/casters.png
 ```
 
