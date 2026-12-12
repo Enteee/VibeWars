@@ -270,7 +270,6 @@ export function shardOf(list, spec, weightOf) {
  * @property {number} textureBytes RGBA bytes over every atlas texture
  * @property {number} perLookMs median ms to bake one look alone, on the main thread (#5071)
  * @property {number | null} perLookMs2 that median over the looks a character definition draws, `null` with none
- * @property {number | null} perLookMsLegacy that median over the looks the stacker's slices draw, `null` with none
  * @property {number} maxStepMs the longest one task of the roster baked in steps
  * @property {number} stepBoundMs the bound the bake promises its tasks, printed as information
  * @property {number} frameP50 ms, the 16-body match scene's median frame
@@ -278,9 +277,10 @@ export function shardOf(list, spec, weightOf) {
  */
 
 /**
- * The new character pipeline against the legacy one measured in the same
- * run (#4917, epic #4910 §9). With no `current` nothing fires: until a
- * new pipeline has a look there is nothing to compare.
+ * The match roster against the reference roster, both baked by Character
+ * 2.0 in the same run (#4917, #5182, epic #4910 §9): the reference's
+ * cost tracks the machine, so a runner's speed cancels out. With no
+ * `current` nothing fires.
  *
  * @param {object} input
  * @param {CharacterNumbers} input.baseline
@@ -315,14 +315,14 @@ export function characterVerdict({ baseline, current, ceilings }) {
       `bake ${current.perLookMs.toFixed(1)} ms a look is over ${String(ceilings.bake)}× the baseline's ${baseline.perLookMs.toFixed(1)} ms`,
     );
   }
-  const legacyLook = baseline.perLookMsLegacy;
+  const referenceLook = baseline.perLookMs2;
   if (
     current.perLookMs2 !== null &&
-    legacyLook !== null &&
-    !(current.perLookMs2 <= legacyLook * ceilings.lookBake)
+    referenceLook !== null &&
+    !(current.perLookMs2 <= referenceLook * ceilings.lookBake)
   ) {
     failures.push(
-      `bake ${current.perLookMs2.toFixed(1)} ms a character definition's look is over ${String(ceilings.lookBake)}× the baseline's ${legacyLook.toFixed(1)} ms a legacy look`,
+      `bake ${current.perLookMs2.toFixed(1)} ms a character definition's look is over ${String(ceilings.lookBake)}× the baseline's ${referenceLook.toFixed(1)} ms a reference look`,
     );
   }
   if (!(current.maxStepMs <= baseline.maxStepMs * ceilings.step)) {

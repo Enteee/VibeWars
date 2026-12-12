@@ -3,9 +3,9 @@
  * `pnpm bench:character` — what the character atlas costs for a full match
  * roster: 16 players, 8 professions a side, both team colours, emblems on,
  * a tall heavy and a short lean body among them (#4917, epic #4910 §9).
- * It measures the stacker's slices as the baseline, the Dervish's seat a
- * Ritualist since the stacker has no Dervish (#4919), and the atlas a match
- * bakes, the Dervish through its character definition, against it.
+ * It measures the atlas a match bakes against a reference roster baked by
+ * the same pipeline in the same run: 16 unarmed Warriors, no cape, no
+ * emblem, 8 a team colour (#5182).
  *
  * Builds the static client as the render bench does and, in headless
  * Chromium, reads three things:
@@ -18,10 +18,9 @@
  *   fighting) for `BENCH_SECONDS`: frame time, and the texture binds and
  *   draw calls a frame makes, counted by wrapping the WebGL calls.
  *
- * Each pipeline the page reports is judged against the legacy one by
- * `characterVerdict` (`ceilings.mjs`); with only the legacy atlas there is
- * nothing to judge and the run prints the baseline. `BENCH_REPORT_ONLY=1`
- * prints a breach and exits 0.
+ * Each pipeline the page reports is judged against the reference by
+ * `characterVerdict` (`ceilings.mjs`). `BENCH_REPORT_ONLY=1` prints a
+ * breach and exits 0.
  *
  * Browser: VIBEWARS_CHROMIUM (as for e2e), else Playwright's own.
  */
@@ -52,7 +51,6 @@ const PORT = 4323;
  * @property {number} textureBytes
  * @property {number[]} perLookMs
  * @property {number | null} perLookMs2
- * @property {number | null} perLookMsLegacy
  * @property {number} frames
  * @property {number} rosterMs
  * @property {number} rosterMainMs
@@ -180,7 +178,7 @@ try {
   const drawCalls = drawn.draws / count;
 
   console.log(
-    "| pipeline | looks | frames | pages | dimensions | texture MB | main-thread bake ms / look (p50) | 2.0 / legacy look ms (p50) | roster ms (main / wall) | max step ms |",
+    "| pipeline | looks | frames | pages | dimensions | texture MB | main-thread bake ms / look (p50) | definition look ms (p50) | roster ms (main / wall) | max step ms |",
   );
   console.log("|---|---|---|---|---|---|---|---|---|---|");
   /** @type {Map<string, import("./verdict.mjs").CharacterNumbers>} */
@@ -200,14 +198,13 @@ try {
       textureBytes: run.textureBytes,
       perLookMs: median(run.perLookMs),
       perLookMs2: run.perLookMs2,
-      perLookMsLegacy: run.perLookMsLegacy,
       maxStepMs,
       stepBoundMs: run.stepBoundMs,
       frameP50,
       textureSwitches,
     });
     console.log(
-      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.frames)} | ${String(run.pages)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.perLookMs2?.toFixed(1) ?? "–"} / ${run.perLookMsLegacy?.toFixed(1) ?? "–"} | ${run.rosterMainMs.toFixed(0)} / ${run.rosterMs.toFixed(0)} | ${maxStepMs.toFixed(1)} (bound ${String(run.stepBoundMs)}) |`,
+      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.frames)} | ${String(run.pages)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.perLookMs2?.toFixed(1) ?? "–"} | ${run.rosterMainMs.toFixed(0)} / ${run.rosterMs.toFixed(0)} | ${maxStepMs.toFixed(1)} (bound ${String(run.stepBoundMs)}) |`,
     );
   }
   console.log("");
@@ -218,12 +215,15 @@ try {
   console.log(`| texture switches per frame | ${textureSwitches.toFixed(1)} |`);
   console.log(`| draw calls per frame | ${drawCalls.toFixed(1)} |`);
 
-  // The new pipeline bakes into the same atlas texture, its frames named
-  // as the legacy ones (#4918): a frame draws the same images with the same
-  // binds, so both share the frame and switch numbers above.
-  const baseline = numbers.get("stack-atlas");
+  // The match scene draws the match roster only: both pipelines share
+  // its frame and switch numbers above, and the reference is the base of
+  // the bake's axes (#5182). `REFERENCE_PIPELINE` in character-bench.ts.
+  const baseline = numbers.get("reference");
+  if (baseline === undefined) {
+    throw new Error("the page reported no reference pipeline");
+  }
   for (const [pipeline, current] of numbers) {
-    if (baseline === undefined || pipeline === "stack-atlas") {
+    if (pipeline === "reference") {
       continue;
     }
     for (const failure of characterVerdict({ baseline, current, ceilings: CHARACTER_CEILINGS })) {
