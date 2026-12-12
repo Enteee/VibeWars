@@ -10,9 +10,9 @@
  */
 import { ringArc, ringPoint, type WorldPoint } from "../../camera.js";
 import type { CapeState } from "../../sprite-stack.js";
-import { path, type PathCommand } from "../../vector/path.js";
+import { ellipsePath, path, type PathCommand } from "../../vector/path.js";
 import type { GeometryShape } from "../definition.js";
-import { discPath } from "../geometry.js";
+import { discPath, type ToneId } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
 import type { PoseTransform } from "../transform.js";
 import type { Rig, RigViewId } from "./rig.js";
@@ -282,6 +282,45 @@ export function boot(
       "flat",
     ),
     shape("toe", discPath(cx, 0.06, toe), leather, layer + 4, "dome"),
+  ];
+}
+
+/**
+ * A low soft shoe, near-black leather wrapped once at the instep in
+ * `wrap`'s cloth, its rounded toe towards the camera, the Assassin's
+ * and the Ritualist's (#5176). With `toggle`, a brass toggle at the
+ * ankle. Its layers start at `layer` and take four.
+ */
+export function softShoe(
+  { shape }: MaterialTable,
+  cx: number,
+  wrap: ToneId,
+  layer: number,
+  toggle: boolean,
+): GeometryShape[] {
+  const leather = { material: "leather", tone: "leather" } as const;
+  return [
+    shape("shoe", cuff(cx, 0.16, 0.0, 0.105), leather, layer, "cylinder"),
+    shape("toe", discPath(cx, 0.02, 0.1), leather, layer + 1, "dome"),
+    shape("shoe-wrap", cuff(cx, 0.12, 0.08, 0.108), cloth(wrap), layer + 2, "flat"),
+    ...(toggle
+      ? [
+          shape(
+            "toggle",
+            ellipsePath(cx + 0.04, 0.15, 0.025, 0.02),
+            { material: "metal", tone: "accent" },
+            layer + 3,
+            "dome",
+          ),
+        ]
+      : []),
+    shape(
+      "shoe-shine",
+      sliver(cx - 0.05, 0.06, cx - 0.02, -0.04, 0.02, 0),
+      ridge(0.18),
+      layer + 3,
+      "flat",
+    ),
   ];
 }
 /** A long robe's bell, from the waist to the hem, in body radii (#5066). */
