@@ -20,11 +20,13 @@ Gallery's and Broken Tower's.
 The verdict: the heavenly rows hold on open heights. The marble, the
 wall-walks, the hill and the stairs read **better** than legacy's grass,
 grey dirt and slat bars; the fight reads the **same** on the tan deck
-and the cream. Two things strain and go to the architect with the
-shots, neither this card's to fix: the tower's top is the hill's
-stone, deck on deck, so the tower stands off the hill by its lip, its
-face and its shadow only; and the 22 rocks and 13 cairns env2 draws
-come out in the wilds' mossy stone, not the act's. No row is worse.
+and the cream. Two things strained and went to the architect with the
+shots. The 22 rocks and 13 cairns env2 drew in the wilds' mossy stone
+were fixed in this card: a heavenly rock is the act's bare wall stone
+now, no moss cap (before and after below). The tower's top being the
+hill's stone, deck on deck, is accepted as it is: a north edge faces
+away from the camera and is a lit lip on every deck-on-deck stack. No
+row is worse.
 
 ## The shots
 
@@ -69,6 +71,14 @@ The places the card asked for, and the ones the first pass needed:
 | the east brazier and a cairn                                  | 4040,1180      | [threefold-keep-east-brazier-cairn-compare-close.webp](threefold-keep-east-brazier-cairn-compare-close.webp)                                           |
 | the south-west spring and a dead tree                         | 1705,3906      | [threefold-keep-south-west-spring-tree-compare-close.webp](threefold-keep-south-west-spring-tree-compare-close.webp)                                   |
 | the south-east mire and its rocks                             | 3308,3850      | [threefold-keep-south-east-mire-rocks-compare-close.webp](threefold-keep-south-east-mire-rocks-compare-close.webp)                                     |
+
+Before and after the rock fix, env2 on both halves: the mossy stone on
+the left, the heavenly wall stone on the right.
+
+| Spot                               | `--at`    | Before and after                                                                                                             |
+| ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| the north ward stair onto the hill | 2620,1584 | [threefold-keep-hill-north-ward-stair-before-after-close.webp](threefold-keep-hill-north-ward-stair-before-after-close.webp) |
+| the east brazier and a cairn       | 4040,1180 | [threefold-keep-east-brazier-cairn-before-after-close.webp](threefold-keep-east-brazier-cairn-before-after-close.webp)       |
 
 ## Three floors: the Keep, the Gallery and Broken Tower
 
@@ -174,16 +184,21 @@ The six zones are legacy on both halves; the map has no water.
   marks a tunnel. The portcullises, the levers and the 0>1 steps are
   legacy.
 - **The rocks and the cairns.** The 22 rocks and 13 cairns are env2
-  components, and env2 draws both in the wilds' mossy stone on every
-  biome but snow (`components/props.ts`, `stoneLook`): `0x636251` with
-  a moss cap, where legacy's are tan `0xc2ae84`
-  (`hill-north-ward-stair`, `east-brazier-cairn`,
-  `south-east-mire-rocks`). On cream marble and tan deck they are the
-  darkest things after the mires: 35 dark mossy lumps on a heavenly
-  keep. They read as rocks; they do not read as this act's. The act's
-  rock tone (`#b9ad92`, §1b) never reaches a component, which is a
-  renderer fact and the architect's to weigh, reported with these
-  shots.
+  components, and the first pass drew both in the wilds' mossy stone,
+  `0x636251` under a moss cap, because `stoneLook`
+  (`components/props.ts`) knew snow and everything else: 35 dark mossy
+  lumps, the darkest things on the keep after the mires. This card
+  fixed it. The decor components now see the act as well as the biome,
+  and under the heavenly act a rock or cairn is the act's bare wall
+  stone, `heavenly-wall`, with no cap at all. In the before-and-after
+  pairs the two rocks by the north ward stair go from dark green lumps
+  on the tan deck to pale stones a shade lighter than the deck, their
+  shadow and their outline doing the work the moss did; the cairn by
+  the east brazier is a stack of pale discs in the brazier's light,
+  where before it was the one dark thing in the pool. Both still read
+  as rocks at `close`, and now as this act's. The 11 rocks in the
+  south-east mire sit on dark mud and were never the problem; they are
+  pale on it now, which reads as stones in a bog.
 - **The rest of the decor on marble.** The banners, braziers, dead
   trees, bone scatter, chain piles and skulls are legacy drawings on
   both halves and sit on the cream with their contact shadows
@@ -208,7 +223,7 @@ against legacy on this map.
 | 2   | Walls have thickness and depth?              | better  | `hill-west-dropoff`, `north-gate-pits-portcullis`: a coursed face under a lit lip on every deck edge, the gate mouth an arch in it; legacy's hill has no face and its wall-walks a thin brick |
 | 3   | Edges and transitions more natural?          | better  | `north-court-road-edge`: the road pad breaks into the marble as split slabs and grit; `south-east-wall-walk-left-stair-dropoff`: the stair sits in a cut. Legacy cuts both hard               |
 | 4   | A coherent location?                         | better  | `keep-wide`, `combat-compare-wide`: one pale plain, a tan keep on it with its faces to the south, the sun from the north-west: a fortress on a height under a high sky                        |
-| 5   | Decorative components more convincing?       | same    | Banners, braziers, palisades, trees and bones are legacy on both halves; env2's rocks and cairns are drawn stone with a moss cap, in the wrong act's tone (below)                             |
+| 5   | Decorative components more convincing?       | better  | Banners, braziers, palisades, trees and bones are legacy on both halves; env2's 35 rocks and cairns are drawn, shaded stone in the act's own wall tone, where legacy's are flat tan blobs     |
 | 6   | A stronger identity?                         | same    | Cream marble and tan deck stone say heavenly at a glance, and three wall-walks round a hill and a tower say keep, not the Gallery's hall; what is lost is legacy's grass that said hill fort  |
 | 7   | Art style consistent?                        | same    | The legacy props, zones, pits, gates, dropOff rims and palisades sit on env2's marble in the house line, as on every act map                                                                  |
 
@@ -270,14 +285,11 @@ part.
   `heavenly-deck`, and the tower stands off the hill by its lip, its
   south faces, its shadow and the altar's light. It reads at `close`
   and `near`; at `wide` its north edge is a line. Legacy's three tones
-  read at every zoom. A tone per level, or a top material for a deck
-  over a deck, is a material or renderer decision: reported to the
-  architect with `tower-near` and `keep-wide`.
-- **The rocks and the cairns are the wilds' mossy stone.** 35 dark
-  mossy lumps on a heavenly keep, `0x636251` on `0xd7cca7`, because
-  `stoneLook` knows snow and everything else. The act's rock tone
-  reaching the components is a renderer change: reported to the
-  architect with `hill-north-ward-stair` and `east-brazier-cairn`.
+  read at every zoom. Reported to the architect with `tower-near` and
+  `keep-wide`, and accepted as it is: a north edge faces away from the
+  camera and is a lit lip, not a riser, on every deck-on-deck stack;
+  the tower's height reads from its south riser and its shadow, and
+  one deck material per act stays.
 - **A brazier clips the marble to white.** `0xffffe5` within the
   light's radius under the 0.9 sun and 0.8 ambient; the Gallery's
   lights on the same row did not clip. The lights are `map.json`'s and
