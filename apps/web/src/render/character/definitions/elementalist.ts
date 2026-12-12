@@ -127,7 +127,7 @@ export const ELEMENTALIST_MEASURE = {
   headR: 0.25,
   headZ: 2.08,
   /** The floating eye's centre and radius: a clear gap above the hair. */
-  eyeZ: 2.56,
+  eyeZ: 2.59,
   eyeR: 0.06,
 } as const;
 
