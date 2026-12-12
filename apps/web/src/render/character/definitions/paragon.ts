@@ -75,8 +75,8 @@ import {
   type CharacterPalette,
 } from "../definition.js";
 import { discPath } from "../geometry.js";
+import { shieldComponent, type ShieldCut } from "../components/held.js";
 import type { Revolve } from "../revolve.js";
-import type { Transform } from "../transform.js";
 
 /**
  * The Paragon's own colours. `cloth` is the bronze of the breastplate,
@@ -589,93 +589,10 @@ function sideSpear(): GeometryShape[] {
 // ------------------------------------------------------------------- shield
 
 /**
- * The Warrior's shield (`warrior.ts`), pixel for pixel: a heater on the
- * left forearm. It is authored about the Warrior's hand at `x` 0.72 and
- * moved to this figure's by `SHIELD_SHIFT`, so that the move into the
- * library (the developer's half of #5178) can take a hand position and
- * leave both figures' pixels as they are.
+ * The Warrior's heater (the library's `shieldComponent`), its plate
+ * moved in to this figure's left hand at `x` 0.62 from the Warrior's at 0.72.
  */
-function heater(x0: number, x1: number, top: number, point: number, inset: number): PathCommand[] {
-  const l = x0 + inset;
-  const r = x1 - inset;
-  const t = top - inset;
-  const p = point + inset * 1.4;
-  const cx = (x0 + x1) / 2;
-  return path()
-    .move(l, t)
-    .line(r, t)
-    .cubic(r, t - 0.42, cx + 0.26, p + 0.18, cx, p)
-    .cubic(cx - 0.26, p + 0.18, l, t - 0.42, l, t)
-    .close()
-    .done();
-}
-
-const SHIELD = { x0: 0.4, x1: 1.16, top: 1.72, point: 0.86 } as const;
-/** From the Warrior's left hand at `x` 0.72 to this figure's. */
-const SHIELD_SHIFT = -ARM_AXIS - 0.72;
-
-/** The shield facing the camera: a steel rim round a face in the team's colour, a steel boss, a gold chevron. */
-function shieldFront(): GeometryShape[] {
-  const { x0, x1, top, point } = SHIELD;
-  const cx = (x0 + x1) / 2;
-  const bossZ = 1.34;
-  const chevron = path()
-    .move(x0 + 0.1, top - 0.12)
-    .line(cx, top - 0.3)
-    .line(x1 - 0.1, top - 0.12)
-    .line(x1 - 0.1, top - 0.2)
-    .line(cx, top - 0.38)
-    .line(x0 + 0.1, top - 0.2)
-    .close()
-    .done();
-  return moved(
-    [
-      shape("rim", heater(x0, x1, top, point, 0), STEEL, 0, "flat"),
-      shape("face", heater(x0, x1, top, point, 0.06), cloth("team"), 1, "flat"),
-      shape("chevron", chevron, GOLD, 2, "flat"),
-      shape("boss", discPath(cx, bossZ, 0.11), STEEL, 3, "dome"),
-    ],
-    SHIELD_SHIFT,
-    0,
-  );
-}
-
-/** The shield from behind: its steel back with the leather strap the forearm goes through. */
-function shieldBack(): GeometryShape[] {
-  const { x0, x1, top, point } = SHIELD;
-  const strap = path()
-    .move(x0 + 0.14, 1.42)
-    .line(x1 - 0.14, 1.42)
-    .line(x1 - 0.14, 1.22)
-    .line(x0 + 0.14, 1.22)
-    .close()
-    .done();
-  return rear(
-    moved(
-      [
-        shape("back", heater(x0, x1, top, point, 0), STEEL, 0, "flat"),
-        shape("back-shade", heater(x0, x1, top, point, 0.06), fold(0.18), 1, "flat"),
-        shape("strap", strap, LEATHER, 2, "cylinder"),
-      ],
-      SHIELD_SHIFT,
-      0,
-    ),
-  );
-}
-
-/** The shield from the figure's right side: on the far arm, only its steel edge forward of the hip. */
-function sideShield(): GeometryShape[] {
-  const { top, point } = SHIELD;
-  const edge = path()
-    .move(0.12, top)
-    .line(0.2, top)
-    .line(0.2, point + 0.3)
-    .line(0.16, point)
-    .line(0.12, point + 0.3)
-    .close()
-    .done();
-  return moved([shape("edge", edge, STEEL, 0, "cylinder")], 0, NEAR_ARM);
-}
+const SHIELD: ShieldCut = { x0: 0.3, x1: 1.06, top: 1.72, point: 0.86 };
 
 // --------------------------------------------------------------------- cape
 
@@ -722,30 +639,8 @@ const PARAGON_RIG = rig("Paragon", ATTACHMENTS, LYING_LIFT);
 const { rest, nearest, turning, onScreen, follow, perView, lyingBody, offsets, posedBody } =
   PARAGON_RIG;
 
-/** The views whose drawing is the side's or the rear's. */
-const SIDE_VIEWS: readonly RigViewId[] = ["h067", "h090", "h112"];
+/** The views whose drawing is the rear's. */
 const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
-
-/**
- * The shield faces the way the figure does: turned, it foreshortens to
- * the cosine of the heading. Edge-on from the side, it is its own
- * drawing. From behind, it hangs behind the arm and the body.
- */
-const SHIELD_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
-  Object.fromEntries(
-    RIG_VIEWS.map((view) => {
-      const heading = rigHeading(view);
-      const facing = Math.abs(Math.cos((heading * Math.PI) / 180));
-      const behind = SIDE_VIEWS.includes(view) || REAR_VIEWS.includes(view);
-      return [
-        view,
-        {
-          ...(SIDE_VIEWS.includes(view) ? {} : { scale: { x: Math.max(facing, 0.5), y: 1 } }),
-          ...(behind ? { layer: "rear-equipment" as const } : {}),
-        },
-      ];
-    }),
-  );
 
 const COMPONENTS: readonly CharacterComponent[] = [
   {
@@ -868,17 +763,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     depth: 0,
     layer: "weapon",
   },
-  {
-    id: "shield",
-    slot: "off-hand",
-    offhand: "shield",
-    geometry: nearest(shieldFront(), sideShield(), shieldBack()),
-    material: material(STEEL),
-    anchor: "offhand-grip",
-    depth: 1,
-    layer: "weapon",
-    transform: { directional: SHIELD_TURN },
-  },
+  shieldComponent(TABLE, PARAGON_RIG, SHIELD),
 ];
 
 // -------------------------------------------------------------------- poses
