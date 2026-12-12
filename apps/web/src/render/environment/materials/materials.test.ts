@@ -492,6 +492,17 @@ describe("biomes as combinations (#4927)", () => {
     expect(transitionRule("heavenly-marble", "shore")?.decor ?? []).toEqual([]);
   });
 
+  it("lays the heavenly act's deck for a height's cobbles, flags, wall-walks, hill and tower (#5175)", () => {
+    const look = { biome: "heights" as const, ascentAct: "heavenly" as const };
+    expect(pavingMaterial(look, "cobbles")).toBe("heavenly-deck");
+    expect(pavingMaterial(look, "flagstones")).toBe("heavenly-deck");
+    for (const deck of ["wall-walk", "terrace", "platform"] as const) {
+      expect(deckMaterial(look, deck), deck).toBe("heavenly-deck");
+    }
+    expect(stairMaterial(look, "stairs")).toBe("heavenly-deck");
+    expect(groundMaterial(look)).toBe("heavenly-marble");
+  });
+
   it("lays the volcanic act's own crust and cinder earth for its pavings, its deck for cobbles (#5164)", () => {
     const look = { biome: "hall" as const, ascentAct: "volcanic" as const };
     expect(pavingMaterial(look, "flagstones")).toBe("basalt-crust");
