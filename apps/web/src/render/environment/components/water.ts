@@ -18,10 +18,13 @@ import {
 } from "../../vector/display-list.js";
 import {
   between,
+  blobPath,
   boxOfPoints,
   ellipsePath,
   insidePolygon,
+  pathBox,
   polylinePath,
+  signedArea,
   smoothPath,
   type Point,
   type Random,
@@ -177,6 +180,72 @@ function water(out: Placed[], body: WaterRegion, random: Random, light: EnvLight
   });
 }
 
+/** How far in from the shore a glow pool's surface starts: past the wet lip, which stays lit. */
+const GLOW_INSET = 10;
+/**
+ * How far a glow pool's sheets step from mid water to `SHARED.glow`,
+ * from the rim in: opaque, so tiles meet without a seam, the soft edge
+ * in the tone rather than in alpha. Dim: on screen a pool sits between
+ * the slate round it and a spring zone, never louder than the spring.
+ */
+const GLOW_STEPS = [0.04, 0.09, 0.13] as const;
+/** The tone at a glow pool's heart. */
+export const GLOW_HEART = mixTone(SHARED.mid, SHARED.glow, GLOW_STEPS[2]);
+
+/** `outline` moved `by` inward along each corner's bisector. */
+function insetOutline(outline: readonly Point[], by: number): Point[] {
+  const turn = signedArea(outline) > 0 ? 1 : -1;
+  return outline.map((at, i) => {
+    const before = outline[(i + outline.length - 1) % outline.length] ?? at;
+    const after = outline[(i + 1) % outline.length] ?? at;
+    const [ax, ay] = [after.x - before.x, after.y - before.y];
+    const length = Math.hypot(ax, ay) || 1;
+    // The inward normal of the chord through the corner's neighbours.
+    return { x: at.x - (turn * ay * by) / length, y: at.y + (turn * ax * by) / length };
+  });
+}
+
+/**
+ * Draws a glow pool's surface (#5149), lifted to its layer: a pale sheet
+ * inside the wet lip, its edge soft, under a net of caustic cells a step
+ * lighter. Static: nothing moves.
+ */
+function glowSurface(out: Placed[], body: WaterRegion, random: Random): void {
+  const outline = body.outline.map(({ x, y }) => ({ x, y: y - body.lift }));
+  GLOW_STEPS.forEach((step, k) => {
+    put(
+      out,
+      fill(
+        smoothPath(insetOutline(outline, GLOW_INSET + k * 4), true),
+        mixTone(SHARED.mid, SHARED.glow, step),
+      ),
+    );
+  });
+  const inside = insetOutline(outline, GLOW_INSET + 8);
+  const surface = smoothPath(inside, true);
+  const box = pathBox(surface);
+  const cells: Placed[] = [];
+  // Packed so each cell's outline crosses its neighbours': a net, not loose scales.
+  for (let y = box.top; y < box.bottom; y += 30) {
+    for (let x = box.left; x < box.right; x += 36) {
+      const centre = { x: x + between(random, 0, 10), y: y + between(random, 0, 8) };
+      if (!insidePolygon(centre, inside)) {
+        continue;
+      }
+      put(
+        cells,
+        stroke(
+          blobPath(centre, between(random, 18, 24), between(random, 15, 20), random, 7, 0.25),
+          SHARED.glowCell,
+          between(random, 1.2, 1.6),
+          between(random, 0.3, 0.45),
+        ),
+      );
+    }
+  }
+  put(out, clip(surface, cells));
+}
+
 /** `paint` at `alpha` of its own opacity. */
 function withAlpha(paint: Paint, alpha: number): Paint {
   switch (paint.kind) {
@@ -208,5 +277,21 @@ export const pool = defineComponent<WaterRegion>({
   layers: ["floor"],
   build: (built, body, _variant, random, light) => {
     water(built.floor, body, random, light);
+  },
+});
+
+/** A glow pool's self-lit surface (#5149), drawn in its layer's glow plane over the shore `pool` draws. */
+export const glowPool = defineComponent<WaterRegion>({
+  id: "glow-water",
+  category: "water",
+  material: null,
+  origin: { x: 0, y: 0 },
+  dimensions: { width: 0, height: 0 },
+  variants: ["still"],
+  rotation: UPRIGHT,
+  scale: LIFE_SIZE,
+  layers: ["floor"],
+  build: (built, body, _variant, random) => {
+    glowSurface(built.floor, body, random);
   },
 });
