@@ -14,6 +14,7 @@ import {
   BAKE_SCALES,
   bakeScale,
   KEPT_BYTES,
+  STALE_SHARE,
   TEXTURE_BUDGET,
   TILE,
   trimmed,
@@ -982,6 +983,95 @@ describe("a wheel zoom (#5096)", () => {
     settle(layer, far, true, CLOSE);
     layer.update(corner, CLOSE, CLOSE, 1, 0, true);
     expect([...fake.shapes].some(({ visible }) => visible)).toBe(false);
+    done();
+  });
+
+  /** A tile image's plane depth and the tile its trimmed image starts in. */
+  const tileOf = ({ depth, at }: FakeImage): string =>
+    `${String(depth)} ${String(Math.floor(at.x / TILE))},${String(Math.floor(at.y / TILE))}`;
+
+  /**
+   * Updates `layer` once on `view` at a still `zoom`; the tiles baked in
+   * it, in the order baked, each with the scale of the image it replaced,
+   * if it replaced one.
+   */
+  const bakedIn = (
+    fake: ReturnType<typeof fakeScene>,
+    layer: EnvironmentLayer,
+    view: Box,
+    zoom: number,
+  ): { tile: string; at: Point; was: number | undefined }[] => {
+    const before = new Set(fake.images);
+    const shown = new Map(
+      [...fake.images].filter((one) => isTile(one) && one.visible).map((one) => [tileOf(one), one]),
+    );
+    layer.update(view, zoom, zoom, 1, 0, true);
+    return [...fake.images]
+      .filter((one) => isTile(one) && !before.has(one))
+      .map((one) => {
+        const was = shown.get(tileOf(one));
+        return {
+          tile: tileOf(one),
+          at: one.at,
+          was: was === undefined ? undefined : 1 / was.scale,
+        };
+      });
+  };
+
+  it("rebakes stale tiles after the holes, and for no more than STALE_SHARE of the budget (#5157)", () => {
+    const { fake, layer, done } = bakedAt(NEAR);
+    // A notch in, and a step east: the tiles still in view go stale, those come into it are holes.
+    const east: Box = { left: corner.left + TILE, top: 100, right: corner.right, bottom: 300 };
+    // Each bake costs 4 ms of the 12 ms budget, and the bake past a deadline still finishes.
+    const share = Math.floor((12 * STALE_SHARE) / 4) + 1;
+    let both = false;
+    let frames = 0;
+    do {
+      const baked = bakedIn(fake, layer, east, CLOSE);
+      const rebakes = baked.filter(({ was }) => was !== undefined);
+      // No hole baked after a rebake in a frame.
+      const firstRebake = baked.findIndex(({ was }) => was !== undefined);
+      if (firstRebake >= 0) {
+        expect(baked.slice(firstRebake).every(({ was }) => was !== undefined)).toBe(true);
+      }
+      both ||= rebakes.length > 0 && rebakes.length < baked.length;
+      expect(rebakes.length).toBeLessThanOrEqual(share);
+      // While a hole waits, its floor's colour showing, no rebake spends its time.
+      if ([...fake.shapes].some(({ visible }) => visible)) {
+        expect(rebakes).toEqual([]);
+      }
+      frames += 1;
+    } while (layer.baking() && frames < 1000);
+    expect(layer.baking()).toBe(false);
+    expect(both).toBe(true);
+    done();
+  });
+
+  it("rebakes the stale tiles shown magnified first, then the nearest the view's centre first (#5157)", () => {
+    const { fake, layer, done } = bakedAt(NEAR);
+    // A notch in to 1.75, part rebaked: its nearest tiles at 1.75, the rest still at 1.25.
+    bakedIn(fake, layer, corner, CLOSE);
+    expect(layer.baking()).toBe(true);
+    // Then out to 1.5: the tiles at 1.25 are shown magnified, those at 1.75 minified.
+    const order: { at: Point; was: number | undefined }[] = [];
+    for (let frame = 0; frame < 1000 && (frame === 0 || layer.baking()); frame += 1) {
+      order.push(...bakedIn(fake, layer, corner, 1.45));
+    }
+    const shown = order.map(({ was }) => was);
+    expect(shown).toContain(1.25);
+    expect(shown).toContain(1.75);
+    expect(shown.lastIndexOf(1.25)).toBeLessThan(shown.indexOf(1.75));
+    // Of each, the nearest the centre first: a trimmed image starts in its tile, so by tile.
+    const [midX, midY] = [(corner.left + corner.right) / 2, (corner.top + corner.bottom) / 2];
+    const far = ({ at }: { at: Point }): number =>
+      Math.hypot(
+        (Math.floor(at.x / TILE) + 0.5) * TILE - midX,
+        (Math.floor(at.y / TILE) + 0.5) * TILE - midY,
+      );
+    for (const scale of [1.25, 1.75]) {
+      const distances = order.filter(({ was }) => was === scale).map(far);
+      expect(distances).toEqual([...distances].sort((a, b) => a - b));
+    }
     done();
   });
 });
