@@ -1097,6 +1097,52 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
+  it("bakes a cape in the box round it, its emblem headings on a short line beside the lying row (#5088)", async () => {
+    const guild: BodyStackLook = {
+      ...CAPED,
+      primary: "warrior",
+      armed: true,
+      cape: CAPED.cape && {
+        ...CAPED.cape,
+        emblem: packEmblem(presetEmblem("cross")),
+        palette: [0xe0d080],
+      },
+    };
+    const { atlas: made, surfaces } = live();
+    await made.bake([guild]);
+    const key = stackLookKey(guild);
+    const boxes = surfaces[0]?.boxes;
+    const box = (name: string): readonly number[] => boxes?.get(name) ?? [];
+    const lying = box(stackFrameName(key, STACK_BAKED_HEADINGS[0] ?? 0, "lying"));
+    const cape = box(stackFrameName(`${key}:cape`, STACK_BAKED_HEADINGS[0] ?? 0, "hang"));
+    // Smaller than the body's 68 × 88 frame either way.
+    expect(cape[2]).toBeLessThan(WARRIOR.bounds.width);
+    expect(cape[3]).toBeLessThan(WARRIOR.bounds.height);
+    const lyingLine = lying[1] ?? NaN;
+    const lyingEnd = Math.max(
+      ...STACK_BAKED_HEADINGS.map((b) => {
+        const [x = 0, , w = 0] = box(stackFrameName(key, b, "lying"));
+        return x + w;
+      }),
+    );
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      for (const state of CAPE_STATES) {
+        const [x = 0, y = 0] = box(stackFrameName(`${key}:cape`, bucket, state));
+        // On the lying row's line, after it: the emblem headings take no line of their own.
+        expect(y, `${String(bucket)} ${state}`).toBe(lyingLine);
+        expect(x).toBeGreaterThanOrEqual(lyingEnd);
+      }
+      expect(made.capeFrame(guild, bucket, "hang")).toMatchObject({ flipped: false });
+    }
+    // The baked headings' cape frames are all on one line.
+    const lines = new Set(
+      CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((b) => box(stackFrameName(`${key}:cape`, b, state))[1]),
+      ),
+    );
+    expect(lines.size).toBe(1);
+  });
+
   it("bakes an unarmed Warrior with neither its sword nor its shield (#5035)", () => {
     const baked = unarmedCharacter(WARRIOR);
     expect(baked.components.some((c) => c.slot === "main-weapon")).toBe(false);

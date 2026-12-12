@@ -10,6 +10,7 @@ import { outfitOf } from "../profession-outfits.js";
 import {
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
+  STACK_EMBLEM_HEADINGS,
   STACK_HEADINGS,
   STACK_POSES,
   bucketFacing,
@@ -23,6 +24,7 @@ import { assemble } from "./assemble.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
+  characterCapeFrame,
   type CapeEmblem,
   characterGrip,
   characterLayers,
@@ -128,7 +130,7 @@ describe("characterLayers", () => {
 describe("bakeCharacterCape", () => {
   it("draws the cape, then cuts out what lies over it, inside one frame", () => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, DERVISH, 12, "hang", TONES);
+    bakeCharacterCape(recorder, 100, 100, DERVISH.bounds, PX, DERVISH, 12, "hang", TONES);
     const fills = recorder.calls.filter((call) => call.startsWith("fill"));
     const drawn = fills.findLastIndex((call) => !call.endsWith("erase"));
     // Cuts after the last drawn fill: the hole goes through the whole cape.
@@ -140,13 +142,13 @@ describe("bakeCharacterCape", () => {
 
   it("cuts nothing out of a cape the scene lays under the figure", () => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, DERVISH, 4, "hang", TONES);
+    bakeCharacterCape(recorder, 100, 100, DERVISH.bounds, PX, DERVISH, 4, "hang", TONES);
     expect(recorder.calls.some((call) => call.endsWith("erase"))).toBe(false);
   });
 
   it("mirrors a bucket facing left of the screen about the feet", () => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, DERVISH, 8, "hang", TONES);
+    bakeCharacterCape(recorder, 100, 100, DERVISH.bounds, PX, DERVISH, 8, "hang", TONES);
     expect(recorder.calls.slice(0, 4)).toEqual([
       "save",
       "translate 100 0",
@@ -174,9 +176,29 @@ const shapes = (calls: readonly string[]): string[] =>
 describe("the Dervish's costume cape (#4919, Q307)", () => {
   it("draws with no cosmetic cape worn, and a worn one recolours the same shape", () => {
     const bare = new Recorder();
-    bakeCharacterCape(bare, 100, 100, PX, DERVISH, 4, "hang", characterTones(DERVISH, 0x59c2ff));
+    bakeCharacterCape(
+      bare,
+      100,
+      100,
+      DERVISH.bounds,
+      PX,
+      DERVISH,
+      4,
+      "hang",
+      characterTones(DERVISH, 0x59c2ff),
+    );
     const worn = new Recorder();
-    bakeCharacterCape(worn, 100, 100, PX, DERVISH, 4, "hang", characterTones(DERVISH, 0x203040));
+    bakeCharacterCape(
+      worn,
+      100,
+      100,
+      DERVISH.bounds,
+      PX,
+      DERVISH,
+      4,
+      "hang",
+      characterTones(DERVISH, 0x203040),
+    );
     expect(bare.calls.some((call) => call.startsWith("fill"))).toBe(true);
     expect(shapes(worn.calls)).toEqual(shapes(bare.calls));
     expect(worn.calls).not.toEqual(bare.calls);
@@ -466,7 +488,18 @@ describe("a worn cape's trim and emblem (#5121)", () => {
 
   const baked = (bucket: number, emblem: CapeEmblem = EMBLEM): Recorder => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, WARRIOR, bucket, "hang", TONES, emblem);
+    bakeCharacterCape(
+      recorder,
+      100,
+      100,
+      WARRIOR.bounds,
+      PX,
+      WARRIOR,
+      bucket,
+      "hang",
+      TONES,
+      emblem,
+    );
     return recorder;
   };
   const fills = (recorder: Recorder, colour: string): number =>
@@ -549,4 +582,112 @@ describe("the Mesmer (#5088)", () => {
       }
     }
   });
+});
+
+describe("characterCapeFrame (#5088)", () => {
+  const EMBLEM: CapeEmblem = {
+    emblem: packEmblem(Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, () => 1)),
+    palette: [0xff00ff],
+    frame: { colour: 0xffd700, studs: true },
+  };
+  /** A frame nothing a cape draws reaches the edge of. */
+  const OPEN = { width: 400, height: 400, feetX: 200, feetY: 200 };
+  const BUCKETS = [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS];
+  const caped = [...CHARACTER_DEFINITIONS.values()].filter((d) => hangsCharacterCape(d, true));
+
+  /** A box, px: what a path covers, or what a clip lets through. */
+  interface Box {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+  }
+
+  /**
+   * How far from the feet, px, what `recorder` painted reaches: every
+   * path filled or stroked, a stroke's half width round it, mirrored
+   * where the bake mirrors and cut to the clip it paints in. What it
+   * erases, or paints at no alpha, is no part of it.
+   */
+  const painted = (recorder: Recorder, feetX: number, feetY: number): Box => {
+    const OPEN_BOX: Box = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
+    let a = 1;
+    let b = 0;
+    let clip = OPEN_BOX;
+    const saved: [number, number, Box][] = [];
+    let points: [number, number][] = [];
+    const reach: Box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    const pathBox = (margin: number): Box => ({
+      minX: Math.max(clip.minX, Math.min(...points.map(([x]) => x)) - margin),
+      maxX: Math.min(clip.maxX, Math.max(...points.map(([x]) => x)) + margin),
+      minY: Math.max(clip.minY, Math.min(...points.map(([, y]) => y)) - margin),
+      maxY: Math.min(clip.maxY, Math.max(...points.map(([, y]) => y)) + margin),
+    });
+    const take = (margin: number): void => {
+      const box = pathBox(margin);
+      reach.minX = Math.min(reach.minX, box.minX - feetX);
+      reach.maxX = Math.max(reach.maxX, box.maxX - feetX);
+      reach.minY = Math.min(reach.minY, box.minY - feetY);
+      reach.maxY = Math.max(reach.maxY, box.maxY - feetY);
+    };
+    for (const call of recorder.calls) {
+      const [op = "", ...rest] = call.split(" ");
+      const values = rest.map(Number);
+      const alpha = values.at(-1) ?? 0;
+      if (op === "begin") points = [];
+      else if (op === "save") saved.push([a, b, clip]);
+      else if (op === "restore") [a, b, clip] = saved.pop() ?? [1, 0, OPEN_BOX];
+      else if (op === "translate") b += a * (values[0] ?? 0);
+      else if (op === "scale") a *= values[0] ?? 1;
+      else if (op === "clip") clip = pathBox(0);
+      else if (op === "rect") {
+        const [x = 0, y = 0, w = 0, h = 0] = values;
+        points.push([a * x + b, y], [a * (x + w) + b, y + h]);
+      } else if (op === "M" || op === "L" || op === "Q" || op === "C") {
+        // The curve itself, sampled: its control points pull, they are not drawn.
+        const from = points.at(-1) ?? [0, 0];
+        const xs = [from[0], ...values.filter((_, i) => i % 2 === 0).map((x) => a * x + b)];
+        const ys = [from[1], ...values.filter((_, i) => i % 2 === 1)];
+        const steps = op === "M" || op === "L" ? 1 : 32;
+        for (let s = 1; s <= steps; s++) {
+          const u = s / steps;
+          // De Casteljau over the segment's points.
+          const x = [...xs];
+          const y = [...ys];
+          for (let k = x.length - 1; k > 0; k--) {
+            for (let i = 0; i < k; i++) {
+              x[i] = (1 - u) * (x[i] ?? 0) + u * (x[i + 1] ?? 0);
+              y[i] = (1 - u) * (y[i] ?? 0) + u * (y[i + 1] ?? 0);
+            }
+          }
+          points.push([x[0] ?? 0, y[0] ?? 0]);
+        }
+      } else if (op === "fill" && !call.endsWith(" erase") && alpha > 0) take(0);
+      else if (op === "stroke" && alpha > 0) take((values[0] ?? 0) / 2);
+    }
+    return reach;
+  };
+
+  it.each(caped.map((d) => [d.id, d] as const))(
+    "%s: the cape's box is smaller than the body's, and holds every cape frame unclipped",
+    (_, definition) => {
+      const frame = characterCapeFrame(definition, BUCKETS, PX);
+      expect(frame.width).toBe(2 * frame.feetX);
+      expect(frame.width).toBeLessThan(definition.bounds.width);
+      expect(frame.height).toBeLessThan(definition.bounds.height);
+      for (const bucket of BUCKETS) {
+        for (const state of CAPE_STATES) {
+          const recorder = new Recorder();
+          const tones = characterTones(definition, 0x203040, undefined, 0xc0c0c0);
+          bakeCharacterCape(recorder, 200, 200, OPEN, PX, definition, bucket, state, tones, EMBLEM);
+          const reach = painted(recorder, 200, 200);
+          const where = `${String(bucket)} ${state}`;
+          expect(reach.minX, where).toBeGreaterThanOrEqual(-frame.feetX);
+          expect(reach.maxX, where).toBeLessThanOrEqual(frame.width - frame.feetX);
+          expect(reach.minY, where).toBeGreaterThanOrEqual(-frame.feetY);
+          expect(reach.maxY, where).toBeLessThanOrEqual(frame.height - frame.feetY);
+        }
+      }
+    },
+  );
 });
