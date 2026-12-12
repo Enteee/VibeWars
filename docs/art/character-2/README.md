@@ -81,12 +81,13 @@ behind it, and shows its front, so it reads as down from every side; and
 ## Baseline
 
 [`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger,
-Monk, Necromancer and Mesmer, the looks the epic has to beat:
+Monk, Necromancer, Mesmer and Elementalist, the looks the epic has to beat:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs monk,necromancer docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs mesmer docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs elementalist docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -170,6 +171,23 @@ with a sword, and a sheet of the three casters side by side;
 company heavy node scripts/assets/character-sheet.mjs mesmer,mesmer/necromancer+cape,mesmer+staff docs/art/character-2/mesmer
 company heavy node scripts/assets/character-sheet.mjs mesmer+sword docs/art/character-2/mesmer
 company heavy node scripts/assets/character-sheet.mjs mesmer,necromancer,monk out/casters && cp out/casters/compare.png docs/art/character-2/mesmer/casters.png
+```
+
+## The live Elementalist
+
+[`elementalist/`](elementalist/) holds the run of the Elementalist on the
+new pipeline (#5156), the fourth wand-and-focus caster, open and upright
+in crimson and gold with a gem floating above its brow, drawn from
+`apps/web/src/render/character/definitions/elementalist.ts`, with a
+Monk-secondary, caped variant, one holding a staff upright, one with a
+sword, and a sheet of the four casters side by side;
+[`elementalist/verdict.md`](elementalist/verdict.md) scores it against
+the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs elementalist,elementalist/monk+cape,elementalist+staff docs/art/character-2/elementalist
+company heavy node scripts/assets/character-sheet.mjs elementalist+sword docs/art/character-2/elementalist
+magick docs/art/character-2/{monk/monk,necromancer/necromancer,mesmer/mesmer,elementalist/elementalist}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/elementalist/casters.png
 ```
 
 ## The 3D study
