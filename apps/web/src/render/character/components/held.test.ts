@@ -6,7 +6,9 @@ import { ELEMENTALIST } from "../definitions/elementalist.js";
 import { MESMER } from "../definitions/mesmer.js";
 import { MONK } from "../definitions/monk.js";
 import { NECROMANCER } from "../definitions/necromancer.js";
+import { PARAGON } from "../definitions/paragon.js";
 import { RITUALIST } from "../definitions/ritualist.js";
+import { WARRIOR } from "../definitions/warrior.js";
 import { daggerComponent } from "./held.js";
 import { rig } from "./rig.js";
 import { materialTable, rear } from "./shapes.js";
@@ -48,6 +50,18 @@ describe("the casters' held items (#5083, #5088, #5156, #5176)", () => {
       expect(drawing(ELEMENTALIST, id), id).toEqual(drawing(MONK, id));
       expect(drawing(RITUALIST, id), id).toEqual(drawing(MONK, id));
     }
+  });
+});
+
+describe("the heater shield (#5035, #5178)", () => {
+  it("draws the Warrior's and the Paragon's shield from the one library drawing", () => {
+    expect(drawing(PARAGON, "shield")).toEqual(drawing(WARRIOR, "shield"));
+    const shield = (definition: CharacterDefinition): unknown => {
+      const { geometry: _geometry, ...rest } =
+        definition.components.find((c) => c.id === "shield") ?? {};
+      return rest;
+    };
+    expect(shield(PARAGON)).toEqual(shield(WARRIOR));
   });
 });
 
