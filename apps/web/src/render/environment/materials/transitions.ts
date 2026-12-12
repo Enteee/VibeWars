@@ -125,6 +125,15 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     edge: "rocky",
     details: [{ kind: "pebble", density: 2.5 }],
   },
+  // The Warden's Gallery's pools (#5174): the marble ends at a worn
+  // lip and a little grit; nothing grows on a heavenly floor.
+  {
+    soft: "heavenly-marble",
+    hard: "shore",
+    width: 22,
+    edge: "rocky",
+    details: [{ kind: "pebble", density: 1.2 }],
+  },
   // Broken Tower's meltwater pools (#5158): the slab ends at a lip of
   // frost-split stone and wet grit, a rare tuft in it; no reeds this high.
   {
@@ -242,6 +251,14 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
       { kind: "rubble", density: 0.5 },
     ],
   })),
+  // The Warden's Gallery's naves and vestibules (#5174): the hall's
+  // flagstones, laid in the heavenly act's deck stone, break into the
+  // marble as clean split slabs, with hardly any loose stone.
+  {
+    ...brokenPaving("heavenly-marble", "heavenly-deck"),
+    width: 26,
+    details: [{ kind: "pebble", density: 0.8 }],
+  },
   // Sandstone Steps (#5140): a dirt track through a town built on sand.
   // The sand drifts over the trodden earth in low heaps of its own, no
   // broken edge, since dirt and sand are one ground at two wearings, and

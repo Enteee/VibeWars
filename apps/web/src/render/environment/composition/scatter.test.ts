@@ -3,6 +3,7 @@ import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { 
 import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
+import wardensGallery from "@vibewars/game-maps/maps/wardens-gallery/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
@@ -234,6 +235,75 @@ describe("scatter", () => {
     },
     30_000,
   );
+
+  it("scatters nothing on the Warden's Gallery's stairs, pits, gates, statues, levers or objectives (#5174)", () => {
+    const map = validateMapData(structuredClone(wardensGallery));
+    const scene = interpretMap(map);
+    const scatter = scattering(siteOf(scene, []), () => 1, 1);
+    const rectBox = (
+      area:
+        { kind: "rect"; x: number; y: number; width: number; height: number } | { kind: "polygon" },
+    ): Box => {
+      if (area.kind !== "rect") throw new Error("a rect");
+      return {
+        left: area.x,
+        top: area.y,
+        right: area.x + area.width,
+        bottom: area.y + area.height,
+      };
+    };
+    const around = ({ x, y }: { x: number; y: number }, r: number): Box => ({
+      left: x - r,
+      top: y - r,
+      right: x + r,
+      bottom: y + r,
+    });
+    const onGround = <T extends { layer: number }>(items: readonly T[]): T[] =>
+      items.filter(({ layer }) => layer === map.groundLayer);
+    const kept = [
+      ...map.transitions.map(({ area }) => rectBox(area)),
+      ...map.pits.map(({ footprint }) => rectBox(footprint)),
+      ...scene.openings.map(({ outline }) => boxOfPoints(outline)),
+      ...[...map.gates, ...(map.breakables ?? [])]
+        .filter(({ wall }) => wall.layer === map.groundLayer)
+        .map(({ wall }) => rectBox(wall)),
+      ...onGround(map.switches ?? []).map(({ position }) => around(position, 16)),
+      // A shrine's ring (arena-snapshot.ts SHRINE_RADIUS) round every objective.
+      ...onGround(map.objectives).flatMap((objective) =>
+        "position" in objective ? [around(objective.position, 40)] : [],
+      ),
+    ];
+    const mouths = map.pits.map(({ footprint }) => rectBox(footprint));
+    expect(map.breakables).toHaveLength(2);
+    let dealtAny = false;
+    const misplaced: Box[] = [];
+    for (let cy = 0; cy * 160 < map.height; cy += 1) {
+      for (let cx = 0; cx * 160 < map.width; cx += 1) {
+        for (const box of boxesOf(scatterCell(scatter, cx, cy))) {
+          dealtAny = true;
+          const { left, top, right, bottom } = box;
+          const x = (left + right) / 2;
+          const y = (top + bottom) / 2;
+          if (
+            kept.some(
+              (keep) => x >= keep.left && x <= keep.right && y >= keep.top && y <= keep.bottom,
+            ) ||
+            mouths.some(
+              (mouth) =>
+                left < mouth.right &&
+                right > mouth.left &&
+                top < mouth.bottom &&
+                bottom > mouth.top,
+            )
+          ) {
+            misplaced.push(box);
+          }
+        }
+      }
+    }
+    expect(dealtAny).toBe(true);
+    expect(misplaced).toEqual([]);
+  });
 
   it.each([
     ["Sandstone Steps' stairs, ladder, ramp or pit mouths (#5140)", sandstoneSteps, false],
