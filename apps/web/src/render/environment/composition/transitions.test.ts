@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
+import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/map.json" with { type: "json" };
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
@@ -445,6 +446,20 @@ describe("Sandstone Steps' streets (#5140)", () => {
         expect(band.rule.soft, band.id).toBe("desert-sand");
         expect(band.layer, band.id).toBe(scene.ground);
       }
+    }
+  });
+});
+
+describe("The Elite Zaishen Battle's processional way (#5164)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(eliteZaishenBattle)));
+  const bands = transitions(scene);
+
+  it("breaks the volcanic crust of its way into the basalt floor, on the hall floor", () => {
+    const way = bands.filter(({ rule }) => rule.hard === "basalt-crust");
+    expect(way.length).toBeGreaterThan(0);
+    for (const band of way) {
+      expect(band.rule.soft, band.id).toBe("act-basalt-floor");
+      expect(band.layer, band.id).toBe(scene.ground);
     }
   });
 });

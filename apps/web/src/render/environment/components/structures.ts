@@ -34,7 +34,7 @@ import { MATERIALS, SHARED } from "../materials/library.js";
 import type { Material } from "../materials/material.js";
 import { fern, hangingRoot, vine } from "./nature.js";
 import { footShade, shaded } from "./ground.js";
-import { surface } from "./surface.js";
+import { surfacing } from "./surface.js";
 import { darker, lighter } from "../materials/tones.js";
 import { facedTone, facing, levelLight, type EnvLight } from "../lighting/light.js";
 
@@ -91,7 +91,32 @@ export function fieldstone(
   random: Random,
   light: EnvLight,
 ): Placed[] {
+  const steps = fieldstoning(outline, tone, mortar, course, random, light);
+  for (;;) {
+    const step = steps.next();
+    if (step.done === true) {
+      return step.value;
+    }
+  }
+}
+
+/** The stones a step of `fieldstoning` lays. */
+const STONES_PER_STEP = 200;
+
+/**
+ * `fieldstone`, a step at a time: a deck's long face is thousands of
+ * stones, so a map's load spreads them over frames (#5164).
+ */
+function* fieldstoning(
+  outline: readonly Point[],
+  tone: number,
+  mortar: number,
+  course: number,
+  random: Random,
+  light: EnvLight,
+): Generator<void, Placed[]> {
   const out: Placed[] = [];
+  let laid = 0;
   const box = boxOfPoints(outline);
   const h = box.bottom - box.top;
   put(
@@ -115,6 +140,10 @@ export function fieldstone(
       const sw = between(random, 7, 19);
       const [from, to] = [Math.max(left, x) + 0.8, Math.min(right, x + sw) - 0.8];
       if (to - from > 2 && ch > 2) {
+        laid += 1;
+        if (laid % STONES_PER_STEP === 0) {
+          yield;
+        }
         const pick = random();
         const shade = pick < 0.5 ? tone : pick < 0.75 ? lighter(tone, 0.08) : darker(tone, 0.1);
         shaded(
@@ -149,12 +178,27 @@ export function face(
   course: number,
   light: EnvLight,
 ): void {
+  for (const _ of facingSteps(out, quad, normal, material, random, course, light)) {
+    // Each step of it, all in one go.
+  }
+}
+
+/** `face`, a step at a time: its stones are laid in steps (#5164). */
+function* facingSteps(
+  out: Placed[],
+  quad: readonly Point[],
+  normal: Point,
+  material: Material,
+  random: Random,
+  course: number,
+  light: EnvLight,
+): Generator<void, void> {
   const tone = facedTone(material.face, material, facing(light, normal.x, normal.y));
   const path = polygonPath(quad);
   const box = boxOfPoints(quad);
   const [topY, footY] = [box.top, box.bottom];
   const inner: Placed[] = [
-    ...fieldstone(quad, tone, darker(tone, 0.45), course, random, light),
+    ...(yield* fieldstoning(quad, tone, darker(tone, 0.45), course, random, light)),
     placed({
       kind: "gradient",
       path,
@@ -421,7 +465,7 @@ export function timberTop(
  * face down each front edge in stone courses graded to the foot, its top
  * in larger, paler slabs (or logs, on a bridge), a lip along its front
  * edges and an ink edge round it; a root hangs down a face here and there.
- * A step per face and one for the top: a big deck is a map's dearest
+ * Its faces and top in steps of stones and slabs: a big deck is a map's dearest
  * piece to compose (#4932).
  */
 function* deck(
@@ -435,7 +479,7 @@ function* deck(
   shadowOn(built.floor, platform.shadow, floorLift);
   const bridge = material.pattern === "logs";
   for (const edge of platform.edges) {
-    face(built.side, edge.face, edge.normal, material, random, bridge ? 5 : 9, light);
+    yield* facingSteps(built.side, edge.face, edge.normal, material, random, bridge ? 5 : 9, light);
     const [footFrom, footTo] = [edge.face[3], edge.face[2]];
     if (!bridge && footFrom !== undefined && footTo !== undefined) {
       footShade(built.floor, footFrom, footTo, edge.normal, light, DECK_FOOT);
@@ -468,7 +512,7 @@ function* deck(
   } else {
     const grown = 1 + LEVEL_GROWTH * Math.max(0, platform.lift / ELEVATION_STEP - 1);
     // Its own material's pattern: snow banks lie as snow, ice as plates (#5052).
-    surface(
+    yield* surfacing(
       built.top,
       top,
       { ...material, detailScale: material.detailScale * grown },

@@ -150,6 +150,9 @@ const STONE_WEAR: Material["wear"] = {
   warm: 0.12,
   specks: 0.6,
 };
+/** The volcanic act's hall floor and deck stone under a bright warm sun (#5164): pre-cooled, see `act-basalt-floor`. */
+const VOLCANIC_HALL_FLOOR = 0x1f2226;
+const VOLCANIC_HALL_DECK = 0x5c6068;
 /** Scarred Earth's hulks (#5125): the volcanic deck stone more than half-way to its rock. */
 const BASALT_RUIN_STONE = mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.55);
 /** No cracks or chips: a surface that does not break in pieces. */
@@ -729,12 +732,32 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.4,
   }),
   // The Heroes' Ascent's acts (visual-style §1b): each lays its ground, rock and deck stone over the biome's.
-  "act-basalt-floor": stone(ACT_TONES.volcanic.ground, {
-    seam: 0x15110f,
-    wear: { ...STONE_WEAR, cracks: 0.5, moss: 0, warm: 0.2 },
-    detailScale: 0.8,
+  /**
+   * The volcanic act's hall floor (#5164, the Elite Zaishen Battle):
+   * dressed basalt flags, not Ember Pits' broken crust. Large, calm
+   * slabs in four shades a hair apart, few cracks and specks, a seam a
+   * step under the stone, so 8v8 fights sit on a quiet dark floor (§9).
+   * The base is the act's crust pre-cooled: under this map's 0.9 sun
+   * and 0.75 ambient, both warm, the palette's 0x2b2320 came out a
+   * mid brown and its dealt shades pale blotches; this comes out a dark
+   * neutral grey, a step under legacy's floor.
+   */
+  "act-basalt-floor": stone(VOLCANIC_HALL_FLOOR, {
+    secondary: [
+      VOLCANIC_HALL_FLOOR,
+      lighter(VOLCANIC_HALL_FLOOR, 0.05),
+      darker(VOLCANIC_HALL_FLOOR, 0.08),
+      lighter(VOLCANIC_HALL_FLOOR, 0.08),
+    ],
+    highlight: lighter(VOLCANIC_HALL_FLOOR, 0.2),
+    seam: darker(VOLCANIC_HALL_FLOOR, 0.45),
+    edge: { ...SLAB_EDGE, lit: 0.14, shade: 0.22 },
+    wear: { ...STONE_WEAR, cracks: 0.2, chips: 0.15, moss: 0, warm: 0.06, specks: 0.25 },
+    detailScale: 1.7,
+    lighting: { sheen: 0.3, rise: 1 },
   }),
-  "act-basalt-deck": stone(ACT_DECK_STONE.volcanic, {
+  /** The act's deck stone cooled and darkened (#5164): the palette's grey came out a pale tan under the same sun, lighter than legacy's tiers. */
+  "act-basalt-deck": stone(VOLCANIC_HALL_DECK, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
