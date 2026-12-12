@@ -646,7 +646,7 @@ class TileLayer {
   /** What the layer has cost so far, but for composing. */
   public cost(): Omit<EnvironmentCost, "composeMs" | "loadFrameMs" | "loadFrameP95Ms"> {
     return {
-      textureBytes: this.bytes + this.motion.textureBytes(),
+      textureBytes: this.liveBytes(),
       peakTextureBytes: this.peakBytes,
       peakBakeScale: this.peakScale,
       peakTiles: this.peakTiles,
@@ -860,9 +860,18 @@ class TileLayer {
     this.dropTiles((key) => gone.has(key));
   }
 
+  /** The bytes of every live texture: the baked tiles', the part painted ones' and the motion's. */
+  private liveBytes(): number {
+    let painting = 0;
+    for (const { bytes } of this.paintings.values()) {
+      painting += bytes;
+    }
+    return this.bytes + painting + this.motion.textureBytes();
+  }
+
   /** Keeps the peak of the live textures, and the bake scale and tiles, all and in view, it was reached with. */
   private notePeak(): void {
-    const bytes = this.bytes + this.motion.textureBytes();
+    const bytes = this.liveBytes();
     if (bytes <= this.peakBytes) {
       return;
     }
@@ -1072,6 +1081,10 @@ class TileLayer {
     deadline: number,
   ): BakedTile | undefined {
     const known = this.paintings.get(key);
+    // One part painted at a scale or level since left behind is let go first: its texture with it.
+    if (known !== undefined && (known.scale !== this.scale || known.finest !== this.finest)) {
+      this.dropPainting(key);
+    }
     const painting =
       known?.scale === this.scale && known.finest === this.finest
         ? known
