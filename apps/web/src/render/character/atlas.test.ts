@@ -36,6 +36,7 @@ import {
 import type { CharacterDefinition } from "./definition.js";
 import { RIG_VIEWS, rigHeading } from "./components/rig.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
@@ -518,5 +519,34 @@ describe("a worn cape's trim and emblem (#5121)", () => {
     expect(fills(baked(12, frame(false)), "#00ff00")).toBe(4);
     expect(fills(baked(12, frame(true)), "#00ff00")).toBe(8);
     expect(fills(baked(4, frame(true)), "#00ff00")).toBe(0);
+  });
+});
+
+describe("the Mesmer (#5088)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its mask and collar still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(MESMER)).toEqual(expect.arrayContaining(["wand", "focus", "mask", "collar"]));
+    const baked = ids(unarmedCharacter(MESMER));
+    expect(baked).not.toContain("wand");
+    expect(baked).not.toContain("focus");
+    expect(baked).toEqual(expect.arrayContaining(["mask", "collar"]));
+  });
+
+  it("holds its wand, focus, collar and coat tails inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = MESMER.bounds;
+    for (const { id: pose } of MESMER.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(MESMER, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const held = body.filter((g) => g.id === "wand" || g.id === "focus");
+        expect(held.map((g) => g.id).sort(), where).toEqual(["focus", "wand"]);
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
   });
 });
