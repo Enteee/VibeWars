@@ -36,7 +36,7 @@ import {
   wornCape,
   type CapeCut,
 } from "../components/garments.js";
-import { daggerComponent, type CasterHands } from "../components/held.js";
+import { daggerComponent, type HeldHands } from "../components/held.js";
 import {
   across,
   rig,
@@ -491,7 +491,7 @@ const HAND_X = 0.54;
 const HAND_Z = 0.98;
 
 /** The hand wraps hold the library's daggers at the drawn fist's height. */
-const HANDS: CasterHands = { handX: HAND_X, gripZ: 0.9 };
+const HANDS: HeldHands = { handX: HAND_X, gripZ: 0.9 };
 
 /**
  * The body's anchors, `x` towards the figure's left. The main-hand

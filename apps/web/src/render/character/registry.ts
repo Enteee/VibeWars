@@ -42,7 +42,9 @@ export interface WeaponHolder {
  * is drawn by its character definition and it holds that definition's
  * signature loadout (#5035): exactly the weapon its `main-weapon`
  * component is, and the off-hand its `off-hand` component is, or none
- * when it has none. Both are baked into its figure and swung in its own
+ * when it has none or that component is the main weapon's pair (#5171):
+ * a pair of daggers is one weapon in both hands, the off hand holding
+ * nothing else. Both are baked into its figure and swung in its own
  * frames. `mark` otherwise: held items and a weapon mark apart from the
  * figure, as a Dervish with a sword, or a Warrior with an axe, draws.
  */

@@ -95,7 +95,9 @@ export interface CharacterComponent {
    * In the `main-weapon` slot, the weapon it is (#4919). With the
    * `off-hand` component's `offhand`, the definition's signature loadout
    * (#5035): the figure bakes them only for a body holding exactly them.
-   * Any other loadout draws apart from the figure, as held items.
+   * Any other loadout draws apart from the figure, as held items. In the
+   * `off-hand` slot, instead of an `offhand`, the main weapon again: the
+   * other half of a pair both hands hold, as daggers (#5171).
    */
   readonly weapon?: WeaponId;
   /** In the `off-hand` slot, the off-hand it is (#5035); see `weapon`. */
@@ -261,26 +263,27 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
   };
   const headings = new Map(directions.map((d) => [d.id, d.heading]));
 
-  // A weapon held in both hands, like the daggers (#5171), is one component
-  // per hand: two in the main-weapon slot, naming the same weapon.
-  const mains = components.filter((c) => c.slot === "main-weapon");
-  if (mains.length > 2) {
-    fail(`${String(mains.length)} components are in the main-weapon slot; at most two may be`);
+  for (const slot of ["main-weapon", "off-hand"] as const) {
+    const held = components.filter((c) => c.slot === slot).length;
+    if (held > 1) fail(`${String(held)} components are in the ${slot} slot; at most one may be`);
   }
-  if (mains.length === 2 && mains[0]?.weapon !== mains[1]?.weapon) {
-    fail(
-      `two components are in the main-weapon slot and name different weapons; a pair is one weapon`,
-    );
-  }
-  const offs = components.filter((c) => c.slot === "off-hand").length;
-  if (offs > 1) fail(`${String(offs)} components are in the off-hand slot; at most one may be`);
+  const mainWeapon = components.find((c) => c.slot === "main-weapon")?.weapon;
   for (const c of components) {
     const where = `component "${c.id}"`;
-    if ((c.slot === "main-weapon") !== (c.weapon !== undefined)) {
-      fail(`${where} names a weapon only in the main-weapon slot, and must there`);
+    if (c.slot === "main-weapon" && c.weapon === undefined) {
+      fail(`${where} is in the main-weapon slot and names no weapon`);
     }
-    if ((c.slot === "off-hand") !== (c.offhand !== undefined)) {
-      fail(`${where} names an off-hand only in the off-hand slot, and must there`);
+    if (c.slot === "off-hand" && c.weapon !== undefined && c.weapon !== mainWeapon) {
+      fail(`${where} pairs ${c.weapon} in the off-hand slot, but the main weapon is not that`);
+    }
+    if (c.slot !== "main-weapon" && c.slot !== "off-hand" && c.weapon !== undefined) {
+      fail(`${where} names a weapon outside the main-weapon and off-hand slots`);
+    }
+    if (c.slot !== "off-hand" && c.offhand !== undefined) {
+      fail(`${where} names an off-hand outside the off-hand slot`);
+    }
+    if (c.slot === "off-hand" && (c.offhand === undefined) === (c.weapon === undefined)) {
+      fail(`${where} is in the off-hand slot and must name an off-hand, or pair the main weapon`);
     }
     if (c.anchor !== undefined) {
       const anchor = c.transform?.mirror === true ? mirrorAnchor(c.anchor) : c.anchor;

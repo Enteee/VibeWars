@@ -6,6 +6,9 @@ import { ELEMENTALIST } from "../definitions/elementalist.js";
 import { MESMER } from "../definitions/mesmer.js";
 import { MONK } from "../definitions/monk.js";
 import { NECROMANCER } from "../definitions/necromancer.js";
+import { daggerComponent } from "./held.js";
+import { rig } from "./rig.js";
+import { materialTable, rear } from "./shapes.js";
 
 /** A point's coordinates of a path command, in order. */
 const points = (command: PathCommand): number[] =>
@@ -43,5 +46,31 @@ describe("the casters' held items (#5083, #5088, #5156)", () => {
       expect(drawing(MESMER, id), id).toEqual(drawing(MONK, id));
       expect(drawing(ELEMENTALIST, id), id).toEqual(drawing(MONK, id));
     }
+  });
+});
+
+describe("the pair of daggers (#5171)", () => {
+  const table = materialTable();
+  const hands = { handX: 0.4, gripZ: 0.8 };
+  const main = daggerComponent(table, rig("Pair", [], 0), hands, "main");
+  const off = daggerComponent(table, rig("Pair", [], 0), hands, "off");
+
+  it("holds the main hand's in the main-weapon slot and its pair in the off-hand slot", () => {
+    expect(main).toMatchObject({ slot: "main-weapon", weapon: "daggers", anchor: "weapon-grip" });
+    expect(off).toMatchObject({ slot: "off-hand", weapon: "daggers", anchor: "offhand-grip" });
+    expect(off.offhand).toBeUndefined();
+  });
+
+  it("draws the off hand's as the main hand's mirrored across the body, front and rear", () => {
+    expect(off.geometry.h000).toEqual(rear(main.geometry.h000 ?? []));
+    expect(off.geometry.h180).toEqual(rear(main.geometry.h180 ?? []));
+    expect(off.geometry.h000?.map((s) => s.id)).toEqual(["blade", "grip", "guard", "pommel"]);
+  });
+
+  it("holds the blades point-down below the fists, reversed", () => {
+    const blade = main.geometry.h000?.find((s) => s.id === "blade");
+    const ys = (blade?.path ?? []).flatMap((c) => ("y" in c ? [c.y] : []));
+    expect(Math.min(...ys)).toBeLessThan(hands.gripZ - 0.4);
+    expect(Math.max(...ys)).toBeLessThan(hands.gripZ);
   });
 });

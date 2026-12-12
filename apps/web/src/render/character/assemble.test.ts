@@ -272,10 +272,34 @@ describe("defineCharacter", () => {
 
   it("throws on an off-hand named outside the off-hand slot, or missing in it (#5035)", () => {
     expect(() => figure([part("shield", "weapon", { offhand: "shield" })])).toThrow(
-      /component "shield" names an off-hand only in the off-hand slot, and must there/,
+      /component "shield" names an off-hand outside the off-hand slot/,
     );
     expect(() => figure([part("shield", "weapon", { slot: "off-hand" })])).toThrow(
-      /component "shield" names an off-hand only in the off-hand slot, and must there/,
+      /component "shield" is in the off-hand slot and must name an off-hand, or pair the main weapon/,
+    );
+  });
+
+  it("takes the main weapon's pair in the off-hand slot, and nothing else there (#5171)", () => {
+    const dagger = { slot: "main-weapon", weapon: "daggers" } as const;
+    const pair = { slot: "off-hand", weapon: "daggers" } as const;
+    expect(() => figure([part("a", "weapon", dagger), part("b", "weapon", pair)])).not.toThrow();
+    expect(() =>
+      figure([
+        part("a", "weapon", { slot: "main-weapon", weapon: "sword" }),
+        part("b", "weapon", pair),
+      ]),
+    ).toThrow(/component "b" pairs daggers in the off-hand slot, but the main weapon is not that/);
+    expect(() => figure([part("b", "weapon", pair)])).toThrow(
+      /component "b" pairs daggers in the off-hand slot, but the main weapon is not that/,
+    );
+    expect(() =>
+      figure([part("a", "weapon", dagger), part("b", "weapon", { ...pair, offhand: "shield" })]),
+    ).toThrow(/component "b" is in the off-hand slot and must name an off-hand, or pair/);
+    expect(() => figure([part("a", "weapon", { weapon: "daggers" })])).toThrow(
+      /component "a" names a weapon outside the main-weapon and off-hand slots/,
+    );
+    expect(() => figure([part("a", "weapon", { slot: "main-weapon" })])).toThrow(
+      /component "a" is in the main-weapon slot and names no weapon/,
     );
   });
 
