@@ -220,6 +220,13 @@ const stone = (base: number, over: Over = {}): Material => ({
 /** Dirt: low-contrast patches in two shades, trodden marks and pebbles, no seam; it laps softly over what it meets. */
 /** Elonian Plateau's sand: the desert ground tone lifted a step, see `desert-sand`. */
 const SAND = lighter(BIOME_TONES.desert.ground, 0.1);
+/**
+ * The heights' slab (#5158): a cold slate a step lighter and greyer than
+ * the hall floor it borrowed, so a plateau never reads as a hall's flags.
+ * Not a biome tone: the legacy renderer still draws the heights in the
+ * hall's, and `BIOME_TONES` is its palette too.
+ */
+const WEATHERED_SLAB = 0x363e4b;
 
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
@@ -578,11 +585,30 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: DECK_WEAR,
     detailScale: 1.5,
   }),
-  /** The heights: larger weathered slabs, more broken than the hall's. */
-  "weathered-slab": stone(BIOME_TONES.hall.ground, {
+  /**
+   * The heights (#5158): larger weathered slabs, more broken than the
+   * hall's, in their own cold slate (`WEATHERED_SLAB`). The ground
+   * patches every floor gets are drawn in `highlight` and `shadow`; at
+   * `stone()`'s defaults they laid pale and near-black blobs over half
+   * of Broken Tower's plateau, so both sit near the base, as
+   * `hall-flagstone`'s do, and the slabs are parted by seams, cracks,
+   * chipped corners and their lit rims instead. Held to the §9 light
+   * spread like every walked-on stone.
+   */
+  "weathered-slab": stone(WEATHERED_SLAB, {
+    secondary: [
+      WEATHERED_SLAB,
+      lighter(WEATHERED_SLAB, 0.06),
+      darker(WEATHERED_SLAB, 0.12),
+      lighter(WEATHERED_SLAB, 0.03),
+      darker(WEATHERED_SLAB, 0.06),
+    ],
+    highlight: lighter(WEATHERED_SLAB, 0.05),
+    shadow: darker(WEATHERED_SLAB, 0.12),
+    seam: darker(WEATHERED_SLAB, 0.62),
     roughness: 0.1,
-    edge: { ...SLAB_EDGE, lit: 0.28, shade: 0.36 },
-    wear: { ...STONE_WEAR, cracks: 0.5, chips: 0.4 },
+    edge: { ...SLAB_EDGE, lit: 0.26, shade: 0.38 },
+    wear: { ...STONE_WEAR, cracks: 0.5, chips: 0.4, moss: 0.12 },
     detailScale: 1.3,
   }),
   "mossy-wall-stone": stone(BIOME_TONES.wilds.rock, {
@@ -900,11 +926,17 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "cave-silt": dirt(BIOME_TONES.cavern.earth, {
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.4 },
   }),
+  /**
+   * Gravel (#5158, Broken Tower's camps): trodden grey grit whose identity
+   * is its specks. The first row's pale highlight and near-black shadow
+   * laid camouflage blotches over the camp; both now sit near the base,
+   * and the pebbles say gravel.
+   */
   gravel: dirt(0x585650, {
     pattern: "patches",
-    secondary: [0x585650, 0x726e64, 0x4a4842],
-    highlight: 0xa09a8c,
-    shadow: 0x2c2a26,
+    secondary: [0x585650, 0x5e5b54, 0x514f49],
+    highlight: 0x605d57,
+    shadow: 0x4e4c46,
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 1 },
   }),
   mud: dirt(0x33291f, {
