@@ -468,15 +468,28 @@ describe("biomes as combinations (#4927)", () => {
     expect(pavingMaterial(underworld, "cobbles")).toBe("underworld-cobbles");
     for (const act of ASCENT_ACTS) {
       const look = { biome: "marsh" as const, ascentAct: act };
-      if (act !== "underworld") {
-        expect(pavingMaterial(look, "flagstones")).toBe(ACT_DEFINITIONS[act].deck);
-        expect(pavingMaterial(look, "cobbles")).toBe(ACT_DEFINITIONS[act].deck);
-      }
+      const { deck, paving } = ACT_DEFINITIONS[act];
+      expect(pavingMaterial(look, "flagstones")).toBe(paving?.flagstones ?? deck);
+      expect(pavingMaterial(look, "cobbles")).toBe(paving?.cobbles ?? deck);
       expect(pavingMaterial(look, "lava")).toBe("lava-crust");
     }
-    expect(pavingMaterial({ biome: "marsh", ascentAct: "volcanic" }, "dirt")).toBe("silt-earth");
+    expect(pavingMaterial({ biome: "marsh", ascentAct: "heavenly" }, "dirt")).toBe("silt-earth");
     expect(pavingMaterial(off("marsh"), "flagstones")).toBe("hall-deck-stone");
     expect(pavingMaterial(off("marsh"), "cobbles")).toBe("cobblestone");
+  });
+
+  it("lays the volcanic act's own crust and cinder earth for its pavings, its deck for cobbles (#5164)", () => {
+    const look = { biome: "hall" as const, ascentAct: "volcanic" as const };
+    expect(pavingMaterial(look, "flagstones")).toBe("basalt-crust");
+    expect(pavingMaterial(look, "dirt")).toBe("cinder-earth");
+    expect(pavingMaterial(look, "cobbles")).toBe("act-basalt-deck");
+    expect(pavingMaterial(off("hall"), "flagstones")).toBe("hall-flagstone");
+  });
+
+  it("breaks the volcanic act's crust paving into its basalt floor as split plates, nothing green (#5164)", () => {
+    const rule = transitionRule("act-basalt-floor", "basalt-crust");
+    expect(rule?.edge).toBe("broken-slab");
+    expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
   });
 
   it("throws for a look it lists no material for", () => {

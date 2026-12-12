@@ -240,6 +240,17 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     width: 24,
     details: [{ kind: "pebble", density: 1.5 }],
   },
+  // The Elite Zaishen Battle's processional way (#5164): the volcanic
+  // act's crust, laid as flags, breaks into the basalt floor as split
+  // plates and grit; nothing grows on a volcanic floor.
+  {
+    ...brokenPaving("act-basalt-floor", "basalt-crust"),
+    width: 28,
+    details: [
+      { kind: "pebble", density: 1.5 },
+      { kind: "rubble", density: 0.3 },
+    ],
+  },
 ];
 
 /** The row for `soft` meeting `hard`, or none: the boundary stays hard. */
