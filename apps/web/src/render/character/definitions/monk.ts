@@ -40,7 +40,7 @@ import {
   type CapeCut,
   type RobeCut,
 } from "../components/garments.js";
-import { focusComponent, wandComponent, type CasterHands } from "../components/held.js";
+import { focusComponent, wandComponent, type HeldHands } from "../components/held.js";
 import {
   across,
   rig,
@@ -441,7 +441,7 @@ const HAND_X = 0.72;
 const HAND_Z = 1.05;
 
 /** The hands hold the wand and the focus at the drawn hand's height. */
-const HANDS: CasterHands = { handX: HAND_X, gripZ: 0.92 };
+const HANDS: HeldHands = { handX: HAND_X, gripZ: 0.92 };
 
 /**
  * The body's anchors, `x` towards the figure's left. The wand hand is

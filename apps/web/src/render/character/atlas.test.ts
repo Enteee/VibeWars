@@ -37,6 +37,7 @@ import {
 } from "./atlas.js";
 import type { CharacterDefinition } from "./definition.js";
 import { RIG_VIEWS, rigHeading } from "./components/rig.js";
+import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
 import { MESMER } from "./definitions/mesmer.js";
@@ -757,6 +758,49 @@ describe("the Elementalist (#5156)", () => {
       );
       expect(apart * PX, where).toBeGreaterThan(0);
       expect(apart, where).toBeLessThanOrEqual(head.maxX - head.minX);
+    }
+  });
+});
+
+describe("the Assassin (#5171)", () => {
+  it("bakes unarmed with neither of its daggers, its mask and cowl still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(ASSASSIN)).toEqual(
+      expect.arrayContaining(["dagger", "dagger-off", "mask", "cowl", "torso"]),
+    );
+    const baked = ids(unarmedCharacter(ASSASSIN));
+    expect(baked).not.toContain("dagger");
+    expect(baked).not.toContain("dagger-off");
+    expect(baked).toEqual(expect.arrayContaining(["mask", "cowl", "torso"]));
+  });
+
+  it("holds both daggers, its mask and its guise inside its frame in every pose and heading", () => {
+    const { width, height, feetX, feetY } = ASSASSIN.bounds;
+    for (const { id: pose } of ASSASSIN.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(ASSASSIN, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const held = body.filter((g) => g.id === "dagger" || g.id === "dagger-off");
+        expect(held.map((g) => g.id).sort(), where).toEqual(["dagger", "dagger-off"]);
+        expect(
+          body.map((g) => g.id),
+          where,
+        ).toContain("torso");
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("keeps both daggers when lying, neither one lost", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(ASSASSIN, bucket, "lying", "hang");
+      const held = body.filter((g) => g.id === "dagger" || g.id === "dagger-off");
+      expect(held.map((g) => g.id).sort(), String(bucket)).toEqual(["dagger", "dagger-off"]);
     }
   });
 });
