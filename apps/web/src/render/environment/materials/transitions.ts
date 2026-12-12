@@ -221,6 +221,25 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
       { kind: "rubble", density: 0.5 },
     ],
   })),
+  // Sandstone Steps (#5140): a dirt track through a town built on sand.
+  // The sand drifts over the trodden earth in low heaps of its own, no
+  // broken edge, since dirt and sand are one ground at two wearings, and
+  // nothing lies in a drift that the wind would not bury.
+  {
+    soft: "desert-sand",
+    hard: "desert-earth",
+    width: 36,
+    edge: "drift",
+    of: "desert-sand",
+    details: [],
+  },
+  // Its cobbled street (#5140): the setts come loose at the edge and lie
+  // half buried in the sand, grit between them; no tufts in a dry town.
+  {
+    ...brokenPaving("desert-sand", "cobblestone"),
+    width: 24,
+    details: [{ kind: "pebble", density: 1.5 }],
+  },
 ];
 
 /** The row for `soft` meeting `hard`, or none: the boundary stays hard. */

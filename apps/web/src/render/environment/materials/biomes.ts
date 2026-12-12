@@ -509,6 +509,10 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
     wall: "sandstone-ashlar",
     ...looks("sandstone-deck", OAK, {
       paving: { dirt: "desert-earth", flagstones: "sandstone-ashlar" },
+      // Flat roofs of the town's own stone (#5140): slate is a wet-country
+      // roof, navy with moss in its courses, and on a sandstone town it
+      // reads as another map's building.
+      deck: { rooftop: "sandstone-deck" },
     }),
   }),
   /** Volcanic: basalt crust, charred timber, cinder paths; the lava on it is the only hot thing. */
