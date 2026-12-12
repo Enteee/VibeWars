@@ -536,6 +536,16 @@ and first full roofline; its cobbled streets put the load frame over 50
 ms until the high street was paved in flagstones and only the north lane
 kept its cobbles. It ran under both legacy runs on both cameras.
 
+arena-canyon on CI (#5144, run 48921047177): still 1.52 (legacy 1.55 /
+1.60), follow 2.13 (legacy 2.49 / 2.73), peak 9.18 screens on the follow
+walk at bake scale 1.75 (83 tiles, 60 in view for 7.94 screens), compose
+158 ms, first paint and first view 3.6 s, load frame 24.6 / 27.5 ms,
+texture 32.3 MB at peak against legacy's 2.2; 123 tiles baked, 23 cover
+tiles copied (#5128). The third desert map and the arena for every team
+size, so the follow case is its 8v8. Its five gallery covers did not slow
+first view; its 9.18 peak screens sit just under the ceiling of 10. It
+ran under both legacy runs on both cameras.
+
 cinder-sanctum on CI (#5153, run 48914390123): still 1.70 (legacy 3.11 /
 2.00), follow 2.17 (legacy 7.79 / 6.53), peak 6.68 screens on the follow
 walk at bake scale 1.75 (59 tiles, 32 in view for 4.82 screens), compose
