@@ -98,8 +98,8 @@ rocks are the component library's boulders in shade, the crates and
 barrels its wood, with their shadows on the sand; the chain piles,
 bones, banners on the sand, broken swords and the shrines are legacy
 drawings on both halves and sit on the pale shore as they sat on the
-dark one, if lighter against it. One banner kind is missing, see the
-gaps.
+dark one, if lighter against it. The hall-face banners hang on env2's
+sea-rock faces as on legacy's band (`banner-south-west-compare-close`).
 
 ## Zone and water readability
 
@@ -172,7 +172,7 @@ last new biome row.
 | 4   | A coherent location?                         | better  | `combat-compare-wide`, `island-west-wide`: one pale shore, grey fieldstone faces, pale flagged decks, bleached piers over dark water, under one low golden sun                                               |
 | 5   | Decorative components more convincing?       | same    | rocks, crates and barrels are the library's and cast shadows; banners, bones, chains, swords, shrines and torches are legacy drawings on both halves                                                         |
 | 6   | A stronger identity?                         | better  | the pale shore against grey fieldstone and dark sea says island at `wide`; legacy's ground was the same gravel as every other map; see the Elonian Plateau side-by-side                                      |
-| 7   | Art style consistent?                        | same    | the legacy props are drawn in the house line and sit on env2's shore without a seam; the hall-face banners are missing (gaps)                                                                                |
+| 7   | Art style consistent?                        | same    | the legacy props are drawn in the house line and sit on env2's shore without a seam; the hall-face banners hang on the env2 faces                                                                            |
 
 ### Gameplay readability
 
@@ -228,11 +228,6 @@ Shots are camera moves over a scene without a player; the playthrough
 
 ## Known gaps
 
-- **The hall-face banners are missing on env2.**
-  `banner-south-west-compare-close`: legacy hangs two red banners on
-  the west hall's south face; env2 draws the face and no banner. The
-  banners on the sand and the torn banners show. Six banners on this
-  map hang on hall faces; reported to the developer on the card.
 - **The halls' long shadows.** At 28 degrees the west hall's shadow
   covers the west third of the west courtyard and the east hall's the
   east third of the east courtyard; the flags and the sand keep their
