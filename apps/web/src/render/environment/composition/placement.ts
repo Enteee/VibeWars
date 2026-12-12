@@ -127,6 +127,7 @@ export function siteOf(scene: EnvironmentScene, bands: readonly TransitionBand[]
     }),
     ...scene.water.map(({ outline }) => area(outline, 4)),
     ...scene.openings.map(({ outline }) => area(outline, 6)),
+    ...scene.fixtures.map((outline) => area(outline, 8)),
     ...scene.walls.map(({ footprint }) => area(footprint, 0)),
     ...scene.floors
       .filter(({ source }) => source === "deck")
