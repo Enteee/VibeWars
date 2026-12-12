@@ -450,12 +450,12 @@ describe("Sandstone Steps' streets (#5140)", () => {
   });
 });
 
-describe("Guild Hall Isle's inlets and courtyards (#5165)", () => {
+describe("Guild Hall Isle's inlets, courtyards and camps (#5165)", () => {
   const scene = interpretMap(validateMapData(structuredClone(guildHallIsle)));
   const bands = transitions(scene);
 
-  it("washes the wet sand down to its inlets and breaks its courtyards into it", () => {
-    for (const hard of ["shore", "shell-lime"] as const) {
+  it("washes the wet sand down to its inlets, its courtyards and its camps", () => {
+    for (const hard of ["shore", "shell-lime", "coast-earth"] as const) {
       const edges = bands.filter(({ rule }) => rule.hard === hard);
       expect(edges.length, hard).toBeGreaterThan(0);
       for (const band of edges) {
