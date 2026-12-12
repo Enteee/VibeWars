@@ -19,10 +19,9 @@ export type LegKind = "trousers" | "robe";
 export type ShoulderKind = "pauldrons" | "collar" | "mantle" | "spikes" | "none";
 /**
  * The head: a visored helm, a hood, a cowl that hides the face, a
- * wide-brimmed plumed hat, a feathered headdress, a bare head
- * with or without a circlet.
+ * wide-brimmed plumed hat, a bare head with or without a circlet.
  */
-export type HeadKind = "helm" | "hood" | "cowl" | "hat" | "headdress" | "circlet" | "bare";
+export type HeadKind = "helm" | "hood" | "cowl" | "hat" | "circlet" | "bare";
 /** On the back, behind the torso: a quiver, two crossed blades, or a bundle of spears. */
 export type BackKind = "blades" | "spears";
 
@@ -61,18 +60,10 @@ export const WARRIOR_OUTFIT: Outfit = {
 
 /**
  * Each primary's outfit. A primary without one, the Dervish (#4919), the
- * Warrior (#5035), the Ranger (#5050), the Monk (#5066), the Necromancer (#5083), the Mesmer (#5088), the Elementalist (#5156) and the Assassin (#5171), is drawn by its character definition
+ * Warrior (#5035), the Ranger (#5050), the Monk (#5066), the Necromancer (#5083), the Mesmer (#5088), the Elementalist (#5156), the Assassin (#5171) and the Ritualist (#5176), is drawn by its character definition
  * (`character/registry.ts`), never by the stacker's slices.
  */
 export const PROFESSION_OUTFITS: Readonly<Partial<Record<ProfessionId, Outfit>>> = {
-  ritualist: {
-    torso: "wrap",
-    legs: "robe",
-    shoulders: "mantle",
-    head: "headdress",
-    back: undefined,
-    cloth: 0x2a5a52,
-  },
   paragon: {
     torso: "tabard",
     legs: "trousers",

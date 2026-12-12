@@ -35,6 +35,7 @@ import {
   CAPE_SWAY_REACH,
   capeStates,
   sideWornCape,
+  softShoe,
   wornCape,
   type CapeCut,
 } from "../components/garments.js";
@@ -180,11 +181,7 @@ function leg(): GeometryShape[] {
     shape("knee-fold", cuff(cx, 0.585, 0.57, 0.11), fold(0.3), 3, "flat"),
     shape("shin-wrap-a", cuff(cx, 0.4, 0.37, 0.107), ridge(0.14), 3, "flat"),
     shape("shin-wrap-b", cuff(cx, 0.3, 0.27, 0.107), ridge(0.14), 3, "flat"),
-    shape("shoe", cuff(cx, 0.16, 0.0, 0.105), LEATHER, 4, "cylinder"),
-    shape("toe", discPath(cx, 0.02, 0.1), LEATHER, 5, "dome"),
-    shape("shoe-wrap", cuff(cx, 0.12, 0.08, 0.108), cloth("lining"), 6, "flat"),
-    shape("toggle", ellipsePath(cx + 0.04, 0.15, 0.025, 0.02), BRASS, 7, "dome"),
-    shape("shoe-shine", sliver(cx - 0.05, 0.06, cx - 0.02, -0.04, 0.02, 0), ridge(0.18), 7, "flat"),
+    ...softShoe(TABLE, cx, "lining", 4, true),
   ];
 }
 
