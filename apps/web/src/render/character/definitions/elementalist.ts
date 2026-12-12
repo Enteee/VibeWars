@@ -3,24 +3,28 @@
  * wand-and-focus caster, and the one that stands open. Where the Monk
  * is soft and closed, the Necromancer leans in and the Mesmer is narrow
  * and flared, the Elementalist is upright and open at the chest and the
- * arms, and its cloth flows up and out: a long crimson robe split up the
- * front to the hip into two panels that part over the stride and flare
- * back in the cast, bare pale shoulders and upper arms over long gloves
- * from the elbow down, a deep open neck under a thin gold torc, and a
- * bright gem floating a clear gap above the brow, GW1's Elementalist
- * "eye". The read is "open, upright, flowing, a floating light at the
- * brow" (#4910 §8) before the wand is found.
+ * arms, and its cloth flows up and out: a long robe in the team's
+ * colour, split up the front to the hip into two panels that part over
+ * the stride and flare back in the cast, bare pale shoulders and upper
+ * arms over long gloves from the elbow down, a deep open neck under a
+ * thin gold torc, and a bright gem floating a clear gap above the brow,
+ * GW1's Elementalist "eye". The read is "open, upright, flowing, a
+ * floating light at the brow" (#4910 §8) before the wand is found.
  *
  * GW1's Elementalist sets (Flameforged, Stormforged, Shing Jea, Istani)
  * are an eye or aura, robes, gloves, leggings and shoes; this is that
  * list in the figure's own shapes, not any set's pieces. The eye is the
  * headgear and floats: it is never attached to the head.
  *
- * Warm, not dark and not jewel-toned: the robe is a deep crimson with
- * gold-cream lining and gold trim, apart from the Monk's pale cloth,
- * the Necromancer's near-black and the Mesmer's amethyst, and apart
- * from both team colours by value. The team's colour is on the chest
- * sash, the waist wrap and the hem band, which show from every side.
+ * The robe and the gloves are the team's colour: the one caster whose
+ * body is team-coloured, because its own fire colours sit next to the
+ * foe's red, and an allied figure in crimson read as a foe in play
+ * (#5156 QA). Fire stays in the trim: a deep crimson chest sash, waist
+ * wrap, hem band and shoulder caps, gold-cream lining and gold metal,
+ * a gold gem. From every side the body is the team and the trim is
+ * warm, so ally and foe part at game zoom without the badge, and the
+ * four casters still part by shape and trim: white bell, black spikes,
+ * amethyst flare, open robe with crimson-and-gold trim.
  *
  * The rig that poses it is the Dervish's, `../components/rig.ts`. The
  * wand and the focus are the library's, shared with the Monk, the
@@ -76,21 +80,22 @@ import { discPath } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
 
 /**
- * The Elementalist's own colours. `cloth` is the robe's crimson, deep
- * in value so it parts from the foe's salmon (`FOE_COLOUR`) and from the
- * legacy outfit's brown-red (`profession-outfits.ts` `0x5a2a22`) by
- * saturation; `lining` is the gold-cream turned out along the split and
+ * The Elementalist's own colours. `cloth` is the trim's crimson, on
+ * the chest sash, the waist wrap, the hem band, the sash ends and the
+ * shoulder caps, deep in value so it parts from the foe's salmon
+ * (`FOE_COLOUR`) on a foe's robe and reads as trim, not team, on an
+ * ally's; `lining` is the gold-cream turned out along the split and
  * inside the panels; `skin` is pale, the most skin on the roster, at
  * the chest, the shoulders and the upper arms; `leather` is the dark
  * brown of the leggings, the shoes and the hair; `wood` is the wand's
- * pale ash shaft, so it shows against the crimson glove; `bone` is the
+ * pale ash shaft, so it shows against the team-coloured glove; `bone` is the
  * ivory of the teeth and the eye's whites; `magic` is the one bright
  * gold of the floating eye and of the wand's and focus's light, a pixel
  * colour and not a light source. `accent` is gold on the torc, the
  * armlets, the glove cuffs, the shoe buckles, the wand's collar and the
  * focus's cradle, which a secondary profession's accent replaces
- * (#4919). `team` comes from the side: the sash, the waist wrap and the
- * hem band.
+ * (#4919). `team` comes from the side: the robe's two panels, the
+ * bodice, the gloves and the hands.
  */
 export const ELEMENTALIST_TONES: CharacterPalette = {
   cloth: "#8e2630",
@@ -221,7 +226,8 @@ function leg(): GeometryShape[] {
  * The robe's skirt: a cone from the waist to the shin, split up the
  * front to the hip into two panels that stand open at the hem, so the
  * leggings show between them and the gold-cream lining turns out along
- * each edge; the hem band and two sash ends in the team's colour. The
+ * each edge; the panels in the team's colour, the hem band and two sash
+ * ends in crimson. The
  * same in every view: the revolve turns it, and the panels sway with
  * the legs and flare in the cast.
  */
@@ -231,7 +237,7 @@ function skirt(): GeometryShape[] {
   const body = splitSkirt(PANELS);
   const low = hemZ + 0.08;
   return [
-    shape("skirt", body, cloth("cloth"), 0, "cylinder"),
+    shape("skirt", body, cloth("team"), 0, "cylinder"),
     // The lining turned out along the split, gold-cream.
     shape(
       "lining-l",
@@ -247,18 +253,18 @@ function skirt(): GeometryShape[] {
       1,
       "flat",
     ),
-    // The hem band, in the team's colour, from each corner in to the split.
+    // The hem band, in crimson, from each corner in to the split.
     shape(
       "hem-l",
       skirtSliver(hem - 0.08, hemZ + 0.04, PANELS.open + 0.04, hemZ + 0.05, 0.07, 0.03),
-      cloth("team"),
+      cloth("cloth"),
       2,
       "flat",
     ),
     shape(
       "hem-r",
       skirtSliver(-hem + 0.08, hemZ + 0.04, -PANELS.open - 0.04, hemZ + 0.05, 0.07, -0.03),
-      cloth("team"),
+      cloth("cloth"),
       2,
       "flat",
     ),
@@ -294,14 +300,14 @@ function skirt(): GeometryShape[] {
     shape(
       "sash-end-a",
       skirtSliver(0.1, top - 0.02, 0.16, 0.62, 0.07, -0.02),
-      cloth("team"),
+      cloth("cloth"),
       5,
       "flat",
     ),
     shape(
       "sash-end-b",
       skirtSliver(0.17, top - 0.02, 0.26, 0.7, 0.06, -0.03),
-      cloth("team"),
+      cloth("cloth"),
       5,
       "flat",
     ),
@@ -318,9 +324,9 @@ function skirt(): GeometryShape[] {
 // -------------------------------------------------------------------- torso
 
 /**
- * The robe's bodice: crimson from the waist to light bare shoulders,
- * open down the breastbone to show the pale chest, with a sash in the
- * team's colour from the figure's right shoulder to its left hip over
+ * The robe's bodice: the team's colour from the waist to light bare
+ * shoulders, open down the breastbone to show the pale chest, with a
+ * crimson sash from the figure's right shoulder to its left hip over
  * the open front.
  */
 function torso(): GeometryShape[] {
@@ -348,7 +354,7 @@ function torso(): GeometryShape[] {
     .close()
     .done();
   return [
-    shape("body", body, cloth("cloth"), 0, "cylinder"),
+    shape("body", body, cloth("team"), 0, "cylinder"),
     shape("chest", chest, SKIN, 1, "dome"),
     shape(
       "chest-shade",
@@ -383,7 +389,7 @@ function torso(): GeometryShape[] {
     shape(
       "sash",
       chestSliver(-0.34, 1.68, 0.2, waistY + 0.06, 0.13, 0.03),
-      cloth("team"),
+      cloth("cloth"),
       4,
       "flat",
     ),
@@ -404,14 +410,20 @@ function torso(): GeometryShape[] {
   ];
 }
 
-/** The waist wrap: a broad band in the team's colour, a knot at the figure's left front. */
+/** The waist wrap: a broad crimson band, a knot at the figure's left front. */
 function belt(): GeometryShape[] {
   const { waist, waistY } = ELEMENTALIST_MEASURE;
   const knot = onFront(0.14, waistY, waist + 0.05);
   return [
-    shape("wrap", cuff(0, waistY + 0.1, waistY - 0.06, waist + 0.04), cloth("team"), 0, "cylinder"),
+    shape(
+      "wrap",
+      cuff(0, waistY + 0.1, waistY - 0.06, waist + 0.04),
+      cloth("cloth"),
+      0,
+      "cylinder",
+    ),
     shape("wrap-fold", cuff(0, waistY + 0.01, waistY - 0.02, waist + 0.042), fold(0.25), 1, "flat"),
-    shape("knot", ellipsePath(knot.x, knot.y, 0.055, 0.045), cloth("team"), 2, "dome"),
+    shape("knot", ellipsePath(knot.x, knot.y, 0.055, 0.045), cloth("cloth"), 2, "dome"),
     shape(
       "knot-shade",
       ellipsePath(knot.x + 0.01, knot.y - 0.01, 0.03, 0.02),
@@ -430,7 +442,7 @@ const ARM: Revolve = { axisX: ARM_AXIS, top: "closed", bottom: "open", depth: 1 
 
 /**
  * An arm at the figure's side: a bare pale upper arm under a small
- * crimson shoulder cap, a gold armlet, a long crimson glove from a gold
+ * crimson shoulder cap, a gold armlet, a long team-coloured glove from a gold
  * cuff at the elbow down over the hand. Authored for the figure's right
  * arm, screen left; a mirroring transform gives the other.
  */
@@ -449,10 +461,10 @@ function arm(): GeometryShape[] {
     ),
     shape("armlet", cuff(cx, 1.56, 1.52, 0.09), GOLD, 3, "cylinder"),
     shape("glove-cuff", cuff(cx, 1.38, 1.3, 0.1), GOLD, 4, "cylinder"),
-    shape("glove", cuff(cx, 1.31, 0.96, 0.088), cloth("cloth"), 5, "cylinder"),
+    shape("glove", cuff(cx, 1.31, 0.96, 0.088), cloth("team"), 5, "cylinder"),
     shape("glove-fold", sliver(cx + 0.04, 1.26, cx + 0.05, 1.0, 0.03, 0.01), fold(0.22), 6, "flat"),
     shape("glove-ridge", sliver(cx - 0.03, 1.24, cx - 0.03, 1.02, 0.02, 0), ridge(0.14), 6, "flat"),
-    shape("hand", discPath(cx, 0.9, 0.095), cloth("cloth"), 7, "dome"),
+    shape("hand", discPath(cx, 0.9, 0.095), cloth("team"), 7, "dome"),
   ];
 }
 
@@ -658,7 +670,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     slot: "tunic",
     geometry: { h000: skirt() },
     revolve: { axisX: 0, top: "open", bottom: "open", depth: 1 },
-    material: material(cloth("cloth")),
+    material: material(cloth("team")),
     depth: 0,
     // The panels are over the legs and under the chest, which hides their top.
     layer: "legs",
@@ -668,7 +680,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     slot: "torso",
     geometry: { h000: torso() },
     revolve: TORSO_REVOLVE,
-    material: material(cloth("cloth")),
+    material: material(cloth("team")),
     anchor: "waist",
     depth: 0,
     layer: "torso",
@@ -678,7 +690,7 @@ const COMPONENTS: readonly CharacterComponent[] = [
     slot: "belt",
     geometry: { h000: belt() },
     revolve: { axisX: 0, top: "open", bottom: "open", depth: TORSO_DEPTH },
-    material: material(cloth("team")),
+    material: material(cloth("cloth")),
     anchor: "waist",
     depth: 1,
     layer: "torso",
