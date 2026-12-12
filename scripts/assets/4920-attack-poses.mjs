@@ -76,6 +76,10 @@ const { RITUALIST } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/ritualist.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/ritualist.ts")
   );
+const { PARAGON } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/paragon.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/paragon.ts")
+  );
 const { FRIEND_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (
     await import("../../apps/web/src/render/colour-wheel.ts")
@@ -102,6 +106,7 @@ const CHARACTERS = {
   elementalist: { definition: ELEMENTALIST, views: RIG_VIEWS },
   assassin: { definition: ASSASSIN, views: RIG_VIEWS },
   ritualist: { definition: RITUALIST, views: RIG_VIEWS },
+  paragon: { definition: PARAGON, views: RIG_VIEWS },
 };
 if (!Object.hasOwn(CHARACTERS, values.character)) {
   throw new Error(

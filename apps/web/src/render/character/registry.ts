@@ -8,6 +8,7 @@ import { MESMER } from "./definitions/mesmer.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
 import { RANGER } from "./definitions/ranger.js";
+import { PARAGON } from "./definitions/paragon.js";
 import { RITUALIST } from "./definitions/ritualist.js";
 import { WARRIOR } from "./definitions/warrior.js";
 
@@ -30,6 +31,7 @@ export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
   ["elementalist", ELEMENTALIST],
   ["assassin", ASSASSIN],
   ["ritualist", RITUALIST],
+  ["paragon", PARAGON],
 ]);
 
 /** What a body holds, and the profession its look follows. */
