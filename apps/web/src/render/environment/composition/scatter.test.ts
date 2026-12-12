@@ -238,7 +238,9 @@ describe("scatter", () => {
         .map(({ wall }) => rectBox(wall)),
       ...onGround(map.switches ?? []).map(({ position }) => around(position, 16)),
       // A shrine's ring (arena-snapshot.ts SHRINE_RADIUS) round every objective.
-      ...onGround(map.objectives).map(({ position }) => around(position, 40)),
+      ...onGround(map.objectives).flatMap((objective) =>
+        "position" in objective ? [around(objective.position, 40)] : [],
+      ),
     ];
     const mouths = map.pits.map(({ footprint }) => rectBox(footprint));
     expect(map.breakables).toHaveLength(2);
