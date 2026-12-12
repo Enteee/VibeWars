@@ -189,14 +189,19 @@ export interface EnvironmentScene {
   readonly decks: readonly DeckPlatform[];
   readonly stairs: readonly Stair[];
   readonly openings: readonly Opening[];
-  /** The gates' and breakables' walls: the legacy renderer draws them, and nothing is scattered on them. */
-  readonly barriers: readonly (readonly Point[])[];
   readonly water: readonly WaterRegion[];
   readonly decor: readonly DecorPlacement[];
   readonly lights: readonly LightSource[];
   readonly combat: readonly CombatFloor[];
+  /**
+   * What the legacy renderer stands on the ground floor (#5158): its
+   * gates, breakable walls and levers, which env2 keeps clear.
+   */
+  readonly fixtures: readonly (readonly Point[])[];
 }
 
+/** How far round a lever's post its legacy art reaches, world units. */
+const LEVER_REACH = 16;
 /** How tall a wall stands (the legacy renderer's `WALL_HEIGHT`). */
 export const WALL_HEIGHT = 28;
 /** How thick a bridge's deck is: under it is open air (the legacy `DECK_SLAB`). */
@@ -539,18 +544,25 @@ export function interpretMap(map: MapData): EnvironmentScene {
     };
   });
 
-  const barriers = [
-    ...map.gates.map((gate) => outlineOf(map, gate.wall, `gate ${gate.id}`)),
-    ...(map.breakables ?? []).map((breakable) =>
-      outlineOf(map, breakable.wall, `breakable ${breakable.id}`),
-    ),
-  ];
-
   const combat: CombatFloor[] = [
     ...map.spawnPoints.map(({ position }) => ({ at: { ...position }, radius: 120 })),
     ...map.objectives.flatMap((objective) =>
       "position" in objective ? [{ at: { ...objective.position }, radius: 180 }] : [],
     ),
+  ];
+
+  const fixtures = [
+    ...[...map.gates, ...(map.breakables ?? [])]
+      .filter(({ wall }) => wall.layer === ground)
+      .map(({ id, wall }) => outlineOf(map, wall, `fixture ${id}`)),
+    ...(map.switches ?? [])
+      .filter(({ layer }) => layer === ground)
+      .map(({ position: { x, y } }) => [
+        { x: x - LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y + LEVER_REACH },
+        { x: x - LEVER_REACH, y: y + LEVER_REACH },
+      ]),
   ];
 
   return {
@@ -567,11 +579,11 @@ export function interpretMap(map: MapData): EnvironmentScene {
     decks,
     stairs,
     openings,
-    barriers,
     water,
     decor,
     lights,
     combat,
+    fixtures,
   };
 }
 

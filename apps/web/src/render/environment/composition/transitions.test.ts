@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
 import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/map.json" with { type: "json" };
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
@@ -97,11 +98,11 @@ function scene(
     decks: [],
     stairs: [],
     openings: holes.map((hole, i) => ({ id: `pit-${String(i)}`, outline: hole })),
-    barriers: [],
     water: on.water ?? [],
     decor: [],
     lights: [],
     combat: [],
+    fixtures: [],
   };
 }
 
@@ -405,6 +406,31 @@ describe("Elonian Plateau's seep and mesa feet (#5093)", () => {
         ).toBe(false);
       }
     }
+  });
+});
+
+describe("Broken Tower's meltwater and camps (#5158)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(brokenTower)));
+  const bands = transitions(scene);
+
+  it("edges its meltwater pools and its gravel camps on the slab plateau", () => {
+    for (const hard of ["shore", "gravel"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("weathered-slab");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
+  });
+
+  it("lays the slab's shore before its pavings: water first", () => {
+    const at = (hard: MaterialId | "shore") =>
+      TRANSITION_RULES.findIndex((rule) => rule.soft === "weathered-slab" && rule.hard === hard);
+    expect(at("shore")).toBeGreaterThanOrEqual(0);
+    expect(at("shore")).toBeLessThan(at("gravel"));
+    const firstPaving = TRANSITION_RULES.findIndex((rule) => rule.hard !== "shore");
+    expect(at("shore")).toBeLessThan(firstPaving);
   });
 });
 

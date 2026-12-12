@@ -22,6 +22,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "arena-crossroads",
   "arena-canyon",
   "cinder-sanctum",
+  "broken-tower",
   "elite-zaishen-battle",
 ]);
 
