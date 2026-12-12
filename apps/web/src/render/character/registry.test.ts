@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ProfessionId } from "@vibewars/game-core";
 
 import { characterGrip } from "./atlas.js";
+import { ASSASSIN } from "./definitions/assassin.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing, type WeaponHolder } from "./registry.js";
 
 describe("weaponDrawing (#4920)", () => {
@@ -82,8 +83,32 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
+  it("bakes the Assassin's pair of daggers into its figure, one in each hand (#5171)", () => {
+    expect(weaponDrawing(holding("assassin", "daggers"), CHARACTER_DEFINITIONS)).toBe("figure");
+    const daggers = ASSASSIN.components.filter((c) => c.weapon === "daggers");
+    expect(daggers.map((c) => [c.slot, c.anchor])).toEqual([
+      ["main-weapon", "weapon-grip"],
+      ["off-hand", "offhand-grip"],
+    ]);
+  });
+
+  it("draws any Assassin loadout but the daggers alone as a mark, never half baked (#5171)", () => {
+    for (const [weaponId, offhandId] of [
+      ["daggers", "shield"],
+      ["sword", undefined],
+      ["spear", "shield"],
+      ["recurve-bow", undefined],
+      [undefined, undefined],
+    ] as const) {
+      expect(
+        weaponDrawing(holding("assassin", weaponId, offhandId), CHARACTER_DEFINITIONS),
+        `${String(weaponId)}+${String(offhandId)}`,
+      ).toBe("mark");
+    }
+  });
+
   it("draws a legacy look's weapon as a mark: unregistered, or no profession", () => {
-    expect(weaponDrawing(holding("assassin", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
+    expect(weaponDrawing(holding("ritualist", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
     expect(weaponDrawing(holding("dervish", "scythe"), new Map())).toBe("mark");
     expect(weaponDrawing(holding(undefined, "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
   });
@@ -102,7 +127,7 @@ describe("weaponDrawing (#4920)", () => {
 });
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
-  it("draws the Dervish, the Warrior, the Ranger, the Monk, the Necromancer, the Mesmer and the Elementalist live, by their definitions (#5156)", () => {
+  it("draws the Dervish, the Warrior, the Ranger, the Monk, the Necromancer, the Mesmer, the Elementalist and the Assassin live, by their definitions (#5171)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
     expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
@@ -110,6 +135,7 @@ describe("CHARACTER_DEFINITIONS (#4919)", () => {
     expect(CHARACTER_DEFINITIONS.get("necromancer")?.id).toBe("necromancer");
     expect(CHARACTER_DEFINITIONS.get("mesmer")?.id).toBe("mesmer");
     expect(CHARACTER_DEFINITIONS.get("elementalist")?.id).toBe("elementalist");
+    expect(CHARACTER_DEFINITIONS.get("assassin")?.id).toBe("assassin");
   });
 });
 
