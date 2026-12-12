@@ -186,6 +186,8 @@ export const wornPatch = floorDetail({
   category: "details",
   variants: ["worn"],
   height: 0,
+  // Its blob's widest radius, 44, pushed out by its 0.3 wobble.
+  width: 44 * 1.3 * 2,
   draw: (out, _variant, material, random) => {
     const [rx, ry] = [between(random, 22, 44), between(random, 10, 20)];
     put(out, fill(blobPath(ORIGIN, rx, ry, random, 10, 0.3), material.shadow, 0.28));
@@ -209,6 +211,8 @@ export const ashPatch = floorDetail({
   category: "details",
   variants: ["ash"],
   height: 0,
+  // Its blob's widest radius, 38, pushed out by its 0.4 wobble.
+  width: 38 * 1.4 * 2,
   draw: (out, _variant, material, random) => {
     const [rx, ry] = [between(random, 18, 38), between(random, 10, 22)];
     put(out, fill(blobPath(ORIGIN, rx, ry, random, 10, 0.4), material.highlight, 0.3));

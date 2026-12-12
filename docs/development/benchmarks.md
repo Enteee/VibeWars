@@ -556,6 +556,14 @@ most bridged on env2. Legacy disagreed with itself standing still, so
 env2's 1.70 passed by the lowest-window rule, whose limit was 2.30;
 walking, it ran under both legacy runs.
 
+broken-tower on CI (#5158, run 48929980158): still 1.39 (legacy 2.02 /
+2.24), follow 1.50 (legacy 5.01 / 4.88), peak 6.19 screens on the follow
+walk at bake scale 1.25 (74 tiles, 46 in view for 3.25 screens), compose
+208 ms, first paint and first view 6.1 s, load frame 20.4 / 37.4 ms,
+texture 21.8 MB at peak against legacy's 5.5. The first heights map, on
+weathered slab with gravel camps. It ran under both legacy runs on both
+cameras.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /

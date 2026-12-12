@@ -200,8 +200,15 @@ export interface EnvironmentScene {
   readonly decor: readonly DecorPlacement[];
   readonly lights: readonly LightSource[];
   readonly combat: readonly CombatFloor[];
+  /**
+   * What the legacy renderer stands on the ground floor (#5158): its
+   * gates, breakable walls and levers, which env2 keeps clear.
+   */
+  readonly fixtures: readonly (readonly Point[])[];
 }
 
+/** How far round a lever's post its legacy art reaches, world units. */
+const LEVER_REACH = 16;
 /** How tall a wall stands (the legacy renderer's `WALL_HEIGHT`). */
 export const WALL_HEIGHT = 28;
 /** How thick a bridge's deck is: under it is open air (the legacy `DECK_SLAB`). */
@@ -559,6 +566,20 @@ export function interpretMap(map: MapData): EnvironmentScene {
     ),
   ];
 
+  const fixtures = [
+    ...[...map.gates, ...(map.breakables ?? [])]
+      .filter(({ wall }) => wall.layer === ground)
+      .map(({ id, wall }) => outlineOf(map, wall, `fixture ${id}`)),
+    ...(map.switches ?? [])
+      .filter(({ layer }) => layer === ground)
+      .map(({ position: { x, y } }) => [
+        { x: x - LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y + LEVER_REACH },
+        { x: x - LEVER_REACH, y: y + LEVER_REACH },
+      ]),
+  ];
+
   return {
     mapId: map.id,
     biome: map.biome,
@@ -577,6 +598,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
     decor,
     lights,
     combat,
+    fixtures,
   };
 }
 
