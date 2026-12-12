@@ -4,7 +4,7 @@
  * broad and planted, the Ranger lean and outdoorsy and the Dervish
  * wrapped and swirling, the Assassin is compact, close-fitted and
  * forward-leaning, and nothing on it flaps: a wrapped charcoal guise
- * crossed by two deep red-black straps under a high collar, bare upper
+ * crossed by two straps in the team's colour under a high collar, bare upper
  * arms over wrapped forearms and fingerless hand wraps, fitted leggings
  * bound at the knee and the shin into soft wrapped shoes, a tight cowl
  * over bound hair and a cloth half-mask over the lower face, so only
@@ -18,10 +18,12 @@
  * a cloth half-mask over the nose and mouth, framed by the cowl.
  *
  * Dark, but not the Necromancer's dark: the guise is a cool charcoal,
- * the wraps and straps a deep red-black, and the only bright pixels are
- * the daggers' steel and the warm skin, where the Necromancer is pale
- * and gaunt in violet-black. The team's colour is on the waist sash and
- * both forearm wraps, which show from every side.
+ * the bindings a deep red-black, and the only bright pixels are the
+ * daggers' steel and the warm skin, where the Necromancer is pale and
+ * gaunt in violet-black. The team's colour is on the two chest straps,
+ * the waist sash and both forearm wraps, which show from every side: a
+ * dark body needs a wide team mark to part ally from foe at game zoom
+ * (the Elementalist's lesson, PR 5167).
  *
  * The rig that poses it is the Dervish's, `../components/rig.ts`. The
  * daggers are the library's, one drawing in two hands.
@@ -76,15 +78,14 @@ import type { Revolve } from "../revolve.js";
  * a step darker than the legacy outfit's (`profession-outfits.ts`
  * `0x22242c`) so the straps and the sash stand off it, and apart from
  * the Necromancer's violet-black (`#2b2536`) by hue; `lining` is the
- * deep red-black of the chest straps, the knee binding and the shoe
- * wraps; `skin` is a warm tan, the warmest on the roster, at the upper
+ * deep red-black of the knee binding and the shoe wraps; `skin` is a warm tan, the warmest on the roster, at the upper
  * arms, the fingers and the brow, so it parts from the Necromancer's
  * grey; `steel` is the daggers' bright blade, the brightest tone on the
  * figure; `leather` is the near-black of the shoes, the grips and the
  * cowl's tie; `accent` is dull brass on the strap clasp, the pommels
  * and the shoe toggles, which a secondary profession's accent replaces
- * (#4919). `team` comes from the side: the waist sash and the forearm
- * wraps.
+ * (#4919). `team` comes from the side: the chest straps, the waist sash
+ * and the forearm wraps.
  */
 export const ASSASSIN_TONES: CharacterPalette = {
   cloth: "#24262e",
@@ -191,9 +192,9 @@ function leg(): GeometryShape[] {
 
 /**
  * The guise: wrapped charcoal cloth from the low waist to tight
- * shoulders, two deep red-black straps crossing the chest from each
- * shoulder to the other hip with a brass clasp where they meet, and a
- * high collar closed to the jaw. Nothing hangs off it.
+ * shoulders, two straps in the team's colour crossing the chest from
+ * each shoulder to the other hip with a brass clasp where they meet,
+ * and a high collar closed to the jaw. Nothing hangs off it.
  */
 function torso(): GeometryShape[] {
   const { waist, waistY, shoulder, shoulderY } = ASSASSIN_MEASURE;
@@ -230,14 +231,14 @@ function torso(): GeometryShape[] {
     shape(
       "strap-r",
       chestSliver(-0.3, shoulderY - 0.04, 0.22, waistY + 0.04, 0.1, 0.02),
-      cloth("lining"),
+      cloth("team"),
       2,
       "flat",
     ),
     shape(
       "strap-l",
       chestSliver(0.3, shoulderY - 0.04, -0.22, waistY + 0.04, 0.1, -0.02),
-      cloth("lining"),
+      cloth("team"),
       2,
       "flat",
     ),
