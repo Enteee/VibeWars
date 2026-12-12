@@ -185,6 +185,37 @@ const volcanicFloor: readonly ScatterRule[] = [
   rule(cinderFlecks, "fine", 5, 14, { materials: LAVA }),
 ];
 
+/**
+ * A kept marble floor under the heavenly act (#5174): faint wear, a rare
+ * hairline crack and a few chips, no rubble out on the floor, so the
+ * palest ground of any map stays calm under a fight at Wide.
+ */
+const heavenlyFloor: readonly ScatterRule[] = [
+  rule(wornPatch, "form", 0.8, 60, { materials: STONE }),
+  rule(crackDetail, "detail", 1.2, 36, {
+    materials: STONE,
+    variants: [{ variant: "hair", weight: 1 }],
+  }),
+  rule(pebbleDetail, "fine", 2, 18, {
+    materials: STONE,
+    variants: [{ variant: "own", weight: 1 }],
+  }),
+];
+
+/** A tended gallery's walls and plinths: a little fallen stone at their feet, a third of a ruin's. */
+const heavenlyRuins: readonly ScatterRule[] = [
+  rule(rubbleDetail, "detail", 5, 30, {
+    anchor: "structure",
+    reach: 36,
+    variants: [{ variant: "own", weight: 1, materials: STONE }],
+  }),
+  rule(pebbleDetail, "fine", 6, 12, {
+    anchor: "structure",
+    reach: 44,
+    variants: [{ variant: "stone", weight: 1 }],
+  }),
+];
+
 /** Every biome's rules (materials/biomes.ts), dealt form first, then detail, then fine. */
 export const SCATTER: Readonly<Record<Biome, readonly ScatterRule[]>> = {
   hall: [
@@ -215,7 +246,7 @@ export const SCATTER: Readonly<Record<Biome, readonly ScatterRule[]>> = {
 export const ACT_SCATTER: Readonly<Record<AscentAct, readonly ScatterRule[]>> = {
   volcanic: [...volcanicFloor, ...volcanicRuins, ...boulders],
   underworld: [...stoneFloor, ...ruins, ...boulders],
-  heavenly: [...stoneFloor, ...ruins],
+  heavenly: [...heavenlyFloor, ...heavenlyRuins],
 };
 
 const ORDER: Readonly<Record<DetailLevel, number>> = { form: 0, detail: 1, fine: 2 };

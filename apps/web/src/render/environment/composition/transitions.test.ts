@@ -6,6 +6,7 @@ import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" w
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
+import wardensGallery from "@vibewars/game-maps/maps/wardens-gallery/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
@@ -431,6 +432,22 @@ describe("Broken Tower's meltwater and camps (#5158)", () => {
     expect(at("shore")).toBeLessThan(at("gravel"));
     const firstPaving = TRANSITION_RULES.findIndex((rule) => rule.hard !== "shore");
     expect(at("shore")).toBeLessThan(firstPaving);
+  });
+});
+
+describe("The Warden's Gallery's pools and naves (#5174)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(wardensGallery)));
+  const bands = transitions(scene);
+
+  it("edges its pools and its flagstone naves on the heavenly marble, on the gallery floor", () => {
+    for (const hard of ["shore", "heavenly-deck"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("heavenly-marble");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
   });
 });
 
