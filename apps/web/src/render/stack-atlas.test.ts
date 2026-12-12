@@ -30,6 +30,7 @@ import {
   type LookWorker,
 } from "./character/bake-pool.js";
 import { unarmedCharacter } from "./character/atlas.js";
+import { ASSASSIN } from "./character/definitions/assassin.js";
 import { DERVISH } from "./character/definitions/dervish.js";
 import { ELEMENTALIST } from "./character/definitions/elementalist.js";
 import { MESMER } from "./character/definitions/mesmer.js";
@@ -343,13 +344,13 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   });
 
   it("makes a look of a primary and of a secondary, each its own frames (#4175)", async () => {
-    const assassin: BodyStackLook = { ...FRIEND, primary: "assassin" };
-    const duelist: BodyStackLook = { ...assassin, secondary: "ranger" };
+    const ritualist: BodyStackLook = { ...FRIEND, primary: "ritualist" };
+    const duelist: BodyStackLook = { ...ritualist, secondary: "ranger" };
     const { atlas: made } = atlas();
-    await made.bake([FRIEND, assassin, duelist]);
+    await made.bake([FRIEND, ritualist, duelist]);
     expect(made.bakedFigures).toBe(3 * LOOK);
-    expect(new Set([FRIEND, assassin, duelist].map(stackLookKey)).size).toBe(3);
-    const names = [FRIEND, assassin, duelist].map((look) => made.frame(look, 4, "stand")?.name);
+    expect(new Set([FRIEND, ritualist, duelist].map(stackLookKey)).size).toBe(3);
+    const names = [FRIEND, ritualist, duelist].map((look) => made.frame(look, 4, "stand")?.name);
     expect(new Set(names).size).toBe(3);
     expect(names).not.toContain(undefined);
   });
@@ -1280,6 +1281,29 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("elementalist");
   });
 
+  it("bakes the Assassin's every frame and its worn cape's row, both its daggers with them (#5171)", async () => {
+    const assassin: BodyStackLook = { ...CAPED, primary: "assassin", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([assassin]);
+    const key = stackLookKey(assassin);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(assassin, bucket, "stand")).toMatchObject(ASSASSIN.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Assassin: its definition draws it (#5171)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("assassin");
+  });
+
   it("frames no swing for a look whose weapon is drawn apart (#4920)", async () => {
     const { atlas: made } = live();
     const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
@@ -1338,13 +1362,13 @@ describe("StackAtlas through a character definition (#4918)", () => {
 
   it("bakes a profession without a definition through the stacker's slices", async () => {
     const { atlas: made } = live();
-    const assassin: BodyStackLook = { ...FRIEND, primary: "assassin" };
-    await made.bake([assassin]);
-    expect(made.frame(assassin, 4, "stand")).toMatchObject({
+    const ritualist: BodyStackLook = { ...FRIEND, primary: "ritualist" };
+    await made.bake([ritualist]);
+    expect(made.frame(ritualist, 4, "stand")).toMatchObject({
       width: STACK_FRAME_WIDTH,
       height: STACK_FRAME_HEIGHT,
     });
-    expect(made.capeFrame(assassin, 4, "hang")).toBeUndefined();
+    expect(made.capeFrame(ritualist, 4, "hang")).toBeUndefined();
   });
 
   it("wraps a wider frame's row onto a second line, within the texture limit", async () => {

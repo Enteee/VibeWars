@@ -97,6 +97,16 @@ const CIRCLET: Outfit = {
   cloth: 0x5a2a22,
 };
 
+/** The legacy assassin's wrap, cowl and crossed blades: no primary wears it since the Assassin left the slices (#5171). */
+const BLADED: Outfit = {
+  torso: "wrap",
+  legs: "trousers",
+  shoulders: "none",
+  head: "cowl",
+  back: "blades",
+  cloth: 0x22242c,
+};
+
 /** The legacy necromancer's spiked robe and cowl: no primary wears it since the Necromancer left the slices (#5083). */
 const SPIKED: Outfit = {
   ...BARE_HEADED,
@@ -1026,7 +1036,7 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("paints the outfit's cloth and the accent's tone", () => {
-    const assassin = outfitOf("assassin");
+    const assassin = BLADED;
     const accent = accentOf("elementalist");
     const tones = stackTones(0x59c2ff, undefined, assassin, accent);
     expect(tones.cloth).toBe(assassin.cloth);
@@ -1050,9 +1060,9 @@ describe("profession outfits (#4175)", () => {
     expect(spiked).not.toContain("metal");
     expect(tones(PLUMED).at(-1)).toBe("crest");
     expect(tones(PLUMED)).not.toContain("visor");
-    expect(tones(outfitOf("assassin"))).toContain("visor");
-    expect(tones(outfitOf("assassin"))).toContain("metal");
-    expect(tones(outfitOf("assassin"))).not.toContain("bone");
+    expect(tones(BLADED)).toContain("visor");
+    expect(tones(BLADED)).toContain("metal");
+    expect(tones(BLADED)).not.toContain("bone");
     expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
   });
 
