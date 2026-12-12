@@ -6,7 +6,7 @@ import { project } from "../camera.js";
 import { REST_FRAME } from "../attack-clock.js";
 import { AVERAGE_BODY } from "../figure-body.js";
 import { HELD_ITEMS, heldPhysique, heldSprites } from "../held-pose.js";
-import { outfitOf } from "../profession-outfits.js";
+import { outfitOf, type Outfit } from "../profession-outfits.js";
 import {
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
@@ -352,14 +352,23 @@ describe("characterGrip (#4919)", () => {
 });
 
 describe("the Dervish's hem (#5034)", () => {
+  /** The legacy elementalist's robe: no primary wears it since #5156. */
+  const ROBE: Outfit = {
+    torso: "robe",
+    legs: "robe",
+    shoulders: "collar",
+    head: "circlet",
+    back: undefined,
+    cloth: 0x5a2a22,
+  };
+
   /**
-   * The widest a legacy `primary`'s body reaches either side of its feet
+   * The widest a legacy `outfit`'s body reaches either side of its feet
    * at `bucket`, px, standing without its cape: its slices placed as the
    * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius. No
    * primary wears the plate the Warrior's slices wore before #5035.
    */
-  const legacyHalfWidth = (primary: "elementalist" | undefined, bucket: number): number => {
-    const outfit = outfitOf(primary);
+  const legacyHalfWidth = (outfit: Outfit, bucket: number): number => {
     const layers = stackLayers(
       stackSlices("stand", outfit, undefined, AVERAGE_BODY, false),
       bucketFacing(bucket),
@@ -381,8 +390,8 @@ describe("the Dervish's hem (#5034)", () => {
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
     const hem = Math.max(-robe.minX, robe.maxX) * PX;
     const legacy = Math.max(
-      legacyHalfWidth(undefined, bucket),
-      legacyHalfWidth("elementalist", bucket),
+      legacyHalfWidth(outfitOf(undefined), bucket),
+      legacyHalfWidth(ROBE, bucket),
     );
     expect(hem).toBeLessThanOrEqual(legacy);
   });
