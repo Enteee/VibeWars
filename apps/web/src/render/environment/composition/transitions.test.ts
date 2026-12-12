@@ -97,6 +97,7 @@ function scene(
     decks: [],
     stairs: [],
     openings: holes.map((hole, i) => ({ id: `pit-${String(i)}`, outline: hole })),
+    barriers: [],
     water: on.water ?? [],
     decor: [],
     lights: [],

@@ -1,13 +1,20 @@
+import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { distanceToOutline, insidePolygon, type Box, type Point } from "../../vector/path.js";
+import {
+  boxOfPoints,
+  distanceToOutline,
+  insidePolygon,
+  type Box,
+  type Point,
+} from "../../vector/path.js";
 import { restingBox } from "../components/component.js";
 import { boulderProp, groundRoots } from "../components/nature.js";
 import { interpretMap, type EnvironmentScene } from "./map-interpretation.js";
 import { allowed, anchorsNear, FIGHT_MARGIN, siteOf, stands } from "./placement.js";
-import { SCATTER, scatterCell, scattering, type CellScatter } from "./scatter.js";
+import { ACT_SCATTER, SCATTER, scatterCell, scattering, type CellScatter } from "./scatter.js";
 
 const jungle = (): EnvironmentScene => interpretMap(validateMapData(structuredClone(jungleRuins)));
 
@@ -94,6 +101,26 @@ describe("placement", () => {
     }
     expect(away).toBeGreaterThan(0);
     expect(outside).toBeGreaterThan(0);
+  });
+
+  it("scatters nothing on or beside a gate or a breakable (#5164)", () => {
+    const scene = interpretMap(validateMapData(structuredClone(eliteZaishenBattle)));
+    // Two portcullises and two statue screens.
+    expect(scene.barriers).toHaveLength(4);
+    const site = siteOf(scene, []);
+    for (const outline of scene.barriers) {
+      const { left, top, right, bottom } = boxOfPoints(outline);
+      const points = [
+        { x: (left + right) / 2, y: (top + bottom) / 2 },
+        { x: left - 20, y: (top + bottom) / 2 },
+        { x: (left + right) / 2, y: bottom + 20 },
+      ];
+      for (const rule of ACT_SCATTER.volcanic) {
+        for (const point of points) {
+          expect(allowed(point, { ...rule, anchor: "open" }, rule.component, site)).toBe(false);
+        }
+      }
+    }
   });
 });
 

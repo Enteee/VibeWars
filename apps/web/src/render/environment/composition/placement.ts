@@ -65,6 +65,8 @@ export const LOW = 12;
 const TOUCH = 18;
 /** A tall prop's footprint radius, as an anchor. */
 const TRUNK = 12;
+/** How far round a gate or a breakable nothing lies, so its doorway reads open (#5164). */
+const BARRIER_MARGIN = 24;
 /**
  * The feet of the decor that stands (#4933): half the footprint, by kind,
  * so no scattered root or moss lies over a crate or a trunk, which a
@@ -127,6 +129,7 @@ export function siteOf(scene: EnvironmentScene, bands: readonly TransitionBand[]
     }),
     ...scene.water.map(({ outline }) => area(outline, 4)),
     ...scene.openings.map(({ outline }) => area(outline, 6)),
+    ...scene.barriers.map((outline) => area(outline, BARRIER_MARGIN)),
     ...scene.walls.map(({ footprint }) => area(footprint, 0)),
     ...scene.floors
       .filter(({ source }) => source === "deck")
