@@ -81,13 +81,16 @@ behind it, and shows its front, so it reads as down from every side; and
 ## Baseline
 
 [`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger,
-Monk, Necromancer, Mesmer and Elementalist, the looks the epic has to beat:
+Monk, Necromancer, Mesmer, Elementalist, Assassin and Ritualist, the looks
+the epic has to beat:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs monk,necromancer docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs mesmer docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs elementalist docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs assassin docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs ritualist docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -209,6 +212,26 @@ company heavy node scripts/assets/character-sheet.mjs assassin+spear docs/art/ch
 magick docs/art/character-2/{baseline/assassin,assassin/assassin}/four.png -gravity west -append docs/art/character-2/assassin/before-after.png
 magick docs/art/character-2/{warrior/warrior,dervish/dervish,assassin/assassin}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/assassin/melee.png
 magick docs/art/character-2/{necromancer/necromancer,assassin/assassin}/four.png -background none -gravity South +append -resize 800x docs/art/character-2/assassin/dark.png
+```
+
+## The live Ritualist
+
+[`ritualist/`](ritualist/) holds the run of the Ritualist on the new
+pipeline (#5176), the fifth wand-and-focus caster and the one that
+stands still, a knotted headwrap over a wrap-front raiment in the team's
+colour, bare bangled forearms, a bone sash and apron over a straight
+deep-teal skirt, drawn from
+`apps/web/src/render/character/definitions/ritualist.ts`, with a
+Monk-secondary, caped variant, one with a staff, one with a sword and a
+sheet of the five casters side by side;
+[`ritualist/verdict.md`](ritualist/verdict.md) scores it against the
+baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs ritualist,ritualist/monk+cape,ritualist+sword docs/art/character-2/ritualist
+company heavy node scripts/assets/character-sheet.mjs ritualist+staff docs/art/character-2/ritualist
+magick docs/art/character-2/{baseline/ritualist,ritualist/ritualist}/four.png -gravity west -append docs/art/character-2/ritualist/before-after.png
+magick docs/art/character-2/{monk/monk,necromancer/necromancer,mesmer/mesmer,elementalist/elementalist,ritualist/ritualist}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/ritualist/casters.png
 ```
 
 ## The 3D study

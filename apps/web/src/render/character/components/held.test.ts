@@ -6,6 +6,7 @@ import { ELEMENTALIST } from "../definitions/elementalist.js";
 import { MESMER } from "../definitions/mesmer.js";
 import { MONK } from "../definitions/monk.js";
 import { NECROMANCER } from "../definitions/necromancer.js";
+import { RITUALIST } from "../definitions/ritualist.js";
 import { daggerComponent } from "./held.js";
 import { rig } from "./rig.js";
 import { materialTable, rear } from "./shapes.js";
@@ -39,12 +40,13 @@ function drawing(definition: CharacterDefinition, id: string): unknown {
   });
 }
 
-describe("the casters' held items (#5083, #5088, #5156)", () => {
-  it("draws the Monk's, the Necromancer's, the Mesmer's and the Elementalist's wand and focus from the one library drawing", () => {
+describe("the casters' held items (#5083, #5088, #5156, #5176)", () => {
+  it("draws the Monk's, the Necromancer's, the Mesmer's, the Elementalist's and the Ritualist's wand and focus from the one library drawing", () => {
     for (const id of ["wand", "focus"]) {
       expect(drawing(NECROMANCER, id), id).toEqual(drawing(MONK, id));
       expect(drawing(MESMER, id), id).toEqual(drawing(MONK, id));
       expect(drawing(ELEMENTALIST, id), id).toEqual(drawing(MONK, id));
+      expect(drawing(RITUALIST, id), id).toEqual(drawing(MONK, id));
     }
   });
 });

@@ -61,19 +61,23 @@ export interface CharacterBench {
 
 /**
  * 8 professions a side, in both team colours, emblems on; one tall heavy
- * body each side. Every profession with a character definition is
- * seated, armed with its signature loadout (#4919, #5035), the rest of
- * the seats going to the others in `PROFESSIONS` order (#5067). The
- * legacy pipeline bakes it as `slicesOf` has it.
+ * body each side. The 16 seats go round the professions with a character
+ * definition first, then the others, in `PROFESSIONS` order (#5067):
+ * the enemy side carries on where the ally side stopped, so every
+ * definition is seated, armed with its signature loadout (#4919, #5035),
+ * even when there are more than 8 (#5176). The legacy pipeline bakes it
+ * as `slicesOf` has it.
  */
 export function rosterLooks(): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
-  const seated = [
+  const order = [
     ...professions.filter((p) => CHARACTER_DEFINITIONS.has(p)),
     ...professions.filter((p) => !CHARACTER_DEFINITIONS.has(p)),
-  ].slice(0, 8);
-  return (["ally", "enemy"] as const).flatMap((team) =>
-    seated.map((primary, index): BodyStackLook => {
+  ];
+  // Twice round: 10 professions cover the 16 seats.
+  const seats = [...order, ...order];
+  return (["ally", "enemy"] as const).flatMap((team, side) =>
+    seats.slice(side * 8, side * 8 + 8).map((primary, index): BodyStackLook => {
       const emblem = EMBLEM_PRESET_NAMES[index % EMBLEM_PRESET_NAMES.length] ?? "cross";
       return {
         kind: "body",
