@@ -129,7 +129,7 @@ describe("place", () => {
     expect(fernProp.rotation).toEqual(UPRIGHT);
   });
 
-  it("builds a deck a face at a time, to the same paints as in one go (#4932)", () => {
+  it("builds a deck in steps finer than its faces, to the same paints as in one go (#4932, #5164)", () => {
     const platform = scene().decks.reduce((most, one) =>
       one.edges.length > most.edges.length ? one : most,
     );
@@ -139,7 +139,8 @@ describe("place", () => {
     const steps = [
       ...placing(stepped, stoneDeck, spec, asIs(stoneDeck), seededRandom("deck"), LIGHT),
     ];
-    expect(steps).toHaveLength(platform.edges.length);
+    // A step a face and more: a long face lays its stones over steps.
+    expect(steps.length).toBeGreaterThan(platform.edges.length);
     expect(stepped).toEqual(whole);
   });
 

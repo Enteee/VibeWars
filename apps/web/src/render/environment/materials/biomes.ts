@@ -592,7 +592,12 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
 
 /** The Heroes' Ascent's acts (visual-style §1b): each lays its ground and rock over the biome's; its accent is a light, never a surface. */
 export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
-  volcanic: { ground: "act-basalt-floor", wall: "basalt-wall", deck: "act-basalt-deck" },
+  volcanic: {
+    ground: "act-basalt-floor",
+    wall: "basalt-wall",
+    deck: "act-basalt-deck",
+    paving: { flagstones: "basalt-crust", dirt: "cinder-earth" },
+  },
   underworld: {
     ground: "underworld-slate",
     wall: "underworld-wall",

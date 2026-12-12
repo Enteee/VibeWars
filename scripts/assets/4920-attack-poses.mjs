@@ -68,6 +68,10 @@ const { ELEMENTALIST } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/elementalist.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/elementalist.ts")
   );
+const { ASSASSIN } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/assassin.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/assassin.ts")
+  );
 const { FRIEND_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (
     await import("../../apps/web/src/render/colour-wheel.ts")
@@ -79,7 +83,7 @@ const { values } = parseArgs({
     views: { type: "string", default: "h000,h090,h180" },
     out: { type: "string", default: "docs/art/character-2/poses" },
     name: { type: "string", default: "poses" },
-    /** Which definition to draw (#5035, #5050, #5066): `dervish`, `warrior`, `ranger`, `monk`, `necromancer`, `mesmer` or `elementalist`. */
+    /** Which definition to draw (#5035, #5050, #5066): `dervish`, `warrior`, `ranger`, `monk`, `necromancer`, `mesmer`, `elementalist` or `assassin`. */
     character: { type: "string", default: "dervish" },
   },
 });
@@ -92,6 +96,7 @@ const CHARACTERS = {
   necromancer: { definition: NECROMANCER, views: RIG_VIEWS },
   mesmer: { definition: MESMER, views: RIG_VIEWS },
   elementalist: { definition: ELEMENTALIST, views: RIG_VIEWS },
+  assassin: { definition: ASSASSIN, views: RIG_VIEWS },
 };
 if (!Object.hasOwn(CHARACTERS, values.character)) {
   throw new Error(
