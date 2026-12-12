@@ -50,6 +50,16 @@ describe("wall-mounted decor (#4297)", () => {
     );
   });
 
+  it("hangs over env2's deck face, which runs the column's whole height, under the deck (#5165)", () => {
+    // env2 paints a deck's face in the side-face plane, down to the floor.
+    expect(renderOrder({ kind: "decor", layer: 2, band: 0, part: "side" })).toBeGreaterThan(
+      renderOrder({ kind: "side-face", deckLayer: 3 }),
+    );
+    expect(renderOrder({ kind: "decor", layer: 2, band: 0, part: "side" })).toBeLessThan(
+      renderOrder({ kind: "deck", deckLayer: 3 }),
+    );
+  });
+
   it("hangs on the side of the deck over a concave wall, which still draws as a wall (#4878)", () => {
     // A chevron rampart, as Threefold Keep's: its corners' mean lies in the courtyard it rings.
     const chevron: RenderableWall = {
