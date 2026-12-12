@@ -736,13 +736,16 @@ class TileLayer {
       stale: boolean;
     }[] = [];
     const [midX, midY] = [(view.left + view.right) / 2, (view.top + view.bottom) / 2];
+    const farOf = (tx: number, ty: number): number =>
+      Math.hypot((tx + 0.5) * TILE - midX, (ty + 0.5) * TILE - midY);
+    const over = this.overBudget(shown, farOf, screen);
     for (const { index, place, key, tx, ty } of shown) {
       const baked = this.tiles.get(key);
-      if (baked?.scale !== scale || baked.finest !== finest) {
+      if (baked === undefined || this.stale(baked) || over.has(key)) {
         missing.push({
           index,
           place,
-          far: Math.hypot((tx + 0.5) * TILE - midX, (ty + 0.5) * TILE - midY),
+          far: farOf(tx, ty),
           key,
           tx,
           ty,
@@ -763,14 +766,11 @@ class TileLayer {
       (this.tiles.get(key)?.scale ?? scale) < scale;
     /**
      * A stale tile can wait where a hole cannot (#5157): its rebake goes
-     * after the holes, for at most `STALE_SHARE` of the budget. But while
-     * the view's tiles hold over half the `TEXTURE_BUDGET`, as on a zoom
-     * out, one shown minified goes with the holes: its rebake frees bytes,
-     * and the holes baked before it would pile up over the budget.
+     * after the holes, for at most `STALE_SHARE` of the budget. One baked
+     * finer rebaked to fit the budget goes with the holes: its rebake frees
+     * bytes, and the holes baked before it would pile up over the budget.
      */
-    const tight = this.viewBytes() > (TEXTURE_BUDGET * screen) / 2;
-    const late = (tile: (typeof missing)[number]): boolean =>
-      tile.stale && !(tight && !magnified(tile));
+    const late = (tile: (typeof missing)[number]): boolean => tile.stale && !over.has(tile.key);
     missing.sort(
       (a, b) =>
         Number(late(a)) - Number(late(b)) ||
@@ -883,10 +883,12 @@ class TileLayer {
    */
   private dropUnseen(screen: number): void {
     const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - this.viewBytes());
-    // Kept first: the current tiles, then the stale (#5096), each the most recently seen first.
+    // Kept first: the tiles at the layer's scale and level, then those baked
+    // finer, dearer (#5181), then the stale (#5096), each the most recently seen first.
+    const rank = (tile: BakedTile): number => (this.stale(tile) ? 2 : Number(this.finer(tile)));
     const unseen = [...this.tiles.entries()]
       .filter(([, { seen }]) => seen !== this.frame)
-      .sort(([, a], [, b]) => Number(this.stale(a)) - Number(this.stale(b)) || b.seen - a.seen);
+      .sort(([, a], [, b]) => rank(a) - rank(b) || b.seen - a.seen);
     let kept = 0;
     const gone = new Set<number>();
     for (const [key, { bytes }] of unseen) {
@@ -947,12 +949,11 @@ class TileLayer {
    * `targetZoom` wants, rebaking once per wheel notch (#5096): zooming
    * in, straight to the notch's final ones once the tiles in view, `held`
    * at both the old scale, as stand-ins, and the new, fit the `budget`,
-   * shown magnified until then; zooming out, the tiles shown minified
-   * until the zoom reaches the target's scale and level, never magnified,
-   * and only while those held at the old scale fit half the budget, the
-   * rest for the rebake and the looks that move. A zoom within `SETTLED`
-   * of its target counts as there: an eased zoom stops just short of it,
-   * and a target may lie on or just past a threshold.
+   * shown magnified until then; zooming out, the zoom's own, never
+   * magnified: the tiles baked finer stay, not stale, so the ones the view
+   * grows by bake no finer than they need and none twice (#5181). A zoom
+   * within `SETTLED` of its target counts as there: an eased zoom stops
+   * just short of it, and a target may lie on or just past a threshold.
    */
   private follow(
     zoom: number,
@@ -973,18 +974,60 @@ class TileLayer {
       }
       this.scale = raised;
       this.finest = finer(finer(this.finest, finest), detailAt(targetZoom));
-    } else if (
-      (targetZoom < at && held(this.scale) > budget / 2) ||
-      (scale === bakeScale(targetZoom, ratio) && finest === detailAt(targetZoom))
-    ) {
+    } else if (targetZoom <= at) {
       this.scale = scale;
       this.finest = finest;
     }
   }
 
-  /** Whether `tile` was baked at another scale or level than the layer's. */
+  /**
+   * Whether `tile` was baked coarser than the layer's scale, so is shown
+   * magnified, or without marks of its level. One baked finer looks right
+   * shown smaller, and rebaking it would spend an upload on a worse
+   * picture (#5181).
+   */
   private stale(tile: BakedTile): boolean {
+    return tile.scale < this.scale || !draws(this.finest, tile.finest);
+  }
+
+  /** Whether `tile`, not stale, was baked at a finer scale or level than the layer's. */
+  private finer(tile: BakedTile): boolean {
     return tile.scale !== this.scale || tile.finest !== this.finest;
+  }
+
+  /**
+   * Of the tiles in view, those baked finer to rebake at the layer's scale
+   * and level, so the view's tiles fit half its `TEXTURE_BUDGET` of
+   * `screen` bytes, the rest for the bakes and the looks that move: the
+   * finest first, then the farthest from the view's centre by `farOf`.
+   */
+  private overBudget(
+    shown: readonly { key: number; tx: number; ty: number }[],
+    farOf: (tx: number, ty: number) => number,
+    screen: number,
+  ): Set<number> {
+    const over = new Set<number>();
+    let bytes = 0;
+    const dear: { key: number; far: number; tile: BakedTile }[] = [];
+    for (const { key, tx, ty } of shown) {
+      const tile = this.tiles.get(key);
+      if (tile === undefined) {
+        continue;
+      }
+      bytes += tile.bytes;
+      if (!this.stale(tile) && tile.scale > this.scale) {
+        dear.push({ key, far: farOf(tx, ty), tile });
+      }
+    }
+    dear.sort((a, b) => b.tile.scale - a.tile.scale || b.far - a.far);
+    for (const { key, tile } of dear) {
+      if (bytes <= (TEXTURE_BUDGET * screen) / 2) {
+        break;
+      }
+      over.add(key);
+      bytes -= tile.bytes * (1 - (this.scale / tile.scale) ** 2);
+    }
+    return over;
   }
 
   private dropTiles(which: (key: number) => boolean): void {

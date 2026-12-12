@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { fileMap } from "../../net/maps.js";
 import { ZOOM_RATE } from "../camera-rig.js";
-import { detailAt, fill, placed } from "../vector/display-list.js";
+import { fill, placed } from "../vector/display-list.js";
 import { renderOrder } from "../render-order.js";
 import { insidePolygon, polygonPath, type Box } from "../vector/path.js";
 import type * as composition from "./composition/compose.js";
@@ -622,19 +622,51 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("drops the tiles baked finer before those at its scale, though seen since, and rebakes those in view to fit (#5181)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
+    const at = (row: number): Box => ({
+      left: 0,
+      top: row * TILE,
+      right: 480,
+      bottom: row * TILE + 270,
+    });
+    /** The tiles alive, each as its row and the scale it was baked at. */
+    const alive = (): string[] =>
+      [...fake.images]
+        .filter(({ key }) => /^env2-\d+$/.test(key))
+        .map((one) => `${String(Math.floor(one.at.y / TILE))}@${String(1 / one.scale)}`);
+    // Rows 3 on at its scale; then rows 0 on baked finer, and seen last, at 1 again.
+    settle(layer, at(3));
+    settle(layer, at(0), true, 1.4);
+    settle(layer, at(0));
+    const before = alive();
+    // Over the view's budget, some of those in view were rebaked at its scale, the rest kept finer.
+    expect(before).toContain("0@1");
+    expect(before).toContain("0@1.5");
+    const current = before.filter((tile) => tile.endsWith("@1") && Number(tile.split("@")[0]) >= 2);
+    settle(layer, at(6));
+    const after = alive();
+    expect(after.filter((tile) => tile.endsWith("@1.5"))).toEqual([]);
+    expect(after).toEqual(expect.arrayContaining(current));
+    layer.destroy();
+  });
+
   it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
     const { scene } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
     settle(layer, corner);
-    const before = layer.cost().textureBytes;
     let frames = 0;
     do {
       layer.update(corner, 4, 4, 1, 0, true);
       frames += 1;
     } while (layer.baking() && frames < 1000);
+    const zoomedIn = layer.cost().tilesBaked;
     settle(layer, corner);
-    const { textureBytes, peakTextureBytes, peakBakeScale, peakTiles } = layer.cost();
-    expect(textureBytes).toBeLessThanOrEqual(before);
+    const { textureBytes, peakTextureBytes, peakBakeScale, peakTiles, tilesBaked } = layer.cost();
+    // Back out, the tiles baked finer stay but for those rebaked to fit the view's budget (#5181).
+    expect(tilesBaked - zoomedIn).toBeLessThan(peakTiles);
+    expect(textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * 640 * 360 * 4);
     expect(peakTextureBytes).toBeGreaterThan(textureBytes);
     // Reached zoomed in, so at that zoom's bake scale (#5037).
     expect(peakBakeScale).toBe(bakeScale(4, 1));
@@ -846,7 +878,7 @@ describe("a wheel zoom (#5096)", () => {
     [CLOSE, NEAR],
     [2, 1.49],
   ] as const) {
-    it(`keeps its scale on the way out from ${String(from)} to ${String(to)} until it reaches the target's, never magnified, then rebakes each tile once`, () => {
+    it(`rebakes no tile on the way out from ${String(from)} to ${String(to)}: those baked finer stay, never magnified (#5181)`, () => {
       const { fake, layer, done } = bakedAt(from);
       const tiles = shownTiles(fake.images);
       const baked = layer.cost().tilesBaked;
@@ -856,14 +888,12 @@ describe("a wheel zoom (#5096)", () => {
         for (const one of [...fake.images].filter(isTile)) {
           expect(1 / one.scale).toBeGreaterThanOrEqual(zoom);
         }
-        if (bakeScale(zoom, 1) !== bakeScale(to, 1) || detailAt(zoom) !== detailAt(to)) {
-          expect(layer.cost().tilesBaked).toBe(baked);
-        }
+        expect(layer.cost().tilesBaked).toBe(baked);
       }
       expect(layer.baking()).toBe(false);
-      expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
+      expect(layer.cost().tilesBaked).toBe(baked);
       for (const one of [...fake.images].filter(isTile)) {
-        expect(one.scale).toBe(1 / bakeScale(to, 1));
+        expect(one.scale).toBe(1 / bakeScale(from, 1));
       }
       done();
     });
@@ -899,7 +929,8 @@ describe("a wheel zoom (#5096)", () => {
       }
       expect(layer.baking()).toBe(false);
       for (const one of [...fake.images].filter((image) => isTile(image) && image.visible)) {
-        expect(one.scale).toBe(1 / bakeScale(to, 1));
+        // At the target's scale, or baked finer and kept (#5181): never magnified.
+        expect(one.scale).toBeLessThanOrEqual(1 / bakeScale(to, 1));
       }
       done();
     });
@@ -1052,31 +1083,31 @@ describe("a wheel zoom (#5096)", () => {
     done();
   });
 
-  it("rebakes the stale tiles shown magnified first, then the nearest the view's centre first (#5157)", () => {
+  it("rebakes the stale tiles shown magnified, the nearest the view's centre first, and leaves those baked finer (#5157, #5181)", () => {
     const { fake, layer, done } = bakedAt(NEAR);
     // A notch in to 1.75, part rebaked: its nearest tiles at 1.75, the rest still at 1.25.
     bakedIn(fake, layer, corner, CLOSE);
     expect(layer.baking()).toBe(true);
-    // Then out to 1.5: the tiles at 1.25 are shown magnified, those at 1.75 minified.
+    // Then out to 1.5: the tiles at 1.25 are shown magnified, those at 1.75 minified, and kept.
     const order: { at: Point; was: number | undefined }[] = [];
     for (let frame = 0; frame < 1000 && (frame === 0 || layer.baking()); frame += 1) {
       order.push(...bakedIn(fake, layer, corner, 1.45));
     }
     const shown = order.map(({ was }) => was);
     expect(shown).toContain(1.25);
-    expect(shown).toContain(1.75);
-    expect(shown.lastIndexOf(1.25)).toBeLessThan(shown.indexOf(1.75));
-    // Of each, the nearest the centre first: a trimmed image starts in its tile, so by tile.
+    expect(shown).not.toContain(1.75);
+    expect(
+      [...fake.images].some((one) => isTile(one) && one.visible && one.scale === 1 / 1.75),
+    ).toBe(true);
+    // The nearest the centre first: a trimmed image starts in its tile, so by tile.
     const [midX, midY] = [(corner.left + corner.right) / 2, (corner.top + corner.bottom) / 2];
     const far = ({ at }: { at: Point }): number =>
       Math.hypot(
         (Math.floor(at.x / TILE) + 0.5) * TILE - midX,
         (Math.floor(at.y / TILE) + 0.5) * TILE - midY,
       );
-    for (const scale of [1.25, 1.75]) {
-      const distances = order.filter(({ was }) => was === scale).map(far);
-      expect(distances).toEqual([...distances].sort((a, b) => a - b));
-    }
+    const distances = order.filter(({ was }) => was === 1.25).map(far);
+    expect(distances).toEqual([...distances].sort((a, b) => a - b));
     done();
   });
 });
