@@ -1,7 +1,8 @@
 /**
  * Held items more than one figure carries (#5083, #4922's component
  * library): the caster's wand and focus, first drawn for the Monk
- * (#5066) and carried by the Necromancer too. Each takes the wearer's
+ * (#5066) and carried by the Necromancer too, and the Assassin's pair
+ * of daggers (#5171), one drawing in two hands. Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
  * wearer tints it through its tones, never by copying it.
@@ -12,7 +13,7 @@ import type { CharacterComponent, GeometryShape } from "../definition.js";
 import { discPath } from "../geometry.js";
 import type { Transform } from "../transform.js";
 import type { Rig, RigViewId } from "./rig.js";
-import { cuff, magic, moved, type MaterialTable } from "./shapes.js";
+import { cuff, fold, magic, moved, rear, ridge, sliver, type MaterialTable } from "./shapes.js";
 
 /** Where a caster's hands hold the wand and the focus. */
 export interface CasterHands {
@@ -142,5 +143,106 @@ export function focusComponent(
     depth: 1,
     layer: "weapon",
     transform: { directional: FOCUS_TURN },
+  };
+}
+
+/**
+ * A dagger in a reversed grip (#5171): the blade down along the forearm
+ * from the fist, so at rest it hangs point-down at the hip, a short
+ * steel guard under the fist, a leather grip through it and a small
+ * brass pommel above. Short and bright: it must read as a blade and not
+ * a stick at Wide, so the steel is the figure's brightest tone and an
+ * edge line darkens one side. Authored about the hand at (`cx`,
+ * `gripZ`), the blade's tip `0.52` below it.
+ */
+function dagger({ shape }: MaterialTable, cx: number, gripZ: number): GeometryShape[] {
+  const guardZ = gripZ - 0.09;
+  const tip = gripZ - 0.52;
+  const grip = path()
+    .move(cx - 0.035, guardZ)
+    .line(cx + 0.035, guardZ)
+    .line(cx + 0.03, gripZ + 0.12)
+    .line(cx - 0.03, gripZ + 0.12)
+    .close()
+    .done();
+  const guard = path()
+    .move(cx - 0.095, guardZ + 0.035)
+    .line(cx + 0.095, guardZ + 0.035)
+    .line(cx + 0.08, guardZ - 0.02)
+    .line(cx - 0.08, guardZ - 0.02)
+    .close()
+    .done();
+  // A straight back and a bellied edge, the point drawn in towards the body.
+  const blade = path()
+    .move(cx - 0.05, guardZ)
+    .line(cx + 0.05, guardZ)
+    .line(cx + 0.045, tip + 0.22)
+    .line(cx + 0.012, tip)
+    .line(cx - 0.03, tip + 0.2)
+    .close()
+    .done();
+  return [
+    shape("grip", grip, { material: "leather", tone: "leather" }, 0, "cylinder"),
+    shape(
+      "pommel",
+      discPath(cx, gripZ + 0.13, 0.04),
+      { material: "metal", tone: "accent" },
+      1,
+      "dome",
+    ),
+    shape("blade", blade, { material: "metal", tone: "steel" }, 2, "cylinder"),
+    shape(
+      "edge",
+      sliver(cx + 0.028, guardZ - 0.04, cx + 0.02, tip + 0.1, 0.018, 0),
+      fold(0.35),
+      3,
+      "flat",
+    ),
+    shape(
+      "fuller",
+      sliver(cx - 0.012, guardZ - 0.05, cx - 0.008, tip + 0.18, 0.014, 0),
+      ridge(0.4),
+      3,
+      "flat",
+    ),
+    shape("guard", guard, { material: "metal", tone: "steel" }, 4, "cylinder"),
+  ];
+}
+
+/** Which hand a dagger is in: the main hand is the figure's right, the off hand its left. */
+export type DaggerHand = "main" | "off";
+
+/** The side views put the off hand's dagger behind the body, where the far arm is. */
+const FAR_HAND: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
+  Object.fromEntries(SIDE_VIEWS.map((view) => [view, { layer: "rear-equipment" as const }]));
+
+/**
+ * One dagger of a pair, the same drawing in either hand (#5171): the
+ * main hand's at the figure's right, in the near hand from the side and
+ * forward of the hip; the off hand's is its mirror image across the
+ * body's axis, in the far hand from the side, behind the body. The two
+ * are one component drawn twice, never a second shape, so a dual-dagger
+ * figure bakes both from the one `weapon: "daggers"` signature.
+ */
+export function daggerComponent(
+  table: MaterialTable,
+  { nearest }: Rig,
+  { handX, gripZ }: CasterHands,
+  hand: DaggerHand,
+): CharacterComponent {
+  const front = dagger(table, -handX, gripZ);
+  const near = moved(dagger(table, 0.16, gripZ), 0, -NEAR_ARM);
+  const far = moved(dagger(table, -0.16, gripZ), 0, NEAR_ARM);
+  const main = hand === "main";
+  return {
+    id: main ? "dagger-main" : "dagger-off",
+    slot: "main-weapon",
+    weapon: "daggers",
+    geometry: main ? nearest(front, near, rear(front)) : nearest(rear(front), far, front),
+    material: table.material({ material: "metal", tone: "steel" }),
+    anchor: main ? "weapon-grip" : "offhand-grip",
+    depth: main ? 0 : 1,
+    layer: "weapon",
+    ...(main ? {} : { transform: { directional: FAR_HAND } }),
   };
 }

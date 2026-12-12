@@ -261,10 +261,19 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
   };
   const headings = new Map(directions.map((d) => [d.id, d.heading]));
 
-  for (const slot of ["main-weapon", "off-hand"] as const) {
-    const held = components.filter((c) => c.slot === slot).length;
-    if (held > 1) fail(`${String(held)} components are in the ${slot} slot; at most one may be`);
+  // A weapon held in both hands, like the daggers (#5171), is one component
+  // per hand: two in the main-weapon slot, naming the same weapon.
+  const mains = components.filter((c) => c.slot === "main-weapon");
+  if (mains.length > 2) {
+    fail(`${String(mains.length)} components are in the main-weapon slot; at most two may be`);
   }
+  if (mains.length === 2 && mains[0]?.weapon !== mains[1]?.weapon) {
+    fail(
+      `two components are in the main-weapon slot and name different weapons; a pair is one weapon`,
+    );
+  }
+  const offs = components.filter((c) => c.slot === "off-hand").length;
+  if (offs > 1) fail(`${String(offs)} components are in the off-hand slot; at most one may be`);
   for (const c of components) {
     const where = `component "${c.id}"`;
     if ((c.slot === "main-weapon") !== (c.weapon !== undefined)) {
