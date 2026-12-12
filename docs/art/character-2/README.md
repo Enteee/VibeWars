@@ -81,8 +81,8 @@ behind it, and shows its front, so it reads as down from every side; and
 ## Baseline
 
 [`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger,
-Monk, Necromancer, Mesmer, Elementalist, Assassin and Ritualist, the looks
-the epic has to beat:
+Monk, Necromancer, Mesmer, Elementalist, Assassin, Ritualist and Paragon, the
+looks the epic has to beat:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
@@ -91,6 +91,7 @@ company heavy node scripts/assets/character-sheet.mjs mesmer docs/art/character-
 company heavy node scripts/assets/character-sheet.mjs elementalist docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs assassin docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs ritualist docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs paragon docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -232,6 +233,29 @@ company heavy node scripts/assets/character-sheet.mjs ritualist,ritualist/monk+c
 company heavy node scripts/assets/character-sheet.mjs ritualist+staff docs/art/character-2/ritualist
 magick docs/art/character-2/{baseline/ritualist,ritualist/ritualist}/four.png -gravity west -append docs/art/character-2/ritualist/before-after.png
 magick docs/art/character-2/{monk/monk,necromancer/necromancer,mesmer/mesmer,elementalist/elementalist,ritualist/ritualist}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/ritualist/casters.png
+```
+
+## The live Paragon
+
+[`paragon/`](paragon/) holds the run of the Paragon on the new pipeline
+(#5178), the second spear-and-shield-arm figure and the last of the
+ten professions, a cream plume and gold wings over a bronze circlet, a
+tunic in the team's colour under a gold-rimmed bronze breastplate, a
+short gold-hemmed tabard, bronze armguards and sandals, its own spear
+upright beside the body and the library's shield on the arm, drawn
+from `apps/web/src/render/character/definitions/paragon.ts`, with a
+Warrior-secondary, caped variant, one with a sword, one with a bow and
+a sheet of all ten live professions in two rows;
+[`paragon/verdict.md`](paragon/verdict.md) scores it against the
+baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs paragon,paragon/warrior+cape,paragon+sword docs/art/character-2/paragon
+company heavy node scripts/assets/character-sheet.mjs paragon+bow docs/art/character-2/paragon
+magick docs/art/character-2/{baseline/paragon,paragon/paragon}/four.png -gravity west -append docs/art/character-2/paragon/before-after.png
+magick docs/art/character-2/{warrior/warrior,ranger/ranger,monk/monk,necromancer/necromancer,mesmer/mesmer}/four.png -background none -gravity South +append -resize 1000x out/row1.png
+magick docs/art/character-2/{elementalist/elementalist,assassin/assassin,ritualist/ritualist,dervish/dervish,paragon/paragon}/four.png -background none -gravity South +append -resize 1000x out/row2.png
+magick out/row1.png out/row2.png -background none -gravity West -append docs/art/character-2/paragon/professions.png
 ```
 
 ## The 3D study
