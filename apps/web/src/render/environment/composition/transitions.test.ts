@@ -57,7 +57,7 @@ const wall = (id: string, footprint: Point[]): WallPiece => ({
   top: footprint,
   segments: [],
   corners: footprint,
-  shadow: footprint,
+  shadow: [footprint],
 });
 
 /** A jungle-floor ground over `outline`, with `holes` cut out and these shapes on it. */

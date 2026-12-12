@@ -6,9 +6,10 @@ import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" w
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import scarredEarth from "@vibewars/game-maps/maps/scarred-earth/map.json" with { type: "json" };
-import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
+import { ELEVATION_STEP, validateMapData, type MapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
+import { insidePolygon, type Point } from "../../vector/path.js";
 import { ENV2_DECOR, interpretMap, WALL_HEIGHT } from "./map-interpretation.js";
 
 /** The PoC map (#4925), read the way the client reads it. */
@@ -71,7 +72,10 @@ describe("interpretMap on Jungle Ruins", () => {
   it("casts the sun's shadow of every wall and deck", () => {
     expect(scene.light.shadowPerHeight).toBeGreaterThan(0);
     for (const wall of scene.walls) {
-      expect(wall.shadow.length).toBeGreaterThanOrEqual(3);
+      expect(wall.shadow.length).toBeGreaterThan(0);
+      for (const ring of wall.shadow) {
+        expect(ring.length).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
@@ -312,6 +316,41 @@ describe("interpretMap on Sandstone Steps (#5140)", () => {
 
 describe("interpretMap on Canyon (#5144)", () => {
   const scene = interpretMap(validateMapData(structuredClone(arenaCanyon)));
+
+  it("shades only the floor its rims stand over, not the canyon their bays wrap", () => {
+    const distanceTo = (p: Point, ring: readonly Point[]): number =>
+      Math.min(
+        ...ring.map((a, i) => {
+          const b = ring[(i + 1) % ring.length] ?? a;
+          const [dx, dy] = [b.x - a.x, b.y - a.y];
+          const t = Math.max(
+            0,
+            Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)),
+          );
+          return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+        }),
+      );
+    // Twice the farthest a one-step deck throws its shadow.
+    const reach = 2 * scene.light.shadowPerHeight * ELEVATION_STEP;
+    let floorLit = 0;
+    for (const rim of scene.decks.filter(({ look }) => look === "terrace")) {
+      expect(rim.shadow.length).toBeGreaterThan(0);
+      for (let y = 10; y < arenaCanyon.height; y += 20) {
+        for (let x = 10; x < arenaCanyon.width; x += 20) {
+          const p = { x, y };
+          if (insidePolygon(p, rim.footprint) || distanceTo(p, rim.footprint) <= reach) {
+            continue;
+          }
+          floorLit += 1;
+          expect(
+            rim.shadow.some((ring) => insidePolygon(p, ring)),
+            `${rim.id} at ${String(x)},${String(y)}`,
+          ).toBe(false);
+        }
+      }
+    }
+    expect(floorLit).toBeGreaterThan(0);
+  });
 
   it("draws its rock, rubble, fallen masonry and floor cracks by env2, and its wall cracks, torches, bones and gallery dressing by legacy", () => {
     const byEnv2 = new Set(
