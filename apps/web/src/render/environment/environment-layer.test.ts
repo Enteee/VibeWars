@@ -1021,7 +1021,12 @@ describe("a wheel zoom (#5096)", () => {
   it("rebakes stale tiles after the holes, and for no more than STALE_SHARE of the budget (#5157)", () => {
     const { fake, layer, done } = bakedAt(NEAR);
     // A notch in, and a step east: the tiles still in view go stale, those come into it are holes.
-    const east: Box = { left: corner.left + TILE, top: 100, right: corner.right, bottom: 300 };
+    const east: Box = {
+      left: corner.left + 2 * TILE,
+      top: 100,
+      right: corner.right + 2 * TILE,
+      bottom: 300,
+    };
     // Each bake costs 4 ms of the 12 ms budget, and the bake past a deadline still finishes.
     const share = Math.floor((12 * STALE_SHARE) / 4) + 1;
     let both = false;
