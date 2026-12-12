@@ -8,7 +8,7 @@ so the act lays its basalt floor, its deck stone and, new on this card,
 its pavings over a hall. The developer's half switches the map to env2
 in play, gives the volcanic act a `paving` row so the processional way
 is the act's crust and not the hall's pale flags, adds the
-`act-basalt-floor` × `basalt-crust` transition and holds the bench;
+`act-basalt-floor` × `basalt-crust` transition and measures it on a local bench;
 this is the asset-designer's half: the act's floor and deck stone tuned
 until they read as a dark hall under a bright sun and not as Ember
 Pits' caldera, the shots and the rubric read against Cinder Sanctum's
@@ -195,15 +195,15 @@ Pits', its first.
 
 ### Technical quality
 
-| #   | Question                                       | Verdict | Evidence                                                                                          |
-| --- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------- |
-| 1   | Deterministic?                                 | same    | Rows and looks are data; the transitions snapshot is byte-stable across runs                      |
-| 2   | Gameplay systems unchanged?                    | same    | `map.json` is byte-identical; interpretation only                                                 |
-| 3   | Static rendering efficient?                    | same    | Baked once per tile as Cinder Sanctum                                                             |
-| 4   | Dynamic rendering bounded?                     | same    | `ENV2_CEILINGS` for elite-zaishen-battle in CI's render bench (developer's half, `benchmarks.md`) |
-| 5   | Memory acceptable?                             | same    | Within `TEXTURE_BUDGET` (developer's half; 5400 by 2400, 4 layers)                                |
-| 6   | Works with the existing map format?            | same    | Reads the map as it is; the paving row and the transition row are act data, no field added        |
-| 7   | New components and materials without the core? | same    | None added: two act materials retuned, one act paving row and one transition row, all data        |
+| #   | Question                                       | Verdict | Evidence                                                                                   |
+| --- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
+| 1   | Deterministic?                                 | same    | Rows and looks are data; the transitions snapshot is byte-stable across runs               |
+| 2   | Gameplay systems unchanged?                    | same    | `map.json` is byte-identical; interpretation only                                          |
+| 3   | Static rendering efficient?                    | same    | Baked once per tile as Cinder Sanctum                                                      |
+| 4   | Dynamic rendering bounded?                     | same    | not measured in CI: unhosted (#3589); a local env2 run is in `benchmarks.md`               |
+| 5   | Memory acceptable?                             | same    | Within `TEXTURE_BUDGET` (developer's half; 5400 by 2400, 4 layers)                         |
+| 6   | Works with the existing map format?            | same    | Reads the map as it is; the paving row and the transition row are act data, no field added |
+| 7   | New components and materials without the core? | same    | None added: two act materials retuned, one act paving row and one transition row, all data |
 
 ### Maintainability
 
@@ -230,7 +230,6 @@ To be checked in a full 8v8 match on the map, once more with
 - [ ] the 19 lights: the braziers and torches warm the flags without blowing out the deck lips under the 0.9 sun
 - [ ] the processional way under a fight: a band, not a wall, at the fight's zoom
 - [ ] reduced motion: the embers stop; the springs follow env2's zone rule
-- [ ] `ENV2_CEILINGS` pass for this map in CI
 
 ## Known gaps
 
