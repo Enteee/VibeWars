@@ -1066,12 +1066,9 @@ describe("profession outfits (#4175)", () => {
     expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
   });
 
-  it("feathers the ritualist, tabards the paragon with spears on its back (#4180)", () => {
-    const tones = (primary: "ritualist" | "paragon" | undefined): StackTone[] =>
+  it("tabards the paragon with spears on its back (#4180)", () => {
+    const tones = (primary: "paragon" | undefined): StackTone[] =>
       standing(outfitOf(primary)).map((slice) => slice.tone);
-    expect(tones("ritualist").at(-1)).toBe("gold");
-    expect(tones("ritualist")).toContain("crest");
-    expect(tones("ritualist")).not.toContain("visor");
     // The paragon's helm and pauldrons, its tabard's cloth and its spears' shafts.
     expect(tones("paragon")).toContain("visor");
     expect(tones("paragon")).toContain("cloth");
@@ -1228,7 +1225,7 @@ describe("a figure lying on its back (#4286)", () => {
 
   it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
     const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    for (const primary of [undefined, "ritualist", "paragon"] as const) {
+    for (const primary of [undefined, "paragon"] as const) {
       const outfit = outfitOf(primary);
       for (const physique of PHYSIQUES) {
         const frame = lyingFrameSize({

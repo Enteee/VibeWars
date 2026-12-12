@@ -37,6 +37,7 @@ import { MESMER } from "./character/definitions/mesmer.js";
 import { MONK } from "./character/definitions/monk.js";
 import { NECROMANCER } from "./character/definitions/necromancer.js";
 import { RANGER } from "./character/definitions/ranger.js";
+import { RITUALIST } from "./character/definitions/ritualist.js";
 import { WARRIOR } from "./character/definitions/warrior.js";
 import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
 import {
@@ -344,13 +345,13 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   });
 
   it("makes a look of a primary and of a secondary, each its own frames (#4175)", async () => {
-    const ritualist: BodyStackLook = { ...FRIEND, primary: "ritualist" };
-    const duelist: BodyStackLook = { ...ritualist, secondary: "ranger" };
+    const paragon: BodyStackLook = { ...FRIEND, primary: "paragon" };
+    const duelist: BodyStackLook = { ...paragon, secondary: "ranger" };
     const { atlas: made } = atlas();
-    await made.bake([FRIEND, ritualist, duelist]);
+    await made.bake([FRIEND, paragon, duelist]);
     expect(made.bakedFigures).toBe(3 * LOOK);
-    expect(new Set([FRIEND, ritualist, duelist].map(stackLookKey)).size).toBe(3);
-    const names = [FRIEND, ritualist, duelist].map((look) => made.frame(look, 4, "stand")?.name);
+    expect(new Set([FRIEND, paragon, duelist].map(stackLookKey)).size).toBe(3);
+    const names = [FRIEND, paragon, duelist].map((look) => made.frame(look, 4, "stand")?.name);
     expect(new Set(names).size).toBe(3);
     expect(names).not.toContain(undefined);
   });
@@ -1004,26 +1005,26 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("frames every heading and pose as the stacker does, in the definition's frame", async () => {
-    // The stacker has no Dervish (#4919): its Ritualist shows how it frames a body.
-    const RITUALIST: BodyStackLook = { ...FRIEND, primary: "ritualist" };
+    // The stacker has no Dervish (#4919): its Paragon shows how it frames a body.
+    const PARAGON: BodyStackLook = { ...FRIEND, primary: "paragon" };
     const { atlas: legacy } = atlas();
     const { atlas: made } = live();
-    await legacy.bake([RITUALIST]);
+    await legacy.bake([PARAGON]);
     await made.bake([DERVISH_LOOK]);
     const named = (name: string | undefined, look: BodyStackLook): string | undefined =>
       name?.replace(stackLookKey(look), "<look>");
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       for (const pose of STACK_POSES) {
-        const was = legacy.frame(RITUALIST, bucket, pose);
+        const was = legacy.frame(PARAGON, bucket, pose);
         const now = made.frame(DERVISH_LOOK, bucket, pose);
-        expect(named(now?.name, DERVISH_LOOK)).toBe(named(was?.name, RITUALIST));
+        expect(named(now?.name, DERVISH_LOOK)).toBe(named(was?.name, PARAGON));
         expect(now?.flipped).toBe(was?.flipped);
         expect(now?.radius).toBe(was?.radius);
         expect(now).toMatchObject(DERVISH.bounds);
       }
-      const lyingWas = legacy.lyingFrame(RITUALIST, bucket);
+      const lyingWas = legacy.lyingFrame(PARAGON, bucket);
       const lyingNow = made.lyingFrame(DERVISH_LOOK, bucket);
-      expect(named(lyingNow?.name, DERVISH_LOOK)).toBe(named(lyingWas?.name, RITUALIST));
+      expect(named(lyingNow?.name, DERVISH_LOOK)).toBe(named(lyingWas?.name, PARAGON));
       expect(lyingNow?.flipped).toBe(lyingWas?.flipped);
       // Its middle at the frame's centre, as the scene lays a lying frame.
       expect(lyingNow?.width).toBe(2 * (lyingNow?.feetX ?? 0));
@@ -1304,6 +1305,29 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("assassin");
   });
 
+  it("bakes the Ritualist's every frame and its worn cape's row, its wand and focus with them (#5176)", async () => {
+    const ritualist: BodyStackLook = { ...CAPED, primary: "ritualist", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([ritualist]);
+    const key = stackLookKey(ritualist);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(ritualist, bucket, "stand")).toMatchObject(RITUALIST.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Ritualist: its definition draws it (#5176)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("ritualist");
+  });
+
   it("frames no swing for a look whose weapon is drawn apart (#4920)", async () => {
     const { atlas: made } = live();
     const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
@@ -1362,13 +1386,13 @@ describe("StackAtlas through a character definition (#4918)", () => {
 
   it("bakes a profession without a definition through the stacker's slices", async () => {
     const { atlas: made } = live();
-    const ritualist: BodyStackLook = { ...FRIEND, primary: "ritualist" };
-    await made.bake([ritualist]);
-    expect(made.frame(ritualist, 4, "stand")).toMatchObject({
+    const paragon: BodyStackLook = { ...FRIEND, primary: "paragon" };
+    await made.bake([paragon]);
+    expect(made.frame(paragon, 4, "stand")).toMatchObject({
       width: STACK_FRAME_WIDTH,
       height: STACK_FRAME_HEIGHT,
     });
-    expect(made.capeFrame(ritualist, 4, "hang")).toBeUndefined();
+    expect(made.capeFrame(paragon, 4, "hang")).toBeUndefined();
   });
 
   it("wraps a wider frame's row onto a second line, within the texture limit", async () => {

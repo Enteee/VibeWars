@@ -44,6 +44,7 @@ import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
+import { RITUALIST } from "./definitions/ritualist.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -801,6 +802,49 @@ describe("the Assassin (#5171)", () => {
       const { body } = characterLayers(ASSASSIN, bucket, "lying", "hang");
       const held = body.filter((g) => g.id === "dagger" || g.id === "dagger-off");
       expect(held.map((g) => g.id).sort(), String(bucket)).toEqual(["dagger", "dagger-off"]);
+    }
+  });
+});
+
+describe("the Ritualist (#5176)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its headwrap and bangles still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(RITUALIST)).toEqual(
+      expect.arrayContaining(["wand", "focus", "headwrap", "bangles"]),
+    );
+    const baked = ids(unarmedCharacter(RITUALIST));
+    expect(baked).not.toContain("wand");
+    expect(baked).not.toContain("focus");
+    expect(baked).toEqual(expect.arrayContaining(["headwrap", "bangles"]));
+  });
+
+  it("holds its wand, focus, headwrap and bangles inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = RITUALIST.bounds;
+    for (const { id: pose } of RITUALIST.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(RITUALIST, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const ids = body.map((g) => g.id);
+        expect(ids, where).toEqual(
+          expect.arrayContaining(["wand", "focus", "headwrap", "bangles"]),
+        );
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("keeps its headwrap on, and its wand and focus by its hands, when lying", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(RITUALIST, bucket, "lying", "hang");
+      expect(
+        body.map((g) => g.id),
+        String(bucket),
+      ).toEqual(expect.arrayContaining(["wand", "focus", "headwrap"]));
     }
   });
 });
