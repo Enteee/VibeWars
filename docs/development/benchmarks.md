@@ -703,14 +703,27 @@ compare its ratio with theirs, not its ms with this table's.
 `pnpm bench:character` (the `character` job of `perf-bench.yml`) bakes a
 16-player roster into the stack atlas and draws a 16-body match scene.
 `characterVerdict` judges it against `CHARACTER_CEILINGS`, separate from
-`BENCH_CEILINGS`: the new pipeline may take at most 1.25× the legacy
-longest bake step, measured in the same run (the runner overruns
-`STACK_BAKE_STEP_MS` by design, so the constant is printed, not judged).
-Since #5071 a look drawn by a character definition bakes in a worker,
-and the main thread only copies its frames onto the atlas. A look's bake
-time, the one `lookBake` judges, is therefore main-thread time. The
-roster bake is printed twice: main-thread time, and wall clock until
-every look is on the atlas.
+`BENCH_CEILINGS`, as multiples of a **reference roster** baked first in
+the same run by the same pipeline (#5182): 16 unarmed Warriors with no
+cape, no emblem and the default body, 8 in each team colour
+(`referenceLooks`). A hosted runner's speed varies too much for frozen
+milliseconds (#5169), and a plain, fixed look's cost tracks only the
+machine and the pipeline's core. A throwaway bake first starts the bake
+workers, so neither roster pays a cold start the other does not.
+
+- The reference is 2 distinct atlas looks, so memory and the longest
+  bake step are far above 1× by construction.
+- Since #5071 a look drawn by a character definition bakes in a worker,
+  and the main thread only copies its frames onto the atlas. A look's
+  bake time, the one `bake` and `lookBake` judge, is therefore
+  main-thread time. The roster bake is printed twice: main-thread time,
+  and wall clock until every look is on the atlas.
+- That copy runs in no task of a bake in steps, so the reference times
+  no step and the step is judged only while the roster has a look the
+  stacker's slices draw. `STACK_BAKE_STEP_MS` is printed, not judged.
+- A change to the Warrior's definition moves the reference: its PR names
+  that in its bench numbers.
+
 Baseline on the hosted runner (run 47888051404, #4917):
 
 | measure                                 | value              |

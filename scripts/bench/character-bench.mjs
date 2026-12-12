@@ -193,7 +193,7 @@ try {
         `${run.pipeline}: an atlas page is over 4096 px a side: ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")}`,
       );
     }
-    const maxStepMs = Math.max(0, ...run.stepMs);
+    const maxStepMs = run.stepMs.length === 0 ? null : Math.max(...run.stepMs);
     numbers.set(run.pipeline, {
       textureBytes: run.textureBytes,
       perLookMs: median(run.perLookMs),
@@ -204,7 +204,7 @@ try {
       textureSwitches,
     });
     console.log(
-      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.frames)} | ${String(run.pages)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.perLookMs2?.toFixed(1) ?? "–"} | ${run.rosterMainMs.toFixed(0)} / ${run.rosterMs.toFixed(0)} | ${maxStepMs.toFixed(1)} (bound ${String(run.stepBoundMs)}) |`,
+      `| ${run.pipeline} | ${String(run.looks)} | ${String(run.frames)} | ${String(run.pages)} | ${run.dimensions.map(([w, h]) => `${String(w)}×${String(h)}`).join(", ")} | ${(run.textureBytes / 2 ** 20).toFixed(2)} | ${median(run.perLookMs).toFixed(1)} | ${run.perLookMs2?.toFixed(1) ?? "–"} | ${run.rosterMainMs.toFixed(0)} / ${run.rosterMs.toFixed(0)} | ${maxStepMs?.toFixed(1) ?? "–"} (bound ${String(run.stepBoundMs)}) |`,
     );
   }
   console.log("");

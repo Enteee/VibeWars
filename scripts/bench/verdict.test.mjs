@@ -233,6 +233,7 @@ describe("flatBaseline (#4879)", () => {
 });
 
 describe("characterVerdict (#4917, #5182)", () => {
+  /** @type {import("./verdict.mjs").CharacterNumbers} */
   const baseline = {
     textureBytes: 1000,
     perLookMs: 10,
@@ -275,6 +276,17 @@ describe("characterVerdict (#4917, #5182)", () => {
     expect(
       fails({ frameP50: 16.7 * (1 + ceilings.noiseBand) * over, textureSwitches: 3 }),
     ).toHaveLength(2);
+  });
+
+  it("judges a step only when both rosters timed one (#5182)", () => {
+    const slow = { ...baseline, maxStepMs: 100 };
+    expect(
+      characterVerdict({ baseline: { ...baseline, maxStepMs: null }, current: slow, ceilings }),
+    ).toEqual([]);
+    expect(
+      characterVerdict({ baseline, current: { ...baseline, maxStepMs: null }, ceilings }),
+    ).toEqual([]);
+    expect(characterVerdict({ baseline, current: slow, ceilings })).toHaveLength(1);
   });
 
   it("judges a definition's look only when both rosters have one (#5067)", () => {

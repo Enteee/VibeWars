@@ -270,7 +270,7 @@ export function shardOf(list, spec, weightOf) {
  * @property {number} textureBytes RGBA bytes over every atlas texture
  * @property {number} perLookMs median ms to bake one look alone, on the main thread (#5071)
  * @property {number | null} perLookMs2 that median over the looks a character definition draws, `null` with none
- * @property {number} maxStepMs the longest one task of the roster baked in steps
+ * @property {number | null} maxStepMs the longest one task of the roster baked in steps, `null` with none: a look a character definition draws is painted in a worker and put on the atlas in no task (#5071)
  * @property {number} stepBoundMs the bound the bake promises its tasks, printed as information
  * @property {number} frameP50 ms, the 16-body match scene's median frame
  * @property {number} textureSwitches texture binds per frame
@@ -325,9 +325,16 @@ export function characterVerdict({ baseline, current, ceilings }) {
       `bake ${current.perLookMs2.toFixed(1)} ms a character definition's look is over ${String(ceilings.lookBake)}× the baseline's ${referenceLook.toFixed(1)} ms a reference look`,
     );
   }
-  if (!(current.maxStepMs <= baseline.maxStepMs * ceilings.step)) {
+  // Judged only when the reference timed a step: its looks are all drawn
+  // by a definition, so it times none, and neither does a roster drawn so (#5182).
+  const referenceStep = baseline.maxStepMs;
+  if (
+    current.maxStepMs !== null &&
+    referenceStep !== null &&
+    !(current.maxStepMs <= referenceStep * ceilings.step)
+  ) {
     failures.push(
-      `a bake step took ${current.maxStepMs.toFixed(1)} ms, over ${String(ceilings.step)}× the baseline's ${baseline.maxStepMs.toFixed(1)} ms`,
+      `a bake step took ${current.maxStepMs.toFixed(1)} ms, over ${String(ceilings.step)}× the baseline's ${referenceStep.toFixed(1)} ms`,
     );
   }
   return failures;

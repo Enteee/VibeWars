@@ -14,29 +14,33 @@ export const BENCH_CEILINGS = [];
 /**
  * @typedef {object} CharacterCeilings
  * @property {number} noiseBand a fraction of the baseline's frame time
- * @property {number} memory times the baseline's texture memory
- * @property {number} bake times the baseline's bake time per look
- * @property {number} lookBake times the baseline's bake time per legacy look, for one look drawn by a character definition
- * @property {number} step times the baseline's longest bake step
+ * @property {number} memory times the reference's texture memory
+ * @property {number} bake times the reference's bake time per look
+ * @property {number} lookBake times the reference's bake time per look, for one look drawn by a character definition
+ * @property {number} step times the reference's longest bake step
  */
 
 /**
- * What the new character pipeline may cost against the legacy atlas, both
- * measured in one run by `character-bench.mjs` (#4917, epic #4910 §9).
- * Frame time may differ by the noise band (the same 15 % as the map ceilings
- * above); texture switches may not rise; memory and bake time are multiples. A look drawn by a character definition
- * bakes within `lookBake` of a legacy look's time (#5067).
- * The longest bake step is a multiple of the baseline's, measured in the same
- * run: a hosted runner overruns `STACK_BAKE_STEP_MS` by design (a step is the
- * budget plus one frame's bake), so the constant is information only.
+ * What the match roster may cost against the reference roster, both baked
+ * by Character 2.0 in one run by `character-bench.mjs` (#4917, #5182,
+ * epic #4910 §9): 16 unarmed Warriors, no cape, no emblem, 8 a team
+ * colour (`referenceLooks`). Its cost tracks the runner, so its speed
+ * cancels out. Frame time may differ by the noise band (the same 15 % as
+ * the map ceilings above); texture switches may not rise. Bake time is a
+ * multiple of the reference's per look. Memory and the longest bake step
+ * are measured against the reference's 2 atlas looks, one a team colour,
+ * so they are far above 1 by construction; a roster drawn wholly by
+ * character definitions times no step, and then the step is not judged.
+ * Each value is the worst of three CI runs plus 15 %, as for
+ * `BENCH_CEILINGS` (#4129).
  */
 
 /** @type {CharacterCeilings} */
 export const CHARACTER_CEILINGS = {
   noiseBand: 0.15,
-  memory: 1.5,
-  bake: 2,
-  lookBake: 2.5,
+  memory: 6.7,
+  bake: 1.4,
+  lookBake: 1.4,
   step: 1.25,
 };
 
