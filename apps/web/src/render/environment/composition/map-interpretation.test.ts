@@ -1,5 +1,6 @@
 import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
+import ashenCourtyard from "@vibewars/game-maps/maps/ashen-courtyard/map.json" with { type: "json" };
 import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type: "json" };
 import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
@@ -377,5 +378,21 @@ describe("interpretMap on Canyon (#5144)", () => {
       "torch-bracket-unlit",
       "wall-crack",
     ]);
+  });
+});
+
+describe("interpretMap on Ashen Courtyard (#5160)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(ashenCourtyard)));
+  const paving = (id: string) => scene.floors.find((floor) => floor.id === id);
+
+  it("cuts the south passage's stair pit out of the barbican flags laid over it", () => {
+    const holes = paving("barbican-flags")?.holes ?? [];
+    expect(holes).toHaveLength(1);
+    expect(holes.some((hole) => insidePolygon({ x: 2560, y: 3624 }, hole))).toBe(true);
+  });
+
+  it("cuts nothing out of a paving with no pit under it, nor out of one laid below the ground", () => {
+    expect(paving("gate-road")?.holes).toEqual([]);
+    expect(paving("well-court-flags")?.holes).toEqual([]);
   });
 });

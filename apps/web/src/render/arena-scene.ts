@@ -174,7 +174,7 @@ import {
   tunnelOutline,
   visibleTunnelOutlines,
   fadeTunnelOutline,
-  tunnelOpenings,
+  pavingHoleOutlines,
   tunnelsHolding,
   traceHiddenPolyline,
   hiddenAt,
@@ -9007,9 +9007,7 @@ export class ArenaScene extends Phaser.Scene {
         outline,
       })),
     );
-    const holes = structure.tunnels.flatMap((tunnel) =>
-      tunnelOpenings(structure, tunnel).map((outline) => ({ layer: structure.ground, outline })),
-    );
+    const holes = pavingHoleOutlines(structure);
     const overTunnels = new Map<number, Phaser.GameObjects.Image[]>();
     const painted = pavings.flatMap((paving, at) => {
       const drawing = drawings[at];
