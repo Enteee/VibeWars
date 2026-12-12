@@ -2,6 +2,7 @@ import type { ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
 import { ASSASSIN } from "./definitions/assassin.js";
+import { RITUALIST } from "./definitions/ritualist.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
 import { MESMER } from "./definitions/mesmer.js";
