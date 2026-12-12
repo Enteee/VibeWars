@@ -237,12 +237,38 @@ export function paintBoxOf(
   scale: number,
   finest: DetailLevel,
 ): void {
+  paintBoxFrom(context, list, box, scale, finest, 0, Infinity);
+}
+
+/**
+ * `paintBoxOf` from paint `from` of `list` on, stopping before the first
+ * paint past `deadline`, a `performance.now()`, but for the first it
+ * paints, so a call always gets on; where it stopped, `list.length` once
+ * all is painted. A tile too dear for a frame bakes over frames (#5161).
+ */
+export function paintBoxFrom(
+  context: CanvasRenderingContext2D,
+  list: readonly Placed[],
+  box: Box,
+  scale: number,
+  finest: DetailLevel,
+  from: number,
+  deadline: number,
+): number {
   context.save();
   context.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
-  for (const { paint, box: reach, level } of list) {
-    if (draws(level, finest) && boxesMeet(reach, box)) {
-      paintOn(context, paint, finest);
+  let at = from;
+  let painted = false;
+  for (; at < list.length; at += 1) {
+    const one = list[at];
+    if (one !== undefined && draws(one.level, finest) && boxesMeet(one.box, box)) {
+      if (painted && performance.now() > deadline) {
+        break;
+      }
+      paintOn(context, one.paint, finest);
+      painted = true;
     }
   }
   context.restore();
+  return at;
 }
