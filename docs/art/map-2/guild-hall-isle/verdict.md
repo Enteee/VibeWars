@@ -50,7 +50,56 @@ The structures close, and the ground they stand on:
 | a torn banner south of the west hall    | 1038,1750      | [guild-hall-isle-banner-south-west-compare-close.webp](guild-hall-isle-banner-south-west-compare-close.webp)     |
 | bones on the sand, north-east           | 5018,716       | [guild-hall-isle-bones-north-east-compare-close.webp](guild-hall-isle-bones-north-east-compare-close.webp)       |
 
-TODO-STRUCTURES
+**An island, not a desert.** `combat-compare-wide`, `island-west-wide`:
+on the rows as written the island was a dark olive mud flat in
+quarter-dark blotches between tan dressed-block decks, and could have
+been Elonian Plateau at dusk. Tuned, the floor is a pale grey-taupe
+shore with wet and dry patches three hundredths apart and a sheen, the
+decks are chalky grey flags a size under the mesas' blocks, and every
+wall and face is grey fieldstone; the only warmth on the map is the
+sun's and the torches'. The side-by-side of this floor with Elonian
+Plateau's, the same 320 by 220 window of each at 150 percent, is
+[guild-hall-isle-vs-elonian-plateau-floor.webp](guild-hall-isle-vs-elonian-plateau-floor.webp):
+the shore is paler, cooler and flatter than the desert's warm sand.
+
+**The halls stand.** `west-hall-stairs-compare-close`, `hall-near`:
+legacy's hall is a speckled sand-coloured top with a flat dark band for
+a wall; env2's is a deck of pale flags under a roof of dark fieldstone
+with a lip, the roof's shadow across the deck, and under the deck a
+coursed grey sea-rock face with weed at its foot
+(`banner-south-west-compare-close`). The roof stair and the hall stairs
+are legacy components and draw against env2's faces without a seam.
+The hall's own shadow at 28 degrees runs east of the west hall over a
+third of the courtyard (`courtyard-west-edge-compare-close`,
+`spring-west-compare-close`); the flags and the sand under it keep
+their pattern and the torch lights the courtyard's south edge through
+it. QA fights in it (checklist below).
+
+**The ramparts and the dais.** `rampart-west-north-compare-close`,
+`flag-dais-compare-close`: legacy tops the ramparts with large dark
+cobbles and the dais with speckled sand; env2 tops both with the same
+pale flags as the halls, the dais lit from its brazier, and the pit
+mouths and gratings at the ramparts' feet are legacy and unchanged
+(`gatehouse-west-pits-compare-close`). The levers and the crate on the
+rampart are legacy drawings and sit on the flags as on the cobbles.
+
+**The piers are over the water.** `pier-nw-inlet-compare-close`,
+`pier-sw-inlet-compare-close`: a pier is a driftwood deck of
+salt-bleached boards, wide and split along the grain, warmed by its
+torch; its south face is coursed sea rock with weed at the tide line,
+and its shadow lands on the inlet, not under it. Legacy's pier was a
+new-pine plank deck over a cellular teal pool; the first env2 cut's
+driftwood came out the same pine under the torch, in boards too narrow
+to read as boards at `near`, and was bleached and widened twice.
+
+**Decor on wet sand.** `sea-rock-north-compare-close`,
+`bones-north-east-compare-close`, `shrine-west-compare-close`: the
+rocks are the component library's boulders in shade, the crates and
+barrels its wood, with their shadows on the sand; the chain piles,
+bones, banners on the sand, broken swords and the shrines are legacy
+drawings on both halves and sit on the pale shore as they sat on the
+dark one, if lighter against it. One banner kind is missing, see the
+gaps.
 
 ## Zone and water readability
 
@@ -64,7 +113,23 @@ on env2's water path, under the piers.
 | west spring   | `spring` | 1949,1000      | [spring-west-compare-close.webp](guild-hall-isle-spring-west-compare-close.webp)     |
 | the inlets    | water    | 2300,430       | [pier-nw-inlet-compare-close.webp](guild-hall-isle-pier-nw-inlet-compare-close.webp) |
 
-TODO-ZONES
+**The zones hold, louder than before.** `mire-west-compare-close`: the
+mire's dark green-olive pool with its bubbles was all but lost on the
+baseline's olive mud, a dark on a dark; on the tuned pale shore it is
+the darkest thing in view and reads as the hazard it is.
+`spring-west-compare-close`: the spring's bright turquoise ripples are
+the one saturated blue on the sand on either half, and the hall's
+shadow across it leaves it the loudest ground. Neither zone was tuned.
+
+**Water reads as water.** `pier-nw-inlet-compare-close`,
+`camp-west-edge-compare-close`: legacy's inlets are pale cellular
+teal; env2's are still dark sea water by the shared pool tones, darker
+by design, with ripple rings, and the developer's `wet-sand` × `shore`
+row runs the sand down to it in a narrow rocky wash with pebbles, so
+the inlet is a body below the shore and never a darker sand. The open
+sea past the island's outline is the same water and its edge the same
+wash. `reduced-motion` (`combat-compare-near-still`) stills the rings
+and the sheen; the torches keep their glow.
 
 ## The coast row's materials
 
@@ -94,7 +159,47 @@ The sand lights no harder than Jungle Ruins' ground, the measure
 
 ## The rubric
 
-TODO-RUBRIC
+Read against Elonian Plateau's verdict, the first sand floor and the
+last new biome row.
+
+### Visual quality
+
+| #   | Question                                     | Verdict | Evidence                                                                                                                                                                                                     |
+| --- | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Floors look like materials, not flat colour? | better  | `shrine-west-compare-close`, `bones-north-east-compare-close`: legacy's sand is grey gravel with pebbles; env2's is a pale shore with wet and dry patches, grit and a sheen, the camps a darker trodden sand |
+| 2   | Walls have thickness and depth?              | better  | `banner-south-west-compare-close`, `pier-sw-inlet-compare-close`: every hall, rampart, dais and pier has a coursed sea-rock face in shade and a shadow on the sand or the water                              |
+| 3   | Edges and transitions more natural?          | better  | `courtyard-west-edge-compare-close`: flags come loose into the sand with lime chips round them; `camp-west-edge-compare-close`: the camp's tide sand drifts into the shore; the inlets' rocky wash           |
+| 4   | A coherent location?                         | better  | `combat-compare-wide`, `island-west-wide`: one pale shore, grey fieldstone faces, pale flagged decks, bleached piers over dark water, under one low golden sun                                               |
+| 5   | Decorative components more convincing?       | same    | rocks, crates and barrels are the library's and cast shadows; banners, bones, chains, swords, shrines and torches are legacy drawings on both halves                                                         |
+| 6   | A stronger identity?                         | better  | the pale shore against grey fieldstone and dark sea says island at `wide`; legacy's ground was the same gravel as every other map; see the Elonian Plateau side-by-side                                      |
+| 7   | Art style consistent?                        | same    | the legacy props are drawn in the house line and sit on env2's shore without a seam; the hall-face banners are missing (gaps)                                                                                |
+
+### Gameplay readability
+
+| #   | Question                            | Verdict | Evidence                                                                                                                                                                      |
+| --- | ----------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Characters still easy to identify?  | same    | `combat-compare-close`, `-near`: the fight is on the dais and the sand before it; team colour, bars and skill icons read the same on either half, the pale floor is calm (§9) |
+| 2   | Projectiles and telegraphs visible? | same    | `combat-compare-near`, `-wide`: the bolt in the air and the ring on the flags are as visible on either half                                                                   |
+| 3   | Objectives easy to recognise?       | same    | the flag stand, the guild lords and the shrines are legacy drawings, unchanged, and as easy to find at `wide`                                                                 |
+| 4   | Readable at normal gameplay zoom?   | same    | `combat-compare-near`: env2's shore is quieter than legacy's gravel, and its flags quieter than legacy's cobbles; the long hall shadows are the one thing to play (QA)        |
+| 5   | Elevation changes understandable?   | better  | `west-hall-stairs-compare-close`, `island-west-wide`: faces, lips and cast shadows say the halls, ramparts, dais and piers stand up; the stairs are legacy and read as before |
+| 6   | Hazards and water read?             | better  | the mire and the spring are the loudest ground on the pale shore; the inlets are a body below it, not a darker sand                                                           |
+
+### Technical quality
+
+| #   | Question                           | Verdict | Evidence                                                                                                                                               |
+| --- | ---------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Performance at the widest map yet? | see PR  | first view, first paint, the load frame p95 and the 8v8 still and follow p95 are the developer's report against `ENV2_CEILINGS` in the CI render bench |
+| 2   | Reduced motion?                    | same    | `combat-compare-near-still`: rings and sheen still, torches and braziers keep their glow                                                               |
+| 3   | Legacy renderer?                   | same    | `?renderer=legacy` draws the left half of every shot                                                                                                   |
+
+### Maintainability
+
+| #   | Question                       | Verdict | Evidence                                                                                                                                              |
+| --- | ------------------------------ | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | No map-specific art?           | yes     | the `coast` row is tuned in `materials/library.ts` and reaches every future coast map; `map.json` is unchanged                                        |
+| 2   | Transitions as rows, not code? | yes     | three rows in `materials/transitions.ts`: `wet-sand` × `shore`, × `shell-lime` (broken paving) and × `coast-earth` (drift), mirroring the desert rows |
+| 3   | The tuning is measurable?      | yes     | the spread numbers above; the sand lights no harder than Jungle Ruins' ground                                                                         |
 
 ## The playthrough checklist (QA)
 
@@ -123,4 +228,24 @@ Shots are camera moves over a scene without a player; the playthrough
 
 ## Known gaps
 
-TODO-GAPS
+- **The hall-face banners are missing on env2.**
+  `banner-south-west-compare-close`: legacy hangs two red banners on
+  the west hall's south face; env2 draws the face and no banner. The
+  banners on the sand and the torn banners show. Six banners on this
+  map hang on hall faces; reported to the developer on the card.
+- **The halls' long shadows.** At 28 degrees the west hall's shadow
+  covers the west third of the west courtyard and the east hall's the
+  east third of the east courtyard; the flags and the sand keep their
+  pattern under it, and the fight there is QA's to play. A higher sun
+  is a `map.json` change and out of scope.
+- **The driftwood under the torches.** The boards are bleached grey
+  and read so in the shade; under a pier torch they warm to the
+  torch's colour, as any grey does. They read as a deck, not as
+  silver driftwood, within a torch's reach.
+- **The north-east decor** at 5018,716 is a chain pile on env2 and
+  legacy alike; the map's bone scatters are elsewhere and were not
+  shot close.
+- **The roofs** (L3, `roof-slate` on the coast row) draw as dark
+  fieldstone towers with a lip, which stands them up but reads as a
+  tower rather than a slate roof at `wide`. A roof look is a row for
+  every hall map, not this card.

@@ -222,7 +222,7 @@ const stone = (base: number, over: Over = {}): Material => ({
 const SAND = lighter(BIOME_TONES.desert.ground, 0.1);
 /** Guild Hall Isle's wet sand and driftwood, see `wet-sand` and `driftwood`. */
 const WET_SAND = 0x878472;
-const DRIFTWOOD = 0x8f8a7c;
+const DRIFTWOOD = 0x938d7f;
 /**
  * The heights' slab (#5158): a cold slate a step lighter and greyer than
  * the hall floor it borrowed, so a plateau never reads as a hall's flags.
@@ -1057,13 +1057,13 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "frost-log": wood(BIOME_TONES.snow.wood, "log", { lighting: { sheen: 0.4, rise: 1 } }),
   /**
    * Driftwood (#5165, Guild Hall Isle's piers): salt-bleached to a silver
-   * grey, in boards half as wide again as a hall's planks, split along the
+   * grey, in boards over half as wide again as a hall's planks, split along the
    * grain; the biome's brown wood tone came out as new pine under the pier
    * torches.
    */
   driftwood: wood(DRIFTWOOD, "plank", {
     wear: { cracks: 0.4, chips: 0.15, moss: 0.05, warm: 0, specks: 0.3 },
-    detailScale: 1.3,
+    detailScale: 1.6,
   }),
   "driftwood-log": wood(DRIFTWOOD, "log", {
     wear: { cracks: 0.4, chips: 0.15, moss: 0.05, warm: 0, specks: 0.3 },
