@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { PathCommand } from "../../vector/path.js";
 import type { CharacterDefinition, GeometryShape } from "../definition.js";
+import { MESMER } from "../definitions/mesmer.js";
 import { MONK } from "../definitions/monk.js";
 import { NECROMANCER } from "../definitions/necromancer.js";
 
@@ -34,10 +35,11 @@ function drawing(definition: CharacterDefinition, id: string): unknown {
   });
 }
 
-describe("the casters' held items (#5083)", () => {
-  it("draws the Monk's and the Necromancer's wand and focus from the one library drawing", () => {
+describe("the casters' held items (#5083, #5088)", () => {
+  it("draws the Monk's, the Necromancer's and the Mesmer's wand and focus from the one library drawing", () => {
     for (const id of ["wand", "focus"]) {
       expect(drawing(NECROMANCER, id), id).toEqual(drawing(MONK, id));
+      expect(drawing(MESMER, id), id).toEqual(drawing(MONK, id));
     }
   });
 });

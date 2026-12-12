@@ -56,15 +56,17 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
-  it("bakes the casters' signature wand and focus into their figures (#5066, #5083)", () => {
-    expect(weaponDrawing(holding("monk", "wand", "focus"), CHARACTER_DEFINITIONS)).toBe("figure");
-    expect(weaponDrawing(holding("necromancer", "wand", "focus"), CHARACTER_DEFINITIONS)).toBe(
-      "figure",
-    );
+  it("bakes the casters' signature wand and focus into their figures (#5066, #5083, #5088)", () => {
+    for (const profession of ["monk", "necromancer", "mesmer"] as const) {
+      expect(
+        weaponDrawing(holding(profession, "wand", "focus"), CHARACTER_DEFINITIONS),
+        profession,
+      ).toBe("figure");
+    }
   });
 
-  it("draws any caster loadout but wand and focus as a mark, never half baked (#5066, #5083)", () => {
-    for (const profession of ["monk", "necromancer"] as const) {
+  it("draws any caster loadout but wand and focus as a mark, never half baked (#5066, #5083, #5088)", () => {
+    for (const profession of ["monk", "necromancer", "mesmer"] as const) {
       for (const [weaponId, offhandId] of [
         ["wand", undefined],
         ["wand", "shield"],
@@ -81,7 +83,7 @@ describe("weaponDrawing (#4920)", () => {
   });
 
   it("draws a legacy look's weapon as a mark: unregistered, or no profession", () => {
-    expect(weaponDrawing(holding("mesmer", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
+    expect(weaponDrawing(holding("elementalist", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
     expect(weaponDrawing(holding("dervish", "scythe"), new Map())).toBe("mark");
     expect(weaponDrawing(holding(undefined, "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
   });
@@ -100,12 +102,13 @@ describe("weaponDrawing (#4920)", () => {
 });
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
-  it("draws the Dervish, the Warrior, the Ranger, the Monk and the Necromancer live, by their definitions (#5083)", () => {
+  it("draws the Dervish, the Warrior, the Ranger, the Monk, the Necromancer and the Mesmer live, by their definitions (#5088)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
     expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
     expect(CHARACTER_DEFINITIONS.get("monk")?.id).toBe("monk");
     expect(CHARACTER_DEFINITIONS.get("necromancer")?.id).toBe("necromancer");
+    expect(CHARACTER_DEFINITIONS.get("mesmer")?.id).toBe("mesmer");
   });
 });
 

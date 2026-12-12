@@ -77,8 +77,8 @@ export interface WallPiece {
   readonly segments: readonly WallSegment[];
   /** Its corners, in footprint order. */
   readonly corners: readonly Point[];
-  /** The sun's shadow on its floor; empty under a sun overhead. */
-  readonly shadow: readonly Point[];
+  /** The sun's shadow on its floor, as rings whose union it is; none under a sun overhead. */
+  readonly shadow: readonly (readonly Point[])[];
 }
 
 /** A deck's front edge: a cliff from its top down to its foot. */
@@ -102,8 +102,8 @@ export interface DeckPlatform {
   readonly lift: number;
   readonly foot: number;
   readonly edges: readonly CliffEdge[];
-  /** The sun's shadow on the floor below. */
-  readonly shadow: readonly Point[];
+  /** The sun's shadow on the floor below, as rings whose union it is. */
+  readonly shadow: readonly (readonly Point[])[];
 }
 
 /** A stair between two layers. */
@@ -299,37 +299,29 @@ function sides(outline: readonly Point[]): { from: Point; to: Point; normal: Poi
   });
 }
 
-/** The sun's shadow of a block on `outline`: the outline moved, and its sides swept (convex hull of both). */
-function shadowOf(outline: readonly Point[], height: number, light: EnvLight): readonly Point[] {
+/**
+ * The sun's shadow of a block on `outline`: the outline moved, and each
+ * side swept along the move, all wound one way so their nonzero union is
+ * the shadow. A hull would fill a concave block's bays: Canyon's rims
+ * wrap the canyon floor, and their hulls blacked it out (#5144).
+ */
+function shadowOf(
+  outline: readonly Point[],
+  height: number,
+  light: EnvLight,
+): readonly (readonly Point[])[] {
   const { dx, dy } = awayFromLight(light, light.shadowPerHeight * height);
   if (Math.hypot(dx, dy) < 0.5) {
     return [];
   }
-  return hull([...outline, ...outline.map(({ x, y }) => ({ x: x + dx, y: y + dy }))]);
-}
-
-/** The convex hull of `points`, clockwise on screen (monotone chain). */
-function hull(points: readonly Point[]): readonly Point[] {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
-  const cross = (o: Point, a: Point, b: Point): number =>
-    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const half = (list: readonly Point[]): Point[] => {
-    const chain: Point[] = [];
-    for (const p of list) {
-      while (chain.length >= 2) {
-        const [a, b] = [chain[chain.length - 2], chain[chain.length - 1]];
-        if (a === undefined || b === undefined || cross(a, b, p) > 0) {
-          break;
-        }
-        chain.pop();
-      }
-      chain.push(p);
-    }
-    chain.pop();
-    return chain;
-  };
-  const ring = [...half(sorted), ...half([...sorted].reverse())];
-  return signedArea(ring) > 0 ? ring : ring.reverse();
+  const moved = outline.map(({ x, y }) => ({ x: x + dx, y: y + dy }));
+  const swept = outline.map((from, i) => {
+    const to = outline[(i + 1) % outline.length] ?? from;
+    return [from, to, { x: to.x + dx, y: to.y + dy }, { x: from.x + dx, y: from.y + dy }];
+  });
+  return [moved, ...swept]
+    .filter((ring) => Math.abs(signedArea(ring)) >= 0.5)
+    .map((ring) => (signedArea(ring) > 0 ? ring : ring.reverse()));
 }
 
 /** The scene env2 draws of `map`. Throws for a malformed map. */

@@ -186,9 +186,11 @@ export function face(
 }
 
 /** The sun's shadow of a footprint on the floor it stands on, and a contact shadow along its seen feet. */
-function shadowOn(out: Placed[], shadow: readonly Point[], floorLift: number): void {
-  if (shadow.length > 2) {
-    put(out, fill(polygonPath(lifted(shadow, floorLift)), SHARED.shadow, SHADOW_ALPHA));
+function shadowOn(out: Placed[], shadow: readonly (readonly Point[])[], floorLift: number): void {
+  if (shadow.length > 0) {
+    // One fill of all its rings: their overlaps are no darker (nonzero, wound one way).
+    const path = shadow.flatMap((ring) => polygonPath(lifted(ring, floorLift)));
+    put(out, fill(path, SHARED.shadow, SHADOW_ALPHA));
   }
 }
 
