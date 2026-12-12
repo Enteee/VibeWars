@@ -37,6 +37,7 @@ import type { AttackCast, SpellCast } from "./attack-clock.js";
 import type { ConditionCue } from "./body-conditions.js";
 import type { RenderableBreakable } from "./breakable-objects.js";
 import type { CapeLook } from "./cape-shape.js";
+import { CREATURE_DEFINITIONS } from "./character/registry.js";
 import { isSpiritLook } from "./creature-shape.js";
 import {
   LYING_LIFTS,
@@ -1172,7 +1173,7 @@ const creatureTalls = new Map<CreatureLook, number>();
 /**
  * How tall `actor`'s figure stands, radii: a body's at its height
  * (#4176), or lying on its back, as high as its head lies (#4286); or its
- * creature's own (#4172).
+ * creature's own (#4172), a body's for one a character definition draws (#5191).
  */
 export function figureTall(actor: RenderableActor): number {
   const look = actor.creatureLook;
@@ -1183,7 +1184,9 @@ export function figureTall(actor: RenderableActor): number {
   }
   let tall = creatureTalls.get(look);
   if (tall === undefined) {
-    tall = stackLifts(creatureSlices(look, "stand") ?? []) * STACK_STEP;
+    tall = CREATURE_DEFINITIONS.has(look)
+      ? STACK_HEIGHT
+      : stackLifts(creatureSlices(look, "stand") ?? []) * STACK_STEP;
     creatureTalls.set(look, tall);
   }
   return tall;
