@@ -230,6 +230,14 @@ const SAND = lighter(BIOME_TONES.desert.ground, 0.1);
  * hall's, and `BIOME_TONES` is its palette too.
  */
 const WEATHERED_SLAB = 0x363e4b;
+/**
+ * The heavenly floor's ivory (#5174). The act's ground tone, `0xe8dfc8`,
+ * is the legacy renderer's palette: under the act's warm sun and ambient
+ * the env2 bake takes a fifth off every channel and most off the blue, so
+ * that cream bakes to a tan. This cooler, paler ivory bakes to the cream
+ * the style table names.
+ */
+const HEAVENLY_IVORY = 0xf0ece2;
 
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
@@ -852,16 +860,29 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0 },
     detailScale: 0.26,
   }),
-  /** Heavenly: the one pale floor; its cream slabs keep a low spread so bodies still part from it. */
-  "heavenly-marble": stone(ACT_TONES.heavenly.ground, {
-    secondary: [ACT_TONES.heavenly.ground, 0xeee6d2, 0xe0d6bd, 0xf2ebd8],
-    highlight: 0xfbf6ea,
-    shadow: ACT_TONES.heavenly.rock,
-    seam: 0xa8997e,
+  /**
+   * Heavenly: the one pale floor (#5174). A ground in `slabs` bakes as a
+   * flat fill under soft blobs, so the marble is laid as `plates`, like
+   * river ice: wide slabs in four ivory tones a hair apart on a grey bed
+   * that shows as hairline joints, veined by their cracks. Its mottles sit
+   * a step off the slab, never the act's rock tone, so no blotch reads as
+   * a shape under a fight; nothing grows on it and nothing warms it.
+   */
+  "heavenly-marble": stone(HEAVENLY_IVORY, {
+    pattern: "plates",
+    secondary: [
+      HEAVENLY_IVORY,
+      lighter(HEAVENLY_IVORY, 0.03),
+      darker(HEAVENLY_IVORY, 0.03),
+      0xe9e7e0,
+    ],
+    highlight: lighter(HEAVENLY_IVORY, 0.05),
+    shadow: darker(HEAVENLY_IVORY, 0.1),
+    seam: darker(HEAVENLY_IVORY, 0.16),
     face: ACT_DECK_STONE.heavenly,
-    roughness: 0.05,
-    wear: { ...DECK_WEAR, moss: 0, warm: 0.05 },
-    detailScale: 1.5,
+    roughness: 0.03,
+    wear: { cracks: 0.3, chips: 0, moss: 0, warm: 0, specks: 0.2 },
+    detailScale: 1.8,
   }),
   "heavenly-wall": stone(ACT_TONES.heavenly.rock, {
     edge: WALL_EDGE,
