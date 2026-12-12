@@ -83,7 +83,7 @@ describe("weaponDrawing (#4920)", () => {
   });
 
   it("draws a legacy look's weapon as a mark: unregistered, or no profession", () => {
-    expect(weaponDrawing(holding("elementalist", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
+    expect(weaponDrawing(holding("assassin", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
     expect(weaponDrawing(holding("dervish", "scythe"), new Map())).toBe("mark");
     expect(weaponDrawing(holding(undefined, "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
   });
