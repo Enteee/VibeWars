@@ -1,3 +1,4 @@
+import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
@@ -135,6 +136,54 @@ describe("scatter", () => {
         expect(water.some((anchor) => boxesMeet(grownBox(anchor.box, reach), box))).toBe(false);
       }
     }
+  });
+
+  it("scatters nothing on Broken Tower's stairs, pit mouths, gates, rubble walls or levers (#5158)", () => {
+    const map = validateMapData(structuredClone(brokenTower));
+    const scene = interpretMap(map);
+    const scatter = scattering(siteOf(scene, []), () => 1, 1);
+    const rectBox = (
+      area:
+        { kind: "rect"; x: number; y: number; width: number; height: number } | { kind: "polygon" },
+    ): Box => {
+      if (area.kind !== "rect") throw new Error("a rect");
+      return {
+        left: area.x,
+        top: area.y,
+        right: area.x + area.width,
+        bottom: area.y + area.height,
+      };
+    };
+    const kept = [
+      ...map.transitions.map(({ area }) => rectBox(area)),
+      ...map.pits.map(({ footprint }) => rectBox(footprint)),
+      ...scene.openings.map(({ outline }) => boxOfPoints(outline)),
+      ...map.gates.map(({ wall }) => rectBox(wall)),
+      ...(map.breakables ?? []).map(({ wall }) => rectBox(wall)),
+      ...(map.switches ?? []).map(({ position: { x, y } }) => ({
+        left: x - 16,
+        top: y - 16,
+        right: x + 16,
+        bottom: y + 16,
+      })),
+    ];
+    expect(map.breakables).toHaveLength(2);
+    let dealtAny = false;
+    for (let cy = 0; cy * 160 < map.height; cy += 1) {
+      for (let cx = 0; cx * 160 < map.width; cx += 1) {
+        for (const { left, top, right, bottom } of boxesOf(scatterCell(scatter, cx, cy))) {
+          dealtAny = true;
+          const x = (left + right) / 2;
+          const y = (top + bottom) / 2;
+          for (const keep of kept) {
+            expect(x >= keep.left && x <= keep.right && y >= keep.top && y <= keep.bottom).toBe(
+              false,
+            );
+          }
+        }
+      }
+    }
+    expect(dealtAny).toBe(true);
   });
 
   it("scatters nothing on Sandstone Steps' stairs, ladder, ramp or pit mouths (#5140)", () => {
