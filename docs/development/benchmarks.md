@@ -536,6 +536,18 @@ and first full roofline; its cobbled streets put the load frame over 50
 ms until the high street was paved in flagstones and only the north lane
 kept its cobbles. It ran under both legacy runs on both cameras.
 
+ashen-courtyard on CI (#5152, run 48907414360): still 1.13 (legacy 1.14 /
+2.16 / 1.06 / 3.79), follow 1.44 (legacy 4.01 / 3.01 / 3.36 / 3.96), peak
+7.89 screens on the follow walk at bake scale 1.75 (55 tiles, 29 in view
+for 5.45 screens), compose 343 ms, first paint and first view 3.4 s, load
+frame 32.9 / 40.8 ms, texture 27.7 MB at peak against legacy's 6.4. The
+second hall map, with five pits, a tunnel and the first pavings below the
+ground (the well court's flags, under the well); its 24 lights are
+`MAX_MAP_LIGHTS`, the most on any env2 map, and the lighting pass cost
+0.44 ms a frame standing still against legacy's 0.47 to 0.56. Legacy
+disagreed with itself standing still, so env2's 1.13 passed by the
+lowest-window rule; walking, it ran under every legacy run.
+
 cinder-sanctum on CI (#5153, run 48914390123): still 1.70 (legacy 3.11 /
 2.00), follow 2.17 (legacy 7.79 / 6.53), peak 6.68 screens on the follow
 walk at bake scale 1.75 (59 tiles, 32 in view for 4.82 screens), compose
