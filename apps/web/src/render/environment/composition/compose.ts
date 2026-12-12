@@ -295,7 +295,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       top: [],
       moving: [],
     };
-    place(
+    yield* placing(
       built,
       ruinedWall,
       piece,
