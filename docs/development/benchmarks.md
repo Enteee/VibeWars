@@ -509,6 +509,14 @@ with itself on both cameras that run, so env2 passed by the lowest-window
 rule (limits 1.55 still, 1.80 follow), under both legacy runs standing
 still and 0.04 over the lower one walking.
 
+sandstone-steps on CI (#5140, run 48875149829): still 1.32 (legacy 1.22 /
+1.48), follow 1.52 (legacy 1.98 / 1.69), peak 6.72 screens on the follow
+walk at bake scale 1.75 (63 tiles, 49 in view for 5.22 screens), compose
+257 ms, first view 4.3 s, load frame 41.9 / 64.0 ms, texture 23.6 MB at
+peak against legacy's 2.3. The second desert map. Its first run failed on
+a 216 ms load frame: compose laid the whole cobbled street, thousands of
+small setts, in one step. A slab floor now yields every 64 slabs.
+
 hollow-deep on CI (#5136, run 48854266516): still 1.76 (legacy 2.11 /
 2.73), follow 1.81 (legacy 6.74 / 6.60), peak 4.96 screens on the follow
 walk at bake scale 1.25 (60 tiles, 44 in view for 3.23 screens), compose
@@ -527,6 +535,16 @@ ms, texture 20.6 MB at peak against legacy's 5.7. The first wilds town
 and first full roofline; its cobbled streets put the load frame over 50
 ms until the high street was paved in flagstones and only the north lane
 kept its cobbles. It ran under both legacy runs on both cameras.
+
+cinder-sanctum on CI (#5153, run 48914390123): still 1.70 (legacy 3.11 /
+2.00), follow 2.17 (legacy 7.79 / 6.53), peak 6.68 screens on the follow
+walk at bake scale 1.75 (59 tiles, 32 in view for 4.82 screens), compose
+203 ms, first paint and first view 5.5 s, load frame 20.7 / 26.6 ms,
+texture 23.5 MB at peak against legacy's 13.3. The first volcanic map
+under the underworld act, and with six bridges over two lava rivers the
+most bridged on env2. Legacy disagreed with itself standing still, so
+env2's 1.70 passed by the lowest-window rule, whose limit was 2.30;
+walking, it ran under both legacy runs.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
