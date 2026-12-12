@@ -732,18 +732,20 @@ workers, so neither roster pays a cold start the other does not.
 - A change to the Warrior's definition moves the reference: its PR names
   that in its bench numbers.
 
-Baseline on the hosted runner (run 47888051404, #4917):
+Three runs on the hosted runner (perf-bench run 49016736519, attempts
+1 to 3, #5182), reference / roster. `CHARACTER_CEILINGS` is the worst
+of each ratio plus 15 %:
 
-| measure                                 | value              |
-| --------------------------------------- | ------------------ |
-| looks / textures / dimensions           | 16 / 1 / 3888×2848 |
-| texture memory                          | 42.24 MB           |
-| bake per look (p50)                     | 34.9 ms            |
-| roster bake                             | 1362 ms            |
-| max step                                | 18.8 ms (bound 4)  |
-| load to first frame                     | 5441 ms            |
-| frame p50 / p95                         | 290.3 / 311.7 ms   |
-| texture switches / draw calls per frame | 58.5 / 98.0        |
+| measure                      | run 1         | run 2         | run 3         | worst ratio |
+| ---------------------------- | ------------- | ------------- | ------------- | ----------- |
+| looks                        | 2 / 16        | 2 / 16        | 2 / 16        |             |
+| texture memory MB            | 9.72 / 56.34  | 9.72 / 56.34  | 9.72 / 56.34  | 5.80×       |
+| bake per look (p50) ms       | 4.2 / 5.0     | 3.3 / 3.9     | 4.0 / 5.1     | 1.28×       |
+| definition look (p50) ms     | 4.2 / 5.0     | 3.3 / 3.8     | 4.0 / 4.9     | 1.23×       |
+| roster bake ms (main / wall) | 111 / 3085    | 79 / 2084     | 147 / 3641    |             |
+| max step ms (bound 4)        | – / 4.4       | – / 4.3       | – / 4.7       | not judged  |
+| frame p50 / p95 ms           | 161.7 / 415.8 | 152.7 / 188.8 | 173.5 / 590.0 |             |
+| texture switches per frame   | 54.9          | 59.7          | 31.3          |             |
 
 ## What is not measured
 
