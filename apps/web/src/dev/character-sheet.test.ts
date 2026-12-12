@@ -108,7 +108,7 @@ describe("sheetLayout", () => {
     expect(cell.feetY).toBeGreaterThanOrEqual(average.feetY * toWorld);
     const big = stackFrameSize({ height: "tall", build: "heavy" });
     const both = sheetLayout(
-      [parseLookId("elementalist"), parseLookId("mesmer+tall+heavy")],
+      [parseLookId("elementalist"), parseLookId("assassin+tall+heavy")],
       radius,
     );
     expect(both.cell.width).toBe(big.width * toWorld);
