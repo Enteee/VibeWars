@@ -34,6 +34,12 @@ const OVERLAP_PX = 2;
 /** How long a frame may spend baking, ms, by default: the rest waits for the next frame. */
 export const BAKE_BUDGET_MS = 12;
 /**
+ * The part of a frame's budget a stale tile's rebake may spend: one shown
+ * already, at another scale or level, can wait where a hole cannot, so a
+ * walk past wheel notches is not baking every frame (#5157).
+ */
+export const STALE_SHARE = 1 / 3;
+/**
  * Bytes of tiles kept baked beyond those in view, the least recently seen
  * dropped first: three screens of a 1280 × 720 view. A budget of bytes, not
  * of tiles, as a tile baked zoomed in holds up to 4× a tile at scale 1 (#5037).
@@ -753,9 +759,24 @@ class TileLayer {
       const painting = this.paintings.get(key);
       return painting?.scale === scale && painting.finest === finest;
     };
+    const magnified = ({ key }: (typeof missing)[number]): boolean =>
+      (this.tiles.get(key)?.scale ?? scale) < scale;
+    /**
+     * A stale tile can wait where a hole cannot (#5157): its rebake goes
+     * after the holes, for at most `STALE_SHARE` of the budget. But while
+     * the view's tiles hold over half the `TEXTURE_BUDGET`, as on a zoom
+     * out, one shown minified goes with the holes: its rebake frees bytes,
+     * and the holes baked before it would pile up over the budget.
+     */
+    const tight = this.viewBytes() > (TEXTURE_BUDGET * screen) / 2;
+    const late = (tile: (typeof missing)[number]): boolean =>
+      tile.stale && !(tight && !magnified(tile));
     missing.sort(
       (a, b) =>
+        Number(late(a)) - Number(late(b)) ||
         Number(going(b)) - Number(going(a)) ||
+        // Of the stale, those shown magnified, so blurred, before those shown minified.
+        Number(magnified(b)) - Number(magnified(a)) ||
         a.far - b.far ||
         order(b) - order(a) ||
         Number(a.index.cover !== undefined) - Number(b.index.cover !== undefined),
@@ -763,12 +784,21 @@ class TileLayer {
     // Before the bake, so the tiles left behind never add to a new view's peak.
     this.dropUnseen(screen);
     this.unbaked.fill(false);
-    for (const { index, place, key, tx, ty, stale } of missing) {
+    let lateDeadline: number | undefined;
+    for (const tile of missing) {
+      const { index, place, key, tx, ty, stale } = tile;
+      if (late(tile)) {
+        lateDeadline ??= Math.min(
+          started + this.budget,
+          performance.now() + this.budget * STALE_SHARE,
+        );
+      }
+      const deadline = lateDeadline ?? started + this.budget;
       // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
       if (
-        performance.now() - started > this.budget ||
-        !this.cellsDealt(index, tx, ty, started + this.budget) ||
-        performance.now() - started > this.budget
+        performance.now() > deadline ||
+        !this.cellsDealt(index, tx, ty, deadline) ||
+        performance.now() > deadline
       ) {
         pending = true;
         // A stale tile stands in: its plane's floor colour would only cover it.
@@ -777,11 +807,17 @@ class TileLayer {
         }
         continue;
       }
-      const baked = this.bake(index, key, tx, ty, started + this.budget);
+      const baked = this.bake(index, key, tx, ty, deadline);
       if (baked === undefined) {
         pending = true;
         if (!stale) {
           this.unbaked[place] = true;
+          // Still one bake part painted: a hole's goes on, a stale tile's starts again later.
+          for (const other of [...this.paintings.keys()]) {
+            if (other !== key) {
+              this.dropPainting(other);
+            }
+          }
         }
         continue;
       }
@@ -846,14 +882,7 @@ class TileLayer {
    * bytes with the tiles in view and those part painted.
    */
   private dropUnseen(screen: number): void {
-    // A bake part painted is for the view: its texture counts with it.
-    let inView = this.paintingBytes();
-    for (const { seen, bytes } of this.tiles.values()) {
-      if (seen === this.frame) {
-        inView += bytes;
-      }
-    }
-    const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - inView);
+    const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - this.viewBytes());
     // Kept first: the current tiles, then the stale (#5096), each the most recently seen first.
     const unseen = [...this.tiles.entries()]
       .filter(([, { seen }]) => seen !== this.frame)
@@ -867,6 +896,17 @@ class TileLayer {
       }
     }
     this.dropTiles((key) => gone.has(key));
+  }
+
+  /** The bytes of the tiles in view, and of the bakes part painted: they are for the view too. */
+  private viewBytes(): number {
+    let bytes = this.paintingBytes();
+    for (const tile of this.tiles.values()) {
+      if (tile.seen === this.frame) {
+        bytes += tile.bytes;
+      }
+    }
+    return bytes;
   }
 
   /** The bytes of the bakes part painted. */
