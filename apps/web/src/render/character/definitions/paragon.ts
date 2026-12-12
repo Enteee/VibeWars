@@ -29,9 +29,8 @@
  * and taller at the head than at the shield.
  *
  * The rig that poses it is the Dervish's, `../components/rig.ts`. The
- * shield is the Warrior's, authored here about this figure's hand until
- * the developer's half of #5178 moves it into `../components/held.ts`
- * for both; the spear is the Paragon's own, its only user.
+ * shield is the Warrior's, from `../components/held.ts`; the spear is
+ * the Paragon's own, its only user.
  */
 import { project, ringArc, type WorldPoint } from "../../camera.js";
 import { ellipsePath, path, type PathCommand, type Point } from "../../vector/path.js";
