@@ -137,6 +137,15 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
       { kind: "tuft", density: 0.4 },
     ],
   },
+  // Guild Hall Isle's inlets (#5165): the wet sand runs down to the sea
+  // in a narrow wash of sea-worn stones; nothing grows below the tide line.
+  {
+    soft: "wet-sand",
+    hard: "shore",
+    width: 24,
+    edge: "rocky",
+    details: [{ kind: "pebble", density: 2 }],
+  },
   grassIntoDirt("jungle-floor", "camp-dirt"),
   grassIntoDirt("meadow", "hall-earth"),
   brokenPaving("jungle-floor", "limestone-slabs"),
@@ -261,6 +270,24 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
       { kind: "pebble", density: 3 },
       { kind: "tuft", density: 1 },
     ],
+  },
+  // Guild Hall Isle's courtyards (#5165): the shell-lime flags come loose
+  // at the edge and sink into the sand, lime chips round them, no grass.
+  {
+    ...brokenPaving("wet-sand", "shell-lime"),
+    width: 24,
+    details: [{ kind: "pebble", density: 1.5 }],
+  },
+  // Its camps (#5165): the wet sand drifts over the trodden coast earth
+  // in low heaps of its own, so the camp is worn into the island rather
+  // than laid on it; nothing lies in a drift the tide would not bury.
+  {
+    soft: "wet-sand",
+    hard: "coast-earth",
+    width: 36,
+    edge: "drift",
+    of: "wet-sand",
+    details: [],
   },
 ];
 

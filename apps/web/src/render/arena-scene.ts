@@ -6776,8 +6776,9 @@ export class ArenaScene extends Phaser.Scene {
    * the wall's band right over it, so a body in front covers it and the
    * wall's top is never under it; over a tunnel, in graphics faded with
    * that tunnel's cover, as the wall's own piece there is. On a wall
-   * holding up a deck, on its column, right over it and under the deck.
-   * Nothing on a map whose walls show no face.
+   * holding up a deck, on its column, right over it and under the deck;
+   * on env2, whose deck face runs the column's whole height, on that face
+   * (#5165). Nothing on a map whose walls show no face.
    */
   private hangDecor(
     prop: MapDecor,
@@ -6795,7 +6796,12 @@ export class ArenaScene extends Phaser.Scene {
     const { lift, clip, wall, held, side } = face;
     const item: RenderItem =
       held !== undefined
-        ? { kind: "decor", layer: held.layer - 1, band: 0, part: "column" }
+        ? {
+            kind: "decor",
+            layer: held.layer - 1,
+            band: 0,
+            part: this.env2 === undefined ? "column" : "side",
+          }
         : side !== undefined
           ? { kind: "decor", layer: side.layer - 1, band: 0, part: "side" }
           : { kind: "decor", layer: prop.layer, band: 0, part: "wall" };

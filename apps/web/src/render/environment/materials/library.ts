@@ -220,6 +220,9 @@ const stone = (base: number, over: Over = {}): Material => ({
 /** Dirt: low-contrast patches in two shades, trodden marks and pebbles, no seam; it laps softly over what it meets. */
 /** Elonian Plateau's sand: the desert ground tone lifted a step, see `desert-sand`. */
 const SAND = lighter(BIOME_TONES.desert.ground, 0.1);
+/** Guild Hall Isle's wet sand and driftwood, see `wet-sand` and `driftwood`. */
+const WET_SAND = 0x878472;
+const DRIFTWOOD = 0x938d7f;
 /**
  * The heights' slab (#5158): a cold slate a step lighter and greyer than
  * the hall floor it borrowed, so a plateau never reads as a hall's flags.
@@ -708,10 +711,17 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...WALL_WEAR, moss: 0.05 },
     detailScale: 0.9,
   }),
-  "shell-lime": stone(BIOME_TONES.coast.stone, {
+  /**
+   * Weathered shell-lime (#5165, Guild Hall Isle's halls, ramparts, dais
+   * and courtyards): a chalky pale grey, pre-cooled because the island's
+   * low golden sun turns the biome's warm stone tone into sandstone, laid
+   * in flags a size under the mesas' dressed blocks and chipped at the
+   * corners, so the decks read as a sea-worn pavement, not a desert mesa.
+   */
+  "shell-lime": stone(0x9aa09c, {
     edge: DECK_EDGE,
-    wear: { ...DECK_WEAR, warm: 0.15 },
-    detailScale: 1.5,
+    wear: { ...DECK_WEAR, chips: 0.3, moss: 0.05, warm: 0 },
+    detailScale: 1.1,
   }),
   /** The cavern's slate: cold, close-jointed, its violet is a light and never a surface tone. */
   "slate-floor": stone(BIOME_TONES.cavern.ground, {
@@ -915,14 +925,30 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "silt-earth": dirt(BIOME_TONES.marsh.earth, {
     wear: { cracks: 0, chips: 0, moss: 0.2, warm: 0, specks: 0.4 },
   }),
-  "wet-sand": dirt(BIOME_TONES.coast.ground, {
+  /**
+   * Wet sand (#5165, Guild Hall Isle's shore): a pale grey-taupe a step
+   * over and cooler than the biome's ground tone, which the low golden sun
+   * turned to mud; its wet and dry patches sit three hundredths apart and
+   * its hollows five, so the floor stays calm under an 8v8 (§9) and lights
+   * no harder than Jungle Ruins' ground; the sheen is the tide's.
+   */
+  "wet-sand": dirt(WET_SAND, {
     pattern: "patches",
+    secondary: [WET_SAND, lighter(WET_SAND, 0.03), darker(WET_SAND, 0.03)],
+    shadow: darker(WET_SAND, 0.05),
+    highlight: lighter(WET_SAND, 0.05),
     roughness: 0.05,
-    wear: { cracks: 0, chips: 0, moss: 0, warm: 0.05, specks: 0.7 },
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.7 },
     detailScale: 1.2,
     lighting: { sheen: 0.45, rise: 1 },
   }),
-  "coast-earth": dirt(BIOME_TONES.coast.earth),
+  /** The camps' dark tide sand: trodden, a shade under the shore, calmed the same way (#5165). */
+  "coast-earth": dirt(BIOME_TONES.coast.earth, {
+    secondary: patched(BIOME_TONES.coast.earth, 0.05),
+    shadow: darker(BIOME_TONES.coast.earth, 0.12),
+    highlight: lighter(BIOME_TONES.coast.earth, 0.08),
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.5 },
+  }),
   "cave-silt": dirt(BIOME_TONES.cavern.earth, {
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.4 },
   }),
@@ -1029,11 +1055,18 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   "frost-plank": wood(BIOME_TONES.snow.wood, "plank", { lighting: { sheen: 0.4, rise: 1 } }),
   "frost-log": wood(BIOME_TONES.snow.wood, "log", { lighting: { sheen: 0.4, rise: 1 } }),
-  driftwood: wood(BIOME_TONES.coast.wood, "plank", {
-    wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
+  /**
+   * Driftwood (#5165, Guild Hall Isle's piers): salt-bleached to a silver
+   * grey, in boards over half as wide again as a hall's planks, split along the
+   * grain; the biome's brown wood tone came out as new pine under the pier
+   * torches.
+   */
+  driftwood: wood(DRIFTWOOD, "plank", {
+    wear: { cracks: 0.4, chips: 0.15, moss: 0.05, warm: 0, specks: 0.3 },
+    detailScale: 1.6,
   }),
-  "driftwood-log": wood(BIOME_TONES.coast.wood, "log", {
-    wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
+  "driftwood-log": wood(DRIFTWOOD, "log", {
+    wear: { cracks: 0.4, chips: 0.15, moss: 0.05, warm: 0, specks: 0.3 },
   }),
   "cave-plank": wood(BIOME_TONES.cavern.wood, "plank", {
     wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },

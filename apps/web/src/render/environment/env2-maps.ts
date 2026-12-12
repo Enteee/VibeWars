@@ -23,6 +23,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "arena-canyon",
   "cinder-sanctum",
   "broken-tower",
+  "guild-hall-isle",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

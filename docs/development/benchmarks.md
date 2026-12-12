@@ -572,6 +572,17 @@ texture 21.8 MB at peak against legacy's 5.5. The first heights map, on
 weathered slab with gravel camps. It ran under both legacy runs on both
 cameras.
 
+guild-hall-isle on CI (#5165, run 48973818387): still 1.38 (legacy 1.55 /
+1.68), follow 2.85 (legacy 3.69 / 2.62), peak 6.44 screens on the follow
+walk at bake scale 1.75 (57 tiles, 34 in view for 4.75 screens), compose
+323 ms, first paint and first view 3.0 s, load frame 24.3 / 33.3 ms,
+texture 22.6 MB at peak against legacy's 6.3; 110 tiles baked, 15 cover
+tiles copied. The first coast map and the widest on env2 (6000), whose
+8v8 is the follow case. Legacy disagreed with itself walking, so env2's
+2.85 passed by the lowest-window rule, whose limit was 3.01; an earlier
+run on a noisy runner (calibration spread 23 %) measured 3.61 against
+legacy's 2.99 and failed. Standing still it ran under both legacy runs.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
