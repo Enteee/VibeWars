@@ -189,8 +189,6 @@ export interface EnvironmentScene {
   readonly decks: readonly DeckPlatform[];
   readonly stairs: readonly Stair[];
   readonly openings: readonly Opening[];
-  /** The gates' and breakables' walls: the legacy renderer draws them, and nothing is scattered on them. */
-  readonly barriers: readonly (readonly Point[])[];
   readonly water: readonly WaterRegion[];
   readonly decor: readonly DecorPlacement[];
   readonly lights: readonly LightSource[];
@@ -539,13 +537,6 @@ export function interpretMap(map: MapData): EnvironmentScene {
     };
   });
 
-  const barriers = [
-    ...map.gates.map((gate) => outlineOf(map, gate.wall, `gate ${gate.id}`)),
-    ...(map.breakables ?? []).map((breakable) =>
-      outlineOf(map, breakable.wall, `breakable ${breakable.id}`),
-    ),
-  ];
-
   const combat: CombatFloor[] = [
     ...map.spawnPoints.map(({ position }) => ({ at: { ...position }, radius: 120 })),
     ...map.objectives.flatMap((objective) =>
@@ -567,7 +558,6 @@ export function interpretMap(map: MapData): EnvironmentScene {
     decks,
     stairs,
     openings,
-    barriers,
     water,
     decor,
     lights,
