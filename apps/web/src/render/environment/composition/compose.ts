@@ -207,6 +207,7 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       paving,
       {
         outline: floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
+        holes: floor.holes.map((hole) => hole.map(({ x, y }) => ({ x, y: y - floor.lift }))),
         material: floor.material,
       },
       asIs(paving),
@@ -408,7 +409,12 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     if (floor.source === "paving") {
       put(
         underlayOf(floor.layer),
-        fill(liftedPath(floor.outline, floor.lift), MATERIALS[floor.material].base),
+        fill(
+          joinPaths([floor.outline, ...floor.holes].map((ring) => liftedPath(ring, floor.lift))),
+          MATERIALS[floor.material].base,
+          1,
+          "evenodd",
+        ),
       );
     }
   }

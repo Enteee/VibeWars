@@ -87,6 +87,26 @@ const PLUMED: Outfit = {
   cloth: 0x3a2a4a,
 };
 
+/** The legacy elementalist's robe, collar and circlet: no primary wears it since the Elementalist left the slices (#5156). */
+const CIRCLET: Outfit = {
+  torso: "robe",
+  legs: "robe",
+  shoulders: "collar",
+  head: "circlet",
+  back: undefined,
+  cloth: 0x5a2a22,
+};
+
+/** The legacy assassin's wrap, cowl and crossed blades: no primary wears it since the Assassin left the slices (#5171). */
+const BLADED: Outfit = {
+  torso: "wrap",
+  legs: "trousers",
+  shoulders: "none",
+  head: "cowl",
+  back: "blades",
+  cloth: 0x22242c,
+};
+
 /** The legacy necromancer's spiked robe and cowl: no primary wears it since the Necromancer left the slices (#5083). */
 const SPIKED: Outfit = {
   ...BARE_HEADED,
@@ -1016,7 +1036,7 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("paints the outfit's cloth and the accent's tone", () => {
-    const assassin = outfitOf("assassin");
+    const assassin = BLADED;
     const accent = accentOf("elementalist");
     const tones = stackTones(0x59c2ff, undefined, assassin, accent);
     expect(tones.cloth).toBe(assassin.cloth);
@@ -1027,8 +1047,8 @@ describe("profession outfits (#4175)", () => {
     const tones = (outfit: Outfit): StackTone[] => standing(outfit).map((slice) => slice.tone);
     expect(tones(BARE_HEADED)).toContain("hair");
     expect(tones(BARE_HEADED)).not.toContain("metal");
-    expect(tones(outfitOf("elementalist"))).toContain("gold");
-    expect(tones(outfitOf("elementalist")).at(-1)).toBe("hair");
+    expect(tones(CIRCLET)).toContain("gold");
+    expect(tones(CIRCLET).at(-1)).toBe("hair");
   });
 
   it("spikes a robe in bone, plumes the mesmer's hat, crosses blades on the assassin's back (#4179)", () => {
@@ -1040,9 +1060,9 @@ describe("profession outfits (#4175)", () => {
     expect(spiked).not.toContain("metal");
     expect(tones(PLUMED).at(-1)).toBe("crest");
     expect(tones(PLUMED)).not.toContain("visor");
-    expect(tones(outfitOf("assassin"))).toContain("visor");
-    expect(tones(outfitOf("assassin"))).toContain("metal");
-    expect(tones(outfitOf("assassin"))).not.toContain("bone");
+    expect(tones(BLADED)).toContain("visor");
+    expect(tones(BLADED)).toContain("metal");
+    expect(tones(BLADED)).not.toContain("bone");
     expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
   });
 
@@ -1208,7 +1228,7 @@ describe("a figure lying on its back (#4286)", () => {
 
   it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
     const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    for (const primary of [undefined, "elementalist", "paragon"] as const) {
+    for (const primary of [undefined, "ritualist", "paragon"] as const) {
       const outfit = outfitOf(primary);
       for (const physique of PHYSIQUES) {
         const frame = lyingFrameSize({

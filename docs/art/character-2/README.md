@@ -81,12 +81,13 @@ behind it, and shows its front, so it reads as down from every side; and
 ## Baseline
 
 [`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger,
-Monk, Necromancer and Mesmer, the looks the epic has to beat:
+Monk, Necromancer, Mesmer and Elementalist, the looks the epic has to beat:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs monk,necromancer docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs mesmer docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs elementalist docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -170,6 +171,44 @@ with a sword, and a sheet of the three casters side by side;
 company heavy node scripts/assets/character-sheet.mjs mesmer,mesmer/necromancer+cape,mesmer+staff docs/art/character-2/mesmer
 company heavy node scripts/assets/character-sheet.mjs mesmer+sword docs/art/character-2/mesmer
 company heavy node scripts/assets/character-sheet.mjs mesmer,necromancer,monk out/casters && cp out/casters/compare.png docs/art/character-2/mesmer/casters.png
+```
+
+## The live Elementalist
+
+[`elementalist/`](elementalist/) holds the run of the Elementalist on the
+new pipeline (#5156), the fourth wand-and-focus caster, open and upright
+in crimson and gold with a gem floating above its brow, drawn from
+`apps/web/src/render/character/definitions/elementalist.ts`, with a
+Monk-secondary, caped variant, one holding a staff upright, one with a
+sword, and a sheet of the four casters side by side;
+[`elementalist/verdict.md`](elementalist/verdict.md) scores it against
+the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs elementalist,elementalist/monk+cape,elementalist+staff docs/art/character-2/elementalist
+company heavy node scripts/assets/character-sheet.mjs elementalist+sword docs/art/character-2/elementalist
+magick docs/art/character-2/{baseline/elementalist,elementalist/elementalist}/four.png -gravity west -append docs/art/character-2/elementalist/before-after.png
+magick docs/art/character-2/{monk/monk,necromancer/necromancer,mesmer/mesmer,elementalist/elementalist}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/elementalist/casters.png
+```
+
+## The live Assassin
+
+[`assassin/`](assassin/) holds the run of the Assassin on the new
+pipeline (#5171), the first dual-wield figure, low and close-fitted in
+charcoal and red-black with a cowl, a half-mask and a dagger reversed in
+each hand, drawn from
+`apps/web/src/render/character/definitions/assassin.ts`, with a
+Warrior-secondary, caped variant, one with a sword, one with a spear, a
+sheet of the three melee figures side by side and one beside the
+Necromancer; [`assassin/verdict.md`](assassin/verdict.md) scores it
+against the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs assassin,assassin/warrior+cape,assassin+sword docs/art/character-2/assassin
+company heavy node scripts/assets/character-sheet.mjs assassin+spear docs/art/character-2/assassin
+magick docs/art/character-2/{baseline/assassin,assassin/assassin}/four.png -gravity west -append docs/art/character-2/assassin/before-after.png
+magick docs/art/character-2/{warrior/warrior,dervish/dervish,assassin/assassin}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/assassin/melee.png
+magick docs/art/character-2/{necromancer/necromancer,assassin/assassin}/four.png -background none -gravity South +append -resize 800x docs/art/character-2/assassin/dark.png
 ```
 
 ## The 3D study

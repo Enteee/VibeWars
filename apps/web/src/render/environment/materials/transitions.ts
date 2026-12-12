@@ -271,6 +271,17 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
       { kind: "tuft", density: 1 },
     ],
   },
+  // The Elite Zaishen Battle's processional way (#5164): the volcanic
+  // act's crust, laid as flags, breaks into the basalt floor as split
+  // plates and grit; nothing grows on a volcanic floor.
+  {
+    ...brokenPaving("act-basalt-floor", "basalt-crust"),
+    width: 28,
+    details: [
+      { kind: "pebble", density: 1.5 },
+      { kind: "rubble", density: 0.3 },
+    ],
+  },
   // Guild Hall Isle's courtyards (#5165): the shell-lime flags come loose
   // at the edge and sink into the sand, lime chips round them, no grass.
   {

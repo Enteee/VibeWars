@@ -9,7 +9,7 @@ import { envLight } from "../lighting/light.js";
 import { ENV2_MAPS } from "../env2-maps.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
-import { compose, type Plane } from "./compose.js";
+import { compose, composing, type Plane } from "./compose.js";
 import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
 
 describe("a plane's underlay (#5060)", () => {
@@ -171,6 +171,20 @@ describe("Sandstone Steps' cobbled street (#5140)", () => {
     }
     surface(whole, outline, MATERIALS[material], seededRandom("street"), true, envLight(undefined));
     expect(stepped).toEqual(whole);
+  });
+});
+
+describe("Elite Zaishen Battle's decks (#5164)", () => {
+  it("are composed a few hundred stones and slabs at a time, not a face or a top a step", () => {
+    const map = fileMap("elite-zaishen-battle");
+    if (map === undefined) {
+      throw new Error("no elite-zaishen-battle");
+    }
+    const scene = interpretMap(map);
+    const pieces = scene.decks.reduce((sum, { edges }) => sum + edges.length + 1, 0);
+    const steps = (of: EnvironmentScene): number => [...composing(of)].length;
+    // A step a face and one a top made each long face, and the high tier's top, a 50-100 ms frame.
+    expect(steps(scene) - steps({ ...scene, decks: [] })).toBeGreaterThan(pieces * 4);
   });
 });
 
