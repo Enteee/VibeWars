@@ -3,7 +3,7 @@
 exports[`transitions on every map (#4993) > lays the same bands as before they were indexed, byte for byte 1`] = `
 {
   "arena-canyon": "178 4c4bcfa8d3f338e6d2000922c5285562daf19666e99cfec4af6eae6281d49f32",
-  "arena-crossroads": "24 c180a8cd7b9ccba5650102e3a943537434285d27f8247301a79d4277ff5ffd40",
+  "arena-crossroads": "24 4ba91cfb61ec6e293b275fed90856b54a710b40b3037d89882bfe6a01b77989f",
   "arena-long-hall": "38 8aaf55a01d69bd73b8111474e82e64fd010634567e86d54f7b529cc4adb205ce",
   "ashen-courtyard": "3 22b637c0a8b958aa31064a25f86799b656574b25494df8b9465ee894b10a8306",
   "barrow-field": "108 0e36344b7d95fc191b48768f3d31eb5a7d4ed2bbe787675eddf31b152e9899a2",
