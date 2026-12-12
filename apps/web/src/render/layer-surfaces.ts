@@ -1113,6 +1113,20 @@ export function tunnelOpenings(
   );
 }
 
+/**
+ * The holes in the ground's pavings: every pit, whole, and the openings
+ * stairs into a tunnel cut in its cover. A paving is ground drawn on top,
+ * so a pit no tunnel opens was paved over (#5160).
+ */
+export function pavingHoleOutlines(
+  structure: MapStructure,
+): readonly { readonly layer: number; readonly outline: readonly Vec2[] }[] {
+  return [
+    ...structure.pits.map((pit) => shapeOutline(pit.footprint)),
+    ...structure.tunnels.flatMap((tunnel) => tunnelOpenings(structure, tunnel)),
+  ].map((outline) => ({ layer: structure.ground, outline }));
+}
+
 /** `box` with each of `holes` cut out, as the boxes left: up to four round each hole. */
 export function boxWithout(box: Box, holes: readonly Box[]): Box[] {
   return holes.reduce<Box[]>(

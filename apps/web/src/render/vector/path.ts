@@ -495,6 +495,38 @@ export function insidePolygon(point: Point, points: readonly Point[]): boolean {
   return inside;
 }
 
+/**
+ * What of `points` lies inside the convex polygon `convex` (Sutherland-Hodgman):
+ * empty if they do not meet. Where `points` is concave the parts may be joined
+ * by edges of no width, which no fill paints.
+ */
+export function cutToConvex(points: readonly Point[], convex: readonly Point[]): Point[] {
+  const turn = Math.sign(signedArea(convex));
+  let kept: Point[] = [...points];
+  convex.forEach((from, i) => {
+    const to = convex[(i + 1) % convex.length] ?? from;
+    const side = ({ x, y }: Point): number =>
+      turn * ((to.x - from.x) * (y - from.y) - (to.y - from.y) * (x - from.x));
+    const before = kept;
+    kept = [];
+    before.forEach((point, j) => {
+      const previous = before[(j + before.length - 1) % before.length] ?? point;
+      const [here, back] = [side(point), side(previous)];
+      if (here >= 0 !== back >= 0) {
+        const t = back / (back - here);
+        kept.push({
+          x: previous.x + (point.x - previous.x) * t,
+          y: previous.y + (point.y - previous.y) * t,
+        });
+      }
+      if (here >= 0) {
+        kept.push(point);
+      }
+    });
+  });
+  return kept;
+}
+
 /** How far `point` is from the polygon's outline. */
 export function distanceToOutline(point: Point, points: readonly Point[]): number {
   let best = Infinity;
