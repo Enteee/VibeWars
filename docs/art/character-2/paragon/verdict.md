@@ -9,7 +9,7 @@ professions, scored against today's stacked Paragon in
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs paragon,paragon/warrior+cape,paragon+sword docs/art/character-2/paragon
-company heavy node scripts/assets/character-sheet.mjs paragon+bow docs/art/character-2/paragon
+company heavy node scripts/assets/character-sheet.mjs paragon+recurve-bow docs/art/character-2/paragon
 magick docs/art/character-2/{baseline/paragon,paragon/paragon}/four.png -gravity west -append docs/art/character-2/paragon/before-after.png
 magick docs/art/character-2/{warrior/warrior,ranger/ranger,monk/monk,necromancer/necromancer,mesmer/mesmer}/four.png -background none -gravity South +append -resize 1000x out/row1.png
 magick docs/art/character-2/{elementalist/elementalist,assassin/assassin,ritualist/ritualist,dervish/dervish,paragon/paragon}/four.png -background none -gravity South +append -resize 1000x out/row2.png
@@ -22,7 +22,7 @@ magick out/row1.png out/row2.png -background none -gravity West -append docs/art
 | [`paragon/`](paragon/)                           | The live Paragon's full sheet: spear and shield baked in                                                                                   |
 | [`paragon-warrior-cape/`](paragon-warrior-cape/) | With a Warrior secondary and a cape over the tabard                                                                                        |
 | [`paragon-sword/`](paragon-sword/)               | A sword in the spear hand, the shield kept                                                                                                 |
-| [`paragon-bow/`](paragon-bow/)                   | A bow in the spear hand, the shield kept                                                                                                   |
+| [`paragon-recurve-bow/`](paragon-recurve-bow/)   | A recurve bow in both hands (the `mark` path); the shield is put away, as it is for every two-handed weapon                                |
 | [`professions.png`](professions.png)             | All ten live professions' four views: Warrior, Ranger, Monk, Necromancer, Mesmer above Elementalist, Assassin, Ritualist, Dervish, Paragon |
 | [`compare.png`](compare.png)                     | The first three runs' four views side by side                                                                                              |
 
