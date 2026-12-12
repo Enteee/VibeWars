@@ -548,6 +548,16 @@ ground (the well court's flags, under the well); its 24 lights are
 disagreed with itself standing still, so env2's 1.13 passed by the
 lowest-window rule; walking, it ran under every legacy run.
 
+cinder-sanctum on CI (#5153, run 48914390123): still 1.70 (legacy 3.11 /
+2.00), follow 2.17 (legacy 7.79 / 6.53), peak 6.68 screens on the follow
+walk at bake scale 1.75 (59 tiles, 32 in view for 4.82 screens), compose
+203 ms, first paint and first view 5.5 s, load frame 20.7 / 26.6 ms,
+texture 23.5 MB at peak against legacy's 13.3. The first volcanic map
+under the underworld act, and with six bridges over two lava rivers the
+most bridged on env2. Legacy disagreed with itself standing still, so
+env2's 1.70 passed by the lowest-window rule, whose limit was 2.30;
+walking, it ran under both legacy runs.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
