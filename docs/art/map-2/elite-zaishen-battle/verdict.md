@@ -195,15 +195,15 @@ Pits', its first.
 
 ### Technical quality
 
-| #   | Question                                       | Verdict | Evidence                                                                                   |
-| --- | ---------------------------------------------- | ------- | ------------------------------------------------------------------------------------------ |
-| 1   | Deterministic?                                 | same    | Rows and looks are data; the transitions snapshot is byte-stable across runs               |
-| 2   | Gameplay systems unchanged?                    | same    | `map.json` is byte-identical; interpretation only                                          |
-| 3   | Static rendering efficient?                    | same    | Baked once per tile as Cinder Sanctum                                                      |
-| 4   | Dynamic rendering bounded?                     | same    | not measured in CI: unhosted (#3589); a local env2 run is in `benchmarks.md`               |
-| 5   | Memory acceptable?                             | same    | Within `TEXTURE_BUDGET` (developer's half; 5400 by 2400, 4 layers)                         |
-| 6   | Works with the existing map format?            | same    | Reads the map as it is; the paving row and the transition row are act data, no field added |
-| 7   | New components and materials without the core? | same    | None added: two act materials retuned, one act paving row and one transition row, all data |
+| #   | Question                                       | Verdict | Evidence                                                                                      |
+| --- | ---------------------------------------------- | ------- | --------------------------------------------------------------------------------------------- |
+| 1   | Deterministic?                                 | same    | Rows and looks are data; the transitions snapshot is byte-stable across runs                  |
+| 2   | Gameplay systems unchanged?                    | same    | `map.json` is byte-identical; interpretation only                                             |
+| 3   | Static rendering efficient?                    | same    | Baked once per tile as Cinder Sanctum                                                         |
+| 4   | Dynamic rendering bounded?                     | same    | not measured in CI: unhosted (#3589); a local run, load frame p95 35.0 ms, in `benchmarks.md` |
+| 5   | Memory acceptable?                             | same    | Within `TEXTURE_BUDGET` (developer's half; 5400 by 2400, 4 layers)                            |
+| 6   | Works with the existing map format?            | same    | Reads the map as it is; the paving row and the transition row are act data, no field added    |
+| 7   | New components and materials without the core? | same    | None added: two act materials retuned, one act paving row and one transition row, all data    |
 
 ### Maintainability
 

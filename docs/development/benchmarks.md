@@ -572,10 +572,19 @@ texture 21.8 MB at peak against legacy's 5.5. The first heights map, on
 weathered slab with gravel camps. It ran under both legacy runs on both
 cameras.
 
-elite-zaishen-battle (#5164) has no numbers: the Hosted lobby never offers
-it (ELITE_ZAISHEN_MAP, #3589), so the bench cannot select it and
-`perf-plan.mjs` skips it as unhosted. Its env2 check is the verdict and
-shots in `docs/art/map-2/elite-zaishen-battle/`.
+elite-zaishen-battle locally (#5164; local, not CI-gated): still 1.38
+(legacy 2.56 / 2.14), follow 2.43 (legacy 2.65 / 2.83), peak 3.40 screens
+on the follow walk at bake scale 1.75 (38 tiles, 18 in view for 1.82
+screens), compose 578 ms, first paint and first view 11.7 s, load frame
+35.0 / 58.8 ms, texture 11.9 MB at peak against legacy's 5.5; 94 tiles
+baked, 6 cover tiles copied. CI never measures it: the Hosted lobby never
+offers it (ELITE_ZAISHEN_MAP, #3589), so `perf-plan.mjs` skips it as
+unhosted, and this run had the lobby gate lifted in a working copy. Its
+load frame was 51.2 ms at p95 until a deck composed its faces and top in
+steps of stones and slabs, not a step a face and one a top: its long
+faces and the high tier's top were 50-100 ms frames. Sandstone Steps
+measured 22.2 ms on the same machine, against CI's 27, so these run
+no slower than CI's.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
