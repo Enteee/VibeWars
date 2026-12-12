@@ -1114,7 +1114,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon and Broken Tower with env2, every other map with legacy (#5153, #5144, #5158)", () => {
+  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower and Guild Hall Isle with env2, every other map with legacy (#5153, #5144, #5158, #5165)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
     expect(env2.sort()).toEqual([
       "arena-canyon",
@@ -1128,6 +1128,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "elonian-plateau",
       "ember-pits",
       "frozen-crossing",
+      "guild-hall-isle",
       "hollow-deep",
       "jungle-ruins",
       "moss-vale",

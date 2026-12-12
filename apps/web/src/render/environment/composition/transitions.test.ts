@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
+import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
@@ -443,6 +444,22 @@ describe("Sandstone Steps' streets (#5140)", () => {
       expect(streets.length, hard).toBeGreaterThan(0);
       for (const band of streets) {
         expect(band.rule.soft, band.id).toBe("desert-sand");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
+  });
+});
+
+describe("Guild Hall Isle's inlets and courtyards (#5165)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(guildHallIsle)));
+  const bands = transitions(scene);
+
+  it("washes the wet sand down to its inlets and breaks its courtyards into it", () => {
+    for (const hard of ["shore", "shell-lime"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("wet-sand");
         expect(band.layer, band.id).toBe(scene.ground);
       }
     }
