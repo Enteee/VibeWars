@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 
 import { fileMap } from "../../../net/maps.js";
 import type { Paint, Placed } from "../../vector/display-list.js";
-import { pathBox, smoothPath } from "../../vector/path.js";
+import { pathBox, seededRandom, smoothPath } from "../../vector/path.js";
+import { surface, surfacing } from "../components/surface.js";
 import { GLOW_HEART } from "../components/water.js";
+import { envLight } from "../lighting/light.js";
 import { ENV2_MAPS } from "../env2-maps.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
@@ -122,6 +124,53 @@ describe("water over paving (#5091)", () => {
     const water = at(SHARED.shallow, topOf(paddy.outline, paddy.lift));
     expect(paving).toBeGreaterThanOrEqual(0);
     expect(water).toBeGreaterThan(paving);
+  });
+});
+
+describe("Sandstone Steps' cobbled street (#5140)", () => {
+  const street = () => {
+    const map = fileMap("sandstone-steps");
+    const floor =
+      map === undefined ? undefined : interpretMap(map).floors.find(({ id }) => id === "street");
+    if (floor === undefined) {
+      throw new Error("no sandstone-steps street");
+    }
+    return floor;
+  };
+
+  it("is laid a step at a time, never thousands of setts in one frame", () => {
+    const { outline, material } = street();
+    const out: Placed[] = [];
+    const steps = [
+      ...surfacing(
+        out,
+        outline,
+        MATERIALS[material],
+        seededRandom("street"),
+        true,
+        envLight(undefined),
+      ),
+    ];
+    expect(MATERIALS[material].pattern).toBe("slabs");
+    expect(steps.length).toBeGreaterThan(20);
+  });
+
+  it("lays the same setts in steps as in one go", () => {
+    const { outline, material } = street();
+    const stepped: Placed[] = [];
+    const whole: Placed[] = [];
+    for (const _ of surfacing(
+      stepped,
+      outline,
+      MATERIALS[material],
+      seededRandom("street"),
+      true,
+      envLight(undefined),
+    )) {
+      // Drained.
+    }
+    surface(whole, outline, MATERIALS[material], seededRandom("street"), true, envLight(undefined));
+    expect(stepped).toEqual(whole);
   });
 });
 

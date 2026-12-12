@@ -1050,9 +1050,9 @@ describe("a ground left mid-bake (#5040)", () => {
     const bake = deferredFloors();
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const scene = new ArenaScene() as unknown as Loading;
-    const loading = scene.loadGround({ mapId: "sandstone-steps", zones: [] });
+    const loading = scene.loadGround({ mapId: "threefold-keep", zones: [] });
     scene.shutdown();
-    bake("sandstone-steps");
+    bake("threefold-keep");
     await expect(loading).resolves.toBe(1);
     expect(groundBakes.textured).toEqual([]);
     expect(scene.ground).toBeUndefined();
@@ -1061,22 +1061,22 @@ describe("a ground left mid-bake (#5040)", () => {
 
   it("keeps the last of two overlapping loads' ground, whichever floor comes in first", async () => {
     for (const order of [
-      ["arena-canyon", "sandstone-steps"],
-      ["sandstone-steps", "arena-canyon"],
+      ["arena-canyon", "threefold-keep"],
+      ["threefold-keep", "arena-canyon"],
     ]) {
       const bake = deferredFloors();
       const scene = new ArenaScene() as unknown as Loading;
       const first = scene.loadGround({ mapId: "arena-canyon", zones: [] });
-      const second = scene.loadGround({ mapId: "sandstone-steps", zones: [] });
+      const second = scene.loadGround({ mapId: "threefold-keep", zones: [] });
       order.forEach(bake);
       await Promise.all([first, second]);
-      expect(scene.ground?.mapId).toBe("sandstone-steps");
+      expect(scene.ground?.mapId).toBe("threefold-keep");
     }
   });
 
   it("still rejects a floor that fails to bake on a live scene", async () => {
     const scene = new ArenaScene() as unknown as Loading;
-    await expect(scene.loadGround({ mapId: "sandstone-steps", zones: [] })).rejects.toThrow(
+    await expect(scene.loadGround({ mapId: "threefold-keep", zones: [] })).rejects.toThrow(
       "no worker",
     );
   });
@@ -1100,7 +1100,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
 
   it("draws a map in ENV2_MAPS with env2, and loads env2's chunk for no other", async () => {
     const scene = loading();
-    await load(scene, "sandstone-steps");
+    await load(scene, "threefold-keep");
     expect(scene.env2).toBeUndefined();
     expect(env2Chunk.imports).toBe(0);
     await load(scene, "jungle-ruins");
@@ -1110,11 +1110,11 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     });
     expect(env2Chunk.imports).toBe(1);
     // Not the previous map's env2, even before the next map's floor is in.
-    void load(scene, "sandstone-steps");
+    void load(scene, "threefold-keep");
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep and Crossroads with env2, every other map with legacy (#5146)", () => {
+  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads and Sandstone Steps with env2, every other map with legacy (#5140)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
     expect(env2.sort()).toEqual([
       "arena-crossroads",
@@ -1129,6 +1129,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "jungle-ruins",
       "moss-vale",
       "mosslit-cairns",
+      "sandstone-steps",
       "scarred-earth",
       "shiverpeak-pass",
       "sunken-bastion",
@@ -1143,13 +1144,13 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       await load(scene, "jungle-ruins");
       expect(scene.env2).toBeUndefined();
       forceRenderer("env2");
-      expect(rendererOf("sandstone-steps")).toBe("env2");
+      expect(rendererOf("threefold-keep")).toBe("env2");
       env2Chunk.maps.length = 0;
-      await load(scene, "sandstone-steps");
+      await load(scene, "threefold-keep");
       await vi.waitFor(() => {
-        expect(scene.env2?.mapId).toBe("sandstone-steps");
+        expect(scene.env2?.mapId).toBe("threefold-keep");
       });
-      expect(env2Chunk.maps).toEqual(["sandstone-steps"]);
+      expect(env2Chunk.maps).toEqual(["threefold-keep"]);
     } finally {
       forceRenderer(undefined);
     }
