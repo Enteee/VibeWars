@@ -536,6 +536,16 @@ and first full roofline; its cobbled streets put the load frame over 50
 ms until the high street was paved in flagstones and only the north lane
 kept its cobbles. It ran under both legacy runs on both cameras.
 
+arena-canyon on CI (#5144, run 48921047177): still 1.52 (legacy 1.55 /
+1.60), follow 2.13 (legacy 2.49 / 2.73), peak 9.18 screens on the follow
+walk at bake scale 1.75 (83 tiles, 60 in view for 7.94 screens), compose
+158 ms, first paint and first view 3.6 s, load frame 24.6 / 27.5 ms,
+texture 32.3 MB at peak against legacy's 2.2; 123 tiles baked, 23 cover
+tiles copied (#5128). The third desert map and the arena for every team
+size, so the follow case is its 8v8. Its five gallery covers did not slow
+first view, but its 9.18 peak screens are the closest any env2 map has
+come to the ceiling of 10. It ran under both legacy runs on both cameras.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
