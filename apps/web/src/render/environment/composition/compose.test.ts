@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
 
 import { fileMap } from "../../../net/maps.js";
-import type { Placed } from "../../vector/display-list.js";
-import { seededRandom } from "../../vector/path.js";
+import type { Paint, Placed } from "../../vector/display-list.js";
+import { pathBox, seededRandom, smoothPath } from "../../vector/path.js";
 import { surface, surfacing } from "../components/surface.js";
+import { GLOW_HEART } from "../components/water.js";
 import { envLight } from "../lighting/light.js";
 import { ENV2_MAPS } from "../env2-maps.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
-import { compose } from "./compose.js";
-import { interpretMap } from "./map-interpretation.js";
+import { compose, type Plane } from "./compose.js";
+import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
 
 describe("a plane's underlay (#5060)", () => {
   for (const mapId of ENV2_MAPS) {
@@ -202,5 +203,117 @@ describe("a map with no sun (#5136)", () => {
         id,
       ).toBe(true);
     }
+  });
+});
+
+describe("a glow pool (#5149)", () => {
+  /** Every colour `placed` paints, into its clips. */
+  const coloursOf = (placed: readonly Placed[]): number[] =>
+    placed.flatMap(({ paint }) => paintColours(paint));
+  const paintColours = (paint: Paint): number[] =>
+    paint.kind === "clip"
+      ? coloursOf(paint.paints)
+      : paint.kind === "gradient"
+        ? paint.stops.map(({ colour }) => colour)
+        : [paint.colour];
+  const placedOf = (plane: Plane): Placed[] =>
+    plane.strata.flatMap((stratum) => (stratum.kind === "static" ? stratum.placed : []));
+  /** `mapId` with the first water body `pick` takes made a glow pool. */
+  const withGlow = (
+    mapId: string,
+    pick: (body: WaterRegion, scene: EnvironmentScene) => boolean,
+  ) => {
+    const map = fileMap(mapId);
+    if (map === undefined) {
+      throw new Error(`no ${mapId}`);
+    }
+    const plain = interpretMap(map);
+    const glowing = plain.water.find((body) => pick(body, plain));
+    if (glowing === undefined) {
+      throw new Error(`no water to light on ${mapId}`);
+    }
+    const scene: EnvironmentScene = {
+      ...plain,
+      water: plain.water.map((body) => (body === glowing ? { ...body, glow: true } : body)),
+    };
+    return { scene, glowing: { ...glowing, glow: true } };
+  };
+
+  it("draws one glow body's surface on one self-lit plane of its layer, the plain body none, its shore lit with its floor", () => {
+    const { scene, glowing } = withGlow("moss-vale", ({ layer }, { ground }) => layer === ground);
+    expect(scene.water.filter(({ glow }) => !glow).length).toBeGreaterThan(0);
+    const { planes } = compose(scene);
+    const glows = planes.filter(({ key }) => key.startsWith("glow-"));
+    expect(glows.map(({ key, item, light }) => ({ key, item, light }))).toEqual([
+      {
+        key: `glow-${String(glowing.layer)}`,
+        item: { kind: "water", layer: glowing.layer, part: "glow" },
+        light: "self",
+      },
+    ]);
+    const [glow] = glows;
+    if (glow === undefined) {
+      throw new Error("no glow plane");
+    }
+    expect(glow.underlay).toEqual([]);
+    expect(coloursOf(placedOf(glow))).toContain(GLOW_HEART);
+    expect(coloursOf(placedOf(glow))).toContain(SHARED.glowCell);
+    // Inside the glow body's shore: none of it reaches a plain body.
+    const box = pathBox(
+      smoothPath(
+        glowing.outline.map(({ x, y }) => ({ x, y: y - glowing.lift })),
+        true,
+      ),
+    );
+    for (const { box: at } of placedOf(glow)) {
+      expect(at.left).toBeGreaterThanOrEqual(box.left);
+      expect(at.right).toBeLessThanOrEqual(box.right);
+    }
+    // No other plane paints the glow; the glow body's wet lip stays on its floor, under the light map.
+    for (const plane of planes.filter((plane) => plane !== glow)) {
+      expect(coloursOf(placedOf(plane)), plane.key).not.toContain(GLOW_HEART);
+    }
+    const floor = planes.find(({ key }) => key === "ground");
+    expect(floor?.light).toBe("light-map");
+    expect(
+      placedOf(floor ?? glow).some(
+        ({ paint, box: at }) =>
+          paint.kind === "stroke" &&
+          paint.colour === SHARED.wet &&
+          at.left < box.left &&
+          at.right > box.right,
+      ),
+    ).toBe(true);
+  });
+
+  it("takes its layer's depths on a deck and sunk in a pit", () => {
+    for (const [mapId, pick] of [
+      [
+        "canthan-terraces",
+        (body: WaterRegion, { ground }: EnvironmentScene) => body.layer > ground,
+      ],
+      ["moss-vale", (body: WaterRegion, { ground }: EnvironmentScene) => body.layer < ground],
+    ] as const) {
+      const { scene, glowing } = withGlow(mapId, pick);
+      const glow = compose(scene).planes.find(({ key }) => key.startsWith("glow-"));
+      expect(glow?.item, mapId).toEqual({ kind: "water", layer: glowing.layer, part: "glow" });
+    }
+  });
+
+  it("lights both of Hollow Deep's pools on one plane", () => {
+    const map = fileMap("hollow-deep");
+    if (map === undefined) {
+      throw new Error("no hollow-deep");
+    }
+    const scene = interpretMap(map);
+    expect(scene.water.filter(({ glow }) => glow).map(({ id }) => id)).toEqual([
+      "west-glow-pool",
+      "east-glow-pool",
+    ]);
+    expect(
+      compose(scene)
+        .planes.filter(({ key }) => key.startsWith("glow-"))
+        .map(({ key }) => key),
+    ).toEqual(["glow-1"]);
   });
 });

@@ -125,6 +125,13 @@ export const SHARED = {
   deep: WATER_LOOK.deep.fill,
   foam: 0xb9d3d6,
   ripple: 0x78a4ab,
+  /**
+   * A glow pool's surface (#5149) and the caustic cells on it: the Help
+   * family's clear-water end, paler and greyer than a spring zone so it
+   * stays scenery, and off the friend blue.
+   */
+  glow: 0x88b8d6,
+  glowCell: 0xa6cbe2,
 } as const;
 
 /** The blue in river ice (#5052): what the plates lean to, never reach. */

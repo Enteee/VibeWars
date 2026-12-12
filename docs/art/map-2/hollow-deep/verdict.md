@@ -12,6 +12,9 @@ the rubric read against Barrow Field's verdict. No new material, no new
 row and no new component: the act's row of `materials/biomes.ts`
 resolved every look on this map before the card was opened, through the
 pavings of #5104, the camp rows of #5120 and the `decks` of #5129.
+The glow pools came after, in #5149: a `glow` flag on a water row, a
+self-lit plane for its surface, and the look under "Zone and water
+readability" below.
 
 All shots are `map-shot --compare`, legacy left and env2 right, through
 `scripts/assets/map-shot.mjs` on the bench build. Combat is the seeded
@@ -34,21 +37,23 @@ company heavy node scripts/assets/map-shot.mjs hollow-deep <dir> --compare --at 
 
 The dais, the shelves, the bridges and the ways down:
 
-| What                                                 | Where (`--at`) | Shot                                                                                                 |
-| ---------------------------------------------------- | -------------- | ---------------------------------------------------------------------------------------------------- |
-| the dais and the crown on it                         | 3100,1200      | [hollow-deep-dais-crown-compare-close.webp](hollow-deep-dais-crown-compare-close.webp)               |
-| the dais at `near`                                   | 3100,1200      | [hollow-deep-dais-near-compare-near.webp](hollow-deep-dais-near-compare-near.webp)                   |
-| the dais' west stair, the inner mouth, chamber flags | 2800,1230      | [hollow-deep-dais-west-compare-close.webp](hollow-deep-dais-west-compare-close.webp)                 |
-| the north-west shelf's west end and its rough steps  | 1600,640       | [hollow-deep-shelf-nw-compare-close.webp](hollow-deep-shelf-nw-compare-close.webp)                   |
-| the north-west shelf at `near`, its mire on it       | 2000,525       | [hollow-deep-shelf-nw-near-compare-near.webp](hollow-deep-shelf-nw-near-compare-near.webp)           |
-| the west mid ledge's outer stair and the outer mouth | 1900,1100      | [hollow-deep-ledge-west-outer-compare-close.webp](hollow-deep-ledge-west-outer-compare-close.webp)   |
-| the east mid ledge's inner stair and the inner mouth | 3600,1300      | [hollow-deep-ledge-east-inner-compare-close.webp](hollow-deep-ledge-east-inner-compare-close.webp)   |
-| the north rope bridge, mid-span                      | 3100,560       | [hollow-deep-bridge-north-compare-close.webp](hollow-deep-bridge-north-compare-close.webp)           |
-| the north rope bridge's west end and its rough steps | 2600,640       | [hollow-deep-bridge-west-stair-compare-close.webp](hollow-deep-bridge-west-stair-compare-close.webp) |
-| the west glow pool                                   | 603,1521       | [hollow-deep-glow-pool-west-compare-close.webp](hollow-deep-glow-pool-west-compare-close.webp)       |
-| the west camp's cobbles                              | 560,1195       | [hollow-deep-cobbles-camp-west-compare-close.webp](hollow-deep-cobbles-camp-west-compare-close.webp) |
-| the west ghost path and the north outcrop's flags    | 530,750        | [hollow-deep-ghost-path-west-compare-close.webp](hollow-deep-ghost-path-west-compare-close.webp)     |
-| the west mid outcrop's flags, the pool's edge        | 1051,1359      | [hollow-deep-flags-outcrop-mid-compare-close.webp](hollow-deep-flags-outcrop-mid-compare-close.webp) |
+| What                                                 | Where (`--at`) | Shot                                                                                                   |
+| ---------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------ |
+| the dais and the crown on it                         | 3100,1200      | [hollow-deep-dais-crown-compare-close.webp](hollow-deep-dais-crown-compare-close.webp)                 |
+| the dais at `near`                                   | 3100,1200      | [hollow-deep-dais-near-compare-near.webp](hollow-deep-dais-near-compare-near.webp)                     |
+| the dais' west stair, the inner mouth, chamber flags | 2800,1230      | [hollow-deep-dais-west-compare-close.webp](hollow-deep-dais-west-compare-close.webp)                   |
+| the north-west shelf's west end and its rough steps  | 1600,640       | [hollow-deep-shelf-nw-compare-close.webp](hollow-deep-shelf-nw-compare-close.webp)                     |
+| the north-west shelf at `near`, its mire on it       | 2000,525       | [hollow-deep-shelf-nw-near-compare-near.webp](hollow-deep-shelf-nw-near-compare-near.webp)             |
+| the west mid ledge's outer stair and the outer mouth | 1900,1100      | [hollow-deep-ledge-west-outer-compare-close.webp](hollow-deep-ledge-west-outer-compare-close.webp)     |
+| the east mid ledge's inner stair and the inner mouth | 3600,1300      | [hollow-deep-ledge-east-inner-compare-close.webp](hollow-deep-ledge-east-inner-compare-close.webp)     |
+| the north rope bridge, mid-span                      | 3100,560       | [hollow-deep-bridge-north-compare-close.webp](hollow-deep-bridge-north-compare-close.webp)             |
+| the north rope bridge's west end and its rough steps | 2600,640       | [hollow-deep-bridge-west-stair-compare-close.webp](hollow-deep-bridge-west-stair-compare-close.webp)   |
+| the west glow pool                                   | 603,1521       | [hollow-deep-glow-pool-west-compare-close.webp](hollow-deep-glow-pool-west-compare-close.webp)         |
+| the east glow pool                                   | 5582,880       | [hollow-deep-glow-pool-east-compare-close.webp](hollow-deep-glow-pool-east-compare-close.webp)         |
+| the west glow pool at `near`                         | 603,1521       | [hollow-deep-glow-pool-west-near-compare-near.webp](hollow-deep-glow-pool-west-near-compare-near.webp) |
+| the west camp's cobbles                              | 560,1195       | [hollow-deep-cobbles-camp-west-compare-close.webp](hollow-deep-cobbles-camp-west-compare-close.webp)   |
+| the west ghost path and the north outcrop's flags    | 530,750        | [hollow-deep-ghost-path-west-compare-close.webp](hollow-deep-ghost-path-west-compare-close.webp)       |
+| the west mid outcrop's flags, the pool's edge        | 1051,1359      | [hollow-deep-flags-outcrop-mid-compare-close.webp](hollow-deep-flags-outcrop-mid-compare-close.webp)   |
 
 ## Elevation without a sun
 
@@ -118,6 +123,7 @@ is the right answer here too; no act entry for this case is needed.
 | north-west-shelf-mire | `mire`   | 2135,638       | [hollow-deep-zone-mire-nw-compare-close.webp](hollow-deep-zone-mire-nw-compare-close.webp)         |
 | west-glow-spring      | `spring` | 1105,807       | [hollow-deep-zone-spring-west-compare-close.webp](hollow-deep-zone-spring-west-compare-close.webp) |
 | west-glow-pool        | water    | 603,1521       | [hollow-deep-glow-pool-west-compare-close.webp](hollow-deep-glow-pool-west-compare-close.webp)     |
+| east-glow-pool        | water    | 5582,880       | [hollow-deep-glow-pool-east-compare-close.webp](hollow-deep-glow-pool-east-compare-close.webp)     |
 
 **The zones hold.** `zone-mire-nw-compare-close`: the mire is a sheet
 of olive slime with pale rings on the shelf's blocks, the one warm
@@ -129,14 +135,28 @@ brightest thing in the frame; on legacy it shared the frame with a
 speckled grey floor. Neither zone was tuned; the east pair is the same
 art mirrored.
 
-**The glow pools do not glow.** `glow-pool-west-compare-close`:
-legacy's pool is a sheet of bright cellular cyan that lights its own
-shore; env2's is `pool`'s deep still water in a hard dark lip of wet
-stones, with the pool's own point light warming the slate around it
-and a teal cast on the water. It reads as water, by its lip and its
-sheen, and it is the darker by design, as Barrow Field's bog pools
-were; but it is not a glow pool. An env2 glow-water look is out of
-this card's scope and is the first entry under the gaps.
+**The glow pools glow, and dimly** (#5149). `glow-pool-west-compare-close`,
+`glow-pool-east-compare-close`: legacy's pool is a sheet of bright
+cellular cyan that lights its own shore. Env2's is an opaque sheet of
+pale teal, stepped from the mid water toward the glow tone from rim to
+heart, under a packed net of paler caustic cells, lifted to its own
+unlit plane so the torches neither brighten nor dim it; its shore and
+its lip of wet stones stay in the lit plane, as `pool`'s did. On screen
+the pool sits between the slate round it and the spring zone, inside
+the architect's band; the means below are L* over a 160 by 120 patch of
+the env2 half at `close` (160 by 60 for the spring, which is smaller):
+
+| Patch                                               | Mean L* |
+| --------------------------------------------------- | ------- |
+| west glow pool, heart                               | 28      |
+| east glow pool, heart                               | 29      |
+| slate beside the west pool                          | 5       |
+| west spring zone (`zone-spring-west-compare-close`) | 31      |
+
+Quieter than the spring, so a glow pool reads as scenery, never as a
+heal, and a hand's width from the friend blue in hue. From the far side
+of the hall it is found by its net and its tone, not by brightness
+(`glow-pool-west-near-compare-near`, `combat-compare-wide`).
 
 ## The pavings
 
@@ -181,15 +201,15 @@ Mosslit Cairns', the act's second.
 
 ### Visual quality
 
-| #   | Question                                     | Verdict | Evidence                                                                                                                                                                                                                                      |
-| --- | -------------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Floors look like materials, not flat colour? | better  | `flags-outcrop-mid-compare-close`, `cobbles-camp-west-compare-close`: slate parted by seams, dressed flag patches, fields of setts and earth tracks, each by its cut; legacy's floor is one speckled grain with darker hexagons stamped on it |
-| 2   | Walls have thickness and depth?              | better  | `shelf-nw-compare-close`, `dais-crown-compare-close`: coursed faces under lit lips on every shelf and the dais; legacy's shelf edge is a thin bevel                                                                                           |
-| 3   | Edges and transitions more natural?          | better  | `flags-outcrop-mid-compare-close`, `glow-pool-west-compare-close`: loose slabs at a paving's edge and a lip of wet stones at a pool's, where legacy cut both hard                                                                             |
-| 4   | A coherent location?                         | better  | `combat-compare-wide`: one black slate floor, lighter shelf plates with bright south edges, dark timber across the chasm and torch pools of warm light; legacy's grey speckle and light-grey bridge read as a lit yard                        |
-| 5   | Decorative components more convincing?       | same    | Bones, braziers, chains and urns are legacy drawings on both halves; env2's cairns and rocks are the act's, as on Barrow Field                                                                                                                |
-| 6   | A stronger identity?                         | better  | a black hall with lit shelf edges and torch pools says cavern at a glance; legacy's floor was the same speckled grey at every distance from a torch                                                                                           |
-| 7   | Art style consistent?                        | same    | the legacy props sit on env2's slate in the house line; the pit mouths' covers are the one legacy texture still next to env2's blocks, as on every tunnel map, until #5137                                                                    |
+| #   | Question                                     | Verdict | Evidence                                                                                                                                                                                                                                         |
+| --- | -------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Floors look like materials, not flat colour? | better  | `flags-outcrop-mid-compare-close`, `cobbles-camp-west-compare-close`: slate parted by seams, dressed flag patches, fields of setts and earth tracks, each by its cut; legacy's floor is one speckled grain with darker hexagons stamped on it    |
+| 2   | Walls have thickness and depth?              | better  | `shelf-nw-compare-close`, `dais-crown-compare-close`: coursed faces under lit lips on every shelf and the dais; legacy's shelf edge is a thin bevel                                                                                              |
+| 3   | Edges and transitions more natural?          | better  | `flags-outcrop-mid-compare-close`, `glow-pool-west-compare-close`: loose slabs at a paving's edge and a lip of wet stones at a pool's, the glow sheet softening in tone from the lip in, where legacy cut both hard and ended its cyan at a line |
+| 4   | A coherent location?                         | better  | `combat-compare-wide`: one black slate floor, lighter shelf plates with bright south edges, dark timber across the chasm and torch pools of warm light; legacy's grey speckle and light-grey bridge read as a lit yard                           |
+| 5   | Decorative components more convincing?       | same    | Bones, braziers, chains and urns are legacy drawings on both halves; env2's cairns and rocks are the act's, as on Barrow Field                                                                                                                   |
+| 6   | A stronger identity?                         | better  | a black hall with lit shelf edges, torch pools and two self-lit teal pools says cavern at a glance, and the glow pools say which cavern; legacy's floor was the same speckled grey at every distance from a torch                                |
+| 7   | Art style consistent?                        | same    | the legacy props sit on env2's slate in the house line; the pit mouths' covers are the one legacy texture still next to env2's blocks, as on every tunnel map, until #5137                                                                       |
 
 ### Gameplay readability
 
@@ -203,21 +223,21 @@ Mosslit Cairns', the act's second.
 
 ### Technical quality
 
-| #   | Question                                       | Verdict | Evidence                                                                                             |
-| --- | ---------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| 1   | Deterministic?                                 | same    | Rows and looks are data; the transitions snapshot is byte-stable across runs                         |
-| 2   | Gameplay systems unchanged?                    | same    | `map.json` is byte-identical; interpretation only                                                    |
-| 3   | Static rendering efficient?                    | same    | Baked once per tile as Barrow Field                                                                  |
-| 4   | Dynamic rendering bounded?                     | same    | `ENV2_CEILINGS` for hollow-deep in CI's render bench (developer's half, `benchmarks.md`)             |
-| 5   | Memory acceptable?                             | same    | Within `TEXTURE_BUDGET` (developer's half; the widest env2 map, 6200 by 2400, 4 layers)              |
-| 6   | Works with the existing map format?            | same    | Reads the map as it is; a map without `lighting.sun` composes with no cast shadow (developer's test) |
-| 7   | New components and materials without the core? | same    | Nothing new: the act's row already resolved every look                                               |
+| #   | Question                                       | Verdict | Evidence                                                                                                                                                                     |
+| --- | ---------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Deterministic?                                 | same    | Rows and looks are data; the transitions snapshot is byte-stable across runs                                                                                                 |
+| 2   | Gameplay systems unchanged?                    | same    | `map.json` is byte-identical; interpretation only                                                                                                                            |
+| 3   | Static rendering efficient?                    | same    | Baked once per tile as Barrow Field                                                                                                                                          |
+| 4   | Dynamic rendering bounded?                     | same    | `ENV2_CEILINGS` for hollow-deep in CI's render bench (developer's half, `benchmarks.md`)                                                                                     |
+| 5   | Memory acceptable?                             | same    | Within `TEXTURE_BUDGET` (developer's half; the widest env2 map, 6200 by 2400, 4 layers)                                                                                      |
+| 6   | Works with the existing map format?            | same    | Reads the map as it is; a map without `lighting.sun` composes with no cast shadow (developer's test)                                                                         |
+| 7   | New components and materials without the core? | same    | #5149's glow surface is `water.ts`'s, but the unlit plane it sits on is a new `glow-<layer>` in `compose.ts` and `render-order.ts`: the core grew a plane (developer's half) |
 
 ### Maintainability
 
 | #   | Question                            | Verdict | Evidence                                                                                                                             |
 | --- | ----------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Components authored independently?  | same    | Nothing new                                                                                                                          |
+| 1   | Components authored independently?  | same    | The glow surface is `water.ts`'s alone; the plane it sits on is composition's                                                        |
 | 2   | Materials reused?                   | better  | Every material on the map is the act's or the cavern's, written for earlier maps; the first use of `cave-plank` on env2 cost nothing |
 | 3   | A new biome without a new renderer? | better  | The first sunless map needed no lighting change: the indoor branch as written stands                                                 |
 | 4   | Map designers control composition?  | same    | Through the existing fields only                                                                                                     |
@@ -230,7 +250,7 @@ To be checked in a full match on the map, once more with
 
 - [ ] minimap, fog of war and the six fog areas over env2's black slate
 - [ ] `mire` and `spring` read as hazards at the fight's zoom, in play, on the shelves and by the pools
-- [ ] the glow pools in play, with their lights flickering: water, and findable from the far side of the hall
+- [ ] the glow pools in play: a steady self-lit sheet, the torch flicker on their shore only; water, and findable from the far side of the hall
 - [ ] the two undercrofts: nothing on layer 0 shows through the floor except through the four mouths; the covers hold from inside
 - [ ] the two switches and their portcullises draw right at either state (`map-shot` has no lever)
 - [ ] the two stalagmite breakables, whole and broken, on the slate
@@ -243,12 +263,6 @@ To be checked in a full match on the map, once more with
 
 ## Known gaps
 
-- **The glow pools do not glow.** Env2 draws them as `pool`'s deep still
-  water with a teal cast from their lights (`glow-pool-west-compare-close`);
-  legacy's are self-lit cyan. The map is named for its glow, and an
-  env2 glow-water look, a water material whose body is a light rather
-  than a surface, is the next water card for the act, for every glowing
-  pool at once.
 - **Height is a step, not a distance.** Without a sun every shelf, the
   dais and the crown stand by lip and face alone, and the face is one
   band whatever the deck's height. If play finds the shelves flat at

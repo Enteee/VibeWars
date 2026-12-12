@@ -37,7 +37,7 @@ import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { DECOR_COMPONENTS, GROWTH_FACES } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
-import { pool } from "../components/water.js";
+import { glowPool, pool } from "../components/water.js";
 import type { DeckPlatform, DecorPlacement, EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
 import { scattering, scatteringCell } from "./scatter.js";
@@ -52,8 +52,12 @@ export type Stratum =
   | { readonly kind: "static"; readonly placed: readonly Placed[] }
   | { readonly kind: "cells"; readonly pass: number };
 
-/** What a plane is lit by: the scene's light map over it, or a tint on it (it stands over its layer's map). */
-export type PlaneLight = "light-map" | "tint";
+/**
+ * What a plane is lit by: the scene's light map over it, a tint on it
+ * (it stands over its layer's map), or itself (#5149): over its layer's
+ * map and untinted, as a glow pool's surface is.
+ */
+export type PlaneLight = "light-map" | "tint" | "self";
 
 export interface Plane {
   readonly key: string;
@@ -158,6 +162,12 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     sidePaints.set(layer, list);
     return list;
   };
+  const glowPaints = new Map<number, Placed[]>();
+  const glowOf = (layer: number): Placed[] => {
+    const list = glowPaints.get(layer) ?? [];
+    glowPaints.set(layer, list);
+    return list;
+  };
   const wallPaints = new Map<number, Placed[]>();
   const wallsOf = (layer: number): Placed[] => {
     const list = wallPaints.get(layer) ?? [];
@@ -231,6 +241,17 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       composeRandom(scene, `water:${body.id}`),
       scene.light,
     );
+    // A glow pool's surface goes to its layer's own plane, over the light map; its shore stays lit with the floor.
+    if (body.glow) {
+      place(
+        onFloor(glowOf(body.layer)),
+        glowPool,
+        body,
+        asIs(glowPool),
+        composeRandom(scene, `glow:${body.id}`),
+        scene.light,
+      );
+    }
     yield;
   }
 
@@ -453,6 +474,13 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
         strata: [{ kind: "static", placed }],
         underlay: underlays.get(layer) ?? [],
       })),
+    ...[...glowPaints].map(([layer, placed]): Plane => ({
+      key: `glow-${String(layer)}`,
+      item: { kind: "water", layer, part: "glow" },
+      light: "self",
+      strata: [{ kind: "static", placed }],
+      underlay: [],
+    })),
     ...[...stairPaints].map(([layer, placed]): Plane => ({
       key: `stair-${String(layer)}`,
       item: { kind: "ramp", upperLayer: layer },

@@ -388,7 +388,7 @@ let lastSlowest = "";
  * What the drawn map costs its renderer (`MapCost`, apps/web/src/render/frame-timing.ts),
  * which a page under `?frametiming` reports.
  *
- * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, peakBakeScale: number, peakTiles: number, peakViewTiles: number, peakViewBytes: number, tilesBaked: number, firstPaintMs?: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
+ * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, peakBakeScale: number, peakTiles: number, peakViewTiles: number, peakViewBytes: number, tilesBaked: number, coverTilesCopied: number, firstPaintMs?: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
  * @typedef {{ renderer: "legacy" | "env2", textureBytes: number, env2?: EnvironmentCost }} MapCost
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<MapCost | undefined>}
@@ -925,9 +925,9 @@ function env2Report(still, walked, flat, print = true) {
   const lowest = [];
   log();
   log(
-    "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first paint / view ms | load frame p95 / max ms | tiles baked |",
+    "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first paint / view ms | load frame p95 / max ms | tiles baked | cover tiles copied |",
   );
-  log("|---|---|---|---|---|---|---|---|---|---|---|");
+  log("|---|---|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
     /** @type {(renderer: "legacy" | "env2", nth: number) => (import("./verdict.mjs").RendererRun & { env2: MapCost["env2"], peak: string }) | undefined} */
     const run = (renderer, nth) => {
@@ -988,7 +988,7 @@ function env2Report(still, walked, flat, print = true) {
           ? `${spread(legacy.map((run) => run.stillRatio))} / ${flat === undefined ? "-" : spread(legacy.map((run) => run.followRatio))}`
           : "-";
       log(
-        `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.firstPaintMs?.toFixed(0) ?? "-"} / ${cost.firstViewMs?.toFixed(0) ?? "-"}`} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} |`,
+        `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.firstPaintMs?.toFixed(0) ?? "-"} / ${cost.firstViewMs?.toFixed(0) ?? "-"}`} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} | ${cost === undefined ? "-" : String(cost.coverTilesCopied)} |`,
       );
     }
     if (env2 !== undefined && env2.peak !== "") {
