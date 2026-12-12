@@ -139,7 +139,7 @@ describe("weaponDrawing (#4920)", () => {
 });
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
-  it("draws the Dervish, the Warrior, the Ranger, the Monk, the Necromancer, the Mesmer, the Elementalist and the Assassin live, by their definitions (#5171)", () => {
+  it("draws the Dervish, the Warrior, the Ranger, the Monk, the Necromancer, the Mesmer, the Elementalist, the Assassin and the Ritualist live, by their definitions (#5171, #5176)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
     expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
@@ -148,6 +148,7 @@ describe("CHARACTER_DEFINITIONS (#4919)", () => {
     expect(CHARACTER_DEFINITIONS.get("mesmer")?.id).toBe("mesmer");
     expect(CHARACTER_DEFINITIONS.get("elementalist")?.id).toBe("elementalist");
     expect(CHARACTER_DEFINITIONS.get("assassin")?.id).toBe("assassin");
+    expect(CHARACTER_DEFINITIONS.get("ritualist")?.id).toBe("ritualist");
   });
 });
 

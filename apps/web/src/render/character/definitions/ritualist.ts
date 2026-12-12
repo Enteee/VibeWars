@@ -39,6 +39,7 @@ import {
   CAPE_SWAY_REACH,
   capeStates,
   sideWornCape,
+  softShoe,
   wornCape,
   type CapeCut,
 } from "../components/garments.js";
@@ -187,7 +188,6 @@ function cone(r0: number, z0: number, r1: number, z1: number): PathCommand[] {
 }
 
 const SKIN = { material: "skin", tone: "skin" } as const;
-const LEATHER = { material: "leather", tone: "leather" } as const;
 const BRASS = { material: "metal", tone: "accent" } as const;
 /** The leggings' ash: the bone a shade down, so they are a layer of their own under the skirt. */
 const ASH = cloth("lining", 0.72);
@@ -211,10 +211,7 @@ function leg(): GeometryShape[] {
     shape("legging", cuff(cx, 1.0, 0.12, 0.1), ASH, 0, "cylinder"),
     shape("legging-shade", sliver(cx - 0.05, 0.9, cx - 0.05, 0.2, 0.03, 0), fold(0.2), 1, "flat"),
     shape("ankle-wrap", cuff(cx, 0.24, 0.18, 0.104), cloth("lining"), 2, "cylinder"),
-    shape("shoe", cuff(cx, 0.15, 0.0, 0.105), LEATHER, 3, "cylinder"),
-    shape("toe", discPath(cx, 0.02, 0.1), LEATHER, 4, "dome"),
-    shape("shoe-wrap", cuff(cx, 0.11, 0.07, 0.108), cloth("cloth"), 5, "flat"),
-    shape("shoe-shine", sliver(cx - 0.05, 0.07, cx - 0.02, -0.04, 0.02, 0), ridge(0.18), 6, "flat"),
+    ...softShoe(TABLE, cx, "cloth", 3, false),
   ];
 }
 

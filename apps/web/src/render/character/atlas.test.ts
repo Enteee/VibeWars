@@ -810,13 +810,20 @@ describe("the Ritualist (#5176)", () => {
   it("bakes unarmed with neither its wand nor its focus, its headwrap and bangles still on", () => {
     const ids = (definition: CharacterDefinition): string[] =>
       definition.components.map((c) => c.id);
-    expect(ids(RITUALIST)).toEqual(
-      expect.arrayContaining(["wand", "focus", "headwrap", "bangles"]),
-    );
-    const baked = ids(unarmedCharacter(RITUALIST));
-    expect(baked).not.toContain("wand");
-    expect(baked).not.toContain("focus");
-    expect(baked).toEqual(expect.arrayContaining(["headwrap", "bangles"]));
+    // The bangles are the arms' own rings, not a part of their own.
+    const bangles = (definition: CharacterDefinition): string[] =>
+      definition.components
+        .filter((c) => c.slot === "arms")
+        .flatMap((c) => Object.values(c.geometry).flat())
+        .map((shape) => shape.id)
+        .filter((id) => id.startsWith("bangle-"));
+    expect(ids(RITUALIST)).toEqual(expect.arrayContaining(["wand", "focus", "headwrap"]));
+    expect(bangles(RITUALIST)).toHaveLength(6);
+    const unarmed = unarmedCharacter(RITUALIST);
+    expect(ids(unarmed)).not.toContain("wand");
+    expect(ids(unarmed)).not.toContain("focus");
+    expect(ids(unarmed)).toContain("headwrap");
+    expect(bangles(unarmed)).toEqual(bangles(RITUALIST));
   });
 
   it("holds its wand, focus, headwrap and bangles inside its frame in every standing pose and heading", () => {
@@ -825,10 +832,14 @@ describe("the Ritualist (#5176)", () => {
       for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
         const { body } = characterLayers(RITUALIST, bucket, pose, "hang");
         const where = `${pose} ${String(bucket)}`;
-        const ids = body.map((g) => g.id);
-        expect(ids, where).toEqual(
-          expect.arrayContaining(["wand", "focus", "headwrap", "bangles"]),
-        );
+        expect(
+          body.map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["wand", "focus", "headwrap"]));
+        expect(
+          body.flatMap((g) => g.shapes.map((shape) => shape.id)),
+          where,
+        ).toEqual(expect.arrayContaining(["bangle-0", "bangle-1", "bangle-2"]));
         const b = groupsBounds(body);
         expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
         expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);

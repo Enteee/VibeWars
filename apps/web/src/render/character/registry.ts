@@ -2,7 +2,6 @@ import type { ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
 import { ASSASSIN } from "./definitions/assassin.js";
-import { RITUALIST } from "./definitions/ritualist.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
 import { MESMER } from "./definitions/mesmer.js";
@@ -20,7 +19,7 @@ import { WARRIOR } from "./definitions/warrior.js";
  */
 export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition>;
 
-/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035, the Ranger since #5050, the Monk since #5066. */
+/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035, the Ranger since #5050, the Monk since #5066, the Ritualist since #5176. */
 export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
   ["dervish", DERVISH],
   ["warrior", WARRIOR],
