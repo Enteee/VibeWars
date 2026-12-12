@@ -46,7 +46,7 @@ function fakeBitmap(): ImageBitmap & { readonly closed: boolean } {
 function painted(key: string, image: ImageBitmap): PaintedRow<ImageBitmap> {
   return {
     key,
-    lying: false,
+    short: false,
     width: 68,
     height: 88,
     feetX: 34,

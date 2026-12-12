@@ -1,3 +1,4 @@
+import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
@@ -137,8 +138,11 @@ describe("scatter", () => {
     }
   });
 
-  it("scatters nothing on Sandstone Steps' stairs, ladder, ramp or pit mouths (#5140)", () => {
-    const map = validateMapData(structuredClone(sandstoneSteps));
+  it.each([
+    ["Sandstone Steps' stairs, ladder, ramp or pit mouths (#5140)", sandstoneSteps, false],
+    ["Canyon's stairs, ladder, ramps, shaft mouths or gallery covers (#5144)", arenaCanyon, true],
+  ])("scatters nothing on %s", (_, data, covers) => {
+    const map = validateMapData(structuredClone(data));
     const scene = interpretMap(map);
     const scatter = scattering(siteOf(scene, []), () => 1, 1);
     const kept = [
@@ -152,6 +156,12 @@ describe("scatter", () => {
         };
       }),
       ...scene.openings.map(({ outline }) => boxOfPoints(outline)),
+      ...(covers ? map.tunnels : []).map(({ footprint }) => ({
+        left: footprint.x,
+        top: footprint.y,
+        right: footprint.x + footprint.width,
+        bottom: footprint.y + footprint.height,
+      })),
     ];
     const centre = ({ left, top, right, bottom }: Box) => ({
       x: (left + right) / 2,
