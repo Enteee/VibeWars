@@ -891,7 +891,7 @@ function pose(id: RigPoseId): CharacterPoseDefinition {
       "cowl-tie": headFollow,
       "arm-r": perView((view) => along(view, "shoulder-r", "hand-r")),
       "arm-l": perView((view) => along(view, "shoulder-l", "hand-l")),
-      "dagger-main": held(1, m.tiltMain, m.sideTiltMain ?? m.tiltMain),
+      dagger: held(1, m.tiltMain, m.sideTiltMain ?? m.tiltMain),
       "dagger-off": held(-1, m.tiltOff, m.sideTiltOff ?? m.tiltOff),
     },
   };
