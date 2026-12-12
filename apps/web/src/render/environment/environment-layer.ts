@@ -117,6 +117,13 @@ const TILE_SPAN = 1 << 12;
 const tileKey = (tx: number, ty: number): number =>
   (ty + TILE_SPAN / 2) * TILE_SPAN + tx + TILE_SPAN / 2;
 
+const LEVELS: readonly DetailLevel[] = ["form", "detail", "fine"];
+
+/** A tile's `key` baked at `scale` and `finest` as one number, as `tileKey` is. */
+const spareKey = (key: number, scale: number, finest: DetailLevel): number =>
+  (key * BAKE_SCALES.length + BAKE_SCALES.findIndex((one) => one === scale)) * LEVELS.length +
+  LEVELS.indexOf(finest);
+
 /** Textures made by every layer so far: the texture manager is the game's, not a layer's. */
 let texturesMade = 0;
 
@@ -462,6 +469,11 @@ class TileLayer {
   private readonly unbaked: boolean[];
   /** By plane and tile: the plane's place × `TILE_SPAN`² plus `tileKey`. */
   private readonly tiles = new Map<number, BakedTile>();
+  /**
+   * Tiles a rebake replaced, hidden, by `spareKey`, oldest first: a zoom
+   * back to their scale and level shows them again unbaked (#5157).
+   */
+  private readonly spares = new Map<number, { key: number; tile: BakedTile }>();
   private readonly cells = new Map<number, CellArt>();
   /** Cells part dealt, a deadline having come first, oldest first. */
   private readonly dealing = new Map<number, Generator<void, CellArt>>();
@@ -723,6 +735,12 @@ class TileLayer {
     this.dropUnseen(screen);
     this.unbaked.fill(false);
     for (const { index, place, key, tx, ty, stale } of missing) {
+      const spare = this.spares.get(spareKey(key, scale, finest));
+      if (spare !== undefined) {
+        this.showSpare(spareKey(key, scale, finest), spare.tile);
+        this.dropUnseen(screen);
+        continue;
+      }
       // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
       if (
         performance.now() - started > this.budget ||
@@ -738,9 +756,10 @@ class TileLayer {
       }
       const baked = this.bake(index, tx, ty);
       // Replaced in the same frame it is baked: never a frame with neither.
-      this.dropTile(key);
+      this.spare(key);
       this.tiles.set(key, baked);
       this.dropUnseen(screen);
+      this.trimSpares();
       this.notePeak();
     }
     for (const tile of this.tiles.values()) {
@@ -757,6 +776,7 @@ class TileLayer {
       reducedMotion,
       started + this.budget,
     );
+    this.trimSpares();
     this.notePeak();
     this.pending = pending || moving;
     if (this.firstViewMs === undefined) {
@@ -777,13 +797,16 @@ class TileLayer {
       shapes?.destroy();
     }
     this.dropTiles(() => true);
+    for (const id of [...this.spares.keys()]) {
+      this.dropSpare(id);
+    }
     this.cells.clear();
   }
 
   /**
-   * Drops the tiles not in view, the least recently seen first, until those
-   * left fit `KEPT_BYTES`, and the view's `TEXTURE_BUDGET` of `screen`
-   * bytes with the tiles in view.
+   * Drops the tiles not in view, spares too, the least recently seen first,
+   * until those left fit `KEPT_BYTES`, and the view's `TEXTURE_BUDGET` of
+   * `screen` bytes with the tiles in view.
    */
   private dropUnseen(screen: number): void {
     let inView = 0;
@@ -792,20 +815,90 @@ class TileLayer {
         inView += bytes;
       }
     }
-    const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - inView);
+    const room = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - inView);
     // Kept first: the current tiles, then the stale (#5096), each the most recently seen first.
-    const unseen = [...this.tiles.entries()]
-      .filter(([, { seen }]) => seen !== this.frame)
-      .sort(([, a], [, b]) => Number(this.stale(a)) - Number(this.stale(b)) || b.seen - a.seen);
+    const unseen = [
+      ...[...this.tiles.entries()]
+        .filter(([, { seen }]) => seen !== this.frame)
+        .map(([key, tile]) => ({
+          tile,
+          drop: () => {
+            this.dropTile(key);
+          },
+        })),
+      ...[...this.spares.entries()].map(([id, { tile }]) => ({
+        tile,
+        drop: () => {
+          this.dropSpare(id);
+        },
+      })),
+    ].sort(
+      ({ tile: a }, { tile: b }) =>
+        Number(this.stale(a)) - Number(this.stale(b)) || b.seen - a.seen,
+    );
     let kept = 0;
-    const gone = new Set<number>();
-    for (const [key, { bytes }] of unseen) {
-      kept += bytes;
-      if (kept > spare) {
-        gone.add(key);
+    for (const { tile, drop } of unseen) {
+      kept += tile.bytes;
+      if (kept > room) {
+        drop();
       }
     }
-    this.dropTiles((key) => gone.has(key));
+  }
+
+  /** Hides tile `key` as a spare, at its scale and level, for a zoom back to them. */
+  private spare(key: number): void {
+    const tile = this.tiles.get(key);
+    if (tile === undefined) {
+      return;
+    }
+    const id = spareKey(key, tile.scale, tile.finest);
+    this.dropSpare(id);
+    tile.image.setVisible(false);
+    this.tiles.delete(key);
+    this.spares.set(id, { key, tile });
+  }
+
+  /** Shows spare `id` again as its tile's, in place of the tile shown there. */
+  private showSpare(id: number, tile: BakedTile): void {
+    const spare = this.spares.get(id);
+    if (spare === undefined) {
+      return;
+    }
+    this.spares.delete(id);
+    this.spare(spare.key);
+    // Its tint and alpha may have changed while it was hidden.
+    if (tile.index.plane.light === "tint") {
+      tile.image.setTint(this.tint);
+    }
+    tile.image.setAlpha(this.alphaOf(tile.index.cover));
+    tile.seen = this.frame;
+    this.tiles.set(spare.key, tile);
+  }
+
+  /**
+   * Drops spares, the oldest first, while the live textures are over their
+   * peak: a spare never raises it, only fills what a zoom left (#5157).
+   */
+  private trimSpares(): void {
+    for (const id of this.spares.keys()) {
+      if (this.bytes + this.motion.textureBytes() <= this.peakBytes) {
+        return;
+      }
+      this.dropSpare(id);
+    }
+  }
+
+  private dropSpare(id: number): void {
+    const spare = this.spares.get(id);
+    if (spare === undefined) {
+      return;
+    }
+    const { image, bytes } = spare.tile;
+    const texture = image.texture.key;
+    image.destroy();
+    this.scene.textures.remove(texture);
+    this.bytes -= bytes;
+    this.spares.delete(id);
   }
 
   /** Keeps the peak of the live textures, and the bake scale and tiles, all and in view, it was reached with. */

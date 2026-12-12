@@ -559,10 +559,10 @@ describe("environment layer", () => {
   });
 
   it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
-    const { scene } = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
     settle(layer, corner);
-    const before = layer.cost().textureBytes;
+    const before = keptBytes(fake).shown;
     let frames = 0;
     do {
       layer.update(corner, 4, 4, 1, 0, true);
@@ -570,8 +570,10 @@ describe("environment layer", () => {
     } while (layer.baking() && frames < 1000);
     settle(layer, corner);
     const { textureBytes, peakTextureBytes, peakBakeScale, peakTiles } = layer.cost();
-    expect(textureBytes).toBeLessThanOrEqual(before);
-    expect(peakTextureBytes).toBeGreaterThan(textureBytes);
+    // The closer zoom's tiles are hidden spares by then, under the peak (#5157).
+    expect(keptBytes(fake).shown).toBeLessThanOrEqual(before);
+    expect(peakTextureBytes).toBeGreaterThanOrEqual(textureBytes);
+    expect(keptBytes(fake).shown).toBeLessThan(peakTextureBytes);
     // Reached zoomed in, so at that zoom's bake scale (#5037).
     expect(peakBakeScale).toBe(bakeScale(4, 1));
     expect(peakTiles).toBeGreaterThan(0);
@@ -771,7 +773,8 @@ describe("a wheel zoom (#5096)", () => {
       expect(spread).toBe(true);
       expect(layer.baking()).toBe(false);
       expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
-      for (const one of [...fake.images].filter(isTile)) {
+      // A tile replaced is kept hidden as a spare (#5157): only those shown are at the new scale.
+      for (const one of [...fake.images].filter((image) => isTile(image) && image.visible)) {
         expect(one.scale).toBe(1 / bakeScale(to, 1));
       }
       done();
@@ -798,12 +801,54 @@ describe("a wheel zoom (#5096)", () => {
       }
       expect(layer.baking()).toBe(false);
       expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
-      for (const one of [...fake.images].filter(isTile)) {
+      // A tile replaced is kept hidden as a spare (#5157): only those shown are at the new scale.
+      for (const one of [...fake.images].filter((image) => isTile(image) && image.visible)) {
         expect(one.scale).toBe(1 / bakeScale(to, 1));
       }
       done();
     });
   }
+
+  it("shows a scale's tiles again on a zoom back to it, baking nothing, never over its peak or KEPT_BYTES (#5157)", () => {
+    // A 1280 × 720 camera on the corner's centre: the view shrinks as it zooms in.
+    const viewAt = (zoom: number): Box => ({
+      left: 320 - 640 / zoom,
+      top: 180 - 360 / zoom,
+      right: 320 + 640 / zoom,
+      bottom: 180 + 360 / zoom,
+    });
+    const { fake, layer, done } = bakedAt(1, viewAt(1));
+    const zoomTo = (from: number, to: number): void => {
+      for (const zoom of eased(from, to)) {
+        layer.update(viewAt(zoom), zoom, to, 1, 0, true);
+        const { textureBytes, peakTextureBytes } = layer.cost();
+        expect(textureBytes).toBeLessThanOrEqual(peakTextureBytes);
+        expect(keptBytes(fake).hidden).toBeLessThanOrEqual(KEPT_BYTES);
+      }
+      settle(layer, viewAt(to), true, to);
+    };
+    // Out to the widest first, as a walk does: its view sets the peak the spares fill.
+    zoomTo(1, 0.75);
+    zoomTo(0.75, 1);
+    const far = shownTiles(fake.images);
+    zoomTo(1, 2);
+    const close = shownTiles(fake.images);
+    zoomTo(2, 1);
+    const baked = layer.cost().tilesBaked;
+    for (const [from, to, tiles] of [
+      [1, 2, close],
+      [2, 1, far],
+      [1, 2, close],
+    ] as const) {
+      zoomTo(from, to);
+      expect(shownTiles(fake.images)).toEqual(tiles);
+      for (const one of [...fake.images].filter((image) => isTile(image) && image.visible)) {
+        expect(one.scale).toBe(1 / bakeScale(to, 1));
+      }
+    }
+    expect(layer.cost().tilesBaked).toBe(baked);
+    done();
+  });
 
   /** A 1280 × 720 screen's bytes. */
   const SCREEN = 1280 * 720 * 4;
