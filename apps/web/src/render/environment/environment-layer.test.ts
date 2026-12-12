@@ -622,7 +622,7 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
-  it("drops the tiles baked finer before those at its scale, though seen since, and rebakes those in view to fit (#5181)", () => {
+  it("drops the tiles baked finer before those at its scale, though seen since (#5181)", () => {
     const fake = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
     const at = (row: number): Box => ({
@@ -636,18 +636,19 @@ describe("environment layer", () => {
       [...fake.images]
         .filter(({ key }) => /^env2-\d+$/.test(key))
         .map((one) => `${String(Math.floor(one.at.y / TILE))}@${String(1 / one.scale)}`);
-    // Rows 3 on at its scale; then rows 0 on baked finer, and seen last, at 1 again.
-    settle(layer, at(3));
-    settle(layer, at(0), true, 1.4);
-    settle(layer, at(0));
+    // Rows 3 on at its scale; then rows 0 on baked finer at its level, form, and seen last, at 0.75 again.
+    settle(layer, at(3), true, 0.75);
+    settle(layer, at(0), true, 0.99);
+    settle(layer, at(0), true, 0.75);
     const before = alive();
-    // Over the view's budget, some of those in view were rebaked at its scale, the rest kept finer.
     expect(before).toContain("0@1");
-    expect(before).toContain("0@1.5");
-    const current = before.filter((tile) => tile.endsWith("@1") && Number(tile.split("@")[0]) >= 2);
-    settle(layer, at(6));
+    const current = before.filter(
+      (tile) => tile.endsWith("@0.75") && Number(tile.split("@")[0]) >= 2,
+    );
+    expect(current).not.toEqual([]);
+    settle(layer, at(6), true, 0.75);
     const after = alive();
-    expect(after.filter((tile) => tile.endsWith("@1.5"))).toEqual([]);
+    expect(after.filter((tile) => tile.endsWith("@1"))).toEqual([]);
     expect(after).toEqual(expect.arrayContaining(current));
     layer.destroy();
   });
@@ -656,17 +657,15 @@ describe("environment layer", () => {
     const { scene } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
     settle(layer, corner);
+    const before = layer.cost().textureBytes;
     let frames = 0;
     do {
       layer.update(corner, 4, 4, 1, 0, true);
       frames += 1;
     } while (layer.baking() && frames < 1000);
-    const zoomedIn = layer.cost().tilesBaked;
     settle(layer, corner);
-    const { textureBytes, peakTextureBytes, peakBakeScale, peakTiles, tilesBaked } = layer.cost();
-    // Back out, the tiles baked finer stay but for those rebaked to fit the view's budget (#5181).
-    expect(tilesBaked - zoomedIn).toBeLessThan(peakTiles);
-    expect(textureBytes).toBeLessThanOrEqual(TEXTURE_BUDGET * 640 * 360 * 4);
+    const { textureBytes, peakTextureBytes, peakBakeScale, peakTiles } = layer.cost();
+    expect(textureBytes).toBeLessThanOrEqual(before);
     expect(peakTextureBytes).toBeGreaterThan(textureBytes);
     // Reached zoomed in, so at that zoom's bake scale (#5037).
     expect(peakBakeScale).toBe(bakeScale(4, 1));
@@ -874,9 +873,10 @@ describe("a wheel zoom (#5096)", () => {
     });
   }
 
+  // Within one level: fine, then detail.
   for (const [from, to] of [
-    [CLOSE, NEAR],
     [2, 1.49],
+    [1.25, 1],
   ] as const) {
     it(`rebakes no tile on the way out from ${String(from)} to ${String(to)}: those baked finer stay, never magnified (#5181)`, () => {
       const { fake, layer, done } = bakedAt(from);
@@ -895,6 +895,33 @@ describe("a wheel zoom (#5096)", () => {
       for (const one of [...fake.images].filter(isTile)) {
         expect(one.scale).toBe(1 / bakeScale(from, 1));
       }
+      done();
+    });
+  }
+
+  // Across a level: fine to detail, detail to form. A distant zoom draws simpler, not smaller (#4996).
+  for (const [from, to] of [
+    [CLOSE, NEAR],
+    [1.25, 0.85],
+  ] as const) {
+    it(`rebakes each tile once at the new level on the way out from ${String(from)} to ${String(to)}, never magnified (#5181)`, () => {
+      const { fake, layer, done } = bakedAt(from);
+      const tiles = shownTiles(fake.images);
+      const baked = layer.cost().tilesBaked;
+      const zooms = eased(from, to);
+      for (const zoom of zooms) {
+        layer.update(corner, zoom, to, 1, 0, true);
+        for (const one of [...fake.images].filter(isTile)) {
+          expect(1 / one.scale).toBeGreaterThanOrEqual(zoom);
+        }
+      }
+      const last = zooms[zooms.length - 1] ?? to;
+      for (let frames = 0; layer.baking() && frames < 1000; frames += 1) {
+        layer.update(corner, last, to, 1, 0, true);
+      }
+      expect(layer.baking()).toBe(false);
+      expect(shownTiles(fake.images)).toEqual(tiles);
+      expect(layer.cost().tilesBaked - baked).toBe(tiles.length);
       done();
     });
   }

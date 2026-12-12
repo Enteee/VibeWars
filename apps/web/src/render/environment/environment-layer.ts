@@ -950,7 +950,8 @@ class TileLayer {
    * in, straight to the notch's final ones once the tiles in view, `held`
    * at both the old scale, as stand-ins, and the new, fit the `budget`,
    * shown magnified until then; zooming out, the zoom's own, never
-   * magnified: the tiles baked finer stay, not stale, so the ones the view
+   * magnified: the tiles baked at a finer scale stay, not stale, unless the
+   * level changes, so the ones the view
    * grows by bake no finer than they need and none twice (#5181). A zoom
    * within `SETTLED` of its target counts as there: an eased zoom stops
    * just short of it, and a target may lie on or just past a threshold.
@@ -982,17 +983,17 @@ class TileLayer {
 
   /**
    * Whether `tile` was baked coarser than the layer's scale, so is shown
-   * magnified, or without marks of its level. One baked finer looks right
-   * shown smaller, and rebaking it would spend an upload on a worse
-   * picture (#5181).
+   * magnified, or at another level: a distant zoom draws simpler, not
+   * smaller (#4996). One baked at a finer scale looks right shown smaller,
+   * and rebaking it would spend an upload on a worse picture (#5181).
    */
   private stale(tile: BakedTile): boolean {
-    return tile.scale < this.scale || !draws(this.finest, tile.finest);
+    return tile.scale < this.scale || tile.finest !== this.finest;
   }
 
-  /** Whether `tile`, not stale, was baked at a finer scale or level than the layer's. */
+  /** Whether `tile`, not stale, was baked at a finer scale than the layer's. */
   private finer(tile: BakedTile): boolean {
-    return tile.scale !== this.scale || tile.finest !== this.finest;
+    return tile.scale !== this.scale;
   }
 
   /**
@@ -1015,7 +1016,7 @@ class TileLayer {
         continue;
       }
       bytes += tile.bytes;
-      if (!this.stale(tile) && tile.scale > this.scale) {
+      if (tile.scale > this.scale) {
         dear.push({ key, far: farOf(tx, ty), tile });
       }
     }
