@@ -748,8 +748,14 @@ class TileLayer {
     const ground = this.planes[this.groundPlace]?.depth ?? 0;
     const order = ({ index }: (typeof missing)[number]): number =>
       index.cover === undefined ? index.depth : ground;
+    // A bake part painted goes on first, so only one is ever part painted: they would pile up in the peak.
+    const going = ({ key }: (typeof missing)[number]): boolean => {
+      const painting = this.paintings.get(key);
+      return painting?.scale === scale && painting.finest === finest;
+    };
     missing.sort(
       (a, b) =>
+        Number(going(b)) - Number(going(a)) ||
         a.far - b.far ||
         order(b) - order(a) ||
         Number(a.index.cover !== undefined) - Number(b.index.cover !== undefined),
@@ -792,6 +798,8 @@ class TileLayer {
         this.dropPainting(key);
       }
     }
+    // Room made for what is left part painted, as for a tile baked.
+    this.dropUnseen(screen);
     for (const tile of this.tiles.values()) {
       tile.image.setVisible(tile.seen === this.frame);
     }
@@ -835,10 +843,11 @@ class TileLayer {
   /**
    * Drops the tiles not in view, the least recently seen first, until those
    * left fit `KEPT_BYTES`, and the view's `TEXTURE_BUDGET` of `screen`
-   * bytes with the tiles in view.
+   * bytes with the tiles in view and those part painted.
    */
   private dropUnseen(screen: number): void {
-    let inView = 0;
+    // A bake part painted is for the view: its texture counts with it.
+    let inView = this.paintingBytes();
     for (const { seen, bytes } of this.tiles.values()) {
       if (seen === this.frame) {
         inView += bytes;
@@ -860,13 +869,18 @@ class TileLayer {
     this.dropTiles((key) => gone.has(key));
   }
 
+  /** The bytes of the bakes part painted. */
+  private paintingBytes(): number {
+    let bytes = 0;
+    for (const painting of this.paintings.values()) {
+      bytes += painting.bytes;
+    }
+    return bytes;
+  }
+
   /** The bytes of every live texture: the baked tiles', the part painted ones' and the motion's. */
   private liveBytes(): number {
-    let painting = 0;
-    for (const { bytes } of this.paintings.values()) {
-      painting += bytes;
-    }
-    return this.bytes + painting + this.motion.textureBytes();
+    return this.bytes + this.paintingBytes() + this.motion.textureBytes();
   }
 
   /** Keeps the peak of the live textures, and the bake scale and tiles, all and in view, it was reached with. */
