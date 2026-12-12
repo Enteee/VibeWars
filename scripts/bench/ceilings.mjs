@@ -38,9 +38,9 @@ export const BENCH_CEILINGS = [];
 /** @type {CharacterCeilings} */
 export const CHARACTER_CEILINGS = {
   noiseBand: 0.15,
-  memory: 6.7,
-  bake: 1.5,
-  lookBake: 1.45,
+  memory: 6.8,
+  bake: 1.55,
+  lookBake: 1.55,
   step: 1.25,
 };
 

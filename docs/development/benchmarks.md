@@ -732,20 +732,20 @@ workers, so neither roster pays a cold start the other does not.
 - A change to the Warrior's definition moves the reference: its PR names
   that in its bench numbers.
 
-Three runs on the hosted runner (perf-bench run 49016736519, attempts
-1 to 3, #5182), reference / roster. `CHARACTER_CEILINGS` is the worst
-of each ratio plus 15 %:
+Three runs on the hosted runner (perf-bench run 49030595583, attempts
+1 to 3, #5182, with the Paragon on Character 2.0), reference / roster.
+`CHARACTER_CEILINGS` is the worst of each ratio plus 15 %:
 
 | measure                      | run 1         | run 2         | run 3         | worst ratio |
 | ---------------------------- | ------------- | ------------- | ------------- | ----------- |
 | looks                        | 2 / 16        | 2 / 16        | 2 / 16        |             |
-| texture memory MB            | 9.72 / 56.34  | 9.72 / 56.34  | 9.72 / 56.34  | 5.80×       |
-| bake per look (p50) ms       | 4.2 / 5.0     | 3.3 / 3.9     | 4.0 / 5.1     | 1.28×       |
-| definition look (p50) ms     | 4.2 / 5.0     | 3.3 / 3.8     | 4.0 / 4.9     | 1.23×       |
-| roster bake ms (main / wall) | 111 / 3085    | 79 / 2084     | 147 / 3641    |             |
-| max step ms (bound 4)        | – / 4.4       | – / 4.3       | – / 4.7       | not judged  |
-| frame p50 / p95 ms           | 161.7 / 415.8 | 152.7 / 188.8 | 173.5 / 590.0 |             |
-| texture switches per frame   | 54.9          | 59.7          | 31.3          |             |
+| texture memory MB            | 9.72 / 56.94  | 9.72 / 56.94  | 9.72 / 56.94  | 5.86×       |
+| bake per look (p50) ms       | 4.1 / 5.4     | 3.4 / 4.1     | 3.0 / 3.2     | 1.32×       |
+| definition look (p50) ms     | 4.1 / 5.4     | 3.4 / 4.1     | 3.0 / 3.2     | 1.32×       |
+| roster bake ms (main / wall) | 59 / 4097     | 57 / 2842     | 45 / 2203     |             |
+| max step ms (bound 4)        | – / –         | – / –         | – / –         | not judged  |
+| frame p50 / p95 ms           | 206.5 / 550.3 | 127.1 / 206.7 | 199.6 / 225.4 |             |
+| texture switches per frame   | 28.7          | 63.0          | 63.3          |             |
 
 ## What is not measured
 
