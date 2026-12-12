@@ -543,7 +543,18 @@ walk at bake scale 1.75 (83 tiles, 60 in view for 7.94 screens), compose
 texture 32.3 MB at peak against legacy's 2.2; 123 tiles baked, 23 cover
 tiles copied (#5128). The third desert map and the arena for every team
 size, so the follow case is its 8v8. Its five gallery covers did not slow
-first view; its 9.18 peak screens sit just under the ceiling of 10. It ran under both legacy runs on both cameras.
+first view; its 9.18 peak screens sit just under the ceiling of 10. It
+ran under both legacy runs on both cameras.
+
+cinder-sanctum on CI (#5153, run 48914390123): still 1.70 (legacy 3.11 /
+2.00), follow 2.17 (legacy 7.79 / 6.53), peak 6.68 screens on the follow
+walk at bake scale 1.75 (59 tiles, 32 in view for 4.82 screens), compose
+203 ms, first paint and first view 5.5 s, load frame 20.7 / 26.6 ms,
+texture 23.5 MB at peak against legacy's 13.3. The first volcanic map
+under the underworld act, and with six bridges over two lava rivers the
+most bridged on env2. Legacy disagreed with itself standing still, so
+env2's 1.70 passed by the lowest-window rule, whose limit was 2.30;
+walking, it ran under both legacy runs.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under

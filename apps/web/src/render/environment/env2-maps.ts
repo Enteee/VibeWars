@@ -21,6 +21,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "hollow-deep",
   "arena-crossroads",
   "arena-canyon",
+  "cinder-sanctum",
 ]);
 
 export type MapRenderer = "legacy" | "env2";
