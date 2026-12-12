@@ -2,18 +2,19 @@
  * Held items more than one figure carries (#5083, #4922's component
  * library): the caster's wand and focus, first drawn for the Monk
  * (#5066) and carried by the Necromancer too, and the Assassin's pair
- * of daggers, the one drawing in both hands (#5171). Each takes the wearer's
+ * of daggers, the one drawing in both hands (#5171), and the Warrior's
+ * heater shield, carried by the Paragon too (#5178). Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
  * wearer tints it through its tones, never by copying it.
  */
 import { project } from "../../camera.js";
-import { ellipsePath, path } from "../../vector/path.js";
+import { ellipsePath, path, type PathCommand } from "../../vector/path.js";
 import type { CharacterComponent, GeometryShape } from "../definition.js";
 import { discPath } from "../geometry.js";
 import type { Transform } from "../transform.js";
-import type { Rig, RigViewId } from "./rig.js";
-import { cuff, magic, moved, rear, type MaterialTable } from "./shapes.js";
+import { RIG_VIEWS, rigHeading, type Rig, type RigViewId } from "./rig.js";
+import { cloth, cuff, fold, magic, moved, rear, type MaterialTable } from "./shapes.js";
 
 /** Where a figure's hands hold what it carries: a caster's wand and focus, a dual wielder's pair. */
 export interface HeldHands {
@@ -232,5 +233,143 @@ export function daggerComponent(
     depth: 1,
     layer: "weapon",
     transform: { directional: DAGGER_TURN },
+  };
+}
+
+/**
+ * A heater shield's plate (#5178): `x0`..`x1` across the off forearm,
+ * its top at `top`, its point at `point`, in the wearer's body frame.
+ * The boss and the strap behind sit where the plate puts them.
+ */
+export interface ShieldCut {
+  readonly x0: number;
+  readonly x1: number;
+  readonly top: number;
+  readonly point: number;
+}
+
+/** The heater's plate, its top at `top`, its point at `point`, `x0`..`x1` across; `inset` shrinks it. */
+function heater(x0: number, x1: number, top: number, point: number, inset: number): PathCommand[] {
+  const l = x0 + inset;
+  const r = x1 - inset;
+  const t = top - inset;
+  const p = point + inset * 1.4;
+  const cx = (x0 + x1) / 2;
+  return path()
+    .move(l, t)
+    .line(r, t)
+    .cubic(r, t - 0.42, cx + 0.26, p + 0.18, cx, p)
+    .cubic(cx - 0.26, p + 0.18, l, t - 0.42, l, t)
+    .close()
+    .done();
+}
+
+/**
+ * The shield on the left forearm, facing the camera: a steel rim round
+ * a face in the team's colour, a steel boss, a gold chevron. Its top
+ * hides the elbow.
+ */
+function shieldFront({ shape }: MaterialTable, { x0, x1, top, point }: ShieldCut): GeometryShape[] {
+  const cx = (x0 + x1) / 2;
+  const bossZ = (top + point) / 2 + 0.05;
+  const chevron = path()
+    .move(x0 + 0.1, top - 0.12)
+    .line(cx, top - 0.3)
+    .line(x1 - 0.1, top - 0.12)
+    .line(x1 - 0.1, top - 0.2)
+    .line(cx, top - 0.38)
+    .line(x0 + 0.1, top - 0.2)
+    .close()
+    .done();
+  return [
+    shape("rim", heater(x0, x1, top, point, 0), { material: "metal", tone: "steel" }, 0, "flat"),
+    shape("face", heater(x0, x1, top, point, 0.06), cloth("team"), 1, "flat"),
+    shape("chevron", chevron, { material: "gold", tone: "accent" }, 2, "flat"),
+    shape("boss", discPath(cx, bossZ, 0.11), { material: "metal", tone: "steel" }, 3, "dome"),
+  ];
+}
+
+/**
+ * The shield from behind: its steel back with the leather strap the
+ * forearm goes through. The front mirrored puts it on the figure's left,
+ * screen left from behind.
+ */
+function shieldBack({ shape }: MaterialTable, { x0, x1, top, point }: ShieldCut): GeometryShape[] {
+  const strap = path()
+    .move(x0 + 0.14, top - 0.3)
+    .line(x1 - 0.14, top - 0.3)
+    .line(x1 - 0.14, top - 0.5)
+    .line(x0 + 0.14, top - 0.5)
+    .close()
+    .done();
+  return rear([
+    shape("back", heater(x0, x1, top, point, 0), { material: "metal", tone: "steel" }, 0, "flat"),
+    shape("back-shade", heater(x0, x1, top, point, 0.06), fold(0.18), 1, "flat"),
+    shape("strap", strap, { material: "leather", tone: "leather" }, 2, "cylinder"),
+  ]);
+}
+
+/**
+ * The shield from the figure's right side: on the far arm, behind the
+ * body, only its steel edge forward of the hip, higher on screen for
+ * being away from the camera.
+ */
+function sideShield({ shape }: MaterialTable, { top, point }: ShieldCut): GeometryShape[] {
+  const edge = path()
+    .move(0.12, top)
+    .line(0.2, top)
+    .line(0.2, point + 0.3)
+    .line(0.16, point)
+    .line(0.12, point + 0.3)
+    .close()
+    .done();
+  return moved(
+    [shape("edge", edge, { material: "metal", tone: "steel" }, 0, "cylinder")],
+    0,
+    NEAR_ARM,
+  );
+}
+
+/**
+ * The shield faces the way the figure does: turned, it foreshortens to
+ * the cosine of the heading. Edge-on from the side, it is its own
+ * drawing. From behind, it hangs behind the arm and the body.
+ */
+const SHIELD_TURN: Readonly<Record<string, Omit<Transform, "mirror" | "directional">>> =
+  Object.fromEntries(
+    RIG_VIEWS.map((view) => {
+      const heading = rigHeading(view);
+      const facing = Math.abs(Math.cos((heading * Math.PI) / 180));
+      const behind = SIDE_VIEWS.includes(view) || REAR_VIEWS.includes(view);
+      return [
+        view,
+        {
+          ...(SIDE_VIEWS.includes(view) ? {} : { scale: { x: Math.max(facing, 0.5), y: 1 } }),
+          ...(behind ? { layer: "rear-equipment" as const } : {}),
+        },
+      ];
+    }),
+  );
+
+/**
+ * The heater shield strapped to the off forearm, first the Warrior's
+ * (#5035) and carried by the Paragon too (#5178). The wearer's tones
+ * name `steel`, `accent` and `leather`; its face is the team's colour.
+ */
+export function shieldComponent(
+  table: MaterialTable,
+  { nearest }: Rig,
+  cut: ShieldCut,
+): CharacterComponent {
+  return {
+    id: "shield",
+    slot: "off-hand",
+    offhand: "shield",
+    geometry: nearest(shieldFront(table, cut), sideShield(table, cut), shieldBack(table, cut)),
+    material: table.material({ material: "metal", tone: "steel" }),
+    anchor: "offhand-grip",
+    depth: 1,
+    layer: "weapon",
+    transform: { directional: SHIELD_TURN },
   };
 }

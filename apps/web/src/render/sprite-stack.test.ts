@@ -1065,16 +1065,6 @@ describe("profession outfits (#4175)", () => {
     expect(tones(BLADED)).not.toContain("bone");
     expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
   });
-
-  it("tabards the paragon with spears on its back (#4180)", () => {
-    const tones = (primary: "paragon" | undefined): StackTone[] =>
-      standing(outfitOf(primary)).map((slice) => slice.tone);
-    // The paragon's helm and pauldrons, its tabard's cloth and its spears' shafts.
-    expect(tones("paragon")).toContain("visor");
-    expect(tones("paragon")).toContain("cloth");
-    expect(tones("paragon")).toContain("leather");
-    expect(tones(undefined)).not.toContain("cloth");
-  });
 });
 
 describe("pet and NPC figures (#4173)", () => {
@@ -1225,40 +1215,39 @@ describe("a figure lying on its back (#4286)", () => {
 
   it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
     const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    for (const primary of [undefined, "paragon"] as const) {
-      const outfit = outfitOf(primary);
-      for (const physique of PHYSIQUES) {
-        const frame = lyingFrameSize({
-          kind: "body",
-          body: 0x59c2ff,
-          cape: undefined,
-          emblemFrame: undefined,
-          primary,
-          secondary: undefined,
-          physique,
-          armed: false,
-        });
-        expect(frame.feetX).toBe(frame.width / 2);
-        expect(frame.feetY).toBe(frame.height / 2);
-        // About square: it turns in it.
-        expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(8);
-        const slices = lyingSlices(outfit, undefined, physique);
-        const tones = stackTones(0x59c2ff, undefined, outfit, undefined);
-        let across = 0;
-        let down = 0;
-        for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
-          const facing = bucketFacing(bucket);
-          for (const layer of lyingLayers(slices, facing, r, tones, physique.height)) {
-            for (const p of layer.points) {
-              across = Math.max(across, Math.abs(p.x));
-              down = Math.max(down, Math.abs(p.y));
-            }
+    // The stacker draws only a body without a primary (#5178).
+    const outfit = outfitOf(undefined);
+    for (const physique of PHYSIQUES) {
+      const frame = lyingFrameSize({
+        kind: "body",
+        body: 0x59c2ff,
+        cape: undefined,
+        emblemFrame: undefined,
+        primary: undefined,
+        secondary: undefined,
+        physique,
+        armed: false,
+      });
+      expect(frame.feetX).toBe(frame.width / 2);
+      expect(frame.feetY).toBe(frame.height / 2);
+      // About square: it turns in it.
+      expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(8);
+      const slices = lyingSlices(outfit, undefined, physique);
+      const tones = stackTones(0x59c2ff, undefined, outfit, undefined);
+      let across = 0;
+      let down = 0;
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const facing = bucketFacing(bucket);
+        for (const layer of lyingLayers(slices, facing, r, tones, physique.height)) {
+          for (const p of layer.points) {
+            across = Math.max(across, Math.abs(p.x));
+            down = Math.max(down, Math.abs(p.y));
           }
         }
-        // The outline, 1.5 px past the edge, inside it too.
-        expect(across + 1.5).toBeLessThanOrEqual(frame.feetX);
-        expect(down + 1.5).toBeLessThanOrEqual(frame.feetY);
       }
+      // The outline, 1.5 px past the edge, inside it too.
+      expect(across + 1.5).toBeLessThanOrEqual(frame.feetX);
+      expect(down + 1.5).toBeLessThanOrEqual(frame.feetY);
     }
   });
 
