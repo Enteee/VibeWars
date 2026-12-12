@@ -543,8 +543,7 @@ walk at bake scale 1.75 (83 tiles, 60 in view for 7.94 screens), compose
 texture 32.3 MB at peak against legacy's 2.2; 123 tiles baked, 23 cover
 tiles copied (#5128). The third desert map and the arena for every team
 size, so the follow case is its 8v8. Its five gallery covers did not slow
-first view, but its 9.18 peak screens are the closest any env2 map has
-come to the ceiling of 10. It ran under both legacy runs on both cameras.
+first view; its 9.18 peak screens sit just under the ceiling of 10. It ran under both legacy runs on both cameras.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
