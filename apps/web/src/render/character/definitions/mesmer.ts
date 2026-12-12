@@ -31,7 +31,10 @@ import {
   capeStates,
   sideWornCape,
   wornCape,
+  splitRadius,
+  splitSkirt,
   type CapeCut,
+  type SplitCut,
 } from "../components/garments.js";
 import { focusComponent, wandComponent, type CasterHands } from "../components/held.js";
 import {
@@ -125,10 +128,20 @@ export const MESMER_MEASURE = {
 const TABLE = materialTable();
 const { material, shape, materials } = TABLE;
 
+/** The coat's tails, split up the front to the hip, their outer corners hanging lowest. */
+const TAILS: SplitCut = {
+  ...MESMER_MEASURE,
+  drop: 0.1,
+  splitZ: 0.98,
+  open: 0.28,
+  inner: 0.3,
+  hemLift: 0.02,
+  edgeLift: 0.04,
+};
+
 /** The tails' radius at height `z`: a cone from the waist to the hem. */
 function tailRadius(z: number): number {
-  const { hem, hemZ, waist, waistY } = MESMER_MEASURE;
-  return hem + ((waist - hem) * (z - hemZ)) / (waistY - hemZ);
+  return splitRadius(TAILS, z);
 }
 
 /** The chest's radius at height `z`: from the waist to the shoulders. */
@@ -215,11 +228,6 @@ function leg(): GeometryShape[] {
 
 // -------------------------------------------------------------------- tails
 
-/** How far the tails' outer corners hang below the hem's line, flaring. */
-const TAIL_DROP = 0.1;
-/** Where the split between the tails closes, at the hip. */
-const SPLIT_Z = 0.98;
-
 /**
  * The coat's tails: a cone from the waist to the knee, split up the
  * front to the hip so the hose show between two flared tails whose
@@ -227,55 +235,23 @@ const SPLIT_Z = 0.98;
  * it, and the tails sway with the legs.
  */
 function tails(): GeometryShape[] {
-  const { hem, hemZ, waist, waistY } = MESMER_MEASURE;
+  const { hemZ, waistY } = MESMER_MEASURE;
   const top = waistY - 0.02;
-  const corner = hemZ - TAIL_DROP;
-  // The split's two edges, each from the hem's inner point up to the hip.
-  const edge = (side: number): { op: "line"; x: number; y: number }[] =>
-    [0, 0.25, 0.5, 0.75, 1].map((t) => {
-      const x = side * (0.28 - 0.28 * t);
-      const z = hemZ + 0.04 + (SPLIT_Z - hemZ - 0.04) * t;
-      const at = onFront(x, z, tailRadius(z));
-      return { op: "line" as const, x: at.x, y: at.y };
-    });
-  const leftCorner = onFront(hem - 0.02, corner, hem);
-  const leftInner = onFront(0.3, hemZ + 0.02, hem);
-  const rightInner = onFront(-0.3, hemZ + 0.02, hem);
-  const rightCorner = onFront(-hem + 0.02, corner, hem);
-  // Up the figure's right side, over the back of the waist, down the left
-  // side, then the hem back across the front: out to the left corner, in
-  // to the split, up it and down again, out to the right corner.
-  const body = join(
-    path().move(-waist, top).done(),
-    ringArc(0, top, waist, Math.PI, Math.PI * 2),
-    path()
-      .line(hem, hemZ + 0.02)
-      .line(leftCorner.x, leftCorner.y)
-      .line(leftInner.x, leftInner.y)
-      .done(),
-    edge(1),
-    edge(-1).reverse(),
-    path()
-      .line(rightInner.x, rightInner.y)
-      .line(rightCorner.x, rightCorner.y)
-      .line(-hem, hemZ + 0.02)
-      .done(),
-    CLOSE,
-  );
+  const body = splitSkirt(TAILS);
   const low = hemZ + 0.1;
   return [
     shape("skirt", body, cloth("cloth"), 0, "cylinder"),
     // The lining turned out along the split, in the team's colour.
     shape(
       "lining-l",
-      tailSliver(0.04, SPLIT_Z - 0.04, 0.26, low, 0.05, 0.02),
+      tailSliver(0.04, TAILS.splitZ - 0.04, 0.26, low, 0.05, 0.02),
       cloth("team"),
       1,
       "flat",
     ),
     shape(
       "lining-r",
-      tailSliver(-0.04, SPLIT_Z - 0.04, -0.26, low, 0.05, -0.02),
+      tailSliver(-0.04, TAILS.splitZ - 0.04, -0.26, low, 0.05, -0.02),
       cloth("team"),
       1,
       "flat",
