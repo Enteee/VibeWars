@@ -89,6 +89,15 @@ export function characterTones(
   };
 }
 
+/**
+ * A creature definition's tones (#5191): it wears no side's colour, so
+ * its `team` and `trim` tones are its own `cloth`.
+ */
+export function creatureTones(definition: CharacterDefinition): VectorTones {
+  const { cloth } = definition.palette;
+  return { ...definition.palette, team: cloth, trim: cloth };
+}
+
 /** `colour` as a CSS hex colour. */
 function hex(colour: number): string {
   return `#${colour.toString(16).padStart(6, "0")}`;

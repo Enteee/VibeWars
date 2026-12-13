@@ -238,11 +238,19 @@ function shadowOn(out: Placed[], shadow: readonly (readonly Point[])[], floorLif
   }
 }
 
-/** A ruined wall's parts: placed from the map's own geometry, never turned or scaled. */
+/**
+ * A ruined wall's parts: placed from the map's own geometry, never turned
+ * or scaled. A part that lays many stones builds a step at a time.
+ */
 const wallPart = (
   id: string,
   layers: readonly Layering[],
-  build: (built: Built, piece: WallPiece, random: Random, light: EnvLight) => void,
+  build: (
+    built: Built,
+    piece: WallPiece,
+    random: Random,
+    light: EnvLight,
+  ) => Iterable<void> | undefined,
 ): Component<WallPiece> =>
   defineComponent<WallPiece>({
     id,
@@ -254,9 +262,7 @@ const wallPart = (
     rotation: UPRIGHT,
     scale: LIFE_SIZE,
     layers,
-    build: (built, piece, _variant, random, light) => {
-      build(built, piece, random, light);
-    },
+    build: (built, piece, _variant, random, light) => build(built, piece, random, light),
   });
 
 /** Each seen side of `piece`, with its foot on the floor. */
@@ -332,10 +338,10 @@ export const wallFootGrowth = wallPart(
 );
 
 /** Face: each seen side in fieldstone graded to its foot, moss there. */
-export const wallFace = wallPart("wall-face", ["side"], (built, piece, random, light) => {
+export const wallFace = wallPart("wall-face", ["side"], function* (built, piece, random, light) {
   const material = MATERIALS[piece.material];
   for (const { segment } of seenSides(piece)) {
-    face(built.side, segment.face, segment.normal, material, random, 8, light);
+    yield* facingSteps(built.side, segment.face, segment.normal, material, random, 8, light);
   }
 });
 
@@ -364,15 +370,19 @@ export const wallCracks = wallPart("wall-cracks", ["side"], (built, piece, rando
   }
 });
 
-/** Top: larger stones, the lip lit along its edges facing the light, inked; a vine over a wide one. */
-export const wallTop = wallPart("wall-top", ["top"], (built, piece, random, light) => {
+/**
+ * Top: larger stones, the lip lit along its edges facing the light, inked;
+ * a vine over a wide one. A keep's curtain wall tops out in thousands of
+ * stones, so they are laid in steps (#5175).
+ */
+export const wallTop = wallPart("wall-top", ["top"], function* (built, piece, random, light) {
   const material = MATERIALS[piece.material];
   const top = polygonPath(piece.top);
   const topBox = boxOfPoints(piece.top);
   put(built.top, fill(top, SHARED.rockTop));
   put(
     built.top,
-    clip(top, fieldstone(piece.top, SHARED.rockTop, material.seam, 10, random, light)),
+    clip(top, yield* fieldstoning(piece.top, SHARED.rockTop, material.seam, 10, random, light)),
   );
   // The lip: lit along the edges of the top facing the light, a hairline along the others.
   for (const segment of piece.segments) {

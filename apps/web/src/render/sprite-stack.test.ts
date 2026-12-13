@@ -7,7 +7,7 @@ import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, lyingFrameSize } from "./stack-atlas.js";
 import { stackEmblem } from "./stack-emblem.js";
-import { CHARACTER_DEFINITIONS } from "./character/registry.js";
+import { CHARACTER_DEFINITIONS, CREATURE_DEFINITIONS } from "./character/registry.js";
 
 import {
   CAPE_STATES,
@@ -909,11 +909,16 @@ describe("creature figures (#4171)", () => {
     expect(creatureSlices("vampiric-horror", "stand")?.some((s) => s.tone === 0x7a1f2b)).toBe(true);
   });
 
-  it("draws every creature look as a figure (#4173)", () => {
+  it("draws every creature look as a figure (#4173), by slices or its character definition (#5191)", () => {
     for (const look of CREATURE_LOOKS) {
       expect(creatureStack(look), look).toBeDefined();
-      expect(creatureSlices(look, "stand")?.length, look).toBeGreaterThan(0);
+      if (CREATURE_DEFINITIONS.has(look)) {
+        expect(creatureSlices(look, "stand"), look).toBeUndefined();
+      } else {
+        expect(creatureSlices(look, "stand")?.length, look).toBeGreaterThan(0);
+      }
     }
+    expect(CREATURE_DEFINITIONS.has("guard")).toBe(true);
   });
 
   it("picks a creature's heading and pose from a body's", () => {
@@ -1075,6 +1080,8 @@ describe("pet and NPC figures (#4173)", () => {
       const stack = creatureStack(look);
       expect(stack?.headings).toBe(8);
       expect(stack?.poses).toEqual(["stand", "stride-a", "stride-b"]);
+      // The guard's figure is its character definition's since #5191.
+      if (CREATURE_DEFINITIONS.has(look)) continue;
       for (const pose of stack?.poses ?? []) {
         expect((creatureSlices(look, pose) ?? []).length).toBeGreaterThan(0);
       }
@@ -1110,20 +1117,6 @@ describe("pet and NPC figures (#4173)", () => {
     expect(triangles("rat")).toBe(0);
   });
 
-  it("raises a guard's spear from the hand to over its helmet, beside a shield", () => {
-    const slices = creatureSlices("guard", "stand") ?? [];
-    const haft = slices.filter((slice) => slice.tone === 0x6a4a2c);
-    expect(haft[0]?.lift).toBe(8);
-    // Its helmet, crestless, tops out a lift under a body's; the spear clears it.
-    const helmet = Math.max(
-      ...slices.filter((slice) => slice.tone === 0x9aa0a8).map((slice) => slice.lift),
-    );
-    const tip = slices.filter((slice) => slice.tone === 0xc9ced6);
-    expect(tip.length).toBe(3);
-    expect(Math.min(...tip.map((slice) => slice.lift))).toBeGreaterThan(helmet);
-    expect(slices.some((slice) => slice.tone === 0xc9a227)).toBe(true);
-  });
-
   it("stands a guild lord 1.25 of a warrior's height, helm to feet (#4173)", () => {
     const height = (layers: readonly { points: readonly { y: number }[] }[]): number => {
       const ys = layers.flatMap((layer) => layer.points.map((p) => p.y));
@@ -1145,18 +1138,11 @@ describe("pet and NPC figures (#4173)", () => {
     expect(height(lord) / height(body)).toBeCloseTo(1.25, 2);
   });
 
-  it("wears no cape, crest or team on a guard or a priest; a guild lord its red cape", () => {
-    const tones = (look: "guard" | "priest" | "guild-lord"): Set<number> =>
+  it("wears no cape, crest or team on a priest; a guild lord its red cape", () => {
+    const tones = (look: "priest" | "guild-lord"): Set<number> =>
       new Set((creatureSlices(look, "stand") ?? []).map((slice) => slice.tone));
-    for (const look of ["guard", "priest"] as const) {
-      expect(tones(look).has(0x8a2a2a)).toBe(false);
-    }
+    expect(tones("priest").has(0x8a2a2a)).toBe(false);
     expect(tones("guild-lord").has(0x8a2a2a)).toBe(true);
-    // A guard is steel, never a body's friend or foe colour.
-    expect(tones("guard").has(0x6c727c)).toBe(true);
-    expect(stackLifts(creatureSlices("guard", "stand") ?? [])).toBe(
-      stackLifts(creatureSlices("guard", "stride-a") ?? []),
-    );
   });
 });
 

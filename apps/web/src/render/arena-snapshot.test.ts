@@ -49,7 +49,13 @@ import {
   type Rect,
   type RenderableActor,
 } from "./arena-snapshot.js";
-import { STACK_STEP, creatureStack, stackBadge, stackOverheadRise } from "./sprite-stack.js";
+import {
+  STACK_HEIGHT,
+  STACK_STEP,
+  creatureStack,
+  stackBadge,
+  stackOverheadRise,
+} from "./sprite-stack.js";
 import { PROFESSION_GLYPH_SIZE } from "./arena-atlas.js";
 import { recordBreakable } from "./breakable-objects.js";
 import { isSpiritLook } from "./creature-shape.js";
@@ -719,6 +725,15 @@ describe("nameLabelBottom", () => {
     // A beast stands as a figure since #4173, so it wears the badge too.
     expect(overheadRise(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBeGreaterThan(0);
     expect(wearsFigureBadge(actor("a", 100, 100, 10, { creatureLook: "beast" }))).toBe(true);
+  });
+
+  it("stands a creature a character definition draws as tall as a body, its badge over its head (#5191)", () => {
+    const guard = actor("g", 100, 100, 12, { creatureLook: "guard" });
+    expect(figureTall(guard)).toBe(STACK_HEIGHT);
+    expect(overheadRise(guard)).toBe(stackOverheadRise(12, STACK_HEIGHT));
+    expect(bodyGlyphLayout(guard)).toMatchObject({
+      y: 100 - stackBadge(12, STACK_HEIGHT).rise,
+    });
   });
 
   it("lowers its bars and name to a lying figure's top, five steps up, knocked down (#4286)", () => {

@@ -24,7 +24,7 @@ import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "../render/char
 /** A pipeline's numbers for the roster. */
 export interface PipelineResult {
   readonly pipeline: string;
-  /** Distinct looks in the roster, and how many the bake produced a frame for. */
+  /** Distinct looks in the roster, and how many the bake produced a frame for: a look seated twice is baked once. */
   readonly looks: number;
   readonly baked: number;
   /** The atlas pages (#5142): how many, and each one's `[width, height]`. */
@@ -40,8 +40,6 @@ export interface PipelineResult {
   readonly perLookMs: readonly number[];
   /** The median of `perLookMs` over the looks drawn by a character definition, `null` with none. */
   readonly perLookMs2: number | null;
-  /** The median of `perLookMs` over the looks drawn by the stacker's slices, `null` with none. */
-  readonly perLookMsLegacy: number | null;
   /** Frames the whole roster baked. */
   readonly frames: number;
   /** The whole roster at match start, ms, wall clock: until every look is on the atlas. */
@@ -54,6 +52,9 @@ export interface PipelineResult {
   readonly stepBoundMs: number;
 }
 
+/** The pipeline `referenceLooks` is measured as: the verdict's baseline (#5182). */
+export const REFERENCE_PIPELINE = "reference";
+
 /** What the page puts on `window.__characterBench`. */
 export interface CharacterBench {
   readonly pipelines: readonly PipelineResult[];
@@ -65,8 +66,7 @@ export interface CharacterBench {
  * definition first, then the others, in `PROFESSIONS` order (#5067):
  * the enemy side carries on where the ally side stopped, so every
  * definition is seated, armed with its signature loadout (#4919, #5035),
- * even when there are more than 8 (#5176). The legacy pipeline bakes it
- * as `slicesOf` has it.
+ * even when there are more than 8 (#5176).
  */
 export function rosterLooks(): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
@@ -101,6 +101,29 @@ export function rosterLooks(): readonly BodyStackLook[] {
         armed: CHARACTER_DEFINITIONS.has(primary),
       };
     }),
+  );
+}
+
+/**
+ * The roster the bench measures the match roster against (#5182): 16
+ * copies of one plain, fixed look, the unarmed Warrior with no cape, no
+ * emblem and the default body, 8 in each team colour. Baked by the same
+ * pipeline in the same run, its cost tracks the machine and the
+ * pipeline's core, not the professions' looks. A change to the Warrior's
+ * definition moves it, and names that in its bench numbers.
+ */
+export function referenceLooks(): readonly BodyStackLook[] {
+  return (["ally", "enemy"] as const).flatMap((team) =>
+    Array.from({ length: 8 }, (): BodyStackLook => ({
+      kind: "body",
+      body: teamColour(team),
+      cape: undefined,
+      emblemFrame: undefined,
+      primary: "warrior",
+      secondary: undefined,
+      physique: { height: "average", build: "average" },
+      armed: false,
+    })),
   );
 }
 
@@ -150,20 +173,15 @@ function canvases(): Counting {
 
 /**
  * The figure atlas (`StackAtlas`) measured on `looks` as `pipeline`,
- * baking through `definitions`: the stacker's slices alone, or the
- * hook's character definitions where they have one (#4918).
+ * baking through `definitions` where they have one (#4918): each look
+ * timed alone, then the distinct ones baked whole and in steps.
  */
 async function stackAtlas(
   pipeline: string,
   definitions: CharacterDefinitions,
   looks: readonly StackLook[],
 ): Promise<PipelineResult> {
-  const keys = new Set(looks.map(stackLookKey));
-  if (keys.size !== looks.length) {
-    throw new Error(
-      `character-bench: ${String(keys.size)} distinct looks in ${String(looks.length)}`,
-    );
-  }
+  const distinct = [...new Map(looks.map((look) => [stackLookKey(look), look])).values()];
   const perLookMs: number[] = [];
   for (const look of looks) {
     const alone = new StackAtlas(
@@ -189,7 +207,7 @@ async function stackAtlas(
     definitions,
   );
   const start = performance.now();
-  await atlas.bake(looks);
+  await atlas.bake(distinct);
   const rosterMs = performance.now() - start;
   const rosterMainMs = atlas.busyMs;
 
@@ -207,14 +225,14 @@ async function stackAtlas(
     () => performance.now(),
     definitions,
   );
-  await steps.bakeInSteps(looks);
+  await steps.bakeInSteps(distinct);
   const drawnBy2 = looks.map(
     (look) => look.kind === "body" && look.primary !== undefined && definitions.has(look.primary),
   );
   return {
     pipeline,
-    looks: keys.size,
-    baked: looks.filter((look) => atlas.frame(look, 0, "stand") !== undefined).length,
+    looks: distinct.length,
+    baked: distinct.filter((look) => atlas.frame(look, 0, "stand") !== undefined).length,
     pages: surfaces.pages.size,
     dimensions: [...surfaces.pages.values()],
     textureBytes: [...surfaces.pages.values()].reduce(
@@ -223,26 +241,12 @@ async function stackAtlas(
     ),
     perLookMs,
     perLookMs2: median(perLookMs.filter((_, index) => drawnBy2[index] === true)),
-    perLookMsLegacy: median(perLookMs.filter((_, index) => drawnBy2[index] === false)),
     frames: surfaces.frames(),
     rosterMs,
     rosterMainMs,
     stepMs,
     stepBoundMs: STACK_BAKE_STEP_MS,
   };
-}
-
-/**
- * `looks` as the stacker's slices can draw them (#5067): a primary with a
- * character definition has no outfit of slices, so its seat wears the
- * stacker's default one. Seats, teams, physiques and `armed` stay.
- */
-export function slicesOf(looks: readonly BodyStackLook[]): readonly BodyStackLook[] {
-  return looks.map((look) =>
-    look.primary !== undefined && CHARACTER_DEFINITIONS.has(look.primary)
-      ? { ...look, primary: undefined }
-      : look,
-  );
 }
 
 /** The median of `values`, `null` when there are none. */
@@ -257,11 +261,29 @@ function median(values: readonly number[]): number | null {
     : ((sorted[middle - 1] ?? 0) + (sorted[middle] ?? 0)) / 2;
 }
 
-/** Bake the roster with every pipeline, and publish the numbers. */
+/**
+ * Bake the reference, then the roster, both with Character 2.0, and
+ * publish the numbers (#5182). A throwaway bake first starts the bake
+ * workers, so the reference pays no cold start the roster does not.
+ */
 export async function showCharacterBench(): Promise<void> {
   const looks = rosterLooks();
+  if (new Set(looks.map(stackLookKey)).size !== looks.length) {
+    throw new Error("character-bench: the roster seats a look twice");
+  }
+  const reference = referenceLooks();
+  const warmUp = new StackAtlas(
+    canvases().create,
+    (task) => {
+      task();
+    },
+    () => performance.now(),
+    CHARACTER_DEFINITIONS,
+  );
+  await warmUp.bake(reference);
+  warmUp.destroy();
   const pipelines = [
-    await stackAtlas("stack-atlas", new Map(), slicesOf(looks)),
+    await stackAtlas(REFERENCE_PIPELINE, CHARACTER_DEFINITIONS, reference),
     await stackAtlas("character-2", CHARACTER_DEFINITIONS, looks),
   ];
   const result: CharacterBench = { pipelines };
