@@ -48,8 +48,11 @@ interface Clear {
   readonly outline: readonly Point[];
   readonly box: Box;
   readonly margin: number;
-  /** Whether it changes level, a drop or a stair, so nothing may lay its body over it (#5158). */
-  readonly level: boolean;
+  /**
+   * Whether nothing may lay its body over it: a drop or a stair, which changes level (#5158),
+   * or a gate, breakable or lever, which must stay in sight (#5204).
+   */
+  readonly whole: boolean;
 }
 
 /** The scene and what is worked out from it once, for placing on it. */
@@ -86,11 +89,11 @@ const STANDING_FEET: ReadonlyMap<string, number> = new Map([
   ["snowdrift", snowdriftProp.dimensions.width / 2],
 ]);
 
-const area = (outline: readonly Point[], margin: number, level = false): Clear => ({
+const area = (outline: readonly Point[], margin: number, whole = false): Clear => ({
   outline,
   box: grownBox(boxOfPoints(outline), margin),
   margin,
-  level,
+  whole,
 });
 
 const square = ({ x, y }: Point, r: number): readonly Point[] => [
@@ -130,7 +133,7 @@ export function siteOf(scene: EnvironmentScene, bands: readonly TransitionBand[]
     }),
     ...scene.water.map(({ outline }) => area(outline, 4)),
     ...scene.openings.map(({ outline }) => area(outline, 6, true)),
-    ...scene.fixtures.map((outline) => area(outline, 8)),
+    ...scene.fixtures.map((outline) => area(outline, 8, true)),
     ...scene.walls.map(({ footprint }) => area(footprint, 0)),
     ...scene.floors
       .filter(({ source }) => source === "deck")
@@ -184,8 +187,8 @@ export function allowed(
     }
   }
   const body = (component.dimensions.width / 2) * component.scale.max;
-  for (const { outline, box, margin: kept, level } of site.clear) {
-    const round = level ? kept + body : kept;
+  for (const { outline, box, margin: kept, whole } of site.clear) {
+    const round = whole ? kept + body : kept;
     if (inBox(at, grownBox(box, round)) && distance(at, outline) <= round) {
       return false;
     }

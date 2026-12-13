@@ -285,6 +285,9 @@ function rootStroke(
   }
 }
 
+/** How far across a root draws (#5204): its spine, seven steps of 13, and its stroke's shadow reach 96. */
+export const ROOT_WIDTH = 96 * 2;
+
 /** A surface root: a tapered spine with a branch, dipping under a tongue of dirt once, from a trunk's stub. */
 export function root(
   out: Placed[],
@@ -353,6 +356,9 @@ export function reeds(
     }
   }
 }
+
+/** How far across a moss patch draws (#5204): its mat's 22 radius, wobbled and smoothed, reaches 33. */
+export const MOSS_WIDTH = 33 * 2;
 
 /** A patch of moss: a soft olive mat with a lighter crown towards the light. */
 export function mossPatch(
@@ -474,13 +480,14 @@ const prop = (
   id: string,
   motion: Motion | undefined,
   draw: (out: Placed[], at: Point, random: Random, light: EnvLight) => void,
+  width = 26,
 ): Component<DecorSite> =>
   defineComponent<DecorSite>({
     id,
     category: "nature",
     material: null,
     origin: { x: 0, y: 0 },
-    dimensions: { width: 26, height: 26 },
+    dimensions: { width, height: 26 },
     variants: ["a"],
     rotation: UPRIGHT,
     scale: { min: 0.75, max: 1.5 },
@@ -514,12 +521,22 @@ const CLUMP_MOTION: Readonly<Record<string, Motion>> = {
 export const fernProp = prop("fern", FROND, (out, at, random, light) => {
   fern(out, at, 13, random, light);
 });
-export const rootsProp = prop("roots", undefined, (out, at, random, light) => {
-  root(out, at, 1, random, light);
-});
-export const mossProp = prop("moss-patch", undefined, (out, at, random, light) => {
-  mossPatch(out, at, 1, random, light);
-});
+export const rootsProp = prop(
+  "roots",
+  undefined,
+  (out, at, random, light) => {
+    root(out, at, 1, random, light);
+  },
+  ROOT_WIDTH,
+);
+export const mossProp = prop(
+  "moss-patch",
+  undefined,
+  (out, at, random, light) => {
+    mossPatch(out, at, 1, random, light);
+  },
+  MOSS_WIDTH,
+);
 export const reedsProp = prop("reed", REED, (out, at, random, light) => {
   reeds(out, at, 1, random, light);
 });
@@ -689,6 +706,8 @@ export const boulderProp = floorDetail({
   category: "nature",
   variants: ["stone"],
   height: 20,
+  // Its rock, radius 10, and the shadow it throws reach 16.
+  width: 16 * 2,
   scale: { min: 1, max: 2 },
   draw: (out, _variant, _material, random, light) => {
     boulder(out, ORIGIN, 10, random, light);
@@ -701,6 +720,7 @@ export const groundRoots = floorDetail({
   category: "nature",
   variants: ["root"],
   height: 6,
+  width: ROOT_WIDTH,
   scale: { min: 0.6, max: 1 },
   draw: (out, _variant, _material, random, light) => {
     root(out, ORIGIN, 1, random, light);
@@ -713,6 +733,7 @@ export const groundMoss = floorDetail({
   category: "nature",
   variants: ["moss"],
   height: 2,
+  width: MOSS_WIDTH,
   scale: { min: 0.6, max: 1.2 },
   draw: (out, _variant, _material, random, light) => {
     mossPatch(out, ORIGIN, 1, random, light);
@@ -756,6 +777,8 @@ export const fallenBranch = floorDetail({
   category: "nature",
   variants: ["branch"],
   height: 4,
+  // Its limb, four steps of up to 8, and its stroke's shadow reach 37.
+  width: 37 * 2,
   scale: { min: 0.7, max: 1.1 },
   draw: (out, _variant, _material, random, light) => {
     const a = random() * Math.PI * 2;

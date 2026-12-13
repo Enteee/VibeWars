@@ -124,6 +124,8 @@ export const crackDetail = floorDetail({
   category: "details",
   variants: ["hair", "seared"],
   height: 0,
+  // A seared split, up to 30 long in steps that stretch, reaches 36 from where it starts.
+  width: 36 * 2,
   draw: (out, variant, material, random, light) => {
     const direction = random() * Math.PI * 2;
     if (variant === "hair") {
@@ -162,6 +164,8 @@ export const rubbleDetail = floorDetail({
   category: "details",
   variants: ["own", "ruin"],
   height: 8,
+  // Its stones and their shadows reach 14.
+  width: 14 * 2,
   scale: { min: 0.5, max: 0.9 },
   draw: (out, variant, material, random, light) => {
     rubble(out, ORIGIN, 1, random, variant === "ruin" ? SHARED.rockTop : material.highlight, light);

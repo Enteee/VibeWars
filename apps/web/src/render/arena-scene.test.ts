@@ -64,6 +64,8 @@ const { forceRenderer, rendererOf } = await import("./environment/env2-maps.js")
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
 const { ARENA_MAPS, mapStructure } = await import("../net/maps.js");
+const { TRAINING_MAPS } = await import("../training/maps.js");
+const { TUTORIAL_CANYON } = await import("../tutorial/canyon-map.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
 const { splitZones } = await import("./cover-pieces.js");
@@ -1142,6 +1144,20 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "sunken-bastion",
       "threefold-keep",
       "wardens-gallery",
+    ]);
+  });
+
+  it("draws the five training maps and the tutorial's canyon with env2 (#5204)", () => {
+    const env2 = [...TRAINING_MAPS.keys(), TUTORIAL_CANYON.id].filter(
+      (mapId) => rendererOf(mapId) === "env2",
+    );
+    expect(env2.sort()).toEqual([
+      "training-field",
+      "training-hall",
+      "training-heights",
+      "training-pillars",
+      "training-wilds",
+      "tutorial-canyon",
     ]);
   });
 
