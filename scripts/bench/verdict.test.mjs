@@ -9,6 +9,7 @@ import {
   fitsRetry,
   flatBaseline,
   judgeWithRemeasures,
+  medianOnP95Breach,
   mapFailures,
   settled,
   shardOf,
@@ -515,5 +516,60 @@ describe("judgeWithRemeasures budget", () => {
     );
     expect(judged).toEqual(noisy);
     expect(attempts).toEqual([1]);
+  });
+});
+
+describe("medianOnP95Breach (#5205)", () => {
+  /**
+   * @param {number} first
+   * @param {number[]} later
+   * @param {number | undefined} [limit] the ceiling, 6 unless given
+   * @param {() => boolean} [mayRetry]
+   */
+  const run = (first, later, limit = 6, mayRetry = () => true) => {
+    const rest = [...later];
+    let measured = 0;
+    return medianOnP95Breach({
+      first,
+      ratioOf: (row) => row,
+      remeasure: () => {
+        measured++;
+        return Promise.resolve(rest.shift() ?? NaN);
+      },
+      maxP95Ratio: limit,
+      mayRetry,
+    }).then((out) => ({ ...out, measured }));
+  };
+
+  it("measures a map under the limit once", async () => {
+    expect(await run(5.9, [9, 9])).toEqual({ row: 5.9, ratios: [5.9], measured: 0 });
+  });
+
+  it("measures twice more on a breach and judges the median, logging all three", async () => {
+    expect(await run(6.05, [4.1, 4.4])).toEqual({
+      row: 4.4,
+      ratios: [6.05, 4.1, 4.4],
+      measured: 2,
+    });
+  });
+
+  it("does not pass on one good retry: the median of a repeat breach still breaches", async () => {
+    const out = await run(6.5, [3, 6.8]);
+    expect(out.row).toBe(6.5);
+    expect(out.row).toBeGreaterThan(6);
+  });
+
+  it("judges the first row alone when the time budget is spent, or with no limit", async () => {
+    expect((await run(9, [1, 1], 6, () => false)).measured).toBe(0);
+    expect(
+      (
+        await medianOnP95Breach({
+          first: 9,
+          ratioOf: (r) => r,
+          remeasure: () => Promise.resolve(1),
+          maxP95Ratio: undefined,
+        })
+      ).ratios,
+    ).toEqual([9]);
   });
 });

@@ -194,6 +194,40 @@ export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => tr
 }
 
 /**
+ * The still p95 is two frames of a short window, so a lone breach is not yet a
+ * finding: measure the breaching map twice more and judge the median of the
+ * three (#5205). Never a pass on any single retry, and every value is returned
+ * for the log. A map under the limit, or with no limit, is measured once.
+ *
+ * @template T
+ * @param {object} input
+ * @param {T} input.first the map's first row
+ * @param {(row: T) => number} input.ratioOf the row's still p95 over its base
+ * @param {() => Promise<T>} input.remeasure one more row of the same map
+ * @param {number | undefined} input.maxP95Ratio
+ * @param {() => boolean} [input.mayRetry] false stops the re-measures, as when the job's time budget is spent
+ * @returns {Promise<{ row: T, ratios: number[] }>} the row the verdict judges: the median one
+ */
+export async function medianOnP95Breach({
+  first,
+  ratioOf,
+  remeasure,
+  maxP95Ratio,
+  mayRetry = () => true,
+}) {
+  const ratio = ratioOf(first);
+  if (maxP95Ratio === undefined || ratio <= maxP95Ratio || !mayRetry()) {
+    return { row: first, ratios: [ratio] };
+  }
+  const second = await remeasure();
+  const third = await remeasure();
+  const rows = [first, second, third];
+  const ratios = rows.map(ratioOf);
+  const order = [0, 1, 2].sort((a, b) => (ratios[a] ?? NaN) - (ratios[b] ?? NaN));
+  return { row: rows[order[1] ?? 0] ?? first, ratios };
+}
+
+/**
  * Whether one more re-measure, costing about `retryMs` as the last round of
  * the same work did, ends by `deadlineMs` of the run (#5097).
  *

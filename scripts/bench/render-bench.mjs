@@ -100,6 +100,7 @@ import {
   judgeWithRemeasures,
   mapFailures,
   median,
+  medianOnP95Breach,
   percentile,
   settled,
   shardOf,
@@ -1239,6 +1240,24 @@ try {
               followed[walkAt] = freshWalk;
               // A retry that cost more than the first round is the better guess at the next.
               retryMs = Math.max(retryMs, Date.now() - since);
+            }
+            // A still p95 breach is measured twice more and the median of the three judged (#5205).
+            const stillAt = rows.findIndex((row) => row.map === mapId);
+            const firstRow = rows[stillAt];
+            if (firstRow !== undefined) {
+              const { row, ratios } = await medianOnP95Breach({
+                first: firstRow,
+                ratioOf: (r) => r.p95 / ((r.before + r.after) / 2),
+                remeasure: () => stillRow(mapId),
+                maxP95Ratio: MAX_P95_RATIO,
+                mayRetry: () => mayRetry(`${mapId} p95`, retryMs),
+              });
+              if (ratios.length > 1) {
+                console.log(
+                  `p95 re-measured ${mapId}: ${ratios.map((r) => r.toFixed(2)).join(", ")}× the calibration; judged the median`,
+                );
+                rows[stillAt] = row;
+              }
             }
             const judged = costReport(
               rows
