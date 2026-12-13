@@ -1,65 +1,31 @@
 import type { CreatureLook } from "@vibewars/game-core";
-import type { FigureBody, Height } from "@vibewars/game-protocol";
 
-import type { CapeLook } from "./cape-shape.js";
-import { mixColour } from "./body-reactions.js";
 import { VIEW_SQUASH } from "./camera.js";
-import { AVERAGE_BODY, HEIGHT_SCALE, shapeParts, type BodyRegion } from "./figure-body.js";
-import type { Accent } from "./character/accents.js";
-import {
-  WARRIOR_OUTFIT,
-  type HeadKind,
-  type LegKind,
-  type Outfit,
-  type ShoulderKind,
-  type TorsoKind,
-} from "./creature-outfits.js";
 import { beastSlices } from "./stack-beasts.js";
 import { minionSlices } from "./stack-minions.js";
 import { ghostSpiritSlices, stagSpiritSlices } from "./stack-spirits.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
- * A standing body as a stacked figure (ADR-0057, #4031): slices of a
- * caped figure in its profession's outfit (#4175), from the boots up,
- * each lifted `STACK_STEP` over the one below. The geometry is the
- * `gothic` preset's body slicer of the #3977 spike, in body radii, `x`
- * forward and `y` to the right, and the outfit study's for the outfits.
- * This file is the only source: the atlas bake draws these slices, and
- * nothing else keeps a copy of them.
+ * The stacked figure (ADR-0057, #4031): slices of a figure, from the
+ * ground up, each lifted `STACK_STEP` over the one below, in body radii,
+ * `x` forward and `y` to the right. Since every body (#5183) and every
+ * humanoid creature (#5194) is drawn by its character definition, only
+ * the beasts, the minions and the spirits are sliced; the poses, the
+ * headings and the measures a body's frame is placed by stay here.
  */
 
-/** What colour a slice is painted in: resolved per look by `stackTones`. */
-export type StackTone =
-  | "boot"
-  | "trouser"
-  | "skin"
-  | "belt"
-  | "team"
-  | "cape"
-  | "trim"
-  | "metal"
-  | "visor"
-  | "crest"
-  | "cloth"
-  | "leather"
-  | "rope"
-  | "hair"
-  | "gold"
-  | "bone"
-  | "accent";
-
 /**
- * One slice: its polygons, its tone (a body's named tone, or a creature's
- * fixed colour), how lit it is (1 full colour, less darker toward the
+ * One slice: its polygons, its tone (a creature's fixed
+ * colour), how lit it is (1 full colour, less darker toward the
  * ground), its lift, how many `STACK_STEP`s a breath or a stride's bob
  * lifts it on top (#4060), and how opaque it is. The lift counts from 0
  * on the ground: a torso shares its shoulders' lift, and a prop held in
  * the hand restarts lower than the head listed before it (#4171).
  */
-export interface StackSlice<Tone = StackTone> {
+export interface StackSlice {
   readonly parts: readonly (readonly Point[])[];
-  readonly tone: Tone;
+  readonly tone: number;
   readonly light: number;
   readonly lift: number;
   readonly rise: number;
@@ -114,21 +80,6 @@ export const STACK_SHADOW_ALPHA = 0.5;
 export const STACK_OUTLINE = 0x08080a;
 export const STACK_OUTLINE_WIDTH = 1;
 
-/** The preset's fixed tones; the team's and the cape's come from the look. */
-const BOOT = 0x1c1a1a;
-const TROUSER = 0x2a2a30;
-const SKIN = 0xb89a84;
-const BELT = 0x3a2a20;
-const STEEL = 0x9aa0a8;
-const VISOR = 0x101014;
-
-/** The outfits' fixed tones (#4175): a quiver's leather, a rope belt, hair, a circlet, bone spikes. */
-const LEATHER = 0x5a4030;
-const ROPE = 0xb8a070;
-const HAIR = 0x2a2018;
-const GOLD = 0xc9a24a;
-const BONE = 0xd8d0b8;
-
 /** An ellipse of `n` sides round `cx`, `cy`, turned `turn` radians. */
 export function ellipse(
   cx: number,
@@ -149,21 +100,6 @@ export function ellipse(
 }
 
 /**
- * How a pose moves the figure: how far it swings the legs and arms, leans
- * into a cast, lifts the torso and head (a breath) or the head alone
- * (a stride's bob), in `STACK_STEP`s. The cape is not in it: it is a
- * layer of its own, swung by its spring (#4312).
- */
-interface PoseMotion {
-  readonly stride: number;
-  readonly lean: number;
-  readonly rise: number;
-  readonly bob: number;
-}
-
-const STILL: PoseMotion = { stride: 0, lean: 0, rise: 0, bob: 0 };
-
-/**
  * The shapes the cape layer is baked in (#4312): hanging at rest, lifted
  * and trailing out behind at a walk and a run, and swung to the body's
  * left or right in a turn. The arena picks one by its spring and turns
@@ -173,327 +109,17 @@ export const CAPE_STATES = ["hang", "lift", "trail", "swing-left", "swing-right"
 
 export type CapeState = (typeof CAPE_STATES)[number];
 
-/** How far a cape state sways the hem out behind and to the body's right. */
-interface CapeSway {
-  readonly out: number;
-  readonly side: number;
-}
-
-const CAPE_SWAY: Record<CapeState, CapeSway> = {
-  hang: { out: 0, side: 0 },
-  lift: { out: 1.2, side: 0 },
-  trail: { out: 2.4, side: 0 },
-  "swing-left": { out: 1.2, side: -1.5 },
-  "swing-right": { out: 1.2, side: 1.5 },
-};
-
-function poseMotion(pose: StackPose): PoseMotion {
-  switch (pose) {
-    case "stand":
-      return STILL;
-    case "breath-a":
-      return { ...STILL, rise: 0.5 };
-    case "breath-b":
-      return { ...STILL, rise: 1 };
-    case "contact-a":
-      return { ...STILL, stride: 1 };
-    case "pass-a":
-      return { ...STILL, bob: 1 };
-    case "contact-b":
-      return { ...STILL, stride: -1 };
-    case "pass-b":
-      return { ...STILL, bob: 1 };
-    case "cast":
-      return { ...STILL, lean: 1 };
-  }
-}
-
-/** Adds a slice at the lift the figure has reached. */
-export type Push = (parts: Point[][], tone: StackTone, light: number, same?: boolean) => void;
-
-/** A figure being built: where its slices go, and how its pose moves it. */
-export interface Figure {
-  readonly push: Push;
-  /** Adds a cape slice, or only its lift when the figure wears none (#4171). */
-  readonly cape: (parts: Point[][], light: number) => void;
-  readonly motion: PoseMotion;
-  /** How the cape's hem sways (#4312). */
-  readonly sway: CapeSway;
-  /** Shape the slices pushed from now on as `region` of the body (#4176). */
-  readonly region: (region: BodyRegion) => void;
-  /** Whether the arms are in the stack: a match bakes them apart (#4349). */
-  readonly arms: boolean;
-}
-
-/** The cape's back at `hem` (1 at the hem, 0 at the shoulders), swayed. */
-function capeBack(sway: CapeSway, x: number, rx: number, ry: number, hem: number): Point[] {
-  return ellipse(x - 0.12 * sway.out * hem, 0.15 * sway.side * hem, rx, ry, 14);
-}
-
-/** The boots, striding. */
-function bootSlices({ push, motion }: Figure): void {
-  const f = 0.3 * motion.stride;
-  for (let i = 0; i < 2; i += 1) {
-    push(
-      [ellipse(f + 0.05, -0.26, 0.26, 0.16, 10), ellipse(-f + 0.05, 0.26, 0.26, 0.16, 10)],
-      "boot",
-      0.5 + 0.2 * i,
-    );
-  }
-}
-
-/** The legs over the boots. */
-function legSlices({ push, motion }: Figure, kind: LegKind): void {
-  const f = 0.3 * motion.stride;
-  for (let i = 0; i < 4; i += 1) {
-    switch (kind) {
-      case "trousers":
-        push(
-          [ellipse(f * 0.7, -0.24, 0.18, 0.17, 10), ellipse(-f * 0.7, 0.24, 0.18, 0.17, 10)],
-          "trouser",
-          0.55 + 0.08 * i,
-        );
-        break;
-      case "robe":
-        // A long skirt hides the legs: only a dark inner hem shows.
-        push([ellipse(0, 0, 0.4, 0.4, 12)], "boot", 0.55 + 0.08 * i);
-        break;
-    }
-  }
-}
-
-/**
- * The skirt's radii, hem first: a robe's long and wide, the study's
- * narrowed so that its trimmed hem fits the frame.
- */
-function skirtRadii(outfit: Outfit): readonly number[] {
-  return outfit.legs === "robe" ? [0.84, 0.8, 0.76, 0.7] : [0.62, 0.6, 0.58, 0.56];
-}
-
-/**
- * The skirt, its cape behind it, then the belt: a robe's hem in its
- * cloth, a trim accent a ring under the hem, a belt accent over the belt.
- */
-function skirtSlices(
-  { push, cape, motion, sway }: Figure,
-  outfit: Outfit,
-  accent: Accent | undefined,
-): void {
-  const { lean } = motion;
-  const robe = outfit.legs === "robe";
-  skirtRadii(outfit).forEach((r, i) => {
-    const x = 0.03 * lean * i;
-    if (i === 0 && accent?.kind === "trim") {
-      const k = robe ? 1.15 : 1.1;
-      push([ellipse(x, 0, r * 0.72 * k, r * k)], "accent", 0.5, true);
-    }
-    if (i === 0 && robe) {
-      push([ellipse(x, 0, r * 0.72 * 1.08, r * 1.08)], "cloth", 0.55, true);
-    }
-    const capeLength = robe ? 0.66 + 0.04 * (1 - i / 4) : 0.66;
-    cape([capeBack(sway, -0.3 - 0.06 * lean, 0.32, capeLength, 1 - i / 11)], 0.5 + 0.06 * i);
-    push([ellipse(x, 0, r * 0.72, r)], "team", 0.6 + 0.07 * i, true);
-  });
-  push([ellipse(0.12 * lean, 0, 0.4, 0.56)], outfit.torso === "plate" ? "belt" : "rope", 0.9);
-  if (accent?.kind === "belt") {
-    push([ellipse(0.12 * lean, 0, 0.44, 0.6)], "accent", 0.92, true);
-  }
-}
-
-/** A torso's radii, waist up, and what its sleeves and hands are in. */
-function torsoShape(kind: TorsoKind): {
-  readonly radii: readonly number[];
-  readonly sleeve: StackTone;
-  readonly hand: StackTone;
-} {
-  switch (kind) {
-    case "plate":
-      return { radii: [0.56, 0.6, 0.64, 0.68, 0.7], sleeve: "team", hand: "metal" };
-    case "robe":
-      return { radii: [0.52, 0.54, 0.56, 0.58, 0.6], sleeve: "cloth", hand: "skin" };
-  }
-}
-
-/**
- * The torso, the cape behind it and the arms beside it: a sash accent
- * runs over it from the right shoulder to the left hip.
- */
-function torsoSlices(figure: Figure, outfit: Outfit, accent: Accent | undefined): void {
-  const { push, motion } = figure;
-  const { stride, lean } = motion;
-  const { radii, sleeve, hand } = torsoShape(outfit.torso);
-  const arms = (i: number): Point[][] => {
-    const swing = -0.22 * stride * (1 - i / 7);
-    const reach = 0.25 * lean * (i / 7);
-    return [
-      ellipse(swing + reach, -0.66, 0.15, 0.14, 10),
-      ellipse(-swing + reach, 0.66, 0.15, 0.14, 10),
-    ];
-  };
-  for (let i = 0; i < 7; i += 1) {
-    figure.cape([capeBack(figure.sway, -0.3, 0.3, 0.6 + 0.02 * i, (7 - i) / 11)], 0.6 + 0.05 * i);
-    if (i >= 2) {
-      const r = radii[Math.min(i - 2, 4)] ?? 0;
-      const x = 0.06 + 0.2 * lean * (i / 7);
-      push([ellipse(x, 0, r * 0.66, r)], "team", 0.74 + 0.04 * i, true);
-      if (accent?.kind === "sash" && i >= 3) {
-        push([ellipse(x, 0, 0.2, r * 1.12, 14, 0.5)], "accent", 0.82 + 0.04 * i, true);
-      }
-    }
-    if (figure.arms) {
-      figure.region("arms");
-      push(arms(i), i < 2 ? hand : sleeve, i < 2 ? 0.9 : 0.7 + 0.04 * i, true);
-      figure.region("torso");
-    }
-  }
-}
-
-/** Over the shoulders, and the neck. */
-function shoulderSlices(figure: Figure, kind: ShoulderKind): void {
-  const { push, motion } = figure;
-  const { lean } = motion;
-  const neck = (tone: StackTone): void => {
-    push([ellipse(0.06 + 0.3 * lean, 0, 0.16, 0.16, 10)], tone, 0.8);
-  };
-  switch (kind) {
-    case "pauldrons":
-      for (let i = 0; i < 2; i += 1) {
-        push(
-          [ellipse(0.25 * lean, -0.6, 0.3, 0.26, 12), ellipse(0.25 * lean, 0.6, 0.3, 0.26, 12)],
-          "metal",
-          0.85 + 0.15 * i,
-        );
-      }
-      neck("skin");
-      return;
-    case "none":
-      neck("skin");
-      return;
-  }
-}
-
-/** The head over the neck. */
-function headSlices({ push, motion }: Figure, kind: HeadKind): void {
-  const cx = 0.1 + 0.35 * motion.lean;
-  /** A round head of `radii`, bottom up, `extra` adding to each slice. */
-  const dome = (
-    radii: readonly number[],
-    tone: StackTone,
-    extra?: (r: number, i: number) => void,
-  ): void => {
-    radii.forEach((r, i) => {
-      push([ellipse(cx, 0, r * 1.05, r)], tone, 0.7 + 0.07 * i);
-      extra?.(r, i);
-    });
-  };
-  switch (kind) {
-    case "helm":
-      // The visor at the helm's widest, the crest on top.
-      dome([0.3, 0.36, 0.38, 0.38, 0.34, 0.26], "metal", (r, i) => {
-        if (i === 2 || i === 3) {
-          push(
-            [
-              [
-                { x: cx + r * 0.55, y: -r * 0.7 },
-                { x: cx + r * 1.1, y: -r * 0.35 },
-                { x: cx + r * 1.1, y: r * 0.35 },
-                { x: cx + r * 0.55, y: r * 0.7 },
-              ],
-            ],
-            "visor",
-            1,
-            true,
-          );
-        }
-        if (i === 5) {
-          push([ellipse(cx - 0.05, 0, 0.32, 0.08, 8)], "crest", 1.05);
-        }
-      });
-      return;
-    case "hood":
-      // The face shows at the hood's opening.
-      dome([0.3, 0.36, 0.4, 0.4, 0.36, 0.28], "cloth", (r, i) => {
-        if (i === 2 || i === 3) {
-          push([ellipse(cx + r * 0.62, 0, 0.16, 0.2, 10)], "skin", 0.95, true);
-        }
-      });
-      return;
-  }
-}
-
-/**
- * The slices of a figure wearing `outfit` and `accent` in `pose`, boots
- * first (#4175), shaped to `body`'s build (#4176); its height is the
- * placing's (`stackLayers`). Without its cape (`caped` false) every other
- * slice keeps its lift, and without its `arms` the body's arms are left to
- * the arm layer (#4349). Its cape hangs, or sways as `sway` (#4312).
- */
-export function stackSlices(
-  pose: StackPose,
-  outfit: Outfit,
-  accent: Accent | undefined,
-  body: FigureBody,
-  caped = true,
-  arms = true,
-  sway: CapeState = "hang",
-): readonly StackSlice[] {
-  const motion = poseMotion(pose);
-  const slices: StackSlice[] = [];
-  let rise = 0;
-  let lift = -1;
-  let region: BodyRegion = "legs";
-  const push: Push = (parts, tone, light, same = false) => {
-    if (!same) {
-      lift += 1;
-    }
-    const shaped = shapeParts(parts, region, body.build);
-    slices.push({ parts: shaped, tone, light, lift, rise, alpha: 1 });
-  };
-  const figure: Figure = {
-    motion,
-    sway: CAPE_SWAY[sway],
-    arms,
-    push,
-    region: (next) => {
-      region = next;
-    },
-    cape: (parts, light) => {
-      if (caped) {
-        push(parts, "cape", light);
-      } else {
-        lift += 1;
-      }
-    },
-  };
-  bootSlices(figure);
-  legSlices(figure, outfit.legs);
-  region = "waist";
-  skirtSlices(figure, outfit, accent);
-  // A breath lifts the torso, and everything over it.
-  rise = motion.rise;
-  region = "torso";
-  torsoSlices(figure, outfit, accent);
-  region = "shoulders";
-  shoulderSlices(figure, outfit.shoulders);
-  // A stride bobs the head at its passing frames.
-  rise = motion.rise + motion.bob;
-  region = "head";
-  headSlices(figure, outfit.head);
-  return slices;
-}
-
 /** How many lifts a figure has: its highest slice's, and every one under it. */
 export function stackLifts(slices: readonly { readonly lift: number }[]): number {
   return slices.reduce((top, slice) => Math.max(top, slice.lift), -1) + 1;
 }
 
 /**
- * The lifts plate stands in, which every pose shares: the badge and the
- * frame are sized to it.
+ * The lifts a body stands in, which every pose shares: the badge and the
+ * frame are sized to it. The stacked plate figure stood in these before
+ * #5183 and #5194 drew every body and humanoid by its character definition.
  */
-export const STACK_SLICES = stackLifts(
-  stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-);
+export const STACK_SLICES = 28;
 
 /** How far a figure's top rises over its feet, in body radii. */
 export const STACK_HEIGHT = STACK_SLICES * STACK_STEP;
@@ -568,41 +194,6 @@ export function bucketFacing(bucket: number): number {
   return (bucket * Math.PI * 2) / STACK_HEADINGS;
 }
 
-/**
- * Every tone of one look: its body colour, and its cape's cloth and trim,
- * or the body colour darkened when it wears none (ADR-0057); its outfit's
- * cloth and its accent's tone, or the body colour when it has none. The
- * steel takes a quarter of the body colour, as the preset's takes of its
- * accent.
- */
-export function stackTones(
-  body: number,
-  cape: CapeLook | undefined,
-  outfit: Outfit,
-  accent: Accent | undefined,
-): Record<StackTone, number> {
-  const cloth = cape === undefined ? mixColour(body, 0x000000, 0.4) : cape.main;
-  return {
-    boot: BOOT,
-    trouser: TROUSER,
-    skin: SKIN,
-    belt: BELT,
-    team: body,
-    cape: cloth,
-    trim: cape === undefined ? cloth : cape.trim,
-    metal: mixColour(STEEL, body, 0.25),
-    visor: VISOR,
-    crest: cape === undefined ? body : cape.trim,
-    cloth: outfit.cloth,
-    leather: LEATHER,
-    rope: ROPE,
-    hair: HAIR,
-    gold: GOLD,
-    bone: BONE,
-    accent: accent?.tone ?? body,
-  };
-}
-
 /** `colour` lit to `light`: darker below 1 by `STACK_CONTRAST`, brighter above. */
 export function stackShade(colour: number, light: number): number {
   const k = 1 - STACK_CONTRAST * (1 - Math.min(light, 1)) + Math.max(0, light - 1);
@@ -626,8 +217,8 @@ export interface StackLayer {
  * restarting at the hand is painted under the head listed before it
  * (#4171).
  */
-function placeSlices<Tone>(
-  slices: readonly StackSlice<Tone>[],
+function placeSlices(
+  slices: readonly StackSlice[],
   colours: readonly number[],
   facing: number,
   r: number,
@@ -661,33 +252,9 @@ function placeSlices<Tone>(
  */
 export const EMBLEM_AWAY = 0.1;
 
-/**
- * A body's `slices`, shaded in `tones`, the hem of its cape in the trim,
- * placed (`placeSlices`) as high as its `height` stacks them (#4176).
- */
-export function stackLayers(
-  slices: readonly StackSlice[],
-  facing: number,
-  r: number,
-  tones: Record<StackTone, number>,
-  height: Height,
-): StackLayer[] {
-  let cape = 0;
-  const colours = slices.map((slice) => {
-    let tone = slice.tone;
-    if (tone === "cape") {
-      // The hem is in the trim, as a flat cape's trim runs along it.
-      tone = cape === 0 ? "trim" : "cape";
-      cape += 1;
-    }
-    return stackShade(tones[tone], slice.light);
-  });
-  return placeSlices(slices, colours, facing, r, STACK_STEP * HEIGHT_SCALE[height]);
-}
-
 /** A creature's `slices`, shaded in their own colours, placed (`placeSlices`). */
 export function creatureLayers(
-  slices: readonly StackSlice<number>[],
+  slices: readonly StackSlice[],
   facing: number,
   r: number,
 ): StackLayer[] {
@@ -1028,70 +595,6 @@ export function creatureFacing(stack: CreatureStack, bucket: number): number {
   return (bucket * Math.PI * 2) / stack.headings;
 }
 
-/** A ghostly hero's tones: a body's, desaturated blue-grey, its axe's haft and head. */
-const GHOST_BODY = 0x8fa3b8;
-const GHOST_TONES: Record<StackTone, number> = {
-  ...stackTones(GHOST_BODY, undefined, WARRIOR_OUTFIT, undefined),
-  trouser: 0x6a7a8e,
-  metal: 0xaebdcf,
-  crest: 0xdfe9f5,
-};
-const GHOST_HAFT = 0x6a4a2c;
-const GHOST_BLADE = 0xdfe9f5;
-const GHOST_ALPHA = 0.75;
-/** The lift the axe's haft starts on: the hand's, not over the helmet. */
-const GHOST_HAND_LIFT = 8;
-
-/**
- * A spectral warrior: a body without its cape in the ghost's tones, every
- * slice at `GHOST_ALPHA`, and an axe in the right hand, its haft rising
- * from the hand to a wedge head.
- */
-function ghostSlices(pose: CreaturePose): readonly StackSlice<number>[] {
-  const stride = pose === "stride-a" ? 1 : pose === "stride-b" ? -1 : 0;
-  const body = stackSlices(
-    pose === "stride-a" ? "contact-a" : pose === "stride-b" ? "contact-b" : "stand",
-    WARRIOR_OUTFIT,
-    undefined,
-    AVERAGE_BODY,
-    false,
-  );
-  const slices: StackSlice<number>[] = body.map((slice) => ({
-    ...slice,
-    tone: GHOST_TONES[slice.tone],
-    alpha: GHOST_ALPHA,
-  }));
-  const x = 0.2 - 0.1 * stride;
-  const y = 0.7;
-  for (let i = 0; i < 8; i += 1) {
-    slices.push({
-      parts: [ellipse(x, y, 0.1, 0.1, 6)],
-      tone: GHOST_HAFT,
-      light: 0.8 + 0.2 * (i / 8),
-      lift: GHOST_HAND_LIFT + i,
-      rise: 0,
-      alpha: GHOST_ALPHA,
-    });
-  }
-  for (let i = 0; i < 3; i += 1) {
-    slices.push({
-      parts: [
-        [
-          { x, y },
-          { x: x + 0.35, y: 0.95 - 0.05 * i },
-          { x: x + 0.35, y: 0.45 + 0.05 * i },
-        ],
-      ],
-      tone: GHOST_BLADE,
-      light: 0.9 + 0.05 * i,
-      lift: GHOST_HAND_LIFT + 8 + i,
-      rise: 0,
-      alpha: GHOST_ALPHA,
-    });
-  }
-  return slices;
-}
-
 /**
  * The slices of creature `look` in `pose` (#4171), ground first, in their
  * own colours: no team is baked in, the plate under the figure carries it.
@@ -1100,17 +603,14 @@ function ghostSlices(pose: CreaturePose): readonly StackSlice<number>[] {
 export function creatureSlices(
   look: CreatureLook,
   pose: CreaturePose,
-): readonly StackSlice<number>[] | undefined {
+): readonly StackSlice[] | undefined {
   switch (look) {
     case "nature-spirit":
       return stagSpiritSlices();
     case "binding-spirit":
       return ghostSpiritSlices();
-    case "ghostly-hero":
-      return ghostSlices(pose);
     case "beast":
     case "rat":
-    case "priest":
       return beastSlices(look, pose);
     case "bone-minion":
     case "bone-horror":

@@ -4,8 +4,9 @@
  * (#5066) and carried by the Necromancer too, and the Assassin's pair
  * of daggers, the one drawing in both hands (#5171), the Warrior's
  * heater shield, carried by the Paragon too (#5178), the Paragon's
- * upright spear, carried by the Guard too (#5191), and the Guard's
- * kite shield (#5191). Each takes the wearer's
+ * upright spear, carried by the Guard too (#5191), the Guard's
+ * kite shield (#5191), the Priest's staff (#5193), and the Ghostly Hero's
+ * axe (#5194). Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
  * wearer tints it through its tones, never by copying it.
@@ -411,6 +412,169 @@ export function swordComponent(
   };
 }
 
+/** An upright staff (#5193): its hand's distance from the axis, and its orb's height. */
+export interface StaffCut {
+  /** How far out from the axis the right hand hangs: the staff at `-handX`. */
+  readonly handX: number;
+  /** The orb's centre, stand pose: over the head. */
+  readonly orb: number;
+}
+
+/**
+ * The staff, upright in the right hand (screen left in the front view):
+ * a long plain shaft of wood from just off the ground, through the
+ * fist, to a gold cup holding a gold orb, a glint of the wearer's
+ * `magic` on it. Authored about the hand at (`cx`, 0.92), the weapon grip.
+ */
+function staff({ shape }: MaterialTable, cx: number, { orb }: StaffCut): GeometryShape[] {
+  const butt = 0.06;
+  const cup = orb - 0.1;
+  const r = 0.11;
+  const wood = { material: "wood", tone: "wood" } as const;
+  const gold = { material: "gold", tone: "accent" } as const;
+  const shaft = path()
+    .move(cx - 0.032, butt)
+    .line(cx + 0.032, butt)
+    .line(cx + 0.026, cup)
+    .line(cx - 0.026, cup)
+    .close()
+    .done();
+  return [
+    shape("shaft", shaft, wood, 0, "cylinder"),
+    shape(
+      "shaft-ridge",
+      sliver(cx - 0.01, butt + 0.1, cx - 0.008, cup - 0.06, 0.012, 0),
+      ridge(0.2),
+      1,
+      "flat",
+    ),
+    shape("butt", cuff(cx, butt + 0.05, butt - 0.01, 0.036), wood, 2, "cylinder"),
+    shape("cup", cuff(cx, cup + 0.04, cup - 0.06, 0.06), gold, 3, "cylinder"),
+    shape("orb", discPath(cx, orb, r), gold, 4, "dome"),
+    shape(
+      "orb-shade",
+      sliver(cx + 0.04, orb + 0.06, cx + 0.05, orb - 0.07, 0.03, 0.02),
+      fold(0.25),
+      5,
+      "flat",
+    ),
+    shape("glint", discPath(cx - 0.035, orb + 0.035, 0.04), magic(0.9), 6, "dome"),
+  ];
+}
+
+/**
+ * The upright staff in the main hand, first the Priest's (#5193): from
+ * the side it is in the near hand, forward of the hip and lower.
+ */
+export function staffComponent(
+  table: MaterialTable,
+  { turning }: Rig,
+  cut: StaffCut,
+): CharacterComponent {
+  return {
+    id: "staff",
+    slot: "main-weapon",
+    weapon: "staff",
+    geometry: turning(staff(table, -cut.handX, cut), moved(staff(table, 0.16, cut), 0, -NEAR_ARM)),
+    material: table.material({ material: "wood", tone: "wood" }),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  };
+}
+
+/** An upright axe (#5194): its hand's distance from the axis, and the top of its haft. */
+export interface AxeCut {
+  /** How far out from the axis the right hand hangs: the axe at `-handX`. */
+  readonly handX: number;
+  /** The haft's top, stand pose: the head hangs just under it. */
+  readonly top: number;
+}
+
+/**
+ * The axe, upright in the right hand (screen left in the front view): a
+ * wooden haft through the fist, a cap of metal at its top, and a wedge
+ * head under it, its curved bit flaring out to the `out` side (`-1`
+ * screen left, `1` right) and a short poll behind it. Authored about
+ * the hand at (`cx`, 0.92), the weapon grip.
+ */
+function axe({ shape }: MaterialTable, cx: number, out: number, { top }: AxeCut): GeometryShape[] {
+  const hand = 0.92;
+  const wood = { material: "wood", tone: "wood" } as const;
+  const metal = { material: "metal", tone: "bone" } as const;
+  const x = (dx: number): number => cx + out * dx;
+  const haft = path()
+    .move(cx - 0.036, hand - 0.16)
+    .line(cx + 0.036, hand - 0.16)
+    .line(cx + 0.03, top)
+    .line(cx - 0.03, top)
+    .close()
+    .done();
+  // The head: a narrow eye round the haft, flaring to a curved bit.
+  const neck = top - 0.12;
+  const heel = top - 0.42;
+  const head = path()
+    .move(x(0.03), neck)
+    .line(x(0.18), neck + 0.06)
+    .cubic(x(0.27), neck + 0.12, x(0.33), neck + 0.06, x(0.35), neck - 0.02)
+    .cubic(x(0.37), neck - 0.14, x(0.36), heel - 0.08, x(0.33), heel - 0.18)
+    .cubic(x(0.3), heel - 0.12, x(0.25), heel - 0.08, x(0.18), heel)
+    .line(x(0.03), heel + 0.04)
+    .close()
+    .done();
+  const poll = path()
+    .move(x(-0.03), neck - 0.02)
+    .line(x(-0.12), neck - 0.06)
+    .line(x(-0.12), heel + 0.14)
+    .line(x(-0.03), heel + 0.1)
+    .close()
+    .done();
+  return [
+    shape("haft", haft, wood, 0, "cylinder"),
+    shape(
+      "haft-ridge",
+      sliver(cx - 0.01, hand - 0.06, cx - 0.008, top - 0.08, 0.012, 0),
+      ridge(0.2),
+      1,
+      "flat",
+    ),
+    shape("poll", poll, metal, 2, "flat"),
+    shape("head", head, metal, 3, "flat"),
+    shape(
+      "bit",
+      sliver(x(0.33), neck - 0.04, x(0.31), heel - 0.1, 0.02, 0.01),
+      ridge(0.35),
+      4,
+      "flat",
+    ),
+    shape("cap", cuff(cx, top + 0.03, top - 0.03, 0.042), metal, 5, "cylinder"),
+  ];
+}
+
+/**
+ * The upright axe in the main hand, first the Ghostly Hero's (#5194):
+ * facing the camera its bit flares away from the body; from the side it
+ * is in the near hand, forward of the hip and lower, its bit forward.
+ */
+export function axeComponent(
+  table: MaterialTable,
+  { turning }: Rig,
+  cut: AxeCut,
+): CharacterComponent {
+  return {
+    id: "axe",
+    slot: "main-weapon",
+    weapon: "axe",
+    geometry: turning(
+      axe(table, -cut.handX, -1, cut),
+      moved(axe(table, 0.16, 1, cut), 0, -NEAR_ARM),
+    ),
+    material: table.material({ material: "wood", tone: "wood" }),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  };
+}
 /**
  * A shield's plate (#5178), a heater's or a kite's (#5191): `x0`..`x1`
  * across the off forearm, its top at `top`, its point at `point`, in

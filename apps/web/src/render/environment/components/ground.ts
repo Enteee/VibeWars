@@ -842,19 +842,24 @@ export function plateFloor(
   );
 }
 
+/** The patches, marks, tufts and pebbles a step of `dirtFloor` lays. */
+const DIRT_PER_STEP = 250;
+
 /**
  * Packed dirt inside `outline` (research.md element 2): clay with
  * low-contrast patches and trodden dark marks, pebbles, and a grass patch
  * thinning out with tufts. Its edge is the outline: where it meets the
  * floor round it, that floor's transition band (#4928) breaks it.
+ * `DIRT_PER_STEP` pieces a step: a long track is thousands of them, so a
+ * map's load spreads them over frames (#5204).
  */
-export function dirtFloor(
+export function* dirtFloor(
   out: Placed[],
   outline: readonly Point[],
   material: Material,
   random: Random,
   light: EnvLight,
-): void {
+): Generator<void, void> {
   const edge = polygonPath(outline);
   const box = boxOfPoints(outline);
   const [w, h] = [box.right - box.left, box.bottom - box.top];
@@ -864,9 +869,14 @@ export function dirtFloor(
   // Its patches fade out toward the edge, each over its own depth, so the
   // plain rim runs on into the transition band round it with no line where
   // the texture stops.
+  let laid = 0;
   const fade = (at: Point, rx: number): number =>
     Math.max(0, Math.min(1, (distanceToOutline(at, outline) - rx) / between(random, 24, 60))) ** 2;
   for (let i = 0; i < (w * h) / 900; i += 1) {
+    laid += 1;
+    if (laid % DIRT_PER_STEP === 0) {
+      yield;
+    }
     const at = { x: box.left + random() * w, y: box.top + random() * h };
     const rx = between(random, 14, 36);
     put(
@@ -879,6 +889,10 @@ export function dirtFloor(
     );
   }
   for (let i = 0; i < (w * h) / 4000; i += 1) {
+    laid += 1;
+    if (laid % DIRT_PER_STEP === 0) {
+      yield;
+    }
     const at = { x: box.left + random() * w, y: box.top + random() * h };
     const rx = between(random, 6, 14);
     put(
@@ -895,6 +909,10 @@ export function dirtFloor(
   put(inner, fill(blobPath(grass, w * 0.26, h * 0.3, random, 11, 0.3), SHARED.plant, 0.3));
   put(add, clip(edge, inner));
   for (let i = 0; i < (w * h) / 1600; i += 1) {
+    laid += 1;
+    if (laid % DIRT_PER_STEP === 0) {
+      yield;
+    }
     const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
     const near = Math.hypot((at.x - grass.x) / w, (at.y - grass.y) / h);
     if (random() > 0.9 - near * 1.4) {
@@ -903,6 +921,10 @@ export function dirtFloor(
     tuft(add, at, between(random, 3.5, 6.5), random, light);
   }
   for (let i = 0; i < (w * h) / 2200; i += 1) {
+    laid += 1;
+    if (laid % DIRT_PER_STEP === 0) {
+      yield;
+    }
     const at = { x: box.left + 4 + random() * (w - 8), y: box.top + 4 + random() * (h - 8) };
     pebble(
       add,

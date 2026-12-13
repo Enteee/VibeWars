@@ -973,6 +973,7 @@ export const ELEMENTALIST: CharacterDefinition = defineCharacter({
   // The Dervish's frame (68×88, feet at 34/68): the lifted wand and
   // focus, the flared panels and the floating eye stay inside it.
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,

@@ -1861,6 +1861,11 @@ export class ArenaScene extends Phaser.Scene {
     return this.warmedUpDone;
   }
 
+  /** Resolves once every roster look is drawn; rejects when a bake worker fails one (#5071). */
+  public rosterBaked(): Promise<void> {
+    return this.rosterDone;
+  }
+
   /**
    * Bakes the ground of the map `request` names (#4309) in the worker, and
    * keeps its textures for the floor: awaited before the map's first
@@ -6321,7 +6326,13 @@ export class ArenaScene extends Phaser.Scene {
       if (isDoor(wall) && wall.look !== "secret") {
         const look = gatePalette(wall.look, palette);
         // A shut gate over a tunnel fades whole with its cover: it is small (#3418).
-        const shut = over === undefined ? g : this.wallOverTunnel(over, wall.layer);
+        // Over Map 2.0's baked walls, on its own depth (#5204).
+        const shut =
+          over !== undefined
+            ? this.wallOverTunnel(over, wall.layer)
+            : env2?.drawsWall(wall.layer, ground) === true
+              ? this.structureAt({ kind: "door", layer: wall.layer })
+              : g;
         shut.save();
         shut.translateCanvas(0, -base);
         GATE_ART.shut[wall.look](this.gatePainter(shut), wall, {

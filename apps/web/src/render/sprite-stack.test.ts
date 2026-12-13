@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { CREATURE_LOOKS, type CreatureLook } from "@vibewars/game-core";
-import type { FigureBody } from "@vibewars/game-protocol";
+import { CREATURE_LOOKS } from "@vibewars/game-core";
 
-import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { CREATURE_DEFINITIONS } from "./character/registry.js";
 
@@ -22,8 +20,6 @@ import {
   STACK_TURN_SECONDS,
   bakedFrame,
   creatureBucket,
-  creatureFacing,
-  creatureLayers,
   creaturePose,
   creatureSlices,
   creatureStack,
@@ -31,114 +27,21 @@ import {
   headingBucket,
   knockdownBlend,
   lyingShadow,
-  stackLayers,
   stackLifts,
   limpDip,
   stackPose,
   type StackPoseState,
-  stackSlices,
-  stackShade,
-  stackTones,
   shortTurn,
   stepTurn,
   type StackSlice,
 } from "./sprite-stack.js";
 import { VIEW_SQUASH } from "./camera.js";
-import { WARRIOR_OUTFIT } from "./creature-outfits.js";
-
-const stackShadeOfVisor = stackShade(0x101014, 1);
-
-const centreX = (pose: (typeof STACK_POSES)[number], tone: string, part = 0): number => {
-  const slice = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY).find(
-    (s) => s.tone === tone,
-  );
-  const points = slice?.parts[part] ?? [];
-  return points.reduce((sum, p) => sum + p.x, 0) / points.length;
-};
 
 describe("sprite-stack (ADR-0057, #4031)", () => {
-  it("has the gothic preset's 28 slices in every pose, a slice a twelfth of a radius", () => {
+  it("stands a body in 28 lifts, a lift a twelfth of a radius", () => {
     expect(STACK_SLICES).toBe(28);
-    for (const pose of STACK_POSES) {
-      expect(stackLifts(stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY))).toBe(
-        STACK_SLICES,
-      );
-    }
     expect(STACK_STEP).toBeCloseTo(1 / 12);
     expect(STACK_HEIGHT).toBeCloseTo(28 / 12);
-  });
-
-  it("is helmeted, visored and crested, with a cape at its back", () => {
-    const tones = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY).map(
-      (slice) => slice.tone,
-    );
-    expect(tones).toContain("metal");
-    expect(tones.filter((tone) => tone === "visor")).toHaveLength(2);
-    expect(tones.at(-1)).toBe("crest");
-    expect(tones.filter((tone) => tone === "cape")).toHaveLength(11);
-    expect(tones).not.toContain("hair");
-    // The cape hangs behind: every cape slice is centred behind the body.
-    for (const slice of stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY).filter(
-      (s) => s.tone === "cape",
-    )) {
-      const points = slice.parts[0] ?? [];
-      expect(points.reduce((sum, p) => sum + p.x, 0) / points.length).toBeLessThan(0);
-    }
-  });
-
-  it("strides its boots apart one way, then the other, and leans its helmet into a cast", () => {
-    expect(centreX("stand", "boot", 0)).toBeCloseTo(centreX("stand", "boot", 1));
-    expect(centreX("contact-a", "boot", 0)).toBeGreaterThan(centreX("contact-a", "boot", 1));
-    expect(centreX("contact-b", "boot", 0)).toBeLessThan(centreX("contact-b", "boot", 1));
-    expect(centreX("pass-a", "boot", 0)).toBeCloseTo(centreX("pass-a", "boot", 1));
-    expect(centreX("cast", "visor")).toBeGreaterThan(centreX("stand", "visor"));
-  });
-
-  /** Every slice's polygons of `pose`, placed, as one comparable list. */
-  /**
-   * Every polygon of `pose` placed at `facing`, mirrored across the feet
-   * if `flip`, each as its colour and its sorted corners, in no order: what
-   * a frame shows, whichever way its polygons are listed or wound.
-   */
-  const placed = (pose: (typeof STACK_POSES)[number], facing = 0, flip = false): string[] => {
-    const at = (v: number): number => (Math.round(v * 1000) + 0) / 1000;
-    return stackLayers(
-      stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      facing,
-      12,
-      stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined),
-      "average",
-    )
-      .map((layer) =>
-        [
-          layer.colour,
-          ...layer.points.map((p) => `${String(at(flip ? -p.x : p.x))},${String(at(p.y))}`).sort(),
-        ].join(" "),
-      )
-      .sort();
-  };
-
-  it("has four walk frames, each its own (#4060)", () => {
-    const walk = ["contact-a", "pass-a", "contact-b", "pass-b"] as const;
-    expect(new Set(walk.map((pose) => placed(pose))).size).toBe(4);
-    expect(walk.map((pose) => placed(pose).join("|"))).not.toContain(placed("stand").join("|"));
-  });
-
-  /** How far `pose` lifts the slices of `tone` over standing, in steps. */
-  const lifted = (pose: (typeof STACK_POSES)[number], tone: string): number[] =>
-    stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY)
-      .filter((slice) => slice.tone === tone)
-      .map((slice) => slice.rise);
-
-  it("breathes its torso and helmet up one step, and bobs only its helmet as it passes (#4060)", () => {
-    expect(lifted("stand", "visor")).toEqual([0, 0]);
-    expect(lifted("breath-a", "visor")).toEqual([0.5, 0.5]);
-    expect(lifted("breath-b", "visor")).toEqual([1, 1]);
-    expect(lifted("breath-b", "skin")).toEqual([1]);
-    expect(lifted("breath-b", "boot")).toEqual([0, 0]);
-    expect(lifted("pass-a", "visor")).toEqual([1, 1]);
-    expect(lifted("pass-a", "skin")).toEqual([0]);
-    expect(lifted("contact-a", "visor")).toEqual([0, 0]);
   });
 
   it("turns in the nearest of sixteen heading buckets (#4060)", () => {
@@ -165,10 +68,13 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
           expect(frame).toEqual({ bucket, pose, flipped: false });
           continue;
         }
-        // Flipped, the baked frame is the one wanted, polygon for polygon.
-        expect(placed(frame.pose, bucketFacing(frame.bucket), true)).toEqual(
-          placed(pose, bucketFacing(bucket)),
-        );
+        // Flipped, the baked frame is the heading across, its pose mirrored.
+        expect(frame.bucket).toBe((STACK_HEADINGS / 2 + STACK_HEADINGS - bucket) % STACK_HEADINGS);
+        expect(bakedFrame(frame.bucket, frame.pose)).toEqual({
+          bucket: frame.bucket,
+          pose: frame.pose,
+          flipped: false,
+        });
       }
     }
   });
@@ -324,159 +230,10 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     expect(limpDip(limp(middle, { limping: false }), 12)).toBe(0);
     expect(limpDip(limp(middle, { stoppedFor: 1 }), 12)).toBe(0);
   });
-
-  it("faces its visor the way it faces, and rises a full stack", () => {
-    const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
-    const layers = stackLayers(
-      stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      Math.PI / 2,
-      12,
-      tones,
-      "average",
-    );
-    const visor = layers.filter((layer) => layer.colour === stackShadeOfVisor);
-    const mid = (points: readonly { readonly x: number; readonly y: number }[]) =>
-      points.reduce((sum, p) => sum + p.x, 0) / points.length;
-    // Facing down the screen: the visor sits on the helmet's centre line, at its front.
-    expect(visor).toHaveLength(2);
-    for (const layer of visor) {
-      expect(mid(layer.points)).toBeCloseTo(0, 5);
-    }
-    const top = Math.min(...layers.flatMap((layer) => layer.points.map((p) => p.y)));
-    expect(top).toBeLessThan(-STACK_HEIGHT * 12);
-    expect(top).toBeGreaterThan(-STACK_HEIGHT * 12 - 12);
-  });
-
-  it("wears its own cape's colours, or the body colour darker without one", () => {
-    expect(stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined).cape).toBe(0x357499);
-    expect(stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined).trim).toBe(0x357499);
-    const cape = { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] };
-    expect(stackTones(0x59c2ff, cape, WARRIOR_OUTFIT, undefined)).toMatchObject({
-      cape: 0x203040,
-      trim: 0xc0a060,
-      crest: 0xc0a060,
-    });
-  });
-
-  it("trims a cape's hem and leaves the rest of its back plain", () => {
-    const tones = stackTones(
-      0x59c2ff,
-      { main: 0x203040, trim: 0xc0a060, emblem: "", palette: [] },
-      WARRIOR_OUTFIT,
-      undefined,
-    );
-    const slices = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-    const layers = stackLayers(slices, 0, 12, tones, "average");
-    let cape = 0;
-    let at = 0;
-    for (const slice of slices) {
-      if (slice.tone === "cape") {
-        const tone = cape === 0 ? tones.trim : tones.cape;
-        expect(layers[at]?.colour).toBe(stackShade(tone, slice.light));
-        cape += 1;
-      }
-      at += slice.parts.length;
-    }
-    expect(cape).toBeGreaterThan(2);
-  });
-
-  it("keeps the body's frames as they were when lifts replaced `same` (#4171)", () => {
-    // FNV-1a of the stand and contact-a layers, measured before the change;
-    // contact-a again when its cape stopped swaying with the walk (#4312).
-    const fingerprint = (pose: (typeof STACK_POSES)[number]): number => {
-      const tones = stackTones(
-        0x3366cc,
-        { main: 0x8a2a2a, trim: 0xc9a227, emblem: "", palette: [] },
-        WARRIOR_OUTFIT,
-        undefined,
-      );
-      const text = JSON.stringify(
-        stackLayers(
-          stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-          1.3,
-          21,
-          tones,
-          "average",
-        ).map((layer) => [layer.colour, layer.points.map((p) => [p.x.toFixed(4), p.y.toFixed(4)])]),
-      );
-      let hash = 2166136261;
-      for (let i = 0; i < text.length; i += 1) {
-        hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
-      }
-      return hash;
-    };
-    expect(fingerprint("stand")).toBe(1718110711);
-    expect(fingerprint("contact-a")).toBe(1771380668);
-  });
-
-  describe("height and build (#4176)", () => {
-    const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
-    const layersOf = (body: FigureBody, facing = Math.PI / 2) =>
-      stackLayers(
-        stackSlices("stand", WARRIOR_OUTFIT, undefined, body),
-        facing,
-        12,
-        tones,
-        body.height,
-      );
-    const top = (body: FigureBody): number =>
-      Math.min(...layersOf(body).flatMap((layer) => layer.points.map((p) => p.y)));
-    const width = (body: FigureBody): number => {
-      const ys = stackSlices("stand", WARRIOR_OUTFIT, undefined, body).flatMap((slice) =>
-        slice.parts.flat().map((p) => p.y),
-      );
-      return Math.max(...ys) - Math.min(...ys);
-    };
-
-    it("stands a short figure lower and a tall one higher than the average, as wide", () => {
-      const short = top({ height: "short", build: "average" });
-      const tall = top({ height: "tall", build: "average" });
-      expect(short).toBeGreaterThan(top(AVERAGE_BODY));
-      expect(tall).toBeLessThan(top(AVERAGE_BODY));
-      expect(
-        stackSlices("stand", WARRIOR_OUTFIT, undefined, { height: "tall", build: "average" }),
-      ).toEqual(stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY));
-    });
-
-    it("widens a heavy figure and narrows a lean one, the slices and lifts the same", () => {
-      const lean = { height: "average", build: "lean" } as const;
-      const heavy = { height: "average", build: "heavy" } as const;
-      expect(width(lean)).toBeLessThan(width(AVERAGE_BODY));
-      expect(width(heavy)).toBeGreaterThan(width(AVERAGE_BODY));
-      const lifts = (body: FigureBody) =>
-        stackSlices("stand", WARRIOR_OUTFIT, undefined, body).map((slice) => slice.lift);
-      expect(lifts(lean)).toEqual(lifts(AVERAGE_BODY));
-      expect(lifts(heavy)).toEqual(lifts(AVERAGE_BODY));
-    });
-
-    it("leans a heavy figure's head forward along its heading, its boots where they were", () => {
-      const heavy = { height: "average", build: "heavy" } as const;
-      const head = (body: FigureBody) => {
-        const slices = stackSlices("stand", WARRIOR_OUTFIT, undefined, body);
-        return slices[slices.length - 1]?.parts.flat().map((p) => p.x) ?? [];
-      };
-      const boots = (body: FigureBody) =>
-        stackSlices("stand", WARRIOR_OUTFIT, undefined, body)[0]
-          ?.parts.flat()
-          .map((p) => p.x);
-      expect(Math.max(...head(heavy))).toBeGreaterThan(Math.max(...head(AVERAGE_BODY)));
-      expect(boots(heavy)).toEqual(boots(AVERAGE_BODY));
-    });
-  });
-
-  it("drops a cape's slices, not their lifts, from a figure without one", () => {
-    const caped = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-    const bare = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY, false);
-    expect(bare.some((slice) => slice.tone === "cape")).toBe(false);
-    expect(stackLifts(bare)).toBe(stackLifts(caped));
-    const helmet = (slices: typeof caped): number | undefined =>
-      slices.find((slice) => slice.tone === "visor")?.lift;
-    expect(helmet(bare)).toBe(helmet(caped));
-  });
 });
 
 describe("creature figures (#4171)", () => {
-  const radius = (slice: StackSlice<number>): number =>
+  const radius = (slice: StackSlice): number =>
     Math.max(...slice.parts.flatMap((part) => part.map((p) => Math.hypot(p.x, p.y))));
 
   it("turns a nature spirit's holy stag in 16 headings: long in profile, antlered over its head, gold, its legs fading below (#4430)", () => {
@@ -520,7 +277,7 @@ describe("creature figures (#4171)", () => {
     expect(stackLifts(slices)).toBe(STACK_SLICES - 1);
     const lowest = Math.min(...slices.map((slice) => slice.lift));
     expect(lowest).toBeGreaterThanOrEqual(4);
-    const at = (lift: number): readonly StackSlice<number>[] =>
+    const at = (lift: number): readonly StackSlice[] =>
       slices.filter((slice) => slice.lift === lift);
     const reach = (lift: number): number => Math.max(...at(lift).map((slice) => radius(slice)));
     const alpha = (lift: number): number => Math.max(...at(lift).map((slice) => slice.alpha));
@@ -538,34 +295,6 @@ describe("creature figures (#4171)", () => {
     for (let lift = lowest + 1; lift <= top; lift += 1) {
       expect(alpha(lift), `lift ${String(lift)}`).toBeGreaterThanOrEqual(alpha(lift - 1));
     }
-  });
-
-  it("turns a ghostly hero in 8 headings and walks it in 3 poses, translucent and caped in nothing", () => {
-    const stack = creatureStack("ghostly-hero");
-    expect(stack?.headings).toBe(8);
-    expect(stack?.poses).toEqual(["stand", "stride-a", "stride-b"]);
-    for (const pose of stack?.poses ?? []) {
-      const slices = creatureSlices("ghostly-hero", pose) ?? [];
-      expect(slices.length).toBeGreaterThan(0);
-      expect(slices.every((slice) => slice.alpha === 0.75)).toBe(true);
-    }
-    expect(creatureSlices("ghostly-hero", "stride-a")).not.toEqual(
-      creatureSlices("ghostly-hero", "stride-b"),
-    );
-  });
-
-  it("restarts the ghost's axe at the hand and paints it under the head above it", () => {
-    const slices = creatureSlices("ghostly-hero", "stand") ?? [];
-    const haft = slices.find((slice) => slice.tone === 0x6a4a2c);
-    expect(haft?.lift).toBe(8);
-    // A body's 28 lifts; the axe, restarting at the hand, adds none.
-    expect(stackLifts(slices)).toBe(STACK_SLICES);
-    // Listed after the helmet, painted before it: slices go up by lift.
-    const layers = creatureLayers(slices, 0, 12);
-    const haftAt = layers.findIndex((layer) => layer.colour === stackShade(0x6a4a2c, 0.8));
-    const visorAt = layers.findIndex((layer) => layer.colour === stackShade(0x101014, 1));
-    expect(haftAt).toBeGreaterThanOrEqual(0);
-    expect(haftAt).toBeLessThan(visorAt);
   });
 
   const MINIONS = [
@@ -625,6 +354,7 @@ describe("creature figures (#4171)", () => {
       }
     }
     expect(CREATURE_DEFINITIONS.has("guard")).toBe(true);
+    expect(CREATURE_DEFINITIONS.has("ghostly-hero")).toBe(true);
   });
 
   it("picks a creature's heading and pose from a body's", () => {
@@ -639,38 +369,6 @@ describe("creature figures (#4171)", () => {
     expect(ghost && creaturePose(ghost, "pass-a")).toBe("stand");
     expect(ghost && creaturePose(ghost, "cast")).toBe("stand");
   });
-
-  it("keeps the humanoid creatures' layers as they were when the player body path went (#5183)", () => {
-    // FNV-1a of every pose in every heading, measured before the legacy
-    // player outfits were deleted: these creatures still draw through slices
-    // (the guild lord left them for its character definition, #5192).
-    const fingerprint = (look: CreatureLook): number => {
-      const stack = creatureStack(look);
-      const text = JSON.stringify(
-        stack?.poses.flatMap((pose) =>
-          Array.from({ length: stack.headings }, (_, bucket) =>
-            creatureLayers(creatureSlices(look, pose) ?? [], creatureFacing(stack, bucket), 21).map(
-              (layer) => [layer.colour, layer.points.map((p) => [p.x.toFixed(4), p.y.toFixed(4)])],
-            ),
-          ),
-        ),
-      );
-      let hash = 2166136261;
-      for (let i = 0; i < text.length; i += 1) {
-        hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
-      }
-      return hash;
-    };
-    expect({
-      priest: fingerprint("priest"),
-      "ghostly-hero": fingerprint("ghostly-hero"),
-    }).toMatchInlineSnapshot(`
-      {
-        "ghostly-hero": 3397323185,
-        "priest": 1191405589,
-      }
-    `);
-  });
 });
 
 describe("pet and NPC figures (#4173)", () => {
@@ -681,7 +379,8 @@ describe("pet and NPC figures (#4173)", () => {
       const stack = creatureStack(look);
       expect(stack?.headings).toBe(8);
       expect(stack?.poses).toEqual(["stand", "stride-a", "stride-b"]);
-      // The guard's and the guild lord's figures are their character definitions' (#5191, #5192).
+      // The guard's, the guild lord's and the priest's figures are their character
+      // definitions' (#5191, #5192, #5193).
       if (CREATURE_DEFINITIONS.has(look)) continue;
       for (const pose of stack?.poses ?? []) {
         expect((creatureSlices(look, pose) ?? []).length).toBeGreaterThan(0);
@@ -694,13 +393,11 @@ describe("pet and NPC figures (#4173)", () => {
     const [a, b, still] = (["stride-a", "stride-b", "stand"] as const).map(
       (pose) => creatureSlices("beast", pose) ?? [],
     );
-    const legs = (slices: readonly StackSlice<number>[]): readonly StackSlice<number>[] =>
-      slices.slice(0, 3);
+    const legs = (slices: readonly StackSlice[]): readonly StackSlice[] => slices.slice(0, 3);
     expect(legs(a ?? [])).not.toEqual(legs(b ?? []));
     expect(legs(a ?? [])).not.toEqual(legs(still ?? []));
     // The body, head and ears do not stride; only the tail sways.
-    const body = (slices: readonly StackSlice<number>[]): readonly StackSlice<number>[] =>
-      slices.slice(3, 8);
+    const body = (slices: readonly StackSlice[]): readonly StackSlice[] => slices.slice(3, 8);
     expect(body(a ?? [])).toEqual(body(b ?? []));
   });
 
@@ -716,11 +413,6 @@ describe("pet and NPC figures (#4173)", () => {
       ).length;
     expect(triangles("beast")).toBe(1);
     expect(triangles("rat")).toBe(0);
-  });
-
-  it("wears no cape, crest or team on a priest", () => {
-    const tones = new Set((creatureSlices("priest", "stand") ?? []).map((slice) => slice.tone));
-    expect(tones.has(0x8a2a2a)).toBe(false);
   });
 });
 
@@ -781,15 +473,5 @@ describe("knockdownBlend (#4286)", () => {
         lyingStretch: 1,
       });
     }
-  });
-});
-
-describe("a body without its arms (#4349)", () => {
-  it("keeps every lift of the body, and has fewer slices", () => {
-    const whole = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-    const bare = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY, true, false);
-    expect(bare.length).toBeLessThan(whole.length);
-    expect(stackLifts(bare)).toBe(stackLifts(whole));
-    expect(bare.length).toBe(whole.length - 7);
   });
 });

@@ -1087,6 +1087,7 @@ export const RITUALIST: CharacterDefinition = defineCharacter({
   // The Dervish's frame (68×88, feet at 34/68): the swept wand, the
   // raised focus and the knotted wrap stay inside it.
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,

@@ -9,9 +9,10 @@
  */
 
 import type { RenderItem } from "../../render-order.js";
-import { fill, put, type Placed } from "../../vector/display-list.js";
+import { clip, fill, put, type Placed } from "../../vector/display-list.js";
 import {
   boxOfPoints,
+  cutToConvex,
   distanceToOutline,
   grownBox,
   insidePolygon,
@@ -37,6 +38,7 @@ import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { DECOR_COMPONENTS, GROWTH_FACES } from "../components/nature.js";
 import { ruinedWall, stoneDeck } from "../components/structures.js";
+import { lavaStream } from "../components/lava.js";
 import { glowPool, pool } from "../components/water.js";
 import type { DeckPlatform, DecorPlacement, EnvironmentScene } from "./map-interpretation.js";
 import { siteOf } from "./placement.js";
@@ -202,18 +204,30 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     if (floor.source !== "paving") {
       continue;
     }
+    const spec = {
+      outline: floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
+      holes: floor.holes.map((hole) => hole.map(({ x, y }) => ({ x, y: y - floor.lift }))),
+      material: floor.material,
+    };
     yield* placing(
       onFloor(floorOf(floor.layer)),
       paving,
-      {
-        outline: floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
-        holes: floor.holes.map((hole) => hole.map(({ x, y }) => ({ x, y: y - floor.lift }))),
-        material: floor.material,
-      },
+      spec,
       asIs(paving),
       composeRandom(scene, `paving:${floor.id}`),
       scene.light,
     );
+    // A lava stream's molten sheet goes to its layer's own plane, as a glow pool's surface does; its banks stay lit with the floor.
+    if (floor.molten) {
+      place(
+        onFloor(glowOf(floor.layer)),
+        lavaStream,
+        spec,
+        asIs(lavaStream),
+        composeRandom(scene, `lava:${floor.id}`),
+        scene.light,
+      );
+    }
     yield;
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.
@@ -371,8 +385,24 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       const over = { left: box.left, top: box.top, right: box.left + CELL, bottom: box.top + CELL };
       if (groundMaterial.pattern === "plates") {
         plateCell(patches, over, groundFloor, groundMaterial, random, plateSalt, scene.light);
-      } else {
+      } else if (
+        insidePolygon(centre, groundFloor.outline) &&
+        distanceToOutline(centre, groundFloor.outline) > CELL / Math.SQRT2 + CELL_REACH
+      ) {
         groundPatches(patches, over, groundMaterial, random);
+      } else {
+        // A cell on the ground's edge runs past it, out over the void: its patches stop at the edge (#5204).
+        const laid: Placed[] = [];
+        groundPatches(laid, over, groundMaterial, random);
+        const reach = grownBox(over, CELL_REACH);
+        const near = cutToConvex(groundFloor.outline, [
+          { x: reach.left, y: reach.top },
+          { x: reach.right, y: reach.top },
+          { x: reach.right, y: reach.bottom },
+          { x: reach.left, y: reach.bottom },
+        ]);
+        // Cut to the cell's reach too, so its clip asks for this cell's tiles, not the whole map's.
+        put(patches, clip(polygonPath(near), laid));
       }
     }
     yield;

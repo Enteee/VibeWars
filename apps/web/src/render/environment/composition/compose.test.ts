@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import trainingHall from "@vibewars/game-maps/training/training-hall/map.json" with { type: "json" };
+import { validateMapData } from "@vibewars/game-maps/schema";
 
 import { fileMap } from "../../../net/maps.js";
 import type { Paint, Placed } from "../../vector/display-list.js";
@@ -7,9 +9,9 @@ import { surface, surfacing } from "../components/surface.js";
 import { GLOW_HEART } from "../components/water.js";
 import { envLight } from "../lighting/light.js";
 import { ENV2_MAPS } from "../env2-maps.js";
-import { MATERIALS, SHARED } from "../materials/library.js";
+import { LAVA_STREAM, MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
-import { compose, composing, type Plane } from "./compose.js";
+import { CELL, compose, composing, type Plane } from "./compose.js";
 import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
 
 describe("a plane's underlay (#5060)", () => {
@@ -329,5 +331,86 @@ describe("a glow pool (#5149)", () => {
         .planes.filter(({ key }) => key.startsWith("glow-"))
         .map(({ key }) => key),
     ).toEqual(["glow-1"]);
+  });
+});
+
+describe("a ground cell on the map's edge (#5204)", () => {
+  it("lays its patches only on the ground, never out over the void past Training Hall's walls", () => {
+    // 560 x 420: the last column and row of 160-unit cells run past it.
+    const scene = interpretMap(validateMapData(structuredClone(trainingHall)));
+    const { cell } = compose(scene);
+    let laid = 0;
+    for (let cy = 0; cy * CELL < scene.height; cy += 1) {
+      for (let cx = 0; cx * CELL < scene.width; cx += 1) {
+        const [patches = []] = cell(cx, cy).passes;
+        for (const { box } of patches) {
+          laid += 1;
+          expect(box.right).toBeLessThanOrEqual(scene.width);
+          expect(box.bottom).toBeLessThanOrEqual(scene.height);
+        }
+      }
+    }
+    expect(laid).toBeGreaterThan(0);
+  });
+});
+
+describe("a lava stream (#5211)", () => {
+  /** How many fills in `placed`, into its clips, paint `colour`. */
+  const fillsOf = (placed: readonly Placed[], colour: number): number =>
+    placed.reduce(
+      (count, { paint }) =>
+        count +
+        (paint.kind === "clip"
+          ? fillsOf(paint.paints, colour)
+          : paint.kind === "fill" && paint.colour === colour
+            ? 1
+            : 0),
+      0,
+    );
+  const placedOf = (plane: Plane): Placed[] =>
+    plane.strata.flatMap((stratum) => (stratum.kind === "static" ? stratum.placed : []));
+  const canyon = (): EnvironmentScene => {
+    const map = fileMap("tutorial-canyon");
+    if (map === undefined) {
+      throw new Error("no tutorial-canyon");
+    }
+    return interpretMap(map);
+  };
+
+  it("is molten only where a paving looks like lava", () => {
+    const scene = canyon();
+    expect(scene.floors.filter(({ molten }) => molten).map(({ id }) => id)).toEqual([
+      "lower-stream",
+      "south-stream",
+      "upper-stream",
+    ]);
+    expect(
+      scene.floors.filter(({ source, molten }) => source === "paving" && !molten).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("lays one molten sheet per stream, on its layer's self-lit plane and no other", () => {
+    const scene = canyon();
+    const { planes } = compose(scene);
+    const sheets = planes.map((plane) => ({
+      key: plane.key,
+      light: plane.light,
+      sheets: fillsOf(placedOf(plane), LAVA_STREAM.heart),
+    }));
+    expect(sheets.filter(({ sheets: count }) => count > 0)).toEqual([
+      { key: "glow-0", light: "self", sheets: 2 },
+      { key: "glow-1", light: "self", sheets: 1 },
+    ]);
+  });
+
+  it("lays none where no paving is molten", () => {
+    const scene = canyon();
+    const cold: EnvironmentScene = {
+      ...scene,
+      floors: scene.floors.map((floor) => ({ ...floor, molten: false })),
+    };
+    for (const plane of compose(cold).planes) {
+      expect(fillsOf(placedOf(plane), LAVA_STREAM.heart), plane.key).toBe(0);
+    }
   });
 });

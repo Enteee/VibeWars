@@ -8,6 +8,7 @@ import { relativeLuminance } from "../../luminance.test-support.js";
 import { material } from "../../texture-pack/materials.js";
 import type { Placed } from "../../vector/display-list.js";
 import { seededRandom, type Point } from "../../vector/path.js";
+import { ZONE_LOOK } from "../../zone-look.js";
 import { surface } from "../components/surface.js";
 import { envLight } from "../lighting/light.js";
 import {
@@ -19,7 +20,7 @@ import {
   stairMaterial,
   wallMaterial,
 } from "./biomes.js";
-import { MATERIALS, type MaterialId } from "./library.js";
+import { LAVA_STREAM, MATERIALS, type MaterialId } from "./library.js";
 import { transitionRule } from "./transitions.js";
 import type { Material } from "./material.js";
 
@@ -567,6 +568,28 @@ describe("biomes as combinations (#4927)", () => {
         expect(baked.scale, `${biome} ${slot}`).toBe(bake[slot].scale);
         expect(baked.mortar, `${biome} ${slot}`).toBe(bake[slot].mortar);
       }
+    }
+  });
+});
+
+describe("a lava stream's molten sheet (#5211)", () => {
+  const green = (colour: number): number => (colour >> 8) & 0xff;
+  const molten = ZONE_LOOK.molten;
+
+  it("is brighter than its crust banks", () => {
+    for (const tone of [LAVA_STREAM.heart, LAVA_STREAM.crack]) {
+      expect(relativeLuminance(tone)).toBeGreaterThan(
+        relativeLuminance(MATERIALS["lava-crust"].base),
+      );
+    }
+  });
+
+  it("stays below a molten zone: darker than its fill, and redder", () => {
+    for (const tone of [LAVA_STREAM.heart, LAVA_STREAM.crack]) {
+      expect(relativeLuminance(tone), `#${tone.toString(16)}`).toBeLessThan(
+        relativeLuminance(molten.fill),
+      );
+      expect(green(tone), `#${tone.toString(16)}`).toBeLessThan(green(molten.fill));
     }
   });
 });

@@ -649,7 +649,10 @@ describe("environment layer", () => {
     expect(current).not.toEqual([]);
     settle(layer, at(6), true, 0.75);
     const after = alive();
-    expect(after.filter((tile) => tile.endsWith("@1"))).toEqual([]);
+    // Finer tiles go while every one at its scale stays; how many finer fit
+    // the spare after them depends on how much each tile paints.
+    const finer = (tiles: string[]): number => tiles.filter((tile) => tile.endsWith("@1")).length;
+    expect(finer(after)).toBeLessThan(finer(before));
     expect(after).toEqual(expect.arrayContaining(current));
     layer.destroy();
   });

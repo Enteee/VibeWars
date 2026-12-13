@@ -42,6 +42,7 @@ const paving = (id: string, outline: Point[], material: MaterialId): FloorRegion
   material,
   lift: 0,
   source: "paving",
+  molten: false,
 });
 
 const water = (id: string, outline: Point[]): WaterRegion => ({
@@ -95,6 +96,7 @@ function scene(
         material: "jungle-floor",
         lift: 0,
         source: "ground",
+        molten: false,
       },
       ...(on.pavings ?? []),
     ],

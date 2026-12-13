@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { CREATURE_LOOKS, type ProfessionId } from "@vibewars/game-core";
 
 import { characterGrip } from "./atlas.js";
+import { defineCharacter } from "./definition.js";
 import { ASSASSIN } from "./definitions/assassin.js";
 import {
   CHARACTER_DEFINITIONS,
@@ -35,6 +36,48 @@ describe("CREATURE_DEFINITIONS (#5191)", () => {
     expect(slots).not.toContain("off-hand");
     expect(lord?.components.some((c) => c.id === "crest")).toBe(true);
     expect(lord?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("sword");
+  });
+
+  it("draws the priest hooded with a staff, no cape and no team colour: never a player Monk (#5193)", () => {
+    const priest = CREATURE_DEFINITIONS.get("priest");
+    expect(priest?.id).toBe("priest");
+    const slots = priest?.components.map((c) => c.slot) ?? [];
+    expect(slots).toContain("hood");
+    expect(slots).not.toContain("cape");
+    expect(slots).not.toContain("off-hand");
+    expect(priest?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("staff");
+    expect(JSON.stringify(priest?.components)).not.toContain('"tone":"team"');
+  });
+
+  it("draws the ghostly hero in plate with an axe, no cape and no shield, see-through (#5194)", () => {
+    const ghost = CREATURE_DEFINITIONS.get("ghostly-hero");
+    expect(ghost?.id).toBe("ghostly-hero");
+    const slots = ghost?.components.map((c) => c.slot) ?? [];
+    expect(slots).not.toContain("cape");
+    expect(slots).not.toContain("off-hand");
+    expect(ghost?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("axe");
+    expect(ghost?.palette.cloth).toBe("#8fa3b8");
+    expect(ghost?.alpha).toBe(0.75);
+  });
+});
+
+describe("a definition's alpha (#5194)", () => {
+  it("is 1 for every body and creature but the ghostly hero's 0.75", () => {
+    const all = [...Object.values(CHARACTER_DEFINITIONS), ...CREATURE_DEFINITIONS.values()];
+    for (const definition of all) {
+      expect(definition.alpha, definition.id).toBeGreaterThan(0);
+      expect(definition.alpha, definition.id).toBeLessThanOrEqual(1);
+      expect(definition.alpha, definition.id).toBe(definition.id === "ghostly-hero" ? 0.75 : 1);
+    }
+  });
+
+  it("is refused outside (0, 1] when the definition loads, never clamped", () => {
+    for (const alpha of [0, -0.5, 1.5, Number.NaN]) {
+      expect(() => defineCharacter({ ...ASSASSIN, alpha }), String(alpha)).toThrow(
+        /character "assassin": its alpha is .*, not in \(0, 1\]/,
+      );
+    }
+    expect(defineCharacter({ ...ASSASSIN, alpha: 0.5 }).alpha).toBe(0.5);
   });
 });
 

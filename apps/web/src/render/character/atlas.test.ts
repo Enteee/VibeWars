@@ -6,7 +6,6 @@ import { project } from "../camera.js";
 import { REST_FRAME } from "../attack-clock.js";
 import { AVERAGE_BODY } from "../figure-body.js";
 import { HELD_ITEMS, heldPhysique, heldSprites } from "../held-pose.js";
-import { WARRIOR_OUTFIT, type Outfit } from "../creature-outfits.js";
 import {
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
@@ -14,15 +13,13 @@ import {
   STACK_HEADINGS,
   STACK_POSES,
   bucketFacing,
-  stackLayers,
-  stackSlices,
-  stackTones,
 } from "../sprite-stack.js";
 import { discPath, groupsBounds } from "./geometry.js";
 import { posedAnchors, turned, type AnchorId } from "./anchors.js";
 import { assemble } from "./assemble.js";
 import {
   bakeCharacterBody,
+  bakeCharacterCreature,
   bakeCharacterCape,
   characterCapeFrame,
   type CapeEmblem,
@@ -30,6 +27,7 @@ import {
   characterLayers,
   characterLyingFrame,
   characterTones,
+  creatureTones,
   characterView,
   hangsCharacterCape,
   heldAtGrips,
@@ -40,7 +38,10 @@ import { RIG_VIEWS, rigHeading } from "./components/rig.js";
 import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
+import { GHOSTLY_HERO, GHOST_ALPHA } from "./definitions/ghostly-hero.js";
+import { GUARD } from "./definitions/guard.js";
 import { GUILD_LORD } from "./definitions/guild-lord.js";
+import { PRIEST } from "./definitions/priest.js";
 import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
@@ -357,44 +358,22 @@ describe("characterGrip (#4919)", () => {
 });
 
 describe("the Dervish's hem (#5034)", () => {
-  /** A robe as the stacker's slices draw one, the priest's: no primary wears it since #5156. */
-  const ROBE: Outfit = {
-    torso: "robe",
-    legs: "robe",
-    shoulders: "none",
-    head: "hood",
-    cloth: 0x5a2a22,
-  };
-
   /**
-   * The widest a slices `outfit`'s body reaches either side of its feet
-   * at `bucket`, px, standing without its cape: its slices placed as the
-   * stacker's atlas baked them, `PX` a body radius. No primary wears
-   * the plate the Warrior's slices wore before #5035.
+   * The widest the stacker's slices reached either side of the feet
+   * facing the camera, standing without a cape, in body radii: a legacy
+   * robe's, wider than the legacy Warrior's plate (0.86). Measured
+   * before #5194 deleted the slices.
    */
-  const legacyHalfWidth = (outfit: Outfit, bucket: number): number => {
-    const layers = stackLayers(
-      stackSlices("stand", outfit, undefined, AVERAGE_BODY, false),
-      bucketFacing(bucket),
-      PX,
-      stackTones(0x59c2ff, undefined, outfit, undefined),
-      AVERAGE_BODY.height,
-    );
-    return Math.max(...layers.flatMap((layer) => layer.points.map((p) => Math.abs(p.x))));
-  };
+  const LEGACY_HALF_WIDTH = 0.8934;
 
   it("reads no wider on screen at heading 000 than the legacy Warrior's plate or a legacy robe", () => {
     // Bucket 4 faces the camera: the Dervish's h000, not mirrored.
     const bucket = 4;
     expect(characterView(DERVISH, bucket)).toEqual({ direction: "h000", mirrored: false });
-    // A character unit is a body radius, already projected, so the robe's
-    // bounds times `PX` are px as `bakeCharacterBody` draws them; the
-    // slices are placed at `PX` a body radius too: the same scale.
+    // A character unit is a body radius, already projected: the slices' scale.
     const { body } = characterLayers(DERVISH, bucket, "stand", "hang");
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
-    const hem = Math.max(-robe.minX, robe.maxX) * PX;
-    const legacy = Math.max(legacyHalfWidth(WARRIOR_OUTFIT, bucket), legacyHalfWidth(ROBE, bucket));
-    expect(hem).toBeLessThanOrEqual(legacy);
+    expect(Math.max(-robe.minX, robe.maxX)).toBeLessThanOrEqual(LEGACY_HALF_WIDTH);
   });
 });
 
@@ -926,5 +905,88 @@ describe("the Guild Lord's figure (#5192)", () => {
         expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
       }
     }
+  });
+});
+
+describe("the Priest's figure (#5193)", () => {
+  it("holds its staff, hood and hem inside its frame in its 8 headings as it stands and walks", () => {
+    const { width, height, feetX, feetY } = PRIEST.bounds;
+    for (const pose of ["stand", "contact-a", "contact-b"] as const) {
+      // A creature turns in 8 headings: every other one of a body's 16.
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 2) {
+        const { body, cape, over } = characterLayers(PRIEST, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        expect(
+          [...body, ...over].map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["staff", "hood"]));
+        const b = groupsBounds([...body, ...cape, ...over]);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+});
+
+describe("the Ghostly Hero's figure (#5194)", () => {
+  it("holds its axe and helm inside its frame in its 8 headings as it stands and walks", () => {
+    const { width, height, feetX, feetY } = GHOSTLY_HERO.bounds;
+    for (const pose of ["stand", "contact-a", "contact-b"] as const) {
+      // A creature turns in 8 headings: every other one of a body's 16.
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 2) {
+        const { body, cape, over } = characterLayers(GHOSTLY_HERO, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        expect(
+          [...body, ...over].map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["axe", "helm"]));
+        expect(cape, where).toEqual([]);
+        const b = groupsBounds([...body, ...cape, ...over]);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+});
+
+describe("bakeCharacterCreature's alpha (#5194)", () => {
+  const bake = (definition: CharacterDefinition): string[] => {
+    const recorder = new Recorder();
+    bakeCharacterCreature(
+      recorder,
+      40,
+      60,
+      PX,
+      definition,
+      4,
+      "stand",
+      "hang",
+      creatureTones(definition),
+    );
+    return recorder.calls;
+  };
+
+  it("draws the ghost opaque, then keeps 0.75 of every pixel in its frame, outline and all", () => {
+    const calls = bake(GHOSTLY_HERO);
+    const keeps = calls.filter((call) => call.endsWith(" keep"));
+    expect(keeps).toEqual([`fill #000000 ${String(GHOST_ALPHA)} keep`]);
+    // The last thing drawn, over the frame's whole box and clipped to it.
+    const { width, height, feetX, feetY } = GHOSTLY_HERO.bounds;
+    const box = `rect ${[40 - feetX, 60 - feetY, width, height].join(" ")}`;
+    const at = calls.lastIndexOf(keeps[0] ?? "");
+    expect(calls.slice(at - 4, at + 1)).toEqual([box, "clip", "begin", box, keeps[0]]);
+    expect(
+      calls.slice(at + 1).every((call) => !call.startsWith("fill") && !call.startsWith("stroke")),
+    ).toBe(true);
+    // Everything before it is drawn at full strength: the parts never double up.
+    expect(calls.slice(0, at).some((call) => /^(fill|stroke) .* 0\.75$/.test(call))).toBe(false);
+  });
+
+  it("lays an opaque creature down as drawn", () => {
+    expect(bake(GUARD).some((call) => call.endsWith(" keep"))).toBe(false);
   });
 });

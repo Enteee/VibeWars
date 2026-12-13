@@ -427,7 +427,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
 
   it("bakes no lying row for a creature, which stays flat knocked down (#4286)", async () => {
     const { atlas: made, surfaces } = atlas();
-    await made.bake([{ kind: "creature", look: "ghostly-hero" }]);
+    await made.bake([{ kind: "creature", look: "beast" }]);
     expect([...(surfaces[0]?.frames.keys() ?? [])].filter(lying)).toEqual([]);
   });
 
@@ -479,7 +479,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       // tall and heavy 44.0 MB. Guild-caped, a cape row a look puts a
       // second page on: 58.4 MB, and tall and heavy 59.5 MB. The guild
       // lord drawn by its definition (#5192), a larger row: 44.01 MB, tall
-      // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62.
+      // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62. The
+      // priest drawn by its definition (#5193), a larger row, packs the
+      // same pages.
       expect(bytes).toBeLessThan(budget);
     },
   );
@@ -539,19 +541,19 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
 
 describe("StackAtlas creatures (#4171)", () => {
   const SPIRIT: CreatureStackLook = { kind: "creature", look: "nature-spirit" };
-  const GHOST: CreatureStackLook = { kind: "creature", look: "ghostly-hero" };
+  const BEAST: CreatureStackLook = { kind: "creature", look: "beast" };
 
-  it("bakes a creature look once, whoever's team summons it: a spirit 16 frames, a ghost 8 × 3", async () => {
+  it("bakes a creature look once, whoever's team summons it: a spirit 16 frames, a beast 8 × 3", async () => {
     const { atlas: made, surfaces } = atlas();
-    await made.bake([SPIRIT, GHOST, SPIRIT, { kind: "creature", look: "nature-spirit" }]);
+    await made.bake([SPIRIT, BEAST, SPIRIT, { kind: "creature", look: "nature-spirit" }]);
     expect(made.bakedFigures).toBe(STACK_HEADINGS + 24);
     expect(surfaces.at(-1)?.frames.size).toBe(STACK_HEADINGS + 24);
     expect(made.frame(SPIRIT, 9, "contact-a")).toMatchObject({
       name: stackFrameName(stackLookKey(SPIRIT), 9, "stand"),
       flipped: false,
     });
-    expect(made.frame(GHOST, 4, "contact-b")?.name).toBe(
-      stackFrameName(stackLookKey(GHOST), 2, "stride-b"),
+    expect(made.frame(BEAST, 4, "contact-b")?.name).toBe(
+      stackFrameName(stackLookKey(BEAST), 2, "stride-b"),
     );
   });
 
@@ -560,8 +562,8 @@ describe("StackAtlas creatures (#4171)", () => {
     const post = vi.spyOn(worker, "postMessage");
     const { atlas: made, surfaces } = atlas(0, CHARACTER_DEFINITIONS, baker);
     const GUARD: CreatureStackLook = { kind: "creature", look: "guard" };
-    await made.bake([GUARD, SPIRIT, GHOST, { kind: "creature", look: "guard" }]);
-    // One ask, for the guard: the spirit's and the ghost's rows still come from slices.
+    await made.bake([GUARD, SPIRIT, BEAST, { kind: "creature", look: "guard" }]);
+    // One ask, for the guard: the spirit's and the beast's rows still come from slices.
     expect(post.mock.calls.map(([message]) => message.look)).toEqual([GUARD]);
     expect(worker.drawn).toHaveLength(1);
     expect(worker.drawn[0]?.fills).toBeGreaterThan(0);
@@ -606,6 +608,41 @@ describe("StackAtlas creatures (#4171)", () => {
     );
   });
 
+  it("paints the priest's row of 24 frames in the bake workers (#5193)", async () => {
+    const { baker, worker } = inlineBaker();
+    const post = vi.spyOn(worker, "postMessage");
+    const { atlas: made } = atlas(0, CHARACTER_DEFINITIONS, baker);
+    const PRIEST: CreatureStackLook = { kind: "creature", look: "priest" };
+    await made.bake([PRIEST]);
+    expect(post.mock.calls.map(([message]) => message.look)).toEqual([PRIEST]);
+    expect(worker.drawn).toHaveLength(1);
+    expect(worker.drawn[0]?.fills).toBeGreaterThan(0);
+    expect(made.bakedFigures).toBe(24);
+    expect(made.frame(PRIEST, 6, "contact-a")).toMatchObject({
+      name: stackFrameName(stackLookKey(PRIEST), 3, "stride-a"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS.priest,
+    });
+    expect(made.frame(PRIEST, 0, "stand")?.name).not.toBe(made.frame(PRIEST, 0, "contact-a")?.name);
+  });
+
+  it("paints the ghostly hero's row of 24 frames in the bake workers (#5194)", async () => {
+    const { baker, worker } = inlineBaker();
+    const post = vi.spyOn(worker, "postMessage");
+    const { atlas: made } = atlas(0, CHARACTER_DEFINITIONS, baker);
+    const GHOST: CreatureStackLook = { kind: "creature", look: "ghostly-hero" };
+    await made.bake([GHOST]);
+    expect(post.mock.calls.map(([message]) => message.look)).toEqual([GHOST]);
+    expect(worker.drawn).toHaveLength(1);
+    expect(worker.drawn[0]?.fills).toBeGreaterThan(0);
+    expect(made.bakedFigures).toBe(24);
+    expect(made.frame(GHOST, 6, "contact-a")).toMatchObject({
+      name: stackFrameName(stackLookKey(GHOST), 3, "stride-a"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS["ghostly-hero"],
+    });
+  });
+
   it("bakes a binding spirit's ghost in its 16 headings, each its own frame (#4428)", async () => {
     const { atlas: made } = atlas();
     const BOUND: CreatureStackLook = { kind: "creature", look: "binding-spirit" };
@@ -626,19 +663,20 @@ describe("StackAtlas creatures (#4171)", () => {
   });
 
   it("sizes a creature's frame by its drawn radius, every frame fitting, outline and all", async () => {
+    const GOLEM: CreatureStackLook = { kind: "creature", look: "flesh-golem" };
     const { atlas: made } = atlas();
-    await made.bake([SPIRIT, GHOST]);
+    await made.bake([SPIRIT, GOLEM]);
     const spirit = made.frame(SPIRIT, 0, "stand");
-    const ghost = made.frame(GHOST, 0, "stand");
+    const golem = made.frame(GOLEM, 0, "stand");
     expect(spirit?.radius).toBe(CREATURE_DRAWN_RADIUS["nature-spirit"]);
-    expect(ghost?.radius).toBe(CREATURE_DRAWN_RADIUS["ghostly-hero"]);
+    expect(golem?.radius).toBe(CREATURE_DRAWN_RADIUS["flesh-golem"]);
     expect((spirit?.width ?? 0) * (spirit?.height ?? 0)).toBeLessThan(
-      (ghost?.width ?? 0) * (ghost?.height ?? 0),
+      (golem?.width ?? 0) * (golem?.height ?? 0),
     );
     const pad = STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE;
     for (const [look, frame] of [
       ["nature-spirit", spirit],
-      ["ghostly-hero", ghost],
+      ["flesh-golem", golem],
     ] as const) {
       const stack = creatureStack(look);
       for (const pose of stack?.poses ?? []) {
@@ -751,20 +789,20 @@ describe("StackAtlas creatures (#4171)", () => {
     const { atlas: made, queued } = atlas();
     await made.bake([FRIEND, SPIRIT]);
     const GOLEM: CreatureStackLook = { kind: "creature", look: "flesh-golem" };
-    const PRIEST: CreatureStackLook = { kind: "creature", look: "priest" };
-    made.bakeLater([SPIRIT, GHOST, GOLEM, GHOST, PRIEST]);
+    const RAT: CreatureStackLook = { kind: "creature", look: "rat" };
+    made.bakeLater([SPIRIT, BEAST, GOLEM, BEAST, RAT]);
     made.bakeLater([GOLEM]);
     expect(made.frame(GOLEM, 0, "stand")).toBeUndefined();
     expect(queued).toHaveLength(3);
     const before = made.bakedFigures;
     queued[0]?.();
     expect(made.bakedFigures).toBe(before + 24);
-    expect(made.frame(GHOST, 0, "stand")).toBeDefined();
+    expect(made.frame(BEAST, 0, "stand")).toBeDefined();
     expect(made.frame(GOLEM, 0, "stand")).toBeUndefined();
     queued[1]?.();
     queued[2]?.();
     expect(made.frame(GOLEM, 0, "stand")).toBeDefined();
-    expect(made.frame(PRIEST, 0, "stand")).toBeDefined();
+    expect(made.frame(RAT, 0, "stand")).toBeDefined();
     expect(queued).toHaveLength(3);
   });
 });
@@ -772,7 +810,7 @@ describe("StackAtlas creatures (#4171)", () => {
 describe("StackAtlas in steps (#4289)", () => {
   // Every body bakes in a worker (#5183): only a creature's row is drawn here in steps.
   const SPIRIT: CreatureStackLook = { kind: "creature", look: "nature-spirit" };
-  const GHOST: CreatureStackLook = { kind: "creature", look: "ghostly-hero" };
+  const BEAST: CreatureStackLook = { kind: "creature", look: "beast" };
   const GOLEM: CreatureStackLook = { kind: "creature", look: "flesh-golem" };
 
   /** How many frames `look`'s row draws: its headings by its poses. */
@@ -823,7 +861,7 @@ describe("StackAtlas in steps (#4289)", () => {
 
   it("draws a few frames a task, under the budget, one rect upload a row, and nothing up front", async () => {
     const { atlas: made, surfaces, queued } = atlas(1);
-    const looks = [SPIRIT, GHOST, GOLEM];
+    const looks = [SPIRIT, BEAST, GOLEM];
     const done = made.bakeInSteps(looks);
     expect(made.bakedFigures).toBe(0);
     expect(surfaces).toHaveLength(1);
@@ -845,50 +883,50 @@ describe("StackAtlas in steps (#4289)", () => {
 
   it("draws one frame a task when a frame alone takes longer than the budget", () => {
     const { atlas: made, surfaces, queued } = atlas(STACK_BAKE_STEP_MS * 3);
-    void made.bakeInSteps([GHOST]);
+    void made.bakeInSteps([BEAST]);
     const tasks = drain(made, queued, () => surfaces[0]);
-    expect(tasks).toHaveLength(framesOf(GHOST));
+    expect(tasks).toHaveLength(framesOf(BEAST));
     expect(tasks.every((task) => task.figures === 1)).toBe(true);
   });
 
   it("shows a row as a disc until its last frame is drawn, and bakes it no second time meanwhile", () => {
     const { atlas: made, surfaces, queued } = atlas(1);
-    void made.bakeInSteps([GHOST, SPIRIT]);
-    const row = framesOf(GHOST) / STACK_BAKE_STEP_MS;
+    void made.bakeInSteps([BEAST, SPIRIT]);
+    const row = framesOf(BEAST) / STACK_BAKE_STEP_MS;
     for (let task = 0; task < row - 1; task += 1) {
       queued.shift()?.();
     }
-    expect(made.frame(GHOST, 0, "stand")).toBeUndefined();
+    expect(made.frame(BEAST, 0, "stand")).toBeUndefined();
     expect(surfaces[0]?.frames.size).toBe(0);
     // Asked for mid-steps, a look schedules no bake of its own.
     expect(queued).toHaveLength(1);
     queued.shift()?.();
-    expect(made.frame(GHOST, 0, "stand")).toBeDefined();
+    expect(made.frame(BEAST, 0, "stand")).toBeDefined();
     expect(made.frame(SPIRIT, 0, "stand")).toBeUndefined();
-    expect(surfaces[0]?.frames.size).toBe(framesOf(GHOST));
+    expect(surfaces[0]?.frames.size).toBe(framesOf(BEAST));
     expect(queued).toHaveLength(1);
   });
 
   it("finishes a row mid-steps at once when match start bakes it, drawing no frame twice", async () => {
     const { atlas: made, surfaces, queued } = atlas(1);
-    const done = made.bakeInSteps([GHOST, SPIRIT]);
+    const done = made.bakeInSteps([BEAST, SPIRIT]);
     queued.shift()?.();
-    await made.bake([GHOST]);
-    expect(made.bakedFigures).toBe(framesOf(GHOST));
-    expect(made.frame(GHOST, 0, "stand")).toBeDefined();
-    expect(surfaces[0]?.rects.at(-1)).toEqual(rowBox(surfaces[0], GHOST));
+    await made.bake([BEAST]);
+    expect(made.bakedFigures).toBe(framesOf(BEAST));
+    expect(made.frame(BEAST, 0, "stand")).toBeDefined();
+    expect(surfaces[0]?.rects.at(-1)).toEqual(rowBox(surfaces[0], BEAST));
     drain(made, queued, () => surfaces[0]);
-    expect(made.bakedFigures).toBe(framesOf(GHOST) + framesOf(SPIRIT));
+    expect(made.bakedFigures).toBe(framesOf(BEAST) + framesOf(SPIRIT));
     expect(surfaces).toHaveLength(1);
     await expect(done).resolves.toBeUndefined();
   });
 
   it("redraws every row at once on a lost context mid-steps, and the steps end", async () => {
     const { atlas: made, surfaces, queued } = atlas(1);
-    const done = made.bakeInSteps([GHOST, SPIRIT]);
+    const done = made.bakeInSteps([BEAST, SPIRIT]);
     queued.shift()?.();
     made.rebuild();
-    const both = framesOf(GHOST) + framesOf(SPIRIT);
+    const both = framesOf(BEAST) + framesOf(SPIRIT);
     expect(made.bakedFigures).toBe(STACK_BAKE_STEP_MS + both);
     expect(surfaces[1]?.frames.size).toBe(both);
     await expect(done).resolves.toBeUndefined();
@@ -898,7 +936,7 @@ describe("StackAtlas in steps (#4289)", () => {
 
   it("draws nothing more once dropped mid-steps, and lets its waiter go", async () => {
     const { atlas: made, surfaces, queued } = atlas(1);
-    const done = made.bakeInSteps([GHOST, SPIRIT]);
+    const done = made.bakeInSteps([BEAST, SPIRIT]);
     queued.shift()?.();
     made.destroy();
     await expect(done).resolves.toBeUndefined();
@@ -937,8 +975,8 @@ describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
     const { made, surfaces, queued } = await fresh();
     // Only a creature's row is drawn in steps (#5183): every body bakes in a worker.
     const spirit: CreatureStackLook = { kind: "creature", look: "nature-spirit" };
-    const ghost: CreatureStackLook = { kind: "creature", look: "ghostly-hero" };
-    const done = made.bakeInSteps([spirit, ghost]);
+    const beast: CreatureStackLook = { kind: "creature", look: "beast" };
+    const done = made.bakeInSteps([spirit, beast]);
     expect(surfaces).toHaveLength(0);
     let laying = 0;
     while (surfaces.length === 0 && queued.length > 0) {
@@ -946,7 +984,7 @@ describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
       laying += 1;
       // Pending: a disc, and no bake of its own queued beside the steps.
       expect(made.frame(spirit, 0, "stand")).toBeUndefined();
-      expect(made.frame(ghost, 0, "stand")).toBeUndefined();
+      expect(made.frame(beast, 0, "stand")).toBeUndefined();
       expect(queued.length).toBeLessThanOrEqual(1);
     }
     expect(laying).toBeGreaterThan(1);
@@ -955,14 +993,14 @@ describe("StackAtlas laying out the creature rows in steps (#4289)", () => {
       queued.shift()?.();
     }
     expect(made.frame(spirit, 0, "stand")).toBeDefined();
-    expect(made.frame(ghost, 0, "stand")).toBeDefined();
+    expect(made.frame(beast, 0, "stand")).toBeDefined();
     await expect(done).resolves.toBeUndefined();
   });
 
   it("lets every waiter go once dropped mid-layout, and lays out nothing more", async () => {
     const { made, surfaces, queued } = await fresh();
     const first = made.bakeInSteps([{ kind: "creature", look: "nature-spirit" }]);
-    const second = made.bakeInSteps([{ kind: "creature", look: "ghostly-hero" }]);
+    const second = made.bakeInSteps([{ kind: "creature", look: "beast" }]);
     queued.shift()?.();
     made.destroy();
     await expect(Promise.all([first, second])).resolves.toEqual([undefined, undefined]);

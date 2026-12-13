@@ -914,6 +914,7 @@ export const PARAGON: CharacterDefinition = defineCharacter({
   // spear and the shield's edge stay inside it, see
   // `4920-attack-poses.mjs --character paragon` for the margins.
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,

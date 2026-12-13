@@ -78,7 +78,7 @@ export function* surfacing(
       timberTop(out, outline, material, random, light);
       return;
     case "trodden":
-      dirtFloor(out, outline, material, random, light);
+      yield* dirtFloor(out, outline, material, random, light);
       return;
     case "patches":
       patchFloor(out, outline, material, random);
