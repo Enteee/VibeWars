@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import crossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
+import threefoldKeep from "@vibewars/game-maps/maps/threefold-keep/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
@@ -247,6 +248,19 @@ describe("the ruined wall", () => {
     expect(whole.floor.length).toBeGreaterThan(0);
     expect(whole.side.length).toBeGreaterThan(0);
     expect(whole.top.length).toBeGreaterThan(0);
+  });
+
+  it("builds a keep's curtain wall in steps, to the same paints as in one go (#5175)", () => {
+    const walls = interpretMap(validateMapData(structuredClone(threefoldKeep))).walls;
+    const curtain = walls.reduce((most, one) => (one.top.length > most.top.length ? one : most));
+    const [whole, stepped] = [empty(), empty()];
+    place(whole, ruinedWall, curtain, asIs(ruinedWall), seededRandom("wall"), LIGHT);
+    const steps = [
+      ...placing(stepped, ruinedWall, curtain, asIs(ruinedWall), seededRandom("wall"), LIGHT),
+    ];
+    // Its top alone is thousands of stones: one frame could not lay them all.
+    expect(steps.length).toBeGreaterThan(10);
+    expect(stepped).toEqual(whole);
   });
 
   it("grows a fern at its foot and a vine over its top only on a stone that takes moss (#5094)", () => {

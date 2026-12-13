@@ -1050,9 +1050,9 @@ describe("a ground left mid-bake (#5040)", () => {
     const bake = deferredFloors();
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const scene = new ArenaScene() as unknown as Loading;
-    const loading = scene.loadGround({ mapId: "threefold-keep", zones: [] });
+    const loading = scene.loadGround({ mapId: "hall-of-heroes-king", zones: [] });
     scene.shutdown();
-    bake("threefold-keep");
+    bake("hall-of-heroes-king");
     await expect(loading).resolves.toBe(1);
     expect(groundBakes.textured).toEqual([]);
     expect(scene.ground).toBeUndefined();
@@ -1061,22 +1061,22 @@ describe("a ground left mid-bake (#5040)", () => {
 
   it("keeps the last of two overlapping loads' ground, whichever floor comes in first", async () => {
     for (const order of [
-      ["brazen-causeway", "threefold-keep"],
-      ["threefold-keep", "brazen-causeway"],
+      ["brazen-causeway", "hall-of-heroes-king"],
+      ["hall-of-heroes-king", "brazen-causeway"],
     ]) {
       const bake = deferredFloors();
       const scene = new ArenaScene() as unknown as Loading;
       const first = scene.loadGround({ mapId: "brazen-causeway", zones: [] });
-      const second = scene.loadGround({ mapId: "threefold-keep", zones: [] });
+      const second = scene.loadGround({ mapId: "hall-of-heroes-king", zones: [] });
       order.forEach(bake);
       await Promise.all([first, second]);
-      expect(scene.ground?.mapId).toBe("threefold-keep");
+      expect(scene.ground?.mapId).toBe("hall-of-heroes-king");
     }
   });
 
   it("still rejects a floor that fails to bake on a live scene", async () => {
     const scene = new ArenaScene() as unknown as Loading;
-    await expect(scene.loadGround({ mapId: "threefold-keep", zones: [] })).rejects.toThrow(
+    await expect(scene.loadGround({ mapId: "hall-of-heroes-king", zones: [] })).rejects.toThrow(
       "no worker",
     );
   });
@@ -1100,7 +1100,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
 
   it("draws a map in ENV2_MAPS with env2, and loads env2's chunk for no other", async () => {
     const scene = loading();
-    await load(scene, "threefold-keep");
+    await load(scene, "hall-of-heroes-king");
     expect(scene.env2).toBeUndefined();
     expect(env2Chunk.imports).toBe(0);
     await load(scene, "jungle-ruins");
@@ -1110,11 +1110,11 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     });
     expect(env2Chunk.imports).toBe(1);
     // Not the previous map's env2, even before the next map's floor is in.
-    void load(scene, "threefold-keep");
+    void load(scene, "hall-of-heroes-king");
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle and The Warden's Gallery with env2, every other map with legacy (#5153, #5144, #5158, #5164, #5165, #5174)", () => {
+  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery and Threefold Keep with env2, every other map with legacy (#5153, #5144, #5158, #5164, #5165, #5174, #5175)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
     expect(env2.sort()).toEqual([
       "arena-canyon",
@@ -1138,6 +1138,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "scarred-earth",
       "shiverpeak-pass",
       "sunken-bastion",
+      "threefold-keep",
       "wardens-gallery",
     ]);
   });
@@ -1150,13 +1151,13 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       await load(scene, "jungle-ruins");
       expect(scene.env2).toBeUndefined();
       forceRenderer("env2");
-      expect(rendererOf("threefold-keep")).toBe("env2");
+      expect(rendererOf("hall-of-heroes-king")).toBe("env2");
       env2Chunk.maps.length = 0;
-      await load(scene, "threefold-keep");
+      await load(scene, "hall-of-heroes-king");
       await vi.waitFor(() => {
-        expect(scene.env2?.mapId).toBe("threefold-keep");
+        expect(scene.env2?.mapId).toBe("hall-of-heroes-king");
       });
-      expect(env2Chunk.maps).toEqual(["threefold-keep"]);
+      expect(env2Chunk.maps).toEqual(["hall-of-heroes-king"]);
     } finally {
       forceRenderer(undefined);
     }

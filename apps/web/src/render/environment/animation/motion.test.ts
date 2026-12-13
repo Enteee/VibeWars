@@ -143,7 +143,7 @@ describe("moving art", () => {
       place(
         built,
         component,
-        "wilds",
+        { biome: "wilds", ascentAct: null },
         asIs(component, { x: 40, y: 60 }),
         seededRandom("sway"),
         LIGHT,
@@ -173,7 +173,7 @@ describe("moving art", () => {
       place(
         built,
         fernProp,
-        "wilds",
+        { biome: "wilds", ascentAct: null },
         asIs(fernProp, { x: i * 10, y: 0 }),
         seededRandom(`f${String(i)}`),
         LIGHT,
