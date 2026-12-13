@@ -212,7 +212,7 @@ describe("isLookMessage (#5071)", () => {
     const guard = { kind: "creature", look: "guard" };
     expect(isLookMessage({ ...message, key: "creature:guard", look: guard })).toBe(true);
     for (const look of [
-      { kind: "creature", look: "priest" },
+      { kind: "creature", look: "ghostly-hero" },
       { kind: "creature", look: "dragon" },
       { kind: "creature" },
       { kind: "body", look: "guard" },

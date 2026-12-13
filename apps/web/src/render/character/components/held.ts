@@ -4,8 +4,8 @@
  * (#5066) and carried by the Necromancer too, and the Assassin's pair
  * of daggers, the one drawing in both hands (#5171), the Warrior's
  * heater shield, carried by the Paragon too (#5178), the Paragon's
- * upright spear, carried by the Guard too (#5191), and the Guard's
- * kite shield (#5191). Each takes the wearer's
+ * upright spear, carried by the Guard too (#5191), the Guard's
+ * kite shield (#5191), and the Priest's staff (#5193). Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
  * wearer tints it through its tones, never by copying it.
@@ -405,6 +405,77 @@ export function swordComponent(
       moved(sword(table, 0.16, 0.08, cut), 0, -NEAR_ARM),
     ),
     material: table.material(cut.blade),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  };
+}
+
+/** An upright staff (#5193): its hand's distance from the axis, and its orb's height. */
+export interface StaffCut {
+  /** How far out from the axis the right hand hangs: the staff at `-handX`. */
+  readonly handX: number;
+  /** The orb's centre, stand pose: over the head. */
+  readonly orb: number;
+}
+
+/**
+ * The staff, upright in the right hand (screen left in the front view):
+ * a long plain shaft of wood from just off the ground, through the
+ * fist, to a gold cup holding a gold orb, a glint of the wearer's
+ * `magic` on it. Authored about the hand at (`cx`, 0.92), the weapon grip.
+ */
+function staff({ shape }: MaterialTable, cx: number, { orb }: StaffCut): GeometryShape[] {
+  const butt = 0.06;
+  const cup = orb - 0.1;
+  const r = 0.11;
+  const wood = { material: "wood", tone: "wood" } as const;
+  const gold = { material: "gold", tone: "accent" } as const;
+  const shaft = path()
+    .move(cx - 0.032, butt)
+    .line(cx + 0.032, butt)
+    .line(cx + 0.026, cup)
+    .line(cx - 0.026, cup)
+    .close()
+    .done();
+  return [
+    shape("shaft", shaft, wood, 0, "cylinder"),
+    shape(
+      "shaft-ridge",
+      sliver(cx - 0.01, butt + 0.1, cx - 0.008, cup - 0.06, 0.012, 0),
+      ridge(0.2),
+      1,
+      "flat",
+    ),
+    shape("butt", cuff(cx, butt + 0.05, butt - 0.01, 0.036), wood, 2, "cylinder"),
+    shape("cup", cuff(cx, cup + 0.04, cup - 0.06, 0.06), gold, 3, "cylinder"),
+    shape("orb", discPath(cx, orb, r), gold, 4, "dome"),
+    shape(
+      "orb-shade",
+      sliver(cx + 0.04, orb + 0.06, cx + 0.05, orb - 0.07, 0.03, 0.02),
+      fold(0.25),
+      5,
+      "flat",
+    ),
+    shape("glint", discPath(cx - 0.035, orb + 0.035, 0.04), magic(0.9), 6, "dome"),
+  ];
+}
+
+/**
+ * The upright staff in the main hand, first the Priest's (#5193): from
+ * the side it is in the near hand, forward of the hip and lower.
+ */
+export function staffComponent(
+  table: MaterialTable,
+  { turning }: Rig,
+  cut: StaffCut,
+): CharacterComponent {
+  return {
+    id: "staff",
+    slot: "main-weapon",
+    weapon: "staff",
+    geometry: turning(staff(table, -cut.handX, cut), moved(staff(table, 0.16, cut), 0, -NEAR_ARM)),
+    material: table.material({ material: "wood", tone: "wood" }),
     anchor: "weapon-grip",
     depth: 0,
     layer: "weapon",

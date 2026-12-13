@@ -6,6 +6,7 @@ import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
 import { GUARD } from "./definitions/guard.js";
 import { GUILD_LORD } from "./definitions/guild-lord.js";
+import { PRIEST } from "./definitions/priest.js";
 import { MESMER } from "./definitions/mesmer.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
@@ -55,10 +56,14 @@ export function bodyDefinition(
  */
 export type CreatureDefinitions = ReadonlyMap<CreatureLook, CharacterDefinition>;
 
-/** What a match, the sheet and the bench bake: the Guard since #5191, the Guild Lord since #5192. */
+/**
+ * What a match, the sheet and the bench bake: the Guard since #5191, the
+ * Guild Lord since #5192, the Priest since #5193.
+ */
 export const CREATURE_DEFINITIONS: CreatureDefinitions = new Map([
   ["guard", GUARD],
   ["guild-lord", GUILD_LORD],
+  ["priest", PRIEST],
 ]);
 
 /** What a body holds, and the profession its look follows. */

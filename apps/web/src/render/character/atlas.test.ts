@@ -41,6 +41,7 @@ import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
 import { GUILD_LORD } from "./definitions/guild-lord.js";
+import { PRIEST } from "./definitions/priest.js";
 import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
@@ -919,6 +920,28 @@ describe("the Guild Lord's figure (#5192)", () => {
           where,
         ).toEqual(expect.arrayContaining(["sword", "crest"]));
         expect(cape.length, where).toBeGreaterThan(0);
+        const b = groupsBounds([...body, ...cape, ...over]);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+});
+
+describe("the Priest's figure (#5193)", () => {
+  it("holds its staff, hood and hem inside its frame in its 8 headings as it stands and walks", () => {
+    const { width, height, feetX, feetY } = PRIEST.bounds;
+    for (const pose of ["stand", "contact-a", "contact-b"] as const) {
+      // A creature turns in 8 headings: every other one of a body's 16.
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 2) {
+        const { body, cape, over } = characterLayers(PRIEST, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        expect(
+          [...body, ...over].map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["staff", "hood"]));
         const b = groupsBounds([...body, ...cape, ...over]);
         expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
         expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
