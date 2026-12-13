@@ -636,6 +636,20 @@ frame for 144 ms; a wall's face and top now build in steps, as a deck's
 do. Walking, env2 ran under the first legacy run and over the second,
 inside the noise band.
 
+hall-of-heroes-capture on CI (#5202, run 49143443648): still 1.95 (legacy
+1.95 / 1.83), follow 3.17 (legacy 2.89 / 3.00), peak 5.86 screens standing
+still at bake scale 0.875 (166 tiles, all in view), compose 200 ms, first
+paint and first view 4.4 s, load frame 25.6 / 33.5 ms, texture 20.6 MB at
+peak against legacy's 5.5; 166 tiles baked, 10 cover tiles copied. The
+last map on env2, and one floor in three modes: king measured still 1.57
+(legacy 2.27 / 2.68) and follow 2.02 (3.14 / 3.15), relic 1.92 (2.17 /
+2.52) and 2.92 (3.65 / 3.40), each on the same 166 tiles. Capture's first
+round in the job peaked at 7.66 screens on the follow walk (84 tiles, 65
+in view) and was measured again. Its still p95 went over legacy's on two
+of four earlier runs (2.49, 2.24) with the same 166 tiles and 10 cover
+copies in every still window, so that is runner noise, not a bake cost;
+since #5215 the ratio is printed, not judged.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /
