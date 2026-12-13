@@ -40,6 +40,26 @@ const boxesOf = ({ passes, moving }: CellScatter): Box[] => [
   ...moving.map(restingBox),
 ];
 
+/** An outline with its bounding box, so a point far from it is ruled out unwalked. */
+interface Outline {
+  readonly points: readonly Point[];
+  readonly box: Box;
+}
+
+const outlineOf = (points: readonly Point[]): Outline => ({ points, box: boxOfPoints(points) });
+
+/**
+ * `insidePolygon`, but a point outside the outline's box is out at once: the
+ * tutorial's gorges have ~350 points each, and walking them for every corner
+ * of every box of the map took most of its row's 30 s (#5224).
+ */
+const insideOutline = (point: Point, { points, box }: Outline): boolean =>
+  point.x >= box.left &&
+  point.x <= box.right &&
+  point.y >= box.top &&
+  point.y <= box.bottom &&
+  insidePolygon(point, points);
+
 /**
  * The cells round the west ruin and its spawns (cells 3..5, 9..12), so a
  * test deals walls, fights and open floor without dealing the whole map.
@@ -345,7 +365,7 @@ describe("scatter", () => {
       const onGround = <T extends { layer: number }>(items: readonly T[]): T[] =>
         items.filter(({ layer }) => layer === map.groundLayer);
       // Outlines, not boxes: Threefold Keep's palisades stand on a slant.
-      const kept: Point[][] = [
+      const kept: Outline[] = [
         ...map.transitions.map(({ area }) => corners(rectBox(area))),
         ...map.pits.map(({ footprint }) =>
           footprint.kind === "polygon" ? [...footprint.points] : corners(rectBox(footprint)),
@@ -359,13 +379,13 @@ describe("scatter", () => {
         ...onGround(map.objectives).flatMap((objective) =>
           "position" in objective ? [corners(around(objective.position, 40))] : [],
         ),
-      ];
+      ].map(outlineOf);
       // The tutorial's gorges are polygons: a box with a corner in one is over it.
       const mouths = map.pits.flatMap(({ footprint }) =>
         footprint.kind === "rect" ? [rectBox(footprint)] : [],
       );
       const gorges = map.pits.flatMap(({ footprint }) =>
-        footprint.kind === "polygon" ? [footprint.points] : [],
+        footprint.kind === "polygon" ? [outlineOf(footprint.points)] : [],
       );
       expect(map.breakables ?? []).toHaveLength(breakables);
       let dealtAny = false;
@@ -378,7 +398,7 @@ describe("scatter", () => {
             const x = (left + right) / 2;
             const y = (top + bottom) / 2;
             if (
-              kept.some((keep) => insidePolygon({ x, y }, keep)) ||
+              kept.some((keep) => insideOutline({ x, y }, keep)) ||
               mouths.some(
                 (mouth) =>
                   left < mouth.right &&
@@ -386,7 +406,7 @@ describe("scatter", () => {
                   top < mouth.bottom &&
                   bottom > mouth.top,
               ) ||
-              gorges.some((gorge) => corners(box).some((corner) => insidePolygon(corner, gorge)))
+              gorges.some((gorge) => corners(box).some((corner) => insideOutline(corner, gorge)))
             ) {
               misplaced.push(box);
             }
