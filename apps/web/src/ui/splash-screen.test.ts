@@ -2,7 +2,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FakeElement } from "./fake-dom.test-support.js";
 import { showSplash, type SplashOptions } from "./splash-screen.js";
-import { SPLASH_CRASH_OFFSET_MS, SPLASH_MEET_MS, SPLASH_MUSIC_WAIT_MS } from "./splash-timeline.js";
+import {
+  SPLASH_CRASH_OFFSET_MS,
+  SPLASH_FLASH_MS,
+  SPLASH_FLY_MS,
+  SPLASH_MEET_MS,
+  SPLASH_MUSIC_WAIT_MS,
+} from "./splash-timeline.js";
 
 const motion = vi.hoisted(() => ({ reduced: false }));
 vi.mock("./recharge-overlay.js", () => ({ prefersReducedMotion: () => motion.reduced }));
@@ -128,6 +134,13 @@ describe("the splash's meeting with the music (#2936)", () => {
     heard?.(NOW_EPOCH + nowMs + 60_000);
     advance(2000);
     expect(root.dataset.phase).toBe("flash");
+  });
+
+  it("goes straight to the prompt when one frame comes after every deadline (#5223)", () => {
+    const { root } = start(() => true);
+    press();
+    advance(SPLASH_MUSIC_WAIT_MS + SPLASH_FLY_MS + SPLASH_FLASH_MS);
+    expect(root.dataset.phase).toBe("prompt");
   });
 
   it("cannot be held past the deadline by a report from the far future", () => {
