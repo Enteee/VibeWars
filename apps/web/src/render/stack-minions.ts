@@ -8,7 +8,7 @@ import type { Point } from "./weapon-mark-geometry.js";
  * horrors are skeletons, rib rings around dark gaps under a pale skull,
  * and the flesh golem a stitched mass. Ported from the creature stack
  * study (`docs/art/creature-stack-study.md`), in body radii, `x` forward
- * and `y` to the right, like `stackSlices`.
+ * and `y` to the right, like every `StackSlice`.
  */
 
 const BONE = 0xd8d0bc;
