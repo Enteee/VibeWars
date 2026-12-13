@@ -15,8 +15,7 @@ import { CELL, compose, composing, type Plane } from "./compose.js";
 import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
 
 describe("a plane's underlay (#5060)", () => {
-  // The bench maps are in the bench build only (#5205): no map file here.
-  for (const mapId of [...ENV2_MAPS].filter((id) => !id.startsWith("bench-"))) {
+  for (const mapId of ENV2_MAPS) {
     it(`is the floor of every ${mapId} plane with one, flat, and the same each time`, () => {
       const map = fileMap(mapId);
       if (map === undefined) {

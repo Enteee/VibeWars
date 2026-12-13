@@ -406,8 +406,7 @@ describe("interpretMap on Ashen Courtyard (#5160)", () => {
 });
 
 describe("a paving's holes (#5160)", () => {
-  // The bench maps are in the bench build only (#5205): no map file here.
-  for (const mapId of [...ENV2_MAPS].filter((id) => !id.startsWith("bench-"))) {
+  for (const mapId of ENV2_MAPS) {
     it(`lie within the paving on ${mapId}, cut from convex pits`, () => {
       const map = fileMap(mapId);
       if (map === undefined) {

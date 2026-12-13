@@ -38,8 +38,6 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "training-heights",
   "training-wilds",
   "tutorial-canyon",
-  "bench-reference",
-  "bench-flat",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

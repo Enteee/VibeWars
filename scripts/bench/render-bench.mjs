@@ -401,7 +401,7 @@ function mapCost(page) {
 }
 
 /** The query a bench page opens with: it measures itself, so it reports its map's cost. */
-const PAGE_QUERY = `${FULL_LIGHTING}&frametiming`;
+const PAGE_QUERY = `${FULL_LIGHTING}&frametiming&renderer=env2`;
 
 /**
  * Where a window's wall time goes (#5108): `lapsFor` opens a clock, `lap`
