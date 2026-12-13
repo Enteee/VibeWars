@@ -60,6 +60,26 @@ const { NECROMANCER } =
   /** @type {typeof import("../../apps/web/src/render/character/definitions/necromancer.ts")} */ (
     await import("../../apps/web/src/render/character/definitions/necromancer.ts")
   );
+const { MESMER } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/mesmer.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/mesmer.ts")
+  );
+const { ELEMENTALIST } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/elementalist.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/elementalist.ts")
+  );
+const { ASSASSIN } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/assassin.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/assassin.ts")
+  );
+const { RITUALIST } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/ritualist.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/ritualist.ts")
+  );
+const { PARAGON } =
+  /** @type {typeof import("../../apps/web/src/render/character/definitions/paragon.ts")} */ (
+    await import("../../apps/web/src/render/character/definitions/paragon.ts")
+  );
 const { FRIEND_COLOUR } =
   /** @type {typeof import("../../apps/web/src/render/colour-wheel.ts")} */ (
     await import("../../apps/web/src/render/colour-wheel.ts")
@@ -71,7 +91,7 @@ const { values } = parseArgs({
     views: { type: "string", default: "h000,h090,h180" },
     out: { type: "string", default: "docs/art/character-2/poses" },
     name: { type: "string", default: "poses" },
-    /** Which definition to draw (#5035, #5050, #5066): `dervish`, `warrior`, `ranger`, `monk` or `necromancer`. */
+    /** Which definition to draw (#5035, #5050, #5066): `dervish`, `warrior`, `ranger`, `monk`, `necromancer`, `mesmer`, `elementalist`, `assassin` or `ritualist`. */
     character: { type: "string", default: "dervish" },
   },
 });
@@ -82,6 +102,11 @@ const CHARACTERS = {
   ranger: { definition: RANGER, views: RIG_VIEWS },
   monk: { definition: MONK, views: RIG_VIEWS },
   necromancer: { definition: NECROMANCER, views: RIG_VIEWS },
+  mesmer: { definition: MESMER, views: RIG_VIEWS },
+  elementalist: { definition: ELEMENTALIST, views: RIG_VIEWS },
+  assassin: { definition: ASSASSIN, views: RIG_VIEWS },
+  ritualist: { definition: RITUALIST, views: RIG_VIEWS },
+  paragon: { definition: PARAGON, views: RIG_VIEWS },
 };
 if (!Object.hasOwn(CHARACTERS, values.character)) {
   throw new Error(

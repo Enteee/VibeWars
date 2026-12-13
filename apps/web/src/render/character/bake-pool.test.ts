@@ -46,7 +46,7 @@ function fakeBitmap(): ImageBitmap & { readonly closed: boolean } {
 function painted(key: string, image: ImageBitmap): PaintedRow<ImageBitmap> {
   return {
     key,
-    lying: false,
+    short: false,
     width: 68,
     height: 88,
     feetX: 34,
@@ -203,6 +203,20 @@ describe("isLookMessage (#5071)", () => {
     expect(isLookMessage({ ...message, look: { ...MONK, cape } })).toBe(true);
     const emblemFrame = { colour: "trim", studs: true };
     expect(isLookMessage({ ...message, look: { ...MONK, cape, emblemFrame } })).toBe(true);
+  });
+
+  it("takes a creature look a character definition draws, and no other (#5191)", () => {
+    const guard = { kind: "creature", look: "guard" };
+    expect(isLookMessage({ ...message, key: "creature:guard", look: guard })).toBe(true);
+    for (const look of [
+      { kind: "creature", look: "priest" },
+      { kind: "creature", look: "dragon" },
+      { kind: "creature" },
+      { kind: "body", look: "guard" },
+      { ...guard, kind: undefined },
+    ]) {
+      expect(isLookMessage({ ...message, look }), JSON.stringify(look)).toBe(false);
+    }
   });
 
   it("refuses anything else", () => {

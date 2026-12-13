@@ -1061,12 +1061,12 @@ describe("a ground left mid-bake (#5040)", () => {
 
   it("keeps the last of two overlapping loads' ground, whichever floor comes in first", async () => {
     for (const order of [
-      ["arena-canyon", "threefold-keep"],
-      ["threefold-keep", "arena-canyon"],
+      ["brazen-causeway", "threefold-keep"],
+      ["threefold-keep", "brazen-causeway"],
     ]) {
       const bake = deferredFloors();
       const scene = new ArenaScene() as unknown as Loading;
-      const first = scene.loadGround({ mapId: "arena-canyon", zones: [] });
+      const first = scene.loadGround({ mapId: "brazen-causeway", zones: [] });
       const second = scene.loadGround({ mapId: "threefold-keep", zones: [] });
       order.forEach(bake);
       await Promise.all([first, second]);
@@ -1114,19 +1114,23 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum and Ashen Courtyard with env2, every other map with legacy (#5152)", () => {
+  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery and Ashen Courtyard with env2, every other map with legacy (#5153, #5144, #5158, #5164, #5165, #5174, #5152)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
     expect(env2.sort()).toEqual([
+      "arena-canyon",
       "arena-crossroads",
       "arena-long-hall",
       "ashen-courtyard",
       "barrow-field",
       "blackwater-ford",
+      "broken-tower",
       "canthan-terraces",
       "cinder-sanctum",
+      "elite-zaishen-battle",
       "elonian-plateau",
       "ember-pits",
       "frozen-crossing",
+      "guild-hall-isle",
       "hollow-deep",
       "jungle-ruins",
       "moss-vale",
@@ -1135,6 +1139,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "scarred-earth",
       "shiverpeak-pass",
       "sunken-bastion",
+      "wardens-gallery",
     ]);
   });
 

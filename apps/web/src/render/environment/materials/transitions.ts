@@ -125,6 +125,36 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     edge: "rocky",
     details: [{ kind: "pebble", density: 2.5 }],
   },
+  // The Warden's Gallery's pools (#5174): the marble ends at a worn
+  // lip and a little grit; nothing grows on a heavenly floor.
+  {
+    soft: "heavenly-marble",
+    hard: "shore",
+    width: 22,
+    edge: "rocky",
+    details: [{ kind: "pebble", density: 1.2 }],
+  },
+  // Broken Tower's meltwater pools (#5158): the slab ends at a lip of
+  // frost-split stone and wet grit, a rare tuft in it; no reeds this high.
+  {
+    soft: "weathered-slab",
+    hard: "shore",
+    width: 22,
+    edge: "rocky",
+    details: [
+      { kind: "pebble", density: 2 },
+      { kind: "tuft", density: 0.4 },
+    ],
+  },
+  // Guild Hall Isle's inlets (#5165): the wet sand runs down to the sea
+  // in a narrow wash of sea-worn stones; nothing grows below the tide line.
+  {
+    soft: "wet-sand",
+    hard: "shore",
+    width: 24,
+    edge: "rocky",
+    details: [{ kind: "pebble", density: 2 }],
+  },
   grassIntoDirt("jungle-floor", "camp-dirt"),
   grassIntoDirt("meadow", "hall-earth"),
   brokenPaving("jungle-floor", "limestone-slabs"),
@@ -221,6 +251,14 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
       { kind: "rubble", density: 0.5 },
     ],
   })),
+  // The Warden's Gallery's naves and vestibules (#5174): the hall's
+  // flagstones, laid in the heavenly act's deck stone, break into the
+  // marble as clean split slabs, with hardly any loose stone.
+  {
+    ...brokenPaving("heavenly-marble", "heavenly-deck"),
+    width: 26,
+    details: [{ kind: "pebble", density: 0.8 }],
+  },
   // Sandstone Steps (#5140): a dirt track through a town built on sand.
   // The sand drifts over the trodden earth in low heaps of its own, no
   // broken edge, since dirt and sand are one ground at two wearings, and
@@ -239,6 +277,45 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     ...brokenPaving("desert-sand", "cobblestone"),
     width: 24,
     details: [{ kind: "pebble", density: 1.5 }],
+  },
+  // Broken Tower's camps (#5158): the slab frays into the gravel in a
+  // wide ragged band of grit, few tufts in it on the heights.
+  {
+    ...grassIntoDirt("weathered-slab", "gravel"),
+    width: 40,
+    details: [
+      { kind: "pebble", density: 3 },
+      { kind: "tuft", density: 1 },
+    ],
+  },
+  // The Elite Zaishen Battle's processional way (#5164): the volcanic
+  // act's crust, laid as flags, breaks into the basalt floor as split
+  // plates and grit; nothing grows on a volcanic floor.
+  {
+    ...brokenPaving("act-basalt-floor", "basalt-crust"),
+    width: 28,
+    details: [
+      { kind: "pebble", density: 1.5 },
+      { kind: "rubble", density: 0.3 },
+    ],
+  },
+  // Guild Hall Isle's courtyards (#5165): the shell-lime flags come loose
+  // at the edge and sink into the sand, lime chips round them, no grass.
+  {
+    ...brokenPaving("wet-sand", "shell-lime"),
+    width: 24,
+    details: [{ kind: "pebble", density: 1.5 }],
+  },
+  // Its camps (#5165): the wet sand drifts over the trodden coast earth
+  // in low heaps of its own, so the camp is worn into the island rather
+  // than laid on it; nothing lies in a drift the tide would not bury.
+  {
+    soft: "wet-sand",
+    hard: "coast-earth",
+    width: 36,
+    edge: "drift",
+    of: "wet-sand",
+    details: [],
   },
 ];
 

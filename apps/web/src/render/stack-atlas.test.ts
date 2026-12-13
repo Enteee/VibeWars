@@ -30,12 +30,21 @@ import {
   type LookWorker,
 } from "./character/bake-pool.js";
 import { unarmedCharacter } from "./character/atlas.js";
+import { ASSASSIN } from "./character/definitions/assassin.js";
 import { DERVISH } from "./character/definitions/dervish.js";
+import { ELEMENTALIST } from "./character/definitions/elementalist.js";
+import { MESMER } from "./character/definitions/mesmer.js";
 import { MONK } from "./character/definitions/monk.js";
 import { NECROMANCER } from "./character/definitions/necromancer.js";
 import { RANGER } from "./character/definitions/ranger.js";
+import { PARAGON } from "./character/definitions/paragon.js";
+import { RITUALIST } from "./character/definitions/ritualist.js";
 import { WARRIOR } from "./character/definitions/warrior.js";
-import { CHARACTER_DEFINITIONS, type CharacterDefinitions } from "./character/registry.js";
+import {
+  CHARACTER_DEFINITIONS,
+  CREATURE_DEFINITIONS,
+  type CharacterDefinitions,
+} from "./character/registry.js";
 import {
   ATTACK_POSES,
   CAPE_STATES,
@@ -145,6 +154,7 @@ class FakeSurface implements AtlasSurface {
       drawImage: () => {
         this.blits += 1;
       },
+      canvas: fakeBitmap(width, height),
     };
   }
 
@@ -195,14 +205,19 @@ class InlineWorker implements LookWorker {
   public readonly images: (ImageBitmap & { readonly closed: boolean })[] = [];
 
   public postMessage(data: LookMessage): void {
-    const rows = paintCharacterRows(data.look, CHARACTER_DEFINITIONS, (width, height, draw) => {
-      const surface = new FakeSurface(width, height);
-      this.drawn.push(surface);
-      draw(surface.context);
-      const image = fakeBitmap(width, height);
-      this.images.push(image);
-      return image;
-    });
+    const rows = paintCharacterRows(
+      data.look,
+      CHARACTER_DEFINITIONS,
+      CREATURE_DEFINITIONS,
+      (width, height, draw) => {
+        const surface = new FakeSurface(width, height);
+        this.drawn.push(surface);
+        draw(surface.context);
+        const image = fakeBitmap(width, height);
+        this.images.push(image);
+        return image;
+      },
+    );
     const bake: LookBake = { kind: "look", key: data.key, rows, ms: 0 };
     queueMicrotask(() => {
       this.onmessage?.(new MessageEvent("message", { data: bake }));
@@ -339,14 +354,15 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(bare.bakedFigures).toBe(LOOK);
   });
 
-  it("makes a look of a primary and of a secondary, each its own frames (#4175)", async () => {
-    const mesmer: BodyStackLook = { ...FRIEND, primary: "mesmer" };
-    const duelist: BodyStackLook = { ...mesmer, secondary: "ranger" };
+  it("makes a look of each secondary, each its own frames (#4175)", async () => {
+    // Every primary is drawn by its definition (#5178): the stacker's looks differ by secondary.
+    const ranger: BodyStackLook = { ...FRIEND, secondary: "ranger" };
+    const monk: BodyStackLook = { ...FRIEND, secondary: "monk" };
     const { atlas: made } = atlas();
-    await made.bake([FRIEND, mesmer, duelist]);
+    await made.bake([FRIEND, ranger, monk]);
     expect(made.bakedFigures).toBe(3 * LOOK);
-    expect(new Set([FRIEND, mesmer, duelist].map(stackLookKey)).size).toBe(3);
-    const names = [FRIEND, mesmer, duelist].map((look) => made.frame(look, 4, "stand")?.name);
+    expect(new Set([FRIEND, ranger, monk].map(stackLookKey)).size).toBe(3);
+    const names = [FRIEND, ranger, monk].map((look) => made.frame(look, 4, "stand")?.name);
     expect(new Set(names).size).toBe(3);
     expect(names).not.toContain(undefined);
   });
@@ -569,20 +585,23 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(queued).toHaveLength(1);
     expect(made.bakedFigures).toBe(LOOK);
     queued[0]?.();
-    // A second row does not fit the first canvas: both bake onto a new one.
-    expect(made.bakedFigures).toBe(3 * LOOK);
+    // A second row does not fit the first canvas: the new one copies it (#5088), drawing only the late look.
+    expect(made.bakedFigures).toBe(2 * LOOK);
     queued[0]?.();
-    expect(made.bakedFigures).toBe(3 * LOOK);
+    expect(made.bakedFigures).toBe(2 * LOOK);
     expect(made.frame(FOE, 4, "stand")?.name).toBe(stackFrameName(stackLookKey(FOE), 4, "stand"));
   });
 
-  it("grows onto a new canvas when a look no longer fits, baking every row again", async () => {
+  it("grows onto a new canvas when a look no longer fits, copying the rows it held (#5088)", async () => {
     const { atlas: made, surfaces } = atlas();
     await made.bake([FRIEND]);
     await made.bake([FOE]);
     expect(surfaces).toHaveLength(2);
     expect(surfaces[0]?.destroyed).toBe(true);
     expect(surfaces[1]?.frames.size).toBe(2 * LOOK);
+    // The first canvas is copied across in one blit: only the new look is drawn.
+    expect(surfaces[1]?.blits).toBe(1);
+    expect(made.bakedFigures).toBe(2 * LOOK);
     // A new canvas uploads whole (#4271).
     expect(surfaces[1]?.refreshes).toBe(1);
     expect(surfaces[1]?.rects).toEqual([]);
@@ -620,6 +639,37 @@ describe("StackAtlas creatures (#4171)", () => {
     expect(made.frame(GHOST, 4, "contact-b")?.name).toBe(
       stackFrameName(stackLookKey(GHOST), 2, "stride-b"),
     );
+  });
+
+  it("paints the guard's row in the bake workers, 8 headings × 3 poses under a sliced creature's names (#5191)", async () => {
+    const { baker, worker } = inlineBaker();
+    const post = vi.spyOn(worker, "postMessage");
+    const { atlas: made, surfaces } = atlas(0, new Map(), baker);
+    const GUARD: CreatureStackLook = { kind: "creature", look: "guard" };
+    await made.bake([GUARD, SPIRIT, GHOST, { kind: "creature", look: "guard" }]);
+    // One ask, for the guard: the spirit's and the ghost's rows still come from slices.
+    expect(post.mock.calls.map(([message]) => message.look)).toEqual([GUARD]);
+    expect(worker.drawn).toHaveLength(1);
+    expect(worker.drawn[0]?.fills).toBeGreaterThan(0);
+    const names = [...(surfaces.at(-1)?.frames.keys() ?? [])].filter((name) =>
+      name.startsWith(stackLookKey(GUARD)),
+    );
+    const stack = creatureStack("guard");
+    const expected = (stack?.poses ?? []).flatMap((pose) =>
+      Array.from({ length: stack?.headings ?? 0 }, (_, bucket) =>
+        stackFrameName(stackLookKey(GUARD), bucket, pose),
+      ),
+    );
+    expect(expected).toHaveLength(24);
+    expect(names.sort()).toEqual([...expected].sort());
+    // Read as any creature's: its own headings and strides, never flipped, at its drawn radius.
+    expect(made.frame(GUARD, 10, "contact-b")).toMatchObject({
+      name: stackFrameName(stackLookKey(GUARD), 5, "stride-b"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS.guard,
+    });
+    // A body's frame scaled to its radius: smaller than a body's.
+    expect(made.frame(GUARD, 0, "stand")?.width).toBeLessThan(DERVISH.bounds.width);
   });
 
   it("bakes a binding spirit's ghost in its 16 headings, each its own frame (#4428)", async () => {
@@ -997,26 +1047,25 @@ describe("StackAtlas through a character definition (#4918)", () => {
   });
 
   it("frames every heading and pose as the stacker does, in the definition's frame", async () => {
-    // The stacker has no Dervish (#4919): its Ritualist shows how it frames a body.
-    const RITUALIST: BodyStackLook = { ...FRIEND, primary: "ritualist" };
+    // The stacker draws no profession (#5178): a body without a primary shows how it frames one.
     const { atlas: legacy } = atlas();
     const { atlas: made } = live();
-    await legacy.bake([RITUALIST]);
+    await legacy.bake([FRIEND]);
     await made.bake([DERVISH_LOOK]);
     const named = (name: string | undefined, look: BodyStackLook): string | undefined =>
       name?.replace(stackLookKey(look), "<look>");
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       for (const pose of STACK_POSES) {
-        const was = legacy.frame(RITUALIST, bucket, pose);
+        const was = legacy.frame(FRIEND, bucket, pose);
         const now = made.frame(DERVISH_LOOK, bucket, pose);
-        expect(named(now?.name, DERVISH_LOOK)).toBe(named(was?.name, RITUALIST));
+        expect(named(now?.name, DERVISH_LOOK)).toBe(named(was?.name, FRIEND));
         expect(now?.flipped).toBe(was?.flipped);
         expect(now?.radius).toBe(was?.radius);
         expect(now).toMatchObject(DERVISH.bounds);
       }
-      const lyingWas = legacy.lyingFrame(RITUALIST, bucket);
+      const lyingWas = legacy.lyingFrame(FRIEND, bucket);
       const lyingNow = made.lyingFrame(DERVISH_LOOK, bucket);
-      expect(named(lyingNow?.name, DERVISH_LOOK)).toBe(named(lyingWas?.name, RITUALIST));
+      expect(named(lyingNow?.name, DERVISH_LOOK)).toBe(named(lyingWas?.name, FRIEND));
       expect(lyingNow?.flipped).toBe(lyingWas?.flipped);
       // Its middle at the frame's centre, as the scene lays a lying frame.
       expect(lyingNow?.width).toBe(2 * (lyingNow?.feetX ?? 0));
@@ -1090,6 +1139,52 @@ describe("StackAtlas through a character definition (#4918)", () => {
       // Without an emblem, the same heading stays its mirror.
       expect(made.capeFrame(plain, bucket, "swing-left")?.flipped).toBe(true);
     }
+  });
+
+  it("bakes a cape in the box round it, its emblem headings on a short line beside the lying row (#5088)", async () => {
+    const guild: BodyStackLook = {
+      ...CAPED,
+      primary: "warrior",
+      armed: true,
+      cape: CAPED.cape && {
+        ...CAPED.cape,
+        emblem: packEmblem(presetEmblem("cross")),
+        palette: [0xe0d080],
+      },
+    };
+    const { atlas: made, surfaces } = live();
+    await made.bake([guild]);
+    const key = stackLookKey(guild);
+    const boxes = surfaces[0]?.boxes;
+    const box = (name: string): readonly number[] => boxes?.get(name) ?? [];
+    const lying = box(stackFrameName(key, STACK_BAKED_HEADINGS[0] ?? 0, "lying"));
+    const cape = box(stackFrameName(`${key}:cape`, STACK_BAKED_HEADINGS[0] ?? 0, "hang"));
+    // Smaller than the body's 68 × 88 frame either way.
+    expect(cape[2]).toBeLessThan(WARRIOR.bounds.width);
+    expect(cape[3]).toBeLessThan(WARRIOR.bounds.height);
+    const lyingLine = lying[1] ?? NaN;
+    const lyingEnd = Math.max(
+      ...STACK_BAKED_HEADINGS.map((b) => {
+        const [x = 0, , w = 0] = box(stackFrameName(key, b, "lying"));
+        return x + w;
+      }),
+    );
+    for (const bucket of STACK_EMBLEM_HEADINGS) {
+      for (const state of CAPE_STATES) {
+        const [x = 0, y = 0] = box(stackFrameName(`${key}:cape`, bucket, state));
+        // On the lying row's line, after it: the emblem headings take no line of their own.
+        expect(y, `${String(bucket)} ${state}`).toBe(lyingLine);
+        expect(x).toBeGreaterThanOrEqual(lyingEnd);
+      }
+      expect(made.capeFrame(guild, bucket, "hang")).toMatchObject({ flipped: false });
+    }
+    // The baked headings' cape frames are all on one line.
+    const lines = new Set(
+      CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((b) => box(stackFrameName(`${key}:cape`, b, state))[1]),
+      ),
+    );
+    expect(lines.size).toBe(1);
   });
 
   it("bakes an unarmed Warrior with neither its sword nor its shield (#5035)", () => {
@@ -1182,6 +1277,121 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("necromancer");
   });
 
+  it("bakes the Mesmer's every frame and its worn cape's row, its wand's flourish with them (#5088)", async () => {
+    const mesmer: BodyStackLook = { ...CAPED, primary: "mesmer", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([mesmer]);
+    const key = stackLookKey(mesmer);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(mesmer, bucket, "stand")).toMatchObject(MESMER.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Mesmer: its definition draws it (#5088)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("mesmer");
+  });
+
+  it("bakes the Elementalist's every frame and its worn cape's row, its wand and focus's channel with them (#5156)", async () => {
+    const elementalist: BodyStackLook = { ...CAPED, primary: "elementalist", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([elementalist]);
+    const key = stackLookKey(elementalist);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(elementalist, bucket, "stand")).toMatchObject(ELEMENTALIST.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Elementalist: its definition draws it (#5156)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("elementalist");
+  });
+
+  it("bakes the Assassin's every frame and its worn cape's row, both its daggers with them (#5171)", async () => {
+    const assassin: BodyStackLook = { ...CAPED, primary: "assassin", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([assassin]);
+    const key = stackLookKey(assassin);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(assassin, bucket, "stand")).toMatchObject(ASSASSIN.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Assassin: its definition draws it (#5171)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("assassin");
+  });
+
+  it("bakes the Ritualist's every frame and its worn cape's row, its wand and focus with them (#5176)", async () => {
+    const ritualist: BodyStackLook = { ...CAPED, primary: "ritualist", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([ritualist]);
+    const key = stackLookKey(ritualist);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(ritualist, bucket, "stand")).toMatchObject(RITUALIST.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for the Ritualist: its definition draws it (#5176)", () => {
+    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("ritualist");
+  });
+
+  it("bakes the Paragon's every frame and its worn cape's row, its spear and shield with them (#5178)", async () => {
+    const paragon: BodyStackLook = { ...CAPED, primary: "paragon", armed: true };
+    const { atlas: made, surfaces } = live();
+    await made.bake([paragon]);
+    const key = stackLookKey(paragon);
+    const names = [
+      ...[...STACK_POSES, ...ATTACK_POSES, "lying" as const].flatMap((pose) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(key, bucket, pose)),
+      ),
+      ...CAPE_STATES.flatMap((state) =>
+        STACK_BAKED_HEADINGS.map((bucket) => stackFrameName(`${key}:cape`, bucket, state)),
+      ),
+    ];
+    expect([...(surfaces[0]?.frames.keys() ?? [])].sort()).toEqual(names.sort());
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      expect(made.frame(paragon, bucket, "stand")).toMatchObject(PARAGON.bounds);
+    }
+  });
+
+  it("keeps no stacker outfit for any profession: every one is drawn by its definition (#5178)", () => {
+    expect(PROFESSION_OUTFITS).toEqual({});
+  });
+
   it("frames no swing for a look whose weapon is drawn apart (#4920)", async () => {
     const { atlas: made } = live();
     const monk: BodyStackLook = { ...FRIEND, primary: "monk" };
@@ -1238,15 +1448,14 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(rows.size).toBe(2);
   });
 
-  it("bakes a profession without a definition through the stacker's slices", async () => {
+  it("bakes a body without a primary through the stacker's slices", async () => {
     const { atlas: made } = live();
-    const mesmer: BodyStackLook = { ...FRIEND, primary: "mesmer" };
-    await made.bake([mesmer]);
-    expect(made.frame(mesmer, 4, "stand")).toMatchObject({
+    await made.bake([FRIEND]);
+    expect(made.frame(FRIEND, 4, "stand")).toMatchObject({
       width: STACK_FRAME_WIDTH,
       height: STACK_FRAME_HEIGHT,
     });
-    expect(made.capeFrame(mesmer, 4, "hang")).toBeUndefined();
+    expect(made.capeFrame(FRIEND, 4, "hang")).toBeUndefined();
   });
 
   it("wraps a wider frame's row onto a second line, within the texture limit", async () => {
@@ -1284,19 +1493,22 @@ describe("StackAtlas with its character looks drawn in workers (#5071)", () => {
     const { baker, worker } = inlineBaker();
     const { atlas: made, surfaces } = atlas(0, CHARACTER_DEFINITIONS, baker);
     const baking = made.bake([DERVISH_LOOK, FRIEND]);
+    // The slices' look goes on at once, not held for the worker's (#5088).
+    expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
+    expect(made.frame(DERVISH_LOOK, 0, "stand")).toBeUndefined();
     expect(made.baking).toBe(true);
     await baking;
     expect(made.baking).toBe(false);
-    // Every look goes on together, once the worker's is in: one surface, one upload.
-    expect(surfaces).toHaveLength(1);
-    expect(surfaces[0]?.refreshes).toBe(1);
+    // The worker's look grows the page: the first copied across in one blit, and one upload.
+    expect(surfaces).toHaveLength(2);
+    expect(surfaces[1]?.refreshes).toBe(1);
     expect(made.frame(FRIEND, 0, "stand")).toBeDefined();
     const surface = surfaces.at(-1);
     const workerFrames = [...(surface?.frames.keys() ?? [])].filter((name) =>
       name.startsWith(stackLookKey(DERVISH_LOOK)),
     );
     expect(workerFrames.length).toBeGreaterThan(0);
-    expect(surface?.blits).toBe(workerFrames.length);
+    expect(surface?.blits).toBe(workerFrames.length + 1);
     expect(worker.drawn.reduce((sum, drawn) => sum + drawn.fills, 0)).toBeGreaterThan(0);
     expect(made.frame(DERVISH_LOOK, 4, "stand")?.width).toBe(DERVISH.bounds.width);
     expect(made.attackFrame(DERVISH_LOOK, 4, "attack-a")?.tip).toBeDefined();

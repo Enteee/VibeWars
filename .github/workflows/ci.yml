@@ -126,7 +126,7 @@ jobs:
   # step, so any other run passes in seconds.
   render-bench-shard:
     runs-on: ${{ (vars.COMPANY_RUNNERS == '1' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","vibewars-company"]') || 'ubuntu-latest' }}
-    timeout-minutes: 20
+    timeout-minutes: 40
     concurrency:
       group: ${{ github.event_name == 'push' && format('bench-{0}-{1}', github.ref_name, matrix.shard) || format('bench-{0}-{1}', github.run_id, matrix.shard) }}
       cancel-in-progress: false
@@ -182,7 +182,7 @@ jobs:
 
       - name: Render bench
         if: steps.applies.outputs.applies == 'true'
-        # 20 min bounds a hang, not a threshold (#3428): the ratio above is the
+        # 40 min bounds a hang, not a threshold (#3428): it holds two attempts (#5169), and the ratio above is the
         # gate. A shard took 8-9 min with three shards at first, 16-20 with four (#3624, #4980: shard 2 timed out in run
         # 47855872738), 13.5-17.5 with six (job; step 11.6-15.1), then eight (#4983), eleven, thirteen (#5097); when one
         # nears 15 min, raise the shard count (matrix.shard, BENCH_SHARD's n
@@ -195,12 +195,12 @@ jobs:
         # bench-flat's 2.5D walls, #4824; re-derived in #4855) x 1.15, rounded up.
         # A breach is a perf card, not a raise.
         # Exit 75 means the runner was too noisy to judge, even after the bench
-        # re-measured the unstable maps (#3503): a rerun is the remedy. Exit 1 is a
+        # re-measured the unstable maps (#3503): bench-retry.mjs runs the bench once more (#5169), and when no time is left a rerun is the remedy. Exit 1 is a
         # breach or a crash. Both are red.
-        timeout-minutes: 20
+        timeout-minutes: 40
         env:
           BENCH_SHARD: ${{ matrix.shard }}/13
-        run: BENCH_MAX_RATIO=2.65 BENCH_MAX_FOLLOW_RATIO=3 devenv shell -- pnpm run bench:render
+        run: BENCH_MAX_RATIO=2.65 BENCH_MAX_FOLLOW_RATIO=3 devenv shell -- node scripts/ci/bench-retry.mjs pnpm run bench:render
 
   # Green only if every shard succeeded, as `e2e` below; a skipped shard step
   # (the bench does not apply) still succeeds. On a main push a cancelled shard

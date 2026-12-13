@@ -489,11 +489,11 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
       paving: { dirt: "hall-earth", flagstones: "hall-flagstone" },
     }),
   }),
-  /** The heights: the hall's stone, weathered and broken, and gravel in its cracks. */
+  /** The heights (#5158): weathered slab, the hall's walls and decks, gravel camps, and a tower's base paved in the hall's flags. */
   heights: biome("heights", {
     ground: "weathered-slab",
     wall: "hall-ashlar",
-    ...looks("hall-deck-stone", OAK, { paving: { dirt: "gravel" } }),
+    ...looks("hall-deck-stone", OAK, { paving: { dirt: "gravel", flagstones: "hall-flagstone" } }),
   }),
   /** A wood: moss on dark earth, fieldstone walls, the hall's decks built among the trees. */
   wilds: biome("wilds", {
@@ -592,7 +592,12 @@ export const BIOME_DEFINITIONS: Readonly<Record<Biome, BiomeDefinition>> = {
 
 /** The Heroes' Ascent's acts (visual-style §1b): each lays its ground and rock over the biome's; its accent is a light, never a surface. */
 export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
-  volcanic: { ground: "act-basalt-floor", wall: "basalt-wall", deck: "act-basalt-deck" },
+  volcanic: {
+    ground: "act-basalt-floor",
+    wall: "basalt-wall",
+    deck: "act-basalt-deck",
+    paving: { flagstones: "basalt-crust", dirt: "cinder-earth" },
+  },
   underworld: {
     ground: "underworld-slate",
     wall: "underworld-wall",

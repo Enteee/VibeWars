@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
+import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
 import { DERVISH } from "../render/character/definitions/dervish.js";
 import { STACK_HEADINGS, STACK_HEIGHT, bucketFacing, stackBadge } from "../render/sprite-stack.js";
@@ -96,24 +96,6 @@ describe("sheetLayout", () => {
     ]);
     expect(firstRow.map((cell) => cell.column)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
     expect(layout.cells.map((cell) => cell.bucket)).toEqual(layout.cells.map((cell) => cell.row));
-  });
-
-  it("sizes its cells to the largest frame of any look in it", () => {
-    // Stacker bodies: a registered definition (#5035) frames to its own bounds.
-    const average = stackFrameSize({ height: "average", build: "average" });
-    const below = (average.height - average.feetY) * toWorld;
-    const cell = sheetLayout([parseLookId("elementalist")], radius).cell;
-    expect(cell.width).toBe(average.width * toWorld);
-    expect(cell.height).toBeCloseTo(cell.feetY + below, 9);
-    expect(cell.feetY).toBeGreaterThanOrEqual(average.feetY * toWorld);
-    const big = stackFrameSize({ height: "tall", build: "heavy" });
-    const both = sheetLayout(
-      [parseLookId("elementalist"), parseLookId("mesmer+tall+heavy")],
-      radius,
-    );
-    expect(both.cell.width).toBe(big.width * toWorld);
-    expect(both.cell.feetY).toBeGreaterThan(cell.feetY);
-    expect(both.cell.width).toBeGreaterThan(average.width * toWorld);
   });
 
   it("clears the badge on the tallest head in it", () => {

@@ -20,8 +20,13 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "sandstone-steps",
   "hollow-deep",
   "arena-crossroads",
-  "ashen-courtyard",
+  "arena-canyon",
   "cinder-sanctum",
+  "broken-tower",
+  "elite-zaishen-battle",
+  "guild-hall-isle",
+  "wardens-gallery",
+  "ashen-courtyard",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

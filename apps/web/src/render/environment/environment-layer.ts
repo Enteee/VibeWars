@@ -6,7 +6,7 @@ import {
   detailAt,
   draws,
   fill,
-  paintBoxOf,
+  paintBoxFrom,
   placed,
   type DetailLevel,
   type Placed,
@@ -33,6 +33,12 @@ export const BAKE_SCALES = [0.75, 0.875, 1, 1.25, 1.5, 1.75, 2] as const;
 const OVERLAP_PX = 2;
 /** How long a frame may spend baking, ms, by default: the rest waits for the next frame. */
 export const BAKE_BUDGET_MS = 12;
+/**
+ * The part of a frame's budget a stale tile's rebake may spend: one shown
+ * already, at another scale or level, can wait where a hole cannot, so a
+ * walk past wheel notches is not baking every frame (#5157).
+ */
+export const STALE_SHARE = 1 / 3;
 /**
  * Bytes of tiles kept baked beyond those in view, the least recently seen
  * dropped first: three screens of a 1280 × 720 view. A budget of bytes, not
@@ -304,6 +310,39 @@ interface BakedTile {
   seen: number;
 }
 
+/** Clips `context`, showing `box` at `scale`, to a cover's `pieces`: restored by the caller. */
+function clipToPieces(
+  context: CanvasRenderingContext2D,
+  pieces: readonly Box[],
+  box: Box,
+  scale: number,
+): void {
+  context.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
+  context.beginPath();
+  for (const piece of pieces) {
+    context.rect(piece.left, piece.top, piece.right - piece.left, piece.bottom - piece.top);
+  }
+  context.clip();
+}
+
+/**
+ * A tile's bake a deadline cut short, its texture not shown yet: taken up
+ * again where it stopped, the next frame the tile is still missing (#5161).
+ */
+interface Painting {
+  readonly key: string;
+  readonly texture: Phaser.Textures.CanvasTexture;
+  readonly box: Box;
+  /** Its texture's w × h × 4. */
+  readonly bytes: number;
+  readonly lists: readonly (readonly Placed[])[];
+  readonly scale: number;
+  readonly finest: DetailLevel;
+  /** The list it stopped in, and the paint in that list. */
+  list: number;
+  item: number;
+}
+
 /**
  * Map 2.0 on screen: its scene composed a step at a time, for at most a
  * frame's budget a frame, so a map's load never stalls one (#4932), then
@@ -462,6 +501,8 @@ class TileLayer {
   private readonly unbaked: boolean[];
   /** By plane and tile: the plane's place × `TILE_SPAN`² plus `tileKey`. */
   private readonly tiles = new Map<number, BakedTile>();
+  /** By the same key: the bakes left part painted. */
+  private readonly paintings = new Map<number, Painting>();
   private readonly cells = new Map<number, CellArt>();
   /** Cells part dealt, a deadline having come first, oldest first. */
   private readonly dealing = new Map<number, Generator<void, CellArt>>();
@@ -611,7 +652,7 @@ class TileLayer {
   /** What the layer has cost so far, but for composing. */
   public cost(): Omit<EnvironmentCost, "composeMs" | "loadFrameMs" | "loadFrameP95Ms"> {
     return {
-      textureBytes: this.bytes + this.motion.textureBytes(),
+      textureBytes: this.liveBytes(),
       peakTextureBytes: this.peakBytes,
       peakBakeScale: this.peakScale,
       peakTiles: this.peakTiles,
@@ -713,8 +754,29 @@ class TileLayer {
     const ground = this.planes[this.groundPlace]?.depth ?? 0;
     const order = ({ index }: (typeof missing)[number]): number =>
       index.cover === undefined ? index.depth : ground;
+    // A bake part painted goes on first, so only one is ever part painted: they would pile up in the peak.
+    const going = ({ key }: (typeof missing)[number]): boolean => {
+      const painting = this.paintings.get(key);
+      return painting?.scale === scale && painting.finest === finest;
+    };
+    const magnified = ({ key }: (typeof missing)[number]): boolean =>
+      (this.tiles.get(key)?.scale ?? scale) < scale;
+    /**
+     * A stale tile can wait where a hole cannot (#5157): its rebake goes
+     * after the holes, for at most `STALE_SHARE` of the budget. But while
+     * the view's tiles hold over half the `TEXTURE_BUDGET`, as on a zoom
+     * out, one shown minified goes with the holes: its rebake frees bytes,
+     * and the holes baked before it would pile up over the budget.
+     */
+    const tight = this.viewBytes() > (TEXTURE_BUDGET * screen) / 2;
+    const late = (tile: (typeof missing)[number]): boolean =>
+      tile.stale && !(tight && !magnified(tile));
     missing.sort(
       (a, b) =>
+        Number(late(a)) - Number(late(b)) ||
+        Number(going(b)) - Number(going(a)) ||
+        // Of the stale, those shown magnified, so blurred, before those shown minified.
+        Number(magnified(b)) - Number(magnified(a)) ||
         a.far - b.far ||
         order(b) - order(a) ||
         Number(a.index.cover !== undefined) - Number(b.index.cover !== undefined),
@@ -722,12 +784,21 @@ class TileLayer {
     // Before the bake, so the tiles left behind never add to a new view's peak.
     this.dropUnseen(screen);
     this.unbaked.fill(false);
-    for (const { index, place, key, tx, ty, stale } of missing) {
+    let lateDeadline: number | undefined;
+    for (const tile of missing) {
+      const { index, place, key, tx, ty, stale } = tile;
+      if (late(tile)) {
+        lateDeadline ??= Math.min(
+          started + this.budget,
+          performance.now() + this.budget * STALE_SHARE,
+        );
+      }
+      const deadline = lateDeadline ?? started + this.budget;
       // Checked again once its cells are dealt: a bake waits rather than run past the budget on a deal.
       if (
-        performance.now() - started > this.budget ||
-        !this.cellsDealt(index, tx, ty, started + this.budget) ||
-        performance.now() - started > this.budget
+        performance.now() > deadline ||
+        !this.cellsDealt(index, tx, ty, deadline) ||
+        performance.now() > deadline
       ) {
         pending = true;
         // A stale tile stands in: its plane's floor colour would only cover it.
@@ -736,13 +807,35 @@ class TileLayer {
         }
         continue;
       }
-      const baked = this.bake(index, tx, ty);
+      const baked = this.bake(index, key, tx, ty, deadline);
+      if (baked === undefined) {
+        pending = true;
+        if (!stale) {
+          this.unbaked[place] = true;
+          // Still one bake part painted: a hole's goes on, a stale tile's starts again later.
+          for (const other of [...this.paintings.keys()]) {
+            if (other !== key) {
+              this.dropPainting(other);
+            }
+          }
+        }
+        continue;
+      }
       // Replaced in the same frame it is baked: never a frame with neither.
       this.dropTile(key);
       this.tiles.set(key, baked);
       this.dropUnseen(screen);
       this.notePeak();
     }
+    // A bake part painted for a tile no longer missing, or at another scale or level, is let go.
+    const wanted = new Set(missing.map(({ key }) => key));
+    for (const [key, { scale: at, finest: level }] of [...this.paintings]) {
+      if (!wanted.has(key) || at !== scale || level !== finest) {
+        this.dropPainting(key);
+      }
+    }
+    // Room made for what is left part painted, as for a tile baked.
+    this.dropUnseen(screen);
     for (const tile of this.tiles.values()) {
       tile.image.setVisible(tile.seen === this.frame);
     }
@@ -777,22 +870,19 @@ class TileLayer {
       shapes?.destroy();
     }
     this.dropTiles(() => true);
+    for (const key of [...this.paintings.keys()]) {
+      this.dropPainting(key);
+    }
     this.cells.clear();
   }
 
   /**
    * Drops the tiles not in view, the least recently seen first, until those
    * left fit `KEPT_BYTES`, and the view's `TEXTURE_BUDGET` of `screen`
-   * bytes with the tiles in view.
+   * bytes with the tiles in view and those part painted.
    */
   private dropUnseen(screen: number): void {
-    let inView = 0;
-    for (const { seen, bytes } of this.tiles.values()) {
-      if (seen === this.frame) {
-        inView += bytes;
-      }
-    }
-    const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - inView);
+    const spare = Math.min(KEPT_BYTES, TEXTURE_BUDGET * screen - this.viewBytes());
     // Kept first: the current tiles, then the stale (#5096), each the most recently seen first.
     const unseen = [...this.tiles.entries()]
       .filter(([, { seen }]) => seen !== this.frame)
@@ -808,9 +898,34 @@ class TileLayer {
     this.dropTiles((key) => gone.has(key));
   }
 
+  /** The bytes of the tiles in view, and of the bakes part painted: they are for the view too. */
+  private viewBytes(): number {
+    let bytes = this.paintingBytes();
+    for (const tile of this.tiles.values()) {
+      if (tile.seen === this.frame) {
+        bytes += tile.bytes;
+      }
+    }
+    return bytes;
+  }
+
+  /** The bytes of the bakes part painted. */
+  private paintingBytes(): number {
+    let bytes = 0;
+    for (const painting of this.paintings.values()) {
+      bytes += painting.bytes;
+    }
+    return bytes;
+  }
+
+  /** The bytes of every live texture: the baked tiles', the part painted ones' and the motion's. */
+  private liveBytes(): number {
+    return this.bytes + this.paintingBytes() + this.motion.textureBytes();
+  }
+
   /** Keeps the peak of the live textures, and the bake scale and tiles, all and in view, it was reached with. */
   private notePeak(): void {
-    const bytes = this.bytes + this.motion.textureBytes();
+    const bytes = this.liveBytes();
     if (bytes <= this.peakBytes) {
       return;
     }
@@ -890,6 +1005,14 @@ class TileLayer {
     this.scene.textures.remove(texture);
     this.bytes -= tile.bytes;
     this.tiles.delete(key);
+  }
+
+  private dropPainting(key: number): void {
+    const painting = this.paintings.get(key);
+    if (painting !== undefined) {
+      this.scene.textures.remove(painting.key);
+      this.paintings.delete(key);
+    }
   }
 
   /**
@@ -999,7 +1122,83 @@ class TileLayer {
     }
   }
 
-  private bake(index: PlaneIndex, tx: number, ty: number): BakedTile {
+  /**
+   * Tile `tx`, `ty` of `index`, keyed `key`, baked at the layer's scale
+   * and level, painting until `deadline`, a `performance.now()`; nothing
+   * yet if the deadline comes first, its painting kept to go on with (#5161).
+   */
+  private bake(
+    index: PlaneIndex,
+    key: number,
+    tx: number,
+    ty: number,
+    deadline: number,
+  ): BakedTile | undefined {
+    const known = this.paintings.get(key);
+    // One part painted at a scale or level since left behind is let go first: its texture with it.
+    if (known !== undefined && (known.scale !== this.scale || known.finest !== this.finest)) {
+      this.dropPainting(key);
+    }
+    const painting =
+      known?.scale === this.scale && known.finest === this.finest
+        ? known
+        : this.startPainting(index, tx, ty);
+    const { texture, box, lists, scale, finest } = painting;
+    const { context } = texture;
+    if (painting.list < lists.length) {
+      // A cover's clip, set again on each frame's part: the context is restored between.
+      if (index.cover !== undefined) {
+        context.save();
+        clipToPieces(context, index.cover.pieces, box, scale);
+      }
+      for (let list = lists[painting.list]; list !== undefined; list = lists[painting.list]) {
+        painting.item = paintBoxFrom(context, list, box, scale, finest, painting.item, deadline);
+        if (painting.item < list.length) {
+          break;
+        }
+        painting.list += 1;
+        painting.item = 0;
+      }
+      if (index.cover !== undefined) {
+        context.restore();
+      }
+    }
+    if (painting.list < lists.length) {
+      this.paintings.set(key, painting);
+      return undefined;
+    }
+    this.paintings.delete(key);
+    texture.refresh();
+    const image = this.scene.add
+      .image(box.left, box.top, painting.key)
+      .setOrigin(0, 0)
+      .setScale(1 / scale)
+      .setDepth(index.depth);
+    if (index.plane.light === "tint") {
+      image.setTint(this.tint);
+    }
+    image.setAlpha(this.alphaOf(index.cover));
+    this.bytes += painting.bytes;
+    this.tilesBaked += 1;
+    return {
+      index,
+      image,
+      canvas: texture.canvas,
+      left: box.left,
+      top: box.top,
+      bytes: painting.bytes,
+      scale,
+      finest,
+      seen: this.frame,
+    };
+  }
+
+  /**
+   * A painting of tile `tx`, `ty` of `index` at the layer's scale and
+   * level, its texture made and nothing on it yet; or, for a cover whose
+   * ground's tile is baked at them, its texture copied from that already.
+   */
+  private startPainting(index: PlaneIndex, tx: number, ty: number): Painting {
     const scale = this.scale;
     const tile = this.tileBox(tx, ty);
     const cells = [...this.cellsNear(tile)];
@@ -1032,61 +1231,37 @@ class TileLayer {
     if (texture === null) {
       throw new Error("env2: could not create a tile's texture");
     }
-    const { context } = texture;
-    if (index.cover !== undefined) {
-      context.save();
-      context.setTransform(scale, 0, 0, scale, -box.left * scale, -box.top * scale);
-      context.beginPath();
-      for (const piece of index.cover.pieces) {
-        context.rect(piece.left, piece.top, piece.right - piece.left, piece.bottom - piece.top);
-      }
-      context.clip();
-    }
+    const painting = {
+      key,
+      texture,
+      box,
+      bytes: width * height * 4,
+      lists,
+      scale,
+      finest: this.finest,
+      list: 0,
+      item: 0,
+    };
     // A cover is the ground under it, px for px: copied from the ground's
     // tile when that is baked at this scale and level, painted when not (#5128).
     const ground =
       index.cover === undefined
         ? undefined
         : this.tiles.get(this.groundPlace * TILE_SPAN * TILE_SPAN + tileKey(tx, ty));
-    if (ground?.scale === scale && ground.finest === this.finest) {
+    if (index.cover !== undefined && ground?.scale === scale && ground.finest === this.finest) {
+      const { context } = texture;
+      context.save();
+      clipToPieces(context, index.cover.pieces, box, scale);
       context.setTransform(1, 0, 0, 1, 0, 0);
       context.drawImage(
         ground.canvas,
         Math.round((ground.left - box.left) * scale),
         Math.round((ground.top - box.top) * scale),
       );
-      this.coverTilesCopied += 1;
-    } else {
-      for (const list of lists) {
-        paintBoxOf(context, list, box, scale, this.finest);
-      }
-    }
-    if (index.cover !== undefined) {
       context.restore();
+      this.coverTilesCopied += 1;
+      painting.list = lists.length;
     }
-    texture.refresh();
-    const image = this.scene.add
-      .image(box.left, box.top, key)
-      .setOrigin(0, 0)
-      .setScale(1 / scale)
-      .setDepth(index.depth);
-    if (index.plane.light === "tint") {
-      image.setTint(this.tint);
-    }
-    image.setAlpha(this.alphaOf(index.cover));
-    const bytes = width * height * 4;
-    this.bytes += bytes;
-    this.tilesBaked += 1;
-    return {
-      index,
-      image,
-      canvas: texture.canvas,
-      left: box.left,
-      top: box.top,
-      bytes,
-      scale,
-      finest: this.finest,
-      seen: this.frame,
-    };
+    return painting;
   }
 }

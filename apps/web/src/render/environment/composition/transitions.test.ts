@@ -1,9 +1,13 @@
 import { createHash } from "node:crypto";
 
+import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
+import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/map.json" with { type: "json" };
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
+import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
+import wardensGallery from "@vibewars/game-maps/maps/wardens-gallery/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
@@ -57,7 +61,7 @@ const wall = (id: string, footprint: Point[]): WallPiece => ({
   top: footprint,
   segments: [],
   corners: footprint,
-  shadow: footprint,
+  shadow: [footprint],
 });
 
 /** A jungle-floor ground over `outline`, with `holes` cut out and these shapes on it. */
@@ -100,6 +104,7 @@ function scene(
     decor: [],
     lights: [],
     combat: [],
+    fixtures: [],
   };
 }
 
@@ -406,6 +411,47 @@ describe("Elonian Plateau's seep and mesa feet (#5093)", () => {
   });
 });
 
+describe("Broken Tower's meltwater and camps (#5158)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(brokenTower)));
+  const bands = transitions(scene);
+
+  it("edges its meltwater pools and its gravel camps on the slab plateau", () => {
+    for (const hard of ["shore", "gravel"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("weathered-slab");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
+  });
+
+  it("lays the slab's shore before its pavings: water first", () => {
+    const at = (hard: MaterialId | "shore") =>
+      TRANSITION_RULES.findIndex((rule) => rule.soft === "weathered-slab" && rule.hard === hard);
+    expect(at("shore")).toBeGreaterThanOrEqual(0);
+    expect(at("shore")).toBeLessThan(at("gravel"));
+    const firstPaving = TRANSITION_RULES.findIndex((rule) => rule.hard !== "shore");
+    expect(at("shore")).toBeLessThan(firstPaving);
+  });
+});
+
+describe("The Warden's Gallery's pools and naves (#5174)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(wardensGallery)));
+  const bands = transitions(scene);
+
+  it("edges its pools and its flagstone naves on the heavenly marble, on the gallery floor", () => {
+    for (const hard of ["shore", "heavenly-deck"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("heavenly-marble");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
+  });
+});
+
 describe("Sandstone Steps' streets (#5140)", () => {
   const scene = interpretMap(validateMapData(structuredClone(sandstoneSteps)));
   const bands = transitions(scene);
@@ -418,6 +464,36 @@ describe("Sandstone Steps' streets (#5140)", () => {
         expect(band.rule.soft, band.id).toBe("desert-sand");
         expect(band.layer, band.id).toBe(scene.ground);
       }
+    }
+  });
+});
+
+describe("Guild Hall Isle's inlets, courtyards and camps (#5165)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(guildHallIsle)));
+  const bands = transitions(scene);
+
+  it("washes the wet sand down to its inlets, its courtyards and its camps", () => {
+    for (const hard of ["shore", "shell-lime", "coast-earth"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("wet-sand");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
+  });
+});
+
+describe("The Elite Zaishen Battle's processional way (#5164)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(eliteZaishenBattle)));
+  const bands = transitions(scene);
+
+  it("breaks the volcanic crust of its way into the basalt floor, on the hall floor", () => {
+    const way = bands.filter(({ rule }) => rule.hard === "basalt-crust");
+    expect(way.length).toBeGreaterThan(0);
+    for (const band of way) {
+      expect(band.rule.soft, band.id).toBe("act-basalt-floor");
+      expect(band.layer, band.id).toBe(scene.ground);
     }
   });
 });

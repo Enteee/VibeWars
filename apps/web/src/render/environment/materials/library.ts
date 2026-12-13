@@ -150,6 +150,9 @@ const STONE_WEAR: Material["wear"] = {
   warm: 0.12,
   specks: 0.6,
 };
+/** The volcanic act's hall floor and deck stone under a bright warm sun (#5164): pre-cooled, see `act-basalt-floor`. */
+const VOLCANIC_HALL_FLOOR = 0x1f2226;
+const VOLCANIC_HALL_DECK = 0x5c6068;
 /** Scarred Earth's hulks (#5125): the volcanic deck stone more than half-way to its rock. */
 const BASALT_RUIN_STONE = mixTone(BIOME_TONES.volcanic.stone, BIOME_TONES.volcanic.rock, 0.55);
 /** No cracks or chips: a surface that does not break in pieces. */
@@ -220,6 +223,24 @@ const stone = (base: number, over: Over = {}): Material => ({
 /** Dirt: low-contrast patches in two shades, trodden marks and pebbles, no seam; it laps softly over what it meets. */
 /** Elonian Plateau's sand: the desert ground tone lifted a step, see `desert-sand`. */
 const SAND = lighter(BIOME_TONES.desert.ground, 0.1);
+/** Guild Hall Isle's wet sand and driftwood, see `wet-sand` and `driftwood`. */
+const WET_SAND = 0x878472;
+const DRIFTWOOD = 0x938d7f;
+/**
+ * The heights' slab (#5158): a cold slate a step lighter and greyer than
+ * the hall floor it borrowed, so a plateau never reads as a hall's flags.
+ * Not a biome tone: the legacy renderer still draws the heights in the
+ * hall's, and `BIOME_TONES` is its palette too.
+ */
+const WEATHERED_SLAB = 0x363e4b;
+/**
+ * The heavenly floor's ivory (#5174). The act's ground tone, `0xe8dfc8`,
+ * is the legacy renderer's palette: under the act's warm sun and ambient
+ * the env2 bake takes a fifth off every channel and most off the blue, so
+ * that cream bakes to a tan. This cooler, paler ivory bakes to the cream
+ * the style table names.
+ */
+const HEAVENLY_IVORY = 0xf0ece2;
 
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
@@ -578,11 +599,30 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: DECK_WEAR,
     detailScale: 1.5,
   }),
-  /** The heights: larger weathered slabs, more broken than the hall's. */
-  "weathered-slab": stone(BIOME_TONES.hall.ground, {
+  /**
+   * The heights (#5158): larger weathered slabs, more broken than the
+   * hall's, in their own cold slate (`WEATHERED_SLAB`). The ground
+   * patches every floor gets are drawn in `highlight` and `shadow`; at
+   * `stone()`'s defaults they laid pale and near-black blobs over half
+   * of Broken Tower's plateau, so both sit near the base, as
+   * `hall-flagstone`'s do, and the slabs are parted by seams, cracks,
+   * chipped corners and their lit rims instead. Held to the §9 light
+   * spread like every walked-on stone.
+   */
+  "weathered-slab": stone(WEATHERED_SLAB, {
+    secondary: [
+      WEATHERED_SLAB,
+      lighter(WEATHERED_SLAB, 0.06),
+      darker(WEATHERED_SLAB, 0.12),
+      lighter(WEATHERED_SLAB, 0.03),
+      darker(WEATHERED_SLAB, 0.06),
+    ],
+    highlight: lighter(WEATHERED_SLAB, 0.05),
+    shadow: darker(WEATHERED_SLAB, 0.12),
+    seam: darker(WEATHERED_SLAB, 0.62),
     roughness: 0.1,
-    edge: { ...SLAB_EDGE, lit: 0.28, shade: 0.36 },
-    wear: { ...STONE_WEAR, cracks: 0.5, chips: 0.4 },
+    edge: { ...SLAB_EDGE, lit: 0.26, shade: 0.38 },
+    wear: { ...STONE_WEAR, cracks: 0.5, chips: 0.4, moss: 0.12 },
     detailScale: 1.3,
   }),
   "mossy-wall-stone": stone(BIOME_TONES.wilds.rock, {
@@ -682,10 +722,17 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...WALL_WEAR, moss: 0.05 },
     detailScale: 0.9,
   }),
-  "shell-lime": stone(BIOME_TONES.coast.stone, {
+  /**
+   * Weathered shell-lime (#5165, Guild Hall Isle's halls, ramparts, dais
+   * and courtyards): a chalky pale grey, pre-cooled because the island's
+   * low golden sun turns the biome's warm stone tone into sandstone, laid
+   * in flags a size under the mesas' dressed blocks and chipped at the
+   * corners, so the decks read as a sea-worn pavement, not a desert mesa.
+   */
+  "shell-lime": stone(0x9aa09c, {
     edge: DECK_EDGE,
-    wear: { ...DECK_WEAR, warm: 0.15 },
-    detailScale: 1.5,
+    wear: { ...DECK_WEAR, chips: 0.3, moss: 0.05, warm: 0 },
+    detailScale: 1.1,
   }),
   /** The cavern's slate: cold, close-jointed, its violet is a light and never a surface tone. */
   "slate-floor": stone(BIOME_TONES.cavern.ground, {
@@ -703,12 +750,32 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     detailScale: 1.4,
   }),
   // The Heroes' Ascent's acts (visual-style §1b): each lays its ground, rock and deck stone over the biome's.
-  "act-basalt-floor": stone(ACT_TONES.volcanic.ground, {
-    seam: 0x15110f,
-    wear: { ...STONE_WEAR, cracks: 0.5, moss: 0, warm: 0.2 },
-    detailScale: 0.8,
+  /**
+   * The volcanic act's hall floor (#5164, the Elite Zaishen Battle):
+   * dressed basalt flags, not Ember Pits' broken crust. Large, calm
+   * slabs in four shades a hair apart, few cracks and specks, a seam a
+   * step under the stone, so 8v8 fights sit on a quiet dark floor (§9).
+   * The base is the act's crust pre-cooled: under this map's 0.9 sun
+   * and 0.75 ambient, both warm, the palette's 0x2b2320 came out a
+   * mid brown and its dealt shades pale blotches; this comes out a dark
+   * neutral grey, a step under legacy's floor.
+   */
+  "act-basalt-floor": stone(VOLCANIC_HALL_FLOOR, {
+    secondary: [
+      VOLCANIC_HALL_FLOOR,
+      lighter(VOLCANIC_HALL_FLOOR, 0.05),
+      darker(VOLCANIC_HALL_FLOOR, 0.08),
+      lighter(VOLCANIC_HALL_FLOOR, 0.08),
+    ],
+    highlight: lighter(VOLCANIC_HALL_FLOOR, 0.2),
+    seam: darker(VOLCANIC_HALL_FLOOR, 0.45),
+    edge: { ...SLAB_EDGE, lit: 0.14, shade: 0.22 },
+    wear: { ...STONE_WEAR, cracks: 0.2, chips: 0.15, moss: 0, warm: 0.06, specks: 0.25 },
+    detailScale: 1.7,
+    lighting: { sheen: 0.3, rise: 1 },
   }),
-  "act-basalt-deck": stone(ACT_DECK_STONE.volcanic, {
+  /** The act's deck stone cooled and darkened (#5164): the palette's grey came out a pale tan under the same sun, lighter than legacy's tiers. */
+  "act-basalt-deck": stone(VOLCANIC_HALL_DECK, {
     edge: DECK_EDGE,
     wear: { ...DECK_WEAR, moss: 0 },
     detailScale: 1.4,
@@ -803,16 +870,29 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     wear: { ...STONE_WEAR, cracks: 0.1, chips: 0.5, moss: 0 },
     detailScale: 0.26,
   }),
-  /** Heavenly: the one pale floor; its cream slabs keep a low spread so bodies still part from it. */
-  "heavenly-marble": stone(ACT_TONES.heavenly.ground, {
-    secondary: [ACT_TONES.heavenly.ground, 0xeee6d2, 0xe0d6bd, 0xf2ebd8],
-    highlight: 0xfbf6ea,
-    shadow: ACT_TONES.heavenly.rock,
-    seam: 0xa8997e,
+  /**
+   * Heavenly: the one pale floor (#5174). A ground in `slabs` bakes as a
+   * flat fill under soft blobs, so the marble is laid as `plates`, like
+   * river ice: wide slabs in four ivory tones a hair apart on a grey bed
+   * that shows as hairline joints, veined by their cracks. Its mottles sit
+   * a step off the slab, never the act's rock tone, so no blotch reads as
+   * a shape under a fight; nothing grows on it and nothing warms it.
+   */
+  "heavenly-marble": stone(HEAVENLY_IVORY, {
+    pattern: "plates",
+    secondary: [
+      HEAVENLY_IVORY,
+      lighter(HEAVENLY_IVORY, 0.03),
+      darker(HEAVENLY_IVORY, 0.03),
+      0xe9e7e0,
+    ],
+    highlight: lighter(HEAVENLY_IVORY, 0.05),
+    shadow: darker(HEAVENLY_IVORY, 0.1),
+    seam: darker(HEAVENLY_IVORY, 0.16),
     face: ACT_DECK_STONE.heavenly,
-    roughness: 0.05,
-    wear: { ...DECK_WEAR, moss: 0, warm: 0.05 },
-    detailScale: 1.5,
+    roughness: 0.03,
+    wear: { cracks: 0.3, chips: 0, moss: 0, warm: 0, specks: 0.2 },
+    detailScale: 1.8,
   }),
   "heavenly-wall": stone(ACT_TONES.heavenly.rock, {
     edge: WALL_EDGE,
@@ -889,22 +969,44 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "silt-earth": dirt(BIOME_TONES.marsh.earth, {
     wear: { cracks: 0, chips: 0, moss: 0.2, warm: 0, specks: 0.4 },
   }),
-  "wet-sand": dirt(BIOME_TONES.coast.ground, {
+  /**
+   * Wet sand (#5165, Guild Hall Isle's shore): a pale grey-taupe a step
+   * over and cooler than the biome's ground tone, which the low golden sun
+   * turned to mud; its wet and dry patches sit three hundredths apart and
+   * its hollows five, so the floor stays calm under an 8v8 (§9) and lights
+   * no harder than Jungle Ruins' ground; the sheen is the tide's.
+   */
+  "wet-sand": dirt(WET_SAND, {
     pattern: "patches",
+    secondary: [WET_SAND, lighter(WET_SAND, 0.03), darker(WET_SAND, 0.03)],
+    shadow: darker(WET_SAND, 0.05),
+    highlight: lighter(WET_SAND, 0.05),
     roughness: 0.05,
-    wear: { cracks: 0, chips: 0, moss: 0, warm: 0.05, specks: 0.7 },
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.7 },
     detailScale: 1.2,
     lighting: { sheen: 0.45, rise: 1 },
   }),
-  "coast-earth": dirt(BIOME_TONES.coast.earth),
+  /** The camps' dark tide sand: trodden, a shade under the shore, calmed the same way (#5165). */
+  "coast-earth": dirt(BIOME_TONES.coast.earth, {
+    secondary: patched(BIOME_TONES.coast.earth, 0.05),
+    shadow: darker(BIOME_TONES.coast.earth, 0.12),
+    highlight: lighter(BIOME_TONES.coast.earth, 0.08),
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.5 },
+  }),
   "cave-silt": dirt(BIOME_TONES.cavern.earth, {
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 0.4 },
   }),
+  /**
+   * Gravel (#5158, Broken Tower's camps): trodden grey grit whose identity
+   * is its specks. The first row's pale highlight and near-black shadow
+   * laid camouflage blotches over the camp; both now sit near the base,
+   * and the pebbles say gravel.
+   */
   gravel: dirt(0x585650, {
     pattern: "patches",
-    secondary: [0x585650, 0x726e64, 0x4a4842],
-    highlight: 0xa09a8c,
-    shadow: 0x2c2a26,
+    secondary: [0x585650, 0x5e5b54, 0x514f49],
+    highlight: 0x605d57,
+    shadow: 0x4e4c46,
     wear: { cracks: 0, chips: 0, moss: 0, warm: 0, specks: 1 },
   }),
   mud: dirt(0x33291f, {
@@ -997,11 +1099,18 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   "frost-plank": wood(BIOME_TONES.snow.wood, "plank", { lighting: { sheen: 0.4, rise: 1 } }),
   "frost-log": wood(BIOME_TONES.snow.wood, "log", { lighting: { sheen: 0.4, rise: 1 } }),
-  driftwood: wood(BIOME_TONES.coast.wood, "plank", {
-    wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
+  /**
+   * Driftwood (#5165, Guild Hall Isle's piers): salt-bleached to a silver
+   * grey, in boards over half as wide again as a hall's planks, split along the
+   * grain; the biome's brown wood tone came out as new pine under the pier
+   * torches.
+   */
+  driftwood: wood(DRIFTWOOD, "plank", {
+    wear: { cracks: 0.4, chips: 0.15, moss: 0.05, warm: 0, specks: 0.3 },
+    detailScale: 1.6,
   }),
-  "driftwood-log": wood(BIOME_TONES.coast.wood, "log", {
-    wear: { cracks: 0.3, chips: 0.1, moss: 0.05, warm: 0, specks: 0.3 },
+  "driftwood-log": wood(DRIFTWOOD, "log", {
+    wear: { cracks: 0.4, chips: 0.15, moss: 0.05, warm: 0, specks: 0.3 },
   }),
   "cave-plank": wood(BIOME_TONES.cavern.wood, "plank", {
     wear: { cracks: 0.2, chips: 0.05, moss: 0.2, warm: 0, specks: 0.2 },

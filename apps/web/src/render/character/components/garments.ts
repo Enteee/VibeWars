@@ -10,9 +10,9 @@
  */
 import { ringArc, ringPoint, type WorldPoint } from "../../camera.js";
 import type { CapeState } from "../../sprite-stack.js";
-import { path, type PathCommand } from "../../vector/path.js";
+import { ellipsePath, path, type PathCommand } from "../../vector/path.js";
 import type { GeometryShape } from "../definition.js";
-import { discPath } from "../geometry.js";
+import { discPath, type ToneId } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
 import type { PoseTransform } from "../transform.js";
 import type { Rig, RigViewId } from "./rig.js";
@@ -284,6 +284,45 @@ export function boot(
     shape("toe", discPath(cx, 0.06, toe), leather, layer + 4, "dome"),
   ];
 }
+
+/**
+ * A low soft shoe, near-black leather wrapped once at the instep in
+ * `wrap`'s cloth, its rounded toe towards the camera, the Assassin's
+ * and the Ritualist's (#5176). With `toggle`, a brass toggle at the
+ * ankle. Its layers start at `layer` and take four.
+ */
+export function softShoe(
+  { shape }: MaterialTable,
+  cx: number,
+  wrap: ToneId,
+  layer: number,
+  toggle: boolean,
+): GeometryShape[] {
+  const leather = { material: "leather", tone: "leather" } as const;
+  return [
+    shape("shoe", cuff(cx, 0.16, 0.0, 0.105), leather, layer, "cylinder"),
+    shape("toe", discPath(cx, 0.02, 0.1), leather, layer + 1, "dome"),
+    shape("shoe-wrap", cuff(cx, 0.12, 0.08, 0.108), cloth(wrap), layer + 2, "flat"),
+    ...(toggle
+      ? [
+          shape(
+            "toggle",
+            ellipsePath(cx + 0.04, 0.15, 0.025, 0.02),
+            { material: "metal", tone: "accent" },
+            layer + 3,
+            "dome",
+          ),
+        ]
+      : []),
+    shape(
+      "shoe-shine",
+      sliver(cx - 0.05, 0.06, cx - 0.02, -0.04, 0.02, 0),
+      ridge(0.18),
+      layer + 3,
+      "flat",
+    ),
+  ];
+}
 /** A long robe's bell, from the waist to the hem, in body radii (#5066). */
 export interface RobeCut {
   readonly waist: number;
@@ -340,6 +379,74 @@ export function robeRim({ hem, hemZ, waist, waistY }: RobeCut): PathCommand[] {
     .cubic(-hem + 0.04, 0.38, -waist - 0.03, 0.68, -waist + 0.05, waistY)
     .close()
     .done();
+}
+
+/** A skirt split up the front to the hip, in body radii (#5088, #5156). */
+export interface SplitCut {
+  readonly waist: number;
+  readonly waistY: number;
+  /** The hem's half-width. */
+  readonly hem: number;
+  /** The height of the hem's line at its sides. */
+  readonly hemZ: number;
+  /** How far the outer corners hang below the hem's line, flaring. */
+  readonly drop: number;
+  /** Where the split closes, at the hip. */
+  readonly splitZ: number;
+  /** The split's half-width at the hem: how far the two panels stand open. */
+  readonly open: number;
+  /** The inner corners' half-width at the hem, just outside the split. */
+  readonly inner: number;
+  /** How far above the hem's line the hem's sides and inner corners sit. */
+  readonly hemLift: number;
+  /** How far above the hem's line the split's edges start. */
+  readonly edgeLift: number;
+}
+
+/** The split skirt's radius at height `z`: a cone from the waist to the hem. */
+export function splitRadius({ hem, hemZ, waist, waistY }: SplitCut, z: number): number {
+  return hem + ((waist - hem) * (z - hemZ)) / (waistY - hemZ);
+}
+
+/**
+ * The split skirt's outline: up the figure's right side, over the back
+ * of the waist, down the left side, then the hem back across the front:
+ * out to the left corner, in to the split, up it and down again, out to
+ * the right corner. The same in every view: the revolve turns it.
+ */
+export function splitSkirt(cut: SplitCut): PathCommand[] {
+  const { waist, waistY, hem, hemZ, drop, splitZ, open, inner, hemLift, edgeLift } = cut;
+  const top = waistY - 0.02;
+  const corner = hemZ - drop;
+  // The split's two edges, each from the hem's inner point up to the hip.
+  const edge = (side: number): { op: "line"; x: number; y: number }[] =>
+    [0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const x = side * (open - open * t);
+      const z = hemZ + edgeLift + (splitZ - hemZ - edgeLift) * t;
+      const at = onFront(x, z, splitRadius(cut, z));
+      return { op: "line" as const, x: at.x, y: at.y };
+    });
+  const leftCorner = onFront(hem - 0.02, corner, hem);
+  const leftInner = onFront(inner, hemZ + hemLift, hem);
+  const rightInner = onFront(-inner, hemZ + hemLift, hem);
+  const rightCorner = onFront(-hem + 0.02, corner, hem);
+  return join(
+    path().move(-waist, top).done(),
+    ringArc(0, top, waist, Math.PI, Math.PI * 2),
+    path()
+      .line(hem, hemZ + hemLift)
+      .line(leftCorner.x, leftCorner.y)
+      .line(leftInner.x, leftInner.y)
+      .done(),
+    edge(1),
+    edge(-1).reverse(),
+    path()
+      .line(rightInner.x, rightInner.y)
+      .line(rightCorner.x, rightCorner.y)
+      .line(-hem, hemZ + hemLift)
+      .done(),
+    CLOSE,
+  );
 }
 
 /** A wide-sleeved arm hangs round its own axis, through the hand. */

@@ -1,10 +1,16 @@
-import type { ProfessionId } from "@vibewars/game-core";
+import type { CreatureLook, ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
+import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { ELEMENTALIST } from "./definitions/elementalist.js";
+import { GUARD } from "./definitions/guard.js";
+import { MESMER } from "./definitions/mesmer.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
 import { RANGER } from "./definitions/ranger.js";
+import { PARAGON } from "./definitions/paragon.js";
+import { RITUALIST } from "./definitions/ritualist.js";
 import { WARRIOR } from "./definitions/warrior.js";
 
 /**
@@ -15,14 +21,31 @@ import { WARRIOR } from "./definitions/warrior.js";
  */
 export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition>;
 
-/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035, the Ranger since #5050, the Monk since #5066. */
+/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035, the Ranger since #5050, the Monk since #5066, the Ritualist since #5176. */
 export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
   ["dervish", DERVISH],
   ["warrior", WARRIOR],
   ["ranger", RANGER],
   ["monk", MONK],
   ["necromancer", NECROMANCER],
+  ["mesmer", MESMER],
+  ["elementalist", ELEMENTALIST],
+  ["assassin", ASSASSIN],
+  ["ritualist", RITUALIST],
+  ["paragon", PARAGON],
 ]);
+
+/**
+ * Which creature looks the atlas bakes through the new pipeline (#5191,
+ * epic #4910 Phase 7), by their character definition; every other one
+ * bakes through the stacker's slices. Apart from the professions': a
+ * creature look and a profession are different keys. The humanoid
+ * creatures move over one card at a time.
+ */
+export type CreatureDefinitions = ReadonlyMap<CreatureLook, CharacterDefinition>;
+
+/** What a match, the sheet and the bench bake: the Guard since #5191. */
+export const CREATURE_DEFINITIONS: CreatureDefinitions = new Map([["guard", GUARD]]);
 
 /** What a body holds, and the profession its look follows. */
 export interface WeaponHolder {
@@ -36,7 +59,9 @@ export interface WeaponHolder {
  * is drawn by its character definition and it holds that definition's
  * signature loadout (#5035): exactly the weapon its `main-weapon`
  * component is, and the off-hand its `off-hand` component is, or none
- * when it has none. Both are baked into its figure and swung in its own
+ * when it has none or that component is the main weapon's pair (#5171):
+ * a pair of daggers is one weapon in both hands, the off hand holding
+ * nothing else. Both are baked into its figure and swung in its own
  * frames. `mark` otherwise: held items and a weapon mark apart from the
  * figure, as a Dervish with a sword, or a Warrior with an axe, draws.
  */

@@ -5,13 +5,17 @@
  * hard (#4928), the band along it.
  */
 
-import { clip, fill, put, stroke, type Placed } from "../../vector/display-list.js";
+import { clip, fill, put, stroke, type Paint, type Placed } from "../../vector/display-list.js";
 import {
   between,
   blobPath,
   blobPoints,
+  boxesMeet,
+  boxOfPoints,
+  joinPaths,
   polygonPath,
   polylinePath,
+  signedArea,
   slabPoints,
   smoothPath,
   type Point,
@@ -384,6 +388,8 @@ function transitionEdge(
 /** A paved floor: its outline on the floor, and the material it is laid in. */
 export interface PavingSpec {
   readonly outline: readonly Point[];
+  /** The pits cut out of it (#5160). */
+  readonly holes: readonly (readonly Point[])[];
   readonly material: MaterialId;
 }
 
@@ -404,12 +410,75 @@ const floorComponent = <Spec>(
     build: (built, spec, _variant, random, light) => build(built.floor, spec, random, light),
   });
 
-/** Paving: laid as its material is, a slab or two missing, a step at a time. */
+/** Paving: laid as its material is, a slab or two missing, a step at a time; none in its holes. */
 export const paving = floorComponent<PavingSpec>(
   "paving",
-  (out, { outline, material }, random, light) =>
-    surfacing(out, outline, MATERIALS[material], random, true, light),
+  function* (out, { outline, holes, material }, random, light) {
+    if (holes.length === 0) {
+      yield* surfacing(out, outline, MATERIALS[material], random, true, light);
+      return;
+    }
+    const laid: Placed[] = [];
+    yield* surfacing(laid, outline, MATERIALS[material], random, true, light);
+    cutOut(out, laid, holes);
+  },
 );
+
+/**
+ * `laid` onto `out` with `holes` cut out: each run of paints that meets a
+ * hole is clipped to everything but the holes, in order; every other
+ * paint goes in as it was, so a tile away from a hole bakes no clip.
+ */
+function cutOut(
+  out: Placed[],
+  laid: readonly Placed[],
+  holes: readonly (readonly Point[])[],
+): void {
+  const boxes = holes.map(boxOfPoints);
+  const meets = ({ box }: Placed): boolean => boxes.some((hole) => boxesMeet(box, hole));
+  // Each hole wound against the run's frame, so the clip's nonzero fill leaves it out.
+  const wound = (points: readonly Point[], sign: number): readonly Point[] =>
+    Math.sign(signedArea(points)) === sign ? points : [...points].reverse();
+  const without = (paints: readonly Placed[]): Paint => {
+    const frame = boxOfPoints(
+      paints.flatMap(({ box }) => [
+        { x: box.left - 1, y: box.top - 1 },
+        { x: box.right + 1, y: box.bottom + 1 },
+      ]),
+    );
+    const corners = [
+      { x: frame.left, y: frame.top },
+      { x: frame.right, y: frame.top },
+      { x: frame.right, y: frame.bottom },
+      { x: frame.left, y: frame.bottom },
+    ];
+    return clip(
+      joinPaths([
+        polygonPath(wound(corners, 1)),
+        ...holes
+          .filter((_, at) => boxesMeet(boxes[at] ?? frame, frame))
+          .map((hole) => polygonPath(wound(hole, -1))),
+      ]),
+      paints,
+    );
+  };
+  let run: Placed[] = [];
+  const close = (): void => {
+    if (run.length > 0) {
+      put(out, without(run));
+      run = [];
+    }
+  };
+  for (const paint of laid) {
+    if (meets(paint)) {
+      run.push(paint);
+    } else {
+      close();
+      out.push(paint);
+    }
+  }
+  close();
+}
 
 /** A transition band (#4928): where a soft floor meets something hard. */
 export const transitionBorder = floorComponent<TransitionBand>(

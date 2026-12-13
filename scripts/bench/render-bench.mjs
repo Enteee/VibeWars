@@ -27,6 +27,9 @@
  *
  *   BENCH_MAP=a,b      the maps, by id. Default: every map of more
  *                      than one layer.
+ *   BENCH_DEADLINE_MS=1050000 re-measures end by this many ms from the start
+ *                      of the bench (default 17.5 min); CI's second attempt
+ *                      after exit 75 sets it to the job's time left (#5169).
  *   BENCH_MAX_RATIO=2.65 exit 1 when a map's p50 is more than this many
  *                      times the calibration's. CI's regression gate.
  *   --url <url>        measure a client already served there.
@@ -131,10 +134,27 @@ const MAX_REMEASURES = 2;
  * A re-measure runs only if it ends by this much of the run, by the measured cost
  * of the round it repeats (#5097). A shard's job times out at 20 min
  * (`render-bench-shard`'s `timeout-minutes` in ci.yml, on the job as well as the
- * step), its steps before the bench take about 90 s, and 1 min is margin: a
- * cancelled job nobody can tell from a hang, so it exits 75 as noisy instead.
+ * step; 40 min since #5169, for two attempts: `scripts/ci/bench-retry.mjs` runs
+ * the bench again after exit 75), its steps before the bench take about 90 s,
+ * and 1 min is margin: a cancelled job nobody can tell from a hang, so it exits
+ * 75 as noisy instead. `BENCH_DEADLINE_MS` replaces the 17.5 min, for the
+ * second attempt.
  */
-const REMEASURE_DEADLINE_MS = 17.5 * 60_000;
+const REMEASURE_DEADLINE_MS = deadlineMs(process.env.BENCH_DEADLINE_MS);
+
+/**
+ * `BENCH_DEADLINE_MS` as ms from the bench's start; unset is 17.5 min.
+ *
+ * @param {string | undefined} raw
+ */
+function deadlineMs(raw) {
+  if (raw === undefined) return 17.5 * 60_000;
+  const ms = Number(raw);
+  if (!Number.isFinite(ms) || ms <= 0) {
+    throw new Error(`BENCH_DEADLINE_MS is a positive number of ms, not ${raw}`);
+  }
+  return ms;
+}
 
 const PORT = 4322;
 /** Where the maps it measures live: the arenas, and the tutorial's (#3245). */

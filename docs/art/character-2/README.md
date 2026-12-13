@@ -81,11 +81,17 @@ behind it, and shows its front, so it reads as down from every side; and
 ## Baseline
 
 [`baseline/`](baseline/) holds the run for today's Dervish, Warrior, Ranger,
-Monk and Necromancer, the looks the epic has to beat:
+Monk, Necromancer, Mesmer, Elementalist, Assassin, Ritualist and Paragon, the
+looks the epic has to beat:
 
 ```sh
 company heavy node scripts/assets/character-sheet.mjs dervish,warrior,ranger docs/art/character-2/baseline
 company heavy node scripts/assets/character-sheet.mjs monk,necromancer docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs mesmer docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs elementalist docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs assassin docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs ritualist docs/art/character-2/baseline
+company heavy node scripts/assets/character-sheet.mjs paragon docs/art/character-2/baseline
 ```
 
 ## The live Dervish
@@ -153,6 +159,103 @@ against the baseline:
 company heavy node scripts/assets/character-sheet.mjs necromancer,necromancer/monk+cape,necromancer+staff docs/art/character-2/necromancer
 company heavy node scripts/assets/character-sheet.mjs necromancer+wand+shield docs/art/character-2/necromancer
 company heavy node scripts/assets/character-sheet.mjs necromancer out/ember --dark ember-pits && cp out/ember/necromancer/zoom-dark.png docs/art/character-2/necromancer/necromancer/zoom-basalt.png
+```
+
+## The live Mesmer
+
+[`mesmer/`](mesmer/) holds the run of the Mesmer on the new pipeline
+(#5088), the third wand-and-focus caster, a masked courtier between the
+Monk's white and the Necromancer's black, drawn from
+`apps/web/src/render/character/definitions/mesmer.ts`, with a
+Necromancer-secondary, caped variant, one holding a staff upright, one
+with a sword, and a sheet of the three casters side by side;
+[`mesmer/verdict.md`](mesmer/verdict.md) scores it against the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs mesmer,mesmer/necromancer+cape,mesmer+staff docs/art/character-2/mesmer
+company heavy node scripts/assets/character-sheet.mjs mesmer+sword docs/art/character-2/mesmer
+company heavy node scripts/assets/character-sheet.mjs mesmer,necromancer,monk out/casters && cp out/casters/compare.png docs/art/character-2/mesmer/casters.png
+```
+
+## The live Elementalist
+
+[`elementalist/`](elementalist/) holds the run of the Elementalist on the
+new pipeline (#5156), the fourth wand-and-focus caster, open and upright
+in crimson and gold with a gem floating above its brow, drawn from
+`apps/web/src/render/character/definitions/elementalist.ts`, with a
+Monk-secondary, caped variant, one holding a staff upright, one with a
+sword, and a sheet of the four casters side by side;
+[`elementalist/verdict.md`](elementalist/verdict.md) scores it against
+the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs elementalist,elementalist/monk+cape,elementalist+staff docs/art/character-2/elementalist
+company heavy node scripts/assets/character-sheet.mjs elementalist+sword docs/art/character-2/elementalist
+magick docs/art/character-2/{baseline/elementalist,elementalist/elementalist}/four.png -gravity west -append docs/art/character-2/elementalist/before-after.png
+magick docs/art/character-2/{monk/monk,necromancer/necromancer,mesmer/mesmer,elementalist/elementalist}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/elementalist/casters.png
+```
+
+## The live Assassin
+
+[`assassin/`](assassin/) holds the run of the Assassin on the new
+pipeline (#5171), the first dual-wield figure, low and close-fitted in
+charcoal and red-black with a cowl, a half-mask and a dagger reversed in
+each hand, drawn from
+`apps/web/src/render/character/definitions/assassin.ts`, with a
+Warrior-secondary, caped variant, one with a sword, one with a spear, a
+sheet of the three melee figures side by side and one beside the
+Necromancer; [`assassin/verdict.md`](assassin/verdict.md) scores it
+against the baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs assassin,assassin/warrior+cape,assassin+sword docs/art/character-2/assassin
+company heavy node scripts/assets/character-sheet.mjs assassin+spear docs/art/character-2/assassin
+magick docs/art/character-2/{baseline/assassin,assassin/assassin}/four.png -gravity west -append docs/art/character-2/assassin/before-after.png
+magick docs/art/character-2/{warrior/warrior,dervish/dervish,assassin/assassin}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/assassin/melee.png
+magick docs/art/character-2/{necromancer/necromancer,assassin/assassin}/four.png -background none -gravity South +append -resize 800x docs/art/character-2/assassin/dark.png
+```
+
+## The live Ritualist
+
+[`ritualist/`](ritualist/) holds the run of the Ritualist on the new
+pipeline (#5176), the fifth wand-and-focus caster and the one that
+stands still, a knotted headwrap over a wrap-front raiment in the team's
+colour, bare bangled forearms, a bone sash and apron over a straight
+deep-teal skirt, drawn from
+`apps/web/src/render/character/definitions/ritualist.ts`, with a
+Monk-secondary, caped variant, one with a staff, one with a sword and a
+sheet of the five casters side by side;
+[`ritualist/verdict.md`](ritualist/verdict.md) scores it against the
+baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs ritualist,ritualist/monk+cape,ritualist+sword docs/art/character-2/ritualist
+company heavy node scripts/assets/character-sheet.mjs ritualist+staff docs/art/character-2/ritualist
+magick docs/art/character-2/{baseline/ritualist,ritualist/ritualist}/four.png -gravity west -append docs/art/character-2/ritualist/before-after.png
+magick docs/art/character-2/{monk/monk,necromancer/necromancer,mesmer/mesmer,elementalist/elementalist,ritualist/ritualist}/four.png -background none -gravity South +append -resize 1000x docs/art/character-2/ritualist/casters.png
+```
+
+## The live Paragon
+
+[`paragon/`](paragon/) holds the run of the Paragon on the new pipeline
+(#5178), the second spear-and-shield-arm figure and the last of the
+ten professions, a cream plume and gold wings over a bronze circlet, a
+tunic in the team's colour under a gold-rimmed bronze breastplate, a
+short gold-hemmed tabard, bronze armguards and sandals, its own spear
+upright beside the body and the library's shield on the arm, drawn
+from `apps/web/src/render/character/definitions/paragon.ts`, with a
+Warrior-secondary, caped variant, one with a sword, one with a bow and
+a sheet of all ten live professions in two rows;
+[`paragon/verdict.md`](paragon/verdict.md) scores it against the
+baseline:
+
+```sh
+company heavy node scripts/assets/character-sheet.mjs paragon,paragon/warrior+cape,paragon+sword docs/art/character-2/paragon
+company heavy node scripts/assets/character-sheet.mjs paragon+recurve-bow docs/art/character-2/paragon
+magick docs/art/character-2/{baseline/paragon,paragon/paragon}/four.png -gravity west -append docs/art/character-2/paragon/before-after.png
+magick docs/art/character-2/{warrior/warrior,ranger/ranger,monk/monk,necromancer/necromancer,mesmer/mesmer}/four.png -background none -gravity South +append -resize 1000x out/row1.png
+magick docs/art/character-2/{elementalist/elementalist,assassin/assassin,ritualist/ritualist,dervish/dervish,paragon/paragon}/four.png -background none -gravity South +append -resize 1000x out/row2.png
+magick out/row1.png out/row2.png -background none -gravity West -append docs/art/character-2/paragon/professions.png
 ```
 
 ## The 3D study

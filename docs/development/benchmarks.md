@@ -382,6 +382,14 @@ vetoes a pair that already agreed (#5097). The table's env2 row gives that
 closest spread, still and follow, with the number of legacy runs when there
 are more than two:
 
+In CI a shard that exits 75 runs the bench once more, in the same job
+(`scripts/ci/bench-retry.mjs`, #5169), when the job has time for a full
+attempt: the job's 40 min less its setup and a margin, less the first attempt,
+is the second attempt's `BENCH_DEADLINE_MS`, and at least 17.5 min of it. Exit 1
+is never retried, and the second attempt's code is the result. Without the
+time the shard prints `noisy, no time left to retry: rerun the failed job` and
+exits 75.
+
 - **p95 ratio**, still (over the calibration) and follow (over the flat
   baseline): at most legacy's plus a 15 % noise band;
 - **textures**: at their peak, at most 10 screens (Q314: Frozen
@@ -536,6 +544,16 @@ and first full roofline; its cobbled streets put the load frame over 50
 ms until the high street was paved in flagstones and only the north lane
 kept its cobbles. It ran under both legacy runs on both cameras.
 
+arena-canyon on CI (#5144, run 48921047177): still 1.52 (legacy 1.55 /
+1.60), follow 2.13 (legacy 2.49 / 2.73), peak 9.18 screens on the follow
+walk at bake scale 1.75 (83 tiles, 60 in view for 7.94 screens), compose
+158 ms, first paint and first view 3.6 s, load frame 24.6 / 27.5 ms,
+texture 32.3 MB at peak against legacy's 2.2; 123 tiles baked, 23 cover
+tiles copied (#5128). The third desert map and the arena for every team
+size, so the follow case is its 8v8. Its five gallery covers did not slow
+first view; its 9.18 peak screens sit just under the ceiling of 10. It
+ran under both legacy runs on both cameras.
+
 ashen-courtyard on CI (#5152, run 48907414360): still 1.13 (legacy 1.14 /
 2.16 / 1.06 / 3.79), follow 1.44 (legacy 4.01 / 3.01 / 3.36 / 3.96), peak
 7.89 screens on the follow walk at bake scale 1.75 (55 tiles, 29 in view
@@ -557,6 +575,47 @@ under the underworld act, and with six bridges over two lava rivers the
 most bridged on env2. Legacy disagreed with itself standing still, so
 env2's 1.70 passed by the lowest-window rule, whose limit was 2.30;
 walking, it ran under both legacy runs.
+
+broken-tower on CI (#5158, run 48929980158): still 1.39 (legacy 2.02 /
+2.24), follow 1.50 (legacy 5.01 / 4.88), peak 6.19 screens on the follow
+walk at bake scale 1.25 (74 tiles, 46 in view for 3.25 screens), compose
+208 ms, first paint and first view 6.1 s, load frame 20.4 / 37.4 ms,
+texture 21.8 MB at peak against legacy's 5.5. The first heights map, on
+weathered slab with gravel camps. It ran under both legacy runs on both
+cameras.
+
+elite-zaishen-battle locally (#5164; local, not CI-gated): still 1.38
+(legacy 2.56 / 2.14), follow 2.43 (legacy 2.65 / 2.83), peak 3.40 screens
+on the follow walk at bake scale 1.75 (38 tiles, 18 in view for 1.82
+screens), compose 578 ms, first paint and first view 11.7 s, load frame
+35.0 / 58.8 ms, texture 11.9 MB at peak against legacy's 5.5; 94 tiles
+baked, 6 cover tiles copied. CI never measures it: the Hosted lobby never
+offers it (ELITE_ZAISHEN_MAP, #3589), so `perf-plan.mjs` skips it as
+unhosted, and this run had the lobby gate lifted in a working copy. Its
+load frame was 51.2 ms at p95 until a deck composed its faces and top in
+steps of stones and slabs, not a step a face and one a top: its long
+faces and the high tier's top were 50-100 ms frames. Sandstone Steps
+measured 22.2 ms on the same machine, against CI's 27, so these run
+no slower than CI's.
+
+guild-hall-isle on CI (#5165, run 48973818387): still 1.38 (legacy 1.55 /
+1.68), follow 2.85 (legacy 3.69 / 2.62), peak 6.44 screens on the follow
+walk at bake scale 1.75 (57 tiles, 34 in view for 4.75 screens), compose
+323 ms, first paint and first view 3.0 s, load frame 24.3 / 33.3 ms,
+texture 22.6 MB at peak against legacy's 6.3; 110 tiles baked, 15 cover
+tiles copied. The first coast map and the widest on env2 (6000), whose
+8v8 is the follow case. Legacy disagreed with itself walking, so env2's
+2.85 passed by the lowest-window rule, whose limit was 3.01; an earlier
+run on a noisy runner (calibration spread 23 %) measured 3.61 against
+legacy's 2.99 and failed. Standing still it ran under both legacy runs.
+
+wardens-gallery on CI (#5174, run 48997274784): still 1.60 (legacy 2.03 /
+1.92), follow 1.86 (legacy 2.66 / 2.46), peak 5.38 screens on the follow
+walk at bake scale 1.75 (46 tiles, 25 in view for 4.43 screens), compose
+154 ms, first paint and first view 4.3 s, load frame 17.0 / 24.8 ms,
+texture 18.9 MB at peak against legacy's 5.3; 124 tiles baked, 24 cover
+tiles copied. The first heavenly map, with two undercrofts whose covers
+are env2 ground. It ran under both legacy runs on both cameras.
 
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
@@ -664,26 +723,41 @@ compare its ratio with theirs, not its ms with this table's.
 `pnpm bench:character` (the `character` job of `perf-bench.yml`) bakes a
 16-player roster into the stack atlas and draws a 16-body match scene.
 `characterVerdict` judges it against `CHARACTER_CEILINGS`, separate from
-`BENCH_CEILINGS`: the new pipeline may take at most 1.25× the legacy
-longest bake step, measured in the same run (the runner overruns
-`STACK_BAKE_STEP_MS` by design, so the constant is printed, not judged).
-Since #5071 a look drawn by a character definition bakes in a worker,
-and the main thread only copies its frames onto the atlas. A look's bake
-time, the one `lookBake` judges, is therefore main-thread time. The
-roster bake is printed twice: main-thread time, and wall clock until
-every look is on the atlas.
-Baseline on the hosted runner (run 47888051404, #4917):
+`BENCH_CEILINGS`, as multiples of a **reference roster** baked first in
+the same run by the same pipeline (#5182): 16 unarmed Warriors with no
+cape, no emblem and the default body, 8 in each team colour
+(`referenceLooks`). A hosted runner's speed varies too much for frozen
+milliseconds (#5169), and a plain, fixed look's cost tracks only the
+machine and the pipeline's core. A throwaway bake first starts the bake
+workers, so neither roster pays a cold start the other does not.
 
-| measure                                 | value              |
-| --------------------------------------- | ------------------ |
-| looks / textures / dimensions           | 16 / 1 / 3888×2848 |
-| texture memory                          | 42.24 MB           |
-| bake per look (p50)                     | 34.9 ms            |
-| roster bake                             | 1362 ms            |
-| max step                                | 18.8 ms (bound 4)  |
-| load to first frame                     | 5441 ms            |
-| frame p50 / p95                         | 290.3 / 311.7 ms   |
-| texture switches / draw calls per frame | 58.5 / 98.0        |
+- The reference is 2 distinct atlas looks, so memory and the longest
+  bake step are far above 1× by construction.
+- Since #5071 a look drawn by a character definition bakes in a worker,
+  and the main thread only copies its frames onto the atlas. A look's
+  bake time, the one `bake` and `lookBake` judge, is therefore
+  main-thread time. The roster bake is printed twice: main-thread time,
+  and wall clock until every look is on the atlas.
+- That copy runs in no task of a bake in steps, so the reference times
+  no step and the step is judged only while the roster has a look the
+  stacker's slices draw. `STACK_BAKE_STEP_MS` is printed, not judged.
+- A change to the Warrior's definition moves the reference: its PR names
+  that in its bench numbers.
+
+Three runs on the hosted runner (perf-bench run 49030595583, attempts
+1 to 3, #5182, with the Paragon on Character 2.0), reference / roster.
+`CHARACTER_CEILINGS` is the worst of each ratio plus 15 %:
+
+| measure                      | run 1         | run 2         | run 3         | worst ratio |
+| ---------------------------- | ------------- | ------------- | ------------- | ----------- |
+| looks                        | 2 / 16        | 2 / 16        | 2 / 16        |             |
+| texture memory MB            | 9.72 / 56.94  | 9.72 / 56.94  | 9.72 / 56.94  | 5.86×       |
+| bake per look (p50) ms       | 4.1 / 5.4     | 3.4 / 4.1     | 3.0 / 3.2     | 1.32×       |
+| definition look (p50) ms     | 4.1 / 5.4     | 3.4 / 4.1     | 3.0 / 3.2     | 1.32×       |
+| roster bake ms (main / wall) | 59 / 4097     | 57 / 2842     | 45 / 2203     |             |
+| max step ms (bound 4)        | – / –         | – / –         | – / –         | not judged  |
+| frame p50 / p95 ms           | 206.5 / 550.3 | 127.1 / 206.7 | 199.6 / 225.4 |             |
+| texture switches per frame   | 28.7          | 63.0          | 63.3          |             |
 
 ## What is not measured
 

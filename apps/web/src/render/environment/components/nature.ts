@@ -633,6 +633,8 @@ export const coverPatch = floorDetail({
   category: "nature",
   variants: ["dark"],
   height: 0,
+  // Its blob's widest radius, 36, pushed out by its 0.35 wobble.
+  width: 36 * 1.35 * 2,
   draw: (out, _variant, _material, random) => {
     put(
       out,
@@ -726,6 +728,8 @@ export const driftPatch = floorDetail({
   category: "nature",
   variants: ["drift"],
   height: 3,
+  // Its blob's widest radius, 34, pushed out by its 0.3 wobble.
+  width: 34 * 1.3 * 2,
   scale: { min: 0.7, max: 1.5 },
   draw: (out, _variant, _material, random, light) => {
     const snow = MATERIALS["packed-snow"];

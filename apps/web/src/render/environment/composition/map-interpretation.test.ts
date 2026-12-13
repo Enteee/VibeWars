@@ -1,13 +1,24 @@
+import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };
+import ashenCourtyard from "@vibewars/game-maps/maps/ashen-courtyard/map.json" with { type: "json" };
 import emberPits from "@vibewars/game-maps/maps/ember-pits/map.json" with { type: "json" };
 import mossVale from "@vibewars/game-maps/maps/moss-vale/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import scarredEarth from "@vibewars/game-maps/maps/scarred-earth/map.json" with { type: "json" };
-import { validateMapData, type MapData } from "@vibewars/game-maps/schema";
+import { ELEVATION_STEP, validateMapData, type MapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
+import { fileMap } from "../../../net/maps.js";
+import {
+  boxesMeet,
+  boxOfPoints,
+  distanceToOutline,
+  insidePolygon,
+  type Point,
+} from "../../vector/path.js";
+import { ENV2_MAPS } from "../env2-maps.js";
 import { ENV2_DECOR, interpretMap, WALL_HEIGHT } from "./map-interpretation.js";
 
 /** The PoC map (#4925), read the way the client reads it. */
@@ -70,7 +81,10 @@ describe("interpretMap on Jungle Ruins", () => {
   it("casts the sun's shadow of every wall and deck", () => {
     expect(scene.light.shadowPerHeight).toBeGreaterThan(0);
     for (const wall of scene.walls) {
-      expect(wall.shadow.length).toBeGreaterThanOrEqual(3);
+      expect(wall.shadow.length).toBeGreaterThan(0);
+      for (const ring of wall.shadow) {
+        expect(ring.length).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 
@@ -308,3 +322,132 @@ describe("interpretMap on Sandstone Steps (#5140)", () => {
     ]);
   });
 });
+
+describe("interpretMap on Canyon (#5144)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(arenaCanyon)));
+
+  it("shades only the floor its rims stand over, not the canyon their bays wrap", () => {
+    const distanceTo = (p: Point, ring: readonly Point[]): number =>
+      Math.min(
+        ...ring.map((a, i) => {
+          const b = ring[(i + 1) % ring.length] ?? a;
+          const [dx, dy] = [b.x - a.x, b.y - a.y];
+          const t = Math.max(
+            0,
+            Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)),
+          );
+          return Math.hypot(p.x - (a.x + t * dx), p.y - (a.y + t * dy));
+        }),
+      );
+    // Twice the farthest a one-step deck throws its shadow.
+    const reach = 2 * scene.light.shadowPerHeight * ELEVATION_STEP;
+    let floorLit = 0;
+    for (const rim of scene.decks.filter(({ look }) => look === "terrace")) {
+      expect(rim.shadow.length).toBeGreaterThan(0);
+      for (let y = 10; y < arenaCanyon.height; y += 20) {
+        for (let x = 10; x < arenaCanyon.width; x += 20) {
+          const p = { x, y };
+          if (insidePolygon(p, rim.footprint) || distanceTo(p, rim.footprint) <= reach) {
+            continue;
+          }
+          floorLit += 1;
+          expect(
+            rim.shadow.some((ring) => insidePolygon(p, ring)),
+            `${rim.id} at ${String(x)},${String(y)}`,
+          ).toBe(false);
+        }
+      }
+    }
+    expect(floorLit).toBeGreaterThan(0);
+  });
+
+  it("draws its rock, rubble, fallen masonry and floor cracks by env2, and its wall cracks, torches, bones and gallery dressing by legacy", () => {
+    const byEnv2 = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "env2").map(({ kind }) => kind),
+    );
+    expect([...byEnv2].sort()).toEqual(["fallen-masonry", "floor-crack", "rock", "rubble-heap"]);
+    const byLegacy = new Set(
+      scene.decor.filter(({ drawnBy }) => drawnBy === "legacy").map(({ kind }) => kind),
+    );
+    expect([...byLegacy].sort()).toEqual([
+      "ash-drift",
+      "banner-torn",
+      "bone-scatter",
+      "bones",
+      "broken-sword",
+      "broken-urn",
+      "chain-pile",
+      "cobweb",
+      "hanging-chain",
+      "iron-grating",
+      "rune-circle",
+      "shield-plaque",
+      "skull",
+      "torch-bracket-unlit",
+      "wall-crack",
+    ]);
+  });
+});
+
+describe("interpretMap on Ashen Courtyard (#5160)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(ashenCourtyard)));
+  const paving = (id: string) => scene.floors.find((floor) => floor.id === id);
+
+  it("cuts the south passage's stair pit out of the barbican flags laid over it", () => {
+    const holes = paving("barbican-flags")?.holes ?? [];
+    expect(holes).toHaveLength(1);
+    expect(holes.some((hole) => insidePolygon({ x: 2560, y: 3624 }, hole))).toBe(true);
+  });
+
+  it("cuts nothing out of a paving with no pit under it, nor out of one laid below the ground", () => {
+    expect(paving("gate-road")?.holes).toEqual([]);
+    expect(paving("well-court-flags")?.holes).toEqual([]);
+  });
+});
+
+describe("a paving's holes (#5160)", () => {
+  for (const mapId of ENV2_MAPS) {
+    it(`lie within the paving on ${mapId}, cut from convex pits`, () => {
+      const map = fileMap(mapId);
+      if (map === undefined) {
+        throw new Error(`no ${mapId}`);
+      }
+      const scene = interpretMap(map);
+      for (const floor of scene.floors.filter(({ source }) => source === "paving")) {
+        for (const hole of floor.holes) {
+          for (const corner of hole) {
+            expect(
+              insidePolygon(corner, floor.outline) ||
+                distanceToOutline(corner, floor.outline) < 1e-6,
+              floor.id,
+            ).toBe(true);
+          }
+        }
+      }
+      const pavings = scene.floors.filter(({ source }) => source === "paving");
+      const pits = scene.floors.find(({ source }) => source === "ground")?.holes ?? [];
+      for (const pit of pits) {
+        if (pavings.some(({ outline }) => boxesMeet(boxOfPoints(outline), boxOfPoints(pit)))) {
+          expect(convex(pit)).toBe(true);
+        }
+      }
+    });
+  }
+
+  it("leaves Arena Long Hall's hall floors whole: its pits lie outside them", () => {
+    const scene = interpretMap(validateMapData(structuredClone(arenaLongHall)));
+    for (const id of ["west-hall-floor", "east-hall-floor"]) {
+      expect(scene.floors.find((floor) => floor.id === id)?.holes, id).toEqual([]);
+    }
+  });
+});
+
+/** Whether `points` turn one way only. */
+function convex(points: readonly Point[]): boolean {
+  const turns = points.map((b, i) => {
+    const a = points[(i + points.length - 1) % points.length] ?? b;
+    const c = points[(i + 1) % points.length] ?? b;
+    return Math.sign((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x));
+  });
+  return !(turns.includes(1) && turns.includes(-1));
+}

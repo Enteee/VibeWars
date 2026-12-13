@@ -42,6 +42,7 @@ import {
   TUNNEL_GRATING_STEP,
   tunnelCover,
   tunnelOpenings,
+  pavingHoleOutlines,
   tunnelOutline,
   tunnelFloor,
   visibleTunnelOutlines,
@@ -1150,6 +1151,21 @@ describe("a level under the ground (#2973)", () => {
         ],
       ]);
       expect(tunnelOpenings({ ...SUNK, transitions: [stair(640)] }, tunnel)).toEqual([]);
+    });
+
+    it("holes the ground's pavings at every pit, even one no tunnel opens (#5160)", () => {
+      const { structure } = mapStructure("ashen-courtyard");
+      const holes = pavingHoleOutlines(structure);
+      expect(holes).toContainEqual({
+        layer: structure.ground,
+        outline: [
+          { x: 2460, y: 3536 },
+          { x: 2660, y: 3536 },
+          { x: 2660, y: 3712 },
+          { x: 2460, y: 3712 },
+        ],
+      });
+      expect(holes.every(({ layer }) => layer === structure.ground)).toBe(true);
     });
 
     it("cuts the hole out of the cover, which still covers the rest", () => {

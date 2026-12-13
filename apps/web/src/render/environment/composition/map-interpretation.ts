@@ -22,7 +22,15 @@ import {
 } from "../materials/biomes.js";
 import type { MaterialId } from "../materials/library.js";
 import { awayFromLight, envLight, type EnvLight } from "../lighting/light.js";
-import { boxOfPoints, insidePolygon, signedArea, type Box, type Point } from "../../vector/path.js";
+import {
+  boxesMeet,
+  boxOfPoints,
+  cutToConvex,
+  insidePolygon,
+  signedArea,
+  type Box,
+  type Point,
+} from "../../vector/path.js";
 
 /** A shape as a map file has it. */
 type MapShape =
@@ -77,8 +85,8 @@ export interface WallPiece {
   readonly segments: readonly WallSegment[];
   /** Its corners, in footprint order. */
   readonly corners: readonly Point[];
-  /** The sun's shadow on its floor; empty under a sun overhead. */
-  readonly shadow: readonly Point[];
+  /** The sun's shadow on its floor, as rings whose union it is; none under a sun overhead. */
+  readonly shadow: readonly (readonly Point[])[];
 }
 
 /** A deck's front edge: a cliff from its top down to its foot. */
@@ -102,8 +110,8 @@ export interface DeckPlatform {
   readonly lift: number;
   readonly foot: number;
   readonly edges: readonly CliffEdge[];
-  /** The sun's shadow on the floor below. */
-  readonly shadow: readonly Point[];
+  /** The sun's shadow on the floor below, as rings whose union it is. */
+  readonly shadow: readonly (readonly Point[])[];
 }
 
 /** A stair between two layers. */
@@ -193,8 +201,15 @@ export interface EnvironmentScene {
   readonly decor: readonly DecorPlacement[];
   readonly lights: readonly LightSource[];
   readonly combat: readonly CombatFloor[];
+  /**
+   * What the legacy renderer stands on the ground floor (#5158): its
+   * gates, breakable walls and levers, which env2 keeps clear.
+   */
+  readonly fixtures: readonly (readonly Point[])[];
 }
 
+/** How far round a lever's post its legacy art reaches, world units. */
+const LEVER_REACH = 16;
 /** How tall a wall stands (the legacy renderer's `WALL_HEIGHT`). */
 export const WALL_HEIGHT = 28;
 /** How thick a bridge's deck is: under it is open air (the legacy `DECK_SLAB`). */
@@ -292,37 +307,29 @@ function sides(outline: readonly Point[]): { from: Point; to: Point; normal: Poi
   });
 }
 
-/** The sun's shadow of a block on `outline`: the outline moved, and its sides swept (convex hull of both). */
-function shadowOf(outline: readonly Point[], height: number, light: EnvLight): readonly Point[] {
+/**
+ * The sun's shadow of a block on `outline`: the outline moved, and each
+ * side swept along the move, all wound one way so their nonzero union is
+ * the shadow. A hull would fill a concave block's bays: Canyon's rims
+ * wrap the canyon floor, and their hulls blacked it out (#5144).
+ */
+function shadowOf(
+  outline: readonly Point[],
+  height: number,
+  light: EnvLight,
+): readonly (readonly Point[])[] {
   const { dx, dy } = awayFromLight(light, light.shadowPerHeight * height);
   if (Math.hypot(dx, dy) < 0.5) {
     return [];
   }
-  return hull([...outline, ...outline.map(({ x, y }) => ({ x: x + dx, y: y + dy }))]);
-}
-
-/** The convex hull of `points`, clockwise on screen (monotone chain). */
-function hull(points: readonly Point[]): readonly Point[] {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
-  const cross = (o: Point, a: Point, b: Point): number =>
-    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const half = (list: readonly Point[]): Point[] => {
-    const chain: Point[] = [];
-    for (const p of list) {
-      while (chain.length >= 2) {
-        const [a, b] = [chain[chain.length - 2], chain[chain.length - 1]];
-        if (a === undefined || b === undefined || cross(a, b, p) > 0) {
-          break;
-        }
-        chain.pop();
-      }
-      chain.push(p);
-    }
-    chain.pop();
-    return chain;
-  };
-  const ring = [...half(sorted), ...half([...sorted].reverse())];
-  return signedArea(ring) > 0 ? ring : ring.reverse();
+  const moved = outline.map(({ x, y }) => ({ x: x + dx, y: y + dy }));
+  const swept = outline.map((from, i) => {
+    const to = outline[(i + 1) % outline.length] ?? from;
+    return [from, to, { x: to.x + dx, y: to.y + dy }, { x: from.x + dx, y: from.y + dy }];
+  });
+  return [moved, ...swept]
+    .filter((ring) => Math.abs(signedArea(ring)) >= 0.5)
+    .map((ring) => (signedArea(ring) > 0 ? ring : ring.reverse()));
 }
 
 /** The scene env2 draws of `map`. Throws for a malformed map. */
@@ -486,11 +493,22 @@ export function interpretMap(map: MapData): EnvironmentScene {
     },
     ...(map.paving ?? []).map((paving): FloorRegion => {
       checkLayer(paving.layer, `paving ${paving.id}`);
+      const outline = outlineOf(map, paving.area, `paving ${paving.id}`);
+      // Ground drawn on top of the ground: a pit under it is cut out, as from the ground (#5160),
+      // as far as it reaches into the paving, or an evenodd fill paints the rest of it. Every
+      // pit a paving meets is convex (tested).
+      const box = boxOfPoints(outline);
       return {
         id: paving.id,
         layer: paving.layer,
-        outline: outlineOf(map, paving.area, `paving ${paving.id}`),
-        holes: [],
+        outline,
+        holes:
+          paving.layer === ground
+            ? openings
+                .filter(({ outline: pit }) => boxesMeet(boxOfPoints(pit), box))
+                .map(({ outline: pit }) => cutToConvex(outline, pit))
+                .filter((hole) => Math.abs(signedArea(hole)) > 1)
+            : [],
         material: pavingMaterial(map, paving.look),
         lift: liftOf(paving.layer),
         source: "paving",
@@ -552,6 +570,20 @@ export function interpretMap(map: MapData): EnvironmentScene {
     ),
   ];
 
+  const fixtures = [
+    ...[...map.gates, ...(map.breakables ?? [])]
+      .filter(({ wall }) => wall.layer === ground)
+      .map(({ id, wall }) => outlineOf(map, wall, `fixture ${id}`)),
+    ...(map.switches ?? [])
+      .filter(({ layer }) => layer === ground)
+      .map(({ position: { x, y } }) => [
+        { x: x - LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y - LEVER_REACH },
+        { x: x + LEVER_REACH, y: y + LEVER_REACH },
+        { x: x - LEVER_REACH, y: y + LEVER_REACH },
+      ]),
+  ];
+
   return {
     mapId: map.id,
     biome: map.biome,
@@ -570,6 +602,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
     decor,
     lights,
     combat,
+    fixtures,
   };
 }
 

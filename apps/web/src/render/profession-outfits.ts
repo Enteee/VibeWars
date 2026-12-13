@@ -10,21 +10,20 @@ import type { ProfessionId } from "@vibewars/game-core";
 
 /**
  * The torso: a warrior's plate, a caster's robe, a short coat, a tight
- * wrap, a paragon's plate under a tabard.
+ * wrap.
  */
-export type TorsoKind = "plate" | "robe" | "coat" | "wrap" | "tabard";
+export type TorsoKind = "plate" | "robe" | "coat" | "wrap";
 /** The legs: trousers, or a long robe skirt that hides them. */
 export type LegKind = "trousers" | "robe";
 /** Over the shoulders: pauldrons, a high cloth collar, a cloth mantle, bone spikes, or nothing. */
 export type ShoulderKind = "pauldrons" | "collar" | "mantle" | "spikes" | "none";
 /**
  * The head: a visored helm, a hood, a cowl that hides the face, a
- * wide-brimmed plumed hat, a feathered headdress, a bare head
- * with or without a circlet.
+ * wide-brimmed plumed hat, a bare head with or without a circlet.
  */
-export type HeadKind = "helm" | "hood" | "cowl" | "hat" | "headdress" | "circlet" | "bare";
-/** On the back, behind the torso: a quiver, two crossed blades, or a bundle of spears. */
-export type BackKind = "blades" | "spears";
+export type HeadKind = "helm" | "hood" | "cowl" | "hat" | "circlet" | "bare";
+/** On the back, behind the torso: two crossed blades. */
+export type BackKind = "blades";
 
 /**
  * An outfit: a kind per slot, and its `cloth`, the second fabric, a dark
@@ -61,51 +60,10 @@ export const WARRIOR_OUTFIT: Outfit = {
 
 /**
  * Each primary's outfit. A primary without one, the Dervish (#4919), the
- * Warrior (#5035), the Ranger (#5050), the Monk (#5066) and the Necromancer (#5083), is drawn by its character definition
+ * Warrior (#5035), the Ranger (#5050), the Monk (#5066), the Necromancer (#5083), the Mesmer (#5088), the Elementalist (#5156), the Assassin (#5171), the Ritualist (#5176) and the Paragon (#5178), is drawn by its character definition
  * (`character/registry.ts`), never by the stacker's slices.
  */
-export const PROFESSION_OUTFITS: Readonly<Partial<Record<ProfessionId, Outfit>>> = {
-  elementalist: {
-    torso: "robe",
-    legs: "robe",
-    shoulders: "collar",
-    head: "circlet",
-    back: undefined,
-    cloth: 0x5a2a22,
-  },
-  mesmer: {
-    torso: "coat",
-    legs: "trousers",
-    shoulders: "mantle",
-    head: "hat",
-    back: undefined,
-    cloth: 0x3a2a4a,
-  },
-  assassin: {
-    torso: "wrap",
-    legs: "trousers",
-    shoulders: "none",
-    head: "cowl",
-    back: "blades",
-    cloth: 0x22242c,
-  },
-  ritualist: {
-    torso: "wrap",
-    legs: "robe",
-    shoulders: "mantle",
-    head: "headdress",
-    back: undefined,
-    cloth: 0x2a5a52,
-  },
-  paragon: {
-    torso: "tabard",
-    legs: "trousers",
-    shoulders: "pauldrons",
-    head: "helm",
-    back: "spears",
-    cloth: 0xb89a4a,
-  },
-};
+export const PROFESSION_OUTFITS: Readonly<Partial<Record<ProfessionId, Outfit>>> = {};
 
 /** Each secondary's accent; one with none adds nothing. */
 export const SECONDARY_ACCENTS: Readonly<Partial<Record<ProfessionId, Accent>>> = {

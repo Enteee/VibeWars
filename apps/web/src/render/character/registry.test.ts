@@ -1,9 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProfessionId } from "@vibewars/game-core";
+import { CREATURE_LOOKS, type ProfessionId } from "@vibewars/game-core";
 
 import { characterGrip } from "./atlas.js";
-import { CHARACTER_DEFINITIONS, weaponDrawing, type WeaponHolder } from "./registry.js";
+import { ASSASSIN } from "./definitions/assassin.js";
+import {
+  CHARACTER_DEFINITIONS,
+  CREATURE_DEFINITIONS,
+  weaponDrawing,
+  type WeaponHolder,
+} from "./registry.js";
+
+describe("CREATURE_DEFINITIONS (#5191)", () => {
+  it("keys creature looks only, the guard among them", () => {
+    for (const look of CREATURE_DEFINITIONS.keys()) {
+      expect(CREATURE_LOOKS, look).toContain(look);
+    }
+    expect(CREATURE_DEFINITIONS.get("guard")?.id).toBe("guard");
+  });
+
+  it("draws the guard with a spear and a kite shield, no cape: never a player's sword and heater", () => {
+    const guard = CREATURE_DEFINITIONS.get("guard");
+    const slots = guard?.components.map((c) => c.slot) ?? [];
+    expect(slots).not.toContain("cape");
+    expect(guard?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("spear");
+    expect(guard?.components.find((c) => c.slot === "off-hand")?.offhand).toBe("shield");
+  });
+});
 
 describe("weaponDrawing (#4920)", () => {
   const holding = (
@@ -37,6 +60,28 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
+  it("bakes the Paragon's signature spear and shield into its figure (#5178)", () => {
+    expect(weaponDrawing(holding("paragon", "spear", "shield"), CHARACTER_DEFINITIONS)).toBe(
+      "figure",
+    );
+  });
+
+  it("draws any Paragon loadout but spear and shield as a mark, never half baked (#5178)", () => {
+    for (const [weaponId, offhandId] of [
+      ["spear", undefined],
+      ["sword", "shield"],
+      ["sword", undefined],
+      ["recurve-bow", undefined],
+      ["wand", "focus"],
+      [undefined, "shield"],
+    ] as const) {
+      expect(
+        weaponDrawing(holding("paragon", weaponId, offhandId), CHARACTER_DEFINITIONS),
+        `${String(weaponId)}+${String(offhandId)}`,
+      ).toBe("mark");
+    }
+  });
+
   it("bakes the Ranger's signature recurve bow into its figure (#5050)", () => {
     expect(weaponDrawing(holding("ranger", "recurve-bow"), CHARACTER_DEFINITIONS)).toBe("figure");
   });
@@ -56,15 +101,29 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
-  it("bakes the casters' signature wand and focus into their figures (#5066, #5083)", () => {
-    expect(weaponDrawing(holding("monk", "wand", "focus"), CHARACTER_DEFINITIONS)).toBe("figure");
-    expect(weaponDrawing(holding("necromancer", "wand", "focus"), CHARACTER_DEFINITIONS)).toBe(
-      "figure",
-    );
+  it("bakes the casters' signature wand and focus into their figures (#5066, #5083, #5088, #5156, #5176)", () => {
+    for (const profession of [
+      "monk",
+      "necromancer",
+      "mesmer",
+      "elementalist",
+      "ritualist",
+    ] as const) {
+      expect(
+        weaponDrawing(holding(profession, "wand", "focus"), CHARACTER_DEFINITIONS),
+        profession,
+      ).toBe("figure");
+    }
   });
 
-  it("draws any caster loadout but wand and focus as a mark, never half baked (#5066, #5083)", () => {
-    for (const profession of ["monk", "necromancer"] as const) {
+  it("draws any caster loadout but wand and focus as a mark, never half baked (#5066, #5083, #5088, #5156, #5176)", () => {
+    for (const profession of [
+      "monk",
+      "necromancer",
+      "mesmer",
+      "elementalist",
+      "ritualist",
+    ] as const) {
       for (const [weaponId, offhandId] of [
         ["wand", undefined],
         ["wand", "shield"],
@@ -80,8 +139,31 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
+  it("bakes the Assassin's pair of daggers into its figure, one in each hand (#5171)", () => {
+    expect(weaponDrawing(holding("assassin", "daggers"), CHARACTER_DEFINITIONS)).toBe("figure");
+    const daggers = ASSASSIN.components.filter((c) => c.weapon === "daggers");
+    expect(daggers.map((c) => [c.slot, c.anchor])).toEqual([
+      ["main-weapon", "weapon-grip"],
+      ["off-hand", "offhand-grip"],
+    ]);
+  });
+
+  it("draws any Assassin loadout but the daggers alone as a mark, never half baked (#5171)", () => {
+    for (const [weaponId, offhandId] of [
+      ["daggers", "shield"],
+      ["sword", undefined],
+      ["spear", "shield"],
+      ["recurve-bow", undefined],
+      [undefined, undefined],
+    ] as const) {
+      expect(
+        weaponDrawing(holding("assassin", weaponId, offhandId), CHARACTER_DEFINITIONS),
+        `${String(weaponId)}+${String(offhandId)}`,
+      ).toBe("mark");
+    }
+  });
+
   it("draws a legacy look's weapon as a mark: unregistered, or no profession", () => {
-    expect(weaponDrawing(holding("mesmer", "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
     expect(weaponDrawing(holding("dervish", "scythe"), new Map())).toBe("mark");
     expect(weaponDrawing(holding(undefined, "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
   });
@@ -100,12 +182,17 @@ describe("weaponDrawing (#4920)", () => {
 });
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
-  it("draws the Dervish, the Warrior, the Ranger, the Monk and the Necromancer live, by their definitions (#5083)", () => {
+  it("draws the Dervish, the Warrior, the Ranger, the Monk, the Necromancer, the Mesmer, the Elementalist, the Assassin, the Ritualist and the Paragon live, by their definitions (#5171, #5176, #5178)", () => {
     expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
     expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
     expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
     expect(CHARACTER_DEFINITIONS.get("monk")?.id).toBe("monk");
     expect(CHARACTER_DEFINITIONS.get("necromancer")?.id).toBe("necromancer");
+    expect(CHARACTER_DEFINITIONS.get("mesmer")?.id).toBe("mesmer");
+    expect(CHARACTER_DEFINITIONS.get("elementalist")?.id).toBe("elementalist");
+    expect(CHARACTER_DEFINITIONS.get("assassin")?.id).toBe("assassin");
+    expect(CHARACTER_DEFINITIONS.get("ritualist")?.id).toBe("ritualist");
+    expect(CHARACTER_DEFINITIONS.get("paragon")?.id).toBe("paragon");
   });
 });
 

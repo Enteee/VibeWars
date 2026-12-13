@@ -7,7 +7,7 @@ import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, lyingFrameSize } from "./stack-atlas.js";
 import { stackEmblem } from "./stack-emblem.js";
-import { CHARACTER_DEFINITIONS } from "./character/registry.js";
+import { CHARACTER_DEFINITIONS, CREATURE_DEFINITIONS } from "./character/registry.js";
 
 import {
   CAPE_STATES,
@@ -75,6 +75,36 @@ const BARE_HEADED: Outfit = {
   legs: "robe",
   shoulders: "none",
   head: "bare",
+};
+
+/** The legacy mesmer's coat, mantle and plumed hat: no primary wears it since the Mesmer left the slices (#5088). */
+const PLUMED: Outfit = {
+  torso: "coat",
+  legs: "trousers",
+  shoulders: "mantle",
+  head: "hat",
+  back: undefined,
+  cloth: 0x3a2a4a,
+};
+
+/** The legacy elementalist's robe, collar and circlet: no primary wears it since the Elementalist left the slices (#5156). */
+const CIRCLET: Outfit = {
+  torso: "robe",
+  legs: "robe",
+  shoulders: "collar",
+  head: "circlet",
+  back: undefined,
+  cloth: 0x5a2a22,
+};
+
+/** The legacy assassin's wrap, cowl and crossed blades: no primary wears it since the Assassin left the slices (#5171). */
+const BLADED: Outfit = {
+  torso: "wrap",
+  legs: "trousers",
+  shoulders: "none",
+  head: "cowl",
+  back: "blades",
+  cloth: 0x22242c,
 };
 
 /** The legacy necromancer's spiked robe and cowl: no primary wears it since the Necromancer left the slices (#5083). */
@@ -879,11 +909,16 @@ describe("creature figures (#4171)", () => {
     expect(creatureSlices("vampiric-horror", "stand")?.some((s) => s.tone === 0x7a1f2b)).toBe(true);
   });
 
-  it("draws every creature look as a figure (#4173)", () => {
+  it("draws every creature look as a figure (#4173), by slices or its character definition (#5191)", () => {
     for (const look of CREATURE_LOOKS) {
       expect(creatureStack(look), look).toBeDefined();
-      expect(creatureSlices(look, "stand")?.length, look).toBeGreaterThan(0);
+      if (CREATURE_DEFINITIONS.has(look)) {
+        expect(creatureSlices(look, "stand"), look).toBeUndefined();
+      } else {
+        expect(creatureSlices(look, "stand")?.length, look).toBeGreaterThan(0);
+      }
     }
+    expect(CREATURE_DEFINITIONS.has("guard")).toBe(true);
   });
 
   it("picks a creature's heading and pose from a body's", () => {
@@ -1006,10 +1041,10 @@ describe("profession outfits (#4175)", () => {
   });
 
   it("paints the outfit's cloth and the accent's tone", () => {
-    const mesmer = outfitOf("mesmer");
+    const assassin = BLADED;
     const accent = accentOf("elementalist");
-    const tones = stackTones(0x59c2ff, undefined, mesmer, accent);
-    expect(tones.cloth).toBe(mesmer.cloth);
+    const tones = stackTones(0x59c2ff, undefined, assassin, accent);
+    expect(tones.cloth).toBe(assassin.cloth);
     expect(tones.accent).toBe(accent?.tone);
   });
 
@@ -1017,37 +1052,23 @@ describe("profession outfits (#4175)", () => {
     const tones = (outfit: Outfit): StackTone[] => standing(outfit).map((slice) => slice.tone);
     expect(tones(BARE_HEADED)).toContain("hair");
     expect(tones(BARE_HEADED)).not.toContain("metal");
-    expect(tones(outfitOf("elementalist"))).toContain("gold");
-    expect(tones(outfitOf("elementalist")).at(-1)).toBe("hair");
+    expect(tones(CIRCLET)).toContain("gold");
+    expect(tones(CIRCLET).at(-1)).toBe("hair");
   });
 
   it("spikes a robe in bone, plumes the mesmer's hat, crosses blades on the assassin's back (#4179)", () => {
-    const tones = (primary: "mesmer" | "assassin"): StackTone[] =>
-      standing(outfitOf(primary)).map((slice) => slice.tone);
-    const spiked = standing(SPIKED).map((slice) => slice.tone);
+    const tones = (outfit: Outfit): StackTone[] => standing(outfit).map((slice) => slice.tone);
+    const spiked = tones(SPIKED);
     // Both cowls hide the face in the dark.
     expect(spiked).toContain("bone");
     expect(spiked).toContain("visor");
     expect(spiked).not.toContain("metal");
-    expect(tones("mesmer").at(-1)).toBe("crest");
-    expect(tones("mesmer")).not.toContain("visor");
-    expect(tones("assassin")).toContain("visor");
-    expect(tones("assassin")).toContain("metal");
-    expect(tones("assassin")).not.toContain("bone");
+    expect(tones(PLUMED).at(-1)).toBe("crest");
+    expect(tones(PLUMED)).not.toContain("visor");
+    expect(tones(BLADED)).toContain("visor");
+    expect(tones(BLADED)).toContain("metal");
+    expect(tones(BLADED)).not.toContain("bone");
     expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
-  });
-
-  it("feathers the ritualist, tabards the paragon with spears on its back (#4180)", () => {
-    const tones = (primary: "ritualist" | "paragon" | undefined): StackTone[] =>
-      standing(outfitOf(primary)).map((slice) => slice.tone);
-    expect(tones("ritualist").at(-1)).toBe("gold");
-    expect(tones("ritualist")).toContain("crest");
-    expect(tones("ritualist")).not.toContain("visor");
-    // The paragon's helm and pauldrons, its tabard's cloth and its spears' shafts.
-    expect(tones("paragon")).toContain("visor");
-    expect(tones("paragon")).toContain("cloth");
-    expect(tones("paragon")).toContain("leather");
-    expect(tones(undefined)).not.toContain("cloth");
   });
 });
 
@@ -1059,6 +1080,8 @@ describe("pet and NPC figures (#4173)", () => {
       const stack = creatureStack(look);
       expect(stack?.headings).toBe(8);
       expect(stack?.poses).toEqual(["stand", "stride-a", "stride-b"]);
+      // The guard's figure is its character definition's since #5191.
+      if (CREATURE_DEFINITIONS.has(look)) continue;
       for (const pose of stack?.poses ?? []) {
         expect((creatureSlices(look, pose) ?? []).length).toBeGreaterThan(0);
       }
@@ -1094,20 +1117,6 @@ describe("pet and NPC figures (#4173)", () => {
     expect(triangles("rat")).toBe(0);
   });
 
-  it("raises a guard's spear from the hand to over its helmet, beside a shield", () => {
-    const slices = creatureSlices("guard", "stand") ?? [];
-    const haft = slices.filter((slice) => slice.tone === 0x6a4a2c);
-    expect(haft[0]?.lift).toBe(8);
-    // Its helmet, crestless, tops out a lift under a body's; the spear clears it.
-    const helmet = Math.max(
-      ...slices.filter((slice) => slice.tone === 0x9aa0a8).map((slice) => slice.lift),
-    );
-    const tip = slices.filter((slice) => slice.tone === 0xc9ced6);
-    expect(tip.length).toBe(3);
-    expect(Math.min(...tip.map((slice) => slice.lift))).toBeGreaterThan(helmet);
-    expect(slices.some((slice) => slice.tone === 0xc9a227)).toBe(true);
-  });
-
   it("stands a guild lord 1.25 of a warrior's height, helm to feet (#4173)", () => {
     const height = (layers: readonly { points: readonly { y: number }[] }[]): number => {
       const ys = layers.flatMap((layer) => layer.points.map((p) => p.y));
@@ -1129,18 +1138,11 @@ describe("pet and NPC figures (#4173)", () => {
     expect(height(lord) / height(body)).toBeCloseTo(1.25, 2);
   });
 
-  it("wears no cape, crest or team on a guard or a priest; a guild lord its red cape", () => {
-    const tones = (look: "guard" | "priest" | "guild-lord"): Set<number> =>
+  it("wears no cape, crest or team on a priest; a guild lord its red cape", () => {
+    const tones = (look: "priest" | "guild-lord"): Set<number> =>
       new Set((creatureSlices(look, "stand") ?? []).map((slice) => slice.tone));
-    for (const look of ["guard", "priest"] as const) {
-      expect(tones(look).has(0x8a2a2a)).toBe(false);
-    }
+    expect(tones("priest").has(0x8a2a2a)).toBe(false);
     expect(tones("guild-lord").has(0x8a2a2a)).toBe(true);
-    // A guard is steel, never a body's friend or foe colour.
-    expect(tones("guard").has(0x6c727c)).toBe(true);
-    expect(stackLifts(creatureSlices("guard", "stand") ?? [])).toBe(
-      stackLifts(creatureSlices("guard", "stride-a") ?? []),
-    );
   });
 });
 
@@ -1199,40 +1201,39 @@ describe("a figure lying on its back (#4286)", () => {
 
   it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
     const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    for (const primary of [undefined, "elementalist", "paragon"] as const) {
-      const outfit = outfitOf(primary);
-      for (const physique of PHYSIQUES) {
-        const frame = lyingFrameSize({
-          kind: "body",
-          body: 0x59c2ff,
-          cape: undefined,
-          emblemFrame: undefined,
-          primary,
-          secondary: undefined,
-          physique,
-          armed: false,
-        });
-        expect(frame.feetX).toBe(frame.width / 2);
-        expect(frame.feetY).toBe(frame.height / 2);
-        // About square: it turns in it.
-        expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(8);
-        const slices = lyingSlices(outfit, undefined, physique);
-        const tones = stackTones(0x59c2ff, undefined, outfit, undefined);
-        let across = 0;
-        let down = 0;
-        for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
-          const facing = bucketFacing(bucket);
-          for (const layer of lyingLayers(slices, facing, r, tones, physique.height)) {
-            for (const p of layer.points) {
-              across = Math.max(across, Math.abs(p.x));
-              down = Math.max(down, Math.abs(p.y));
-            }
+    // The stacker draws only a body without a primary (#5178).
+    const outfit = outfitOf(undefined);
+    for (const physique of PHYSIQUES) {
+      const frame = lyingFrameSize({
+        kind: "body",
+        body: 0x59c2ff,
+        cape: undefined,
+        emblemFrame: undefined,
+        primary: undefined,
+        secondary: undefined,
+        physique,
+        armed: false,
+      });
+      expect(frame.feetX).toBe(frame.width / 2);
+      expect(frame.feetY).toBe(frame.height / 2);
+      // About square: it turns in it.
+      expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(8);
+      const slices = lyingSlices(outfit, undefined, physique);
+      const tones = stackTones(0x59c2ff, undefined, outfit, undefined);
+      let across = 0;
+      let down = 0;
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const facing = bucketFacing(bucket);
+        for (const layer of lyingLayers(slices, facing, r, tones, physique.height)) {
+          for (const p of layer.points) {
+            across = Math.max(across, Math.abs(p.x));
+            down = Math.max(down, Math.abs(p.y));
           }
         }
-        // The outline, 1.5 px past the edge, inside it too.
-        expect(across + 1.5).toBeLessThanOrEqual(frame.feetX);
-        expect(down + 1.5).toBeLessThanOrEqual(frame.feetY);
       }
+      // The outline, 1.5 px past the edge, inside it too.
+      expect(across + 1.5).toBeLessThanOrEqual(frame.feetX);
+      expect(down + 1.5).toBeLessThanOrEqual(frame.feetY);
     }
   });
 

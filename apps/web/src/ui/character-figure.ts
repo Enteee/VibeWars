@@ -395,7 +395,18 @@ function paintCharacter(
     context.rotate(draw.angle);
     context.scale(1, draw.scaleY);
     context.translate(-anchor.x, -anchor.y);
-    bakeCharacterCape(context, 0, 0, px, definition, heading, draw.state, capeTones, emblem);
+    bakeCharacterCape(
+      context,
+      0,
+      0,
+      definition.bounds,
+      px,
+      definition,
+      heading,
+      draw.state,
+      capeTones,
+      emblem,
+    );
     context.restore();
   };
   const over = capeOver(facing);

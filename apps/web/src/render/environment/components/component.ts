@@ -150,7 +150,8 @@ export function defineComponent<Spec>(definition: ComponentDefinition<Spec>): Co
  * A small thing scattered on a floor (#4929): drawn about its origin
  * onto the floor plane, on the material of the floor it lies on, held
  * upright (its light comes from the north-west). `height` is how tall it
- * draws, world units: flat marks are a few, a boulder stands. A variant
+ * draws, world units: flat marks are a few, a boulder stands; `width` how
+ * far across it spreads, if wider than most (#5158). A variant
  * `motion` gives one sways about its origin instead (#4931).
  */
 export function floorDetail(definition: {
@@ -158,6 +159,7 @@ export function floorDetail(definition: {
   readonly category: Category;
   readonly variants: readonly string[];
   readonly height: number;
+  readonly width?: number;
   readonly scale?: Span;
   readonly motion?: (variant: string) => Motion | undefined;
   readonly draw: (
@@ -168,13 +170,22 @@ export function floorDetail(definition: {
     light: EnvLight,
   ) => void;
 }): Component<Material> {
-  const { id, category, variants, height, scale = LIFE_SIZE, motion, draw } = definition;
+  const {
+    id,
+    category,
+    variants,
+    height,
+    width = 24,
+    scale = LIFE_SIZE,
+    motion,
+    draw,
+  } = definition;
   return defineComponent<Material>({
     id,
     category,
     material: null,
     origin: { x: 0, y: 0 },
-    dimensions: { width: 24, height },
+    dimensions: { width, height },
     variants,
     rotation: UPRIGHT,
     scale,

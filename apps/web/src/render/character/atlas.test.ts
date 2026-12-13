@@ -6,10 +6,11 @@ import { project } from "../camera.js";
 import { REST_FRAME } from "../attack-clock.js";
 import { AVERAGE_BODY } from "../figure-body.js";
 import { HELD_ITEMS, heldPhysique, heldSprites } from "../held-pose.js";
-import { outfitOf } from "../profession-outfits.js";
+import { outfitOf, type Outfit } from "../profession-outfits.js";
 import {
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
+  STACK_EMBLEM_HEADINGS,
   STACK_HEADINGS,
   STACK_POSES,
   bucketFacing,
@@ -23,6 +24,7 @@ import { assemble } from "./assemble.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
+  characterCapeFrame,
   type CapeEmblem,
   characterGrip,
   characterLayers,
@@ -35,10 +37,15 @@ import {
 } from "./atlas.js";
 import type { CharacterDefinition } from "./definition.js";
 import { RIG_VIEWS, rigHeading } from "./components/rig.js";
+import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
+import { ELEMENTALIST } from "./definitions/elementalist.js";
+import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
+import { PARAGON } from "./definitions/paragon.js";
+import { RITUALIST } from "./definitions/ritualist.js";
 import { CHARACTER_DEFINITIONS, weaponDrawing } from "./registry.js";
 import { Recorder } from "./recorder.test-support.js";
 
@@ -127,7 +134,7 @@ describe("characterLayers", () => {
 describe("bakeCharacterCape", () => {
   it("draws the cape, then cuts out what lies over it, inside one frame", () => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, DERVISH, 12, "hang", TONES);
+    bakeCharacterCape(recorder, 100, 100, DERVISH.bounds, PX, DERVISH, 12, "hang", TONES);
     const fills = recorder.calls.filter((call) => call.startsWith("fill"));
     const drawn = fills.findLastIndex((call) => !call.endsWith("erase"));
     // Cuts after the last drawn fill: the hole goes through the whole cape.
@@ -139,13 +146,13 @@ describe("bakeCharacterCape", () => {
 
   it("cuts nothing out of a cape the scene lays under the figure", () => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, DERVISH, 4, "hang", TONES);
+    bakeCharacterCape(recorder, 100, 100, DERVISH.bounds, PX, DERVISH, 4, "hang", TONES);
     expect(recorder.calls.some((call) => call.endsWith("erase"))).toBe(false);
   });
 
   it("mirrors a bucket facing left of the screen about the feet", () => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, DERVISH, 8, "hang", TONES);
+    bakeCharacterCape(recorder, 100, 100, DERVISH.bounds, PX, DERVISH, 8, "hang", TONES);
     expect(recorder.calls.slice(0, 4)).toEqual([
       "save",
       "translate 100 0",
@@ -173,9 +180,29 @@ const shapes = (calls: readonly string[]): string[] =>
 describe("the Dervish's costume cape (#4919, Q307)", () => {
   it("draws with no cosmetic cape worn, and a worn one recolours the same shape", () => {
     const bare = new Recorder();
-    bakeCharacterCape(bare, 100, 100, PX, DERVISH, 4, "hang", characterTones(DERVISH, 0x59c2ff));
+    bakeCharacterCape(
+      bare,
+      100,
+      100,
+      DERVISH.bounds,
+      PX,
+      DERVISH,
+      4,
+      "hang",
+      characterTones(DERVISH, 0x59c2ff),
+    );
     const worn = new Recorder();
-    bakeCharacterCape(worn, 100, 100, PX, DERVISH, 4, "hang", characterTones(DERVISH, 0x203040));
+    bakeCharacterCape(
+      worn,
+      100,
+      100,
+      DERVISH.bounds,
+      PX,
+      DERVISH,
+      4,
+      "hang",
+      characterTones(DERVISH, 0x203040),
+    );
     expect(bare.calls.some((call) => call.startsWith("fill"))).toBe(true);
     expect(shapes(worn.calls)).toEqual(shapes(bare.calls));
     expect(worn.calls).not.toEqual(bare.calls);
@@ -329,14 +356,23 @@ describe("characterGrip (#4919)", () => {
 });
 
 describe("the Dervish's hem (#5034)", () => {
+  /** The legacy elementalist's robe: no primary wears it since #5156. */
+  const ROBE: Outfit = {
+    torso: "robe",
+    legs: "robe",
+    shoulders: "collar",
+    head: "circlet",
+    back: undefined,
+    cloth: 0x5a2a22,
+  };
+
   /**
-   * The widest a legacy `primary`'s body reaches either side of its feet
+   * The widest a legacy `outfit`'s body reaches either side of its feet
    * at `bucket`, px, standing without its cape: its slices placed as the
    * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius. No
    * primary wears the plate the Warrior's slices wore before #5035.
    */
-  const legacyHalfWidth = (primary: "elementalist" | undefined, bucket: number): number => {
-    const outfit = outfitOf(primary);
+  const legacyHalfWidth = (outfit: Outfit, bucket: number): number => {
     const layers = stackLayers(
       stackSlices("stand", outfit, undefined, AVERAGE_BODY, false),
       bucketFacing(bucket),
@@ -358,8 +394,8 @@ describe("the Dervish's hem (#5034)", () => {
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
     const hem = Math.max(-robe.minX, robe.maxX) * PX;
     const legacy = Math.max(
-      legacyHalfWidth(undefined, bucket),
-      legacyHalfWidth("elementalist", bucket),
+      legacyHalfWidth(outfitOf(undefined), bucket),
+      legacyHalfWidth(ROBE, bucket),
     );
     expect(hem).toBeLessThanOrEqual(legacy);
   });
@@ -465,7 +501,18 @@ describe("a worn cape's trim and emblem (#5121)", () => {
 
   const baked = (bucket: number, emblem: CapeEmblem = EMBLEM): Recorder => {
     const recorder = new Recorder();
-    bakeCharacterCape(recorder, 100, 100, PX, WARRIOR, bucket, "hang", TONES, emblem);
+    bakeCharacterCape(
+      recorder,
+      100,
+      100,
+      WARRIOR.bounds,
+      PX,
+      WARRIOR,
+      bucket,
+      "hang",
+      TONES,
+      emblem,
+    );
     return recorder;
   };
   const fills = (recorder: Recorder, colour: string): number =>
@@ -518,5 +565,339 @@ describe("a worn cape's trim and emblem (#5121)", () => {
     expect(fills(baked(12, frame(false)), "#00ff00")).toBe(4);
     expect(fills(baked(12, frame(true)), "#00ff00")).toBe(8);
     expect(fills(baked(4, frame(true)), "#00ff00")).toBe(0);
+  });
+});
+
+describe("the Mesmer (#5088)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its mask and collar still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(MESMER)).toEqual(expect.arrayContaining(["wand", "focus", "mask", "collar"]));
+    const baked = ids(unarmedCharacter(MESMER));
+    expect(baked).not.toContain("wand");
+    expect(baked).not.toContain("focus");
+    expect(baked).toEqual(expect.arrayContaining(["mask", "collar"]));
+  });
+
+  it("holds its wand, focus, collar and coat tails inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = MESMER.bounds;
+    for (const { id: pose } of MESMER.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(MESMER, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const held = body.filter((g) => g.id === "wand" || g.id === "focus");
+        expect(held.map((g) => g.id).sort(), where).toEqual(["focus", "wand"]);
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+});
+
+describe("characterCapeFrame (#5088)", () => {
+  const EMBLEM: CapeEmblem = {
+    emblem: packEmblem(Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, () => 1)),
+    palette: [0xff00ff],
+    frame: { colour: 0xffd700, studs: true },
+  };
+  /** A frame nothing a cape draws reaches the edge of. */
+  const OPEN = { width: 400, height: 400, feetX: 200, feetY: 200 };
+  const BUCKETS = [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS];
+  const caped = [...CHARACTER_DEFINITIONS.values()].filter((d) => hangsCharacterCape(d, true));
+
+  /** A box, px: what a path covers, or what a clip lets through. */
+  interface Box {
+    minX: number;
+    minY: number;
+    maxX: number;
+    maxY: number;
+  }
+
+  /**
+   * How far from the feet, px, what `recorder` painted reaches: every
+   * path filled or stroked, a stroke's half width round it, mirrored
+   * where the bake mirrors and cut to the clip it paints in. What it
+   * erases, or paints at no alpha, is no part of it.
+   */
+  const painted = (recorder: Recorder, feetX: number, feetY: number): Box => {
+    const OPEN_BOX: Box = { minX: -Infinity, minY: -Infinity, maxX: Infinity, maxY: Infinity };
+    let a = 1;
+    let b = 0;
+    let clip = OPEN_BOX;
+    const saved: [number, number, Box][] = [];
+    let points: [number, number][] = [];
+    const reach: Box = { minX: Infinity, minY: Infinity, maxX: -Infinity, maxY: -Infinity };
+    const pathBox = (margin: number): Box => ({
+      minX: Math.max(clip.minX, Math.min(...points.map(([x]) => x)) - margin),
+      maxX: Math.min(clip.maxX, Math.max(...points.map(([x]) => x)) + margin),
+      minY: Math.max(clip.minY, Math.min(...points.map(([, y]) => y)) - margin),
+      maxY: Math.min(clip.maxY, Math.max(...points.map(([, y]) => y)) + margin),
+    });
+    const take = (margin: number): void => {
+      const box = pathBox(margin);
+      reach.minX = Math.min(reach.minX, box.minX - feetX);
+      reach.maxX = Math.max(reach.maxX, box.maxX - feetX);
+      reach.minY = Math.min(reach.minY, box.minY - feetY);
+      reach.maxY = Math.max(reach.maxY, box.maxY - feetY);
+    };
+    for (const call of recorder.calls) {
+      const [op = "", ...rest] = call.split(" ");
+      const values = rest.map(Number);
+      const alpha = values.at(-1) ?? 0;
+      if (op === "begin") points = [];
+      else if (op === "save") saved.push([a, b, clip]);
+      else if (op === "restore") [a, b, clip] = saved.pop() ?? [1, 0, OPEN_BOX];
+      else if (op === "translate") b += a * (values[0] ?? 0);
+      else if (op === "scale") a *= values[0] ?? 1;
+      else if (op === "clip") clip = pathBox(0);
+      else if (op === "rect") {
+        const [x = 0, y = 0, w = 0, h = 0] = values;
+        points.push([a * x + b, y], [a * (x + w) + b, y + h]);
+      } else if (op === "M" || op === "L" || op === "Q" || op === "C") {
+        // The curve itself, sampled: its control points pull, they are not drawn.
+        const from = points.at(-1) ?? [0, 0];
+        const xs = [from[0], ...values.filter((_, i) => i % 2 === 0).map((x) => a * x + b)];
+        const ys = [from[1], ...values.filter((_, i) => i % 2 === 1)];
+        const steps = op === "M" || op === "L" ? 1 : 32;
+        for (let s = 1; s <= steps; s++) {
+          const u = s / steps;
+          // De Casteljau over the segment's points.
+          const x = [...xs];
+          const y = [...ys];
+          for (let k = x.length - 1; k > 0; k--) {
+            for (let i = 0; i < k; i++) {
+              x[i] = (1 - u) * (x[i] ?? 0) + u * (x[i + 1] ?? 0);
+              y[i] = (1 - u) * (y[i] ?? 0) + u * (y[i + 1] ?? 0);
+            }
+          }
+          points.push([x[0] ?? 0, y[0] ?? 0]);
+        }
+      } else if (op === "fill" && !call.endsWith(" erase") && alpha > 0) take(0);
+      else if (op === "stroke" && alpha > 0) take((values[0] ?? 0) / 2);
+    }
+    return reach;
+  };
+
+  it.each(caped.map((d) => [d.id, d] as const))(
+    "%s: the cape's box is smaller than the body's, and holds every cape frame unclipped",
+    (_, definition) => {
+      const frame = characterCapeFrame(definition, BUCKETS, PX);
+      expect(frame.width).toBe(2 * frame.feetX);
+      expect(frame.width).toBeLessThan(definition.bounds.width);
+      expect(frame.height).toBeLessThan(definition.bounds.height);
+      for (const bucket of BUCKETS) {
+        for (const state of CAPE_STATES) {
+          const recorder = new Recorder();
+          const tones = characterTones(definition, 0x203040, undefined, 0xc0c0c0);
+          bakeCharacterCape(recorder, 200, 200, OPEN, PX, definition, bucket, state, tones, EMBLEM);
+          const reach = painted(recorder, 200, 200);
+          const where = `${String(bucket)} ${state}`;
+          expect(reach.minX, where).toBeGreaterThanOrEqual(-frame.feetX);
+          expect(reach.maxX, where).toBeLessThanOrEqual(frame.width - frame.feetX);
+          expect(reach.minY, where).toBeGreaterThanOrEqual(-frame.feetY);
+          expect(reach.maxY, where).toBeLessThanOrEqual(frame.height - frame.feetY);
+        }
+      }
+    },
+  );
+});
+
+describe("the Elementalist (#5156)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its floating eye still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(ELEMENTALIST)).toEqual(expect.arrayContaining(["wand", "focus", "eye", "skirt"]));
+    const baked = ids(unarmedCharacter(ELEMENTALIST));
+    expect(baked).not.toContain("wand");
+    expect(baked).not.toContain("focus");
+    expect(baked).toEqual(expect.arrayContaining(["eye", "skirt"]));
+  });
+
+  it("holds its wand, focus, eye and robe panels inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = ELEMENTALIST.bounds;
+    for (const { id: pose } of ELEMENTALIST.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(ELEMENTALIST, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const ids = body.map((g) => g.id);
+        expect(ids, where).toEqual(expect.arrayContaining(["wand", "focus", "eye", "skirt"]));
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("floats its eye clear of the head, a pixel or more above it, at every standing heading", () => {
+    for (const { id: pose } of ELEMENTALIST.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(ELEMENTALIST, bucket, pose, "hang");
+        const eye = groupsBounds(body.filter((g) => g.id === "eye"));
+        const head = groupsBounds(body.filter((g) => g.id === "head"));
+        // Up is +y: the eye's lowest point clears the hair's highest.
+        expect((eye.minY - head.maxY) * PX, `${pose} ${String(bucket)}`).toBeGreaterThanOrEqual(1);
+      }
+    }
+  });
+
+  it("lays its eye just off the head when lying, not where the head stood", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(ELEMENTALIST, bucket, "lying", "hang");
+      const eye = groupsBounds(body.filter((g) => g.id === "eye"));
+      const head = groupsBounds(body.filter((g) => g.id === "head"));
+      const where = String(bucket);
+      // Clear of the head, by no more than the head is wide.
+      const apart = Math.max(
+        head.minX - eye.maxX,
+        eye.minX - head.maxX,
+        head.minY - eye.maxY,
+        eye.minY - head.maxY,
+      );
+      expect(apart * PX, where).toBeGreaterThan(0);
+      expect(apart, where).toBeLessThanOrEqual(head.maxX - head.minX);
+    }
+  });
+});
+
+describe("the Assassin (#5171)", () => {
+  it("bakes unarmed with neither of its daggers, its mask and cowl still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(ASSASSIN)).toEqual(
+      expect.arrayContaining(["dagger", "dagger-off", "mask", "cowl", "torso"]),
+    );
+    const baked = ids(unarmedCharacter(ASSASSIN));
+    expect(baked).not.toContain("dagger");
+    expect(baked).not.toContain("dagger-off");
+    expect(baked).toEqual(expect.arrayContaining(["mask", "cowl", "torso"]));
+  });
+
+  it("holds both daggers, its mask and its guise inside its frame in every pose and heading", () => {
+    const { width, height, feetX, feetY } = ASSASSIN.bounds;
+    for (const { id: pose } of ASSASSIN.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(ASSASSIN, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        const held = body.filter((g) => g.id === "dagger" || g.id === "dagger-off");
+        expect(held.map((g) => g.id).sort(), where).toEqual(["dagger", "dagger-off"]);
+        expect(
+          body.map((g) => g.id),
+          where,
+        ).toContain("torso");
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("keeps both daggers when lying, neither one lost", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(ASSASSIN, bucket, "lying", "hang");
+      const held = body.filter((g) => g.id === "dagger" || g.id === "dagger-off");
+      expect(held.map((g) => g.id).sort(), String(bucket)).toEqual(["dagger", "dagger-off"]);
+    }
+  });
+});
+
+describe("the Ritualist (#5176)", () => {
+  it("bakes unarmed with neither its wand nor its focus, its headwrap and bangles still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    // The bangles are the arms' own rings, not a part of their own.
+    const bangles = (definition: CharacterDefinition): string[] =>
+      definition.components
+        .filter((c) => c.slot === "arms")
+        .flatMap((c) => Object.values(c.geometry).flat())
+        .map((shape) => shape.id)
+        .filter((id) => id.startsWith("bangle-"));
+    expect(ids(RITUALIST)).toEqual(expect.arrayContaining(["wand", "focus", "headwrap"]));
+    expect(bangles(RITUALIST)).toHaveLength(6);
+    const unarmed = unarmedCharacter(RITUALIST);
+    expect(ids(unarmed)).not.toContain("wand");
+    expect(ids(unarmed)).not.toContain("focus");
+    expect(ids(unarmed)).toContain("headwrap");
+    expect(bangles(unarmed)).toEqual(bangles(RITUALIST));
+  });
+
+  it("holds its wand, focus, headwrap and bangles inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = RITUALIST.bounds;
+    for (const { id: pose } of RITUALIST.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(RITUALIST, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        expect(
+          body.map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["wand", "focus", "headwrap"]));
+        expect(
+          body.flatMap((g) => g.shapes.map((shape) => shape.id)),
+          where,
+        ).toEqual(expect.arrayContaining(["bangle-0", "bangle-1", "bangle-2"]));
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("keeps its headwrap on, and its wand and focus by its hands, when lying", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(RITUALIST, bucket, "lying", "hang");
+      expect(
+        body.map((g) => g.id),
+        String(bucket),
+      ).toEqual(expect.arrayContaining(["wand", "focus", "headwrap"]));
+    }
+  });
+});
+
+describe("the Paragon (#5178)", () => {
+  it("bakes unarmed with neither its spear nor its shield, its crest still on", () => {
+    const ids = (definition: CharacterDefinition): string[] =>
+      definition.components.map((c) => c.id);
+    expect(ids(PARAGON)).toEqual(expect.arrayContaining(["spear", "shield", "crest"]));
+    const unarmed = unarmedCharacter(PARAGON);
+    expect(ids(unarmed)).not.toContain("spear");
+    expect(ids(unarmed)).not.toContain("shield");
+    expect(ids(unarmed)).toContain("crest");
+  });
+
+  it("holds its spear, shield and crest inside its frame in every standing pose and heading", () => {
+    const { width, height, feetX, feetY } = PARAGON.bounds;
+    for (const { id: pose } of PARAGON.poses.filter((p) => p.id !== "lying")) {
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+        const { body } = characterLayers(PARAGON, bucket, pose, "hang");
+        const where = `${pose} ${String(bucket)}`;
+        expect(
+          body.map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["spear", "shield", "crest"]));
+        const b = groupsBounds(body);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
+    }
+  });
+
+  it("keeps its crest on, and its spear and shield by its body, when lying", () => {
+    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
+      const { body } = characterLayers(PARAGON, bucket, "lying", "hang");
+      expect(
+        body.map((g) => g.id),
+        String(bucket),
+      ).toEqual(expect.arrayContaining(["spear", "shield", "crest"]));
+    }
   });
 });
