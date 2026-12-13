@@ -617,6 +617,17 @@ texture 18.9 MB at peak against legacy's 5.3; 124 tiles baked, 24 cover
 tiles copied. The first heavenly map, with two undercrofts whose covers
 are env2 ground. It ran under both legacy runs on both cameras.
 
+threefold-keep on CI (#5175, run 49023236505): still 1.59 (legacy 2.00 /
+2.06), follow 2.18 (legacy 2.31 / 2.01), peak 7.79 screens standing
+still at bake scale 0.875 (170 tiles, all in view), compose 343 ms,
+first paint and first view 5.4 s, load frame 39.9 / 54.1 ms, texture
+27.4 MB at peak against legacy's 6.1; 170 tiles baked, 2 cover tiles
+copied. The first heights keep under an act. Its curtain walls top out
+in thousands of stones, and laid in one compose step they held a load
+frame for 144 ms; a wall's face and top now build in steps, as a deck's
+do. Walking, env2 ran under the first legacy run and over the second,
+inside the noise band.
+
 jungle-ruins' legacy follow, 5.96, is a noisy run: an earlier one
 measured 1.88. env2 is within legacy's noise band on every map and under
 it on all but wardens-gallery's still camera, which is ADR-0054's bar. The tile size was chosen on the same maps (screens /

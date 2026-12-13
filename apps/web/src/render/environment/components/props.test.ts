@@ -3,10 +3,12 @@ import { describe, expect, it } from "vitest";
 import { paintBox } from "../../vector/display-list.js";
 import { seededRandom } from "../../vector/path.js";
 import { envLight } from "../lighting/light.js";
+import { MATERIALS, SHARED } from "../materials/library.js";
+import { lighter } from "../materials/tones.js";
 import { WALL_HEIGHT } from "../composition/map-interpretation.js";
 import { nothingBuilt, place, within, type Component } from "./component.js";
 import { creepingVinesProp, mossRunProp } from "./nature.js";
-import type { Biome } from "@vibewars/game-maps/schema";
+import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 import {
   cairnProp,
   cratesProp,
@@ -20,6 +22,7 @@ import {
   graveSlabProp,
   snowdriftProp,
   treeProp,
+  type DecorSite,
 } from "./props.js";
 
 const LIGHT = envLight(undefined);
@@ -35,16 +38,17 @@ const SUN = envLight({
 
 /** `component` placed at the origin in `variant`, life size, by one seed. */
 function built(
-  component: Component<Biome>,
+  component: Component<DecorSite>,
   variant: number,
   seed = "props",
   biome: Biome = "snow",
+  ascentAct: AscentAct | null = null,
 ) {
   const out = nothingBuilt();
   place(
     out,
     component,
-    biome,
+    { biome, ascentAct },
     within(component, { x: 0, y: 0 }, { rotation: 0, scale: 1, variant }),
     seededRandom(seed),
     SUN,
@@ -191,6 +195,19 @@ describe("the props env2 draws (#4933)", () => {
     expect(reach(rubbleHeapProp, 2)).toBeGreaterThan(-ROCK_FOOT);
   });
 
+  it("a heavenly rock is the act's bare wall stone, a heights rock under no act keeps its moss (#5175)", () => {
+    const fills = (ascentAct: AscentAct | null) =>
+      built(rockProp, 0, "keep", "heights", ascentAct).floor.flatMap(({ paint }) =>
+        paint.kind === "fill" ? [paint.colour] : [],
+      );
+    const heavenly = fills("heavenly");
+    expect(heavenly).toContain(lighter(MATERIALS["heavenly-wall"].base, 0.2));
+    expect(heavenly).not.toContain(SHARED.moss);
+    const heights = fills(null);
+    expect(heights).toContain(lighter(MATERIALS["mossy-wall-stone"].base, 0.2));
+    expect(heights).toContain(SHARED.moss);
+  });
+
   it("crates stand on their foot: every variant reaches up the screen from the origin", () => {
     for (let variant = 0; variant < cratesProp.variants.length; variant += 1) {
       const boxes = built(cratesProp, variant).floor.map((p) => paintBox(p.paint));
@@ -221,7 +238,7 @@ describe("the props env2 draws (#4933)", () => {
     place(
       sunless,
       cratesProp,
-      "snow",
+      { biome: "snow", ascentAct: null },
       within(cratesProp, { x: 0, y: 0 }, { rotation: 0, scale: 1, variant: 0 }),
       seededRandom("props"),
       LIGHT,
@@ -242,7 +259,7 @@ describe("the props env2 draws (#4933)", () => {
       place(
         nothingBuilt(),
         cratesProp,
-        "snow",
+        { biome: "snow", ascentAct: null },
         { at: { x: 0, y: 0 }, rotation: 30, scale: 1, variant: "one" },
         seededRandom("props"),
         LIGHT,

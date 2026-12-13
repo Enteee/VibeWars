@@ -26,6 +26,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "elite-zaishen-battle",
   "guild-hall-isle",
   "wardens-gallery",
+  "threefold-keep",
   "ashen-courtyard",
 ]);
 

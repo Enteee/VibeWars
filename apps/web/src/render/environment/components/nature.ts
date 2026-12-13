@@ -18,7 +18,7 @@ import {
   type Point,
   type Random,
 } from "../../vector/path.js";
-import { ELEVATION_STEP, type Biome } from "@vibewars/game-maps/schema";
+import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 import {
   defineComponent,
   floorDetail,
@@ -44,6 +44,7 @@ import {
   graveSlabProp,
   snowdriftProp,
   treeProp,
+  type DecorSite,
 } from "./props.js";
 import { darker, lighter, mixTone } from "../materials/tones.js";
 import { awayFromLight, contactShadowOffset, facing, type EnvLight } from "../lighting/light.js";
@@ -473,8 +474,8 @@ const prop = (
   id: string,
   motion: Motion | undefined,
   draw: (out: Placed[], at: Point, random: Random, light: EnvLight) => void,
-): Component<Biome> =>
-  defineComponent<Biome>({
+): Component<DecorSite> =>
+  defineComponent<DecorSite>({
     id,
     category: "nature",
     material: null,
@@ -581,8 +582,8 @@ const wallGrowth = (
   id: string,
   width: number,
   draw: (built: Built, height: number, random: Random, light: EnvLight) => void,
-): Component<Biome> =>
-  defineComponent<Biome>({
+): Component<DecorSite> =>
+  defineComponent<DecorSite>({
     id,
     category: "nature",
     material: null,
@@ -592,7 +593,7 @@ const wallGrowth = (
     rotation: UPRIGHT,
     scale: { min: 0.5, max: 1.5 },
     layers: ["floor", "side"],
-    build: (built, _biome, variant, random, light) => {
+    build: (built, _site, variant, random, light) => {
       draw(built, variant === "deck" ? ELEVATION_STEP : WALL_HEIGHT, random, light);
     },
   });
@@ -601,7 +602,7 @@ export const mossRunProp = wallGrowth("moss-run", 30, mossRun);
 export const creepingVinesProp = wallGrowth("creeping-vines", 16, creepingVines);
 
 /** The map decor kinds env2 draws, and the component each is. */
-export const DECOR_COMPONENTS: ReadonlyMap<string, Component<Biome>> = new Map([
+export const DECOR_COMPONENTS: ReadonlyMap<string, Component<DecorSite>> = new Map([
   ["fern", fernProp],
   ["roots", rootsProp],
   ["moss-patch", mossProp],
