@@ -360,12 +360,11 @@ legacy window, are spread out, not a load tail. The still windows of an env2 map
 last `ENV2_STILL_SECONDS` (15 s) instead of 5: at about 40 frames p95 was
 the 2nd-slowest frame, so one stray frame flipped the spread gate; at about
 120 it is the 6th (#5042). `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
-against the mean of the two legacy runs of the same map, so the runner's
-speed cancels out. When the two legacy ratios differ by more than
-`MAX_CALIBRATION_SPREAD` (20 %), env2 still passes that axis within the noise
-band of legacy's lowest ratio, a stricter base than any mean, and the log
-names the lowest-window rule; otherwise the axis is too noisy to judge. The map is
-then measured again in the same job, twice at most, and only while nothing
+on its own screens and load-frame ceilings. Its p95 ratios are printed beside
+legacy's, for the log only: the env2-versus-legacy noise band is retired (#5215),
+since that question was settled when every map moved to env2 and it failed PRs on
+runner noise. A map with a load-frame stall is
+measured again in the same job, twice at most, and only while nothing
 fails and the run so far plus what the map's last round cost (its still and
 follow runs, timed) ends within 17.5 minutes (`REMEASURE_DEADLINE_MS`: the
 job's 20 less its steps before the bench and a margin); the flat baseline's
@@ -390,8 +389,7 @@ is never retried, and the second attempt's code is the result. Without the
 time the shard prints `noisy, no time left to retry: rerun the failed job` and
 exits 75.
 
-- **p95 ratio**, still (over the calibration) and follow (over the flat
-  baseline): at most legacy's plus a 15 % noise band;
+- **p95 ratio**: not judged against legacy's since #5215, printed for the log;
 - **textures**: at their peak, at most 10 screens (Q314: Frozen
   Crossing's tiles in view at Close are 9.26 alone), a screen being the
   bench viewport's RGBA bytes. The peak, not the end of the run: the walk

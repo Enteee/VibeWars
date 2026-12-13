@@ -929,20 +929,16 @@ async function crowd(page, query) {
  * @param {DrawnRow[]} walked the follow rows
  * @param {number | undefined} flat the flat baseline's walked p50
  * @param {boolean} [print] false judges without printing the table
- * @returns {{ failures: string[], noisy: string[], stalls: string[] }} why env2 fails, why a map was too noisy to judge, and its load-frame stalls
+ * @returns {{ failures: string[], stalls: string[] }} why env2 fails, and its load-frame stalls
  */
 function env2Report(still, walked, flat, print = true) {
   const log = print ? console.log : () => undefined;
   /** @type {string[]} */
   const failures = [];
   /** @type {string[]} */
-  const noisy = [];
-  /** @type {string[]} */
   const stalls = [];
   /** @type {string[]} */
   const peaks = [];
-  /** @type {string[]} */
-  const lowest = [];
   log();
   log(
     "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first paint / view ms | load frame p95 / max ms | tiles baked | cover tiles copied |",
@@ -1017,23 +1013,15 @@ function env2Report(still, walked, flat, print = true) {
       );
     }
     if (env2 !== undefined && flat !== undefined) {
-      const judged = env2Verdict({
-        legacy,
-        env2,
-        ceilings: ENV2_CEILINGS,
-        screenBytes: SCREEN_BYTES,
-        maxSpread: MAX_CALIBRATION_SPREAD,
-      });
+      const judged = env2Verdict({ env2, ceilings: ENV2_CEILINGS, screenBytes: SCREEN_BYTES });
       failures.push(...judged.failures);
-      noisy.push(...judged.noisy);
       stalls.push(...judged.stalls);
-      lowest.push(...judged.lowest);
     }
   }
-  for (const line of [...peaks, ...lowest]) {
+  for (const line of peaks) {
     log(line);
   }
-  return { failures, noisy, stalls };
+  return { failures, stalls };
 }
 
 const served = options.url === undefined ? await serve() : undefined;
@@ -1368,12 +1356,10 @@ try {
                 ceilings: BENCH_CEILINGS,
               }),
             ];
-            if ((judged.noisy.length > 0 || judged.stalls.length > 0) && failures.length === 0) {
-              console.log(
-                `re-measure ${mapId} env2 (${[...judged.noisy, ...judged.stalls].join("; ")})`,
-              );
+            if (judged.stalls.length > 0 && failures.length === 0) {
+              console.log(`re-measure ${mapId} env2 (${judged.stalls.join("; ")})`);
             }
-            return { failures, noisy: judged.noisy, stalls: judged.stalls };
+            return { failures, noisy: [], stalls: judged.stalls };
           },
           MAX_REMEASURES,
           () => mayRetry(mapId, retryMs),
@@ -1476,10 +1462,6 @@ try {
       for (const failure of [...report.failures, ...report.stalls]) {
         console.error(failure);
         failed = true;
-      }
-      for (const reason of report.noisy) {
-        console.error(reason);
-        noisy = true;
       }
     }
   }
