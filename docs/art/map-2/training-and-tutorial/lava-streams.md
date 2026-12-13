@@ -86,5 +86,54 @@ drift.
 
 ## After: the verdict
 
-Pending the developer's branch: the same six frames, `after-*`, with
-the ladder measured again.
+The same six frames against developer@4's PR 5212
+(`bot/developer@4/issue-5211` at `f6b0513750`, merged over the #5204
+branch so the tutorial draws on env2), `after-*`, plus
+`after-lower-gorge-pair`: the same 320 x 120 window of the lower stream
+from both halves at 125%. 172 KB of webp.
+
+The bands again:
+
+| band                             | legacy    | env2 before | env2 after |
+| -------------------------------- | --------- | ----------- | ---------- |
+| `lower-stream`, 800 x 50 px      | `#321409` | `#130e0d`   | `#572316`  |
+| `bad-ground-molten`, 70 x 300 px | `#935424` | `#905222`   | `#905222`  |
+| boulder rock, 800 x 60 px        | `#0a0707` | `#0a0807`   | `#0a0807`  |
+
+Peak channels across the stream band after: red 195, green 68. The
+zone's: red 255, green 239.
+
+**Accepted on readability.** All three streams read as molten lava
+again, from the close camera to the wide one: a self-lit red-orange
+ribbon in a dark bank, visible in the gorge's dark, and the pits read
+as a burn (`after-lower-gorge-wide-compare-wide`,
+`after-upper-gorge-wide-compare-wide`). The ladder holds: rock, then
+stream, then zone. Beside the molten zone
+(`after-molten-beside-stream-compare-close`) the stream is a deeper,
+dimmer red and the zone's orange-yellow core is the loudest thing in
+the frame, by eye and by the numbers above; the stream's brightest
+pixel stays under the zone's fill and its green under a third of the
+zone's. The `lava-crust` bank is a clean dark rim, one cell wide. The
+sheet is brighter than legacy's unlit paint, which is right: legacy's
+streams were under-lit scenery, and the glow plane is what #5149 made
+for this.
+
+**One change asked, in `components/lava.ts`, before merge.** At the
+close camera the crust net does not read as crust yet
+(`after-lower-gorge-pair`, right): the cells are all the same small
+size, they pack into one band down the middle of the stream, and the
+sheet's margins are bare, so the whole reads as a row of dark pebbles
+in red paint. The issue asks for a sheet _under a net of cooling crust
+cells_, where the heart shows between the cells as the cracks. For
+that:
+
+- cells reach the bank on both sides, not a central band;
+- cell size varies, roughly a half to twice the current reach, with a
+  few cells elongated along the stream's run;
+- cell coverage rises until the crust is about half to two thirds of
+  the sheet and the heart is the net between the cells, with the
+  `crack` stroke on the cells that face it.
+
+The tones (`LAVA_STREAM.heart`, `.cell`, `.crack`) stay as they are.
+When that lands, the `lower-gorge` close frame is reshot into this
+folder; the other five hold, since the change is inside the stream.
