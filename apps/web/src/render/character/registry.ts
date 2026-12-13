@@ -1,9 +1,10 @@
-import type { ProfessionId } from "@vibewars/game-core";
+import type { CreatureLook, ProfessionId } from "@vibewars/game-core";
 
 import type { CharacterDefinition } from "./definition.js";
 import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
+import { GUARD } from "./definitions/guard.js";
 import { MESMER } from "./definitions/mesmer.js";
 import { MONK } from "./definitions/monk.js";
 import { NECROMANCER } from "./definitions/necromancer.js";
@@ -43,6 +44,18 @@ export function bodyDefinition(
 ): CharacterDefinition {
   return definitions[primary ?? "warrior"];
 }
+
+/**
+ * Which creature looks the atlas bakes through the new pipeline (#5191,
+ * epic #4910 Phase 7), by their character definition; every other one
+ * bakes through the stacker's slices. Apart from the professions': a
+ * creature look and a profession are different keys. The humanoid
+ * creatures move over one card at a time.
+ */
+export type CreatureDefinitions = ReadonlyMap<CreatureLook, CharacterDefinition>;
+
+/** What a match, the sheet and the bench bake: the Guard since #5191. */
+export const CREATURE_DEFINITIONS: CreatureDefinitions = new Map([["guard", GUARD]]);
 
 /** What a body holds, and the profession its look follows. */
 export interface WeaponHolder {
