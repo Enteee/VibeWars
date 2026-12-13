@@ -461,9 +461,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   };
 
   it.each([
-    { physique: AVERAGE_BODY, caped: false, budget: 44e6 },
+    { physique: AVERAGE_BODY, caped: false, budget: 44.5e6 },
     { physique: { height: "tall", build: "heavy" } as const, caped: false, budget: 44.5e6 },
-    { physique: AVERAGE_BODY, caped: true, budget: 59e6 },
+    { physique: AVERAGE_BODY, caped: true, budget: 59.5e6 },
     { physique: { height: "tall", build: "heavy" } as const, caped: true, budget: 60e6 },
   ])(
     "holds sixteen $physique.height $physique.build looks, guild-caped $caped, and every creature in under $budget bytes, on pages at most 4096 px a side (#4176, #4312, #5183)",
@@ -477,7 +477,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       // The Warrior's 68 × 88 frame whatever the physique, which sizes
       // only the lying row (#5183): one page of 3168 × 3460, 43.8 MB, and
       // tall and heavy 44.0 MB. Guild-caped, a cape row a look puts a
-      // second page on: 58.4 MB, and tall and heavy 59.5 MB.
+      // second page on: 58.4 MB, and tall and heavy 59.5 MB. The guild
+      // lord drawn by its definition (#5192), a larger row: 44.01 MB, tall
+      // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62.
       expect(bytes).toBeLessThan(budget);
     },
   );
