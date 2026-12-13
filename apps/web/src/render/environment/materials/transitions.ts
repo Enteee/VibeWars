@@ -261,6 +261,8 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   },
   // Brazen Causeway's tracks and banks (#5200): the marble frays into the
   // act's earth in a ragged band of grit; nothing grows on a heavenly floor.
+  // The band is narrow: at 40 the pool banks, 50 px lips of earth, were
+  // all fray and no earth.
   {
     ...grassIntoDirt("heavenly-marble", "heavenly-earth"),
     width: 24,
