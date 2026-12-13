@@ -1080,7 +1080,7 @@ describe("pet and NPC figures (#4173)", () => {
       const stack = creatureStack(look);
       expect(stack?.headings).toBe(8);
       expect(stack?.poses).toEqual(["stand", "stride-a", "stride-b"]);
-      // The guard's figure is its character definition's since #5191.
+      // The guard's and the guild lord's figures are their character definitions' (#5191, #5192).
       if (CREATURE_DEFINITIONS.has(look)) continue;
       for (const pose of stack?.poses ?? []) {
         expect((creatureSlices(look, pose) ?? []).length).toBeGreaterThan(0);
@@ -1117,32 +1117,9 @@ describe("pet and NPC figures (#4173)", () => {
     expect(triangles("rat")).toBe(0);
   });
 
-  it("stands a guild lord 1.25 of a warrior's height, helm to feet (#4173)", () => {
-    const height = (layers: readonly { points: readonly { y: number }[] }[]): number => {
-      const ys = layers.flatMap((layer) => layer.points.map((p) => p.y));
-      return Math.max(...ys) - Math.min(...ys);
-    };
-    const warrior = outfitOf(undefined);
-    const body = stackLayers(
-      stackSlices("stand", warrior, undefined, AVERAGE_BODY),
-      0,
-      STACK_BAKE_RADIUS,
-      stackTones(0x59c2ff, undefined, warrior, undefined),
-      "average",
-    );
-    const lord = creatureLayers(
-      creatureSlices("guild-lord", "stand") ?? [],
-      0,
-      CREATURE_DRAWN_RADIUS["guild-lord"],
-    );
-    expect(height(lord) / height(body)).toBeCloseTo(1.25, 2);
-  });
-
-  it("wears no cape, crest or team on a priest; a guild lord its red cape", () => {
-    const tones = (look: "priest" | "guild-lord"): Set<number> =>
-      new Set((creatureSlices(look, "stand") ?? []).map((slice) => slice.tone));
-    expect(tones("priest").has(0x8a2a2a)).toBe(false);
-    expect(tones("guild-lord").has(0x8a2a2a)).toBe(true);
+  it("wears no cape, crest or team on a priest", () => {
+    const tones = new Set((creatureSlices("priest", "stand") ?? []).map((slice) => slice.tone));
+    expect(tones.has(0x8a2a2a)).toBe(false);
   });
 });
 

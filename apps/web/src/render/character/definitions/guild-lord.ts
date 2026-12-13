@@ -167,11 +167,11 @@ export const GUILD_LORD: CharacterDefinition = defineCharacter({
   id: "guild-lord",
   // A body's frame (68×88, feet at 34/68), which the atlas scales to the
   // lord's drawn radius: the sword's tip and the cape's swing stay inside it.
-  bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  bounds: { width: 48, height: 72, feetX: 24, feetY: 62 },
   components: COMPONENTS,
   materials: materials(),
   attachments: PLATE_ATTACHMENTS,
-  poses: RIG_POSES.map(platePose(GUILD_LORD_RIG, "sword", PLATE_CAPE_CUT)).map(crested),
+  poses: RIG_POSES.map(platePose(GUILD_LORD_RIG, "sword", PLATE_CAPE_CUT, false)).map(crested),
   capeStates: capeStates(GUILD_LORD_RIG),
   directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
   palette: GUILD_LORD_TONES,

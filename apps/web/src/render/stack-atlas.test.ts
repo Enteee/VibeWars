@@ -672,6 +672,26 @@ describe("StackAtlas creatures (#4171)", () => {
     expect(made.frame(GUARD, 0, "stand")?.width).toBeLessThan(DERVISH.bounds.width);
   });
 
+  it("paints the guild lord's row in the bake workers, taller than the guard (#5192)", async () => {
+    const { baker, worker } = inlineBaker();
+    const post = vi.spyOn(worker, "postMessage");
+    const { atlas: made } = atlas(0, new Map(), baker);
+    const LORD: CreatureStackLook = { kind: "creature", look: "guild-lord" };
+    const GUARD: CreatureStackLook = { kind: "creature", look: "guard" };
+    await made.bake([LORD, GUARD]);
+    expect(post.mock.calls.map(([message]) => message.look)).toEqual([LORD, GUARD]);
+    expect(worker.drawn).toHaveLength(2);
+    expect(made.frame(LORD, 6, "contact-a")).toMatchObject({
+      name: stackFrameName(stackLookKey(LORD), 3, "stride-a"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS["guild-lord"],
+    });
+    // Drawn at its own radius, 1.25 of a body's: taller than the guard.
+    expect(made.frame(LORD, 0, "stand")?.height).toBeGreaterThan(
+      made.frame(GUARD, 0, "stand")?.height ?? Infinity,
+    );
+  });
+
   it("bakes a binding spirit's ghost in its 16 headings, each its own frame (#4428)", async () => {
     const { atlas: made } = atlas();
     const BOUND: CreatureStackLook = { kind: "creature", look: "binding-spirit" };

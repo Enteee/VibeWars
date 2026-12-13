@@ -40,6 +40,7 @@ import { RIG_VIEWS, rigHeading } from "./components/rig.js";
 import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
+import { GUILD_LORD } from "./definitions/guild-lord.js";
 import { MESMER } from "./definitions/mesmer.js";
 import { WARRIOR } from "./definitions/warrior.js";
 import { MONK } from "./definitions/monk.js";
@@ -898,6 +899,34 @@ describe("the Paragon (#5178)", () => {
         body.map((g) => g.id),
         String(bucket),
       ).toEqual(expect.arrayContaining(["spear", "shield", "crest"]));
+    }
+  });
+});
+
+describe("the Guild Lord's figure (#5192)", () => {
+  it("holds its sword, crest and swinging cape inside its frame in its 8 headings as it stands and walks", () => {
+    const { width, height, feetX, feetY } = GUILD_LORD.bounds;
+    const walk = [
+      ["stand", "hang"],
+      ["contact-a", "swing-left"],
+      ["contact-b", "swing-right"],
+    ] as const;
+    for (const [pose, state] of walk) {
+      // A creature turns in 8 headings: every other one of a body's 16.
+      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 2) {
+        const { body, cape, over } = characterLayers(GUILD_LORD, bucket, pose, state);
+        const where = `${pose} ${String(bucket)}`;
+        expect(
+          [...body, ...over].map((g) => g.id),
+          where,
+        ).toEqual(expect.arrayContaining(["sword", "crest"]));
+        expect(cape.length, where).toBeGreaterThan(0);
+        const b = groupsBounds([...body, ...cape, ...over]);
+        expect(b.minX * PX, where).toBeGreaterThanOrEqual(-feetX);
+        expect(b.maxX * PX, where).toBeLessThanOrEqual(width - feetX);
+        expect(b.maxY * PX, where).toBeLessThanOrEqual(feetY);
+        expect(b.minY * PX, where).toBeGreaterThanOrEqual(feetY - height);
+      }
     }
   });
 });

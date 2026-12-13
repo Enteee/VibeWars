@@ -26,6 +26,16 @@ describe("CREATURE_DEFINITIONS (#5191)", () => {
     expect(guard?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("spear");
     expect(guard?.components.find((c) => c.slot === "off-hand")?.offhand).toBe("shield");
   });
+
+  it("draws the guild lord with a cape, a crest and a sword, no shield (#5192)", () => {
+    const lord = CREATURE_DEFINITIONS.get("guild-lord");
+    expect(lord?.id).toBe("guild-lord");
+    const slots = lord?.components.map((c) => c.slot) ?? [];
+    expect(slots).toContain("cape");
+    expect(slots).not.toContain("off-hand");
+    expect(lord?.components.some((c) => c.id === "crest")).toBe(true);
+    expect(lord?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("sword");
+  });
 });
 
 describe("weaponDrawing (#4920)", () => {

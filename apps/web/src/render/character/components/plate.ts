@@ -606,13 +606,14 @@ const LYING_DRAWN: RigViewId = "h000";
  * cuirass, belt and a worn `cape` follow the waist to the neck, the
  * tassets turn with them, the helm the neck to the head, an arm its
  * shoulder to its hand, a leg its hip to its foot, the component
- * `weapon` the hand that grips it and the shield the forearm it is
- * strapped to.
+ * `weapon` the hand that grips it and, when `shielded`, the shield the
+ * forearm it is strapped to.
  */
 export function platePose(
   { rest, onScreen, follow, perView, lyingBody, offsets, posedBody }: Rig,
   weapon: string,
-  cape?: CapeCut,
+  cape: CapeCut | undefined,
+  shielded: boolean,
 ): (id: RigPoseId) => CharacterPoseDefinition {
   return (id) => {
     const bodies = new Map(
@@ -675,7 +676,7 @@ export function platePose(
         }),
         // Strapped to the forearm, it lies down with the body (#5013), drawn
         // in over the chest, so the fallen figure is no taller than its body.
-        ...(id === "lying"
+        ...(id === "lying" && shielded
           ? {
               shield: perView((view) => {
                 const axis = onScreen(at(view, "waist"), view).y;

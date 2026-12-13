@@ -1549,7 +1549,6 @@ export function creatureSlices(
     case "beast":
     case "rat":
     case "priest":
-    case "guild-lord":
       return beastSlices(look, pose);
     case "bone-minion":
     case "bone-horror":

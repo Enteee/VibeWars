@@ -108,7 +108,7 @@ export const WARRIOR: CharacterDefinition = defineCharacter({
   components: COMPONENTS,
   materials: materials(),
   attachments: PLATE_ATTACHMENTS,
-  poses: RIG_POSES.map(platePose(WARRIOR_RIG, "sword", PLATE_CAPE_CUT)),
+  poses: RIG_POSES.map(platePose(WARRIOR_RIG, "sword", PLATE_CAPE_CUT, true)),
   capeStates: capeStates(WARRIOR_RIG),
   directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
   palette: WARRIOR_TONES,
