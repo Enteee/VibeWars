@@ -29,6 +29,9 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "threefold-keep",
   "ashen-courtyard",
   "brazen-causeway",
+  "hall-of-heroes-capture",
+  "hall-of-heroes-king",
+  "hall-of-heroes-relic",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

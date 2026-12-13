@@ -1,7 +1,8 @@
 import blackwaterFord from "@vibewars/game-maps/maps/blackwater-ford/map.json" with { type: "json" };
 import crossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
+import hallOfHeroesKing from "@vibewars/game-maps/maps/hall-of-heroes-king/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
-import { ASCENT_ACTS, BIOMES, type Biome } from "@vibewars/game-maps/schema";
+import { ASCENT_ACTS, BIOMES, type Biome, validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { relativeLuminance } from "../../luminance.test-support.js";
@@ -490,6 +491,25 @@ describe("biomes as combinations (#4927)", () => {
     expect(rule?.edge).toBe("broken-slab");
     expect(rule?.details.map(({ kind }) => kind)).not.toContain("tuft");
     expect(transitionRule("heavenly-marble", "shore")?.decor ?? []).toEqual([]);
+  });
+
+  it("lays the heavenly act's deck for the Hall of Heroes' courts, plinth, dais and every stair, its marble and walls round them (#5202)", () => {
+    const hall = validateMapData(structuredClone(hallOfHeroesKing));
+    const look = { biome: "hall" as const, ascentAct: "heavenly" as const };
+    expect([hall.biome, hall.ascentAct]).toEqual([look.biome, look.ascentAct]);
+    const courts = hall.paving ?? [];
+    expect(courts).toHaveLength(3);
+    for (const { look: paving } of courts) {
+      expect(pavingMaterial(look, paving), paving).toBe("heavenly-deck");
+    }
+    for (const { look: deck } of hall.decks) {
+      expect(deckMaterial(look, deck), deck).toBe("heavenly-deck");
+    }
+    for (const { look: transition } of hall.transitions) {
+      expect(stairMaterial(look, transition), transition).toBe("heavenly-deck");
+    }
+    expect(groundMaterial(look)).toBe("heavenly-marble");
+    expect(wallMaterial(look)).toBe("heavenly-wall");
   });
 
   it("lays the heavenly act's deck for a height's cobbles, flags, wall-walks, hill and tower (#5175)", () => {
