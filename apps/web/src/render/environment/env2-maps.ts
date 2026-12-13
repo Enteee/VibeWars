@@ -38,6 +38,9 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "training-heights",
   "training-wilds",
   "tutorial-canyon",
+  // The render bench's two (#5205): a player build has neither.
+  "bench-reference",
+  "bench-flat",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

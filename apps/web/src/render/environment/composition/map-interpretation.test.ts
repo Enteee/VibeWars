@@ -406,7 +406,7 @@ describe("interpretMap on Ashen Courtyard (#5160)", () => {
 });
 
 describe("a paving's holes (#5160)", () => {
-  for (const mapId of ENV2_MAPS) {
+  for (const mapId of [...ENV2_MAPS].filter((id) => fileMap(id) !== undefined)) {
     it(`lie within the paving on ${mapId}, cut from convex pits`, () => {
       const map = fileMap(mapId);
       if (map === undefined) {

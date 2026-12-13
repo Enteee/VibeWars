@@ -1,15 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { CHARACTER_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
+import { CHARACTER_CEILINGS, MAP_CEILINGS } from "./ceilings.mjs";
 import {
   EXIT_TOO_NOISY,
   characterVerdict,
-  closestPair,
-  env2Verdict,
   exitCode,
   fitsRetry,
   flatBaseline,
   judgeWithRemeasures,
+  mapCostVerdict,
   mapFailures,
   settled,
   shardOf,
@@ -302,56 +301,42 @@ describe("characterVerdict (#4917, #5182)", () => {
   });
 });
 
-describe("env2Verdict (#4932, #5215)", () => {
+describe("mapCostVerdict (#4932, #5205)", () => {
   const SCREEN = 100;
   /** Textures at the ceiling, in bytes. */
-  const CEILING = SCREEN * ENV2_CEILINGS.screens;
-  const legacy = {
+  const CEILING = SCREEN * MAP_CEILINGS.screens;
+  const run = {
     mapId: "jungle-ruins",
-    stillRatio: 2,
-    followRatio: 1.5,
     textureBytes: 100,
     loadFrameMs: 0,
     loadFrameP95Ms: 0,
   };
-  /** @type {(env2: typeof legacy) => ReturnType<typeof env2Verdict>} */
-  const judge = (env2) => env2Verdict({ env2, ceilings: ENV2_CEILINGS, screenBytes: SCREEN });
+  /** @type {(run: import("./verdict.mjs").MapRun) => ReturnType<typeof mapCostVerdict>} */
+  const judge = (drawn) =>
+    mapCostVerdict({ run: drawn, ceilings: MAP_CEILINGS, screenBytes: SCREEN });
 
-  it("passes env2 at its screens of memory and load-frame ceilings, whatever its p95 ratios", () => {
-    const env2 = {
-      ...legacy,
-      stillRatio: 9,
-      followRatio: 9,
-      textureBytes: CEILING,
-      loadFrameMs: 100,
-      loadFrameP95Ms: 50,
-    };
-    expect(judge(env2)).toEqual({ failures: [], stalls: [] });
-  });
-
-  it("takes the earlier of two equally close pairs", () => {
-    // 2/3 and 6/9 are both 40 % apart of their mean.
-    expect(closestPair([2, 3, 6, 9])).toEqual({ first: 2, second: 3, spread: 0.4 });
-    expect(closestPair([6, 9, 2, 3])).toEqual({ first: 6, second: 9, spread: 0.4 });
+  it("passes a map at its screens of memory and load-frame ceilings", () => {
+    const drawn = { ...run, textureBytes: CEILING, loadFrameMs: 100, loadFrameP95Ms: 50 };
+    expect(judge(drawn)).toEqual({ failures: [], stalls: [] });
   });
 
   it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
-    expect(judge({ ...legacy, textureBytes: CEILING + 1 }).failures).toEqual([
+    expect(judge({ ...run, textureBytes: CEILING + 1 }).failures).toEqual([
       expect.stringContaining("textures"),
     ]);
-    expect(judge({ ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
+    expect(judge({ ...run, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
       expect.stringContaining("at p95"),
     ]);
-    expect(judge({ ...legacy, loadFrameMs: 101 }).stalls).toEqual([
+    expect(judge({ ...run, loadFrameMs: 101 }).stalls).toEqual([
       expect.stringContaining("a load frame"),
     ]);
   });
 
   it("keeps a lone stall apart from failures, so a re-measure can confirm it (#5084)", () => {
-    const verdict = judge({ ...legacy, loadFrameMs: 112 });
+    const verdict = judge({ ...run, loadFrameMs: 112 });
     expect(verdict.failures).toEqual([]);
     expect(verdict.stalls).toHaveLength(1);
-    expect(judge({ ...legacy, loadFrameMs: 112, loadFrameP95Ms: 51 }).failures).toHaveLength(1);
+    expect(judge({ ...run, loadFrameMs: 112, loadFrameP95Ms: 51 }).failures).toHaveLength(1);
   });
 });
 
@@ -460,6 +445,21 @@ describe("mapFailures", () => {
     expect(mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 40 }] })).toHaveLength(
       1,
     );
+  });
+
+  it("gates the still p95 over the calibration's, and the walked p95 over the flat's (#5205)", () => {
+    const p95 = { ...base, maxP95Ratio: 4, maxFollowP95Ratio: 5, flatP95: 20 };
+    const standing = (/** @type {number} */ at) => [
+      { mapId: "m", p50: 100, p95: at, before: 100, after: 100 },
+    ];
+    const walking = (/** @type {number} */ at) => [{ mapId: "m", p50: 20, p95: at }];
+    expect(mapFailures({ ...p95, maps: standing(400), followed: walking(100) })).toEqual([]);
+    expect(mapFailures({ ...p95, maps: standing(401), followed: walking(100) })).toEqual([
+      expect.stringContaining("p95 is 4.01× the calibration's"),
+    ]);
+    expect(mapFailures({ ...p95, maps: standing(400), followed: walking(101) })).toEqual([
+      expect.stringContaining("p95 is 5.05× the flat baseline's"),
+    ]);
   });
 });
 

@@ -45,22 +45,20 @@ export const CHARACTER_CEILINGS = {
 };
 
 /**
- * @typedef {object} Env2Ceilings
- * @property {number} screens env2's peak texture memory, in screens: the bench's viewport, w × h × 4
- * @property {number} loadFrameP95Ms what the 95th percentile of a map load's frames may spend in env2
- * @property {number} loadFrameMs the most one frame of a map load may spend in env2: a stall, not a spike; one over it is confirmed by a re-measure before it fails (#5084)
+ * @typedef {object} MapCeilings
+ * @property {number} screens a map's peak texture memory, in screens: the bench's viewport, w × h × 4
+ * @property {number} loadFrameP95Ms what the 95th percentile of a map load's frames may spend in the map renderer
+ * @property {number} loadFrameMs the most one frame of a map load may spend in the map renderer: a stall, not a spike; one over it is confirmed by a re-measure before it fails (#5084)
  */
 
 /**
- * What Map Rendering 2.0 may cost against the legacy renderer, both
- * measured on the same maps in one run by `render-bench.mjs` with
- * `BENCH_RENDERER=env2` (#4932, epic #4915 §11, ADR-0069). The p95 ratios
- * are each run's own (still: over the calibration; follow: over the flat
- * baseline), so a runner's speed cancels out.
+ * What Map Rendering 2.0 may cost, in absolute terms, on every map the
+ * render bench measures (#4932, #5205, epic #4915 §11, ADR-0069). The p50
+ * and p95 ratios are `BENCH_MAX_RATIO` and the like in ci.yml.
  */
 
-/** @type {Env2Ceilings} */
-export const ENV2_CEILINGS = {
+/** @type {MapCeilings} */
+export const MAP_CEILINGS = {
   screens: 10,
   loadFrameP95Ms: 50,
   loadFrameMs: 100,
