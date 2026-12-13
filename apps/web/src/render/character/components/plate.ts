@@ -15,7 +15,7 @@ import type { AnchorId, AttachmentDefinition } from "../anchors.js";
 import type { CharacterComponent, CharacterPoseDefinition, GeometryShape } from "../definition.js";
 import { discPath, type ToneId } from "../geometry.js";
 import type { Revolve } from "../revolve.js";
-import { belt, CAPE_SWAY_REACH, type CapeCut } from "./garments.js";
+import { belt, CAPE_SWAY_REACH, sideWornCape, wornCape, type CapeCut } from "./garments.js";
 import {
   across,
   RIG_VIEWS,
@@ -34,6 +34,7 @@ import {
   fold,
   join,
   onFront,
+  rear,
   ridge,
   sliver,
   type MaterialTable,
@@ -360,6 +361,49 @@ export const PLATE_ATTACHMENTS: readonly AttachmentDefinition[] = [
 
 /** The lying body's lift off the ground: on its back, not in it. */
 export const PLATE_LYING_LIFT = 0.35;
+
+/** A worn cape on the plate: from the shoulders to just outside the tassets' hem, above the knees. */
+export const PLATE_CAPE_CUT: CapeCut = {
+  shoulderY: PLATE_MEASURE.shoulderY,
+  waist: PLATE_MEASURE.waist,
+  waistY: PLATE_MEASURE.waistY,
+  top: 0.64,
+  flare: 0.72,
+  hem: { r: 0.66, z: 0.4, sag: 0.05 },
+};
+
+/** The views whose drawing is the rear's. */
+const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
+
+/**
+ * A cape worn over the plate (#5035), its cloth in `tone`: a player's
+ * team colour, the Guild Lord's own red (#5192). It goes before the
+ * plate's components, behind the body; from behind it hangs over it.
+ */
+export function plateCapeComponent(
+  table: MaterialTable,
+  { nearest }: Rig,
+  tone: ToneId,
+): CharacterComponent {
+  const cut = PLATE_CAPE_CUT;
+  return {
+    id: "cape",
+    slot: "cape",
+    geometry: nearest(
+      wornCape(table, cut, false, tone),
+      sideWornCape(table, cut.shoulderY, 0.84, tone),
+      rear(wornCape(table, cut, true, tone)),
+    ),
+    material: table.material(cloth(tone, 0.88)),
+    anchor: "back",
+    depth: 0,
+    layer: "rear-cape",
+    // From behind, the cape hangs over the body.
+    transform: {
+      directional: Object.fromEntries(REAR_VIEWS.map((v) => [v, { layer: "front-clothing" }])),
+    },
+  };
+}
 
 /** The cuirass, tassets and belt are this deep for their width: turned, the block narrows. */
 const TORSO_DEPTH = 0.7;

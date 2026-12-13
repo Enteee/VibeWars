@@ -326,6 +326,92 @@ export function spearComponent(
 }
 
 /**
+ * An upright sword (#5192): its hand's distance from the axis, its tip's
+ * height, and the metals of its blade and its crossguard.
+ */
+export interface SwordCut {
+  /** How far out from the axis the right hand hangs: the sword at `-handX`. */
+  readonly handX: number;
+  /** The blade's tip, stand pose. */
+  readonly tip: number;
+  /** The blade and the pommel: the Warrior's steel. */
+  readonly blade: MaterialRef;
+  /** The crossguard: the Warrior's steel, the Guild Lord's gold. */
+  readonly guard: MaterialRef;
+}
+
+/**
+ * The sword, upright in the right hand (screen left in the front view):
+ * a leather grip through the gauntlet, a pommel below it, a crossguard,
+ * and a straight blade with a fuller to its tip. Authored about the hand
+ * at (`cx`, 0.92), the weapon grip; `reach` is the crossguard's
+ * half-width, short when seen edge-on.
+ */
+function sword(
+  { shape }: MaterialTable,
+  cx: number,
+  reach: number,
+  { tip, blade: metal, guard }: SwordCut,
+): GeometryShape[] {
+  const hand = 0.92;
+  const guardZ = 1.14;
+  const grip = path()
+    .move(cx - 0.04, hand - 0.1)
+    .line(cx + 0.04, hand - 0.1)
+    .line(cx + 0.04, guardZ)
+    .line(cx - 0.04, guardZ)
+    .close()
+    .done();
+  const cross = path()
+    .move(cx - reach, guardZ)
+    .line(cx + reach, guardZ)
+    .line(cx + reach - 0.02, guardZ + 0.08)
+    .line(cx - reach + 0.02, guardZ + 0.08)
+    .close()
+    .done();
+  const blade = path()
+    .move(cx - 0.07, guardZ + 0.06)
+    .line(cx + 0.07, guardZ + 0.06)
+    .line(cx + 0.05, tip - 0.24)
+    .line(cx, tip)
+    .line(cx - 0.05, tip - 0.24)
+    .close()
+    .done();
+  return [
+    shape("grip", grip, { material: "leather", tone: "leather" }, 0, "cylinder"),
+    shape("pommel", discPath(cx, hand - 0.12, 0.06), metal, 1, "dome"),
+    shape("blade", blade, metal, 2, "cylinder"),
+    shape("fuller", sliver(cx, guardZ + 0.16, cx, tip - 0.36, 0.03, 0), fold(0.3), 3, "flat"),
+    shape("cross", cross, guard, 4, "cylinder"),
+  ];
+}
+
+/**
+ * The upright sword in the main hand, first the Warrior's (#5035) and
+ * raised by the Guild Lord too (#5192): from the side it is in the near
+ * hand, forward of the hip and lower, its crossguard edge-on.
+ */
+export function swordComponent(
+  table: MaterialTable,
+  { turning }: Rig,
+  cut: SwordCut,
+): CharacterComponent {
+  return {
+    id: "sword",
+    slot: "main-weapon",
+    weapon: "sword",
+    geometry: turning(
+      sword(table, -cut.handX, 0.22, cut),
+      moved(sword(table, 0.16, 0.08, cut), 0, -NEAR_ARM),
+    ),
+    material: table.material(cut.blade),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  };
+}
+
+/**
  * A shield's plate (#5178), a heater's or a kite's (#5191): `x0`..`x1`
  * across the off forearm, its top at `top`, its point at `point`, in
  * the wearer's body frame. The boss and the strap behind sit where the
