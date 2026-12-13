@@ -264,7 +264,7 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
   {
     ...grassIntoDirt("heavenly-marble", "heavenly-earth"),
     width: 40,
-    details: [{ kind: "pebble", density: 2 }],
+    details: [{ kind: "pebble", density: 3 }],
   },
   // Sandstone Steps (#5140): a dirt track through a town built on sand.
   // The sand drifts over the trodden earth in low heaps of its own, no

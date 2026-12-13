@@ -242,6 +242,8 @@ const WEATHERED_SLAB = 0x363e4b;
  * the style table names.
  */
 const HEAVENLY_IVORY = 0xf0ece2;
+/** The heavenly act's earth (#5200): between its wall and deck stone, warm and low in chroma. */
+const HEAVENLY_EARTH = 0xb7ab90;
 
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
@@ -961,11 +963,11 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
    * bog mud, dark on the cream floor; it sits well below the marble so a
    * track reads as a track, not a stain.
    */
-  "heavenly-earth": dirt(0xb5a98d, {
-    secondary: [0xb5a98d, lighter(0xb5a98d, 0.03), darker(0xb5a98d, 0.06)],
-    highlight: lighter(0xb5a98d, 0.05),
-    wear: { cracks: 0.1, chips: 0, moss: 0, warm: 0.12, specks: 0.7 },
-    detailScale: 1.2,
+  "heavenly-earth": dirt(HEAVENLY_EARTH, {
+    secondary: [HEAVENLY_EARTH, lighter(HEAVENLY_EARTH, 0.03), darker(HEAVENLY_EARTH, 0.06)],
+    highlight: lighter(HEAVENLY_EARTH, 0.06),
+    shadow: darker(HEAVENLY_EARTH, 0.18),
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0.1, specks: 0.5 },
   }),
   /** Cool greys: the volcanic maps' light is orange, and a warm grey comes out tan under it (#5064). */
   ash: dirt(0x26292b, {
