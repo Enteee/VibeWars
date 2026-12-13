@@ -1747,14 +1747,16 @@ function occluder(
 /**
  * Something standing on the floor of `layer` as it hides a body behind
  * it (#4385): `outline` on that floor, swept from `lowLift` to `highLift`.
+ * Feet inside `exempt` stand on it, and what you stand on cannot hide you (#5218).
  */
 export function standingOccluder(
   outline: readonly Vec2[],
   lowLift: number,
   highLift: number,
   layer: number,
+  exempt: readonly Vec2[] | null = null,
 ): Occluder {
-  return occluder(outline, lowLift, highLift, layer, null);
+  return occluder(outline, lowLift, highLift, layer, exempt);
 }
 
 /** `wall` as it hides a body: a support of the deck it holds up draws with it (#3251). */

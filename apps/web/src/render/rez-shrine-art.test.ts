@@ -5,7 +5,13 @@ import { SHRINE_RADIUS, teamColour } from "./arena-snapshot.js";
 import type { DecorCommand } from "./decor-art.js";
 import type { RenderableShrine, Team } from "./flag-objects.js";
 import { OBJECTIVE_BURST_SECONDS, teamShape } from "./objective-art.js";
-import { REZ_SHRINE_FOOTPRINT, rezShrineArt } from "./rez-shrine-art.js";
+import { hiddenAt } from "./layer-surfaces.js";
+import {
+  REZ_DRUM_RADIUS,
+  REZ_SHRINE_FOOTPRINT,
+  rezShrineArt,
+  rezShrineOccluders,
+} from "./rez-shrine-art.js";
 
 const AT = vec2(400, 300);
 const STONE = { rock: 0x4b5a70, rockLit: 0x6b7a90, rockShade: 0x2b3a50 };
@@ -72,5 +78,31 @@ describe("rezShrineArt (#4387)", () => {
     expect(rezShrineArt(idle, STONE, 0.5, false, undefined)).not.toEqual(
       rezShrineArt(idle, STONE, 0, false, undefined),
     );
+  });
+});
+
+describe("rezShrineOccluders", () => {
+  const at = vec2(700, 980);
+  const occluders = rezShrineOccluders(at, 1, 0);
+
+  it("covers no body standing on the drum: the priest on its shrine (#5218)", () => {
+    expect(hiddenAt(occluders, 1, at.x, at.y)).toBe(false);
+    const reach = 0.8 * REZ_DRUM_RADIUS;
+    for (const [dx, dy] of [
+      [reach, 0],
+      [-reach, 0],
+      [0, reach],
+      [0, -reach],
+    ] as const) {
+      expect(hiddenAt(occluders, 1, at.x + dx, at.y + dy)).toBe(false);
+    }
+  });
+
+  it("still covers a body just behind the drum", () => {
+    expect(hiddenAt(occluders, 1, at.x, at.y - REZ_DRUM_RADIUS - 2)).toBe(true);
+  });
+
+  it("covers no body due south of the drum", () => {
+    expect(hiddenAt(occluders, 1, at.x, at.y + REZ_DRUM_RADIUS + 6)).toBe(false);
   });
 });

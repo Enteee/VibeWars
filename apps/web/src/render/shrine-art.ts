@@ -38,7 +38,7 @@ export const SHRINE_FOOTPRINT = 18;
 export const PLINTH_HEIGHT = 23;
 export const VESSEL_HEIGHT = 41;
 
-const PLINTH_RADIUS = 16;
+export const PLINTH_RADIUS = 16;
 /** The vessel's outline from its foot on the plinth, x right and y up: a faceted bowl. */
 const VESSEL: readonly Vec2[] = [
   { x: -4, y: 0 },
@@ -289,12 +289,21 @@ function stripedRing(
  * What of a shrine hides a body behind it (#4323, #4385): the back half
  * of its plinth, from its floor up, and its vessel above that. A body in
  * front of the shrine's middle is drawn over it whole, so nothing covers it.
+ * Feet on the plinth's footprint stand on the shrine, so neither covers them
+ * (#5218): the Priest on its own shrine is drawn, not washed in team colour.
  */
 export function shrineOccluders(at: Vec2, layer: number, lift: number): Occluder[] {
   const back = halfRing(at, PLINTH_RADIUS, PLINTH_RADIUS, Math.PI, 2 * Math.PI);
   const vessel = halfRing(at, RIM_RX, RIM_RX, 0, 2 * Math.PI);
+  const footprint = halfRing(at, PLINTH_RADIUS, PLINTH_RADIUS, 0, 2 * Math.PI);
   return [
-    standingOccluder(back, lift, lift + PLINTH_HEIGHT, layer),
-    standingOccluder(vessel, lift + PLINTH_HEIGHT, lift + PLINTH_HEIGHT + VESSEL_HEIGHT, layer),
+    standingOccluder(back, lift, lift + PLINTH_HEIGHT, layer, footprint),
+    standingOccluder(
+      vessel,
+      lift + PLINTH_HEIGHT,
+      lift + PLINTH_HEIGHT + VESSEL_HEIGHT,
+      layer,
+      footprint,
+    ),
   ];
 }

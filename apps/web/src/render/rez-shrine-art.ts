@@ -35,7 +35,7 @@ export const REZ_SHRINE_FOOTPRINT = 15;
 export const REZ_DRUM_HEIGHT = 12;
 export const CRYSTAL_HEIGHT = 26;
 
-const DRUM = 11;
+export const REZ_DRUM_RADIUS = 11;
 /** The crystal from its foot on the drum, x right and y up: a tall faceted spike. */
 const CRYSTAL: readonly Vec2[] = [
   { x: -3, y: 0 },
@@ -75,7 +75,7 @@ export function rezShrineArt(
 
 /** The drum: the same in every state, baked once. */
 export function rezShrineBase(at: Vec2, stone: Stone): DecorCommand[] {
-  return stoneDrum(at, DRUM, REZ_DRUM_HEIGHT, REZ_SHRINE_FOOTPRINT, stone);
+  return stoneDrum(at, REZ_DRUM_RADIUS, REZ_DRUM_HEIGHT, REZ_SHRINE_FOOTPRINT, stone);
 }
 
 /** The crystal in its team's colour, breathing, and its team's shape on the drum's front. */
@@ -114,17 +114,24 @@ export function rezShrineGround(
   ];
 }
 
-/** What of the shrine hides a body behind it: the back half of its drum, and its crystal. */
+/**
+ * What of the shrine hides a body behind it: the back half of its drum, and
+ * its crystal. Feet on the drum's footprint stand on the shrine, so neither
+ * covers them (#5218): Priest Annihilation's priest on its own shrine is drawn,
+ * not washed in team colour.
+ */
 export function rezShrineOccluders(at: Vec2, layer: number, lift: number): Occluder[] {
-  const back = halfRing(at, DRUM, DRUM, Math.PI, 2 * Math.PI);
+  const back = halfRing(at, REZ_DRUM_RADIUS, REZ_DRUM_RADIUS, Math.PI, 2 * Math.PI);
   const crystal = halfRing(at, 5, 5, 0, 2 * Math.PI);
+  const footprint = halfRing(at, REZ_DRUM_RADIUS, REZ_DRUM_RADIUS, 0, 2 * Math.PI);
   return [
-    standingOccluder(back, lift, lift + REZ_DRUM_HEIGHT, layer),
+    standingOccluder(back, lift, lift + REZ_DRUM_HEIGHT, layer, footprint),
     standingOccluder(
       crystal,
       lift + REZ_DRUM_HEIGHT,
       lift + REZ_DRUM_HEIGHT + CRYSTAL_HEIGHT,
       layer,
+      footprint,
     ),
   ];
 }

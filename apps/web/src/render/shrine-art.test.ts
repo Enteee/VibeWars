@@ -5,7 +5,14 @@ import { teamColour } from "./arena-snapshot.js";
 import type { DecorCommand } from "./decor-art.js";
 import type { RenderableCapturePoint, Team } from "./flag-objects.js";
 import { OBJECTIVE_BURST_SECONDS, shapeMark, teamShape } from "./objective-art.js";
-import { PLINTH_HEIGHT, VESSEL_HEIGHT, shrineArt } from "./shrine-art.js";
+import { hiddenAt } from "./layer-surfaces.js";
+import {
+  PLINTH_HEIGHT,
+  PLINTH_RADIUS,
+  VESSEL_HEIGHT,
+  shrineArt,
+  shrineOccluders,
+} from "./shrine-art.js";
 
 const AT = vec2(400, 300);
 const STONE = { rock: 0x4b5a70, rockLit: 0x6b7a90, rockShade: 0x2b3a50 };
@@ -179,5 +186,30 @@ describe("shrineArt (#4385)", () => {
         .map((p) => Math.abs(p.x - AT.x));
       expect(Math.max(...xs)).toBeLessThanOrEqual(0.35 * CAPTURE_REACH_UNITS);
     }
+  });
+});
+
+describe("shrineOccluders", () => {
+  const occluders = shrineOccluders(AT, 0, 0);
+
+  it("covers no body standing on the plinth (#5218)", () => {
+    expect(hiddenAt(occluders, 0, AT.x, AT.y)).toBe(false);
+    const reach = 0.8 * PLINTH_RADIUS;
+    for (const [dx, dy] of [
+      [reach, 0],
+      [-reach, 0],
+      [0, reach],
+      [0, -reach],
+    ] as const) {
+      expect(hiddenAt(occluders, 0, AT.x + dx, AT.y + dy)).toBe(false);
+    }
+  });
+
+  it("still covers a body behind the plinth whose figure overlaps the vessel", () => {
+    expect(hiddenAt(occluders, 0, AT.x, AT.y - PLINTH_RADIUS - 6)).toBe(true);
+  });
+
+  it("covers no body due south of the plinth", () => {
+    expect(hiddenAt(occluders, 0, AT.x, AT.y + PLINTH_RADIUS + 6)).toBe(false);
   });
 });
