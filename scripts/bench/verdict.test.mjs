@@ -232,12 +232,12 @@ describe("flatBaseline (#4879)", () => {
   });
 });
 
-describe("characterVerdict (#4917)", () => {
+describe("characterVerdict (#4917, #5182)", () => {
+  /** @type {import("./verdict.mjs").CharacterNumbers} */
   const baseline = {
     textureBytes: 1000,
     perLookMs: 10,
-    perLookMs2: null,
-    perLookMsLegacy: 10,
+    perLookMs2: 10,
     maxStepMs: 3,
     stepBoundMs: 4,
     frameP50: 16.7,
@@ -249,37 +249,51 @@ describe("characterVerdict (#4917)", () => {
     expect(characterVerdict({ baseline, current: undefined, ceilings })).toEqual([]);
   });
 
-  it("passes a pipeline at the baseline, and at every limit", () => {
+  it("passes a roster at the reference, and at every limit", () => {
     expect(characterVerdict({ baseline, current: baseline, ceilings })).toEqual([]);
     const edge = {
       ...baseline,
-      textureBytes: 1500,
-      perLookMs: 20,
-      perLookMs2: 25,
-      frameP50: 16.7 * 1.15,
-      maxStepMs: 3.75,
+      textureBytes: 1000 * ceilings.memory,
+      perLookMs: 10 * ceilings.bake,
+      perLookMs2: 10 * ceilings.lookBake,
+      frameP50: 16.7 * (1 + ceilings.noiseBand),
+      maxStepMs: 3 * ceilings.step,
     };
     expect(characterVerdict({ baseline, current: edge, ceilings })).toEqual([]);
   });
 
-  it("fails each measure on its own, past its limit", () => {
+  it("fails each axis on its own, just over its limit", () => {
     /** @param {Partial<typeof baseline>} change */
     const fails = (change) =>
       characterVerdict({ baseline, current: { ...baseline, ...change }, ceilings });
-    expect(fails({ frameP50: 20 })).toHaveLength(1);
+    const over = 1.01;
+    expect(fails({ frameP50: 16.7 * (1 + ceilings.noiseBand) * over })).toHaveLength(1);
     expect(fails({ textureSwitches: 3 })).toHaveLength(1);
-    expect(fails({ textureBytes: 1501 })).toHaveLength(1);
-    expect(fails({ perLookMs: 20.1 })).toHaveLength(1);
-    expect(fails({ perLookMs2: 25.1 })).toHaveLength(1);
-    expect(fails({ maxStepMs: 3.8 })).toHaveLength(1);
-    expect(fails({ frameP50: 20, textureSwitches: 3 })).toHaveLength(2);
+    expect(fails({ textureBytes: 1000 * ceilings.memory * over })).toHaveLength(1);
+    expect(fails({ perLookMs: 10 * ceilings.bake * over, perLookMs2: 10 })).toHaveLength(1);
+    expect(fails({ perLookMs2: 10 * ceilings.lookBake * over })).toHaveLength(1);
+    expect(fails({ maxStepMs: 3 * ceilings.step * over })).toHaveLength(1);
+    expect(
+      fails({ frameP50: 16.7 * (1 + ceilings.noiseBand) * over, textureSwitches: 3 }),
+    ).toHaveLength(2);
   });
 
-  it("judges a definition's look only when both pipelines bake one of each kind (#5067)", () => {
+  it("judges a step only when both rosters timed one (#5182)", () => {
+    const slow = { ...baseline, maxStepMs: 100 };
+    expect(
+      characterVerdict({ baseline: { ...baseline, maxStepMs: null }, current: slow, ceilings }),
+    ).toEqual([]);
+    expect(
+      characterVerdict({ baseline, current: { ...baseline, maxStepMs: null }, ceilings }),
+    ).toEqual([]);
+    expect(characterVerdict({ baseline, current: slow, ceilings })).toHaveLength(1);
+  });
+
+  it("judges a definition's look only when both rosters have one (#5067)", () => {
     const slow = { ...baseline, perLookMs2: 100 };
     expect(
       characterVerdict({
-        baseline: { ...baseline, perLookMsLegacy: null },
+        baseline: { ...baseline, perLookMs2: null },
         current: slow,
         ceilings,
       }),

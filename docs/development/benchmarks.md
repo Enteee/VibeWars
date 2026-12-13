@@ -711,26 +711,41 @@ compare its ratio with theirs, not its ms with this table's.
 `pnpm bench:character` (the `character` job of `perf-bench.yml`) bakes a
 16-player roster into the stack atlas and draws a 16-body match scene.
 `characterVerdict` judges it against `CHARACTER_CEILINGS`, separate from
-`BENCH_CEILINGS`: the new pipeline may take at most 1.25× the legacy
-longest bake step, measured in the same run (the runner overruns
-`STACK_BAKE_STEP_MS` by design, so the constant is printed, not judged).
-Since #5071 a look drawn by a character definition bakes in a worker,
-and the main thread only copies its frames onto the atlas. A look's bake
-time, the one `lookBake` judges, is therefore main-thread time. The
-roster bake is printed twice: main-thread time, and wall clock until
-every look is on the atlas.
-Baseline on the hosted runner (run 47888051404, #4917):
+`BENCH_CEILINGS`, as multiples of a **reference roster** baked first in
+the same run by the same pipeline (#5182): 16 unarmed Warriors with no
+cape, no emblem and the default body, 8 in each team colour
+(`referenceLooks`). A hosted runner's speed varies too much for frozen
+milliseconds (#5169), and a plain, fixed look's cost tracks only the
+machine and the pipeline's core. A throwaway bake first starts the bake
+workers, so neither roster pays a cold start the other does not.
 
-| measure                                 | value              |
-| --------------------------------------- | ------------------ |
-| looks / textures / dimensions           | 16 / 1 / 3888×2848 |
-| texture memory                          | 42.24 MB           |
-| bake per look (p50)                     | 34.9 ms            |
-| roster bake                             | 1362 ms            |
-| max step                                | 18.8 ms (bound 4)  |
-| load to first frame                     | 5441 ms            |
-| frame p50 / p95                         | 290.3 / 311.7 ms   |
-| texture switches / draw calls per frame | 58.5 / 98.0        |
+- The reference is 2 distinct atlas looks, so memory and the longest
+  bake step are far above 1× by construction.
+- Since #5071 a look drawn by a character definition bakes in a worker,
+  and the main thread only copies its frames onto the atlas. A look's
+  bake time, the one `bake` and `lookBake` judge, is therefore
+  main-thread time. The roster bake is printed twice: main-thread time,
+  and wall clock until every look is on the atlas.
+- That copy runs in no task of a bake in steps, so the reference times
+  no step and the step is judged only while the roster has a look the
+  stacker's slices draw. `STACK_BAKE_STEP_MS` is printed, not judged.
+- A change to the Warrior's definition moves the reference: its PR names
+  that in its bench numbers.
+
+Three runs on the hosted runner (perf-bench run 49030595583, attempts
+1 to 3, #5182, with the Paragon on Character 2.0), reference / roster.
+`CHARACTER_CEILINGS` is the worst of each ratio plus 15 %:
+
+| measure                      | run 1         | run 2         | run 3         | worst ratio |
+| ---------------------------- | ------------- | ------------- | ------------- | ----------- |
+| looks                        | 2 / 16        | 2 / 16        | 2 / 16        |             |
+| texture memory MB            | 9.72 / 56.94  | 9.72 / 56.94  | 9.72 / 56.94  | 5.86×       |
+| bake per look (p50) ms       | 4.1 / 5.4     | 3.4 / 4.1     | 3.0 / 3.2     | 1.32×       |
+| definition look (p50) ms     | 4.1 / 5.4     | 3.4 / 4.1     | 3.0 / 3.2     | 1.32×       |
+| roster bake ms (main / wall) | 59 / 4097     | 57 / 2842     | 45 / 2203     |             |
+| max step ms (bound 4)        | – / –         | – / –         | – / –         | not judged  |
+| frame p50 / p95 ms           | 206.5 / 550.3 | 127.1 / 206.7 | 199.6 / 225.4 |             |
+| texture switches per frame   | 28.7          | 63.0          | 63.3          |             |
 
 ## What is not measured
 
