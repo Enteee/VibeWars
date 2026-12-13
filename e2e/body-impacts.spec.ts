@@ -34,6 +34,8 @@ const arena = JSON.parse(
  * Watched every frame from now on, in the page: the glow lasts 0.3 s, which
  * a screenshot round trip on a busy runner can miss. `window.strip` holds,
  * per frame since, whether the strip differs from the frame it started at.
+ * Started again until a second of it holds still: Map 2.0 may still be
+ * baking the floor under it finer (#5204).
  */
 async function watchRightEdge(page: Page): Promise<void> {
   const self = arena.spawnPoints.find((spawn) => spawn.team === 0)?.position;
@@ -44,43 +46,58 @@ async function watchRightEdge(page: Page): Promise<void> {
   const view = await projection(page.locator(".training-stage"), canvas);
   const from = view.onCanvas({ x: self.x + RADIUS + 1, y: self.y - 2 });
   const to = view.onCanvas({ x: self.x + RADIUS + 5, y: self.y + 2 });
-  await canvas.evaluate(
-    (element, clip) => {
-      if (!(element instanceof HTMLCanvasElement)) {
-        throw new Error("the arena canvas is not a canvas");
-      }
-      // CSS px to the canvas's own pixels.
-      const scale = element.width / element.getBoundingClientRect().width;
-      const x = Math.round(clip.x * scale);
-      const y = Math.round(clip.y * scale);
-      const width = Math.max(1, Math.round(clip.width * scale));
-      const height = Math.max(1, Math.round(clip.height * scale));
-      const copy = new OffscreenCanvas(width, height).getContext("2d", {
-        willReadFrequently: true,
-      });
-      if (copy === null) {
-        throw new Error("no 2d context to copy the strip into");
-      }
-      const frames: boolean[] = [];
-      (window as { strip?: readonly boolean[] }).strip = frames;
-      let first: Uint8ClampedArray | undefined;
-      const sample = () => {
-        copy.clearRect(0, 0, width, height);
-        copy.drawImage(element, x, y, width, height, 0, 0, width, height);
-        const pixels = copy.getImageData(0, 0, width, height).data;
-        if (first === undefined) {
-          first = pixels;
-        } else {
-          const base = first;
-          frames.push(pixels.some((value, k) => value !== base[k]));
+  const watch = () =>
+    canvas.evaluate(
+      (element, clip) => {
+        if (!(element instanceof HTMLCanvasElement)) {
+          throw new Error("the arena canvas is not a canvas");
         }
+        // CSS px to the canvas's own pixels.
+        const scale = element.width / element.getBoundingClientRect().width;
+        const x = Math.round(clip.x * scale);
+        const y = Math.round(clip.y * scale);
+        const width = Math.max(1, Math.round(clip.width * scale));
+        const height = Math.max(1, Math.round(clip.height * scale));
+        const copy = new OffscreenCanvas(width, height).getContext("2d", {
+          willReadFrequently: true,
+        });
+        if (copy === null) {
+          throw new Error("no 2d context to copy the strip into");
+        }
+        const frames: boolean[] = [];
+        const watched = window as { strip?: readonly boolean[] };
+        watched.strip = frames;
+        let first: Uint8ClampedArray | undefined;
+        const sample = () => {
+          copy.clearRect(0, 0, width, height);
+          copy.drawImage(element, x, y, width, height, 0, 0, width, height);
+          const pixels = copy.getImageData(0, 0, width, height).data;
+          if (first === undefined) {
+            first = pixels;
+          } else {
+            const base = first;
+            frames.push(pixels.some((value, k) => value !== base[k]));
+          }
+          // A watch started again ends this one.
+          if (watched.strip === frames) {
+            requestAnimationFrame(sample);
+          }
+        };
         requestAnimationFrame(sample);
-      };
-      requestAnimationFrame(sample);
-    },
-    { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y },
-  );
-  await expect.poll(() => strip(page)).not.toEqual([]);
+      },
+      { x: from.x, y: from.y, width: to.x - from.x, height: to.y - from.y },
+    );
+  await expect
+    .poll(
+      async () => {
+        await watch();
+        await page.waitForTimeout(1000);
+        const frames = await strip(page);
+        return frames.length > 0 && !frames.includes(true);
+      },
+      { timeout: 30_000, intervals: [0] },
+    )
+    .toBe(true);
 }
 
 /** Until the stage's camera, which follows you (#721), holds still. */
