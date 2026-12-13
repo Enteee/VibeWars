@@ -200,7 +200,7 @@ jobs:
         timeout-minutes: 40
         env:
           BENCH_SHARD: ${{ matrix.shard }}/13
-        run: BENCH_MAX_RATIO=3.1 BENCH_MAX_FOLLOW_RATIO=3 BENCH_MAX_P95_RATIO=6 BENCH_MAX_FOLLOW_P95_RATIO=4.7 devenv shell -- node scripts/ci/bench-retry.mjs pnpm run bench:render
+        run: BENCH_MAX_RATIO=3.1 BENCH_MAX_FOLLOW_RATIO=2.4 BENCH_MAX_P95_RATIO=6 BENCH_MAX_FOLLOW_P95_RATIO=4.7 devenv shell -- node scripts/ci/bench-retry.mjs pnpm run bench:render
 
   # Green only if every shard succeeded, as `e2e` below; a skipped shard step
   # (the bench does not apply) still succeeds. On a main push a cancelled shard
