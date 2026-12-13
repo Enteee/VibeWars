@@ -56,6 +56,8 @@ export interface FloorRegion {
   readonly lift: number;
   /** What it is: the ground, a paving laid on a floor, or a deck's top. */
   readonly source: "ground" | "paving" | "deck";
+  /** A paving that looks like lava: a molten sheet lies inside its crust banks (#5211). */
+  readonly molten: boolean;
 }
 
 /** One side of a wall: its top edge, and the face that falls from it. */
@@ -490,6 +492,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
       material: groundMaterial(map),
       lift: 0,
       source: "ground",
+      molten: false,
     },
     ...(map.paving ?? []).map((paving): FloorRegion => {
       checkLayer(paving.layer, `paving ${paving.id}`);
@@ -512,6 +515,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
         material: pavingMaterial(map, paving.look),
         lift: liftOf(paving.layer),
         source: "paving",
+        molten: paving.look === "lava",
       };
     }),
     ...decks.map((deck): FloorRegion => ({
@@ -522,6 +526,7 @@ export function interpretMap(map: MapData): EnvironmentScene {
       material: deck.material,
       lift: deck.lift,
       source: "deck",
+      molten: false,
     })),
   ];
 

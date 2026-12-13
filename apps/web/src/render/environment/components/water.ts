@@ -193,7 +193,7 @@ const GLOW_STEPS = [0.04, 0.09, 0.13] as const;
 export const GLOW_HEART = mixTone(SHARED.mid, SHARED.glow, GLOW_STEPS[2]);
 
 /** `outline` moved `by` inward along each corner's bisector. */
-function insetOutline(outline: readonly Point[], by: number): Point[] {
+export function insetOutline(outline: readonly Point[], by: number): Point[] {
   const turn = signedArea(outline) > 0 ? 1 : -1;
   return outline.map((at, i) => {
     const before = outline[(i + outline.length - 1) % outline.length] ?? at;
