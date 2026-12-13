@@ -26,8 +26,12 @@ import { insetOutline } from "./water.js";
 const BANK = 6;
 /** How the sheet steps from the crust's seam to its heart, from the bank in, each 4 units further. */
 const SHEET_STEPS = [0.45, 0.75, 1] as const;
-/** The furthest a crust cell reaches from its centre. */
-const CELL_REACH = 11;
+/** A crust cell's usual reach from its centre: each is half to twice it. */
+const CELL = 6;
+/** How far a drawn-out cell is stretched along the run, and thinned across it. */
+const DRAWN_OUT = 1.5;
+/** The furthest any crust cell reaches from its centre. */
+const CELL_REACH = 2 * CELL * DRAWN_OUT;
 
 /** `outline` with `holes` cut out, each moved `by`: the outline in, the holes out. */
 function sheetPath(outline: readonly Point[], holes: readonly (readonly Point[])[], by: number) {
@@ -53,23 +57,26 @@ function moltenSheet(out: Placed[], { outline, holes }: PavingSpec, random: Rand
   });
   // A hole grown past the bank would fill outside it, evenodd: the bank bounds the sheet.
   put(out, clip(smoothPath(insetOutline(outline, BANK), true), sheet));
-  const inside = insetOutline(outline, BANK + 4);
+  const inside = insetOutline(outline, BANK);
   // A cell keeps its whole width off a hole: the clip is the outline alone.
-  const kept = holes.map((hole) => insetOutline(hole, -(BANK + 4 + CELL_REACH)));
+  const kept = holes.map((hole) => insetOutline(hole, -(BANK + CELL_REACH)));
   const surface = smoothPath(inside, true);
   const box = pathBox(surface);
   const cells: Placed[] = [];
-  // Packed with gaps: the heart showing between the cells is the cracks, a bright edge on some.
-  for (let y = box.top; y < box.bottom; y += 12) {
-    for (let x = box.left; x < box.right; x += 17) {
-      const centre = { x: x + between(random, 0, 5), y: y + between(random, 0, 3) };
+  // Bank to bank, about half to two thirds covered: the heart is the net of cracks between, a bright edge on some.
+  for (let y = box.top; y < box.bottom; y += 10) {
+    for (let x = box.left; x < box.right; x += 16) {
+      const centre = { x: x + between(random, 0, 6), y: y + between(random, 0, 4) };
       if (!insidePolygon(centre, inside) || kept.some((hole) => insidePolygon(centre, hole))) {
         continue;
       }
+      // Mostly small, a few twice the usual, one in five drawn out along the run.
+      const reach = CELL * (0.5 + 1.5 * random() ** 2);
+      const drawn = random() < 0.2 ? DRAWN_OUT : 1;
       const cell = blobPath(
         centre,
-        between(random, 8, CELL_REACH),
-        between(random, 5.5, 7),
+        reach * drawn,
+        (reach * between(random, 0.6, 0.85)) / drawn,
         random,
         6,
         0.35,
