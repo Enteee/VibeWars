@@ -7,7 +7,17 @@ import { MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
 import { WALL_HEIGHT } from "../composition/map-interpretation.js";
 import { nothingBuilt, place, within, type Component } from "./component.js";
-import { creepingVinesProp, mossRunProp } from "./nature.js";
+import { crackDetail, rubbleDetail } from "./details.js";
+import {
+  boulderProp,
+  creepingVinesProp,
+  fallenBranch,
+  groundMoss,
+  groundRoots,
+  mossProp,
+  mossRunProp,
+  rootsProp,
+} from "./nature.js";
 import type { AscentAct, Biome } from "@vibewars/game-maps/schema";
 import {
   cairnProp,
@@ -265,5 +275,43 @@ describe("the props env2 draws (#4933)", () => {
         LIGHT,
       ),
     ).toThrow(/rotation/);
+  });
+});
+
+describe("what scatter keeps off a stair or a gorge (#5204)", () => {
+  /** How far from its origin `component` draws in any direction, life size, over many seeds. */
+  function reach<Spec>(component: Component<Spec>, spec: Spec): number {
+    let furthest = 0;
+    for (let variant = 0; variant < component.variants.length; variant += 1) {
+      for (let seed = 0; seed < 200; seed += 1) {
+        const out = nothingBuilt();
+        place(
+          out,
+          component,
+          spec,
+          within(component, { x: 0, y: 0 }, { rotation: 0, scale: 1, variant }),
+          seededRandom(`reach-${String(seed)}`),
+          LIGHT,
+        );
+        const { left, right, top, bottom } = extent([out.floor]);
+        furthest = Math.max(furthest, -left, right, -top, bottom);
+      }
+    }
+    return furthest;
+  }
+
+  it.each([crackDetail, rubbleDetail, boulderProp, groundRoots, groundMoss, fallenBranch])(
+    "$id draws within its declared width",
+    (detail) => {
+      expect(reach(detail, MATERIALS["jungle-floor"])).toBeLessThanOrEqual(
+        detail.dimensions.width / 2,
+      );
+    },
+  );
+
+  it.each([rootsProp, mossProp])("the map's $id draws within its declared width", (prop) => {
+    expect(reach(prop, { biome: "wilds", ascentAct: null })).toBeLessThanOrEqual(
+      prop.dimensions.width / 2,
+    );
   });
 });

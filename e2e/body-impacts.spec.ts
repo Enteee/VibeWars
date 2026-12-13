@@ -113,6 +113,9 @@ test("a skill that lands glows on the body it helped, then is gone (#1139)", asy
   await expect(page.locator(".training-log")).toContainText("── Armor ladder ──");
   await page.locator(".training-stage").click({ position: { x: 12, y: 12 } });
   await expect(page.locator(".training")).toHaveClass(/is-armed/);
+  // Your body a figure, not the disc it is until then (ADR-0057): the
+  // figure's edge reaches the strip (#5204).
+  await expect(page.locator(".training-stage")).toHaveAttribute("data-figures", "baked");
   await settleCamera(page);
   await watchRightEdge(page);
   expect(await strip(page)).not.toContain(true);

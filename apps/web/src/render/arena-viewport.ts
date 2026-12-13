@@ -242,6 +242,14 @@ export async function createArenaViewport(
     }
   };
   game.scale.on(Phaser.Scale.Events.RESIZE, wake);
+  // `data-figures="baked"` for the e2e specs (#5204): the bodies are figures
+  // from now on, no longer discs (ADR-0057).
+  void scene.rosterBaked().then(
+    () => {
+      parent.dataset.figures = "baked";
+    },
+    () => undefined,
+  );
 
   /** Set by the first `destroy`; a second returns it. */
   let destroyed: Promise<void> | undefined;

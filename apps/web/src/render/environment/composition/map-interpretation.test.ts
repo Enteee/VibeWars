@@ -424,7 +424,10 @@ describe("a paving's holes (#5160)", () => {
           }
         }
       }
-      const pavings = scene.floors.filter(({ source }) => source === "paving");
+      // Only a paving on the ground is cut: the tutorial's streams lie in its gorges, below it (#5204).
+      const pavings = scene.floors.filter(
+        ({ source, layer }) => source === "paving" && layer === scene.ground,
+      );
       const pits = scene.floors.find(({ source }) => source === "ground")?.holes ?? [];
       for (const pit of pits) {
         if (pavings.some(({ outline }) => boxesMeet(boxOfPoints(outline), boxOfPoints(pit)))) {

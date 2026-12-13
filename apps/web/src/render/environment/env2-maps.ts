@@ -29,6 +29,12 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "threefold-keep",
   "ashen-courtyard",
   "brazen-causeway",
+  "training-field",
+  "training-hall",
+  "training-pillars",
+  "training-heights",
+  "training-wilds",
+  "tutorial-canyon",
 ]);
 
 export type MapRenderer = "legacy" | "env2";

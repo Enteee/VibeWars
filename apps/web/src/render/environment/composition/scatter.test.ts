@@ -4,6 +4,10 @@ import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { 
 import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
+import trainingHall from "@vibewars/game-maps/training/training-hall/map.json" with { type: "json" };
+import trainingHeights from "@vibewars/game-maps/training/training-heights/map.json" with { type: "json" };
+import trainingWilds from "@vibewars/game-maps/training/training-wilds/map.json" with { type: "json" };
+import tutorialCanyon from "@vibewars/game-maps/tutorial/tutorial-canyon/map.json" with { type: "json" };
 import threefoldKeep from "@vibewars/game-maps/maps/threefold-keep/map.json" with { type: "json" };
 import wardensGallery from "@vibewars/game-maps/maps/wardens-gallery/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
@@ -135,6 +139,31 @@ describe("scatter", () => {
     }
   });
 
+  it("lays nothing past the map's edge, where its edge cells run on (#5204)", () => {
+    // 560 x 420: the last column and row of 160-unit cells reach past it.
+    const scene = interpretMap(validateMapData(structuredClone(trainingHall)));
+    const site = siteOf(scene, []);
+    const slack = pebbleDetail.dimensions.width * pebbleDetail.scale.max;
+    let laid = 0;
+    for (const rule of SCATTER[scene.biome]) {
+      // A pebble marks where each placement lies, as above.
+      const marked = { ...rule, component: pebbleDetail, variants: [] };
+      const scatter = { site, rules: [marked], weight: () => 1, density: 1 };
+      for (let cy = 0; cy * 160 < scene.height; cy += 1) {
+        for (let cx = 0; cx * 160 < scene.width; cx += 1) {
+          for (const box of boxesOf(scatterCell(scatter, cx, cy))) {
+            laid += 1;
+            // A placement lies on the map, its pebbles within their size of it.
+            expect([box.left, box.top].every((edge) => edge >= -slack)).toBe(true);
+            expect(box.right).toBeLessThanOrEqual(scene.width + slack);
+            expect(box.bottom).toBeLessThanOrEqual(scene.height + slack);
+          }
+        }
+      }
+    }
+    expect(laid).toBeGreaterThan(0);
+  });
+
   it("scatters only open rules on a map with no walls or tall decor", () => {
     const scene = { ...jungle(), walls: [], decor: [] };
     const site = siteOf(scene, []);
@@ -261,6 +290,9 @@ describe("scatter", () => {
       brazenCauseway,
       2,
     ],
+    ["training-heights' stairs or pits (#5204)", trainingHeights, 0],
+    ["training-wilds' stairs, pit, gates, levers or breakable (#5204)", trainingWilds, 1],
+    ["the tutorial canyon's stair, gorges, gates, lever or breakables (#5204)", tutorialCanyon, 4],
   ])(
     "scatters nothing on %s",
     (_, data, breakables) => {
@@ -297,7 +329,9 @@ describe("scatter", () => {
       // Outlines, not boxes: Threefold Keep's palisades stand on a slant.
       const kept: Point[][] = [
         ...map.transitions.map(({ area }) => corners(rectBox(area))),
-        ...map.pits.map(({ footprint }) => corners(rectBox(footprint))),
+        ...map.pits.map(({ footprint }) =>
+          footprint.kind === "polygon" ? [...footprint.points] : corners(rectBox(footprint)),
+        ),
         ...scene.openings.map(({ outline }) => [...outline]),
         ...[...map.gates, ...(map.breakables ?? [])]
           .filter(({ wall }) => wall.layer === map.groundLayer)
@@ -308,8 +342,14 @@ describe("scatter", () => {
           "position" in objective ? [corners(around(objective.position, 40))] : [],
         ),
       ];
-      const mouths = map.pits.map(({ footprint }) => rectBox(footprint));
-      expect(map.breakables).toHaveLength(breakables);
+      // The tutorial's gorges are polygons: a box with a corner in one is over it.
+      const mouths = map.pits.flatMap(({ footprint }) =>
+        footprint.kind === "rect" ? [rectBox(footprint)] : [],
+      );
+      const gorges = map.pits.flatMap(({ footprint }) =>
+        footprint.kind === "polygon" ? [footprint.points] : [],
+      );
+      expect(map.breakables ?? []).toHaveLength(breakables);
       let dealtAny = false;
       const misplaced: Box[] = [];
       for (let cy = 0; cy * 160 < map.height; cy += 1) {
@@ -327,7 +367,8 @@ describe("scatter", () => {
                   right > mouth.left &&
                   top < mouth.bottom &&
                   bottom > mouth.top,
-              )
+              ) ||
+              gorges.some((gorge) => corners(box).some((corner) => insidePolygon(corner, gorge)))
             ) {
               misplaced.push(box);
             }
