@@ -242,8 +242,8 @@ const WEATHERED_SLAB = 0x363e4b;
  * the style table names.
  */
 const HEAVENLY_IVORY = 0xf0ece2;
-/** The heavenly act's earth (#5200): between its wall and deck stone, warm and low in chroma. */
-const HEAVENLY_EARTH = 0xb7ab90;
+/** The heavenly act's earth (#5200): a step under its deck stone, warm and low in chroma; at the wall tone a track vanished into the cream at Near. */
+const HEAVENLY_EARTH = 0xafa388;
 
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
@@ -958,10 +958,11 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   }),
   /**
    * The heavenly act's tracks and banks (#5200): a warm, low-chroma earth
-   * between the act's wall and deck stone, fine grit and a touch of warmth,
-   * no moss. Without it a heavenly ford's dirt falls through to the marsh's
-   * bog mud, dark on the cream floor; it sits well below the marble so a
-   * track reads as a track, not a stain.
+   * a step under the act's deck stone, fine grit and a touch of warmth,
+   * no moss. At the wall tone the tracks went tan at Close and smeared into
+   * the cream at Near (r1 shots); a step darker they read as tracks. Without
+   * it a heavenly ford's dirt falls through to the marsh's bog mud, dark on
+   * the cream floor.
    */
   "heavenly-earth": dirt(HEAVENLY_EARTH, {
     secondary: [HEAVENLY_EARTH, lighter(HEAVENLY_EARTH, 0.03), darker(HEAVENLY_EARTH, 0.06)],
