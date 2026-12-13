@@ -6,11 +6,31 @@ humanoid creature on the new pipeline, scored against the legacy sliced
 ghost with the rubric from [`../README.md`](../README.md).
 
 The shots come from the game's own renderer through
-`scripts/assets/character-sheet.mjs`, with a local, uncommitted change to
-its `?character-sheet=` stage that stands a Ghostly Hero where the sheet
-would stand a Ranger. The same run on the parent commit gives the legacy
-ghost. The light floor is `frozen-crossing` and the dark one is
-`hollow-deep`, as for every profession's sheet.
+`scripts/assets/character-sheet.mjs`, whose stage only stands
+professions. To shoot a creature, stand a Ghostly Hero wherever the sheet
+stands a Ranger: in `apps/web/src/dev/scene.ts`, in the stage's `draw`,
+just before `// A look naming a weapon (#4919) …`, add
+
+```ts
+if (look.primary === "ranger") {
+  return {
+    ...body,
+    profession: undefined,
+    secondaryProfession: undefined,
+    creatureLook: "ghostly-hero" as const,
+    radius: CREATURE_DRAWN_RADIUS["ghostly-hero"],
+    cape: undefined,
+    weaponId: undefined,
+    offhandId: undefined,
+    castProgress: undefined,
+  };
+}
+```
+
+and run `company heavy node scripts/assets/character-sheet.mjs ranger,warrior <out>`.
+The same run on the parent commit gives the legacy ghost. The light floor is
+`frozen-crossing` and the dark one is `hollow-deep`, as for every
+profession's sheet.
 
 | Image                                              | What it shows                                                                                                                         |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
