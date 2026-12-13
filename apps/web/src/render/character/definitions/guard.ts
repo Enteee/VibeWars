@@ -93,7 +93,7 @@ export const GUARD: CharacterDefinition = defineCharacter({
   components: COMPONENTS,
   materials: materials(),
   attachments: PLATE_ATTACHMENTS,
-  poses: RIG_POSES.map(platePose(GUARD_RIG, "spear")),
+  poses: RIG_POSES.map(platePose(GUARD_RIG, "spear", undefined, true)),
   directions: RIG_VIEWS.map((id) => ({ id, heading: rigHeading(id) })),
   palette: GUARD_TONES,
 });
