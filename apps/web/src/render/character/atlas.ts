@@ -286,9 +286,33 @@ export function bakeCharacterCreature(
   tones: VectorTones,
 ): void {
   const { groups, mirror } = viewed(definition, bucket, pose, state);
+  const at = placement(x, y, definition.bounds, scale);
   inMirror(context, x, mirror, () => {
-    drawCharacter(context, groups, tones, placement(x, y, definition.bounds, scale), false);
+    drawCharacter(context, groups, tones, at, false);
   });
+  if (definition.alpha < 1) {
+    fade(context, at.frame, definition.alpha);
+  }
+}
+
+/**
+ * What is drawn in `frame` laid down at `alpha` (#5194): every pixel of it
+ * keeps that share of its own opacity, so a figure drawn opaque is
+ * see-through as one body, its outline too, its overlapping parts never
+ * doubling up. Nothing outside the frame changes.
+ */
+function fade(context: VectorContext, frame: VectorPlacement["frame"], alpha: number): void {
+  context.save();
+  context.beginPath();
+  context.rect(frame.x, frame.y, frame.width, frame.height);
+  context.clip();
+  context.globalCompositeOperation = "destination-in";
+  context.globalAlpha = alpha;
+  context.fillStyle = "#000000";
+  context.beginPath();
+  context.rect(frame.x, frame.y, frame.width, frame.height);
+  context.fill();
+  context.restore();
 }
 
 /**

@@ -90,6 +90,7 @@ export const GUARD: CharacterDefinition = defineCharacter({
   // A body's frame (68×88, feet at 34/68), which the atlas scales to the
   // Guard's drawn radius: the spear's tip and the kite's point stay inside it.
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: PLATE_ATTACHMENTS,

@@ -168,6 +168,7 @@ export const GUILD_LORD: CharacterDefinition = defineCharacter({
   // A body's frame (68×88, feet at 34/68), which the atlas scales to the
   // lord's drawn radius: the sword's tip and the cape's swing stay inside it.
   bounds: { width: 48, height: 72, feetX: 24, feetY: 62 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: PLATE_ATTACHMENTS,

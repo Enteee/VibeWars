@@ -39,7 +39,12 @@ export class Recorder implements VectorContext {
   }
   public fill(): void {
     const style = typeof this.fillStyle === "string" ? this.fillStyle : "gradient";
-    const erase = this.globalCompositeOperation === "destination-out" ? " erase" : "";
+    const erase =
+      this.globalCompositeOperation === "destination-out"
+        ? " erase"
+        : this.globalCompositeOperation === "destination-in"
+          ? " keep"
+          : "";
     this.calls.push(`fill ${style} ${String(this.globalAlpha)}${erase}`);
   }
   public stroke(): void {

@@ -19,18 +19,13 @@ import {
   STACK_BADGE_FILL,
   STACK_BADGE_RIM,
   STACK_HEIGHT,
-  STACK_OUTLINE_WIDTH,
   bucketFacing,
   headingBucket,
   stackBadge,
-  stackLayers,
-  stackSlices,
-  stackTones,
   type StackPose,
 } from "../render/sprite-stack.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, type BodyStackLook } from "../render/stack-atlas.js";
 import { accentOf } from "../render/character/accents.js";
-import { WARRIOR_OUTFIT } from "../render/creature-outfits.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
@@ -48,7 +43,7 @@ import {
 } from "../render/character/registry.js";
 import type { VectorContext } from "../render/character/vector-render.js";
 import { professionGlyphTint } from "../render/profession-colours.js";
-import { AVERAGE_BODY, HEIGHT_SCALE } from "../render/figure-body.js";
+import { HEIGHT_SCALE } from "../render/figure-body.js";
 import type { FigureBody } from "../cosmetics/body.js";
 import { ownBody } from "../cosmetics/view.js";
 import { t } from "../i18n/index.js";
@@ -75,20 +70,11 @@ const FIGURE_FACING = Math.PI / 4;
 /** How far the bake's shadow reaches below the feet, in radii. */
 const SHADOW_DROP = 0.91;
 /**
- * How high a tall warrior's helmet, a figure of the most lifts at the
- * tallest height (#4176), stands over its feet, its outline included.
+ * How high a tall figure's helmet stands over its feet, px, its outline
+ * included: the stacked Warrior's at the tallest height (#4176), measured
+ * before #5194 deleted it, so the box keeps its size.
  */
-const HELMET_TOP =
-  STACK_OUTLINE_WIDTH -
-  Math.min(
-    ...stackLayers(
-      stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      bucketFacing(headingBucket(FIGURE_FACING)),
-      BODY_RADIUS,
-      stackTones(0, undefined, WARRIOR_OUTFIT, undefined),
-      "tall",
-    ).flatMap((layer) => layer.points.map((point) => point.y)),
-  );
+const HELMET_TOP = 38.5;
 /** How much of its box the figure fills (#4082): helmet to shadow, or mark to mark. */
 const FIGURE_FILL = 0.9;
 

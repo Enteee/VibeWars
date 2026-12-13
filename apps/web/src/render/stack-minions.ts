@@ -8,7 +8,7 @@ import type { Point } from "./weapon-mark-geometry.js";
  * horrors are skeletons, rib rings around dark gaps under a pale skull,
  * and the flesh golem a stitched mass. Ported from the creature stack
  * study (`docs/art/creature-stack-study.md`), in body radii, `x` forward
- * and `y` to the right, like `stackSlices`.
+ * and `y` to the right, like every `StackSlice`.
  */
 
 const BONE = 0xd8d0bc;
@@ -25,7 +25,7 @@ const BLOOD = 0x7a1f2b;
  * breadth spreads every part out from its middle.
  */
 class Slices {
-  readonly list: StackSlice<number>[] = [];
+  readonly list: StackSlice[] = [];
   readonly #tall: number;
   readonly #wide: number;
   #lift = -1;
@@ -251,7 +251,7 @@ function golem(s: Slices, pose: CreaturePose): void {
 export function minionSlices(
   look: CreatureLook,
   pose: CreaturePose,
-): readonly StackSlice<number>[] | undefined {
+): readonly StackSlice[] | undefined {
   switch (look) {
     case "bone-minion": {
       const s = new Slices(MINION_TALL);
