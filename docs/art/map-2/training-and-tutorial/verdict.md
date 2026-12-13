@@ -230,7 +230,8 @@ shots cover the first three only in part.
 
 ## Known gaps
 
-- **The tutorial's gorge floors lose their glow: #5211, studied and fixed in [lava-streams.md](lava-streams.md).** The two pits'
+- **The tutorial's gorge floors lose their glow: #5211, studied and fixed in
+  `lava-streams.md`, PR 5212.** The two pits'
   floors are `lava` paving, which the `volcanic` row of
   `materials/biomes.ts` maps to `lava-crust`, so env2 draws them as
   dark plates with a red seam where legacy painted glowing lava
