@@ -67,6 +67,7 @@ export type RenderItem =
   | { readonly kind: "wall"; readonly layer: number }
   | { readonly kind: "wall-texture"; readonly layer: number }
   | { readonly kind: "wall-top"; readonly layer: number }
+  | { readonly kind: "door"; readonly layer: number }
   | { readonly kind: "breakable"; readonly layer: number }
   | { readonly kind: "support"; readonly deckLayer: number }
   | { readonly kind: "side-face"; readonly deckLayer: number }
@@ -263,6 +264,11 @@ const WALL_TEXTURE = 2.02;
  * just over its wall, under the next layer's supports and decks.
  */
 const WALL_TOP = 2.05;
+/**
+ * A shut gate's door where Map 2.0 bakes its layer's walls (#5204): over
+ * the wall it shuts between, whose face would hide its top at one depth.
+ */
+const DOOR = 2.08;
 /** A breakable wall (#3370), drawn on its own as it cracks and falls: just over its layer's walls. */
 const BREAKABLE = 2.1;
 const SUPPORT = 3;
@@ -366,6 +372,8 @@ export function renderOrder(item: RenderItem): number {
       return item.layer * LAYER_STACK + WALL_TEXTURE;
     case "wall-top":
       return item.layer * LAYER_STACK + WALL_TOP;
+    case "door":
+      return item.layer * LAYER_STACK + DOOR;
     case "breakable":
       return item.layer * LAYER_STACK + BREAKABLE;
     case "support":

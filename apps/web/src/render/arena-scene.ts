@@ -6321,7 +6321,13 @@ export class ArenaScene extends Phaser.Scene {
       if (isDoor(wall) && wall.look !== "secret") {
         const look = gatePalette(wall.look, palette);
         // A shut gate over a tunnel fades whole with its cover: it is small (#3418).
-        const shut = over === undefined ? g : this.wallOverTunnel(over, wall.layer);
+        // Over Map 2.0's baked walls, on its own depth (#5204).
+        const shut =
+          over !== undefined
+            ? this.wallOverTunnel(over, wall.layer)
+            : env2?.drawsWall(wall.layer, ground) === true
+              ? this.structureAt({ kind: "door", layer: wall.layer })
+              : g;
         shut.save();
         shut.translateCanvas(0, -base);
         GATE_ART.shut[wall.look](this.gatePainter(shut), wall, {
