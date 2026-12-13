@@ -302,11 +302,10 @@ describe("characterVerdict (#4917, #5182)", () => {
   });
 });
 
-describe("env2Verdict (#4932, #5022, #5097)", () => {
+describe("env2Verdict (#4932, #5215)", () => {
   const SCREEN = 100;
   /** Textures at the ceiling, in bytes. */
   const CEILING = SCREEN * ENV2_CEILINGS.screens;
-  const SPREAD = 0.2;
   const legacy = {
     mapId: "jungle-ruins",
     stillRatio: 2,
@@ -315,134 +314,19 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
     loadFrameMs: 0,
     loadFrameP95Ms: 0,
   };
-  /** @type {(env2: typeof legacy, ...windows: (typeof legacy)[]) => ReturnType<typeof env2Verdict>} */
-  const judge = (env2, ...windows) =>
-    env2Verdict({
-      legacy: windows.length === 0 ? [legacy, legacy] : windows,
-      env2,
-      ceilings: ENV2_CEILINGS,
-      screenBytes: SCREEN,
-      maxSpread: SPREAD,
-    });
+  /** @type {(env2: typeof legacy) => ReturnType<typeof env2Verdict>} */
+  const judge = (env2) => env2Verdict({ env2, ceilings: ENV2_CEILINGS, screenBytes: SCREEN });
 
-  it("passes env2 within the noise band of legacy's ratios, and its screens of memory", () => {
+  it("passes env2 at its screens of memory and load-frame ceilings, whatever its p95 ratios", () => {
     const env2 = {
       ...legacy,
-      stillRatio: 2.29,
-      followRatio: 1.72,
+      stillRatio: 9,
+      followRatio: 9,
       textureBytes: CEILING,
       loadFrameMs: 100,
       loadFrameP95Ms: 50,
     };
-    expect(judge(env2)).toEqual({ failures: [], noisy: [], stalls: [], lowest: [] });
-  });
-
-  it("judges env2 against the mean of an agreeing legacy pair", () => {
-    // Legacy at 1.9 and 2.1 (10 % apart): base 2, limit 2.3.
-    const before = { ...legacy, stillRatio: 1.9 };
-    const after = { ...legacy, stillRatio: 2.1 };
-    expect(judge({ ...legacy, stillRatio: 2.29 }, before, after)).toEqual({
-      failures: [],
-      noisy: [],
-      stalls: [],
-      lowest: [],
-    });
-    expect(judge({ ...legacy, stillRatio: 2.31 }, before, after)).toEqual({
-      failures: [expect.stringContaining("still p95")],
-      noisy: [],
-      stalls: [],
-      lowest: [],
-    });
-  });
-
-  it("fails a p95 ratio above the band, still or walked", () => {
-    expect(judge({ ...legacy, stillRatio: 2.31 }).failures).toEqual([
-      expect.stringContaining("still p95"),
-    ]);
-    expect(judge({ ...legacy, followRatio: 1.74 }).failures).toEqual([
-      expect.stringContaining("follow p95"),
-    ]);
-  });
-
-  it("calls a disagreeing legacy pair noisy, never a breach and never a pass", () => {
-    // The jungle run in #5017: one legacy follow ratio at 5.96.
-    const after = { ...legacy, followRatio: 5.96 };
-    const verdict = judge({ ...legacy, followRatio: 5 }, legacy, after);
-    expect(verdict.failures).toEqual([]);
-    expect(verdict.noisy).toEqual([expect.stringContaining("follow p95 ratios")]);
-    expect(exitCode({ breach: false, noisy: true, unsettled: false, reportOnly: false })).toBe(
-      EXIT_TOO_NOISY,
-    );
-  });
-
-  it("passes env2 within the band of a disagreeing legacy's lowest window, never above it", () => {
-    // Moss Vale on PR 5099: legacy still 2.46 and 1.83 around env2's 1.93, limit 1.83 x 1.15.
-    const high = { ...legacy, stillRatio: 2.46 };
-    const low = { ...legacy, stillRatio: 1.83 };
-    expect(judge({ ...legacy, stillRatio: 1.93 }, high, low)).toEqual({
-      failures: [],
-      noisy: [],
-      stalls: [],
-      lowest: [
-        expect.stringContaining(
-          "still p95 ratios disagree (2.46, 1.83); env2 1.93 passes by the lowest-window rule (2.10)",
-        ),
-      ],
-    });
-    // Its follow: legacy 2.16 and 9.37 around env2's 2.73, over 2.16 x 1.15.
-    const verdict = judge(
-      { ...legacy, followRatio: 2.73 },
-      { ...legacy, followRatio: 2.16 },
-      { ...legacy, followRatio: 9.37 },
-    );
-    expect(verdict.failures).toEqual([]);
-    expect(verdict.noisy).toEqual([expect.stringContaining("env2 2.73 is over the lowest")]);
-    expect(verdict.lowest).toEqual([]);
-  });
-
-  it("lets a texture breach win over a disagreeing legacy pair", () => {
-    const verdict = judge({ ...legacy, stillRatio: 2.5, textureBytes: CEILING + 1 }, legacy, {
-      ...legacy,
-      stillRatio: 3,
-    });
-    expect(verdict.failures).toEqual([expect.stringContaining("textures")]);
-    expect(verdict.noisy).toEqual([expect.stringContaining("still p95 ratios")]);
-  });
-
-  it("fails, not calls noisy, a legacy run that is missing", () => {
-    expect(judge(legacy, legacy)).toEqual({
-      failures: [expect.stringContaining("legacy was not measured after env2")],
-      noisy: [],
-      stalls: [],
-      lowest: [],
-    });
-  });
-
-  it("bases env2 on the closest pair when a re-measure added windows", () => {
-    // Shard 3's arena-long-hall follow windows in #5097: 3.01 and 3.00 agree, 6.15 is the stray.
-    const windows = [3.01, 6.15, 3.0].map((followRatio) => ({ ...legacy, followRatio }));
-    // Base 3.005, limit 3.005 × 1.15 = 3.456.
-    expect(judge({ ...legacy, followRatio: 3.45 }, ...windows)).toEqual({
-      failures: [],
-      noisy: [],
-      stalls: [],
-      lowest: [],
-    });
-    expect(judge({ ...legacy, followRatio: 3.46 }, ...windows)).toEqual({
-      failures: [expect.stringContaining("over legacy's 3.00 plus the noise band (3.46)")],
-      noisy: [],
-      stalls: [],
-      lowest: [],
-    });
-  });
-
-  it("calls windows noisy when no two of them agree", () => {
-    const windows = [2, 3, 4.5].map((stillRatio) => ({ ...legacy, stillRatio }));
-    const verdict = judge({ ...legacy, stillRatio: 2.5 }, ...windows);
-    expect(verdict.failures).toEqual([]);
-    expect(verdict.noisy).toEqual([
-      expect.stringContaining("2.00, 3.00, 4.50, closest spread 40 %"),
-    ]);
+    expect(judge(env2)).toEqual({ failures: [], stalls: [] });
   });
 
   it("takes the earlier of two equally close pairs", () => {
@@ -468,12 +352,6 @@ describe("env2Verdict (#4932, #5022, #5097)", () => {
     expect(verdict.failures).toEqual([]);
     expect(verdict.stalls).toHaveLength(1);
     expect(judge({ ...legacy, loadFrameMs: 112, loadFrameP95Ms: 51 }).failures).toHaveLength(1);
-  });
-
-  it("fails a ratio it could not measure", () => {
-    expect(judge({ ...legacy, followRatio: Number.NaN }).failures).toEqual([
-      expect.stringContaining("follow p95"),
-    ]);
   });
 });
 

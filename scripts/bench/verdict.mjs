@@ -370,75 +370,26 @@ export function closestPair(values) {
 }
 
 /**
- * Map Rendering 2.0 against the legacy renderer on the same map in the
- * same run (#4932, ADR-0069): its p95 ratios within the noise band of
- * legacy's, its textures within `screens` screens of `screenBytes`, and
- * its load frames within `loadFrameP95Ms` at the 95th percentile and
- * `loadFrameMs` at the worst. Legacy's textures are
- * not the measure: a tile layer that covers the screen once already holds
- * more than legacy's ground bake.
- *
- * Legacy is measured before and after env2, as the calibration windows
- * bracket a map in `verdict` (#5022), and again on each re-measure, which
- * adds its windows to the ones before (#5097). On each axis the base is the
- * mean of the two windows closest to each other, the earlier pair on a tie;
- * when even that pair differs by more than `maxSpread` of its mean, env2
- * still passes the axis within the band of legacy's lowest window, a
- * stricter base than any mean, and is otherwise `noisy`: a reason to rerun,
- * never a breach (#5097).
+ * Map Rendering 2.0 on its own ceilings (#4932, ADR-0069): its textures
+ * within `screens` screens of `screenBytes`, and its load frames within
+ * `loadFrameP95Ms` at the 95th percentile and `loadFrameMs` at the worst.
+ * Its p95 ratios are not judged against legacy's: that comparison was
+ * settled when every map went onto env2, and it failed PRs on runner
+ * noise (#5215). Legacy's textures are not the measure: a tile layer that
+ * covers the screen once already holds more than legacy's ground bake.
  *
  * @param {object} input
- * @param {readonly RendererRun[]} input.legacy every legacy window around env2, in measured order
  * @param {RendererRun} input.env2
  * @param {import("./ceilings.mjs").Env2Ceilings} input.ceilings
  * @param {number} input.screenBytes the bench's viewport, w × h × 4
- * @param {number} input.maxSpread the calibration bracket's
- * @returns {{ failures: string[], noisy: string[], stalls: string[], lowest: string[] }} why
- *   the run fails, why an axis was too noisy to judge, the load frame over `loadFrameMs`,
- *   which a re-measure confirms before it fails (#5084), and each axis that passed by
- *   legacy's lowest window, for the log; the first three are empty when it passes
+ * @returns {{ failures: string[], stalls: string[] }} why the run fails, and the load frame over
+ *   `loadFrameMs`, which a re-measure confirms before it fails (#5084); both are empty when it passes
  */
-export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) {
+export function env2Verdict({ env2, ceilings, screenBytes }) {
   /** @type {string[]} */
   const failures = [];
   /** @type {string[]} */
   const stalls = [];
-  /** @type {string[]} */
-  const noisy = [];
-  /** @type {string[]} */
-  const lowest = [];
-  if (legacy.length < 2) {
-    failures.push(
-      `${env2.mapId}: legacy was not measured ${legacy.length === 0 ? "before" : "after"} env2, so env2 has no base`,
-    );
-  } else {
-    for (const [what, ratios, ratio] of /** @type {const} */ ([
-      ["still", legacy.map((run) => run.stillRatio), env2.stillRatio],
-      ["follow", legacy.map((run) => run.followRatio), env2.followRatio],
-    ])) {
-      const { first, second, spread } = closestPair(ratios);
-      const base = (first + second) / 2;
-      if (!(spread <= maxSpread)) {
-        const lowestLimit = Math.min(...ratios) * (1 + ceilings.noiseBand);
-        if (ratio <= lowestLimit) {
-          lowest.push(
-            `${env2.mapId}: legacy's ${what} p95 ratios disagree (${ratios.map((r) => r.toFixed(2)).join(", ")}); env2 ${ratio.toFixed(2)} passes by the lowest-window rule (${lowestLimit.toFixed(2)})`,
-          );
-          continue;
-        }
-        noisy.push(
-          `${env2.mapId}: legacy's ${what} p95 ratios around env2 disagree (${ratios.map((r) => r.toFixed(2)).join(", ")}, closest spread ${(spread * 100).toFixed(0)} % > ${String(maxSpread * 100)} %; env2 ${ratio.toFixed(2)} is over the lowest plus the noise band): the runner is too noisy to judge`,
-        );
-        continue;
-      }
-      const limit = base * (1 + ceilings.noiseBand);
-      if (!(ratio <= limit)) {
-        failures.push(
-          `${env2.mapId}: env2 ${what} p95 ratio ${ratio.toFixed(2)} is over legacy's ${base.toFixed(2)} plus the noise band (${limit.toFixed(2)})`,
-        );
-      }
-    }
-  }
   const screens = env2.textureBytes / screenBytes;
   if (!(screens <= ceilings.screens)) {
     failures.push(
@@ -455,7 +406,7 @@ export function env2Verdict({ legacy, env2, ceilings, screenBytes, maxSpread }) 
       `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
     );
   }
-  return { failures, noisy, stalls, lowest };
+  return { failures, stalls };
 }
 
 /**
