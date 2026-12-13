@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CREATURE_LOOKS, PROFESSIONS, type ProfessionId } from "@vibewars/game-core";
+import { CREATURE_LOOKS, PROFESSIONS, type CreatureLook, type ProfessionId } from "@vibewars/game-core";
 import { BUILDS, EMBLEM_GRID, HEIGHTS, packEmblem, type FigureBody } from "@vibewars/game-protocol";
 
 import { AVERAGE_BODY } from "./figure-body.js";
@@ -31,6 +31,7 @@ import {
   capeShoulder,
   capeSlices,
   creatureBucket,
+  creatureFacing,
   creatureLayers,
   creaturePose,
   creatureSlices,
@@ -927,6 +928,39 @@ describe("creature figures (#4171)", () => {
     expect(ghost && creaturePose(ghost, "contact-b")).toBe("stride-b");
     expect(ghost && creaturePose(ghost, "pass-a")).toBe("stand");
     expect(ghost && creaturePose(ghost, "cast")).toBe("stand");
+  });
+
+  it("keeps the humanoid creatures' layers as they were when the player body path went (#5183)", () => {
+    // FNV-1a of every pose in every heading, measured before the legacy
+    // player outfits were deleted: these creatures still draw through slices.
+    const fingerprint = (look: CreatureLook): number => {
+      const stack = creatureStack(look);
+      const text = JSON.stringify(
+        stack?.poses.flatMap((pose) =>
+          Array.from({ length: stack.headings }, (_, bucket) =>
+            creatureLayers(creatureSlices(look, pose) ?? [], creatureFacing(stack, bucket), 21).map(
+              (layer) => [layer.colour, layer.points.map((p) => [p.x.toFixed(4), p.y.toFixed(4)])],
+            ),
+          ),
+        ),
+      );
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i += 1) {
+        hash = Math.imul(hash ^ text.charCodeAt(i), 16777619) >>> 0;
+      }
+      return hash;
+    };
+    expect({
+      "guild-lord": fingerprint("guild-lord"),
+      priest: fingerprint("priest"),
+      "ghostly-hero": fingerprint("ghostly-hero"),
+    }).toMatchInlineSnapshot(`
+      {
+        "ghostly-hero": 3397323185,
+        "guild-lord": 1376020168,
+        "priest": 1191405589,
+      }
+    `);
   });
 });
 
