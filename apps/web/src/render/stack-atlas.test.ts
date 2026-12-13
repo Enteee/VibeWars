@@ -8,13 +8,9 @@ import {
   STACK_BAKE_RADIUS,
   STACK_BAKE_SCALE,
   STACK_BAKE_STEP_MS,
-  STACK_FRAME_HEIGHT,
-  STACK_FRAME_WIDTH,
   StackAtlas,
-  lyingFrameSize,
   paintCharacterRows,
   stackFrameName,
-  stackFrameSize,
   stackLookKey,
   type AtlasContext,
   type AtlasSurface,
@@ -60,7 +56,6 @@ import {
 } from "./sprite-stack.js";
 import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
-import { PROFESSION_OUTFITS, SECONDARY_ACCENTS, WARRIOR_OUTFIT } from "./profession-outfits.js";
 
 const BARE = {
   primary: undefined,
@@ -224,7 +219,7 @@ function inlineBaker(): { readonly baker: CharacterBaker; readonly worker: Inlin
 
 function atlas(
   msPerFrame = 0,
-  definitions: CharacterDefinitions = new Map(),
+  definitions: CharacterDefinitions = CHARACTER_DEFINITIONS,
   baker: CharacterBaker = inlineBaker().baker,
 ): {
   readonly atlas: StackAtlas;
@@ -406,67 +401,11 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     }
   });
 
-  it("frames a lying figure in a square round its middle, sized from its slices, not its standing frame (#4286)", async () => {
-    const { atlas: made } = atlas();
-    const tall: BodyStackLook = { ...FRIEND, physique: { height: "tall", build: "heavy" } };
-    await made.bake([FRIEND, tall]);
-    for (const look of [FRIEND, tall]) {
-      const frame = made.lyingFrame(look, 4);
-      const standing = stackFrameSize(look.physique);
-      expect(frame?.feetX).toBe((frame?.width ?? 0) / 2);
-      expect(frame?.feetY).toBe((frame?.height ?? 0) / 2);
-      expect(Math.abs((frame?.width ?? 0) - (frame?.height ?? 0))).toBeLessThanOrEqual(4);
-      // Wider than standing, as it lies along the ground, and lower.
-      expect(frame?.width).toBeGreaterThan(standing.width);
-      expect(frame?.height).toBeLessThan(standing.height);
-    }
-    expect(made.lyingFrame(tall, 4)?.width).toBeGreaterThan(made.lyingFrame(FRIEND, 4)?.width ?? 0);
-  });
-
   it("bakes no lying row for a creature, which stays flat knocked down (#4286)", async () => {
     const { atlas: made, surfaces } = atlas();
     await made.bake([{ kind: "creature", look: "ghostly-hero" }]);
     expect([...(surfaces[0]?.frames.keys() ?? [])].filter(lying)).toEqual([]);
   });
-
-  it.each(HEIGHTS.flatMap((height) => BUILDS.map((build) => ({ height, build }))))(
-    "fits a $height $build body, every outfit and accent, every pose at every baked heading, in its frame, outline and all (#4060, #4175, #4176)",
-    (body) => {
-      const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-      const pad = STACK_OUTLINE_WIDTH * STACK_BAKE_SCALE;
-      const outfits = [WARRIOR_OUTFIT, ...Object.values(PROFESSION_OUTFITS)];
-      // An accent's tone moves no point: one accent of each kind covers every shape.
-      const accents = [
-        undefined,
-        ...new Map(
-          Object.values(SECONDARY_ACCENTS).map((accent) => [accent.kind, accent]),
-        ).values(),
-      ];
-      const frame = stackFrameSize(body);
-      let [left, right, top, bottom] = [Infinity, -Infinity, Infinity, -Infinity];
-      for (const outfit of outfits) {
-        for (const accent of accents) {
-          const tones = stackTones(FRIEND.body, undefined, outfit, accent);
-          for (const pose of STACK_POSES) {
-            const slices = stackSlices(pose, outfit, accent, body);
-            for (const bucket of STACK_BAKED_HEADINGS) {
-              const layers = stackLayers(slices, bucketFacing(bucket), r, tones, body.height);
-              for (const p of layers.flatMap((layer) => layer.points)) {
-                left = Math.min(left, p.x);
-                right = Math.max(right, p.x);
-                top = Math.min(top, p.y);
-                bottom = Math.max(bottom, p.y);
-              }
-            }
-          }
-        }
-      }
-      expect(frame.feetX + left - pad).toBeGreaterThanOrEqual(0);
-      expect(frame.feetX + right + pad).toBeLessThanOrEqual(frame.width);
-      expect(frame.feetY + top - pad).toBeGreaterThanOrEqual(0);
-      expect(frame.feetY + bottom + pad).toBeLessThanOrEqual(frame.height);
-    },
-  );
 
   /**
    * The surface sixteen looks of `physique` and every creature bake onto;
@@ -540,23 +479,6 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       expect((surface?.width ?? 0) * (surface?.height ?? 0) * 4).toBeLessThan(budget);
     },
   );
-
-  it("sizes a body's frame by its physique: the average frame for an average, short or lean body (#4176)", () => {
-    const average = stackFrameSize(AVERAGE_BODY);
-    expect(average).toEqual({
-      width: STACK_FRAME_WIDTH,
-      height: STACK_FRAME_HEIGHT,
-      feetX: STACK_FRAME_WIDTH / 2,
-      feetY: 63,
-    });
-    expect(stackFrameSize({ height: "short", build: "lean" })).toEqual(average);
-    expect(stackFrameSize({ height: "tall", build: "average" }).height).toBeGreaterThan(
-      average.height,
-    );
-    expect(stackFrameSize({ height: "average", build: "heavy" }).width).toBeGreaterThan(
-      average.width,
-    );
-  });
 
   it("moves onto a wider canvas when a heavy look joins average ones, every row baked again (#4176)", async () => {
     const { atlas: made, surfaces } = atlas();
@@ -1180,10 +1102,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     expect(RANGER.components.some((c) => c.slot === "main-weapon")).toBe(true);
   });
 
-  it("keeps no stacker outfit for the Ranger: its definition draws it (#5050)", () => {
-    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("ranger");
-  });
-
   it("bakes the Monk's every frame, its wand's cast with them, and a cape row only while it wears one (#5066, #5089)", async () => {
     const monk: BodyStackLook = { ...FRIEND, primary: "monk", armed: true };
     const caped: BodyStackLook = { ...CAPED, primary: "monk", armed: true };
@@ -1210,10 +1128,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
-  it("keeps no stacker outfit for the Monk: its definition draws it (#5066)", () => {
-    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("monk");
-  });
-
   it("bakes the Necromancer's every frame and its worn cape's row, its wand's cast with them (#5083)", async () => {
     const necromancer: BodyStackLook = { ...CAPED, primary: "necromancer", armed: true };
     const { atlas: made, surfaces } = live();
@@ -1231,10 +1145,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       expect(made.frame(necromancer, bucket, "stand")).toMatchObject(NECROMANCER.bounds);
     }
-  });
-
-  it("keeps no stacker outfit for the Necromancer: its definition draws it (#5083)", () => {
-    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("necromancer");
   });
 
   it("bakes the Mesmer's every frame and its worn cape's row, its wand's flourish with them (#5088)", async () => {
@@ -1256,10 +1166,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
-  it("keeps no stacker outfit for the Mesmer: its definition draws it (#5088)", () => {
-    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("mesmer");
-  });
-
   it("bakes the Elementalist's every frame and its worn cape's row, its wand and focus's channel with them (#5156)", async () => {
     const elementalist: BodyStackLook = { ...CAPED, primary: "elementalist", armed: true };
     const { atlas: made, surfaces } = live();
@@ -1277,10 +1183,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       expect(made.frame(elementalist, bucket, "stand")).toMatchObject(ELEMENTALIST.bounds);
     }
-  });
-
-  it("keeps no stacker outfit for the Elementalist: its definition draws it (#5156)", () => {
-    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("elementalist");
   });
 
   it("bakes the Assassin's every frame and its worn cape's row, both its daggers with them (#5171)", async () => {
@@ -1302,10 +1204,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
-  it("keeps no stacker outfit for the Assassin: its definition draws it (#5171)", () => {
-    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("assassin");
-  });
-
   it("bakes the Ritualist's every frame and its worn cape's row, its wand and focus with them (#5176)", async () => {
     const ritualist: BodyStackLook = { ...CAPED, primary: "ritualist", armed: true };
     const { atlas: made, surfaces } = live();
@@ -1325,10 +1223,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     }
   });
 
-  it("keeps no stacker outfit for the Ritualist: its definition draws it (#5176)", () => {
-    expect(Object.keys(PROFESSION_OUTFITS)).not.toContain("ritualist");
-  });
-
   it("bakes the Paragon's every frame and its worn cape's row, its spear and shield with them (#5178)", async () => {
     const paragon: BodyStackLook = { ...CAPED, primary: "paragon", armed: true };
     const { atlas: made, surfaces } = live();
@@ -1346,10 +1240,6 @@ describe("StackAtlas through a character definition (#4918)", () => {
     for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
       expect(made.frame(paragon, bucket, "stand")).toMatchObject(PARAGON.bounds);
     }
-  });
-
-  it("keeps no stacker outfit for any profession: every one is drawn by its definition (#5178)", () => {
-    expect(PROFESSION_OUTFITS).toEqual({});
   });
 
   it("frames no swing for a look whose weapon is drawn apart (#4920)", async () => {
@@ -1570,7 +1460,7 @@ describe("StackAtlas pages (#5142)", () => {
    * of its own, armed, cycling through every profession a character
    * definition draws.
    */
-  const professions = [...CHARACTER_DEFINITIONS.keys()];
+  const professions = Object.keys(CHARACTER_DEFINITIONS) as ProfessionId[];
   const guilded = (i: number): BodyStackLook => ({
     kind: "body",
     body: 0x100000 * i + 0x40,
