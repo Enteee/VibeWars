@@ -69,7 +69,7 @@ slot, with the swatch sheet that shows them under the game's light.
 
 [`poses/`](poses/) shows the PoC Dervish's component poses (#4999),
 drawn straight from its definition at the bake's 21 px a radius:
-`sheet.png` has the 16 headings (rows) × the stacker's 8 poses, mirrored
+`sheet.png` has the 16 headings (rows) × the atlas's 8 poses, mirrored
 as the game mirrors them; `poses.png` has front, side and back in the
 walk, the cast and the attack pair, `attack-a` the wind-up and `attack-b`
 the strike (#4920), from `scripts/assets/4920-attack-poses.mjs`, which also

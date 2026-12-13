@@ -48,12 +48,7 @@ import {
   type StackLayer,
   type StackPose,
 } from "./sprite-stack.js";
-import {
-  capeEmblem,
-  emblemKey,
-  wearsEmblem,
-  type StackEmblemFrame,
-} from "./stack-emblem.js";
+import { capeEmblem, emblemKey, wearsEmblem, type StackEmblemFrame } from "./stack-emblem.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -655,7 +650,9 @@ function stackRows(key: string, look: StackLook, definitions: CharacterDefinitio
   }
   const definition = lookDefinition(look, definitions);
   const rows = [characterBodyRow(key, look, definition), characterLyingRow(key, look, definition)];
-  return hasCapeRow(look, definition) ? [...rows, ...characterCapeRows(key, look, definition)] : rows;
+  return hasCapeRow(look, definition)
+    ? [...rows, ...characterCapeRows(key, look, definition)]
+    : rows;
 }
 
 /**

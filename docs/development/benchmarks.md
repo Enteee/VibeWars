@@ -726,9 +726,10 @@ workers, so neither roster pays a cold start the other does not.
   bake time, the one `bake` and `lookBake` judge, is therefore
   main-thread time. The roster bake is printed twice: main-thread time,
   and wall clock until every look is on the atlas.
-- That copy runs in no task of a bake in steps, so the reference times
-  no step and the step is judged only while the roster has a look the
-  stacker's slices draw. `STACK_BAKE_STEP_MS` is printed, not judged.
+- That copy runs in no task of a bake in steps, so neither roster times
+  a step: since #5183 no body is drawn by the stacker's slices, and the
+  step is judged only when the reference times one.
+  `STACK_BAKE_STEP_MS` is printed, not judged.
 - A change to the Warrior's definition moves the reference: its PR names
   that in its bench numbers.
 

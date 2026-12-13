@@ -1,13 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { REST_FRAME } from "./attack-clock.js";
-import {
-  HELD_ITEMS,
-  heldSprites,
-  heldTip,
-  keyBlend,
-  type HeldBody,
-} from "./held-pose.js";
+import { HELD_ITEMS, heldSprites, heldTip, keyBlend, type HeldBody } from "./held-pose.js";
 import { REST_CLIP } from "./weapon-pose.js";
 
 const BODY: HeldBody = {

@@ -173,7 +173,6 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     }
   });
 
-
   it("eases to a new heading the short way, one bucket a frame at most, in 0.12 s (#4060)", () => {
     expect(shortTurn(1, 15)).toBe(-2);
     expect(shortTurn(15, 1)).toBe(2);
@@ -764,7 +763,6 @@ describe("pet and NPC figures (#4173)", () => {
 });
 
 describe("a figure lying on its back (#4286)", () => {
-
   it("lays its shadow 1.5 by 0.65 radii along its body, centred 1.2 radii behind its feet", () => {
     const shadow = lyingShadow(100, 50, 10, 0);
     const xs = shadow.map((p) => p.x);

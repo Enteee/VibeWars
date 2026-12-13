@@ -3653,26 +3653,24 @@ export class ArenaScene extends Phaser.Scene {
     // what it holds apart from it is drawn at its grips.
     const definition = bodyDefinition(this.characterDefinitions, actor.profession);
     const sprites = heldSprites(HELD_ITEMS, body, held);
-    heldAtGrips(sprites, definition, heading, pose).forEach(
-      (sprite, i) => {
-        const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
-        if (frame !== undefined) {
-          this.heldDraws.push({
-            id: `${actor.id}#${String(i)}`,
-            actor,
-            frame,
-            x: x + sprite.dx * actor.radius,
-            y: y + sprite.dy * actor.radius + dip,
-            depthY: y,
-            band,
-            front: sprite.front,
-            alpha: sprite.alpha,
-            boost: HELD_DISPLAY_BOOST,
-            depth: 1,
-          });
-        }
-      },
-    );
+    heldAtGrips(sprites, definition, heading, pose).forEach((sprite, i) => {
+      const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
+      if (frame !== undefined) {
+        this.heldDraws.push({
+          id: `${actor.id}#${String(i)}`,
+          actor,
+          frame,
+          x: x + sprite.dx * actor.radius,
+          y: y + sprite.dy * actor.radius + dip,
+          depthY: y,
+          band,
+          front: sprite.front,
+          alpha: sprite.alpha,
+          boost: HELD_DISPLAY_BOOST,
+          depth: 1,
+        });
+      }
+    });
     return body;
   }
 

@@ -392,10 +392,7 @@ describe("the Dervish's hem (#5034)", () => {
     const { body } = characterLayers(DERVISH, bucket, "stand", "hang");
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
     const hem = Math.max(-robe.minX, robe.maxX) * PX;
-    const legacy = Math.max(
-      legacyHalfWidth(WARRIOR_OUTFIT, bucket),
-      legacyHalfWidth(ROBE, bucket),
-    );
+    const legacy = Math.max(legacyHalfWidth(WARRIOR_OUTFIT, bucket), legacyHalfWidth(ROBE, bucket));
     expect(hem).toBeLessThanOrEqual(legacy);
   });
 });
@@ -605,7 +602,9 @@ describe("characterCapeFrame (#5088)", () => {
   /** A frame nothing a cape draws reaches the edge of. */
   const OPEN = { width: 400, height: 400, feetX: 200, feetY: 200 };
   const BUCKETS = [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS];
-  const caped = [...Object.values(CHARACTER_DEFINITIONS)].filter((d) => hangsCharacterCape(d, true));
+  const caped = [...Object.values(CHARACTER_DEFINITIONS)].filter((d) =>
+    hangsCharacterCape(d, true),
+  );
 
   /** A box, px: what a path covers, or what a clip lets through. */
   interface Box {

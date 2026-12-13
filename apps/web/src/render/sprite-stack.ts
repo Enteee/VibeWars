@@ -491,7 +491,9 @@ export function stackLifts(slices: readonly { readonly lift: number }[]): number
  * The lifts plate stands in, which every pose shares: the badge and the
  * frame are sized to it.
  */
-export const STACK_SLICES = stackLifts(stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY));
+export const STACK_SLICES = stackLifts(
+  stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
+);
 
 /** How far a figure's top rises over its feet, in body radii. */
 export const STACK_HEIGHT = STACK_SLICES * STACK_STEP;

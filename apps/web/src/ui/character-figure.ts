@@ -10,12 +10,7 @@ import {
 import { BODY_GLYPH_SIZE, teamColour } from "../render/arena-snapshot.js";
 import { REST_FRAME } from "../render/attack-clock.js";
 import { paintHeldPart } from "../render/held-atlas.js";
-import {
-  HELD_ITEMS,
-  heldPhysique,
-  heldSprites,
-  type HeldBody,
-} from "../render/held-pose.js";
+import { HELD_ITEMS, heldPhysique, heldSprites, type HeldBody } from "../render/held-pose.js";
 import { capeDrawState, capeOver, newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
 import { capeEmblem } from "../render/stack-emblem.js";
@@ -33,11 +28,7 @@ import {
   stackTones,
   type StackPose,
 } from "../render/sprite-stack.js";
-import {
-  STACK_BAKE_RADIUS,
-  STACK_BAKE_SCALE,
-  type BodyStackLook,
-} from "../render/stack-atlas.js";
+import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, type BodyStackLook } from "../render/stack-atlas.js";
 import { accentOf } from "../render/character/accents.js";
 import { WARRIOR_OUTFIT } from "../render/creature-outfits.js";
 import {
