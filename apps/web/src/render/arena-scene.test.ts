@@ -1098,24 +1098,34 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     await scene.loadGround({ mapId, zones: [] }).catch(() => undefined);
   };
 
-  it("draws a map in ENV2_MAPS with env2, and loads env2's chunk for no other", async () => {
+  it("draws a map in ENV2_MAPS with env2, and builds env2 for no other", async () => {
     const scene = loading();
-    await load(scene, "hall-of-heroes-king");
+    env2Chunk.maps.length = 0;
+    // Every map is in ENV2_MAPS since #5202: only a forced one is legacy.
+    try {
+      forceRenderer("legacy");
+      await load(scene, "hall-of-heroes-king");
+    } finally {
+      forceRenderer(undefined);
+    }
     expect(scene.env2).toBeUndefined();
-    expect(env2Chunk.imports).toBe(0);
+    expect(env2Chunk.maps).toEqual([]);
     await load(scene, "jungle-ruins");
-    // Its chunk loads while the floor bakes, which here fails at once.
+    // Its env2 builds while the floor bakes, which here fails at once.
     await vi.waitFor(() => {
       expect(scene.env2?.mapId).toBe("jungle-ruins");
     });
+    expect(env2Chunk.maps).toEqual(["jungle-ruins"]);
+    // Its chunk is the session's one import, whichever map took it first.
     expect(env2Chunk.imports).toBe(1);
     // Not the previous map's env2, even before the next map's floor is in.
     void load(scene, "hall-of-heroes-king");
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery, Threefold Keep, Ashen Courtyard and Brazen Causeway with env2, every other map with legacy (#5153, #5144, #5158, #5164, #5165, #5174, #5175, #5152, #5200)", () => {
+  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery, Threefold Keep, Ashen Courtyard, Brazen Causeway and the Hall of Heroes in all three modes with env2: every map (#5153, #5144, #5158, #5164, #5165, #5174, #5175, #5152, #5200, #5202)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
+    expect(env2).toHaveLength(ARENA_MAPS.length);
     expect(env2.sort()).toEqual([
       "arena-canyon",
       "arena-crossroads",
@@ -1132,6 +1142,9 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "ember-pits",
       "frozen-crossing",
       "guild-hall-isle",
+      "hall-of-heroes-capture",
+      "hall-of-heroes-king",
+      "hall-of-heroes-relic",
       "hollow-deep",
       "jungle-ruins",
       "moss-vale",

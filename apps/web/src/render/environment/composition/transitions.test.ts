@@ -6,6 +6,7 @@ import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/ma
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
 import frozenCrossing from "@vibewars/game-maps/maps/frozen-crossing/map.json" with { type: "json" };
 import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
+import hallOfHeroesKing from "@vibewars/game-maps/maps/hall-of-heroes-king/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import wardensGallery from "@vibewars/game-maps/maps/wardens-gallery/map.json" with { type: "json" };
@@ -459,6 +460,23 @@ describe("Brazen Causeway's tracks, camps and pools (#5200)", () => {
 
   it("frays its tracks, breaks its camps and edges its pools on the heavenly marble, on the ford's floor", () => {
     for (const hard of ["heavenly-earth", "heavenly-deck", "shore"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("heavenly-marble");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
+  });
+});
+
+describe("The Hall of Heroes' courts and pools (#5202)", () => {
+  // The three modes share one floor byte for byte: king stands for all three.
+  const scene = interpretMap(validateMapData(structuredClone(hallOfHeroesKing)));
+  const bands = transitions(scene);
+
+  it("edges its pools and its flagstone courts on the heavenly marble, on the summit floor", () => {
+    for (const hard of ["shore", "heavenly-deck"] as const) {
       const edges = bands.filter(({ rule }) => rule.hard === hard);
       expect(edges.length, hard).toBeGreaterThan(0);
       for (const band of edges) {
