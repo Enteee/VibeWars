@@ -12,7 +12,7 @@ import type { Point } from "./weapon-mark-geometry.js";
  */
 
 /** A slice of a creature's own colour, opaque and never lifted by a breath. */
-function slice(parts: Point[][], tone: number, light: number, lift: number): StackSlice<number> {
+function slice(parts: Point[][], tone: number, light: number, lift: number): StackSlice {
   return { parts, tone, light, lift, rise: 0, alpha: 1 };
 }
 
@@ -46,9 +46,9 @@ const LEGS = [
  * in a stride, a five-slice body, a tail curling behind on one lift, a
  * head forward, its ears and its snout.
  */
-function quadrupedSlices(build: Quadruped, pose: CreaturePose): readonly StackSlice<number>[] {
+function quadrupedSlices(build: Quadruped, pose: CreaturePose): readonly StackSlice[] {
   const stride = strideOf(pose);
-  const slices: StackSlice<number>[] = [];
+  const slices: StackSlice[] = [];
   let lift = -1;
   const push = (parts: Point[][], tone: number, light: number, same = false): void => {
     if (!same) {
@@ -104,7 +104,7 @@ function quadrupedSlices(build: Quadruped, pose: CreaturePose): readonly StackSl
 export function beastSlices(
   look: CreatureLook,
   pose: CreaturePose,
-): readonly StackSlice<number>[] | undefined {
+): readonly StackSlice[] | undefined {
   switch (look) {
     case "beast":
       return quadrupedSlices(BEAST, pose);

@@ -1186,6 +1186,7 @@ export const DERVISH: CharacterDefinition = defineCharacter({
   // blade; 20 below holds the hem's near half and the contact shadow, seen
   // from the map's camera (#4971).
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,

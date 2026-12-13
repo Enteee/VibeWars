@@ -46,7 +46,7 @@ function slice(
   light: number,
   lift: number,
   alpha: number,
-): StackSlice<number> {
+): StackSlice {
   return { parts, tone, light, lift, rise: 0, alpha };
 }
 
@@ -58,8 +58,8 @@ function slice(
  * hollow eyes and a hollow mouth. Each slice is more opaque than the one
  * below it, from a wisp at the hem to the solid head.
  */
-export function ghostSpiritSlices(): readonly StackSlice<number>[] {
-  const slices: StackSlice<number>[] = [];
+export function ghostSpiritSlices(): readonly StackSlice[] {
+  const slices: StackSlice[] = [];
   for (let i = 0; i < MIST_SLICES; i += 1) {
     const t = i / (MIST_SLICES - 1);
     const alpha = 0.04 + 0.1 * t;
@@ -244,8 +244,8 @@ const HALO_R = 9;
  * head, its muzzle, ears and dark eyes; two antlers fork up and back
  * from the brow, in the pale light; and a gold halo rings the head.
  */
-export function stagSpiritSlices(): readonly StackSlice<number>[] {
-  const slices: StackSlice<number>[] = [];
+export function stagSpiritSlices(): readonly StackSlice[] {
+  const slices: StackSlice[] = [];
   const legs = [8.5, -9].flatMap((x) =>
     [-0.14, 0.14].map((y) => ellipse(stagX(x), y, 0.07, 0.06, 6)),
   );

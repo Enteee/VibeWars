@@ -257,6 +257,7 @@ export const MONK: CharacterDefinition = defineCharacter({
   // The Dervish's frame (68×88, feet at 34/68): the raised wand and the
   // robe's hem stay inside it.
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ROBE_ATTACHMENTS,

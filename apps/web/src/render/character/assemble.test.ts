@@ -58,6 +58,7 @@ function figure(
   return defineCharacter({
     id: "test",
     bounds: { width: 62, height: 88, feetX: 31, feetY: 68 },
+    alpha: 1,
     components,
     materials: [{ id: "cloth", material: "cloth", tone: "cloth" }],
     attachments: [

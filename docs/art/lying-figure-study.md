@@ -1,6 +1,6 @@
 # Lying figure study (#4315, for #4286, epic #3974)
 
-Design only. `scripts/assets/lying-figure-study.mjs` writes
+Design only. `scripts/assets/lying-figure-study.mjs` (deleted with the stacked figure in #5194) wrote
 [`lying-figure-study.png`](lying-figure-study.png) (≈200 KB, deterministic) and
 numbers for this page (`--numbers`). Everything is computed from the real
 `stackSlices` / `stackLayers` / `stackTones` of `sprite-stack.ts`, so outfits,

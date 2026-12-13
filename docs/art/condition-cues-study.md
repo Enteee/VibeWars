@@ -3,8 +3,8 @@
 Redone after the operator's note: characters are 2.5D stacked figures, so a
 cue is more slices of the figure, not a flat overlay.
 
-Study: `4661-condition-cues-stack.png`, regenerate with
-`node scripts/assets/condition-cues-stack-study.mjs docs/art` (needs inkscape).
+Study: `4661-condition-cues-stack.png`, drawn by
+`scripts/assets/condition-cues-stack-study.mjs`, deleted with the stacked figure in #5194.
 The figures are the game's own warrior and monk, in a pale and a dark team colour, drawn by `stackSlices`,
 `stackTones` and `stackLayers`. Each cue is extra `StackSlice`s (points in body
 radii, a `lift` in `STACK_STEP`s: torso 6 to 17, head 18 to 27). One row per

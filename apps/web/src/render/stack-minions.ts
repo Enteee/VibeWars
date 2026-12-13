@@ -25,7 +25,7 @@ const BLOOD = 0x7a1f2b;
  * breadth spreads every part out from its middle.
  */
 class Slices {
-  readonly list: StackSlice<number>[] = [];
+  readonly list: StackSlice[] = [];
   readonly #tall: number;
   readonly #wide: number;
   #lift = -1;
@@ -251,7 +251,7 @@ function golem(s: Slices, pose: CreaturePose): void {
 export function minionSlices(
   look: CreatureLook,
   pose: CreaturePose,
-): readonly StackSlice<number>[] | undefined {
+): readonly StackSlice[] | undefined {
   switch (look) {
     case "bone-minion": {
       const s = new Slices(MINION_TALL);
