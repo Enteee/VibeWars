@@ -112,7 +112,8 @@ export function showSplash(parent: HTMLElement, options: SplashOptions): Splash 
       meetAtMs === undefined &&
       nowMs - armedAtMs >= SPLASH_MUSIC_WAIT_MS
     ) {
-      meetAtMs = nowMs + SPLASH_FLY_MS;
+      // From the deadline, not this frame: one late frame jumps straight on.
+      meetAtMs = armedAtMs + SPLASH_MUSIC_WAIT_MS + SPLASH_FLY_MS;
     }
     const next = splashPhase(armedAtMs, meetAtMs, nowMs, prefersReducedMotion());
     if (next !== phase) {
