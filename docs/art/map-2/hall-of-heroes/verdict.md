@@ -41,7 +41,7 @@ shared water, the Warden's Gallery's known gap. No row is worse.
 
 All by `scripts/assets/map-shot.mjs <id> <dir> --compare`, legacy left
 and env2 right, `VIBEWARS_BENCH_REFERENCE=1`, no splash. Every file is
-webp at quality 80; the 24 files are 1.2 MB together.
+webp at quality 80; the 33 files are 1.8 MB together.
 
 The fight, `--combat --zoom all` on each id, `--reduced-motion` for the
 still:
@@ -59,7 +59,8 @@ The spots, `--at x,y`:
 | --------------------------------------------------------------- | --------- | -------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | the dais on the plinth: six 2>3 stairs, the altar's light shaft | `king`    | 2500,2200      | `near`  | [hall-of-heroes-king-dais-near-compare-near.webp](hall-of-heroes-king-dais-near-compare-near.webp)                                           |
 | the north court and the north colonnade                         | `king`    | 2500,800       | `near`  | [hall-of-heroes-king-north-court-near-compare-near.webp](hall-of-heroes-king-north-court-near-compare-near.webp)                             |
-| the south-east mire and spring on one screen                    | `king`    | 4350,2000      | `near`  | [hall-of-heroes-king-south-east-mire-spring-near-compare-near.webp](hall-of-heroes-king-south-east-mire-spring-near-compare-near.webp)       |
+| the south-east mire                                             | `king`    | 4330,1530      | `close` | [hall-of-heroes-king-south-east-mire-compare-close.webp](hall-of-heroes-king-south-east-mire-compare-close.webp)                             |
+| the south-east spring                                           | `king`    | 4340,2460      | `close` | [hall-of-heroes-king-south-east-spring-compare-close.webp](hall-of-heroes-king-south-east-spring-compare-close.webp)                         |
 | the hall at `wide`                                              | `king`    | 2500,2200      | `wide`  | [hall-of-heroes-king-hall-wide-compare-wide.webp](hall-of-heroes-king-hall-wide-compare-wide.webp)                                           |
 | the dais' north half, its north stair 2>3, two L3 wall pillars  | `king`    | 2500,2000      | `close` | [hall-of-heroes-king-dais-north-stair-altar-compare-close.webp](hall-of-heroes-king-dais-north-stair-altar-compare-close.webp)               |
 | the dais' east stairs 2>3 and the plinth's east dropOff         | `king`    | 3000,2250      | `close` | [hall-of-heroes-king-dais-east-stairs-dropoff-compare-close.webp](hall-of-heroes-king-dais-east-stairs-dropoff-compare-close.webp)           |
@@ -150,13 +151,13 @@ read the three.
 The three `mire`s and the three `spring`s are legacy-painted on both
 halves; the three pools are env2's water.
 
-| Mode      | Zone or water                       | Legacy                     | env2                                                                                                                                                   |
-| --------- | ----------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `king`    | `mire` (`north-mire`)               | olive blotch on dark grass | the same blotch on cream marble: the darkest ground on the map, louder than on legacy (`south-gallery-west-stair-mire`, `south-east-mire-spring-near`) |
-| `king`    | `spring` (`north-spring`)           | cyan pool on grass         | the same cyan pool on the cream, the most saturated thing in frame; the floor is neither                                                               |
-| `king`    | pools (`north-pool`)                | pale cyan sheet            | env2's teal in a dark hollow: water on marble at every zoom, darker than legacy's, the shared water look                                               |
-| `capture` | the same six zones, the three pools | as `king`                  | as `king`: the capture rings and shrines are legacy on both halves (`capture-combat-compare-wide`, on the south court)                                 |
-| `relic`   | the same six zones, the three pools | as `king`                  | as `king`: the relic spawns by the pools and the altar are legacy on both halves (`north-relic-spawn-pool`, `relic-combat-compare-wide`)               |
+| Mode      | Zone or water                       | Legacy                     | env2                                                                                                                                       |
+| --------- | ----------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `king`    | `mire` (`north-mire`)               | olive blotch on dark grass | the same blotch on cream marble: the darkest ground on the map, louder than on legacy (`south-gallery-west-stair-mire`, `south-east-mire`) |
+| `king`    | `spring` (`north-spring`)           | cyan pool on grass         | the same cyan pool on the cream, the most saturated thing in frame; the floor is neither (`south-east-spring`)                             |
+| `king`    | pools (`north-pool`)                | pale cyan sheet            | env2's teal in a dark hollow: water on marble at every zoom, darker than legacy's, the shared water look                                   |
+| `capture` | the same six zones, the three pools | as `king`                  | as `king`: the capture rings and shrines are legacy on both halves (`capture-combat-compare-wide`, on the south court)                     |
+| `relic`   | the same six zones, the three pools | as `king`                  | as `king`: the relic spawns by the pools and the altar are legacy on both halves (`north-relic-spawn-pool`, `relic-combat-compare-wide`)   |
 
 ## The crypts, the gates and the decor on marble
 
