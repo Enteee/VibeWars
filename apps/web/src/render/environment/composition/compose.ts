@@ -12,6 +12,7 @@ import type { RenderItem } from "../../render-order.js";
 import { clip, fill, put, type Placed } from "../../vector/display-list.js";
 import {
   boxOfPoints,
+  cutToConvex,
   distanceToOutline,
   grownBox,
   insidePolygon,
@@ -380,7 +381,15 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
         // A cell on the ground's edge runs past it, out over the void: its patches stop at the edge (#5204).
         const laid: Placed[] = [];
         groundPatches(laid, over, groundMaterial, random);
-        put(patches, clip(polygonPath(groundFloor.outline), laid));
+        const reach = grownBox(over, CELL_REACH);
+        const near = cutToConvex(groundFloor.outline, [
+          { x: reach.left, y: reach.top },
+          { x: reach.right, y: reach.top },
+          { x: reach.right, y: reach.bottom },
+          { x: reach.left, y: reach.bottom },
+        ]);
+        // Cut to the cell's reach too, so its clip asks for this cell's tiles, not the whole map's.
+        put(patches, clip(polygonPath(near), laid));
       }
     }
     yield;
