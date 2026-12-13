@@ -1,3 +1,6 @@
+import benchFlat from "@vibewars/game-maps/bench/flat-map.json" with { type: "json" };
+import benchReference from "@vibewars/game-maps/bench/reference-map.json" with { type: "json" };
+
 /**
  * The maps Map Rendering 2.0 draws in play (#4933): the rollout list, read
  * by the renderer alone. The simulation, the server and the map files
@@ -41,7 +44,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   // The render bench's two maps are in its build only (#5205): a player build folds this to
   // nothing and holds no bench id, as the CI step "No bench reference in the player build" checks.
   ...(typeof __VIBEWARS_BENCH_REFERENCE__ !== "undefined" && __VIBEWARS_BENCH_REFERENCE__
-    ? ["bench-reference", "bench-flat"]
+    ? [benchReference.id, benchFlat.id]
     : []),
 ]);
 
