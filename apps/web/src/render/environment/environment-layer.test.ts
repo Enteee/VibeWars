@@ -653,6 +653,27 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
+  it("rebakes tiles in view baked finer at its level until the view fits half its budget (#5181)", () => {
+    const fake = fakeScene();
+    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
+    // Over 2 by 2 tiles, small enough that they fit half its budget at 1, not at 1.25.
+    const view: Box = { left: 140, top: 140, right: 380, bottom: 380 };
+    const screen = 240 * 240 * 4;
+    /** The scales the tiles in view are baked at. */
+    const shown = (): number[] =>
+      [...fake.images]
+        .filter((one) => /^env2-\d+$/.test(one.key) && one.visible)
+        .map((one) => 1 / one.scale);
+    // Out from 1.25 to 1, both at the detail level: the tiles kept at 1.25 are over half the budget.
+    settle(layer, view, true, 1.25);
+    expect(keptBytes(fake).shown).toBeGreaterThan((TEXTURE_BUDGET * screen) / 2);
+    settle(layer, view, true, 1);
+    expect(shown()).toContain(1);
+    expect(shown()).toContain(1.25);
+    expect(keptBytes(fake).shown).toBeLessThanOrEqual((TEXTURE_BUDGET * screen) / 2);
+    layer.destroy();
+  });
+
   it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
     const { scene } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
