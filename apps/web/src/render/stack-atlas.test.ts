@@ -480,7 +480,7 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       // second page on: 58.4 MB, and tall and heavy 59.5 MB. The guild
       // lord drawn by its definition (#5192), a larger row: 44.01 MB, tall
       // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62. The
-      // priest drawn by its definition (#5193), a smaller row, packs the
+      // priest drawn by its definition (#5193), a larger row, packs the
       // same pages.
       expect(bytes).toBeLessThan(budget);
     },

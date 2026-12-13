@@ -73,8 +73,11 @@ export const PRIEST_TONES: CharacterPalette = {
   light: "#fff4e0",
 };
 
-/** The orb's centre, stand pose: over the hood. */
-const ORB = 2.5;
+/** The orb's centre, stand pose: at the hood's height, beside the head, clear of the badge over it. */
+const ORB = 2.2;
+
+/** Twice the Monk's walk: a robe to the ground hides the legs, so the hem and the staff tell the stride. */
+const PRIEST_STRIDE = 2;
 
 const TABLE = materialTable();
 const { material, shape, materials } = TABLE;
@@ -307,14 +310,15 @@ const COMPONENTS: readonly CharacterComponent[] = [
 export const PRIEST: CharacterDefinition = defineCharacter({
   id: "priest",
   // The frame cut to what it paints (a body's is 68×88, feet at 34/68),
-  // which the atlas scales to the priest's drawn radius: the orb and the
-  // robe's hem stay inside it.
-  bounds: { width: 48, height: 70, feetX: 24, feetY: 59 },
+  // which the atlas scales to the priest's drawn radius: the staff's
+  // swing, the orb and the robe's hem stay inside it.
+  bounds: { width: 54, height: 66, feetX: 27, feetY: 55 },
   components: COMPONENTS,
   materials: materials(),
   attachments: ROBE_ATTACHMENTS,
   poses: RIG_POSES.map(
     robePose(PRIEST_RIG, {
+      stride: PRIEST_STRIDE,
       chest: [],
       waist: ["rope", "rope-ends"],
       head: ["hood"],

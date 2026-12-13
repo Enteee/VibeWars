@@ -553,6 +553,20 @@ const MOTIONS: Readonly<Record<Exclude<RigPoseId, "lying">, Motion>> = {
   },
 };
 
+/** The walk's poses, which a wearer's `stride` carries further. */
+const WALK_POSES: ReadonlySet<RigPoseId> = new Set(["contact-a", "pass-a", "contact-b", "pass-b"]);
+
+/** `motion` with its hem sway, its arms' swing and its held tilt `stride` times as far. */
+function strode(motion: Motion, stride: number): Motion {
+  return {
+    ...motion,
+    armR: { ...motion.armR, forward: motion.armR.forward * stride },
+    armL: { ...motion.armL, forward: motion.armL.forward * stride },
+    sway: motion.sway * stride,
+    tilt: motion.tilt * stride,
+  };
+}
+
 /** The view whose art the lying body draws in every view: on its back, its front faces up. */
 const LYING_DRAWN: RigViewId = "h000";
 
@@ -564,6 +578,11 @@ export interface RobeWearing {
   readonly waist: readonly string[];
   /** What is worn on the head: it follows the neck to the head's centre, as the head does. */
   readonly head: readonly string[];
+  /**
+   * How far its walk carries: the Monk's 1. Above it, the hem sways and
+   * the arms and what they hold swing further, to read at a creature's size.
+   */
+  readonly stride: number;
   /** What the hands hold: each component's hand, and how much of the tilt it takes. */
   readonly held: readonly { readonly id: string; readonly hand: AnchorId; readonly tilt: number }[];
   /** A worn cape's cut, when it wears one. */
@@ -583,10 +602,12 @@ export function robePose(
   { rest, onScreen, follow, perView, fallen, lyingBody, offsets, posedBody }: Rig,
   wearing: RobeWearing,
 ): (id: RigPoseId) => CharacterPoseDefinition {
+  const motion = (id: Exclude<RigPoseId, "lying">): Motion =>
+    WALK_POSES.has(id) ? strode(MOTIONS[id], wearing.stride) : MOTIONS[id];
   return (id) => {
     // Lying, the body lies across the screen, so where it lies is each view's own.
     const bodies = new Map(
-      RIG_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(MOTIONS[id])]),
+      RIG_VIEWS.map((view) => [view, id === "lying" ? lyingBody(view) : posedBody(motion(id))]),
     );
     // Lying on its back, it shows the camera its front whichever way it lies (#5013).
     const drawn = (view: RigViewId): RigViewId => (id === "lying" ? LYING_DRAWN : view);
@@ -594,7 +615,7 @@ export function robePose(
       bodies.get(view)?.get(anchor) ?? rest(anchor);
     const along = (view: RigViewId, from: AnchorId, to: AnchorId) =>
       follow(drawn(view), view, [rest(from), rest(to)], [at(view, from), at(view, to)]);
-    const m = id === "lying" ? STILL : MOTIONS[id];
+    const m = id === "lying" ? STILL : motion(id);
     const { waistY } = ROBE_MEASURE;
     const chest = (view: RigViewId): { scale: Point; rotate: number } => {
       const { scale, rotate } = along(view, "waist", "neck");
@@ -637,7 +658,7 @@ export function robePose(
               [...bodies].map(([view, body]) => [view, offsets(body)]),
             ),
           }
-        : { anchors: offsets(posedBody(MOTIONS[id])) }),
+        : { anchors: offsets(posedBody(motion(id))) }),
       transforms: {
         "foot-r": perView((view) => along(view, "hip-r", "foot-r")),
         "foot-l": perView((view) => along(view, "hip-l", "foot-l")),

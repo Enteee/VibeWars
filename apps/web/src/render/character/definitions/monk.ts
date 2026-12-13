@@ -262,6 +262,7 @@ export const MONK: CharacterDefinition = defineCharacter({
   attachments: ROBE_ATTACHMENTS,
   poses: RIG_POSES.map(
     robePose(MONK_RIG, {
+      stride: 1,
       chest: ["sash-ends", "beads"],
       waist: ["sash"],
       head: [],
