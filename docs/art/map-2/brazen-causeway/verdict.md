@@ -281,8 +281,7 @@ part.
   act never re-tints wood, by the rule every act map follows, and
   this is the first act map with wood on water. They read as jetties
   and the fight reads on them; they are the heaviest thing on the map
-  after the water. Reported to the architect with `west-jetty-pool`
-  and `east-jetty-pool`; a re-tint of wood under an act is a new card.
+  after the water. Reported to the architect with `west-jetty-pool` and `east-jetty-pool`, and accepted as it is: the piers read and the fight reads on them, and no other heavenly map has wood (the Hall of Heroes maps are stone platforms and terraces), so a re-tint under the act would serve one map.
 - **The marsh greenery is sparse on marble.** Reeds, ferns, roots and
   moss on the cream read as a ford the act has paved, not as a bug;
   a moss patch on the east gatehouse's slate and one on the west
