@@ -109,8 +109,7 @@ of them but the wood.
   marble's `0xc8bd9c`: a track a player can follow at `wide`. The
   fray is 24 wide, not 40: the pool banks are earth lips about 50 px
   across, and at 40 a lip was two frays meeting with no earth between
-  (`north-bank-lips`). The fray is pebbles and grit only, no tuft, so
-  nothing grows on the floor.
+  (`north-bank-lips`). The fray is pebbles and grit only, no tuft. The earth itself still grows a few: the `dirtFloor` pattern (`components/ground.ts`) lays a faint grass blob on the north-west side of every `dirt` paving and a tuft or two near it, whatever the material, on cinder and underworld earth too. On a track here they are three or four green blades at `close` and nothing at `near` (`dirt-track-edge`); a follow-up, below.
 - **The causeway** (`causeway-middle-ring`, `causeway-wide`,
   `combat-compare-close`): big dealt slabs of tan deck stone,
   `0xad9c74`, the ring's light on the middle, a dark coursed face
@@ -301,6 +300,7 @@ part.
   dark with a shelf at its rim; it reads as deeper and as the hazard,
   and nothing on the shots is lost by it. A caustic layer is a water
   decision, out of this card.
+- **A heavenly track grows a tuft.** The `dirt` pattern puts a faint grass blob and a few tufts on the north-west side of every dirt paving, whatever the earth; on `heavenly-earth` that is three or four green blades per track at `close`, gone at `near`. Gating it by the material changes the volcanic and underworld maps too, so it is a follow-up card, not this one.
 - **The twelve 1>2 stairs are flat ladders**, on both halves. The
   four pit steps are tan treads inside a legacy pit.
 - **The mires, gates, switches, breakables, dropOff rims, fogs,
