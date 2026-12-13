@@ -306,9 +306,10 @@ const COMPONENTS: readonly CharacterComponent[] = [
 /** The Priest as a character definition: `assemble` draws it in a view and pose. */
 export const PRIEST: CharacterDefinition = defineCharacter({
   id: "priest",
-  // A body's frame (68×88, feet at 34/68), which the atlas scales to the
-  // priest's drawn radius: the orb and the robe's hem stay inside it.
-  bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  // The frame cut to what it paints (a body's is 68×88, feet at 34/68),
+  // which the atlas scales to the priest's drawn radius: the orb and the
+  // robe's hem stay inside it.
+  bounds: { width: 48, height: 70, feetX: 24, feetY: 59 },
   components: COMPONENTS,
   materials: materials(),
   attachments: ROBE_ATTACHMENTS,
