@@ -13,6 +13,7 @@ import { environment2 } from "./env2.js";
 import {
   BAKE_SCALES,
   bakeScale,
+  FINER_SHARE,
   KEPT_BYTES,
   STALE_SHARE,
   TEXTURE_BUDGET,
@@ -653,27 +654,6 @@ describe("environment layer", () => {
     layer.destroy();
   });
 
-  it("rebakes tiles in view baked finer at its level until the view fits half its budget (#5181)", () => {
-    const fake = fakeScene();
-    const layer = environment2(interpretMap(map), Infinity).layer(fake.scene, world, []);
-    // Over 2 by 2 tiles, small enough that they fit half its budget at 1, not at 1.25.
-    const view: Box = { left: 140, top: 140, right: 380, bottom: 380 };
-    const screen = 240 * 240 * 4;
-    /** The scales the tiles in view are baked at. */
-    const shown = (): number[] =>
-      [...fake.images]
-        .filter((one) => /^env2-\d+$/.test(one.key) && one.visible)
-        .map((one) => 1 / one.scale);
-    // Out from 1.25 to 1, both at the detail level: the tiles kept at 1.25 are over half the budget.
-    settle(layer, view, true, 1.25);
-    expect(keptBytes(fake).shown).toBeGreaterThan((TEXTURE_BUDGET * screen) / 2);
-    settle(layer, view, true, 1);
-    expect(shown()).toContain(1);
-    expect(shown()).toContain(1.25);
-    expect(keptBytes(fake).shown).toBeLessThanOrEqual((TEXTURE_BUDGET * screen) / 2);
-    layer.destroy();
-  });
-
   it("keeps the peak of its textures, which a zoom in and back out leaves behind it", () => {
     const { scene } = fakeScene();
     const layer = environment2(interpretMap(map), Infinity).layer(scene, world, []);
@@ -918,6 +898,50 @@ describe("a wheel zoom (#5096)", () => {
       }
       done();
     });
+  }
+
+  // A real view on real maps, every plane (#5181): hollow-deep's fit FINER_SHARE of the budget at 1.75, sandstone-steps' not.
+  for (const [id, rebakes] of [
+    ["hollow-deep", false],
+    ["sandstone-steps", true],
+  ] as const) {
+    it(
+      `keeps the tiles in view baked finer on the way out from ${String(CLOSE)} to 1.35 on ${id}, ${rebakes ? "rebaking some to fit" : "every one, within"} FINER_SHARE of its TEXTURE_BUDGET (#5181)`,
+      { timeout: 60_000 },
+      () => {
+        const real = fileMap(id);
+        if (real === undefined) {
+          throw new Error(`no ${id}`);
+        }
+        const fake = fakeScene();
+        const bounds: Box = { left: 0, top: 0, right: real.width, bottom: real.height };
+        const layer = environment2(interpretMap(real), Infinity).layer(fake.scene, bounds, []);
+        /** A 1920 × 1080 view on the map's centre at `zoom`. */
+        const at = (zoom: number): Box => ({
+          left: real.width / 2 - 960 / zoom,
+          top: real.height / 2 - 540 / zoom,
+          right: real.width / 2 + 960 / zoom,
+          bottom: real.height / 2 + 540 / zoom,
+        });
+        /** The tiles shown baked at `scale`. */
+        const shownAt = (scale: number): string[] =>
+          shownTiles(new Set([...fake.images].filter((one) => one.scale === 1 / scale)));
+        settle(layer, at(CLOSE), true, CLOSE);
+        const before = shownAt(1.75);
+        for (const zoom of eased(CLOSE, 1.35)) {
+          layer.update(at(zoom), zoom, 1.35, 1, 0, true);
+        }
+        settle(layer, at(1.35), true, 1.35);
+        const kept = shownAt(1.75);
+        const rebaked = shownAt(1.5).filter((tile) => before.includes(tile));
+        expect(kept).not.toEqual([]);
+        expect(rebaked.length > 0).toBe(rebakes);
+        expect(keptBytes(fake).shown).toBeLessThanOrEqual(
+          TEXTURE_BUDGET * FINER_SHARE * 1920 * 1080 * 4,
+        );
+        layer.destroy();
+      },
+    );
   }
 
   // Across a level: fine to detail, detail to form. A distant zoom draws simpler, not smaller (#4996).

@@ -50,6 +50,13 @@ export const KEPT_BYTES = 3 * 1280 * 720 * 4;
  * beyond the view are dropped to fit it, those in view never (#5037).
  */
 export const TEXTURE_BUDGET = 10;
+/**
+ * The share of `TEXTURE_BUDGET` the tiles in view may hold when some are
+ * baked finer than the layer's scale, kept from a zoom out (#5181): the
+ * rest is for the looks that move, which a growing view adds to, and the
+ * stand-ins shown while the finest rebake.
+ */
+export const FINER_SHARE = 3 / 4;
 /** Ground cells kept dealt. */
 const KEPT_CELLS = 512;
 /** Ground cells kept part dealt: those the camera left mid-deal are dropped. */
@@ -998,9 +1005,11 @@ class TileLayer {
 
   /**
    * Of the tiles in view, those baked finer to rebake at the layer's scale
-   * and level, so the view's tiles fit half its `TEXTURE_BUDGET` of
-   * `screen` bytes, the rest for the bakes and the looks that move: the
-   * finest first, then the farthest from the view's centre by `farOf`.
+   * and level, so the view's tiles, those still to bake at it included,
+   * with the bakes part painted and the looks that move, fit `FINER_SHARE`
+   * of its `TEXTURE_BUDGET` of `screen` bytes: the finest first, then the
+   * farthest from the view's centre by `farOf`. A view already over it at
+   * the layer's scale keeps none finer (#5181).
    */
   private overBudget(
     shown: readonly { key: number; tx: number; ty: number }[],
@@ -1008,11 +1017,13 @@ class TileLayer {
     screen: number,
   ): Set<number> {
     const over = new Set<number>();
-    let bytes = 0;
+    let bytes = this.paintingBytes() + this.motion.textureBytes();
     const dear: { key: number; far: number; tile: BakedTile }[] = [];
     for (const { key, tx, ty } of shown) {
       const tile = this.tiles.get(key);
       if (tile === undefined) {
+        // To bake at the layer's scale, at most a whole tile: as `held` counts it.
+        bytes += (TILE * this.scale + OVERLAP_PX) ** 2 * 4;
         continue;
       }
       bytes += tile.bytes;
@@ -1022,7 +1033,7 @@ class TileLayer {
     }
     dear.sort((a, b) => b.tile.scale - a.tile.scale || b.far - a.far);
     for (const { key, tile } of dear) {
-      if (bytes <= (TEXTURE_BUDGET * screen) / 2) {
+      if (bytes <= TEXTURE_BUDGET * FINER_SHARE * screen) {
         break;
       }
       over.add(key);
