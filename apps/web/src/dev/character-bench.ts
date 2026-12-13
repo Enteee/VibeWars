@@ -62,20 +62,15 @@ export interface CharacterBench {
 
 /**
  * 8 professions a side, in both team colours, emblems on; one tall heavy
- * body each side. The 16 seats go round the professions with a character
- * definition first, then the others, in `PROFESSIONS` order (#5067):
- * the enemy side carries on where the ally side stopped, so every
- * definition is seated, armed with its signature loadout (#4919, #5035),
- * even when there are more than 8 (#5176).
+ * body each side. The 16 seats go round the professions in `PROFESSIONS`
+ * order (#5067): the enemy side carries on where the ally side stopped,
+ * so every profession is seated, armed with its signature loadout
+ * (#4919, #5035).
  */
 export function rosterLooks(): readonly BodyStackLook[] {
   const professions = Object.keys(PROFESSIONS) as ProfessionId[];
-  const order = [
-    ...professions.filter((p) => CHARACTER_DEFINITIONS.has(p)),
-    ...professions.filter((p) => !CHARACTER_DEFINITIONS.has(p)),
-  ];
   // Twice round: 10 professions cover the 16 seats.
-  const seats = [...order, ...order];
+  const seats = [...professions, ...professions];
   return (["ally", "enemy"] as const).flatMap((team, side) =>
     seats.slice(side * 8, side * 8 + 8).map((primary, index): BodyStackLook => {
       const emblem = EMBLEM_PRESET_NAMES[index % EMBLEM_PRESET_NAMES.length] ?? "cross";
@@ -98,7 +93,7 @@ export function rosterLooks(): readonly BodyStackLook[] {
               ? { height: "short", build: "lean" }
               : { height: "average", build: "average" },
         // A definition's signature loadout is baked into its figure (#4919, #5035).
-        armed: CHARACTER_DEFINITIONS.has(primary),
+        armed: true,
       };
     }),
   );
@@ -226,9 +221,7 @@ async function stackAtlas(
     definitions,
   );
   await steps.bakeInSteps(distinct);
-  const drawnBy2 = looks.map(
-    (look) => look.kind === "body" && look.primary !== undefined && definitions.has(look.primary),
-  );
+  const drawnBy2 = looks.map((look) => look.kind === "body");
   return {
     pipeline,
     looks: distinct.length,

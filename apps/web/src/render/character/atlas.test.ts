@@ -6,7 +6,7 @@ import { project } from "../camera.js";
 import { REST_FRAME } from "../attack-clock.js";
 import { AVERAGE_BODY } from "../figure-body.js";
 import { HELD_ITEMS, heldPhysique, heldSprites } from "../held-pose.js";
-import { outfitOf, type Outfit } from "../profession-outfits.js";
+import { WARRIOR_OUTFIT, type Outfit } from "../creature-outfits.js";
 import {
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
@@ -105,7 +105,7 @@ describe("characterLayers", () => {
   });
 
   it("keeps each definition's frames its own: another profession's, and the unarmed body's (#5067)", () => {
-    const others = [...CHARACTER_DEFINITIONS.values()].filter((d) => d !== DERVISH);
+    const others = [...Object.values(CHARACTER_DEFINITIONS)].filter((d) => d !== DERVISH);
     expect(others.length).toBeGreaterThan(0);
     const dervish = characterLayers(DERVISH, 4, "stand", "hang");
     for (const other of others) {
@@ -213,7 +213,7 @@ describe("hangsCharacterCape (#5089)", () => {
   it("hangs the Dervish's costume cape always, every other definition's only while one is worn", () => {
     expect(hangsCharacterCape(DERVISH, false)).toBe(true);
     expect(hangsCharacterCape(DERVISH, true)).toBe(true);
-    for (const definition of CHARACTER_DEFINITIONS.values()) {
+    for (const definition of Object.values(CHARACTER_DEFINITIONS)) {
       if (definition !== DERVISH) {
         expect([definition.id, hangsCharacterCape(definition, false)]).toEqual([
           definition.id,
@@ -356,21 +356,20 @@ describe("characterGrip (#4919)", () => {
 });
 
 describe("the Dervish's hem (#5034)", () => {
-  /** The legacy elementalist's robe: no primary wears it since #5156. */
+  /** A robe as the stacker's slices draw one, the priest's: no primary wears it since #5156. */
   const ROBE: Outfit = {
     torso: "robe",
     legs: "robe",
-    shoulders: "collar",
-    head: "circlet",
-    back: undefined,
+    shoulders: "none",
+    head: "hood",
     cloth: 0x5a2a22,
   };
 
   /**
-   * The widest a legacy `outfit`'s body reaches either side of its feet
+   * The widest a slices `outfit`'s body reaches either side of its feet
    * at `bucket`, px, standing without its cape: its slices placed as the
-   * stacker's atlas bakes them (`bakeFigure`), `PX` a body radius. No
-   * primary wears the plate the Warrior's slices wore before #5035.
+   * stacker's atlas baked them, `PX` a body radius. No primary wears
+   * the plate the Warrior's slices wore before #5035.
    */
   const legacyHalfWidth = (outfit: Outfit, bucket: number): number => {
     const layers = stackLayers(
@@ -393,10 +392,7 @@ describe("the Dervish's hem (#5034)", () => {
     const { body } = characterLayers(DERVISH, bucket, "stand", "hang");
     const robe = groupsBounds(body.filter((g) => g.id === "robe"));
     const hem = Math.max(-robe.minX, robe.maxX) * PX;
-    const legacy = Math.max(
-      legacyHalfWidth(outfitOf(undefined), bucket),
-      legacyHalfWidth(ROBE, bucket),
-    );
+    const legacy = Math.max(legacyHalfWidth(WARRIOR_OUTFIT, bucket), legacyHalfWidth(ROBE, bucket));
     expect(hem).toBeLessThanOrEqual(legacy);
   });
 });
@@ -606,7 +602,9 @@ describe("characterCapeFrame (#5088)", () => {
   /** A frame nothing a cape draws reaches the edge of. */
   const OPEN = { width: 400, height: 400, feetX: 200, feetY: 200 };
   const BUCKETS = [...STACK_BAKED_HEADINGS, ...STACK_EMBLEM_HEADINGS];
-  const caped = [...CHARACTER_DEFINITIONS.values()].filter((d) => hangsCharacterCape(d, true));
+  const caped = [...Object.values(CHARACTER_DEFINITIONS)].filter((d) =>
+    hangsCharacterCape(d, true),
+  );
 
   /** A box, px: what a path covers, or what a clip lets through. */
   interface Box {

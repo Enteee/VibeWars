@@ -31,8 +31,7 @@ const {
   creatureSlices,
 } = sp;
 const { VIEW_SQUASH } = await import("../../apps/web/src/render/camera.ts");
-const { PROFESSION_OUTFITS, WARRIOR_OUTFIT } =
-  await import("../../apps/web/src/render/profession-outfits.ts");
+const { WARRIOR_OUTFIT } = await import("../../apps/web/src/render/creature-outfits.ts");
 const { HEIGHT_SCALE } = await import("../../apps/web/src/render/figure-body.ts");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -41,7 +40,8 @@ const hex = (n) => `#${n.toString(16).padStart(6, "0")}`;
 const f2 = (n) => Math.round(n * 100) / 100;
 const TEAM = { ally: 0x59c2ff, foe: 0xff7b72 };
 const CAPE = { main: 0x4a3f66, trim: 0xc9a24a, emblem: "", palette: [] };
-const OUTFIT = (id) => (id === "warrior" ? WARRIOR_OUTFIT : PROFESSION_OUTFITS[id]);
+// Every player is a character definition since #5183: the Warrior's plate is the slices' one outfit left.
+const OUTFIT = () => WARRIOR_OUTFIT;
 const PHYS = {
   normal: { height: "average", build: "average" },
   tall: { height: "tall", build: "average" },
@@ -597,14 +597,12 @@ for (const [pn, ph] of Object.entries(PHYS)) {
     row[k] = { ...countOf(sl), frame: frameNeed(sl, tones, ph) };
   rows.push(row);
 }
-const prof = Object.keys(PROFESSION_OUTFITS)
-  .concat("warrior")
-  .map((id) => {
-    const st = stackSlices("stand", OUTFIT(id), undefined, PHYS.normal);
-    const tones = stackTones(TEAM.ally, CAPE, OUTFIT(id), undefined);
-    const b = laidLying(st, 1);
-    return { id, standing: countOf(st), B: countOf(b), frame: frameNeed(b, tones, PHYS.normal) };
-  });
+const prof = ["warrior"].map((id) => {
+  const st = stackSlices("stand", OUTFIT(id), undefined, PHYS.normal);
+  const tones = stackTones(TEAM.ally, CAPE, OUTFIT(id), undefined);
+  const b = laidLying(st, 1);
+  return { id, standing: countOf(st), B: countOf(b), frame: frameNeed(b, tones, PHYS.normal) };
+});
 const cre = [
   "spirit",
   "ghostly-hero",

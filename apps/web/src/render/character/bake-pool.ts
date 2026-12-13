@@ -60,7 +60,7 @@ function isBodyLook(data: unknown): data is BodyStackLook {
     typeof body === "number" &&
     (cape === undefined || isCape(cape)) &&
     (emblemFrame === undefined || isEmblemFrame(emblemFrame)) &&
-    isProfessionId(primary) &&
+    (primary === undefined || isProfessionId(primary)) &&
     (secondary === undefined || isProfessionId(secondary)) &&
     isPhysique(physique) &&
     typeof armed === "boolean"
