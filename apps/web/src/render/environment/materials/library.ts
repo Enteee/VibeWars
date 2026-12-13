@@ -243,7 +243,7 @@ const WEATHERED_SLAB = 0x363e4b;
  */
 const HEAVENLY_IVORY = 0xf0ece2;
 /** The heavenly act's earth (#5200): between its wall and deck stone, warm and low in chroma. */
-const HEAVENLY_EARTH = 0xb7ab90;
+const HEAVENLY_EARTH = 0xafa388;
 
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
