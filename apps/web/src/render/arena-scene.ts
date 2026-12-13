@@ -1861,6 +1861,11 @@ export class ArenaScene extends Phaser.Scene {
     return this.warmedUpDone;
   }
 
+  /** Resolves once every roster look is drawn; rejects when a bake worker fails one (#5071). */
+  public rosterBaked(): Promise<void> {
+    return this.rosterDone;
+  }
+
   /**
    * Bakes the ground of the map `request` names (#4309) in the worker, and
    * keeps its textures for the floor: awaited before the map's first
