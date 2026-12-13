@@ -29,10 +29,10 @@
  * and taller at the head than at the shield.
  *
  * The rig that poses it is the Dervish's, `../components/rig.ts`. The
- * shield is the Warrior's, from `../components/held.ts`; the spear is
- * the Paragon's own, its only user.
+ * shield is the Warrior's and the spear its own, carried by the Guard
+ * too, both from `../components/held.ts`.
  */
-import { project, ringArc, type WorldPoint } from "../../camera.js";
+import { ringArc, type WorldPoint } from "../../camera.js";
 import { ellipsePath, path, type PathCommand, type Point } from "../../vector/path.js";
 import type { AnchorId, AttachmentDefinition } from "../anchors.js";
 import {
@@ -59,7 +59,6 @@ import {
   fold,
   join,
   materialTable,
-  moved,
   onFront,
   rear,
   ridge,
@@ -74,7 +73,7 @@ import {
   type CharacterPalette,
 } from "../definition.js";
 import { discPath } from "../geometry.js";
-import { shieldComponent, type ShieldCut } from "../components/held.js";
+import { shieldComponent, spearComponent, type ShieldCut } from "../components/held.js";
 import type { Revolve } from "../revolve.js";
 
 /**
@@ -203,7 +202,6 @@ function onPlate(
 const SKIN = { material: "skin", tone: "skin" } as const;
 const BRONZE = { material: "metal", tone: "cloth" } as const;
 const GOLD = { material: "gold", tone: "accent" } as const;
-const STEEL = { material: "metal", tone: "steel" } as const;
 const LEATHER = { material: "leather", tone: "leather" } as const;
 
 // --------------------------------------------------------------------- legs
@@ -534,57 +532,6 @@ function crestSide(): GeometryShape[] {
   ];
 }
 
-// -------------------------------------------------------------------- spear
-
-/** How far the side view's near arm drops: it hangs `0.4` towards the camera. */
-const NEAR_ARM = -project({ x: 0, y: 0.4, z: 0 }).y;
-
-/**
- * The spear, upright in the right hand (screen left in the front view):
- * a dark shaft from a gold butt cap below the hand to a gold collar, a
- * leather grip through the hand, and a leaf-shaped pale head to its tip
- * at `spearTip`. Authored about the hand at (`cx`, 0.92), the weapon
- * grip.
- */
-function spear(cx: number): GeometryShape[] {
-  const { spearTip } = PARAGON_MEASURE;
-  const hand = 0.92;
-  const butt = 0.3;
-  const collar = spearTip - 0.4;
-  const shaft = path()
-    .move(cx - 0.03, butt)
-    .line(cx + 0.03, butt)
-    .line(cx + 0.03, collar)
-    .line(cx - 0.03, collar)
-    .close()
-    .done();
-  const blade = path()
-    .move(cx - 0.02, collar - 0.02)
-    .cubic(cx - 0.1, collar + 0.1, cx - 0.08, spearTip - 0.14, cx, spearTip)
-    .cubic(cx + 0.08, spearTip - 0.14, cx + 0.1, collar + 0.1, cx + 0.02, collar - 0.02)
-    .close()
-    .done();
-  return [
-    shape("shaft", shaft, { material: "wood", tone: "wood" }, 0, "cylinder"),
-    shape("grip", cuff(cx, hand + 0.12, hand - 0.14, 0.036), LEATHER, 1, "cylinder"),
-    shape("butt", cuff(cx, butt + 0.06, butt - 0.02, 0.036), GOLD, 2, "cylinder"),
-    shape("blade", blade, STEEL, 3, "cylinder"),
-    shape(
-      "blade-ridge",
-      sliver(cx, collar + 0.06, cx, spearTip - 0.1, 0.02, 0),
-      ridge(0.3),
-      4,
-      "flat",
-    ),
-    shape("collar", cuff(cx, collar + 0.04, collar - 0.06, 0.05), GOLD, 5, "cylinder"),
-  ];
-}
-
-/** The spear in the near hand of the side view: forward of the hip and lower. */
-function sideSpear(): GeometryShape[] {
-  return moved(spear(0.16), 0, -NEAR_ARM);
-}
-
 // ------------------------------------------------------------------- shield
 
 /**
@@ -635,8 +582,7 @@ const LYING_LIFT = 0.32;
 
 const PARAGON_RIG = rig("Paragon", ATTACHMENTS, LYING_LIFT);
 
-const { rest, nearest, turning, onScreen, follow, perView, lyingBody, offsets, posedBody } =
-  PARAGON_RIG;
+const { rest, nearest, onScreen, follow, perView, lyingBody, offsets, posedBody } = PARAGON_RIG;
 
 /** The views whose drawing is the rear's. */
 const REAR_VIEWS: readonly RigViewId[] = ["h135", "h157", "h180"];
@@ -752,16 +698,11 @@ const COMPONENTS: readonly CharacterComponent[] = [
     depth: 0,
     layer: "front-head-covering",
   },
-  {
-    id: "spear",
-    slot: "main-weapon",
-    weapon: "spear",
-    geometry: turning(spear(ARM_AXIS), sideSpear()),
-    material: material({ material: "wood", tone: "wood" }),
-    anchor: "weapon-grip",
-    depth: 0,
-    layer: "weapon",
-  },
+  spearComponent(TABLE, PARAGON_RIG, {
+    handX: -ARM_AXIS,
+    tip: PARAGON_MEASURE.spearTip,
+    butt: GOLD,
+  }),
   shieldComponent(TABLE, PARAGON_RIG, SHIELD),
 ];
 

@@ -1,10 +1,32 @@
 import { describe, expect, it } from "vitest";
 
-import type { ProfessionId } from "@vibewars/game-core";
+import { CREATURE_LOOKS, type ProfessionId } from "@vibewars/game-core";
 
 import { characterGrip } from "./atlas.js";
 import { ASSASSIN } from "./definitions/assassin.js";
-import { CHARACTER_DEFINITIONS, weaponDrawing, type WeaponHolder } from "./registry.js";
+import {
+  CHARACTER_DEFINITIONS,
+  CREATURE_DEFINITIONS,
+  weaponDrawing,
+  type WeaponHolder,
+} from "./registry.js";
+
+describe("CREATURE_DEFINITIONS (#5191)", () => {
+  it("keys creature looks only, the guard among them", () => {
+    for (const look of CREATURE_DEFINITIONS.keys()) {
+      expect(CREATURE_LOOKS, look).toContain(look);
+    }
+    expect(CREATURE_DEFINITIONS.get("guard")?.id).toBe("guard");
+  });
+
+  it("draws the guard with a spear and a kite shield, no cape: never a player's sword and heater", () => {
+    const guard = CREATURE_DEFINITIONS.get("guard");
+    const slots = guard?.components.map((c) => c.slot) ?? [];
+    expect(slots).not.toContain("cape");
+    expect(guard?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("spear");
+    expect(guard?.components.find((c) => c.slot === "off-hand")?.offhand).toBe("shield");
+  });
+});
 
 describe("weaponDrawing (#4920)", () => {
   const holding = (

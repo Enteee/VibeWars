@@ -6,7 +6,7 @@
  */
 import { paintCharacterRows } from "../stack-atlas.js";
 import { isLookMessage, type LookBake } from "./bake-pool.js";
-import { CHARACTER_DEFINITIONS } from "./registry.js";
+import { CHARACTER_DEFINITIONS, CREATURE_DEFINITIONS } from "./registry.js";
 
 onmessage = (event: MessageEvent<unknown>) => {
   const { data } = event;
@@ -15,15 +15,20 @@ onmessage = (event: MessageEvent<unknown>) => {
     throw new Error("not a look message");
   }
   const started = performance.now();
-  const rows = paintCharacterRows(data.look, CHARACTER_DEFINITIONS, (width, height, draw) => {
-    const canvas = new OffscreenCanvas(width, height);
-    const context = canvas.getContext("2d");
-    if (context === null) {
-      throw new Error("character bake: no 2d context on an OffscreenCanvas");
-    }
-    draw(context);
-    return canvas.transferToImageBitmap();
-  });
+  const rows = paintCharacterRows(
+    data.look,
+    CHARACTER_DEFINITIONS,
+    CREATURE_DEFINITIONS,
+    (width, height, draw) => {
+      const canvas = new OffscreenCanvas(width, height);
+      const context = canvas.getContext("2d");
+      if (context === null) {
+        throw new Error("character bake: no 2d context on an OffscreenCanvas");
+      }
+      draw(context);
+      return canvas.transferToImageBitmap();
+    },
+  );
   const bake: LookBake = { kind: "look", key: data.key, rows, ms: performance.now() - started };
   postMessage(bake, { transfer: rows.map((row) => row.image) });
 };
