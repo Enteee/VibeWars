@@ -5,6 +5,7 @@ import type { CapeLook } from "./cape-shape.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
+  bakeCharacterCreature,
   bakeCharacterLying,
   characterCapeAnchor,
   characterCapeFrame,
@@ -648,6 +649,17 @@ const CREATURE_RIG_POSES: Readonly<Record<CreaturePose, StackPose>> = {
 };
 
 /**
+ * The state a creature's worn cape is in at each of its poses (#5192): it
+ * has no breath, so the cape hangs at its stand and swings across with
+ * each stride, one way and then the other.
+ */
+const CREATURE_CAPE_STATES: Readonly<Record<CreaturePose, CapeState>> = {
+  stand: "hang",
+  "stride-a": "swing-left",
+  "stride-b": "swing-right",
+};
+
+/**
  * `bounds`, a body's frame, scaled by `scale` and rounded out to whole
  * pixels, still centred across on the feet.
  */
@@ -667,9 +679,10 @@ function scaledBounds(bounds: CharacterBounds, scale: number): CharacterBounds {
  * creature's own row, its headings by its poses under the same frame
  * names as a sliced creature's, so `frame` reads it as one. It bakes at
  * its drawn radius against a body's `STACK_BAKE_RADIUS`, in its own
- * colours. Creature heading `k` is body heading `k` × 16 / its
- * headings (`creatureBucket`); those past the side are the mirror of
- * the heading across, drawn so here, as a body's are when it is drawn.
+ * colours, a worn cape drawn in (`CREATURE_CAPE_STATES`, #5192).
+ * Creature heading `k` is body heading `k` × 16 / its headings
+ * (`creatureBucket`); those past the side are the mirror of the heading
+ * across, drawn so here, as a body's are when it is drawn.
  */
 function characterCreatureRow(
   key: string,
@@ -693,7 +706,9 @@ function characterCreatureRow(
       bake: (context: VectorContext, x: number, y: number) => {
         const heading = (bucket * STACK_HEADINGS) / stack.headings;
         const scale = radius * STACK_BAKE_SCALE;
-        bakeCharacterBody(context, x, y, scale, drawn, heading, CREATURE_RIG_POSES[pose], tones);
+        const rigPose = CREATURE_RIG_POSES[pose];
+        const cape = CREATURE_CAPE_STATES[pose];
+        bakeCharacterCreature(context, x, y, scale, drawn, heading, rigPose, cape, tones);
       },
     })),
   );

@@ -461,9 +461,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   };
 
   it.each([
-    { physique: AVERAGE_BODY, caped: false, budget: 44e6 },
+    { physique: AVERAGE_BODY, caped: false, budget: 44.5e6 },
     { physique: { height: "tall", build: "heavy" } as const, caped: false, budget: 44.5e6 },
-    { physique: AVERAGE_BODY, caped: true, budget: 59e6 },
+    { physique: AVERAGE_BODY, caped: true, budget: 59.5e6 },
     { physique: { height: "tall", build: "heavy" } as const, caped: true, budget: 60e6 },
   ])(
     "holds sixteen $physique.height $physique.build looks, guild-caped $caped, and every creature in under $budget bytes, on pages at most 4096 px a side (#4176, #4312, #5183)",
@@ -477,7 +477,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       // The Warrior's 68 × 88 frame whatever the physique, which sizes
       // only the lying row (#5183): one page of 3168 × 3460, 43.8 MB, and
       // tall and heavy 44.0 MB. Guild-caped, a cape row a look puts a
-      // second page on: 58.4 MB, and tall and heavy 59.5 MB.
+      // second page on: 58.4 MB, and tall and heavy 59.5 MB. The guild
+      // lord drawn by its definition (#5192), a larger row: 44.01 MB, tall
+      // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62.
       expect(bytes).toBeLessThan(budget);
     },
   );
@@ -582,6 +584,26 @@ describe("StackAtlas creatures (#4171)", () => {
     });
     // A body's frame scaled to its radius: smaller than a body's.
     expect(made.frame(GUARD, 0, "stand")?.width).toBeLessThan(DERVISH.bounds.width);
+  });
+
+  it("paints the guild lord's row in the bake workers, taller than the guard (#5192)", async () => {
+    const { baker, worker } = inlineBaker();
+    const post = vi.spyOn(worker, "postMessage");
+    const { atlas: made } = atlas(0, CHARACTER_DEFINITIONS, baker);
+    const LORD: CreatureStackLook = { kind: "creature", look: "guild-lord" };
+    const GUARD: CreatureStackLook = { kind: "creature", look: "guard" };
+    await made.bake([LORD, GUARD]);
+    expect(post.mock.calls.map(([message]) => message.look)).toEqual([LORD, GUARD]);
+    expect(worker.drawn).toHaveLength(2);
+    expect(made.frame(LORD, 6, "contact-a")).toMatchObject({
+      name: stackFrameName(stackLookKey(LORD), 3, "stride-a"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS["guild-lord"],
+    });
+    // Drawn at its own radius, 1.25 of a body's: taller than the guard.
+    expect(made.frame(LORD, 0, "stand")?.height).toBeGreaterThan(
+      made.frame(GUARD, 0, "stand")?.height ?? Infinity,
+    );
   });
 
   it("bakes a binding spirit's ghost in its 16 headings, each its own frame (#4428)", async () => {
