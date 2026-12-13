@@ -176,11 +176,15 @@ function trace(context: CanvasRenderingContext2D, path: Path): void {
 
 /**
  * Paints `paint` on `context`, which is already set to world units;
- * inside a clip, only the levels up to `finest`.
+ * inside a clip, only the levels up to `finest` and the paints that reach
+ * `box`, the part of the world the canvas shows: one clip can hold a
+ * whole floor's fieldstones, thousands of them, so a tile paints only
+ * its share (#5197).
  */
 export function paintOn(
   context: CanvasRenderingContext2D,
   paint: Paint,
+  box: Box,
   finest: DetailLevel,
 ): void {
   switch (paint.kind) {
@@ -217,8 +221,8 @@ export function paintOn(
       trace(context, paint.path);
       context.clip();
       for (const inner of paint.paints) {
-        if (draws(inner.level, finest)) {
-          paintOn(context, inner.paint, finest);
+        if (draws(inner.level, finest) && boxesMeet(inner.box, box)) {
+          paintOn(context, inner.paint, box, finest);
         }
       }
       context.restore();
@@ -265,7 +269,7 @@ export function paintBoxFrom(
       if (painted && performance.now() > deadline) {
         break;
       }
-      paintOn(context, one.paint, finest);
+      paintOn(context, one.paint, box, finest);
       painted = true;
     }
   }
