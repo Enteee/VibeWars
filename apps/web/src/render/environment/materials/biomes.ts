@@ -609,7 +609,12 @@ export const ACT_DEFINITIONS: Readonly<Record<AscentAct, ActDefinition>> = {
       cobbles: "underworld-cobbles",
     },
   },
-  heavenly: { ground: "heavenly-marble", wall: "heavenly-wall", deck: "heavenly-deck" },
+  heavenly: {
+    ground: "heavenly-marble",
+    wall: "heavenly-wall",
+    deck: "heavenly-deck",
+    paving: { dirt: "heavenly-earth" },
+  },
 };
 /** A look Map 2.0 has no material for yet: never guessed (#4925). */
 export class NoMaterialYet extends Error {}
@@ -642,9 +647,10 @@ export function pavingMaterial({ biome, ascentAct }: Look, look: PavingLook): Ma
   return MATERIALS[id].family === "stone" ? act.deck : id;
 }
 
+/** A stone deck is laid in the act's deck stone; wood is not, and nor is a roof, which is slate under every act (#5095, #5200). */
 export function deckMaterial({ biome, ascentAct }: Look, look: DeckLook): MaterialId {
   const id = BIOME_DEFINITIONS[biome].deck[look] ?? unknown("deck", look);
-  if (ascentAct === null || MATERIALS[id].family !== "stone") return id;
+  if (ascentAct === null || MATERIALS[id].family !== "stone" || id === "roof-slate") return id;
   const act = ACT_DEFINITIONS[ascentAct];
   return act.decks?.[look] ?? act.deck;
 }

@@ -566,6 +566,16 @@ ground (the well court's flags, under the well); its 24 lights are
 disagreed with itself standing still, so env2's 1.13 passed by the
 lowest-window rule; walking, it ran under every legacy run.
 
+brazen-causeway on CI (#5200, run 49066452111): still 1.74 (legacy 2.55 /
+2.92), follow 2.42 (legacy 4.14 / 3.59), peak 6.13 screens on the follow
+walk at bake scale 0.875 (91 tiles, 54 in view for 3.37 screens), compose
+430 ms, first paint and first view 3.2 s, load frame 22.8 / 73.7 ms,
+texture 21.5 MB at peak against legacy's 5.6; 108 tiles baked, 11 cover
+tiles copied. The third heavenly map and the first marsh under an act, its
+tracks and pool banks in the act's own earth; the lighting pass cost 0.39
+ms a frame standing still against legacy's 0.41 to 0.52. It ran under both
+legacy runs on both cameras.
+
 cinder-sanctum on CI (#5153, run 48914390123): still 1.70 (legacy 3.11 /
 2.00), follow 2.17 (legacy 7.79 / 6.53), peak 6.68 screens on the follow
 walk at bake scale 1.75 (59 tiles, 32 in view for 4.82 screens), compose

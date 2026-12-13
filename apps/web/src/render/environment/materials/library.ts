@@ -61,6 +61,7 @@ export type MaterialId =
   | "heavenly-marble"
   | "heavenly-wall"
   | "heavenly-deck"
+  | "heavenly-earth"
   // Dirt: earth, sand, silt, ash and gravel.
   | "hall-earth"
   | "desert-sand"
@@ -241,6 +242,8 @@ const WEATHERED_SLAB = 0x363e4b;
  * the style table names.
  */
 const HEAVENLY_IVORY = 0xf0ece2;
+/** The heavenly act's earth (#5200): a step under its deck stone, warm and low in chroma; at the wall tone a track vanished into the cream at Near. */
+const HEAVENLY_EARTH = 0xafa388;
 
 const dirt = (base: number, over: Over = {}): Material => ({
   family: "dirt",
@@ -952,6 +955,20 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     secondary: [0x3a302a, 0x403530, darker(0x3a302a, 0.1)],
     highlight: 0x423731,
     wear: { cracks: 0.1, chips: 0, moss: 0, warm: 0.15, specks: 0.6 },
+  }),
+  /**
+   * The heavenly act's tracks and banks (#5200): a warm, low-chroma earth
+   * a step under the act's deck stone, fine grit and a touch of warmth,
+   * no moss. At the wall tone the tracks went tan at Close and smeared into
+   * the cream at Near (r1 shots); a step darker they read as tracks. Without
+   * it a heavenly ford's dirt falls through to the marsh's bog mud, dark on
+   * the cream floor.
+   */
+  "heavenly-earth": dirt(HEAVENLY_EARTH, {
+    secondary: [HEAVENLY_EARTH, lighter(HEAVENLY_EARTH, 0.03), darker(HEAVENLY_EARTH, 0.06)],
+    highlight: lighter(HEAVENLY_EARTH, 0.06),
+    shadow: darker(HEAVENLY_EARTH, 0.18),
+    wear: { cracks: 0, chips: 0, moss: 0, warm: 0.1, specks: 0.5 },
   }),
   /** Cool greys: the volcanic maps' light is orange, and a warm grey comes out tan under it (#5064). */
   ash: dirt(0x26292b, {

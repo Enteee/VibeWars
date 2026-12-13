@@ -28,6 +28,7 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "wardens-gallery",
   "threefold-keep",
   "ashen-courtyard",
+  "brazen-causeway",
 ]);
 
 export type MapRenderer = "legacy" | "env2";
