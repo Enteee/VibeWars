@@ -154,9 +154,8 @@ both halves. What the player must find:
   gorge floor is a band of dark plates with a red seam, where legacy
   painted a band of glowing lava. The pit's edge is as sharp as it was
   and its hollow as dark; what is lost is the reason the drop kills.
-  The tutorial is the only map with `lava` paving. Reported below as a
-  gap and to the architect; not changed here, since the card adds no
-  material.
+  The tutorial is the only map with `lava` paving. Filed as #5211, a glowing stream a step below the molten zone; not
+  changed here, since the card adds no material.
 - **The wide shot** (`tutorial-wide`, `combat-compare-wide`): at `wide`
   the canyon is wall mass and three cinder tracks on both halves; the
   tracks are a step lighter on env2 and the wall tops are the biome's
@@ -231,15 +230,15 @@ shots cover the first three only in part.
 
 ## Known gaps
 
-- **The tutorial's gorge floors lose their glow.** The two pits' floors
-  are `lava` paving, which the `volcanic` row of `materials/biomes.ts`
-  maps to `lava-crust`, so env2 draws them as dark plates with a red
-  seam where legacy painted glowing lava
+- **The tutorial's gorge floors lose their glow: #5211.** The two pits'
+  floors are `lava` paving, which the `volcanic` row of
+  `materials/biomes.ts` maps to `lava-crust`, so env2 draws them as
+  dark plates with a red seam where legacy painted glowing lava
   (`tutorial-gorge-lava-edge`, `combat-compare-wide`). The pits read as
   pits; the fall reads as a fall and not as a burn. The tutorial is the
-  only map with `lava` paving. Reported to the architect: either a hot
-  material for `lava` paving or accepting that a pit is a pit. Out of
-  this card, which adds no material.
+  only map with `lava` paving. Not accepted as it is: the architect
+  filed #5211 for a glowing stream, a step below the molten zone, with
+  the study on the asset-designer. Out of this card.
 - **Boulders outside the halls' east wall.** On `training-hall` and
   `training-pillars` env2 draws a run of grey boulders against the void
   along the east wall and under the south-east corner
