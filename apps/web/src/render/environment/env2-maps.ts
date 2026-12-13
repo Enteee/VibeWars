@@ -38,8 +38,11 @@ export const ENV2_MAPS: ReadonlySet<string> = new Set([
   "training-heights",
   "training-wilds",
   "tutorial-canyon",
-  "bench-reference",
-  "bench-flat",
+  // The render bench's two maps are in its build only (#5205): a player build folds this to
+  // nothing and holds no bench id, as the CI step "No bench reference in the player build" checks.
+  ...(typeof __VIBEWARS_BENCH_REFERENCE__ !== "undefined" && __VIBEWARS_BENCH_REFERENCE__
+    ? ["bench-reference", "bench-flat"]
+    : []),
 ]);
 
 export type MapRenderer = "legacy" | "env2";
