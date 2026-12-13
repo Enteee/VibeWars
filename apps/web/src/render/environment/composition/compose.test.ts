@@ -7,7 +7,7 @@ import { surface, surfacing } from "../components/surface.js";
 import { GLOW_HEART } from "../components/water.js";
 import { envLight } from "../lighting/light.js";
 import { ENV2_MAPS } from "../env2-maps.js";
-import { MATERIALS, SHARED } from "../materials/library.js";
+import { LAVA_STREAM, MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
 import { compose, composing, type Plane } from "./compose.js";
 import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
@@ -220,18 +220,19 @@ describe("a map with no sun (#5136)", () => {
   });
 });
 
+const coloursOf = (placed: readonly Placed[]): number[] =>
+  placed.flatMap(({ paint }) => paintColours(paint));
+const paintColours = (paint: Paint): number[] =>
+  paint.kind === "clip"
+    ? coloursOf(paint.paints)
+    : paint.kind === "gradient"
+      ? paint.stops.map(({ colour }) => colour)
+      : [paint.colour];
+const placedOf = (plane: Plane): Placed[] =>
+  plane.strata.flatMap((stratum) => (stratum.kind === "static" ? stratum.placed : []));
+
 describe("a glow pool (#5149)", () => {
   /** Every colour `placed` paints, into its clips. */
-  const coloursOf = (placed: readonly Placed[]): number[] =>
-    placed.flatMap(({ paint }) => paintColours(paint));
-  const paintColours = (paint: Paint): number[] =>
-    paint.kind === "clip"
-      ? coloursOf(paint.paints)
-      : paint.kind === "gradient"
-        ? paint.stops.map(({ colour }) => colour)
-        : [paint.colour];
-  const placedOf = (plane: Plane): Placed[] =>
-    plane.strata.flatMap((stratum) => (stratum.kind === "static" ? stratum.placed : []));
   /** `mapId` with the first water body `pick` takes made a glow pool. */
   const withGlow = (
     mapId: string,
@@ -329,5 +330,68 @@ describe("a glow pool (#5149)", () => {
         .planes.filter(({ key }) => key.startsWith("glow-"))
         .map(({ key }) => key),
     ).toEqual(["glow-1"]);
+  });
+});
+
+describe("a lava stream (#5211)", () => {
+  const canyon = (): EnvironmentScene => {
+    const map = fileMap("tutorial-canyon");
+    if (map === undefined) {
+      throw new Error("no tutorial-canyon");
+    }
+    return interpretMap(map);
+  };
+  const heart = LAVA_STREAM.sheet[2];
+
+  it("is a paving whose look is lava, and no other floor", () => {
+    expect(
+      canyon()
+        .floors.filter(({ molten }) => molten)
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual(["lower-stream", "south-stream", "upper-stream"]);
+  });
+
+  it("draws one stream's sheet on one self-lit plane of its layer, inside it; a cobbled floor draws none", () => {
+    const plain = canyon();
+    const stream = plain.floors.find(({ id }) => id === "lower-stream");
+    const cobbles = plain.floors.find(({ source, molten }) => source === "paving" && !molten);
+    if (stream === undefined || cobbles === undefined) {
+      throw new Error("no stream or no plain paving on tutorial-canyon");
+    }
+    const scene: EnvironmentScene = {
+      ...plain,
+      floors: plain.floors.map((floor) =>
+        floor === stream || floor === cobbles ? floor : { ...floor, molten: false },
+      ),
+    };
+    const { planes } = compose(scene);
+    const lit = planes.filter((plane) => coloursOf(placedOf(plane)).includes(heart));
+    expect(lit.map(({ key, item, light }) => ({ key, item, light }))).toEqual([
+      {
+        key: `glow-${String(stream.layer)}`,
+        item: { kind: "water", layer: stream.layer, part: "glow" },
+        light: "self",
+      },
+    ]);
+    const [glow] = lit;
+    if (glow === undefined) {
+      throw new Error("no glow plane");
+    }
+    expect(coloursOf(placedOf(glow))).toEqual(
+      expect.arrayContaining([LAVA_STREAM.crust, LAVA_STREAM.crack]),
+    );
+    const box = pathBox(
+      smoothPath(
+        stream.outline.map(({ x, y }) => ({ x, y: y - stream.lift })),
+        true,
+      ),
+    );
+    for (const { box: at } of placedOf(glow)) {
+      expect(at.left).toBeGreaterThanOrEqual(box.left);
+      expect(at.right).toBeLessThanOrEqual(box.right);
+      expect(at.top).toBeGreaterThanOrEqual(box.top);
+      expect(at.bottom).toBeLessThanOrEqual(box.bottom);
+    }
   });
 });

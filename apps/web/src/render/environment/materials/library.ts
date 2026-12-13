@@ -135,6 +135,19 @@ export const SHARED = {
   glowCell: 0xa6cbe2,
 } as const;
 
+/**
+ * A lava stream's molten sheet (#5211), self-lit between its `lava-crust`
+ * banks: rim to heart, the cooling crust cells over it and the cracks
+ * between them. A stream is scenery nobody stands on, so every tone sits
+ * dimmer and redder than a molten zone's (zone-look.ts): the hottest
+ * orange stays the hazard's.
+ */
+export const LAVA_STREAM = {
+  sheet: [0x6a1e0e, 0x9a2e14, 0xc8401a],
+  crust: 0x2e2522,
+  crack: 0xd8521a,
+} as const;
+
 /** The blue in river ice (#5052): what the plates lean to, never reach. */
 const ICE_BLUE = 0x6f8fa4;
 

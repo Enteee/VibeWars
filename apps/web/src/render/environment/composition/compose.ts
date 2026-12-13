@@ -33,6 +33,7 @@ import {
 } from "../components/component.js";
 import { stairs } from "../components/elevation.js";
 import { groundPatches, pitRim, plateCell } from "../components/ground.js";
+import { lavaStream } from "../components/lava.js";
 import { paving, transitionBorder } from "../components/surface.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { DECOR_COMPONENTS, GROWTH_FACES } from "../components/nature.js";
@@ -202,18 +203,30 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
     if (floor.source !== "paving") {
       continue;
     }
+    const laid = {
+      outline: floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
+      holes: floor.holes.map((hole) => hole.map(({ x, y }) => ({ x, y: y - floor.lift }))),
+      material: floor.material,
+    };
     yield* placing(
       onFloor(floorOf(floor.layer)),
       paving,
-      {
-        outline: floor.outline.map(({ x, y }) => ({ x, y: y - floor.lift })),
-        holes: floor.holes.map((hole) => hole.map(({ x, y }) => ({ x, y: y - floor.lift }))),
-        material: floor.material,
-      },
+      laid,
       asIs(paving),
       composeRandom(scene, `paving:${floor.id}`),
       scene.light,
     );
+    // A lava stream's molten sheet goes to its layer's own plane, as a glow pool's surface does; its crust banks stay lit with the floor.
+    if (floor.molten) {
+      place(
+        onFloor(glowOf(floor.layer)),
+        lavaStream,
+        laid,
+        asIs(lavaStream),
+        composeRandom(scene, `lava:${floor.id}`),
+        scene.light,
+      );
+    }
     yield;
   }
   // Each band seeded by its own id, so editing one region leaves every other band as it was.

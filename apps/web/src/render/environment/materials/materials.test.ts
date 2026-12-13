@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { relativeLuminance } from "../../luminance.test-support.js";
 import { material } from "../../texture-pack/materials.js";
+import { ZONE_LOOK } from "../../zone-look.js";
 import type { Placed } from "../../vector/display-list.js";
 import { seededRandom, type Point } from "../../vector/path.js";
 import { surface } from "../components/surface.js";
@@ -19,7 +20,7 @@ import {
   stairMaterial,
   wallMaterial,
 } from "./biomes.js";
-import { MATERIALS, type MaterialId } from "./library.js";
+import { LAVA_STREAM, MATERIALS, type MaterialId } from "./library.js";
 import { transitionRule } from "./transitions.js";
 import type { Material } from "./material.js";
 
@@ -177,6 +178,21 @@ describe("the material library (#4927)", () => {
     expect(ruin.edge.lip).toBe("front");
     expect(ruin.detailScale).toBeLessThan(MATERIALS["basalt-deck"].detailScale * 0.65);
     expect(ruin.secondary.length).toBeGreaterThan(MATERIALS["basalt-deck"].secondary.length);
+  });
+
+  it("glows a lava stream over its crust banks, dimmer and redder than a molten zone (#5211)", () => {
+    const molten = ZONE_LOOK.molten;
+    const green = (c: number) => (c >> 8) & 255;
+    const heart = LAVA_STREAM.sheet[2];
+    expect(relativeLuminance(heart)).toBeGreaterThan(
+      relativeLuminance(MATERIALS["lava-crust"].base),
+    );
+    for (const tone of [heart, LAVA_STREAM.crack]) {
+      for (const hazard of [molten.fill, molten.edge]) {
+        expect(relativeLuminance(tone), tone.toString(16)).toBeLessThan(relativeLuminance(hazard));
+        expect(green(tone), tone.toString(16)).toBeLessThan(green(hazard));
+      }
+    }
   });
 
   it("breaks Ember Pits' crust into heat cracks along the ash tracks (#5064)", () => {

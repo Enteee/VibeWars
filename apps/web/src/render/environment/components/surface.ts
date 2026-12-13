@@ -429,7 +429,7 @@ export const paving = floorComponent<PavingSpec>(
  * hole is clipped to everything but the holes, in order; every other
  * paint goes in as it was, so a tile away from a hole bakes no clip.
  */
-function cutOut(
+export function cutOut(
   out: Placed[],
   laid: readonly Placed[],
   holes: readonly (readonly Point[])[],
