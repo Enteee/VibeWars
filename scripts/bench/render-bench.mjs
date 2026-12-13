@@ -519,19 +519,7 @@ async function measure(page, mapId, seconds) {
   await sleep(SETTLE_MS);
   lap("settle");
   await takePasses(page);
-  const zzBefore = judgesEnv2(mapId) ? await mapCost(page) : undefined;
   const inOrder = await frameIntervals(page, seconds);
-  if (zzBefore !== undefined) {
-    const zzAfter = await mapCost(page);
-    console.log(
-      `zz ${mapId}: tilesBaked ${String(zzBefore.env2?.tilesBaked)} -> ${String(zzAfter?.env2?.tilesBaked)}, coverTilesCopied ${String(zzBefore.env2?.coverTilesCopied)} -> ${String(zzAfter?.env2?.coverTilesCopied)}; slowest ${inOrder
-        .map((ms, i) => ({ ms, i }))
-        .sort((a, b) => b.ms - a.ms)
-        .slice(0, 5)
-        .map(({ ms, i }) => `${ms.toFixed(0)}@${String(i)}`)
-        .join(", ")}`,
-    );
-  }
   lastSlowest = inOrder
     .map((ms, index) => ({ ms, index }))
     .sort((a, b) => b.ms - a.ms)
