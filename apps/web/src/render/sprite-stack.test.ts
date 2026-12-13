@@ -643,7 +643,8 @@ describe("creature figures (#4171)", () => {
   it("keeps the humanoid creatures' layers as they were when the player body path went (#5183)", () => {
     // FNV-1a of every pose in every heading, measured before the legacy
     // player outfits were deleted: these creatures still draw through slices
-    // (the guild lord left them for its character definition, #5192).
+    // (the guild lord and the priest left them for their character
+    // definitions, #5192 and #5193).
     const fingerprint = (look: CreatureLook): number => {
       const stack = creatureStack(look);
       const text = JSON.stringify(
@@ -662,12 +663,10 @@ describe("creature figures (#4171)", () => {
       return hash;
     };
     expect({
-      priest: fingerprint("priest"),
       "ghostly-hero": fingerprint("ghostly-hero"),
     }).toMatchInlineSnapshot(`
       {
         "ghostly-hero": 3397323185,
-        "priest": 1191405589,
       }
     `);
   });
@@ -681,7 +680,8 @@ describe("pet and NPC figures (#4173)", () => {
       const stack = creatureStack(look);
       expect(stack?.headings).toBe(8);
       expect(stack?.poses).toEqual(["stand", "stride-a", "stride-b"]);
-      // The guard's and the guild lord's figures are their character definitions' (#5191, #5192).
+      // The guard's, the guild lord's and the priest's figures are their character
+      // definitions' (#5191, #5192, #5193).
       if (CREATURE_DEFINITIONS.has(look)) continue;
       for (const pose of stack?.poses ?? []) {
         expect((creatureSlices(look, pose) ?? []).length).toBeGreaterThan(0);
@@ -716,11 +716,6 @@ describe("pet and NPC figures (#4173)", () => {
       ).length;
     expect(triangles("beast")).toBe(1);
     expect(triangles("rat")).toBe(0);
-  });
-
-  it("wears no cape, crest or team on a priest", () => {
-    const tones = new Set((creatureSlices("priest", "stand") ?? []).map((slice) => slice.tone));
-    expect(tones.has(0x8a2a2a)).toBe(false);
   });
 });
 
