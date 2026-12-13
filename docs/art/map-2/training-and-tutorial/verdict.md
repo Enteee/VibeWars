@@ -244,8 +244,9 @@ shots cover the first three only in part.
   along the east wall and under the south-east corner
   (`training-hall-combat-compare-wide`). The maps' decor is all inside
   the walls, so these are the renderer's; legacy drew nothing there.
-  Harmless in the shots, since nothing is played there; handed to the
-  developer to name and, if it is scatter, to keep off the void.
+  Harmless in the shots, since nothing is played there. developer@2
+  found them: scatter cells running past the map edge; PR 5210 refuses
+  placements past the map rect.
 - **The night.** Five of the six are lit by night with a low ambient on
   both halves; env2's meadow and slate are darker than legacy's dirt and
   grey under it, and the training panel's targets are the thing to

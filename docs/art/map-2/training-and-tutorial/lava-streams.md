@@ -137,3 +137,22 @@ that:
 The tones (`LAVA_STREAM.heart`, `.cell`, `.crack`) stay as they are.
 When that lands, the `lower-gorge` close frame is reshot into this
 folder; the other five hold, since the change is inside the stream.
+
+### The reshoot
+
+developer@4 made the change in `3df2e7c7f6`: cells from bank to bank,
+half to twice their reach, one in five drawn out along the run.
+`after-lower-gorge-compare-close`, `after-lower-gorge-pair` and
+`after-molten-beside-stream-compare-close` are reshot against it; the
+other four frames are from `f6b0513750`, and the change is inside the
+stream. The lower-stream band's mean is `#612516`, peak red 189, peak
+green 66: the ladder is unchanged.
+
+The row of pebbles is gone. The crust now reads as plates of every size
+riding the sheet, and the sheet as the river they ride. By eye the crust
+covers nearer a third of the sheet than half, so the read is a lava
+river with floating crust rather than legacy's crust split by cracks.
+Both are lava; this one is the louder of the two, and the glow plane is
+why it may be. **Accepted, final.** If the stream ever reads as loud as
+a hazard in play, the first knob is cell coverage in
+`components/lava.ts`, not the tones.
