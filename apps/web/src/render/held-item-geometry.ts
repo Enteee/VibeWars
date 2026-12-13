@@ -22,7 +22,7 @@ type Pt = [number, number];
 
 /** The tones an item is made of; the atlas gives each its colour. */
 export type HeldTone =
-  "metal" | "wood" | "leather" | "gem" | "accent" | "string" | "bone" | "sleeve" | "hand";
+  "metal" | "wood" | "leather" | "gem" | "accent" | "string" | "bone";
 
 /** A convex solid: vertices, the edges between them and its tone. */
 interface Prim {
