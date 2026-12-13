@@ -1,11 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { CHARACTER_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
+import { CHARACTER_CEILINGS, MAP_CEILINGS } from "./ceilings.mjs";
 import {
   EXIT_TOO_NOISY,
   characterVerdict,
-  closestPair,
-  env2Verdict,
+  costVerdict,
   exitCode,
   fitsRetry,
   flatBaseline,
@@ -25,6 +24,7 @@ const bracketed = (windows, p50s) =>
   p50s.map((p50, i) => ({
     mapId: `m${String(i)}`,
     p50,
+    p95: p50,
     before: windows[i] ?? NaN,
     after: windows[i + 1] ?? NaN,
   }));
@@ -72,6 +72,29 @@ describe("verdict", () => {
     });
     expect(only?.base).toBe(70);
     expect(only?.ratio).toBe(2);
+    expect(only?.failures).toEqual([]);
+  });
+
+  it("fails a map's p95 at 3.01× its bracket and passes it at 2.99× (#5205)", () => {
+    const run = (/** @type {number} */ p95, maxP95Ratio = 3) =>
+      verdict({
+        maps: [{ mapId: "m0", p50: 100, p95, before: 100, after: 100 }],
+        maxRatio: 10,
+        maxP95Ratio,
+        maxSpread: 0.2,
+      })[0];
+    expect(run(301)?.failures).toEqual([expect.stringMatching(/p95 is 3\.01× the calibration's/)]);
+    expect(run(299)?.failures).toEqual([]);
+    expect(run(299)?.p95Ratio).toBeCloseTo(2.99);
+  });
+
+  it("does not gate the p95 without BENCH_MAX_P95_RATIO", () => {
+    const [only] = verdict({
+      maps: [{ mapId: "m0", p50: 100, p95: 9000, before: 100, after: 100 }],
+      maxRatio: 3,
+      maxP95Ratio: undefined,
+      maxSpread: 0.2,
+    });
     expect(only?.failures).toEqual([]);
   });
 
@@ -126,7 +149,7 @@ describe("ceilings", () => {
 
   it("leaves other maps at the default", () => {
     const [other] = verdict({
-      maps: [{ mapId: "m1", p50: 350, before: 100, after: 100 }],
+      maps: [{ mapId: "m1", p50: 350, p95: 350, before: 100, after: 100 }],
       maxRatio: 3,
       maxSpread: 0.2,
       ceilings,
@@ -302,56 +325,41 @@ describe("characterVerdict (#4917, #5182)", () => {
   });
 });
 
-describe("env2Verdict (#4932, #5215)", () => {
+describe("costVerdict (#4932, #5205)", () => {
   const SCREEN = 100;
   /** Textures at the ceiling, in bytes. */
-  const CEILING = SCREEN * ENV2_CEILINGS.screens;
-  const legacy = {
+  const CEILING = SCREEN * MAP_CEILINGS.screens;
+  const run = {
     mapId: "jungle-ruins",
-    stillRatio: 2,
-    followRatio: 1.5,
     textureBytes: 100,
     loadFrameMs: 0,
     loadFrameP95Ms: 0,
   };
-  /** @type {(env2: typeof legacy) => ReturnType<typeof env2Verdict>} */
-  const judge = (env2) => env2Verdict({ env2, ceilings: ENV2_CEILINGS, screenBytes: SCREEN });
+  /** @type {(drawn: typeof run) => ReturnType<typeof costVerdict>} */
+  const judge = (drawn) => costVerdict({ run: drawn, ceilings: MAP_CEILINGS, screenBytes: SCREEN });
 
-  it("passes env2 at its screens of memory and load-frame ceilings, whatever its p95 ratios", () => {
-    const env2 = {
-      ...legacy,
-      stillRatio: 9,
-      followRatio: 9,
-      textureBytes: CEILING,
-      loadFrameMs: 100,
-      loadFrameP95Ms: 50,
-    };
-    expect(judge(env2)).toEqual({ failures: [], stalls: [] });
-  });
-
-  it("takes the earlier of two equally close pairs", () => {
-    // 2/3 and 6/9 are both 40 % apart of their mean.
-    expect(closestPair([2, 3, 6, 9])).toEqual({ first: 2, second: 3, spread: 0.4 });
-    expect(closestPair([6, 9, 2, 3])).toEqual({ first: 6, second: 9, spread: 0.4 });
+  it("passes a map at its screens of memory and load-frame ceilings", () => {
+    const edge = { ...run, textureBytes: CEILING, loadFrameMs: 100, loadFrameP95Ms: 50 };
+    expect(judge(edge)).toEqual({ failures: [], stalls: [] });
   });
 
   it("fails on memory, on load frames over their p95 ceiling, and on one stall", () => {
-    expect(judge({ ...legacy, textureBytes: CEILING + 1 }).failures).toEqual([
+    expect(judge({ ...run, textureBytes: CEILING + 1 }).failures).toEqual([
       expect.stringContaining("textures"),
     ]);
-    expect(judge({ ...legacy, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
+    expect(judge({ ...run, loadFrameP95Ms: 51, loadFrameMs: 51 }).failures).toEqual([
       expect.stringContaining("at p95"),
     ]);
-    expect(judge({ ...legacy, loadFrameMs: 101 }).stalls).toEqual([
+    expect(judge({ ...run, loadFrameMs: 101 }).stalls).toEqual([
       expect.stringContaining("a load frame"),
     ]);
   });
 
   it("keeps a lone stall apart from failures, so a re-measure can confirm it (#5084)", () => {
-    const verdict = judge({ ...legacy, loadFrameMs: 112 });
+    const verdict = judge({ ...run, loadFrameMs: 112 });
     expect(verdict.failures).toEqual([]);
     expect(verdict.stalls).toHaveLength(1);
-    expect(judge({ ...legacy, loadFrameMs: 112, loadFrameP95Ms: 51 }).failures).toHaveLength(1);
+    expect(judge({ ...run, loadFrameMs: 112, loadFrameP95Ms: 51 }).failures).toHaveLength(1);
   });
 });
 
@@ -444,21 +452,50 @@ describe("judgeWithRemeasures stalls (#5084)", () => {
 });
 
 describe("mapFailures", () => {
-  const base = { maxRatio: 3, maxFollowRatio: 3, maxSpread: 0.2, flatP50: 10 };
-  const still = [{ mapId: "m", p50: 100, before: 100, after: 100 }];
+  const base = {
+    maxRatio: 3,
+    maxP95Ratio: undefined,
+    maxFollowRatio: 3,
+    maxFollowP95Ratio: undefined,
+    maxSpread: 0.2,
+    flatP50: 10,
+    flatP95: 12,
+  };
+  const still = [{ mapId: "m", p50: 100, p95: 100, before: 100, after: 100 }];
 
   it("is empty for a map inside both ratios", () => {
-    expect(mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 20 }] })).toEqual([]);
+    expect(
+      mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 20, p95: 24 }] }),
+    ).toEqual([]);
   });
 
   it("carries the still ratio's failure, so a re-measure cannot re-roll it", () => {
-    const slow = [{ mapId: "m", p50: 400, before: 100, after: 100 }];
+    const slow = [{ mapId: "m", p50: 400, p95: 400, before: 100, after: 100 }];
     expect(mapFailures({ ...base, maps: slow, followed: [] })).toHaveLength(1);
   });
 
   it("carries the follow ratio's failure", () => {
-    expect(mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 40 }] })).toHaveLength(
-      1,
+    expect(
+      mapFailures({ ...base, maps: still, followed: [{ mapId: "m", p50: 40, p95: 24 }] }),
+    ).toHaveLength(1);
+  });
+
+  it("carries the still p95 ratio's failure, only when it is set (#5205)", () => {
+    const hitch = [{ mapId: "m", p50: 100, p95: 250, before: 100, after: 100 }];
+    expect(mapFailures({ ...base, maps: hitch, followed: [] })).toEqual([]);
+    expect(mapFailures({ ...base, maxP95Ratio: 2.4, maps: hitch, followed: [] })).toHaveLength(1);
+    expect(mapFailures({ ...base, maxP95Ratio: 2.5, maps: hitch, followed: [] })).toEqual([]);
+  });
+
+  it("carries the follow p95 ratio's failure, over the flat baseline's p95, only when it is set (#5205)", () => {
+    // 36 / 12 = 3: a walk whose p50 is fine and whose p95 is a hitch.
+    const hitch = [{ mapId: "m", p50: 20, p95: 36 }];
+    expect(mapFailures({ ...base, maps: still, followed: hitch })).toEqual([]);
+    expect(mapFailures({ ...base, maxFollowP95Ratio: 2.9, maps: still, followed: hitch })).toEqual([
+      expect.stringMatching(/p95 is 3\.00× the flat baseline's walked p95, over 2\.9×/),
+    ]);
+    expect(mapFailures({ ...base, maxFollowP95Ratio: 3, maps: still, followed: hitch })).toEqual(
+      [],
     );
   });
 });
