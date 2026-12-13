@@ -9,15 +9,8 @@ import {
 
 import { BODY_GLYPH_SIZE, teamColour } from "../render/arena-snapshot.js";
 import { REST_FRAME } from "../render/attack-clock.js";
-import { armLookOf, armMotionOf } from "../render/arm-geometry.js";
 import { paintHeldPart } from "../render/held-atlas.js";
-import {
-  HELD_ITEMS,
-  armSprites,
-  heldPhysique,
-  heldSprites,
-  type HeldBody,
-} from "../render/held-pose.js";
+import { HELD_ITEMS, heldPhysique, heldSprites, type HeldBody } from "../render/held-pose.js";
 import { capeDrawState, capeOver, newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
 import { capeEmblem } from "../render/stack-emblem.js";
@@ -35,15 +28,9 @@ import {
   stackTones,
   type StackPose,
 } from "../render/sprite-stack.js";
-import {
-  STACK_BAKE_RADIUS,
-  STACK_BAKE_SCALE,
-  bakeCape,
-  bakeFigure,
-  capeAnchor,
-  type BodyStackLook,
-} from "../render/stack-atlas.js";
-import { WARRIOR_OUTFIT, accentOf } from "../render/profession-outfits.js";
+import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, type BodyStackLook } from "../render/stack-atlas.js";
+import { accentOf } from "../render/character/accents.js";
+import { WARRIOR_OUTFIT } from "../render/creature-outfits.js";
 import {
   bakeCharacterBody,
   bakeCharacterCape,
@@ -54,7 +41,11 @@ import {
   unarmedCharacter,
 } from "../render/character/atlas.js";
 import type { CharacterDefinition } from "../render/character/definition.js";
-import { CHARACTER_DEFINITIONS, weaponDrawing } from "../render/character/registry.js";
+import {
+  CHARACTER_DEFINITIONS,
+  bodyDefinition,
+  weaponDrawing,
+} from "../render/character/registry.js";
 import type { VectorContext } from "../render/character/vector-render.js";
 import { professionGlyphTint } from "../render/profession-colours.js";
 import { AVERAGE_BODY, HEIGHT_SCALE } from "../render/figure-body.js";
@@ -81,7 +72,7 @@ const BODY_RADIUS = RULES.collision.playerRadius;
 const MARK_ROOM = 10;
 /** Three-quarter, towards you and to the right: the figure shows its face and its weapon. */
 const FIGURE_FACING = Math.PI / 4;
-/** How far the bake's shadow reaches below the feet, in radii (`STACK_FRAME_HEIGHT`). */
+/** How far the bake's shadow reaches below the feet, in radii. */
 const SHADOW_DROP = 0.91;
 /**
  * How high a tall warrior's helmet, a figure of the most lifts at the
@@ -249,10 +240,8 @@ export function paintFigure(
         CHARACTER_DEFINITIONS,
       ) === "figure",
   };
-  const size = body.r / (STACK_BAKE_RADIUS * STACK_BAKE_SCALE);
-  // Its arms and the items it holds, as a match draws them (#4349): those
-  // behind the body's centre under the figure, the rest over it, and an
-  // item further from the body than the arm holding it.
+  // The items it holds, as a match draws them (#4349): those behind the
+  // body's centre under the figure, the rest over it.
   const heading = headingBucket(body.facing);
   const facing = bucketFacing(heading);
   const holder: HeldBody = {
@@ -262,11 +251,7 @@ export function paintFigure(
     facing,
     casting: false,
   };
-  const definition =
-    wearing.primary === undefined ? undefined : CHARACTER_DEFINITIONS.get(wearing.primary);
-  // A figure drawn by its character definition has its own arms (#4919).
-  const arm = definition === undefined ? armLookOf(look) : undefined;
-  const sleeves = { sleeve: arm?.sleeve ?? 0, hand: arm?.hand ?? 0 };
+  const definition = bodyDefinition(CHARACTER_DEFINITIONS, wearing.primary);
   const items = heldSprites(HELD_ITEMS, holder, body.frame).map((sprite) => ({
     ...sprite,
     accent: teamColour(body.team),
@@ -284,71 +269,25 @@ export function paintFigure(
           part,
           facing,
           body.r,
-          sleeves,
         );
       }
     }
     context.globalAlpha = 1;
   };
-  const behind = (s: { readonly front: boolean }): boolean => !s.front;
-  if (definition !== undefined) {
-    // Holding another weapon than its own, or an off-hand (#4919), it is
-    // drawn without its weapon, which it holds apart at its grips, as a
-    // match draws it.
-    const held = look.armed ? [] : heldAtGrips(items, definition, heading, pose);
-    paintHeld(held.filter(behind));
-    paintCharacter(
-      context,
-      body,
-      look.armed ? definition : unarmedCharacter(definition),
-      wearing,
-      heading,
-      pose,
-    );
-    paintHeld(held.filter((s) => s.front));
-    paintBadge(painter, body, decor, paintGlyph);
-    return;
-  }
-  const arms = armSprites(
-    HELD_ITEMS,
-    holder,
-    body.frame,
-    wearing.physique.build,
-    wearing.physique.height,
-    armMotionOf(pose),
-  ).map((sprite) => ({ ...sprite, alpha: 1, accent: 0 }));
-  // Its cape layer as a match draws it (#4312): swung by its spring, about
-  // its shoulder, over the body facing away and under it otherwise.
-  const capeLayer = (): void => {
-    if (cape === undefined) {
-      return;
-    }
-    const draw = capeDrawState(cape.motion, facing);
-    const anchor = capeAnchor(look, heading);
-    context.save();
-    context.translate(body.x, body.y);
-    context.scale(size, size);
-    context.translate(anchor.x, anchor.y);
-    context.rotate(draw.angle);
-    context.scale(1, draw.scaleY);
-    context.translate(-anchor.x, -anchor.y);
-    bakeCape(context, 0, 0, look, heading, draw.state);
-    context.restore();
-  };
-  const over = capeOver(facing);
-  paintHeld([...items.filter(behind), ...arms.filter(behind)]);
-  if (!over) {
-    capeLayer();
-  }
-  context.save();
-  context.translate(body.x, body.y);
-  context.scale(size, size);
-  bakeFigure(context, 0, 0, look, heading, pose, false);
-  context.restore();
-  if (over) {
-    capeLayer();
-  }
-  paintHeld([...arms.filter((s) => s.front), ...items.filter((s) => s.front)]);
+  // Holding another weapon than its own, or an off-hand (#4919), it is
+  // drawn without its weapon, which it holds apart at its grips, as a
+  // match draws it.
+  const held = look.armed ? [] : heldAtGrips(items, definition, heading, pose);
+  paintHeld(held.filter((s) => !s.front));
+  paintCharacter(
+    context,
+    body,
+    look.armed ? definition : unarmedCharacter(definition),
+    wearing,
+    heading,
+    pose,
+  );
+  paintHeld(held.filter((s) => s.front));
   paintBadge(painter, body, decor, paintGlyph);
 }
 

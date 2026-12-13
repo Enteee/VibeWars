@@ -40,13 +40,7 @@ const TOP_LIGHT = 1;
 /** An unlit gem: the cast's glow colours it. */
 const GEM = 0x7d8a99;
 
-/** The class an arm stands in at rest: baked before any other. */
-const ARM_IDLE = "carry";
-
-/** What an arm's sleeve and hand are when the look names none. */
-const ARM_GREY = 0x808080;
-
-const TONES: Readonly<Record<Exclude<HeldTone, "accent" | "sleeve" | "hand">, number>> = {
+const TONES: Readonly<Record<Exclude<HeldTone, "accent">, number>> = {
   metal: 0xc3cbd6,
   wood: 0x6a4c34,
   leather: 0x4a3626,
@@ -62,9 +56,6 @@ export interface HeldLook {
   readonly item: string;
   /** The body's team colour: the grip wrap, the shield's stripe. */
   readonly accent: number;
-  /** An arm's sleeve and hand colours (#4349). */
-  readonly sleeve?: number;
-  readonly hand?: number;
 }
 
 /** One baked frame: where the grip sits, pixels from its top-left. */
@@ -88,8 +79,7 @@ export function heldFrameName(
   return `${lookKey(look)}:${key}:${hand}:${String(bucket)}`;
 }
 
-const lookKey = (look: HeldLook): string =>
-  `${look.item}:${look.accent.toString(16)}:${(look.sleeve ?? 0).toString(16)}:${(look.hand ?? 0).toString(16)}`;
+const lookKey = (look: HeldLook): string => `${look.item}:${look.accent.toString(16)}`;
 
 /** What one bake spent: tasks, and ms painting and uploading. */
 interface BakeSpent {
@@ -201,29 +191,11 @@ export class HeldAtlas {
     this.pump();
   }
 
-  /** Queue the other reach classes of the arm `looks`, behind whatever is queued; a two-hander's shaft is `bakeKeys`' to ask for. */
-  public bakeReaches(looks: Iterable<HeldLook>): void {
-    for (const look of looks) {
-      this.want(
-        look,
-        this.items.keysOf(look.item).filter((key) => !key.startsWith("s:")),
-      );
-    }
-    this.pump();
-  }
-
-  /** Bake `keys` of `look` too: an arm's shaft classes, for the weapon its wielder holds. */
-  public bakeKeys(look: HeldLook, keys: readonly string[]): void {
-    this.want(look, keys);
-    this.pump();
-  }
-
   /**
    * Bake every key frame of `looks` not baked yet in this task, and upload
    * them once: the roster's items at match start (#4400). Every item shows
    * from the first frame, where a bake in steps left them bare for seconds
-   * on a slow machine, a timer task per 4 ms of painting. An
-   * arm's other reach classes are still `bakeReaches`', in steps.
+   * on a slow machine, a timer task per 4 ms of painting.
    */
   public bakeNow(looks: Iterable<HeldLook>): void {
     this.wantRoster(looks);
@@ -245,15 +217,10 @@ export class HeldAtlas {
       return placed.frame;
     }
     if (placed === undefined && this.looks.get(lookKey(look))?.keys.has(key) !== true) {
-      this.want(look, this.armOrAll(look, key));
+      this.want(look, this.items.keysOf(look.item));
       this.pump();
     }
     return undefined;
-  }
-
-  /** An arm is asked for a class at a time; any other item's key frames come all together. */
-  private armOrAll(look: HeldLook, key: string): readonly string[] {
-    return look.item.startsWith("arm:") ? [key] : this.items.keysOf(look.item);
   }
 
   /** Bake every look asked for again, at once: the WebGL context was restored. */
@@ -343,10 +310,10 @@ export class HeldAtlas {
     return placed;
   }
 
-  /** Lay out and queue the roster's `looks`: every item whole, an arm its idle class first (#4349), `bakeReaches` queuing the rest. */
+  /** Lay out and queue the roster's `looks`, every item whole. */
   private wantRoster(looks: Iterable<HeldLook>): void {
     for (const look of looks) {
-      this.want(look, look.item.startsWith("arm:") ? [ARM_IDLE] : this.items.keysOf(look.item));
+      this.want(look, this.items.keysOf(look.item));
     }
   }
 
@@ -433,7 +400,6 @@ export class HeldAtlas {
       part,
       bucketFacing(bucket),
       R,
-      { sleeve: look.sleeve ?? ARM_GREY, hand: look.hand ?? ARM_GREY },
     );
     context.restore();
     placed.ready = true;
@@ -463,7 +429,6 @@ export function paintHeldPart(
   part: HeldPart,
   facing: number,
   px: number,
-  arm: { readonly sleeve: number; readonly hand: number } = { sleeve: ARM_GREY, hand: ARM_GREY },
 ): void {
   const cos = Math.cos(facing);
   const sin = Math.sin(facing);
@@ -492,14 +457,7 @@ export function paintHeldPart(
     context.stroke();
   }
   for (const slice of ordered) {
-    const base =
-      slice.tone === "accent"
-        ? accent
-        : slice.tone === "sleeve"
-          ? arm.sleeve
-          : slice.tone === "hand"
-            ? arm.hand
-            : TONES[slice.tone];
+    const base = slice.tone === "accent" ? accent : TONES[slice.tone];
     const light = BASE_LIGHT + (TOP_LIGHT - BASE_LIGHT) * ((slice.z - low) / span);
     context.fillStyle = css(stackShade(base, light));
     trace(slice.poly, slice.z);

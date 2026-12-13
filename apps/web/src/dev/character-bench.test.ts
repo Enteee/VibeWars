@@ -49,16 +49,15 @@ vi.mock("../render/stack-atlas.js", async (actual) => {
 });
 
 describe("rosterLooks (#5067)", () => {
-  it("seats every profession with a character definition, armed, in 16 distinct looks (#5176)", () => {
+  it("seats every profession, armed, in 16 distinct looks (#5176)", () => {
     const looks = rosterLooks();
     expect(looks).toHaveLength(16);
     expect(new Set(looks.map(stackLookKey)).size).toBe(16);
-    for (const profession of CHARACTER_DEFINITIONS.keys()) {
+    for (const profession of Object.keys(CHARACTER_DEFINITIONS)) {
       expect(looks.some((look) => look.primary === profession)).toBe(true);
     }
     for (const look of looks) {
-      const defined = look.primary !== undefined && CHARACTER_DEFINITIONS.has(look.primary);
-      expect(look.armed, look.primary).toBe(defined);
+      expect(look.armed, look.primary).toBe(true);
     }
   });
 

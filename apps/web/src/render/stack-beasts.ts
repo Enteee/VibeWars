@@ -1,7 +1,7 @@
 import type { CreatureLook } from "@vibewars/game-core";
 
 import { AVERAGE_BODY } from "./figure-body.js";
-import type { Outfit } from "./profession-outfits.js";
+import type { Outfit } from "./creature-outfits.js";
 import {
   ellipse,
   stackSlices,
@@ -149,7 +149,6 @@ const PRIEST: Humanoid = {
     legs: "robe",
     shoulders: "none",
     head: "hood",
-    back: undefined,
     cloth: 0xc8bfa8,
   },
   tones: { team: 0xd9d2c0, rope: 0x8a6a3a },

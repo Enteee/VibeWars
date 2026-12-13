@@ -15,26 +15,36 @@ import { RITUALIST } from "./definitions/ritualist.js";
 import { WARRIOR } from "./definitions/warrior.js";
 
 /**
- * Which professions the atlas bakes through the new pipeline (#4918,
- * epic #4910 Phase 4), by their character definition; every other one
- * bakes through the stacker's slices. Professions move over one card
- * at a time, and the last one deletes the slices' body path (#4922).
+ * Every profession's character definition (#4918, epic #4910): what the
+ * atlas bakes a body through. Since #5183 no body is drawn by the
+ * stacker's slices.
  */
-export type CharacterDefinitions = ReadonlyMap<ProfessionId, CharacterDefinition>;
+export type CharacterDefinitions = Readonly<Record<ProfessionId, CharacterDefinition>>;
 
-/** What a match, the sheet and the bench bake: the Dervish since #4919, the Warrior since #5035, the Ranger since #5050, the Monk since #5066, the Ritualist since #5176. */
-export const CHARACTER_DEFINITIONS: CharacterDefinitions = new Map([
-  ["dervish", DERVISH],
-  ["warrior", WARRIOR],
-  ["ranger", RANGER],
-  ["monk", MONK],
-  ["necromancer", NECROMANCER],
-  ["mesmer", MESMER],
-  ["elementalist", ELEMENTALIST],
-  ["assassin", ASSASSIN],
-  ["ritualist", RITUALIST],
-  ["paragon", PARAGON],
-]);
+/** What a match, the sheet and the bench bake. */
+export const CHARACTER_DEFINITIONS: CharacterDefinitions = {
+  dervish: DERVISH,
+  warrior: WARRIOR,
+  ranger: RANGER,
+  monk: MONK,
+  necromancer: NECROMANCER,
+  mesmer: MESMER,
+  elementalist: ELEMENTALIST,
+  assassin: ASSASSIN,
+  ritualist: RITUALIST,
+  paragon: PARAGON,
+};
+
+/**
+ * The definition a body with `primary` is drawn by: a body with no
+ * primary, as the training dummy, is drawn by the Warrior's (#5183).
+ */
+export function bodyDefinition(
+  definitions: CharacterDefinitions,
+  primary: ProfessionId | undefined,
+): CharacterDefinition {
+  return definitions[primary ?? "warrior"];
+}
 
 /**
  * Which creature looks the atlas bakes through the new pipeline (#5191,
@@ -73,9 +83,8 @@ export function weaponDrawing(
   holder: WeaponHolder,
   definitions: CharacterDefinitions,
 ): "figure" | "mark" {
-  const definition =
-    holder.profession === undefined ? undefined : definitions.get(holder.profession);
-  if (definition === undefined) return "mark";
+  if (holder.profession === undefined) return "mark";
+  const definition = definitions[holder.profession];
   const weapon = definition.components.find((c) => c.slot === "main-weapon")?.weapon;
   const offhand = definition.components.find((c) => c.slot === "off-hand")?.offhand;
   return weapon !== undefined && holder.weaponId === weapon && holder.offhandId === offhand

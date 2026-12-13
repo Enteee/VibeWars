@@ -173,8 +173,7 @@ describe("weaponDrawing (#4920)", () => {
     }
   });
 
-  it("draws a legacy look's weapon as a mark: unregistered, or no profession", () => {
-    expect(weaponDrawing(holding("dervish", "scythe"), new Map())).toBe("mark");
+  it("draws the weapon of a body with no profession as a mark", () => {
     expect(weaponDrawing(holding(undefined, "scythe"), CHARACTER_DEFINITIONS)).toBe("mark");
   });
 
@@ -193,23 +192,23 @@ describe("weaponDrawing (#4920)", () => {
 
 describe("CHARACTER_DEFINITIONS (#4919)", () => {
   it("draws the Dervish, the Warrior, the Ranger, the Monk, the Necromancer, the Mesmer, the Elementalist, the Assassin, the Ritualist and the Paragon live, by their definitions (#5171, #5176, #5178)", () => {
-    expect(CHARACTER_DEFINITIONS.get("dervish")?.id).toBe("dervish");
-    expect(CHARACTER_DEFINITIONS.get("warrior")?.id).toBe("warrior");
-    expect(CHARACTER_DEFINITIONS.get("ranger")?.id).toBe("ranger");
-    expect(CHARACTER_DEFINITIONS.get("monk")?.id).toBe("monk");
-    expect(CHARACTER_DEFINITIONS.get("necromancer")?.id).toBe("necromancer");
-    expect(CHARACTER_DEFINITIONS.get("mesmer")?.id).toBe("mesmer");
-    expect(CHARACTER_DEFINITIONS.get("elementalist")?.id).toBe("elementalist");
-    expect(CHARACTER_DEFINITIONS.get("assassin")?.id).toBe("assassin");
-    expect(CHARACTER_DEFINITIONS.get("ritualist")?.id).toBe("ritualist");
-    expect(CHARACTER_DEFINITIONS.get("paragon")?.id).toBe("paragon");
+    expect(CHARACTER_DEFINITIONS.dervish.id).toBe("dervish");
+    expect(CHARACTER_DEFINITIONS.warrior.id).toBe("warrior");
+    expect(CHARACTER_DEFINITIONS.ranger.id).toBe("ranger");
+    expect(CHARACTER_DEFINITIONS.monk.id).toBe("monk");
+    expect(CHARACTER_DEFINITIONS.necromancer.id).toBe("necromancer");
+    expect(CHARACTER_DEFINITIONS.mesmer.id).toBe("mesmer");
+    expect(CHARACTER_DEFINITIONS.elementalist.id).toBe("elementalist");
+    expect(CHARACTER_DEFINITIONS.assassin.id).toBe("assassin");
+    expect(CHARACTER_DEFINITIONS.ritualist.id).toBe("ritualist");
+    expect(CHARACTER_DEFINITIONS.paragon.id).toBe("paragon");
   });
 });
 
 describe("characterGrip for every definition (#4922)", () => {
   it("finds both hands' grips in every heading and pose of every registered definition", () => {
     // Any loadout but the signature one holds its items at the grips, in either hand.
-    for (const [profession, definition] of CHARACTER_DEFINITIONS) {
+    for (const [profession, definition] of Object.entries(CHARACTER_DEFINITIONS)) {
       for (const { id: pose } of definition.poses) {
         for (let bucket = 0; bucket < 16; bucket += 1) {
           for (const hand of ["r", "l"] as const) {

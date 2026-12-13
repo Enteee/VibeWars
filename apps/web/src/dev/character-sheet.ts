@@ -8,7 +8,7 @@ import {
 } from "@vibewars/game-core";
 import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
-import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, stackFrameSize } from "../render/stack-atlas.js";
+import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
 import { CHARACTER_DEFINITIONS } from "../render/character/registry.js";
 import {
@@ -148,10 +148,8 @@ export function sheetLayout(
   readonly columns: number;
   readonly cells: readonly SheetCell[];
 } {
-  // A look drawn by its character definition bakes in the frame it declares (#4918).
-  const frames = looks.map(
-    (look) => CHARACTER_DEFINITIONS.get(look.primary)?.bounds ?? stackFrameSize(look.physique),
-  );
+  // A look bakes in the frame its character definition declares (#4918).
+  const frames = looks.map((look) => CHARACTER_DEFINITIONS[look.primary].bounds);
   if (frames.length === 0) {
     throw new Error("a sheet wants a look");
   }

@@ -21,8 +21,7 @@ import "./ts-resolve.mjs";
 
 const { STACK_OUTLINE, stackLayers, stackSlices, stackTones } =
   await import("../../apps/web/src/render/sprite-stack.ts");
-const { WARRIOR_OUTFIT, PROFESSION_OUTFITS } =
-  await import("../../apps/web/src/render/profession-outfits.ts");
+const { WARRIOR_OUTFIT } = await import("../../apps/web/src/render/creature-outfits.ts");
 const { AVERAGE_BODY } = await import("../../apps/web/src/render/figure-body.ts");
 
 const out = process.argv[2] ?? "docs/art";
@@ -232,7 +231,10 @@ const f = (/** @type {number} */ n) => (Math.round(n * 10) / 10).toString();
 
 /** A team colour, pale or dark: the cues must read on both. */
 const TEAMS = { pale: 0xe6ecf5, dark: 0x2a3f7a };
-const OUTFIT = { warrior: WARRIOR_OUTFIT, monk: PROFESSION_OUTFITS.monk };
+/** A robe and hood, as the stacker's slices draw one (no player wears slices since #5183). */
+/** @type {import("../../apps/web/src/render/creature-outfits.ts").Outfit} */
+const ROBE = { torso: "robe", legs: "robe", shoulders: "none", head: "hood", cloth: 0xc8bfa8 };
+const OUTFIT = { warrior: WARRIOR_OUTFIT, monk: ROBE };
 const FRONT = Math.PI / 2,
   BACK = -Math.PI / 2;
 
