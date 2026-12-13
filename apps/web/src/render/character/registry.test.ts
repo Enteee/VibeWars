@@ -36,6 +36,17 @@ describe("CREATURE_DEFINITIONS (#5191)", () => {
     expect(lord?.components.some((c) => c.id === "crest")).toBe(true);
     expect(lord?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("sword");
   });
+
+  it("draws the priest hooded with a staff, no cape and no team colour: never a player Monk (#5193)", () => {
+    const priest = CREATURE_DEFINITIONS.get("priest");
+    expect(priest?.id).toBe("priest");
+    const slots = priest?.components.map((c) => c.slot) ?? [];
+    expect(slots).toContain("hood");
+    expect(slots).not.toContain("cape");
+    expect(slots).not.toContain("off-hand");
+    expect(priest?.components.find((c) => c.slot === "main-weapon")?.weapon).toBe("staff");
+    expect(JSON.stringify(priest?.components)).not.toContain('"tone":"team"');
+  });
 });
 
 describe("weaponDrawing (#4920)", () => {

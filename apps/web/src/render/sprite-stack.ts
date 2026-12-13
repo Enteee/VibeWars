@@ -1110,7 +1110,6 @@ export function creatureSlices(
       return ghostSlices(pose);
     case "beast":
     case "rat":
-    case "priest":
       return beastSlices(look, pose);
     case "bone-minion":
     case "bone-horror":

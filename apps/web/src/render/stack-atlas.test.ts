@@ -479,7 +479,9 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
       // tall and heavy 44.0 MB. Guild-caped, a cape row a look puts a
       // second page on: 58.4 MB, and tall and heavy 59.5 MB. The guild
       // lord drawn by its definition (#5192), a larger row: 44.01 MB, tall
-      // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62.
+      // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62. The
+      // priest drawn by its definition (#5193), a larger row, packs the
+      // same pages.
       expect(bytes).toBeLessThan(budget);
     },
   );
@@ -604,6 +606,24 @@ describe("StackAtlas creatures (#4171)", () => {
     expect(made.frame(LORD, 0, "stand")?.height).toBeGreaterThan(
       made.frame(GUARD, 0, "stand")?.height ?? Infinity,
     );
+  });
+
+  it("paints the priest's row of 24 frames in the bake workers (#5193)", async () => {
+    const { baker, worker } = inlineBaker();
+    const post = vi.spyOn(worker, "postMessage");
+    const { atlas: made } = atlas(0, CHARACTER_DEFINITIONS, baker);
+    const PRIEST: CreatureStackLook = { kind: "creature", look: "priest" };
+    await made.bake([PRIEST]);
+    expect(post.mock.calls.map(([message]) => message.look)).toEqual([PRIEST]);
+    expect(worker.drawn).toHaveLength(1);
+    expect(worker.drawn[0]?.fills).toBeGreaterThan(0);
+    expect(made.bakedFigures).toBe(24);
+    expect(made.frame(PRIEST, 6, "contact-a")).toMatchObject({
+      name: stackFrameName(stackLookKey(PRIEST), 3, "stride-a"),
+      flipped: false,
+      radius: CREATURE_DRAWN_RADIUS.priest,
+    });
+    expect(made.frame(PRIEST, 0, "stand")?.name).not.toBe(made.frame(PRIEST, 0, "contact-a")?.name);
   });
 
   it("bakes a binding spirit's ghost in its 16 headings, each its own frame (#4428)", async () => {
@@ -751,8 +771,8 @@ describe("StackAtlas creatures (#4171)", () => {
     const { atlas: made, queued } = atlas();
     await made.bake([FRIEND, SPIRIT]);
     const GOLEM: CreatureStackLook = { kind: "creature", look: "flesh-golem" };
-    const PRIEST: CreatureStackLook = { kind: "creature", look: "priest" };
-    made.bakeLater([SPIRIT, GHOST, GOLEM, GHOST, PRIEST]);
+    const RAT: CreatureStackLook = { kind: "creature", look: "rat" };
+    made.bakeLater([SPIRIT, GHOST, GOLEM, GHOST, RAT]);
     made.bakeLater([GOLEM]);
     expect(made.frame(GOLEM, 0, "stand")).toBeUndefined();
     expect(queued).toHaveLength(3);
@@ -764,7 +784,7 @@ describe("StackAtlas creatures (#4171)", () => {
     queued[1]?.();
     queued[2]?.();
     expect(made.frame(GOLEM, 0, "stand")).toBeDefined();
-    expect(made.frame(PRIEST, 0, "stand")).toBeDefined();
+    expect(made.frame(RAT, 0, "stand")).toBeDefined();
     expect(queued).toHaveLength(3);
   });
 });
