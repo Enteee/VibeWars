@@ -1,7 +1,8 @@
 import type { CreatureLook } from "@vibewars/game-core";
 
 import { AVERAGE_BODY } from "./figure-body.js";
-import { WARRIOR_OUTFIT, type Accent, type Outfit } from "./profession-outfits.js";
+import type { Accent } from "./character/accents.js";
+import { WARRIOR_OUTFIT, type Outfit } from "./creature-outfits.js";
 import {
   ellipse,
   stackSlices,
@@ -174,7 +175,6 @@ const PRIEST: Humanoid = {
     legs: "robe",
     shoulders: "none",
     head: "hood",
-    back: undefined,
     cloth: 0xc8bfa8,
   },
   accent: undefined,

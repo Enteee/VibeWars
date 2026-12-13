@@ -234,12 +234,10 @@ import {
   type AttackFrame,
   type CastBeat,
 } from "./attack-clock.js";
-import { armLookOf, armMotionOf, shaftKeysOf } from "./arm-geometry.js";
 import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
 import {
   HELD_DISPLAY_BOOST,
   HELD_ITEMS,
-  armSprites,
   heldPhysique,
   heldSprites,
   heldTip,
@@ -678,6 +676,7 @@ import { uploadCanvasRect } from "./canvas-rect-upload.js";
 import { characterGrip, heldAtGrips } from "./character/atlas.js";
 import {
   CHARACTER_DEFINITIONS,
+  bodyDefinition,
   type CharacterDefinitions,
   weaponDrawing,
 } from "./character/registry.js";
@@ -1927,12 +1926,10 @@ export class ArenaScene extends Phaser.Scene {
     // The roster's held items and arms bake with the bodies, in this task
     // (#4400): a bake in steps left them bare for its first seconds, for
     // ten and more on a slow machine. A body whose weapon is baked into
-    // its figure holds nothing apart from it (#4920): none for it. One
-    // drawn by its character definition has no stacker arms (#4919).
+    // its figure holds nothing apart from it (#4920): none for it.
     const holding = this.snapshot.actors
       .filter(isStackedFigure)
       .filter((actor) => !this.bakesWeapon(actor));
-    const withArms = holding.filter((actor) => !this.drawnByDefinition(actor));
     const held = holding.flatMap((actor) => {
       const accent = teamColour(actor.team);
       const weapon =
@@ -1941,20 +1938,10 @@ export class ArenaScene extends Phaser.Scene {
         actor.offhandId === "shield" || actor.offhandId === "focus" ? [actor.offhandId] : [];
       return [weapon, ...offhand].map((item) => ({ item, accent }));
     });
-    const armLooks = withArms.map((actor) => armLookOf(this.stackLook(actor)));
     if (this.warmup === "steps") {
-      this.heldAtlas?.bake([...held, ...armLooks]);
+      this.heldAtlas?.bake(held);
     } else {
-      this.heldAtlas?.bakeNow([...held, ...armLooks]);
-    }
-    this.heldAtlas?.bakeReaches(armLooks);
-    for (const actor of withArms) {
-      if (actor.weaponId !== undefined) {
-        this.heldAtlas?.bakeKeys(
-          armLookOf(this.stackLook(actor)),
-          shaftKeysOf(HELD_ITEMS, actor.weaponId),
-        );
-      }
+      this.heldAtlas?.bakeNow(held);
     }
     // The creatures on the field too (#4171), in the same build and
     // upload. Every other look the seats' professions and the map can
@@ -3661,42 +3648,12 @@ export class ArenaScene extends Phaser.Scene {
     const accent = teamColour(actor.team);
     const band = characterBand(actor.layer);
     const { x, y } = actor.position;
-    const look = this.stackLook(actor);
     const held = this.heldFrameOf(actor);
     // A figure drawn by its character definition has its own arms (#4919):
-    // what it holds apart from it is drawn at its grips, without the stacker's.
-    const definition =
-      actor.profession === undefined ? undefined : this.characterDefinitions.get(actor.profession);
-    const arms = definition === undefined ? armLookOf(look) : undefined;
-    if (arms !== undefined) {
-      armSprites(
-        HELD_ITEMS,
-        body,
-        held,
-        look.physique.build,
-        look.physique.height,
-        armMotionOf(pose),
-      ).forEach((sprite) => {
-        const frame = atlas.frame(arms, sprite.key, sprite.hand, heading);
-        if (frame !== undefined) {
-          this.heldDraws.push({
-            id: `${actor.id}#arm-${sprite.hand}`,
-            actor,
-            frame,
-            x: x + sprite.dx * actor.radius,
-            y: y + sprite.dy * actor.radius + dip,
-            depthY: y,
-            band,
-            front: sprite.front,
-            alpha: 1,
-            boost: 1,
-            depth: 0.5,
-          });
-        }
-      });
-    }
+    // what it holds apart from it is drawn at its grips.
+    const definition = bodyDefinition(this.characterDefinitions, actor.profession);
     const sprites = heldSprites(HELD_ITEMS, body, held);
-    (definition === undefined ? sprites : heldAtGrips(sprites, definition, heading, pose)).forEach(
+    heldAtGrips(sprites, definition, heading, pose).forEach(
       (sprite, i) => {
         const frame = atlas.frame({ item: sprite.item, accent }, sprite.key, sprite.hand, heading);
         if (frame !== undefined) {
@@ -3820,10 +3777,9 @@ export class ArenaScene extends Phaser.Scene {
     }
     const at = this.heldFrameOf(actor);
     const tip = heldTip(HELD_ITEMS, held, at, x, y, actor.radius);
-    const definition =
-      actor.profession === undefined ? undefined : this.characterDefinitions.get(actor.profession);
+    const definition = bodyDefinition(this.characterDefinitions, actor.profession);
     const main = heldSprites(HELD_ITEMS, { ...held, offhandId: undefined }, at)[0];
-    if (tip === undefined || definition === undefined || main === undefined) {
+    if (tip === undefined || main === undefined) {
       return tip;
     }
     // Moved with the weapon, from where the stacker's hand holds it to the grip.
@@ -3842,11 +3798,6 @@ export class ArenaScene extends Phaser.Scene {
    */
   private bakesWeapon(actor: RenderableActor): boolean {
     return weaponDrawing(actor, this.characterDefinitions) === "figure";
-  }
-
-  /** Whether `actor`'s look is drawn by its character definition: it has no stacker arms (#4919). */
-  private drawnByDefinition(actor: RenderableActor): boolean {
-    return actor.profession !== undefined && this.characterDefinitions.has(actor.profession);
   }
 
   /** The far end of the weapon baked into `figure` (#4920), where it stands; `undefined` holding none. */

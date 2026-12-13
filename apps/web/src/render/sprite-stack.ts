@@ -5,25 +5,15 @@ import type { CapeLook } from "./cape-shape.js";
 import { mixColour } from "./body-reactions.js";
 import { VIEW_SQUASH } from "./camera.js";
 import { AVERAGE_BODY, HEIGHT_SCALE, shapeParts, type BodyRegion } from "./figure-body.js";
+import type { Accent } from "./character/accents.js";
 import {
-  bladesSlices,
-  cowlSlices,
-  hatSlices,
-  mantleSlices,
-  spikesSlices,
-  wrapSkirtRadii,
-} from "./outfits-necromancer-mesmer-assassin.js";
-import {
-  PROFESSION_OUTFITS,
   WARRIOR_OUTFIT,
-  type Accent,
-  type BackKind,
   type HeadKind,
   type LegKind,
   type Outfit,
   type ShoulderKind,
   type TorsoKind,
-} from "./profession-outfits.js";
+} from "./creature-outfits.js";
 import { beastSlices } from "./stack-beasts.js";
 import { emblemCells, type StackEmblem } from "./stack-emblem.js";
 import { minionSlices } from "./stack-minions.js";
@@ -274,22 +264,11 @@ function legSlices({ push, motion }: Figure, kind: LegKind): void {
 }
 
 /**
- * The skirt's radii, hem first: a robe's long and wide, a coat's flared. A
- * robe is the study's narrowed so that its trimmed hem fits the frame.
+ * The skirt's radii, hem first: a robe's long and wide, the study's
+ * narrowed so that its trimmed hem fits the frame.
  */
 function skirtRadii(outfit: Outfit): readonly number[] {
-  if (outfit.legs === "robe") {
-    return [0.84, 0.8, 0.76, 0.7];
-  }
-  switch (outfit.torso) {
-    case "coat":
-      return [0.7, 0.66, 0.62, 0.58];
-    case "plate":
-    case "robe":
-      return [0.62, 0.6, 0.58, 0.56];
-    case "wrap":
-      return wrapSkirtRadii();
-  }
+  return outfit.legs === "robe" ? [0.84, 0.8, 0.76, 0.7] : [0.62, 0.6, 0.58, 0.56];
 }
 
 /**
@@ -323,12 +302,6 @@ function skirtSlices(
 }
 
 /** A torso's radii, waist up, and what its sleeves and hands are in. */
-/** The tones of the sleeve and the hand an outfit's torso wears (#4349). */
-export function armTones(outfit: Outfit): { readonly sleeve: StackTone; readonly hand: StackTone } {
-  const { sleeve, hand } = torsoShape(outfit.torso);
-  return { sleeve, hand };
-}
-
 function torsoShape(kind: TorsoKind): {
   readonly radii: readonly number[];
   readonly sleeve: StackTone;
@@ -337,29 +310,14 @@ function torsoShape(kind: TorsoKind): {
   switch (kind) {
     case "plate":
       return { radii: [0.56, 0.6, 0.64, 0.68, 0.7], sleeve: "team", hand: "metal" };
-    case "coat":
-    case "wrap":
-      return { radii: [0.56, 0.6, 0.64, 0.68, 0.7], sleeve: "cloth", hand: "skin" };
     case "robe":
       return { radii: [0.52, 0.54, 0.56, 0.58, 0.6], sleeve: "cloth", hand: "skin" };
   }
 }
 
-/** What is on the back at torso slice `i`, `x` behind its centre. */
-function backSlices(figure: Figure, kind: BackKind | undefined, i: number, x: number): void {
-  switch (kind) {
-    case undefined:
-      return;
-    case "blades":
-      bladesSlices(figure, i, x);
-      return;
-  }
-}
-
 /**
  * The torso, the cape behind it and the arms beside it: a sash accent
- * runs over it from the right shoulder to the left hip, and what the
- * outfit wears on its back stands behind it.
+ * runs over it from the right shoulder to the left hip.
  */
 function torsoSlices(figure: Figure, outfit: Outfit, accent: Accent | undefined): void {
   const { push, motion } = figure;
@@ -382,7 +340,6 @@ function torsoSlices(figure: Figure, outfit: Outfit, accent: Accent | undefined)
       if (accent?.kind === "sash" && i >= 3) {
         push([ellipse(x, 0, 0.2, r * 1.12, 14, 0.5)], "accent", 0.82 + 0.04 * i, true);
       }
-      backSlices(figure, outfit.back, i, x - 0.52);
     }
     if (figure.arms) {
       figure.region("arms");
@@ -392,7 +349,7 @@ function torsoSlices(figure: Figure, outfit: Outfit, accent: Accent | undefined)
   }
 }
 
-/** Over the shoulders, and the neck: a collar stands up round it, a mantle or spikes under it. */
+/** Over the shoulders, and the neck. */
 function shoulderSlices(figure: Figure, kind: ShoulderKind): void {
   const { push, motion } = figure;
   const { lean } = motion;
@@ -413,19 +370,6 @@ function shoulderSlices(figure: Figure, kind: ShoulderKind): void {
     case "none":
       neck("skin");
       return;
-    case "collar":
-      neck("cloth");
-      push([ellipse(0.3 * lean, 0, 0.3, 0.38, 14)], "cloth", 0.95);
-      push([ellipse(0.3 * lean, 0, 0.26, 0.34, 14)], "cloth", 1);
-      return;
-    case "mantle":
-      mantleSlices(figure);
-      neck("skin");
-      return;
-    case "spikes":
-      spikesSlices(figure);
-      neck("skin");
-      return;
   }
 }
 
@@ -442,9 +386,6 @@ function headSlices({ push, motion }: Figure, kind: HeadKind): void {
       push([ellipse(cx, 0, r * 1.05, r)], tone, 0.7 + 0.07 * i);
       extra?.(r, i);
     });
-  };
-  const hair = (ry: number): void => {
-    push([ellipse(cx - 0.06, 0, 0.3, ry, 12)], "hair", 0.95);
   };
   switch (kind) {
     case "helm":
@@ -477,24 +418,6 @@ function headSlices({ push, motion }: Figure, kind: HeadKind): void {
           push([ellipse(cx + r * 0.62, 0, 0.16, 0.2, 10)], "skin", 0.95, true);
         }
       });
-      return;
-    case "bare":
-      dome([0.26, 0.3, 0.32, 0.32, 0.28, 0.22], "skin");
-      hair(0.3);
-      return;
-    case "circlet":
-      dome([0.26, 0.3, 0.32, 0.32, 0.28, 0.22], "skin", (r, i) => {
-        if (i === 3) {
-          push([ellipse(cx, 0, r * 1.15, r * 1.1)], "gold", 0.95, true);
-        }
-      });
-      hair(0.28);
-      return;
-    case "cowl":
-      cowlSlices(push, cx);
-      return;
-    case "hat":
-      hatSlices(push, cx);
       return;
   }
 }
@@ -582,14 +505,10 @@ export function stackLifts(slices: readonly { readonly lift: number }[]): number
 }
 
 /**
- * The most lifts any outfit stands in, which every pose shares: the
- * badge and the frame are sized to the tallest.
+ * The lifts plate stands in, which every pose shares: the badge and the
+ * frame are sized to it.
  */
-export const STACK_SLICES = Math.max(
-  ...[WARRIOR_OUTFIT, ...Object.values(PROFESSION_OUTFITS)].map((outfit) =>
-    stackLifts(stackSlices("stand", outfit, undefined, AVERAGE_BODY)),
-  ),
-);
+export const STACK_SLICES = stackLifts(stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY));
 
 /** How far a figure's top rises over its feet, in body radii. */
 export const STACK_HEIGHT = STACK_SLICES * STACK_STEP;

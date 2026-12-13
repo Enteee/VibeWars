@@ -10,10 +10,7 @@ import {
 } from "./held-item-geometry.js";
 import { BUILD_SHAPES, HEIGHT_SCALE } from "./figure-body.js";
 import type { Build, Height } from "@vibewars/game-protocol";
-import type { HeldLook } from "./held-atlas.js";
-import { accentOf, outfitOf } from "./profession-outfits.js";
-import type { BodyStackLook } from "./stack-atlas.js";
-import { armTones, stackTones, type StackPose } from "./sprite-stack.js";
+import type { StackPose } from "./sprite-stack.js";
 
 /**
  * The arms of a figure (#4349, docs/art/weapon-stack-study.md): each a
@@ -289,19 +286,6 @@ export function withArms(items: HeldItems): HeldItems {
         .filter((hand) => cls.startsWith("free") || used.has(`${cls}:${hand}`))
         .map((hand) => armPart(cls, hand, ph));
     }),
-  };
-}
-
-/** The arm item and colours a body `look` wears: no team accent, so two teams of one build share a bake. */
-export function armLookOf(look: BodyStackLook): HeldLook {
-  const outfit = outfitOf(look.primary);
-  const tones = stackTones(look.body, look.cape, outfit, accentOf(look.secondary));
-  const { sleeve, hand } = armTones(outfit);
-  return {
-    item: armItemOf(look.physique.build, look.physique.height),
-    accent: 0,
-    sleeve: tones[sleeve],
-    hand: tones[hand],
   };
 }
 
