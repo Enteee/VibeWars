@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 
@@ -1040,7 +1040,12 @@ describe("a ground left mid-bake (#5040)", () => {
     };
   };
   const original = groundBakes.floor;
+  // The legacy ground's bake: every map is env2's in play since #5202.
+  beforeEach(() => {
+    forceRenderer("legacy");
+  });
   afterEach(() => {
+    forceRenderer(undefined);
     groundBakes.floor = original;
     groundBakes.textured = [];
     vi.restoreAllMocks();
@@ -1098,51 +1103,38 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     await scene.loadGround({ mapId, zones: [] }).catch(() => undefined);
   };
 
-  it("draws a map in ENV2_MAPS with env2, and loads env2's chunk for no other", async () => {
+  it("draws a map env2 draws with env2, and loads env2's chunk for no other", async () => {
     const scene = loading();
-    await load(scene, "hall-of-heroes-king");
-    expect(scene.env2).toBeUndefined();
-    expect(env2Chunk.imports).toBe(0);
-    await load(scene, "jungle-ruins");
-    // Its chunk loads while the floor bakes, which here fails at once.
-    await vi.waitFor(() => {
-      expect(scene.env2?.mapId).toBe("jungle-ruins");
-    });
-    expect(env2Chunk.imports).toBe(1);
-    // Not the previous map's env2, even before the next map's floor is in.
-    void load(scene, "hall-of-heroes-king");
-    expect(scene.env2).toBeUndefined();
+    try {
+      forceRenderer("legacy");
+      await load(scene, "hall-of-heroes-king");
+      expect(scene.env2).toBeUndefined();
+      expect(env2Chunk.imports).toBe(0);
+      forceRenderer(undefined);
+      await load(scene, "jungle-ruins");
+      // Its chunk loads while the floor bakes, which here fails at once.
+      await vi.waitFor(() => {
+        expect(scene.env2?.mapId).toBe("jungle-ruins");
+      });
+      expect(env2Chunk.imports).toBe(1);
+      // Not the previous map's env2, even before the next map's floor is in.
+      forceRenderer("legacy");
+      void load(scene, "hall-of-heroes-king");
+      expect(scene.env2).toBeUndefined();
+    } finally {
+      forceRenderer(undefined);
+    }
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery, Threefold Keep, Ashen Courtyard and Brazen Causeway with env2, every other map with legacy (#5153, #5144, #5158, #5164, #5165, #5174, #5175, #5152, #5200)", () => {
-    const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
-    expect(env2.sort()).toEqual([
-      "arena-canyon",
-      "arena-crossroads",
-      "arena-long-hall",
-      "ashen-courtyard",
-      "barrow-field",
-      "blackwater-ford",
-      "brazen-causeway",
-      "broken-tower",
-      "canthan-terraces",
-      "cinder-sanctum",
-      "elite-zaishen-battle",
-      "elonian-plateau",
-      "ember-pits",
-      "frozen-crossing",
-      "guild-hall-isle",
-      "hollow-deep",
-      "jungle-ruins",
-      "moss-vale",
-      "mosslit-cairns",
-      "sandstone-steps",
-      "scarred-earth",
-      "shiverpeak-pass",
-      "sunken-bastion",
-      "threefold-keep",
-      "wardens-gallery",
-    ]);
+  it("draws every map with env2, the Hall of Heroes' three last (#5202)", () => {
+    expect(ARENA_MAPS.filter((map) => rendererOf(map.id) === "legacy")).toEqual([]);
+    expect(ARENA_MAPS.map((map) => map.id)).toEqual(
+      expect.arrayContaining([
+        "hall-of-heroes-capture",
+        "hall-of-heroes-king",
+        "hall-of-heroes-relic",
+      ]),
+    );
   });
 
   it("draws any map with the renderer ?renderer= forces", async () => {

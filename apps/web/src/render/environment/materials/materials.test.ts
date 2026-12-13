@@ -485,6 +485,14 @@ describe("biomes as combinations (#4927)", () => {
     expect(groundMaterial(look)).toBe("heavenly-marble");
   });
 
+  it("lays the heavenly act's deck for a hall's plinth, dais and stairs (#5202)", () => {
+    const look = { biome: "hall" as const, ascentAct: "heavenly" as const };
+    for (const deck of ["terrace", "platform"] as const) {
+      expect(deckMaterial(look, deck), deck).toBe("heavenly-deck");
+    }
+    expect(stairMaterial(look, "stairs")).toBe("heavenly-deck");
+  });
+
   it("breaks the heavenly deck's flags into the marble as split slabs, nothing green (#5174)", () => {
     const rule = transitionRule("heavenly-marble", "heavenly-deck");
     expect(rule?.edge).toBe("broken-slab");

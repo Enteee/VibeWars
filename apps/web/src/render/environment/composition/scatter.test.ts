@@ -2,6 +2,9 @@ import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { 
 import brazenCauseway from "@vibewars/game-maps/maps/brazen-causeway/map.json" with { type: "json" };
 import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
 import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
+import hallOfHeroesCapture from "@vibewars/game-maps/maps/hall-of-heroes-capture/map.json" with { type: "json" };
+import hallOfHeroesKing from "@vibewars/game-maps/maps/hall-of-heroes-king/map.json" with { type: "json" };
+import hallOfHeroesRelic from "@vibewars/game-maps/maps/hall-of-heroes-relic/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
 import threefoldKeep from "@vibewars/game-maps/maps/threefold-keep/map.json" with { type: "json" };
@@ -260,6 +263,21 @@ describe("scatter", () => {
       "Brazen Causeway's stairs, culvert mouths, bronze gates, switches, breakables or shrines (#5200)",
       brazenCauseway,
       2,
+    ],
+    [
+      "the Hall of Heroes' stairs, crypt wells and mouths, levers, capture points or shrines, in capture (#5202)",
+      hallOfHeroesCapture,
+      3,
+    ],
+    [
+      "the Hall of Heroes' stairs, crypt wells and mouths, levers, altar or ghost spawns, in king (#5202)",
+      hallOfHeroesKing,
+      3,
+    ],
+    [
+      "the Hall of Heroes' stairs, crypt wells and mouths, levers, altar or relic spawns, in relic (#5202)",
+      hallOfHeroesRelic,
+      3,
     ],
   ])(
     "scatters nothing on %s",
