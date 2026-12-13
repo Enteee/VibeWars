@@ -944,10 +944,11 @@ describe("a wheel zoom (#5096)", () => {
     );
   }
 
-  // Across a level: fine to detail, detail to form. A distant zoom draws simpler, not smaller (#4996).
+  // Across a level: fine to detail, detail to form, and both in one zoom. A distant zoom draws simpler, not smaller (#4996).
   for (const [from, to] of [
     [CLOSE, NEAR],
     [1.25, 0.85],
+    [CLOSE, 0.85],
   ] as const) {
     it(`rebakes each tile once at the new level on the way out from ${String(from)} to ${String(to)}, never magnified (#5181)`, () => {
       const { fake, layer, done } = bakedAt(from);

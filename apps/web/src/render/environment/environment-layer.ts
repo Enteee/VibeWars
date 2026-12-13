@@ -957,9 +957,10 @@ class TileLayer {
    * in, straight to the notch's final ones once the tiles in view, `held`
    * at both the old scale, as stand-ins, and the new, fit the `budget`,
    * shown magnified until then; zooming out, the zoom's own, never
-   * magnified: the tiles baked at a finer scale stay, not stale, unless the
-   * level changes, so the ones the view
-   * grows by bake no finer than they need and none twice (#5181). A zoom
+   * magnified: the tiles baked at a finer scale stay, not stale, so the ones
+   * the view grows by bake no finer than they need and none twice (#5181),
+   * and the level only once the zoom is there, so a zoom across two
+   * rebakes the view once, not once per level crossed. A zoom
    * within `SETTLED` of its target counts as there: an eased zoom stops
    * just short of it, and a target may lie on or just past a threshold.
    */
@@ -984,7 +985,10 @@ class TileLayer {
       this.finest = finer(finer(this.finest, finest), detailAt(targetZoom));
     } else if (targetZoom <= at) {
       this.scale = scale;
-      this.finest = finest;
+      // The level once there: each one crossed on the way would rebake the whole view.
+      if (at === targetZoom) {
+        this.finest = finest;
+      }
     }
   }
 
