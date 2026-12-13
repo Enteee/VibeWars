@@ -61,6 +61,7 @@ export type MaterialId =
   | "heavenly-marble"
   | "heavenly-wall"
   | "heavenly-deck"
+  | "heavenly-earth"
   // Dirt: earth, sand, silt, ash and gravel.
   | "hall-earth"
   | "desert-sand"
@@ -952,6 +953,19 @@ export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
     secondary: [0x3a302a, 0x403530, darker(0x3a302a, 0.1)],
     highlight: 0x423731,
     wear: { cracks: 0.1, chips: 0, moss: 0, warm: 0.15, specks: 0.6 },
+  }),
+  /**
+   * The heavenly act's tracks and banks (#5200): a warm, low-chroma earth
+   * between the act's wall and deck stone, fine grit and a touch of warmth,
+   * no moss. Without it a heavenly ford's dirt falls through to the marsh's
+   * bog mud, dark on the cream floor; it sits well below the marble so a
+   * track reads as a track, not a stain.
+   */
+  "heavenly-earth": dirt(0xb5a98d, {
+    secondary: [0xb5a98d, lighter(0xb5a98d, 0.03), darker(0xb5a98d, 0.06)],
+    highlight: lighter(0xb5a98d, 0.05),
+    wear: { cracks: 0.1, chips: 0, moss: 0, warm: 0.12, specks: 0.7 },
+    detailScale: 1.2,
   }),
   /** Cool greys: the volcanic maps' light is orange, and a warm grey comes out tan under it (#5064). */
   ash: dirt(0x26292b, {

@@ -1061,12 +1061,12 @@ describe("a ground left mid-bake (#5040)", () => {
 
   it("keeps the last of two overlapping loads' ground, whichever floor comes in first", async () => {
     for (const order of [
-      ["brazen-causeway", "hall-of-heroes-king"],
-      ["hall-of-heroes-king", "brazen-causeway"],
+      ["hall-of-heroes-relic", "hall-of-heroes-king"],
+      ["hall-of-heroes-king", "hall-of-heroes-relic"],
     ]) {
       const bake = deferredFloors();
       const scene = new ArenaScene() as unknown as Loading;
-      const first = scene.loadGround({ mapId: "brazen-causeway", zones: [] });
+      const first = scene.loadGround({ mapId: "hall-of-heroes-relic", zones: [] });
       const second = scene.loadGround({ mapId: "hall-of-heroes-king", zones: [] });
       order.forEach(bake);
       await Promise.all([first, second]);
@@ -1114,7 +1114,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery, Threefold Keep and Ashen Courtyard with env2, every other map with legacy (#5153, #5144, #5158, #5164, #5165, #5174, #5175, #5152)", () => {
+  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery, Threefold Keep, Ashen Courtyard and Brazen Causeway with env2, every other map with legacy (#5153, #5144, #5158, #5164, #5165, #5174, #5175, #5152, #5200)", () => {
     const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
     expect(env2.sort()).toEqual([
       "arena-canyon",
@@ -1123,6 +1123,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       "ashen-courtyard",
       "barrow-field",
       "blackwater-ford",
+      "brazen-causeway",
       "broken-tower",
       "canthan-terraces",
       "cinder-sanctum",

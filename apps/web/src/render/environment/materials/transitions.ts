@@ -259,6 +259,13 @@ export const TRANSITION_RULES: readonly TransitionRule[] = [
     width: 26,
     details: [{ kind: "pebble", density: 0.8 }],
   },
+  // Brazen Causeway's tracks and banks (#5200): the marble frays into the
+  // act's earth in a ragged band of grit; nothing grows on a heavenly floor.
+  {
+    ...grassIntoDirt("heavenly-marble", "heavenly-earth"),
+    width: 40,
+    details: [{ kind: "pebble", density: 2 }],
+  },
   // Sandstone Steps (#5140): a dirt track through a town built on sand.
   // The sand drifts over the trodden earth in low heaps of its own, no
   // broken edge, since dirt and sand are one ground at two wearings, and

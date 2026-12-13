@@ -1,4 +1,5 @@
 import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
+import brazenCauseway from "@vibewars/game-maps/maps/brazen-causeway/map.json" with { type: "json" };
 import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
 import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
@@ -254,6 +255,11 @@ describe("scatter", () => {
       "Threefold Keep's stairs, pit rims, palisades, levers or ghost spawns (#5175)",
       threefoldKeep,
       3,
+    ],
+    [
+      "Brazen Causeway's stairs, culvert mouths, bronze gates, switches, breakables or shrines (#5200)",
+      brazenCauseway,
+      2,
     ],
   ])(
     "scatters nothing on %s",

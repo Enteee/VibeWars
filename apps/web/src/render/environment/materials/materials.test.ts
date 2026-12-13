@@ -472,15 +472,15 @@ describe("biomes as combinations (#4927)", () => {
       expect(pavingMaterial(look, "flagstones")).toBe(paving?.flagstones ?? deck);
       expect(pavingMaterial(look, "cobbles")).toBe(paving?.cobbles ?? deck);
       expect(pavingMaterial(look, "lava")).toBe("lava-crust");
+      expect(MATERIALS[pavingMaterial(look, "dirt")].family, act).toBe("dirt");
     }
-    expect(pavingMaterial({ biome: "marsh", ascentAct: "heavenly" }, "dirt")).toBe("silt-earth");
     expect(pavingMaterial(off("marsh"), "flagstones")).toBe("hall-deck-stone");
     expect(pavingMaterial(off("marsh"), "cobbles")).toBe("cobblestone");
   });
 
-  it("lays the heavenly act's deck for a hall's flagstones: no paving of its own (#5174)", () => {
+  it("lays the heavenly act's deck for a hall's flagstones: no flags of its own (#5174)", () => {
     const look = { biome: "hall" as const, ascentAct: "heavenly" as const };
-    expect(ACT_DEFINITIONS.heavenly).not.toHaveProperty("paving");
+    expect(ACT_DEFINITIONS.heavenly.paving?.flagstones).toBeUndefined();
     expect(pavingMaterial(look, "flagstones")).toBe("heavenly-deck");
     expect(groundMaterial(look)).toBe("heavenly-marble");
   });
@@ -501,6 +501,33 @@ describe("biomes as combinations (#4927)", () => {
     }
     expect(stairMaterial(look, "stairs")).toBe("heavenly-deck");
     expect(groundMaterial(look)).toBe("heavenly-marble");
+  });
+
+  it("lays the heavenly act's earth for a marsh's dirt, its deck for the causeway, stairs and camps, bog plank for the piers and slate for the roofs (#5200)", () => {
+    const look = { biome: "marsh" as const, ascentAct: "heavenly" as const };
+    expect(pavingMaterial(look, "dirt")).toBe("heavenly-earth");
+    expect(pavingMaterial(look, "flagstones")).toBe("heavenly-deck");
+    expect(deckMaterial(look, "bridge-stone")).toBe("heavenly-deck");
+    expect(deckMaterial(look, "pier")).toBe("bog-plank");
+    expect(deckMaterial(look, "gatehouse-roof")).toBe("roof-slate");
+    expect(stairMaterial(look, "stairs")).toBe("heavenly-deck");
+    expect(groundMaterial(look)).toBe("heavenly-marble");
+    expect(MATERIALS["heavenly-earth"].family).toBe("dirt");
+  });
+
+  it("frays the marble into the heavenly earth as grit, nothing green (#5200)", () => {
+    const rule = transitionRule("heavenly-marble", "heavenly-earth");
+    expect(rule?.edge).toBe("ragged");
+    expect(rule?.details.map(({ kind }) => kind)).toEqual(["pebble"]);
+  });
+
+  it("lays the heavenly earth well below the marble, so a track reads as a track and not a stain (#5200)", () => {
+    const mean = ({ base, secondary }: Material) =>
+      [base, ...secondary].map(relativeLuminance).reduce((a, b) => a + b) / (secondary.length + 1);
+    expect(
+      mean(MATERIALS["heavenly-marble"]) - mean(MATERIALS["heavenly-earth"]),
+    ).toBeGreaterThanOrEqual(0.05);
+    expect(MATERIALS["heavenly-earth"].wear.moss).toBe(0);
   });
 
   it("lays the volcanic act's own crust and cinder earth for its pavings, its deck for cobbles (#5164)", () => {

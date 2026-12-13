@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import brazenCauseway from "@vibewars/game-maps/maps/brazen-causeway/map.json" with { type: "json" };
 import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
 import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/map.json" with { type: "json" };
 import elonianPlateau from "@vibewars/game-maps/maps/elonian-plateau/map.json" with { type: "json" };
@@ -442,6 +443,22 @@ describe("The Warden's Gallery's pools and naves (#5174)", () => {
 
   it("edges its pools and its flagstone naves on the heavenly marble, on the gallery floor", () => {
     for (const hard of ["shore", "heavenly-deck"] as const) {
+      const edges = bands.filter(({ rule }) => rule.hard === hard);
+      expect(edges.length, hard).toBeGreaterThan(0);
+      for (const band of edges) {
+        expect(band.rule.soft, band.id).toBe("heavenly-marble");
+        expect(band.layer, band.id).toBe(scene.ground);
+      }
+    }
+  });
+});
+
+describe("Brazen Causeway's tracks, camps and pools (#5200)", () => {
+  const scene = interpretMap(validateMapData(structuredClone(brazenCauseway)));
+  const bands = transitions(scene);
+
+  it("frays its tracks, breaks its camps and edges its pools on the heavenly marble, on the ford's floor", () => {
+    for (const hard of ["heavenly-earth", "heavenly-deck", "shore"] as const) {
       const edges = bands.filter(({ rule }) => rule.hard === hard);
       expect(edges.length, hard).toBeGreaterThan(0);
       for (const band of edges) {
