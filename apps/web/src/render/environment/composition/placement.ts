@@ -180,6 +180,10 @@ export function allowed(
   site: Site,
 ): boolean {
   const { scene } = site;
+  // Nothing lies past the map's edge, where its edge cells run on into the void (#5204).
+  if (at.x < 0 || at.y < 0 || at.x > scene.width || at.y > scene.height) {
+    return false;
+  }
   const margin = rule.level === "form" ? 0 : FIGHT_MARGIN;
   for (const { at: centre, radius } of scene.combat) {
     if (Math.hypot(at.x - centre.x, at.y - centre.y) < radius + margin) {

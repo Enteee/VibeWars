@@ -4,6 +4,7 @@ import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { 
 import guildHallIsle from "@vibewars/game-maps/maps/guild-hall-isle/map.json" with { type: "json" };
 import jungleRuins from "@vibewars/game-maps/maps/jungle-ruins/map.json" with { type: "json" };
 import sandstoneSteps from "@vibewars/game-maps/maps/sandstone-steps/map.json" with { type: "json" };
+import trainingHall from "@vibewars/game-maps/training/training-hall/map.json" with { type: "json" };
 import trainingHeights from "@vibewars/game-maps/training/training-heights/map.json" with { type: "json" };
 import trainingWilds from "@vibewars/game-maps/training/training-wilds/map.json" with { type: "json" };
 import tutorialCanyon from "@vibewars/game-maps/tutorial/tutorial-canyon/map.json" with { type: "json" };
@@ -136,6 +137,31 @@ describe("scatter", () => {
         expect(meets).toBe(true);
       }
     }
+  });
+
+  it("lays nothing past the map's edge, where its edge cells run on (#5204)", () => {
+    // 560 x 420: the last column and row of 160-unit cells reach past it.
+    const scene = interpretMap(validateMapData(structuredClone(trainingHall)));
+    const site = siteOf(scene, []);
+    const slack = pebbleDetail.dimensions.width * pebbleDetail.scale.max;
+    let laid = 0;
+    for (const rule of SCATTER[scene.biome]) {
+      // A pebble marks where each placement lies, as above.
+      const marked = { ...rule, component: pebbleDetail, variants: [] };
+      const scatter = { site, rules: [marked], weight: () => 1, density: 1 };
+      for (let cy = 0; cy * 160 < scene.height; cy += 1) {
+        for (let cx = 0; cx * 160 < scene.width; cx += 1) {
+          for (const box of boxesOf(scatterCell(scatter, cx, cy))) {
+            laid += 1;
+            // A placement lies on the map, its pebbles within their size of it.
+            expect([box.left, box.top].every((edge) => edge >= -slack)).toBe(true);
+            expect(box.right).toBeLessThanOrEqual(scene.width + slack);
+            expect(box.bottom).toBeLessThanOrEqual(scene.height + slack);
+          }
+        }
+      }
+    }
+    expect(laid).toBeGreaterThan(0);
   });
 
   it("scatters only open rules on a map with no walls or tall decor", () => {
