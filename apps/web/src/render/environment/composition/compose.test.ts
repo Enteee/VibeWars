@@ -7,7 +7,7 @@ import { surface, surfacing } from "../components/surface.js";
 import { GLOW_HEART } from "../components/water.js";
 import { envLight } from "../lighting/light.js";
 import { ENV2_MAPS } from "../env2-maps.js";
-import { MATERIALS, SHARED } from "../materials/library.js";
+import { LAVA_STREAM, MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
 import { compose, composing, type Plane } from "./compose.js";
 import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
@@ -329,5 +329,66 @@ describe("a glow pool (#5149)", () => {
         .planes.filter(({ key }) => key.startsWith("glow-"))
         .map(({ key }) => key),
     ).toEqual(["glow-1"]);
+  });
+});
+
+describe("a lava stream (#5211)", () => {
+  /** How many fills in `placed`, into its clips, paint `colour`. */
+  const fillsOf = (placed: readonly Placed[], colour: number): number =>
+    placed.reduce(
+      (count, { paint }) =>
+        count +
+        (paint.kind === "clip"
+          ? fillsOf(paint.paints, colour)
+          : paint.kind === "fill" && paint.colour === colour
+            ? 1
+            : 0),
+      0,
+    );
+  const placedOf = (plane: Plane): Placed[] =>
+    plane.strata.flatMap((stratum) => (stratum.kind === "static" ? stratum.placed : []));
+  const canyon = (): EnvironmentScene => {
+    const map = fileMap("tutorial-canyon");
+    if (map === undefined) {
+      throw new Error("no tutorial-canyon");
+    }
+    return interpretMap(map);
+  };
+
+  it("is molten only where a paving looks like lava", () => {
+    const scene = canyon();
+    expect(scene.floors.filter(({ molten }) => molten).map(({ id }) => id)).toEqual([
+      "lower-stream",
+      "south-stream",
+      "upper-stream",
+    ]);
+    expect(
+      scene.floors.filter(({ source, molten }) => source === "paving" && !molten).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("lays one molten sheet per stream, on its layer's self-lit plane and no other", () => {
+    const scene = canyon();
+    const { planes } = compose(scene);
+    const sheets = planes.map((plane) => ({
+      key: plane.key,
+      light: plane.light,
+      sheets: fillsOf(placedOf(plane), LAVA_STREAM.heart),
+    }));
+    expect(sheets.filter(({ sheets: count }) => count > 0)).toEqual([
+      { key: "glow-0", light: "self", sheets: 2 },
+      { key: "glow-1", light: "self", sheets: 1 },
+    ]);
+  });
+
+  it("lays none where no paving is molten", () => {
+    const scene = canyon();
+    const cold: EnvironmentScene = {
+      ...scene,
+      floors: scene.floors.map((floor) => ({ ...floor, molten: false })),
+    };
+    for (const plane of compose(cold).planes) {
+      expect(fillsOf(placedOf(plane), LAVA_STREAM.heart), plane.key).toBe(0);
+    }
   });
 });
