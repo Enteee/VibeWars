@@ -5,7 +5,6 @@ import type { FigureBody } from "@vibewars/game-protocol";
 
 import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
-import { STACK_BAKE_RADIUS } from "./stack-atlas.js";
 import { CREATURE_DEFINITIONS } from "./character/registry.js";
 
 import {
@@ -643,7 +642,9 @@ describe("creature figures (#4171)", () => {
 
   it("keeps the humanoid creatures' layers as they were when the player body path went (#5183)", () => {
     // FNV-1a of every pose in every heading, measured before the legacy
-    // player outfits were deleted: these creatures still draw through slices.
+    // player outfits were deleted: these creatures still draw through slices
+    // (the guild lord and the priest left them for their character
+    // definitions, #5192 and #5193).
     const fingerprint = (look: CreatureLook): number => {
       const stack = creatureStack(look);
       const text = JSON.stringify(
@@ -662,14 +663,10 @@ describe("creature figures (#4171)", () => {
       return hash;
     };
     expect({
-      "guild-lord": fingerprint("guild-lord"),
-      priest: fingerprint("priest"),
       "ghostly-hero": fingerprint("ghostly-hero"),
     }).toMatchInlineSnapshot(`
       {
         "ghostly-hero": 3397323185,
-        "guild-lord": 1376020168,
-        "priest": 1191405589,
       }
     `);
   });
@@ -683,7 +680,8 @@ describe("pet and NPC figures (#4173)", () => {
       const stack = creatureStack(look);
       expect(stack?.headings).toBe(8);
       expect(stack?.poses).toEqual(["stand", "stride-a", "stride-b"]);
-      // The guard's figure is its character definition's since #5191.
+      // The guard's, the guild lord's and the priest's figures are their character
+      // definitions' (#5191, #5192, #5193).
       if (CREATURE_DEFINITIONS.has(look)) continue;
       for (const pose of stack?.poses ?? []) {
         expect((creatureSlices(look, pose) ?? []).length).toBeGreaterThan(0);
@@ -718,34 +716,6 @@ describe("pet and NPC figures (#4173)", () => {
       ).length;
     expect(triangles("beast")).toBe(1);
     expect(triangles("rat")).toBe(0);
-  });
-
-  it("stands a guild lord 1.25 of a warrior's height, helm to feet (#4173)", () => {
-    const height = (layers: readonly { points: readonly { y: number }[] }[]): number => {
-      const ys = layers.flatMap((layer) => layer.points.map((p) => p.y));
-      return Math.max(...ys) - Math.min(...ys);
-    };
-    const warrior = WARRIOR_OUTFIT;
-    const body = stackLayers(
-      stackSlices("stand", warrior, undefined, AVERAGE_BODY),
-      0,
-      STACK_BAKE_RADIUS,
-      stackTones(0x59c2ff, undefined, warrior, undefined),
-      "average",
-    );
-    const lord = creatureLayers(
-      creatureSlices("guild-lord", "stand") ?? [],
-      0,
-      CREATURE_DRAWN_RADIUS["guild-lord"],
-    );
-    expect(height(lord) / height(body)).toBeCloseTo(1.25, 2);
-  });
-
-  it("wears no cape, crest or team on a priest; a guild lord its red cape", () => {
-    const tones = (look: "priest" | "guild-lord"): Set<number> =>
-      new Set((creatureSlices(look, "stand") ?? []).map((slice) => slice.tone));
-    expect(tones("priest").has(0x8a2a2a)).toBe(false);
-    expect(tones("guild-lord").has(0x8a2a2a)).toBe(true);
   });
 });
 

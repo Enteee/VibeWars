@@ -4,8 +4,8 @@
  * (#5066) and carried by the Necromancer too, and the Assassin's pair
  * of daggers, the one drawing in both hands (#5171), the Warrior's
  * heater shield, carried by the Paragon too (#5178), the Paragon's
- * upright spear, carried by the Guard too (#5191), and the Guard's
- * kite shield (#5191). Each takes the wearer's
+ * upright spear, carried by the Guard too (#5191), the Guard's
+ * kite shield (#5191), and the Priest's staff (#5193). Each takes the wearer's
  * material table, rig and hands, so the one drawing sits in the
  * wearer's own grip and registers its materials with the wearer; a
  * wearer tints it through its tones, never by copying it.
@@ -318,6 +318,163 @@ export function spearComponent(
     slot: "main-weapon",
     weapon: "spear",
     geometry: turning(spear(table, -cut.handX, cut), moved(spear(table, 0.16, cut), 0, -NEAR_ARM)),
+    material: table.material({ material: "wood", tone: "wood" }),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  };
+}
+
+/**
+ * An upright sword (#5192): its hand's distance from the axis, its tip's
+ * height, and the metals of its blade and its crossguard.
+ */
+export interface SwordCut {
+  /** How far out from the axis the right hand hangs: the sword at `-handX`. */
+  readonly handX: number;
+  /** The blade's tip, stand pose. */
+  readonly tip: number;
+  /** The blade and the pommel: the Warrior's steel. */
+  readonly blade: MaterialRef;
+  /** The crossguard: the Warrior's steel, the Guild Lord's gold. */
+  readonly guard: MaterialRef;
+}
+
+/**
+ * The sword, upright in the right hand (screen left in the front view):
+ * a leather grip through the gauntlet, a pommel below it, a crossguard,
+ * and a straight blade with a fuller to its tip. Authored about the hand
+ * at (`cx`, 0.92), the weapon grip; `reach` is the crossguard's
+ * half-width, short when seen edge-on.
+ */
+function sword(
+  { shape }: MaterialTable,
+  cx: number,
+  reach: number,
+  { tip, blade: metal, guard }: SwordCut,
+): GeometryShape[] {
+  const hand = 0.92;
+  const guardZ = 1.14;
+  const grip = path()
+    .move(cx - 0.04, hand - 0.1)
+    .line(cx + 0.04, hand - 0.1)
+    .line(cx + 0.04, guardZ)
+    .line(cx - 0.04, guardZ)
+    .close()
+    .done();
+  const cross = path()
+    .move(cx - reach, guardZ)
+    .line(cx + reach, guardZ)
+    .line(cx + reach - 0.02, guardZ + 0.08)
+    .line(cx - reach + 0.02, guardZ + 0.08)
+    .close()
+    .done();
+  const blade = path()
+    .move(cx - 0.07, guardZ + 0.06)
+    .line(cx + 0.07, guardZ + 0.06)
+    .line(cx + 0.05, tip - 0.24)
+    .line(cx, tip)
+    .line(cx - 0.05, tip - 0.24)
+    .close()
+    .done();
+  return [
+    shape("grip", grip, { material: "leather", tone: "leather" }, 0, "cylinder"),
+    shape("pommel", discPath(cx, hand - 0.12, 0.06), metal, 1, "dome"),
+    shape("blade", blade, metal, 2, "cylinder"),
+    shape("fuller", sliver(cx, guardZ + 0.16, cx, tip - 0.36, 0.03, 0), fold(0.3), 3, "flat"),
+    shape("cross", cross, guard, 4, "cylinder"),
+  ];
+}
+
+/**
+ * The upright sword in the main hand, first the Warrior's (#5035) and
+ * raised by the Guild Lord too (#5192): from the side it is in the near
+ * hand, forward of the hip and lower, its crossguard edge-on.
+ */
+export function swordComponent(
+  table: MaterialTable,
+  { turning }: Rig,
+  cut: SwordCut,
+): CharacterComponent {
+  return {
+    id: "sword",
+    slot: "main-weapon",
+    weapon: "sword",
+    geometry: turning(
+      sword(table, -cut.handX, 0.22, cut),
+      moved(sword(table, 0.16, 0.08, cut), 0, -NEAR_ARM),
+    ),
+    material: table.material(cut.blade),
+    anchor: "weapon-grip",
+    depth: 0,
+    layer: "weapon",
+  };
+}
+
+/** An upright staff (#5193): its hand's distance from the axis, and its orb's height. */
+export interface StaffCut {
+  /** How far out from the axis the right hand hangs: the staff at `-handX`. */
+  readonly handX: number;
+  /** The orb's centre, stand pose: over the head. */
+  readonly orb: number;
+}
+
+/**
+ * The staff, upright in the right hand (screen left in the front view):
+ * a long plain shaft of wood from just off the ground, through the
+ * fist, to a gold cup holding a gold orb, a glint of the wearer's
+ * `magic` on it. Authored about the hand at (`cx`, 0.92), the weapon grip.
+ */
+function staff({ shape }: MaterialTable, cx: number, { orb }: StaffCut): GeometryShape[] {
+  const butt = 0.06;
+  const cup = orb - 0.1;
+  const r = 0.11;
+  const wood = { material: "wood", tone: "wood" } as const;
+  const gold = { material: "gold", tone: "accent" } as const;
+  const shaft = path()
+    .move(cx - 0.032, butt)
+    .line(cx + 0.032, butt)
+    .line(cx + 0.026, cup)
+    .line(cx - 0.026, cup)
+    .close()
+    .done();
+  return [
+    shape("shaft", shaft, wood, 0, "cylinder"),
+    shape(
+      "shaft-ridge",
+      sliver(cx - 0.01, butt + 0.1, cx - 0.008, cup - 0.06, 0.012, 0),
+      ridge(0.2),
+      1,
+      "flat",
+    ),
+    shape("butt", cuff(cx, butt + 0.05, butt - 0.01, 0.036), wood, 2, "cylinder"),
+    shape("cup", cuff(cx, cup + 0.04, cup - 0.06, 0.06), gold, 3, "cylinder"),
+    shape("orb", discPath(cx, orb, r), gold, 4, "dome"),
+    shape(
+      "orb-shade",
+      sliver(cx + 0.04, orb + 0.06, cx + 0.05, orb - 0.07, 0.03, 0.02),
+      fold(0.25),
+      5,
+      "flat",
+    ),
+    shape("glint", discPath(cx - 0.035, orb + 0.035, 0.04), magic(0.9), 6, "dome"),
+  ];
+}
+
+/**
+ * The upright staff in the main hand, first the Priest's (#5193): from
+ * the side it is in the near hand, forward of the hip and lower.
+ */
+export function staffComponent(
+  table: MaterialTable,
+  { turning }: Rig,
+  cut: StaffCut,
+): CharacterComponent {
+  return {
+    id: "staff",
+    slot: "main-weapon",
+    weapon: "staff",
+    geometry: turning(staff(table, -cut.handX, cut), moved(staff(table, 0.16, cut), 0, -NEAR_ARM)),
     material: table.material({ material: "wood", tone: "wood" }),
     anchor: "weapon-grip",
     depth: 0,

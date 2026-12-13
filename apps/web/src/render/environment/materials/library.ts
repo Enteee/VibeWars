@@ -335,6 +335,21 @@ const UNDERWORLD_EARTH = 0x2e2b27;
 /** The underworld's laid floors (#5120): the deck stone a third of the way up from the slate, no further. */
 const UNDERWORLD_FLAGS = mixTone(ACT_TONES.underworld.ground, UNDERWORLD_DECK, 0.35);
 
+/**
+ * A lava stream's molten sheet (#5211), self-lit inside its `lava-crust`
+ * banks. Scenery nobody stands on, so a step dimmer and deeper red than a
+ * molten zone: its brightest crack stays under the zone's fill, its green
+ * lower, and the hot orange is the hazard's alone.
+ */
+export const LAVA_STREAM = {
+  /** The sheet's heart, the crust's seam stepping up to it from the banks. */
+  heart: 0xa8361a,
+  /** The cooling crust cells floating on it. */
+  cell: 0x3e2018,
+  /** The bright cracks between them. */
+  crack: 0xd24a1c,
+} as const;
+
 export const MATERIALS: Readonly<Record<MaterialId, Material>> = {
   "jungle-floor": {
     family: "grass",

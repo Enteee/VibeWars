@@ -1,24 +1,13 @@
 import type { CreatureLook } from "@vibewars/game-core";
 
-import { AVERAGE_BODY } from "./figure-body.js";
-import type { Accent } from "./character/accents.js";
-import { WARRIOR_OUTFIT, type Outfit } from "./creature-outfits.js";
-import {
-  ellipse,
-  stackSlices,
-  stackTones,
-  type CreaturePose,
-  type StackSlice,
-  type StackTone,
-} from "./sprite-stack.js";
+import { ellipse, type CreaturePose, type StackSlice } from "./sprite-stack.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
- * Pets and NPCs as stacked figures (#4173), after the creature stack
- * study (`docs/art/creature-stack-study.md`): a beast and a rat on four
- * legs, and a priest and a guild lord on the body's build in
- * their own tones, each holding its weapon in the stack (the guard is
- * drawn by its character definition since #5191). Nothing here
+ * Pets as stacked figures (#4173), after the creature stack study
+ * (`docs/art/creature-stack-study.md`): a beast and a rat on four legs
+ * (the guard, the guild lord and the priest are drawn by their
+ * character definitions since #5191, #5192 and #5193). Nothing here
  * runs when the module loads: `sprite-stack.ts` imports it back.
  */
 
@@ -108,134 +97,6 @@ function quadrupedSlices(build: Quadruped, pose: CreaturePose): readonly StackSl
   return slices;
 }
 
-/** The lift a held weapon's first slice is on: the hand's, not over the head. */
-const HAND_LIFT = 8;
-const WOOD = 0x6a4a2c;
-const GOLD = 0xc9a227;
-
-/** A human NPC: the outfit it wears, its tones over a body's, and what it holds. */
-interface Humanoid {
-  readonly outfit: Outfit;
-  readonly accent: Accent | undefined;
-  readonly caped: boolean;
-  readonly crested: boolean;
-  readonly tones: Partial<Record<StackTone, number>>;
-  readonly held: (stride: number) => StackSlice<number>[];
-}
-
-/** A pole held upright at `x`, `y`: `length` slices up from the hand, then a tip. */
-function pole(
-  x: number,
-  y: number,
-  length: number,
-  tone: number,
-  tip: number,
-  tipTone: number,
-): StackSlice<number>[] {
-  const slices: StackSlice<number>[] = [];
-  for (let i = 0; i < length; i += 1) {
-    slices.push(slice([ellipse(x, y, 0.1, 0.1, 6)], tone, 0.8 + 0.2 * (i / length), HAND_LIFT + i));
-  }
-  for (let i = 0; i < tip; i += 1) {
-    const parts = [ellipse(x, y, 0.16 - 0.04 * i, 0.12 - 0.03 * i, 6)];
-    slices.push(slice(parts, tipTone, 1, HAND_LIFT + length + i));
-  }
-  return slices;
-}
-
-/**
- * A priest: a pale robe to the ground with a brown belt, a hood over a
- * lit face, and a staff with a gold orb.
- */
-const PRIEST: Humanoid = {
-  outfit: {
-    torso: "robe",
-    legs: "robe",
-    shoulders: "none",
-    head: "hood",
-    cloth: 0xc8bfa8,
-  },
-  accent: undefined,
-  caped: false,
-  crested: false,
-  tones: { team: 0xd9d2c0, rope: 0x8a6a3a },
-  held: (stride) => {
-    const x = 0.4 + 0.08 * stride;
-    const slices = pole(x, 0.8, 12, WOOD, 0, WOOD);
-    const top = HAND_LIFT + 12;
-    slices.push(
-      slice([ellipse(x, 0.8, 0.14, 0.14, 8)], GOLD, 1, top),
-      slice([ellipse(x, 0.8, 0.09, 0.09, 8)], 0xf6e7a0, 1.1, top),
-    );
-    return slices;
-  },
-};
-
-/**
- * A guild lord: dark plate, a gold helm, pauldrons, hands and belt, a
- * gold-trimmed hem, a dark red cape, and a sword raised from the hand
- * over a gold crossguard. Its drawn radius makes it 1.25 of a body.
- */
-const GUILD_LORD: Humanoid = {
-  outfit: WARRIOR_OUTFIT,
-  accent: { kind: "trim", tone: GOLD },
-  caped: true,
-  crested: true,
-  tones: {
-    team: 0x26262e,
-    metal: GOLD,
-    belt: GOLD,
-    trouser: 0x1e1e24,
-    cape: 0x8a2a2a,
-    trim: 0x5a1a1a,
-    crest: 0x8a2a2a,
-  },
-  held: (stride) => {
-    const x = 0.35 + 0.05 * stride;
-    const slices: StackSlice<number>[] = [
-      slice([ellipse(x, 0.8, 0.08, 0.08, 6)], 0x3a2a20, 0.8, HAND_LIFT),
-      slice([ellipse(x, 0.8, 0.07, 0.3, 6)], GOLD, 1, HAND_LIFT + 1),
-    ];
-    for (let i = 0; i < 9; i += 1) {
-      const parts = [ellipse(x, 0.8, 0.09 - 0.004 * i, 0.06, 6)];
-      slices.push(slice(parts, 0xdfe3ea, 0.85 + 0.02 * i, HAND_LIFT + 2 + i));
-    }
-    return slices;
-  },
-};
-
-/**
- * `build`'s figure in `pose`: a body's slices in the NPC's tones, the
- * cape and the crest only where it wears them, then what it holds.
- */
-function humanoidSlices(build: Humanoid, pose: CreaturePose): readonly StackSlice<number>[] {
-  const stride = strideOf(pose);
-  const tones = {
-    ...stackTones(0, undefined, build.outfit, build.accent),
-    ...build.tones,
-  };
-  const body = stackSlices(
-    stride === 1 ? "contact-a" : stride === -1 ? "contact-b" : "stand",
-    build.outfit,
-    build.accent,
-    AVERAGE_BODY,
-    build.caped,
-  );
-  let capes = 0;
-  const slices = body
-    .filter((part) => build.crested || part.tone !== "crest")
-    .map((part): StackSlice<number> => {
-      let tone = part.tone;
-      if (tone === "cape") {
-        // The hem is in the trim, as a body's cape is (`stackLayers`).
-        tone = capes === 0 ? "trim" : "cape";
-        capes += 1;
-      }
-      return { ...part, tone: tones[tone] };
-    });
-  return [...slices, ...build.held(stride)];
-}
-
 /**
  * The slices of pet or NPC `look` in `pose`, in their own colours, or
  * `undefined` for a look this module does not build.
@@ -249,10 +110,6 @@ export function beastSlices(
       return quadrupedSlices(BEAST, pose);
     case "rat":
       return quadrupedSlices(RAT, pose);
-    case "priest":
-      return humanoidSlices(PRIEST, pose);
-    case "guild-lord":
-      return humanoidSlices(GUILD_LORD, pose);
     default:
       return undefined;
   }

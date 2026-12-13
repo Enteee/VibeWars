@@ -1,8 +1,9 @@
 /**
  * What a humanoid creature drawn by the stacker's slices wears (#4175,
- * #5183): a guild lord, a priest, a ghostly hero (`stack-beasts.ts`,
- * `sprite-stack.ts`). Players are drawn by their character definitions
- * (`character/registry.ts`); `stackSlices` builds each kind here.
+ * #5183): a ghostly hero (`sprite-stack.ts`), the last of them since the
+ * priest moved to its character definition (#5193). Players are drawn
+ * by their character definitions (`character/registry.ts`);
+ * `stackSlices` builds each kind here.
  */
 
 /** The torso: plate, or a robe. */
@@ -26,7 +27,7 @@ export interface Outfit {
   readonly cloth: number;
 }
 
-/** Plate, helm and pauldrons: what a guild lord and a ghostly hero wear. */
+/** Plate, helm and pauldrons: what a ghostly hero wears. */
 export const WARRIOR_OUTFIT: Outfit = {
   torso: "plate",
   legs: "trousers",
