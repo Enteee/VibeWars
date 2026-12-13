@@ -1131,6 +1131,7 @@ export const RANGER: CharacterDefinition = defineCharacter({
   // quiver's arrows stay inside it, see `4920-attack-poses.mjs
   // --character ranger` for the margins.
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,

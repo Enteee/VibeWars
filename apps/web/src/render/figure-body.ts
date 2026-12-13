@@ -1,12 +1,10 @@
 import type { Build, FigureBody, Height } from "@vibewars/game-protocol";
 
-import type { Point } from "./weapon-mark-geometry.js";
-
 /**
- * A figure's height and build on its slices (#4176), as the body study
- * (`docs/art/figure-body-study.md`) settled them. Height stretches the
- * stack's lift, never its width; build widens each region of the body
- * and leans its upper body forward along the heading.
+ * A figure's height and build (#4176), as the body study
+ * (`docs/art/figure-body-study.md`) settled them: height scales the
+ * figure up, never its width; build widens the body and leans its upper
+ * body forward along the heading.
  */
 
 /** How much higher than average each height stacks its slices. */
@@ -34,36 +32,3 @@ export const BUILD_SHAPES: Record<
 
 /** The body a figure has when nobody picked one: a creature's, say. */
 export const AVERAGE_BODY: FigureBody = { height: "average", build: "average" };
-
-/**
- * Where on the body a slice is: legs and boots, the hips and skirt, the
- * torso, the arms, the shoulders, or the head.
- */
-export type BodyRegion = "legs" | "waist" | "torso" | "arms" | "shoulders" | "head";
-
-/**
- * The parts of a slice in `region`, shaped to `build`: widened sideways
- * (`y`) by the region's factor, which also widens a stance and sets the
- * arms out, and moved forward (`x`) by the region's share of the lean.
- */
-export function shapeParts(parts: Point[][], region: BodyRegion, build: Build): Point[][] {
-  const shape = BUILD_SHAPES[build];
-  const lean = shape.lean - BUILD_SHAPES.average.lean;
-  const [wide, forward] = ((): readonly [number, number] => {
-    switch (region) {
-      case "legs":
-        return [shape.limb, 0];
-      case "waist":
-        return [shape.waist, 0];
-      case "torso":
-        return [shape.chest, 0.6 * lean];
-      case "arms":
-        return [shape.shoulder, 0.8 * lean];
-      case "shoulders":
-        return [shape.shoulder, lean];
-      case "head":
-        return [1, 1.3 * lean];
-    }
-  })();
-  return parts.map((part) => part.map((p) => ({ x: p.x + forward, y: p.y * wide })));
-}

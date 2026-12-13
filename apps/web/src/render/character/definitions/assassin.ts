@@ -901,6 +901,7 @@ export const ASSASSIN: CharacterDefinition = defineCharacter({
   // The Dervish's frame (68×88, feet at 34/68): the stabbing arm and the
   // slashing dagger stay inside it; the low figure leaves headroom.
   bounds: { width: 68, height: 88, feetX: 34, feetY: 68 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ATTACHMENTS,

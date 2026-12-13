@@ -313,6 +313,7 @@ export const PRIEST: CharacterDefinition = defineCharacter({
   // which the atlas scales to the priest's drawn radius: the staff's
   // swing, the orb and the robe's hem stay inside it.
   bounds: { width: 54, height: 66, feetX: 27, feetY: 55 },
+  alpha: 1,
   components: COMPONENTS,
   materials: materials(),
   attachments: ROBE_ATTACHMENTS,

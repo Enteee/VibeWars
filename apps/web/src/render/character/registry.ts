@@ -4,6 +4,7 @@ import type { CharacterDefinition } from "./definition.js";
 import { ASSASSIN } from "./definitions/assassin.js";
 import { DERVISH } from "./definitions/dervish.js";
 import { ELEMENTALIST } from "./definitions/elementalist.js";
+import { GHOSTLY_HERO } from "./definitions/ghostly-hero.js";
 import { GUARD } from "./definitions/guard.js";
 import { GUILD_LORD } from "./definitions/guild-lord.js";
 import { PRIEST } from "./definitions/priest.js";
@@ -58,12 +59,14 @@ export type CreatureDefinitions = ReadonlyMap<CreatureLook, CharacterDefinition>
 
 /**
  * What a match, the sheet and the bench bake: the Guard since #5191, the
- * Guild Lord since #5192, the Priest since #5193.
+ * Guild Lord since #5192, the Priest since #5193, the Ghostly Hero since
+ * #5194: every humanoid creature.
  */
 export const CREATURE_DEFINITIONS: CreatureDefinitions = new Map([
   ["guard", GUARD],
   ["guild-lord", GUILD_LORD],
   ["priest", PRIEST],
+  ["ghostly-hero", GHOSTLY_HERO],
 ]);
 
 /** What a body holds, and the profession its look follows. */

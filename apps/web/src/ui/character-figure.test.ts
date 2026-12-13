@@ -31,16 +31,10 @@ import {
   type FigureWearing,
 } from "./character-figure.js";
 import { type Painter, type StandingBody } from "../render/body-painter.js";
-import {
-  STACK_SHADOW_ALPHA,
-  bucketFacing,
-  headingBucket,
-  stackBadge,
-  stackLayers,
-  stackSlices,
-  stackTones,
-} from "../render/sprite-stack.js";
-import { WARRIOR_OUTFIT } from "../render/creature-outfits.js";
+import { STACK_SHADOW_ALPHA, headingBucket, stackBadge } from "../render/sprite-stack.js";
+import { characterLayers } from "../render/character/atlas.js";
+import { WARRIOR } from "../render/character/definitions/warrior.js";
+import { groupsBounds } from "../render/character/geometry.js";
 
 /** No professions: the bare body, drawn by the Warrior's definition (#5183). */
 const BARE: FigureWearing = { primary: undefined, secondary: undefined, physique: AVERAGE_BODY };
@@ -161,25 +155,26 @@ describe("figureBody (#1250, #4032)", () => {
     expect(drawn(worn).body).toEqual(drawn(bare).body);
   });
 
-  it("puts the badge behind the head, never over the visor (#4082)", () => {
+  it("puts the badge behind the head, never over the helm (#4082)", () => {
     const body = figureBody({ weaponId: "sword", offhandId: "shield" }, cape);
     const { badge } = boxDecor(body);
-    const tones = { ...stackTones(0, undefined, WARRIOR_OUTFIT, undefined), visor: 0xff00ff };
-    const visor = stackLayers(
-      stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      bucketFacing(headingBucket(body.facing)),
-      body.r,
-      tones,
-      "average",
-    )
-      .filter((layer) => layer.colour === 0xff00ff)
-      .flatMap((layer) => layer.points);
-    expect(visor.length).toBeGreaterThan(0);
-    for (const point of visor) {
-      expect(Math.hypot(body.x + point.x - badge.x, body.y + point.y - badge.y)).toBeGreaterThan(
-        stackBadge(body.r).radius + 1,
-      );
-    }
+    // A character unit is a body radius, already projected; up is -y on
+    // screen. The helm's box is wider than the round helm at its corners.
+    const { body: drawn, mirror } = characterLayers(
+      WARRIOR,
+      headingBucket(body.facing),
+      "stand",
+      "hang",
+    );
+    const helm = groupsBounds(drawn.filter((g) => g.id === "helm"));
+    const [left, right] = mirror ? [-helm.maxX, -helm.minX] : [helm.minX, helm.maxX];
+    const nearest = {
+      x: Math.min(Math.max(badge.x, body.x + left * body.r), body.x + right * body.r),
+      y: Math.min(Math.max(badge.y, body.y - helm.maxY * body.r), body.y - helm.minY * body.r),
+    };
+    expect(Math.hypot(badge.x - nearest.x, badge.y - nearest.y)).toBeGreaterThan(
+      stackBadge(body.r).radius,
+    );
   });
 
   it("holds the weapon and off-hand as sprite stacks, over and under the figure (#4348)", () => {

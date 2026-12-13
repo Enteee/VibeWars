@@ -164,6 +164,12 @@ export interface CharacterDefinition {
   readonly id: string;
   /** What the atlas sizes this character's frame to (#4918). */
   readonly bounds: CharacterBounds;
+  /**
+   * How opaque its whole frame is laid down, in (0, 1] (#5194): drawn
+   * opaque, then composited at this, so parts that overlap do not double
+   * up. `1` for a body; the Ghostly Hero is see-through.
+   */
+  readonly alpha: number;
   readonly components: readonly CharacterComponent[];
   readonly materials: readonly MaterialDefinition[];
   /** The body's anchors, every parent before its children. */
@@ -199,6 +205,9 @@ export function defineCharacter(definition: CharacterDefinition): CharacterDefin
     throw new Error(`character "${definition.id}": ${message}`);
   };
   const { components, materials, attachments, poses, directions, bounds } = definition;
+  if (!(definition.alpha > 0 && definition.alpha <= 1)) {
+    fail(`its alpha is ${String(definition.alpha)}, not in (0, 1]`);
+  }
   if (bounds.width !== 2 * bounds.feetX) {
     fail(
       `its frame is ${String(bounds.width)} wide with the feet at ${String(bounds.feetX)}, not centred`,
