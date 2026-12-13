@@ -1,23 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import { CREATURE_LOOKS, PROFESSIONS, type CreatureLook, type ProfessionId } from "@vibewars/game-core";
-import { BUILDS, EMBLEM_GRID, HEIGHTS, packEmblem, type FigureBody } from "@vibewars/game-protocol";
+import { CREATURE_LOOKS, type CreatureLook } from "@vibewars/game-core";
+import type { FigureBody } from "@vibewars/game-protocol";
 
 import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
-import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE, lyingFrameSize } from "./stack-atlas.js";
-import { stackEmblem } from "./stack-emblem.js";
-import { CHARACTER_DEFINITIONS } from "./character/registry.js";
+import { STACK_BAKE_RADIUS } from "./stack-atlas.js";
 
 import {
-  CAPE_STATES,
   KNOCKDOWN_FALL_SECONDS,
   KNOCKDOWN_RISE_SECONDS,
-  LYING_LIFTS,
-  LYING_PIVOT,
   STACK_BAKED_HEADINGS,
   STACK_CAPE_SETTLE_SECONDS,
-  STACK_EMBLEM_HEADINGS,
   STACK_HEADINGS,
   STACK_HEIGHT,
   STACK_POSES,
@@ -26,10 +20,7 @@ import {
   LIMP_DIP,
   STACK_STRIDE_UNITS,
   STACK_TURN_SECONDS,
-  bakedCape,
   bakedFrame,
-  capeShoulder,
-  capeSlices,
   creatureBucket,
   creatureFacing,
   creatureLayers,
@@ -39,10 +30,7 @@ import {
   bucketFacing,
   headingBucket,
   knockdownBlend,
-  lyingLayers,
   lyingShadow,
-  lyingSlices,
-  stackBounds,
   stackLayers,
   stackLifts,
   limpDip,
@@ -53,68 +41,12 @@ import {
   stackTones,
   shortTurn,
   stepTurn,
-  type CapeState,
   type StackSlice,
-  type StackTone,
 } from "./sprite-stack.js";
 import { VIEW_SQUASH } from "./camera.js";
-import {
-  PROFESSION_OUTFITS,
-  WARRIOR_OUTFIT,
-  accentOf,
-  outfitOf,
-  type Accent,
-  type Outfit,
-} from "./profession-outfits.js";
+import { WARRIOR_OUTFIT } from "./creature-outfits.js";
 
 const stackShadeOfVisor = stackShade(0x101014, 1);
-
-/** A robed body with no headgear: no primary wears one since the Monk left the slices (#5066). */
-const BARE_HEADED: Outfit = {
-  ...WARRIOR_OUTFIT,
-  torso: "robe",
-  legs: "robe",
-  shoulders: "none",
-  head: "bare",
-};
-
-/** The legacy mesmer's coat, mantle and plumed hat: no primary wears it since the Mesmer left the slices (#5088). */
-const PLUMED: Outfit = {
-  torso: "coat",
-  legs: "trousers",
-  shoulders: "mantle",
-  head: "hat",
-  back: undefined,
-  cloth: 0x3a2a4a,
-};
-
-/** The legacy elementalist's robe, collar and circlet: no primary wears it since the Elementalist left the slices (#5156). */
-const CIRCLET: Outfit = {
-  torso: "robe",
-  legs: "robe",
-  shoulders: "collar",
-  head: "circlet",
-  back: undefined,
-  cloth: 0x5a2a22,
-};
-
-/** The legacy assassin's wrap, cowl and crossed blades: no primary wears it since the Assassin left the slices (#5171). */
-const BLADED: Outfit = {
-  torso: "wrap",
-  legs: "trousers",
-  shoulders: "none",
-  head: "cowl",
-  back: "blades",
-  cloth: 0x22242c,
-};
-
-/** The legacy necromancer's spiked robe and cowl: no primary wears it since the Necromancer left the slices (#5083). */
-const SPIKED: Outfit = {
-  ...BARE_HEADED,
-  shoulders: "spikes",
-  head: "cowl",
-  cloth: 0x2e2a38,
-};
 
 const centreX = (pose: (typeof STACK_POSES)[number], tone: string, part = 0): number => {
   const slice = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY).find(
@@ -241,132 +173,6 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
     }
   });
 
-  /** The cape layer of `state` turned to `facing`, as `placed` lists a figure. */
-  const placedCape = (state: CapeState, facing: number, flip = false): string[] => {
-    const at = (v: number): number => (Math.round(v * 1000) + 0) / 1000;
-    return stackLayers(
-      capeSlices(state, WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      facing,
-      12,
-      stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined),
-      "average",
-    )
-      .map((layer) =>
-        [
-          layer.colour,
-          ...layer.points.map((p) => `${String(at(flip ? -p.x : p.x))},${String(at(p.y))}`).sort(),
-        ].join(" "),
-      )
-      .sort();
-  };
-
-  it("bakes the body without its cape, and the cape alone in its 5 states at the lifts it had (#4312)", () => {
-    for (const pose of STACK_POSES) {
-      const body = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY, false);
-      expect(body.some((slice) => slice.tone === "cape")).toBe(false);
-      const whole = stackSlices(pose, WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-      expect(body.map((slice) => slice.lift)).toEqual(
-        whole.filter((slice) => slice.tone !== "cape").map((slice) => slice.lift),
-      );
-    }
-    const hang = capeSlices("hang", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-    const whole = stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-    expect(hang).toEqual(whole.filter((slice) => slice.tone === "cape"));
-    expect(CAPE_STATES).toHaveLength(5);
-    const shapes = new Set(CAPE_STATES.map((state) => placedCape(state, 0).join("|")));
-    expect(shapes.size).toBe(CAPE_STATES.length);
-  });
-
-  it("sways the cape out behind and to the body's side by its state (#4312)", () => {
-    // Facing +x, behind is -x and the body's right is +y.
-    const hem = (state: CapeState) =>
-      capeSlices(state, WARRIOR_OUTFIT, undefined, AVERAGE_BODY)[0]?.parts[0] ?? [];
-    const mean = (points: readonly { x: number; y: number }[], axis: "x" | "y") =>
-      points.reduce((sum, p) => sum + p[axis], 0) / points.length;
-    expect(mean(hem("lift"), "x")).toBeLessThan(mean(hem("hang"), "x"));
-    expect(mean(hem("trail"), "x")).toBeLessThan(mean(hem("lift"), "x"));
-    expect(mean(hem("swing-right"), "y")).toBeGreaterThan(0.1);
-    expect(mean(hem("swing-left"), "y")).toBeLessThan(-0.1);
-  });
-
-  it("bounds a cape in every state at every heading, emblem and all, from its slices alone (#4312)", () => {
-    const emblem = stackEmblem(
-      {
-        main: 0x802020,
-        trim: 0xc0a060,
-        emblem: packEmblem(new Array(EMBLEM_GRID ** 2).fill(1)),
-        palette: [0xe0d080],
-      },
-      { colour: "trim", studs: false },
-    );
-    for (const height of HEIGHTS) {
-      const body: FigureBody = { height, build: "heavy" };
-      for (const state of CAPE_STATES) {
-        const slices = capeSlices(state, WARRIOR_OUTFIT, undefined, body);
-        const box = stackBounds(slices, 12, height);
-        const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
-        const points = Array.from({ length: STACK_HEADINGS }, (_, bucket) =>
-          stackLayers(slices, bucketFacing(bucket), 12, tones, height, emblem),
-        ).flatMap((layers) => layers.flatMap((layer) => layer.points));
-        for (const p of points) {
-          expect(Math.abs(p.x)).toBeLessThanOrEqual(box.across + 1e-9);
-          expect(p.y).toBeGreaterThanOrEqual(box.top - 1e-9);
-          expect(p.y).toBeLessThanOrEqual(box.bottom + 1e-9);
-        }
-        // No looser than a heading's turn away from the tightest box.
-        const across = Math.max(...points.map((p) => Math.abs(p.x)));
-        expect(across).toBeGreaterThan(0.95 * box.across);
-      }
-    }
-  });
-
-  it("draws a cape heading it does not bake as its mirror, its swing the other way (#4312)", () => {
-    for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
-      for (const state of CAPE_STATES) {
-        const frame = bakedCape(bucket, state, false);
-        expect(STACK_BAKED_HEADINGS).toContain(frame.bucket);
-        if (!frame.flipped) {
-          expect(frame).toEqual({ bucket, state, flipped: false });
-          continue;
-        }
-        expect(placedCape(frame.state, bucketFacing(frame.bucket), true)).toEqual(
-          placedCape(state, bucketFacing(bucket)),
-        );
-      }
-    }
-    for (const bucket of STACK_EMBLEM_HEADINGS) {
-      expect(bakedCape(bucket, "swing-left", true)).toEqual({
-        bucket,
-        state: "swing-left",
-        flipped: false,
-      });
-    }
-  });
-
-  it("hangs the cape layer from its top slice, behind the shoulders (#4312)", () => {
-    const hang = capeSlices("hang", WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-    // Facing the camera (+y), the cape's top is up the screen of the feet and behind them.
-    const shoulder = capeShoulder(hang, Math.PI / 2, 12, "average");
-    const top = Math.min(
-      ...stackLayers(
-        hang,
-        Math.PI / 2,
-        12,
-        stackTones(0, undefined, WARRIOR_OUTFIT, undefined),
-        "average",
-      ).flatMap((layer) => layer.points.map((p) => p.y)),
-    );
-    expect(shoulder.x).toBeCloseTo(0, 5);
-    expect(shoulder.y).toBeLessThan(-12);
-    expect(shoulder.y).toBeGreaterThanOrEqual(top);
-    const tall = capeShoulder(
-      capeSlices("hang", WARRIOR_OUTFIT, undefined, { height: "tall", build: "average" }),
-      Math.PI / 2,
-      12,
-      "tall",
-    );
-    expect(tall.y).toBeLessThan(shoulder.y);
-  });
 
   it("eases to a new heading the short way, one bucket a frame at most, in 0.12 s (#4060)", () => {
     expect(shortTurn(1, 15)).toBe(-2);
@@ -670,106 +476,6 @@ describe("sprite-stack (ADR-0057, #4031)", () => {
   });
 });
 
-describe("guild emblem on the cape (#4308)", () => {
-  const RED = 0xff0000;
-  const BLUE = 0x0000ff;
-  /** Red in the emblem's left `columns`, blue in its right ones, every row: a sign that reads flipped. */
-  const halves = (columns: number): string =>
-    packEmblem(
-      Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) => {
-        const column = i % EMBLEM_GRID;
-        if (column < columns) {
-          return 1;
-        }
-        return column >= EMBLEM_GRID - columns ? 2 : 0;
-      }),
-    );
-  const cape = (emblem: string) => ({
-    main: 0x203040,
-    trim: 0xc0a060,
-    emblem,
-    palette: [RED, BLUE],
-  });
-  const layers = (emblem: string, bucket: number, body: FigureBody = AVERAGE_BODY) =>
-    stackLayers(
-      stackSlices("stand", WARRIOR_OUTFIT, undefined, body),
-      bucketFacing(bucket),
-      12,
-      stackTones(0x59c2ff, cape(emblem), WARRIOR_OUTFIT, undefined),
-      body.height,
-      stackEmblem(cape(emblem), undefined),
-    );
-  /** The mean of `axis` over every corner of the layers in pure red, or in pure blue. */
-  const mean = (all: ReturnType<typeof layers>, pure: number, axis: "x" | "y"): number => {
-    const points = all
-      .filter((layer) => layer.colour > 0 && (layer.colour & ~pure) === 0)
-      .flatMap((layer) => layer.points.map((p) => p[axis]));
-    return points.reduce((sum, v) => sum + v, 0) / points.length;
-  };
-  const tinted = (all: ReturnType<typeof layers>): number =>
-    all.filter((layer) => (layer.colour & ~RED) === 0 || (layer.colour & ~BLUE) === 0).length;
-  it("paints the emblem on a figure facing away, and none facing the camera or side on", () => {
-    const signed = halves(4);
-    for (const bucket of [9, 10, 11, 12, ...STACK_EMBLEM_HEADINGS]) {
-      expect(tinted(layers(signed, bucket))).toBeGreaterThan(0);
-    }
-    for (const bucket of [0, 1, 2, 3, 4, 5, 6, 7, 8]) {
-      expect(layers(signed, bucket)).toEqual(
-        stackLayers(
-          stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-          bucketFacing(bucket),
-          12,
-          stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
-          "average",
-        ),
-      );
-    }
-  });
-
-  it("wears no emblem from an empty grid, so the cape bakes as it did", () => {
-    const empty = packEmblem(Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, () => 0));
-    expect(stackEmblem(cape(empty), undefined)).toBeUndefined();
-    expect(stackEmblem(undefined, undefined)).toBeUndefined();
-  });
-
-  it("keeps the emblem's left on the viewer's left at every heading it bakes, its top up", () => {
-    const signed = halves(4);
-    for (const body of [AVERAGE_BODY, { height: "tall", build: "heavy" } as const]) {
-      for (const bucket of [10, 11, 12, ...STACK_EMBLEM_HEADINGS]) {
-        const all = layers(signed, bucket, body);
-        expect(mean(all, RED, "x")).toBeLessThan(mean(all, BLUE, "x"));
-        expect(bakedCape(bucket, "hang", true).flipped).toBe(false);
-      }
-    }
-    // A sign red over blue stands red on top.
-    const upright = packEmblem(
-      Array.from({ length: EMBLEM_GRID * EMBLEM_GRID }, (_, i) =>
-        i < (EMBLEM_GRID * EMBLEM_GRID) / 2 ? 1 : 2,
-      ),
-    );
-    const all = layers(upright, 12);
-    expect(mean(all, RED, "y")).toBeLessThan(mean(all, BLUE, "y"));
-  });
-
-  it("frames the emblem in its frame's colour, outside its pixels", () => {
-    const gilt = 0x00ff00;
-    const signed = halves(4);
-    const framed = stackLayers(
-      stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      bucketFacing(12),
-      12,
-      stackTones(0x59c2ff, cape(signed), WARRIOR_OUTFIT, undefined),
-      "average",
-      stackEmblem(cape(signed), { colour: gilt, studs: false }),
-    );
-    expect(framed.some((layer) => layer.colour > 0 && (layer.colour & ~gilt) === 0)).toBe(true);
-    // The frame lies beside the emblem: its pixels are all still there.
-    expect(tinted(framed)).toBe(tinted(layers(signed, 12)));
-    const trimmed = stackEmblem(cape(signed), { colour: "trim", studs: true });
-    expect(trimmed?.frame).toEqual({ colour: 0xc0a060, studs: true });
-  });
-});
-
 describe("creature figures (#4171)", () => {
   const radius = (slice: StackSlice<number>): number =>
     Math.max(...slice.parts.flatMap((part) => part.map((p) => Math.hypot(p.x, p.y))));
@@ -964,143 +670,6 @@ describe("creature figures (#4171)", () => {
   });
 });
 
-describe("profession outfits (#4175)", () => {
-  const OUTFITS = Object.values(PROFESSION_OUTFITS);
-  const ACCENTS = (["monk", "elementalist", "warrior"] as const).map((secondary) => {
-    const accent = accentOf(secondary);
-    if (accent === undefined) {
-      throw new Error(`no accent for ${secondary}`);
-    }
-    return accent;
-  });
-  const standing = (
-    outfit: Outfit,
-    accent?: Accent,
-    body: FigureBody = AVERAGE_BODY,
-  ): readonly StackSlice[] => stackSlices("stand", outfit, accent, body);
-
-  /** Inside `polygon`, by the even-odd rule. */
-  const inside = (polygon: readonly { x: number; y: number }[], x: number, y: number): boolean => {
-    let on = false;
-    for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i, i += 1) {
-      const a = polygon[i];
-      const b = polygon[j];
-      if (a !== undefined && b !== undefined && a.y > y !== b.y > y) {
-        if (x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x) {
-          on = !on;
-        }
-      }
-    }
-    return on;
-  };
-  /** How much of a grid of twenty-fifths of a radius lies under team-coloured slices, from above. */
-  const teamArea = (slices: readonly StackSlice[]): number => {
-    const parts = slices.filter((slice) => slice.tone === "team").flatMap((slice) => slice.parts);
-    let hit = 0;
-    for (let x = -30; x <= 30; x += 1) {
-      for (let y = -30; y <= 30; y += 1) {
-        if (parts.some((part) => inside(part, x / 25, y / 25))) {
-          hit += 1;
-        }
-      }
-    }
-    return hit;
-  };
-
-  it("dresses every profession its own way (#4175, #4179, #4180)", () => {
-    // Every profession is dressed one way: by an outfit, or by its character definition (#4919).
-    for (const profession of Object.keys(PROFESSIONS) as ProfessionId[]) {
-      expect(PROFESSION_OUTFITS[profession] === undefined).toBe(
-        CHARACTER_DEFINITIONS.has(profession),
-      );
-    }
-    const looks = OUTFITS.map((outfit) => JSON.stringify(standing(outfit)));
-    expect(new Set(looks).size).toBe(OUTFITS.length);
-  });
-
-  it("wears the warrior's outfit with no primary, and adds no accent with no secondary", () => {
-    expect(outfitOf(undefined)).toBe(WARRIOR_OUTFIT);
-    // The Warrior itself is drawn by its character definition (#5035).
-    expect(PROFESSION_OUTFITS.warrior).toBeUndefined();
-    expect(() => outfitOf("warrior")).toThrow(/drawn by its character definition/);
-    expect(accentOf(undefined)).toBeUndefined();
-  });
-
-  it("has no outfit for the Dervish, drawn by its character definition (#4919)", () => {
-    expect(() => outfitOf("dervish")).toThrow(/character definition/);
-    // As a secondary it still marks the outfit with its sash.
-    expect(accentOf("dervish")).toEqual({ kind: "sash", tone: 0xe0a040 });
-  });
-
-  it("adds exactly its secondary's accent slices, and none without a secondary", () => {
-    for (const outfit of OUTFITS) {
-      const plain = standing(outfit);
-      expect(plain.map((slice) => slice.tone)).not.toContain("accent");
-      for (const accent of ACCENTS) {
-        const worn = standing(outfit, accent);
-        expect(worn.filter((slice) => slice.tone !== "accent")).toEqual(plain);
-        expect(worn.map((slice) => slice.tone)).toContain("accent");
-        expect(stackLifts(worn)).toBe(stackLifts(plain));
-      }
-    }
-  });
-
-  it.each(HEIGHTS.flatMap((height) => BUILDS.map((build) => ({ height, build }))))(
-    "keeps at least 80 % of the warrior's team colour seen from above, $height and $build (#4176)",
-    (body) => {
-      const warrior = teamArea(standing(WARRIOR_OUTFIT, undefined, body));
-      for (const outfit of OUTFITS) {
-        for (const accent of [undefined, ...ACCENTS]) {
-          expect(teamArea(standing(outfit, accent, body))).toBeGreaterThanOrEqual(0.8 * warrior);
-        }
-      }
-    },
-  );
-
-  it("stands every outfit at most STACK_SLICES high, in every pose alike, at most 4 over the warrior", () => {
-    const warrior = stackLifts(standing(WARRIOR_OUTFIT));
-    for (const outfit of OUTFITS) {
-      const lifts = stackLifts(standing(outfit));
-      expect(lifts).toBeLessThanOrEqual(STACK_SLICES);
-      expect(lifts).toBeLessThanOrEqual(warrior + 4);
-      for (const pose of STACK_POSES) {
-        expect(stackLifts(stackSlices(pose, outfit, undefined, AVERAGE_BODY))).toBe(lifts);
-      }
-    }
-  });
-
-  it("paints the outfit's cloth and the accent's tone", () => {
-    const assassin = BLADED;
-    const accent = accentOf("elementalist");
-    const tones = stackTones(0x59c2ff, undefined, assassin, accent);
-    expect(tones.cloth).toBe(assassin.cloth);
-    expect(tones.accent).toBe(accent?.tone);
-  });
-
-  it("bares a bare head, crowns the elementalist", () => {
-    const tones = (outfit: Outfit): StackTone[] => standing(outfit).map((slice) => slice.tone);
-    expect(tones(BARE_HEADED)).toContain("hair");
-    expect(tones(BARE_HEADED)).not.toContain("metal");
-    expect(tones(CIRCLET)).toContain("gold");
-    expect(tones(CIRCLET).at(-1)).toBe("hair");
-  });
-
-  it("spikes a robe in bone, plumes the mesmer's hat, crosses blades on the assassin's back (#4179)", () => {
-    const tones = (outfit: Outfit): StackTone[] => standing(outfit).map((slice) => slice.tone);
-    const spiked = tones(SPIKED);
-    // Both cowls hide the face in the dark.
-    expect(spiked).toContain("bone");
-    expect(spiked).toContain("visor");
-    expect(spiked).not.toContain("metal");
-    expect(tones(PLUMED).at(-1)).toBe("crest");
-    expect(tones(PLUMED)).not.toContain("visor");
-    expect(tones(BLADED)).toContain("visor");
-    expect(tones(BLADED)).toContain("metal");
-    expect(tones(BLADED)).not.toContain("bone");
-    expect(stackTones(0x59c2ff, undefined, SPIKED, undefined).bone).toBe(0xd8d0b8);
-  });
-});
-
 describe("pet and NPC figures (#4173)", () => {
   const WALKERS = ["beast", "rat", "guard", "priest", "guild-lord"] as const;
 
@@ -1163,7 +732,7 @@ describe("pet and NPC figures (#4173)", () => {
       const ys = layers.flatMap((layer) => layer.points.map((p) => p.y));
       return Math.max(...ys) - Math.min(...ys);
     };
-    const warrior = outfitOf(undefined);
+    const warrior = WARRIOR_OUTFIT;
     const body = stackLayers(
       stackSlices("stand", warrior, undefined, AVERAGE_BODY),
       0,
@@ -1195,107 +764,6 @@ describe("pet and NPC figures (#4173)", () => {
 });
 
 describe("a figure lying on its back (#4286)", () => {
-  const OUTFITS = [WARRIOR_OUTFIT, ...Object.values(PROFESSION_OUTFITS)];
-  const PHYSIQUES: readonly FigureBody[] = HEIGHTS.flatMap((height) =>
-    BUILDS.map((build) => ({ height, build })),
-  );
-
-  it("is painted only in the tones its standing figure uses, at full opacity", () => {
-    for (const outfit of OUTFITS) {
-      for (const accent of [undefined, accentOf("monk")]) {
-        const own = new Set(stackSlices("stand", outfit, accent, AVERAGE_BODY).map((s) => s.tone));
-        for (const slice of lyingSlices(outfit, accent, AVERAGE_BODY)) {
-          expect(own).toContain(slice.tone);
-          expect(slice.alpha).toBe(1);
-          expect(slice.rise).toBe(0);
-        }
-      }
-    }
-  });
-
-  it("wears a visor on top of a helmet, and none on a bare head", () => {
-    const visors = (outfit: Outfit): readonly StackSlice[] =>
-      lyingSlices(outfit, undefined, AVERAGE_BODY).filter((slice) => slice.tone === "visor");
-    expect(visors(WARRIOR_OUTFIT)).toHaveLength(1);
-    expect(visors(WARRIOR_OUTFIT)[0]?.lift).toBe(LYING_LIFTS - 1);
-    expect(visors(BARE_HEADED)).toHaveLength(0);
-  });
-
-  it("lies behind its feet, away from its facing, at most five lifts high", () => {
-    for (const outfit of OUTFITS) {
-      for (const body of PHYSIQUES) {
-        const slices = lyingSlices(outfit, undefined, body);
-        expect(stackLifts(slices)).toBeLessThanOrEqual(LYING_LIFTS);
-        for (const slice of slices) {
-          for (const part of slice.parts) {
-            const xs = part.map((p) => p.x);
-            // Its middle behind the feet; a boot's toes reach just past them.
-            expect((Math.min(...xs) + Math.max(...xs)) / 2).toBeLessThan(0);
-          }
-        }
-      }
-    }
-  });
-
-  it("has 28 slices give or take 3 for every outfit, fewer than it stands in", () => {
-    for (const outfit of OUTFITS) {
-      const lying = lyingSlices(outfit, undefined, AVERAGE_BODY);
-      expect(Math.abs(lying.length - 28)).toBeLessThanOrEqual(3);
-      expect(lying.length).toBeLessThan(
-        stackSlices("stand", outfit, undefined, AVERAGE_BODY).length,
-      );
-    }
-  });
-
-  it("fits its frame, worked out from its slices, at all sixteen headings, pivoted on its middle", () => {
-    const r = STACK_BAKE_RADIUS * STACK_BAKE_SCALE;
-    // The stacker draws only a body without a primary (#5178).
-    const outfit = outfitOf(undefined);
-    for (const physique of PHYSIQUES) {
-      const frame = lyingFrameSize({
-        kind: "body",
-        body: 0x59c2ff,
-        cape: undefined,
-        emblemFrame: undefined,
-        primary: undefined,
-        secondary: undefined,
-        physique,
-        armed: false,
-      });
-      expect(frame.feetX).toBe(frame.width / 2);
-      expect(frame.feetY).toBe(frame.height / 2);
-      // About square: it turns in it.
-      expect(Math.abs(frame.width - frame.height)).toBeLessThanOrEqual(8);
-      const slices = lyingSlices(outfit, undefined, physique);
-      const tones = stackTones(0x59c2ff, undefined, outfit, undefined);
-      let across = 0;
-      let down = 0;
-      for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
-        const facing = bucketFacing(bucket);
-        for (const layer of lyingLayers(slices, facing, r, tones, physique.height)) {
-          for (const p of layer.points) {
-            across = Math.max(across, Math.abs(p.x));
-            down = Math.max(down, Math.abs(p.y));
-          }
-        }
-      }
-      // The outline, 1.5 px past the edge, inside it too.
-      expect(across + 1.5).toBeLessThanOrEqual(frame.feetX);
-      expect(down + 1.5).toBeLessThanOrEqual(frame.feetY);
-    }
-  });
-
-  it("places its layers round its middle, LYING_PIVOT stations behind its feet", () => {
-    const slices = lyingSlices(WARRIOR_OUTFIT, undefined, AVERAGE_BODY);
-    const tones = stackTones(0x59c2ff, undefined, WARRIOR_OUTFIT, undefined);
-    const xs = lyingLayers(slices, 0, 1, tones, "average").flatMap((layer) =>
-      layer.points.map((p) => p.x),
-    );
-    // Facing +x, it lies toward -x: the toes just ahead of the feet, the head far behind.
-    expect(Math.max(...xs)).toBeGreaterThan(LYING_PIVOT * STACK_STEP);
-    expect(Math.max(...xs)).toBeLessThan(LYING_PIVOT * STACK_STEP + 0.2);
-    expect(Math.min(...xs)).toBeLessThan(-0.8);
-  });
 
   it("lays its shadow 1.5 by 0.65 radii along its body, centred 1.2 radii behind its feet", () => {
     const shadow = lyingShadow(100, 50, 10, 0);

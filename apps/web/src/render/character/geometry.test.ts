@@ -166,7 +166,7 @@ describe("tint", () => {
 });
 
 describe("the PoC's frame", () => {
-  it.each([...CHARACTER_DEFINITIONS.values()])(
+  it.each([...Object.values(CHARACTER_DEFINITIONS)])(
     "fits $id's every view in every standing pose in its frame at the bake's 21 px a radius (#5050)",
     (definition) => {
       const { bounds } = definition;

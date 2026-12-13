@@ -30,25 +30,19 @@ import {
   type FigureContext,
   type FigureWearing,
 } from "./character-figure.js";
-import { teamColour } from "../render/arena-snapshot.js";
-import { armLookOf } from "../render/arm-geometry.js";
-import { HELD_ITEMS, armSprites, heldPhysique, heldSprites } from "../render/held-pose.js";
 import { type Painter, type StandingBody } from "../render/body-painter.js";
 import {
   STACK_SHADOW_ALPHA,
   bucketFacing,
-  capeSlices,
   headingBucket,
   stackBadge,
   stackLayers,
-  stackShade,
   stackSlices,
   stackTones,
 } from "../render/sprite-stack.js";
-import { WARRIOR_OUTFIT } from "../render/profession-outfits.js";
-import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
+import { WARRIOR_OUTFIT } from "../render/creature-outfits.js";
 
-/** No professions: the bare body, in the warrior's outfit. */
+/** No professions: the bare body, drawn by the Warrior's definition (#5183). */
 const BARE: FigureWearing = { primary: undefined, secondary: undefined, physique: AVERAGE_BODY };
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
@@ -196,7 +190,6 @@ describe("figureBody (#1250, #4032)", () => {
     const alone = recording();
     paintFigure(silent, alone.context, bare, BARE, "stand", boxDecor(bare), () => undefined);
     expect(fills.length).toBeGreaterThan(alone.fills.length);
-    expect(alone.fills.length).toBeGreaterThan(arenaFills(bare).length);
   });
 
   it("fills about nine tenths of its box at either size, nothing past its edges (#4082)", () => {
@@ -431,31 +424,6 @@ function recording(at: (x: number, y: number, radius?: number) => void = () => u
   return { context, fills, shapes };
 }
 
-/**
- * The colours, bottom to top, of the arena's own slices of a standing
- * figure turned to `facing`: without its arms, which the arm layer draws
- * (#4349), unless `arms`, and without its cape, its own layer (#4312).
- */
-function arenaFills(body: StandingBody, arms = false): string[] {
-  return stackLayers(
-    stackSlices("stand", WARRIOR_OUTFIT, undefined, AVERAGE_BODY, false, arms),
-    bucketFacing(headingBucket(body.facing)),
-    STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
-    stackTones(teamColour(body.team), body.cape?.look, WARRIOR_OUTFIT, undefined),
-    "average",
-  ).map((layer) => `#${layer.colour.toString(16).padStart(6, "0")}`);
-}
-
-/**
- * Where `expected` runs inside `fills` (#4348): the held items fill before and
- * after the figure's slices, and the slices are one unbroken run.
- */
-function runOf(fills: readonly string[], expected: readonly string[]): number {
-  const at = fills.findIndex((_, i) => expected.every((colour, k) => fills[i + k] === colour));
-  expect(at).toBeGreaterThanOrEqual(0);
-  return at;
-}
-
 /** How far past `body`'s centre anything `paint` draws through a painter reaches, its badge on top aside. */
 function reach(body: StandingBody, paint: (painter: Painter) => void): number {
   let farthest = 0;
@@ -494,8 +462,18 @@ function reach(body: StandingBody, paint: (painter: Painter) => void): number {
 }
 
 describe("paintFigure (#1290, #4032)", () => {
-  it("draws the arena's own slices of the figure, then the glyph on its badge", () => {
-    const body = figureBody(characterAppearance(newCharacter("c1")), undefined);
+  it("draws a body with no primary as the unarmed Warrior, then the glyph on its badge (#5183)", () => {
+    const body = figureBody({ weaponId: undefined, offhandId: undefined }, undefined);
+    const warrior = recording();
+    paintFigure(
+      silent,
+      warrior.context,
+      body,
+      { ...BARE, primary: "warrior" },
+      "stand",
+      boxDecor(body),
+      () => undefined,
+    );
     const { context, fills } = recording();
     const badge = stackBadge(body.r);
     const decor = boxDecor(body);
@@ -517,28 +495,13 @@ describe("paintFigure (#1290, #4032)", () => {
         glyphAfter = circles.length;
       },
     );
-    runOf(fills, arenaFills(body));
+    expect(fills.length).toBeGreaterThan(0);
+    expect(fills).toEqual(warrior.fills);
     expect(circles).toEqual([
       { y: decor.badge.y, radius: badge.radius + 1 },
       { y: decor.badge.y, radius: badge.radius },
     ]);
     expect(glyphAfter).toBe(2);
-  });
-
-  it("with a cape, draws its hanging cape layer behind a body facing the camera (#4312)", () => {
-    const body = figureBody(characterAppearance(newCharacter("c1")), cape);
-    const { context, fills } = recording();
-    paintFigure(silent, context, body, BARE, "stand", boxDecor(body), () => undefined);
-    const start = runOf(fills, arenaFills(body));
-    const capeFills = stackLayers(
-      capeSlices("hang", WARRIOR_OUTFIT, undefined, AVERAGE_BODY),
-      bucketFacing(headingBucket(body.facing)),
-      STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
-      stackTones(teamColour(body.team), body.cape?.look, WARRIOR_OUTFIT, undefined),
-      "average",
-    ).map((layer) => `#${layer.colour.toString(16).padStart(6, "0")}`);
-    expect(capeFills.length).toBeGreaterThan(0);
-    expect(runOf(fills, capeFills)).toBeLessThan(start);
   });
 
   it("holds a fresh character's weapon past its body's edge, drawn through the context (#4348)", () => {
@@ -557,66 +520,6 @@ describe("paintFigure (#1290, #4032)", () => {
       () => undefined,
     );
     expect(farthest).toBeGreaterThan(body.r + 2);
-  });
-
-  it("bakes the body without its arms and draws the arm layer, the hand on the grip at all 16 headings (#4376)", () => {
-    const tones = armLookOf({
-      kind: "body",
-      body: teamColour("self"),
-      cape: undefined,
-      emblemFrame: undefined,
-      primary: undefined,
-      secondary: undefined,
-      physique: AVERAGE_BODY,
-      armed: false,
-    });
-    for (const weaponId of ["sword", "staff"]) {
-      for (let h = 0; h < 16; h++) {
-        const facing = bucketFacing(h);
-        const body = { ...figureBody({ weaponId, offhandId: undefined }, undefined), facing };
-        const { context, fills, shapes } = recording();
-        paintFigure(silent, context, body, BARE, "stand", boxDecor(body), () => undefined);
-        const start = runOf(fills, arenaFills(body));
-        expect(
-          fills.some((_, i) => arenaFills(body, true).every((c, k) => fills[i + k] === c)),
-        ).toBe(false);
-        const holder = {
-          weaponId,
-          offhandId: undefined,
-          physique: heldPhysique(AVERAGE_BODY),
-          facing,
-          casting: false,
-        };
-        const grip = heldSprites(HELD_ITEMS, holder, REST_FRAME).find((s) => s.hand === "r");
-        const arm = armSprites(HELD_ITEMS, holder, REST_FRAME, "average", "average", {
-          stride: 0,
-          lean: 0,
-        }).find((s) => s.hand === "r");
-        const part = HELD_ITEMS.partsOf(arm?.item ?? "", arm?.key ?? "").find(
-          (p) => p.hand === "r",
-        );
-        // The hand's last slice, in the shade the arm layer lights it.
-        const zs = (part?.slices ?? []).map((slice) => slice.z);
-        const low = Math.min(...zs);
-        const end = zs.at(-1) ?? 0;
-        const light = 0.6 + 0.4 * ((end - low) / (Math.max(...zs) - low || 1));
-        const shade = `#${stackShade(tones.hand ?? 0, light)
-          .toString(16)
-          .padStart(6, "0")}`;
-        const gx = body.x + (grip?.dx ?? 0) * body.r;
-        const gy = body.y + (grip?.dy ?? 0) * body.r;
-        const near = shapes
-          .filter(
-            (_, i) => fills[i] === shade && (i < start || i >= start + arenaFills(body).length),
-          )
-          .map((points) => {
-            const x = points.reduce((sum, [px]) => sum + px, 0) / points.length;
-            const y = points.reduce((sum, [, py]) => sum + py, 0) / points.length;
-            return Math.hypot(x - gx, y - gy) / body.r;
-          });
-        expect(Math.min(...near), `${weaponId} heading ${String(h)}`).toBeLessThan(0.1);
-      }
-    }
   });
 
   it("draws an invalid build's bare body no further than its edge", () => {
