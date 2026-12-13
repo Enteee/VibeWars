@@ -28,7 +28,7 @@ import "./ts-resolve.mjs";
 
 const { STACK_OUTLINE, stackLayers, stackSlices, stackTones } =
   await import("../../apps/web/src/render/sprite-stack.ts");
-const { WARRIOR_OUTFIT } = await import("../../apps/web/src/render/profession-outfits.ts");
+const { WARRIOR_OUTFIT } = await import("../../apps/web/src/render/creature-outfits.ts");
 const { AVERAGE_BODY } = await import("../../apps/web/src/render/figure-body.ts");
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
