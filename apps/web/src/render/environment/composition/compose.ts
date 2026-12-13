@@ -9,7 +9,7 @@
  */
 
 import type { RenderItem } from "../../render-order.js";
-import { fill, put, type Placed } from "../../vector/display-list.js";
+import { clip, fill, put, type Placed } from "../../vector/display-list.js";
 import {
   boxOfPoints,
   distanceToOutline,
@@ -371,8 +371,16 @@ export function* composing(scene: EnvironmentScene, density = 1): Generator<void
       const over = { left: box.left, top: box.top, right: box.left + CELL, bottom: box.top + CELL };
       if (groundMaterial.pattern === "plates") {
         plateCell(patches, over, groundFloor, groundMaterial, random, plateSalt, scene.light);
-      } else {
+      } else if (
+        insidePolygon(centre, groundFloor.outline) &&
+        distanceToOutline(centre, groundFloor.outline) > CELL / Math.SQRT2 + CELL_REACH
+      ) {
         groundPatches(patches, over, groundMaterial, random);
+      } else {
+        // A cell on the ground's edge runs past it, out over the void: its patches stop at the edge (#5204).
+        const laid: Placed[] = [];
+        groundPatches(laid, over, groundMaterial, random);
+        put(patches, clip(polygonPath(groundFloor.outline), laid));
       }
     }
     yield;

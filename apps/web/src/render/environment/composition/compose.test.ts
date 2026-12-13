@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import trainingHall from "@vibewars/game-maps/training/training-hall/map.json" with { type: "json" };
+import { validateMapData } from "@vibewars/game-maps/schema";
 
 import { fileMap } from "../../../net/maps.js";
 import type { Paint, Placed } from "../../vector/display-list.js";
@@ -9,7 +11,7 @@ import { envLight } from "../lighting/light.js";
 import { ENV2_MAPS } from "../env2-maps.js";
 import { MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
-import { compose, composing, type Plane } from "./compose.js";
+import { CELL, compose, composing, type Plane } from "./compose.js";
 import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
 
 describe("a plane's underlay (#5060)", () => {
@@ -329,5 +331,25 @@ describe("a glow pool (#5149)", () => {
         .planes.filter(({ key }) => key.startsWith("glow-"))
         .map(({ key }) => key),
     ).toEqual(["glow-1"]);
+  });
+});
+
+describe("a ground cell on the map's edge (#5204)", () => {
+  it("lays its patches only on the ground, never out over the void past Training Hall's walls", () => {
+    // 560 x 420: the last column and row of 160-unit cells run past it.
+    const scene = interpretMap(validateMapData(structuredClone(trainingHall)));
+    const { cell } = compose(scene);
+    let laid = 0;
+    for (let cy = 0; cy * CELL < scene.height; cy += 1) {
+      for (let cx = 0; cx * CELL < scene.width; cx += 1) {
+        const [patches = []] = cell(cx, cy).passes;
+        for (const { box } of patches) {
+          laid += 1;
+          expect(box.right).toBeLessThanOrEqual(scene.width);
+          expect(box.bottom).toBeLessThanOrEqual(scene.height);
+        }
+      }
+    }
+    expect(laid).toBeGreaterThan(0);
   });
 });
