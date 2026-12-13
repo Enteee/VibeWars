@@ -270,6 +270,28 @@ export function bakeCharacterBody(
 }
 
 /**
+ * A creature's figure at `bucket` in `pose` (#5192), drawn in one piece
+ * with the cape it wears in `state`: a creature's frame is its whole
+ * figure, with no cape layer of its own for the scene to lay.
+ */
+export function bakeCharacterCreature(
+  context: VectorContext,
+  x: number,
+  y: number,
+  scale: number,
+  definition: CharacterDefinition,
+  bucket: number,
+  pose: string,
+  state: CapeState,
+  tones: VectorTones,
+): void {
+  const { groups, mirror } = viewed(definition, bucket, pose, state);
+  inMirror(context, x, mirror, () => {
+    drawCharacter(context, groups, tones, placement(x, y, definition.bounds, scale), false);
+  });
+}
+
+/**
  * The cape at `bucket` in `state`, with a hole where the figure draws
  * over it: the scene lays the cape layer over the whole body facing
  * away, so the hood and its tail would vanish under it (#5010). The

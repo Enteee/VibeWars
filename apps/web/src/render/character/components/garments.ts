@@ -75,12 +75,14 @@ export interface CapeCut {
 /**
  * The short cape (#5035): behind the body in the front view, over it in
  * the rear. It hangs straight from the shoulders to its hem, narrowing a
- * little at the waist from behind, where its folds and lining show.
+ * little at the waist from behind, where its folds and lining show. Its cloth
+ * is `tone`: a player's team colour, the Guild Lord's own red (#5192).
  */
 export function wornCape(
   { shape }: MaterialTable,
   { shoulderY, waist, waistY, top, flare, hem }: CapeCut,
   back: boolean,
+  tone: ToneId = "team",
 ): GeometryShape[] {
   const { r, z, sag } = hem;
   const left = back
@@ -110,7 +112,7 @@ export function wornCape(
       .done(),
     CLOSE,
   );
-  const shapes: GeometryShape[] = [shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder")];
+  const shapes: GeometryShape[] = [shape("cloak", cloak, cloth(tone, 0.88), 0, "cylinder")];
   if (!back) {
     shapes.push(shape("cape-trim", hemBand(z, r, Math.PI, 0, sag), cloth("trim"), 2, "flat"));
   }
@@ -178,12 +180,13 @@ export function wornCape(
 /**
  * The side view's worn cape, facing screen right: hanging at the back,
  * only its near half's hem shows. `reach` is how far behind the axis its
- * hem swings out.
+ * hem swings out. Its cloth is `tone`, as `wornCape`'s.
  */
 export function sideWornCape(
   { shape }: MaterialTable,
   shoulderY: number,
   reach: number,
+  tone: ToneId = "team",
 ): GeometryShape[] {
   const k = reach / 0.84;
   const capeBack = nearAngle(-0.36 * k, reach);
@@ -199,7 +202,7 @@ export function sideWornCape(
     CLOSE,
   );
   return [
-    shape("cloak", cloak, cloth("team", 0.88), 0, "cylinder"),
+    shape("cloak", cloak, cloth(tone, 0.88), 0, "cylinder"),
     shape("cape-trim", hemBand(0.4, reach, Math.PI, capeBack), cloth("trim"), 2, "flat"),
     shape(
       "cape-fold",
