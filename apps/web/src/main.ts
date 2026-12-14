@@ -435,13 +435,6 @@ async function main(): Promise<void> {
     (typeof __VIBEWARS_BENCH_REFERENCE__ !== "undefined" && __VIBEWARS_BENCH_REFERENCE__)
   ) {
     const search = new URLSearchParams(window.location.search);
-    // `?renderer=legacy|env2` draws every map so, whatever ENV2_MAPS says
-    // (#4932, #4933): the map-shot tool's --compare and the bench's runs.
-    const renderer = search.get("renderer");
-    if (renderer === "legacy" || renderer === "env2") {
-      const { forceRenderer } = await import("./render/environment/env2-maps.js");
-      forceRenderer(renderer);
-    }
     const wanted = search.get("scene");
     if (wanted !== null) {
       const { sceneNamed, showScene } = await import("./dev/scene.js");
@@ -452,7 +445,7 @@ async function main(): Promise<void> {
       }
     }
     // The map-shot tool's whole map (#4664), nobody on it, or a fight
-    // played to `?combat=<tick>` (#4923), drawn by `?renderer=` (#4925).
+    // played to `?combat=<tick>` (#4923).
     const shotMap = search.get("map-shot");
     if (shotMap !== null) {
       const { showMapShot } = await import("./dev/scene.js");

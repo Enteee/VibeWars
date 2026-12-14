@@ -10,7 +10,9 @@ import scarredEarth from "@vibewars/game-maps/maps/scarred-earth/map.json" with 
 import { ELEVATION_STEP, validateMapData, type MapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
-import { fileMap } from "../../../net/maps.js";
+import { ARENA_MAPS, fileMap } from "../../../net/maps.js";
+import { TRAINING_MAPS } from "../../../training/maps.js";
+import { TUTORIAL_CANYON } from "../../../tutorial/canyon-map.js";
 import {
   boxesMeet,
   boxOfPoints,
@@ -18,11 +20,13 @@ import {
   insidePolygon,
   type Point,
 } from "../../vector/path.js";
-import { ENV2_MAPS } from "../env2-maps.js";
 import { ENV2_DECOR, interpretMap, WALL_HEIGHT } from "./map-interpretation.js";
 
 /** The PoC map (#4925), read the way the client reads it. */
 const map = (): MapData => validateMapData(structuredClone(jungleRuins));
+
+/** Every map the game draws, each with env2 (#5206). */
+const EVERY_MAP = [...ARENA_MAPS, ...TRAINING_MAPS.values(), TUTORIAL_CANYON].map(({ id }) => id);
 
 describe("interpretMap on Jungle Ruins", () => {
   const scene = interpretMap(map());
@@ -406,7 +410,7 @@ describe("interpretMap on Ashen Courtyard (#5160)", () => {
 });
 
 describe("a paving's holes (#5160)", () => {
-  for (const mapId of ENV2_MAPS) {
+  for (const mapId of EVERY_MAP) {
     it(`lie within the paving on ${mapId}, cut from convex pits`, () => {
       const map = fileMap(mapId);
       if (map === undefined) {

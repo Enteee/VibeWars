@@ -156,11 +156,6 @@ export class DecorTextureKeys {
     }
   }
 
-  /** The keys held. */
-  held(): readonly string[] {
-    return this.keys;
-  }
-
   /** How many sheets are held. */
   get size(): number {
     return this.keys.length;

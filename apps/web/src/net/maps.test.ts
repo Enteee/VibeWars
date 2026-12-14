@@ -17,7 +17,7 @@ import { ELITE_ZAISHEN_MAP } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
 import { mapName } from "../i18n/game-names.js";
-import { roughPavings } from "../render/paving-painter.js";
+import { roughPavings } from "./rough-pavings.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { TUTORIAL_CANYON } from "../tutorial/canyon-map.js";
 import {

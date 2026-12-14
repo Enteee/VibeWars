@@ -14,7 +14,7 @@ import type { BreakableTarget } from "../render/breakable-objects.js";
 import { linkTargets, type SwitchTarget } from "../render/switch-link.js";
 import { warmFireLights } from "../render/lighting-model.js";
 import { outsideRim } from "../render/outside-land.js";
-import { roughPavings } from "../render/paving-painter.js";
+import { roughPavings } from "./rough-pavings.js";
 import arenaCanyon from "@vibewars/game-maps/maps/arena-canyon/map.json" with { type: "json" };
 import arenaCrossroads from "@vibewars/game-maps/maps/arena-crossroads/map.json" with { type: "json" };
 import arenaLongHall from "@vibewars/game-maps/maps/arena-long-hall/map.json" with { type: "json" };

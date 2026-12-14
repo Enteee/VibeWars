@@ -151,7 +151,7 @@ high-quality components beats a large library of mediocre ones.
   composes and bakes over several frames as it loads. On SwiftShader
   compose takes 0.2-0.3 s and the first full view 24-42 s. Both are
   reported, not gated (#4933).
-- The bench judged env2 against a bracketed legacy run (#5022) until every
+- Superseded by #5205: the bench judged env2 against a bracketed legacy run (#5022) until every
   map, the bench's two included, was drawn by env2 (#5205). It now measures
   each map once, and a hitch is gated by absolute p95 ratios to the
   calibration and the flat baseline (`BENCH_MAX_P95_RATIO`,
@@ -167,3 +167,8 @@ high-quality components beats a large library of mediocre ones.
 - `compose.ts` places components and decides nothing about how they
   look. Material work (#4927), transitions (#4928) and scattering rules
   (#4929) add components and composition rules, not renderers.
+- 2026-12-14: Legacy map renderer removed (#5206). env2 is the only map
+  renderer; `LEGACY_FIELDS` are still painted by their own painters until
+  a later card moves them. `?renderer=` and the map-shot tool's
+  `--renderer` and `--compare` went with it; the legacy decor the arena
+  scene draws (`drawnBy: "legacy"`) stays, a prop path, not a renderer.

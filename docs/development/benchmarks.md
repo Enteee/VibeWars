@@ -351,11 +351,11 @@ measured 2.99-3.45 before #3254.
 
 ### Map Rendering 2.0 (env2)
 
-Every map is drawn by env2 and measured once, still and walked, `bench-reference`
-and `bench-flat` included (#5205: both are in `ENV2_MAPS`,
-`apps/web/src/render/environment/env2-maps.ts`), so the calibration and the
-flat baseline are the same renderer as the maps. There is no legacy run to
-judge a map against, and no `BENCH_RENDERER`. Each map gets a discarded
+Every map is drawn by env2, the only map renderer (#5206), and measured
+once, still and walked, `bench-reference` and `bench-flat` included
+(#5205), so the calibration and the flat baseline are the same renderer as
+the maps. There is no legacy run to judge a map against, and no
+`BENCH_RENDERER`. Each map gets a discarded
 window and a fresh calibration to open its bracket, and its first walk is
 thrown away: the first window had a p95 well above the later ones (spread 36 %
 -> 17 %, run 48307221393, #5042), and the first walk an early hitch of over

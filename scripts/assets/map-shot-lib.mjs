@@ -1,6 +1,6 @@
 /**
- * The map-shot tool's pure parts (#4923): what `--zoom` names, and where a
- * `--compare` puts its two shots. `scripts/assets/map-shot.mjs` runs them.
+ * The map-shot tool's pure parts (#4923): what `--zoom` names.
+ * `scripts/assets/map-shot.mjs` runs them.
  */
 
 /** The camera's steps by name, closest first, as `VIEW_STEPS` in `camera-rig.ts` has them. */
@@ -31,19 +31,4 @@ export function zoomList(text) {
     }
   }
   return names;
-}
-
-/**
- * Two shots `width` × `height` side by side, the legacy renderer's on the
- * left, scaled down together so the pair is at most `max` px wide; never up.
- *
- * @param {number} width
- * @param {number} height
- * @param {number} max
- * @returns {{ width: number, height: number, cell: { width: number, height: number }, lefts: [number, number] }}
- */
-export function compareLayout(width, height, max) {
-  const scale = Math.min(1, max / (2 * width));
-  const cell = { width: Math.floor(width * scale), height: Math.floor(height * scale) };
-  return { width: 2 * cell.width, height: cell.height, cell, lefts: [0, cell.width] };
 }

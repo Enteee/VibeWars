@@ -2,20 +2,24 @@ import { describe, expect, it } from "vitest";
 import trainingHall from "@vibewars/game-maps/training/training-hall/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 
-import { fileMap } from "../../../net/maps.js";
+import { ARENA_MAPS, fileMap } from "../../../net/maps.js";
+import { TRAINING_MAPS } from "../../../training/maps.js";
+import { TUTORIAL_CANYON } from "../../../tutorial/canyon-map.js";
 import type { Paint, Placed } from "../../vector/display-list.js";
 import { pathBox, seededRandom, smoothPath } from "../../vector/path.js";
 import { surface, surfacing } from "../components/surface.js";
 import { GLOW_HEART } from "../components/water.js";
 import { envLight } from "../lighting/light.js";
-import { ENV2_MAPS } from "../env2-maps.js";
 import { LAVA_STREAM, MATERIALS, SHARED } from "../materials/library.js";
 import { lighter } from "../materials/tones.js";
 import { CELL, compose, composing, type Plane } from "./compose.js";
 import { interpretMap, type EnvironmentScene, type WaterRegion } from "./map-interpretation.js";
 
+/** Every map the game draws, each with env2 (#5206). */
+const EVERY_MAP = [...ARENA_MAPS, ...TRAINING_MAPS.values(), TUTORIAL_CANYON].map(({ id }) => id);
+
 describe("a plane's underlay (#5060)", () => {
-  for (const mapId of ENV2_MAPS) {
+  for (const mapId of EVERY_MAP) {
     it(`is the floor of every ${mapId} plane with one, flat, and the same each time`, () => {
       const map = fileMap(mapId);
       if (map === undefined) {

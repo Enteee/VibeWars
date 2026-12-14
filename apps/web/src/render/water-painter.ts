@@ -1,8 +1,7 @@
 import type { Vec2 } from "@vibewars/game-core";
 
-import { mix, shade, WATER_LOOK, type WaterLook } from "./arena-palette.js";
+import { WATER_LOOK, type WaterLook } from "./arena-palette.js";
 import type { MapWater } from "./arena-snapshot.js";
-import type { LiquidCellsOptions } from "./liquid-cells.js";
 import {
   RIPPLE_HALF_LENGTH,
   rippleDrift,
@@ -33,32 +32,13 @@ export interface WaterPainter {
   shore(outline: readonly Vec2[]): readonly (readonly [Vec2, Vec2])[];
 }
 
-/** The biome's colours deep water's edge takes (#4058): the rest of water is the same everywhere. */
-export interface WaterEdge {
-  /** The sunk wall on the far shore: the graded floor's pit wall. */
-  readonly wall: number;
-  /** The stone lip: the biome's wall top. */
-  readonly lip: number;
-  /** The dark line round the lip. */
-  readonly outline: number;
-}
-
-/** One layer of the liquid cells' texture, baked into the water (#4058). */
-export interface CellLayer {
-  /** Texture px to a world unit. */
-  readonly scale: number;
-}
-
 /**
- * How one kind of water draws. `line` is 1 CSS px in world units;
- * `surface` is drawn once per map, `ripples` every frame at render time
- * `seconds`, held still under reduced motion. `cells` are baked over
- * the surface once per map, tinted `look.cell`.
+ * How one kind of water moves over env2's surface (#5206). `line` is 1
+ * CSS px in world units; `ripples` draws every frame at render time
+ * `seconds`, held still under reduced motion.
  */
 export interface WaterArt {
   readonly look: WaterLook;
-  readonly cells: readonly CellLayer[];
-  surface(painter: WaterPainter, shape: WaterShape, line: number, edge: WaterEdge): void;
   ripples(
     painter: WaterPainter,
     shape: WaterShape,
@@ -75,60 +55,16 @@ export function waterArtKey(depth: MapWater["depth"]): WaterArtKey {
 }
 
 /** World units deep water sits under the floor: the far shore's sunk wall is this tall. */
-export const WATER_SUNK = 6;
-/** CSS px deep water's lip stands proud of the floor. */
-export const LIP_RISE = 3;
-/** CSS px wide the lip is, before its dark line. */
-const LIP_WIDTH = 4;
-
-/** The liquid cells' texture (#4058), painted once and shared by every water. */
-export const WATER_CELLS: LiquidCellsOptions = { seed: 4058, sites: 15, gap: 7, size: 512 };
-
-/** Two layers at different scales, still: drifting, they cost a frame too much (#4078). */
-const CELL_LAYERS: readonly CellLayer[] = [{ scale: 0.5 }, { scale: 0.32 }];
+const WATER_SUNK = 6;
 
 /**
- * Water drawn from its look's colours (#4058). Deep: the far shore's
- * sunk wall, the fill, rings darker toward the middle, a stone lip. Shallow:
- * the see-through fill alone, its bank baked as foam over wet ground (#4311).
+ * Water's motion from its look's colours (#4058): deep water's rings
+ * swelling, the ripples, and a basin's spout.
  */
 function proceduralWater(depth: MapWater["depth"]): WaterArt {
   const look = WATER_LOOK[depth];
   return {
     look,
-    cells: CELL_LAYERS,
-    surface(painter, shape, line, edge) {
-      const shore = painter.shore(shape.outline);
-      if (look.lip) {
-        // The water sits below the floor: on the far shore its wall shows.
-        painter.fillStyle(edge.wall, 1);
-        painter.fillOutline(shape.outline);
-      }
-      painter.fillStyle(look.fill, look.fillAlpha);
-      painter.fillOutline(look.lip ? sunk(shape.outline, shore) : shape.outline);
-      const { width, height } = shape.anchor;
-      const wall = look.lip ? WATER_SUNK : 0;
-      const step = Math.max(0, Math.min(width, height) / 2 - wall) / (look.rings + 1);
-      for (let ring = 1; ring <= look.rings; ring += 1) {
-        const inset = insetShore(shape.outline, shore, wall + ring * step);
-        if (holdsRing(shape.outline, inset)) {
-          painter.fillStyle(look.ring, look.ringAlpha);
-          painter.fillOutline(inset);
-        }
-      }
-      if (look.lip) {
-        painter.lineStyle((LIP_WIDTH + 2) * line, edge.outline, 1);
-        strokeShore(painter, shore, 0);
-        for (let rise = 0; rise <= LIP_RISE; rise += 1) {
-          painter.lineStyle(LIP_WIDTH * line, edge.lip, 0.6 + (0.4 * rise) / LIP_RISE);
-          strokeShore(painter, shore, rise * line);
-        }
-      }
-      if (shape.basin) {
-        paintBasinRim(painter, shape.outline, shore, line, edge);
-        paintBasinCentre(painter, basinCentre(shape.outline), line, edge, look);
-      }
-    },
     ripples(painter, shape, line, seconds, still) {
       if (look.rings > 0 && !still) {
         paintRingPulse(painter, shape, line, seconds, look);
@@ -241,39 +177,6 @@ export function paintRingPulse(
     }
   });
 }
-/** `shore` stroked `rise` world units up. */
-function strokeShore(
-  painter: WaterPainter,
-  shore: readonly (readonly [Vec2, Vec2])[],
-  rise: number,
-): void {
-  for (const [a, b] of shore) {
-    painter.lineBetween(a.x, a.y - rise, b.x, b.y - rise);
-  }
-}
-
-/**
- * What of `outline` shows `art`'s water (#4058): deep water's is sunk
- * under the far shore's wall, shallow water's the whole of it.
- */
-export function waterSurface(
-  art: WaterArt,
-  outline: readonly Vec2[],
-  shore: readonly (readonly [Vec2, Vec2])[],
-): readonly Vec2[] {
-  return art.look.lip ? sunk(outline, shore) : outline;
-}
-
-/** Water's own surface under the far shore's wall: its shore pulled in half the wall, then sunk the other half. */
-function sunk(
-  outline: readonly Vec2[],
-  shore: readonly (readonly [Vec2, Vec2])[],
-): readonly Vec2[] {
-  return insetShore(outline, shore, WATER_SUNK / 2).map((p) => ({
-    x: p.x,
-    y: p.y + WATER_SUNK / 2,
-  }));
-}
 
 /** Square world units the least ring keeps: any smaller is a sliver, not a ring. */
 const RING_MIN_AREA = 64;
@@ -291,7 +194,7 @@ function signedArea(outline: readonly Vec2[]): number {
  * wound the same way, more than a sliver, and never crossing itself.
  * Pulled in further than the water is wide, its edges cross over.
  */
-export function holdsRing(outline: readonly Vec2[], inset: readonly Vec2[]): boolean {
+function holdsRing(outline: readonly Vec2[], inset: readonly Vec2[]): boolean {
   const before = signedArea(outline);
   const after = signedArea(inset);
   if (Math.sign(after) !== Math.sign(before) || Math.abs(after) / 2 < RING_MIN_AREA) {
@@ -423,12 +326,6 @@ export function paintRipples(
   }
 }
 
-/** World units wide a basin's stone rim is, just inside its water (#4381). */
-export const BASIN_RIM_WIDTH = 16;
-/** World units a basin's rim stands over its water: its inner face this tall. */
-export const BASIN_RIM_RISE = 8;
-/** World units between the dark joints along a basin's rim. */
-const BASIN_JOINT_SPACING = 40;
 /** A basin's centre piece's radius, a share of the basin's inradius. */
 export const BASIN_CENTRE_SHARE = 0.2;
 /** Seconds a drop takes to fall from the bowl into the basin. */
@@ -437,8 +334,6 @@ const DROP_SECONDS = 1.1;
 const SPLASH_SECONDS = 1.6;
 /** Drops falling from the bowl's lip at once, evenly round it. */
 const DROPS = 10;
-/** NW, the light's way on every map: a face toward it is lit. */
-const TO_LIGHT = { x: -Math.SQRT1_2, y: -Math.SQRT1_2 };
 
 /** Where a basin's centre piece stands and how big it is (#4381). */
 export interface BasinCentre {
@@ -470,136 +365,6 @@ export function basinCentre(outline: readonly Vec2[]): BasinCentre {
   );
   const radius = BASIN_CENTRE_SHARE * inradius;
   return { at, radius, height: 1.2 * radius };
-}
-
-/** An ellipse's outline, `rx` × `ry` round `at`. */
-function ellipse(at: Vec2, rx: number, ry: number): readonly Vec2[] {
-  return Array.from({ length: 24 }, (_, k) => {
-    const angle = (2 * Math.PI * k) / 24;
-    return { x: at.x + rx * Math.cos(angle), y: at.y + ry * Math.sin(angle) };
-  });
-}
-
-/**
- * A basin's raised stone rim (#4381), `BASIN_RIM_WIDTH` inside its
- * `shore`: dressed stone a step lighter than the biome's wall top, so it
- * reads against the paving round it, its inner face shaded dark down to
- * the water where it faces the camera, a lit lip toward the NW, a dark
- * line on both its edges and a joint every `BASIN_JOINT_SPACING`. It
- * draws over the water only.
- */
-function paintBasinRim(
-  painter: WaterPainter,
-  outline: readonly Vec2[],
-  shore: readonly (readonly [Vec2, Vec2])[],
-  line: number,
-  edge: WaterEdge,
-): void {
-  const inner = insetShore(outline, shore, BASIN_RIM_WIDTH);
-  const isShore = (a: Vec2, b: Vec2): boolean =>
-    shore.some(([from, to]) => from.x === a.x && from.y === a.y && to.x === b.x && to.y === b.y);
-  const top = mix(edge.lip, 0xffffff, 0.25);
-  const lit = mix(edge.lip, 0xffffff, 0.6);
-  outline.forEach((a, k) => {
-    const b = outline[(k + 1) % outline.length] ?? a;
-    const a2 = inner[k] ?? a;
-    const b2 = inner[(k + 1) % inner.length] ?? b;
-    if (!isShore(a, b)) {
-      return;
-    }
-    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    const mid = { x: (a2.x + b2.x - a.x - b.x) / 2, y: (a2.y + b2.y - a.y - b.y) / 2 };
-    const reach = Math.hypot(mid.x, mid.y) || 1;
-    const inward = { x: mid.x / reach, y: mid.y / reach };
-    if (inward.y > 0.2) {
-      painter.fillStyle(shade(edge.lip, 0.6), 1);
-      painter.fillOutline([
-        a2,
-        b2,
-        { x: b2.x, y: b2.y + BASIN_RIM_RISE },
-        { x: a2.x, y: a2.y + BASIN_RIM_RISE },
-      ]);
-    }
-    painter.fillStyle(top, 1);
-    painter.fillOutline([a, b, b2, a2]);
-    const toLight = inward.x * TO_LIGHT.x + inward.y * TO_LIGHT.y;
-    if (toLight < -0.3) {
-      painter.lineStyle(2 * line, lit, 0.9);
-      painter.lineBetween(a.x, a.y, b.x, b.y);
-    } else if (toLight > 0.3) {
-      painter.lineStyle(2 * line, lit, 0.9);
-      painter.lineBetween(a2.x, a2.y, b2.x, b2.y);
-    }
-    painter.lineStyle(1.5 * line, edge.outline, 1);
-    painter.lineBetween(a.x, a.y, b.x, b.y);
-    painter.lineBetween(a2.x, a2.y, b2.x, b2.y);
-    const joints = Math.max(1, Math.round(length / BASIN_JOINT_SPACING));
-    painter.lineStyle(line, edge.outline, 0.7);
-    for (let j = 0; j < joints; j += 1) {
-      const t = j / joints;
-      painter.lineBetween(
-        a.x + (b.x - a.x) * t,
-        a.y + (b.y - a.y) * t,
-        a2.x + (b2.x - a2.x) * t,
-        a2.y + (b2.y - a2.y) * t,
-      );
-    }
-  });
-}
-
-/**
- * A basin's centre piece (#4381): a round pedestal and bowl in the rim's
- * stone, lit from the NW, its contact shadow on the water and still water
- * in the bowl.
- */
-function paintBasinCentre(
-  painter: WaterPainter,
-  centre: BasinCentre,
-  line: number,
-  edge: WaterEdge,
-  look: WaterLook,
-): void {
-  const { at, radius, height } = centre;
-  const top = { x: at.x, y: at.y - height };
-  painter.fillStyle(0x000000, 0.3);
-  painter.fillOutline(
-    ellipse({ x: at.x + 0.3 * radius, y: at.y + 0.2 * radius }, 1.2 * radius, 0.6 * radius),
-  );
-  const stem = 0.3 * radius;
-  painter.fillStyle(shade(edge.lip, 0.35), 1);
-  painter.fillOutline(ellipse(at, stem, 0.5 * stem));
-  painter.fillOutline([
-    { x: at.x - stem, y: top.y },
-    { x: at.x + stem, y: top.y },
-    { x: at.x + stem, y: at.y },
-    { x: at.x - stem, y: at.y },
-  ]);
-  painter.fillStyle(edge.lip, 1);
-  painter.fillOutline([
-    { x: at.x - stem, y: top.y },
-    { x: at.x - 0.2 * stem, y: top.y },
-    { x: at.x - 0.2 * stem, y: at.y },
-    { x: at.x - stem, y: at.y },
-  ]);
-  painter.fillStyle(shade(edge.lip, 0.45), 1);
-  painter.fillOutline(ellipse({ x: top.x, y: top.y + 0.2 * radius }, radius, 0.5 * radius));
-  painter.fillStyle(edge.lip, 1);
-  painter.fillOutline(ellipse(top, radius, 0.5 * radius));
-  painter.fillStyle(look.fill, 1);
-  painter.fillOutline(
-    ellipse({ x: top.x, y: top.y + 0.04 * radius }, 0.78 * radius, 0.36 * radius),
-  );
-  painter.lineStyle(1.5 * line, mix(edge.lip, 0xffffff, 0.35), 0.9);
-  const lip = ellipse(top, radius, 0.5 * radius);
-  for (let k = 10; k < 17; k += 1) {
-    const p = lip[k];
-    const q = lip[k + 1];
-    if (p !== undefined && q !== undefined) {
-      painter.lineBetween(p.x, p.y, q.x, q.y);
-    }
-  }
-  painter.lineStyle(line, edge.outline, 1);
-  painter.strokeEllipse(top.x, top.y, 2 * radius, radius);
 }
 
 /**

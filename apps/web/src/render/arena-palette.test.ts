@@ -119,11 +119,8 @@ describe("BIOME", () => {
     });
   });
 
-  it("draws the heights in the hall's materials, under their own ground marks", () => {
-    const { dressing: heightsDressing, ...heights } = BIOME.heights;
-    const { dressing: hallDressing, ...hall } = BIOME.hall;
-    expect(heights).toEqual(hall);
-    expect(heightsDressing.outline).toEqual(hallDressing.outline);
+  it("draws the heights in the hall's materials", () => {
+    expect(BIOME.heights).toEqual(BIOME.hall);
   });
 
   it("gives every biome every deck and transition look", () => {

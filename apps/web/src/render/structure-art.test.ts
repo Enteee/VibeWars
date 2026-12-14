@@ -3,16 +3,9 @@ import { describe, expect, it } from "vitest";
 import { pointInShape } from "@vibewars/game-maps/geometry";
 import { ASCENT_ACTS, BIOMES, DECK_LOOKS, TRANSITION_LOOKS } from "@vibewars/game-maps/schema";
 
-import { arenaMap, mapStructure } from "../net/maps.js";
+import { arenaMap } from "../net/maps.js";
 
-import {
-  arenaPalette,
-  BIOME,
-  grade,
-  materialsOf,
-  pavingPalette,
-  SWITCHED_DECK_LOOK,
-} from "./arena-palette.js";
+import { arenaPalette, BIOME, grade, materialsOf, SWITCHED_DECK_LOOK } from "./arena-palette.js";
 import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
 import {
   DECK_SLAB,
@@ -38,7 +31,6 @@ import {
   deckLookColours,
   deckPalette,
   deckTile,
-  pavingColoursOf,
   stairLook,
   transitionPalette,
   type DeckFrame,
@@ -506,54 +498,5 @@ describe("a terrace's lip on the Heroes' Ascent (#4963)", () => {
         }
       }
     }
-  });
-});
-
-describe("pavingColoursOf (#4827)", () => {
-  const pavingOf = (mapId: string, id: string) => {
-    const { structure } = mapStructure(mapId);
-    const paving = (structure.paving ?? []).find((each) => each.id === id);
-    if (paving === undefined || paving.look === "lava") throw new Error(`no ${id}`);
-    return { structure, paving, look: paving.look };
-  };
-
-  it("lays paving on the ground in the map's paving colours, as before", () => {
-    const { structure, paving } = pavingOf("sandstone-steps", "street");
-    expect(paving.layer).toBe(structure.ground);
-    expect(pavingColoursOf(structure, paving)).toBe(pavingPalette(structure));
-  });
-
-  // Each read as a black pit cut into its deck: its bed was the ground's, shaded.
-  it.each([
-    ["sandstone-steps", "plaza"],
-    ["hollow-deep", "dais-flags"],
-    ["cinder-sanctum", "forecourt-flags"],
-    ["moss-vale", "furrow-field-west-0"],
-  ] as const)("mixes %s's %s from the top of its deck, not the ground", (mapId, id) => {
-    const { structure, paving, look } = pavingOf(mapId, id);
-    const outline = shapeOutline(paving.area);
-    const middle = {
-      x: outline.reduce((sum, { x }) => sum + x, 0) / outline.length,
-      y: outline.reduce((sum, { y }) => sum + y, 0) / outline.length,
-    };
-    const deck = structure.decks.find(
-      ({ layer, footprint }) => layer === paving.layer && pointInShape(middle, footprint),
-    );
-    if (deck === undefined) throw new Error(`${id} is on no deck`);
-    const top = relativeLuminance(
-      grade(deckTopBody(DECK_TOP[deck.look], structure.biome, structure.ascentAct)),
-    );
-    const { bed, rim, stone } = pavingColoursOf(structure, paving)[look];
-    const ground = pavingPalette(structure)[look];
-    // Its stones of the deck, its mortar clearly darker, so it reads as paved, not as a film.
-    // A dirt track is no mortar: it only feathers into the deck, a shade under it.
-    const mortar = look === "dirt" ? top : top * 0.5;
-    for (const colour of [bed, rim]) {
-      expect(relativeLuminance(colour)).toBeLessThan(mortar);
-    }
-    expect(relativeLuminance(stone)).toBeGreaterThan(top * 0.4);
-    // But never a hole: lighter than the ground's bed, and its stones than the ground's.
-    expect(relativeLuminance(bed)).toBeGreaterThan(relativeLuminance(ground.bed));
-    expect(relativeLuminance(stone)).toBeGreaterThan(relativeLuminance(ground.stone));
   });
 });

@@ -1,12 +1,6 @@
 import Phaser from "phaser";
 
-import type {
-  MapAtmosphere,
-  MapBounds,
-  MapData,
-  MapLighting,
-  MapPaving,
-} from "@vibewars/game-maps/schema";
+import type { MapAtmosphere, MapBounds, MapData, MapLighting } from "@vibewars/game-maps/schema";
 
 import {
   GATE_PLATE_REACH_UNITS,
@@ -125,12 +119,7 @@ import {
   breakableLook,
   type BreakableLook,
   type DecorColours,
-  type MapLook,
   materialsOf,
-  pavingPalette,
-  type PavingLookColours,
-  type StonePavingLook,
-  type WaterLook,
   WATER_LOOK,
   SWITCH_MARK_LOOK,
 } from "./arena-palette.js";
@@ -165,7 +154,6 @@ import {
   RING_PATH,
   traceHiddenOutline,
   seenFrom,
-  tunnelCover,
   tunnelCoverBox,
   tunnelCoverPieces,
   boxWithout,
@@ -174,7 +162,6 @@ import {
   tunnelOutline,
   visibleTunnelOutlines,
   fadeTunnelOutline,
-  pavingHoleOutlines,
   tunnelsHolding,
   traceHiddenPolyline,
   hiddenAt,
@@ -479,7 +466,6 @@ import {
   deckLookColours,
   deckPalette,
   deckTile,
-  pavingColoursOf,
   stairLook,
   transitionPalette,
   type DeckFrame,
@@ -572,15 +558,7 @@ import {
   steadyLighting,
   type LightSample,
 } from "./lighting-model.js";
-import { liquidCells, tiledCells, type LiquidCellsOptions } from "./liquid-cells.js";
-import {
-  WATER_ART,
-  WATER_CELLS,
-  waterArtKey,
-  waterSurface,
-  type WaterArtKey,
-  type WaterPainter,
-} from "./water-painter.js";
+import { WATER_ART, waterArtKey, type WaterPainter } from "./water-painter.js";
 import { waterPieces, waterShapeOf, type WaterPiece, type WaterShape } from "./water-shape.js";
 import { WaterFx, paintWaterFx, type WaterAt } from "./water-fx.js";
 import {
@@ -600,32 +578,19 @@ import {
   paintOutsideTile,
   type OutsidePainter,
 } from "./outside-land.js";
-import { GROUND_TILE, groundTileKey, paintDressing } from "./ground-dressing.js";
 import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
 import { zoneMaterialKey, type ZoneBake, type ZoneMaterialArt } from "./zone-material.js";
 import { shoreMaterialOf, zoneMaterialOf } from "./zone-material-art.js";
 import {
-  GroundQuad,
   groundTextures,
   type GroundTextures,
   type SurfaceTile,
-} from "./texture-pack/ground-quad.js";
+} from "./texture-pack/ground-textures.js";
 import { TILE } from "./texture-pack/materials.js";
-import { rockWallArt, type RockTones } from "./rock-wall.js";
 import { CombatParticles } from "./combat-particles.js";
 import { boxOfPoints, faceShades, stencilSteps, type DrawnWall } from "./wall-tops.js";
-import {
-  isStonePaving,
-  paintPaving,
-  pavingHoles,
-  paintPavingPiece,
-  type PavingStone,
-  pavingDrawing,
-  pavingTextureSizes,
-  pavingTunnelPieces,
-} from "./paving-painter.js";
 import { withZoneLights } from "./zone-light.js";
-import { shownBoxes, shownFill } from "./cell-cover.js";
+import { shownFill } from "./cell-cover.js";
 import {
   AtmosphereParticles,
   fogArtOf,
@@ -641,9 +606,7 @@ import { fogTintOf } from "./ascent-act.js";
 import { fillDisc, strokeDisc } from "./disc.js";
 import { dashedCircle } from "./dashed-circle.js";
 import {
-  groundArtOf,
   liquidOf,
-  paintZoneGround,
   paintZoneMotion,
   zoneArtOf,
   zoneGroundAlpha,
@@ -669,7 +632,6 @@ import {
 import type { Point } from "./weapon-mark-geometry.js";
 import { CANVAS_FONT } from "./canvas-font.js";
 import type { Environment2 } from "./environment/env2.js";
-import { rendererOf } from "./environment/env2-maps.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
@@ -706,8 +668,6 @@ const BEACON_BOLT_GLOW = 0x79c0ff;
 const BEACON_BOLT_CORE = 0xf0f6ff;
 /** A heal's motes start this far out from the feet, in radii (#4662). */
 const HEAL_MOTE_SPREAD = 0.6;
-/** How much of a deck's stone colour washes over the paving tile on a deck (#4827): the rest is grain. */
-const PAVING_TINT = 0.75;
 /** A hex's shards fall in on the torso, this far up the figure (#4662). */
 const HEX_SHARD_HEIGHT = 0.55;
 /** A hex's shards start this far past the body's edge, px (#4662). */
@@ -736,14 +696,8 @@ const GRATING_BARS = 3;
 /** A tunnel's mouth (#4814): its jambs' black and the shadow it casts on the pit's floor, at its darkest. */
 const MOUTH_JAMB_ALPHA = 0.35;
 const MOUTH_SHADOW_ALPHA = 0.35;
-/** Pixels per world unit of a zone's painted ground (#3052): sharp at a close zoom. */
-const ZONE_TEXTURE_SCALE = 2;
-/** The longest side of a zone's ground texture, in pixels, however large the zone. */
-const ZONE_TEXTURE_MAX_SIDE = 2048;
 /** Zone grounds made so far: each texture gets a key of its own, across maps and restarts. */
 let zoneGroundTextures = 0;
-/** Pavings painted so far: each texture gets a key of its own, across maps and restarts. */
-let pavingTextures = 0;
 
 /**
  * A zone's ground: its material (#4311), the image of its bake and the
@@ -809,24 +763,9 @@ interface WaterSplit {
 
 /** What of the water over one tunnel draws on its own (#3350), to fade with its cover. */
 interface WaterOverTunnel {
-  readonly surface: Phaser.GameObjects.Graphics;
   readonly ripples: Phaser.GameObjects.Graphics;
   readonly painter: WaterPainter;
 }
-
-/** The liquid cells over the water (#4058), baked with its shapes: an image and its texture per body of water. */
-interface WaterCells {
-  readonly shapes: readonly WaterSplit[];
-  readonly images: readonly Phaser.GameObjects.Image[];
-  readonly textures: readonly string[];
-}
-
-/** Liquid `id`'s cells' texture (#4058, #4062), painted once per game. */
-function liquidCellsTileKey(id: string): string {
-  return `liquid-cells-${id}`;
-}
-/** The longest side, in px, of a body of water's baked cells: a bigger body bakes coarser. */
-const WATER_CELLS_MAX_SIDE = 2048;
 
 const TARGET_RING = 0xffd866;
 /** The `condition` orange: your team's called foe wears its chevron (#443). */
@@ -966,11 +905,7 @@ const IMPACT_OUTLINE_COLOUR = 0x0e1116;
 const GROUND_DEPTH = renderOrder({ kind: "ground-effect", layer: 0 });
 /** The land outside a ground outline (#3066): under the floor. */
 const OUTSIDE_DEPTH = renderOrder({ kind: "outside" });
-/** The ground's grain (#3484): the outline into the stencil, the grain, the outline out. */
-const GRAIN_STENCIL_DEPTH = renderOrder({ kind: "ground-grain", part: "stencil" });
-const GRAIN_FLOOR_DEPTH = renderOrder({ kind: "ground-grain", part: "floor" });
-const GRAIN_DEPTH = renderOrder({ kind: "ground-grain", part: "grain" });
-const GRAIN_RELEASE_DEPTH = renderOrder({ kind: "ground-grain", part: "release" });
+/** The floor's edge (#3484), over the ground. */
 const GRAIN_LINES_DEPTH = renderOrder({ kind: "ground-grain", part: "lines" });
 /** The wards on a lit map: over its light, which never darkens them (ADR-0052). */
 const LIT_GROUND_DEPTH = renderOrder({ kind: "lit-ground-effect" });
@@ -1092,10 +1027,6 @@ export class ArenaScene extends Phaser.Scene {
 
   /** Wards on the floor (#1087), under the grid, walls and bodies. */
   private groundGraphics: Phaser.GameObjects.Graphics | undefined;
-  /** The ground's floor and, on a layered map, its dressing (#3484, #4309). */
-  private grain: GroundGrain | undefined;
-  /** The ground on each pit's near lip (#3484), redrawn with the pits. */
-  private lipGrain: GroundPatch[] = [];
   /** Each ward's icon, by ground effect id (#1087). */
   private groundIcons = new Map<number, Phaser.GameObjects.Image>();
   /** Wards on decks (#2979), one `Graphics` per layer above the ground, made when first needed. */
@@ -1117,9 +1048,9 @@ export class ArenaScene extends Phaser.Scene {
   /** What `mapGraphics` shows; `undefined` until it is first drawn. */
   private drawnMap: MapLayer | undefined;
   /**
-   * Map Rendering 2.0 (#4925), on a map `rendererOf` gives it (#4933): it
-   * draws the floors, water, walls, decks and stairs, and the props it has
-   * components for, instead of the legacy art.
+   * Map Rendering 2.0 (#4925), the one map renderer (#5206): it draws the
+   * floors, water, walls, decks and stairs, and the props it has
+   * components for. `LEGACY_FIELDS` keep their own painters here.
    */
   private env2: Environment2 | undefined;
   /**
@@ -1191,8 +1122,6 @@ export class ArenaScene extends Phaser.Scene {
     {
       readonly ground: Phaser.GameObjects.Graphics;
       readonly seam: Phaser.GameObjects.Graphics;
-      /** The ground over its cover's pieces (#3484), faded with it. */
-      grain: GroundPatch[];
     }
   >();
   /**
@@ -1270,8 +1199,6 @@ export class ArenaScene extends Phaser.Scene {
    * index: faded with its cover.
    */
   private readonly waterOverTunnels = new Map<number, WaterOverTunnel>();
-  /** The cells baked into the water that is not over a tunnel (#4058), if any. */
-  private waterCells: WaterCells | undefined;
   /** The ripples on each layer's water, drawn every frame. */
   private readonly rippleGraphics = new Map<
     number,
@@ -1341,19 +1268,6 @@ export class ArenaScene extends Phaser.Scene {
         readonly atmosphere: MapAtmosphere;
         readonly fog: readonly FogArt[];
         readonly particles: AtmosphereParticles;
-      }
-    | undefined;
-  /** The map's paving (#3210), one canvas texture per paving, painted when the map changes. */
-  private pavingDrawn:
-    | {
-        readonly paving: readonly MapPaving[] | undefined;
-        readonly colours: Record<StonePavingLook, PavingLookColours>;
-        readonly painted: readonly {
-          readonly image: Phaser.GameObjects.Image;
-          readonly key: string;
-        }[];
-        /** The pieces over each tunnel (#3272), by its index: they fade with its cover. */
-        readonly overTunnels: ReadonlyMap<number, readonly Phaser.GameObjects.Image[]>;
       }
     | undefined;
   /**
@@ -1755,8 +1669,8 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
-   * frame, or with the legacy one when `env2` is undefined. Its code is
-   * a chunk of its own, loaded on demand.
+   * frame; no map at all while `env2` is undefined (#5206). Its code is a
+   * chunk of its own, loaded on demand.
    */
   public setEnvironment(env2: Environment2 | undefined): void {
     this.environment?.destroy();
@@ -1767,8 +1681,8 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * Whether the map's first view is on screen whole (#4933): at once for
-   * legacy, for env2 once every tile in it is baked. Until then the
+   * Whether the map's first view is on screen whole (#4933): once every
+   * env2 tile in it is baked, or at once with no env2 to wait for. Until then the
    * camera shows nothing, behind the loading screen, so no
    * tile pops in, until the countdown runs (`showMapUnbaked`).
    */
@@ -1799,35 +1713,10 @@ export class ArenaScene extends Phaser.Scene {
         });
   }
 
-  /**
-   * What the drawn map's renderer costs (#4932): env2's tiles and moving
-   * looks, or legacy's ground bake and decor sheets.
-   */
+  /** What the drawn map costs env2 (#4932): its tiles and moving looks. */
   public mapCost(): MapCost {
-    if (this.env2 !== undefined) {
-      const env2 = this.environment?.cost();
-      return { renderer: "env2", textureBytes: env2?.textureBytes ?? 0, env2 };
-    }
-    const ground = this.ground;
-    const keys =
-      ground === undefined
-        ? []
-        : [
-            ground.floor,
-            ground.coverA,
-            ground.coverB,
-            ground.mask,
-            ground.top.key,
-            ground.face.key,
-            ground.paving.key,
-            ...Object.values(ground.decks).map(({ key }) => key),
-          ];
-    let textureBytes = 0;
-    for (const key of [...keys, ...this.decorSheets.held()]) {
-      const source = this.textures.exists(key) ? this.textures.get(key).source[0] : undefined;
-      textureBytes += source === undefined ? 0 : source.width * source.height * 4;
-    }
-    return { renderer: "legacy", textureBytes, env2: undefined };
+    const env2 = this.environment?.cost();
+    return { textureBytes: env2?.textureBytes ?? 0, env2 };
   }
 
   /** Replace the snapshot to draw on the next frame. */
@@ -6045,12 +5934,12 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * The menu fight's first frame, in steps (#4318), started by the first
    * update with a snapshot: each canvas texture the map makes and uploads
-   * in a task of its own (the land outside, the paving, the water's
-   * cells, the zones' grounds), then the lighting a layer a task, then the
-   * rest of the map, which finds those made. The fight draws from then on,
-   * never held for the roster, which bakes in steps meanwhile and can take
-   * far longer: `warmedUp()` waits for it too. A map's water, paving or
-   * zones that are not there make no texture, and their task is short.
+   * in a task of its own (the land outside, the zones' grounds), then the
+   * lighting a layer a task, then the rest of the map, which finds those
+   * made. The fight draws from then on, never held for the roster, which
+   * bakes in steps meanwhile and can take far longer: `warmedUp()` waits
+   * for it too. A map's zones that are not there make no texture, and
+   * their task is short.
    */
   private warmUpInSteps(): void {
     if (this.warming || this.snapshot === EMPTY_SNAPSHOT) {
@@ -6064,13 +5953,6 @@ export class ArenaScene extends Phaser.Scene {
     const textures = [
       (): void => {
         this.drawOutside(structure.bounds, lighting);
-      },
-      (): void => {
-        this.drawPaving(structure);
-      },
-      (): void => {
-        this.splitWater(structure);
-        this.buildWaterCells(structure.ground);
       },
       (): void => {
         this.zoneGroundsOf(structure);
@@ -6121,11 +6003,13 @@ export class ArenaScene extends Phaser.Scene {
    * The grid and the walls, drawn again only when the bounds, the wall
    * list or the zoom change (#1353): their lines are 1 CSS px at any zoom.
    * Mid-ease the zoom is held, as `layerZoom` says (#3545). Nothing
-   * before the first snapshot: the floor's ground is not baked yet (#4309).
+   * before the first snapshot, nor before the map's env2 (#5206): the
+   * floor's ground is not baked yet (#4309).
    */
   private drawMap(): void {
     const g = this.mapGraphics;
-    if (this.snapshot === EMPTY_SNAPSHOT) {
+    const { env2 } = this;
+    if (this.snapshot === EMPTY_SNAPSHOT || env2 === undefined) {
       return;
     }
     const viewZoom = this.view?.zoom ?? 1;
@@ -6148,49 +6032,37 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / next.zoom;
     const palette = arenaPalette(next.structure);
     const { ground } = next.structure;
-    const { env2 } = this;
     this.drawFloor(line);
-    if (env2 === undefined) {
-      this.drawGrain(next.structure, palette);
-    } else {
-      this.dropGrain();
-      this.environment ??= env2.layer(
-        this,
-        { left: 0, top: 0, right: this.arena.width, bottom: this.arena.height },
-        [
-          ...next.structure.tunnels.map((tunnel, at) => ({
-            item: { kind: "tunnel-cover", deckLayer: ground } as const,
-            pieces: tunnelCoverPieces(next.structure, tunnel),
-            tunnel: at,
-          })),
-          // A pit's near lip is the ground's too, over its floor's south strip.
-          ...next.structure.pits.flatMap((pit) => {
-            const lip = boxOfPoints(pitDrawing(next.structure, pit).lip ?? []);
-            return lip === undefined
-              ? []
-              : [
-                  {
-                    item: { kind: "deck", deckLayer: ground } as const,
-                    pieces: [lip],
-                    tunnel: undefined,
-                  },
-                ];
-          }),
-        ],
-      );
-      this.environment.setTint(
-        next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
-      );
-    }
+    this.environment ??= env2.layer(
+      this,
+      { left: 0, top: 0, right: this.arena.width, bottom: this.arena.height },
+      [
+        ...next.structure.tunnels.map((tunnel, at) => ({
+          item: { kind: "tunnel-cover", deckLayer: ground } as const,
+          pieces: tunnelCoverPieces(next.structure, tunnel),
+          tunnel: at,
+        })),
+        // A pit's near lip is the ground's too, over its floor's south strip.
+        ...next.structure.pits.flatMap((pit) => {
+          const lip = boxOfPoints(pitDrawing(next.structure, pit).lip ?? []);
+          return lip === undefined
+            ? []
+            : [
+                {
+                  item: { kind: "deck", deckLayer: ground } as const,
+                  pieces: [lip],
+                  tunnel: undefined,
+                },
+              ];
+        }),
+      ],
+    );
+    this.environment.setTint(
+      next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
+    );
     this.drawOutside(next.structure.bounds, next.lighting);
-    if (env2 === undefined) {
-      this.drawPaving(next.structure);
-    }
     // env2 bakes every deck but the switched ones, which change in play.
-    const decks =
-      env2 === undefined
-        ? next.structure.decks
-        : next.structure.decks.filter(({ switched }) => switched !== null);
+    const decks = next.structure.decks.filter(({ switched }) => switched !== null);
     paintDeckShadows(
       {
         save: () => g.save(),
@@ -6208,10 +6080,8 @@ export class ArenaScene extends Phaser.Scene {
       graphics.clear();
     }
     this.splitWater(next.structure);
-    for (const [at, { surface, ripples }] of this.waterOverTunnels) {
-      surface.clear();
+    for (const [at, { ripples }] of this.waterOverTunnels) {
       if (at >= next.structure.tunnels.length) {
-        surface.destroy();
         ripples.destroy();
         this.waterOverTunnels.delete(at);
       }
@@ -6224,31 +6094,11 @@ export class ArenaScene extends Phaser.Scene {
         this.zonesOverTunnels.delete(at);
       }
     }
-    for (const { shape, pieces } of env2 === undefined ? this.waterShapes : []) {
-      for (const piece of pieces) {
-        const surface =
-          piece.tunnel === undefined
-            ? this.structureAt({ kind: "water", layer: shape.layer, part: "surface" })
-            : this.waterOverTunnel(piece.tunnel).surface;
-        surface.save();
-        surface.translateCanvas(0, -elevationOf(shape.layer, ground));
-        WATER_ART[waterArtKey(shape.depth)].surface(
-          pieces.length === 1 ? this.waterPainter(surface) : this.piecePainter(surface, piece),
-          { ...shape, outline: piece.outline, ripples: piece.ripples },
-          line,
-          { wall: pitWall(palette), lip: palette.wallTop, outline: palette.wallStroke },
-        );
-        surface.restore();
-      }
-    }
-    if (env2 === undefined) {
-      this.buildWaterCells(ground);
-    }
     this.drawPits(next.structure, line, palette);
     const lifts: { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
     this.dropLiftPads();
     for (const transition of next.structure.transitions) {
-      if (env2?.drawsStair(transition, ground) === true) {
+      if (env2.drawsStair(transition, ground)) {
         continue;
       }
       const lit = litStructurePalette(
@@ -6301,7 +6151,7 @@ export class ArenaScene extends Phaser.Scene {
     const drawn = (layer: number, wall: TexturedWall): void => {
       drawnWalls.set(layer, [...(drawnWalls.get(layer) ?? []), wall]);
     };
-    for (const [index, wall] of next.walls.entries()) {
+    for (const wall of next.walls) {
       const held = deckHeldBy(wall, next.structure);
       const g = this.structureAt(
         held === undefined
@@ -6309,10 +6159,7 @@ export class ArenaScene extends Phaser.Scene {
           : { kind: "support", deckLayer: held.layer },
       );
       // A breakable wall draws on its own (#3370), set up below. Map 2.0 draws every wall it can but a gate.
-      if (
-        isBreakableWall(wall) ||
-        (env2?.drawsWall(wall.layer, ground) === true && !isDoor(wall))
-      ) {
+      if (isBreakableWall(wall) || (env2.drawsWall(wall.layer, ground) && !isDoor(wall))) {
         continue;
       }
       const base = elevationOf(wall.layer, ground);
@@ -6330,7 +6177,7 @@ export class ArenaScene extends Phaser.Scene {
         const shut =
           over !== undefined
             ? this.wallOverTunnel(over, wall.layer)
-            : env2?.drawsWall(wall.layer, ground) === true
+            : env2.drawsWall(wall.layer, ground)
               ? this.structureAt({ kind: "door", layer: wall.layer })
               : g;
         shut.save();
@@ -6349,14 +6196,6 @@ export class ArenaScene extends Phaser.Scene {
         continue;
       }
       const lit = litStructurePalette(palette, next.lighting, wall, wall.layer);
-      // A rock wall is one rock (#4379), in its own art: it shuts the stone of a wall behind it.
-      // Over a tunnel it draws built, as its pieces fade with the cover (no rock wall is over one).
-      if (wall.rock === true && held === undefined && over === undefined) {
-        const box = texturedWall(wall, base, base + WALL_HEIGHT, lit, undefined);
-        this.paintRockWall(g, box, index, line, next.lighting, materialsOf(next.structure).decor);
-        drawn(wall.layer, box);
-        continue;
-      }
       if (held === undefined) {
         const top = base + WALL_HEIGHT;
         if (over !== undefined) {
@@ -6467,7 +6306,6 @@ export class ArenaScene extends Phaser.Scene {
       g,
       ...this.structureGraphics.values(),
       ...[...this.tunnelCovers.values()].flatMap(({ ground, seam }) => [ground, seam]),
-      ...[...this.waterOverTunnels.values()].map(({ surface }) => surface),
       ...[...this.decksOverTunnels.values()].flat(),
       ...[...this.wallsOverTunnels.values()].flat(),
       ...this.coversDrawn.flatMap(({ graphics }) =>
@@ -6578,14 +6416,13 @@ export class ArenaScene extends Phaser.Scene {
       this.alt?.held() === true,
       this.heldBelow(),
     );
-    for (const [at, { ground, seam, grain }] of this.tunnelCovers) {
+    for (const [at, { ground, seam }] of this.tunnelCovers) {
       const target = inside.has(at) ? TUNNEL_CUTAWAY_ALPHA : 1;
       const alpha = ground.alpha;
       if (alpha !== target) {
-        const next =
-          alpha < target ? Math.min(target, alpha + step) : Math.max(target, alpha - step);
-        ground.setAlpha(next);
-        grain.forEach((piece) => piece.setAlpha(next));
+        ground.setAlpha(
+          alpha < target ? Math.min(target, alpha + step) : Math.max(target, alpha - step),
+        );
       }
       // The outline is its own (#4402): only on demand, whoever is inside.
       const tunnel = this.snapshot.structure.tunnels[at];
@@ -6593,9 +6430,6 @@ export class ArenaScene extends Phaser.Scene {
       const outline = fadeTunnelOutline(seam.alpha, shown, dt, this.reducedMotion);
       seam.setAlpha(outline);
       seam.visible = outline > 0;
-      for (const piece of this.pavingDrawn?.overTunnels.get(at) ?? []) {
-        piece.setAlpha(ground.alpha);
-      }
       this.vignette?.fadeTunnel(at, ground.alpha);
       for (const piece of this.decksOverTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
@@ -6618,9 +6452,7 @@ export class ArenaScene extends Phaser.Scene {
             : Math.max(wallTarget, wallAlpha - step);
         walls.forEach((piece) => piece.setAlpha(next));
       }
-      const water = this.waterOverTunnels.get(at);
-      water?.surface.setAlpha(ground.alpha);
-      water?.ripples.setAlpha(ground.alpha);
+      this.waterOverTunnels.get(at)?.ripples.setAlpha(ground.alpha);
       for (const zones of this.zonesOverTunnels.get(at)?.values() ?? []) {
         zones.setAlpha(ground.alpha);
       }
@@ -6736,9 +6568,8 @@ export class ArenaScene extends Phaser.Scene {
    * the wall's band right over it, so a body in front covers it and the
    * wall's top is never under it; over a tunnel, in graphics faded with
    * that tunnel's cover, as the wall's own piece there is. On a wall
-   * holding up a deck, on its column, right over it and under the deck;
-   * on env2, whose deck face runs the column's whole height, on that face
-   * (#5165). Nothing on a map whose walls show no face.
+   * holding up a deck, on env2's deck face, which runs the column's whole
+   * height (#5165). Nothing on a map whose walls show no face.
    */
   private hangDecor(
     prop: MapDecor,
@@ -6760,7 +6591,7 @@ export class ArenaScene extends Phaser.Scene {
             kind: "decor",
             layer: held.layer - 1,
             band: 0,
-            part: this.env2 === undefined ? "column" : "side",
+            part: "side",
           }
         : side !== undefined
           ? { kind: "decor", layer: side.layer - 1, band: 0, part: "side" }
@@ -7079,8 +6910,8 @@ export class ArenaScene extends Phaser.Scene {
     const g = this.structureAt(
       upperLayer > structure.ground ? { kind: "ramp", upperLayer } : { kind: "pit" },
     );
-    // Under env2 it darkens from the rim to the pit's floor, no lit ramp in a hole (#5137).
-    const inPit = this.env2 !== undefined && Math.min(ramp.from, ramp.to) < structure.ground;
+    // It darkens from the rim to the pit's floor, no lit ramp in a hole (#5137).
+    const inPit = Math.min(ramp.from, ramp.to) < structure.ground;
     const palette = inPit ? pitRampPalette(lit) : lit;
     const look = stairLook(structure, ramp);
     const drawing = rampDrawing(structure, ramp);
@@ -7358,36 +7189,20 @@ export class ArenaScene extends Phaser.Scene {
    * so it covers them, each tunnel's seam over its paving (#3236).
    */
   private drawPits(structure: MapStructure, line: number, palette: ArenaPalette): void {
-    for (const [at, { ground, seam, grain }] of this.tunnelCovers) {
+    for (const [at, { ground, seam }] of this.tunnelCovers) {
       if (at >= structure.tunnels.length) {
         ground.destroy();
         seam.destroy();
-        grain.forEach((piece) => {
-          piece.destroy();
-        });
         this.tunnelCovers.delete(at);
       }
     }
-    this.lipGrain.forEach((piece) => {
-      piece.destroy();
-    });
-    this.lipGrain = [];
     if (structure.pits.length === 0 && structure.tunnels.length === 0) {
       return;
     }
     const pit = this.structureAt({ kind: "pit" });
     // Over the ramp down into the pit, which runs into its tunnel (#4814).
     const mouths = this.structureAt({ kind: "pit-mouth" });
-    const cover = this.structureAt({ kind: "deck", deckLayer: structure.ground });
-    const lipLines = this.structureAt({
-      kind: "lip-grain",
-      deckLayer: structure.ground,
-      part: "lines",
-    });
-    const rim =
-      this.env2 === undefined
-        ? undefined
-        : this.structureAt({ kind: "pit-rim", deckLayer: structure.ground });
+    const rim = this.structureAt({ kind: "pit-rim", deckLayer: structure.ground });
     // Under its cover, seen only while that is cut away (#3234); a pit draws over it.
     // A tunnel's floor is the ground's: its roof, and the light under it, make it dark (#3329).
     const tunnelGround = palette.floor ?? ARENA_BACKGROUND;
@@ -7421,17 +7236,8 @@ export class ArenaScene extends Phaser.Scene {
       for (const passage of drawing.passages) {
         this.fillFan(pit, passage);
       }
-      // Under env2 its near lip is env2's ground (#5094).
-      if (drawing.lip !== undefined && this.env2 === undefined) {
-        this.drawGroundPatch(cover, drawing.lip, palette);
-        this.lipGrain.push(...this.groundPatchGrain(drawing.lip, structure, palette, "lip-grain"));
-      }
-      if (rim === undefined) {
-        lipLines.lineStyle(line, palette.wallStroke, 1);
-        this.strokeShape(lipLines, each.footprint);
-        continue;
-      }
-      // Under env2 its rim carries the lip (#5137): the ground lit where the light falls on it, the dark edge on top.
+      // Its near lip is env2's ground (#5094); its rim carries the lip (#5137):
+      // the ground lit where the light falls on it, the dark edge on top.
       rim.fillStyle(pitLip(palette), 1);
       for (const band of pitLipBands(pitRim(structure, each), line * 3)) {
         rim.fillPoints(
@@ -7453,23 +7259,12 @@ export class ArenaScene extends Phaser.Scene {
             .setDepth(renderOrder({ kind: "tunnel-seam", deckLayer }))
             .setAlpha(0)
             .setVisible(false),
-          grain: [],
         };
         this.tunnelCovers.set(at, drawn);
       }
       drawn.ground.clear();
       drawn.seam.clear();
-      drawn.grain.forEach((piece) => {
-        piece.destroy();
-      });
-      drawn.grain = [];
-      // Under env2 its ground is env2's (#5094): this cover stays, unfilled, for the cut-away's alpha.
-      for (const piece of this.env2 === undefined ? tunnelCover(structure, tunnel) : []) {
-        this.drawGroundPatch(drawn.ground, piece, palette);
-        for (const grain of this.groundPatchGrain(piece, structure, palette, "tunnel-grain")) {
-          drawn.grain.push(grain.setAlpha(drawn.ground.alpha));
-        }
-      }
+      // Its ground is env2's (#5094): this cover stays, unfilled, for the cut-away's alpha.
       this.drawTunnelSeam(drawn.seam, structure, tunnel, line, palette);
     }
   }
@@ -7547,53 +7342,6 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The ground's floor and dressing (#3484, #4309) over the box
-   * `outline`, as `drawGrain` lays them there, so a patch redrawn over a
-   * tunnel or in front of a pit matches the ground round it; none on a map
-   * of one layer.
-   */
-  private groundPatchGrain(
-    outline: readonly Vec2[],
-    structure: MapStructure,
-    palette: ArenaPalette,
-    kind: "tunnel-grain" | "lip-grain",
-  ): GroundPatch[] {
-    if (palette.floor === undefined) {
-      return [];
-    }
-    const xs = outline.map(({ x }) => x);
-    const ys = outline.map(({ y }) => y);
-    const [left, top] = [Math.min(...xs), Math.min(...ys)];
-    const [width, height] = [Math.max(...xs) - left, Math.max(...ys) - top];
-    const deckLayer = structure.ground;
-    const depth = renderOrder(
-      kind === "tunnel-grain" ? { kind, deckLayer } : { kind, deckLayer, part: "grain" },
-    );
-    return [
-      this.groundQuad(left, top, width, height).setDepth(depth),
-      this.add
-        .tileSprite(left, top, width, height, this.groundTile(structure))
-        .setOrigin(0, 0)
-        .setTilePosition(left, top)
-        .setDepth(depth),
-    ];
-  }
-
-  /** The floor over the box `outline`, as `drawFloor` draws it there. */
-  private drawGroundPatch(
-    g: Phaser.GameObjects.Graphics,
-    outline: readonly Vec2[],
-    palette: ArenaPalette,
-  ): void {
-    const xs = outline.map(({ x }) => x);
-    const ys = outline.map(({ y }) => y);
-    const [left, right] = [Math.min(...xs), Math.max(...xs)];
-    const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
-    g.fillStyle(palette.floor ?? 0, 1);
-    g.fillRect(left, top, right - left, bottom - top);
-  }
-
-  /**
    * `shape` stacked from lift `low` up to `high`: a side face, or a pillar.
    * A `capped` column has `shape` drawn opaque at `high` after it, a deck
    * or a wall's top: its own top is all under that, so it is only its
@@ -7647,49 +7395,6 @@ export class ArenaScene extends Phaser.Scene {
     g.lineStyle(line, palette.wallStroke, 1);
     this.fillShape(g, wall);
     this.strokeShape(g, wall);
-  }
-
-  /**
-   * A rock wall (#4379) as one rock: `rockWallArt` of its top and faces
-   * in the biome's boulder stone, lit by the light where it stands as a
-   * textured wall is. Drawn once with the map.
-   */
-  private paintRockWall(
-    g: Phaser.GameObjects.Graphics,
-    box: TexturedWall,
-    seed: number,
-    line: number,
-    lighting: MapLighting | undefined,
-    tones: RockTones,
-  ): void {
-    const { wall, top, drawn, shades } = box;
-    const light = lighting === undefined ? 0xffffff : structureTint(lighting, wall, wall.layer);
-    const art = rockWallArt(
-      {
-        outline: shapeOutline(wall).map(({ x, y }) => ({ x, y: y - top })),
-        triangles: drawn.top,
-      },
-      drawn.faces.map((polygon, at) => ({ polygon, shades: shades[at] ?? [] })),
-      seed,
-      tones,
-    );
-    for (const { points, colours } of art.fills) {
-      shadeFan(
-        g,
-        points,
-        colours.map((colour) => multiplyColour(colour, light)),
-      );
-    }
-    for (const { points, colour, width, closed } of art.lines) {
-      g.lineStyle(line * width, multiplyColour(colour, light), 1);
-      const ends = closed ? points.length : points.length - 1;
-      for (let at = 0; at < ends; at += 1) {
-        const [from, to] = [points[at], points[(at + 1) % points.length]];
-        if (from !== undefined && to !== undefined) {
-          g.lineBetween(from.x, from.y, to.x, to.y);
-        }
-      }
-    }
   }
 
   /** A wall with height: its front face, its top, and a lit edge along the top's front. */
@@ -8078,148 +7783,12 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  /**
-   * The ground's floor and dressing (#3484, #4309), under its edge: the
-   * floor in its baked material, one quad over the arena, then sprites
-   * tiled from the world's origin with the biome's dressing, over the
-   * boxes no deck that is up draws over opaque (#3671), and on a map with
-   * a ground outline (#3066) a stencil round them, so they stay inside. A
-   * map of one layer draws flat, so it has the floor but no dressing.
-   * Built again when the map or the decks that are up change.
-   */
-  private drawGrain(structure: MapStructure, palette: ArenaPalette): void {
-    const { bounds } = structure;
-    const tile = groundTileKey(structure);
-    const { width, height } = this.arena;
-    const boxes = shownBoxes(
-      width,
-      height,
-      SHOWN_FILL_CELL,
-      deckCovers(structure, this.snapshot.walls, GRAIN_DEPTH),
-      SHOWN_FILL_MARGIN,
-    );
-    const cover = boxes.map(({ x, y, width: w, height: h }) => [x, y, w, h].join(",")).join(" ");
-    if (this.grain?.bounds === bounds && this.grain.tile === tile && this.grain.cover === cover) {
-      return;
-    }
-    this.dropGrain();
-    const sprites: GroundPatch[] = [
-      this.groundQuad(0, 0, width, height).setDepth(GRAIN_FLOOR_DEPTH),
-    ];
-    if (palette.floor !== undefined) {
-      const key = this.groundTile(structure);
-      for (const { x, y, width: w, height: h } of boxes) {
-        sprites.push(
-          this.add
-            .tileSprite(x, y, w, h, key)
-            .setOrigin(0, 0)
-            .setTilePosition(x, y)
-            .setDepth(GRAIN_DEPTH),
-        );
-      }
-    }
-    if (bounds.kind !== "outline") {
-      this.grain = { bounds, tile, cover, objects: sprites };
-      return;
-    }
-    // One stencil blocks the land outside the outline; after the grain, a
-    // clear takes it off again. Neither fills the camera, which an
-    // inverted stencil does twice a frame: on a software renderer that
-    // doubled a frame's cost (#3484).
-    const outside = this.make.graphics({}, false);
-    outside.fillStyle(0xffffff, 1);
-    for (const [a, b, c] of outsideTriangles(bounds.outline, width, height)) {
-      outside.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-    }
-    const stencil = this.add.stencil(0, 0, [outside]).setDepth(GRAIN_STENCIL_DEPTH);
-    const release = this.add
-      .stencil(0, 0, [], { stencilLayerMode: "clear" })
-      .setDepth(GRAIN_RELEASE_DEPTH);
-    this.grain = { bounds, tile, cover, objects: [stencil, ...sprites, release] };
-  }
-
   /** The map's baked ground (#4309); drawing before `loadGround` baked it is a bug. */
   private surface(): GroundTextures {
     if (this.ground === undefined) {
       throw new Error("ground: drawn before loadGround baked it");
     }
     return this.ground;
-  }
-
-  /** `tile` as a pattern `context` fills with in world units, the tile at the world's origin. */
-  private tilePattern(context: CanvasRenderingContext2D, tile: SurfaceTile): CanvasPattern {
-    const source = this.textures.get(tile.key).getSourceImage();
-    const pattern =
-      source instanceof HTMLCanvasElement ? context.createPattern(source, "repeat") : null;
-    if (pattern === null) {
-      throw new Error(`ground: could not pattern ${tile.key}`);
-    }
-    const k = tile.scale / TILE;
-    pattern.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
-    return pattern;
-  }
-
-  /**
-   * `tile` as a pattern, washed over with `colour` (#4827): its grain kept
-   * faint, its tone that colour's.
-   */
-  private tintedPattern(
-    context: CanvasRenderingContext2D,
-    tile: SurfaceTile,
-    colour: number,
-  ): CanvasPattern {
-    const source = this.textures.get(tile.key).getSourceImage();
-    if (!(source instanceof HTMLCanvasElement)) {
-      throw new Error(`ground: could not tint ${tile.key}`);
-    }
-    const tinted = document.createElement("canvas");
-    tinted.width = source.width;
-    tinted.height = source.height;
-    const paint = tinted.getContext("2d");
-    if (paint === null) {
-      throw new Error(`ground: could not tint ${tile.key}`);
-    }
-    paint.drawImage(source, 0, 0);
-    paint.globalAlpha = PAVING_TINT;
-    paint.fillStyle = `#${colour.toString(16).padStart(6, "0")}`;
-    paint.fillRect(0, 0, tinted.width, tinted.height);
-    const pattern = context.createPattern(tinted, "repeat");
-    if (pattern === null) {
-      throw new Error(`ground: could not pattern ${tile.key}`);
-    }
-    const k = tile.scale / TILE;
-    pattern.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
-    return pattern;
-  }
-
-  /**
-   * A quad of the map's baked ground (#4309) over the world box at (x, y).
-   * A layered map without one is a bug: its ground was never loaded.
-   */
-  private groundQuad(x: number, y: number, width: number, height: number): GroundQuad {
-    return this.add.existing(new GroundQuad(this, this.surface(), x, y, width, height));
-  }
-
-  /** The map's dressing tile (#3484), painted once per game; the floor carries its own grain (#4309). */
-  private groundTile(look: MapLook): string {
-    const key = groundTileKey(look);
-    if (!this.textures.exists(key)) {
-      const texture = this.textures.createCanvas(key, GROUND_TILE, GROUND_TILE);
-      if (texture === null) {
-        throw new Error("ground: could not create a ground tile");
-      }
-      paintDressing(texture.context, look);
-      texture.refresh();
-    }
-    return key;
-  }
-
-  /** Drops the ground grain drawn last, if any. */
-  private dropGrain(): void {
-    for (const object of this.grain?.objects ?? []) {
-      object.destroy();
-    }
-    this.grain = undefined;
   }
 
   private buildOutside(bounds: OutlineBounds): OutsideLand {
@@ -8867,37 +8436,6 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * `art`'s still ground painted once onto a canvas texture of its own,
-   * as an image `lift` world units up at `depth`: lava paving's (#3245).
-   */
-  private paintGround(
-    art: ZoneArt,
-    lift: number,
-    depth: number,
-  ): { readonly image: Phaser.GameObjects.Image; readonly key: string } {
-    const { width, height } = art.bounds;
-    const scale = Math.min(ZONE_TEXTURE_SCALE, ZONE_TEXTURE_MAX_SIDE / Math.max(1, width, height));
-    const key = `zone-ground-${String(zoneGroundTextures)}`;
-    zoneGroundTextures += 1;
-    const texture = this.textures.createCanvas(
-      key,
-      Math.max(1, Math.ceil(width * scale)),
-      Math.max(1, Math.ceil(height * scale)),
-    );
-    if (texture === null) {
-      throw new Error("zones: could not create a zone's ground");
-    }
-    paintZoneGround(texture.context, art, scale);
-    texture.refresh();
-    const image = this.add
-      .image(art.bounds.left, art.bounds.top - lift, key)
-      .setOrigin(0, 0)
-      .setScale(1 / scale)
-      .setDepth(depth);
-    return { image, key };
-  }
-
-  /**
    * What a scene start must not inherit: Phaser reuses this instance on
    * restart, so a lever seen last match is first seen afresh (#3087).
    */
@@ -8921,11 +8459,9 @@ export class ArenaScene extends Phaser.Scene {
     this.heldAtlas = undefined;
     this.heldImages.clear();
     this.dropOutside();
-    this.dropGrain();
     this.dropZoneGrounds();
     this.dropWallTextures();
     this.dropLiftPads();
-    this.dropPaving();
     this.environment?.destroy();
     this.environment = undefined;
     this.dropDecorBake();
@@ -8935,128 +8471,6 @@ export class ArenaScene extends Phaser.Scene {
     this.waterFx.clear();
     this.alt?.dispose();
     this.alt = undefined;
-  }
-
-  /**
-   * The map's roads, squares and tracks (#3210) on their layers' floors,
-   * one canvas texture each, painted once: made again only when the map's
-   * paving or its colours change, so they cost nothing per frame. The
-   * part of one over a tunnel is cut out and drawn as a piece of its own,
-   * which fades with that tunnel's cover (#3272).
-   */
-  private drawPaving(structure: MapStructure): void {
-    const colours = pavingPalette(structure);
-    const drawn = this.pavingDrawn;
-    if (drawn !== undefined && drawn.paving === structure.paving && drawn.colours === colours) {
-      return;
-    }
-    this.dropPaving();
-    const pavings = (structure.paving ?? []).filter(isStonePaving);
-    const drawings = pavings.map((paving) =>
-      pavingDrawing(paving, pavingColoursOf(structure, paving)[paving.look]),
-    );
-    const sizes = pavingTextureSizes(drawings.map((drawing) => drawing.bounds));
-    // Lava (#3245) is a molten zone's ground, painted by the zone painter at the paving's depth.
-    const lava = (structure.paving ?? [])
-      .filter((paving) => paving.look === "lava")
-      .map((paving, index) =>
-        this.paintGround(
-          groundArtOf("lava", paving.area, index, structure.biome),
-          elevationOf(paving.layer, structure.ground),
-          renderOrder({ kind: "paving", layer: paving.layer }),
-        ),
-      );
-    const covers = structure.tunnels.flatMap((tunnel, at) =>
-      tunnelCover(structure, tunnel).map((outline) => ({
-        tunnel: at,
-        layer: structure.ground,
-        outline,
-      })),
-    );
-    const holes = pavingHoleOutlines(structure);
-    const overTunnels = new Map<number, Phaser.GameObjects.Image[]>();
-    const painted = pavings.flatMap((paving, at) => {
-      const drawing = drawings[at];
-      const size = sizes[at];
-      if (drawing === undefined || size === undefined) {
-        throw new Error("paving: a paving lost its drawing");
-      }
-      const { scale } = size;
-      // On a deck its stones are the paving's grain in the deck's tones (#4827): the ground's
-      // tile read as a pit there, and the deck's own tile ran its seams through every stone.
-      const deckStone =
-        paving.layer > structure.ground
-          ? pavingColoursOf(structure, paving)[paving.look].stone
-          : undefined;
-      const x = drawing.bounds.x;
-      const y = drawing.bounds.y - elevationOf(paving.layer, structure.ground);
-      const depth = renderOrder({ kind: "paving", layer: paving.layer });
-      const pieces = pavingTunnelPieces(
-        drawing,
-        paving.layer,
-        elevationOf(paving.layer, structure.ground),
-        size,
-        covers,
-      );
-      const cut = pavingHoles(drawing, paving.layer, size, holes);
-      const image = (
-        width: number,
-        height: number,
-        paint: (context: CanvasRenderingContext2D, stone: PavingStone) => void,
-      ): { readonly image: Phaser.GameObjects.Image; readonly key: string } => {
-        const key = `paving-${String(pavingTextures)}`;
-        pavingTextures += 1;
-        const texture = this.textures.createCanvas(key, width, height);
-        if (texture === null) {
-          throw new Error("paving: could not create a paving's texture");
-        }
-        paint(
-          texture.context,
-          deckStone === undefined
-            ? this.tilePattern(texture.context, this.surface().paving)
-            : this.tintedPattern(texture.context, this.surface().paving, deckStone),
-        );
-        texture.refresh();
-        return {
-          image: this.add
-            .image(x, y, key)
-            .setOrigin(0, 0)
-            .setScale(1 / scale)
-            .setDepth(depth),
-          key,
-        };
-      };
-      const whole = image(size.width, size.height, (context, stone) => {
-        paintPaving(context, drawing, stone, scale, pieces, cut);
-      });
-      return [
-        whole,
-        ...pieces.map((piece) => {
-          const { left, top, width, height } = piece.pixels;
-          const made = image(width, height, (context, stone) => {
-            paintPavingPiece(context, drawing, stone, scale, piece);
-          });
-          made.image.setPosition(x + left / scale, y + top / scale);
-          overTunnels.set(piece.tunnel, [...(overTunnels.get(piece.tunnel) ?? []), made.image]);
-          return made;
-        }),
-      ];
-    });
-    this.pavingDrawn = {
-      paving: structure.paving,
-      colours,
-      painted: [...painted, ...lava],
-      overTunnels,
-    };
-  }
-
-  /** Drops the paving drawn last, and its textures. */
-  private dropPaving(): void {
-    for (const { image, key } of this.pavingDrawn?.painted ?? []) {
-      image.destroy();
-      this.textures.remove(key);
-    }
-    this.pavingDrawn = undefined;
   }
 
   /** Drops the painted grounds of the zones drawn last, and their textures. */
@@ -9138,9 +8552,6 @@ export class ArenaScene extends Phaser.Scene {
         .graphics()
         .setDepth(renderOrder({ kind: "water", layer, part: "ripples" }));
       over = {
-        surface: this.add
-          .graphics()
-          .setDepth(renderOrder({ kind: "water", layer, part: "surface" })),
         ripples,
         painter: this.waterPainter(ripples),
       };
@@ -9157,19 +8568,6 @@ export class ArenaScene extends Phaser.Scene {
     return { graphics: ripples, painter };
   }
 
-  /** `g` as a piece of water draws through it (#3350): its shore stroked, never a cut edge. */
-  private piecePainter(g: Phaser.GameObjects.Graphics, piece: WaterPiece): WaterPainter {
-    return { ...this.waterPainter(g), shore: () => piece.shore };
-  }
-
-  /**
-   * The liquid cells over the water (#4058), baked when its shapes change:
-   * per body of water, the texture's two layers drawn once into a canvas
-   * clipped to its surface, added over it as one still image. Drifting
-   * sprites held to the water by stencils cost a frame too much (#4078).
-   * The cells hold to the world, so two bodies that meet show no seam.
-   * Water over a tunnel fades with its cover and has none.
-   */
   /** Splits `structure`'s water, unless it is what `waterShapes` were split from. */
   private splitWater(structure: MapStructure): void {
     const from = this.waterSplitFrom;
@@ -9177,118 +8575,6 @@ export class ArenaScene extends Phaser.Scene {
       this.waterShapes = splitWater(structure);
       this.waterSplitFrom = structure;
     }
-  }
-
-  private buildWaterCells(ground: number): void {
-    if (this.waterCells?.shapes === this.waterShapes) {
-      return;
-    }
-    for (const image of this.waterCells?.images ?? []) {
-      image.destroy();
-    }
-    for (const key of this.waterCells?.textures ?? []) {
-      this.textures.remove(key);
-    }
-    const tile = this.liquidCellsTile("water", WATER_CELLS);
-    const tinted = new Map<WaterArtKey, HTMLCanvasElement[]>();
-    const images: Phaser.GameObjects.Image[] = [];
-    const textures: string[] = [];
-    for (const { shape, pieces } of this.waterShapes) {
-      const artKey = waterArtKey(shape.depth);
-      const art = WATER_ART[artKey];
-      const lift = elevationOf(shape.layer, ground);
-      const outlines = pieces
-        .filter(({ tunnel }) => tunnel === undefined)
-        .map((piece) =>
-          waterSurface(art, piece.outline, piece.shore).map(({ x, y }) => ({ x, y: y - lift })),
-        );
-      const box = boxOfPoints(...outlines);
-      if (box === undefined) {
-        continue;
-      }
-      const [x, y] = [Math.floor(box.left) - 1, Math.floor(box.top) - 1];
-      const [w, h] = [Math.ceil(box.right) + 1 - x, Math.ceil(box.bottom) + 1 - y];
-      const resolution = Math.min(1, WATER_CELLS_MAX_SIDE / Math.max(w, h));
-      const key = `${liquidCellsTileKey("water")}-${String(textures.length)}`;
-      const texture = this.textures.createCanvas(
-        key,
-        Math.ceil(w * resolution),
-        Math.ceil(h * resolution),
-      );
-      if (texture === null) {
-        throw new Error("water: could not create a body of water's cells");
-      }
-      textures.push(key);
-      const { context } = texture;
-      context.scale(resolution, resolution);
-      context.translate(-x, -y);
-      context.beginPath();
-      for (const points of outlines) {
-        const [first, ...rest] = points;
-        if (first === undefined) {
-          continue;
-        }
-        context.moveTo(first.x, first.y);
-        for (const { x: px, y: py } of rest) {
-          context.lineTo(px, py);
-        }
-        context.closePath();
-      }
-      context.clip();
-      context.globalCompositeOperation = "lighter";
-      const layers = tinted.get(artKey) ?? art.cells.map(() => tintedCells(tile, art.look));
-      tinted.set(artKey, layers);
-      art.cells.forEach((cell, i) => {
-        const pattern = context.createPattern(layers[i] ?? tile, "repeat");
-        if (pattern === null) {
-          throw new Error("water: could not pattern the liquid cells");
-        }
-        pattern.setTransform(new DOMMatrix().scale(cell.scale));
-        context.fillStyle = pattern;
-        context.fillRect(x, y, w, h);
-      });
-      texture.refresh();
-      images.push(
-        this.add
-          .image(x, y, key)
-          .setOrigin(0, 0)
-          .setScale(1 / resolution)
-          .setBlendMode(Phaser.BlendModes.ADD)
-          .setDepth(renderOrder({ kind: "water", layer: shape.layer, part: "cells" })),
-      );
-    }
-    this.waterCells = { shapes: this.waterShapes, images, textures };
-  }
-
-  /**
-   * Liquid `id`'s cells' texture (#4058, #4062), from `options`: black
-   * cells, white gaps, tinted where it is used. Baked once per id: water
-   * and each liquid zone share this one path.
-   */
-  private liquidCellsTile(id: string, options: LiquidCellsOptions): HTMLCanvasElement {
-    const key = liquidCellsTileKey(id);
-    const existing = this.textures.get(key);
-    if (existing instanceof Phaser.Textures.CanvasTexture) {
-      return existing.getCanvas();
-    }
-    const { size } = options;
-    const texture = this.textures.createCanvas(key, size, size);
-    if (texture === null) {
-      throw new Error("liquids: could not create the liquid cells' tile");
-    }
-    const { context } = texture;
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, size, size);
-    context.fillStyle = "#000000";
-    for (const cell of tiledCells(liquidCells(options), size)) {
-      context.beginPath();
-      for (const { x, y } of cell) {
-        context.lineTo(x, y);
-      }
-      context.closePath();
-      context.fill();
-    }
-    return texture.getCanvas();
   }
 
   /** `g` as water draws through it: outlines filled as triangles, as a wall's are. */
@@ -9357,7 +8643,7 @@ function greyOf(share: number): number {
  * bright each corner of each of its faces is, where its top is, and its
  * lit colours.
  */
-export interface TexturedWall {
+interface TexturedWall {
   readonly drawn: DrawnWall;
   /** Per face in `drawn.faces`, per corner: `faceShades`. */
   readonly shades: readonly (readonly number[])[];
@@ -9368,10 +8654,9 @@ export interface TexturedWall {
 
 /**
  * What a wall standing from lift `base` to `top` draws, through `piece`'s
- * box when it is split over tunnels: its front faces, and its top. A rock
- * wall (#4379) is one rock in its own art, so not in the stone's stencil.
+ * box when it is split over tunnels: its front faces, and its top.
  */
-export function texturedWall(
+function texturedWall(
   wall: RenderableWall,
   base: number,
   top: number,
@@ -9394,7 +8679,7 @@ export function texturedWall(
     shades: faces.map(({ shades }) => shades),
     drawn: {
       group: piece?.tunnel,
-      textured: wall.rock !== true,
+      textured: true,
       faces: faces.map(({ polygon }) => polygon),
       top: cut(
         shapeTriangles(wall).map((corners) => corners.map(({ x, y }) => ({ x, y: y - top }))),
@@ -9465,32 +8750,16 @@ export function outsideTriangles(
 /** A map's bounds when they are an outline. */
 type OutlineBounds = Extract<MapBounds, { readonly kind: "outline" }>;
 
-/** The ground's grain (#3484): one tiled sprite, and on a map with an outline the stencil that keeps it inside. */
-/** A patch of ground (#3484, #4309): its floor, or its dressing over that. */
-type GroundPatch = GroundQuad | Phaser.GameObjects.TileSprite;
-
 /** The map's ground, baked off the main thread in one worker for the session (#4309). */
 const bakeGroundOffThread = groundBaker();
 
 /**
- * Map `mapId`'s env2, its code loaded only for a map env2 draws; none for
- * a map legacy draws, or one env2 has no material for yet.
+ * Map `mapId`'s env2 (#5206), its code a chunk loaded on demand; none for
+ * an unknown map, or one env2 has no material for yet.
  */
 async function environmentFor(mapId: string): Promise<Environment2 | undefined> {
-  if (rendererOf(mapId) === "legacy") {
-    return undefined;
-  }
   const { mapEnvironment2 } = await import("./environment/env2.js");
   return mapEnvironment2(mapId);
-}
-
-interface GroundGrain {
-  readonly bounds: MapBounds;
-  /** The ground tile it is laid with. */
-  readonly tile: string;
-  /** The boxes it is laid over, as text: built again when they change. */
-  readonly cover: string;
-  readonly objects: readonly Phaser.GameObjects.GameObject[];
 }
 
 /** The land outside a ground outline (#3066), tiled. */
@@ -9691,26 +8960,6 @@ export type {
   RenderableWall,
 } from "./arena-snapshot.js";
 export { EMPTY_SNAPSHOT, actorAtPoint, healthFraction, teamColour } from "./arena-snapshot.js";
-
-/**
- * The liquid cells' tile in `look`'s cell colour at its alpha (#4058),
- * premultiplied, as it is added over the water: the black cells add nothing.
- */
-function tintedCells(tile: HTMLCanvasElement, look: WaterLook): HTMLCanvasElement {
-  const canvas = document.createElement("canvas");
-  [canvas.width, canvas.height] = [tile.width, tile.height];
-  const context = canvas.getContext("2d");
-  if (context === null) {
-    throw new Error("water: could not tint the liquid cells");
-  }
-  const channel = (shift: number): number =>
-    Math.round(((look.cell >> shift) & 0xff) * look.cellAlpha);
-  context.drawImage(tile, 0, 0);
-  context.globalCompositeOperation = "multiply";
-  context.fillStyle = `rgb(${[16, 8, 0].map(channel).join(", ")})`;
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  return canvas;
-}
 
 /** Move a shot's sprite, its team part and its glow to `at`. */
 function placeShot(

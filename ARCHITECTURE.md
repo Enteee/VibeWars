@@ -223,6 +223,11 @@ both are legitimately in scope.
   crashes it.
 - `render/arena-scene.ts` — the Phaser scene that draws a snapshot. It knows
   nothing about networks or rules (ADR-0010).
+- `render/environment/` — Map Rendering 2.0 (env2, ADR-0069), the one map
+  renderer: ground, walls, paving, stairs, water and decks, composed and
+  baked into tiles. The arena scene loads it on demand and still paints the
+  fields env2 does not read (`LEGACY_FIELDS`: zones, gates, lifts and the
+  like) itself (#5206).
 - `render/arena-viewport.ts` — the Phaser host for one `ArenaScene`, shared by
   the match view (`resize`) and the Training Ground (`fit`). Loads Phaser on
   first use, so the modules that import it stay importable in node.

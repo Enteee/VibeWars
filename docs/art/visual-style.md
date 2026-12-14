@@ -253,7 +253,8 @@ washed 75 % in the deck's stone tone, never the deck's own tile (whose seams
 would run through every stone), its bed and rim that deck's top at 50 % and
 40 %, so it reads as paved on the deck, never as a hole in it or a film on it. Lit edge and stroke stay as drawn.
 A wall marked `rock` is one rock, never a tiled texture: the boulder's faceted
-stone fitted to its outline, faces in upright facets (`rock-wall.ts`, #4379).
+stone fitted to its outline, faces in upright facets (#4379; env2 draws it
+since the legacy renderer went, #5206).
 **Target**: irregular outlines.
 
 ## 4. Outline and texture
@@ -327,9 +328,9 @@ Recipe (now): the floor is the biome's stone material (#4309,
 `texture-pack/`, study `texture-pack-study.md`), baked in a worker at map load with two
 natural covers laid over it in soft patches, varied per map by a seed, scale
 and wear from its id; it carries its own grain. On a layered map
-`ground-dressing.ts` scatters the biome's marks over it, each one shape, one
-tone and one outline and at most `MARK_MAX` 16 units, as a tile sprite from
-the world's origin. Both are stencilled to the ground's outline, under
+the legacy renderer scattered the biome's marks over it, each one shape, one
+tone and one outline and at most 16 units, as a tile sprite from
+the world's origin; env2 draws the ground since #5206. Both are stencilled to the ground's outline, under
 paving, pits and bodies; the outline's edge draws over them; the floor has no grid (#4384). A
 patch of ground redrawn over a tunnel or in front of a pit gets the same
 ground at the same place, the same light and the same vignette, so a tunnel's

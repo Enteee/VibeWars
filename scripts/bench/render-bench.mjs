@@ -389,7 +389,7 @@ let lastSlowest = "";
  * which a page under `?frametiming` reports.
  *
  * @typedef {{ composeMs: number, textureBytes: number, peakTextureBytes: number, peakBakeScale: number, peakTiles: number, peakViewTiles: number, peakViewBytes: number, tilesBaked: number, coverTilesCopied: number, firstPaintMs?: number, firstViewMs?: number, loadFrameMs: number, loadFrameP95Ms: number }} EnvironmentCost
- * @typedef {{ renderer: "legacy" | "env2", textureBytes: number, env2?: EnvironmentCost }} MapCost
+ * @typedef {{ textureBytes: number, env2?: EnvironmentCost }} MapCost
  * @param {import("@playwright/test").Page} page
  * @returns {Promise<MapCost | undefined>}
  */
@@ -403,7 +403,7 @@ function mapCost(page) {
 }
 
 /** The query a bench page opens with: it measures itself, so it reports its map's cost. */
-const PAGE_QUERY = `${FULL_LIGHTING}&frametiming&renderer=env2`;
+const PAGE_QUERY = `${FULL_LIGHTING}&frametiming`;
 
 /**
  * Where a window's wall time goes (#5108): `lapsFor` opens a clock, `lap`
