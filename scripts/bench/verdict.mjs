@@ -12,6 +12,7 @@
  * @typedef {object} MapRow
  * @property {string} mapId
  * @property {number} p50 ms
+ * @property {number} p95 ms
  * @property {number} before calibration window just before the map, ms
  * @property {number} after calibration window just after the map, ms
  *
@@ -19,6 +20,7 @@
  * @property {string} mapId
  * @property {number} base mean of the two windows around the map, ms
  * @property {number} ratio the map's p50 over `base`
+ * @property {number} p95Ratio the map's p95 over `base`
  * @property {number} spread the two windows' gap over `base`
  * @property {Ceiling | undefined} ceiling the map's entry in the ceilings, if it has one
  * @property {string[]} failures why the run fails on the map's own numbers (a breach)
@@ -36,23 +38,26 @@ export const STALE_MARGIN = 1.25;
  * Each map carries the two calibration windows that bracket it. A bracket
  * whose windows differ by more than `maxSpread` of their mean is `noisy`: the
  * runner was too noisy to judge the map. A map over
- * `maxRatio` times its base fails too, when a ratio is set.
+ * `maxRatio` times its base fails too, when a ratio is set, and so does one
+ * whose p95 is over `maxP95Ratio` times it (#5205).
  *
  * @param {object} input
  * @param {readonly MapRow[]} input.maps in run order
  * @param {number | undefined} input.maxRatio
+ * @param {number | undefined} [input.maxP95Ratio] the still p95 over the base, absolute
  * @param {number} input.maxSpread
  * @param {readonly Ceiling[]} [input.ceilings] maps gated at their own ratio. A listed map
  *   at or under `maxRatio / STALE_MARGIN` fails as stale: the reference map moves with the
  *   runner as the maps do, so a ratio that far under the default is the map's own (#3255).
  * @returns {Verdict[]}
  */
-export function verdict({ maps, maxRatio, maxSpread, ceilings = [] }) {
+export function verdict({ maps, maxRatio, maxP95Ratio, maxSpread, ceilings = [] }) {
   return maps.map((map) => {
     const { before, after } = map;
     const base = (before + after) / 2;
     const spread = Math.abs(before - after) / base;
     const ratio = map.p50 / base;
+    const p95Ratio = map.p95 / base;
     /** @type {string[]} */
     const failures = [];
     const noisy =
@@ -74,7 +79,12 @@ export function verdict({ maps, maxRatio, maxSpread, ceilings = [] }) {
         );
       }
     }
-    return { mapId: map.mapId, base, ratio, spread, ceiling, failures, noisy };
+    if (maxP95Ratio !== undefined && !(p95Ratio <= maxP95Ratio)) {
+      failures.push(
+        `${map.mapId}: p95 is ${p95Ratio.toFixed(2)}× the calibration's, over ${String(maxP95Ratio)}×`,
+      );
+    }
+    return { mapId: map.mapId, base, ratio, p95Ratio, spread, ceiling, failures, noisy };
   });
 }
 
@@ -112,10 +122,13 @@ export function flatBaseline(samples, spread) {
  *
  * @param {object} input
  * @param {readonly MapRow[]} input.maps the map's still rows
- * @param {readonly { mapId: string, p50: number }[]} input.followed the map's walked rows
+ * @param {readonly { mapId: string, p50: number, p95: number }[]} input.followed the map's walked rows
  * @param {number} input.flatP50 the settled flat baseline's walked p50
+ * @param {number} input.flatP95 the flat baseline's walked p95: the median of its walks'
  * @param {number | undefined} input.maxRatio
+ * @param {number | undefined} input.maxP95Ratio
  * @param {number | undefined} input.maxFollowRatio
+ * @param {number | undefined} input.maxFollowP95Ratio the walked p95 over the flat baseline's walked p95, absolute
  * @param {number} input.maxSpread
  * @param {readonly Ceiling[]} [input.ceilings]
  * @returns {string[]}
@@ -124,17 +137,28 @@ export function mapFailures({
   maps,
   followed,
   flatP50,
+  flatP95,
   maxRatio,
+  maxP95Ratio,
   maxFollowRatio,
+  maxFollowP95Ratio,
   maxSpread,
   ceilings,
 }) {
-  const failures = verdict({ maps, maxRatio, maxSpread, ceilings }).flatMap((v) => v.failures);
+  const failures = verdict({ maps, maxRatio, maxP95Ratio, maxSpread, ceilings }).flatMap(
+    (v) => v.failures,
+  );
   for (const row of followed) {
     const ratio = row.p50 / flatP50;
     if (maxFollowRatio !== undefined && !(ratio <= maxFollowRatio)) {
       failures.push(
         `${row.mapId}: p50 is ${ratio.toFixed(2)}× the flat baseline's walked, over ${String(maxFollowRatio)}×`,
+      );
+    }
+    const p95Ratio = row.p95 / flatP95;
+    if (maxFollowP95Ratio !== undefined && !(p95Ratio <= maxFollowP95Ratio)) {
+      failures.push(
+        `${row.mapId}: p95 is ${p95Ratio.toFixed(2)}× the flat baseline's walked p95, over ${String(maxFollowP95Ratio)}×`,
       );
     }
   }
@@ -167,6 +191,53 @@ export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => tr
     judged = await judge(attempt);
   }
   return { failures: [...judged.failures, ...(judged.stalls ?? [])], noisy: judged.noisy };
+}
+
+/**
+ * The still p95 is two frames of a short window, so a lone breach is not yet a
+ * finding: measure the breaching map twice more and judge the median of the
+ * three (#5205). Never a pass on any single retry, and every value is returned
+ * for the log. A map under the limit, or with no limit, is measured once.
+ *
+ * @template T
+ * @param {object} input
+ * @param {T} input.first the map's first row
+ * @param {(row: T) => number} input.ratioOf the row's still p95 over its base
+ * @param {() => Promise<T>} input.remeasure one more row of the same map
+ * @param {number | undefined} input.maxP95Ratio
+ * @param {() => boolean} [input.mayRetry] false stops the re-measures, as when the job's time budget is spent
+ * @returns {Promise<{ row: T, ratios: number[], median: number }>} the median row and its ratio; judge the first row's p50 with the median's p95 (`withP95Ratio`)
+ */
+export async function medianOnP95Breach({
+  first,
+  ratioOf,
+  remeasure,
+  maxP95Ratio,
+  mayRetry = () => true,
+}) {
+  const ratio = ratioOf(first);
+  if (maxP95Ratio === undefined || ratio <= maxP95Ratio || !mayRetry()) {
+    return { row: first, ratios: [ratio], median: ratio };
+  }
+  const second = await remeasure();
+  const third = await remeasure();
+  const rows = [first, second, third];
+  const ratios = rows.map(ratioOf);
+  const order = [0, 1, 2].sort((a, b) => (ratios[a] ?? NaN) - (ratios[b] ?? NaN));
+  const mid = order[1] ?? 0;
+  return { row: rows[mid] ?? first, ratios, median: ratios[mid] ?? ratio };
+}
+
+/**
+ * The first still row with its p95 the re-measures' median: the p50, the
+ * frame count and the bracket stay the first measurement's, so a re-measure
+ * never clears a p50 failure (#5205).
+ *
+ * @param {{ p95: number, before: number, after: number }} row
+ * @param {number} ratio the median still p95 over the base
+ */
+export function withP95Ratio(row, ratio) {
+  return { ...row, p95: ratio * ((row.before + row.after) / 2) };
 }
 
 /**
@@ -341,69 +412,46 @@ export function characterVerdict({ baseline, current, ceilings }) {
 }
 
 /**
- * @typedef {object} RendererRun
+ * @typedef {object} MapRun
  * @property {string} mapId
- * @property {number} stillRatio p95 over the calibration, the map standing
- * @property {number} followRatio p95 over the flat baseline, the map walked
- * @property {number} textureBytes the renderer's map textures, w × h × 4
+ * @property {number} textureBytes the map's textures at their peak, w × h × 4
  * @property {number} loadFrameMs the most one frame of the map's load spent in the renderer
  * @property {number} loadFrameP95Ms the 95th percentile of those frames
  */
 
 /**
- * The two of `values` closest to each other, by their difference over their
- * mean: the earlier pair on a tie, so the base never depends on a sort's
- * order (#5097).
- *
- * @param {readonly number[]} values at least two
- * @returns {{ first: number, second: number, spread: number }}
- */
-export function closestPair(values) {
-  let best = { first: Number.NaN, second: Number.NaN, spread: Number.POSITIVE_INFINITY };
-  for (const [i, first] of values.entries()) {
-    for (const second of values.slice(i + 1)) {
-      const spread = Math.abs(first - second) / ((first + second) / 2);
-      if (spread < best.spread) best = { first, second, spread };
-    }
-  }
-  return best;
-}
-
-/**
- * Map Rendering 2.0 on its own ceilings (#4932, ADR-0069): its textures
- * within `screens` screens of `screenBytes`, and its load frames within
- * `loadFrameP95Ms` at the 95th percentile and `loadFrameMs` at the worst.
- * Its p95 ratios are not judged against legacy's: that comparison was
- * settled when every map went onto env2, and it failed PRs on runner
- * noise (#5215). Legacy's textures are not the measure: a tile layer that
- * covers the screen once already holds more than legacy's ground bake.
+ * A map on the absolute ceilings of Map Rendering 2.0 (#4932, #5205,
+ * ADR-0069): its textures within `screens` screens of `screenBytes`, and its
+ * load frames within `loadFrameP95Ms` at the 95th percentile and
+ * `loadFrameMs` at the worst. Its p95 ratios are gated by
+ * `maxP95Ratio` and `maxFollowP95Ratio` in `verdict()` and `mapFailures()`.
  *
  * @param {object} input
- * @param {RendererRun} input.env2
- * @param {import("./ceilings.mjs").Env2Ceilings} input.ceilings
+ * @param {MapRun} input.run
+ * @param {import("./ceilings.mjs").MapCeilings} input.ceilings
  * @param {number} input.screenBytes the bench's viewport, w × h × 4
  * @returns {{ failures: string[], stalls: string[] }} why the run fails, and the load frame over
  *   `loadFrameMs`, which a re-measure confirms before it fails (#5084); both are empty when it passes
  */
-export function env2Verdict({ env2, ceilings, screenBytes }) {
+export function costVerdict({ run, ceilings, screenBytes }) {
   /** @type {string[]} */
   const failures = [];
   /** @type {string[]} */
   const stalls = [];
-  const screens = env2.textureBytes / screenBytes;
+  const screens = run.textureBytes / screenBytes;
   if (!(screens <= ceilings.screens)) {
     failures.push(
-      `${env2.mapId}: env2 textures are ${screens.toFixed(2)} screens, over ${String(ceilings.screens)}`,
+      `${run.mapId}: textures are ${screens.toFixed(2)} screens, over ${String(ceilings.screens)}`,
     );
   }
-  if (!(env2.loadFrameP95Ms <= ceilings.loadFrameP95Ms)) {
+  if (!(run.loadFrameP95Ms <= ceilings.loadFrameP95Ms)) {
     failures.push(
-      `${env2.mapId}: env2's load frames are ${env2.loadFrameP95Ms.toFixed(1)} ms at p95, over ${String(ceilings.loadFrameP95Ms)} ms`,
+      `${run.mapId}: load frames are ${run.loadFrameP95Ms.toFixed(1)} ms at p95, over ${String(ceilings.loadFrameP95Ms)} ms`,
     );
   }
-  if (!(env2.loadFrameMs <= ceilings.loadFrameMs)) {
+  if (!(run.loadFrameMs <= ceilings.loadFrameMs)) {
     stalls.push(
-      `${env2.mapId}: a load frame spent ${env2.loadFrameMs.toFixed(1)} ms in env2, over ${String(ceilings.loadFrameMs)} ms`,
+      `${run.mapId}: a load frame spent ${run.loadFrameMs.toFixed(1)} ms, over ${String(ceilings.loadFrameMs)} ms`,
     );
   }
   return { failures, stalls };

@@ -32,6 +32,9 @@
  *                      after exit 75 sets it to the job's time left (#5169).
  *   BENCH_MAX_RATIO=2.65 exit 1 when a map's p50 is more than this many
  *                      times the calibration's. CI's regression gate.
+ *   BENCH_MAX_P95_RATIO  exit 1 when a map's p95 is more than this many
+ *                      times the calibration's p50 (#5205): a hitch after
+ *                      the load, which the p50 never sees. Unset, not gated.
  *   --url <url>        measure a client already served there.
  *   --follow           only the follow case (#3240), below.
  *   --crowd            only the crowd case (#4171), below.
@@ -49,23 +52,17 @@
  *   BENCH_FOLLOW_SECONDS=12  how long each map walks, measured.
  *   BENCH_MAX_FOLLOW_RATIO=3  exit 1 when a map walked is more than this
  *                      many times the flat baseline walked.
+ *   BENCH_MAX_FOLLOW_P95_RATIO  exit 1 when a map walked has a p95 more than
+ *                      this many times the flat baseline's walked p95 (#5205).
+ *                      Unset, not gated.
  *   BENCH_PROFILE=<mapId> record a CPU profile of that map's walk to
  *                      `bench-<mapId>.cpuprofile` and print its 15
  *                      functions of most self time (#3499). Off in CI.
- *   BENCH_RENDERER=env2 each map measured three times, still and walked: by
- *                      the legacy renderer, by Map Rendering 2.0
- *                      (`?renderer=env2`, #4932), then by legacy again
- *                      (#5022). A last table sets env2's p95 ratios, texture
- *                      bytes and load frames beside legacy's, and exit 1 when
- *                      one is over `ENV2_CEILINGS`, or 75 when no two legacy
- *                      runs agree within `MAX_CALIBRATION_SPREAD` (#5097).
- *                      BENCH_RENDERER=legacy: each map once, by the legacy
- *                      renderer (`?renderer=legacy`), even one in
- *                      ENV2_MAPS (#4933). Default `player`: a map as
- *                      players draw it, so one in ENV2_MAPS is measured
- *                      and judged as under `env2`, and every other one
- *                      as under `legacy`. CI's gate on the maps env2
- *                      draws in play, which follows ENV2_MAPS (#4933).
+ *
+ * Every map is drawn by Map Rendering 2.0 and measured once, still and
+ * walked, then judged on its own: the absolute `MAP_CEILINGS` (texture
+ * screens, load frames; #4932, #5205) beside the ratios above. A last table
+ * gives each map's p95 ratios, texture bytes and load frames.
  *
  * The crowd case, on its own (`--crowd`), as no gate judges it: the
  * bench scene `creature-crowd` (`apps/web/src/dev/diagram-scenes.ts`),
@@ -94,22 +91,21 @@ import { chromium } from "@playwright/test";
 import { UNHOSTED_MAPS } from "../ci/perf-plan.mjs";
 import { serveClient } from "../lib/serve-client.mjs";
 
-import { ENV2_MAPS } from "../../apps/web/src/render/environment/env2-maps.ts";
-
-import { BENCH_CEILINGS, ENV2_CEILINGS } from "./ceilings.mjs";
+import { BENCH_CEILINGS, MAP_CEILINGS } from "./ceilings.mjs";
 import {
-  closestPair,
-  env2Verdict,
+  costVerdict,
   exitCode,
   flatBaseline,
   fitsRetry,
   judgeWithRemeasures,
   mapFailures,
   median,
+  medianOnP95Breach,
   percentile,
   settled,
   shardOf,
   verdict,
+  withP95Ratio,
 } from "./verdict.mjs";
 
 /* global document, requestAnimationFrame, window -- in page.evaluate, which runs in the page */
@@ -188,41 +184,25 @@ const WARMUP_CAP_MS = 150_000;
 const CALIBRATION_SETTLE_MS = 1500;
 const SECONDS = Number(process.env.BENCH_SECONDS ?? 5);
 /**
- * A still window of a map `judgesEnv2` lasts this long instead: 5 s draws about
- * 40 frames, so p95 was the 2nd-slowest frame and one stray frame flipped the
- * legacy spread gate (#5042). 15 s is about 120 frames, p95 the 6th-slowest.
+ * A still window of a map lasts this long, not `SECONDS`: 5 s draws about
+ * 40 frames, so p95 was the 2nd-slowest frame and one stray frame flipped a
+ * spread gate (#5042). 15 s is about 120 frames, p95 the 6th-slowest.
  */
-const ENV2_STILL_SECONDS = 15;
+const MAP_STILL_SECONDS = 15;
 const MAX_RATIO =
   process.env.BENCH_MAX_RATIO === undefined ? undefined : Number(process.env.BENCH_MAX_RATIO);
 const MAX_FOLLOW_RATIO =
   process.env.BENCH_MAX_FOLLOW_RATIO === undefined
     ? undefined
     : Number(process.env.BENCH_MAX_FOLLOW_RATIO);
-const RENDERER = process.env.BENCH_RENDERER ?? "player";
-if (RENDERER !== "player" && RENDERER !== "legacy" && RENDERER !== "env2") {
-  throw new Error(`BENCH_RENDERER is player, legacy or env2, not ${RENDERER}`);
-}
-/**
- * Whether `mapId` is drawn by env2 too, and judged against `ENV2_CEILINGS` (#4932, #4933).
- *
- * @param {string} mapId
- */
-const judgesEnv2 = (mapId) =>
-  RENDERER === "env2" || (RENDERER === "player" && ENV2_MAPS.has(mapId));
-/**
- * A shard's weight of an env2-judged map against a legacy one's 1 (#5097):
- * its measured walks, legacy before, env2, legacy after and the warm follow walk.
- */
-const ENV2_WEIGHT = 4;
-/**
- * The renderers `mapId` is drawn by: env2 beside the legacy one it is judged against (#4932).
- * env2 sits between two legacy runs, so a noisy legacy one is caught rather than raising its bar (#5022).
- *
- * @param {string} mapId
- * @returns {readonly ("legacy" | "env2")[]}
- */
-const renderersOf = (mapId) => (judgesEnv2(mapId) ? ["legacy", "env2", "legacy"] : ["legacy"]);
+const MAX_P95_RATIO =
+  process.env.BENCH_MAX_P95_RATIO === undefined
+    ? undefined
+    : Number(process.env.BENCH_MAX_P95_RATIO);
+const MAX_FOLLOW_P95_RATIO =
+  process.env.BENCH_MAX_FOLLOW_P95_RATIO === undefined
+    ? undefined
+    : Number(process.env.BENCH_MAX_FOLLOW_P95_RATIO);
 const { values: options } = parseArgs({
   options: {
     url: { type: "string" },
@@ -279,7 +259,7 @@ function mapsToMeasure() {
           .split(",")
           .map((id) => id.trim())
           .filter((id) => id !== "");
-  return shardOf(ids, process.env.BENCH_SHARD, (id) => (judgesEnv2(id) ? ENV2_WEIGHT : 1));
+  return shardOf(ids, process.env.BENCH_SHARD, () => 1);
 }
 
 /**
@@ -399,7 +379,7 @@ function takePasses(page) {
 
 /** The passes of the latest still window, which `measure` leaves for its caller. */
 let lastPasses = /** @type {Record<string, number>} */ ({});
-/** The map cost of the latest still window, of a map `judgesEnv2`: `measure` leaves it too. */
+/** The map cost of the latest still window, `measure` leaves it too. */
 let lastCost = /** @type {MapCost | undefined} */ (undefined);
 /** The five slowest frames of the latest still window, as `ms@index`: `measure` leaves them too. */
 let lastSlowest = "";
@@ -422,15 +402,8 @@ function mapCost(page) {
   });
 }
 
-/**
- * The query a page of `mapId` drawn by `renderer` opens with: a page of a
- * map `judgesEnv2` measures itself, so each reports its map's cost.
- *
- * @param {string} mapId
- * @param {"legacy" | "env2"} renderer
- */
-const pageQuery = (mapId, renderer) =>
-  `${FULL_LIGHTING}${judgesEnv2(mapId) ? "&frametiming" : ""}&renderer=${renderer}`;
+/** The query a bench page opens with: it measures itself, so it reports its map's cost. */
+const PAGE_QUERY = `${FULL_LIGHTING}&frametiming&renderer=env2`;
 
 /**
  * Where a window's wall time goes (#5108): `lapsFor` opens a clock, `lap`
@@ -466,16 +439,12 @@ function lapsDone() {
 const FIRST_VIEW_MS = 120_000;
 
 /**
- * Waits, on a page that asked for `renderer=env2`, until env2 has drawn
- * everything in view (#4932): the run measures the map drawn, as it does
- * legacy's, and its load is in `firstViewMs` and `loadFrameMs` instead.
+ * Waits until env2 has drawn everything in view (#4932): the run measures
+ * the map drawn, and its load is in `firstViewMs` and `loadFrameMs` instead.
  *
  * @param {import("@playwright/test").Page} page
  */
 async function env2Drawn(page) {
-  if (new URL(page.url()).searchParams.get("renderer") !== "env2") {
-    return;
-  }
   await page.waitForFunction(
     () => {
       /** @type {unknown} */
@@ -529,7 +498,7 @@ async function measure(page, mapId, seconds) {
   lap("window");
   const frames = inOrder.sort((a, b) => a - b);
   lastPasses = await takePasses(page);
-  lastCost = judgesEnv2(mapId) ? await mapCost(page) : undefined;
+  lastCost = await mapCost(page);
   return frames;
 }
 
@@ -914,24 +883,22 @@ async function crowd(page, query) {
 }
 
 /**
- * One map's still or walked row, drawn by one renderer.
+ * One map's still or walked row.
  *
- * @typedef {{ map: string, renderer: "legacy" | "env2", p95: number, cost: MapCost | undefined }} DrawnRow
+ * @typedef {{ map: string, p95: number, cost: MapCost | undefined }} DrawnRow
  */
 
 /**
- * The env2 table (#4932): each map `judgesEnv2`'s legacy, env2 and legacy
- * runs side by side, judged against `ENV2_CEILINGS` once the flat baseline
- * held still. env2's row gives the spread of the closest legacy pair around
- * it (#5022), and the count of legacy windows when a re-measure added some (#5097).
+ * The cost table (#4932): each map's p95 ratios, textures and load frames,
+ * judged against `MAP_CEILINGS` once the flat baseline held still.
  *
  * @param {(DrawnRow & { base: number })[]} still the still rows, each with its calibration's p50
  * @param {DrawnRow[]} walked the follow rows
  * @param {number | undefined} flat the flat baseline's walked p50
  * @param {boolean} [print] false judges without printing the table
- * @returns {{ failures: string[], stalls: string[] }} why env2 fails, and its load-frame stalls
+ * @returns {{ failures: string[], stalls: string[] }} why a map fails, and its load-frame stalls
  */
-function env2Report(still, walked, flat, print = true) {
+function costReport(still, walked, flat, print = true) {
   const log = print ? console.log : () => undefined;
   /** @type {string[]} */
   const failures = [];
@@ -941,79 +908,51 @@ function env2Report(still, walked, flat, print = true) {
   const peaks = [];
   log();
   log(
-    "| env2 | renderer | still p95 / calibration | follow p95 / flat | legacy spread still / follow | texture MB (env2: peak) | screens | compose ms | first paint / view ms | load frame p95 / max ms | tiles baked | cover tiles copied |",
+    "| map cost | still p95 / calibration | follow p95 / flat | texture MB (peak) | screens | compose ms | first paint / view ms | load frame p95 / max ms | tiles baked | cover tiles copied |",
   );
-  log("|---|---|---|---|---|---|---|---|---|---|---|---|");
+  log("|---|---|---|---|---|---|---|---|---|---|");
   for (const mapId of new Set(still.map(({ map }) => map))) {
-    /** @type {(renderer: "legacy" | "env2", nth: number) => (import("./verdict.mjs").RendererRun & { env2: MapCost["env2"], peak: string }) | undefined} */
-    const run = (renderer, nth) => {
-      const standing = still.filter((row) => row.map === mapId && row.renderer === renderer)[nth];
-      const walking = walked.filter((row) => row.map === mapId && row.renderer === renderer)[nth];
-      if (standing === undefined || walking === undefined) {
-        return undefined;
-      }
-      const costs = [standing.cost, walking.cost];
-      // env2's peak, not its end: the walk zooms in and back out, and a closer zoom's tiles are dropped by the end.
-      const bytes = Math.max(
-        ...costs.map((cost) => cost?.env2?.peakTextureBytes ?? cost?.textureBytes ?? 0),
-      );
-      // Where env2's peak was reached, so a peak over its ceiling can be told apart from a zoom the walk kept (#5037).
-      const peak = ["still", "follow"]
-        .map((page, nth) => ({ page, drawn: costs[nth]?.env2 }))
-        .filter(({ drawn }) => drawn?.peakTextureBytes === bytes)
-        .map(
-          ({ page, drawn }) =>
-            `${page}, bake scale ${String(drawn?.peakBakeScale)}, ${String(drawn?.peakTiles)} tiles, ${String(drawn?.peakViewTiles)} in view (${((drawn?.peakViewBytes ?? 0) / SCREEN_BYTES).toFixed(2)} screens)`,
-        )
-        .join("; ");
-      // The load as the still page drew it: the walked page's camera never lets its tiles settle.
-      const env2 = standing.cost?.env2;
-      if (renderer === "env2" && costs.some((cost) => cost?.env2 === undefined)) {
-        failures.push(`${mapId}: env2 was asked for and never drew the map`);
-      }
-      return {
-        mapId,
-        stillRatio: standing.p95 / standing.base,
-        followRatio: flat === undefined ? Number.NaN : walking.p95 / flat,
-        textureBytes: bytes,
-        loadFrameMs: env2?.loadFrameMs ?? 0,
-        loadFrameP95Ms: env2?.loadFrameP95Ms ?? 0,
-        env2,
-        peak,
-      };
-    };
-    const env2 = run("env2", 0);
-    // Every legacy window, a re-measure's after the first pair (#5097).
-    const legacy = still
-      .filter((row) => row.map === mapId && row.renderer === "legacy")
-      .map((_, nth) => run("legacy", nth))
-      .filter((drawn) => drawn !== undefined);
-    /** @type {(ratios: number[]) => string} */
-    const spread = (ratios) =>
-      `${(closestPair(ratios).spread * 100).toFixed(0)} %${ratios.length > 2 ? ` (${String(ratios.length)})` : ""}`;
-    const [first, ...rest] = legacy;
-    for (const [renderer, drawn] of /** @type {const} */ ([
-      ["legacy", first],
-      ["env2", env2],
-      ...rest.map((drawn) => /** @type {const} */ (["legacy", drawn])),
-    ])) {
-      if (drawn === undefined) continue;
-      const cost = drawn.env2;
-      const pair =
-        renderer === "env2" && legacy.length >= 2
-          ? `${spread(legacy.map((run) => run.stillRatio))} / ${flat === undefined ? "-" : spread(legacy.map((run) => run.followRatio))}`
-          : "-";
-      log(
-        `| ${mapId} | ${renderer} | ${drawn.stillRatio.toFixed(2)} | ${flat === undefined ? "-" : drawn.followRatio.toFixed(2)} | ${pair} | ${(drawn.textureBytes / 2 ** 20).toFixed(1)} | ${(drawn.textureBytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.firstPaintMs?.toFixed(0) ?? "-"} / ${cost.firstViewMs?.toFixed(0) ?? "-"}`} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} | ${cost === undefined ? "-" : String(cost.coverTilesCopied)} |`,
-      );
+    const standing = still.find((row) => row.map === mapId);
+    const walking = walked.find((row) => row.map === mapId);
+    if (standing === undefined || walking === undefined) {
+      continue;
     }
-    if (env2 !== undefined && env2.peak !== "") {
-      peaks.push(
-        `peak ${mapId} (env2): ${(env2.textureBytes / SCREEN_BYTES).toFixed(2)} screens, ${env2.peak}`,
-      );
+    const costs = [standing.cost, walking.cost];
+    if (costs.some((cost) => cost?.env2 === undefined)) {
+      failures.push(`${mapId}: env2 never drew the map`);
     }
-    if (env2 !== undefined && flat !== undefined) {
-      const judged = env2Verdict({ env2, ceilings: ENV2_CEILINGS, screenBytes: SCREEN_BYTES });
+    // The peak, not the end: the walk zooms in and back out, and a closer zoom's tiles are dropped by the end.
+    const bytes = Math.max(
+      ...costs.map((cost) => cost?.env2?.peakTextureBytes ?? cost?.textureBytes ?? 0),
+    );
+    // Where the peak was reached, so a peak over its ceiling can be told apart from a zoom the walk kept (#5037).
+    const peak = ["still", "follow"]
+      .map((page, nth) => ({ page, drawn: costs[nth]?.env2 }))
+      .filter(({ drawn }) => drawn?.peakTextureBytes === bytes)
+      .map(
+        ({ page, drawn }) =>
+          `${page}, bake scale ${String(drawn?.peakBakeScale)}, ${String(drawn?.peakTiles)} tiles, ${String(drawn?.peakViewTiles)} in view (${((drawn?.peakViewBytes ?? 0) / SCREEN_BYTES).toFixed(2)} screens)`,
+      )
+      .join("; ");
+    // The load as the still page drew it: the walked page's camera never lets its tiles settle.
+    const cost = standing.cost?.env2;
+    log(
+      `| ${mapId} | ${(standing.p95 / standing.base).toFixed(2)} | ${flat === undefined ? "-" : (walking.p95 / flat).toFixed(2)} | ${(bytes / 2 ** 20).toFixed(1)} | ${(bytes / SCREEN_BYTES).toFixed(2)} | ${cost?.composeMs.toFixed(0) ?? "-"} | ${cost === undefined ? "-" : `${cost.firstPaintMs?.toFixed(0) ?? "-"} / ${cost.firstViewMs?.toFixed(0) ?? "-"}`} | ${cost === undefined ? "-" : `${cost.loadFrameP95Ms.toFixed(1)} / ${cost.loadFrameMs.toFixed(1)}`} | ${cost === undefined ? "-" : String(cost.tilesBaked)} | ${cost === undefined ? "-" : String(cost.coverTilesCopied)} |`,
+    );
+    if (peak !== "") {
+      peaks.push(`peak ${mapId}: ${(bytes / SCREEN_BYTES).toFixed(2)} screens, ${peak}`);
+    }
+    if (flat !== undefined) {
+      const judged = costVerdict({
+        run: {
+          mapId,
+          textureBytes: bytes,
+          loadFrameMs: cost?.loadFrameMs ?? 0,
+          loadFrameP95Ms: cost?.loadFrameP95Ms ?? 0,
+        },
+        ceilings: MAP_CEILINGS,
+        screenBytes: SCREEN_BYTES,
+      });
       failures.push(...judged.failures);
       stalls.push(...judged.stalls);
     }
@@ -1039,15 +978,11 @@ try {
     args: ["--no-sandbox", "--disable-gpu-vsync", "--disable-frame-rate-limit"],
   });
   /** One map on a page of its own, which is collected and closed before the next calibration. */
-  const mapWindow = async (
-    /** @type {string} */ mapId,
-    /** @type {number} */ seconds,
-    /** @type {"legacy" | "env2"} */ renderer = "legacy",
-  ) => {
-    lapsFor(`${mapId} (${renderer} still)`);
+  const mapWindow = async (/** @type {string} */ mapId, /** @type {number} */ seconds) => {
+    lapsFor(`${mapId} (still)`);
     const page = await browser.newPage({ viewport: VIEWPORT });
     try {
-      await page.goto(`${url}${pageQuery(mapId, renderer)}`);
+      await page.goto(`${url}${PAGE_QUERY}`);
       lap("goto");
       return await measure(page, mapId, seconds);
     } finally {
@@ -1123,29 +1058,20 @@ try {
     const stillStart = Date.now();
     const windows = [await calibrationWindow()];
     /**
-     * One still window of `mapId` drawn by `renderer`, bracketed by calibration windows.
+     * One still window of `mapId`, bracketed by calibration windows.
      * A bracket the runner moved under is measured again, with the window that
      * closed it opening the next one: a few seconds, not a rerun (#3503).
      *
      * @param {string} mapId
-     * @param {"legacy" | "env2"} renderer
      */
-    const stillRow = async (mapId, renderer) => {
-      const label = renderer === "env2" ? `${mapId} (env2)` : mapId;
+    const stillRow = async (mapId) => {
+      const label = mapId;
       for (let attempt = 1; ; attempt++) {
         const before = windows.at(-1) ?? NaN;
-        const frames = await mapWindow(
-          mapId,
-          judgesEnv2(mapId) ? ENV2_STILL_SECONDS : SECONDS,
-          renderer,
-        );
+        const frames = await mapWindow(mapId, MAP_STILL_SECONDS);
         const passes = lastPasses;
         const cost = lastCost;
-        if (judgesEnv2(mapId) && renderer === "legacy") {
-          console.log(
-            `slowest ${label} (legacy, attempt ${String(attempt)}): ${lastSlowest} ms@frame`,
-          );
-        }
+        console.log(`slowest ${label} (attempt ${String(attempt)}): ${lastSlowest} ms@frame`);
         const after = await calibrationWindow();
         windows.push(after);
         const spread = Math.abs(before - after) / ((before + after) / 2);
@@ -1157,7 +1083,6 @@ try {
           passes,
           mapId: label,
           map: mapId,
-          renderer,
           cost,
           frames: frames.length,
           p50: percentile(frames, 50),
@@ -1170,7 +1095,7 @@ try {
     /** @type {Awaited<ReturnType<typeof stillRow>>[]} */
     const rows = [];
     /**
-     * What each env2-judged map's still and follow rows cost: the round a
+     * What each map's still and follow rows cost: the round a
      * re-measure repeats, so whether one more fits is measured, not guessed (#5097).
      *
      * @type {Map<string, number>}
@@ -1191,46 +1116,40 @@ try {
       }
       return fits;
     };
-    for (const [mapId, renderer] of (noisy ? [] : mapIds).flatMap((id) =>
-      renderersOf(id).map((drawn) => /** @type {const} */ ([id, drawn])),
-    )) {
-      // The first legacy window of a map had the high p95, even after a legacy
-      // warm window, and the one after env2 never did (#5042): warm with env2,
-      // discard it, and open the bracket on a calibration measured after it.
-      if (judgesEnv2(mapId) && renderer === "legacy" && !rows.some((row) => row.map === mapId)) {
-        await mapWindow(mapId, ENV2_STILL_SECONDS, "env2");
-        console.log(`warm ${mapId} (env2, discarded)`);
-        windows.push(await calibrationWindow());
-      }
+    for (const mapId of noisy ? [] : mapIds) {
+      // The first window of a map had the high p95, even after a warm window of
+      // its own kind (#5042): warm with a discarded window, and open the
+      // bracket on a calibration measured after it.
+      await mapWindow(mapId, MAP_STILL_SECONDS);
+      console.log(`warm ${mapId} (discarded)`);
+      windows.push(await calibrationWindow());
       const since = Date.now();
-      rows.push(await stillRow(mapId, renderer));
+      rows.push(await stillRow(mapId));
       spent(mapId, since);
     }
     timed("still", stillStart);
     const followStart = Date.now();
     /**
-     * One walked follow of `mapId`, drawn by `renderer`.
+     * One walked follow of `mapId`.
      *
      * @param {string} mapId
-     * @param {"legacy" | "env2"} [renderer]
      */
-    const followRow = async (mapId, renderer = "legacy") => {
-      lapsFor(`${mapId} (${renderer} follow)`);
+    const followRow = async (mapId) => {
+      lapsFor(`${mapId} (follow)`);
       const match = await browser.newPage({ viewport: VIEWPORT });
       try {
-        await match.goto(`${url}${FULL_LIGHTING}&frametiming&renderer=${renderer}`);
+        await match.goto(`${url}${PAGE_QUERY}`);
         lap("goto");
         const run = await follow(match, mapId);
-        const cost = judgesEnv2(mapId) ? await mapCost(match) : undefined;
+        const cost = await mapCost(match);
         /** @type {(times: number[]) => number} */
         const sum = (times) => times.reduce((total, time) => total + time, 0);
         /** @type {(times: number[]) => number[]} */
         const sorted = (times) => [...times].sort((a, b) => a - b);
         const mean = sum(run.snapshots) / run.snapshots.length;
         return {
-          mapId: `${mapId}${renderer === "env2" ? " (env2)" : ""} (follow)`,
+          mapId: `${mapId} (follow)`,
           map: mapId,
-          renderer,
           cost,
           frames: run.frames.length,
           p50: percentile(run.frames, 50),
@@ -1257,24 +1176,21 @@ try {
     // The flat is walked first and last, and again while the two last ones disagree: one
     // fast or slow sample would skew every ratio of the shard (#4879).
     const maps = noisy ? [] : mapsToMeasure();
+    /** @type {Awaited<ReturnType<typeof followRow>>[]} */
     const flats = [];
     /** @type {Awaited<ReturnType<typeof followRow>>[]} */
     const followed = [];
     if (!noisy) {
       flats.push(await followRow(FLAT_BASELINE));
       for (const mapId of maps) {
-        // The first legacy walk of an env2 map had a hitch of over 600 ms early on,
-        // the one p95 frame of its 12 s, and the later ones did not (#5097): warm
-        // with an env2 walk and discard it, as the still windows do (#5042).
-        if (judgesEnv2(mapId)) {
-          await followRow(mapId, "env2");
-          console.log(`warm ${mapId} (env2 follow, discarded)`);
-        }
-        for (const renderer of renderersOf(mapId)) {
-          const since = Date.now();
-          followed.push(await followRow(mapId, renderer));
-          spent(mapId, since);
-        }
+        // The first walk of a map had a hitch of over 600 ms early on, the one
+        // p95 frame of its 12 s, and the later ones did not (#5097): warm with a
+        // walk and discard it, as the still windows do (#5042).
+        await followRow(mapId);
+        console.log(`warm ${mapId} (follow, discarded)`);
+        const since = Date.now();
+        followed.push(await followRow(mapId));
+        spent(mapId, since);
       }
       let flatSince = Date.now();
       flats.push(await followRow(FLAT_BASELINE));
@@ -1298,9 +1214,8 @@ try {
         flatMs = Date.now() - flatSince;
       }
     }
-    // An env2 map whose legacy windows disagreed, and that nothing else fails, is
-    // measured again, its legacy, env2 and legacy runs and their walks, and judged
-    // on every legacy window so far: a rerun of the job by hand otherwise (#5072, #5097).
+    // A map with a load frame over its stall ceiling, and that nothing else
+    // fails, is measured again, its still and walk, and judged on those (#5084).
     const settledFlat =
       flats.length < 2
         ? undefined
@@ -1309,34 +1224,43 @@ try {
             MAX_CALIBRATION_SPREAD,
           );
     if (!noisy && settledFlat !== undefined && "p50" in settledFlat) {
-      for (const mapId of maps.filter(judgesEnv2)) {
+      for (const mapId of maps) {
         let retryMs = roundMs.get(mapId) ?? 0;
         await judgeWithRemeasures(
           async (attempt) => {
-            const mine = rows.filter((row) => row.map === mapId);
-            const walked = followed.filter((row) => row.map === mapId);
             if (attempt > 1) {
               const since = Date.now();
-              // Legacy's windows join the ones before, so a pair that already
-              // agreed is kept; env2's row is replaced, it is what is judged (#5097).
-              for (const renderer of renderersOf(mapId)) {
-                const fresh = await stillRow(mapId, renderer);
-                const at = rows.indexOf(mine.find((row) => row.renderer === "env2") ?? fresh);
-                if (renderer === "legacy") rows.push(fresh);
-                else if (at < 0) throw new Error(`${mapId}: no env2 still row to replace`);
-                else rows[at] = fresh;
-              }
-              for (const renderer of renderersOf(mapId)) {
-                const fresh = await followRow(mapId, renderer);
-                const at = followed.indexOf(walked.find((row) => row.renderer === "env2") ?? fresh);
-                if (renderer === "legacy") followed.push(fresh);
-                else if (at < 0) throw new Error(`${mapId}: no env2 walk to replace`);
-                else followed[at] = fresh;
-              }
+              // The fresh rows replace the ones judged: they are what the tables report.
+              const fresh = await stillRow(mapId);
+              const at = rows.findIndex((row) => row.map === mapId);
+              if (at < 0) throw new Error(`${mapId}: no still row to replace`);
+              rows[at] = fresh;
+              const freshWalk = await followRow(mapId);
+              const walkAt = followed.findIndex((row) => row.map === mapId);
+              if (walkAt < 0) throw new Error(`${mapId}: no walk to replace`);
+              followed[walkAt] = freshWalk;
               // A retry that cost more than the first round is the better guess at the next.
               retryMs = Math.max(retryMs, Date.now() - since);
             }
-            const judged = env2Report(
+            // A still p95 breach is measured twice more and the median of the three judged (#5205).
+            const stillAt = rows.findIndex((row) => row.map === mapId);
+            const firstRow = rows[stillAt];
+            if (firstRow !== undefined) {
+              const { median, ratios } = await medianOnP95Breach({
+                first: firstRow,
+                ratioOf: (r) => r.p95 / ((r.before + r.after) / 2),
+                remeasure: () => stillRow(mapId),
+                maxP95Ratio: MAX_P95_RATIO,
+                mayRetry: () => mayRetry(`${mapId} p95`, retryMs),
+              });
+              if (ratios.length > 1) {
+                console.log(
+                  `p95 re-measured ${mapId}: ${ratios.map((r) => r.toFixed(2)).join(", ")}× the calibration; judged the median`,
+                );
+                rows[stillAt] = withP95Ratio(firstRow, median);
+              }
+            }
+            const judged = costReport(
               rows
                 .filter((row) => row.map === mapId)
                 .map((row) => ({ ...row, base: (row.before + row.after) / 2 })),
@@ -1350,14 +1274,17 @@ try {
                 maps: rows.filter((row) => row.map === mapId),
                 followed: followed.filter((row) => row.map === mapId),
                 flatP50: settledFlat.p50,
+                flatP95: median(flats.map((row) => row.p95)),
                 maxRatio: MAX_RATIO,
+                maxP95Ratio: MAX_P95_RATIO,
                 maxFollowRatio: MAX_FOLLOW_RATIO,
+                maxFollowP95Ratio: MAX_FOLLOW_P95_RATIO,
                 maxSpread: MAX_CALIBRATION_SPREAD,
                 ceilings: BENCH_CEILINGS,
               }),
             ];
             if (judged.stalls.length > 0 && failures.length === 0) {
-              console.log(`re-measure ${mapId} env2 (${judged.stalls.join("; ")})`);
+              console.log(`re-measure ${mapId} (${judged.stalls.join("; ")})`);
             }
             return { failures, noisy: [], stalls: judged.stalls };
           },
@@ -1374,6 +1301,7 @@ try {
     const verdicts = verdict({
       maps: rows,
       maxRatio: MAX_RATIO,
+      maxP95Ratio: MAX_P95_RATIO,
       maxSpread: MAX_CALIBRATION_SPREAD,
       ceilings: BENCH_CEILINGS,
     });
@@ -1447,16 +1375,27 @@ try {
         );
         failed = true;
       }
+      const flatP95 = median(flats.map((flatRow) => flatRow.p95));
+      const p95Ratio = row.p95 / flatP95;
+      if (
+        flat !== undefined &&
+        row !== flat &&
+        MAX_FOLLOW_P95_RATIO !== undefined &&
+        !(p95Ratio <= MAX_FOLLOW_P95_RATIO)
+      ) {
+        console.error(
+          `${row.mapId}: p95 is ${p95Ratio.toFixed(2)}× the flat baseline's walked p95, over ${String(MAX_FOLLOW_P95_RATIO)}×`,
+        );
+        failed = true;
+      }
     }
     if (flats.length > 0)
       console.log(`flat samples: ${flatSamples.map((p50) => p50.toFixed(1)).join(", ")} ms`);
     printPasses("passes (follow)", flat === undefined ? followed : [flat, ...followed]);
-    if (rows.some((row) => judgesEnv2(row.map))) {
-      const report = env2Report(
-        rows
-          .map((row, i) => ({ ...row, base: verdicts[i]?.base ?? Number.NaN }))
-          .filter((row) => judgesEnv2(row.map)),
-        followed.filter((row) => judgesEnv2(row.map)),
+    if (rows.length > 0) {
+      const report = costReport(
+        rows.map((row, i) => ({ ...row, base: verdicts[i]?.base ?? Number.NaN })),
+        followed,
         flat?.p50,
       );
       for (const failure of [...report.failures, ...report.stalls]) {

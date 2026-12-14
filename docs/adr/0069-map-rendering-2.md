@@ -144,20 +144,18 @@ high-quality components beats a large library of mediocre ones.
   characters and effects. Map art drawn by env2 is authored vector paths
   baked into tiles.
 - ADR-0054's "static map art stays live" no longer covers env2's tiles.
-  They answer to its benchmark instead (#4932): `BENCH_RENDERER=env2`,
-  gated by `ENV2_CEILINGS` against legacy on the same map. A map pays
+  They answer to its benchmark instead (#4932): every map of the render
+  bench, gated by `MAP_CEILINGS` and the p95 ratios (#5205). A map pays
   in texture memory (up to 10 screens: Frozen Crossing's Close view alone
   is 9.26, Q314) for its cheaper frames, and
   composes and bakes over several frames as it loads. On SwiftShader
   compose takes 0.2-0.3 s and the first full view 24-42 s. Both are
   reported, not gated (#4933).
-- env2's base is a bracketed legacy run (#5022). Each map and axis is
-  measured legacy, env2, legacy, as the calibration windows bracket a map;
-  env2 is judged against the mean of the two legacy ratios. A pair that
-  differs by more than `MAX_CALIBRATION_SPREAD` makes that axis noisy:
-  exit 75, rerun. One noisy legacy run would otherwise raise the bar env2
-  has to stay under, as a legacy follow ratio of 5.96 did on one jungle run
-  in #5017. A breach on textures or load frames still wins over noise.
+- The bench judged env2 against a bracketed legacy run (#5022) until every
+  map, the bench's two included, was drawn by env2 (#5205). It now measures
+  each map once, and a hitch is gated by absolute p95 ratios to the
+  calibration and the flat baseline (`BENCH_MAX_P95_RATIO`,
+  `BENCH_MAX_FOLLOW_P95_RATIO`), as the p50 is.
 - ADR-0060's decor kinds that env2 draws (`fern`, `roots`, `moss-patch`
   and `reed`, since #4933 `crates`, `tree` and `puddle`, and since #5037
   `snowdrift`, `rock` and `rubble-heap`, and since #5051 `cairn`,

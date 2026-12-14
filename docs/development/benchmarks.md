@@ -229,7 +229,7 @@ is over `BENCH_MAX_RATIO` times the reference's. It measures two cases:
   against it. The `BENCH_MAX_RATIO` gate does not judge these
   rows: walking costs a frame about twice what standing does.
   `BENCH_MAX_FOLLOW_RATIO` fails a map walked that is over that many
-  times the baseline walked. CI gates it at 10 (#3488): a cost every layered
+  times the baseline walked. CI gates it at 3 (#3488, #5205): a cost every layered
   map shares cancels out of the `BENCH_MAX_RATIO` ratio, but not out of this
   one. 10 is the highest value in a green pull-request run against the
   `hollow-deep` baseline (7.87, sandstone-steps, #3436) times 1.15, rounded
@@ -273,7 +273,7 @@ nothing.
 
 A layered map's frame cost in software GL, as a ratio to a frozen
 reference map drawn the same way on the same run. CI gates it at
-`BENCH_MAX_RATIO=2.65` on pull requests that touch the renderer, the
+`BENCH_MAX_RATIO=3.1` on pull requests that touch the renderer, the
 maps or the menus it drives to reach a match (#3157, #3190, #3243, #3255, #4956),
 in its own `render bench` job of `ci.yml` (#3382).
 
@@ -345,25 +345,43 @@ differ by over 20 %.
 near the gate for a known reason, each gated at its own ratio and tied to the perf
 issue that will cut it. It is empty since #4130 made the whole-screen
 passes cheaper. A listed map that measures at or under the gate ÷ 1.25
-(2.12 at 2.65) fails as stale, so its entry is deleted when its issue
+(2.48 at 3.1) fails as stale, so its entry is deleted when its issue
 lands. The margin keeps a map just under the gate from flaking: long-hall
 measured 2.99-3.45 before #3254.
 
 ### Map Rendering 2.0 (env2)
 
-`BENCH_RENDERER=env2` (#4932, ADR-0069) measures each map three times in
-one run, legacy, env2, then legacy again, still and walked, and puts them
-side by side. A discarded env2 window and a fresh calibration open each env2 map's
-bracket: they brought the first legacy p95 in line (spread 36 % -> 17 %,
-run 48307221393, #5042). Cause not found: the slow frames, logged per
-legacy window, are spread out, not a load tail. The still windows of an env2 map
-last `ENV2_STILL_SECONDS` (15 s) instead of 5: at about 40 frames p95 was
-the 2nd-slowest frame, so one stray frame flipped the spread gate; at about
-120 it is the 6th (#5042). `ENV2_CEILINGS` in `scripts/bench/ceilings.mjs` judges env2
-on its own screens and load-frame ceilings. Its p95 ratios are printed beside
-legacy's, for the log only: the env2-versus-legacy noise band is retired (#5215),
-since that question was settled when every map moved to env2 and it failed PRs on
-runner noise. A map with a load-frame stall is
+Every map is drawn by env2 and measured once, still and walked, `bench-reference`
+and `bench-flat` included (#5205: both are in `ENV2_MAPS`,
+`apps/web/src/render/environment/env2-maps.ts`), so the calibration and the
+flat baseline are the same renderer as the maps. There is no legacy run to
+judge a map against, and no `BENCH_RENDERER`. Each map gets a discarded
+window and a fresh calibration to open its bracket, and its first walk is
+thrown away: the first window had a p95 well above the later ones (spread 36 %
+-> 17 %, run 48307221393, #5042), and the first walk an early hitch of over
+600 ms, enough on its own to be the p95 of a 12 s walk. Cause not found:
+the slow frames, logged per window, are spread out, not a load tail. A still
+window of a map lasts `MAP_STILL_SECONDS` (15 s) instead of 5: at about 40
+frames p95 was the 2nd-slowest frame; at about 120 it is the 6th (#5042).
+
+`MAP_CEILINGS` in `scripts/bench/ceilings.mjs` judges every map on its own
+screens and load-frame ceilings, absolute, in the ordinary bench. The p95
+ratios are gated too, the run's own so a runner's speed cancels out:
+
+- `BENCH_MAX_P95_RATIO`: a map's still p95 over the calibration's p50, the
+  same base as `BENCH_MAX_RATIO`;
+- `BENCH_MAX_FOLLOW_P95_RATIO`: a map's walked p95 over the flat baseline's
+  walked p95 (the median of its walks' p95s), the base of
+  `BENCH_MAX_FOLLOW_RATIO`.
+
+Both are gated beside their p50 twins and are off while unset. CI sets the
+still one to 6 and the follow one to 5.1. The follow one is derived as the p50
+ones are: the worst map of three CI runs plus 15 %. The still p95 is two frames
+of 46, too noisy for one reading: a map over the ceiling is measured twice more
+and judged on the median of the three (only the p95 is swapped; the first
+row's p50 stays). They replace the
+band that compared env2's p95 to legacy's (#5215), so a hitch after the load
+has a gate. A map with a load-frame stall is
 measured again in the same job, twice at most, and only while nothing
 fails and the run so far plus what the map's last round cost (its still and
 follow runs, timed) ends within 17.5 minutes (`REMEASURE_DEADLINE_MS`: the
@@ -372,14 +390,7 @@ re-measure follows the same rule. A skipped re-measure logs both times. Every st
 follow walk logs a `[time]` line with the seconds of each stage (goto, lobby,
 first frame, bake, settle, the window itself, close): a window costs about
 20 s beyond its own measuring, and a stage that grows shows there first (#5108). A map
-still noisy after that exits 75, rerun (#5022, #5072, #5097). Each env2 map's
-first walk is an env2 walk that is thrown away: the first legacy walk had an
-early hitch of over 600 ms, enough on its own to be the p95 of a 12 s walk. A re-measure replaces env2's
-run but adds its two legacy runs to the ones before, and the base is the mean
-of the two legacy ratios closest to each other: a stray window no longer
-vetoes a pair that already agreed (#5097). The table's env2 row gives that
-closest spread, still and follow, with the number of legacy runs when there
-are more than two:
+still noisy after that exits 75, rerun (#5022, #5072, #5097).
 
 In CI a shard that exits 75 runs the bench once more, in the same job
 (`scripts/ci/bench-retry.mjs`, #5169), when the job has time for a full
@@ -389,13 +400,13 @@ is never retried, and the second attempt's code is the result. Without the
 time the shard prints `noisy, no time left to retry: rerun the failed job` and
 exits 75.
 
-- **p95 ratio**: not judged against legacy's since #5215, printed for the log;
+- **p95 ratio**: still over the calibration's and walked over the flat baseline's, `BENCH_MAX_P95_RATIO` and `BENCH_MAX_FOLLOW_P95_RATIO`, above;
 - **textures**: at their peak, at most 10 screens (Q314: Frozen
   Crossing's tiles in view at Close are 9.26 alone), a screen being the
   bench viewport's RGBA bytes. The peak, not the end of the run: the walk
   zooms in and back out, and a closer zoom's tiles are dropped by then.
-  Legacy keeps one floor texture and env2 a window of tiles, so the gate
-  is in screens, not in multiples of legacy;
+  env2 keeps a window of tiles, not one floor texture, so the gate is in
+  screens;
 - **load frames**: at most 50 ms at the 95th percentile, and none over
   100 ms. Compose and the first bakes are spread over frames for this.
   The worst frame is the budget plus one step that spikes on SwiftShader:
@@ -414,13 +425,9 @@ counts, #5096); first view, once every tile in view is baked at the
 settled scale and level, and the view is sharp (#5114). The run waits for
 first view.
 
-By default (`BENCH_RENDERER=player`) the bench draws each map as players
-do: a map in `ENV2_MAPS` (`apps/web/src/render/environment/env2-maps.ts`)
-gets the three runs and the env2 verdict above, every other map one legacy
-run. So CI's render bench gates every map env2 draws in play, and a map
-moved to env2 is gated from the pull request that moves it (#4933).
-`BENCH_RENDERER=legacy` draws every map once by legacy, even one in
-`ENV2_MAPS`.
+The numbers below, up to the tile-size table, were taken while legacy still
+drew the maps and compare env2 to it. That comparison is retired (#5205); they
+are the record of why env2's ceilings are where they are.
 
 One run on the company host, 2026-12-08, `TILE` 256, `KEPT_TILES` 48:
 
