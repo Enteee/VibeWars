@@ -16,9 +16,6 @@ the same moment (#4923). The world's look itself still follows
 node scripts/assets/map-shot.mjs jungle-ruins out --combat --zoom all
 node scripts/assets/map-shot.mjs jungle-ruins out --at <x>,<y> --zoom all  # the point the fight printed
 
-# Both renderers, side by side, legacy left
-node scripts/assets/map-shot.mjs jungle-ruins out --combat --zoom all --compare
-
 # Stage 8's rule: what a player who asks for reduced motion sees
 node scripts/assets/map-shot.mjs jungle-ruins out --combat --zoom all --reduced-motion
 ```
@@ -37,8 +34,9 @@ node scripts/assets/map-shot.mjs jungle-ruins out --combat --zoom all --reduced-
   rather than shoot a frame the rubric can't use. The figures and held items are
   baked before the first frame is stepped, so the same tick always draws
   the same frame, and a shot before a change compares with one after it.
-- **Renderer**: `legacy` is today's. `env2` is the epic's, from #4925, built and
-  judged on Jungle Ruins; its verdict is [`poc/verdict.md`](poc/verdict.md).
+- **Renderer**: env2, from #4925, built and judged on Jungle Ruins (verdict
+  [`poc/verdict.md`](poc/verdict.md)), is the only one since #5206. The
+  legacy renderer is gone; its shots below are kept as history.
 
 The legacy shots of Jungle Ruins are in [`baseline/jungle-ruins/`](baseline/jungle-ruins/):
 each zoom with the fight, `jungle-ruins-combat-<zoom>.png`, and without it,
