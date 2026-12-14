@@ -102,7 +102,7 @@ const label = (id) => {
   const name = id
     .slice(dot + 1)
     .split("-")
-    .map((w) => w[0]?.toUpperCase() + w.slice(1))
+    .map((w) => (w[0] ?? "").toUpperCase() + w.slice(1))
     .join(" ");
   return `${name} (${INITIAL[id.slice(0, dot)] ?? "?"})`;
 };
@@ -146,9 +146,10 @@ const inner = (file) =>
 
 /** @param {string} id */
 const owner = (id) => id.slice(0, id.indexOf("."));
+/** The palette as an open map, so an unknown owner falls back. */
+const HUES = /** @type {Record<string, string | undefined>} */ (C);
 /** @param {string} id */
-const hueOf = (id) =>
-  owner(id) === "common" ? C.inkDim : (C[/** @type {keyof typeof C} */ (owner(id))] ?? C.inkDim);
+const hueOf = (id) => (owner(id) === "common" ? C.inkDim : (HUES[owner(id)] ?? C.inkDim));
 /** The profession silhouette, from its committed icon. @param {string} id */
 const watermark = (id) =>
   owner(id) === "common" ? "" : inner(join(iconsDir, "profession", `${owner(id)}.svg`));
@@ -198,13 +199,13 @@ const variantA = (id) => inner(join(iconsDir, "skill", `${id}.svg`));
 const litPlate = (u, hue) => {
   const tint = plateTint(hue);
   return (
-    `<defs>${sunGrad(`pb${u}`, shade(tint, 1.22), shade(tint, 0.8))}` +
-    sunGrad(`ib${u}`, "#f4f7fb", "#aab5c3", 3, 3, 21, 21) +
+    `<defs>${sunGrad(`pb${u}`, shade(tint, 1.4), shade(tint, 0.66))}` +
+    sunGrad(`ib${u}`, "#ffffff", "#8e9bab", 4, 4, 20, 20) +
     `<clipPath id="cb${u}"><rect ${PLATE}/></clipPath></defs>` +
-    `<rect ${PLATE} fill="${shade(tint, 0.55)}"/>` +
+    `<rect ${PLATE} fill="${shade(tint, 0.42)}"/>` +
     `<g clip-path="url(#cb${u})">` +
-    `<rect ${PLATE} transform="translate(-0.8,-0.8)" fill="${shade(tint, 1.55)}"/>` +
-    `<rect ${PLATE} transform="translate(0.8,0.8)" fill="url(#pb${u})"/></g>` +
+    `<rect ${PLATE} transform="translate(-1,-1)" fill="${shade(tint, 1.8)}"/>` +
+    `<rect ${PLATE} transform="translate(1,1)" fill="url(#pb${u})"/></g>` +
     `<rect ${PLATE} fill="none" stroke="${hue}" stroke-width="1"/>`
   );
 };
@@ -220,6 +221,7 @@ const variantB = (id, u) => {
       : `<g opacity="0.35" transform="translate(3.5,3.5) scale(0.75)">${mark.replaceAll(hue, SHADOW)}</g>` +
         `<g opacity="0.2" transform="translate(3,3) scale(0.75)">${mark}</g>`;
   const glyphShadow = `<g opacity="${String(SHADOW_A)}" transform="translate(2.2,2.2) scale(0.88)">${recolour(glyph, SHADOW, SHADOW)}</g>`;
+  const glyphRim = `<g opacity="0.9" transform="translate(0.7,0.7) scale(0.88)">${recolour(glyph, "#ffffff", shade(C.bg, 1.6))}</g>`;
   const glyphLit = `<g transform="translate(1.2,1.2) scale(0.88)">${glyph.replaceAll(C.ink, `url(#ib${u})`)}</g>`;
   const mod =
     modifier === undefined
@@ -233,6 +235,7 @@ const variantB = (id, u) => {
     `<defs><radialGradient id="db${u}" gradientUnits="userSpaceOnUse" cx="17.5" cy="16.5" r="6"><stop offset="0" stop-color="#2a313c"/><stop offset="1" stop-color="${C.bg}"/></radialGradient></defs>` +
     stamped +
     glyphShadow +
+    glyphRim +
     glyphLit +
     mod
   );
@@ -247,9 +250,9 @@ const variantB = (id, u) => {
 // shadow starts past the front face). The modifier disc is a raised button.
 // ---------------------------------------------------------------------------
 
-const H = 1.6;
+const H = 2.4;
 const STEP = 0.4;
-const FACE_T = 0.6;
+const FACE_T = 0.42;
 
 /** @param {string} m markup in ink @param {string} face colour of the sides @param {string} casing */
 const extrude = (m, face, casing) => {
@@ -264,8 +267,8 @@ const extrude = (m, face, casing) => {
 const variantC = (id, u) => {
   const hue = hueOf(id);
   const tint = plateTint(hue);
-  const top = shade(tint, 1.12);
-  const face = shade(tint, 0.55);
+  const top = shade(tint, 1.18);
+  const face = shade(tint, 0.45);
   const { glyph, modifier } = rowOf(id);
   const mark = watermark(id);
   const carved =
@@ -274,7 +277,7 @@ const variantC = (id, u) => {
       : `<g opacity="0.3" transform="translate(2.6,2.6) scale(0.75)">${mark.replaceAll(hue, SHADOW)}</g>` +
         `<g opacity="0.14" transform="translate(3.4,3.4) scale(0.75)">${mark.replaceAll(hue, "#ffffff")}</g>` +
         `<g opacity="0.18" transform="translate(3,3) scale(0.75)">${mark}</g>`;
-  const inkFace = shade(C.ink, FACE_T);
+  const inkFace = mix(shade(C.ink, FACE_T), hue, 0.35);
   const g = (/** @type {string} */ body, dx = 0, dy = 0) =>
     `<g transform="translate(${(1.2 + dx).toFixed(2)},${(1.2 + dy).toFixed(2)}) scale(0.88)">${body}</g>`;
   const shadowOff = 0.84 * H;
@@ -293,13 +296,13 @@ const variantC = (id, u) => {
         modifier.replaceAll(C.ink, `url(#ic${u})`);
   return (
     `<defs>${sunGrad(`pc${u}`, shade(top, 1.12), shade(top, 0.88))}` +
-    sunGrad(`ic${u}`, "#f7f9fc", "#b4bfcc", 3, 3, 21, 21) +
+    sunGrad(`ic${u}`, "#ffffff", "#aab6c4", 4, 4, 20, 20) +
     `<radialGradient id="dc${u}" gradientUnits="userSpaceOnUse" cx="17.5" cy="16.5" r="6"><stop offset="0" stop-color="#2a313c"/><stop offset="1" stop-color="${C.bg}"/></radialGradient>` +
     `<clipPath id="cc${u}"><rect ${PLATE}/></clipPath></defs>` +
     // The slab: front face, then the top two units shorter, then the lip.
     `<rect ${PLATE} fill="${face}"/>` +
-    `<g clip-path="url(#cc${u})"><rect x="1" y="1" width="22" height="20" rx="3.5" fill="url(#pc${u})"/>` +
-    `<path d="M4.5 1.5H19.5" stroke="#fff" stroke-opacity="0.28" stroke-width="1" stroke-linecap="round"/>` +
+    `<g clip-path="url(#cc${u})"><rect x="1" y="1" width="22" height="19" rx="3.5" fill="url(#pc${u})"/>` +
+    `<path d="M4.5 1.5H19.5" stroke="#fff" stroke-opacity="0.4" stroke-width="1" stroke-linecap="round"/>` +
     `<path d="M1.5 4.5V18" stroke="#fff" stroke-opacity="0.12" stroke-width="1" stroke-linecap="round"/></g>` +
     `<rect ${PLATE} fill="none" stroke="${hue}" stroke-width="1"/>` +
     carved +
@@ -374,9 +377,12 @@ const ILLUSTRATED = {
     const blades = [-52, -26, 0, 26, 52]
       .map((deg) => {
         const a = ((deg - 90) * Math.PI) / 180;
+        /** @type {[number, number]} */
         const tip = [12 + 9.5 * Math.cos(a), 17.5 + 9.5 * Math.sin(a)];
         const w = 1.5;
+        /** @type {[number, number]} */
         const n = [Math.cos(a + Math.PI / 2) * w, Math.sin(a + Math.PI / 2) * w];
+        /** @type {[number, number]} */
         const base = [12 + 2 * Math.cos(a), 17.5 + 2 * Math.sin(a)];
         return `M${(base[0] - n[0]).toFixed(2)} ${(base[1] - n[1]).toFixed(2)}L${tip[0].toFixed(2)} ${tip[1].toFixed(2)}L${(base[0] + n[0]).toFixed(2)} ${(base[1] + n[1]).toFixed(2)}Z`;
       })
@@ -480,7 +486,7 @@ const publish = (png, name) => {
 
 // sizes.png: every variant at 24 px and 16 px, real size, in one row each.
 {
-  const labelW = 150;
+  const labelW = 116; // 116 + 26 · 26 + 8 = 800, the sheet cap
   const pitch24 = 24 + 2;
   const pitch16 = 16 + 2;
   let y = 6;
@@ -552,7 +558,7 @@ const STATES = [
   "no energy",
   "casting",
   "hover",
-  "elite · recharge",
+  "elite · 3 s",
   "adrenaline",
 ];
 
@@ -612,7 +618,7 @@ const slot = (i, u, body) => {
 
 /** @param {string} title @param {(id: string, u: string) => string | undefined} draw @param {string} name */
 const barPng = (title, draw, name) => {
-  const w = 8 + 8 * 54 + 2 + 150;
+  const w = 8 + 8 * 54 + 2 + 200;
   const h = 6 + 48 + 18;
   let body = `<text x="${String(8 + 8 * 54 + 6)}" y="${String(6 + 28)}" font-size="11" ${FONT}>${title}</text>`;
   BAR.forEach((id, i) => {
@@ -639,10 +645,10 @@ const barPng = (title, draw, name) => {
   /** @type {string[]} */
   const cb = [];
   VARIANTS.filter(([k]) => k !== "d").forEach(([k, title, draw]) => {
-    for (const [sim, m] of [
+    for (const [sim, m] of /** @type {const} */ ([
       ["deuteranopia", DEUT],
       ["protanopia", PROT],
-    ]) {
+    ])) {
       const src = barPng(`${title} · ${sim}`, draw, `cb-${k}-${sim}`);
       const dst = join(tmp, `cb-${k}-${sim}-m.png`);
       magick([src, "-color-matrix", m, dst]);
