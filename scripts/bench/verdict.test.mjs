@@ -14,6 +14,7 @@ import {
   settled,
   shardOf,
   verdict,
+  withP95Ratio,
 } from "./verdict.mjs";
 
 /**
@@ -542,13 +543,14 @@ describe("medianOnP95Breach (#5205)", () => {
   };
 
   it("measures a map under the limit once", async () => {
-    expect(await run(5.9, [9, 9])).toEqual({ row: 5.9, ratios: [5.9], measured: 0 });
+    expect(await run(5.9, [9, 9])).toEqual({ row: 5.9, ratios: [5.9], median: 5.9, measured: 0 });
   });
 
   it("measures twice more on a breach and judges the median, logging all three", async () => {
     expect(await run(6.05, [4.1, 4.4])).toEqual({
       row: 4.4,
       ratios: [6.05, 4.1, 4.4],
+      median: 4.4,
       measured: 2,
     });
   });
@@ -571,5 +573,16 @@ describe("medianOnP95Breach (#5205)", () => {
         })
       ).ratios,
     ).toEqual([9]);
+  });
+
+  it("returns the median ratio", async () => {
+    expect((await run(6.05, [4.1, 4.4])).median).toBe(4.4);
+  });
+});
+
+describe("withP95Ratio (#5205)", () => {
+  it("swaps only the p95: the first row's p50 stays, so a re-measure cannot clear a p50 failure", () => {
+    const row = { p50: 900, p95: 1000, before: 100, after: 140 };
+    expect(withP95Ratio(row, 4)).toEqual({ p50: 900, p95: 480, before: 100, after: 140 });
   });
 });

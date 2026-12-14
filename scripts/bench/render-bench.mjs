@@ -105,6 +105,7 @@ import {
   settled,
   shardOf,
   verdict,
+  withP95Ratio,
 } from "./verdict.mjs";
 
 /* global document, requestAnimationFrame, window -- in page.evaluate, which runs in the page */
@@ -1245,7 +1246,7 @@ try {
             const stillAt = rows.findIndex((row) => row.map === mapId);
             const firstRow = rows[stillAt];
             if (firstRow !== undefined) {
-              const { row, ratios } = await medianOnP95Breach({
+              const { median, ratios } = await medianOnP95Breach({
                 first: firstRow,
                 ratioOf: (r) => r.p95 / ((r.before + r.after) / 2),
                 remeasure: () => stillRow(mapId),
@@ -1256,7 +1257,7 @@ try {
                 console.log(
                   `p95 re-measured ${mapId}: ${ratios.map((r) => r.toFixed(2)).join(", ")}× the calibration; judged the median`,
                 );
-                rows[stillAt] = row;
+                rows[stillAt] = withP95Ratio(firstRow, median);
               }
             }
             const judged = costReport(

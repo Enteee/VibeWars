@@ -206,7 +206,7 @@ export async function judgeWithRemeasures(judge, remeasures, mayRetry = () => tr
  * @param {() => Promise<T>} input.remeasure one more row of the same map
  * @param {number | undefined} input.maxP95Ratio
  * @param {() => boolean} [input.mayRetry] false stops the re-measures, as when the job's time budget is spent
- * @returns {Promise<{ row: T, ratios: number[] }>} the row the verdict judges: the median one
+ * @returns {Promise<{ row: T, ratios: number[], median: number }>} the median row and its ratio; judge the first row's p50 with the median's p95 (`withP95Ratio`)
  */
 export async function medianOnP95Breach({
   first,
@@ -217,14 +217,27 @@ export async function medianOnP95Breach({
 }) {
   const ratio = ratioOf(first);
   if (maxP95Ratio === undefined || ratio <= maxP95Ratio || !mayRetry()) {
-    return { row: first, ratios: [ratio] };
+    return { row: first, ratios: [ratio], median: ratio };
   }
   const second = await remeasure();
   const third = await remeasure();
   const rows = [first, second, third];
   const ratios = rows.map(ratioOf);
   const order = [0, 1, 2].sort((a, b) => (ratios[a] ?? NaN) - (ratios[b] ?? NaN));
-  return { row: rows[order[1] ?? 0] ?? first, ratios };
+  const mid = order[1] ?? 0;
+  return { row: rows[mid] ?? first, ratios, median: ratios[mid] ?? ratio };
+}
+
+/**
+ * The first still row with its p95 the re-measures' median: the p50, the
+ * frame count and the bracket stay the first measurement's, so a re-measure
+ * never clears a p50 failure (#5205).
+ *
+ * @param {{ p95: number, before: number, after: number }} row
+ * @param {number} ratio the median still p95 over the base
+ */
+export function withP95Ratio(row, ratio) {
+  return { ...row, p95: ratio * ((row.before + row.after) / 2) };
 }
 
 /**
