@@ -50,7 +50,7 @@ vi.mock("./texture-pack/ground-bake.js", async (original) => ({
     zones: () => groundBakes.zones(),
   }),
 }));
-vi.mock("./texture-pack/ground-quad.js", async (original) => ({
+vi.mock("./texture-pack/ground-textures.js", async (original) => ({
   ...(await original<object>()),
   groundTextures: (_textures: unknown, bake: { mapId: string }) => {
     groundBakes.textured.push(bake.mapId);
@@ -58,14 +58,11 @@ vi.mock("./texture-pack/ground-quad.js", async (original) => ({
   },
 }));
 
-const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing, texturedWall } =
+const { ArenaScene, DIAGRAM_RING_SCALE, drawDiagramRing, drawRing } =
   await import("./arena-scene.js");
-const { forceRenderer, rendererOf } = await import("./environment/env2-maps.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
-const { ARENA_MAPS, mapStructure } = await import("../net/maps.js");
-const { TRAINING_MAPS } = await import("../training/maps.js");
-const { TUTORIAL_CANYON } = await import("../tutorial/canyon-map.js");
+const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
 const { splitZones } = await import("./cover-pieces.js");
@@ -183,43 +180,6 @@ describe("ArenaScene shutdown (#3087)", () => {
 });
 
 describe("ArenaScene tunnel cutaway (#3272)", () => {
-  it("fades the paving over the viewer's tunnel with its cover, and back once they leave", () => {
-    const { structure } = mapStructure("arena-long-hall");
-    const fading = (): { alpha: number; setAlpha(alpha: number): unknown } => ({
-      alpha: 1,
-      setAlpha(alpha: number) {
-        this.alpha = alpha;
-        return this;
-      },
-    });
-    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
-    const over = fading();
-    const elsewhere = fading();
-    const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map([[0, cover]]),
-      pavingDrawn: {
-        overTunnels: new Map([
-          [0, [over]],
-          [1, [elsewhere]],
-        ]),
-      },
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
-
-    scene.cutAwayTunnels(0.016);
-    expect(over.alpha).toBe(cover.ground.alpha);
-    expect(over.alpha).toBeLessThan(1);
-    expect(elsewhere.alpha).toBe(1);
-    // Its grain goes with it (#3484).
-    expect(cover.grain[0]?.alpha).toBe(cover.ground.alpha);
-
-    self.layer = structure.ground;
-    scene.cutAwayTunnels(0.016);
-    expect(over.alpha).toBe(1);
-  });
-
   it("shows no tunnel's outline without Alt or the below hold, even to a body inside (#4402)", () => {
     const { structure } = mapStructure("arena-long-hall");
     const fading = (alpha: number): { alpha: number; setAlpha(alpha: number): unknown } => ({
@@ -232,7 +192,6 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const covers = structure.tunnels.map(() => ({
       ground: fading(1),
       seam: { ...fading(1), visible: true },
-      grain: [],
     }));
     const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
     let altHeld = false;
@@ -269,10 +228,10 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
-    const otherCover = { ground: fading(), seam: fading(), grain: [fading()] };
-    const over = { surface: fading(), ripples: fading() };
-    const overOther = { surface: fading(), ripples: fading() };
+    const cover = { ground: fading(), seam: fading() };
+    const otherCover = { ground: fading(), seam: fading() };
+    const over = { ripples: fading() };
+    const overOther = { ripples: fading() };
     const outside = fading();
     const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
     const scene = Object.assign(new ArenaScene(), {
@@ -291,15 +250,13 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
 
     scene.cutAwayTunnels(0.016);
     expect(cover.ground.alpha).toBeLessThan(1);
-    expect(over.surface.alpha).toBe(cover.ground.alpha);
     expect(over.ripples.alpha).toBe(cover.ground.alpha);
-    expect(overOther.surface.alpha).toBe(1);
     expect(overOther.ripples.alpha).toBe(1);
     expect(outside.alpha).toBe(1);
 
     self.layer = structure.ground;
     scene.cutAwayTunnels(0.016);
-    expect(over.surface.alpha).toBe(1);
+    expect(over.ripples.alpha).toBe(1);
   });
 
   it("fades the zone marks over the viewer's tunnel with its cover, and no others (#5068)", () => {
@@ -311,7 +268,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading() };
     const over = fading();
     const outside = fading();
     const self = { team: "self", position: { x: 2250, y: 1460 }, layer: structure.ground - 1 };
@@ -397,8 +354,8 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
-    const otherCover = { ground: fading(), seam: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading() };
+    const otherCover = { ground: fading(), seam: fading() };
     const [top, side] = [fading(), fading()];
     const overOther = fading();
     const solid = fading();
@@ -439,7 +396,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading() };
     const [wallOver, tunnelWall] = [fading(), fading()];
     const [iceOver, iceElsewhere] = [fading(), fading()];
     const style = (tunnels: readonly number[]) => ({ tunnels });
@@ -485,8 +442,8 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: { ...fading(), visible: false }, grain: [fading()] };
-    const [box, stone, deck, paving] = [fading(), fading(), fading(), fading()];
+    const cover = { ground: fading(), seam: { ...fading(), visible: false } };
+    const [box, stone, deck] = [fading(), fading(), fading()];
     const self = { team: "self", position: { x: 2400, y: 600 }, layer: structure.ground };
     let altHeld = false;
     const scene = Object.assign(new ArenaScene(), {
@@ -495,7 +452,6 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
       wallsOverTunnels: new Map([[0, [box]]]),
       wallTexturesOverTunnels: new Map([[0, [stone]]]),
       decksOverTunnels: new Map([[0, [deck]]]),
-      pavingDrawn: { overTunnels: new Map([[0, [paving]]]) },
       alt: { held: () => altHeld, dispose: () => undefined },
       heldBelow: () => false,
       reducedMotion: true,
@@ -510,9 +466,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     expect(box.alpha).toBeLessThan(1);
     expect(stone.alpha).toBe(box.alpha);
     // Alt shows the tunnel's shape, never what is in it.
-    expect([cover.ground.alpha, cover.grain[0]?.alpha, deck.alpha, paving.alpha]).toEqual([
-      1, 1, 1, 1,
-    ]);
+    expect([cover.ground.alpha, deck.alpha]).toEqual([1, 1]);
 
     altHeld = false;
     scene.cutAwayTunnels(0.016);
@@ -531,7 +485,6 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const covers = structure.tunnels.map(() => ({
       ground: fading(),
       seam: { ...fading(), visible: false },
-      grain: [fading()],
     }));
     const decks = structure.tunnels.map(() => fading());
     const self = { team: "self", position: { x: 2400, y: 600 }, layer: structure.ground };
@@ -546,11 +499,10 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
 
     scene.cutAwayTunnels(0.016);
     expect(covers.every(({ seam }) => seam.alpha === 1)).toBe(true);
-    expect(
-      [...covers.flatMap(({ ground, grain }) => [ground, ...grain]), ...decks].map(
-        ({ alpha }) => alpha,
-      ),
-    ).toEqual([...covers.flatMap(() => [1, 1]), ...decks.map(() => 1)]);
+    expect([...covers.map(({ ground }) => ground), ...decks].map(({ alpha }) => alpha)).toEqual([
+      ...covers.map(() => 1),
+      ...decks.map(() => 1),
+    ]);
   });
 
   it("gives a walked-under top over the viewer's tunnel the lower of its two fades (#3352)", async () => {
@@ -563,7 +515,7 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
         return this;
       },
     });
-    const cover = { ground: fading(), seam: fading(), grain: [fading()] };
+    const cover = { ground: fading(), seam: fading() };
     const arch = fading();
     const self = {
       id: "me",
@@ -700,17 +652,6 @@ describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
     // Only the stencils stay with the map's own textures.
     expect(log.wallTextures).toHaveLength(log.stencils.length);
   });
-
-  it("leaves a rock wall out of the stone's stencil: it is one rock in its own art (#4379)", async () => {
-    const { stencilSteps } = await import("./wall-tops.js");
-    const built = { kind: "rect" as const, layer: 0, x: 0, y: 0, width: 100, height: 40 };
-    const lit = { wallStroke: 0, wallLit: 0 } as unknown as Parameters<typeof texturedWall>[3];
-    const rock = texturedWall({ ...built, rock: true }, 0, 56, lit, undefined);
-    expect(rock.drawn.textured).toBe(false);
-    expect(texturedWall(built, 0, 56, lit, undefined).drawn.textured).toBe(true);
-    // It opens no stone; it only shuts what of a wall before it it covers.
-    expect(stencilSteps([rock.drawn], undefined, "top").filter(({ open }) => open)).toEqual([]);
-  });
 });
 
 describe("ArenaScene figures over the map (#4323)", () => {
@@ -802,9 +743,6 @@ describe("ArenaScene warmup in steps (#4318)", () => {
       schedule: (task: () => void) => tasks.push(task),
       activeLighting: () => undefined,
       drawOutside: record("outside"),
-      drawPaving: record("paving"),
-      splitWater: record("split water"),
-      buildWaterCells: record("water cells"),
       zoneGroundsOf: record("zone grounds"),
       drawMap: record("map"),
       lightingPass: {
@@ -852,18 +790,10 @@ describe("ArenaScene warmup in steps (#4318)", () => {
     tasks.shift()?.();
     expect(ran).toEqual(["outside"]);
     tasks.shift()?.();
-    expect(ran).toEqual(["outside", "paving"]);
+    expect(ran).toEqual(["outside", "zone grounds"]);
     expect(scene.warm).toBe(false);
     await drain();
-    expect(ran).toEqual([
-      "outside",
-      "paving",
-      "split water",
-      "water cells",
-      "zone grounds",
-      "lighting",
-      "map",
-    ]);
+    expect(ran).toEqual(["outside", "zone grounds", "lighting", "map"]);
     // The fight draws, its bodies discs, while the roster still bakes.
     expect(scene.warm).toBe(true);
     expect(warm()).toBe(false);
@@ -1100,18 +1030,9 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     await scene.loadGround({ mapId, zones: [] }).catch(() => undefined);
   };
 
-  it("draws a map in ENV2_MAPS with env2, and builds env2 for no other", async () => {
+  it("draws a map with env2, the previous map's never", async () => {
     const scene = loading();
     env2Chunk.maps.length = 0;
-    // Every map is in ENV2_MAPS since #5202: only a forced one is legacy.
-    try {
-      forceRenderer("legacy");
-      await load(scene, "hall-of-heroes-king");
-    } finally {
-      forceRenderer(undefined);
-    }
-    expect(scene.env2).toBeUndefined();
-    expect(env2Chunk.maps).toEqual([]);
     await load(scene, "jungle-ruins");
     // Its env2 builds while the floor bakes, which here fails at once.
     await vi.waitFor(() => {
@@ -1125,76 +1046,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     expect(scene.env2).toBeUndefined();
   });
 
-  it("draws Jungle Ruins, Frozen Crossing, Arena Long Hall, Ember Pits, Moss Vale, Canthan Terraces, Elonian Plateau, Sunken Bastion, Barrow Field, Shiverpeak Pass, Blackwater Ford, Scarred Earth, Mosslit Cairns, The Hollow Deep, Crossroads, Sandstone Steps, Cinder Sanctum, Canyon, Broken Tower, the Elite Zaishen Battle, Guild Hall Isle, The Warden's Gallery, Threefold Keep, Ashen Courtyard, Brazen Causeway and the Hall of Heroes in all three modes with env2: every map (#5153, #5144, #5158, #5164, #5165, #5174, #5175, #5152, #5200, #5202)", () => {
-    const env2 = ARENA_MAPS.filter((map) => rendererOf(map.id) === "env2").map((map) => map.id);
-    expect(env2).toHaveLength(ARENA_MAPS.length);
-    expect(env2.sort()).toEqual([
-      "arena-canyon",
-      "arena-crossroads",
-      "arena-long-hall",
-      "ashen-courtyard",
-      "barrow-field",
-      "blackwater-ford",
-      "brazen-causeway",
-      "broken-tower",
-      "canthan-terraces",
-      "cinder-sanctum",
-      "elite-zaishen-battle",
-      "elonian-plateau",
-      "ember-pits",
-      "frozen-crossing",
-      "guild-hall-isle",
-      "hall-of-heroes-capture",
-      "hall-of-heroes-king",
-      "hall-of-heroes-relic",
-      "hollow-deep",
-      "jungle-ruins",
-      "moss-vale",
-      "mosslit-cairns",
-      "sandstone-steps",
-      "scarred-earth",
-      "shiverpeak-pass",
-      "sunken-bastion",
-      "threefold-keep",
-      "wardens-gallery",
-    ]);
-  });
-
-  it("draws the five training maps and the tutorial's canyon with env2 (#5204)", () => {
-    const env2 = [...TRAINING_MAPS.keys(), TUTORIAL_CANYON.id].filter(
-      (mapId) => rendererOf(mapId) === "env2",
-    );
-    expect(env2.sort()).toEqual([
-      "training-field",
-      "training-hall",
-      "training-heights",
-      "training-pillars",
-      "training-wilds",
-      "tutorial-canyon",
-    ]);
-  });
-
-  it("draws any map with the renderer ?renderer= forces", async () => {
-    try {
-      forceRenderer("legacy");
-      expect(rendererOf("jungle-ruins")).toBe("legacy");
-      const scene = loading();
-      await load(scene, "jungle-ruins");
-      expect(scene.env2).toBeUndefined();
-      forceRenderer("env2");
-      expect(rendererOf("hall-of-heroes-king")).toBe("env2");
-      env2Chunk.maps.length = 0;
-      await load(scene, "hall-of-heroes-king");
-      await vi.waitFor(() => {
-        expect(scene.env2?.mapId).toBe("hall-of-heroes-king");
-      });
-      expect(env2Chunk.maps).toEqual(["hall-of-heroes-king"]);
-    } finally {
-      forceRenderer(undefined);
-    }
-  });
-
-  it("has a map in view at once on legacy, on env2 once its first view is baked", () => {
+  it("has a map with no env2 in view at once, one with env2 once its first view is baked", () => {
     const scene = loading();
     expect(scene.mapInView()).toBe(true);
     let baked = false;

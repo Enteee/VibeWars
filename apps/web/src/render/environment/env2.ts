@@ -1,8 +1,8 @@
 /**
  * Map Rendering 2.0 as the arena scene asks for it (#4925): its layer and
- * which legacy art it replaces. The arena scene names env2 by type alone
- * and imports this module on demand, for a map in ENV2_MAPS (#4933), so
- * env2's code is a chunk of its own that a legacy map never loads.
+ * which of the scene's own art it replaces. The arena scene names env2 by
+ * type alone and imports this module on demand, on its first map (#4933),
+ * so env2's code is a chunk of its own.
  */
 import type Phaser from "phaser";
 
@@ -44,9 +44,8 @@ export function environment2(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): 
 }
 
 /**
- * Map `mapId`'s env2, for a page that draws every map with it (#4932);
- * none for an unknown map, or one env2 has no material for yet, which the
- * legacy renderer draws.
+ * Map `mapId`'s env2 (#4932, #5206); none for an unknown map, or one
+ * env2 has no material for yet, which then draws no map.
  */
 export function mapEnvironment2(mapId: string): Environment2 | undefined {
   const file = fileMap(mapId);

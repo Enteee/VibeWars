@@ -3,7 +3,6 @@ import type {
   Biome,
   DeckLook,
   OverhangLook,
-  PavingLook,
   TransitionLook,
 } from "@vibewars/game-maps/schema";
 
@@ -239,13 +238,12 @@ export interface WaterLook {
   readonly fillAlpha: number;
   readonly rings: number;
   readonly ring: number;
-  readonly ringAlpha: number;
   /** Deep water's lip and sunk wall; shallow water has none, its bank is foam (#4311). */
   readonly lip: boolean;
   readonly ripple: number;
   readonly rippleAlpha: number;
+  /** The colour a spring's caustics take (#4062). */
   readonly cell: number;
-  readonly cellAlpha: number;
 }
 
 /**
@@ -260,24 +258,20 @@ export const WATER_LOOK: Record<"deep" | "shallow", WaterLook> = {
     fillAlpha: 1,
     rings: 4,
     ring: 0x040c10,
-    ringAlpha: 0.3,
     lip: true,
     ripple: 0xb4d2dc,
     rippleAlpha: 0.35,
     cell: 0x3c6a78,
-    cellAlpha: 0.2,
   },
   shallow: {
     fill: 0x5ea8b8,
     fillAlpha: 0.5,
     rings: 0,
     ring: 0x040c10,
-    ringAlpha: 0,
     lip: false,
     ripple: 0xd2ecf2,
     rippleAlpha: 0.4,
     cell: 0x8cc0cc,
-    cellAlpha: 0.14,
   },
 };
 
@@ -898,19 +892,6 @@ function tintAll<Colours extends { readonly [Slot in keyof Colours]: number | un
   ) as Colours;
 }
 
-/** A paving look laid in stones, slabs or pebbles (#3210); lava is a molten zone's ground (#3245). */
-export type StonePavingLook = Exclude<PavingLook, "lava">;
-
-/** What a paved surface of one look is made of (#3210): its bed, its stones, their lit edge, its rim. */
-export interface PavingLookColours {
-  /** Under and between the stones: mortar, packed sand, the dirt itself. */
-  readonly bed: number;
-  readonly stone: number;
-  readonly light: number;
-  /** The darker line round its edge and under each stone. */
-  readonly rim: number;
-}
-
 /** `from` moved `share` of the way to `to`, channel by channel. */
 export function mix(from: number, to: number, share: number): number {
   const channel = (at: number): number =>
@@ -918,38 +899,6 @@ export function mix(from: number, to: number, share: number): number {
   return channel(16) | channel(8) | channel(0);
 }
 
-/**
- * Each paving look in `tones` laid on `base` (#3210): a floor material,
- * so each colour is what it lies on, the ground or a deck's top (#4827),
- * moved part of the way to what it is laid in, never brighter than the
- * stone of a deck.
- */
-function pavingColours(
-  base: number,
-  tones: BiomeTones,
-): Record<StonePavingLook, PavingLookColours> {
-  const rim = shade(base, 0.45);
-  return {
-    cobbles: {
-      bed: shade(base, 0.25),
-      stone: mix(base, tones.stone, 0.32),
-      light: mix(base, tones.stone, 0.5),
-      rim,
-    },
-    flagstones: {
-      bed: shade(base, 0.3),
-      stone: mix(base, tones.rock, 0.6),
-      light: mix(base, tones.stone, 0.4),
-      rim,
-    },
-    dirt: {
-      bed: mix(base, tones.earth, 0.55),
-      stone: mix(base, tones.rock, 0.6),
-      light: mix(base, tones.earth, 0.75),
-      rim,
-    },
-  };
-}
 /** An overhang look's colours (#3293): its roof, the stripes or slats or leaves on it (a stone's lit rim), and its eave. */
 export interface OverhangLookColours {
   readonly roof: number;
@@ -1072,14 +1021,12 @@ function gradeDecor(decor: DecorColours): DecorColours {
   return { ...gradeAll(decor), ember: decor.ember, spark: decor.spark, flame: decor.flame };
 }
 
-/** A map's materials (#3172): its arena's colours, and each deck, transition and paving look's. */
+/** A map's materials (#3172): its arena's colours, and each deck, transition and overhang look's. */
 export interface BiomeMaterials {
   readonly palette: ArenaPalette;
   readonly deck: Record<DeckLook, DeckLookColours>;
   readonly transition: Record<TransitionLook, TransitionLookColours>;
-  readonly paving: Record<StonePavingLook, PavingLookColours>;
   readonly overhang: Record<OverhangLook, OverhangLookColours>;
-  readonly dressing: GroundDressingTones;
   readonly breakable: BreakableLook;
   readonly decor: DecorColours;
 }
@@ -1100,61 +1047,13 @@ function lookColours<
   ) as Record<Look, Colours>;
 }
 
-/** The marks scattered on a biome's ground (#3484), from its own tones. */
-export interface GroundDressingTones {
-  /** The biome's first mark: a crack, a pebble, a tuft, a cinder or a drift. */
-  readonly mark: number;
-  /** Its second: grit, stones, ripples or cracks. */
-  readonly accent: number;
-  /** Every mark's outline: the ground, much darker. */
-  readonly outline: number;
-}
-
-function dressingTones(tones: BiomeTones, mark: number, accent: number): GroundDressingTones {
-  return {
-    mark,
-    accent,
-    outline: shade(tones.ground, 0.55),
-  };
-}
-
-/**
- * Each biome's two marks (#3484, visual-style §4), from its tones: both
- * near its ground, so none reads as a signal, a pickup or a zone.
- */
-const GROUND_MARKS: Record<Biome, (tones: BiomeTones) => readonly [mark: number, accent: number]> =
-  {
-    // Cracked flags and grit.
-    hall: (tones) => [shade(tones.ground, 0.4), mix(tones.ground, tones.rock, 0.5)],
-    // Pebbles of the rock, and its chips.
-    heights: (tones) => [mix(tones.ground, tones.rock, 0.55), shade(tones.rock, 0.25)],
-    // Grass tufts and field stones.
-    wilds: (tones) => [mix(tones.plant, tones.ground, 0.25), mix(tones.ground, tones.rock, 0.55)],
-    // Pebbles, and ripple lines the wind leaves.
-    desert: (tones) => [mix(tones.ground, tones.rock, 0.55), mix(tones.ground, tones.stone, 0.22)],
-    // Cinders and cracks in the crust: cold, never an ember.
-    volcanic: (tones) => [mix(tones.ground, tones.stone, 0.3), shade(tones.ground, 0.5)],
-    // Drift ridges on the ice, and its frost.
-    snow: (tones) => [mix(tones.ground, tones.stone, 0.6), shade(tones.ground, 0.12)],
-    // Dry reed tufts and silt patches.
-    marsh: (tones) => [mix(tones.plant, tones.ground, 0.3), mix(tones.ground, tones.earth, 0.6)],
-    // Vine leaves and clay crumbs.
-    jungle: (tones) => [mix(tones.plant, tones.ground, 0.3), mix(tones.ground, tones.earth, 0.6)],
-    // Shells and pebbles of the sea rock, and tide ripples.
-    coast: (tones) => [mix(tones.ground, tones.rock, 0.55), mix(tones.ground, tones.earth, 0.6)],
-    // Fallen stone chips and silt grit.
-    cavern: (tones) => [mix(tones.ground, tones.rock, 0.55), mix(tones.ground, tones.earth, 0.6)],
-  };
-
 /** A biome's materials tinted from the hall's by `tones`, before the gothic grade. */
 function tintedMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
   return {
     palette: tintAll(GRAPHIC_LAYERS, (slot) => PALETTE_MATERIAL[slot], tones),
     deck: lookColours(DECK_LOOK, DECK_MATERIAL, tones),
     transition: lookColours(TRANSITION_LOOK, TRANSITION_MATERIAL, tones),
-    paving: pavingColours(tones.ground, tones),
     overhang: overhangColours(tones),
-    dressing: dressingTones(tones, ...GROUND_MARKS[biome](tones)),
     breakable: breakableLookOf(biome, tones),
     decor: decorColours(tones),
   };
@@ -1167,15 +1066,12 @@ export function ungradedMaterials(biome: Biome): BiomeMaterials {
 
 /** Every material in the gothic grade (#4056), decor too (#4059), here and only here. */
 function biomeMaterials(biome: Biome, tones: BiomeTones): BiomeMaterials {
-  const { palette, deck, transition, paving, overhang, dressing, breakable, decor } =
-    tintedMaterials(biome, tones);
+  const { palette, deck, transition, overhang, breakable, decor } = tintedMaterials(biome, tones);
   return {
     palette: gradePalette(palette),
     deck: gradeEach(deck),
     transition: gradeEach(transition),
-    paving: gradeEach(paving),
     overhang: gradeEach(overhang),
-    dressing: gradeAll(dressing),
     breakable: gradeBreakable(breakable),
     decor: gradeDecor(decor),
   };
@@ -1340,36 +1236,6 @@ function gradeBreakable(look: BreakableLook): BreakableLook {
 export function breakableLook(map: MapLook): BreakableLook {
   return materialsOf(map).breakable;
 }
-
-/** The colours a map's paving is drawn in, in its biome's materials. */
-export function pavingPalette(map: MapLook): Record<StonePavingLook, PavingLookColours> {
-  return materialsOf(map).paving;
-}
-
-/**
- * The colours paving on a deck of map `map` is drawn in (#4827): mixed
- * from `top`, that deck's top tone ungraded, not from the ground, so a
- * square on a deck reads as laid on it rather than as a hole in it.
- */
-export function deckPavingColours(
-  map: MapLook,
-  top: number,
-): Record<StonePavingLook, PavingLookColours> {
-  const { cobbles, flagstones, dirt } = pavingColours(top, tonesOf(map.biome, map.ascentAct));
-  // A deck's top is lighter than the ground, so its bed and rim sit deeper
-  // under the stones, or a paved floor reads as a film on the deck.
-  const laid = { bed: shade(top, DECK_PAVING_BED), rim: shade(top, DECK_PAVING_RIM) };
-  return gradeEach({
-    cobbles: { ...cobbles, ...laid },
-    flagstones: { ...flagstones, ...laid },
-    dirt,
-  });
-}
-
-/** How much darker than a deck's top the bed between paving's stones on it is (#4827). */
-const DECK_PAVING_BED = 0.5;
-/** How much darker than a deck's top the rim round paving on it is (#4827). */
-const DECK_PAVING_RIM = 0.6;
 
 /**
  * The colours of each kind of land outside a map (#3066), from the study, in

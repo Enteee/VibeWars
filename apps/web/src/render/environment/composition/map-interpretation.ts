@@ -245,8 +245,8 @@ export const ENV2_DECOR: ReadonlySet<string> = new Set([
 const BRIDGES: ReadonlySet<string> = new Set(["bridge-log", "bridge-plank", "bridge-stone"]);
 
 /**
- * The `MapData` fields env2 does not read, left to the legacy renderer
- * (#4925): the PR lists them rather than skipping them silently.
+ * The `MapData` fields env2 does not read, left to the arena scene's own
+ * painters (#4925, #5206): the PR lists them rather than skipping them silently.
  */
 export const LEGACY_FIELDS = [
   "zones",

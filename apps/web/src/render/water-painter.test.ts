@@ -6,12 +6,9 @@ import {
   WATER_ART,
   basinCentre,
   RING_PULSE_SECONDS,
-  WATER_SUNK,
-  holdsRing,
   paintRingPulse,
   insetShore,
   waterArtKey,
-  waterSurface,
   type WaterPainter,
 } from "./water-painter.js";
 import { RIPPLE_DRIFT, RIPPLE_HALF_LENGTH, shoreDistance, waterShapeOf } from "./water-shape.js";
@@ -44,13 +41,6 @@ function recorder(): { readonly painter: WaterPainter; readonly calls: string[] 
 const area = { kind: "rect", x: 0, y: 0, width: 120, height: 80 } as const;
 const deep = waterShapeOf({ layer: 0, depth: "deep", area });
 const shallow = waterShapeOf({ layer: 0, depth: "shallow", area });
-const edge = { wall: 0x111111, lip: 0x222222, outline: 0x333333 } as const;
-
-function surface(shape: typeof deep, line = 0.5): string[] {
-  const { painter, calls } = recorder();
-  WATER_ART[waterArtKey(shape.depth)].surface(painter, shape, line, edge);
-  return calls;
-}
 
 /** CIE L* of an sRGB colour, 0 to 100. */
 function lightness(colour: number): number {
@@ -69,40 +59,6 @@ describe("water art (#2984, #4058)", () => {
   it("keys the art by depth", () => {
     expect(waterArtKey("deep")).toBe("water-deep");
     expect(waterArtKey("shallow")).toBe("water-shallow");
-  });
-
-  it("sinks deep water under the far shore's wall, the pit wall showing above it", () => {
-    const calls = surface(deep);
-    expect(calls.slice(0, 4)).toEqual([
-      `fillStyle(${String(edge.wall)}, 1)`,
-      "fillOutline(0 0, 120 0, 120 80, 0 80)",
-      `fillStyle(${String(WATER_LOOK.deep.fill)}, 1)`,
-      `fillOutline(3 ${String(WATER_SUNK)}, 117 ${String(WATER_SUNK)}, 117 80, 3 80)`,
-    ]);
-  });
-
-  it("darkens deep water toward the middle in rings", () => {
-    const rings = surface(deep).filter(
-      (call) =>
-        call === `fillStyle(${String(WATER_LOOK.deep.ring)}, ${String(WATER_LOOK.deep.ringAlpha)})`,
-    );
-    expect(rings).toHaveLength(4);
-  });
-
-  it("stands a lip on deep water's shore, in the biome's wall top, and none on shallow", () => {
-    const lip = (calls: string[]): string[] =>
-      calls.filter((call) => call.startsWith("lineStyle") && call.includes(String(edge.lip)));
-    expect(lip(surface(deep))).toHaveLength(4);
-    expect(lip(surface(shallow))).toHaveLength(0);
-    expect(surface(shallow).some((call) => call.includes(String(edge.wall)))).toBe(false);
-  });
-
-  it("leaves the floor showing through shallow water, with no shore line: its bank is foam (#4311)", () => {
-    expect(surface(shallow)).toEqual([
-      `fillStyle(${String(WATER_LOOK.shallow.fill)}, ${String(WATER_LOOK.shallow.fillAlpha)})`,
-      "fillOutline(0 0, 120 0, 120 80, 0 80)",
-    ]);
-    expect(WATER_LOOK.shallow.fillAlpha).toBeLessThan(WATER_LOOK.deep.fillAlpha);
   });
 
   it("tells deep from shallow by value, at least 15 L* apart", () => {
@@ -131,7 +87,6 @@ describe("water art (#2984, #4058)", () => {
       { x: 90, y: 50 },
       { x: 10, y: 50 },
     ]);
-    expect(waterSurface(WATER_ART["water-shallow"], outline, shore)).toBe(outline);
   });
 
   it("draws one pale ring per ripple, the same twice under reduced motion", () => {
@@ -180,42 +135,12 @@ describe("a basin (#4381)", () => {
   const basin = waterShapeOf({ layer: 0, depth: "deep", basin: true, area: octagon });
   const natural = waterShapeOf({ layer: 0, depth: "deep", area: octagon });
 
-  /** Every point `calls` fill, in world units. */
-  const filled = (calls: readonly string[]): Vec2[] =>
-    calls
-      .filter((call) => call.startsWith("fillOutline"))
-      .flatMap((call) =>
-        call
-          .slice("fillOutline(".length, -1)
-          .split(", ")
-          .map((pair) => {
-            const [x = 0, y = 0] = pair.split(" ").map(Number);
-            return { x, y };
-          }),
-      );
-
-  it("draws its rim inside the outline and its centre piece at the centroid, over a natural water's surface", () => {
-    const plain = surface(natural);
-    const built = surface(basin);
-    expect(built.slice(0, plain.length)).toEqual(plain);
-    const extra = built.slice(plain.length);
-    // The rim in the wall-top stone, and a dark joint every ~40 u along it.
-    expect(extra).toContain(`fillStyle(${String(edge.lip)}, 1)`);
-    // Rim and centre piece both stand on the water, never past its shore.
-    const points = filled(extra);
-    for (const p of points) {
-      expect(inside(basin.outline, p)).toBe(true);
-    }
+  it("stands its centre piece at the centroid", () => {
     const centre = basinCentre(basin.outline);
     expect(centre.at.x).toBeCloseTo(65);
     expect(centre.at.y).toBeCloseTo(65);
     // The diagonal sides are nearest the middle.
     expect(centre.radius).toBeCloseTo((0.2 * 90) / Math.SQRT2);
-    // The bowl stands over the centroid.
-    expect(points.some((p) => Math.abs(p.x - 65) < 1 && p.y < 65 - centre.height + 1)).toBe(true);
-    expect(extra.filter((call) => call.startsWith("lineBetween")).length).toBeGreaterThanOrEqual(
-      Math.round((4 * 50 + 4 * Math.hypot(40, 40)) / 40),
-    );
   });
 
   it("drops water from the bowl into rings, held at phase 0 when still", () => {
@@ -235,15 +160,6 @@ describe("a basin (#4381)", () => {
     expect(ripples(0.5, true)).toEqual(ripples(0, true));
   });
 });
-
-/** Whether `p` is inside the convex `outline`, or on it. */
-function inside(outline: readonly Vec2[], p: Vec2): boolean {
-  const sides = outline.map((a, k) => {
-    const b = outline[(k + 1) % outline.length] ?? a;
-    return (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
-  });
-  return sides.every((side) => side >= -0.5) || sides.every((side) => side <= 0.5);
-}
 
 describe("water too narrow for its rings (#5105)", () => {
   // Moss Vale's waterfall: deep water some 23 units wide halfway down.
@@ -329,27 +245,8 @@ describe("water too narrow for its rings (#5105)", () => {
     }
   });
 
-  it("fills no darker ring that crosses itself or winds the wrong way", () => {
-    const fills = surface(waterfall)
-      .filter((call) => call.startsWith("fillOutline"))
-      .slice(2)
-      .map((call) =>
-        call
-          .slice("fillOutline(".length, -1)
-          .split(", ")
-          .map((pair) => {
-            const [x = 0, y = 0] = pair.split(" ").map(Number);
-            return { x, y };
-          }),
-      );
-    for (const ring of fills) {
-      expect(holdsRing(waterfall.outline, ring)).toBe(true);
-    }
-  });
-
   it("keeps every ring on wide water, as before", () => {
     expect(pulseRings(wide, 0)).toHaveLength(WATER_LOOK.deep.rings);
-    expect(surface(wide)).toMatchSnapshot();
     expect(pulseRings(wide, 1)).toMatchSnapshot();
   });
 

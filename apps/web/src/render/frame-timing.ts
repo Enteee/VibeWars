@@ -7,10 +7,9 @@
 
 import type { EnvironmentCost } from "./environment/environment-layer.js";
 
-/** What the drawn map's renderer costs (#4932), the legacy one's or Map 2.0's. */
+/** What the drawn map costs Map 2.0's renderer (#4932). */
 export interface MapCost {
-  readonly renderer: "legacy" | "env2";
-  /** Its map textures, w × h × 4: legacy's ground bake and decor sheets, or env2's tiles and moving looks. */
+  /** Its map textures, w × h × 4: env2's tiles and moving looks. */
   readonly textureBytes: number;
   /** env2's own costs, once its layer is made. */
   readonly env2: EnvironmentCost | undefined;

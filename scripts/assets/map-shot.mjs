@@ -37,11 +37,6 @@
  *                 place without the fight
  *   --tick <n>    the fight's earliest sim tick, 20 a second; 400 (20 s)
  *                 without it
- *   --renderer legacy|env2  which map renderer draws; legacy without it.
- *                 env2 is Map Rendering 2.0's proof of concept (#4925)
- *   --compare     each shot by both renderers, side by side, legacy left,
- *                 at most 1600 px wide: <map-id>[-combat]-compare-<zoom>.png
- *                 (the overview's, without --at or --combat)
  *   --reduced-motion  shot as a player who asks the system for reduced
  *                 motion sees it; every file name gains -still
  *   --url <url>   shoot a client already served there, built with
@@ -57,7 +52,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "@playwright/test";
 
 import { serveClient } from "../lib/serve-client.mjs";
-import { DEFAULT_ZOOM, compareLayout, zoomList } from "./map-shot-lib.mjs";
+import { DEFAULT_ZOOM, zoomList } from "./map-shot-lib.mjs";
 
 /* global document, Image, window -- in page.evaluate, which runs in the page */
 
@@ -75,13 +70,12 @@ const PORT = 4323;
 const VIEWPORT = { width: 1280, height: 720 };
 /** Of a cell, what the next one repeats. */
 const OVERLAP = 0.1;
-/** The overview's, and a comparison's, longer side, px. */
+/** The overview's longer side, px. */
 const OVERVIEW_MAX = 1600;
 /** Frames drawn after the camera moves, before the shot: the draw reaches the canvas. */
 const SETTLE_FRAMES = 4;
 /** The fight search's first tick without `--tick`: 20 s in, as the teams meet. */
 const DEFAULT_TICK = 400;
-const RENDERERS = ["legacy", "env2"];
 
 const { values: options, positionals } = parseArgs({
   allowPositionals: true,
@@ -91,8 +85,6 @@ const { values: options, positionals } = parseArgs({
     zoom: { type: "string", default: DEFAULT_ZOOM },
     combat: { type: "boolean", default: false },
     tick: { type: "string", default: String(DEFAULT_TICK) },
-    renderer: { type: "string", default: "legacy" },
-    compare: { type: "boolean", default: false },
     "reduced-motion": { type: "boolean", default: false },
   },
 });
@@ -100,7 +92,7 @@ const [mapArg, outArg] = positionals;
 if (mapArg === undefined || outArg === undefined || positionals.length > 2) {
   console.error(
     "usage: node scripts/assets/map-shot.mjs <map-id> <out-dir> [--at x,y] [--zoom close,near,wide|all]" +
-      " [--combat [--tick n]] [--renderer legacy|env2] [--compare] [--reduced-motion] [--url url]",
+      " [--combat [--tick n]] [--reduced-motion] [--url url]",
   );
   process.exit(2);
 }
@@ -114,12 +106,6 @@ if (!Number.isInteger(tick) || tick < 0) {
   console.error(`--tick wants a sim tick, a whole number, not ${options.tick}`);
   process.exit(2);
 }
-if (!RENDERERS.includes(options.renderer)) {
-  console.error(`--renderer wants ${RENDERERS.join(" or ")}, not ${options.renderer}`);
-  process.exit(2);
-}
-/** @type {string[]} */
-const renderers = options.compare ? RENDERERS : [options.renderer];
 /** Every file name ends so: `-still` for a reduced-motion shot. */
 const still = options["reduced-motion"] ? "-still" : "";
 
@@ -245,15 +231,14 @@ async function stitch(context, tiles, size, cell) {
 }
 
 /**
- * Opens map `mapId` drawn by `renderer`, a fight on it played to `fightTick`
- * if given, and waits for its hook; returns the map's size and zooms.
+ * Opens map `mapId`, a fight on it played to `fightTick` if given, and
+ * waits for its hook; returns the map's size and zooms.
  *
  * @param {import("@playwright/test").Page} page
- * @param {string} renderer
  * @param {number} [fightTick]
  * @returns {Promise<{ width: number, height: number, zooms: Zoom[], lead: number }>}
  */
-async function open(page, renderer, fightTick) {
+async function open(page, fightTick) {
   /** @type {Error | undefined} */
   let failed;
   const onError = (/** @type {Error} */ error) => {
@@ -262,7 +247,6 @@ async function open(page, renderer, fightTick) {
   page.on("pageerror", onError);
   const query = new URLSearchParams({
     "map-shot": mapId,
-    renderer,
     capture: "step",
     "capture-at": "0",
     lighting: "full",
@@ -334,13 +318,12 @@ function zoomNamed(map, name) {
  * closest foes: one PNG.
  *
  * @param {import("@playwright/test").Page} page
- * @param {string} renderer
  * @param {string} name
  * @returns {Promise<Buffer>}
  */
-async function fightShot(page, renderer, name) {
+async function fightShot(page, name) {
   // Loaded afresh for every zoom: each shot is the same frame of the fight.
-  const map = await open(page, renderer, tick);
+  const map = await open(page, tick);
   await page.evaluate(async (frames) => {
     /** @type {unknown} */
     const step = Reflect.get(window, "__captureStep");
@@ -381,25 +364,23 @@ async function fightShot(page, renderer, name) {
 }
 
 /**
- * The map at zoom `name` from `renderer`: one shot at `at`, or the grid's
- * cells and their stitched overview. Writes the files; returns the shot,
- * or the overview, for a comparison.
+ * The map at zoom `name`: one shot at `at`, or the grid's cells and
+ * their stitched overview. Writes the files.
  *
  * @param {import("@playwright/test").Page} page
  * @param {import("@playwright/test").BrowserContext} context
- * @param {string} renderer
  * @param {string} name
- * @returns {Promise<Buffer>}
+ * @returns {Promise<void>}
  */
-async function mapShot(page, context, renderer, name) {
-  const map = await open(page, renderer);
+async function mapShot(page, context, name) {
+  const map = await open(page);
   const zoom = zoomNamed(map, name);
   const prefix = path.join(outDir, `${mapId}-${name}`);
   if (at !== undefined) {
     const file = `${prefix}-at-${String(at.x)}-${String(at.y)}${still}.png`;
-    const png = await shoot(page, { ...at, zoom, vignette: true }, file);
+    await shoot(page, { ...at, zoom, vignette: true }, file);
     console.log(file);
-    return png;
+    return;
   }
   const view = { width: VIEWPORT.width / zoom, height: VIEWPORT.height / zoom };
   const columns = centres(map.width, view.width);
@@ -434,10 +415,8 @@ async function mapShot(page, context, renderer, name) {
   }));
   const cell = { width: VIEWPORT.width * scale, height: VIEWPORT.height * scale };
   const overview = `${prefix}-overview${still}.png`;
-  const png = await stitch(context, placed, size, cell);
-  fs.writeFileSync(overview, png);
+  fs.writeFileSync(overview, await stitch(context, placed, size, cell));
   console.log(overview);
-  return png;
 }
 
 const served =
@@ -467,43 +446,12 @@ try {
   });
   const page = await context.newPage();
   for (const name of zooms) {
-    /** @type {Buffer[]} */
-    const shots = [];
-    for (const renderer of renderers) {
-      if (options.combat) {
-        const png = await fightShot(page, renderer, name);
-        if (!options.compare) {
-          const file = path.join(outDir, `${mapId}-combat-${name}${still}.png`);
-          fs.writeFileSync(file, png);
-          console.log(file);
-        }
-        shots.push(png);
-      } else {
-        shots.push(await mapShot(page, context, renderer, name));
-      }
-    }
-    if (options.compare) {
-      const [first] = shots;
-      if (first === undefined) {
-        throw new Error("no shot to compare");
-      }
-      const { width, height } = await page.evaluate(
-        async (source) => {
-          const image = new Image();
-          image.src = source;
-          await image.decode();
-          return { width: image.naturalWidth, height: image.naturalHeight };
-        },
-        `data:image/png;base64,${first.toString("base64")}`,
-      );
-      const layout = compareLayout(width, height, OVERVIEW_MAX);
-      const tiles = shots.map((png, side) => ({ png, left: layout.lefts[side] ?? 0, top: 0 }));
-      const file = path.join(
-        outDir,
-        `${mapId}${options.combat ? "-combat" : ""}-compare-${name}${still}.png`,
-      );
-      fs.writeFileSync(file, await stitch(context, tiles, layout, layout.cell));
+    if (options.combat) {
+      const file = path.join(outDir, `${mapId}-combat-${name}${still}.png`);
+      fs.writeFileSync(file, await fightShot(page, name));
       console.log(file);
+    } else {
+      await mapShot(page, context, name);
     }
   }
 } finally {

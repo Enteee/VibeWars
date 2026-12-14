@@ -253,7 +253,8 @@ washed 75 % in the deck's stone tone, never the deck's own tile (whose seams
 would run through every stone), its bed and rim that deck's top at 50 % and
 40 %, so it reads as paved on the deck, never as a hole in it or a film on it. Lit edge and stroke stay as drawn.
 A wall marked `rock` is one rock, never a tiled texture: the boulder's faceted
-stone fitted to its outline, faces in upright facets (`rock-wall.ts`, #4379).
+stone fitted to its outline, faces in upright facets (#4379; env2 draws it
+since the legacy renderer went, #5206).
 **Target**: irregular outlines.
 
 ## 4. Outline and texture
@@ -323,14 +324,11 @@ on it.
 
 ![ground grain](visual-style/ground-grain.png)
 
-Recipe (now): the floor is the biome's stone material (#4309,
-`texture-pack/`, study `texture-pack-study.md`), baked in a worker at map load with two
-natural covers laid over it in soft patches, varied per map by a seed, scale
-and wear from its id; it carries its own grain. On a layered map
-`ground-dressing.ts` scatters the biome's marks over it, each one shape, one
-tone and one outline and at most `MARK_MAX` 16 units, as a tile sprite from
-the world's origin. Both are stencilled to the ground's outline, under
-paving, pits and bodies; the outline's edge draws over them; the floor has no grid (#4384). A
+Recipe (now): env2 lays the floor (#5206, ADR-0069): each map's biome names
+its ground materials (`render/environment/materials/`), and the composer
+lays them over the ground's outline in baked tiles, varied per map by its
+seed, under pits and bodies; the outline's edge draws over them; the floor has
+no grid (#4384). A
 patch of ground redrawn over a tunnel or in front of a pit gets the same
 ground at the same place, the same light and the same vignette, so a tunnel's
 roof leaves no edge on the ground until Alt is held (#4814).
@@ -543,22 +541,19 @@ sunk wall, only a thin lighter shore line: deep against shallow is gameplay,
 and reads at a glance. The hue is the same in every biome; only the lip takes
 the biome's colour. Both are scenery under the zone tint.
 
-Over both fills lie two layers of liquid cells (#4058): a Voronoi network,
-drawn once at load into a 512 px tile that repeats, tinted per depth, at two
-scales, baked into each body of water once per map. They hold still: drifting,
-they cost too much of a frame (#4078). The gaps between cells are the light.
-Ripples are sparse pale ellipses that drift slowly, never sparkles, and hold
+The surface is baked into the map's tiles once per map and holds still:
+drifting, it cost too much of a frame (#4078). Ripples are sparse pale ellipses that drift slowly, never sparkles, and hold
 still under reduced motion.
 
 ![water](visual-style/water.svg)
 
-Recipe (now): `arena-palette.ts` `WATER_LOOK.deep` = `{ fill: 0x0e2228,
-fillAlpha: 1, rings: 4, ring: 0x040c10, ringAlpha: 0.3, lip: true, ripple:
-0xb4d2dc, rippleAlpha: 0.35, cell: 0x3c6a78, cellAlpha: 0.2 }`;
-`WATER_LOOK.shallow` = fill `0x5ea8b8` at 0.5, shore `0xa8d8e0` 1 px, cells
-`0x8cc0cc` at 0.14. The cells come from `liquid-cells.ts` (seed, site count,
-gap, texture size), which the other liquids reuse. The lip, the sunk wall and
-the rings are `water-painter.ts` `WATER_ART`.
+Recipe (now): env2 lays both depths as its `deep-water` and
+`shallow-water` materials (`render/environment/materials/library.ts`), and
+`components/water.ts` bakes them into the map's tiles with the lip and the
+shore (#5206). What still draws every
+frame is `water-painter.ts`: the ripples, in `WATER_LOOK`'s `ripple` at
+`rippleAlpha`, and the wading splashes (`water-fx.ts`). `WATER_LOOK`'s
+`cell` tints a spring's caustics (#4062).
 
 A basin (#4381) is the one built water: deep water with `"basin": true`, such
 as arena-crossroads' fountain. Natural water fades into its shore (#4311);
