@@ -9,18 +9,18 @@ import { h } from "./kit.js";
  * URL, `TRAILER_SECONDS`, `TRAILER_MB` and the poster together.
  */
 export const TRAILER_URL =
-  "https://github.com/Enteee/VibeWars/releases/download/v0.18.0/vibewars-trailer-16x9.mp4";
+  "https://github.com/Enteee/VibeWars/releases/download/v0.21.0/vibewars-trailer-16x9.mp4";
 
 /**
  * The length of the file at `TRAILER_URL`, `ffprobe`'s duration rounded to
- * whole seconds: the v0.18.0 release asset, 54.5 s.
+ * whole seconds: the v0.21.0 release asset, 54.5 s.
  */
 export const TRAILER_SECONDS = 55;
 
-/** The v0.18.0 16:9 cut's size: 15,426,291 bytes, in MB to one decimal place. */
-export const TRAILER_MB = 15.4;
+/** The v0.21.0 16:9 cut's size: 14,963,296 bytes, in MB to one decimal place. */
+export const TRAILER_MB = 15.0;
 
-/** A still of a fight from the v0.18.0 16:9 cut (at 29 s), shown until Play. */
+/** A still of a fight from the v0.21.0 16:9 cut (at 25 s), shown until Play. */
 const POSTER_URL = `${import.meta.env.BASE_URL}promo/trailer-poster.webp`;
 
 /**
