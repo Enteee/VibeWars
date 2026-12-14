@@ -12,11 +12,11 @@ import { BIOME_DEFINITIONS } from "../environment/materials/biomes.js";
 
 /**
  * The gothic texture pack's materials (#4309, study #4291,
- * docs/art/texture-pack-study.md): how a biome's floor, wall top and wall
- * face slots (its `bake`, in Map 2.0's biome definitions, #4927) become a
- * tile `bakeTile` bakes, and the natural grounds a floor wears in
- * patches. The colours come from the arena's biome tones in the gothic
- * grade, so a retinted biome retints its textures.
+ * docs/art/texture-pack-study.md): how a biome's wall top and wall face
+ * slots (its `bake`, in Map 2.0's biome definitions, #4927) become a tile
+ * `bakeTile` bakes, and the natural grounds a deck is topped with. The
+ * colours come from the arena's biome tones in the gothic grade, so a
+ * retinted biome retints its textures.
  */
 
 /** A colour as 0..255 channels. */
@@ -34,7 +34,7 @@ export interface Grime {
   readonly octaves: readonly Octave[];
 }
 
-/** How a tile is cut into cells: stones, courses of blocks, or none. */
+/** How a tile is cut into cells: stones, or courses of blocks. */
 export type Pattern =
   | { readonly kind: "voronoi"; readonly n: number; readonly jitter: number; readonly hex?: true }
   | {
@@ -42,10 +42,9 @@ export type Pattern =
       readonly rows: number;
       readonly cols: number;
       readonly stagger: boolean;
-    }
-  | { readonly kind: "none" };
+    };
 
-/** Sand and snow drift: a warped sine. */
+/** Snow drift: a warped sine. */
 export interface Ripple {
   readonly waves: number;
   readonly amp: number;
@@ -63,10 +62,6 @@ export interface MaterialShape {
   readonly grime: Grime;
   readonly cracks?: number;
   readonly moss?: number;
-  readonly ripple?: Ripple;
-  readonly pebbles?: true;
-  /** Scales the slot's palette: darkens snow and coast floors, so marks still read on them; lifts the wilds floor back from its grain (#4849). */
-  readonly lift?: number;
   /** World units one tile covers. */
   readonly scale: number;
 }
@@ -85,7 +80,7 @@ export interface Material extends MaterialShape {
   readonly seed: number;
 }
 
-export type Slot = "floor" | "top" | "face";
+export type Slot = "top" | "face";
 
 /** How one map varies its biome (`mapVariant`). */
 export interface MapVariant {
@@ -138,8 +133,8 @@ function palette(tone: number, plant: number, lift: number): MaterialPalette {
 
 /**
  * The full material of one slot of one biome, varied as one map. On the
- * Heroes' Ascent the act's ground and rock tint it (#3618), as they tint
- * the rest of the map, so Hall of Heroes stays pale stone.
+ * Heroes' Ascent the act's rock tints it (#3618), as it tints the
+ * rest of the map, so Hall of Heroes stays pale stone.
  */
 export function material(
   biome: Biome,
@@ -149,11 +144,10 @@ export function material(
 ): Material {
   const d = BIOME_DEFINITIONS[biome].bake[slot];
   const t = tonesOf(biome, ascentAct);
-  const tone = slot === "floor" ? t.ground : t.rock;
-  const lift = (slot === "face" ? 0.52 : 1) * (d.lift ?? 1);
+  const lift = slot === "face" ? 0.52 : 1;
   return {
     ...d,
-    palette: palette(tone, t.plant, lift),
+    palette: palette(t.rock, t.plant, lift),
     seed: variant.seed + hashString(slot),
     scale: Math.round(d.scale * variant.scaleK),
     ...(d.cracks === undefined ? {} : { cracks: Math.min(0.8, d.cracks * variant.wearK) }),
@@ -199,19 +193,10 @@ export function retoned(m: Material, base: number, seed: number): Material {
   };
 }
 
-/** Scattered short strokes: grass blades, or leaves when `wide`. */
-export interface Blades {
-  readonly n: number;
-  readonly len: number;
-  readonly hi: number;
-  readonly dark: number;
-  readonly wide?: true;
-}
-
 /**
- * A natural ground: colours plus how its detail is scattered. `blades` draw
- * short strokes, `grains` single bright or dark texels, `stones` small lit
- * pebbles, `drift` large soft light/dark swells, `sheen` wet blotches.
+ * A natural ground: colours plus how its detail is scattered. `grains`
+ * draw single bright or dark texels, `stones` small lit pebbles, `drift`
+ * large soft light/dark swells, `sheen` wet blotches.
  */
 export interface NaturalShape {
   readonly label: string;
@@ -220,7 +205,6 @@ export interface NaturalShape {
   readonly dark: number;
   readonly hi: number;
   readonly drift: number;
-  readonly blades?: Blades;
   readonly stones?: { readonly n: number; readonly size: number };
   readonly ripple?: Ripple;
   readonly sheen?: number;
@@ -229,21 +213,8 @@ export interface NaturalShape {
   readonly scale: number;
 }
 
-export type NaturalKind =
-  "grass" | "dirt" | "sand" | "snow" | "frost" | "gravel" | "mud" | "leaves" | "ash" | "moss";
-
-export const NATURAL: Record<NaturalKind, NaturalShape> = {
-  grass: {
-    label: "grass",
-    base: 0x2f3d24,
-    alt: 0x4a5a2c,
-    dark: 0x1c2616,
-    hi: 0x7a8a40,
-    drift: 0.5,
-    blades: { n: 900, len: 5, hi: 0.55, dark: 0.35 },
-    grains: 0.01,
-    scale: 256,
-  },
+/** The natural grounds a deck top is tinted from (`deckNatural`). */
+export const NATURAL: Readonly<Record<"dirt" | "snow", NaturalShape>> = {
   dirt: {
     label: "dirt",
     base: 0x4a3c2e,
@@ -253,17 +224,6 @@ export const NATURAL: Record<NaturalKind, NaturalShape> = {
     drift: 0.7,
     stones: { n: 70, size: 2.4 },
     grains: 0.05,
-    scale: 256,
-  },
-  sand: {
-    label: "sand",
-    base: 0x8a7a58,
-    alt: 0xa89870,
-    dark: 0x5e5238,
-    hi: 0xc8b88c,
-    drift: 0.35,
-    ripple: { waves: 5, amp: 0.05 },
-    grains: 0.12,
     scale: 256,
   },
   snow: {
@@ -277,107 +237,6 @@ export const NATURAL: Record<NaturalKind, NaturalShape> = {
     grains: 0.05,
     scale: 256,
   },
-  // Wind-scoured snow, paler and bluer than the drifts it patches: a snow
-  // floor varies in light, never in umber smudges (#4859).
-  frost: {
-    label: "wind-scoured snow",
-    base: 0xaebccb,
-    alt: 0xd0d9e2,
-    dark: 0x8494a8,
-    hi: 0xf4f7fa,
-    drift: 0.45,
-    ripple: { waves: 5, amp: 0.04 },
-    grains: 0.03,
-    scale: 256,
-  },
-  gravel: {
-    label: "gravel",
-    base: 0x585650,
-    alt: 0x7a766c,
-    dark: 0x2c2a26,
-    hi: 0xa09a8c,
-    drift: 0.3,
-    stones: { n: 260, size: 2.2 },
-    grains: 0.08,
-    scale: 256,
-  },
-  mud: {
-    label: "mud",
-    base: 0x33291f,
-    alt: 0x4a3c2c,
-    dark: 0x1a1410,
-    hi: 0x6a5a48,
-    drift: 0.8,
-    sheen: 0.5,
-    stones: { n: 20, size: 2 },
-    grains: 0.02,
-    scale: 256,
-  },
-  leaves: {
-    label: "leaf litter",
-    base: 0x33301c,
-    alt: 0x5a4a24,
-    dark: 0x1c1a10,
-    hi: 0x8a6a30,
-    drift: 0.55,
-    blades: { n: 520, len: 3, hi: 0.5, dark: 0.45, wide: true },
-    grains: 0.03,
-    scale: 256,
-  },
-  ash: {
-    label: "ash and cinder",
-    base: 0x2a2724,
-    alt: 0x45403a,
-    dark: 0x141210,
-    hi: 0x6a645a,
-    drift: 0.7,
-    stones: { n: 90, size: 1.8 },
-    grains: 0.1,
-    scale: 256,
-  },
-  moss: {
-    label: "moss and stone",
-    base: 0x2c3626,
-    alt: 0x45553a,
-    dark: 0x161e14,
-    hi: 0x6a7a50,
-    drift: 0.8,
-    stones: { n: 40, size: 2.6 },
-    blades: { n: 300, len: 3, hi: 0.5, dark: 0.3 },
-    grains: 0.02,
-    scale: 256,
-  },
-};
-
-/**
- * Which two natural covers a biome's floor wears, and how much of the
- * ground each takes. `fine` is the share of a fine field in where the
- * cover thins, and `fade` the width of its edge: wilds and desert open
- * in small soft gaps, not one dark blob hundreds of units across (#4806).
- * Snow lies whole (an amount past 2.07 leaves no floor): its floor, river
- * ice, is a tenth of the snow's luminance and read as a smudge in any gap
- * (#4859).
- */
-export const COVER: Record<
-  Biome,
-  {
-    readonly a: NaturalKind;
-    readonly b: NaturalKind;
-    readonly amount: number;
-    readonly fine: number;
-    readonly fade: number;
-  }
-> = {
-  hall: { a: "moss", b: "dirt", amount: 0.22, fine: 0, fade: 0.1 },
-  heights: { a: "grass", b: "gravel", amount: 0.5, fine: 0, fade: 0.1 },
-  wilds: { a: "grass", b: "dirt", amount: 0.9, fine: 0.75, fade: 0.2 },
-  desert: { a: "sand", b: "gravel", amount: 0.95, fine: 0.75, fade: 0.2 },
-  volcanic: { a: "ash", b: "gravel", amount: 0.75, fine: 0, fade: 0.1 },
-  snow: { a: "snow", b: "frost", amount: 2.1, fine: 0, fade: 0.1 },
-  marsh: { a: "mud", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
-  jungle: { a: "leaves", b: "grass", amount: 0.85, fine: 0, fade: 0.1 },
-  coast: { a: "sand", b: "grass", amount: 0.8, fine: 0, fade: 0.1 },
-  cavern: { a: "gravel", b: "dirt", amount: 0.6, fine: 0, fade: 0.1 },
 };
 
 /**

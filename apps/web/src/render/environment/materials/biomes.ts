@@ -1,7 +1,7 @@
 /**
  * Map 2.0's biomes as combinations (#4927, epic #4915 §7): each biome is
  * the materials it is built of, the palette its legacy art is tinted
- * from, and the legacy floor tile's bake, never a renderer of its own.
+ * from, and its built stone's bake, never a renderer of its own.
  * An Ascent act lays its own materials over its biome's. Adding a biome
  * adds a row here, not a code path.
  *
@@ -34,8 +34,8 @@ export interface BiomeDefinition {
   readonly stair: Partial<Record<TransitionLook, MaterialId>>;
   /** Its palette: the base tones the legacy renderer tints its art from. */
   readonly palette: BiomeTones;
-  /** The legacy floor tile's study label and slots (#4309), which `bakeTile` bakes. */
-  readonly bake: { readonly label: string } & Record<Slot, MaterialShape>;
+  /** Its built stone's slots (#4309, #4310), which `bakeTile` bakes. */
+  readonly bake: Record<Slot, MaterialShape>;
 }
 
 /** What an Ascent act lays over its biome's materials (#3618). */
@@ -63,22 +63,11 @@ const OCT = (amount: number, f: readonly number[] = [3, 6, 12, 24]): Grime => ({
 });
 
 /**
- * Per biome: floor, top (wall top), face (wall face). `scale` is the world
- * units one 128 px tile covers; the floor's is the biggest, a wall's smallest.
+ * Per biome: top (wall top), face (wall face). `scale` is the world units
+ * one 128 px tile covers.
  */
 const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
   hall: {
-    label: "flagstone hall",
-    floor: {
-      pattern: J("voronoi", { n: 4, jitter: 0.38 }),
-      tone: 0.55,
-      mortar: 1.6,
-      bevelWidth: 3,
-      bevel: 0.35,
-      grime: OCT(0.8),
-      cracks: 0.35,
-      scale: 384,
-    },
     top: {
       pattern: J("course", { rows: 4, cols: 3, stagger: true }),
       tone: 0.5,
@@ -101,17 +90,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   heights: {
-    label: "cut slab, weathered",
-    floor: {
-      pattern: J("voronoi", { n: 3, jitter: 0.22 }),
-      tone: 0.6,
-      mortar: 1.8,
-      bevelWidth: 4,
-      bevel: 0.4,
-      grime: OCT(1.0),
-      cracks: 0.5,
-      scale: 448,
-    },
     top: {
       pattern: J("course", { rows: 3, cols: 2, stagger: true }),
       tone: 0.6,
@@ -134,33 +112,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   wilds: {
-    label: "mossy earth and stone",
-    floor: {
-      pattern: J("none", {}),
-      tone: 0,
-      mortar: 0,
-      bevelWidth: 1,
-      bevel: 0,
-      // Fine grain at 32 and 64 as strong as the swells at 2, and a few dry
-      // fissures, so a gap in the cover reads as earth, not a smudge (#4849).
-      // Grain darkens on the whole, so the palette is lifted back.
-      grime: {
-        amount: 0.9,
-        octaves: [
-          { freq: 2, amp: 1 },
-          { freq: 4, amp: 0.5 },
-          { freq: 8, amp: 0.4 },
-          { freq: 16, amp: 0.6 },
-          { freq: 32, amp: 1 },
-          { freq: 64, amp: 1 },
-        ],
-      },
-      lift: 1.06,
-      moss: 0.45,
-      cracks: 0.2,
-      scale: 384,
-      pebbles: true,
-    },
     top: {
       pattern: J("voronoi", { n: 5, jitter: 0.6 }),
       tone: 0.7,
@@ -183,19 +134,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   desert: {
-    label: "sand and sandstone",
-    floor: {
-      pattern: J("none", {}),
-      tone: 0,
-      mortar: 0,
-      bevelWidth: 1,
-      bevel: 0,
-      grime: OCT(0.9, [2, 4, 8, 16]),
-      ripple: { waves: 5, amp: 0.05 },
-      cracks: 0.35,
-      pebbles: true,
-      scale: 448,
-    },
     top: {
       pattern: J("course", { rows: 4, cols: 3, stagger: true }),
       tone: 0.45,
@@ -218,17 +156,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   volcanic: {
-    label: "basalt crust",
-    floor: {
-      pattern: J("voronoi", { n: 6, jitter: 0.2, hex: true }),
-      tone: 0.5,
-      mortar: 1.5,
-      bevelWidth: 3,
-      bevel: 0.4,
-      grime: OCT(0.9),
-      cracks: 0.5,
-      scale: 384,
-    },
     top: {
       pattern: J("voronoi", { n: 4, jitter: 0.2, hex: true }),
       tone: 0.5,
@@ -250,18 +177,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   snow: {
-    label: "river ice and packed snow",
-    floor: {
-      lift: 0.42,
-      pattern: J("voronoi", { n: 3, jitter: 0.7 }),
-      tone: 0.35,
-      mortar: 0.9,
-      bevelWidth: 2,
-      bevel: 0.15,
-      grime: OCT(0.7, [2, 4, 8, 16]),
-      cracks: 0.6,
-      scale: 448,
-    },
     top: {
       pattern: J("course", { rows: 3, cols: 2, stagger: true }),
       tone: 0.3,
@@ -283,18 +198,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   marsh: {
-    label: "wet silt and old stone",
-    floor: {
-      pattern: J("none", {}),
-      tone: 0,
-      mortar: 0,
-      bevelWidth: 1,
-      bevel: 0,
-      grime: OCT(1.4, [2, 4, 8, 16, 32]),
-      moss: 0.25,
-      scale: 384,
-      pebbles: true,
-    },
     top: {
       pattern: J("voronoi", { n: 4, jitter: 0.45 }),
       tone: 0.6,
@@ -317,18 +220,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   jungle: {
-    label: "moss-flag temple floor",
-    floor: {
-      pattern: J("voronoi", { n: 4, jitter: 0.4 }),
-      tone: 0.5,
-      mortar: 1.8,
-      bevelWidth: 3,
-      bevel: 0.3,
-      grime: OCT(1.0),
-      moss: 0.6,
-      cracks: 0.4,
-      scale: 384,
-    },
     top: {
       pattern: J("course", { rows: 4, cols: 3, stagger: true }),
       tone: 0.5,
@@ -352,19 +243,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   coast: {
-    label: "wet sand and sea rock",
-    floor: {
-      lift: 0.62,
-      pattern: J("none", {}),
-      tone: 0,
-      mortar: 0,
-      bevelWidth: 1,
-      bevel: 0,
-      grime: OCT(0.9, [2, 4, 8, 16]),
-      ripple: { waves: 7, amp: 0.045 },
-      scale: 448,
-      pebbles: true,
-    },
     top: {
       pattern: J("voronoi", { n: 5, jitter: 0.6 }),
       tone: 0.6,
@@ -386,17 +264,6 @@ const BAKE: Record<Biome, BiomeDefinition["bake"]> = {
     },
   },
   cavern: {
-    label: "cold slate",
-    floor: {
-      pattern: J("voronoi", { n: 4, jitter: 0.5 }),
-      tone: 0.5,
-      mortar: 1.5,
-      bevelWidth: 3,
-      bevel: 0.35,
-      grime: OCT(1.1),
-      cracks: 0.45,
-      scale: 384,
-    },
     top: {
       pattern: J("course", { rows: 3, cols: 2, stagger: true }),
       tone: 0.5,

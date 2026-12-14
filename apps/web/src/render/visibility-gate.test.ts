@@ -143,14 +143,9 @@ function paint(
   };
   scene.arena = { width: map.width, height: map.height };
   scene.snapshot = { ...scene.snapshot, walls, structure, breakables: [], lifts: [] };
-  // The floor is a shader quad of its baked ground (#4309): it paints nothing recorded.
+  // The baked stone (#4309, #4310) the scene's own walls and decks are laid in.
   scene.ground = {
-    floor: "",
-    coverA: "",
-    coverB: "",
-    mask: "",
-    scales: [1, 1, 1],
-    maskSpan: [1, 1],
+    mapId: "",
     top: { key: "", scale: 1 },
     face: { key: "", scale: 1 },
     paving: { key: "", scale: 1 },

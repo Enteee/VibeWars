@@ -558,11 +558,11 @@ describe("biomes as combinations (#4927)", () => {
     expect(() => stairMaterial(off("hall"), "lift")).toThrow(/no material for transition "lift"/);
   });
 
-  it("bakes the legacy floor tile from the biome's bake slots", () => {
+  it("bakes the built stone from the biome's bake slots", () => {
     const variant = { seed: 7, scaleK: 1, wearK: 1 };
     for (const biome of BIOMES) {
       const { bake } = BIOME_DEFINITIONS[biome];
-      for (const slot of ["floor", "top", "face"] as const) {
+      for (const slot of ["top", "face"] as const) {
         const baked = material(biome, slot, variant, null);
         expect(baked.pattern, `${biome} ${slot}`).toEqual(bake[slot].pattern);
         expect(baked.scale, `${biome} ${slot}`).toBe(bake[slot].scale);

@@ -1,9 +1,6 @@
-import type { Biome } from "@vibewars/game-maps/schema";
-
 import { grade } from "../arena-palette.js";
 import {
   BOARDS,
-  COVER,
   TILE,
   mix,
   mul,
@@ -153,9 +150,6 @@ function coursePattern(seed: number, rows: number, cols: number, stagger: boolea
   };
 }
 
-/** No joints: ground without cells (earth, sand). */
-const NO_JOINTS: Cell = { id: 0.5, edge: 99, gx: 0, gy: 0 };
-
 function patternOf(m: Material): CellAt {
   const p = m.pattern;
   switch (p.kind) {
@@ -163,8 +157,6 @@ function patternOf(m: Material): CellAt {
       return voronoiPattern(m.seed, p.n, p.jitter, p.hex === true);
     case "course":
       return coursePattern(m.seed, p.rows, p.cols, p.stagger);
-    case "none":
-      return () => NO_JOINTS;
   }
 }
 
@@ -229,12 +221,6 @@ function bakeRgb(m: Material): Float32Array {
       let col = mix(pal.base, pal.alt, Math.min(1, p.id * m.tone));
       const g = fbm(m.seed + 31, u, v, m.grime.octaves);
       col = mul(col, 1 - m.grime.amount * (g - 0.35));
-      // Ripples (sand, snow drift): a warped sine.
-      if (m.ripple !== undefined) {
-        const w = fbm(m.seed + 57, u, v, [{ freq: 4, amp: 1 }]);
-        const s = Math.sin((v * m.ripple.waves + w * 1.7) * Math.PI * 2);
-        col = mul(col, 1 + m.ripple.amp * s);
-      }
       // Joints: a dark mortar line and a bevel that catches the light.
       if (p.edge < m.mortar) {
         col = mix(col, pal.dark, 0.92);
@@ -257,40 +243,7 @@ function bakeRgb(m: Material): Float32Array {
       out.set(col, (py * TILE + px) * 3);
     }
   }
-  if (m.pebbles) {
-    pebbles(out, m.seed);
-  }
   return out;
-}
-
-/** Small stones on plain ground: periodic dots, a dark rim and a lit side. */
-function pebbles(t: Float32Array, seed: number): void {
-  const n = 18;
-  for (let j = 0; j < n; j++) {
-    for (let i = 0; i < n; i++) {
-      if (lattice(seed + 5, i, j) > 0.34) {
-        continue;
-      }
-      const cx = ((i + lattice(seed + 6, i, j)) / n) * TILE;
-      const cy = ((j + lattice(seed + 8, i, j)) / n) * TILE;
-      const r = 1.2 + lattice(seed + 9, i, j) * 1.8;
-      for (let dy = -4; dy <= 4; dy++) {
-        for (let dx = -4; dx <= 4; dx++) {
-          const d = Math.hypot(dx, dy);
-          if (d > r + 0.8) {
-            continue;
-          }
-          const x = (((Math.round(cx) + dx) % TILE) + TILE) % TILE;
-          const y = (((Math.round(cy) + dy) % TILE) + TILE) % TILE;
-          const o = (y * TILE + x) * 3;
-          const lit = d > r ? 0.5 : 1 + (0.35 * -(dx * LIGHT.x + dy * LIGHT.y)) / (r + 1);
-          for (let c = 0; c < 3; c++) {
-            t[o + c] = Math.min(255, (t[o + c] ?? 0) * (d > r ? 0.5 : 1.15 * lit));
-          }
-        }
-      }
-    }
-  }
 }
 
 const NATURAL_OCTAVES: readonly Octave[] = [
@@ -348,30 +301,6 @@ function bakeNaturalRgb(d: NaturalShape, seed: number): Float32Array {
         put(x, y, hi, 0.45);
       } else if (r > 1 - d.grains) {
         put(x, y, dark, 0.5);
-      }
-    }
-  }
-  // Blades / leaves: short strokes leaning one way, a dark root and a bright tip.
-  if (d.blades !== undefined) {
-    const b = d.blades;
-    for (let i = 0; i < b.n; i++) {
-      const bx = Math.floor(lattice(seed + 20, i, 1) * TILE);
-      const by = Math.floor(lattice(seed + 21, i, 2) * TILE);
-      const lean = (lattice(seed + 22, i, 3) - 0.5) * 1.4;
-      const len = Math.max(2, Math.round(b.len * (0.6 + lattice(seed + 23, i, 4))));
-      const tint = lattice(seed + 24, i, 5);
-      for (let k = 0; k < len; k++) {
-        const x = Math.round(bx + lean * k * (b.wide ? 1.4 : 0.8));
-        const y = by - k;
-        const t = k / len;
-        if (b.wide) {
-          put(x, y, tint < 0.5 ? hi : alt, 0.5);
-        } else {
-          put(x, y, t > 0.6 ? hi : dark, t > 0.6 ? b.hi : b.dark);
-        }
-        if (k === 0) {
-          put(x, y + 1, dark, 0.5);
-        }
       }
     }
   }
@@ -598,105 +527,3 @@ export const smoothstep = (a: number, b: number, x: number): number => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
-
-/** Non-tiling-looking noise in world space: one 8192-unit period, `feat` units a cell. */
-const WORLD = 8192;
-
-function wn(seed: number, wx: number, wy: number, feat: number): number {
-  const f = Math.max(1, Math.round(WORLD / feat));
-  return noiseP(seed, (((wx / WORLD) % 1) + 1) % 1, (((wy / WORLD) % 1) + 1) % 1, f);
-}
-
-function wfbm(seed: number, wx: number, wy: number, feat: number): number {
-  let s = 0;
-  let t = 0;
-  for (let i = 0; i < 3; i++) {
-    const a = 1 / 2 ** i;
-    s += a * wn(seed + i * 17, wx, wy, feat / 2 ** i);
-    t += a;
-  }
-  return s / t;
-}
-
-/** World units one cover-mask texel spans. */
-export const COVER_CELL = 8;
-
-/** Cover-mask texels between two samples of its fields. */
-const FIELD_STEP = 2;
-
-/** The feature size of `take`'s fine field, in world units, where a biome has one (`COVER.fine`). */
-const TAKE_FINE_FEATURE = 96;
-
-/** A map's cover mask: `w` x `h` RGBA texels, one per COVER_CELL world units. */
-export interface CoverMask {
-  readonly data: Uint8ClampedArray<ArrayBuffer>;
-  readonly w: number;
-  readonly h: number;
-}
-
-/**
- * Where a map's natural grounds lie over its stone (#4309), from the
- * study's two slow world-space fields: red is `take`, how far natural
- * ground replaces stone, green is `pick`, how far the biome's second
- * cover replaces its first. One texel per COVER_CELL world units over
- * `width` x `height`; linear filtered, so no edge is a line.
- */
-export function bakeCoverMask(
-  biome: Biome,
-  seed: number,
-  width: number,
-  height: number,
-): CoverMask {
-  const { amount, fine, fade } = COVER[biome];
-  // Spreads the mixed field back to one field's spread, so the cover share stays.
-  const spread = 1 / Math.hypot(1 - fine, fine);
-  const w = Math.ceil(width / COVER_CELL);
-  const h = Math.ceil(height / COVER_CELL);
-  // The fields are smooth (only the finest octave of `take`'s fine field,
-  // 24 units, is finer than two samples, and that one only softens), so they
-  // are sampled every FIELD_STEP texels and interpolated between: a quarter
-  // of the noise for the same edge, which the smoothstep after draws.
-  const gw = Math.ceil(w / FIELD_STEP) + 1;
-  const gh = Math.ceil(h / FIELD_STEP) + 1;
-  const take = new Float32Array(gw * gh);
-  const pick = new Float32Array(gw * gh);
-  for (let j = 0; j < gh; j++) {
-    for (let i = 0; i < gw; i++) {
-      const wx = (i * FIELD_STEP + 0.5) * COVER_CELL;
-      const wy = (j * FIELD_STEP + 0.5) * COVER_CELL;
-      const slow = wfbm(seed + 1, wx, wy, 520);
-      take[j * gw + i] =
-        fine === 0
-          ? slow
-          : 0.5 +
-            (slow * (1 - fine) + wfbm(seed + 3, wx, wy, TAKE_FINE_FEATURE) * fine - 0.5) * spread;
-      pick[j * gw + i] = wfbm(seed + 2, wx, wy, 380);
-    }
-  }
-  const at = (field: Float32Array, x: number, y: number): number => {
-    const i = Math.floor(x / FIELD_STEP);
-    const j = Math.floor(y / FIELD_STEP);
-    const fx = x / FIELD_STEP - i;
-    const fy = y / FIELD_STEP - j;
-    const o = j * gw + i;
-    const top = (field[o] ?? 0) + ((field[o + 1] ?? 0) - (field[o] ?? 0)) * fx;
-    const bottom = (field[o + gw] ?? 0) + ((field[o + gw + 1] ?? 0) - (field[o + gw] ?? 0)) * fx;
-    return top + (bottom - top) * fy;
-  };
-  const data = new Uint8ClampedArray(w * h * 4);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const k = smoothstep(
-        0.57 - fade / 2 - amount * 0.3,
-        0.57 + fade / 2 - amount * 0.3,
-        at(take, x, y),
-      );
-      const kb = k <= 0 ? 0 : smoothstep(0.46, 0.58, at(pick, x, y));
-      const o = (y * w + x) * 4;
-      data[o] = Math.round(255 * k);
-      data[o + 1] = Math.round(255 * kb);
-      data[o + 3] = 255;
-    }
-  }
-  return { data, w, h };
-}

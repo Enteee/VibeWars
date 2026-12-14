@@ -10,7 +10,6 @@ import type { Box } from "../vector/path.js";
 import { composing } from "./composition/compose.js";
 import { BAKE_BUDGET_MS, EnvironmentLayer, type GroundCover } from "./environment-layer.js";
 import { fileMap } from "../../net/maps.js";
-import { NoMaterialYet } from "./materials/biomes.js";
 import {
   drawsStair,
   drawsWall,
@@ -44,20 +43,14 @@ export function environment2(scene: EnvironmentScene, budget = BAKE_BUDGET_MS): 
 }
 
 /**
- * Map `mapId`'s env2 (#4932, #5206); none for an unknown map, or one
- * env2 has no material for yet, which then draws no map.
+ * Map `mapId`'s env2 (#4932, #5206). Every map has one: an unknown map
+ * throws, and so does one env2 has no material for yet (`NoMaterialYet`),
+ * so the map fails its load rather than drawing blank (#5233).
  */
-export function mapEnvironment2(mapId: string): Environment2 | undefined {
+export function mapEnvironment2(mapId: string): Environment2 {
   const file = fileMap(mapId);
   if (file === undefined) {
-    return undefined;
+    throw new Error(`env2: no map ${mapId}`);
   }
-  try {
-    return environment2(interpretMap(file));
-  } catch (error) {
-    if (error instanceof NoMaterialYet) {
-      return undefined;
-    }
-    throw error;
-  }
+  return environment2(interpretMap(file));
 }

@@ -22,31 +22,35 @@ vi.mock("phaser", () => ({
   },
 }));
 
-/** Each import of env2's chunk, and the maps it was asked for (#4933). */
+/** Each import of env2's chunk, and the maps it was asked for (#4933); it knows no `NO_MAP`. */
 const env2Chunk = vi.hoisted(() => ({ imports: 0, maps: [] as string[] }));
+const NO_MAP = vi.hoisted(() => "no-such-map");
 vi.mock("./environment/env2.js", () => {
   env2Chunk.imports += 1;
   return {
     mapEnvironment2: (mapId: string) => {
       env2Chunk.maps.push(mapId);
+      if (mapId === NO_MAP) {
+        throw new Error(`env2: no map ${mapId}`);
+      }
       return { decor: new Set(), mapId };
     },
   };
 });
 
 /**
- * The worker's ground bakes (#5040): a floor fails at once, as with no
- * worker, unless a test hands one out; and each floor taken into textures.
+ * The worker's ground bakes (#5040): a stone bake fails at once, as with
+ * no worker, unless a test hands one out; and each stone taken into textures.
  */
 const groundBakes = vi.hoisted(() => ({
-  floor: (_request: { mapId: string }): Promise<unknown> => Promise.reject(new Error("no worker")),
+  stone: (_request: { mapId: string }): Promise<unknown> => Promise.reject(new Error("no worker")),
   zones: (): Promise<unknown> => Promise.resolve({ kind: "zones", zones: [] }),
   textured: [] as string[],
 }));
 vi.mock("./texture-pack/ground-bake.js", async (original) => ({
   ...(await original<object>()),
   groundBaker: () => ({
-    floor: (request: { mapId: string }) => groundBakes.floor(request),
+    stone: (request: { mapId: string }) => groundBakes.stone(request),
     zones: () => groundBakes.zones(),
   }),
 }));
@@ -958,28 +962,28 @@ describe("a ground left mid-bake (#5040)", () => {
     loadGround(request: { mapId: string; zones: [] }): Promise<number>;
     shutdown(): void;
   }
-  /** A floor bake each test resolves itself, in the order it likes. */
-  const deferredFloors = () => {
+  /** A stone bake each test resolves itself, in the order it likes. */
+  const deferredStones = () => {
     const pending = new Map<string, () => void>();
-    groundBakes.floor = ({ mapId }) =>
+    groundBakes.stone = ({ mapId }) =>
       new Promise((resolve) => {
         pending.set(mapId, () => {
-          resolve({ kind: "floor", mapId, ms: 1 });
+          resolve({ kind: "stone", mapId, ms: 1 });
         });
       });
     return (mapId: string): void => {
       pending.get(mapId)?.();
     };
   };
-  const original = groundBakes.floor;
+  const original = groundBakes.stone;
   afterEach(() => {
-    groundBakes.floor = original;
+    groundBakes.stone = original;
     groundBakes.textured = [];
     vi.restoreAllMocks();
   });
 
-  it("resolves, logs nothing and takes no textures when the scene stops before the floor is in", async () => {
-    const bake = deferredFloors();
+  it("resolves, logs nothing and takes no textures when the scene stops before the stone is in", async () => {
+    const bake = deferredStones();
     const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const scene = new ArenaScene() as unknown as Loading;
     const loading = scene.loadGround({ mapId: "hall-of-heroes-king", zones: [] });
@@ -991,12 +995,12 @@ describe("a ground left mid-bake (#5040)", () => {
     expect(errors).not.toHaveBeenCalled();
   });
 
-  it("keeps the last of two overlapping loads' ground, whichever floor comes in first", async () => {
+  it("keeps the last of two overlapping loads' ground, whichever stone comes in first", async () => {
     for (const order of [
       ["hall-of-heroes-relic", "hall-of-heroes-king"],
       ["hall-of-heroes-king", "hall-of-heroes-relic"],
     ]) {
-      const bake = deferredFloors();
+      const bake = deferredStones();
       const scene = new ArenaScene() as unknown as Loading;
       const first = scene.loadGround({ mapId: "hall-of-heroes-relic", zones: [] });
       const second = scene.loadGround({ mapId: "hall-of-heroes-king", zones: [] });
@@ -1006,7 +1010,7 @@ describe("a ground left mid-bake (#5040)", () => {
     }
   });
 
-  it("still rejects a floor that fails to bake on a live scene", async () => {
+  it("still rejects a stone that fails to bake on a live scene", async () => {
     const scene = new ArenaScene() as unknown as Loading;
     await expect(scene.loadGround({ mapId: "hall-of-heroes-king", zones: [] })).rejects.toThrow(
       "no worker",
@@ -1025,7 +1029,7 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
       showMapUnbaked(): void;
       setEnvironment(env2: undefined): void;
     };
-  /** Loads map `mapId`: the worker's floor bake is not these tests', only the renderer it takes. */
+  /** Loads map `mapId`: the worker's stone bake is not these tests', only the renderer it takes. */
   const load = async (scene: ReturnType<typeof loading>, mapId: string): Promise<void> => {
     await scene.loadGround({ mapId, zones: [] }).catch(() => undefined);
   };
@@ -1034,19 +1038,34 @@ describe("ArenaScene env2 per map (#4932, #4933)", () => {
     const scene = loading();
     env2Chunk.maps.length = 0;
     await load(scene, "jungle-ruins");
-    // Its env2 builds while the floor bakes, which here fails at once.
+    // Its env2 builds while the stone bakes, which here fails at once.
     await vi.waitFor(() => {
       expect(scene.env2?.mapId).toBe("jungle-ruins");
     });
     expect(env2Chunk.maps).toEqual(["jungle-ruins"]);
     // Its chunk is the session's one import, whichever map took it first.
     expect(env2Chunk.imports).toBe(1);
-    // Not the previous map's env2, even before the next map's floor is in.
+    // Not the previous map's env2, even before the next map's stone is in.
     void load(scene, "hall-of-heroes-king");
     expect(scene.env2).toBeUndefined();
   });
 
-  it("has a map with no env2 in view at once, one with env2 once its first view is baked", () => {
+  it("fails the load of a map env2 has none for, its stone baked or not, never drawing it blank (#5233)", async () => {
+    const original = groundBakes.stone;
+    groundBakes.stone = ({ mapId }) => Promise.resolve({ kind: "stone", mapId, ms: 1 });
+    try {
+      const scene = loading();
+      await expect(scene.loadGround({ mapId: NO_MAP, zones: [] })).rejects.toThrow(
+        `env2: no map ${NO_MAP}`,
+      );
+      expect(scene.env2).toBeUndefined();
+      expect(groundBakes.textured).not.toContain(NO_MAP);
+    } finally {
+      groundBakes.stone = original;
+    }
+  });
+
+  it("has a map in view at once before its env2 is loaded, then once its first view is baked", () => {
     const scene = loading();
     expect(scene.mapInView()).toBe(true);
     let baked = false;

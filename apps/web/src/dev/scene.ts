@@ -269,8 +269,8 @@ async function mountMap(
     breakableStatues,
   };
   viewport.setArenaBounds(map.descriptor.width, map.descriptor.height);
-  await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
-  // A still shot is taken with its zones' materials (#4311), which come after the floor.
+  await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure));
+  // A still shot is taken with its zones' materials (#4311), which come after its stone.
   await viewport.scene.zonesLoaded();
   const knockdowns = new KnockdownLengths();
   const standing = switchedStructure(structure);

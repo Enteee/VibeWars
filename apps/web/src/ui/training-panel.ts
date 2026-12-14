@@ -785,7 +785,7 @@ export function createTrainingPanel(): TrainingPanel {
         },
       }),
       parked: setup.arming.problem !== undefined,
-      ground: groundRequest(setup.map.id, setup.structure.structure, setup.map),
+      ground: groundRequest(setup.map.id, setup.structure.structure),
       groundIn: false,
     };
     loadGround(session);
