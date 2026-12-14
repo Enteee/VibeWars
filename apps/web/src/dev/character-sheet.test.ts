@@ -4,6 +4,7 @@ import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
 import { CREATURE_DEFINITIONS } from "../render/character/registry.js";
 import { isProfessionId } from "@vibewars/game-core";
+import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import { DERVISH } from "../render/character/definitions/dervish.js";
 import { STACK_HEADINGS, STACK_HEIGHT, bucketFacing, stackBadge } from "../render/sprite-stack.js";
 import {
@@ -96,12 +97,16 @@ describe("sheetLayout", () => {
     expect(layout.cell.feetY).toBeGreaterThanOrEqual(DERVISH.bounds.feetY * toWorld - 1e-9);
   });
 
-  it("makes a cell a creature's definition frame fits (#5220)", () => {
-    const priest = CREATURE_DEFINITIONS.get("priest");
-    expect(priest).toBeDefined();
-    const layout = sheetLayout([parseLookId("priest")], radius);
-    expect(layout.cell.width).toBeCloseTo((priest?.bounds.width ?? 0) * toWorld);
-    expect(layout.cell.feetY).toBeGreaterThanOrEqual((priest?.bounds.feetY ?? 0) * toWorld - 1e-9);
+  it("makes a cell a creature's definition frame fits at the radius it is drawn at (#5220)", () => {
+    for (const [look, definition] of CREATURE_DEFINITIONS) {
+      const drawn = CREATURE_DRAWN_RADIUS[look] / STACK_BAKE_RADIUS / STACK_BAKE_SCALE;
+      const layout = sheetLayout([parseLookId(look)], radius);
+      expect(layout.cell.width).toBeCloseTo(definition.bounds.width * drawn);
+      expect(layout.cell.feetY).toBeGreaterThanOrEqual(definition.bounds.feetY * drawn - 1e-9);
+      expect(layout.cell.height - layout.cell.feetY).toBeGreaterThanOrEqual(
+        (definition.bounds.height - definition.bounds.feetY) * drawn - 1e-9,
+      );
+    }
   });
 
   it("puts every heading in a row and every pose of each team in a column, ally first", () => {

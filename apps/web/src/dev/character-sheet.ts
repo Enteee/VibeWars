@@ -9,6 +9,7 @@ import {
 } from "@vibewars/game-core";
 import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
+import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
 import type { CharacterDefinition } from "../render/character/definition.js";
@@ -184,16 +185,21 @@ export function sheetLayout(
   if (frames.length === 0) {
     throw new Error("a sheet wants a look");
   }
-  // A frame is baked at `STACK_BAKE_RADIUS`, `STACK_BAKE_SCALE` px per unit.
-  const toWorld = radius / STACK_BAKE_RADIUS / STACK_BAKE_SCALE;
-  const width = Math.max(...frames.map((frame) => frame.width)) * toWorld;
+  // A frame is baked at `STACK_BAKE_RADIUS`, `STACK_BAKE_SCALE` px per unit, and
+  // drawn at its body's radius: a creature's own, as a match draws it (#5220).
+  const toWorlds = looks.map(
+    (look) => drawnRadius(look, radius) / STACK_BAKE_RADIUS / STACK_BAKE_SCALE,
+  );
+  const width = Math.max(...frames.map((frame, i) => frame.width * (toWorlds[i] ?? 0)));
   const badges = looks.map((look) => {
     const height = look.kind === "profession" ? HEIGHT_SCALE[look.physique.height] : 1;
-    const badge = stackBadge(radius, STACK_HEIGHT * height);
+    const badge = stackBadge(drawnRadius(look, radius), STACK_HEIGHT * height);
     return badge.rise + badge.radius + 1;
   });
-  const above = Math.max(...frames.map((frame) => frame.feetY * toWorld), ...badges);
-  const below = Math.max(...frames.map((frame) => frame.height - frame.feetY)) * toWorld;
+  const above = Math.max(...frames.map((frame, i) => frame.feetY * (toWorlds[i] ?? 0)), ...badges);
+  const below = Math.max(
+    ...frames.map((frame, i) => (frame.height - frame.feetY) * (toWorlds[i] ?? 0)),
+  );
   const cells: SheetCell[] = [];
   for (let bucket = 0; bucket < STACK_HEADINGS; bucket += 1) {
     SHEET_TEAMS.forEach((team, t) => {
@@ -208,6 +214,11 @@ export function sheetLayout(
     columns: SHEET_TEAMS.length * SHEET_POSES.length,
     cells,
   };
+}
+
+/** The radius `look` is drawn at: a creature's own, else the body's `radius`. */
+function drawnRadius(look: SheetLook, radius: number): number {
+  return look.kind === "creature" ? CREATURE_DRAWN_RADIUS[look.look] : radius;
 }
 
 /** The definition `look` bakes through: its profession's, or its creature's. */
