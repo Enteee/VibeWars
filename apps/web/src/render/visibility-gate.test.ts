@@ -19,6 +19,8 @@ import { standingDraw, type Occluder } from "./layer-surfaces.js";
 import { OVERHANG_FADED_ALPHA, type OverhangBody, type OverhangCover } from "./overhang-art.js";
 import { recordingGraphics, type RecordingGraphics } from "./recording-graphics.js";
 import { characterBand, renderOrder, type RenderItem } from "./render-order.js";
+import type { Environment2 } from "./environment/env2.js";
+import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import { DECK_TILES } from "./texture-pack/materials.js";
 import { coversOutline, hiddenSpots, type GateBody, type PaintedFill } from "./visibility-gate.js";
 
@@ -63,6 +65,8 @@ const { gateWalls, toRenderableWall } = await import("../match-view.js");
 const { ARENA_MAPS, breakableDescriptors, gateDescriptor, mapStructure, wallDescriptor } =
   await import("../net/maps.js");
 const { TRAINING_MAPS } = await import("../training/maps.js");
+const { drawsStair, drawsWall, ENV2_DECOR } =
+  await import("./environment/composition/map-interpretation.js");
 
 /** The grid the sweep stands a body on, in world units (#3251). */
 const STEP = 8;
@@ -91,8 +95,7 @@ interface GatedScene {
   fadeOverhangs(dt: number): void;
   structureAt(item: RenderItem): RecordingGraphics;
   drawMap(): void;
-  drawPaving(): void;
-  buildWaterCells(ground: number): void;
+  setEnvironment(env2: Environment2): void;
   bakeDecor(depth: number, entries: readonly BakedDecor[]): readonly unknown[];
 }
 
@@ -117,10 +120,18 @@ function paint(
   scene.make = { graphics: () => recordingGraphics() };
   // The land outside a map's outline is a texture, under the floor: none is made.
   scene.textures = { exists: () => true };
-  // Roads are a canvas texture on their layer's ground, not a Graphics fill: not recorded.
-  scene.drawPaving = () => undefined;
-  // The water's cells are baked into a canvas texture and added, lighter, over it (#4058): not recorded.
-  scene.buildWaterCells = () => undefined;
+  // env2 draws its ground, walls and stairs as baked tiles, not Graphics fills: not recorded (#5206).
+  scene.setEnvironment({
+    layer: () =>
+      ({
+        setTint: () => undefined,
+        fadeTunnel: () => undefined,
+        destroy: () => undefined,
+      }) as unknown as EnvironmentLayer,
+    drawsStair,
+    drawsWall,
+    decor: ENV2_DECOR,
+  });
   // Still decor is baked into a texture (#4017): recorded as a graphics at its depth would paint it.
   scene.bakeDecor = (depth, entries) => {
     const g = graphics().setDepth(depth);
