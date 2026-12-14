@@ -374,8 +374,12 @@ ratios are gated too, the run's own so a runner's speed cancels out:
   walked p95 (the median of its walks' p95s), the base of
   `BENCH_MAX_FOLLOW_RATIO`.
 
-Both are gated beside their p50 twins and are off while unset. Derive them as
-the p50 ones are: the worst map of three CI runs plus 15 %. They replace the
+Both are gated beside their p50 twins and are off while unset. CI sets the
+still one to 6 and the follow one to 5.1. The follow one is derived as the p50
+ones are: the worst map of three CI runs plus 15 %. The still p95 is two frames
+of 46, too noisy for one reading: a map over the ceiling is measured twice more
+and judged on the median of the three (only the p95 is swapped; the first
+row's p50 stays). They replace the
 band that compared env2's p95 to legacy's (#5215), so a hitch after the load
 has a gate. A map with a load-frame stall is
 measured again in the same job, twice at most, and only while nothing
