@@ -626,7 +626,11 @@ export async function showCharacterSheet(
   if (spawn === undefined) {
     throw new Error(`character-sheet: no map ${mapId}, or no spawn on it`);
   }
-  const primaries = [...new Set([...looks.values()].map((look) => look.primary))];
+  const primaries = [
+    ...new Set(
+      [...looks.values()].flatMap((look) => (look.kind === "profession" ? [look.primary] : [])),
+    ),
+  ];
   const setup = sceneSetup({
     id: "character-sheet",
     map: mapId,
@@ -660,6 +664,26 @@ export async function showCharacterSheet(
       const look = looks.get(figure.look) ?? parseLookId(figure.look);
       const bucket = walk ?? figure.bucket;
       const casting = walk === undefined && figure.pose === "cast";
+      if (look.kind === "creature") {
+        // As a match draws it: the creature look on a body with no profession, cape or weapon.
+        return {
+          ...template,
+          id: `sheet-${String(staged)}-${String(index)}`,
+          name: "",
+          position: { x: centre.x + figure.dx, y: centre.y + figure.dy },
+          layer: spawn.layer,
+          facing: bucketFacing(bucket),
+          team: figure.team,
+          profession: undefined,
+          secondaryProfession: undefined,
+          creatureLook: look.look,
+          radius: CREATURE_DRAWN_RADIUS[look.look],
+          cape: undefined,
+          weaponId: undefined,
+          offhandId: undefined,
+          castProgress: casting ? 0.5 : undefined,
+        };
+      }
       const body = {
         ...(templates.get(look.primary) ?? template),
         id: `sheet-${String(staged)}-${String(index)}`,

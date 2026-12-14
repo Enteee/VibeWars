@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
+import { CREATURE_DEFINITIONS } from "../render/character/registry.js";
+import { isProfessionId } from "@vibewars/game-core";
+import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import { DERVISH } from "../render/character/definitions/dervish.js";
 import { STACK_HEADINGS, STACK_HEIGHT, bucketFacing, stackBadge } from "../render/sprite-stack.js";
 import {
@@ -15,6 +18,7 @@ import {
 describe("parseLookId", () => {
   it("reads a bare profession as an average body without a cape", () => {
     expect(parseLookId("dervish")).toEqual({
+      kind: "profession",
       id: "dervish",
       primary: "dervish",
       secondary: undefined,
@@ -60,8 +64,23 @@ describe("parseLookId", () => {
     "dervish+poc",
     "dervish+sword+sword",
     "dervish+shield",
+    "priest+cape",
+    "priest/monk",
+    "beast",
   ])("refuses %j", (id) => {
     expect(() => parseLookId(id)).toThrow();
+  });
+
+  it("reads a bare humanoid creature look id as that creature (#5220)", () => {
+    for (const look of CREATURE_DEFINITIONS.keys()) {
+      expect(parseLookId(look)).toEqual({ kind: "creature", id: look, look });
+    }
+  });
+
+  it("keeps profession ids and creature look ids apart", () => {
+    for (const look of CREATURE_DEFINITIONS.keys()) {
+      expect(isProfessionId(look)).toBe(false);
+    }
   });
 });
 
@@ -76,6 +95,18 @@ describe("sheetLayout", () => {
       (DERVISH.bounds.height - DERVISH.bounds.feetY) * toWorld - 1e-9,
     );
     expect(layout.cell.feetY).toBeGreaterThanOrEqual(DERVISH.bounds.feetY * toWorld - 1e-9);
+  });
+
+  it("makes a cell a creature's definition frame fits at the radius it is drawn at (#5220)", () => {
+    for (const [look, definition] of CREATURE_DEFINITIONS) {
+      const drawn = CREATURE_DRAWN_RADIUS[look] / STACK_BAKE_RADIUS / STACK_BAKE_SCALE;
+      const layout = sheetLayout([parseLookId(look)], radius);
+      expect(layout.cell.width).toBeCloseTo(definition.bounds.width * drawn);
+      expect(layout.cell.feetY).toBeGreaterThanOrEqual(definition.bounds.feetY * drawn - 1e-9);
+      expect(layout.cell.height - layout.cell.feetY).toBeGreaterThanOrEqual(
+        (definition.bounds.height - definition.bounds.feetY) * drawn - 1e-9,
+      );
+    }
   });
 
   it("puts every heading in a row and every pose of each team in a column, ally first", () => {
@@ -101,6 +132,9 @@ describe("sheetLayout", () => {
   it("clears the badge on the tallest head in it", () => {
     for (const id of ["dervish", "warrior+tall", "monk+short"]) {
       const look = parseLookId(id);
+      if (look.kind !== "profession") {
+        throw new Error(id);
+      }
       const badge = stackBadge(radius, STACK_HEIGHT * HEIGHT_SCALE[look.physique.height]);
       expect(sheetLayout([look], radius).cell.feetY).toBeGreaterThanOrEqual(
         badge.rise + badge.radius + 1,

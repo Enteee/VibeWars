@@ -11,7 +11,9 @@
  * and a weapon id and an off-hand (`+sword+shield`, #4919) held instead
  * of the starter build's: `dervish`, `warrior/monk+tall+heavy+cape`,
  * `dervish+sword+shield`. Unnamed, the body is average
- * and wears no cape. The body colour is always the team's: every shot has
+ * and wears no cape. A bare humanoid creature look id (`guard`, `guild-lord`,
+ * `priest`, `ghostly-hero`, #5220) is that creature as a match draws it, with
+ * no tag or secondary. The body colour is always the team's: every shot has
  * both. It is what `stackLookKey` takes, and `parseLookId` reads it
  * (`apps/web/src/dev/character-sheet.ts`).
  *
