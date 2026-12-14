@@ -1,21 +1,11 @@
 import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-maps/schema";
 
-import {
-  bakeBoards,
-  bakeCoverMask,
-  bakeNatural,
-  bakeTile,
-  turned,
-  type CoverMask,
-  type TilePixels,
-} from "./bake-tile.js";
+import { bakeBoards, bakeNatural, bakeTile, turned, type TilePixels } from "./bake-tile.js";
 import { bakeZoneMaterial, type ZoneBake, type ZoneMaterialArt } from "../zone-material.js";
 import { mapVariant } from "./map-variant.js";
 import { tonesOf } from "../arena-palette.js";
 import {
   BOARDS,
-  COVER,
-  NATURAL,
   deckBody,
   stoneDeckBody,
   deckNatural,
@@ -28,21 +18,18 @@ import {
 } from "./materials.js";
 
 /**
- * A map's ground, baked (#4309): its biome's floor tile varied as the map,
- * its two natural covers and where they lie, and the stone its walls,
- * decks and pavings are built of (#4310); then its zones' materials
- * (#4311), which take longer and so never hold the floor up. What the
- * worker is asked for and what it posts back.
+ * A map's ground, baked (#4309): the stone its walls, decks and pavings
+ * are built of (#4310), varied as the map; then its zones' materials
+ * (#4311), which take longer and so never hold the stone up. What the
+ * worker is asked for and what it posts back. env2 lays the floor.
  */
 
 /** The map whose ground to bake. */
 export interface GroundRequest {
   readonly mapId: string;
   readonly biome: Biome;
-  /** The Heroes' Ascent act whose tones the floor takes (#3618), if any. */
+  /** The Heroes' Ascent act whose tones the stone takes (#3618), if any. */
   readonly ascentAct: AscentAct | null;
-  readonly width: number;
-  readonly height: number;
   /** Its zones' materials, in the map's order, then its shallow waters' banks. */
   readonly zones: readonly ZoneMaterialArt[];
 }
@@ -54,13 +41,8 @@ export interface GroundTile {
 }
 
 export interface GroundBake {
-  readonly kind: "floor";
+  readonly kind: "stone";
   readonly mapId: string;
-  readonly floor: GroundTile;
-  /** The biome's first natural cover, and its second (`COVER`). */
-  readonly coverA: GroundTile;
-  readonly coverB: GroundTile;
-  readonly mask: CoverMask;
   /** The biome's built stone (#4310): a wall's top and face, a paving's stones. */
   readonly top: GroundTile;
   readonly face: GroundTile;
@@ -79,9 +61,9 @@ export interface ZonesBake {
   readonly ms: number;
 }
 
-/** What the worker is asked: a map's floor, or its zones' materials. */
+/** What the worker is asked: a map's stone, or its zones' materials. */
 export type BakeMessage =
-  | { readonly kind: "floor"; readonly request: GroundRequest }
+  | { readonly kind: "stone"; readonly request: GroundRequest }
   | { readonly kind: "zones"; readonly zones: readonly ZoneMaterialArt[] };
 
 /** Whether `data` is a `BakeMessage`. */
@@ -90,27 +72,25 @@ export function isBakeMessage(data: unknown): data is BakeMessage {
     return false;
   }
   const { kind, request, zones } = data as Record<string, unknown>;
-  return kind === "floor" ? isGroundRequest(request) : kind === "zones" && Array.isArray(zones);
+  return kind === "stone" ? isGroundRequest(request) : kind === "zones" && Array.isArray(zones);
 }
 
 function isGroundRequest(data: unknown): data is GroundRequest {
   if (typeof data !== "object" || data === null) {
     return false;
   }
-  const { mapId, biome, ascentAct, width, height, zones } = data as Record<string, unknown>;
+  const { mapId, biome, ascentAct, zones } = data as Record<string, unknown>;
   return (
     typeof mapId === "string" &&
     typeof biome === "string" &&
     (BIOMES as readonly string[]).includes(biome) &&
     (ascentAct === null ||
       (typeof ascentAct === "string" && (ASCENT_ACTS as readonly string[]).includes(ascentAct))) &&
-    typeof width === "number" &&
-    typeof height === "number" &&
     Array.isArray(zones)
   );
 }
 
-/** Tiles baked this session, by their material: a map played again bakes only its mask. */
+/** Tiles baked this session, by their material: a map played again bakes none. */
 const tiles = new Map<string, TilePixels>();
 
 function cached(key: string, bake: () => TilePixels): TilePixels {
@@ -135,21 +115,12 @@ const DECK_SEED = 3;
 /** How far each deck material's seed is moved off the map's, so no two line up. */
 const BOARD_SEED: Record<BoardMaterial, number> = { plank: 11, log: 13, "roof-tile": 17 };
 
-/** `request`'s floor. Pure but for the tile cache, so the worker and a test run it alike. */
+/** `request`'s stone. Pure but for the tile cache, so the worker and a test run it alike. */
 export function bakeGround(request: GroundRequest): GroundBake {
   const started = performance.now();
   const { biome, ascentAct, mapId } = request;
   const variant = mapVariant(mapId);
   const topM = material(biome, "top", variant, ascentAct);
-  const cover = COVER[biome];
-  const natural = (kind: keyof typeof NATURAL, seed: number): GroundTile => ({
-    pixels: cached(`${kind}:${String(seed)}`, () => bakeNatural(NATURAL[kind], seed)),
-    scale: NATURAL[kind].scale,
-  });
-  const floor = tileOf(material(biome, "floor", variant, ascentAct));
-  const coverA = natural(cover.a, variant.seed);
-  const coverB = natural(cover.b, variant.seed + 1);
-  const mask = bakeCoverMask(biome, variant.seed, request.width, request.height);
   const tones = tonesOf(biome, ascentAct);
   const boards = (kind: BoardMaterial): GroundTile => {
     const body = deckBody(kind, tones);
@@ -171,12 +142,8 @@ export function bakeGround(request: GroundRequest): GroundBake {
   const plank = boards("plank");
   const log = boards("log");
   return {
-    kind: "floor",
+    kind: "stone",
     mapId,
-    floor,
-    coverA,
-    coverB,
-    mask,
     top: tileOf(topM),
     face: tileOf(material(biome, "face", variant, ascentAct)),
     paving: tileOf(dimmed(topM, PAVING_LIFT, 0)),
@@ -211,15 +178,15 @@ function createBakeWorker(): BakeWorker {
   return new Worker(new URL("./bake-worker.ts", import.meta.url), { type: "module" });
 }
 
-/** What `groundBaker` bakes: a map's floor, and its zones' materials. */
+/** What `groundBaker` bakes: a map's stone, and its zones' materials. */
 export interface GroundBaker {
-  floor(request: GroundRequest): Promise<GroundBake>;
+  stone(request: GroundRequest): Promise<GroundBake>;
   zones(zones: readonly ZoneMaterialArt[]): Promise<ZonesBake>;
 }
 
 /**
  * Bakes grounds in one worker kept for the session, one at a time, in the
- * order asked. A worker error is a bug: it rejects, and there is no flat floor.
+ * order asked. A worker error is a bug: it rejects, and the map does not load.
  */
 export function groundBaker(
   deps: { createWorker(): BakeWorker } = { createWorker: createBakeWorker },
@@ -251,8 +218,8 @@ export function groundBaker(
     return next;
   };
   return {
-    floor: (request) =>
-      bake({ kind: "floor", request }, (data): data is GroundBake => data.kind === "floor"),
+    stone: (request) =>
+      bake({ kind: "stone", request }, (data): data is GroundBake => data.kind === "stone"),
     zones: (zones) =>
       bake({ kind: "zones", zones }, (data): data is ZonesBake => data.kind === "zones"),
   };

@@ -2,7 +2,7 @@ import { ASCENT_ACTS, BIOMES, type AscentAct, type Biome } from "@vibewars/game-
 import { describe, expect, it } from "vitest";
 
 import { grade } from "../arena-palette.js";
-import { bakeTile, type TilePixels } from "./bake-tile.js";
+import type { TilePixels } from "./bake-tile.js";
 import { bakeGround } from "./ground-bake.js";
 import { mapVariant } from "./map-variant.js";
 import { material, rgb, stoneDeckBody } from "./materials.js";
@@ -36,26 +36,7 @@ const ACTS: readonly (AscentAct | null)[] = [null, ...ASCENT_ACTS];
 describe("a stone deck's top (#4799)", () => {
   const cases = BIOMES.flatMap((biome) => ACTS.map((ascentAct) => ({ biome, ascentAct })));
   const baked = ({ biome, ascentAct }: (typeof cases)[number]) =>
-    bakeGround({ mapId: `${biome}-test`, biome, ascentAct, width: 256, height: 256, zones: [] });
-
-  const lit = cases.filter(({ ascentAct }) => ascentAct !== "heavenly");
-  it.each(lit)("is lighter than the floor under it: $biome, $ascentAct", (look) => {
-    const ground = baked(look);
-    expect(meanLuminance(ground.decks.stone.pixels)).toBeGreaterThan(
-      meanLuminance(ground.floor.pixels),
-    );
-  });
-
-  // Heavenly's floor is lighter than any baked stone top, so its decks tell
-  // apart by being darker on most biomes, lighter on snow and coast: the
-  // written rule (Q292, visual-style.md §1b), the lip carrying the height.
-  const pale = cases.filter(({ ascentAct }) => ascentAct === "heavenly");
-  it.each(pale)("tells apart from the pale floor under it: $biome, $ascentAct", (look) => {
-    const ground = baked(look);
-    expect(
-      Math.abs(meanLuminance(ground.decks.stone.pixels) - meanLuminance(ground.floor.pixels)),
-    ).toBeGreaterThanOrEqual(0.07);
-  });
+    bakeGround({ mapId: `${biome}-test`, biome, ascentAct, zones: [] });
 
   // The same pattern in a new tone: its joints and shading darken the deck's
   // mean off its cells' colour as much as they darken the wall top's. Its
@@ -101,13 +82,7 @@ describe("a packed-earth deck top (#4809)", () => {
   // Grain, pebbles and a slow drift, so a terrace reads dressed at walk
   // level; its mean stays where it was, so it stays the lightest plane.
   it.each(cases)("varies at least half again as much, same mean: $biome, $ascentAct", (look) => {
-    const ground = bakeGround({
-      mapId: `${look.biome}-test`,
-      ...look,
-      width: 256,
-      height: 256,
-      zones: [],
-    });
+    const ground = bakeGround({ mapId: `${look.biome}-test`, ...look, zones: [] });
     const flat = FLAT_EARTH[look.biome];
     expect(spreadLuminance(ground.decks.earth.pixels)).toBeGreaterThanOrEqual(1.5 * flat.spread);
     expect(Math.abs(meanLuminance(ground.decks.earth.pixels) - flat.mean)).toBeLessThanOrEqual(
@@ -116,50 +91,20 @@ describe("a packed-earth deck top (#4809)", () => {
   });
 });
 
-describe("a wilds or desert map's bare floor (#4806)", () => {
-  // Where the cover thins, the floor shows: wilds earth at no less than 60 %
-  // of its covers' luminance, desert hardpan a step darker than its sand
-  // (40 %), so a gap reads as earth or hardpan, not a hole.
-  const share = { wilds: 0.6, desert: 0.4 } as const;
-  it.each(["wilds", "desert"] as const)("is a step below its covers' luminance: %s", (biome) => {
-    const ground = bakeGround({
-      mapId: `${biome}-test`,
-      biome,
-      ascentAct: null,
-      width: 256,
-      height: 256,
-      zones: [],
-    });
-    const cover = (meanLuminance(ground.coverA.pixels) + meanLuminance(ground.coverB.pixels)) / 2;
-    expect(meanLuminance(ground.floor.pixels)).toBeGreaterThanOrEqual(share[biome] * cover);
-  });
-
-  // A wall's top is never darker than the ground it stands on (visual-style
-  // §6), however far the bare floor was lifted.
-  it.each(["wilds", "desert"] as const)("is no brighter than a wall's top: %s", (biome) => {
-    const variant = mapVariant(`${biome}-test`);
-    const floor = bakeTile(material(biome, "floor", variant, null));
-    const top = bakeTile(material(biome, "top", variant, null));
-    expect(meanLuminance(top)).toBeGreaterThanOrEqual(meanLuminance(floor));
-  });
-});
-
-describe("a snow map's cover (#4859)", () => {
-  // Its second cover patched the snow with umber dirt, blobs a few hundred
-  // units across that read as smudges; now it is paler, cooler snow.
-  it("patches the snow with something no darker and cool, never earth", () => {
-    const ground = bakeGround({
-      mapId: "snow-test",
-      biome: "snow",
-      ascentAct: null,
-      width: 256,
-      height: 256,
-      zones: [],
-    });
-    expect(meanLuminance(ground.coverB.pixels)).toBeGreaterThanOrEqual(
-      meanLuminance(ground.coverA.pixels),
-    );
-    const [r, , b] = meanColour(ground.coverB.pixels);
-    expect(b).toBeGreaterThan(r);
+describe("a map's stone (#5233)", () => {
+  // env2 lays the floor: the bake is the built stone alone, with no floor,
+  // covers or cover mask beside it.
+  it.each(BIOMES)("is the wall top and face, the paving and the deck tops: %s", (biome) => {
+    const ground = bakeGround({ mapId: `${biome}-test`, biome, ascentAct: null, zones: [] });
+    expect(ground.kind).toBe("stone");
+    expect(Object.keys(ground).sort()).toEqual([
+      "decks",
+      "face",
+      "kind",
+      "mapId",
+      "ms",
+      "paving",
+      "top",
+    ]);
   });
 });

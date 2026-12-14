@@ -913,10 +913,10 @@ export async function startMatchView(
   const mode = mapMode(viewed.map.id);
   const shrines = mapShrines(viewed.map.id, viewed.map.teamCount);
   viewport?.scene.setMatchMap(fileMap(viewed.map.id));
-  // The floor's material bakes in a worker (#4309): nothing is drawn, so
-  // the host's countdown does not start, until it is in.
+  // The map's stone bakes in a worker (#4309) as its env2 loads: nothing is
+  // drawn, so the host's countdown does not start, until both are in.
   let groundIn = viewport === undefined;
-  void viewport?.scene.loadGround(groundRequest(viewed.map.id, structure, viewed.map)).then(
+  void viewport?.scene.loadGround(groundRequest(viewed.map.id, structure)).then(
     () => {
       groundIn = true;
     },

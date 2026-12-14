@@ -247,7 +247,7 @@ export async function startSplashFight(
   );
   const { width, height } = map.descriptor;
   viewport.setArenaBounds(width, height);
-  await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure, map.descriptor));
+  await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure));
   let drawn = (): void => undefined;
   const firstFrame = new Promise<void>((resolve) => {
     drawn = resolve;

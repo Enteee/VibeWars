@@ -1033,7 +1033,7 @@ export class ArenaScene extends Phaser.Scene {
   private deckGroundGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /** Each deck ward's icon, by ground effect id; its depth is its layer's, for life. */
   private deckGroundIcons = new Map<number, Phaser.GameObjects.Image>();
-  /** The map's baked ground (#4309), from `loadGround`: what its floor is drawn in. */
+  /** The map's baked stone (#4309, #4310), from `loadGround`: its own walls, pads and switched decks. */
   private ground: GroundTextures | undefined;
   /** Its zones' baked materials (#4311), by `zoneMaterialKey`. */
   private zoneBakes: ReadonlyMap<string, ZoneBake> = new Map();
@@ -1051,6 +1051,8 @@ export class ArenaScene extends Phaser.Scene {
    * Map Rendering 2.0 (#4925), the one map renderer (#5206): it draws the
    * floors, water, walls, decks and stairs, and the props it has
    * components for. `LEGACY_FIELDS` keep their own painters here.
+   * Undefined only until the map's `loadGround` has it: every map has
+   * one, and one that has none fails its load (#5233).
    */
   private env2: Environment2 | undefined;
   /**
@@ -1669,8 +1671,9 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Draws the map with Map Rendering 2.0's renderer (#4925) from the next
-   * frame; no map at all while `env2` is undefined (#5206). Its code is a
-   * chunk of its own, loaded on demand.
+   * frame. `undefined` clears the previous map's while the next one loads,
+   * and nothing is drawn until it is in (#5206). Its code is a chunk of
+   * its own, loaded on demand.
    */
   public setEnvironment(env2: Environment2 | undefined): void {
     this.environment?.destroy();
@@ -1682,7 +1685,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Whether the map's first view is on screen whole (#4933): once every
-   * env2 tile in it is baked, or at once with no env2 to wait for. Until then the
+   * env2 tile in it is baked, or at once while no env2 is loaded yet to wait for. Until then the
    * camera shows nothing, behind the loading screen, so no
    * tile pops in, until the countdown runs (`showMapUnbaked`).
    */
@@ -1757,23 +1760,24 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * Bakes the ground of the map `request` names (#4309) in the worker, and
-   * keeps its textures for the floor: awaited before the map's first
-   * snapshot, so the floor is drawn once, in its material. Resolves to
-   * how long the worker took on the floor, ms.
+   * keeps its textures for its built stone, and loads its env2: awaited
+   * before the map's first snapshot, so the map is drawn once, whole.
+   * Rejects when either fails, a map env2 has nothing for too (#5233).
+   * Resolves to how long the worker took on the stone, ms.
    */
   public async loadGround(request: GroundRequest): Promise<number> {
     // The previous map's composition is never drawn on this one.
     this.setEnvironment(undefined);
     const load = ++this.groundLoads;
     this.zoneBakes = new Map();
-    // Its env2 loads while the floor bakes; a map left by then never takes it.
+    // Its env2 loads while the stone bakes; a map left by then never takes it.
     const environment = environmentFor(request.mapId).then((env2) => {
       if (load === this.groundLoads) {
         this.setEnvironment(env2);
       }
     });
-    const bake = await bakeGroundOffThread.floor(request);
-    await environment;
+    // Both awaited at once, so neither's failure goes unhandled while the other runs.
+    const [bake] = await Promise.all([bakeGroundOffThread.stone(request), environment]);
     // Left mid-bake (#5040): a stopped scene's textures are gone, and being
     // left is no failure, so it resolves and draws nothing.
     if (load !== this.groundLoads) {
@@ -6003,8 +6007,8 @@ export class ArenaScene extends Phaser.Scene {
    * The grid and the walls, drawn again only when the bounds, the wall
    * list or the zoom change (#1353): their lines are 1 CSS px at any zoom.
    * Mid-ease the zoom is held, as `layerZoom` says (#3545). Nothing
-   * before the first snapshot, nor before the map's env2 (#5206): the
-   * floor's ground is not baked yet (#4309).
+   * before the first snapshot, nor before `loadGround` has the map's env2
+   * in (#5206): its built stone is not baked yet either (#4309).
    */
   private drawMap(): void {
     const g = this.mapGraphics;
@@ -8754,10 +8758,10 @@ type OutlineBounds = Extract<MapBounds, { readonly kind: "outline" }>;
 const bakeGroundOffThread = groundBaker();
 
 /**
- * Map `mapId`'s env2 (#5206), its code a chunk loaded on demand; none for
- * an unknown map, or one env2 has no material for yet.
+ * Map `mapId`'s env2 (#5206), its code a chunk loaded on demand. Rejects
+ * for an unknown map, or one env2 has no material for yet (#5233).
  */
-async function environmentFor(mapId: string): Promise<Environment2 | undefined> {
+async function environmentFor(mapId: string): Promise<Environment2> {
   const { mapEnvironment2 } = await import("./environment/env2.js");
   return mapEnvironment2(mapId);
 }

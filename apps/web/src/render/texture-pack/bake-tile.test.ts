@@ -2,8 +2,6 @@ import { BIOMES, type Biome } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import {
-  bakeCoverMask,
-  COVER_CELL,
   crackCover,
   bakeNatural,
   bakeTile,
@@ -12,59 +10,14 @@ import {
   type TilePixels,
 } from "./bake-tile.js";
 import { mapVariant } from "./map-variant.js";
-import { NATURAL, TILE, material, type Material } from "./materials.js";
+import { NATURAL, TILE, material, type Material, type Slot } from "./materials.js";
 
-/** The study's lit floor p95 luminance per biome (docs/art/texture-pack-study.md, Readability). */
-const STUDY_P95: Record<Biome, number> = {
-  hall: 0.048,
-  heights: 0.032,
-  wilds: 0.04,
-  desert: 0.097,
-  volcanic: 0.027,
-  snow: 0.068,
-  marsh: 0.023,
-  jungle: 0.049,
-  coast: 0.074,
-  cavern: 0.026,
-};
+/** The slots a biome bakes. */
+const SLOTS: readonly Slot[] = ["top", "face"];
 
-const floorOf = (biome: Biome): TilePixels =>
-  bakeTile(material(biome, "floor", mapVariant(`${biome}-test`), null));
-
-/** Every arena and training map's floor, as the cover mask reads it. */
-const MAPS = import.meta.glob<{
-  readonly id: string;
-  readonly biome: Biome;
-  readonly width: number;
-  readonly height: number;
-}>(
-  [
-    "../../../../../packages/game-maps/maps/*/map.json",
-    "../../../../../packages/game-maps/training/*/map.json",
-  ],
-  {
-    eager: true,
-    import: "default",
-  },
-);
-
-/** The widest square of the mask, in world units, that its first cover leaves wholly bare. */
-function widestBare({ data, w, h }: ReturnType<typeof bakeCoverMask>): number {
-  const side = new Uint16Array(w * h);
-  let widest = 0;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const at = y * w + x;
-      if ((data[at * 4] ?? 0) >= 128) continue;
-      const left = x === 0 ? 0 : (side[at - 1] ?? 0);
-      const up = y === 0 ? 0 : (side[at - w] ?? 0);
-      const corner = x === 0 || y === 0 ? 0 : (side[at - w - 1] ?? 0);
-      side[at] = 1 + Math.min(left, up, corner);
-      widest = Math.max(widest, side[at] ?? 0);
-    }
-  }
-  return widest * COVER_CELL;
-}
+/** Biome `biome`'s wall top or face tile. */
+const tileOf = (biome: Biome, slot: Slot): TilePixels =>
+  bakeTile(material(biome, slot, mapVariant(`${biome}-test`), null));
 
 /** Mean channel difference between texels (x0, y0) and (x1, y1). */
 function diff(t: TilePixels, x0: number, y0: number, x1: number, y1: number): number {
@@ -119,25 +72,6 @@ function luminance(t: TilePixels, i: number): number {
   return 0.2126 * f(t[i] ?? 0) + 0.7152 * f(t[i + 1] ?? 0) + 0.0722 * f(t[i + 2] ?? 0);
 }
 
-/** The mean, over the tile's 4x4 texel windows, of each one's luminance std-dev over its mean. */
-function fineGrain(t: TilePixels): number {
-  let sum = 0;
-  for (let y = 0; y < TILE; y += 4) {
-    for (let x = 0; x < TILE; x += 4) {
-      const lums: number[] = [];
-      for (let j = 0; j < 4; j++) {
-        for (let i = 0; i < 4; i++) {
-          lums.push(luminance(t, ((y + j) * TILE + x + i) * 4));
-        }
-      }
-      const mean = lums.reduce((a, b) => a + b, 0) / lums.length;
-      const variance = lums.reduce((a, l) => a + (l - mean) ** 2, 0) / lums.length;
-      sum += Math.sqrt(variance) / mean;
-    }
-  }
-  return sum / (TILE / 4) ** 2;
-}
-
 describe("the periodic helpers (#4309)", () => {
   const at = Array.from({ length: 16 }, (_, i) => (i * 0.37) % 1);
 
@@ -172,34 +106,15 @@ describe("the periodic helpers (#4309)", () => {
 
 describe("bakeTile (#4309)", () => {
   it("bakes the same bytes from the same material", () => {
-    expect(same(floorOf("hall"), floorOf("hall"))).toBe(true);
+    expect(same(tileOf("hall", "top"), tileOf("hall", "top"))).toBe(true);
   });
 
-  it("bakes an opaque tile that wraps, in every biome", () => {
+  it("bakes an opaque wall top that wraps, in every biome", () => {
     for (const biome of BIOMES) {
-      const tile = floorOf(biome);
+      const tile = tileOf(biome, "top");
       expect(tile).toHaveLength(TILE * TILE * 4);
       expect(tile.every((v, i) => i % 4 !== 3 || v === 255)).toBe(true);
       wraps(tile);
-    }
-  });
-
-  it("keeps every biome's floor no brighter than the study's lit p95", () => {
-    for (const biome of BIOMES) {
-      const tile = floorOf(biome);
-      const lums = Array.from({ length: TILE * TILE }, (_, i) => luminance(tile, i * 4)).sort(
-        (a, b) => a - b,
-      );
-      expect(lums[Math.floor(lums.length * 0.95)]).toBeLessThanOrEqual(STUDY_P95[biome] + 0.01);
-    }
-  });
-
-  // A gap in the cover shows the bare floor: without fine detail, Moss Vale's
-  // read as a smudge (#4849). Before, the wilds maps' floors measured 0.15-0.19.
-  it("gives every wilds map's bare floor fine grain, so a gap reads as earth", () => {
-    for (const map of Object.values(MAPS).filter((m) => m.biome === "wilds")) {
-      const tile = bakeTile(material("wilds", "floor", mapVariant(map.id), null));
-      expect(fineGrain(tile), map.id).toBeGreaterThan(0.2);
     }
   });
 });
@@ -207,16 +122,16 @@ describe("bakeTile (#4309)", () => {
 describe("material (#4309)", () => {
   it("takes the Ascent act's tones, so Hall of Heroes stays pale stone", () => {
     const variant = mapVariant("hall-of-heroes-king");
-    const heavenly = material("hall", "floor", variant, "heavenly").palette;
-    const plain = material("hall", "floor", variant, null).palette;
+    const heavenly = material("hall", "top", variant, "heavenly").palette;
+    const plain = material("hall", "top", variant, null).palette;
     expect(heavenly).not.toEqual(plain);
     const mean = (tile: TilePixels): number =>
       Array.from({ length: TILE * TILE }, (_, i) => luminance(tile, i * 4)).reduce(
         (a, b) => a + b,
       ) /
       (TILE * TILE);
-    const volcanic = bakeTile(material("hall", "floor", variant, "volcanic"));
-    expect(mean(bakeTile(material("hall", "floor", variant, "heavenly")))).toBeGreaterThan(
+    const volcanic = bakeTile(material("hall", "top", variant, "volcanic"));
+    expect(mean(bakeTile(material("hall", "top", variant, "heavenly")))).toBeGreaterThan(
       mean(volcanic) + 0.2,
     );
   });
@@ -228,46 +143,6 @@ describe("bakeNatural (#4309)", () => {
       const tile = bakeNatural(shape, 7);
       expect(same(tile, bakeNatural(shape, 7))).toBe(true);
       wraps(tile);
-    }
-  });
-});
-
-describe("bakeCoverMask (#4309)", () => {
-  it("covers a map at one texel per 8 units, with stone and both covers somewhere", () => {
-    const mask = bakeCoverMask("wilds", mapVariant("moss-vale").seed, 5000, 2600);
-    expect([mask.w, mask.h]).toEqual([625, 325]);
-    const take = mask.data.filter((_, i) => i % 4 === 0);
-    const pick = mask.data.filter((_, i) => i % 4 === 1);
-    expect(take.some((v) => v === 0)).toBe(true);
-    expect(take.some((v) => v === 255)).toBe(true);
-    expect(pick.some((v) => v === 255)).toBe(true);
-  });
-
-  it("leaves a wilds or desert map's floor bare only in gaps, never a wide dark blob (#4806)", () => {
-    const floors = Object.values(MAPS).filter(
-      (map) => map.biome === "wilds" || map.biome === "desert",
-    );
-    expect(floors.length).toBeGreaterThan(0);
-    const blobs = floors
-      .map((map) => ({
-        id: map.id,
-        widest: widestBare(
-          bakeCoverMask(map.biome, mapVariant(map.id).seed, map.width, map.height),
-        ),
-      }))
-      .filter(({ widest }) => widest > 160);
-    expect(blobs).toEqual([]);
-  });
-
-  it("covers a snow map's floor whole: its river ice read as a smudge in any gap (#4859)", () => {
-    const snow = Object.values(MAPS).filter((map) => map.biome === "snow");
-    expect(snow.length).toBeGreaterThan(0);
-    for (const map of snow) {
-      const mask = bakeCoverMask(map.biome, mapVariant(map.id).seed, map.width, map.height);
-      expect(
-        mask.data.filter((_, i) => i % 4 === 0).every((v) => v === 255),
-        map.id,
-      ).toBe(true);
     }
   });
 });
@@ -316,7 +191,7 @@ describe("crackCover (#4903)", () => {
     // The hard cut it replaced left up to 37% of a tile's crack in specks.
     let checked = 0;
     for (const biome of BIOMES) {
-      for (const slot of ["floor", "top", "face"] as const) {
+      for (const slot of SLOTS) {
         const m = material(biome, slot, mapVariant(`${biome}-test`), null);
         const sizes = runs(crackMask(m));
         const total = sizes.reduce((sum, size) => sum + size, 0);
