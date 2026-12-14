@@ -1751,10 +1751,13 @@ body {
   pointer-events: none;
 }
 /* Hidden until its first frame, then faded in; faded out, quicker, before
-   a restart (#3131). The durations are set on it by menu-background.ts. */
+   a restart (#3131). The durations are set on it by menu-background.ts.
+   Hidden is all but invisible, never 0: a canvas at 0 is not composited,
+   so nothing paces its GPU work, and on a slow GPU seconds of it queue
+   up while it warms up, all paid in the one frame that shows it (#5229). */
 #menu-background canvas {
   display: block;
-  opacity: 0;
+  opacity: 0.01;
   transition: opacity var(--menu-fade-in) ease;
 }
 #menu-background[data-shown] canvas {
