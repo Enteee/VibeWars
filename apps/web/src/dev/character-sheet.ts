@@ -1,5 +1,6 @@
 import {
   isOffhandId,
+  type CreatureLook,
   isProfessionId,
   isWeaponId,
   type OffhandId,
@@ -10,7 +11,8 @@ import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
 import { HEIGHT_SCALE } from "../render/figure-body.js";
-import { CHARACTER_DEFINITIONS } from "../render/character/registry.js";
+import type { CharacterDefinition } from "../render/character/definition.js";
+import { CHARACTER_DEFINITIONS, CREATURE_DEFINITIONS } from "../render/character/registry.js";
 import {
   STACK_HEADINGS,
   STACK_HEIGHT,
@@ -29,7 +31,18 @@ import {
  * A look the sheet draws, from its id: what `stackLookKey` takes, but
  * for the body colour, which is the team's in every shot.
  */
-export interface SheetLook {
+export type SheetLook = ProfessionSheetLook | CreatureSheetLook;
+
+/** A humanoid creature (`CREATURE_DEFINITIONS`), as a match draws it (#5220). */
+export interface CreatureSheetLook {
+  readonly kind: "creature";
+  readonly id: string;
+  readonly look: CreatureLook;
+}
+
+/** A profession's body, with its physique, cape and hands. */
+export interface ProfessionSheetLook {
+  readonly kind: "profession";
   readonly id: string;
   readonly primary: ProfessionId;
   readonly secondary: ProfessionId | undefined;
@@ -48,9 +61,17 @@ export interface SheetLook {
  * frame on that cape, #5121), and a weapon id with an off-hand if any
  * (#4919), e.g. `warrior/monk+tall+heavy+cape`, `dervish+sword+shield`.
  * Unnamed, the body is average, wears no cape and holds its starter
- * build's weapon. Throws on anything else.
+ * build's weapon. A bare creature look id (`priest`, `guild-lord`) is that
+ * creature, with no tag or secondary (#5220). Throws on anything else.
  */
 export function parseLookId(id: string): SheetLook {
+  const creature = creatureLookOf(id);
+  if (creature !== undefined) {
+    return { kind: "creature", id, look: creature };
+  }
+  if (creatureLookOf(id.split(/[+/]/)[0] ?? "") !== undefined) {
+    throw new Error(`look ${id}: a creature has no physique, cape, emblem or loadout`);
+  }
   const [professions = "", ...tags] = id.split("+");
   const [primary, secondary, ...extra] = professions.split("/");
   if (!isProfessionId(primary) || extra.length > 0) {
@@ -88,6 +109,7 @@ export function parseLookId(id: string): SheetLook {
     throw new Error(`look ${id}: an off-hand is held with a weapon`);
   }
   return {
+    kind: "profession",
     id,
     primary,
     secondary,
@@ -97,6 +119,15 @@ export function parseLookId(id: string): SheetLook {
     weaponId,
     offhandId,
   };
+}
+
+function creatureLookOf(id: string): CreatureLook | undefined {
+  for (const look of CREATURE_DEFINITIONS.keys()) {
+    if (look === id) {
+      return look;
+    }
+  }
+  return undefined;
 }
 
 /** The sheet's columns, per team (§11: walking and casting poses). */
@@ -149,7 +180,7 @@ export function sheetLayout(
   readonly cells: readonly SheetCell[];
 } {
   // A look bakes in the frame its character definition declares (#4918).
-  const frames = looks.map((look) => CHARACTER_DEFINITIONS[look.primary].bounds);
+  const frames = looks.map((look) => sheetDefinition(look).bounds);
   if (frames.length === 0) {
     throw new Error("a sheet wants a look");
   }
@@ -157,7 +188,8 @@ export function sheetLayout(
   const toWorld = radius / STACK_BAKE_RADIUS / STACK_BAKE_SCALE;
   const width = Math.max(...frames.map((frame) => frame.width)) * toWorld;
   const badges = looks.map((look) => {
-    const badge = stackBadge(radius, STACK_HEIGHT * HEIGHT_SCALE[look.physique.height]);
+    const height = look.kind === "profession" ? HEIGHT_SCALE[look.physique.height] : 1;
+    const badge = stackBadge(radius, STACK_HEIGHT * height);
     return badge.rise + badge.radius + 1;
   });
   const above = Math.max(...frames.map((frame) => frame.feetY * toWorld), ...badges);
@@ -176,4 +208,16 @@ export function sheetLayout(
     columns: SHEET_TEAMS.length * SHEET_POSES.length,
     cells,
   };
+}
+
+/** The definition `look` bakes through: its profession's, or its creature's. */
+export function sheetDefinition(look: SheetLook): CharacterDefinition {
+  const definition =
+    look.kind === "profession"
+      ? CHARACTER_DEFINITIONS[look.primary]
+      : CREATURE_DEFINITIONS.get(look.look);
+  if (definition === undefined) {
+    throw new Error(`look ${look.id}: no definition`);
+  }
+  return definition;
 }
