@@ -229,7 +229,7 @@ is over `BENCH_MAX_RATIO` times the reference's. It measures two cases:
   against it. The `BENCH_MAX_RATIO` gate does not judge these
   rows: walking costs a frame about twice what standing does.
   `BENCH_MAX_FOLLOW_RATIO` fails a map walked that is over that many
-  times the baseline walked. CI gates it at 10 (#3488): a cost every layered
+  times the baseline walked. CI gates it at 3 (#3488, #5205): a cost every layered
   map shares cancels out of the `BENCH_MAX_RATIO` ratio, but not out of this
   one. 10 is the highest value in a green pull-request run against the
   `hollow-deep` baseline (7.87, sandstone-steps, #3436) times 1.15, rounded
@@ -273,7 +273,7 @@ nothing.
 
 A layered map's frame cost in software GL, as a ratio to a frozen
 reference map drawn the same way on the same run. CI gates it at
-`BENCH_MAX_RATIO=2.65` on pull requests that touch the renderer, the
+`BENCH_MAX_RATIO=3.1` on pull requests that touch the renderer, the
 maps or the menus it drives to reach a match (#3157, #3190, #3243, #3255, #4956),
 in its own `render bench` job of `ci.yml` (#3382).
 
@@ -345,7 +345,7 @@ differ by over 20 %.
 near the gate for a known reason, each gated at its own ratio and tied to the perf
 issue that will cut it. It is empty since #4130 made the whole-screen
 passes cheaper. A listed map that measures at or under the gate ÷ 1.25
-(2.12 at 2.65) fails as stale, so its entry is deleted when its issue
+(2.48 at 3.1) fails as stale, so its entry is deleted when its issue
 lands. The margin keeps a map just under the gate from flaking: long-hall
 measured 2.99-3.45 before #3254.
 
