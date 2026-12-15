@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { WEAPON_MARK_GEOMETRY } from "./weapon-mark-geometry.js";
-import { anchorOn, heldItems } from "./held-item-geometry.js";
+import { anchorOn, HELD_STEP, heldItems } from "./held-item-geometry.js";
 import { HELD_ITEMS } from "./held-pose.js";
 
 const ITEMS = heldItems(WEAPON_MARK_GEOMETRY);
@@ -70,14 +70,11 @@ describe("held item geometry (#4348)", () => {
     }
   });
 
-  it("moves the hand anchor with height and build, never the item", () => {
-    const base = { sh: 1, lean: 0.04, hs: 1 };
-    const [x, y, z] = anchorOn([0.5, 0.7, 13], base);
-    const tall = anchorOn([0.5, 0.7, 13], { ...base, hs: 1.08 });
-    const heavy = anchorOn([0.5, 0.7, 13], { sh: 1.24, lean: 0.12, hs: 1 });
-    expect(tall[2]).toBeGreaterThan(z);
-    expect(heavy[1]).toBeGreaterThan(y);
-    expect(heavy[0]).toBeGreaterThan(x);
+  it("puts the hand anchor a little forward, with the leaning shoulders, at the step height", () => {
+    const [x, y, z] = anchorOn([0.5, 0.7, 13]);
+    expect(x).toBeGreaterThan(0.5);
+    expect(y).toBe(0.7);
+    expect(z).toBe(13 * HELD_STEP);
   });
 });
 

@@ -1,5 +1,4 @@
 import { isProfessionId } from "@vibewars/game-core";
-import { BUILDS, HEIGHTS } from "@vibewars/game-protocol";
 
 import type { BodyStackLook, CreatureStackLook, PaintedRow, StackLook } from "../stack-atlas.js";
 import { CREATURE_DEFINITIONS } from "./registry.js";
@@ -51,7 +50,7 @@ function isBodyLook(data: unknown): data is BodyStackLook {
   if (typeof data !== "object" || data === null) {
     return false;
   }
-  const { kind, body, cape, emblemFrame, primary, secondary, physique, armed } = data as Record<
+  const { kind, body, cape, emblemFrame, primary, secondary, armed } = data as Record<
     string,
     unknown
   >;
@@ -62,7 +61,6 @@ function isBodyLook(data: unknown): data is BodyStackLook {
     (emblemFrame === undefined || isEmblemFrame(emblemFrame)) &&
     (primary === undefined || isProfessionId(primary)) &&
     (secondary === undefined || isProfessionId(secondary)) &&
-    isPhysique(physique) &&
     typeof armed === "boolean"
   );
 }
@@ -89,17 +87,6 @@ function isEmblemFrame(data: unknown): boolean {
   }
   const { colour, studs } = data as Record<string, unknown>;
   return (colour === "trim" || typeof colour === "number") && typeof studs === "boolean";
-}
-
-function isPhysique(data: unknown): boolean {
-  if (typeof data !== "object" || data === null) {
-    return false;
-  }
-  const { height, build } = data as Record<string, unknown>;
-  return (
-    (HEIGHTS as readonly unknown[]).includes(height) &&
-    (BUILDS as readonly unknown[]).includes(build)
-  );
 }
 
 /** What the pool needs of a `Worker`; a test hands in a fake. */

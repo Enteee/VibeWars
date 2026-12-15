@@ -225,7 +225,6 @@ import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
 import {
   HELD_DISPLAY_BOOST,
   HELD_ITEMS,
-  heldPhysique,
   heldSprites,
   heldTip,
   type HeldBody,
@@ -1936,8 +1935,8 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * What `actor`'s figure is painted in: its team's colour, its cape
-   * (ADR-0056) and its emblem's frame (#4308), its professions' outfit and accent (#4175), its
-   * height and build (#4176), and whether its weapon is baked into it (#4919).
+   * (ADR-0056) and its emblem's frame (#4308), its professions' outfit and accent (#4175), and
+   * whether its weapon is baked into it (#4919).
    */
   private stackLook(actor: RenderableActor): BodyStackLook {
     return {
@@ -1947,7 +1946,6 @@ export class ArenaScene extends Phaser.Scene {
       emblemFrame: emblemFrameOf(actor),
       primary: actor.profession,
       secondary: actor.secondaryProfession,
-      physique: actor.physique,
       armed: this.bakesWeapon(actor),
     };
   }
@@ -3601,7 +3599,6 @@ export class ArenaScene extends Phaser.Scene {
     const body: HeldBody = {
       weaponId: actor.weaponId,
       offhandId: actor.offhandId,
-      physique: heldPhysique(actor.physique),
       facing: bucketFacing(heading),
       casting: actor.castProgress !== undefined,
     };

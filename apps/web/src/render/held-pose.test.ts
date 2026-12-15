@@ -7,7 +7,6 @@ import { REST_CLIP } from "./weapon-pose.js";
 const BODY: HeldBody = {
   weaponId: "sword",
   offhandId: undefined,
-  physique: { sh: 1, lean: 0.04, hs: 1 },
   facing: 0,
   casting: false,
 };
@@ -91,13 +90,6 @@ describe("heldSprites (#4348)", () => {
     const front = heldSprites(HELD_ITEMS, { ...BODY, facing: Math.PI / 2 }, REST_FRAME)[0];
     const back = heldSprites(HELD_ITEMS, { ...BODY, facing: -Math.PI / 2 }, REST_FRAME)[0];
     expect(front?.front).not.toBe(back?.front);
-  });
-
-  it("follows the physique: a taller body holds higher", () => {
-    const at = (hs: number) =>
-      heldSprites(HELD_ITEMS, { ...BODY, physique: { ...BODY.physique, hs } }, REST_FRAME)[0]?.dy ??
-      0;
-    expect(at(1.08)).toBeLessThan(at(0.92));
   });
 
   it("hides a thrown spear until it is back", () => {

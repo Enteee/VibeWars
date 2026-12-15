@@ -22,7 +22,6 @@ const MONK: BodyStackLook = {
   emblemFrame: undefined,
   primary: "monk",
   secondary: "warrior",
-  physique: { height: "average", build: "average" },
   armed: true,
 };
 const RANGER: BodyStackLook = { ...MONK, primary: "ranger" };
@@ -238,8 +237,6 @@ describe("isLookMessage (#5071)", () => {
       { ...message, look: { ...MONK, body: "blue" } },
       { ...message, look: { ...MONK, cape: "red" } },
       { ...message, look: { ...MONK, armed: "yes" } },
-      { ...message, look: { ...MONK, physique: { height: "huge", build: "average" } } },
-      { ...message, look: { ...MONK, physique: undefined } },
     ]) {
       expect(isLookMessage(wrong)).toBe(false);
     }

@@ -61,8 +61,7 @@ export interface CharacterBench {
 }
 
 /**
- * 8 professions a side, in both team colours, emblems on; one tall heavy
- * body each side. The 16 seats go round the professions in `PROFESSIONS`
+ * 8 professions a side, in both team colours, emblems on. The 16 seats go round the professions in `PROFESSIONS`
  * order (#5067): the enemy side carries on where the ally side stopped,
  * so every profession is seated, armed with its signature loadout
  * (#4919, #5035).
@@ -86,12 +85,6 @@ export function rosterLooks(): readonly BodyStackLook[] {
         emblemFrame: { colour: "trim", studs: false },
         primary,
         secondary: professions[(index + 1) % professions.length],
-        physique:
-          index === 0
-            ? { height: "tall", build: "heavy" }
-            : index === 1
-              ? { height: "short", build: "lean" }
-              : { height: "average", build: "average" },
         // A definition's signature loadout is baked into its figure (#4919, #5035).
         armed: true,
       };
@@ -102,7 +95,7 @@ export function rosterLooks(): readonly BodyStackLook[] {
 /**
  * The roster the bench measures the match roster against (#5182): 16
  * copies of one plain, fixed look, the unarmed Warrior with no cape, no
- * emblem and the default body, 8 in each team colour. Baked by the same
+ * emblem, 8 in each team colour. Baked by the same
  * pipeline in the same run, its cost tracks the machine and the
  * pipeline's core, not the professions' looks. A change to the Warrior's
  * definition moves it, and names that in its bench numbers.
@@ -116,7 +109,6 @@ export function referenceLooks(): readonly BodyStackLook[] {
       emblemFrame: undefined,
       primary: "warrior",
       secondary: undefined,
-      physique: { height: "average", build: "average" },
       armed: false,
     })),
   );

@@ -691,7 +691,6 @@ export async function showCharacterSheet(
         team: figure.team,
         profession: look.primary,
         secondaryProfession: look.secondary,
-        physique: look.physique,
         cape: look.cape ? (look.emblem ? SHEET_EMBLEM_CAPE : SHEET_CAPE) : undefined,
         cosmetics: look.emblem
           ? { ...template.cosmetics, emblemFrame: sheetEmblemFrame() }

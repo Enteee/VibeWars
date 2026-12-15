@@ -19,7 +19,7 @@ A look id is `<primary>[/<secondary>]`, then any of `+<height>`,
 `+<build>`, `+cape`, `+emblem` (a guild emblem and a trim frame on that
 cape, #5121), and a weapon id with an off-hand if any, held
 instead of the starter build's (`+sword+shield`, #4919), for example
-`dervish`, `warrior/monk+tall+heavy+cape` or `dervish+sword+shield`. The body colour is the team's in every
+`dervish`, `warrior/monk+cape` or `dervish+sword+shield`. The body colour is the team's in every
 shot. For each look it writes, into `<out-dir>/<look-id>/`:
 
 | Image            | What it shows                                                                                    |

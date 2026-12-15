@@ -7,11 +7,9 @@ import {
   type ProfessionId,
   type WeaponId,
 } from "@vibewars/game-core";
-import { BUILDS, HEIGHTS, type FigureBody } from "@vibewars/game-protocol";
 
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
-import { HEIGHT_SCALE } from "../render/figure-body.js";
 import type { CharacterDefinition } from "../render/character/definition.js";
 import { CHARACTER_DEFINITIONS, CREATURE_DEFINITIONS } from "../render/character/registry.js";
 import {
@@ -41,13 +39,12 @@ export interface CreatureSheetLook {
   readonly look: CreatureLook;
 }
 
-/** A profession's body, with its physique, cape and hands. */
+/** A profession's body, with its cape and hands. */
 export interface ProfessionSheetLook {
   readonly kind: "profession";
   readonly id: string;
   readonly primary: ProfessionId;
   readonly secondary: ProfessionId | undefined;
-  readonly physique: FigureBody;
   readonly cape: boolean;
   /** Whether that cape wears a guild emblem and a trim emblem frame (#5121). */
   readonly emblem: boolean;
@@ -57,11 +54,10 @@ export interface ProfessionSheetLook {
 }
 
 /**
- * The look `id` names: `<primary>[/<secondary>]`, then any of
- * `+<height>`, `+<build>`, `+cape`, `+emblem` (a guild emblem and a trim
- * frame on that cape, #5121), and a weapon id with an off-hand if any
- * (#4919), e.g. `warrior/monk+tall+heavy+cape`, `dervish+sword+shield`.
- * Unnamed, the body is average, wears no cape and holds its starter
+ * The look `id` names: `<primary>[/<secondary>]`, then any of `+cape`,
+ * `+emblem` (a guild emblem and a trim frame on that cape, #5121), and a
+ * weapon id with an off-hand if any (#4919), e.g. `warrior/monk+cape`,
+ * `dervish+sword+shield`. Unnamed, the body wears no cape and holds its starter
  * build's weapon. A bare creature look id (`priest`, `guild-lord`) is that
  * creature, with no tag or secondary (#5220). Throws on anything else.
  */
@@ -71,7 +67,7 @@ export function parseLookId(id: string): SheetLook {
     return { kind: "creature", id, look: creature };
   }
   if (creatureLookOf(id.split(/[+/]/)[0] ?? "") !== undefined) {
-    throw new Error(`look ${id}: a creature has no physique, cape, emblem or loadout`);
+    throw new Error(`look ${id}: a creature has no cape, emblem or loadout`);
   }
   const [professions = "", ...tags] = id.split("+");
   const [primary, secondary, ...extra] = professions.split("/");
@@ -84,24 +80,18 @@ export function parseLookId(id: string): SheetLook {
   if (new Set(tags).size < tags.length) {
     throw new Error(`look ${id}: a tag twice`);
   }
-  const height = HEIGHTS.find((each) => tags.includes(each));
-  const build = BUILDS.find((each) => tags.includes(each));
   const cape = tags.includes("cape");
   const emblem = tags.includes("emblem");
   const weaponId = tags.find(isWeaponId);
   const offhandId = tags.find(isOffhandId);
   const known = [
-    height,
-    build,
     cape ? "cape" : undefined,
     emblem ? "emblem" : undefined,
     weaponId,
     offhandId,
   ].filter((tag) => tag !== undefined);
-  if (known.length < tags.length || (height !== undefined && height === build)) {
-    throw new Error(
-      `look ${id}: tags are a height, a build, cape, emblem, a weapon and an off-hand`,
-    );
+  if (known.length < tags.length) {
+    throw new Error(`look ${id}: tags are cape, emblem, a weapon and an off-hand`);
   }
   if (emblem && !cape) {
     throw new Error(`look ${id}: an emblem is worn on a cape`);
@@ -114,7 +104,6 @@ export function parseLookId(id: string): SheetLook {
     id,
     primary,
     secondary,
-    physique: { height: height ?? "average", build: build ?? "average" },
     cape,
     emblem,
     weaponId,
@@ -168,7 +157,7 @@ export interface SheetCell {
  * The full directional sheet of `looks` drawn at body radius `radius`:
  * every heading a row, bucket 0 first, and every pose a column for each
  * team, ally first. A cell is the largest frame of any of `looks`, world
- * units, so a heavy or tall build fits and every look of a comparison
+ * units, so every look of a comparison
  * stands on the same grid. Its top clears the badge on the figure's head.
  */
 export function sheetLayout(
@@ -192,8 +181,7 @@ export function sheetLayout(
   );
   const width = Math.max(...frames.map((frame, i) => frame.width * (toWorlds[i] ?? 0)));
   const badges = looks.map((look) => {
-    const height = look.kind === "profession" ? HEIGHT_SCALE[look.physique.height] : 1;
-    const badge = stackBadge(drawnRadius(look, radius), STACK_HEIGHT * height);
+    const badge = stackBadge(drawnRadius(look, radius), STACK_HEIGHT);
     return badge.rise + badge.radius + 1;
   });
   const above = Math.max(...frames.map((frame, i) => frame.feetY * (toWorlds[i] ?? 0)), ...badges);

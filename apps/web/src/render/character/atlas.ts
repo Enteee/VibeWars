@@ -1,9 +1,8 @@
-import { EMBLEM_GRID, type Height } from "@vibewars/game-protocol";
+import { EMBLEM_GRID } from "@vibewars/game-protocol";
 
 import { VIEW_SQUASH, project } from "../camera.js";
 import { capeOver } from "../cape-motion.js";
 import { emblemFrameShape, emblemRects } from "../cape-shape.js";
-import { HEIGHT_SCALE } from "../figure-body.js";
 import {
   CAPE_STATES,
   EMBLEM_AWAY,
@@ -676,10 +675,10 @@ export function hangsCharacterCape(definition: CharacterDefinition, worn: boolea
  * `LYING_PIVOT` stations behind them along its heading, as the scene
  * lays the lying frame (`lyingMiddle`).
  */
-function lyingMiddle(bucket: number, height: Height, scale: number): FramePoint {
+function lyingMiddle(bucket: number, scale: number): FramePoint {
   const facing = bucketFacing(bucket);
   // A character unit is a body radius.
-  const back = LYING_PIVOT * STACK_STEP * HEIGHT_SCALE[height] * scale;
+  const back = LYING_PIVOT * STACK_STEP * scale;
   return { x: -Math.cos(facing) * back, y: -Math.sin(facing) * back * VIEW_SQUASH };
 }
 
@@ -691,13 +690,12 @@ function lyingMiddle(bucket: number, height: Height, scale: number): FramePoint 
 export function characterLyingFrame(
   definition: CharacterDefinition,
   buckets: readonly number[],
-  height: Height,
   scale: number,
 ): CharacterBounds {
   let across = 0;
   let down = 0;
   for (const bucket of buckets) {
-    const middle = lyingMiddle(bucket, height, scale);
+    const middle = lyingMiddle(bucket, scale);
     const { groups, mirror } = viewed(definition, bucket, "lying", "hang");
     const b = mirroredBounds(groupsBounds(groups), mirror);
     // The figure's box on screen, px from its middle.
@@ -729,12 +727,11 @@ export function bakeCharacterLying(
   y: number,
   frame: CharacterBounds,
   scale: number,
-  height: Height,
   definition: CharacterDefinition,
   bucket: number,
   tones: VectorTones,
 ): void {
-  const middle = lyingMiddle(bucket, height, scale);
+  const middle = lyingMiddle(bucket, scale);
   const { groups, mirror } = viewed(definition, bucket, "lying", "hang");
   // Mirrored about the middle, the feet are drawn where the mirror puts them back.
   const feetX = mirror ? x + middle.x : x - middle.x;

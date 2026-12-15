@@ -82,7 +82,6 @@ describe("referenceLooks (#5182)", () => {
         emblemFrame: undefined,
         primary: "warrior",
         secondary: undefined,
-        physique: { height: "average", build: "average" },
         armed: false,
       });
     }

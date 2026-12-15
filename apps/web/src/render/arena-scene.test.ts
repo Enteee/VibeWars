@@ -1117,7 +1117,6 @@ describe("ArenaScene a Dervish not holding its scythe (#4919)", () => {
     cape: undefined,
     cosmetics: {},
     formed: false,
-    physique: { height: "average" as const, build: "average" as const },
     weaponId,
     offhandId,
     castProgress: undefined,

@@ -9,7 +9,7 @@
  * (short, average, tall), `+<build>` (lean, average, heavy), `+cape`, `+emblem`
  * (a guild emblem and a trim frame on that cape, #5121),
  * and a weapon id and an off-hand (`+sword+shield`, #4919) held instead
- * of the starter build's: `dervish`, `warrior/monk+tall+heavy+cape`,
+ * of the starter build's: `dervish`, `warrior/monk+cape`,
  * `dervish+sword+shield`. Unnamed, the body is average
  * and wears no cape. A bare humanoid creature look id (`guard`, `guild-lord`,
  * `priest`, `ghostly-hero`, #5220) is that creature as a match draws it, with
