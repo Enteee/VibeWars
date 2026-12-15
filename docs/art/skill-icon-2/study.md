@@ -194,3 +194,191 @@ light needs pixels to live in.
 Phaser: nothing in B or C needs a filter or a blur, so there is no
 fallback to design. If a later pass wants a soft shadow, it is a second
 offset copy at lower opacity, never `feGaussianBlur`.
+
+## D extended (#5254)
+
+The operator liked D and asked for more of it, with depth, and for an
+honest price. This section adds 21 skills to the set (47 in all, every
+profession at four or more; the common pool has one implemented skill with
+an icon row, `resurrection-signet`, so it stays at one), a second way of
+making a D icon, and **D2**, D standing on C's slab with 2.5D depth. The
+script is `scripts/assets/5254-skill-icon-d-study.mjs`, run with
+
+```sh
+node scripts/assets/5254-skill-icon-d-study.mjs    # writes the d-* and zoom-d* sheets
+```
+
+It shares its helpers with #5235's script through
+`skill-icon-2-study-lib.mjs` (the #5235 sheets re-render pixel-identical
+from the split).
+
+### The images
+
+| Image                                      | What it shows                                                                                                                   |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| [`d-set.png`](d-set.png)                   | All 47, D (left) beside D2 (right) at 48 px, grouped by profession. After each name, **K** for kit-composed, **B** for bespoke. |
+| [`d-sizes.png`](d-sizes.png)               | D and D2 at 24 px and 16 px, real size, 24 icons a line.                                                                        |
+| [`zoom-d2.png`](zoom-d2.png)               | D2 at 24 px, 4× zoom.                                                                                                           |
+| [`zoom-d2-16.png`](zoom-d2-16.png)         | D2 at 16 px, 4× zoom.                                                                                                           |
+| [`zoom-d-16.png`](zoom-d-16.png)           | D at 16 px, 4× zoom, to set beside the D2 one.                                                                                  |
+| [`d-bar.png`](d-bar.png)                   | The #5235 HUD bar mock (same eight skills and states, real overlays) with D and with D2.                                        |
+| [`d-colour-blind.png`](d-colour-blind.png) | The D and D2 bars under the deuteranopia and protanopia matrices.                                                               |
+
+### The 21 added skills
+
+`warrior.decapitate` ★ (attack), `warrior.you-will-die` (shout),
+`monk.martyr` ★ (spell), `monk.shield-guardian` (enchantment),
+`monk.reversal-of-damage` (enchantment), `necromancer.jaundiced-gaze`
+(enchantment), `necromancer.soul-leech` ★ (hex), `mesmer.distortion`
+(stance), `mesmer.signet-of-midnight` ★ (signet),
+`elementalist.invoke-lightning` ★ (spell), `elementalist.obsidian-flame`
+(spell), `assassin.entangling-asp` (spell), `assassin.deadly-paradox`
+(stance), `ritualist.ancestors-rage` (skill), `ritualist.doom` (spell),
+`paragon.angelic-bond` ★ (skill), `paragon.song-of-power` (chant),
+`dervish.radiant-scythe` (attack), `dervish.vow-of-silence` ★
+(enchantment), `dervish.mystic-healing` (spell), `dervish.twin-moon-sweep`
+(attack). With #5235's eight that is 15 elites.
+
+### Two ways to make a D icon
+
+**K, the kit (35 of 47).** Nothing is drawn per skill. The icon is composed
+from the table row and the catalog, exactly the data today's icon uses:
+
+- the **object** is the row's glyph, rendered as a lit material thing: a
+  profession material (steel, ash wood, ivory, bone, violet silk, ember,
+  dark steel, jade, bronze, sandgold, grey) as a sun gradient, a dark edge
+  half a unit south-east, a white rim north-west, a hard shadow;
+- the **family dressing** comes from the skill type: glass dome
+  (enchantment), broken violet ring (hex), slate seal (signet), sound arcs
+  (shout, chant, echo; echo also ghosts the object twice), a floor ring
+  (stance, ward, nature ritual; the binding ritual adds wisps), a dark pool
+  (well), a glow and rays (spell), a slash arc (attack, pet attack), drips
+  (preparation), a rune circle (glyph), an aura with motes (weapon spell),
+  ash puffs (item spell), a spike row (trap), a halo (form), nothing (skill);
+- the modifier stays B's raised button, in the same material.
+
+The dressing colours are the type colours of `icon-kit.mjs`, so they agree
+with the type badges. A glyph the vocabulary already has is enough: the
+glyph table has 1070 distinct glyphs for 1236 rows, so this is not a closed
+vocabulary of motifs but the same per-skill glyph, lit.
+
+**B, bespoke (12 of 47).** A one-off drawing: #5235's four (fireball,
+protective spirit, empathy, hundred blades) and eight new (barbed trap,
+well of suffering, invoke lightning, death blossom, union, defensive
+anthem, avatar of grenth, resurrection signet), one per remaining
+profession. Each is its own original from the same vocabulary, nothing
+copied. A bespoke icon declares the silhouette that stands up in D2
+separately from its picture, so the glass dome of protective spirit stays
+glass while its figure takes depth.
+
+Does the kit reach D's quality? **At 48 px, nearly.** Set the kit's
+`shield-guardian`, `signet-of-midnight`, `martyr` or `twin-moon-sweep`
+beside the bespoke `union` or `defensive-anthem` on `d-set.png`: the kit
+icons are lit objects with a family and a material, and they read as one
+family with the bespoke ones. What the kit cannot do is tell a story the
+glyph does not already tell: `well-of-suffering` as a kit icon is a skull
+on a pool, as a bespoke one it is a skull rising out of the pool;
+`invoke-lightning` as a kit icon is a lit bolt, as a bespoke one a bolt
+leaving a cloud. The gap is composition, not finish. Where the glyph is
+already a picture (a flask, a cross, a shield, chevrons, an eye, an
+hourglass) the kit is as good as a drawing; where the glyph is a diagram
+of an effect (`martyr-gather`, `ritual-cycle`, `bone-minions`) the kit
+makes a lit diagram, and only a drawing would make a picture.
+
+### D2, the depth
+
+D2 puts the picture on C's slab (lit top, bright north lip, three-unit
+darker south face, `visual-style.md` §3) and extrudes the object by 2.2
+units: stepped copies of its silhouette south in a dark profession-tinted
+side colour, under the lit top, with a hard shadow south-east by the 50°
+sun (0.84 of the height, so the shadow clears the front face). The family
+dressing stays flat on the slab, the dome stays glass over it, the modifier
+becomes C's raised button. No filter, no blur: linear and radial gradients,
+clip paths and copies only.
+
+Read it off `zoom-d2.png`: at 24 px the extrusion is a visible dark lip
+under every object and the slab reads as a slab. At 48 px (`d-set.png`) it
+is the best-looking of the icons in this folder.
+
+### The numbers
+
+Measured on the 47, raw and gzipped SVG as written, times 1237. Today's
+`A` line is the committed files for the same 47.
+
+| Variant      | icons | per icon raw | per icon gzip | all 1237 raw | all 1237 gzip | vs A (gzip) |
+| ------------ | ----: | -----------: | ------------: | -----------: | ------------: | ----------: |
+| A · today    |    47 |        896 B |         403 B |      1083 KB |        487 KB |          1× |
+| D · kit      |    35 |       3606 B |         797 B |      4357 KB |        963 KB |        2.0× |
+| D · bespoke  |    12 |       2421 B |         712 B |      2924 KB |        860 KB |        1.8× |
+| D2 · kit     |    35 |       6290 B |         870 B |      7598 KB |       1051 KB |        2.2× |
+| D2 · bespoke |    12 |       4600 B |         815 B |      5557 KB |        985 KB |        2.0× |
+
+The kit's raw size is three copies of the glyph markup in D and nine in
+D2; a `<symbol>` with `<use>` in `icons.mjs` halves the raw numbers and
+leaves gzip about where it is. Gzip is what the wire carries.
+
+Hours of agent work to cover the catalog:
+
+| Path                                | All 1237                          | Elites only (about 300)            | What it is                                                                                                                                                          |
+| ----------------------------------- | --------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| D kit                               | 12 to 16                          | same (it is one pipeline)          | Materials, 20 family dressings and the object emitter in `icons.mjs`; one contact-sheet review of all 1237 at 48 and 16.                                            |
+| D kit + bespoke where the kit fails | 12 to 16, plus 0.5 h per drawing  | plus 20 to 40 drawings: 10 to 20 h | The study's ratio is 12 bespoke in 47, but those were chosen to be drawn; a real pass would draw the elites and the diagram glyphs, 150 to 250 skills, 75 to 125 h. |
+| D bespoke for all                   | 500 to 650 (#5235's number holds) | 120 to 160                         | A drawing per skill, reviewed one by one.                                                                                                                           |
+| D2 on top of any of the above       | +4 to 6                           | same                               | The slab and the extrusion are generic; a bespoke drawing adds its stand-up silhouette, five minutes each.                                                          |
+
+How a new skill gets an icon:
+
+- **kit**: one row in `skill-icon-table.mjs`, as today; the type comes
+  from the catalog. Nothing else.
+- **bespoke**: a drawing, plus its silhouette for D2, plus a row anyway
+  (the pipeline needs the glyph for the places the kit still serves).
+- **D2** adds nothing per skill beyond the bespoke silhouette.
+
+### Legibility
+
+- **48 px (the bar, the tooltip, the build editor).** D and D2 both read,
+  D2 better: the slab and the lip give every icon the same ground, and the
+  kit and the bespoke icons sit together as one set.
+- **24 px.** D reads throughout. D2 reads throughout, with the side wall
+  visible as a dark edge; the dome, the ring and the seal survive.
+- **16 px.** `zoom-d-16.png` and `zoom-d2-16.png` side by side. D at 16 px
+  holds for the open glyphs (sword, cross, flask, chevrons, eye, hourglass,
+  shield, orb) and for the bespoke icons with one big shape (fireball,
+  resurrection signet, barbed trap, avatar of grenth); it turns to texture
+  on the diagram glyphs (`martyr`, `edge-of-extinction`,
+  `way-of-the-assassin`, `splinter-weapon`, `aggressive-refrain`). **D2 at
+  16 px does not hold** for about a third of the set: 2.2 units of wall is
+  nearly two pixels, it fills the counters of `union`, `protective-was-
+kaolai`, `energy-surge`, `plague-signet` and every diagram glyph, and the
+  dome icons become a teal arch over a dark lump. What is shown there
+  instead is the question for the follow-up card: plain D (its 16 px
+  raster is D without the wall, legible on two thirds) or B (legible on all,
+  #5235). A second generated set costs no art, one more pass of
+  `icons.mjs` and a second folder: about +0.9 MB gzipped if it is D, +0.4 MB
+  if it is B, and the UI picks the folder by the size it draws at.
+- **Colour-blind** (`d-colour-blind.png`): no worse than A, B or C. The
+  profession still rides on the plate hue, which collapses the same way
+  under both simulations in every variant; the type dressing is shape
+  (dome, ring, seal, arcs), the elite frame is a double line, the hotkey is
+  a numeral. The depth adds nothing that depends on hue.
+- **Overlays** (`d-bar.png`): the hotkey sits on the lit top, the cooldown
+  sweep and its number cover the whole slot, the disabled dim is a whole-
+  slot opacity, so none of them meet D2's darker face at a disadvantage.
+  The adrenaline modifier button sits on the face and still reads.
+
+### Recommendation
+
+**D kit, with D2 depth, bespoke only for the elites and the diagram
+glyphs; a plain-D (or B) 16 px set for the small views.** The kit gets the
+whole catalog to the illustrated look for the price of B's pipeline work
+plus a week, with a new skill still one table row. D2 is the version that
+earns the "2.0" at the sizes where a player looks at an icon, and it is
+generic, so it costs nothing per skill. The bespoke drawings go where they
+buy the most: the ~300 elites, which a player reads as the headline of a
+build, and the diagram glyphs the kit cannot turn into a picture.
+
+**The one most likely risk:** the small views. D2 fails at 16 px and D is
+only two-thirds there, so this path commits the UI to two sets of icons
+(one by size), where A, B and C are one. If the operator wants one set
+everywhere, the answer is B, as #5235 said; D in any form is a 48 px
+decision.
