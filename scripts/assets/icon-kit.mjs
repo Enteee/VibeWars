@@ -162,3 +162,55 @@ export const fitRows = (rows, fits) =>
       return [id, [category, (c) => inset(scale, glyph(c), 0, dy)]];
     }),
   );
+
+/** @param {string} h */
+const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+
+/**
+ * `a` moved `t` of the way to `b`, per channel.
+ * @param {string} a @param {string} b @param {number} t
+ */
+export const mix = (a, b, t) => {
+  const A = rgb(a);
+  const B = rgb(b);
+  return `#${A.map((v, i) =>
+    Math.max(0, Math.min(255, Math.round(v + ((B[i] ?? 0) - v) * t)))
+      .toString(16)
+      .padStart(2, "0"),
+  ).join("")}`;
+};
+
+/** Lighter (k > 1) or darker (k < 1). @param {string} h @param {number} k */
+export const shade = (h, k) => (k < 1 ? mix(h, "#000000", 1 - k) : mix(h, "#ffffff", k - 1));
+
+/** A plate's fill: the hue 30% over `plate`. @param {string} hue */
+export const plateTint = (hue) => mix(C.plate, hue, 0.3);
+
+/**
+ * @typedef {readonly [string, string]} Material
+ * The colours of a lit material, light to dark along the sun.
+ */
+
+/** The material of a Common skill, an unknown skill, or no profession: grey. */
+export const GREY_MATERIAL = /** @type {Material} */ (["#f4f6f9", "#6a7484"]);
+
+/**
+ * One material per profession, for the D2 skill icons (#5257): what a
+ * skill's object is made of. Chosen so it reads as a thing (steel, ash wood,
+ * ivory, bone, violet silk, ember, dark steel, jade, bronze, sandgold) and
+ * stays inside the profession's hue family.
+ * @type {Readonly<Record<string, Material>>}
+ */
+export const MATERIAL = {
+  warrior: ["#fbfdff", "#6f7c8e"],
+  ranger: ["#e2cc98", "#5a3f1e"],
+  monk: ["#fff7d6", "#b58a2a"],
+  necromancer: ["#eef3e2", "#4f7a4a"],
+  mesmer: ["#ffdcf6", "#8d3f8c"],
+  elementalist: ["#ffeaa8", "#c9391c"],
+  assassin: ["#f3f6fb", "#5a2a3a"],
+  ritualist: ["#e8fffb", "#2d8a82"],
+  paragon: ["#ffe4b4", "#9a5a1e"],
+  dervish: ["#fff3d2", "#a87838"],
+  common: GREY_MATERIAL,
+};

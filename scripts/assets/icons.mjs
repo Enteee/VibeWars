@@ -13,11 +13,15 @@
 // `currentColor`, because Phaser rasterises an SVG texture with no CSS
 // context.
 
+// First: lets the catalog's own ".js" imports find their ".ts" sources.
+import "./ts-resolve.mjs";
+
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { C, stroke } from "./icon-kit.mjs";
+import { C, GREY_MATERIAL, MATERIAL, plateTint, stroke } from "./icon-kit.mjs";
+import { skillIconD2, unknownIconD2 } from "./skill-icon-d2.mjs";
 import { PLATES, svg } from "./status-plates.mjs";
 import { STATUS_ICONS } from "./status-icon-table.mjs";
 import { SKILL_ICONS } from "./skill-icon-table.mjs";
@@ -26,6 +30,14 @@ import { gearIcons, heldItems, paperDollFigure } from "./gear-icons.mjs";
 import { WEAPON_MARK_GEOMETRY } from "../../apps/web/src/render/weapon-mark-geometry.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
+
+// The catalog: a skill icon's type dressing (#5257) comes from the skill's
+// `type`, so the row carries only its glyph and modifier.
+const { IMPLEMENTED_SKILLS } =
+  /** @type {typeof import("../../packages/game-core/src/skills/catalog.ts")} */ (
+    await import("../../packages/game-core/src/skills/catalog.ts")
+  );
+const SKILL_TYPE = new Map(IMPLEMENTED_SKILLS.map((skill) => [skill.id, skill.type]));
 // The stale-output test in apps/web runs this into a scratch directory.
 const outDir = process.env.VIBEWARS_ICONS_OUT ?? join(root, "apps", "web", "public", "icons");
 
@@ -668,28 +680,20 @@ const creature = {
  * The tile colour: the profession's hue, 30% of the way from the plate.
  * @param {string} hex
  */
-function plateTint(hex) {
-  const rgb = (/** @type {string} */ h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const a = rgb(C.plate);
-  const b = rgb(hex);
-  return `#${a
-    .map((v, i) =>
-      Math.round(v + ((b[i] ?? 0) - v) * 0.3)
-        .toString(16)
-        .padStart(2, "0"),
-    )
-    .join("")}`;
-}
-
 /**
+ * A D2 skill icon (#5257): the row's glyph as a lit object of the
+ * profession's material on the profession's slab, dressed by the catalog's
+ * skill type. The elite frame and the type badge are the UI's.
  * @param {string} id e.g. `elementalist.fireball`
  * @param {{ glyph: string, modifier?: string }} row
  */
 function skillIcon(id, row) {
   const owner = id.slice(0, id.indexOf("."));
-  // A Common skill (#474) belongs to no profession: the dim ink, no watermark.
+  // A Common skill (#474) belongs to no profession: the dim hue, grey.
   const name = owner === "common" ? undefined : /** @type {keyof typeof profession} */ (owner);
   const hue = name === undefined ? C.inkDim : C[name];
+  const type = SKILL_TYPE.get(id);
+  if (type === undefined) throw new Error(`${id}: not in the catalog`);
   const glyph = GLYPHS[row.glyph];
   if (glyph === undefined) throw new Error(`${id}: no glyph "${row.glyph}"`);
   const modifier = row.modifier === undefined ? undefined : MODIFIERS[row.modifier];
@@ -697,14 +701,13 @@ function skillIcon(id, row) {
     throw new Error(`${id}: no modifier "${row.modifier}"`);
   }
   return svg(
-    `<rect x="1" y="1" width="22" height="22" rx="3.5" fill="${plateTint(hue)}" stroke="${hue}" stroke-width="1"/>` +
-      (name === undefined
-        ? ""
-        : `<g opacity="0.2" transform="translate(3,3) scale(0.75)">${profession[name]()}</g>`) +
-      `<g transform="translate(1.2,1.2) scale(0.88)">${glyph.draw()}</g>` +
-      (modifier === undefined
-        ? ""
-        : `<circle cx="19" cy="18" r="4.6" fill="${C.bg}" fill-opacity="0.85"/>${modifier.draw()}`),
+    skillIconD2({
+      hue,
+      material: MATERIAL[owner] ?? GREY_MATERIAL,
+      glyph: glyph.draw(),
+      modifier: modifier?.draw(),
+      type,
+    }),
   );
 }
 
@@ -799,10 +802,8 @@ const families = {
     ]),
   ),
   skill: {
-    // What a skill id this client does not know shows: a bare plate, no glyph.
-    unknown: svg(
-      `<rect x="1" y="1" width="22" height="22" rx="3.5" fill="${C.plate}" stroke="${C.inkDim}" stroke-width="1"/>`,
-    ),
+    // What a skill id this client does not know shows: the neutral slab, a "?".
+    unknown: svg(unknownIconD2()),
     ...Object.fromEntries(Object.entries(SKILL_ICONS).map(([id, row]) => [id, skillIcon(id, row)])),
   },
   insignia: gear.insignia,

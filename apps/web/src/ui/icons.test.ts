@@ -240,13 +240,15 @@ describe("skill icons (#719)", () => {
     }
   });
 
+  // The D2 budget (#5257): a lit, extruded object on a slab costs about
+  // twice the flat glyph. An icon over it trims its markup; the cap stays.
   it("keeps every icon small", () => {
     for (const file of fs.readdirSync(SKILL_DIR)) {
-      expect(fs.statSync(path.join(SKILL_DIR, file)).size, file).toBeLessThanOrEqual(2000);
+      expect(fs.statSync(path.join(SKILL_DIR, file)).size, file).toBeLessThanOrEqual(4096);
     }
   });
 
-  it("shows an unknown skill the bare plate", () => {
+  it("shows an unknown skill the unknown icon", () => {
     expect(skillIcon("nobody.unknown")).toBe("/icons/skill/unknown.svg");
     expect(fs.existsSync(path.join(PUBLIC, skillIcon("nobody.unknown")))).toBe(true);
   });
