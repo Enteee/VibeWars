@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import { distancePointToSegment } from "@vibewars/game-core";
+import {
+  boundPolygon,
+  distancePointToSegment,
+  pointInBoundedPolygon,
+  pointInPolygon,
+  type Polygon,
+} from "@vibewars/game-core";
 
 import { allWallSegments, pointInShape, wallToSegments } from "./geometry.js";
+import { matchLayers } from "./layers.js";
+import { loadMap } from "./loader.js";
 import type { Wall } from "./schema.js";
 
 describe("wallToSegments", () => {
@@ -114,6 +122,71 @@ describe("pointInShape", () => {
       expect(pointInShape(point, { kind: "polygon", points: ring }), JSON.stringify(point)).toBe(
         onSide || crossings % 2 === 1,
       );
+    }
+  });
+});
+
+describe("pointInBoundedPolygon (#5247)", () => {
+  /** Every layer polygon a body is tested against each tick. */
+  const layerPolygons = (mapId: string): Polygon[] => {
+    const layers = matchLayers(loadMap(mapId));
+    return [
+      ...(layers.outline === undefined ? [] : [layers.outline.polygon]),
+      ...layers.pits,
+      ...layers.transitions.map((transition) => transition.area),
+      ...layers.shallowWater.flat(),
+    ];
+  };
+
+  /** A grid over the polygon's box and past it, with every corner and side middle. */
+  const probes = (polygon: Polygon): { x: number; y: number }[] => {
+    const { minX, minY, maxX, maxY } = boundPolygon(polygon);
+    const width = maxX - minX;
+    const height = maxY - minY;
+    const grid: { x: number; y: number }[] = [];
+    for (let i = -2; i <= 22; i += 1) {
+      for (let j = -2; j <= 22; j += 1) {
+        grid.push({ x: minX + (width * i) / 20, y: minY + (height * j) / 20 });
+      }
+    }
+    return [
+      ...grid,
+      ...polygon,
+      ...polygon.map((corner, at) => {
+        const next = polygon[(at + 1) % polygon.length] ?? corner;
+        return { x: (corner.x + next.x) / 2, y: (corner.y + next.y) / 2 };
+      }),
+    ];
+  };
+
+  it.each(["hall-of-heroes-capture", "arena-long-hall", "guild-hall-isle", "arena-crossroads"])(
+    "answers as pointInPolygon on every layer polygon of %s",
+    (mapId) => {
+      const polygons = layerPolygons(mapId);
+      expect(polygons.length).toBeGreaterThan(0);
+      for (const polygon of polygons) {
+        const bounded = boundPolygon(polygon);
+        for (const point of probes(polygon)) {
+          expect(pointInBoundedPolygon(point, bounded)).toBe(pointInPolygon(point, polygon));
+        }
+      }
+    },
+  );
+
+  it("holds nothing in an empty or a degenerate polygon", () => {
+    const line: Polygon = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ];
+    for (const polygon of [[], line]) {
+      const bounded = boundPolygon(polygon);
+      for (const point of [
+        { x: 0, y: 0 },
+        { x: 5, y: 0 },
+        { x: 5, y: 1 },
+      ]) {
+        expect(pointInBoundedPolygon(point, bounded)).toBe(pointInPolygon(point, polygon));
+      }
     }
   });
 });
