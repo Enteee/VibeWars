@@ -14,6 +14,7 @@ import {
   StatusSet,
   aggregateModifiers,
   clampPips,
+  foldModifiers,
   getStatusDefinition,
   nextSkillAnswers,
   ownSkillBoost,
@@ -1969,5 +1970,70 @@ describe("GW1's effect caps (#4089)", () => {
     expect(stackedAdrenalineGainFaster([0.25, 0.25])).toBeCloseTo(0.5625, 9);
     expect(stackedAdrenalineGainFaster([-0.5, -0.5])).toBe(-0.5);
     expect(stackedAdrenalineGainFaster([-0.5, 1])).toBe(0);
+  });
+});
+
+describe("aggregateModifiers, folded once per status list (#5242)", () => {
+  const status = (
+    id: StatusId,
+    ranks: ReadonlyMap<string, number> = NO_RANKS,
+    stacks = 1,
+  ): { id: StatusId; ranks: ReadonlyMap<string, number>; stacks: number } => ({
+    id,
+    ranks,
+    stacks,
+  });
+
+  it("equals the uncached fold for every list in a table", () => {
+    const table = [
+      [],
+      [status("bleeding")],
+      [status("bleeding"), status("burning"), status("poison")],
+      [status("blood-is-power", new Map([[BLOOD, 3]]))],
+      [status("blood-is-power", new Map([[BLOOD, 12]])), status("lyssas-aura")],
+      [status("natural-temper"), status("lyssas-aura")],
+      [status("fleet"), status("bleeding", NO_RANKS, 3)],
+    ];
+    for (const statuses of table) {
+      expect(aggregateModifiers(statuses)).toEqual(foldModifiers(statuses));
+    }
+  });
+
+  it("sees a stack or a rank written in place, an added and a removed status", () => {
+    const bleeding = status("bleeding");
+    const statuses = [bleeding];
+    expect(aggregateModifiers(statuses).healthPips).toBe(-3);
+    bleeding.stacks = 2;
+    expect(aggregateModifiers(statuses).healthPips).toBe(-6);
+    statuses.push(status("burning"));
+    expect(aggregateModifiers(statuses).healthPips).toBe(-13);
+    statuses.shift();
+    expect(aggregateModifiers(statuses).healthPips).toBe(-7);
+
+    const power = status("blood-is-power", new Map([[BLOOD, 3]]));
+    const before = aggregateModifiers([power]).energyPips;
+    power.ranks = new Map([[BLOOD, 12]]);
+    expect(aggregateModifiers([power]).energyPips).not.toBe(before);
+    expect(aggregateModifiers([power])).toEqual(foldModifiers([power]));
+  });
+
+  it("drops a suppressed status in one pass, as isSuppressed would (#1916)", () => {
+    const temper = [status("natural-temper")];
+    expect(aggregateModifiers(temper).adrenalineGainFasterFromAttacks).toEqual([0.33]);
+    expect(
+      aggregateModifiers([...temper, status("lyssas-aura")]).adrenalineGainFasterFromAttacks,
+    ).toEqual([]);
+    expect(aggregateModifiers([...temper, ...temper]).adrenalineGainFasterFromAttacks).toEqual([
+      0.33, 0.33,
+    ]);
+  });
+
+  it("shares one frozen fold between equal lists", () => {
+    const one = aggregateModifiers([status("bleeding"), status("fleet")]);
+    const other = aggregateModifiers([status("bleeding"), status("fleet")]);
+    expect(other).toBe(one);
+    expect(Object.isFrozen(one)).toBe(true);
+    expect(Object.isFrozen(one.castTimeMultiplier)).toBe(true);
+    expect(aggregateModifiers([])).toBe(aggregateModifiers([]));
   });
 });
