@@ -976,36 +976,60 @@ does not know has no badge. Static: reduced motion changes nothing.
 ### Skill icons
 
 One icon per implemented skill (#719), on the 24 grid, in
-`apps/web/public/icons/skill/<skill-id>.svg`. The approved study is
-`skill-icon-study.svg` (`scripts/assets/skill-icon-study.mjs`).
+`apps/web/public/icons/skill/<skill-id>.svg`, in the **D2 kit** look of
+`skill-icon-2/study.md` §"D extended" (#5254; shipped by #5257). Nothing is
+drawn per skill: `scripts/assets/skill-icon-d2.mjs` composes every icon from
+the row's glyph, the profession's material and the catalog's skill type. The
+type badge and the elite frame are drawn by the UI around it, not baked in, so
+one file serves every screen.
 
-An icon is a **profession plate**, **one glyph** and an optional **modifier**.
-The type badge (the table above) and the elite frame are drawn by the UI around
-it, not baked in, so one file serves every screen.
+| Layer    | Carries         | Rule                                                                         |
+| -------- | --------------- | ---------------------------------------------------------------------------- |
+| Slab     | Profession      | C's slab: the plate tint (the hue 30% over `plate`) lit by the north-west    |
+|          |                 | sun, a bright north lip, a three-unit darker south face, the hue as a 1 unit |
+|          |                 | rim                                                                          |
+| Dressing | Skill type      | Flat on the slab, under the object (or over it, a glass dome): dome          |
+|          |                 | (enchantment), broken violet ring (hex), slate seal (signet), sound arcs     |
+|          |                 | (shout, chant; an echo also ghosts the object twice), floor ring (stance,    |
+|          |                 | ward, nature ritual; a binding ritual adds wisps), dark pool (well), glow    |
+|          |                 | and rays (spell), slash arc (attack, pet attack), drips (preparation), rune  |
+|          |                 | circle (glyph), aura with motes (weapon spell), ash puffs (item spell),      |
+|          |                 | spike row (trap), halo (form), nothing (skill). The type colours of          |
+|          |                 | `icon-kit.mjs`, so it agrees with the badge                                  |
+| Object   | Primary effect  | The row's glyph as a thing of the profession's material (`MATERIAL` in       |
+|          |                 | `icon-kit.mjs`: steel, ash wood, ivory, bone, violet silk, ember, dark       |
+|          |                 | steel, jade, bronze, sandgold; grey for Common and unknown), standing 2.2    |
+|          |                 | units up: a hard shadow south-east by the 50° sun, stepped walls south in    |
+|          |                 | the material's dark side, a lit top with a dark edge and a white rim         |
+| Modifier | How it bends it | Bottom right, C's raised button, its mark in the material's dark end: up,    |
+|          |                 | down, less, area, clock, stun, bleed, self, bolt, half, plus, corpse (every  |
+|          |                 | corpse skill), take (what another has)                                       |
 
-| Layer    | Carries         | Rule                                                                       |
-| -------- | --------------- | -------------------------------------------------------------------------- |
-| Plate    | Profession      | Rounded square, the profession colour at 30% over `plate`, a 1 unit rim    |
-|          |                 | in full, its silhouette as a 20% watermark                                 |
-| Glyph    | Primary effect  | One shape from the table below, `ink` with a `bg` casing, in the box 3..21 |
-| Modifier | How it bends it | Bottom right, on a dark disc, `ink`: up, down, less, area, clock, stun,    |
-|          |                 | bleed, self, bolt, half, plus, corpse (every corpse skill),                |
-|          |                 | take (what another has)                                                    |
-
-- **Shape first.** Glyph and modifier are `ink` only; the plate's hue is
-  decoration, so every icon reads with the colour taken out.
+- **Shape first.** The object's silhouette, its walls and its shadow are the
+  same in every material, so every icon reads with the colour taken out; the
+  hue and the dressing tell profession and type.
 - **Every skill is its own picture.** A row in `scripts/assets/skill-icons/<profession>/`
   names a skill's glyph and modifier, and a test fails if two rows match. Start
   from the glyph for the skill's primary effect; the modifier tells apart the
-  ones that share it (heal, energy and armor repeat).
-- **The glyph leaves the plate showing** and keeps clear of the bottom right
+  ones that share it (heal, energy and armor repeat). The type dressing does
+  not make a duplicate acceptable.
+- **The glyph leaves the slab showing** and keeps clear of the bottom right
   corner, which the modifier owns.
 - **Sizes.** 48 px on the combat bar and in the build editor, 24 px in library
-  rows, 20 px inline, 16 px the floor.
-- **Unknown skill id.** A bare plate with no glyph (`unknown.svg`).
+  rows, 20 px inline, 16 px the floor. D2 is a 48 px look; the small views get
+  a set of their own (#5258).
+- **No filter, no blur.** Gradients and copies only: the silhouette is one
+  `<g id="o">` and every single-colour copy (walls, shadow, edge, rim) a
+  `<use>` with its own `color`. Each file stays under 4096 bytes
+  (`apps/web/src/ui/icons.test.ts`); an icon over it trims its markup, the
+  cap does not move.
+- **Unknown skill id.** The neutral slab and a grey `?` (`unknown.svg`).
 - **Glyph vocabulary** (grows by effect, not by skill): the `means` lines of
   `scripts/assets/glyphs/`, which `node scripts/assets/icons.mjs --vocabulary`
   prints. A new primary effect adds a glyph; a new skill adds a row.
+- **Review sheets.** `company heavy node scripts/assets/5257-skill-icons-d2-sheets.mjs`
+  renders every icon at 48 and 24 px, and a bar in its states, into
+  `skill-icon-2/d2/`.
 
 ### Skill slot states
 
@@ -1426,8 +1450,10 @@ with its rows and re-run. Adding a status: the same in
 id (`common/` for `common.ts`). Adding a glyph: a file `scripts/assets/glyphs/<issue>-<slug>.mjs`.
 A card adds files and edits nobody else's, so two icon cards never conflict (#2021).
 A stand-in until its art card is `<issue>-stand-in.mjs`; the art card deletes it.
-Adding a profession, skill type or UI control: add one entry to the
-matching table in the generator, re-run it, and add a row to this page.
+Adding a profession: its colour in `icon-kit.mjs`, its material in `MATERIAL`
+there, its silhouette in the generator. Adding a skill type: its dressing in
+`skill-icon-d2.mjs` and its badge in the generator. Adding a UI control: one
+entry in the generator's table. Re-run it, and add a row to this page.
 
 ## Sound
 
