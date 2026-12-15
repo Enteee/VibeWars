@@ -12,7 +12,8 @@
 //   overlay  static  the wipe never changes
 //            wipe    the wipe steps every frame, as in a match
 //            layer   as wipe, the overlay on its own compositing layer
-//                    (`will-change: transform`): the proposed fix
+//                    (`will-change: transform`): what main does since
+//                    #5264; wipe is the pre-#5264 baseline
 //   slots    8 (one skill bar) and 64 (a stress grid)
 //
 // SwiftShader, so absolute numbers are inflated; read the ratios. The old
