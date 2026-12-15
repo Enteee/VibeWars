@@ -23,6 +23,7 @@ import {
 } from "../geometry.js";
 import type { Segment } from "../geometry.js";
 import { indexSegments, segmentsInBox } from "../segment-grid.js";
+import { BodyGrid } from "./body-grid.js";
 import { sightOn, wallsByLayer } from "./sight-walls.js";
 import {
   AREA_ADJACENT,
@@ -1381,6 +1382,9 @@ const OUTLINE_INSET = 1e-3;
 /** How far past a body `#resolveWalls` looks for sides, and how far their pushes may move it before it looks at all (#4303). */
 const WALL_REACH = 32;
 
+/** How far past a body `#pushOut` looks for others, and how far their pushes may move it before it looks at all (#5245). */
+const BODY_REACH = 32;
+
 /** How close to zero a knockdown may be and count as over: 4 s in 0.05 s ticks leaves a float crumb. */
 const KNOCKDOWN_EPSILON = 1e-9;
 
@@ -1839,6 +1843,13 @@ export class MatchSimulation {
   /** `options.seed` as a number: the bots' stateless rolls mix it in (#2624). */
   readonly #seed: number;
   readonly #participants = new Map<string, ParticipantRecord>();
+  /**
+   * The participants by where they stand (#5245), only while a step runs:
+   * built on first use, kept up by `#place`, dropped when the step ends,
+   * since a caller may move a body between steps.
+   */
+  #bodyGrid: BodyGrid<ParticipantRecord> | undefined;
+  #stepping = false;
   /**
    * What every participant's `StatusSet` shares as spent this tick
    * (#1955), cleared once the tick's last drain is done.
@@ -2560,6 +2571,7 @@ export class MatchSimulation {
       record.combatant.energy = record.combatant.maxEnergy;
     }
     this.#participants.set(spec.id, record);
+    this.#bodyGrid?.insert(record, record.position);
     if (countsForTeam(record)) {
       this.#teams.add(spec.team);
     }
@@ -2621,6 +2633,10 @@ export class MatchSimulation {
       }
     }
     for (const gone of leaving) {
+      const leaver = this.#participants.get(gone);
+      if (leaver !== undefined) {
+        this.#bodyGrid?.remove(leaver);
+      }
       this.#participants.delete(gone);
       this.#stepStart.delete(gone);
       this.#leaving.delete(gone);
@@ -4748,6 +4764,10 @@ export class MatchSimulation {
    * nothing.
    */
   public stepHeld(dt: number, secondsLeft: number | null): StepResult {
+    return this.#inStep(() => this.#stepHeld(dt, secondsLeft));
+  }
+
+  #stepHeld(dt: number, secondsLeft: number | null): StepResult {
     if (this.phase !== "active" || this.#started) {
       return this.#result([]);
     }
@@ -4793,6 +4813,24 @@ export class MatchSimulation {
   }
 
   public step(dt: number): StepResult {
+    return this.#inStep(() => this.#step(dt));
+  }
+
+  /**
+   * The body grid lives only inside a step (#5245): a caller may move a
+   * body between steps, which `#place` never sees.
+   */
+  #inStep(run: () => StepResult): StepResult {
+    this.#stepping = true;
+    try {
+      return run();
+    } finally {
+      this.#stepping = false;
+      this.#bodyGrid = undefined;
+    }
+  }
+
+  #step(dt: number): StepResult {
     // A finished match stops simulating, so everyone can read the result.
     if (this.phase !== "active") {
       return this.#result([]);
@@ -11181,7 +11219,7 @@ export class MatchSimulation {
     record.walkLayer = undefined;
     other.layer = fromLayer;
     other.walkLayer = undefined;
-    other.position = from;
+    this.#place(other, from);
     this.#refreshFloors(other);
     this.#placeAt(record, to);
     this.#placeAt(other, from);
@@ -11257,7 +11295,7 @@ export class MatchSimulation {
         break;
       }
     }
-    record.position = position;
+    this.#place(record, position);
     this.#refreshFloors(record);
     record.walkGoal = undefined;
     record.route = undefined;
@@ -12204,7 +12242,7 @@ export class MatchSimulation {
     for (let pass = 0; pass < MOVEMENT_RELAX_PASSES; pass += 1) {
       position = this.#pushOut(record, position, this.#radiusOf(record), NOBODY);
     }
-    record.position = position;
+    this.#place(record, position);
     this.#refreshFloors(record);
     record.inputDirection = ZERO;
     record.history.clear();
@@ -12275,13 +12313,13 @@ export class MatchSimulation {
     // (#1278); once apart, it blocks again. The doorway rule below still
     // holds, so the step can only lead out of it.
     const ownedOverlaps = new Set<string>();
-    for (const [otherId, other] of this.#participants) {
+    for (const other of this.#bodiesNear(start, radius)) {
       if (
         other.creature?.ownerId === record.id &&
         !other.combatant.dead &&
         penetration(start, other.position, radius + this.#radiusOf(other)) > 0
       ) {
-        ownedOverlaps.add(otherId);
+        ownedOverlaps.add(other.id);
       }
     }
 
@@ -12307,9 +12345,9 @@ export class MatchSimulation {
     // deeper inside a living body than it started is refused, so hugging
     // the wall never squeezes past. Per body and against the start, so two
     // bodies that already overlap (a shared spawn) can still move apart.
-    for (const [otherId, other] of this.#participants) {
+    for (const other of this.#bodiesNear(position, radius)) {
       if (
-        otherId === record.id ||
+        other.id === record.id ||
         other.layer !== record.layer ||
         other.combatant.dead ||
         this.#walksThrough(record, other)
@@ -12327,7 +12365,7 @@ export class MatchSimulation {
     }
 
     const moved = position.x !== start.x || position.y !== start.y;
-    record.position = position;
+    this.#place(record, position);
     if (moved) {
       this.#refreshFloors(record);
       this.#climb(record, direction);
@@ -12383,23 +12421,7 @@ export class MatchSimulation {
     // line can physically deny ground and a caster can be boxed in.
     // Corpses are not solid — standing on a dead player should never
     // trap the living.
-    for (const [otherId, other] of this.#participants) {
-      if (
-        otherId === mover.id ||
-        other.layer !== mover.layer ||
-        other.combatant.dead ||
-        passing.has(otherId) ||
-        this.#walksThrough(mover, other)
-      ) {
-        continue;
-      }
-      position = resolveCircleCircleCollision(
-        position,
-        radius,
-        other.position,
-        this.#radiusOf(other),
-      );
-    }
+    position = this.#pushOutOfBodies(mover, position, radius, passing);
 
     // Walls resolve after bodies so a player squeezed between a blocker
     // and a wall ends up outside the wall rather than inside it — being
@@ -12418,6 +12440,87 @@ export class MatchSimulation {
       );
     }
     return this.#clampToLayer(position, mover.layer);
+  }
+
+  /**
+   * `position` pushed out of each body `mover` collides with in turn, bar
+   * those in `passing`. Only bodies near it are tested (#5245): one outside
+   * the box `BODY_REACH` past the mover's reach cannot touch it while the
+   * pushes have moved it less than that, so the result is the full scan's;
+   * a mover pushed further is resolved against every body again, as the
+   * full scan would.
+   */
+  #pushOutOfBodies(
+    mover: ParticipantRecord,
+    position: Vec2,
+    radius: number,
+    passing: ReadonlySet<string>,
+  ): Vec2 {
+    let moved = position;
+    for (const other of this.#bodiesNear(position, radius + BODY_REACH)) {
+      if (this.#blocks(mover, other, passing)) {
+        moved = resolveCircleCircleCollision(moved, radius, other.position, this.#radiusOf(other));
+        if (Math.max(Math.abs(moved.x - position.x), Math.abs(moved.y - position.y)) > BODY_REACH) {
+          moved = position;
+          for (const every of this.#participants.values()) {
+            if (this.#blocks(mover, every, passing)) {
+              moved = resolveCircleCircleCollision(
+                moved,
+                radius,
+                every.position,
+                this.#radiusOf(every),
+              );
+            }
+          }
+          return moved;
+        }
+      }
+    }
+    return moved;
+  }
+
+  /** Whether `other` is a body `mover` is pushed out of: living, on its layer, not walked through, not in `passing`. */
+  #blocks(
+    mover: ParticipantRecord,
+    other: ParticipantRecord,
+    passing: ReadonlySet<string>,
+  ): boolean {
+    return (
+      other.id !== mover.id &&
+      other.layer === mover.layer &&
+      !other.combatant.dead &&
+      !passing.has(other.id) &&
+      !this.#walksThrough(mover, other)
+    );
+  }
+
+  /**
+   * Every participant that could stand within `reach` of a body's edge at
+   * `center`, in the participants' order (#5245): a superset, from the body
+   * grid while a step runs, or all of them outside one.
+   */
+  #bodiesNear(center: Vec2, reach: number): Iterable<ParticipantRecord> {
+    if (!this.#stepping) {
+      return this.#participants.values();
+    }
+    if (this.#bodyGrid === undefined) {
+      this.#bodyGrid = new BodyGrid();
+      for (const record of this.#participants.values()) {
+        this.#bodyGrid.insert(record, record.position);
+      }
+    }
+    const { playerRadius, creatureRadius } = this.#ruleset.collision;
+    const far = reach + Math.max(playerRadius, creatureRadius) + 1;
+    return this.#bodyGrid.near(
+      vec2(center.x - far, center.y - far),
+      vec2(center.x + far, center.y + far),
+    );
+  }
+
+  /** `record` now stands at `position`: every move goes through here, so the body grid keeps up (#5245). */
+  #place(record: ParticipantRecord, position: Vec2): void {
+    record.position = position;
+    this.#bodyGrid?.move(record, position);
   }
 
   /**
@@ -12489,7 +12592,7 @@ export class MatchSimulation {
     emptyAdrenaline(record.combatant);
     record.combatant.lastCombatAt = this.#elapsedSeconds;
     record.combatant.statuses.clear();
-    record.position = returnsTo.at;
+    this.#place(record, returnsTo.at);
     record.layer = returnsTo.layer;
     this.#refreshFloors(record);
     record.facing = record.spec.facing;
@@ -12531,7 +12634,7 @@ export class MatchSimulation {
     const companion = record.creature === undefined ? this.#companionOf(record) : undefined;
     if (companion !== undefined) {
       this.#reset(companion, why);
-      companion.position = record.position;
+      this.#place(companion, record.position);
       companion.layer = record.layer;
       this.#refreshFloors(companion);
       this.#stepStart.set(companion.id, record.position);
