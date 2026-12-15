@@ -459,6 +459,13 @@ export function paintVent(
   painter.strokeEllipse(x, y, 20, 10);
 }
 
+/** What `paintVent` covers of `plume`, `lift` world units up (#5267): its shadow and rim. */
+export function ventBox(plume: Plume, lift: number): Box {
+  const { x } = plume.position;
+  const y = plume.position.y - lift;
+  return { left: x - 10, top: y - 5, right: x + 12.5, bottom: y + 7.5 };
+}
+
 /**
  * One particle; a plume's `lift` world units up. Smoke greys, grows and
  * thins as it rises; steam whitens and fades; rain is a slanted streak
@@ -556,6 +563,25 @@ export function paintShaft(
       radius * 1.2,
     );
   }
+}
+
+/**
+ * What `paintShaft` covers of `shaft`, `lift` world units up and
+ * leaning `toSun` (#5267): its pool and every disc of its beam, which
+ * runs straight from the pool to its top disc.
+ */
+export function shaftBox(shaft: Shaft, lift: number, toSun: Vec2): Box {
+  const { x, y } = shaft.position;
+  const ground = y - lift;
+  const height = shaft.radius * SHAFT_REACH;
+  const top = { x: x + toSun.x * height, y: ground + toSun.y * height - height };
+  // The pool is a radius across and half as tall; a disc never wider.
+  return {
+    left: Math.min(x, top.x) - shaft.radius,
+    top: Math.min(ground, top.y) - shaft.radius * 0.6,
+    right: Math.max(x, top.x) + shaft.radius,
+    bottom: Math.max(ground, top.y) + shaft.radius * 0.6,
+  };
 }
 
 /** Rain's faint dark wash over the view, deeper as it pours; snow has none. */

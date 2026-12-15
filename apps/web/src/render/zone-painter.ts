@@ -3,6 +3,7 @@ import type { Biome } from "@vibewars/game-maps/schema";
 
 import { WATER_LOOK } from "./arena-palette.js";
 import type { MapZone, RenderableShape } from "./arena-snapshot.js";
+import type { Box } from "./graphics-cull.js";
 import { shapeOutline } from "./layer-surfaces.js";
 import { paintRipples } from "./water-painter.js";
 import { ripplesIn, shoreDistance, type Ripple } from "./water-shape.js";
@@ -485,7 +486,8 @@ function paintObelisk(painter: ZoneMotionPainter, foot: Vec2, line: number, glow
  * its cracks, embers glowing and fading, fog puffs drifting, mud
  * bubbles, murky water's ripples, the spire's rings sinking into
  * its obelisk. `line` is 1 CSS px in world units. Under still motion each
- * holds where it is: texture and light stay, drift and flow stop.
+ * holds where it is: texture and light stay, drift and flow stop. A ripple
+ * off `view`, in the zone's own coordinates, is not drawn (#5267).
  */
 export function paintZoneMotion(
   painter: ZoneMotionPainter,
@@ -493,6 +495,7 @@ export function paintZoneMotion(
   line: number,
   seconds: number,
   still: boolean,
+  view: Box,
 ): void {
   switch (art.painter) {
     case "lava": {
@@ -561,10 +564,10 @@ export function paintZoneMotion(
       break;
     }
     case "foul-water":
-      paintRipples(painter, art.ripples, line, seconds, still, 0x8a9a4a, 0.55);
+      paintRipples(painter, art.ripples, line, seconds, still, 0x8a9a4a, 0.55, view);
       break;
     case "tainted-water":
-      paintRipples(painter, art.ripples, line, seconds, still, 0xc8b84a, 0.45);
+      paintRipples(painter, art.ripples, line, seconds, still, 0xc8b84a, 0.45, view);
       break;
     case "spring":
     case "grass":

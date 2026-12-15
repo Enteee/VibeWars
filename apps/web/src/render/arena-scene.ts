@@ -411,7 +411,15 @@ import {
 import { lyingPose } from "./lying-pose.js";
 import type { TutorialProp } from "./tutorial-props.js";
 import { blessingRingCommands, chamberCommands } from "./chamber-art.js";
-import { cullToView, StaticGraphicsCull, type Box } from "./graphics-cull.js";
+import {
+  cullToView,
+  drawnInView,
+  grownBy,
+  overlaps,
+  StaticGraphicsCull,
+  viewOf,
+  type Box,
+} from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
@@ -569,7 +577,13 @@ import {
   zoneFillAlpha,
   zoneRinged,
 } from "./zone-look.js";
-import { HAZARD_ART, hazardKindOf, pathMotionAt, phaseProgressAt } from "./hazard-marks.js";
+import {
+  HAZARD_ART,
+  hazardKindOf,
+  pathMotionAt,
+  phaseProgressAt,
+  zoneMarksBox,
+} from "./hazard-marks.js";
 import {
   OUTSIDE_TILE,
   outsideCover,
@@ -599,6 +613,8 @@ import {
   paintShaft,
   paintVent,
   paintWeatherWash,
+  shaftBox,
+  ventBox,
   type AtmospherePainter,
   type FogArt,
 } from "./atmosphere.js";
@@ -664,6 +680,20 @@ import type {
  * pure helpers live in `arena-snapshot.ts`, which has no Phaser
  * dependency — see that file for why that split exists.
  */
+
+/**
+ * World units past the view a per-frame pass still draws (#5267), so
+ * nothing pops in at the screen's edge: each covers the widest stroke
+ * its pass draws past the box it tests, at the camera's furthest zoom.
+ * Water's rings and ripples keep inside its shore, give or take a line.
+ */
+const WATER_CULL_MARGIN = 16;
+/** A strike ring at full telegraph width, a spire's ring, a mark's drift. */
+const ZONE_CULL_MARGIN = 32;
+/** A vent's rim line: its box and a shaft's lean are exact. */
+const ATMOSPHERE_CULL_MARGIN = 8;
+/** No offset: a drawing that is only lifted. */
+const NO_OFFSET = { x: 0, y: 0 } as const;
 
 const BEACON_BOLT_GLOW = 0x79c0ff;
 const BEACON_BOLT_CORE = 0xf0f6ff;
@@ -1257,6 +1287,8 @@ export class ArenaScene extends Phaser.Scene {
         readonly zones: readonly MapZone[];
         readonly tunnels: MapStructure["tunnels"];
         readonly pieces: readonly (readonly CoverPiece[])[];
+        /** What each zone's marks may cover (#5267), by zone. */
+        readonly boxes: readonly Box[];
       }
     | undefined;
   /** Fog banks and vents by layer, plumes by band, and the weather over all (#3032). */
@@ -2159,8 +2191,8 @@ export class ArenaScene extends Phaser.Scene {
     this.staticCull.cull(view);
     this.drawLifts();
     this.drawBreakables();
-    this.drawRipples(dt);
-    this.drawZones();
+    this.drawRipples(dt, view);
+    this.drawZones(view);
     this.drawAtmosphere(dt, view);
     for (const graphics of this.zoneGraphicsAll()) {
       cullToView(graphics, view);
@@ -7842,8 +7874,9 @@ export class ArenaScene extends Phaser.Scene {
   /**
    * The water's ripples (#2984), at render time; still under reduced
    * motion. Over them, the wakes and splashes of the bodies in it (#4061).
+   * Only a piece near `view` is drawn (#5267).
    */
-  private drawRipples(dt: number): void {
+  private drawRipples(dt: number, view: Box): void {
     for (const { graphics } of this.rippleGraphics.values()) {
       graphics.clear();
     }
@@ -7851,20 +7884,28 @@ export class ArenaScene extends Phaser.Scene {
       ripples.clear();
     }
     const line = 1 / (this.view?.zoom ?? 1);
+    const { ground } = this.snapshot.structure;
     for (const { shape, pieces } of this.waterShapes) {
+      const lift = elevationOf(shape.layer, ground);
+      // What is on screen, in the water's own unlifted coordinates.
+      const seen = grownBy(viewOf(view, NO_OFFSET, lift), WATER_CULL_MARGIN);
       for (const piece of pieces) {
+        if (!overlaps(piece.box, seen)) {
+          continue;
+        }
         const { graphics, painter } =
           piece.tunnel === undefined
             ? this.ripplesAt(shape.layer)
             : this.tunnelRipplesAt(piece.tunnel);
         graphics.save();
-        graphics.translateCanvas(0, -elevationOf(shape.layer, this.snapshot.structure.ground));
+        graphics.translateCanvas(0, -lift);
         WATER_ART[waterArtKey(shape.depth)].ripples(
           painter,
           { ...shape, outline: piece.outline, ripples: piece.ripples },
           line,
           this.now,
           this.reducedMotion,
+          seen,
         );
         graphics.restore();
       }
@@ -7873,10 +7914,17 @@ export class ArenaScene extends Phaser.Scene {
     this.waterFx.step(this.snapshot.actors, this.waterAt, dt, this.reducedMotion);
     const { ripple } = WATER_LOOK.shallow;
     for (const [layer, { graphics }] of this.rippleGraphics) {
+      const lift = elevationOf(layer, ground);
       graphics.save();
-      graphics.translateCanvas(0, -elevationOf(layer, this.snapshot.structure.ground));
-      paintWaterFx(graphics, this.waterFx, layer, line, ripple);
+      graphics.translateCanvas(0, -lift);
+      paintWaterFx(graphics, this.waterFx, layer, line, ripple, viewOf(view, NO_OFFSET, lift));
       graphics.restore();
+    }
+    for (const { graphics } of this.rippleGraphics.values()) {
+      cullToView(graphics, view);
+    }
+    for (const { ripples } of this.waterOverTunnels.values()) {
+      cullToView(ripples, view);
     }
   }
 
@@ -7965,14 +8013,14 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /** The map's effect zones, lit or unlit: they are on the ground, as its water is. */
-  private drawZones(): void {
+  private drawZones(view: Box): void {
     for (const graphics of this.zoneGraphicsAll()) {
       graphics.clear();
     }
     const line = 1 / (this.view?.zoom ?? 1);
     const { zones, ground } = this.snapshot.structure;
     const grounds = this.zoneGroundsOf(this.snapshot.structure);
-    const split = this.zonePiecesOf(this.snapshot.structure);
+    const { pieces: split, boxes } = this.zoneSplitOf(this.snapshot.structure);
     for (const [index, zone] of zones.entries()) {
       let g = this.zoneGraphics.get(zone.layer);
       if (g === undefined) {
@@ -7985,6 +8033,29 @@ export class ArenaScene extends Phaser.Scene {
       const { clock } = this.snapshot;
       const moved = zoneOffsetAt(zone.path, clock);
       const lift = elevationOf(zone.layer, ground);
+      const painted = grounds[index];
+      if (painted !== undefined) {
+        const { left, top } = painted.material.bounds;
+        const alpha =
+          painted.art === undefined
+            ? 1
+            : zoneGroundAlpha(painted.art, look, this.now, this.reducedMotion);
+        for (const { tunnel, image, caustics } of painted.pieces) {
+          const shown = alpha * this.cutAwayOf(tunnel);
+          image.setPosition(left + moved.x, top + moved.y - lift).setAlpha(shown);
+          if (caustics !== undefined) {
+            caustics.shader.setPosition(caustics.at.x + moved.x, caustics.at.y + moved.y - lift);
+            caustics.uniforms.time = this.reducedMotion ? 0 : this.now;
+            caustics.uniforms.alpha = shown;
+          }
+        }
+      }
+      // Its marks are built only near the view (#5267), tested where it is
+      // this frame: Phaser culls the images above itself.
+      const box = boxes[index];
+      if (box === undefined || !drawnInView(box, moved, lift, view, ZONE_CULL_MARGIN)) {
+        continue;
+      }
       // What of it is over a tunnel draws apart, to fade with its cover (#5068).
       const pieces = (split[index] ?? []).map(({ tunnel, box, outline }) => ({
         box,
@@ -7996,7 +8067,6 @@ export class ArenaScene extends Phaser.Scene {
         graphics.save();
         graphics.translateCanvas(moved.x, moved.y - lift);
       }
-      const painted = grounds[index];
       if (painted === undefined) {
         // Until its material is baked, or for good if the bake failed, a
         // zone stands in as its flat fill: never unseen lava (#4311).
@@ -8011,25 +8081,17 @@ export class ArenaScene extends Phaser.Scene {
             this.fillShape(graphics, { kind: "polygon", points: outline });
           }
         }
-      } else {
-        const { left, top } = painted.material.bounds;
-        const { art } = painted;
-        const alpha =
-          art === undefined ? 1 : zoneGroundAlpha(art, look, this.now, this.reducedMotion);
-        for (const { tunnel, image, caustics } of painted.pieces) {
-          const shown = alpha * this.cutAwayOf(tunnel);
-          image.setPosition(left + moved.x, top + moved.y - lift).setAlpha(shown);
-          if (caustics !== undefined) {
-            caustics.shader.setPosition(caustics.at.x + moved.x, caustics.at.y + moved.y - lift);
-            caustics.uniforms.time = this.reducedMotion ? 0 : this.now;
-            caustics.uniforms.alpha = shown;
-          }
-        }
-        if (art !== undefined) {
-          const painter =
-            pieces.length <= 1 ? this.zoneMotionPainter(g) : this.splitMotionPainter(pieces);
-          paintZoneMotion(painter, art, line, this.now, this.reducedMotion);
-        }
+      } else if (painted.art !== undefined) {
+        const painter =
+          pieces.length <= 1 ? this.zoneMotionPainter(g) : this.splitMotionPainter(pieces);
+        paintZoneMotion(
+          painter,
+          painted.art,
+          line,
+          this.now,
+          this.reducedMotion,
+          grownBy(viewOf(view, moved, lift), ZONE_CULL_MARGIN),
+        );
       }
       // A timed or moving hazard (#3029) is drawn by its phase on the match
       // clock, where its path has taken it: the host strikes by the same.
@@ -8184,8 +8246,13 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / (this.view?.zoom ?? 1);
     const worldView = this.cameras.main.worldView;
     particles.step(dt, worldView, { reducedMotion: this.reducedMotion });
+    // Vents and shafts off the view are not drawn (#5267); fog skips its own.
+    const near = grownBy(view, ATMOSPHERE_CULL_MARGIN);
     for (const plume of atmosphere.plumes) {
-      paintVent(this.fogAt(plume.layer), plume, elevationOf(plume.layer, ground), line);
+      const lift = elevationOf(plume.layer, ground);
+      if (overlaps(ventBox(plume, lift), near)) {
+        paintVent(this.fogAt(plume.layer), plume, lift, line);
+      }
     }
     const tint = fogTintOf(ascentAct, biome);
     for (const art of fog) {
@@ -8203,7 +8270,10 @@ export class ArenaScene extends Phaser.Scene {
     const shadow = lighting?.sun === undefined ? { x: 0, y: 0 } : sunShadowOffset(lighting.sun, 1);
     const toSun = { x: -shadow.x, y: -shadow.y };
     for (const shaft of atmosphere.shafts) {
-      paintShaft(this.shaftAt(shaft.layer), shaft, elevationOf(shaft.layer, ground), toSun);
+      const lift = elevationOf(shaft.layer, ground);
+      if (overlaps(shaftBox(shaft, lift, toSun), near)) {
+        paintShaft(this.shaftAt(shaft.layer), shaft, lift, toSun);
+      }
     }
     const weather = (this.weatherGraphics ??= this.add
       .graphics()
@@ -8306,11 +8376,21 @@ export class ArenaScene extends Phaser.Scene {
 
   /** `structure`'s zones split by the tunnel covers under them (#5068), split again when they change. */
   private zonePiecesOf(structure: MapStructure): readonly (readonly CoverPiece[])[] {
+    return this.zoneSplitOf(structure).pieces;
+  }
+
+  /** `structure`'s zones split, and the box each one's marks may cover, made again when they change. */
+  private zoneSplitOf(structure: MapStructure): NonNullable<ArenaScene["zoneSplit"]> {
     const { zones, tunnels } = structure;
     if (this.zoneSplit?.zones !== zones || this.zoneSplit.tunnels !== tunnels) {
-      this.zoneSplit = { zones, tunnels, pieces: splitZones(structure) };
+      this.zoneSplit = {
+        zones,
+        tunnels,
+        pieces: splitZones(structure),
+        boxes: zones.map((zone) => zoneMarksBox(zone.area)),
+      };
     }
-    return this.zoneSplit.pieces;
+    return this.zoneSplit;
   }
 
   /**

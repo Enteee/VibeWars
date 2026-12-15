@@ -11,6 +11,9 @@ import {
   fogPuffAt,
   paintParticle,
   paintShaft,
+  paintVent,
+  shaftBox,
+  ventBox,
   type AtmospherePainter,
   type FogBank,
   type Particle,
@@ -260,4 +263,50 @@ describe("an Ascent act's embers, motes and shafts (#3589)", () => {
     expect(top.y).toBeLessThan(shaft.position.y);
     expect(alphas.reduce((sum, alpha) => sum + alpha, 0)).toBeLessThanOrEqual(WEATHER_ALPHA);
   });
+});
+
+describe("ventBox and shaftBox (#5267)", () => {
+  /** The box round every ellipse `paint` draws. */
+  const drawnBox = (paint: (painter: AtmospherePainter) => void) => {
+    const box = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    const ellipse = (x: number, y: number, width: number, height: number): void => {
+      box.left = Math.min(box.left, x - width / 2);
+      box.top = Math.min(box.top, y - height / 2);
+      box.right = Math.max(box.right, x + width / 2);
+      box.bottom = Math.max(box.bottom, y + height / 2);
+    };
+    paint({
+      fillStyle: () => undefined,
+      lineStyle: () => undefined,
+      fillCircle: () => undefined,
+      fillEllipse: ellipse,
+      strokeEllipse: ellipse,
+      lineBetween: () => undefined,
+      fillRect: () => undefined,
+    });
+    return box;
+  };
+
+  it("is exactly what a lifted vent draws", () => {
+    const vent = plume(0);
+    expect(ventBox(vent, 40)).toEqual(drawnBox((painter) => paintVent(painter, vent, 40, 1)));
+  });
+
+  for (const toSun of [
+    { x: 0, y: 0 },
+    { x: 0.5, y: 0 },
+    { x: -0.4, y: 0.3 },
+  ]) {
+    it(`holds every disc of a lifted shaft leaning ${String(toSun.x)}, ${String(toSun.y)}`, () => {
+      const shaft = { id: "shaft", layer: 1, position: { x: 400, y: 300 }, radius: 50 };
+      const drawn = drawnBox((painter) => paintShaft(painter, shaft, 40, toSun));
+      const box = shaftBox(shaft, 40, toSun);
+      expect(box.left).toBeLessThanOrEqual(drawn.left);
+      expect(box.top).toBeLessThanOrEqual(drawn.top);
+      expect(box.right).toBeGreaterThanOrEqual(drawn.right);
+      expect(box.bottom).toBeGreaterThanOrEqual(drawn.bottom);
+      // And no looser than a disc's half height.
+      expect(drawn.top - box.top).toBeLessThan(shaft.radius * 0.6);
+    });
+  }
 });

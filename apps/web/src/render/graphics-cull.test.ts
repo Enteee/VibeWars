@@ -10,6 +10,8 @@ import {
   StaticGraphicsCull,
   culledCommands,
   cullToView,
+  drawnInView,
+  viewOf,
   planCull,
   type Box,
   type Command,
@@ -239,5 +241,38 @@ describe("cutting a graphics drawn this frame (#3240)", () => {
     const g = graphics([FILL_STYLE, 0, 1, ...square(10, 10), ...square(700, 10)]);
     cullToView(g, VIEW);
     expect(g.commandBuffer).toEqual([FILL_STYLE, 0, 1, ...square(10, 10)]);
+  });
+});
+
+describe("drawnInView (#5267)", () => {
+  const VIEW = { left: 0, top: 0, right: 800, bottom: 600 };
+  const BOX = { left: 900, top: 100, right: 1000, bottom: 200 };
+
+  it("tells a box off the view from one moved onto it", () => {
+    expect(drawnInView(BOX, { x: 0, y: 0 }, 0, VIEW, 0)).toBe(false);
+    expect(drawnInView(BOX, { x: -150, y: 0 }, 0, VIEW, 0)).toBe(true);
+  });
+
+  it("takes in a box within the margin of the view", () => {
+    expect(drawnInView(BOX, { x: 0, y: 0 }, 0, VIEW, 99)).toBe(false);
+    expect(drawnInView(BOX, { x: 0, y: 0 }, 0, VIEW, 100)).toBe(true);
+  });
+
+  it("draws a lifted box higher: one just under the view's bottom comes into it", () => {
+    const below = { left: 100, top: 650, right: 200, bottom: 700 };
+    expect(drawnInView(below, { x: 0, y: 0 }, 0, VIEW, 0)).toBe(false);
+    expect(drawnInView(below, { x: 0, y: 0 }, 60, VIEW, 0)).toBe(true);
+    // A box at the top edge, lifted, leaves the view.
+    const top = { left: 100, top: 0, right: 200, bottom: 40 };
+    expect(drawnInView(top, { x: 0, y: 0 }, 60, VIEW, 0)).toBe(false);
+  });
+
+  it("gives the view in the drawing's own coordinates", () => {
+    expect(viewOf(VIEW, { x: 10, y: -20 }, 30)).toEqual({
+      left: -10,
+      top: 50,
+      right: 790,
+      bottom: 650,
+    });
   });
 });

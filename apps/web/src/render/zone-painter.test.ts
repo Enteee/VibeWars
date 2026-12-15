@@ -17,6 +17,9 @@ import {
   type ZoneMotionPainter,
 } from "./zone-painter.js";
 
+/** A view that sees the whole map. */
+const EVERYWHERE = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
+
 const square = (kind: MapZone["kind"]): MapZone => ({
   kind,
   layer: 1,
@@ -99,8 +102,8 @@ describe("a zone's painted ground (#3052)", () => {
       }
       const early = recorder();
       const late = recorder();
-      paintZoneMotion(early.painter, art, 1, 0.3, true);
-      paintZoneMotion(late.painter, art, 1, 4.1, true);
+      paintZoneMotion(early.painter, art, 1, 0.3, true, EVERYWHERE);
+      paintZoneMotion(late.painter, art, 1, 4.1, true, EVERYWHERE);
       expect(late.calls).toEqual(early.calls);
       expect(zoneGroundAlpha(art, ZONE_LOOK[kind], 0.3, true)).toBe(
         zoneGroundAlpha(art, ZONE_LOOK[kind], 4.1, true),
@@ -116,8 +119,8 @@ describe("a zone's painted ground (#3052)", () => {
       }
       const early = recorder();
       const late = recorder();
-      paintZoneMotion(early.painter, art, 1, 0.3, false);
-      paintZoneMotion(late.painter, art, 1, 1.1, false);
+      paintZoneMotion(early.painter, art, 1, 0.3, false, EVERYWHERE);
+      paintZoneMotion(late.painter, art, 1, 1.1, false, EVERYWHERE);
       expect(late.calls).not.toEqual(early.calls);
     }
   });
@@ -138,7 +141,7 @@ describe("a zone's painted ground (#3052)", () => {
       }
       expect(art.cracks.length + art.specks.length).toBeGreaterThan(most / 2);
       const painted = recorder();
-      paintZoneMotion(painted.painter, art, 1, 0.3, false);
+      paintZoneMotion(painted.painter, art, 1, 0.3, false, EVERYWHERE);
       const circles = painted.calls.filter(([name]) => name === "fillCircle").length;
       expect(circles).toBeGreaterThan(0);
       expect(circles).toBeLessThanOrEqual(most);
@@ -151,7 +154,7 @@ describe("a zone's painted ground (#3052)", () => {
       throw new Error("spire");
     }
     const painted = recorder();
-    paintZoneMotion(painted.painter, art, 1, 0, true);
+    paintZoneMotion(painted.painter, art, 1, 0, true, EVERYWHERE);
     const outlines = painted.calls.filter(([name]) => name === "fillOutline");
     expect(outlines.length).toBeGreaterThan(0);
     // Its rounded corners (#4037) move the centroid by a rounding error at most.
@@ -257,7 +260,7 @@ describe("mud on snow is slush (#4813)", () => {
       throw new Error("a mire has art");
     }
     const painted = recorder();
-    paintZoneMotion(painted.painter, art, 1, 2.5, false);
+    paintZoneMotion(painted.painter, art, 1, 2.5, false, EVERYWHERE);
     expect(painted.calls.filter(([name]) => name === "fillCircle")).toEqual([]);
   });
 });
