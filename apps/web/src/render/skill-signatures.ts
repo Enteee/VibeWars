@@ -46,8 +46,12 @@ export interface GroundPulseFrame {
 
 /** A pulse ground effect's own look, drawn each frame from its pulse schedule. */
 export interface GroundPulseArt {
-  /** Paints the area this frame: over its pool, under its edge. */
-  paint(painter: SignaturePainter, frame: GroundPulseFrame): void;
+  /** Paints what lies on the ground this frame: over its pool, under its edge. */
+  paintGround(painter: SignaturePainter, frame: GroundPulseFrame): void;
+  /** Paints a strike's light this frame: over the area's edge and flames, under bodies. */
+  paintBurst(painter: SignaturePainter, frame: GroundPulseFrame): void;
+  /** Paints what flies this frame: over bodies, like a shot. */
+  paintAir(painter: SignaturePainter, frame: GroundPulseFrame): void;
   /** Paints what it leaves on the ground at `alpha`, once the area is gone. */
   paintAftermath(painter: SignaturePainter, frame: GroundPulseFrame, alpha: number): void;
   /** The share of its pool's alpha it keeps this frame: dimmed under what the art lays down. */

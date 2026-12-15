@@ -1359,6 +1359,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly standing = new Map<string, RenderableActor>();
   /** Every mark on a body, over the body glyphs (#1037). */
   private markGraphics: Phaser.GameObjects.Graphics | undefined;
+  /** What signature areas throw into the air (#5272): over bodies, like a shot. */
+  private signatureAir: Phaser.GameObjects.Graphics | undefined;
   /** Energy barriers' curtains (#3031), added over what is behind them. */
   private barrierGraphics: Phaser.GameObjects.Graphics | undefined;
   /**
@@ -2142,6 +2144,7 @@ export class ArenaScene extends Phaser.Scene {
       .setDepth(EFFECT_DEPTH)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.markGraphics = this.add.graphics().setDepth(EFFECT_DEPTH);
+    this.signatureAir = this.add.graphics().setDepth(EFFECT_DEPTH);
     this.markerGraphics = this.add.graphics().setDepth(EDGE_MARKER_DEPTH);
     this.nameUnderline = this.add.graphics().setDepth(OVERLAY_DEPTH);
     this.nameCosmetics = this.add.graphics().setDepth(OVERLAY_DEPTH);
@@ -5464,6 +5467,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const deck of this.deckGroundGraphics.values()) {
       deck.clear();
     }
+    this.signatureAir?.clear();
     const structure = this.snapshot.structure;
     const clock = this.clock.read(this.now);
     const effects = this.snapshot.groundEffects;
@@ -5679,7 +5683,7 @@ export class ArenaScene extends Phaser.Scene {
     g.fillStyle(colours.pool, stackedPoolAlpha(look.poolAlpha * breath * share, overlaps));
     g.fillCircle(x, y, effect.radius);
     if (signature?.seen === true) {
-      signature.art.paint(g, signature.frame);
+      signature.art.paintGround(g, signature.frame);
     }
     g.lineStyle(look.edgeWidth, colours.edge, artEdgeAlpha(art, look));
     if (look.dashed) {
@@ -5708,6 +5712,12 @@ export class ArenaScene extends Phaser.Scene {
         const w = wisp(effect.radius, index, this.now, phase, this.reducedMotion, this.wisp);
         g.lineStyle(GROUND_STROKE_WIDTH, colours.edge, w.alpha);
         g.lineBetween(x + w.x, y + w.y1, x + w.x, y + w.y2);
+      }
+    }
+    if (signature?.seen === true) {
+      signature.art.paintBurst(g, signature.frame);
+      if (this.signatureAir !== undefined) {
+        signature.art.paintAir(this.signatureAir, signature.frame);
       }
     }
     g.fillStyle(teamColour(effect.owner), 1);

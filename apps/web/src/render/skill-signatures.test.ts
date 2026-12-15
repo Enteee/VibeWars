@@ -68,7 +68,10 @@ function frame(clock: number, at: Partial<GroundPulseFrame> = {}): GroundPulseFr
 
 function painted(at: GroundPulseFrame): ReturnType<typeof recorder>["shapes"] {
   const painter = recorder();
-  meteorArt().paint(painter, at);
+  const art = meteorArt();
+  art.paintGround(painter, at);
+  art.paintBurst(painter, at);
+  art.paintAir(painter, at);
   return painter.shapes;
 }
 

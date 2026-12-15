@@ -226,18 +226,24 @@ function paintDebris(
     const out = radius * (0.22 + (lands - 0.22) * t);
     const height = radius * (0.2 + 0.2 * noise(seed, key + 2)) * 4 * t * (1 - t);
     const ground = { x: x + Math.cos(angle) * out, y: y + Math.sin(angle) * out };
-    const size = 2 + 3 * noise(seed, key + 3);
+    const size = 2.5 + 3 * noise(seed, key + 3);
     painter.fillStyle(SHADOW, 0.35);
     painter.fillCircle(ground.x + 0.35 * height, ground.y + 0.35 * height, size * 0.8);
     const at = { x: ground.x, y: ground.y - height };
     const spin = 2 * Math.PI * noise(seed, key + 4) + age * 12;
     const chunk = blob(at, size, 6, spin, seed + key);
+    // Every other chunk still burns: a glow, a hot rim and core, cooling as it lands.
+    const burning = index % 2 === 0;
+    if (burning) {
+      painter.fillStyle(ROCK_GLOW, 0.3 * (1 - t));
+      painter.fillCircle(at.x, at.y, size * 1.7);
+    }
     painter.fillStyle(ROCK, 1);
     painter.fillPoints(chunk, true);
     painter.fillStyle(ROCK_LIT, 1);
     painter.fillCircle(at.x - size * 0.3, at.y - size * 0.3, size * 0.4);
-    if (index % 3 === 0) {
-      painter.lineStyle(0.8, FIRE, 1 - t);
+    if (burning) {
+      painter.lineStyle(1, FIRE, 1 - t);
       painter.strokePoints(chunk, true);
       painter.fillStyle(GOLD, 1 - t);
       painter.fillCircle(at.x + size * 0.25, at.y + size * 0.25, size * 0.3);
@@ -307,51 +313,57 @@ function scorched(frame: GroundPulseFrame): boolean {
   return first !== undefined && frame.clock >= first;
 }
 
+/** Whether `pulse`'s rock is in the air at `frame`: its telegraph, 0..1 through, if so. */
+function falling(frame: GroundPulseFrame, pulse: number): number | undefined {
+  const age = frame.clock - pulse;
+  const lead = leadOf(pulse, frame.startedAt);
+  return age < 0 && age >= -lead && pulse < frame.endsAt ? 1 + age / lead : undefined;
+}
+
 export const METEOR_SHOWER: GroundPulseArt = {
-  paint(painter: SignaturePainter, frame: GroundPulseFrame): void {
-    const { clock, pulses, startedAt, endsAt, reducedMotion } = frame;
+  paintGround(painter: SignaturePainter, frame: GroundPulseFrame): void {
     if (scorched(frame)) {
       paintScorch(painter, frame, heatOf(frame), 1);
     }
-    // The ground art first, then what flies over it: no rock under a later shadow.
-    const flying: (() => void)[] = [];
-    for (const [strike, pulse] of pulses.entries()) {
-      const age = clock - pulse;
-      const lead = leadOf(pulse, startedAt);
-      if (age < 0 && age >= -lead && pulse < endsAt) {
-        // Under reduced motion only the shadow, whole and still, and only a full second ahead.
-        const t = 1 + age / lead;
-        if (!reducedMotion || lead === TELEGRAPH_SECONDS) {
-          paintShadow(painter, frame, t);
-        }
-        if (!reducedMotion) {
-          flying.push(() => {
-            const head = rockAt(frame.x, frame.y, t);
-            paintTrail(painter, head, t, 1);
-            paintRock(painter, head, frame.seed + strike);
-          });
-        }
-      } else if (age >= 0) {
-        if (age < FLASH_SECONDS) {
-          paintFlash(painter, frame, age);
-        }
-        if (!reducedMotion && age < RING_SECONDS) {
-          paintRing(painter, frame, age);
-        }
-        if (!reducedMotion && age < DEBRIS_SECONDS) {
-          flying.push(() => {
-            paintDebris(painter, frame, strike, age);
-          });
-        }
-        if (!reducedMotion && age < STREAK_SECONDS) {
-          flying.push(() => {
-            paintTrail(painter, frame, 1, 1 - age / STREAK_SECONDS);
-          });
-        }
+    for (const pulse of frame.pulses) {
+      const t = falling(frame, pulse);
+      // Under reduced motion only a full second ahead: never the streak's.
+      const foreseen = leadOf(pulse, frame.startedAt) === TELEGRAPH_SECONDS;
+      if (t !== undefined && (!frame.reducedMotion || foreseen)) {
+        paintShadow(painter, frame, t);
       }
     }
-    for (const paint of flying) {
-      paint();
+  },
+  paintBurst(painter: SignaturePainter, frame: GroundPulseFrame): void {
+    for (const pulse of frame.pulses) {
+      const age = frame.clock - pulse;
+      if (age >= 0 && age < FLASH_SECONDS) {
+        paintFlash(painter, frame, age);
+      }
+      if (!frame.reducedMotion && age >= 0 && age < RING_SECONDS) {
+        paintRing(painter, frame, age);
+      }
+    }
+  },
+  paintAir(painter: SignaturePainter, frame: GroundPulseFrame): void {
+    if (frame.reducedMotion) {
+      return;
+    }
+    for (const [strike, pulse] of frame.pulses.entries()) {
+      const age = frame.clock - pulse;
+      const t = falling(frame, pulse);
+      if (t !== undefined) {
+        const head = rockAt(frame.x, frame.y, t);
+        paintTrail(painter, head, t, 1);
+        paintRock(painter, head, frame.seed + strike);
+      } else if (age >= 0) {
+        if (age < DEBRIS_SECONDS) {
+          paintDebris(painter, frame, strike, age);
+        }
+        if (age < STREAK_SECONDS) {
+          paintTrail(painter, frame, 1, 1 - age / STREAK_SECONDS);
+        }
+      }
     }
   },
   paintAftermath(painter: SignaturePainter, frame: GroundPulseFrame, alpha: number): void {

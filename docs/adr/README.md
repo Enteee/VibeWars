@@ -75,3 +75,4 @@ rewriting history.
 | [0067](0067-bundled-fonts.md)                 | Two bundled fonts: Alegreya Sans to read, Cinzel for identity                |
 | [0068](0068-authored-character-components.md) | Characters are authored vector components, assembled from a definition       |
 | [0069](0069-map-rendering-2.md)               | Map Rendering 2.0: four systems, art as a library of components              |
+| [0070](0070-signature-skill-visuals.md)       | Signature skill visuals: a skill may have its own look, keyed by skill id    |
