@@ -140,6 +140,9 @@ function effectRoles(effect: SkillEffect): readonly SkillRole[] {
   }
 }
 
+/** Each status's `statusRoles`, worked out once: status data is frozen at import (#5243). */
+const STATUS_ROLES = new WeakMap<StatusDefinition, readonly SkillRole[]>();
+
 /**
  * What applying a status does for a team: hexes and conditions are
  * their own roles, any other status that raises armor, blocks or cuts
@@ -163,6 +166,16 @@ function effectRoles(effect: SkillEffect): readonly SkillRole[] {
  * is one that regenerates (Healing Breeze, Mending, #1013).
  */
 export function statusRoles(status: StatusDefinition): readonly SkillRole[] {
+  let found = STATUS_ROLES.get(status);
+  if (found === undefined) {
+    found = Object.freeze([...workedStatusRoles(status)]);
+    STATUS_ROLES.set(status, found);
+  }
+  return found;
+}
+
+/** `statusRoles`, uncached. */
+function workedStatusRoles(status: StatusDefinition): readonly SkillRole[] {
   const roles: SkillRole[] = [];
   if (status.category === "hex" || status.category === "condition") {
     roles.push(status.category);
@@ -288,6 +301,9 @@ export function strikesFoesOnly(skill: Skill): boolean {
   );
 }
 
+/** Each skill's `skillRoles`, worked out once: skill and status data are frozen at import (#5243). */
+const SKILL_ROLES_OF = new WeakMap<Skill, readonly SkillRole[]>();
+
 /**
  * A skill's roles, derived from its effects only, never a hand-kept
  * list: adding a skill tags it. A blocked blow's effects count too,
@@ -298,6 +314,16 @@ export function strikesFoesOnly(skill: Skill): boolean {
  * its bite hits: Maiming Strike cripples, Disrupting Lunge interrupts.
  */
 export function skillRoles(skill: Skill): readonly SkillRole[] {
+  let found = SKILL_ROLES_OF.get(skill);
+  if (found === undefined) {
+    found = Object.freeze([...workedSkillRoles(skill)]);
+    SKILL_ROLES_OF.set(skill, found);
+  }
+  return found;
+}
+
+/** `skillRoles`, uncached. */
+function workedSkillRoles(skill: Skill): readonly SkillRole[] {
   if (isCompanionRule(skill.target) && skill.petAttack === undefined) {
     return [];
   }

@@ -57,11 +57,24 @@ export type BotUse =
   | "energy"
   | "guard";
 
+/** Each skill's `botUses`, worked out once: skill data is frozen at import (#5243). */
+const BOT_USES = new WeakMap<Skill, readonly BotUse[]>();
+
 /**
  * Every use `skill` has; empty for none. A skill on the bot's own pet
  * (#1046) has none: companion commands are not a bot's yet.
  */
 export function botUses(skill: Skill): readonly BotUse[] {
+  let found = BOT_USES.get(skill);
+  if (found === undefined) {
+    found = Object.freeze([...workedBotUses(skill)]);
+    BOT_USES.set(skill, found);
+  }
+  return found;
+}
+
+/** `botUses`, uncached. */
+function workedBotUses(skill: Skill): readonly BotUse[] {
   if (isCompanionRule(skill.target)) {
     return [];
   }
@@ -575,12 +588,25 @@ export function conditionAuraRadius(skill: Skill): number | undefined {
     : undefined;
 }
 
+/** Each skill's `removedCategories`, worked out once: skill and status data are frozen at import (#5243). */
+const REMOVED_CATEGORIES = new WeakMap<Skill, readonly StatusCategory[]>();
+
 /**
  * The categories `skill` takes off an ally: a `remove-status` of hexes
  * or conditions, or conditions passed on to a foe (Plague Touch, #944), or one
  * an enchantment pulses off its bearer (Spotless Mind, #2187).
  */
 export function removedCategories(skill: Skill): readonly StatusCategory[] {
+  let found = REMOVED_CATEGORIES.get(skill);
+  if (found === undefined) {
+    found = Object.freeze([...workedRemovedCategories(skill)]);
+    REMOVED_CATEGORIES.set(skill, found);
+  }
+  return found;
+}
+
+/** `removedCategories`, uncached. */
+function workedRemovedCategories(skill: Skill): readonly StatusCategory[] {
   const found = new Set<StatusCategory>();
   const pulsed = skill.effects.flatMap((effect) =>
     effect.kind === "apply-status"
