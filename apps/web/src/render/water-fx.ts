@@ -9,6 +9,7 @@
  * No Phaser here, so the particles can be tested in Node.
  */
 
+import { overlaps, type Box } from "./graphics-cull.js";
 import { seeded } from "./zone-painter.js";
 
 /** World units walked in shallow water between two wake rings. */
@@ -109,19 +110,30 @@ export function dropletAt(droplet: WaterDroplet): { readonly x: number; readonly
   };
 }
 
-/** Paint every ring and droplet on `layer` in `colour`. */
+/** Paint every ring and droplet on `layer` in `colour` that meets `view` (#5267). */
 export function paintWaterFx(
   painter: WaterFxPainter,
   fx: WaterFx,
   layer: number,
   line: number,
   colour: number,
+  view: Box,
 ): void {
   for (const ring of fx.rings()) {
     if (ring.layer !== layer) {
       continue;
     }
     const { radius, alpha } = ringAt(ring);
+    const reach = radius + 1.5 * line;
+    const box = {
+      left: ring.x - reach,
+      top: ring.y - reach / 2 - line,
+      right: ring.x + reach,
+      bottom: ring.y + reach / 2 + line,
+    };
+    if (!overlaps(box, view)) {
+      continue;
+    }
     painter.lineStyle(1.5 * line, colour, alpha);
     // Flat as the floor is, as the water's own ripples are.
     painter.strokeEllipse(ring.x, ring.y, 2 * radius, radius);
@@ -131,6 +143,10 @@ export function paintWaterFx(
       continue;
     }
     const { x, y } = dropletAt(droplet);
+    const { size } = droplet;
+    if (!overlaps({ left: x - size, top: y - size, right: x + size, bottom: y + size }, view)) {
+      continue;
+    }
     painter.fillStyle(colour, 0.85);
     painter.fillCircle(x, y, droplet.size);
   }

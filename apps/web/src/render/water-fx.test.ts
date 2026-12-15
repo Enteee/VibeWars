@@ -11,6 +11,7 @@ import {
   WAKE_SPACING,
   WaterFx,
   dropletAt,
+  paintWaterFx,
   ringAt,
   type WadingBody,
   type WaterAt,
@@ -158,5 +159,62 @@ describe("WaterFx caps (#4061)", () => {
       expect(fx.droplets().length).toBeLessThanOrEqual(MAX_WATER_DROPLETS);
     }
     expect(fx.rings()).toHaveLength(MAX_WATER_RINGS);
+  });
+});
+
+describe("paintWaterFx (#5267)", () => {
+  /** How many rings and droplets `fx` paints on layer 0 in `view`. */
+  const painted = (
+    fx: WaterFx,
+    view: { left: number; top: number; right: number; bottom: number },
+  ) => {
+    const counts = { rings: 0, droplets: 0 };
+    paintWaterFx(
+      {
+        lineStyle: () => undefined,
+        strokeEllipse: () => {
+          counts.rings += 1;
+        },
+        fillStyle: () => undefined,
+        fillCircle: () => {
+          counts.droplets += 1;
+        },
+      },
+      fx,
+      0,
+      1,
+      0xffffff,
+      view,
+    );
+    return counts;
+  };
+
+  it("paints a splash in the view, ring and droplets", () => {
+    const fx = new WaterFx();
+    fx.splash(500, 500, 0, false);
+    const { rings, droplets } = painted(fx, { left: 400, top: 400, right: 600, bottom: 600 });
+    expect(rings).toBe(1);
+    expect(droplets).toBeGreaterThanOrEqual(SPLASH_DROPLETS_MIN);
+  });
+
+  it("skips a splash wholly off the view", () => {
+    const fx = new WaterFx();
+    fx.splash(500, 500, 0, false);
+    expect(painted(fx, { left: 0, top: 0, right: 200, bottom: 200 })).toEqual({
+      rings: 0,
+      droplets: 0,
+    });
+  });
+
+  it("still paints a ring whose edge reaches into the view", () => {
+    const fx = new WaterFx();
+    fx.splash(500, 500, 0, false);
+    fx.step([], () => undefined, 0.3, false);
+    const [ring] = fx.rings();
+    const reach = ring === undefined ? 0 : ringAt(ring).radius;
+    expect(reach).toBeGreaterThan(2);
+    // The view's right edge stops just short of the centre, inside the ring.
+    const view = { left: 0, top: 400, right: 500 - reach / 2, bottom: 600 };
+    expect(painted(fx, view).rings).toBe(1);
   });
 });

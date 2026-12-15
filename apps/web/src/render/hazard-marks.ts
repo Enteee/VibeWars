@@ -6,7 +6,7 @@ import {
   type ZoneSchedule,
 } from "@vibewars/game-core";
 
-import { shapeOutline } from "./layer-surfaces.js";
+import { shapeOutline, type Box } from "./layer-surfaces.js";
 import type { RenderableShape } from "./arena-snapshot.js";
 
 /**
@@ -132,6 +132,20 @@ export interface HazardFrame {
 }
 
 export type HazardArt = (painter: HazardPainter, frame: HazardFrame) => void;
+
+/**
+ * What a zone's marks may cover, unmoved and unlifted (#5267): its area's
+ * box, raised by its own height, as a rockfall's stones drop from up to
+ * 0.3 of it above the zone. Its motion, ring and spire stay inside the area.
+ */
+export function zoneMarksBox(area: RenderableShape): Box {
+  const outline = shapeOutline(area);
+  const xs = outline.map((p) => p.x);
+  const ys = outline.map((p) => p.y);
+  const top = Math.min(...ys);
+  const bottom = Math.max(...ys);
+  return { left: Math.min(...xs), top: top - (bottom - top), right: Math.max(...xs), bottom };
+}
 
 /** The centre and the shorter half-side of `area`'s bounds: every mark is sized to stay inside. */
 function boundsOf(area: RenderableShape): { readonly centre: Vec2; readonly half: number } {

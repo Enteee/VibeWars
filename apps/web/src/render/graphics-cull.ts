@@ -265,7 +265,8 @@ export function planCull(commands: readonly Command[]): CullPlan {
   return { commands, spans, boxes };
 }
 
-function overlaps(box: Box, view: Box): boolean {
+/** Whether `box` meets `view`: boxes that only touch meet. */
+export function overlaps(box: Box, view: Box): boolean {
   return (
     box.left <= view.right &&
     box.right >= view.left &&
@@ -291,6 +292,43 @@ export function culledCommands(plan: CullPlan, view: Box): Command[] {
     }
   }
   return out;
+}
+
+/** `box` grown `by` world units on every side. */
+export function grownBy(box: Box, by: number): Box {
+  return { left: box.left - by, top: box.top - by, right: box.right + by, bottom: box.bottom + by };
+}
+
+/**
+ * `view` in the own coordinates of a drawing moved by `offset` and
+ * drawn `lift` world units up (#5267): what is on screen there.
+ */
+export function viewOf(
+  view: Box,
+  offset: { readonly x: number; readonly y: number },
+  lift: number,
+): Box {
+  return {
+    left: view.left - offset.x,
+    top: view.top - offset.y + lift,
+    right: view.right - offset.x,
+    bottom: view.bottom - offset.y + lift,
+  };
+}
+
+/**
+ * Whether `box`, drawn moved by `offset` and `lift` world units up,
+ * comes within `margin` of `view` (#5267): a per-frame pass builds what
+ * it draws there only then, not for the whole map.
+ */
+export function drawnInView(
+  box: Box,
+  offset: { readonly x: number; readonly y: number },
+  lift: number,
+  view: Box,
+  margin: number,
+): boolean {
+  return overlaps(box, grownBy(viewOf(view, offset, lift), margin));
 }
 
 /** `box` grown by `share` of its width and height each way. */
