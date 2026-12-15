@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 import { CREATURE_LOOKS, type ProfessionId } from "@vibewars/game-core";
-import { packEmblem, type FigureBody } from "@vibewars/game-protocol";
+import { packEmblem } from "@vibewars/game-protocol";
 
 import {
   ATLAS_MAX_SIDE,
@@ -55,13 +55,11 @@ import {
   creatureSlices,
   creatureStack,
 } from "./sprite-stack.js";
-import { AVERAGE_BODY } from "./figure-body.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 
 const BARE = {
   primary: undefined,
   secondary: undefined,
-  physique: AVERAGE_BODY,
   armed: false,
 } as const;
 const FRIEND: BodyStackLook = {
@@ -313,36 +311,35 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   });
 
   it("bakes a caped look's cape row, 9 headings by 5 states, and an emblem's back headings right of the screen on the lying row's line (#4312, #4308, #5088)", async () => {
-    const heavy: BodyStackLook = {
+    const crossed: BodyStackLook = {
       ...CAPED,
       cape: CAPED.cape && {
         ...CAPED.cape,
         emblem: packEmblem(presetEmblem("cross")),
         palette: [0xe0d080],
       },
-      physique: { height: "tall", build: "heavy" },
     };
     const { atlas: made, surfaces } = atlas();
-    await made.bake([CAPED, heavy]);
+    await made.bake([CAPED, crossed]);
     const cape = STACK_BAKED_HEADINGS.length * CAPE_STATES.length;
     expect(cape).toBe(45);
     const extra = STACK_EMBLEM_HEADINGS.length * CAPE_STATES.length;
     expect(made.bakedFigures).toBe(2 * LOOK + 2 * cape + extra);
     const surface = surfaces[0];
     expect(surface?.width).toBeLessThanOrEqual(4096);
-    const first = surface?.boxes.get(made.lyingFrame(heavy, 4)?.name ?? "");
+    const first = surface?.boxes.get(made.lyingFrame(crossed, 4)?.name ?? "");
     for (const bucket of STACK_EMBLEM_HEADINGS) {
-      const frame = made.capeFrame(heavy, bucket, "swing-left");
+      const frame = made.capeFrame(crossed, bucket, "swing-left");
       expect(frame).toMatchObject({ flipped: false });
       expect(frame?.name).toMatch(/:swing-left$/);
       expect(surface?.boxes.get(frame?.name ?? "")?.[1]).toBe(first?.[1]);
     }
     // Mirrored, a swing goes the other way; the body has no emblem headings of its own.
-    const mirrored = made.capeFrame(heavy, 2, "swing-left");
+    const mirrored = made.capeFrame(crossed, 2, "swing-left");
     expect(mirrored?.flipped).toBe(true);
     expect(mirrored?.name).toMatch(/:swing-right$/);
     expect(made.capeFrame(CAPED, 13, "hang")?.flipped).toBe(true);
-    expect(made.frame(heavy, 13, "stand")?.flipped).toBe(true);
+    expect(made.frame(crossed, 13, "stand")?.flipped).toBe(true);
     // The cape hangs from over the feet, in a frame round the cape alone:
     // centred on the feet across, and shorter than the body's.
     const hang = made.capeFrame(CAPED, 8, "hang");
@@ -371,15 +368,6 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     expect(names).not.toContain(undefined);
   });
 
-  it("makes a look of each height and build, the same physique shared (#4176)", async () => {
-    const tall: BodyStackLook = { ...FRIEND, physique: { height: "tall", build: "average" } };
-    const heavy: BodyStackLook = { ...FRIEND, physique: { height: "average", build: "heavy" } };
-    const { atlas: made } = atlas();
-    await made.bake([FRIEND, tall, heavy, { ...tall }, FRIEND]);
-    expect(made.bakedFigures).toBe(3 * LOOK);
-    expect(new Set([FRIEND, tall, heavy].map(stackLookKey)).size).toBe(3);
-  });
-
   it("names the frame of a baked look by heading bucket and pose, mirrored where it bakes none", async () => {
     const { atlas: made } = atlas();
     await made.bake([FOE]);
@@ -401,7 +389,6 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
     const size = characterLyingFrame(
       unarmedCharacter(WARRIOR),
       STACK_BAKED_HEADINGS,
-      FOE.physique.height,
       STACK_BAKE_RADIUS * STACK_BAKE_SCALE,
     );
     for (const bucket of STACK_BAKED_HEADINGS) {
@@ -432,12 +419,12 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   });
 
   /**
-   * The pages sixteen looks of `physique` and every creature bake onto
+   * The pages sixteen looks and every creature bake onto
    * (#5142); `caped`, each look in a guild cape of its own, emblem, frame
    * and all (#4312): an 8v8 of one guild against another. Without a
    * primary, each bakes through the unarmed Warrior (#5183).
    */
-  const sixteen = async (physique: FigureBody, caped: boolean): Promise<FakeSurface[]> => {
+  const sixteen = async (caped: boolean): Promise<FakeSurface[]> => {
     const { atlas: made, surfaces } = atlas();
     await made.bake([
       ...Array.from({ length: 16 }, (_, i) => ({
@@ -453,7 +440,6 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
           : undefined,
         emblemFrame: caped ? { colour: "trim" as const, studs: false } : undefined,
         ...BARE,
-        physique,
       })),
       ...CREATURE_LOOKS.map((look) => ({ kind: "creature" as const, look })),
     ]);
@@ -461,25 +447,21 @@ describe("StackAtlas (ADR-0057, #4031)", () => {
   };
 
   it.each([
-    { physique: AVERAGE_BODY, caped: false, budget: 44.5e6 },
-    { physique: { height: "tall", build: "heavy" } as const, caped: false, budget: 44.5e6 },
-    { physique: AVERAGE_BODY, caped: true, budget: 59.5e6 },
-    { physique: { height: "tall", build: "heavy" } as const, caped: true, budget: 60e6 },
+    { caped: false, budget: 44.5e6 },
+    { caped: true, budget: 59.5e6 },
   ])(
-    "holds sixteen $physique.height $physique.build looks, guild-caped $caped, and every creature in under $budget bytes, on pages at most 4096 px a side (#4176, #4312, #5183)",
-    async ({ physique, caped, budget }) => {
-      const pages = await sixteen(physique, caped);
+    "holds sixteen looks, guild-caped $caped, and every creature in under $budget bytes, on pages at most 4096 px a side (#4176, #4312, #5183)",
+    async ({ caped, budget }) => {
+      const pages = await sixteen(caped);
       for (const page of pages) {
         expect(page.width).toBeLessThanOrEqual(ATLAS_MAX_SIDE);
         expect(page.height).toBeLessThanOrEqual(ATLAS_MAX_SIDE);
       }
       const bytes = pages.reduce((sum, page) => sum + page.width * page.height * 4, 0);
-      // The Warrior's 68 × 88 frame whatever the physique, which sizes
-      // only the lying row (#5183): one page of 3168 × 3460, 43.8 MB, and
-      // tall and heavy 44.0 MB. Guild-caped, a cape row a look puts a
-      // second page on: 58.4 MB, and tall and heavy 59.5 MB. The guild
-      // lord drawn by its definition (#5192), a larger row: 44.01 MB, tall
-      // and heavy 44.21; guild-caped 59.22, tall and heavy 59.62. The
+      // The Warrior's 68 × 88 frame (#5183): one page of 3168 × 3460,
+      // 43.8 MB. Guild-caped, a cape row a look puts a second page on:
+      // 58.4 MB. The guild lord drawn by its definition (#5192), a larger
+      // row: 44.01 MB; guild-caped 59.22. The
       // priest drawn by its definition (#5193), a larger row, packs the
       // same pages.
       expect(bytes).toBeLessThan(budget);
@@ -1442,7 +1424,7 @@ describe("StackAtlas through a character definition (#4918)", () => {
     const looks: BodyStackLook[] = [
       FRIEND,
       CAPED,
-      { ...FOE, secondary: "monk", physique: { height: "tall", build: "heavy" } },
+      { ...FOE, secondary: "monk" },
       { ...FOE, primary: "monk", armed: true },
     ];
     await made.bake(looks);

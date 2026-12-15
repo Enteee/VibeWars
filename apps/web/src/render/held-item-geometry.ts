@@ -695,14 +695,10 @@ export type HeldItems = ReturnType<typeof buildItems>;
  */
 export const heldItems = buildItems;
 
-/** The numbers a hand anchor depends on: shoulder width, lean and height scale of a physique. */
-export interface HeldPhysique {
-  readonly sh: number;
-  readonly lean: number;
-  readonly hs: number;
-}
+/** How far forward the figure's shoulders stand, body radii (figure-body-study.md). */
+const SHOULDER_LEAN = 0.04;
 
-/** A body-frame hand anchor, average figure numbers, on `ph`'s body: radii. */
-export function anchorOn(p: readonly [number, number, number], ph: HeldPhysique): Vec {
-  return [p[0] + ph.lean * 0.8, p[1] * ph.sh, p[2] * STEP * ph.hs];
+/** A body-frame hand anchor on the figure: radii. */
+export function anchorOn(p: readonly [number, number, number]): Vec {
+  return [p[0] + SHOULDER_LEAN * 0.8, p[1], p[2] * STEP];
 }

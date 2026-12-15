@@ -7,7 +7,6 @@ import type {
 } from "@vibewars/game-protocol";
 import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session";
 
-import { ownBody } from "../cosmetics/view.js";
 import { locale, t } from "../i18n/index.js";
 import { validateBuild } from "../storage/build-validation.js";
 import type { StoredCharacter, StoredTeam, TeamCharacter } from "../storage/schema.js";
@@ -1060,7 +1059,7 @@ function syncSolo(
 
 function soloCard(entry: SoloEntry, picked: boolean, onPick: (key: string) => void): HTMLElement {
   const content = [
-    characterFigureCard(lookOfCharacter(entry.character, undefined, ownBody()), {
+    characterFigureCard(lookOfCharacter(entry.character, undefined), {
       size: "card",
       note: entry.team === undefined ? undefined : t("teamLobby.teamNote", { team: entry.team }),
     }),

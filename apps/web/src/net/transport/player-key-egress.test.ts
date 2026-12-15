@@ -141,7 +141,6 @@ async function joinWith(playerKey: PlayerKey): Promise<string[]> {
     claim: () => ({ rating: 800, asOf: 0 }),
     cosmetics: {
       ids: [],
-      body: { height: "average", build: "average" } as const,
       at: 0,
       sig: "00".repeat(64),
     },

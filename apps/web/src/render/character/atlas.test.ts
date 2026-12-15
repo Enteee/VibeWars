@@ -4,8 +4,7 @@ import { EMBLEM_GRID, packEmblem } from "@vibewars/game-protocol";
 
 import { project } from "../camera.js";
 import { REST_FRAME } from "../attack-clock.js";
-import { AVERAGE_BODY } from "../figure-body.js";
-import { HELD_ITEMS, heldPhysique, heldSprites } from "../held-pose.js";
+import { HELD_ITEMS, heldSprites } from "../held-pose.js";
 import {
   CAPE_STATES,
   STACK_BAKED_HEADINGS,
@@ -166,7 +165,7 @@ describe("bakeCharacterCape", () => {
 
 describe("characterLyingFrame", () => {
   it("holds the figure lying at every baked heading, its middle at the frame's centre", () => {
-    const frame = characterLyingFrame(DERVISH, STACK_BAKED_HEADINGS, "average", PX);
+    const frame = characterLyingFrame(DERVISH, STACK_BAKED_HEADINGS, PX);
     expect(frame.width).toBe(2 * frame.feetX);
     expect(frame.height).toBe(2 * frame.feetY);
     // Lying across the screen: wider than tall, and wider than standing.
@@ -340,7 +339,6 @@ describe("characterGrip (#4919)", () => {
           {
             weaponId,
             offhandId,
-            physique: heldPhysique(AVERAGE_BODY),
             facing: bucketFacing(bucket),
             casting: false,
           },

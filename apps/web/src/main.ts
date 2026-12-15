@@ -78,7 +78,7 @@ import {
 } from "./build-check.js";
 import { buildSelection, factsOf, signSelection } from "./cosmetics/selection.js";
 import { cosmeticsStore } from "./cosmetics/store.js";
-import { ownBody, setOwnPubkey } from "./cosmetics/view.js";
+import { setOwnPubkey } from "./cosmetics/view.js";
 import { keySignet } from "./identity/key-signet.js";
 import { createProfilePacer } from "./profile-pacer.js";
 import { mapName } from "./i18n/game-names.js";
@@ -555,11 +555,7 @@ async function main(): Promise<void> {
         const { guildCape } = playerGuild();
         return character === undefined
           ? undefined
-          : lookOfCharacter(
-              character,
-              guildCape === null ? undefined : capeLook(guildCape),
-              ownBody(),
-            );
+          : lookOfCharacter(character, guildCape === null ? undefined : capeLook(guildCape));
       } catch (error) {
         // Unreadable, the figure is the bare body: not worth more than a warning.
         console.warn("[web] could not load the selected character", error);
@@ -1526,16 +1522,9 @@ async function main(): Promise<void> {
       teamQueue !== undefined,
   );
 
-  /** The cosmetic ids and body picked in Options now (ADR-0056, #4250), as a selection lists them. */
-  const currentLook = (): string => {
-    const { ids, body } = buildSelection(
-      playerKey.pubkey,
-      cosmeticsStore.choice(),
-      cosmeticsStore.body(),
-      0,
-    );
-    return JSON.stringify({ ids, body });
-  };
+  /** The cosmetic ids picked in Options now (ADR-0056), as a selection lists them. */
+  const currentLook = (): string =>
+    JSON.stringify(buildSelection(playerKey.pubkey, cosmeticsStore.choice(), 0).ids);
 
   /**
    * The name, guild and cosmetics just set in Options, to the lobby this
@@ -1560,12 +1549,7 @@ async function main(): Promise<void> {
     lobby.setProfile({
       name,
       ...guild,
-      cosmetics: signSelection(
-        playerKey,
-        cosmeticsStore.choice(),
-        cosmeticsStore.body(),
-        Date.now(),
-      ),
+      cosmetics: signSelection(playerKey, cosmeticsStore.choice(), Date.now()),
     });
     lobbyName = name;
     lobbyLook = look;

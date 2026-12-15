@@ -1,11 +1,9 @@
-import type { FigureBody } from "@vibewars/game-protocol";
 import { isWeaponId, type WeaponId } from "@vibewars/game-core";
 
 import type { AttackClip } from "./weapon-pose.js";
 import type { AttackFrame } from "./attack-clock.js";
-import { BUILD_SHAPES, HEIGHT_SCALE } from "./figure-body.js";
 import { armClassOf, armHandOf } from "./arm-geometry.js";
-import { anchorOn, heldItems, type HeldItems, type HeldPhysique } from "./held-item-geometry.js";
+import { anchorOn, heldItems, type HeldItems } from "./held-item-geometry.js";
 import { STACK_STEP } from "./sprite-stack.js";
 import { VIEW_SQUASH } from "./camera.js";
 import { weaponPose } from "./weapon-pose.js";
@@ -21,12 +19,6 @@ import { WEAPON_MARK_GEOMETRY, type Point } from "./weapon-mark-geometry.js";
 
 /** Every held item's geometry: the bows' curves are the weapon marks'. */
 export const HELD_ITEMS: HeldItems = heldItems(WEAPON_MARK_GEOMETRY);
-
-/** The shoulder, lean and height a hand anchor depends on. */
-export function heldPhysique(body: FigureBody): HeldPhysique {
-  const shape = BUILD_SHAPES[body.build];
-  return { sh: shape.shoulder, lean: shape.lean, hs: HEIGHT_SCALE[body.height] };
-}
 
 /** Which key frames an attack is between, and how far on the way (0 … 1). */
 export interface KeyBlend {
@@ -122,7 +114,6 @@ export interface HeldSprite {
 export interface HeldBody {
   readonly weaponId: string | undefined;
   readonly offhandId: string | undefined;
-  readonly physique: HeldPhysique;
   /** The facing the figure is drawn at, radians. */
   readonly facing: number;
   /** Casting a spell: the focus is raised, the shield held up. */
@@ -157,7 +148,7 @@ export function heldSprites(items: HeldItems, body: HeldBody, frame: AttackFrame
     for (const part of fresh) {
       // The grip sits in the baked arm's hand, so the two never drift apart.
       const spot = project(
-        ...anchorOn(armHandOf(armClassOf(part.anchor, part.hand), part.hand), body.physique),
+        ...anchorOn(armHandOf(armClassOf(part.anchor, part.hand), part.hand)),
         body.facing,
       );
       out.push({

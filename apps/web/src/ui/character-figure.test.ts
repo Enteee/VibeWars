@@ -1,4 +1,4 @@
-import { BUILDS, HEIGHTS, packEmblem } from "@vibewars/game-protocol";
+import { packEmblem } from "@vibewars/game-protocol";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -13,7 +13,6 @@ import {
   type PlayerBuild,
 } from "@vibewars/game-core";
 
-import { AVERAGE_BODY } from "../render/figure-body.js";
 import { REST_FRAME } from "../render/attack-clock.js";
 import { capeLook, presetEmblem } from "../render/cape-shape.js";
 import { fromPlayerBuild, toPlayerBuild } from "../storage/build-validation.js";
@@ -37,7 +36,7 @@ import { WARRIOR } from "../render/character/definitions/warrior.js";
 import { groupsBounds } from "../render/character/geometry.js";
 
 /** No professions: the bare body, drawn by the Warrior's definition (#5183). */
-const BARE: FigureWearing = { primary: undefined, secondary: undefined, physique: AVERAGE_BODY };
+const BARE: FigureWearing = { primary: undefined, secondary: undefined };
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
 
@@ -207,20 +206,12 @@ describe("figureBody (#1250, #4032)", () => {
     }
   });
 
-  it("keeps every height and build, in every outfit, inside its box (#4176)", () => {
+  it("keeps every outfit inside its box (#4176)", () => {
     const body = figureBody({ weaponId: "sword", offhandId: "shield" }, cape);
-    for (const height of HEIGHTS) {
-      for (const build of BUILDS) {
-        for (const primary of [undefined, ...Object.values(PROFESSIONS).map(({ id }) => id)]) {
-          const { all } = drawn(body, {
-            primary,
-            secondary: undefined,
-            physique: { height, build },
-          });
-          expect(Math.min(all.left, all.top)).toBeGreaterThanOrEqual(0);
-          expect(Math.max(all.right, all.bottom)).toBeLessThanOrEqual(FIGURE_FRAME);
-        }
-      }
+    for (const primary of [undefined, ...Object.values(PROFESSIONS).map(({ id }) => id)]) {
+      const { all } = drawn(body, { primary, secondary: undefined });
+      expect(Math.min(all.left, all.top)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(all.right, all.bottom)).toBeLessThanOrEqual(FIGURE_FRAME);
     }
   });
 
@@ -505,15 +496,7 @@ describe("paintFigure (#1290, #4032)", () => {
     const { context } = recording((x, y) => {
       farthest = Math.max(farthest, Math.hypot(x - body.x, y - body.y));
     });
-    paintFigure(
-      silent,
-      context,
-      body,
-      BARE,
-      "stand",
-      matchDecor(body, AVERAGE_BODY),
-      () => undefined,
-    );
+    paintFigure(silent, context, body, BARE, "stand", matchDecor(body), () => undefined);
     expect(farthest).toBeGreaterThan(body.r + 2);
   });
 
@@ -527,7 +510,7 @@ describe("paintFigure (#1290, #4032)", () => {
           body,
           BARE,
           "stand",
-          matchDecor(body, AVERAGE_BODY),
+          matchDecor(body),
           () => undefined,
         ),
       ),

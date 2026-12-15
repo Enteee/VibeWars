@@ -10,7 +10,7 @@ import {
 import { BODY_GLYPH_SIZE, teamColour } from "../render/arena-snapshot.js";
 import { REST_FRAME } from "../render/attack-clock.js";
 import { paintHeldPart } from "../render/held-atlas.js";
-import { HELD_ITEMS, heldPhysique, heldSprites, type HeldBody } from "../render/held-pose.js";
+import { HELD_ITEMS, heldSprites, type HeldBody } from "../render/held-pose.js";
 import { capeDrawState, capeOver, newCapeMotion } from "../render/cape-motion.js";
 import type { CapeLook } from "../render/cape-shape.js";
 import { capeEmblem } from "../render/stack-emblem.js";
@@ -43,9 +43,6 @@ import {
 } from "../render/character/registry.js";
 import type { VectorContext } from "../render/character/vector-render.js";
 import { professionGlyphTint } from "../render/profession-colours.js";
-import { HEIGHT_SCALE } from "../render/figure-body.js";
-import type { FigureBody } from "../cosmetics/body.js";
-import { ownBody } from "../cosmetics/view.js";
 import { t } from "../i18n/index.js";
 import { toPlayerBuild } from "../storage/build-validation.js";
 import type { TeamCharacter } from "../storage/schema.js";
@@ -71,8 +68,8 @@ const FIGURE_FACING = Math.PI / 4;
 const SHADOW_DROP = 0.91;
 /**
  * How high a tall figure's helmet stands over its feet, px, its outline
- * included: the stacked Warrior's at the tallest height (#4176), measured
- * before #5194 deleted it, so the box keeps its size.
+ * included: the stacked Warrior's at the tallest height there was before
+ * #5276, measured before #5194 deleted it, so the box keeps that size.
  */
 const HELMET_TOP = 38.5;
 /** How much of its box the figure fills (#4082): helmet to shadow, or mark to mark. */
@@ -156,8 +153,8 @@ export function figureBody(
   };
 }
 
-/** The professions a figure's outfit and accent follow (#4175), and its height and build (#4176). */
-export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary" | "physique">;
+/** The professions a figure's outfit and accent follow (#4175). */
+export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary">;
 
 /**
  * What a figure is drawn into: a bake's calls, the curves and gradients a
@@ -171,13 +168,12 @@ export interface FigureDecor {
 }
 
 /**
- * As a match lays them out: the badge over the head at `physique`'s
- * height (#4176), the marks round the feet as it faces.
+ * As a match lays them out: the badge over the head, the marks round
+ * the feet as it faces.
  */
-export function matchDecor(body: StandingBody, physique: FigureBody): FigureDecor {
-  const tall = STACK_HEIGHT * HEIGHT_SCALE[physique.height];
+export function matchDecor(body: StandingBody): FigureDecor {
   return {
-    badge: { x: body.x, y: body.y - stackBadge(body.r, tall).rise },
+    badge: { x: body.x, y: body.y - stackBadge(body.r, STACK_HEIGHT).rise },
   };
 }
 
@@ -219,7 +215,6 @@ export function paintFigure(
     emblemFrame: cape?.emblemFrame,
     primary: wearing.primary,
     secondary: wearing.secondary,
-    physique: wearing.physique,
     armed:
       weaponDrawing(
         { profession: wearing.primary, weaponId: body.weaponId, offhandId: body.offhandId },
@@ -233,7 +228,6 @@ export function paintFigure(
   const holder: HeldBody = {
     weaponId: body.weaponId,
     offhandId: body.offhandId,
-    physique: heldPhysique(wearing.physique),
     facing,
     casting: false,
   };
@@ -467,7 +461,7 @@ export function drawBodyGlyph(
  * that gives no 2D context leaves the box empty.
  */
 export function createCharacterFigure(
-  look: Pick<FigureLook, "primary" | "secondary" | "appearance" | "cape" | "physique">,
+  look: Pick<FigureLook, "primary" | "secondary" | "appearance" | "cape">,
   scale = 1,
 ): HTMLCanvasElement {
   const pixels = Math.round(FIGURE_BOX.wide * window.devicePixelRatio * scale);
@@ -551,7 +545,6 @@ export function createCharacterDot(character: TeamCharacter): HTMLElement {
         secondary: character.secondaryProfession,
         appearance: characterAppearance(character),
         cape: undefined,
-        physique: ownBody(),
       },
       BALL_SCALE,
     ),

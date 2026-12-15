@@ -2936,7 +2936,6 @@ describe("a member's profile changed in Options (#3548)", () => {
     const { lobby, guest } = await hostAndGuest();
     const picked = {
       ids: ["frame-rose"],
-      body: { height: "average", build: "average" } as const,
       at: 1,
       sig: "11".repeat(64),
     };

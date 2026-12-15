@@ -75,8 +75,6 @@ import { professionGlyphTint } from "./profession-colours.js";
 import type { RenderableProjectile } from "./projectiles.js";
 import { screenPx } from "./screen-text.js";
 import type { WornCosmetics } from "../cosmetics/selection.js";
-import type { FigureBody } from "../cosmetics/body.js";
-import { HEIGHT_SCALE } from "./figure-body.js";
 
 /**
  * The renderer's own data shape and its pure helpers (team colour lookup,
@@ -110,8 +108,6 @@ export interface RenderableActor {
   readonly signet: number | undefined;
   /** What it wears (ADR-0056), as this page checked it: `{}`, the default, for most. */
   readonly cosmetics: WornCosmetics;
-  /** Its height and build (#4176), the same for every viewer. */
-  readonly physique: FigureBody;
   /** The player's guild cape (#1422), drawn behind a standing body; `undefined` for none. */
   readonly cape: CapeLook | undefined;
   /** A lobby's bot (#1194): its name plate wears the BOT tag. */
@@ -839,8 +835,7 @@ export function recordBody(out: DrawnClickable[], actor: RenderableActor, depth:
  * finds it round here.
  */
 export function lyingMiddle(actor: RenderableActor, facing: number, stretch: number): Vec2 {
-  const back =
-    LYING_PIVOT * STACK_STEP * HEIGHT_SCALE[actor.physique.height] * actor.radius * stretch;
+  const back = LYING_PIVOT * STACK_STEP * actor.radius * stretch;
   return {
     x: actor.position.x - Math.cos(facing) * back,
     y: actor.position.y - Math.sin(facing) * back * VIEW_SQUASH,
@@ -1171,16 +1166,14 @@ export function bodyTall(actor: RenderableActor): number {
 const creatureTalls = new Map<CreatureLook, number>();
 
 /**
- * How tall `actor`'s figure stands, radii: a body's at its height
- * (#4176), or lying on its back, as high as its head lies (#4286); or its
+ * How tall `actor`'s figure stands, radii: a body's standing
+ * height, or lying on its back, as high as its head lies (#4286); or its
  * creature's own (#4172), a body's for one a character definition draws (#5191).
  */
 export function figureTall(actor: RenderableActor): number {
   const look = actor.creatureLook;
   if (look === undefined) {
-    return actor.knockedDown
-      ? LYING_LIFTS * STACK_STEP
-      : STACK_HEIGHT * HEIGHT_SCALE[actor.physique.height];
+    return actor.knockedDown ? LYING_LIFTS * STACK_STEP : STACK_HEIGHT;
   }
   let tall = creatureTalls.get(look);
   if (tall === undefined) {
