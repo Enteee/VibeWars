@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../i18n/index.js";
@@ -191,5 +194,17 @@ describe("paintRecharge", () => {
     expect(slot.classList.contains("is-ready-flash")).toBe(true);
     vi.advanceTimersByTime(READY_FLASH_MS);
     expect(slot.classList.contains("is-ready-flash")).toBe(false);
+  });
+});
+
+describe(".recharge-overlay (#5264)", () => {
+  it("paints the wipe on its own layer, so the icon under it is not re-rasterized", () => {
+    // Node has no compositor to watch, so read the rule itself: comments
+    // out, the hint is in the rule.
+    const css = fs
+      .readFileSync(fileURLToPath(new URL("../styles.css", import.meta.url)), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = /(?:^|\})\s*\.recharge-overlay\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("will-change: transform");
   });
 });

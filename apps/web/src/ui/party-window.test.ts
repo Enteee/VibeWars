@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import { fileURLToPath } from "node:url";
+
 import type { MatchSnapshot, PlayerSnapshot } from "@vibewars/game-session";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -601,5 +604,17 @@ describe("createPartyWindow (#1055)", () => {
     party.update(match([ME, KAJA]));
     party.dispose();
     expect(parent.children).toEqual([]);
+  });
+});
+
+describe(".party-armed::after (#5264)", () => {
+  it("paints the sweep on its own layer, so the icon under it is not re-rasterized", () => {
+    // Node has no compositor to watch, so read the rule itself: comments
+    // out, the hint is in the rule.
+    const css = fs
+      .readFileSync(fileURLToPath(new URL("../styles.css", import.meta.url)), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "");
+    const rule = /(?:^|\})\s*\.party-armed::after\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toContain("will-change: transform");
   });
 });
