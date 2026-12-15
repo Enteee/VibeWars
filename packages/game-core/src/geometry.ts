@@ -326,6 +326,44 @@ export function pointInPolygon(point: Vec2, polygon: Polygon): boolean {
   return inside;
 }
 
+/** A polygon and its axis-aligned box, worked out once (#5247). */
+export interface BoundedPolygon {
+  readonly polygon: Polygon;
+  readonly minX: number;
+  readonly minY: number;
+  readonly maxX: number;
+  readonly maxY: number;
+}
+
+/** `polygon` with its box; an empty one's box holds nothing. */
+export function boundPolygon(polygon: Polygon): BoundedPolygon {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const { x, y } of polygon) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  return { polygon, minX, minY, maxX, maxY };
+}
+
+/**
+ * `pointInPolygon`, answered at once for a point outside the box. The box
+ * is inclusive, so a point on its edge takes the full test: same answer.
+ */
+export function pointInBoundedPolygon(point: Vec2, bounded: BoundedPolygon): boolean {
+  return (
+    point.x >= bounded.minX &&
+    point.x <= bounded.maxX &&
+    point.y >= bounded.minY &&
+    point.y <= bounded.maxY &&
+    pointInPolygon(point, bounded.polygon)
+  );
+}
+
 /**
  * How much of the segment from `a` to `b` lies inside `polygon`: cut at
  * every side it crosses, each piece is wholly in or out, as its middle is.

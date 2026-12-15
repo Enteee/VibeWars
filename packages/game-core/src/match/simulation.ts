@@ -14,11 +14,14 @@ import {
   firstHit,
   hasLineOfSight,
   closestPointOnPolygon,
+  boundPolygon,
   pointInPolygon,
+  pointInBoundedPolygon,
   polygonSides,
   progressAlong,
   resolveCircleCircleCollision,
   resolveCircleSegmentCollision,
+  type BoundedPolygon,
   type Polygon,
 } from "../geometry.js";
 import type { Segment } from "../geometry.js";
@@ -1796,6 +1799,18 @@ export class MatchSimulation {
   >();
   /** Where a body may stand on each layer above the ground: its decks and ramps. */
   readonly #walkable: readonly (readonly Polygon[])[];
+  /**
+   * The polygons a body is tested against every tick, each with its box
+   * (#5247): the outline, `#walkable`, pits, transitions and shallow water.
+   */
+  readonly #outlineBox: BoundedPolygon | undefined;
+  readonly #walkableBoxes: readonly (readonly BoundedPolygon[])[];
+  readonly #pitBoxes: readonly BoundedPolygon[];
+  readonly #transitionBoxes: readonly {
+    readonly transition: FloorTransition;
+    readonly area: BoundedPolygon;
+  }[];
+  readonly #shallowWaterBoxes: readonly (readonly BoundedPolygon[])[];
   /** The ground outline's sides (#3066), `[]` on a map of its whole rectangle. */
   readonly #outlineEdge: readonly Segment[];
   /** Each ramp's way up, as a direction, in `#layers.transitions`' order. */
@@ -2063,6 +2078,17 @@ export class MatchSimulation {
       .map((zone) => ({ ...zone, polygon: zoneReach(zone.polygon, zone.path) }));
     this.#ground = this.#layers?.ground ?? 0;
     this.#walkable = walkableAreas(this.#layers);
+    this.#walkableBoxes = this.#walkable.map((areas) => areas.map(boundPolygon));
+    const outline = this.#layers?.outline;
+    this.#outlineBox = outline === undefined ? undefined : boundPolygon(outline.polygon);
+    this.#pitBoxes = (this.#layers?.pits ?? []).map(boundPolygon);
+    this.#transitionBoxes = (this.#layers?.transitions ?? NO_TRANSITIONS).map((transition) => ({
+      transition,
+      area: boundPolygon(transition.area),
+    }));
+    this.#shallowWaterBoxes = (this.#layers?.shallowWater ?? []).map((pools) =>
+      pools.map(boundPolygon),
+    );
     this.#outlineEdge = polygonSides(this.#layers?.outline?.polygon ?? []);
     this.#mapWalls = options.walls ?? [];
     this.#rampRims = this.#layers === undefined ? [] : rampRims(this.#layers);
@@ -7833,18 +7859,20 @@ export class MatchSimulation {
 
   /** `SHALLOW_WATER_PACE` if `record` stands in shallow water on its layer (#3463), or 1. */
   #waterPaceAt(record: ParticipantRecord): number {
-    const pools = this.#layers?.shallowWater[record.layer] ?? [];
-    return pools.some((pool) => pointInPolygon(record.position, pool)) ? SHALLOW_WATER_PACE : 1;
+    const pools = this.#shallowWaterBoxes[record.layer] ?? [];
+    return pools.some((pool) => pointInBoundedPolygon(record.position, pool))
+      ? SHALLOW_WATER_PACE
+      : 1;
   }
 
   /** The pace of the ramp, stairs or ladder `record` is on (#3069), or 1 off any. */
   #paceAt(record: ParticipantRecord): number {
-    const transition = (this.#layers?.transitions ?? NO_TRANSITIONS).find(
-      (each) =>
-        (record.layer === each.from || record.layer === each.to) &&
-        pointInPolygon(record.position, each.area),
+    const found = this.#transitionBoxes.find(
+      ({ transition, area }) =>
+        (record.layer === transition.from || record.layer === transition.to) &&
+        pointInBoundedPolygon(record.position, area),
     );
-    return transition?.pace ?? 1;
+    return found?.transition.pace ?? 1;
   }
 
   /**
@@ -8713,13 +8741,13 @@ export class MatchSimulation {
       return false;
     }
     if (layer === this.#ground) {
-      const outline = this.#layers?.outline;
+      const outline = this.#outlineBox;
       return (
-        (outline === undefined || pointInPolygon(point, outline.polygon)) &&
+        (outline === undefined || pointInBoundedPolygon(point, outline)) &&
         this.#pitAt(point) === undefined
       );
     }
-    return (this.#walkable[layer] ?? []).some((area) => pointInPolygon(point, area));
+    return (this.#walkableBoxes[layer] ?? []).some((area) => pointInBoundedPolygon(point, area));
   }
 
   /** The pit `point` is in, off any ramp down into it (#2973). */
@@ -8728,11 +8756,12 @@ export class MatchSimulation {
     if (layers === undefined || layers.pits.length === 0) {
       return undefined;
     }
-    const pit = layers.pits.find((each) => pointInPolygon(point, each));
-    const onRamp = layers.transitions.some(
-      (ramp) => ramp.to === this.#ground && pointInPolygon(point, ramp.area),
+    const pit = this.#pitBoxes.find((each) => pointInBoundedPolygon(point, each));
+    const onRamp = this.#transitionBoxes.some(
+      ({ transition, area }) =>
+        transition.to === this.#ground && pointInBoundedPolygon(point, area),
     );
-    return onRamp ? undefined : pit;
+    return onRamp ? undefined : pit?.polygon;
   }
 
   /**
@@ -8741,8 +8770,8 @@ export class MatchSimulation {
    */
   #clampToLayer(position: Vec2, layer: number): Vec2 {
     if (layer === this.#ground) {
-      const outline = this.#layers?.outline;
-      if (outline !== undefined && !pointInPolygon(position, outline.polygon)) {
+      const outline = this.#outlineBox;
+      if (outline !== undefined && !pointInBoundedPolygon(position, outline)) {
         // A hair inside the edge, so its collision next tick pushes inward.
         const edge = closestPointOnPolygon(position, outline.polygon);
         const away = distance(position, edge);

@@ -58,9 +58,11 @@ export type {
   ZoneSchedule,
 } from "./match/zones.js";
 
-export type { Polygon, Segment } from "./geometry.js";
+export type { BoundedPolygon, Polygon, Segment } from "./geometry.js";
 export {
+  boundPolygon,
   closestPointOnPolygon,
+  pointInBoundedPolygon,
   pointInPolygon,
   polygonCentre,
   polygonSides,
