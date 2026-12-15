@@ -61,7 +61,8 @@ frame. A D2 icon (gradients, clip paths, nine copies of the glyph) costs
 2.3× an old icon to raster.
 
 **Numbers** (asset-designer's micro-bench, eight recharging slots,
-SwiftShader, `bot/asset-designer/5263-icon-raster-bench` at `8980f41`):
+SwiftShader; `node scripts/assets/5263-icon-raster-bench.mjs`, under
+`company heavy`, its header says what it measures):
 frame p50 33 ms with the old icons, 83 ms with D2, 67 ms with the small
 set. With `will-change: transform` on `.recharge-overlay`, all three sets
 run at 16.7 ms with no long frame. The real-page probe agrees: C has more

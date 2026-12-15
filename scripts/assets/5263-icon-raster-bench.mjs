@@ -15,7 +15,8 @@
 //                    (`will-change: transform`): the proposed fix
 //   slots    8 (one skill bar) and 64 (a stress grid)
 //
-// SwiftShader, so absolute numbers are inflated; read the ratios.
+// SwiftShader, so absolute numbers are inflated; read the ratios. The old
+// set comes out of git history (`git show`), so a shallow clone fails here.
 //
 //   node scripts/assets/5263-icon-raster-bench.mjs  (FRAMES, REPEATS env)
 //
