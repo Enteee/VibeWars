@@ -96,8 +96,12 @@ player three more times per snapshot.
 into arrays. They read nothing but the static data, yet each rule calls
 them for every skill of every bot every tick.
 
-- **Fix:** a module-level `Map` keyed by skill id, or by status id, filled
-  on first use. The data is frozen at import, so the cache never goes stale.
+- **Fix:** a `WeakMap` keyed on the `Skill` or `StatusDefinition` object,
+  filled on first use. Not a `Map` keyed by id: tests, and any derived or
+  copied `Skill`, build objects that share an id but carry other effects. An
+  id-keyed cache would hand them the first one's roles, and outcomes would
+  depend on run order. The object key hits as often on catalog objects and
+  is never stale.
 - **Expected gain:** most of 1.73 ms a tick at 8v8, more with bigger bars
   and more bots.
 - **Determinism:** pure functions of immutable data. Return the same array
@@ -111,8 +115,15 @@ them for every skill of every bot every tick.
 tick (`MOVEMENT_RELAX_PASSES` in `advanceMovement`). That is O(N²) in bodies. Minions and
 spirits count too, so it grows faster than the player count.
 
-- **Fix:** a uniform grid of living bodies per layer, built once a tick,
-  that finds the candidates near a mover. **The order of resolution must
+- **Fix:** a uniform grid of living bodies per layer that finds the
+  candidates near a mover. It cannot be built once a tick and left alone:
+  `advanceMovement` runs actor by actor and writes each position as it
+  goes, so a body's cell is updated as soon as it moves. Inside `#pushOut`,
+  each push shifts the mover, so a body outside the first query can be
+  overlapped by a later push. Query with a reach margin, and fall back to
+  the full scan once the pushes have moved the mover past it. That is what
+  `#resolveWalls` does for walls (#4303, `WALL_REACH`): the child card
+  copies it. **The order of resolution must
   not change:** `position` is updated one body at a time. Keep iterating
   `#participants` in insertion order and skip the ones the grid rules out,
   or sort the candidates by that order. Do not iterate the grid's cells.
@@ -120,8 +131,10 @@ spirits count too, so it grows faster than the player count.
   shows with minions and spirits, and on the followers bench (27 % self).
   If 8v8 does not move outside its noise band, the card proves its gain on
   followers alone.
-- **Determinism:** the same pairs, the same order, the same floats, if the
-  grid only filters. Risky if it reorders.
+- **Determinism:** the same pairs, the same order and the same floats only
+  if the cells are kept current and the margin falls back to the full scan.
+  A stale cell or a missing fallback drops a pair the full scan resolves,
+  and the replay diverges. Reordering is just as risky.
 - **Proof:** replays byte-identical. Followers tick bench, and host 8v8 on
   all five maps.
 
