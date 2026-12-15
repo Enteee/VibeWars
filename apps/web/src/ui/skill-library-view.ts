@@ -81,7 +81,7 @@ function dragIcon(event: DragEvent, skillId: string): void {
   icon.height = DRAG_ICON_PX;
   icon.className = "skill-icon skill-drag-image";
   icon.alt = "";
-  icon.src = skillIcon(skillId);
+  icon.src = skillIcon(skillId, DRAG_ICON_PX);
   document.body.appendChild(icon);
   transfer.setDragImage(icon, 0, 0);
   requestAnimationFrame(() => {

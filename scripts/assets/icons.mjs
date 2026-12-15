@@ -683,11 +683,13 @@ const creature = {
 /**
  * A D2 skill icon (#5257): the row's glyph as a lit object of the
  * profession's material on the profession's slab, dressed by the catalog's
- * skill type. The elite frame and the type badge are the UI's.
+ * skill type. The elite frame and the type badge are the UI's. Without
+ * `depth` it is plain D, the small set drawn at 20 px and below (#5258).
  * @param {string} id e.g. `elementalist.fireball`
  * @param {{ glyph: string, modifier?: string }} row
+ * @param {boolean} depth
  */
-function skillIcon(id, row) {
+function skillIcon(id, row, depth) {
   const owner = id.slice(0, id.indexOf("."));
   // A Common skill (#474) belongs to no profession: the dim hue, grey.
   const name = owner === "common" ? undefined : /** @type {keyof typeof profession} */ (owner);
@@ -707,6 +709,7 @@ function skillIcon(id, row) {
       glyph: glyph.draw(),
       modifier: modifier?.draw(),
       type,
+      depth,
     }),
   );
 }
@@ -803,8 +806,17 @@ const families = {
   ),
   skill: {
     // What a skill id this client does not know shows: the neutral slab, a "?".
-    unknown: svg(unknownIconD2()),
-    ...Object.fromEntries(Object.entries(SKILL_ICONS).map(([id, row]) => [id, skillIcon(id, row)])),
+    unknown: svg(unknownIconD2(true)),
+    ...Object.fromEntries(
+      Object.entries(SKILL_ICONS).map(([id, row]) => [id, skillIcon(id, row, true)]),
+    ),
+  },
+  // Plain D, for 20 px and below, where D2's walls fill the glyph in (#5258).
+  "skill-small": {
+    unknown: svg(unknownIconD2(false)),
+    ...Object.fromEntries(
+      Object.entries(SKILL_ICONS).map(([id, row]) => [id, skillIcon(id, row, false)]),
+    ),
   },
   insignia: gear.insignia,
   rune: gear.rune,

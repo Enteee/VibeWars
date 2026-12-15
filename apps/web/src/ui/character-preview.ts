@@ -65,7 +65,7 @@ export function miniSkillCells(
     if (skillId === null) {
       return null;
     }
-    return { name: skillName(skillId), icon: skillIcon(skillId) };
+    return { name: skillName(skillId), icon: skillIcon(skillId, MINI_SKILL_ICON_PX) };
   });
 }
 

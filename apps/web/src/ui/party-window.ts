@@ -204,6 +204,9 @@ function span(className: string, parent: HTMLElement): HTMLElement {
   return element;
 }
 
+/** The armed pet attack's icon size, px: `.party-armed`'s in styles.css (#5258). */
+const ARMED_ICON_PX = 24;
+
 /** The modes a companion's row offers, in its buttons' order (#1110). */
 const COMMANDS: readonly { readonly mode: CompanionMode; readonly label: MessageKey }[] = [
   { mode: "guard", label: "partyWindow.guard" },
@@ -261,6 +264,8 @@ function createRow(
     root.hidden = true;
     const icon = document.createElement("img");
     icon.alt = "";
+    icon.width = ARMED_ICON_PX;
+    icon.height = ARMED_ICON_PX;
     root.appendChild(icon);
     armed = { root, icon };
     // Buttons cannot nest in the row's button: they sit beside it, in one block.
@@ -359,7 +364,7 @@ function paintRow(elements: RowElements, row: PartyRow, player: PlayerSnapshot, 
     const { root, icon } = elements.armed;
     root.hidden = row.armedAttack === undefined;
     if (row.armedAttack !== undefined) {
-      icon.src = skillIcon(row.armedAttack.skillId);
+      icon.src = skillIcon(row.armedAttack.skillId, ARMED_ICON_PX);
       root.title = skillName(row.armedAttack.skillId);
     }
   }

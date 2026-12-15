@@ -1750,7 +1750,7 @@ export interface CastRowSkill {
 
 export function castRowSkill(skillId: string): CastRowSkill {
   return {
-    icon: skillIcon(skillId),
+    icon: skillIcon(skillId, TARGET_CAST_ICON_PX),
     badgeHtml: skillBadgeHtml(skillId),
     name: skillName(skillId),
   };

@@ -9,6 +9,10 @@
 //                 the lit top (dark edge, white rim, sun gradient)
 //   button        C's raised modifier button, in the same material
 //
+// Without depth (#5258) the same kit draws plain D, the small set for 20 px
+// and below, where D2's walls fill the glyph in: B's flat lit plate, the
+// object lying on it with a short flat shadow, B's flat button.
+//
 // No filter and no blur: gradients and copies only. The
 // silhouette is defined once (`<g id="o">`, every colour `currentColor`)
 // and every single-colour copy is a `<use>` with its own `color`.
@@ -160,6 +164,18 @@ const slab = (hue) => {
     `<path d="M4.5 1H19.5A3.5 3.5 0 0 1 23 4.5V20H1V4.5A3.5 3.5 0 0 1 4.5 1Z" fill="url(#p)"/>` +
     `<path d="M4.5 1.5H19.5" stroke="#fff" stroke-opacity="0.4" stroke-width="1" stroke-linecap="round"/>` +
     `<path d="M1.5 4.5V18" stroke="#fff" stroke-opacity="0.12" stroke-width="1" stroke-linecap="round"/>` +
+    `<rect ${PLATE} fill="none" stroke="${hue}" stroke-width="1"/>`
+  );
+};
+
+/** B's flat lit plate, plain D's (#5258): a lit north-west rim inside the edge. @param {string} hue */
+const plate = (hue) => {
+  const tint = plateTint(hue);
+  return (
+    `<defs>${sunGrad("p", shade(tint, 1.4), shade(tint, 0.66))}<clipPath id="c"><rect ${PLATE}/></clipPath></defs>` +
+    `<rect ${PLATE} fill="${shade(tint, 0.42)}"/>` +
+    `<g clip-path="url(#c)"><rect ${PLATE} transform="translate(-1,-1)" fill="${shade(tint, 1.8)}"/>` +
+    `<rect ${PLATE} transform="translate(1,1)" fill="url(#p)"/></g>` +
     `<rect ${PLATE} fill="none" stroke="${hue}" stroke-width="1"/>`
   );
 };
@@ -326,36 +342,53 @@ const object = (glyph, material) => {
 };
 
 /**
- * C's raised modifier button, bottom right, its mark in the material's
- * dark end (where the sun gradient has got to by the corner).
- * @param {string | undefined} modifier @param {Material} material
+ * Plain D's object (#5258): the same lit top, lying on the plate, its
+ * short flat shadow south-east.
+ * @param {string} glyph @param {Material} material
  */
-const button = (modifier, material) =>
+const flatObject = (glyph, material) =>
+  copy(1.2, 1.4, SHADOW, SHADOW_A) +
+  copy(0.5, 0.5, mix(material[1], "#000000", 0.45)) +
+  copy(-0.4, -0.4, "#fff", "0.75") +
+  compact(recolour(glyph, "url(#m)", "url(#m)"));
+
+/**
+ * C's raised modifier button, bottom right, its mark in the material's
+ * dark end (where the sun gradient has got to by the corner). Without
+ * depth it is B's: a disc a little raised, no south face.
+ * @param {string | undefined} modifier @param {Material} material @param {boolean} depth
+ */
+const button = (modifier, material, depth) =>
   modifier === undefined
     ? ""
     : `<defs><radialGradient id="b" gradientUnits="userSpaceOnUse" cx="17.5" cy="16.5" r="6"><stop offset="0" stop-color="#2a313c"/><stop offset="1" stop-color="${C.bg}"/></radialGradient>` +
       `<g id="k">${compact(recolour(modifier, "currentColor", "currentColor"))}</g></defs>` +
-      `<circle cx="${n(19 + SHADOW_OFF)}" cy="${n(19 + SHADOW_OFF)}" r="4.6" fill="${SHADOW}" fill-opacity="${SHADOW_A}"/>` +
-      `<circle cx="19" cy="19" r="4.6" fill="${shade(C.bg, 0.7)}"/>` +
-      `<circle cx="19" cy="18" r="4.6" fill="url(#b)"/>` +
-      `<path d="M15.2 16.2A4.6 4.6 0 0 1 19 13.4" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="0.8"/>` +
-      `<use href="#k" x="0.4" y="0.4" color="${SHADOW}" opacity="${SHADOW_A}"/>` +
+      (depth
+        ? `<circle cx="${n(19 + SHADOW_OFF)}" cy="${n(19 + SHADOW_OFF)}" r="4.6" fill="${SHADOW}" fill-opacity="${SHADOW_A}"/>` +
+          `<circle cx="19" cy="19" r="4.6" fill="${shade(C.bg, 0.7)}"/>` +
+          `<circle cx="19" cy="18" r="4.6" fill="url(#b)"/>` +
+          `<path d="M15.2 16.2A4.6 4.6 0 0 1 19 13.4" fill="none" stroke="#fff" stroke-opacity="0.25" stroke-width="0.8"/>` +
+          `<use href="#k" x="0.4" y="0.4" color="${SHADOW}" opacity="${SHADOW_A}"/>`
+        : `<circle cx="19.8" cy="18.8" r="4.6" fill="${SHADOW}" fill-opacity="${SHADOW_A}"/>` +
+          `<circle cx="19" cy="18" r="4.6" fill="url(#b)"/>` +
+          `<circle cx="19" cy="18" r="4.6" fill="none" stroke="#000" stroke-opacity="0.35" stroke-width="0.6"/>`) +
       `<use href="#k" color="${material[1]}"/>`;
 
 /**
- * The markup inside a D2 skill icon's root element.
- * @param {{ hue: string, material: Material, glyph: string, modifier: string | undefined, type: SkillType }} icon
+ * The markup inside a skill icon's root element: D2, or plain D without
+ * `depth` (#5258).
+ * @param {{ hue: string, material: Material, glyph: string, modifier: string | undefined, type: SkillType, depth: boolean }} icon
  *   `hue` the plate's colour, `glyph` and `modifier` the row's markup in `ink` and `bg`
  */
-export const skillIconD2 = ({ hue, material, glyph, modifier, type }) => {
+export const skillIconD2 = ({ hue, material, glyph, modifier, type, depth }) => {
   const fam = dressing(type, hue, (dx, dy, o) => copy(dx, dy, material[1], o));
   return (
-    slab(hue) +
+    (depth ? slab(hue) : plate(hue)) +
     `<defs>${sunGrad("m", material[0], material[1], 5, 5, 19, 19)}<g id="o">${compact(recolour(glyph, "currentColor", "currentColor"))}</g></defs>` +
     fam.under +
-    object(glyph, material) +
+    (depth ? object(glyph, material) : flatObject(glyph, material)) +
     fam.over +
-    button(modifier, material)
+    button(modifier, material, depth)
   );
 };
 
@@ -364,12 +397,13 @@ const QUESTION =
   `<path d="M8 8.5C8 3.5 16.5 3 16.5 8.5C16.5 12.5 12 12 12 16" fill="none" stroke="${C.ink}" stroke-width="2.6" stroke-linecap="round"/>` +
   `<circle cx="12" cy="20" r="1.8" fill="${C.ink}"/>`;
 
-/** What a skill id this client does not know shows: the neutral slab and a `?`. */
-export const unknownIconD2 = () =>
+/** What a skill id this client does not know shows: the neutral plate and a `?`. @param {boolean} depth */
+export const unknownIconD2 = (depth) =>
   skillIconD2({
     hue: C.inkDim,
     material: GREY_MATERIAL,
     glyph: QUESTION,
     modifier: undefined,
     type: "skill",
+    depth,
   });

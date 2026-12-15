@@ -195,13 +195,26 @@ export function skillTypeBadgeHtml(type: SkillType): string {
 }
 
 /**
- * A skill's own icon (#719), by id: a profession plate, one glyph for its
- * effect, a modifier. An id this client does not know gets the bare plate.
+ * The largest draw size, px, that gets the small skill icon set (#5258):
+ * plain D, without D2's depth, whose walls fill a glyph in at 16 and 20 px.
+ * A size between this and 24, which no view draws today, gets the small set
+ * up to here and D2 above it.
  */
-export function skillIcon(skillId: string): string {
+export const SMALL_SKILL_ICON_MAX_PX = 20;
+
+/**
+ * A skill's own icon (#719), by id, for drawing `size` px square: a
+ * profession plate, one glyph for its effect, a modifier. Pass the size it
+ * is drawn at, so a small slot gets the small set and a large one D2. An
+ * id this client does not know gets the bare plate.
+ */
+export function skillIcon(skillId: string, size: number): string {
   // A map NPC's own skill (#1377), as Claim Resource, has no icon of its own.
   const skill = getSkill(skillId);
-  return iconUrl("skill", skill === undefined || skill.npcOnly === true ? "unknown" : skillId);
+  return iconUrl(
+    size <= SMALL_SKILL_ICON_MAX_PX ? "skill-small" : "skill",
+    skill === undefined || skill.npcOnly === true ? "unknown" : skillId,
+  );
 }
 
 /**
@@ -211,7 +224,7 @@ export function skillIcon(skillId: string): string {
  * froze the first open of the editor for 20 s and more.
  */
 export function skillIconHtml(skillId: string, size: number): string {
-  return `<img class="skill-icon" src="${skillIcon(skillId)}" alt="" width="${String(size)}" height="${String(size)}" loading="lazy">`;
+  return `<img class="skill-icon" src="${skillIcon(skillId, size)}" alt="" width="${String(size)}" height="${String(size)}" loading="lazy">`;
 }
 
 /**
