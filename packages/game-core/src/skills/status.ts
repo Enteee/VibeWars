@@ -5584,9 +5584,89 @@ export function isSuppressed(
  * slows among the move speeds count. A status read without its
  * `stacks`, by id alone, counts once.
  */
-export function aggregateModifiers(
-  statuses: readonly (Pick<ActiveStatus, "id" | "ranks"> & Partial<Pick<ActiveStatus, "stacks">>)[],
-): StatusModifiers {
+export function aggregateModifiers(statuses: readonly FoldedStatus[]): StatusModifiers {
+  const key = foldKey(statuses);
+  const cached = foldCache.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  if (foldCache.size >= FOLD_CACHE_SIZE) {
+    foldCache.clear();
+  }
+  const folded = frozen(foldModifiers(statuses));
+  foldCache.set(key, folded);
+  return folded;
+}
+
+/** What `aggregateModifiers` reads of a status, and all it reads. */
+type FoldedStatus = Pick<ActiveStatus, "id" | "ranks"> & Partial<Pick<ActiveStatus, "stacks">>;
+
+/**
+ * Folds by content (#5242): the ordered ids, stacks and ranks, all a fold
+ * reads, so a stack or rank written in place keys a new fold. Bounded,
+ * emptied when full: a miss folds again to the same numbers.
+ */
+const foldCache = new Map<string, StatusModifiers>();
+const FOLD_CACHE_SIZE = 512;
+
+/**
+ * Drop every cached fold: for a test that rewrites `STATUS_DEFINITIONS`,
+ * which the cache's key does not see.
+ */
+export function forgetFolds(): void {
+  foldCache.clear();
+}
+
+function foldKey(statuses: readonly FoldedStatus[]): string {
+  let key = "";
+  for (const { id, ranks, stacks } of statuses) {
+    key += `${id}*${String(stacks ?? 1)}`;
+    for (const [attribute, rank] of ranks) {
+      key += `,${attribute}=${String(rank)}`;
+    }
+    key += ";";
+  }
+  return key;
+}
+
+/** A shared fold must not be written by a caller: it and its lists are frozen. */
+function frozen(modifiers: StatusModifiers): StatusModifiers {
+  for (const value of Object.values(modifiers)) {
+    if (Array.isArray(value)) {
+      Object.freeze(value);
+    }
+  }
+  return Object.freeze(modifiers);
+}
+
+/**
+ * The statuses in `statuses` that `isSuppressed` would answer for, in one
+ * pass over the list's categories rather than one scan per status.
+ */
+function suppressedIn(statuses: readonly FoldedStatus[]): ReadonlySet<FoldedStatus> {
+  const suppressed = new Set<FoldedStatus>();
+  if (!statuses.some(({ id }) => getStatusDefinition(id).suppressedWhileUnder !== undefined)) {
+    return suppressed;
+  }
+  const counts = new Map<StatusCategory, number>();
+  for (const { id } of statuses) {
+    const { category } = getStatusDefinition(id);
+    counts.set(category, (counts.get(category) ?? 0) + 1);
+  }
+  for (const status of statuses) {
+    const { category, suppressedWhileUnder } = getStatusDefinition(status.id);
+    // Another status of the category: one more than the bearer's own.
+    const underAnother = (under: StatusCategory): boolean =>
+      (counts.get(under) ?? 0) > (under === category ? 1 : 0);
+    if (suppressedWhileUnder?.some(underAnother) === true) {
+      suppressed.add(status);
+    }
+  }
+  return suppressed;
+}
+
+/** The uncached fold `aggregateModifiers` keeps; exported for its test. */
+export function foldModifiers(statuses: readonly FoldedStatus[]): StatusModifiers {
   let healthPips = 0;
   let energyPips = 0;
   let armorModifier = 0;
@@ -5667,9 +5747,11 @@ export function aggregateModifiers(
   const conditions = ofCategory("condition");
   const hexes = ofCategory("hex");
 
+  const suppressed = suppressedIn(statuses);
+
   for (const status of statuses) {
     const def = getStatusDefinition(status.id);
-    if (isSuppressed(statuses, status)) {
+    if (suppressed.has(status)) {
       continue;
     }
     const { ranks } = status;

@@ -5,6 +5,7 @@ import { getSkill } from "./catalog.js";
 import {
   STATUS_DEFINITIONS,
   StatusSet,
+  forgetFolds,
   isStatusId,
   type StatusDefinition,
   type StatusId,
@@ -89,9 +90,11 @@ export function withStatusDefinitions<T>(
         table[id] = { ...table[id], ...override, id };
       }
     }
+    forgetFolds();
     return fn();
   } finally {
     Object.assign(table, saved);
+    forgetFolds();
   }
 }
 
