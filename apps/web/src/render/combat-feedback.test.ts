@@ -16,7 +16,13 @@ import {
 } from "./arena-snapshot.js";
 import type { Impact } from "./body-impacts.js";
 import { elevationOf } from "./render-order.js";
-import { beaconBoltFor, showCombatFeedback, swingFlashFor } from "./combat-feedback.js";
+import {
+  beaconBoltFor,
+  showCombatFeedback,
+  signatureStrikeOf,
+  swingFlashFor,
+  type SignatureStrike,
+} from "./combat-feedback.js";
 
 function player(sessionId: string): PlayerSnapshot {
   return {
@@ -111,6 +117,7 @@ function floated(
       addParticleBursts: () => undefined,
       addShoutMarks: () => undefined,
       addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
       struckTwice: () => undefined,
     },
     {
@@ -194,6 +201,7 @@ describe("showCombatFeedback", () => {
           addParticleBursts: () => undefined,
           addShoutMarks: () => undefined,
           addBodyFlash: () => undefined,
+          addSignatureStrike: () => undefined,
           struckTwice: () => undefined,
         },
         {
@@ -237,6 +245,7 @@ describe("showCombatFeedback", () => {
         addParticleBursts: () => undefined,
         addShoutMarks: () => undefined,
         addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -304,6 +313,7 @@ describe("showCombatFeedback", () => {
         addParticleBursts: () => undefined,
         addShoutMarks: () => undefined,
         addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -339,6 +349,7 @@ describe("a number over a raised body", () => {
         addParticleBursts: () => undefined,
         addShoutMarks: () => undefined,
         addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -379,6 +390,7 @@ describe("showCombatFeedback and areas", () => {
         addParticleBursts: () => undefined,
         addShoutMarks: () => undefined,
         addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -469,6 +481,7 @@ describe("swingFlashFor (#161)", () => {
           addParticleBursts: () => undefined,
           addShoutMarks: () => undefined,
           addBodyFlash: () => undefined,
+          addSignatureStrike: () => undefined,
         },
         swing("weapon"),
         snapshot(weaponId),
@@ -528,6 +541,7 @@ describe("swingFlashFor (#161)", () => {
         addParticleBursts: () => undefined,
         addShoutMarks: () => undefined,
         addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
       snapshot("daggers"),
@@ -547,6 +561,7 @@ describe("swingFlashFor (#161)", () => {
       addParticleBursts: () => undefined,
       addShoutMarks: () => undefined,
       addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0);
@@ -569,6 +584,7 @@ describe("swingFlashFor (#161)", () => {
       struckTwice: () => undefined,
       addShoutMarks: () => undefined,
       addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
     expect(landed).toEqual([]);
@@ -598,6 +614,7 @@ describe("hit flash (#3365)", () => {
         addParticleBursts: () => undefined,
         addShoutMarks: () => undefined,
         addBodyFlash: (flash) => flashes.push(flash),
+        addSignatureStrike: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -644,5 +661,64 @@ describe("hit flash (#3365)", () => {
 
   it("a heal does not flash", () => {
     expect(flashesFor([{ kind: "heal", targetId: "them", amount: 10 }], "skill")).toEqual([]);
+  });
+});
+
+describe("signature strikes (#5279)", () => {
+  const mindBurn: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "elementalist.mind-burn",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [
+      { kind: "damage", targetId: "them", amount: 30, unreduced: 30, critical: false },
+      { kind: "damage", targetId: "them", amount: 20, unreduced: 20, critical: false },
+      { kind: "status-applied", targetId: "them", statusId: "burning", durationSeconds: 3 },
+      { kind: "energy-gain", targetId: "me", amount: 2 },
+    ],
+  };
+
+  it("reads each body's hits, its burn and the caster's energy from the events", () => {
+    expect(signatureStrikeOf(mindBurn)).toEqual({
+      skillId: "elementalist.mind-burn",
+      casterId: "me",
+      area: undefined,
+      hits: [{ id: "them", damage: 2, burned: true, healed: false }],
+      energy: true,
+      burnSeconds: 3,
+    });
+  });
+
+  it("is nothing for a skill with no signature strike", () => {
+    expect(signatureStrikeOf({ ...mindBurn, skillId: "monk.orison-of-healing" })).toBeUndefined();
+    expect(signatureStrikeOf({ ...mindBurn, cause: "weapon" })).toBeUndefined();
+  });
+
+  it("plays the strike in place of the generic mark, and keeps the numbers", () => {
+    const strikes: SignatureStrike[] = [];
+    const impacts: Impact[] = [];
+    const texts: FloatingText[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: (text) => texts.push(text),
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: (added) => impacts.push(...added),
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: (strike) => strikes.push(strike),
+        struckTwice: () => undefined,
+      },
+      mindBurn,
+      SNAPSHOT,
+      0,
+    );
+    expect(strikes).toHaveLength(1);
+    expect(impacts).toEqual([]);
+    expect(texts.length).toBeGreaterThan(0);
   });
 });

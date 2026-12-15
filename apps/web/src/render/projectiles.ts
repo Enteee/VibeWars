@@ -2,6 +2,7 @@ import { isWeaponId, type Vec2, type WeaponId } from "@vibewars/game-core";
 
 import type { MapStructure, RenderableLift } from "./arena-snapshot.js";
 import { liftAt } from "./layer-surfaces.js";
+import { signatureOf } from "./skill-signatures.js";
 
 /**
  * Ranged weapon shots in flight (#161, docs/art/art-direction.md
@@ -17,7 +18,6 @@ export type ProjectileSprite =
   | "arrow"
   | "spear"
   | "bolt"
-  | "fireball"
   | "lightning-orb"
   | "ice-shard"
   | "water-trident"
@@ -28,10 +28,6 @@ export type ProjectileSprite =
 
 /** A flying spell's own sprite (#1176). A new flying spell needs a row, or the test fails. */
 export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
-  "elementalist.fireball": "fireball",
-  "elementalist.flare": "fireball",
-  "elementalist.lava-arrows": "fireball",
-  "elementalist.phoenix": "fireball",
   "elementalist.lightning-orb": "lightning-orb",
   "elementalist.shock-arrow": "lightning-orb",
   "elementalist.lightning-javelin": "lightning-orb",
@@ -82,6 +78,14 @@ export function projectileSprite(
   return weaponId !== undefined && isWeaponId(weaponId) ? SPRITE[weaponId] : "bolt";
 }
 
+/**
+ * Whether `skillId` flies as a spell (#5279): it has a sprite row, or a
+ * signature shot of its own (ADR-0070), which draws instead of a sprite.
+ */
+export function isSpellShot(skillId: string): boolean {
+  return SKILL_SPRITE[skillId] !== undefined || signatureOf(skillId)?.projectile !== undefined;
+}
+
 export const PROJECTILE_SPRITES: readonly ProjectileSprite[] = [
   "arrow",
   "spear",
@@ -92,6 +96,8 @@ export const PROJECTILE_SPRITES: readonly ProjectileSprite[] = [
 /** A shot as the scene draws it. */
 export interface RenderableProjectile {
   readonly id: number;
+  /** The skill that sent it; `undefined` for a weapon's shot. */
+  readonly skillId: string | undefined;
   readonly sprite: ProjectileSprite;
   readonly from: Vec2;
   readonly to: Vec2;
@@ -185,7 +191,6 @@ export const SPRITE_HEAD: Readonly<Record<ProjectileSprite, SpriteHead>> = {
   arrow: { along: 10, radius: 4 },
   spear: { along: 8, radius: 4 },
   bolt: { along: 8.5, radius: 4.5 },
-  fireball: { along: 8.5, radius: 4.5 },
   "lightning-orb": { along: 9, radius: 4 },
   "ice-shard": { along: 6, radius: 3 },
   "water-trident": { along: 10, radius: 5 },
@@ -225,14 +230,13 @@ export const LINE_SHADOW = { half: 10, width: 2 } as const;
 
 /**
  * Each flying spell's glow (#4055): one additive disc of this colour round
- * its head, the element's own, as the fireball's is warm. Physical shots
+ * its head, the element's own. Physical shots
  * (arrow, spear, stone, dagger) have none, and a weapon's bolt is no spell.
  */
 export const SHOT_GLOW: Readonly<Record<ProjectileSprite, number | undefined>> = {
   arrow: undefined,
   spear: undefined,
   bolt: 0xb8a0ff,
-  fireball: 0xffb040,
   "lightning-orb": 0x9cc4ff,
   "ice-shard": 0xa8e0ff,
   "water-trident": 0x60b0ff,
@@ -294,7 +298,7 @@ export function projectileTrail(
   const tail = SPRITE_TAIL * scale;
   const cos = Math.cos(heading);
   const sin = Math.sin(heading);
-  const glow = sprite === "fireball" ? undefined : SHOT_GLOW[sprite];
+  const glow = SHOT_GLOW[sprite];
   return TRAIL.map(({ back, share, colour, alpha }) => ({
     offset: { x: -cos * (tail + back * head), y: -sin * (tail + back * head) },
     radius: share * head,

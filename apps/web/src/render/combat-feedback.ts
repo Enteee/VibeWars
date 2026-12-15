@@ -31,6 +31,7 @@ import {
 } from "./body-reactions.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
+import { signatureOf } from "./skill-signatures.js";
 
 /**
  * Combat events as floating text. Kept apart from the Phaser scene so it
@@ -54,6 +55,66 @@ export interface FloatingTextSink {
   addShoutMarks(marks: readonly ShoutMark[]): void;
   /** A body was struck (#3365): it flashes white and gives way a little. */
   addBodyFlash(flash: BodyFlash): void;
+  /** A skill with a signature strike landed (#5279): its own look plays. */
+  addSignatureStrike(strike: SignatureStrike): void;
+}
+
+/** A body a signature strike touched, by id, and what it did to it. */
+export interface StrikeHit {
+  readonly id: string;
+  /** How many damage events it took: two for a bonus strike. */
+  readonly damage: number;
+  /** Whether it was set Burning, and whether it was healed. */
+  readonly burned: boolean;
+  readonly healed: boolean;
+}
+
+/** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
+export interface SignatureStrike {
+  readonly skillId: string;
+  readonly casterId: string;
+  readonly area: { readonly x: number; readonly y: number; readonly radius: number } | undefined;
+  /** The bodies it touched, in the order first touched. */
+  readonly hits: readonly StrikeHit[];
+  /** Whether the caster gained energy from it. */
+  readonly energy: boolean;
+  /** The longest Burning it set, s; 0 for none. */
+  readonly burnSeconds: number;
+}
+
+/** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
+export function signatureStrikeOf(message: CombatMessage): SignatureStrike | undefined {
+  if (message.cause !== "skill" || signatureOf(message.skillId)?.impact === undefined) {
+    return undefined;
+  }
+  const hits = new Map<string, { damage: number; burned: boolean; healed: boolean }>();
+  const hitOf = (id: string): { damage: number; burned: boolean; healed: boolean } => {
+    const known = hits.get(id) ?? { damage: 0, burned: false, healed: false };
+    hits.set(id, known);
+    return known;
+  };
+  let energy = false;
+  let burnSeconds = 0;
+  for (const event of message.events) {
+    if (event.kind === "damage") {
+      hitOf(event.targetId).damage += 1;
+    } else if (event.kind === "heal") {
+      hitOf(event.targetId).healed = true;
+    } else if (event.kind === "status-applied" && event.statusId === "burning") {
+      hitOf(event.targetId).burned = true;
+      burnSeconds = Math.max(burnSeconds, event.durationSeconds ?? 0);
+    } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
+      energy = true;
+    }
+  }
+  return {
+    skillId: message.skillId,
+    casterId: message.casterSessionId,
+    area: message.area,
+    hits: [...hits].map(([id, hit]) => ({ id, ...hit })),
+    energy,
+    burnSeconds,
+  };
 }
 
 const COLOURS: Record<FloatingCue["tone"], number> = {
@@ -152,7 +213,12 @@ export function showCombatFeedback(
   if (message.doubleStrike) {
     scene.struckTwice(message.casterSessionId);
   }
-  const impacts = impactsFor(message);
+  // A signature strike plays its own look in place of the generic mark.
+  const strike = signatureStrikeOf(message);
+  if (strike !== undefined) {
+    scene.addSignatureStrike(strike);
+  }
+  const impacts = strike === undefined ? impactsFor(message) : [];
   if (impacts.length > 0) {
     scene.addImpacts(impacts);
   }

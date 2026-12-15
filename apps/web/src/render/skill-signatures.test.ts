@@ -7,8 +7,12 @@ import {
   pulseTimes,
   signatureOf,
   SKILL_SIGNATURES,
+  type CastFrame,
   type GroundPulseArt,
   type GroundPulseFrame,
+  type ImpactFrame,
+  type ImpactHit,
+  type ProjectileFrame,
   type SignaturePainter,
 } from "./skill-signatures.js";
 
@@ -168,5 +172,235 @@ describe("Meteor Shower's look (#5272)", () => {
     expect(box.left).toBeLessThan(200 - 40);
     expect(box.top).toBeLessThan(300 - 40);
     expect(box.right).toBeGreaterThanOrEqual(200 + 40);
+  });
+});
+
+/** A painter keeping each shape with the alpha it was drawn at, and its points. */
+function alphaRecorder(): SignaturePainter & {
+  shapes: { name: string; alpha: number; args: number[] }[];
+} {
+  const shapes: { name: string; alpha: number; args: number[] }[] = [];
+  let fill = 1;
+  let line = 1;
+  const filled =
+    (name: string) =>
+    (...args: number[]): void => {
+      shapes.push({ name, alpha: fill, args });
+    };
+  const stroked =
+    (name: string) =>
+    (...args: number[]): void => {
+      shapes.push({ name, alpha: line, args });
+    };
+  const points =
+    (name: string, alpha: () => number) =>
+    (list: readonly { x: number; y: number }[]): void => {
+      shapes.push({ name, alpha: alpha(), args: list.flatMap((point) => [point.x, point.y]) });
+    };
+  return {
+    shapes,
+    fillStyle: (_colour: number, alpha: number) => {
+      fill = alpha;
+    },
+    lineStyle: (_width: number, _colour: number, alpha: number) => {
+      line = alpha;
+    },
+    fillCircle: filled("fillCircle"),
+    fillTriangle: filled("fillTriangle"),
+    fillPoints: points("fillPoints", () => fill),
+    strokePoints: points("strokePoints", () => line),
+    lineBetween: stroked("lineBetween"),
+    strokeCircle: stroked("strokeCircle"),
+  };
+}
+
+type Shapes = ReturnType<typeof alphaRecorder>["shapes"];
+
+/** The shapes `paint` draws that can be seen: any alpha above nothing. */
+function seen(paint: (painter: SignaturePainter) => void): Shapes {
+  const painter = alphaRecorder();
+  paint(painter);
+  return painter.shapes.filter((shape) => shape.alpha > 0.001);
+}
+
+const FIRE_SKILLS = [
+  "elementalist.fireball",
+  "elementalist.flare",
+  "elementalist.lava-arrows",
+  "elementalist.meteor",
+  "elementalist.immolate",
+  "elementalist.searing-flames",
+  "elementalist.rodgorts-invocation",
+  "elementalist.mind-burn",
+  "elementalist.mind-blast",
+  "elementalist.glowing-gaze",
+  "elementalist.phoenix",
+  "elementalist.star-burst",
+];
+
+function hit(at: Partial<ImpactHit> = {}): ImpactHit {
+  return { at: { x: 300, y: 300 }, tall: 28, damage: 1, burned: false, healed: false, ...at };
+}
+
+function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame {
+  return {
+    at: { x: 300, y: 300 },
+    radius: 40,
+    caster: { x: 200, y: 260 },
+    hits: [hit()],
+    energy: false,
+    burnSeconds: 3,
+    age,
+    reducedMotion: false,
+    seed: 5,
+    ...at,
+  };
+}
+
+function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
+  return {
+    hand: { x: 100, y: 90 },
+    feet: { x: 100, y: 110 },
+    beat: { phase: "casting", skillId: "x", progress: (clock % 2) / 2, seconds: 2 },
+    clock,
+    reducedMotion: false,
+    seed: 3,
+    ...at,
+  };
+}
+
+function shot(clock: number, at: Partial<ProjectileFrame> = {}): ProjectileFrame {
+  return {
+    from: { x: 0, y: 0 },
+    to: { x: 200, y: 0 },
+    at: { x: 100, y: 0 },
+    heading: 0,
+    t: 0.5,
+    flightSeconds: 1,
+    clock,
+    reducedMotion: false,
+    seed: 2,
+    ...at,
+  };
+}
+
+describe("Fire Magic's signatures (#5279)", () => {
+  it("gives each of the twelve a look of its own", () => {
+    for (const id of FIRE_SKILLS) {
+      expect(getSkill(id)?.id).toBe(id);
+      const signature = signatureOf(id);
+      expect(signature?.impact ?? signature?.projectile, id).toBeDefined();
+    }
+    const impacts = FIRE_SKILLS.map((id) => signatureOf(id)?.impact);
+    expect(new Set(impacts).size).toBe(impacts.length);
+  });
+
+  it.each(FIRE_SKILLS)("%s: a strike draws while it plays, nothing once it has played", (id) => {
+    const art = signatureOf(id)?.impact;
+    if (art === undefined) {
+      return;
+    }
+    const paint = (frame: ImpactFrame) => (painter: SignaturePainter) => {
+      art.paintGround(painter, frame);
+      art.paintAir(painter, frame);
+    };
+    const healed = { hits: [hit({ healed: true, damage: 0 })] };
+    expect(seen(paint(strike(0.05))).length).toBeGreaterThan(0);
+    const life = art.life(strike(0));
+    expect(life).toBeGreaterThan(0);
+    expect(life).toBeLessThanOrEqual(10);
+    for (const after of [strike(life + 0.01), strike(life + 0.01, healed)]) {
+      expect(seen(paint(after))).toEqual([]);
+    }
+  });
+
+  it.each(FIRE_SKILLS)("%s: a strike holds still under reduced motion", (id) => {
+    const art = signatureOf(id)?.impact;
+    if (art === undefined) {
+      return;
+    }
+    const paint = (age: number) => (painter: SignaturePainter) => {
+      const frame = strike(age, { reducedMotion: true, energy: true });
+      art.paintGround(painter, frame);
+      art.paintAir(painter, frame);
+    };
+    // Past the still flash, which shows for its first frames as a pop, not a motion.
+    expect(seen(paint(0.2))).toEqual(seen(paint(0.41)));
+  });
+
+  it.each(FIRE_SKILLS)("%s: a shot draws in flight, and holds still under reduced motion", (id) => {
+    const art = signatureOf(id)?.projectile;
+    if (art === undefined) {
+      return;
+    }
+    const paint = (frame: ProjectileFrame) => (painter: SignaturePainter) => {
+      art.paintGround(painter, frame);
+      art.paintAir(painter, frame);
+    };
+    expect(seen(paint(shot(3))).length).toBeGreaterThan(0);
+    expect(seen(paint(shot(3, { reducedMotion: true })))).toEqual(
+      seen(paint(shot(3.37, { reducedMotion: true }))),
+    );
+  });
+
+  it.each(FIRE_SKILLS)(
+    "%s: a cast draws as it grows, and holds still under reduced motion",
+    (id) => {
+      const art = signatureOf(id)?.cast;
+      if (art === undefined) {
+        return;
+      }
+      const paint = (frame: CastFrame) => (painter: SignaturePainter) => {
+        art.paintGround(painter, frame);
+        art.paintAir(painter, frame);
+      };
+      expect(seen(paint(cast(1))).length).toBeGreaterThan(0);
+      expect(seen(paint(cast(0.4, { reducedMotion: true })))).toEqual(
+        seen(paint(cast(1.3, { reducedMotion: true }))),
+      );
+    },
+  );
+
+  it("flares Searing Flames white-hot on a foe already burning, bigger than a fresh burn", () => {
+    const art = signatureOf("elementalist.searing-flames")?.impact;
+    const paint = (struck: ImpactHit) => (painter: SignaturePainter) => {
+      art?.paintAir(painter, strike(0.1, { hits: [struck] }));
+    };
+    const hot = seen(paint(hit({ damage: 1 })));
+    const fresh = seen(paint(hit({ damage: 0, burned: true })));
+    expect(hot.length).toBeGreaterThan(fresh.length);
+  });
+
+  it("doubles Mind Burn's burst on the energy bonus", () => {
+    const art = signatureOf("elementalist.mind-burn")?.impact;
+    const widest = (struck: ImpactHit): number => {
+      const painter = alphaRecorder();
+      art?.paintAir(painter, strike(0.1, { hits: [struck] }));
+      return Math.max(
+        ...painter.shapes.filter((s) => s.name === "fillCircle").map((s) => s.args[2] ?? 0),
+      );
+    };
+    expect(widest(hit({ damage: 2 }))).toBeGreaterThan(widest(hit({ damage: 1 })) * 1.5);
+  });
+
+  it("streams Mind Blast's motes back only when the caster gained energy", () => {
+    const art = signatureOf("elementalist.mind-blast")?.impact;
+    const count = (energy: boolean): number =>
+      seen((painter) => art?.paintAir(painter, strike(0.3, { energy }))).length;
+    expect(count(true)).toBeGreaterThan(count(false));
+  });
+
+  it("drifts Phoenix's golden embers only onto an ally it healed", () => {
+    const art = signatureOf("elementalist.phoenix")?.impact;
+    const count = (healed: boolean): number =>
+      seen((painter) => art?.paintAir(painter, strike(0.7, { hits: [hit({ healed })] }))).length;
+    expect(count(false)).toBe(0);
+    expect(count(true)).toBeGreaterThan(0);
+  });
+
+  it("shakes the camera for Meteor alone", () => {
+    for (const id of FIRE_SKILLS) {
+      expect(signatureOf(id)?.impact?.shake !== undefined, id).toBe(id === "elementalist.meteor");
+    }
   });
 });

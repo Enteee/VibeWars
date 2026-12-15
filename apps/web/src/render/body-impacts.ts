@@ -3,7 +3,7 @@ import type { CombatMessage } from "@vibewars/game-session";
 
 import { ENCHANTMENT_COLOUR, HEX_COLOUR } from "./body-rings.js";
 import type { CombatParticles } from "./combat-particles.js";
-import { SKILL_SPRITE } from "./projectiles.js";
+import { isSpellShot } from "./projectiles.js";
 import { impactTypeColour } from "./skill-colours.js";
 
 /**
@@ -103,7 +103,7 @@ export function impactsFor(message: CombatMessage): readonly Impact[] {
   }
   const typeColour = impactTypeColour(skill);
   const attack = skill.type === "attack";
-  const flying = SKILL_SPRITE[skill.id] !== undefined;
+  const flying = isSpellShot(skill.id);
   return [...effects].map(([anchorId, seen]): Impact => {
     // Harm beats help: a hit that also heals you still hurt.
     if (!seen.has("harm") && !seen.has("condition")) {

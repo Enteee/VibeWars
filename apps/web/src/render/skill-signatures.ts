@@ -7,6 +7,21 @@
 
 import type { Skill } from "@vibewars/game-core";
 
+import type { CastBeat } from "./attack-clock.js";
+import {
+  FIREBALL,
+  FLARE,
+  GLOWING_GAZE,
+  IMMOLATE,
+  LAVA_ARROWS,
+  METEOR,
+  MIND_BLAST,
+  MIND_BURN,
+  PHOENIX,
+  RODGORTS_INVOCATION,
+  SEARING_FLAMES,
+  STAR_BURST,
+} from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { METEOR_SHOWER } from "./meteor-shower.js";
 
@@ -59,8 +74,104 @@ export interface GroundPulseArt {
   /** How long that aftermath takes to fade out, s. */
   readonly aftermathSeconds: number;
   /** The camera's jolt as a pulse lands on screen: ms, and a share of the view. */
-  readonly shake: { readonly ms: number; readonly intensity: number };
+  readonly shake: Shake;
   /** Everything it may paint for an area at `x`, `y`, world px. */
+  bounds(x: number, y: number, radius: number): Box;
+}
+
+/** A camera jolt: ms, and a share of the view. */
+export interface Shake {
+  readonly ms: number;
+  readonly intensity: number;
+}
+
+/** One frame of a signature skill's cast (#5279), as its art sees it. */
+export interface CastFrame {
+  /** The caster's hand (its weapon's far end) and feet, world px, lifted by its layer. */
+  readonly hand: Point;
+  readonly feet: Point;
+  /** Where the cast is: growing, just let go, or stopped short. */
+  readonly beat: CastBeat;
+  /** The match clock now, s. */
+  readonly clock: number;
+  readonly reducedMotion: boolean;
+  readonly seed: number;
+}
+
+/** A skill's cast in place of the generic hand glow; the cast bar stays. */
+export interface CastArt {
+  /** Paints what lies on the ground round the caster: under bodies. */
+  paintGround(painter: SignaturePainter, frame: CastFrame): void;
+  /** Paints what is in the caster's hands: over bodies. */
+  paintAir(painter: SignaturePainter, frame: CastFrame): void;
+}
+
+/** One frame of a signature shot in flight (#5279), as its art sees it. */
+export interface ProjectileFrame {
+  /** Where it left, where it lands and where it is, world px, lifted. */
+  readonly from: Point;
+  readonly to: Point;
+  readonly at: Point;
+  /** Its heading, radians, and how far through its flight it is, 0..1. */
+  readonly heading: number;
+  readonly t: number;
+  readonly flightSeconds: number;
+  /** The match clock now, s. */
+  readonly clock: number;
+  readonly reducedMotion: boolean;
+  readonly seed: number;
+}
+
+/** A skill's shot in place of its sprite. */
+export interface ProjectileArt {
+  /** Paints its shadow on the ground under it: under bodies. */
+  paintGround(painter: SignaturePainter, frame: ProjectileFrame): void;
+  /** Paints the shot itself and its trail: over bodies, like any shot. */
+  paintAir(painter: SignaturePainter, frame: ProjectileFrame): void;
+}
+
+/** A body a signature strike landed on, as its art sees it. */
+export interface ImpactHit {
+  /** The body's feet, world px, lifted, and how tall it stands, px. */
+  readonly at: Point;
+  readonly tall: number;
+  /** How many damage events it took: two for a bonus strike. */
+  readonly damage: number;
+  /** Whether this strike set it Burning, and whether it healed it. */
+  readonly burned: boolean;
+  readonly healed: boolean;
+}
+
+/** One frame of a signature strike (#5279), as its art sees it. */
+export interface ImpactFrame {
+  /** The area's centre, or the first body's feet, world px, lifted. */
+  readonly at: Point;
+  /** The area's radius, or a body's. */
+  readonly radius: number;
+  /** The caster's hand, world px, lifted; `undefined` once it has gone. */
+  readonly caster: Point | undefined;
+  readonly hits: readonly ImpactHit[];
+  /** Whether the caster gained energy from it. */
+  readonly energy: boolean;
+  /** The longest Burning it set, s; 0 for none. */
+  readonly burnSeconds: number;
+  /** How long since it landed, s. */
+  readonly age: number;
+  readonly reducedMotion: boolean;
+  readonly seed: number;
+}
+
+/** A skill's strike in place of the generic impact mark; numbers and flashes stay. */
+export interface ImpactArt {
+  /** How long it plays, s: past this it is dropped. */
+  life(frame: ImpactFrame): number;
+  /** Paints what lies on the ground: under bodies. */
+  paintGround(painter: SignaturePainter, frame: ImpactFrame): void;
+  /** Paints what bursts up and flies: over bodies. */
+  paintAir(painter: SignaturePainter, frame: ImpactFrame): void;
+  /** The camera's jolt as it lands on screen, if any. */
+  readonly shake?: Shake;
+  /** Everything it may paint for a strike at `x`, `y`, `radius` across, world px. */
   bounds(x: number, y: number, radius: number): Box;
 }
 
@@ -68,10 +179,29 @@ export interface GroundPulseArt {
 export interface SkillSignature {
   /** A pulse ground effect: drawn each frame from its pulse schedule. */
   readonly groundPulse?: GroundPulseArt;
+  /** Its cast, in the caster's hands and at its feet (#5279). */
+  readonly cast?: CastArt;
+  /** Its shot in flight (#5279). */
+  readonly projectile?: ProjectileArt;
+  /** Its strike on the bodies it hits (#5279). */
+  readonly impact?: ImpactArt;
 }
 
 export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>> = {
   "elementalist.meteor-shower": { groundPulse: METEOR_SHOWER },
+  // Fire Magic strikes and projectiles (#5279): fire-signatures.ts.
+  "elementalist.fireball": FIREBALL,
+  "elementalist.flare": FLARE,
+  "elementalist.lava-arrows": LAVA_ARROWS,
+  "elementalist.meteor": METEOR,
+  "elementalist.immolate": IMMOLATE,
+  "elementalist.searing-flames": SEARING_FLAMES,
+  "elementalist.rodgorts-invocation": RODGORTS_INVOCATION,
+  "elementalist.mind-burn": MIND_BURN,
+  "elementalist.mind-blast": MIND_BLAST,
+  "elementalist.glowing-gaze": GLOWING_GAZE,
+  "elementalist.phoenix": PHOENIX,
+  "elementalist.star-burst": STAR_BURST,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {

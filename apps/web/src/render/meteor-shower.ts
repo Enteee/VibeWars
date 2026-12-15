@@ -89,7 +89,13 @@ export function shadowRadius(radius: number, t: number, reducedMotion: boolean):
 }
 
 /** A lumpy outline of `corners` points round `at`, `radius` across, turned `spin`, set by `seed`. */
-function blob(at: Point, radius: number, corners: number, spin: number, seed: number): Point[] {
+export function blob(
+  at: Point,
+  radius: number,
+  corners: number,
+  spin: number,
+  seed: number,
+): Point[] {
   return Array.from({ length: corners }, (_, index) => {
     const angle = spin + (2 * Math.PI * index) / corners;
     const reach = radius * (0.78 + 0.22 * noise(seed, index));
