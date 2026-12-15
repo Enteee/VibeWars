@@ -9,7 +9,9 @@ skills from `packages/game-core/src/skills/catalog/`.
 
 Rules the study holds:
 
-- **Colour by type, not by skill** (palette: `visual-style.md` §1).
+- **Colour by type, not by skill** (palette: `visual-style.md` §1). A skill
+  with a signature look of its own is the exception: see
+  [ADR-0070](../adr/0070-signature-skill-visuals.md).
 
   | Type                     | Language                                                                  |
   | ------------------------ | ------------------------------------------------------------------------- |

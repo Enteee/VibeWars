@@ -421,6 +421,14 @@ import {
   type Box,
 } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
+import { shakeIfSeen } from "./camera-shake.js";
+import {
+  pulsesBetween,
+  pulseTimes,
+  signatureOf,
+  type GroundPulseArt,
+  type GroundPulseFrame,
+} from "./skill-signatures.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -690,6 +698,8 @@ import type {
 const WATER_CULL_MARGIN = 16;
 /** A strike ring at full telegraph width, a spire's ring, a mark's drift. */
 const ZONE_CULL_MARGIN = 32;
+/** A signature skill area's thrown rock and shock ring past the box its art names (#5272). */
+const SIGNATURE_CULL_MARGIN = 32;
 /** A vent's rim line: its box and a shaft's lean are exact. */
 const ATMOSPHERE_CULL_MARGIN = 8;
 /** No offset: a drawing that is only lifted. */
@@ -1349,6 +1359,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly standing = new Map<string, RenderableActor>();
   /** Every mark on a body, over the body glyphs (#1037). */
   private markGraphics: Phaser.GameObjects.Graphics | undefined;
+  /** What signature areas throw into the air (#5272): over bodies, like a shot. */
+  private signatureAir: Phaser.GameObjects.Graphics | undefined;
   /** Energy barriers' curtains (#3031), added over what is behind them. */
   private barrierGraphics: Phaser.GameObjects.Graphics | undefined;
   /**
@@ -1606,6 +1618,17 @@ export class ArenaScene extends Phaser.Scene {
   private readonly glowRing: GlowRing = { radius: 0, alpha: 0 };
   /** Each fire area's tongues, by its id: they depend on nothing that changes (#4054). */
   private readonly flameTongues = new Map<number, readonly FlameTongue[]>();
+  /**
+   * Each signature pulse area's art and last frame (#5272), by effect id:
+   * kept once the area has gone, from `goneAt` on the match clock, while
+   * what it left on the ground fades.
+   */
+  private readonly signatureAreas = new Map<
+    number,
+    { art: GroundPulseArt; frame: GroundPulseFrame; layer: number; goneAt?: number }
+  >();
+  /** The match clock the ground effects were last drawn at, s: strikes since then shake. */
+  private groundClock: number | undefined;
   private readonly domeLayer: DomeLayer = { x: 0, y: 0, radius: 0, alpha: 0 };
   private readonly corner = { x: 0, y: 0 };
   private readonly nextCorner = { x: 0, y: 0 };
@@ -2121,6 +2144,7 @@ export class ArenaScene extends Phaser.Scene {
       .setDepth(EFFECT_DEPTH)
       .setBlendMode(Phaser.BlendModes.ADD);
     this.markGraphics = this.add.graphics().setDepth(EFFECT_DEPTH);
+    this.signatureAir = this.add.graphics().setDepth(EFFECT_DEPTH);
     this.markerGraphics = this.add.graphics().setDepth(EDGE_MARKER_DEPTH);
     this.nameUnderline = this.add.graphics().setDepth(OVERLAY_DEPTH);
     this.nameCosmetics = this.add.graphics().setDepth(OVERLAY_DEPTH);
@@ -2557,10 +2581,15 @@ export class ArenaScene extends Phaser.Scene {
    * motion; its BANG plays all the same (`soundsForWorld`).
    */
   private drawBridgeLanding(gate: RenderableGate, openedAt: number, lands: boolean): void {
-    const camera = this.cameras.main;
-    const centre = gateCentre(gate.wall);
-    if (lands && !this.reducedMotion && camera.worldView.contains(centre.x, centre.y)) {
-      camera.shake(BRIDGE_SHAKE_MS, BRIDGE_SHAKE_INTENSITY);
+    if (lands) {
+      const at = [gateCentre(gate.wall)];
+      shakeIfSeen(
+        this.cameras.main,
+        at,
+        BRIDGE_SHAKE_MS,
+        BRIDGE_SHAKE_INTENSITY,
+        this.reducedMotion,
+      );
     }
     const effects = this.markGraphics;
     const age = this.now - openedAt - DRAWBRIDGE_FOLD_SECONDS;
@@ -5438,10 +5467,13 @@ export class ArenaScene extends Phaser.Scene {
     for (const deck of this.deckGroundGraphics.values()) {
       deck.clear();
     }
+    this.signatureAir?.clear();
     const structure = this.snapshot.structure;
     const clock = this.clock.read(this.now);
     const effects = this.snapshot.groundEffects;
     const seen = new Set<number>();
+    const view = this.cameraView();
+    const strikes: { x: number; y: number; art: GroundPulseArt }[] = [];
     for (const effect of effects) {
       seen.add(effect.id);
       // A ward on a deck (#2979) draws flat at that deck's height, on its
@@ -5454,7 +5486,15 @@ export class ArenaScene extends Phaser.Scene {
       const y = onDeck
         ? effect.position.y - liftAt(structure, this.snapshot.lifts, effect.position, effect.layer)
         : effect.position.y - elevationOf(effect.layer, structure.ground);
-      this.drawGroundEffect(drawn, effect, x, y, clock, overlapsOf(effect, effects));
+      const signature = this.signatureFrameOf(effect, x, y, clock, view);
+      const since = this.groundClock;
+      if (signature !== undefined && since !== undefined) {
+        const { art, frame } = signature;
+        if (pulsesBetween(frame.pulses, since, clock).length > 0) {
+          strikes.push({ x, y, art });
+        }
+      }
+      this.drawGroundEffect(drawn, effect, x, y, clock, overlapsOf(effect, effects), signature);
       const frame = groundFrame(effect.skillId);
       if (!this.textures.get(ATLAS).has(frame)) {
         continue;
@@ -5487,8 +5527,79 @@ export class ArenaScene extends Phaser.Scene {
         this.flameTongues.delete(id);
       }
     }
+    this.drawSignatureAftermaths(g, seen, clock, view);
+    const shake = strikes[0]?.art.shake;
+    if (shake !== undefined) {
+      shakeIfSeen(this.cameras.main, strikes, shake.ms, shake.intensity, this.reducedMotion);
+    }
+    this.groundClock = clock;
     this.drawShoutRings(g);
     this.drawSpiritRings(g);
+  }
+
+  /**
+   * `effect`'s signature pulse art (#5272) and this frame of it at
+   * (`x`, `y`), if its skill has one; `seen` if it comes near `view`.
+   * Its pulses are worked out from the skill and when the area began, so
+   * the wire carries nothing new.
+   */
+  private signatureFrameOf(
+    effect: RenderableGroundEffect,
+    x: number,
+    y: number,
+    clock: number,
+    view: Box,
+  ): { art: GroundPulseArt; frame: GroundPulseFrame; seen: boolean } | undefined {
+    const art = signatureOf(effect.skillId)?.groundPulse;
+    const skill = getSkill(effect.skillId);
+    if (art === undefined || skill === undefined) {
+      return undefined;
+    }
+    const startedAt = effect.endsAt - effect.durationSeconds;
+    const frame: GroundPulseFrame = {
+      x,
+      y,
+      radius: effect.radius,
+      clock,
+      startedAt,
+      endsAt: effect.endsAt,
+      pulses: pulseTimes(skill, startedAt),
+      reducedMotion: this.reducedMotion,
+      seed: effect.id,
+    };
+    this.signatureAreas.set(effect.id, { art, frame, layer: effect.layer });
+    const seen = overlaps(art.bounds(x, y, effect.radius), grownBy(view, SIGNATURE_CULL_MARGIN));
+    return { art, frame, seen };
+  }
+
+  /**
+   * What each signature area that has gone left on the ground (#5272),
+   * fading over its art's `aftermathSeconds` from the clock it went, an
+   * area that ended early as one that ran its course.
+   */
+  private drawSignatureAftermaths(
+    ground: Phaser.GameObjects.Graphics,
+    seen: ReadonlySet<number>,
+    clock: number,
+    view: Box,
+  ): void {
+    for (const [id, area] of this.signatureAreas) {
+      if (seen.has(id)) {
+        continue;
+      }
+      area.goneAt ??= clock;
+      const alpha = 1 - (clock - area.goneAt) / area.art.aftermathSeconds;
+      if (alpha <= 0 || clock < area.goneAt) {
+        this.signatureAreas.delete(id);
+        continue;
+      }
+      const { x, y, radius } = area.frame;
+      if (!overlaps(area.art.bounds(x, y, radius), grownBy(view, SIGNATURE_CULL_MARGIN))) {
+        continue;
+      }
+      const g = area.layer > 0 ? this.deckGroundGraphicsOf(area.layer) : ground;
+      area.art.paintAftermath(g, { ...area.frame, clock }, alpha);
+    }
   }
 
   /**
@@ -5551,6 +5662,7 @@ export class ArenaScene extends Phaser.Scene {
     y: number,
     clock: number,
     overlaps: number,
+    signature: { art: GroundPulseArt; frame: GroundPulseFrame; seen: boolean } | undefined,
   ): void {
     const remaining = effect.endsAt - clock;
     const look = groundLook({
@@ -5567,8 +5679,12 @@ export class ArenaScene extends Phaser.Scene {
     if (art === "fire") {
       this.drawFireGlow(g, effect, x, y, fade);
     }
-    g.fillStyle(colours.pool, stackedPoolAlpha(look.poolAlpha * breath, overlaps));
+    const share = signature === undefined ? 1 : signature.art.poolShare(signature.frame);
+    g.fillStyle(colours.pool, stackedPoolAlpha(look.poolAlpha * breath * share, overlaps));
     g.fillCircle(x, y, effect.radius);
+    if (signature?.seen === true) {
+      signature.art.paintGround(g, signature.frame);
+    }
     g.lineStyle(look.edgeWidth, colours.edge, artEdgeAlpha(art, look));
     if (look.dashed) {
       for (const arc of dashedCircle(effect.radius, GROUND_DASH, GROUND_GAP)) {
@@ -5596,6 +5712,12 @@ export class ArenaScene extends Phaser.Scene {
         const w = wisp(effect.radius, index, this.now, phase, this.reducedMotion, this.wisp);
         g.lineStyle(GROUND_STROKE_WIDTH, colours.edge, w.alpha);
         g.lineBetween(x + w.x, y + w.y1, x + w.x, y + w.y2);
+      }
+    }
+    if (signature?.seen === true) {
+      signature.art.paintBurst(g, signature.frame);
+      if (this.signatureAir !== undefined) {
+        signature.art.paintAir(this.signatureAir, signature.frame);
       }
     }
     g.fillStyle(teamColour(effect.owner), 1);
