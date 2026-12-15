@@ -417,7 +417,6 @@ export function createCosmeticsPreview(
       reducedMotion: still,
       limping: false,
     });
-    // Your body as picked this moment, so a pick in the flyout shows at once (#4176).
     const decor = matchDecor(body);
     paintFigure(painter, context, body, wearing, pose, decor, () => {
       if (tinted !== undefined) {

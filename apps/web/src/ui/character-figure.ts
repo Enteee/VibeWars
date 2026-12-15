@@ -68,8 +68,8 @@ const FIGURE_FACING = Math.PI / 4;
 const SHADOW_DROP = 0.91;
 /**
  * How high a tall figure's helmet stands over its feet, px, its outline
- * included: the stacked Warrior's at the tallest height (#4176), measured
- * before #5194 deleted it, so the box keeps its size.
+ * included: the stacked Warrior's at the tallest height there was before
+ * #5276, measured before #5194 deleted it, so the box keeps that size.
  */
 const HELMET_TOP = 38.5;
 /** How much of its box the figure fills (#4082): helmet to shadow, or mark to mark. */
@@ -153,7 +153,7 @@ export function figureBody(
   };
 }
 
-/** The professions a figure's outfit and accent follow (#4175), and its height and build (#4176). */
+/** The professions a figure's outfit and accent follow (#4175). */
 export type FigureWearing = Pick<BodyStackLook, "primary" | "secondary">;
 
 /**

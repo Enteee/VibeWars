@@ -1435,8 +1435,8 @@ export class StackAtlas {
 
   /**
    * Make room for every row, the ones mid-steps too, without drawing
-   * those: a page gets a new surface when its rows no longer fit it, a
-   * heavy body's wider row too (#4176), or `fresh`. A page grows by
+   * those: a page gets a new surface when its rows no longer fit it, or
+   * `fresh`. A page grows by
    * doubling, never past `ATLAS_MAX_SIDE` (#5142), and copies what it
    * held across (#5088). Returns the pages made anew, which lack every
    * row, and the pages grown, which upload whole; the others lack only

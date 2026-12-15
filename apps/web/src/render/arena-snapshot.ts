@@ -1166,8 +1166,8 @@ export function bodyTall(actor: RenderableActor): number {
 const creatureTalls = new Map<CreatureLook, number>();
 
 /**
- * How tall `actor`'s figure stands, radii: a body's at its height
- * (#4176), or lying on its back, as high as its head lies (#4286); or its
+ * How tall `actor`'s figure stands, radii: a body's standing
+ * height, or lying on its back, as high as its head lies (#4286); or its
  * creature's own (#4172), a body's for one a character definition draws (#5191).
  */
 export function figureTall(actor: RenderableActor): number {
