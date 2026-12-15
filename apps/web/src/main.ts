@@ -251,6 +251,7 @@ import {
   menuQuestStepOf,
   saveTutorialRecord,
 } from "./tutorial/tutorial-preference.js";
+import { canRestartTutorial } from "./tutorial/tutorial-restart.js";
 import { startTutorialSession, type TutorialSession } from "./tutorial/tutorial-session.js";
 import { drawTutorProfession } from "./tutorial/tutorial-world.js";
 import {
@@ -1114,7 +1115,7 @@ async function main(): Promise<void> {
         lobby?.startWarmup();
       },
       restartTutorial: {
-        canRestartTutorial: () => canRestartTutorial(),
+        canRestartTutorial: () => restartTutorialAllowed(),
         onRestartTutorial: () => {
           restartTutorial();
         },
@@ -4349,31 +4350,44 @@ async function main(): Promise<void> {
       ? undefined
       : { mapId, teamSize: Number(teamSize) };
   };
-  /**
-   * Help's Restart tutorial (#4333): only on the menu, alone, with no
-   * match, queue or link, and no tutorial, menu quest or offer showing.
-   */
-  const canRestartTutorial = (): boolean =>
-    idleScreen &&
-    screenRoot.querySelector(".screen-rail") !== null &&
-    !linked &&
-    (lobby === undefined || (hosted !== undefined && isAlone(railParty()))) &&
-    match === undefined &&
-    !enteringMatch &&
-    stay === undefined &&
-    !inAnyQueue() &&
-    rejoining === undefined &&
-    tutorialRun === undefined &&
-    menuQuest === undefined &&
-    closeOffer === undefined &&
-    menuFight() !== undefined;
+  /** Help's Restart tutorial (#4333): see `canRestartTutorial`. */
+  const restartTutorialAllowed = (): boolean => {
+    const railShown = screenRoot.querySelector(".screen-rail") !== null;
+    return canRestartTutorial({
+      screen: !railShown
+        ? undefined
+        : idleScreen
+          ? "menu"
+          : teamLobbyShown
+            ? "team-lobby"
+            : undefined,
+      teamLobby: lobby?.getSnapshot().teamLobby ?? undefined,
+      linked,
+      lobby:
+        lobby === undefined
+          ? "none"
+          : hosted !== undefined && isAlone(railParty())
+            ? "own-alone"
+            : "shared",
+      busy:
+        match !== undefined ||
+        enteringMatch ||
+        stay !== undefined ||
+        inAnyQueue() ||
+        rejoining !== undefined ||
+        tutorialRun !== undefined ||
+        menuQuest !== undefined ||
+        closeOffer !== undefined,
+      fight: menuFight() !== undefined,
+    });
+  };
   /**
    * From its first station, as the offer's Learn starts it. The saved
    * record stays as it is until this run's end writes it.
    */
   const restartTutorial = (): void => {
     const fight = menuFight();
-    if (fight === undefined || !canRestartTutorial()) {
+    if (fight === undefined || !restartTutorialAllowed()) {
       return;
     }
     void startTutorial(fight.mapId, fight.teamSize);
