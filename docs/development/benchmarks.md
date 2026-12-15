@@ -800,6 +800,11 @@ Three runs on the hosted runner (perf-bench run 49030595583, attempts
 | frame p50 / p95 ms           | 206.5 / 550.3 | 127.1 / 206.7 | 199.6 / 225.4 |             |
 | texture switches per frame   | 28.7          | 63.0          | 63.3          |             |
 
+## Perf hunts
+
+Profiles that rank where the time goes, with a proposed fix per hot spot:
+[December 2026](perf-hunt-2026-12.md) (#5236).
+
 ## What is not measured
 
 **Client FPS on a real GPU.** The render bench draws in headless
