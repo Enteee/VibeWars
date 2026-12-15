@@ -1015,21 +1015,34 @@ one file serves every screen.
   not make a duplicate acceptable.
 - **The glyph leaves the slab showing** and keeps clear of the bottom right
   corner, which the modifier owns.
-- **Sizes.** 48 px on the combat bar and in the build editor, 24 px in library
-  rows, 20 px inline, 16 px the floor. D2 is a 48 px look; the small views get
-  a set of their own (#5258).
+- **Sizes, and two sets.** 48 px on the combat bar and in the build editor, 24
+  px in library rows, 20 px inline, 16 px the floor. D2 is a 48 px look: at 16
+  and 20 px its walls fill the glyph in. So every skill has a second file,
+  `apps/web/public/icons/skill-small/<skill-id>.svg`, in **plain D** (#5258,
+  operator's pick Q332): the same kit with the depth turned off, B's flat lit
+  plate, the object lying on it with a short flat shadow, B's flat button. The
+  same glyph, dressing and modifier, so it is recognisably the same skill.
+  `skillIcon(id, size)` in `apps/web/src/ui/icons.ts` picks the set by the
+  size the icon is drawn at: `SMALL_SKILL_ICON_MAX_PX` (20) and below gets
+  `skill-small/`, above it `skill/`. A size between 20 and 24, which no view
+  draws today, follows that constant. Pass the size the slot really draws, so
+  a slot never upscales a small file or shrinks a D2 one.
 - **No filter, no blur.** Gradients and copies only: the silhouette is one
   `<g id="o">` and every single-colour copy (walls, shadow, edge, rim) a
   `<use>` with its own `color`. Each file stays under 4096 bytes
   (`apps/web/src/ui/icons.test.ts`); an icon over it trims its markup, the
   cap does not move.
-- **Unknown skill id.** The neutral slab and a grey `?` (`unknown.svg`).
+- **Unknown skill id.** The neutral slab and a grey `?` (`unknown.svg`, in both
+  sets).
 - **Glyph vocabulary** (grows by effect, not by skill): the `means` lines of
   `scripts/assets/glyphs/`, which `node scripts/assets/icons.mjs --vocabulary`
   prints. A new primary effect adds a glyph; a new skill adds a row.
 - **Review sheets.** `company heavy node scripts/assets/5257-skill-icons-d2-sheets.mjs`
   renders every icon at 48 and 24 px, and a bar in its states, into
   `skill-icon-2/d2/`.
+  `company heavy node scripts/assets/5258-skill-icons-small-sheets.mjs` does the
+  small set at its real 16 and 20 px, and beside D2 zoomed 4×, into
+  `skill-icon-2/small/`.
 
 ### Skill slot states
 

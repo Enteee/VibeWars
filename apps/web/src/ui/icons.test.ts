@@ -206,13 +206,28 @@ describe("icons", () => {
 });
 
 describe("skill icons (#719)", () => {
-  const SKILL_DIR = path.join(PUBLIC, "icons", "skill");
   const ids = IMPLEMENTED_SKILLS.map((skill) => skill.id);
+  // D2, and the small set drawn at 20 px and below (#5258).
+  const SETS = [
+    { dir: path.join(PUBLIC, "icons", "skill"), size: 48 },
+    { dir: path.join(PUBLIC, "icons", "skill-small"), size: 16 },
+  ];
 
-  it("has a file under public/ for every implemented skill", () => {
+  it.each(SETS)("has a file in $dir for every implemented skill", ({ size }) => {
     for (const id of ids) {
-      expect(fs.existsSync(path.join(PUBLIC, skillIcon(id))), id).toBe(true);
+      expect(fs.existsSync(path.join(PUBLIC, skillIcon(id, size))), id).toBe(true);
     }
+  });
+
+  it.each([
+    [16, "skill-small"],
+    [20, "skill-small"],
+    [24, "skill"],
+    [48, "skill"],
+  ])("draws a %i px icon from %s/", (size, dir) => {
+    expect(skillIcon("elementalist.fireball", size)).toBe(
+      `/icons/${dir}/elementalist.fireball.svg`,
+    );
   });
 
   it("has a row in the generator table for every implemented skill, and none for another", () => {
@@ -224,8 +239,8 @@ describe("skill icons (#719)", () => {
     expect(rows.length).toBe(Object.keys(STATUS_ICONS).length);
   });
 
-  it("has no file for a skill that is not implemented", () => {
-    const files = fs.readdirSync(SKILL_DIR).map((file) => file.replace(/\.svg$/, ""));
+  it.each(SETS)("has no file in $dir for a skill that is not implemented", ({ dir }) => {
+    const files = fs.readdirSync(dir).map((file) => file.replace(/\.svg$/, ""));
     expect(files.filter((id) => id !== "unknown" && !ids.includes(id))).toEqual([]);
   });
 
@@ -242,20 +257,24 @@ describe("skill icons (#719)", () => {
 
   // The D2 budget (#5257): a lit, extruded object on a slab costs about
   // twice the flat glyph. An icon over it trims its markup; the cap stays.
-  it("keeps every icon small", () => {
-    for (const file of fs.readdirSync(SKILL_DIR)) {
-      expect(fs.statSync(path.join(SKILL_DIR, file)).size, file).toBeLessThanOrEqual(4096);
+  it.each(SETS)("keeps every icon in $dir small", ({ dir }) => {
+    for (const file of fs.readdirSync(dir)) {
+      expect(fs.statSync(path.join(dir, file)).size, file).toBeLessThanOrEqual(4096);
     }
   });
 
-  it("shows an unknown skill the unknown icon", () => {
-    expect(skillIcon("nobody.unknown")).toBe("/icons/skill/unknown.svg");
-    expect(fs.existsSync(path.join(PUBLIC, skillIcon("nobody.unknown")))).toBe(true);
+  it.each(SETS)("shows an unknown skill the unknown icon, at $size px", ({ size }) => {
+    const unknown = skillIcon("nobody.unknown", size);
+    expect(unknown).toBe(`/icons/${size > 20 ? "skill" : "skill-small"}/unknown.svg`);
+    expect(fs.existsSync(path.join(PUBLIC, unknown))).toBe(true);
   });
 
-  it("is decorative markup of the size asked", () => {
+  it("is decorative markup of the size asked, from the set of that size", () => {
     expect(skillIconHtml("elementalist.fireball", 48)).toBe(
       '<img class="skill-icon" src="/icons/skill/elementalist.fireball.svg" alt="" width="48" height="48" loading="lazy">',
+    );
+    expect(skillIconHtml("elementalist.fireball", 16)).toBe(
+      '<img class="skill-icon" src="/icons/skill-small/elementalist.fireball.svg" alt="" width="16" height="16" loading="lazy">',
     );
   });
 
