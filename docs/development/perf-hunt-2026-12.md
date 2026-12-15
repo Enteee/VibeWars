@@ -22,7 +22,7 @@ proposed fix per hot spot. Findings only: each fix is a child card.
   legacy renderer, #5233 a floor bake no map ran. Rerunning 5234's CI on
   `683453d` skipped the bench, because its PR had merged by then.
 - **Characters**: `bench:character` from the perf bench workflow on PR
-  5234 (run 49220296862, GitHub runner, SwiftShader).
+  5234 (run 49220296862, attempts 1–3, GitHub runner, SwiftShader).
 
 Nothing here was measured on a real GPU. Each finding says whether it should
 hold there too.
@@ -211,10 +211,13 @@ Each item has its number, so nobody profiles it again.
   The frame is native GL (`(program)` 67–84 % under SwiftShader).
 - **Lighting and the other env2 passes:** at most 0.65 ms a frame
   (arena-canyon still), 0 % of p50 in the bench's passes table.
-- **Character bake:** 4.4 ms of main thread per look (p50; the reference
-  pipeline takes 3.6), and the roster takes 141 ms of main thread (the
-  rest of its 2.9 s wall time runs off it). In the 16-body scene:
-  45.3 texture switches and 19.7 draw calls a frame, below the 55–80 seen
-  on PRs since #5182.
+- **Character bake** (medians of 3; runs 1 / 2 / 3 in brackets): 6.2 ms of
+  main thread per look (4.4 / 6.2 / 6.6), against 4.5 ms for the reference
+  pipeline on the same runner, so about 1.4×. The roster takes 73 ms of main
+  thread (141 / 61 / 73); the rest of its 4.3 s wall time runs off it. The
+  16-body scene loads in 4.5 s and draws 34.3 texture switches and 15.5 draw
+  calls a frame (45.3 / 16.7 / 34.3 and 19.7 / 8.8 / 15.5). Those two swing
+  threefold between runs of one commit: judge them on repeats, never on one
+  run.
 - **Fighters tick bench:** p50 about 1 ms. Melee without statuses is cheap.
   What costs is statuses (rank 1) and bots (ranks 2 and 4).
