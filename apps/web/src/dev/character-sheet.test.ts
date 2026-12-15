@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import { STACK_BAKE_RADIUS, STACK_BAKE_SCALE } from "../render/stack-atlas.js";
-import { HEIGHT_SCALE } from "../render/figure-body.js";
 import { CREATURE_DEFINITIONS } from "../render/character/registry.js";
 import { isProfessionId } from "@vibewars/game-core";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
@@ -22,7 +21,6 @@ describe("parseLookId", () => {
       id: "dervish",
       primary: "dervish",
       secondary: undefined,
-      physique: { height: "average", build: "average" },
       cape: false,
       emblem: false,
       weaponId: undefined,
@@ -38,11 +36,10 @@ describe("parseLookId", () => {
     });
   });
 
-  it("reads a secondary, a height, a build and a cape in any order", () => {
-    expect(parseLookId("warrior/monk+cape+heavy+tall")).toMatchObject({
+  it("reads a secondary and a cape", () => {
+    expect(parseLookId("warrior/monk+cape")).toMatchObject({
       primary: "warrior",
       secondary: "monk",
-      physique: { height: "tall", build: "heavy" },
       cape: true,
       emblem: false,
     });
@@ -60,7 +57,8 @@ describe("parseLookId", () => {
     "warrior/knight",
     "warrior/monk/ranger",
     "warrior+huge",
-    "warrior+tall+tall",
+    "warrior+tall",
+    "warrior+cape+cape",
     "dervish+poc",
     "dervish+sword+sword",
     "dervish+shield",
@@ -129,13 +127,13 @@ describe("sheetLayout", () => {
     expect(layout.cells.map((cell) => cell.bucket)).toEqual(layout.cells.map((cell) => cell.row));
   });
 
-  it("clears the badge on the tallest head in it", () => {
-    for (const id of ["dervish", "warrior+tall", "monk+short"]) {
+  it("clears the badge on the head", () => {
+    for (const id of ["dervish", "warrior", "monk"]) {
       const look = parseLookId(id);
       if (look.kind !== "profession") {
         throw new Error(id);
       }
-      const badge = stackBadge(radius, STACK_HEIGHT * HEIGHT_SCALE[look.physique.height]);
+      const badge = stackBadge(radius, STACK_HEIGHT);
       expect(sheetLayout([look], radius).cell.feetY).toBeGreaterThanOrEqual(
         badge.rise + badge.radius + 1,
       );

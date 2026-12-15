@@ -1,4 +1,3 @@
-import { AVERAGE_BODY } from "./figure-body.js";
 import { FLAT_STRUCTURE } from "./arena-snapshot.js";
 import { describe, expect, it } from "vitest";
 
@@ -179,7 +178,6 @@ function actor(
     heroRank: 0,
     signet: undefined,
     cosmetics: {},
-    physique: AVERAGE_BODY,
     cape: undefined,
     bot: false,
     position: vec2(x, y),
@@ -742,12 +740,6 @@ describe("nameLabelBottom", () => {
     expect(overheadRise(down)).toBe(stackOverheadRise(14, 5 * STACK_STEP));
     expect(overheadRise(down)).toBeGreaterThan(0);
     expect(overheadRise(down)).toBeLessThan(overheadRise(actor("a", 100, 100)));
-    // The same at every height: a lift is a step, only the length grows.
-    const tall = actor("a", 100, 100, 14, {
-      knockedDown: true,
-      physique: { height: "tall", build: "heavy" },
-    });
-    expect(overheadRise(tall)).toBe(overheadRise(down));
   });
 
   it("keeps the gap over the cast bar the same on screen at every zoom (#456)", () => {

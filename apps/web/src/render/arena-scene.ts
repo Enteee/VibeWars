@@ -225,7 +225,6 @@ import { HeldAtlas, type HeldFrame } from "./held-atlas.js";
 import {
   HELD_DISPLAY_BOOST,
   HELD_ITEMS,
-  heldPhysique,
   heldSprites,
   heldTip,
   type HeldBody,
@@ -1924,7 +1923,6 @@ export class ArenaScene extends Phaser.Scene {
       emblemFrame: emblemFrameOf(actor),
       primary: actor.profession,
       secondary: actor.secondaryProfession,
-      physique: actor.physique,
       armed: this.bakesWeapon(actor),
     };
   }
@@ -3572,7 +3570,6 @@ export class ArenaScene extends Phaser.Scene {
     const body: HeldBody = {
       weaponId: actor.weaponId,
       offhandId: actor.offhandId,
-      physique: heldPhysique(actor.physique),
       facing: bucketFacing(heading),
       casting: actor.castProgress !== undefined,
     };

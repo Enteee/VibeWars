@@ -1,5 +1,4 @@
 import { CREATURE_LOOKS, type CreatureLook, type ProfessionId } from "@vibewars/game-core";
-import type { FigureBody } from "@vibewars/game-protocol";
 
 import type { CapeLook } from "./cape-shape.js";
 import {
@@ -70,8 +69,7 @@ import type { Point } from "./weapon-mark-geometry.js";
 /**
  * A body's figure: its body colour, the cape it wears and the frame
  * round its emblem (#4308), the professions its outfit and accent follow
- * (#4175), its height and build (#4176), and whether it bakes its weapon
- * in (#4919).
+ * (#4175), and whether it bakes its weapon in (#4919).
  */
 export interface BodyStackLook {
   readonly kind: "body";
@@ -80,7 +78,6 @@ export interface BodyStackLook {
   readonly emblemFrame: StackEmblemFrame | undefined;
   readonly primary: ProfessionId | undefined;
   readonly secondary: ProfessionId | undefined;
-  readonly physique: FigureBody;
   /**
    * Whether the figure bakes its signature loadout in (#4919, #5035): a
    * look drawn by its character definition, holding exactly the weapon
@@ -174,7 +171,7 @@ const css = (colour: number): string => `#${colour.toString(16).padStart(6, "0")
 
 /**
  * A look's name: a body's colours, its emblem (#4308), professions,
- * physique and whether it bakes its weapon in (#4919), or a creature's
+ * and whether it bakes its weapon in (#4919), or a creature's
  * look, which is all a bake depends on.
  */
 export function stackLookKey(look: StackLook): string {
@@ -186,9 +183,8 @@ export function stackLookKey(look: StackLook): string {
     cape === undefined
       ? ""
       : `/${css(cape.main)}${css(cape.trim)}${emblemKey(cape, look.emblemFrame)}`;
-  const { height, build } = look.physique;
   const armed = look.armed ? "+armed" : "";
-  return `${css(look.body)}${worn}+${look.primary ?? ""}+${look.secondary ?? ""}+${height}+${build}${armed}`;
+  return `${css(look.body)}${worn}+${look.primary ?? ""}+${look.secondary ?? ""}${armed}`;
 }
 
 /**
@@ -558,8 +554,7 @@ function characterLyingRow(
   definition: CharacterDefinition,
 ): StackRow {
   const tones = characterTones(definition, look.body, accentOf(look.secondary)?.tone);
-  const { height } = look.physique;
-  const frame = characterLyingFrame(definition, STACK_BAKED_HEADINGS, height, CHARACTER_PX);
+  const frame = characterLyingFrame(definition, STACK_BAKED_HEADINGS, CHARACTER_PX);
   return {
     key: lyingKey(key),
     short: true,
@@ -569,7 +564,7 @@ function characterLyingRow(
     frames: STACK_BAKED_HEADINGS.map((bucket) => ({
       name: stackFrameName(key, bucket, "lying"),
       bake: (context: VectorContext, x: number, y: number) => {
-        bakeCharacterLying(context, x, y, frame, CHARACTER_PX, height, definition, bucket, tones);
+        bakeCharacterLying(context, x, y, frame, CHARACTER_PX, definition, bucket, tones);
       },
     })),
   };

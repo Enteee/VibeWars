@@ -13,7 +13,6 @@ import {
 } from "../render/arena-snapshot.js";
 import type { RenderableCapturePoint } from "../render/flag-objects.js";
 import { cssColour } from "./character-preview.js";
-import { AVERAGE_BODY } from "../render/figure-body.js";
 import {
   CAPTURE_BLINK_SECONDS,
   STROKE_BATCH_MS,
@@ -41,7 +40,6 @@ function actor(
     heroRank: 0,
     signet: undefined,
     cosmetics: {},
-    physique: AVERAGE_BODY,
     cape: undefined,
     bot: false,
     position: vec2(x, y),

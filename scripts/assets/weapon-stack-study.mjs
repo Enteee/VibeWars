@@ -10,6 +10,9 @@
 // same description gives the stack at any heading and any pose. Bow curves are
 // the WEAPON_MARK_GEOMETRY ones, so the silhouettes agree with today's marks.
 //
+// Height and build were removed in #5276; the game holds every item at the
+// average anchors. The physique rows stay as the study's record.
+//
 // Units: body radii; x forward, y right, z up; one lift = 1/12 (sprite-stack.ts).
 // Usage: node scripts/assets/weapon-stack-study.mjs
 //   writes docs/art/weapon-stack-study-*.{svg,png} and weapon-stack-study.md
