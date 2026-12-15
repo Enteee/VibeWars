@@ -966,14 +966,14 @@ describe("targetCast (#484)", () => {
 describe("castRowSkill (#727)", () => {
   it("gives the skill's icon, type badge and name", () => {
     const skill = castRowSkill("ranger.troll-unguent");
-    expect(skill.icon).toBe("/icons/skill/ranger.troll-unguent.svg");
+    expect(skill.icon).toBe("/icons/skill-small/ranger.troll-unguent.svg");
     expect(skill.badgeHtml).toContain("skill-type-badge");
     expect(skill.name).toBe("Troll Unguent");
   });
 
   it("shows an unknown skill on the bare plate, with no badge, by its id", () => {
     expect(castRowSkill("mystery.skill")).toEqual({
-      icon: "/icons/skill/unknown.svg",
+      icon: "/icons/skill-small/unknown.svg",
       badgeHtml: "",
       name: "mystery.skill",
     });
