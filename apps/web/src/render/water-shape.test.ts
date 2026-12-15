@@ -126,6 +126,7 @@ describe("waterPieces (#3350)", () => {
       {
         tunnel: undefined,
         outline: shape.outline,
+        box: { left: 0, top: 200, right: 600, bottom: 500 },
         shore: shape.outline.map((corner, at) => [
           corner,
           shape.outline[(at + 1) % shape.outline.length],
@@ -145,6 +146,24 @@ describe("waterPieces (#3350)", () => {
     expect(area(0)).toBeCloseTo(100 * 200);
     expect(area(1)).toBeCloseTo(100 * 200);
     expect(area(0) + area(1) + area(undefined)).toBeCloseTo(outlineArea(shape.outline));
+  });
+
+  it("gives each piece the box of its own outline, to cull it by (#5267)", () => {
+    const shape = waterShapeOf(RIVER);
+    const pieces = waterPieces(shape, COVERS);
+    expect(pieces.length).toBeGreaterThan(1);
+    for (const { outline, box } of pieces) {
+      expect(box).toEqual({
+        left: Math.min(...outline.map(({ x }) => x)),
+        top: Math.min(...outline.map(({ y }) => y)),
+        right: Math.max(...outline.map(({ x }) => x)),
+        bottom: Math.max(...outline.map(({ y }) => y)),
+      });
+    }
+    expect(pieces.find((piece) => piece.tunnel === 0)?.box).toMatchObject({
+      left: 100,
+      right: 200,
+    });
   });
 
   it("gives each ripple to one piece", () => {

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
+import type { Box } from "./graphics-cull.js";
 
 // Phaser probes for a browser when it loads: the scene and the ground quad only need base classes.
 vi.mock("phaser", () => ({
@@ -23,6 +24,9 @@ vi.mock("phaser", () => ({
     },
   },
 }));
+
+/** A view that holds every zone, so drawZones culls none of them (#5267). */
+const EVERYWHERE: Box = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
 
 /** Each import of env2's chunk, and the maps it was asked for (#4933); it knows no `NO_MAP`. */
 const env2Chunk = vi.hoisted(() => ({ imports: 0, maps: [] as string[] }));
@@ -340,14 +344,14 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
       add: { graphics: chain },
       now: 0,
       reducedMotion: true,
-    }) as unknown as { drawZones(): void };
+    }) as unknown as { drawZones(view: Box): void };
 
-    scene.drawZones();
+    scene.drawZones(EVERYWHERE);
     expect(overTube.alpha).toBe(0.3);
     expect(rest.alpha).toBe(1);
 
     cover.ground.alpha = 1;
-    scene.drawZones();
+    scene.drawZones(EVERYWHERE);
     expect(overTube.alpha).toBe(1);
   });
 
@@ -861,9 +865,9 @@ describe("ArenaScene zones before their materials (#4311)", () => {
       zoneGroundsOf: () => structure.zones.map(() => undefined),
       fillShape: (_: unknown, shape: unknown) => filled.push(shape),
       strokeShape: () => undefined,
-    }) as unknown as { drawZones(): void };
+    }) as unknown as { drawZones(view: Box): void };
 
-    scene.drawZones();
+    scene.drawZones(EVERYWHERE);
     const fills = calls.filter((call) => call.name === "fillStyle").map((call) => call.args[0]);
     const split = splitZones(structure);
     expect(split.some((pieces) => pieces.length > 1)).toBe(true);

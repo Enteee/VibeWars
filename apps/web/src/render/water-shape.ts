@@ -136,8 +136,30 @@ export function rippleDrift(ripple: Ripple, seconds: number, still: boolean): nu
 export interface WaterPiece {
   readonly tunnel: number | undefined;
   readonly outline: readonly Vec2[];
+  /** `outline`'s box, so a frame can tell whether the piece is on screen (#5267). */
+  readonly box: Box;
   readonly shore: readonly (readonly [Vec2, Vec2])[];
   readonly ripples: readonly Ripple[];
+}
+
+const outlineBoxes = new WeakMap<readonly Vec2[], Box>();
+
+/** The box round `outline`, worked out once per outline (#5267). */
+export function outlineBox(outline: readonly Vec2[]): Box {
+  const known = outlineBoxes.get(outline);
+  if (known !== undefined) {
+    return known;
+  }
+  const xs = outline.map(({ x }) => x);
+  const ys = outline.map(({ y }) => y);
+  const box = {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+  };
+  outlineBoxes.set(outline, box);
+  return box;
 }
 
 /**
@@ -160,7 +182,13 @@ export function waterPieces(
   const [only] = pieces;
   if (pieces.length === 1 && only !== undefined && only.tunnel === undefined) {
     return [
-      { tunnel: undefined, outline: only.outline, shore: only.shore, ripples: shape.ripples },
+      {
+        tunnel: undefined,
+        outline: only.outline,
+        box: outlineBox(only.outline),
+        shore: only.shore,
+        ripples: shape.ripples,
+      },
     ];
   }
   const placed = new Set<Ripple>();
@@ -180,6 +208,6 @@ export function waterPieces(
     for (const ripple of ripples) {
       placed.add(ripple);
     }
-    return [{ tunnel, outline, shore, ripples }];
+    return [{ tunnel, outline, box: outlineBox(outline), shore, ripples }];
   });
 }

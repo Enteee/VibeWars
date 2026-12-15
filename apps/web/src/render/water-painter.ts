@@ -2,7 +2,10 @@ import type { Vec2 } from "@vibewars/game-core";
 
 import { WATER_LOOK, type WaterLook } from "./arena-palette.js";
 import type { MapWater } from "./arena-snapshot.js";
+import { grownBy, overlaps, type Box } from "./graphics-cull.js";
 import {
+  outlineBox,
+  RIPPLE_DRIFT,
   RIPPLE_HALF_LENGTH,
   rippleDrift,
   rippleSwell,
@@ -35,7 +38,8 @@ export interface WaterPainter {
 /**
  * How one kind of water moves over env2's surface (#5206). `line` is 1
  * CSS px in world units; `ripples` draws every frame at render time
- * `seconds`, held still under reduced motion.
+ * `seconds`, held still under reduced motion, only what meets `view`
+ * (#5267), in the shape's own coordinates.
  */
 export interface WaterArt {
   readonly look: WaterLook;
@@ -45,6 +49,7 @@ export interface WaterArt {
     line: number,
     seconds: number,
     still: boolean,
+    view: Box,
   ): void;
 }
 
@@ -65,12 +70,21 @@ function proceduralWater(depth: MapWater["depth"]): WaterArt {
   const look = WATER_LOOK[depth];
   return {
     look,
-    ripples(painter, shape, line, seconds, still) {
+    ripples(painter, shape, line, seconds, still, view) {
       if (look.rings > 0 && !still) {
-        paintRingPulse(painter, shape, line, seconds, look);
+        paintRingPulse(painter, shape, line, seconds, look, view);
       }
       if (!shape.basin) {
-        paintRings(painter, shape.ripples, line, seconds, still, look.ripple, look.rippleAlpha);
+        paintRings(
+          painter,
+          shape.ripples,
+          line,
+          seconds,
+          still,
+          look.ripple,
+          look.rippleAlpha,
+          view,
+        );
         return;
       }
       // A basin's centre piece stands over the middle of its water: no ripple shows under it.
@@ -86,8 +100,9 @@ function proceduralWater(depth: MapWater["depth"]): WaterArt {
         still,
         look.ripple,
         look.rippleAlpha,
+        view,
       );
-      paintBasinSpout(painter, centre, line, seconds, still, look);
+      paintBasinSpout(painter, centre, line, seconds, still, look, view);
     },
   };
 }
@@ -96,6 +111,11 @@ function proceduralWater(depth: MapWater["depth"]): WaterArt {
 export const RING_PULSE_SECONDS = 6;
 /** World units a ring's edge swells either way. */
 export const RING_PULSE_REACH = 4;
+/**
+ * World units a ripple's stroke reaches from its centre, drifted to its
+ * furthest: one wholly further than this off the view is not drawn (#5267).
+ */
+export const RIPPLE_REACH = RIPPLE_HALF_LENGTH + RIPPLE_DRIFT;
 /** How many steps of the swell are baked: one world unit apart, too fine to see step. */
 const RING_PULSE_STEPS = 9;
 
@@ -155,7 +175,7 @@ function ringEdgesOf(
  * Deep water's rings swelling slowly outward and back over
  * `RING_PULSE_SECONDS` at render time `seconds` (#4061): a pale edge on
  * each, the inner ones a beat behind the outer, faint enough never to
- * flash. Still water has none.
+ * flash. Still water has none, and water off `view` draws none (#5267).
  */
 export function paintRingPulse(
   painter: Pick<WaterPainter, "shore" | "lineStyle" | "lineBetween">,
@@ -163,7 +183,12 @@ export function paintRingPulse(
   line: number,
   seconds: number,
   look: WaterLook,
+  view: Box,
 ): void {
+  // Every ring is inside the shore, give or take its swell and its stroke.
+  if (!overlaps(grownBy(outlineBox(shape.outline), RING_PULSE_REACH + line), view)) {
+    return;
+  }
   const edges = ringEdgesOf(painter, shape, look);
   edges.forEach((steps, ring) => {
     const swell = Math.sin((2 * Math.PI * seconds) / RING_PULSE_SECONDS - ring * 0.6);
@@ -279,9 +304,21 @@ export function insetShore(
   });
 }
 
+/** Whether a ripple at `at`, stroked `line` wide, may show in `view` (#5267). */
+function rippleInView(at: Vec2, line: number, view: Box): boolean {
+  const reach = RIPPLE_REACH + line;
+  return (
+    at.x - reach <= view.right &&
+    at.x + reach >= view.left &&
+    at.y - reach <= view.bottom &&
+    at.y + reach >= view.top
+  );
+}
+
 /**
  * Pale rings on water, each swelling and drifting slowly on its own beat
  * at render time `seconds` (#4058): ellipses, flat as the floor is.
+ * One off `view` is skipped (#5267).
  */
 export function paintRings(
   painter: Pick<WaterPainter, "lineStyle" | "strokeEllipse">,
@@ -291,8 +328,12 @@ export function paintRings(
   still: boolean,
   colour: number,
   alpha: number,
+  view: Box,
 ): void {
   for (const ripple of ripples) {
+    if (!rippleInView(ripple.at, line, view)) {
+      continue;
+    }
     const swell = rippleSwell(ripple, seconds, still);
     const width = 2 * RIPPLE_HALF_LENGTH * (0.6 + 0.4 * swell);
     painter.lineStyle(line, colour, alpha * (1 - swell * 0.6));
@@ -307,7 +348,8 @@ export function paintRings(
 
 /**
  * Level ripple strokes, each swelling and drifting on its own beat at
- * render time `seconds`: a watery zone's (#3052).
+ * render time `seconds`: a watery zone's (#3052). One off `view` is
+ * skipped (#5267).
  */
 export function paintRipples(
   painter: Pick<WaterPainter, "lineStyle" | "lineBetween">,
@@ -317,8 +359,12 @@ export function paintRipples(
   still: boolean,
   colour: number,
   alpha: number,
+  view: Box,
 ): void {
   for (const ripple of ripples) {
+    if (!rippleInView(ripple.at, 1.5 * line, view)) {
+      continue;
+    }
     const drift = rippleDrift(ripple, seconds, still);
     const { x, y } = ripple.at;
     painter.lineStyle(1.5 * line, colour, alpha * rippleSwell(ripple, seconds, still));
@@ -370,7 +416,8 @@ export function basinCentre(outline: readonly Vec2[]): BasinCentre {
 /**
  * Water falling from a basin's bowl at render time `seconds` (#4381):
  * `DROPS` streaks round its lip, each landing in a ring that spreads and
- * fades. `still`, every drop and ring holds at phase 0.
+ * fades. `still`, every drop and ring holds at phase 0. Off `view`, none
+ * is drawn (#5267).
  */
 export function paintBasinSpout(
   painter: Pick<WaterPainter, "lineStyle" | "lineBetween" | "strokeEllipse">,
@@ -379,8 +426,21 @@ export function paintBasinSpout(
   seconds: number,
   still: boolean,
   look: WaterLook,
+  view: Box,
 ): void {
   const { at, radius, height } = centre;
+  // Its widest splash lands 1.5 radii out and spreads 2 + 0.3 radii more;
+  // its drops fall from `height` up.
+  const reach = 1.8 * radius + 2 + line;
+  const spout = {
+    left: at.x - reach,
+    top: at.y - height - reach,
+    right: at.x + reach,
+    bottom: at.y + reach,
+  };
+  if (!overlaps(spout, view)) {
+    return;
+  }
   const time = still ? 0 : seconds;
   for (let k = 0; k < DROPS; k += 1) {
     const angle = (2 * Math.PI * (k + 0.5)) / DROPS;

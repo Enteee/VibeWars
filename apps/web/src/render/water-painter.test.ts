@@ -7,11 +7,17 @@ import {
   basinCentre,
   RING_PULSE_SECONDS,
   paintRingPulse,
+  paintRings,
+  paintRipples,
+  RIPPLE_REACH,
   insetShore,
   waterArtKey,
   type WaterPainter,
 } from "./water-painter.js";
 import { RIPPLE_DRIFT, RIPPLE_HALF_LENGTH, shoreDistance, waterShapeOf } from "./water-shape.js";
+
+/** A view that sees the whole map. */
+const EVERYWHERE = { left: -1e6, top: -1e6, right: 1e6, bottom: 1e6 };
 
 /** A painter that writes down every call, rounded so the record is stable. */
 function recorder(): { readonly painter: WaterPainter; readonly calls: string[] } {
@@ -92,7 +98,7 @@ describe("water art (#2984, #4058)", () => {
   it("draws one pale ring per ripple, the same twice under reduced motion", () => {
     const ripples = (seconds: number, still: boolean): string[] => {
       const { painter, calls } = recorder();
-      WATER_ART["water-deep"].ripples(painter, deep, 1, seconds, still);
+      WATER_ART["water-deep"].ripples(painter, deep, 1, seconds, still, EVERYWHERE);
       return calls;
     };
     const rings = ripples(0, false).filter((call) => call.startsWith("strokeEllipse"));
@@ -104,7 +110,7 @@ describe("water art (#2984, #4058)", () => {
   it("swells deep water's rings out and back over RING_PULSE_SECONDS, none when still (#4061)", () => {
     const pulse = (seconds: number, still: boolean): string[] => {
       const { painter, calls } = recorder();
-      WATER_ART["water-deep"].ripples(painter, deep, 1, seconds, still);
+      WATER_ART["water-deep"].ripples(painter, deep, 1, seconds, still, EVERYWHERE);
       return calls.filter((call) => call.startsWith("lineBetween"));
     };
     // Four edges a ring, every ring stroked.
@@ -113,7 +119,7 @@ describe("water art (#2984, #4058)", () => {
     expect(pulse(RING_PULSE_SECONDS / 4, false)).not.toEqual(pulse(0, false));
     expect(pulse(RING_PULSE_SECONDS, false)).toEqual(pulse(0, false));
     const { painter, calls } = recorder();
-    WATER_ART["water-shallow"].ripples(painter, shallow, 1, 0, false);
+    WATER_ART["water-shallow"].ripples(painter, shallow, 1, 0, false, EVERYWHERE);
     expect(calls.filter((call) => call.startsWith("lineBetween"))).toHaveLength(0);
   });
 });
@@ -146,7 +152,7 @@ describe("a basin (#4381)", () => {
   it("drops water from the bowl into rings, held at phase 0 when still", () => {
     const ripples = (seconds: number, still: boolean): string[] => {
       const { painter, calls } = recorder();
-      WATER_ART["water-deep"].ripples(painter, basin, 1, seconds, still);
+      WATER_ART["water-deep"].ripples(painter, basin, 1, seconds, still, EVERYWHERE);
       return calls;
     };
     const centre = basinCentre(basin.outline);
@@ -221,7 +227,7 @@ describe("water too narrow for its rings (#5105)", () => {
   /** The pulse's strokes at `seconds`, one run of edges a ring. */
   const pulseRings = (shape: typeof waterfall, seconds: number): [Vec2, Vec2][][] => {
     const { painter, calls } = recorder();
-    paintRingPulse(painter, shape, 1, seconds, WATER_LOOK.deep);
+    paintRingPulse(painter, shape, 1, seconds, WATER_LOOK.deep, EVERYWHERE);
     const rings: [Vec2, Vec2][][] = [];
     for (const call of calls) {
       if (call.startsWith("lineStyle")) {
@@ -256,5 +262,46 @@ describe("water too narrow for its rings (#5105)", () => {
         RIPPLE_HALF_LENGTH + RIPPLE_DRIFT,
       );
     }
+  });
+});
+
+describe("culling ripples to the view (#5267)", () => {
+  const ripple = { at: { x: 500, y: 500 }, seed: 0 };
+  const strokes = (calls: string[]): number =>
+    calls.filter((call) => call.startsWith("strokeEllipse") || call.startsWith("lineBetween"))
+      .length;
+  const paintBoth = (view: { left: number; top: number; right: number; bottom: number }) => {
+    const { painter, calls } = recorder();
+    paintRings(painter, [ripple], 1, 0, false, 0xffffff, 1, view);
+    paintRipples(painter, [ripple], 1, 0, false, 0xffffff, 1, view);
+    return strokes(calls);
+  };
+
+  it("draws a ripple in the view, as rings and as strokes", () => {
+    expect(paintBoth({ left: 400, top: 400, right: 600, bottom: 600 })).toBe(2);
+  });
+
+  it("queues nothing for a ripple wholly off the view", () => {
+    expect(paintBoth({ left: 0, top: 0, right: 400, bottom: 400 })).toBe(0);
+  });
+
+  it("still draws a ripple straddling the view's edge", () => {
+    // The view ends a little short of its centre: its stroke reaches in.
+    const edge = 500 - RIPPLE_REACH / 2;
+    expect(paintBoth({ left: 0, top: 400, right: edge, bottom: 600 })).toBe(2);
+  });
+
+  it("queues no ring pulse for deep water off the view", () => {
+    const off = recorder();
+    paintRingPulse(off.painter, deep, 1, 1, WATER_LOOK.deep, {
+      left: 1000,
+      top: 1000,
+      right: 1400,
+      bottom: 1400,
+    });
+    expect(off.calls).toEqual([]);
+    const on = recorder();
+    paintRingPulse(on.painter, deep, 1, 1, WATER_LOOK.deep, EVERYWHERE);
+    expect(strokes(on.calls)).toBeGreaterThan(0);
   });
 });

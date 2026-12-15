@@ -11,6 +11,7 @@ import {
   type HazardFrame,
   type HazardKind,
   type HazardPainter,
+  zoneMarksBox,
 } from "./hazard-marks.js";
 
 const AREA: RenderableShape = { kind: "rect", x: 20, y: 20, width: 70, height: 70 };
@@ -124,5 +125,57 @@ describe("a hazard's clocks (#3053)", () => {
     expect(back.travelled).toBe(50);
     expect(back.heading.x).toBe(-1);
     expect(pathMotionAt(undefined, 3).travelled).toBe(0);
+  });
+});
+
+describe("zoneMarksBox (#5267)", () => {
+  it("is the area's box, raised by its height for a rockfall's falling stones", () => {
+    const area: RenderableShape = { kind: "rect", x: 60, y: 180, width: 80, height: 40 };
+    expect(zoneMarksBox(area)).toEqual({ left: 60, top: 140, right: 140, bottom: 220 });
+  });
+
+  it("holds every point a rockfall draws, at every moment of its strike", () => {
+    const area: RenderableShape = { kind: "rect", x: -60, y: -30, width: 120, height: 60 };
+    const box = zoneMarksBox(area);
+    const points: { x: number; y: number }[] = [];
+    const at = (x: number, y: number, rx = 0, ry = rx): void => {
+      points.push({ x: x - rx, y: y - ry }, { x: x + rx, y: y + ry });
+    };
+    const painter = {
+      fillStyle: () => undefined,
+      lineStyle: () => undefined,
+      fillCircle: (x: number, y: number, r: number) => at(x, y, r),
+      fillEllipse: (x: number, y: number, w: number, h: number) => at(x, y, w / 2, h / 2),
+      strokeEllipse: (x: number, y: number, w: number, h: number) => at(x, y, w / 2, h / 2),
+      fillTriangle: (...xy: number[]) => {
+        for (let k = 0; k + 1 < xy.length; k += 2) {
+          at(xy[k] ?? 0, xy[k + 1] ?? 0);
+        }
+      },
+      lineBetween: (x1: number, y1: number, x2: number, y2: number) => {
+        at(x1, y1);
+        at(x2, y2);
+      },
+    };
+    for (const phase of ["idle", "telegraph", "active"] as const) {
+      for (let k = 0; k <= 20; k += 1) {
+        HAZARD_ART.rockfall(painter, {
+          area,
+          phase,
+          progress: k / 20,
+          now: k * 0.37,
+          line: 1,
+          heading: { x: 1, y: 0 },
+          travelled: 0,
+        });
+      }
+    }
+    expect(points.length).toBeGreaterThan(0);
+    const xs = points.map(({ x }) => x);
+    const ys = points.map(({ y }) => y);
+    expect(Math.min(...xs)).toBeGreaterThanOrEqual(box.left);
+    expect(Math.max(...xs)).toBeLessThanOrEqual(box.right);
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(box.top);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(box.bottom);
   });
 });
