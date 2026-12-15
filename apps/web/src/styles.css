@@ -6707,10 +6707,13 @@ body.has-expanded-training #screens {
 /* The recharge clock-wipe (#152), on the HUD and the Training Ground
    alike: full when the recharge starts, clearing clockwise from 12 as it
    runs down. Over the icon, badge and name, under the hotkey (which is
-   lifted above it), and never in the way of a click. */
+   lifted above it), and never in the way of a click. Its own compositor
+   layer, so repainting the wipe each frame does not re-rasterize the
+   icon under it (#5264). */
 .recharge-overlay {
   position: absolute;
   inset: 0;
+  will-change: transform;
   background: conic-gradient(
     from 0deg,
     transparent calc((1 - var(--recharge)) * 1turn),
@@ -9212,11 +9215,13 @@ button.skill-group-header > .skill-group-rank {
 }
 
 /* The recharge wipe's shade, run the other way: dark from 12 clockwise
-   as the wait runs out (#152). */
+   as the wait runs out (#152). Its own compositor layer, so repainting
+   it does not re-rasterize the icon under it (#5264). */
 .party-armed::after {
   content: "";
   position: absolute;
   inset: 0;
+  will-change: transform;
   background: conic-gradient(
     from 0deg,
     var(--recharge-shade) calc(var(--armed, 0) * 1turn),
