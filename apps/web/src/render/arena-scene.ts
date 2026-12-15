@@ -601,7 +601,9 @@ import {
   type SurfaceTile,
 } from "./texture-pack/ground-textures.js";
 import { TILE } from "./texture-pack/materials.js";
-import { CombatParticles } from "./combat-particles.js";
+import { CombatParticles, PARTICLE_LOOK } from "./combat-particles.js";
+import { FrameShake } from "./camera-shake.js";
+import { pulseTimes, signatureOf, type SignaturePainter } from "./skill-signatures.js";
 import { boxOfPoints, faceShades, stencilSteps, type DrawnWall } from "./wall-tops.js";
 import { withZoneLights } from "./zone-light.js";
 import { shownFill } from "./cell-cover.js";
@@ -778,6 +780,17 @@ const DRAWBRIDGE_FOLD_SECONDS = 0.8;
 /** The camera's jolt as a drawbridge on screen lands (#4582): how long, in ms, and how hard, as a share of the view. */
 const BRIDGE_SHAKE_MS = 220;
 const BRIDGE_SHAKE_INTENSITY = 0.006;
+/** A meteor's jolt as it lands on screen (#5272), smaller than a drawbridge's. */
+const METEOR_SHAKE_MS = 140;
+const METEOR_SHAKE_INTENSITY = 0.003;
+/** How many chunks of rubble a meteor throws (#5272), and their colour. */
+const METEOR_DEBRIS = 10;
+const METEOR_DEBRIS_COLOUR = 0x5a3a26;
+/**
+ * How far back a signature first seen this frame counts as already drawn
+ * (#5272): a strike landing as its area appears still lands on screen.
+ */
+const SIGNATURE_FIRST_SIGHT_SECONDS = 0.25;
 /** How long that ground takes to fade out or back in, in seconds. */
 const TUNNEL_CUTAWAY_FADE = 0.2;
 /**
@@ -787,6 +800,17 @@ const TUNNEL_CUTAWAY_FADE = 0.2;
 const COVERED_SILHOUETTE_ALPHA = 0.8;
 
 /** A body of water, and its pieces split by the tunnel covers under it (#3350). */
+/** A signature ground effect as last drawn (#5272). */
+interface SignatureSeen {
+  effect: RenderableGroundEffect;
+  x: number;
+  y: number;
+  /** The match clock it was drawn at. */
+  clock: number;
+  /** The match clock it ends at: its own, or the last it was seen at if it went early. */
+  endsAt: number;
+}
+
 interface WaterSplit {
   readonly shape: WaterShape;
   readonly pieces: readonly WaterPiece[];
@@ -1606,6 +1630,28 @@ export class ArenaScene extends Phaser.Scene {
   private readonly glowRing: GlowRing = { radius: 0, alpha: 0 };
   /** Each fire area's tongues, by its id: they depend on nothing that changes (#4054). */
   private readonly flameTongues = new Map<number, readonly FlameTongue[]>();
+  /**
+   * Each signature ground effect (#5272) as last drawn, by its id: the
+   * clock it was drawn at, so a strike lands once, and where, so its
+   * scorch can fade out after the area is gone.
+   */
+  private readonly signatureSeen = new Map<number, SignatureSeen>();
+  /** Signature ground effects that have ended, still fading out, by id. */
+  private readonly signatureLingering = new Map<number, SignatureSeen>();
+  /** Where the signature being drawn paints, and the band its debris flies on. */
+  private signatureGraphics: Phaser.GameObjects.Graphics | undefined;
+  private signatureLayer = 0;
+  private readonly signaturePainter: SignaturePainter = {
+    fillStyle: (colour, alpha) => this.signatureGraphics?.fillStyle(colour, alpha),
+    fillCircle: (x, y, radius) => this.signatureGraphics?.fillCircle(x, y, radius),
+    lineStyle: (width, colour, alpha) => this.signatureGraphics?.lineStyle(width, colour, alpha),
+    lineBetween: (x1, y1, x2, y2) => this.signatureGraphics?.lineBetween(x1, y1, x2, y2),
+    impact: (x, y, radius, seed) => {
+      this.signatureImpact(x, y, radius, seed);
+    },
+  };
+  /** The camera's shakes this frame: at most one (#5272). */
+  private readonly frameShake = new FrameShake();
   private readonly domeLayer: DomeLayer = { x: 0, y: 0, radius: 0, alpha: 0 };
   private readonly corner = { x: 0, y: 0 };
   private readonly nextCorner = { x: 0, y: 0 };
@@ -2147,6 +2193,7 @@ export class ArenaScene extends Phaser.Scene {
     const { body: g } = floor;
     this.now = time / 1000;
     this.reducedMotion = prefersReducedMotion();
+    this.frameShake.reset();
     // The menu fight is not on screen until its first frame's work is
     // done in steps (#4318): nothing of it is drawn meanwhile.
     if (this.warmup === "steps" && !this.warm) {
@@ -2557,10 +2604,14 @@ export class ArenaScene extends Phaser.Scene {
    * motion; its BANG plays all the same (`soundsForWorld`).
    */
   private drawBridgeLanding(gate: RenderableGate, openedAt: number, lands: boolean): void {
-    const camera = this.cameras.main;
-    const centre = gateCentre(gate.wall);
-    if (lands && !this.reducedMotion && camera.worldView.contains(centre.x, centre.y)) {
-      camera.shake(BRIDGE_SHAKE_MS, BRIDGE_SHAKE_INTENSITY);
+    if (lands) {
+      this.frameShake.shakeIfSeen(
+        this.cameras.main,
+        gateCentre(gate.wall),
+        BRIDGE_SHAKE_MS,
+        BRIDGE_SHAKE_INTENSITY,
+        this.reducedMotion,
+      );
     }
     const effects = this.markGraphics;
     const age = this.now - openedAt - DRAWBRIDGE_FOLD_SECONDS;
@@ -5487,6 +5538,7 @@ export class ArenaScene extends Phaser.Scene {
         this.flameTongues.delete(id);
       }
     }
+    this.drawEndedSignatures(g, seen, clock);
     this.drawShoutRings(g);
     this.drawSpiritRings(g);
   }
@@ -5569,6 +5621,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     g.fillStyle(colours.pool, stackedPoolAlpha(look.poolAlpha * breath, overlaps));
     g.fillCircle(x, y, effect.radius);
+    this.drawSignature(g, effect, x, y, clock);
     g.lineStyle(look.edgeWidth, colours.edge, artEdgeAlpha(art, look));
     if (look.dashed) {
       for (const arc of dashedCircle(effect.radius, GROUND_DASH, GROUND_GAP)) {
@@ -5600,6 +5653,127 @@ export class ArenaScene extends Phaser.Scene {
     }
     g.fillStyle(teamColour(effect.owner), 1);
     g.fillCircle(x + GROUND_ICON_SIZE / 2, y - GROUND_ICON_SIZE / 2, OWNER_PIP_RADIUS);
+  }
+
+  /**
+   * `effect`'s own look (#5272, ADR-0070), if its skill has one: over its
+   * pool, under its edge, from its pulse schedule. Nothing off screen.
+   */
+  private drawSignature(
+    g: Phaser.GameObjects.Graphics,
+    effect: RenderableGroundEffect,
+    x: number,
+    y: number,
+    clock: number,
+  ): void {
+    const signature = signatureOf(effect.skillId);
+    if (signature?.groundPulse === undefined) {
+      return;
+    }
+    const seen = this.signatureSeen.get(effect.id);
+    const since = seen?.clock ?? clock - SIGNATURE_FIRST_SIGHT_SECONDS;
+    if (seen === undefined) {
+      this.signatureSeen.set(effect.id, { effect, x, y, clock, endsAt: effect.endsAt });
+    } else {
+      seen.effect = effect;
+      seen.x = x;
+      seen.y = y;
+      seen.clock = clock;
+      seen.endsAt = effect.endsAt;
+    }
+    this.paintSignature(g, effect, x, y, since, clock, effect.endsAt);
+  }
+
+  /** Paints `effect`'s signature as it stands at `clock`, ending at `endsAt`, unless it is off screen. */
+  private paintSignature(
+    g: Phaser.GameObjects.Graphics,
+    effect: RenderableGroundEffect,
+    x: number,
+    y: number,
+    since: number,
+    clock: number,
+    endsAt: number,
+  ): void {
+    const signature = signatureOf(effect.skillId);
+    const skill = getSkill(effect.skillId);
+    if (signature?.groundPulse === undefined || skill === undefined) {
+      return;
+    }
+    const reach = effect.radius + signature.reach;
+    const box = { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+    if (!overlaps(box, this.cameraView())) {
+      return;
+    }
+    const startedAt = effect.endsAt - effect.durationSeconds;
+    this.signatureGraphics = g;
+    this.signatureLayer = effect.layer;
+    signature.groundPulse(
+      {
+        id: effect.id,
+        x,
+        y,
+        radius: effect.radius,
+        layer: effect.layer,
+        clock,
+        since,
+        startedAt,
+        endsAt,
+        pulses: pulseTimes(skill, startedAt),
+        reducedMotion: this.reducedMotion,
+      },
+      this.signaturePainter,
+    );
+    this.signatureGraphics = undefined;
+  }
+
+  /**
+   * The signatures whose ground effect is gone (#5272): ended where the
+   * area did, even early, so no strike that will not come is foreseen;
+   * drawn on until they have faded out.
+   */
+  private drawEndedSignatures(
+    ground: Phaser.GameObjects.Graphics,
+    seen: ReadonlySet<number>,
+    clock: number,
+  ): void {
+    for (const [id, last] of this.signatureSeen) {
+      if (!seen.has(id)) {
+        this.signatureSeen.delete(id);
+        last.endsAt = Math.min(last.effect.endsAt, last.clock);
+        this.signatureLingering.set(id, last);
+      }
+    }
+    for (const [id, ended] of this.signatureLingering) {
+      const linger = signatureOf(ended.effect.skillId)?.lingerSeconds ?? 0;
+      const { effect, x, y, endsAt } = ended;
+      if (clock > endsAt + linger) {
+        this.signatureLingering.delete(id);
+        continue;
+      }
+      const g = effect.layer > 0 ? this.deckGroundGraphicsOf(effect.layer) : ground;
+      this.paintSignature(g, effect, x, y, clock, clock, endsAt);
+    }
+  }
+
+  /** A signature's strike landing (#5272): its rubble thrown, and a small shake if it is seen. */
+  private signatureImpact(x: number, y: number, radius: number, seed: number): void {
+    this.combatParticles.emit({
+      kind: "debris",
+      at: { x, y },
+      radius: radius * 0.3,
+      lift: PARTICLE_LOOK.debris.fall,
+      layer: this.signatureLayer,
+      colour: METEOR_DEBRIS_COLOUR,
+      count: METEOR_DEBRIS,
+      seed,
+    });
+    this.frameShake.shakeIfSeen(
+      this.cameras.main,
+      { x, y },
+      METEOR_SHAKE_MS,
+      METEOR_SHAKE_INTENSITY,
+      this.reducedMotion,
+    );
   }
 
   /**

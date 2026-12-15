@@ -16,7 +16,16 @@ import { mix } from "./arena-palette.js";
 import { VIEW_SQUASH } from "./camera.js";
 
 /** What threw a particle; each kind flies as its `PARTICLE_LOOK` says. */
-const KINDS = ["spark", "gather", "release", "heal-rise", "sparkle", "shard", "rise"] as const;
+const KINDS = [
+  "spark",
+  "gather",
+  "release",
+  "heal-rise",
+  "sparkle",
+  "shard",
+  "rise",
+  "debris",
+] as const;
 export type ParticleKind = (typeof KINDS)[number];
 
 /** How many particles live at once, across every effect, before the oldest is reused. */
@@ -97,6 +106,16 @@ export const PARTICLE_LOOK: Readonly<Record<ParticleKind, ParticleLook>> = {
     lifeMs: [300, 400],
     size: [3, 4],
     core: 0.7,
+    squash: VIEW_SQUASH,
+  },
+  // A meteor's rubble (#5272): thrown out over the floor, up and back
+  // down onto it when emitted with a lift equal to its fall.
+  debris: {
+    reach: [14, 34],
+    fall: 22,
+    lifeMs: [500, 700],
+    size: [3, 5],
+    core: 0.35,
     squash: VIEW_SQUASH,
   },
 };
