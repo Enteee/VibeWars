@@ -1747,6 +1747,13 @@ interface BotWaysPricing {
   readonly walls: number[];
   /** What felling each priced wall wins each team, by index. */
   readonly wallGains: Map<number, readonly number[]>;
+  /**
+   * Each team's way length under each wall set priced so far (#5246): a
+   * team's way is fixed for the pricing and a set's paths never change,
+   * so the set alone keys it. Levers and pairs that open the same set
+   * ask the same question; about half the questions are repeats.
+   */
+  readonly costs: Map<WallSet, number[]>;
 }
 
 /** The walls of one combination of gates, and the paths round them (#2691). */
@@ -5512,10 +5519,11 @@ export class MatchSimulation {
           };
     });
     const now = this.#currentWallSet();
+    const costs = new Map<WallSet, number[]>();
     return {
       ways,
-      before: ways.map((way) =>
-        way === undefined ? Number.POSITIVE_INFINITY : this.#wayCost(now, way),
+      before: ways.map((way, team) =>
+        way === undefined ? Number.POSITIVE_INFINITY : this.#pricedWayCost(costs, now, team, way),
       ),
       reached: [],
       best: [],
@@ -5526,12 +5534,13 @@ export class MatchSimulation {
         standing(wall) && wall.statue !== true ? [at] : [],
       ),
       wallGains: new Map(),
+      costs,
     };
   }
 
   /** One step of `pricing`: the next lever, else the next pair of levers, else the next wall. */
   #priceBotWays(pricing: BotWaysPricing): void {
-    const { ways, before, reached, best } = pricing;
+    const { ways, before, reached, best, costs } = pricing;
     const now = this.#currentWallSet();
     // How much cheaper `after` makes the way of each team `asked` names:
     // 0 for the rest, and with no way either way.
@@ -5540,7 +5549,8 @@ export class MatchSimulation {
         if (way === undefined || asked[team] !== true) {
           return 0;
         }
-        const gain = (before[team] ?? Number.POSITIVE_INFINITY) - this.#wayCost(after, way);
+        const gain =
+          (before[team] ?? Number.POSITIVE_INFINITY) - this.#pricedWayCost(costs, after, team, way);
         return Number.isNaN(gain) ? 0 : gain;
       });
     // Whether each team can walk to `reach` on `layer` now: one search per
@@ -5696,6 +5706,21 @@ export class MatchSimulation {
       }
     }
     return from === undefined || to === undefined ? undefined : { from, to };
+  }
+
+  /** `#wayCost` of `team`'s `way` under `walls`, asked once a pricing (#5246). */
+  #pricedWayCost(costs: Map<WallSet, number[]>, walls: WallSet, team: number, way: Way): number {
+    let known = costs.get(walls);
+    if (known === undefined) {
+      known = [];
+      costs.set(walls, known);
+    }
+    let cost = known[team];
+    if (cost === undefined) {
+      cost = this.#wayCost(walls, way);
+      known[team] = cost;
+    }
+    return cost;
   }
 
   /** What `way` costs to walk under `walls` (#3138, #3521): Infinity with no route. */
