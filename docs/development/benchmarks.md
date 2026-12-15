@@ -803,7 +803,9 @@ Three runs on the hosted runner (perf-bench run 49030595583, attempts
 ## Perf hunts
 
 Profiles that rank where the time goes, with a proposed fix per hot spot:
-[December 2026](perf-hunt-2026-12.md) (#5236).
+[December 2026](perf-hunt-2026-12.md) (#5236). The December 2026 lag
+report, which looks for the commit that made play feel slower:
+[perf-lag-2026-12.md](perf-lag-2026-12.md) (#5263).
 
 ## What is not measured
 
