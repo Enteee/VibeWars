@@ -635,6 +635,7 @@ import type { Environment2 } from "./environment/env2.js";
 import type { EnvironmentLayer } from "./environment/environment-layer.js";
 import type { MapCost } from "./frame-timing.js";
 import { uploadCanvasRect } from "./canvas-rect-upload.js";
+import { installConvexFillPath } from "./convex-fill-path.js";
 import { characterGrip, heldAtGrips } from "./character/atlas.js";
 import {
   CHARACTER_DEFINITIONS,
@@ -2031,6 +2032,10 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   public create(): void {
+    // Before the first Graphics: each takes its fill node when it is made.
+    if (this.renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer) {
+      installConvexFillPath(this.renderer);
+    }
     const sheet = this.textures.get(ATLAS);
     const map = this.cache.json.get(ATLAS_MAP) as AtlasMap;
     for (const [frame, { x, y, w, h }] of Object.entries(map.frames)) {

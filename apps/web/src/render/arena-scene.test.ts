@@ -9,6 +9,8 @@ vi.mock("phaser", () => ({
     GameObjects: { Shader: Object },
     TintModes: { MULTIPLY: 0, FILL: 1 },
     BlendModes: { MULTIPLY: 2 },
+    // The convex fill node (#5244) extends one.
+    Renderer: { WebGL: { RenderNodes: { FillPath: Object } } },
     Math: {
       Vector2: class {
         readonly x: number;

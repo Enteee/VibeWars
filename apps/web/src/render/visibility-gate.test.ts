@@ -56,6 +56,8 @@ vi.mock("phaser", async () => {
       BlendModes: { ADD: 1, MULTIPLY: 2 },
       Geom: { Polygon: { Earcut } },
       Math: { Vector2 },
+      // The convex fill node (#5244) extends one.
+      Renderer: { WebGL: { RenderNodes: { FillPath: Object } } },
     },
   };
 });

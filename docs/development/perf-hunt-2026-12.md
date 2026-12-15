@@ -188,6 +188,13 @@ around one frame, with each Graphics tagged.
   farthest zoom.
 - **Proof:** render bench follow p50 on HoH, and the screenshots.
 
+**Done in #5244, another way.** Tagged, the cost was not static shapes:
+weather particles (63 %) and characters' bodies (21 %) are redrawn every
+frame, and static Graphics were about 3 %. Nearly every path is convex,
+so `apps/web/src/render/convex-fill-path.ts` cuts convex paths as a fan
+and leaves the rest to earcut. Earcut went from 1.70 % of the main
+thread to 0.01 %, with no texture to bake, rebuild or leak.
+
 ## Not ranked: no number yet
 
 - **Snapshot send stringifies each part three times:** `packSnapshot`
