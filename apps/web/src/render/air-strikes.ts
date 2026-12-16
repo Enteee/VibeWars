@@ -36,9 +36,9 @@ import type {
 } from "./skill-signatures.js";
 
 /** The air family's colours (#5273): a white core, a pale violet glow, never a saturated blue. */
-export const CORE = 0xf6f2ff;
-export const GLOW = 0xb8a2ff;
-export const DEEP = 0x8a70e0;
+export const CORE = 0xffffff;
+export const GLOW = 0xa77bff;
+export const DEEP = 0x6f55c4;
 /** Weakness's sag: a sickly, dim violet. */
 const SICK = 0x8c7c9c;
 /** Wind: pale gusts, and the dust they kick up. */
@@ -48,8 +48,8 @@ const DUST = 0xb0a088;
 const CRACK = 0x120e1c;
 
 /** How long a bolt holds and re-jitters, s, and how long its afterimage takes to fade. */
-export const BOLT_HOLD = 0.15;
-export const BOLT_FADE = 0.2;
+export const BOLT_HOLD = 0.1;
+export const BOLT_FADE = 0.1;
 /** How many shapes a bolt takes while it holds: the first, and two re-jitters. */
 const BOLT_SHAPES = 3;
 /** How high over its target a bolt from the sky starts, world px, and how far to the side. */
