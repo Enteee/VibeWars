@@ -891,6 +891,8 @@ export const GLOWING_GAZE: SkillSignature = capped({
 
 /** How much larger than its unit sketch the phoenix flies: it is the showpiece shot. */
 const PHOENIX_SCALE = 1.5;
+/** How far each of a Phoenix's wings reaches as it bursts, world px. */
+const PHOENIX_WING = 60;
 
 /** The phoenix at `at`, flying along `heading`: wings beating at `beat` radians, a flame tail. */
 function paintPhoenix(
@@ -968,19 +970,24 @@ export const PHOENIX: SkillSignature = capped({
       const age = ageOf(frame);
       const t = age / 0.3;
       if (t < 1) {
-        // It bursts with its wings spread wide.
+        // It bursts with its wings spread wide, opening to the study's 60 and thinning to nothing.
         paintBurst(painter, frame.at, HEART, t);
-        painter.fillStyle(FIRE, 0.6 * (1 - t));
-        const span = 26 + 14 * easeOut(t);
-        for (const side of [1, -1]) {
-          painter.fillTriangle(
-            frame.at.x,
-            frame.at.y - 4,
-            frame.at.x + side * span,
-            frame.at.y - 16 - 8 * t,
-            frame.at.x + side * span * 0.55,
-            frame.at.y + 4,
-          );
+        const span = PHOENIX_WING * (0.5 + 0.5 * easeOut(clamp01(t * 2)));
+        for (const [colour, alpha, share] of [
+          [FIRE, 0.85, 1],
+          [GOLD, 0.9, 0.6],
+        ] as const) {
+          painter.fillStyle(colour, alpha * (1 - t));
+          for (const side of [1, -1]) {
+            painter.fillTriangle(
+              frame.at.x,
+              frame.at.y - 4,
+              frame.at.x + side * span * share,
+              frame.at.y - (16 + 8 * t) * share,
+              frame.at.x + side * span * share * 0.55,
+              frame.at.y + 4 * share,
+            );
+          }
         }
       }
       // Golden embers drifting down onto whoever it healed.
