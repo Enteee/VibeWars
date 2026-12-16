@@ -51,17 +51,17 @@ const FLAT = 0.55;
 const TURN = 2 * Math.PI;
 
 /** Whether `frame`'s status still holds: none past its end. */
-function holds(frame: OnBodyFrame): boolean {
+export function holds(frame: OnBodyFrame): boolean {
   return frame.endsAt === null || frame.clock < frame.endsAt;
 }
 
 /** Seconds since the status was applied, for its motion: 0, held, under reduced motion. */
-function elapsed(frame: OnBodyFrame): number {
+export function elapsed(frame: OnBodyFrame): number {
   return frame.reducedMotion ? 0 : frame.clock - (frame.startedAt ?? frame.clock);
 }
 
 /** The share of its time gone, 0..1: 0 under reduced motion and for a status with no end. */
-function spent(frame: OnBodyFrame): number {
+export function spent(frame: OnBodyFrame): number {
   const { startedAt, endsAt } = frame;
   if (frame.reducedMotion || startedAt === null || endsAt === null || endsAt <= startedAt) {
     return 0;
@@ -70,7 +70,7 @@ function spent(frame: OnBodyFrame): number {
 }
 
 /** An ellipse on the ground: its centre and its two half-axes, world px. */
-interface Ellipse {
+export interface Ellipse {
   readonly x: number;
   readonly y: number;
   readonly across: number;
@@ -83,13 +83,13 @@ interface Ellipse {
  * limit r + 6), 0.8 as tall as wide, so its sides and lower rim show round
  * a body that covers most of its own feet.
  */
-function feetOf(frame: OnBodyFrame): Ellipse {
+export function feetOf(frame: OnBodyFrame): Ellipse {
   const r = frame.radius;
   return { x: frame.at.x, y: frame.at.y + 0.35 * r, across: 1.38 * r, deep: 1.38 * r * 0.8 };
 }
 
 /** The point at `angle` on `ellipse`, `share` of the way out, `lift` px up. */
-function on(ellipse: Ellipse, angle: number, share = 1, lift = 0): Point {
+export function on(ellipse: Ellipse, angle: number, share = 1, lift = 0): Point {
   return {
     x: ellipse.x + Math.cos(angle) * ellipse.across * share,
     y: ellipse.y + Math.sin(angle) * ellipse.deep * share - lift,
@@ -97,19 +97,25 @@ function on(ellipse: Ellipse, angle: number, share = 1, lift = 0): Point {
 }
 
 /** `count` points along `ellipse` from angle `from` to `to`, both ends in. */
-function along(ellipse: Ellipse, from: number, to: number, count: number, share = 1): Point[] {
+export function along(
+  ellipse: Ellipse,
+  from: number,
+  to: number,
+  count: number,
+  share = 1,
+): Point[] {
   return Array.from({ length: count }, (_, k) =>
     on(ellipse, from + ((to - from) * k) / (count - 1), share),
   );
 }
 
 /** Whether a point at `angle` round a body lies behind it: the far half, up the screen. */
-function behind(angle: number): boolean {
+export function behind(angle: number): boolean {
   return Math.sin(angle) < 0;
 }
 
 /** A body's box: from its head down to its centre, and `radii` of its radius and `px` past. */
-function bodyBounds(
+export function bodyBounds(
   radii: number,
   px: number,
 ): (x: number, y: number, tall: number, radius: number) => Box {
