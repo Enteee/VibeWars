@@ -1,10 +1,4 @@
-import {
-  AREA_EARSHOT,
-  SKILLS_BY_ID,
-  findStatusDefinition,
-  getSkill,
-  getWeapon,
-} from "@vibewars/game-core";
+import { AREA_EARSHOT, SKILLS_BY_ID, findStatusDefinition, getSkill } from "@vibewars/game-core";
 import type { Skill, SkillProfession, SkillType, StatusCategory, Vec2 } from "@vibewars/game-core";
 import type { CombatMessage, MatchSnapshot, PlayerSnapshot } from "@vibewars/game-session";
 
@@ -427,24 +421,24 @@ function pairs<Place extends { readonly kind: string }>(
 /**
  * The cue your own ranged shot leaving the string plays (#5317). Its
  * combat message arrives only when it lands, so the release is read off
- * your swing wrapping between two snapshots while you wield a weapon
- * that shoots. A melee swing's hit or miss is heard from its message.
+ * the snapshot's projectiles: a weapon's shot of yours, an attack skill's
+ * included, that `prev` did not carry. A spell's flight carries its
+ * `skillId` and is heard from its cast. A melee swing's hit or miss is
+ * heard from its message.
  */
 export function soundsForSwing(
   prev: MatchSnapshot | undefined,
   next: MatchSnapshot,
   selfId: string,
 ): SoundId[] {
-  const before = prev === undefined ? undefined : playerById(prev, selfId);
-  const after = playerById(next, selfId);
-  if (before === undefined || after?.weaponId === undefined) {
+  if (prev === undefined) {
     return [];
   }
-  const shoots = getWeapon(after.weaponId)?.projectileSpeed !== undefined;
-  // Both mid-swing: a swing broken off by walking away drops to 0 too.
-  const wrapped =
-    before.swingTotal > 0 && after.swingTotal > 0 && after.swingElapsed < before.swingElapsed;
-  return shoots && wrapped ? ["bow-release"] : [];
+  const known = new Set(prev.projectiles.map((shot) => shot.id));
+  const released = next.projectiles.some(
+    (shot) => shot.attackerId === selfId && shot.skillId === undefined && !known.has(shot.id),
+  );
+  return released ? ["bow-release"] : [];
 }
 
 /**

@@ -6,6 +6,7 @@ import type {
   GroundEffectSnapshot,
   MatchSnapshot,
   PlayerSnapshot,
+  ProjectileSnapshot,
 } from "@vibewars/game-session";
 
 import {
@@ -1024,25 +1025,39 @@ describe("castPitch (#3298)", () => {
 });
 
 describe("soundsForSwing (#5317)", () => {
-  const swinging = (weaponId: string, swingElapsed: number, swingTotal = 2): MatchSnapshot =>
-    snapshot([player(ME, { weaponId, swingElapsed, swingTotal })]);
-
-  it("twangs your bow as its swing wraps, and stays silent for a sword", () => {
-    expect(soundsForSwing(swinging("longbow", 1.9), swinging("longbow", 0.05), ME)).toEqual([
-      "bow-release",
-    ]);
-    expect(soundsForSwing(swinging("sword", 1.9), swinging("sword", 0.05), ME)).toEqual([]);
+  const shot = (id: number, attackerId = ME, skillId?: string): ProjectileSnapshot => ({
+    id,
+    attackerId,
+    skillId,
+    from: { x: 0, y: 0 },
+    to: { x: 100, y: 0 },
+    fromLayer: 0,
+    toLayer: 0,
+    launchedAt: 0,
+    flightSeconds: 0.5,
+  });
+  /** You with a longbow at `swingElapsed`, and the shots in flight. */
+  const drawing = (
+    swingElapsed: number,
+    projectiles: ProjectileSnapshot[] = [],
+  ): MatchSnapshot => ({
+    ...snapshot([player(ME, { weaponId: "longbow", swingElapsed, swingTotal: 2 })]),
+    projectiles,
   });
 
-  it("stays silent mid-draw, for a draw broken off, and before the first snapshot", () => {
-    expect(soundsForSwing(swinging("longbow", 0.5), swinging("longbow", 0.6), ME)).toEqual([]);
-    expect(soundsForSwing(swinging("longbow", 1.2), swinging("longbow", 0, 0), ME)).toEqual([]);
-    expect(soundsForSwing(undefined, swinging("longbow", 0.05), ME)).toEqual([]);
+  it("twangs as your shot leaves, once", () => {
+    expect(soundsForSwing(drawing(1.9), drawing(0.05, [shot(7)]), ME)).toEqual(["bow-release"]);
+    expect(soundsForSwing(drawing(0.05, [shot(7)]), drawing(0.15, [shot(7)]), ME)).toEqual([]);
   });
 
-  it("is silent for another's bow", () => {
-    const theirs = (swingElapsed: number): MatchSnapshot =>
-      snapshot([player(ME), player("ally", { weaponId: "longbow", swingElapsed, swingTotal: 2 })]);
-    expect(soundsForSwing(theirs(1.9), theirs(0.05), ME)).toEqual([]);
+  it("stays silent when a skill cast or a target switch resets the draw with no shot", () => {
+    expect(soundsForSwing(drawing(1.2), drawing(0), ME)).toEqual([]);
+    expect(soundsForSwing(drawing(1.2, [shot(3)]), drawing(0.02, [shot(3)]), ME)).toEqual([]);
+  });
+
+  it("is silent for a spell's flight, another's shot, and before the first snapshot", () => {
+    expect(soundsForSwing(drawing(0.5), drawing(0.6, [shot(8, ME, "flare")]), ME)).toEqual([]);
+    expect(soundsForSwing(drawing(0.5), drawing(0.6, [shot(9, "ally")]), ME)).toEqual([]);
+    expect(soundsForSwing(undefined, drawing(0.05, [shot(7)]), ME)).toEqual([]);
   });
 });
