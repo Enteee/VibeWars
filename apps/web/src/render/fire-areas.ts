@@ -150,7 +150,7 @@ function paintHotTongue(
 // --- Fire Storm ---------------------------------------------------------
 /** How high the swirling column of flecks reaches over the area, world px. */
 const STORM_HEIGHT = 70;
-const STORM_FLECKS = 16;
+const STORM_FLECKS = 14;
 /** How long a fleck takes to fall the column, s, and how fast the column turns, rad/s. */
 const FLECK_FALL = 0.9;
 const STORM_SWIRL = 1.4;
@@ -262,7 +262,7 @@ export const FIRE_STORM: GroundPulseArt = live({
   paintAftermath(painter, frame, alpha) {
     paintStormSoot(painter, frame, frame.endsAt, alpha);
   },
-  poolShare: (frame) => 1 - 0.35 * lifeShare(frame, clockOf(frame)),
+  poolShare: (frame) => 0.8 - 0.4 * lifeShare(frame, clockOf(frame)),
   aftermathSeconds: 1.5,
   shake: STILL,
   ownFire: true,
@@ -270,12 +270,12 @@ export const FIRE_STORM: GroundPulseArt = live({
 });
 
 // --- Lava Font ----------------------------------------------------------
-const LAVA_CRACKS = 7;
+const LAVA_CRACKS = 6;
 /** Each pulse's geyser: how long it spurts, s, and how high, world px. */
-const GEYSER_SECONDS = 0.45;
+const GEYSER_SECONDS = 0.4;
 const GEYSER_HEIGHT = 46;
 /** Each pulse's thrown lava: how many drops, how long they fly, s, and how long their splats cool. */
-const LAVA_DROPS = 9;
+const LAVA_DROPS = 12;
 const LAVA_FLIGHT = 0.7;
 const SPLAT_COOL = 0.8;
 
@@ -405,15 +405,15 @@ export const LAVA_FONT: GroundPulseArt = live({
     // The crust cools black: its seams go dark faster than it fades.
     paintCrust(painter, frame, 0.5 * alpha * alpha, alpha);
   },
-  poolShare: () => 0.6,
+  poolShare: (frame) => 0.7 - 0.1 * lifeShare(frame, clockOf(frame)),
   aftermathSeconds: 2,
-  shake: { ms: 90, intensity: 0.0012 },
+  shake: { ms: 60, intensity: 0.0015 },
   ownFire: true,
   bounds: (x, y, radius) => areaBox(x, y, radius, GEYSER_HEIGHT + 30),
 });
 
 // --- Bed of Coals -------------------------------------------------------
-const COALS = 28;
+const COALS = 30;
 /** How long a pulse's flare takes to cool back to the bed's breath, s. */
 const COAL_FLARE = 0.8;
 /** Its embers: how many drift up at once, how long each lives, s, and how high it gets, world px. */
@@ -496,7 +496,7 @@ export const BED_OF_COALS: GroundPulseArt = live({
   paintAftermath(painter, frame, alpha) {
     paintCoals(painter, frame, 0, 0, alpha * alpha);
   },
-  poolShare: () => 0.5,
+  poolShare: () => 0.3,
   aftermathSeconds: 1.5,
   shake: STILL,
   ownFire: true,
@@ -640,7 +640,7 @@ export const BREATH_OF_FIRE: GroundPulseArt = live({
   paintAftermath(painter, frame, alpha) {
     paintChar(painter, frame, frame.pulses.length, alpha);
   },
-  poolShare: () => 0.8,
+  poolShare: (frame) => 0.8 - 0.4 * lifeShare(frame, clockOf(frame)),
   aftermathSeconds: 1.2,
   shake: STILL,
   ownFire: true,
@@ -658,7 +658,7 @@ const DOME_FLASH = 0.22;
 /** The dome's collapse before the end, s, and the flame burst it collapses into, s. */
 const COLLAPSE_SECONDS = 0.4;
 const END_BURST = 0.5;
-const END_TONGUES = 16;
+const END_TONGUES = 10;
 const SEARING_AFTERMATH = 1.2;
 
 /** The dome's outline at `scale` of its size: its near rim round the bottom, its crown over the top. */
@@ -739,7 +739,7 @@ export const SEARING_HEAT: GroundPulseArt = live({
       paintHotTongue(painter, base, 20 * (1 - u * u), 3.5, 1 - u, Math.cos(angle) * 4, 1 - u);
     }
   },
-  poolShare: () => 0.7,
+  poolShare: () => 0.4,
   aftermathSeconds: SEARING_AFTERMATH,
   shake: STILL,
   ownFire: true,
@@ -863,7 +863,7 @@ export const SAVANNAH_HEAT: GroundPulseArt = live({
   paintAftermath(painter, frame, alpha) {
     paintBurnt(painter, frame, frame.pulses.length, alpha);
   },
-  poolShare: (frame) => 1 - 0.1 * landedBy(frame, clockOf(frame)),
+  poolShare: () => 0.44,
   aftermathSeconds: 1.5,
   shake: STILL,
   ownFire: true,
