@@ -1729,6 +1729,61 @@ describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
   });
 });
 
+describe("Water statuses' end beats (#5313)", () => {
+  const ENDING = [
+    "elementalist.blurred-vision",
+    "elementalist.swirling-aura",
+    "elementalist.armor-of-mist",
+  ] as const;
+
+  function endOf(id: string): NonNullable<OnBodyArt["end"]> {
+    const end = bodyArt(id).end;
+    if (end === undefined) {
+      throw new Error(`${id} has no end beat`);
+    }
+    return end;
+  }
+
+  it.each(ENDING)("%s: plays a short end beat from its last frame", (id) => {
+    const end = endOf(id);
+    expect(end.seconds).toBeGreaterThan(0);
+    expect(end.seconds).toBeLessThanOrEqual(0.6);
+    for (const t of [0, 0.5]) {
+      expect(seen((painter) => end.paint(painter, onBody(12.3), t)).length).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(ENDING)("%s: under reduced motion only fades, it never moves", (id) => {
+    const end = endOf(id);
+    const frame = onBody(12.3, { reducedMotion: true });
+    const at = (t: number): { shapes: string; alpha: number } => {
+      const shapes = seen((painter) => end.paint(painter, frame, t));
+      return {
+        shapes: JSON.stringify(shapes.map(({ name, args }) => ({ name, args }))),
+        alpha: Math.max(...shapes.map((shape) => shape.alpha)),
+      };
+    };
+    expect(at(0.2).shapes).toBe(at(0.7).shapes);
+    expect(at(0.7).alpha).toBeLessThan(at(0.2).alpha);
+  });
+
+  it.each(ENDING)("%s: moves when motion is on", (id) => {
+    const end = endOf(id);
+    const shapes = (t: number): string =>
+      JSON.stringify(
+        seen((painter) => end.paint(painter, onBody(12.3), t)).map(({ args }) => args),
+      );
+    expect(shapes(0.2)).not.toBe(shapes(0.7));
+  });
+
+  it("leaves the other Water statuses without one", () => {
+    const ending: readonly string[] = ENDING;
+    for (const id of [...WATER_BODY, ...WATER_STATUSES]) {
+      expect(bodyArt(id).end !== undefined, id).toBe(ending.includes(id));
+    }
+  });
+});
+
 const WARDS = ["elementalist.ward-against-harm", "elementalist.teinais-heat"] as const;
 
 function auraArt(id: string): GroundAuraArt {

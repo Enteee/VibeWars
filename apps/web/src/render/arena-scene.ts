@@ -450,6 +450,7 @@ import {
   type ProjectileFrame,
   type Shake,
 } from "./skill-signatures.js";
+import { OnBodyEnds } from "./on-body-ends.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1664,6 +1665,8 @@ export class ArenaScene extends Phaser.Scene {
    * a stance streaks behind a body while it moves.
    */
   private readonly bodyMotion = new Map<string, BodyMotion>();
+  /** The end beats of signature looks as their statuses leave a body (#5313). */
+  private readonly onBodyEnds = new OnBodyEnds();
   /** Scratch for the marks a body wears, so a frame allocates none (#3226). */
   private readonly mote: Mote = { x: 0, y: 0, radius: 0, alpha: 0 };
   private readonly streak: Streak = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0 };
@@ -1748,6 +1751,7 @@ export class ArenaScene extends Phaser.Scene {
     this.bodyMotion.clear();
     this.eliteSigils.length = 0;
     this.eliteMoments.clear();
+    this.onBodyEnds.clear();
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -4722,6 +4726,9 @@ export class ArenaScene extends Phaser.Scene {
         this.wasDead.delete(id);
       }
     }
+    if (!this.onBodyEnds.empty) {
+      this.onBodyEnds.keep(new Set(actors.map((actor) => actor.id)));
+    }
     if (this.bodyFlashes.length === 0 && this.bodyRespawns.length === 0) {
       return actors;
     }
@@ -4847,6 +4854,7 @@ export class ArenaScene extends Phaser.Scene {
 
     if (actor.dead) {
       this.bodyMotion.delete(actor.id);
+      this.onBodyEnds.forget(actor.id);
       const death = this.bodyDeaths.find((d) => d.id === actor.id);
       if (death !== undefined) {
         this.drawFalling(band, actor, death);
@@ -5105,7 +5113,10 @@ export class ArenaScene extends Phaser.Scene {
    */
   private drawOnBody(band: (typeof this.bands)[number], actor: RenderableActor): void {
     // Most bodies wear no signature status: they leave before anything is allocated.
-    if (!actor.statuses.some((status) => onBodyOf(status.id) !== undefined)) {
+    if (
+      !actor.statuses.some((status) => onBodyOf(status.id) !== undefined) &&
+      !this.onBodyEnds.holds(actor.id)
+    ) {
       return;
     }
     const worn = actor.statuses.flatMap((status) => {
@@ -5122,10 +5133,7 @@ export class ArenaScene extends Phaser.Scene {
         ? { x: motion.ux, y: motion.uy }
         : undefined;
     const clock = this.clock.read(this.now);
-    for (const { status, art } of worn) {
-      if (!overlaps(art.bounds(x, y, tall, actor.radius), view)) {
-        continue;
-      }
+    const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
         at: actor.position,
@@ -5138,8 +5146,20 @@ export class ArenaScene extends Phaser.Scene {
         reducedMotion: this.reducedMotion,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
+      return { statusId: status.id, art, frame };
+    });
+    // Every worn look, drawn or culled, so panning away never reads as it ending.
+    this.onBodyEnds.wear(actor.id, looks, this.now);
+    for (const { art, frame } of looks) {
+      if (!overlaps(art.bounds(x, y, tall, actor.radius), view)) {
+        continue;
+      }
       art.paintUnder(band.body, frame);
       art.paintOver(band.marks, frame);
+    }
+    // Looks that just left it play their end beat where the body is now.
+    for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
+      end.paint(band.marks, { ...frame, at: actor.position, tall, radius: actor.radius }, t);
     }
   }
 

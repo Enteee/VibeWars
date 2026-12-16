@@ -59,6 +59,20 @@ function none(): void {
   // Its look is all on the other layer.
 }
 
+/** `painter`, every fill and line `alpha` as strong: an end beat thinning out (#5313). */
+function fading(painter: SignaturePainter, alpha: number): SignaturePainter {
+  return {
+    fillStyle: (colour, strength) => painter.fillStyle(colour, strength * alpha),
+    lineStyle: (width, colour, strength) => painter.lineStyle(width, colour, strength * alpha),
+    fillCircle: (x, y, radius) => painter.fillCircle(x, y, radius),
+    fillPoints: (points, close) => painter.fillPoints(points, close),
+    strokePoints: (points, close) => painter.strokePoints(points, close),
+    fillTriangle: (x0, y0, x1, y1, x2, y2) => painter.fillTriangle(x0, y0, x1, y1, x2, y2),
+    lineBetween: (x0, y0, x1, y1) => painter.lineBetween(x0, y0, x1, y1),
+    strokeCircle: (x, y, radius) => painter.strokeCircle(x, y, radius),
+  };
+}
+
 // --- Ice Prison: a smooth ice block over the feet ------------------------
 
 /** The block's reach round the feet, and its height, a share of the body's. */
@@ -346,41 +360,63 @@ function veilEdge(eyes: Point, half: number, tall: number, side: number, phase: 
   });
 }
 
+/** How far east the veil blows as it ends, radii, and how long that takes, s. */
+const VEIL_BLOW = 0.3;
+const VEIL_END_SECONDS = 0.5;
+
+/** The veil across the eyes, `east` px blown off and `thin` of its height left. */
+function paintVeil(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  east: number,
+  thin: number,
+): void {
+  const eyes = upBody(frame, EYES, east / frame.radius);
+  const half = frame.radius * VEIL_WIDE * grownOf(frame);
+  const tall = frame.radius * VEIL_HALF_TALL * thin;
+  const phase = frame.reducedMotion ? 0 : elapsed(frame) * SHIMMER_PACE;
+  const top = veilEdge(eyes, half, tall, -1, phase);
+  const bottom = veilEdge(eyes, half, tall, 1, phase);
+  painter.fillStyle(MIST, 0.55);
+  painter.fillPoints([...top, ...[...bottom].reverse()], true);
+  painter.lineStyle(0.8, ICE, 0.9);
+  painter.strokePoints(top, false);
+  painter.strokePoints(bottom, false);
+  // The hairline under it: teal, on the lit rim so it holds on dark floors.
+  const hairline = bottom.map((point) => ({ x: point.x, y: point.y + 0.9 }));
+  painter.lineStyle(1.4, RIM, 0.7);
+  painter.strokePoints(hairline, false);
+  painter.lineStyle(0.6, TEAL, 0.95);
+  painter.strokePoints(hairline, false);
+  // Refraction: small glints that ride the wave's phase along the veil.
+  for (let glint = 0; glint < VEIL_GLINTS; glint += 1) {
+    const s = (glint + 0.5 + 0.3 * Math.sin(phase + glint * 2)) / VEIL_GLINTS;
+    const x = eyes.x + (s * 2 - 1) * half * 0.85;
+    const y = eyes.y + Math.sin(s * 7 + phase) * tall * 0.3;
+    painter.lineStyle(0.6, 0xffffff, 0.9);
+    painter.lineBetween(x - 1.2, y, x + 1.2, y);
+    painter.lineBetween(x, y - 1.2, x, y + 1.2);
+  }
+}
+
 export const BLURRED_VISION: SkillSignature = {
   onBody: {
     paintUnder: none,
     paintOver(painter, frame) {
-      if (!holds(frame)) {
-        return;
-      }
-      const eyes = upBody(frame, EYES);
-      const half = frame.radius * VEIL_WIDE * grownOf(frame);
-      const tall = frame.radius * VEIL_HALF_TALL;
-      const phase = frame.reducedMotion ? 0 : elapsed(frame) * SHIMMER_PACE;
-      const top = veilEdge(eyes, half, tall, -1, phase);
-      const bottom = veilEdge(eyes, half, tall, 1, phase);
-      painter.fillStyle(MIST, 0.55);
-      painter.fillPoints([...top, ...[...bottom].reverse()], true);
-      painter.lineStyle(0.8, ICE, 0.9);
-      painter.strokePoints(top, false);
-      painter.strokePoints(bottom, false);
-      // The hairline under it: teal, on the lit rim so it holds on dark floors.
-      const hairline = bottom.map((point) => ({ x: point.x, y: point.y + 0.9 }));
-      painter.lineStyle(1.4, RIM, 0.7);
-      painter.strokePoints(hairline, false);
-      painter.lineStyle(0.6, TEAL, 0.95);
-      painter.strokePoints(hairline, false);
-      // Refraction: small glints that ride the wave's phase along the veil.
-      for (let glint = 0; glint < VEIL_GLINTS; glint += 1) {
-        const s = (glint + 0.5 + 0.3 * Math.sin(phase + glint * 2)) / VEIL_GLINTS;
-        const x = eyes.x + (s * 2 - 1) * half * 0.85;
-        const y = eyes.y + Math.sin(s * 7 + phase) * tall * 0.3;
-        painter.lineStyle(0.6, 0xffffff, 0.9);
-        painter.lineBetween(x - 1.2, y, x + 1.2, y);
-        painter.lineBetween(x, y - 1.2, x, y + 1.2);
+      if (holds(frame)) {
+        paintVeil(painter, frame, 0, 1);
       }
     },
     bounds: bodyBounds(1, 6),
+    // It thins and blows off east (#5313).
+    end: {
+      seconds: VEIL_END_SECONDS,
+      paint(painter, frame, t) {
+        const blown = frame.reducedMotion ? 0 : easeOut(t);
+        const fade = frame.reducedMotion ? 1 - t : 0.65 * (1 - t);
+        paintVeil(fading(painter, fade), frame, blown * VEIL_BLOW * frame.radius, 1 - 0.5 * blown);
+      },
+    },
   },
 };
 
@@ -406,6 +442,32 @@ function shellOf(frame: OnBodyFrame, wide: number, deep: number): Point[] {
   });
 }
 
+/** How far the shell lifts as it ends, a share of the height, and how long that takes, s. */
+const SHELL_LIFT = 0.15;
+const SHELL_END_SECONDS = 0.6;
+
+/** The shell's puffs, each with a lit rim, `lift` px up and `spread` as wide: never a cloud. */
+function paintPuffs(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  alpha: number,
+  lift: number,
+  spread: number,
+): void {
+  const shell = shellOf(frame, SHELL_WIDE * spread, 0.55);
+  for (let puff = 0; puff < SHELL_PUFFS; puff += 1) {
+    const at = shell[Math.floor((puff * shell.length) / SHELL_PUFFS)];
+    if (at === undefined) {
+      continue;
+    }
+    const round = frame.radius * PUFF_ROUND * (1 + 0.4 * noise(frame.seed, 1450 + puff));
+    painter.fillStyle(MIST, 0.4 * alpha);
+    painter.fillCircle(at.x, at.y - lift, round);
+    painter.lineStyle(0.6, ICE, 0.5 * alpha);
+    painter.strokeCircle(at.x, at.y - lift, round);
+  }
+}
+
 export const ARMOR_OF_MIST: SkillSignature = {
   onBody: {
     paintUnder: none,
@@ -417,19 +479,8 @@ export const ARMOR_OF_MIST: SkillSignature = {
       const grown = 0.3 + 0.7 * grownOf(frame);
       const way = walking(frame);
       const strength = way === undefined ? 0.55 : 1;
-      const shell = shellOf(frame, SHELL_WIDE, 0.55);
-      // Puffs straddling the body's edge, each with a lit rim: never a cloud.
-      for (let puff = 0; puff < SHELL_PUFFS; puff += 1) {
-        const at = shell[Math.floor((puff * shell.length) / SHELL_PUFFS)];
-        if (at === undefined) {
-          continue;
-        }
-        const round = frame.radius * PUFF_ROUND * (1 + 0.4 * noise(frame.seed, 1450 + puff));
-        painter.fillStyle(MIST, 0.4 * strength * grown);
-        painter.fillCircle(at.x, at.y, round);
-        painter.lineStyle(0.6, ICE, 0.5 * strength * grown);
-        painter.strokeCircle(at.x, at.y, round);
-      }
+      // Puffs straddling the body's edge.
+      paintPuffs(painter, frame, strength * grown, 0, 1);
       if (way === undefined) {
         return;
       }
@@ -453,6 +504,20 @@ export const ARMOR_OF_MIST: SkillSignature = {
       }
     },
     bounds: bodyBounds(SHELL_WIDE + WISP_LENGTH + 0.2, 8),
+    // The shell lifts off and thins above the body (#5313).
+    end: {
+      seconds: SHELL_END_SECONDS,
+      paint(painter, frame, t) {
+        const lifted = frame.reducedMotion ? 0 : easeOut(t);
+        paintPuffs(
+          painter,
+          frame,
+          0.55 * (1 - t),
+          lifted * SHELL_LIFT * frame.tall,
+          1 + 0.15 * lifted,
+        );
+      },
+    },
   },
 };
 
@@ -622,20 +687,35 @@ const WAIST = 0.42;
 const ORBIT_OUT = 1;
 const ORBIT_DEEP = 0.42;
 const ORBIT_PACE = 1.4;
-
-/** The droplets on the near or far side of their orbit: teal-edged beads with a lit glint. */
-function paintDroplets(painter: SignaturePainter, frame: OnBodyFrame, front: boolean): void {
-  if (!holds(frame)) {
-    return;
-  }
+/** Where the droplets fly: round the waist, `grown` of the way out. */
+function orbitOf(frame: OnBodyFrame): Ellipse {
   const r = frame.radius;
   const waist = upBody(frame, WAIST);
-  const orbit: Ellipse = {
+  return {
     x: waist.x,
     y: waist.y,
     across: (r + ORBIT_OUT) * grownOf(frame),
     deep: (r + ORBIT_OUT) * ORBIT_DEEP,
   };
+}
+
+/** One droplet at `at`: a teal-edged bead with a lit glint, `alpha` as strong. */
+function paintDrop(painter: SignaturePainter, at: Point, front: boolean, alpha: number): void {
+  const size = front ? 1.8 : 1.4;
+  painter.fillStyle(TEAL, (front ? 0.9 : 0.6) * alpha);
+  painter.fillCircle(at.x, at.y + 0.4, size);
+  painter.fillStyle(CYAN, (front ? 0.95 : 0.7) * alpha);
+  painter.fillCircle(at.x, at.y, size * 0.8);
+  painter.fillStyle(0xffffff, 0.9 * alpha);
+  painter.fillCircle(at.x - size * 0.3, at.y - size * 0.3, size * 0.3);
+}
+
+/** The droplets on the near or far side of their orbit, each with a short tail. */
+function paintDroplets(painter: SignaturePainter, frame: OnBodyFrame, front: boolean): void {
+  if (!holds(frame)) {
+    return;
+  }
+  const orbit = orbitOf(frame);
   const turn = elapsed(frame) * ORBIT_PACE;
   for (let drop = 0; drop < DROPLETS; drop += 1) {
     const angle = turn + (TURN * drop) / DROPLETS;
@@ -643,17 +723,47 @@ function paintDroplets(painter: SignaturePainter, frame: OnBodyFrame, front: boo
       continue;
     }
     const at = on(orbit, angle);
-    const size = front ? 1.8 : 1.4;
-    painter.fillStyle(TEAL, front ? 0.9 : 0.6);
-    painter.fillCircle(at.x, at.y + 0.4, size);
-    painter.fillStyle(CYAN, front ? 0.95 : 0.7);
-    painter.fillCircle(at.x, at.y, size * 0.8);
-    painter.fillStyle(0xffffff, 0.9);
-    painter.fillCircle(at.x - size * 0.3, at.y - size * 0.3, size * 0.3);
+    paintDrop(painter, at, front, 1);
     // A short tail behind it on its orbit.
     const tail = on(orbit, angle - 0.35);
     painter.lineStyle(0.8, CYAN, front ? 0.6 : 0.4);
     painter.lineBetween(at.x, at.y, tail.x, tail.y);
+  }
+}
+
+/** The share of its end beat the droplets spend falling; the rest is the splash. */
+const FALL_SHARE = 0.55;
+const DROPS_END_SECONDS = 0.5;
+
+/** The droplets stop where they are, fall to the ground under them and splash (#5313). */
+function paintDropsEnd(painter: SignaturePainter, frame: OnBodyFrame, t: number): void {
+  const orbit = orbitOf(frame);
+  const turn = elapsed(frame) * ORBIT_PACE;
+  const falling = clamp01(t / FALL_SHARE);
+  const splash = clamp01((t - FALL_SHARE) / (1 - FALL_SHARE));
+  for (let drop = 0; drop < DROPLETS; drop += 1) {
+    const angle = turn + (TURN * drop) / DROPLETS;
+    const front = near(angle);
+    const from = on(orbit, angle);
+    if (frame.reducedMotion) {
+      paintDrop(painter, from, front, 1 - t);
+      continue;
+    }
+    const ground = from.y + frame.at.y - orbit.y;
+    if (splash === 0) {
+      paintDrop(
+        painter,
+        { x: from.x, y: from.y + (ground - from.y) * falling * falling },
+        front,
+        1,
+      );
+      continue;
+    }
+    // A tiny splash ring, and the wet mark it leaves.
+    painter.fillStyle(DEEP_TEAL, 0.45 * (1 - splash));
+    painter.fillCircle(from.x, ground, 1.6);
+    painter.lineStyle(0.7, CYAN, 0.8 * (1 - splash));
+    painter.strokeCircle(from.x, ground, 1 + 2.5 * splash);
   }
 }
 
@@ -666,5 +776,6 @@ export const SWIRLING_AURA: SkillSignature = {
       paintDroplets(painter, frame, true);
     },
     bounds: bodyBounds(1, ORBIT_OUT + 4),
+    end: { seconds: DROPS_END_SECONDS, paint: paintDropsEnd },
   },
 };
