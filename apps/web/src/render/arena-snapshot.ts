@@ -159,7 +159,7 @@ export interface RenderableActor {
   readonly castProgress: number | undefined;
   /** The casting skill's type, for the badge by the cast bar (#1125); only with `castProgress`. */
   readonly castType: SkillType | undefined;
-  readonly statuses: readonly string[];
+  readonly statuses: readonly RenderableStatus[];
   /** Wears the brass enchantment ring and its motes (#1117, #3226); never a corpse. */
   readonly enchanted: boolean;
   /** Wears the steel stance band, streaking while it moves (#3226); never a corpse. */
@@ -598,6 +598,17 @@ export function beaconBoltPoints(bolt: Pick<BeaconBolt, "id" | "from" | "to">): 
  * Skill-made ground (#1087, #1105, #3283): a ward, a well, a storm or a
  * trap, in violet whoever owns it, its skill's icon at the centre.
  */
+/**
+ * A status on a body as the arena draws it (#5283): its id and when it
+ * runs out, for a look that plays over its life. `endsAt` and
+ * `durationSeconds` are `null` together for one with no end, as sent.
+ */
+export interface RenderableStatus {
+  readonly id: string;
+  readonly endsAt: number | null;
+  readonly durationSeconds: number | null;
+}
+
 export interface RenderableGroundEffect {
   readonly id: number;
   readonly skillId: string;

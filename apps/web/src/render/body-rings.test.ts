@@ -39,16 +39,20 @@ function anyOf(category: StatusCategory): string {
 
 const NONE = { enchanted: false, stanced: false, hexed: false, formed: false } as const;
 
+/** The marks for a body wearing `ids`, as the renderable carries them (#5283). */
+const flagsOf = (ids: readonly string[]) =>
+  bodyFlags(ids.map((id) => ({ id, endsAt: null, durationSeconds: null })));
+
 describe("bodyFlags (#1117, #3226, #3229)", () => {
   it("an enchantment, maintained or not, makes a body enchanted", () => {
-    expect(bodyFlags(["armor-boost"])).toEqual({ ...NONE, enchanted: true });
-    expect(bodyFlags(["mending"])).toEqual({ ...NONE, enchanted: true });
+    expect(flagsOf(["armor-boost"])).toEqual({ ...NONE, enchanted: true });
+    expect(flagsOf(["mending"])).toEqual({ ...NONE, enchanted: true });
   });
 
   it("a stance makes it stanced, a hex hexed, and all three together all three", () => {
-    expect(bodyFlags([anyOf("stance")])).toEqual({ ...NONE, stanced: true });
-    expect(bodyFlags(["backfire"])).toEqual({ ...NONE, hexed: true });
-    expect(bodyFlags(["backfire", anyOf("stance"), "armor-boost"])).toEqual({
+    expect(flagsOf([anyOf("stance")])).toEqual({ ...NONE, stanced: true });
+    expect(flagsOf(["backfire"])).toEqual({ ...NONE, hexed: true });
+    expect(flagsOf(["backfire", anyOf("stance"), "armor-boost"])).toEqual({
       enchanted: true,
       stanced: true,
       hexed: true,
@@ -57,15 +61,15 @@ describe("bodyFlags (#1117, #3226, #3229)", () => {
   });
 
   it("a form makes it formed, an avatar of Grenth among them (#3229)", () => {
-    expect(bodyFlags(["avatar-of-grenth"])).toEqual({ ...NONE, formed: true });
-    expect(bodyFlags([anyOf("form"), "backfire"])).toEqual({ ...NONE, formed: true, hexed: true });
+    expect(flagsOf(["avatar-of-grenth"])).toEqual({ ...NONE, formed: true });
+    expect(flagsOf([anyOf("form"), "backfire"])).toEqual({ ...NONE, formed: true, hexed: true });
   });
 
   it("no other category, and no unknown id, marks a body", () => {
     const others = (["condition", "preparation", "weapon-spell", "skill-effect"] as const).map(
       anyOf,
     );
-    expect(bodyFlags([...others, "no-such-status"])).toEqual(NONE);
+    expect(flagsOf([...others, "no-such-status"])).toEqual(NONE);
   });
 });
 
