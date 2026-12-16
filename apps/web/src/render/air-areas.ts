@@ -75,7 +75,7 @@ function feetUnder(hand: Point, tall: number): Point {
 }
 
 /** A circle of `radius` round `at`, flat on the ground. */
-function groundCircle(at: Point, radius: number): Point[] {
+export function groundCircle(at: Point, radius: number): Point[] {
   return Array.from({ length: 28 }, (_, index) => {
     const angle = (2 * Math.PI * index) / 28;
     return { x: at.x + Math.cos(angle) * radius, y: at.y + Math.sin(angle) * radius };
@@ -501,13 +501,13 @@ export const BLINDING_SURGE: SkillSignature = capped({
 
 const TEINAI_SECONDS = 0.55;
 /** A cold white, a breath off the gusts: Teinai's wind is cold. */
-const FROST = 0xf2f6ff;
+export const FROST = 0xf2f6ff;
 
 /**
  * `streaks` gust streaks swirling round `at` at `radius`, flat on the
  * ground's tilt, `turn` rad round, `height` px up; `alpha` strong.
  */
-function paintSwirl(
+export function paintSwirl(
   painter: SignaturePainter,
   at: Point,
   radius: number,

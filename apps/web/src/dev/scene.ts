@@ -1,5 +1,6 @@
 import {
   BOT_REACTION,
+  getSkill,
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
   STARTER_BUILDS,
@@ -45,9 +46,13 @@ import {
 } from "../training/local-connection.js";
 import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
-import type { ArenaSnapshot, RenderableGroundEffect } from "../render/arena-snapshot.js";
+import type {
+  ArenaSnapshot,
+  RenderableActor,
+  RenderableGroundEffect,
+} from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
-import { SKILL_SIGNATURES } from "../render/skill-signatures.js";
+import { ownStatusesOf, SKILL_SIGNATURES } from "../render/skill-signatures.js";
 import { presetEmblem } from "../render/cape-shape.js";
 import { cosmeticById, type CosmeticEntry } from "../cosmetics/catalog.js";
 import { environment2 } from "../render/environment/env2.js";
@@ -310,7 +315,9 @@ async function mountMap(
  * an area: eight fire elementalists at their busiest (#5279). With
  * `?fireareas`, a Fire Magic pulse area burns under every body, each
  * skill in turn, laid again as it runs out: their floors, pulses and
- * aftermaths at once (#5280).
+ * aftermaths at once (#5280). With `?statuses`, every body wears three
+ * signature statuses, in turn, put on again as they run out, and every
+ * other body walks to and fro: their looks on a crowd, still and moving (#5293).
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
@@ -331,6 +338,13 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   const areaSkills = Object.keys(SKILL_SIGNATURES).filter(
     (id) => SKILL_SIGNATURES[id]?.groundPulse !== undefined,
   );
+  const statusLooks = live && query.has("statuses");
+  const wornIds = Object.keys(SKILL_SIGNATURES).flatMap((id) => {
+    const skill = getSkill(id);
+    return SKILL_SIGNATURES[id]?.onBody === undefined || skill === undefined
+      ? []
+      : ownStatusesOf(skill).slice(0, 1);
+  });
   let hits = 0;
   let framesSince = -1;
   let base: ArenaSnapshot | undefined;
@@ -378,12 +392,17 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           burnSeconds: 3,
         });
       }
-      if (fireAreas && base !== undefined) {
+      if ((fireAreas || statusLooks) && base !== undefined) {
         const clock = (performance.now() - startedAt) / 1000;
         viewport.scene.setSnapshot({
           ...base,
           clock,
-          groundEffects: scene.actors.map((at, index) => fireArea(areaSkills, index, at, clock)),
+          groundEffects: fireAreas
+            ? scene.actors.map((at, index) => fireArea(areaSkills, index, at, clock))
+            : base.groundEffects,
+          actors: statusLooks
+            ? base.actors.map((actor, index) => wearing(actor, wornIds, index, clock))
+            : base.actors,
         });
       }
       return;
@@ -421,6 +440,34 @@ function fireArea(
     dashed: index % 2 === 1,
     endsAt: (round + 1) * FIRE_AREA_SECONDS - index,
     durationSeconds: FIRE_AREA_SECONDS,
+  };
+}
+
+/** How long each of `?statuses`' statuses lasts before the next three go on, s. */
+const STATUS_SECONDS = 6;
+
+/**
+ * The `index`th body at `clock` wearing three of `wornIds`, in turn, each
+ * put on for `STATUS_SECONDS`, the bodies a second apart; every other body
+ * walks to and fro along x.
+ */
+function wearing(
+  actor: RenderableActor,
+  wornIds: readonly string[],
+  index: number,
+  clock: number,
+): RenderableActor {
+  const round = Math.floor((clock + index) / STATUS_SECONDS);
+  const statuses = [0, 1, 2].map((worn) => ({
+    id: wornIds[(round * 3 + index + worn) % wornIds.length] ?? "glyph-of-swiftness",
+    endsAt: (round + 1) * STATUS_SECONDS - index,
+    durationSeconds: STATUS_SECONDS,
+  }));
+  const walk = index % 2 === 1 ? 30 * Math.sin(clock * 1.5 + index) : 0;
+  return {
+    ...actor,
+    position: { x: actor.position.x + walk, y: actor.position.y },
+    statuses,
   };
 }
 
