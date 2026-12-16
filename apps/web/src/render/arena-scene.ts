@@ -429,6 +429,7 @@ import {
   pulsesBetween,
   pulseTimes,
   signatureOf,
+  type GroundAuraArt,
   type GroundPulseArt,
   type GroundPulseFrame,
   type ImpactArt,
@@ -752,6 +753,14 @@ const MOUTH_JAMB_ALPHA = 0.35;
 const MOUTH_SHADOW_ALPHA = 0.35;
 /** Zone grounds made so far: each texture gets a key of its own, across maps and restarts. */
 let zoneGroundTextures = 0;
+
+/** A ground effect's signature art (#5272): pulsing, or still for its life, as a ward (#5299). */
+type AreaArt = GroundPulseArt | GroundAuraArt;
+
+/** Whether `art` pulses: it strikes, and may jolt the camera and paint what flies. */
+function isPulse(art: AreaArt): art is GroundPulseArt {
+  return "paintBurst" in art;
+}
 
 /**
  * A zone's ground: its material (#4311), the image of its bake and the
@@ -1648,13 +1657,13 @@ export class ArenaScene extends Phaser.Scene {
   /** Each fire area's tongues, by its id: they depend on nothing that changes (#4054). */
   private readonly flameTongues = new Map<number, readonly FlameTongue[]>();
   /**
-   * Each signature pulse area's art and last frame (#5272), by effect id:
+   * Each signature area's art (#5272), pulse or aura (#5299), and last frame, by effect id:
    * kept once the area has gone, from `goneAt` on the match clock, while
    * what it left on the ground fades.
    */
   private readonly signatureAreas = new Map<
     number,
-    { art: GroundPulseArt; frame: GroundPulseFrame; layer: number; goneAt?: number }
+    { art: AreaArt; frame: GroundPulseFrame; layer: number; goneAt?: number }
   >();
   /** The match clock the ground effects were last drawn at, s: strikes since then shake. */
   private groundClock: number | undefined;
@@ -5738,7 +5747,7 @@ export class ArenaScene extends Phaser.Scene {
       const since = this.groundClock;
       if (signature !== undefined && since !== undefined) {
         const { art, frame } = signature;
-        if (pulsesBetween(frame.pulses, since, clock).length > 0) {
+        if (isPulse(art) && pulsesBetween(frame.pulses, since, clock).length > 0) {
           strikes.push({ x, y, art });
         }
       }
@@ -5794,7 +5803,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * `effect`'s signature pulse art (#5272) and this frame of it at
+   * `effect`'s signature area art (#5272), pulse or aura (#5299), and this frame of it at
    * (`x`, `y`), if its skill has one; `seen` if it comes near `view`.
    * Its pulses are worked out from the skill and when the area began, so
    * the wire carries nothing new.
@@ -5805,8 +5814,9 @@ export class ArenaScene extends Phaser.Scene {
     y: number,
     clock: number,
     view: Box,
-  ): { art: GroundPulseArt; frame: GroundPulseFrame; seen: boolean } | undefined {
-    const art = signatureOf(effect.skillId)?.groundPulse;
+  ): { art: AreaArt; frame: GroundPulseFrame; seen: boolean } | undefined {
+    const signature = signatureOf(effect.skillId);
+    const art = signature?.groundPulse ?? signature?.groundAura;
     const skill = getSkill(effect.skillId);
     if (art === undefined || skill === undefined) {
       return undefined;
@@ -5918,7 +5928,7 @@ export class ArenaScene extends Phaser.Scene {
     y: number,
     clock: number,
     overlaps: number,
-    signature: { art: GroundPulseArt; frame: GroundPulseFrame; seen: boolean } | undefined,
+    signature: { art: AreaArt; frame: GroundPulseFrame; seen: boolean } | undefined,
   ): void {
     const remaining = effect.endsAt - clock;
     const look = groundLook({
@@ -5952,9 +5962,11 @@ export class ArenaScene extends Phaser.Scene {
       g.strokeCircle(x, y, effect.radius);
     }
     // A signature that draws its own fire (#5280) stands in for the tongues.
-    if (art === "fire" && signature?.art.ownFire !== true) {
+    const ownFire = signature !== undefined && isPulse(signature.art) && signature.art.ownFire;
+    if (art === "fire" && !ownFire) {
       this.drawFlames(g, effect, x, y, fade);
-    } else if (art === "ward") {
+    } else if (art === "ward" && (signature === undefined || isPulse(signature.art))) {
+      // A ward that draws its own look (#5299) stands in for the generic dome.
       this.drawDome(g, effect.radius, x, y, fade);
     }
     const motion = art === "plain" ? groundMotion(effect.skillId) : undefined;
@@ -5972,9 +5984,15 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     if (signature?.seen === true) {
-      signature.art.paintBurst(g, signature.frame);
-      if (this.signatureAir !== undefined) {
-        signature.art.paintAir(this.signatureAir, signature.frame);
+      const area = signature.art;
+      if (!isPulse(area)) {
+        // A ward's boundary (#5299), over the pool's edge and its dome: who is inside.
+        area.paintEdge(g, signature.frame);
+      } else {
+        area.paintBurst(g, signature.frame);
+        if (this.signatureAir !== undefined) {
+          area.paintAir(this.signatureAir, signature.frame);
+        }
       }
     }
     g.fillStyle(teamColour(effect.owner), 1);

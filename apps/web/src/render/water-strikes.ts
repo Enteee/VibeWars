@@ -3,7 +3,7 @@
  * look per skill in the water family's language: white ice with a deep
  * teal shadow, shards, frost creep, mist and ripples. Water is crystalline
  * and heavy: hard edges that shatter, against Fire's licks and Air's
- * flicker. Blue marks foes, so it is never large: saturated blue shows only
+ * flicker. Blue marks friends, so it is never large: saturated blue shows only
  * in thin highlights, and the colour guard (`SATURATED_BLUE`) holds every
  * Water art to it.
  *
@@ -43,7 +43,7 @@ export const GLINT = 0x5a8dff;
 
 /**
  * The colour guard's band (#5296): a fill in this hue range, past this
- * saturation, is saturated blue. Blue marks foes, so no Water art fills
+ * saturation, is saturated blue. Blue marks friends, so no Water art fills
  * more than a glint with it; later Water slices test against the same band.
  */
 export const SATURATED_BLUE = { fromHue: 210, toHue: 250, saturation: 0.6 } as const;
@@ -122,7 +122,7 @@ export function paintMist(
 }
 
 /** A faceted ice crystal standing at `at`: `tall` px high, `wide` across, leaning `lean` rad. */
-function paintCrystal(
+export function paintCrystal(
   painter: SignaturePainter,
   at: Point,
   tall: number,
@@ -138,7 +138,7 @@ function paintCrystal(
 }
 
 /** A six-armed snowflake at `at`, `size` px across, turned `turn` rad. */
-function paintFlake(
+export function paintFlake(
   painter: SignaturePainter,
   at: Point,
   size: number,
@@ -157,8 +157,8 @@ function paintFlake(
   }
 }
 
-/** The crystal each slow hex grows at the feet, so two hexes stay told apart. */
-type Crystal = "shard" | "spike" | "flake";
+/** The crystal each slow hex grows at the feet, so two hexes stay told apart (slice 8 adds three, #5299). */
+export type Crystal = "shard" | "spike" | "flake" | "rime" | "needle" | "pane";
 
 /** How many crystals ring the feet, and how high frost creeps up the legs, in body radii. */
 const CREEP_CRYSTALS = 7;
@@ -201,6 +201,41 @@ function paintFrostCreep(
     } else if (crystal === "spike") {
       // Stubby spikes, broad and low.
       paintCrystal(painter, base, tall * 0.7, r * 0.2, lean * 0.3, 0.9);
+    } else if (crystal === "rime") {
+      // Thick rounded rime: a low mound with a white cap, its teal edge under it.
+      painter.fillStyle(DEEP_TEAL, 0.7);
+      painter.fillCircle(base.x, base.y + 0.5, r * 0.22 * grown + 0.5);
+      painter.fillStyle(ICE, 0.95);
+      painter.fillCircle(base.x, base.y - tall * 0.2, r * 0.2 * grown);
+    } else if (crystal === "needle") {
+      // Needles: as tall as a shard, hair-thin.
+      paintCrystal(painter, base, tall * 1.2, r * 0.05, lean * 1.4, 0.95);
+    } else if (crystal === "pane") {
+      // Flat glassy panes: a square-topped slab, face lit, edge teal.
+      const wide = r * 0.18;
+      const top = base.y - tall * 0.8;
+      painter.fillStyle(TEAL, 0.85);
+      painter.fillPoints(
+        [
+          { x: base.x + wide, y: base.y },
+          { x: base.x + wide * 1.3, y: base.y - 1 },
+          { x: base.x + wide * 1.3, y: top - 1 },
+          { x: base.x + wide, y: top },
+        ],
+        true,
+      );
+      painter.fillStyle(CYAN, 0.75);
+      painter.fillPoints(
+        [
+          { x: base.x - wide, y: base.y },
+          { x: base.x + wide, y: base.y },
+          { x: base.x + wide, y: top },
+          { x: base.x - wide, y: top },
+        ],
+        true,
+      );
+      painter.lineStyle(0.6, 0xffffff, 0.9);
+      painter.lineBetween(base.x - wide, top, base.x + wide, top);
     } else {
       // Thin frost: a low crystal and a flake over it.
       paintCrystal(painter, base, tall * 0.4, r * 0.1, lean, 0.7);
@@ -220,7 +255,7 @@ function paintFrostCreep(
 }
 
 /** The slow read for one crystal, as a status's look on its body. */
-function frostCreep(crystal: Crystal): OnBodyArt {
+export function frostCreep(crystal: Crystal): OnBodyArt {
   return {
     paintUnder(painter, frame) {
       paintFrostCreep(painter, frame, crystal, true);
@@ -247,7 +282,7 @@ function paintColdHit(
 }
 
 /** A strike's ground ripple at a body's feet: a teal-edged ring spreading out and fading. */
-function paintRipple(painter: SignaturePainter, at: Point, t: number, reach = 16): void {
+export function paintRipple(painter: SignaturePainter, at: Point, t: number, reach = 16): void {
   const out = easeOut(clamp01(t));
   const fade = 1 - clamp01(t);
   if (fade <= 0) {
@@ -260,7 +295,7 @@ function paintRipple(painter: SignaturePainter, at: Point, t: number, reach = 16
 }
 
 /** An ellipse of `radius` across round `at`, squashed to `deep` of it. */
-function ellipse(at: Point, radius: number, deep: number): Point[] {
+export function ellipse(at: Point, radius: number, deep: number): Point[] {
   return Array.from({ length: 20 }, (_, index) => {
     const angle = (TURN * index) / 20;
     return { x: at.x + Math.cos(angle) * radius, y: at.y + Math.sin(angle) * radius * deep };
