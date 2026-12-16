@@ -78,6 +78,16 @@ export function statAt(stat: StatusStat, ranks: ReadonlyMap<string, number>): nu
 }
 
 /**
+ * A status stat at `holder`'s rank, unrounded, as `statAt`: Plague
+ * Signet's 100...200% of the time left over its caster's Curses (#5315).
+ */
+export function statFor(stat: StatusStat, holder: RankHolder): number {
+  return typeof stat === "number"
+    ? stat
+    : curveAt(stat.scaling, rankOf(holder, stat.scaling.attributeId));
+}
+
+/**
  * A status stat at rank 12 (#1976), for a reader of the definition alone
  * that asks only which way it points: a bot's roles, a tooltip's sign.
  */

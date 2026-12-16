@@ -1961,10 +1961,11 @@ export const MESMER_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "mesmer.fast-casting", rank: 5, chance: 0.5 },
     // "Interrupts the target foe's action. If that action is a skill, that
     // foe and all adjacent foes are knocked down for 2...3 seconds" (PvP):
-    // 3. A swing is interrupted (#1709) but knocks no one down. Its "50%
-    // failure chance with Fast Casting 4 or less" is out of reach at 12.
+    // 3. A swing is interrupted (#1709) but knocks no one down. It fails
+    // half the time at Fast Casting 4 or less (#5315).
     effects: [
       { kind: "interrupt" },
       {

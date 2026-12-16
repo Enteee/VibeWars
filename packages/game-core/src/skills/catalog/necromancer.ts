@@ -818,10 +818,11 @@ export const NECROMANCER_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "necromancer.death-magic", rank: 5, chance: 0.5 },
     // "If target minion has a master, it becomes masterless. If that minion
     // is masterless, it becomes your minion and is healed for 60...76...80
-    // Health" (#2092). Its failure chance at Death Magic 4 or less is out
-    // of reach at rank 12.
+    // Health" (#2092). It fails half the time at Death Magic 4 or less
+    // (#5315).
     effects: [
       {
         kind: "gaze-minion",
@@ -852,6 +853,7 @@ export const NECROMANCER_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "necromancer.death-magic", rank: 5, chance: 0.5 },
     // "For 120...264...300 seconds, all foe minions in the area become your
     // minions. When Verata's Aura ends, those minions become masterless"
     // (#2092): bound to the enchantment, so a recast refreshes them all.
@@ -1150,10 +1152,11 @@ export const NECROMANCER_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "necromancer.death-magic", rank: 5, chance: 0.5 },
     // "Exploit nearest corpse to create a Well of the Profane at its
     // location. For 8...20 seconds, foes in that area are stripped of all
-    // enchantments and cannot be the target of further enchantments." Its
-    // failure chance at Death Magic 4 or less is not played.
+    // enchantments and cannot be the target of further enchantments." It
+    // fails half the time at Death Magic 4 or less (#5315).
     effects: [
       {
         kind: "create-ground-effect",
@@ -2372,15 +2375,18 @@ export const NECROMANCER_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "necromancer.curses", rank: 5, chance: 0.5 },
     // "Transfer all negative conditions with 100...200% of their remaining
-    // durations from yourself to target foe": 180%, its rank-12 value.
-    // The failure chance at Curses 4 or less is not modelled.
+    // durations from yourself to target foe", over Curses
+    // (#5315). It fails half the time at Curses 4 or less.
     effects: [
       {
         kind: "transfer-conditions",
         from: "caster",
         count: { flat: Infinity },
-        durationMultiplier: 1.8,
+        durationMultiplier: {
+          scaling: { attributeId: "necromancer.curses", atZero: 1, atTwelve: 1.8 },
+        },
       },
     ],
   },
@@ -3926,10 +3932,11 @@ export const NECROMANCER_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "necromancer.blood-magic", rank: 5, chance: 0.5 },
     // "For 5 seconds, whenever a party member hits with an attack, that
     // party member gains one additional strike of adrenaline", for 17% of
-    // the caster's Health. The failure chance at Blood Magic 4 or less is
-    // not modelled.
+    // the caster's Health. It fails half the time at Blood Magic 4 or less
+    // (#5315).
     effects: [
       { kind: "sacrifice-health", percentOfMax: 17 },
       { kind: "apply-status", statusId: "dark-fury", durationSeconds: { flat: 5 } },
