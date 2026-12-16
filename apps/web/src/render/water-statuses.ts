@@ -31,7 +31,7 @@ import {
 /** A full turn, rad. */
 const TURN = 2 * Math.PI;
 /** How long a status takes to settle on the body after it lands, s. */
-const GROW_SECONDS = 0.4;
+const GROW_SECONDS = 0.3;
 
 /** How far it has grown on, 0..1: whole under reduced motion. */
 function grownOf(frame: OnBodyFrame): number {
@@ -134,7 +134,7 @@ export const ICE_PRISON: SkillSignature = {
 
 // --- Teinai's Prison: a cage of ice bars round the ankles ----------------
 
-const CAGE_BARS = 11;
+const CAGE_BARS = 12;
 const CAGE_SHARE = 0.92;
 const CAGE_TALL = 0.32;
 
@@ -191,7 +191,7 @@ const TENDRIL_WIDE = 0.5;
 const TENDRIL_TURNS = 1.25;
 /** A step while it walks, s: each one chips ice off the tendrils. */
 const STEP_SECONDS = 0.35;
-const CHIPS = 4;
+const CHIPS = 6;
 
 /**
  * The tendrils' near or far stretches, wound round the legs, each with a
@@ -245,15 +245,17 @@ function paintTendrils(painter: SignaturePainter, frame: OnBodyFrame, front: boo
       painter.fillCircle(tip.x, tip.y, 1.3);
     }
   }
-  if (!front || walking(frame) === undefined) {
+  const way = walking(frame);
+  if (!front || way === undefined) {
     return;
   }
-  // Chips off the shins with every step.
+  // Chips off the trailing shin with every step.
   const time = elapsed(frame);
   const step = Math.floor(time / STEP_SECONDS);
   const t = (time % STEP_SECONDS) / STEP_SECONDS;
   const side = step % 2 === 0 ? -1 : 1;
-  iceShards(painter, upBody(frame, 0.18, side * 0.3), CHIPS, r * 0.6, t, frame.seed + step, 2);
+  const shin = upBody(frame, 0.18, -way.x * 0.35 + side * 0.15);
+  iceShards(painter, shin, CHIPS, r * 0.6, t, frame.seed + step, 2);
 }
 
 export const WINTERS_EMBRACE: SkillSignature = {
@@ -273,7 +275,7 @@ export const WINTERS_EMBRACE: SkillSignature = {
 /** Where the ankles are, radii out from the middle, and the chain's links and slack, px. */
 const ANKLE_SIDE = 0.4;
 const ANKLE_UP = 0.08;
-const LINKS = 5;
+const LINKS = 6;
 const SLACK = 4;
 /** How far the chain swings while the body walks, px, and how fast, rad/s. */
 const SWAY = 3;
@@ -302,12 +304,13 @@ export const ICY_SHACKLES: SkillSignature = {
       const right = upBody(frame, ANKLE_UP, ANKLE_SIDE);
       const way = walking(frame);
       const swing = way === undefined ? 0 : Math.sin(elapsed(frame) * SWAY_PACE) * SWAY;
-      // The chain hangs between them, sagging and swinging with the stride.
+      // The chain hangs between them, sagging; walking, it trails and swings with the stride.
+      const trail = way === undefined ? 0 : -way.x * SWAY;
       for (let link = 0; link < LINKS; link += 1) {
         const s = (link + 0.5) / LINKS;
         const sag = Math.sin(Math.PI * s);
         const at = {
-          x: left.x + (right.x - left.x) * s + swing * sag * 0.5,
+          x: left.x + (right.x - left.x) * s + (trail + swing * 0.5) * sag,
           y: left.y + 1 + (SLACK + Math.abs(swing) * 0.4) * sag,
         };
         const flat = link % 2 === 0 ? 0.5 : 0.9;
@@ -375,7 +378,8 @@ export const BLURRED_VISION: SkillSignature = {
 /** The shell round the body: its middle, a share of the height, its half-width, radii. */
 const SHELL_MIDDLE = 0.48;
 const SHELL_WIDE = 1.1;
-const WISPS = 3;
+const SHELL_PUFFS = 11;
+const WISPS = 5;
 const WISP_POINTS = 6;
 const WISP_LENGTH = 1.3;
 
@@ -402,10 +406,18 @@ export const ARMOR_OF_MIST: SkillSignature = {
       const way = walking(frame);
       const strength = way === undefined ? 0.55 : 1;
       const shell = shellOf(frame, SHELL_WIDE, 0.55);
-      painter.lineStyle(5, MIST, 0.16 * strength * grown);
-      painter.strokePoints(shell, true);
-      painter.lineStyle(0.8, ICE, 0.45 * strength * grown);
-      painter.strokePoints(shell, true);
+      // Puffs straddling the body's edge, each with a lit rim: never a cloud.
+      for (let puff = 0; puff < SHELL_PUFFS; puff += 1) {
+        const at = shell[Math.floor((puff * shell.length) / SHELL_PUFFS)];
+        if (at === undefined) {
+          continue;
+        }
+        const round = frame.radius * (0.14 + 0.06 * noise(frame.seed, 1450 + puff));
+        painter.fillStyle(MIST, 0.4 * strength * grown);
+        painter.fillCircle(at.x, at.y, round);
+        painter.lineStyle(0.6, ICE, 0.5 * strength * grown);
+        painter.strokeCircle(at.x, at.y, round);
+      }
       if (way === undefined) {
         return;
       }
@@ -413,7 +425,7 @@ export const ARMOR_OF_MIST: SkillSignature = {
       const r = frame.radius;
       const time = elapsed(frame);
       for (let wisp = 0; wisp < WISPS; wisp += 1) {
-        const from = upBody(frame, 0.3 + 0.2 * wisp, -way.x * SHELL_WIDE);
+        const from = upBody(frame, 0.2 + 0.14 * wisp, -way.x * SHELL_WIDE);
         const points = Array.from({ length: WISP_POINTS }, (_, k) => {
           const s = k / (WISP_POINTS - 1);
           const wave = Math.sin(time * 10 - s * 5 + wisp * 2) * 1.5 * s;
@@ -487,7 +499,7 @@ export const ARMOR_OF_FROST: SkillSignature = {
 // --- Frigid Armor: a thin ice skin with a rime edge, cold motes rising ---
 
 const RIME_BEADS = 14;
-const MOTES = 4;
+const MOTES = 5;
 const MOTE_RISE = 10;
 const MOTE_SECONDS = 1.8;
 
@@ -559,9 +571,23 @@ function paintMistForm(painter: SignaturePainter, frame: OnBodyFrame, front: boo
     painter.lineStyle(0.8, ICE, front ? 0.6 : 0.4);
     painter.strokeCircle(at.x, at.y, round);
   }
-  if (front) {
-    paintMist(painter, frame.at, r * 1.2, 0.8 * grown, frame.seed);
+  if (!front) {
+    return;
   }
+  // Three thin swirl arcs turning through it.
+  for (let arc = 0; arc < 3; arc += 1) {
+    const from = time * MIST_PACE * TURN + (TURN * arc) / 3;
+    const band: Ellipse = {
+      x: frame.at.x,
+      y: frame.at.y - frame.tall * MIST_TALL * (0.2 + 0.3 * arc),
+      across: r * (0.7 - 0.15 * arc),
+      deep: r * 0.2,
+    };
+    const points = Array.from({ length: 6 }, (_, k) => on(band, from + (1.4 * k) / 5));
+    painter.lineStyle(0.8, ICE, 0.55 * grown);
+    painter.strokePoints(points, false);
+  }
+  paintMist(painter, frame.at, r * 1.2, 0.8 * grown, frame.seed);
 }
 
 export const MIST_FORM: SkillSignature = {
@@ -611,6 +637,10 @@ function paintDroplets(painter: SignaturePainter, frame: OnBodyFrame, front: boo
     painter.fillCircle(at.x, at.y, size * 0.8);
     painter.fillStyle(0xffffff, 0.9);
     painter.fillCircle(at.x - size * 0.3, at.y - size * 0.3, size * 0.3);
+    // A short tail behind it on its orbit.
+    const tail = on(orbit, angle - 0.35);
+    painter.lineStyle(0.8, CYAN, front ? 0.6 : 0.4);
+    painter.lineBetween(at.x, at.y, tail.x, tail.y);
   }
 }
 

@@ -874,11 +874,11 @@ describe("Fire Magic's hexes, enchantments and glyph (#5283)", () => {
           for (const shape of bodyShapes(art, onBody(clock, { radius, tall, moving }))) {
             const [cx = 0, cy = 0, round = 0] = shape.args;
             const xs =
-              shape.name === "fillCircle"
+              shape.name === "fillCircle" || shape.name === "strokeCircle"
                 ? [cx - round, cx + round]
                 : shape.args.filter((_, index) => index % 2 === 0);
             const ys =
-              shape.name === "fillCircle"
+              shape.name === "fillCircle" || shape.name === "strokeCircle"
                 ? [cy - round, cy + round]
                 : shape.args.filter((_, index) => index % 2 === 1);
             const what = `${id} r ${String(radius)} ${shape.name}`;
@@ -973,11 +973,11 @@ describe("Air Magic's enchantments, hexes and glyph (#5293)", () => {
           for (const shape of bodyShapes(art, onBody(clock, { radius, tall, moving }))) {
             const [cx = 0, cy = 0, round = 0] = shape.args;
             const xs =
-              shape.name === "fillCircle"
+              shape.name === "fillCircle" || shape.name === "strokeCircle"
                 ? [cx - round, cx + round]
                 : shape.args.filter((_, index) => index % 2 === 0);
             const ys =
-              shape.name === "fillCircle"
+              shape.name === "fillCircle" || shape.name === "strokeCircle"
                 ? [cy - round, cy + round]
                 : shape.args.filter((_, index) => index % 2 === 1);
             const what = `${id} r ${String(radius)} ${shape.name}`;
@@ -1579,11 +1579,7 @@ const WATER_BODY = [
 ] as const;
 
 /** The ones drawn in lines alone. */
-const STROKED: readonly string[] = [
-  "elementalist.teinais-prison",
-  "elementalist.blurred-vision",
-  "elementalist.armor-of-mist",
-];
+const STROKED: readonly string[] = ["elementalist.teinais-prison", "elementalist.blurred-vision"];
 
 describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
   it("wears each status on the body of the one skill that applies it", () => {
@@ -1664,7 +1660,7 @@ describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
         }
       }
     }
-    // Three are lines alone: they fill nothing at all.
+    // Two are lines alone: they fill nothing at all.
     if (STROKED.includes(id)) {
       expect(painter.fills).toEqual([]);
     } else {
@@ -1699,7 +1695,9 @@ describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
     const leftmost = (moving: OnBodyFrame["moving"]): number =>
       Math.min(
         ...bodyShapes(art, onBody(12, { moving, tall: 42 })).flatMap((shape) =>
-          shape.args.filter((_, index) => index % 2 === 0),
+          shape.name === "fillCircle" || shape.name === "strokeCircle"
+            ? [(shape.args[0] ?? 0) - (shape.args[2] ?? 0)]
+            : shape.args.filter((_, index) => index % 2 === 0),
         ),
       );
     expect(leftmost({ x: 1, y: 0 })).toBeLessThan(leftmost(undefined) - 5);
