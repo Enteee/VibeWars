@@ -1004,6 +1004,10 @@ export default {
 
   "options.controls": "ovládání",
   "options.cosmetics": "kosmetika",
+  "options.display": "Zobrazení",
+  "options.eliteMoments": "Elitní okamžiky",
+  "options.eliteMomentsHint":
+    "Vaše vlastní elitní dovednost přiblíží kameru a prohřeje okraje obrazovky. Zlatý kruh pod každým, kdo použije elitní dovednost, se zobrazí vždy.",
   "options.label": "Možnosti",
   "options.language": "jazyk",
   "options.languageBusy": "Nejdřív opusť lobby nebo zápas: změna jazyka znovu načte stránku.",

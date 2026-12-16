@@ -925,6 +925,10 @@ export default {
 
   "options.controls": "kontroller",
   "options.cosmetics": "kozmetikler",
+  "options.display": "Görüntü",
+  "options.eliteMoments": "Elit anlar",
+  "options.eliteMomentsHint":
+    "Kendi elit becerin kamerayı yaklaştırır ve ekranın kenarlarını ısıtır. Elit kullanan herkesin altındaki altın halka her zaman görünür.",
   "options.label": "Ayarlar",
   "options.language": "dil",
   "options.languageBusy": "Önce lobiden ya da maçtan çık: dili değiştirmek sayfayı yeniler.",

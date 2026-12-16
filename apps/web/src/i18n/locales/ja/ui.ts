@@ -884,6 +884,10 @@ export default {
 
   "options.controls": "操作",
   "options.cosmetics": "コスメティック",
+  "options.display": "表示",
+  "options.eliteMoments": "エリートの瞬間",
+  "options.eliteMomentsHint":
+    "自分のエリートスキルでカメラが少し寄り、画面の端が金色に光ります。エリートを使った者の足元の金の輪は常に表示されます。",
   "options.label": "オプション",
   "options.language": "言語",
   "options.languageBusy":

@@ -6,6 +6,8 @@ Varje tangent i tabellen nedan kan ändras under **Alternativ**, under
 vill ha; en tangent som redan används flyttas till den nya handlingen,
 och skärmen säger vilken som förlorade den. Ändringar sparas direkt.
 
+Din egen elitförmåga zoomar kort in kameran och förgyller skärmens kanter; avmarkera **Elitögonblick** under **Alternativ › Visning** för att stänga av dem. Den gyllene ringen under den som använder en elit visas alltid.
+
 En tangent kan också vara en kombination: håll in Shift, Ctrl eller Alt och
 tryck på tangenten, till exempel **Shift + X**. Gå och Visa namn tar bara en
 enda tangent, och webbläsaren behåller några kombinationer själv, till

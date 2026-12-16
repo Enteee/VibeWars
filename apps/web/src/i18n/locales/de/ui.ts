@@ -933,6 +933,10 @@ export default {
 
   "options.controls": "Steuerung",
   "options.cosmetics": "Kosmetik",
+  "options.display": "Anzeige",
+  "options.eliteMoments": "Elite-Momente",
+  "options.eliteMomentsHint":
+    "Deine eigene Elite-Fertigkeit zoomt die Kamera kurz heran und lässt die Bildschirmränder golden aufleuchten. Der goldene Ring unter jedem Elite-Wirker wird immer gezeigt.",
   "options.label": "Optionen",
   "options.language": "Sprache",
   "options.languageBusy":

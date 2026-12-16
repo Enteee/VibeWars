@@ -884,6 +884,10 @@ export default {
 
   "options.controls": "kontrol",
   "options.cosmetics": "kosmetik",
+  "options.display": "Tampilan",
+  "options.eliteMoments": "Momen elite",
+  "options.eliteMomentsHint":
+    "Keahlian elite milikmu mendekatkan kamera dan menghangatkan tepi layar. Cincin emas di bawah siapa pun yang memakai elite selalu tampil.",
   "options.label": "Opsi",
   "options.language": "bahasa",
   "options.languageBusy":

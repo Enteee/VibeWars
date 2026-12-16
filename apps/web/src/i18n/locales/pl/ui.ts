@@ -1011,6 +1011,10 @@ export default {
 
   "options.controls": "sterowanie",
   "options.cosmetics": "kosmetyki",
+  "options.display": "Wyświetlanie",
+  "options.eliteMoments": "Elitarne chwile",
+  "options.eliteMomentsHint":
+    "Twoja własna elitarna umiejętność przybliża kamerę i ociepla krawędzie ekranu. Złoty pierścień pod każdym, kto użyje elity, jest zawsze widoczny.",
   "options.label": "Opcje",
   "options.language": "język",
   "options.languageBusy": "Najpierw opuść lobby lub mecz: zmiana języka przeładowuje stronę.",
