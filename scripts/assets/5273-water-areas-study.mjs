@@ -942,7 +942,7 @@ const rows = [];
         air:
           K.shatter(pc, 10, R * 0.6, R * 0.95, u(8), prng(64), 0.6) +
           K.shatter(pa, 10, R * 0.6, R * 0.95, u(8), prng(65), 0.6) +
-          K.shatter([126, 150], 8, u(3), u(12), u(7), prng(66), 0.9) +
+          K.shatter([126, 150], 5, u(3), u(10), u(6), prng(66), 0.9) +
           K.shatter([222, 72], 5, u(3), u(10), u(6), prng(67), 0.9) +
           K.shatter([52, 56], 5, u(3), u(10), u(6), prng(68), 0.9),
       }),
@@ -957,7 +957,7 @@ const rows = [];
     captions: [
       "cast: cold mist at the hand; a pane of ice 16 u tall stands up before the caster and before the ally at once · 1 s",
       "impact: both panes shatter outward together, a white flash and twelve shards each, a ring at half R · 150 ms",
-      "the hit: the shards reach R round both; the foe between them is hit twice (two shatters), each nearby foe once · 150 ms",
+      "the hit: the shards reach R round both; every foe inside is struck once, the one between them too (one shatter each) · 150 ms",
       "onBody (slow): flat glassy panes, five, 7 to 9 u tall, leaning on the shins, a glint on each · the hex",
     ],
   });
@@ -1204,7 +1204,7 @@ const GAP = 12;
 const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
 const EXTRA_ROWS = 3;
-const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 38; // 38: two footer lines
+const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52; // 52: three footer lines
 const HEADS = [
   "cast",
   "it lands / impact",
@@ -1324,15 +1324,22 @@ const svg =
   boardBody +
   text(
     LEFT,
-    H - 22,
+    H - 36,
     "core #ffffff · ice #eef7f8 · pale #c4e3e6 · teal shadow #3f8a94 · deep #1e4a53 · glint #5a8dff (strokes under 1 u only) · mist #dbe6e8 with rim #9fd6d8 · wet #17282c",
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
+    H - 22,
+    "ward pool #78c8ff 0.15 under edge #aae1ff 0.6 · harm pool #a77bff 0.1 dashed · Teinai rim #ff8a3d, hot #ffd23d, cooled #8a4a22",
+    10,
+    C.inkDim,
+  ) +
+  text(
+    LEFT,
     H - 8,
-    "ward pool #78c8ff 0.15 under edge #aae1ff 0.6 · harm pool #a77bff 0.1 dashed · Teinai rim #ff8a3d, hot #ffd23d, cooled #8a4a22 · Rust #3f9a7a / #4e5a44 / #8c6a3c · bodies 14 u · no red, no blue fill, no shake",
+    "Rust #3f9a7a / #4e5a44 / #8c6a3c · bodies 14 u · no red, no blue fill, no shake",
     10,
     C.inkDim,
   ) +
