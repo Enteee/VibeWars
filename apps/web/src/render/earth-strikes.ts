@@ -835,7 +835,7 @@ const BANDS_RISE = 0.25;
 const ANKLE_SIDE = 0.4;
 const ANKLE_UP = 0.08;
 /** How many cracks the manacles carry when the hex is about to end. */
-const SHACKLE_CRACKS = 4;
+const SHACKLE_CRACKS = 3;
 /** How far behind the feet a dragging scuff of dust trails, radii. */
 const SCUFF_BEHIND = 0.7;
 
@@ -893,9 +893,9 @@ function ankleOf(frame: OnBodyFrame, side: -1 | 1): Point {
   };
 }
 
-/** How cracked the manacles are, 0..1: as the hex runs out, and fully under reduced motion. */
+/** How cracked the manacles are, 0..1: over its last fifth (the study's last 600 ms of 3 s), and fully under reduced motion. */
 function crackedOf(frame: OnBodyFrame): number {
-  return frame.reducedMotion ? 1 : clamp01((spent(frame) - 0.35) / 0.6);
+  return frame.reducedMotion ? 1 : clamp01((spent(frame) - 0.8) / 0.2);
 }
 
 export const EARTHEN_SHACKLES: SkillSignature = capped({
