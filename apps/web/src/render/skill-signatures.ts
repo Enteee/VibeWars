@@ -55,6 +55,18 @@ import {
   TEINAIS_CRYSTALS,
 } from "./earth-strikes.js";
 import {
+  AFTERSHOCK,
+  CHURNING_EARTH,
+  CRYSTAL_WAVE,
+  DRAGONS_STOMP,
+  EARTHQUAKE,
+  ERUPTION,
+  GRASPING_EARTH,
+  SANDSTORM,
+  SHOCKWAVE,
+  UNSTEADY_GROUND,
+} from "./earth-areas.js";
+import {
   BED_OF_COALS,
   BREATH_OF_FIRE,
   FIRE_STORM,
@@ -468,6 +480,17 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.magnetic-surge": MAGNETIC_SURGE,
   "elementalist.ash-blast": ASH_BLAST,
   "elementalist.earthen-shackles": EARTHEN_SHACKLES,
+  // Earth Magic areas (#5318): earth-areas.ts.
+  "elementalist.earthquake": EARTHQUAKE,
+  "elementalist.dragons-stomp": DRAGONS_STOMP,
+  "elementalist.aftershock": AFTERSHOCK,
+  "elementalist.shockwave": SHOCKWAVE,
+  "elementalist.crystal-wave": CRYSTAL_WAVE,
+  "elementalist.grasping-earth": GRASPING_EARTH,
+  "elementalist.unsteady-ground": { groundPulse: UNSTEADY_GROUND },
+  "elementalist.eruption": { groundPulse: ERUPTION },
+  "elementalist.churning-earth": { groundPulse: CHURNING_EARTH },
+  "elementalist.sandstorm": { groundPulse: SANDSTORM },
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {

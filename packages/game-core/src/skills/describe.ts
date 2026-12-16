@@ -5303,7 +5303,9 @@ function transferText(
     effect.durationMultiplier === 1
       ? ""
       : say.words.withOfTheirRemainingDurations({
-          durationMultiplier: String(Math.round(effect.durationMultiplier * 100)),
+          durationMultiplier: statText(effect.durationMultiplier, ranks, (value) =>
+            String(Math.round(value * 100)),
+          ),
         });
   // Hypochondria's gather (#2311).
   const moves =

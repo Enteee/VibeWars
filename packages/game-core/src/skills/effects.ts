@@ -22,7 +22,7 @@ import {
 } from "./damage.js";
 import { guardedDamage, guardedLoss } from "./loss-guard.js";
 import { addOvercast, effectiveMaxEnergy } from "./overcast.js";
-import { resolveMagnitude, resolveMagnitudeTimes, statAt } from "./scaling.js";
+import { resolveMagnitude, resolveMagnitudeTimes, statAt, statFor } from "./scaling.js";
 import { mimickedElite, standIn } from "./stand-in.js";
 import {
   aggregateModifiers,
@@ -1850,13 +1850,14 @@ function gatherConditions(
     at.position,
   );
   const count = resolveMagnitude(effect.count, context.ranksFrom ?? caster);
+  const multiplier = statFor(effect.durationMultiplier, context.ranksFrom ?? caster);
   for (const giver of givers) {
     for (const { id, remainingSeconds, ranks } of giver.statuses.takeNewest("condition", count)) {
       events.push({ kind: "status-removed", targetId: giver.id, statusId: id });
       landOnTaker(
         target,
         id,
-        { base: remainingSeconds, scaled: remainingSeconds * effect.durationMultiplier },
+        { base: remainingSeconds, scaled: remainingSeconds * multiplier },
         caster.id,
         ranks,
         events,
@@ -2555,6 +2556,8 @@ export function applyEffect(
         "condition",
         resolveMagnitude(effect.count, context.ranksFrom ?? caster),
       );
+      // At the caster's rank too (#5315): Plague Signet's 100...200%.
+      const multiplier = statFor(effect.durationMultiplier, context.ranksFrom ?? caster);
       // Plague Sending's foes adjacent to the target (#2259), found before any lands.
       const radius = effect.copyToFoesWithin;
       const at = context.surroundings.get(target.id);
@@ -2578,7 +2581,7 @@ export function applyEffect(
         landOnTaker(
           taker,
           id,
-          { base: remainingSeconds, scaled: remainingSeconds * effect.durationMultiplier },
+          { base: remainingSeconds, scaled: remainingSeconds * multiplier },
           caster.id,
           ranks,
           events,
@@ -2589,7 +2592,7 @@ export function applyEffect(
           landOnTaker(
             combatant,
             id,
-            { base: remainingSeconds, scaled: remainingSeconds * effect.durationMultiplier },
+            { base: remainingSeconds, scaled: remainingSeconds * multiplier },
             caster.id,
             ranks,
             events,

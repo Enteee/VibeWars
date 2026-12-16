@@ -2111,8 +2111,9 @@ export const ELEMENTALIST_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
-    // "Knock down target foe for 2 seconds." The failure chance at Air
-    // Magic 4 or less never applies at rank 12.
+    failChanceUnless: { attributeId: "elementalist.air-magic", rank: 5, chance: 0.5 },
+    // "Knock down target foe for 2 seconds." It fails half the time at
+    // Air Magic 4 or less (#5315).
     effects: [{ kind: "knockdown", durationSeconds: KNOCKDOWN_SECONDS }],
   },
   {

@@ -1488,9 +1488,9 @@ export const WARRIOR_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
-    // "Target foe and all adjacent foes are knocked down", on a hit. Its
-    // "50% failure chance with Hammer Mastery 4 or less" is not modelled:
-    // nothing fails a skill by attribute rank.
+    failChanceUnless: { attributeId: "warrior.hammer-mastery", rank: 5, chance: 0.5 },
+    // "Target foe and all adjacent foes are knocked down", on a hit. It fails
+    // half the time at Hammer Mastery 4 or less (#5315).
     effects: [
       { kind: "knockdown", durationSeconds: KNOCKDOWN_SECONDS },
       {
@@ -5983,8 +5983,6 @@ export const WARRIOR_SKILLS: readonly Skill[] = [
       conditionalBonus: undefined,
       strikes: 1,
       unblockable: false,
-      // "50% failure chance with Hammer Mastery 4 or less."
-      missChanceAtOrBelowRank: { attributeId: "warrior.hammer-mastery", rank: 4, chance: 0.5 },
       chain: undefined,
       criticalWhen: undefined,
       damageType: undefined,
@@ -5999,8 +5997,10 @@ export const WARRIOR_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "warrior.hammer-mastery", rank: 5, chance: 0.5 },
     // "If this attack strikes a foe suffering from a condition, that foe is
-    // knocked down": each struck foe judged on its own.
+    // knocked down": each struck foe judged on its own. "50% failure chance
+    // with Hammer Mastery 4 or less" (#5315): it fails, it does not swing.
     effects: [
       {
         kind: "if",

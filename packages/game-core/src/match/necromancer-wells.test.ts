@@ -170,6 +170,7 @@ describe("the four wells (#1732)", () => {
         "Exploits the nearest corpse, or sacrifices 66% Health if none is near",
         "Creates a well at its location for 18 seconds",
         "Non-spirit foes in the area: stripped of all enchantments, and cannot be enchanted",
+        "50% failure chance with Death Magic 4 or less",
       ],
       [
         "Exploits the nearest corpse, or sacrifices 66% Health if none is near",

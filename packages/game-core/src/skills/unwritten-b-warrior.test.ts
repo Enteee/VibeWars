@@ -62,10 +62,6 @@ const pickingLast = (): SimulationRng =>
 const blocking = (): SimulationRng =>
   Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0.5 });
 
-/** A float stream of 0: a 50% failure chance fails. */
-const failing = (): SimulationRng =>
-  Object.assign(createRng(1), { nextInt: () => 10, nextFloat: () => 0 });
-
 function skill(id: string): Skill {
   const found = getSkill(id);
   if (found === undefined) {
@@ -232,11 +228,11 @@ describe("Yeti Smash (#2500)", () => {
     expect(skill(YETI_SMASH)).toMatchObject({
       losesAllAdrenaline: true,
       area: { radius: AREA_ADJACENT, origin: "caster", affects: "enemies" },
-      attack: {
-        weapon: "hammer",
-        missChanceAtOrBelowRank: { attributeId: "warrior.hammer-mastery", rank: 4, chance: 0.5 },
-      },
+      attack: { weapon: "hammer" },
+      // It fails, it does not miss (#5315).
+      failChanceUnless: { attributeId: "warrior.hammer-mastery", rank: 5, chance: 0.5 },
     });
+    expect(skill(YETI_SMASH).attack?.missChanceAtOrBelowRank).toBeUndefined();
   });
 
   it("knocks down each struck foe that suffers a condition, and only that one", () => {
@@ -249,14 +245,6 @@ describe("Yeti Smash (#2500)", () => {
     expect(damageTo(events, "clean")).toHaveLength(1);
     expect(bleeding.knockdownRemaining).toBeGreaterThan(0);
     expect(clean.knockdownRemaining).toBe(0);
-  });
-
-  it.each([
-    [4, 0],
-    [5, 1],
-  ])("at Hammer Mastery %i, a failing roll lands %i blows", (rank, blows) => {
-    const { events } = attack(YETI_SMASH, warrior(rank, "hammer"), [body("f")], failing());
-    expect(damageTo(events, "f")).toHaveLength(blows);
   });
 });
 

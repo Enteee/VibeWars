@@ -8,6 +8,7 @@ import type { Behaviour } from "../match/behaviour.js";
 import type { CreatureKind, CreatureLook } from "../match/simulation.js";
 import type { ProfessionId, SkillProfession } from "../professions.js";
 import type { CastState, SlotSkill } from "./cast-state.js";
+import type { StatusStat } from "./status.js";
 import type { TargetCandidate } from "./targeting.js";
 import type { RankHolder } from "./tick.js";
 import type { AttackState } from "./weapon-attack.js";
@@ -567,8 +568,9 @@ export interface LoseHealthToEffect {
  * left, `from` the caster onto the target (#944), as Plague Touch's, or
  * from the target onto the caster (#1511), as Draw Conditions'. Each
  * lands as any condition the giver put on: the longer duration wins,
- * with `durationMultiplier` times the time it had left (#1540): Plague
- * Signet's "with 100...200% of their remaining durations", Plague Touch's 1.
+ * with `durationMultiplier` times the time it had left (#1540), at the
+ * caster's rank (#5315): Plague Signet's "with 100...200% of their
+ * remaining durations" over Curses, Plague Touch's 1.
  * `healPerCondition`: the caster is healed that much per condition moved.
  * `count` scales with the caster's rank (#2259), as Plague Sending's
  * "1...3"; `{ flat: Infinity }` moves them all. A giver who is the taker,
@@ -581,7 +583,7 @@ export interface TransferConditionsEffect {
   readonly kind: "transfer-conditions";
   readonly from: "caster" | "target" | { readonly foesWithin: number };
   readonly count: Magnitude;
-  readonly durationMultiplier: number;
+  readonly durationMultiplier: StatusStat;
   readonly healPerCondition?: Magnitude;
   /**
    * Only `from: "caster"` (#2259): each living foe of the caster within
