@@ -3,9 +3,10 @@
  * of #5273: a look per status on the body that carries it, in the Air
  * language of #5287 (pale violet-white, forks, arcs, gusts, sparks), and
  * the strikes that apply or end them. As with Fire's (#5283), each is a
- * small mark in a band of its own: wind at the ankles, a wisp round the
- * legs, a sigil at the crown, static over the body, frost at the mouth,
- * a glyph at the feet. The category ring stays the read of "hexed" or
+ * small mark in a band of its own (docs/art/5273-air-statuses-study.md):
+ * wind at the ankles, a wisp round the legs, a sigil on the right
+ * shoulder, static over the body, frost breath on the left shoulder, a
+ * glyph at the feet. The category ring stays the read of "hexed" or
  * "enchanted".
  *
  * Under reduced motion each holds a still frame: no streaming, no
@@ -34,7 +35,17 @@ import {
   skyOver,
 } from "./air-strikes.js";
 import { ageOf, capped, clamp01, easeOut } from "./fire-signatures.js";
-import { along, behind, bodyBounds, elapsed, feetOf, holds, on, spent } from "./fire-statuses.js";
+import {
+  along,
+  behind,
+  bodyBounds,
+  elapsed,
+  feetOf,
+  holds,
+  on,
+  shoulder,
+  spent,
+} from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
 import type {
   ImpactFrame,
@@ -51,6 +62,8 @@ const ADJACENT = RANGE_MELEE;
 const TURN = 2 * Math.PI;
 /** A dark mark's lit rim (#5289), the strikes board's. */
 const RIM = 0xa996dd;
+/** The study's pale violet-white, between the core and the glow. */
+const PALE = 0xe9e2ff;
 
 /** A strike reaching adjacent round its first body: its box. */
 function adjacentBounds(x: number, y: number, radius: number): ReturnType<typeof airBounds> {
@@ -59,12 +72,13 @@ function adjacentBounds(x: number, y: number, radius: number): ReturnType<typeof
 
 // --- Windborne Speed, Gust: ribbons at the ankles -----------------------
 
-const RIBBONS = 3;
+const RIBBONS = 5;
 const RIBBON_POINTS = 8;
 /** Where a ribbon starts behind the feet and how far back it streams, in body radii. */
 const RIBBON_START = 0.3;
 const RIBBON_LENGTH = 2.3;
-/** How far round the feet a settled swirl's arcs run, rad, and how fast they turn, rad/s. */
+/** A settled swirl's arcs, how far round the feet each runs, rad, and how fast they turn, rad/s. */
+const SWIRL_ARCS = 2;
 const SWIRL_SPAN = 0.9;
 const SWIRL_PACE = 1.2;
 
@@ -82,8 +96,8 @@ function paintRibbons(painter: SignaturePainter, frame: OnBodyFrame, edge: boole
   const time = elapsed(frame);
   const back = frame.reducedMotion ? undefined : frame.moving;
   if (back === undefined) {
-    for (let arc = 0; arc < RIBBONS; arc += 1) {
-      const from = time * SWIRL_PACE + (TURN * arc) / RIBBONS;
+    for (let arc = 0; arc < SWIRL_ARCS; arc += 1) {
+      const from = time * SWIRL_PACE + (TURN * arc) / SWIRL_ARCS;
       const points = along(feet, from, from + SWIRL_SPAN, 7, 0.95);
       if (edge) {
         painter.lineStyle(3, GLOW, 0.4);
@@ -296,11 +310,10 @@ export const STORM_DJINNS_HASTE: SkillSignature = {
 
 // --- Glimmering Mark ----------------------------------------------------
 
-/** The sigil's size, world px, and how far over the crown it floats. */
-const SIGIL = 3.4;
-const SIGIL_RISE = 5;
+/** The sigil's half height, world px: 8.5 tall, the study's. */
+const SIGIL = 4.25;
 /** How fast a damage second's flare dies, 1/s. */
-const SIGIL_DECAY = 5;
+const SIGIL_DECAY = 12;
 const GLIMMER_SECONDS = 0.3;
 
 /** The Glimmering Mark sigil at `at`, flaring by `flare` 0..1: a four-point star in a ring. */
@@ -310,7 +323,7 @@ function paintSigil(painter: SignaturePainter, at: Point, flare: number, alpha: 
   painter.fillCircle(at.x, at.y, size * 1.8);
   painter.lineStyle(0.8, GLOW, 0.9 * alpha);
   painter.strokePoints(groundCircle(at, size * 1.3), true);
-  painter.fillStyle(0xe9e2ff, alpha);
+  painter.fillStyle(PALE, alpha);
   painter.fillPoints(
     [
       { x: at.x, y: at.y - size },
@@ -335,16 +348,17 @@ export const GLIMMERING_MARK: SkillSignature = capped({
       if (!holds(frame)) {
         return;
       }
-      // Flaring on each damage second: the hex strikes once a second from when it went on.
+      // In the right shoulder slot, the hex's place, flaring on each damage second:
+      // the hex strikes once a second from when it went on.
       const flare = frame.reducedMotion ? 0 : Math.exp(-(elapsed(frame) % 1) * SIGIL_DECAY);
       paintSigil(
         painter,
-        { x: frame.at.x, y: frame.at.y - frame.tall - SIGIL_RISE },
+        shoulder(frame.at, frame.radius, frame.tall, 1),
         flare,
         0.8 + 0.2 * flare,
       );
     },
-    bounds: bodyBounds(1, SIGIL_RISE + SIGIL * 3),
+    bounds: bodyBounds(1.05, SIGIL * 2.6),
   },
   impact: {
     // Each damage second, not the hex going on.
@@ -373,7 +387,7 @@ export const GLIMMERING_MARK: SkillSignature = capped({
 
 /** How many arcs crawl over the body as the hex goes on, and how many more by its end. */
 const SURGE_ARCS = 2;
-const SURGE_MORE = 9;
+const SURGE_MORE = 7;
 /** How often the arcs crawl into a new shape, s. */
 const SURGE_CRAWL = 0.07;
 const SURGE_STRIKE_SECONDS = 0.6;
@@ -454,10 +468,10 @@ export const LIGHTNING_SURGE: SkillSignature = capped({
 // --- Chilling Winds -----------------------------------------------------
 
 const CHILL_SECONDS = 0.5;
-/** The frost breath: how many curls, how high they rise, px, and how long one takes, s. */
-const BREATHS = 3;
+/** The frost breath: how many puffs, how high they curl, px, and how long one takes, s. */
+const BREATHS = 4;
 const BREATH_RISE = 10;
-const BREATH_SECONDS = 1.6;
+const BREATH_SECONDS = 1;
 
 export const CHILLING_WINDS: SkillSignature = capped({
   impact: {
@@ -490,31 +504,37 @@ export const CHILLING_WINDS: SkillSignature = capped({
       if (!holds(frame)) {
         return;
       }
-      // Faint frost breath curling up from the mouth, cool white and small.
-      const mouth = { x: frame.at.x, y: frame.at.y - frame.tall * 0.8 };
+      // Faint frost breath curling up from the left shoulder slot, cool white and small.
+      const mouth = shoulder(frame.at, frame.radius, frame.tall, -1);
       const time = elapsed(frame);
+      // A thin cold streak curling up and out, and puffs riding it, growing and thinning.
+      const curl = (rise: number): Point => ({
+        x: mouth.x - rise * BREATH_RISE * 0.6 + Math.sin(rise * Math.PI) * 2,
+        y: mouth.y - rise * BREATH_RISE,
+      });
+      painter.lineStyle(0.7, FROST, 0.4);
+      painter.strokePoints(
+        Array.from({ length: 7 }, (_, step) => curl(step / 6)),
+        false,
+      );
       for (let breath = 0; breath < BREATHS; breath += 1) {
         const rise = (time / BREATH_SECONDS + breath / BREATHS) % 1;
-        const points: Point[] = [];
-        for (let step = 0; step < 6; step += 1) {
-          points.push({
-            x: mouth.x + (breath - 1) * 3 + Math.sin(step * 0.9 + breath) * 2 * (1 + rise),
-            y: mouth.y - rise * BREATH_RISE - step * 1.4,
-          });
-        }
-        painter.lineStyle(1.2, FROST, 0.55 * (1 - rise));
-        painter.strokePoints(points, false);
+        const puff = curl(rise);
+        painter.fillStyle(FROST, 0.9 - 0.45 * rise);
+        painter.fillCircle(puff.x, puff.y, (1.8 + 2 * rise) / 2);
       }
     },
-    bounds: bodyBounds(1, 6),
+    bounds: bodyBounds(1.05, BREATH_RISE + 4),
   },
 });
 
 // --- Glyph of Swiftness -------------------------------------------------
 
-/** The glyph spins a turn and a quarter a second: Immolation's counterpart, but fast. */
-const SWIFT_PACE = 1.25 * TURN;
-const SWIFT_BLADES = 3;
+/** The glyph spins a turn each 0.6 s: Immolation's counterpart, but fast. */
+const SWIFT_PACE = TURN / 0.6;
+/** Its six commas, and how far each one's sliver sweeps behind its bead, rad, once drawn. */
+const SWIFT_COMMAS = 6;
+const SWIFT_SWEEP = 0.7;
 const SWIFT_DRAW_SECONDS = 0.3;
 /** The inner ring, as a share of the outer. */
 const SWIFT_INNER = 0.78;
@@ -532,18 +552,20 @@ export const GLYPH_OF_SWIFTNESS: SkillSignature = {
       const spin = time * SWIFT_PACE;
       painter.fillStyle(GLOW, 0.14 * drawn);
       painter.fillPoints(along(feet, 0, TURN, 24), true);
-      painter.lineStyle(1.4, WIND, 0.9);
+      painter.lineStyle(1.8, WIND, 0.9);
       painter.strokePoints(along(feet, spin, spin + TURN * drawn, 25), drawn === 1);
-      painter.lineStyle(0.8, GLOW, 0.8);
+      painter.lineStyle(1.1, GLOW, 0.74);
       painter.strokePoints(along(feet, -spin, -spin + TURN * drawn, 25, SWIFT_INNER), drawn === 1);
-      // Three swept wind blades between the rings.
-      for (let blade = 0; blade < SWIFT_BLADES * drawn; blade += 1) {
-        const from = spin + (TURN * blade) / SWIFT_BLADES;
-        painter.lineStyle(2, CORE, 0.85);
-        painter.strokePoints(along(feet, from, from + 0.8, 6, 0.89), false);
-        const tip = on(feet, from + 0.8, 0.89);
+      // Six tangential commas between the rings, a white bead with a pale sliver swept
+      // behind it, the sliver stretching as the glyph spins up.
+      const sweep = SWIFT_SWEEP * (0.43 + 0.57 * drawn);
+      for (let comma = 0; comma < SWIFT_COMMAS * drawn; comma += 1) {
+        const head = spin + (TURN * comma) / SWIFT_COMMAS;
+        painter.lineStyle(1.4, PALE, 0.85);
+        painter.strokePoints(along(feet, head - sweep, head, 6, 0.89), false);
+        const bead = on(feet, head, 0.89);
         painter.fillStyle(CORE, 1);
-        painter.fillCircle(tip.x, tip.y, 1.3);
+        painter.fillCircle(bead.x, bead.y, 1);
       }
     },
     paintOver: none,

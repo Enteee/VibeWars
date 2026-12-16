@@ -165,9 +165,12 @@ const RODGORT_RISE = 0.95;
 /** How long the brand on each hexed foe plays, s (the card's 0.3 s). */
 const RODGORT_BRAND_SECONDS = 0.3;
 
-/** Where the rune sits on a body at `at`, `radius` round, `tall` high: clear of the Burning cue and the bars. */
-function shoulder(at: Point, radius: number, tall: number): Point {
-  return { x: at.x + radius * RODGORT_SIDE, y: at.y - tall * RODGORT_RISE };
+/**
+ * The right (`side` 1) or left (-1) shoulder slot of a body at `at`,
+ * `radius` round, `tall` high: clear of the Burning cue and the bars.
+ */
+export function shoulder(at: Point, radius: number, tall: number, side: 1 | -1): Point {
+  return { x: at.x + side * radius * RODGORT_SIDE, y: at.y - tall * RODGORT_RISE };
 }
 
 export const MARK_OF_RODGORT: SkillSignature = capped({
@@ -181,7 +184,7 @@ export const MARK_OF_RODGORT: SkillSignature = capped({
       const pulse = 0.5 + 0.5 * Math.sin(flicker(elapsed(frame), frame.reducedMotion, 4));
       paintRune(
         painter,
-        shoulder(frame.at, frame.radius, frame.tall),
+        shoulder(frame.at, frame.radius, frame.tall, 1),
         RODGORT_RUNE + 0.5 * pulse,
         0.8 + 0.2 * pulse,
       );
@@ -201,7 +204,7 @@ export const MARK_OF_RODGORT: SkillSignature = capped({
       // The rune lands on the shoulder, shrinking from twice its size.
       const t = clamp01(ageOf(frame) / RODGORT_BRAND_SECONDS);
       for (const hit of frame.hits) {
-        const at = shoulder(hit.at, hit.tall, hit.tall);
+        const at = shoulder(hit.at, hit.tall, hit.tall, 1);
         paintRune(painter, at, RODGORT_RUNE * (2 - easeOut(t)), 1 - t * t);
       }
     },
