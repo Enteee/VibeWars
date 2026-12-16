@@ -60,6 +60,9 @@ export const SHADOW = 0x000000;
 const SOOT = 0x140e0a;
 const CRACK = 0x090604;
 const CRACK_EMBER = 0x8a3c18;
+/** The lit rim every dark mark keeps so it reads on a dark floor: a warm glow and a hot line. */
+const RIM_GLOW = 0xd2541c;
+const RIM_LINE = 0xff8a3d;
 
 /** A fixed draw in 0..1 for the `index`th thing of the area seeded `seed`. */
 export function noise(seed: number, index: number): number {
@@ -103,13 +106,37 @@ export function blob(
   });
 }
 
-/** Six stacked black discs, soft at the edge and about half dark at the heart. */
+/**
+ * The ember edge round a dark mark's `outline`, at `alpha`: dark-only
+ * marks vanish on a dark floor, and soot never carries a read alone.
+ */
+export function paintEmberRim(
+  painter: SignaturePainter,
+  outline: readonly Point[],
+  alpha: number,
+): void {
+  painter.lineStyle(3, RIM_GLOW, 0.22 * alpha);
+  painter.strokePoints(outline, true);
+  painter.lineStyle(1, RIM_LINE, 0.5 * alpha);
+  painter.strokePoints(outline, true);
+}
+
+/**
+ * Six stacked black discs, soft at the edge and about half dark at the
+ * heart, ringed in ember that brightens as the strike nears: still under
+ * reduced motion.
+ */
 function paintShadow(painter: SignaturePainter, frame: GroundPulseFrame, t: number): void {
   const radius = shadowRadius(frame.radius, t, frame.reducedMotion);
   for (let ring = 0; ring < 6; ring += 1) {
     painter.fillStyle(SHADOW, 0.1);
     painter.fillCircle(frame.x, frame.y, radius * (1 - (0.7 * ring) / 5));
   }
+  const heat = frame.reducedMotion ? 0.8 : 0.45 + 0.55 * t;
+  painter.lineStyle(3, RIM_GLOW, 0.3 * heat);
+  painter.strokeCircle(frame.x, frame.y, radius);
+  painter.lineStyle(1.2, RIM_LINE, 0.8 * heat);
+  painter.strokeCircle(frame.x, frame.y, radius);
 }
 
 /**
@@ -259,7 +286,8 @@ function paintDebris(
 
 /**
  * The scorch the first strike leaves at `alpha`: three jittered blobs of
- * soot and seven radial cracks, the inner third of each glowing `heat`.
+ * soot, the outer one rimmed in ember, and seven radial cracks, the inner
+ * third of each glowing `heat`.
  */
 function paintScorch(
   painter: SignaturePainter,
@@ -273,11 +301,12 @@ function paintScorch(
       x: x + (noise(seed, 200 + index) - 0.5) * 4,
       y: y + (noise(seed, 210 + index) - 0.5) * 4,
     };
+    const outline = blob(at, radius * share, 12, noise(seed, 220 + index), seed + 300 * index);
     painter.fillStyle(SOOT, 0.3 * alpha);
-    painter.fillPoints(
-      blob(at, radius * share, 12, noise(seed, 220 + index), seed + 300 * index),
-      true,
-    );
+    painter.fillPoints(outline, true);
+    if (index === 0) {
+      paintEmberRim(painter, outline, alpha);
+    }
   }
   const cracks = 7;
   for (let index = 0; index < cracks; index += 1) {

@@ -9,7 +9,7 @@
  * reduced motion each one holds a still frame: no trail, no flicker.
  */
 
-import { blob, METEOR_SHOWER, noise } from "./meteor-shower.js";
+import { blob, METEOR_SHOWER, noise, paintEmberRim } from "./meteor-shower.js";
 import type {
   CastArt,
   CastFrame,
@@ -187,7 +187,7 @@ export function paintTongue(
   painter.fillCircle(base.x, base.y, width);
 }
 
-/** A soft scorch on the ground, `radius` across, at `alpha`: two soot blobs. */
+/** A soft scorch on the ground, `radius` across, at `alpha`: two soot blobs, the outer rimmed in ember. */
 export function paintScorch(
   painter: SignaturePainter,
   at: Point,
@@ -196,8 +196,12 @@ export function paintScorch(
   seed: number,
 ): void {
   for (const [index, share] of [1, 0.6].entries()) {
+    const outline = blob(at, radius * share, 10, noise(seed, 600 + index), seed + index);
     painter.fillStyle(SOOT, 0.3 * alpha);
-    painter.fillPoints(blob(at, radius * share, 10, noise(seed, 600 + index), seed + index), true);
+    painter.fillPoints(outline, true);
+    if (index === 0) {
+      paintEmberRim(painter, outline, alpha);
+    }
   }
 }
 
