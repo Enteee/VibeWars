@@ -84,6 +84,11 @@ describe("projectileSprite", () => {
       "elementalist.flare",
       "elementalist.lava-arrows",
       "elementalist.phoenix",
+      // Air Magic's four shots lost their lightning-orb sprite to their signatures (#5287).
+      "elementalist.lightning-orb",
+      "elementalist.shock-arrow",
+      "elementalist.lightning-javelin",
+      "elementalist.lightning-bolt",
     ]) {
       expect(isSpellShot(id), id).toBe(true);
     }
@@ -260,9 +265,9 @@ describe("projectileTrail (#3292)", () => {
     },
   );
 
-  it("takes a glowing spell's own colour, so a lightning orb trails blue (#4055)", () => {
-    for (const dot of projectileTrail("lightning-orb", 0, 1)) {
-      expect(dot.colour).toBe(SHOT_GLOW["lightning-orb"]);
+  it("takes a glowing spell's own colour, so an ice shard trails pale blue (#4055)", () => {
+    for (const dot of projectileTrail("ice-shard", 0, 1)) {
+      expect(dot.colour).toBe(SHOT_GLOW["ice-shard"]);
     }
   });
 });

@@ -352,11 +352,6 @@ const projectile = {
   },
   // Bolt (wand and staff): a violet orb on a team comet tail.
   bolt: { baked: orbHead("bolt", 24.5, 4.5, "#fff", "#d8c8ff", "#7a5ac8"), team: "M2 6l19-3.5v7z" },
-  // Lightning orb: a blue-white head, team sparks forking back from it.
-  "lightning-orb": {
-    baked: orbHead("lightning-orb", 25, 4, "#fff", "#b8d4ff", "#3a6ad8"),
-    team: "M20 5.5L15 2.5L16 5L10 1.5L13.5 5.8L7 5L14 7.5L9 10.5L16.5 8L19 8.5Z",
-  },
   // Ice shard: a pale faceted top over a team underside.
   "ice-shard": {
     baked:

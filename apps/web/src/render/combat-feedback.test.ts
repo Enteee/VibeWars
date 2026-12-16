@@ -685,10 +685,36 @@ describe("signature strikes (#5279)", () => {
       skillId: "elementalist.mind-burn",
       casterId: "me",
       area: undefined,
-      hits: [{ id: "them", damage: 2, burned: true, healed: false }],
+      hits: [{ id: "them", damage: 2, burned: true, healed: false, knocked: false }],
       energy: true,
       burnSeconds: 3,
     });
+  });
+
+  it("marks a body a strike knocked down", () => {
+    const shock: CombatMessage = {
+      ...mindBurn,
+      skillId: "elementalist.shock",
+      events: [
+        { kind: "damage", targetId: "them", amount: 40, unreduced: 40, critical: false },
+        { kind: "knocked-down", targetId: "them", durationSeconds: 2 },
+      ],
+    };
+    expect(signatureStrikeOf(shock)?.hits).toEqual([
+      { id: "them", damage: 1, burned: false, healed: false, knocked: true },
+    ]);
+  });
+
+  it("lands a strike that only hexes or blinds on its foe, never on its caster", () => {
+    const flash = (targetId: string): CombatMessage => ({
+      ...mindBurn,
+      skillId: "elementalist.blinding-flash",
+      events: [{ kind: "status-applied", targetId, statusId: "blind", durationSeconds: 5 }],
+    });
+    expect(signatureStrikeOf(flash("them"))?.hits).toEqual([
+      { id: "them", damage: 0, burned: false, healed: false, knocked: false },
+    ]);
+    expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
   });
 
   it("is nothing for a skill with no signature strike", () => {

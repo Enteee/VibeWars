@@ -8,6 +8,20 @@
 import { findStatusDefinition, getSkill } from "@vibewars/game-core";
 import type { ApplyStatusEffect, Skill } from "@vibewars/game-core";
 
+import {
+  BLINDING_FLASH,
+  ENERVATING_CHARGE,
+  GALE,
+  LIGHTNING_BOLT,
+  LIGHTNING_HAMMER,
+  LIGHTNING_JAVELIN,
+  LIGHTNING_ORB,
+  LIGHTNING_STRIKE,
+  MIND_SHOCK,
+  SHELL_SHOCK,
+  SHOCK,
+  SHOCK_ARROW,
+} from "./air-strikes.js";
 import type { CastBeat } from "./attack-clock.js";
 import {
   BED_OF_COALS,
@@ -161,9 +175,10 @@ export interface ImpactHit {
   readonly tall: number;
   /** How many damage events it took: two for a bonus strike. */
   readonly damage: number;
-  /** Whether this strike set it Burning, and whether it healed it. */
+  /** Whether this strike set it Burning, healed it, and knocked it down. */
   readonly burned: boolean;
   readonly healed: boolean;
+  readonly knocked: boolean;
 }
 
 /** One frame of a signature strike (#5279), as its art sees it. */
@@ -276,6 +291,19 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.flame-djinns-haste": FLAME_DJINNS_HASTE,
   "elementalist.glyph-of-immolation": GLYPH_OF_IMMOLATION,
   "elementalist.double-dragon": DOUBLE_DRAGON,
+  // Air Magic strikes and projectiles (#5287): air-strikes.ts.
+  "elementalist.lightning-orb": LIGHTNING_ORB,
+  "elementalist.shock-arrow": SHOCK_ARROW,
+  "elementalist.lightning-javelin": LIGHTNING_JAVELIN,
+  "elementalist.lightning-bolt": LIGHTNING_BOLT,
+  "elementalist.lightning-strike": LIGHTNING_STRIKE,
+  "elementalist.lightning-hammer": LIGHTNING_HAMMER,
+  "elementalist.enervating-charge": ENERVATING_CHARGE,
+  "elementalist.mind-shock": MIND_SHOCK,
+  "elementalist.blinding-flash": BLINDING_FLASH,
+  "elementalist.gale": GALE,
+  "elementalist.shock": SHOCK,
+  "elementalist.shell-shock": SHELL_SHOCK,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {

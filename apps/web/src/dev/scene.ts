@@ -372,6 +372,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             damage: 1,
             burned: true,
             healed: false,
+            knocked: hits % 2 === 1,
           })),
           energy: hits % 3 === 0,
           burnSeconds: 3,
