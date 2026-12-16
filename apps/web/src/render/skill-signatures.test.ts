@@ -1,7 +1,7 @@
 import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
-import { HOP_SECONDS } from "./air-areas.js";
+import { HOP_SECONDS, waveReaches, whirlOf } from "./air-areas.js";
 import { BOLT_FADE, BOLT_HOLD, boltStrength, lightningPath } from "./air-strikes.js";
 import { ACTOR_RADIUS, FORM_SCALE } from "./arena-snapshot.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
@@ -1092,6 +1092,20 @@ describe("Air Magic's chains and areas (#5291)", () => {
       ).length;
     expect(tumbles(false)).toBe(0);
     expect(tumbles(true)).toBeGreaterThan(0);
+  });
+
+  it("reaches as far for Whirlwind's foe due south as for one due east (#5298)", () => {
+    const reach = (at: { x: number; y: number }): number | undefined =>
+      whirlOf(strike(0.2, { caster: undefined, hits: [hit({ at })] }))?.radius;
+    expect(reach({ x: 300, y: 335 })).toBe(reach({ x: 335, y: 300 }));
+    expect(reach({ x: 300, y: 335 })).toBeLessThan(60);
+  });
+
+  it("reaches Thunderclap's foe due south as soon as one due east (#5298)", () => {
+    const reaches = (at: { x: number; y: number }): number =>
+      waveReaches(strike(0.2, { radius: 81, hits: [hit({ at })] }), hit({ at }));
+    expect(reaches({ x: 300, y: 350 })).toBeCloseTo(reaches({ x: 350, y: 300 }), 6);
+    expect(reaches({ x: 300, y: 350 })).toBeLessThan(0.35);
   });
 
   it.each(AIR_AREAS)(

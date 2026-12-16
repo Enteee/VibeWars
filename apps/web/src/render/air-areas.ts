@@ -47,7 +47,7 @@ import type {
 
 /** The adjacent radius, world px: game-core's `AREA_ADJACENT`, a melee reach. */
 const ADJACENT = RANGE_MELEE;
-/** How flat a free circle on the ground is drawn: the camera's tilt. */
+/** How flat a wind swirl is drawn, for its look only: an area on the ground is a true circle, as the telegraphs draw it. */
 const FLAT = 0.55;
 /** How far up its body a caster's hand is: arena-scene's `CASTER_HAND`. */
 const CASTER_HAND = 0.75;
@@ -75,10 +75,10 @@ function feetUnder(hand: Point, tall: number): Point {
 }
 
 /** A circle of `radius` round `at`, flat on the ground. */
-function flatRing(at: Point, radius: number): Point[] {
+function groundCircle(at: Point, radius: number): Point[] {
   return Array.from({ length: 28 }, (_, index) => {
     const angle = (2 * Math.PI * index) / 28;
-    return { x: at.x + Math.cos(angle) * radius, y: at.y + Math.sin(angle) * radius * FLAT };
+    return { x: at.x + Math.cos(angle) * radius, y: at.y + Math.sin(angle) * radius };
   });
 }
 
@@ -102,7 +102,7 @@ function paintGroundRing(
   alpha: number,
   width = 2,
 ): void {
-  const ring = flatRing(at, radius);
+  const ring = groundCircle(at, radius);
   painter.lineStyle(width * 3, GLOW, 0.35 * alpha);
   painter.strokePoints(ring, true);
   painter.lineStyle(width, CORE, alpha);
@@ -137,9 +137,9 @@ function chain(heavy: boolean): ImpactArt {
         const shade = frame.reducedMotion ? 0.6 : Math.sin(Math.PI * t);
         const radius = 22 + 6 * t;
         painter.fillStyle(SHADOW, 0.3 * shade);
-        painter.fillPoints(flatRing(first.at, radius), true);
+        painter.fillPoints(groundCircle(first.at, radius), true);
         painter.lineStyle(1.2, GLOW, 0.5 * shade);
-        painter.strokePoints(flatRing(first.at, radius), true);
+        painter.strokePoints(groundCircle(first.at, radius), true);
       }
       for (const [index, hit] of frame.hits.entries()) {
         const landed = from(frame, hopStart(index, frame.reducedMotion));
@@ -380,7 +380,7 @@ export const THUNDERCLAP: SkillSignature = capped({
       painter.lineStyle(1, GUST, 0.6 * fade);
       for (const behind of [7, 11]) {
         const band = Math.max(0, out - behind);
-        painter.strokePoints(flatRing(frame.at, band), true);
+        painter.strokePoints(groundCircle(frame.at, band), true);
       }
       // Dust kicked up at its edge.
       for (let puff = 0; puff < 14; puff += 1) {
@@ -389,7 +389,7 @@ export const THUNDERCLAP: SkillSignature = capped({
         painter.fillStyle(DUST, 0.5 * fade);
         painter.fillCircle(
           frame.at.x + Math.cos(angle) * out,
-          frame.at.y + Math.sin(angle) * out * FLAT - 2 * t,
+          frame.at.y + Math.sin(angle) * out - 2 * t,
           size,
         );
       }
@@ -425,12 +425,12 @@ export const THUNDERCLAP: SkillSignature = capped({
 });
 
 /** When Thunderclap's wave reaches `hit`, s: all at once under reduced motion. */
-function waveReaches(frame: ImpactFrame, hit: ImpactHit): number {
+export function waveReaches(frame: ImpactFrame, hit: ImpactHit): number {
   if (frame.reducedMotion) {
     return 0;
   }
   const radius = Math.max(frame.radius, ADJACENT);
-  const away = Math.hypot(hit.at.x - frame.at.x, (hit.at.y - frame.at.y) / FLAT);
+  const away = Math.hypot(hit.at.x - frame.at.x, hit.at.y - frame.at.y);
   // Inverts the wave's ease-out: the share of its run at which it is `away` out.
   const share = 1 - Math.sqrt(1 - clamp01(away / radius));
   return share * CLAP_WAVE_SECONDS;
@@ -591,14 +591,14 @@ const LEAF = 0x8a8a4a;
  * Whirlwind's centre and reach: round the caster, out to the farthest
  * foe it struck (nearby once Overcast), at least the adjacent radius.
  */
-function whirlOf(frame: ImpactFrame): { at: Point; radius: number } | undefined {
+export function whirlOf(frame: ImpactFrame): { at: Point; radius: number } | undefined {
   const first = frame.hits[0];
   if (first === undefined) {
     return undefined;
   }
   const at = frame.caster === undefined ? frame.at : feetUnder(frame.caster, first.tall);
   const farthest = Math.max(
-    ...frame.hits.map((hit) => Math.hypot(hit.at.x - at.x, (hit.at.y - at.y) / FLAT)),
+    ...frame.hits.map((hit) => Math.hypot(hit.at.x - at.x, hit.at.y - at.y)),
   );
   return { at, radius: farthest > ADJACENT * 1.2 ? AREA_NEARBY : ADJACENT };
 }
@@ -619,7 +619,7 @@ export const WHIRLWIND: SkillSignature = capped({
         const out =
           whirl.radius * (0.3 + 0.8 * easeOut(t)) * (0.6 + 0.4 * noise(frame.seed, 780 + bit));
         const x = whirl.at.x + Math.cos(angle) * out;
-        const y = whirl.at.y + Math.sin(angle) * out * FLAT;
+        const y = whirl.at.y + Math.sin(angle) * out;
         if (bit % 4 === 0) {
           painter.fillStyle(LEAF, 0.8 * fade);
           painter.fillTriangle(x - 2, y - 3 * t, x + 2, y - 3 * t - 1, x, y - 3 * t + 1.2);
@@ -663,9 +663,9 @@ export const WHIRLWIND: SkillSignature = capped({
           painter.lineStyle(1.2, GUST, 0.7 * fade);
           painter.lineBetween(
             hit.at.x - Math.cos(away) * behind + side,
-            hit.at.y - height - Math.sin(away) * behind * FLAT,
+            hit.at.y - height - Math.sin(away) * behind,
             hit.at.x - Math.cos(away) * 4 + side,
-            hit.at.y - height - Math.sin(away) * 4 * FLAT,
+            hit.at.y - height - Math.sin(away) * 4,
           );
         }
       }
