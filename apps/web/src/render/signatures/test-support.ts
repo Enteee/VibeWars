@@ -1,0 +1,300 @@
+/** What the signature tests share (#5330): recorders, frames and the helpers that read them. */
+
+import { getSkill } from "@vibewars/game-core";
+import {
+  ownStatusesOf,
+  pulseTimes,
+  signatureOf,
+  type GroundPulseArt,
+  type GroundPulseFrame,
+  type ImpactFrame,
+  type ImpactHit,
+  type OnBodyArt,
+  type OnBodyFrame,
+  type ProjectileFrame,
+  type SignaturePainter,
+} from "../skill-signatures.js";
+
+export const METEOR = "elementalist.meteor-shower";
+
+/** A painter keeping each shape with the fill colour it was drawn in. */
+export function recorder(): SignaturePainter & {
+  shapes: { name: string; colour: number; args: number[] }[];
+} {
+  const shapes: { name: string; colour: number; args: number[] }[] = [];
+  let colour = -1;
+  const shape =
+    (name: string) =>
+    (...args: number[]): void => {
+      shapes.push({ name, colour, args });
+    };
+  return {
+    shapes,
+    fillStyle: (fill: number) => {
+      colour = fill;
+    },
+    fillCircle: shape("fillCircle"),
+    fillPoints: (points: readonly unknown[]) => {
+      shapes.push({ name: "fillPoints", colour, args: [points.length] });
+    },
+    strokePoints: () => undefined,
+    fillTriangle: shape("fillTriangle"),
+    lineStyle: () => undefined,
+    lineBetween: shape("lineBetween"),
+    strokeCircle: shape("strokeCircle"),
+  };
+}
+
+export function meteorArt(): GroundPulseArt {
+  const art = signatureOf(METEOR)?.groundPulse;
+  if (art === undefined) {
+    throw new Error("Meteor Shower has no pulse art");
+  }
+  return art;
+}
+
+/** A Meteor Shower that began at 10 s: strikes at 10, 13 and 16, over at 19. */
+export function frame(clock: number, at: Partial<GroundPulseFrame> = {}): GroundPulseFrame {
+  return {
+    x: 200,
+    y: 300,
+    radius: 40,
+    clock,
+    startedAt: 10,
+    endsAt: 19,
+    pulses: [10, 13, 16],
+    reducedMotion: false,
+    seed: 7,
+    ...at,
+  };
+}
+
+/** A painter keeping each shape with the alpha it was drawn at, and its points. */
+export function alphaRecorder(): SignaturePainter & {
+  shapes: { name: string; alpha: number; args: number[] }[];
+} {
+  const shapes: { name: string; alpha: number; args: number[] }[] = [];
+  let fill = 1;
+  let line = 1;
+  const filled =
+    (name: string) =>
+    (...args: number[]): void => {
+      shapes.push({ name, alpha: fill, args });
+    };
+  const stroked =
+    (name: string) =>
+    (...args: number[]): void => {
+      shapes.push({ name, alpha: line, args });
+    };
+  const points =
+    (name: string, alpha: () => number) =>
+    (list: readonly { x: number; y: number }[]): void => {
+      shapes.push({ name, alpha: alpha(), args: list.flatMap((point) => [point.x, point.y]) });
+    };
+  return {
+    shapes,
+    fillStyle: (_colour: number, alpha: number) => {
+      fill = alpha;
+    },
+    lineStyle: (_width: number, _colour: number, alpha: number) => {
+      line = alpha;
+    },
+    fillCircle: filled("fillCircle"),
+    fillTriangle: filled("fillTriangle"),
+    fillPoints: points("fillPoints", () => fill),
+    strokePoints: points("strokePoints", () => line),
+    lineBetween: stroked("lineBetween"),
+    strokeCircle: stroked("strokeCircle"),
+  };
+}
+
+export type Shapes = ReturnType<typeof alphaRecorder>["shapes"];
+
+/** The shapes `paint` draws that can be seen: any alpha above nothing. */
+export function seen(paint: (painter: SignaturePainter) => void): Shapes {
+  const painter = alphaRecorder();
+  paint(painter);
+  return painter.shapes.filter((shape) => shape.alpha > 0.001);
+}
+
+export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
+  return {
+    at: { x: 300, y: 300 },
+    tall: 28,
+    damage: 1,
+    burned: false,
+    healed: false,
+    knocked: false,
+    marked: false,
+    ...at,
+  };
+}
+
+export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame {
+  return {
+    at: { x: 300, y: 300 },
+    radius: 40,
+    caster: { x: 200, y: 260 },
+    hits: [hit()],
+    energy: false,
+    burnSeconds: 3,
+    age,
+    reducedMotion: false,
+    seed: 5,
+    ...at,
+  };
+}
+
+export function shot(clock: number, at: Partial<ProjectileFrame> = {}): ProjectileFrame {
+  return {
+    from: { x: 0, y: 0 },
+    to: { x: 200, y: 0 },
+    at: { x: 100, y: 0 },
+    heading: 0,
+    t: 0.5,
+    flightSeconds: 1,
+    clock,
+    reducedMotion: false,
+    seed: 2,
+    ...at,
+  };
+}
+
+export const FIRE_AREAS = [
+  "elementalist.fire-storm",
+  "elementalist.lava-font",
+  "elementalist.bed-of-coals",
+  "elementalist.breath-of-fire",
+  "elementalist.searing-heat",
+  "elementalist.savannah-heat",
+];
+
+export function areaArt(id: string): GroundPulseArt {
+  const art = signatureOf(id)?.groundPulse;
+  if (art === undefined) {
+    throw new Error(`${id} has no pulse art`);
+  }
+  return art;
+}
+
+/** `id`'s area as it lands at 10 s, its pulses and its end from the catalog. */
+export function area(
+  id: string,
+  clock: number,
+  at: Partial<GroundPulseFrame> = {},
+): GroundPulseFrame {
+  const skill = getSkill(id);
+  const effect = skill?.effects.find((candidate) => candidate.kind === "create-ground-effect");
+  const seconds =
+    effect?.kind === "create-ground-effect" && "flat" in effect.durationSeconds
+      ? effect.durationSeconds.flat
+      : 0;
+  return {
+    ...frame(clock, { startedAt: 10, endsAt: 10 + seconds, radius: 40, seed: 11 }),
+    pulses: skill === undefined ? [] : pulseTimes(skill, 10),
+    ...at,
+  };
+}
+
+/** Everything an area paints this frame while it lasts: its ground, its burst and what flies. */
+export function areaShapes(art: GroundPulseArt, at: GroundPulseFrame): Shapes {
+  return seen((painter) => {
+    art.paintGround(painter, at);
+    art.paintBurst(painter, at);
+    art.paintAir(painter, at);
+  });
+}
+
+/** The one status `skillId` applies whose look is its `onBody` art. */
+export function statusOf(skillId: string): string {
+  const skill = getSkill(skillId);
+  const [status] = skill === undefined ? [] : ownStatusesOf(skill);
+  if (status === undefined) {
+    throw new Error(`${skillId} applies no status of its own`);
+  }
+  return status;
+}
+
+export function bodyArt(skillId: string): OnBodyArt {
+  const art = signatureOf(skillId)?.onBody;
+  if (art === undefined) {
+    throw new Error(`${skillId} has no onBody art`);
+  }
+  return art;
+}
+
+/** A status applied at 10 s for 6 s, on a body of radius 14 standing at 200, 300. */
+export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFrame {
+  return {
+    at: { x: 200, y: 300 },
+    tall: 14,
+    radius: 14,
+    moving: undefined,
+    clock,
+    startedAt: 10,
+    endsAt: 16,
+    reducedMotion: false,
+    seed: 3,
+    ...at,
+  };
+}
+
+export function bodyShapes(art: OnBodyArt, at: OnBodyFrame): Shapes {
+  return seen((painter) => {
+    art.paintUnder(painter, at);
+    art.paintOver(painter, at);
+  });
+}
+
+/** `colour`'s HSL hue, degrees, and saturation, 0..1. */
+export function hueOf(colour: number): { hue: number; saturation: number } {
+  const r = ((colour >> 16) & 0xff) / 255;
+  const g = ((colour >> 8) & 0xff) / 255;
+  const b = (colour & 0xff) / 255;
+  const most = Math.max(r, g, b);
+  const least = Math.min(r, g, b);
+  const chroma = most - least;
+  const light = (most + least) / 2;
+  if (chroma === 0) {
+    return { hue: 0, saturation: 0 };
+  }
+  const saturation = chroma / (1 - Math.abs(2 * light - 1));
+  const sector =
+    most === r ? ((g - b) / chroma) % 6 : most === g ? (b - r) / chroma + 2 : (r - g) / chroma + 4;
+  return { hue: (sector * 60 + 360) % 360, saturation };
+}
+
+/** A painter keeping each fill's colour, alpha and size: a circle's radius, a shape's half extent. */
+export function fillRecorder(): SignaturePainter & {
+  fills: { colour: number; alpha: number; size: number }[];
+} {
+  const fills: { colour: number; alpha: number; size: number }[] = [];
+  let colour = 0;
+  let alpha = 1;
+  const extent = (xs: number[], ys: number[]): number =>
+    Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2;
+  return {
+    fills,
+    fillStyle: (fill: number, at: number) => {
+      colour = fill;
+      alpha = at;
+    },
+    fillCircle: (_x: number, _y: number, radius: number) => {
+      fills.push({ colour, alpha, size: radius });
+    },
+    fillPoints: (points: readonly { x: number; y: number }[]) => {
+      const size = extent(
+        points.map((point) => point.x),
+        points.map((point) => point.y),
+      );
+      fills.push({ colour, alpha, size });
+    },
+    fillTriangle: (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number) => {
+      fills.push({ colour, alpha, size: extent([x0, x1, x2], [y0, y1, y2]) });
+    },
+    strokePoints: () => undefined,
+    lineStyle: () => undefined,
+    lineBetween: () => undefined,
+    strokeCircle: () => undefined,
+  };
+}
