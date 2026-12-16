@@ -110,6 +110,18 @@ pierwszeństwo, niezależnie od tego, do której drużyny należy. Liczą się t
 gracze: stojący w pobliżu duch lub strażnicy drużyny nie sprawiają, że boty się na
 nią rzucą.
 
+## Bitwa gildii
+
+W Bitwie gildii boty grają o flagę i Lorda Gildii. Jeden bot z każdej
+drużyny, nigdy uzdrowiciel, przynosi flagę drużyny i stawia ją na
+stojaku; jeśli zginie, zastępuje go inny. Bot zostawia ci flagę, gdy sam
+masz ją zaraz podnieść, i idzie za tobą, gdy ją niesiesz. Boty odsyłają
+upuszczoną flagę wroga do domu, gdy w pobliżu nie ma wroga. Ruszają na
+wrogiego Lorda Gildii, gdy ich drużyna ma przewagę dwóch lub więcej
+graczy, albo po 20 minutach, jeśli ich drużyna nie zadała temu Lordowi
+więcej obrażeń, niż wróg zadał ich Lordowi. Gdy twój własny Lord Gildii
+zostaje zaatakowany, boty wracają go bronić.
+
 ## Arena losowa
 
 Arena losowa nie ma botów: każde miejsce zajmuje prawdziwy gracz i czekasz, aż

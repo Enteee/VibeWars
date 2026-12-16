@@ -120,6 +120,18 @@ takımda olursa olsun, önce gelir. Yalnızca oyuncular sayılır: bir
 takımın yakında duran hayaleti ya da muhafızları botları o takıma
 yöneltmez.
 
+## Lonca Savaşı
+
+Lonca Savaşı'nda botlar bayrak ve Lonca Lordu için oynar. Her takımdan,
+asla şifacı olmayan bir bot, takımın bayrağını getirir ve direğe diker;
+ölürse başka biri devralır. Bayrağı kendin almak üzereyken bot onu sana
+bırakır ve sen taşırken seni takip eder. Yakında düşman yokken botlar
+düşmanın düşen bayrağını evine gönderir. Takımları iki ya da daha fazla
+oyuncu öndeyken veya 20 dakikadan sonra, takımları o Lord'a düşmanın
+kendi Lord'larına verdiğinden fazla hasar vermemişse, düşman Lonca
+Lordu'na giderler. Senin Lonca Lordu'na saldırıldığında botlar onu
+savunmak için geri döner.
+
 ## Rastgele Arena
 
 Rastgele Arena'da bot yoktur: her yer gerçek bir oyuncudur ve yeterince

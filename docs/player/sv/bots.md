@@ -120,6 +120,18 @@ ett annat attackerar dem. Ett mål som deras lag utpekat kommer först,
 vilket lag det än tillhör. Bara spelare räknas: ett lags spöke eller
 vakter som står i närheten får inte bottarna att vända sig mot det laget.
 
+## Gillestrid
+
+I en gillestrid spelar bottarna om flaggan och gillesherren. En bot från
+varje lag, aldrig en helare, hämtar lagets flagga och sätter den i
+stället; dör den tar en annan över. En bot lämnar flaggan åt dig när du
+själv är på väg att ta upp den, och följer dig medan du bär den. Bottar
+skickar hem en tappad fiendeflagga när ingen fiende är nära. De går på
+fiendens gillesherre när deras lag har två eller fler spelare mer, eller
+efter 20 minuter om deras lag inte har gjort mer skada på den herren än
+fienden har gjort på deras. När din egen gillesherre blir anfallen
+kommer bottarna tillbaka för att försvara den.
+
 ## Slumparena
 
 En slumparena har inga bottar: varje plats är en riktig spelare, och du

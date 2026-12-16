@@ -13,6 +13,7 @@ import type { CapturePoint } from "./capture-points.js";
 import { atObjective } from "./layer-rules.js";
 import type { Gate } from "./gates.js";
 import type { CarriedSpawn } from "./carried.js";
+import type { FlagField, FlagState } from "./flags.js";
 import { MASTERLESS_TEAM } from "./minions.js";
 import type { RelicCarry, RelicState } from "./relics.js";
 import type { MatchZone } from "./zones.js";
@@ -497,6 +498,27 @@ export interface BotObjectives {
   readonly levers: readonly BotLever[];
   /** The map's standing breakable walls (#3140), and what each crumbling would win; `[]` on a map without any. */
   readonly breakables: readonly BotBreakable[];
+  /** Guild Battle's flags and stand (#5316); `undefined` in any other mode, or on a map without a stand. */
+  readonly flags: BotFlags | undefined;
+  /** Guild Battle's Guild Lords (#5316), one per team that has one; `[]` in any other mode. */
+  readonly guildLords: readonly BotGuildLord[];
+}
+
+/** Guild Battle's flags as bots read them (#5316). */
+export interface BotFlags {
+  readonly field: FlagField;
+  readonly flags: readonly FlagState[];
+  /** The team whose flag is on the stand; `undefined` while nobody's is. */
+  readonly holder: number | undefined;
+}
+
+/** A Guild Lord as bots read it (#5316): `guildLordId(team)` names it. */
+export interface BotGuildLord {
+  readonly team: number;
+  /** Match second a foe last damaged it; -Infinity if never. */
+  readonly hurtAt: number;
+  /** The damage its team has done to the foes' Guild Lords, which the time limit counts (#1222). */
+  readonly aggression: number;
 }
 
 /** A ground effect that hurts the bodies standing in it, as bots read it (#4193). */
@@ -549,6 +571,8 @@ export const NO_OBJECTIVES: BotObjectives = {
   hostileGround: [],
   levers: [],
   breakables: [],
+  flags: undefined,
+  guildLords: [],
 };
 
 export function createCursor(): BehaviourCursor {

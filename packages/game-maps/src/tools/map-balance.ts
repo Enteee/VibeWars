@@ -245,7 +245,7 @@ export function playBuildBot(
  * The mirror match `playMatch` plays on `map`, `size` a team, ready to
  * step; `swapSides`, each team on the next team's spawns.
  */
-function mirrorMatch(
+export function mirrorMatch(
   map: MapData,
   size: number,
   seed: number,

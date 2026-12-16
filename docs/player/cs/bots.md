@@ -48,6 +48,10 @@ Když nikdo z tvého týmu nemá nahlášený cíl, jeden z tvých botů nahlás
 
 V boji tří týmů bojují boti vždy s jedním nepřátelským týmem: s tím, který na ně útočí, nebo, když nikdo neútočí, s nejvíc zraněným týmem v dosahu. Na tom týmu zůstávají, dokud jiný nepošle zjevně víc hráčů proti nim, a nevrhají se na čerstvý tým, když na ně útočí jiný. Cíl nahlášený jejich týmem má přednost, ať je na kterémkoli týmu. Počítají se jen hráči: duch nebo stráže týmu stojící poblíž boty na ten tým neobrátí.
 
+## Bitva cechů
+
+V bitvě cechů hrají boti o vlajku a o Pána cechu. Jeden bot z každého týmu, nikdy léčitel, přinese vlajku svého týmu a zasadí ji do stojanu; když zemře, převezme to jiný. Bot ti vlajku nechá, když se ji sám chystáš sebrat, a dokud ji neseš, jde za tebou. Upuštěnou nepřátelskou vlajku boti pošlou domů, když poblíž není žádný nepřítel. Na nepřátelského Pána cechu jdou, když má jejich tým o dva nebo více hráčů víc, nebo po 20 minutách, když jejich tým tomu pánovi neudělil víc poškození, než nepřítel udělil tomu jejich. Když někdo zaútočí na tvého vlastního Pána cechu, boti se vrátí a brání ho.
+
 ## Náhodná aréna
 
 Náhodná aréna nemá boty: každé místo je skutečný hráč a čekáš, dokud se jich nezařadí do fronty dost.

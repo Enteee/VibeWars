@@ -6,14 +6,18 @@ import { getSkill } from "../../../skills/catalog.js";
 import { STARTER_BUILDS } from "../../../starter-builds.js";
 import { STARTER_TEAMS } from "../../../starter-teams.js";
 import { TEST_BUILDS } from "../../../testing.js";
-import { add, distance, scale, ZERO, type Vec2 } from "../../../vec2.js";
+import { add, distance, scale, vec2, ZERO, type Vec2 } from "../../../vec2.js";
 import {
   createCursor,
   decide,
   NO_OBJECTIVES,
   type Behaviour,
   type BehaviourContext,
+  type BotGuildLord,
+  type BotObjectives,
 } from "../../behaviour.js";
+import { AT_SPAWN } from "../../carried.js";
+import type { FlagField, FlagState } from "../../flags.js";
 import {
   MatchSimulation,
   loadoutSpec,
@@ -251,3 +255,28 @@ export const body = (id: string, team: number, spawn: Vec2, extra: Partial<Parti
     facing: 0,
     ...extra,
   }) satisfies ParticipantSpec;
+
+/** A Guild Battle's stand, mid-field, and its flag spawns at the field's ends (#5316). */
+export const FLAG_FIELD: FlagField = {
+  stand: vec2(800, 400),
+  standLayer: 0,
+  spawns: [
+    { team: 0, position: vec2(100, 400), layer: 0 },
+    { team: 1, position: vec2(1500, 400), layer: 0 },
+  ],
+};
+
+/** Both flags at their spawns. */
+export const FLAGS_HOME: readonly FlagState[] = [
+  { team: 0, place: AT_SPAWN },
+  { team: 1, place: AT_SPAWN },
+];
+
+/** Guild Battle's objectives (#5316) on `FLAG_FIELD`. */
+export function guildBattle(
+  flags: readonly FlagState[] = FLAGS_HOME,
+  holder?: number,
+  guildLords: readonly BotGuildLord[] = [],
+): BotObjectives {
+  return { ...NO_OBJECTIVES, flags: { field: FLAG_FIELD, flags, holder }, guildLords };
+}

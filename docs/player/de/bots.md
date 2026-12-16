@@ -119,6 +119,19 @@ anderes sie angreift. Ein Ziel, das ihr Team angesagt hat, geht vor, egal in
 welchem Team es ist. Nur Spieler zählen: Der Geist oder die Wachen eines Teams in
 der Nähe bringen Bots nicht dazu, sich gegen dieses Team zu wenden.
 
+## Gildenschlacht
+
+In einer Gildenschlacht spielen Bots um die Flagge und den Gildenlord.
+Ein Bot jedes Teams, nie ein Heiler, holt die Flagge des Teams und setzt
+sie auf den Stand; stirbt er, übernimmt ein anderer. Ein Bot überlässt
+dir die Flagge, wenn du sie gerade selbst aufnehmen willst, und folgt
+dir, solange du sie trägst. Bots schicken eine fallen gelassene
+gegnerische Flagge nach Hause, wenn kein Gegner in der Nähe ist. Sie
+gehen auf den gegnerischen Gildenlord los, wenn ihr Team zwei oder mehr
+Spieler mehr hat, oder nach 20 Minuten, wenn ihr Team diesem Lord nicht
+mehr Schaden zugefügt hat als der Gegner ihrem. Wird dein eigener
+Gildenlord angegriffen, kommen die Bots zurück und verteidigen ihn.
+
 ## Zufallsarena
 
 In einer Zufallsarena gibt es keine Bots: Jeder Platz ist ein echter Spieler, und

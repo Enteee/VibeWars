@@ -120,6 +120,20 @@ quelle que soit son équipe. Seuls les joueurs comptent : le fantôme ou les
 gardes d'une équipe qui se trouvent à proximité ne poussent pas les bots à
 se retourner contre elle.
 
+## Bataille de guilde
+
+Dans une Bataille de guilde, les bots jouent pour le drapeau et le
+Seigneur de guilde. Un bot de chaque équipe, jamais un soigneur, va
+chercher le drapeau de l'équipe et le plante sur le socle ; s'il meurt,
+un autre prend le relais. Un bot te laisse le drapeau quand tu es sur le
+point de le prendre toi-même, et te suit pendant que tu le portes. Les
+bots renvoient chez lui un drapeau ennemi tombé quand aucun ennemi n'est
+proche. Ils s'attaquent au Seigneur de guilde ennemi quand leur équipe a
+deux joueurs ou plus d'avance, ou après 20 minutes si leur équipe n'a
+pas infligé à ce Seigneur plus de dégâts que l'ennemi n'en a infligé au
+leur. Quand ton propre Seigneur de guilde est attaqué, les bots
+reviennent le défendre.
+
 ## Arène aléatoire
 
 Une Arène aléatoire n'a aucun bot : chaque place est un vrai joueur, et tu
