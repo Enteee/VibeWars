@@ -69,15 +69,15 @@ function paintWet(painter: SignaturePainter, at: Point, radius: number, alpha: n
 // --- Maelstrom ----------------------------------------------------------
 
 /** Its foam arms, and how fast they turn inward, rad/s. */
-const MAELSTROM_ARMS = 4;
+const MAELSTROM_ARMS = 3;
 const MAELSTROM_SPIN = 1.3;
 /** How far round an arm winds from the rim to the eye, rad. */
-const ARM_WIND = 2.6;
+const ARM_WIND = 0.75 * TURN;
 /** The eye's share of the radius. */
-const EYE = 0.28;
+const EYE = 0.22;
 /** Each pulse's surge of spray off the arms, s, and how many drops each arm throws. */
-const SURGE_SECONDS = 0.35;
-const SURGE_DROPS = 4;
+const SURGE_SECONDS = 0.2;
+const SURGE_DROPS = 5;
 const MAELSTROM_AFTERMATH = 1.5;
 
 /** The vortex's turn at `clock`: held under reduced motion. */
@@ -112,8 +112,15 @@ function surgeOf(frame: { clock: number; pulses: readonly number[] }): number {
 export const MAELSTROM: GroundPulseArt = live({
   paintGround(painter, frame) {
     const turn = vortexTurn(frame);
-    painter.fillStyle(TEAL, 0.16);
+    const surge = frame.reducedMotion ? 0 : surgeOf(frame);
+    // Teal water, darker toward the heart, and ripples at its rim.
+    painter.fillStyle(TEAL, 0.22);
     painter.fillCircle(frame.x, frame.y, frame.radius);
+    painter.fillStyle(TEAL, 0.3);
+    painter.fillCircle(frame.x, frame.y, frame.radius * 0.6);
+    painter.lineStyle(1, MIST, 0.35);
+    painter.strokeCircle(frame.x, frame.y, frame.radius * 0.86);
+    painter.strokeCircle(frame.x, frame.y, frame.radius);
     // The eye: dark water, a lit rim so it reads on the darkest floor.
     painter.fillStyle(DEEP_TEAL, 0.55);
     painter.fillCircle(frame.x, frame.y, frame.radius * EYE);
@@ -121,9 +128,12 @@ export const MAELSTROM: GroundPulseArt = live({
     painter.strokeCircle(frame.x, frame.y, frame.radius * EYE);
     for (let arm = 0; arm < MAELSTROM_ARMS; arm += 1) {
       const points = Array.from({ length: 13 }, (_, step) => armAt(frame, arm, turn, step / 12));
-      painter.lineStyle(3.2, TEAL, 0.6);
+      // Foam: a deep line under pale water and a white core, brighter as a pulse lands.
+      painter.lineStyle(3.2, DEEP_TEAL, 0.6);
       painter.strokePoints(points, false);
-      painter.lineStyle(1.3, ICE, 0.85);
+      painter.lineStyle(2.4, MIST, 0.6);
+      painter.strokePoints(points, false);
+      painter.lineStyle(1, ICE, 0.7 + 0.3 * surge);
       painter.strokePoints(points.slice(0, 9), false);
     }
   },
@@ -160,7 +170,7 @@ export const MAELSTROM: GroundPulseArt = live({
       frame.radius * 0.3,
     );
   },
-  poolShare: () => 0.4,
+  poolShare: () => 0.5,
   aftermathSeconds: MAELSTROM_AFTERMATH,
   shake: STILL,
   ownFire: false,
@@ -170,15 +180,18 @@ export const MAELSTROM: GroundPulseArt = live({
 // --- Ward Against Harm --------------------------------------------------
 
 /** How far apart its edge crystals stand, world px, and how tall they grow. */
-const WARD_GAP = 13;
-const WARD_CRYSTAL = 10;
+const WARD_GAP = 11;
+const WARD_CRYSTAL = 8;
+/** The most a crystal grows over `WARD_CRYSTAL`, as a share of it. */
+const WARD_GROWTH = 0.75;
 /** How long they take to grow as it is placed, and to sink and melt at its end, s. */
 const WARD_RISE = 0.3;
 const WARD_SINK = 0.6;
 /** Its motes: how many rise in it, how long each takes, s, and how high, world px. */
-const WARD_MOTES = 7;
+const WARD_MOTES = 8;
 const MOTE_SECONDS = 2.8;
-const MOTE_RISE = 22;
+const MOTE_FROM = 4;
+const MOTE_RISE = 26;
 const WARD_AFTERMATH = 1;
 /** The least its edge shows while it holds, as it grows and sinks. */
 const EDGE_LEAST = 0.3;
@@ -191,6 +204,14 @@ function wardUp(frame: GroundAuraFrame): number {
   const rise = clamp01((frame.clock - frame.startedAt) / WARD_RISE);
   const sink = clamp01((frame.endsAt - frame.clock) / WARD_SINK);
   return easeOut(Math.min(rise, sink));
+}
+
+/** A hexagon of `radius` round the frame's centre, a corner up. */
+function hexagon(frame: GroundAuraFrame, radius: number): Point[] {
+  return Array.from({ length: 6 }, (_, index) => {
+    const angle = TURN * (index / 6) - Math.PI / 2;
+    return { x: frame.x + Math.cos(angle) * radius, y: frame.y + Math.sin(angle) * radius };
+  });
 }
 
 /** The spots round the ward's edge its crystals stand on. */
@@ -216,13 +237,14 @@ export const WARD_AGAINST_HARM: GroundAuraArt = {
       return;
     }
     const up = wardUp(frame);
-    // The frost glyph: six spokes and a ring, faint, so the bodies stay the read.
-    const glyph = frame.radius * 0.7;
-    painter.lineStyle(1, ICE, 0.2 * up);
-    painter.strokeCircle(frame.x, frame.y, glyph);
-    paintFlake(painter, frame, glyph, Math.PI / 6, 0.18 * up);
-    painter.lineStyle(0.8, TEAL, 0.25 * up);
-    painter.strokeCircle(frame.x, frame.y, glyph * 0.45);
+    // The frost glyph: two hexagons, six spokes and a hub, faint, so the bodies stay the read.
+    const glyph = frame.radius * 0.58;
+    painter.lineStyle(1, MIST, 0.16 * up);
+    painter.strokePoints(hexagon(frame, glyph), true);
+    painter.strokePoints(hexagon(frame, frame.radius * 0.36), true);
+    paintFlake(painter, frame, glyph, Math.PI / 6, 0.16 * up);
+    painter.fillStyle(MIST, 0.16 * up);
+    painter.fillCircle(frame.x, frame.y, 2);
     if (frame.reducedMotion) {
       return;
     }
@@ -231,7 +253,7 @@ export const WARD_AGAINST_HARM: GroundAuraArt = {
       const angle = TURN * noise(frame.seed, 420 + index);
       const out = frame.radius * 0.8 * Math.sqrt(noise(frame.seed, 440 + index));
       const x = frame.x + Math.cos(angle) * out;
-      const y = frame.y + Math.sin(angle) * out - rise * MOTE_RISE;
+      const y = frame.y + Math.sin(angle) * out - MOTE_FROM - rise * (MOTE_RISE - MOTE_FROM);
       const glow = Math.sin(Math.PI * rise) * up;
       painter.fillStyle(CYAN, 0.5 * glow);
       painter.fillCircle(x, y, 1.8);
@@ -246,26 +268,36 @@ export const WARD_AGAINST_HARM: GroundAuraArt = {
     const up = wardUp(frame);
     // The line never fades out of sight while the ward holds: who is inside stays the read.
     const line = Math.max(up, EDGE_LEAST);
-    // A hard frost line first: the edge stays plain where bodies stand on it.
-    painter.lineStyle(2.4, DEEP_TEAL, 0.6 * line);
+    // A deep, teal and ice line first, read on pale stone and dark grass alike, and plain where bodies stand on it.
+    painter.lineStyle(3.2, DEEP_TEAL, 0.75 * line);
     painter.strokeCircle(frame.x, frame.y, frame.radius);
-    painter.lineStyle(1.1, ICE, 0.9 * line);
+    painter.lineStyle(1.6, TEAL, 0.9 * line);
     painter.strokeCircle(frame.x, frame.y, frame.radius);
-    for (const [index, spot] of edgeSpots(frame).entries()) {
-      const tall = WARD_CRYSTAL * (0.6 + 0.5 * noise(frame.seed, 460 + index)) * up;
-      const lean = 0.25 * (noise(frame.seed, 480 + index) - 0.5);
+    painter.lineStyle(0.8, ICE, line);
+    painter.strokeCircle(frame.x, frame.y, frame.radius);
+    // Far side first, so the near crystals stand over it.
+    const spots = edgeSpots(frame)
+      .map((spot, index) => ({ spot, index }))
+      .sort((a, b) => a.spot.y - b.spot.y);
+    for (const { spot, index } of spots) {
+      const tall = WARD_CRYSTAL * (1 + WARD_GROWTH * noise(frame.seed, 460 + index)) * up;
+      // Leaning a little outward, away from the centre, and a little at random.
+      const outward = (0.15 * (spot.x - frame.x)) / frame.radius;
+      const lean = outward + 0.15 * (noise(frame.seed, 480 + index) - 0.5);
       paintCrystal(painter, spot, tall, 2.6, lean, 0.95 * line);
     }
   },
   paintAftermath(painter, frame, alpha) {
-    // The crystals melt where they stood: small wet marks, drying.
-    for (const spot of edgeSpots(frame)) {
+    // The crystals melt where they stood: sunk stubs over small wet marks, drying.
+    for (const [index, spot] of edgeSpots(frame).entries()) {
       paintWet(painter, spot, 2.6, alpha);
+      const tall = 0.4 * WARD_CRYSTAL * (1 + WARD_GROWTH * noise(frame.seed, 460 + index));
+      paintCrystal(painter, spot, tall, 2.6, 0, 0.6 * alpha);
     }
   },
-  poolShare: () => 0.25,
+  poolShare: () => 1,
   aftermathSeconds: WARD_AFTERMATH,
-  bounds: (x, y, radius) => areaBox(x, y, radius, WARD_CRYSTAL * 1.2 + MOTE_RISE),
+  bounds: (x, y, radius) => areaBox(x, y, radius, WARD_CRYSTAL * (1 + WARD_GROWTH) + MOTE_RISE),
 };
 
 // --- Deep Freeze --------------------------------------------------------

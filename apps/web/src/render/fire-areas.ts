@@ -1111,10 +1111,15 @@ export const LIQUID_FLAME: SkillSignature = capped({
 const WARD_RISE = 0.3;
 const WARD_SINK = 0.5;
 /** Its embers: how many drift in it, and how long one takes to rise and go out, s. */
-const HEAT_EMBERS = 9;
+const HEAT_EMBERS = 10;
 const HEAT_EMBER_SECONDS = 2.2;
 /** How high an ember rises before it goes out, world px. */
-const HEAT_EMBER_RISE = 26;
+const HEAT_EMBER_RISE = 24;
+/** Its shimmer: how many ticks waver up in it, and how long one takes, s. */
+const HEAT_TICKS = 14;
+const HEAT_TICK_SECONDS = 1.6;
+/** The rim once it has cooled, as the ward ends. */
+const COOLED = 0x8a4a22;
 const HEAT_AFTERMATH = 0.6;
 /** The least the edge shows while the ward holds, as it rises and sinks. */
 const EDGE_LEAST = 0.3;
@@ -1140,10 +1145,23 @@ export const TEINAIS_HEAT: GroundAuraArt = {
       return;
     }
     const up = wardUp(frame);
-    painter.fillStyle(FIRE, 0.08 * up);
+    painter.fillStyle(PALE, 0.06 * up);
     painter.fillCircle(frame.x, frame.y, frame.radius);
+    // The haze: a warm band just inside the edge.
+    painter.lineStyle(frame.radius * 0.2, PALE, 0.12 * up);
+    painter.strokeCircle(frame.x, frame.y, frame.radius * 0.9);
     if (frame.reducedMotion) {
       return;
+    }
+    // The shimmer: short pale ticks wavering up, the air over the heat.
+    painter.lineStyle(1, PALE, 0.25 * up);
+    for (let index = 0; index < HEAT_TICKS; index += 1) {
+      const rise = (frame.clock / HEAT_TICK_SECONDS + noise(frame.seed, 980 + index)) % 1;
+      const angle = 2 * Math.PI * noise(frame.seed, 1000 + index);
+      const out = frame.radius * 0.8 * Math.sqrt(noise(frame.seed, 1020 + index));
+      const x = frame.x + Math.cos(angle) * out + 1.5 * Math.sin(rise * 9 + index);
+      const y = frame.y + Math.sin(angle) * out - rise * 10;
+      painter.lineBetween(x, y, x, y - 4 * Math.sin(Math.PI * rise));
     }
     for (let index = 0; index < HEAT_EMBERS; index += 1) {
       const rise = (frame.clock / HEAT_EMBER_SECONDS + noise(frame.seed, 900 + index)) % 1;
@@ -1161,8 +1179,8 @@ export const TEINAIS_HEAT: GroundAuraArt = {
     }
     // The edge never fades out of sight while the ward holds: who is inside stays the read.
     const up = Math.max(wardUp(frame), EDGE_LEAST);
-    // The haze: a faint skin over the dome, and two wavering bands in it.
-    painter.fillStyle(PALE, 0.06 * up);
+    // A faint skin over the dome, and two wavering bands in it.
+    painter.fillStyle(PALE, 0.04 * up);
     painter.fillPoints(dome(frame, 1), true);
     const phase = flicker(frame.clock, frame.reducedMotion, 2);
     for (let band = 1; band <= 2; band += 1) {
@@ -1170,19 +1188,28 @@ export const TEINAIS_HEAT: GroundAuraArt = {
       painter.lineStyle(1, PALE, 0.16 * up);
       painter.strokePoints(dome(frame, share).slice(12), false);
     }
-    // The edge: an ember-lit ring, gold under a pale line.
-    painter.lineStyle(3, FIRE, 0.55 * up);
+    // The edge: an ember-lit ring, orange under a hot gold line and a pale hairline.
+    painter.lineStyle(4, FIRE, 0.35 * up);
     painter.strokeCircle(frame.x, frame.y, frame.radius);
-    painter.lineStyle(1.2, PALE, 0.9 * up);
+    painter.lineStyle(1.8, GOLD, 0.7 * up);
+    painter.strokeCircle(frame.x, frame.y, frame.radius);
+    painter.lineStyle(0.8, PALE, 0.9 * up);
     painter.strokeCircle(frame.x, frame.y, frame.radius);
   },
   paintAftermath(painter, frame, alpha) {
-    // The ring cools: a fading gold line where the edge was.
+    // The ring cools: a fading brown line where the edge was, and a last few embers.
     if (alpha <= 0) {
       return;
     }
-    painter.lineStyle(1.5, GOLD, 0.4 * alpha);
+    painter.lineStyle(2, COOLED, 0.6 * alpha);
     painter.strokeCircle(frame.x, frame.y, frame.radius);
+    for (let index = 0; index < 4; index += 1) {
+      const angle = 2 * Math.PI * noise(frame.seed, 1040 + index);
+      const x = frame.x + Math.cos(angle) * frame.radius;
+      const y = frame.y + Math.sin(angle) * frame.radius - (1 - alpha) * HEAT_EMBER_RISE * 0.5;
+      painter.fillStyle(FIRE, 0.7 * alpha);
+      painter.fillCircle(x, y, 1);
+    }
   },
   // Its warm floor stands in for the ward's pale blue pool, which would cool it.
   poolShare: () => 0,
