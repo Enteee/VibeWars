@@ -87,6 +87,17 @@ import type { WornCosmetics } from "../cosmetics/selection.js";
  * the same separation, one layer over.
  */
 
+/**
+ * One status on a body, as the renderer reads it (#5283): its id, and the
+ * match clock it runs out at with the length of the application that set
+ * it, both `null` for one with no end, as `StatusSnapshot` has them.
+ */
+export interface ActorStatus {
+  readonly id: string;
+  readonly endsAt: number | null;
+  readonly durationSeconds: number | null;
+}
+
 export interface RenderableActor {
   readonly id: string;
   /** Drawn above the actor, so a player can tell who is who. */
@@ -159,7 +170,7 @@ export interface RenderableActor {
   readonly castProgress: number | undefined;
   /** The casting skill's type, for the badge by the cast bar (#1125); only with `castProgress`. */
   readonly castType: SkillType | undefined;
-  readonly statuses: readonly string[];
+  readonly statuses: readonly ActorStatus[];
   /** Wears the brass enchantment ring and its motes (#1117, #3226); never a corpse. */
   readonly enchanted: boolean;
   /** Wears the steel stance band, streaking while it moves (#3226); never a corpse. */

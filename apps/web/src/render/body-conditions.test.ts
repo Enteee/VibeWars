@@ -45,19 +45,24 @@ function circle(mark: CueMark | undefined): Extract<CueMark, { kind: "drop" | "b
   return mark;
 }
 
+/** The cues of statuses with `ids` (#5283: a status carries its id). */
+function cuesOf(ids: readonly string[]): ReturnType<typeof conditionCues> {
+  return conditionCues(ids.map((id) => ({ id })));
+}
+
 describe("conditionCues (#1138, #4661)", () => {
   it("maps each condition to its cue", () => {
-    expect(conditionCues([])).toEqual([]);
-    expect(conditionCues(["burning"])).toEqual(["burning"]);
-    expect(conditionCues(["bleeding"])).toEqual(["bleeding"]);
-    expect(conditionCues(["poison"])).toEqual(["poisoned"]);
-    expect(conditionCues(["deep-wound"])).toEqual(["deep-wound"]);
-    expect(conditionCues(["crippled"])).toEqual(["crippled"]);
-    expect(conditionCues(["blind"])).toEqual(["blind"]);
-    expect(conditionCues(["dazed"])).toEqual(["dazed"]);
-    expect(conditionCues(["disease"])).toEqual(["diseased"]);
-    expect(conditionCues(["weakness"])).toEqual(["weakened"]);
-    expect(conditionCues(["cracked-armor"])).toEqual(["cracked-armor"]);
+    expect(cuesOf([])).toEqual([]);
+    expect(cuesOf(["burning"])).toEqual(["burning"]);
+    expect(cuesOf(["bleeding"])).toEqual(["bleeding"]);
+    expect(cuesOf(["poison"])).toEqual(["poisoned"]);
+    expect(cuesOf(["deep-wound"])).toEqual(["deep-wound"]);
+    expect(cuesOf(["crippled"])).toEqual(["crippled"]);
+    expect(cuesOf(["blind"])).toEqual(["blind"]);
+    expect(cuesOf(["dazed"])).toEqual(["dazed"]);
+    expect(cuesOf(["disease"])).toEqual(["diseased"]);
+    expect(cuesOf(["weakness"])).toEqual(["weakened"]);
+    expect(cuesOf(["cracked-armor"])).toEqual(["cracked-armor"]);
   });
 
   it("keeps the two first by priority", () => {
@@ -73,18 +78,15 @@ describe("conditionCues (#1138, #4661)", () => {
       "weakness",
       "cracked-armor",
     ];
-    const cues = order.map((id) => conditionCues([id])[0]);
+    const cues = order.map((id) => cuesOf([id])[0]);
     for (let i = 0; i + 1 < order.length; i += 1) {
       // Every pair, given in reverse, comes back in priority order.
       const pair = [order[i + 1] ?? "", order[i] ?? ""];
-      expect(conditionCues(pair)).toEqual([cues[i], cues[i + 1]]);
+      expect(cuesOf(pair)).toEqual([cues[i], cues[i + 1]]);
     }
-    expect(conditionCues([...order].reverse())).toEqual(["burning", "bleeding"]);
-    expect(conditionCues(["cracked-armor", "weakness", "disease"])).toEqual([
-      "diseased",
-      "weakened",
-    ]);
-    expect(conditionCues(["poison", "bleeding"])).toEqual(["bleeding", "poisoned"]);
+    expect(cuesOf([...order].reverse())).toEqual(["burning", "bleeding"]);
+    expect(cuesOf(["cracked-armor", "weakness", "disease"])).toEqual(["diseased", "weakened"]);
+    expect(cuesOf(["poison", "bleeding"])).toEqual(["bleeding", "poisoned"]);
   });
 
   it("draws burning, bleeding and poison round the disc, the rest on the figure", () => {
@@ -93,8 +95,8 @@ describe("conditionCues (#1138, #4661)", () => {
   });
 
   it("ignores conditions with no cue, hexes and unknown ids", () => {
-    expect(conditionCues(["empathy"])).toEqual([]);
-    expect(conditionCues(["no-such-status"])).toEqual([]);
+    expect(cuesOf(["empathy"])).toEqual([]);
+    expect(cuesOf(["no-such-status"])).toEqual([]);
   });
 });
 

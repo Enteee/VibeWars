@@ -425,6 +425,7 @@ import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { shakeIfSeen } from "./camera-shake.js";
 import type { SignatureStrike } from "./combat-feedback.js";
 import {
+  onBodyOf,
   pulsesBetween,
   pulseTimes,
   signatureOf,
@@ -433,6 +434,7 @@ import {
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyFrame,
   type ProjectileFrame,
   type Shake,
 } from "./skill-signatures.js";
@@ -4880,6 +4882,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     // On the body layer, after the body and its self rim: every mark draws over the rings.
     this.drawBodyRings(g, actor);
+    this.drawOnBody(band, actor);
     this.drawConditionCues(band, actor, cueFacing, cueTip);
 
     this.drawTargetRing(marks, actor);
@@ -5040,6 +5043,51 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * The signature looks of `actor`'s statuses (#5283), on top of its
+   * category rings: each at its feet under the body, and on it over the
+   * body, under its bars; in status id order, so a frame never reshuffles them.
+   */
+  private drawOnBody(band: (typeof this.bands)[number], actor: RenderableActor): void {
+    // Most bodies wear no signature status: they leave before anything is allocated.
+    if (!actor.statuses.some((status) => onBodyOf(status.id) !== undefined)) {
+      return;
+    }
+    const worn = actor.statuses.flatMap((status) => {
+      const found = onBodyOf(status.id);
+      return found === undefined ? [] : [{ status, art: found.art }];
+    });
+    worn.sort((a, b) => (a.status.id < b.status.id ? -1 : a.status.id > b.status.id ? 1 : 0));
+    const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
+    const tall = bodyTall(actor);
+    const { x, y } = actor.position;
+    const motion = this.bodyMotion.get(actor.id);
+    const moving =
+      motion !== undefined && this.now - motion.movedAt <= MOVING_SECONDS
+        ? { x: motion.ux, y: motion.uy }
+        : undefined;
+    const clock = this.clock.read(this.now);
+    for (const { status, art } of worn) {
+      if (!overlaps(art.bounds(x, y, tall, actor.radius), view)) {
+        continue;
+      }
+      const { endsAt, durationSeconds } = status;
+      const frame: OnBodyFrame = {
+        at: actor.position,
+        tall,
+        radius: actor.radius,
+        moving,
+        clock,
+        startedAt: endsAt === null || durationSeconds === null ? null : endsAt - durationSeconds,
+        endsAt,
+        reducedMotion: this.reducedMotion,
+        seed: cuePhase(`${actor.id}:${status.id}`),
+      };
+      art.paintUnder(band.body, frame);
+      art.paintOver(band.marks, frame);
+    }
+  }
+
+  /**
    * The marks a living body wears (#1117, #3226): the stance band and the
    * enchantment ring at its feet, circular even lying down, with motes
    * rising off the ring and streaks behind a moving stance; the hex halo
@@ -5132,7 +5180,7 @@ export class ArenaScene extends Phaser.Scene {
       now: this.now,
       phase: cuePhase(actor.id),
       reducedMotion: this.reducedMotion,
-      limping: limps && actor.statuses.includes("crippled"),
+      limping: limps && actor.statuses.some((status) => status.id === "crippled"),
     };
   }
 

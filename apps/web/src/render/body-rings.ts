@@ -23,12 +23,12 @@ export interface BodyFlags {
 }
 
 /** Which marks `statuses` call for. A status id the client's catalogue does not know is ignored. */
-export function bodyFlags(statuses: readonly string[]): BodyFlags {
+export function bodyFlags(statuses: readonly { readonly id: string }[]): BodyFlags {
   let enchanted = false;
   let stanced = false;
   let hexed = false;
   let formed = false;
-  for (const id of statuses) {
+  for (const { id } of statuses) {
     const category = findStatusDefinition(id)?.category;
     enchanted ||= category === "enchantment";
     stanced ||= category === "stance";
