@@ -42,10 +42,10 @@ export const DEEP = 0x6f55c4;
 /** Weakness's sag: a sickly, dim violet. */
 const SICK = 0x8c7c9c;
 /** Wind: pale gusts, and the dust they kick up. */
-const GUST = 0xe6eaf2;
-const DUST = 0xb0a088;
+export const GUST = 0xe6eaf2;
+export const DUST = 0xb0a088;
 /** A ground crack's dark, lit along its edge so it reads on the darkest floor. */
-const CRACK = 0x120e1c;
+export const CRACK = 0x120e1c;
 
 /** How long a bolt holds and re-jitters, s, and how long its afterimage takes to fade. */
 export const BOLT_HOLD = 0.1;
@@ -59,21 +59,21 @@ const SKY_LEAN = 40;
 const REACH = 70;
 
 /** None on this layer. */
-function none(): void {
+export function none(): void {
   // A look that only paints the other layer.
 }
 
 /** A body's chest and head: up its height from its feet. */
-function chestOf(hit: ImpactHit): Point {
+export function chestOf(hit: ImpactHit): Point {
   return { x: hit.at.x, y: hit.at.y - hit.tall * 0.55 };
 }
 
-function headOf(hit: ImpactHit): Point {
+export function headOf(hit: ImpactHit): Point {
   return { x: hit.at.x, y: hit.at.y - hit.tall * 0.95 };
 }
 
 /** Where a bolt from the sky onto `to` starts: high over it, leaning a little, set by `seed`. */
-function skyOver(to: Point, seed: number): Point {
+export function skyOver(to: Point, seed: number): Point {
   return { x: to.x - SKY_LEAN * (noise(seed, 900) - 0.3), y: to.y - SKY };
 }
 
@@ -114,7 +114,7 @@ export function lightningPath(seed: number, from: Point, to: Point, jag: number)
 }
 
 /** Which of its shapes a bolt `age` s old is in: it re-jitters while it holds, then keeps its last. */
-function shapeOf(age: number, reducedMotion: boolean): number {
+export function shapeOf(age: number, reducedMotion: boolean): number {
   return reducedMotion ? 0 : Math.min(BOLT_SHAPES - 1, Math.floor(age / (BOLT_HOLD / BOLT_SHAPES)));
 }
 
@@ -127,7 +127,7 @@ export function boltStrength(age: number): number {
  * A bolt along `path` at `strength`: a violet glow round a white core,
  * `width` px across, with `forks` short side forks off its kinks.
  */
-function paintBolt(
+export function paintBolt(
   painter: SignaturePainter,
   path: readonly Point[],
   strength: number,
@@ -166,7 +166,7 @@ function paintBolt(
 }
 
 /** A bolt from `from` to `to`, `age` s after it struck: re-jittered while it holds, then fading. */
-function paintStrikeBolt(
+export function paintStrikeBolt(
   painter: SignaturePainter,
   from: Point,
   to: Point,
@@ -181,7 +181,7 @@ function paintStrikeBolt(
 }
 
 /** A small white flash on a body's chest, `t` 0..1 through, with a violet halo; never past the body. */
-function paintChestFlash(painter: SignaturePainter, at: Point, t: number, radius = 5): void {
+export function paintChestFlash(painter: SignaturePainter, at: Point, t: number, radius = 5): void {
   const fade = 1 - clamp01(t);
   painter.fillStyle(GLOW, 0.35 * fade);
   painter.fillCircle(at.x, at.y, radius * 1.9);
@@ -190,7 +190,7 @@ function paintChestFlash(painter: SignaturePainter, at: Point, t: number, radius
 }
 
 /** `count` sparks thrown out over the ground from `at`, `t` 0..1 through, flat as the floor. */
-function paintSparks(
+export function paintSparks(
   painter: SignaturePainter,
   at: Point,
   spread: number,
@@ -230,7 +230,7 @@ function paintCrackle(
 }
 
 /** The shared strike on a body (#5287): the chest flash, sparks at its feet, a violet crackle. */
-function paintStruck(
+export function paintStruck(
   painter: SignaturePainter,
   hit: ImpactHit,
   frame: ImpactFrame,
@@ -248,7 +248,7 @@ function paintStruck(
 }
 
 /** The sparks a strike throws at a body's feet: on the ground, under it. */
-function paintStruckGround(
+export function paintStruckGround(
   painter: SignaturePainter,
   hit: ImpactHit,
   frame: ImpactFrame,
@@ -603,7 +603,12 @@ export const LIGHTNING_STRIKE: SkillSignature = capped({ impact: skyStrike({ lif
 const HAMMER_CRACK_SECONDS = 0.9;
 
 /** A cracked ring in the ground round `at`, at `alpha`: dark seams lit violet along one edge. */
-function paintCrackRing(painter: SignaturePainter, at: Point, alpha: number, seed: number): void {
+export function paintCrackRing(
+  painter: SignaturePainter,
+  at: Point,
+  alpha: number,
+  seed: number,
+): void {
   for (let seam = 0; seam < 7; seam += 1) {
     const angle = (2 * Math.PI * (seam + noise(seed, 480 + seam) * 0.6)) / 7;
     const from = { x: at.x + Math.cos(angle) * 5, y: at.y + Math.sin(angle) * 2.5 };
@@ -855,7 +860,7 @@ export const SHOCK: SkillSignature = capped({
 const GLASS_SECONDS = 0.5;
 
 /** A cracked-glass pattern of light over a body at `alpha`: seams out of its chest, a ring joining them. */
-function paintCrackedGlass(
+export function paintCrackedGlass(
   painter: SignaturePainter,
   hit: ImpactHit,
   alpha: number,
