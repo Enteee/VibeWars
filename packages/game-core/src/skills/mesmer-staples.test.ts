@@ -230,6 +230,7 @@ describe("Psychic Instability (#1570)", () => {
       "Interrupts the target's action: a skill or an attack",
       "If it interrupts a skill: knocks down for 3s",
       "If it interrupts a skill: adjacent foes are knocked down for 3s",
+      "50% failure chance with Fast Casting 4 or less",
     ]);
   });
 });

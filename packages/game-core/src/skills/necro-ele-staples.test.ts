@@ -123,6 +123,23 @@ describe("Plague Signet (#1540)", () => {
     expect(foe.statuses.get("crippled")?.remainingSeconds).toBe(11);
   });
 
+  it.each([
+    [0, 10],
+    [15, 20],
+  ])(
+    "at Curses %i, a 10 s Bleeding moves with %i s, 100...200 percent (#5315)",
+    (curses, seconds) => {
+      const necro = makeCombatant({
+        id: "n",
+        attributeRanks: new Map([["necromancer.curses", curses]]),
+      });
+      const foe = makeCombatant({ id: "f", team: 1 });
+      necro.statuses.apply("bleeding", 10, "x", NO_RANKS);
+      use(necro, "necromancer.plague-signet", foe);
+      expect(foe.statuses.get("bleeding")?.remainingSeconds).toBeCloseTo(seconds, 5);
+    },
+  );
+
   it("with no condition on the Necromancer, moves nothing", () => {
     const necro = makeCombatant({ id: "n", attributeRanks: RANKS });
     const foe = makeCombatant({ id: "f", team: 1 });
@@ -133,6 +150,7 @@ describe("Plague Signet (#1540)", () => {
   it("says so", () => {
     expect(described("necromancer.plague-signet")).toEqual([
       "Moves all of your conditions with 180% of their remaining durations to the target",
+      "50% failure chance with Curses 4 or less",
     ]);
   });
 });

@@ -2873,9 +2873,10 @@ export const RITUALIST_SKILLS: readonly Skill[] = [
     companion: undefined,
     petAttack: undefined,
     projectile: undefined,
+    failChanceUnless: { attributeId: "ritualist.spawning-power", rank: 5, chance: 0.5 },
     // "You lose 200...50 Health and take control of target enemy-controlled
-    // spirit" (#1965): 80, and it can kill. Its "50% failure chance with
-    // Spawning Power 4 or less" is out of reach at rank 12.
+    // spirit" (#1965): 80, and it can kill. It fails half the
+    // time at Spawning Power 4 or less (#5315).
     effects: [
       {
         kind: "lose-health",

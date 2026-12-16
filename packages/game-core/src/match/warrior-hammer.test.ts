@@ -74,17 +74,25 @@ function caster(id: string, spawn: Vec2): ParticipantSpec {
 
 /**
  * Warrior `w` at the origin, every pool and its energy full, beside its
- * target `t`; `others` around them.
+ * target `t`; `others` around them. Hammer Mastery 12 unless said.
  */
 function arena(
   seed = "hammer",
   others: ParticipantSpec[] = [],
   target = spec("t", 1, vec2(AREA_ADJACENT - 10, 0)),
+  hammerMastery = 12,
 ): MatchSimulation {
   const sim = new MatchSimulation({
     seed,
     ruleset: NO_CRIT,
-    participants: [spec("w", 0, vec2(0, 0)), target, ...others],
+    participants: [
+      {
+        ...spec("w", 0, vec2(0, 0)),
+        attributeRanks: new Map([["warrior.hammer-mastery", hammerMastery]]),
+      },
+      target,
+      ...others,
+    ],
   });
   for (const participant of sim.participants()) {
     participant.combatant.maxHealth = 1e6;
@@ -218,6 +226,26 @@ describe("Earth Shaker (#1357)", () => {
       "side",
       "back",
     ]);
+  });
+
+  // "50% failure chance with Hammer Mastery 4 or less" (#5315): a failed
+  // attack skill does not swing, and spends what a failed spell does.
+  it.each([
+    [4, true],
+    [5, false],
+  ])("at Hammer Mastery %i, fails some of twenty uses: %s", (rank, fails) => {
+    const failed = Array.from({ length: 20 }, (_, seed) => {
+      const sim = arena(`shaker-${String(seed)}`, [], undefined, rank);
+      const entry = swing(sim, "warrior.earth-shaker");
+      const failure = entry.events.some((event) => event.kind === "spell-failed");
+      expect(down(sim, "t")).toBe(!failure);
+      expect(damageTo(entry, "t") > 0).toBe(!failure);
+      // Spent either way; a blow that lands gains a strike back.
+      expect(combatant(sim, "w").adrenaline.get("warrior.earth-shaker") === 0).toBe(failure);
+      return failure;
+    });
+    expect(failed.some(Boolean)).toBe(fails);
+    expect(failed.every(Boolean)).toBe(false);
   });
 });
 
