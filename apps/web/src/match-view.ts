@@ -103,7 +103,7 @@ import { renderableBreakables, type BreakableTarget } from "./render/breakable-o
 import { NoWebGlError, createArenaViewport, type ArenaViewport } from "./render/arena-viewport.js";
 import { attachFollowCamera, type CameraLook } from "./render/follow-camera.js";
 import { showCombatFeedback } from "./render/combat-feedback.js";
-import { projectileSprite, SKILL_SPRITE } from "./render/projectiles.js";
+import { isSpellShot, projectileSprite } from "./render/projectiles.js";
 import {
   createHud,
   describeRefusal,
@@ -667,6 +667,7 @@ export function toArenaSnapshot(
       const shooter = match.players.find((player) => player.sessionId === shot.attackerId);
       return {
         id: shot.id,
+        skillId: shot.skillId,
         sprite: projectileSprite(shooter?.weaponId, shot.skillId),
         from: shot.from,
         to: shot.to,
@@ -676,7 +677,7 @@ export function toArenaSnapshot(
         flightSeconds: shot.flightSeconds,
         // Tinted by side; a shooter who has left counts as the other side.
         colour: teamColour(shooter?.team === side ? "ally" : "enemy"),
-        spell: shot.skillId !== undefined && SKILL_SPRITE[shot.skillId] !== undefined,
+        spell: shot.skillId !== undefined && isSpellShot(shot.skillId),
       };
     }),
     groundEffects,

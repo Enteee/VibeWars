@@ -9,6 +9,7 @@ import { IMPLEMENTED_SKILLS, vec2 } from "@vibewars/game-core";
 import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
 import { elevationOf } from "./render-order.js";
 import {
+  isSpellShot,
   MatchClock,
   SHOT_FADE_SECONDS,
   SHOT_GLOW,
@@ -26,6 +27,7 @@ import {
   SKILL_SPRITE,
   type RenderableProjectile,
 } from "./projectiles.js";
+import { signatureOf } from "./skill-signatures.js";
 
 describe("projectileSprite", () => {
   it("gives every bow an arrow, the spear a spear, wand and staff a bolt", () => {
@@ -50,7 +52,6 @@ describe("projectileSprite", () => {
   });
 
   it("gives a flying spell its own sprite, whatever its caster holds (#535, #1176)", () => {
-    expect(projectileSprite("longbow", "elementalist.fireball")).toBe("fireball");
     expect(projectileSprite("spear", "elementalist.stoning")).toBe("stone");
     expect(projectileSprite(undefined, "elementalist.ebon-hawk")).toBe("ebon-hawk");
     expect(projectileSprite("wand", "necromancer.deathly-swarm")).toBe("deathly-swarm");
@@ -60,12 +61,33 @@ describe("projectileSprite", () => {
     expect(projectileSprite("staff", "nobody.nothing")).toBe("bolt");
   });
 
-  it("has a row for every skill that flies, so a new flying spell needs art", () => {
+  it("has a row or a signature shot for every skill that flies, so a new flying spell needs art", () => {
     const flying = IMPLEMENTED_SKILLS.filter((skill) => skill.projectile !== undefined);
     expect(flying.length).toBeGreaterThan(0);
     for (const skill of flying) {
-      expect(SKILL_SPRITE[skill.id], skill.id).toBeDefined();
+      expect(isSpellShot(skill.id), skill.id).toBe(true);
     }
+  });
+
+  it("draws a signature shot instead of a sprite: never both (#5279)", () => {
+    for (const skill of IMPLEMENTED_SKILLS) {
+      if (signatureOf(skill.id)?.projectile !== undefined) {
+        expect(SKILL_SPRITE[skill.id], skill.id).toBeUndefined();
+      }
+    }
+  });
+
+  it("flies every skill that had a sprite before its signature as a spell, and no attack (#5279)", () => {
+    for (const id of [
+      ...Object.keys(SKILL_SPRITE),
+      "elementalist.fireball",
+      "elementalist.flare",
+      "elementalist.lava-arrows",
+      "elementalist.phoenix",
+    ]) {
+      expect(isSpellShot(id), id).toBe(true);
+    }
+    expect(isSpellShot("warrior.power-attack")).toBe(false);
   });
 
   it("has a file and a team part's file for every sprite (#4055)", () => {
@@ -82,6 +104,7 @@ describe("projectileSprite", () => {
 describe("projectilePosition", () => {
   const shot: RenderableProjectile = {
     id: 1,
+    skillId: undefined,
     sprite: "arrow",
     from: vec2(0, 0),
     to: vec2(100, 50),
@@ -165,6 +188,7 @@ describe("a shot between layers (#2972)", () => {
   };
   const shot = {
     id: 1,
+    skillId: undefined,
     sprite: "bolt",
     from: vec2(0, 0),
     to: vec2(100, 0),
@@ -225,7 +249,7 @@ describe("projectileTrail (#3292)", () => {
     });
   });
 
-  it.each(["stone", "fireball"] as const)(
+  it.each(["stone"] as const)(
     "fades warm from gold at the sprite to ember at the tail behind a %s",
     (sprite) => {
       const trail = projectileTrail(sprite, 0, 1);
@@ -252,7 +276,6 @@ describe("SHOT_GLOW (#4055)", () => {
       (sprite) => SHOT_GLOW[sprite] !== undefined,
     );
     expect(new Set(spells.map((sprite) => SHOT_GLOW[sprite])).size).toBe(spells.length);
-    expect(spells).toContain("fireball");
   });
 });
 
