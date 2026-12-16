@@ -54,6 +54,16 @@ export const earthVocab = (/** @type {number} */ S) => {
     ironLit: "#aab2bc",
     crystal: "#e4e0d6",
     crystalFacet: "#8a857a",
+    // areas (#5318): soil for hands and clods, quartz for Crystal Wave, sand for Sandstorm, the generic harm pool
+    soil: "#6b5338",
+    soilDark: "#3f2f20",
+    soilLit: "#8a6d4a",
+    quartz: "#e6cf9c",
+    quartzFacet: "#a8864c",
+    quartzGlint: "#fff1cc",
+    sand: "#d4b784",
+    sandPale: "#ead8ad",
+    poolHarm: "#a77bff",
   };
 
   // The two darkest shipped floors (#5287 board) and the two that are the
@@ -793,6 +803,751 @@ export const earthVocab = (/** @type {number} */ S) => {
   const enchantRing = (b) =>
     `<circle cx="${f(b[0])}" cy="${f(b[1])}" r="${f(u(BODY) + u(3.25))}" fill="none" stroke="#e8c27a" stroke-width="${f(u(1.5))}"/>`;
 
+  // ---- areas (#5318) -------------------------------------------------------------
+  /**
+   * A circle outline. `dash` is an SVG dasharray or "".
+   * @param {Pt} c @param {number} r @param {string} col @param {number} w @param {number} a @param {string} [dash]
+   */
+  const ring = (c, r, col, w, a, dash = "") =>
+    `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(r)}" fill="none" stroke="${col}" stroke-width="${f(w)}" stroke-opacity="${f(a)}"${dash ? ` stroke-dasharray="${dash}"` : ""}/>`;
+  /**
+   * An arc of a circle from angle `a0` to `a1` (radians, clockwise on screen).
+   * @param {Pt} c @param {number} r @param {number} a0 @param {number} a1 @param {string} col @param {number} w @param {number} a
+   */
+  const arc = (c, r, a0, a1, col, w, a) => {
+    const pts = /** @type {Pt[]} */ ([]);
+    const n = Math.max(3, Math.ceil(Math.abs(a1 - a0) * 8));
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n;
+      pts.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]);
+    }
+    return line(pts, col, w, a);
+  };
+  /**
+   * A filled ellipse, turned by `rot` radians.
+   * @param {Pt} c @param {number} rx @param {number} ry @param {string} fill @param {number} a @param {number} [rot]
+   */
+  const ellipse = (c, rx, ry, fill, a, rot = 0) =>
+    `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" fill-opacity="${f(a)}" transform="rotate(${f((rot * 180) / Math.PI)} ${f(c[0])} ${f(c[1])})"/>`;
+  /**
+   * The generic harm pool the renderer draws under every hostile area
+   * (ground-effect-look.ts): hex violet at 0.1 under a 2 u dashed edge.
+   * `share` is the art's poolShare.
+   * @param {Pt} c @param {number} R @param {number} [share]
+   */
+  const harmPool = (c, R, share = 1) =>
+    disc(c[0], c[1], R, EARTH.poolHarm, 0.1 * share) +
+    ring(c, R, EARTH.poolHarm, u(2), 0.9 * share, `${f(u(9))} ${f(u(6))}`);
+
+  /**
+   * Earthquake's crack web: `n` radial cracks from `c` to 0.6..1 R, each
+   * with a branch, and two broken ring cracks at 0.45 and 0.8 R, thick at
+   * the centre and thin at the tips. Ochre dust lies along the inner third.
+   * `rimmed` adds the pale line along the lit side (dark floors).
+   * @param {Pt} c @param {number} R @param {number} n @param {Rnd} rnd @param {number} [a] @param {boolean} [rimmed]
+   */
+  const crackWeb = (c, R, n, rnd, a = 1, rimmed = false) => {
+    let s = "";
+    /** @param {Pt[]} pts @param {number} w */
+    const crack = (pts, w) => {
+      let t = "";
+      if (rimmed)
+        t += line(
+          pts.map((p) => /** @type {Pt} */ ([p[0] - u(0.7), p[1] - u(0.7)])),
+          EARTH.rim,
+          w * 0.7,
+          a * 0.4,
+        );
+      t += line(pts, EARTH.crack, w, a * 0.95);
+      return t;
+    };
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + rnd() * 0.5;
+      const len = R * (0.6 + rnd() * 0.4);
+      const pts = /** @type {Pt[]} */ ([c]);
+      let p = c;
+      for (let k = 1; k <= 4; k++) {
+        const t = ang + (rnd() - 0.5) * 0.5;
+        p = [p[0] + Math.cos(t) * (len / 4), p[1] + Math.sin(t) * (len / 4) * 0.9];
+        pts.push(p);
+      }
+      s += crack(pts.slice(0, 3), u(1.8));
+      s += crack(pts.slice(2), u(1));
+      const b0 = pts[2] ?? c;
+      const bt = ang + (rnd() > 0.5 ? 0.9 : -0.9);
+      s += crack(
+        [b0, [b0[0] + Math.cos(bt) * len * 0.3, b0[1] + Math.sin(bt) * len * 0.27]],
+        u(0.9),
+      );
+      const d = pts[1] ?? c;
+      s += disc(d[0], d[1] + u(0.5), u(2.4), EARTH.ochre, a * 0.5);
+    }
+    for (const rr of [0.45, 0.8]) {
+      const start = rnd() * TAU;
+      for (let k = 0; k < 4; k++) {
+        const a0 = start + (k / 4) * TAU + rnd() * 0.3;
+        const a1 = a0 + TAU / 4 - 0.5 - rnd() * 0.3;
+        const pts = /** @type {Pt[]} */ ([]);
+        for (let j = 0; j <= 5; j++) {
+          const t = a0 + ((a1 - a0) * j) / 5;
+          const r = R * rr * (0.95 + rnd() * 0.1);
+          pts.push([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r * 0.9]);
+        }
+        s += crack(pts, u(1.1));
+      }
+    }
+    return s;
+  };
+
+  /**
+   * Earthquake's floor plates: seven slabs of the floor between 0.15 and
+   * 0.75 R, lifted by `jolt` (0 flat, 1 up) with the dark face that shows
+   * under a lifted plate and its shadow. A plate is the floor's own value a
+   * shade lighter, so the heave reads by its edges, not by a fill.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {number} jolt @param {number} [a]
+   */
+  const plates = (c, R, rnd, jolt, a = 1) => {
+    let s = "";
+    for (let i = 0; i < 7; i++) {
+      const ang = (i / 7) * TAU + rnd() * 0.6;
+      const d = R * (0.15 + rnd() * 0.5);
+      const pc = /** @type {Pt} */ ([c[0] + Math.cos(ang) * d, c[1] + Math.sin(ang) * d * 0.9]);
+      const pr = R * (0.17 + rnd() * 0.08);
+      const lift = jolt * u(3 + rnd() * 4) * (i % 3 === 0 ? 1 : 0.6);
+      const pts = /** @type {Pt[]} */ ([]);
+      const rot = rnd() * TAU;
+      for (let k = 0; k < 5; k++) {
+        const t = rot + (k / 5) * TAU;
+        pts.push([pc[0] + Math.cos(t) * pr * (0.85 + rnd() * 0.3), pc[1] + Math.sin(t) * pr * 0.8]);
+      }
+      const up = pts.map((p) => /** @type {Pt} */ ([p[0], p[1] - lift]));
+      if (lift > 0) {
+        s += ellipse([pc[0] + u(1), pc[1] + u(1.5)], pr * 1.05, pr * 0.8, C.shadow, a * 0.3);
+        for (let k = 0; k < 5; k++) {
+          const p0 = pts[k] ?? pc,
+            p1 = pts[(k + 1) % 5] ?? pc;
+          if ((p0[1] + p1[1]) / 2 > pc[1]) {
+            s += poly([up[k] ?? pc, up[(k + 1) % 5] ?? pc, p1, p0], EARTH.facet, a * 0.95);
+          }
+        }
+      }
+      s += poly(up, EARTH.granite, a * 0.3);
+      s += line([...up, up[0] ?? pc], EARTH.crack, u(1.2), a * 0.9);
+      s += line([up[0] ?? pc, up[1] ?? pc], EARTH.rim, u(0.8), a * 0.35 * (0.5 + jolt));
+    }
+    return s;
+  };
+
+  /**
+   * Dragon's Stomp: the three-toed footprint. `k` 0 is the shadow of the
+   * foot still in the air (the telegraph), 1 the imprint slammed in: a
+   * sunken pad and three toes with claw tips, dark, with a lit lip on the
+   * south-east inner edge, and the ground cracked round the pad.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {number} k @param {number} [a]
+   */
+  const footprint = (c, R, rnd, k, a = 1) => {
+    const pad = /** @type {Pt} */ ([c[0], c[1] + R * 0.08]);
+    const toes = /** @type {Array<[Pt, number]>} */ ([]);
+    for (const t of [-2.35, -1.57, -0.8]) {
+      toes.push([[c[0] + Math.cos(t) * R * 0.5, c[1] + Math.sin(t) * R * 0.42], t]);
+    }
+    /** @param {string} fill @param {number} al @param {number} dx @param {number} dy @param {number} grow */
+    const shape = (fill, al, dx, dy, grow) => {
+      let t = ellipse([pad[0] + dx, pad[1] + dy], R * 0.36 * grow, R * 0.27 * grow, fill, al);
+      for (const [p, ang] of toes) {
+        t += ellipse(
+          [p[0] + dx, p[1] + dy],
+          R * 0.1 * grow,
+          R * 0.19 * grow,
+          fill,
+          al,
+          ang + Math.PI / 2,
+        );
+        const tip = /** @type {Pt} */ ([
+          p[0] + Math.cos(ang) * R * 0.19 + dx,
+          p[1] + Math.sin(ang) * R * 0.17 + dy,
+        ]);
+        const claw = /** @type {Pt} */ ([
+          tip[0] + Math.cos(ang) * R * 0.13,
+          tip[1] + Math.sin(ang) * R * 0.11,
+        ]);
+        const side = perp([Math.cos(ang), Math.sin(ang)]);
+        t += poly(
+          [
+            claw,
+            [tip[0] + side[0] * R * 0.05, tip[1] + side[1] * R * 0.05],
+            [tip[0] - side[0] * R * 0.05, tip[1] - side[1] * R * 0.05],
+          ],
+          fill,
+          al,
+        );
+      }
+      return t;
+    };
+    if (k < 1) return shape(C.shadow, a * (0.15 + 0.3 * k), 0, 0, 0.7 + 0.3 * k);
+    let s = "";
+    s += shape(EARTH.rim, a * 0.5, u(1.6), u(1.6), 1);
+    s += shape(EARTH.crack, a * 0.85, 0, 0, 1);
+    s += shape(EARTH.facet, a * 0.5, -u(1), -u(1.2), 0.86);
+    for (let i = 0; i < 5; i++) {
+      const ang = rnd() * TAU;
+      const p0 = /** @type {Pt} */ ([
+        pad[0] + Math.cos(ang) * R * 0.38,
+        pad[1] + Math.sin(ang) * R * 0.28,
+      ]);
+      const p1 = /** @type {Pt} */ ([
+        p0[0] + Math.cos(ang) * R * 0.3,
+        p0[1] + Math.sin(ang) * R * 0.25,
+      ]);
+      s += line([p0, p1], EARTH.crack, u(1.1), a * 0.8);
+    }
+    return s;
+  };
+
+  /**
+   * Aftershock's soil wave: a ring at `t` of R with a dark trough and a lit
+   * ochre crest just inside it, and grit hopping above the crest over its
+   * own shadow dots. `t` 0..1 is how far the wave has run.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {number} t @param {number} [a]
+   */
+  const soilRipple = (c, R, rnd, t, a = 1) => {
+    const r = R * t;
+    let s = ring(c, r, EARTH.soilDark, u(8), a * 0.6);
+    s += ring(c, r - u(3.4), EARTH.ochrePale, u(2.2), a * 0.8);
+    s += ring(c, r + u(3.6), EARTH.crack, u(1), a * 0.55);
+    const n = 18;
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + rnd() * 0.4;
+      const g = /** @type {Pt} */ ([c[0] + Math.cos(ang) * r, c[1] + Math.sin(ang) * r]);
+      const h = u(2 + rnd() * 5) * (1 - t * 0.5);
+      s += disc(g[0], g[1], u(0.9), C.shadow, a * 0.35);
+      s += disc(g[0], g[1] - h, u(1.5), i % 2 ? EARTH.ochrePale : EARTH.granite, a * 0.95);
+    }
+    return s;
+  };
+
+  /**
+   * Shockwave's stone ring: a ring of flat granite segments seen edge on,
+   * grit flung just outside it and dust along it. `bright` 0..1 lifts the
+   * granite and adds the lit inner line: the adjacent ring is brightest.
+   * @param {Pt} c @param {number} r @param {Rnd} rnd @param {number} bright @param {number} [a] @param {boolean} [rimmed]
+   */
+  const shockRing = (c, r, rnd, bright, a = 1, rimmed = false) => {
+    let s = dustRing(c, r * 1.04, rnd, a * 0.3, rimmed);
+    s += ring(c, r, EARTH.crack, u(1.8), a * 0.85);
+    s += ring(c, r - u(2.6), EARTH.rim, u(0.9), a * 0.55 * bright);
+    const n = Math.max(12, Math.round(r / u(5)));
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + rnd() * 0.15;
+      const p = /** @type {Pt} */ ([c[0] + Math.cos(ang) * r, c[1] + Math.sin(ang) * r]);
+      const tg = perp([Math.cos(ang), Math.sin(ang)]);
+      const half = u(3.2 + rnd() * 1.6);
+      const th = u(2 + bright);
+      const q = /** @type {Pt[]} */ ([
+        [p[0] + tg[0] * half, p[1] + tg[1] * half - th],
+        [p[0] - tg[0] * half, p[1] - tg[1] * half - th],
+        [p[0] - tg[0] * half, p[1] - tg[1] * half + th],
+        [p[0] + tg[0] * half, p[1] + tg[1] * half + th],
+      ]);
+      s += poly(q, EARTH.granite, a * (0.6 + 0.4 * bright));
+      s += line([q[0], q[1]], EARTH.rim, u(0.8), a * bright * 0.8);
+      s += line([q[2], q[3]], EARTH.edge, u(0.9), a * 0.9);
+      if (i % 2 === 0) {
+        const d = u(3 + rnd() * 6);
+        s += disc(
+          p[0] + Math.cos(ang) * d,
+          p[1] + Math.sin(ang) * d,
+          u(1.1),
+          EARTH.ochrePale,
+          a * 0.9,
+        );
+      }
+    }
+    return s;
+  };
+
+  /**
+   * Crystal Wave's quartz: `n` pale amber-quartz crystals on a tight ring
+   * at `R`, each a tall wedge with a lit face, a shaded face and the dark
+   * base line. `k` 0 erupting (half height), 1 full with the glint flash,
+   * 2 shattered: stubs on the ring and shards flying outward.
+   * @param {Pt} c @param {number} R @param {number} n @param {Rnd} rnd @param {number} k @param {number} [a]
+   */
+  const quartz = (c, R, n, rnd, k, a = 1) => {
+    let s = "";
+    if (k === 1) s += ring(c, R, EARTH.quartzGlint, u(1.2), a * 0.3);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + 0.2;
+      const b = /** @type {Pt} */ ([c[0] + Math.cos(ang) * R, c[1] + Math.sin(ang) * R * 0.8]);
+      const hgt = u(12 + rnd() * 8) * (k === 0 ? 0.5 : k === 2 ? 0.25 : 1);
+      const w = u(3.2 + rnd() * 1.6);
+      const lean = (rnd() - 0.5) * u(3);
+      const tip = /** @type {Pt} */ ([b[0] + lean, b[1] - hgt]);
+      s += poly([[b[0] - w, b[1]], tip, [b[0], b[1] + u(0.8)]], EARTH.quartz, a);
+      s += poly([[b[0] + w, b[1]], tip, [b[0], b[1] + u(0.8)]], EARTH.quartzFacet, a);
+      s += line(
+        [
+          [b[0] - w, b[1]],
+          [b[0] + w, b[1]],
+        ],
+        EARTH.edge,
+        u(1),
+        a * 0.9,
+      );
+      if (k === 1)
+        s += line([[b[0] - w * 0.6, b[1] - hgt * 0.15], tip], EARTH.quartzGlint, u(0.8), a * 0.9);
+      if (k === 2) {
+        for (let j = 0; j < 3; j++) {
+          const d = R * (0.3 + rnd() * 0.6);
+          const p = /** @type {Pt} */ ([
+            b[0] + Math.cos(ang) * d,
+            b[1] + Math.sin(ang) * d * 0.8 - u(2 + rnd() * 6),
+          ]);
+          const sl = u(2 + rnd() * 2.5);
+          const t = rnd() * TAU;
+          s += poly(
+            [
+              [p[0] + Math.cos(t) * sl, p[1] + Math.sin(t) * sl],
+              [p[0] - Math.sin(t) * sl * 0.5, p[1] + Math.cos(t) * sl * 0.5],
+              [p[0] - Math.cos(t) * sl * 0.8, p[1] - Math.sin(t) * sl * 0.8],
+            ],
+            j % 2 ? EARTH.quartz : EARTH.quartzFacet,
+            a * 0.95,
+          );
+        }
+      }
+    }
+    return s;
+  };
+
+  /**
+   * Shards flying off a body that Crystal Wave hit: the "cleansing" read.
+   * @param {Pt} b @param {number} n @param {Rnd} rnd @param {number} [a]
+   */
+  const crystalShards = (b, n, rnd, a = 1) => {
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      const ang = -Math.PI * 0.9 + (i / (n - 1)) * Math.PI * 0.8 + (rnd() - 0.5) * 0.3;
+      const d = u(9 + rnd() * 8);
+      const p = /** @type {Pt} */ ([b[0] + Math.cos(ang) * d, b[1] - u(6) + Math.sin(ang) * d]);
+      const sl = u(1.6 + rnd() * 1.6);
+      s += poly(
+        [
+          [p[0] + Math.cos(ang) * sl, p[1] + Math.sin(ang) * sl],
+          [p[0] - Math.sin(ang) * sl * 0.5, p[1] + Math.cos(ang) * sl * 0.5],
+          [p[0] - Math.cos(ang) * sl, p[1] - Math.sin(ang) * sl],
+        ],
+        i % 2 ? EARTH.quartz : EARTH.quartzGlint,
+        a,
+      );
+    }
+    return s;
+  };
+
+  /**
+   * Grasping Earth's hands: one hand of soil per target, rising out of a
+   * dark hole at 0.55 R toward it, three fingers curling toward the target
+   * by `reach` (0 just up, 1 closed on the feet), root hairs trailing.
+   * @param {Pt} c @param {number} R @param {Pt[]} targets @param {Rnd} rnd @param {number} reach @param {number} [a]
+   */
+  const earthHands = (c, R, targets, rnd, reach, a = 1) => {
+    let s = "";
+    for (const t of targets) {
+      const d = dir(c, t);
+      const dist = Math.hypot(t[0] - c[0], t[1] - c[1]);
+      const base = step(c, d, Math.min(R * 0.55, dist - u(18) * (1 - reach) - u(8)));
+      const side = perp(d);
+      s += ellipse(base, u(12), u(6), EARTH.crack, a * 0.9);
+      s += arc(base, u(12), 0.1, Math.PI - 0.1, EARTH.rim, u(1), a * 0.4);
+      const wrist = /** @type {Pt} */ ([base[0], base[1] - u(16)]);
+      const arm = /** @type {Pt[]} */ ([
+        [base[0] - u(8), base[1]],
+        [wrist[0] - u(6), wrist[1]],
+        [wrist[0] + u(6), wrist[1]],
+        [base[0] + u(8), base[1]],
+      ]);
+      s += poly(arm, EARTH.soil, a);
+      s += poly(
+        [
+          [base[0] - u(8), base[1]],
+          [wrist[0] - u(6), wrist[1]],
+          [wrist[0] - u(2), wrist[1]],
+          [base[0] - u(3), base[1]],
+        ],
+        EARTH.soilLit,
+        a * 0.9,
+      );
+      s += poly(
+        [
+          [base[0] + u(2), base[1]],
+          [wrist[0] + u(2), wrist[1]],
+          [wrist[0] + u(6), wrist[1]],
+          [base[0] + u(8), base[1]],
+        ],
+        EARTH.soilDark,
+        a,
+      );
+      s += line(arm, EARTH.edge, u(1), a * 0.9);
+      for (let i = -1; i <= 1; i++) {
+        const f0 = /** @type {Pt} */ ([
+          wrist[0] + side[0] * u(4.5) * i,
+          wrist[1] + side[1] * u(4.5) * i,
+        ]);
+        const len = u(17 + reach * 9);
+        const f1 = /** @type {Pt} */ ([
+          f0[0] + d[0] * len * reach,
+          f0[1] - len * (1 - reach * 0.6) + d[1] * len * reach * 0.5,
+        ]);
+        const f2 = /** @type {Pt} */ ([f1[0] + d[0] * u(8) * reach, f1[1] + u(5) * reach]);
+        s += line([f0, f1, f2], EARTH.edge, u(5), a * 0.9);
+        s += line([f0, f1, f2], EARTH.soil, u(3.4), a);
+        s += line([f0, f1], EARTH.soilLit, u(1.2), a * 0.8);
+        s += line(
+          [f2, [f2[0] + d[0] * u(3) + side[0] * u(1.5) * i, f2[1] + u(2)]],
+          EARTH.ochre,
+          u(0.6),
+          a * 0.8,
+        );
+      }
+      for (let i = 0; i < 3; i++) {
+        const r0 = /** @type {Pt} */ ([base[0] + (rnd() - 0.5) * u(8), base[1] + u(1)]);
+        s += line(
+          [r0, [r0[0] + (rnd() - 0.5) * u(6), r0[1] + u(3 + rnd() * 3)]],
+          EARTH.ochre,
+          u(0.6),
+          a * 0.7,
+        );
+      }
+    }
+    return s;
+  };
+
+  /**
+   * Grasping Earth on a body: clods of soil clinging to the feet, one
+   * dropping off while `moving`. `t` 0..1 is the end beat: the clods crumble
+   * to grit.
+   * @param {Pt} b @param {Rnd} rnd @param {{ moving?: boolean, t?: number, a?: number }} [o]
+   */
+  const clods = (b, rnd, o = {}) => {
+    const a = o.a ?? 1;
+    const t = o.t ?? 0;
+    const ft = feet(b);
+    let s = "";
+    for (let i = 0; i < 5; i++) {
+      const ang = Math.PI * 0.15 + (i / 4) * Math.PI * 0.7;
+      const p = /** @type {Pt} */ ([
+        ft[0] + Math.cos(ang) * u(6) * (1 + t * 1.5),
+        ft[1] - Math.sin(ang) * u(2.5) + t * u(2),
+      ]);
+      const r = u(2.6 + rnd() * 1.4) * (1 - t * 0.6);
+      if (t > 0.6) {
+        s += disc(p[0], p[1], u(0.9), EARTH.soilDark, a);
+        s += disc(p[0] + u(2), p[1] + u(1), u(0.7), EARTH.ochre, a);
+        continue;
+      }
+      s += poly(
+        [
+          [p[0] - r, p[1]],
+          [p[0] - r * 0.4, p[1] - r],
+          [p[0] + r * 0.7, p[1] - r * 0.8],
+          [p[0] + r, p[1] + r * 0.3],
+          [p[0], p[1] + r * 0.5],
+        ],
+        EARTH.soil,
+        a,
+      );
+      s += poly(
+        [
+          [p[0] + r * 0.7, p[1] - r * 0.8],
+          [p[0] + r, p[1] + r * 0.3],
+          [p[0], p[1] + r * 0.5],
+        ],
+        EARTH.soilDark,
+        a,
+      );
+      s += disc(p[0] - r * 0.3, p[1] - r * 0.4, r * 0.3, EARTH.ochre, a * 0.8);
+    }
+    if (o.moving) {
+      const p = /** @type {Pt} */ ([ft[0] - u(9), ft[1] + u(1)]);
+      s += disc(p[0], p[1] + u(2.5), u(1.6), C.shadow, a * 0.3);
+      s += poly(
+        [
+          [p[0] - u(1.6), p[1]],
+          [p[0], p[1] - u(1.8)],
+          [p[0] + u(1.6), p[1] - u(0.4)],
+          [p[0] + u(0.6), p[1] + u(1)],
+        ],
+        EARTH.soil,
+        a,
+      );
+    }
+    return s;
+  };
+
+  /**
+   * Unsteady Ground: the area cracked into thirteen slabs that tilt. Each
+   * slab has a lit edge on its high side and the dark face that shows on
+   * its low side, `tilt` deep (0 flat, 1 rocking), with cracks between.
+   * Grit jumps on a rocking slab.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {number} tilt @param {number} [a] @param {boolean} [rimmed]
+   */
+  const slabs = (c, R, rnd, tilt, a = 1, rimmed = false) => {
+    let s = "";
+    const centres = /** @type {Pt[]} */ ([c]);
+    for (let i = 0; i < 6; i++) {
+      const t = (i / 6) * TAU;
+      centres.push([c[0] + Math.cos(t) * R * 0.5, c[1] + Math.sin(t) * R * 0.45]);
+    }
+    for (let i = 0; i < 6; i++) {
+      const t = ((i + 0.5) / 6) * TAU;
+      centres.push([c[0] + Math.cos(t) * R * 0.88, c[1] + Math.sin(t) * R * 0.8]);
+    }
+    centres.forEach((pc, i) => {
+      const pr = R * (i === 0 ? 0.3 : i < 7 ? 0.27 : 0.22);
+      const rot = rnd() * TAU;
+      const pts = /** @type {Pt[]} */ ([]);
+      for (let k = 0; k < 6; k++) {
+        const t = rot + (k / 6) * TAU;
+        pts.push([
+          pc[0] + Math.cos(t) * pr * (0.85 + rnd() * 0.3),
+          pc[1] + Math.sin(t) * pr * 0.85,
+        ]);
+      }
+      const high = rnd() * TAU;
+      const hx = Math.cos(high),
+        hy = Math.sin(high);
+      const amt = tilt * (0.5 + rnd() * 0.5);
+      const lifted = pts.map((p) => {
+        const along = ((p[0] - pc[0]) * hx + (p[1] - pc[1]) * hy) / pr;
+        return /** @type {Pt} */ ([p[0], p[1] - along * amt * u(3)]);
+      });
+      for (let k = 0; k < 6; k++) {
+        const p0 = pts[k] ?? pc,
+          p1 = pts[(k + 1) % 6] ?? pc,
+          q0 = lifted[k] ?? pc,
+          q1 = lifted[(k + 1) % 6] ?? pc;
+        if (q0[1] < p0[1] - 0.2 || q1[1] < p1[1] - 0.2) {
+          s += poly([q0, q1, p1, p0], EARTH.facet, a * 0.9);
+        }
+      }
+      s += poly(lifted, EARTH.granite, a * 0.22);
+      s += line([...lifted, lifted[0] ?? pc], EARTH.crack, u(1.3), a * 0.9);
+      if (rimmed)
+        s += line(
+          [...lifted, lifted[0] ?? pc].map(
+            (p) => /** @type {Pt} */ ([p[0] - u(0.6), p[1] - u(0.6)]),
+          ),
+          EARTH.rim,
+          u(0.6),
+          a * 0.3,
+        );
+      const hiPt = /** @type {Pt} */ ([
+        pc[0] + hx * pr * 0.7,
+        pc[1] + hy * pr * 0.6 - amt * u(2.2),
+      ]);
+      s += line(
+        [
+          [hiPt[0] - hy * pr * 0.4, hiPt[1] + hx * pr * 0.35],
+          [hiPt[0] + hy * pr * 0.4, hiPt[1] - hx * pr * 0.35],
+        ],
+        EARTH.rim,
+        u(0.9),
+        a * (0.25 + 0.5 * amt),
+      );
+      if (amt > 0.5) {
+        for (let g = 0; g < 3; g++) {
+          const gp = /** @type {Pt} */ ([
+            pc[0] + (rnd() - 0.5) * pr,
+            pc[1] + (rnd() - 0.5) * pr * 0.7,
+          ]);
+          s += disc(gp[0], gp[1], u(0.8), C.shadow, a * 0.35);
+          s += disc(gp[0], gp[1] - u(2 + rnd() * 4), u(1.1), EARTH.ochrePale, a * 0.95);
+        }
+      }
+    });
+    return s;
+  };
+
+  /**
+   * Eruption's vents: `n` dark holes with an ochre crust and a lit lip, and
+   * when `spit` is on, a column of grey-ochre ash rising and drifting off
+   * each. `haze` 0..1 lays the hanging ash over the area.
+   * @param {Pt} c @param {number} R @param {number} n @param {Rnd} rnd @param {{ spit?: number, haze?: number, a?: number, rimmed?: boolean }} [o]
+   */
+  const vents = (c, R, n, rnd, o = {}) => {
+    const a = o.a ?? 1;
+    const spit = o.spit ?? 0;
+    const haze = o.haze ?? 0;
+    let s = "";
+    if (haze > 0) {
+      s += disc(c[0], c[1], R * 0.95, EARTH.ash, a * 0.14 * haze);
+      s += disc(c[0] - R * 0.2, c[1] - R * 0.15, R * 0.55, EARTH.ash, a * 0.12 * haze);
+      if (o.rimmed) s += ring(c, R * 0.95, EARTH.rim, u(0.8), a * 0.18 * haze);
+    }
+    const holes = /** @type {Pt[]} */ ([]);
+    for (let i = 0; i < n; i++) {
+      const ang = (i / n) * TAU + rnd() * 0.8;
+      const d = R * (0.2 + rnd() * 0.55);
+      holes.push([c[0] + Math.cos(ang) * d, c[1] + Math.sin(ang) * d * 0.85]);
+    }
+    for (const h of holes) {
+      s += ring(h, u(5.2), EARTH.ochre, u(1.4), a * 0.6);
+      s += ellipse(h, u(4.5), u(2.4), EARTH.crack, a * 0.9);
+      s += arc(h, u(4.2), 0.2, Math.PI - 0.2, EARTH.rim, u(0.8), a * 0.45);
+      s += ellipse([h[0] - u(1), h[1] - u(0.6)], u(2.4), u(1.2), EARTH.ashDark, a * 0.9);
+    }
+    if (spit > 0) {
+      holes.forEach((h, i) => {
+        const on = spit >= 1 || i % 2 === 0;
+        if (!on) return;
+        const drift = (rnd() - 0.5) * u(10);
+        for (let k = 0; k < 6; k++) {
+          const t = k / 5;
+          const p = /** @type {Pt} */ ([
+            h[0] + drift * t * t + (rnd() - 0.5) * u(2),
+            h[1] - u(3) - t * u(22) * spit,
+          ]);
+          const r = u(2.6 + t * 4.5);
+          s += disc(p[0], p[1], r, k === 0 ? EARTH.ashDark : EARTH.ash, a * (0.85 - t * 0.5));
+          if (o.rimmed) s += ring(p, r, EARTH.rim, u(0.6), a * 0.4 * (1 - t * 0.6));
+          if (k % 2 === 1) s += disc(p[0] + r * 0.4, p[1] + r * 0.2, r * 0.3, EARTH.ochre, a * 0.6);
+          if (k > 2 && k % 2 === 0)
+            s += disc(p[0] - r * 0.5, p[1] - r * 0.2, u(0.9), EARTH.granite, a * 0.9);
+        }
+      });
+    }
+    if (haze > 0.4) {
+      for (let i = 0; i < 4; i++) {
+        s += ashFlake(
+          [c[0] + (rnd() - 0.5) * R * 1.4, c[1] - u(8) - rnd() * u(18)],
+          u(1.6 + rnd()),
+          a * 0.8,
+        );
+      }
+    }
+    return s;
+  };
+
+  /**
+   * Churning Earth: four furrows turning round `c`, alternating dark soil
+   * and lit ochre, turned by `phase`, with clods rolling on them and three
+   * half sunk under the soil. `thud` adds the pulse's dust at the centre.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ phase?: number, thud?: number, a?: number, rimmed?: boolean }} [o]
+   */
+  const churn = (c, R, rnd, o = {}) => {
+    const a = o.a ?? 1;
+    const phase = o.phase ?? 0;
+    let s = disc(c[0], c[1], R * 0.97, EARTH.soil, a * 0.35);
+    for (let i = 0; i < 4; i++) {
+      const r = R * (0.22 + i * 0.22);
+      const segs = 5 + i * 2;
+      for (let k = 0; k < segs; k++) {
+        const a0 = phase * (i % 2 ? 1 : -1) + (k / segs) * TAU;
+        const a1 = a0 + (TAU / segs) * 0.55;
+        s += arc(c, r, a0, a1, EARTH.soilDark, u(3.2), a * 0.8);
+        s += arc(c, r - u(1.6), a0 + 0.08, a1 - 0.08, EARTH.ochrePale, u(1.1), a * 0.6);
+        if (o.rimmed) s += arc(c, r + u(2), a0, a1, EARTH.rim, u(0.6), a * 0.3);
+      }
+    }
+    for (let i = 0; i < 8; i++) {
+      const r = R * (0.25 + rnd() * 0.65);
+      const t = rnd() * TAU;
+      const p = /** @type {Pt} */ ([c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]);
+      const sr = u(2.2 + rnd() * 2);
+      s += stone(p, sr, rnd() * TAU, rnd, a, i % 3 === 0);
+      if (i < 3) s += ellipse([p[0], p[1] + sr * 0.5], sr * 1.3, sr * 0.7, EARTH.soil, a * 0.95);
+      else {
+        const tg = perp([Math.cos(t), Math.sin(t)]);
+        s += line(
+          [
+            [p[0] - tg[0] * sr * 2.2, p[1] - tg[1] * sr * 2.2],
+            [p[0] - tg[0] * sr * 1.2, p[1] - tg[1] * sr * 1.2],
+          ],
+          EARTH.ochre,
+          u(0.8),
+          a * 0.6,
+        );
+      }
+    }
+    if ((o.thud ?? 0) > 0)
+      s += dustPuff(
+        [c[0], c[1] + R * 0.1],
+        R * 0.35,
+        a * 0.9,
+        rnd,
+        o.rimmed,
+        0.3 + 0.5 * (o.thud ?? 0),
+      );
+    return s;
+  };
+
+  /**
+   * Sandstorm: a wall of sand round the area between 0.78 and 1.02 R, three
+   * courses of heavy sand discs with tangential streaks across them, and a
+   * sandy haze inside. `gust` 0..1 brightens the streaks (the pulse); `thin`
+   * 0..1 is the last two seconds. Returns ground and air separately: the
+   * streaks in the air cross bodies.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ gust?: number, thin?: number, a?: number, rimmed?: boolean }} [o]
+   */
+  const sandWall = (c, R, rnd, o = {}) => {
+    const a = (o.a ?? 1) * (1 - (o.thin ?? 0) * 0.6);
+    const gust = o.gust ?? 0;
+    const thin = o.thin ?? 0;
+    let ground = disc(c[0], c[1], R * 0.8, EARTH.sand, a * 0.16);
+    ground += disc(c[0] + R * 0.1, c[1] + R * 0.05, R * 0.5, EARTH.sand, a * 0.1);
+    for (let course = 0; course < 3; course++) {
+      const r = R * (0.8 + course * 0.1);
+      const n = Math.round((TAU * r) / u(7));
+      for (let i = 0; i < n; i++) {
+        if (thin > 0 && rnd() < thin * 0.7) continue;
+        const t = (i / n) * TAU + rnd() * 0.3;
+        const p = /** @type {Pt} */ ([
+          c[0] + Math.cos(t) * r,
+          c[1] + Math.sin(t) * r * 0.92 - course * u(1.5),
+        ]);
+        const rr = u(3.5 + rnd() * 2.5);
+        ground += ellipse(
+          p,
+          rr,
+          rr * 0.7,
+          course === 1 ? EARTH.sandPale : EARTH.sand,
+          a * (0.45 + 0.2 * gust),
+        );
+        if (o.rimmed && i % 2 === 0)
+          ground += arc(p, rr * 0.9, Math.PI * 1.1, Math.PI * 1.9, EARTH.rim, u(0.6), a * 0.5);
+      }
+    }
+    let air = "";
+    const streaks = Math.round(14 * (1 - thin * 0.6));
+    for (let i = 0; i < streaks; i++) {
+      const r = R * (0.5 + rnd() * 0.55);
+      const a0 = rnd() * TAU;
+      const sweep = 0.35 + rnd() * 0.4;
+      air += arc(
+        c,
+        r,
+        a0,
+        a0 + sweep,
+        i % 3 === 0 ? EARTH.rim : EARTH.sandPale,
+        u(1 + gust * 0.6),
+        a * (0.35 + 0.5 * gust),
+      );
+      air += arc(c, r + u(2), a0 + sweep * 0.3, a0 + sweep * 0.9, EARTH.sand, u(0.7), a * 0.4);
+    }
+    for (let i = 0; i < 10; i++) {
+      const r = R * (0.3 + rnd() * 0.7);
+      const t = rnd() * TAU;
+      air += disc(
+        c[0] + Math.cos(t) * r,
+        c[1] + Math.sin(t) * r - u(4 + rnd() * 10),
+        u(0.9),
+        EARTH.sandPale,
+        a * (0.5 + 0.4 * gust),
+      );
+    }
+    return { ground, air };
+  };
+
   /**
    * One panel's scene: ground art, then bodies, then air art, so nothing in
    * the ground pass covers a body. `allies` stand in the friend ring next
@@ -859,5 +1614,22 @@ export const earthVocab = (/** @type {number} */ S) => {
     hexHalo,
     enchantRing,
     scene,
+    ring,
+    arc,
+    ellipse,
+    harmPool,
+    crackWeb,
+    plates,
+    footprint,
+    soilRipple,
+    shockRing,
+    quartz,
+    crystalShards,
+    earthHands,
+    clods,
+    slabs,
+    vents,
+    churn,
+    sandWall,
   };
 };
