@@ -2105,6 +2105,24 @@ describe("Earth Magic's strikes and shots (#5310)", () => {
     expect(under(undefined)).toBe(0);
     expect(under({ x: 1, y: 0 })).toBeGreaterThan(0);
   });
+
+  it("crumbles Earthen Shackles' manacles into falling chunks when the hex ends", () => {
+    const end = bodyArt("elementalist.earthen-shackles").end;
+    if (end === undefined) {
+      throw new Error("Earthen Shackles has no end beat");
+    }
+    expect(end.seconds).toBeGreaterThan(0);
+    expect(end.seconds).toBeLessThanOrEqual(0.6);
+    const shapes = (frame: OnBodyFrame, t: number): string =>
+      JSON.stringify(seen((painter) => end.paint(painter, frame, t)).map(({ args }) => args));
+    expect(shapes(onBody(12.3), 0.2)).not.toBe(shapes(onBody(12.3), 0.5));
+    // Under reduced motion the cracked manacles only fade.
+    const still = onBody(12.3, { reducedMotion: true });
+    const alpha = (t: number): number =>
+      Math.max(...seen((painter) => end.paint(painter, still, t)).map((shape) => shape.alpha));
+    expect(shapes(still, 0.2)).toBe(shapes(still, 0.7));
+    expect(alpha(0.7)).toBeLessThan(alpha(0.2));
+  });
 });
 
 describe("Earth Magic's statuses on the body (#5310)", () => {

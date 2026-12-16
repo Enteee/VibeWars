@@ -19,6 +19,7 @@ import { axesOf, chestOf, none, offset, paintShotShadow, tailOf } from "./air-st
 import { ageOf, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
 import { bodyBounds, elapsed, feetOf, holds, on, spent } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import { fading } from "./water-statuses.js";
 import type {
   ImpactHit,
   OnBodyFrame,
@@ -825,6 +826,8 @@ export const ASH_BLAST: SkillSignature = capped({
 // --- Earthen Shackles ---------------------------------------------------
 
 const SHACKLES_SECONDS = 0.7;
+/** How long the manacles take to crumble when the hex ends, s. */
+const SHACKLES_END_SECONDS = 0.5;
 /** A struck body's radius, px: a strike does not carry it. */
 const HIT_RADIUS = 14;
 const BANDS_RISE = 0.25;
@@ -880,6 +883,14 @@ function paintManacle(
     painter.lineStyle(0.8, CRACK, 0.9);
     painter.strokePoints([{ x, y: top }, kink, { x: x + 0.8, y: bottom }], false);
   }
+}
+
+/** A body's ankle on `side`, -1 west or 1 east: where its manacle sits. */
+function ankleOf(frame: OnBodyFrame, side: -1 | 1): Point {
+  return {
+    x: frame.at.x + side * ANKLE_SIDE * frame.radius,
+    y: frame.at.y - frame.tall * ANKLE_UP,
+  };
 }
 
 /** How cracked the manacles are, 0..1: as the hex runs out, and fully under reduced motion. */
@@ -939,13 +950,46 @@ export const EARTHEN_SHACKLES: SkillSignature = capped({
       const wide = 3 + 0.15 * r;
       const cracks = Math.round(crackedOf(frame) * SHACKLE_CRACKS);
       for (const side of [-1, 1] as const) {
-        const ankle = {
-          x: frame.at.x + side * ANKLE_SIDE * r,
-          y: frame.at.y - frame.tall * ANKLE_UP,
-        };
-        paintManacle(painter, ankle, wide, cracks, frame.seed + side);
+        paintManacle(painter, ankleOf(frame, side), wide, cracks, frame.seed + side);
       }
     },
     bounds: bodyBounds(1, 10),
+    // The manacles crumble: chunks drop and bounce round the feet, a low dust settles (#5313).
+    end: {
+      seconds: SHACKLES_END_SECONDS,
+      paint(painter, frame, t) {
+        const r = frame.radius;
+        if (frame.reducedMotion) {
+          const faded = fading(painter, 1 - t);
+          for (const side of [-1, 1] as const) {
+            paintManacle(
+              faded,
+              ankleOf(frame, side),
+              3 + 0.15 * r,
+              SHACKLE_CRACKS,
+              frame.seed + side,
+            );
+          }
+          return;
+        }
+        const feet = feetOf(frame);
+        dustPuff(painter, feet, r * 0.6, 0.3 + 0.7 * t, frame.seed + 5);
+        for (const side of [-1, 1] as const) {
+          const ankle = ankleOf(frame, side);
+          // Seven chunks in all: four off one band, three off the other.
+          const count = side < 0 ? 4 : 3;
+          stoneChunks(
+            painter,
+            ankle,
+            feet.y - ankle.y,
+            count,
+            r * 0.7,
+            t,
+            frame.seed + 7 * side,
+            2.2,
+          );
+        }
+      },
+    },
   },
 });
