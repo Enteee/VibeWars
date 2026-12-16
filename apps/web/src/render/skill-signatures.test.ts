@@ -1668,6 +1668,22 @@ describe("ground auras: wards that never pulse (#5299)", () => {
     }
   });
 
+  it("sinks Ward Against Harm's crystals into the stubs its aftermath melts, with no pop", () => {
+    const art = auraArt("elementalist.ward-against-harm");
+    const crystals = (paint: (painter: SignaturePainter) => void): Shapes =>
+      seen(paint).filter((shape) => shape.name === "fillTriangle");
+    const last = crystals((painter) => art.paintEdge(painter, ward(22 - 1e-6)));
+    const first = crystals((painter) => art.paintAftermath(painter, ward(22), 1));
+    expect(last.length).toBeGreaterThan(0);
+    expect(first).toHaveLength(last.length);
+    for (const [index, shape] of first.entries()) {
+      expect(shape.alpha).toBeCloseTo(last[index]?.alpha ?? -1, 4);
+      for (const [arg, value] of shape.args.entries()) {
+        expect(value).toBeCloseTo(last[index]?.args[arg] ?? Number.NaN, 3);
+      }
+    }
+  });
+
   it("keeps Teinai's Heat warm orange, never red", () => {
     const painter = fillRecorder();
     const heat = auraArt("elementalist.teinais-heat");

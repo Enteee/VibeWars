@@ -206,6 +206,51 @@ function wardUp(frame: GroundAuraFrame): number {
   return easeOut(Math.min(rise, sink));
 }
 
+/** How far its crystals sink as it ends, a share of their height, and how faint they are then. */
+const WARD_SUNK = 0.4;
+const SUNK_ALPHA = 0.6;
+/** Their alpha while the ward holds. */
+const CRYSTAL_ALPHA = 0.95;
+
+/**
+ * How tall its crystals stand, a share of their height, and their alpha:
+ * grown from nothing as it is placed, sunk to `WARD_SUNK` at `SUNK_ALPHA`
+ * at its end, where the aftermath's melting stubs take over unchanged.
+ */
+function wardCrystals(frame: GroundAuraFrame): { height: number; alpha: number } {
+  if (frame.reducedMotion) {
+    return { height: 1, alpha: CRYSTAL_ALPHA };
+  }
+  const rise = easeOut(clamp01((frame.clock - frame.startedAt) / WARD_RISE));
+  const sink = easeOut(clamp01((frame.endsAt - frame.clock) / WARD_SINK));
+  return {
+    height: Math.min(rise, WARD_SUNK + (1 - WARD_SUNK) * sink),
+    alpha: Math.min(
+      CRYSTAL_ALPHA * Math.max(rise, EDGE_LEAST),
+      SUNK_ALPHA + (CRYSTAL_ALPHA - SUNK_ALPHA) * sink,
+    ),
+  };
+}
+
+/** Its crystals round the edge at `height` of their size and `alpha`, far side first so the near ones stand over it. */
+function paintWardCrystals(
+  painter: SignaturePainter,
+  frame: GroundAuraFrame,
+  height: number,
+  alpha: number,
+): void {
+  const spots = edgeSpots(frame)
+    .map((spot, index) => ({ spot, index }))
+    .sort((a, b) => a.spot.y - b.spot.y);
+  for (const { spot, index } of spots) {
+    const tall = WARD_CRYSTAL * (1 + WARD_GROWTH * noise(frame.seed, 460 + index)) * height;
+    // Leaning a little outward, away from the centre, and a little at random.
+    const outward = (0.15 * (spot.x - frame.x)) / frame.radius;
+    const lean = outward + 0.15 * (noise(frame.seed, 480 + index) - 0.5);
+    paintCrystal(painter, spot, tall, 2.6, lean, alpha);
+  }
+}
+
 /** A hexagon of `radius` round the frame's centre, a corner up. */
 function hexagon(frame: GroundAuraFrame, radius: number): Point[] {
   return Array.from({ length: 6 }, (_, index) => {
@@ -275,25 +320,15 @@ export const WARD_AGAINST_HARM: GroundAuraArt = {
     painter.strokeCircle(frame.x, frame.y, frame.radius);
     painter.lineStyle(0.8, ICE, line);
     painter.strokeCircle(frame.x, frame.y, frame.radius);
-    // Far side first, so the near crystals stand over it.
-    const spots = edgeSpots(frame)
-      .map((spot, index) => ({ spot, index }))
-      .sort((a, b) => a.spot.y - b.spot.y);
-    for (const { spot, index } of spots) {
-      const tall = WARD_CRYSTAL * (1 + WARD_GROWTH * noise(frame.seed, 460 + index)) * up;
-      // Leaning a little outward, away from the centre, and a little at random.
-      const outward = (0.15 * (spot.x - frame.x)) / frame.radius;
-      const lean = outward + 0.15 * (noise(frame.seed, 480 + index) - 0.5);
-      paintCrystal(painter, spot, tall, 2.6, lean, 0.95 * line);
-    }
+    const crystals = wardCrystals(frame);
+    paintWardCrystals(painter, frame, crystals.height, crystals.alpha);
   },
   paintAftermath(painter, frame, alpha) {
     // The crystals melt where they stood: sunk stubs over small wet marks, drying.
-    for (const [index, spot] of edgeSpots(frame).entries()) {
+    for (const spot of edgeSpots(frame)) {
       paintWet(painter, spot, 2.6, alpha);
-      const tall = 0.4 * WARD_CRYSTAL * (1 + WARD_GROWTH * noise(frame.seed, 460 + index));
-      paintCrystal(painter, spot, tall, 2.6, 0, 0.6 * alpha);
     }
+    paintWardCrystals(painter, frame, WARD_SUNK, SUNK_ALPHA * alpha);
   },
   poolShare: () => 1,
   aftermathSeconds: WARD_AFTERMATH,
