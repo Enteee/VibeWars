@@ -318,6 +318,8 @@ async function mountMap(
  * edges and aftermaths at once (#5280, #5299). With `?statuses`, every body wears three
  * signature statuses, in turn, put on again as they run out, and every
  * other body walks to and fro: their looks on a crowd, still and moving (#5293).
+ * `?statuses=<status>,<status>,...` keeps to those, such as a three-status
+ * stack (#5305).
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
@@ -341,12 +343,18 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       SKILL_SIGNATURES[id]?.groundAura !== undefined,
   );
   const statusLooks = live && query.has("statuses");
-  const wornIds = Object.keys(SKILL_SIGNATURES).flatMap((id) => {
+  const picked =
+    query
+      .get("statuses")
+      ?.split(",")
+      .filter((id) => id !== "") ?? [];
+  const signatureIds = Object.keys(SKILL_SIGNATURES).flatMap((id) => {
     const skill = getSkill(id);
     return SKILL_SIGNATURES[id]?.onBody === undefined || skill === undefined
       ? []
       : ownStatusesOf(skill).slice(0, 1);
   });
+  const wornIds = picked.length > 0 ? picked : signatureIds;
   let hits = 0;
   let framesSince = -1;
   let base: ArenaSnapshot | undefined;

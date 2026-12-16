@@ -101,6 +101,18 @@ import {
   RUST,
   WARD_AGAINST_HARM,
 } from "./water-areas.js";
+import {
+  ARMOR_OF_FROST,
+  ARMOR_OF_MIST,
+  BLURRED_VISION,
+  FRIGID_ARMOR,
+  ICE_PRISON,
+  ICY_SHACKLES,
+  MIST_FORM,
+  SWIRLING_AURA,
+  TEINAIS_PRISON,
+  WINTERS_EMBRACE,
+} from "./water-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { METEOR_SHOWER } from "./meteor-shower.js";
 
@@ -411,6 +423,17 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.frozen-burst": FROZEN_BURST,
   "elementalist.mirror-of-ice": MIRROR_OF_ICE,
   "elementalist.rust": RUST,
+  // Water Magic hexes and enchantments (#5305): water-statuses.ts.
+  "elementalist.ice-prison": ICE_PRISON,
+  "elementalist.teinais-prison": TEINAIS_PRISON,
+  "elementalist.winters-embrace": WINTERS_EMBRACE,
+  "elementalist.icy-shackles": ICY_SHACKLES,
+  "elementalist.blurred-vision": BLURRED_VISION,
+  "elementalist.armor-of-mist": ARMOR_OF_MIST,
+  "elementalist.armor-of-frost": ARMOR_OF_FROST,
+  "elementalist.frigid-armor": FRIGID_ARMOR,
+  "elementalist.mist-form": MIST_FORM,
+  "elementalist.swirling-aura": SWIRLING_AURA,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {
