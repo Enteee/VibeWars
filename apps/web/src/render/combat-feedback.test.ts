@@ -685,7 +685,7 @@ describe("signature strikes (#5279)", () => {
       skillId: "elementalist.mind-burn",
       casterId: "me",
       area: undefined,
-      hits: [{ id: "them", damage: 2, burned: true, healed: false }],
+      hits: [{ id: "them", damage: 2, burned: true, healed: false, knocked: false }],
       energy: true,
       burnSeconds: 3,
     });

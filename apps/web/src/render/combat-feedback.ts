@@ -64,9 +64,10 @@ export interface StrikeHit {
   readonly id: string;
   /** How many damage events it took: two for a bonus strike. */
   readonly damage: number;
-  /** Whether it was set Burning, and whether it was healed. */
+  /** Whether it was set Burning, healed, and knocked down. */
   readonly burned: boolean;
   readonly healed: boolean;
+  readonly knocked: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -82,14 +83,22 @@ export interface SignatureStrike {
   readonly burnSeconds: number;
 }
 
+/** A strike's hit on one body, as its events are read. */
+interface StrikeTally {
+  damage: number;
+  burned: boolean;
+  healed: boolean;
+  knocked: boolean;
+}
+
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
 export function signatureStrikeOf(message: CombatMessage): SignatureStrike | undefined {
   if (message.cause !== "skill" || signatureOf(message.skillId)?.impact === undefined) {
     return undefined;
   }
-  const hits = new Map<string, { damage: number; burned: boolean; healed: boolean }>();
-  const hitOf = (id: string): { damage: number; burned: boolean; healed: boolean } => {
-    const known = hits.get(id) ?? { damage: 0, burned: false, healed: false };
+  const hits = new Map<string, StrikeTally>();
+  const hitOf = (id: string): StrikeTally => {
+    const known = hits.get(id) ?? { damage: 0, burned: false, healed: false, knocked: false };
     hits.set(id, known);
     return known;
   };
@@ -106,6 +115,11 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "status-applied" && onBodyOf(event.statusId) !== undefined) {
       // A hex or enchantment with a look of its own marks who it went on (#5283).
       hitOf(event.targetId);
+    } else if (event.kind === "status-applied" && event.targetId !== message.casterSessionId) {
+      // A strike that only hexes or blinds still lands on its foe (#5287).
+      hitOf(event.targetId);
+    } else if (event.kind === "knocked-down") {
+      hitOf(event.targetId).knocked = true;
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
     }

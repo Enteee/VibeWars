@@ -18,7 +18,6 @@ export type ProjectileSprite =
   | "arrow"
   | "spear"
   | "bolt"
-  | "lightning-orb"
   | "ice-shard"
   | "water-trident"
   | "ebon-hawk"
@@ -28,10 +27,6 @@ export type ProjectileSprite =
 
 /** A flying spell's own sprite (#1176). A new flying spell needs a row, or the test fails. */
 export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
-  "elementalist.lightning-orb": "lightning-orb",
-  "elementalist.shock-arrow": "lightning-orb",
-  "elementalist.lightning-javelin": "lightning-orb",
-  "elementalist.lightning-bolt": "lightning-orb",
   "elementalist.shard-storm": "ice-shard",
   "elementalist.ice-spear": "ice-shard",
   "elementalist.water-trident": "water-trident",
@@ -191,7 +186,6 @@ export const SPRITE_HEAD: Readonly<Record<ProjectileSprite, SpriteHead>> = {
   arrow: { along: 10, radius: 4 },
   spear: { along: 8, radius: 4 },
   bolt: { along: 8.5, radius: 4.5 },
-  "lightning-orb": { along: 9, radius: 4 },
   "ice-shard": { along: 6, radius: 3 },
   "water-trident": { along: 10, radius: 5 },
   "ebon-hawk": { along: 5, radius: 3 },
@@ -237,7 +231,6 @@ export const SHOT_GLOW: Readonly<Record<ProjectileSprite, number | undefined>> =
   arrow: undefined,
   spear: undefined,
   bolt: 0xb8a0ff,
-  "lightning-orb": 0x9cc4ff,
   "ice-shard": 0xa8e0ff,
   "water-trident": 0x60b0ff,
   "ebon-hawk": 0xc8a060,
