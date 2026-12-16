@@ -43,7 +43,7 @@ import {
 } from "./water-strikes.js";
 
 /** The lit rim a dark mark keeps on the darkest floors (#5289), and the wet a splash leaves. */
-const RIM = 0x9fd6d8;
+export const RIM = 0x9fd6d8;
 const WET = 0x17282c;
 /** Rust's corrosion (#5299): verdigris teal-green over a brown crust. */
 const VERDIGRIS = 0x5aa58a;
