@@ -380,6 +380,7 @@ export const METEOR_SHOWER: GroundPulseArt = {
   },
   aftermathSeconds: 1.5,
   shake: { ms: 140, intensity: 0.003 },
+  ownFire: false,
   bounds(x: number, y: number, radius: number): Box {
     const reach = RING_SCALE * radius;
     return {

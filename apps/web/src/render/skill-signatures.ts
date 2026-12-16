@@ -9,6 +9,17 @@ import type { Skill } from "@vibewars/game-core";
 
 import type { CastBeat } from "./attack-clock.js";
 import {
+  BED_OF_COALS,
+  BREATH_OF_FIRE,
+  FIRE_STORM,
+  FLAME_BURST,
+  INFERNO,
+  LAVA_FONT,
+  LIQUID_FLAME,
+  SAVANNAH_HEAT,
+  SEARING_HEAT,
+} from "./fire-areas.js";
+import {
   FIREBALL,
   FLARE,
   GLOWING_GAZE,
@@ -73,8 +84,10 @@ export interface GroundPulseArt {
   poolShare(frame: GroundPulseFrame): number;
   /** How long that aftermath takes to fade out, s. */
   readonly aftermathSeconds: number;
-  /** The camera's jolt as a pulse lands on screen: ms, and a share of the view. */
+  /** The camera's jolt as a pulse lands on screen: ms, and a share of the view; none at 0. */
   readonly shake: Shake;
+  /** Whether it draws its own fire in place of a fire area's tongues (#5280). */
+  readonly ownFire: boolean;
   /** Everything it may paint for an area at `x`, `y`, world px. */
   bounds(x: number, y: number, radius: number): Box;
 }
@@ -202,6 +215,16 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.glowing-gaze": GLOWING_GAZE,
   "elementalist.phoenix": PHOENIX,
   "elementalist.star-burst": STAR_BURST,
+  // Fire Magic ground areas and caster bursts (#5280): fire-areas.ts.
+  "elementalist.fire-storm": { groundPulse: FIRE_STORM },
+  "elementalist.lava-font": { groundPulse: LAVA_FONT },
+  "elementalist.bed-of-coals": { groundPulse: BED_OF_COALS },
+  "elementalist.breath-of-fire": { groundPulse: BREATH_OF_FIRE },
+  "elementalist.searing-heat": { groundPulse: SEARING_HEAT },
+  "elementalist.savannah-heat": { groundPulse: SAVANNAH_HEAT },
+  "elementalist.inferno": INFERNO,
+  "elementalist.flame-burst": FLAME_BURST,
+  "elementalist.liquid-flame": LIQUID_FLAME,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {
