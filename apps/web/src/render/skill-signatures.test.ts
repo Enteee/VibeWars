@@ -312,10 +312,20 @@ const EARTH_SKILLS = [
   "elementalist.earthen-shackles",
 ];
 
+/** The strikes among Earth Magic's areas (#5318). */
+const EARTH_STRIKE_AREAS = [
+  "elementalist.earthquake",
+  "elementalist.dragons-stomp",
+  "elementalist.aftershock",
+  "elementalist.shockwave",
+  "elementalist.crystal-wave",
+  "elementalist.grasping-earth",
+] as const;
+
 /**
  * Every strike and shot with a signature: the fire family's (#5279), the
  * air family's (#5287, #5291), the water family's (#5296, #5299) and the
- * earth family's (#5310).
+ * earth family's (#5310, #5318).
  */
 const STRIKE_SKILLS = [
   ...FIRE_SKILLS,
@@ -323,6 +333,7 @@ const STRIKE_SKILLS = [
   ...AIR_AREAS,
   ...WATER_SKILLS,
   ...EARTH_SKILLS,
+  ...EARTH_STRIKE_AREAS,
 ];
 
 function hit(at: Partial<ImpactHit> = {}): ImpactHit {
@@ -2191,15 +2202,6 @@ const EARTH_AREAS = [
   "elementalist.eruption",
   "elementalist.churning-earth",
   "elementalist.sandstorm",
-] as const;
-
-const EARTH_STRIKE_AREAS = [
-  "elementalist.earthquake",
-  "elementalist.dragons-stomp",
-  "elementalist.aftershock",
-  "elementalist.shockwave",
-  "elementalist.crystal-wave",
-  "elementalist.grasping-earth",
 ] as const;
 
 describe("Earth Magic's areas (#5318)", () => {
