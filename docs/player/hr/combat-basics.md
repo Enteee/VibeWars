@@ -47,6 +47,7 @@ energija je potrošena i vještina se obnavlja; neki prekidi usto na neko vrijem
 zaključavaju vještinu. Prekid prerano ili prekasno ne čini ništa.
 
 Svaka profesija ima vlastiti zvuk kad koristi vještinu; slušaj zvuk svoje mete.
+Svoj zvuk imaju i blokade, obaranja, stanja i neuspjele čarolije.
 
 Većina prekida zaustavlja i običan napad u zamahu: taj udarac nikad ne
 padne i zamah počinje iznova. Neprijatelj koji još hoda do mete
