@@ -5959,10 +5959,6 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * Each shout's ring (#3301), on the ground where its caster stood, at
-   * that layer's height like a skill area: under the bodies.
-   */
-  /**
    * Each elite's sigil (#5274) where its caster stood, at its layer's
    * height: on the ground, under the areas' art and under the bodies.
    */
@@ -5989,6 +5985,10 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * Each shout's ring (#3301), on the ground where its caster stood, at
+   * that layer's height like a skill area: under the bodies.
+   */
   private drawShoutRings(ground: Phaser.GameObjects.Graphics): void {
     const structure = this.snapshot.structure;
     for (const mark of this.shoutMarks) {
