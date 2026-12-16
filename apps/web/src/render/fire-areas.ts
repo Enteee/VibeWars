@@ -57,7 +57,7 @@ const STILL: Shake = { ms: 0, intensity: 0 };
 const HELD_PAST = 0.5;
 
 /** The clock an area is drawn at: under reduced motion, held past its middle pulse. */
-function clockOf(frame: GroundPulseFrame): number {
+export function clockOf(frame: GroundPulseFrame): number {
   if (!frame.reducedMotion) {
     return frame.clock;
   }
@@ -71,7 +71,7 @@ function landedBy(frame: GroundPulseFrame, clock: number): number {
 }
 
 /** How bright the last pulse still is at `clock`, 1 as it lands, cooling to 0 over `seconds`. */
-function pulseGlow(frame: GroundPulseFrame, clock: number, seconds: number): number {
+export function pulseGlow(frame: GroundPulseFrame, clock: number, seconds: number): number {
   let glow = 0;
   for (const pulse of frame.pulses) {
     const age = clock - pulse;
@@ -88,7 +88,7 @@ function lifeShare(frame: GroundPulseFrame, clock: number): number {
 }
 
 /** A spot within `reach` of the area's centre, spread evenly over the disc: the `index`th from `key`. */
-function spotIn(frame: GroundPulseFrame, reach: number, key: number, index: number): Point {
+export function spotIn(frame: GroundPulseFrame, reach: number, key: number, index: number): Point {
   const angle = 2 * Math.PI * noise(frame.seed, key + 2 * index);
   const out = reach * Math.sqrt(noise(frame.seed, key + 2 * index + 1));
   return { x: frame.x + Math.cos(angle) * out, y: frame.y + Math.sin(angle) * out };
