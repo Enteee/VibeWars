@@ -313,7 +313,7 @@ function paintCrust(
   const crust = blob(frame, frame.radius * 0.88, 12, 0.3, frame.seed + 3400);
   painter.fillStyle(CRUST, 0.6 * alpha);
   painter.fillPoints(crust, true);
-  paintEmberRim(painter, crust, alpha);
+  paintEmberRim(painter, crust, alpha, frame.seed + 3400);
   for (let crack = 0; crack < LAVA_CRACKS; crack += 1) {
     const bends = lavaCrack(frame, crack);
     painter.lineStyle(2.4, EMBER, 0.9 * alpha);
@@ -440,7 +440,7 @@ function paintCoals(
   const bed = blob(frame, frame.radius * 0.92, 14, 0.2, frame.seed + 4000);
   painter.fillStyle(SOOT, 0.55 * alpha);
   painter.fillPoints(bed, true);
-  paintEmberRim(painter, bed, alpha);
+  paintEmberRim(painter, bed, alpha, frame.seed + 4000);
   for (let coal = 0; coal < COALS; coal += 1) {
     const at = spotIn(frame, frame.radius * 0.85, 4100, coal);
     const size = 2.5 + 2.5 * noise(frame.seed, 4200 + coal);
@@ -564,7 +564,7 @@ function paintChar(
     const char = cone(from, heading, frame.radius * 1.8, LICK_SPREAD * 0.6);
     painter.fillStyle(SOOT, 0.16 * alpha);
     painter.fillPoints(char, true);
-    paintEmberRim(painter, char, alpha);
+    paintEmberRim(painter, char, alpha, frame.seed + 4500 + strike);
   }
 }
 
@@ -822,7 +822,7 @@ function paintBurnt(
   painter.fillStyle(SOOT, 0.07 * landed * alpha);
   painter.fillPoints(burnt, true);
   if (landed > 0) {
-    paintEmberRim(painter, burnt, alpha);
+    paintEmberRim(painter, burnt, alpha, frame.seed + 6500);
   }
   for (let tuft = 0; tuft < 14; tuft += 1) {
     const at = spotIn(frame, frame.radius * 0.95, 6600, tuft);
@@ -923,7 +923,7 @@ export const INFERNO: SkillSignature = capped({
           const soot = blob(at, 6, 6, angle, frame.seed + 7100 + index);
           painter.fillStyle(SOOT, 0.35 * settle);
           painter.fillPoints(soot, true);
-          paintEmberRim(painter, soot, settle);
+          paintEmberRim(painter, soot, settle, frame.seed + 7100 + index);
         }
       }
       // A flat ring of fire exploding out from the feet, a low glow behind it.

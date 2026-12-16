@@ -200,7 +200,7 @@ export function paintScorch(
     painter.fillStyle(SOOT, 0.3 * alpha);
     painter.fillPoints(outline, true);
     if (index === 0) {
-      paintEmberRim(painter, outline, alpha);
+      paintEmberRim(painter, outline, alpha, seed);
     }
   }
 }

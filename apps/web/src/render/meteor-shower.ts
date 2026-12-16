@@ -60,9 +60,11 @@ export const SHADOW = 0x000000;
 const SOOT = 0x140e0a;
 const CRACK = 0x090604;
 const CRACK_EMBER = 0x8a3c18;
-/** The lit rim every dark mark keeps so it reads on a dark floor: a warm glow and a hot line. */
-const RIM_GLOW = 0xd2541c;
-const RIM_LINE = 0xff8a3d;
+/** The lit rim every dark mark keeps so it reads on a dark floor: fire-signatures' ember. */
+const EMBER = 0xd2541c;
+/** How many glowing seams an ember rim breaks into, fewest and most, and their share of the edge. */
+const SEAMS = { least: 3, most: 5 };
+const SEAM_SHARE = 0.6;
 
 /** A fixed draw in 0..1 for the `index`th thing of the area seeded `seed`. */
 export function noise(seed: number, index: number): number {
@@ -106,25 +108,68 @@ export function blob(
   });
 }
 
+/** The stretch of the closed `outline` from `from` to `to` px round it, `lengths` its sides. */
+function alongOutline(
+  outline: readonly Point[],
+  lengths: readonly number[],
+  from: number,
+  to: number,
+): Point[] {
+  const points: Point[] = [];
+  let start = 0;
+  for (const [index, length] of lengths.entries()) {
+    const end = start + length;
+    const corner = outline[index];
+    const next = outline[(index + 1) % outline.length];
+    if (corner !== undefined && next !== undefined && length > 0 && end > from && start < to) {
+      const at = (along: number): Point => {
+        const share = (along - start) / length;
+        return {
+          x: corner.x + (next.x - corner.x) * share,
+          y: corner.y + (next.y - corner.y) * share,
+        };
+      };
+      if (points.length === 0) {
+        points.push(at(Math.max(from, start)));
+      }
+      points.push(at(Math.min(to, end)));
+    }
+    start = end;
+  }
+  return points;
+}
+
 /**
- * The ember edge round a dark mark's `outline`, at `alpha`: dark-only
- * marks vanish on a dark floor, and soot never carries a read alone.
+ * The ember edge round a dark mark's `outline`, at `alpha`: three to
+ * five glowing seams set by `seed`, not an outline. Dark-only marks
+ * vanish on a dark floor, and soot never carries a read alone.
  */
 export function paintEmberRim(
   painter: SignaturePainter,
   outline: readonly Point[],
   alpha: number,
+  seed: number,
 ): void {
-  painter.lineStyle(3, RIM_GLOW, 0.22 * alpha);
-  painter.strokePoints(outline, true);
-  painter.lineStyle(1, RIM_LINE, 0.5 * alpha);
-  painter.strokePoints(outline, true);
+  const lengths = outline.map((corner, index) => {
+    const next = outline[(index + 1) % outline.length] ?? corner;
+    return Math.hypot(next.x - corner.x, next.y - corner.y);
+  });
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const seams = SEAMS.least + Math.floor(noise(seed, 900) * (SEAMS.most - SEAMS.least + 1));
+  painter.lineStyle(1.5, EMBER, 0.45 * alpha);
+  for (let seam = 0; seam < seams; seam += 1) {
+    const from = ((seam + (1 - SEAM_SHARE) * noise(seed, 910 + seam)) / seams) * total;
+    painter.strokePoints(
+      alongOutline(outline, lengths, from, from + (SEAM_SHARE * total) / seams),
+      false,
+    );
+  }
 }
 
 /**
  * Six stacked black discs, soft at the edge and about half dark at the
- * heart, ringed in ember that brightens as the strike nears: still under
- * reduced motion.
+ * heart, ringed in ember that brightens as the strike nears, gold inside
+ * it for the last third: a still ember ring under reduced motion.
  */
 function paintShadow(painter: SignaturePainter, frame: GroundPulseFrame, t: number): void {
   const radius = shadowRadius(frame.radius, t, frame.reducedMotion);
@@ -132,11 +177,12 @@ function paintShadow(painter: SignaturePainter, frame: GroundPulseFrame, t: numb
     painter.fillStyle(SHADOW, 0.1);
     painter.fillCircle(frame.x, frame.y, radius * (1 - (0.7 * ring) / 5));
   }
-  const heat = frame.reducedMotion ? 0.8 : 0.45 + 0.55 * t;
-  painter.lineStyle(3, RIM_GLOW, 0.3 * heat);
+  painter.lineStyle(2, EMBER, frame.reducedMotion ? 0.6 : 0.35 + 0.45 * t);
   painter.strokeCircle(frame.x, frame.y, radius);
-  painter.lineStyle(1.2, RIM_LINE, 0.8 * heat);
-  painter.strokeCircle(frame.x, frame.y, radius);
+  if (!frame.reducedMotion && t > 2 / 3) {
+    painter.lineStyle(1, GOLD, 0.4 * t);
+    painter.strokeCircle(frame.x, frame.y, radius - 1.5);
+  }
 }
 
 /**
@@ -305,7 +351,7 @@ function paintScorch(
     painter.fillStyle(SOOT, 0.3 * alpha);
     painter.fillPoints(outline, true);
     if (index === 0) {
-      paintEmberRim(painter, outline, alpha);
+      paintEmberRim(painter, outline, alpha, seed);
     }
   }
   const cracks = 7;
