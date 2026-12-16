@@ -357,6 +357,55 @@ export const body = (
 
 // ---- panels ----------------------------------------------------------------
 
+/**
+ * Break a caption into lines that fit a panel width. DejaVu Sans averages
+ * 0.56 em per glyph, so a 250 px panel holds 40 chars at 11 px; a
+ * longer caption used to run into the next column.
+ * @param {string} s @param {number} w @param {number} size
+ */
+export const wrapCaption = (s, w, size) => {
+  const max = Math.max(8, Math.floor(w / (size * 0.56)));
+  /** @type {string[]} */
+  const lines = [];
+  let cur = "";
+  for (const word of s.split(" ")) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (next.length > max && cur) {
+      lines.push(cur);
+      cur = word;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  // No orphan: a last line under 4 chars ("s", "1 s") takes the word before it.
+  const last = lines.length - 1;
+  const tail = lines[last] ?? "";
+  if (last > 0 && tail.length < 4) {
+    const prev = (lines[last - 1] ?? "").split(" ");
+    const moved = prev.pop() ?? "";
+    lines[last - 1] = prev.join(" ");
+    lines[last] = `${moved} ${tail}`;
+  }
+  return lines;
+};
+
+/** A caption under a panel, wrapped to the panel width, 1.2 em per line. */
+export const captionText = (
+  /** @type {number} */ x,
+  /** @type {number} */ y,
+  /** @type {string} */ s,
+  /** @type {number} */ w,
+  size = 11,
+) => {
+  const lines = wrapCaption(s, w, size);
+  if (lines.length === 1) return text(x, y, s, size);
+  const spans = lines
+    .map((l, i) => `<tspan x="${f(x)}" dy="${i ? f(size * 1.2) : "0"}">${l}</tspan>`)
+    .join("");
+  return `<text x="${f(x)}" y="${f(y)}" font-family="DejaVu Sans" font-size="${String(size)}" fill="${C.ink}">${spans}</text>`;
+};
+
 /** A floor panel with faint speckle, clipped. */
 export const panel = (
   /** @type {number} */ x,
@@ -377,7 +426,7 @@ export const panel = (
     `<g transform="translate(${f(x)} ${f(y)})"><clipPath id="${id}"><rect width="${f(w)}" height="${f(h)}"/></clipPath>` +
     `<g clip-path="url(#${id})"><rect width="${f(w)}" height="${f(h)}" fill="${C.floor}"/>${speck}${body}</g>` +
     `<rect width="${f(w)}" height="${f(h)}" fill="none" stroke="#000" stroke-opacity="0.6"/></g>` +
-    text(x, y + h + 15, caption, 11)
+    captionText(x, y + h + 15, caption, w, 11)
   );
 };
 
