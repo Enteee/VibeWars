@@ -32,14 +32,14 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 
-/** The water family's colours (#5273): white ice over a deep teal shadow, blue only thin. */
-export const ICE = 0xf2fbfc;
-export const CYAN = 0xbfeef2;
-export const TEAL = 0x2f8088;
-export const DEEP_TEAL = 0x18484f;
-export const MIST = 0xe2eef0;
+/** The water family's colours (docs/art/5273-water-strikes-study.md): white ice over a teal shadow, blue only thin. */
+export const ICE = 0xeef7f8;
+export const CYAN = 0xc4e3e6;
+export const TEAL = 0x3f8a94;
+export const DEEP_TEAL = 0x1e4a53;
+export const MIST = 0xdbe6e8;
 /** The one saturated blue, for thin glints only. */
-export const GLINT = 0x5ab8ff;
+export const GLINT = 0x5a8dff;
 
 /**
  * The colour guard's band (#5296): a fill in this hue range, past this
