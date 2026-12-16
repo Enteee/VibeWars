@@ -696,10 +696,29 @@ describe("signature strikes (#5279)", () => {
       skillId: "elementalist.mind-burn",
       casterId: "me",
       area: undefined,
+      onCaster: false,
       hits: [{ id: "them", damage: 2, burned: true, healed: false, knocked: false, marked: false }],
       energy: true,
       burnSeconds: 3,
     });
+  });
+
+  it("knows a strike cast on its caster that hit nobody, and not one cast at a foe (#5336)", () => {
+    const alone: CombatMessage = {
+      ...mindBurn,
+      skillId: "elementalist.shockwave",
+      events: [
+        { kind: "skill-used", casterId: "me", skillId: "elementalist.shockwave", targetId: "me" },
+      ],
+    };
+    const thrown: CombatMessage = {
+      ...mindBurn,
+      events: [
+        { kind: "skill-used", casterId: "me", skillId: "elementalist.mind-burn", targetId: "them" },
+      ],
+    };
+    expect(signatureStrikeOf(alone)).toMatchObject({ onCaster: true, hits: [], area: undefined });
+    expect(signatureStrikeOf(thrown)).toMatchObject({ onCaster: false, hits: [] });
   });
 
   it("marks a body a strike knocked down", () => {

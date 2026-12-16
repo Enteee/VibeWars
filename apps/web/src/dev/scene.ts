@@ -399,6 +399,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           skillId: fireSkills[hits % fireSkills.length] ?? "elementalist.fireball",
           casterId: `scene-${String((target + count / 2) % count)}`,
           area: hits % 2 === 0 && at !== undefined ? { x: at.x, y: at.y, radius: 109 } : undefined,
+          onCaster: false,
           hits: [target, target + 1, target + 2].map((index) => ({
             id: `scene-${String(index % count)}`,
             damage: 1,
