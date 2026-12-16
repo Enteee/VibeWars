@@ -6,6 +6,8 @@ Valitse siellä **Esiasetus** tai napsauta näppäinsolua ja paina haluamaasi
 näppäintä; jo käytössä oleva näppäin siirtyy uudelle toiminnolle, ja
 näkymä kertoo, mikä toiminto menetti sen. Muutokset tallentuvat heti.
 
+Oma eliittitaitosi tuo kameran hetkeksi lähemmäs ja kultaa näytön reunat; poista valinta **Eliittihetket** kohdassa **Asetukset › Näyttö**, jos haluat ne pois. Kultainen rengas jokaisen eliitin käyttäjän alla näkyy aina.
+
 Näppäin voi olla myös yhdistelmä: pidä Shift, Ctrl tai Alt pohjassa ja paina
 näppäintä, esimerkiksi **Shift + X**. Liike ja Näytä nimet ottavat vain
 yhden näppäimen, ja selain pitää muutaman yhdistelmän itsellään, kuten

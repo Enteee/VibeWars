@@ -4,6 +4,7 @@ import type { FigureLook } from "./character-card.js";
 import { controlsSection } from "./controls-section.js";
 import { createCosmeticsPreview } from "./cosmetics-preview.js";
 import { cosmeticsSection } from "./cosmetics-section.js";
+import { displaySection } from "./display-section.js";
 import { languageSection } from "./language-section.js";
 import { playerGuild, playerSection } from "./player-section.js";
 import { relaySection } from "./relay-section.js";
@@ -42,6 +43,7 @@ export function optionsSections(
     playerSection(owner.signet),
     ...(languages.length > 1 ? [languageSection(languages)] : []),
     controlsSection,
+    displaySection,
     cosmeticsSection(cosmeticsStore, () => playerGuild().guildCape, {
       look: owner.figure,
       preview: createCosmeticsPreview,

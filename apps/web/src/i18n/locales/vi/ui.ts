@@ -878,6 +878,10 @@ export default {
 
   "options.controls": "điều khiển",
   "options.cosmetics": "trang trí",
+  "options.display": "Hiển thị",
+  "options.eliteMoments": "Khoảnh khắc tinh anh",
+  "options.eliteMomentsHint":
+    "Kỹ năng tinh anh của bạn kéo camera lại gần và sưởi ấm các mép màn hình. Vòng vàng dưới bất kỳ ai dùng tinh anh luôn hiển thị.",
   "options.label": "Tùy chọn",
   "options.language": "ngôn ngữ",
   "options.languageBusy": "Hãy rời sảnh hoặc trận trước: đổi ngôn ngữ sẽ tải lại trang.",

@@ -985,6 +985,10 @@ export default {
 
   "options.controls": "controles",
   "options.cosmetics": "cosméticos",
+  "options.display": "Pantalla",
+  "options.eliteMoments": "Momentos de élite",
+  "options.eliteMomentsHint":
+    "Tu propia habilidad de élite acerca la cámara y calienta los bordes de la pantalla. El anillo dorado bajo quien usa una élite se muestra siempre.",
   "options.label": "Opciones",
   "options.language": "idioma",
   "options.languageBusy": "Sal antes de la sala o la partida: cambiar el idioma recarga la página.",

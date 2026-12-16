@@ -60,7 +60,7 @@ function none(): void {
 }
 
 /** `painter`, every fill and line `alpha` as strong: an end beat thinning out (#5313). */
-function fading(painter: SignaturePainter, alpha: number): SignaturePainter {
+export function fading(painter: SignaturePainter, alpha: number): SignaturePainter {
   return {
     fillStyle: (colour, strength) => painter.fillStyle(colour, strength * alpha),
     lineStyle: (width, colour, strength) => painter.lineStyle(width, colour, strength * alpha),

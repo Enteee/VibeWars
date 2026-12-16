@@ -6,6 +6,8 @@ klik på en tastecelle og tryk på den tast, du vil have; en tast, der
 allerede er i brug, flyttes til den nye handling, og skærmen fortæller,
 hvilken handling der mistede den. Ændringer gemmes med det samme.
 
+Din egen elite-evne giver et kort kamera-zoom og et gyldent skær i skærmens kanter; fjern fluebenet ved **Elite-øjeblikke** under **Valg › Visning** for at slå dem fra. Den gyldne ring under enhver, der bruger en elite, vises altid.
+
 En tast kan også være en kombination: hold Shift, Ctrl eller Alt nede og
 tryk på tasten, fx **Shift + X**. Bevæg dig og Vis navne tager kun én tast,
 og browseren beholder nogle få kombinationer selv, fx Ctrl + W. Når du

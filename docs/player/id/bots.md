@@ -114,6 +114,19 @@ menyerang mereka. Target yang diumumkan tim mereka didahulukan, dari tim mana pu
 target itu. Hanya pemain yang dihitung: hantu atau penjaga sebuah tim yang berdiri di dekat situ
 tidak membuat bot berbalik menyerang tim itu.
 
+## Perang Guild
+
+Dalam Perang Guild, bot bermain untuk bendera dan Penguasa Guild. Satu
+bot dari tiap tim, tidak pernah penyembuh, mengambil bendera timnya dan
+menancapkannya di tiang; jika bot itu mati, bot lain mengambil alih. Bot
+membiarkan bendera untukmu saat kamu sendiri hendak mengangkatnya, dan
+mengikutimu selama kamu membawanya. Bot mengirim pulang bendera musuh
+yang jatuh saat tidak ada musuh di dekatnya. Mereka menyerang Penguasa
+Guild musuh saat tim mereka unggul dua pemain atau lebih, atau setelah
+20 menit jika tim mereka belum memberi damage lebih besar ke Penguasa
+itu daripada yang diberikan musuh ke Penguasa mereka. Saat Penguasa
+Guild milikmu diserang, bot kembali untuk mempertahankannya.
+
 ## Arena Acak
 
 Arena Acak tidak punya bot: setiap tempat diisi pemain sungguhan, dan kamu menunggu

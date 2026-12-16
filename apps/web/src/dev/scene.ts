@@ -333,8 +333,12 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   viewport.scene.setCreatureFigures(!query.has("discs"));
   const sparks = live && query.has("sparks");
   const fire = live && query.has("fire");
+  // `?fire=a,b` strikes with only those skills, `?fire` with every one.
+  const firePicked = (query.get("fire") ?? "").split(",").filter((id) => id !== "");
   const fireSkills = Object.keys(SKILL_SIGNATURES).filter(
-    (id) => SKILL_SIGNATURES[id]?.impact !== undefined,
+    (id) =>
+      SKILL_SIGNATURES[id]?.impact !== undefined &&
+      (firePicked.length === 0 || firePicked.includes(id)),
   );
   const fireAreas = live && query.has("fireareas");
   const areaSkills = Object.keys(SKILL_SIGNATURES).filter(

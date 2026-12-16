@@ -125,6 +125,18 @@ bemondott, előbbre való, bármelyik csapatban is van. Csak a játékosok
 számítanak: egy csapat közelben álló szelleme vagy őrei nem fordítják a
 botokat arra a csapatra.
 
+## Céhcsata
+
+Céhcsatában a botok a zászlóért és a Céhúrért játszanak. Minden
+csapatból egy bot, soha nem gyógyító, elhozza a csapat zászlaját, és a
+tartóba tűzi; ha meghal, egy másik veszi át. A bot átengedi neked a
+zászlót, ha épp magad készülsz felvenni, és követ, amíg viszed. A botok
+hazaküldik az ellenség elejtett zászlaját, ha nincs ellenség a közelben.
+Az ellenséges Céhúrra akkor támadnak, ha a csapatuk legalább két
+játékossal többen van, vagy 20 perc után, ha a csapatuk nem sebezte
+jobban azt a Céhurat, mint az ellenség az övékét. Ha a saját Céhuradat
+megtámadják, a botok visszajönnek megvédeni.
+
 ## Véletlen Aréna
 
 A Véletlen Arénában nincsenek botok: minden helyen valódi játékos áll,

@@ -929,6 +929,10 @@ export default {
 
   "options.controls": "irányítás",
   "options.cosmetics": "kozmetikumok",
+  "options.display": "Megjelenítés",
+  "options.eliteMoments": "Elit pillanatok",
+  "options.eliteMomentsHint":
+    "A saját elit képességed közelebb hozza a kamerát, és felmelegíti a képernyő széleit. Az arany gyűrű bárki alatt, aki elitet használ, mindig látszik.",
   "options.label": "Opciók",
   "options.language": "nyelv",
   "options.languageBusy":

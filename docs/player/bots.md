@@ -113,6 +113,18 @@ attacking them. A target their team called comes first, whichever team
 it is on. Only players count: a team's ghost or guards standing nearby
 do not make bots turn on that team.
 
+## Guild Battle
+
+In a Guild Battle, bots play for the flag and the Guild Lord. One bot
+of each team, never a healer, fetches the team's flag and plants it on
+the stand; if it dies, another takes over. A bot leaves the flag to you
+when you are about to pick it up yourself, and follows you while you
+carry it. Bots send a foe's dropped flag home when no foe is near.
+They go for the enemy Guild Lord when their team is two or more
+players up, or after 20 minutes when their team has not done more
+damage to that Lord than the foe has done to theirs. When your own
+Guild Lord is attacked, the bots come back to defend it.
+
 ## Random Arena
 
 A Random Arena has no bots: every place is a real player, and you wait

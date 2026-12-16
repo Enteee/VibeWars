@@ -1973,6 +1973,8 @@ export class MatchSimulation {
   readonly #guildLordTeams: ReadonlySet<number>;
   /** Damage each team dealt to a foe's Guild Lord (#1222), after armor. */
   readonly #aggression = new Map<number, number>();
+  /** Match second a foe last damaged each team's Guild Lord (#5316), for its bots. */
+  readonly #lordHurtAt = new Map<number, number>();
   /** The flag stand and spawns (#1225); `undefined` on a map without them. */
   readonly #flagField: FlagField | undefined;
   /** Where every flag is and who holds the stand (#1225); `undefined` without a field. */
@@ -2156,6 +2158,8 @@ export class MatchSimulation {
     this.#ghostField = options.ghostField;
     this.#capturePoints = initialCapturePoints(options.capturePoints ?? []);
     this.#startLine = options.startLine;
+    const lords = options.guildLords ?? [];
+    this.#guildLordTeams = new Set(lords.map((lord) => lord.team));
     this.#refreshBotObjectives();
     for (const spec of options.participants ?? []) {
       this.add(spec);
@@ -2176,8 +2180,6 @@ export class MatchSimulation {
         ),
       );
     }
-    const lords = options.guildLords ?? [];
-    this.#guildLordTeams = new Set(lords.map((lord) => lord.team));
     const lordPositions = lords.map((lord) => lord.position);
     const facingFoes = (team: number, position: Vec2): number =>
       spawnFacing(
@@ -8553,8 +8555,8 @@ export class MatchSimulation {
   }
 
   /**
-   * The shrines (#2580), relics (#2581) or altar holder (#2582) bots
-   * read, only in their mode: one allocation per change to them.
+   * The shrines (#2580), relics (#2581), altar holder (#2582) or flags and
+   * Guild Lords (#5316) bots read, only in their mode: one allocation per change to them.
    */
   #refreshBotObjectives(): void {
     const victory = this.#matchRules?.victory;
@@ -8568,6 +8570,21 @@ export class MatchSimulation {
         relicCarry: this.#relicField.relicCarry,
         altar: this.#relicField.altar,
         altarLayer: this.#relicField.altarLayer,
+      };
+    } else if (victory === "guild-battle") {
+      const field = this.#flagField;
+      const state = this.#flagsState;
+      this.#botObjectives = {
+        ...NO_OBJECTIVES,
+        flags:
+          field === undefined || state === undefined
+            ? undefined
+            : { field, flags: state.flags, holder: state.stand.holder },
+        guildLords: [...this.#guildLordTeams].map((team) => ({
+          team,
+          hurtAt: this.#lordHurtAt.get(team) ?? -Infinity,
+          aggression: this.#aggression.get(team) ?? 0,
+        })),
       };
     } else if (victory === "king-of-the-hill" && this.#ghostField !== undefined) {
       this.#botObjectives = {
@@ -12166,6 +12183,7 @@ export class MatchSimulation {
     if (this.#guildLordTeams.size === 0) {
       return;
     }
+    let hurt = false;
     for (const entry of [...this.#log, ...this.#reaped]) {
       if (entry.cause === "degeneration" || entry.sourceId === undefined) {
         continue;
@@ -12183,8 +12201,13 @@ export class MatchSimulation {
           lord.combatant.team !== team
         ) {
           this.#aggression.set(team, (this.#aggression.get(team) ?? 0) + event.amount);
+          this.#lordHurtAt.set(lord.combatant.team, this.#elapsedSeconds);
+          hurt = true;
         }
       }
+    }
+    if (hurt) {
+      this.#refreshBotObjectives();
     }
   }
 

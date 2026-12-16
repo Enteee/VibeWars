@@ -52,8 +52,7 @@ describe("projectileSprite", () => {
   });
 
   it("gives a flying spell its own sprite, whatever its caster holds (#535, #1176)", () => {
-    expect(projectileSprite("spear", "elementalist.stoning")).toBe("stone");
-    expect(projectileSprite(undefined, "elementalist.ebon-hawk")).toBe("ebon-hawk");
+    expect(projectileSprite("spear", "assassin.disrupting-dagger")).toBe("thrown-dagger");
     expect(projectileSprite("wand", "necromancer.deathly-swarm")).toBe("deathly-swarm");
   });
 
@@ -93,6 +92,11 @@ describe("projectileSprite", () => {
       "elementalist.shard-storm",
       "elementalist.water-trident",
       "elementalist.ice-spear",
+      // Earth Magic's four shots lost their ebon-hawk and stone sprites (#5310).
+      "elementalist.ebon-hawk",
+      "elementalist.stoning",
+      "elementalist.glowstone",
+      "elementalist.stone-daggers",
     ]) {
       expect(isSpellShot(id), id).toBe(true);
     }
@@ -250,15 +254,15 @@ describe("projectileTrail (#3292)", () => {
   });
 
   it("scales with the sprite as drawn", () => {
-    const one = projectileTrail("stone", 0, 1);
-    const two = projectileTrail("stone", 0, 2);
+    const one = projectileTrail("thrown-dagger", 0, 1);
+    const two = projectileTrail("thrown-dagger", 0, 2);
     two.forEach((dot, i) => {
       expect(dot.radius).toBeCloseTo(2 * (one[i]?.radius ?? 0), 9);
       expect(dot.offset.x).toBeCloseTo(2 * (one[i]?.offset.x ?? 0), 9);
     });
   });
 
-  it.each(["stone"] as const)(
+  it.each(["thrown-dagger"] as const)(
     "fades warm from gold at the sprite to ember at the tail behind a %s",
     (sprite) => {
       const trail = projectileTrail(sprite, 0, 1);
@@ -278,7 +282,7 @@ describe("projectileTrail (#3292)", () => {
 
 describe("SHOT_GLOW (#4055)", () => {
   it("lights every spell in its own colour, and no physical shot", () => {
-    for (const sprite of ["arrow", "spear", "stone", "thrown-dagger"] as const) {
+    for (const sprite of ["arrow", "spear", "thrown-dagger"] as const) {
       expect(SHOT_GLOW[sprite], sprite).toBeUndefined();
     }
     const spells = [...new Set(PROJECTILE_SPRITES)].filter(

@@ -937,6 +937,10 @@ export default {
 
   "options.controls": "χειρισμός",
   "options.cosmetics": "διακοσμητικά",
+  "options.display": "Προβολή",
+  "options.eliteMoments": "Στιγμές ελίτ",
+  "options.eliteMomentsHint":
+    "Η δική σου ελίτ ικανότητα φέρνει την κάμερα πιο κοντά και ζεσταίνει τις άκρες της οθόνης. Το χρυσό δαχτυλίδι κάτω από όποιον χρησιμοποιεί ελίτ εμφανίζεται πάντα.",
   "options.label": "Επιλογές",
   "options.language": "γλώσσα",
   "options.languageBusy":

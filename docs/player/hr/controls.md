@@ -6,6 +6,8 @@ Svaku tipku iz tablice ispod možeš promijeniti u **Opcijama**, pod
 koja je već zauzeta prelazi na novu radnju, a zaslon kaže koja ju je
 izgubila. Promjene se spremaju odmah.
 
+Vaša vlastita elitna vještina nakratko približi kameru i pozlati rubove zaslona; odznačite **Elitni trenuci** u **Opcije › Prikaz** da ih isključite. Zlatni prsten ispod svakoga tko upotrijebi elitnu vještinu uvijek se prikazuje.
+
 Tipka može biti i kombinacija: drži Shift, Ctrl ili Alt i pritisni tipku,
 npr. **Shift + X**. Kretanje i Prikaži imena primaju samo jednu tipku, a
 preglednik zadržava nekoliko kombinacija za sebe, npr. Ctrl + W. Dok držiš

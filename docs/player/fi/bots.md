@@ -123,6 +123,19 @@ oli se missä tiimissä tahansa. Vain pelaajat lasketaan: lähellä seisovat
 tiimin aave tai vartijat eivät saa botteja kääntymään sitä tiimiä
 vastaan.
 
+## Kiltataistelu
+
+Kiltataistelussa botit pelaavat lipusta ja killanherrasta. Yksi botti
+kustakin tiimistä, ei koskaan parantaja, hakee tiimin lipun ja pystyttää
+sen telineeseen; jos se kuolee, toinen ottaa tehtävän. Botti jättää
+lipun sinulle, kun olet itse nostamassa sitä, ja seuraa sinua, kun
+kannat sitä. Botit lähettävät pudonneen vihollislipun kotiin, kun
+lähellä ei ole vihollisia. Ne käyvät vihollisen killanherran kimppuun,
+kun niiden tiimillä on kaksi tai useampia pelaajia enemmän, tai 20
+minuutin jälkeen, jos niiden tiimi ei ole tehnyt sille herralle enempää
+vahinkoa kuin vihollinen niiden omalle. Kun oma killanherrasi joutuu
+hyökkäyksen kohteeksi, botit palaavat puolustamaan sitä.
+
 ## Satunnaisareena
 
 Satunnaisareenalla ei ole botteja: jokainen paikka on oikea pelaaja, ja

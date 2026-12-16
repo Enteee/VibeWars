@@ -117,6 +117,19 @@ ataca. Un objetivo marcado por su equipo va primero, sea del equipo que
 sea. Solo cuentan los jugadores: el fantasma o los guardias de un equipo
 que estén cerca no hacen que los bots se vuelvan contra ese equipo.
 
+## Batalla de gremios
+
+En una Batalla de gremios, los bots juegan por la bandera y el Señor del
+Gremio. Un bot de cada equipo, nunca un sanador, va a por la bandera del
+equipo y la planta en la base de bandera; si muere, otro toma el relevo.
+Un bot te deja la bandera cuando estás a punto de cogerla tú, y te sigue
+mientras la llevas. Los bots devuelven a su base una bandera enemiga
+caída cuando no hay ningún enemigo cerca. Van a por el Señor del Gremio
+enemigo cuando su equipo tiene dos o más jugadores de ventaja, o pasados
+20 minutos si su equipo no ha hecho a ese Señor más daño del que el
+enemigo ha hecho al suyo. Cuando atacan a tu propio Señor del Gremio,
+los bots vuelven a defenderlo.
+
 ## Arena aleatoria
 
 Una Arena aleatoria no tiene bots: cada puesto es un jugador real, y

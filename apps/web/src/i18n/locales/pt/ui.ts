@@ -969,6 +969,10 @@ export default {
 
   "options.controls": "controles",
   "options.cosmetics": "cosméticos",
+  "options.display": "Ecrã",
+  "options.eliteMoments": "Momentos de elite",
+  "options.eliteMomentsHint":
+    "A tua própria habilidade de elite aproxima a câmara e aquece as margens do ecrã. O anel dourado sob quem usa uma elite aparece sempre.",
   "options.label": "Opções",
   "options.language": "idioma",
   "options.languageBusy":

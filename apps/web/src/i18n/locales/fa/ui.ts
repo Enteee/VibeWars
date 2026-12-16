@@ -925,6 +925,10 @@ export default {
 
   "options.controls": "کنترل‌ها",
   "options.cosmetics": "آرایه‌ها",
+  "options.display": "نمایش",
+  "options.eliteMoments": "لحظه‌های نخبه",
+  "options.eliteMomentsHint":
+    "مهارت نخبهٔ خودت دوربین را کمی نزدیک می‌کند و لبه‌های صفحه را گرم می‌کند. حلقهٔ طلایی زیر هر کسی که مهارت نخبه به کار ببرد همیشه نمایش داده می‌شود.",
   "options.label": "تنظیمات",
   "options.language": "زبان",
   "options.languageBusy":

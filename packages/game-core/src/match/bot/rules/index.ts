@@ -1,15 +1,18 @@
 import bindSpirit from "./bind-spirit.js";
 import boost from "./boost.js";
 import breakWall from "./break-wall.js";
+import carryFlag from "./carry-flag.js";
 import carryRelic from "./carry-relic.js";
 import cleanse from "./cleanse.js";
 import clearGround from "./clear-ground.js";
 import closeIn from "./close-in.js";
+import defendLord from "./defend-lord.js";
 import dodge from "./dodge.js";
 import dropUpkeep from "./drop-upkeep.js";
 import duck from "./duck.js";
 import energy from "./energy.js";
 import fallBack from "./fall-back.js";
+import fetchFlag from "./fetch-flag.js";
 import fetchRelic from "./fetch-relic.js";
 import flee from "./flee.js";
 import fight from "./fight.js";
@@ -27,6 +30,7 @@ import minionCare from "./minion-care.js";
 import pickUpGhost from "./pick-up-ghost.js";
 import planMove from "./plan-move.js";
 import position from "./position.js";
+import pushLord from "./push-lord.js";
 import raise from "./raise.js";
 import regroup from "./regroup.js";
 import renewSpirit from "./renew-spirit.js";
@@ -49,15 +53,18 @@ export const BOT_RULES: readonly BotRule[] = inOrder([
   bindSpirit,
   boost,
   breakWall,
+  carryFlag,
   carryRelic,
   cleanse,
   clearGround,
   closeIn,
+  defendLord,
   dodge,
   dropUpkeep,
   duck,
   energy,
   fallBack,
+  fetchFlag,
   fetchRelic,
   flee,
   fight,
@@ -75,6 +82,7 @@ export const BOT_RULES: readonly BotRule[] = inOrder([
   pickUpGhost,
   planMove,
   position,
+  pushLord,
   raise,
   regroup,
   renewSpirit,

@@ -6,6 +6,8 @@ un **Preajuste**, o haz clic en la celda de una tecla y pulsa la que
 quieras; una tecla ya en uso pasa a la nueva acción, y la pantalla dice cuál
 la perdió. Los cambios se guardan al instante.
 
+Tu propia habilidad de élite acerca un instante la cámara y dora los bordes de la pantalla; desmarca **Momentos de élite** en **Opciones › Pantalla** para quitarlos. El anillo dorado bajo quien usa una élite se muestra siempre.
+
 Una tecla también puede ser una combinación: mantén Shift, Ctrl o Alt y
 pulsa la tecla, como **Shift + X**. Moverse y Ver nombres solo aceptan una
 tecla, y el navegador se reserva algunas combinaciones, como Ctrl + W.
