@@ -20,6 +20,15 @@ import {
   WHIRLWIND,
 } from "./air-areas.js";
 import {
+  CHILLING_WINDS,
+  GLIMMERING_MARK,
+  GLYPH_OF_SWIFTNESS,
+  GUST,
+  LIGHTNING_SURGE,
+  STORM_DJINNS_HASTE,
+  WINDBORNE_SPEED,
+} from "./air-statuses.js";
+import {
   BLINDING_FLASH,
   ENERVATING_CHARGE,
   GALE,
@@ -325,6 +334,14 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.blinding-surge": BLINDING_SURGE,
   "elementalist.teinais-wind": TEINAIS_WIND,
   "elementalist.whirlwind": WHIRLWIND,
+  // Air Magic enchantments, hexes and glyph (#5293): air-statuses.ts.
+  "elementalist.windborne-speed": WINDBORNE_SPEED,
+  "elementalist.gust": GUST,
+  "elementalist.storm-djinns-haste": STORM_DJINNS_HASTE,
+  "elementalist.glimmering-mark": GLIMMERING_MARK,
+  "elementalist.lightning-surge": LIGHTNING_SURGE,
+  "elementalist.chilling-winds": CHILLING_WINDS,
+  "elementalist.glyph-of-swiftness": GLYPH_OF_SWIFTNESS,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {
