@@ -18,6 +18,7 @@ import {
 import { t } from "../i18n/index.js";
 import { taggedName } from "../ui/bot-tag.js";
 import { nameplateName, playerLabelText, signetUrl } from "../ui/player-label.js";
+import { loadEliteMoments } from "../ui/display-section.js";
 import { prefersReducedMotion } from "../ui/recharge-overlay.js";
 import {
   BODY_EDGE,
@@ -264,6 +265,16 @@ import {
   shoutRingRadius,
   type ShoutMark,
 } from "./shout-marks.js";
+import {
+  addEliteSigils,
+  decayEliteSigils,
+  EliteMoments,
+  paintEdgeGlow,
+  paintEliteSigil,
+  sigilReach,
+  type EliteCast,
+  type EliteSigil,
+} from "./elite-moments.js";
 import {
   ENCHANTMENT_COLOUR,
   ENCHANT_MOTES,
@@ -1460,6 +1471,12 @@ export class ArenaScene extends Phaser.Scene {
   private particleSeed = 0;
   /** Shout and chant rings and chevrons (#3301), aged in place. */
   private readonly shoutMarks: ShoutMark[] = [];
+  /** The gold sigils under bodies that used an elite (#5274). */
+  private readonly eliteSigils: EliteSigil[] = [];
+  /** The local seat's elite punch and edge glow (#5274). */
+  private readonly eliteMoments = new EliteMoments();
+  /** The edge glow, over a unit view scaled over the view, as the vignette is. */
+  private eliteGlow: Phaser.GameObjects.Graphics | undefined;
   private walkMarker: WalkMarker | undefined;
   /**
    * The goals on the ground (#3221), each with when it left the snapshot,
@@ -1679,8 +1696,12 @@ export class ArenaScene extends Phaser.Scene {
    * Point the camera: `view` is at the centre of the canvas, `zoom` CSS px
    * per world unit; `cover` is what the HUD covers.
    */
-  public setCamera(view: CameraView, cover: Cover): void {
+  public setCamera(asked: CameraView, cover: Cover): void {
     this.cover = cover;
+    // An elite's punch (#5274) zooms on top of the player's zoom, never in
+    // place of it: picking and the HUD see what the camera shows.
+    const punch = this.eliteMoments.zoom(this.now);
+    const view = punch === 1 ? asked : { ...asked, zoom: asked.zoom * punch };
     this.view = view;
     const camera = this.cameras.main;
     camera.setZoom(view.zoom);
@@ -1689,6 +1710,9 @@ export class ArenaScene extends Phaser.Scene {
     const snapped = snapView(view, camera);
     camera.centerOn(snapped.x, snapped.y);
     this.vignette?.place(snapped, view.zoom, camera);
+    this.eliteGlow
+      ?.setPosition(snapped.x, snapped.y)
+      .setScale(camera.width / view.zoom, camera.height / view.zoom);
   }
 
   /**
@@ -1722,6 +1746,8 @@ export class ArenaScene extends Phaser.Scene {
   public setArenaBounds(width: number, height: number): void {
     this.arena = { width, height };
     this.bodyMotion.clear();
+    this.eliteSigils.length = 0;
+    this.eliteMoments.clear();
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2129,6 +2155,18 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * Bodies used an elite (#5274): each leaves its sigil, and the local
+   * seat's punches the camera and warms its edges, unless the player
+   * turned Elite moments off or asks for reduced motion.
+   */
+  public addEliteCasts(casts: readonly EliteCast[]): void {
+    addEliteSigils(this.eliteSigils, casts);
+    if (casts.some((cast) => cast.own)) {
+      this.eliteMoments.trigger(this.now, loadEliteMoments() && !this.reducedMotion);
+    }
+  }
+
+  /**
    * Every icon the arena draws comes from one sheet (#1671), loaded at its
    * own size: one raster at match start, however many skills there are.
    * Name glyphs are drawn in ink, never the profession colour: in the
@@ -2157,6 +2195,11 @@ export class ArenaScene extends Phaser.Scene {
         !fullLightingAsked(window.location.search),
     );
     this.vignette = new Vignette(this);
+    this.eliteGlow = this.add
+      .graphics()
+      .setDepth(renderOrder({ kind: "elite-glow" }))
+      .setVisible(false);
+    paintEdgeGlow(this.eliteGlow);
     this.stackAtlas = new StackAtlas(
       (width, height) => this.stackSurface(width, height),
       this.schedule,
@@ -2239,6 +2282,9 @@ export class ArenaScene extends Phaser.Scene {
     this.updateLighting(time);
     passEnd("lighting", lightAt);
     decayShoutMarks(this.shoutMarks, dt);
+    decayEliteSigils(this.eliteSigils, dt);
+    const glow = this.eliteMoments.glow(this.now);
+    this.eliteGlow?.setVisible(glow > 0).setAlpha(glow);
     this.updateGroundEffects();
     this.drawMap();
     if (this.environment !== undefined) {
@@ -5730,6 +5776,7 @@ export class ArenaScene extends Phaser.Scene {
     const effects = this.snapshot.groundEffects;
     const seen = new Set<number>();
     const view = this.cameraView();
+    this.drawEliteSigils(g, view);
     const strikes: { x: number; y: number; art: GroundPulseArt }[] = [];
     for (const effect of effects) {
       seen.add(effect.id);
@@ -5894,6 +5941,33 @@ export class ArenaScene extends Phaser.Scene {
    * Each shout's ring (#3301), on the ground where its caster stood, at
    * that layer's height like a skill area: under the bodies.
    */
+  /**
+   * Each elite's sigil (#5274) where its caster stood, at its layer's
+   * height: on the ground, under the areas' art and under the bodies.
+   */
+  private drawEliteSigils(ground: Phaser.GameObjects.Graphics, view: Box): void {
+    const structure = this.snapshot.structure;
+    for (const sigil of this.eliteSigils) {
+      const { position, layer, radius } = sigil;
+      const onDeck = layer > 0;
+      const y = onDeck
+        ? position.y - liftAt(structure, this.snapshot.lifts, position, layer)
+        : position.y - elevationOf(layer, structure.ground);
+      const reach = sigilReach(radius);
+      const box = {
+        left: position.x - reach,
+        top: y - reach,
+        right: position.x + reach,
+        bottom: y + reach,
+      };
+      if (!overlaps(box, view)) {
+        continue;
+      }
+      const g = onDeck ? this.deckGroundGraphicsOf(layer) : ground;
+      paintEliteSigil(g, position.x, y, radius, sigil.ageSeconds, this.reducedMotion);
+    }
+  }
+
   private drawShoutRings(ground: Phaser.GameObjects.Graphics): void {
     const structure = this.snapshot.structure;
     for (const mark of this.shoutMarks) {
@@ -8939,6 +9013,8 @@ export class ArenaScene extends Phaser.Scene {
     this.lightingPass = undefined;
     this.vignette?.destroy();
     this.vignette = undefined;
+    this.eliteGlow?.destroy();
+    this.eliteGlow = undefined;
     // `create` listens for a restored context while it holds an atlas.
     if (this.stackAtlas !== undefined) {
       this.game.renderer.off(Phaser.Renderer.Events.RESTORE_WEBGL, this.rebuildStackAtlas);

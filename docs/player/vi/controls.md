@@ -6,6 +6,8 @@ Mọi phím trong bảng dưới đây đều có thể đổi trong **Tùy ch�
 được dùng sẽ chuyển sang hành động mới, và màn hình cho biết hành động nào đã
 mất phím đó. Thay đổi được lưu ngay lập tức.
 
+Kỹ năng tinh anh của bạn kéo camera lại gần trong chốc lát và dát vàng các mép màn hình; bỏ chọn **Khoảnh khắc tinh anh** trong **Tùy chọn › Hiển thị** để tắt. Vòng vàng dưới bất kỳ ai dùng tinh anh luôn hiển thị.
+
 Một phím cũng có thể là tổ hợp: giữ Shift, Ctrl hoặc Alt rồi nhấn phím, ví
 dụ **Shift + X**. Di chuyển và Hiện tên chỉ nhận một phím đơn, và trình
 duyệt giữ riêng vài tổ hợp, ví dụ Ctrl + W. Giữ Shift để hiện tên vẫn để các

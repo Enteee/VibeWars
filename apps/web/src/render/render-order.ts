@@ -50,6 +50,7 @@ export type RenderItem =
   | { readonly kind: "fog"; readonly layer: number }
   | { readonly kind: "plume"; readonly band: number }
   | { readonly kind: "weather" }
+  | { readonly kind: "elite-glow" }
   | { readonly kind: "vignette" }
   | { readonly kind: "deck-vignette"; readonly deckLayer: number }
   | { readonly kind: "terrain" }
@@ -175,6 +176,11 @@ const CHARACTER_PART: Record<CharacterPart, number> = {
  * under the weather. Each band takes two of it, higher layers in front.
  */
 const CHARACTER_TOP = 60;
+/**
+ * Your elite's edge glow (#5274): over every structure, under every
+ * character's standing parts, so it never covers a figure, bar or name.
+ */
+const ELITE_GLOW = CHARACTER_TOP - 0.5;
 const CHARACTER_TOP_STACK = 2;
 /**
  * How far up its band's `figure` depth a stacked figure stands, by how far
@@ -342,6 +348,8 @@ export function renderOrder(item: RenderItem): number {
       return item.band * LAYER_STACK + PLUME;
     case "weather":
       return WEATHER;
+    case "elite-glow":
+      return ELITE_GLOW;
     case "vignette":
       return VIGNETTE;
     case "deck-vignette":

@@ -924,6 +924,10 @@ export default {
 
   "options.controls": "kontroller",
   "options.cosmetics": "kosmetik",
+  "options.display": "Visning",
+  "options.eliteMoments": "Elitögonblick",
+  "options.eliteMomentsHint":
+    "Din egen elitförmåga zoomar in kameran och värmer skärmens kanter. Den gyllene ringen under den som använder en elit visas alltid.",
   "options.label": "Alternativ",
   "options.language": "språk",
   "options.languageBusy": "Lämna lobbyn eller matchen först: språkbyte laddar om sidan.",

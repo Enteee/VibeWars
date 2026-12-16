@@ -6,6 +6,8 @@ Every key in the table below can be changed in **Options**, under
 already in use moves to the new action, and the screen says which one
 lost it. Changes save at once.
 
+Your own elite skill gives a short camera punch and a gold glow at the screen's edges; untick **Elite moments** in **Options › Display** to turn them off. The gold ring under anyone who uses an elite always shows.
+
 A key can also be a combination: hold Shift, Ctrl or Alt and press the
 key, such as **Shift + X**. Movement and Show names take a single key,
 and the browser keeps a few combinations, such as Ctrl + W. Holding

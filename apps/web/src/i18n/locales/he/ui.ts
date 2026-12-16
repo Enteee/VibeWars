@@ -976,6 +976,10 @@ export default {
 
   "options.controls": "שליטה",
   "options.cosmetics": "קוסמטיקה",
+  "options.display": "תצוגה",
+  "options.eliteMoments": "רגעי עילית",
+  "options.eliteMomentsHint":
+    "מיומנות העילית שלך מקרבת את המצלמה ומחממת את קצוות המסך. הטבעת הזהובה מתחת לכל מי שמשתמש בעילית מוצגת תמיד.",
   "options.label": "אפשרויות",
   "options.language": "שפה",
   "options.languageBusy": "עזוב קודם את הלובי או המשחק: החלפת השפה טוענת מחדש את הדף.",

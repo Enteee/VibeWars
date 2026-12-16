@@ -1053,6 +1053,10 @@ export default {
 
   "options.controls": "التحكم",
   "options.cosmetics": "الزينة",
+  "options.display": "العرض",
+  "options.eliteMoments": "لحظات النخبة",
+  "options.eliteMomentsHint":
+    "مهارة النخبة الخاصة بك تقرّب الكاميرا قليلًا وتدفّئ حواف الشاشة. الحلقة الذهبية تحت من يستخدم مهارة نخبة تظهر دائمًا.",
   "options.label": "الخيارات",
   "options.language": "اللغة",
   "options.languageBusy": "غادر الردهة أو المباراة أولًا: تغيير اللغة يعيد تحميل الصفحة.",

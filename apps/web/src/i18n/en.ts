@@ -924,6 +924,10 @@ export const en = {
 
   "options.controls": "controls",
   "options.cosmetics": "cosmetics",
+  "options.display": "display",
+  "options.eliteMoments": "Elite moments",
+  "options.eliteMomentsHint":
+    "Your own elite skill punches the camera in and warms the screen's edges. The gold ring under any elite's caster always shows.",
   "options.label": "Options",
   "options.language": "language",
   "options.languageBusy": "Leave the lobby or match first: changing the language reloads the page.",
