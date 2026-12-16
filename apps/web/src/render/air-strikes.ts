@@ -87,6 +87,8 @@ export function airBounds(x: number, y: number, radius: number): Box {
  * A lightning bolt's jagged line from `from` to `to` (#5287): kinks every
  * 9 px or so, each thrown up to `jag` px across the line, least near its
  * ends. The same `seed` gives the same line; its ends are `from` and `to`.
+ * Kinks scale with length rather than the study's fixed 7, so a body's
+ * short crackle arcs stay simple and the 200 px sky bolt stays jagged.
  */
 export function lightningPath(seed: number, from: Point, to: Point, jag: number): Point[] {
   const length = Math.hypot(to.x - from.x, to.y - from.y);
