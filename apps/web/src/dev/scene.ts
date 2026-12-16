@@ -313,9 +313,9 @@ async function mountMap(
  * (#4659). With `?fire`, a Fire Magic signature strike lands every frame,
  * each skill in turn, on a body and the two beside it, every other one as
  * an area: eight fire elementalists at their busiest (#5279). With
- * `?fireareas`, a Fire Magic pulse area burns under every body, each
- * skill in turn, laid again as it runs out: their floors, pulses and
- * aftermaths at once (#5280). With `?statuses`, every body wears three
+ * `?fireareas`, a signature area, pulse or ward, lies under every body,
+ * each skill in turn, laid again as it runs out: their floors, pulses,
+ * edges and aftermaths at once (#5280, #5299). With `?statuses`, every body wears three
  * signature statuses, in turn, put on again as they run out, and every
  * other body walks to and fro: their looks on a crowd, still and moving (#5293).
  */
@@ -336,7 +336,9 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   );
   const fireAreas = live && query.has("fireareas");
   const areaSkills = Object.keys(SKILL_SIGNATURES).filter(
-    (id) => SKILL_SIGNATURES[id]?.groundPulse !== undefined,
+    (id) =>
+      SKILL_SIGNATURES[id]?.groundPulse !== undefined ||
+      SKILL_SIGNATURES[id]?.groundAura !== undefined,
   );
   const statusLooks = live && query.has("statuses");
   const wornIds = Object.keys(SKILL_SIGNATURES).flatMap((id) => {

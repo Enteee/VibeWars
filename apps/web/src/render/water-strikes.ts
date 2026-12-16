@@ -3,7 +3,7 @@
  * look per skill in the water family's language: white ice with a deep
  * teal shadow, shards, frost creep, mist and ripples. Water is crystalline
  * and heavy: hard edges that shatter, against Fire's licks and Air's
- * flicker. Blue marks foes, so it is never large: saturated blue shows only
+ * flicker. Blue marks friends, so it is never large: saturated blue shows only
  * in thin highlights, and the colour guard (`SATURATED_BLUE`) holds every
  * Water art to it.
  *
@@ -43,7 +43,7 @@ export const GLINT = 0x5a8dff;
 
 /**
  * The colour guard's band (#5296): a fill in this hue range, past this
- * saturation, is saturated blue. Blue marks foes, so no Water art fills
+ * saturation, is saturated blue. Blue marks friends, so no Water art fills
  * more than a glint with it; later Water slices test against the same band.
  */
 export const SATURATED_BLUE = { fromHue: 210, toHue: 250, saturation: 0.6 } as const;

@@ -1184,7 +1184,8 @@ export const TEINAIS_HEAT: GroundAuraArt = {
     painter.lineStyle(1.5, GOLD, 0.4 * alpha);
     painter.strokeCircle(frame.x, frame.y, frame.radius);
   },
-  poolShare: () => 0.5,
+  // Its warm floor stands in for the ward's pale blue pool, which would cool it.
+  poolShare: () => 0,
   aftermathSeconds: HEAT_AFTERMATH,
   bounds: (x, y, radius) => areaBox(x, y, radius, radius * DOME_RISE + HEAT_EMBER_RISE),
 };

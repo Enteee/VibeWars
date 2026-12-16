@@ -5965,7 +5965,8 @@ export class ArenaScene extends Phaser.Scene {
     const ownFire = signature !== undefined && isPulse(signature.art) && signature.art.ownFire;
     if (art === "fire" && !ownFire) {
       this.drawFlames(g, effect, x, y, fade);
-    } else if (art === "ward") {
+    } else if (art === "ward" && (signature === undefined || isPulse(signature.art))) {
+      // A ward that draws its own look (#5299) stands in for the generic dome.
       this.drawDome(g, effect.radius, x, y, fade);
     }
     const motion = art === "plain" ? groundMotion(effect.skillId) : undefined;

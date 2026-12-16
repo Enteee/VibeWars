@@ -263,7 +263,7 @@ export const WARD_AGAINST_HARM: GroundAuraArt = {
       paintWet(painter, spot, 2.6, alpha);
     }
   },
-  poolShare: () => 0.5,
+  poolShare: () => 0.25,
   aftermathSeconds: WARD_AFTERMATH,
   bounds: (x, y, radius) => areaBox(x, y, radius, WARD_CRYSTAL * 1.2 + MOTE_RISE),
 };

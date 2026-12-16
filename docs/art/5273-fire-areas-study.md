@@ -81,5 +81,5 @@ The renderer (#5280) in training, each skill cast in turn on the armor
 ladder: Fire Storm, Lava Font, Bed of Coals, Searing Heat, Inferno,
 Flame Burst, Liquid Flame, Breath of Fire, then Savannah Heat's five
 pulses. `?scene=creature-crowd&fireareas` lays all six pulse areas under
-a crowd at once, the `figures, fire areas` row of `pnpm bench:render
+a crowd at once, the `figures, areas` row of `pnpm bench:render
 --crowd`.
