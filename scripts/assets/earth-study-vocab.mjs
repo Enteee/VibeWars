@@ -1548,6 +1548,446 @@ export const earthVocab = (/** @type {number} */ S) => {
     return { ground, air };
   };
 
+  // ---- wards (#5320) -------------------------------------------------------------
+  // Five Earth wards on the groundAura hook. They share a base, the kerb: a
+  // low granite ring at the edge with the dark shadow line that keeps it on
+  // sand. What stands on the kerb tells them apart by shape, never by
+  // colour: a shield wall, four standing stones, churned mud, broad paving,
+  // crumbling teeth. Inside, each ward is calm: a carved floor glyph at 0.2
+  // alpha or less, so the bodies carry the panel. The pool under every one
+  // is the renderer's pale ward pool (ground-effect-look.ts).
+
+  /** The renderer's ward pool: pale blue 0.15 under a 2 u solid edge 0.6. Blue only here, and only the renderer's. @param {Pt} c @param {number} R @param {number} [share] */
+  const wardPool = (c, R, share = 1) =>
+    disc(c[0], c[1], R, "#78c8ff", 0.15 * share) + ring(c, R, "#aae1ff", u(2), 0.6 * share);
+
+  /** A muted tint for a rune: fire, water, air, earth; small strokes only. */
+  const RUNE = ["#b5603a", "#4e8a96", "#9aa6b0", EARTH.ochre];
+
+  /** A point on the ring at angle `t`. @param {Pt} c @param {number} R @param {number} t */
+  const onRing = (c, R, t) => /** @type {Pt} */ ([c[0] + Math.cos(t) * R, c[1] + Math.sin(t) * R]);
+
+  /**
+   * The shared base of every Earth ward: a low granite kerb, `w` u wide,
+   * sitting on the edge at `R`. The dark shadow line runs round its outside
+   * (one unit south, so the kerb stands up off a sandstone floor), the
+   * joints are dark every 12 u, and on a dark floor `rimmed` puts the lit
+   * line along the inner top edge. `k` 0..1 is how far it has risen.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ w?: number, k?: number, a?: number, rimmed?: boolean }} [o]
+   */
+  const kerb = (c, R, rnd, o = {}) => {
+    const a = (o.a ?? 1) * (0.4 + 0.6 * (o.k ?? 1));
+    const w = u(o.w ?? 6) * (0.5 + 0.5 * (o.k ?? 1));
+    let s = ring([c[0], c[1] + u(1.2)], R + w * 0.2, C.shadow, w * 0.9, a * 0.45);
+    s += ring(c, R, EARTH.granite, w, a * 0.95);
+    s += ring(c, R + w * 0.5, EARTH.edge, u(1.1), a * 0.95);
+    s += ring(c, R - w * 0.5, EARTH.facet, u(1), a * 0.8);
+    const n = Math.round((TAU * R) / u(12));
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * TAU + rnd() * 0.08;
+      const p0 = onRing(c, R - w * 0.5, t),
+        p1 = onRing(c, R + w * 0.5, t);
+      s += line([p0, p1], EARTH.edge, u(0.8), a * 0.7);
+      if (i % 3 === 0) {
+        const q = onRing(c, R + (rnd() - 0.5) * w * 0.5, t + TAU / n / 2);
+        s += disc(q[0], q[1], u(0.9), EARTH.ochrePale, a * 0.55);
+      }
+    }
+    if (o.rimmed) s += ring(c, R - w * 0.3, EARTH.rim, u(0.7), a * 0.45);
+    return s;
+  };
+
+  /**
+   * The dust that comes up as a ward's stones rise or sink: `n` puffs on
+   * the ring, mid age. The aftermath of every Earth ward.
+   * @param {Pt} c @param {number} R @param {number} n @param {Rnd} rnd @param {number} [a] @param {boolean} [rimmed]
+   */
+  const ringDust = (c, R, n, rnd, a = 0.8, rimmed = false) => {
+    let s = "";
+    for (let i = 0; i < n; i++) {
+      const p = onRing(c, R, (i / n) * TAU + rnd() * 0.4);
+      s += dustPuff([p[0], p[1] + u(1)], u(9 + rnd() * 4), a, rnd, rimmed, 0.4);
+    }
+    return s;
+  };
+
+  /**
+   * A carved line on the floor: the dark groove with the pale lit lip
+   * beside it (north-west), at `a`. Every ward glyph is drawn with it.
+   * @param {Pt[]} pts @param {number} w @param {number} a @param {boolean} [rimmed]
+   */
+  const carved = (pts, w, a, rimmed = false) =>
+    line(
+      pts.map((p) => /** @type {Pt} */ ([p[0] - u(0.7), p[1] - u(0.7)])),
+      EARTH.rim,
+      w * 0.8,
+      a * (rimmed ? 0.9 : 0.55),
+    ) + line(pts, EARTH.crack, w, a);
+
+  /**
+   * One upright stone standing on the ring at angle `t`: a slab `wu` u
+   * wide and `hu` u tall, tangent to the ring, leaning a little outward,
+   * its top edge lit, the right third in `facet`, the dark edge all round,
+   * on a ground shadow. `k` is its height (rising in, sinking out).
+   * @param {Pt} c @param {number} R @param {number} t @param {number} wu @param {number} hu @param {number} k @param {number} a @param {Rnd} rnd @param {{ taper?: number, boss?: boolean, crack?: boolean, broken?: boolean, rimmed?: boolean, wobble?: number }} [o]
+   */
+  const upright = (c, R, t, wu, hu, k, a, rnd, o = {}) => {
+    // A billboard: the face always toward the camera, the base on the ring,
+    // leaning a little outward (east stones lean right, west stones left).
+    const base = onRing(c, R, t);
+    const w = u(wu) * (0.9 + rnd() * 0.2);
+    const h = u(hu) * k * (0.85 + rnd() * 0.3);
+    const lean = Math.cos(t) * u(1.8) + (rnd() - 0.5) * u(o.wobble ?? 0);
+    const taper = o.taper ?? 0.85;
+    const bl = /** @type {Pt} */ ([base[0] - w * 0.5, base[1]]);
+    const br = /** @type {Pt} */ ([base[0] + w * 0.5, base[1]]);
+    const tl = /** @type {Pt} */ ([bl[0] + lean + w * 0.5 * (1 - taper), bl[1] - h]);
+    const tr = /** @type {Pt} */ ([br[0] + lean - w * 0.5 * (1 - taper), br[1] - h]);
+    if (o.broken) {
+      tl[1] += h * 0.3;
+      tr[1] += h * 0.15;
+    }
+    let s = `<ellipse cx="${f(base[0])}" cy="${f(base[1] + u(0.8))}" rx="${f(w * 0.7)}" ry="${f(w * 0.3)}" fill="${C.shadow}" fill-opacity="${f(a * 0.4)}"/>`;
+    if (h < u(0.5)) return s;
+    s += poly([bl, br, tr, tl], EARTH.granite, a);
+    const sx = /** @type {Pt} */ ([bl[0] + (br[0] - bl[0]) * 0.66, bl[1] + (br[1] - bl[1]) * 0.66]);
+    const sy = /** @type {Pt} */ ([tl[0] + (tr[0] - tl[0]) * 0.66, tl[1] + (tr[1] - tl[1]) * 0.66]);
+    s += poly([sx, br, tr, sy], EARTH.facet, a * 0.9);
+    s += line([tl, tr], o.rimmed ? EARTH.rim : EARTH.ochrePale, u(0.9), a * 0.7);
+    s += line([bl, br, tr, tl, bl], EARTH.edge, u(0.9), a * 0.95);
+    if (o.boss) {
+      const m = /** @type {Pt} */ ([(bl[0] + tr[0]) / 2, (bl[1] + tr[1]) / 2]);
+      s += disc(m[0], m[1], w * 0.18, EARTH.facet, a * 0.9);
+      s += disc(m[0] - w * 0.04, m[1] - w * 0.04, w * 0.1, EARTH.ochrePale, a * 0.8);
+    }
+    if (o.crack) {
+      const c0 = /** @type {Pt} */ ([tl[0] + (tr[0] - tl[0]) * (0.2 + rnd() * 0.6), tl[1]]);
+      const c1 = /** @type {Pt} */ ([
+        c0[0] + (rnd() - 0.5) * w * 0.6,
+        c0[1] + h * (0.35 + rnd() * 0.35),
+      ]);
+      const c2 = /** @type {Pt} */ ([c1[0] + (rnd() - 0.5) * w * 0.5, c1[1] + h * 0.25]);
+      s += line([c0, c1, c2], EARTH.crack, u(0.8), a * 0.9);
+    }
+    return s;
+  };
+
+  /** Uprights round the whole ring, far side first, so a near one covers a far one. @param {Pt} c @param {number} R @param {number} n @param {Rnd} rnd @param {(t: number, i: number, r: Rnd) => string} draw */
+  const roundRing = (c, R, n, rnd, draw) => {
+    const list = [];
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * TAU + (rnd() - 0.5) * 0.06;
+      list.push({ t, i, y: Math.sin(t) });
+    }
+    list.sort((p, q) => p.y - q.y);
+    return list.map((x) => draw(x.t, x.i, rnd)).join("");
+  };
+
+  /**
+   * Ward Against Melee: a shield wall. Upright slabs 7 u wide and 11 u
+   * tall every 14 u on the kerb, each with a boss, and the crossed-blades
+   * glyph carved faint across the floor. Static once up: a block inside
+   * draws nothing extra.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ k?: number, a?: number, rimmed?: boolean, share?: number }} [o]
+   */
+  const shieldWall = (c, R, rnd, o = {}) => {
+    const k = o.k ?? 1,
+      a = o.a ?? 1;
+    let s = wardPool(c, R, o.share ?? 1);
+    const g = R * 0.55;
+    for (const d of [TAU / 8, (3 * TAU) / 8]) {
+      const p0 = onRing(c, g, d),
+        p1 = onRing(c, g, d + TAU / 2);
+      s += carved([p0, p1], u(2.8), 0.4 * a, o.rimmed);
+      const q = onRing(c, g * 0.75, d);
+      const tx = -Math.sin(d) * u(7),
+        ty = Math.cos(d) * u(7);
+      s += carved(
+        [
+          [q[0] - tx, q[1] - ty],
+          [q[0] + tx, q[1] + ty],
+        ],
+        u(2.2),
+        0.36 * a,
+        o.rimmed,
+      );
+    }
+    s += kerb(c, R, rnd, { k, a, rimmed: o.rimmed });
+    const n = Math.round((TAU * R) / u(12));
+    s += roundRing(c, R, n, rnd, (t, i, r) =>
+      upright(c, R, t, 10, 13, k, a, r, { boss: i % 2 === 0, rimmed: o.rimmed }),
+    );
+    return s;
+  };
+
+  /**
+   * Ward Against Elements: four standing stones at the quarter points, 8 u
+   * wide and 18 u tall, joined by a carved groove on the kerb, each with a
+   * tiny rune in a muted element tint; `lit` (0..3) is the one glinting
+   * this step of the slow cycle, -1 none (reduced motion). A faint
+   * four-way sigil is carved across the floor.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ k?: number, a?: number, lit?: number, rimmed?: boolean, share?: number }} [o]
+   */
+  const standingStones = (c, R, rnd, o = {}) => {
+    const k = o.k ?? 1,
+      a = o.a ?? 1,
+      lit = o.lit ?? -1;
+    let s = wardPool(c, R, o.share ?? 1);
+    const quarters = [-TAU / 4, 0, TAU / 4, TAU / 2];
+    const dia = quarters.map((t) => onRing(c, R * 0.42, t));
+    s += carved([...dia, dia[0] ?? c], u(2.2), 0.28 * a, o.rimmed);
+    for (const t of quarters)
+      s += carved([onRing(c, R * 0.42, t), onRing(c, R * 0.9, t)], u(1.8), 0.22 * a, o.rimmed);
+    s += kerb(c, R, rnd, { k, a, w: 5, rimmed: o.rimmed });
+    s += ring(c, R, EARTH.crack, u(1.3), a * 0.7 * k);
+    s += roundRing(c, R, 4, rnd, (t, i, r) => {
+      const ti = quarters[i] ?? t;
+      let m = upright(c, R, ti, 12, 26, k, a, r, { taper: 0.7, rimmed: o.rimmed });
+      if (k < 0.6) return m;
+      const base = onRing(c, R, ti);
+      const h = u(26) * k;
+      const rp = /** @type {Pt} */ ([base[0] + Math.cos(ti) * u(1) - u(1.2), base[1] - h * 0.5]);
+      const col = RUNE[i] ?? EARTH.ochre;
+      const glint = i === lit;
+      if (glint) m += disc(rp[0], rp[1], u(6), col, a * 0.35);
+      const w = u(2.2),
+        hh = u(3);
+      const strokes = /** @type {Pt[][]} */ ([
+        [
+          [rp[0] - w, rp[1] - hh],
+          [rp[0] + w, rp[1] + hh],
+        ],
+        [
+          [rp[0] + w, rp[1] - hh],
+          [rp[0] - w * 0.2, rp[1]],
+        ],
+        [
+          [rp[0] - w, rp[1] + hh * 0.3],
+          [rp[0] + w, rp[1] + hh * 0.3],
+        ],
+      ]);
+      for (const st of strokes)
+        m += line(st, glint ? EARTH.rim : col, u(glint ? 1.1 : 0.9), a * (glint ? 0.95 : 0.75));
+      return m;
+    });
+    return s;
+  };
+
+  /**
+   * Ward Against Foes: no stone stands here. A thick ring of churned mud
+   * and clods at the edge, a darker damp floor inside, and `phase` 0..1
+   * moves the three ripples slowly inward, sinking. `dry` 0..1 is the end:
+   * the mud dries pale and fades. The dark line outside the mud is what
+   * keeps the edge on sand.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ k?: number, a?: number, phase?: number, dry?: number, still?: boolean, rimmed?: boolean, share?: number }} [o]
+   */
+  const mudRing = (c, R, rnd, o = {}) => {
+    const k = o.k ?? 1,
+      dry = o.dry ?? 0,
+      a = (o.a ?? 1) * (1 - dry * 0.5);
+    const mud = dry > 0.5 ? EARTH.dust : EARTH.soilDark;
+    const clod = dry > 0.5 ? EARTH.ochrePale : EARTH.soil;
+    let s = wardPool(c, R, o.share ?? 1);
+    s += disc(c[0], c[1], R * 0.92, EARTH.soilDark, a * 0.3 * k * (1 - dry));
+    for (let i = 0; i < 3; i++) {
+      const t = ((o.phase ?? 0) + i / 3) % 1;
+      const r = R * (0.78 - t * 0.52);
+      const fade = a * 0.5 * (1 - dry) * (0.5 + 0.5 * Math.sin(t * Math.PI));
+      s += ring(c, r, EARTH.soilDark, u(2.6), fade);
+      s += ring(c, r - u(1.8), EARTH.soilLit, u(0.9), fade * 0.8);
+    }
+    const w = u(13) * (0.5 + 0.5 * k);
+    s += ring([c[0], c[1] + u(1.5)], R + w * 0.3, C.shadow, w * 0.8, a * 0.4);
+    s += ring(c, R, mud, w, a * 0.9);
+    s += ring(c, R + w * 0.5, EARTH.edge, u(1.3), a * 0.95);
+    const n = Math.round((TAU * R) / u(7));
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * TAU + rnd() * 0.3;
+      const p = onRing(c, R + (rnd() - 0.5) * w * 0.7, t);
+      const rr = u(2.4 + rnd() * 2.6);
+      if (i % 4 === 0) s += stone(p, rr * 0.9, rnd() * TAU, rnd, a, false);
+      else {
+        s += ellipse([p[0], p[1] - rr * 0.2 * k], rr, rr * 0.65, clod, a * 0.95, rnd() * 0.6);
+        s += ellipse(
+          [p[0] - rr * 0.25, p[1] - rr * 0.45 * k],
+          rr * 0.45,
+          rr * 0.25,
+          dry > 0.5 ? EARTH.rim : EARTH.soilLit,
+          a * 0.7,
+        );
+        s += `<ellipse cx="${f(p[0])}" cy="${f(p[1] - rr * 0.2 * k)}" rx="${f(rr)}" ry="${f(rr * 0.65)}" fill="none" stroke="${EARTH.edge}" stroke-width="${f(u(0.7))}" stroke-opacity="${f(a * 0.8)}"/>`;
+      }
+      if (o.rimmed && i % 2 === 0)
+        s += disc(p[0] - rr * 0.3, p[1] - rr * 0.5 * k, u(0.8), EARTH.rim, a * 0.5);
+    }
+    if (dry > 0) s += ring(c, R, EARTH.crack, u(0.6), a * 0.6 * dry, `${f(u(3))} ${f(u(4))}`);
+    return s;
+  };
+
+  /**
+   * Ward of Stability: a broad flat ring of fitted paving stones from 0.8 R
+   * to the edge, two courses of trapezoid segments with dark joints, and a
+   * pillar glyph carved in the centre. `sheen` is the angle of the slow lit
+   * sweep across the stones, or null for none. The most still of the five.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ k?: number, a?: number, sheen?: number | null, rimmed?: boolean, share?: number }} [o]
+   */
+  const paving = (c, R, rnd, o = {}) => {
+    const k = o.k ?? 1,
+      a = (o.a ?? 1) * (0.35 + 0.65 * k);
+    let s = wardPool(c, R, o.share ?? 1);
+    const ph = R * 0.26;
+    const px = c[0],
+      py = c[1] + ph * 0.2;
+    s += carved(
+      [
+        [px - ph * 0.45, py - ph],
+        [px + ph * 0.45, py - ph],
+      ],
+      u(3),
+      0.32 * a,
+      o.rimmed,
+    );
+    s += carved(
+      [
+        [px - ph * 0.25, py - ph],
+        [px - ph * 0.22, py + ph * 0.8],
+      ],
+      u(2.2),
+      0.28 * a,
+      o.rimmed,
+    );
+    s += carved(
+      [
+        [px + ph * 0.25, py - ph],
+        [px + ph * 0.22, py + ph * 0.8],
+      ],
+      u(2.2),
+      0.28 * a,
+      o.rimmed,
+    );
+    s += carved(
+      [
+        [px - ph * 0.55, py + ph * 0.8],
+        [px + ph * 0.55, py + ph * 0.8],
+      ],
+      u(3),
+      0.32 * a,
+      o.rimmed,
+    );
+    const r0 = R * 0.8,
+      r1 = R * 0.905,
+      r2 = R * 1.0;
+    s += ring([c[0], c[1] + u(1.5)], r2 + u(0.5), C.shadow, u(3), a * 0.45);
+    /** @param {number} ra @param {number} rb @param {number} n @param {number} off */
+    const course = (ra, rb, n, off) => {
+      let t = "";
+      for (let i = 0; i < n; i++) {
+        const a0 = ((i + off) / n) * TAU,
+          a1 = ((i + 1 + off) / n) * TAU;
+        const pts = /** @type {Pt[]} */ ([
+          onRing(c, ra, a0),
+          onRing(c, rb, a0),
+          onRing(c, rb, (a0 + a1) / 2),
+          onRing(c, rb, a1),
+          onRing(c, ra, a1),
+          onRing(c, ra, (a0 + a1) / 2),
+        ]);
+        const shade = rnd();
+        t += poly(pts, shade < 0.3 ? "#837c6f" : shade < 0.6 ? EARTH.granite : "#978f82", a * 0.95);
+        t += line([pts[0] ?? c, pts[1] ?? c], EARTH.edge, u(0.9), a * 0.85);
+      }
+      return t;
+    };
+    s += course(r0, r1, 18, 0);
+    s += course(r1, r2, 22, 0.5);
+    s += ring(c, r0, EARTH.edge, u(1), a * 0.8);
+    s += ring(c, r1, EARTH.edge, u(0.9), a * 0.8);
+    s += ring(c, r2, EARTH.edge, u(1.3), a * 0.95);
+    if (o.rimmed) s += ring(c, r0 + u(0.8), EARTH.rim, u(0.7), a * 0.45);
+    if (o.sheen !== null && o.sheen !== undefined) {
+      s += arc(c, (r0 + r2) / 2, o.sheen - 0.5, o.sheen + 0.5, EARTH.rim, r2 - r0 - u(2), a * 0.3);
+      s += arc(
+        c,
+        (r0 + r2) / 2,
+        o.sheen - 0.22,
+        o.sheen + 0.22,
+        EARTH.rim,
+        r2 - r0 - u(3),
+        a * 0.25,
+      );
+    }
+    for (let i = 0; i < 10; i++) {
+      const p = onRing(c, R * (0.82 + rnd() * 0.16), rnd() * TAU);
+      s += disc(p[0], p[1], u(0.8), EARTH.ochrePale, a * 0.5);
+    }
+    return s;
+  };
+
+  /**
+   * Ward of Weakness: a ring of cracked, crumbling stone teeth, 4 u wide
+   * and 7 to 13 u tall every 9 u on the kerb, some broken, each cracked;
+   * `grit` 0..1 is the grit sifting off them, and fine cracks run inward
+   * across the floor from the edge. It reads as wearing down.
+   * @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ k?: number, a?: number, grit?: number, rimmed?: boolean, share?: number }} [o]
+   */
+  const stoneTeeth = (c, R, rnd, o = {}) => {
+    const k = o.k ?? 1,
+      a = o.a ?? 1,
+      grit = o.grit ?? 0;
+    let s = wardPool(c, R, o.share ?? 1);
+    const nc = 11;
+    for (let i = 0; i < nc; i++) {
+      const t = (i / nc) * TAU + rnd() * 0.4;
+      const pts = /** @type {Pt[]} */ ([onRing(c, R * 0.97, t)]);
+      let p = pts[0] ?? c;
+      const len = R * (0.25 + rnd() * 0.3);
+      for (let j = 1; j <= 3; j++) {
+        const tt = t + Math.PI + (rnd() - 0.5) * 0.7;
+        p = [p[0] + Math.cos(tt) * (len / 3), p[1] + Math.sin(tt) * (len / 3)];
+        pts.push(p);
+      }
+      s += carved(pts, u(1.1), 0.5 * a, o.rimmed);
+    }
+    s += kerb(c, R, rnd, { k, a, w: 5, rimmed: o.rimmed });
+    const n = Math.round((TAU * R) / u(11));
+    s += roundRing(c, R, n, rnd, (t, i, r) => {
+      let m = upright(c, R, t, 4.5, 6 + (i % 3) * 4.5, k, a, r, {
+        taper: 0.4,
+        crack: true,
+        broken: i % 4 === 1,
+        rimmed: o.rimmed,
+        wobble: 5,
+      });
+      if (grit > 0 && i % 2 === 0) {
+        const base = onRing(c, R, t);
+        for (let g = 0; g < 2; g++) {
+          const gx = base[0] + Math.cos(t) * u(2 + r() * 3) + (r() - 0.5) * u(3);
+          const lift = u(2 + r() * 8) * (1 - grit * 0.5);
+          m += disc(gx, base[1] + u(1), u(0.7), C.shadow, a * 0.3);
+          m += disc(gx, base[1] + u(1) - lift, u(1), EARTH.ochrePale, a * 0.9);
+        }
+      }
+      return m;
+    });
+    return s;
+  };
+
+  /** One of the five by name, so the rows and the overlap panels share one call. @param {"melee" | "elements" | "foes" | "stability" | "weakness"} kind @param {Pt} c @param {number} R @param {Rnd} rnd @param {{ k?: number, a?: number, rimmed?: boolean, share?: number, lit?: number, phase?: number, dry?: number, sheen?: number | null, grit?: number }} [o] */
+  const earthWard = (kind, c, R, rnd, o = {}) => {
+    switch (kind) {
+      case "melee":
+        return shieldWall(c, R, rnd, o);
+      case "elements":
+        return standingStones(c, R, rnd, o);
+      case "foes":
+        return mudRing(c, R, rnd, o);
+      case "stability":
+        return paving(c, R, rnd, o);
+      default:
+        return stoneTeeth(c, R, rnd, o);
+    }
+  };
+
   /**
    * One panel's scene: ground art, then bodies, then air art, so nothing in
    * the ground pass covers a body. `allies` stand in the friend ring next
@@ -1631,5 +2071,16 @@ export const earthVocab = (/** @type {number} */ S) => {
     vents,
     churn,
     sandWall,
+    wardPool,
+    kerb,
+    ringDust,
+    carved,
+    onRing,
+    shieldWall,
+    standingStones,
+    mudRing,
+    paving,
+    stoneTeeth,
+    earthWard,
   };
 };
