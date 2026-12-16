@@ -2445,6 +2445,19 @@ export function applyEffect(
       if (bearer === undefined || bearer.dead) {
         return events;
       }
+      // "You and target ally" cast on yourself (#5302): you are only one body.
+      if (
+        effect.on === "caster" &&
+        bearer === target &&
+        earlier.some(
+          (event) =>
+            event.kind === "status-applied" &&
+            event.targetId === bearer.id &&
+            event.statusId === effect.statusId,
+        )
+      ) {
+        return events;
+      }
       // Convert Hexes' (#2189): a stack for each such status the use took off it, or nothing.
       const stacks =
         effect.stacksPerRemovedOfProfession === undefined
