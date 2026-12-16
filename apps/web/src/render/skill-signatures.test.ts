@@ -985,6 +985,20 @@ describe("Air Magic's enchantments, hexes and glyph (#5293)", () => {
     );
   });
 
+  it("centres the ankle ribbons on the feet, whichever way the body walks", () => {
+    const roots = (moving: OnBodyFrame["moving"]): number[] =>
+      [
+        ...new Set(
+          bodyShapes(bodyArt("elementalist.windborne-speed"), onBody(11, { moving }))
+            .filter((shape) => shape.name === "strokePoints")
+            .map((shape) => Math.round((shape.args[0] ?? 0) * 100) / 100),
+        ),
+      ].sort((a, b) => a - b);
+    // Walking up or down mirrors the ribbons across the line of travel: centred, their roots land on the same columns.
+    expect(roots({ x: 0, y: 1 })).toEqual(roots({ x: 0, y: -1 }));
+    expect(roots({ x: 0, y: 1 })).toHaveLength(5);
+  });
+
   it("crackles Storm Djinn's Haste only while its body moves", () => {
     const art = bodyArt("elementalist.storm-djinns-haste");
     const count = (moving: OnBodyFrame["moving"]): number =>

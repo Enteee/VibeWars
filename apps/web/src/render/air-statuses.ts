@@ -77,6 +77,8 @@ const RIBBON_POINTS = 8;
 /** Where a ribbon starts behind the feet and how far back it streams, in body radii. */
 const RIBBON_START = 0.3;
 const RIBBON_LENGTH = 2.3;
+/** How far apart the ribbons stream, in body radii: the five span 0.9 of one, centred on the feet. */
+const RIBBON_SPREAD = 0.9 / (RIBBONS - 1);
 /** A settled swirl's arcs, how far round the feet each runs, rad, and how fast they turn, rad/s. */
 const SWIRL_ARCS = 2;
 const SWIRL_SPAN = 0.9;
@@ -111,7 +113,7 @@ function paintRibbons(painter: SignaturePainter, frame: OnBodyFrame, edge: boole
   const dx = -back.x;
   const dy = -back.y;
   for (let ribbon = 0; ribbon < RIBBONS; ribbon += 1) {
-    const side = (ribbon - 1) * 0.45 * r;
+    const side = (ribbon - (RIBBONS - 1) / 2) * RIBBON_SPREAD * r;
     const lift = 2 + 3 * noise(frame.seed, 820 + ribbon);
     const points: Point[] = [];
     for (let step = 0; step < RIBBON_POINTS; step += 1) {
