@@ -40,7 +40,7 @@ teal shadow; the saturated blue the epic names appears only as a glint.
 | wet         | `#17282c` | the wet mark a splash leaves                                    |
 | steam       | `#f4f7f7` | Steam's cloud, whiter and bigger than mist                      |
 
-**No saturated blue fill.** Blue marks foes (the friend ring is `#59c2ff`,
+**No saturated blue fill.** Blue marks friends (the friend ring is `#59c2ff`,
 hue 200). The only blue here is the glint `#5a8dff` (hue 222), and it is a
 stroke no wider than a unit along the lit edge of a shard, the prism and
 the slick. The colour guard the card asks for (no fill at alpha over 0.3

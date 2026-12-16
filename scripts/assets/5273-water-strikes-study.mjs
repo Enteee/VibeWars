@@ -846,7 +846,7 @@ const TOP = 48;
 const GAP = 12;
 const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const H = TOP + (rows.length + 2) * ROW_H + 24;
+const H = TOP + (rows.length + 2) * ROW_H + 38; // 38: two footer lines
 const HEADS = [
   "cast",
   "travel / the instant",
@@ -957,8 +957,15 @@ const svg =
   boardBody +
   text(
     LEFT,
+    H - 22,
+    "core #ffffff · ice #eef7f8 · pale #c4e3e6 · teal shadow #3f8a94 · deep #1e4a53 · glint #5a8dff (strokes under 1 u only)",
+    10,
+    C.inkDim,
+  ) +
+  text(
+    LEFT,
     H - 8,
-    "core #ffffff · ice #eef7f8 · pale #c4e3e6 · teal shadow #3f8a94 · deep #1e4a53 · glint #5a8dff (strokes under 1 u only) · mist #dbe6e8 with rim #9fd6d8 · wet #17282c · bodies 14 u, adjacent 40 u · no red, no blue fill, no shake",
+    "mist #dbe6e8 with rim #9fd6d8 · wet #17282c · bodies 14 u, adjacent 40 u · no red, no blue fill, no shake",
     10,
     C.inkDim,
   ) +
