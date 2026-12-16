@@ -289,7 +289,7 @@ function skyStrike(options: {
 }
 
 /** The unit vector back along a shot's flight, and the one across it. */
-function axesOf(heading: number): { back: Point; side: Point } {
+export function axesOf(heading: number): { back: Point; side: Point } {
   return {
     back: { x: -Math.cos(heading), y: -Math.sin(heading) },
     side: { x: -Math.sin(heading), y: Math.cos(heading) },
@@ -297,7 +297,7 @@ function axesOf(heading: number): { back: Point; side: Point } {
 }
 
 /** `at` moved `along` px back down the flight and `across` px to its side. */
-function offset(
+export function offset(
   at: Point,
   axes: { back: Point; side: Point },
   along: number,
@@ -310,7 +310,7 @@ function offset(
 }
 
 /** How far back a shot's tail may reach: its length, or as far as it has flown. */
-function tailOf(frame: ProjectileFrame, length: number): number {
+export function tailOf(frame: ProjectileFrame, length: number): number {
   return Math.min(length, Math.hypot(frame.at.x - frame.from.x, frame.at.y - frame.from.y));
 }
 
@@ -320,7 +320,11 @@ function shotShape(frame: ProjectileFrame): number {
 }
 
 /** A shot's shadow on the ground under it. */
-function paintShotShadow(painter: SignaturePainter, frame: ProjectileFrame, radius: number): void {
+export function paintShotShadow(
+  painter: SignaturePainter,
+  frame: ProjectileFrame,
+  radius: number,
+): void {
   painter.fillStyle(SHADOW, 0.25);
   painter.fillCircle(frame.at.x + 3, frame.at.y + 5, radius);
 }

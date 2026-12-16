@@ -506,8 +506,8 @@ rotates it to the heading. A shot is two frames, one over the other:
 
 - **Its own colours**, baked in and never tinted (`icons/projectile/`): the
   steel of a head or blade, an arrow's `#6a4a2a` shaft with its `#e8d8b0`
-  lit top, an ice shard's pale facet, a water trident's
-  blue. A spell is told from another by this and its silhouette.
+  lit top, a stone's brown, an ebon hawk's gold beak. A spell is told from
+  another by this and its silhouette.
 - **Its team part** (`icons/projectile-team/`), under it: the fletching, the
   spear's shaft, the dagger's hilt, a spell's tail, a stone's rim. It is white
   and light grey, tinted to the shooter's team colour (`friend` or `foe`), so
@@ -518,18 +518,16 @@ disc of radius 16 round its head, under both frames. A physical shot (arrow,
 spear, stone, dagger) has none. A shot casts a shadow on the ground under it:
 an arrow, spear or dagger a thin line along its flight, anything else a blob.
 
-| Sprite          | Weapons                             | Silhouette                                      |
-| --------------- | ----------------------------------- | ----------------------------------------------- |
-| `arrow`         | Bows                                | Thin wooden shaft, steel head, team fletching   |
-| `spear`         | Spear                               | Thicker team shaft, steel leaf blade, no tail   |
-| `bolt`          | Wand, staff                         | Violet orb with a tapering team comet tail      |
-| `fireball`      | Fireball                            | Fiery head, ragged team flame tail              |
-| `ice-shard`     | Shard Storm                         | Long diamond, pale ice top facet, team under it |
-| `water-trident` | Water Trident                       | Team shaft, three blue prongs on a crossbar     |
-| `ebon-hawk`     | Ebon Hawk                           | Dark hooked beak, team wings swept back         |
-| `stone`         | Stoning                             | Brown boulder in a team rim, team chips behind  |
-| `thrown-dagger` | Disrupting Dagger, Crippling Dagger | Team hilt and crossguard, long steel blade      |
-| `deathly-swarm` | Deathly Swarm                       | Pale green orb, a team swarm behind it          |
+| Sprite          | Weapons                             | Silhouette                                     |
+| --------------- | ----------------------------------- | ---------------------------------------------- |
+| `arrow`         | Bows                                | Thin wooden shaft, steel head, team fletching  |
+| `spear`         | Spear                               | Thicker team shaft, steel leaf blade, no tail  |
+| `bolt`          | Wand, staff                         | Violet orb with a tapering team comet tail     |
+| `fireball`      | Fireball                            | Fiery head, ragged team flame tail             |
+| `ebon-hawk`     | Ebon Hawk                           | Dark hooked beak, team wings swept back        |
+| `stone`         | Stoning                             | Brown boulder in a team rim, team chips behind |
+| `thrown-dagger` | Disrupting Dagger, Crippling Dagger | Team hilt and crossguard, long steel blade     |
+| `deathly-swarm` | Deathly Swarm                       | Pale green orb, a team swarm behind it         |
 
 Drawn at 32×12 px, over the actors and under the HUD: a shot is
 gameplay information, and the player has to see where it will land in time

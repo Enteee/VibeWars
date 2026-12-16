@@ -352,23 +352,6 @@ const projectile = {
   },
   // Bolt (wand and staff): a violet orb on a team comet tail.
   bolt: { baked: orbHead("bolt", 24.5, 4.5, "#fff", "#d8c8ff", "#7a5ac8"), team: "M2 6l19-3.5v7z" },
-  // Ice shard: a pale faceted top over a team underside.
-  "ice-shard": {
-    baked:
-      outlined("M2 6L10 2.2L30 6Z", "#e8f8ff") + '<path d="M10 2.2L30 6L14 4.6Z" fill="#9ad4f0"/>',
-    team: "M2 6L10 9.8L30 6Z",
-  },
-  // Water trident: three blue prongs pointing forward from a short crossbar,
-  // the centre one longest, each barbed at the tip; a team shaft.
-  "water-trident": {
-    baked: shadedPath(
-      "water-trident",
-      "M19.5 1.6H21.5V10.4H19.5ZM21 2.3H26.5V3.5H21ZM26.5 1.2L29.5 2.9L26.5 4.6ZM21 5.4H28V6.6H21ZM28 4.2L31.5 6L28 7.8ZM21 8.5H26.5V9.7H21ZM26.5 7.4L29.5 9.1L26.5 10.8Z",
-      "#a8e0ff",
-      "#2a6aa8",
-    ),
-    team: "M2 5.2H20V6.8H2Z",
-  },
   // Ebon hawk: a dark body and round head, a gold hooked beak and eye; team
   // wings.
   "ebon-hawk": {
