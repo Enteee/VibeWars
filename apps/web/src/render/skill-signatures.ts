@@ -44,6 +44,17 @@ import {
 } from "./air-strikes.js";
 import type { CastBeat } from "./attack-clock.js";
 import {
+  ASH_BLAST,
+  EARTHEN_SHACKLES,
+  EBON_HAWK,
+  GLOWSTONE_SHOT,
+  MAGNETIC_SURGE,
+  OBSIDIAN_FLAME,
+  STONE_DAGGERS,
+  STONING,
+  TEINAIS_CRYSTALS,
+} from "./earth-strikes.js";
+import {
   BED_OF_COALS,
   BREATH_OF_FIRE,
   FIRE_STORM,
@@ -434,6 +445,16 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.frigid-armor": FRIGID_ARMOR,
   "elementalist.mist-form": MIST_FORM,
   "elementalist.swirling-aura": SWIRLING_AURA,
+  // Earth Magic strikes and projectiles (#5310): earth-strikes.ts.
+  "elementalist.ebon-hawk": EBON_HAWK,
+  "elementalist.stoning": STONING,
+  "elementalist.glowstone": GLOWSTONE_SHOT,
+  "elementalist.stone-daggers": STONE_DAGGERS,
+  "elementalist.obsidian-flame": OBSIDIAN_FLAME,
+  "elementalist.teinais-crystals": TEINAIS_CRYSTALS,
+  "elementalist.magnetic-surge": MAGNETIC_SURGE,
+  "elementalist.ash-blast": ASH_BLAST,
+  "elementalist.earthen-shackles": EARTHEN_SHACKLES,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {
