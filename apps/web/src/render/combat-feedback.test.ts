@@ -685,7 +685,7 @@ describe("signature strikes (#5279)", () => {
       skillId: "elementalist.mind-burn",
       casterId: "me",
       area: undefined,
-      hits: [{ id: "them", damage: 2, burned: true, healed: false, knocked: false }],
+      hits: [{ id: "them", damage: 2, burned: true, healed: false, knocked: false, marked: false }],
       energy: true,
       burnSeconds: 3,
     });
@@ -701,7 +701,32 @@ describe("signature strikes (#5279)", () => {
       ],
     };
     expect(signatureStrikeOf(shock)?.hits).toEqual([
-      { id: "them", damage: 1, burned: false, healed: false, knocked: true },
+      { id: "them", damage: 1, burned: false, healed: false, knocked: true, marked: false },
+    ]);
+  });
+
+  it("marks a body a strike put a status with a look of its own on, and not the burst it ends in (#5296)", () => {
+    const damage = {
+      kind: "damage",
+      targetId: "them",
+      amount: 85,
+      unreduced: 85,
+      critical: false,
+    } as const;
+    const cast: CombatMessage = {
+      ...mindBurn,
+      skillId: "elementalist.shatterstone",
+      events: [
+        damage,
+        { kind: "status-applied", targetId: "them", statusId: "shatterstone", durationSeconds: 3 },
+      ],
+    };
+    const burst: CombatMessage = { ...cast, events: [damage] };
+    expect(signatureStrikeOf(cast)?.hits).toEqual([
+      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: true },
+    ]);
+    expect(signatureStrikeOf(burst)?.hits).toEqual([
+      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: false },
     ]);
   });
 
@@ -712,7 +737,7 @@ describe("signature strikes (#5279)", () => {
       events: [{ kind: "status-applied", targetId, statusId: "blind", durationSeconds: 5 }],
     });
     expect(signatureStrikeOf(flash("them"))?.hits).toEqual([
-      { id: "them", damage: 0, burned: false, healed: false, knocked: false },
+      { id: "them", damage: 0, burned: false, healed: false, knocked: false, marked: false },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
   });

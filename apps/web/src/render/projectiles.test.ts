@@ -89,6 +89,10 @@ describe("projectileSprite", () => {
       "elementalist.shock-arrow",
       "elementalist.lightning-javelin",
       "elementalist.lightning-bolt",
+      // Water Magic's three shots lost their ice-shard and water-trident sprites (#5296).
+      "elementalist.shard-storm",
+      "elementalist.water-trident",
+      "elementalist.ice-spear",
     ]) {
       expect(isSpellShot(id), id).toBe(true);
     }
@@ -265,9 +269,9 @@ describe("projectileTrail (#3292)", () => {
     },
   );
 
-  it("takes a glowing spell's own colour, so an ice shard trails pale blue (#4055)", () => {
-    for (const dot of projectileTrail("ice-shard", 0, 1)) {
-      expect(dot.colour).toBe(SHOT_GLOW["ice-shard"]);
+  it("takes a glowing spell's own colour, so a deathly swarm trails pale green (#4055)", () => {
+    for (const dot of projectileTrail("deathly-swarm", 0, 1)) {
+      expect(dot.colour).toBe(SHOT_GLOW["deathly-swarm"]);
     }
   });
 });

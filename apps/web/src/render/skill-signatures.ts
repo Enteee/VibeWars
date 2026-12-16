@@ -78,6 +78,20 @@ import {
   MARK_OF_RODGORT,
   SMOLDERING_EMBERS,
 } from "./fire-statuses.js";
+import {
+  FREEZING_GUST,
+  GLOWING_ICE,
+  ICE_SPEAR,
+  ICE_SPIKES,
+  ICY_PRISM,
+  MIND_FREEZE,
+  SHARD_STORM,
+  SHATTERSTONE,
+  SLIPPERY_GROUND,
+  STEAM,
+  VAPOR_BLADE,
+  WATER_TRIDENT,
+} from "./water-strikes.js";
 import type { Box } from "./graphics-cull.js";
 import { METEOR_SHOWER } from "./meteor-shower.js";
 
@@ -199,6 +213,11 @@ export interface ImpactHit {
   readonly burned: boolean;
   readonly healed: boolean;
   readonly knocked: boolean;
+  /**
+   * Whether this strike put a status with a look of its own (`onBody`) on
+   * it: a hex going on, rather than the burst it ends in (#5296).
+   */
+  readonly marked: boolean;
 }
 
 /** One frame of a signature strike (#5279), as its art sees it. */
@@ -342,6 +361,19 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.lightning-surge": LIGHTNING_SURGE,
   "elementalist.chilling-winds": CHILLING_WINDS,
   "elementalist.glyph-of-swiftness": GLYPH_OF_SWIFTNESS,
+  // Water Magic strikes and projectiles (#5296): water-strikes.ts.
+  "elementalist.shard-storm": SHARD_STORM,
+  "elementalist.water-trident": WATER_TRIDENT,
+  "elementalist.ice-spear": ICE_SPEAR,
+  "elementalist.ice-spikes": ICE_SPIKES,
+  "elementalist.shatterstone": SHATTERSTONE,
+  "elementalist.mind-freeze": MIND_FREEZE,
+  "elementalist.steam": STEAM,
+  "elementalist.icy-prism": ICY_PRISM,
+  "elementalist.glowing-ice": GLOWING_ICE,
+  "elementalist.vapor-blade": VAPOR_BLADE,
+  "elementalist.freezing-gust": FREEZING_GUST,
+  "elementalist.slippery-ground": SLIPPERY_GROUND,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {

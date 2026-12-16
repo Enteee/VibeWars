@@ -68,6 +68,8 @@ export interface StrikeHit {
   readonly burned: boolean;
   readonly healed: boolean;
   readonly knocked: boolean;
+  /** Whether this strike put a status with a look of its own (`onBody`) on it. */
+  readonly marked: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -89,6 +91,7 @@ interface StrikeTally {
   burned: boolean;
   healed: boolean;
   knocked: boolean;
+  marked: boolean;
 }
 
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
@@ -98,7 +101,13 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   }
   const hits = new Map<string, StrikeTally>();
   const hitOf = (id: string): StrikeTally => {
-    const known = hits.get(id) ?? { damage: 0, burned: false, healed: false, knocked: false };
+    const known = hits.get(id) ?? {
+      damage: 0,
+      burned: false,
+      healed: false,
+      knocked: false,
+      marked: false,
+    };
     hits.set(id, known);
     return known;
   };
@@ -114,7 +123,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       burnSeconds = Math.max(burnSeconds, event.durationSeconds ?? 0);
     } else if (event.kind === "status-applied" && onBodyOf(event.statusId) !== undefined) {
       // A hex or enchantment with a look of its own marks who it went on (#5283).
-      hitOf(event.targetId);
+      hitOf(event.targetId).marked = true;
     } else if (event.kind === "status-applied" && event.targetId !== message.casterSessionId) {
       // A strike that only hexes or blinds still lands on its foe (#5287).
       hitOf(event.targetId);
