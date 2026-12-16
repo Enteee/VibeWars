@@ -16,6 +16,7 @@
 import { clamp01, easeOut } from "./fire-signatures.js";
 import { bodyBounds, elapsed, feetOf, holds, on, type Ellipse } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
+import { RIM } from "./water-areas.js";
 import type { OnBodyFrame, Point, SignaturePainter, SkillSignature } from "./skill-signatures.js";
 import {
   CYAN,
@@ -328,12 +329,22 @@ export const ICY_SHACKLES: SkillSignature = {
 
 // --- Blurred Vision: a wavering mist veil across the eyes ----------------
 
-/** The eyes' height, a share of the body's, and the veil's width, radii. */
+/** The eyes' height, a share of the body's; the veil's half width and half height, radii. */
 const EYES = 0.86;
 const VEIL_WIDE = 0.75;
-const VEIL_STRANDS = 3;
-const VEIL_POINTS = 9;
+const VEIL_HALF_TALL = 0.15;
+const VEIL_POINTS = 11;
+const VEIL_GLINTS = 3;
 const SHIMMER_PACE = 2.4;
+
+/** The veil's edge at `side` (-1 top, 1 bottom), wavering with `phase`. */
+function veilEdge(eyes: Point, half: number, tall: number, side: number, phase: number): Point[] {
+  return Array.from({ length: VEIL_POINTS }, (_, k) => {
+    const s = k / (VEIL_POINTS - 1);
+    const wave = Math.sin(s * 7 + side + phase) * tall * 0.35;
+    return { x: eyes.x + (s - 0.5) * 2 * half, y: eyes.y + side * tall + wave };
+  });
+}
 
 export const BLURRED_VISION: SkillSignature = {
   onBody: {
@@ -343,30 +354,30 @@ export const BLURRED_VISION: SkillSignature = {
         return;
       }
       const eyes = upBody(frame, EYES);
-      const half = frame.radius * VEIL_WIDE;
-      const time = elapsed(frame);
-      const grown = grownOf(frame);
-      for (let strand = 0; strand < VEIL_STRANDS; strand += 1) {
-        const points = Array.from({ length: VEIL_POINTS }, (_, k) => {
-          const s = k / (VEIL_POINTS - 1);
-          const wave = Math.sin(s * 7 + strand * 2 + time * SHIMMER_PACE) * 0.9;
-          return {
-            x: eyes.x + (s - 0.5) * 2 * half * grown,
-            y: eyes.y + (strand - 1) * 1.6 + wave,
-          };
-        });
-        painter.lineStyle(3.4, MIST, 0.6);
-        painter.strokePoints(points, false);
-        painter.lineStyle(0.9, strand === 2 ? TEAL : ICE, 0.9);
-        painter.strokePoints(points, false);
-      }
-      // Refraction: two small glints sliding along the veil.
-      for (let glint = 0; glint < 2; glint += 1) {
-        const s = (0.3 + 0.4 * glint + 0.15 * Math.sin(time * 1.3 + glint * 3)) * 2 - 1;
-        const x = eyes.x + s * half * grown;
+      const half = frame.radius * VEIL_WIDE * grownOf(frame);
+      const tall = frame.radius * VEIL_HALF_TALL;
+      const phase = frame.reducedMotion ? 0 : elapsed(frame) * SHIMMER_PACE;
+      const top = veilEdge(eyes, half, tall, -1, phase);
+      const bottom = veilEdge(eyes, half, tall, 1, phase);
+      painter.fillStyle(MIST, 0.55);
+      painter.fillPoints([...top, ...[...bottom].reverse()], true);
+      painter.lineStyle(0.8, ICE, 0.9);
+      painter.strokePoints(top, false);
+      painter.strokePoints(bottom, false);
+      // The hairline under it: teal, on the lit rim so it holds on dark floors.
+      const hairline = bottom.map((point) => ({ x: point.x, y: point.y + 0.9 }));
+      painter.lineStyle(1.4, RIM, 0.7);
+      painter.strokePoints(hairline, false);
+      painter.lineStyle(0.6, TEAL, 0.95);
+      painter.strokePoints(hairline, false);
+      // Refraction: small glints that ride the wave's phase along the veil.
+      for (let glint = 0; glint < VEIL_GLINTS; glint += 1) {
+        const s = (glint + 0.5 + 0.3 * Math.sin(phase + glint * 2)) / VEIL_GLINTS;
+        const x = eyes.x + (s * 2 - 1) * half * 0.85;
+        const y = eyes.y + Math.sin(s * 7 + phase) * tall * 0.3;
         painter.lineStyle(0.6, 0xffffff, 0.9);
-        painter.lineBetween(x - 1.5, eyes.y - 0.5, x + 1.5, eyes.y - 0.5);
-        painter.lineBetween(x, eyes.y - 2, x, eyes.y + 1);
+        painter.lineBetween(x - 1.2, y, x + 1.2, y);
+        painter.lineBetween(x, y - 1.2, x, y + 1.2);
       }
     },
     bounds: bodyBounds(1, 6),
@@ -606,8 +617,9 @@ export const MIST_FORM: SkillSignature = {
 
 const DROPLETS = 7;
 const WAIST = 0.42;
-const ORBIT_WIDE = 1.15;
-const ORBIT_DEEP = 0.3;
+/** The orbit sits this far outside the body, world px, flattened to this share. */
+const ORBIT_OUT = 1;
+const ORBIT_DEEP = 0.42;
 const ORBIT_PACE = 1.4;
 
 /** The droplets on the near or far side of their orbit: teal-edged beads with a lit glint. */
@@ -620,8 +632,8 @@ function paintDroplets(painter: SignaturePainter, frame: OnBodyFrame, front: boo
   const orbit: Ellipse = {
     x: waist.x,
     y: waist.y,
-    across: r * ORBIT_WIDE * grownOf(frame),
-    deep: r * ORBIT_DEEP,
+    across: (r + ORBIT_OUT) * grownOf(frame),
+    deep: (r + ORBIT_OUT) * ORBIT_DEEP,
   };
   const turn = elapsed(frame) * ORBIT_PACE;
   for (let drop = 0; drop < DROPLETS; drop += 1) {
@@ -652,6 +664,6 @@ export const SWIRLING_AURA: SkillSignature = {
     paintOver(painter, frame) {
       paintDroplets(painter, frame, true);
     },
-    bounds: bodyBounds(ORBIT_WIDE + 0.2, 4),
+    bounds: bodyBounds(1, ORBIT_OUT + 4),
   },
 };

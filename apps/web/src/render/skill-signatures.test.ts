@@ -1579,7 +1579,7 @@ const WATER_BODY = [
 ] as const;
 
 /** The ones drawn in lines alone. */
-const STROKED: readonly string[] = ["elementalist.teinais-prison", "elementalist.blurred-vision"];
+const STROKED: readonly string[] = ["elementalist.teinais-prison"];
 
 describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
   it("wears each status on the body of the one skill that applies it", () => {
@@ -1660,7 +1660,7 @@ describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
         }
       }
     }
-    // Two are lines alone: they fill nothing at all.
+    // One is lines alone: it fills nothing at all.
     if (STROKED.includes(id)) {
       expect(painter.fills).toEqual([]);
     } else {
