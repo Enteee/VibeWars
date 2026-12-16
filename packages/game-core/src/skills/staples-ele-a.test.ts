@@ -403,6 +403,26 @@ describe("Gust (#2288)", () => {
     expect(away.knockdownRemaining).toBe(0);
   });
 
+  it.each([
+    [GUST, "gust", 10],
+    // Earth Magic is not ranked here: 5 s at rank 0.
+    ["elementalist.stone-sheath", "stone-sheath", 5],
+  ] as const)(
+    "%s cast on yourself puts its status on you once (#5302)",
+    (id, statusId, seconds) => {
+      const { e, nearMe, surroundings } = scene(12);
+      const { events } = land(id, e, e, surroundings);
+      const applied = events.filter(
+        (event) => event.kind === "status-applied" && event.statusId === statusId,
+      );
+      expect(applied).toHaveLength(1);
+      expect(e.statuses.get(statusId)?.durationSeconds).toBeCloseTo(seconds);
+      if (id === GUST) {
+        expect(damageTo(events, nearMe.id)).toHaveLength(1);
+      }
+    },
+  );
+
   it("strikes a foe beside both you and the ally once", () => {
     const { e, a, nearMe, surroundings } = scene(12, AREA_ADJACENT);
     // `nearMe` is within reach of both now.
