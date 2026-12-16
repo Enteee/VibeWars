@@ -927,6 +927,10 @@ export default {
 
   "options.controls": "besturing",
   "options.cosmetics": "cosmetics",
+  "options.display": "Weergave",
+  "options.eliteMoments": "Elitemomenten",
+  "options.eliteMomentsHint":
+    "Je eigen elitevaardigheid zoomt de camera in en verwarmt de randen van het scherm. De gouden ring onder iedereen die een elite gebruikt, wordt altijd getoond.",
   "options.label": "Opties",
   "options.language": "taal",
   "options.languageBusy": "Verlaat eerst de lobby of match: de taal wijzigen herlaadt de pagina.",

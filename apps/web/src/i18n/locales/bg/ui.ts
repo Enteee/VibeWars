@@ -929,6 +929,10 @@ export default {
 
   "options.controls": "управление",
   "options.cosmetics": "козметика",
+  "options.display": "Показване",
+  "options.eliteMoments": "Елитни моменти",
+  "options.eliteMomentsHint":
+    "Вашето елитно умение приближава камерата и стопля ръбовете на екрана. Златният кръг под всеки, използвал елитно умение, се показва винаги.",
   "options.label": "Настройки",
   "options.language": "език",
   "options.languageBusy": "Първо напусни лобито или мача: смяната на езика презарежда страницата.",

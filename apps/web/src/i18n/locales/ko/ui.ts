@@ -879,6 +879,10 @@ export default {
 
   "options.controls": "조작",
   "options.cosmetics": "치장",
+  "options.display": "화면",
+  "options.eliteMoments": "엘리트 순간",
+  "options.eliteMomentsHint":
+    "내 엘리트 스킬을 쓰면 카메라가 살짝 다가가고 화면 가장자리가 금빛으로 물듭니다. 엘리트를 쓴 사람 발밑의 금빛 고리는 항상 표시됩니다.",
   "options.label": "옵션",
   "options.language": "언어",
   "options.languageBusy": "먼저 로비나 매치에서 나가세요: 언어를 바꾸면 페이지가 새로고침돼요.",

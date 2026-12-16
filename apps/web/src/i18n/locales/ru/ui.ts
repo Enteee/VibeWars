@@ -1006,6 +1006,10 @@ export default {
 
   "options.controls": "управление",
   "options.cosmetics": "косметика",
+  "options.display": "Отображение",
+  "options.eliteMoments": "Элитные моменты",
+  "options.eliteMomentsHint":
+    "Ваш собственный элитный навык приближает камеру и согревает края экрана. Золотое кольцо под каждым, кто применил элитный навык, видно всегда.",
   "options.label": "Настройки",
   "options.language": "язык",
   "options.languageBusy": "Сначала выйди из лобби или матча: смена языка перезагружает страницу.",

@@ -6,6 +6,8 @@ Každý kláves v tabuľke nižšie môžeš zmeniť v **Nastaveniach** v sekcii
 kláves, ktorý sa už používa, prejde na novú akciu a obrazovka povie, ktorá
 ho stratila. Zmeny sa ukladajú okamžite.
 
+Vaša vlastná elitná zručnosť nakrátko priblíži kameru a pozlatí okraje obrazovky; zrušte označenie **Elitné okamihy** v **Nastavenia › Zobrazenie**, ak ich chcete vypnúť. Zlatý kruh pod každým, kto použije elitnú zručnosť, sa zobrazí vždy.
+
 Kláves môže byť aj kombinácia: podrž Shift, Ctrl alebo Alt a stlač kláves,
 napríklad **Shift + X**. Pohyb a Zobraziť mená berú len jeden kláves a
 prehliadač si niekoľko kombinácií necháva pre seba, napríklad Ctrl + W. Keď

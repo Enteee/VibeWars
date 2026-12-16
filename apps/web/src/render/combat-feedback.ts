@@ -29,6 +29,7 @@ import {
   slideAway,
   type BodyFlash,
 } from "./body-reactions.js";
+import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
 import { onBodyOf, signatureOf } from "./skill-signatures.js";
@@ -57,6 +58,8 @@ export interface FloatingTextSink {
   addBodyFlash(flash: BodyFlash): void;
   /** A skill with a signature strike landed (#5279): its own look plays. */
   addSignatureStrike(strike: SignatureStrike): void;
+  /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
+  addEliteCasts(casts: readonly EliteCast[]): void;
 }
 
 /** A body a signature strike touched, by id, and what it did to it. */
@@ -265,6 +268,20 @@ export function showCombatFeedback(
   });
   if (shout.length > 0) {
     scene.addShoutMarks(shout);
+  }
+  const elites = eliteCastsIn(message, snapshot.selfSessionId, (id) => {
+    const player = snapshot.players.find((p) => p.sessionId === id);
+    return player === undefined
+      ? undefined
+      : {
+          position: vec2(player.x, player.y),
+          layer: player.layer,
+          radius: ACTOR_RADIUS,
+          dead: player.dead,
+        };
+  });
+  if (elites.length > 0) {
+    scene.addEliteCasts(elites);
   }
 
   const bolt = beaconBoltFor(message, snapshot);

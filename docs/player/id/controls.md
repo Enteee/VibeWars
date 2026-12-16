@@ -6,6 +6,8 @@ Setiap tombol di tabel di bawah bisa diubah di **Opsi**, di bagian
 sudah dipakai pindah ke aksi baru, dan layar memberi tahu aksi mana yang
 kehilangan tombolnya. Perubahan langsung tersimpan.
 
+Keahlian elite milikmu sesaat mendekatkan kamera dan membuat tepi layar berpendar emas; hapus centang **Momen elite** di **Opsi › Tampilan** untuk mematikannya. Cincin emas di bawah siapa pun yang memakai elite selalu tampil.
+
 Sebuah tombol juga bisa berupa kombinasi: tahan Shift, Ctrl atau Alt lalu
 tekan tombolnya, misalnya **Shift + X**. Bergerak dan Tampilkan nama hanya
 menerima satu tombol, dan browser menyimpan beberapa kombinasi untuk dirinya

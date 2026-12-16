@@ -1010,6 +1010,10 @@ export default {
 
   "options.controls": "керування",
   "options.cosmetics": "косметика",
+  "options.display": "Відображення",
+  "options.eliteMoments": "Елітні моменти",
+  "options.eliteMomentsHint":
+    "Ваша власна елітна навичка наближає камеру й зігріває краї екрана. Золоте кільце під кожним, хто застосував елітну навичку, видно завжди.",
   "options.label": "Опції",
   "options.language": "мова",
   "options.languageBusy": "Спершу вийди з лобі чи матчу: зміна мови перезавантажує сторінку.",

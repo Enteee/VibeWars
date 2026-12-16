@@ -6,6 +6,8 @@ Orice tastă din tabelul de mai jos poate fi schimbată în **Opțiuni**, la
 deja folosită trece la noua acțiune, iar ecranul îți spune care acțiune a
 pierdut-o. Modificările se salvează imediat.
 
+Propria abilitate de elită apropie camera pentru o clipă și aurește marginile ecranului; debifează **Momente de elită** în **Opțiuni › Afișare** ca să le oprești. Inelul auriu de sub oricine folosește o elită apare întotdeauna.
+
 O tastă poate fi și o combinație: ține apăsat Shift, Ctrl sau Alt și apasă
 tasta, de exemplu **Shift + X**. Mișcare și Arată nume primesc o singură
 tastă, iar browserul păstrează câteva combinații pentru el, de exemplu

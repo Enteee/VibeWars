@@ -6,6 +6,8 @@ Toda tecla da tabela abaixo pode ser trocada em **Opções**, em
 quiser; uma tecla já em uso passa para a nova ação, e a tela diz qual
 ação ficou sem ela. As alterações são salvas na hora.
 
+A tua própria habilidade de elite aproxima a câmara por um instante e doura as margens do ecrã; desmarca **Momentos de elite** em **Opções › Ecrã** para os desligar. O anel dourado sob quem usa uma elite aparece sempre.
+
 Uma tecla também pode ser uma combinação: segure Shift, Ctrl ou Alt e
 pressione a tecla, como **Shift + X**. Andar e Mostrar nomes aceitam só uma
 tecla, e o navegador reserva algumas combinações para si, como Ctrl + W.

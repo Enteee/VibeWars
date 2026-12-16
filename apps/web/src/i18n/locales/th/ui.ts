@@ -875,6 +875,10 @@ export default {
 
   "options.controls": "การควบคุม",
   "options.cosmetics": "ของตกแต่ง",
+  "options.display": "การแสดงผล",
+  "options.eliteMoments": "ช่วงเวลาอีลีท",
+  "options.eliteMomentsHint":
+    "สกิลอีลีทของคุณจะดึงกล้องเข้าใกล้และทำให้ขอบจอเรืองทอง วงแหวนทองใต้ผู้ที่ใช้อีลีทจะแสดงเสมอ",
   "options.label": "ตั้งค่า",
   "options.language": "ภาษา",
   "options.languageBusy": "ออกจากล็อบบี้หรือแมตช์ก่อน: การเปลี่ยนภาษาจะโหลดหน้าใหม่",
