@@ -118,6 +118,19 @@ doelwit dat hun team heeft aangewezen, gaat voor, bij welk team het ook hoort.
 Alleen spelers tellen: de geest of bewakers van een team die in de buurt staan,
 laten bots niet naar dat team draaien.
 
+## Guild Battle
+
+In een Guild Battle spelen bots om de vlag en de Gildeheer. Eén bot van
+elk team, nooit een healer, haalt de vlag van het team en plant hem op
+de standaard; sterft hij, dan neemt een ander het over. Een bot laat de
+vlag aan jou over als je op het punt staat hem zelf op te nemen, en
+volgt je zolang je hem draagt. Bots sturen een gevallen vijandelijke
+vlag naar huis als er geen vijand in de buurt is. Ze gaan op de
+vijandelijke Gildeheer af als hun team twee of meer spelers meer heeft,
+of na 20 minuten als hun team die heer niet meer schade heeft gedaan dan
+de vijand de hunne. Wordt je eigen Gildeheer aangevallen, dan komen de
+bots terug om hem te verdedigen.
+
 ## Random Arena
 
 Een Random Arena heeft geen bots: elke plek is een echte speler, en je wacht tot

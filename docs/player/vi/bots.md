@@ -108,6 +108,18 @@ vào một đội mới khi đội khác đang tấn công chúng. Mục tiêu d
 được ưu tiên, dù nó thuộc đội nào. Chỉ người chơi mới được tính: ma hay lính
 gác của một đội đứng gần đó không khiến bot quay sang đội đó.
 
+## Chiến Bang
+
+Trong Chiến Bang, bot chơi vì lá cờ và Lãnh chúa Bang. Mỗi đội có một
+bot, không bao giờ là bot hồi máu, đi lấy cờ của đội và cắm lên bệ; nếu
+nó chết, một bot khác sẽ thay. Bot nhường cờ cho bạn khi bạn sắp tự nhặt
+nó, và đi theo bạn khi bạn mang cờ. Bot gửi lá cờ rơi của địch về căn cứ
+khi không có địch nào ở gần. Chúng tấn công Lãnh chúa Bang của địch khi
+đội chúng đông hơn từ hai người chơi trở lên, hoặc sau 20 phút nếu đội
+chúng chưa gây cho Lãnh chúa đó nhiều sát thương hơn địch đã gây cho
+Lãnh chúa của chúng. Khi Lãnh chúa Bang của chính bạn bị tấn công, bot
+quay về bảo vệ nó.
+
 ## Đấu trường ngẫu nhiên
 
 Đấu trường ngẫu nhiên không có bot: mọi chỗ đều là người chơi thật, và bạn

@@ -109,6 +109,18 @@ napada. Meta koju je označio njihov tim dolazi prva, u kojem god timu
 bila. Računaju se samo igrači: sablast ili stražari nekog tima u blizini
 ne okreću botove na taj tim.
 
+## Bitka cehova
+
+U bitci cehova botovi igraju za zastavu i Gospodara ceha. Jedan bot iz
+svakog tima, nikad iscjelitelj, donosi zastavu svog tima i postavlja je
+na stalak; ako pogine, preuzima drugi. Bot ti prepušta zastavu kad je
+upravo sam namjeravaš podići i prati te dok je nosiš. Botovi šalju
+ispuštenu neprijateljsku zastavu kući kad nijedan neprijatelj nije
+blizu. Napadaju neprijateljskog Gospodara ceha kad njihov tim ima dva
+ili više igrača više, ili nakon 20 minuta ako njihov tim tom Gospodaru
+nije nanio više štete nego što je neprijatelj nanio njihovom. Kad netko
+napadne tvog Gospodara ceha, botovi se vraćaju da ga brane.
+
 ## Nasumična arena
 
 Nasumična arena nema botova: svako mjesto zauzima pravi igrač, a čekaš

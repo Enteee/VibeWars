@@ -117,6 +117,19 @@ alta. O țintă anunțată de echipa lor are prioritate, indiferent din ce echip
 face parte. Contează doar jucătorii: fantoma sau gărzile unei echipe aflate în
 apropiere nu îi fac pe boți să se întoarcă spre acea echipă.
 
+## Bătălie de bresle
+
+Într-o Bătălie de bresle, boții joacă pentru steag și pentru Lordul
+breslei. Un bot din fiecare echipă, niciodată un vindecător, aduce
+steagul echipei și îl plantează pe suport; dacă moare, preia altul. Un
+bot îți lasă steagul când ești pe punctul să-l ridici tu, și te urmează
+cât timp îl porți. Boții trimit acasă un steag inamic căzut când niciun
+inamic nu e aproape. Atacă Lordul breslei inamice când echipa lor are
+doi sau mai mulți jucători în plus, sau după 20 de minute dacă echipa
+lor nu i-a făcut acelui Lord mai multe daune decât i-a făcut inamicul
+Lordului lor. Când propriul tău Lord al breslei e atacat, boții se
+întorc să-l apere.
+
 ## Arenă aleatorie
 
 O Arenă aleatorie nu are boți: fiecare loc este un jucător real și aștepți până

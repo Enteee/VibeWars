@@ -120,6 +120,19 @@ outra os ataca. Um alvo anunciado pela equipe deles vem primeiro, seja de
 qual equipe for. Só jogadores contam: o fantasma ou os guardas de uma
 equipe por perto não fazem os bots se voltarem contra ela.
 
+## Batalha de Guildas
+
+Em uma Batalha de Guildas, os bots jogam pela bandeira e pelo Lorde da
+Guilda. Um bot de cada equipe, nunca um curandeiro, busca a bandeira da
+equipe e a finca no suporte; se ele morrer, outro assume. Um bot deixa a
+bandeira para você quando você está prestes a pegá-la, e segue você
+enquanto a carrega. Os bots mandam de volta para casa uma bandeira
+inimiga caída quando não há inimigo por perto. Eles vão atrás do Lorde
+da Guilda inimigo quando a equipe deles tem dois ou mais jogadores a
+mais, ou depois de 20 minutos se a equipe deles não causou mais dano a
+esse Lorde do que o inimigo causou ao deles. Quando o seu próprio Lorde
+da Guilda é atacado, os bots voltam para defendê-lo.
+
 ## Arena Aleatória
 
 Uma Arena Aleatória não tem bots: toda vaga é de um jogador de verdade, e

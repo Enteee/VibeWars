@@ -112,6 +112,18 @@ hráčov, a nevrhajú sa na čerstvý tím, kým na nich iný
 tíme. Počítajú sa len hráči: prízrak alebo stráže tímu stojace nablízku
 neobrátia botov proti tomu tímu.
 
+## Cechová bitka
+
+V cechovej bitke hrajú boti o vlajku a o Pána cechu. Jeden bot z každého
+tímu, nikdy liečiteľ, prinesie vlajku tímu a zapichne ju do stojana; keď
+zomrie, prevezme to iný. Bot ti nechá vlajku, keď ju sám ideš zdvihnúť,
+a kým ju nesieš, ide za tebou. Spadnutú nepriateľskú vlajku boti pošlú
+domov, keď nablízku nie je žiadny nepriateľ. Na nepriateľského Pána
+cechu idú, keď má ich tím o dvoch alebo viac hráčov viac, alebo po 20
+minútach, keď ich tím tomu pánovi nespôsobil viac poškodenia, než
+nepriateľ spôsobil ich pánovi. Keď niekto zaútočí na tvojho vlastného
+Pána cechu, boti sa vrátia a bránia ho.
+
 ## Náhodná aréna
 
 Náhodná aréna nemá botov: každé miesto je skutočný hráč a čakáš,

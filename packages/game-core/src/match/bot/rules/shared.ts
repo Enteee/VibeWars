@@ -12,6 +12,7 @@ import { distance, ZERO, type Vec2 } from "../../../vec2.js";
 import type { BehaviourIntent, Reaction } from "../../behaviour.js";
 import type { BehaviourContext } from "../../behaviour.js";
 import { BUNDLE_REACH_UNITS } from "../../carried.js";
+import { carriedFlag } from "../../flags.js";
 import { ghostId, isGhostId, onHill } from "../../ghost.js";
 import { atObjective } from "../../layer-rules.js";
 import { carriedRelic } from "../../relics.js";
@@ -241,7 +242,8 @@ export function relicGoal(
  * `fromFight`, one with a foe in spell range, which `run-relic` sends
  * from its fight; else that one is passed over. Last, one an earlier
  * rule holds back, a healer behind its ward or one resting below
- * `REST_FRACTION`, out of any fight. Among equals, one already on its
+ * `REST_FRACTION`, out of any fight; not a healer unless `healers`
+ * (#5316). Among equals, one already on its
  * way keeps the errand, however its route bends (#3707): nearest by a
  * straight line, two bots would hand it back and forth as each walks.
  */
@@ -251,6 +253,7 @@ export function sentTo(
   targetId: string,
   humans: boolean,
   fromFight: boolean,
+  healers = true,
 ): boolean {
   const team = context.self.combatant.team;
   let best: Participant | undefined;
@@ -264,11 +267,11 @@ export function sentTo(
       mate.combatant.dead ||
       mate.creature !== undefined ||
       (!bot && (!humans || distance(mate.position, point) > BUNDLE_REACH_UNITS)) ||
-      carriedRelic(context.objectives.relics, mate.id) !== undefined
+      carriesObjective(context, mate.id)
     ) {
       continue;
     }
-    const tier = bot ? sentTier(context, mate, fromFight) : 0;
+    const tier = bot ? sentTier(context, mate, fromFight, healers) : 0;
     if (tier === undefined) {
       continue;
     }
@@ -293,12 +296,25 @@ function sentTier(
   context: BehaviourContext,
   mate: Participant,
   fromFight: boolean,
+  healers: boolean,
 ): number | undefined {
+  if (!healers && roleOf(mate) === "healer") {
+    return undefined;
+  }
   const held = heldBack(mate);
   if (!fighting(context, mate)) {
     return held ? 2 : 0;
   }
   return fromFight && !held ? 1 : undefined;
+}
+
+/** Whether `id` carries a relic (#2581) or a flag (#5316). */
+export function carriesObjective(context: BehaviourContext, id: string): boolean {
+  const { relics, flags } = context.objectives;
+  return (
+    carriedRelic(relics, id) !== undefined ||
+    (flags !== undefined && carriedFlag(flags.flags, id) !== undefined)
+  );
 }
 
 /** Whether `position` pulls bot `mate` back to its ward, or `rest` stands it still. */
@@ -375,7 +391,7 @@ export interface Errand {
  * from its errand for a passing scout. A foe is behind when it is
  * farther from `goal` than the bot by more than `POSITION_SLACK`, and
  * leaves it be when it targets nobody of the bot's team, carries no
- * relic, is no ghost on the altar and stands off `goal`. One that
+ * relic or flag, is no ghost on the altar and stands off `goal`. One that
  * targets one of the bot's team, or comes nearer the goal, counts again.
  */
 export function onErrand(
@@ -387,13 +403,13 @@ export function onErrand(
   const ours = new Set(
     context.participants.filter((other) => other.combatant.team === team).map((other) => other.id),
   );
-  const { altar, altarLayer, relics } = context.objectives;
+  const { altar, altarLayer } = context.objectives;
   const own = distance(self.position, goal.position);
   const behind = (foe: Participant): boolean =>
     distance(foe.position, goal.position) > own + POSITION_SLACK &&
     (foe.targetId === undefined || !ours.has(foe.targetId)) &&
     (foe.combatant.attack?.targetId === undefined || !ours.has(foe.combatant.attack.targetId)) &&
-    carriedRelic(relics, foe.id) === undefined &&
+    !carriesObjective(context, foe.id) &&
     !(isGhostId(foe.id) && altar !== undefined && onHill(altar, altarLayer, foe)) &&
     !atObjective(goal.position, goal.layer, foe, BUNDLE_REACH_UNITS);
   return { ...rule, foes: rule.foes.filter((foe) => !behind(foe)) };

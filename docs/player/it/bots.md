@@ -48,6 +48,10 @@ Quando nessuno della tua squadra ha segnalato un bersaglio, uno dei tuoi bot seg
 
 In uno scontro a tre squadre, i bot combattono una squadra nemica alla volta: quella che li attacca o, se nessuno lo fa, la più ferita a portata. Restano su quella squadra finché un'altra non gli mette addosso chiaramente più giocatori, e non caricano una squadra fresca mentre un'altra li sta attaccando. Un bersaglio segnalato dalla loro squadra viene prima, di qualunque squadra sia. Contano solo i giocatori: il fantasma o le guardie di una squadra lì vicino non bastano a farli voltare verso quella squadra.
 
+## Battaglia di gilda
+
+In una Battaglia di gilda, i bot giocano per la bandiera e il Signore della gilda. Un bot per squadra, mai un guaritore, va a prendere la bandiera della squadra e la pianta sulla Base bandiera; se muore, ne subentra un altro. Un bot ti lascia la bandiera quando stai per prenderla tu, e ti segue mentre la porti. I bot rimandano a casa una bandiera nemica caduta quando non ci sono nemici vicini. Vanno contro il Signore della gilda nemico quando la loro squadra ha due o più giocatori in più, o dopo 20 minuti se la loro squadra non ha inflitto a quel Signore più danni di quanti il nemico ne abbia inflitti al loro. Quando il tuo Signore della gilda viene attaccato, i bot tornano a difenderlo.
+
 ## Arena casuale
 
 Un'Arena casuale non ha bot: ogni posto è un giocatore vero, e si aspetta finché non ce ne sono abbastanza in coda.

@@ -118,6 +118,18 @@ andet angriber dem. Et mål, deres hold har udpeget, kommer først, uanset
 hvilket hold det er på. Kun spillere tæller: et holds spøgelse eller
 vagter, der står i nærheden, får ikke bots til at vende sig mod det hold.
 
+## Laugskamp
+
+I en Laugskamp spiller bots om flaget og Laugsherren. Én bot fra hvert
+hold, aldrig en healer, henter holdets flag og planter det på standen;
+dør den, overtager en anden. En bot overlader flaget til dig, når du
+selv er ved at tage det op, og følger dig, mens du bærer det. Bots
+sender en fjendes tabte flag hjem, når ingen fjende er i nærheden. De
+går efter fjendens Laugsherre, når deres hold er to eller flere spillere
+foran, eller efter 20 minutter, hvis deres hold ikke har gjort mere
+skade på den herre, end fjenden har gjort på deres. Når din egen
+Laugsherre bliver angrebet, kommer bots tilbage og forsvarer den.
+
 ## Tilfældig arena
 
 En Tilfældig arena har ingen bots: hver plads er en rigtig spiller, og du
