@@ -241,7 +241,7 @@ export function paintEliteSigil(
 
 /** The edge glow's depth into the view, a share of each side, and its steps. */
 const GLOW_DEPTH = 0.12;
-const GLOW_STEPS = 6;
+const GLOW_STEPS = 16;
 /** A unit square's corners, clockwise from the top left. */
 const CORNERS = [
   [-1, -1],

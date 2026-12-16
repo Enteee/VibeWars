@@ -2198,6 +2198,7 @@ export class ArenaScene extends Phaser.Scene {
     this.eliteGlow = this.add
       .graphics()
       .setDepth(renderOrder({ kind: "elite-glow" }))
+      .setBlendMode(Phaser.BlendModes.ADD)
       .setVisible(false);
     paintEdgeGlow(this.eliteGlow);
     this.stackAtlas = new StackAtlas(
