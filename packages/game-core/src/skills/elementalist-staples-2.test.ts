@@ -423,5 +423,14 @@ describe("in a match (#1575)", () => {
       expect(damageIn(log, "g")).toBeGreaterThan(0);
       expect(damageIn(log, "far")).toBe(0);
     });
+
+    it("strikes the target before the foes it splashes: its look splashes out from the first (#5280)", () => {
+      const sim = match(BAR);
+      expect(sim.requestAttack("f", "c")).toEqual({ ok: true });
+      const log = events(cast(sim, BAR, "elementalist.liquid-flame"), "elementalist.liquid-flame");
+      const struck = log.flatMap((event) => (event.kind === "damage" ? [event.targetId] : []));
+      expect(struck[0]).toBe("f");
+      expect(struck).toContain("g");
+    });
   });
 });

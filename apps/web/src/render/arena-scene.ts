@@ -5728,9 +5728,17 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     this.drawSignatureAftermaths(g, seen, clock, view);
-    const shake = strikes[0]?.art.shake;
+    // The strongest jolt of the areas that struck, from where those that jolt struck.
+    const shaking = strikes.filter((strike) => strike.art.shake.intensity > 0);
+    const shake = shaking.reduce<Shake | undefined>(
+      (strongest, { art }) =>
+        strongest === undefined || art.shake.intensity > strongest.intensity
+          ? art.shake
+          : strongest,
+      undefined,
+    );
     if (shake !== undefined) {
-      shakeIfSeen(this.cameras.main, strikes, shake.ms, shake.intensity, this.reducedMotion);
+      shakeIfSeen(this.cameras.main, shaking, shake.ms, shake.intensity, this.reducedMotion);
     }
     this.groundClock = clock;
     this.drawShoutRings(g);
@@ -5895,7 +5903,8 @@ export class ArenaScene extends Phaser.Scene {
     } else {
       g.strokeCircle(x, y, effect.radius);
     }
-    if (art === "fire") {
+    // A signature that draws its own fire (#5280) stands in for the tongues.
+    if (art === "fire" && signature?.art.ownFire !== true) {
       this.drawFlames(g, effect, x, y, fade);
     } else if (art === "ward") {
       this.drawDome(g, effect.radius, x, y, fade);

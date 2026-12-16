@@ -45,7 +45,7 @@ import {
 } from "../training/local-connection.js";
 import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
-import type { ArenaSnapshot } from "../render/arena-snapshot.js";
+import type { ArenaSnapshot, RenderableGroundEffect } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { SKILL_SIGNATURES } from "../render/skill-signatures.js";
 import { presetEmblem } from "../render/cape-shape.js";
@@ -307,7 +307,10 @@ async function mountMap(
  * fourth a critical hit, in turn: a team fight's sparks at their busiest
  * (#4659). With `?fire`, a Fire Magic signature strike lands every frame,
  * each skill in turn, on a body and the two beside it, every other one as
- * an area: eight fire elementalists at their busiest (#5279).
+ * an area: eight fire elementalists at their busiest (#5279). With
+ * `?fireareas`, a Fire Magic pulse area burns under every body, each
+ * skill in turn, laid again as it runs out: their floors, pulses and
+ * aftermaths at once (#5280).
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
@@ -324,8 +327,14 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   const fireSkills = Object.keys(SKILL_SIGNATURES).filter(
     (id) => SKILL_SIGNATURES[id]?.impact !== undefined,
   );
+  const fireAreas = live && query.has("fireareas");
+  const areaSkills = Object.keys(SKILL_SIGNATURES).filter(
+    (id) => SKILL_SIGNATURES[id]?.groundPulse !== undefined,
+  );
   let hits = 0;
   let framesSince = -1;
+  let base: ArenaSnapshot | undefined;
+  const startedAt = performance.now();
   viewport.onFrame(() => {
     if (framesSince >= 0) {
       framesSince += 1;
@@ -368,12 +377,50 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           burnSeconds: 3,
         });
       }
+      if (fireAreas && base !== undefined) {
+        const clock = (performance.now() - startedAt) / 1000;
+        viewport.scene.setSnapshot({
+          ...base,
+          clock,
+          groundEffects: scene.actors.map((at, index) => fireArea(areaSkills, index, at, clock)),
+        });
+      }
       return;
     }
     viewport.setCamera({ ...scene.camera, targetZoom: scene.camera.zoom }, NO_COVER);
-    viewport.scene.setSnapshot(withCreatures(snapshot(), scene));
+    base = withCreatures(snapshot(), scene);
+    viewport.scene.setSnapshot(base);
     framesSince = 0;
   });
+}
+
+/** How long each of `?fireareas`' areas burns before the next is laid, s. */
+const FIRE_AREA_SECONDS = 6;
+
+/**
+ * The `index`th body's fire area at `clock`: `areaSkills` in turn, each
+ * laid for `FIRE_AREA_SECONDS`, the bodies a second apart so they pulse
+ * and run out at different moments.
+ */
+function fireArea(
+  areaSkills: readonly string[],
+  index: number,
+  at: { readonly x: number; readonly y: number },
+  clock: number,
+): RenderableGroundEffect {
+  const round = Math.floor((clock + index) / FIRE_AREA_SECONDS);
+  return {
+    id: 1 + round * 64 + index,
+    skillId: areaSkills[(round + index) % areaSkills.length] ?? "elementalist.fire-storm",
+    position: { x: at.x, y: at.y },
+    layer: 0,
+    radius: 81,
+    reach: "foes",
+    owner: index % 2 === 0 ? "ally" : "enemy",
+    dashed: index % 2 === 1,
+    endsAt: (round + 1) * FIRE_AREA_SECONDS - index,
+    durationSeconds: FIRE_AREA_SECONDS,
+  };
 }
 
 /** What `?map-shot=<mapId>` puts on `window.__mapShot` for `scripts/assets/map-shot.mjs` (#4664). */

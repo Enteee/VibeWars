@@ -26,22 +26,22 @@ import type {
 import type { Box } from "./graphics-cull.js";
 
 /** The fire family's colours (`visual-style.md` §1): the danger pair, a white heart, soot. */
-const FIRE = 0xff8a3d;
-const GOLD = 0xffd23d;
-const PALE = 0xffe890;
-const WHITE = 0xffffff;
-const EMBER = 0xd2541c;
-const SOOT = 0x140e0a;
-const SMOKE = 0x4a4038;
-const CRUST = 0x2a1810;
-const SHADOW = 0x000000;
+export const FIRE = 0xff8a3d;
+export const GOLD = 0xffd23d;
+export const PALE = 0xffe890;
+export const WHITE = 0xffffff;
+export const EMBER = 0xd2541c;
+export const SOOT = 0x140e0a;
+export const SMOKE = 0x4a4038;
+export const CRUST = 0x2a1810;
+export const SHADOW = 0x000000;
 /** Mind Burn's bonus heart: a violet tinge, small. */
 const VIOLET = 0xb070ff;
 /** Energy coming back: blue-white motes, never a large blue. */
 const MOTE = 0xcfe6ff;
 
 /** The age a look holds under reduced motion, s: its brightest moment. */
-const STILL_AGE = 0.05;
+export const STILL_AGE = 0.05;
 /**
  * Under reduced motion, how long a strike shows its held air art, s: a
  * still flash, after which only its ground art stays.
@@ -50,20 +50,20 @@ export const STILL_FLASH = 0.15;
 /** The longest any air art lies over a body, s (ADR-0070, the study's cap). */
 export const AIR_CAP = 0.6;
 /** The least radius a strike's burst is drawn at, world px: a body and a half. */
-const BODY_BURST = 22;
+export const BODY_BURST = 22;
 /** The margin past a strike's radius any look may paint, world px. */
 const REACH = 70;
 
-const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
+export const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 /** Quick out, slow in: a burst's growth. */
-const easeOut = (t: number): number => 1 - (1 - t) ** 2;
+export const easeOut = (t: number): number => 1 - (1 - t) ** 2;
 
 /**
  * `signature` with its strike's air art held to the over-body cap: none
  * past `AIR_CAP`, nor past the still flash under reduced motion, where
  * its held age would otherwise keep it over the body for its whole life.
  */
-function capped(signature: SkillSignature): SkillSignature {
+export function capped(signature: SkillSignature): SkillSignature {
   const impact = signature.impact;
   if (impact === undefined) {
     return signature;
@@ -82,12 +82,12 @@ function capped(signature: SkillSignature): SkillSignature {
 }
 
 /** The age a strike is drawn at: held still under reduced motion. */
-function ageOf(frame: ImpactFrame): number {
+export function ageOf(frame: ImpactFrame): number {
   return frame.reducedMotion ? STILL_AGE : frame.age;
 }
 
 /** A strike's box: its radius out, and `REACH` past it. */
-function boundsAround(x: number, y: number, radius: number): Box {
+export function boundsAround(x: number, y: number, radius: number): Box {
   const reach = Math.max(radius, BODY_BURST) * 1.6 + REACH;
   return { left: x - reach, top: y - reach * 2, right: x + reach, bottom: y + reach };
 }
@@ -98,15 +98,15 @@ function none(): void {
 }
 
 /** A burst the size of a whole area lies on the ground at this strength: the bodies in it stay seen. */
-const AREA_BURST = 0.55;
+export const AREA_BURST = 0.55;
 /** The hot heart a strike bursts into over the bodies, at most this radius, world px. */
-const HEART = 16;
+export const HEART = 16;
 
 /**
  * A fire burst `t` 0..1 through: four discs from ember to a white heart,
  * swelling to `radius` fast and fading as they go.
  */
-function paintBurst(
+export function paintBurst(
   painter: SignaturePainter,
   at: Point,
   radius: number,
@@ -125,7 +125,7 @@ function paintBurst(
 }
 
 /** A shock ring `t` 0..1 through, running out from `from` to `to` px and thinning. */
-function paintRing(
+export function paintRing(
   painter: SignaturePainter,
   at: Point,
   from: number,
@@ -142,7 +142,7 @@ function paintRing(
  * `count` embers thrown up from within `spread` of `at`, `t` 0..1 through
  * their life: each rises and drifts, cooling from gold to ember as it goes.
  */
-function paintEmbers(
+export function paintEmbers(
   painter: SignaturePainter,
   at: Point,
   spread: number,
@@ -163,7 +163,7 @@ function paintEmbers(
 }
 
 /** A flame tongue standing on `base`, `height` tall and `width` wide at its root, at `alpha`. */
-function paintTongue(
+export function paintTongue(
   painter: SignaturePainter,
   base: Point,
   height: number,
@@ -188,7 +188,7 @@ function paintTongue(
 }
 
 /** A soft scorch on the ground, `radius` across, at `alpha`: two soot blobs. */
-function paintScorch(
+export function paintScorch(
   painter: SignaturePainter,
   at: Point,
   radius: number,
@@ -243,7 +243,7 @@ function castPower(frame: CastFrame): { grow: number; flash: number; fade: numbe
 }
 
 /** The flicker phase of a look at `clock`: still under reduced motion. */
-function flicker(clock: number, reducedMotion: boolean, rate = 9): number {
+export function flicker(clock: number, reducedMotion: boolean, rate = 9): number {
   return reducedMotion ? 0 : clock * rate;
 }
 

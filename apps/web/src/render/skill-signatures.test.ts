@@ -237,6 +237,10 @@ const FIRE_SKILLS = [
   "elementalist.glowing-gaze",
   "elementalist.phoenix",
   "elementalist.star-burst",
+  // The caster bursts and splash of slice 2 (#5280).
+  "elementalist.inferno",
+  "elementalist.flame-burst",
+  "elementalist.liquid-flame",
 ];
 
 function hit(at: Partial<ImpactHit> = {}): ImpactHit {
@@ -286,7 +290,7 @@ function shot(clock: number, at: Partial<ProjectileFrame> = {}): ProjectileFrame
 }
 
 describe("Fire Magic's signatures (#5279)", () => {
-  it("gives each of the twelve a look of its own", () => {
+  it("gives each of its strikes and shots a look of its own", () => {
     for (const id of FIRE_SKILLS) {
       expect(getSkill(id)?.id).toBe(id);
       const signature = signatureOf(id);
@@ -450,5 +454,143 @@ describe("Fire Magic's signatures (#5279)", () => {
     for (const id of FIRE_SKILLS) {
       expect(signatureOf(id)?.impact?.shake !== undefined, id).toBe(id === "elementalist.meteor");
     }
+  });
+});
+
+const FIRE_AREAS = [
+  "elementalist.fire-storm",
+  "elementalist.lava-font",
+  "elementalist.bed-of-coals",
+  "elementalist.breath-of-fire",
+  "elementalist.searing-heat",
+  "elementalist.savannah-heat",
+];
+
+function areaArt(id: string): GroundPulseArt {
+  const art = signatureOf(id)?.groundPulse;
+  if (art === undefined) {
+    throw new Error(`${id} has no pulse art`);
+  }
+  return art;
+}
+
+/** `id`'s area as it lands at 10 s, its pulses and its end from the catalog. */
+function area(id: string, clock: number, at: Partial<GroundPulseFrame> = {}): GroundPulseFrame {
+  const skill = getSkill(id);
+  const effect = skill?.effects.find((candidate) => candidate.kind === "create-ground-effect");
+  const seconds =
+    effect?.kind === "create-ground-effect" && "flat" in effect.durationSeconds
+      ? effect.durationSeconds.flat
+      : 0;
+  return {
+    ...frame(clock, { startedAt: 10, endsAt: 10 + seconds, radius: 40, seed: 11 }),
+    pulses: skill === undefined ? [] : pulseTimes(skill, 10),
+    ...at,
+  };
+}
+
+/** Everything an area paints this frame while it lasts: its ground, its burst and what flies. */
+function areaShapes(art: GroundPulseArt, at: GroundPulseFrame): Shapes {
+  return seen((painter) => {
+    art.paintGround(painter, at);
+    art.paintBurst(painter, at);
+    art.paintAir(painter, at);
+  });
+}
+
+describe("Fire Magic's ground areas (#5280)", () => {
+  it("draws every pulse area from a skill whose ground effect pulses", () => {
+    for (const [id, signature] of Object.entries(SKILL_SIGNATURES)) {
+      if (signature?.groundPulse === undefined) {
+        continue;
+      }
+      const skill = getSkill(id);
+      expect(skill === undefined ? [] : pulseTimes(skill, 0), id).not.toEqual([]);
+    }
+  });
+
+  it("gives each of the six a look of its own", () => {
+    const arts = FIRE_AREAS.map(areaArt);
+    expect(new Set([...arts, meteorArt()]).size).toBe(arts.length + 1);
+  });
+
+  it.each(FIRE_AREAS)("%s: draws while it lasts, then only its aftermath, then nothing", (id) => {
+    const art = areaArt(id);
+    for (const clock of [10, 10.4, 11.6]) {
+      expect(areaShapes(art, area(id, clock)).length, `${id} at ${String(clock)}`).toBeGreaterThan(
+        0,
+      );
+    }
+    const over = area(id, area(id, 0).endsAt + 0.01);
+    expect(areaShapes(art, over)).toEqual([]);
+    expect(seen((painter) => art.paintAftermath(painter, over, 1)).length).toBeGreaterThan(0);
+    expect(seen((painter) => art.paintAftermath(painter, over, 0))).toEqual([]);
+  });
+
+  it.each(FIRE_AREAS)("%s: holds one still frame under reduced motion", (id) => {
+    const art = areaArt(id);
+    const still = (clock: number): Shapes =>
+      areaShapes(art, area(id, clock, { reducedMotion: true }));
+    expect(still(10.2).length).toBeGreaterThan(0);
+    expect(still(10.2)).toEqual(still(12.7));
+    const over = area(id, 30, { reducedMotion: true });
+    expect(seen((painter) => art.paintAftermath(painter, { ...over, clock: 30 }, 0.5))).toEqual(
+      seen((painter) => art.paintAftermath(painter, { ...over, clock: 30.3 }, 0.5)),
+    );
+  });
+
+  it("grows Savannah Heat's fire taller with each pulse", () => {
+    const art = areaArt("elementalist.savannah-heat");
+    const tallest = (clock: number): number => {
+      // A tongue's height: from its base's corners down at y0 to its tip at y2.
+      const heights = areaShapes(art, area("elementalist.savannah-heat", clock, { radius: 81 }))
+        .filter((shape) => shape.name === "fillTriangle")
+        .map((shape) => (shape.args[1] ?? 0) - (shape.args[5] ?? 0));
+      return Math.max(...heights);
+    };
+    expect(tallest(14.5)).toBeGreaterThan(tallest(10.5) * 2);
+  });
+
+  it("jolts the camera for Lava Font's geyser alone, and lightly", () => {
+    for (const id of FIRE_AREAS) {
+      const { shake } = areaArt(id);
+      expect(shake.intensity > 0, id).toBe(id === "elementalist.lava-font");
+      expect(shake.intensity).toBeLessThan(meteorArt().shake.intensity);
+    }
+  });
+
+  it("leaves every fire area's aftermath for the study's 2 s", () => {
+    for (const id of FIRE_AREAS) {
+      expect(areaArt(id).aftermathSeconds, id).toBe(2);
+    }
+  });
+
+  it("draws its own fire in place of a fire area's tongues", () => {
+    expect(FIRE_AREAS.every((id) => areaArt(id).ownFire)).toBe(true);
+    expect(meteorArt().ownFire).toBe(false);
+  });
+
+  it("flies Liquid Flame's burning droplets out only to the foes it splashed", () => {
+    const art = signatureOf("elementalist.liquid-flame")?.impact;
+    const splashed = [hit(), hit({ at: { x: 360, y: 320 } }), hit({ at: { x: 250, y: 340 } })];
+    const count = (hits: ImpactHit[]): number =>
+      seen((painter) => art?.paintAir(painter, strike(0.15, { hits }))).length;
+    expect(count(splashed)).toBeGreaterThan(count([hit()]));
+  });
+
+  it("rings Inferno flat round the caster, and blooms Flame Burst round and wider", () => {
+    const widest = (id: string, radius: number): number => {
+      const painter = alphaRecorder();
+      signatureOf(id)?.impact?.paintGround(painter, strike(0.4, { radius }));
+      return Math.max(
+        ...painter.shapes
+          .filter((shape) => shape.alpha > 0 && shape.name.includes("Circle"))
+          .map((shape) => shape.args[2] ?? 0),
+      );
+    };
+    expect(widest("elementalist.inferno", 40)).toBeCloseTo(40, 0);
+    expect(widest("elementalist.flame-burst", 81)).toBeGreaterThan(
+      widest("elementalist.inferno", 40),
+    );
   });
 });
