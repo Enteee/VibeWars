@@ -547,7 +547,7 @@
       "h": 12
     },
     "projectile/spear": {
-      "x": 198,
+      "x": 66,
       "y": 409,
       "w": 32,
       "h": 12
@@ -558,165 +558,153 @@
       "w": 32,
       "h": 12
     },
-    "projectile/lightning-orb": {
-      "x": 330,
-      "y": 376,
-      "w": 32,
-      "h": 12
-    },
     "projectile/ice-shard": {
-      "x": 396,
+      "x": 264,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile/water-trident": {
-      "x": 429,
+      "x": 297,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile/ebon-hawk": {
-      "x": 462,
+      "x": 330,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile/stone": {
-      "x": 66,
-      "y": 409,
+      "x": 429,
+      "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile/thrown-dagger": {
-      "x": 165,
+      "x": 33,
       "y": 409,
       "w": 32,
       "h": 12
     },
     "projectile/deathly-swarm": {
-      "x": 231,
+      "x": 99,
       "y": 409,
       "w": 32,
       "h": 12
     },
     "projectile-team/arrow": {
-      "x": 264,
+      "x": 132,
       "y": 409,
       "w": 32,
       "h": 12
     },
     "projectile-team/spear": {
-      "x": 330,
-      "y": 422,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/bolt": {
-      "x": 330,
-      "y": 409,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/lightning-orb": {
-      "x": 462,
-      "y": 409,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/ice-shard": {
-      "x": 33,
-      "y": 422,
-      "w": 32,
-      "h": 12
-    },
-    "projectile-team/water-trident": {
       "x": 66,
       "y": 422,
       "w": 32,
       "h": 12
     },
+    "projectile-team/bolt": {
+      "x": 198,
+      "y": 409,
+      "w": 32,
+      "h": 12
+    },
+    "projectile-team/ice-shard": {
+      "x": 264,
+      "y": 409,
+      "w": 32,
+      "h": 12
+    },
+    "projectile-team/water-trident": {
+      "x": 297,
+      "y": 409,
+      "w": 32,
+      "h": 12
+    },
     "projectile-team/ebon-hawk": {
-      "x": 99,
-      "y": 422,
+      "x": 330,
+      "y": 409,
       "w": 32,
       "h": 12
     },
     "projectile-team/stone": {
-      "x": 198,
-      "y": 422,
+      "x": 429,
+      "y": 409,
       "w": 32,
       "h": 12
     },
     "projectile-team/thrown-dagger": {
-      "x": 297,
+      "x": 33,
       "y": 422,
       "w": 32,
       "h": 12
     },
     "projectile-team/deathly-swarm": {
-      "x": 363,
+      "x": 99,
       "y": 422,
       "w": 32,
       "h": 12
     },
     "profession/warrior": {
-      "x": 396,
+      "x": 132,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/ranger": {
-      "x": 408,
+      "x": 144,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/monk": {
-      "x": 420,
+      "x": 156,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/necromancer": {
-      "x": 432,
+      "x": 168,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/mesmer": {
-      "x": 444,
+      "x": 180,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/elementalist": {
-      "x": 456,
+      "x": 192,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/assassin": {
-      "x": 468,
+      "x": 204,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/ritualist": {
-      "x": 480,
+      "x": 216,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/paragon": {
-      "x": 492,
+      "x": 228,
       "y": 422,
       "w": 11,
       "h": 11
     },
     "profession/dervish": {
-      "x": 0,
-      "y": 435,
+      "x": 240,
+      "y": 422,
       "w": 11,
       "h": 11
     }
