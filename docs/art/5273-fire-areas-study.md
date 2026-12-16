@@ -72,3 +72,14 @@ and the dashed edge, no falling, flying or rising parts, no shimmer,
 no flash and no shake. Savannah Heat holds its pulse 3 look, so the
 area still reads as a grass-fire. An instant holds its impact column,
 still. The aftermath column draws as is.
+
+## In game
+
+![The nine in training](5280-fire-areas.gif)
+
+The renderer (#5280) in training, each skill cast in turn on the armor
+ladder: Fire Storm, Lava Font, Bed of Coals, Searing Heat, Inferno,
+Flame Burst, Liquid Flame, Breath of Fire, then Savannah Heat's five
+pulses. `?scene=creature-crowd&fireareas` lays all six pulse areas under
+a crowd at once, the `figures, fire areas` row of `pnpm bench:render
+--crowd`.

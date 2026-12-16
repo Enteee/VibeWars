@@ -73,7 +73,8 @@
  * A third row throws a hit's sparks off one of its bodies every frame
  * (`?sparks`, #4659): the combat particles at a team fight's busiest.
  * A fourth lands a Fire Magic signature strike every frame (`?fire`,
- * #5279): eight fire elementalists at their busiest.
+ * #5279): eight fire elementalists at their busiest. A fifth burns a
+ * Fire Magic pulse area under every body (`?fireareas`, #5280).
  * Each row also gives the update and render JS of a frame (`?frametiming`),
  * where a cost in JS shows on a runner whose frames are bound by fill.
  *
@@ -854,6 +855,7 @@ const CROWD_DRAWS = [
   { label: "discs", query: "&discs" },
   { label: "figures, sparks", query: "&sparks" },
   { label: "figures, fire", query: "&fire" },
+  { label: "figures, fire areas", query: "&fireareas" },
 ];
 
 /**

@@ -559,6 +559,12 @@ describe("Fire Magic's ground areas (#5280)", () => {
     }
   });
 
+  it("leaves every fire area's aftermath for the study's 2 s", () => {
+    for (const id of FIRE_AREAS) {
+      expect(areaArt(id).aftermathSeconds, id).toBe(2);
+    }
+  });
+
   it("draws its own fire in place of a fire area's tongues", () => {
     expect(FIRE_AREAS.every((id) => areaArt(id).ownFire)).toBe(true);
     expect(meteorArt().ownFire).toBe(false);

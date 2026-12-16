@@ -263,7 +263,7 @@ export const FIRE_STORM: GroundPulseArt = live({
     paintStormSoot(painter, frame, frame.endsAt, alpha);
   },
   poolShare: (frame) => 0.8 - 0.4 * lifeShare(frame, clockOf(frame)),
-  aftermathSeconds: 1.5,
+  aftermathSeconds: 2,
   shake: STILL,
   ownFire: true,
   bounds: (x, y, radius) => areaBox(x, y, radius, STORM_HEIGHT + 10),
@@ -497,7 +497,7 @@ export const BED_OF_COALS: GroundPulseArt = live({
     paintCoals(painter, frame, 0, 0, alpha * alpha);
   },
   poolShare: () => 0.3,
-  aftermathSeconds: 1.5,
+  aftermathSeconds: 2,
   shake: STILL,
   ownFire: true,
   bounds: (x, y, radius) => areaBox(x, y, radius, COAL_EMBER_RISE + 6),
@@ -641,7 +641,7 @@ export const BREATH_OF_FIRE: GroundPulseArt = live({
     paintChar(painter, frame, frame.pulses.length, alpha);
   },
   poolShare: (frame) => 0.8 - 0.4 * lifeShare(frame, clockOf(frame)),
-  aftermathSeconds: 1.2,
+  aftermathSeconds: 2,
   shake: STILL,
   ownFire: true,
   bounds: (x, y, radius) => {
@@ -659,7 +659,7 @@ const DOME_FLASH = 0.22;
 const COLLAPSE_SECONDS = 0.4;
 const END_BURST = 0.5;
 const END_TONGUES = 10;
-const SEARING_AFTERMATH = 1.2;
+const SEARING_AFTERMATH = 2;
 
 /** The dome's outline at `scale` of its size: its near rim round the bottom, its crown over the top. */
 function dome(frame: GroundPulseFrame, scale: number): Point[] {
@@ -864,7 +864,7 @@ export const SAVANNAH_HEAT: GroundPulseArt = live({
     paintBurnt(painter, frame, frame.pulses.length, alpha);
   },
   poolShare: () => 0.44,
-  aftermathSeconds: 1.5,
+  aftermathSeconds: 2,
   shake: STILL,
   ownFire: true,
   bounds: (x, y, radius) =>
@@ -874,7 +874,7 @@ export const SAVANNAH_HEAT: GroundPulseArt = live({
 // --- Inferno ------------------------------------------------------------
 /** How long its ring takes to run out to the adjacent radius, s, and how long it plays, s. */
 const INFERNO_RING = 0.35;
-const INFERNO_LIFE = 1.1;
+const INFERNO_LIFE = 1.85;
 /** Its wall of flame round the ring: when it rises and when it has died, s. */
 const WALL_FROM = 0.25;
 const WALL_PEAK = 0.4;
@@ -898,7 +898,8 @@ export const INFERNO: SkillSignature = capped({
       const t = clamp01(age / INFERNO_RING);
       const out = radius * easeOut(t);
       // The soot it leaves settling round the ring as the flames die.
-      const settle = clamp01((age - WALL_PEAK) / 0.3) * (1 - clamp01((age - 0.8) / 0.3));
+      const settle =
+        clamp01((age - WALL_PEAK) / 0.3) * (1 - clamp01((age - INFERNO_LIFE + 0.4) / 0.4));
       if (settle > 0) {
         for (let index = 0; index < 10; index += 1) {
           const angle = (2 * Math.PI * (index + noise(frame.seed, 7000 + index))) / 10;
@@ -952,7 +953,7 @@ export const INFERNO: SkillSignature = capped({
 // --- Flame Burst --------------------------------------------------------
 /** How long its fireball takes to bloom to the nearby radius, s, and how long it plays, s. */
 const BLOOM_SECONDS = 0.4;
-const FLAME_BURST_LIFE = 0.9;
+const FLAME_BURST_LIFE = 1.9;
 /** How high over the feet the fireball's heart sits, world px: the caster's body. */
 const BODY_HEART = 14;
 const FLAME_BURST_HELD = 0.3;
@@ -999,7 +1000,7 @@ export const FLAME_BURST: SkillSignature = capped({
 // --- Liquid Flame -------------------------------------------------------
 /** How long a splashed droplet flies to its foe, s, and how long the whole strike plays, s. */
 const DROPLET_FLIGHT = 0.3;
-const LIQUID_LIFE = 1;
+const LIQUID_LIFE = 1.4;
 /** How far up a body its splash lands, a share of its height: the torso. */
 const TORSO = 0.6;
 /** How long the burning drips take to run down the target, s. */
@@ -1024,7 +1025,7 @@ export const LIQUID_FLAME: SkillSignature = capped({
     life: () => LIQUID_LIFE,
     paintGround(painter, frame) {
       const age = burstAge(frame, 0.35);
-      const fade = 1 - clamp01((age - 0.4) / 0.6);
+      const fade = 1 - clamp01((age - LIQUID_LIFE + 0.6) / 0.6);
       const [target, ...splashed] = frame.hits;
       const at = target?.at ?? frame.at;
       // A puddle spreading under the target as the fire drips off it.
