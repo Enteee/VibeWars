@@ -1648,6 +1648,31 @@ describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
     }
   });
 
+  it.each([
+    ["elementalist.mist-form", 0],
+    ["elementalist.armor-of-mist", 0.5],
+  ] as const)("%s: stays inside r + %s px across, still, so the rings stay clear", (id, past) => {
+    const art = bodyArt(id);
+    for (const radius of [14, 14 * FORM_SCALE]) {
+      for (const [clock, seed] of [10.1, 10.3, 12.5, 15.5].flatMap((at) =>
+        [1, 7, 42, 99, 1234].map((s) => [at, s] as const),
+      )) {
+        const frame = onBody(clock, { radius, tall: 3 * radius, seed });
+        for (const shape of bodyShapes(art, frame)) {
+          const circle = shape.name === "fillCircle" || shape.name === "strokeCircle";
+          const [cx = 0, , round = 0] = shape.args;
+          const xs = circle
+            ? [cx - round, cx + round]
+            : shape.args.filter((_, index) => index % 2 === 0);
+          const reach = Math.max(...xs.map((x) => Math.abs(x - frame.at.x)));
+          expect(reach, `${id} r ${String(radius)} ${shape.name}`).toBeLessThanOrEqual(
+            radius + past,
+          );
+        }
+      }
+    }
+  });
+
   it.each(WATER_BODY)("%s: never fills a large saturated blue", (id) => {
     const art = bodyArt(id);
     const painter = fillRecorder();

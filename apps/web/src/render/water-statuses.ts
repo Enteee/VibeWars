@@ -386,9 +386,10 @@ export const BLURRED_VISION: SkillSignature = {
 
 // --- Armor of Mist: a soft mist shell, wisps streaming while it walks ----
 
-/** The shell round the body: its middle, a share of the height, its half-width, radii. */
+/** The shell round the body: its middle, a share of the height; its half-width and its puffs, radii. */
 const SHELL_MIDDLE = 0.48;
-const SHELL_WIDE = 1.1;
+const SHELL_WIDE = 0.86;
+const PUFF_ROUND = 0.1;
 const SHELL_PUFFS = 11;
 const WISPS = 5;
 const WISP_POINTS = 6;
@@ -423,7 +424,7 @@ export const ARMOR_OF_MIST: SkillSignature = {
         if (at === undefined) {
           continue;
         }
-        const round = frame.radius * (0.14 + 0.06 * noise(frame.seed, 1450 + puff));
+        const round = frame.radius * PUFF_ROUND * (1 + 0.4 * noise(frame.seed, 1450 + puff));
         painter.fillStyle(MIST, 0.4 * strength * grown);
         painter.fillCircle(at.x, at.y, round);
         painter.lineStyle(0.6, ICE, 0.5 * strength * grown);
@@ -571,12 +572,12 @@ function paintMistForm(painter: SignaturePainter, frame: OnBodyFrame, front: boo
       continue;
     }
     // Widest at the ground, gathering in toward the waist.
-    const out = r * (0.75 - 0.35 * s);
+    const out = r * (0.68 - 0.3 * s);
     const at = {
       x: frame.at.x + Math.cos(angle) * out,
       y: frame.at.y + Math.sin(angle) * out * 0.3 - frame.tall * MIST_TALL * s,
     };
-    const round = r * (0.28 - 0.1 * s) * grown;
+    const round = r * (0.26 - 0.1 * s) * grown;
     painter.fillStyle(MIST, front ? 0.45 : 0.3);
     painter.fillCircle(at.x, at.y, round);
     painter.lineStyle(0.8, ICE, front ? 0.6 : 0.4);
@@ -598,7 +599,7 @@ function paintMistForm(painter: SignaturePainter, frame: OnBodyFrame, front: boo
     painter.lineStyle(0.8, ICE, 0.55 * grown);
     painter.strokePoints(points, false);
   }
-  paintMist(painter, frame.at, r * 1.2, 0.8 * grown, frame.seed);
+  paintMist(painter, frame.at, r * 0.85, 0.8 * grown, frame.seed);
 }
 
 export const MIST_FORM: SkillSignature = {
@@ -609,7 +610,7 @@ export const MIST_FORM: SkillSignature = {
     paintOver(painter, frame) {
       paintMistForm(painter, frame, true);
     },
-    bounds: bodyBounds(1.1, 4),
+    bounds: bodyBounds(1, 4),
   },
 };
 
