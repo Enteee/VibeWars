@@ -15,6 +15,8 @@ import {
   signatureOf,
   SKILL_SIGNATURES,
   type CastFrame,
+  type GroundAuraArt,
+  type GroundAuraFrame,
   type GroundPulseArt,
   type GroundPulseFrame,
   type ImpactFrame,
@@ -291,11 +293,15 @@ const WATER_SKILLS = [
   "elementalist.vapor-blade",
   "elementalist.freezing-gust",
   "elementalist.slippery-ground",
+  "elementalist.deep-freeze",
+  "elementalist.frozen-burst",
+  "elementalist.mirror-of-ice",
+  "elementalist.rust",
 ];
 
 /**
  * Every strike and shot with a signature: the fire family's (#5279), the
- * air family's (#5287, #5291) and the water family's (#5296).
+ * air family's (#5287, #5291) and the water family's (#5296, #5299).
  */
 const STRIKE_SKILLS = [...FIRE_SKILLS, ...AIR_SKILLS, ...AIR_AREAS, ...WATER_SKILLS];
 
@@ -1295,6 +1301,10 @@ const WATER_STATUSES = [
   "elementalist.shatterstone",
   "elementalist.mind-freeze",
   "elementalist.freezing-gust",
+  "elementalist.deep-freeze",
+  "elementalist.frozen-burst",
+  "elementalist.mirror-of-ice",
+  "elementalist.rust",
 ] as const;
 
 /** `colour`'s HSL hue, degrees, and saturation, 0..1. */
@@ -1502,7 +1512,7 @@ describe("Water Magic's slow hexes on the body (#5296)", () => {
     }
   });
 
-  it("gives each of the five a look of its own", () => {
+  it("gives each of them a look of its own", () => {
     expect(new Set(WATER_STATUSES.map(bodyArt)).size).toBe(WATER_STATUSES.length);
     const crystals = WATER_STATUSES.map((id) =>
       JSON.stringify(bodyShapes(bodyArt(id), onBody(12))),
@@ -1551,5 +1561,159 @@ describe("Water Magic's slow hexes on the body (#5296)", () => {
         }
       }
     }
+  });
+});
+
+const WARDS = ["elementalist.ward-against-harm", "elementalist.teinais-heat"] as const;
+
+function auraArt(id: string): GroundAuraArt {
+  const art = signatureOf(id)?.groundAura;
+  if (art === undefined) {
+    throw new Error(`${id} has no aura art`);
+  }
+  return art;
+}
+
+/** `id`'s ward placed at 10 s for 12 s. */
+function ward(clock: number, at: Partial<GroundAuraFrame> = {}): GroundAuraFrame {
+  return { ...frame(clock, { startedAt: 10, endsAt: 22, radius: 40, seed: 11 }), ...at };
+}
+
+/** Everything a ward paints this frame while it lasts: its ground and its edge. */
+function wardShapes(art: GroundAuraArt, at: GroundAuraFrame): Shapes {
+  return seen((painter) => {
+    art.paintGround(painter, at);
+    art.paintEdge(painter, at);
+  });
+}
+
+describe("ground auras: wards that never pulse (#5299)", () => {
+  it("draws every aura from a skill whose ground effect never pulses", () => {
+    const auras = Object.entries(SKILL_SIGNATURES).filter(([, signature]) => signature?.groundAura);
+    expect(auras.map(([id]) => id).sort()).toEqual([...WARDS].sort());
+    for (const [id] of auras) {
+      const skill = getSkill(id);
+      expect(
+        skill?.effects.some((effect) => effect.kind === "create-ground-effect"),
+        id,
+      ).toBe(true);
+      expect(skill === undefined ? undefined : pulseTimes(skill, 0), id).toEqual([]);
+    }
+  });
+
+  it("gives no skill both a pulse and an aura", () => {
+    for (const [id, signature] of Object.entries(SKILL_SIGNATURES)) {
+      expect(signature?.groundPulse !== undefined && signature.groundAura !== undefined, id).toBe(
+        false,
+      );
+    }
+  });
+
+  it.each(WARDS)("%s: draws while it lasts, then only its aftermath, then nothing", (id) => {
+    const art = auraArt(id);
+    for (const clock of [10, 10.4, 16, 21.9]) {
+      expect(wardShapes(art, ward(clock)).length, `${id} at ${String(clock)}`).toBeGreaterThan(0);
+    }
+    const over = ward(22.01);
+    expect(wardShapes(art, over)).toEqual([]);
+    expect(seen((painter) => art.paintAftermath(painter, over, 1)).length).toBeGreaterThan(0);
+    expect(seen((painter) => art.paintAftermath(painter, over, 0))).toEqual([]);
+  });
+
+  it.each(WARDS)("%s: holds one still frame under reduced motion", (id) => {
+    const art = auraArt(id);
+    const still = (clock: number): Shapes => wardShapes(art, ward(clock, { reducedMotion: true }));
+    expect(still(10.1).length).toBeGreaterThan(0);
+    expect(still(10.1)).toEqual(still(21.8));
+  });
+
+  it.each(WARDS)("%s: paints its edge where the area ends, and inside its bounds", (id) => {
+    const art = auraArt(id);
+    const at = ward(15);
+    const edge = seen((painter) => art.paintEdge(painter, at));
+    const rings = edge.filter((shape) => shape.name === "strokeCircle");
+    expect(rings.some((shape) => shape.args[2] === at.radius)).toBe(true);
+    const box = art.bounds(at.x, at.y, at.radius);
+    for (const shape of wardShapes(art, at).filter((one) => one.name === "fillCircle")) {
+      const [cx = 0, cy = 0, round = 0] = shape.args;
+      expect(cx - round).toBeGreaterThanOrEqual(box.left);
+      expect(cx + round).toBeLessThanOrEqual(box.right);
+      expect(cy - round).toBeGreaterThanOrEqual(box.top);
+      expect(cy + round).toBeLessThanOrEqual(box.bottom);
+    }
+  });
+
+  it("never fills a large saturated blue in the Water ward nor the Maelstrom", () => {
+    const painter = fillRecorder();
+    const aura = auraArt("elementalist.ward-against-harm");
+    const vortex = signatureOf("elementalist.maelstrom")?.groundPulse;
+    for (const clock of [10, 10.2, 11, 15, 21.8]) {
+      const at = ward(clock);
+      aura.paintGround(painter, at);
+      aura.paintEdge(painter, at);
+      const pulsing = area("elementalist.maelstrom", clock);
+      vortex?.paintGround(painter, pulsing);
+      vortex?.paintBurst(painter, pulsing);
+    }
+    expect(painter.fills.length).toBeGreaterThan(0);
+    for (const fill of painter.fills) {
+      const { hue, saturation } = hueOf(fill.colour);
+      const blue =
+        fill.alpha > 0.3 &&
+        fill.size > 6 &&
+        hue >= SATURATED_BLUE.fromHue &&
+        hue <= SATURATED_BLUE.toHue &&
+        saturation > SATURATED_BLUE.saturation;
+      expect(blue, fill.colour.toString(16)).toBe(false);
+    }
+  });
+
+  it("keeps Teinai's Heat warm orange, never red", () => {
+    const painter = fillRecorder();
+    const heat = auraArt("elementalist.teinais-heat");
+    for (const clock of [10, 10.2, 15, 21.8]) {
+      heat.paintGround(painter, ward(clock));
+      heat.paintEdge(painter, ward(clock));
+    }
+    expect(painter.fills.length).toBeGreaterThan(0);
+    for (const fill of painter.fills) {
+      const { hue } = hueOf(fill.colour);
+      expect(hue, fill.colour.toString(16)).toBeGreaterThanOrEqual(20);
+      expect(hue, fill.colour.toString(16)).toBeLessThanOrEqual(60);
+    }
+  });
+});
+
+describe("Maelstrom's vortex (#5299)", () => {
+  const id = "elementalist.maelstrom";
+
+  it("draws while it lasts, then only its wet sheen, then nothing", () => {
+    const art = areaArt(id);
+    for (const clock of [10, 10.1, 14.5]) {
+      expect(areaShapes(art, area(id, clock)).length, String(clock)).toBeGreaterThan(0);
+    }
+    const over = area(id, area(id, 0).endsAt + 0.01);
+    expect(areaShapes(art, over)).toEqual([]);
+    expect(seen((painter) => art.paintAftermath(painter, over, 1)).length).toBeGreaterThan(0);
+    expect(seen((painter) => art.paintAftermath(painter, over, 0))).toEqual([]);
+  });
+
+  it("throws spray off its arms as a pulse lands, none between pulses", () => {
+    const art = areaArt(id);
+    const burst = (clock: number): Shapes =>
+      seen((painter) => art.paintBurst(painter, area(id, clock)));
+    expect(burst(12.05).length).toBeGreaterThan(0);
+    expect(burst(12.6)).toEqual([]);
+  });
+
+  it("turns its arms, and holds a still spiral under reduced motion", () => {
+    const art = areaArt(id);
+    const ground = (clock: number, reducedMotion = false): Shapes =>
+      seen((painter) => art.paintGround(painter, area(id, clock, { reducedMotion })));
+    expect(ground(11)).not.toEqual(ground(11.5));
+    expect(ground(11, true)).toEqual(ground(15.5, true));
+    expect(
+      seen((painter) => art.paintBurst(painter, area(id, 12.05, { reducedMotion: true }))),
+    ).toEqual([]);
   });
 });

@@ -40,6 +40,8 @@ import {
 import type { Box } from "./graphics-cull.js";
 import { blob, noise, paintEmberRim } from "./meteor-shower.js";
 import type {
+  GroundAuraArt,
+  GroundAuraFrame,
   GroundPulseArt,
   GroundPulseFrame,
   ImpactFrame,
@@ -93,7 +95,7 @@ function spotIn(frame: GroundPulseFrame, reach: number, key: number, index: numb
 }
 
 /** The box round an area `radius` across, `rise` px of it standing over its centre. */
-function areaBox(x: number, y: number, radius: number, rise: number): Box {
+export function areaBox(x: number, y: number, radius: number, rise: number): Box {
   const reach = radius * 1.25;
   return { left: x - reach, top: y - reach - rise, right: x + reach, bottom: y + reach };
 }
@@ -102,7 +104,7 @@ function areaBox(x: number, y: number, radius: number, rise: number): Box {
  * `art` drawing nothing but its aftermath once its area has run out: a
  * frame read a hair past `endsAt` before the snapshot drops the area.
  */
-function live(art: GroundPulseArt): GroundPulseArt {
+export function live(art: GroundPulseArt): GroundPulseArt {
   return {
     ...art,
     paintGround(painter, frame) {
@@ -671,7 +673,7 @@ const END_TONGUES = 10;
 const SEARING_AFTERMATH = 2;
 
 /** The dome's outline at `scale` of its size: its near rim round the bottom, its crown over the top. */
-function dome(frame: GroundPulseFrame, scale: number): Point[] {
+function dome(frame: GroundAuraFrame, scale: number): Point[] {
   const radius = frame.radius * scale;
   const crown = radius * (1 + DOME_RISE);
   return Array.from({ length: 25 }, (_, step) => {
@@ -1103,3 +1105,86 @@ export const LIQUID_FLAME: SkillSignature = capped({
     bounds: (x, y, radius) => boundsAround(x, y, Math.max(radius, AREA_NEARBY)),
   },
 });
+
+// --- Teinai's Heat ------------------------------------------------------
+/** How long the ward takes to rise as it is placed, and to sink at its end, s. */
+const WARD_RISE = 0.3;
+const WARD_SINK = 0.5;
+/** Its embers: how many drift in it, and how long one takes to rise and go out, s. */
+const HEAT_EMBERS = 9;
+const HEAT_EMBER_SECONDS = 2.2;
+/** How high an ember rises before it goes out, world px. */
+const HEAT_EMBER_RISE = 26;
+const HEAT_AFTERMATH = 0.6;
+/** The least the edge shows while the ward holds, as it rises and sinks. */
+const EDGE_LEAST = 0.3;
+
+/** How far up the ward stands at `frame`, 0..1: rising as it is placed, sinking at its end. */
+function wardUp(frame: GroundAuraFrame): number {
+  if (frame.reducedMotion) {
+    return 1;
+  }
+  const rise = clamp01((frame.clock - frame.startedAt) / WARD_RISE);
+  const sink = clamp01((frame.endsAt - frame.clock) / WARD_SINK);
+  return easeOut(Math.min(rise, sink));
+}
+
+/**
+ * Teinai's Heat (#5299): a ward of heat haze, its dome a faint shimmer
+ * with an ember-lit ring at its edge, the read of who is inside. Calm
+ * inside, a few embers drifting up, and warm orange, never red.
+ */
+export const TEINAIS_HEAT: GroundAuraArt = {
+  paintGround(painter, frame) {
+    if (frame.clock >= frame.endsAt) {
+      return;
+    }
+    const up = wardUp(frame);
+    painter.fillStyle(FIRE, 0.08 * up);
+    painter.fillCircle(frame.x, frame.y, frame.radius);
+    if (frame.reducedMotion) {
+      return;
+    }
+    for (let index = 0; index < HEAT_EMBERS; index += 1) {
+      const rise = (frame.clock / HEAT_EMBER_SECONDS + noise(frame.seed, 900 + index)) % 1;
+      const angle = 2 * Math.PI * noise(frame.seed, 920 + index);
+      const out = frame.radius * 0.85 * Math.sqrt(noise(frame.seed, 940 + index));
+      const x = frame.x + Math.cos(angle) * out + 3 * Math.sin(rise * 6 + index);
+      const y = frame.y + Math.sin(angle) * out - rise * HEAT_EMBER_RISE;
+      painter.fillStyle(rise < 0.5 ? GOLD : FIRE, 0.8 * (1 - rise) * up);
+      painter.fillCircle(x, y, 1 + 0.6 * noise(frame.seed, 960 + index));
+    }
+  },
+  paintEdge(painter, frame) {
+    if (frame.clock >= frame.endsAt) {
+      return;
+    }
+    // The edge never fades out of sight while the ward holds: who is inside stays the read.
+    const up = Math.max(wardUp(frame), EDGE_LEAST);
+    // The haze: a faint skin over the dome, and two wavering bands in it.
+    painter.fillStyle(PALE, 0.06 * up);
+    painter.fillPoints(dome(frame, 1), true);
+    const phase = flicker(frame.clock, frame.reducedMotion, 2);
+    for (let band = 1; band <= 2; band += 1) {
+      const share = 1 - band * 0.25 + 0.03 * Math.sin(phase + band * 1.9);
+      painter.lineStyle(1, PALE, 0.16 * up);
+      painter.strokePoints(dome(frame, share).slice(12), false);
+    }
+    // The edge: an ember-lit ring, gold under a pale line.
+    painter.lineStyle(3, FIRE, 0.55 * up);
+    painter.strokeCircle(frame.x, frame.y, frame.radius);
+    painter.lineStyle(1.2, PALE, 0.9 * up);
+    painter.strokeCircle(frame.x, frame.y, frame.radius);
+  },
+  paintAftermath(painter, frame, alpha) {
+    // The ring cools: a fading gold line where the edge was.
+    if (alpha <= 0) {
+      return;
+    }
+    painter.lineStyle(1.5, GOLD, 0.4 * alpha);
+    painter.strokeCircle(frame.x, frame.y, frame.radius);
+  },
+  poolShare: () => 0.5,
+  aftermathSeconds: HEAT_AFTERMATH,
+  bounds: (x, y, radius) => areaBox(x, y, radius, radius * DOME_RISE + HEAT_EMBER_RISE),
+};

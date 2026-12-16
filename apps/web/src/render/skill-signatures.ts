@@ -53,6 +53,7 @@ import {
   LIQUID_FLAME,
   SAVANNAH_HEAT,
   SEARING_HEAT,
+  TEINAIS_HEAT,
 } from "./fire-areas.js";
 import {
   FIREBALL,
@@ -92,6 +93,14 @@ import {
   VAPOR_BLADE,
   WATER_TRIDENT,
 } from "./water-strikes.js";
+import {
+  DEEP_FREEZE,
+  FROZEN_BURST,
+  MAELSTROM,
+  MIRROR_OF_ICE,
+  RUST,
+  WARD_AGAINST_HARM,
+} from "./water-areas.js";
 import type { Box } from "./graphics-cull.js";
 import { METEOR_SHOWER } from "./meteor-shower.js";
 
@@ -147,6 +156,25 @@ export interface GroundPulseArt {
   readonly shake: Shake;
   /** Whether it draws its own fire in place of a fire area's tongues (#5280). */
   readonly ownFire: boolean;
+  /** Everything it may paint for an area at `x`, `y`, world px. */
+  bounds(x: number, y: number, radius: number): Box;
+}
+
+/** One frame of a ward or other still ground effect (#5299), as its art sees it: a pulse area's without pulses. */
+export type GroundAuraFrame = Omit<GroundPulseFrame, "pulses">;
+
+/** A ground effect's own look when it never pulses (#5299): a ward, drawn each frame for its life. */
+export interface GroundAuraArt {
+  /** Paints what lies on the ground this frame: over its pool, under its edge. */
+  paintGround(painter: SignaturePainter, frame: GroundAuraFrame): void;
+  /** Paints its boundary this frame, over the pool's edge and under bodies: who is inside. */
+  paintEdge(painter: SignaturePainter, frame: GroundAuraFrame): void;
+  /** Paints what it leaves on the ground at `alpha`, once the area is gone. */
+  paintAftermath(painter: SignaturePainter, frame: GroundAuraFrame, alpha: number): void;
+  /** The share of its pool's alpha it keeps this frame: dimmed under what the art lays down. */
+  poolShare(frame: GroundAuraFrame): number;
+  /** How long that aftermath takes to fade out, s. */
+  readonly aftermathSeconds: number;
   /** Everything it may paint for an area at `x`, `y`, world px. */
   bounds(x: number, y: number, radius: number): Box;
 }
@@ -286,6 +314,8 @@ export interface OnBodyArt {
 export interface SkillSignature {
   /** A pulse ground effect: drawn each frame from its pulse schedule. */
   readonly groundPulse?: GroundPulseArt;
+  /** A ground effect that never pulses, such as a ward (#5299): drawn each frame for its life. */
+  readonly groundAura?: GroundAuraArt;
   /** Its cast, in the caster's hands and at its feet (#5279). */
   readonly cast?: CastArt;
   /** Its shot in flight (#5279). */
@@ -374,6 +404,13 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.vapor-blade": VAPOR_BLADE,
   "elementalist.freezing-gust": FREEZING_GUST,
   "elementalist.slippery-ground": SLIPPERY_GROUND,
+  "elementalist.maelstrom": { groundPulse: MAELSTROM },
+  "elementalist.ward-against-harm": { groundAura: WARD_AGAINST_HARM },
+  "elementalist.teinais-heat": { groundAura: TEINAIS_HEAT },
+  "elementalist.deep-freeze": DEEP_FREEZE,
+  "elementalist.frozen-burst": FROZEN_BURST,
+  "elementalist.mirror-of-ice": MIRROR_OF_ICE,
+  "elementalist.rust": RUST,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {
