@@ -3,10 +3,13 @@
  * just left a living body, and how far through their end beat each is.
  *
  * The trigger is a status dropping out of a body's snapshot, never an
- * event, so a removal that sends none (a shrine's raise) still plays. Kept
+ * event, so a removal that sends none (a shrine's raise) still plays. A look
+ * past its `endsAt` counts as gone at once: it stops painting there, before
+ * the server's next tick drops it, and the beat must start where it stops. Kept
  * free of Phaser so it is tested without a canvas.
  */
 
+import { holds } from "./fire-statuses.js";
 import type { OnBodyArt, OnBodyEnd, OnBodyFrame } from "./skill-signatures.js";
 
 /** A look a body wears this frame, by its status id. */
@@ -41,15 +44,21 @@ export class OnBodyEnds {
     return this.worn.has(body) || this.ending.has(body);
   }
 
+  /** Whether no body has anything here, so a frame can skip `keep`. */
+  public get empty(): boolean {
+    return this.worn.size === 0 && this.ending.size === 0;
+  }
+
   /**
    * What living `body` wears now, at `now` s: a look it wore last frame and
-   * not now starts its end beat; one worn again cancels its own.
+   * not now, or now past its end, starts its end beat from the last frame
+   * that held; one worn again cancels its own.
    */
   public wear(body: string, looks: readonly WornLook[], now: number): void {
     const before = this.worn.get(body);
     const after = new Map<string, WornLook>();
     for (const look of looks) {
-      if (look.art.end !== undefined) {
+      if (look.art.end !== undefined && holds(look.frame)) {
         after.set(look.statusId, look);
       }
     }

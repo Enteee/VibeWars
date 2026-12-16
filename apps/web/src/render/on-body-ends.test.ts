@@ -81,6 +81,27 @@ describe("OnBodyEnds (#5313)", () => {
     expect(ends.playing("b", 2.1)).toHaveLength(1);
   });
 
+  it("starts it on the first frame past its end, from the last frame that held", () => {
+    const ends = new OnBodyEnds();
+    ends.wear("a", [look("veil")], 1);
+    ends.wear("a", [{ statusId: "veil", art: ending, frame: { ...frame, clock: 7.02 } }], 1.1);
+    expect(ends.playing("a", 1.1)).toHaveLength(1);
+    ends.wear("a", [], 1.15);
+    const playing = ends.playing("a", 1.2);
+    expect(playing.map((end) => end.statusId)).toEqual(["veil"]);
+    expect(playing[0]?.t).toBeCloseTo(0.2);
+    expect(playing[0]?.frame.clock).toBe(3);
+  });
+
+  it("is empty only while no body has anything", () => {
+    const ends = new OnBodyEnds();
+    expect(ends.empty).toBe(true);
+    ends.wear("a", [look("veil")], 1);
+    expect(ends.empty).toBe(false);
+    ends.forget("a");
+    expect(ends.empty).toBe(true);
+  });
+
   it("plays each of several ending at once on its own", () => {
     const ends = new OnBodyEnds();
     ends.wear("a", [look("veil"), look("aura"), look("mist")], 1);

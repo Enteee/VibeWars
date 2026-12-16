@@ -4679,7 +4679,9 @@ export class ArenaScene extends Phaser.Scene {
         this.wasDead.delete(id);
       }
     }
-    this.onBodyEnds.keep(new Set(actors.map((actor) => actor.id)));
+    if (!this.onBodyEnds.empty) {
+      this.onBodyEnds.keep(new Set(actors.map((actor) => actor.id)));
+    }
     if (this.bodyFlashes.length === 0 && this.bodyRespawns.length === 0) {
       return actors;
     }
