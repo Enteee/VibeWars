@@ -40,6 +40,17 @@ Rules the study holds:
   band drawn inside the ring; the hex halo floats above. A form plus a hex: the halo scales with the
   body (1.35×). On the layer above or below, the same marks are drawn in that band (ADR-0051), at the band's tone.
 
+## Where a signature goes (#5330)
+
+A signature slice adds its entries to its profession's table,
+`apps/web/src/render/signatures/<profession>.ts` (`common.ts` for a skill
+with no profession), its art to a `<family>-<kind>.ts` module, and its
+tests to that module's `<module>.test.ts`. What those tests share is in
+`signatures/test-support.ts`. A slice edits `skill-signatures.ts` only
+when it adds a new kind of hook, and such a slice never runs in parallel
+with another one. Slices of different professions touch disjoint files,
+so they run at once.
+
 ## Per skill
 
 | Skill                            | Looks like                                                         | Reduced motion                                             | Reuses or replaces                                    |
