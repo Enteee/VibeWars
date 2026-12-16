@@ -5,7 +5,8 @@
  * comes from the snapshot and the skill catalog, never the wire.
  */
 
-import type { Skill } from "@vibewars/game-core";
+import { findStatusDefinition, getSkill } from "@vibewars/game-core";
+import type { ApplyStatusEffect, Skill } from "@vibewars/game-core";
 
 import type { CastBeat } from "./attack-clock.js";
 import {
@@ -188,6 +189,35 @@ export interface ImpactArt {
   bounds(x: number, y: number, radius: number): Box;
 }
 
+/** One frame of a signature status on a body (#5283), as its art sees it. */
+export interface OnBodyFrame {
+  /** The body's feet, world px, lifted by its layer. */
+  readonly at: Point;
+  /** How tall the body stands, and its radius: world px. */
+  readonly tall: number;
+  readonly radius: number;
+  /** The way it walks, a unit vector, while it moves; `undefined` standing still. */
+  readonly moving: Point | undefined;
+  /** The match clock now, s. */
+  readonly clock: number;
+  /** When the status was applied and runs out, match clock s; `null` for one with no end. */
+  readonly startedAt: number | null;
+  readonly endsAt: number | null;
+  readonly reducedMotion: boolean;
+  /** Its body's and its status's, so two bodies never move as one. */
+  readonly seed: number;
+}
+
+/** A status's look on the body that carries it, on top of its category ring. */
+export interface OnBodyArt {
+  /** Paints what lies at its feet: under the body, inside its ring. */
+  paintUnder(painter: SignaturePainter, frame: OnBodyFrame): void;
+  /** Paints what is on and round the body: over it, under its bars and name. */
+  paintOver(painter: SignaturePainter, frame: OnBodyFrame): void;
+  /** Everything it may paint for a body at `x`, `y`, `tall` high, world px. */
+  bounds(x: number, y: number, tall: number): Box;
+}
+
 /** A skill's own look (#5272), on top of the type language of docs/art/3191-skill-visuals.md. */
 export interface SkillSignature {
   /** A pulse ground effect: drawn each frame from its pulse schedule. */
@@ -198,6 +228,8 @@ export interface SkillSignature {
   readonly projectile?: ProjectileArt;
   /** Its strike on the bodies it hits (#5279). */
   readonly impact?: ImpactArt;
+  /** Its status on the bodies that carry it (#5283). */
+  readonly onBody?: OnBodyArt;
 }
 
 export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>> = {
@@ -249,4 +281,48 @@ export function pulseTimes(skill: Skill, startedAt: number): number[] {
 /** The pulses that landed after `from` and by `to`, match clock s. */
 export function pulsesBetween(pulses: readonly number[], from: number, to: number): number[] {
   return pulses.filter((pulse) => pulse > from && pulse <= to);
+}
+
+/** An effect as far as finding the statuses it applies goes: its kind, and the effects it holds. */
+interface EffectTree {
+  readonly kind: string;
+  readonly effects?: readonly EffectTree[];
+}
+
+/**
+ * The statuses `skill` applies that are its own (#5283): every
+ * `apply-status` among its effects, held ones too, but no condition,
+ * which a great many skills share (Burning Speed sets you on fire).
+ */
+export function ownStatusesOf(skill: Skill): string[] {
+  const found: string[] = [];
+  const walk = (effect: EffectTree | ApplyStatusEffect): void => {
+    if (effect.kind === "apply-status" && "statusId" in effect) {
+      if (findStatusDefinition(effect.statusId)?.category !== "condition") {
+        found.push(effect.statusId);
+      }
+    } else if ("effects" in effect) {
+      effect.effects.forEach(walk);
+    }
+  };
+  skill.effects.forEach(walk);
+  return [...new Set(found)];
+}
+
+/** The skill whose `onBody` art each status wears, built once from the catalog (#5283). */
+const ON_BODY_SKILL = new Map<string, string>(
+  Object.entries(SKILL_SIGNATURES).flatMap(([skillId, signature]) => {
+    const skill = getSkill(skillId);
+    if (signature?.onBody === undefined || skill === undefined) {
+      return [];
+    }
+    return ownStatusesOf(skill).map((statusId) => [statusId, skillId] as const);
+  }),
+);
+
+/** The `onBody` art a status wears on a body, and the skill it is that skill's for. */
+export function onBodyOf(statusId: string): { skillId: string; art: OnBodyArt } | undefined {
+  const skillId = ON_BODY_SKILL.get(statusId);
+  const art = skillId === undefined ? undefined : signatureOf(skillId)?.onBody;
+  return skillId === undefined || art === undefined ? undefined : { skillId, art };
 }
