@@ -123,8 +123,10 @@ Units are game units, times are what the captions show.
    white faces, granite facets, the dark edge at the base; dust. They
    snap at 200 ms, tops gone, chunks dropping off them. On more than one
    hit (the target wore a Water hex): one 12-unit crystal juts under each
-   splashed foe. Earth meeting water, Icy Prism's counterpart. Cracked
-   Armor is the condition's own look.
+   splashed foe, and under them only. The target gets the six 16-unit
+   crystals and nothing more: its base and bonus damage are one hit, one
+   look, never a 12-unit crystal on top. Earth meeting water, Icy
+   Prism's counterpart. Cracked Armor is the condition's own look.
 7. **Magnetic Surge** (instant, Overcast enchants allies). Impact: eight
    curved lines from 30 units snap in to the chest with filings along
    them and a grey disc at the core, 150 ms; then the curves reverse and

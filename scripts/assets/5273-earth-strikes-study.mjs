@@ -737,7 +737,7 @@ const TOP = 48;
 const GAP = 12;
 const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const H = TOP + (rows.length + 2) * ROW_H + 38; // 38: two footer lines
+const H = TOP + (rows.length + 2) * ROW_H + 52; // 52: three footer lines
 const HEADS = ["cast", "travel / the instant", "impact", "aftermath / onBody / bonus / end beat"];
 
 let boardBody = "";
@@ -843,18 +843,19 @@ const svg =
   boardBody +
   text(
     LEFT,
-    H - 22,
+    H - 36,
     "granite #6f6a60 · facet #3d3a34 · edge #1f1c18 (every stone, 0.9 u) · ochre #c0863a · pale #d9b27a · dust #b9a584 with rim #e8d8b8 · crack #1a1410",
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
-    H - 8,
-    "obsidian #15121a, glass #3a2f48, glint #d8c8f0 · amber #ffb545 (strokes and one mote) · ash #8e8a84, cinder #d8552a (1 u dots) · iron #2e3034/#8c929a · crystal #e4e0d6 · bodies 14 u, adjacent 40 u · no red, no blue, no shake",
+    H - 22,
+    "obsidian #15121a, glass #3a2f48, glint #d8c8f0 · amber #ffb545 (strokes and one mote) · ash #8e8a84, cinder #d8552a (1 u dots) · iron #2e3034/#8c929a · crystal #e4e0d6",
     10,
     C.inkDim,
   ) +
+  text(LEFT, H - 8, "bodies 14 u, adjacent 40 u · no red, no blue, no shake", 10, C.inkDim) +
   `</svg>`;
 
 const { out, bytes } = render("5273-earth-strikes-study", svg, W);
