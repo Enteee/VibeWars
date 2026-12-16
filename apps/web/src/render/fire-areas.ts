@@ -38,7 +38,7 @@ import {
   WHITE,
 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
-import { blob, noise } from "./meteor-shower.js";
+import { blob, noise, paintEmberRim } from "./meteor-shower.js";
 import type {
   GroundPulseArt,
   GroundPulseFrame,
@@ -168,7 +168,7 @@ function stormDrop(frame: GroundPulseFrame, strike: number, drop: number): Point
   return spotIn(frame, frame.radius * 0.9, 2000 + 64 * strike, drop);
 }
 
-/** The soot the storm has laid down by `clock`, at `alpha`: more specks the longer it burns. */
+/** The soot the storm has laid down by `clock`, at `alpha`: more specks the longer it burns, each edged in ember. */
 function paintStormSoot(
   painter: SignaturePainter,
   frame: GroundPulseFrame,
@@ -176,10 +176,13 @@ function paintStormSoot(
   alpha: number,
 ): void {
   const specks = Math.round(STORM_SPECKS * lifeShare(frame, clock));
+  painter.fillStyle(SOOT, 0.4 * alpha);
+  painter.lineStyle(0.8, EMBER, 0.45 * alpha);
   for (let index = 0; index < specks; index += 1) {
     const at = spotIn(frame, frame.radius * 0.92, 700, index);
-    painter.fillStyle(SOOT, 0.4 * alpha);
-    painter.fillCircle(at.x, at.y, 1.5 + 2.5 * noise(frame.seed, 780 + index));
+    const size = 1.5 + 2.5 * noise(frame.seed, 780 + index);
+    painter.fillCircle(at.x, at.y, size);
+    painter.strokeCircle(at.x, at.y, size);
   }
 }
 
@@ -298,7 +301,7 @@ function lavaLanding(frame: GroundPulseFrame, strike: number, drop: number): Poi
 }
 
 /**
- * The black crust and its cracks at `alpha`: each crack an ember seam
+ * The black crust, rimmed in ember, and its cracks at `alpha`: each crack an ember seam
  * with a gold line glowing `heat` 0..1, a molten well at its end.
  */
 function paintCrust(
@@ -307,8 +310,10 @@ function paintCrust(
   heat: number,
   alpha: number,
 ): void {
+  const crust = blob(frame, frame.radius * 0.88, 12, 0.3, frame.seed + 3400);
   painter.fillStyle(CRUST, 0.6 * alpha);
-  painter.fillPoints(blob(frame, frame.radius * 0.88, 12, 0.3, frame.seed + 3400), true);
+  painter.fillPoints(crust, true);
+  paintEmberRim(painter, crust, alpha, frame.seed + 3400);
   for (let crack = 0; crack < LAVA_CRACKS; crack += 1) {
     const bends = lavaCrack(frame, crack);
     painter.lineStyle(2.4, EMBER, 0.9 * alpha);
@@ -424,7 +429,7 @@ const COAL_EMBER_RISE = 26;
 const SHIMMER_LINES = 3;
 const SHIMMER_HEIGHT = 20;
 
-/** The bed of coals at `alpha`, their hearts glowing `heat` 0..1, each flickering on its own at `phase`. */
+/** The bed of coals at `alpha`, its edge in ember, their hearts glowing `heat` 0..1, each flickering on its own at `phase`. */
 function paintCoals(
   painter: SignaturePainter,
   frame: GroundPulseFrame,
@@ -432,8 +437,10 @@ function paintCoals(
   phase: number,
   alpha: number,
 ): void {
+  const bed = blob(frame, frame.radius * 0.92, 14, 0.2, frame.seed + 4000);
   painter.fillStyle(SOOT, 0.55 * alpha);
-  painter.fillPoints(blob(frame, frame.radius * 0.92, 14, 0.2, frame.seed + 4000), true);
+  painter.fillPoints(bed, true);
+  paintEmberRim(painter, bed, alpha, frame.seed + 4000);
   for (let coal = 0; coal < COALS; coal += 1) {
     const at = spotIn(frame, frame.radius * 0.85, 4100, coal);
     const size = 2.5 + 2.5 * noise(frame.seed, 4200 + coal);
@@ -545,7 +552,7 @@ function cone(from: Point, heading: number, length: number, spread: number): Poi
   ];
 }
 
-/** The char each lick leaves across the ground, at `alpha`: a soot cone along where it ended. */
+/** The char each lick leaves across the ground, at `alpha`: an ember-edged soot cone along where it ended. */
 function paintChar(
   painter: SignaturePainter,
   frame: GroundPulseFrame,
@@ -554,8 +561,10 @@ function paintChar(
 ): void {
   for (let strike = 0; strike < landed; strike += 1) {
     const { from, heading } = lickOf(frame, strike, 1);
+    const char = cone(from, heading, frame.radius * 1.8, LICK_SPREAD * 0.6);
     painter.fillStyle(SOOT, 0.16 * alpha);
-    painter.fillPoints(cone(from, heading, frame.radius * 1.8, LICK_SPREAD * 0.6), true);
+    painter.fillPoints(char, true);
+    paintEmberRim(painter, char, alpha, frame.seed + 4500 + strike);
   }
 }
 
@@ -802,15 +811,19 @@ function paintBlaze(
   }
 }
 
-/** The grass burnt black behind the fire, at `alpha`: darker the further in it has come. */
+/** The grass burnt black behind the fire, at `alpha`: darker the further in it has come, its edge in ember. */
 function paintBurnt(
   painter: SignaturePainter,
   frame: GroundPulseFrame,
   landed: number,
   alpha: number,
 ): void {
+  const burnt = blob(frame, frame.radius * 1.02, 16, 0.1, frame.seed + 6500);
   painter.fillStyle(SOOT, 0.07 * landed * alpha);
-  painter.fillPoints(blob(frame, frame.radius * 1.02, 16, 0.1, frame.seed + 6500), true);
+  painter.fillPoints(burnt, true);
+  if (landed > 0) {
+    paintEmberRim(painter, burnt, alpha, frame.seed + 6500);
+  }
   for (let tuft = 0; tuft < 14; tuft += 1) {
     const at = spotIn(frame, frame.radius * 0.95, 6600, tuft);
     painter.lineStyle(1, SOOT, 0.5 * alpha);
@@ -897,7 +910,7 @@ export const INFERNO: SkillSignature = capped({
       const radius = Math.max(frame.radius, BODY_BURST);
       const t = clamp01(age / INFERNO_RING);
       const out = radius * easeOut(t);
-      // The soot it leaves settling round the ring as the flames die.
+      // The soot it leaves settling round the ring as the flames die, edged in ember.
       const settle =
         clamp01((age - WALL_PEAK) / 0.3) * (1 - clamp01((age - INFERNO_LIFE + 0.4) / 0.4));
       if (settle > 0) {
@@ -907,8 +920,10 @@ export const INFERNO: SkillSignature = capped({
             x: frame.at.x + Math.cos(angle) * out,
             y: frame.at.y + Math.sin(angle) * out,
           };
+          const soot = blob(at, 6, 6, angle, frame.seed + 7100 + index);
           painter.fillStyle(SOOT, 0.35 * settle);
-          painter.fillPoints(blob(at, 6, 6, angle, frame.seed + 7100 + index), true);
+          painter.fillPoints(soot, true);
+          paintEmberRim(painter, soot, settle, frame.seed + 7100 + index);
         }
       }
       // A flat ring of fire exploding out from the feet, a low glow behind it.
