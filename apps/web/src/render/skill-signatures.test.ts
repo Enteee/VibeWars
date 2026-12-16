@@ -876,3 +876,94 @@ describe("Fire Magic's hexes, enchantments and glyph (#5283)", () => {
     expect(Math.max(...right)).toBeLessThan(200);
   });
 });
+
+/** How light `colour` is, 0..1. */
+function lightness(colour: number): number {
+  return (
+    (0.2126 * ((colour >> 16) & 0xff) +
+      0.7152 * ((colour >> 8) & 0xff) +
+      0.0722 * (colour & 0xff)) /
+    255
+  );
+}
+
+/**
+ * How much lighter the lightest thing `paint` draws is than its darkest
+ * fill: a dark mark with nothing lighter vanishes on a dark floor.
+ */
+function rimContrast(paint: (painter: SignaturePainter) => void): number {
+  const shapes: { fill: boolean; light: number }[] = [];
+  let fill = { colour: 0, alpha: 0 };
+  let line = { colour: 0, alpha: 0 };
+  const push = (style: { colour: number; alpha: number }, isFill: boolean): void => {
+    if (style.alpha > 0.05) {
+      shapes.push({ fill: isFill, light: lightness(style.colour) });
+    }
+  };
+  paint({
+    fillStyle: (colour: number, alpha: number) => {
+      fill = { colour, alpha };
+    },
+    lineStyle: (_width: number, colour: number, alpha: number) => {
+      line = { colour, alpha };
+    },
+    fillCircle: () => push(fill, true),
+    fillTriangle: () => push(fill, true),
+    fillPoints: () => push(fill, true),
+    strokePoints: () => push(line, false),
+    lineBetween: () => push(line, false),
+    strokeCircle: () => push(line, false),
+  });
+  const darkest = Math.min(...shapes.filter((shape) => shape.fill).map((shape) => shape.light));
+  return Math.max(...shapes.map((shape) => shape.light)) - darkest;
+}
+
+describe("dark marks keep a lit rim on dark floors (#5289)", () => {
+  const LIT = 0.25;
+
+  it.each([false, true])(
+    "rims Meteor Shower's telegraph shadow in ember (reduced motion %s)",
+    (reducedMotion) => {
+      // One strike only, so the shadow falls on clean ground.
+      const telegraph = frame(12.5, { pulses: [13], reducedMotion });
+      expect(rimContrast((painter) => meteorArt().paintGround(painter, telegraph))).toBeGreaterThan(
+        LIT,
+      );
+    },
+  );
+
+  it("holds the shadow's rim still under reduced motion", () => {
+    const still = (clock: number): number =>
+      seen((painter) =>
+        meteorArt().paintGround(painter, frame(clock, { pulses: [13], reducedMotion: true })),
+      ).reduce((sum, shape) => sum + shape.alpha, 0);
+    expect(still(12.1)).toBeCloseTo(still(12.9), 6);
+  });
+
+  it("rims Meteor Shower's cooled scorch", () => {
+    expect(
+      rimContrast((painter) => meteorArt().paintAftermath(painter, frame(19.5), 1)),
+    ).toBeGreaterThan(LIT);
+  });
+
+  it("rims Meteor's scorch once its cracks have cooled", () => {
+    const meteor = signatureOf("elementalist.meteor")?.impact;
+    expect(rimContrast((painter) => meteor?.paintGround(painter, strike(2.5)))).toBeGreaterThan(
+      LIT,
+    );
+  });
+
+  it("rims Inferno's settling soot once its flames are gone", () => {
+    const inferno = signatureOf("elementalist.inferno")?.impact;
+    expect(rimContrast((painter) => inferno?.paintGround(painter, strike(1.3)))).toBeGreaterThan(
+      LIT,
+    );
+  });
+
+  it.each(FIRE_AREAS)("%s: rims its aftermath in ember", (id) => {
+    const over = area(id, area(id, 0).endsAt + 0.01);
+    expect(rimContrast((painter) => areaArt(id).paintAftermath(painter, over, 1))).toBeGreaterThan(
+      LIT,
+    );
+  });
+});
