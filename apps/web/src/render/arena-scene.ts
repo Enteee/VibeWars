@@ -707,6 +707,8 @@ const WATER_CULL_MARGIN = 16;
 const ZONE_CULL_MARGIN = 32;
 /** A signature skill area's thrown rock and shock ring past the box its art names (#5272). */
 const SIGNATURE_CULL_MARGIN = 32;
+/** How far a signature cast paints past its caster's hand and feet, world px: Searing Flames' ring of 81. */
+const SIGNATURE_CAST_REACH = 96;
 /** A caster's hands, as a share of its height up from its feet: where a signature beam leaves. */
 const CASTER_HAND = 0.75;
 /** A vent's rim line: its box and a shaft's lean are exact. */
@@ -1382,7 +1384,7 @@ export class ArenaScene extends Phaser.Scene {
     readonly art: ImpactArt;
     readonly startedAt: number;
     readonly seed: number;
-    readonly seen: Map<string, { at: Point; tall: number; lift: number }>;
+    readonly seen: Map<string, { at: Point; tall: number; lift: number; layer: number }>;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -3858,12 +3860,15 @@ export class ArenaScene extends Phaser.Scene {
     // A signature cast (#5279) in place of the glow and its motes, for as long as the glow would be.
     const cast = signatureOf(beat.skillId)?.cast;
     if (cast !== undefined) {
-      const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
-      if (
-        this.signatureGround !== undefined &&
-        this.signatureAir !== undefined &&
-        overlaps({ left: tip.x, top: tip.y, right: tip.x, bottom: tip.y }, view)
-      ) {
+      const view = grownBy(this.cameraView(), SIGNATURE_CAST_REACH);
+      const reach = {
+        left: Math.min(tip.x, actor.position.x),
+        top: Math.min(tip.y, actor.position.y),
+        right: Math.max(tip.x, actor.position.x),
+        bottom: Math.max(tip.y, actor.position.y),
+      };
+      const ground = this.signatureGroundOf(actor.layer);
+      if (ground !== undefined && this.signatureAir !== undefined && overlaps(reach, view)) {
         const frame = {
           hand: tip,
           feet: actor.position,
@@ -3872,7 +3877,7 @@ export class ArenaScene extends Phaser.Scene {
           reducedMotion: this.reducedMotion,
           seed: cuePhase(actor.id),
         };
-        cast.paintGround(this.signatureGround, frame);
+        cast.paintGround(ground, frame);
         cast.paintAir(this.signatureAir, frame);
       }
       return;
@@ -4164,16 +4169,15 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  /** A skill's impact on a body (#1139), where that body is now; none once it has left the state. */
   /**
    * Every signature strike still playing (#5279), at its age: its ground
-   * art with the ground effects, its burst over the bodies. A strike out
-   * of the camera view is not painted, and shakes nothing.
+   * art with the ground effects (on its deck's, for a strike on a deck),
+   * its burst over the bodies. A strike out of the camera view is not
+   * painted, and its shake is spent unseen on its first frame.
    */
   private drawSignatureStrikes(): void {
-    const ground = this.signatureGround;
     const air = this.signatureAir;
-    if (ground === undefined || air === undefined) {
+    if (air === undefined) {
       return;
     }
     const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
@@ -4184,16 +4188,19 @@ export class ArenaScene extends Phaser.Scene {
       if (frame === undefined || frame.age > live.art.life(frame)) {
         return false;
       }
-      if (!overlaps(live.art.bounds(frame.at.x, frame.at.y, frame.radius), view)) {
-        return true;
-      }
-      live.art.paintGround(ground, frame);
-      live.art.paintAir(air, frame);
-      if (!live.shaken && live.art.shake !== undefined) {
+      const seen = overlaps(live.art.bounds(frame.at.x, frame.at.y, frame.radius), view);
+      if (!live.shaken && seen && live.art.shake !== undefined) {
         landed.push(frame.at);
         shake = live.art.shake;
       }
       live.shaken = true;
+      const ground = this.signatureGroundOf(
+        live.seen.get(live.strike.hits[0]?.id ?? "")?.layer ?? 0,
+      );
+      if (seen && ground !== undefined) {
+        live.art.paintGround(ground, frame);
+        live.art.paintAir(air, frame);
+      }
       return true;
     });
     if (shake !== undefined) {
@@ -4213,7 +4220,7 @@ export class ArenaScene extends Phaser.Scene {
       const actor = this.drawnActors.find((drawn) => drawn.id === hit.id);
       if (actor !== undefined) {
         const lift = (this.standing.get(hit.id)?.position.y ?? actor.position.y) - actor.position.y;
-        seen.set(hit.id, { at: actor.position, tall: bodyTall(actor), lift });
+        seen.set(hit.id, { at: actor.position, tall: bodyTall(actor), lift, layer: actor.layer });
       }
       const body = seen.get(hit.id);
       if (body !== undefined) {
@@ -4244,6 +4251,7 @@ export class ArenaScene extends Phaser.Scene {
     };
   }
 
+  /** A skill's impact on a body (#1139), where that body is now; none once it has left the state. */
   private drawImpact(impact: Impact): void {
     const actor = this.drawnActors.find((a) => a.id === impact.anchorId);
     const g = actor === undefined ? undefined : this.bandOf(actor.layer)?.marks;
@@ -4424,6 +4432,7 @@ export class ArenaScene extends Phaser.Scene {
     trails?.clear();
     cores?.clear();
     const flying = new Set<number>();
+    const view = this.cameraView();
     const sent = new Set(this.snapshot.projectiles.map((shot) => shot.id));
     for (const id of this.endedShots) {
       if (!sent.has(id)) {
@@ -4445,8 +4454,9 @@ export class ArenaScene extends Phaser.Scene {
       // A signature shot (#5279) is painted each frame in place of a sprite.
       const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
       if (art !== undefined) {
-        if (trails !== undefined) {
-          art.paintAir(trails, this.shotFrame(shot, position, clock));
+        const frame = this.shotFrame(shot, position, clock);
+        if (trails !== undefined && this.seesShot(frame, view)) {
+          art.paintAir(trails, frame);
         }
         continue;
       }
@@ -4557,12 +4567,6 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  /**
-   * Each shot's shadow (#3292, #4055): on the ground under it, in the band
-   * of the layer it flies over, so it takes that band's tone and lies
-   * under the bodies there. An arrow, spear or dagger casts a line along
-   * its flight, anything else a blob. Gone once the shot lands.
-   */
   /** A signature shot (#5279) at `position`, `clock` s into the match, as its art sees it. */
   private shotFrame(shot: RenderableProjectile, position: Vec2, clock: number): ProjectileFrame {
     const { structure, lifts } = this.snapshot;
@@ -4579,9 +4583,28 @@ export class ArenaScene extends Phaser.Scene {
     };
   }
 
+  /** Whether a signature shot can be seen in `view`: its flight so far, and its trail and glow past it. */
+  private seesShot(frame: ProjectileFrame, view: Box): boolean {
+    const { from, at } = frame;
+    const flown = {
+      left: Math.min(from.x, at.x),
+      top: Math.min(from.y, at.y),
+      right: Math.max(from.x, at.x),
+      bottom: Math.max(from.y, at.y),
+    };
+    return overlaps(grownBy(flown, SIGNATURE_CULL_MARGIN), view);
+  }
+
+  /**
+   * Each shot's shadow (#3292, #4055): on the ground under it, in the band
+   * of the layer it flies over, so it takes that band's tone and lies
+   * under the bodies there. An arrow, spear or dagger casts a line along
+   * its flight, anything else a blob. Gone once the shot lands.
+   */
   private drawShotShadows(now: number): void {
     const clock = this.clock.read(now);
     const { structure, lifts } = this.snapshot;
+    const view = this.cameraView();
     for (const shot of this.snapshot.projectiles) {
       if (this.endedShots.has(shot.id)) {
         continue;
@@ -4594,7 +4617,10 @@ export class ArenaScene extends Phaser.Scene {
       // A signature shot (#5279) casts its own shadow.
       const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
       if (art !== undefined) {
-        art.paintGround(band.body, this.shotFrame(shot, position, clock));
+        const frame = this.shotFrame(shot, position, clock);
+        if (this.seesShot(frame, view)) {
+          art.paintGround(band.body, frame);
+        }
         continue;
       }
       const x = position.x + SHOT_SHADOW.offset.x;
@@ -5959,6 +5985,11 @@ export class ArenaScene extends Phaser.Scene {
     const highlight = domeHighlight(radius);
     g.fillStyle(0xffffff, WARD_HIGHLIGHT_ALPHA * fade);
     g.fillEllipse(x + highlight.x, y + highlight.y, highlight.width, highlight.height);
+  }
+
+  /** The graphics a signature's ground art on `layer` draws to: a deck's, over it, like a ward (#5279). */
+  private signatureGroundOf(layer: number): Phaser.GameObjects.Graphics | undefined {
+    return layer > 0 ? this.deckGroundGraphicsOf(layer) : this.signatureGround;
   }
 
   /** The graphics the wards on `layer`'s decks draw to, made the first time one does. */

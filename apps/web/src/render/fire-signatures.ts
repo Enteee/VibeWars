@@ -42,6 +42,13 @@ const MOTE = 0xcfe6ff;
 
 /** The age a look holds under reduced motion, s: its brightest moment. */
 const STILL_AGE = 0.05;
+/**
+ * Under reduced motion, how long a strike shows its held air art, s: a
+ * still flash, after which only its ground art stays.
+ */
+export const STILL_FLASH = 0.15;
+/** The longest any air art lies over a body, s (ADR-0070, the study's cap). */
+export const AIR_CAP = 0.6;
 /** The least radius a strike's burst is drawn at, world px: a body and a half. */
 const BODY_BURST = 22;
 /** The margin past a strike's radius any look may paint, world px. */
@@ -50,6 +57,29 @@ const REACH = 70;
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 /** Quick out, slow in: a burst's growth. */
 const easeOut = (t: number): number => 1 - (1 - t) ** 2;
+
+/**
+ * `signature` with its strike's air art held to the over-body cap: none
+ * past `AIR_CAP`, nor past the still flash under reduced motion, where
+ * its held age would otherwise keep it over the body for its whole life.
+ */
+function capped(signature: SkillSignature): SkillSignature {
+  const impact = signature.impact;
+  if (impact === undefined) {
+    return signature;
+  }
+  return {
+    ...signature,
+    impact: {
+      ...impact,
+      paintAir(painter, frame) {
+        if (frame.age < (frame.reducedMotion ? STILL_FLASH : AIR_CAP)) {
+          impact.paintAir(painter, frame);
+        }
+      },
+    },
+  };
+}
 
 /** The age a strike is drawn at: held still under reduced motion. */
 function ageOf(frame: ImpactFrame): number {
@@ -303,22 +333,22 @@ const FIREBALL_IMPACT: ImpactArt = {
     if (!frame.reducedMotion) {
       paintRing(painter, frame.at, radius * 0.6, radius * 1.4, age / 0.4);
     }
-    paintEmbers(painter, frame.at, radius, 14, age / 0.8, frame.seed);
+    paintEmbers(painter, frame.at, radius, 14, age / 0.45, frame.seed);
   },
   bounds: boundsAround,
 };
 
-export const FIREBALL: SkillSignature = {
+export const FIREBALL: SkillSignature = capped({
   cast: FIREBALL_CAST,
   projectile: FIREBALL_SHOT,
   impact: FIREBALL_IMPACT,
-};
+});
 
 // --- Flare --------------------------------------------------------------
 
 const FLARE_STREAK = 26;
 
-export const FLARE: SkillSignature = {
+export const FLARE: SkillSignature = capped({
   cast: {
     paintGround: none,
     paintAir(painter, frame) {
@@ -390,7 +420,7 @@ export const FLARE: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Lava Arrows --------------------------------------------------------
 
@@ -414,7 +444,7 @@ function mix(from: number, to: number, t: number): number {
   return channel(16) | channel(8) | channel(0);
 }
 
-export const LAVA_ARROWS: SkillSignature = {
+export const LAVA_ARROWS: SkillSignature = capped({
   projectile: {
     paintGround(painter, frame) {
       paintShotShadow(painter, frame, 3);
@@ -490,7 +520,7 @@ export const LAVA_ARROWS: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Meteor -------------------------------------------------------------
 
@@ -499,8 +529,7 @@ const METEOR_SCORCH_SECONDS = 3;
 /** A Meteor's strike radius when it names no area: it hits adjacent foes. */
 const ADJACENT = 30;
 
-/** Under reduced motion, how long a Meteor shows its still flash, s, and the age its scorch then holds. */
-const STILL_FLASH = 0.15;
+/** Under reduced motion, the age a Meteor's scorch holds once its still flash is over, s. */
 const COOLED = 1.5;
 
 /** A Meteor strike as one pulse of the #5272 fall: it lands as the strike's frame. */
@@ -519,7 +548,7 @@ function meteorFrame(frame: ImpactFrame): GroundPulseFrame {
   };
 }
 
-export const METEOR: SkillSignature = {
+export const METEOR: SkillSignature = capped({
   impact: {
     life: () => METEOR_SCORCH_SECONDS,
     paintGround(painter, frame) {
@@ -538,18 +567,22 @@ export const METEOR: SkillSignature = {
     shake: METEOR_SHOWER.shake,
     bounds: boundsAround,
   },
-};
+});
 
 // --- Immolate -----------------------------------------------------------
 
-const PILLAR_SECONDS = 0.4;
+/** How long Immolate's pillar stands, s, and its peak height, world px: under the body. */
+const PILLAR_SECONDS = 0.3;
+const PILLAR_HEIGHT = 55;
+/** How long its embers take to rise and die, s: air art. */
+const IMMOLATE_EMBER_SECONDS = 0.5;
 
-export const IMMOLATE: SkillSignature = {
+export const IMMOLATE: SkillSignature = capped({
   impact: {
-    life: (frame) => Math.max(PILLAR_SECONDS, frame.burnSeconds),
+    life: (frame) => Math.max(IMMOLATE_EMBER_SECONDS, frame.burnSeconds),
     paintGround(painter, frame) {
       // Flame licks round the feet for as long as it burns, under the body.
-      const fade = clamp01(Math.max(PILLAR_SECONDS, frame.burnSeconds) - frame.age);
+      const fade = clamp01(Math.max(IMMOLATE_EMBER_SECONDS, frame.burnSeconds) - frame.age);
       const phase = flicker(frame.age, frame.reducedMotion, 11);
       for (const hit of frame.hits) {
         for (let lick = 0; lick < 5; lick += 1) {
@@ -562,28 +595,36 @@ export const IMMOLATE: SkillSignature = {
           paintTongue(painter, base, height, 2.2, fade, Math.sin(phase * 0.7 + lick));
         }
       }
-    },
-    paintAir(painter, frame) {
+      // A pillar of flame bursting up behind the body, held as a still flash under reduced motion.
       const t = ageOf(frame) / PILLAR_SECONDS;
-      if (t >= 1) {
+      if (t >= 1 || frame.age >= (frame.reducedMotion ? STILL_FLASH : PILLAR_SECONDS)) {
         return;
       }
-      // A pillar of flame bursting up from under the body.
       for (const hit of frame.hits) {
-        const height = (hit.tall * 2 + 10) * easeOut(clamp01(t * 2.5));
+        const height = PILLAR_HEIGHT * easeOut(clamp01(t * 2.5));
         const width = 8 * (1 - 0.4 * t);
         paintTongue(painter, hit.at, height, width, 1 - t * t);
         paintTongue(painter, hit.at, height * 0.7, width * 0.5, 1 - t);
-        paintEmbers(painter, { x: hit.at.x, y: hit.at.y - height * 0.6 }, 8, 6, t, frame.seed, 20);
+      }
+    },
+    paintAir(painter, frame) {
+      const t = ageOf(frame) / IMMOLATE_EMBER_SECONDS;
+      if (t >= 1) {
+        return;
+      }
+      for (const hit of frame.hits) {
+        const from = { x: hit.at.x, y: hit.at.y - PILLAR_HEIGHT * 0.6 };
+        paintEmbers(painter, from, 8, 9, t, frame.seed, 20);
       }
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Searing Flames -----------------------------------------------------
 
-const SEARING_SECONDS = 0.7;
+/** How long Searing Flames' flames rise round each foe, s: a fresh burn's 400 ms. */
+const SEARING_SECONDS = 0.4;
 
 /** Flames rising round one foe, `t` 0..1 through: white-hot on a foe that already burned. */
 function paintSearing(
@@ -614,7 +655,7 @@ function paintSearing(
   }
 }
 
-export const SEARING_FLAMES: SkillSignature = {
+export const SEARING_FLAMES: SkillSignature = capped({
   impact: {
     life: () => SEARING_SECONDS,
     paintGround: none,
@@ -627,12 +668,14 @@ export const SEARING_FLAMES: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Rodgort's Invocation -----------------------------------------------
 
 const VORTEX_SECONDS = 0.6;
 const RODGORT_SECONDS = 1;
+/** How long its embers take to rise and die, s: air art. */
+const RODGORT_EMBER_SECONDS = 0.5;
 const GLYPH_RADIUS = 18;
 
 /** A fire glyph ring at `at`: two circles and six rune marks, turned `spin`, at `alpha`. */
@@ -651,29 +694,33 @@ function paintGlyph(painter: SignaturePainter, at: Point, spin: number, alpha: n
   }
 }
 
-/** A flame vortex twisting up over `at`, `t` 0..1 through: three arms, rising and spinning. */
-function paintVortex(painter: SignaturePainter, at: Point, radius: number, t: number): void {
-  const height = radius * 2.2 * easeOut(t);
+/** The vortex's tiers, from the ground up: each a ring of licks `radius` out, `lift` up. */
+const VORTEX_TIERS: readonly { readonly radius: number; readonly lift: number }[] = [
+  { radius: 30, lift: 0 },
+  { radius: 21, lift: 16 },
+  { radius: 12, lift: 32 },
+];
+/** How far each tier is turned past the one under it, rad. */
+const VORTEX_TURN = 0.6;
+const VORTEX_LICKS = 6;
+
+/** A flame vortex twisting up over `at`, `t` 0..1 through: three tiers of licks, rising and spinning. */
+function paintVortex(painter: SignaturePainter, at: Point, t: number): void {
+  const rise = easeOut(clamp01(t * 2));
   const fade = 1 - clamp01((t - 0.7) / 0.3);
-  for (let arm = 0; arm < 3; arm += 1) {
-    const points: Point[] = [];
-    for (let step = 0; step <= 12; step += 1) {
-      const up = step / 12;
-      const angle = (2 * Math.PI * arm) / 3 + up * 5 + t * 9;
-      const wide = radius * (1 - 0.65 * up);
-      points.push({
-        x: at.x + Math.cos(angle) * wide,
-        y: at.y + Math.sin(angle) * wide * 0.45 - height * up,
-      });
+  for (const [tier, { radius, lift }] of VORTEX_TIERS.entries()) {
+    for (let lick = 0; lick < VORTEX_LICKS; lick += 1) {
+      const angle = (2 * Math.PI * lick) / VORTEX_LICKS + tier * VORTEX_TURN + t * 9;
+      const base = {
+        x: at.x + Math.cos(angle) * radius,
+        y: at.y + Math.sin(angle) * radius * 0.45 - lift * rise,
+      };
+      paintTongue(painter, base, 12 * rise, 2.4, fade, -Math.sin(angle) * 4);
     }
-    painter.lineStyle(4, FIRE, 0.7 * fade);
-    painter.strokePoints(points, false);
-    painter.lineStyle(1.6, PALE, 0.9 * fade);
-    painter.strokePoints(points, false);
   }
 }
 
-export const RODGORTS_INVOCATION: SkillSignature = {
+export const RODGORTS_INVOCATION: SkillSignature = capped({
   cast: {
     paintGround(painter, frame) {
       const { grow, flash, fade } = castPower(frame);
@@ -707,21 +754,14 @@ export const RODGORTS_INVOCATION: SkillSignature = {
     paintAir(painter, frame) {
       const age = frame.reducedMotion ? VORTEX_SECONDS * 0.5 : frame.age;
       if (age < VORTEX_SECONDS) {
-        paintVortex(painter, frame.at, Math.max(frame.radius, BODY_BURST), age / VORTEX_SECONDS);
+        paintVortex(painter, frame.at, age / VORTEX_SECONDS);
       }
-      paintEmbers(
-        painter,
-        frame.at,
-        Math.max(frame.radius, BODY_BURST),
-        12,
-        age / RODGORT_SECONDS,
-        frame.seed,
-        50,
-      );
+      const radius = Math.max(frame.radius, BODY_BURST);
+      paintEmbers(painter, frame.at, radius, 10, age / RODGORT_EMBER_SECONDS, frame.seed, 50);
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Mind Burn and Mind Blast -------------------------------------------
 
@@ -758,7 +798,7 @@ function paintMotes(
   }
 }
 
-export const MIND_BURN: SkillSignature = {
+export const MIND_BURN: SkillSignature = capped({
   impact: {
     life: () => HEAD_BURST_SECONDS,
     paintGround: none,
@@ -778,9 +818,9 @@ export const MIND_BURN: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});
 
-export const MIND_BLAST: SkillSignature = {
+export const MIND_BLAST: SkillSignature = capped({
   impact: {
     life: () => 0.7,
     paintGround: none,
@@ -800,13 +840,13 @@ export const MIND_BLAST: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Glowing Gaze -------------------------------------------------------
 
 const GAZE_SECONDS = 0.35;
 
-export const GLOWING_GAZE: SkillSignature = {
+export const GLOWING_GAZE: SkillSignature = capped({
   impact: {
     life: () => GAZE_SECONDS + 0.4,
     paintGround: none,
@@ -845,7 +885,7 @@ export const GLOWING_GAZE: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Phoenix ------------------------------------------------------------
 
@@ -893,7 +933,7 @@ function paintPhoenix(
   painter.fillCircle(head.x, head.y, 1.8 * k);
 }
 
-export const PHOENIX: SkillSignature = {
+export const PHOENIX: SkillSignature = capped({
   projectile: {
     paintGround(painter, frame) {
       paintShotShadow(painter, frame, 5);
@@ -917,7 +957,7 @@ export const PHOENIX: SkillSignature = {
     },
   },
   impact: {
-    life: () => 1,
+    life: () => 0.5,
     paintGround(painter, frame) {
       const t = ageOf(frame) / 0.5;
       if (t < 1) {
@@ -926,7 +966,7 @@ export const PHOENIX: SkillSignature = {
     },
     paintAir(painter, frame) {
       const age = ageOf(frame);
-      const t = age / 0.5;
+      const t = age / 0.3;
       if (t < 1) {
         // It bursts with its wings spread wide.
         paintBurst(painter, frame.at, HEART, t);
@@ -948,7 +988,7 @@ export const PHOENIX: SkillSignature = {
         if (!hit.healed) {
           continue;
         }
-        const fall = clamp01(age / 1);
+        const fall = clamp01(age / 0.5);
         for (let ember = 0; ember < 5; ember += 1) {
           const x = hit.at.x + (noise(frame.seed + index, 800 + ember) - 0.5) * 18;
           const y = hit.at.y - hit.tall - 16 + (hit.tall + 14) * fall;
@@ -959,7 +999,7 @@ export const PHOENIX: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});
 
 // --- Star Burst ---------------------------------------------------------
 
@@ -999,7 +1039,7 @@ function paintStarRays(painter: SignaturePainter, frame: ImpactFrame): void {
   }
 }
 
-export const STAR_BURST: SkillSignature = {
+export const STAR_BURST: SkillSignature = capped({
   cast: {
     paintGround: none,
     paintAir(painter, frame) {
@@ -1040,4 +1080,4 @@ export const STAR_BURST: SkillSignature = {
     },
     bounds: boundsAround,
   },
-};
+});

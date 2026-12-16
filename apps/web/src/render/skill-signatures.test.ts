@@ -1,6 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
+import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { DEBRIS_SECONDS, ROCK, ROCK_GLOW, SHADOW, TELEGRAPH_SECONDS } from "./meteor-shower.js";
 import {
   pulsesBetween,
@@ -314,6 +315,32 @@ describe("Fire Magic's signatures (#5279)", () => {
     }
   });
 
+  it.each(FIRE_SKILLS)(
+    "%s: nothing stays over a body past the 600 ms cap, nor past the still flash under reduced motion",
+    (id) => {
+      const art = signatureOf(id)?.impact;
+      if (art === undefined) {
+        return;
+      }
+      const air = (frame: ImpactFrame) => (painter: SignaturePainter) => {
+        art.paintAir(painter, frame);
+      };
+      const variants: Partial<ImpactFrame>[] = [
+        {},
+        { energy: true },
+        { hits: [hit({ healed: true, damage: 0 })] },
+      ];
+      for (const variant of variants) {
+        for (const age of [AIR_CAP, 0.8, 1.5]) {
+          expect(seen(air(strike(age, variant))), `${id} at ${String(age)} s`).toEqual([]);
+        }
+        for (const age of [STILL_FLASH, 0.4, 1.5]) {
+          const still = strike(age, { ...variant, reducedMotion: true });
+          expect(seen(air(still)), `${id} still at ${String(age)} s`).toEqual([]);
+        }
+      }
+    },
+  );
   it.each(FIRE_SKILLS)("%s: a strike holds still under reduced motion", (id) => {
     const art = signatureOf(id)?.impact;
     if (art === undefined) {
@@ -393,9 +420,30 @@ describe("Fire Magic's signatures (#5279)", () => {
   it("drifts Phoenix's golden embers only onto an ally it healed", () => {
     const art = signatureOf("elementalist.phoenix")?.impact;
     const count = (healed: boolean): number =>
-      seen((painter) => art?.paintAir(painter, strike(0.7, { hits: [hit({ healed })] }))).length;
+      seen((painter) => art?.paintAir(painter, strike(0.35, { hits: [hit({ healed })] }))).length;
     expect(count(false)).toBe(0);
     expect(count(true)).toBeGreaterThan(0);
+  });
+
+  it("stands Immolate's pillar under the body, not over it", () => {
+    const art = signatureOf("elementalist.immolate")?.impact;
+    const triangles = (paint: (painter: SignaturePainter) => void): Shapes =>
+      seen(paint).filter((shape) => shape.name === "fillTriangle");
+    expect(triangles((painter) => art?.paintAir(painter, strike(0.1)))).toEqual([]);
+    const tips = triangles((painter) => art?.paintGround(painter, strike(0.1))).map(
+      (shape) => shape.args[5] ?? 0,
+    );
+    expect(Math.min(...tips)).toBeLessThan(300 - 28);
+  });
+
+  it("twists Rodgort's vortex no higher than its top tier, however wide the area", () => {
+    const art = signatureOf("elementalist.rodgorts-invocation")?.impact;
+    const top = seen((painter) => art?.paintAir(painter, strike(0.3, { radius: 109 })))
+      .filter((shape) => shape.name === "fillTriangle")
+      .map((shape) => shape.args[5] ?? 0);
+    expect(top.length).toBeGreaterThan(0);
+    // The top tier: lifted 32, out 12 on a flattened ring, a lick 12 tall.
+    expect(Math.min(...top)).toBeGreaterThan(300 - 32 - 12 * 0.45 - 12 - 1);
   });
 
   it("shakes the camera for Meteor alone", () => {

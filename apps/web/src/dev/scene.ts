@@ -47,6 +47,7 @@ import { SPLASH_RULES } from "../ui/splash-fight.js";
 import { CREATURE_DRAWN_RADIUS } from "../render/creature-shape.js";
 import type { ArenaSnapshot } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
+import { SKILL_SIGNATURES } from "../render/skill-signatures.js";
 import { presetEmblem } from "../render/cape-shape.js";
 import { cosmeticById, type CosmeticEntry } from "../cosmetics/catalog.js";
 import { environment2 } from "../render/environment/env2.js";
@@ -304,7 +305,9 @@ async function mountMap(
  * creatures stay discs, the bench's yardstick for their figures (#4171).
  * With `?sparks`, a skill hurts one of its bodies every frame, every
  * fourth a critical hit, in turn: a team fight's sparks at their busiest
- * (#4659).
+ * (#4659). With `?fire`, a Fire Magic signature strike lands every frame,
+ * each skill in turn, on a body and the two beside it, every other one as
+ * an area: eight fire elementalists at their busiest (#5279).
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
@@ -317,6 +320,10 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   const query = new URLSearchParams(window.location.search);
   viewport.scene.setCreatureFigures(!query.has("discs"));
   const sparks = live && query.has("sparks");
+  const fire = live && query.has("fire");
+  const fireSkills = Object.keys(SKILL_SIGNATURES).filter(
+    (id) => SKILL_SIGNATURES[id]?.impact !== undefined,
+  );
   let hits = 0;
   let framesSince = -1;
   viewport.onFrame(() => {
@@ -341,6 +348,25 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             sparks: hits % 4 === 0 ? "critical" : "hit",
           },
         ]);
+      }
+      if (fire) {
+        hits += 1;
+        const count = scene.actors.length;
+        const target = hits % count;
+        const at = scene.actors[target];
+        viewport.scene.addSignatureStrike({
+          skillId: fireSkills[hits % fireSkills.length] ?? "elementalist.fireball",
+          casterId: `scene-${String((target + count / 2) % count)}`,
+          area: hits % 2 === 0 && at !== undefined ? { x: at.x, y: at.y, radius: 109 } : undefined,
+          hits: [target, target + 1, target + 2].map((index) => ({
+            id: `scene-${String(index % count)}`,
+            damage: 1,
+            burned: true,
+            healed: false,
+          })),
+          energy: hits % 3 === 0,
+          burnSeconds: 3,
+        });
       }
       return;
     }
