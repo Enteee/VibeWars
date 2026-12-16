@@ -4256,9 +4256,7 @@ export class ArenaScene extends Phaser.Scene {
         shake = live.art.shake;
       }
       live.shaken = true;
-      const ground = this.signatureGroundOf(
-        live.seen.get(live.strike.hits[0]?.id ?? "")?.layer ?? 0,
-      );
+      const ground = this.signatureGroundOf(live.seen.get(strikeAnchor(live.strike))?.layer ?? 0);
       if (seen && ground !== undefined) {
         live.art.paintGround(ground, frame);
         live.art.paintAir(air, frame);
@@ -4272,27 +4270,36 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * A signature strike this frame: its bodies where they stand now, or
-   * where they were last seen; its area lifted as its first body is.
-   * `undefined` for a strike none of whose bodies was ever seen.
+   * where they were last seen; its area lifted as its first body is, or
+   * as its caster is when it hit nobody (#5336), and one cast on its
+   * caster that hit nobody where its caster stands. `undefined` for a
+   * strike none of whose bodies was ever seen.
    */
   private strikeFrame(live: (typeof this.signatureStrikes)[number]): ImpactFrame | undefined {
     const { strike, seen } = live;
     const hits: ImpactHit[] = [];
-    for (const hit of strike.hits) {
-      const actor = this.drawnActors.find((drawn) => drawn.id === hit.id);
+    const ids = strike.hits.length === 0 ? [strike.casterId] : strike.hits.map(({ id }) => id);
+    for (const id of ids) {
+      const actor = this.drawnActors.find((drawn) => drawn.id === id);
       if (actor !== undefined) {
-        const lift = (this.standing.get(hit.id)?.position.y ?? actor.position.y) - actor.position.y;
-        seen.set(hit.id, { at: actor.position, tall: bodyTall(actor), lift, layer: actor.layer });
+        const lift = (this.standing.get(id)?.position.y ?? actor.position.y) - actor.position.y;
+        seen.set(id, { at: actor.position, tall: bodyTall(actor), lift, layer: actor.layer });
       }
+    }
+    for (const hit of strike.hits) {
       const body = seen.get(hit.id);
       if (body !== undefined) {
         hits.push({ ...hit, at: body.at, tall: body.tall });
       }
     }
     const first = hits[0];
-    const lift = seen.get(strike.hits[0]?.id ?? "")?.lift ?? 0;
+    const anchor = seen.get(strikeAnchor(strike));
+    const lift = anchor?.lift ?? 0;
+    const alone = strike.onCaster && strike.hits.length === 0 ? anchor?.at : undefined;
     const at =
-      strike.area === undefined ? first?.at : { x: strike.area.x, y: strike.area.y - lift };
+      strike.area === undefined
+        ? (first?.at ?? alone)
+        : { x: strike.area.x, y: strike.area.y - lift };
     if (at === undefined) {
       return undefined;
     }
@@ -9506,6 +9513,15 @@ function sideStretches(
         }),
   );
   return [...over, ...boxWithout(EVERYWHERE, owned).map((box) => ({ tunnel: undefined, box }))];
+}
+
+/**
+ * Whose layer and lift a signature strike takes: its first hit's, or its
+ * caster's when it hit nobody (#5336), so Shockwave cast alone on a deck
+ * plays on that deck.
+ */
+function strikeAnchor(strike: SignatureStrike): string {
+  return strike.hits[0]?.id ?? strike.casterId;
 }
 
 /** What of `box` is in `within`, or `undefined` when none of it is. */

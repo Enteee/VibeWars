@@ -434,5 +434,20 @@ describe("Earth (#1664)", () => {
       expect(has("out")).toEqual([]);
       expect(seconds(sim, "adj", "blind")).toBeGreaterThan(7);
     });
+
+    it("cast alone, is still used on its caster, so its look plays there (#5336)", () => {
+      const sim = new MatchSimulation({
+        seed: "elementalist-staples-3-shockwave-alone",
+        participants: [body("c", 1, vec2(40, 60)), body("out", 0, vec2(0, 2000))],
+      });
+      expect(sim.requestSkill("c", BAR.indexOf(SHOCKWAVE))?.check).toEqual({ ok: true });
+      const cast = stepFor(sim, 1.5).filter((entry) => entry.skillId === SHOCKWAVE);
+      expect(cast.map(({ area, events }) => ({ area, events }))).toEqual([
+        {
+          area: undefined,
+          events: [{ kind: "skill-used", casterId: "c", skillId: SHOCKWAVE, targetId: "c" }],
+        },
+      ]);
+    });
   });
 });
