@@ -315,7 +315,8 @@ async function mountMap(
  * an area: eight fire elementalists at their busiest (#5279). With
  * `?fireareas`, a signature area, pulse or ward, lies under every body,
  * each skill in turn, laid again as it runs out: their floors, pulses,
- * edges and aftermaths at once (#5280, #5299). With `?statuses`, every body wears three
+ * edges and aftermaths at once (#5280, #5299); `?fireareas=<id>,<id>` keeps
+ * to those (#5318). With `?statuses`, every body wears three
  * signature statuses, in turn, put on again as they run out, and every
  * other body walks to and fro: their looks on a crowd, still and moving (#5293).
  * `?statuses=<status>,<status>,...` keeps to those, such as a three-status
@@ -341,10 +342,13 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       (firePicked.length === 0 || firePicked.includes(id)),
   );
   const fireAreas = live && query.has("fireareas");
+  // `?fireareas=a,b` lays only those areas, `?fireareas` every one.
+  const areasPicked = (query.get("fireareas") ?? "").split(",").filter((id) => id !== "");
   const areaSkills = Object.keys(SKILL_SIGNATURES).filter(
     (id) =>
-      SKILL_SIGNATURES[id]?.groundPulse !== undefined ||
-      SKILL_SIGNATURES[id]?.groundAura !== undefined,
+      (SKILL_SIGNATURES[id]?.groundPulse !== undefined ||
+        SKILL_SIGNATURES[id]?.groundAura !== undefined) &&
+      (areasPicked.length === 0 || areasPicked.includes(id)),
   );
   const statusLooks = live && query.has("statuses");
   const picked =
