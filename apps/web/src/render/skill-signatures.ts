@@ -34,6 +34,16 @@ import {
   SEARING_FLAMES,
   STAR_BURST,
 } from "./fire-signatures.js";
+import {
+  BURNING_SPEED,
+  DOUBLE_DRAGON,
+  ELEMENTAL_FLAME,
+  FLAME_DJINNS_HASTE,
+  GLYPH_OF_IMMOLATION,
+  INCENDIARY_BONDS,
+  MARK_OF_RODGORT,
+  SMOLDERING_EMBERS,
+} from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { METEOR_SHOWER } from "./meteor-shower.js";
 
@@ -257,6 +267,15 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.inferno": INFERNO,
   "elementalist.flame-burst": FLAME_BURST,
   "elementalist.liquid-flame": LIQUID_FLAME,
+  // Fire Magic hexes, enchantments and the glyph (#5283): fire-statuses.ts.
+  "elementalist.mark-of-rodgort": MARK_OF_RODGORT,
+  "elementalist.incendiary-bonds": INCENDIARY_BONDS,
+  "elementalist.smoldering-embers": SMOLDERING_EMBERS,
+  "elementalist.elemental-flame": ELEMENTAL_FLAME,
+  "elementalist.burning-speed": BURNING_SPEED,
+  "elementalist.flame-djinns-haste": FLAME_DJINNS_HASTE,
+  "elementalist.glyph-of-immolation": GLYPH_OF_IMMOLATION,
+  "elementalist.double-dragon": DOUBLE_DRAGON,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {

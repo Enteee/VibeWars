@@ -31,7 +31,7 @@ import {
 } from "./body-reactions.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
-import { signatureOf } from "./skill-signatures.js";
+import { onBodyOf, signatureOf } from "./skill-signatures.js";
 
 /**
  * Combat events as floating text. Kept apart from the Phaser scene so it
@@ -103,6 +103,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
       burnSeconds = Math.max(burnSeconds, event.durationSeconds ?? 0);
+    } else if (event.kind === "status-applied" && onBodyOf(event.statusId) !== undefined) {
+      // A hex or enchantment with a look of its own marks who it went on (#5283).
+      hitOf(event.targetId);
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
     }
