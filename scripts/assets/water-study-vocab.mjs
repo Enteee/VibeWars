@@ -813,6 +813,93 @@ export const waterVocab = (/** @type {number} */ S) => {
   };
 
   /**
+   * A flat pane of ice standing on the ground at `p`, `h` tall, `w` wide,
+   * skewed a little: an ice face, a teal facet strip, a glint along the top.
+   * @param {Pt} p @param {number} h @param {number} w @param {number} [a]
+   */
+  const pane = (p, h, w, a = 1) => {
+    const sk = w * 0.18;
+    const bl = /** @type {Pt} */ ([p[0] - w / 2, p[1]]);
+    const br = /** @type {Pt} */ ([p[0] + w / 2, p[1]]);
+    const tr = /** @type {Pt} */ ([p[0] + w / 2 + sk, p[1] - h]);
+    const tl = /** @type {Pt} */ ([p[0] - w / 2 + sk, p[1] - h]);
+    const fl = /** @type {Pt} */ ([p[0] + w * 0.18, p[1]]);
+    const ft = /** @type {Pt} */ ([p[0] + w * 0.18 + sk, p[1] - h]);
+    return (
+      poly([bl, br, tr, tl], WATER.ice, 0.92 * a) +
+      poly([fl, br, tr, ft], WATER.teal, 0.85 * a) +
+      line([tl, tr], WATER.hi, u(0.5), 0.75 * a) +
+      line([bl, tl, tr, br], WATER.core, u(0.4), 0.9 * a)
+    );
+  };
+
+  // ---- the slow reads of #5299 (feet marks, after the body, as frostBand) -----------
+
+  const BAND_A0 = TAU * 0.08;
+  const BAND_A1 = TAU * 0.42;
+
+  /** The band's underline: the feet shadow and the ice line on the rim, as frostBand draws them. @param {Pt} b @param {number} [a] @param {number} [w] */
+  const bandLine = (b, a = 1, w = 2.2) => {
+    const rim = /** @type {Pt[]} */ ([]);
+    for (let i = 0; i <= 14; i++)
+      rim.push(feetAt(b, BAND_A0 + ((BAND_A1 - BAND_A0) * i) / 14, 0.98));
+    return feetShadow(b, BAND_A0, BAND_A1, a) + line(rim, WATER.ice, u(w), a * 0.95);
+  };
+
+  /** Deep Freeze: thick rounded rime, lumps of ice along the shins over a wide band and a second arc. @param {Pt} b @param {Rnd} rnd @param {number} [a] */
+  const roundedRime = (b, rnd, a = 1) => {
+    const r = u(BODY);
+    let s = bandLine(b, a, 4);
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      const ang = BAND_A0 + ((BAND_A1 - BAND_A0) * (i + 0.5)) / n;
+      const p = feetAt(b, ang, 0.97);
+      const rr = u(3 + rnd() * 1.6);
+      s += disc(p[0] + rr * 0.3, p[1] + rr * 0.25, rr, WATER.teal, 0.9 * a);
+      s += disc(p[0], p[1] - rr * 0.2, rr, WATER.ice, 0.95 * a);
+      s += disc(p[0] - rr * 0.35, p[1] - rr * 0.5, rr * 0.4, WATER.core, 0.9 * a);
+    }
+    const inner = /** @type {Pt[]} */ ([]);
+    for (let i = 0; i <= 10; i++)
+      inner.push(feetAt(b, BAND_A0 + 0.04 + ((BAND_A1 - BAND_A0 - 0.08) * i) / 10, 0.8));
+    s += line(inner, WATER.ice, u(1.2), 0.6 * a);
+    s += curl([b[0] + r * 1.1, b[1] + r * 0.7], u(8), a * 0.9, rnd, 1);
+    s += curl([b[0] - r * 1.1, b[1] + r * 0.7], u(6), a * 0.7, rnd, -1);
+    return s;
+  };
+
+  /** Frozen Burst: needle crystals, twelve thin shards 6 to 10 u straight up off the shins. @param {Pt} b @param {Rnd} rnd @param {number} [a] */
+  const needles = (b, rnd, a = 1) => {
+    const r = u(BODY);
+    let s = bandLine(b, a);
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const ang = BAND_A0 + ((BAND_A1 - BAND_A0) * (i + 0.5)) / n;
+      const base = feetAt(b, ang, 0.96);
+      const len = u(6 + rnd() * 4);
+      s += shard(base, len, u(1.3), -TAU / 4 + (rnd() - 0.5) * 0.16, a, i % 3 === 0);
+    }
+    s += curl([b[0] + r * 1.1, b[1] + r * 0.7], u(7), a * 0.8, rnd, 1);
+    s += curl([b[0] - r * 1.1, b[1] + r * 0.7], u(5), a * 0.6, rnd, -1);
+    return s;
+  };
+
+  /** Mirror of Ice: flat glassy panes, five, 7 to 9 u tall, leaning on the shins, each with its glint. @param {Pt} b @param {Rnd} rnd @param {number} [a] */
+  const glassPanes = (b, rnd, a = 1) => {
+    const r = u(BODY);
+    let s = bandLine(b, a);
+    const n = 5;
+    for (let i = 0; i < n; i++) {
+      const ang = BAND_A0 + ((BAND_A1 - BAND_A0) * (i + 0.5)) / n;
+      const p = feetAt(b, ang, 0.95);
+      s += pane(p, u(7 + rnd() * 2), u(5 + rnd()), a);
+    }
+    s += curl([b[0] + r * 1.1, b[1] + r * 0.7], u(7), a * 0.8, rnd, 1);
+    s += curl([b[0] - r * 1.1, b[1] + r * 0.7], u(5), a * 0.6, rnd, -1);
+    return s;
+  };
+
+  /**
    * The knocked-down body: a flattened ring where it fell, as the renderer lays it.
    * @param {Pt} d @param {string} team
    */
@@ -901,6 +988,11 @@ export const waterVocab = (/** @type {number} */ S) => {
     slickSheen,
     fallen,
     hexHalo,
+    pane,
+    bandLine,
+    roundedRime,
+    needles,
+    glassPanes,
     scene,
   };
 };
