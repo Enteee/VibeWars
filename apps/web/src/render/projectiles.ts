@@ -14,15 +14,10 @@ import { signatureOf } from "./skill-signatures.js";
  * No Phaser here, so the sprite choice and the flight can be tested in Node.
  */
 
-export type ProjectileSprite =
-  "arrow" | "spear" | "bolt" | "ebon-hawk" | "stone" | "thrown-dagger" | "deathly-swarm";
+export type ProjectileSprite = "arrow" | "spear" | "bolt" | "thrown-dagger" | "deathly-swarm";
 
 /** A flying spell's own sprite (#1176). A new flying spell needs a row, or the test fails. */
 export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
-  "elementalist.ebon-hawk": "ebon-hawk",
-  "elementalist.stoning": "stone",
-  "elementalist.glowstone": "stone",
-  "elementalist.stone-daggers": "stone",
   "assassin.disrupting-dagger": "thrown-dagger",
   "assassin.crippling-dagger": "thrown-dagger",
   "assassin.dancing-daggers": "thrown-dagger",
@@ -175,8 +170,6 @@ export const SPRITE_HEAD: Readonly<Record<ProjectileSprite, SpriteHead>> = {
   arrow: { along: 10, radius: 4 },
   spear: { along: 8, radius: 4 },
   bolt: { along: 8.5, radius: 4.5 },
-  "ebon-hawk": { along: 5, radius: 3 },
-  stone: { along: 6, radius: 5 },
   "thrown-dagger": { along: 8, radius: 3 },
   "deathly-swarm": { along: 10, radius: 4.5 },
 };
@@ -212,14 +205,12 @@ export const LINE_SHADOW = { half: 10, width: 2 } as const;
 /**
  * Each flying spell's glow (#4055): one additive disc of this colour round
  * its head, the element's own. Physical shots
- * (arrow, spear, stone, dagger) have none, and a weapon's bolt is no spell.
+ * (arrow, spear, dagger) have none, and a weapon's bolt is no spell.
  */
 export const SHOT_GLOW: Readonly<Record<ProjectileSprite, number | undefined>> = {
   arrow: undefined,
   spear: undefined,
   bolt: 0xb8a0ff,
-  "ebon-hawk": 0xc8a060,
-  stone: undefined,
   "thrown-dagger": undefined,
   "deathly-swarm": 0xa8d070,
 };

@@ -352,28 +352,6 @@ const projectile = {
   },
   // Bolt (wand and staff): a violet orb on a team comet tail.
   bolt: { baked: orbHead("bolt", 24.5, 4.5, "#fff", "#d8c8ff", "#7a5ac8"), team: "M2 6l19-3.5v7z" },
-  // Ebon hawk: a dark body and round head, a gold hooked beak and eye; team
-  // wings.
-  "ebon-hawk": {
-    baked:
-      shadedPath(
-        "ebon-hawk",
-        "M12 6C12 4.6 16 4.4 22 4.8C23 3.2 26.6 3 27.8 5C28.2 5.9 27.9 6.9 27 7.5C25.6 8.7 23 8.5 22 7.2C16 7.6 12 7.4 12 6Z",
-        "#8a8494",
-        "#2a2630",
-      ) +
-      outlined("M27.4 4.4L30.2 5.2L31 6.8L30.2 8L29.8 6.8L27.6 6.9Z", "#d8b060") +
-      '<circle cx="25.6" cy="5.2" r=".7" fill="#f0d890"/>',
-    team: "M21 6L9 0.8L3 1.8L13 6L3 10.2L9 11.2Z",
-  },
-  // Stone: a lit boulder with a team rim, team chips flying off behind it.
-  stone: {
-    baked:
-      shadedPath("stone", "M14 7L16 2.5L21 1L27 2L30 6L28 10L22 11L16 10Z", "#a89880", "#4a3e32") +
-      '<path d="M17 3.5L21 2L26 3L24 4.5L19 4.8Z" fill="#c8bca8"/>',
-    team: "M3 4.5L7 4L6 6.5ZM6 8.5L11 8L10 10.5Z",
-    rim: "M14 7L16 2.5L21 1L27 2L30 6L28 10L22 11L16 10Z",
-  },
   // Thrown dagger (Disrupting, Crippling): a steel blade, a team hilt and guard.
   "thrown-dagger": {
     baked: shadedPath(
