@@ -224,8 +224,8 @@ export interface OnBodyArt {
   paintUnder(painter: SignaturePainter, frame: OnBodyFrame): void;
   /** Paints what is on and round the body: over it, under its bars and name. */
   paintOver(painter: SignaturePainter, frame: OnBodyFrame): void;
-  /** Everything it may paint for a body at `x`, `y`, `tall` high, world px. */
-  bounds(x: number, y: number, tall: number): Box;
+  /** Everything it may paint for a body at `x`, `y`, `tall` high and `radius` round, world px. */
+  bounds(x: number, y: number, tall: number, radius: number): Box;
 }
 
 /** A skill's own look (#5272), on top of the type language of docs/art/3191-skill-visuals.md. */

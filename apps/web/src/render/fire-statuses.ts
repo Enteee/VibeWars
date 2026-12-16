@@ -108,14 +108,20 @@ function behind(angle: number): boolean {
   return Math.sin(angle) < 0;
 }
 
-/** A body's box: its radius round, from its head down to its feet, and `reach` past. */
-function bodyBounds(reach: number): (x: number, y: number, tall: number) => Box {
-  return (x, y, tall) => ({
-    left: x - reach,
-    top: y - tall - reach,
-    right: x + reach,
-    bottom: y + reach,
-  });
+/** A body's box: from its head down to its centre, and `radii` of its radius and `px` past. */
+function bodyBounds(
+  radii: number,
+  px: number,
+): (x: number, y: number, tall: number, radius: number) => Box {
+  return (x, y, tall, radius) => {
+    const reach = radii * radius + px;
+    return {
+      left: x - reach,
+      top: y - tall - reach,
+      right: x + reach,
+      bottom: y + reach,
+    };
+  };
 }
 
 /** A look that paints nothing on this layer. */
@@ -174,7 +180,7 @@ export const MARK_OF_RODGORT: SkillSignature = capped({
         0.8 + 0.2 * pulse,
       );
     },
-    bounds: bodyBounds(24),
+    bounds: bodyBounds(1.05, 8),
   },
   impact: {
     life: () => RODGORT_BRAND_SECONDS,
@@ -263,7 +269,7 @@ export const INCENDIARY_BONDS: SkillSignature = capped({
         paintBonds(painter, frame, false);
       }
     },
-    bounds: bodyBounds(24),
+    bounds: bodyBounds(1.35, 2),
   },
   impact: {
     // The blast only: the hex going on strikes no one.
@@ -370,7 +376,7 @@ export const SMOLDERING_EMBERS: SkillSignature = capped({
         );
       }
     },
-    bounds: bodyBounds(24),
+    bounds: bodyBounds(1.46, 6),
   },
 });
 
@@ -406,7 +412,7 @@ export const ELEMENTAL_FLAME: SkillSignature = {
         );
       }
     },
-    bounds: bodyBounds(22),
+    bounds: bodyBounds(1, 4),
   },
 };
 
@@ -417,8 +423,8 @@ const TRAIL_LICKS = 5;
 const TRAIL_START = 0.3;
 const TRAIL_STEP = 0.5;
 const TRAIL_EMBERS = 6;
-/** How far past a body the trail and its embers may reach, world px: 3.3 radii and the scatter. */
-const TRAIL_REACH = 56;
+/** How far out the trail's embers may reach, in body radii: 1.5 + 1.8, and their scatter past. */
+const TRAIL_REACH = 3.3;
 const SPLASH_SECONDS = 0.5;
 
 export const BURNING_SPEED: SkillSignature = capped({
@@ -480,7 +486,7 @@ export const BURNING_SPEED: SkillSignature = capped({
       }
     },
     paintOver: none,
-    bounds: bodyBounds(TRAIL_REACH),
+    bounds: bodyBounds(TRAIL_REACH, 6),
   },
   impact: {
     // The ring as it ends, on the foes it sets alight; the cast itself, on the caster alone, plays none.
@@ -560,7 +566,7 @@ export const FLAME_DJINNS_HASTE: SkillSignature = capped({
     paintOver(painter, frame) {
       paintWisp(painter, frame, false);
     },
-    bounds: bodyBounds(26),
+    bounds: bodyBounds(1.46, 4),
   },
 });
 
@@ -630,7 +636,7 @@ export const GLYPH_OF_IMMOLATION: SkillSignature = {
       }
     },
     paintOver: none,
-    bounds: bodyBounds(24),
+    bounds: bodyBounds(1.46, 2),
   },
 };
 
@@ -726,6 +732,6 @@ export const DOUBLE_DRAGON: SkillSignature = {
     paintOver(painter, frame) {
       paintDragons(painter, frame, false);
     },
-    bounds: bodyBounds(DRAGON_CIRCUIT + 8),
+    bounds: bodyBounds(0.35, DRAGON_CIRCUIT + 8),
   },
 };

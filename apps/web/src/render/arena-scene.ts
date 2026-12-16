@@ -5043,25 +5043,19 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The marks a living body wears (#1117, #3226): the stance band and the
-   * enchantment ring at its feet, circular even lying down, with motes
-   * rising off the ring and streaks behind a moving stance; the hex halo
-   * over its health bar; the curse mark of skill ground (#3283); and the
-   * shimmer of an invulnerable one (#1233).
-   */
-  /**
    * The signature looks of `actor`'s statuses (#5283), on top of its
    * category rings: each at its feet under the body, and on it over the
    * body, under its bars; in status id order, so a frame never reshuffles them.
    */
   private drawOnBody(band: (typeof this.bands)[number], actor: RenderableActor): void {
+    // Most bodies wear no signature status: they leave before anything is allocated.
+    if (!actor.statuses.some((status) => onBodyOf(status.id) !== undefined)) {
+      return;
+    }
     const worn = actor.statuses.flatMap((status) => {
       const found = onBodyOf(status.id);
       return found === undefined ? [] : [{ status, art: found.art }];
     });
-    if (worn.length === 0) {
-      return;
-    }
     worn.sort((a, b) => (a.status.id < b.status.id ? -1 : a.status.id > b.status.id ? 1 : 0));
     const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
     const tall = bodyTall(actor);
@@ -5073,7 +5067,7 @@ export class ArenaScene extends Phaser.Scene {
         : undefined;
     const clock = this.clock.read(this.now);
     for (const { status, art } of worn) {
-      if (!overlaps(art.bounds(x, y, tall), view)) {
+      if (!overlaps(art.bounds(x, y, tall, actor.radius), view)) {
         continue;
       }
       const { endsAt, durationSeconds } = status;
@@ -5093,6 +5087,13 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The marks a living body wears (#1117, #3226): the stance band and the
+   * enchantment ring at its feet, circular even lying down, with motes
+   * rising off the ring and streaks behind a moving stance; the hex halo
+   * over its health bar; the curse mark of skill ground (#3283); and the
+   * shimmer of an invulnerable one (#1233).
+   */
   private drawBodyRings(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
     const { x, y } = actor.position;
     const moving = this.trackMotion(actor);

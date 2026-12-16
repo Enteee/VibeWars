@@ -1,6 +1,7 @@
 import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
+import { FORM_SCALE } from "./arena-snapshot.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { DEBRIS_SECONDS, ROCK, ROCK_GLOW, SHADOW, TELEGRAPH_SECONDS } from "./meteor-shower.js";
 import {
@@ -685,25 +686,31 @@ describe("Fire Magic's hexes, enchantments and glyph (#5283)", () => {
     expect(still(10.5)).toEqual(still(14.2));
   });
 
-  it.each(FIRE_STATUSES)("%s: paints inside its bounds", (id) => {
+  it.each(FIRE_STATUSES)("%s: paints inside its bounds, on a body of any size", (id) => {
     const art = bodyArt(id);
-    const box = art.bounds(200, 300, 14);
-    const moving = { x: 1, y: 0 };
-    for (const clock of [10, 10.2, 12.5, 15.5]) {
-      for (const shape of bodyShapes(art, onBody(clock, { moving }))) {
-        const xs = shape.args.filter((_, index) => index % 2 === 0);
-        const ys = shape.args.filter((_, index) => index % 2 === 1);
-        if (shape.name === "fillCircle") {
-          xs.splice(1);
-          ys.splice(1);
-        }
-        for (const x of xs) {
-          expect(x, `${id} ${shape.name}`).toBeGreaterThanOrEqual(box.left);
-          expect(x, `${id} ${shape.name}`).toBeLessThanOrEqual(box.right);
-        }
-        for (const y of ys) {
-          expect(y, `${id} ${shape.name}`).toBeGreaterThanOrEqual(box.top);
-          expect(y, `${id} ${shape.name}`).toBeLessThanOrEqual(box.bottom);
+    const ways = [undefined, { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+    // A plain body, and the largest: a form's (FORM_SCALE); each stands about three radii tall.
+    for (const radius of [14, 14 * FORM_SCALE]) {
+      const tall = 3 * radius;
+      const box = art.bounds(200, 300, tall, radius);
+      for (const clock of [10, 10.2, 12.5, 15.5]) {
+        for (const moving of ways) {
+          for (const shape of bodyShapes(art, onBody(clock, { radius, tall, moving }))) {
+            const [cx = 0, cy = 0, round = 0] = shape.args;
+            const xs =
+              shape.name === "fillCircle"
+                ? [cx - round, cx + round]
+                : shape.args.filter((_, index) => index % 2 === 0);
+            const ys =
+              shape.name === "fillCircle"
+                ? [cy - round, cy + round]
+                : shape.args.filter((_, index) => index % 2 === 1);
+            const what = `${id} r ${String(radius)} ${shape.name}`;
+            expect(Math.min(...xs), what).toBeGreaterThanOrEqual(box.left);
+            expect(Math.max(...xs), what).toBeLessThanOrEqual(box.right);
+            expect(Math.min(...ys), what).toBeGreaterThanOrEqual(box.top);
+            expect(Math.max(...ys), what).toBeLessThanOrEqual(box.bottom);
+          }
         }
       }
     }
