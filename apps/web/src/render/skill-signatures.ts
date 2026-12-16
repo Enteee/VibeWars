@@ -9,6 +9,17 @@ import { findStatusDefinition, getSkill } from "@vibewars/game-core";
 import type { ApplyStatusEffect, Skill } from "@vibewars/game-core";
 
 import {
+  ARC_LIGHTNING,
+  BLINDING_SURGE,
+  CHAIN_LIGHTNING,
+  INVOKE_LIGHTNING,
+  LIGHTNING_TOUCH,
+  RIDE_THE_LIGHTNING,
+  TEINAIS_WIND,
+  THUNDERCLAP,
+  WHIRLWIND,
+} from "./air-areas.js";
+import {
   BLINDING_FLASH,
   ENERVATING_CHARGE,
   GALE,
@@ -304,6 +315,16 @@ export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>>
   "elementalist.gale": GALE,
   "elementalist.shock": SHOCK,
   "elementalist.shell-shock": SHELL_SHOCK,
+  // Air Magic chains and areas (#5291): air-areas.ts.
+  "elementalist.chain-lightning": CHAIN_LIGHTNING,
+  "elementalist.invoke-lightning": INVOKE_LIGHTNING,
+  "elementalist.arc-lightning": ARC_LIGHTNING,
+  "elementalist.ride-the-lightning": RIDE_THE_LIGHTNING,
+  "elementalist.lightning-touch": LIGHTNING_TOUCH,
+  "elementalist.thunderclap": THUNDERCLAP,
+  "elementalist.blinding-surge": BLINDING_SURGE,
+  "elementalist.teinais-wind": TEINAIS_WIND,
+  "elementalist.whirlwind": WHIRLWIND,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {
