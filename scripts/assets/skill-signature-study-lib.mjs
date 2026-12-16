@@ -64,9 +64,9 @@ export const disc = (cx, cy, r, fill, a) =>
 export const poly = (pts, fill, a, extra = "") =>
   `<polygon points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}" fill="${fill}" fill-opacity="${f(a)}" ${extra}/>`;
 
-/** @param {Array<[number, number]>} pts @param {string} stroke @param {number} w @param {number} a */
-export const line = (pts, stroke, w, a) =>
-  `<polyline points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${f(w)}" stroke-opacity="${f(a)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+/** @param {Array<[number, number]>} pts @param {string} stroke @param {number} w @param {number} a @param {string} [extra] more attributes, e.g. a dash */
+export const line = (pts, stroke, w, a, extra = "") =>
+  `<polyline points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${f(w)}" stroke-opacity="${f(a)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
 
 /** @param {number} x @param {number} y @param {string} s @param {number} [size] @param {string} [fill] */
 export const text = (x, y, s, size = 11, fill = C.ink) =>
@@ -415,16 +415,18 @@ export const panel = (
   /** @type {string} */ body,
   /** @type {string} */ caption,
   /** @type {number} */ seed,
+  /** another floor than the study's, e.g. a shipped map's darkest */
+  floor = { fill: C.floor, dark: C.floorDark, light: C.floorLight },
 ) => {
   const rnd = prng(seed);
   let speck = "";
   for (let i = 0; i < 70; i++) {
-    speck += disc(rnd() * w, rnd() * h, 1.5 + rnd() * 3, i % 2 ? C.floorDark : C.floorLight, 0.8);
+    speck += disc(rnd() * w, rnd() * h, 1.5 + rnd() * 3, i % 2 ? floor.dark : floor.light, 0.8);
   }
   const id = `p${String(seed)}`;
   return (
     `<g transform="translate(${f(x)} ${f(y)})"><clipPath id="${id}"><rect width="${f(w)}" height="${f(h)}"/></clipPath>` +
-    `<g clip-path="url(#${id})"><rect width="${f(w)}" height="${f(h)}" fill="${C.floor}"/>${speck}${body}</g>` +
+    `<g clip-path="url(#${id})"><rect width="${f(w)}" height="${f(h)}" fill="${floor.fill}"/>${speck}${body}</g>` +
     `<rect width="${f(w)}" height="${f(h)}" fill="none" stroke="#000" stroke-opacity="0.6"/></g>` +
     captionText(x, y + h + 15, caption, w, 11)
   );
