@@ -697,7 +697,11 @@ export function toArenaSnapshot(
     goals: [],
     spawnBubble: heldIn(match),
     actors: match.players.map((player) => {
-      const statuses = player.statuses.map((status) => status.id);
+      const statuses = player.statuses.map(({ id, endsAt, durationSeconds }) => ({
+        id,
+        endsAt,
+        durationSeconds,
+      }));
       // Rings and condition cues for what the statuses already say (#1117,
       // #1138); a corpse wears none.
       const living = player.dead ? [] : statuses;

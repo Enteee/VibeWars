@@ -5132,7 +5132,7 @@ export class ArenaScene extends Phaser.Scene {
       now: this.now,
       phase: cuePhase(actor.id),
       reducedMotion: this.reducedMotion,
-      limping: limps && actor.statuses.includes("crippled"),
+      limping: limps && actor.statuses.some((status) => status.id === "crippled"),
     };
   }
 

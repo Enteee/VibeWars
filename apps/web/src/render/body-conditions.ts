@@ -69,9 +69,11 @@ export function isDiscCue(cue: ConditionCue): cue is DiscCue {
 const NO_CUES: readonly ConditionCue[] = [];
 
 /** The cues `statuses` call for, by priority, capped. A status with no cue is ignored. */
-export function conditionCues(statuses: readonly string[]): readonly ConditionCue[] {
+export function conditionCues(
+  statuses: readonly { readonly id: string }[],
+): readonly ConditionCue[] {
   let found: Set<ConditionCue> | undefined;
-  for (const id of statuses) {
+  for (const { id } of statuses) {
     const cue = CUE_BY_STATUS.get(id);
     if (cue !== undefined) {
       found ??= new Set();
