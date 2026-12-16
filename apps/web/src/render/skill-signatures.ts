@@ -331,6 +331,19 @@ export interface OnBodyArt {
   paintOver(painter: SignaturePainter, frame: OnBodyFrame): void;
   /** Everything it may paint for a body at `x`, `y`, `tall` high and `radius` round, world px. */
   bounds(x: number, y: number, tall: number, radius: number): Box;
+  /** Its end beat (#5313) as the status leaves a living body; without one the look just goes. */
+  readonly end?: OnBodyEnd;
+}
+
+/**
+ * A look's last moment on a body (#5313): played once its status drops out of
+ * the snapshot, from the last frame it was worn, following the body.
+ */
+export interface OnBodyEnd {
+  /** How long it plays, s. */
+  readonly seconds: number;
+  /** Paints it `t` of the way through, 0..1: over the body, inside the art's bounds plus a fall. */
+  paint(painter: SignaturePainter, frame: OnBodyFrame, t: number): void;
 }
 
 /** A skill's own look (#5272), on top of the type language of docs/art/3191-skill-visuals.md. */
