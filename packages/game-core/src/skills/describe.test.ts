@@ -1865,11 +1865,13 @@ describe("minion care (#1986)", () => {
   it("says whose a taken minion is, and what rises from Malign Intervention (#2092)", () => {
     expect(texts("necromancer.veratas-gaze")).toEqual([
       "Target minion with a master becomes masterless; a masterless one becomes yours and is healed for 76 Health",
+      "50% failure chance with Death Magic 4 or less",
     ]);
     expect(texts("necromancer.veratas-aura")).toEqual([
       "You sacrifice 33% of your maximum health",
       "Applies Verata's Aura for 264s (the minions you took become masterless when it ends)",
       "Foe minions in the area become your minions while you bear Verata's Aura",
+      "50% failure chance with Death Magic 4 or less",
     ]);
     expect(texts("necromancer.malign-intervention")).toEqual([
       "Applies Malign Intervention for 17s (−20% healing, when the bearer dies, " +
