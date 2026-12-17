@@ -734,7 +734,9 @@ function paneBreaks(
  * A hex's trigger (#5361): on the first body it hurt, the wearer, the pane
  * flashes and shatters toward the head and the spark takes the damage; the
  * other bodies it hurt take a spark, and with `echo` the echo steps to them.
- * Never from `frame.caster`, the hex's caster.
+ * A cocked hex ends as it fires, and its end already shatters the pane, so
+ * its trigger draws no pane of its own. Never from `frame.caster`, the
+ * hex's caster.
  */
 function trigger(kind: PaneKind, glyph: Glyph, look: Trigger = {}): ImpactArt {
   return {
@@ -757,7 +759,7 @@ function trigger(kind: PaneKind, glyph: Glyph, look: Trigger = {}): ImpactArt {
           PANE_TALL * 0.5,
           still ? 0.8 : 1 - clamp01(t * 2),
         );
-      } else {
+      } else if (kind !== "cocked") {
         paneBreaks(painter, body, kind, glyph, t, still, seedOf(frame, wearer));
       }
       spark(painter, headOf(body), look.flashOnly === true ? 2.2 : 3, fade);

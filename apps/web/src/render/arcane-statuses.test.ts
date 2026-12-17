@@ -362,6 +362,33 @@ describe("The trigger (#5361)", () => {
     }
   });
 
+  it.each(["mesmer.mistrust", "mesmer.wastrels-worry"])(
+    "%s: its end and its trigger together shatter one pane, not two",
+    (id) => {
+      const at = { x: 200, y: 300 };
+      for (const reducedMotion of [false, true]) {
+        const end = (painter: SignaturePainter): void =>
+          endOf(id).paint(painter, onBody(12.3, { at, tall: 28, reducedMotion }), 0.3);
+        const fired = strike(reducedMotion ? 0.02 : 0.15, {
+          hits: [hit({ damage: 1, at, tall: 28 })],
+          reducedMotion,
+        });
+        // Shards fly and panes are filled points: a second pane would add either.
+        const shards = (shapes: Shapes): number =>
+          shapes.filter((shape) => shape.name === "fillTriangle" || shape.name === "fillPoints")
+            .length;
+        const alone = seen(end);
+        const both = seen((painter) => {
+          end(painter);
+          impactOf(id).paintAir(painter, fired);
+        });
+        expect(shards(alone)).toBeGreaterThan(0);
+        expect(shards(both)).toBe(shards(alone));
+        expect(both.length).toBeGreaterThan(alone.length);
+      }
+    },
+  );
+
   it("Wastrel's Worry echoes to the adjacent foes it hurt; Backfire has no echo", () => {
     const hits = [hit({ damage: 1 }), hit({ damage: 1, at: { x: 340, y: 310 } })];
     const rings = (id: string): number =>
