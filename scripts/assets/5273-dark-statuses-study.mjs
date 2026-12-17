@@ -503,7 +503,7 @@ const rows = [];
     ],
     captions: [
       "cast (1 s): a leech grows on the target and on each adjacent foe",
-      "worn (3 to 12 s): the leeches, and the bond: a low smoke tendril along the ground from pool to pool, a bead sliding along it. The ally at left is hurt",
+      "worn (3 to 10 s): the leeches, and the bond: a low smoke tendril along the ground from pool to pool, a bead sliding along it. The ally at left is hurt",
       "an ally hits a bonded foe: a bead runs along the ground from the foe's pool to the ally's feet and a lit maroon pulse beats there, 250 ms: health gained. The bite in reverse",
       "a bonded foe dies: its pool empties along the ground toward every adjacent ally, healed for more; the other leech ends as hexes end. Reduced motion: beads still on the ground",
     ],

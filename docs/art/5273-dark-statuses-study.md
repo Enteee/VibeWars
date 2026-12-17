@@ -103,7 +103,7 @@ knot.
 
 **Blood Bond** (row 7). A leech on the target and on each adjacent
 foe, and the bond: a low smoke tendril along the ground from pool to
-pool with a bead sliding along it. Worn 3 to 12 s. When an ally hits a
+pool with a bead sliding along it. Worn 3 to 10 s. When an ally hits a
 bonded foe a bead runs along the ground from the foe's pool to the
 ally's feet and a lit maroon pulse beats there, 250 ms: the bite in
 reverse, out of the pool and given. When a bonded foe dies its pool
