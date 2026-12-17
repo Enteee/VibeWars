@@ -97,6 +97,8 @@ describe("projectileSprite", () => {
       "elementalist.stoning",
       "elementalist.glowstone",
       "elementalist.stone-daggers",
+      // Spear of Light lost its spear sprite to its signature (#5331).
+      "monk.spear-of-light",
     ]) {
       expect(isSpellShot(id), id).toBe(true);
     }
