@@ -38,7 +38,10 @@ describe("GuardBeats (#5392)", () => {
 
   it("takes nothing from other events, and empties when cleared", () => {
     const beats = new GuardBeats();
-    beats.add(message([{ kind: "damage", targetId: "ally", amount: 20, unreduced: 20, critical: false }]), 10);
+    beats.add(
+      message([{ kind: "damage", targetId: "ally", amount: 20, unreduced: 20, critical: false }]),
+      10,
+    );
     expect(beats.beatOf("ally", 10)).toBeUndefined();
     beats.add(message([{ kind: "attack-blocked", targetId: "ally" }]), 10);
     beats.clear();

@@ -5200,7 +5200,11 @@ export class ArenaScene extends Phaser.Scene {
     // afresh each frame: Shield Guardian's block can land after its guard left the snapshot.
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       const last = { ...frame, at: actor.position, tall, radius: actor.radius };
-      end.paint(band.marks, { ...last, guardBeat: this.guardBeats.beatOf(actor.id, frame.clock) }, t);
+      end.paint(
+        band.marks,
+        { ...last, guardBeat: this.guardBeats.beatOf(actor.id, frame.clock) },
+        t,
+      );
     }
   }
 

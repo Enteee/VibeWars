@@ -306,7 +306,11 @@ export function showCombatFeedback(
   if (message.events.some((event) => event.kind === "skill-disabled")) {
     scene.addSkillLocks(message);
   }
-  if (message.events.some((event) => event.kind === "attack-blocked" || event.kind === "attack-missed")) {
+  if (
+    message.events.some(
+      (event) => event.kind === "attack-blocked" || event.kind === "attack-missed",
+    )
+  ) {
     scene.addGuardBeats(message);
   }
   const impacts = strike === undefined ? impactsFor(message) : [];
