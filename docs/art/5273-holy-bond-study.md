@@ -221,7 +221,7 @@ line for its 250 ms. The marks are there, then not.
 - **The reversals' heals arrive under the attacker's id.** Reversal of
   Fortune's and Life Sheath's `reversesNextDamage`, and Mark of
   Protection's `damageToHealing`, turn the hit inside the attacker's own
-  resolution (`damage.ts`): the ally gets an `impact` with `healed` keyed on
+  resolution (`effects.ts`, `reverse` and the `damageToHealing` cap): the ally gets an `impact` with `healed` keyed on
   the attacker's skill, not the Monk's, and Reversal and Sheath emit
   `status-expired` for their own id in the same message. The turn is
   therefore a **client-side join**: a `healed` impact at a body that wears
