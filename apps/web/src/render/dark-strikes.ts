@@ -424,19 +424,31 @@ export function poolBeat(
 /** What one layer of a Dark strike paints. */
 type Paint = (painter: SignaturePainter, frame: ImpactFrame) => void;
 
+/**
+ * `frame` with only the bodies it damaged: a steal also heals its caster,
+ * a hit with no damage, and nothing is drawn for that (#5332).
+ */
+function struckOnly(frame: ImpactFrame): ImpactFrame {
+  return frame.hits.every((hit) => hit.damage >= 1)
+    ? frame
+    : { ...frame, hits: frame.hits.filter((hit) => hit.damage >= 1) };
+}
+
 /** A Dark strike playing `life` s: nothing on either layer past it, its air under the cap. */
 export function darkImpact(life: number, paintGround: Paint, paintAir: Paint): SkillSignature {
   return capped({
     impact: {
       life: () => life,
       paintGround(painter, frame) {
-        if (frame.age < life) {
-          paintGround(painter, frame);
+        const struck = struckOnly(frame);
+        if (frame.age < life && struck.hits.length > 0) {
+          paintGround(painter, struck);
         }
       },
       paintAir(painter, frame) {
-        if (frame.age < life) {
-          paintAir(painter, frame);
+        const struck = struckOnly(frame);
+        if (frame.age < life && struck.hits.length > 0) {
+          paintAir(painter, struck);
         }
       },
       bounds: boundsAround,

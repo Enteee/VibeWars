@@ -65,7 +65,7 @@ export interface FloatingTextSink {
 /** A body a signature strike touched, by id, and what it did to it. */
 export interface StrikeHit {
   readonly id: string;
-  /** How many damage events it took: two for a bonus strike. */
+  /** How many damage and life-steal events it took. */
   readonly damage: number;
   /** Whether it was set Burning, healed, and knocked down. */
   readonly burned: boolean;
@@ -122,7 +122,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   let energy = false;
   let burnSeconds = 0;
   for (const event of message.events) {
-    if (event.kind === "damage") {
+    if (event.kind === "damage" || event.kind === "life-stolen") {
+      // A steal is the foe's damage event, its caster's heal another (#5332).
       hitOf(event.targetId).damage += 1;
     } else if (event.kind === "heal") {
       hitOf(event.targetId).healed = true;

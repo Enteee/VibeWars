@@ -208,6 +208,24 @@ describe("Blood Magic's life-steals and strikes (#5332)", () => {
     }
   });
 
+  it.each(DARK_STRIKES)(
+    "%s: draws nothing for the caster a steal heals, a hit with no damage",
+    (id) => {
+      const art = impactOf(id);
+      const healed = hit({ at: { x: 120, y: 300 }, damage: 0, healed: true });
+      for (const age of [0.05, 0.2, 0.4]) {
+        const drawn = (hits: ReturnType<typeof hit>[]) =>
+          seen((painter) => {
+            const frame = strike(age, { hits });
+            art.paintGround(painter, frame);
+            art.paintAir(painter, frame);
+          });
+        expect(drawn([healed])).toEqual([]);
+        expect(drawn([hit(), healed])).toEqual(drawn([hit()]));
+      }
+    },
+  );
+
   it("drops Touch of Agony's and Wallow's Bite's sacrifice from the caster's hand only", () => {
     for (const id of ["necromancer.touch-of-agony", "necromancer.wallows-bite"]) {
       const art = impactOf(id);

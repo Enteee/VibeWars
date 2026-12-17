@@ -721,6 +721,21 @@ describe("signature strikes (#5279)", () => {
     expect(signatureStrikeOf(thrown)).toMatchObject({ onCaster: false, hits: [] });
   });
 
+  it("counts a life steal as a hit on its foe, and the caster it heals apart (#5332)", () => {
+    const touch: CombatMessage = {
+      ...mindBurn,
+      skillId: "necromancer.vampiric-touch",
+      events: [
+        { kind: "life-stolen", targetId: "them", amount: 29 },
+        { kind: "heal", targetId: "me", amount: 29 },
+      ],
+    };
+    expect(signatureStrikeOf(touch)?.hits).toEqual([
+      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: false },
+      { id: "me", damage: 0, burned: false, healed: true, knocked: false, marked: false },
+    ]);
+  });
+
   it("marks a body a strike knocked down", () => {
     const shock: CombatMessage = {
       ...mindBurn,
