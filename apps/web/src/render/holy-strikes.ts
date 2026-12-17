@@ -98,7 +98,8 @@ function strength(k: number): number {
  * px across at the bottom and `height` tall, widening a quarter to the
  * top and fading up it in three bands, so it reads as falling. `k` is its
  * beat (`rayBeat`). Bright where it lands: a flash on the ground and a
- * short flare up the shaft.
+ * short flare up the shaft. `edge` is its outermost step: the warm edge,
+ * or Zealot's Fire's ember (#5352).
  */
 export function holyRay(
   painter: SignaturePainter,
@@ -107,6 +108,7 @@ export function holyRay(
   height: number,
   k: number,
   alpha = 1,
+  edge = HOLY_EDGE,
 ): void {
   const dim = alpha * (k > 1 ? Math.max(0, 2 - k) : 1);
   if (k <= 0 || dim <= 0) {
@@ -114,10 +116,10 @@ export function holyRay(
   }
   const on = Math.min(k, 1);
   const across = width * (0.25 + 0.75 * on);
-  for (const [share, colour, stepAlpha] of RAY_STEPS) {
+  for (const [step, [share, colour, stepAlpha]] of RAY_STEPS.entries()) {
     const half = (across * share) / 2;
     for (const [from, to, bandAlpha] of RAY_BANDS) {
-      painter.fillStyle(colour, stepAlpha * bandAlpha * dim);
+      painter.fillStyle(step === 0 ? edge : colour, stepAlpha * bandAlpha * dim);
       painter.fillPoints(
         [
           { x: at.x - half * (1 + 0.25 * from), y: at.y - height * from },
@@ -130,7 +132,7 @@ export function holyRay(
     }
   }
   const flash = on * dim;
-  painter.fillStyle(HOLY_EDGE, 0.5 * flash);
+  painter.fillStyle(edge, 0.5 * flash);
   painter.fillPoints(ellipse(at, across * 1.1, 0.41), true);
   painter.fillStyle(HOLY_CORE, 0.95 * flash);
   painter.fillPoints(ellipse(at, across * 0.8, 0.4), true);
@@ -156,7 +158,12 @@ export function flashRing(
 }
 
 /** A ring pushed out round a body at its height: round, white-gold on the warm edge. */
-function shockRing(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
+export function shockRing(
+  painter: SignaturePainter,
+  at: Point,
+  radius: number,
+  alpha: number,
+): void {
   if (alpha <= 0) {
     return;
   }
@@ -209,7 +216,7 @@ export function holyMotes(
 }
 
 /** The flash pinning a knocked body to the ground: a white burst with four short rays. */
-function pinFlash(painter: SignaturePainter, feet: Point, alpha: number): void {
+export function pinFlash(painter: SignaturePainter, feet: Point, alpha: number): void {
   if (alpha <= 0) {
     return;
   }
