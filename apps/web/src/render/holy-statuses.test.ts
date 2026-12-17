@@ -37,9 +37,9 @@ const KEPT = ["monk.balthazars-spirit", "monk.retribution", "monk.strength-of-ho
 const TIMED = WORN.filter((id) => !KEPT.includes(id));
 const IMPACTS = SLICE.filter((id) => (HOOKS[id] as readonly string[]).includes("impact"));
 
-/** A worn mark's frame: a maintained one has no end. */
+/** A worn mark's frame: a maintained one has no start and no end, as the renderer gives it. */
 function wornAt(id: string, clock: number, at: Parameters<typeof onBody>[1] = {}) {
-  return onBody(clock, KEPT.includes(id) ? { endsAt: null, ...at } : at);
+  return onBody(clock, KEPT.includes(id) ? { startedAt: null, endsAt: null, ...at } : at);
 }
 
 function impactOf(id: string): NonNullable<NonNullable<ReturnType<typeof signatureOf>>["impact"]> {
@@ -109,6 +109,15 @@ describe("Smiting Prayers' hexes, removals and enchantments (#5352)", () => {
       expect(bodyShapes(art, wornAt(id, clock)).length).toBeGreaterThan(0);
     }
     expect(art.end).toBeUndefined();
+  });
+
+  it.each(KEPT)("%s: is whole with motion on, as a mark formed long ago", (id) => {
+    const art = bodyArt(id);
+    for (const clock of [10, 12, 100]) {
+      expect(bodyShapes(art, wornAt(id, clock)), `${id} at ${String(clock)}`).toEqual(
+        bodyShapes(art, wornAt(id, clock, { startedAt: 0 })),
+      );
+    }
   });
 
   it.each(WORN)("%s: holds one still frame under reduced motion", (id) => {

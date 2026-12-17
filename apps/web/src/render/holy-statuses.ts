@@ -66,9 +66,14 @@ const RING_BRASS = 0xe8c27a;
 /** Zealot's Fire's ember, at its flames' base and on its rays: the family's only one. */
 const EMBER = 0xd8642a;
 
-/** How far it has formed on the body, 0..1: whole under reduced motion. */
+/**
+ * How far it has formed on the body, 0..1: whole under reduced motion, and
+ * whole for a maintained mark, which has no start to form from.
+ */
 function formedOf(frame: OnBodyFrame): number {
-  return frame.reducedMotion ? 1 : easeOut(clamp01(elapsed(frame) / FORM_SECONDS));
+  return frame.reducedMotion || frame.startedAt === null
+    ? 1
+    : easeOut(clamp01(elapsed(frame) / FORM_SECONDS));
 }
 
 /** A point `share` of the body's height up from its feet, `side` radii across. */
@@ -874,7 +879,8 @@ export const STRENGTH_OF_HONOR: SkillSignature = {
       painter.fillStyle(HOLY_CORE, 0.9);
       painter.fillCircle(hand.x - size * 0.25, hand.y - size * 0.25, size * 0.35);
       // Three motes rising off it, no higher than the shoulder.
-      const k = frame.reducedMotion ? 0.4 : (elapsed(frame) / HONOR_MOTE_SECONDS) % 1;
+      // Maintained, it has no start: the motes run on the match clock.
+      const k = frame.reducedMotion ? 0.4 : (frame.clock / HONOR_MOTE_SECONDS) % 1;
       const reach = frame.tall * (0.85 - HAND_UP) * 0.45;
       holyMotes(painter, hand, 3, reach, frame.seed, k, formed);
     },
