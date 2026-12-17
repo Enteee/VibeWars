@@ -45,18 +45,16 @@ export const etherVocab = (/** @type {number} */ S) => {
     brass: "#e8c27a",
   };
 
-  const ROUND = 'stroke-linecap="round" stroke-linejoin="round"';
-
   /**
    * A ribbon along `pts`, `w` units wide: the hem wide and faint under, the
    * silver body, a white core line on top. `hem` picks gold (help) or harm red.
    * @param {Pt[]} pts @param {number} w @param {number} [a] @param {string} [hem]
    */
   const ribbon = (pts, w, a = 1, hem = ETHER.hem) =>
-    line(pts, hem, u(w) * 1.9, 0.42 * a, ROUND) +
-    line(pts, ETHER.deep, u(w) * 1.25, 0.5 * a, ROUND) +
-    line(pts, ETHER.silver, u(w), 0.95 * a, ROUND) +
-    line(pts, ETHER.core, u(w) * 0.32, 0.9 * a, ROUND);
+    line(pts, hem, u(w) * 1.9, 0.42 * a) +
+    line(pts, ETHER.deep, u(w) * 1.25, 0.5 * a) +
+    line(pts, ETHER.silver, u(w), 0.95 * a) +
+    line(pts, ETHER.core, u(w) * 0.32, 0.9 * a);
 
   /**
    * One silver bead at `p`, `r` units: a faint hem, the silver, a white heart
@@ -111,7 +109,7 @@ export const etherVocab = (/** @type {number} */ S) => {
     if (o.lit !== undefined) {
       const i0 = Math.max(0, Math.min(8, Math.floor(o.lit * 9) - 1));
       const seg = pts.slice(i0, i0 + 3);
-      if (seg.length >= 2) s += line(seg, ETHER.core, u(w) * 1.05, 0.95, ROUND);
+      if (seg.length >= 2) s += line(seg, ETHER.core, u(w) * 1.05, 0.95);
     }
     for (let i = 0; i < (o.beads ?? 0); i++) {
       const t = (i + 1) / ((o.beads ?? 0) + 1);
@@ -398,7 +396,7 @@ export const etherVocab = (/** @type {number} */ S) => {
         const rr = (R + u(3.25)) * (1 - k * 0.85);
         arc.push([c[0] + Math.cos(ang) * rr, c[1] + Math.sin(ang) * rr + (b[1] - c[1]) * (1 - k)]);
       }
-      s += line(arc, ETHER.brass, u(1.5) * (1 - k * 0.5), 0.9 * (1 - k * 0.8), ROUND);
+      s += line(arc, ETHER.brass, u(1.5) * (1 - k * 0.5), 0.9 * (1 - k * 0.8));
     }
     for (let i = 0; i < 4; i++) {
       const ang = rnd() * TAU,

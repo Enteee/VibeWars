@@ -898,7 +898,7 @@ const kitOn = (/** @type {Rnd} */ rnd) => {
           ],
           air: K.thread([-30, 200], A, 1, 0.8) + K.surge([-20, 215], FOE2, 5, 1),
         }),
-        "no caster in view: a Boon's thread and a Blast's surge from an Elementalist off screen. Thread and ribbon are drawn from the hit's `caster` when it is in the frame, from the view's edge when not; the burst and the beads need only the hit",
+        "no caster in view: a Boon's thread and a Blast's surge from an Elementalist off screen. Thread and ribbon come from the hit's `caster` when in frame, else from the view's edge; burst and beads need only the hit",
         STUDY,
       ],
       [
@@ -931,7 +931,7 @@ const svg =
   text(
     LEFT,
     38,
-    "the ribbon: worn as the sash, laid as the glyph, folded as the prism, thrown as the surge, strung as the thread; Energy as beads in and out; gold hem helps, red hem hurts",
+    "one ribbon: worn as sash, laid as glyph, folded as prism, thrown as surge, strung as thread; Energy as beads in and out; gold hem helps, red hem hurts",
     13,
   ) +
   HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
