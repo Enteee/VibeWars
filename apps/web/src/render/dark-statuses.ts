@@ -701,7 +701,7 @@ export const BLOOD_BOND: SkillSignature = capped({
       if (t >= 1) {
         return;
       }
-      for (const hit of frame.hits.filter((each) => each.healed && each.damage < 1)) {
+      for (const hit of frame.hits.filter((each) => each.healed > 0 && each.damage < 1)) {
         const feet = { x: hit.at.x, y: hit.at.y + 2 };
         painter.lineStyle(1.2, MAROON_LIT, 0.9 * (1 - t));
         painter.strokePoints(ellipse(feet, 4 + 6 * t, FLAT), true);
@@ -1080,7 +1080,7 @@ export const BARBED_SIGNET: SkillSignature = capped({
     life: () => 0.6,
     paintGround: none,
     paintAir(painter, frame) {
-      const bled = frame.hits.filter((hit) => !hit.healed && !hit.marked);
+      const bled = frame.hits.filter((hit) => hit.healed === 0 && !hit.marked);
       if (bled.length === 0) {
         return;
       }

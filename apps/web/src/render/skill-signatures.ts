@@ -160,9 +160,15 @@ export interface ImpactHit {
   readonly tall: number;
   /** How many damage events it took: two for a bonus strike. */
   readonly damage: number;
-  /** Whether this strike set it Burning, healed it, and knocked it down. */
+  /** Whether this strike set it Burning. */
   readonly burned: boolean;
-  readonly healed: boolean;
+  /** How many heal events it took: two for a bonus heal (#5368), 0 for none. */
+  readonly healed: number;
+  /** The health those heals gave in all (#5368). */
+  readonly healedFor: number;
+  /** How many of its statuses this strike took off it (#5368). */
+  readonly removed: number;
+  /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**
    * Whether this strike put a status with a look of its own (`onBody`) on
@@ -204,6 +210,13 @@ export interface ImpactArt {
   readonly shake?: Shake;
   /** Everything it may paint for a strike at `x`, `y`, `radius` across, world px. */
   bounds(x: number, y: number, radius: number): Box;
+  /**
+   * Whether it plays on the body it was cast on when nothing happened to it
+   * (#5368): a heal on a full-health ally sends no event, and still lands
+   * there with every count 0. Only for an art that draws that case: any
+   * other would play its full look on a blocked or missed strike.
+   */
+  readonly emptyTarget?: true;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */

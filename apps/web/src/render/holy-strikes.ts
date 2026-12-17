@@ -176,7 +176,7 @@ export function shockRing(
 }
 
 /** One gold mote at `at`, `size` px, on a half-step warm edge. */
-function mote(painter: SignaturePainter, at: Point, size: number, alpha: number): void {
+export function mote(painter: SignaturePainter, at: Point, size: number, alpha: number): void {
   painter.fillStyle(HOLY_EDGE, 0.35 * alpha);
   painter.fillCircle(at.x, at.y, size * 1.6);
   painter.fillStyle(HOLY_MOTE, 0.95 * alpha);

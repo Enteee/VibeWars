@@ -819,7 +819,7 @@ export const ORDER_OF_THE_VAMPIRE: SkillSignature = capped({
         return;
       }
       const struck = bitten(frame);
-      const thieves = frame.hits.filter((hit) => hit.healed && hit.damage < 1);
+      const thieves = frame.hits.filter((hit) => hit.healed > 0 && hit.damage < 1);
       const beat = threadBeat(frame, 0, VAMPIRE_THREAD);
       for (const [index, hit] of struck.entries()) {
         paintPin(painter, hit, airFade(frame));
@@ -1009,7 +1009,7 @@ export const SIGNET_OF_SUFFERING: SkillSignature = capped({
       if (frame.age >= SPEND_SECONDS) {
         return;
       }
-      const bled = frame.hits.filter((hit) => !hit.healed && !hit.marked);
+      const bled = frame.hits.filter((hit) => hit.healed === 0 && !hit.marked);
       const flight = frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / SPEND_FLIGHT));
       const after = frame.reducedMotion
         ? 0.5

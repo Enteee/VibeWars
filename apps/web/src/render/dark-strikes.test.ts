@@ -212,7 +212,7 @@ describe("Blood Magic's life-steals and strikes (#5332)", () => {
     "%s: draws nothing for the caster a steal heals, a hit with no damage",
     (id) => {
       const art = impactOf(id);
-      const healed = hit({ at: { x: 120, y: 300 }, damage: 0, healed: true });
+      const healed = hit({ at: { x: 120, y: 300 }, damage: 0, healed: 1 });
       for (const age of [0.05, 0.2, 0.4]) {
         const drawn = (hits: ReturnType<typeof hit>[]) =>
           seen((painter) => {
