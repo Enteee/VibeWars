@@ -68,9 +68,39 @@ export const poly = (pts, fill, a, extra = "") =>
 export const line = (pts, stroke, w, a, extra = "") =>
   `<polyline points="${pts.map(([x, y]) => `${f(x)},${f(y)}`).join(" ")}" fill="none" stroke="${stroke}" stroke-width="${f(w)}" stroke-opacity="${f(a)}" stroke-linecap="round" stroke-linejoin="round"${extra}/>`;
 
-/** @param {number} x @param {number} y @param {string} s @param {number} [size] @param {string} [fill] */
-export const text = (x, y, s, size = 11, fill = C.ink) =>
-  `<text x="${f(x)}" y="${f(y)}" font-family="DejaVu Sans" font-size="${String(size)}" fill="${fill}">${s}</text>`;
+/** Every string text() has emitted, by element id, so render() can name the ones that overflow. */
+/** @type {Map<string, string>} */
+const TEXTS = new Map();
+
+export const text = (
+  /** @type {number} */ x,
+  /** @type {number} */ y,
+  /** @type {string} */ s,
+  size = 11,
+  fill = C.ink,
+) => {
+  const id = `txt-${String(TEXTS.size + 1)}`;
+  TEXTS.set(id, s);
+  return `<text id="${id}" x="${f(x)}" y="${f(y)}" font-family="DejaVu Sans" font-size="${String(size)}" fill="${fill}">${s}</text>`;
+};
+
+/**
+ * Every text() in `src` whose right edge lies past `w`, as "string (right edge px)".
+ * Inkscape measures the glyphs it will rasterise, transforms applied, so this is the
+ * truth of the PNG, not an estimate from character counts.
+ */
+const textsWiderThan = (/** @type {string} */ src, /** @type {number} */ w) => {
+  const boxes = execFileSync("inkscape", [src, "--query-all"], { encoding: "utf8" });
+  /** @type {string[]} */
+  const over = [];
+  for (const row of boxes.split("\n")) {
+    const [id, x, , bw] = row.split(",");
+    if (!id?.startsWith("txt-")) continue;
+    const right = Number(x) + Number(bw);
+    if (right > w) over.push(`${TEXTS.get(id) ?? id} (${String(Math.round(right))} px)`);
+  }
+  return over;
+};
 
 /** A jittered circle, n points, radius r ± jitter (fraction). */
 export const blob = (
@@ -468,7 +498,7 @@ export const scaleBar = (
   ) +
   text(x, y - 5, label, 9, C.inkDim);
 
-/** Rasterise an SVG string to docs/art/<name>.png at its own width; returns the byte size. */
+/** Rasterise an SVG string to docs/art/<name>.png at its own width; returns the byte size. Throws if any text() runs past the right edge. */
 export const render = (
   /** @type {string} */ name,
   /** @type {string} */ svg,
@@ -479,6 +509,12 @@ export const render = (
   const png = join(tmp, `${name}.png`);
   const out = join(artDir, `${name}.png`);
   writeFileSync(src, svg);
+  const over = textsWiderThan(src, w);
+  if (over.length > 0) {
+    throw new Error(
+      `${name}: text runs past the board's right edge (${String(w)} px):\n  ${over.join("\n  ")}`,
+    );
+  }
   execFileSync("inkscape", [src, "-w", String(w), "-o", png], { stdio: "ignore" });
   execFileSync("magick", [png, "-strip", "-define", "png:compression-level=9", out], {
     stdio: "ignore",
