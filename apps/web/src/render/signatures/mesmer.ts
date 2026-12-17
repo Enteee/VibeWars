@@ -33,6 +33,20 @@ import {
   SPIRITUAL_PAIN,
   UNNATURAL_SIGNET,
 } from "../arcane-strikes.js";
+import {
+  ARCANE_LARCENY,
+  ARCANE_THIEVERY,
+  BLACKOUT,
+  CHAOS_STORM,
+  COMPLICATE,
+  HEX_BREAKER,
+  POWER_BLOCK,
+  POWER_LEAK,
+  POWER_LOCK,
+  PSYCHIC_DISTRACTION,
+  SIGNET_OF_DISTRACTION,
+  SIMPLE_THIEVERY,
+} from "../arcane-interrupts.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const MESMER_SIGNATURES: SignatureTable = {
@@ -67,4 +81,17 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.price-of-pride": PRICE_OF_PRIDE,
   "mesmer.power-flux": POWER_FLUX,
   "mesmer.visions-of-regret": VISIONS_OF_REGRET,
+  // Domination Magic: interrupts, disables and thieveries (#5373).
+  "mesmer.power-leak": POWER_LEAK,
+  "mesmer.power-lock": POWER_LOCK,
+  "mesmer.power-block": POWER_BLOCK,
+  "mesmer.complicate": COMPLICATE,
+  "mesmer.blackout": BLACKOUT,
+  "mesmer.psychic-distraction": PSYCHIC_DISTRACTION,
+  "mesmer.signet-of-distraction": SIGNET_OF_DISTRACTION,
+  "mesmer.chaos-storm": CHAOS_STORM,
+  "mesmer.hex-breaker": HEX_BREAKER,
+  "mesmer.arcane-thievery": ARCANE_THIEVERY,
+  "mesmer.arcane-larceny": ARCANE_LARCENY,
+  "mesmer.simple-thievery": SIMPLE_THIEVERY,
 };

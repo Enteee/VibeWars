@@ -1,6 +1,7 @@
 import Phaser from "phaser";
 
 import type { MapAtmosphere, MapBounds, MapData, MapLighting } from "@vibewars/game-maps/schema";
+import type { CombatMessage } from "@vibewars/game-session";
 
 import {
   GATE_PLATE_REACH_UNITS,
@@ -454,6 +455,8 @@ import {
   type Shake,
 } from "./skill-signatures.js";
 import { OnBodyEnds } from "./on-body-ends.js";
+import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
+import { SkillLocks } from "./skill-locks.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1668,6 +1671,11 @@ export class ArenaScene extends Phaser.Scene {
   private readonly bodyMotion = new Map<string, BodyMotion>();
   /** The end beats of signature looks as their statuses leave a body (#5313). */
   private readonly onBodyEnds = new OnBodyEnds();
+  /** Each body's disabled skills and held copies (#5373), from the combat messages. */
+  private readonly skillLocks = new SkillLocks();
+  /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
+  private readonly lockTeam = (id: string): number =>
+    teamColour(this.standing.get(id)?.team ?? "enemy");
   /** Scratch for the marks a body wears, so a frame allocates none (#3226). */
   private readonly mote: Mote = { x: 0, y: 0, radius: 0, alpha: 0 };
   private readonly streak: Streak = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0 };
@@ -1753,6 +1761,7 @@ export class ArenaScene extends Phaser.Scene {
     this.eliteSigils.length = 0;
     this.eliteMoments.clear();
     this.onBodyEnds.clear();
+    this.skillLocks.clear();
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2149,6 +2158,11 @@ export class ArenaScene extends Phaser.Scene {
       seen: new Map(),
       shaken: false,
     });
+  }
+
+  /** A message disabled skills (#5373): its marks start now on the match clock. */
+  public addSkillLocks(message: CombatMessage): void {
+    this.skillLocks.add(message, this.clock.read(this.now));
   }
 
   public addBodyFlash(flash: BodyFlash): void {
@@ -4960,6 +4974,7 @@ export class ArenaScene extends Phaser.Scene {
     // On the body layer, after the body and its self rim: every mark draws over the rings.
     this.drawBodyRings(g, actor);
     this.drawOnBody(band, actor);
+    this.drawLocks(band, actor);
     this.drawConditionCues(band, actor, cueFacing, cueTip);
 
     this.drawTargetRing(marks, actor);
@@ -5173,6 +5188,55 @@ export class ArenaScene extends Phaser.Scene {
     // Looks that just left it play their end beat where the body is now.
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       end.paint(band.marks, { ...frame, at: actor.position, tall, radius: actor.radius }, t);
+    }
+  }
+
+  /**
+   * The lock layer (#5373): the skills a living body has had disabled and the
+   * copies it holds, at its hand slot, beside its signature statuses; a copy
+   * riding the thread from the robbed foe while both are on screen. A dead
+   * body never reaches here. Most bodies wear nothing and leave at once.
+   */
+  private drawLocks(band: (typeof this.bands)[number], actor: RenderableActor): void {
+    if (this.skillLocks.empty) {
+      return;
+    }
+    const clock = this.clock.read(this.now);
+    const worn = this.skillLocks.worn(actor.id, actor.dead, clock);
+    if (worn.length === 0) {
+      return;
+    }
+    const tall = bodyTall(actor);
+    const { x, y } = actor.position;
+    const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
+    if (!overlaps(lockBounds(x, y, tall, actor.radius), view)) {
+      return;
+    }
+    const body = { at: actor.position, tall, radius: actor.radius };
+    paintLocks(band.marks, body, worn, clock, this.reducedMotion, this.lockTeam);
+    for (const entry of worn) {
+      const from = entry.borrowedFrom;
+      if (from === undefined || clock - entry.startedAt >= TRAVEL_SECONDS) {
+        continue;
+      }
+      // Only while it travels, a few frames: find the foe it came from, on screen and alive.
+      const foe = this.drawnActors.find((drawn) => drawn.id === from);
+      if (foe === undefined || foe.dead) {
+        continue;
+      }
+      const foeTall = bodyTall(foe);
+      if (!overlaps(lockBounds(foe.position.x, foe.position.y, foeTall, foe.radius), view)) {
+        continue;
+      }
+      paintCopyTravel(
+        band.marks,
+        { at: foe.position, tall: foeTall, radius: foe.radius },
+        body,
+        entry,
+        clock,
+        this.reducedMotion,
+        this.lockTeam(from),
+      );
     }
   }
 

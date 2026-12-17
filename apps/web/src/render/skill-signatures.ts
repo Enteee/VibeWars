@@ -175,6 +175,8 @@ export interface ImpactHit {
    * it: a hex going on, rather than the burst it ends in (#5296).
    */
   readonly marked: boolean;
+  /** Whether this strike cut its cast or swing short (#5373): only then does an interrupt snap. */
+  readonly interrupted: boolean;
 }
 
 /** One frame of a signature strike (#5279), as its art sees it. */

@@ -75,8 +75,8 @@ adjacent with six small panes standing in the air over it, drifting; a
 pulse runs a pink ring across it, flashes the panes, and sparks every
 foe inside.
 
-**The elite edge**: Power Block, Psychic Distraction, Arcane Larceny
-and Simple Thievery carry #5274's gold on their lock's or pane's edge
+**The elite edge**: Power Block, Psychic Distraction and Simple
+Thievery carry #5274's gold on their lock's or pane's edge
 for the elite's first second, then it goes, and the elite sigil under
 the caster for the cast. Psychic Distraction's notch keeps its gold:
 it is the elite that stays usable.
@@ -175,11 +175,11 @@ for the same 5..29 s and clearing together. If the caster uses the copy
 first the borrowed pane clears alone and the foe's lock stays its full
 time.
 
-**Arcane Larceny** (elite): Arcane Thievery's twin in this game. The
-catalog gives the two the same effect and, unlike the wiki, the same
-recharge of none. The board draws Thievery's marks with the elite's gold
-for one second and nothing else: it does not invent a difference the
-game does not have. If Larceny ever gets its GW1 recharge or a second
+**Arcane Larceny**: Arcane Thievery's twin in this game. The catalog
+gives the two the same effect and, unlike the wiki, the same recharge
+of none. Neither is elite (Simple Thievery is the line's elite), so the
+board draws Thievery's marks and nothing else: it does not invent a
+difference the game does not have. If Larceny ever gets its GW1 recharge or a second
 effect, this row gets a glyph of its own.
 
 **Simple Thievery** (elite; interrupt any action; if it was a skill,
