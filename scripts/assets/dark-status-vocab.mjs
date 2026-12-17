@@ -937,6 +937,45 @@ export const darkStatusVocab = (/** @type {number} */ S) => {
     return s;
   };
 
+  /**
+   * A burst along the ground: Signet of Agony's. A smoke sheet runs out
+   * from the feet `c` to `r` units with a jagged deep rim and a few shards
+   * past it; lit on its upper left on dark floors. Drawn under the bodies,
+   * so the caster stays readable: the body burst is for strikes on a body.
+   * @param {Pt} c @param {number} r @param {Rnd} rnd @param {number} [a]
+   */
+  const groundBurst = (c, r, rnd, a = 1) => {
+    const rx = u(r),
+      ry = rx * 0.56;
+    const pts = /** @type {Pt[]} */ ([]);
+    const n = 18;
+    for (let i = 0; i < n; i++) {
+      const an = (i / n) * TAU;
+      const k = (i % 2 === 0 ? 1 : 0.9) * (0.95 + rnd() * 0.08);
+      pts.push([c[0] + Math.cos(an) * rx * k, c[1] + Math.sin(an) * ry * k]);
+    }
+    let s =
+      ellipse(c, rx * 0.97, ry * 0.97, DARK.smoke, 0.22 * a) +
+      ellipse(c, rx * 0.6, ry * 0.6, DARK.deep, 0.18 * a) +
+      line([...pts, pts[0]], DARK.deep, u(1.8), 0.7 * a) +
+      line([...pts, pts[0]], DARK.smoke, u(0.8), 0.6 * a);
+    for (let i = 0; i < 7; i++) {
+      const an = rnd() * TAU;
+      const d = /** @type {Pt} */ ([Math.cos(an), Math.sin(an) * 0.56]);
+      s += line(
+        [
+          [c[0] + d[0] * rx * 0.86, c[1] + d[1] * rx * 0.86],
+          [c[0] + d[0] * rx * (1.06 + rnd() * 0.1), c[1] + d[1] * rx * (1.06 + rnd() * 0.1)],
+        ],
+        DARK.deep,
+        u(1.4),
+        0.75 * a,
+      );
+    }
+    if (rimOn.value) s += arc(c, rx, ry, TAU * 0.52, TAU * 0.86, LIT, u(1), 0.5 * a);
+    return s;
+  };
+
   /** The price returning: Blood Renewal's end. The pool draws in to the feet and the body's rim flashes lit maroon once, `k` 0..1. @param {Pt} b */
   const priceReturns = (b, k) =>
     /** @type {Mark} */ ({
@@ -1007,6 +1046,7 @@ export const darkStatusVocab = (/** @type {number} */ S) => {
     wellPool,
     wellGift,
     priceReturns,
+    groundBurst,
     // from the Dark vocabulary
     hand,
     chest,

@@ -804,7 +804,8 @@ const rows = [];
           plain(NEAR2, C.foe, 0.55),
           plain(FAR),
         ],
-        air: K.burst(c, 81, rnd, 0.85) + K.hit(FOE) + K.hit(NEAR2),
+        ground: K.groundBurst(c, 81, rnd, 0.85),
+        air: K.hit(FOE) + K.hit(NEAR2),
       }),
       scene({
         actors: [
@@ -817,11 +818,11 @@ const rows = [];
           plain(NEAR2, C.foe, 0.55),
           plain(FAR),
         ],
-        air: K.burst(c, 81, rnd, 0.25),
+        ground: K.groundBurst(c, 81, rnd, 0.25),
       }),
       scene({
         actors: [wear(plain(CASTER, C.friend, 0.72), under(K.pool(CASTER, 1, 0.7))), plain(FAR)],
-        air: K.burst(c, 81, rnd, 0.85),
+        ground: K.groundBurst(c, 81, rnd, 0.85),
       }),
     ],
     captions: [
@@ -1121,7 +1122,7 @@ const LEFT = 20;
 const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
 const CAPTION_LINES = 7; // the longest caption on this board; a line past the budget lands on the next row's title
-const ROW_H = 18 + PH + (CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
+const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
 const EXTRA_ROWS = 3;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52; // 52: three footer lines
