@@ -21,7 +21,6 @@ export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
   "assassin.disrupting-dagger": "thrown-dagger",
   "assassin.crippling-dagger": "thrown-dagger",
   "assassin.dancing-daggers": "thrown-dagger",
-  "monk.spear-of-light": "spear",
   "necromancer.deathly-swarm": "deathly-swarm",
 };
 
