@@ -208,6 +208,19 @@ describe("Stone Sheath's burst (#5327)", () => {
     expect(chunks(strike(0.2, { hits: [] }))).toBeGreaterThan(0);
   });
 
+  it("bursts from the caster's feet, not its hand, when nobody was marked (#5340)", () => {
+    const casterFeet = { x: 200, y: 400 };
+    // A hand far over the feet, so a burst round it cannot pass for one round them.
+    const caster = { x: 200, y: 300 };
+    const ys = seen((painter) =>
+      impact?.paintGround(painter, strike(0.2, { caster, casterFeet, hits: [] })),
+    ).flatMap(({ name, args }) =>
+      name.endsWith("Circle") ? [args[1] ?? 0] : args.filter((_, index) => index % 2 === 1),
+    );
+    expect(ys.length).toBeGreaterThan(0);
+    expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - casterFeet.y)).toBeLessThan(20);
+  });
+
   it("strikes the foes near them", () => {
     const caster = hit({ marked: true, damage: 0 });
     const foe = hit({ damage: 1, at: { x: 230, y: 300 } });

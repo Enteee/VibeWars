@@ -716,14 +716,14 @@ const SHEATH_PLATES = [
 
 /**
  * The bodies its burst bursts from: the caster and its ally, each marked by
- * the sheath going on them; the caster's hand alone when none was.
+ * the sheath going on them; the caster's feet alone when none was.
  */
 function sheathCentres(frame: ImpactFrame): Point[] {
   const marked = frame.hits.filter((hit) => hit.marked && hit.damage === 0);
   if (marked.length > 0) {
     return marked.map((hit) => hit.at);
   }
-  return frame.caster === undefined ? [frame.at] : [frame.caster];
+  return [frame.casterFeet ?? frame.at];
 }
 
 /** A smooth rounded upright bar at `at`: dark edge, granite face, a facet strip and a pale line. */
