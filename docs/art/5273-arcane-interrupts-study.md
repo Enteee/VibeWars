@@ -242,18 +242,21 @@ the spark at the hex's caster is one frame.
 
 ## For the renderer
 
-- **The renderer has no per-actor disabled-skill or copied-skill
-  state.** `apps/web` shows a disable only as a combat-readout line;
-  the game core keeps it (`cast.disable` in `skills/effects.ts`, the
-  copy through `skills/stand-in.ts`). Every worn mark on this board,
-  the lock, the fan, the shutter, the ticks and the borrowed pane,
-  needs that state on the wire or derived from it before an `onBody`
-  can draw it: which skills of an actor are disabled, for how long
-  and by what, and which slot holds a copy and whose. That is a code
-  change and not this board's to make; the developer who takes the
-  slice should raise it with the architect first. Without it the
-  board's locks fall back to the interrupt alone: the snap and the
-  grey glow, the strikes' existing marks.
+- **No new wire (architect, 2026-12-17).** `apps/web` has no per-actor
+  disabled-skill state yet, but every `cast.disable` already logs a
+  `skill-disabled` combat event (`targetId`, `skillId`,
+  `durationSeconds`) on the combat channel every client gets. The web
+  derives a per-actor map of disabled skills from those events,
+  expiring on the match clock, and the worn locks draw from it. The
+  event does not say _by what_, so the lock's shape comes from the set
+  disabled on one actor in one instant: one skill is the lock, several
+  sharing an attribute are the fan, every skill is the shutter, and a
+  set that is all signets wears the ticks. Psychic Distraction's own
+  disabled skill is the same lock on the caster with the gold notch.
+  Copies (Arcane Thievery, Arcane Larceny, Simple Thievery) draw from
+  the echo status already in the snapshot, not the self-only bar. The
+  borrowed pane needs only that a copy is held and that it came from a
+  foe, never which skill, so the slice asks nothing more of the core.
 - The snap is the strikes board's `impact` on the interrupted foe,
   keyed on the interrupting skill's id, drawn only when the interrupt
   landed. The other-case panels are the plain `cast` with no `impact`.
