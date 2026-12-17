@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type Shapes, seen, areaArt, area, areaShapes } from "./signatures/test-support.js";
+import { signatureOf } from "./skill-signatures.js";
+import { type Shapes, seen, areaArt, area, areaShapes, strike } from "./signatures/test-support.js";
 
 describe("Maelstrom's vortex (#5299)", () => {
   const id = "elementalist.maelstrom";
@@ -32,5 +33,22 @@ describe("Maelstrom's vortex (#5299)", () => {
     expect(
       seen((painter) => art.paintBurst(painter, area(id, 12.05, { reducedMotion: true }))),
     ).toEqual([]);
+  });
+});
+
+describe("Mirror of Ice's pane (#5340)", () => {
+  it("stands on the caster's feet, not at its hand", () => {
+    const art = signatureOf("elementalist.mirror-of-ice")?.impact;
+    const casterFeet = { x: 200, y: 400 };
+    // A hand far over the feet, so a pane standing on it cannot pass for one on them.
+    const caster = { x: 200, y: 300 };
+    const ys = seen((painter) =>
+      art?.paintAir(painter, strike(0.02, { caster, casterFeet, hits: [] })),
+    ).flatMap(({ name, args }) => (name === "lineBetween" ? [args[1] ?? 0, args[3] ?? 0] : []));
+    expect(ys.length).toBeGreaterThan(0);
+    for (const y of ys) {
+      expect(y).toBeGreaterThan(casterFeet.y - 35);
+      expect(y).toBeLessThanOrEqual(casterFeet.y);
+    }
   });
 });
