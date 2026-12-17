@@ -10,10 +10,10 @@
 // stuck in the mind. The renderer's violet halo stays the read of "hexed";
 // the pane says Arcane, and its silhouette says what kind:
 //   whole    a recurring hex: it shatters when it triggers and forms again
-//            (Backfire, Empathy, Mind Wrack, Price of Pride, Panic, Visions)
+//            (Backfire, Empathy, Wastrel's Demise, Mind Wrack, Panic, Visions)
 //   cocked   a one-shot hex, leaning hard with a hairline already in it: it
 //            shatters once and is gone (Diversion, Shame, Guilt, Mistrust,
-//            Wastrel's Worry)
+//            Wastrel's Worry, Price of Pride)
 //   frosted  a passive hex, the glass gone matte: nothing to trigger
 //            (Ignorance, Power Flux's degeneration, the Conundrum's slowing)
 // and the glyph on the pane says which hex. A trigger is always the same
@@ -35,6 +35,7 @@ import { arcaneVocab } from "./arcane-study-vocab.mjs";
 /** @typedef {() => number} Rnd */
 /** @typedef {{ under: string, over: string }} Mark */
 /** @typedef {"whole" | "cocked" | "frosted"} Kind */
+/** @typedef {{ k?: number, a?: number, kind?: Kind, crack?: number, rnd?: Rnd, elite?: boolean, fill?: number, lit?: boolean, fan?: number }} MarkOpts */
 /**
  * @typedef {"backfire" | "empathy" | "worry" | "demise" | "wrack" | "overload" | "diversion" | "shame" | "guilt" | "mistrust" | "ignorance" | "panic" | "conundrum" | "pride" | "flux" | "visions"} Glyph
  */
@@ -332,9 +333,6 @@ export const arcaneStatusVocab = (/** @type {number} */ S) => {
     );
   };
 
-  /**
-   * @typedef {{ k?: number, a?: number, kind?: Kind, crack?: number, rnd?: Rnd, elite?: boolean, fill?: number, lit?: boolean, fan?: number }} MarkOpts
-   */
   /**
    * The worn Arcane hex: a pane of glass at the hex slot, `glyph` on it.
    * `k` below 1 forms it (the cast beat), `crack` above 0 cracks it (a

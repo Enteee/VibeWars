@@ -237,7 +237,7 @@ const rows = [];
     captions: [
       "the cast: the glyph ring at the hand, the thread of thought to the slot, the pane forming there with the hook glyph (the cast turned back). Nothing travels",
       "worn 10 s: the whole pane, hook up. At rest it does nothing; the foe has to cast",
-      "the foe casts on our ally: its own hand's glow runs back up a pink thread into its head, the pane shatters toward the head and the spark is the damage (35..140). The cast is not interrupted: the bar keeps filling",
+      "the foe casts on our ally: its own hand's glow runs back up a pink thread into its head, the pane shatters toward the head and the spark is the damage (119). The cast is not interrupted: the bar keeps filling",
       "a beat later the spell has landed on the ally anyway, the shards are falling, and the pane is forming again: recurring. Each cast repeats the beat; the hex ends on time, never by triggering",
     ],
   });
@@ -265,8 +265,8 @@ const rows = [];
     ],
     captions: [
       "the cast as every Arcane hex: hand ring, thread, the pane forming at the slot. The glyph is a sword, blade and guard",
-      "worn 5..15 s: whole pane, sword up; the foe is a melee fighter, so it will swing",
-      "the swing: a steel-white arc at the foe's hand (the attack, #3191's) and the same arc mirrored as a pink slash across its own head; the pane shatters, the spark is the damage. The swing itself lands",
+      "worn 5..13 s: whole pane, sword up; the foe is a melee fighter, so it will swing",
+      "the swing: a steel-white arc at the foe's hand (the attack, #3191's) and the same arc mirrored as a pink slash across its own head; the pane shatters, the spark is the damage (39). The swing itself lands",
       "the end: the hex runs out; the pane goes thin and dissolves into three dust motes that fall to the feet, where a lilac dust ellipse settles for a moment (the strike boards' aftermath)",
     ],
   });
@@ -301,7 +301,7 @@ const rows = [];
     captions: [
       "the cast; the pane is cocked (leaning hard, a hairline in it): it will shatter once. The glyph is an hourglass",
       "worn, 1.5 s in: the lower half of the pane has filled with lilac, the sand running. The fill is the only Arcane mark that moves while worn",
-      "3 s: the pane is full and shatters; the spark is the damage (up to 100-odd), and the hex is over. No reform: the cocked pane is gone",
+      "3 s: the pane is full and shatters; the spark is the damage (20..84, the same to adjacent foes: none here), and the hex is over. No reform: the cocked pane is gone",
       "the other case: the foe uses a skill (the hand glow) before the sand runs out. The pane dissolves to dust at once, no damage, no shatter: a quiet end tells the player it was wasted",
     ],
   });
@@ -311,7 +311,7 @@ const rows = [];
 {
   const rnd = prng(104);
   rows.push({
-    name: "Wastrel's Demise: damage every second for 5 s, ending early if the foe uses a skill",
+    name: "Wastrel's Demise: 8 damage a second for 5 s, to it and adjacent, ending early if the foe uses a skill",
     beats: [
       castBeat("demise", rnd),
       scene({
@@ -369,9 +369,9 @@ const rows = [];
     ],
     captions: [
       "the cast; the glyph is a web, three hairlines from the centre: a mind starting to crack",
-      "worn up to 40 s: the whole pane, web up. On its own it does nothing",
+      "worn 5..33 s: the whole pane, web up. On its own it does nothing",
       "the caster's Energy Burn lands (the strike board's glyph ring at the head): the pane flashes, one mote leaves the head (1 energy), and a crack grows in the pane. Each Mesmer skill adds a crack",
-      "the foe reaches zero energy: the pane shatters for real, the spark is the damage, and the hex ends: the last shards fall as dust. A hex that ends by triggering, like the cocked ones, but it took many beats",
+      "the foe reaches zero energy: the pane shatters for real, the spark is the damage (15..83), and the hex ends: the last shards fall as dust. A hex that ends by triggering, like the cocked ones, but it took many beats",
     ],
   });
 }
@@ -380,7 +380,7 @@ const rows = [];
 {
   const rnd = prng(106);
   rows.push({
-    name: "Overload: if the foe is using a skill as the hex lands, damage to it and 75% to adjacent foes",
+    name: "Overload: if the foe is using a skill as the hex lands, damage to it and adjacent foes; worn, -3 health degeneration",
     beats: [
       scene({
         actors: [
@@ -408,9 +408,9 @@ const rows = [];
     ],
     captions: [
       "the cast on a foe mid-skill: the pane forms already cracked, the burst glyph on it. The thread reaches the slot while the foe's hand still glows",
-      "the land: the pane shatters at once, the spark is the damage, and the strike board's echo carries 75% to the adjacent foe. The hex itself is only the delivery",
-      "the other case: the foe is idle; the pane forms whole and sits for its 3 s. Nothing happens, so nothing is drawn but the pane",
-      "the end: the pane dissolves to dust after 3 s. The player reads the difference at the first frame: cracked means it hit",
+      "the land: the pane shatters at once, the spark is the damage, and the strike board's echo carries 11..47 to the adjacent foe (15..63 to it). The pane stays: the hex is more than the delivery",
+      "the other case: the foe is idle; no damage. The pane forms whole and sits its 5 s while the foe bleeds -3 health pips: the bar's own degeneration tick, nothing drawn by the mark",
+      "the end: the pane dissolves to dust after 5 s. The player reads the difference at the first frame: cracked means it hit",
     ],
   });
 }
@@ -419,7 +419,7 @@ const rows = [];
 {
   const rnd = prng(107);
   rows.push({
-    name: "Diversion: the next skill the foe uses takes 10..56 s longer to recharge; the coil becomes a ring",
+    name: "Diversion: the next skill the foe uses takes 47 s longer to recharge; the coil becomes a ring",
     beats: [
       castBeat("diversion", rnd, { kind: "cocked" }),
       scene({ actors: [plain(CASTER, C.friend), hx(FOE, "diversion", { kind: "cocked", rnd })] }),
@@ -529,7 +529,7 @@ const rows = [];
 {
   const rnd = prng(110);
   rows.push({
-    name: "Mistrust: the next spell on one of our allies fails and deals damage to the foe and 75% to nearby foes",
+    name: "Mistrust: the next spell on one of our allies fails and deals 50 damage to the foe and 38 to nearby foes",
     beats: [
       castBeat("mistrust", rnd, { kind: "cocked" }, [
         plain(ALLY, C.friend),
@@ -564,7 +564,7 @@ const rows = [];
     captions: [
       "the cast; cocked pane, the glyph a bar with a pink spark under it: the spell fails and it hurts",
       "worn 6 s: cocked; two more foes within nearby range (81 u), our ally in the foe's reach",
-      "the foe casts on our ally: snap at the hand, the pane shatters with a spark (the damage), and the echo steps toward both nearby foes for their 75%. One beat holds all three reads",
+      "the foe casts on our ally: snap at the hand, the pane shatters with a spark (the damage), and the echo steps toward both nearby foes for their 38. One beat holds all three reads",
       "the other end: 6 s pass with no spell on our side; the pane dissolves to dust. A cocked pane that was never sprung",
     ],
   });
@@ -589,7 +589,7 @@ const rows = [];
     ],
     captions: [
       "the cast; the pane frosted (matte lilac over the glass, the highlight dull): a passive hex, nothing will trigger. The glyph is a signet's seal, grey, barred",
-      "worn 8..20 s: frosted, still. Its whole job is to be seen on the foe's status row",
+      "worn 8..18 s: frosted, still. Its whole job is to be seen on the foe's status row",
       "the other case: the foe tries a signet; the renderer refuses it, and the study shows why: the grey seal at its chest, barred pink, and the pane flashes once. No shatter: the pane is not spent",
       "the end: the frost dissolves to dust like any pane. Ignorance, the Conundrum's slowing and Power Flux's degeneration are the three frosted marks",
     ],
@@ -632,7 +632,7 @@ const rows = [];
     ],
     captions: [
       "the cast: one thread to the target, and a pane forms on it and on every nearby foe at once, each with the gold edge of an elite's first second. The glyph is three linked dots: minds sharing one panic",
-      "worn up to 10 s: the panes are linked by a dashed violet hairline from slot to slot, the shared mind. The link is the only Arcane shape that spans bodies while worn",
+      "worn 1..8 s: the panes are linked by a dashed violet hairline from slot to slot, the shared mind. The link is the only Arcane shape that spans bodies while worn",
       "one foe casts: the link flashes pink, every pane flashes, and the snap lands at the hand of each OTHER foe that was casting. The one who acted is not interrupted; the panes hold (recurring)",
       "after: the panes stay, cracked a step, the link back to violet; the next skill any of them uses does it again. The whole group ends on time, each pane to dust",
     ],
@@ -684,7 +684,7 @@ const rows = [];
     captions: [
       "the cast on an enchanted foe (brass ring): a frosted pane with a brass glyph, the enchantment ring in miniature with a knot through it, and the gold edge. No damage here",
       "worn 10 s: the foe casts an enchantment on itself and it drags: the cast glow frosted grey and a second, lagging progress arc under the first. The cast bar fills at half speed",
-      "the other case: the foe wore no enchantment as the hex landed: the pane forms and shatters in the same beat, the spark is the damage (up to 100) and the echo carries 75% to the adjacent foe. Then it is worn as on the left",
+      "the other case: the foe wore no enchantment as the hex landed: the pane forms and shatters in the same beat, the spark is the damage (10..82) and the echo carries 7..61 to the adjacent foe. Then it is worn as on the left",
       "the end: the frost dissolves to dust after 10 s. The brass knot is the one brass on an Arcane mark; it says enchantment and nothing else",
     ],
   });
@@ -694,31 +694,31 @@ const rows = [];
 {
   const rnd = prng(114);
   rows.push({
-    name: "Price of Pride: whenever the foe uses an elite skill, it takes damage; a gold-edged pane",
+    name: "Price of Pride: the next elite skill the foe uses costs it energy; a cocked, gold-edged pane",
     beats: [
-      castBeat("pride", rnd, { elite: true }),
-      scene({ actors: [plain(CASTER, C.friend), hx(FOE, "pride", { elite: true, rnd })] }),
+      castBeat("pride", rnd, { kind: "cocked", elite: true }),
+      scene({
+        actors: [plain(CASTER, C.friend), hx(FOE, "pride", { kind: "cocked", elite: true, rnd })],
+      }),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hx(FOE, "pride", { elite: true, k: 0.4, rnd }, { cast: 0.8, health: 0.5 }),
+          hx(FOE, "pride", { kind: "cocked", elite: true, k: 0.4, lit: true, rnd }, { cast: 0.8 }),
           plain(ALLY, C.friend),
         ],
-        air: K.eliteUsed(FOE) + K.casting(FOE, ALLY) + K.shatter(FOE, rnd, 1.0),
+        air:
+          K.eliteUsed(FOE) +
+          K.casting(FOE, ALLY) +
+          K.shatter(FOE, rnd, 1.0) +
+          K.drain(FOE, 3, rnd, 0.6),
       }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "pride", { elite: true, k: 0.7, rnd }, { health: 0.5 }),
-        ],
-        air: K.shatter(FOE, rnd, 1.6, 0.5),
-      }),
+      leaveBeat("pride", rnd, { kind: "cocked", elite: true }),
     ],
     captions: [
-      "the cast; a whole pane with a thin gold edge (not an elite itself: the gold says it watches for one) and a crown glyph in gold",
-      "worn up to 20 s: the gold-edged pane. Gold is #5274's elite edge, so the player already reads it as elite",
-      "the foe uses its elite: #5274's gold edge flashes round the foe, and the pane shatters, the spark the damage (up to 100-odd). The elite goes off",
-      "the pane forms again: recurring. The player reads the gold pane on a foe as a tax on its elite, and the foe's player reads it the same way",
+      "the cast; a cocked pane with a thin gold edge (not an elite itself: the gold says it watches for one) and a crown glyph in gold",
+      "worn 5 s: cocked and gold-edged. Gold is #5274's elite edge, so the player already reads it as elite; cocked says it fires once",
+      "the foe uses its elite: #5274's gold edge flashes round the foe, the pane shatters with no spark, and three motes rise off the head: the energy (3..13). No damage; the elite goes off",
+      "the end: one shot, so the dust falls at once; no reform. The player reads the gold pane on a foe as a tax on its elite, and the foe's player reads it the same way",
     ],
   });
 }
@@ -727,7 +727,7 @@ const rows = [];
 {
   const rnd = prng(115);
   rows.push({
-    name: "Power Flux (elite): interrupts a spell or chant and the foe suffers -2 energy degeneration for 4..10 s",
+    name: "Power Flux (elite): interrupts a spell or chant and the foe suffers -2 energy degeneration for 4..9 s, if it was casting",
     elite: true,
     beats: [
       scene({
@@ -748,10 +748,7 @@ const rows = [];
         air: K.drain(FOE, 1, rnd, 0.5, 0.9),
       }),
       scene({
-        actors: [
-          casting(CASTER),
-          hx(FOE, "flux", { kind: "frosted", k: 0.5, elite: true, rnd }, { elite: true }),
-        ],
+        actors: [casting(CASTER), hx(FOE, "flux", { kind: "frosted", k: 0.3, a: 0.35, rnd })],
         air: K.castHex(CASTER, FOE, rnd),
       }),
       leaveBeat("flux", rnd, { kind: "frosted" }),
@@ -759,7 +756,7 @@ const rows = [];
     captions: [
       "the cast on a casting foe: the snap at its hand (interrupted) and the frosted pane forming, gold-edged for the elite's first second. The glyph is a drip: three motes, one under the other",
       "worn 9 s: frosted, and one mote at a time rises off the head, slowly: the degeneration, about a mote every two seconds. Nothing flashes; nothing to trigger",
-      "the other case: the foe was not casting; no snap, but the hex goes on all the same, pane and degeneration. The interrupt is the bonus, the hex the certainty",
+      "the other case: the foe was not casting: the thread arrives, the pane never finishes forming, and nothing is worn. No snap, no hex, no degeneration: without an interrupt Power Flux is a miss",
       "the end: the frost dissolves to dust; the last mote has risen. No spark anywhere in this row: Power Flux never deals damage",
     ],
   });
@@ -811,7 +808,7 @@ const rows = [];
     ],
     captions: [
       "the cast: a thread to the target; a pane forms on it and on each adjacent foe (not the nearby one), each its own hex. The glyph is an eye: the mind watching its own regret",
-      "worn up to 30 s: whole panes, no link between them. Unlike Panic each foe is hexed on its own; what one does, only it pays for",
+      "worn 10 s: whole panes, no link between them. Unlike Panic each foe is hexed on its own; what one does, only it pays for",
       "the adjacent foe uses a skill: a violet ghost of its body steps back out of it (the vision), its pane shatters and the spark is the damage. The target's pane is untouched",
       "its pane forms again; the other's never moved. Recurring, each on its own clock. Visions and Panic are the two Arcane hexes that land on several bodies from one thread",
     ],
@@ -836,15 +833,17 @@ const kitOn = (rnd) =>
 /** Eight glyphs on panes at 3.6x, named. @param {Array<[Glyph, string, import("./arcane-status-vocab.mjs").Kind]>} list @param {Rnd} rnd */
 const glyphSheet = (list, rnd) => {
   let s = "";
+  const cols = list.length > 8 ? 5 : 4; // five across when a silhouette has nine
+  const step = cols === 5 ? 50 : 60;
   list.forEach(([g, name, kind], i) => {
-    const col = i % 4,
-      row = Math.floor(i / 4);
-    const cx = 36 + col * 60,
+    const col = i % cols,
+      row = Math.floor(i / cols);
+    const cx = (cols === 5 ? 26 : 36) + col * step,
       cy = 46 + row * 100;
     const sl = K36.slot([0, 0]);
     const b = /** @type {Pt} */ ([cx - sl[0], cy - sl[1]]);
     s += K36.mark(b, g, { kind, rnd, elite: g === "pride" }).over;
-    s += text(cx - 26, cy + 40, name, 9, C.inkDim);
+    s += text(cx - 24, cy + 40, name, cols === 5 ? 8 : 9, C.inkDim);
   });
   return s;
 };
@@ -994,7 +993,6 @@ extraRow(
     ["demise", "W. Demise", "whole"],
     ["wrack", "Mind Wrack", "whole"],
     ["overload", "Overload", "whole"],
-    ["pride", "Price of Pride", "whole"],
     ["panic", "Panic", "whole"],
     ["visions", "Visions", "whole"],
   ];
@@ -1005,6 +1003,7 @@ extraRow(
     ["shame", "Shame", "cocked"],
     ["guilt", "Guilt", "cocked"],
     ["mistrust", "Mistrust", "cocked"],
+    ["pride", "Pride", "cocked"],
     ["ignorance", "Ignorance", "frosted"],
     ["conundrum", "Conundrum", "frosted"],
     ["flux", "Power Flux", "frosted"],
@@ -1015,12 +1014,12 @@ extraRow(
     [
       [
         glyphSheet(sheetA, rnd),
-        "the whole panes, recurring: the hook (Backfire), the sword (Empathy), the ran hourglass (Demise), the web (Mind Wrack), the burst (Overload), the gold crown (Price of Pride), three linked dots (Panic), the eye (Visions)",
+        "the whole panes, recurring: the hook (Backfire), the sword (Empathy), the ran hourglass (Demise), the web (Mind Wrack), the burst (Overload), three linked dots (Panic), the eye (Visions); seven, so one cell is empty",
         STUDY,
       ],
       [
         glyphSheet(sheetB, rnd),
-        "cocked, one-shot: hourglass (Worry), coil (Diversion), bar over red (Shame), over blue (Guilt), over a spark (Mistrust); frosted, passive: barred seal (Ignorance), brass knot (Conundrum), drip (Flux)",
+        "cocked, one-shot: hourglass (Worry), coil (Diversion), bar over red (Shame), over blue (Guilt), over a spark (Mistrust), gold crown (Pride); frosted, passive: barred seal (Ignorance), brass knot (Conundrum), drip (Flux)",
         STUDY,
       ],
       [
@@ -1111,7 +1110,7 @@ const svg =
   text(
     LEFT,
     38,
-    "a shard of mirror in the mind: a pane hung beside the head, whole when it recurs, cocked when it fires once, frosted when it only sits; the trigger is always the pane shattering toward the head",
+    "a shard of mirror in the mind: a pane beside the head, whole when it recurs, cocked when it fires once, frosted when it only sits; the trigger shatters it",
     13,
   ) +
   HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
@@ -1133,7 +1132,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u, adjacent 40 u, nearby 81 u · pane 5.2×7.2 u at the slot (0.82 r, -0.8 r), bar r+8..r+12, nothing past r+6 · ${String(f(u(1)))} px per unit · a trigger is drawn at the foe, never from the caster`,
+    `bodies ${String(BODY)} u, adjacent 40 u, nearby 81 u · pane 5.2×7.2 u at the slot (0.82 r, -0.8 r), bar r+8..r+12, nothing past r+6 · ${f(u(1))} px per unit · a trigger is drawn at the foe, never from the caster`,
     10,
     C.inkDim,
   ) +
