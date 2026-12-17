@@ -45,6 +45,7 @@ const PH = 220;
 const K = holyGuardVocab(S);
 const K2 = holyGuardVocab(2.4); // the close-ups
 const K19 = holyGuardVocab(1.9); // the 1.9x panels
+const K16 = holyGuardVocab(1.6); // the four-abreast panel
 const K1 = holyGuardVocab(1); // game zoom
 
 const { u, BODY, TAU, TRAIN, HALL, SNOW, WET_SAND, HEAVENLY, HOLY, TONE, R, castGlow, fallen } = K;
@@ -206,7 +207,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     beats: [
       scene({
         Z: 2.4,
-        actors: [ench(b, 0.9, K2.guard(b, 0.5), K2.lamp(b, "spark"), K2.hands(b))],
+        actors: [ench(b, 0.9, K2.guard(b, 0.5), K2.lamp(b, "fill"), K2.hands(b))],
         air: limitRing(b, 2.4),
       }),
       scene({
@@ -236,10 +237,10 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
       }),
     ],
     captions: [
-      "2.4x: a Protection enchantment is a guard, a soft gold-white arc on the body's top rim between the edge and the brass ring, white heart, no edge. Its place is the rim: the lamp keeps the heart side, the hands the shoulders, all inside r+6",
-      "1.9x: the arc is the block chance. Guardian's 50% is ±45°, Shield of Deflection's 75% is ±67.5° with the armor band, the deeper gold just inside the rim; Aegis closes the ring and sheens the body: the veil. One rule, three skills",
-      "1.9x: the lintel, a short bar lying across the top of the head with a tick at each end: the per-hit cap. The stake ring, a thin ground ring with four pegs: the body cannot be moved. The palms: two short guards at the shoulders, outside the body",
-      "the three beats: a block (the guard flares whole, a white point with two rays where the blow met it; intent, the renderer has no block event), a cap (the lintel flares, the number is small), an end heal (board B's end bloom, 41 is 6.3 u)",
+      "2.4x: a Protection enchantment is a guard, a soft gold-white arc on the body's top rim between the edge and the brass ring, white heart, no edge. The lamp keeps the heart side, the hands the shoulders, all inside r+6",
+      "1.9x: the arc is the block chance. Guardian's 50% is ±45°, Shield of Deflection's 75% is ±67.5° with the armor band just inside the rim; Aegis closes the ring and sheens the body: the veil. One rule, three skills",
+      "1.9x: the lintel, a short bar across the top of the head with a tick at each end: the per-hit cap. The stake ring, a thin ground ring with four pegs: the body cannot be moved. The palms: two short guards outside the shoulders",
+      "the three beats: a block (the guard flares whole, a white point with two rays where the blow met it; intent, the renderer has no block event), a cap (the lintel flares, the number is small), an end heal (board B's bloom)",
     ],
   });
 }
@@ -271,7 +272,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the cast, 1 s: the Monk's glow toward the ally, and on the ally the guard draws itself from the top outward over the last 0.4 s of the bar, from 0.6 lit to full. Nothing in the sky, nothing on the ground",
       "worn: the guard at 50%, ±45° on the top rim, 2 u, with the brass ring the renderer draws. The plainest Protection mark and the one the line is named after; every other guard is this one wider, closed, or decorated",
-      "the block: an adjacent foe swings and the guard flares whole for 250 ms, a white point and two rays at the arc's end nearest the blow. Intent: the renderer has no block event; what it can draw is the guard, still, and no damage number",
+      "the block: an adjacent foe swings and the guard flares whole for 250 ms, a white point and two rays at the arc's end nearest the blow. Intent: the renderer has no block event; it draws the guard, still, and no number",
       "the end, 6 s: the guard thins to 1 u and fades over 400 ms, no end impact. A blocked hit does not end Guardian, so there is nothing to count; the status clock is the whole story",
     ],
   });
@@ -325,7 +326,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     [170, 135],
   ]);
   rows.push({
-    name: "Shield of Deflection: 0.25 s cast, 10 energy, 5 s; 8.6 s: 75% chance to block, +27 armor (elite)",
+    name: "Shield of Deflection: 0.25 s cast, 10 energy, 5 s; 8.6 s: 75% chance to block, +27 armor",
     elite: true,
     beats: [
       scene({
@@ -516,7 +517,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the cast, a quarter second: the lintel appears half lit over the head and brightens with the bar. No arc: this is not a block, and it does not sit on the rim",
       "worn: the lintel, a 1.8 u bar lying across the top of the head, ±0.42 r, a tick down at each end: a lid, no more than this. 19.4 s, the longest timed wear in the line, so it is quiet",
-      "the cap: a heavy blow lands and the lintel flares, a white tick drops onto it, and the renderer's number is 48, a tenth of 480. The cap itself is a status field, not an event: the flare is intent, the small number is what the renderer shows",
+      "the cap: a heavy blow lands and the lintel flares, a white tick drops onto it, and the number is 48, a tenth of 480. The cap is a status field, not an event: the flare is intent, the small number is what the renderer shows",
       "at game zoom (1 px/u): lintel, Guardian's crescent, Aegis's veil on three 14 px bodies. A bar, an arc, a ring: three shapes at the top of the head, read apart before any colour",
     ],
   });
@@ -601,15 +602,15 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
         air: K.blowLine(ATT, ALLY),
       }),
       scene({
-        Z: 1.9,
-        actors: four.map((p, i) => ench(p, 0.9, K19.absorb(p, i))),
+        Z: 1.6,
+        actors: four.map((p, i) => ench(p, 0.9, K16.absorb(p, i))),
       }),
     ],
     captions: [
       "the cast, 1 s: a guard forming at 50% span; nothing yet says which. The span is Guardian's because this shield does not block at all: the arc is only its place and its being a shield",
       "worn, fresh: the thinnest guard in the line, 1.5 u. It has absorbed nothing yet. A fresh Absorption and a Guardian differ by half a unit of stroke, which is the point: it starts as nothing",
-      "after three hits: 3.9 u thick and lit from within, the blow landing softer each time (the fourth hit loses 20). The thickening is intent: hits taken under it are a status field, not in the snapshot, so the renderer draws it at 1.5 u",
-      "1.9x: the guard at 0, 1, 2 and 3 hits taken, 1.5 u and 0.8 u more each. If a hits-taken count ever reaches the renderer this is what it buys; until then the shape is the first one",
+      "after three hits: 3.9 u thick and lit from within, each blow landing softer (the fourth loses 20). The thickening is intent: hits taken are a status field, not in the snapshot, so the renderer draws it at 1.5 u",
+      "1.6x: the guard at 0, 1, 2 and 3 hits taken, 1.5 u and 0.8 u more each. If a hits-taken count ever reaches the renderer this is what it buys; until then the shape is the first one",
     ],
   });
 }
@@ -657,7 +658,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     [170, 135],
   ]);
   rows.push({
-    name: "Shield of Regeneration: 0.25 s cast, 10 energy, 8 s; 11.4 s: +9 health regeneration, +40 armor (elite)",
+    name: "Shield of Regeneration: 0.25 s cast, 10 energy, 8 s; 11.4 s: +9 health regeneration, +40 armor",
     elite: true,
     beats: [
       scene({
@@ -741,7 +742,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the cast, a quarter second: the ring rises on the ground round the feet, half lit. The one Protection mark on the ground, because what it protects is the footing",
       "worn: the stake ring, a thin gold-white ellipse round the feet at 1.2 r by 0.5 r with four pegs out, under the body, inside r+6 at its farthest. Staked: the body cannot be moved",
-      "the beat: a knockdown blow lands, the damage is taken and the number shows, and the body stays up; the ring brightens. Intent for the brightening: the refused knockdown is a status field. What the renderer shows is a body that did not fall",
+      "the beat: a knockdown blow lands, the damage is taken and the number shows, and the body stays up; the ring brightens. The brightening is intent: the refused knockdown is a status field. The renderer shows a body still up",
       "1.9x, apart from the cradle: Supportive Spirit's soft arc under the front third of the feet on the left, the full pegged ring on the right. An arc holds up; a ring with pegs holds down",
     ],
   });
@@ -751,7 +752,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
 {
   const rnd = prng(1200);
   rows.push({
-    name: "Aura of Faith: 0.25 s cast, 5 energy, 8 s; 3 s: heals on you +90%, damage taken −41% (elite)",
+    name: "Aura of Faith: 0.25 s cast, 5 energy, 8 s; 3 s: heals on you +90%, damage taken −41%",
     elite: true,
     beats: [
       scene({
@@ -916,7 +917,7 @@ extraRow(
             ench(pair[1], 0.9, mark(K2.shieldArc(pair[1]))),
           ],
         }),
-        "2.4x: Guardian's guard (left) against Smiting's Shield of Judgment (right, the statuses board): a soft edgeless arc outside the body's rim against five edged gold panes inside it. Soft is help, edged is harm, outside is a shield, inside is a brand",
+        "2.4x: Guardian's guard (left) against Smiting's Shield of Judgment (right, the statuses board): a soft edgeless arc outside the rim against five edged gold panes inside it. Soft is help, edged is harm; outside shields, inside brands",
         STUDY,
       ],
       [
