@@ -82,9 +82,33 @@ const FLOURISHES: readonly string[] = [
   "mesmer.panic",
 ];
 
+/**
+ * Healing Prayers' direct heals (#5368), which keep to the study's rules,
+ * not the strikes': a heal draws only on a body it healed (or, opted in,
+ * found with nothing to do), its reduced-motion still stands for the
+ * heal's 0.6 s rather than the still flash, and Gift of Health's banked
+ * hand stays over its Monk 6 s. holy-mend.test.ts tests them.
+ */
+const HEALS: readonly string[] = [
+  "monk.orison-of-healing",
+  "monk.word-of-healing",
+  "monk.dwaynas-kiss",
+  "monk.heal-other",
+  "monk.cure-hex",
+  "monk.words-of-comfort",
+  "monk.healing-whisper",
+  "monk.jameis-gaze",
+  "monk.glimmer-of-light",
+  "monk.healing-light",
+  "monk.ethereal-light",
+  "monk.gift-of-health",
+  "monk.healing-touch",
+];
+
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
 const STRIKE_SKILLS = Object.keys(SKILL_SIGNATURES).filter(
-  (id) => SKILL_SIGNATURES[id]?.impact !== undefined && !FLOURISHES.includes(id),
+  (id) =>
+    SKILL_SIGNATURES[id]?.impact !== undefined && !FLOURISHES.includes(id) && !HEALS.includes(id),
 );
 
 function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
@@ -109,7 +133,7 @@ describe("every strike (#5279)", () => {
       art.paintGround(painter, frame);
       art.paintAir(painter, frame);
     };
-    const healed = { hits: [hit({ healed: true, damage: 0 })] };
+    const healed = { hits: [hit({ healed: 1, damage: 0 })] };
     expect(seen(paint(strike(0.05))).length).toBeGreaterThan(0);
     const life = art.life(strike(0));
     expect(life).toBeGreaterThan(0);
@@ -132,7 +156,7 @@ describe("every strike (#5279)", () => {
       const variants: Partial<ImpactFrame>[] = [
         {},
         { energy: true },
-        { hits: [hit({ healed: true, damage: 0 })] },
+        { hits: [hit({ healed: 1, damage: 0 })] },
         { hits: [hit({ knocked: true }), hit({ at: { x: 330, y: 310 } })] },
       ];
       for (const variant of variants) {

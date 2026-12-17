@@ -323,7 +323,7 @@ describe("Blood Magic's self, ally and ground statuses (#5357)", () => {
           hits: [
             hit({ damage: 1, at: { x: 330, y: 300 } }),
             hit({ damage: 0, at: { x: 360, y: 300 } }),
-            hit({ damage: 0, healed: true, at: { x: 200, y: 281 } }),
+            hit({ damage: 0, healed: 1, at: { x: 200, y: 281 } }),
           ],
         });
         signature?.impact?.paintGround(painter, frame);
@@ -400,7 +400,7 @@ describe("The beats (#5357)", () => {
     const hits = [
       hit({ damage: 1 }),
       hit({ damage: 0, at: { x: 330, y: 300 } }),
-      hit({ damage: 0, healed: true, at: { x: 200, y: 281 } }),
+      hit({ damage: 0, healed: 1, at: { x: 200, y: 281 } }),
     ];
     for (const reducedMotion of [false, true]) {
       const frame = strike(0, { reducedMotion, energy: true, hits });
@@ -440,7 +440,7 @@ describe("The beats (#5357)", () => {
           hits: [
             hit({ damage: 1, at: target, tall: 42 }),
             // The party member who stole, beside the foe.
-            hit({ damage: 0, healed: true, at: { x: 240, y: 300 }, tall: 42 }),
+            hit({ damage: 0, healed: 1, at: { x: 240, y: 300 }, tall: 42 }),
           ],
         }),
       );
@@ -480,7 +480,7 @@ describe("The beats (#5357)", () => {
     };
     expect(maroon([hit({ damage: 1 })])).toBe(0);
     expect(
-      maroon([hit({ damage: 1 }), hit({ damage: 0, healed: true, at: { x: 250, y: 300 } })]),
+      maroon([hit({ damage: 1 }), hit({ damage: 0, healed: 1, at: { x: 250, y: 300 } })]),
     ).toBeGreaterThan(0);
   });
 

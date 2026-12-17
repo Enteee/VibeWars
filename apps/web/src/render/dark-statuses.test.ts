@@ -238,7 +238,7 @@ describe("Blood Magic's hexes and takes (#5354)", () => {
             hits: [
               hit({ damage: 1, at: { x: 330, y: 300 } }),
               hit({ damage: 0, at: { x: 360, y: 300 } }),
-              hit({ damage: 0, healed: true, at: { x: 200, y: 281 } }),
+              hit({ damage: 0, healed: 1, at: { x: 200, y: 281 } }),
             ],
           });
           signature?.impact?.paintGround(painter, frame);
@@ -288,7 +288,7 @@ describe("The bite (#5354)", () => {
         hits: [
           hit({ damage: 1, at: target, tall: 42 }),
           // The hex's caster healed by the steal: nothing is drawn on it.
-          hit({ damage: 0, healed: true, at: { x: 600, y: 140 } }),
+          hit({ damage: 0, healed: 1, at: { x: 600, y: 140 } }),
         ],
       }),
     );
@@ -335,7 +335,7 @@ describe("The bite (#5354)", () => {
       impactShapes("necromancer.blood-bond", [strike(0.1, { hits: [hit({ damage: 1 })] })]),
     ).toEqual([]);
     const gift = impactShapes("necromancer.blood-bond", [
-      strike(0.1, { hits: [hit({ damage: 0, healed: true, at: ally })] }),
+      strike(0.1, { hits: [hit({ damage: 0, healed: 1, at: ally })] }),
     ]);
     expect(gift.length).toBeGreaterThan(0);
     for (const shape of gift) {
@@ -348,7 +348,7 @@ describe("The bite (#5354)", () => {
     const hits = [
       hit({ damage: 0, marked: true, at: { x: 300, y: 300 } }),
       hit({ damage: 0, marked: true, at: { x: 330, y: 300 } }),
-      hit({ damage: 0, healed: true, at: { x: 200, y: 281 } }),
+      hit({ damage: 0, healed: 1, at: { x: 200, y: 281 } }),
     ];
     for (const reducedMotion of [false, true]) {
       const after = strike(0.51, { reducedMotion, hits });

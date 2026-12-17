@@ -23,6 +23,7 @@ import {
   swingFlashFor,
   type SignatureStrike,
 } from "./combat-feedback.js";
+import { signatureOf } from "./skill-signatures.js";
 
 function player(sessionId: string): PlayerSnapshot {
   return {
@@ -697,7 +698,18 @@ describe("signature strikes (#5279)", () => {
       casterId: "me",
       area: undefined,
       onCaster: false,
-      hits: [{ id: "them", damage: 2, burned: true, healed: false, knocked: false, marked: false }],
+      hits: [
+        {
+          id: "them",
+          damage: 2,
+          burned: true,
+          healed: 0,
+          healedFor: 0,
+          removed: 0,
+          knocked: false,
+          marked: false,
+        },
+      ],
       energy: true,
       burnSeconds: 3,
     });
@@ -731,8 +743,26 @@ describe("signature strikes (#5279)", () => {
       ],
     };
     expect(signatureStrikeOf(touch)?.hits).toEqual([
-      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: false },
-      { id: "me", damage: 0, burned: false, healed: true, knocked: false, marked: false },
+      {
+        id: "them",
+        damage: 1,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        knocked: false,
+        marked: false,
+      },
+      {
+        id: "me",
+        damage: 0,
+        burned: false,
+        healed: 1,
+        healedFor: 29,
+        removed: 0,
+        knocked: false,
+        marked: false,
+      },
     ]);
   });
 
@@ -746,7 +776,16 @@ describe("signature strikes (#5279)", () => {
       ],
     };
     expect(signatureStrikeOf(spoil)?.hits).toEqual([
-      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: false },
+      {
+        id: "them",
+        damage: 1,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        knocked: false,
+        marked: false,
+      },
     ]);
   });
 
@@ -760,7 +799,16 @@ describe("signature strikes (#5279)", () => {
       ],
     };
     expect(signatureStrikeOf(shock)?.hits).toEqual([
-      { id: "them", damage: 1, burned: false, healed: false, knocked: true, marked: false },
+      {
+        id: "them",
+        damage: 1,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        knocked: true,
+        marked: false,
+      },
     ]);
   });
 
@@ -782,10 +830,28 @@ describe("signature strikes (#5279)", () => {
     };
     const burst: CombatMessage = { ...cast, events: [damage] };
     expect(signatureStrikeOf(cast)?.hits).toEqual([
-      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: true },
+      {
+        id: "them",
+        damage: 1,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        knocked: false,
+        marked: true,
+      },
     ]);
     expect(signatureStrikeOf(burst)?.hits).toEqual([
-      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: false },
+      {
+        id: "them",
+        damage: 1,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        knocked: false,
+        marked: false,
+      },
     ]);
   });
 
@@ -796,13 +862,101 @@ describe("signature strikes (#5279)", () => {
       events: [{ kind: "status-applied", targetId, statusId: "blind", durationSeconds: 5 }],
     });
     expect(signatureStrikeOf(flash("them"))?.hits).toEqual([
-      { id: "them", damage: 0, burned: false, healed: false, knocked: false, marked: false },
+      {
+        id: "them",
+        damage: 0,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        knocked: false,
+        marked: false,
+      },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
   });
 
+  describe("heals (#5368)", () => {
+    const heal = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+      ...mindBurn,
+      skillId,
+      events,
+    });
+    const used = (skillId: string, targetId: string) =>
+      ({ kind: "skill-used", casterId: "me", skillId, targetId }) as const;
+
+    it("counts each heal event, and sums what they gave", () => {
+      const word = heal("monk.word-of-healing", [
+        used("monk.word-of-healing", "ally"),
+        { kind: "heal", targetId: "ally", amount: 81 },
+        { kind: "heal", targetId: "ally", amount: 98 },
+      ]);
+      expect(signatureStrikeOf(word)?.hits).toEqual([
+        {
+          id: "ally",
+          damage: 0,
+          burned: false,
+          healed: 2,
+          healedFor: 179,
+          removed: 0,
+          knocked: false,
+          marked: false,
+        },
+      ]);
+    });
+
+    it("counts the statuses a strike took off a body it touched", () => {
+      const cure = heal("monk.cure-hex", [
+        used("monk.cure-hex", "ally"),
+        { kind: "status-removed", targetId: "ally", statusId: "scourge-healing" },
+        { kind: "heal", targetId: "ally", amount: 86 },
+      ]);
+      expect(signatureStrikeOf(cure)?.hits).toMatchObject([
+        { id: "ally", healed: 1, healedFor: 86, removed: 1 },
+      ]);
+    });
+
+    it("lands an empty heal on its target only for an art that asks, never on its caster", () => {
+      const full = (skillId: string, targetId: string) =>
+        signatureStrikeOf(heal(skillId, [used(skillId, targetId)]))?.hits;
+      expect(signatureOf("monk.orison-of-healing")?.impact?.emptyTarget).toBe(true);
+      expect(full("monk.orison-of-healing", "ally")).toEqual([
+        {
+          id: "ally",
+          damage: 0,
+          burned: false,
+          healed: 0,
+          healedFor: 0,
+          removed: 0,
+          knocked: false,
+          marked: false,
+        },
+      ]);
+      expect(full("monk.orison-of-healing", "me")).toEqual([]);
+      // Healing Whisper does not ask: a whisper that did nothing draws nothing.
+      expect(signatureOf("monk.healing-whisper")?.impact?.emptyTarget).toBeUndefined();
+      expect(full("monk.healing-whisper", "ally")).toEqual([]);
+      // Nor does a strike: a blocked Mind Burn has no body to burst on.
+      expect(full("elementalist.mind-burn", "them")).toEqual([]);
+    });
+
+    it("keeps a hex taken off a full-health ally on the empty hit, and makes no hit of a removal alone", () => {
+      const cure = heal("monk.cure-hex", [
+        used("monk.cure-hex", "ally"),
+        { kind: "status-removed", targetId: "ally", statusId: "scourge-healing" },
+      ]);
+      expect(signatureStrikeOf(cure)?.hits).toMatchObject([
+        { id: "ally", healed: 0, healedFor: 0, removed: 1 },
+      ]);
+      const stripped = heal("elementalist.mind-burn", [
+        { kind: "status-removed", targetId: "them", statusId: "aegis" },
+      ]);
+      expect(signatureStrikeOf(stripped)?.hits).toEqual([]);
+    });
+  });
+
   it("is nothing for a skill with no signature strike", () => {
-    expect(signatureStrikeOf({ ...mindBurn, skillId: "monk.orison-of-healing" })).toBeUndefined();
+    expect(signatureStrikeOf({ ...mindBurn, skillId: "monk.healing-breeze" })).toBeUndefined();
     expect(signatureStrikeOf({ ...mindBurn, cause: "weapon" })).toBeUndefined();
   });
 

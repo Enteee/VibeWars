@@ -64,10 +64,10 @@ describe("Fire Magic's signatures (#5279)", () => {
 
   it("drifts Phoenix's golden embers only onto an ally it healed", () => {
     const art = signatureOf("elementalist.phoenix")?.impact;
-    const count = (healed: boolean): number =>
+    const count = (healed: number): number =>
       seen((painter) => art?.paintAir(painter, strike(0.35, { hits: [hit({ healed })] }))).length;
-    expect(count(false)).toBe(0);
-    expect(count(true)).toBeGreaterThan(0);
+    expect(count(0)).toBe(0);
+    expect(count(1)).toBeGreaterThan(0);
   });
 
   it("stands Immolate's pillar under the body, not over it", () => {
