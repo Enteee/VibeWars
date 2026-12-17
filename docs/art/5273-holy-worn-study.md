@@ -160,6 +160,13 @@ motes standing. Nothing rises, nothing leaves.
   the hit body for the 0.6 s; the worn mark itself does not change. The
   bloom's size is board A's `healedFor`, or the catalog number per id
   until that field exists.
+- An answer that applied nothing sends nothing. A heal on a wearer at full
+  health adds no event (`applyHeal` returns before it heals), and a trigger
+  whose events are empty is dropped before it reaches the log
+  (`triggers.ts`, the last line of its fire). No message, no impact, no
+  flare: the lamp, the hands and the cradle stay as worn. The one trigger
+  that still fires on a full wearer is the enchantment's own end, when the
+  status is spent, which is the `OnBodyEnd` beat and not an answer.
 - Vigorous Spirit, Healing Hands and Supportive Spirit: one hit, the
   wearer. Healing Seed: one hit per ally reached; a bloom on each and the
   motes from the frame's `at` to the other hits. Dwayna's Sorrow: a hit
