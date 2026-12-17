@@ -339,16 +339,15 @@ describe("Healing Prayers' enchantments (#5371)", () => {
     expect(alone.filter((mark) => mark.left > 315 && mark.right < 345)).toEqual([]);
   });
 
-  it("drops Dwayna's Sorrow's tear to the ground as its end", () => {
+  it("fades Dwayna's Sorrow's tear in place as its end: nothing falls", () => {
     const end = bodyArt("monk.dwaynas-sorrow").end;
-    const tearAt = (t: number): number =>
-      Math.max(
-        ...marks((painter) => end?.paint(painter, at("monk.dwaynas-sorrow", 20), t)).map(
-          (mark) => mark.bottom,
-        ),
-      );
-    expect(tearAt(0)).toBeLessThan(tearAt(0.5));
-    expect(tearAt(0.5)).toBeLessThan(tearAt(1));
+    const frame = at("monk.dwaynas-sorrow", 20);
+    const lowest = (t: number): number =>
+      Math.max(...marks((painter) => end?.paint(painter, frame, t)).map((mark) => mark.bottom));
+    expect(lowest(0)).toBeLessThan(frame.at.y);
+    for (const t of [0.25, 0.5, 0.9]) {
+      expect(lowest(t)).toBeLessThanOrEqual(lowest(0) + 1e-9);
+    }
     expect(END_SECONDS).toBeCloseTo(0.6);
   });
 });

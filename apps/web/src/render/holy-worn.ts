@@ -451,20 +451,6 @@ function scatter(count: number): OnBodyEnd["paint"] {
   };
 }
 
-/** Dwayna's Sorrow's end: the tear falling from the heart side to the ground. */
-function tearFall(painter: SignaturePainter, frame: OnBodyFrame, t: number): void {
-  if (frame.reducedMotion) {
-    return;
-  }
-  const from = heartSide(frame.at, frame.tall, frame.radius);
-  const y = from.y + (frame.at.y - from.y) * t * t;
-  painter.fillStyle(HOLY_LIGHT, 0.8 * (1 - t * 0.5));
-  painter.fillCircle(from.x, y, 2.2);
-  painter.fillStyle(HOLY_CORE, 1 - t * 0.5);
-  painter.fillCircle(from.x, y, 1.1);
-}
-
-/** Healing Hands: a soft lamp on each shoulder. */
 const HANDS: Look = {
   over(painter, frame, lit) {
     for (const at of shouldersOf(frame.at, frame.tall, frame.radius)) {
@@ -772,10 +758,10 @@ export const LIVE_VICARIOUSLY: SkillSignature = {
   onBody: wear(HAND_LAMP_LOOK),
   impact: answer(),
 };
-/** Dwayna's Sorrow: a tear at the heart side; a wearer's death lets it fall, and every living ally blooms. */
+/** Dwayna's Sorrow: a tear at the heart side, fading as it ends; a wearer's death blooms on every living ally. */
 export const DWAYNAS_SORROW: SkillSignature = {
   cast: HOLY_CAST,
-  onBody: wear(SORROW, tearFall),
+  onBody: wear(SORROW, fade(SORROW)),
   impact: answer(),
 };
 /** Healer's Covenant (elite, maintained): the open ring round the Monk's own weapon hand. */
