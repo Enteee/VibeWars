@@ -181,10 +181,11 @@ motes standing. Nothing rises, nothing leaves.
   feet, which is the wearer only when the wearer was healed: a wearer at
   full health sends no heal event and is no hit, so `at` is an adjacent
   ally and the motes run from that ally's bloom to the others, with no
-  bloom on the wearer. Accepted: the cradle flares on the wearer either
-  way (it is the mark's own `onBody` frame, not the impact), and the motes
-  still say who shared the heal. Dwayna's Sorrow: a hit per living party
-  member (radius `Infinity`, `party`), on screen or not; the fallen wearer
+  bloom on the wearer. Accepted: an `OnBodyFrame` has no hits, so the
+  worn cradle cannot know Seed fired and does not flare; with a
+  full-health wearer only the allies bloom, and the motes running between
+  them still say who shared the heal. Dwayna's Sorrow: a hit per living
+  party member (radius `Infinity`, `party`), on screen or not; the fallen wearer
   takes no heal and is not a
   hit, so the tear's fall is the enchantment's `OnBodyEnd` on that body,
   which plays as the status leaves. Patient Spirit's burst is the
