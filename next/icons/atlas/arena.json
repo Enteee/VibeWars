@@ -547,7 +547,7 @@
       "h": 12
     },
     "projectile/spear": {
-      "x": 330,
+      "x": 165,
       "y": 376,
       "w": 32,
       "h": 12
@@ -565,97 +565,97 @@
       "h": 12
     },
     "projectile/deathly-swarm": {
-      "x": 363,
+      "x": 330,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile-team/arrow": {
-      "x": 396,
+      "x": 363,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile-team/spear": {
-      "x": 99,
-      "y": 409,
+      "x": 396,
+      "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile-team/bolt": {
-      "x": 462,
+      "x": 429,
       "y": 376,
       "w": 32,
       "h": 12
     },
     "projectile-team/thrown-dagger": {
-      "x": 66,
+      "x": 33,
       "y": 409,
       "w": 32,
       "h": 12
     },
     "projectile-team/deathly-swarm": {
-      "x": 132,
+      "x": 66,
       "y": 409,
       "w": 32,
       "h": 12
     },
     "profession/warrior": {
-      "x": 165,
+      "x": 99,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/ranger": {
-      "x": 177,
+      "x": 111,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/monk": {
-      "x": 189,
+      "x": 123,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/necromancer": {
-      "x": 201,
+      "x": 135,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/mesmer": {
-      "x": 213,
+      "x": 147,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/elementalist": {
-      "x": 225,
+      "x": 159,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/assassin": {
-      "x": 237,
+      "x": 171,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/ritualist": {
-      "x": 249,
+      "x": 183,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/paragon": {
-      "x": 261,
+      "x": 195,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/dervish": {
-      "x": 273,
+      "x": 207,
       "y": 409,
       "w": 11,
       "h": 11
