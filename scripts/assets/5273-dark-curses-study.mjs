@@ -561,20 +561,22 @@ const rows = [];
         actors: [
           plain(CASTER, C.friend),
           plain(ALLY, C.friend),
-          hexed(FOE, K.hex(FOE), over(K.sigil(FOE, 1, 0.8) + K.hit(FOE))),
-          wear(plain(ADJ, C.foe, 0.7), over(K.hit(ADJ))),
+          hexed(FOE, K.hex(FOE), over(K.sigil(FOE) + K.hit(FOE))),
+          wear(plain(ADJ, C.foe, 0.7), over(K.snap(ADJ, K.chest(ADJ), 0.5) + K.hit(ADJ))),
         ],
-        air:
-          K.shard(K.chest(FOE), ADJ, 0.7) + K.shard(K.chest(FOE), [ADJ[0] + 6, ADJ[1] - 8], 0.45),
       }),
       scene({
         actors: [
           plain(CASTER, C.friend),
           plain(ALLY, C.friend),
-          hexed(FOE, K.hex(FOE), over(K.sigil(FOE, 1, 0.15))),
+          hexed(FOE, K.hex(FOE), over(K.sigil(FOE))),
           wear(
             plain(ADJ, C.foe, 0.6),
-            over(K.darkPulse(K.chest(ADJ), 9, 0.5) + K.settle(ADJ, rnd, 0.4)),
+            over(
+              K.snap(ADJ, K.chest(ADJ), 1, 0.35) +
+                K.darkPulse(K.chest(ADJ), 9, 0.5) +
+                K.settle(ADJ, rnd, 0.4),
+            ),
           ),
         ],
       }),
@@ -582,8 +584,8 @@ const rows = [];
     captions: [
       "cast (1 s): the smoke reaches the target; the pool, the leech, and a ring burnt on the chest with five spokes growing out of it, 400 ms",
       "worn (30 s): the sigil: a deep ring on the chest, five spokes out to 0.62 r, each lit along its upper edge. A mark, not a thing: it does nothing to the wearer and everything to whoever stands beside it",
-      "the trigger (300 ms): physical damage lands on the bearer (the ally's white pin) and the spokes shoot out to the rim, lit, and two shards fly to each adjacent foe (34 shadow, its own hit). The bearer takes none from the mark: no snap on it",
-      "aftermath: the spokes draw back in, the shards gone, a dark pulse and settling smoke on each adjacent. Thirty seconds of it under a melee. End: the sigil fades as the leech sinks",
+      "the trigger (300 ms): physical damage lands on the bearer (the ally's pin) and the snap drives into each adjacent foe, 34 shadow each, its own hit. Nothing flies, the sigil does not move: the bearer is not in the frame. No one adjacent: nothing plays",
+      "aftermath: the cracks fading, a dark pulse and settling smoke on each adjacent, the sigil as worn. Thirty seconds of it under a melee. End: the sigil fades as the leech sinks",
     ],
   });
 }
@@ -612,21 +614,21 @@ const rows = [];
         actors: [
           plain(CASTER, C.friend),
           plain(ALLY, C.friend),
-          hexed(FOE, K.hex(FOE), over(K.barbs(FOE, rnd, 1) + K.hit(FOE) + K.barbFlare(FOE, 0.5))),
+          hexed(FOE, K.hex(FOE), over(K.barbs(FOE, rnd, 1) + K.hit(FOE))),
         ],
       }),
       scene({
         actors: [
           plain(CASTER, C.friend),
           plain(ALLY, C.friend),
-          hexed(FOE, K.sink(FOE, 0.6), over(K.barbs(FOE, rnd, 1) + K.barbFlare(FOE, 1, 0.3))),
+          hexed(FOE, K.sink(FOE, 0.6), over(K.barbs(FOE, rnd, 1))),
         ],
       }),
     ],
     captions: [
       "cast (1 s): the smoke goes out and three barbs fly with it from the caster's hand (Barbed Signet's arc, #5332) and set into the body's rim as the pool and leech form, 400 ms",
       "worn (30 s): the barbs: three deep hooks set into the rim, lit along their shafts, a drop under each. The body is pierced; every blow goes deeper. No numbers until a hit",
-      "the trigger (300 ms): physical damage lands (the ally's pin) and the barbs drive in: each tip flashes lit and sheds a drop. The extra 4 to 14 is the renderer's number on the same hit; this is the only Curse whose answer rides another skill's impact",
+      "a hit lands (the ally's pin) and nothing of the mark changes, as with rigor: the extra 4 to 14 is inside the renderer's number on that hit. A plain attack has no signature impact, so the barbs are the tell before the hit, not after it",
       "end beat (600 ms): the barbs loosen and fall with the leech into the pool, the drops last. Reduced motion: the worn frame, drops still",
     ],
   });

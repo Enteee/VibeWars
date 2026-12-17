@@ -128,26 +128,31 @@ are the captions'.
    foe, its own hit and shadow each; pins where they land. An attack skill
    is both, so two triggers and the beat plays twice, 150 ms apart.
    Aftermath: the shards gone, a dark pulse fading in each struck body,
-   smoke settling on each adjacent, the spirit hunched back.
+   smoke settling on each adjacent, the spirit hunched back. When the
+   bearer's own 39 is blocked or absorbed, the bearer is no hit: the
+   spirit stays hunched, no snap on the bearer, and the shards run from
+   the first struck ally to the others instead.
 8. **Mark of Pain**. Whenever the foe takes physical damage, 34 shadow
    damage to every adjacent foe of it, never the bearer, 30 s. The sigil:
    a deep ring on the chest, five spokes out to 0.62 r, each lit along
    its upper edge. A mark, not a thing: it does nothing to the wearer and
    everything to whoever stands beside it. The trigger: the physical hit
-   lands (the ally's white pin), the spokes shoot out to the rim, lit, and
-   two shards fly to each adjacent foe. The bearer takes none of the
-   mark's damage, so no snap on it. Aftermath: the spokes draw back in,
-   the shards gone, a dark pulse and settling smoke on each adjacent.
+   lands (the ally's white pin) and the snap drives into each adjacent
+   foe, three cracks and the dark pulse inside its rim, each its own hit.
+   Nothing flies and the sigil does not move: the bearer takes none of
+   the mark's damage and is not in the trigger's frame, so the mark has
+   no beat of its own, and the sigil worn beside the snapping bodies is
+   what says why they snapped. With no one adjacent, nothing plays.
+   Aftermath: a dark pulse fading and smoke settling on each adjacent.
 9. **Barbs**. Physical damage taken +4 to +14, 30 s. Three deep hooks set
    into the rim, lit along their shafts, a drop under each: the body is
    pierced, every blow goes deeper. The cast is the one departure: the
    smoke goes out and the three barbs fly with it from the caster's hand
    (Barbed Signet's arc, #5332) and set into the rim as the pool and the
-   leech form. No numbers until a hit; then the barbs drive in and each
-   tip flashes lit and sheds a drop. The extra is the renderer's number on
-   the same hit; Barbs is the only Curse whose answer rides another
-   skill's impact. End: the barbs loosen and fall with the leech into the
-   pool, the drops last.
+   leech form. Worn only, like rigor: a hit lands (the ally's pin) and
+   nothing of the mark changes, the extra is inside the renderer's number
+   on that hit. The barbs are the tell before the hit, not after it. End:
+   the barbs loosen and fall with the leech into the pool, the drops last.
 10. **Rigor Mortis**. Cannot block, 8 to 17 s. Rigor: three straight deep
     bars across the shield arm from shoulder to hand, lit along their
     tops, a lit crack across each, the hand a stiff lit ring. Everything
@@ -243,34 +248,59 @@ to be told from its neighbours; the places and the silhouettes carry it.
   Pain on `bearer-takes-physical-damage`, Defile Defenses on
   `bearer-blocks`. The 300 ms snap and the aftermath are the impact's; the
   worn mark itself does not change.
-- Spiteful Spirit's and Mark of Pain's splash hits are the same message's
-  other hits: a shard from the frame's `at` to each, the snap on each
-  struck body. Mark of Pain's bearer is the message's target but takes no
-  damage and gets no snap: the shards leave from the sigil and nothing
-  drives into the bearer.
+- The cast shares the key. The Necromancer's cast message (`skill-used`
+  plus the `status-applied` of the hex) goes out under the same skill id,
+  and `signatureStrikeOf` (`combat-feedback.ts`) makes it a hit with
+  `marked` set, since `onBodyOf` finds the fresh hex. That hit draws
+  nothing from the impact: the cast is the `CastArt` and the mark forming
+  is the `onBody`'s first frames. A snap is a hit with `damage >= 1`, as
+  #5364's smiting board reads `judged()`; Insidious Parasite's steal is a
+  damage event on the bearer and a heal on the caster, so the same rule
+  holds there.
+- Spiteful Spirit's splash hits are the same message's other hits: the
+  snap on each struck body and a shard from the frame's `at` to each.
+  `at` is the first hit's feet, the bearer while the bearer's own 39
+  lands; blocked or absorbed, the bearer is no hit, the spirit stays
+  hunched and the shards run from the first struck ally. Mark of Pain's
+  bearer is not in its frame at all: the trigger splashes only the
+  adjacent foes (`statuses/necromancer.ts`), so the bearer has no event
+  and is no hit, `at` is a struck ally's feet and `caster` is the
+  Necromancer's hand. So the mark has no beat of its own: the snap plays
+  on each struck body, nothing flies, the sigil does not move, and a Mark
+  of Pain with no one adjacent sends a message with no events and no hit,
+  so nothing plays. Any origin for a shard would be a render-only field
+  the message does not carry today, and the board does not ask for one.
 - Insidious Parasite is the only taking curse and plays Blood's bite from
   the Blood hex board: the beads go chest to hand leech, and the life
   thread to the caster is drawn only when the caster is a hit in the same
   message (the `life-steal` heal), so a caster out of view draws nothing.
   Every other curse on this board never draws from the caster to begin
   with: the no-caster panel in row 15 is the whole board's rule.
-- Barbs has no trigger and no message of its own: its extra is inside
-  another skill's damage number. The barbs' drive-in and drop is painted
-  from any `impact` on the bearer whose hit carries physical `damage`,
-  the one place on the board where a status reads another skill's impact.
-  Rigor Mortis reads nothing: a landed blow is another skill's hit and the
-  bars stay.
+- Barbs and Rigor Mortis are worn only and read nothing. Barbs' extra is
+  inside another skill's damage number, and nothing could paint on it: a
+  plain attack is not `cause: "skill"` and has no signature impact,
+  `ImpactHit.damage` is a count with no damage type, and an impact keyed
+  on another skill cannot see what its hit wears, since the frame carries
+  no statuses. A landed blow is another skill's hit; the barbs and the
+  bars stay as they are.
 - Defile Defenses' end is its own trigger (`endsWhenTriggered`): the
   shatter impact and the `OnBodyEnd` of the status play as one beat,
   shards still landing as the leech sinks. Insidious Parasite's end on the
   caster's death (`endsOnSourceDeath`) is the plain end beat.
 - Order of Apostasy is an `onBody` on the caster, the pennant from board
   B with the token at its tip; nothing is worn on the party. The tear is
-  an `impact` on the struck foe under `order-of-apostasy` (the
-  `onAttackHit` effect's `skillId`), Strip Enchantment's tear with the
-  foe's brass ring breaking over the hit, whoever hit. The caster's
-  droplets are the `health-loss` on the caster in the same message, one
-  per Monk enchantment removed, and play late, as board B's price does.
+  an `impact` on the struck foe under `necromancer.order-of-apostasy`
+  (the `onAttackHit` effect's `skillId`), Strip Enchantment's tear with
+  the foe's brass ring breaking over the hit, whoever hit. That message
+  holds a `status-removed` on the foe and the caster's `health-loss`, and
+  `signatureStrikeOf` counts neither today, so the impact is dropped
+  before it paints. It needs the render-only `ImpactHit.removed` the Holy
+  boards ask for (#5365, #5366), a count of the body's `status-removed`
+  events, and `health-loss` mapped onto the caster's hit the same way;
+  the tear is `removed > 0` on the foe, and the droplets are the caster's
+  hit, one per Monk enchantment removed, playing late as board B's price
+  does. Until those two fields exist, nothing plays and the pennant is
+  the whole look.
 - Reckless Haste's and Price of Failure's misses are never on the wire.
   The smear is a worn mark, cycling on the match clock; Price of Failure's
   snap is the trigger's message. No dashed ring is drawn in game.
