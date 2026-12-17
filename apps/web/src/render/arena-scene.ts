@@ -457,6 +457,7 @@ import {
 import { OnBodyEnds } from "./on-body-ends.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
+import { GuardBeats } from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1673,6 +1674,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly onBodyEnds = new OnBodyEnds();
   /** Each body's disabled skills and held copies (#5373), from the combat messages. */
   private readonly skillLocks = new SkillLocks();
+  /** Each body's latest block or miss (#5392): the guard flare's join. */
+  private readonly guardBeats = new GuardBeats();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
@@ -1762,6 +1765,7 @@ export class ArenaScene extends Phaser.Scene {
     this.eliteMoments.clear();
     this.onBodyEnds.clear();
     this.skillLocks.clear();
+    this.guardBeats.clear();
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2163,6 +2167,11 @@ export class ArenaScene extends Phaser.Scene {
   /** A message disabled skills (#5373): its marks start now on the match clock. */
   public addSkillLocks(message: CombatMessage): void {
     this.skillLocks.add(message, this.clock.read(this.now));
+  }
+
+  /** A message blocked or missed attacks (#5392): each target's beat starts now on the match clock. */
+  public addGuardBeats(message: CombatMessage): void {
+    this.guardBeats.add(message, this.clock.read(this.now));
   }
 
   public addBodyFlash(flash: BodyFlash): void {
@@ -5161,6 +5170,7 @@ export class ArenaScene extends Phaser.Scene {
         ? { x: motion.ux, y: motion.uy }
         : undefined;
     const clock = this.clock.read(this.now);
+    const guardBeat = this.guardBeats.beatOf(actor.id, clock);
     const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
@@ -5172,6 +5182,7 @@ export class ArenaScene extends Phaser.Scene {
         startedAt: endsAt === null || durationSeconds === null ? null : endsAt - durationSeconds,
         endsAt,
         reducedMotion: this.reducedMotion,
+        guardBeat,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };
@@ -5185,9 +5196,15 @@ export class ArenaScene extends Phaser.Scene {
       art.paintUnder(band.body, frame);
       art.paintOver(band.marks, frame);
     }
-    // Looks that just left it play their end beat where the body is now.
+    // Looks that just left it play their end beat where the body is now. Its beat is read
+    // afresh each frame: Shield Guardian's block can land after its guard left the snapshot.
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
-      end.paint(band.marks, { ...frame, at: actor.position, tall, radius: actor.radius }, t);
+      const last = { ...frame, at: actor.position, tall, radius: actor.radius };
+      end.paint(
+        band.marks,
+        { ...last, guardBeat: this.guardBeats.beatOf(actor.id, frame.clock) },
+        t,
+      );
     }
   }
 

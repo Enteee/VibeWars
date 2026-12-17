@@ -20,6 +20,7 @@ const frame: OnBodyFrame = {
   startedAt: 1,
   endsAt: 7,
   reducedMotion: false,
+  guardBeat: undefined,
   seed: 0,
 };
 

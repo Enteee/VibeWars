@@ -121,6 +121,7 @@ function floated(
       addBodyFlash: () => undefined,
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
       struckTwice: () => undefined,
     },
     {
@@ -207,6 +208,7 @@ describe("showCombatFeedback", () => {
           addBodyFlash: () => undefined,
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
+          addGuardBeats: () => undefined,
           struckTwice: () => undefined,
         },
         {
@@ -253,6 +255,7 @@ describe("showCombatFeedback", () => {
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -323,6 +326,7 @@ describe("showCombatFeedback", () => {
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -361,6 +365,7 @@ describe("a number over a raised body", () => {
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -404,6 +409,7 @@ describe("showCombatFeedback and areas", () => {
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -497,6 +503,7 @@ describe("swingFlashFor (#161)", () => {
           addBodyFlash: () => undefined,
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
+          addGuardBeats: () => undefined,
         },
         swing("weapon"),
         snapshot(weaponId),
@@ -559,6 +566,7 @@ describe("swingFlashFor (#161)", () => {
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
       snapshot("daggers"),
@@ -581,6 +589,7 @@ describe("swingFlashFor (#161)", () => {
       addBodyFlash: () => undefined,
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0);
@@ -606,6 +615,7 @@ describe("swingFlashFor (#161)", () => {
       addBodyFlash: () => undefined,
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
     expect(landed).toEqual([]);
@@ -638,6 +648,7 @@ describe("hit flash (#3365)", () => {
         addBodyFlash: (flash) => flashes.push(flash),
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -1020,6 +1031,7 @@ describe("signature strikes (#5279)", () => {
           addBodyFlash: () => undefined,
           addSignatureStrike: () => undefined,
           addSkillLocks: (locked) => fed.push(locked),
+          addGuardBeats: () => undefined,
           struckTwice: () => undefined,
         },
         message,
@@ -1035,6 +1047,44 @@ describe("signature strikes (#5279)", () => {
     feed(mindBurn);
     feed(lock);
     expect(fed).toEqual([lock]);
+  });
+
+  it("hands a message that blocked or missed to the guard beats, and no other (#5392)", () => {
+    const fed: CombatMessage[] = [];
+    const feed = (message: CombatMessage): void => {
+      showCombatFeedback(
+        {
+          addFloatingText: () => undefined,
+          addAreaFlash: () => undefined,
+          addSwingFlash: () => undefined,
+          addBeaconBolt: () => undefined,
+          addImpacts: () => undefined,
+          addParticleBursts: () => undefined,
+          addShoutMarks: () => undefined,
+          addEliteCasts: () => undefined,
+          addBodyFlash: () => undefined,
+          addSignatureStrike: () => undefined,
+          addSkillLocks: () => undefined,
+          addGuardBeats: (beaten) => fed.push(beaten),
+          struckTwice: () => undefined,
+        },
+        message,
+        SNAPSHOT,
+        0,
+      );
+    };
+    const blocked: CombatMessage = {
+      ...mindBurn,
+      events: [{ kind: "attack-blocked", targetId: "them" }],
+    };
+    const missed: CombatMessage = {
+      ...mindBurn,
+      events: [{ kind: "attack-missed", targetId: "them" }],
+    };
+    feed(mindBurn);
+    feed(blocked);
+    feed(missed);
+    expect(fed).toEqual([blocked, missed]);
   });
 
   it("is nothing for a skill with no signature strike", () => {
@@ -1059,6 +1109,7 @@ describe("signature strikes (#5279)", () => {
         addBodyFlash: () => undefined,
         addSignatureStrike: (strike) => strikes.push(strike),
         addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
         struckTwice: () => undefined,
       },
       mindBurn,

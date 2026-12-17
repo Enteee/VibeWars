@@ -196,7 +196,7 @@ export function pour(
 }
 
 /** The bloom where light meets the body: a soft gold heart at `chest`, `radius` px. `k` grows it, past 1 fades it. */
-function bloom(
+export function bloom(
   painter: SignaturePainter,
   chest: Point,
   k: number,
