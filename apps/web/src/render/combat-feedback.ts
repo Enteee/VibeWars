@@ -60,6 +60,8 @@ export interface FloatingTextSink {
   addSignatureStrike(strike: SignatureStrike): void;
   /** A message disabled skills (#5373): the lock layer reads its `skill-disabled` events. */
   addSkillLocks(message: CombatMessage): void;
+  /** A message blocked or missed attacks (#5392): a Protection guard on the target flares. */
+  addGuardBeats(message: CombatMessage): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -303,6 +305,9 @@ export function showCombatFeedback(
   }
   if (message.events.some((event) => event.kind === "skill-disabled")) {
     scene.addSkillLocks(message);
+  }
+  if (message.events.some((event) => event.kind === "attack-blocked" || event.kind === "attack-missed")) {
+    scene.addGuardBeats(message);
   }
   const impacts = strike === undefined ? impactsFor(message) : [];
   if (impacts.length > 0) {

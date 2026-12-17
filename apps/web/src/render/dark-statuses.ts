@@ -302,6 +302,7 @@ function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     startedAt: null,
     endsAt: null,
     reducedMotion: frame.reducedMotion,
+    guardBeat: undefined,
     seed: 0,
   };
 }

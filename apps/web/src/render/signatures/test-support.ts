@@ -238,6 +238,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     startedAt: 10,
     endsAt: 16,
     reducedMotion: false,
+    guardBeat: undefined,
     seed: 3,
     ...at,
   };
