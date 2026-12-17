@@ -51,6 +51,7 @@ export const darkStatusVocab = (/** @type {number} */ S) => {
     hand,
     chest,
     head,
+    sacrifice,
   } = D;
   const R = BODY * S;
   const BRASS = "#c9a24a";
@@ -595,6 +596,356 @@ export const darkStatusVocab = (/** @type {number} */ S) => {
     disc(b[0] - R * 0.7, b[1] - R * 0.95, u(1.1), DARK.green, 0.8) +
     disc(b[0] + R * 0.85, b[1] - R * 0.5, u(1.4), DARK.green, 0.9);
 
+  // ---- Blood Magic enchantments, the price, orders and wells (board B) ----------------
+  //
+  // The Dark enchantment is a vein: the caster's own blood put to work, a
+  // maroon cord from the heart to the casting hand over the upper left of
+  // the body, under the renderer's brass ring. The hex is a thing attached
+  // on the right; the enchantment is the body's own, on the left. Energy
+  // is the pale violet (`DARK.pulse`), never blue: blue is the ally ring.
+  // Every sacrifice is paid the same way, the price: droplets fall from the
+  // casting hand into the pool, which darkens, before the cast's smoke.
+
+  const PALE = DARK.pulse;
+  const PALE_LIT = "#f1eaff";
+  const GOLD = "#ffd76a";
+  const VIOLET_POOL = "#a77bff";
+
+  /** @param {Pt} a @param {Pt} b @param {number} t */
+  const lerp = (a, b, t) =>
+    /** @type {Pt} */ ([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+
+  /** A pale bead: energy, as the droplet is health. @param {Pt} p */
+  const paleBead = (p, r = 1.3, a = 1) =>
+    disc(p[0], p[1], u(r) * 1.15, DARK.smoke, 0.85 * a) +
+    disc(p[0], p[1], u(r) * 0.85, PALE, a) +
+    disc(p[0] - u(r) * 0.3, p[1] - u(r) * 0.3, u(r) * 0.3, "#ffffff", 0.8 * a);
+
+  /** The vein's path: chest, a bowed middle, the casting hand. @param {Pt} b */
+  const veinPath = (b) => {
+    const c = chest(b),
+      h = offHand(b);
+    const m = /** @type {Pt} */ ([(c[0] + h[0]) / 2 - R * 0.05, (c[1] + h[1]) / 2 - R * 0.22]);
+    return /** @type {[Pt, Pt, Pt]} */ ([c, m, h]);
+  };
+  /** A point `t` along the vein, 0 the chest, 1 the hand. @param {Pt} b @param {number} t */
+  const veinAt = (b, t) => {
+    const [c, m, h] = veinPath(b);
+    return t < 0.5 ? lerp(c, m, t * 2) : lerp(m, h, (t - 0.5) * 2);
+  };
+
+  /**
+   * The Dark enchantment worn plain: the vein. `energy` draws it pale (the
+   * wearer gains energy), `w` its width in units (Blood is Power's is 1.7),
+   * `k` grows it in from the chest, `a` fades it, `beads` puts that many
+   * beads on it at phase `t`, running in toward the heart (`inward`, a gain)
+   * or out toward the hand (a payment).
+   * @param {Pt} b
+   * @param {{ k?: number, a?: number, w?: number, energy?: boolean, beads?: number, t?: number, inward?: boolean }} [o]
+   */
+  const vein = (b, o = {}) => {
+    const k = o.k ?? 1,
+      a = o.a ?? 1,
+      w = u(o.w ?? 1.1);
+    const col = o.energy ? PALE : DARK.maroon,
+      deep = o.energy ? DARK.smoke : DARK.maroonDeep,
+      lit = o.energy ? PALE_LIT : DARK.maroonLit;
+    const [c, m, h] = veinPath(b);
+    const pts =
+      k >= 1 ? [c, m, h] : k > 0.5 ? [c, m, lerp(m, h, (k - 0.5) * 2)] : [c, lerp(c, m, k * 2)];
+    let s =
+      line(pts, deep, w * 1.8, 0.75 * a) +
+      line(pts, col, w, 0.95 * a) +
+      line(
+        pts.map((p) => /** @type {Pt} */ ([p[0] - u(0.35), p[1] - u(0.5)])),
+        lit,
+        w * 0.35,
+        0.75 * a,
+      );
+    // the heart, where the vein meets the chest
+    s += disc(c[0], c[1], w * 1.15, deep, 0.9 * a) + disc(c[0], c[1], w * 0.7, col, a);
+    const n = o.beads ?? 0;
+    for (let i = 0; i < n; i++) {
+      const ph = ((o.t ?? 0) + i / n) % 1;
+      const p = veinAt(b, o.inward === false ? ph : 1 - ph);
+      s += o.energy ? paleBead(p, 1.3, a) : droplet(p, 1.3, [0, 1], 0, a);
+    }
+    return s;
+  };
+
+  /**
+   * The price: `n` droplets falling from the casting hand into the pool,
+   * which darkens as they land; every sacrifice is paid the same way, before
+   * the cast's smoke. `k` 0..1.
+   * @param {Pt} b @param {number} n @param {Rnd} rnd
+   */
+  const price = (b, n, rnd, k = 1) =>
+    /** @type {Mark} */ ({
+      under: pool(b, 0.45 + 0.55 * k, 0.5 + 0.5 * k),
+      over: sacrifice(offHand(b), n, rnd, k),
+    });
+
+  /** Awaken the Blood: the eyes lit maroon, a bead at each, lit above. @param {Pt} b */
+  const awake = (b, a = 1) => {
+    let s = "";
+    for (const side of [-1, 1]) {
+      const p = /** @type {Pt} */ ([b[0] + side * R * 0.3, b[1] - R * 0.58]);
+      s +=
+        disc(p[0], p[1], u(1.9), DARK.maroonDeep, 0.9 * a) +
+        disc(p[0], p[1], u(1.3), DARK.maroon, a) +
+        disc(p[0] - u(0.4), p[1] - u(0.5), u(0.5), DARK.maroonLit, 0.9 * a);
+    }
+    s += line(
+      [
+        [b[0] - R * 0.42, b[1] - R * 0.72],
+        [b[0] + R * 0.42, b[1] - R * 0.72],
+      ],
+      DARK.maroonLit,
+      u(0.6),
+      0.55 * a,
+    );
+    return s;
+  };
+
+  /**
+   * A thorn of smoke off the casting hand, pointing out and down, lit along
+   * its upper edge, `len` units long; a droplet hangs from its tip when
+   * `drop`.
+   * @param {Pt} h @param {number} ang @param {number} len
+   */
+  const thorn = (h, ang, len, drop = false, a = 1) => {
+    const tip = /** @type {Pt} */ ([h[0] + Math.cos(ang) * u(len), h[1] + Math.sin(ang) * u(len)]);
+    const nx = -Math.sin(ang) * u(1.1),
+      ny = Math.cos(ang) * u(1.1);
+    let s =
+      poly([[h[0] + nx, h[1] + ny], [h[0] - nx, h[1] - ny], tip], DARK.deep, 0.98 * a) +
+      line([[h[0] - nx, h[1] - ny], tip], LIT, u(0.55), 0.75 * a);
+    if (drop) s += droplet([tip[0], tip[1] + u(2.4)], 1.2, [0, 1], 0.15, a);
+    return s;
+  };
+  /** Cultist's Fervor: three thorns on the casting hand, the middle one bleeding: every spell costs blood. @param {Pt} b */
+  const thornHand = (b, a = 1) => {
+    const h = offHand(b);
+    return (
+      thorn(h, TAU * 0.38, 3.2, false, a) +
+      thorn(h, TAU * 0.47, 3.8, true, a) +
+      thorn(h, TAU * 0.56, 3.2, false, a)
+    );
+  };
+  /** Signet of Suffering's wait: one long thorn on the casting hand with a drop hanging from it: the next skill on a foe bleeds. @param {Pt} b */
+  const waitingThorn = (b, a = 1) => thorn(offHand(b), TAU * 0.5, 5.2, true, a);
+
+  /**
+   * Demonic Flesh: a smoke mantle over the shoulders, lit along its top,
+   * three ridges on it: flesh that bites the adjacent foes at every cast
+   * on a foe. `k` grows it in.
+   * @param {Pt} b
+   */
+  const mantle = (b, k = 1, a = 1) => {
+    const a0 = -TAU * 0.44,
+      a1 = -TAU * 0.06;
+    const mid = (a0 + a1) / 2,
+      half = ((a1 - a0) / 2) * k;
+    let s =
+      arc(b, R * 0.96, R * 0.96, mid - half, mid + half, DARK.deep, u(4.4), 0.8 * a) +
+      arc(b, R * 0.96, R * 0.96, mid - half, mid + half, DARK.smoke, u(3), 0.95 * a) +
+      arc(b, R * 1.05, R * 1.05, mid - half, mid + half, LIT, u(0.7), 0.7 * a);
+    for (let i = 0; i < 3; i++) {
+      const an = mid + (i - 1) * half * 0.6;
+      const p = at(b, an, 0.96);
+      s += groundDisc(p, u(2.2), a) + disc(p[0], p[1], u(0.7), DARK.maroon, 0.9 * a);
+    }
+    return s;
+  };
+
+  /** @typedef {"pin" | "bead" | "pulse"} OrderToken */
+  /** An order's token at `p`: a white pin (Order of Pain), a maroon bead (Order of the Vampire), a pale pulse (Dark Fury). @param {Pt} p @param {OrderToken} token */
+  const orderToken = (p, token, a = 1) =>
+    token === "pin"
+      ? disc(p[0], p[1], u(1.7), "#ffffff", 0.95 * a) +
+        ring(p, u(3.4), u(3.4), "#ffffff", u(0.7), 0.6 * a)
+      : token === "bead"
+        ? droplet(p, 1.6, [0, 1], 0, a)
+        : darkPulse(p, 4.5, a) + paleBead(p, 1.1, a);
+
+  /**
+   * An order: a smoke pennant hanging from the casting hand toward the pool,
+   * tapering, lit along its left edge, with the order's token at its tip; an
+   * order is called out to the whole party, so it hangs where the party
+   * sees it. `k` lets it down.
+   * @param {Pt} b @param {OrderToken} token
+   */
+  const pennant = (b, token, k = 1, a = 1) => {
+    const h = offHand(b);
+    const top = /** @type {Pt} */ ([h[0] - u(0.5), h[1] + u(1)]);
+    const foot = /** @type {Pt} */ ([h[0] - R * 0.1, h[1] + R * 0.78 * k]);
+    const w = u(3.2);
+    let s =
+      poly([[top[0] - w / 2, top[1]], [top[0] + w / 2, top[1]], foot], DARK.deep, 0.9 * a) +
+      poly(
+        [
+          [top[0] - w * 0.36, top[1] + u(0.4)],
+          [top[0] + w * 0.36, top[1] + u(0.4)],
+          [foot[0], foot[1] - u(0.8)],
+        ],
+        DARK.smoke,
+        0.95 * a,
+      ) +
+      line([[top[0] - w / 2, top[1]], foot], LIT, u(0.6), 0.75 * a);
+    s += orderToken([foot[0], foot[1] + u(2.2)], token, a * k);
+    return s;
+  };
+
+  /**
+   * The order's beat on a party member's hit: at the foe `t`, hit by the
+   * ally `al`. Pain: the hit's pin and three dark beads bursting from it.
+   * Vampire: the pin and beads drawn out of the foe's chest along a short
+   * thread into the ally's weapon hand. Fury: the pin and a pale pulse on
+   * the ally's weapon hand. `k` 0..1.
+   * @param {OrderToken} token @param {Pt} t @param {Pt} al @param {Rnd} rnd
+   */
+  const orderBeat = (token, t, al, rnd, k = 1) => {
+    const h = hand(al, t);
+    const c = chest(t);
+    if (token === "pin") {
+      let s = hit(t);
+      for (let i = 0; i < 3; i++) {
+        const an = -TAU * 0.3 + (i - 1) * 0.7 + (rnd() - 0.5) * 0.2;
+        const d = u(3 + 7 * k);
+        s += droplet(
+          [c[0] + Math.cos(an) * d, c[1] + Math.sin(an) * d],
+          1.3,
+          [Math.cos(an), Math.sin(an)],
+          0.3 * k,
+          1 - 0.4 * k,
+        );
+      }
+      return s;
+    }
+    if (token === "bead") return hit(t) + lifeThread(c, h, rnd, { k, thick: true });
+    return hit(t) + darkPulse(h, 6 * k) + paleBead(h, 1.2);
+  };
+
+  /**
+   * The gift: a smoke thread from the giver's hand `from` to the taker's
+   * chest `to` with pale beads on it (energy) or droplets (health), `k` how
+   * far it has got.
+   * @param {Pt} from @param {Pt} to @param {Rnd} rnd
+   */
+  const giftThread = (from, to, rnd, k = 1, energy = true, a = 1) => {
+    const end = lerp(from, to, k);
+    const mid = /** @type {Pt} */ ([
+      (from[0] + end[0]) / 2 + (rnd() - 0.5) * u(3),
+      (from[1] + end[1]) / 2 + u(2.5) * k,
+    ]);
+    let s =
+      line([from, mid, end], DARK.deep, u(2.6), 0.55 * a) +
+      line([from, mid, end], DARK.smoke, u(1.5), 0.9 * a) +
+      line(
+        [from, mid, end].map((p) => /** @type {Pt} */ ([p[0] - u(0.3), p[1] - u(0.5)])),
+        LIT,
+        u(0.45),
+        0.6 * a,
+      );
+    const n = 4;
+    for (let i = 0; i < n; i++) {
+      const tt = ((i + 0.5) / n) * k;
+      const p = tt < 0.5 ? lerp(from, mid, tt * 2) : lerp(mid, end, (tt - 0.5) * 2);
+      s += energy ? paleBead(p, 1.2, a) : droplet(p, 1.2, [0, 1], 0, a);
+    }
+    if (k >= 1) s += darkPulse(to, 5, a);
+    return s;
+  };
+
+  /**
+   * The pool drunk: Offering of Blood. Pale beads drawn up out of the
+   * pool along the vein into the heart, `k` 0..1, the pool thinning as
+   * they go.
+   * @param {Pt} b
+   */
+  const drunkPool = (b, k) =>
+    /** @type {Mark} */ ({
+      under: pool(b, 1, 1 - 0.7 * k),
+      over:
+        vein(b, { a: 0.6 + 0.4 * k }) +
+        [0, 1, 2]
+          .map((i) => paleBead(veinAt(b, Math.max(0, Math.min(1, 1 - k * 1.3 + i * 0.22))), 1.3))
+          .join(""),
+    });
+
+  /**
+   * A well, `r` units across, as the renderer draws every well (#4054: the
+   * violet pool, its rim, short wisps rising) plus the Blood signature: the
+   * corpse's blood as a maroon heart, a shallow dome in the pool's centre
+   * lit on its upper left. `gold` adds the elite edge at the rim (the first
+   * second of Well of Power), `k` grows the heart in, `wisp` the wisps'
+   * phase 0..1.
+   * @param {Pt} c @param {number} r @param {{ k?: number, a?: number, gold?: boolean, wisp?: number, heart?: number }} [o]
+   */
+  const wellPool = (c, r, o = {}) => {
+    const k = o.k ?? 1,
+      a = o.a ?? 1,
+      rx = u(r),
+      ry = u(r) * 0.56;
+    let s =
+      ellipse(c, rx, ry, VIOLET_POOL, 0.16 * a) + ring(c, rx, ry, VIOLET_POOL, u(1), 0.55 * a);
+    if (o.gold) s += ring(c, rx + u(2.5), ry + u(1.6), GOLD, u(1.2), 0.7 * a);
+    // the renderer's wisps: short strokes rising from the pool, fading
+    const ph = o.wisp ?? 0.4;
+    for (let i = 0; i < 5; i++) {
+      const cyc = (ph + i / 5) % 1;
+      const x = c[0] + ((i / 5) * 2 - 1 + 0.2) * rx * 0.6;
+      const base = c[1] + ry * 0.3 - ry * 0.5 * cyc;
+      s += line(
+        [
+          [x, base],
+          [x, base - ry * 0.18],
+        ],
+        VIOLET_POOL,
+        u(0.9),
+        0.75 * Math.sin(Math.PI * cyc) * a,
+      );
+    }
+    // the heart: a shallow maroon dome, lit upper left
+    const hr = u(o.heart ?? 7) * k;
+    s +=
+      ellipse(c, hr * 1.25, hr * 0.8, DARK.maroonDeep, 0.8 * a) +
+      ellipse(c, hr, hr * 0.62, DARK.maroon, 0.95 * a) +
+      ellipse([c[0] - hr * 0.3, c[1] - hr * 0.22], hr * 0.4, hr * 0.2, DARK.maroonLit, 0.8 * a);
+    if (rimOn.value) s += arc(c, rx, ry, TAU * 0.52, TAU * 0.86, LIT, u(1), 0.45 * a);
+    return s;
+  };
+
+  /**
+   * The well's gift: beads running along the ground from the heart `c` to
+   * the ally's feet, a faint tendril under them; maroon for health, every
+   * other one pale when `energy` (Well of Power). `t` the phase.
+   * @param {Pt} c @param {Pt} ally @param {Rnd} rnd
+   */
+  const wellGift = (c, ally, rnd, t = 0.3, energy = false, a = 1) => {
+    const q = poolAt(ally);
+    const mid = /** @type {Pt} */ ([
+      (c[0] + q[0]) / 2 + (rnd() - 0.5) * u(4),
+      (c[1] + q[1]) / 2 + u(3),
+    ]);
+    let s = tendril([c, mid, q], 1.6, 0.6 * a, rimOn.value);
+    for (let i = 0; i < 2; i++) {
+      const k = (t + i * 0.5) % 1;
+      const p = k < 0.5 ? lerp(c, mid, k * 2) : lerp(mid, q, (k - 0.5) * 2);
+      s += energy && i === 1 ? paleBead(p, 1.3, a) : droplet(p, 1.3, [1, 0], 0.15, a);
+    }
+    return s;
+  };
+
+  /** The price returning: Blood Renewal's end. The pool draws in to the feet and the body's rim flashes lit maroon once, `k` 0..1. @param {Pt} b */
+  const priceReturns = (b, k) =>
+    /** @type {Mark} */ ({
+      under: pool(b, 1 - 0.8 * k, 1 - 0.6 * k),
+      over:
+        vein(b, { a: 1 - 0.7 * k, beads: 3, t: 0.2, inward: true }) +
+        ring(b, R * 1.02, R * 1.02, DARK.maroonLit, u(1.2 + 0.8 * k), 0.75 * Math.sin(Math.PI * k)),
+    });
+
   return {
     u,
     R,
@@ -634,6 +985,28 @@ export const darkStatusVocab = (/** @type {number} */ S) => {
     poisonCue,
     litLine,
     litDisc,
+    // board B: Blood enchantments, the price, orders, wells
+    PALE,
+    GOLD,
+    VIOLET_POOL,
+    lerp,
+    paleBead,
+    veinAt,
+    vein,
+    price,
+    awake,
+    thorn,
+    thornHand,
+    waitingThorn,
+    mantle,
+    orderToken,
+    pennant,
+    orderBeat,
+    giftThread,
+    drunkPool,
+    wellPool,
+    wellGift,
+    priceReturns,
     // from the Dark vocabulary
     hand,
     chest,
