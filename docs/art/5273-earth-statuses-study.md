@@ -184,7 +184,8 @@ alone names each.
 - The nine entries are `onBody`; Stone Sheath also `impact`. No new
   hook, no wire fields: movement from `OnBodyFrame.moving`, timing and
   renewal from `startedAt` and `endsAt`, Stone Sheath's two centres from
-  `ImpactFrame.caster` and the ally among `hits`.
+  `ImpactFrame.casterFeet` (the caster's feet; `.caster` is the hand) and
+  the ally among `hits`.
 - Marks are flat fills, polylines and stepped-alpha discs. The dust and
   haze discs take the lit rim on dark floors; the stone and earth keep
   the dark edge everywhere.

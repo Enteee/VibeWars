@@ -257,9 +257,9 @@ const rows = [];
       scene({ actors: [ench(SELF, kineticShell(SELF, prng(36), { a: 0.35 }))] }),
     ],
     captions: [
-      "cast: the shell closes in from 1.2 r to 1.05 r over 300 ms, grit gathering onto it",
-      "on body: a faint ochre force shell at 1.05 r, a 1.6 u stroke over a 0.09 fill, seven grit specks sitting on its surface; the quietest of the nine",
-      "renewed: a spell just cast (bar full) restarts it; a brighter ring swells r+1 to r+4 and fades in 300 ms, the only pulse on this board",
+      "cast: the shell grows from 0.63 r to 0.9 r over 300 ms as grit gathers in from 1.2 r",
+      "on body: a faint ochre force shell at 0.9 r, inside the team ring, a 1.8 u stroke over a 0.2 fill, seven grit specks on its surface; the quietest of the nine",
+      "renewed: a spell just cast (bar full) restarts it; a brighter ring swells r+1 to r+5.5 and fades in 300 ms, the only pulse on this board",
       "the end: the shell fades out over 600 ms, nothing drops; reduced motion: the shell without specks drifting and with no renewal pulse",
     ],
   });
@@ -565,7 +565,7 @@ const extras = [
     [
       [
         three(1201, stillsOf(["Armor of Earth", "Stone Sheath", "Sliver Armor"])),
-        "sandstone: the plates and slivers keep their dark edge, so earth and granite stay off the ochre floor; the shell's ochre is 1.05 r off the body",
+        "sandstone: the plates and slivers keep their dark edge, so earth and granite stay off the ochre floor; the shell's ochre sits at 0.9 r, inside the team ring",
         SANDSTONE,
       ],
       [
@@ -675,16 +675,24 @@ const extras = [
 // ---- the board -------------------------------------------------------------------
 
 const LEFT = 20;
-const TOP = 48;
+const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
 const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const H = TOP + (rows.length + extras.length) * ROW_H + 52; // 52: three footer lines
+/** Footer lines, each short enough for the board's width at 10 px. */
+const FOOTER = [
+  `earth plates ${TONE.plate} / lit ${TONE.plateLit} / dark ${TONE.plateDark} · granite ${EARTH.granite} / facet ${EARTH.facet} / edge ${EARTH.edge} · ochre ${EARTH.ochre} · dust ${EARTH.dust} with rim ${EARTH.rim}`,
+  `obsidian ${EARTH.obsidian} / glass ${EARTH.glass} / glint ${TONE.glint} (strokes only) · iron ${EARTH.iron} / lit ${EARTH.ironLit} · haze ${TONE.haze} · stone skin ${TONE.skin} / ${TONE.skinLit} · shell ${TONE.shell}`,
+  "plates: shoulders 0.6 r at 0.62 / 0.88 TAU, chest 0.42 r, nape 0.3 r · loops: centre +3 u, 16 × 5.5 u, ±18° · glaze 0.92 r, glint 0.8 r",
+  "shell 0.9 r, a 1.8 u stroke over a 0.2 fill, pulse r+1..r+5.5 · slivers from 0.85 r, 5..8 u · haze south half to 1.1 r · sheath plates 9 × 3.2 u arms, 7 × 3 u shins",
+  "skin 0.9 r · hands 1.02 r · no red, no blue fill, no shake",
+];
+const H = TOP + (rows.length + extras.length) * ROW_H + 10 + FOOTER.length * 14;
 const HEADS = [
   "cast / applied, first 400 ms",
   "on body: the still, 5 s in",
   "later: moving, renewed, a block, a hit",
-  "the end beat, last 600 ms (and reduced motion)",
+  "the end, last 600 ms (and reduced motion)",
 ];
 
 let boardBody = "";
@@ -711,33 +719,20 @@ const svg =
   text(
     LEFT,
     22,
-    "#5327 Earth Magic enchantments: onBody looks and their cast / end moments, at 1.4 px per unit (bodies r 14); one material each, nothing above r+6; the caster is blue, foes red",
+    "#5327 Earth Magic enchantments: onBody looks and their cast / end moments, at 1.4 px per unit (bodies r 14)",
     13,
     "#d8dde3",
   ) +
-  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 40, h, 11, C.inkDim)).join("") +
+  text(
+    LEFT,
+    38,
+    "one material each, nothing above r+6; the caster is blue, foes red",
+    13,
+    "#d8dde3",
+  ) +
+  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
   boardBody +
-  text(
-    LEFT,
-    H - 36,
-    `earth plates ${TONE.plate} / lit ${TONE.plateLit} / dark ${TONE.plateDark} · granite ${EARTH.granite} / facet ${EARTH.facet} / edge ${EARTH.edge} · ochre ${EARTH.ochre} · dust ${EARTH.dust} with rim ${EARTH.rim} · obsidian ${EARTH.obsidian} / glass ${EARTH.glass} / glint ${TONE.glint} (strokes only)`,
-    10,
-    C.inkDim,
-  ) +
-  text(
-    LEFT,
-    H - 22,
-    `iron ${EARTH.iron} / lit ${EARTH.ironLit} · haze ${TONE.haze} · stone skin ${TONE.skin} / ${TONE.skinLit} · shell ${TONE.shell} · plates: shoulders 0.6 r at 0.62 / 0.88 TAU, chest 0.42 r, nape 0.3 r · loops: centre +3 u, 16 × 5.5 u, ±18°`,
-    10,
-    C.inkDim,
-  ) +
-  text(
-    LEFT,
-    H - 8,
-    "glaze 0.92 r, glint 0.8 r · shell 1.05 r, pulse r+1..r+4 · slivers from 0.9 r, 5..8 u · haze south half to 1.1 r · sheath plates 9 × 3.2 u arms, 7 × 3 u shins · skin 0.9 r · hands 1.02 r · no red, no blue fill, no shake",
-    10,
-    C.inkDim,
-  ) +
+  FOOTER.map((l, i) => text(LEFT, H - 8 - (FOOTER.length - 1 - i) * 14, l, 10, C.inkDim)).join("") +
   `</svg>`;
 
 const { out, bytes } = render("5273-earth-statuses-study", svg, W);
