@@ -166,7 +166,7 @@ describe("the lock map (#5373)", () => {
           shape: "borrowed",
           snap: false,
           ticks: 0,
-          elite: skillId !== "mesmer.arcane-thievery",
+          elite: skillId === "mesmer.simple-thievery",
           borrowedFrom: "them",
         },
       ]);
@@ -192,13 +192,10 @@ describe("the lock map (#5373)", () => {
     expect(locks.worn("them", false, 2)).toHaveLength(1);
   });
 
-  it("empties on a new match: cleared, or the clock running back", () => {
+  it("empties when cleared", () => {
     const locks = new SkillLocks();
     locks.add(message("mesmer.power-lock", [disabled("them", 10)]), 30);
     locks.clear();
-    expect(locks.empty).toBe(true);
-    locks.add(message("mesmer.power-lock", [disabled("them", 10)]), 30);
-    expect(wornBy(locks, "them", 2)).toEqual([]);
     expect(locks.empty).toBe(true);
   });
 

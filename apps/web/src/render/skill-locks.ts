@@ -9,7 +9,7 @@
  * does not know a foe's bar, and a disable that a longer recharge hides
  * logs nothing, so "every skill" or "the same attribute" cannot be read
  * from the events. A mark lives on the match clock alone: it is never
- * drawn on a dead body, and the map empties on a new match.
+ * drawn on a dead body, and the scene clears the map on a new arena.
  */
 
 import { getSkill } from "@vibewars/game-core";
@@ -54,20 +54,13 @@ export const THIEVERIES: ReadonlySet<string> = new Set([
   "mesmer.simple-thievery",
 ]);
 
-/**
- * The skills whose mark carries the elite's gold for its first second: the
- * catalog's elites, and Arcane Larceny, an elite in GW1 that the catalog
- * gives Arcane Thievery's line, which the study and the card draw gold.
- */
+/** Whether `skillId`'s mark carries the elite's gold for its first second: the catalog's elites. */
 function goldOf(skillId: string): boolean {
-  return skillId === "mesmer.arcane-larceny" || getSkill(skillId)?.elite === true;
+  return getSkill(skillId)?.elite === true;
 }
 
 /** Locks one body shows at once, the newest in front: the study's stack, as the hex panes fan. */
 export const MAX_LOCKS = 3;
-
-/** A clock this far behind the last one read is a new match. */
-const NEW_MATCH_SECONDS = 1;
 
 /** The shape `skillId`'s disable takes on a body; `own` when that body is the message's caster. */
 function shapeOf(skillId: string, own: boolean): LockShape {
@@ -96,8 +89,6 @@ interface Disabled {
  */
 export class SkillLocks {
   readonly #byActor = new Map<string, LockEntry[]>();
-  /** The latest clock seen: one that runs back is a new match. */
-  #clock = Number.NEGATIVE_INFINITY;
 
   /** Whether no body wears anything. */
   public get empty(): boolean {
@@ -107,12 +98,10 @@ export class SkillLocks {
   /** Forget every mark: a new match, or the match over. */
   public clear(): void {
     this.#byActor.clear();
-    this.#clock = Number.NEGATIVE_INFINITY;
   }
 
   /** Take `message`'s `skill-disabled` events as marks, at match clock `clock`. */
   public add(message: CombatMessage, clock: number): void {
-    this.#see(clock);
     let disabled: Map<string, Disabled> | undefined;
     for (const event of message.events) {
       if (event.kind !== "skill-disabled") {
@@ -174,17 +163,8 @@ export class SkillLocks {
    * Expired marks are dropped as they are read. The array is the map's own.
    */
   public worn(actorId: string, dead: boolean, clock: number): readonly LockEntry[] {
-    this.#see(clock);
     const entries = this.#live(actorId, clock);
     return entries === undefined || dead ? NONE : entries;
-  }
-
-  /** Note `clock`: one that ran back past a second is a new match, and its marks go. */
-  #see(clock: number): void {
-    if (clock < this.#clock - NEW_MATCH_SECONDS) {
-      this.#byActor.clear();
-    }
-    this.#clock = Math.max(this.#clock, clock);
   }
 
   /** Drop every mark that has run out by `clock`, on every body. */
