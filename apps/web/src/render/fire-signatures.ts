@@ -996,7 +996,7 @@ export const PHOENIX: SkillSignature = capped({
       }
       // Golden embers drifting down onto whoever it healed.
       for (const [index, hit] of frame.hits.entries()) {
-        if (!hit.healed) {
+        if (hit.healed === 0) {
           continue;
         }
         const fall = clamp01(age / 0.5);

@@ -67,9 +67,14 @@ export interface StrikeHit {
   readonly id: string;
   /** How many damage and life-steal events it took. */
   readonly damage: number;
-  /** Whether it was set Burning, healed, and knocked down. */
+  /** Whether it was set Burning. */
   readonly burned: boolean;
-  readonly healed: boolean;
+  /** How many heal events it took, and the health they gave in all (#5368). */
+  readonly healed: number;
+  readonly healedFor: number;
+  /** How many of its statuses it lost (#5368): its `status-removed` events. */
+  readonly removed: number;
+  /** Whether it was knocked down. */
   readonly knocked: boolean;
   /** Whether this strike put a status with a look of its own (`onBody`) on it. */
   readonly marked: boolean;
@@ -97,14 +102,17 @@ export interface SignatureStrike {
 interface StrikeTally {
   damage: number;
   burned: boolean;
-  healed: boolean;
+  healed: number;
+  healedFor: number;
+  removed: number;
   knocked: boolean;
   marked: boolean;
 }
 
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
 export function signatureStrikeOf(message: CombatMessage): SignatureStrike | undefined {
-  if (message.cause !== "skill" || signatureOf(message.skillId)?.impact === undefined) {
+  const impact = message.cause === "skill" ? signatureOf(message.skillId)?.impact : undefined;
+  if (message.cause !== "skill" || impact === undefined) {
     return undefined;
   }
   const hits = new Map<string, StrikeTally>();
@@ -112,13 +120,16 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     const known = hits.get(id) ?? {
       damage: 0,
       burned: false,
-      healed: false,
+      healed: 0,
+      healedFor: 0,
+      removed: 0,
       knocked: false,
       marked: false,
     };
     hits.set(id, known);
     return known;
   };
+  const removed = new Map<string, number>();
   let energy = false;
   let burnSeconds = 0;
   for (const event of message.events) {
@@ -129,7 +140,11 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       // Health a foe loses to a hex is its damage, as Spoil Victor's bite (#5354).
       hitOf(event.targetId).damage += 1;
     } else if (event.kind === "heal") {
-      hitOf(event.targetId).healed = true;
+      const healed = hitOf(event.targetId);
+      healed.healed += 1;
+      healed.healedFor += event.amount;
+    } else if (event.kind === "status-removed") {
+      removed.set(event.targetId, (removed.get(event.targetId) ?? 0) + 1);
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
       burnSeconds = Math.max(burnSeconds, event.durationSeconds ?? 0);
@@ -143,6 +158,24 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       hitOf(event.targetId).knocked = true;
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
+    }
+  }
+  // A heal that did nothing sends no event: an art that asks for it still
+  // has the body it was cast on, with nothing on it (#5368). Never the caster.
+  const used = message.events.find((event) => event.kind === "skill-used");
+  if (
+    impact.emptyTarget === true &&
+    used !== undefined &&
+    used.targetId !== message.casterSessionId
+  ) {
+    hitOf(used.targetId);
+  }
+  // A removal counts on a body the strike touched, but makes no hit of its
+  // own: no other skill starts playing on a body it only stripped (#5368).
+  for (const [id, count] of removed) {
+    const known = hits.get(id);
+    if (known !== undefined) {
+      known.removed += count;
     }
   }
   return {

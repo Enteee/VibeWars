@@ -1,5 +1,20 @@
 /** The Monk's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
+import {
+  CURE_HEX,
+  DWAYNAS_KISS,
+  ETHEREAL_LIGHT,
+  GIFT_OF_HEALTH,
+  GLIMMER_OF_LIGHT,
+  HEAL_OTHER,
+  HEALING_LIGHT,
+  HEALING_TOUCH,
+  HEALING_WHISPER,
+  JAMEIS_GAZE,
+  ORISON_OF_HEALING,
+  WORD_OF_HEALING,
+  WORDS_OF_COMFORT,
+} from "../holy-mend.js";
 import { KIRINS_WRATH, RAY_OF_JUDGMENT, SYMBOL_OF_WRATH } from "../holy-areas.js";
 import {
   BALTHAZARS_AURA,
@@ -55,4 +70,18 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.zealots-fire": ZEALOTS_FIRE,
   "monk.retribution": RETRIBUTION,
   "monk.strength-of-honor": STRENGTH_OF_HONOR,
+  // Healing Prayers: direct heals (#5368).
+  "monk.orison-of-healing": ORISON_OF_HEALING,
+  "monk.word-of-healing": WORD_OF_HEALING,
+  "monk.dwaynas-kiss": DWAYNAS_KISS,
+  "monk.heal-other": HEAL_OTHER,
+  "monk.cure-hex": CURE_HEX,
+  "monk.words-of-comfort": WORDS_OF_COMFORT,
+  "monk.healing-whisper": HEALING_WHISPER,
+  "monk.jameis-gaze": JAMEIS_GAZE,
+  "monk.glimmer-of-light": GLIMMER_OF_LIGHT,
+  "monk.healing-light": HEALING_LIGHT,
+  "monk.ethereal-light": ETHEREAL_LIGHT,
+  "monk.gift-of-health": GIFT_OF_HEALTH,
+  "monk.healing-touch": HEALING_TOUCH,
 };

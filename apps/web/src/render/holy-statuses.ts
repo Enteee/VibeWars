@@ -226,7 +226,7 @@ function judgement(
 // --- Smite Hex and Smite Condition ------------------------------------------
 
 /** The Holy cast light in the hand: a gold glow with a white heart, growing as the cast fills. */
-const HOLY_CAST: CastArt = {
+export const HOLY_CAST: CastArt = {
   paintGround: none,
   paintAir(painter, frame) {
     if (frame.beat.phase !== "casting") {
