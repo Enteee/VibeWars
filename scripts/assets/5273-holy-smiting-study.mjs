@@ -632,7 +632,7 @@ const crowd = (rnd) => {
 // ---- the board ---------------------------------------------------------------------
 
 const LEFT = 20;
-const TOP = 48;
+const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
 const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
@@ -788,10 +788,11 @@ const svg =
   text(
     LEFT,
     22,
-    "#5331 Holy (Monk Smiting Prayers) strikes, shot and areas: signature study, 1.4 px/unit, caster left (friend), target right (foe); light falls from above, clean, narrow, hard-edged",
+    "#5331 Holy (Monk Smiting Prayers) strikes, shot and areas: signature study, 1.4 px/unit, caster left (friend), target right (foe)",
     13,
   ) +
-  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 40, h, 11, C.inkDim)).join("") +
+  text(LEFT, 38, "light falls from above, clean, narrow, hard-edged", 13) +
+  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
   boardBody +
   text(
     LEFT,
