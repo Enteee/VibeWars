@@ -1014,7 +1014,7 @@ export default {
   "options.display": "Wyświetlanie",
   "options.eliteMoments": "Elitarne chwile",
   "options.eliteMomentsHint":
-    "Twoja własna elitarna umiejętność przybliża kamerę i ociepla krawędzie ekranu. Złoty pierścień pod każdym, kto użyje elity, jest zawsze widoczny.",
+    "Elitarna umiejętność użyta na ekranie, twoja lub kogokolwiek, przybliża kamerę i ociepla krawędzie ekranu. Złoty pierścień pod każdym, kto użyje elity, jest zawsze widoczny.",
   "options.label": "Opcje",
   "options.language": "język",
   "options.languageBusy": "Najpierw opuść lobby lub mecz: zmiana języka przeładowuje stronę.",

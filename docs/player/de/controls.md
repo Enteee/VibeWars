@@ -6,7 +6,7 @@ oder klicke auf ein Tastenfeld und drück die gewünschte Taste. Eine schon bele
 Taste wechselt zur neuen Aktion, und das Fenster sagt dir, welche sie verloren
 hat. Änderungen werden sofort gespeichert.
 
-Deine eigene Elite-Fertigkeit zoomt die Kamera kurz heran und lässt die Bildschirmränder golden leuchten; entferne den Haken bei **Elite-Momente** unter **Optionen › Anzeige**, um das abzuschalten. Der goldene Ring unter jedem, der eine Elite einsetzt, wird immer gezeigt.
+Eine Elite-Fertigkeit irgendwo auf dem Bildschirm, deine, die eines Verbündeten oder eines Gegners, zoomt die Kamera kurz heran und lässt die Bildschirmränder golden leuchten; entferne den Haken bei **Elite-Momente** unter **Optionen › Anzeige**, um das abzuschalten. Der goldene Ring unter jedem, der eine Elite einsetzt, wird immer gezeigt.
 
 Eine Taste kann auch eine Kombination sein: Halte Shift, Strg oder Alt und drück
 die Taste, etwa **Shift + X**. Laufen und Namen zeigen nehmen nur eine einzelne

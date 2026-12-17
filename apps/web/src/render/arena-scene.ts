@@ -267,6 +267,7 @@ import {
 } from "./shout-marks.js";
 import {
   addEliteSigils,
+  anyInView,
   decayEliteSigils,
   EliteMoments,
   paintEdgeGlow,
@@ -2159,13 +2160,17 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * Bodies used an elite (#5274): each leaves its sigil, and the local
-   * seat's punches the camera and warms its edges, unless the player
-   * turned Elite moments off or asks for reduced motion.
+   * Bodies used an elite (#5274): each leaves its sigil, and one in view,
+   * anyone's (#5362), punches the camera and warms its edges, unless the
+   * player turned Elite moments off or asks for reduced motion.
    */
   public addEliteCasts(casts: readonly EliteCast[]): void {
     addEliteSigils(this.eliteSigils, casts);
-    if (casts.some((cast) => cast.own)) {
+    if (
+      anyInView(casts, this.cameras.main.worldView, (position, layer) =>
+        this.eliteLift(position, layer),
+      )
+    ) {
       this.eliteMoments.trigger(this.now, loadEliteMoments() && !this.reducedMotion);
     }
   }
@@ -5971,13 +5976,10 @@ export class ArenaScene extends Phaser.Scene {
    * height: on the ground, under the areas' art and under the bodies.
    */
   private drawEliteSigils(ground: Phaser.GameObjects.Graphics, view: Box): void {
-    const structure = this.snapshot.structure;
     for (const sigil of this.eliteSigils) {
       const { position, layer, radius } = sigil;
       const onDeck = layer > 0;
-      const y = onDeck
-        ? position.y - liftAt(structure, this.snapshot.lifts, position, layer)
-        : position.y - elevationOf(layer, structure.ground);
+      const y = position.y - this.eliteLift(position, layer);
       const reach = sigilReach(radius);
       const box = {
         left: position.x - reach,
@@ -5991,6 +5993,14 @@ export class ArenaScene extends Phaser.Scene {
       const g = onDeck ? this.deckGroundGraphicsOf(layer) : ground;
       paintEliteSigil(g, position.x, y, radius, sigil.ageSeconds, this.reducedMotion);
     }
+  }
+
+  /** How far above where it stands an elite's caster at `position` on `layer` is drawn: its sigil's and its punch's point. */
+  private eliteLift(position: Vec2, layer: number): number {
+    const structure = this.snapshot.structure;
+    return layer > 0
+      ? liftAt(structure, this.snapshot.lifts, position, layer)
+      : elevationOf(layer, structure.ground);
   }
 
   /**

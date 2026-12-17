@@ -887,7 +887,7 @@ export default {
   "options.display": "Tampilan",
   "options.eliteMoments": "Momen elite",
   "options.eliteMomentsHint":
-    "Keahlian elite milikmu mendekatkan kamera dan menghangatkan tepi layar. Cincin emas di bawah siapa pun yang memakai elite selalu tampil.",
+    "Keahlian elite yang dipakai di layar, milikmu atau siapa pun, mendekatkan kamera dan menghangatkan tepi layar. Cincin emas di bawah siapa pun yang memakai elite selalu tampil.",
   "options.label": "Opsi",
   "options.language": "bahasa",
   "options.languageBusy":

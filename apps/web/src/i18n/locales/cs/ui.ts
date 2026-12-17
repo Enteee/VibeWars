@@ -1007,7 +1007,7 @@ export default {
   "options.display": "Zobrazení",
   "options.eliteMoments": "Elitní okamžiky",
   "options.eliteMomentsHint":
-    "Vaše vlastní elitní dovednost přiblíží kameru a prohřeje okraje obrazovky. Zlatý kruh pod každým, kdo použije elitní dovednost, se zobrazí vždy.",
+    "Elitní dovednost použitá na obrazovce, vaše či kohokoli jiného, přiblíží kameru a prohřeje okraje obrazovky. Zlatý kruh pod každým, kdo použije elitní dovednost, se zobrazí vždy.",
   "options.label": "Možnosti",
   "options.language": "jazyk",
   "options.languageBusy": "Nejdřív opusť lobby nebo zápas: změna jazyka znovu načte stránku.",

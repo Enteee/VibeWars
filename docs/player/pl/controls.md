@@ -6,7 +6,7 @@ albo kliknij pole klawisza i naciśnij wybrany klawisz; klawisz już zajęty
 przechodzi na nową akcję, a ekran mówi, która go straciła. Zmiany zapisują się od
 razu.
 
-Twoja własna elitarna umiejętność na chwilę przybliża kamerę i złoci krawędzie ekranu; odznacz **Elitarne chwile** w **Opcje › Wyświetlanie**, aby to wyłączyć. Złoty pierścień pod każdym, kto użyje elity, jest zawsze widoczny.
+Elitarna umiejętność użyta gdziekolwiek na ekranie, twoja, sojusznika lub wroga, na chwilę przybliża kamerę i złoci krawędzie ekranu; odznacz **Elitarne chwile** w **Opcje › Wyświetlanie**, aby to wyłączyć. Złoty pierścień pod każdym, kto użyje elity, jest zawsze widoczny.
 
 Klawisz może być też kombinacją: przytrzymaj Shift, Ctrl lub Alt i naciśnij
 klawisz, np. **Shift + X**. Ruch i Pokaż nazwy przyjmują tylko jeden

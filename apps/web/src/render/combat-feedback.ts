@@ -278,7 +278,7 @@ export function showCombatFeedback(
   if (shout.length > 0) {
     scene.addShoutMarks(shout);
   }
-  const elites = eliteCastsIn(message, snapshot.selfSessionId, (id) => {
+  const elites = eliteCastsIn(message, (id) => {
     const player = snapshot.players.find((p) => p.sessionId === id);
     return player === undefined
       ? undefined
