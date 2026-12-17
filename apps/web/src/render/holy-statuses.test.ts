@@ -83,8 +83,9 @@ describe("Smiting Prayers' hexes, removals and enchantments (#5352)", () => {
 
   it("counts a maintained mark as the skill's own status", () => {
     for (const id of KEPT) {
-      expect(getSkill(id).effects[0]?.kind, id).toBe("maintain-status");
-      expect(ownStatusesOf(getSkill(id)), id).toContain(statusOf(id));
+      const skill = getSkill(id);
+      expect(skill?.effects[0]?.kind, id).toBe("maintain-status");
+      expect(skill === undefined ? [] : ownStatusesOf(skill), id).toContain(statusOf(id));
     }
   });
 
