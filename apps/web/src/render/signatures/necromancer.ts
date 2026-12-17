@@ -1,6 +1,23 @@
 /** The Necromancer's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import {
+  AWAKEN_THE_BLOOD,
+  BLOOD_IS_POWER,
+  BLOOD_RENEWAL,
+  BLOOD_RITUAL,
+  CULTISTS_FERVOR,
+  DARK_BOND,
+  DARK_FURY,
+  DEMONIC_FLESH,
+  OFFERING_OF_BLOOD,
+  ORDER_OF_PAIN,
+  ORDER_OF_THE_VAMPIRE,
+  SIGNET_OF_AGONY,
+  SIGNET_OF_SUFFERING,
+  WELL_OF_BLOOD,
+  WELL_OF_POWER,
+} from "../dark-gifts.js";
+import {
   BLOOD_OF_THE_AGGRESSOR,
   DARK_PACT,
   LIFEBANE_STRIKE,
@@ -59,4 +76,20 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.blood-drinker": BLOOD_DRINKER,
   "necromancer.oppressive-gaze": OPPRESSIVE_GAZE,
   "necromancer.barbed-signet": BARBED_SIGNET,
+  // Blood Magic: self, ally and ground statuses (#5357).
+  "necromancer.blood-renewal": BLOOD_RENEWAL,
+  "necromancer.awaken-the-blood": AWAKEN_THE_BLOOD,
+  "necromancer.cultists-fervor": CULTISTS_FERVOR,
+  "necromancer.dark-bond": DARK_BOND,
+  "necromancer.demonic-flesh": DEMONIC_FLESH,
+  "necromancer.dark-fury": DARK_FURY,
+  "necromancer.order-of-pain": ORDER_OF_PAIN,
+  "necromancer.order-of-the-vampire": ORDER_OF_THE_VAMPIRE,
+  "necromancer.blood-is-power": BLOOD_IS_POWER,
+  "necromancer.blood-ritual": BLOOD_RITUAL,
+  "necromancer.offering-of-blood": OFFERING_OF_BLOOD,
+  "necromancer.signet-of-agony": SIGNET_OF_AGONY,
+  "necromancer.signet-of-suffering": SIGNET_OF_SUFFERING,
+  "necromancer.well-of-blood": WELL_OF_BLOOD,
+  "necromancer.well-of-power": WELL_OF_POWER,
 };
