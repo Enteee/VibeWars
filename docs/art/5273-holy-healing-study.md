@@ -64,14 +64,16 @@ Numbers are the catalog's, times are what the captions show. A heal is
    every other row varies.
 2. **Word of Healing** (elite). Two soft arcs ripple from the Monk's
    mouth during the cast; the land is an 8-unit pour with the word's two
-   arcs at full. Under half health the word goes to three arcs with a white
+   arcs at full. When the bonus lands (the ally under half health; a
+   second heal in the catalog) the word goes to three arcs with a white
    outer ring and the pour is the ladder's top, 14 units, for 179: a foe
    reads who said it and how much it was worth.
-3. **Dwayna's Kiss**. Each enchantment and hex the ally wears lights,
-   the brand in its slot and a point on the brass ring, and sends three
-   motes to the chest; the pour is sized to the total (two marks, 126, 12
-   units). The marks stay: nothing is removed. On a clean ally it is a
-   plain 7-unit pour.
+3. **Dwayna's Kiss**. The ally's ring lights white as one and six motes
+   rise off it to the chest: the light comes up from what the ally wears,
+   not down from the sky. Then the pour, sized to the total (two marks,
+   126, 12 units; a clean ally, 56, 7 units). The marks stay, nothing is
+   removed, and nothing is lit per mark: the renderer sees the heal's
+   amount at an impact and no statuses, so the width is the count.
 4. **Heal Other**. The ladder's top, 14 units, ten motes, the biggest
    bloom. The hand glow always points away from the Monk, who cannot be the
    target. Beside an Orison on the next ally the width is the only
@@ -110,7 +112,7 @@ Numbers are the catalog's, times are what the captions show. A heal is
 12. **Gift of Health**. The light gathers into a bright bundle on the
     Monk's palm with its own motes before it is given, then a 12-unit pour
     on the ally. The settle also prices the Monk: the banked hand appears
-    where the cast glow was, for 6 s. It is the same mark for Light of
+    where the cast glow was, for a fixed 6 s from the land. It is the same mark for Light of
     Deliverance and Healing Burst on board C.
 13. **Healing Touch**. Touch range, so the ally is adjacent. No sky, no
     thread: a flash where the palm meets the shoulder with motes thrown off
@@ -124,10 +126,11 @@ Row 16 at 2.4x. The pour is soft bands onto the chest, help. The glint is
 a star at the chest, fast help. The ray is hard steps onto the feet, edged,
 harm. The two threads go opposite ways: a whisper from hand to ear with
 seven motes, Healing Light's return from chest to hand with three. Word of
-Healing's arcs, Words of Comfort's two arcs with a banked hand, and Gift of
-Health's bundle on the palm are three different mouths and hands. The kiss
-lights a brand white and takes motes from it; the statuses board's Scourge
-beside it is the same brand unlit and still.
+Healing's arcs, Words of Comfort's two arcs (the banked hand beside them is
+an earlier Gift's), and Gift of Health's bundle on the palm are three
+different mouths and hands. The kiss lights the ally's ring white and lifts
+motes off it, the brand in its slot untouched; the statuses board's Scourge
+beside it is the same brand, unlit and still.
 
 ## Pale floors
 
@@ -151,6 +154,48 @@ Still frames: a heal is its land frame, the full pour standing on the
 chest with the bloom and the pool, no motes and no fade; it stays for the
 heal's 0.6 s, then cuts. The glint is its star at full, the whisper its
 thread with the motes standing on it, the touch its flash.
+
+## For the renderer
+
+- A heal is `cast` plus `impact`, keyed on the skill id at the ally;
+  `caster` on the frame is the Monk's hand. Nothing here is `onBody` and
+  nothing is worn past the settle, so no snapshot status is read.
+- Two render-only fields on `ImpactHit`, both from the heal events the
+  combat message already carries (`{ kind: "heal", targetId, amount }`,
+  dropped today by `signatureStrikeOf` in `combat-feedback.ts`; no wire
+  change): `healed` becomes a count of the body's heal events, as `damage`
+  is a count of its damage events (two for a bonus heal), and `healedFor`
+  their sum. Art that tests `healed: true` today reads `healed > 0`.
+- The ladder is `healedFor`, per hit: 7 u at 70, 14 u at 150 and over,
+  straight between.
+- Word of Healing's bonus is a second heal event in the catalog (`if
+target-health-below 0.5`): `healed === 2` is the three arcs and the
+  white ring, and the width follows `healedFor` on its own. The art never
+  reads the ally's health.
+- Words of Comfort's conditioned ally is the same shape (`if target-has
+condition`, a second heal): `healed === 2` is the inner white arc. The
+  art never reads the ally's statuses.
+- Cure Hex heals only inside `if removed hex`, so a hit with `healed === 0`
+  is the miss (the sky brightens, nothing comes down) and `healed >= 1` is
+  the pane, the shards and the pour. The pane is the generic violet brand,
+  not the hex that rose; the halo going is the status row's own doing.
+- Dwayna's Kiss is fixed art: the ring at r + 3.25 u lit white and six
+  motes off it to the chest, then the ladder's pour. Nothing is lit per
+  mark, because the frame sees no statuses; the count is in the width.
+- The banked hand is Gift of Health's own `impact` art, drawn at `caster`
+  for a fixed 6 s from the land (the catalog's `disable-own-skills`,
+  `seconds: { flat: 6 }`), the rim thinning with the frame's `age`; its
+  `life` is 6 s for the hand alone, and it goes when `caster` is
+  `undefined`. No disable event is read and no other player's recharges
+  are needed. Words of Comfort never banks a hand: row 16's is an earlier
+  Gift's, in the beat for the comparison only. Board C's Light of
+  Deliverance and Healing Burst reuse the mark with their own flat seconds.
+- Healing Light's thread is `ImpactFrame.energy`, the caster's gain.
+  Ethereal Light's interrupt is the cast art's (the strikes board's snap
+  on the Monk); the impact never plays.
+- The pour and the motes are `paintAir`, the pool `paintGround`; nothing
+  worn past r+6; bounds reach 44 u above the chest for the pour and 40 u
+  for the miss's brightening.
 
 ## Out of scope
 

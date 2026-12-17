@@ -409,17 +409,24 @@ export const holyMendVocab = (/** @type {number} */ S) => {
   };
 
   /**
-   * The kiss: Dwayna's Kiss pulls a mote from each mark the ally wears to
-   * its chest, so the count of lit marks is the bonus. `from` are the
-   * marks' points; `k` how far the motes have travelled.
-   * @param {Pt} b @param {Pt[]} from @param {Rnd} rnd @param {number} [k]
+   * The kiss: Dwayna's Kiss lifts the ally's own light. The body's ring (the
+   * brass ring's place, r + 3.25 u) lights white as one and six motes rise
+   * off it to the chest; the pour that follows is sized by the ladder, so
+   * the width says what the marks were worth. Nothing is lit per mark: the
+   * renderer sees no statuses at an impact, only the heal's amount.
+   * `k` is how far the motes have travelled.
+   * @param {Pt} b @param {Rnd} rnd @param {number} [k]
    */
-  const kiss = (b, from, rnd, k = 1) => {
+  const kiss = (b, rnd, k = 1) => {
     const c = chest(b);
-    let s = "";
-    for (const p of from) {
-      s += disc(p[0], p[1], u(2.6), HOLY.light, 0.6) + disc(p[0], p[1], u(1.4), HOLY.core, 0.95);
-      s += moteThread(p, c, 3, rnd, k);
+    const rr = R + u(3.25);
+    const a = 0.9 * (1 - 0.45 * k);
+    let s = `<circle cx="${f(b[0])}" cy="${f(b[1])}" r="${f(rr)}" fill="none" stroke="${HOLY.core}" stroke-width="${f(u(1.3))}" stroke-opacity="${f(a)}"/>`;
+    for (let i = 0; i < 6; i += 1) {
+      const t = (i / 6) * TAU + 0.35;
+      const p = /** @type {Pt} */ ([b[0] + rr * Math.cos(t), b[1] + rr * Math.sin(t)]);
+      s += disc(p[0], p[1], u(1.4), HOLY.core, 0.95 * (1 - 0.5 * k));
+      s += moteThread(p, c, 1, rnd, k);
     }
     return s;
   };
