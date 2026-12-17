@@ -62,15 +62,17 @@ Three beats. The **block**: the guard flares whole for 250 ms, with a white
 point and two short rays at the arc's end nearest the blow. The **cap**: the
 lintel flares, a white tick drops onto it, and the number that shows is
 small. The **end heal**: board B's end bloom on the chest, 4 u plus 1 u per
-18 health, white heart, 0.6 s. The block and the cap are intent, as the
-renderer section says: they key on nothing the frame carries.
+18 health, white heart, 0.6 s. The block is the `attack-blocked` event
+joined to the guard the body wears, as the renderer section says; the cap
+keys on nothing the frame carries and is intent.
 
 ## The twelve
 
 **Guardian** (1 s cast, 5 energy, 6 s; 6 s: 50% block). The cast is the
 Monk's glow toward the ally and the guard drawing itself from the top
 outward over the last 0.4 s of the bar. Worn: the plainest guard, ±45°, 2 u,
-the brass ring just outside it. The block flares it whole (intent). The end
+the brass ring just outside it. The block flares it whole, where today the
+word "block" floats and the block sound plays. The end
 thins it to 1 u and fades it over 400 ms, no impact: a block does not end
 Guardian, so the status clock is the whole story.
 
@@ -78,26 +80,27 @@ Guardian, so the status clock is the whole story.
 enchanted foes). Guardian's cast, Guardian's arc, with three brass beads on
 it at the top and ±30°: the attackers' enchantments, carried on the shield.
 The case: an enchanted foe (brass ring lit) swings and it blocks like
-Guardian; an unenchanted foe's blow lands and the renderer's white strike
-and number show, the guard unmoved. A guard that does not flare is this one
-or a failed roll, and the beads say which.
+Guardian, on the same event; an unenchanted foe's blow lands and the
+renderer's white strike and number show, the guard unmoved. A guard that
+does not flare is this one or a failed roll, and the beads say which.
 
 **Shield of Deflection** (0.25 s cast, 10 energy, 5 s; 8.6 s: 75% block,
 +27 armor, elite). The quarter-second cast barely glows before the guard is
 a third drawn. Worn: the wide guard, ±67.5°, and the armor band under the
 same span: wider shield, more block; a band inside, armor. The block flares
 the wide arc; three swings in four do this, the fourth lands on the armor
-band instead with a smaller number (the flare is intent). Beside Guardian
+band instead with a smaller number and the band unlit. Beside Guardian
 the 50% crescent is plain, the 75% has the band: width first, band second.
 
 **Aegis** (0.25 s cast, 10 energy, 30 s, one ally; 2.6 s: attacks miss, foes'
 spells cannot target). The cast's arc keeps going past the shoulders and
 closes into the **veil**: a ring at the rim, the body under a faint
 gold-white sheen with one gloss at the upper left, glass over the ally. The
-beat: a swing meets the glass and flares the whole ring; a foe's cast
-toward the ally has nothing to land on. Intent for the flare and the
-fizzle: the renderer draws the veil, and the foe's cast simply has no
-target. The end, 2.6 s, is the shortest wear in the line: the veil thins
+beat: a swing meets the glass and flares the whole ring, on the
+`attack-missed` event that floats "miss" today; a foe's cast toward the
+ally has nothing to land on. The fizzle is intent: the foe's cast simply
+has no target. The end, 2.6 s, is the shortest wear in the line: the veil
+thins
 to 0.4 and goes in 400 ms.
 
 **Shield Guardian** (1.5 s cast, 5 energy, 25 s; 3 s on allies in earshot,
@@ -108,8 +111,8 @@ Protection cast with a visible reach. Worn: three wide guards, one per
 body, no armor band, a held breath. The beat: one ally blocks, their guard
 flares, a 20 u ring leaves them and the bloom opens on every ally in
 earshot, 30 is 5.7 u, the blocker too. After: the blocker is bare, the
-other two keep theirs until a swing or 3 s. This is the one block the
-renderer sees, as the heal event under the skill's own id.
+other two keep theirs until a swing or 3 s. The flare is the block event,
+the blooms the heal event under the skill's own id.
 
 **Protective Spirit** (0.25 s cast, 10 energy, 5 s; 19.4 s: no hit takes
 more than 10% of maximum health). The lintel appears half lit over the
@@ -234,24 +237,35 @@ form or fade, they are there, then not.
   `shield-of-deflection`, `aegis` and the rest, the bare skill id). Row 15
   shows five of them on one body: crescent, lid, palms, band, breath, stake
   ring, six marks and nothing past r+6, none on another.
-- `OnBodyFrame` has no hits. A block, a capped hit, a reduced hit, a
-  refused knockdown and Protective Bond's upkeep are plain status fields
-  (`block.chance`, `maxDamageFractionPerHit`, `damageReductionPerHitTaken`,
-  `preventsKnockdown`, `casterEnergyPerReduction`) that `damage.ts` reads;
-  nothing is sent. Every block flare, lintel flare, palm flare, Absorption
-  thickening and Stability brightening on this board is therefore
-  **intent**. What the renderer draws today is the still mark and, where a
-  hit landed, its own white strike and number: a small number under a lid
-  is the cap doing its work, a swing with no number is a block.
+- **A block is an event.** The simulation emits `{ kind: "attack-blocked",
+targetId }` for a blocked swing (`weapon-attack.ts`) and `attack-missed`
+  for Aegis's `attacksAgainstMiss`. Today the client floats "block" or
+  "miss" over the target (`combat-readouts.ts`) and plays the block sound;
+  `body-impacts.ts` makes no impact of either, and neither carries a
+  status id. The block flare is a **client-side join**: the event at a body
+  that wears a guard from `onBody` flares that guard for 250 ms, the point
+  and rays toward the attacker. With several guards on one body (row 15)
+  the arcs flare together, the point on the widest; Pensive Guardian's
+  beads stay lit through it. `attack-missed` on a body wearing the veil
+  flares the veil; a miss on a body with no guard is the float alone, as
+  now. The float and the sound stay: the flare is in addition.
+- `OnBodyFrame` has no hits. A capped hit, a reduced hit, a refused
+  knockdown and Protective Bond's upkeep are plain status fields
+  (`maxDamageFractionPerHit`, `damageReductionPerHitTaken`,
+  `preventsKnockdown`, `casterEnergyPerReduction`) that `damage.ts` reads
+  with no event kind of their own; nothing is sent. The lintel flare, the
+  palm flare, Absorption's thickening and Stability's brightening on this
+  board are therefore **intent**. What the renderer draws today for them is
+  the still mark and the hit's own white strike and number: a small number
+  under a lid is the cap doing its work.
 - Two beats are events. **Shield Guardian**: the `bearer-blocks-melee`
   and `bearer-blocks-projectile` triggers heal the blocker (10..30) and
   splash every ally in earshot of them, so an `impact` keyed on
   `monk.shield-guardian` arrives at each healed ally with `healed`; the
   bloom is `healedFor` through the healing board's ladder, 30 is 5.7 u,
-  and the blocker's guard going is the status row's own doing. Draw the
-  ring leaving the blocker from the hit whose `target` still carries the
-  status, or at the first healed body if that is not known; both are
-  intent beyond the blooms.
+  and the blocker's guard going is the status row's own doing. The flare
+  on the blocker is the `attack-blocked` join above; the 20 u ring leaves
+  from the same body, so it needs nothing more than that event.
 - **Shielding Hands**: the `on: "ends"` trigger heals the bearer 41, so an
   `impact` keyed on `monk.shielding-hands` arrives at the end with
   `healed`; the end bloom is 4 u plus 1 u per 18 health, 6.3 u at 41.
@@ -272,6 +286,6 @@ form or fade, they are there, then not.
 ## Out of scope
 
 Boards B and C of this slice (the reversals, the bonds and the maintained
-enchantments; the cleanses, the pacts and Rebirth), Divine Favor, a block
-event or a hits-taken count on the frame, the renderer's strike and number,
-mechanics and sound.
+enchantments; the cleanses, the pacts and Rebirth), Divine Favor, a cap or
+hits-taken event on the frame, the renderer's strike and number, the
+"block" and "miss" floats and their sounds, mechanics.

@@ -15,8 +15,10 @@
 // Bodies are r 14 u at 1.4 px per unit with the renderer's bands drawn in
 // (body-rings.ts, cast-badge.ts): the brass ring at r+2.5..r+4, the health
 // bar at r+8..r+12, the cast bar at r+15..r+19. Worn marks stay inside
-// r+6. Every block flare on this board is intent: the renderer has no
-// block event; what it can draw is said in the captions and the doc.
+// r+6. A block arrives as the attack-blocked event (Aegis: attack-missed)
+// at the body, with no status id: the flare is the client joining it to
+// the guard that body wears; the cap, the reduction and the refused
+// knockdown send nothing and their flares are intent. The doc says which.
 //
 // Run: node scripts/assets/5273-holy-guard-study.mjs
 // Writes docs/art/5273-holy-guard-study.png and prints its byte size.
@@ -240,7 +242,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
       "2.4x: a Protection enchantment is a guard, a soft gold-white arc on the body's top rim between the edge and the brass ring, white heart, no edge. The lamp keeps the heart side, the hands the shoulders, all inside r+6",
       "1.9x: the arc is the block chance. Guardian's 50% is ±45°, Shield of Deflection's 75% is ±67.5° with the armor band just inside the rim; Aegis closes the ring and sheens the body: the veil. One rule, three skills",
       "1.9x: the lintel, a short bar across the top of the head with a tick at each end: the per-hit cap. The stake ring, a thin ground ring with four pegs: the body cannot be moved. The palms: two short guards outside the shoulders",
-      "the three beats: a block (the guard flares whole, a white point with two rays where the blow met it; intent, the renderer has no block event), a cap (the lintel flares, the number is small), an end heal (board B's bloom)",
+      "the three beats: a block (the guard flares whole, a white point with two rays where the blow met it, on the attack-blocked event), a cap (the lintel flares, the number is small; intent), an end heal (board B's bloom)",
     ],
   });
 }
@@ -272,7 +274,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the cast, 1 s: the Monk's glow toward the ally, and on the ally the guard draws itself from the top outward over the last 0.4 s of the bar, from 0.6 lit to full. Nothing in the sky, nothing on the ground",
       "worn: the guard at 50%, ±45° on the top rim, 2 u, with the brass ring the renderer draws. The plainest Protection mark and the one the line is named after; every other guard is this one wider, closed, or decorated",
-      "the block: an adjacent foe swings and the guard flares whole for 250 ms, a white point and two rays at the arc's end nearest the blow. Intent: the renderer has no block event; it draws the guard, still, and no number",
+      "the block: an adjacent foe swings and the guard flares whole for 250 ms, a white point and two rays at the arc's end nearest the blow: the attack-blocked event at a body wearing a guard. Today it floats 'block' with a sound",
       "the end, 6 s: the guard thins to 1 u and fades over 400 ms, no end impact. A blocked hit does not end Guardian, so there is nothing to count; the status clock is the whole story",
     ],
   });
@@ -312,7 +314,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the cast, 1 s: Guardian's cast, the same arc forming. The two are cast alike and worn almost alike; the tell comes with the beads",
       "worn: the 50% guard with three brass beads on it, at the top and ±30°: the brass of the brass ring, the attackers' enchantments, carried on the shield. 9.8 s, the longest timed guard",
-      "the case: an enchanted foe (brass ring) swings, and the guard flares and blocks like Guardian's. Intent, as every block is: the renderer can draw the beads and the still guard, not the flare",
+      "the case: an enchanted foe (brass ring) swings, and the guard flares and blocks like Guardian's, on the same attack-blocked event. The beads stay lit through the flare: the flare says blocked, the beads say by whom",
       "the miss: an unenchanted foe swings and the blow lands, the renderer's white strike and its number, the guard unmoved. A guard that does not flare at a hit is this one or a failed roll; the beads say which",
     ],
   });
@@ -362,7 +364,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the quarter-second hand: the glow barely forms before the bar is full, and the guard is already a third drawn. The elite edge at r+5 is the renderer's and comes with the status",
       "worn: the 75% guard, ±67.5°, and the armor band: a 1.3 u arc of the deeper gold (#e8c060) just inside the rim under the same span. Wider shield, more block; a band inside, armor. The two readings of the one rule",
-      "the block: the wide guard flares, the point sits where the blow came in, two rays out. Three in four swings do this; the fourth lands on the armor band instead and the number is smaller. Intent for the flare, as always",
+      "the block: the wide guard flares, the point sits where the blow came in, two rays out. Three in four swings do this (attack-blocked); the fourth lands on the armor band instead and the number is smaller, the band unlit",
       "1.9x, apart from Guardian: the 50% crescent plain on the left, the 75% with the band on the right. At game zoom the width is the tell first, the band second",
     ],
   });
@@ -404,7 +406,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the cast, a quarter second: the arc forming, but this one keeps going past the shoulders. The 30 s recharge is the price of a shield that closes",
       "worn: the veil. The guard closed into a ring at the rim, the body under a faint gold-white sheen with one gloss at the upper left: glass over the ally. The one Protection mark that covers the whole body, so the one that may",
-      "the beat: a swing meets the glass and flares the whole ring; a foe's cast toward the ally has nothing to land on. Intent for the flare and the fizzle: the renderer draws the veil, and the foe's cast simply has no target",
+      "the beat: a swing meets the glass and flares the whole ring, on the attack-missed event that floats 'miss' today; a foe's cast toward the ally has nothing to land on. The fizzle is intent: the cast has no target",
       "the end, 2.6 s: the shortest wear in the line. The veil thins to 0.4 and goes in 400 ms, no end impact; the status clock is the only timing the renderer needs",
     ],
   });
@@ -472,7 +474,7 @@ const num = (b, s, fill = "#ffffff") => mark(K.figureText(b, s, fill));
     captions: [
       "the cast, 1.5 s: no target; the Monk casts on the air and the 75% guard forms on every ally in earshot, the Monk included, all at the same pace. The longest Protection cast, with a visible reach",
       "worn: three 75% guards, one per body, no armor band: Shield Guardian blocks like Deflection and armors like nothing. 3 s, so it is a held breath: everyone shielded, waiting for the one swing",
-      "the beat: one ally blocks. Their guard flares and a 20 u ring leaves them; the bloom opens on every ally in earshot, 30 is 5.7 u, the blocker too. This is the one block the renderer sees: the heal event under the skill's own id",
+      "the beat: one ally blocks. Their guard flares and a 20 u ring leaves them; the bloom opens on every ally in earshot, 30 is 5.7 u, the blocker too. The flare is the attack-blocked event; the blooms are the heal impact under the skill's own id",
       "after: the blocker is bare, the guard spent on the one block; the other two keep theirs until a swing or 3 s. One shield gone from a row of three is the read at game zoom",
     ],
   });
