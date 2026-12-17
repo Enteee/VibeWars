@@ -66,7 +66,8 @@ beads.
    the feet the two rings draw themselves in from the centre over the
    first 0.6 s, the marks coming after. Worn: the glyph with six hollow
    rings, the cost cut as a bead with nothing in it. The beat: a spell
-   cast on it, a ring flashes out from the feet, 22 u, 250 ms, and two
+   cast on it (intent: the glyph sends no event today, see For the
+   renderer), a ring flashes out from the feet, 22 u, 250 ms, and two
    beads rise out of the head for what the spell still cost; the glyph
    does not change, charges are not in the snapshot. The end: after the
    second spell or at 15 s the glyph thins to 0.35 and fades over 400 ms,
@@ -76,7 +77,7 @@ beads.
    spells cost 22 less, no Overcast, elemental attributes +2). The same
    rings, six full silver beads for marks: the reserve kept whole. The
    gold elite edge is the renderer's and goes with the cast. The beat is
-   the same 22 u ring and a single bead rises for what the spell still
+   the same 22 u ring (intent, as above) and a single bead rises for what the spell still
    cost; no Overcast means no price past it. The case: three glyphs on
    three bodies at game zoom, hollow rings, beads, drops, one shape.
 3. **Glyph of Restoration** (1 s cast, 5 energy, 8 s; the next two
@@ -105,7 +106,8 @@ beads.
    its cost). The crossed sash: a second ribbon mirrored over the first,
    the one feature that adds a whole ribbon, still inside the chest. The
    beat: an elemental skill cast (its own art elsewhere), the sash
-   beats and the beads that fall are tinted the skill's element, Fire
+   beats and the beads that fall are tinted the skill's element (intent:
+   silver today, see For the renderer), Fire
    orange, Water blue, Air violet-white. The tint names the line that
    paid. No bloom: this one heals nothing.
 7. **Elemental Attunement** (elite; 1 s cast, 10 energy, 20 s; 53 s:
@@ -131,7 +133,8 @@ beads.
    edge flashing once. Worn: six silver facets at r+3.5, a white point
    at each corner, the inside a tenth silver; not an enchantment, so no
    brass ring. The beat: a blow taken, the facet it came through lights
-   white, the small number is the renderer's. The end, 3 s: the facets
+   white (intent: the prism is still today), the small number is the
+   renderer's. The end, 3 s: the facets
    lift toward the head, shrink, and become six beads falling in, the
    17 Energy. The one Ether end that gives.
 10. **Energy Boon** (elite; 1 s cast, 10 energy, 12 s, one ally; both
@@ -211,7 +214,9 @@ Ids are the catalog's, `elementalist.glyph-of-lesser-energy`,
 `elementalist.energy-blast` and so on; every one is an Energy Storage
 skill and the table is keyed by id (`skill-signatures.ts`,
 `SkillSignature`), so Ether is a set of entries that share painters, not
-a field.
+a field. What follows says which beats the renderer can build today and
+what each is keyed on; the panels that go past that are intent, named
+as such.
 
 - **All self but two.** Nine of the eleven are `onBody` on the caster
   only: the three glyphs, the six worn marks, the prism. Energy Boon is
@@ -221,40 +226,67 @@ a field.
   with a `cast` (beads into the hand) and a `projectile` (the surge).
   Nothing in Ether is ground art: the glyph is `onBody`, painted under
   the body on the feet ellipse (`paintUnder`), not a `groundAura`.
-- **One sash painter.** The six worn marks share one painter that draws
-  the ribbon once per body and adds each worn Ether status's feature:
-  Aura the ribbon itself, Renewal its beads, Master its cross,
+- **One sash painter.** The six worn marks share one `onBody` painter
+  that draws the ribbon once per body and adds each worn Ether status's
+  feature: Aura the ribbon itself, Renewal its beads, Master its cross,
   Attunement its light, Boon its width, Prodigy its falling column. The
   painter reads the body's `statuses` (`arena-snapshot.ts`,
   `ActorStatus`) for the other Ether ids, so five enchantments are one
-  sash and the stack row is free. Bounds stay inside r+6.
-- **The sash beats on the caster's own frames.** A worn mark has no
-  motion until a spell is cast. The beat's key is the caster's
-  `ImpactFrame` with `energy: true` (`skill-signatures.ts`, set by
-  `combat-feedback.ts` from an `energy-gain` event aimed at the caster)
-  and, for the heals, a hit at the caster with `healed`. The sash
-  highlight, the chest light and the falling beads start on that frame;
-  the bloom's size is the hit's `healed` on Holy's ladder, 1 u per 18.
-  Master's and Attunement's tint is the element of the skill id on
-  that frame; the beat on an Ether spell is untinted silver.
+  sash and the stack row is free. Bounds stay inside r+6. The sash
+  itself never changes on a beat: an `OnBodyFrame` has no hits.
+- **The sash beat is an `impact` on the enchantment's own id.** A
+  status trigger goes out under the enchantment's id (`triggers.ts`,
+  `skillId: trigger.skillId`), so when a spell is cast on Aura the
+  renderer gets an `ImpactFrame` for `elementalist.aura-of-restoration`
+  at the caster, with `energy: true` and, for Aura and Renewal, a hit
+  with `healed`. Aura, Renewal, Master and Attunement each get an
+  `impact` entry that paints the beat: the highlight run along the sash
+  line, the chest light at the body's centre, the beads falling into
+  the column over the head, and the bloom for the heals. The impact
+  lines up with the worn sash by geometry alone: both take the body's
+  `at` and radius, and the sash is always the same shoulder-to-hip
+  line at r 0.75, so the impact draws its highlight on that line and
+  needs nothing from the `onBody` painter. The impact's `life` is the
+  300 ms run plus the bloom's 0.6 s settle. Prodigy's column and
+  Attunement's light are `onBody` motion on the status clock, no
+  event needed.
+- **A marked-only hit draws nothing.** The same ids also arrive on the
+  cast (`status-applied` of a status with a look sets `marked`,
+  `combat-feedback.ts`). The beat's impact paints only when the frame
+  has `energy` or a hit has `healed`; a frame with `marked` alone is
+  the cast landing, and the cast's own light (the `cast` entry's silver
+  on the hand, the sash fading in under `onBody`) is all it shows.
+- **No element tint.** The beat frame's `skillId` is the
+  enchantment's, not the Fire, Water or Air spell that paid, and
+  nothing in the message names that spell, so Master's and
+  Attunement's beats are silver like the rest. The tinted beads in
+  rows 6 and 7 are intent: what a field naming the used skill would
+  buy, an issue of its own, not this board.
 - **Bead counts are the catalog's per id.** There is no energy amount
   in what the renderer gets (`ImpactHit` carries `damage`, `healed`,
-  `knocked`, `marked`; `energy` is a strike-level boolean). The board's
+  `knocked`, `marked`; `energy` is a frame-level boolean). The board's
   counts (Aura 1, Renewal 3, Master 1 + 0.3 x cost, Attunement 1 + half
   the cost, Boon 4 and 6, Prism 6 at the end) are what an
   `energyGained` per hit would buy; until it exists, paint the per-id
   number, and for the cost-scaled ones the number at a 10-energy spell.
-  A paid bead (the glyph's rise) is the same: two for Lesser Energy, one
-  for Energy, none for the others.
+  The bloom's size is the hit's `healed` on Holy's ladder, 1 u per 18.
 - **Renewal's bead count** is the number of the body's `statuses` that
   are enchantments. `enchanted` is a boolean; the count comes from the
   ids the signature tables know as worn marks. Until the painter has
   that, Renewal shows one bead, its own.
-- **Glyph charges are not in the snapshot.** The six marks stay six for
-  the glyph's life; the glyph ends on its `endsAt` or when the catalog
-  drops it after its spells, and either way the `end` is the 400 ms
-  fade (`OnBodyEnd`), no impact. The sixth-of-a-turn rotation runs on
-  the status clock from `endsAt - durationSeconds`.
+- **The glyphs: two are worn art only.** Glyph of Lesser Energy and
+  Glyph of Energy are pure cost modifiers with no trigger; they send
+  no event when a spell is cast on them, so their ring flash and the
+  rising paid beads (rows 1 and 2, third panel) have nothing to key on
+  and are cut: the glyph is `onBody`, drawn in over 0.6 s, turning a
+  sixth in 8 s on the status clock from `endsAt - durationSeconds`,
+  and its `end` is the 400 ms fade (`OnBodyEnd`) when the status drops,
+  after its spells or at 15 s. The flash and the paid beads would need
+  a new event, out of scope here. Glyph of Restoration does trigger (a
+  heal), so it gets an `impact` on its own id like the sash beats: the
+  feet ring flashes out 22 u and the bloom opens for the hit's
+  `healed`. Charges are not in the snapshot: the six marks stay six for
+  the glyph's life on all three.
 - **The two ends that do something** use `OnBodyEnd`. Prodigy: 0.6 s,
   the sash splits and its halves fall red-hemmed to the feet, the
   puddle spreading there; the health loss number is the renderer's,
@@ -262,15 +294,19 @@ a field.
   beads falling into the head. Both are keyed on the status ending,
   not on a hit.
 - **The prism's facet flash** needs the wearer's incoming hit `at` in
-  the onBody paint. If the painter has no access to incoming hits, the
-  prism is still and the small damage number is the beat; the fold-up
-  and the end carry the skill.
+  the onBody paint, which `OnBodyFrame` does not have. So the prism is
+  still while worn and the small damage number is the beat; the
+  fold-up and the end carry the skill. Row 9's third panel is intent.
 - **Energy Blast's width is the reserve.** The caster's Energy is not in
   the snapshot either; paint the 50-Energy surge (5.6 u ribbon, 12 u
   burst) until an amount exists, and scale by the `damage` on the hit
   when it lands: 36 is the thin one, 130 the cap. The surge is a
   `projectile` with a trailing ribbon settling behind its head, 350
   u/s; the impact is 300 ms, six red-hemmed slivers.
+- **Energy Boon's land** is Boon's `impact` on the cast message's hit
+  at the ally: the thread's arrival and the beads into both heads, per
+  id (four and six). The caster's own `energy: true` on that frame is
+  the same event; draw it once.
 - **The thread and the ribbon** are drawn from the hit's `caster` when
   the caster is in the frame and from the view's edge toward the target
   when not; the burst and the beads need only the hit's `at`.
@@ -281,8 +317,7 @@ a field.
 - **Colours.** Ribbon core and bead hearts `#ffffff`, ribbon, beads and
   bloom silver `#dde5ee`, steel `#aab6c4`, the step under the ribbon on
   pale floors `#56626f`, help hem `#c9a24a`, harm hem the renderer's
-  red `#ff7b72`, Prodigy's puddle `#98a4b2`; Master's and Attunement's
-  tints are the elements' own.
+  red `#ff7b72`, Prodigy's puddle `#98a4b2`.
 
 ## Out of scope
 
