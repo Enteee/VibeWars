@@ -1,9 +1,24 @@
-import { AREA_IN_THE_AREA, AREA_NEARBY } from "@vibewars/game-core";
+import { AREA_IN_THE_AREA, AREA_NEARBY, getTrainingScenario } from "@vibewars/game-core";
+import { NO_GUILD } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { headOf } from "./air-strikes.js";
 import { ARCANE_PINK } from "./arcane-vocab.js";
-import { signatureOf, type ImpactFrame, type SignaturePainter } from "./skill-signatures.js";
+import { signatureStrikeOf, type SignatureStrike } from "./combat-feedback.js";
+import { STILL_AGE } from "./fire-signatures.js";
+import {
+  signatureOf,
+  type ImpactFrame,
+  type Point,
+  type SignaturePainter,
+} from "./skill-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
+import {
+  createLocalConnection,
+  NO_PROFESSIONS,
+  TICK_SECONDS,
+} from "../training/local-connection.js";
+import { SELF_ID, setupScenario } from "../training/scenario-setup.js";
+import { newCharacter, setProfessions, setRank, setSkill } from "../ui/build-editor.js";
 import { fillRecorder, hit, hueOf, recorder, seen, strike } from "./signatures/test-support.js";
 
 const DOMINATION_STRIKES = [
@@ -173,4 +188,87 @@ describe("Domination Magic's strikes (#5350)", () => {
     expect(pinkCrosses("mesmer.power-spike")).toBeGreaterThan(0);
     expect(pinkCrosses("mesmer.energy-burn")).toBe(0);
   });
+});
+
+/** `skillId`'s strike as the Training Ground reports it: a Mesmer casting it on one dummy. */
+function trainingStrike(skillId: string): ImpactFrame & { casterAt: Point } {
+  let character = setProfessions(newCharacter("c1"), "mesmer", undefined);
+  character = setRank(character, "mesmer.domination-magic", 12);
+  character = setSkill(character, 0, skillId);
+  const ladder = getTrainingScenario("armor-ladder");
+  const dummy = ladder?.dummies.find(({ id }) => id === "armor-60");
+  if (ladder === undefined || dummy === undefined) {
+    throw new Error("armor-ladder has no armor-60");
+  }
+  const setup = setupScenario({ ...ladder, dummies: [dummy] }, character);
+  const connection = createLocalConnection({
+    simulation: setup.simulation,
+    selfId: SELF_ID,
+    map: setup.map,
+    nameOf: (id) => id,
+    guildOf: () => NO_GUILD,
+    professionsOf: () => NO_PROFESSIONS,
+  });
+  const strikes: SignatureStrike[] = [];
+  connection.onCombat((message) => {
+    const strike = signatureStrikeOf(message);
+    if (strike !== undefined && strike.hits.length > 0) {
+      strikes.push(strike);
+    }
+  });
+  // No target: the skill picks the nearest foe, the dummy.
+  connection.sendIntent({ kind: "use-skill", slot: 0 });
+  for (let i = 0; i < 120 && strikes.length === 0; i += 1) {
+    connection.advance(TICK_SECONDS);
+  }
+  const [landed] = strikes;
+  const players = connection.getSnapshot().players;
+  const bodyOf = (id: string): Point => {
+    const player = players.find(({ sessionId }) => sessionId === id);
+    if (player === undefined) {
+      throw new Error(`${id} is not in the snapshot`);
+    }
+    return { x: player.x, y: player.y };
+  };
+  if (landed === undefined) {
+    throw new Error(`${skillId} landed no strike`);
+  }
+  const casterAt = bodyOf(landed.casterId);
+  return {
+    ...strike(0, {
+      at: bodyOf(dummy.id),
+      caster: { x: casterAt.x, y: casterAt.y - 20 },
+      casterFeet: casterAt,
+      hits: landed.hits.map((one) => hit({ ...one, at: bodyOf(one.id) })),
+    }),
+    casterAt,
+  };
+}
+
+describe("Domination Magic's strikes in the Training Ground (#5350)", () => {
+  // QA saw Energy Surge draw nothing on its foe: its real events must reach the foe, as Energy Burn's do.
+  it.each(["mesmer.energy-surge", "mesmer.energy-burn"])(
+    "%s: draws on the dummy it hit, not round its caster",
+    (id) => {
+      const { casterAt, ...landed } = trainingStrike(id);
+      const [foe] = landed.hits;
+      expect(landed.hits).toHaveLength(1);
+      expect(foe?.at).toEqual(landed.at);
+      for (const reducedMotion of [false, true]) {
+        for (const age of reducedMotion ? [STILL_AGE] : [0.05, 0.15, 0.3]) {
+          const shapes = seen((painter) =>
+            impactOf(id)?.paintAir(painter, { ...landed, age, reducedMotion }),
+          );
+          const near = (at: Point) =>
+            shapes.filter(
+              ({ args: [x = Infinity, y = Infinity] }) => Math.hypot(x - at.x, y - at.y) < 40,
+            );
+          expect(near(landed.at).length, `${id} at ${String(age)} s`).toBeGreaterThan(5);
+          expect(near(casterAt).length, `${id} round its caster`).toBeLessThan(
+            near(landed.at).length,
+          );
+        }
+      }
+    },
+  );
 });
