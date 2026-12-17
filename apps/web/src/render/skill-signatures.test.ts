@@ -279,7 +279,16 @@ describe("dark marks keep a lit rim on dark floors (#5289)", () => {
   });
 });
 
-const WARDS = ["elementalist.ward-against-harm", "elementalist.teinais-heat"] as const;
+const WARDS = [
+  "elementalist.ward-against-harm",
+  "elementalist.teinais-heat",
+  // Earth Magic's wards (#5320).
+  "elementalist.ward-against-melee",
+  "elementalist.ward-against-elements",
+  "elementalist.ward-against-foes",
+  "elementalist.ward-of-stability",
+  "elementalist.ward-of-weakness",
+] as const;
 
 function auraArt(id: string): GroundAuraArt {
   const art = signatureOf(id)?.groundAura;

@@ -127,6 +127,13 @@ import {
   TEINAIS_PRISON,
   WINTERS_EMBRACE,
 } from "../water-statuses.js";
+import {
+  WARD_AGAINST_ELEMENTS,
+  WARD_AGAINST_FOES,
+  WARD_AGAINST_MELEE,
+  WARD_OF_STABILITY,
+  WARD_OF_WEAKNESS,
+} from "../earth-wards.js";
 import { METEOR_SHOWER } from "../meteor-shower.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
@@ -247,4 +254,10 @@ export const ELEMENTALIST_SIGNATURES: SignatureTable = {
   "elementalist.eruption": { groundPulse: ERUPTION },
   "elementalist.churning-earth": { groundPulse: CHURNING_EARTH },
   "elementalist.sandstorm": { groundPulse: SANDSTORM },
+  // Earth Magic wards (#5320): earth-wards.ts.
+  "elementalist.ward-against-melee": { groundAura: WARD_AGAINST_MELEE },
+  "elementalist.ward-against-elements": { groundAura: WARD_AGAINST_ELEMENTS },
+  "elementalist.ward-against-foes": { groundAura: WARD_AGAINST_FOES },
+  "elementalist.ward-of-stability": { groundAura: WARD_OF_STABILITY },
+  "elementalist.ward-of-weakness": { groundAura: WARD_OF_WEAKNESS },
 };
