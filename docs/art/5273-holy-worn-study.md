@@ -81,8 +81,7 @@ captions'.
 6. **Dwayna's Sorrow**. On the ally and the allies near it for 30 s. The
    tear: a drop at the heart side on each. It does nothing until a
    wearer dies: the tear falls to the ground on the fallen body and a
-   7-unit bloom opens on every party member in view, 41. Sorrow pays out
-   once.
+   7-unit bloom opens on every living party member, wherever they stand, 41. Sorrow pays out once.
 7. **Healer's Covenant** (elite). On the Monk: a thin soft ring round the
    weapon hand where the cast glow forms, and the upkeep mote. Every
    Healing Prayers cast forms its glow inside the ring, so every cast
@@ -160,6 +159,15 @@ motes standing. Nothing rises, nothing leaves.
   the hit body for the 0.6 s; the worn mark itself does not change. The
   bloom's size is board A's `healedFor`, or the catalog number per id
   until that field exists.
+- The cast shares the key. The Monk's cast message (`skill-used` plus the
+  `status-applied` on the ally) goes out under the same skill id, and
+  `signatureStrikeOf` (`combat-feedback.ts`) turns it into a hit with
+  `marked` set, since `onBodyOf` finds the fresh status. That hit draws
+  nothing from the impact: the cast is the `CastArt` and the mark forming
+  is the `onBody`'s first frames. An answer is a hit with `healed > 0`
+  (or `removed > 0` for the Spotless pair), as #5364's smiting judgement
+  reads `judged()`; a hit that is only marked paints no flare, bloom or
+  cradle.
 - An answer that applied nothing sends nothing. A heal on a wearer at full
   health adds no event (`applyHeal` returns before it heals), and a trigger
   whose events are empty is dropped before it reaches the log
@@ -169,8 +177,15 @@ motes standing. Nothing rises, nothing leaves.
   status is spent, which is the `OnBodyEnd` beat and not an answer.
 - Vigorous Spirit, Healing Hands and Supportive Spirit: one hit, the
   wearer. Healing Seed: one hit per ally reached; a bloom on each and the
-  motes from the frame's `at` to the other hits. Dwayna's Sorrow: a hit
-  per party member in view; the fallen wearer takes no heal and is not a
+  motes from the frame's `at` to the other hits. `at` is the first hit's
+  feet, which is the wearer only when the wearer was healed: a wearer at
+  full health sends no heal event and is no hit, so `at` is an adjacent
+  ally and the motes run from that ally's bloom to the others, with no
+  bloom on the wearer. Accepted: the cradle flares on the wearer either
+  way (it is the mark's own `onBody` frame, not the impact), and the motes
+  still say who shared the heal. Dwayna's Sorrow: a hit per living party
+  member (radius `Infinity`, `party`), on screen or not; the fallen wearer
+  takes no heal and is not a
   hit, so the tear's fall is the enchantment's `OnBodyEnd` on that body,
   which plays as the status leaves. Patient Spirit's burst is the
   `expires` trigger's impact over its `OnBodyEnd`; stripped early there is
@@ -178,10 +193,12 @@ motes standing. Nothing rises, nothing leaves.
 - Live Vicariously's hit is the Monk, and the wearer who hit is not in the
   frame: the answer is the Monk's bloom, nothing crosses from the wearer
   and the hand lamp does not flare (row 5 draws it so).
-- Spotless Mind and Spotless Soul send a message holding only a
-  `status-removed` event (none at all with nothing to remove), and
-  `signatureStrikeOf` gives such a message no hit, so the impact is
-  dropped before it paints. The lift and the shawl's brightening need one
+- Spotless Mind and Spotless Soul pulse every 3 and 5 s whether or not
+  there is anything to remove: `#pulseStatuses` (`simulation.ts`) calls
+  `#logFired` unconditionally, so the message goes out holding a
+  `status-removed` event, or holding nothing. Either way
+  `signatureStrikeOf` gives it no hit, so the impact is dropped before it
+  paints; nothing may key on the message existing, only on a hit. The lift and the shawl's brightening need one
   render-only field, `ImpactHit.removed`: a count of the body's
   `status-removed` events, from the message, no wire change. Without it,
   the shawl is the whole look and the brand simply goes, which is the

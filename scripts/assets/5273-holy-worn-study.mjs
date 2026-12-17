@@ -471,7 +471,7 @@ const flatAlly = (b, health, ...marks) =>
       "cast, 1 s: the plain glow toward the ally; the second ally is in the area round the first",
       "the land: the tear lights at the heart side of the ally, and motes carry it to every ally in the area, who light theirs. One cast, several wearers",
       "worn, 30 s: a drop at the heart side on each, still. It does nothing until someone dies, and its stillness says so",
-      "a wearer dies: the tear falls to the ground and a 7 u bloom opens on every party member in view, 41; the fallen body shows nothing more. Sorrow pays out once",
+      "a wearer dies: the tear falls to the ground and a 7 u bloom opens on every living party member, on screen or not, 41; the fallen body shows nothing more. Sorrow pays out once",
     ],
   });
 }
