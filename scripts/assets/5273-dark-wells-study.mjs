@@ -42,7 +42,6 @@ K2.rimOn.value = true;
 K1.rimOn.value = true;
 
 const { BODY, TAU, DARK, BRASS, TRAIN, WET_SAND, HEAVENLY } = K;
-const R = BODY * S;
 const VIOLET = "#a77bff";
 const BAR_BG = "#11161d";
 const BAR_FILL = "#7ee787";
@@ -145,8 +144,6 @@ const CASTER = /** @type {Pt} */ ([58, 140]);
 const FOE = /** @type {Pt} */ ([150, 118]); // the target, facing left
 const ADJ = /** @type {Pt} */ ([192, 150]); // a foe near the target: 38 u
 const NEAR2 = /** @type {Pt} */ ([186, 82]); // a second foe near the target
-const TOUCH = /** @type {Pt} */ ([106, 128]); // the caster adjacent to the target, for a touch
-const ADJ2 = /** @type {Pt} */ ([126, 172]); // a foe adjacent to the touching caster
 
 // ---- the rows ------------------------------------------------------------------------
 
@@ -167,7 +164,11 @@ const W1 = /** @type {Pt} */ ([96, 100]), // foes inside
 const WCASTER = /** @type {Pt} */ ([30, 150]);
 const WFR = /** @type {Pt} */ ([222, 62]); // a friend outside
 const WOUT = /** @type {Pt} */ ([228, 150]); // a foe that stepped out
-const corpse = () => /** @type {Actor} */ ({ ...plain(WC), down: true, bar: false });
+// the fallen body lies 6 u below its point; the mouth opens on the body, not at the point
+const WC_LIE = /** @type {Pt} */ ([WC[0], WC[1] + 6 * 0.8]);
+/** The corpse at the well's centre with the heart opening on it: the mouth is drawn over the fallen body, never under it. @param {import("./dark-wells-vocab.mjs").Well} kind @param {{ k?: number, t?: number }} [o] */
+const corpse = (kind, o = {}) =>
+  /** @type {Actor} */ ({ ...plain(WC), down: true, bar: false, over: K08.heart(WC_LIE, kind, o) });
 
 /**
  * A well's cast beat: the caster on the smoke, the pool rising on the corpse with the heart growing in.
@@ -176,12 +177,10 @@ const corpse = () => /** @type {Actor} */ ({ ...plain(WC), down: true, bar: fals
 const wellCast = (kind, rnd) =>
   scene({
     Z: 0.8,
-    ground:
-      K08.wellPool(WC, 109, { k: 0.4, a: 0.7, wisp: 0.1, heart: 0 }) +
-      K08.heart(WC, kind, { k: 0.4 }),
+    ground: K08.wellPool(WC, 109, { k: 0.4, a: 0.7, wisp: 0.1, heart: 0 }),
     actors: [
       casting(WCASTER, C.friend, 0.6),
-      corpse(),
+      corpse(kind, { k: 0.4 }),
       plain(W1),
       plain(W2, C.foe, 0.7),
       plain(W3),
@@ -195,10 +194,9 @@ const wellNoCorpse = (kind, rnd) => {
   const c = /** @type {Pt} */ ([70, 140]);
   return scene({
     Z: 0.8,
-    ground:
-      K08.wellPool(c, 109, { k: 0.8, a: 0.8, wisp: 0.2, heart: 0 }) +
-      K08.heart(c, kind, { k: 0.8 }) +
-      K08.pool(c, 1, 0.9),
+    ground: K08.wellPool(c, 109, { k: 0.8, a: 0.8, wisp: 0.2, heart: 0 }) + K08.pool(c, 1, 0.9),
+    // with no corpse the mouth opens at the caster's feet, in front of the body
+    air: K08.heart(K08.poolAt(c), kind, { k: 0.8 }),
     actors: [
       wear(
         { ...casting(c, C.friend, 0.7), health: 0.34 },
@@ -217,7 +215,6 @@ const wellNoCorpse = (kind, rnd) => {
 {
   const rnd = prng(7);
   const pb = /** @type {Pt} */ ([125, 122]);
-  const hc = /** @type {Pt} */ ([125, 150]);
   rows.push({
     name: "Dark, continued: a well is a mouth, a strip is a tear (one arc per enchantment), the Curses take along the ground",
     beats: [
@@ -225,13 +222,12 @@ const wellNoCorpse = (kind, rnd) => {
         Z: 0.8,
         ground:
           K08.wellPool(WC, 109, { wisp: 0.4, heart: 0 }) +
-          K08.heart(WC, "silence", { t: 0.3 }) +
           K08.wellDrain(WC, W1, rnd, 0.2) +
           K08.wellDrain(WC, W2, rnd, 0.6) +
           K08.wellDrain(WC, W3, rnd, 0.9),
         actors: [
           plain(WCASTER, C.friend),
-          corpse(),
+          corpse("silence", { t: 0.3 }),
           foe(W1, over(K08.gag(W1))),
           foe(W2, over(K08.gag(W2))),
           foe(W3, over(K08.gag(W3))),
@@ -258,7 +254,7 @@ const wellNoCorpse = (kind, rnd) => {
       }),
     ],
     captions: [
-      "a well is a mouth: the renderer's violet pool on the corpse, a heart at its centre that says which well, and the drain: beads along the ground from the feet of every foe inside to the heart. Blood gave along the ground; the Curses take. A well is no hex: its mark is worn while inside, gone after",
+      "a well is a mouth: the renderer's violet pool on the corpse, a heart at its centre that says which well, and the drain: beads along the ground from each foe inside to the heart. Blood gave along the ground; the Curses take. No hex: the mark is worn inside, gone after",
       "a strip is a tear, one arc per enchantment: Blood's tear split the brass ring in two for one enchantment; three come off here (Pain of Disenchantment), each arc wrapped in smoke, lifting and dissolving. The ring is the renderer's; the tear is Dark's",
       "the shatter: Rend Enchantments takes eight, the ring in eight arcs. Count the arcs, count the enchantments. Desecrate and Defile tear nothing and count instead (row 10)",
       "the places (1.9x): the pall along the upper rim (Lingering Curse), the veil over the eyes (Well of Darkness), the gag at the mouth (Well of Silence, board B's), the shard on the chest (Corrupt Enchantment); below, a heart at the kit's size. Nothing past the dashed r+6",
@@ -279,13 +275,12 @@ const wellNoCorpse = (kind, rnd) => {
         Z: 0.8,
         ground:
           K08.wellPool(WC, 109, { wisp: 0.4, heart: 0 }) +
-          K08.heart(WC, "silence", { t: 0.4 }) +
           K08.wellDrain(WC, W1, rnd, 0.2) +
           K08.wellDrain(WC, W2, rnd, 0.6) +
           K08.wellDrain(WC, W3, rnd, 0.9),
         actors: [
           plain(WCASTER, C.friend),
-          corpse(),
+          corpse("silence", { t: 0.4 }),
           foe(W1, over(K08.gag(W1))),
           foe(W2, over(K08.gag(W2))),
           foe(W3, over(K08.gag(W3))),
@@ -295,7 +290,7 @@ const wellNoCorpse = (kind, rnd) => {
       wellNoCorpse("silence", rnd),
       scene({
         Z: 1.9,
-        ground: K19.heart(hc, "silence", { t: 0.5 }) + K19.wellDrain(hc, pb, rnd, 0.4),
+        ground: K19.wellDrain(hc, pb, rnd, 0.4) + K19.heart(hc, "silence", { t: 0.5 }),
         actors: [foe(pb, over(K19.gag(pb)))],
       }),
     ],
@@ -319,10 +314,10 @@ const wellNoCorpse = (kind, rnd) => {
       wellCast("darkness", rnd),
       scene({
         Z: 0.8,
-        ground: K08.wellPool(WC, 109, { wisp: 0.4, heart: 0 }) + K08.heart(WC, "darkness"),
+        ground: K08.wellPool(WC, 109, { wisp: 0.4, heart: 0 }),
         actors: [
           plain(WCASTER, C.friend),
-          corpse(),
+          corpse("darkness"),
           hexed(W1, K08.hex(W1), over(K08.veil(W1))),
           plain(W2, C.foe, 0.7),
           hexed(W3, K08.hex(W3), over(K08.veil(W3))),
@@ -331,10 +326,10 @@ const wellNoCorpse = (kind, rnd) => {
       }),
       scene({
         Z: 0.8,
-        ground: K08.wellPool(WC, 109, { wisp: 0.6, heart: 0 }) + K08.heart(WC, "darkness"),
+        ground: K08.wellPool(WC, 109, { wisp: 0.6, heart: 0 }),
         actors: [
           casting(WCASTER, C.friend, 0.5),
-          corpse(),
+          corpse("darkness"),
           hexed(W1, K08.hex(W1), over(K08.veil(W1))),
           hexed(W2, K08.hex(W2, { k: 0.5 }), over(K08.veil(W2, 0.5))),
           hexed(W3, K08.hex(W3), over(K08.veil(W3))),
@@ -368,10 +363,10 @@ const wellNoCorpse = (kind, rnd) => {
       wellCast("ruin", rnd),
       scene({
         Z: 0.8,
-        ground: K08.wellPool(WC, 109, { wisp: 0.4, heart: 0 }) + K08.heart(WC, "ruin"),
+        ground: K08.wellPool(WC, 109, { wisp: 0.4, heart: 0 }),
         actors: [
           plain(WCASTER, C.friend),
-          corpse(),
+          corpse("ruin"),
           plain(W1),
           plain(W2, C.foe, 0.7),
           plain(W3),
@@ -380,10 +375,10 @@ const wellNoCorpse = (kind, rnd) => {
       }),
       scene({
         Z: 0.8,
-        ground: K08.wellPool(WC, 109, { wisp: 0.6, heart: 0 }) + K08.heart(WC, "ruin"),
+        ground: K08.wellPool(WC, 109, { wisp: 0.6, heart: 0 }),
         actors: [
           plain(WCASTER, C.friend),
-          corpse(),
+          corpse("ruin"),
           foe(W1, over(K08.hit(W1) + K08.clot(K08.breast(W1), CUE.crack, 0.9))),
           plain(W2, C.foe, 0.7),
           foe(W3, over(K08.crackCue(W3))),
@@ -418,13 +413,12 @@ const wellNoCorpse = (kind, rnd) => {
         Z: 0.8,
         ground:
           K08.wellPool(WC, 109, { wisp: 0.4, heart: 0 }) +
-          K08.heart(WC, "weariness", { t: 0.3 }) +
           K08.wellDrain(WC, W1, rnd, 0.2, true) +
           K08.wellDrain(WC, W2, rnd, 0.6, true) +
           K08.wellDrain(WC, W3, rnd, 0.9, true),
         actors: [
           plain(WCASTER, C.friend),
-          corpse(),
+          corpse("weariness", { t: 0.3 }),
           plain(W1),
           plain(W2, C.foe, 0.7),
           plain(W3),
@@ -435,13 +429,12 @@ const wellNoCorpse = (kind, rnd) => {
         Z: 0.8,
         ground:
           K08.wellPool(WC, 109, { wisp: 0.7, heart: 0 }) +
-          K08.heart(WC, "weariness", { t: 0.7 }) +
           K08.wellDrain(WC, W1, rnd, 0.5, true) +
           K08.wellDrain(WC, W3, rnd, 0.1, true) +
           K08.wellDrain(WC, [196, 142], rnd, 0.95, true, 0.35),
         actors: [
           plain(WCASTER, C.friend),
-          corpse(),
+          corpse("weariness", { t: 0.7 }),
           plain(W1),
           plain(WOUT, C.foe, 0.7),
           plain(W3),
@@ -450,7 +443,7 @@ const wellNoCorpse = (kind, rnd) => {
       }),
       scene({
         Z: 1.9,
-        ground: K19.heart(hc, "weariness", { t: 0.6 }) + K19.wellDrain(hc, pb, rnd, 0.4, true),
+        ground: K19.wellDrain(hc, pb, rnd, 0.4, true) + K19.heart(hc, "weariness", { t: 0.6 }),
         actors: [plain(pb)],
       }),
     ],
@@ -783,9 +776,9 @@ const kitOn = (/** @type {Rnd} */ rnd, rim = true) => {
     Z: 0.8,
     ground:
       K08.wellPool(wc, 80, { wisp: 0.4, heart: 0 }) +
-      K08.heart(wc, "silence", { t: 0.4 }) +
       K08.wellDrain(wc, A, rnd, 0.3) +
-      K08.wellDrain(wc, B, rnd, 0.7),
+      K08.wellDrain(wc, B, rnd, 0.7) +
+      K08.heart(wc, "silence", { t: 0.4 }),
     actors: [
       foe(A, over(K08.gag(A))),
       foe(B, over(K08.gag(B))),
@@ -882,10 +875,10 @@ const crowd = (/** @type {Rnd} */ rnd) => {
     Z: 1,
     ground:
       K1.wellPool(wc, 109, { wisp: 0.4, heart: 0 }) +
-      K1.heart(wc, "silence", { t: 0.3 }) +
       K1.wellDrain(wc, e1, rnd, 0.2) +
       K1.wellDrain(wc, e2, rnd, 0.6) +
-      K1.wellDrain(wc, e4, rnd, 0.9),
+      K1.wellDrain(wc, e4, rnd, 0.9) +
+      K1.heart(wc, "silence", { t: 0.3 }),
     actors: [
       plain(f1, C.friend),
       plain(f2, C.friend),
@@ -994,7 +987,7 @@ const extraRow = (ri, title, extras) => {
     [
       [
         hearts(),
-        "the four hearts at 1.9x (each on a piece of its pool): Silence, the deep dome with the lit slit and the inward ripples; Darkness, the unlit lens; Ruin, the dome with three white cracks; Weariness, the pale rim round a pit. Four tells: a slit, no light, cracks, a pale ring",
+        "the four hearts at 1.9x on a piece of their pool: Silence, the deep dome with the lit slit and inward ripples; Darkness, the unlit lens; Ruin, the dome with three white cracks; Weariness, the pale rim round a pit. Tells: slit, no light, cracks, pale ring",
         STUDY,
       ],
       [
@@ -1044,7 +1037,7 @@ const extraRow = (ri, title, extras) => {
       ],
       [
         heartsBeside(),
-        "Blood's heart beside the Curses' (1.9x, Well of Blood left, Well of Silence right): the same dome, the same size, the same lit upper left. Maroon gives, deep takes. A spectator tells a Blood well from a Curses well by the heart's colour before any bead moves",
+        "Blood's heart beside the Curses' (1.9x, Blood left, Silence right): the same dome and lit upper left, a size up (9 u to Blood's 7: it carries a tell, Blood's only a colour). Maroon gives, deep takes: the heart's colour tells the two apart before any bead moves",
         STUDY,
       ],
       [
@@ -1064,11 +1057,15 @@ const extraRow = (ri, title, extras) => {
           Z: 0.8,
           ground:
             K08.wellPool([120, 130], 109, { wisp: 0.5, heart: 0 }) +
-            K08.heart([120, 130], "weariness", { t: 0.4 }) +
             K08.wellDrain([120, 130], [86, 104], rnd, 0.3, true) +
             K08.wellDrain([120, 130], [160, 156], rnd, 0.7, true),
           actors: [
-            { ...plain([120, 130]), down: true, bar: false },
+            {
+              ...plain([120, 130]),
+              down: true,
+              bar: false,
+              over: K08.heart([120, 130 + 6 * 0.8], "weariness", { t: 0.4 }),
+            },
             plain([86, 104]),
             plain([160, 156]),
             foe([226, 80], over(K08.shatter([226, 80], 8, 0.5, rnd))),
@@ -1106,14 +1103,14 @@ const svg =
   text(
     LEFT,
     H - 36,
-    `smoke ${DARK.smoke} · deep ${DARK.deep} · unlit ${K.UNLIT} (Darkness only) · rim ${DARK.rim} (body always, ground on dark floors) · maroon ${DARK.maroonLit} · pale ${K.PALE} (energy, Pain's arcs) · brass ${BRASS} is the renderer's ring`,
+    `smoke ${DARK.smoke} · deep ${DARK.deep} · unlit ${K.UNLIT} (Darkness only) · rim ${DARK.rim} (body; ground on dark floors) · maroon ${DARK.maroonLit} · pale ${K.PALE} (energy, Pain's arcs) · brass ${BRASS} the renderer's ring`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 22,
-    `the pool ${K.VIOLET_POOL} and its wisps are the renderer's (#4054) · the gag is board B's, the clot board C's, the tear Blood's · white ${CUE.crack} is the Cracked Armor cue, red ${CUE.bleed} the Bleeding cue, green ${CUE.poison} the Poison cue`,
+    `pool ${K.VIOLET_POOL} and wisps are the renderer's (#4054) · gag board B's, clot board C's, tear Blood's · cues: white ${CUE.crack} Cracked Armor, red ${CUE.bleed} Bleeding, green ${CUE.poison} Poison`,
     10,
     C.inkDim,
   ) +

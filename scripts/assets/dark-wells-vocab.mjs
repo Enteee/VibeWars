@@ -92,9 +92,10 @@ export const darkWellsVocab = (/** @type {number} */ S) => {
   // ---- the hearts ----------------------------------------------------------------------
 
   /**
-   * A Curses well's heart at the pool's centre `c`: a shallow dome the size
-   * of Blood's (`r` u, 7 by default), deep instead of maroon, and the one
-   * thing that tells the four wells apart. `k` grows it in, `t` is the
+   * A Curses well's heart at the pool's centre `c`: a shallow dome a size up
+   * from Blood's (`r` u, 9 by default to Blood's 7), deep instead of maroon,
+   * and the one thing that tells the four wells apart: it carries a tell,
+   * so it is drawn larger than a heart that only has to be a colour. `k` grows it in, `t` is the
    * phase 0..1 of what moves (Silence's ripples, Weariness's sinking beads).
    * @param {Pt} c @param {Well} kind @param {{ k?: number, a?: number, r?: number, t?: number }} [o]
    */
@@ -102,7 +103,7 @@ export const darkWellsVocab = (/** @type {number} */ S) => {
     const k = o.k ?? 1,
       a = o.a ?? 1,
       t = o.t ?? 0.3;
-    const hr = u(o.r ?? 7) * k;
+    const hr = u(o.r ?? 9) * k;
     const rx = hr * 1.25,
       ry = hr * 0.8;
     let s = "";
@@ -190,11 +191,11 @@ export const darkWellsVocab = (/** @type {number} */ S) => {
       (c[0] + q[0]) / 2 + (rnd() - 0.5) * u(4),
       (c[1] + q[1]) / 2 + u(3),
     ]);
-    let s = tendril([q, mid, c], 1.6, 0.6 * a, rimOn.value);
-    for (let i = 0; i < 2; i++) {
-      const k = (t + i * 0.5) % 1;
+    let s = tendril([q, mid, c], 3, 0.9 * a, rimOn.value);
+    for (let i = 0; i < 3; i++) {
+      const k = (t + i / 3) % 1;
       const p = k < 0.5 ? lerp(q, mid, k * 2) : lerp(mid, c, (k - 0.5) * 2);
-      s += pale ? paleBead(p, 1.3, a) : droplet(p, 1.3, dir(p, c), 0.15, a);
+      s += pale ? paleBead(p, 2.4, a) : droplet(p, 2.4, dir(p, c), 0.15, a);
     }
     return s;
   };
