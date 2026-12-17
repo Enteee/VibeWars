@@ -509,7 +509,7 @@ const rows = [];
   const p2 = /** @type {Pt} */ ([225, 95]);
   const fo = /** @type {Pt} */ ([95, 100]);
   rows.push({
-    name: "Healing Burst: 5 energy, 0.75 s, 6 s, one ally 100, then the party in earshot for the Divine Favor bonus (29); Smiting banked 20 s",
+    name: "Healing Burst: 5 energy, 0.75 s, 6 s, one ally 100, then the rest of the party in earshot for Divine Favor's 38; Smiting banked 20 s",
     elite: true,
     beats: [
       scene({
@@ -526,7 +526,7 @@ const rows = [];
         actors: [
           monkIdle(M, 0, true),
           ally(T, 0.3, K.heal(T, 100, 0.9, rnd)),
-          ally(p1, 0.6, K.shared(p1, 29, 0.4, prng(701))),
+          ally(p1, 0.6, K.shared(p1, 38, 0.4, prng(701))),
           plain(p2, C.friend, 0.7),
           plain(fo),
         ],
@@ -534,10 +534,10 @@ const rows = [];
       scene({
         ground: K.spill(T, 350, 0.62),
         actors: [
-          wear(monkIdle(M, 1, true), K.shared(M, 29, 1.1, prng(704))),
+          wear(monkIdle(M, 1, true), K.shared(M, 38, 1.1, prng(704))),
           ally(T, 0.65, K.heal(T, 100, 1.5, rnd)),
-          ally(p1, 0.68, K.shared(p1, 29, 1.3, prng(702))),
-          ally(p2, 0.78, K.shared(p2, 29, 1.1, prng(703))),
+          ally(p1, 0.68, K.shared(p1, 38, 1.3, prng(702))),
+          ally(p2, 0.78, K.shared(p2, 38, 1.1, prng(703))),
           plain(fo),
         ],
       }),
@@ -558,7 +558,7 @@ const rows = [];
             ally(
               /** @type {Pt} */ (b),
               0.7,
-              K035.shared(/** @type {Pt} */ (b), 29, 1.1, prng(710 + i)),
+              K035.shared(/** @type {Pt} */ (b), 38, 1.1, prng(710 + i)),
             ),
           ),
           plain([15, 200]),
@@ -569,7 +569,7 @@ const rows = [];
     captions: [
       "the cast, 0.75 s: the gold edge, the hand glow toward the ally at 30%. Two more party members in view and a foe near the Monk; nothing on the ground",
       "the land: the 9.6 u pour on the ally (100 on the ladder), and from the ally's feet the spill runs, the one wave on the board that goes to earshot, 350 u: it leaves the view. The first party member it crosses blooms small",
-      "the settle: the ally's full heal, and on every party member the wave crossed a 5.6 u bloom for the 29 of Divine Favor, the Monk's own included; the foe it crossed gets nothing. The hand is banked for 20 s",
+      "the settle: the ally's full heal, and every other party member the wave crossed blooms 6.1 u for the 38 of Divine Favor, the Monk included, not the target (paid once); the foe gets nothing. Hand banked 20 s",
       "the reach at 0.35 px/u: the wave at 350 u round the healed ally, a full party inside it blooming small, two foes crossed and dark. The splash is party only (hits: party), the wave does not care and runs through everyone",
     ],
   });
@@ -665,7 +665,7 @@ const rows = [];
       "the hand, a quarter second: the glow barely forms and the bar is half full before it shows. The Monk at full health, the ally at 20%. The fastest cast on the board has almost no cast to draw",
       "the land, the infuse: a 14 u band of light from the Monk's chest straight across to the ally's, its head running the gap, no sky, no pour. Behind it the hollow opens at the Monk's heart and the Monk's bar is cut in half",
       "the settle: the band fades from the Monk's side toward the ally, the ally wears the ladder's top bloom (14 u, the biggest shared bloom) with the settle and a pool; the hollow dims over a second. Half a Monk, whole an ally",
-      "the miss: Infuse on a full ally. The sacrifice is paid anyway (the hollow, the halved bar), the band runs faint and finds nothing to fill: no bloom, no settle. The most expensive nothing in Healing Prayers",
+      "the miss: Infuse on a full ally. The Monk still pays (the hollow, the halved bar), the band runs faint, fills nothing. Plays nothing today: no heal means no hit, and the frame does not carry the caster's sacrifice",
     ],
   });
 }
@@ -1141,8 +1141,8 @@ const kitOn = (/** @type {Rnd} */ rnd) => {
         ground: K.spill(T, 350, 0.45),
         actors: [
           ally(T, 0.6, K.heal(T, 100, 1.3, rnd)),
-          ally(p1, 0.7, K.shared(p1, 29, 1.0, prng(4004))),
-          ally(p2, 0.8, K.shared(p2, 29, 1.1, prng(4005))),
+          ally(p1, 0.7, K.shared(p1, 38, 1.0, prng(4004))),
+          ally(p2, 0.8, K.shared(p2, 38, 1.1, prng(4005))),
         ],
       }),
       "no caster in view: a Healing Burst from a Monk off screen. The pour on the ally and the wave from their feet are drawn from the hit, the Monk's hand and banked hand are not; nothing is drawn toward an edge. Everything here is at the hits",

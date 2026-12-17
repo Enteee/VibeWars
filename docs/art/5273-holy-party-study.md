@@ -46,7 +46,7 @@ a ring with a line to it.
   band with a white core line and a faint sheet of light left inside it,
   0.6 s to run out and 0.4 s to fade. Every body it crosses **blooms**:
   the bloom sized as board B's answer, 4 u and a unit per 18 health
-  (29 is 5.6, 57 is 7.2, 82 is 8.6, 115 is 10.4, 150 is 12.3), capped at
+  (38 is 6.1, 57 is 7.2, 82 is 8.6, 115 is 10.4, 150 is 12.3), capped at
   the ladder's top, 14 u, with the settle and a small pool but no pour
   of its own: nothing came from the sky onto that body. Beside it the
   Smiting burst from the statuses board, an edged ring with rays on the
@@ -110,14 +110,16 @@ Numbers are the catalog's at rank 12; times are the captions'.
    pools because nothing poured straight down. The price is board A's
    banked hand with Light of Deliverance's own 20 s.
 6. **Healing Burst** (elite). 5 energy, 0.75 s, 6 s; one ally 100, then
-   every party member in earshot for the Divine Favor bonus (5 to 29 by
-   its rank, 29 here); Smiting disabled 20 s. The 9.6 u pour on the
-   ally, and from the ally's feet the one wave on the board that runs to
-   350 u and leaves the view; every party member it crosses blooms
-   5.6 u, the Monk's own included, the foes it crosses get nothing. The
-   fourth panel is the reach at 0.35 px/u, a whole party inside the
-   wave. The splash is `hits: "party"`; the wave does not care and runs
-   through everyone.
+   every other party member in earshot for the Divine Favor bonus,
+   round(16 × rank / 5) (`primary-attributes.ts`): 0 at rank 0, 38 at
+   12, 38 here; Smiting disabled 20 s. The 9.6 u pour on the ally, and
+   from the ally's feet the one wave on the board that runs to 350 u and
+   leaves the view; every other party member it crosses blooms 6.1 u,
+   the Monk's own included, the foes it crosses get nothing. The target
+   is not in the splash (`effects.ts`, no centre): they get the 100 and
+   their own bonus once, and no second bloom. The fourth panel is the
+   reach at 0.35 px/u, a whole party inside the wave. The splash is
+   `hits: "party"`; the wave does not care and runs through everyone.
 7. **Healing Ribbon**. 10 energy, 1 s, 5 s; one other ally 92, and up
    to two allies within 81 u of them for 82 (`maxTargets: 2`). The
    8.9 u pour on the target, and from the target's chest two
@@ -134,8 +136,10 @@ Numbers are the catalog's at rank 12; times are the captions'.
    ally's, its head running the gap in 0.3 s, the hollow opening at the
    Monk's heart and the Monk's bar cut in half behind it; the ally
    wears the 14 u bloom with the settle and a pool. The miss: on a full
-   ally the sacrifice is paid anyway, the hollow and the halved bar
-   show, the band runs faint and finds nothing to fill.
+   ally the Monk still pays, the hollow and the halved bar show, the
+   band runs faint and finds nothing to fill. An invulnerable Monk pays
+   nothing and the ally still heals: no hollow, the bar stays, the band
+   and the bloom play as on the land.
 9. **Signet of Rejuvenation**. No energy, 1 s, 8 s; one ally 63, and 63
    more if they are casting or attacking. The sign over the hand instead
    of the gathering glow, then the ladder's bottom pour, 7 u, and from
@@ -242,25 +246,36 @@ picture says what happened; the motion was only how.
   (the source 46 u up) to each hit; with no caster in view the fan plays
   as the rain.
 - The infuse is drawn from `caster` to the hit; the hollow is Infuse
-  Health's own `impact` art at `caster` for a fixed 1 s. The Monk's
-  `health-loss` is skipped by `combat-feedback.ts` when the target is
-  the caster, and nothing here needs it: the band runs on the hit, and
-  on a full ally the catalog still produces the `skill-used` hit with
-  `healed` false, which plays the faint band and the hollow.
+  Health's own `impact` art at `caster` for a fixed 1 s, played with
+  the hit. The Monk's loss is a `sacrifice` event on the caster
+  (`effects.ts`), not `health-loss`; `signatureStrikeOf` makes no hit
+  from it, nor from `skill-used`. On a full ally `applyHeal` emits no
+  heal, so the frame has no hits and the miss plays nothing today: no
+  faint band, no hollow, the renderer's number alone. The miss wants
+  the caster's sacrifice read into the frame, a render-only caster-side
+  amount on `ImpactFrame`, the same field the Dark boards ask for Rend's
+  price; with it the hollow and the faint band play from `caster` to
+  the cast's target. An invulnerable Monk has no sacrifice and the hit
+  plays as a land.
 - The banked hand is Light of Deliverance's and Healing Burst's `impact`
   at `caster` for their flat 20 s, board A's mark with these ids'
   seconds.
 - A resurrection is the `resurrected` event (`effects.ts`: `targetId`,
   `healthFraction`, `energyFraction`) on the log entry under the skill's
-  id and caster, classed `help` by `body-impacts.ts`. The rise is the
-  skill's `impact` at the corpse's `at` and replaces the respawn
+  id and caster, classed `help` by `body-impacts.ts`. `signatureStrikeOf`
+  has no branch for it, so today the frame has no hit at the corpse and
+  the rise plays nothing. Needed: a hit per `resurrected` `targetId`
+  at the corpse's position, `healed` false, marked as a raise. The rise
+  is then the skill's `impact` at that hit's `at` and replaces the respawn
   column `arena-scene.ts` plays today on the dead-to-alive flip for
   these three ids; the shrine raise keeps the respawn art. The bars are
   the renderer's, the art reads neither fraction. Renew Life's splash
   hits are in the same entry and play the spill from the corpse.
 - The ribbon runs from the target hit's `at` to each other hit's `at`;
   with one hit there is no ribbon. The second breath is Signet of
-  Rejuvenation's `healed === 2`, as Word of Healing's bonus on board A.
+  Rejuvenation's second heal event on the one hit: `ImpactHit.healed` is
+  a boolean on main, so it waits on the count board A proposes for Word
+  of Healing's bonus, and until then the sign plays one breath.
 - The pour, the band, the fan, the ribbon, the column and the motes are
   `paintAir`; the spill, the ring, the circle, the vigil's pool and the
   pools `paintGround`. Nothing worn past r+6; bounds reach 72 u above
