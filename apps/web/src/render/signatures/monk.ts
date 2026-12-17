@@ -45,6 +45,21 @@ import {
   ZEALOTS_FIRE,
 } from "../holy-statuses.js";
 import {
+  DWAYNAS_SORROW,
+  HEALERS_COVENANT,
+  HEALING_BREEZE,
+  HEALING_HANDS,
+  HEALING_SEED,
+  LIVE_VICARIOUSLY,
+  MENDING,
+  PATIENT_SPIRIT,
+  RESTFUL_BREEZE,
+  SPOTLESS_MIND,
+  SPOTLESS_SOUL,
+  SUPPORTIVE_SPIRIT,
+  VIGOROUS_SPIRIT,
+} from "../holy-worn.js";
+import {
   BANE_SIGNET,
   BANISH,
   CASTIGATION_SIGNET,
@@ -98,6 +113,20 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.ethereal-light": ETHEREAL_LIGHT,
   "monk.gift-of-health": GIFT_OF_HEALTH,
   "monk.healing-touch": HEALING_TOUCH,
+  // Healing Prayers: enchantments (#5371).
+  "monk.healing-breeze": HEALING_BREEZE,
+  "monk.mending": MENDING,
+  "monk.vigorous-spirit": VIGOROUS_SPIRIT,
+  "monk.patient-spirit": PATIENT_SPIRIT,
+  "monk.live-vicariously": LIVE_VICARIOUSLY,
+  "monk.dwaynas-sorrow": DWAYNAS_SORROW,
+  "monk.healers-covenant": HEALERS_COVENANT,
+  "monk.spotless-mind": SPOTLESS_MIND,
+  "monk.spotless-soul": SPOTLESS_SOUL,
+  "monk.healing-hands": HEALING_HANDS,
+  "monk.healing-seed": HEALING_SEED,
+  "monk.restful-breeze": RESTFUL_BREEZE,
+  "monk.supportive-spirit": SUPPORTIVE_SPIRIT,
   // Protection Prayers: shields and caps (#5392).
   "monk.guardian": GUARDIAN,
   "monk.pensive-guardian": PENSIVE_GUARDIAN,
