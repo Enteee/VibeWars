@@ -52,6 +52,8 @@ Enerjisi harcanır ve beceri dolmaya geçer; bazı kesintiler beceriyi bir
 süre kilitler de. Çok erken ya da çok geç kesersen hiçbir şey olmaz.
 
 Her mesleğin yetenek kullanırken kendine özgü bir sesi vardır; hedefininkini dinle.
+Bloklar, yere düşmeler, rahatsızlıklar ve başarısız büyülerin de her birinin
+kendine özgü bir sesi vardır.
 
 Çoğu kesinti sıradan bir saldırıyı da savuruşun ortasında durdurur: o
 darbe asla isabet etmez ve savuruş baştan başlar. Hâlâ hedefine

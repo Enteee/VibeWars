@@ -50,6 +50,8 @@ Energie is verbruikt en de skill laadt op; sommige onderbrekingen blokkeren de
 skill ook een tijdje. Onderbreek je te vroeg of te laat, dan gebeurt er niets.
 
 Elk beroep klinkt anders bij het gebruiken van een skill; luister naar dat van je doelwit.
+Ook een blokkade, neergeslagen worden, een conditie en een mislukte spreuk
+hebben elk hun eigen geluid.
 
 De meeste onderbrekingen stoppen ook een gewone aanval halverwege de zwaai: die
 klap komt nooit aan en de zwaai begint opnieuw. Een vijand die nog naar zijn
