@@ -322,6 +322,13 @@ describe("The bite (#5354)", () => {
     expect(still(0.05)).toEqual(still(0.12));
   });
 
+  it.each(BITES)("%s: draws nothing once the bite has played, still or moving", (id) => {
+    for (const reducedMotion of [false, true]) {
+      const after = strike(0.31, { reducedMotion, hits: [hit({ damage: 1 })] });
+      expect(impactShapes(id, [after])).toEqual([]);
+    }
+  });
+
   it("Blood Bond's gift beats only at a healed ally's feet", () => {
     const ally = { x: 150, y: 320 };
     expect(
@@ -334,6 +341,18 @@ describe("The bite (#5354)", () => {
     for (const shape of gift) {
       const [x = 0, y = 0] = shape.args;
       expect(Math.hypot(x - ally.x, y - ally.y), shape.name).toBeLessThan(20);
+    }
+  });
+
+  it("Blood Bond draws nothing once its bond and gift have played, still or moving", () => {
+    const hits = [
+      hit({ damage: 0, marked: true, at: { x: 300, y: 300 } }),
+      hit({ damage: 0, marked: true, at: { x: 330, y: 300 } }),
+      hit({ damage: 0, healed: true, at: { x: 200, y: 281 } }),
+    ];
+    for (const reducedMotion of [false, true]) {
+      const after = strike(0.51, { reducedMotion, hits });
+      expect(impactShapes("necromancer.blood-bond", [after])).toEqual([]);
     }
   });
 

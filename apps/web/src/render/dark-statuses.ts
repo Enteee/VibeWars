@@ -157,8 +157,10 @@ function slotOf(frame: OnBodyFrame): Point {
 
 /**
  * The leech on a body, `scale` of its size, `grown` of the way down from its
- * head and `slid` of the way down into the pool. Drawn from the body and the
- * match clock only, so every Dark hex on one body draws the same one.
+ * head and `slid` of the way down into the pool. Each Dark hex on a body
+ * draws its own, from the body and the match clock only, so two formed
+ * leeches at one scale lie on each other; a growing or larger one does not,
+ * and stacked pools compound their alpha.
  */
 function paintLeech(
   painter: SignaturePainter,
@@ -334,6 +336,9 @@ function bite(
     life: () => BITE_SECONDS,
     paintGround: none,
     paintAir(painter, frame) {
+      if (frame.age >= BITE_SECONDS) {
+        return;
+      }
       const t = biteBeat(frame);
       for (const hit of bitten(frame)) {
         const wearer = wearerOf(frame, hit);
@@ -666,6 +671,9 @@ export const BLOOD_BOND: SkillSignature = capped({
   impact: {
     life: () => BOND_SECONDS,
     paintGround(painter, frame) {
+      if (frame.age >= BOND_SECONDS) {
+        return;
+      }
       const marked = frame.hits.filter((hit) => hit.marked && hit.damage < 1);
       const alpha = frame.reducedMotion ? 1 : 1 - clamp01(frame.age / BOND_SECONDS);
       const k = frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / 0.2));
