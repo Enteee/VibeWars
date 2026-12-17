@@ -979,7 +979,7 @@ export default {
   "options.display": "Visualizzazione",
   "options.eliteMoments": "Momenti d'élite",
   "options.eliteMomentsHint":
-    "La tua abilità d'élite avvicina la telecamera e scalda i bordi dello schermo. L'anello dorato sotto chi usa un'élite si vede sempre.",
+    "Un'abilità d'élite usata sullo schermo, tua o di chiunque, avvicina la telecamera e scalda i bordi dello schermo. L'anello dorato sotto chi usa un'élite si vede sempre.",
   "options.label": "Opzioni",
   "options.language": "lingua",
   "options.languageBusy":

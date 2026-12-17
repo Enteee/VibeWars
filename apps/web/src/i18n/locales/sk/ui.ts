@@ -1010,7 +1010,7 @@ export default {
   "options.display": "Zobrazenie",
   "options.eliteMoments": "Elitné okamihy",
   "options.eliteMomentsHint":
-    "Vaša vlastná elitná zručnosť priblíži kameru a zohreje okraje obrazovky. Zlatý kruh pod každým, kto použije elitnú zručnosť, sa zobrazí vždy.",
+    "Elitná zručnosť použitá na obrazovke, vaša alebo kohokoľvek, priblíži kameru a zohreje okraje obrazovky. Zlatý kruh pod každým, kto použije elitnú zručnosť, sa zobrazí vždy.",
   "options.label": "Nastavenia",
   "options.language": "jazyk",
   "options.languageBusy": "Najprv opusti lobby alebo zápas: zmena jazyka znova načíta stránku.",

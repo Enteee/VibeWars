@@ -5,9 +5,9 @@ import type { SignaturePainter } from "./skill-signatures.js";
 
 /**
  * Elite moments (#5274): using an elite, the one gold-framed skill on a
- * GW1 bar, gets a short gold beat. Your own elite punches the camera in a
- * little and warms the screen's edges; anyone's in view leaves a thin
- * gold sigil under its caster. Gold is neither red nor blue, so it never
+ * GW1 bar, gets a short gold beat. An elite used in view, anyone's
+ * (#5362), punches the camera in a little and warms the screen's edges,
+ * and each leaves a thin gold sigil under its caster. Gold is neither red nor blue, so it never
  * reads as friend or foe. Render only, and never in the way.
  *
  * No Phaser here, so it can be tested in Node.
@@ -38,13 +38,20 @@ const SIGIL_WIDTH = 1.5;
 const DIAMOND = 0.16;
 const DIAMOND_GAP = 0.12;
 
-/** An elite used by a body in the state: where it stood, and whether it is the local seat. */
+/** An elite used by a body in the state, and where it stood. */
 export interface EliteCast {
   readonly casterId: string;
   readonly position: Vec2;
   readonly layer: number;
   readonly radius: number;
-  readonly own: boolean;
+}
+
+/** What the camera shows, in world px: `camera.worldView`. */
+export interface ViewRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
 }
 
 /** What an elite moment needs of a body in the state. */
@@ -65,12 +72,10 @@ export interface EliteSigil {
 
 /**
  * The elites `message` used: one per `skill-used` event of an elite skill
- * by a living body in the state. Own when its caster is `selfId`, the
- * local seat; a watcher's is no caster's, so it has none.
+ * by a living body in the state, whoever it is.
  */
 export function eliteCastsIn(
   message: CombatMessage,
-  selfId: string,
   bodyOf: (id: string) => EliteBody | undefined,
 ): readonly EliteCast[] {
   const casts: EliteCast[] = [];
@@ -87,10 +92,30 @@ export function eliteCastsIn(
       position: caster.position,
       layer: caster.layer,
       radius: caster.radius,
-      own: event.casterId === selfId,
     });
   }
   return casts;
+}
+
+/**
+ * Whether any of `casts` is drawn in `view`: its edge counts as in
+ * (#5362). A caster on a raised layer is drawn `liftOf` px above where it
+ * stands, as its sigil is, so that is the point tested.
+ */
+export function anyInView(
+  casts: readonly EliteCast[],
+  view: ViewRect,
+  liftOf: (position: Vec2, layer: number) => number,
+): boolean {
+  return casts.some(({ position, layer }) => {
+    const y = position.y - liftOf(position, layer);
+    return (
+      position.x >= view.x &&
+      position.x <= view.x + view.width &&
+      y >= view.y &&
+      y <= view.y + view.height
+    );
+  });
 }
 
 /** The camera's zoom factor `age` seconds into a punch: up to `PUNCH_ZOOM`, then back to 1. */
@@ -121,13 +146,13 @@ export function glowAlpha(age: number): number {
 }
 
 /**
- * The local seat's punch and glow: one at a time. A trigger while one
+ * The punch and glow: one at a time. A trigger while one
  * plays starts nothing, and is not queued.
  */
 export class EliteMoments {
   private startedAt: number | undefined;
 
-  /** An elite of the local seat's at `now` s; `allowed` is the option, and not reduced motion. */
+  /** An elite in view at `now` s; `allowed` is the option, and not reduced motion. */
   public trigger(now: number, allowed: boolean): void {
     if (!allowed || this.playing(now)) {
       return;
