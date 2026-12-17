@@ -1058,13 +1058,13 @@ const svg =
   text(
     LEFT,
     22,
-    "Dark (Necromancer Curses) the attack curses: signature study for Necromancer slice 3, board A, of #5273, 1.4 px/unit, caster left (friend), target right (foe, facing left)",
+    "Dark (Curses), the attack curses: Necromancer slice 3, board A, of #5273 · 1.4 px/unit · caster left (friend), target right (foe, facing left)",
     13,
   ) +
   text(
     LEFT,
     38,
-    "a curse waits: the leech at the slot says Dark hex, the curse's mark sits on the limb of the deed; when the deed is done the mark snaps inward. Nothing from the caster, nothing past r+6",
+    "a curse waits: the leech at the slot says Dark hex, its mark sits on the limb of the deed; the deed done, it snaps inward. Nothing from the caster, none past r+6",
     13,
   ) +
   HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
@@ -1079,7 +1079,7 @@ const svg =
   text(
     LEFT,
     H - 22,
-    "violet #a77bff is the renderer's hex halo, never a mark · brass is the renderer's enchantment ring, torn by Apostasy · white pins are other skills' hits · the dashed miss rings are the study's, the renderer is never told of a miss",
+    "violet #a77bff is the renderer's hex halo, never a mark · brass is the renderer's ring, torn by Apostasy · white pins are other skills' hits · dashed miss rings are the study's, the renderer never hears of a miss",
     10,
     C.inkDim,
   ) +
