@@ -264,8 +264,19 @@ targetId }` for a blocked swing (`weapon-attack.ts`) and `attack-missed`
   `monk.shield-guardian` arrives at each healed ally with `healed`; the
   bloom is `healedFor` through the healing board's ladder, 30 is 5.7 u,
   and the blocker's guard going is the status row's own doing. The flare
-  on the blocker is the `attack-blocked` join above; the 20 u ring leaves
-  from the same body, so it needs nothing more than that event.
+  on the blocker is the `attack-blocked` join above, with one trap: the
+  status has `endsAfterTriggers: 1`, so `spendTrigger` (`status.ts`) ends
+  it in the same tick as the block, and the frame that carries
+  `attack-blocked` already has `shield-guardian` in `OnBodyEnd`, not in
+  `onBody`. The join therefore counts a guard whose end lands in the same
+  frame as the block, or reads the previous frame's worn set; a join over
+  the current frame's `onBody` alone never finds Shield Guardian's own
+  block. **The flare draws the break**: the guard lit for 250 ms, the
+  point and rays toward the attacker, then gone. The end fade for a guard
+  that ends in the frame of its own block is skipped, so the two do not
+  play together; every other end of Shield Guardian (the 3 s running out)
+  is the plain fade. The 20 u ring leaves from the same body on the same
+  frame.
 - **Shielding Hands**: the `on: "ends"` trigger heals the bearer 41, so an
   `impact` keyed on `monk.shielding-hands` arrives at the end with
   `healed`; the end bloom is 4 u plus 1 u per 18 health, 6.3 u at 41.
