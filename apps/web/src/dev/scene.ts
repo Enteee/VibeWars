@@ -8,6 +8,7 @@ import {
   loadoutOf,
   loadoutSpec,
   resolveLoadout,
+  SKILLS_BY_ID,
   spawnFacing,
   type ParticipantSpec,
 } from "@vibewars/game-core";
@@ -15,7 +16,7 @@ import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { mapMatchRules, mapSimulationFields } from "@vibewars/game-maps/match-fields";
 import type { MapData } from "@vibewars/game-maps/schema";
 import { packEmblem } from "@vibewars/game-protocol";
-import { NO_GUILD } from "@vibewars/game-session";
+import { NO_GUILD, type CombatMessage } from "@vibewars/game-session";
 
 import {
   KnockdownLengths,
@@ -320,11 +321,21 @@ async function mountMap(
  * signature statuses, in turn, put on again as they run out, and every
  * other body walks to and fro: their looks on a crowd, still and moving (#5293).
  * `?statuses=<status>,<status>,...` keeps to those, such as a three-status
- * stack (#5305).
+ * stack (#5305). With `?locks`, Domination Magic's twelve (#5373) are cast
+ * between the bodies in turn, seeded, through the combat feedback as real
+ * play's messages are: interrupts that land, disables, Blackout's shutters,
+ * the thieveries' borrowed panes, and flash lockouts on many bodies, so
+ * about every other body wears a lock and a few wear two, an 8v8's worst.
+ * `?locks=<id>,<id>` keeps to those skills; `flash` names the lockouts.
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
-  const { viewport, snapshot } = await mountMap(parent, scene.map, `scene-${scene.id}`, setup);
+  const { viewport, snapshot, connection, ground } = await mountMap(
+    parent,
+    scene.map,
+    `scene-${scene.id}`,
+    setup,
+  );
   viewport.scene.setFixedMarkers(scene.markers);
   if (scene.altHeld === true) {
     viewport.scene.setHeldBelow(() => true);
@@ -363,6 +374,14 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       : ownStatusesOf(skill).slice(0, 1);
   });
   const wornIds = picked.length > 0 ? picked : signatureIds;
+  const locks = live && query.has("locks");
+  // `?locks=a,b` casts only those, `?locks` all twelve and the flash lockouts.
+  const locksPicked = (query.get("locks") ?? "").split(",").filter((id) => id !== "");
+  const lockSkills = LOCK_SKILLS.filter(
+    (id) => locksPicked.length === 0 || locksPicked.includes(id),
+  );
+  const lockouts = locksPicked.length === 0 || locksPicked.includes("flash");
+  const lockCaster = lockCasting(lockSkills, lockouts);
   let hits = 0;
   let framesSince = -1;
   let base: ArenaSnapshot | undefined;
@@ -415,8 +434,15 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           burnSeconds: 3,
         });
       }
-      if ((fireAreas || statusLooks) && base !== undefined) {
-        const clock = (performance.now() - startedAt) / 1000;
+      const clock = (performance.now() - startedAt) / 1000;
+      if (locks && base !== undefined) {
+        // The same path as a match's: each message through the combat feedback.
+        const match = connection.getSnapshot();
+        for (const message of lockCaster(base.actors, clock)) {
+          showCombatFeedback(viewport.scene, message, match, ground);
+        }
+      }
+      if ((fireAreas || statusLooks || locks) && base !== undefined) {
         viewport.scene.setSnapshot({
           ...base,
           clock,
@@ -435,6 +461,180 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     viewport.scene.setSnapshot(base);
     framesSince = 0;
   });
+}
+
+/** `?locks`' skills: Domination Magic's interrupts, disables and thieveries (#5373). */
+const LOCK_SKILLS: readonly string[] = [
+  "mesmer.power-leak",
+  "mesmer.power-lock",
+  "mesmer.power-block",
+  "mesmer.complicate",
+  "mesmer.blackout",
+  "mesmer.psychic-distraction",
+  "mesmer.signet-of-distraction",
+  "mesmer.chaos-storm",
+  "mesmer.hex-breaker",
+  "mesmer.arcane-thievery",
+  "mesmer.arcane-larceny",
+  "mesmer.simple-thievery",
+];
+/** Skills a foe's bar might hold, to be disabled. */
+const BAR_SKILLS: readonly string[] = [
+  "elementalist.fireball",
+  "monk.orison-of-healing",
+  "necromancer.vampiric-touch",
+  "elementalist.mind-burn",
+  "monk.heal-other",
+  "elementalist.shock",
+  "monk.word-of-healing",
+  "necromancer.spoil-victor",
+];
+/** Flash skills, whose use disables the user's other flash skills for about a second. */
+const FLASH_SKILLS: readonly string[] = [...SKILLS_BY_ID.values()]
+  .filter((skill) => skill.flash && skill.profession !== "mesmer")
+  .map((skill) => skill.id);
+/** How often a Domination skill is cast, s per body, and a flash lockout lands, s. */
+const LOCK_EVERY = 16;
+const LOCKOUT_EVERY = 0.25;
+/** The most messages one frame sends, should a frame come late. */
+const MAX_DUE = 16;
+
+type LockEvent = CombatMessage["events"][number];
+
+/**
+ * `?locks`' caster (#5373): given the bodies and the clock each frame, the
+ * messages due since the last, seeded so every run casts the same. A
+ * Domination skill every `LOCK_EVERY / bodies` s, from one body at
+ * another, and a flash lockout every `LOCKOUT_EVERY` s on a body.
+ */
+function lockCasting(
+  skills: readonly string[],
+  lockouts: boolean,
+): (actors: readonly RenderableActor[], clock: number) => CombatMessage[] {
+  let seed = 5373;
+  const next = (below: number): number => {
+    // xorshift32: deterministic, allocation-free.
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) % Math.max(1, below);
+  };
+  let castAt = 0;
+  let lockoutAt = 0;
+  let cast = 0;
+  return (actors, clock) => {
+    const count = actors.length;
+    if (count < 2) {
+      return [];
+    }
+    const idAt = (index: number): string => actors[index % count]?.id ?? "";
+    const due: CombatMessage[] = [];
+    while (skills.length > 0 && castAt <= clock && due.length < MAX_DUE) {
+      castAt += LOCK_EVERY / count;
+      const from = next(count);
+      const at = (from + 1 + next(count - 1)) % count;
+      const skillId = skills[cast % skills.length] ?? "mesmer.power-lock";
+      cast += 1;
+      due.push(lockMessage(skillId, idAt(from), idAt(at), idAt(at + 1), next));
+    }
+    while (lockouts && FLASH_SKILLS.length > 0 && lockoutAt <= clock && due.length < MAX_DUE) {
+      lockoutAt += LOCKOUT_EVERY;
+      const user = idAt(next(count));
+      const used = FLASH_SKILLS[next(FLASH_SKILLS.length)] ?? "";
+      const others = FLASH_SKILLS.filter((id) => id !== used).slice(0, 1 + next(2));
+      due.push(
+        message(
+          user,
+          used,
+          others.map((skillId) => disable(user, skillId, 1)),
+        ),
+      );
+    }
+    return due;
+  };
+}
+
+function message(casterId: string, skillId: string, events: readonly LockEvent[]): CombatMessage {
+  return {
+    casterSessionId: casterId,
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  };
+}
+
+function disable(targetId: string, skillId: string, seconds: number): LockEvent {
+  return { kind: "skill-disabled", targetId, skillId, seconds };
+}
+
+function damage(targetId: string, amount: number): LockEvent {
+  return { kind: "damage", targetId, amount, unreduced: amount, critical: false };
+}
+
+/** `skillId` cast by `casterId` at `targetId`, `nearId` beside it: its message as the core logs it. */
+function lockMessage(
+  skillId: string,
+  casterId: string,
+  targetId: string,
+  nearId: string,
+  next: (below: number) => number,
+): CombatMessage {
+  const bar = (index: number): string => BAR_SKILLS[index % BAR_SKILLS.length] ?? "";
+  const cut = bar(next(BAR_SKILLS.length));
+  const used: LockEvent = { kind: "skill-used", casterId, skillId, targetId };
+  const interrupted: LockEvent = { kind: "interrupted", targetId, skillId: cut };
+  const own = (seconds: number): LockEvent[] =>
+    [1, 2, 3, 4].map((index) => disable(casterId, `mesmer.own-${String(index)}`, seconds));
+  switch (skillId) {
+    case "mesmer.power-leak":
+      return message(casterId, skillId, [used, interrupted]);
+    case "mesmer.power-lock":
+      return message(casterId, skillId, [used, interrupted, disable(targetId, cut, 8)]);
+    case "mesmer.power-block":
+      return message(casterId, skillId, [
+        used,
+        interrupted,
+        disable(targetId, cut, 6),
+        disable(targetId, bar(1), 6),
+        disable(targetId, bar(2), 6),
+      ]);
+    case "mesmer.complicate":
+      return message(casterId, skillId, [
+        used,
+        interrupted,
+        disable(targetId, cut, 8),
+        disable(nearId, cut, 8),
+      ]);
+    case "mesmer.blackout":
+      return message(casterId, skillId, [
+        used,
+        ...[0, 1, 2, 3].map((index) => disable(targetId, bar(index), 4.5)),
+        ...own(5),
+      ]);
+    case "mesmer.psychic-distraction":
+      return message(casterId, skillId, [used, ...own(8), interrupted, disable(targetId, cut, 9)]);
+    case "mesmer.signet-of-distraction": {
+      const signets = 2 + next(2);
+      return message(casterId, skillId, [
+        used,
+        interrupted,
+        ...Array.from({ length: signets }, (_, index) => disable(targetId, bar(index), 6)),
+      ]);
+    }
+    case "mesmer.chaos-storm":
+      return message(casterId, skillId, [damage(targetId, 18), damage(nearId, 18)]);
+    case "mesmer.hex-breaker":
+      // The break: the hex's caster takes the damage, the wearer is the message's caster.
+      return message(casterId, skillId, [damage(targetId, 39)]);
+    case "mesmer.simple-thievery":
+      return message(casterId, skillId, [used, interrupted, disable(targetId, cut, 14)]);
+    default:
+      // Arcane Thievery and Larceny: no interrupt, a spell disabled and copied.
+      return message(casterId, skillId, [used, disable(targetId, cut, 12)]);
+  }
 }
 
 /** How long each of `?fireareas`' areas burns before the next is laid, s. */
