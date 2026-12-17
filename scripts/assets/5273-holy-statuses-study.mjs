@@ -334,7 +334,7 @@ const rows = [];
           hexed(FOE, K.scourge(FOE, "healing", 1, 1)),
           casting(HEALER, C.foe, 1),
         ],
-        air: healGlow(FOE) + K.judge(HEALER) + K.moteThread(HEALER, K.slot(FOE), 7, rnd),
+        air: healGlow(FOE) + K.judge(HEALER),
       }),
       scene({
         actors: [
@@ -353,7 +353,7 @@ const rows = [];
     captions: [
       "cast (1 s): the stain grows under the foe's feet and the glyph grows from the slot's centre, 400 ms; the halo lands with the hex",
       "worn (30 s): the brand: a cross barred by a diagonal, 0.6 r, gold with the edge, over the 0.9 r stain. The heal is denied: a plus struck through",
-      "bites: the foe is healed (its healer's soft glow round it) and the glyph flares white; a 3.5 u ray lands on the healer, a mote thread from the brand to it says why",
+      "bites: the foe is healed (its healer's soft glow round it) and the glyph flares white; a 3.5 u ray lands on the healer; nothing is drawn between brand and healer",
       "end beat (600 ms): the glyph and the stain fade and six motes leave upward off the body, no higher than r+6; the halo goes with the hex. Reduced motion: the worn frame",
     ],
   });
@@ -376,13 +376,9 @@ const rows = [];
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hexed(FOE, K.scourge(FOE, "sacrifice", 1, 1)),
+          hexed(FOE, K.scourge(FOE, "sacrifice", 1, 0)),
           casting(ADJF, C.foe, 1),
         ],
-        air:
-          K.reachRing(ADJF, 16, 0.9, 2) +
-          K.reachRing(ADJF, 26, 0.6, 1.6) +
-          K.reachRing(FOE, 16, 0.5, 1.6),
       }),
       scene({
         actors: [
@@ -396,8 +392,8 @@ const rows = [];
     captions: [
       "cast (1 s): the same stain and a growing glyph; a drop-point with two bars over it: 'twice'",
       "worn (8 to 20 s): the drop-point brand. The adjacent foe wears nothing: the hex is on one body, its reach is the stain's family read plus the caption below",
-      "bites: a foe adjacent to the target sacrifices (its own cast) and two edged ground rings pulse out from its feet, 16 and 26 u, 250 ms: twice the cost. The brand flares. No ray: no Holy damage",
-      "end beat (600 ms): the stain fades, the glyph is already gone, motes leave. Reduced motion: the worn frame; the two rings stand still at full size for the frame",
+      "bites: a foe adjacent to the target sacrifices (its own cast) and the brand does not even flare: the doubled loss arrives inside the sacrifice under the other skill's id, so there is no impact, no ring and no beat",
+      "end beat (600 ms): the stain fades, the glyph is already gone, motes leave. Reduced motion: the worn frame",
     ],
   });
 }
@@ -424,7 +420,7 @@ const rows = [];
           ),
           casting(HEALER, C.foe, 1),
         ],
-        air: K.judge(HEALER) + K.moteThread(HEALER, K.slot(FOE), 7, rnd),
+        air: K.judge(HEALER),
       }),
       scene({
         actors: [
@@ -440,7 +436,7 @@ const rows = [];
     captions: [
       "cast (1 s): stain and glyph form, 400 ms",
       "worn (30 s): the brand is a brass ring pierced from above by a gold spike: the enchantment ring, judged. The ring is the renderer's brass so the read is literal",
-      "bites: a foe enchants the target (its brass ring appears) and the spike's point goes white; the 3.5 u ray lands on the enchanter, the thread ties brand to offender",
+      "bites: a foe enchants the target (its brass ring appears) and the spike's point goes white; the 3.5 u ray lands on the enchanter and nothing else crosses the floor",
       "end beat (600 ms): the brass ring the target gained stays, the brand fades, motes leave. The three Scourges share cast, stain and end; only the glyph and the bite differ",
     ],
   });
@@ -495,7 +491,7 @@ const rows = [];
     beats: [
       scene({
         actors: [casting(CASTER), ench(ALLY, K.spiritFlames(ALLY, 0.5)), plain(ATTACKER)],
-        air: castGlow(CASTER, ALLY, rnd) + K.tie(CASTER, ALLY, rnd),
+        air: castGlow(CASTER, ALLY, rnd),
       }),
       scene({
         actors: [
@@ -518,7 +514,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (2 s): a mote thread from the maintainer's hand to the ally (the tie, drawn only at the cast), and three small flames light at the heart",
+      "cast (2 s): the maintainer's cast light, and three small flames light at the heart; nothing is drawn from the caster to the ally",
       "worn (kept): three flames at the chest, 0.2 r tall, gold with a white core, a tight triangle; the upkeep mote rides the brass ring. Balthazar's fire at the heart",
       "the ally takes damage: the flames leap half again and three motes shoot up the body (adrenaline and Energy gained), stopping at r+6; the upkeep mote is unmoved",
       "dropped (600 ms): the flames gutter down to 0.4 and four motes leave; the upkeep mote goes first. Reduced motion: the worn frame, the mote parked at the shoulder",
@@ -591,9 +587,7 @@ const rows = [];
           ench(ALLY, K.pane(ALLY, 1, 1)),
           casting(HEALER, C.foe, 1),
         ],
-        air:
-          K.judge(HEALER) +
-          K.moteThread(HEALER, /** @type {Pt} */ ([ALLY[0], ALLY[1] - R * 0.3]), 7, rnd),
+        air: K.judge(HEALER),
       }),
       scene({
         actors: [plain(CASTER, C.friend), plain(ALLY, C.friend), plain(HEALER)],
@@ -603,7 +597,7 @@ const rows = [];
     captions: [
       "cast (0.25 s): one mirror pane forms before the chest, 400 ms",
       "worn (8 s): a thin gold rhombus held before the chest, 0.9 r wide, 0.5 r tall, with a white glint line: a mirror. The one Smiting mark that is a single pane, and it is consumed",
-      "the hit it turns: the source's spell lands and the pane whites out; the 3.5 u ray falls on the source, the thread runs from the mirror to it: the damage went back",
+      "the hit it turns: the source's spell lands and the pane whites out; the 3.5 u ray falls on the source: the damage went back",
       "consumed (400 ms): the pane bursts into five splinters flying out and fading; the brass ring drops with the enchantment. Reduced motion: the worn frame, then the splinters at rest",
     ],
   });
@@ -673,7 +667,7 @@ const rows = [];
     beats: [
       scene({
         actors: [casting(CASTER), ench(ALLY, K.thorns(ALLY, 0.5)), plain(ATTACKER)],
-        air: castGlow(CASTER, ALLY, rnd) + K.tie(CASTER, ALLY, rnd),
+        air: castGlow(CASTER, ALLY, rnd),
       }),
       scene({
         actors: [
@@ -696,7 +690,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (2 s): the tie thread, and eight thorns rise from the body's rim, 400 ms",
+      "cast (2 s): eight thorns rise from the body's rim, 400 ms; no line from the caster",
       "worn (kept): eight gold thorns standing out from 1.04 r to r+5, edged, white tips; the upkeep mote on the ring. A crown of thorns worn outward: strike it and be struck",
       "struck: the ally takes attack damage and the thorn nearest the attacker goes white and grows a hair; a 3 u ray lands on the attacker (a third of the damage, so the thin ray)",
       "dropped (600 ms): the thorns sink back into the rim and six motes leave. Reduced motion: the worn frame, the lit thorn held for the strike",
@@ -713,7 +707,7 @@ const rows = [];
     beats: [
       scene({
         actors: [casting(CASTER), ench(ALLY, K.honorHand(ALLY, 0.5, 0, rnd)), plain(MELEE_FOE)],
-        air: castGlow(CASTER, ALLY, rnd) + K.tie(CASTER, ALLY, rnd),
+        air: castGlow(CASTER, ALLY, rnd),
       }),
       scene({
         actors: [
@@ -725,12 +719,10 @@ const rows = [];
       scene({
         actors: [
           plain(CASTER, C.friend),
-          ench(ALLY, K.honorHand(ALLY, 1, 1, rnd), K.upkeep(ALLY, -TAU / 8 + 1.8)),
+          ench(ALLY, K.honorHand(ALLY, 1, 0, rnd), K.upkeep(ALLY, -TAU / 8 + 1.8)),
           plain(MELEE_FOE),
         ],
-        air:
-          flashRing(feet(MELEE_FOE), 10, 0.9) +
-          disc(MELEE_FOE[0] - R * 0.5, MELEE_FOE[1] - R * 0.2, u(3), HOLY.core, 0.95),
+        air: disc(MELEE_FOE[0] - R * 0.5, MELEE_FOE[1] - R * 0.2, u(3), HOLY.core, 0.95),
       }),
       scene({
         actors: [
@@ -742,9 +734,9 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (1 s): the tie thread, and the weapon hand lights, 400 ms",
+      "cast (1 s): the weapon hand lights, 400 ms; no line from the caster",
       "worn (kept): an edged gold disc on the right hand, 0.3 r, three 1 u motes rising off it no higher than the shoulder; the upkeep mote. The only mark on a hand, as Stone Striker's dust is, and not dust",
-      "a melee hit: the hand whites out and throws its motes; a white pin and a 10 u flash ring on the foe where the blow lands. No ray: the bonus damage is the ally's blow, not a judgement",
+      "a melee hit: the renderer's own hit on the foe, the hand unchanged. No beat: the bonus damage is part of the ally's swing, under the swing's id, so the mark has no impact",
       "dropped (600 ms): the hand dims to 0.4 and its motes leave. Reduced motion: the worn frame, the motes parked",
     ],
   });
@@ -810,7 +802,7 @@ const crowd = (/** @type {Rnd} */ rnd) => {
       plain(F2),
       plain(F4),
     ],
-    air: K.judge(F2, 1, 3.5) + K.moteThread(F2, K.slot(F3), 7, rnd),
+    air: K.judge(F2, 1, 3.5),
   });
   return `<g transform="translate(${f(PW / 2 - 185 * Z)} ${f(PH / 2 - 240 * Z)}) scale(${f(Z)})">${inner}</g>`;
 };

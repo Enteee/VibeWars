@@ -86,22 +86,23 @@ feet and the glyph grows from the slot's centre, 400 ms; the halo lands
 with the hex. Worn (30 s): a cross barred by a diagonal, 0.6 r, gold
 with the edge, over the stain: a plus struck through, the heal denied.
 Bites: the foe is healed (its healer's soft glow round it), the glyph
-flares white, a 3.5 u ray lands on the healer, and a mote thread from
-the brand to the healer says why. End beat (600 ms): glyph and stain
-fade, six motes leave upward off the body, the halo goes with the hex.
+flares white and a 3.5 u ray lands on the healer; nothing is drawn
+between brand and healer. End beat (600 ms): glyph and stain fade, six
+motes leave upward off the body, the halo goes with the hex.
 
 **Scourge Sacrifice** (row 4). The same stain; the brand is a
 drop-point with two bars over it: "twice". Worn 8 to 20 s. The adjacent
 foe wears nothing: the hex is on one body. Bites: a foe adjacent to the
-target sacrifices (its own cast) and two edged ground rings pulse out
-from its feet, 16 and 26 u, 250 ms: twice the cost. The brand flares. No
-ray, since there is no Holy damage. End beat as Scourge Healing's.
+target sacrifices (its own cast) and the brand does not even flare: the
+doubled loss arrives inside the sacrifice under the other skill's id,
+so there is no impact, no ring and no beat. End beat as Scourge
+Healing's.
 
 **Scourge Enchantment** (row 5). The brand is a brass ring pierced from
 above by a gold spike: the enchantment ring, judged. The ring is the
 renderer's brass so the read is literal. Bites: a foe enchants the
 target (its brass ring appears) and the spike's point goes white; the
-3.5 u ray lands on the enchanter, the thread ties brand to offender.
+3.5 u ray lands on the enchanter and nothing else crosses the floor.
 End beat: the brass ring the target gained stays, the brand fades. The
 three Scourges share cast, stain and end; only the glyph and the bite
 differ, and row 15 shows the three glyphs at 2.4x.
@@ -115,9 +116,9 @@ the tongues stretch to 1.55 r and go pale, every foe inside 40 u takes
 a 3 u ray; a foe outside takes nothing. End beat: tongues shrink back
 into the feet, the ring thins out, eight motes leave.
 
-**Balthazar's Spirit** (row 7, maintained). Cast 2 s: a mote thread
-from the maintainer's hand to the ally (the tie, drawn only at the
-cast) and three small flames light at the heart. Worn: three flames at
+**Balthazar's Spirit** (row 7, maintained). Cast 2 s: the maintainer's
+cast light, and three small flames light at the heart; nothing is drawn
+from the caster to the ally. Worn: three flames at
 the chest, 0.2 r tall, gold with a white core, a tight triangle; the
 upkeep mote rides the brass ring. The ally takes damage: the flames
 leap half again and three motes shoot up the body, stopping at r+6; the
@@ -138,7 +139,7 @@ before the chest. Worn (8 s): a thin gold rhombus held before the
 chest, 0.9 r wide, 0.5 r tall, with a white glint line: a mirror, and
 the one Smiting mark that is a single pane, because it is consumed.
 The hit it turns: the source's spell lands and the pane whites out; the
-3.5 u ray falls on the source, the thread runs from the mirror to it.
+3.5 u ray falls on the source: the damage went back.
 Consumed (400 ms): the pane bursts into five splinters flying out and
 fading; the brass ring drops with the enchantment.
 
@@ -151,22 +152,23 @@ leap; at the ally's spot an ember-edged 40 u ring flashes and each foe
 adjacent to the ally takes an ember-tinted 3 u ray. End beat: the
 flames gutter to 0.4, five motes leave.
 
-**Retribution** (row 11, maintained). Cast 2 s: the tie thread, and
-eight thorns rise from the body's rim. Worn: eight gold thorns standing
-out from 1.04 r to r+5, edged, white tips; the upkeep mote on the ring.
+**Retribution** (row 11, maintained). Cast 2 s: eight thorns rise from
+the body's rim, no line from the caster. Worn: eight gold thorns
+standing out from 1.04 r to r+5, edged, white tips; the upkeep mote on
+the ring.
 A crown of thorns worn outward. Struck: the thorn nearest the attacker
 goes white and grows a hair; a 3 u ray lands on the attacker (a third
 of the damage, so the thin ray). Dropped: the thorns sink back into the
 rim, six motes leave.
 
-**Strength of Honor** (row 12, maintained). Cast 1 s: the tie thread,
-and the weapon hand lights. Worn: an edged gold disc on the right hand,
-0.3 r, three 1 u motes rising off it no higher than the shoulder; the
-upkeep mote. The only mark on a hand, as Stone Striker's dust is, and
-not dust. A melee hit: the hand whites out and throws its motes; a
-white pin and a 10 u flash ring on the foe where the blow lands. No
-ray: the bonus damage is the ally's blow, not a judgement. Dropped: the
-hand dims to 0.4, its motes leave.
+**Strength of Honor** (row 12, maintained). Cast 1 s: the weapon hand
+lights, no line from the caster. Worn: an edged gold disc on the right
+hand, 0.3 r, three 1 u motes rising off it no higher than the shoulder;
+the upkeep mote. The only mark on a hand, as Stone Striker's dust is,
+and not dust. A melee hit: the renderer's own hit on the foe and the
+hand unchanged. No beat: the bonus damage is part of the ally's swing,
+under the swing's id, so the mark has no impact. Dropped: the hand dims
+to 0.4, its motes leave.
 
 ## Reads apart
 
@@ -211,24 +213,24 @@ One still per mark for its whole life: no lap, no pulse, no leap, no
 gutter. The cast and the end are fades. The trigger is the worn frame
 with the mark lit and the ray standing, no fall and no flight: Shield
 of Judgment's strike is the arc lit, the 6 u ray standing with no fall,
-the shock ring at full size, no motes (row 15, last panel). Scourge
-Sacrifice's two rings stand at full size for the frame; Reversal's
+the shock ring at full size, no motes (row 15, last panel). Reversal's
 splinters stand at rest.
 
 ## For the renderer
 
-- The twelve are `onBody`; Smite Hex and Smite Condition are `cast`
-  plus `impact` at the ally (the lift and the burst, or the miss when
-  `hits` is empty). Zealot's Fire's bite and Scourge Sacrifice's rings
-  are `impact` at the ally's or the sacrificer's spot. No new wire
-  field: timing from `startedAt` and `endsAt`, the maintained three
-  from `endsAt === null`, which is also what puts the upkeep mote on.
-- The judgement beat (the flare and the thin ray on the offender) is a
-  reaction to another body's act. `onBody` sees no offender. If the
-  sim already emits the enchantment's damage as an impact, the ray is
-  an `impact` with `caster` set to the judged body; if it does not, the
-  beat needs a hook and that is the architect's call, not this board's.
-  The marks read without it; the beat is what makes them feel reactive.
+- The ten worn marks are `onBody`; Smite Hex and Smite Condition are
+  `cast` plus `impact` at the ally (the lift and the burst, or the miss
+  when no hit took damage). Zealot's Fire's bite is an `impact` at the
+  ally's spot. No new wire field: timing from `startedAt` and `endsAt`,
+  the maintained three from `endsAt === null`, which is also what puts
+  the upkeep mote on.
+- The judgement beat is an `impact` keyed on the status's own skill id:
+  a firing trigger is logged under that id, so the flare and the thin
+  ray play on `hits` (#5352). `caster` on that frame is the enchanter
+  or hex caster, not the wearer, so nothing is ever drawn from it: no
+  thread from brand to offender, no tie at the cast. Scourge Sacrifice
+  and Strength of Honor send no message of their own, so they have no
+  impact and no beat: the brand and the hand are worn, nothing more.
 - The hex brand sits in the right shoulder slot over a 0.9 r stain,
   under the body ring and the violet halo, which the renderer keeps.
 - Marks are edged polylines, flat fills and stepped-alpha discs on the
