@@ -415,10 +415,10 @@ const flatAlly = (b, health, ...marks) =>
       scene({
         actors: [
           wear(monkIdle(CASTER), K.answer(CASTER, 14, 0.8, rnd)),
-          swinging(ALLY, FOE, 0.6, K.handLamp(ALLY, FOE, 1, 1), K.upkeep(ALLY, -TAU / 8 + 1.2)),
+          swinging(ALLY, FOE, 0.6, K.handLamp(ALLY, FOE), K.upkeep(ALLY, -TAU / 8 + 1.2)),
           plain(FOE),
         ],
-        air: hit(FOE) + K.moteThread(K.hand(ALLY, FOE), K.chest(CASTER), 3, rnd, 0.8),
+        air: hit(FOE),
       }),
       scene({
         actors: [
@@ -430,8 +430,8 @@ const flatAlly = (b, health, ...marks) =>
     captions: [
       "cast, 2 s: the long glow on the hand toward the ally; the ally shows nothing until it lands",
       "worn, kept: a soft lamp on the wearer's weapon hand and the upkeep mote. Strength of Honor's disc sits in the same place with an edge; this one has none",
-      "the wearer hits: the hand lamp flares, motes cross to the Monk and a 5 u bloom opens on the Monk's chest, 14. The one answer that lands on the caster",
-      "dropped: the upkeep mote goes, the lamp dims and its motes leave. The thread never stays; it is drawn only while the heal crosses",
+      "the wearer hits: a 5 u bloom opens on the Monk's chest, 14, with its motes. The one answer that lands on the caster; the lamp on the wearer does not change, and no thread",
+      "dropped: the upkeep mote goes, the lamp dims and its motes leave. The heal's frame knows the Monk and not who hit, so the answer is the Monk's alone",
     ],
   });
 }
@@ -926,14 +926,14 @@ extraRow(
     t2 = /** @type {Pt} */ ([125, 150]),
     t3 = /** @type {Pt} */ ([195, 150]);
   const q = /** @type {Pt[]} */ ([
-    [42, 128],
+    [40, 128],
     [97, 128],
-    [152, 128],
-    [207, 128],
+    [154, 128],
+    [211, 128],
   ]);
   extraRow(
     rows.length + 2,
-    "Reads apart: the lamp and the brand at 2.4x, the three regens, the three hands, the four heart-side lamps at 2.4x",
+    "Reads apart: the lamp and the brand at 2.4x, the three regens, the three hands, the four heart-side lamps at 2x",
     [
       [
         scene({
@@ -970,7 +970,7 @@ extraRow(
       ],
       [
         scene({
-          Z: 2.4,
+          Z: 2,
           actors: [
             ench(q[0], 0.5, K2.lamp(q[0], "spark")),
             ench(q[1], 0.5, K2.lamp(q[1], "fill", 0.6)),
@@ -978,7 +978,7 @@ extraRow(
             ench(q[3], 0.5, K2.lamp(q[3], "seed")),
           ],
         }),
-        "the four heart-side lamps at 2.4x: the spark (Vigorous), the filling ring (Patient), the tear (Dwayna's Sorrow), the seed with its grains. One per body; the pair of hands is never one of them",
+        "the four heart-side lamps at 2x: the spark (Vigorous), the filling ring (Patient), the tear (Dwayna's Sorrow), the seed with its grains. One per body; the pair of hands is never one of them",
         STUDY,
       ],
     ],
@@ -997,7 +997,7 @@ const svg =
   text(
     LEFT,
     38,
-    "a worn heal is a lamp: soft, white-hearted, no edge, in a place no Smiting mark uses; it answers with a bloom on its own wearer, and regeneration is the settle that does not stop",
+    "a worn heal is a lamp: soft, white-hearted, no edge, where no Smiting mark sits; it answers with a bloom on its wearer, and never stops settling",
     13,
   ) +
   HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
@@ -1005,21 +1005,21 @@ const svg =
   text(
     LEFT,
     H - 36,
-    "core #fffaf0 (every lamp's heart) · light #ffe9b0 (the halos, the shawl, the cradle, the covenant ring) · mote #ffd978 (the breath) · pool #f0d890 (Patient Spirit's end only) · brass ring and upkeep mote as the renderer draws them",
+    "core #fffaf0 (every lamp's heart) · light #ffe9b0 (halos, shawl, cradle, covenant ring) · mote #ffd978 (the breath) · pool #f0d890 (Patient Spirit's end) · brass ring and upkeep mote: the renderer's",
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 22,
-    "lamps 0.22 r at the heart side (−0.5 r, −0.5 r); the hands 0.2 r on both shoulders; the cradle under the front third of the feet ellipse; the hand lamp and the covenant ring on the weapon hand · breath: half the pips in motes, rising, or parked for Restful",
+    "lamps 0.22 r at the heart (−0.5 r, −0.5 r); hands 0.2 r on the shoulders; cradle under the feet ellipse's front third; hand lamp and covenant ring on the weapon hand · breath: half the pips as motes",
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 8,
-    "answer bloom: 4 u and a unit per 18 health (17 → 5, 29 → 5.6, 41 → 6.3, 102 → 9.7), 0.6 s on the wearer · nothing past r+6, no ray, no ring on the ground, no red, no blue, no edge",
+    "answer bloom: 4 u and a unit per 18 health (17 → 5, 41 → 6.3, 102 → 9.7), 0.6 s on the wearer · nothing past r+6, no ray, no ground ring, no red, no blue, no edge",
     10,
     C.inkDim,
   ) +
