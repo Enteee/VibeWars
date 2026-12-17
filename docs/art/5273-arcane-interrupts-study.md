@@ -256,10 +256,11 @@ the spark at the hex's caster is one frame.
   skill is a signet (again the catalog) wears the ticks. Psychic
   Distraction's own disabled skill is an event in the same message whose
   target is the message's caster: the same lock, with the gold notch.
-  Copies (Arcane Thievery, Arcane Larceny, Simple Thievery) draw from
-  the echo status already in the snapshot, not the self-only bar. The
-  borrowed pane needs only that a copy is held and that it came from a
-  foe, never which skill, so the slice asks nothing more of the core.
+  Copies (Arcane Thievery, Arcane Larceny, Simple Thievery) apply no
+  status: `copy-disabled` goes through `standIn`, which only overrides
+  the caster's own slot. They are entries in this same map, read from
+  their own cast message (the borrowed pane bullet below), so the slice
+  asks nothing more of the core.
 - The snap is the strikes board's `impact` on the interrupted foe,
   keyed on the interrupting skill's id, drawn only when the interrupt
   landed. The other-case panels are the plain `cast` with no `impact`.
@@ -272,12 +273,15 @@ the spark at the hex's caster is one frame.
   message's set, fixed when the entry is made. The map clears for an
   actor on its death and respawn and for everyone at match end; between
   those, expiry alone empties it.
-- The borrowed pane is `onBody` on the caster, from the echo status in
-  the snapshot. The cast message's `status-applied` on the caster gives
-  no foe hit (`signatureStrikeOf` skips a self `status-applied`), so the
-  foe is the echo's `StatusSnapshot.casterId`: its team tints the dot
-  and its hand slot is where the copy's travel starts, a `projectile`
-  to the caster's hand slot drawn only when both are on screen.
+- The borrowed pane is not `onBody`: the thieveries apply no status, so
+  there is no snapshot and no `casterId` to read. It is an entry in the
+  lock map of the first bullet, made from a `skill-disabled` event in a
+  message whose `skillId` is one of the three thieveries: the message's
+  caster holds a copy from the event's `targetId` for its `seconds`,
+  which is how long `standIn` lasts. That foe's team tints the dot and
+  its hand slot is where the copy's travel starts, a `projectile` to the
+  caster's hand slot drawn only when both are on screen. The pane clears
+  with the entry.
 - The band is `onBody` for the `hex-breaker` status, `paintOver`, at
   r+1.25 in the stance band. The break is a message with `cause: "skill"`
   and `skillId: "mesmer.hex-breaker"` (`breaksNextHex.skillId`, logged
