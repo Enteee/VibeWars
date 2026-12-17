@@ -49,6 +49,7 @@ schopnosť na chvíľu zamknú. Prerušenie príliš skoro alebo príliš neskor
 nespraví nič.
 
 Každá profesia má vlastný zvuk pri použití schopnosti; počúvaj zvuk svojho cieľa.
+Vlastný zvuk majú aj zablokovania, zrazenia, neduhy a nevydarené kúzla.
 
 Väčšina prerušení zastaví aj obyčajný útok uprostred švihu: ten úder nikdy
 nedopadne a švih začne odznova. Nepriateľ, ktorý k cieľu ešte len kráča,

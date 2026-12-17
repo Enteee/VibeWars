@@ -53,6 +53,8 @@ taidon hetkeksi. Keskeytä liian aikaisin tai liian myöhään, niin mitään
 ei tapahdu.
 
 Jokaisen ammatin taidoilla on oma äänensä; kuuntele kohteesi ääntä.
+Myös torjunnoilla, kaadoilla, vaivoilla ja epäonnistuneilla loitsuilla on
+kullakin oma äänensä.
 
 Useimmat keskeytykset pysäyttävät myös tavallisen hyökkäyksen kesken
 lyönnin: se isku ei koskaan osu ja lyönti alkaa alusta. Vihollisessa,

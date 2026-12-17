@@ -1485,8 +1485,14 @@ dropping your own (#3366).
 | `respawn-you`      | you respawn or are resurrected; a teammate, 8 dB quieter       | 0.60 s | −10 dBFS | Rising airy chime                             |
 | `crit`             | a critical hit you deal or take, over its hit                  | 0.15 s | −8 dBFS  | Short bright transient                        |
 | `refused`          | the server refuses your cast                                   | 0.16 s | −12 dBFS | Tiny falling two-note blip                    |
-| `weapon-swing`     | your weapon attack misses                                      | 0.16 s | −14 dBFS | Dry, pitchless airy whoosh                    |
+| `weapon-swing`     | your weapon attack misses, is dodged or obstructed             | 0.16 s | −14 dBFS | Dry, pitchless airy whoosh                    |
 | `bow-release`      | you fire a ranged weapon                                       | 0.18 s | −13 dBFS | Soft low string pluck, a tiny snap            |
+| `block`            | an attack on you is blocked or dodged, or yours is blocked     | 0.14 s | −12 dBFS | Short dull wooden-metal clack, no ring        |
+| `knockdown`        | you are knocked down; your own target, 6 dB quieter            | 0.35 s | −7 dBFS  | Low body thump, a short gritty scrape         |
+| `condition-on`     | a condition lands on you                                       | 0.22 s | −13 dBFS | Short sour low pluck, a minor second, dry     |
+| `spell-failed`     | your own cast fails                                            | 0.30 s | −12 dBFS | Soft fizzle, band-passed noise falling        |
+| `carry-ours`       | you or a teammate picks up a flag or relic                     | 0.25 s | −11 dBFS | Quick rising two-note pluck, a fourth         |
+| `carry-dropped`    | a flag or relic your team carried hits the ground              | 0.30 s | −10 dBFS | The same two notes falling, muted             |
 | `objective-ours`   | your team scores an objective                                  | 0.48 s | −8 dBFS  | Bright rising fifth, brass on a sine          |
 | `objective-theirs` | the foe scores an objective                                    | 0.48 s | −9 dBFS  | The same fifth falling, darker                |
 | `lever`            | a lever within 350 of you flips                                | 0.18 s | −12 dBFS | Dry wooden clack, short metal ratchet         |

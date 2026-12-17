@@ -47,6 +47,7 @@ chúng bị tiêu và kỹ năng phải hồi chiêu; một số đòn ngắt c�
 một lúc. Ngắt quá sớm hay quá muộn thì không có gì xảy ra.
 
 Mỗi nghề có âm thanh riêng khi dùng kỹ năng; hãy lắng nghe âm thanh của mục tiêu.
+Đỡ đòn, quật ngã, Dị trạng và phép thất bại cũng đều có âm thanh riêng.
 
 Hầu hết đòn ngắt cũng chặn một đòn tấn công thường giữa chừng: cú đánh đó
 không bao giờ trúng và cú vung bắt đầu lại. Địch còn đang đi tới mục tiêu

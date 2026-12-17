@@ -1,5 +1,5 @@
 /**
- * Every sound effect the client plays, combat (#104) and objectives (#1387) and the
+ * Every sound effect the client plays, combat (#104, #5317) and objectives (#1387) and the
  * world's levers, gates and walls (#3139).
  * This is the single list: each id has exactly one file at
  * `public/sfx/<id>.mp3`, rendered from `audio/sfx/<id>.strudel.js` by
@@ -22,6 +22,12 @@ export const SOUND_IDS = [
   "refused",
   "weapon-swing",
   "bow-release",
+  "block",
+  "knockdown",
+  "condition-on",
+  "spell-failed",
+  "carry-ours",
+  "carry-dropped",
   "objective-ours",
   "objective-theirs",
   "lever",

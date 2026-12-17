@@ -31,8 +31,12 @@ const OWN_MINION_DEATH_DB = -6;
 /** How much quieter a teammate's respawn is than your own (#3366). */
 const ALLY_RESPAWN_DB = -8;
 
-/** The cue a status landing on you plays, by its category (#3297). */
+/** How much quieter a knockdown you cause is than one on you (#5317). */
+const KNOCKDOWN_DEALT_DB = -6;
+
+/** The cue a status landing on you plays, by its category (#3297, #5317). */
 const STATUS_CUES: Partial<Record<StatusCategory, SoundId>> = {
+  condition: "condition-on",
   enchantment: "enchant-on",
   hex: "hex-on",
   stance: "stance-on",
@@ -51,6 +55,7 @@ export function soundsForCombat(
   latest: MatchSnapshot | undefined,
 ): Cue[] {
   const mine = message.casterSessionId === selfId;
+  const swungByMe = mine && message.cause === "weapon";
   const tick = isTick(message);
   const sounds: Cue[] = [];
   const once = (id: SoundId): void => {
@@ -104,6 +109,36 @@ export function soundsForCombat(
       case "interrupt-missed":
         if (mine) {
           sounds.push("interrupt-missed");
+        }
+        break;
+      case "attack-missed":
+      case "attack-obstructed":
+        if (swungByMe) {
+          once("weapon-swing");
+        }
+        break;
+      case "attack-dodged":
+        if (onMe) {
+          once("block");
+        } else if (swungByMe) {
+          once("weapon-swing");
+        }
+        break;
+      case "attack-blocked":
+        if (onMe || mine) {
+          once("block");
+        }
+        break;
+      case "knocked-down":
+        if (onMe) {
+          sounds.push("knockdown");
+        } else if (mine) {
+          sounds.push({ id: "knockdown", db: KNOCKDOWN_DEALT_DB });
+        }
+        break;
+      case "spell-failed":
+        if (onMe) {
+          once("spell-failed");
         }
         break;
       case "death": {
@@ -307,7 +342,9 @@ const LOUD_EARSHOT = 2 * AREA_EARSHOT;
  * stone gate or an energy barrier moving, a breakable wall crumbling,
  * each when near enough to `selfId`. Distance is on the ground, layers
  * ignored: sound carries over a ledge. Each id plays at most once, so a
- * lever that moves three gates grinds once. Without a `prev`, or
+ * lever that moves three gates grinds once. A flag or relic your side
+ * takes up, or lets fall to the ground, plays wherever it is (#5317); one
+ * planted on the stand or the altar is no drop. Without a `prev`, or
  * without a player of your own, nothing plays.
  */
 export function soundsForWorld(
@@ -352,7 +389,56 @@ export function soundsForWorld(
       sounds.add("wall-crumble");
     }
   });
+  const side = self.team;
+  for (const [before, after] of [
+    ...pairs(prev.flags, next.flags),
+    ...pairs(prev.relics, next.relics),
+  ]) {
+    if (after.kind === "carried" && before.kind !== "carried") {
+      if (playerById(next, after.carrierId)?.team === side) {
+        sounds.add("carry-ours");
+      }
+    } else if (after.kind === "ground" && before.kind === "carried") {
+      if (playerById(prev, before.carrierId)?.team === side) {
+        sounds.add("carry-dropped");
+      }
+    }
+  }
   return [...sounds];
+}
+
+/** Each team's flag or relic place in `prev` and `next`, matched by team (#5317). */
+function pairs<Place extends { readonly kind: string }>(
+  prev: readonly { readonly team: number; readonly place: Place }[],
+  next: readonly { readonly team: number; readonly place: Place }[],
+): [Place, Place][] {
+  return next.flatMap(({ team, place }) => {
+    const before = prev.find((carried) => carried.team === team)?.place;
+    return before === undefined ? [] : [[before, place] as [Place, Place]];
+  });
+}
+
+/**
+ * The cue your own ranged shot leaving the string plays (#5317). Its
+ * combat message arrives only when it lands, so the release is read off
+ * the snapshot's projectiles: a weapon's shot of yours, an attack skill's
+ * included, that `prev` did not carry. A spell's flight carries its
+ * `skillId` and is heard from its cast. A melee swing's hit or miss is
+ * heard from its message.
+ */
+export function soundsForSwing(
+  prev: MatchSnapshot | undefined,
+  next: MatchSnapshot,
+  selfId: string,
+): SoundId[] {
+  if (prev === undefined) {
+    return [];
+  }
+  const known = new Set(prev.projectiles.map((shot) => shot.id));
+  const released = next.projectiles.some(
+    (shot) => shot.attackerId === selfId && shot.skillId === undefined && !known.has(shot.id),
+  );
+  return released ? ["bow-release"] : [];
 }
 
 /**

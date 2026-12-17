@@ -52,6 +52,8 @@ også evnen et stykke tid. Afbryder du for tidligt eller for sent, sker
 der ingenting.
 
 Hver professions kast har sin egen lyd; lyt efter dit måls.
+Blokeringer, væltninger, tilstande og mislykkede besværgelser har også hver
+deres egen lyd.
 
 De fleste afbrydelser stopper også et almindeligt angreb midt i svinget:
 det slag lander aldrig, og svinget starter forfra. En fjende, der stadig
