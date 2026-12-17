@@ -23,6 +23,9 @@ overrides:
   # cross-spawn <7.1 has a command injection on Windows (GHSA-ghv9-86vm-4v8m, #4546).
   # Dev-only: eslint. Exact pin: the 7.1.2 tarball is the one that was reviewed.
   cross-spawn: 7.1.2
+  # semver 7.8.5 has a ReDoS (#5345). Dev-only: typescript-estree
+  # pins it exactly. Exact pin: drop once typescript-estree ships 7.8.6 itself.
+  semver: 7.8.6
 
 # picomatch <=4.0.7 has a high ReDoS advisory with no patched release
 # (GHSA-fc5q-39xc-vjpf, #3525). Dev-only: typescript-eslint, vite and vitest -> tinyglobby
