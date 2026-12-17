@@ -102,18 +102,19 @@ once, no damage, no shatter: a quiet end tells the player it was wasted.
 **Wastrel's Demise** (whole, 5 s): the hourglass with the lower bulb
 filled, the sand already ran. 8 damage every second, to it and adjacent
 foes: the pane flashes and a small spark takes the damage, the bar drops
-a step, no shards. A
-crack grows in the pane with the beats; five pulses, then it ends on
-time. If the foe uses a skill it ends early: the pane dissolves to dust
+a step, no shards. Each pulse is an `impact` under Demise's own skill id,
+not a trigger, drawn like any other. A crack grows in the pane with
+the time; five pulses, then it ends on time. If the foe uses a skill it ends early: the pane dissolves to dust
 mid-pulse, no final damage. Worry and Demise are the two Arcane marks
 that reward a foe for acting.
 
 **Mind Wrack** (whole, 5..33 s): a web, three hairlines from the
 centre, a mind starting to crack. Each of the caster's other Mesmer
-skills on the foe costs it 1 energy: the pane flashes, one mote leaves
-the head, and a crack grows in the pane. At zero energy the pane
-shatters for real, the spark is the damage (15..83), and the hex ends. A hex
-that ends by triggering, like the cocked ones, but it took many beats.
+skills on the foe costs it 1 energy: the pane flashes and one mote
+leaves the head. The cracks in the web are the hex's remaining time,
+as Demise's are, not a count: the client knows no count. The trigger
+that empties the energy carries damage (15..83), so that impact
+shatters the pane for real, the spark is the damage, and the hex ends.
 
 **Overload** (whole, 5 s): the burst glyph. If the foe is using a skill
 as the hex lands, it takes 15..63 damage and adjacent foes 11..47. The
@@ -160,12 +161,13 @@ dissolves to dust like any pane.
 **Panic** (elite, whole, 1..8 s): three linked dots, minds sharing
 one panic. One thread to the target, and a pane forms on it and on
 every nearby foe at once, each with the gold edge of an elite's first
-second. The panes are linked by a dashed violet hairline from slot to
-slot, the shared mind: the only Arcane shape that spans bodies while
-worn. When one foe uses a skill the link flashes pink, every pane
-flashes, and the snap lands at the hand of each other foe that was
-casting; the one who acted is not interrupted. The panes hold and crack
-a step; the whole group ends on time, each pane to dust.
+second. Worn, the panes are three separate hexes on three bodies with
+nothing between them: at rest Panic looks like three Visions. When one
+foe uses a skill, the trigger impact carries every hit, so for that
+one beat a pink hairline runs from the actor's slot to each other
+casting foe, whose pane flashes and takes the snap; the one who acted
+is not interrupted. The line is gone with the beat. The panes crack a
+step with time and each ends on its own clock, to dust.
 
 **Enchanter's Conundrum** (elite, frosted, 10 s): a frosted pane with a
 brass glyph, the enchantment ring in miniature with a knot through it;
@@ -191,10 +193,10 @@ under the other; gold-edged for the first second. The cast interrupts a
 spell or chant (the snap at the foe's hand) and the interrupted foe
 suffers -2 energy degeneration: one mote rises off the head, slowly,
 every two seconds. Nothing flashes, nothing triggers. If the foe was
-not casting there is no hex at all: the thread arrives, the pane never
-finishes forming, and nothing is worn. Without an interrupt Power Flux
-is a miss, and the player sees the pane fail. No spark anywhere in this
-row: Power Flux never deals damage.
+not casting there is no hex at all: the thread arrives and nothing
+follows, no impact and no `onBody`. The cast art cannot know what comes
+after it, so no miss is drawn; the absence is the miss. No spark
+anywhere in this row: Power Flux never deals damage.
 
 **Visions of Regret** (elite, whole, 10 s): an eye, the mind watching
 its own regret. A thread to the target; a pane forms on it and on each
@@ -264,22 +266,25 @@ sand is held at the level it would have reached.
 - Shame's and Guilt's steal is the one travel: motes on a thread from
   the wearer's head to the caster's hand, drawn only when the caster
   is on screen; off screen the motes rise and fade.
-- Panic and Visions of Regret are one `onBody` per hexed foe. Panic's
-  link is drawn between the panes of the foes that share one cast,
-  slot to slot, and flashes with the group's trigger; Visions has no
-  link.
+- Panic and Visions of Regret are one `onBody` per hexed foe, and an
+  `OnBodyArt` paints one body and sees no other, so nothing spans
+  bodies while worn. Panic's pink line is drawn by the trigger
+  `impact`, whose frame carries the hits, from the actor to each foe
+  it snaps, for that beat only.
 - Overload and the Conundrum's unenchanted case are `cast` plus
   `impact`: the pane forming cracked and shattering in one beat, the
   echo to adjacent as `dark-strikes.ts` and the Fire strikes carry
   theirs.
 - Worry's sand, Demise's and Mind Wrack's cracks and the elites' gold
   are the pane's own state: the `onBody` draws from the hex's remaining
-  time and, for Mind Wrack, its trigger count. Overload's degeneration
+  time only (a snapshot status is id, end, duration and caster; there
+  is no counter, and the slice adds no wire field). Overload's degeneration
   and Power Flux's are the bar's and the energy row's; the mark adds
   only Flux's slow motes.
-- Power Flux's hex is applied only to a foe that was casting, so a
-  Power Flux `cast` with no `onBody` after it is the miss: the pane
-  forming at the slot and fading in the same beat.
+- Power Flux's hex is applied only to a foe that was casting. A
+  `CastArt` cannot know what follows it, so there is no miss art: the
+  cast is the thread, the hit is the snap `impact`, the hex is the
+  `onBody`, and a cast with neither after it simply shows nothing more.
 - Everything is `paintOver`; the end's dust ellipse is the only
   `paintUnder`. Nothing above r+6. The pane is 5.2 by 7.2 u at the slot
   (0.82 r, -0.8 r); the stack fans the `n`th pane 2.4 u left and 2.6 u
