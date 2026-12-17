@@ -173,7 +173,7 @@ const rows = [];
 
 // 0 Family language ------------------------------------------------------------------
 {
-  const demo = /** @type {Pt} */ ([205, 150]);
+  const demo = /** @type {Pt} */ ([160, 150]);
   let glyphs = "";
   /** @type {Array<"healing" | "enchantment" | "sacrifice">} */
   const kinds = ["healing", "enchantment", "sacrifice"];
