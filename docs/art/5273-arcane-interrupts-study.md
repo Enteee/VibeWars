@@ -244,15 +244,18 @@ the spark at the hex's caster is one frame.
 
 - **No new wire (architect, 2026-12-17).** `apps/web` has no per-actor
   disabled-skill state yet, but every `cast.disable` already logs a
-  `skill-disabled` combat event (`targetId`, `skillId`,
-  `durationSeconds`) on the combat channel every client gets. The web
-  derives a per-actor map of disabled skills from those events,
+  `skill-disabled` combat event (`kind`, `targetId`, `skillId`,
+  `seconds`; `effects.ts`) on the combat channel every client gets. The
+  web derives a per-actor map of disabled skills from those events,
   expiring on the match clock, and the worn locks draw from it. The
-  event does not say _by what_, so the lock's shape comes from the set
-  disabled on one actor in one instant: one skill is the lock, several
-  sharing an attribute are the fan, every skill is the shutter, and a
-  set that is all signets wears the ticks. Psychic Distraction's own
-  disabled skill is the same lock on the caster with the gold notch.
+  event carries neither the source nor the disabling skill, so the
+  lock's shape comes from the set of `skill-disabled` events in one
+  combat message, for one target: one event is the lock, several whose
+  skills share an attribute (from the catalog) are the fan, a set that
+  is every skill the actor has is the shutter, and a set in which every
+  skill is a signet (again the catalog) wears the ticks. Psychic
+  Distraction's own disabled skill is an event in the same message whose
+  target is the message's caster: the same lock, with the gold notch.
   Copies (Arcane Thievery, Arcane Larceny, Simple Thievery) draw from
   the echo status already in the snapshot, not the self-only bar. The
   borrowed pane needs only that a copy is held and that it came from a
@@ -260,19 +263,29 @@ the spark at the hex's caster is one frame.
 - The snap is the strikes board's `impact` on the interrupted foe,
   keyed on the interrupting skill's id, drawn only when the interrupt
   landed. The other-case panels are the plain `cast` with no `impact`.
-- A lock is `onBody`, `paintOver`, at the hand slot (-0.82 r, +0.1 r),
-  drawn from the disable's remaining time; the fan from the count of
-  skills disabled by one Power Block; the shutter when every skill of
-  the actor is disabled by one source; the notch when all but the
-  source itself are; the ticks from the caster's signet count at cast
-  time, carried on the disable.
-- The borrowed pane is `onBody` on the caster, from the stand-in slot
-  and its origin's team; the copy's travel is a `projectile` from the
-  foe's hand slot to the caster's, drawn only when both are on screen.
+- A lock is not `onBody`: `onBodyOf` looks a mark up by a status id in
+  the snapshot, and a disabled skill is no status. It is a new per-actor
+  worn layer, `paintOver` at the hand slot (-0.82 r, +0.1 r), fed by the
+  derived map of the first bullet and scoped by the slice card. Each
+  entry is drawn from its remaining `seconds` on the match clock; the
+  fan, the shutter, the notch and the ticks are properties of the
+  message's set, fixed when the entry is made. The map clears for an
+  actor on its death and respawn and for everyone at match end; between
+  those, expiry alone empties it.
+- The borrowed pane is `onBody` on the caster, from the echo status in
+  the snapshot. The cast message's `status-applied` on the caster gives
+  no foe hit (`signatureStrikeOf` skips a self `status-applied`), so the
+  foe is the echo's `StatusSnapshot.casterId`: its team tints the dot
+  and its hand slot is where the copy's travel starts, a `projectile`
+  to the caster's hand slot drawn only when both are on screen.
 - The band is `onBody` for the `hex-breaker` status, `paintOver`, at
-  r+1.25 in the stance band; the break is an `impact` on the wearer
-  keyed on the status when it ends by a hex, with the spark drawn at
-  the hex's caster when on screen. The storm is `groundAura` plus
+  r+1.25 in the stance band. The break is a message with `cause: "skill"`
+  and `skillId: "mesmer.hex-breaker"` (`breaksNextHex.skillId`, logged
+  by `breakHex` in `simulation.ts`): its hit is the hex's caster, who
+  takes the damage, and `frame.caster` is the wearer. So the break is an
+  `impact` keyed on the skill id, the spark is the hit, and the band's
+  shattering is drawn at `frame.caster` as the status leaves the
+  snapshot (`OnBodyEnd`). The storm is `groundAura` plus
   `groundPulse`, as the Earth and Water areas are, with the hits as
   `impact` on each foe inside. The dust is the only `paintUnder`.
 - Blackout's touch is `cast` with no thread and `impact` on both
@@ -282,5 +295,4 @@ the spark at the hex's caster is one frame.
 ## Out of scope
 
 Illusion, Inspiration and Fast Casting; the renderer's halo, cast bar
-and status row themselves; the wire state the first renderer note asks
-for; mechanics and sound.
+and status row themselves; mechanics and sound.
