@@ -134,6 +134,17 @@ import {
   WARD_OF_STABILITY,
   WARD_OF_WEAKNESS,
 } from "../earth-wards.js";
+import {
+  ARMOR_OF_EARTH,
+  IRON_MIST,
+  KINETIC_ARMOR,
+  MAGNETIC_AURA,
+  OBSIDIAN_FLESH,
+  SLIVER_ARMOR,
+  STONE_SHEATH,
+  STONE_STRIKER,
+  STONEFLESH_AURA,
+} from "../earth-statuses.js";
 import { METEOR_SHOWER } from "../meteor-shower.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
@@ -260,4 +271,14 @@ export const ELEMENTALIST_SIGNATURES: SignatureTable = {
   "elementalist.ward-against-foes": { groundAura: WARD_AGAINST_FOES },
   "elementalist.ward-of-stability": { groundAura: WARD_OF_STABILITY },
   "elementalist.ward-of-weakness": { groundAura: WARD_OF_WEAKNESS },
+  // Earth Magic enchantments (#5327): earth-statuses.ts.
+  "elementalist.armor-of-earth": ARMOR_OF_EARTH,
+  "elementalist.obsidian-flesh": OBSIDIAN_FLESH,
+  "elementalist.kinetic-armor": KINETIC_ARMOR,
+  "elementalist.magnetic-aura": MAGNETIC_AURA,
+  "elementalist.sliver-armor": SLIVER_ARMOR,
+  "elementalist.iron-mist": IRON_MIST,
+  "elementalist.stone-sheath": STONE_SHEATH,
+  "elementalist.stoneflesh-aura": STONEFLESH_AURA,
+  "elementalist.stone-striker": STONE_STRIKER,
 };
