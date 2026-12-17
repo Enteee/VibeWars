@@ -1,4 +1,4 @@
-import { AREA_NEARBY } from "@vibewars/game-core";
+import { AREA_IN_THE_AREA, AREA_NEARBY } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { headOf } from "./air-strikes.js";
 import { ARCANE_PINK } from "./arcane-vocab.js";
@@ -99,6 +99,21 @@ describe("Domination Magic's strikes (#5350)", () => {
   it.each(DOMINATION_STRIKES)("%s: draws nothing for a strike that hit nobody", (id) => {
     expect(seen(both(id, strike(0.1, { hits: [] })))).toEqual([]);
   });
+
+  // The engine cuts a strike off at its life, so a late shatter must have faded by then, not pop.
+  it.each(DOMINATION_STRIKES)(
+    "%s: has faded by the end of its life, however far it splashed",
+    (id) => {
+      const far = [
+        ...SPLASH,
+        hit({ at: { x: 300 + AREA_IN_THE_AREA * 0.4, y: 300 } }),
+        hit({ at: { x: 300, y: 300 + AREA_NEARBY + 20 } }),
+      ];
+      const life = impactOf(id)?.life(strike(0, { hits: far })) ?? 0;
+      const shapes = seen(both(id, strike(life - 0.01, { hits: far })));
+      expect(Math.max(0, ...shapes.map((shape) => shape.alpha))).toBeLessThan(0.15);
+    },
+  );
 
   // The frame cannot tell a summoned body or a bonus packet: nothing keys on a second damage event.
   it.each(DOMINATION_STRIKES)(

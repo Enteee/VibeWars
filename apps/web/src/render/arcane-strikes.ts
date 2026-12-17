@@ -70,6 +70,10 @@ const PANE_CRACKED = 0.2;
 const SHATTER_AT = 0.18;
 const SHATTER_SECONDS = 0.4;
 const SHATTER_FADE = 0.4;
+/** When every late shard has faded, s: the engine cuts the strike off at its life, whatever the delays. */
+const FADE_END = STRIKE_LIFE - 0.02;
+/** How long a flight's shards take to fade once they land, s. */
+const SHARDS_FADE = 0.1;
 /** When the dust settles, s. */
 const DUST_AT = 0.22;
 /** A pane's beat once cracked, and how cracked it holds under reduced motion. */
@@ -126,9 +130,11 @@ function shatterOf(frame: ImpactFrame, delay = 0): { k: number; alpha: number } 
   if (age < 0) {
     return { k: 0, alpha: 0 };
   }
+  // A late starter flies faster, and every shatter fades on the strike's own clock, ending by FADE_END.
+  const flight = Math.max(SHARDS_FADE, Math.min(SHATTER_SECONDS, FADE_END - delay - SHATTER_AT));
   return {
-    k: 0.15 + 1.45 * easeOut(clamp01(age / SHATTER_SECONDS)),
-    alpha: 1 - clamp01((age + SHATTER_AT - SHATTER_FADE) / (STRIKE_LIFE - SHATTER_FADE - 0.02)),
+    k: 0.15 + 1.45 * easeOut(clamp01(age / flight)),
+    alpha: 1 - clamp01((frame.age - SHATTER_FADE) / (FADE_END - SHATTER_FADE)),
   };
 }
 
@@ -652,8 +658,10 @@ function shardsTo(
       shatterFlash(painter, headOf(hit), 6, 1);
       continue;
     }
-    const t = (frame.age - start) / seconds;
-    const alpha = 1 - clamp01((frame.age - start - seconds - 0.08) / 0.1);
+    // Landed shards hold a moment, then fade: by FADE_END however late they flew.
+    const fadeFrom = Math.min(start + seconds + 0.08, FADE_END - SHARDS_FADE);
+    const t = (frame.age - start) / Math.min(seconds, fadeFrom - start);
+    const alpha = 1 - clamp01((frame.age - fadeFrom) / SHARDS_FADE);
     flyingShards(painter, from, headOf(hit), Math.min(t, 1), alpha, seed);
   }
 }
