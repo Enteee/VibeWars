@@ -16,7 +16,16 @@
 // writes docs/art/5273-arcane-domination-study.png. The Arcane shapes are in
 // arcane-study-vocab.mjs so the later Arcane boards draw the same glass.
 
-import { C, body, f, panel, prng, render, text } from "./skill-signature-study-lib.mjs";
+import {
+  C,
+  body,
+  f,
+  panel,
+  prng,
+  render,
+  text,
+  wrapCaption,
+} from "./skill-signature-study-lib.mjs";
 import { arcaneVocab } from "./arcane-study-vocab.mjs";
 
 /** @typedef {[number, number]} Pt */
@@ -809,11 +818,26 @@ const bodyAt = (p, team) => body(p[0], p[1], S, team, BODY);
 const LEFT = 20;
 const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
-const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
+const CAPTION_LINES = 5; // the longest caption on this board; a line past the budget lands on the next row's title
+const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
 const EXTRA_ROWS = 3;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52; // 52: three footer lines
 const HEADS = ["cast / the kit", "the instant", "impact", "end beat"];
+
+/** @type {string[]} */
+const longCaptions = [];
+const checkCaption = (
+  /** @type {number} */ ri,
+  /** @type {number} */ bi,
+  /** @type {string} */ cap,
+) => {
+  const n = wrapCaption(cap, PW, 11).length;
+  if (n > CAPTION_LINES)
+    longCaptions.push(
+      `row ${String(ri)} panel ${String(bi)}: ${String(n)} lines: ${cap.slice(0, 48)}`,
+    );
+};
 
 let boardBody = "";
 rows.forEach((row, ri) => {
@@ -826,6 +850,7 @@ rows.forEach((row, ri) => {
     "#d8dde3",
   );
   row.beats.forEach((beat, bi) => {
+    checkCaption(ri, bi, row.captions[bi]);
     const x = LEFT + bi * (PW + GAP);
     boardBody += `<g transform="translate(${f(x)} ${f(y + 18)})">${panel(0, 0, PW, PH, beat, row.captions[bi], ri * 10 + bi + 1)}</g>`;
   });
@@ -839,6 +864,7 @@ const extraRow = (ri, title, extras) => {
   const y = TOP + ri * ROW_H;
   boardBody += text(LEFT, y + 12, `${String(ri)}. ${title}`, 13, "#d8dde3");
   extras.forEach(([art, cap, floor], bi) => {
+    checkCaption(ri, bi, cap);
     const x = LEFT + bi * (PW + GAP);
     boardBody += `<g transform="translate(${f(x)} ${f(y + 18)})">${panel(0, 0, PW, PH, art, cap, ri * 100 + bi, floor)}</g>`;
   });
@@ -942,6 +968,10 @@ extraRow(rows.length + 2, "Apart from the hex halo, Dark, Water and Air", [
     STUDY,
   ],
 ]);
+
+if (longCaptions.length > 0) {
+  throw new Error(`captions over ${String(CAPTION_LINES)} lines:\n  ${longCaptions.join("\n  ")}`);
+}
 
 const svg =
   `<svg xmlns="http://www.w3.org/2000/svg" width="${String(W)}" height="${String(H)}" viewBox="0 0 ${String(W)} ${String(H)}">` +
