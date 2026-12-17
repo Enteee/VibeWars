@@ -91,8 +91,7 @@ are the captions'.
    thread, thinner than any limb mark. The snap and the end play as one
    beat (300 + 600 ms): the vial bursts, three shards leave the belt, the
    pale fill flashes, the cracks drive in, and the leech is already
-   sliding. Also ends on the caster's death (`endsOnSourceDeath`): the
-   plain end beat.
+   sliding.
 3. **Depravity (elite)**. 5 to 17 s; when the foe casts a spell, it and
    one nearby foe lose 4 energy (`bearer-casts-spell`, a splash). The
    vial again, but leaning, a lit crack down its side and a bead held at
@@ -263,8 +262,9 @@ its neighbours; the places and the silhouettes carry it.
   foe and the shiver are drawn here so the shape is set when it can.
 - Wither's end is its own trigger (`endsWhenTriggered`): the burst impact
   and the `OnBodyEnd` of the status play as one beat, shards still landing
-  as the leech sinks. Wither's and the shivers' end on the caster's death
-  (`endsOnSourceDeath`) is the plain end beat.
+  as the leech sinks. Spinal Shivers' end on the caster's death (`endsOnSourceDeath`) is
+  the plain end beat; Shivers of Dread shares the trigger but not that
+  end, and Wither has none either.
 - Malaise and Atrophy are worn only and read nothing. The vial's fill
   cycles on the match clock, since the frame carries no energy; the band's
   squeeze is the first 400 ms of the worn life. Vocal Minority's refusal
