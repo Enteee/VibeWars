@@ -20,7 +20,18 @@
 // Run: node scripts/assets/5273-holy-healing-study.mjs
 // Writes docs/art/5273-holy-healing-study.png and prints its byte size.
 
-import { C, body, disc, f, line, panel, prng, render, text } from "./skill-signature-study-lib.mjs";
+import {
+  C,
+  body,
+  disc,
+  f,
+  line,
+  panel,
+  prng,
+  render,
+  text,
+  wrapCaption,
+} from "./skill-signature-study-lib.mjs";
 import { holyMendVocab } from "./holy-mend-vocab.mjs";
 
 /** @typedef {[number, number]} Pt */
@@ -33,8 +44,23 @@ const PH = 220;
 const K = holyMendVocab(S);
 const K2 = holyMendVocab(2.4); // the close-ups
 
-const { u, BODY, TAU, HOLY, TRAIN, HALL, SNOW, WET_SAND, HEAVENLY, TONE, R, feet, holyRay, flashRing, castGlow, fallen } =
-  K;
+const {
+  u,
+  BODY,
+  TAU,
+  TRAIN,
+  HALL,
+  SNOW,
+  WET_SAND,
+  HEAVENLY,
+  TONE,
+  R,
+  feet,
+  holyRay,
+  flashRing,
+  castGlow,
+  fallen,
+} = K;
 
 const BRASS = TONE.brass;
 const VIOLET = TONE.violet;
@@ -116,21 +142,32 @@ const wear = (a, ...marks) => ({
 /** A friendly body at `b` with `health` wearing `marks`. @param {Pt} b @param {number} health @param {Mark[]} marks */
 const ally = (b, health, ...marks) => wear({ x: b[0], y: b[1], team: C.friend, health }, ...marks);
 /** An enchanted friendly body. @param {Pt} b @param {number} health @param {Mark[]} marks */
-const ench = (b, health, ...marks) => wear({ x: b[0], y: b[1], team: C.friend, health, enchanted: true }, ...marks);
+const ench = (b, health, ...marks) =>
+  wear({ x: b[0], y: b[1], team: C.friend, health, enchanted: true }, ...marks);
 /** A hexed friendly body. @param {Pt} b @param {number} health @param {Mark[]} marks */
-const hexedAlly = (b, health, ...marks) => wear({ x: b[0], y: b[1], team: C.friend, health, hexed: true }, ...marks);
+const hexedAlly = (b, health, ...marks) =>
+  wear({ x: b[0], y: b[1], team: C.friend, health, hexed: true }, ...marks);
 /** A plain body. @param {Pt} b */
 const plain = (b, team = C.foe, health = 0.8) =>
   /** @type {Actor} */ ({ x: b[0], y: b[1], team, health });
-/** The Monk mid-cast, glow on the hand toward `t`. @param {Pt} b @param {Pt} t */
+/** The Monk mid-cast, glow on the hand toward `t`. @param {Pt} b @param {Pt} t @param {Rnd} rnd */
 const monk = (b, t, rnd, k = 0.6, banked = 0) =>
   wear(
-    /** @type {Actor} */ ({ x: b[0], y: b[1], team: C.friend, cast: k, over: k > 0 ? castGlow(b, t, rnd) : "" }),
+    /** @type {Actor} */ ({
+      x: b[0],
+      y: b[1],
+      team: C.friend,
+      cast: k,
+      over: k > 0 ? castGlow(b, t, rnd) : "",
+    }),
     ...(banked > 0 ? [K.bankedHand(b, banked)] : []),
   );
 /** The Monk after the cast, no glow. @param {Pt} b */
 const monkIdle = (b, banked = 0) =>
-  wear(/** @type {Actor} */ ({ x: b[0], y: b[1], team: C.friend, health: 0.9 }), ...(banked > 0 ? [K.bankedHand(b, banked)] : []));
+  wear(
+    /** @type {Actor} */ ({ x: b[0], y: b[1], team: C.friend, health: 0.9 }),
+    ...(banked > 0 ? [K.bankedHand(b, banked)] : []),
+  );
 
 /** Air art as a Mark on the body, so it sorts with it. @param {string} over @param {string} [under] */
 const mark = (over, under = "") => /** @type {Mark} */ ({ under, over });
@@ -180,7 +217,11 @@ const rows = [];
       scene({
         Z: 1,
         actors: ladder.map((p, i) =>
-          ally(p, 0.4 + i * 0.1, holyMendVocab(1).heal(p, [70, 88, 104, 151][i], 0.95, prng(300 + i))),
+          ally(
+            p,
+            0.4 + i * 0.1,
+            holyMendVocab(1).heal(p, [70, 88, 104, 151][i], 0.95, prng(300 + i)),
+          ),
         ),
       }),
       scene({
@@ -213,7 +254,9 @@ const rows = [];
     name: "Orison of Healing: the plain pour, 70, 1 s",
     beats: [
       scene({ actors: [monk(CASTER, ALLY, rnd, 0.6), ally(ALLY, 0.35)] }),
-      scene({ actors: [monk(CASTER, ALLY, rnd, 1), ally(ALLY, 0.35, K.heal(ALLY, 70, 0.6, prng(111)))] }),
+      scene({
+        actors: [monk(CASTER, ALLY, rnd, 1), ally(ALLY, 0.35, K.heal(ALLY, 70, 0.6, prng(111)))],
+      }),
       scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.5, K.heal(ALLY, 70, 1.2, prng(111)))] }),
       scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.5, K.heal(ALLY, 70, 1.8, prng(111)))] }),
     ],
@@ -260,7 +303,9 @@ const rows = [];
   rows.push({
     name: "Dwayna's Kiss: 56, and 35 more for each enchantment and hex the ally wears",
     beats: [
-      scene({ actors: [monk(CASTER, ALLY, rnd, 0.6), hexedAlly(ALLY, 0.45, K.scourge(ALLY, "healing"))] }),
+      scene({
+        actors: [monk(CASTER, ALLY, rnd, 0.6), hexedAlly(ALLY, 0.45, K.scourge(ALLY, "healing"))],
+      }),
       scene({
         actors: [
           monk(CASTER, ALLY, rnd, 1),
@@ -271,7 +316,10 @@ const rows = [];
       scene({
         actors: [
           monkIdle(CASTER),
-          { ...hexedAlly(ALLY, 0.45, K.scourge(ALLY, "healing"), K.heal(ALLY, 126, 0.7, prng(132))), enchanted: true },
+          {
+            ...hexedAlly(ALLY, 0.45, K.scourge(ALLY, "healing"), K.heal(ALLY, 126, 0.7, prng(132))),
+            enchanted: true,
+          },
         ],
         air: K.kiss(ALLY, marks, prng(131), 1),
       }),
@@ -293,7 +341,9 @@ const rows = [];
     name: "Heal Other: the big pour, 151, other ally only",
     beats: [
       scene({ actors: [monk(CASTER, ALLY, rnd, 0.75), ally(ALLY, 0.25)] }),
-      scene({ actors: [monk(CASTER, ALLY, rnd, 1), ally(ALLY, 0.25, K.heal(ALLY, 151, 0.6, prng(141)))] }),
+      scene({
+        actors: [monk(CASTER, ALLY, rnd, 1), ally(ALLY, 0.25, K.heal(ALLY, 151, 0.6, prng(141)))],
+      }),
       scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.6, K.heal(ALLY, 151, 1.2, prng(141)))] }),
       scene({
         actors: [
@@ -318,12 +368,25 @@ const rows = [];
   rows.push({
     name: "Cure Hex: the hex lifts, then 86 if one was lifted",
     beats: [
-      scene({ actors: [monk(CASTER, ALLY, rnd, 0.6), hexedAlly(ALLY, 0.5, K.scourge(ALLY, "healing"))] }),
       scene({
-        actors: [monk(CASTER, ALLY, rnd, 1), ally(ALLY, 0.5, mark(K.hexLift(ALLY, 0.6, 0, prng(151))))],
+        actors: [monk(CASTER, ALLY, rnd, 0.6), hexedAlly(ALLY, 0.5, K.scourge(ALLY, "healing"))],
       }),
       scene({
-        actors: [monkIdle(CASTER), ally(ALLY, 0.5, mark(K.hexLift(ALLY, 1.1, 1, prng(151))), K.heal(ALLY, 86, 0.7, prng(152)))],
+        actors: [
+          monk(CASTER, ALLY, rnd, 1),
+          ally(ALLY, 0.5, mark(K.hexLift(ALLY, 0.6, 0, prng(151)))),
+        ],
+      }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(
+            ALLY,
+            0.5,
+            mark(K.hexLift(ALLY, 1.1, 1, prng(151))),
+            K.heal(ALLY, 86, 0.7, prng(152)),
+          ),
+        ],
       }),
       scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.5)], air: K.nothing(ALLY) }),
     ],
@@ -343,11 +406,26 @@ const rows = [];
     name: "Words of Comfort: the shawl, 56, and 44 more on a conditioned ally",
     beats: [
       scene({ actors: [monk(CASTER, ALLY, rnd, 0.6), ally(ALLY, 0.5)], air: K.word(CASTER, 0.6) }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.5, mark(K.shawl(ALLY, 1), K.pool(ALLY, 7)))] }),
       scene({
-        actors: [monkIdle(CASTER), ally(ALLY2, 0.4, mark(K.shawl(ALLY2, 1, true), K.pool(ALLY2, 10)), mark(K.smudgeLift(ALLY2, 0, 0, prng(161))))],
+        actors: [monkIdle(CASTER), ally(ALLY, 0.5, mark(K.shawl(ALLY, 1), K.pool(ALLY, 7)))],
       }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY2, 0.62, mark(K.shawl(ALLY2, 1.6, true)), K.heal(ALLY2, 100, 1.3, prng(162)))] }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(
+            ALLY2,
+            0.4,
+            mark(K.shawl(ALLY2, 1, true), K.pool(ALLY2, 10)),
+            mark(K.smudgeLift(ALLY2, 0, 0, prng(161))),
+          ),
+        ],
+      }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(ALLY2, 0.62, mark(K.shawl(ALLY2, 1.6, true)), K.heal(ALLY2, 100, 1.3, prng(162))),
+        ],
+      }),
     ],
     captions: [
       "cast, 1 s: words again, the arcs at the mouth, but these are spoken to the ally: the shawl that follows is theirs",
@@ -369,10 +447,22 @@ const rows = [];
         actors: [monk(CASTER, ALLY, rnd, 0.6), ally(ALLY, 0.5), plain(far, C.friend, 0.5)],
         air: K.reachRing(CASTER, 60, 0.4),
       }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.5)], air: K.whisper(CASTER, ALLY, prng(171), 1) }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.62, mark(K.bloom(ALLY, 1, 1, 5)), mark(K.settle(ALLY, 5, prng(172), 0.6)))] }),
       scene({
-        actors: [monk(CASTER, ALLY2, rnd, 0.5), ally(ALLY, 0.62, mark(K.settle(ALLY, 4, prng(173), 1))), ally(ALLY2, 0.4)],
+        actors: [monkIdle(CASTER), ally(ALLY, 0.5)],
+        air: K.whisper(CASTER, ALLY, prng(171), 1),
+      }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(ALLY, 0.62, mark(K.bloom(ALLY, 1, 1, 5)), mark(K.settle(ALLY, 5, prng(172), 0.6))),
+        ],
+      }),
+      scene({
+        actors: [
+          monk(CASTER, ALLY2, rnd, 0.5),
+          ally(ALLY, 0.62, mark(K.settle(ALLY, 4, prng(173), 1))),
+          ally(ALLY2, 0.4),
+        ],
         air: K.whisper(CASTER, ALLY2, prng(174), 0.5),
       }),
     ],
@@ -391,14 +481,32 @@ const rows = [];
   rows.push({
     name: "Jamei's Gaze: the light comes down at a slant from over the Monk's head, 151",
     beats: [
-      scene({ actors: [monk(CASTER, ALLY, rnd, 0.75), ally(ALLY, 0.3)], air: K.gaze(CASTER, ALLY, 14, 0.2) }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.3, mark("", K.pool(ALLY, 14)))], air: K.gaze(CASTER, ALLY, 14, 1) }),
       scene({
-        actors: [monkIdle(CASTER), ally(ALLY, 0.65, mark(K.bloom(ALLY, 1), K.pool(ALLY, 14, 0.5)), mark(K.settle(ALLY, 10, prng(181), 0.7)))],
+        actors: [monk(CASTER, ALLY, rnd, 0.75), ally(ALLY, 0.3)],
+        air: K.gaze(CASTER, ALLY, 14, 0.2),
+      }),
+      scene({
+        actors: [monkIdle(CASTER), ally(ALLY, 0.3, mark("", K.pool(ALLY, 14)))],
+        air: K.gaze(CASTER, ALLY, 14, 1),
+      }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(
+            ALLY,
+            0.65,
+            mark(K.bloom(ALLY, 1), K.pool(ALLY, 14, 0.5)),
+            mark(K.settle(ALLY, 10, prng(181), 0.7)),
+          ),
+        ],
         air: K.gaze(CASTER, ALLY, 14, 1.6),
       }),
       scene({
-        actors: [monkIdle(CASTER), ally(ALLY, 0.65, K.heal(ALLY, 151, 0.9, prng(182))), ally(ALLY2, 0.5, mark("", K.pool(ALLY2, 14)))],
+        actors: [
+          monkIdle(CASTER),
+          ally(ALLY, 0.65, K.heal(ALLY, 151, 0.9, prng(182))),
+          ally(ALLY2, 0.5, mark("", K.pool(ALLY2, 14))),
+        ],
         air: K.gaze(CASTER, ALLY2, 14, 1),
       }),
     ],
@@ -420,7 +528,18 @@ const rows = [];
     beats: [
       scene({ actors: [monk(CASTER, ALLY, rnd, 0.9), ally(ALLY, 0.4)] }),
       scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.4, mark(K.glint(ALLY, 1)))] }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.58, mark(K.glint(ALLY, 1.6)), mark(K.bloom(ALLY, 1, 0.6, 5)), mark(K.settle(ALLY, 4, prng(191), 0.5)))] }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(
+            ALLY,
+            0.58,
+            mark(K.glint(ALLY, 1.6)),
+            mark(K.bloom(ALLY, 1, 0.6, 5)),
+            mark(K.settle(ALLY, 4, prng(191), 0.5)),
+          ),
+        ],
+      }),
       scene({
         actors: [
           monk(CASTER, ALLY2, rnd, 0.9),
@@ -446,7 +565,9 @@ const rows = [];
     elite: true,
     beats: [
       scene({ actors: [monk(CASTER, ALLY, rnd, 0.75), ench(ALLY, 0.4)] }),
-      scene({ actors: [monk(CASTER, ALLY, rnd, 1), ench(ALLY, 0.4, K.heal(ALLY, 104, 0.6, prng(201)))] }),
+      scene({
+        actors: [monk(CASTER, ALLY, rnd, 1), ench(ALLY, 0.4, K.heal(ALLY, 104, 0.6, prng(201)))],
+      }),
       scene({
         actors: [monkIdle(CASTER), ench(ALLY, 0.6, K.heal(ALLY, 104, 1.3, prng(201)))],
         air: K.returnMotes(ALLY, CASTER, prng(202), 0.7),
@@ -469,10 +590,29 @@ const rows = [];
     name: "Ethereal Light: a column with no body, 85, easily interrupted",
     beats: [
       scene({ actors: [monk(CASTER, ALLY, rnd, 0.6), ally(ALLY, 0.45)] }),
-      scene({ actors: [monk(CASTER, ALLY, rnd, 1), ally(ALLY, 0.45, mark(K.etherealPour(ALLY, 8.5, prng(211), 0.8), K.pool(ALLY, 8.5, 0.6)))] }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.6, mark(K.etherealPour(ALLY, 8.5, prng(211), 1.5)), K.heal(ALLY, 85, 1.3, prng(212)))] }),
       scene({
-        actors: [monk(CASTER, ALLY, rnd, 0.5), ally(ALLY, 0.45, mark(K.dissolve(ALLY, 8.5, prng(213), 0.6))), plain(FOE)],
+        actors: [
+          monk(CASTER, ALLY, rnd, 1),
+          ally(ALLY, 0.45, mark(K.etherealPour(ALLY, 8.5, prng(211), 0.8), K.pool(ALLY, 8.5, 0.6))),
+        ],
+      }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(
+            ALLY,
+            0.6,
+            mark(K.etherealPour(ALLY, 8.5, prng(211), 1.5)),
+            K.heal(ALLY, 85, 1.3, prng(212)),
+          ),
+        ],
+      }),
+      scene({
+        actors: [
+          monk(CASTER, ALLY, rnd, 0.5),
+          ally(ALLY, 0.45, mark(K.dissolve(ALLY, 8.5, prng(213), 0.6))),
+          plain(FOE),
+        ],
         air: hit(CASTER),
       }),
     ],
@@ -492,7 +632,10 @@ const rows = [];
   rows.push({
     name: "Gift of Health: the light gathered in the hand first, 123, then the Monk's other heals disabled 6 s",
     beats: [
-      scene({ actors: [monk(CASTER, ALLY, rnd, 0.75), ally(ALLY, 0.35)], air: K.bundle(CASTER, ALLY, prng(221), 1) }),
+      scene({
+        actors: [monk(CASTER, ALLY, rnd, 0.75), ally(ALLY, 0.35)],
+        air: K.bundle(CASTER, ALLY, prng(221), 1),
+      }),
       scene({ actors: [monkIdle(CASTER), ally(ALLY, 0.35, K.heal(ALLY, 123, 0.6, prng(222)))] }),
       scene({ actors: [monkIdle(CASTER, 1), ally(ALLY, 0.62, K.heal(ALLY, 123, 1.3, prng(222)))] }),
       scene({
@@ -517,10 +660,19 @@ const rows = [];
   rows.push({
     name: "Healing Touch: palm to shoulder, 68 with the Divine Favor bonus doubled, touch range",
     beats: [
-      scene({ actors: [monk(CASTER, NEAR, rnd, 0.75), ally(NEAR, 0.4)], air: K.reachRing(CASTER, 40, 0.4) }),
-      scene({ actors: [monkIdle(CASTER), ally(NEAR, 0.4, mark("", K.pool(NEAR, 7, 0.6)))], air: K.touch(CASTER, NEAR, prng(231), 1) }),
       scene({
-        actors: [monkIdle(CASTER), ally(NEAR, 0.6, mark(K.bloom(NEAR, 1, 1, 8)), mark(K.settle(NEAR, 8, prng(232), 0.7)))],
+        actors: [monk(CASTER, NEAR, rnd, 0.75), ally(NEAR, 0.4)],
+        air: K.reachRing(CASTER, 40, 0.4),
+      }),
+      scene({
+        actors: [monkIdle(CASTER), ally(NEAR, 0.4, mark("", K.pool(NEAR, 7, 0.6)))],
+        air: K.touch(CASTER, NEAR, prng(231), 1),
+      }),
+      scene({
+        actors: [
+          monkIdle(CASTER),
+          ally(NEAR, 0.6, mark(K.bloom(NEAR, 1, 1, 8)), mark(K.settle(NEAR, 8, prng(232), 0.7))),
+        ],
         air: K.touch(CASTER, NEAR, prng(231), 1.6),
       }),
       scene({
@@ -562,7 +714,10 @@ const stackClose = () => {
   return scene({
     Z: 2.4,
     actors: [
-      wear({ x: b[0], y: b[1], team: C.friend, health: 0.6, enchanted: true }, K2.heal(b, 104, 1.2, prng(1201))),
+      wear(
+        { x: b[0], y: b[1], team: C.friend, health: 0.6, enchanted: true },
+        K2.heal(b, 104, 1.2, prng(1201)),
+      ),
       wear({ x: m[0], y: m[1], team: C.friend, health: 0.9 }, K2.bankedHand(m, 0.6)),
     ],
   });
@@ -601,18 +756,40 @@ const crowd = (/** @type {Rnd} */ rnd) => {
 const LEFT = 20;
 const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
-const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
+const CAPTION_LINES = 5; // the longest caption on this board; a line past the budget lands on the next row's title
+const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
 const EXTRA_ROWS = 3;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52; // 52: three footer lines
 const HEADS = ["cast / the hand", "the land", "the settle", "the case / the miss"];
 
+/** @type {string[]} */
+const longCaptions = [];
+const checkCaption = (
+  /** @type {number} */ ri,
+  /** @type {number} */ bi,
+  /** @type {string} */ cap,
+) => {
+  const n = wrapCaption(cap, PW, 11).length;
+  if (n > CAPTION_LINES)
+    longCaptions.push(
+      `row ${String(ri)} panel ${String(bi)}: ${String(n)} lines: ${cap.slice(0, 48)}`,
+    );
+};
+
 let boardBody = "";
 rows.forEach((row, ri) => {
   const y = TOP + ri * ROW_H;
-  boardBody += text(LEFT, y + 12, `${String(ri)}. ${row.name}${row.elite ? "  (elite)" : ""}`, 13, "#d8dde3");
+  boardBody += text(
+    LEFT,
+    y + 12,
+    `${String(ri)}. ${row.name}${row.elite ? "  (elite)" : ""}`,
+    13,
+    "#d8dde3",
+  );
   row.beats.forEach((beat, bi) => {
     const x = LEFT + bi * (PW + GAP);
+    checkCaption(ri, bi, row.captions[bi]);
     boardBody += `<g transform="translate(${f(x)} ${f(y + 18)})">${panel(0, 0, PW, PH, beat, row.captions[bi], ri * 10 + bi + 1)}</g>`;
   });
 });
@@ -626,53 +803,65 @@ const extraRow = (ri, title, extras) => {
   boardBody += text(LEFT, y + 12, `${String(ri)}. ${title}`, 13, "#d8dde3");
   extras.forEach(([art, cap, floor], bi) => {
     const x = LEFT + bi * (PW + GAP);
+    checkCaption(ri, bi, cap);
     boardBody += `<g transform="translate(${f(x)} ${f(y + 18)})">${panel(0, 0, PW, PH, art, cap, ri * 100 + bi, floor)}</g>`;
   });
 };
 
-extraRow(rows.length, "Floors: the kit on the heavenly ground, snow, wet sand and Training Ground grass", [
+extraRow(
+  rows.length,
+  "Floors: the kit on the heavenly ground, snow, wet sand and Training Ground grass",
   [
-    kitOn(prng(2001)),
-    "heavenly ground #e8dfc8: the pour has no edge by design, and here it is the floor's value; the white heart of the shaft, the bloom and the glint's star carry, the pool vanishes",
-    HEAVENLY,
+    [
+      kitOn(prng(2001)),
+      "heavenly ground #e8dfc8: the pour has no edge by design, and here it is the floor's value; the white heart of the shaft, the bloom and the glint's star carry, the pool vanishes",
+      HEAVENLY,
+    ],
+    [
+      kitOn(prng(2001)),
+      "snow #7d8a8e: the grey-blue floor warms the gold; the pour reads at full, the pool is faint but there. The banked hand's dark disc holds on every floor",
+      SNOW,
+    ],
+    [
+      kitOn(prng(2001)),
+      "wet sand #878472: the closest floor to the gold's own value; the pour's bands still step against it, the pool is the first to go",
+      WET_SAND,
+    ],
+    [
+      kitOn(prng(2001)),
+      "Training Ground grass #353926: light on dark is this family's easy case; every band of the pour and the whole pool read",
+      TRAIN,
+    ],
   ],
-  [
-    kitOn(prng(2001)),
-    "snow #7d8a8e: the grey-blue floor warms the gold; the pour reads at full, the pool is faint but there. The banked hand's dark disc holds on every floor",
-    SNOW,
-  ],
-  [
-    kitOn(prng(2001)),
-    "wet sand #878472: the closest floor to the gold's own value; the pour's bands still step against it, the pool is the first to go",
-    WET_SAND,
-  ],
-  [
-    kitOn(prng(2001)),
-    "Training Ground grass #353926: light on dark is this family's easy case; every band of the pour and the whole pool read",
-    TRAIN,
-  ],
-]);
+);
 
-extraRow(rows.length + 1, "The hall flagstone; the settle and the banked hand at 2.4x; a 4v4 at game zoom; the reduced-motion stills", [
-  [kitOn(prng(2002)), "the hall flagstone #3a3834: the same as the grass", HALL],
+extraRow(
+  rows.length + 1,
+  "The hall flagstone; the settle and the banked hand at 2.4x; a 4v4 at game zoom; the reduced-motion stills",
   [
-    stackClose(),
-    "at 2.4x: a 104 settling on an enchanted ally (bloom at the heart, motes up the skin, the pool fading under the brass ring) and the banked hand with 3.6 s left; the bar at r+8 is clear",
-    TRAIN,
+    [kitOn(prng(2002)), "the hall flagstone #3a3834: the same as the grass", HALL],
+    [
+      stackClose(),
+      "at 2.4x: a 104 settling on an enchanted ally (bloom at the heart, motes up the skin, the pool fading under the brass ring) and the banked hand with 3.6 s left; the bar at r+8 is clear",
+      TRAIN,
+    ],
+    [
+      crowd(prng(2004)),
+      "a 4v4 at game zoom (1 px/unit): a Heal Other landing on the warrior, an Orison settling, a glint on the fourth, the Monk's hand lit, and a smite ray on a foe: soft against hard, at a glance",
+      TRAIN,
+    ],
+    [
+      scene({
+        actors: [
+          monkIdle(CASTER, 1),
+          ally(ALLY, 0.5, mark(K.pour(ALLY, 10, 1), K.pool(ALLY, 10)), mark(K.bloom(ALLY, 1))),
+        ],
+      }),
+      "reduced motion: a heal is its land frame as a still, the full pour standing on the chest with the bloom and the pool, no motes and no fade; it stays for the heal's 0.6 s, then cuts",
+      STUDY,
+    ],
   ],
-  [
-    crowd(prng(2004)),
-    "a 4v4 at game zoom (1 px/unit): a Heal Other landing on the warrior, an Orison settling, a glint on the fourth, the Monk's hand lit, and a smite ray on a foe: soft against hard, at a glance",
-    TRAIN,
-  ],
-  [
-    scene({
-      actors: [monkIdle(CASTER, 1), ally(ALLY, 0.5, mark(K.pour(ALLY, 10, 1), K.pool(ALLY, 10)), mark(K.bloom(ALLY, 1)))],
-    }),
-    "reduced motion: a heal is its land frame as a still, the full pour standing on the chest with the bloom and the pool, no motes and no fade; it stays for the heal's 0.6 s, then cuts",
-    STUDY,
-  ],
-]);
+);
 
 {
   const a1 = /** @type {Pt} */ ([48, 128]),
@@ -681,48 +870,53 @@ extraRow(rows.length + 1, "The hall flagstone; the settle and the banked hand at
   const c1 = /** @type {Pt} */ ([50, 150]),
     t1 = /** @type {Pt} */ ([125, 115]),
     t2 = /** @type {Pt} */ ([205, 150]);
-  extraRow(rows.length + 2, "Reads apart: the four lights at 2.4x, the two threads, the three mouths and hands, the hex board's brands beside the kiss", [
+  extraRow(
+    rows.length + 2,
+    "Reads apart: the four lights at 2.4x, the two threads, the three mouths and hands, the hex board's brands beside the kiss",
     [
-      scene({
-        Z: 2.4,
-        actors: [
-          ally(a1, 0.5, mark(K2.pour(a1, 8, 1, 1, 30), K2.pool(a1, 8))),
-          ally(a2, 0.5, mark(K2.glint(a2, 1))),
-          plain(a3),
-        ],
-        air: K2.holyRay(K2.feet(a3), 6, 36) + K2.flashRing(K2.feet(a3), 10),
-      }),
-      "at 2.4x: the pour (soft bands, chest), the glint (a star, chest) and the ray (hard steps, feet). Soft is help, a star is a fast help, edged is harm",
-      STUDY,
+      [
+        scene({
+          Z: 2.4,
+          actors: [
+            ally(a1, 0.5, mark(K2.pour(a1, 8, 1, 1, 30), K2.pool(a1, 8))),
+            ally(a2, 0.5, mark(K2.glint(a2, 1))),
+            plain(a3),
+          ],
+          air: K2.holyRay(K2.feet(a3), 6, 36) + K2.flashRing(K2.feet(a3), 10),
+        }),
+        "at 2.4x: the pour (soft bands, chest), the glint (a star, chest) and the ray (hard steps, feet). Soft is help, a star is a fast help, edged is harm",
+        STUDY,
+      ],
+      [
+        scene({
+          actors: [monkIdle(c1), ally(t1, 0.5), ench(t2, 0.6, K.heal(t2, 104, 1.3, prng(3001)))],
+          air: K.whisper(c1, t1, prng(3002), 1) + K.returnMotes(t2, c1, prng(3003), 0.7),
+        }),
+        "the two threads: a whisper goes hand to ear, seven motes toward the ally; Healing Light's return goes chest to hand, three motes toward the Monk. Direction and count tell them apart",
+        STUDY,
+      ],
+      [
+        scene({
+          actors: [monkIdle(c1), monkIdle(t1, 0.8), monkIdle(t2)],
+          air:
+            K.word(c1, 1, true) + K.word(t1, 1) + K.bundle(t2, [t2[0] + 40, t2[1]], prng(3004), 1),
+        }),
+        "the mouths and hands: Word of Healing's three arcs (left), Words of Comfort's two (middle, with a banked hand from an earlier Gift), Gift of Health's bundle on the palm (right)",
+        STUDY,
+      ],
+      [
+        scene({
+          actors: [
+            { ...hexedAlly(t1, 0.5, K.scourge(t1, "healing")), enchanted: true },
+            hexedAlly(t2, 0.5, K.scourge(t2, "enchantment")),
+          ],
+          air: K.kiss(t1, [K.slot(t1), [t1[0] - R * 1.05, t1[1] + R * 0.2]], prng(3005), 0.6),
+        }),
+        "the kiss lights a brand white and takes motes from it; the statuses board's Scourge beside it (right) is the same brand unlit and still. The kiss adds to a mark, it never changes one",
+        STUDY,
+      ],
     ],
-    [
-      scene({
-        actors: [monkIdle(c1), ally(t1, 0.5), ench(t2, 0.6, K.heal(t2, 104, 1.3, prng(3001)))],
-        air: K.whisper(c1, t1, prng(3002), 1) + K.returnMotes(t2, c1, prng(3003), 0.7),
-      }),
-      "the two threads: a whisper goes hand to ear, seven motes toward the ally; Healing Light's return goes chest to hand, three motes toward the Monk. Direction and count tell them apart",
-      STUDY,
-    ],
-    [
-      scene({
-        actors: [monkIdle(c1), monkIdle(t1, 0.8), monkIdle(t2)],
-        air: K.word(c1, 1, true) + K.word(t1, 1) + K.bundle(t2, [t2[0] + 40, t2[1]], prng(3004), 1),
-      }),
-      "the mouths and hands: Word of Healing's three arcs (left), Words of Comfort's two (middle, with a banked hand from an earlier Gift), Gift of Health's bundle on the palm (right)",
-      STUDY,
-    ],
-    [
-      scene({
-        actors: [
-          { ...hexedAlly(t1, 0.5, K.scourge(t1, "healing")), enchanted: true },
-          hexedAlly(t2, 0.5, K.scourge(t2, "enchantment")),
-        ],
-        air: K.kiss(t1, [K.slot(t1), [t1[0] - R * 1.05, t1[1] + R * 0.2]], prng(3005), 0.6),
-      }),
-      "the kiss lights a brand white and takes motes from it; the statuses board's Scourge beside it (right) is the same brand unlit and still. The kiss adds to a mark, it never changes one",
-      STUDY,
-    ],
-  ]);
+  );
 }
 
 const svg =
@@ -764,6 +958,10 @@ const svg =
     C.inkDim,
   ) +
   `</svg>`;
+
+if (longCaptions.length > 0) {
+  throw new Error(`captions over ${String(CAPTION_LINES)} lines:\n  ${longCaptions.join("\n  ")}`);
+}
 
 const { out, bytes } = render("5273-holy-healing-study", svg, W);
 console.log(`${out}: ${String(bytes)} bytes, ${String(W)}×${String(H)}`);

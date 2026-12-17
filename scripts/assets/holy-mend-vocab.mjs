@@ -26,8 +26,23 @@ import { holyStatusVocab } from "./holy-status-vocab.mjs";
 
 export const holyMendVocab = (/** @type {number} */ S) => {
   const K = holyStatusVocab(S);
-  const { u, BODY, TAU, HOLY, R, dir, perp, step, hand, head, chest, feet, ellipse, holyMotes, moteThread } =
-    K;
+  const {
+    u,
+    BODY,
+    TAU,
+    HOLY,
+    R,
+    dir,
+    perp,
+    step,
+    hand,
+    head,
+    chest,
+    feet,
+    ellipse,
+    holyMotes,
+    moteThread,
+  } = K;
 
   /** The pour's width for a heal of `hp` health: 7 u at 70 or less, 14 u at 150 or more. */
   const widthFor = (/** @type {number} */ hp) => 7 + 7 * Math.min(1, Math.max(0, (hp - 70) / 80));
@@ -202,7 +217,9 @@ export const holyMendVocab = (/** @type {number} */ S) => {
       }
     }
     // the eye: a bright point over the caster, the only thing the caster adds
-    s += disc(eye[0], eye[1], u(3), HOLY.light, 0.5 * a * dim) + disc(eye[0], eye[1], u(1.4), HOLY.core, 1 * a * dim);
+    s +=
+      disc(eye[0], eye[1], u(3), HOLY.light, 0.5 * a * dim) +
+      disc(eye[0], eye[1], u(1.4), HOLY.core, 1 * a * dim);
     return s;
   };
 
@@ -214,7 +231,9 @@ export const holyMendVocab = (/** @type {number} */ S) => {
   const whisper = (caster, ally, rnd, k = 1) => {
     const h = hand(caster, ally);
     const ear = /** @type {Pt} */ ([ally[0] - R * 0.5, head(ally)[1] + u(3)]);
-    return moteThread(h, ear, 7, rnd, k) + disc(ear[0], ear[1], u(2.2), HOLY.core, 0.8 * Math.min(1, k));
+    return (
+      moteThread(h, ear, 7, rnd, k) + disc(ear[0], ear[1], u(2.2), HOLY.core, 0.8 * Math.min(1, k))
+    );
   };
 
   /**
@@ -262,7 +281,8 @@ export const holyMendVocab = (/** @type {number} */ S) => {
    * ally's chest to the caster's hand, after the pour.
    * @param {Pt} ally @param {Pt} caster @param {Rnd} rnd @param {number} [k]
    */
-  const returnMotes = (ally, caster, rnd, k = 1) => moteThread(chest(ally), hand(caster, ally), 3, rnd, k);
+  const returnMotes = (ally, caster, rnd, k = 1) =>
+    moteThread(chest(ally), hand(caster, ally), 3, rnd, k);
 
   /**
    * The ethereal pour: Ethereal Light's column has no body, only a
@@ -283,7 +303,13 @@ export const holyMendVocab = (/** @type {number} */ S) => {
         const x = c[0] + side * (W / 2) * (1 + 0.2 * t) + (rnd() - 0.5) * u(2.4);
         pts.push([x, c[1] - H * t]);
       }
-      s += line(pts, HOLY.light, u(0.9), 0.6 * a * dim * (1 - 0.3), `stroke-dasharray="${f(u(2.5))} ${f(u(2))}"`);
+      s += line(
+        pts,
+        HOLY.light,
+        u(0.9),
+        0.6 * a * dim * (1 - 0.3),
+        ` stroke-dasharray="${f(u(2.5))} ${f(u(2))}"`,
+      );
     }
     for (let i = 0; i < 7; i++) {
       const x = c[0] + (rnd() - 0.5) * W * 0.9,
@@ -341,7 +367,9 @@ export const holyMendVocab = (/** @type {number} */ S) => {
     const on = Math.min(k, 1);
     const dim = k > 1 ? Math.max(0, 1 - (k - 1)) : 1;
     const rr = u(doubled ? 7 : 5) * (0.5 + 0.5 * on);
-    let s = disc(h[0], h[1], rr * 1.5, HOLY.light, 0.3 * dim) + disc(h[0], h[1], rr, HOLY.light, 0.6 * dim);
+    let s =
+      disc(h[0], h[1], rr * 1.5, HOLY.light, 0.3 * dim) +
+      disc(h[0], h[1], rr, HOLY.light, 0.6 * dim);
     s += disc(h[0], h[1], rr * 0.5, HOLY.core, 1 * dim);
     for (let i = 0; i < (doubled ? 8 : 5); i++) {
       const a = rnd() * TAU,
@@ -418,7 +446,10 @@ export const holyMendVocab = (/** @type {number} */ S) => {
    */
   const nothing = (b) => {
     const c = chest(b);
-    return disc(c[0], c[1] - u(40), u(5), HOLY.light, 0.3) + disc(c[0], c[1] - u(40), u(2), HOLY.core, 0.55);
+    return (
+      disc(c[0], c[1] - u(40), u(5), HOLY.light, 0.3) +
+      disc(c[0], c[1] - u(40), u(2), HOLY.core, 0.55)
+    );
   };
 
   return {
