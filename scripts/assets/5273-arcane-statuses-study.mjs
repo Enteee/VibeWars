@@ -370,8 +370,8 @@ const rows = [];
     captions: [
       "the cast; the glyph is a web, three hairlines from the centre: a mind starting to crack",
       "worn 5..33 s: the whole pane, web up. On its own it does nothing",
-      "the caster's Energy Burn lands (the strike board's glyph ring at the head): the pane flashes, one mote leaves the head (1 energy), and a crack grows in the pane. Each Mesmer skill adds a crack",
-      "the foe reaches zero energy: the pane shatters for real, the spark is the damage (15..83), and the hex ends: the last shards fall as dust. A hex that ends by triggering, like the cocked ones, but it took many beats",
+      "the caster's Energy Burn lands (the strike board's glyph ring at the head): the pane flashes and one mote leaves the head (1 energy). The cracks are the hex's remaining time, as Demise's are: the client knows no count",
+      "the foe reaches zero energy: the trigger that empties it carries damage (15..83): the pane shatters for real, the spark is the damage, and the hex ends, the last shards as dust. The shatter is that impact, nothing counted",
     ],
   });
 }
@@ -613,7 +613,6 @@ const rows = [];
       }),
       scene({
         actors: [plain(CASTER, C.friend), ...grp.map((b) => hx(b, "panic", { rnd }))],
-        air: K.link(grp, 0.8),
       }),
       scene({
         actors: [
@@ -627,14 +626,13 @@ const rows = [];
       }),
       scene({
         actors: [plain(CASTER, C.friend), ...grp.map((b) => hx(b, "panic", { crack: 1, rnd }))],
-        air: K.link(grp, 0.8),
       }),
     ],
     captions: [
       "the cast: one thread to the target, and a pane forms on it and on every nearby foe at once, each with the gold edge of an elite's first second. The glyph is three linked dots: minds sharing one panic",
-      "worn 1..8 s: the panes are linked by a dashed violet hairline from slot to slot, the shared mind. The link is the only Arcane shape that spans bodies while worn",
-      "one foe casts: the link flashes pink, every pane flashes, and the snap lands at the hand of each OTHER foe that was casting. The one who acted is not interrupted; the panes hold (recurring)",
-      "after: the panes stay, cracked a step, the link back to violet; the next skill any of them uses does it again. The whole group ends on time, each pane to dust",
+      "worn 1..8 s: three whole panes, each its own hex on its own body, no line between them: an onBody sees one body. At rest Panic looks like three Visions",
+      "one foe casts: the trigger impact carries every hit, so for that one beat a pink hairline runs from the actor's slot to each OTHER casting foe, whose pane flashes and takes the snap. The actor is not interrupted",
+      "after: the line is gone with the beat, the panes stay, cracked a step by time; the next skill any of them uses does it again. Each pane ends on its own clock, to dust",
     ],
   });
 }
@@ -748,7 +746,7 @@ const rows = [];
         air: K.drain(FOE, 1, rnd, 0.5, 0.9),
       }),
       scene({
-        actors: [casting(CASTER), hx(FOE, "flux", { kind: "frosted", k: 0.3, a: 0.35, rnd })],
+        actors: [casting(CASTER), plain(FOE)],
         air: K.castHex(CASTER, FOE, rnd),
       }),
       leaveBeat("flux", rnd, { kind: "frosted" }),
@@ -756,7 +754,7 @@ const rows = [];
     captions: [
       "the cast on a casting foe: the snap at its hand (interrupted) and the frosted pane forming, gold-edged for the elite's first second. The glyph is a drip: three motes, one under the other",
       "worn 9 s: frosted, and one mote at a time rises off the head, slowly: the degeneration, about a mote every two seconds. Nothing flashes; nothing to trigger",
-      "the other case: the foe was not casting: the thread arrives, the pane never finishes forming, and nothing is worn. No snap, no hex, no degeneration: without an interrupt Power Flux is a miss",
+      "the other case: the foe was not casting. The thread arrives and nothing follows: no impact, no hex, so no onBody. The cast art cannot know what comes after it, so nothing is drawn as a miss",
       "the end: the frost dissolves to dust; the last mote has risen. No spark anywhere in this row: Power Flux never deals damage",
     ],
   });
@@ -808,7 +806,7 @@ const rows = [];
     ],
     captions: [
       "the cast: a thread to the target; a pane forms on it and on each adjacent foe (not the nearby one), each its own hex. The glyph is an eye: the mind watching its own regret",
-      "worn 10 s: whole panes, no link between them. Unlike Panic each foe is hexed on its own; what one does, only it pays for",
+      "worn 10 s: whole panes, each foe hexed on its own, as Panic's are; but what one does, only it pays for: no line even at the trigger",
       "the adjacent foe uses a skill: a violet ghost of its body steps back out of it (the vision), its pane shatters and the spark is the damage. The target's pane is untouched",
       "its pane forms again; the other's never moved. Recurring, each on its own clock. Visions and Panic are the two Arcane hexes that land on several bodies from one thread",
     ],
@@ -892,11 +890,7 @@ const crowd = (rnd) => {
       { ...M(e3, "panic"), cast: 0.4 },
       M(e4, "shame", { kind: "cocked" }),
     ],
-    air:
-      K1.castHex(f1, e4, rnd) +
-      K1.turnedBack(e1, f4) +
-      K1.shatter(e1, rnd, 1.0) +
-      K1.link([e2, e3], 0.8),
+    air: K1.castHex(f1, e4, rnd) + K1.turnedBack(e1, f4) + K1.shatter(e1, rnd, 1.0),
   });
   return `<g transform="translate(${f(PW / 2)} ${f(PH / 2)}) scale(${f(Z * 1.4)}) translate(${f(-165)} ${f(-138)})">${inner}</g>`;
 };
@@ -1029,7 +1023,7 @@ extraRow(
       ],
       [
         crowd(rnd),
-        "a 4v4 at game zoom (1 px/unit): a Backfire triggering on a casting foe, two foes linked by Panic, a cocked Shame on the fourth as a new cast arrives. The pink of the trigger finds the eye first; the glyphs are a second read",
+        "a 4v4 at game zoom (1 px/unit): a Backfire triggering on a casting foe, two foes wearing Panic at rest, a cocked Shame on the fourth as a cast arrives. The pink finds the eye first, the glyphs are a second read",
         STUDY,
       ],
     ],
