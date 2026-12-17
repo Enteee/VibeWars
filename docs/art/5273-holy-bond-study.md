@@ -86,22 +86,28 @@ not the wiki's; where they differ the row says so.
 
 **Reversal of Fortune** (0.25 s cast, 5 energy, 2 s; 8 s: the next damage
 is dropped and heals up to 67). The hook forms half lit at the quarter
-second, the drop last. Worn: the hook. The beat: a 45 blow is dropped, no
-red and no number for it, and the turn opens at 67, 7.7 u; the brass ring
-goes, the status is spent. Unspent at 8 s: the hook thins and goes in
-400 ms, nothing on the chest. The heal is a heal, so Deep Wound shrinks it.
+second, the drop last. Worn: the hook. The beat: an 80 blow is dropped, no
+red and no number for it, and the turn opens at the cap, 67, 7.7 u; the
+brass ring goes, the status is spent. The heal is the blow or the cap,
+whichever is less (`reverse`, `Math.min(amount, cap)`): a 45 blow turns 45
+at 6.5 u, and the bloom follows the blow. Unspent at 8 s: the hook thins
+and goes in 400 ms, nothing on the chest. The heal is a heal, so Deep
+Wound shrinks it.
 
 **Life Sheath** (elite; 0.25 s, 5 energy, 2 s; removes one condition; 8 s:
 the next damage is dropped and heals up to 84). The cast lifts the
 condition first, the statuses board's grey-brown smudge curling up, and the
 hook forms under it. Worn: Reversal's hook, no more; the elite is in the
-title. The turn at 84 is 8.7 u, a unit wider than Reversal's. With no
-condition the cast is the hook alone.
+title. The beat: a 120 blow is dropped whole and the turn stops at the cap,
+84, 8.7 u, a unit wider than Reversal's; a blow under 84 turns as itself,
+Reversal's size. With no condition the cast is the hook alone.
 
 **Mark of Protection** (elite; 0.25 s, 10 energy, 15 s; 10 s: every hit
 heals up to 49 instead; the Monk's Protection Prayers are disabled 5 s).
-The long hook, its curl carried to the chest. The turn at 49 is 6.7 u and
-the hook stays, brass ring and all: ten of these in ten seconds. On the
+The long hook, its curl carried to the chest. The beat: a 60 hit turns at
+the cap, 49, 6.7 u, and the hook stays, brass ring and all: ten of these in
+ten seconds. A 30 hit turns 30, 5.7 u; the cap is the most a turn can be,
+not what every hit lands (`damageToHealing`, the same `Math.min`). On the
 Monk the disabled skills reach the client as greyed bars; the panel draws a
 hushed grey hand with a dark cross to say it.
 
@@ -218,17 +224,22 @@ line for its 250 ms. The marks are there, then not.
   keyed on the status id, the bare skill id (`reversal-of-fortune`,
   `life-bond` and the rest). The upkeep mote and the banked hand are the
   worn board's rule for `maintained` and need nothing from this board.
-- **The reversals' heals arrive under the attacker's id.** Reversal of
-  Fortune's and Life Sheath's `reversesNextDamage`, and Mark of
-  Protection's `damageToHealing`, turn the hit inside the attacker's own
-  resolution (`effects.ts`, `reverse` and the `damageToHealing` cap): the ally gets an `impact` with `healed` keyed on
-  the attacker's skill, not the Monk's, and Reversal and Sheath emit
-  `status-expired` for their own id in the same message. The turn is
-  therefore a **client-side join**: a `healed` impact at a body that wears
-  a hook from `onBody`, or whose hook's `OnBodyEnd` lands in the same
-  frame, draws the turn on the chest and flares the hook; the hook's end
-  fade is skipped for a hook spent in the frame of its own turn, so the two
-  do not play together. The number is the renderer's own.
+- **The reversals' heals arrive in the attacker's message, and most of
+  them make no impact.** Reversal of Fortune's and Life Sheath's
+  `reversesNextDamage`, and Mark of Protection's `damageToHealing`, turn
+  the hit inside the attacker's own resolution (`effects.ts`, `reverse` and
+  `turnToHealing`): the ally gets a `heal` event with no skill id in the
+  attacker's message, and Reversal and Sheath emit `status-expired` for
+  their own id beside it. When the attacker's blow is a skill, that message
+  carries the attacker's skill, not the Monk's; when it is a plain weapon
+  swing, the common case, `cause` is not `skill` and `body-impacts.ts` and
+  `signatureStrikeOf` build no impact at all. So the turn is not keyed on
+  anything and cannot be an impact rule. It is a **client-side join read
+  from the message log**: a `heal` event at a body that wears a hook from
+  `onBody`, or whose hook's `OnBodyEnd` lands in the same frame, draws the
+  turn on the chest and flares the hook; the hook's end fade is skipped for
+  a hook spent in the frame of its own turn, so the two do not play
+  together. The number is the renderer's own, from the event's `amount`.
 - **Spirit Bond's heal is its own.** The `bearer-takes-damage-from-foe`
   trigger heals under `monk.spirit-bond`, so an `impact` keyed on it
   arrives with `healed`; the bloom is `healedFor` through the healing
@@ -242,12 +253,20 @@ line for its 250 ms. The marks are there, then not.
   Bond's wearer took an attack hit in the same message; it travels from
   that wearer's knot to the Monk's hand. Without that join the renderer
   shows the two numbers and nothing between them, which is still correct.
-- **Life Barrier's end is an event.** The trigger removes the status under
-  `monk.life-barrier` when the Monk is below half, so a `status-removed`
-  keyed on it arrives; the crack is drawn from it. Every other end on this
-  board is the status row's plain fade. Purifying Veil's end removes one
-  condition under `monk.purifying-veil`, so the smudge lifting at the end
-  has an event; its motes falling while a condition is on the body do not.
+- **Life Barrier's and Purifying Veil's ends are events the renderer does
+  not read yet.** The trigger removes Life Barrier under `monk.life-barrier`
+  when the Monk is below half, and Purifying Veil's end removes one
+  condition under `monk.purifying-veil`, each a `status-removed` logged in
+  that skill's own message. But `impactsFor` and `effectOf` in
+  `body-impacts.ts` handle neither `status-removed` nor `status-expired`,
+  and `signatureStrikeOf` counts a removal only on a body the strike
+  already touched, so today nothing arrives for either. The path these two
+  need, named: read the `status-removed` events of a message logged under
+  the enchantment's own id and hand them to that id's art as its end cue.
+  Until it exists, the crack and the lifting smudge are **intent**, and
+  both ends play as the status row's plain fade, like every other end on
+  this board. The Veil's motes falling while a condition is on the body
+  have no event either way.
 - **The passive marks send nothing.** Reverse Hex's `nextDamageReduction`,
   Life Barrier's `damageTakenMultiplier`, Life Attunement's two
   multipliers, Vital Blessing's `maxHealthBonus`, Purifying Veil's

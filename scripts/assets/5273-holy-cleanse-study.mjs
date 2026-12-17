@@ -17,9 +17,11 @@
 // (body-rings.ts, cast-badge.ts): the brass ring at r+2.5..r+4, the health
 // bar at r+8..r+12, the cast bar at r+15..r+19. Worn marks stay inside
 // r+6. Which beats are events and which are intent is in the doc: every
-// removal is a status-removed, every cleanse heal a heal under the skill's
-// id, the draw's conditions arrive on the Monk as status-applied, the
-// pacts end with status-expired, and Rebirth is resurrected plus
+// removal is a status-removed folded into the hit's `removed` count (the
+// wipe or the lift is the skill's look, emptyTarget lands a body only
+// stripped), every cleanse heal a heal under the skill's id, the draw's
+// conditions arrive on the Monk as status-applied, the pacts' snap is a
+// join on the worn binding ending, and Rebirth is resurrected plus
 // teleported.
 //
 // Run: node scripts/assets/5273-holy-cleanse-study.mjs

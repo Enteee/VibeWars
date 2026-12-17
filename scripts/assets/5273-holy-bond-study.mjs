@@ -17,9 +17,11 @@
 // (body-rings.ts, cast-badge.ts): the brass ring at r+2.5..r+4, the health
 // bar at r+8..r+12, the cast bar at r+15..r+19. Worn marks stay inside
 // r+6. Which beats are events and which are intent is in the doc: the
-// reversals' heals arrive under the attacker's id, Spirit Bond's and
-// Zealous Benediction's under their own, Life Bond's half is a plain
-// damage on the Monk, and the passive marks send nothing.
+// reversals' heals are skill-less heal events in the attacker's message
+// (a client-side join, no impact), Spirit Bond's and Zealous Benediction's
+// are their own impacts, Life Bond's half is a plain damage on the Monk,
+// Life Barrier's and Purifying Veil's ends are events the renderer does
+// not read yet, and the passive marks send nothing.
 //
 // Run: node scripts/assets/5273-holy-bond-study.mjs
 // Writes docs/art/5273-holy-bond-study.png and prints its byte size.
@@ -255,7 +257,7 @@ const rows = [];
       "2.4x: the hook, a reversal worn. Board A's guard from the heart side over the top, but its blow side curls inward past the rim and ends in a held drop: a white point in a gold halo. Same light, same r+1 rim, same 2 u; the curl is the whole difference. Inside the dashed r+6",
       "1.9x: Mark of Protection's long hook, its curl carried down to the chest; the patch, Reverse Hex's one soft square on the rim at the hex slot's side; the knot, two short strokes crossed at the top rim with a white point, Life Bond's leash a stub toward the Monk",
       "1.9x: the barrier, board A's armor band closed round the whole body with a thin white heart; the attunement, Faith's inner mote arc for heals up and a hushed grey stroke at the weapon hand for damage down; the keel, the guard on the bottom rim: more under you",
-      "1.9x: the sieve, the guard as five dots, conditions fall through; the draft, three motes in a V above the head, the sky open for the next enchantment; and the turn: the hook's drop opening on the chest as the worn board's answer, 67 is 7.7 u, no sky, no pour",
+      "1.9x: the sieve, the guard as five dots, conditions fall through; the draft, three motes in a V above the head, the sky open for the next enchantment; the turn: the drop opening on the chest, an 80 blow turned at the cap, 67 is 7.7 u; smaller blows turn smaller",
     ],
   });
 }
@@ -289,7 +291,7 @@ const rows = [];
     captions: [
       "the hand, a quarter second: the hook forms half lit, the drop last. The fastest Protection cast after Shielding Hands; the hook is on the body before the cast bar is gone, so the shape must read at half light",
       "worn: the hook, ±50° off the top, the blow side curled in to the held drop. A guard says 'this may not land'; the curl says 'what lands is turned'. Nothing on the chest yet: the drop is a promise, not a heal",
-      "the beat, the turn: a 45 blow is dropped (no red, no number for it) and the drop opens on the chest as the answer, 67 is 7.7 u, white heart, 0.6 s. The brass ring goes with it: the status expires on the hit. Deep Wound shrinks this heal: it is a heal",
+      "the beat, the turn: an 80 blow is dropped (no red, no number) and the drop opens on the chest at the cap, 67 is 7.7 u, white heart, 0.6 s. The heal is min(blow, cap): a 45 blow turns 45 at 6.5 u. The brass ring goes: the status is spent. Deep Wound shrinks it",
       "the end unspent, 8 s without a blow: the hook thins and goes in 400 ms, the drop with it, nothing on the chest. The same fade as board A's guards. A reversal that never turned a blow leaves no mark",
     ],
   });
@@ -329,7 +331,7 @@ const rows = [];
     captions: [
       "the hand: the condition lifts off as the smudge the statuses board gave Smite Condition, grey-brown curling up, and the hook forms under it. Two things in one quarter second, the cleanse first: the hook is only lit once the smudge is off",
       "worn: Reversal's hook, no more. The elite is in the title, not on the body; two hooks on two allies read the same, as two 50% guards do. What tells Sheath apart is the first beat and the size of the turn",
-      "the beat: the turn at 84, 8.7 u, a unit wider than Reversal's and the same shape. A 120 blow is dropped whole; the heal stops at the cap and the number says so. The heal arrives under the attacker's skill id: the renderer joins it to the hook",
+      "the beat: a 120 blow is dropped whole and the turn stops at the cap, 84, 8.7 u, a unit wider than Reversal's; a blow under 84 turns as itself. The heal is a skill-less heal event in the attacker's message, no impact: the renderer joins it to the hook",
       "the case, no condition to remove: the cast is the hook alone, no smudge, the same panel as Reversal's cast. The cleanse is a beat that happens or does not; the hook does not change for it",
     ],
   });
@@ -375,7 +377,7 @@ const rows = [];
     captions: [
       "the hand: the long hook forms, the curl carried on down to the chest, the drop at its end. Half lit at the quarter second like Reversal's; the tail is what the eye catches first, a line from the rim into the body",
       "worn, 10 s: the long hook. The curl does not end at the rim, it reaches the chest: every hit for ten seconds is turned, not the next one. Longest tail on this board, still inside the body, nothing past r+6",
-      "the beat: a turn at 49, 6.7 u, and the hook stays: the brass ring is still there after the bloom, because the Mark is not spent. Ten of these in ten seconds. Each heal arrives under the attacker's id, as Reversal's does",
+      "the beat: a 60 hit turns at the cap, 49, 6.7 u; a 30 hit turns 30, 5.7 u. The hook stays, brass ring and all: the Mark is not spent, ten of these in ten seconds. Each heal is a skill-less heal event in the attacker's message, joined to the hook as Reversal's",
       "the case, on the Monk: their Protection Prayers are disabled for 5 s. The skill-disabled event reaches the client as a greyed bar; here a hushed grey hand with a dark cross, so the panel says it. On the ally nothing changes",
     ],
   });
@@ -557,7 +559,7 @@ const rows = [];
       "the hand, 2 s: the band closes round the body from the top, half lit. Board A's armor band was a partial arc behind a guard; here it is the whole ring and the whole mark, nothing on the top rim",
       "worn, maintained: the barrier, the deeper gold band 1.3 u at r−1.3 u closed, a thin white heart, and the upkeep mote. The band reads as armor on board A and here; a closed band is more of it",
       "the beat: a 50 blow lands for 28 and the band brightens for 250 ms, no point, no rays: nothing was blocked. Intent: the multiplier is a status field, nothing is sent. The renderer shows the small number and the still band",
-      "the end, the Monk below half: the band cracks in four places and goes with the brass ring and the mote; the hit that ends it is still reduced. This end is a trigger: a status-removed under monk.life-barrier reaches the client",
+      "the end, the Monk below half: the band cracks in four places and goes with the brass ring and the mote; the hit that ends it is still reduced. The renderer does not read its status-removed yet: the crack is intent, the end the plain fade",
     ],
   });
 }
@@ -673,7 +675,7 @@ const rows = [];
       "the hand, 1 s: five dots light along the top rim where a guard would run, half lit, the middle one first. The same ±45° as the 50% guard, as dots: a guard you can fall through",
       "worn, maintained: the sieve, five 1.2 u dots at r+1 across the top rim, white hearts, with the upkeep mote. A condition on the body is the statuses board's grey-brown smudge sitting low; here it waits under the sieve",
       "the beat, a condition running out faster: every dot lets a mote fall while a condition is on the body, and the smudge lifts early, a third of the way up at what would be its half. Intent: the faster clock is a status field, nothing is sent",
-      "the end: the veil goes and takes one condition with it: the smudge lifts off whole as the dots fade. This end is a trigger: a status-removed under monk.purifying-veil reaches the client, the one event this skill sends",
+      "the end: the veil goes and takes one condition with it: the smudge lifts off whole as the dots fade. Its status-removed, the one event this skill sends, is not read by the renderer yet: the lift is intent, the end the plain fade",
     ],
   });
 }

@@ -261,14 +261,28 @@ are there, then not.
 
 ## For the renderer
 
-- **Every removal is an event.** The `remove-status` effect emits
-  `status-removed` with the condition's or hex's own `statusId` and the
-  cleanse as `sourceSkillId` (`effects.ts`), one per status removed, so a
-  wipe or a lift is drawn per event at the body's cue slot: a
-  `status-removed` for a condition whose source skill is a Protection
-  cleanse plays the wipe, for a hex the pale lift. Smite Condition and Smite
-  Hex send the same kind with their own ids, which is how the burn and the
-  shatter stay theirs.
+- **Every removal is an event, and the cleanse is the message.** The
+  `remove-status` effect emits `status-removed` with the condition's or
+  hex's own `statusId`, one per status removed (`effects.ts`). Its
+  `sourceSkillId` is the skill that put the status on, the hex's or
+  condition's own, not the cleanse; the cleanse is the message's `skillId`,
+  which is what the art is keyed on. The client does not keep the
+  `statusId` either: `signatureStrikeOf` (`combat-feedback.ts`) folds
+  every `status-removed` on a body into one `removed` count. So the wipe
+  and the lift are **the skill's look, not the event's**: every cleanse on
+  this board removes one kind only, conditions or hexes, and its art draws
+  the wipe or the lift `removed` times. Which slot lifts is the condition's
+  own worn mark ending in that frame (`OnBodyEnd`), the join board A uses
+  for Shield Guardian. Smite Condition and Smite Hex are their own skills,
+  which is how the burn and the shatter stay theirs.
+- **A body only stripped is not a hit unless the art asks.** `removed`
+  counts on a body the strike already touched and makes no hit of its own,
+  so Mend Ailment on the last condition, Dismiss Condition on an
+  unenchanted ally, Draw Conditions' ally and Convert Hexes' ally, every
+  wipe without a pour, would draw nothing. Every single-target cleanse
+  here sets `emptyTarget: true`, which lands the `skill-used` target as a
+  hit; on a hit with no removal and no heal the art draws nothing, so Mend
+  Condition's clean case is still the glow and nothing.
 - **Every cleanse heal is a `heal`.** `applyHeal` pushes `{ kind: "heal",
 targetId, amount }` and the client's impact carries `healed`; the pour is
   `healedFor` through the healing board's ladder, nothing per condition. A
@@ -288,8 +302,13 @@ targetId, amount }` and the client's impact carries `healed`; the pour is
   is still correct.
 - **Extinguish's heal is only where Burning left**: `perRemovedStatusId:
 "burning"`, so a party member whose other condition was removed gets a
-  `status-removed` and no `heal`. The spill is `cast` art at the Monk's
-  feet with no target, as the party board's self casts.
+  `status-removed` and no `heal`, and with it no hit: `emptyTarget` lands
+  only the `skill-used` target, which for a party spell is the Monk, never
+  a hit. The wipe on a member Extinguish only stripped is therefore
+  **intent** until a path exists that makes a hit of a body a message
+  stripped, named here as that: a removal-only hit, asked for by the art.
+  The spill is `cast` art at the Monk's feet with no target, as the party
+  board's self casts.
 - **Convert Hexes' tiles are stacks.** The status `convert-hexes` arrives
   as `status-applied` with its stacks from `stacksPerRemovedOfProfession`
   (one per Necromancer hex); the tiles are the stack count, so zero stacks
@@ -298,10 +317,14 @@ targetId, amount }` and the client's impact carries `healed`; the pour is
   Pacifism's trigger is `bearer-takes-damage-from-foe` (an offender is
   required, so degeneration does not fire it), Amity's is
   `bearer-takes-damage` (`recordDamage`, "any damage or degeneration"). The
-  snap is drawn from the `status-expired` for `pacifism` or `amity` on the
-  foe. Amity is one status per adjacent foe, each applied under
-  `monk.amity`. The binding is a worn mark on the
-  foe keyed on the status id, from `onBody`.
+  `status-expired` lands in the foe's own attack message, which is not
+  keyed on `monk.pacifism` or `monk.amity`, and `impactsFor` and
+  `signatureStrikeOf` handle no `status-expired` anyway: no impact. The
+  snap is a **client-side join on the worn mark going**, as board A's
+  Shield Guardian block: the binding's `OnBodyEnd` is the snap's first
+  frame, and the two arcs fly from where the ring was. Amity is one status
+  per adjacent foe, each applied under `monk.amity`. The binding is a worn
+  mark on the foe keyed on the status id, from `onBody`.
 - **Rebirth is `resurrected` then `teleported`.** The `resurrect` effect
   emits `resurrected` for the corpse and, with `at: "caster"`, `teleported`
   with the Monk as `toId`; then `skill-disabled` per skill on the risen ally
@@ -311,8 +334,8 @@ targetId, amount }` and the client's impact carries `healed`; the pour is
   target is in the same message, and the recall from the old one. The
   hollow is the Monk's own energy change, as the party board's Infuse.
 - The `cast` for each is the Monk's glow and the stroke's first tenth; the
-  stroke itself follows the first `status-removed`, so a cast on a clean
-  ally (Mend Condition's case) shows the glow and nothing.
+  stroke itself plays on a hit with `removed` above zero, so a cast on a
+  clean ally (Mend Condition's case) shows the glow and nothing.
 - Every mark on this board sits inside r+6; the draw's thread, the adjacent
   ring, the spill and the recall are air or ground art between bodies, and
   the thread and the recall are clipped by nothing.
