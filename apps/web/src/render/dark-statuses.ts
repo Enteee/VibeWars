@@ -76,26 +76,26 @@ import { ellipse } from "./water-strikes.js";
 /** How long a mark takes to form after it lands, s: the study's 400 ms cast beat. */
 const FORM_SECONDS = 0.4;
 /** How long a worn mark takes to sink, s. */
-const END_SECONDS = 0.6;
+export const END_SECONDS = 0.6;
 /** How flat a mark on the ground lies: its depth for its width. */
 const FLAT = 0.42;
 /** The enchantment ring's brass, as the renderer draws it: what Strip Enchantment tears. */
 const RING_BRASS = 0xe8c27a;
 /** The thin lit edge every on-body mark keeps along its top, px. */
-const LIT = 0.8;
+export const LIT = 0.8;
 
 /** How far it has formed on the body, 0..1: whole under reduced motion. */
-function formedOf(frame: OnBodyFrame): number {
+export function formedOf(frame: OnBodyFrame): number {
   return frame.reducedMotion ? 1 : easeOut(clamp01(elapsed(frame) / FORM_SECONDS));
 }
 
 /** A point `share` of the body's height up from its feet, `side` radii across. */
-function upBody(frame: OnBodyFrame, share: number, side = 0): Point {
+export function upBody(frame: OnBodyFrame, share: number, side = 0): Point {
   return { x: frame.at.x + side * frame.radius, y: frame.at.y - frame.tall * share };
 }
 
 /** `count` points round `at`, `radius` px and `deep` of it tall, from angle `from` to `to`. */
-function arc(
+export function arc(
   at: Point,
   radius: number,
   deep: number,
@@ -110,7 +110,12 @@ function arc(
 }
 
 /** A smoke disc on the body, `radius` px: its violet-black edge, its smoke and its lit top. */
-function smokeBead(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
+export function smokeBead(
+  painter: SignaturePainter,
+  at: Point,
+  radius: number,
+  alpha: number,
+): void {
   painter.fillStyle(DARK_DEEP, 0.85 * alpha);
   painter.fillCircle(at.x, at.y, radius * 1.25);
   painter.fillStyle(DARK_SMOKE, alpha);
@@ -148,7 +153,7 @@ const LEECH_RIM = 1.12;
 const LEECH_WAIST = 0.4;
 /** The pool under the feet: its half-width, radii, and how far below the feet it lies. */
 const POOL = 1.15;
-const POOL_DROP = 0.35;
+export const POOL_DROP = 0.35;
 
 /** The leech's head: the right shoulder slot, the hex's since Mark of Rodgort. */
 function slotOf(frame: OnBodyFrame): Point {
@@ -199,7 +204,7 @@ function paintLeech(
 }
 
 /** The pool under the feet, grown `formed` of the way and `spread` wider as it goes. */
-function paintPool(
+export function paintPool(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   formed: number,
@@ -211,13 +216,18 @@ function paintPool(
 }
 
 /** What a hex draws besides the leech: its second mark, `formed` 0..1 and at `alpha`. */
-type Mark = (painter: SignaturePainter, frame: OnBodyFrame, formed: number, alpha: number) => void;
+export type Mark = (
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  formed: number,
+  alpha: number,
+) => void;
 
 /** How a hex's second mark plays its end, `t` 0..1 of the way through. */
-type MarkEnd = (painter: SignaturePainter, frame: OnBodyFrame, t: number) => void;
+export type MarkEnd = (painter: SignaturePainter, frame: OnBodyFrame, t: number) => void;
 
 /** The end beat's frame: the look's own time held, its status still worn. */
-function lastOf(frame: OnBodyFrame): OnBodyFrame {
+export function lastOf(frame: OnBodyFrame): OnBodyFrame {
   return { ...frame, endsAt: null };
 }
 
@@ -272,7 +282,7 @@ const BITE_BEADS = 3;
 const BITE_STILL = 0.5;
 
 /** The bodies a bite takes from: those it hurt. A cast's own `marked` hit, and the caster's heal, are neither. */
-function bitten(frame: ImpactFrame): ImpactHit[] {
+export function bitten(frame: ImpactFrame): ImpactHit[] {
   return frame.hits.filter((hit) => hit.damage >= 1);
 }
 
@@ -387,8 +397,8 @@ function darkCast(heavy: boolean): CastArt {
   };
 }
 
-const DARK_CAST = darkCast(false);
-const HEAVY_CAST = darkCast(true);
+export const DARK_CAST = darkCast(false);
+export const HEAVY_CAST = darkCast(true);
 
 // --- Life Siphon and Life Transfer: the siphon ------------------------------
 
@@ -422,11 +432,11 @@ export const LIFE_SIPHON: SkillSignature = { onBody: hex(siphon(0)) };
 
 /** Life Transfer's leech, a third larger; how long its elite edge shows, s, and how far out, px. */
 const TRANSFER_SCALE = 4 / 3;
-const ELITE_SECONDS = 1;
+export const ELITE_SECONDS = 1;
 const ELITE_OUT = 5;
 
 /** The elite's gold edge round the feet at r+5, for its first second; never under reduced motion. */
-function eliteEdge(painter: SignaturePainter, frame: OnBodyFrame): void {
+export function eliteEdge(painter: SignaturePainter, frame: OnBodyFrame): void {
   const since = elapsed(frame);
   if (frame.reducedMotion || since >= ELITE_SECONDS) {
     return;
@@ -590,7 +600,7 @@ export const MARK_OF_FURY: SkillSignature = {
 const OFF_HAND_SIDE = -0.95;
 const OFF_HAND_AT = 0.45;
 
-function offHandOf(frame: OnBodyFrame): Point {
+export function offHandOf(frame: OnBodyFrame): Point {
   return upBody(frame, OFF_HAND_AT, OFF_HAND_SIDE);
 }
 

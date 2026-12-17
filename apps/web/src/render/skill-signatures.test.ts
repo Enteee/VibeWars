@@ -64,16 +64,19 @@ describe("the signature registry (#5272)", () => {
 });
 
 /**
- * Enchantments and hexes whose impact is a flourish on the cast, or Blood
- * Bond's gift on a healed ally, or Shame's and Guilt's stolen Energy
- * arriving at a caster with no hits, not a strike on what it hits: their own
- * blocks test it.
+ * Enchantments and hexes whose impact is a flourish on the cast, Blood
+ * Bond's gift on a healed ally, Offering of Blood's pool drunk at its
+ * caster's feet when it gained energy, Shame's and Guilt's stolen
+ * Energy arriving at a caster with no hits, or Panic's link between the
+ * foes it marked, not a strike on what it hits:
+ * their own blocks test it.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
   "elementalist.gust",
   "elementalist.glimmering-mark",
   "necromancer.blood-bond",
+  "necromancer.offering-of-blood",
   "mesmer.shame",
   "mesmer.guilt",
   "mesmer.panic",
@@ -295,6 +298,8 @@ const WARDS = [
   "elementalist.ward-of-stability",
   "elementalist.ward-of-weakness",
 ] as const;
+/** Blood Magic's wells (#5357): a heart in the renderer's own pool, tested in dark-gifts.test.ts. */
+const WELLS = ["necromancer.well-of-blood", "necromancer.well-of-power"] as const;
 
 function auraArt(id: string): GroundAuraArt {
   const art = signatureOf(id)?.groundAura;
@@ -320,7 +325,7 @@ function wardShapes(art: GroundAuraArt, at: GroundAuraFrame): Shapes {
 describe("ground auras: wards that never pulse (#5299)", () => {
   it("draws every aura from a skill whose ground effect never pulses", () => {
     const auras = Object.entries(SKILL_SIGNATURES).filter(([, signature]) => signature?.groundAura);
-    expect(auras.map(([id]) => id).sort()).toEqual([...WARDS].sort());
+    expect(auras.map(([id]) => id).sort()).toEqual([...WARDS, ...WELLS].sort());
     for (const [id] of auras) {
       const skill = getSkill(id);
       expect(
