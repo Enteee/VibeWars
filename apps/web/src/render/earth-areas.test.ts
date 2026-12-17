@@ -180,12 +180,12 @@ describe("Earth Magic's areas (#5318)", () => {
 
   it("jolts Aftershock again under a foe struck for being down, once the ripple reaches it", () => {
     const art = signatureOf("elementalist.aftershock")?.impact;
-    const caster = { x: 300, y: 300 };
+    const casterFeet = { x: 300, y: 300 };
     const air = (damage: number, age: number): number =>
       seen((painter) =>
         art?.paintAir(
           painter,
-          strike(age, { caster, radius: 81, hits: [hit({ damage, at: { x: 340, y: 300 } })] }),
+          strike(age, { casterFeet, radius: 81, hits: [hit({ damage, at: { x: 340, y: 300 } })] }),
         ),
       ).length;
     expect(air(1, 0.3)).toBe(0);
@@ -206,6 +206,29 @@ describe("Earth Magic's areas (#5318)", () => {
     const count = (hits: ImpactHit[]): number =>
       seen((painter) => art?.paintAir(painter, strike(0.3, { hits }))).length;
     expect(count([hit(), hit({ at: { x: 330, y: 320 } })])).toBeGreaterThan(count([hit()]));
+  });
+
+  it.each([
+    "elementalist.shockwave",
+    "elementalist.aftershock",
+    "elementalist.crystal-wave",
+    "elementalist.grasping-earth",
+  ])("rings %s on the ground at the caster's feet, not round its hand (#5340)", (id) => {
+    const art = signatureOf(id)?.impact;
+    const casterFeet = { x: 200, y: 400 };
+    // A hand far over the feet, so a ring round it cannot pass for one round them.
+    const caster = { x: 200, y: 300 };
+    const ys = seen((painter) =>
+      art?.paintGround(painter, strike(0.3, { caster, casterFeet, radius: 81, hits: [] })),
+    ).flatMap(({ name, args }) =>
+      name === "lineBetween"
+        ? [args[1] ?? 0, args[3] ?? 0]
+        : name.endsWith("Circle")
+          ? [args[1] ?? 0]
+          : args.filter((_, index) => index % 2 === 1),
+    );
+    expect(ys.length).toBeGreaterThan(0);
+    expect(Math.abs((Math.min(...ys) + Math.max(...ys)) / 2 - casterFeet.y)).toBeLessThan(10);
   });
 });
 

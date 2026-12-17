@@ -4311,6 +4311,7 @@ export class ArenaScene extends Phaser.Scene {
         caster === undefined
           ? undefined
           : { x: caster.position.x, y: caster.position.y - bodyTall(caster) * CASTER_HAND },
+      casterFeet: caster === undefined ? undefined : caster.position,
       hits,
       energy: strike.energy,
       burnSeconds: strike.burnSeconds,
