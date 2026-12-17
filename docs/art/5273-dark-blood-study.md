@@ -67,7 +67,11 @@ them in one 12-unit pulse.
 
 When `ImpactFrame.caster` is `undefined`, there is no thread: Vampiric
 Touch draws the hand and its smoke, Ravenous Gaze the maw, and nothing
-runs back (row 14).
+runs back (row 14). Both come from the **west** (screen left), a fixed
+side. The frame then has no caster, no `casterFeet` and no memory of
+where the caster stood, and the painter must not invent one; a side
+from the seed would do as well, but fixed is simpler and the case is
+rare.
 
 ## Smoke and its rim
 
@@ -93,7 +97,8 @@ drawn: it would only grey the smoke.
   facing the caster, drips running with `k`.
 - `bat(p, d, r, flap, a)` and `swarm(from, to, n, t, rnd, a)`: the
   scalloped-wing shape and a cloud of them at fraction `t` of the way.
-- `lash(c, t, rnd, k, rimmed)`: a tendril from the caster's feet to a foe,
+- `lash(c, t, rnd, k, rimmed)`: a tendril from the caster's feet
+  (`ImpactFrame.casterFeet`; `.caster` is the hand) to a foe,
   hanging low, with a hooked tip.
 - `maw(from, to, R, rnd, a)`: the gaze widened into a jagged cone round the
   target, teeth on its rim.
@@ -122,7 +127,7 @@ Units are game units, times are what the captions show.
 4. **Vampiric Swarm**. One cloud of four bats per hit flits from the hand,
    200 ms; each breaks on its body and sends its own thread back. One hit
    paints one thread, three paint three.
-5. **Unholy Feast**. Smoke pools at the caster's feet; three low tendrils
+5. **Unholy Feast**. Smoke pools at the caster's feet (`casterFeet`); three low tendrils
    lash out and hook the bodies, 150 ms; the threads run back along them
    to the caster's centre and arrive at once in a single 12-unit pulse.
 6. **Ravenous Gaze** (elite). The gaze widens into a 44-unit jagged maw

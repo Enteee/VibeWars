@@ -650,7 +650,7 @@ const crowd = (rnd) => {
 // ---- the board ---------------------------------------------------------------------
 
 const LEFT = 20;
-const TOP = 48;
+const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
 const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
@@ -746,7 +746,7 @@ extraRow(
           clawHand(TARGET, [40, 140], 1) +
           darkSmoke(chest(TARGET), 2, feet(TARGET)[1] + u(3), prng(2007), 0.6),
       }),
-      "no caster (the caster is gone): Vampiric Touch draws the target side only, the hand and its smoke, and no thread",
+      "no caster (the caster is gone): Vampiric Touch draws the hand and its smoke from the west, a fixed side: the frame keeps no memory; no thread",
       STUDY,
     ],
     [
@@ -756,7 +756,7 @@ extraRow(
         seed: 7,
         air: maw([40, 100], chest(TARGET), 44, prng(2008)),
       }),
-      "no caster: Ravenous Gaze draws the maw at the target from the last known side and no threads",
+      "no caster: Ravenous Gaze opens the maw on the target from the west, the same fixed side, and no threads",
       STUDY,
     ],
   ],
@@ -833,10 +833,11 @@ const svg =
   text(
     LEFT,
     22,
-    "#5332 Dark (Necromancer Blood Magic) life-steal and strikes: signature study, 1.4 px/unit, caster left (friend), target right (foe); things are drawn out of the victim toward the caster, smoke curls down",
+    "#5332 Dark (Necromancer Blood Magic) life-steal and strikes: signature study, 1.4 px/unit, caster left (friend), target right (foe)",
     13,
   ) +
-  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 40, h, 11, C.inkDim)).join("") +
+  text(LEFT, 38, "things are drawn out of the victim toward the caster, smoke curls down", 13) +
+  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
   boardBody +
   text(
     LEFT,
