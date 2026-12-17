@@ -2,6 +2,20 @@
 
 import { KIRINS_WRATH, RAY_OF_JUDGMENT, SYMBOL_OF_WRATH } from "../holy-areas.js";
 import {
+  BALTHAZARS_AURA,
+  BALTHAZARS_SPIRIT,
+  RETRIBUTION,
+  REVERSAL_OF_DAMAGE,
+  SCOURGE_ENCHANTMENT,
+  SCOURGE_HEALING,
+  SCOURGE_SACRIFICE,
+  SHIELD_OF_JUDGMENT,
+  SMITE_CONDITION,
+  SMITE_HEX,
+  STRENGTH_OF_HONOR,
+  ZEALOTS_FIRE,
+} from "../holy-statuses.js";
+import {
   BANE_SIGNET,
   BANISH,
   CASTIGATION_SIGNET,
@@ -28,4 +42,17 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.symbol-of-wrath": { groundPulse: SYMBOL_OF_WRATH },
   "monk.ray-of-judgment": { groundPulse: RAY_OF_JUDGMENT },
   "monk.kirins-wrath": { groundPulse: KIRINS_WRATH },
+  // Smiting Prayers: hexes, removals and enchantments (#5352).
+  "monk.smite-hex": SMITE_HEX,
+  "monk.smite-condition": SMITE_CONDITION,
+  "monk.scourge-healing": SCOURGE_HEALING,
+  "monk.scourge-sacrifice": SCOURGE_SACRIFICE,
+  "monk.scourge-enchantment": SCOURGE_ENCHANTMENT,
+  "monk.balthazars-aura": BALTHAZARS_AURA,
+  "monk.balthazars-spirit": BALTHAZARS_SPIRIT,
+  "monk.shield-of-judgment": SHIELD_OF_JUDGMENT,
+  "monk.reversal-of-damage": REVERSAL_OF_DAMAGE,
+  "monk.zealots-fire": ZEALOTS_FIRE,
+  "monk.retribution": RETRIBUTION,
+  "monk.strength-of-honor": STRENGTH_OF_HONOR,
 };
