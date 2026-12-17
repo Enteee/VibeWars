@@ -420,7 +420,7 @@ const extras = [
 // ---- the board ----------------------------------------------------------------------
 
 const LEFT = 20;
-const TOP = 48;
+const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
 const ROW_H = 18 + PH + 60 + 12; // 60: four caption lines
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
@@ -456,10 +456,16 @@ const svg =
   text(
     LEFT,
     22,
-    "#5320 Earth Magic wards: signature study, 0.9 px/unit (in the area 109 u = 98 px), the caster in the middle; one kerb for all five, what stands on it is the skill; the inside stays calm",
+    "#5320 Earth Magic wards: signature study, 0.9 px/unit (in the area 109 u = 98 px), the caster in the middle",
     13,
   ) +
-  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 40, h, 11, C.inkDim)).join("") +
+  text(
+    LEFT,
+    38,
+    "one kerb for all five, what stands on it is the skill; the inside stays calm",
+    13,
+  ) +
+  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
   boardBody +
   text(
     LEFT,
@@ -471,7 +477,7 @@ const svg =
   text(
     LEFT,
     H - 22,
-    "soil #6b5338 / #3f2f20 / lit #8a6d4a (Ward Against Foes' mud) · runes, 1 u strokes only: fire #b5603a, water #4e8a96, air #9aa6b0, earth #c98d3c · ward pool #78c8ff / #aae1ff is the renderer's",
+    "soil #6b5338 / #3f2f20 / lit #8a6d4a (Ward Against Foes' mud) · runes, 1 u strokes only: fire #b5603a, water #4e8a96, air #9aa6b0, earth #c98d3c · ward pool #78c8ff / #aae1ff is the renderer's own",
     10,
     C.inkDim,
   ) +
