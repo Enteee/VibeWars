@@ -135,6 +135,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     at: { x: 300, y: 300 },
     radius: 40,
     caster: { x: 200, y: 260 },
+    casterFeet: { x: 200, y: 281 },
     hits: [hit()],
     energy: false,
     burnSeconds: 3,

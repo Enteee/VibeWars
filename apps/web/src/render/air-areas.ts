@@ -49,8 +49,6 @@ import type {
 const ADJACENT = RANGE_MELEE;
 /** How flat a wind swirl is drawn, for its look only: an area on the ground is a true circle, as the telegraphs draw it. */
 const FLAT = 0.55;
-/** How far up its body a caster's hand is: arena-scene's `CASTER_HAND`. */
-const CASTER_HAND = 0.75;
 /** How long a chain takes to leap from one body to the next, s (#5291). */
 export const HOP_SECONDS = 0.06;
 
@@ -67,11 +65,6 @@ export function hopStart(index: number, reducedMotion: boolean): number {
 /** `frame` as seen by a beat that starts `start` s after it: `undefined` before then. */
 function from(frame: ImpactFrame, start: number): ImpactFrame | undefined {
   return frame.age < start ? undefined : { ...frame, age: frame.age - start };
-}
-
-/** The ground under a hand `tall` px up a body: where it stands. */
-function feetUnder(hand: Point, tall: number): Point {
-  return { x: hand.x, y: hand.y + tall * CASTER_HAND };
 }
 
 /** A circle of `radius` round `at`, flat on the ground. */
@@ -255,17 +248,17 @@ const RIDE_CAST: CastArt = {
 const RIDE_RING_SECONDS = 0.3;
 
 /**
- * Where the caster landed: its hand now, with the feet under it, as
- * tall as the first body it struck; the first body's spot once it has gone.
+ * Where the caster landed: its hand and its feet now; the first body's
+ * spot once it has gone.
  */
 function arrivalOf(frame: ImpactFrame): { hand: Point; feet: Point } | undefined {
   const first = frame.hits[0];
   if (first === undefined) {
     return undefined;
   }
-  return frame.caster === undefined
+  return frame.caster === undefined || frame.casterFeet === undefined
     ? { hand: chestOf(first), feet: first.at }
-    : { hand: frame.caster, feet: feetUnder(frame.caster, first.tall) };
+    : { hand: frame.caster, feet: frame.casterFeet };
 }
 
 export const RIDE_THE_LIGHTNING: SkillSignature = capped({
@@ -596,7 +589,7 @@ export function whirlOf(frame: ImpactFrame): { at: Point; radius: number } | und
   if (first === undefined) {
     return undefined;
   }
-  const at = frame.caster === undefined ? frame.at : feetUnder(frame.caster, first.tall);
+  const at = frame.casterFeet ?? frame.at;
   const farthest = Math.max(
     ...frame.hits.map((hit) => Math.hypot(hit.at.x - at.x, hit.at.y - at.y)),
   );

@@ -132,7 +132,8 @@ describe("Air Magic's chains and areas (#5291)", () => {
 
   it("reaches as far for Whirlwind's foe due south as for one due east (#5298)", () => {
     const reach = (at: { x: number; y: number }): number | undefined =>
-      whirlOf(strike(0.2, { caster: undefined, hits: [hit({ at })] }))?.radius;
+      whirlOf(strike(0.2, { caster: undefined, casterFeet: undefined, hits: [hit({ at })] }))
+        ?.radius;
     expect(reach({ x: 300, y: 335 })).toBe(reach({ x: 335, y: 300 }));
     expect(reach({ x: 300, y: 335 })).toBeLessThan(60);
   });

@@ -502,7 +502,7 @@ export const BURNING_SPEED: SkillSignature = capped({
     life: (frame) => (endSplash(frame) ? SPLASH_SECONDS : 0),
     paintGround(painter, frame) {
       const t = ageOf(frame) / SPLASH_SECONDS;
-      const at = frame.caster ?? frame.at;
+      const at = frame.casterFeet ?? frame.at;
       paintRing(painter, at, ADJACENT * 0.5, ADJACENT, t, FIRE);
       const licks = 14;
       for (let lick = 0; lick < licks; lick += 1) {
@@ -522,8 +522,8 @@ export const BURNING_SPEED: SkillSignature = capped({
 
 /** Whether a Burning Speed strike is its end: a foe set alight, not the caster's own Burning. */
 function endSplash(frame: ImpactFrame): boolean {
-  const caster = frame.caster;
-  return frame.hits.some((hit) => hit.burned && !(hit.at.x === caster?.x && hit.at.y === caster.y));
+  const feet = frame.casterFeet;
+  return frame.hits.some((hit) => hit.burned && !(hit.at.x === feet?.x && hit.at.y === feet.y));
 }
 
 // --- Flame Djinn's Haste ------------------------------------------------
@@ -542,12 +542,12 @@ export const FLAME_DJINNS_HASTE: SkillSignature = capped({
     life: () => DJINN_SECONDS,
     paintGround(painter, frame) {
       const t = ageOf(frame) / DJINN_SECONDS;
-      paintRing(painter, frame.caster ?? frame.at, 8, ADJACENT, t, GOLD);
+      paintRing(painter, frame.casterFeet ?? frame.at, 8, ADJACENT, t, GOLD);
     },
     paintAir(painter, frame) {
       // A streak widening from the legs out to adjacent over a turn and a quarter, a hot head with a white eye.
       const t = clamp01(ageOf(frame) / DJINN_SECONDS);
-      const at = frame.caster ?? frame.at;
+      const at = frame.casterFeet ?? frame.at;
       const head = 1.25 * TURN * easeOut(t);
       for (let lick = DJINN_LICKS - 1; lick >= 0; lick -= 1) {
         const angle = head - lick * 0.22;

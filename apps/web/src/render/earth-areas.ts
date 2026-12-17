@@ -107,7 +107,7 @@ function stillAge(frame: ImpactFrame, held: number): number {
 
 /** Where a strike centred on its caster stands: at the caster's feet, or where it struck. */
 function centreOf(frame: ImpactFrame): Point {
-  return frame.caster ?? frame.at;
+  return frame.casterFeet ?? frame.at;
 }
 
 /**

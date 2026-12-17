@@ -174,6 +174,8 @@ export interface ImpactFrame {
   readonly radius: number;
   /** The caster's hand, world px, lifted; `undefined` once it has gone. */
   readonly caster: Point | undefined;
+  /** The caster's feet, world px, lifted as `caster` is; `undefined` exactly when it is (#5340). */
+  readonly casterFeet: Point | undefined;
   readonly hits: readonly ImpactHit[];
   /** Whether the caster gained energy from it. */
   readonly energy: boolean;
