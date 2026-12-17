@@ -23,7 +23,9 @@ export {
 } from "./movement.js";
 
 export {
+  AREA_ADJACENT,
   AREA_EARSHOT,
+  AREA_IN_THE_AREA,
   AREA_NEARBY,
   RANGE_COMPASS,
   RANGE_MELEE,

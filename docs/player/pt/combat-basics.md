@@ -52,6 +52,8 @@ interrupções também travam a habilidade por um tempo. Interrompa cedo ou
 tarde demais e nada acontece.
 
 Cada profissão tem o próprio som ao usar uma habilidade; escute o do seu alvo.
+Bloqueios, derrubadas, condições e feitiços que falham também têm cada um
+seu próprio som.
 
 A maioria das interrupções também para um ataque simples no meio do
 golpe: esse golpe nunca acerta e o movimento recomeça. Um inimigo que

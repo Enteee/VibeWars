@@ -53,6 +53,8 @@ időre zárolják is a készséget. Ha túl korán vagy túl későn szakítasz
 meg, semmi sem történik.
 
 Minden hivatás képességének saját hangja van; figyelj a célpontodéra.
+A hárításoknak, leütéseknek, kóroknak és a sikertelen varázslatoknak is
+saját hangjuk van.
 
 A legtöbb megszakítás egy sima támadást is leállít suhintás közben: az
 az ütés sosem talál be, és a suhintás elölről kezdődik. Annál az

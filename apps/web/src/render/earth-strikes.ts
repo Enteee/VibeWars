@@ -191,6 +191,7 @@ export function dustPuff(
 /**
  * A crack in the ground at `at`: `rays` jagged lines out to `size` px, flat
  * on the floor, each dark under a lit seam so it reads on any floor (#5289).
+ * A web as wide as an area lies round, `deep` 1, as the area does (#5318).
  */
 export function paintCrack(
   painter: SignaturePainter,
@@ -199,6 +200,7 @@ export function paintCrack(
   rays: number,
   alpha: number,
   seed: number,
+  deep = FLAT,
 ): void {
   if (alpha <= 0) {
     return;
@@ -212,7 +214,7 @@ export function paintCrack(
       const out = (reach * kink) / 3;
       path.push({
         x: at.x + Math.cos(angle + swing) * out,
-        y: at.y + Math.sin(angle + swing) * out * FLAT,
+        y: at.y + Math.sin(angle + swing) * out * deep,
       });
     }
     painter.lineStyle(1.6, CRACK, 0.8 * alpha);
