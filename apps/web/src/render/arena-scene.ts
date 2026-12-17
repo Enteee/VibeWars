@@ -5832,7 +5832,7 @@ export class ArenaScene extends Phaser.Scene {
           strikes.push({ x, y, art });
         }
       }
-      // An aura owns its centre, so its icon stands on its rim (#5380).
+      // An aura owns its centre, so its icon stands on its east rim (#5390).
       const icon = groundIconAt(
         x,
         y,

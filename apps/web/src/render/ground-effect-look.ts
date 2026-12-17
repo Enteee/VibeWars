@@ -309,12 +309,13 @@ export const GROUND_ICON_SIZE = 22;
 /**
  * Where an area at (`x`, `y`) wears its skill icon (#5380): at its centre,
  * or, when its signature art is an aura that owns the centre, on its
- * bottom rim, inside it. An area too small to hold the icon on its rim
- * keeps it at the centre.
+ * east rim, inside it (#5390): a south wall covers the bottom rim before
+ * the centre, and a body at the centre covers the top one. An area too
+ * small to hold the icon on its rim keeps it at the centre.
  */
 export function groundIconAt(x: number, y: number, radius: number, aura: boolean): Vec2 {
   if (!aura || radius < GROUND_ICON_SIZE) {
     return { x, y };
   }
-  return { x, y: y + radius - GROUND_ICON_SIZE / 2 };
+  return { x: x + radius - GROUND_ICON_SIZE / 2, y };
 }

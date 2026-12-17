@@ -193,11 +193,11 @@ describe("cursedBy (#3283)", () => {
   });
 });
 
-describe("groundIconAt (#5380)", () => {
-  it("puts an aura's icon on its bottom rim, inside it", () => {
+describe("groundIconAt (#5380, #5390)", () => {
+  it("puts an aura's icon on its east rim, inside it", () => {
     expect(groundIconAt(100, 200, 80, true)).toEqual({
-      x: 100,
-      y: 200 + 80 - GROUND_ICON_SIZE / 2,
+      x: 100 + 80 - GROUND_ICON_SIZE / 2,
+      y: 200,
     });
   });
 
@@ -207,6 +207,9 @@ describe("groundIconAt (#5380)", () => {
 
   it("keeps an aura too small for the rim at its centre", () => {
     expect(groundIconAt(100, 200, GROUND_ICON_SIZE - 1, true)).toEqual({ x: 100, y: 200 });
-    expect(groundIconAt(100, 200, GROUND_ICON_SIZE, true).y).toBe(200 + GROUND_ICON_SIZE / 2);
+    expect(groundIconAt(100, 200, GROUND_ICON_SIZE, true)).toEqual({
+      x: 100 + GROUND_ICON_SIZE / 2,
+      y: 200,
+    });
   });
 });
