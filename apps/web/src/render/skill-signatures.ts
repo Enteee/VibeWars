@@ -6,7 +6,12 @@
  */
 
 import { findStatusDefinition, getSkill } from "@vibewars/game-core";
-import type { ApplyStatusEffect, Skill, SkillProfession } from "@vibewars/game-core";
+import type {
+  ApplyStatusEffect,
+  MaintainStatusEffect,
+  Skill,
+  SkillProfession,
+} from "@vibewars/game-core";
 
 import type { CastBeat } from "./attack-clock.js";
 import type { Box } from "./graphics-cull.js";
@@ -327,13 +332,17 @@ interface EffectTree {
 
 /**
  * The statuses `skill` applies that are its own (#5283): every
- * `apply-status` among its effects, held ones too, but no condition,
+ * `apply-status` among its effects and the one it maintains (#5352), held
+ * ones too, but no condition,
  * which a great many skills share (Burning Speed sets you on fire).
  */
 export function ownStatusesOf(skill: Skill): string[] {
   const found: string[] = [];
-  const walk = (effect: EffectTree | ApplyStatusEffect): void => {
-    if (effect.kind === "apply-status" && "statusId" in effect) {
+  const walk = (effect: EffectTree | ApplyStatusEffect | MaintainStatusEffect): void => {
+    if (
+      (effect.kind === "apply-status" || effect.kind === "maintain-status") &&
+      "statusId" in effect
+    ) {
       if (findStatusDefinition(effect.statusId)?.category !== "condition") {
         found.push(effect.statusId);
       }
