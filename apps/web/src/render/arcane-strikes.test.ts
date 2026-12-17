@@ -1,0 +1,161 @@
+import { AREA_NEARBY } from "@vibewars/game-core";
+import { describe, expect, it } from "vitest";
+import { headOf } from "./air-strikes.js";
+import { ARCANE_PINK } from "./arcane-vocab.js";
+import { signatureOf, type ImpactFrame, type SignaturePainter } from "./skill-signatures.js";
+import { SATURATED_BLUE } from "./water-strikes.js";
+import { fillRecorder, hit, hueOf, recorder, seen, strike } from "./signatures/test-support.js";
+
+const DOMINATION_STRIKES = [
+  "mesmer.power-spike",
+  "mesmer.shatter-enchantment",
+  "mesmer.energy-burn",
+  "mesmer.energy-surge",
+  "mesmer.cry-of-frustration",
+  "mesmer.spiritual-pain",
+  "mesmer.unnatural-signet",
+  "mesmer.signet-of-disruption",
+  "mesmer.signet-of-weariness",
+  "mesmer.shatter-hex",
+  "mesmer.hex-eater-vortex",
+  "mesmer.shatter-delusions",
+  "mesmer.aneurysm",
+] as const;
+
+function impactOf(id: string): NonNullable<ReturnType<typeof signatureOf>>["impact"] {
+  return signatureOf(id)?.impact;
+}
+
+/** Every stroke `paint` makes: its colour, and the points or circle it runs through. */
+function strokes(paint: (painter: SignaturePainter) => void): { colour: number; xs: number[] }[] {
+  const drawn: { colour: number; xs: number[] }[] = [];
+  let colour = 0;
+  paint({
+    ...recorder(),
+    lineStyle: (_width: number, at: number) => {
+      colour = at;
+    },
+    lineBetween: (x0: number, _y0: number, x1: number) => {
+      drawn.push({ colour, xs: [x0, x1] });
+    },
+    strokePoints: (points: readonly { x: number }[]) => {
+      drawn.push({ colour, xs: points.map((point) => point.x) });
+    },
+    strokeCircle: (x: number, _y: number, radius: number) => {
+      drawn.push({ colour, xs: [x - radius, x + radius] });
+    },
+  });
+  return drawn;
+}
+
+/** Splashed foes round the target at 300, 300. */
+const SPLASH = [hit(), hit({ at: { x: 340, y: 310 } }), hit({ at: { x: 270, y: 330 } })];
+
+function both(id: string, frame: ImpactFrame) {
+  return (painter: SignaturePainter) => {
+    impactOf(id)?.paintGround(painter, frame);
+    impactOf(id)?.paintAir(painter, frame);
+  };
+}
+
+describe("Domination Magic's strikes (#5350)", () => {
+  it("gives each of the thirteen a look of its own", () => {
+    const impacts = DOMINATION_STRIKES.map(impactOf);
+    expect(impacts.every((impact) => impact !== undefined)).toBe(true);
+    expect(new Set(impacts).size).toBe(impacts.length);
+  });
+
+  it.each(DOMINATION_STRIKES)(
+    "%s: never fills with the pink, nor a large saturated red or blue",
+    (id) => {
+      const painter = fillRecorder();
+      for (const variant of [{}, { hits: SPLASH }, { hits: [hit({ knocked: true })] }]) {
+        for (const age of [0, 0.05, 0.12, 0.2, 0.3, 0.45, 0.58]) {
+          for (const reducedMotion of [false, true]) {
+            both(id, strike(age, { ...variant, reducedMotion }))(painter);
+          }
+        }
+      }
+      expect(painter.fills.length).toBeGreaterThan(0);
+      for (const fill of painter.fills) {
+        expect(fill.colour, `${id} fills the pink`).not.toBe(ARCANE_PINK);
+        if (fill.alpha <= 0.3 || fill.size <= 6) {
+          continue;
+        }
+        const { hue, saturation } = hueOf(fill.colour);
+        const blue =
+          hue >= SATURATED_BLUE.fromHue &&
+          hue <= SATURATED_BLUE.toHue &&
+          saturation > SATURATED_BLUE.saturation;
+        const red = (hue >= 340 || hue <= 15) && saturation > 0.6;
+        expect(
+          blue || red,
+          `${id} fills ${fill.colour.toString(16)} at ${String(fill.size)} px`,
+        ).toBe(false);
+      }
+    },
+  );
+
+  it.each(DOMINATION_STRIKES)("%s: draws nothing for a strike that hit nobody", (id) => {
+    expect(seen(both(id, strike(0.1, { hits: [] })))).toEqual([]);
+  });
+
+  // The frame cannot tell a summoned body or a bonus packet: nothing keys on a second damage event.
+  it.each(DOMINATION_STRIKES)(
+    "%s: draws a hit the same however many damage events it took",
+    (id) => {
+      const drawn = (damage: number) =>
+        [0.05, 0.15, 0.3].flatMap((age) =>
+          seen(both(id, strike(age, { hits: [hit({ damage })] }))),
+        );
+      expect(drawn(2)).toEqual(drawn(1));
+    },
+  );
+
+  it("bursts Energy Surge's ring out to the nearby radius, and Energy Burn has none", () => {
+    const widest = (id: string): number =>
+      Math.max(
+        ...[0.25, 0.35].flatMap((age) =>
+          strokes((painter) => impactOf(id)?.paintAir(painter, strike(age))).map(
+            ({ xs }) => Math.max(...xs) - Math.min(...xs),
+          ),
+        ),
+      );
+    expect(widest("mesmer.energy-surge")).toBeGreaterThan(AREA_NEARBY);
+    expect(widest("mesmer.energy-burn")).toBeLessThan(AREA_NEARBY / 2);
+  });
+
+  it("draws Signet of Weariness with no pink and no dust: it does no damage", () => {
+    const art = impactOf("mesmer.signet-of-weariness");
+    for (const age of [0.05, 0.2, 0.4]) {
+      const frame = strike(age, { hits: SPLASH });
+      expect(
+        strokes((painter) => art?.paintAir(painter, frame)).map(({ colour }) => colour),
+      ).not.toContain(ARCANE_PINK);
+      expect(seen((painter) => art?.paintGround(painter, frame))).toEqual([]);
+    }
+  });
+
+  it.each(["mesmer.shatter-hex", "mesmer.hex-eater-vortex"])(
+    "%s: flies its shards to each other foe and flashes at its head",
+    (id) => {
+      const other = SPLASH[1] ?? hit();
+      const head = headOf(other);
+      const flashed = [0.3, 0.35, 0.4, 0.45].some((age) =>
+        seen((painter) => impactOf(id)?.paintAir(painter, strike(age, { hits: SPLASH }))).some(
+          ({ name, args }) => name === "fillCircle" && args[0] === head.x && args[1] === head.y,
+        ),
+      );
+      expect(flashed).toBe(true);
+    },
+  );
+
+  it("snaps the foe's cast on Power Spike, and never on Energy Burn", () => {
+    const pinkCrosses = (id: string): number =>
+      strokes((painter) => impactOf(id)?.paintAir(painter, strike(0.05))).filter(
+        ({ colour, xs }) => colour === ARCANE_PINK && xs.length === 2 && xs.every((x) => x < 300),
+      ).length;
+    expect(pinkCrosses("mesmer.power-spike")).toBeGreaterThan(0);
+    expect(pinkCrosses("mesmer.energy-burn")).toBe(0);
+  });
+});
