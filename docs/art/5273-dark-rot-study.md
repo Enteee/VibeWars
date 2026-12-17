@@ -253,10 +253,17 @@ motion to be read; the marks are shapes in places.
   renderer does not read movement.
 - Defile Flesh has no trigger: the reduced heal is the healer's number.
   Parasitic Bond's end is the status end with the caster healed; the life
-  thread plays from the bearer to the caster on that message. Suffering's
-  end is the status end alone.
-- Envenom's tear is `removed > 0` on the foe, as Strip Enchantment's; the
-  green wisps play with it and the clot only when the Poison lands.
+  thread plays from the bearer to the caster on that message. Parasitic
+  Bond has `endsOnSourceDeath`: when the caster dies the hex ends with no
+  heal message, and that end is the plain end beat, no life thread.
+  Suffering's end is the status end alone.
+- Envenom's tear plays nothing today. Its hit is a `remove-status` and
+  an unmarked, undamaging Poison `apply-status`, so `signatureStrikeOf`
+  makes nothing of it, as board B says of the cough. The tear wants the
+  render-only `removed` count on `ImpactHit` the Holy boards ask for
+  (#5365, #5366), above zero; the green wisps play with it, the clot
+  only when the Poison lands. Until then the Poison disc cue is the
+  whole answer.
 - Feast is #5332's burst on every struck body and Blood's bite on the
   hexed ones, from the steal message; no new mark.
 - The leech, the pool, the hex halo, the brass ring and the bars are the
