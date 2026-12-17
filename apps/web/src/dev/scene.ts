@@ -327,6 +327,9 @@ async function mountMap(
  * the thieveries' borrowed panes, and flash lockouts on many bodies, so
  * about every other body wears a lock and a few wear two, an 8v8's worst.
  * `?locks=<id>,<id>` keeps to those skills; `flash` names the lockouts.
+ * With `?statuses` and `&blocks`, a body blocks a swing every `BLOCK_EVERY` s and
+ * every third is a miss, through the combat feedback, so the Protection
+ * guards it wears flare as in a match (#5392).
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
@@ -382,6 +385,9 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   );
   const lockouts = locksPicked.length === 0 || locksPicked.includes("flash");
   const lockCaster = lockCasting(lockSkills, lockouts);
+  const blocks = statusLooks && query.has("blocks");
+  let blockAt = 0;
+  let blocked = 0;
   let hits = 0;
   let framesSince = -1;
   let base: ArenaSnapshot | undefined;
@@ -442,6 +448,17 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           showCombatFeedback(viewport.scene, message, match, ground);
         }
       }
+      if (blocks && base !== undefined) {
+        // A swing blocked, or every third missed, on a body in turn: the same path as a match's.
+        const match = connection.getSnapshot();
+        while (blockAt <= clock) {
+          blockAt += BLOCK_EVERY;
+          blocked += 1;
+          const targetId = base.actors[(blocked * 5) % base.actors.length]?.id ?? "";
+          const kind = blocked % 3 === 0 ? "attack-missed" : "attack-blocked";
+          showCombatFeedback(viewport.scene, message("", "", [{ kind, targetId }]), match, ground);
+        }
+      }
       if ((fireAreas || statusLooks || locks) && base !== undefined) {
         viewport.scene.setSnapshot({
           ...base,
@@ -496,6 +513,8 @@ const FLASH_SKILLS: readonly string[] = [...SKILLS_BY_ID.values()]
 /** How often a Domination skill is cast, s per body, and a flash lockout lands, s. */
 const LOCK_EVERY = 16;
 const LOCKOUT_EVERY = 0.25;
+/** How often `&blocks` blocks a swing, s (#5392). */
+const BLOCK_EVERY = 0.3;
 /** The most messages one frame sends, should a frame come late. */
 const MAX_DUE = 16;
 
