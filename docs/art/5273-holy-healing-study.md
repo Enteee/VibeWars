@@ -160,24 +160,39 @@ thread with the motes standing on it, the touch its flash.
 - A heal is `cast` plus `impact`, keyed on the skill id at the ally;
   `caster` on the frame is the Monk's hand. Nothing here is `onBody` and
   nothing is worn past the settle, so no snapshot status is read.
-- Two render-only fields on `ImpactHit`, both from the heal events the
-  combat message already carries (`{ kind: "heal", targetId, amount }`,
-  dropped today by `signatureStrikeOf` in `combat-feedback.ts`; no wire
-  change): `healed` becomes a count of the body's heal events, as `damage`
-  is a count of its damage events (two for a bonus heal), and `healedFor`
-  their sum. Art that tests `healed: true` today reads `healed > 0`.
+- Three render-only fields on `ImpactHit`, all from events the combat
+  message already carries and `signatureStrikeOf` in `combat-feedback.ts`
+  drops today (no wire change): `healed` becomes a count of the body's
+  `heal` events, as `damage` is a count of its damage events (two for a
+  bonus heal); `healedFor` is their summed `amount`; `removed` is a count
+  of its `status-removed` events. Art that tests `healed: true` today
+  reads `healed > 0`. With them, the `skill-used` event's target becomes
+  a hit with nothing on it, so a heal that did nothing still has a body to
+  draw on.
+- A heal that applied nothing sends no heal event: `applyHeal` returns
+  before the event on a full-health or dead ally. Orison, Heal Other, the
+  Kiss and the rest then show the cast and a faint pour on the skill-used
+  hit (`healed === 0`): the ladder's bottom width, 7 u, at a third of its
+  light, no bloom, no motes, no pool. The light came and found nothing to
+  fill. Without that hit they show the cast alone.
 - The ladder is `healedFor`, per hit: 7 u at 70, 14 u at 150 and over,
-  straight between.
+  straight between. It reads what the heal did, not what the skill was
+  worth: a big heal on a nearly full ally pours thin, on purpose. The
+  width is the health that moved.
 - Word of Healing's bonus is a second heal event in the catalog (`if
 target-health-below 0.5`): `healed === 2` is the three arcs and the
   white ring, and the width follows `healedFor` on its own. The art never
   reads the ally's health.
 - Words of Comfort's conditioned ally is the same shape (`if target-has
 condition`, a second heal): `healed === 2` is the inner white arc. The
-  art never reads the ally's statuses.
-- Cure Hex heals only inside `if removed hex`, so a hit with `healed === 0`
-  is the miss (the sky brightens, nothing comes down) and `healed >= 1` is
-  the pane, the shards and the pour. The pane is the generic violet brand,
+  art never reads the ally's statuses. If the first heal
+  tops the ally off, the bonus applies nothing, there is no second event
+  and the inner arc does not show: rare, and accepted. Word of Healing's
+  three arcs go the same way.
+- Cure Hex: `removed >= 1` is the pane and the shards, `healed >= 1` the
+  pour that follows; a hex taken off a full-health ally is the pane
+  without the pour. The miss is the skill-used hit with `removed === 0`:
+  the sky brightens, nothing comes down. The pane is the generic violet brand,
   not the hex that rose; the halo going is the status row's own doing.
 - Dwayna's Kiss is fixed art: the ring at r + 3.25 u lit white and six
   motes off it to the chest, then the ladder's pour. Nothing is lit per
