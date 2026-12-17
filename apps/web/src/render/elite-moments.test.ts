@@ -97,25 +97,34 @@ describe("eliteCastsIn (#5274)", () => {
 
 describe("anyInView (#5362)", () => {
   const view = { x: 0, y: 0, width: 50, height: 60 };
-  const at = (x: number, y: number) => [
-    { casterId: "foe", position: vec2(x, y), layer: 0, radius: 14 },
+  const at = (x: number, y: number, layer = 0) => [
+    { casterId: "foe", position: vec2(x, y), layer, radius: 14 },
   ];
+  /** As the arena draws a raised layer: 56 px up per step. */
+  const lift = (_position: unknown, layer: number) => layer * 56;
 
   it("counts a cast inside the view, and one on its edge, as in", () => {
-    expect(anyInView(at(25, 30), view)).toBe(true);
-    expect(anyInView(at(0, 0), view)).toBe(true);
-    expect(anyInView(at(50, 60), view)).toBe(true);
+    expect(anyInView(at(25, 30), view, lift)).toBe(true);
+    expect(anyInView(at(0, 0), view, lift)).toBe(true);
+    expect(anyInView(at(50, 60), view, lift)).toBe(true);
   });
 
   it("counts a cast just past the view, or none at all, as out", () => {
-    expect(anyInView(at(50.5, 30), view)).toBe(false);
-    expect(anyInView(at(25, -0.5), view)).toBe(false);
-    expect(anyInView([], view)).toBe(false);
+    expect(anyInView(at(50.5, 30), view, lift)).toBe(false);
+    expect(anyInView(at(25, -0.5), view, lift)).toBe(false);
+    expect(anyInView([], view, lift)).toBe(false);
+  });
+
+  it("tests where a raised caster is drawn, not where it stands", () => {
+    expect(anyInView(at(25, 100, 1), view, lift)).toBe(true);
+    expect(anyInView(at(25, 30, 1), view, lift)).toBe(false);
   });
 
   it("finds a foe's elite in view, and not one off-screen", () => {
-    expect(anyInView(eliteCastsIn(used(ELITE, "foe"), bodyOf), view)).toBe(true);
-    expect(anyInView(eliteCastsIn(used(ELITE, "foe"), bodyOf), { ...view, x: 100 })).toBe(false);
+    expect(anyInView(eliteCastsIn(used(ELITE, "foe"), bodyOf), view, lift)).toBe(true);
+    expect(anyInView(eliteCastsIn(used(ELITE, "foe"), bodyOf), { ...view, x: 100 }, lift)).toBe(
+      false,
+    );
   });
 });
 

@@ -97,15 +97,25 @@ export function eliteCastsIn(
   return casts;
 }
 
-/** Whether any of `casts` stood in `view`: its edge counts as in (#5362). */
-export function anyInView(casts: readonly EliteCast[], view: ViewRect): boolean {
-  return casts.some(
-    ({ position }) =>
+/**
+ * Whether any of `casts` is drawn in `view`: its edge counts as in
+ * (#5362). A caster on a raised layer is drawn `liftOf` px above where it
+ * stands, as its sigil is, so that is the point tested.
+ */
+export function anyInView(
+  casts: readonly EliteCast[],
+  view: ViewRect,
+  liftOf: (position: Vec2, layer: number) => number,
+): boolean {
+  return casts.some(({ position, layer }) => {
+    const y = position.y - liftOf(position, layer);
+    return (
       position.x >= view.x &&
       position.x <= view.x + view.width &&
-      position.y >= view.y &&
-      position.y <= view.y + view.height,
-  );
+      y >= view.y &&
+      y <= view.y + view.height
+    );
+  });
 }
 
 /** The camera's zoom factor `age` seconds into a punch: up to `PUNCH_ZOOM`, then back to 1. */
