@@ -981,7 +981,7 @@ export default {
   "options.display": "Afișare",
   "options.eliteMoments": "Momente de elită",
   "options.eliteMomentsHint":
-    "Propria abilitate de elită apropie camera și încălzește marginile ecranului. Inelul auriu de sub oricine folosește o elită apare întotdeauna.",
+    "O abilitate de elită folosită pe ecran, a ta sau a oricui, apropie camera și încălzește marginile ecranului. Inelul auriu de sub oricine folosește o elită apare întotdeauna.",
   "options.label": "Opțiuni",
   "options.language": "limbă",
   "options.languageBusy": "Ieși mai întâi din lobby sau meci: schimbarea limbii reîncarcă pagina.",

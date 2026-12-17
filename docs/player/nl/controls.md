@@ -6,7 +6,7 @@ Elke toets in de tabel hieronder kun je wijzigen in **Opties**, onder
 die al in gebruik is, gaat naar de nieuwe actie, en het scherm zegt welke
 actie hem kwijt is. Wijzigingen worden meteen opgeslagen.
 
-Je eigen elitevaardigheid zoomt de camera even in en kleurt de randen van het scherm goud; vink **Elitemomenten** uit onder **Opties › Weergave** om dat uit te zetten. De gouden ring onder iedereen die een elite gebruikt, wordt altijd getoond.
+Een elitevaardigheid ergens op het scherm, van jou, een bondgenoot of een vijand, zoomt de camera even in en kleurt de randen van het scherm goud; vink **Elitemomenten** uit onder **Opties › Weergave** om dat uit te zetten. De gouden ring onder iedereen die een elite gebruikt, wordt altijd getoond.
 
 Een toets kan ook een combinatie zijn: houd Shift, Ctrl of Alt ingedrukt en
 druk op de toets, zoals **Shift + X**. Bewegen en Namen tonen nemen maar één

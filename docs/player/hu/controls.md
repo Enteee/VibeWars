@@ -7,7 +7,7 @@ billentyűcellára, és nyomd meg a kívánt billentyűt; a már használt
 billentyű átkerül az új művelethez, és a képernyő kiírja, melyiktől
 vette el. A módosítások azonnal mentődnek.
 
-A saját elit képességed egy pillanatra közelebb hozza a kamerát, és aranyba vonja a képernyő széleit; vedd ki a pipát a(z) **Elit pillanatok** elől itt: **Opciók › Megjelenítés**, ha ki akarod kapcsolni. Az arany gyűrű bárki alatt, aki elitet használ, mindig látszik.
+A képernyőn bárhol használt elit képesség, a tiéd, egy szövetségesé vagy egy ellenfélé, egy pillanatra közelebb hozza a kamerát, és aranyba vonja a képernyő széleit; vedd ki a pipát a(z) **Elit pillanatok** elől itt: **Opciók › Megjelenítés**, ha ki akarod kapcsolni. Az arany gyűrű bárki alatt, aki elitet használ, mindig látszik.
 
 Egy billentyű kombináció is lehet: tartsd nyomva a Shiftet, a Ctrl-t vagy az
 Altot, és nyomd meg a billentyűt, például **Shift + X**. A Mozgás és a Nevek

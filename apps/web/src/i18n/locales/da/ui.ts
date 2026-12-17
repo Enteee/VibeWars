@@ -927,7 +927,7 @@ export default {
   "options.display": "Visning",
   "options.eliteMoments": "Elite-øjeblikke",
   "options.eliteMomentsHint":
-    "Din egen elite-evne zoomer kameraet ind og varmer skærmens kanter. Den gyldne ring under enhver, der bruger en elite, vises altid.",
+    "En elite-evne brugt på skærmen, din eller andres, zoomer kameraet ind og varmer skærmens kanter. Den gyldne ring under enhver, der bruger en elite, vises altid.",
   "options.label": "Valg",
   "options.language": "sprog",
   "options.languageBusy": "Forlad først lobbyen eller kampen: skift af sprog genindlæser siden.",

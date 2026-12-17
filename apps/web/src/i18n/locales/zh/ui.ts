@@ -873,7 +873,7 @@ export default {
   "options.display": "显示",
   "options.eliteMoments": "精英时刻",
   "options.eliteMomentsHint":
-    "你自己的精英技能会让镜头微微拉近，并让屏幕边缘泛起金光。任何施放精英技能者脚下的金环始终显示。",
+    "屏幕内任何人（你或他人）施放的精英技能都会让镜头微微拉近，并让屏幕边缘泛起金光。任何施放精英技能者脚下的金环始终显示。",
   "options.label": "选项",
   "options.language": "语言",
   "options.languageBusy": "请先离开大厅或对局：更改语言会重新加载页面。",

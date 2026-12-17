@@ -927,7 +927,7 @@ export default {
   "options.display": "Visning",
   "options.eliteMoments": "Elitögonblick",
   "options.eliteMomentsHint":
-    "Din egen elitförmåga zoomar in kameran och värmer skärmens kanter. Den gyllene ringen under den som använder en elit visas alltid.",
+    "En elitförmåga som används på skärmen, din eller vems som helst, zoomar in kameran och värmer skärmens kanter. Den gyllene ringen under den som använder en elit visas alltid.",
   "options.label": "Alternativ",
   "options.language": "språk",
   "options.languageBusy": "Lämna lobbyn eller matchen först: språkbyte laddar om sidan.",

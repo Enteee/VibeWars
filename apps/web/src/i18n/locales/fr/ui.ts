@@ -986,7 +986,7 @@ export default {
   "options.display": "Affichage",
   "options.eliteMoments": "Moments d'élite",
   "options.eliteMomentsHint":
-    "Votre propre compétence d'élite rapproche la caméra et réchauffe les bords de l'écran. L'anneau doré sous quiconque lance une élite s'affiche toujours.",
+    "Une compétence d'élite lancée à l'écran, la vôtre ou celle de n'importe qui, rapproche la caméra et réchauffe les bords de l'écran. L'anneau doré sous quiconque lance une élite s'affiche toujours.",
   "options.label": "Options",
   "options.language": "langue",
   "options.languageBusy":

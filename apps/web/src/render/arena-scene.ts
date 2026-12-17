@@ -267,6 +267,7 @@ import {
 } from "./shout-marks.js";
 import {
   addEliteSigils,
+  anyInView,
   decayEliteSigils,
   EliteMoments,
   paintEdgeGlow,
@@ -2159,13 +2160,13 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * Bodies used an elite (#5274): each leaves its sigil, and the local
-   * seat's punches the camera and warms its edges, unless the player
-   * turned Elite moments off or asks for reduced motion.
+   * Bodies used an elite (#5274): each leaves its sigil, and one in view,
+   * anyone's (#5362), punches the camera and warms its edges, unless the
+   * player turned Elite moments off or asks for reduced motion.
    */
   public addEliteCasts(casts: readonly EliteCast[]): void {
     addEliteSigils(this.eliteSigils, casts);
-    if (casts.some((cast) => cast.own)) {
+    if (anyInView(casts, this.cameras.main.worldView)) {
       this.eliteMoments.trigger(this.now, loadEliteMoments() && !this.reducedMotion);
     }
   }

@@ -977,7 +977,7 @@ export default {
   "options.display": "Prikaz",
   "options.eliteMoments": "Elitni trenuci",
   "options.eliteMomentsHint":
-    "Vaša vlastita elitna vještina približi kameru i zagrije rubove zaslona. Zlatni prsten ispod svakoga tko upotrijebi elitnu vještinu uvijek se prikazuje.",
+    "Elitna vještina upotrijebljena na zaslonu, vaša ili bilo čija, približi kameru i zagrije rubove zaslona. Zlatni prsten ispod svakoga tko upotrijebi elitnu vještinu uvijek se prikazuje.",
   "options.label": "Opcije",
   "options.language": "jezik",
   "options.languageBusy": "Prvo napusti sobu ili meč: promjena jezika ponovno učitava stranicu.",

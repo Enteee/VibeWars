@@ -6,7 +6,7 @@ Choisis-y un **Profil**, ou clique sur une case de touche et appuie sur la
 touche voulue ; une touche déjà prise passe à la nouvelle action, et l'écran
 dit laquelle l'a perdue. Les changements sont enregistrés tout de suite.
 
-Votre propre compétence d'élite rapproche brièvement la caméra et dore les bords de l'écran ; décochez **Moments d'élite** dans **Options › Affichage** pour les couper. L'anneau doré sous quiconque lance une élite s'affiche toujours.
+Une compétence d'élite lancée n'importe où à l'écran, la vôtre, celle d'un allié ou d'un ennemi, rapproche brièvement la caméra et dore les bords de l'écran ; décochez **Moments d'élite** dans **Options › Affichage** pour les couper. L'anneau doré sous quiconque lance une élite s'affiche toujours.
 
 Une touche peut aussi être une combinaison : maintiens Shift, Ctrl ou Alt et
 appuie sur la touche, par exemple **Shift + X**. Déplacement et Noms ne
