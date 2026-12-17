@@ -225,16 +225,16 @@ function paintUprights(
 const DUST_GAP = 24;
 
 /**
- * The dust as it rises and sinks: a puff under every `step`-th upright,
- * or along the kerb where nothing stands on it.
+ * The dust `beat` of the way through as it rises or sinks: a puff under
+ * every `step`-th upright, or along the kerb where nothing stands on it.
  */
 function paintDust(
   painter: SignaturePainter,
   frame: GroundAuraFrame,
   uprights: readonly Upright[],
   step: number,
+  beat: number | undefined,
 ): void {
-  const beat = dustBeat(frame);
   if (beat === undefined) {
     return;
   }
@@ -308,7 +308,7 @@ function kerbWard(look: KerbLook): GroundAuraArt {
       const up = standing(frame);
       // The edge never fades out of sight while the ward holds: who is inside stays the read.
       paintStanding(painter, frame, THIRD + (1 - THIRD) * up, Math.max(up, EDGE_LEAST));
-      paintDust(painter, frame, look.uprights(frame), look.dustStep);
+      paintDust(painter, frame, look.uprights(frame), look.dustStep, dustBeat(frame));
     },
     paintAftermath(painter, frame, alpha) {
       if (frame.reducedMotion) {
@@ -318,8 +318,11 @@ function kerbWard(look: KerbLook): GroundAuraArt {
         return;
       }
       // The stubs it sank to fade as the last of the dust settles.
+      look.paintFloor(painter, frame, EDGE_LEAST * alpha);
       paintStanding(painter, frame, THIRD, EDGE_LEAST * alpha);
-      paintDust(painter, frame, look.uprights(frame), look.dustStep);
+      // The sinking's dust settles as the aftermath fades: gone with it.
+      const settled = (SINK + AFTERMATH * (1 - alpha)) / (SINK + AFTERMATH);
+      paintDust(painter, frame, look.uprights(frame), look.dustStep, settled);
     },
     poolShare: () => 1,
     aftermathSeconds: AFTERMATH,
@@ -527,67 +530,89 @@ function clodsOf(frame: GroundAuraFrame): { at: Point; size: number; stone: bool
   }));
 }
 
+/** How far its mud has welled up, 0..1: as it is placed only, since it never sinks; whole under reduced motion. */
+function welled(frame: GroundAuraFrame): number {
+  return frame.reducedMotion ? 1 : easeOut(clamp01((frame.clock - frame.startedAt) / RISE));
+}
+
+/** Its damp soil inside the band at `alpha`, and its sinking ripples while it lasts. */
+function paintDamp(painter: SignaturePainter, frame: GroundAuraFrame, alpha: number): void {
+  painter.fillStyle(SOIL_DEEP, 0.32 * alpha);
+  painter.fillCircle(frame.x, frame.y, frame.radius - MUD_WIDE / 2);
+  if (frame.clock >= frame.endsAt) {
+    return;
+  }
+  const across = frame.radius - MUD_WIDE;
+  for (let ripple = 0; ripple < RIPPLES; ripple += 1) {
+    // One is born at the edge as one dies in the middle; under reduced motion they hold still.
+    const sinking = frame.reducedMotion ? 0 : (frame.clock - frame.startedAt) / RIPPLE_SECONDS;
+    const phase = (((sinking + ripple / RIPPLES) % 1) + 1) % 1;
+    const reach = across * (1 - phase);
+    const ring = 0.35 * Math.sin(Math.PI * phase) * alpha;
+    painter.lineStyle(1.4, SOIL_DEEP, ring);
+    painter.strokeCircle(frame.x, frame.y, reach);
+    painter.lineStyle(0.8, SOIL_LIT, 0.8 * ring);
+    painter.strokeCircle(frame.x, frame.y, Math.max(0, reach - 1.2));
+  }
+}
+
+/** Its mud band `up` of the way welled up, its clods and the dark line outside it, at `alpha`. */
+function paintMud(
+  painter: SignaturePainter,
+  frame: GroundAuraFrame,
+  up: number,
+  alpha: number,
+): void {
+  painter.lineStyle(MUD_WIDE * (0.5 + 0.5 * up), SOIL, 0.9 * alpha);
+  painter.strokeCircle(frame.x, frame.y, frame.radius - MUD_WIDE / 2);
+  painter.lineStyle(1.5, EDGE, 0.85 * alpha);
+  painter.strokeCircle(frame.x, frame.y, frame.radius);
+  for (const [index, clod] of clodsOf(frame).entries()) {
+    const size = clod.size * (0.5 + 0.5 * up);
+    paintStone(
+      painter,
+      clod.at,
+      size,
+      noise(frame.seed, 5360 + index) * TURN,
+      clod.stone ? GRANITE_STONE : SOIL_STONE,
+      alpha,
+      frame.seed + index,
+    );
+    if (index % 2 === 0) {
+      // A lit dot on every other clod, so the band reads on the hall's flagstone (#5289).
+      painter.fillStyle(DUST_LIT, 0.5 * alpha);
+      painter.fillCircle(clod.at.x, clod.at.y - size * 0.5, 0.6);
+    }
+  }
+}
+
 /**
  * Ward Against Foes (#5320): the only one with nothing standing. A band of
  * churned mud and clods at its edge, a dark line outside it, and damp soil
  * inside where three ripples sink slowly toward the middle: heavy ground.
- * At its end the mud dries pale and fades, a dotted crack round its edge.
+ * It never sinks: once it is gone its mud dries pale and fades, a dotted
+ * crack round its edge.
  */
 export const WARD_AGAINST_FOES: GroundAuraArt = {
   paintGround(painter, frame) {
-    if (frame.clock >= frame.endsAt) {
-      return;
-    }
-    const up = Math.max(standing(frame), EDGE_LEAST);
-    painter.fillStyle(SOIL_DEEP, 0.32 * up);
-    painter.fillCircle(frame.x, frame.y, frame.radius - MUD_WIDE / 2);
-    const across = frame.radius - MUD_WIDE;
-    for (let ripple = 0; ripple < RIPPLES; ripple += 1) {
-      // One is born at the edge as one dies in the middle; under reduced motion they hold still.
-      const sinking = frame.reducedMotion ? 0 : (frame.clock - frame.startedAt) / RIPPLE_SECONDS;
-      const phase = (((sinking + ripple / RIPPLES) % 1) + 1) % 1;
-      const reach = across * (1 - phase);
-      const alpha = 0.35 * Math.sin(Math.PI * phase) * up;
-      painter.lineStyle(1.4, SOIL_DEEP, alpha);
-      painter.strokeCircle(frame.x, frame.y, reach);
-      painter.lineStyle(0.8, SOIL_LIT, 0.8 * alpha);
-      painter.strokeCircle(frame.x, frame.y, Math.max(0, reach - 1.2));
+    if (frame.clock < frame.endsAt) {
+      paintDamp(painter, frame, Math.max(welled(frame), EDGE_LEAST));
     }
   },
   paintEdge(painter, frame) {
-    if (frame.clock >= frame.endsAt) {
-      return;
-    }
-    const up = standing(frame);
-    const line = Math.max(up, EDGE_LEAST);
-    // The mud wells up from half its width as it is placed.
-    painter.lineStyle(MUD_WIDE * (0.5 + 0.5 * up), SOIL, 0.9 * line);
-    painter.strokeCircle(frame.x, frame.y, frame.radius - MUD_WIDE / 2);
-    painter.lineStyle(1.5, EDGE, 0.85 * line);
-    painter.strokeCircle(frame.x, frame.y, frame.radius);
-    for (const [index, clod] of clodsOf(frame).entries()) {
-      const size = clod.size * (0.5 + 0.5 * up);
-      paintStone(
-        painter,
-        clod.at,
-        size,
-        noise(frame.seed, 5360 + index) * TURN,
-        clod.stone ? GRANITE_STONE : SOIL_STONE,
-        line,
-        frame.seed + index,
-      );
-      if (index % 2 === 0) {
-        // A lit dot on every other clod, so the band reads on the hall's flagstone (#5289).
-        painter.fillStyle(DUST_LIT, 0.5 * line);
-        painter.fillCircle(clod.at.x, clod.at.y - size * 0.5, 0.6);
-      }
+    if (frame.clock < frame.endsAt) {
+      const up = welled(frame);
+      paintMud(painter, frame, up, Math.max(up, EDGE_LEAST));
     }
   },
   paintAftermath(painter, frame, alpha) {
-    // Dried pale, with a dotted crack round its edge, fading.
-    painter.lineStyle(MUD_WIDE, DUST, 0.5 * alpha);
+    // The wet goes first; the pale of the dried mud comes in over it, and goes with it.
+    paintDamp(painter, frame, alpha);
+    paintMud(painter, frame, 1, alpha * alpha);
+    const dried = alpha * Math.min(1, 3 * (1 - alpha));
+    painter.lineStyle(MUD_WIDE, DUST, 0.55 * dried);
     painter.strokeCircle(frame.x, frame.y, frame.radius - MUD_WIDE / 2);
-    painter.fillStyle(CRACK, 0.8 * alpha);
+    painter.fillStyle(CRACK, 0.8 * dried);
     for (const angle of edgeAngles(frame, 5, 16)) {
       const at = around(frame, angle, frame.radius - MUD_WIDE / 2);
       painter.fillCircle(at.x, at.y, 0.8);
@@ -725,14 +750,14 @@ export const WARD_OF_STABILITY: GroundAuraArt = kerbWard({
     if (frame.reducedMotion || frame.clock >= frame.endsAt) {
       return;
     }
-    // The sheen: a pale wedge across the pavers, brightest in its middle.
+    // The sheen: a pale wedge across the pavers, brightest in its middle, gone as the pavers sink.
     const heading = (TURN * (frame.clock - frame.startedAt)) / SHEEN_SECONDS - Math.PI / 2;
     const slices = 6;
     for (let slice = 0; slice < slices; slice += 1) {
       const from = heading - SHEEN_WIDE / 2 + (SHEEN_WIDE * slice) / slices;
       const to = from + SHEEN_WIDE / slices;
       const glow = Math.sin((Math.PI * (slice + 0.5)) / slices);
-      painter.fillStyle(DUST_LIT, 0.18 * glow * alpha);
+      painter.fillStyle(DUST_LIT, 0.18 * glow * standing(frame) * alpha);
       painter.fillPoints(paverOf(frame, inner, outer, from, to), true);
     }
   },
