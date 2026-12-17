@@ -485,6 +485,8 @@ export function boardMoveAllowed({ role, from, to, blockedFrom = null }) {
 /** The area lanes (#3124, skill area-lanes): one card per area in flight. */
 export const AREA_LABELS = [
   "area:render",
+  "area:render-2",
+  "area:render-3",
   "area:game-core",
   "area:maps",
   "area:maps-2",

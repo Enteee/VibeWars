@@ -48,6 +48,7 @@ jest wydana, a umiejętność się odnawia; niektóre przerwania dodatkowo bloku
 na jakiś czas. Przerwanie za wcześnie lub za późno nic nie daje.
 
 Każda profesja ma własny dźwięk użycia umiejętności; nasłuchuj dźwięku swojego celu.
+Bloki, powalenia, dolegliwości i nieudane czary też mają własne dźwięki.
 
 Większość przerwań zatrzymuje też zwykły atak w połowie zamachu: cios nigdy nie
 trafia, a zamach zaczyna się od nowa. Wróg, który wciąż idzie do celu, nie ma

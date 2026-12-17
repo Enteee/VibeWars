@@ -6,138 +6,21 @@
  */
 
 import { findStatusDefinition, getSkill } from "@vibewars/game-core";
-import type { ApplyStatusEffect, Skill } from "@vibewars/game-core";
+import type { ApplyStatusEffect, Skill, SkillProfession } from "@vibewars/game-core";
 
-import {
-  ARC_LIGHTNING,
-  BLINDING_SURGE,
-  CHAIN_LIGHTNING,
-  INVOKE_LIGHTNING,
-  LIGHTNING_TOUCH,
-  RIDE_THE_LIGHTNING,
-  TEINAIS_WIND,
-  THUNDERCLAP,
-  WHIRLWIND,
-} from "./air-areas.js";
-import {
-  CHILLING_WINDS,
-  GLIMMERING_MARK,
-  GLYPH_OF_SWIFTNESS,
-  GUST,
-  LIGHTNING_SURGE,
-  STORM_DJINNS_HASTE,
-  WINDBORNE_SPEED,
-} from "./air-statuses.js";
-import {
-  BLINDING_FLASH,
-  ENERVATING_CHARGE,
-  GALE,
-  LIGHTNING_BOLT,
-  LIGHTNING_HAMMER,
-  LIGHTNING_JAVELIN,
-  LIGHTNING_ORB,
-  LIGHTNING_STRIKE,
-  MIND_SHOCK,
-  SHELL_SHOCK,
-  SHOCK,
-  SHOCK_ARROW,
-} from "./air-strikes.js";
 import type { CastBeat } from "./attack-clock.js";
-import {
-  ASH_BLAST,
-  EARTHEN_SHACKLES,
-  EBON_HAWK,
-  GLOWSTONE_SHOT,
-  MAGNETIC_SURGE,
-  OBSIDIAN_FLAME,
-  STONE_DAGGERS,
-  STONING,
-  TEINAIS_CRYSTALS,
-} from "./earth-strikes.js";
-import {
-  AFTERSHOCK,
-  CHURNING_EARTH,
-  CRYSTAL_WAVE,
-  DRAGONS_STOMP,
-  EARTHQUAKE,
-  ERUPTION,
-  GRASPING_EARTH,
-  SANDSTORM,
-  SHOCKWAVE,
-  UNSTEADY_GROUND,
-} from "./earth-areas.js";
-import {
-  BED_OF_COALS,
-  BREATH_OF_FIRE,
-  FIRE_STORM,
-  FLAME_BURST,
-  INFERNO,
-  LAVA_FONT,
-  LIQUID_FLAME,
-  SAVANNAH_HEAT,
-  SEARING_HEAT,
-  TEINAIS_HEAT,
-} from "./fire-areas.js";
-import {
-  FIREBALL,
-  FLARE,
-  GLOWING_GAZE,
-  IMMOLATE,
-  LAVA_ARROWS,
-  METEOR,
-  MIND_BLAST,
-  MIND_BURN,
-  PHOENIX,
-  RODGORTS_INVOCATION,
-  SEARING_FLAMES,
-  STAR_BURST,
-} from "./fire-signatures.js";
-import {
-  BURNING_SPEED,
-  DOUBLE_DRAGON,
-  ELEMENTAL_FLAME,
-  FLAME_DJINNS_HASTE,
-  GLYPH_OF_IMMOLATION,
-  INCENDIARY_BONDS,
-  MARK_OF_RODGORT,
-  SMOLDERING_EMBERS,
-} from "./fire-statuses.js";
-import {
-  FREEZING_GUST,
-  GLOWING_ICE,
-  ICE_SPEAR,
-  ICE_SPIKES,
-  ICY_PRISM,
-  MIND_FREEZE,
-  SHARD_STORM,
-  SHATTERSTONE,
-  SLIPPERY_GROUND,
-  STEAM,
-  VAPOR_BLADE,
-  WATER_TRIDENT,
-} from "./water-strikes.js";
-import {
-  DEEP_FREEZE,
-  FROZEN_BURST,
-  MAELSTROM,
-  MIRROR_OF_ICE,
-  RUST,
-  WARD_AGAINST_HARM,
-} from "./water-areas.js";
-import {
-  ARMOR_OF_FROST,
-  ARMOR_OF_MIST,
-  BLURRED_VISION,
-  FRIGID_ARMOR,
-  ICE_PRISON,
-  ICY_SHACKLES,
-  MIST_FORM,
-  SWIRLING_AURA,
-  TEINAIS_PRISON,
-  WINTERS_EMBRACE,
-} from "./water-statuses.js";
 import type { Box } from "./graphics-cull.js";
-import { METEOR_SHOWER } from "./meteor-shower.js";
+import { ELEMENTALIST_SIGNATURES } from "./signatures/elementalist.js";
+import { MONK_SIGNATURES } from "./signatures/monk.js";
+import { NECROMANCER_SIGNATURES } from "./signatures/necromancer.js";
+import { MESMER_SIGNATURES } from "./signatures/mesmer.js";
+import { RITUALIST_SIGNATURES } from "./signatures/ritualist.js";
+import { WARRIOR_SIGNATURES } from "./signatures/warrior.js";
+import { RANGER_SIGNATURES } from "./signatures/ranger.js";
+import { ASSASSIN_SIGNATURES } from "./signatures/assassin.js";
+import { PARAGON_SIGNATURES } from "./signatures/paragon.js";
+import { DERVISH_SIGNATURES } from "./signatures/dervish.js";
+import { COMMON_SIGNATURES } from "./signatures/common.js";
 
 export interface Point {
   readonly x: number;
@@ -291,6 +174,8 @@ export interface ImpactFrame {
   readonly radius: number;
   /** The caster's hand, world px, lifted; `undefined` once it has gone. */
   readonly caster: Point | undefined;
+  /** The caster's feet, world px, lifted as `caster` is; `undefined` exactly when it is (#5340). */
+  readonly casterFeet: Point | undefined;
   readonly hits: readonly ImpactHit[];
   /** Whether the caster gained energy from it. */
   readonly energy: boolean;
@@ -374,123 +259,40 @@ export interface SkillSignature {
   readonly onBody?: OnBodyArt;
 }
 
-export const SKILL_SIGNATURES: Readonly<Partial<Record<string, SkillSignature>>> = {
-  "elementalist.meteor-shower": { groundPulse: METEOR_SHOWER },
-  // Fire Magic strikes and projectiles (#5279): fire-signatures.ts.
-  "elementalist.fireball": FIREBALL,
-  "elementalist.flare": FLARE,
-  "elementalist.lava-arrows": LAVA_ARROWS,
-  "elementalist.meteor": METEOR,
-  "elementalist.immolate": IMMOLATE,
-  "elementalist.searing-flames": SEARING_FLAMES,
-  "elementalist.rodgorts-invocation": RODGORTS_INVOCATION,
-  "elementalist.mind-burn": MIND_BURN,
-  "elementalist.mind-blast": MIND_BLAST,
-  "elementalist.glowing-gaze": GLOWING_GAZE,
-  "elementalist.phoenix": PHOENIX,
-  "elementalist.star-burst": STAR_BURST,
-  // Fire Magic ground areas and caster bursts (#5280): fire-areas.ts.
-  "elementalist.fire-storm": { groundPulse: FIRE_STORM },
-  "elementalist.lava-font": { groundPulse: LAVA_FONT },
-  "elementalist.bed-of-coals": { groundPulse: BED_OF_COALS },
-  "elementalist.breath-of-fire": { groundPulse: BREATH_OF_FIRE },
-  "elementalist.searing-heat": { groundPulse: SEARING_HEAT },
-  "elementalist.savannah-heat": { groundPulse: SAVANNAH_HEAT },
-  "elementalist.inferno": INFERNO,
-  "elementalist.flame-burst": FLAME_BURST,
-  "elementalist.liquid-flame": LIQUID_FLAME,
-  // Fire Magic hexes, enchantments and the glyph (#5283): fire-statuses.ts.
-  "elementalist.mark-of-rodgort": MARK_OF_RODGORT,
-  "elementalist.incendiary-bonds": INCENDIARY_BONDS,
-  "elementalist.smoldering-embers": SMOLDERING_EMBERS,
-  "elementalist.elemental-flame": ELEMENTAL_FLAME,
-  "elementalist.burning-speed": BURNING_SPEED,
-  "elementalist.flame-djinns-haste": FLAME_DJINNS_HASTE,
-  "elementalist.glyph-of-immolation": GLYPH_OF_IMMOLATION,
-  "elementalist.double-dragon": DOUBLE_DRAGON,
-  // Air Magic strikes and projectiles (#5287): air-strikes.ts.
-  "elementalist.lightning-orb": LIGHTNING_ORB,
-  "elementalist.shock-arrow": SHOCK_ARROW,
-  "elementalist.lightning-javelin": LIGHTNING_JAVELIN,
-  "elementalist.lightning-bolt": LIGHTNING_BOLT,
-  "elementalist.lightning-strike": LIGHTNING_STRIKE,
-  "elementalist.lightning-hammer": LIGHTNING_HAMMER,
-  "elementalist.enervating-charge": ENERVATING_CHARGE,
-  "elementalist.mind-shock": MIND_SHOCK,
-  "elementalist.blinding-flash": BLINDING_FLASH,
-  "elementalist.gale": GALE,
-  "elementalist.shock": SHOCK,
-  "elementalist.shell-shock": SHELL_SHOCK,
-  // Air Magic chains and areas (#5291): air-areas.ts.
-  "elementalist.chain-lightning": CHAIN_LIGHTNING,
-  "elementalist.invoke-lightning": INVOKE_LIGHTNING,
-  "elementalist.arc-lightning": ARC_LIGHTNING,
-  "elementalist.ride-the-lightning": RIDE_THE_LIGHTNING,
-  "elementalist.lightning-touch": LIGHTNING_TOUCH,
-  "elementalist.thunderclap": THUNDERCLAP,
-  "elementalist.blinding-surge": BLINDING_SURGE,
-  "elementalist.teinais-wind": TEINAIS_WIND,
-  "elementalist.whirlwind": WHIRLWIND,
-  // Air Magic enchantments, hexes and glyph (#5293): air-statuses.ts.
-  "elementalist.windborne-speed": WINDBORNE_SPEED,
-  "elementalist.gust": GUST,
-  "elementalist.storm-djinns-haste": STORM_DJINNS_HASTE,
-  "elementalist.glimmering-mark": GLIMMERING_MARK,
-  "elementalist.lightning-surge": LIGHTNING_SURGE,
-  "elementalist.chilling-winds": CHILLING_WINDS,
-  "elementalist.glyph-of-swiftness": GLYPH_OF_SWIFTNESS,
-  // Water Magic strikes and projectiles (#5296): water-strikes.ts.
-  "elementalist.shard-storm": SHARD_STORM,
-  "elementalist.water-trident": WATER_TRIDENT,
-  "elementalist.ice-spear": ICE_SPEAR,
-  "elementalist.ice-spikes": ICE_SPIKES,
-  "elementalist.shatterstone": SHATTERSTONE,
-  "elementalist.mind-freeze": MIND_FREEZE,
-  "elementalist.steam": STEAM,
-  "elementalist.icy-prism": ICY_PRISM,
-  "elementalist.glowing-ice": GLOWING_ICE,
-  "elementalist.vapor-blade": VAPOR_BLADE,
-  "elementalist.freezing-gust": FREEZING_GUST,
-  "elementalist.slippery-ground": SLIPPERY_GROUND,
-  "elementalist.maelstrom": { groundPulse: MAELSTROM },
-  "elementalist.ward-against-harm": { groundAura: WARD_AGAINST_HARM },
-  "elementalist.teinais-heat": { groundAura: TEINAIS_HEAT },
-  "elementalist.deep-freeze": DEEP_FREEZE,
-  "elementalist.frozen-burst": FROZEN_BURST,
-  "elementalist.mirror-of-ice": MIRROR_OF_ICE,
-  "elementalist.rust": RUST,
-  // Water Magic hexes and enchantments (#5305): water-statuses.ts.
-  "elementalist.ice-prison": ICE_PRISON,
-  "elementalist.teinais-prison": TEINAIS_PRISON,
-  "elementalist.winters-embrace": WINTERS_EMBRACE,
-  "elementalist.icy-shackles": ICY_SHACKLES,
-  "elementalist.blurred-vision": BLURRED_VISION,
-  "elementalist.armor-of-mist": ARMOR_OF_MIST,
-  "elementalist.armor-of-frost": ARMOR_OF_FROST,
-  "elementalist.frigid-armor": FRIGID_ARMOR,
-  "elementalist.mist-form": MIST_FORM,
-  "elementalist.swirling-aura": SWIRLING_AURA,
-  // Earth Magic strikes and projectiles (#5310): earth-strikes.ts.
-  "elementalist.ebon-hawk": EBON_HAWK,
-  "elementalist.stoning": STONING,
-  "elementalist.glowstone": GLOWSTONE_SHOT,
-  "elementalist.stone-daggers": STONE_DAGGERS,
-  "elementalist.obsidian-flame": OBSIDIAN_FLAME,
-  "elementalist.teinais-crystals": TEINAIS_CRYSTALS,
-  "elementalist.magnetic-surge": MAGNETIC_SURGE,
-  "elementalist.ash-blast": ASH_BLAST,
-  "elementalist.earthen-shackles": EARTHEN_SHACKLES,
-  // Earth Magic areas (#5318): earth-areas.ts.
-  "elementalist.earthquake": EARTHQUAKE,
-  "elementalist.dragons-stomp": DRAGONS_STOMP,
-  "elementalist.aftershock": AFTERSHOCK,
-  "elementalist.shockwave": SHOCKWAVE,
-  "elementalist.crystal-wave": CRYSTAL_WAVE,
-  "elementalist.grasping-earth": GRASPING_EARTH,
-  "elementalist.unsteady-ground": { groundPulse: UNSTEADY_GROUND },
-  "elementalist.eruption": { groundPulse: ERUPTION },
-  "elementalist.churning-earth": { groundPulse: CHURNING_EARTH },
-  "elementalist.sandstorm": { groundPulse: SANDSTORM },
+/** Skills' signature looks by skill id (#5330). */
+export type SignatureTable = Readonly<Partial<Record<string, SkillSignature>>>;
+
+/**
+ * Each profession's table, `common` for skills with none (#5330). A slice
+ * adds its entries to `signatures/<profession>.ts`, never here, so slices
+ * of different professions run in parallel.
+ */
+export const SIGNATURE_TABLES: Readonly<Record<SkillProfession, SignatureTable>> = {
+  elementalist: ELEMENTALIST_SIGNATURES,
+  monk: MONK_SIGNATURES,
+  necromancer: NECROMANCER_SIGNATURES,
+  mesmer: MESMER_SIGNATURES,
+  ritualist: RITUALIST_SIGNATURES,
+  warrior: WARRIOR_SIGNATURES,
+  ranger: RANGER_SIGNATURES,
+  assassin: ASSASSIN_SIGNATURES,
+  paragon: PARAGON_SIGNATURES,
+  dervish: DERVISH_SIGNATURES,
+  common: COMMON_SIGNATURES,
+};
+
+export const SKILL_SIGNATURES: SignatureTable = {
+  ...ELEMENTALIST_SIGNATURES,
+  ...MONK_SIGNATURES,
+  ...NECROMANCER_SIGNATURES,
+  ...MESMER_SIGNATURES,
+  ...RITUALIST_SIGNATURES,
+  ...WARRIOR_SIGNATURES,
+  ...RANGER_SIGNATURES,
+  ...ASSASSIN_SIGNATURES,
+  ...PARAGON_SIGNATURES,
+  ...DERVISH_SIGNATURES,
+  ...COMMON_SIGNATURES,
 };
 
 export function signatureOf(skillId: string): SkillSignature | undefined {

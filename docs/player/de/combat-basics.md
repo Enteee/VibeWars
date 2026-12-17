@@ -50,6 +50,8 @@ Energie ist verbraucht und der Skill lädt sich auf; manche Unterbrechungen sper
 den Skill auch eine Weile. Zu früh oder zu spät passiert nichts.
 
 Jede Profession klingt beim Wirken anders; achte auf den Klang deines Ziels.
+Auch Blocks, Niederwürfe, Zustände und fehlgeschlagene Zauber haben jeweils
+ihren eigenen Klang.
 
 Die meisten Unterbrechungen stoppen auch einen normalen Angriff mitten im Schlag:
 Der Treffer kommt nie an und der Schlag beginnt von vorn. Ein Gegner, der noch zu

@@ -492,8 +492,8 @@ export const MIRROR_OF_ICE: SkillSignature = capped({
     },
     paintAir(painter, frame) {
       const t = frame.reducedMotion ? 0.2 : clamp01(ageOf(frame) / PANE_SECONDS);
-      if (frame.caster !== undefined) {
-        paintPane(painter, frame.caster, t, frame.seed);
+      if (frame.casterFeet !== undefined) {
+        paintPane(painter, frame.casterFeet, t, frame.seed);
       }
       for (const [index, hit] of frame.hits.entries()) {
         iceShards(painter, chestOf(hit), 6, 14, t, frame.seed * 13 + index, 4);

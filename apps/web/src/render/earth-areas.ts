@@ -52,9 +52,9 @@ import type {
 } from "./skill-signatures.js";
 import { fading } from "./water-statuses.js";
 
-/** Soil: Grasping Earth's hands and clods, Churning Earth's turned ground. */
-const SOIL = 0x6b4a2b;
-const SOIL_LIT = 0x9c7a4f;
+/** Soil: Grasping Earth's hands and clods, Churning Earth's turned ground, Ward Against Foes' mud (#5320). */
+export const SOIL = 0x6b4a2b;
+export const SOIL_LIT = 0x9c7a4f;
 const SOIL_DUST = 0x8a6a45;
 /** Sandstorm's sand, and its lit streaks. */
 const SAND = 0xd8bf8a;
@@ -63,7 +63,7 @@ const SAND_LIT = 0xf3e6c8;
 const QUARTZ = 0xf2deb0;
 const QUARTZ_DEEP = 0xb8893a;
 
-const SOIL_STONE: Stone = { top: SOIL_LIT, edge: SOIL };
+export const SOIL_STONE: Stone = { top: SOIL_LIT, edge: SOIL };
 
 /** No jolt: overlapping earth areas in an 8v8 must not rattle the screen. */
 const STILL: Shake = { ms: 0, intensity: 0 };
@@ -107,7 +107,7 @@ function stillAge(frame: ImpactFrame, held: number): number {
 
 /** Where a strike centred on its caster stands: at the caster's feet, or where it struck. */
 function centreOf(frame: ImpactFrame): Point {
-  return frame.caster ?? frame.at;
+  return frame.casterFeet ?? frame.at;
 }
 
 /**
