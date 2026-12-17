@@ -58,6 +58,8 @@ export interface FloatingTextSink {
   addBodyFlash(flash: BodyFlash): void;
   /** A skill with a signature strike landed (#5279): its own look plays. */
   addSignatureStrike(strike: SignatureStrike): void;
+  /** A message disabled skills (#5373): the lock layer reads its `skill-disabled` events. */
+  addSkillLocks(message: CombatMessage): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -78,6 +80,8 @@ export interface StrikeHit {
   readonly knocked: boolean;
   /** Whether this strike put a status with a look of its own (`onBody`) on it. */
   readonly marked: boolean;
+  /** Whether it cut a cast or a swing of this body short (#5373): an interrupt that landed. */
+  readonly interrupted: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -107,6 +111,7 @@ interface StrikeTally {
   removed: number;
   knocked: boolean;
   marked: boolean;
+  interrupted: boolean;
 }
 
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
@@ -125,6 +130,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       removed: 0,
       knocked: false,
       marked: false,
+      interrupted: false,
     };
     hits.set(id, known);
     return known;
@@ -156,6 +162,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       hitOf(event.targetId);
     } else if (event.kind === "knocked-down") {
       hitOf(event.targetId).knocked = true;
+    } else if (event.kind === "interrupted" || event.kind === "attack-interrupted") {
+      // An interrupt with no damage still lands on the body it cut short (#5373).
+      hitOf(event.targetId).interrupted = true;
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
     }
@@ -291,6 +300,9 @@ export function showCombatFeedback(
   const strike = signatureStrikeOf(message);
   if (strike !== undefined) {
     scene.addSignatureStrike(strike);
+  }
+  if (message.events.some((event) => event.kind === "skill-disabled")) {
+    scene.addSkillLocks(message);
   }
   const impacts = strike === undefined ? impactsFor(message) : [];
   if (impacts.length > 0) {

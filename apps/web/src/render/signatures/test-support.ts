@@ -128,6 +128,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     removed: 0,
     knocked: false,
     marked: false,
+    interrupted: false,
     ...at,
   };
 }

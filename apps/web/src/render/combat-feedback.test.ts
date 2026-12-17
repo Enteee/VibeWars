@@ -120,6 +120,7 @@ function floated(
       addEliteCasts: () => undefined,
       addBodyFlash: () => undefined,
       addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
       struckTwice: () => undefined,
     },
     {
@@ -205,6 +206,7 @@ describe("showCombatFeedback", () => {
           addEliteCasts: () => undefined,
           addBodyFlash: () => undefined,
           addSignatureStrike: () => undefined,
+          addSkillLocks: () => undefined,
           struckTwice: () => undefined,
         },
         {
@@ -250,6 +252,7 @@ describe("showCombatFeedback", () => {
         addEliteCasts: () => undefined,
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -319,6 +322,7 @@ describe("showCombatFeedback", () => {
         addEliteCasts: () => undefined,
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -356,6 +360,7 @@ describe("a number over a raised body", () => {
         addEliteCasts: () => undefined,
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -398,6 +403,7 @@ describe("showCombatFeedback and areas", () => {
         addEliteCasts: () => undefined,
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -490,6 +496,7 @@ describe("swingFlashFor (#161)", () => {
           addEliteCasts: () => undefined,
           addBodyFlash: () => undefined,
           addSignatureStrike: () => undefined,
+          addSkillLocks: () => undefined,
         },
         swing("weapon"),
         snapshot(weaponId),
@@ -551,6 +558,7 @@ describe("swingFlashFor (#161)", () => {
         addEliteCasts: () => undefined,
         addBodyFlash: () => undefined,
         addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
       snapshot("daggers"),
@@ -572,6 +580,7 @@ describe("swingFlashFor (#161)", () => {
       addEliteCasts: () => undefined,
       addBodyFlash: () => undefined,
       addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0);
@@ -596,6 +605,7 @@ describe("swingFlashFor (#161)", () => {
       addEliteCasts: () => undefined,
       addBodyFlash: () => undefined,
       addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
     expect(landed).toEqual([]);
@@ -627,6 +637,7 @@ describe("hit flash (#3365)", () => {
         addEliteCasts: () => undefined,
         addBodyFlash: (flash) => flashes.push(flash),
         addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -708,6 +719,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           knocked: false,
           marked: false,
+          interrupted: false,
         },
       ],
       energy: true,
@@ -752,6 +764,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         knocked: false,
         marked: false,
+        interrupted: false,
       },
       {
         id: "me",
@@ -762,6 +775,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         knocked: false,
         marked: false,
+        interrupted: false,
       },
     ]);
   });
@@ -785,6 +799,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         knocked: false,
         marked: false,
+        interrupted: false,
       },
     ]);
   });
@@ -808,6 +823,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         knocked: true,
         marked: false,
+        interrupted: false,
       },
     ]);
   });
@@ -839,6 +855,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         knocked: false,
         marked: true,
+        interrupted: false,
       },
     ]);
     expect(signatureStrikeOf(burst)?.hits).toEqual([
@@ -851,6 +868,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         knocked: false,
         marked: false,
+        interrupted: false,
       },
     ]);
   });
@@ -871,6 +889,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         knocked: false,
         marked: false,
+        interrupted: false,
       },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
@@ -901,6 +920,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           knocked: false,
           marked: false,
+          interrupted: false,
         },
       ]);
     });
@@ -930,6 +950,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           knocked: false,
           marked: false,
+          interrupted: false,
         },
       ]);
       expect(full("monk.orison-of-healing", "me")).toEqual([]);
@@ -955,6 +976,67 @@ describe("signature strikes (#5279)", () => {
     });
   });
 
+  it("marks a body an interrupt cut short, by either kind, and an interrupt alone is a hit (#5373)", () => {
+    const leak = (events: CombatMessage["events"]): CombatMessage => ({
+      ...mindBurn,
+      skillId: "mesmer.power-leak",
+      events,
+    });
+    const cut = {
+      id: "them",
+      damage: 0,
+      burned: false,
+      healed: 0,
+      healedFor: 0,
+      removed: 0,
+      knocked: false,
+      marked: false,
+      interrupted: true,
+    };
+    expect(
+      signatureStrikeOf(
+        leak([{ kind: "interrupted", targetId: "them", skillId: "elementalist.fireball" }]),
+      )?.hits,
+    ).toEqual([cut]);
+    expect(
+      signatureStrikeOf(leak([{ kind: "attack-interrupted", targetId: "them" }]))?.hits,
+    ).toEqual([cut]);
+    expect(signatureStrikeOf(mindBurn)?.hits.every((hit) => !hit.interrupted)).toBe(true);
+  });
+
+  it("hands a message that disabled skills to the lock layer, and no other (#5373)", () => {
+    const fed: CombatMessage[] = [];
+    const feed = (message: CombatMessage): void => {
+      showCombatFeedback(
+        {
+          addFloatingText: () => undefined,
+          addAreaFlash: () => undefined,
+          addSwingFlash: () => undefined,
+          addBeaconBolt: () => undefined,
+          addImpacts: () => undefined,
+          addParticleBursts: () => undefined,
+          addShoutMarks: () => undefined,
+          addEliteCasts: () => undefined,
+          addBodyFlash: () => undefined,
+          addSignatureStrike: () => undefined,
+          addSkillLocks: (locked) => fed.push(locked),
+          struckTwice: () => undefined,
+        },
+        message,
+        SNAPSHOT,
+        0,
+      );
+    };
+    const lock: CombatMessage = {
+      ...mindBurn,
+      skillId: "mesmer.power-lock",
+      events: [{ kind: "skill-disabled", targetId: "them", skillId: "x", seconds: 5 }],
+    };
+    feed(mindBurn);
+    feed(lock);
+    expect(fed).toEqual([lock]);
+  });
+
   it("is nothing for a skill with no signature strike", () => {
     expect(signatureStrikeOf({ ...mindBurn, skillId: "monk.healing-breeze" })).toBeUndefined();
     expect(signatureStrikeOf({ ...mindBurn, cause: "weapon" })).toBeUndefined();
@@ -976,6 +1058,7 @@ describe("signature strikes (#5279)", () => {
         addEliteCasts: () => undefined,
         addBodyFlash: () => undefined,
         addSignatureStrike: (strike) => strikes.push(strike),
+        addSkillLocks: () => undefined,
         struckTwice: () => undefined,
       },
       mindBurn,

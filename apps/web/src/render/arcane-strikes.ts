@@ -147,7 +147,7 @@ function dustOf(frame: ImpactFrame): number {
 }
 
 /** A foe's hand, where a cast glows: at its chest, a step toward the caster. */
-function handOf(frame: ImpactFrame, hit: ImpactHit): Point {
+export function handOf(frame: ImpactFrame, hit: ImpactHit): Point {
   const toward = frame.casterFeet ?? { x: hit.at.x - 1, y: hit.at.y };
   const length = Math.max(1e-6, Math.hypot(toward.x - hit.at.x, toward.y - hit.at.y));
   return {
@@ -157,7 +157,7 @@ function handOf(frame: ImpactFrame, hit: ImpactHit): Point {
 }
 
 /** The snap on a foe's hand: pink while it lands, then grey half a beat. */
-function snapOn(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+export function snapOn(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
   const age = frame.reducedMotion ? 0 : frame.age;
   if (age < 0.3) {
     snap(painter, handOf(frame, hit), 1);

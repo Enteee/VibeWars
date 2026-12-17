@@ -1,0 +1,210 @@
+import type { CombatMessage } from "@vibewars/game-session";
+import { describe, expect, it } from "vitest";
+import { MAX_LOCKS, SkillLocks, type LockEntry } from "./skill-locks.js";
+
+type Event = CombatMessage["events"][number];
+
+function disabled(targetId: string, seconds: number, skillId = "x.skill"): Event {
+  return { kind: "skill-disabled", targetId, skillId, seconds };
+}
+
+function interrupted(targetId: string): Event {
+  return { kind: "interrupted", targetId, skillId: "x.cast" };
+}
+
+/** A message `skillId` cast by `me`, with `events`. */
+function message(skillId: string, events: readonly Event[], casterSessionId = "me"): CombatMessage {
+  return {
+    casterSessionId,
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  };
+}
+
+/** What `actorId` wears at `clock`, alive, as plain copies. */
+function wornBy(locks: SkillLocks, actorId: string, clock: number): LockEntry[] {
+  return [...locks.worn(actorId, false, clock)];
+}
+
+describe("the lock map (#5373)", () => {
+  it("makes an entry from a skill-disabled event, with its seconds on the match clock", () => {
+    const locks = new SkillLocks();
+    locks.add(message("mesmer.power-lock", [interrupted("them"), disabled("them", 8)]), 20);
+    expect(wornBy(locks, "them", 20)).toEqual([
+      {
+        actorId: "them",
+        skillId: "mesmer.power-lock",
+        startedAt: 20,
+        endsAt: 28,
+        shape: "lock",
+        snap: true,
+        ticks: 0,
+        elite: false,
+      },
+    ]);
+    expect(wornBy(locks, "me", 20)).toEqual([]);
+  });
+
+  it("expires on the clock alone, and empties as it does", () => {
+    const locks = new SkillLocks();
+    locks.add(message("mesmer.power-lock", [disabled("them", 5)]), 10);
+    expect(wornBy(locks, "them", 14.9)).toHaveLength(1);
+    expect(wornBy(locks, "them", 15)).toEqual([]);
+    expect(locks.empty).toBe(true);
+  });
+
+  it("ignores a message with no disable", () => {
+    const locks = new SkillLocks();
+    locks.add(message("mesmer.power-leak", [interrupted("them")]), 10);
+    expect(locks.empty).toBe(true);
+  });
+
+  it("takes the shape from the message's skill, never the set it disabled", () => {
+    const shapeOf = (skillId: string, events: readonly Event[], actorId = "them"): LockEntry => {
+      const locks = new SkillLocks();
+      locks.add(message(skillId, events), 0);
+      const [entry] = wornBy(locks, actorId, 0);
+      if (entry === undefined) {
+        throw new Error(`${skillId} made no mark on ${actorId}`);
+      }
+      return entry;
+    };
+    // Power Block disabled one skill (the attribute's others were recharging): still the fan.
+    expect(shapeOf("mesmer.power-block", [disabled("them", 6)]).shape).toBe("fan");
+    expect(shapeOf("mesmer.blackout", [disabled("them", 4), disabled("me", 5)]).shape).toBe(
+      "shutter",
+    );
+    expect(
+      shapeOf("mesmer.blackout", [disabled("them", 4), disabled("me", 5)], "me"),
+    ).toMatchObject({ shape: "shutter", endsAt: 5 });
+    const psychic = [
+      interrupted("them"),
+      disabled("them", 9),
+      disabled("me", 8),
+      disabled("me", 8),
+    ];
+    expect(shapeOf("mesmer.psychic-distraction", psychic)).toMatchObject({
+      shape: "lock",
+      snap: true,
+      elite: true,
+    });
+    expect(shapeOf("mesmer.psychic-distraction", psychic, "me")).toMatchObject({
+      shape: "notched",
+      snap: false,
+    });
+    expect(
+      shapeOf("mesmer.signet-of-distraction", [
+        interrupted("them"),
+        disabled("them", 3),
+        disabled("them", 3),
+        disabled("them", 3),
+      ]),
+    ).toMatchObject({ shape: "lock", ticks: 3, snap: true });
+    expect(shapeOf("mesmer.power-lock", [disabled("them", 6)]).ticks).toBe(0);
+    for (const skillId of ["mesmer.arcane-thievery", "mesmer.arcane-larceny"]) {
+      expect(shapeOf(skillId, [disabled("them", 6)])).toMatchObject({ shape: "lock", snap: false });
+    }
+    expect(
+      shapeOf("mesmer.simple-thievery", [interrupted("them"), disabled("them", 6)]),
+    ).toMatchObject({ shape: "lock", snap: true, elite: true });
+    // Another profession's disable, and a flash lockout on its own user: a plain lock.
+    expect(shapeOf("warrior.distracting-blow", [disabled("them", 20)])).toMatchObject({
+      shape: "lock",
+      snap: false,
+    });
+    expect(shapeOf("monk.some-flash", [disabled("me", 1), disabled("me", 1)], "me")).toMatchObject({
+      shape: "lock",
+      ticks: 0,
+    });
+  });
+
+  it("makes one mark per body per message, at the longest of its disables", () => {
+    const locks = new SkillLocks();
+    locks.add(
+      message("mesmer.power-block", [
+        interrupted("them"),
+        disabled("them", 6, "a"),
+        disabled("them", 6, "b"),
+        disabled("them", 7, "c"),
+        disabled("other", 6, "a"),
+      ]),
+      0,
+    );
+    expect(wornBy(locks, "them", 0)).toHaveLength(1);
+    expect(wornBy(locks, "them", 0)[0]?.endsAt).toBe(7);
+    expect(wornBy(locks, "other", 0)).toHaveLength(1);
+  });
+
+  it("stacks marks from separate messages, the newest last, to the study's stack", () => {
+    const locks = new SkillLocks();
+    for (let index = 0; index < MAX_LOCKS + 2; index += 1) {
+      locks.add(message("mesmer.power-lock", [disabled("them", 10 + index)]), index);
+    }
+    const worn = wornBy(locks, "them", MAX_LOCKS + 2);
+    expect(worn).toHaveLength(MAX_LOCKS);
+    expect(worn.map((entry) => entry.startedAt)).toEqual([2, 3, 4]);
+  });
+
+  it("gives the caster a borrowed pane for the thieveries only, for the same seconds", () => {
+    for (const skillId of [
+      "mesmer.arcane-thievery",
+      "mesmer.arcane-larceny",
+      "mesmer.simple-thievery",
+    ]) {
+      const locks = new SkillLocks();
+      locks.add(message(skillId, [disabled("them", 12)]), 3);
+      expect(wornBy(locks, "me", 3), skillId).toEqual([
+        {
+          actorId: "me",
+          skillId,
+          startedAt: 3,
+          endsAt: 15,
+          shape: "borrowed",
+          snap: false,
+          ticks: 0,
+          elite: skillId !== "mesmer.arcane-thievery",
+          borrowedFrom: "them",
+        },
+      ]);
+    }
+    for (const skillId of ["mesmer.power-lock", "mesmer.psychic-distraction", "mesmer.blackout"]) {
+      const locks = new SkillLocks();
+      locks.add(message(skillId, [disabled("them", 12)]), 3);
+      expect(wornBy(locks, "me", 3), skillId).toEqual([]);
+    }
+  });
+
+  it("holds one borrowed pane at a time, the newest", () => {
+    const locks = new SkillLocks();
+    locks.add(message("mesmer.arcane-thievery", [disabled("a", 12)]), 0);
+    locks.add(message("mesmer.arcane-thievery", [disabled("b", 12)]), 1);
+    expect(wornBy(locks, "me", 1).map((entry) => entry.borrowedFrom)).toEqual(["b"]);
+  });
+
+  it("draws nothing on a dead body, and keeps it for when it stands", () => {
+    const locks = new SkillLocks();
+    locks.add(message("mesmer.power-lock", [disabled("them", 10)]), 0);
+    expect(locks.worn("them", true, 1)).toEqual([]);
+    expect(locks.worn("them", false, 2)).toHaveLength(1);
+  });
+
+  it("empties on a new match: cleared, or the clock running back", () => {
+    const locks = new SkillLocks();
+    locks.add(message("mesmer.power-lock", [disabled("them", 10)]), 30);
+    locks.clear();
+    expect(locks.empty).toBe(true);
+    locks.add(message("mesmer.power-lock", [disabled("them", 10)]), 30);
+    expect(wornBy(locks, "them", 2)).toEqual([]);
+    expect(locks.empty).toBe(true);
+  });
+
+  it("allocates nothing to read: the same array, frame after frame", () => {
+    const locks = new SkillLocks();
+    locks.add(message("mesmer.power-lock", [disabled("them", 10)]), 0);
+    expect(locks.worn("them", false, 1)).toBe(locks.worn("them", false, 2));
+  });
+});
