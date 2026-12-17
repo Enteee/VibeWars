@@ -88,6 +88,8 @@ const FLOURISHES: readonly string[] = [
  * found with nothing to do), its reduced-motion still stands for the
  * heal's 0.6 s rather than the still flash, and Gift of Health's banked
  * hand stays over its Monk 6 s. holy-mend.test.ts tests them.
+ * Shield Guardian's splash and Shielding Hands' end heal (#5392) keep the same
+ * rules; holy-guard.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -103,6 +105,8 @@ const HEALS: readonly string[] = [
   "monk.ethereal-light",
   "monk.gift-of-health",
   "monk.healing-touch",
+  "monk.shield-guardian",
+  "monk.shielding-hands",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

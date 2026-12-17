@@ -17,6 +17,20 @@ import {
 } from "../holy-mend.js";
 import { KIRINS_WRATH, RAY_OF_JUDGMENT, SYMBOL_OF_WRATH } from "../holy-areas.js";
 import {
+  AEGIS,
+  AURA_OF_FAITH,
+  AURA_OF_STABILITY,
+  GUARDIAN,
+  PENSIVE_GUARDIAN,
+  PROTECTIVE_BOND,
+  PROTECTIVE_SPIRIT,
+  SHIELD_GUARDIAN,
+  SHIELD_OF_ABSORPTION,
+  SHIELD_OF_DEFLECTION,
+  SHIELD_OF_REGENERATION,
+  SHIELDING_HANDS,
+} from "../holy-guard.js";
+import {
   BALTHAZARS_AURA,
   BALTHAZARS_SPIRIT,
   RETRIBUTION,
@@ -84,4 +98,17 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.ethereal-light": ETHEREAL_LIGHT,
   "monk.gift-of-health": GIFT_OF_HEALTH,
   "monk.healing-touch": HEALING_TOUCH,
+  // Protection Prayers: shields and caps (#5392).
+  "monk.guardian": GUARDIAN,
+  "monk.pensive-guardian": PENSIVE_GUARDIAN,
+  "monk.shield-of-deflection": SHIELD_OF_DEFLECTION,
+  "monk.aegis": AEGIS,
+  "monk.shield-guardian": SHIELD_GUARDIAN,
+  "monk.protective-spirit": PROTECTIVE_SPIRIT,
+  "monk.protective-bond": PROTECTIVE_BOND,
+  "monk.shield-of-absorption": SHIELD_OF_ABSORPTION,
+  "monk.shielding-hands": SHIELDING_HANDS,
+  "monk.shield-of-regeneration": SHIELD_OF_REGENERATION,
+  "monk.aura-of-stability": AURA_OF_STABILITY,
+  "monk.aura-of-faith": AURA_OF_FAITH,
 };
