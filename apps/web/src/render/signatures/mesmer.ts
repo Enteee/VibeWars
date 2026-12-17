@@ -1,6 +1,24 @@
 /** The Mesmer's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import {
+  BACKFIRE,
+  DIVERSION,
+  EMPATHY,
+  ENCHANTERS_CONUNDRUM,
+  GUILT,
+  IGNORANCE,
+  MIND_WRACK,
+  MISTRUST,
+  OVERLOAD,
+  PANIC,
+  POWER_FLUX,
+  PRICE_OF_PRIDE,
+  SHAME,
+  VISIONS_OF_REGRET,
+  WASTRELS_DEMISE,
+  WASTRELS_WORRY,
+} from "../arcane-statuses.js";
+import {
   ANEURYSM,
   CRY_OF_FRUSTRATION,
   ENERGY_BURN,
@@ -32,4 +50,21 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.hex-eater-vortex": HEX_EATER_VORTEX,
   "mesmer.shatter-delusions": SHATTER_DELUSIONS,
   "mesmer.aneurysm": ANEURYSM,
+  // Domination Magic: hexes (#5361).
+  "mesmer.backfire": BACKFIRE,
+  "mesmer.empathy": EMPATHY,
+  "mesmer.wastrels-worry": WASTRELS_WORRY,
+  "mesmer.wastrels-demise": WASTRELS_DEMISE,
+  "mesmer.mind-wrack": MIND_WRACK,
+  "mesmer.overload": OVERLOAD,
+  "mesmer.diversion": DIVERSION,
+  "mesmer.shame": SHAME,
+  "mesmer.guilt": GUILT,
+  "mesmer.mistrust": MISTRUST,
+  "mesmer.ignorance": IGNORANCE,
+  "mesmer.panic": PANIC,
+  "mesmer.enchanters-conundrum": ENCHANTERS_CONUNDRUM,
+  "mesmer.price-of-pride": PRICE_OF_PRIDE,
+  "mesmer.power-flux": POWER_FLUX,
+  "mesmer.visions-of-regret": VISIONS_OF_REGRET,
 };

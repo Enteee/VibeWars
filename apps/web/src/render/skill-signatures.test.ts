@@ -65,9 +65,11 @@ describe("the signature registry (#5272)", () => {
 
 /**
  * Enchantments and hexes whose impact is a flourish on the cast, Blood
- * Bond's gift on a healed ally, or Offering of Blood's pool drunk at its
- * caster's feet when it gained energy, not a strike on what it hits: their
- * own blocks test it.
+ * Bond's gift on a healed ally, Offering of Blood's pool drunk at its
+ * caster's feet when it gained energy, Shame's and Guilt's stolen
+ * Energy arriving at a caster with no hits, or Panic's link between the
+ * foes it marked, not a strike on what it hits:
+ * their own blocks test it.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -75,6 +77,9 @@ const FLOURISHES: readonly string[] = [
   "elementalist.glimmering-mark",
   "necromancer.blood-bond",
   "necromancer.offering-of-blood",
+  "mesmer.shame",
+  "mesmer.guilt",
+  "mesmer.panic",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

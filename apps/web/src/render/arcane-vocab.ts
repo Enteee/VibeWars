@@ -447,7 +447,7 @@ export function mindThread(
 }
 
 /** One Energy mote: a small glass square on plum with a glint. */
-function mote(painter: SignaturePainter, at: Point, alpha: number): void {
+export function mote(painter: SignaturePainter, at: Point, alpha: number): void {
   painter.fillStyle(ARCANE_PLUM, 0.7 * alpha);
   painter.fillPoints(sheet(at, 2.8, 2.8, 0), true);
   painter.fillStyle(ARCANE_MOTE, 0.95 * alpha);
