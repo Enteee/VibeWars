@@ -80,6 +80,11 @@ export interface SignatureStrike {
   readonly skillId: string;
   readonly casterId: string;
   readonly area: { readonly x: number; readonly y: number; readonly radius: number } | undefined;
+  /**
+   * Whether it was cast on its caster, as Shockwave is: with no area and
+   * nobody hit, it still plays, where its caster stands (#5336).
+   */
+  readonly onCaster: boolean;
   /** The bodies it touched, in the order first touched. */
   readonly hits: readonly StrikeHit[];
   /** Whether the caster gained energy from it. */
@@ -140,6 +145,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     skillId: message.skillId,
     casterId: message.casterSessionId,
     area: message.area,
+    onCaster: message.events.some(
+      (event) => event.kind === "skill-used" && event.targetId === message.casterSessionId,
+    ),
     hits: [...hits].map(([id, hit]) => ({ id, ...hit })),
     energy,
     burnSeconds,

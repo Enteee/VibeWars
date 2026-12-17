@@ -52,6 +52,7 @@ abilitatea o vreme. Dacă întrerupi prea devreme sau prea târziu, nu se întâ
 nimic.
 
 Fiecare profesie are propriul sunet când folosește o abilitate; ascultă-l pe al țintei tale.
+Și parările, doborârile, afecțiunile și vrăjile eșuate au fiecare sunetul lor.
 
 Majoritatea întreruperilor opresc și un atac simplu în plin avânt: lovitura nu
 mai ajunge, iar avântul o ia de la capăt. Un inamic care încă merge spre ținta

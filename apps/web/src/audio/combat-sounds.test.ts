@@ -6,6 +6,7 @@ import type {
   GroundEffectSnapshot,
   MatchSnapshot,
   PlayerSnapshot,
+  ProjectileSnapshot,
 } from "@vibewars/game-session";
 
 import {
@@ -26,6 +27,7 @@ import {
   soundsForCombat,
   soundsForRespawn,
   soundsForSkillGround,
+  soundsForSwing,
   soundsForWorld,
 } from "./combat-sounds.js";
 import type { WorldPlaces } from "./world-places.js";
@@ -104,7 +106,7 @@ describe("soundsForCombat", () => {
       { kind: "interrupt-missed", targetId: "foe", refusedSkillId: null },
     ]);
     const other = message(ME, [
-      { kind: "status-applied", targetId: ME, statusId: "burning", durationSeconds: 3 },
+      { kind: "status-applied", targetId: "foe", statusId: "burning", durationSeconds: 3 },
     ]);
     expect(soundsForCombat(elsewhere, ME, undefined)).toEqual([]);
     expect(soundsForCombat(other, ME, undefined)).toEqual([]);
@@ -185,6 +187,86 @@ describe("soundsForCombat", () => {
     expect(soundsForCombat(dealt, ME, undefined)).toEqual(["hit-dealt", "crit", "hit-dealt"]);
     expect(soundsForCombat(taken, ME, undefined)).toEqual(["hit-taken", "crit"]);
     expect(soundsForCombat(elsewhere, ME, undefined)).toEqual([]);
+  });
+});
+
+describe("misses, blocks, knockdowns, conditions and failed spells (#5317)", () => {
+  const swing = (casterSessionId: string, events: CombatMessage["events"]): CombatMessage => ({
+    ...message(casterSessionId, events),
+    cause: "weapon",
+    skillId: "",
+    weaponId: "sword",
+  });
+
+  it("whooshes your own weapon swing that misses, is dodged or obstructed", () => {
+    for (const kind of ["attack-missed", "attack-dodged", "attack-obstructed"] as const) {
+      expect(soundsForCombat(swing(ME, [{ kind, targetId: "foe" }]), ME, undefined)).toEqual([
+        "weapon-swing",
+      ]);
+    }
+    const skilled = message(ME, [{ kind: "attack-missed", targetId: "foe" }]);
+    expect(soundsForCombat(skilled, ME, undefined)).toEqual([]);
+  });
+
+  it("is silent for a foe's miss on a teammate", () => {
+    const missed = swing("foe", [
+      { kind: "attack-missed", targetId: "ally" },
+      { kind: "attack-blocked", targetId: "ally" },
+      { kind: "attack-dodged", targetId: "ally" },
+    ]);
+    expect(soundsForCombat(missed, ME, undefined)).toEqual([]);
+  });
+
+  it("clacks once for an attack on you blocked or dodged, and your own blocked", () => {
+    const flurry = swing("foe", [
+      { kind: "attack-blocked", targetId: ME },
+      { kind: "attack-blocked", targetId: ME },
+      { kind: "attack-blocked", targetId: ME },
+      { kind: "attack-blocked", targetId: ME },
+      { kind: "attack-blocked", targetId: ME },
+    ]);
+    expect(soundsForCombat(flurry, ME, undefined)).toEqual(["block"]);
+    const dodged = swing("foe", [{ kind: "attack-dodged", targetId: ME }]);
+    expect(soundsForCombat(dodged, ME, undefined)).toEqual(["block"]);
+    const mine = swing(ME, [{ kind: "attack-blocked", targetId: "foe" }]);
+    expect(soundsForCombat(mine, ME, undefined)).toEqual(["block"]);
+  });
+
+  it("thumps a knockdown on you, and 6 dB quieter one you cause", () => {
+    const onMe = message("foe", [{ kind: "knocked-down", targetId: ME, durationSeconds: 2 }]);
+    expect(soundsForCombat(onMe, ME, undefined)).toEqual(["knockdown"]);
+    const dealt = message(ME, [{ kind: "knocked-down", targetId: "foe", durationSeconds: 2 }]);
+    expect(soundsForCombat(dealt, ME, undefined)).toEqual([{ id: "knockdown", db: -6 }]);
+    const elsewhere = message("ally", [
+      { kind: "knocked-down", targetId: "foe", durationSeconds: 2 },
+    ]);
+    expect(soundsForCombat(elsewhere, ME, undefined)).toEqual([]);
+  });
+
+  it("plays a condition landing on you with the hit that brought it", () => {
+    const bleeding = swing("foe", [
+      { kind: "damage", targetId: ME, amount: 10, unreduced: 10, critical: false },
+      { kind: "status-applied", targetId: ME, statusId: "bleeding", durationSeconds: 5 },
+    ]);
+    expect(soundsForCombat(bleeding, ME, undefined)).toEqual(["hit-taken", "condition-on"]);
+  });
+
+  it("is silent for a condition in a status tick", () => {
+    const tick: CombatMessage = {
+      ...message("foe", [
+        { kind: "status-applied", targetId: ME, statusId: "bleeding", durationSeconds: 5 },
+      ]),
+      cause: "degeneration",
+      skillId: "",
+    };
+    expect(soundsForCombat(tick, ME, undefined)).toEqual([]);
+  });
+
+  it("fizzles your own spell failing, not a foe's", () => {
+    const failed = message("foe", [{ kind: "spell-failed", targetId: ME, skillId: "x" }]);
+    expect(soundsForCombat(failed, ME, undefined)).toEqual(["spell-failed"]);
+    const theirs = message(ME, [{ kind: "spell-failed", targetId: "foe", skillId: "x" }]);
+    expect(soundsForCombat(theirs, ME, undefined)).toEqual([]);
   });
 });
 
@@ -521,6 +603,52 @@ describe("soundsForWorld", () => {
       [],
     );
   });
+
+  describe("flags and relics (#5317)", () => {
+    const none: WorldPlaces = { gates: [], switches: [], breakables: [] };
+    const bodies = [player(ME), player("ally", { team: 0 }), player("foe")];
+    const carried = (carrierId: string) => ({ kind: "carried", carrierId }) as const;
+    const ground = { kind: "ground", position: { x: 2000, y: 0 }, layer: 0 } as const;
+    const flag = (place: MatchSnapshot["flags"][number]["place"]): MatchSnapshot => ({
+      ...snapshot(bodies),
+      flags: [{ team: 0, place }],
+    });
+    const relic = (place: MatchSnapshot["relics"][number]["place"]): MatchSnapshot => ({
+      ...snapshot(bodies),
+      relics: [{ team: 1, place }],
+    });
+
+    it("plucks up when you or a teammate takes a flag or relic, however far", () => {
+      expect(soundsForWorld(flag({ kind: "stand" }), flag(carried(ME)), ME, none)).toEqual([
+        "carry-ours",
+      ]);
+      expect(soundsForWorld(relic(ground), relic(carried("ally")), ME, none)).toEqual([
+        "carry-ours",
+      ]);
+      expect(soundsForWorld(relic(ground), relic(carried("foe")), ME, none)).toEqual([]);
+      expect(soundsForWorld(flag(carried(ME)), flag(carried(ME)), ME, none)).toEqual([]);
+    });
+
+    it("falls when one your side carried goes to the ground, not when it is planted", () => {
+      expect(soundsForWorld(flag(carried("ally")), flag(ground), ME, none)).toEqual([
+        "carry-dropped",
+      ]);
+      expect(soundsForWorld(relic(carried(ME)), relic(ground), ME, none)).toEqual([
+        "carry-dropped",
+      ]);
+      expect(soundsForWorld(flag(carried(ME)), flag({ kind: "stand" }), ME, none)).toEqual([]);
+      expect(soundsForWorld(relic(carried(ME)), relic({ kind: "altar" }), ME, none)).toEqual([]);
+      expect(soundsForWorld(flag(carried("foe")), flag(ground), ME, none)).toEqual([]);
+    });
+
+    it("plays your death's drop, though you lie dead", () => {
+      const dead: MatchSnapshot = {
+        ...flag(ground),
+        players: [player(ME, { dead: true }), ...bodies.slice(1)],
+      };
+      expect(soundsForWorld(flag(carried(ME)), dead, ME, none)).toEqual(["carry-dropped"]);
+    });
+  });
 });
 
 describe("skill type cues (#3297)", () => {
@@ -585,7 +713,7 @@ describe("skill type cues (#3297)", () => {
     ]);
     expect(soundsForCombat(coward, ME, sides)).not.toContain("shout");
     const alone = skill("foe", "warrior.youre-all-alone", [status(ME, "crippled")]);
-    expect(soundsForCombat(alone, ME, sides)).toEqual([]);
+    expect(soundsForCombat(alone, ME, sides)).toEqual(["condition-on"]);
   });
 
   it("plays no shout before the first snapshot, when no side is known", () => {
@@ -893,5 +1021,43 @@ describe("castPitch (#3298)", () => {
     const [worst, size] = [...buckets].reduce((a, b) => (b[1] > a[1] ? b : a));
     console.info(`the worst cast sound is shared by ${String(size)} skills: ${worst}`);
     expect(size).toBeLessThanOrEqual(6);
+  });
+});
+
+describe("soundsForSwing (#5317)", () => {
+  const shot = (id: number, attackerId = ME, skillId?: string): ProjectileSnapshot => ({
+    id,
+    attackerId,
+    skillId,
+    from: { x: 0, y: 0 },
+    to: { x: 100, y: 0 },
+    fromLayer: 0,
+    toLayer: 0,
+    launchedAt: 0,
+    flightSeconds: 0.5,
+  });
+  /** You with a longbow at `swingElapsed`, and the shots in flight. */
+  const drawing = (
+    swingElapsed: number,
+    projectiles: ProjectileSnapshot[] = [],
+  ): MatchSnapshot => ({
+    ...snapshot([player(ME, { weaponId: "longbow", swingElapsed, swingTotal: 2 })]),
+    projectiles,
+  });
+
+  it("twangs as your shot leaves, once", () => {
+    expect(soundsForSwing(drawing(1.9), drawing(0.05, [shot(7)]), ME)).toEqual(["bow-release"]);
+    expect(soundsForSwing(drawing(0.05, [shot(7)]), drawing(0.15, [shot(7)]), ME)).toEqual([]);
+  });
+
+  it("stays silent when a skill cast or a target switch resets the draw with no shot", () => {
+    expect(soundsForSwing(drawing(1.2), drawing(0), ME)).toEqual([]);
+    expect(soundsForSwing(drawing(1.2, [shot(3)]), drawing(0.02, [shot(3)]), ME)).toEqual([]);
+  });
+
+  it("is silent for a spell's flight, another's shot, and before the first snapshot", () => {
+    expect(soundsForSwing(drawing(0.5), drawing(0.6, [shot(8, ME, "flare")]), ME)).toEqual([]);
+    expect(soundsForSwing(drawing(0.5), drawing(0.6, [shot(9, "ally")]), ME)).toEqual([]);
+    expect(soundsForSwing(undefined, drawing(0.05, [shot(7)]), ME)).toEqual([]);
   });
 });
