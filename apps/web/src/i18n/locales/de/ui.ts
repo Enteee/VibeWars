@@ -936,7 +936,7 @@ export default {
   "options.display": "Anzeige",
   "options.eliteMoments": "Elite-Momente",
   "options.eliteMomentsHint":
-    "Deine eigene Elite-Fertigkeit zoomt die Kamera kurz heran und lässt die Bildschirmränder golden aufleuchten. Der goldene Ring unter jedem Elite-Wirker wird immer gezeigt.",
+    "Eine Elite-Fertigkeit auf dem Bildschirm, deine oder die eines anderen, zoomt die Kamera kurz heran und lässt die Bildschirmränder golden aufleuchten. Der goldene Ring unter jedem Elite-Wirker wird immer gezeigt.",
   "options.label": "Optionen",
   "options.language": "Sprache",
   "options.languageBusy":

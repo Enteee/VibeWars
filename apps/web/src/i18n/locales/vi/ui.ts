@@ -881,7 +881,7 @@ export default {
   "options.display": "Hiển thị",
   "options.eliteMoments": "Khoảnh khắc tinh anh",
   "options.eliteMomentsHint":
-    "Kỹ năng tinh anh của bạn kéo camera lại gần và sưởi ấm các mép màn hình. Vòng vàng dưới bất kỳ ai dùng tinh anh luôn hiển thị.",
+    "Kỹ năng tinh anh được dùng trên màn hình, của bạn hay của bất kỳ ai, kéo camera lại gần và sưởi ấm các mép màn hình. Vòng vàng dưới bất kỳ ai dùng tinh anh luôn hiển thị.",
   "options.label": "Tùy chọn",
   "options.language": "ngôn ngữ",
   "options.languageBusy": "Hãy rời sảnh hoặc trận trước: đổi ngôn ngữ sẽ tải lại trang.",

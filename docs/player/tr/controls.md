@@ -6,7 +6,7 @@ değiştirilebilir; Esc, Enter, F10 ve fare düğmeleri sabittir. Orada bir
 zaten kullanılan bir tuş yeni eyleme geçer ve ekran hangi eylemin onu
 kaybettiğini söyler. Değişiklikler hemen kaydedilir.
 
-Kendi elit becerin kamerayı kısa bir an yaklaştırır ve ekranın kenarlarını altın rengine boyar; kapatmak için **Ayarlar › Görüntü** altında **Elit anlar** işaretini kaldır. Elit kullanan herkesin altındaki altın halka her zaman görünür.
+Ekranın herhangi bir yerinde kullanılan bir elit beceri, seninki, bir müttefikinki ya da bir düşmanınki, kamerayı kısa bir an yaklaştırır ve ekranın kenarlarını altın rengine boyar; kapatmak için **Ayarlar › Görüntü** altında **Elit anlar** işaretini kaldır. Elit kullanan herkesin altındaki altın halka her zaman görünür.
 
 Bir tuş bir kombinasyon da olabilir: Shift, Ctrl ya da Alt'ı basılı tutup
 tuşa bas, örneğin **Shift + X**. Hareket ve Adları göster yalnızca tek bir

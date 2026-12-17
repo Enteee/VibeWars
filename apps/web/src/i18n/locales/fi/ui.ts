@@ -940,7 +940,7 @@ export default {
   "options.display": "Näyttö",
   "options.eliteMoments": "Eliittihetket",
   "options.eliteMomentsHint":
-    "Oma eliittitaitosi tuo kameran lähemmäs ja lämmittää näytön reunat. Kultainen rengas jokaisen eliitin käyttäjän alla näkyy aina.",
+    "Ruudulla käytetty eliittitaito, omasi tai kenen tahansa, tuo kameran lähemmäs ja lämmittää näytön reunat. Kultainen rengas jokaisen eliitin käyttäjän alla näkyy aina.",
   "options.label": "Asetukset",
   "options.language": "kieli",
   "options.languageBusy":

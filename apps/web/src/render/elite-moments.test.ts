@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   addEliteSigils,
+  anyInView,
   decayEliteSigils,
   EliteMoments,
   eliteCastsIn,
@@ -78,21 +79,52 @@ function recorder(): SignaturePainter & { alphas: number[]; reach: number } {
 }
 
 describe("eliteCastsIn (#5274)", () => {
-  it("finds an elite's skill-used, own only for the local seat", () => {
-    expect(eliteCastsIn(used(ELITE), "me", bodyOf)).toEqual([
-      { casterId: "me", position: vec2(10, 20), layer: 0, radius: 14, own: true },
+  it("finds an elite's skill-used, whoever's it is", () => {
+    expect(eliteCastsIn(used(ELITE), bodyOf)).toEqual([
+      { casterId: "me", position: vec2(10, 20), layer: 0, radius: 14 },
     ]);
-    expect(eliteCastsIn(used(ELITE, "foe"), "me", bodyOf)[0]?.own).toBe(false);
+    expect(eliteCastsIn(used(ELITE, "foe"), bodyOf)).toEqual([
+      { casterId: "foe", position: vec2(50, 60), layer: 1, radius: 14 },
+    ]);
   });
 
   it("finds nothing for a plain skill, a dead caster or one not in the state", () => {
-    expect(eliteCastsIn(used(PLAIN), "me", bodyOf)).toEqual([]);
-    expect(eliteCastsIn(used(ELITE, "gone"), "me", bodyOf)).toEqual([]);
-    expect(eliteCastsIn(used(ELITE, "nobody"), "me", bodyOf)).toEqual([]);
+    expect(eliteCastsIn(used(PLAIN), bodyOf)).toEqual([]);
+    expect(eliteCastsIn(used(ELITE, "gone"), bodyOf)).toEqual([]);
+    expect(eliteCastsIn(used(ELITE, "nobody"), bodyOf)).toEqual([]);
+  });
+});
+
+describe("anyInView (#5362)", () => {
+  const view = { x: 0, y: 0, width: 50, height: 60 };
+  const at = (x: number, y: number, layer = 0) => [
+    { casterId: "foe", position: vec2(x, y), layer, radius: 14 },
+  ];
+  /** As the arena draws a raised layer: 56 px up per step. */
+  const lift = (_position: unknown, layer: number) => layer * 56;
+
+  it("counts a cast inside the view, and one on its edge, as in", () => {
+    expect(anyInView(at(25, 30), view, lift)).toBe(true);
+    expect(anyInView(at(0, 0), view, lift)).toBe(true);
+    expect(anyInView(at(50, 60), view, lift)).toBe(true);
   });
 
-  it("gives a watcher, whose id is no caster's, no own elite", () => {
-    expect(eliteCastsIn(used(ELITE), "watcher", bodyOf)[0]?.own).toBe(false);
+  it("counts a cast just past the view, or none at all, as out", () => {
+    expect(anyInView(at(50.5, 30), view, lift)).toBe(false);
+    expect(anyInView(at(25, -0.5), view, lift)).toBe(false);
+    expect(anyInView([], view, lift)).toBe(false);
+  });
+
+  it("tests where a raised caster is drawn, not where it stands", () => {
+    expect(anyInView(at(25, 100, 1), view, lift)).toBe(true);
+    expect(anyInView(at(25, 30, 1), view, lift)).toBe(false);
+  });
+
+  it("finds a foe's elite in view, and not one off-screen", () => {
+    expect(anyInView(eliteCastsIn(used(ELITE, "foe"), bodyOf), view, lift)).toBe(true);
+    expect(anyInView(eliteCastsIn(used(ELITE, "foe"), bodyOf), { ...view, x: 100 }, lift)).toBe(
+      false,
+    );
   });
 });
 
@@ -138,7 +170,7 @@ describe("EliteMoments (#5274)", () => {
 });
 
 describe("elite sigils (#5274)", () => {
-  const cast = eliteCastsIn(used(ELITE, "foe"), "me", bodyOf);
+  const cast = eliteCastsIn(used(ELITE, "foe"), bodyOf);
 
   it("plays one per cast, each, and drops them once spent", () => {
     const live: EliteSigil[] = [];
