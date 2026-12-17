@@ -80,8 +80,10 @@ and energy is pale, never blue, as board B set it.
 1. **Well of Silence**. 1 s cast, 10 energy, 20 s recharge, 10 to 26 s.
    Exploits the nearest corpse within spell range (420 u); with none, the
    well rises under the caster and the price is 66% of the caster's
-   health, droplets off the hand into the caster's own pool. Every foe
-   inside takes -3 health degeneration and cannot shout or chant: they
+   health, droplets off the hand into the caster's own pool. The corpse,
+   the price and the area, 109 u across (in the area), are the same for
+   all four wells and are said here once. Every foe inside takes -3
+   health degeneration and cannot shout or chant: they
    wear board B's gag, the same forbidding and the same mark, grown in
    as they step in and gone as they step out, and the drain runs maroon
    beads from their feet to the heart. The heart is the closed mouth:
@@ -150,10 +152,10 @@ and energy is pale, never blue, as board B set it.
    Apostasy token is on the caster): a strip that stayed.
 8. **Pain of Disenchantment** (elite). 1 s cast, 10 energy, the gold
    edge. Removes enchantments; if any came off, the target loses 10 to 82
-   health and every adjacent foe loses the same. The **shatter**: as
-   many arcs as enchantments, and these are pale, not brass, the ring's
-   pieces turned to Dark's pale pulse and flying outward instead of
-   lifting and dissolving. A pale shard flies from the ring to each
+   health and every adjacent foe loses the same. The **shatter**: one
+   arc per enchantment removed, up to three, and these are pale, not
+   brass, the ring's pieces turned to Dark's pale pulse and flying
+   outward instead of lifting and dissolving. A pale shard flies from the ring to each
    neighbour and board A's snap strikes inward on all three. A loss, not
    damage: the renderer's number. Pale is energy and the pulse; here it
    is the enchantment's light leaving.
@@ -164,7 +166,9 @@ and energy is pale, never blue, as board B set it.
    radius so the brass still reads as the enchantment ring broken, not
    as new art. Then the price, late at 600 ms: for every Monk enchantment
    that came off the caster loses 55 to 31 health, droplets off the hand
-   into the caster's own pool. Board A's Apostasy pays the same way.
+   into the caster's own pool. The 600 ms is the art's delay, the beat
+   that lets the tear read before the pay; the sim removes and charges in
+   the same message. Board A's Apostasy pays the same way.
 10. **Desecrate Enchantments** and **Defile Enchantments**. One skill
     twice in the catalog, two ids and the same cost, cast, numbers and
     effect: one look, keyed on either id. 2 s cast, 10 energy. The hit is
@@ -276,7 +280,15 @@ Chilblains' area need two bodies, and those are foe to foe.
   exists the Bleeding cue and the hex's leech are the answer.
 - Pain's and Rend's losses are `lose-health`, not damage: the shards fly
   and the snap strikes on that message, the number is the renderer's.
-  Rend's price is the caster's `lose-health`, 600 ms after the tear.
+- Rend's price plays nothing today. A `lose-health` with no `target`
+  recipient is a `sacrifice` event on the caster (`skills/effects.ts`),
+  sized by the count of Monk enchantments removed; `signatureStrikeOf`
+  tallies damage and life-stolen and ignores it, and `ImpactFrame` has
+  neither a caster loss nor a removed-by-profession count. The droplets
+  want a render-only caster-side field, the sacrifice amount or the
+  count, next to the `removed` count above; until it exists the price is
+  the renderer's number alone. The 600 ms is the art's delay, not the
+  sim's: removal and price land in one message, and the droplets wait.
 - The count's rings are one per enchantment on the struck body at the
   moment of the hit; the renderer reads the body's enchantment count, in
   order, and nothing more. Chilblains' frost is on the arcs, keyed on the
