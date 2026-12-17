@@ -267,7 +267,7 @@ export const darkRotVocab = (/** @type {number} */ S) => {
         [c[0] - u(0.1), c[1] + h * 0.85],
       ],
     ]);
-    let s = ellipse(c[0], c[1] + u(0.6), w * 1.15, h * 1.15, DARK.smoke, 0.35 * a);
+    let s = ellipse([c[0], c[1] + u(0.6)], w * 1.15, h * 1.15, DARK.smoke, 0.35 * a);
     for (const p of plates) {
       s += poly(p, DARK.deep, 0.94 * a);
       s += line([p[0], p[1]], LIT, u(0.5), 0.7 * a);
@@ -306,15 +306,15 @@ export const darkRotVocab = (/** @type {number} */ S) => {
         s += line([p0, p1, p2], DARK.deep, u(0.7), 0.9 * a);
       }
     }
-    s += ellipse(c[0], c[1], rx, ry, DARK.deep, 0.95 * a);
-    s += ellipse(c[0] - rx * 0.2, c[1] - ry * 0.25, rx * 0.55, ry * 0.45, DARK.smoke, 0.55 * a);
+    s += ellipse(c, rx, ry, DARK.deep, 0.95 * a);
+    s += ellipse([c[0] - rx * 0.2, c[1] - ry * 0.25], rx * 0.55, ry * 0.45, DARK.smoke, 0.55 * a);
     s += litEdge([c[0] - rx * 0.8, c[1] - ry * 0.7], [c[0] + rx * 0.6, c[1] - ry * 0.85], 0.55, a);
     s += disc(c[0] - rx * 1.05, c[1] + ry * 0.45, u(1.0), DARK.maroonLit, 0.95 * a);
     return s;
   };
 
   /**
-   * Weaken Knees' shackles: a deep band round each knee on the lower rim,
+   * Weaken Knees' shackles: a deep band round each knee on the lower rim (3.8 by 2.2 u),
    * lit along its top, a short chain of three links slung between them.
    * `k` grows them in; `pulse` 0..1 lights the bands at the pulse.
    * @param {Pt} b
@@ -323,18 +323,19 @@ export const darkRotVocab = (/** @type {number} */ S) => {
     const [kl, kr] = knees(b);
     let s = "";
     for (const p of [kl, kr]) {
-      const w = u(3.2) * k,
-        h = u(1.6) * k;
-      s += ellipse(p[0], p[1], w, h, DARK.deep, 0.95 * a);
-      s += ellipse(p[0], p[1] - h * 0.35, w * 0.85, h * 0.45, DARK.smoke, 0.55 * a);
-      s += litEdge([p[0] - w * 0.8, p[1] - h * 0.9], [p[0] + w * 0.75, p[1] - h], 0.6, a);
-      if (pulse > 0) s += ellipse(p[0], p[1], w * 1.1, h * 1.2, LIT, 0.55 * pulse * a);
+      const w = u(3.8) * k,
+        h = u(2.2) * k;
+      s += ellipse(p, w, h, DARK.deep, 0.95 * a);
+      s += ellipse([p[0], p[1] - h * 0.35], w * 0.85, h * 0.45, DARK.smoke, 0.55 * a);
+      s += litEdge([p[0] - w * 0.8, p[1] - h * 0.9], [p[0] + w * 0.75, p[1] - h], 0.9, a);
+      if (pulse > 0) s += ellipse(p, w * 1.1, h * 1.2, LIT, 0.55 * pulse * a);
     }
     for (let i = 0; i < 3; i++) {
       const t = 0.25 + i * 0.25;
       const x = kl[0] + (kr[0] - kl[0]) * t;
       const y = kl[1] + u(1.2) * Math.sin(t * Math.PI);
-      s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(u(0.9))}" fill="none" stroke="${DARK.deep}" stroke-width="${f(u(0.7))}" stroke-opacity="${f(0.95 * a)}"/>`;
+      s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(u(1.1))}" fill="none" stroke="${DARK.deep}" stroke-width="${f(u(0.9))}" stroke-opacity="${f(0.95 * a)}"/>`;
+      s += `<circle cx="${f(x)}" cy="${f(y - u(0.25))}" r="${f(u(1.1))}" fill="none" stroke="${LIT}" stroke-width="${f(u(0.35))}" stroke-opacity="${f(0.6 * a)}"/>`;
     }
     return s;
   };

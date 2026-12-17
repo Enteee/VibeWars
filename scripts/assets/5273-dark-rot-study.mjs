@@ -281,7 +281,7 @@ const rows = [];
     ],
     captions: [
       "cast (1 s): the price first, 17% of max health: droplets fall from the casting hand into the caster's own pool, which darkens, before the smoke. Every sacrifice on every Dark board is paid this way",
-      "the smoke lands on the target and every nearby foe (38 u): a Weakness clot on each weapon hand, 400 ms. One message, three hits, three clots; the price is the caster's own hit in the same message",
+      "the smoke lands on the target and every nearby foe (81 u; the study stands them 38 u apart): a Weakness clot on each weapon hand, 400 ms. One message, three hits, three clots; the price is the caster's own hit in the same message",
       "worn (13 s flat): the Weakness cue on three bodies, the renderer's. The caster's health bar is down by the price. Nothing else marks who paid",
       "1.9x: the price at the hand, three droplets into the pool. The one thing on this row that is the Necromancer's for longer than 400 ms is the darkened pool, and it is the caster's",
     ],
@@ -578,7 +578,7 @@ const rows = [];
     ],
     captions: [
       "cast (1 s): the leech, the pool, and two bands closing round the knees on the lower rim with a short chain between. The elite's gold edge on the first second (#5274). 1 to 13 s",
-      "worn, standing still: -1 to -3.4 health degeneration (the pips) and the shackles, lit along their tops. Nothing moves; the bands are the warning",
+      "worn, standing still: -1 to -3.4 health degeneration (the pips, moving or not) and the shackles, lit along their tops. Nothing moves; the bands are the warning",
       "the pulse (300 ms, every 1 s while the foe moves): the bands flash lit and the cracks drive up from the knee, 5 to 17 damage under necromancer.weaken-knees. The motion ghosts are the study's; in game the body is simply moving",
       "1.9x: the shackles. The only Dark mark at the feet of a standing body (the pool is under it, the stake was board A's ground exception); the chain is the tell against a plain lit rim",
     ],
@@ -1208,7 +1208,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    "bodies 14 u, nearby 38 u · hex halo over the bar, bar r+8..r+12, nothing past r+6 · the clot 400 ms, the plague 400 ms, the pulse 300 ms · a trigger is a message under the skill's own id",
+    "bodies 14 u, foes 38 u apart (nearby 81 u) · hex halo over the bar, bar r+8..r+12, nothing past r+6 · clot 400 ms, plague 400 ms, pulse 300 ms · a trigger is a message under the skill's own id",
     10,
     C.inkDim,
   ) +
