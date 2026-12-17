@@ -81,6 +81,13 @@ describe("Smiting Prayers' hexes, removals and enchantments (#5352)", () => {
     }
   });
 
+  it("counts a maintained mark as the skill's own status", () => {
+    for (const id of KEPT) {
+      expect(getSkill(id).effects[0]?.kind, id).toBe("maintain-status");
+      expect(ownStatusesOf(getSkill(id)), id).toContain(statusOf(id));
+    }
+  });
+
   it("gives each mark a look of its own", () => {
     const looks = WORN.map((id) => JSON.stringify(bodyShapes(bodyArt(id), wornAt(id, 12))));
     expect(new Set(looks).size).toBe(WORN.length);
