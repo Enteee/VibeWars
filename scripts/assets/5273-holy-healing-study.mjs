@@ -299,7 +299,6 @@ const rows = [];
 // 3 Dwayna's Kiss --------------------------------------------------------------------
 {
   const rnd = prng(103);
-  const marks = /** @type {Pt[]} */ ([K.slot(ALLY), [ALLY[0] - R * 1.05, ALLY[1] + R * 0.2]]);
   rows.push({
     name: "Dwayna's Kiss: 56, and 35 more for each enchantment and hex the ally wears",
     beats: [
@@ -311,7 +310,7 @@ const rows = [];
           monk(CASTER, ALLY, rnd, 1),
           { ...hexedAlly(ALLY, 0.45, K.scourge(ALLY, "healing")), enchanted: true },
         ],
-        air: K.kiss(ALLY, marks, prng(131), 0.4),
+        air: K.kiss(ALLY, prng(131), 0.4),
       }),
       scene({
         actors: [
@@ -321,15 +320,18 @@ const rows = [];
             enchanted: true,
           },
         ],
-        air: K.kiss(ALLY, marks, prng(131), 1),
+        air: K.kiss(ALLY, prng(131), 1),
       }),
-      scene({ actors: [monkIdle(CASTER), ally(ALLY2, 0.45, K.heal(ALLY2, 56, 0.7, prng(133)))] }),
+      scene({
+        actors: [monkIdle(CASTER), ally(ALLY2, 0.45, K.heal(ALLY2, 56, 0.7, prng(133)))],
+        air: K.kiss(ALLY2, prng(134), 1),
+      }),
     ],
     captions: [
       "cast, 1 s: the ally wears a Scourge brand (hexed, violet halo) and is enchanted (brass ring); the Monk's hand glows",
-      "the kiss: each mark the ally wears lights white, the brand in its slot and a point on the brass ring, and sends three motes to the chest. The count is the bonus",
-      "the land: the motes arrive and the pour comes down at the ladder's size for 56 + 2 × 35 = 126, 12 u. The marks stay: nothing is removed",
-      "on a clean ally the kiss has nothing to light: a plain 7 u pour for 56, no motes but the settle. The lit marks are the whole difference",
+      "the kiss: the ally's ring lights white as one and six motes rise off it to the chest. The light comes up from what the ally wears, not down from the sky",
+      "the land: the motes arrive and the pour comes down at the ladder's size for 56 + 2 × 35 = 126, 12 u. The width is the count; the marks stay, nothing is removed",
+      "on a clean ally the same ring and motes, then a 7 u pour for 56: the width is the whole difference, as the renderer sees the heal's amount and no statuses",
     ],
   });
 }
@@ -910,9 +912,9 @@ extraRow(
             { ...hexedAlly(t1, 0.5, K.scourge(t1, "healing")), enchanted: true },
             hexedAlly(t2, 0.5, K.scourge(t2, "enchantment")),
           ],
-          air: K.kiss(t1, [K.slot(t1), [t1[0] - R * 1.05, t1[1] + R * 0.2]], prng(3005), 0.6),
+          air: K.kiss(t1, prng(3005), 0.6),
         }),
-        "the kiss lights a brand white and takes motes from it; the statuses board's Scourge beside it (right) is the same brand unlit and still. The kiss adds to a mark, it never changes one",
+        "the kiss lights the ally's ring white and lifts motes off it, the brand in its slot untouched; the statuses board's Scourge beside it (right) is the same brand, unlit and still",
         STUDY,
       ],
     ],
