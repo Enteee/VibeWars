@@ -351,7 +351,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (1 s): the stain grows under the foe's feet and the glyph grows from the slot's centre, 400 ms; the halo lands with the hex",
+      "cast (2 s): the stain grows under the foe's feet and the glyph grows from the slot's centre, 400 ms; the halo lands with the hex",
       "worn (30 s): the brand: a cross barred by a diagonal, 0.6 r, gold with the edge, over the 0.9 r stain. The heal is denied: a plus struck through",
       "bites: the foe is healed (its healer's soft glow round it) and the glyph flares white; a 3.5 u ray lands on the healer; nothing is drawn between brand and healer",
       "end beat (600 ms): the glyph and the stain fade and six motes leave upward off the body, no higher than r+6; the halo goes with the hex. Reduced motion: the worn frame",
@@ -434,7 +434,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (1 s): stain and glyph form, 400 ms",
+      "cast (1.5 s): stain and glyph form, 400 ms",
       "worn (30 s): the brand is a brass ring pierced from above by a gold spike: the enchantment ring, judged. The ring is the renderer's brass so the read is literal",
       "bites: a foe enchants the target (its brass ring appears) and the spike's point goes white; the 3.5 u ray lands on the enchanter and nothing else crosses the floor",
       "end beat (600 ms): the brass ring the target gained stays, the brand fades, motes leave. The three Scourges share cast, stain and end; only the glyph and the bite differ",
@@ -475,7 +475,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (2 s): the tongues grow out from the feet ellipse, 400 ms, and the 40 u reach ring draws itself on the ground: the adjacent radius, where the pulse bites",
+      "cast (1 s): the tongues grow out from the feet ellipse, 400 ms, and the 40 u reach ring draws itself on the ground: the adjacent radius, where the pulse bites",
       "worn (8 s): a wheel of twelve flat gold tongues lying on the ground round the feet, out to 1.4 r, the rear ones behind the body; the reach ring thin at 0.3",
       "pulse (each second, 300 ms): the ring brightens to 0.8 and the tongues stretch to 1.55 r and go pale; every foe inside 40 u takes a 3 u ray. The far foe is outside and takes nothing",
       "end beat (600 ms): tongues shrink back into the feet, the ring thins out, eight motes leave. Reduced motion: the worn frame, the ring at its pulse brightness",
@@ -650,7 +650,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (1 s, on self): the cast light rises straight up from the caster's hand and five flames light on the front of the feet ellipse, 400 ms",
+      "cast (0.25 s, on self): the cast light rises straight up from the caster's hand and five flames light on the front of the feet ellipse, 400 ms",
       "worn (60 s): the brazier: five upright flames the caster stands among, ember at the base, gold, white tip, edged, under the body. The only ember tint in Holy: the damage is fire",
       "bites: the caster casts on an ally (a heal glow) and the flames leap; at the ally's spot an ember-edged 40 u ring flashes and each foe adjacent to the ally takes an ember-tinted 3 u ray",
       "end beat (600 ms): the flames gutter to 0.4 and five motes leave. Reduced motion: the worn frame; the bite is the ring and the rays standing for the frame",
@@ -734,7 +734,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (1 s): the weapon hand lights, 400 ms; no line from the caster",
+      "cast (2 s): the weapon hand lights, 400 ms; no line from the caster",
       "worn (kept): an edged gold disc on the right hand, 0.3 r, three 1 u motes rising off it no higher than the shoulder; the upkeep mote. The only mark on a hand, as Stone Striker's dust is, and not dust",
       "a melee hit: the renderer's own hit on the foe, the hand unchanged. No beat: the bonus damage is part of the ally's swing, under the swing's id, so the mark has no impact",
       "dropped (600 ms): the hand dims to 0.4 and its motes leave. Reduced motion: the worn frame, the motes parked",

@@ -81,7 +81,7 @@ ring runs out along the ground to 109 u trailing motes, and each foe
 inside is stung by a 3 u ray. The miss is Smite Hex's miss, so a cleanse
 that found nothing always looks the same.
 
-**Scourge Healing** (row 3). Cast 1 s: the stain grows under the foe's
+**Scourge Healing** (row 3). Cast 2 s: the stain grows under the foe's
 feet and the glyph grows from the slot's centre, 400 ms; the halo lands
 with the hex. Worn (30 s): a cross barred by a diagonal, 0.6 r, gold
 with the edge, over the stain: a plus struck through, the heal denied.
@@ -107,7 +107,7 @@ End beat: the brass ring the target gained stays, the brand fades. The
 three Scourges share cast, stain and end; only the glyph and the bite
 differ, and row 15 shows the three glyphs at 2.4x.
 
-**Balthazar's Aura** (row 6). Cast 2 s: the tongues grow out from the
+**Balthazar's Aura** (row 6). Cast 1 s: the tongues grow out from the
 feet ellipse and the 40 u reach ring draws itself on the ground. Worn
 (8 s): a wheel of twelve flat gold tongues lying on the ground round
 the feet, out to 1.4 r, the rear ones behind the body; the reach ring
@@ -143,7 +143,7 @@ The hit it turns: the source's spell lands and the pane whites out; the
 Consumed (400 ms): the pane bursts into five splinters flying out and
 fading; the brass ring drops with the enchantment.
 
-**Zealot's Fire** (row 10, on self). Cast 1 s: the cast light rises
+**Zealot's Fire** (row 10, on self). Cast 0.25 s: the cast light rises
 from the caster's hand and five flames light on the front of the feet
 ellipse. Worn (60 s): the brazier, five upright flames the caster
 stands among, ember at the base, gold, white tip, edged, under the
@@ -161,7 +161,7 @@ goes white and grows a hair; a 3 u ray lands on the attacker (a third
 of the damage, so the thin ray). Dropped: the thorns sink back into the
 rim, six motes leave.
 
-**Strength of Honor** (row 12, maintained). Cast 1 s: the weapon hand
+**Strength of Honor** (row 12, maintained). Cast 2 s: the weapon hand
 lights, no line from the caster. Worn: an edged gold disc on the right
 hand, 0.3 r, three 1 u motes rising off it no higher than the shoulder;
 the upkeep mote. The only mark on a hand, as Stone Striker's dust is,
