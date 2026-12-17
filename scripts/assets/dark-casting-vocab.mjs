@@ -154,8 +154,8 @@ export const darkCastingVocab = (/** @type {number} */ S) => {
         const wob = Math.sin(i * 2.3) * u(0.9);
         pts.push([q[0] + n[0] * wob, q[1] + n[1] * wob]);
       }
-      s += line(pts, DARK.deep, u(1.3), 0.95 * a);
-      s += line(pts, LIT, u(0.35), 0.45 * a);
+      s += line(pts, DARK.deep, u(1.7), 0.95 * a);
+      s += line(pts, LIT, u(0.55), 0.8 * a);
     }
     return s;
   };
@@ -220,8 +220,8 @@ export const darkCastingVocab = (/** @type {number} */ S) => {
   const bell = (b, k = 1, crack = 0, a = 1) => {
     const t = throat(b);
     const c = /** @type {Pt} */ ([t[0], t[1] + u(0.6)]);
-    const w = u(3.4) * k,
-      h = u(4.2) * k;
+    const w = u(5.2) * k,
+      h = u(6.0) * k;
     const gap = crack * u(0.9);
     let s = "";
     for (const sx of [-1, 1]) {
@@ -240,6 +240,7 @@ export const darkCastingVocab = (/** @type {number} */ S) => {
         DARK.smoke,
         0.5 * a,
       );
+      if (sx < 0) s += line(pts.slice(0, 4), LIT, u(0.5), 0.8 * a);
     }
     s += litEdge(
       [c[0] - w * 0.3, c[1] - h / 2 + u(0.5)],
@@ -257,7 +258,7 @@ export const darkCastingVocab = (/** @type {number} */ S) => {
       u(0.9),
       0.9 * a,
     );
-    s += disc(c[0], c[1] + h / 2 + u(0.4), u(0.9) * k, DARK.deep, 0.95 * a);
+    s += disc(c[0], c[1] + h / 2 + u(0.4), u(1.2) * k, DARK.deep, 0.95 * a);
     if (crack > 0) {
       s += line(
         [
@@ -475,7 +476,8 @@ export const darkCastingVocab = (/** @type {number} */ S) => {
       const d = /** @type {Pt} */ ([Math.cos(an), Math.sin(an)]);
       const root = step(b, d, R - u(0.6));
       const len = u(3.4 + (i % 2) * 0.8) * k + flare * u(0.8);
-      s += sliver(root, d, len, 1.3, 0.95 * a);
+      s += sliver(root, d, len, 1.7, 0.95 * a);
+      s += line([step(root, perp(d), u(1.7)), step(root, d, len)], LIT, u(0.6), 0.9 * a);
       if (flare > 0) {
         const tip = step(root, d, len);
         s += disc(tip[0], tip[1], u(1.1) * flare, LIT, 0.9 * flare * a);

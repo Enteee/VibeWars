@@ -976,7 +976,7 @@ const svg =
   text(
     LEFT,
     38,
-    "a casting curse waits where casting lives: throat, brow, belt, chest, the rim under the slot; the deed done, it snaps inward. Soul Bind snaps on the healer. Nothing from the caster, none past r+6",
+    "a casting curse waits where casting lives: throat, brow, belt, chest, the rim under the slot; the deed done, it snaps inward. None from the caster, none past r+6",
     13,
   ) +
   HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
