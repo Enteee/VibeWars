@@ -8,10 +8,11 @@ Enchantments put a condition on; Suffering, Parasitic Bond, Weaken Knees
 and Defile Flesh are the rot hexes; Plague Touch, Plague Sending and
 Plague Signet move the caster's conditions to a foe; Feast of Corruption
 is the one damage spell, feeding on hexed bodies. The attack curses are
-board A (`5273-dark-curses-study.md`) and the casting curses board B
-(`5273-dark-casting-study.md`); the wells and strips are board D, on its own branch. The board is
-`5273-dark-rot-study.png`, drawn by `scripts/assets/5273-dark-rot-study.mjs`
-on `dark-rot-vocab.mjs`, which builds on board A's `dark-curse-vocab.mjs`
+board A (`5273-dark-curses-study.md`), the casting curses board B
+(`5273-dark-casting-study.md`); the wells and strips are board D, on its
+own branch. The board is `5273-dark-rot-study.png`, drawn by
+`scripts/assets/5273-dark-rot-study.mjs` on `dark-rot-vocab.mjs`, which
+builds on board A's `dark-curse-vocab.mjs`
 (the places on the body, the lit edge, the slot) and through it on the
 Blood hex board's leech and pool and #5332's smoke, droplet, life thread
 and pulse.
