@@ -736,6 +736,20 @@ describe("signature strikes (#5279)", () => {
     ]);
   });
 
+  it("counts health loss on a foe as a hit, and none on its caster (#5354)", () => {
+    const spoil: CombatMessage = {
+      ...mindBurn,
+      skillId: "necromancer.spoil-victor",
+      events: [
+        { kind: "health-loss", targetId: "them", amount: 63 },
+        { kind: "health-loss", targetId: "me", amount: 10 },
+      ],
+    };
+    expect(signatureStrikeOf(spoil)?.hits).toEqual([
+      { id: "them", damage: 1, burned: false, healed: false, knocked: false, marked: false },
+    ]);
+  });
+
   it("marks a body a strike knocked down", () => {
     const shock: CombatMessage = {
       ...mindBurn,

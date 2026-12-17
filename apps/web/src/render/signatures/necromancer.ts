@@ -1,6 +1,21 @@
 /** The Necromancer's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import {
+  BARBED_SIGNET,
+  BLOOD_BOND,
+  BLOOD_DRINKER,
+  JAUNDICED_GAZE,
+  LIFE_SIPHON,
+  LIFE_TRANSFER,
+  MARK_OF_FURY,
+  MARK_OF_SUBVERSION,
+  OPPRESSIVE_GAZE,
+  SOUL_LEECH,
+  SPOIL_VICTOR,
+  STRIP_ENCHANTMENT,
+  VAMPIRIC_SPIRIT,
+} from "../dark-statuses.js";
+import {
   BLOOD_OF_THE_AGGRESSOR,
   DARK_PACT,
   LIFEBANE_STRIKE,
@@ -30,4 +45,18 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.dark-pact": DARK_PACT,
   "necromancer.touch-of-agony": TOUCH_OF_AGONY,
   "necromancer.wallows-bite": WALLOWS_BITE,
+  // Blood Magic: hexes and takes (#5354).
+  "necromancer.life-siphon": LIFE_SIPHON,
+  "necromancer.life-transfer": LIFE_TRANSFER,
+  "necromancer.soul-leech": SOUL_LEECH,
+  "necromancer.spoil-victor": SPOIL_VICTOR,
+  "necromancer.mark-of-fury": MARK_OF_FURY,
+  "necromancer.mark-of-subversion": MARK_OF_SUBVERSION,
+  "necromancer.blood-bond": BLOOD_BOND,
+  "necromancer.strip-enchantment": STRIP_ENCHANTMENT,
+  "necromancer.jaundiced-gaze": JAUNDICED_GAZE,
+  "necromancer.vampiric-spirit": VAMPIRIC_SPIRIT,
+  "necromancer.blood-drinker": BLOOD_DRINKER,
+  "necromancer.oppressive-gaze": OPPRESSIVE_GAZE,
+  "necromancer.barbed-signet": BARBED_SIGNET,
 };

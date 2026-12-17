@@ -71,6 +71,8 @@ const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
   "elementalist.gust",
   "elementalist.glimmering-mark",
+  // Its impact is the gift at the healed, never a strike on a body it hurt (#5354).
+  "necromancer.blood-bond",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

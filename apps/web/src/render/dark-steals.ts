@@ -105,7 +105,7 @@ const GAZE_THREAD = 0.3;
 const GAZE_WIDTH = 2.2;
 
 /** A narrow violet-black beam from `from` to `to`, a pale violet line in its heart; a mark at the eyes. */
-function gazeBeam(
+export function gazeBeam(
   painter: SignaturePainter,
   from: Point,
   to: Point,
