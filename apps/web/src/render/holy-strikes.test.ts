@@ -63,7 +63,7 @@ describe("Smiting Prayers' strikes and shot (#5331)", () => {
     const variants: Partial<ImpactFrame>[] = [
       {},
       { energy: true },
-      { hits: [hit({ damage: 2, knocked: true }), hit({ at: { x: 330, y: 310 } })] },
+      { hits: [hit({ knocked: true }), hit({ at: { x: 330, y: 310 } })] },
     ];
     for (const variant of variants) {
       for (const age of [0, 0.05, 0.15, 0.3, 0.5]) {
@@ -106,7 +106,7 @@ describe("Smiting Prayers' strikes and shot (#5331)", () => {
         seen((painter) =>
           impactOf(id)?.paintGround(
             painter,
-            strike(age, { caster, casterFeet, hits: [hit({ damage: 2, knocked: true })] }),
+            strike(age, { caster, casterFeet, hits: [hit({ knocked: true })] }),
           ),
         ).flatMap(({ name, args }) =>
           name.endsWith("Circle") ? [args[0] ?? 0] : args.filter((_, index) => index % 2 === 0),
@@ -116,28 +116,27 @@ describe("Smiting Prayers' strikes and shot (#5331)", () => {
     },
   );
 
-  it("drops a second, thinner ray on Smite's bonus: a double strike", () => {
-    const art = impactOf("monk.smite");
-    const cores = (damage: number): number => {
-      const painter = recorder();
-      art?.paintAir(painter, strike(0.12, { hits: [hit({ damage })] }));
-      return painter.shapes.filter(
-        ({ name, colour }) => name === "fillPoints" && colour === HOLY_CORE,
-      ).length;
-    };
-    expect(cores(1)).toBeGreaterThan(0);
-    expect(cores(2)).toBe(2 * cores(1));
-  });
-
-  it("drives Banish's ring out twice as wide from a summoned foe", () => {
-    const art = impactOf("monk.banish");
-    const widest = (damage: number): number =>
-      Math.max(
-        ...seen((painter) => art?.paintAir(painter, strike(0.2, { hits: [hit({ damage })] })))
-          .filter(({ name }) => name === "strokeCircle")
-          .map(({ args }) => args[2] ?? 0),
+  // Their bonus joins the base damage as one packet (`conditionalBonus`), so a
+  // bonus hit reaches the frame as one damage event like any other: nothing
+  // may key on more than one.
+  it.each([
+    "monk.smite",
+    "monk.banish",
+    "monk.spear-of-light",
+    "monk.holy-strike",
+    "monk.stonesoul-strike",
+  ])("%s: draws a hit the same however many damage events it took", (id) => {
+    const art = impactOf(id);
+    const drawn = (damage: number) =>
+      [0.05, 0.12, 0.2, 0.3].flatMap((age) =>
+        seen((painter) => {
+          const frame = strike(age, { hits: [hit({ damage })] });
+          art?.paintGround(painter, frame);
+          art?.paintAir(painter, frame);
+        }),
       );
-    expect(widest(2)).toBeCloseTo(2 * widest(1));
+    expect(drawn(1).length).toBeGreaterThan(0);
+    expect(drawn(2)).toEqual(drawn(1));
   });
 
   it("stamps Word of Censure's bar over the head, after the shaft lands, until the cap", () => {

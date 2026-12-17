@@ -268,41 +268,34 @@ function smite(
 
 // --- Smite --------------------------------------------------------------
 
-/** How late Smite's second, thinner ray lands on a bonus, s, and how far to the side, px. */
-const DOUBLE_DELAY = 0.08;
-const DOUBLE_SIDE = 5;
-
-/** Smite (#5331): a ray onto the foe; on the bonus a second, thinner one right after it. */
+/**
+ * Smite (#5331): a ray onto the foe. Its bonus on an attacking foe joins the
+ * same damage packet, so the frame cannot tell it: no bonus look.
+ */
 export const SMITE: SkillSignature = capped({
-  impact: smite({ width: 6, height: RAY_HEIGHT, ring: 14 }, none, (painter, frame, hit) => {
-    if (hit.damage >= 2) {
-      const at = { x: hit.at.x + DOUBLE_SIDE, y: hit.at.y + 1 };
-      holyRay(painter, at, 3.5, RAY_HEIGHT, rayBeat(frame, DOUBLE_DELAY));
-    }
-  }),
+  impact: smite({ width: 6, height: RAY_HEIGHT, ring: 14 }, none, none),
 });
 
 // --- Banish -------------------------------------------------------------
 
-/** Banish's push: its ring grows from and to, px, over its seconds; twice it on a summoned foe. */
+/** Banish's push: its ring grows from and to, px, over its seconds. */
 const BANISH_FROM = 15;
 const BANISH_TO = 24;
 const BANISH_SECONDS = 0.25;
 
-/** Banish (#5331): a ray and a ring driven out from the body; twice the ring on a summoned foe. */
+/**
+ * Banish (#5331): a ray and a ring driven out from the body. Its bonus on a
+ * summoned foe is one packet with the base damage, so it has no look.
+ */
 export const BANISH: SkillSignature = capped({
   impact: smite({ width: 6, height: RAY_HEIGHT, ring: 14 }, none, (painter, frame, hit) => {
     const t = frame.reducedMotion ? 1 : clamp01((frame.age - LAND * 0.5) / BANISH_SECONDS);
     if (!frame.reducedMotion && frame.age < LAND * 0.5) {
       return;
     }
-    const scale = hit.damage >= 2 ? 2 : 1;
-    const radius = (BANISH_FROM + (BANISH_TO - BANISH_FROM) * easeOut(t)) * scale;
+    const radius = BANISH_FROM + (BANISH_TO - BANISH_FROM) * easeOut(t);
     const alpha = frame.reducedMotion ? 0.8 : 1 - t;
     shockRing(painter, chestOf(hit), radius, alpha);
-    if (scale === 2) {
-      shockRing(painter, chestOf(hit), radius * 0.72, alpha * 0.45);
-    }
   }),
 });
 
@@ -317,8 +310,6 @@ const SPEAR_WIDTH = 2.2;
 const SPLINTERS = 9;
 const SPLINTER_REACH = 18;
 const SPLINTER_SECONDS = 0.3;
-/** On the bonus, its short ray drops as the splinters fade, s. */
-const SPEAR_RAY_DELAY = 0.12;
 
 /** A slim spear of light, `width` of its half-width at each step, as a tapered quad from its tip. */
 function spearShape(at: Point, axes: ReturnType<typeof axesOf>, width: number): Point[] {
@@ -375,13 +366,7 @@ export const SPEAR_OF_LIGHT: SkillSignature = capped({
   },
   impact: {
     life: () => STRIKE_LIFE,
-    paintGround(painter, frame) {
-      for (const hit of frame.hits) {
-        if (hit.damage >= 2) {
-          flashRing(painter, hit.at, 10, ringFade(frame));
-        }
-      }
-    },
+    paintGround: none,
     paintAir(painter, frame) {
       const age = ageOf(frame);
       const t = frame.reducedMotion ? 0.5 : clamp01(age / SPLINTER_SECONDS);
@@ -419,10 +404,6 @@ export const SPEAR_OF_LIGHT: SkillSignature = capped({
               );
             }
           }
-        }
-        if (hit.damage >= 2) {
-          const k = rayBeat(frame, SPEAR_RAY_DELAY);
-          holyRay(painter, hit.at, 4, RAY_HEIGHT * 0.8, k);
         }
       }
     },
@@ -637,16 +618,16 @@ function palmStrike(tint: { body: number; edge: number }): ImpactArt {
             );
           }
         }
-        if (hit.damage >= 2) {
-          holyRay(painter, hit.at, 5, RAY_HEIGHT * 0.9, rayBeat(frame));
-        }
       }
     },
     bounds: boundsAround,
   };
 }
 
-/** Holy Strike (#5331): a gold-white palm flash; on a foe knocked down, a ray from above joins it. */
+/**
+ * Holy Strike (#5331): a gold-white palm flash. Its bonus on a knocked-down
+ * foe joins the same damage packet, so it has no look.
+ */
 export const HOLY_STRIKE: SkillSignature = capped({
   impact: palmStrike({ body: HOLY_LIGHT, edge: HOLY_EDGE }),
 });
