@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { getSkill } from "@vibewars/game-core";
 import {
+  GROUND_ICON_SIZE,
   MAX_POOL_ALPHA,
   artEdgeAlpha,
   cursedBy,
   groundArt,
+  groundIconAt,
   groundLook,
   groundMotion,
   harmsViewer,
@@ -188,5 +190,23 @@ describe("cursedBy (#3283)", () => {
 
   it("marks once inside two areas", () => {
     expect(cursedBy({ x: 40, y: 0 }, 0, "ally", [well, well])).toBe(true);
+  });
+});
+
+describe("groundIconAt (#5380)", () => {
+  it("puts an aura's icon on its bottom rim, inside it", () => {
+    expect(groundIconAt(100, 200, 80, true)).toEqual({
+      x: 100,
+      y: 200 + 80 - GROUND_ICON_SIZE / 2,
+    });
+  });
+
+  it("keeps every other area's icon at its centre", () => {
+    expect(groundIconAt(100, 200, 80, false)).toEqual({ x: 100, y: 200 });
+  });
+
+  it("keeps an aura too small for the rim at its centre", () => {
+    expect(groundIconAt(100, 200, GROUND_ICON_SIZE - 1, true)).toEqual({ x: 100, y: 200 });
+    expect(groundIconAt(100, 200, GROUND_ICON_SIZE, true).y).toBe(200 + GROUND_ICON_SIZE / 2);
   });
 });

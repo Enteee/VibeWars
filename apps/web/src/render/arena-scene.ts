@@ -368,12 +368,14 @@ import {
   GROUND_ART_LOOK,
   GROUND_DASH,
   GROUND_GAP,
+  GROUND_ICON_SIZE,
   GROUND_STROKES,
   GROUND_STROKE_WIDTH,
   WARD_DOME_COLOUR,
   WARD_HIGHLIGHT_ALPHA,
   artEdgeAlpha,
   groundArt,
+  groundIconAt,
   groundLook,
   groundMotion,
   overlapsOf,
@@ -996,8 +998,6 @@ const EDGE_MARKER_DEPTH = renderOrder({ kind: "edge-marker" });
 const ATLAS = "arena-atlas";
 const ATLAS_MAP = "arena-atlas-map";
 
-/** A ward's icon at its centre (#1087), world units. */
-const GROUND_ICON_SIZE = 22;
 const GROUND_ICON_ALPHA = 0.55;
 /** The owner's side, a dot at the corner of a skill area's icon (#3283). */
 const OWNER_PIP_RADIUS = 1.5;
@@ -5832,7 +5832,23 @@ export class ArenaScene extends Phaser.Scene {
           strikes.push({ x, y, art });
         }
       }
-      this.drawGroundEffect(drawn, effect, x, y, clock, overlapsOf(effect, effects), signature);
+      // An aura owns its centre, so its icon stands on its rim (#5380).
+      const icon = groundIconAt(
+        x,
+        y,
+        effect.radius,
+        signature !== undefined && !isPulse(signature.art),
+      );
+      this.drawGroundEffect(
+        drawn,
+        effect,
+        x,
+        y,
+        icon,
+        clock,
+        overlapsOf(effect, effects),
+        signature,
+      );
       const frame = groundFrame(effect.skillId);
       if (!this.textures.get(ATLAS).has(frame)) {
         continue;
@@ -5845,7 +5861,7 @@ export class ArenaScene extends Phaser.Scene {
         icons.set(
           effect.id,
           this.add
-            .image(x, y, ATLAS, frame)
+            .image(icon.x, icon.y, ATLAS, frame)
             .setDisplaySize(GROUND_ICON_SIZE, GROUND_ICON_SIZE)
             .setAlpha(GROUND_ICON_ALPHA)
             .setDepth(depth),
@@ -6032,13 +6048,14 @@ export class ArenaScene extends Phaser.Scene {
    * (#4054), under an edge dashed where it can hurt your side and solid
    * where it cannot, wide as it lands and thin as it ends; a fire area's
    * flames, a ward's dome, or a plain storm's swirls or a well's wisps
-   * inside; the owner's pip at the icon's corner.
+   * inside; the owner's pip at the corner of the icon at `icon`.
    */
   private drawGroundEffect(
     g: Phaser.GameObjects.Graphics,
     effect: RenderableGroundEffect,
     x: number,
     y: number,
+    icon: Vec2,
     clock: number,
     overlaps: number,
     signature: { art: AreaArt; frame: GroundPulseFrame; seen: boolean } | undefined,
@@ -6109,7 +6126,7 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     g.fillStyle(teamColour(effect.owner), 1);
-    g.fillCircle(x + GROUND_ICON_SIZE / 2, y - GROUND_ICON_SIZE / 2, OWNER_PIP_RADIUS);
+    g.fillCircle(icon.x + GROUND_ICON_SIZE / 2, icon.y - GROUND_ICON_SIZE / 2, OWNER_PIP_RADIUS);
   }
 
   /**
