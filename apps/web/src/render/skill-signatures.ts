@@ -330,17 +330,25 @@ interface EffectTree {
   readonly effects?: readonly EffectTree[];
 }
 
+/** A status a skill gives its own caster, as Vampiric Spirit does (#5354). */
+type CasterGainsStatusEffect = Extract<Skill["effects"][number], { kind: "caster-gains-status" }>;
+
 /**
  * The statuses `skill` applies that are its own (#5283): every
- * `apply-status` among its effects and the one it maintains (#5352), held
- * ones too, but no condition,
- * which a great many skills share (Burning Speed sets you on fire).
+ * `apply-status` among its effects, the one it maintains (#5352) and
+ * every status it gives its caster (#5354), held ones too, but no
+ * condition, which a great many skills share (Burning Speed sets you on
+ * fire).
  */
 export function ownStatusesOf(skill: Skill): string[] {
   const found: string[] = [];
-  const walk = (effect: EffectTree | ApplyStatusEffect | MaintainStatusEffect): void => {
+  const walk = (
+    effect: EffectTree | ApplyStatusEffect | MaintainStatusEffect | CasterGainsStatusEffect,
+  ): void => {
     if (
-      (effect.kind === "apply-status" || effect.kind === "maintain-status") &&
+      (effect.kind === "apply-status" ||
+        effect.kind === "maintain-status" ||
+        effect.kind === "caster-gains-status") &&
       "statusId" in effect
     ) {
       if (findStatusDefinition(effect.statusId)?.category !== "condition") {

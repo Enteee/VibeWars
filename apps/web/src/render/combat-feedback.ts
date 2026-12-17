@@ -125,6 +125,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     if (event.kind === "damage" || event.kind === "life-stolen") {
       // A steal is the foe's damage event, its caster's heal another (#5332).
       hitOf(event.targetId).damage += 1;
+    } else if (event.kind === "health-loss" && event.targetId !== message.casterSessionId) {
+      // Health a foe loses to a hex is its damage, as Spoil Victor's bite (#5354).
+      hitOf(event.targetId).damage += 1;
     } else if (event.kind === "heal") {
       hitOf(event.targetId).healed = true;
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
