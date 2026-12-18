@@ -816,7 +816,7 @@ function sacrifice(
 }
 
 /** A violet-black burst on a body: a jagged blob, a pale heart and a few dark shards. */
-function burst(
+export function burst(
   painter: SignaturePainter,
   at: Point,
   radius: number,

@@ -15,6 +15,22 @@ import {
   SPITEFUL_SPIRIT,
 } from "../dark-curses.js";
 import {
+  DEFILE_FLESH,
+  ENFEEBLE,
+  ENFEEBLING_BLOOD,
+  ENFEEBLING_TOUCH,
+  ENVENOM_ENCHANTMENTS,
+  FEAST_OF_CORRUPTION,
+  PARASITIC_BOND,
+  PLAGUE_SENDING,
+  PLAGUE_SIGNET,
+  PLAGUE_TOUCH,
+  POISONED_HEART,
+  SUFFERING,
+  WEAKEN_ARMOR,
+  WEAKEN_KNEES,
+} from "../dark-rot.js";
+import {
   AWAKEN_THE_BLOOD,
   BLOOD_IS_POWER,
   BLOOD_RENEWAL,
@@ -119,4 +135,19 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.rigor-mortis": RIGOR_MORTIS,
   "necromancer.defile-defenses": DEFILE_DEFENSES,
   "necromancer.order-of-apostasy": ORDER_OF_APOSTASY,
+  // Curses: the rot and the conditions (#5378).
+  "necromancer.enfeeble": ENFEEBLE,
+  "necromancer.enfeebling-blood": ENFEEBLING_BLOOD,
+  "necromancer.enfeebling-touch": ENFEEBLING_TOUCH,
+  "necromancer.weaken-armor": WEAKEN_ARMOR,
+  "necromancer.poisoned-heart": POISONED_HEART,
+  "necromancer.envenom-enchantments": ENVENOM_ENCHANTMENTS,
+  "necromancer.suffering": SUFFERING,
+  "necromancer.parasitic-bond": PARASITIC_BOND,
+  "necromancer.weaken-knees": WEAKEN_KNEES,
+  "necromancer.defile-flesh": DEFILE_FLESH,
+  "necromancer.plague-touch": PLAGUE_TOUCH,
+  "necromancer.plague-sending": PLAGUE_SENDING,
+  "necromancer.plague-signet": PLAGUE_SIGNET,
+  "necromancer.feast-of-corruption": FEAST_OF_CORRUPTION,
 };

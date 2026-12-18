@@ -743,6 +743,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          applied: ["burning"],
           knocked: false,
           marked: false,
           interrupted: false,
@@ -792,6 +793,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        applied: [],
         knocked: false,
         marked: false,
         interrupted: false,
@@ -806,6 +808,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        applied: [],
         knocked: false,
         marked: false,
         interrupted: false,
@@ -833,6 +836,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 1,
+        applied: [],
         knocked: false,
         marked: false,
         interrupted: false,
@@ -847,6 +851,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 1,
+        applied: [],
         knocked: false,
         marked: false,
         interrupted: false,
@@ -891,6 +896,43 @@ describe("signature strikes (#5279)", () => {
     ]);
   });
 
+  it("lists the statuses each body was given, in event order, and none for the caster (#5378)", () => {
+    // Plague Sending as effects.ts sends it: the price, then per condition
+    // the caster's taken off, the target's put on, the copies nearest first.
+    const sending: CombatMessage = {
+      ...mindBurn,
+      skillId: "necromancer.plague-sending",
+      events: [
+        { kind: "sacrifice", targetId: "me", amount: 50 },
+        { kind: "status-removed", targetId: "me", statusId: "bleeding" },
+        { kind: "status-applied", targetId: "them", statusId: "bleeding", durationSeconds: 8 },
+        { kind: "status-applied", targetId: "near", statusId: "bleeding", durationSeconds: 8 },
+        { kind: "status-applied", targetId: "far", statusId: "bleeding", durationSeconds: 8 },
+        { kind: "status-removed", targetId: "me", statusId: "poison" },
+        { kind: "status-applied", targetId: "them", statusId: "poison", durationSeconds: 5 },
+        { kind: "status-applied", targetId: "near", statusId: "poison", durationSeconds: 5 },
+        { kind: "status-applied", targetId: "far", statusId: "poison", durationSeconds: 5 },
+      ],
+    };
+    const strike = signatureStrikeOf(sending);
+    expect(strike?.casterPaid).toBe(50);
+    expect(strike?.hits).toMatchObject([
+      { id: "them", applied: ["bleeding", "poison"], damage: 0 },
+      { id: "near", applied: ["bleeding", "poison"] },
+      { id: "far", applied: ["bleeding", "poison"] },
+    ]);
+    // Poisoned Heart's own Poison on its caster makes no hit, and no list.
+    const heart = signatureStrikeOf({
+      ...mindBurn,
+      skillId: "necromancer.poisoned-heart",
+      events: [
+        { kind: "status-applied", targetId: "me", statusId: "poison", durationSeconds: 13 },
+        { kind: "status-applied", targetId: "them", statusId: "poison", durationSeconds: 13 },
+      ],
+    });
+    expect(heart?.hits).toEqual([expect.objectContaining({ id: "them", applied: ["poison"] })]);
+  });
+
   it("makes no hit of a body a strike only stripped, unless its art asks (#5368, #5374)", () => {
     const strip: CombatMessage = {
       ...mindBurn,
@@ -920,6 +962,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        applied: [],
         knocked: true,
         marked: false,
         interrupted: false,
@@ -955,6 +998,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        applied: ["shatterstone"],
         knocked: false,
         marked: true,
         interrupted: false,
@@ -971,6 +1015,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        applied: [],
         knocked: false,
         marked: false,
         interrupted: false,
@@ -995,6 +1040,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        applied: ["blind"],
         knocked: false,
         marked: false,
         interrupted: false,
@@ -1029,6 +1075,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          applied: [],
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1087,6 +1134,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          applied: [],
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1137,6 +1185,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          applied: [],
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1174,6 +1223,7 @@ describe("signature strikes (#5279)", () => {
       removed: 0,
       removedHexes: 0,
       healthLost: 0,
+      applied: [],
       knocked: false,
       marked: false,
       interrupted: true,

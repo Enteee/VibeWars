@@ -80,7 +80,7 @@ const CHEST_AT = 0.55;
 const MIDDLE_AT = 0.45;
 
 /** The side the striking hand is on: toward the facing, right when it faces straight up or down. */
-function strikeSide(frame: OnBodyFrame): 1 | -1 {
+export function strikeSide(frame: OnBodyFrame): 1 | -1 {
   return frame.facing.x < 0 ? -1 : 1;
 }
 
@@ -99,7 +99,7 @@ export function perchOf(frame: OnBodyFrame): Point {
   return shoulder(frame.at, frame.radius, frame.tall, -1);
 }
 
-function chestOf(frame: OnBodyFrame): Point {
+export function chestOf(frame: OnBodyFrame): Point {
   return upBody(frame, CHEST_AT);
 }
 
@@ -183,7 +183,7 @@ function snap(
  * the limb `limbOf` names. A cast's `marked` hit has no damage and paints
  * nothing; `caster` is never drawn from.
  */
-function curseSnap(limbOf: (wearer: OnBodyFrame) => Point): ImpactArt {
+export function curseSnap(limbOf: (wearer: OnBodyFrame) => Point): ImpactArt {
   return {
     life: () => SNAP_SECONDS,
     paintGround: none,

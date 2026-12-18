@@ -433,13 +433,17 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           onCaster: false,
           hits: [target, target + 1, target + 2].map((index) => ({
             id: `scene-${String(index % count)}`,
-            damage: 1,
+            damage: index === target + 1 ? 2 : 1,
             burned: true,
             healed: 0,
             healedFor: 0,
             removed: 0,
             removedHexes: 0,
             healthLost: 0,
+            applied: [
+              SCENE_CONDITIONS[index % 4] ?? "poison",
+              SCENE_CONDITIONS[(index + 1) % 4] ?? "poison",
+            ],
             knocked: hits % 2 === 1,
             marked: false,
             interrupted: false,
@@ -549,6 +553,8 @@ const LOCK_EVERY = 16;
 const LOCKOUT_EVERY = 0.25;
 /** How often `&blocks` blocks a swing, s (#5392). */
 const BLOCK_EVERY = 0.3;
+/** The conditions `?fire` gives its bodies, two each in turn: a clot's and a plague's (#5378). */
+const SCENE_CONDITIONS = ["weakness", "poison", "cracked-armor", "bleeding"];
 /** How often `&turns` turns a blow, s, and the heals it turns into in turn (#5394). */
 const TURN_EVERY = 0.4;
 const TURN_HEALS = [67, 45, 84, 0] as const;
