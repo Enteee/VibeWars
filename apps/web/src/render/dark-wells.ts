@@ -105,7 +105,7 @@ import { ellipse } from "./water-strikes.js";
 // --- The wells: four hearts ------------------------------------------------------------------
 
 /** The Curses' heart (#5384): deep where Blood's is maroon, lit on its upper left, 9 u to Blood's 7. */
-const CURSE_HEART: HeartLook = { dome: DARK_DEEP, lit: DARK_SMOKE, size: 9 / 7 };
+export const CURSE_HEART: HeartLook = { dome: DARK_DEEP, lit: DARK_SMOKE, size: 9 / 7 };
 /** Darkness' heart: the one unlit Dark mark. */
 const UNLIT_HEART: HeartLook = { ...CURSE_HEART, lit: undefined };
 /** A core darker than the deep: Darkness' lens, Weariness' throat, the slit's lower lip. */

@@ -779,6 +779,7 @@ describe("signature strikes (#5279)", () => {
       energy: true,
       burnSeconds: 3,
       casterPaid: 0,
+      stepped: false,
     });
   });
 

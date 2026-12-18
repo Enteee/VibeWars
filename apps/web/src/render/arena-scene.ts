@@ -448,10 +448,12 @@ import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
 import {
   castCorpses,
   closestMinion,
+  exploitedBy,
   onBodyOf,
   pulsesBetween,
   pulseTimes,
   signatureOf,
+  stepOf,
   strikeSeen,
   type GroundAuraArt,
   type GroundPulseArt,
@@ -755,6 +757,11 @@ const SIGNATURE_CULL_MARGIN = 32;
 const SIGNATURE_CAST_REACH = 96;
 /** A caster's hands, as a share of its height up from its feet: where a signature beam leaves. */
 const CASTER_HAND = 0.75;
+/**
+ * How long after a signature strike arrives its corpse and its step are
+ * looked for, s (#5411): the snapshot they show in may come a little after.
+ */
+const STRIKE_RESOLVE = 0.2;
 /** A vent's rim line: its box and a shaft's lean are exact. */
 const ATMOSPHERE_CULL_MARGIN = 8;
 /** No offset: a drawing that is only lifted. */
@@ -1442,6 +1449,11 @@ export class ArenaScene extends Phaser.Scene {
     >;
     /** Where the minion it destroyed last stood (#5408), once found. */
     spent: Point | undefined;
+    /** The bodies of the snapshot before the one it arrived at (#5411): what its corpse and step are read against. */
+    readonly before: readonly RenderableActor[];
+    /** The corpse it exploited and its caster's step (#5411), once found. */
+    exploited: Point | undefined;
+    step: { readonly from: Point; readonly to: Point } | undefined;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -1681,6 +1693,8 @@ export class ArenaScene extends Phaser.Scene {
   private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
   /** The bodies the last snapshot change drew (#5408): what `risenGone` is read against. */
   private risenBodies: readonly RenderableActor[] = [];
+  /** The bodies the snapshot change before the last drew (#5411): what a strike's corpse and step are read against. */
+  private previousBodies: readonly RenderableActor[] = [];
   /**
    * The minions that left at the last snapshot change (#5408), by id, as they
    * last stood: a spent one, or one a strike killed.
@@ -2231,6 +2245,9 @@ export class ArenaScene extends Phaser.Scene {
       ),
       seen: new Map(),
       spent: undefined,
+      before: this.previousBodies,
+      exploited: undefined,
+      step: undefined,
       shaken: false,
     });
   }
@@ -4064,6 +4081,7 @@ export class ArenaScene extends Phaser.Scene {
       teamColour(actor.team),
     );
     this.risenGone = risenLeft(this.risenBodies, this.drawnActors);
+    this.previousBodies = this.risenBodies;
     this.risenBodies = this.drawnActors;
     this.risenSeen = seen;
     const delays = riseDelays(arrived);
@@ -4586,6 +4604,9 @@ export class ArenaScene extends Phaser.Scene {
     }
     const caster = this.drawnActors.find((drawn) => drawn.id === strike.casterId);
     live.spent ??= this.spentAt(strike.spentId);
+    if (caster !== undefined && this.now - live.startedAt <= STRIKE_RESOLVE) {
+      this.resolveStrike(live, caster);
+    }
     return {
       at,
       radius: strike.area?.radius ?? ACTOR_RADIUS,
@@ -4599,10 +4620,39 @@ export class ArenaScene extends Phaser.Scene {
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
       spent: live.spent,
+      exploited: live.exploited,
+      step: live.step,
       age: this.now - live.startedAt,
       reducedMotion: this.reducedMotion,
       seed: live.seed,
     };
+  }
+
+  /**
+   * A strike's caster's step and the corpse it exploited (#5411), each
+   * pinned once found: the step from where its caster stood the snapshot
+   * before, the corpse within its skill's reach of where it stood before
+   * the step.
+   */
+  private resolveStrike(
+    live: (typeof this.signatureStrikes)[number],
+    caster: RenderableActor,
+  ): void {
+    const { strike } = live;
+    const was = live.before.find((body) => body.id === strike.casterId)?.position;
+    if (strike.stepped && live.step === undefined && was !== undefined) {
+      live.step = stepOf(was, caster.position, caster.radius);
+    }
+    const rule = getSkill(strike.skillId)?.corpse;
+    if (rule !== undefined && live.exploited === undefined) {
+      live.exploited = exploitedBy(
+        live.before,
+        this.drawnActors,
+        live.step?.from ?? caster.position,
+        caster.layer,
+        rule.radius,
+      );
+    }
   }
 
   /**
