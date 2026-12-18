@@ -36,7 +36,7 @@ import {
   upBody,
   wearerOf,
 } from "./dark-statuses.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
+import { AIR_CAP, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
   ImpactArt,
@@ -444,8 +444,8 @@ const MOTE_APART = 0.05;
 const BOW = 3.5;
 /** When the fork leaves the target for the copies, s. */
 const FORK_AT = 0.18;
-/** How long a plague plays, s. */
-const PLAGUE_SECONDS = 0.55;
+/** How long a plague plays, s: until its thread has faded out, at the cap. */
+const PLAGUE_SECONDS = AIR_CAP;
 
 /** A point `t` along the bowed thread from `from` to `to`. */
 function alongThread(from: Point, to: Point, t: number): Point {

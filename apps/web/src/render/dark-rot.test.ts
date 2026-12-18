@@ -1,6 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { cueColourOf } from "./body-conditions.js";
+import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 import {
@@ -51,6 +52,17 @@ const IMPACTS = SLICE.filter((id) => (HOOKS[id] as readonly string[]).includes("
 const LEFT = { x: -1, y: 0 };
 const RIGHT = { x: 1, y: 0 };
 const NO_CASTER = { caster: undefined, casterFeet: undefined };
+/** A strike that gave every impact something to play on. */
+const FULL_HITS = [
+  hit({
+    damage: 2,
+    removed: 1,
+    healed: 1,
+    healthLost: 1,
+    applied: ["weakness", "poison", "cracked-armor"],
+  }),
+  hit({ at: { x: 340, y: 300 }, damage: 1, applied: ["poison"] }),
+];
 
 function impactOf(id: string): ImpactArt {
   const impact = signatureOf(id)?.impact;
@@ -435,5 +447,29 @@ describe("Curses, the rot and the conditions (#5378)", () => {
         expect(Math.max(...ysOf(shapes))).toBeLessThanOrEqual(bottom);
       }
     });
+
+    it.each(IMPACTS)(
+      "%s: draws while it plays, nothing once it has played, nothing over a body past the cap",
+      (id) => {
+        const impact = impactOf(id);
+        const at = { hits: FULL_HITS, casterPaid: 20 };
+        expect(impactShapes(id, [strike(0.05, at)]).length).toBeGreaterThan(0);
+        const life = impact.life(strike(0, at));
+        expect(life).toBeGreaterThan(0);
+        expect(life).toBeLessThanOrEqual(10);
+        expect(impactShapes(id, [strike(life + 0.01, at)])).toEqual([]);
+        const air = (frame: ReturnType<typeof strike>) =>
+          seen((painter) => {
+            impact.paintAir(painter, frame);
+          });
+        for (const age of [AIR_CAP, 0.8, 1.5]) {
+          expect(air(strike(age, at)), `${id} at ${String(age)} s`).toEqual([]);
+        }
+        for (const age of [STILL_FLASH, 0.4, 1.5]) {
+          const still = strike(age, { ...at, reducedMotion: true });
+          expect(air(still), `${id} still at ${String(age)} s`).toEqual([]);
+        }
+      },
+    );
   });
 });
