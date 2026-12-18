@@ -253,6 +253,8 @@ export interface ImpactHit {
   readonly removedHexes: number;
   /** How many `health-loss` events it took (#5374): Order of Apostasy's price on its caster. */
   readonly healthLost: number;
+  /** How many `energy-loss` events it took (#5426): a Visage's motes off each foe it drained. */
+  readonly energyLost: number;
   /** The status ids this strike gave it, in event order (#5378): a plague's motes, a clot's colour. */
   readonly applied: readonly string[];
   /**
@@ -342,6 +344,12 @@ export interface ImpactArt {
    * any other would start playing on every body a strip touched.
    */
   readonly removalHits?: true;
+  /**
+   * Whether a body this strike only drained of energy is one of its hits
+   * (#5426): a Visage's adjacent foes. Only for an art that draws that case:
+   * any other, as Guilt's stolen motes, plays on a strike with no hit.
+   */
+  readonly energyLossHits?: true;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */

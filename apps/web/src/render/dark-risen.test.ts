@@ -24,6 +24,7 @@ import {
   type SignaturePainter,
 } from "./skill-signatures.js";
 import { bodyArt, bodyShapes, marks, onBody, seen } from "./signatures/test-support.js";
+import { stackBadge } from "./sprite-stack.js";
 
 /** The slice's seven, and the hooks the card gives each (#5407). */
 const HOOKS = {
@@ -326,21 +327,67 @@ describe("Death Magic, the rise and the vanish (#5407)", () => {
 
   it("the crown stays inside r+6 over the master's top, grown in or growing", () => {
     const crown = bodyArt("necromancer.aura-of-the-lich");
-    for (const tall of [14, 42]) {
-      for (const clock of [10.1, 10.3, 12]) {
-        for (const reducedMotion of [false, true]) {
-          const frame = onBody(clock, { radius: 14, tall, startedAt: 10, reducedMotion });
+    for (const radius of [6, 14, 40]) {
+      for (const tall of [radius, radius * 3]) {
+        for (const clock of [10.1, 10.3, 12]) {
+          for (const reducedMotion of [false, true]) {
+            const frame = onBody(clock, { radius, tall, startedAt: 10, reducedMotion });
+            const shapes = bodyShapes(crown, frame);
+            expect(shapes.length).toBeGreaterThan(0);
+            const label = `${String(radius)} ${String(tall)} ${String(clock)}`;
+            for (const shape of shapes) {
+              const [cx = 0, cy = 0, round = 0] = shape.args;
+              const xs =
+                shape.name === "fillCircle"
+                  ? [cx - round, cx + round]
+                  : shape.args.filter((_, index) => index % 2 === 0);
+              const ys =
+                shape.name === "fillCircle"
+                  ? [cy - round]
+                  : shape.args.filter((_, index) => index % 2 === 1);
+              expect(Math.min(...ys), label).toBeGreaterThanOrEqual(300 - tall - 6);
+              expect(Math.min(...xs), label).toBeGreaterThanOrEqual(200 - radius - 6);
+              expect(Math.max(...xs), label).toBeLessThanOrEqual(200 + radius + 6);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("the crown's two horns flank the stack badge and its smoke shows under it (#5435)", () => {
+    const crown = bodyArt("necromancer.aura-of-the-lich");
+    for (const radius of [6, 14, 40]) {
+      for (const tall of [radius, radius * 3]) {
+        for (const clock of [10.3, 12]) {
+          const frame = onBody(clock, { radius, tall, startedAt: 10 });
+          const badge = stackBadge(radius, tall / radius);
+          const centre = { x: 200, y: 300 - badge.rise };
+          // The disc the arena paints, its rim included.
+          const disc = badge.radius + 1;
           const shapes = bodyShapes(crown, frame);
-          expect(shapes.length).toBeGreaterThan(0);
-          for (const shape of shapes) {
-            const [, cy = 0, round = 0] = shape.args;
-            const ys =
-              shape.name === "fillCircle"
-                ? [cy - round]
-                : shape.args.filter((_, index) => index % 2 === 1);
-            expect(Math.min(...ys), `${String(tall)} ${String(clock)}`).toBeGreaterThanOrEqual(
-              300 - tall - 6,
-            );
+          const horns = shapes.filter((shape) => shape.name === "fillTriangle");
+          const label = `${String(radius)} ${String(tall)} ${String(clock)}`;
+          expect(horns, label).toHaveLength(2);
+          for (const horn of horns) {
+            const [ax = 0, ay = 0, bx = 0, by = 0, tx = 0, ty = 0] = horn.args;
+            // Every corner and every edge's midpoint stands outside the disc.
+            for (const [px, py] of [
+              [ax, ay],
+              [bx, by],
+              [tx, ty],
+              [(ax + bx) / 2, (ay + by) / 2],
+              [(bx + tx) / 2, (by + ty) / 2],
+              [(ax + tx) / 2, (ay + ty) / 2],
+            ] as const) {
+              expect(Math.hypot(px - centre.x, py - centre.y), label).toBeGreaterThan(disc);
+            }
+          }
+          const smoke = shapes.filter((shape) => shape.name === "fillCircle");
+          expect(smoke.length, label).toBeGreaterThan(0);
+          for (const puff of smoke) {
+            const [, cy = 0, round = 0] = puff.args;
+            expect(cy - round, label).toBeGreaterThanOrEqual(centre.y + disc);
           }
         }
       }

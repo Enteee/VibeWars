@@ -28,6 +28,7 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
+import { stackBadge } from "./sprite-stack.js";
 
 /**
  * Death Magic, the rise and the vanish (#5407, ADR-0070), Necromancer
@@ -601,10 +602,24 @@ export function paintRot(
 
 /** How long the crown grows in over the master, s. */
 const CROWN_GROW = 0.6;
-/** How high the crown's points stand over the top rim, px: inside r+6. */
-const CROWN_POINT = 5.5;
+/** How high each horn stands over the top rim, px: inside r+6. */
+const CROWN_HORN = 5;
+/** How far out of the badge's rim a horn's base stands, px. */
+const CROWN_GAP = 1.5;
 
-/** The crown (#5407): three bone points on the master's top rim, smoke curling between them. */
+/**
+ * The stack badge's disc over `frame`'s body (ADR-0057): its centre and
+ * radius, the rim included, the same numbers the arena paints it with.
+ */
+function crownBadge(frame: OnBodyFrame): { readonly at: Point; readonly radius: number } {
+  const badge = stackBadge(frame.radius, frame.tall / frame.radius);
+  return { at: { x: frame.at.x, y: frame.at.y - badge.rise }, radius: badge.radius + 1 };
+}
+
+/**
+ * The crown (#5407, #5435): two bone horns flanking the master's stack
+ * badge, smoke curling between them under the badge's lower edge.
+ */
 function paintCrown(painter: SignaturePainter, frame: OnBodyFrame): void {
   const grown =
     frame.reducedMotion || frame.startedAt === null
@@ -612,20 +627,20 @@ function paintCrown(painter: SignaturePainter, frame: OnBodyFrame): void {
       : clamp01((frame.clock - frame.startedAt) / CROWN_GROW);
   const top = frame.at.y - frame.tall;
   const { x } = frame.at;
-  const spread = Math.min(frame.radius * 0.45, 6);
-  for (const side of [-1, 0, 1]) {
-    const base = { x: x + side * spread, y: top + 1 + Math.abs(side) * 1.2 };
-    // The middle point the tallest; all inside r+6 over the top rim.
-    const tip = {
-      x: base.x + side * 1.2,
-      y: base.y - (side === 0 ? CROWN_POINT : CROWN_POINT - 1.2) * grown,
-    };
+  const badge = crownBadge(frame);
+  const spread = badge.radius - 1 + CROWN_GAP;
+  for (const side of [-1, 1]) {
+    const base = { x: x + side * spread, y: top + 2 };
+    // Leaning outward, away from the badge.
+    const tip = { x: base.x + side * 1.2, y: base.y - CROWN_HORN * grown };
     painter.fillStyle(BONE, 0.95);
     painter.fillTriangle(base.x - 1.6, base.y, base.x + 1.6, base.y, tip.x, tip.y);
   }
   const drift = frame.reducedMotion ? 0.5 : (frame.clock * 0.6 + frame.seed * 0.01) % 1;
+  // Under the disc's lowest point, so the badge never hides it.
+  const under = badge.at.y + badge.radius;
   for (const side of [-1, 1]) {
-    const at = { x: x + side * spread * 0.5, y: top - 2 * grown + drift * 1.5 };
+    const at = { x: x + side * spread * 0.4, y: under + 1.8 * grown + drift * 1.5 };
     painter.fillStyle(DARK_SMOKE, 0.8 * grown);
     painter.fillCircle(at.x, at.y, 1.8 * grown);
     painter.fillStyle(DARK_SMOKE, 0.5 * grown);

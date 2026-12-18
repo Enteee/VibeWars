@@ -83,9 +83,11 @@ describe("the signature registry (#5272)", () => {
  * tests them. So are the wells and strips (#5384), whose price plays only
  * when the caster paid and whose tear only on a body something came off:
  * dark-wells.test.ts tests them. So are the misstep Illusions (#5425), drawn
- * on an unmarked hit: arcane-misstep.test.ts tests them. So are the master's
- * threads (#5408), which run only to a minion it healed or took a condition
- * from: dark-threads.test.ts tests them.
+ * on an unmarked hit: arcane-misstep.test.ts tests them. So are the burdens
+ * and masks (#5426), whose cast is a marked hit and whose beats are energy
+ * home, energy lost, or a heal: arcane-burden.test.ts tests them. So are the
+ * master's threads (#5408), which run only to a minion it healed or took a
+ * condition from: dark-threads.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -132,6 +134,16 @@ const FLOURISHES: readonly string[] = [
   "mesmer.sum-of-all-fears",
   "mesmer.calculated-risk",
   "mesmer.air-of-disenchantment",
+  "mesmer.imagined-burden",
+  "mesmer.ethereal-burden",
+  "mesmer.kitahs-burden",
+  "mesmer.shared-burden",
+  "mesmer.soothing-images",
+  "mesmer.sympathetic-visage",
+  "mesmer.ancestors-visage",
+  "mesmer.illusion-of-haste",
+  "mesmer.illusion-of-weakness",
+  "mesmer.distortion",
   "necromancer.well-of-silence",
   "necromancer.well-of-darkness",
   "necromancer.well-of-ruin",
