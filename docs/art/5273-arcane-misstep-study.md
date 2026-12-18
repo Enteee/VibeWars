@@ -127,7 +127,9 @@ Four beats each; the row's title carries the catalog's numbers.
   ends, the caster gains 6 energy per hexed foe. Frosted. Worn, the
   drag bar at 2, the board's widest. The end is dust on both bearers
   and the hex board's energy motes on a thread from each head to the
-  caster's hand, six each: the one Illusion hex that pays back.
+  caster's hand, six each: the one Illusion hex that pays back. A
+  hexed foe dying ends its copy too, and pays the same six: the thread
+  runs from the fallen body, with no dust.
 - **Confusing Images** (10 energy, 1 s, 20 s recharge): single target,
   8.4 s (8 on the wiki); non-attack skills take twice as long. Frosted.
   The drag bar at 2 under a cast; the test is the foe swinging with no
@@ -148,11 +150,12 @@ Four beats each; the row's title carries the catalog's numbers.
   longer, and the board does not fake one.
 - **Calculated Risk** (10 energy, 1 s, 12 s recharge): single target,
   10.2 s (10 on the wiki); the bearer's attacks deal 10 more, and half
-  of its hits deal 51 to itself as well; the hex stays. Whole. The
-  backfire is the swing landing (a small spark at ours), the ghost
-  flinching hard and the big spark at the foe's own head; the other
-  half is the swing landing and nothing coming back. The row shows both
-  outcomes of the coin.
+  of its hits land on the bearer instead, capped at 51; the hex stays.
+  Whole. The backfire is the swing completing into nothing (no spark at
+  ours: the blow never arrived), the ghost flinching hard and the big
+  spark at the foe's own head; the other half is the swing landing on
+  ours, plus ten, and nothing coming back. The row shows both outcomes
+  of the coin.
 - **Air of Disenchantment** (elite; 10 energy, 1 s, 10 s recharge): the
   target and every foe nearby lose one enchantment, then are hexed for
   17 s with their enchantments running out 2.7 times as fast. Frosted,
@@ -206,9 +209,9 @@ place for Air of Disenchantment's cast.
 
 ## For the renderer
 
-What the client has today, and what each signature keys on. Two things
-are joins on the tick rather than events of their own; they are named
-below.
+What the client has today, and what each signature keys on. Nothing on
+this board is a join on the tick: every beat is an event of its own or
+this skill's own impact.
 
 - **The pane and the ghost** are `onBody`, keyed on the hex's skill id,
   as the hex board's panes are: silhouette and glyph by id, the stand
@@ -234,16 +237,22 @@ below.
   before it, and draws the dust and the thinning ghost instead: the
   renderer tells them apart by whether the hex's impact landed on that
   body within the last tick.
-- **The flinch is the hex's `damage` with the `onBody` still present.**
-  Frustration, Fragility and Calculated Risk stay on; their trigger
-  damage arrives as the hex's impact while the status is still in the
-  list, and that is the flinch and the spark. Frustration's cue before
-  it is `interrupted` (a cast) or `attack-interrupted`, the snap;
-  Calculated Risk's is `attack-backfired`, which carries the bearer's
-  id and nothing else, and the +10 is inside the hit's `damage` on
-  ours, no mark. Fragility's cue is the condition's own
-  `status-applied`, `status-expired` or `status-removed`, drawn by
-  `body-conditions.ts` as it is.
+- **The flinch is the hex's `damage` with the `onBody` still present**
+  for Frustration and Fragility: their trigger damage arrives as the
+  hex's impact while the status is still in the list, and that is the
+  flinch and the spark. Frustration's cue before it is `interrupted` (a
+  cast) or `attack-interrupted`, the snap. Fragility's cue is the
+  condition's own `status-applied`, `status-expired` or
+  `status-removed`, drawn by `body-conditions.ts` as it is.
+- **Calculated Risk's flinch is `attack-backfired` in the attacker's
+  own weapon-attack message.** No impact of this skill fires: the
+  backfire replaces the hit (`backfires()` in weapon-attack.ts), so the
+  victim takes nothing and the attacker takes the mitigated blow capped
+  at 51 as `damage` on itself, followed by `attack-backfired` with the
+  victim's id. The renderer keys the flinch and the spark on an
+  `attack-backfired` from a body wearing this hex's `onBody`; the
+  victim gets no spark, because no damage reached it. The +10 on the
+  other half is inside the hit's `damage` on ours, no mark.
 - **Signet of Clumsiness is `cast` plus `impact`**, the strike pane
   forming at the head of every foe the impact names and gone with it,
   as Accumulated Pain's is on board A. `knocked-down` (with its
@@ -252,19 +261,26 @@ below.
   `effect-skipped` with the signet's id and the requirement
   `target-attacking`: the seal greys on the caster for the activation
   and nothing else is drawn.
-- **Arcane Conundrum's motes are a join.** `energy-gain` carries the
-  caster's id and the amount, no skill id. The motes are drawn when an
-  `energy-gain` on the caster lands in the same tick as a Conundrum
-  `OnBodyEnd` on a foe, one thread per such foe, six motes each. If
-  the join proves too loose on the client, the ask is a `sourceSkillId`
-  on `energy-gain`; the board draws the beat either way.
-- **Fevered Dreams' threads are a join.** The spread arrives as a
-  `status-applied` of the same condition on each foe in the area in
-  the tick of the bearer's own, with no `status-spread` event (the
-  catalog's `spread-gained-condition`). The thread is drawn from a
-  bearer with Fevered Dreams' `onBody` gaining a condition to every
-  foe that gains the same condition in that tick. Copies carry no
-  trigger, so the join never chains.
+- **Arcane Conundrum's motes are this skill's own impact, with
+  `energy: true` and no hits.** The `ends` trigger is logged by
+  `#logFired` under `mesmer.arcane-conundrum`, one entry per copy that
+  ended, and the entry holds only the caster's `energy-gain`: the foe
+  it left is not in it. The impact is the thread's end and its timing,
+  the caster's hand, six motes. The thread's start is the one join on
+  this board: the foe whose Conundrum `OnBodyEnd` lands in that tick,
+  which also draws that body's dust and thinning ghost. No field is
+  asked for.
+  are not `marked`.** `spread-gained-condition` runs inside the
+  trigger's `fire`, and `#logFired` logs it under `mesmer.fevered-dreams`:
+  one impact per spread, one hit per foe it reached, each carrying that
+  foe's `status-applied` of the condition. As on board A, the impact
+  branches on the hit alone: the cast's hit is `marked` (the hex's
+  `status-applied` with its `onBody`) and draws the pane forming; the
+  spread's hits are not `marked` and draw the threads from the bearer's
+  head to each. No join on the tick: an area condition landing on the
+  bearer and its neighbours together draws no thread, because it arrives
+  under its own skill. Copies carry no trigger, so the spread never
+  chains.
 - **The drag bar is the renderer's own**, board A's Migraine rule with
   a multiplier per skill id: with the hex in the body's status list the
   lilac bar sits at the multiplier times `castProgress`, capped at
@@ -272,15 +288,24 @@ below.
   All Fears' movement third is the hex board's slowed cue on the body's
   movement, and its attack third has no mark. None of them sends an
   event.
-- **Air of Disenchantment's brass break is `status-removed` with this
-  skill's `sourceSkillId`**, on each foe in the splash, in the cast's
-  tick; the pane forms in the same impact. The dashed ring is the
-  renderer's enchantment ring restyled while the hex's `onBody` is in
-  the list and an enchantment is; it returns to whole at `OnBodyEnd`.
-- **Death.** A misstep hex on a dying bearer leaves with the body; no
-  trigger fires, and the pane goes to dust with the rest of the
-  body's `OnBodyEnd`. Signet of Clumsiness' impact on a corpse draws
-  nothing.
+- **Air of Disenchantment's brass break is the cast impact's `removed`
+  count on each hit.** The strip's `status-removed` carries the
+  enchantment's own skill as `sourceSkillId`, never this one's
+  (effects.ts: "the skill that put it on"), so the renderer does not
+  key on it; the hex's `status-applied` in the same message is what
+  marks the hit, and `removed` is 1 where an enchantment broke, 0
+  where there was none to break. The pane forms in the same impact.
+  The dashed ring is the renderer's enchantment ring restyled while the
+  hex's `onBody` is in the list and an enchantment is; it returns to
+  whole at `OnBodyEnd`.
+- **Death.** A misstep hex on a dying bearer leaves with the body, and
+  `arena-scene` forgets the body's `OnBodyEnd` with it: nothing plays
+  at death, no dust and no shatter, as board A says. The one skill that
+  reaches past the corpse is Arcane Conundrum, whose `ends` fires on
+  death too (`endAll`): its impact arrives with `energy: true`, but the
+  dying foe has no `OnBodyEnd` to start a thread from, so the thread is
+  skipped and the caster's energy float is all that plays. Signet of
+  Clumsiness' impact on a corpse draws nothing.
 - Everything is `paintOver`, the ghost included (it stands ahead); the
   dust ellipse is the only `paintUnder`. The pane is 5.2 by 7.2 u at
   the slot (0.82 r, -0.8 r); the ghost at (0.7 r, 0.25 r), one body

@@ -595,7 +595,7 @@ const rows = [];
       "the cast (10 energy, 2 s, 30 s recharge): frosted panes, the silhouette for a hex that only sits, on the target and the adjacent foe; ghosts ahead. The glyph is the figure with a knot for a head: the question it cannot answer",
       "worn 13 s: both bearers casting, both with the drag bar at twice the blue's width, the widest drag on the board. Two bars read as one family; the multiplier is the lilac's length, 2x here against Frustration's 1.5x",
       "close (2.4x): the drag bar, 2 px tall at study scale, sits above the cast bar at the width the cast would have had; its fade begins where the real cast is. Under it the frosted pane and the ghost at (0.7 r, 0.25 r)",
-      "the end (energy-gain 6 flat to the caster per hexed foe, on expiry or strip alike): dust at both bearers' feet, the ghosts thinning, and the hex board's energy motes on a thread from each head to the caster's hand, six each",
+      "the end (energy-gain 6 flat to the caster per hexed foe; expiry, strip or death alike): dust at both bearers' feet, the ghosts thinning, and the energy motes on a thread from each head to the caster's hand, six each",
     ],
   });
 }
@@ -682,7 +682,7 @@ const rows = [];
 {
   const rnd = prng(111);
   rows.push({
-    name: "Calculated Risk: for 10.2 s, the foe's attacks deal 10 more damage, and half of its hits deal 51 damage to itself as well; the hex stays",
+    name: "Calculated Risk: for 10.2 s, the foe's attacks deal 10 more damage, and half of its hits deal up to 51 damage to itself instead; the hex stays",
     beats: [
       castBeat("risk", rnd),
       wornBeat("risk", rnd),
@@ -692,11 +692,7 @@ const rows = [];
           { ...plain(TGT, C.friend), health: 0.65 },
           miss(FOE, "risk", { rnd }, { health: 0.55 }),
         ],
-        air:
-          M.swing(FOE, TGT) +
-          M.spark(head(TGT), 1.4, 0.9) +
-          M.flinch(FOE, rnd, 0.6) +
-          M.spark(head(FOE), 2.2, 1),
+        air: M.swing(FOE, TGT) + M.flinch(FOE, rnd, 0.6) + M.spark(head(FOE), 2.2, 1),
       }),
       scene({
         actors: [
@@ -710,8 +706,8 @@ const rows = [];
     captions: [
       "the cast (10 energy, 1 s, 12 s recharge): a whole pane, the ghost ahead. The glyph is the stumbling figure with a spark in its chest: the blow that may come back. It is a buff and a hex in one and the pane says only the second",
       "worn 10.2 s (rank 12; 10 on the wiki): nothing idle but the pane and the ghost. The ten extra damage shows nowhere while worn; the hex is read by what happens on the hit",
-      "the beat, the backfire (one hit in two: 51 typeless to the attacker): the swing lands, a small spark at ours for the hit; the ghost ahead flinches hard, its shards flying, and the big spark at the foe's own head. The pane stays: whole",
-      "the other half: the swing lands and nothing comes back; ours takes the hit plus ten, the ghost stands untouched. Half the hits look like this; the hex is the gamble in its name, and the board shows both outcomes of the coin",
+      "the beat, the backfire (one hit in two: the blow lands on the attacker instead, capped at 51; ours takes nothing, no spark): the ghost ahead flinches hard, shards flying, and the big spark at the foe's own head. The pane stays",
+      "the other half: the swing lands on ours, the hit plus ten, and nothing comes back; the ghost stands untouched. Half the hits look like this; the hex is the gamble in its name, and the board shows both outcomes of the coin",
     ],
   });
 }
