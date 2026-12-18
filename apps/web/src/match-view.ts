@@ -754,6 +754,7 @@ export function toArenaSnapshot(
             : teamSide(player.team, side),
         health: player.health,
         maxHealth: player.maxHealth,
+        healthPips: player.healthPips,
         dead: player.dead,
         exploited: player.corpseExploited,
         // From the snapshot, not the event, so a dropped event or a late

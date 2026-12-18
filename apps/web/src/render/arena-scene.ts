@@ -445,6 +445,7 @@ import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { shakeIfSeen } from "./camera-shake.js";
 import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
 import {
+  castCorpses,
   onBodyOf,
   pulsesBetween,
   pulseTimes,
@@ -461,6 +462,16 @@ import {
   type Shake,
 } from "./skill-signatures.js";
 import { OnBodyEnds } from "./on-body-ends.js";
+import {
+  isRisenLook,
+  paintRot,
+  RISEN_LOOKS,
+  riseDelays,
+  risenChanges,
+  rotDrips,
+  type RisenArt,
+  type RisenSeen,
+} from "./dark-risen.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
 import { BackfireBeats, GuardBeats, TurnBeats } from "./guard-beats.js";
@@ -1653,6 +1664,23 @@ export class ArenaScene extends Phaser.Scene {
   private readonly attackClocks = new Map<string, AttackClock>();
   /** Each caster's cast beat last frame, to tell how far its cast ran since (#4660). */
   private readonly lastCastBeats = new Map<string, CastBeat | undefined>();
+  /** Each caster's call (#5407): the corpses its cast picked as it began, held for the whole cast. */
+  private readonly castCalls = new Map<
+    string,
+    { readonly skillId: string; readonly corpses: readonly Point[] }
+  >();
+  /** The minions the last snapshot held (#5407); `undefined` before a scene's first with bodies. */
+  private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
+  /** The snapshot `risenSeen` was read off. */
+  private risenSnapshot: ArenaSnapshot | undefined;
+  /** The rises and vanishes playing (#5407), from `startedAt` (scene s); a rise hides its body's figure. */
+  private risenBeats: {
+    readonly id: string;
+    readonly art: RisenArt;
+    readonly rising: boolean;
+    readonly look: RisenSeen;
+    readonly startedAt: number;
+  }[] = [];
   /** The scene clock at the last frame, seconds, which the match clock runs on from. */
   private now = 0;
   /** The light maps (ADR-0052); `undefined` until `create`. */
@@ -2344,6 +2372,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     this.recording = [];
     this.drawnActors = this.reactActors(this.liftActors(dt), dt);
+    this.observeRisen();
     this.clock.observe(this.snapshot.clock, this.now);
     this.observeAttacks();
     const lightAt = passStart();
@@ -2509,6 +2538,7 @@ export class ArenaScene extends Phaser.Scene {
       this.drawImpact(impact);
     }
     this.drawSignatureStrikes();
+    this.drawRisen();
     this.drawCombatParticles();
     this.drawShoutChevrons();
     this.updateBodyFigures();
@@ -3506,6 +3536,7 @@ export class ArenaScene extends Phaser.Scene {
       if (!present.has(id)) {
         this.attackClocks.delete(id);
         this.lastCastBeats.delete(id);
+        this.castCalls.delete(id);
       }
     }
   }
@@ -3966,6 +3997,142 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
+   * The corpses `actor`'s cast of `beat`'s skill calls (#5407), picked as
+   * the cast begins and held for it, so a corpse exploited by someone else
+   * mid-cast keeps its call; `[]` for a skill that needs none.
+   */
+  private castCorpsesOf(actor: RenderableActor, beat: CastBeat): readonly Point[] {
+    const held = this.castCalls.get(actor.id);
+    if (held?.skillId === beat.skillId) {
+      return held.corpses;
+    }
+    const rule = getSkill(beat.skillId)?.corpse;
+    const corpses =
+      rule === undefined
+        ? []
+        : castCorpses(
+            this.drawnActors,
+            actor.position,
+            actor.layer,
+            rule.radius,
+            rule.all === true,
+          );
+    this.castCalls.set(actor.id, { skillId: beat.skillId, corpses });
+    return corpses;
+  }
+
+  /**
+   * The minions that came and went since the last snapshot (#5407): a rise
+   * for each that arrived, a vanish where each that left last stood. None
+   * for the bodies of a scene's first snapshot, and none when the bodies
+   * all go at once, as a match ends or the scene is left.
+   */
+  private observeRisen(): void {
+    if (this.snapshot === this.risenSnapshot) {
+      return;
+    }
+    this.risenSnapshot = this.snapshot;
+    if (this.drawnActors.length === 0) {
+      this.risenSeen = undefined;
+      this.risenBeats = [];
+      return;
+    }
+    const { arrived, left, seen } = risenChanges(this.risenSeen, this.drawnActors, (actor) =>
+      teamColour(actor.team),
+    );
+    this.risenSeen = seen;
+    const delays = riseDelays(arrived);
+    arrived.forEach((actor, index) => {
+      const look = seen.get(actor.id);
+      if (look !== undefined) {
+        this.risenBeats.push({
+          id: actor.id,
+          art: RISEN_LOOKS[look.look].rise,
+          rising: true,
+          look,
+          startedAt: this.now + (delays[index] ?? 0),
+        });
+      }
+    });
+    for (const look of left) {
+      this.risenBeats.push({
+        id: "",
+        art: RISEN_LOOKS[look.look].vanish,
+        rising: false,
+        look,
+        startedAt: this.now,
+      });
+    }
+  }
+
+  /** Whether `id`'s figure is still rising (#5407): its rise draws it, not its stacked figure. */
+  private rising(id: string): boolean {
+    return this.risenBeats.some(
+      (beat) => beat.rising && beat.id === id && this.now < beat.startedAt + beat.art.seconds,
+    );
+  }
+
+  /**
+   * The rises and vanishes playing (#5407), culled to the camera, on their
+   * layer's ground and the air; and the rot, a drip per pip under each
+   * standing minion that degenerates.
+   */
+  private drawRisen(): void {
+    const air = this.signatureAir;
+    if (air === undefined) {
+      return;
+    }
+    const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
+    this.risenBeats = this.risenBeats.filter((beat) => {
+      const t = (this.now - beat.startedAt) / beat.art.seconds;
+      if (t >= 1) {
+        return false;
+      }
+      const { position, layer, radius, team } = beat.look;
+      const ground = this.signatureGroundOf(layer);
+      if (t < 0 || ground === undefined) {
+        return true;
+      }
+      if (overlaps(beat.art.bounds(position.x, position.y, radius), view)) {
+        const frame = {
+          at: position,
+          radius,
+          team,
+          t,
+          reducedMotion: this.reducedMotion,
+          seed: cuePhase(beat.id === "" ? `${String(position.x)},${String(position.y)}` : beat.id),
+        };
+        beat.art.paintGround(ground, frame);
+        beat.art.paintAir(air, frame);
+      }
+      return true;
+    });
+    for (const actor of this.drawnActors) {
+      const drips = rotDrips(actor.healthPips);
+      const look = actor.creatureLook;
+      if (drips === 0 || actor.dead || !isRisenLook(look) || this.rising(actor.id)) {
+        continue;
+      }
+      const { x, y } = actor.position;
+      const ground = this.signatureGroundOf(actor.layer);
+      if (
+        ground !== undefined &&
+        overlaps(RISEN_LOOKS[look].rise.bounds(x, y, actor.radius), view)
+      ) {
+        paintRot(
+          ground,
+          actor.position,
+          look,
+          drips,
+          this.clock.read(this.now),
+          this.reducedMotion,
+          cuePhase(actor.id),
+        );
+      }
+    }
+  }
+
+  /**
    * The glow at a standing caster's weapon (#3320), at its far end, over
    * the weapon mark and under the bars: it grows with a spell cast, flashes
    * on release and fizzles when stopped short, and throws its motes (#4660).
@@ -3978,6 +4145,10 @@ export class ArenaScene extends Phaser.Scene {
     const beat = this.attackClocks.get(actor.id)?.castBeat(this.clock.read(this.now));
     const previous = this.lastCastBeats.get(actor.id);
     this.lastCastBeats.set(actor.id, beat);
+    if (beat === undefined || (beat.phase === "casting" && previous?.phase !== "casting")) {
+      // A new cast picks its corpses afresh (#5407).
+      this.castCalls.delete(actor.id);
+    }
     const glow = castGlow(beat, this.reducedMotion);
     if (glow === undefined || tip === undefined || beat === undefined) {
       return;
@@ -3986,11 +4157,13 @@ export class ArenaScene extends Phaser.Scene {
     const cast = signatureOf(beat.skillId)?.cast;
     if (cast !== undefined) {
       const view = grownBy(this.cameraView(), SIGNATURE_CAST_REACH);
+      const corpses = this.castCorpsesOf(actor, beat);
+      // The call runs to its corpses (#5407): the box holds their feet, so a call to one off screen still draws.
       const reach = {
-        left: Math.min(tip.x, actor.position.x),
-        top: Math.min(tip.y, actor.position.y),
-        right: Math.max(tip.x, actor.position.x),
-        bottom: Math.max(tip.y, actor.position.y),
+        left: Math.min(tip.x, actor.position.x, ...corpses.map((corpse) => corpse.x)),
+        top: Math.min(tip.y, actor.position.y, ...corpses.map((corpse) => corpse.y)),
+        right: Math.max(tip.x, actor.position.x, ...corpses.map((corpse) => corpse.x)),
+        bottom: Math.max(tip.y, actor.position.y, ...corpses.map((corpse) => corpse.y)),
       };
       const ground = this.signatureGroundOf(actor.layer);
       if (ground !== undefined && this.signatureAir !== undefined && overlaps(reach, view)) {
@@ -3998,6 +4171,7 @@ export class ArenaScene extends Phaser.Scene {
           hand: tip,
           feet: actor.position,
           beat,
+          corpses,
           clock: this.clock.read(this.now),
           reducedMotion: this.reducedMotion,
           seed: cuePhase(actor.id),
@@ -5126,7 +5300,8 @@ export class ArenaScene extends Phaser.Scene {
         texture: figure.texture,
         band: characterBand(actor.layer),
         rise: -bob,
-        alpha: 1,
+        // A minion rising draws as its rise (#5407) until it stands.
+        alpha: this.rising(actor.id) ? 0 : 1,
         cape: undefined,
       });
       return;

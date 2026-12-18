@@ -89,6 +89,7 @@ import {
   STRIP_ENCHANTMENT,
   VAMPIRIC_SPIRIT,
 } from "../dark-statuses.js";
+import { ANIMATE, AURA_OF_THE_LICH } from "../dark-risen.js";
 import {
   CHILBLAINS,
   CORRUPT_ENCHANTMENT,
@@ -202,4 +203,12 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.desecrate-enchantments": DESECRATE_ENCHANTMENTS,
   "necromancer.defile-enchantments": DEFILE_ENCHANTMENTS,
   "necromancer.chilblains": CHILBLAINS,
+  // Death Magic: the rise and the vanish (#5407).
+  "necromancer.animate-bone-horror": ANIMATE,
+  "necromancer.animate-bone-minions": ANIMATE,
+  "necromancer.animate-bone-fiend": ANIMATE,
+  "necromancer.animate-vampiric-horror": ANIMATE,
+  "necromancer.animate-shambling-horror": ANIMATE,
+  "necromancer.animate-flesh-golem": ANIMATE,
+  "necromancer.aura-of-the-lich": AURA_OF_THE_LICH,
 };
