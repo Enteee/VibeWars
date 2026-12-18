@@ -226,6 +226,12 @@ export interface ImpactArt {
    * other would play its full look on a blocked or missed strike.
    */
   readonly emptyTarget?: true;
+  /**
+   * Whether it plays at its caster for a strike that only gave the caster
+   * Energy and hit nobody (#5386): an Ether sash's beat. Only for an art
+   * that draws that case: any other would start playing on every such strike.
+   */
+  readonly energyOnly?: true;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */
@@ -253,6 +259,11 @@ export interface OnBodyFrame {
    * hook worn or just spent opens on the chest. `undefined` with none.
    */
   readonly turnBeat: TurnBeat | undefined;
+  /**
+   * Every status id the body wears this frame, sorted as its looks are
+   * painted (#5386): the Ether sash draws one ribbon for all of them.
+   */
+  readonly worn: readonly string[];
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
