@@ -94,6 +94,8 @@ export interface StrikeHit {
   readonly removedHexes: number;
   /** How many `health-loss` events it took (#5374). */
   readonly healthLost: number;
+  /** How many `energy-loss` events it took (#5426). */
+  readonly energyLost: number;
   /** The status ids it was given (#5378): its `status-applied` events, in event order. */
   readonly applied: readonly string[];
   /** Whether it was knocked down. */
@@ -147,6 +149,7 @@ interface StrikeTally {
   removed: number;
   removedHexes: number;
   healthLost: number;
+  energyLost: number;
   applied: readonly string[];
   knocked: boolean;
   marked: boolean;
@@ -171,6 +174,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       removed: 0,
       removedHexes: 0,
       healthLost: 0,
+      energyLost: 0,
       applied: [],
       knocked: false,
       marked: false,
@@ -182,6 +186,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   };
   const removed = new Map<string, { all: number; hexes: number }>();
   const applied = new Map<string, string[]>();
+  const drained = new Map<string, number>();
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
@@ -201,6 +206,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "heal" && event.divineFavor === true) {
       // The favor is its own light, at the brow, never the spell's pour (#5433).
       hitOf(event.targetId).favor += event.amount;
+    } else if (event.kind === "energy-loss" && event.targetId !== message.casterSessionId) {
+      // What the caster pays, as Distortion's block, is never on the caster.
+      drained.set(event.targetId, (drained.get(event.targetId) ?? 0) + 1);
     } else if (event.kind === "heal") {
       const healed = hitOf(event.targetId);
       healed.healed += 1;
@@ -252,6 +260,15 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     if (known !== undefined) {
       known.removed += lost.all;
       known.removedHexes += lost.hexes;
+    }
+  }
+  // Energy a foe lost counts on a body the strike touched, as a removal does,
+  // and makes a hit only for an art that asks: a Visage's drained foes (#5426),
+  // never Guilt's, whose stolen motes play on a strike with no hit.
+  for (const [id, lost] of drained) {
+    const known = impact.energyLossHits === true ? hitOf(id) : hits.get(id);
+    if (known !== undefined) {
+      known.energyLost += lost;
     }
   }
   // What a body was given counts on a body the strike touched, as a removal

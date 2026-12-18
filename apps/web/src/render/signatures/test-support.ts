@@ -133,6 +133,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     removed: 0,
     removedHexes: 0,
     healthLost: 0,
+    energyLost: 0,
     applied: [],
     enchantments: 0,
     knocked: false,

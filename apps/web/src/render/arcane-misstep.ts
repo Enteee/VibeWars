@@ -450,17 +450,27 @@ function gain(painter: SignaturePainter, body: Body, k: number, alpha: number): 
   painter.fillCircle(chest.x, chest.y, 1.1);
 }
 
-/** Arcane Conundrum's payback: six motes converging on the caster's hand from all round, `k` 0..1. */
-function payback(painter: SignaturePainter, hand: Point, k: number, alpha: number, seed: number) {
-  for (let index = 0; index < PAYBACK_MOTES; index += 1) {
-    const angle = (index / PAYBACK_MOTES) * Math.PI * 2 + noise(seed, 780 + index) * 0.5;
+/**
+ * Arcane Conundrum's payback: `count` motes, six unless told (#5426 pays
+ * four), converging on the caster's hand from all round, `k` 0..1.
+ */
+export function payback(
+  painter: SignaturePainter,
+  hand: Point,
+  k: number,
+  alpha: number,
+  seed: number,
+  count = PAYBACK_MOTES,
+): void {
+  for (let index = 0; index < count; index += 1) {
+    const angle = (index / count) * Math.PI * 2 + noise(seed, 780 + index) * 0.5;
     const out = PAYBACK_REACH * (1 - k);
     mote(painter, { x: hand.x + Math.cos(angle) * out, y: hand.y + Math.sin(angle) * out }, alpha);
   }
 }
 
 /** The payback's box round the caster's hand: its motes' reach. */
-function paybackBounds(hand: Point): Box {
+export function paybackBounds(hand: Point): Box {
   const reach = PAYBACK_REACH + 4;
   return {
     left: hand.x - reach,

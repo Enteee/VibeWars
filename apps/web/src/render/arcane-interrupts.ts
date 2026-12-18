@@ -321,8 +321,8 @@ function bandPoints(frame: OnBodyFrame, k: number): readonly Point[] {
   return BAND;
 }
 
-/** The band: a glass hoop on plum over the shoulders, two clasps; pink when it breaks. */
-function paintBand(
+/** The band: a glass hoop on plum over the shoulders, two clasps; pink when it breaks or flares (#5426). */
+export function paintBand(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   k: number,
