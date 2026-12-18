@@ -176,6 +176,28 @@ describe("Inspiration Magic's energy drains (#5445)", () => {
     expect(worn.length).toBeGreaterThan(0);
   });
 
+  it.each(NINE)(
+    "%s: draws while it plays on the hits it answers, nothing once it has played",
+    (id) => {
+      const answered: Record<(typeof NINE)[number], Partial<ImpactFrame>> = {
+        "mesmer.power-drain": { hits: [cut], energy: true },
+        "mesmer.power-leech": { hits: [drained] },
+        "mesmer.energy-tap": { hits: [drained], energy: true },
+        "mesmer.energy-drain": { hits: [drained], energy: true },
+        "mesmer.ether-feast": { hits: [drained] },
+        "mesmer.leech-signet": { hits: [cut], energy: true },
+        "mesmer.waste-not-want-not": { hits: [hit({ damage: 0 })], energy: true },
+        "mesmer.tease": { hits: [cut, drained], energy: true },
+        "mesmer.feedback": { hits: [hit({ damage: 0, removed: 1, energyLost: 1 })] },
+      };
+      const life = impactOf(id).life(strike(0, answered[id]));
+      expect(life).toBeGreaterThan(0);
+      expect(life).toBeLessThanOrEqual(10);
+      expect(painted(id, strike(0.05, answered[id])).length).toBeGreaterThan(0);
+      expect(painted(id, strike(life + 0.01, answered[id]))).toEqual([]);
+    },
+  );
+
   it("bounds what each draws round the caster's hand", () => {
     const frames: Record<string, readonly ImpactFrame[]> = {
       "mesmer.power-drain": [strike(0.4, { hits: [cut], energy: true })],
