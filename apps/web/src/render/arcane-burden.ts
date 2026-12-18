@@ -1006,6 +1006,7 @@ function handBounds(hand: Point): Box {
 function maskStrike(id: MaskId): ImpactArt {
   const look: Mask = MASKS[id];
   return {
+    ...(look.visage === true ? { energyLossHits: true } : {}),
     life: strikeLife,
     paintGround: none,
     paintAir(painter, frame) {

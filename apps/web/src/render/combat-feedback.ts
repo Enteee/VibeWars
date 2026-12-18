@@ -176,6 +176,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   };
   const removed = new Map<string, { all: number; hexes: number }>();
   const applied = new Map<string, string[]>();
+  const drained = new Map<string, number>();
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
@@ -193,9 +194,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       lost.healthLost += 1;
       lost.damage += event.targetId === message.casterSessionId ? 0 : 1;
     } else if (event.kind === "energy-loss" && event.targetId !== message.casterSessionId) {
-      // Energy a foe loses makes it a hit, as a Visage's adjacent foes (#5426);
-      // what the caster pays, as Distortion's block, is no hit on the caster.
-      hitOf(event.targetId).energyLost += 1;
+      // What the caster pays, as Distortion's block, is never on the caster.
+      drained.set(event.targetId, (drained.get(event.targetId) ?? 0) + 1);
     } else if (event.kind === "heal") {
       const healed = hitOf(event.targetId);
       healed.healed += 1;
@@ -247,6 +247,15 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     if (known !== undefined) {
       known.removed += lost.all;
       known.removedHexes += lost.hexes;
+    }
+  }
+  // Energy a foe lost counts on a body the strike touched, as a removal does,
+  // and makes a hit only for an art that asks: a Visage's drained foes (#5426),
+  // never Guilt's, whose stolen motes play on a strike with no hit.
+  for (const [id, lost] of drained) {
+    const known = impact.energyLossHits === true ? hitOf(id) : hits.get(id);
+    if (known !== undefined) {
+      known.energyLost += lost;
     }
   }
   // What a body was given counts on a body the strike touched, as a removal

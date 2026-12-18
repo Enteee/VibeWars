@@ -306,6 +306,12 @@ export interface ImpactArt {
    * any other would start playing on every body a strip touched.
    */
   readonly removalHits?: true;
+  /**
+   * Whether a body this strike only drained of energy is one of its hits
+   * (#5426): a Visage's adjacent foes. Only for an art that draws that case:
+   * any other, as Guilt's stolen motes, plays on a strike with no hit.
+   */
+  readonly energyLossHits?: true;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */
