@@ -245,7 +245,7 @@ drifts or swings; the hoop never pulses; the split rests.
 What the client has today, and what each signature keys on. No event
 carries a skill id on its own: the id is on the entry that wraps it
 (`CombatLogEntry.skillId`, `FiredTrigger.skillId`), and that is what
-every beat below keys on. Three things are joins on the tick or on
+every beat below keys on. Two things are joins on the tick or on
 the log rather than events of their own; they are named.
 
 - **The pane, the ghost and the mask** are `onBody`, keyed on the
@@ -261,55 +261,73 @@ the log rather than events of their own; they are named.
   cast third is board B's drag bar at 1.33 with the hex in the status
   list. Illusion of Haste draws nothing for its speed but the mask
   leading the body.
-- **The burden's end is `status-expired` or `status-removed` on the
-  foe**, `OnBodyEnd` as on the hex board: dust, the chain's break, the
-  ghost thinning. For Ethereal and Kitah's Burden the same entry
-  carries an `energy-gain` on the caster under the hex's skill id, and
-  that is the thread home: no join is needed, the id is on the entry.
-  Shared Burden's splash arrives as one `status-applied` per foe in
-  one entry, and the entry's `area` is set; there is no splash event,
-  so the ellipse is drawn from the cast's entry for the cast's beat.
-- **The Visage's beat is two `energy-loss` events per adjacent foe
-  under the Visage's id**, one entry per Visage worn: the face flares
-  for the entry, three motes per energy-loss event on the foe it
-  names. The adrenaline loss is silent on the wire and has no mark.
-  The hit that fired it is the weapon attack's own entry before it.
+- **The burden's end is `OnBodyEnd` on the foe** (`status-expired` or
+  `status-removed`), as on the hex board: dust, the chain's break, the
+  ghost thinning. For Ethereal and Kitah's Burden the `ends` trigger
+  fires this skill's `impact` a second time, `energy: true` and no
+  hits: the trigger entry holds only the caster's `energy-gain`, the
+  foe is not in it. That impact is the thread's end and its timing, the
+  caster's hand, four motes; its start is a join, the foe whose burden
+  `OnBodyEnd` lands in that tick, as board B's Conundrum. The impact
+  never redraws the cast: the cast's hit is `marked`, and only a
+  marked hit forms the pane. Shared Burden's splash arrives as one
+  `status-applied` per foe in one entry, and the entry's `area` is
+  set; there is no splash event, so the ellipse is drawn from the
+  cast's entry for the cast's beat.
+- **The Visage's beat is one `energy-loss` 3 per adjacent foe under
+  the Visage's id**, one entry per Visage worn (`visageTriggers`): two
+  masks, two entries, six energy off each foe. The adrenaline loss is
+  silent on the wire and has no mark. The hit that fired it is the
+  weapon attack's own entry before it. The gap: `energy-loss` is not
+  in `signatureStrikeOf`'s tally, so a Visage entry is an impact with
+  no hits, and the renderer has no body to put the motes on. The ask
+  is `energy-loss` counting as a hit, an `energyLost` on `ImpactHit`
+  the way #5374 added `healthLost`; until then the face flares (the
+  impact's caster is the bearer) and the motes wait. A foe with no
+  energy sends no event and sheds no motes.
 - **Soothing Images is silent.** The blocked adrenaline gain sends
   nothing. The pane and the mask are the mark; the row says so.
 - **Illusion of Weakness' cast is a `sacrifice` on the caster, not a
   `health-loss`**: the catalog's lose-health has no recipient, so the
   simulation reports it as the caster's own. The offer is drawn from
-  that event in the cast's entry; `status-applied` arrives with a null
-  duration. The quarter trigger has no effect of its own: it sends
-  `status-expired` under the enchantment's id, and the end trigger
-  sends the `heal` in the same tick. The shatter is the `OnBodyEnd`,
-  the motes falling back are the heal; a strip is `status-removed`
-  then the same heal.
-- **Illusion of Haste's end is `status-expired` or `status-removed`,
-  then `status-applied` Crippled (3 s)** in the same tick: the mask
-  slides off on the end, the hobble is `body-conditions.ts`'s to
-  draw from the condition's own event.
+  that event in the cast's entry, the hit `marked`; `status-applied`
+  arrives with a null duration. The quarter trigger has no effect of
+  its own: its entry has no events at all, an impact with no hits that
+  draws nothing, and it sends `status-expired` under the enchantment's
+  id. The end trigger's entry is this skill's `impact` again, one
+  `healed` hit, not `marked`: that hit is the motes falling back. The
+  shatter is the `OnBodyEnd`, the heal is the impact's, never both for
+  one thing; a strip is `status-removed` then the same heal.
+- **Illusion of Haste's end is this skill's `impact` again, an
+  unmarked hit with Crippled applied**, in the tick of its
+  `status-expired` or `status-removed`: the mask sliding off is that
+  hit's, so `OnBodyEnd` draws nothing for this mask; the hobble is
+  `body-conditions.ts`'s to draw from the condition's own event.
 - **Illusionary Weaponry's blow is a `FiredTrigger` under the
   enchantment's id with one `damage` event**, 52 typeless, per melee
   attack; the attack returns before the miss and block checks, so no
   `attack-missed` and no `attack-blocked` is ever sent for it. The
   ghost blow and the spark are drawn from that entry.
-- **Distortion's block is `attack-blocked` then `energy-loss` 2**, or
-  `attack-blocked` then `status-expired` when the bearer cannot pay,
-  in the block's own tick. `attack-blocked` floats and sounds today
-  and carries no status id; the flare and the halves jumping apart are
-  the client's join to the stance the body wears, as on the Holy guard
-  board. The split and the hoop are `onBody`.
+- **Distortion's payment is a `FiredTrigger` under `mesmer.distortion`
+  with the bearer as caster**: its own impact, `frame.caster` at the
+  bearer's hand and no hits, fires on every paid block, and that is
+  the flare and the halves jumping apart. `attack-blocked` floats and
+  sounds today, as it is, and nothing is joined to the stance. The
+  unpaid block is `attack-blocked` then `status-expired`: the
+  `OnBodyEnd` alone, no impact. The split and the hoop are `onBody`.
 - **Signet of Illusions sends nothing per spell.** The seal and three
   pips are `onBody`; the count down is a join on the log, the bearer's
   own `cast` entries since the seal formed. When the third is spent
   the signet's status ends under that spell's skill id; the renderer
   ends the mark on `status-expired` and need not count at all. Charges
   are not in the snapshot; the pips are drawn, not read.
-- **Death.** A burden on a dying foe leaves with the body, chain and
-  all; Ethereal and Kitah's still pay, because death is an end. A mask
-  on a dying bearer goes with the body's `OnBodyEnd`; Illusion of
-  Weakness heals a corpse for nothing and draws nothing.
+- **Death.** `arena-scene` forgets a dying body's `OnBodyEnd`: nothing
+  plays at death, not the chain's break, not a mask thinning. Ethereal
+  and Kitah's still pay (death is an end, `endAll` fires `ends`) and
+  the impact arrives with `energy: true`; with no `OnBodyEnd` to start
+  from, the thread is skipped and the caster's energy float is all
+  that plays, as board B's Conundrum. Illusion of Weakness' end heals
+  a corpse for nothing and draws nothing.
 - The trailing ghost and the chain are `paintUnder`; the mask, the
   face pane, the split, the hoop, the seal and the pane at the slot
   are `paintOver`. The ghost at (-1.35 r, 0.15 r), the chain from
