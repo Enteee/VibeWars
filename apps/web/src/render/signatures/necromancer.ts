@@ -15,6 +15,19 @@ import {
   SPITEFUL_SPIRIT,
 } from "../dark-curses.js";
 import {
+  ATROPHY,
+  CACOPHONY,
+  DEPRAVITY,
+  MALAISE,
+  SHIVERS_OF_DREAD,
+  SOUL_BARBS,
+  SOUL_BIND,
+  SPINAL_SHIVERS,
+  ULCEROUS_LUNGS,
+  VOCAL_MINORITY,
+  WITHER,
+} from "../dark-casting.js";
+import {
   AWAKEN_THE_BLOOD,
   BLOOD_IS_POWER,
   BLOOD_RENEWAL,
@@ -119,4 +132,16 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.rigor-mortis": RIGOR_MORTIS,
   "necromancer.defile-defenses": DEFILE_DEFENSES,
   "necromancer.order-of-apostasy": ORDER_OF_APOSTASY,
+  // Curses: the casting curses (#5376).
+  "necromancer.malaise": MALAISE,
+  "necromancer.wither": WITHER,
+  "necromancer.depravity": DEPRAVITY,
+  "necromancer.cacophony": CACOPHONY,
+  "necromancer.vocal-minority": VOCAL_MINORITY,
+  "necromancer.ulcerous-lungs": ULCEROUS_LUNGS,
+  "necromancer.soul-bind": SOUL_BIND,
+  "necromancer.soul-barbs": SOUL_BARBS,
+  "necromancer.spinal-shivers": SPINAL_SHIVERS,
+  "necromancer.shivers-of-dread": SHIVERS_OF_DREAD,
+  "necromancer.atrophy": ATROPHY,
 };
