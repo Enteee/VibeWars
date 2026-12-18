@@ -50,35 +50,35 @@ feet, the hand lamps the weapon hand. Spotless Mind's 1 u white point is the
 shawl's and goes under a seal. Soft is help, edged is harm, as on every Holy
 board: nothing here has an edge.
 
-- **The favor.** Every Monk spell that lands on an ally brings a second heal
-  after the spell's own, 38 at rank 12. It is never a pour: a white-hearted
-  point falls from under r+6, over the brass ring, down the centre line onto
-  the brow, about 300 ms in the air with a short trail of `#ffd978` motes, and
-  opens a soft flash there, 0.16 r growing to 0.34 r and gone. The spell's
-  pour stays on the chest, so a spell heal is two lights in two places and a
-  signet heal is one. The favor has its own number.
-- **The seal.** A Divine Favor enchantment worn: a 0.18 r soft gold disc
-  (`#ffe9b0`) with a white heart and a `#f0d890` halo, at the brow, nothing
-  else. Spell Breaker and the vows of board B wear it plain.
-- **The boon.** The seal with two 1.4 u rays down from (±0.13 r, −0.54 r) to
-  (±0.4 r, −0.34 r), toward the shoulders: a Monk whose spells carry more. When
-  the boon pays, the rays flare out to the hands at ±0.82 r for the beat and
-  settle back. Boon Signet, Divine Boon, Healer's Boon and Smiter's Boon all
-  wear it; they tell apart by what the beat does and by the renderer's bands,
-  not by the mark.
-- **The eye.** The seal under a gold lid (`#e8c060`), a 0.22 r arc 1.6 u wide
-  from 200° to 340° round it: a watch kept on an ally that pays at its end.
-  When the watch ends the lid drops flat over the seal in one stroke and fades
-  with the seal over 400 ms. Watchful Healing, Watchful Spirit, Divine
-  Intervention and Unyielding Aura wear it.
-- **The end bloom.** What a watch or a boon pays is a heal that did not come
-  from the sky, so it is the worn board's bloom on the chest with no pour: 4 u
-  plus 1 u per 18 health, capped at 14 u, with the settle. Three Holy heals,
-  three places: the pour from above is a spell's own heal, the bloom without a
-  pour is a boon's or a watch's, the flash at the brow is the favor.
-- **The blaze.** Divine Intervention's fatal blow turned: a 0.45 r white flash
-  at the brow with six soft rays to 0.63 r, no edge, no ring, no shards. It is
-  the only big thing that ever happens at the brow, and it happens once.
+- **The favor.** Every Monk spell that lands on an ally brings a heal
+  of its own after the spell's, 38 at rank 12 before the bearer's healing
+  modifiers. It is never a pour: a white-hearted point falls from under r+6,
+  over the brass ring, down the centre line onto the brow, about 300 ms in the
+  air with a short trail of `#ffd978` motes, and opens a soft flash there,
+  0.16 r growing to 0.34 r and gone. The spell's pour stays on the chest,
+  so a spell heal is two lights in two places and a signet heal is one. The
+  favor has its own number. **The seal.** A Divine Favor enchantment worn:
+  a 0.18 r soft gold disc (`#ffe9b0`) with a white heart and a `#f0d890`
+  halo, at the brow, nothing else. Spell Breaker and the vows of board
+  B wear it plain. **The boon.** The seal with two 1.4 u rays down from
+  (±0.13 r, −0.54 r) to (±0.4 r, −0.34 r), toward the shoulders: a
+  Monk whose spells carry more. When the boon pays, the rays flare out to
+  the hands at ±0.82 r for the beat and settle back. Boon Signet, Divine
+  Boon, Healer's Boon and Smiter's Boon all wear it; they tell apart by what
+  the beat does and by the renderer's bands, not by the mark. **The eye.**
+  The seal under a gold lid (`#e8c060`), a 0.22 r arc 1.6 u wide from 200°
+  to 340° round it: a watch kept on an ally that pays at its end. When the
+  watch ends the lid drops flat over the seal in one stroke and fades with the
+  seal over 400 ms. Watchful Healing, Watchful Spirit, Divine Intervention
+  and Unyielding Aura wear it. **The end bloom.** What a watch or a boon
+  pays is a heal that did not come from the sky, so it is the worn board's
+  bloom on the chest with no pour: 4 u plus 1 u per 18 health, capped at 14
+  u, with the settle. Three Holy heals, three places: the pour from above
+  is a spell's own heal, the bloom without a pour is a boon's or a watch's,
+  the flash at the brow is the favor. **The blaze.** Divine Intervention's
+  fatal blow turned: a 0.45 r white flash at the brow with six soft rays to
+  0.63 r, no edge, no ring, no shards. It is the only big thing that ever
+  happens at the brow, and it happens once.
 
 ## The twelve
 
@@ -219,21 +219,21 @@ heals, nothing blooms, and the lid is the last to go.
 ## Apart from each other
 
 Row 14 at 1.9x. The stacks: Spotless Mind's shawl with its 1 u white point at
-the brow under a watch's eye, the seal covering the point while the shawl
-still tells Spotless and the eye tells the watch; a heart-side lamp beside a
-seal, two places; a 50% guard on the top rim over an eye, the lid 2 u inside
-the skin and the guard 1 u outside it. The two drops at 2.4x: the bond board's
-held drop, a point in a gold halo at the end of a Reversal's hook curled in
-from the top rim, sits still; the favor's falling point, white heart and mote
-trail, is on its way down the centre line to the brow. One is worn, the other
-is 300 ms in the air. The three Holy heals, 100 each, on three chests: the
-pour from the sky, 9.6 u wide, a spell's own; the bloom with no pour, 9.6 u
-across, a boon's or a watch's; the favor's flash at the brow, the second heal
-a spell brings. The 4v4 at game zoom: the Monk's boon flaring as a spell lands,
-an ally under the favor's flash, one sealed with a parked mote, one closing a
-watch with the big bloom, a foe under a 6 u smite ray. At r 14 px the seal is
-a 2.5 px dot and the lid a 1.6 px arc: the brow reads as lit or not, and the
-bloom and the breath carry the rest.
+the brow under a watch's eye, the seal covering the point while the shawl still
+tells Spotless and the eye tells the watch; a heart-side lamp beside a seal,
+two places; a 50% guard on the top rim over an eye, the lid 2 u inside the
+skin and the guard 1 u outside it. The two drops at 2.4x: the bond board's
+held drop, a point in a gold halo at the end of a Reversal's hook curled
+in from the top rim, sits still; the favor's falling point, white heart and
+mote trail, is on its way down the centre line to the brow. One is worn, the
+other is 300 ms in the air. The three Holy heals, 100 each, on three chests:
+the pour from the sky, 9.6 u wide, a spell's own; the bloom with no pour,
+9.6 u across, a boon's or a watch's; the favor's flash at the brow, the
+heal of its own every Monk spell brings. The 4v4 at game zoom: the Monk's
+boon flaring as a spell lands, an ally under the favor's flash, one sealed
+with a parked mote, one closing a watch with the big bloom, a foe under a 6
+u smite ray. At r 14 px the seal is a 2.5 px dot and the lid a 1.6 px arc:
+the brow reads as lit or not, and the bloom and the breath carry the rest.
 
 Row 15 at 2.4x, a body in trouble, all at once: hexed, two conditions on the
 left shoulder, a half guard on the top rim, a part-filled lamp at the heart
@@ -270,16 +270,28 @@ Nothing moves, everything is said.
 
 ## For the renderer
 
-- **The favor is a second `heal` event in the same message.** `resolveSkillEffects`
-  (`skills/effects.ts`) applies `divineFavorHeal(rank)` to `targets[0]` only,
-  after the spell's own effects, through `applyHeal`, when `isSpell(skill.type)`
-  and the target is an ally; the Monk's own body counts. Signets are not spells
-  (`skills/types.ts`), so Signet of Devotion and Boon Signet bring none. The
-  `heal` event carries no `skillId`, only `targetId` and `amount`: the client's
-  impact join (`combat-feedback.ts`) sees two heals on the primary target under
-  the message's one `skillId`, and the second is the favor. The pour is the
-  first by the healing ladder; the favor is the drop and the flash with its own
-  number, 38 at 12. On a party heal only the primary target, the Monk, gets it.
+- **The favor is its own `heal` event in the same message.**
+  `resolveSkillEffects`
+  (`skills/effects.ts`) applies `divineFavorBonusHeal` (`primary-attributes.ts`)
+  to `targets[0]` only, after the spell's own effects, through `applyHeal`. The
+  gate is `skill.profession === "monk"`, `isSpell(skill.type)` and an ally
+  target; the Monk's own body counts. A secondary profession's spell cast by a
+  Monk brings none, and signets are not spells (`skills/types.ts`), so Signet
+  of Devotion and Boon Signet bring none. The `heal` event carries no
+  `skillId`, only `targetId` and `amount`, so the client's impact join
+  (`combat-feedback.ts`) counts: the favor is the heal on `targets[0]` after
+  the spell's own heal(s) on it, as many as the catalog lists for that skill;
+  with none of its own (Smiter's Boon, Watchful Spirit, Divine Intervention, a
+  boon cast on an ally) the one heal on the primary _is_ the favor. The pour,
+  where there is one, is the spell's by the healing ladder; the favor is the
+  drop and the flash with its own number. That number is 38 at rank 12 as the
+  base: `applyHeal` multiplies it by `healingMultiplierOf(target)` (a Deep
+  Wound or a healing debuff on the bearer shrinks it) and clamps it to the
+  missing health. **A favor that finds nothing to heal sends no event**:
+  `applyHeal` drops a heal whose applied amount is 0, so a spell that tops the
+  target off, or lands on a body already full, draws no drop and no number.
+  The renderer must not invent one. On a party heal only the primary target,
+  the Monk, gets it.
 - **Smiter's Boon doubles the amount, not the count.** `smiters-boon`
   (`statuses/monk.ts`) sets `divineFavorDoubledFor: "monk.smiting-prayers"`;
   `favorDoubledFor` in `effects.ts` applies it. The favor heal is still one
