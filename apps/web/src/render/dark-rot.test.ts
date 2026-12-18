@@ -1,9 +1,18 @@
-import { getSkill } from "@vibewars/game-core";
+import { getSkill, getTrainingScenario } from "@vibewars/game-core";
+import { NO_GUILD } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { cueColourOf } from "./body-conditions.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
-import { FORM_SCALE } from "./arena-snapshot.js";
-import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
+import { ACTOR_RADIUS, FORM_SCALE } from "./arena-snapshot.js";
+import { signatureStrikeOf, type SignatureStrike } from "./combat-feedback.js";
+import { onBodyOf, signatureOf, type ImpactArt, type ImpactFrame } from "./skill-signatures.js";
+import {
+  createLocalConnection,
+  NO_PROFESSIONS,
+  TICK_SECONDS,
+} from "../training/local-connection.js";
+import { SELF_ID, setupScenario } from "../training/scenario-setup.js";
+import { newCharacter, setProfessions, setRank, setSkill } from "../ui/build-editor.js";
 import {
   type Shapes,
   seen,
@@ -472,4 +481,75 @@ describe("Curses, the rot and the conditions (#5378)", () => {
       },
     );
   });
+});
+
+/** `skillId`'s strike as the Training Ground reports it: a Necromancer casting it on one dummy, `tall`. */
+function trainingStrike(skillId: string, tall: number): ImpactFrame {
+  let character = setProfessions(newCharacter("c1"), "necromancer", undefined);
+  character = setRank(character, "necromancer.curses", 12);
+  character = setSkill(character, 0, skillId);
+  const ladder = getTrainingScenario("armor-ladder");
+  const dummy = ladder?.dummies.find(({ id }) => id === "armor-60");
+  if (ladder === undefined || dummy === undefined) {
+    throw new Error("armor-ladder has no armor-60");
+  }
+  const setup = setupScenario({ ...ladder, dummies: [dummy] }, character);
+  const connection = createLocalConnection({
+    simulation: setup.simulation,
+    selfId: SELF_ID,
+    map: setup.map,
+    nameOf: (id) => id,
+    guildOf: () => NO_GUILD,
+    professionsOf: () => NO_PROFESSIONS,
+  });
+  const strikes: SignatureStrike[] = [];
+  connection.onCombat((message) => {
+    const landed = signatureStrikeOf(message);
+    if (landed !== undefined && landed.hits.length > 0) {
+      strikes.push(landed);
+    }
+  });
+  connection.sendIntent({ kind: "use-skill", slot: 0 });
+  for (let i = 0; i < 120 && strikes.length === 0; i += 1) {
+    connection.advance(TICK_SECONDS);
+  }
+  const [landed] = strikes;
+  if (landed === undefined) {
+    throw new Error(`${skillId} landed no strike`);
+  }
+  const foe = connection.getSnapshot().players.find(({ sessionId }) => sessionId === dummy.id);
+  if (foe === undefined) {
+    throw new Error(`${dummy.id} is not in the snapshot`);
+  }
+  // As the arena frames it: an area strike's radius is its area's, a single target's a body's.
+  return strike(0.1, {
+    at: { x: foe.x, y: foe.y },
+    radius: landed.area?.radius ?? ACTOR_RADIUS,
+    caster: undefined,
+    casterFeet: undefined,
+    hits: landed.hits
+      .filter(({ id }) => id === dummy.id)
+      .map((one) => hit({ ...one, at: { x: foe.x, y: foe.y }, tall })),
+  });
+}
+
+describe("the rot's clots in the Training Ground (#5378)", () => {
+  // QA saw Enfeebling Blood's clot hang ~35 px off its dummy, where Enfeeble's sat on the hand.
+  it.each(["necromancer.enfeeble", "necromancer.enfeebling-blood"])(
+    "%s: sets the Weakness clot within r+6 of the dummy it hit",
+    (id) => {
+      for (const tall of [28, 42]) {
+        const landed = trainingStrike(id, tall);
+        const [foe] = landed.hits;
+        expect(foe?.applied).toContain("weakness");
+        const xs = xsOf(impactShapes(id, [landed]));
+        expect(xs.length).toBeGreaterThan(0);
+        for (const x of xs) {
+          expect(Math.abs(x - landed.at.x), `${id} tall ${String(tall)}`).toBeLessThanOrEqual(
+            ACTOR_RADIUS + 6,
+          );
+        }
+      }
+    },
+  );
 });
