@@ -125,7 +125,7 @@ function pointAt(points: readonly Point[], t: number): Point {
 }
 
 /** A path cut at `k` of its way: its points up to there and the point it ends on. */
-function cut(points: readonly Point[], k: number): Point[] {
+export function cut(points: readonly Point[], k: number): Point[] {
   const along = clamp01(k) * (points.length - 1);
   return [...points.slice(0, Math.floor(along) + 1), pointAt(points, k)];
 }

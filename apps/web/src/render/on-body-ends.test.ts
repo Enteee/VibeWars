@@ -25,6 +25,7 @@ const frame: OnBodyFrame = {
   turnBeat: undefined,
   worn: [],
   hexed: false,
+  minion: undefined,
   seed: 0,
 };
 

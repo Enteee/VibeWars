@@ -312,6 +312,7 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     turnBeat: undefined,
     worn: [],
     hexed: false,
+    minion: undefined,
     seed: 0,
   };
 }

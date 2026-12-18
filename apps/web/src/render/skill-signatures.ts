@@ -168,6 +168,34 @@ export function castCorpses(
   return all ? fresh : fresh.slice(0, 1);
 }
 
+/** What `closestMinion` reads off a body. */
+export interface MinionBody {
+  readonly position: Point;
+  readonly ownerId: string | undefined;
+  readonly dead: boolean;
+}
+
+/** The feet of the living creature owned by `ownerId` closest to `feet` (#5408); `undefined` with none. */
+export function closestMinion(
+  actors: readonly MinionBody[],
+  ownerId: string,
+  feet: Point,
+): Point | undefined {
+  let closest: Point | undefined;
+  let best = Number.POSITIVE_INFINITY;
+  for (const actor of actors) {
+    if (actor.ownerId !== ownerId || actor.dead) {
+      continue;
+    }
+    const away = Math.hypot(actor.position.x - feet.x, actor.position.y - feet.y);
+    if (away < best) {
+      best = away;
+      closest = actor.position;
+    }
+  }
+  return closest;
+}
+
 /** A skill's cast in place of the generic hand glow; the cast bar stays. */
 export interface CastArt {
   /** Paints what lies on the ground round the caster: under bodies. */
@@ -259,6 +287,12 @@ export interface ImpactFrame {
   readonly burnSeconds: number;
   /** The health the caster gave up for it, summed (#5383); 0 for none. */
   readonly casterPaid: number;
+  /**
+   * The last known feet of the body its message destroyed (#5408), lifted:
+   * Feast for the Dead's spent minion, there after the body has gone;
+   * `undefined` for a strike that destroyed nobody.
+   */
+  readonly spent: Point | undefined;
   /** How long since it landed, s. */
   readonly age: number;
   readonly reducedMotion: boolean;
@@ -337,6 +371,12 @@ export interface OnBodyFrame {
   readonly worn: readonly string[];
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
+  /**
+   * The feet of its closest living minion this frame (#5408), for an art that
+   * `wantsMinion`: Infuse Condition's stub points there. `undefined` with
+   * none, or for any other art.
+   */
+  readonly minion: Point | undefined;
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
@@ -351,6 +391,8 @@ export interface OnBodyArt {
   bounds(x: number, y: number, tall: number, radius: number): Box;
   /** Its end beat (#5313) as the status leaves a living body; without one the look just goes. */
   readonly end?: OnBodyEnd;
+  /** Whether it reads its bearer's closest minion (#5408): only then is `minion` found. */
+  readonly wantsMinion?: true;
 }
 
 /**
@@ -437,10 +479,17 @@ export function pulseTimes(skill: Skill, startedAt: number): number[] {
 
 /**
  * Whether a strike paints anything in `view` (#5403): its hit's box, or the
- * box round its caster's hand for an art that draws there.
+ * box round its caster's hand for an art that draws there, or the box round
+ * the body it spent (#5408).
  */
 export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boolean {
   if (overlaps(art.bounds(frame.at.x, frame.at.y, frame.radius), view)) {
+    return true;
+  }
+  if (
+    frame.spent !== undefined &&
+    overlaps(art.bounds(frame.spent.x, frame.spent.y, frame.radius), view)
+  ) {
     return true;
   }
   return (

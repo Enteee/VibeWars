@@ -444,6 +444,7 @@ import { shakeIfSeen } from "./camera-shake.js";
 import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
 import {
   castCorpses,
+  closestMinion,
   onBodyOf,
   pulsesBetween,
   pulseTimes,
@@ -462,6 +463,7 @@ import {
 import { OnBodyEnds } from "./on-body-ends.js";
 import {
   isRisenLook,
+  lastFeet,
   paintRot,
   RISEN_LOOKS,
   riseDelays,
@@ -1429,6 +1431,8 @@ export class ArenaScene extends Phaser.Scene {
     readonly seed: number;
     /** Each struck body's enchantments as the strike was added (#5384). */
     readonly enchantments: ReadonlyMap<string, number>;
+    /** Where the body it destroyed last stood as the strike was added (#5408), unlifted. */
+    readonly spent: Point | undefined;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number }
@@ -1668,6 +1672,8 @@ export class ArenaScene extends Phaser.Scene {
   >();
   /** The minions the last snapshot held (#5407); `undefined` before a scene's first with bodies. */
   private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
+  /** Where each minion that left with the last snapshot last stood (#5408): a strike that spent it reads it. */
+  private risenGone: ReadonlyMap<string, Point> = new Map();
   /** The snapshot `risenSeen` was read off. */
   private risenSnapshot: ArenaSnapshot | undefined;
   /** The rises and vanishes playing (#5407), from `startedAt` (scene s); a rise hides its body's figure. */
@@ -2205,9 +2211,18 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? 0 : enchantmentsOf(body.statuses)];
         }),
       ),
+      spent: strike.spentId === undefined ? undefined : this.lastFeetOf(strike.spentId),
       seen: new Map(),
       shaken: false,
     });
+  }
+
+  /**
+   * Where body `id` stands, or where it last stood if it has just left the
+   * snapshot as a minion (#5408); `undefined` for a body never seen.
+   */
+  private lastFeetOf(id: string): Point | undefined {
+    return lastFeet(id, this.snapshot.actors, this.risenSeen, this.risenGone);
   }
 
   /** A message disabled skills (#5373): its marks start now on the match clock. */
@@ -4022,6 +4037,7 @@ export class ArenaScene extends Phaser.Scene {
     this.risenSnapshot = this.snapshot;
     if (this.drawnActors.length === 0) {
       this.risenSeen = undefined;
+      this.risenGone = new Map();
       this.risenBeats = [];
       return;
     }
@@ -4029,6 +4045,7 @@ export class ArenaScene extends Phaser.Scene {
       teamColour(actor.team),
     );
     this.risenSeen = seen;
+    this.risenGone = new Map(left.map((last) => [last.id, last.position]));
     const delays = riseDelays(arrived);
     arrived.forEach((actor, index) => {
       const look = seen.get(actor.id);
@@ -4554,6 +4571,7 @@ export class ArenaScene extends Phaser.Scene {
       energy: strike.energy,
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
+      spent: live.spent === undefined ? undefined : { x: live.spent.x, y: live.spent.y - lift },
       age: this.now - live.startedAt,
       reducedMotion: this.reducedMotion,
       seed: live.seed,
@@ -5404,6 +5422,10 @@ export class ArenaScene extends Phaser.Scene {
         turnBeat,
         worn: wornIds,
         hexed: actor.hexed,
+        minion:
+          art.wantsMinion === true
+            ? closestMinion(this.drawnActors, actor.id, actor.position)
+            : undefined,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };

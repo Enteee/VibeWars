@@ -80,6 +80,9 @@ describe("the signature registry (#5272)", () => {
  * on the caster it paid or healed: dark-rot.test.ts tests them. So are the
  * wells and strips (#5384), whose price plays only when the caster paid and
  * whose tear only on a body something came off: dark-wells.test.ts tests them.
+ * So are the master's threads (#5408), whose give plays only on a minion
+ * healed, whose gather only on conditions moved, and whose run only after
+ * the spent minion's smoke reaches the plates: dark-master.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -114,6 +117,9 @@ const FLOURISHES: readonly string[] = [
   "necromancer.corrupt-enchantment",
   "necromancer.pain-of-disenchantment",
   "necromancer.rend-enchantments",
+  "necromancer.blood-of-the-master",
+  "necromancer.veratas-sacrifice",
+  "necromancer.feast-for-the-dead",
 ];
 
 /**

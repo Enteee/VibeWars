@@ -428,6 +428,7 @@ export const RISEN_LOOKS: Readonly<Record<RisenLook, { rise: RisenArt; vanish: R
 
 /** Where a minion was last seen: what its vanish needs once it is gone. */
 export interface RisenSeen {
+  readonly id: string;
   readonly position: Point;
   readonly look: RisenLook;
   readonly layer: number;
@@ -468,6 +469,7 @@ export function risenChanges<T extends RisenBody>(
       continue;
     }
     seen.set(actor.id, {
+      id: actor.id,
       position: actor.position,
       look,
       layer: actor.layer,
@@ -483,6 +485,22 @@ export function risenChanges<T extends RisenBody>(
       ? []
       : [...previous].filter(([id]) => !seen.has(id)).map(([, last]) => last);
   return { arrived, left, seen };
+}
+
+/**
+ * Where body `id` stands among `actors`, or where it last stood as a minion
+ * `seen` by the last snapshot or `gone` with it (#5408): a strike that
+ * spent it reads it after it has left. `undefined` for a body never seen.
+ */
+export function lastFeet(
+  id: string,
+  actors: readonly { readonly id: string; readonly position: Point }[],
+  seen: ReadonlyMap<string, RisenSeen> | undefined,
+  gone: ReadonlyMap<string, Point>,
+): Point | undefined {
+  return (
+    actors.find((actor) => actor.id === id)?.position ?? seen?.get(id)?.position ?? gone.get(id)
+  );
 }
 
 /** How late a second bone minion out of the same corpse starts, s, and how near counts as the same. */

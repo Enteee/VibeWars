@@ -114,6 +114,8 @@ export interface SignatureStrike {
   readonly burnSeconds: number;
   /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
   readonly casterPaid: number;
+  /** The body its message destroyed (#5408): Feast for the Dead's spent minion; `undefined` for none. */
+  readonly spentId: string | undefined;
 }
 
 /**
@@ -258,6 +260,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     energy,
     burnSeconds,
     casterPaid,
+    spentId: message.events.find((event) => event.kind === "creature-destroyed")?.targetId,
   };
 }
 

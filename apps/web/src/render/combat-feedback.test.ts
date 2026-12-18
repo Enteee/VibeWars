@@ -753,6 +753,7 @@ describe("signature strikes (#5279)", () => {
       energy: true,
       burnSeconds: 3,
       casterPaid: 0,
+      spentId: undefined,
     });
   });
 
@@ -772,6 +773,19 @@ describe("signature strikes (#5279)", () => {
     };
     expect(signatureStrikeOf(alone)).toMatchObject({ onCaster: true, hits: [], area: undefined });
     expect(signatureStrikeOf(thrown)).toMatchObject({ onCaster: false, hits: [] });
+  });
+
+  it("records the body its message destroyed, and none for a message that destroyed nobody (#5408)", () => {
+    const feast: CombatMessage = {
+      ...mindBurn,
+      skillId: "necromancer.feast-for-the-dead",
+      events: [
+        { kind: "creature-destroyed", targetId: "spent" },
+        { kind: "heal", targetId: "fed", amount: 100 },
+      ],
+    };
+    expect(signatureStrikeOf(feast)).toMatchObject({ spentId: "spent", hits: [{ id: "fed" }] });
+    expect(signatureStrikeOf({ ...feast, events: feast.events.slice(1) })?.spentId).toBeUndefined();
   });
 
   it("counts a life steal as a hit on its foe, and the caster it heals apart (#5332)", () => {

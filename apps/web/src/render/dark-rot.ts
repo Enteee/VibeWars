@@ -466,24 +466,24 @@ const THREAD_REACH = 0.15;
 const MOTE_AT = 0.05;
 const MOTE_RIDE = 0.22;
 const MOTE_APART = 0.05;
-const BOW = 3.5;
+export const BOW = 3.5;
 /** When the fork leaves the target for the copies, s. */
 const FORK_AT = 0.18;
 /** How long a plague plays, s: until its thread has faded out, at the cap. */
 const PLAGUE_SECONDS = AIR_CAP;
 
-/** A point `t` along the bowed thread from `from` to `to`. */
-function alongThread(from: Point, to: Point, t: number): Point {
-  return moved(between(from, to, t), across(towards(from, to)), Math.sin(t * Math.PI) * BOW);
+/** A point `t` along the thread from `from` to `to`, bowed `bow` px. */
+function alongThread(from: Point, to: Point, t: number, bow: number): Point {
+  return moved(between(from, to, t), across(towards(from, to)), Math.sin(t * Math.PI) * bow);
 }
 
 /**
  * The plague thread from `from` into `to`, `start` s into the strike: a smoke
  * tendril, or the pale line for the signet, with one mote per condition in
- * `colours` riding it in. Under reduced motion it stands whole, its motes
- * still along it.
+ * `colours` riding it in, bowed `bow` px. Under reduced motion it stands
+ * whole, its motes still along it.
  */
-function paintPlague(
+export function paintPlague(
   painter: SignaturePainter,
   frame: ImpactFrame,
   from: Point,
@@ -491,6 +491,7 @@ function paintPlague(
   colours: readonly number[],
   start: number,
   signet: boolean,
+  bow = BOW,
 ): void {
   const age = frame.age - start;
   if (!frame.reducedMotion && age <= 0) {
@@ -499,7 +500,7 @@ function paintPlague(
   const alpha = airFade(frame);
   const reach = frame.reducedMotion ? 1 : clamp01(age / THREAD_REACH);
   const points = Array.from({ length: 7 }, (_, index) =>
-    alongThread(from, to, (index / 6) * reach),
+    alongThread(from, to, (index / 6) * reach, bow),
   );
   if (signet) {
     painter.lineStyle(1.4, DARK_DEEP, 0.6 * alpha);
@@ -516,7 +517,7 @@ function paintPlague(
     if (t <= 0 || t >= 1) {
       continue;
     }
-    const at = alongThread(from, to, t);
+    const at = alongThread(from, to, t, bow);
     painter.fillStyle(DARK_DEEP, 0.7 * alpha);
     painter.fillCircle(at.x + 0.4, at.y + 0.5, 1.4);
     painter.fillStyle(colour, 0.95 * alpha);
