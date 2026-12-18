@@ -119,9 +119,10 @@ Costs, times and recharges are the catalog's at rank 12
    and `damage`, a hit the attack itself never made. Missed: nothing.
 5. **Magehunter Strike** (elite, 5e, 1/2 s, 3 s): +21; cannot be blocked
    by an enchanted foe. The blow with the elite's gold hairline just
-   inside the edge. On an enchanted foe in a blocking stance: the
-   through, the brass ring notched twice and the bite under it. No
-   enchantment and a block: nothing.
+   inside the edge. On an enchanted foe: the through, the brass ring
+   notched twice and the bite under it, whether or not a stance was up;
+   the client sees the enchantment, never the block it would have made.
+   No enchantment and a block: nothing.
 6. **Body Blow** (7 adrenaline, 0 s): +34; a foe with Cracked Armor takes
    a 12 s Deep Wound. The heavy blow: the stamp at 1.4, the bite larger.
    On a cracked foe: the gash over the renderer's stain. A whole foe: the

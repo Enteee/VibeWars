@@ -364,7 +364,7 @@ const rows = [];
     captions: [
       "Wind-up, half a second. The elite shows only in the blow: there is no sigil at the cast, because there is no cast art for an attack.",
       "The blow with the elite's gold hairline down the spine of the edge; otherwise Power Attack's. The one place on the board gold is ours rather than the renderer's star.",
-      "Through: the foe is enchanted and in a blocking stance, and the blow cannot be blocked. The brass ring stays whole, notched twice where the edge crosses it. `enchantments` on the hit is real data; the through draws only when it is not empty.",
+      "Through: the foe is enchanted, so the blow cannot be blocked. The brass ring stays whole, notched twice where the edge crosses it. Keys on `enchantments` on the hit alone: the stance is the story, not the key; every enchanted hit draws it.",
       "No enchantment and a block: nothing, the renderer's word. The through never draws on a foe with no ring to notch, and the hairline never draws without a hit.",
     ],
   });
