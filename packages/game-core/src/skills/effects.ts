@@ -126,7 +126,13 @@ export type CombatEvent =
       /** A weapon blow that crit (#533); `false` for everything else. */
       readonly critical: boolean;
     }
-  | { readonly kind: "heal"; readonly targetId: string; readonly amount: number }
+  | {
+      readonly kind: "heal";
+      readonly targetId: string;
+      readonly amount: number;
+      /** The Divine Favor heal a Monk spell brings (#5433); absent on every other heal. */
+      readonly divineFavor?: true;
+    }
   | { readonly kind: "energy-gain"; readonly targetId: string; readonly amount: number }
   /** Energy the target actually lost (#793): never more than it had, never 0. */
   | { readonly kind: "energy-loss"; readonly targetId: string; readonly amount: number }
@@ -676,12 +682,14 @@ function healAmount(
  * Health from a skill: a `heal` weakened by the target's healing
  * reduction (deep wound), a `gain` not (#3999), and either clamped so it
  * never exceeds the effective maximum health. The dead stay dead.
+ * `divineFavor` flags the event as the Divine Favor heal (#5433).
  */
 function applyHeal(
   target: Combatant,
   amount: number,
   events: CombatEvent[],
   received: HealReceived,
+  divineFavor = false,
 ): void {
   if (amount <= 0 || target.dead) {
     return;
@@ -694,7 +702,11 @@ function applyHeal(
     return;
   }
   target.health += applied;
-  events.push({ kind: "heal", targetId: target.id, amount: applied });
+  events.push(
+    divineFavor
+      ? { kind: "heal", targetId: target.id, amount: applied, divineFavor: true }
+      : { kind: "heal", targetId: target.id, amount: applied },
+  );
 }
 
 /**
@@ -2175,32 +2187,33 @@ export function applyEffect(
         return events;
       }
       // Healer's Covenant's "heal 20% less" (#1761); the favor bonus as
-      // the cast's own (#2446).
-      const heal =
-        ownHeal(
-          perEnergyLost(
+      // the cast's own (#2446), its own flagged heal after it (#5433).
+      const heal = ownHeal(
+        perEnergyLost(
+          effect,
+          healAmount(
             effect,
-            healAmount(
-              effect,
-              caster,
-              target,
-              context,
-              earlier,
-              context.usedSkill,
-              context.ranksFrom ?? caster,
-            ),
-            lostBy,
+            caster,
+            target,
+            context,
             earlier,
+            context.usedSkill,
+            context.ranksFrom ?? caster,
           ),
-          context.own,
-        ) + ownFavorHeal(favorBonus(effect, caster, healed, context.skillId), context.own);
+          lostBy,
+          earlier,
+        ),
+        context.own,
+      );
+      const favor = ownFavorHeal(favorBonus(effect, caster, healed, context.skillId), context.own);
       // Soul Bind's "whenever target foe is healed by a skill" (#1913),
       // at full Health too: the heal counts, not the Health it gained. A
       // gain is no heal (#3999, the wiki's Soul Bind).
-      if (heal > 0 && effect.received === "heal") {
+      if (heal + favor > 0 && effect.received === "heal") {
         healed.statuses.recordHealedBySkill(caster.id);
       }
       applyHeal(healed, heal, events, effect.received);
+      applyHeal(healed, favor, events, effect.received, true);
       return events;
     }
 
@@ -4278,6 +4291,7 @@ export function resolveSkillEffects(
       ),
       events,
       "heal",
+      true,
     );
   }
   return {

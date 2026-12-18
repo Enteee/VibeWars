@@ -196,7 +196,7 @@ describe("Infuse Health (#936)", () => {
     expect(infuse(user, target)).toEqual([
       { kind: "sacrifice", targetId: "monk", amount: 200 },
       { kind: "heal", targetId: "ally", amount: 258 },
-      { kind: "heal", targetId: "ally", amount: divineFavorHeal(12) },
+      { kind: "heal", targetId: "ally", amount: divineFavorHeal(12), divineFavor: true },
     ]);
   });
 
