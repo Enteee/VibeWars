@@ -743,10 +743,12 @@ describe("signature strikes (#5279)", () => {
           knocked: false,
           marked: false,
           interrupted: false,
+          raised: false,
         },
       ],
       energy: true,
       burnSeconds: 3,
+      casterPaid: 0,
     });
   });
 
@@ -788,6 +790,7 @@ describe("signature strikes (#5279)", () => {
         knocked: false,
         marked: false,
         interrupted: false,
+        raised: false,
       },
       {
         id: "me",
@@ -799,6 +802,7 @@ describe("signature strikes (#5279)", () => {
         knocked: false,
         marked: false,
         interrupted: false,
+        raised: false,
       },
     ]);
   });
@@ -823,6 +827,7 @@ describe("signature strikes (#5279)", () => {
         knocked: false,
         marked: false,
         interrupted: false,
+        raised: false,
       },
     ]);
   });
@@ -847,6 +852,7 @@ describe("signature strikes (#5279)", () => {
         knocked: true,
         marked: false,
         interrupted: false,
+        raised: false,
       },
     ]);
   });
@@ -879,6 +885,7 @@ describe("signature strikes (#5279)", () => {
         knocked: false,
         marked: true,
         interrupted: false,
+        raised: false,
       },
     ]);
     expect(signatureStrikeOf(burst)?.hits).toEqual([
@@ -892,6 +899,7 @@ describe("signature strikes (#5279)", () => {
         knocked: false,
         marked: false,
         interrupted: false,
+        raised: false,
       },
     ]);
   });
@@ -913,6 +921,7 @@ describe("signature strikes (#5279)", () => {
         knocked: false,
         marked: false,
         interrupted: false,
+        raised: false,
       },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
@@ -944,6 +953,7 @@ describe("signature strikes (#5279)", () => {
           knocked: false,
           marked: false,
           interrupted: false,
+          raised: false,
         },
       ]);
     });
@@ -974,6 +984,7 @@ describe("signature strikes (#5279)", () => {
           knocked: false,
           marked: false,
           interrupted: false,
+          raised: false,
         },
       ]);
       expect(full("monk.orison-of-healing", "me")).toEqual([]);
@@ -999,6 +1010,47 @@ describe("signature strikes (#5279)", () => {
     });
   });
 
+  describe("raises and what the caster paid (#5383)", () => {
+    const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+      ...mindBurn,
+      skillId,
+      events,
+    });
+
+    it("makes a body its resurrected event stood up a raised hit, with nothing else", () => {
+      const restore = message("monk.restore-life", [
+        { kind: "resurrected", targetId: "ally", healthFraction: 0.5, energyFraction: 0.25 },
+      ]);
+      expect(signatureStrikeOf(restore)?.hits).toEqual([
+        {
+          id: "ally",
+          damage: 0,
+          burned: false,
+          healed: 0,
+          healedFor: 0,
+          removed: 0,
+          knocked: false,
+          marked: false,
+          interrupted: false,
+          raised: true,
+        },
+      ]);
+    });
+
+    it("sums the caster's sacrifices, and makes no hit of the caster for them", () => {
+      const infuse = message("monk.infuse-health", [
+        { kind: "sacrifice", targetId: "me", amount: 60 },
+        { kind: "sacrifice", targetId: "me", amount: 15 },
+        { kind: "sacrifice", targetId: "them", amount: 40 },
+        { kind: "heal", targetId: "ally", amount: 98 },
+      ]);
+      const strike = signatureStrikeOf(infuse);
+      expect(strike?.casterPaid).toBe(75);
+      expect(strike?.hits.map((hit) => hit.id)).toEqual(["ally"]);
+      expect(signatureStrikeOf(mindBurn)?.casterPaid).toBe(0);
+    });
+  });
+
   it("marks a body an interrupt cut short, by either kind, and an interrupt alone is a hit (#5373)", () => {
     const leak = (events: CombatMessage["events"]): CombatMessage => ({
       ...mindBurn,
@@ -1015,6 +1067,7 @@ describe("signature strikes (#5279)", () => {
       knocked: false,
       marked: false,
       interrupted: true,
+      raised: false,
     };
     expect(
       signatureStrikeOf(

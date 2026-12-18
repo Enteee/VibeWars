@@ -389,10 +389,16 @@ function mostHealed(frame: ImpactFrame): number {
   return Math.max(0, ...frame.hits.map((hit) => hit.healedFor));
 }
 
-/** The bounds of a spill of `reach` round `x`, `y`, with a pour's height over it. */
+/** The bounds of a spill of `reach` round `x`, `y`, a bloom on a body at its rim, and a pour's height over it. */
 function spillBounds(reach: number): ImpactArt["bounds"] {
   return (x, y) =>
-    boxAround(x, y, reach + SPILL_BAND, reach * FLAT + POUR_HEIGHT * 1.4 + 40, reach * FLAT + 20);
+    boxAround(
+      x,
+      y,
+      reach + SPILL_BAND + 2 * POUR_WIDE,
+      reach * FLAT + POUR_HEIGHT * 1.4 + 40,
+      reach * FLAT + 20,
+    );
 }
 
 // --- The ring heals -------------------------------------------------------------------
@@ -728,7 +734,6 @@ function hollow(painter: SignaturePainter, heart: Point, left: number): void {
  * and fills nothing.
  */
 export const INFUSE_HEALTH: SkillSignature = {
-  cast: HOLY_CAST,
   impact: {
     life: () => HOLLOW_SECONDS,
     emptyTarget: true,
