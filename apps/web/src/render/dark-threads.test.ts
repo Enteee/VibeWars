@@ -265,10 +265,20 @@ describe("Death Magic, the master's threads (#5408)", () => {
             return points;
           });
           const [crownAt = [], bandAt = []] = places;
-          // The crown on the top rim, the band across the chest: the crown wholly above the band.
-          expect(Math.max(...crownAt.map((point) => point.y))).toBeLessThan(
-            Math.min(...bandAt.map((point) => point.y)),
-          );
+          const bandTop = Math.min(...bandAt.map((point) => point.y));
+          // The crown's horns on the top rim, the band across the chest: the
+          // horns wholly above the band at any height.
+          const horns = marks((painter) => crown.paintOver(painter, frame))
+            .filter((mark) => mark.name === "fillTriangle")
+            .flatMap((mark) => mark.points);
+          expect(horns.length).toBeGreaterThan(0);
+          expect(Math.max(...horns.map((point) => point.y))).toBeLessThan(bandTop);
+          // Its smoke curls under the badge, which on a body a radius high
+          // sits on the chest: the master who wears both stands as a figure
+          // (#5435), and there the whole crown is above the band.
+          if (tall > frame.radius) {
+            expect(Math.max(...crownAt.map((point) => point.y))).toBeLessThan(bandTop);
+          }
         }
       }
     });
