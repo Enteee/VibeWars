@@ -298,14 +298,14 @@ function isCast(frame: ImpactFrame): boolean {
   return frame.hits.some((hit) => hit.marked);
 }
 
-/** What a body's worn mark reaches, and a caster's flare round its hand (the brow sits above it). */
+/** The flare round the caster's hand `hand`: its brow sits above the hand, its rays out to its sides. */
 function casterFlareBounds(hand: Point): ReturnType<typeof boundsAround> {
   const reach = ACTOR_RADIUS * (RAY_FLARED + 0.2) + 2;
   return {
     left: hand.x - reach - ACTOR_RADIUS,
     top: hand.y - 40,
     right: hand.x + reach + ACTOR_RADIUS,
-    bottom: hand.y + 8,
+    bottom: hand.y + ACTOR_RADIUS,
   };
 }
 
@@ -541,7 +541,7 @@ export const HEAVENS_DELIGHT: SkillSignature = {
       }
     },
     paintAir(painter, frame) {
-      if (frame.age >= HEAL_SECONDS) {
+      if (frame.age >= HEAL_SECONDS || frame.hits.every((hit) => hit.healed === 0)) {
         return;
       }
       const k = bloomBeat(frame);

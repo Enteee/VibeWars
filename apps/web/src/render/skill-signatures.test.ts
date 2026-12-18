@@ -157,6 +157,11 @@ const FLOURISHES: readonly string[] = [
  * The Protection Prayers cleanses, pacts and Rebirth (#5395) wipe only on a
  * body that lost a status, and pour only on one a heal reached;
  * holy-cleanse.test.ts tests them.
+ * The Divine Favor boons and watches (#5433) pay only on a body their trigger
+ * heal reached, Signet of Devotion is Orison's pour, Divine Healing's spill
+ * blooms each body as its band reaches it, for the bloom's own 0.6 s, Heaven's Delight and Blessed Light pour only on one a heal
+ * reached, and Unyielding Aura rises only on one raised; holy-favor.test.ts
+ * tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -210,6 +215,18 @@ const HEALS: readonly string[] = [
   "monk.divert-hexes",
   "monk.amity",
   "monk.rebirth",
+  "monk.signet-of-devotion",
+  "monk.divine-healing",
+  "monk.heavens-delight",
+  "monk.blessed-light",
+  "monk.boon-signet",
+  "monk.divine-boon",
+  "monk.healers-boon",
+  "monk.smiters-boon",
+  "monk.watchful-healing",
+  "monk.watchful-spirit",
+  "monk.divine-intervention",
+  "monk.unyielding-aura",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
