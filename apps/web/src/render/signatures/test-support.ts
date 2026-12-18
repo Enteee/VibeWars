@@ -132,6 +132,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     removedHexes: 0,
     healthLost: 0,
     applied: [],
+    enchantments: 0,
     knocked: false,
     marked: false,
     interrupted: false,
@@ -255,6 +256,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     castType: null,
     backfiredAt: null,
     renewedAt: null,
+    hexed: false,
     seed: 3,
     ...at,
   };

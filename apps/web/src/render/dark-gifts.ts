@@ -896,7 +896,7 @@ const OFFERING_BEADS = 3;
 const OFFERING_FADE = 0.75;
 
 /** The caster's body as an on-body mark sees it: its feet, and its height from its hand. */
-function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
+export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
   const { caster, casterFeet } = frame;
   if (caster === undefined || casterFeet === undefined) {
     return undefined;
@@ -920,6 +920,7 @@ function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     castType: null,
     backfiredAt: null,
     renewedAt: null,
+    hexed: false,
     seed: 0,
   };
 }
@@ -1065,7 +1066,7 @@ export const SIGNET_OF_SUFFERING: SkillSignature = capped({
 
 // --- The wells ---------------------------------------------------------------------------
 
-/** The heart: its half-width, px, how flat it lies, how long it takes to form and to beat, s. */
+/** Blood's heart: its half-width, px, how flat it lies, how long it takes to form and to beat, s. */
 const HEART = 5;
 /** How large the heart is as the well is placed, share of its size. */
 const HEART_SEED = 0.2;
@@ -1075,44 +1076,74 @@ const HEART_BEAT = 1.2;
 /** How far out of the pool's rim Well of Power's gold edge runs, px. */
 const WELL_GOLD_OUT = 2.5;
 
-/** The heart in a well's centre: a shallow maroon dome lit on its upper left, `flat` of its depth. */
+/** A well's heart: its dome's colour, its lit spot's (`undefined` for an unlit heart), its size of Blood's. */
+export interface HeartLook {
+  readonly dome: number;
+  readonly lit: number | undefined;
+  readonly size: number;
+}
+
+/** What a heart carries on its dome, `flat` of its depth: `cycle` 0..1 of its beat, held at 0.5 under reduced motion. */
+export type HeartTell = (
+  painter: SignaturePainter,
+  at: Point,
+  size: number,
+  alpha: number,
+  flat: number,
+  cycle: number,
+) => void;
+
+/** Blood's heart (#5357): maroon, lit on its upper left. */
+const BLOOD_HEART: HeartLook = { dome: MAROON, lit: MAROON_LIT, size: 1 };
+
+/** How flat a heart of `flat` lies: its depth for its width. */
+export function heartDeep(flat: number): number {
+  return HEART_FLAT * flat;
+}
+
+/** The heart in a well's centre: a shallow dome of `look`, lit on its upper left unless unlit, `flat` of its depth. */
 function paintHeart(
   painter: SignaturePainter,
   at: Point,
   size: number,
   alpha: number,
-  energy: boolean,
+  look: HeartLook,
   flat = 1,
 ): void {
   if (alpha <= 0 || size <= 0) {
     return;
   }
-  const deep = HEART_FLAT * flat;
+  const deep = heartDeep(flat);
   painter.fillStyle(DARK_DEEP, 0.8 * alpha);
   painter.fillPoints(ellipse(at, size * 1.25, deep * 1.03), true);
-  painter.fillStyle(MAROON, 0.95 * alpha);
+  painter.fillStyle(look.dome, 0.95 * alpha);
   painter.fillPoints(ellipse(at, size, deep), true);
-  painter.fillStyle(MAROON_LIT, 0.8 * alpha);
+  if (look.lit === undefined) {
+    return;
+  }
+  painter.fillStyle(look.lit, 0.8 * alpha);
   painter.fillPoints(
     ellipse({ x: at.x - size * 0.3, y: at.y - size * deep * 0.35 }, size * 0.4, 0.5),
     true,
   );
   painter.lineStyle(0.9, DARK_RIM, 0.35 * alpha);
   painter.strokePoints(arc(at, size * 1.25, deep, TURN * 0.52, TURN * 0.86, 6), false);
-  if (energy) {
-    // Well of Power's second gift: a pale bead on the dome.
-    paleBead(painter, { x: at.x + size * 0.35, y: at.y + size * deep * 0.1 }, 1.1, alpha);
-  }
 }
 
+/** Well of Power's second gift: a pale bead on the dome. */
+const POWER_BEAD: HeartTell = (painter, at, size, alpha, flat) => {
+  paleBead(painter, { x: at.x + size * 0.35, y: at.y + size * heartDeep(flat) * 0.1 }, 1.1, alpha);
+};
+
 /**
- * A Blood well (#5357): the renderer's violet pool and its wisps, whole,
- * with the heart forming in its centre and beating slowly. It flattens into
- * the ground as the well goes. The study's threads to the allies inside are
- * dropped: the frame has no bodies. `power` adds the pale bead and the gold
+ * A well (#5357): the renderer's violet pool and its wisps, whole, with the
+ * heart of `look` forming in its centre and beating slowly, `tell` on it.
+ * It flattens into the ground as the well goes. The study's threads to the
+ * bodies inside are dropped: the frame has no bodies. `power` adds the gold
  * edge round the pool's rim for the first second.
  */
-function well(power: boolean): GroundAuraArt {
+export function heartWell(look: HeartLook, tell: HeartTell, power = false): GroundAuraArt {
+  const whole = HEART * look.size;
   return {
     paintGround(painter, frame) {
       if (frame.clock >= frame.endsAt) {
@@ -1122,8 +1153,11 @@ function well(power: boolean): GroundAuraArt {
       const grown = frame.reducedMotion
         ? 1
         : HEART_SEED + (1 - HEART_SEED) * easeOut(clamp01(since / HEART_FORM));
-      const beat = frame.reducedMotion ? 0 : Math.sin((since / HEART_BEAT) * TURN);
-      paintHeart(painter, frame, HEART * grown * (1 + 0.06 * beat), 1, power);
+      const cycle = frame.reducedMotion ? 0.5 : (since / HEART_BEAT) % 1;
+      const beat = frame.reducedMotion ? 0 : Math.sin(cycle * TURN);
+      const size = whole * grown * (1 + 0.06 * beat);
+      paintHeart(painter, frame, size, 1, look);
+      tell(painter, frame, size, 1, 1, cycle);
     },
     paintEdge(painter, frame) {
       const since = frame.clock - frame.startedAt;
@@ -1134,7 +1168,8 @@ function well(power: boolean): GroundAuraArt {
       painter.strokeCircle(frame.x, frame.y, frame.radius + WELL_GOLD_OUT);
     },
     paintAftermath(painter, frame, alpha) {
-      paintHeart(painter, frame, HEART, alpha, power, alpha);
+      paintHeart(painter, frame, whole, alpha, look, alpha);
+      tell(painter, frame, whole, alpha, alpha, 0.5);
     },
     // The heart lies in the renderer's own pool, which stays whole.
     poolShare: () => 1,
@@ -1147,7 +1182,9 @@ function well(power: boolean): GroundAuraArt {
 }
 
 /** Well of Blood (#5357): the heart in the well's pool. */
-export const WELL_OF_BLOOD: SkillSignature = { groundAura: well(false) };
+export const WELL_OF_BLOOD: SkillSignature = { groundAura: heartWell(BLOOD_HEART, none) };
 
 /** Well of Power (#5357, elite): the heart with a pale bead, and the gold edge round the rim. */
-export const WELL_OF_POWER: SkillSignature = { groundAura: well(true) };
+export const WELL_OF_POWER: SkillSignature = {
+  groundAura: heartWell(BLOOD_HEART, POWER_BEAD, true),
+};

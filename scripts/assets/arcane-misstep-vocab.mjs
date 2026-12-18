@@ -20,6 +20,7 @@ import { arcaneIllusionVocab } from "./arcane-illusion-vocab.mjs";
 /** @typedef {() => number} Rnd */
 /** @typedef {{ under: string, over: string }} Mark */
 /** @typedef {import("./arcane-illusion-vocab.mjs").IllusionMarkOpts} MarkOpts */
+/** @typedef {import("./arcane-illusion-vocab.mjs").IllusionGlyph} IllusionGlyph */
 /**
  * @typedef {"clumsiness" | "ineptitude" | "signet" | "wandering" | "frustration" | "fragility" | "conundrum" | "confusing" | "fevered" | "sum" | "risk" | "disenchant"} MisstepGlyph
  */
@@ -334,7 +335,11 @@ export const arcaneMisstepVocab = (/** @type {number} */ S) => {
 
   return {
     ...K,
-    GLYPH,
+    // the one glyph table every board on this kit draws from: board A's with this board's added
+    GLYPH:
+      /** @type {Record<MisstepGlyph | IllusionGlyph, (c: Pt, s: number, a: number) => string>} */ (
+        K.GLYPH
+      ),
     mark,
     castMisstep,
     misstep,

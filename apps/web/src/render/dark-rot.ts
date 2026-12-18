@@ -72,7 +72,7 @@ import type {
 const MIDDLE_AT = 0.45;
 
 /** A place on the body as the study names it: `front` radii toward the facing, `down` radii below the middle. */
-function placeOf(frame: OnBodyFrame, front: number, down: number): Point {
+export function placeOf(frame: OnBodyFrame, front: number, down: number): Point {
   return {
     x: frame.at.x + front * strikeSide(frame) * frame.radius,
     y: upBody(frame, MIDDLE_AT).y + down * frame.tall * 0.5,
@@ -80,12 +80,12 @@ function placeOf(frame: OnBodyFrame, front: number, down: number): Point {
 }
 
 /** The breast, where the plate cracks. */
-function breastOf(frame: OnBodyFrame): Point {
+export function breastOf(frame: OnBodyFrame): Point {
   return placeOf(frame, 0.3, -0.12);
 }
 
 /** The upper flank on the facing side, where the poison bubbles rise. */
-function flankOf(frame: OnBodyFrame): Point {
+export function flankOf(frame: OnBodyFrame): Point {
   return placeOf(frame, 0.78, -0.5);
 }
 
@@ -143,9 +143,9 @@ function litEdge(painter: SignaturePainter, a: Point, b: Point, alpha: number): 
 }
 
 /** What draws at the caster's hand after the land, px round it: a price, a heart clot, a thread's end. */
-const HAND_REACH = 24;
+export const HAND_REACH = 24;
 
-function handBounds(hand: Point): Box {
+export function handBounds(hand: Point): Box {
   return {
     left: hand.x - HAND_REACH,
     top: hand.y - HAND_REACH,
@@ -157,16 +157,16 @@ function handBounds(hand: Point): Box {
 // --- The clot --------------------------------------------------------------------------
 
 /** How long a clot plays, s, and the share of that it collapses in. */
-const CLOT_SECONDS = 0.4;
+export const CLOT_SECONDS = 0.4;
 const CLOT_COLLAPSE = 0.7;
 
 /** How far a clot has collapsed, 0..1: collapsed under reduced motion. */
-function clotBeat(frame: ImpactFrame): number {
+export function clotBeat(frame: ImpactFrame): number {
   return frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / (CLOT_SECONDS * CLOT_COLLAPSE)));
 }
 
 /** How much of a clot is left: whole, then gone by its end; whole under reduced motion. */
-function clotFade(frame: ImpactFrame): number {
+export function clotFade(frame: ImpactFrame): number {
   return frame.reducedMotion
     ? 1
     : 1 -
@@ -178,7 +178,7 @@ function clotFade(frame: ImpactFrame): number {
  * to a tight deep blot lit on top (`k` 1), shedding three motes of `colour`,
  * the cue's.
  */
-function paintClot(
+export function paintClot(
   painter: SignaturePainter,
   at: Point,
   colour: number,
@@ -212,7 +212,7 @@ function paintClot(
 }
 
 /** The cue colour of `statusId`, or the Dark pulse for one with no cue. */
-function colourOf(statusId: string): number {
+export function colourOf(statusId: string): number {
   return cueColourOf(statusId) ?? DARK_PULSE;
 }
 
@@ -222,7 +222,7 @@ function given(frame: ImpactFrame, statusId: string): ImpactHit[] {
 }
 
 /** The clots of `statusId` at `placeAt` on every body the strike gave it. */
-function paintClots(
+export function paintClots(
   painter: SignaturePainter,
   frame: ImpactFrame,
   statusId: string,
@@ -257,6 +257,52 @@ export const ENFEEBLE: SkillSignature = capped({
 const BLOOD_DROPS = 3;
 const BLOOD_FALL = 0.2;
 
+/** How far the price has fallen, 0..1, `delay` s late: halfway under reduced motion. */
+function paidFall(frame: ImpactFrame, delay: number): number {
+  return frame.reducedMotion ? 0.5 : clamp01((frame.age - delay) / BLOOD_FALL);
+}
+
+/** How much of the price is left: whole while it falls, then gone with a clot's end, `delay` s late. */
+function paidFade(frame: ImpactFrame, delay: number): number {
+  return clotFade({ ...frame, age: Math.max(0, frame.age - delay) });
+}
+
+/** The caster's own pool darkening under the price, `delay` s late: only when it paid and is in view. */
+export function paintPaidPool(painter: SignaturePainter, frame: ImpactFrame, delay = 0): void {
+  if (frame.casterPaid > 0 && frame.casterFeet !== undefined && frame.age >= delay) {
+    const landed = frame.reducedMotion ? 1 : clamp01((frame.age - delay) / BLOOD_FALL);
+    smokePool(painter, frame.casterFeet, 9, (0.3 + 0.5 * landed) * paidFade(frame, delay));
+  }
+}
+
+/** The price (#5378): droplets off the casting hand into the caster's pool, `delay` s late; only when it paid and is in view. */
+export function paintPaidDrops(painter: SignaturePainter, frame: ImpactFrame, delay = 0): void {
+  const hand = frame.caster;
+  const feet = frame.casterFeet;
+  if (frame.casterPaid <= 0 || hand === undefined || feet === undefined || frame.age < delay) {
+    return;
+  }
+  const fall = paidFall(frame, delay);
+  const rnd = seeded(frame.seed * 13 + 7);
+  for (let drop = 0; drop < BLOOD_DROPS; drop += 1) {
+    const x = hand.x + (rnd() - 0.5) * 5;
+    const y = hand.y + 3 + Math.max(4, feet.y - hand.y - 3) * clamp01(fall * (0.8 + 0.4 * rnd()));
+    droplet(
+      painter,
+      { x, y },
+      1.1,
+      { x: 0, y: 1 },
+      frame.reducedMotion ? 0 : 0.4,
+      paidFade(frame, delay),
+    );
+  }
+}
+
+/** How long a price `delay` s late plays, s. */
+export function paidSeconds(delay = 0): number {
+  return delay + CLOT_SECONDS;
+}
+
 /**
  * Enfeebling Blood (#5378): the price first, droplets from the casting hand
  * into the caster's own pool, which darkens; a Weakness clot on each body
@@ -267,31 +313,10 @@ export const ENFEEBLING_BLOOD: SkillSignature = capped({
   impact: {
     life: () => CLOT_SECONDS,
     paintGround(painter, frame) {
-      if (frame.casterPaid > 0 && frame.casterFeet !== undefined) {
-        const landed = frame.reducedMotion ? 1 : clamp01(frame.age / BLOOD_FALL);
-        smokePool(painter, frame.casterFeet, 9, (0.3 + 0.5 * landed) * clotFade(frame));
-      }
+      paintPaidPool(painter, frame);
     },
     paintAir(painter, frame) {
-      const hand = frame.caster;
-      const feet = frame.casterFeet;
-      if (frame.casterPaid > 0 && hand !== undefined && feet !== undefined) {
-        const fall = frame.reducedMotion ? 0.5 : clamp01(frame.age / BLOOD_FALL);
-        const rnd = seeded(frame.seed * 13 + 7);
-        for (let drop = 0; drop < BLOOD_DROPS; drop += 1) {
-          const x = hand.x + (rnd() - 0.5) * 5;
-          const y =
-            hand.y + 3 + Math.max(4, feet.y - hand.y - 3) * clamp01(fall * (0.8 + 0.4 * rnd()));
-          droplet(
-            painter,
-            { x, y },
-            1.1,
-            { x: 0, y: 1 },
-            frame.reducedMotion ? 0 : 0.4,
-            clotFade(frame),
-          );
-        }
-      }
+      paintPaidDrops(painter, frame);
       paintClots(painter, frame, "weakness", strikeHandOf);
     },
     bounds: boundsAround,

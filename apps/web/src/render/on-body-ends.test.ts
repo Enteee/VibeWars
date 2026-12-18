@@ -28,6 +28,7 @@ const frame: OnBodyFrame = {
   castType: null,
   backfiredAt: null,
   renewedAt: null,
+  hexed: false,
   seed: 0,
 };
 

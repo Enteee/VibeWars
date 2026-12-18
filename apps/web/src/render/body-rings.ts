@@ -38,6 +38,11 @@ export function bodyFlags(statuses: readonly { readonly id: string }[]): BodyFla
   return { enchanted, stanced, hexed, formed };
 }
 
+/** How many enchantments `statuses` hold (#5384): Desecrate's count rings. An unknown id is none. */
+export function enchantmentsOf(statuses: readonly { readonly id: string }[]): number {
+  return statuses.filter(({ id }) => findStatusDefinition(id)?.category === "enchantment").length;
+}
+
 /** A stretch of a ring, radians, `atan2` convention, clockwise on screen. */
 export interface RingArc {
   readonly from: number;

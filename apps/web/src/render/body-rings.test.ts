@@ -19,6 +19,7 @@ import {
   disenchanted,
   bodyRings,
   enchantMote,
+  enchantmentsOf,
   hexHalo,
   hexHaloCorner,
   hexHaloTurn,
@@ -263,5 +264,13 @@ describe("the invulnerable shimmer (#1233)", () => {
       INVULNERABLE_MIN_ALPHA,
     );
     expect(invulnerableAlpha(INVULNERABLE_PULSE_SECONDS / 2, true)).toBe(1);
+  });
+});
+
+describe("enchantmentsOf (#5384)", () => {
+  it("counts a body's enchantments, and nothing of another category or unknown", () => {
+    expect(enchantmentsOf([])).toBe(0);
+    const statuses = ["armor-boost", "mending", "backfire", anyOf("stance"), "no-such-status"];
+    expect(enchantmentsOf(statuses.map((id) => ({ id })))).toBe(2);
   });
 });
