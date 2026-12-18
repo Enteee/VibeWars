@@ -69,7 +69,9 @@ describe("the signature registry (#5272)", () => {
  * caster's feet when it gained energy, Shame's and Guilt's stolen
  * Energy arriving at a caster with no hits, or Panic's link between the
  * foes it marked, not a strike on what it hits:
- * their own blocks test it.
+ * their own blocks test it. So are the Ether beats (#5386), Energy and a
+ * bloom on their wearer for 0.9 s, still for all of it under reduced motion:
+ * ether-signatures.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -80,6 +82,11 @@ const FLOURISHES: readonly string[] = [
   "mesmer.shame",
   "mesmer.guilt",
   "mesmer.panic",
+  "elementalist.glyph-of-restoration",
+  "elementalist.aura-of-restoration",
+  "elementalist.ether-renewal",
+  "elementalist.master-of-magic",
+  "elementalist.elemental-attunement",
 ];
 
 /**

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BEAT_SECONDS,
   BEATS,
   BOON_ALLY_BEADS,
   BOON_CASTER_BEADS,
@@ -119,6 +120,21 @@ describe("the Ether beats (#5386)", () => {
     expect(at(0.05).length).toBeGreaterThan(0);
     expect(at(0.05)).toEqual(at(0.6));
   });
+
+  it.each([...SASH_BEATS.map(([id]) => id), "glyph-of-restoration"])(
+    "%s holds its still for the beat's 0.9 s under reduced motion, and paints nothing after",
+    (id) => {
+      const art = impactOf(id);
+      const healed = { hits: [hit({ ...wearer, damage: 0, healed: 1, healedFor: 54 })] };
+      const at = (age: number, reducedMotion: boolean): Mark[] =>
+        drawn(art, strike(age, { ...healed, energy: true, reducedMotion }));
+      expect(at(0.2, true).length).toBeGreaterThan(0);
+      expect(at(0.2, true)).toEqual(at(0.85, true));
+      for (const reducedMotion of [false, true]) {
+        expect(at(BEAT_SECONDS, reducedMotion)).toEqual([]);
+      }
+    },
+  );
 });
 
 describe("Energy Boon's land (#5386)", () => {

@@ -10,8 +10,8 @@
  * cast's own `marked` landing paints nothing. Energy Boon's thread and Energy
  * Blast's surge are drawn in their impact from the caster's hand when it is in
  * the frame, and not at all when it is not; the beads and the burst need only
- * the hit. Every look is pure. Under reduced motion a beat is its still, the
- * thread and the surge appear whole.
+ * the hit. Every look is pure. Under reduced motion a beat is its still for
+ * its 0.9 s; Boon and Blast, strikes, show whole for the still flash alone.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
@@ -45,7 +45,7 @@ import {
   PRODIGY_SASH,
   RENEWAL_SASH,
 } from "./ether-statuses.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
+import { clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
 import type {
@@ -172,7 +172,8 @@ const BLAST_CAST: CastArt = {
     silverHand(painter, frame.hand, grow);
     const gather = frame.reducedMotion ? 0.5 : (frame.beat.progress * 4) % 1;
     for (let index = 0; index < 3; index += 1) {
-      const angle = (index / 3) * TURN + Math.floor(frame.beat.progress * 4) * 0.9;
+      const turn = frame.reducedMotion ? 0 : Math.floor(frame.beat.progress * 4) * 0.9;
+      const angle = (index / 3) * TURN + turn;
       const out = 11 * (1 - easeOut(gather));
       bead(
         painter,
@@ -216,7 +217,7 @@ const PRODIGY_CAST: CastArt = {
 
 /** Whether a frame is a beat: the spell gave Energy or healed. A `marked` hit alone is the cast. */
 export function beats(frame: ImpactFrame): boolean {
-  return frame.energy || frame.hits.some((hit) => hit.healed > 0);
+  return frame.age < BEAT_SECONDS && (frame.energy || frame.hits.some((hit) => hit.healed > 0));
 }
 
 /** The body a beat plays on: the one it healed, else the caster, where a hitless one stands. */
@@ -341,6 +342,9 @@ const BOON_LAND: ImpactArt = {
     // The thread runs between the chests.
   },
   paintAir(painter, frame) {
+    if (frame.age >= (frame.reducedMotion ? STILL_FLASH : BOON_SECONDS)) {
+      return;
+    }
     const caster = casterOf(frame);
     const ally = frame.hits.find((hit) => !isCaster(frame, hit));
     const fall = fallOf(frame);
@@ -435,6 +439,9 @@ const BLAST_LAND: ImpactArt = {
     // The surge and the burst are in the air.
   },
   paintAir(painter, frame) {
+    if (frame.age >= (frame.reducedMotion ? STILL_FLASH : BLAST_SECONDS)) {
+      return;
+    }
     const t = frame.reducedMotion ? 0 : clamp01(frame.age / BLAST_SECONDS);
     const caster = casterOf(frame);
     for (const hit of frame.hits.filter((struck) => struck.damage > 0)) {
