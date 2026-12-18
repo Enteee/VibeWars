@@ -17,9 +17,12 @@ import {
   respawnMotesBy,
   respawnRing,
   respawnScale,
+  risingIds,
   slideAway,
   slideOffset,
   startReaction,
+  startRespawns,
+  type BodyRespawn,
 } from "./body-reactions.js";
 
 describe("hit flash", () => {
@@ -129,5 +132,41 @@ describe("the list", () => {
     decayReactions(list, 0, 1);
     expect(list).toHaveLength(MAX_REACTIONS);
     expect(list[0]?.id).toBe("5");
+  });
+});
+
+describe("a rise in place of the respawn column (#5383)", () => {
+  const raise = (skillId: string, id: string, raised = true) => ({
+    strike: { skillId, hits: [{ id, raised }] },
+  });
+
+  it("knows the bodies a live resurrection is raising, and no other strike's", () => {
+    const rising = risingIds([
+      raise("monk.restore-life", "ann"),
+      raise("monk.resurrection-chant", "bob"),
+      raise("monk.renew-life", "cid", false),
+      raise("monk.heal-area", "dan"),
+    ]);
+    expect([...rising].sort()).toEqual(["ann", "bob"]);
+  });
+
+  it("starts no column for a body the raise landed on before its flip", () => {
+    const list: BodyRespawn[] = [];
+    startRespawns(list, ["ann"], risingIds([raise("monk.restore-life", "ann")]));
+    expect(list).toEqual([]);
+  });
+
+  it("cancels the column a flip started before the raise landed, and keeps the others", () => {
+    const list: BodyRespawn[] = [];
+    startRespawns(list, ["ann", "bob"], new Set());
+    expect(list.map((item) => item.id)).toEqual(["ann", "bob"]);
+    startRespawns(list, [], risingIds([raise("monk.renew-life", "ann")]));
+    expect(list.map((item) => item.id)).toEqual(["bob"]);
+  });
+
+  it("keeps the column for a shrine or match respawn", () => {
+    const list: BodyRespawn[] = [];
+    startRespawns(list, ["ann"], risingIds([raise("monk.heal-area", "ann")]));
+    expect(list).toEqual([{ id: "ann", ageSeconds: 0, motes: 0 }]);
   });
 });

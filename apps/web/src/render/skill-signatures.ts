@@ -178,6 +178,8 @@ export interface ImpactHit {
   readonly marked: boolean;
   /** Whether this strike cut its cast or swing short (#5373): only then does an interrupt snap. */
   readonly interrupted: boolean;
+  /** Whether this strike raised it from the dead (#5383). */
+  readonly raised: boolean;
 }
 
 /** One frame of a signature strike (#5279), as its art sees it. */
@@ -195,6 +197,8 @@ export interface ImpactFrame {
   readonly energy: boolean;
   /** The longest Burning it set, s; 0 for none. */
   readonly burnSeconds: number;
+  /** The health the caster gave up for it, summed (#5383); 0 for none. */
+  readonly casterPaid: number;
   /** How long since it landed, s. */
   readonly age: number;
   readonly reducedMotion: boolean;

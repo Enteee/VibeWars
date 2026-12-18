@@ -94,6 +94,8 @@ const FLOURISHES: readonly string[] = [
  * The answers of the Healing Prayers enchantments (#5371) are heals on the
  * same rules, and draw nothing for a hit no heal or removal reached;
  * holy-worn.test.ts tests them.
+ * The shared heals and resurrections (#5383) bloom only on a body a heal
+ * reached, and rise only on one raised; holy-party.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -124,6 +126,18 @@ const HEALS: readonly string[] = [
   "monk.healing-hands",
   "monk.healing-seed",
   "monk.supportive-spirit",
+  "monk.heal-area",
+  "monk.healing-ring",
+  "monk.kareis-healing-circle",
+  "monk.heal-party",
+  "monk.light-of-deliverance",
+  "monk.healing-burst",
+  "monk.healing-ribbon",
+  "monk.infuse-health",
+  "monk.signet-of-rejuvenation",
+  "monk.restore-life",
+  "monk.resurrection-chant",
+  "monk.renew-life",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

@@ -418,7 +418,9 @@ import {
   respawnMotesBy,
   respawnRing,
   respawnScale,
+  risingIds,
   slideOffset,
+  startRespawns,
   startReaction,
   type BodyDeath,
   type BodyFlash,
@@ -4351,6 +4353,7 @@ export class ArenaScene extends Phaser.Scene {
       hits,
       energy: strike.energy,
       burnSeconds: strike.burnSeconds,
+      casterPaid: strike.casterPaid,
       age: this.now - live.startedAt,
       reducedMotion: this.reducedMotion,
       seed: live.seed,
@@ -4754,17 +4757,19 @@ export class ArenaScene extends Phaser.Scene {
     decayReactions(this.bodyFlashes, dt, FLASH_SECONDS);
     decayReactions(this.bodyDeaths, dt, DEATH_SECONDS);
     decayReactions(this.bodyRespawns, dt, RESPAWN_SECONDS);
+    const returned: string[] = [];
     for (const actor of actors) {
       const before = this.wasDead.get(actor.id);
       if (before !== undefined && before !== actor.dead) {
         if (actor.dead) {
           startReaction(this.bodyDeaths, { id: actor.id, ageSeconds: 0 });
         } else {
-          startReaction(this.bodyRespawns, { id: actor.id, ageSeconds: 0, motes: 0 });
+          returned.push(actor.id);
         }
       }
       this.wasDead.set(actor.id, actor.dead);
     }
+    startRespawns(this.bodyRespawns, returned, risingIds(this.signatureStrikes));
     for (const id of this.wasDead.keys()) {
       if (!actors.some((actor) => actor.id === id)) {
         this.wasDead.delete(id);

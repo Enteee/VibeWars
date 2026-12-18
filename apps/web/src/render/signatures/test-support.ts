@@ -130,6 +130,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     knocked: false,
     marked: false,
     interrupted: false,
+    raised: false,
     ...at,
   };
 }
@@ -143,6 +144,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     hits: [hit()],
     energy: false,
     burnSeconds: 3,
+    casterPaid: 0,
     age,
     reducedMotion: false,
     seed: 5,

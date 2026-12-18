@@ -187,3 +187,58 @@ export function startReaction<T extends { id: string }>(list: T[], next: T): voi
     list.push(next);
   }
 }
+
+/** The skills whose rise stands in for the respawn column (#5383): the resurrections. */
+export const RISE_SKILLS: ReadonlySet<string> = new Set([
+  "monk.restore-life",
+  "monk.resurrection-chant",
+  "monk.renew-life",
+]);
+
+/** The bodies a live resurrection's strike is raising (#5383). */
+export function risingIds(
+  strikes: readonly {
+    readonly strike: {
+      readonly skillId: string;
+      readonly hits: readonly { readonly id: string; readonly raised: boolean }[];
+    };
+  }[],
+): Set<string> {
+  const rising = new Set<string>();
+  for (const { strike } of strikes) {
+    if (RISE_SKILLS.has(strike.skillId)) {
+      for (const hit of strike.hits) {
+        if (hit.raised) {
+          rising.add(hit.id);
+        }
+      }
+    }
+  }
+  return rising;
+}
+
+/**
+ * Start the respawn column for each body in `returned` (#3365), but never
+ * for one a resurrection is raising, and cancel any already running for one
+ * (#5383): the snapshot's flip and the raise's message come in either order,
+ * and the rise is that body's return. Shrine and match respawns keep it.
+ */
+export function startRespawns(
+  list: BodyRespawn[],
+  returned: readonly string[],
+  rising: ReadonlySet<string>,
+): void {
+  for (const id of returned) {
+    if (!rising.has(id)) {
+      startReaction(list, { id, ageSeconds: 0, motes: 0 });
+    }
+  }
+  let kept = 0;
+  for (const item of list) {
+    if (!rising.has(item.id)) {
+      list[kept] = item;
+      kept += 1;
+    }
+  }
+  list.length = kept;
+}
