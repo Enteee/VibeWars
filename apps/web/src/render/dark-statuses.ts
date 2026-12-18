@@ -59,6 +59,7 @@ import {
 import { darkPalm, gazeBeam } from "./dark-steals.js";
 import { ELITE_GOLD } from "./elite-moments.js";
 import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { bodyBounds, elapsed, holds, shoulder } from "./fire-statuses.js";
 import type {
   CastArt,
@@ -291,12 +292,16 @@ function biteBeat(frame: ImpactFrame): number {
   return frame.reducedMotion ? BITE_STILL : clamp01(frame.age / BITE_SECONDS);
 }
 
-/** A hit's body, as an on-body mark sees it: its feet, its height and the strike's radius. */
+/**
+ * A hit's body, as an on-body mark sees it: its feet, its height and a
+ * body's radius. Never an area's: that would set an area strike's marks out
+ * past the body (#5378).
+ */
 export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
   return {
     at: hit.at,
     tall: hit.tall,
-    radius: Math.min(frame.radius, hit.tall > 0 ? hit.tall : frame.radius),
+    radius: Math.min(ACTOR_RADIUS, hit.tall > 0 ? hit.tall : ACTOR_RADIUS),
     moving: undefined,
     facing: hit.facing,
     clock: 0,

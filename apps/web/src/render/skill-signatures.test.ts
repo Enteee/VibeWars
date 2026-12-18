@@ -75,9 +75,12 @@ describe("the signature registry (#5272)", () => {
  * bloom on their wearer for 0.9 s, still for all of it under reduced motion:
  * ether-signatures.test.ts tests them. So is Ulcerous Lungs' cough (#5376), which
  * plays on the Bleeding its trigger applies, a hit with no damage:
- * dark-casting.test.ts tests it. So are the Illusion images (#5421), whose
- * cast is a marked hit and whose triggers are a pulse on damage or a step-in
- * on a hit with none: arcane-illusion.test.ts tests them.
+ * dark-casting.test.ts tests it. So are the rot curses (#5378), whose clot,
+ * palm and plague motes play only on the conditions a hit was `applied`, or
+ * on the caster it paid or healed: dark-rot.test.ts tests them. So are the
+ * Illusion images (#5421), whose cast is a marked hit and whose triggers are
+ * a pulse on damage or a step-in on a hit with none: arcane-illusion.test.ts
+ * tests them.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -94,6 +97,16 @@ const FLOURISHES: readonly string[] = [
   "elementalist.master-of-magic",
   "elementalist.elemental-attunement",
   "necromancer.ulcerous-lungs",
+  "necromancer.enfeeble",
+  "necromancer.enfeebling-blood",
+  "necromancer.enfeebling-touch",
+  "necromancer.weaken-armor",
+  "necromancer.envenom-enchantments",
+  "necromancer.parasitic-bond",
+  "necromancer.plague-touch",
+  "necromancer.plague-sending",
+  "necromancer.plague-signet",
+  "necromancer.feast-of-corruption",
   "mesmer.conjure-phantasm",
   "mesmer.conjure-nightmare",
   "mesmer.phantom-pain",
