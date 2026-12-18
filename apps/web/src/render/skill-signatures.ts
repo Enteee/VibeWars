@@ -15,6 +15,7 @@ import type {
 } from "@vibewars/game-core";
 
 import type { CastBeat } from "./attack-clock.js";
+import { capeJumped } from "./cape-motion.js";
 import { type Box, overlaps } from "./graphics-cull.js";
 import type { GuardBeat, TurnBeat } from "./guard-beats.js";
 import { ELEMENTALIST_SIGNATURES } from "./signatures/elementalist.js";
@@ -169,6 +170,54 @@ export function castCorpses(
   return all ? fresh : fresh.slice(0, 1);
 }
 
+/** What `exploitedBy` reads off a body: a corpse's, and who it is. */
+export interface ExploitBody extends CorpseBody {
+  readonly id: string;
+}
+
+/**
+ * The feet of the corpse a strike from `casterFeet` on `layer` exploited
+ * (#5411): one fresh in `before` and exploited in `after`, within
+ * `radius`, the nearest if two turned at once. The sim never names it, so
+ * the turn is the only cue. `undefined` for none: a sacrifice instead.
+ */
+export function exploitedBy(
+  before: readonly ExploitBody[],
+  after: readonly ExploitBody[],
+  casterFeet: Point,
+  layer: number,
+  radius: number,
+): Point | undefined {
+  const fresh = new Set(
+    before.filter((body) => body.dead && !body.exploited).map((body) => body.id),
+  );
+  let nearest: { at: Point; away: number } | undefined;
+  for (const body of after) {
+    if (!body.dead || !body.exploited || body.layer !== layer || !fresh.has(body.id)) {
+      continue;
+    }
+    const away = Math.hypot(body.position.x - casterFeet.x, body.position.y - casterFeet.y);
+    if (away <= radius && (nearest === undefined || away < nearest.away)) {
+      nearest = { at: body.position, away };
+    }
+  }
+  return nearest?.at;
+}
+
+/**
+ * A shadow step (#5411): from `previousFeet` to `feet` when a body of
+ * `radius` moved further than a walk can, the cape's rule; `undefined`
+ * for a walk.
+ */
+export function stepOf(
+  previousFeet: Point,
+  feet: Point,
+  radius: number,
+): { readonly from: Point; readonly to: Point } | undefined {
+  const moved = Math.hypot(feet.x - previousFeet.x, feet.y - previousFeet.y);
+  return capeJumped(moved, radius) ? { from: previousFeet, to: feet } : undefined;
+}
+
 /** What `closestMinion` reads off a body. */
 export interface OwnedBody {
   readonly position: Point;
@@ -308,6 +357,13 @@ export interface ImpactFrame {
    * the Dead spends one: found after it has left; `undefined` for none.
    */
   readonly spent: Point | undefined;
+  /**
+   * The feet of the corpse it exploited (#5411), as Soul Feast takes one:
+   * the one whose ink turned as it landed; `undefined` for none seen.
+   */
+  readonly exploited: Point | undefined;
+  /** Where its caster shadow stepped from and landed (#5411); `undefined` for none seen. */
+  readonly step: { readonly from: Point; readonly to: Point } | undefined;
   /** How long since it landed, s. */
   readonly age: number;
   readonly reducedMotion: boolean;
@@ -330,6 +386,13 @@ export interface ImpactArt {
   casterBounds?(hand: Point): Box;
   /** What it paints round the minion its message spent (#5408), where that stood; for an art drawn from there. */
   spentBounds?(spent: Point): Box;
+  /**
+   * What it paints from the corpse it exploited (#5411) to its caster's
+   * hand, `undefined` once gone; for an art drawn there, a thread between.
+   */
+  exploitedBounds?(exploited: Point, hand: Point | undefined): Box;
+  /** What it paints round where its caster stepped from (#5411); for an art drawn there. */
+  stepBounds?(from: Point): Box;
   /**
    * Whether it plays on the body it was cast on when nothing happened to it
    * (#5368): a heal on a full-health ally sends no event, and still lands
@@ -537,6 +600,20 @@ export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boole
     art.spentBounds !== undefined &&
     frame.spent !== undefined &&
     overlaps(art.spentBounds(frame.spent), view)
+  ) {
+    return true;
+  }
+  if (
+    art.exploitedBounds !== undefined &&
+    frame.exploited !== undefined &&
+    overlaps(art.exploitedBounds(frame.exploited, frame.caster), view)
+  ) {
+    return true;
+  }
+  if (
+    art.stepBounds !== undefined &&
+    frame.step !== undefined &&
+    overlaps(art.stepBounds(frame.step.from), view)
   ) {
     return true;
   }

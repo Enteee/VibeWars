@@ -355,7 +355,7 @@ const SPENT_REACH = 12;
  * One low tendril along the ground from `from` to `to`, `k` of the way,
  * thin discs riding it with a lit rim: Feast's smoke, which runs.
  */
-function groundSmoke(
+export function groundSmoke(
   painter: SignaturePainter,
   from: Point,
   to: Point,

@@ -128,6 +128,8 @@ export interface SignatureStrike {
   readonly casterPaid: number;
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
+  /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
+  readonly stepped: boolean;
 }
 
 /**
@@ -193,6 +195,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   let burnSeconds = 0;
   let casterPaid = 0;
   let spentId: string | undefined;
+  let stepped = false;
   for (const event of message.events) {
     if (event.kind === "status-applied") {
       applied.set(event.targetId, [...(applied.get(event.targetId) ?? []), event.statusId]);
@@ -245,6 +248,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "sacrifice" && event.targetId === message.casterSessionId) {
       // What the caster paid is the frame's, never a hit on the caster (#5383).
       casterPaid += event.amount;
+    } else if (event.kind === "shadow-stepped" && event.targetId === message.casterSessionId) {
+      // The step is read off the caster's feet jumping, its art from where it stood (#5411).
+      stepped = true;
     } else if (event.kind === "creature-destroyed") {
       // A minion it spent makes no hit: it is gone, and its art plays from where it stood (#5408).
       spentId = event.targetId;
@@ -300,6 +306,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     burnSeconds,
     casterPaid,
     spentId,
+    stepped,
   };
 }
 

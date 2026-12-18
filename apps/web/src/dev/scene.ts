@@ -455,6 +455,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           burnSeconds: 3,
           casterPaid: 0,
           spentId: undefined,
+          stepped: false,
         });
       }
       const clock = (performance.now() - startedAt) / 1000;
