@@ -26,7 +26,12 @@ export type LockShape =
   /** Psychic Distraction's own bar: the shutter with a gold notch, the elite left free. */
   | "notched"
   /** A thievery's copy: a clear pane with the robbed foe's team dot, at the caster's hand. */
-  | "borrowed";
+  | "borrowed"
+  /**
+   * A Monk's own price (#5436): the mend board's banked hand, its rim thinning
+   * (docs/art/5273-holy-vow-study.md), Spell Shield's end and Peace and Harmony's.
+   */
+  | "banked";
 
 /** One mark on one body: a message's disables of it, or the copy a thievery gave its caster. */
 export interface LockEntry {
@@ -71,6 +76,9 @@ function shapeOf(skillId: string, own: boolean): LockShape {
       return "shutter";
     case "mesmer.psychic-distraction":
       return own ? "notched" : "lock";
+    case "monk.spell-shield":
+    case "monk.peace-and-harmony":
+      return "banked";
     default:
       return "lock";
   }
