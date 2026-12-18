@@ -81,7 +81,9 @@ adds four rules:
 
 The master wears three marks of its own, all inside r+6 and in three
 places that never overlap: the **crown** (Aura of the Lich) on the top
-rim, three bone points with smoke curling between them; the **band**
+rim, two bone horns flanking the stack badge, leaning outward, with
+smoke curling between them under the badge's lower edge (#5435: a
+middle point sat under the badge and never showed); the **band**
 (Order of Undeath) across the chest, a dark bar with one maroon bead at
 its middle; the **stub** (Infuse Condition) off the cue slot, a short
 smoke thread with a pale bead at its tip, pointing at the closest
@@ -215,7 +217,7 @@ second panel is the three horror variants beside the plain horror: glow
 on the ribs, a lean with an arm down, spurs at the shoulders. Three
 horrors told apart by one mark each, as the worn board tells statuses.
 The third panel puts the master's marks beside their Curses look-alikes
-at 1.9x: the crown against the pall (bone points over smoke, on the
+at 1.9x: the crown against the pall (bone horns over smoke, on the
 master, against smoke alone on a foe's upper rim), the stub against the
 leech (off the cue slot outward, ending in a bead, against hanging in
 the slot), the band alone across the chest. None is a Curses shape. The
@@ -239,7 +241,7 @@ Row 15 draws the kit at game zoom on Heavenly Court marble, Isle wet
 sand, Training Ground grass without the rim and with it. Bone is near
 the marble's value, so a figure is read there by its dark gaps and its
 team plate, not by the bone; the smoke pool under a rise is a shadow and
-the call's tendril reads as one. The crown's points vanish into pale and
+the call's tendril reads as one. The crown's horns vanish into pale and
 its smoke carries it. On sand the same; flesh sits closer to the sand
 than bone does, and the golem's seams and plate hold it; the thread's
 maroon is the strongest mark on a pale floor. On grass without the rim
