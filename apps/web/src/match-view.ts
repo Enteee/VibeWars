@@ -755,6 +755,7 @@ export function toArenaSnapshot(
         health: player.health,
         maxHealth: player.maxHealth,
         healthPips: player.healthPips,
+        ownerId: player.creature?.ownerId ?? undefined,
         dead: player.dead,
         exploited: player.corpseExploited,
         // From the snapshot, not the event, so a dropped event or a late
@@ -769,6 +770,7 @@ export function toArenaSnapshot(
             ? Math.max(0, Math.min(1, 1 - player.castRemaining / player.castTotal))
             : undefined,
         castType: player.castTotal > 0 ? castBadgeType(player.castingSkillId) : undefined,
+        castSkillId: player.castTotal > 0 ? player.castingSkillId : undefined,
         statuses,
         enchanted: rings.enchanted,
         stanced: rings.stanced,

@@ -91,6 +91,15 @@ import {
 } from "../dark-statuses.js";
 import { ANIMATE, AURA_OF_THE_LICH } from "../dark-risen.js";
 import {
+  BLOOD_OF_THE_MASTER,
+  FEAST_FOR_THE_DEAD,
+  INFUSE_CONDITION,
+  JAGGED_BONES,
+  ORDER_OF_UNDEATH,
+  TASTE_OF_DEATH,
+  VERATAS_SACRIFICE,
+} from "../dark-threads.js";
+import {
   CHILBLAINS,
   CORRUPT_ENCHANTMENT,
   DEFILE_ENCHANTMENTS,
@@ -211,4 +220,12 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.animate-shambling-horror": ANIMATE,
   "necromancer.animate-flesh-golem": ANIMATE,
   "necromancer.aura-of-the-lich": AURA_OF_THE_LICH,
+  // Death Magic: the master's threads (#5408).
+  "necromancer.blood-of-the-master": BLOOD_OF_THE_MASTER,
+  "necromancer.veratas-sacrifice": VERATAS_SACRIFICE,
+  "necromancer.infuse-condition": INFUSE_CONDITION,
+  "necromancer.order-of-undeath": ORDER_OF_UNDEATH,
+  "necromancer.jagged-bones": JAGGED_BONES,
+  "necromancer.taste-of-death": TASTE_OF_DEATH,
+  "necromancer.feast-for-the-dead": FEAST_FOR_THE_DEAD,
 };

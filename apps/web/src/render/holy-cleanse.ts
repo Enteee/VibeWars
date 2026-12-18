@@ -155,7 +155,7 @@ function stroke(painter: SignaturePainter, ring: Ring, on: number, lit: number):
  * smudges lifting, the first the ember when `ember`. Under reduced motion
  * the stroke stands at full over a shoulder already clear.
  */
-function wipe(
+export function wipe(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
@@ -191,7 +191,7 @@ function wipe(
  * with a white heart as it rises (the gilding). Under reduced motion the pale
  * pane stands half risen and the gilding is the disc at rest.
  */
-function liftPanes(
+export function liftPanes(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,

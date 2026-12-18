@@ -8,7 +8,9 @@ import {
   RISEN_LOOKS,
   riseDelays,
   risenChanges,
+  risenLeft,
   rotDrips,
+  struckBody,
   type RisenBody,
   type RisenFrame,
   type RisenLook,
@@ -185,6 +187,32 @@ describe("Death Magic, the rise and the vanish (#5407)", () => {
           body("d", "bone-horror", { position: { x: 101, y: 100 } }),
         ]),
       ).toEqual([0, MINION_STAGGER, 0, 0]);
+    });
+  });
+
+  describe("a minion that left (#5408)", () => {
+    const minion = body("m", "bone-minion", { position: { x: 40, y: 60 } });
+    const foe = body("f", undefined);
+
+    it("is remembered where it last stood, dead or alive, and only a minion", () => {
+      const corpse = body("c", "bone-horror", { dead: true });
+      const left = risenLeft([minion, corpse, foe], []);
+      expect([...left.keys()]).toEqual(["m", "c"]);
+      expect(left.get("m")?.position).toEqual({ x: 40, y: 60 });
+      expect(risenLeft([minion], [minion]).size).toBe(0);
+    });
+
+    it("is what Taste of Death lands on when it left in the snapshot before its message", () => {
+      // The minion the strike killed is gone from the snapshot the message is read with.
+      const left = risenLeft([minion, foe], [foe]);
+      expect(struckBody("m", [foe], left, false)).toEqual({ body: minion, gone: true });
+      expect(struckBody("f", [foe], left, false)).toEqual({ body: foe, gone: false });
+    });
+
+    it("is looked up once: not when the strike already saw it, nor when it never was", () => {
+      const left = risenLeft([minion], []);
+      expect(struckBody("m", [], left, true)).toBeUndefined();
+      expect(struckBody("x", [], left, false)).toBeUndefined();
     });
   });
 

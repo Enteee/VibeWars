@@ -26,9 +26,11 @@ const frame: OnBodyFrame = {
   worn: [],
   castProgress: null,
   castType: null,
+  castSkillId: null,
   backfiredAt: null,
   renewedAt: null,
   hexed: false,
+  minion: undefined,
   seed: 0,
 };
 
