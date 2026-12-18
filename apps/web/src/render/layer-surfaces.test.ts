@@ -555,6 +555,7 @@ describe("clicking a character on a layered map (#2831)", () => {
     team: "enemy",
     health: 500,
     maxHealth: 500,
+    healthPips: 0,
     exploited: false,
     knockedDown: false,
     knockdownRemaining: 0,

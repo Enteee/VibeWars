@@ -151,6 +151,8 @@ export interface RenderableActor {
   readonly team: "ally" | "enemy" | "third" | "self";
   readonly health: number;
   readonly maxHealth: number;
+  /** Its net health regeneration (+) or degeneration (−), in pips (#504): a minion's rot drips by it (#5407). */
+  readonly healthPips: number;
   readonly dead: boolean;
   /** A corpse a skill has exploited (#466): drawn darker. */
   readonly exploited: boolean;
