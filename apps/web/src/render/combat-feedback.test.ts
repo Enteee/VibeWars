@@ -21,6 +21,7 @@ import {
   showCombatFeedback,
   signatureStrikeOf,
   swingFlashFor,
+  turnBeatsOf,
   type SignatureStrike,
 } from "./combat-feedback.js";
 import { signatureOf } from "./skill-signatures.js";
@@ -122,6 +123,7 @@ function floated(
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addTurnBeats: () => undefined,
       struckTwice: () => undefined,
     },
     {
@@ -209,6 +211,7 @@ describe("showCombatFeedback", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
+          addTurnBeats: () => undefined,
           struckTwice: () => undefined,
         },
         {
@@ -256,6 +259,7 @@ describe("showCombatFeedback", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -327,6 +331,7 @@ describe("showCombatFeedback", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -366,6 +371,7 @@ describe("a number over a raised body", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -410,6 +416,7 @@ describe("showCombatFeedback and areas", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -504,6 +511,7 @@ describe("swingFlashFor (#161)", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
+          addTurnBeats: () => undefined,
         },
         swing("weapon"),
         snapshot(weaponId),
@@ -567,6 +575,7 @@ describe("swingFlashFor (#161)", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
       snapshot("daggers"),
@@ -590,6 +599,7 @@ describe("swingFlashFor (#161)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addTurnBeats: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0);
@@ -616,6 +626,7 @@ describe("swingFlashFor (#161)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addTurnBeats: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
     expect(landed).toEqual([]);
@@ -649,6 +660,7 @@ describe("hit flash (#3365)", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -1032,6 +1044,7 @@ describe("signature strikes (#5279)", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: (locked) => fed.push(locked),
           addGuardBeats: () => undefined,
+          addTurnBeats: () => undefined,
           struckTwice: () => undefined,
         },
         message,
@@ -1066,6 +1079,7 @@ describe("signature strikes (#5279)", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
           addGuardBeats: (beaten) => fed.push(beaten),
+          addTurnBeats: () => undefined,
           struckTwice: () => undefined,
         },
         message,
@@ -1110,6 +1124,7 @@ describe("signature strikes (#5279)", () => {
         addSignatureStrike: (strike) => strikes.push(strike),
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
         struckTwice: () => undefined,
       },
       mindBurn,
@@ -1119,5 +1134,84 @@ describe("signature strikes (#5279)", () => {
     expect(strikes).toHaveLength(1);
     expect(impacts).toEqual([]);
     expect(texts.length).toBeGreaterThan(0);
+  });
+});
+
+describe("turnBeatsOf (#5394)", () => {
+  /** A swing by `caster` with `events`; "me" is on team 0, "them" on team 1. */
+  const swing = (caster: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: caster,
+    cause: "weapon",
+    skillId: "",
+    weaponId: "sword",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const teamOf = (id: string): number | undefined =>
+    id === "me" ? 0 : id === "them" ? 1 : undefined;
+
+  it("turns a spent reversal into its heal, or 0 with none", () => {
+    const spent = {
+      kind: "status-expired",
+      targetId: "me",
+      statusId: "reversal-of-fortune",
+    } as const;
+    expect(
+      turnBeatsOf(swing("them", [spent, { kind: "heal", targetId: "me", amount: 67 }]), teamOf),
+    ).toEqual(new Map([["me", 67]]));
+    expect(turnBeatsOf(swing("them", [spent]), teamOf)).toEqual(new Map([["me", 0]]));
+    expect(
+      turnBeatsOf(
+        swing("them", [{ kind: "status-expired", targetId: "me", statusId: "life-sheath" }]),
+        teamOf,
+      ),
+    ).toEqual(new Map([["me", 0]]));
+  });
+
+  it("turns a heal in a foe's message, not in an ally's or an unknown caster's", () => {
+    const heal = { kind: "heal", targetId: "me", amount: 49 } as const;
+    expect(turnBeatsOf(swing("them", [heal]), teamOf)).toEqual(new Map([["me", 49]]));
+    expect(turnBeatsOf(swing("me", [heal]), teamOf).size).toBe(0);
+    expect(turnBeatsOf(swing("gone", [heal]), teamOf).size).toBe(0);
+  });
+
+  it("takes nothing from another status running out", () => {
+    const other = { kind: "status-expired", targetId: "me", statusId: "guardian" } as const;
+    expect(turnBeatsOf(swing("me", [other]), teamOf).size).toBe(0);
+  });
+
+  it("hands a turned message to the scene, and no other", () => {
+    const fed: ReadonlyMap<string, number>[] = [];
+    const sink = {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: () => undefined,
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addTurnBeats: (turned: ReadonlyMap<string, number>) => fed.push(turned),
+      struckTwice: () => undefined,
+    };
+    const snapshot = { ...SNAPSHOT, players: [player("me"), { ...player("them"), team: 1 }] };
+    showCombatFeedback(
+      sink,
+      swing("them", [{ kind: "heal", targetId: "me", amount: 30 }]),
+      snapshot,
+      0,
+    );
+    showCombatFeedback(
+      sink,
+      swing("me", [{ kind: "heal", targetId: "me", amount: 30 }]),
+      snapshot,
+      0,
+    );
+    expect(fed).toEqual([new Map([["me", 30]])]);
   });
 });

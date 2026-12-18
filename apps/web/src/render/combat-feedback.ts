@@ -62,6 +62,8 @@ export interface FloatingTextSink {
   addSkillLocks(message: CombatMessage): void;
   /** A message blocked or missed attacks (#5392): a Protection guard on the target flares. */
   addGuardBeats(message: CombatMessage): void;
+  /** A message turned blows into health on these bodies (#5394): a reversal's hook opens. */
+  addTurnBeats(turned: ReadonlyMap<string, number>): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -267,6 +269,40 @@ export function swingFlashFor(
 
 /** Turn server combat events into floating numbers above the right actor. */
 /** The bolt a Storm Beacon's strike draws (#2694); nothing for any other message. */
+/** The two reversals that spend themselves on a blow: their `status-expired` is the turn (#5394). */
+const SPENT_REVERSALS: ReadonlySet<string> = new Set(["reversal-of-fortune", "life-sheath"]);
+
+/**
+ * The bodies `message` turned a blow on (#5394), and the health each got:
+ * a body that spent Reversal of Fortune or Life Sheath in it, or one a foe's
+ * message healed, which is Mark of Protection turning the hit. The heal is
+ * 0 on a body at full health, which sends none. `teamOf` is a body's team
+ * in the snapshot; a caster not in it turns nothing on a heal.
+ */
+export function turnBeatsOf(
+  message: CombatMessage,
+  teamOf: (id: string) => number | undefined,
+): ReadonlyMap<string, number> {
+  const casterTeam = teamOf(message.casterSessionId);
+  const turned = new Map<string, number>();
+  for (const event of message.events) {
+    if (event.kind === "status-expired" && SPENT_REVERSALS.has(event.statusId)) {
+      turned.set(event.targetId, turned.get(event.targetId) ?? 0);
+    } else if (event.kind === "heal") {
+      const team = teamOf(event.targetId);
+      if (casterTeam !== undefined && team !== undefined && team !== casterTeam) {
+        turned.set(event.targetId, turned.get(event.targetId) ?? 0);
+      }
+    }
+  }
+  for (const event of message.events) {
+    if (event.kind === "heal" && turned.has(event.targetId)) {
+      turned.set(event.targetId, (turned.get(event.targetId) ?? 0) + event.amount);
+    }
+  }
+  return turned;
+}
+
 export function beaconBoltFor(
   message: CombatMessage,
   snapshot: MatchSnapshot,
@@ -312,6 +348,13 @@ export function showCombatFeedback(
     )
   ) {
     scene.addGuardBeats(message);
+  }
+  const turned = turnBeatsOf(
+    message,
+    (id) => snapshot.players.find((p) => p.sessionId === id)?.team,
+  );
+  if (turned.size > 0) {
+    scene.addTurnBeats(turned);
   }
   const impacts = strike === undefined ? impactsFor(message) : [];
   if (impacts.length > 0) {

@@ -49,3 +49,49 @@ export class GuardBeats {
     return beat !== undefined && clock - beat.at < GUARD_BEAT_SECONDS ? beat : undefined;
   }
 }
+
+/**
+ * A reversal's turn (#5394): the health a blow turned into on a body, and
+ * when on the match clock. `amount` 0 when the body was at full health.
+ */
+export interface TurnBeat {
+  readonly amount: number;
+  readonly at: number;
+}
+
+/** How long a turn stands after its message, s: the answer bloom's 0.6 s. */
+export const TURN_BEAT_SECONDS = 0.6;
+
+/**
+ * The turn beat's map (#5394): each body's latest reversal turn, from
+ * `turnBeatsOf` in the combat feedback, so a hook it wears or just spent
+ * can open on its chest. One per body, the later replacing the earlier.
+ */
+export class TurnBeats {
+  readonly #byActor = new Map<string, TurnBeat>();
+
+  /** Forget every beat: a new arena. */
+  public clear(): void {
+    this.#byActor.clear();
+  }
+
+  /** Take `turned`, health by body id, as beats at match clock `clock`. */
+  public add(turned: ReadonlyMap<string, number>, clock: number): void {
+    for (const [actorId, amount] of turned) {
+      this.#byActor.set(actorId, { amount, at: clock });
+    }
+  }
+
+  /** `actorId`'s beat as it stands at `clock`: dropped once its 0.6 s are past. */
+  public beatOf(actorId: string, clock: number): TurnBeat | undefined {
+    const beat = this.#byActor.get(actorId);
+    if (beat === undefined) {
+      return undefined;
+    }
+    if (clock - beat.at >= TURN_BEAT_SECONDS) {
+      this.#byActor.delete(actorId);
+      return undefined;
+    }
+    return beat;
+  }
+}

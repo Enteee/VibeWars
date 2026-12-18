@@ -48,10 +48,10 @@ export const GUARD_WIDTH = 2;
 /** The guard's half-spans, rad: a 50% block, a 75% block; and Aura of Faith's. */
 export const SPAN_HALF = 45 * DEGREE;
 export const SPAN_WIDE = 67.5 * DEGREE;
-const SPAN_FAITH = 54 * DEGREE;
+export const SPAN_FAITH = 54 * DEGREE;
 /** How far inside the body's edge the armor band lies, and its thickness, px. */
 export const BAND_IN = 1.3;
-const BAND_WIDTH = 1.3;
+export const BAND_WIDTH = 1.3;
 /** The lintel: above the head, px; its half-width, radii; Protective Spirit's and the Bond's thickness, px. */
 const LINTEL_UP = 0.5;
 export const LINTEL_HALF = 0.42;
@@ -100,10 +100,16 @@ const BLOOM_FROM = 4;
 const BLOOM_PER = 18;
 
 /** Every mark's reach: one radius and 6 px round the body. */
-const GUARD_BOUNDS = bodyBounds(1, 6);
+export const GUARD_BOUNDS = bodyBounds(1, 6);
+
+/** Where a ring sits: a body's feet and its radius, px. */
+export interface Ring {
+  readonly at: Point;
+  readonly radius: number;
+}
 
 /** A point on the ring round `frame`'s feet at `radius` px, `angle` rad clockwise from the top. */
-function rimAt(frame: OnBodyFrame, radius: number, angle: number): Point {
+export function rimAt(frame: Ring, radius: number, angle: number): Point {
   return {
     x: frame.at.x + Math.sin(angle) * radius,
     y: frame.at.y - Math.cos(angle) * radius,
@@ -111,7 +117,7 @@ function rimAt(frame: OnBodyFrame, radius: number, angle: number): Point {
 }
 
 /** An arc of the ring round the feet at `radius` px from `from` to `to` rad off the top. */
-function arcOf(frame: OnBodyFrame, radius: number, from: number, to: number): Point[] {
+export function arcOf(frame: Ring, radius: number, from: number, to: number): Point[] {
   const steps = Math.max(2, Math.ceil(((to - from) / (2 * Math.PI)) * 60));
   return Array.from({ length: steps + 1 }, (_, index) =>
     rimAt(frame, radius, from + ((to - from) * index) / steps),
@@ -122,7 +128,7 @@ function arcOf(frame: OnBodyFrame, radius: number, from: number, to: number): Po
  * The Holy help stroke along `points`: a faint wide halo, the light body and
  * a white core, no edge; `flare` 0..1 adds the block's white bloom round it.
  */
-function softLine(
+export function softLine(
   painter: SignaturePainter,
   points: readonly Point[],
   closed: boolean,
@@ -140,6 +146,12 @@ function softLine(
   painter.strokePoints(points, closed);
   painter.lineStyle(width * 0.36, HOLY_CORE, Math.min(1, (0.9 + 0.1 * flare) * lit));
   painter.strokePoints(points, closed);
+}
+
+/** Aura of Faith's mote-gold inner arc under the top rim, `half` rad each way (#5394 reuses it). */
+export function faithArc(painter: SignaturePainter, ring: Ring, half: number, lit: number): void {
+  painter.lineStyle(FAITH_WIDTH, HOLY_MOTE, 0.8 * lit);
+  painter.strokePoints(arcOf(ring, ring.radius - FAITH_IN, -half, half), false);
 }
 
 /** The block's white point at the top of the guard and its two short rays, at `alpha`. */
@@ -246,9 +258,7 @@ function paintRim(painter: SignaturePainter, frame: OnBodyFrame, guard: Guard, p
     }
   }
   if (guard.faith === true) {
-    const inner = SPAN_FAITH * pose.formed;
-    painter.lineStyle(FAITH_WIDTH, HOLY_MOTE, 0.8 * lit);
-    painter.strokePoints(arcOf(frame, r - FAITH_IN, -inner, inner), false);
+    faithArc(painter, frame, SPAN_FAITH * pose.formed, lit);
     const lamp = { x: frame.at.x - 0.5 * r, y: frame.at.y - 0.5 * r };
     painter.fillStyle(HOLY_LIGHT, 0.35 * lit);
     painter.fillCircle(lamp.x, lamp.y, r * 0.18);

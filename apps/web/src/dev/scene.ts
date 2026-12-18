@@ -329,7 +329,9 @@ async function mountMap(
  * `?locks=<id>,<id>` keeps to those skills; `flash` names the lockouts.
  * With `?statuses` and `&blocks`, a body blocks a swing every `BLOCK_EVERY` s and
  * every third is a miss, through the combat feedback, so the Protection
- * guards it wears flare as in a match (#5392).
+ * guards it wears flare as in a match (#5392). With `&turns`, a body turns a
+ * blow every `TURN_EVERY` s, and each body as its statuses change over, so a
+ * reversal it wears, or one just leaving, opens on its chest (#5394).
  */
 export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
@@ -388,6 +390,10 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   const blocks = statusLooks && query.has("blocks");
   let blockAt = 0;
   let blocked = 0;
+  const turns = statusLooks && query.has("turns");
+  let turnAt = 0;
+  let turned = 0;
+  const turnRounds: number[] = [];
   let hits = 0;
   let framesSince = -1;
   let base: ArenaSnapshot | undefined;
@@ -459,6 +465,30 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           showCombatFeedback(viewport.scene, message("", "", [{ kind, targetId }]), match, ground);
         }
       }
+      if (turns && base !== undefined) {
+        // A reversal spent, its heal in turn: on a body each beat, and on each as its statuses change over.
+        const match = connection.getSnapshot();
+        const turn = (targetId: string): void => {
+          turned += 1;
+          showCombatFeedback(
+            viewport.scene,
+            message("", "", turnOn(targetId, turned)),
+            match,
+            ground,
+          );
+        };
+        base.actors.forEach((actor, index) => {
+          const round = Math.floor((clock + index) / STATUS_SECONDS);
+          if (round !== (turnRounds[index] ?? round)) {
+            turn(actor.id);
+          }
+          turnRounds[index] = round;
+        });
+        while (turnAt <= clock) {
+          turnAt += TURN_EVERY;
+          turn(base.actors[(turned * 3) % base.actors.length]?.id ?? "");
+        }
+      }
       if ((fireAreas || statusLooks || locks) && base !== undefined) {
         viewport.scene.setSnapshot({
           ...base,
@@ -515,6 +545,9 @@ const LOCK_EVERY = 16;
 const LOCKOUT_EVERY = 0.25;
 /** How often `&blocks` blocks a swing, s (#5392). */
 const BLOCK_EVERY = 0.3;
+/** How often `&turns` turns a blow, s, and the heals it turns into in turn (#5394). */
+const TURN_EVERY = 0.4;
+const TURN_HEALS = [67, 45, 84, 0] as const;
 /** The most messages one frame sends, should a frame come late. */
 const MAX_DUE = 16;
 
@@ -1116,4 +1149,13 @@ export async function showCharacterSheet(
       return viewport.scene.baking();
     },
   };
+}
+
+/** The `n`th turn on `targetId` (#5394): Reversal of Fortune spent, and its heal unless the body was full. */
+function turnOn(targetId: string, n: number): LockEvent[] {
+  const amount = TURN_HEALS[n % TURN_HEALS.length] ?? 0;
+  return [
+    { kind: "status-expired", targetId, statusId: "reversal-of-fortune" },
+    ...(amount > 0 ? [{ kind: "heal" as const, targetId, amount }] : []),
+  ];
 }

@@ -305,7 +305,7 @@ function emptyPour(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit
 // --- The look of a heal ----------------------------------------------------------
 
 /** How each heal paints a body it healed, and what it paints once per strike. */
-interface Mend {
+export interface Mend {
   /** Over the body it healed: its light. */
   readonly air: (
     painter: SignaturePainter,
@@ -322,7 +322,7 @@ interface Mend {
 }
 
 /** A heal's impact: 0.6 s on each body it healed, then gone. */
-function mend(look: Mend): ImpactArt {
+export function mend(look: Mend): ImpactArt {
   const { air, ground, once, empty } = look;
   return {
     life: () => HEAL_SECONDS,
@@ -622,6 +622,23 @@ function hexPane(
   }
 }
 
+/**
+ * The hex `hit` lost (#5394 reuses it): its pane rising out of the shoulder
+ * slot and shattering upward over the first 0.35 s; under reduced motion,
+ * risen and part shattered, still.
+ */
+export function liftPane(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  const rise = frame.reducedMotion ? 1 : clamp01(frame.age / PANE_RISE);
+  const shatter = frame.reducedMotion
+    ? 0.4
+    : frame.age < PANE_RISE
+      ? 0
+      : clamp01((frame.age - PANE_RISE) / PANE_SHATTER);
+  if (shatter < 1) {
+    hexPane(painter, frame, hit, rise, shatter);
+  }
+}
+
 /** The miss: the sky over the chest brightens a touch, and nothing comes down. */
 function miss(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
   const alpha = frame.reducedMotion
@@ -650,15 +667,7 @@ export const CURE_HEX: SkillSignature = {
   impact: mend({
     air(painter, frame, hit, index) {
       if (hit.removed >= 1) {
-        const rise = frame.reducedMotion ? 1 : clamp01(frame.age / PANE_RISE);
-        const shatter = frame.reducedMotion
-          ? 0.4
-          : frame.age < PANE_RISE
-            ? 0
-            : clamp01((frame.age - PANE_RISE) / PANE_SHATTER);
-        if (shatter < 1) {
-          hexPane(painter, frame, hit, rise, shatter);
-        }
+        liftPane(painter, frame, hit);
       }
       if (hit.healed >= 1) {
         CURED.air(painter, frame, hit, index);
@@ -901,6 +910,20 @@ export const GLIMMER_OF_LIGHT: SkillSignature = {
 const RETURN_MOTES = 3;
 
 /**
+ * A heal's return (#5394 reuses it): on `energy`, `count` motes leaving the
+ * first healed chest after the bloom, on a thread back to the Monk's hand.
+ * Nothing without a heal, the energy, or the Monk on screen.
+ */
+export function giveBack(painter: SignaturePainter, frame: ImpactFrame, count: number): void {
+  const [first] = mended(frame);
+  if (!frame.energy || frame.caster === undefined || first === undefined) {
+    return;
+  }
+  const k = frame.reducedMotion ? 1 : clamp01((frame.age - BEAT) / BEAT);
+  thread(painter, frame, chestOf(first), frame.caster, count, k);
+}
+
+/**
  * Healing Light (#5368, elite): the ladder's pour, 10 u for its 104, and on
  * `energy` three motes leaving the chest on a thread back to the Monk's hand.
  */
@@ -909,12 +932,7 @@ export const HEALING_LIGHT: SkillSignature = {
   impact: mend({
     ...PLAIN,
     once(painter, frame) {
-      const [first] = mended(frame);
-      if (!frame.energy || frame.caster === undefined || first === undefined) {
-        return;
-      }
-      const k = frame.reducedMotion ? 1 : clamp01((frame.age - BEAT) / BEAT);
-      thread(painter, frame, chestOf(first), frame.caster, RETURN_MOTES, k);
+      giveBack(painter, frame, RETURN_MOTES);
     },
     empty: emptyPour,
   }),

@@ -17,6 +17,20 @@ import {
 } from "../holy-mend.js";
 import { KIRINS_WRATH, RAY_OF_JUDGMENT, SYMBOL_OF_WRATH } from "../holy-areas.js";
 import {
+  AIR_OF_ENCHANTMENT,
+  LIFE_ATTUNEMENT,
+  LIFE_BARRIER,
+  LIFE_BOND,
+  LIFE_SHEATH,
+  MARK_OF_PROTECTION,
+  PURIFYING_VEIL,
+  REVERSAL_OF_FORTUNE,
+  REVERSE_HEX,
+  SPIRIT_BOND,
+  VITAL_BLESSING,
+  ZEALOUS_BENEDICTION,
+} from "../holy-bond.js";
+import {
   AEGIS,
   AURA_OF_FAITH,
   AURA_OF_STABILITY,
@@ -111,4 +125,17 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.shield-of-regeneration": SHIELD_OF_REGENERATION,
   "monk.aura-of-stability": AURA_OF_STABILITY,
   "monk.aura-of-faith": AURA_OF_FAITH,
+  // Protection Prayers: reversals, bonds and maintained (#5394).
+  "monk.reversal-of-fortune": REVERSAL_OF_FORTUNE,
+  "monk.life-sheath": LIFE_SHEATH,
+  "monk.mark-of-protection": MARK_OF_PROTECTION,
+  "monk.reverse-hex": REVERSE_HEX,
+  "monk.spirit-bond": SPIRIT_BOND,
+  "monk.life-bond": LIFE_BOND,
+  "monk.life-barrier": LIFE_BARRIER,
+  "monk.life-attunement": LIFE_ATTUNEMENT,
+  "monk.vital-blessing": VITAL_BLESSING,
+  "monk.purifying-veil": PURIFYING_VEIL,
+  "monk.air-of-enchantment": AIR_OF_ENCHANTMENT,
+  "monk.zealous-benediction": ZEALOUS_BENEDICTION,
 };

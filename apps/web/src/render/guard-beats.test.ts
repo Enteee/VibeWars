@@ -1,6 +1,6 @@
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
-import { GUARD_BEAT_SECONDS, GuardBeats } from "./guard-beats.js";
+import { GUARD_BEAT_SECONDS, GuardBeats, TURN_BEAT_SECONDS, TurnBeats } from "./guard-beats.js";
 
 /** A swing by `foe` with `events`. */
 function message(events: CombatMessage["events"]): CombatMessage {
@@ -46,5 +46,26 @@ describe("GuardBeats (#5392)", () => {
     beats.add(message([{ kind: "attack-blocked", targetId: "ally" }]), 10);
     beats.clear();
     expect(beats.beatOf("ally", 10)).toBeUndefined();
+  });
+});
+
+describe("TurnBeats (#5394)", () => {
+  it("keeps a turn on its body for 0.6 s, the later replacing the earlier", () => {
+    const beats = new TurnBeats();
+    beats.add(new Map([["ally", 67]]), 10);
+    expect(beats.beatOf("ally", 10 + TURN_BEAT_SECONDS - 0.01)).toEqual({ amount: 67, at: 10 });
+    expect(beats.beatOf("foe", 10)).toBeUndefined();
+    beats.add(new Map([["ally", 0]]), 10.2);
+    expect(beats.beatOf("ally", 10.3)).toEqual({ amount: 0, at: 10.2 });
+  });
+
+  it("drops a turn once its 0.6 s are past, and empties when cleared", () => {
+    const beats = new TurnBeats();
+    beats.add(new Map([["ally", 49]]), 10);
+    expect(beats.beatOf("ally", 10 + TURN_BEAT_SECONDS + 0.01)).toBeUndefined();
+    expect(beats.beatOf("ally", 10)).toBeUndefined();
+    beats.add(new Map([["ally", 49]]), 11);
+    beats.clear();
+    expect(beats.beatOf("ally", 11)).toBeUndefined();
   });
 });
