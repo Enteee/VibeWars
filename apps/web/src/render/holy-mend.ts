@@ -217,7 +217,7 @@ export function bloom(
 }
 
 /** The pool: ground glow under the feet while light pours, no edge and no ring. */
-function pool(
+export function pool(
   painter: SignaturePainter,
   hit: ImpactHit,
   radius: number,
@@ -237,7 +237,7 @@ function pool(
 }
 
 /** The settle: `count` gold motes rising along the skin, `k` 0..1 through their rise. Never under reduced motion. */
-function settle(
+export function settle(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
@@ -584,7 +584,7 @@ const CURE_DELAY = 0.1;
 const CURED = plainHeal(CURE_DELAY, (HEAL_SECONDS - CURE_DELAY) / 2);
 
 /** The hex's pane in the shoulder slot: rising `rise` 0..1, shattered upward `shatter` 0..1. */
-function hexPane(
+export function hexPane(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
