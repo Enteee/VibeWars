@@ -1725,6 +1725,11 @@ function measuredFromCaster(hits: SplashEffect["hits"]): boolean {
   return hits === "own-spirits" || hits === "own-minions" || hits === "allied-minions";
 }
 
+/** Whether `effect` splashes round its target rather than its caster (#5412). */
+export function splashesAroundTarget(effect: SplashEffect): boolean {
+  return effect.around !== "caster" && !measuredFromCaster(effect.hits);
+}
+
 /**
  * Whom a splash reaches round its centre, nearest first, past its
  * `maxTargets` none; its target is one of them only if it `includesCentre`
@@ -1742,7 +1747,7 @@ function splashTargets(
   earlier: readonly CombatEvent[],
 ): { readonly centre: Combatant | undefined; readonly reached: readonly Combatant[] } {
   const { caster, target } = context;
-  const centre = effect.around === "caster" || measuredFromCaster(effect.hits) ? caster : target;
+  const centre = splashesAroundTarget(effect) ? target : caster;
   const stepped =
     centre === caster
       ? earlier.findLast((event) => event.kind === "shadow-stepped" && event.targetId === caster.id)

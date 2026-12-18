@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
+import { AREA_ADJACENT, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -298,6 +298,16 @@ describe("Dark Aura (#2313)", () => {
       ["foeNear", 41],
     ]);
     expect(amounts(log, AURA, "health-loss")).toEqual([["c", 17]]);
+  });
+
+  it("logs its flare round the bearer, at its radius (#5412)", () => {
+    const match = arena([AURA, BLOOD_RENEWAL]);
+    cast(match, "c", 0, "c", 1.5);
+    const log = cast(match, "c", 1, "c", 3);
+    const flares = log.filter(
+      (entry) => entry.skillId === AURA && entry.events.some((event) => event.kind === "damage"),
+    );
+    expect(flares.map((entry) => entry.area)).toEqual([{ x: 0, y: 0, radius: AREA_ADJACENT }]);
   });
 });
 
