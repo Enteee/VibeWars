@@ -435,9 +435,11 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             knocked: hits % 2 === 1,
             marked: false,
             interrupted: false,
+            raised: false,
           })),
           energy: hits % 3 === 0,
           burnSeconds: 3,
+          casterPaid: 0,
         });
       }
       const clock = (performance.now() - startedAt) / 1000;

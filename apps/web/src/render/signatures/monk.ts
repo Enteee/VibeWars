@@ -60,6 +60,20 @@ import {
   VIGOROUS_SPIRIT,
 } from "../holy-worn.js";
 import {
+  HEAL_AREA,
+  HEAL_PARTY,
+  HEALING_BURST,
+  HEALING_RIBBON,
+  HEALING_RING,
+  INFUSE_HEALTH,
+  KAREIS_HEALING_CIRCLE,
+  LIGHT_OF_DELIVERANCE,
+  RENEW_LIFE,
+  RESTORE_LIFE,
+  RESURRECTION_CHANT,
+  SIGNET_OF_REJUVENATION,
+} from "../holy-party.js";
+import {
   BANE_SIGNET,
   BANISH,
   CASTIGATION_SIGNET,
@@ -127,6 +141,19 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.healing-seed": HEALING_SEED,
   "monk.restful-breeze": RESTFUL_BREEZE,
   "monk.supportive-spirit": SUPPORTIVE_SPIRIT,
+  // Healing Prayers: shared heals and resurrections (#5383).
+  "monk.heal-area": HEAL_AREA,
+  "monk.healing-ring": HEALING_RING,
+  "monk.kareis-healing-circle": KAREIS_HEALING_CIRCLE,
+  "monk.heal-party": HEAL_PARTY,
+  "monk.light-of-deliverance": LIGHT_OF_DELIVERANCE,
+  "monk.healing-burst": HEALING_BURST,
+  "monk.healing-ribbon": HEALING_RIBBON,
+  "monk.infuse-health": INFUSE_HEALTH,
+  "monk.signet-of-rejuvenation": SIGNET_OF_REJUVENATION,
+  "monk.restore-life": RESTORE_LIFE,
+  "monk.resurrection-chant": RESURRECTION_CHANT,
+  "monk.renew-life": RENEW_LIFE,
   // Protection Prayers: shields and caps (#5392).
   "monk.guardian": GUARDIAN,
   "monk.pensive-guardian": PENSIVE_GUARDIAN,

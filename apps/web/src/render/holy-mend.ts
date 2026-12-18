@@ -131,7 +131,7 @@ function untouched(hit: ImpactHit): boolean {
 }
 
 /** A head over a body whose hand is at `hand` and feet at `feet`: up its height from the hand's. */
-function headOver(hand: Point, feet: Point): Point {
+export function headOver(hand: Point, feet: Point): Point {
   const tall = Math.max(8, feet.y - hand.y) / CASTER_HAND;
   return { x: feet.x, y: feet.y - tall * 0.95 };
 }
@@ -375,6 +375,9 @@ function plainHeal(delay = 0, beat = BEAT): Required<Pick<Mend, "air" | "ground"
 /** The plain heal, on time. */
 const PLAIN = plainHeal();
 
+/** The plain heal on every body it healed and nothing more (#5383): Heal Party's rain. */
+export const PLAIN_HEAL: ImpactArt = mend(PLAIN);
+
 // --- Orison of Healing and Heal Other ---------------------------------------------
 
 /** Orison of Healing (#5368): the plain pour, the baseline every other heal varies. */
@@ -398,7 +401,13 @@ export const HEAL_OTHER: SkillSignature = {
  * The word at the mouth over `head`: soft arcs rippling out to the side, two,
  * or three with a white outer one when `big`. `k` 0..1 how far spoken.
  */
-function word(painter: SignaturePainter, head: Point, k: number, big: boolean, alpha = 1): void {
+export function word(
+  painter: SignaturePainter,
+  head: Point,
+  k: number,
+  big: boolean,
+  alpha = 1,
+): void {
   if (k <= 0 || alpha <= 0) {
     return;
   }
@@ -1058,7 +1067,7 @@ const GIFT_CAST: CastArt = {
  * The banked hand at `hand`: the cast glow's place cooled, a dark disc with
  * a gold rim that thins as `left` 1..0 runs out.
  */
-function bankedHand(painter: SignaturePainter, hand: Point, left: number): void {
+export function bankedHand(painter: SignaturePainter, hand: Point, left: number): void {
   painter.fillStyle(BANKED_DARK, 0.85);
   painter.fillCircle(hand.x, hand.y, BANKED_DISC);
   painter.lineStyle(0.6 + 1.0 * left, HOLY_GOLD, 0.5 + 0.4 * left);

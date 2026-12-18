@@ -84,6 +84,8 @@ export interface StrikeHit {
   readonly marked: boolean;
   /** Whether it cut a cast or a swing of this body short (#5373): an interrupt that landed. */
   readonly interrupted: boolean;
+  /** Whether it raised this body from the dead (#5383): its `resurrected` event. */
+  readonly raised: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -102,6 +104,8 @@ export interface SignatureStrike {
   readonly energy: boolean;
   /** The longest Burning it set, s; 0 for none. */
   readonly burnSeconds: number;
+  /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
+  readonly casterPaid: number;
 }
 
 /** A strike's hit on one body, as its events are read. */
@@ -114,6 +118,7 @@ interface StrikeTally {
   knocked: boolean;
   marked: boolean;
   interrupted: boolean;
+  raised: boolean;
 }
 
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
@@ -133,6 +138,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       knocked: false,
       marked: false,
       interrupted: false,
+      raised: false,
     };
     hits.set(id, known);
     return known;
@@ -140,6 +146,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   const removed = new Map<string, number>();
   let energy = false;
   let burnSeconds = 0;
+  let casterPaid = 0;
   for (const event of message.events) {
     if (event.kind === "damage" || event.kind === "life-stolen") {
       // A steal is the foe's damage event, its caster's heal another (#5332).
@@ -169,6 +176,12 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       hitOf(event.targetId).interrupted = true;
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
+    } else if (event.kind === "resurrected") {
+      // A raise lands on the body it stood up (#5383); its fractions are the bars'.
+      hitOf(event.targetId).raised = true;
+    } else if (event.kind === "sacrifice" && event.targetId === message.casterSessionId) {
+      // What the caster paid is the frame's, never a hit on the caster (#5383).
+      casterPaid += event.amount;
     }
   }
   // A heal that did nothing sends no event: an art that asks for it still
@@ -199,6 +212,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     hits: [...hits].map(([id, hit]) => ({ id, ...hit })),
     energy,
     burnSeconds,
+    casterPaid,
   };
 }
 
