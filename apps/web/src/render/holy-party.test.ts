@@ -1,6 +1,5 @@
-import { getSkill } from "@vibewars/game-core";
+import { AREA_ADJACENT, AREA_EARSHOT, AREA_NEARBY, getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { ADJACENT, EARSHOT, NEARBY } from "./holy-party.js";
 import {
   signatureOf,
   type CastFrame,
@@ -134,12 +133,12 @@ describe("Healing Prayers' shared heals and resurrections (#5383)", () => {
   });
 
   it.each([
-    ["monk.heal-area", ADJACENT, (frame: ImpactFrame) => frame.at],
-    ["monk.kareis-healing-circle", ADJACENT, (frame: ImpactFrame) => frame.at],
-    ["monk.healing-ring", ADJACENT, (frame: ImpactFrame) => frame.casterFeet ?? frame.at],
-    ["monk.healing-ribbon", NEARBY, (frame: ImpactFrame) => frame.hits[0]?.at ?? frame.at],
-    ["monk.healing-burst", EARSHOT, (frame: ImpactFrame) => frame.hits[0]?.at ?? frame.at],
-    ["monk.renew-life", EARSHOT, (frame: ImpactFrame) => frame.hits[0]?.at ?? frame.at],
+    ["monk.heal-area", AREA_ADJACENT, (frame: ImpactFrame) => frame.at],
+    ["monk.kareis-healing-circle", AREA_ADJACENT, (frame: ImpactFrame) => frame.at],
+    ["monk.healing-ring", AREA_ADJACENT, (frame: ImpactFrame) => frame.casterFeet ?? frame.at],
+    ["monk.healing-ribbon", AREA_NEARBY, (frame: ImpactFrame) => frame.hits[0]?.at ?? frame.at],
+    ["monk.healing-burst", AREA_EARSHOT, (frame: ImpactFrame) => frame.hits[0]?.at ?? frame.at],
+    ["monk.renew-life", AREA_EARSHOT, (frame: ImpactFrame) => frame.hits[0]?.at ?? frame.at],
   ] as const)("%s: spills to %d px from its origin", (id, reach, originOf) => {
     const hits =
       id === "monk.renew-life" ? [raisedAt(), healed(310, 305)] : [healed(), healed(310, 305)];
@@ -295,7 +294,7 @@ describe("Healing Prayers' shared heals and resurrections (#5383)", () => {
         { x: 100, y: 0 },
       );
     // From the front, clockwise: a quarter in has not yet come round to the east.
-    expect(east(0.2)).toBeLessThan(ADJACENT);
-    expect(east(0.9)).toBeGreaterThanOrEqual(ADJACENT);
+    expect(east(0.2)).toBeLessThan(AREA_ADJACENT);
+    expect(east(0.9)).toBeGreaterThanOrEqual(AREA_ADJACENT);
   });
 });

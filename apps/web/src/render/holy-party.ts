@@ -30,6 +30,7 @@
  * bloom at full and the motes where they are, held for the art's life.
  */
 
+import { AREA_ADJACENT, AREA_EARSHOT, AREA_NEARBY } from "@vibewars/game-core";
 import { chestOf, none } from "./air-strikes.js";
 import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
@@ -70,10 +71,6 @@ const TURN = 2 * Math.PI;
 /** How deep a ring on the floor is drawn, of its width. */
 const FLAT = 0.5;
 
-/** The spill's reach per skill, world px: adjacent, nearby and earshot (the catalog's). */
-export const ADJACENT = 40;
-export const NEARBY = 81;
-export const EARSHOT = 350;
 /** The spill's band, px across, and how long it runs out and then fades, s. */
 const SPILL_BAND = 8;
 const SPILL_RUN = 0.6;
@@ -411,7 +408,7 @@ const RING_LAND: ImpactArt = {
   life: () => SPILL_SECONDS,
   paintGround(painter, frame) {
     if (frame.age < SPILL_SECONDS) {
-      spillGround(painter, frame, frame.at, ADJACENT);
+      spillGround(painter, frame, frame.at, AREA_ADJACENT);
     }
   },
   paintAir(painter, frame) {
@@ -425,9 +422,9 @@ const RING_LAND: ImpactArt = {
       { x: frame.at.x, y: frame.at.y - tall * 0.55 },
       pourWidth(mostHealed(frame)),
     );
-    spillAir(painter, frame, frame.at, ADJACENT);
+    spillAir(painter, frame, frame.at, AREA_ADJACENT);
   },
-  bounds: spillBounds(ADJACENT),
+  bounds: spillBounds(AREA_ADJACENT),
 };
 
 /** Heal Area (#5383): the top pour on the Monk and the spill to adjacent. */
@@ -451,7 +448,7 @@ export const HEALING_RING: SkillSignature = {
       const light = k < 1 ? k : Math.max(0, 2 - k);
       floorBand(painter, feet, TUBE - 3, TUBE + 3, HOLY_LIGHT, 0.4 * light);
       floorBand(painter, feet, TUBE - 0.6, TUBE + 0.6, HOLY_CORE, 0.7 * light);
-      spillGround(painter, frame, feet, ADJACENT);
+      spillGround(painter, frame, feet, AREA_ADJACENT);
     },
     paintAir(painter, frame) {
       const feet = frame.casterFeet;
@@ -466,9 +463,9 @@ export const HEALING_RING: SkillSignature = {
         taper(painter, { x, y: feet.y }, { x, y: feet.y - high }, 4, 6, HOLY_LIGHT, 0.3 * light);
         taper(painter, { x, y: feet.y }, { x, y: feet.y - high }, 1.4, 1.8, HOLY_CORE, 0.7 * light);
       }
-      spillAir(painter, frame, feet, ADJACENT);
+      spillAir(painter, frame, feet, AREA_ADJACENT);
     },
-    bounds: spillBounds(ADJACENT + 60),
+    bounds: spillBounds(AREA_ADJACENT + 60),
   },
 };
 
@@ -496,8 +493,8 @@ const KAREI_CAST: CastArt = {
     floorBand(
       painter,
       frame.feet,
-      ADJACENT - 2,
-      ADJACENT + 2,
+      AREA_ADJACENT - 2,
+      AREA_ADJACENT + 2,
       HOLY_LIGHT,
       0.35 * light,
       from,
@@ -506,8 +503,8 @@ const KAREI_CAST: CastArt = {
     floorBand(
       painter,
       frame.feet,
-      ADJACENT - 0.6,
-      ADJACENT + 0.6,
+      AREA_ADJACENT - 0.6,
+      AREA_ADJACENT + 0.6,
       HOLY_CORE,
       0.75 * light,
       from,
@@ -518,8 +515,8 @@ const KAREI_CAST: CastArt = {
       lightPoint(
         painter,
         {
-          x: frame.feet.x + Math.cos(head) * ADJACENT,
-          y: frame.feet.y + Math.sin(head) * ADJACENT * FLAT,
+          x: frame.feet.x + Math.cos(head) * AREA_ADJACENT,
+          y: frame.feet.y + Math.sin(head) * AREA_ADJACENT * FLAT,
         },
         2.4,
         light,
@@ -610,7 +607,7 @@ export const LIGHT_OF_DELIVERANCE: SkillSignature = {
       }
       lightPoint(painter, source, 4, light);
     },
-    bounds: (x, y) => boxAround(x, y, EARSHOT, EARSHOT * FLAT + 80, EARSHOT * FLAT),
+    bounds: (x, y) => boxAround(x, y, AREA_EARSHOT, AREA_EARSHOT * FLAT + 80, AREA_EARSHOT * FLAT),
   },
 };
 
@@ -640,7 +637,7 @@ export const HEALING_BURST: SkillSignature = {
         return;
       }
       targetPool(painter, frame, target);
-      spillGround(painter, frame, target.at, EARSHOT);
+      spillGround(painter, frame, target.at, AREA_EARSHOT);
     },
     paintAir(painter, frame) {
       partyBanked(painter, frame);
@@ -649,9 +646,9 @@ export const HEALING_BURST: SkillSignature = {
         return;
       }
       targetPour(painter, frame, target);
-      spillAir(painter, frame, target.at, EARSHOT);
+      spillAir(painter, frame, target.at, AREA_EARSHOT);
     },
-    bounds: spillBounds(EARSHOT),
+    bounds: spillBounds(AREA_EARSHOT),
   },
 };
 
@@ -682,7 +679,7 @@ export const HEALING_RIBBON: SkillSignature = {
         return;
       }
       targetPool(painter, frame, target);
-      spill(painter, target.at, NEARBY, spillRun(frame), spillLight(frame));
+      spill(painter, target.at, AREA_NEARBY, spillRun(frame), spillLight(frame));
     },
     paintAir(painter, frame) {
       const [target, ...tied] = frame.hits;
@@ -712,7 +709,7 @@ export const HEALING_RIBBON: SkillSignature = {
         sharedAir(painter, frame, hit, index + 1, RIBBON_FROM + RIBBON_RUN);
       }
     },
-    bounds: spillBounds(NEARBY + 20),
+    bounds: spillBounds(AREA_NEARBY + 20),
   },
 };
 
@@ -1059,16 +1056,16 @@ export const RENEW_LIFE: SkillSignature = {
       paintGround(painter, frame) {
         const origin = raised(frame)[0];
         if (origin !== undefined && frame.age < SPILL_SECONDS) {
-          spillGround(painter, frame, origin.at, EARSHOT);
+          spillGround(painter, frame, origin.at, AREA_EARSHOT);
         }
       },
       paintAir(painter, frame) {
         const origin = raised(frame)[0];
         if (origin !== undefined && frame.age < SPILL_SECONDS) {
-          spillAir(painter, frame, origin.at, EARSHOT);
+          spillAir(painter, frame, origin.at, AREA_EARSHOT);
         }
       },
     },
-    EARSHOT,
+    AREA_EARSHOT,
   ),
 };
