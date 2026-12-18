@@ -485,6 +485,42 @@ export function risenChanges<T extends RisenBody>(
   return { arrived, left, seen };
 }
 
+/**
+ * The minions in `before` with no body in `now`, by id, as they last stood
+ * (#5408): a spent one, or one a strike killed, dead or alive when last seen.
+ */
+export function risenLeft<T extends RisenBody>(
+  before: readonly T[],
+  now: readonly T[],
+): Map<string, T> {
+  const here = new Set(now.map(({ id }) => id));
+  return new Map(
+    before.flatMap((body) =>
+      isRisenLook(body.creatureLook) && !here.has(body.id) ? [[body.id, body] as const] : [],
+    ),
+  );
+}
+
+/**
+ * The body a strike's `id` lands on: the one drawn, or a minion that left
+ * at the last snapshot change and was not seen by the strike yet, `gone`
+ * (#5408): Taste of Death kills its minion, which may leave before its
+ * message is read. `undefined` for neither.
+ */
+export function struckBody<T extends RisenBody>(
+  id: string,
+  drawn: readonly T[],
+  left: ReadonlyMap<string, T>,
+  seen: boolean,
+): { readonly body: T; readonly gone: boolean } | undefined {
+  const body = drawn.find((each) => each.id === id);
+  if (body !== undefined) {
+    return { body, gone: false };
+  }
+  const last = seen ? undefined : left.get(id);
+  return last === undefined ? undefined : { body: last, gone: true };
+}
+
 /** How late a second bone minion out of the same corpse starts, s, and how near counts as the same. */
 export const MINION_STAGGER = 0.15;
 const STAGGER_REACH = 20;

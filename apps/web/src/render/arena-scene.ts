@@ -471,6 +471,8 @@ import {
   risenChanges,
   rotDrips,
   type RisenArt,
+  risenLeft,
+  struckBody,
   type RisenSeen,
 } from "./dark-risen.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
@@ -1674,8 +1676,13 @@ export class ArenaScene extends Phaser.Scene {
   >();
   /** The minions the last snapshot held (#5407); `undefined` before a scene's first with bodies. */
   private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
-  /** Where the minions that left at the last snapshot change last stood (#5408), by id: a spent one's. */
-  private risenGone: ReadonlyMap<string, Point> = new Map();
+  /** The bodies the last snapshot change drew (#5408): what `risenGone` is read against. */
+  private risenBodies: readonly RenderableActor[] = [];
+  /**
+   * The minions that left at the last snapshot change (#5408), by id, as they
+   * last stood: a spent one, or one a strike killed.
+   */
+  private risenGone: ReadonlyMap<string, RenderableActor> = new Map();
   /** The snapshot `risenSeen` was read off. */
   private risenSnapshot: ArenaSnapshot | undefined;
   /** The rises and vanishes playing (#5407), from `startedAt` (scene s); a rise hides its body's figure. */
@@ -4040,17 +4047,15 @@ export class ArenaScene extends Phaser.Scene {
     this.risenSnapshot = this.snapshot;
     if (this.drawnActors.length === 0) {
       this.risenSeen = undefined;
+      this.risenBodies = [];
       this.risenBeats = [];
       return;
     }
     const { arrived, left, seen } = risenChanges(this.risenSeen, this.drawnActors, (actor) =>
       teamColour(actor.team),
     );
-    this.risenGone = new Map(
-      [...(this.risenSeen ?? [])].flatMap(([id, last]) =>
-        seen.has(id) ? [] : [[id, last.position] as const],
-      ),
-    );
+    this.risenGone = risenLeft(this.risenBodies, this.drawnActors);
+    this.risenBodies = this.drawnActors;
     this.risenSeen = seen;
     const delays = riseDelays(arrived);
     arrived.forEach((actor, index) => {
@@ -4529,12 +4534,15 @@ export class ArenaScene extends Phaser.Scene {
     const hits: ImpactHit[] = [];
     const ids = strike.hits.length === 0 ? [strike.casterId] : strike.hits.map(({ id }) => id);
     for (const id of ids) {
-      const actor = this.drawnActors.find((drawn) => drawn.id === id);
-      if (actor !== undefined) {
+      // A minion the strike killed may leave before its message is read:
+      // Taste of Death's (#5408) lands where it last stood, dead.
+      const struck = struckBody(id, this.drawnActors, this.risenGone, seen.has(id));
+      if (struck !== undefined) {
+        const { body: actor, gone } = struck;
         const lift = (this.standing.get(id)?.position.y ?? actor.position.y) - actor.position.y;
         seen.set(id, {
           // Dead when it was added or since (#5421): a hex's end trigger can reach a corpse.
-          dead: actor.dead || seen.get(id)?.dead === true,
+          dead: gone || actor.dead || seen.get(id)?.dead === true,
           at: actor.position,
           tall: bodyTall(actor),
           facing: facingOf(actor),
@@ -4597,7 +4605,10 @@ export class ArenaScene extends Phaser.Scene {
     if (id === undefined) {
       return undefined;
     }
-    return this.drawnActors.find((drawn) => drawn.id === id)?.position ?? this.risenGone.get(id);
+    return (
+      this.drawnActors.find((drawn) => drawn.id === id)?.position ??
+      this.risenGone.get(id)?.position
+    );
   }
 
   /** A skill's impact on a body (#1139), where that body is now; none once it has left the state. */
