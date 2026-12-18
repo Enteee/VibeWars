@@ -244,6 +244,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     reducedMotion: false,
     guardBeat: undefined,
     turnBeat: undefined,
+    worn: [],
     seed: 3,
     ...at,
   };

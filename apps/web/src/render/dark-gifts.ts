@@ -892,6 +892,7 @@ function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     reducedMotion: frame.reducedMotion,
     guardBeat: undefined,
     turnBeat: undefined,
+    worn: [],
     seed: 0,
   };
 }

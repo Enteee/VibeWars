@@ -440,7 +440,7 @@ import {
 } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { shakeIfSeen } from "./camera-shake.js";
-import type { SignatureStrike } from "./combat-feedback.js";
+import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
 import {
   onBodyOf,
   pulsesBetween,
@@ -4310,7 +4310,8 @@ export class ArenaScene extends Phaser.Scene {
    * A signature strike this frame: its bodies where they stand now, or
    * where they were last seen; its area lifted as its first body is, or
    * as its caster is when it hit nobody (#5336), and one cast on its
-   * caster that hit nobody where its caster stands. `undefined` for a
+   * caster that hit nobody where its caster stands, as one that only gave
+   * its caster Energy for an art that asks for it (#5386). `undefined` for a
    * strike none of whose bodies was ever seen.
    */
   private strikeFrame(live: (typeof this.signatureStrikes)[number]): ImpactFrame | undefined {
@@ -4333,7 +4334,7 @@ export class ArenaScene extends Phaser.Scene {
     const first = hits[0];
     const anchor = seen.get(strikeAnchor(strike));
     const lift = anchor?.lift ?? 0;
-    const alone = strike.onCaster && strike.hits.length === 0 ? anchor?.at : undefined;
+    const alone = playsAtCaster(strike, live.art) ? anchor?.at : undefined;
     const at =
       strike.area === undefined
         ? (first?.at ?? alone)
@@ -5185,6 +5186,7 @@ export class ArenaScene extends Phaser.Scene {
     const clock = this.clock.read(this.now);
     const guardBeat = this.guardBeats.beatOf(actor.id, clock);
     const turnBeat = this.turnBeats.beatOf(actor.id, clock);
+    const wornIds = actor.statuses.map((status) => status.id).sort();
     const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
@@ -5198,6 +5200,7 @@ export class ArenaScene extends Phaser.Scene {
         reducedMotion: this.reducedMotion,
         guardBeat,
         turnBeat,
+        worn: wornIds,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };
