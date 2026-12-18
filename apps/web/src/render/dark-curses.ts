@@ -113,7 +113,7 @@ function rimAt(frame: OnBodyFrame, angle: number, out: number): Point {
 }
 
 /** A deep sliver from `at`, `length` px along `d`, `wide` px each side at its root, lit along one edge. */
-function sliver(
+export function sliver(
   painter: SignaturePainter,
   at: Point,
   d: Point,
@@ -134,14 +134,14 @@ function sliver(
 // --- The snap ------------------------------------------------------------------
 
 /** How long a snap plays, s, and where it stands under reduced motion. */
-const SNAP_SECONDS = 0.3;
+export const SNAP_SECONDS = 0.3;
 const SNAP_STILL = 0.5;
 /** How far apart its three cracks start, px, and how far the side ones reach of the middle one's. */
 const CRACK_APART = 2;
 const CRACK_SIDE = 0.72;
 
 /** How far through its snap a struck body is, 0..1, `delay` s late: held halfway under reduced motion. */
-function snapBeat(frame: ImpactFrame, delay = 0): number {
+export function snapBeat(frame: ImpactFrame, delay = 0): number {
   return frame.reducedMotion ? SNAP_STILL : clamp01((frame.age - delay) / SNAP_SECONDS);
 }
 
@@ -150,7 +150,7 @@ function snapBeat(frame: ImpactFrame, delay = 0): number {
  * three deep cracks drive from it toward the chest, and a dark pulse runs
  * inside the rim. Inward: nothing leaves the body.
  */
-function snap(
+export function snap(
   painter: SignaturePainter,
   wearer: OnBodyFrame,
   from: Point,

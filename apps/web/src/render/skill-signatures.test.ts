@@ -73,7 +73,9 @@ describe("the signature registry (#5272)", () => {
  * foes it marked, not a strike on what it hits:
  * their own blocks test it. So are the Ether beats (#5386), Energy and a
  * bloom on their wearer for 0.9 s, still for all of it under reduced motion:
- * ether-signatures.test.ts tests them.
+ * ether-signatures.test.ts tests them. So is Ulcerous Lungs' cough (#5376), which
+ * plays on the Bleeding its trigger applies, a hit with no damage:
+ * dark-casting.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -89,6 +91,7 @@ const FLOURISHES: readonly string[] = [
   "elementalist.ether-renewal",
   "elementalist.master-of-magic",
   "elementalist.elemental-attunement",
+  "necromancer.ulcerous-lungs",
 ];
 
 /**

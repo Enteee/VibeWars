@@ -1240,6 +1240,32 @@ describe("signature strikes (#5279)", () => {
     expect(signatureStrikeOf(mindBurn)?.hits.every((hit) => !hit.interrupted)).toBe(true);
   });
 
+  it("makes a plain hit of a Bleeding alone on a foe, what Ulcerous Lungs' cough plays on (#5376)", () => {
+    const cough: CombatMessage = {
+      ...mindBurn,
+      skillId: "necromancer.ulcerous-lungs",
+      events: [
+        { kind: "status-applied", targetId: "them", statusId: "bleeding", durationSeconds: 17 },
+      ],
+    };
+    expect(signatureStrikeOf(cough)?.hits).toEqual([
+      {
+        id: "them",
+        damage: 0,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        removedHexes: 0,
+        healthLost: 0,
+        knocked: false,
+        marked: false,
+        interrupted: false,
+        raised: false,
+      },
+    ]);
+  });
+
   it("hands a message that disabled skills to the lock layer, and no other (#5373)", () => {
     const fed: CombatMessage[] = [];
     const feed = (message: CombatMessage): void => {
