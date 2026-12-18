@@ -24,6 +24,8 @@
  * still: no mote climbs, no ring travels.
  */
 
+import { isSpell, type SkillType } from "@vibewars/game-core";
+
 import { none } from "./air-strikes.js";
 import {
   END_SECONDS,
@@ -526,6 +528,23 @@ export function slowedArc(painter: SignaturePainter, frame: OnBodyFrame): void {
 }
 
 /**
+ * Which casts a slowing hex drags, as game-core slows them
+ * (`effectiveActivationSeconds`): `spells` only, or every cast but an
+ * attack's or a pet's attack.
+ */
+export type Slows = "spells" | "non-attack";
+
+/** Whether a hex that slows `slows` drags a cast of `castType`; none while not casting. */
+export function slowsCast(slows: Slows, castType: SkillType | null): boolean {
+  if (castType === null) {
+    return false;
+  }
+  return slows === "spells"
+    ? isSpell(castType)
+    : castType !== "attack" && castType !== "pet-attack";
+}
+
+/**
  * Migraine's drag bar: while the body casts, a lilac bar over it where the
  * cast would be by now, `pace` times the slowed bar (twice for Migraine),
  * capped full. None otherwise.
@@ -757,7 +776,11 @@ function worn(id: ImageId): OnBodyArt {
       if (image.cue === "arc" && frame.moving !== undefined) {
         slowedArc(painter, frame);
       }
-      if (image.cue === "drag" && frame.castProgress !== null) {
+      if (
+        image.cue === "drag" &&
+        frame.castProgress !== null &&
+        slowsCast("non-attack", frame.castType)
+      ) {
         dragBar(painter, frame, frame.castProgress);
       }
     },

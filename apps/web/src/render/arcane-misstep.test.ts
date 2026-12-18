@@ -405,17 +405,23 @@ describe("Illusion Magic's images the foe strikes (#5425)", () => {
     }
   });
 
-  it("drags Confusing Images' bar on all but an attack", () => {
-    const id = "mesmer.confusing-images";
-    const art = bodyArt(id);
-    const casting = (castType: OnBodyFrame["castType"]): OnBodyFrame =>
-      wornAlone(id, 12, { castProgress: 0.3, castType });
-    expect(dragFill(art, casting("spell"))).toBeDefined();
-    expect(dragFill(art, casting("attack"))).toBeUndefined();
-    const fears = "mesmer.sum-of-all-fears";
-    expect(
-      dragFill(bodyArt(fears), wornAlone(fears, 12, { castProgress: 0.3, castType: "attack" })),
-    ).toBeDefined();
+  it("drags each bar only on the casts game-core slows", () => {
+    const drags = (id: string, castType: OnBodyFrame["castType"]): boolean =>
+      dragFill(bodyArt(id), wornAlone(id, 12, { castProgress: 0.3, castType })) !== undefined;
+    // Frustration, Arcane Conundrum and Sum of All Fears slow spells only.
+    for (const id of ["mesmer.frustration", "mesmer.arcane-conundrum", "mesmer.sum-of-all-fears"]) {
+      expect(drags(id, "spell"), id).toBe(true);
+      expect(drags(id, "hex"), id).toBe(true);
+      expect(drags(id, "signet"), id).toBe(false);
+      expect(drags(id, "attack"), id).toBe(false);
+      expect(drags(id, null), id).toBe(false);
+    }
+    // Confusing Images slows all but an attack or a pet's.
+    const images = "mesmer.confusing-images";
+    expect(drags(images, "spell")).toBe(true);
+    expect(drags(images, "signet")).toBe(true);
+    expect(drags(images, "attack")).toBe(false);
+    expect(drags(images, "pet-attack")).toBe(false);
   });
 
   it("slows Sum of All Fears' arc only while its wearer moves", () => {

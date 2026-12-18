@@ -32,8 +32,10 @@ import {
   forms,
   phantasm,
   slowedArc,
+  slowsCast,
   strikeLife,
   stroke,
+  type Slows,
 } from "./arcane-illusion.js";
 import { castOf } from "./arcane-interrupts.js";
 import {
@@ -481,10 +483,8 @@ interface Misstep {
   readonly spark?: number;
   /** Wandering Eye: a plain spark on every other foe its trigger hurt. */
   readonly splash?: true;
-  /** The drag bar's pace over the slowed cast bar. */
-  readonly pace?: number;
-  /** Confusing Images: no drag bar while the body swings. */
-  readonly spellsOnly?: true;
+  /** The drag bar: its pace over the slowed cast bar, and the casts it slows. */
+  readonly drag?: { readonly pace: number; readonly slows: Slows };
   /** Sum of All Fears: the slowed arc while it moves. */
   readonly arc?: true;
   /** Calculated Risk: the hard flinch on its bearer's backfire. */
@@ -502,12 +502,28 @@ const MISSTEPS = {
   clumsiness: { kind: "cocked", glyph: STUMBLING, beat: "misstep", spark: 3 },
   ineptitude: { kind: "cocked", glyph: BARRED, elite: true, beat: "misstep", spark: 4.2 },
   "wandering-eye": { kind: "cocked", glyph: AWAY, beat: "misstep", spark: 3, splash: true },
-  frustration: { kind: "whole", glyph: STOPPED, beat: "flinch", spark: 2.4, pace: 1.5 },
+  frustration: {
+    kind: "whole",
+    glyph: STOPPED,
+    beat: "flinch",
+    spark: 2.4,
+    drag: { pace: 1.5, slows: "spells" },
+  },
   fragility: { kind: "whole", glyph: CRACKED, beat: "flinch", spark: 1.6 },
-  "arcane-conundrum": { kind: "frosted", glyph: KNOTTED, pace: 2, pays: true },
-  "confusing-images": { kind: "frosted", glyph: DOUBLED, pace: 2, spellsOnly: true },
+  "arcane-conundrum": {
+    kind: "frosted",
+    glyph: KNOTTED,
+    drag: { pace: 2, slows: "spells" },
+    pays: true,
+  },
+  "confusing-images": { kind: "frosted", glyph: DOUBLED, drag: { pace: 2, slows: "non-attack" } },
   "fevered-dreams": { kind: "whole", glyph: FEVERED, elite: true, spreads: true },
-  "sum-of-all-fears": { kind: "frosted", glyph: WEIGHED, pace: 1.33, arc: true },
+  "sum-of-all-fears": {
+    kind: "frosted",
+    glyph: WEIGHED,
+    drag: { pace: 1.33, slows: "spells" },
+    arc: true,
+  },
   "calculated-risk": { kind: "whole", glyph: RISKED, backfire: true },
   "air-of-disenchantment": { kind: "frosted", glyph: UNRINGED, elite: true, breaks: true },
 } as const satisfies Record<string, Misstep>;
@@ -518,7 +534,7 @@ const BY_STATUS: ReadonlyMap<string, Misstep> = new Map(Object.entries(MISSTEPS)
 /** The drag bar's pace for each hex that has one, by status id. */
 export const DRAG_PACE: Readonly<Partial<Record<MisstepId, number>>> = Object.fromEntries(
   Object.entries(MISSTEPS).flatMap(([id, misstep]: [string, Misstep]) =>
-    misstep.pace === undefined ? [] : [[id, misstep.pace]],
+    misstep.drag === undefined ? [] : [[id, misstep.drag.pace]],
   ),
 );
 
@@ -659,11 +675,11 @@ function worn(id: MisstepId): OnBodyArt {
         still ? { ...look, formed: 0.5 } : look,
       );
       if (
-        misstep.pace !== undefined &&
+        misstep.drag !== undefined &&
         frame.castProgress !== null &&
-        !(misstep.spellsOnly === true && frame.castType === "attack")
+        slowsCast(misstep.drag.slows, frame.castType)
       ) {
-        dragBar(painter, frame, frame.castProgress, misstep.pace);
+        dragBar(painter, frame, frame.castProgress, misstep.drag.pace);
       }
       if (misstep.arc === true && frame.moving !== undefined) {
         slowedArc(painter, frame);
