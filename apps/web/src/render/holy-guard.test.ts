@@ -20,10 +20,16 @@ import {
   type ImpactArt,
   type OnBodyArt,
   type OnBodyFrame,
-  type Point,
-  type SignaturePainter,
 } from "./skill-signatures.js";
-import { bodyArt, hit, onBody, statusOf, strike } from "./signatures/test-support.js";
+import {
+  bodyArt,
+  hit,
+  marks,
+  onBody,
+  statusOf,
+  strike,
+  type Mark,
+} from "./signatures/test-support.js";
 
 /** The board's twelve, and the hooks the card gives each. */
 const HOOKS = {
@@ -48,72 +54,6 @@ const BLOCKERS = [
   "monk.shield-of-deflection",
   "monk.shield-guardian",
 ];
-
-/** One stroke or fill: its kind, width, colour and alpha, and the points it touches. */
-interface Mark {
-  readonly name: string;
-  readonly width: number;
-  readonly colour: number;
-  readonly alpha: number;
-  readonly points: readonly Point[];
-}
-
-/** A painter keeping every seen shape with its style and points; a circle by its four extremes. */
-function marks(paint: (painter: SignaturePainter) => void): Mark[] {
-  const out: Mark[] = [];
-  let fill = { colour: 0, alpha: 1 };
-  let line = { width: 1, colour: 0, alpha: 1 };
-  const circle = (x: number, y: number, r: number): Point[] => [
-    { x: x - r, y },
-    { x: x + r, y },
-    { x, y: y - r },
-    { x, y: y + r },
-  ];
-  const painter: SignaturePainter = {
-    fillStyle: (colour, alpha) => {
-      fill = { colour, alpha };
-    },
-    lineStyle: (width, colour, alpha) => {
-      line = { width, colour, alpha };
-    },
-    fillCircle: (x, y, r) => {
-      out.push({ name: "fillCircle", width: r, ...fill, points: circle(x, y, r) });
-    },
-    fillTriangle: (x0, y0, x1, y1, x2, y2) => {
-      out.push({
-        name: "fillTriangle",
-        width: 0,
-        ...fill,
-        points: [
-          { x: x0, y: y0 },
-          { x: x1, y: y1 },
-          { x: x2, y: y2 },
-        ],
-      });
-    },
-    fillPoints: (points) => {
-      out.push({ name: "fillPoints", width: 0, ...fill, points: [...points] });
-    },
-    strokePoints: (points) => {
-      out.push({ name: "strokePoints", ...line, points: [...points] });
-    },
-    lineBetween: (x0, y0, x1, y1) => {
-      out.push({
-        name: "lineBetween",
-        ...line,
-        points: [
-          { x: x0, y: y0 },
-          { x: x1, y: y1 },
-        ],
-      });
-    },
-    strokeCircle: (x, y, r) => {
-      out.push({ name: "strokeCircle", ...line, points: circle(x, y, r) });
-    },
-  };
-  paint(painter);
-  return out.filter((mark) => mark.alpha > 0.001);
-}
 
 function worn(art: OnBodyArt, frame: OnBodyFrame): Mark[] {
   return marks((painter) => {
