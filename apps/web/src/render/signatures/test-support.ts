@@ -127,6 +127,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     healed: 0,
     healedFor: 0,
     removed: 0,
+    removedHexes: 0,
     knocked: false,
     marked: false,
     interrupted: false,

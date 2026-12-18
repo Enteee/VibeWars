@@ -130,16 +130,16 @@ function beatOf(frame: ImpactFrame, delay = 0, beat = BLOOM_BEAT): number {
   return frame.reducedMotion ? 1 : clamp01((frame.age - delay) / beat / 2) * 2;
 }
 
-/** How far a spill has run, 0..1, and how much light it keeps, 0..1; at its end under reduced motion. */
-function spillRun(frame: ImpactFrame): number {
+/** How far a spill has run, 0..1 (#5395 reuses these), and how much light it keeps, 0..1; at its end under reduced motion. */
+export function spillRun(frame: ImpactFrame): number {
   return frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / SPILL_RUN));
 }
-function spillLight(frame: ImpactFrame): number {
+export function spillLight(frame: ImpactFrame): number {
   return frame.reducedMotion ? 1 : 1 - clamp01((frame.age - SPILL_RUN) / SPILL_FADE);
 }
 
 /** How long after the land a spill from `origin` reaches `at`, s: its share of the reach, on the floor. */
-function reachedAt(origin: Point, at: Point, reach: number): number {
+export function reachedAt(origin: Point, at: Point, reach: number): number {
   const far = Math.hypot(at.x - origin.x, (at.y - origin.y) / FLAT);
   return SPILL_RUN * clamp01(far / reach);
 }
@@ -284,7 +284,7 @@ function lightPoint(painter: SignaturePainter, at: Point, radius: number, alpha:
 // --- The spill and the shared bloom ------------------------------------------------
 
 /** The spill from `origin` at `run` 0..1 of `reach`, with `light` 0..1 left: the sheet, the band, the core. */
-function spill(
+export function spill(
   painter: SignaturePainter,
   origin: Point,
   reach: number,
@@ -387,7 +387,7 @@ function mostHealed(frame: ImpactFrame): number {
 }
 
 /** The bounds of a spill of `reach` round `x`, `y`, a bloom on a body at its rim, and a pour's height over it. */
-function spillBounds(reach: number): ImpactArt["bounds"] {
+export function spillBounds(reach: number): ImpactArt["bounds"] {
   return (x, y) =>
     boxAround(
       x,
@@ -723,6 +723,16 @@ function hollow(painter: SignaturePainter, heart: Point, left: number): void {
   painter.fillCircle(heart.x, heart.y, HOLLOW);
 }
 
+/** The hollow at the Monk's heart for 1 s from the land, dimming; none once the Monk is gone (#5395 reuses it). */
+export function casterHollow(painter: SignaturePainter, frame: ImpactFrame): void {
+  const chest = casterChest(frame);
+  if (chest === undefined || frame.age >= HOLLOW_SECONDS) {
+    return;
+  }
+  const left = frame.reducedMotion ? 1 : 1 - clamp01(frame.age / HOLLOW_SECONDS);
+  hollow(painter, { x: chest.x - 3, y: chest.y - 2 }, left);
+}
+
 /**
  * Infuse Health (#5383): no sky. The Monk's own light runs as a band from
  * the Monk's chest to the ally's, the ladder's width, and the ally blooms
@@ -742,11 +752,10 @@ export const INFUSE_HEALTH: SkillSignature = {
       }
     },
     paintAir(painter, frame) {
-      const chest = casterChest(frame);
-      if (chest !== undefined && frame.casterPaid > 0 && frame.age < HOLLOW_SECONDS) {
-        const heart = { x: chest.x - 3, y: chest.y - 2 };
-        hollow(painter, heart, frame.reducedMotion ? 1 : 1 - clamp01(frame.age / HOLLOW_SECONDS));
+      if (frame.casterPaid > 0) {
+        casterHollow(painter, frame);
       }
+      const chest = casterChest(frame);
       if (frame.age >= HEAL_SECONDS) {
         return;
       }
@@ -890,8 +899,8 @@ function vigilMotes(
   }
 }
 
-/** Restore Life's and Renew Life's vigil: the touch on the palm, motes falling from it, the pool gathering. */
-const VIGIL_CAST: CastArt = {
+/** Restore Life's and Renew Life's vigil (and Rebirth's, #5395): the touch on the palm, motes falling from it, the pool gathering. */
+export const VIGIL_CAST: CastArt = {
   paintGround(painter, frame) {
     const run = castRun(frame);
     if (run !== undefined) {
@@ -948,6 +957,7 @@ function riseAir(
   frame: ImpactFrame,
   hit: ImpactHit,
   index: number,
+  column: number,
 ): void {
   const { up, light } = riseOf(frame);
   if (light <= 0) {
@@ -955,13 +965,13 @@ function riseAir(
   }
   const chest = chestOf(hit);
   const top = chest.y - COLUMN_HIGH * up;
-  taper(painter, hit.at, { x: hit.at.x, y: top }, COLUMN, COLUMN * 1.1, HOLY_LIGHT, 0.3 * light);
+  taper(painter, hit.at, { x: hit.at.x, y: top }, column, column * 1.1, HOLY_LIGHT, 0.3 * light);
   taper(
     painter,
     hit.at,
     { x: hit.at.x, y: top },
-    COLUMN * 0.6,
-    COLUMN * 0.6,
+    column * 0.6,
+    column * 0.6,
     HOLY_LIGHT,
     0.3 * light,
   );
@@ -997,8 +1007,12 @@ function riseGround(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHi
   floorBand(painter, hit.at, radius - 1.8, radius - 1.2, HOLY_CORE, 0.8 * light);
 }
 
-/** A resurrection's land: the rise on each body it raised, and `more` for what else it does. */
-function rising(more?: Pick<ImpactArt, "paintGround" | "paintAir">, reach = COLUMN): ImpactArt {
+/** A resurrection's land: the rise on each body it raised, its column `column` px across, and `more` for what else it does (#5395 reuses it). */
+export function rising(
+  more?: Pick<ImpactArt, "paintGround" | "paintAir">,
+  reach = COLUMN,
+  column = COLUMN,
+): ImpactArt {
   return {
     life: () => RISE_SECONDS,
     paintGround(painter, frame) {
@@ -1017,7 +1031,7 @@ function rising(more?: Pick<ImpactArt, "paintGround" | "paintAir">, reach = COLU
       more?.paintAir(painter, frame);
       for (const [index, hit] of frame.hits.entries()) {
         if (hit.raised) {
-          riseAir(painter, frame, hit, index);
+          riseAir(painter, frame, hit, index, column);
         }
       }
     },

@@ -164,6 +164,16 @@ describe("a rise in place of the respawn column (#5383)", () => {
     expect(list.map((item) => item.id)).toEqual(["bob"]);
   });
 
+  it("lets Rebirth's raise stand in for the column in either arrival order (#5395)", () => {
+    const before: BodyRespawn[] = [];
+    startRespawns(before, ["ann"], risingIds([raise("monk.rebirth", "ann")]));
+    expect(before).toEqual([]);
+    const after: BodyRespawn[] = [];
+    startRespawns(after, ["ann"], new Set());
+    startRespawns(after, [], risingIds([raise("monk.rebirth", "ann")]));
+    expect(after).toEqual([]);
+  });
+
   it("keeps the column for a shrine or match respawn", () => {
     const list: BodyRespawn[] = [];
     startRespawns(list, ["ann"], risingIds([raise("monk.heal-area", "ann")]));

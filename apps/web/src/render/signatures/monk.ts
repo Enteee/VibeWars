@@ -17,6 +17,20 @@ import {
 } from "../holy-mend.js";
 import { KIRINS_WRATH, RAY_OF_JUDGMENT, SYMBOL_OF_WRATH } from "../holy-areas.js";
 import {
+  AMITY,
+  CONVERT_HEXES,
+  DISMISS_CONDITION,
+  DIVERT_HEXES,
+  DRAW_CONDITIONS,
+  EXTINGUISH,
+  MEND_AILMENT,
+  MEND_CONDITION,
+  MENDING_TOUCH,
+  PACIFISM,
+  REBIRTH,
+  RESTORE_CONDITION,
+} from "../holy-cleanse.js";
+import {
   AIR_OF_ENCHANTMENT,
   LIFE_ATTUNEMENT,
   LIFE_BARRIER,
@@ -194,4 +208,17 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.purifying-veil": PURIFYING_VEIL,
   "monk.air-of-enchantment": AIR_OF_ENCHANTMENT,
   "monk.zealous-benediction": ZEALOUS_BENEDICTION,
+  // Protection Prayers: cleanses, pacts and Rebirth (#5395).
+  "monk.mend-condition": MEND_CONDITION,
+  "monk.mend-ailment": MEND_AILMENT,
+  "monk.dismiss-condition": DISMISS_CONDITION,
+  "monk.mending-touch": MENDING_TOUCH,
+  "monk.restore-condition": RESTORE_CONDITION,
+  "monk.draw-conditions": DRAW_CONDITIONS,
+  "monk.extinguish": EXTINGUISH,
+  "monk.convert-hexes": CONVERT_HEXES,
+  "monk.divert-hexes": DIVERT_HEXES,
+  "monk.pacifism": PACIFISM,
+  "monk.amity": AMITY,
+  "monk.rebirth": REBIRTH,
 };

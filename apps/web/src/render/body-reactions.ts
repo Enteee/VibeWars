@@ -188,11 +188,12 @@ export function startReaction<T extends { id: string }>(list: T[], next: T): voi
   }
 }
 
-/** The skills whose rise stands in for the respawn column (#5383): the resurrections. */
+/** The skills whose rise stands in for the respawn column (#5383): the resurrections, and Rebirth (#5395). */
 export const RISE_SKILLS: ReadonlySet<string> = new Set([
   "monk.restore-life",
   "monk.resurrection-chant",
   "monk.renew-life",
+  "monk.rebirth",
 ]);
 
 /** The bodies a live resurrection's strike is raising (#5383). */
