@@ -90,6 +90,20 @@ import {
   VAMPIRIC_SPIRIT,
 } from "../dark-statuses.js";
 import { ANIMATE, AURA_OF_THE_LICH } from "../dark-risen.js";
+import {
+  CHILBLAINS,
+  CORRUPT_ENCHANTMENT,
+  DEFILE_ENCHANTMENTS,
+  DESECRATE_ENCHANTMENTS,
+  LINGERING_CURSE,
+  PAIN_OF_DISENCHANTMENT,
+  REND_ENCHANTMENTS,
+  RIP_ENCHANTMENT,
+  WELL_OF_DARKNESS,
+  WELL_OF_RUIN,
+  WELL_OF_SILENCE,
+  WELL_OF_WEARINESS,
+} from "../dark-wells.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const NECROMANCER_SIGNATURES: SignatureTable = {
@@ -176,6 +190,19 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.plague-sending": PLAGUE_SENDING,
   "necromancer.plague-signet": PLAGUE_SIGNET,
   "necromancer.feast-of-corruption": FEAST_OF_CORRUPTION,
+  // Curses: the wells and the strips (#5384).
+  "necromancer.well-of-silence": WELL_OF_SILENCE,
+  "necromancer.well-of-darkness": WELL_OF_DARKNESS,
+  "necromancer.well-of-ruin": WELL_OF_RUIN,
+  "necromancer.well-of-weariness": WELL_OF_WEARINESS,
+  "necromancer.lingering-curse": LINGERING_CURSE,
+  "necromancer.rip-enchantment": RIP_ENCHANTMENT,
+  "necromancer.corrupt-enchantment": CORRUPT_ENCHANTMENT,
+  "necromancer.pain-of-disenchantment": PAIN_OF_DISENCHANTMENT,
+  "necromancer.rend-enchantments": REND_ENCHANTMENTS,
+  "necromancer.desecrate-enchantments": DESECRATE_ENCHANTMENTS,
+  "necromancer.defile-enchantments": DEFILE_ENCHANTMENTS,
+  "necromancer.chilblains": CHILBLAINS,
   // Death Magic: the rise and the vanish (#5407).
   "necromancer.animate-bone-horror": ANIMATE,
   "necromancer.animate-bone-minions": ANIMATE,

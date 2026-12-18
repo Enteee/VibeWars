@@ -24,6 +24,7 @@ const frame: OnBodyFrame = {
   guardBeat: undefined,
   turnBeat: undefined,
   worn: [],
+  hexed: false,
   seed: 0,
 };
 
