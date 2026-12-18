@@ -24,7 +24,8 @@ beats, cast or the corpse, the land or inside, worn or the beat or the
 price, end or 1.9x; then three extra rows: the floors, the reads-apart
 panels with a 4v4 at game zoom, and the stack, the master's three rings,
 reduced motion and the masterless minion. The study is at 1.4 px per
-unit, the wells at 0.8 as every well board was: a well is 109 u across.
+unit, the wells at 0.8 as every well board was: a well is 218 u across
+(`AREA_IN_THE_AREA`, 109 u, is its radius).
 
 ![Dark corpse study](5273-dark-corpse-study.png)
 
@@ -89,8 +90,9 @@ ring, not the rim, and moving, so never a crown.
    are told apart by their start.
 2. **Consume Corpse**. 1 s cast, 5 energy, no recharge, no aftercast.
    The corpse is a random one in spell range, so the smoke gathers at the
-   hand with no target in it; with no corpse nothing happens and the
-   energy is spent, the renderer's fizzle. The step, 300 ms: the
+   hand with no target in it; with no corpse the cast is refused before
+   any payment (`no-corpse`, the rule Soul Feast has): no energy, no
+   fizzle, nothing drawn. The step, 300 ms: the
    afterimage and the landing, the caster standing on the corpse, which
    flips to the exploited ink under their feet; +85 health in the
    renderer's green and +17 energy in its blue.
@@ -127,8 +129,10 @@ ring, not the rim, and moving, so never a crown.
    casts one on a foe in the well and the brass ring that starts to form
    breaks at once, two arcs lifting off in smoke, the wells kit's shatter
    at its first frame. No drain: the Profane takes nothing, it forbids.
-   The wiki's "stripped of all enchantments" is not in the catalog and
-   is not drawn. No corpse: under the caster, 66%, and the sunk ring at
+   The wiki's "stripped of all enchantments" is in the catalog too:
+   gaining the well's status removes every enchantment worn, so a foe
+   walking in loses their rings at once, the same shatter once per ring.
+   No corpse: under the caster, 66%, and the sunk ring at
    their own feet says they cannot be enchanted either.
 7. **Putrid Flesh**. 0.25 s cast, 10 energy, no recharge, on your own
    minion. The quarter-second gather at the hand toward it. The minion
@@ -258,14 +262,16 @@ and the knuckle are worn and need nobody.
 
 - The exploited flip is the corpse's flag in the snapshot; every corpse
   skill on this board is drawn on the cast message plus that flip. Soul
-  Feast's thread is the `life-stolen` event from the corpse's position
-  to the caster; Consume Corpse's heal and energy are the heal and
+  Feast's thread is the heal event on the caster (`steal-from-corpse`
+  gains, it does not steal), drawn from the position of the corpse that
+  flipped in the same tick; Consume Corpse's heal and energy are the heal and
   energy events; both corpses are the sim's pick, which the client
   learns from the flag flipping.
-- A shadow step is a body whose position jumps more than three radii in
-  one tick (`art-direction.md`, the cape already starts over on it). The
-  afterimage plays at the old position and the landing at the new, both
-  render-only, keyed on the jump; nothing is on the wire. Necrotic
+- A shadow step is the `shadow-stepped` event, `targetId` the body that
+  moved and `toId` where it landed, sent by Consume Corpse and Necrotic
+  Traversal alike. The afterimage plays at the body's position before
+  the event and the landing at its position after, keyed on the event
+  (the cape already starts over on the jump, `art-direction.md`). Necrotic
   Traversal's Poison and Disease are the status-applied events with the
   clot on them (board C); its price is a `sacrifice` event and arrives
   as `casterPaid` (#5383).
@@ -274,23 +280,29 @@ and the knuckle are worn and need nobody.
   wells are the renderer's area (#4054) with the heart as their
   signature drawn over the corpse, as the Curses wells were; Suffering's
   drain is per foe from gaining to losing `well-of-suffering`; the
-  Profane's shatter plays on an enchantment refused inside it, which
-  today sends nothing: the ring simply never appears. A render-only
+  Profane's shatter plays on the enchantments stripped as a foe gains
+  `well-of-the-profane`, their status-removed events in that tick. An
+  enchantment cast on a foe already inside is rejected before payment
+  (`invalid-target-unenchantable`) and sends nothing: the ring simply
+  never appears. Two proposals, not wire today: a render-only
   refused flag on the status-applied, or a `cannot-gain-enchantment`
   float, would give the shatter its cue; until then the Profane shows
   only the heart.
 - Putrid Flesh is `destroy-target-minion` after the status-applied on
-  each foe nearby: the vanish on the minion leaving the snapshot, the
+  each foe nearby: the vanish on its `creature-destroyed` event, the
   ground tendrils from its last position to each foe that gained the
   Disease in that tick, the clot on them.
 - Verata's Gaze is `gaze-minion`: an owned minion goes to team -1
   (`MASTERLESS_TEAM`, `makeMasterless`), a masterless one to the
-  caster's team (`takeControl`) with a heal event. The eye is worn on a
-  creature whose owner is a player and whose bond came by gaze or aura;
-  the renderer reads the owner and the `veratas-aura` bond on the owner.
-  Verata's Aura's binding is `bindsCreatures` on the status and
-  `breakBonds` when it goes: the beads are one per creature bound to the
-  caster, read from the snapshot, and the end is the status ending.
+  caster's team (`takeControl`) with a heal event. The wire carries only
+  `ownerId` on a creature; the bond `takeControl` sets stays in the sim.
+  So the eye is the client's memory: a body the renderer first saw with
+  one owner and now sees with another wears it, for as long as it
+  stands. Verata's Aura's binding is `bindsCreatures` on the status and
+  `breakBonds` when it goes: the beads are one per creature whose owner
+  became the bearer while the aura is worn, the same memory, and the end
+  is the status ending. Should the renderer want the truth instead, a
+  `boundBy` on the creature snapshot is the proposal.
 - Malign Intervention's horror is `riseMasterless` at the bearer's
   position on its death, a new body on team -1 with no corpse consumed:
   the rise plays on first sight of it (board A), over a corpse that
@@ -299,7 +311,8 @@ and the knuckle are worn and need nobody.
   nova and the bile burst key on them, the Poison on its status-applied.
 - Dark Aura's flare keys on the bearer's `sacrifice` event with the
   status worn; the 41 is the damage message per adjacent foe; the
-  caster's 17 is a `lose-health` on the caster, not a sacrifice, drawn
+  caster's 17 is a `health-loss` event on the caster (the `lose-health`
+  effect), not a sacrifice, drawn
   as the deep droplet and nothing more.
 - The figures, the plates, the bars, the exploited ink, the halo, the
   leech, the pool, the brass ring and the condition cues are the
