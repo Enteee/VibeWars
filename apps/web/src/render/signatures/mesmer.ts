@@ -1,6 +1,18 @@
 /** The Mesmer's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import {
+  ACCUMULATED_PAIN,
+  CONJURE_NIGHTMARE,
+  CONJURE_PHANTASM,
+  CRIPPLING_ANGUISH,
+  ILLUSION_OF_PAIN,
+  IMAGES_OF_REMORSE,
+  MIGRAINE,
+  PHANTOM_PAIN,
+  RECURRING_INSECURITY,
+  SHRINKING_ARMOR,
+} from "../arcane-illusion.js";
+import {
   BACKFIRE,
   DIVERSION,
   EMPATHY,
@@ -94,4 +106,15 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.arcane-thievery": ARCANE_THIEVERY,
   "mesmer.arcane-larceny": ARCANE_LARCENY,
   "mesmer.simple-thievery": SIMPLE_THIEVERY,
+  // Illusion Magic: the images that feed (#5421).
+  "mesmer.conjure-phantasm": CONJURE_PHANTASM,
+  "mesmer.conjure-nightmare": CONJURE_NIGHTMARE,
+  "mesmer.phantom-pain": PHANTOM_PAIN,
+  "mesmer.shrinking-armor": SHRINKING_ARMOR,
+  "mesmer.crippling-anguish": CRIPPLING_ANGUISH,
+  "mesmer.migraine": MIGRAINE,
+  "mesmer.images-of-remorse": IMAGES_OF_REMORSE,
+  "mesmer.accumulated-pain": ACCUMULATED_PAIN,
+  "mesmer.illusion-of-pain": ILLUSION_OF_PAIN,
+  "mesmer.recurring-insecurity": RECURRING_INSECURITY,
 };
