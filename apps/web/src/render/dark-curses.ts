@@ -183,7 +183,7 @@ export function snap(
  * the limb `limbOf` names. A cast's `marked` hit has no damage and paints
  * nothing; `caster` is never drawn from.
  */
-function curseSnap(limbOf: (wearer: OnBodyFrame) => Point): ImpactArt {
+export function curseSnap(limbOf: (wearer: OnBodyFrame) => Point): ImpactArt {
   return {
     life: () => SNAP_SECONDS,
     paintGround: none,

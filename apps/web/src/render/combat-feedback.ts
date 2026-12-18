@@ -84,6 +84,8 @@ export interface StrikeHit {
   readonly removedHexes: number;
   /** How many `health-loss` events it took (#5374). */
   readonly healthLost: number;
+  /** The status ids it was given (#5378): its `status-applied` events, in event order. */
+  readonly applied: readonly string[];
   /** Whether it was knocked down. */
   readonly knocked: boolean;
   /** Whether this strike put a status with a look of its own (`onBody`) on it. */
@@ -134,6 +136,7 @@ interface StrikeTally {
   removed: number;
   removedHexes: number;
   healthLost: number;
+  applied: readonly string[];
   knocked: boolean;
   marked: boolean;
   interrupted: boolean;
@@ -156,6 +159,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       removed: 0,
       removedHexes: 0,
       healthLost: 0,
+      applied: [],
       knocked: false,
       marked: false,
       interrupted: false,
@@ -165,10 +169,14 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     return known;
   };
   const removed = new Map<string, { all: number; hexes: number }>();
+  const applied = new Map<string, string[]>();
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
   for (const event of message.events) {
+    if (event.kind === "status-applied") {
+      applied.set(event.targetId, [...(applied.get(event.targetId) ?? []), event.statusId]);
+    }
     if (event.kind === "damage" || event.kind === "life-stolen") {
       // A steal is the foe's damage event, its caster's heal another (#5332).
       hitOf(event.targetId).damage += 1;
@@ -229,6 +237,14 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     if (known !== undefined) {
       known.removed += lost.all;
       known.removedHexes += lost.hexes;
+    }
+  }
+  // What a body was given counts on a body the strike touched, as a removal
+  // does: the caster's own Poison from Poisoned Heart makes no hit (#5378).
+  for (const [id, given] of applied) {
+    const known = hits.get(id);
+    if (known !== undefined) {
+      known.applied = given;
     }
   }
   return {

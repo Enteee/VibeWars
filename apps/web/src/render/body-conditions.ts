@@ -288,6 +288,26 @@ export const WOUND_CORE = 0xc4242f;
 export const DUST_COLOUR = 0xc9b48a;
 export const SPARK_COLOUR = 0xfff3b0;
 
+/** Each cue's own colour, the one a mark that hands over to it takes (#5378): the Dark clot's motes. */
+const CUE_COLOUR: Readonly<Record<ConditionCue, number>> = {
+  burning: FLAME_COLOUR,
+  bleeding: DROP_COLOUR,
+  poisoned: BUBBLE_COLOUR,
+  "deep-wound": WOUND_CORE,
+  crippled: DUST_COLOUR,
+  blind: SMOKE_EDGE,
+  dazed: SPARK_COLOUR,
+  diseased: MOTE_COLOUR,
+  weakened: FLAKE_COLOUR,
+  "cracked-armor": CRACK_COLOUR,
+};
+
+/** The colour of the cue status `statusId` calls for, or `undefined` for a status with no cue. */
+export function cueColourOf(statusId: string): number | undefined {
+  const cue = CUE_BY_STATUS.get(statusId);
+  return cue === undefined ? undefined : CUE_COLOUR[cue];
+}
+
 /** The heights a cue hangs at, of the figure's (#4661). */
 export const TORSO_LIFT = 0.55;
 export const HEAD_LIFT = 0.85;
