@@ -222,6 +222,8 @@ export interface ImpactHit {
   readonly removedHexes: number;
   /** How many `health-loss` events it took (#5374): Order of Apostasy's price on its caster. */
   readonly healthLost: number;
+  /** How many `energy-loss` events it took (#5426): a Visage's motes off each foe it drained. */
+  readonly energyLost: number;
   /** The status ids this strike gave it, in event order (#5378): a plague's motes, a clot's colour. */
   readonly applied: readonly string[];
   /**

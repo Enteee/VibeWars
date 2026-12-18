@@ -86,6 +86,8 @@ export interface StrikeHit {
   readonly removedHexes: number;
   /** How many `health-loss` events it took (#5374). */
   readonly healthLost: number;
+  /** How many `energy-loss` events it took (#5426). */
+  readonly energyLost: number;
   /** The status ids it was given (#5378): its `status-applied` events, in event order. */
   readonly applied: readonly string[];
   /** Whether it was knocked down. */
@@ -138,6 +140,7 @@ interface StrikeTally {
   removed: number;
   removedHexes: number;
   healthLost: number;
+  energyLost: number;
   applied: readonly string[];
   knocked: boolean;
   marked: boolean;
@@ -161,6 +164,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       removed: 0,
       removedHexes: 0,
       healthLost: 0,
+      energyLost: 0,
       applied: [],
       knocked: false,
       marked: false,
@@ -188,6 +192,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       const lost = hitOf(event.targetId);
       lost.healthLost += 1;
       lost.damage += event.targetId === message.casterSessionId ? 0 : 1;
+    } else if (event.kind === "energy-loss" && event.targetId !== message.casterSessionId) {
+      // Energy a foe loses makes it a hit, as a Visage's adjacent foes (#5426);
+      // what the caster pays, as Distortion's block, is no hit on the caster.
+      hitOf(event.targetId).energyLost += 1;
     } else if (event.kind === "heal") {
       const healed = hitOf(event.targetId);
       healed.healed += 1;
