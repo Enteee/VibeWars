@@ -698,7 +698,7 @@ const rows = [];
     captions: [
       "cast: 2 s, 5 energy, 2 s recharge, smoke toward a foe who is Poisoned and hexed (the renderer's cue, pool, leech and halo). Both tests are read at the hit: a condition AND a hex or an enchantment, the PvP wording.",
       "the discord opening: two half rings round the chest, the hex's violet on the left and the condition's cue colour on the right (Poison's green here), sliding out of phase, a white split growing between them. 200 ms.",
-      "the hit: the halves a full step apart, the split wide, a small body burst at its centre: 94 damage at rank 12 (30..94), no element, the biggest single Death float. The right half takes the colour of whichever condition the renderer finds first on the body.",
+      "the hit: the halves a full step apart, the split wide, a small body burst at its centre: 94 damage (30..94), no element, the biggest Death hit short of Rising Bile's 100. The right half takes the colour of whichever condition the renderer finds first.",
       "the test failed: the left foe hexed but with no condition, the smoke falls off the hand and nothing plays. The right foe, enchanted (the brass ring) and Bleeding, would pass: Discord takes an enchantment in place of the hex. 2 s recharge: it is cast again at once.",
     ],
   });

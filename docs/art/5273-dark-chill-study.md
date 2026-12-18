@@ -54,7 +54,8 @@ This board adds the cold and the contagion, and four rules:
   species within 40 u each tick, for its remaining whole seconds, and
   the board shows the infection as board B's run: smoke along the ground
   from body to body that clings as Disease's clot. Minions and ghosts
-  are not flesh and never catch it; no run ever leaves toward them.
+  are not flesh and never catch it, the Flesh Golem apart: it is fleshy
+  (`speciesOf`) and catches from and gives to players like any body.
   Tainted Flesh's bearer refuses it: the run reaches the taint and stops.
 - **The hex pays at its end.** Rising Bile wears nothing but the gorge,
   a band that climbs with the seconds held, the one worn mark on a Dark
@@ -85,7 +86,8 @@ below both.
    wiki's 10..25 is the range; the catalog scales to twelve), -4 pips.
    Then the walk: each tick every living body of the same species within
    40 u catches it for the bearer's remaining whole seconds, once per
-   outbreak, by the run. A minion beside it catches nothing.
+   outbreak, by the run. A minion beside it catches nothing, unless it
+   is the Flesh Golem.
 2. **Contagion (elite)**. 1 s self enchantment, 5 energy, 10 s recharge,
    60 s. Worn: the pox. The moment the bearer gains a condition, the
    plague thread (Curses, slice 3 board C) leaves the pox for every foe
@@ -106,7 +108,8 @@ below both.
    and Poison's clot landing on it, 17 s (5..17). No other Death skill
    poisons a body on the ground.
 6. **Toxic Chill (elite)**. 1 s, 5 energy, 5 s recharge. The star, 63
-   cold (15..63), the biggest single chill. Hexed or enchanted: Poison's
+   cold (15..63), the biggest chill with a rider (Deathly Swarm's 78 is
+   the biggest plain). Hexed or enchanted: Poison's
    clot after it, 22 s (10..22). The board draws both the pool and the
    brass ring so a reviewer sees them read the same here.
 7. **Bitter Chill**. 1 s, 5 energy, 10 s recharge. The star, 51 cold
@@ -138,11 +141,13 @@ below both.
     discord, two half rings round the chest that do not meet, the hex's
     violet left and the condition's cue right, sliding out of phase, a
     white split growing between them, a small body burst at its centre:
-    94 damage (30..94), no element, the biggest Death float. The right
+    94 damage (30..94), no element, the biggest single Death hit; only
+    Rising Bile's 100 at the full 20 s floats higher. The right
     half takes whichever condition the renderer finds first. Hex alone:
     the smoke falls off the hand.
 12. **Tainted Flesh (elite)**. 1 s self cast, 5 energy, no recharge,
-    39 s (20..39), every ally within 109 u, the caster too: the taint
+    39 s (20..39, the catalog's 39.2 rounded), every ally within 109 u,
+    the caster too: the taint
     growing on each. Immune to Disease: the walk's run and Rotting
     Flesh's clot alike reach the taint and never collapse. A foe's melee
     attack that hits the bearer sends the run back along the ground to
@@ -215,19 +220,20 @@ on the wire.
 
 - **The star** is a damage event with the cold type from one of the six
   chill ids; the echo is the second damage event Deathly Chill sends,
-  its shadow type from the same skill id, 100 ms after the first.
+  its shadow type from the same skill id. Both resolve in the same
+  tick; the 100 ms is the renderer's delay on the second float.
 - **The clot after a star** is the condition's gain on the struck body
   in the same tick as the hit (Fetid Ground, Toxic Chill: Poison;
   Virulence: three gains at once). The cue that follows is
   `body-conditions.ts` as it is.
-- **The walk** is `#spreadStatuses()` in the simulation: a disease gained
-  with the `spread` origin plays the run from the source body to the
-  catching one. The source is the nearest diseased body of the same
-  species within 40 u at the moment of the gain; the client has both
-  positions in the snapshot. A gain refused by `immuneTo` sends nothing
-  today; the "run that stops" wants the refused gain on the wire as the
-  refused-enchantment cue does (board B, Well of the Profane), and until
-  then the taint alone says why nothing landed.
+- **The walk** is the `status-spread` event `#spreadStatuses()` sends,
+  `fromId` the diseased body and `targetId` the one that caught it, with
+  the `statusId`: the run plays from the one to the other, both
+  positions in the snapshot, as `combat-readouts.ts` already reads it.
+  Nothing is sent when the target carries the Disease already. A gain
+  refused by `immuneTo` sends nothing today; the "run that stops" wants
+  the refused gain on the wire, a proposal like board B's refused flag,
+  and until then the taint alone says why nothing landed.
 - **Contagion's spread** is `spread-gained-condition`: one gain per foe
   in 109 u in the tick the bearer gains, plus a sacrifice event on the
   bearer. The threads are the client's join of the bearer's gain and the
@@ -237,7 +243,8 @@ on the wire.
   `source-on-offender`).
 - **The taste** is a heal event on the caster from Taste of Pain's id;
   the thread is the client's join with the cast target. The failed test
-  sends nothing, and nothing is drawn.
+  sends nothing, and nothing is drawn; a caster at full Health gets no
+  heal event either, so the thread needs the heal, not the hit.
 - **Bitter Chill's recharge** is `recharge-faster`, silent; the bar's
   icon is the tell. No body art.
 - **The swarm** is a projectile at 420 u/s, flown as an arrow is; the
