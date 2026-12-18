@@ -545,7 +545,7 @@ const rows = [];
       "Cast, a quarter second, with the elite's gold sigil at the caster: the thread to the TARGET'S HEAD, where its conditions live (the renderer's cues: flames, drops, bubbles). Two foes stand near it.",
       "The stretch: from the target's head a thread to each nearby foe's head, the Mesmer at neither end (the first), the area's flat ring under them once, and on each thread two glass sheets drawn out long, longer the farther they go: a condition's time, pulled.",
       "The landing: the sheets settle over each nearby foe's head, long and fading, and the renderer's own cues light on them (status-applied). The target keeps what it had, unchanged: nothing leaves it; it is copied, not moved.",
-      "The other case: nobody near, or a target with no conditions. Nothing is applied anywhere, no event: the elite's cast alone, 5 Energy. The target's cues are the renderer's and were never this skill's to draw.",
+      "The other case: nobody near, or a target with no conditions. No status-applied anywhere: the target is the one hit (emptyTarget), nothing on it, and the elite's cast alone plays, 5 Energy. The target's cues were never this skill's to draw.",
     ],
   });
 }

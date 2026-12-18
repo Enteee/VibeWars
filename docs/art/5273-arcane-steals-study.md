@@ -270,12 +270,17 @@ Checked against `origin/main` `packages/game-core/src/skills/effects.ts`,
 - **Extend Conditions** is `spread-conditions`: each nearby foe gets an
   ordinary `status-applied` with the longer duration, so each is a hit
   with `applied` (the condition ids), and the sheets per thread are the
-  length of `applied`. The target itself sends nothing and is not a
-  hit; the threads run from `frame.at` to each hit. No `emptyTarget`:
-  nobody near, or a target with no conditions, is the plain `cast`,
-  which carries the elite's sigil. The extension's amount is on no
-  event and the stretch's length is a fixed shape, not a measure. The
-  area's flat ring is one `groundPulse` at `frame.at`, as Tease's is.
+  length of `applied`. The target itself sends no event, and the skill
+  has no `area`, so without help `frame.at` would be the first foe it
+  spread to, never the target. The art sets `emptyTarget`: the
+  `skill-used` target is then a hit unconditionally (never the caster),
+  and it is the one hit with no `applied`; every spread foe has some.
+  The cast thread ends on that hit's head, the threads run from it to
+  each hit with `applied`, and the area's flat ring is one `groundPulse`
+  under it, not at `frame.at`. With no hit carrying `applied`, nobody
+  near or a target with no conditions, the plain `cast` alone, which
+  carries the elite's sigil. The extension's amount is on no event and
+  the stretch's length is a fixed shape, not a measure.
 - **The twins** are the same art under two skill ids; the signature
   table lists both. Nothing on the wire distinguishes them.
 - **Floats.** `energy-loss` already floats blue over Drain Delusions'
