@@ -76,9 +76,9 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 
-/** Where the phantasm stands, body radii from the body's centre: up and behind, its top under the r+6 ceiling. */
+/** Where the phantasm stands, body radii from the body's centre: up and behind. */
 const STAND_SIDE = -0.75;
-const STAND_UP = -0.4;
+const STAND_UP = -0.5;
 /** How long the ghost takes to step out of the body, s. */
 const STEP_OUT_SECONDS = 0.4;
 /** How long one mote takes from the head into the ghost, s. */

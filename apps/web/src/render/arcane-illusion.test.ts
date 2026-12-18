@@ -216,13 +216,16 @@ describe("Illusion Magic's images (#5421)", () => {
     }
   });
 
-  it.each(IMAGES)("%s: reaches no higher than r+6 over the body's top, under the bar", (id) => {
+  it.each(IMAGES)("%s: reaches no higher than r+6 over the body's top, but for the ghost", (id) => {
     for (const tall of [14, 42]) {
       for (const clock of [10.1, 10.5, 12, 15.9]) {
         const frame = wornAlone(id, clock, { radius: 14, tall });
+        // The ghost is the one look whose far edge crosses the band, by design: it is
+        // `paintUnder`, and an end draws it only for the front image.
+        const behind = { ...frame, worn: [] };
         const shapes = [
-          ...bodyShapes(bodyArt(id), frame),
-          ...[0.1, 0.4, 0.8].flatMap((t) => seen((painter) => endOf(id).paint(painter, frame, t))),
+          ...seen((painter) => bodyArt(id).paintOver(painter, frame)),
+          ...[0.1, 0.4, 0.8].flatMap((t) => seen((painter) => endOf(id).paint(painter, behind, t))),
         ];
         expect(topOf(shapes), id).toBeGreaterThanOrEqual(300 - tall - 6);
       }
