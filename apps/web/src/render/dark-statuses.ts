@@ -79,7 +79,7 @@ const FORM_SECONDS = 0.4;
 /** How long a worn mark takes to sink, s. */
 export const END_SECONDS = 0.6;
 /** How flat a mark on the ground lies: its depth for its width. */
-const FLAT = 0.42;
+export const FLAT = 0.42;
 /** The enchantment ring's brass, as the renderer draws it: what Strip Enchantment tears. */
 export const RING_BRASS = 0xe8c27a;
 /** The thin lit edge every on-body mark keeps along its top, px. */
@@ -313,6 +313,7 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     worn: [],
     castProgress: null,
     renewedAt: null,
+    hexed: false,
     seed: 0,
   };
 }
@@ -733,7 +734,21 @@ const TEAR_LIFT = 8;
 const STRIP_THREAD_AT = 0.1;
 const STRIP_THREAD = 0.3;
 
-/** The tear on `hit`: its brass ring in two smoke-wrapped arcs lifting off it, `t` of the way, beads falling between. */
+/** How far a tear's arcs move out from the ring as they lift, px. */
+const TEAR_OUT = 3;
+
+/** What a tear draws on each of its arcs besides the brass: its points, and the way out of the ring. */
+export type TearEdge = (
+  painter: SignaturePainter,
+  points: readonly Point[],
+  out: Point,
+  alpha: number,
+) => void;
+
+/**
+ * The tear on `hit`: its brass ring in `arcs` smoke-wrapped arcs lifting off
+ * it, `t` of the way, beads falling between, `edge` on each arc.
+ */
 export function tear(
   painter: SignaturePainter,
   frame: ImpactFrame,
@@ -741,16 +756,25 @@ export function tear(
   index: number,
   t: number,
   alpha: number,
+  arcs = 2,
+  edge: TearEdge = none,
 ): void {
   const r = wearerOf(frame, hit).radius;
   const ring = { x: hit.at.x, y: hit.at.y + POOL_DROP * r };
-  for (const side of [-1, 1]) {
-    const at = { x: ring.x + side * 3 * t, y: ring.y - TEAR_LIFT * t };
-    const from = side < 0 ? Math.PI * 0.55 : -Math.PI * 0.45;
-    const half = arc(at, r + 3, FLAT, from, from + Math.PI * 0.9, 8);
-    tendril(painter, half, 2.2, 0.7 * alpha);
+  const share = TURN / arcs;
+  for (let piece = 0; piece < arcs; piece += 1) {
+    // From the left, as Strip Enchantment's two halves always went.
+    const middle = Math.PI + piece * share;
+    const at = {
+      x: ring.x + Math.cos(middle) * TEAR_OUT * t,
+      y: ring.y + Math.sin(middle) * TEAR_OUT * FLAT * t - TEAR_LIFT * t,
+    };
+    const from = middle - share * 0.45;
+    const points = arc(at, r + 3, FLAT, from, from + share * 0.9, 8);
+    tendril(painter, points, 2.2, 0.7 * alpha);
     painter.lineStyle(1.2, RING_BRASS, 0.95 * alpha);
-    painter.strokePoints(half, false);
+    painter.strokePoints(points, false);
+    edge(painter, points, { x: Math.cos(middle), y: Math.sin(middle) }, alpha);
   }
   const rnd = seeded(hitSeed(frame, index));
   for (let bead = 0; bead < 3; bead += 1) {

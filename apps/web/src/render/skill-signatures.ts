@@ -177,6 +177,12 @@ export interface ImpactHit {
   readonly healthLost: number;
   /** The status ids this strike gave it, in event order (#5378): a plague's motes, a clot's colour. */
   readonly applied: readonly string[];
+  /**
+   * How many enchantments it wore as the strike reached the client (#5384),
+   * read from the snapshot once: Desecrate's damage counts them, and no
+   * event does.
+   */
+  readonly enchantments: number;
   /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**
@@ -299,6 +305,8 @@ export interface OnBodyFrame {
    * Insecurity's silent reapply.
    */
   readonly renewedAt: number | null;
+  /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
+  readonly hexed: boolean;
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
@@ -426,17 +434,25 @@ interface EffectTree {
 /** A status a skill gives its own caster, as Vampiric Spirit does (#5354). */
 type CasterGainsStatusEffect = Extract<Skill["effects"][number], { kind: "caster-gains-status" }>;
 
+/** A ground effect a skill lays, as a well is (#5384): an aura gives its status to whoever stands in it. */
+type GroundEffect = Extract<Skill["effects"][number], { kind: "create-ground-effect" }>;
+
 /**
  * The statuses `skill` applies that are its own (#5283): every
  * `apply-status` among its effects, the one it maintains (#5352) and
- * every status it gives its caster (#5354), held ones too, but no
- * condition, which a great many skills share (Burning Speed sets you on
- * fire).
+ * every status it gives its caster (#5354), held ones too, and the one
+ * its ground aura gives those inside (#5384), but no condition, which a
+ * great many skills share (Burning Speed sets you on fire).
  */
 export function ownStatusesOf(skill: Skill): string[] {
   const found: string[] = [];
   const walk = (
-    effect: EffectTree | ApplyStatusEffect | MaintainStatusEffect | CasterGainsStatusEffect,
+    effect:
+      | EffectTree
+      | ApplyStatusEffect
+      | MaintainStatusEffect
+      | CasterGainsStatusEffect
+      | GroundEffect,
   ): void => {
     if (
       (effect.kind === "apply-status" ||
@@ -446,6 +462,13 @@ export function ownStatusesOf(skill: Skill): string[] {
     ) {
       if (findStatusDefinition(effect.statusId)?.category !== "condition") {
         found.push(effect.statusId);
+      }
+    } else if ("act" in effect) {
+      if (
+        effect.act.kind === "aura" &&
+        findStatusDefinition(effect.act.aura.statusId)?.category !== "condition"
+      ) {
+        found.push(effect.act.aura.statusId);
       }
     } else if ("effects" in effect) {
       effect.effects.forEach(walk);

@@ -57,7 +57,7 @@ export const arcaneIllusionVocab = (/** @type {number} */ S) => {
   const STAND = {
     behind: [-0.75, -0.5],
     ahead: [0.7, 0.25],
-    trailing: [-0.95, 0.1],
+    trailing: [-1.35, 0.15],
     over: [0, 0],
   };
   /** The phantasm's centre for a body `b` standing `where`. @param {Pt} b @param {Stand} where */

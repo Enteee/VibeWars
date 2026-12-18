@@ -26,6 +26,7 @@ const frame: OnBodyFrame = {
   worn: [],
   castProgress: null,
   renewedAt: null,
+  hexed: false,
   seed: 0,
 };
 

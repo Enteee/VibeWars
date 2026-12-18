@@ -392,7 +392,7 @@ const GAG_WIDE = 0.78;
 const GAG_UP = 1.2;
 
 /** A smoke band across the mouth, lit along its top, its ends knotted back at the jaw. */
-function paintGag(
+export function paintGag(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   formed: number,
@@ -774,8 +774,8 @@ export const SOUL_BARBS: SkillSignature = capped({
 
 /** The rime's five beads, nape to waist, large and small by turns, px. */
 const RIME_BEADS = 5;
-const RIME_LARGE = 1.15;
-const RIME_SMALL = 0.85;
+export const RIME_LARGE = 1.15;
+export const RIME_SMALL = 0.85;
 /** The dread's hood: three beads across the brow, radii, and how far each side one drops. */
 const HOOD = [-0.42, 0, 0.42];
 const HOOD_DROP = 0.22;
