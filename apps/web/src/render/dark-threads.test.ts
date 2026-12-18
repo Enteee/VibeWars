@@ -11,6 +11,7 @@ import {
   type Point,
 } from "./skill-signatures.js";
 import { bodyArt, hit, marks, onBody, strike } from "./signatures/test-support.js";
+import { LYING_LIFTS, STACK_HEIGHT, STACK_STEP } from "./sprite-stack.js";
 
 /** The slice's seven, and the hooks the card gives each (#5408). */
 const HOOKS = {
@@ -240,7 +241,8 @@ describe("Death Magic, the master's threads (#5408)", () => {
     });
 
     it("the crown, the band and the stub stay inside r+6, in three places that do not overlap", () => {
-      for (const tall of [14, 42]) {
+      // A creature's body, a standing master's figure, a knocked-down one's.
+      for (const tall of [14, STACK_HEIGHT * 14, LYING_LIFTS * STACK_STEP * 14]) {
         for (const reducedMotion of [false, true]) {
           const frame = onBody(12, {
             radius: 14,
@@ -273,12 +275,9 @@ describe("Death Magic, the master's threads (#5408)", () => {
             .flatMap((mark) => mark.points);
           expect(horns.length).toBeGreaterThan(0);
           expect(Math.max(...horns.map((point) => point.y))).toBeLessThan(bandTop);
-          // Its smoke curls under the badge, which on a body a radius high
-          // sits on the chest: the master who wears both stands as a figure
-          // (#5435), and there the whole crown is above the band.
-          if (tall > frame.radius) {
-            expect(Math.max(...crownAt.map((point) => point.y))).toBeLessThan(bandTop);
-          }
+          // Its smoke curls under the badge, low on a short body: the band
+          // runs under it there, so the whole crown is above the band.
+          expect(Math.max(...crownAt.map((point) => point.y))).toBeLessThan(bandTop);
         }
       }
     });

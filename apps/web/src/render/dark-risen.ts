@@ -616,6 +616,18 @@ function crownBadge(frame: OnBodyFrame): { readonly at: Point; readonly radius: 
   return { at: { x: frame.at.x, y: frame.at.y - badge.rise }, radius: badge.radius + 1 };
 }
 
+/** How far the smoke drifts down under the badge over its loop, px. */
+const CROWN_DRIFT = 1.5;
+
+/**
+ * The lowest the crown's smoke reaches over `frame`'s body, grown in and
+ * at the bottom of its drift: what a mark on the chest keeps under (#5408).
+ */
+export function crownLowest(frame: OnBodyFrame): number {
+  const badge = crownBadge(frame);
+  return badge.at.y + badge.radius + 1.8 + CROWN_DRIFT + 1.8 + 1.3;
+}
+
 /**
  * The crown (#5407, #5435): two bone horns flanking the master's stack
  * badge, smoke curling between them under the badge's lower edge.
@@ -640,7 +652,7 @@ function paintCrown(painter: SignaturePainter, frame: OnBodyFrame): void {
   // Under the disc's lowest point, so the badge never hides it.
   const under = badge.at.y + badge.radius;
   for (const side of [-1, 1]) {
-    const at = { x: x + side * spread * 0.4, y: under + 1.8 * grown + drift * 1.5 };
+    const at = { x: x + side * spread * 0.4, y: under + 1.8 * grown + drift * CROWN_DRIFT };
     painter.fillStyle(DARK_SMOKE, 0.8 * grown);
     painter.fillCircle(at.x, at.y, 1.8 * grown);
     painter.fillStyle(DARK_SMOKE, 0.5 * grown);

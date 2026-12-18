@@ -1,7 +1,7 @@
 import { chestOf, none } from "./air-strikes.js";
 import { chestOf as chestOn } from "./dark-curses.js";
 import { priced } from "./dark-gifts.js";
-import { BONE } from "./dark-risen.js";
+import { BONE, crownLowest } from "./dark-risen.js";
 import { handBounds, paidSeconds, paintPaidDrops, paintPaidPool, paintPlague } from "./dark-rot.js";
 import { DARK_CAST, eliteEdge, HEAVY_CAST, slotOf } from "./dark-statuses.js";
 import {
@@ -215,6 +215,8 @@ export const INFUSE_CONDITION: SkillSignature = {
 
 /** How long the band takes to draw across, s. */
 const BAND_GROW = 0.4;
+/** How far under the crown's smoke the band runs at the highest, px. */
+const BAND_UNDER_CROWN = 2.5;
 
 /**
  * The band (#5408): a dark bar bowed down across the chest, lit along its
@@ -225,7 +227,10 @@ function paintBand(painter: SignaturePainter, frame: OnBodyFrame): void {
     return;
   }
   const grown = frame.reducedMotion ? 1 : easeOut(clamp01(elapsed(frame) / BAND_GROW));
-  const chest = chestOn(frame);
+  // Across the chest, or lower where a short body (one knocked down) puts
+  // the crown's smoke there: the two never meet.
+  const high = chestOn(frame);
+  const chest = { x: high.x, y: Math.max(high.y, crownLowest(frame) + BAND_UNDER_CROWN) };
   const half = frame.radius * 0.8 * grown;
   const points = Array.from({ length: 7 }, (_, step) => {
     const t = step / 6 - 0.5;
