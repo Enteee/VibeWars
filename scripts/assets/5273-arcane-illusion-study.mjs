@@ -1,12 +1,16 @@
-// The Arcane statuses study board: Mesmer slice 2 of #5273, the sixteen
-// Domination Magic hexes, each worn as a pane of glass beside the head.
-// Row 0 is the language (the pane, its three silhouettes, the trigger, the
-// places), then a row of four beats per hex (the cast / the mark forms,
-// worn, the trigger or the arrival, the end beat or the other case), then
-// the floors, the glyphs at 3.6x with a 4v4 at game zoom, and the stack
-// with the reduced-motion stills. The shapes live in
-// `arcane-status-vocab.mjs`; `node scripts/assets/5273-arcane-statuses-study.mjs`
-// writes docs/art/5273-arcane-statuses-study.png.
+// The Arcane illusion study board: Mesmer slice 4 of #5273, board A, the
+// ten Illusion Magic hexes that feed on the mind: the degeneration hexes
+// (Conjure Phantasm, Conjure Nightmare, Phantom Pain, Shrinking Armor,
+// Crippling Anguish, Migraine, Images of Remorse, Illusion of Pain,
+// Recurring Insecurity) and the one spell among them, Accumulated Pain.
+// Row 0 is the language (the phantasm behind the body, the silvered pane,
+// the four stands, the feed and the two ends), then a row of four beats per
+// skill (the cast, worn, the beat or the test, the end or the other case),
+// then the floors, the glyph sheet with the stack and a 4v4 at game zoom,
+// and the reduced-motion stills. The shapes live in
+// `arcane-illusion-vocab.mjs` on top of the hex board's kit;
+// `node scripts/assets/5273-arcane-illusion-study.mjs` writes
+// docs/art/5273-arcane-illusion-study.png.
 //
 // Every caption has a line budget (CAPTION_LINES): a caption past it would
 // land on the next row's title, so the board refuses to render instead.
@@ -22,23 +26,27 @@ import {
   text,
   wrapCaption,
 } from "./skill-signature-study-lib.mjs";
+import { arcaneIllusionVocab } from "./arcane-illusion-vocab.mjs";
 import { arcaneStatusVocab } from "./arcane-status-vocab.mjs";
 
 /** @typedef {[number, number]} Pt */
 /** @typedef {() => number} Rnd */
 /** @typedef {{ under: string, over: string }} Mark */
-/** @typedef {import("./arcane-status-vocab.mjs").Glyph} Glyph */
-/** @typedef {import("./arcane-status-vocab.mjs").MarkOpts} MarkOpts */
+/** @typedef {import("./arcane-illusion-vocab.mjs").IllusionGlyph} Glyph */
+/** @typedef {import("./arcane-illusion-vocab.mjs").IllusionMarkOpts} MarkOpts */
+/** @typedef {import("./arcane-illusion-vocab.mjs").Stand} Stand */
+/** @typedef {import("./arcane-status-vocab.mjs").Glyph} DomGlyph */
 
 const S = 1.4;
 const PW = 250;
 const PH = 220;
-const K = arcaneStatusVocab(S);
-const K2 = arcaneStatusVocab(2.4); // the close-ups
-const K1 = arcaneStatusVocab(1); // game zoom
-const K36 = arcaneStatusVocab(3.6); // the glyph sheet
-const { u, BODY, TAU, ARCANE, GOLD, TRAIN, HALL, WET_SAND, HEAVENLY, R, hand, head } = K;
-
+const K = arcaneIllusionVocab(S);
+const K2 = arcaneIllusionVocab(2.4); // the close-ups
+const K1 = arcaneIllusionVocab(1); // game zoom
+const K36 = arcaneIllusionVocab(3.6); // the glyph sheet
+const D = arcaneStatusVocab(S); // the hex board's Domination panes, for the comparisons
+const D2 = arcaneStatusVocab(2.4);
+const { u, BODY, R, TAU, ARCANE, GOLD, TRAIN, HALL, WET_SAND, HEAVENLY, hand, head } = K;
 const BRASS = "#e8c27a";
 const VIOLET = "#a77bff";
 const BAR_BG = "#11161d";
@@ -116,8 +124,25 @@ const wear = (a, ...marks) => ({
 });
 /** A hexed foe at `b` wearing `marks`. @param {Pt} b @param {Mark[]} marks */
 const hexed = (b, ...marks) => wear({ x: b[0], y: b[1], team: C.foe, hexed: true }, ...marks);
-/** A hexed foe at `b` wearing the Arcane hex `glyph`. @param {Pt} b @param {Glyph} glyph @param {MarkOpts} [o] @param {Partial<Actor>} [more] */
-const hx = (b, glyph, o = {}, more = {}) => ({ ...hexed(b, K.mark(b, glyph, o)), ...more });
+/**
+ * The Illusion mark: the silvered pane at the slot, the phantasm standing
+ * behind the body (under it, so the body covers its near edge) and `pips`
+ * motes feeding from the head into the ghost. `o.k` forms all three.
+ * @param {ReturnType<typeof arcaneIllusionVocab>} V @param {Pt} b @param {Glyph} glyph @param {number} pips @param {Rnd} rnd @param {MarkOpts} [o] @param {number} [phase]
+ */
+const illusion = (V, b, glyph, pips, rnd, o = {}, phase = 0.3) => {
+  const k = o.k ?? 1,
+    a = o.a ?? 1;
+  return /** @type {Mark} */ ({
+    under: V.phantasm(b, "behind", { k, a }),
+    over: V.mark(b, glyph, o).over + (pips > 0 && k >= 0.9 ? V.feed(b, pips, rnd, phase, a) : ""),
+  });
+};
+/** A hexed foe at `b` wearing the Illusion hex `glyph` with `pips` of degeneration. @param {Pt} b @param {Glyph} glyph @param {number} pips @param {Rnd} rnd @param {MarkOpts} [o] @param {Partial<Actor>} [more] */
+const ill = (b, glyph, pips, rnd, o = {}, more = {}) => ({
+  ...hexed(b, illusion(K, b, glyph, pips, rnd, o)),
+  ...more,
+});
 /** A plain body. @param {Pt} b */
 const plain = (b, team = C.foe, health = 0.8) =>
   /** @type {Actor} */ ({ x: b[0], y: b[1], team, health });
@@ -127,6 +152,66 @@ const casting = (b, team = C.friend, k = 0.6, health = 0.8) =>
 /** The study's dashed r+6 limit round a body (not drawn in game). @param {Pt} b */
 const limitRing = (b, Z = S) =>
   `<circle cx="${f(b[0])}" cy="${f(b[1])}" r="${f(BODY * Z + 6 * Z)}" fill="none" stroke="${C.inkDim}" stroke-width="1" stroke-dasharray="3 3"/>`;
+/**
+ * The heal that is not ours: Illusion of Pain's end gives the foe its
+ * Health back. A glass-white ring closing on the body and the bar up:
+ * the renderer's heal cue takes over in game; this is its place.
+ * @param {Pt} b @param {number} [k] @param {number} [a]
+ */
+const given = (b, k = 0.5, a = 1) => {
+  const r = R * (1.6 - 0.6 * k);
+  return (
+    `<ellipse cx="${f(b[0])}" cy="${f(b[1])}" rx="${f(r)}" ry="${f(r * 0.8)}" fill="none" stroke="${ARCANE.glass}" stroke-width="${f(u(0.8))}" stroke-opacity="${f(0.7 * a * k)}"/>` +
+    `<ellipse cx="${f(b[0])}" cy="${f(b[1])}" rx="${f(r * 1.25)}" ry="${f(r)}" fill="none" stroke="${BAR_FILL}" stroke-width="${f(u(0.5))}" stroke-opacity="${f(0.4 * a * k)}"/>`
+  );
+};
+/**
+ * Migraine's drag: the foe's cast bar is twice as long, so a second,
+ * lilac bar the width the cast would have had stands above the blue one,
+ * fading right: the cast is behind where it should be.
+ * @param {Pt} b @param {number} k
+ */
+const dragBar = (b, k) => {
+  const r = BODY * S,
+    top = b[1] - r - 19 * S - 4 * S,
+    w = 34 * S,
+    h = 2 * S;
+  return (
+    `<rect x="${f(b[0] - w / 2)}" y="${f(top)}" width="${f(w * Math.min(1, k * 2))}" height="${f(h)}" fill="${ARCANE.pane}" fill-opacity="0.55"/>` +
+    `<rect x="${f(b[0] - w / 2 + w * k)}" y="${f(top)}" width="${f(w * Math.min(1, k * 2) - w * k)}" height="${f(h)}" fill="${ARCANE.plum}" fill-opacity="0.8"/>`
+  );
+};
+/**
+ * A condition's cue standing in: a pink notch at the chest for the Deep
+ * Wound, a pink hairline across the body for the Cracked Armor. In game
+ * `body-conditions.ts` draws these; the board shows only where they land.
+ * @param {Pt} b @param {"wound" | "crack"} what @param {number} [a] @param {number} [Z]
+ */
+const condition = (b, what, a = 1, Z = S) => {
+  const r = BODY * Z;
+  if (what === "wound")
+    return line(
+      [
+        [b[0] - r * 0.3, b[1] - r * 0.1],
+        [b[0], b[1] + r * 0.3],
+        [b[0] + r * 0.3, b[1] - r * 0.1],
+      ],
+      ARCANE.pink,
+      1.6 * Z,
+      0.9 * a,
+    );
+  return line(
+    [
+      [b[0] - r * 0.7, b[1] + r * 0.1],
+      [b[0] - r * 0.2, b[1] - r * 0.15],
+      [b[0] + r * 0.15, b[1] + r * 0.2],
+      [b[0] + r * 0.7, b[1] - r * 0.05],
+    ],
+    ARCANE.pink,
+    1.2 * Z,
+    0.85 * a,
+  );
+};
 
 // ---- positions ---------------------------------------------------------------------
 
@@ -135,19 +220,44 @@ const ALLY = /** @type {Pt} */ ([112, 92]); // ours, blue
 const FOE = /** @type {Pt} */ ([168, 116]);
 const ADJ = /** @type {Pt} */ ([212, 152]); // adjacent to the foe (41 u)
 const NEAR = /** @type {Pt} */ ([226, 78]); // nearby, not adjacent (49 u)
-const NEAR2 = /** @type {Pt} */ ([134, 176]); // nearby on the other side (49 u)
 
-/** The cast beat: the caster's hand ring, the thread, the pane forming. @param {Glyph} g @param {Rnd} rnd @param {MarkOpts} [o] @param {Actor[]} [others] */
-const castBeat = (g, rnd, o = {}, others = []) =>
+/** The cast beat: the hand ring, the thread, the pane forming and the phantasm stepping out behind. @param {Glyph} g @param {number} pips @param {Rnd} rnd @param {MarkOpts} [o] @param {Actor[]} [others] */
+const castBeat = (g, pips, rnd, o = {}, others = []) =>
   scene({
-    actors: [casting(CASTER), hx(FOE, g, { k: 0.5, rnd, ...o }), ...others],
-    air: K.castHex(CASTER, FOE, rnd),
+    actors: [casting(CASTER), ill(FOE, g, pips, rnd, { k: 0.5, rnd, ...o }), ...others],
+    air: K.castIllusion(CASTER, FOE, rnd, 0.5),
   });
-/** The end beat: the pane fading, dust falling to the feet. @param {Glyph} g @param {Rnd} rnd @param {MarkOpts} [o] @param {Actor[]} [others] */
+/** The worn beat: the pane, the ghost behind, the pips feeding it. @param {Glyph} g @param {number} pips @param {Rnd} rnd @param {MarkOpts} [o] @param {Partial<Actor>} [more] @param {Actor[]} [others] */
+const wornBeat = (g, pips, rnd, o = {}, more = {}, others = []) =>
+  scene({
+    actors: [
+      plain(CASTER, C.friend),
+      ill(FOE, g, pips, rnd, { rnd, ...o }, { health: 0.6, ...more }),
+      ...others,
+    ],
+  });
+/** The plain end: the pane dissolving to dust, the phantasm thinning with it. @param {Glyph} g @param {Rnd} rnd @param {MarkOpts} [o] @param {Actor[]} [others] */
 const leaveBeat = (g, rnd, o = {}, others = []) =>
   scene({
-    actors: [plain(CASTER, C.friend), hx(FOE, g, { a: 0.4, rnd, ...o }), ...others],
+    actors: [
+      plain(CASTER, C.friend),
+      ill(FOE, g, 0, rnd, { a: 0.4, rnd, ...o }, { health: 0.45 }),
+      ...others,
+    ],
     air: K.leave(FOE, rnd, 0.6),
+  });
+/** The end that wounds: the phantasm steps into the body as the pane goes. @param {Glyph} g @param {Rnd} rnd @param {"wound" | "crack"} what @param {number} [k] */
+const stepInBeat = (g, rnd, what, k = 0.6) =>
+  scene({
+    actors: [
+      plain(CASTER, C.friend),
+      {
+        ...hexed(FOE, K.mark(FOE, g, { a: 0.4 - 0.3 * k, rnd })),
+        health: 0.45,
+        over: K.mark(FOE, g, { a: 0.4 - 0.3 * k, rnd }).over + condition(FOE, what, k),
+      },
+    ],
+    air: K.stepIn(FOE, rnd, k),
   });
 
 /** @typedef {{ name: string, elite?: boolean, beats: [string, string, string, string], captions: [string, string, string, string] }} Row */
@@ -157,696 +267,438 @@ const rows = [];
 // 0 Family language ------------------------------------------------------------------
 {
   const rnd = prng(7);
-  const t1 = /** @type {Pt} */ ([48, 128]),
-    t2 = /** @type {Pt} */ ([125, 128]),
-    t3 = /** @type {Pt} */ ([202, 128]);
-  const pb = /** @type {Pt} */ ([118, 125]);
+  const s1 = /** @type {Pt} */ ([38, 132]),
+    s2 = /** @type {Pt} */ ([96, 132]),
+    s3 = /** @type {Pt} */ ([158, 132]),
+    s4 = /** @type {Pt} */ ([206, 132]);
+  const e1 = /** @type {Pt} */ ([66, 128]),
+    e2 = /** @type {Pt} */ ([180, 128]);
   rows.push({
-    name: "Arcane, worn: the hex is a pane of glass hung beside the head; three silhouettes, one trigger, nothing on the ground",
+    name: "Arcane, deceived: the Illusion hex is the hex board's pane, silvered, and a phantasm of the body standing behind it, fed from the head",
     beats: [
       scene({
         actors: [
           plain(CASTER, C.friend),
-          { ...plain(FOE), over: K.pane(head(FOE), 11, 9, 1, 0.9) },
-          hx(ADJ, "backfire", { rnd }),
+          ill(FOE, "phantasm", 5, rnd, { rnd }),
+          hexed(ADJ, D.mark(ADJ, "backfire", { rnd })),
         ],
         air: K.thread(hand(CASTER, FOE), head(FOE)),
       }),
       scene({
         Z: 2.4,
         actors: [
-          hexed(t1, K2.mark(t1, "backfire", { rnd })),
-          hexed(t2, K2.mark(t2, "diversion", { kind: "cocked", rnd })),
-          hexed(t3, K2.mark(t3, "ignorance", { kind: "frosted", rnd })),
+          wear({ ...plain(s1), bar: false }, { under: K2.phantasm(s1, "behind"), over: "" }),
+          wear({ ...plain(s2), bar: false }, { under: K2.phantasm(s2, "ahead"), over: "" }),
+          wear({ ...plain(s3), bar: false }, { under: K2.phantasm(s3, "trailing"), over: "" }),
+          wear({ ...plain(s4), bar: false }, { under: "", over: K2.phantasm(s4, "over") }),
         ],
       }),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hx(FOE, "backfire", { k: 0.6, rnd }, { health: 0.55 }),
-          hx(ADJ, "diversion", { kind: "cocked", a: 0, rnd }, { cast: 0.5 }),
+          ill(FOE, "phantasm", 5, rnd, { rnd }, { health: 0.55 }),
+          ill(ADJ, "nightmare", 8, rnd, { rnd }, { health: 0.4 }),
         ],
-        air: K.shatter(FOE, rnd, 1.0) + K.shatter(ADJ, rnd, 1.3, 1, false) + K.bind(ADJ, 0.6),
+        air: limitRing(FOE),
       }),
       scene({
         Z: 2.4,
-        actors: [hx(pb, "backfire", { rnd }, { health: 0.6 })],
-        air:
-          K2.spark(head(pb), 3.6) +
-          K2.snap(pb, [pb[0] + 60, pb[1] + 20]) +
-          K2.drain(pb, 2, rnd, 0.6) +
-          limitRing(pb, 2.4),
+        actors: [
+          {
+            ...hexed(e1, K2.mark(e1, "phantom", { a: 0.2, rnd })),
+            health: 0.45,
+            over: K2.mark(e1, "phantom", { a: 0.2, rnd }).over + condition(e1, "wound", 0.7, 2.4),
+          },
+          { ...plain(e2), hexed: false, health: 0.6 },
+        ],
+        air: K2.stepIn(e1, rnd, 0.7) + K2.dispel(e2, "behind", rnd, 1.0),
       }),
     ],
     captions: [
-      "the strike's pane (left foe) forms round the head point and is gone in a beat; the hex's pane (right) hangs at the right shoulder slot, half the size, plum-edged, and stays. The violet halo above says hexed; the pane says Arcane",
-      "the three silhouettes (2.4x): whole, a recurring hex, it shatters and forms again (Backfire); cocked, leaning hard with a hairline in it, a one-shot that shatters once (Diversion); frosted, matte glass, passive (Ignorance)",
-      "one trigger for all: the pane flashes and shatters toward the head; what the hex does is drawn where it happens. Left, damage is a pink spark at the head and the bar drops; right, the one-shot is gone and the coil becomes a ring",
-      "the places (2.4x): the pane at the slot, damage at the head point, the snap at the casting hand (a spell fails), energy as motes off the head. Nothing under the feet but the dust of an end; nothing past the dashed r+6",
+      "right foe: Domination's pane, the hex board's mirror shard. Left: Illusion's, the same pane with a silver bar on its lower edge, and a lilac ghost of the body up and behind it. A window shows what is there; a mirror, what is not",
+      "the four stands (2.4x): behind, this board's degeneration (the image feeds on the body); ahead, the misstep (board B: the foe strikes the image); trailing, the burden (board C: heel to heel); over, the mask (board C: the Visages)",
+      "the feed: motes cross from the body into the ghost, one per pip of degeneration (5 for Phantasm, 8 for Nightmare): the hex board's energy motes turned toward the image; what the mind feeds it is Health. Nothing past r+6 but the ghost",
+      "the two ends (2.4x). Left, the step-in: the pane dissolves and the ghost steps into the body, leaving a condition where it stood (here a Deep Wound's notch). Right, the dispel: the image was never there; it breaks into shards",
     ],
   });
 }
 
-// 1 Backfire --------------------------------------------------------------------------
+// 1 Conjure Phantasm ----------------------------------------------------------------
 {
   const rnd = prng(101);
+  const b = /** @type {Pt} */ ([118, 125]);
   rows.push({
-    name: "Backfire: whenever the foe casts a spell, it takes damage; the cast turned back",
+    name: "Conjure Phantasm: the foe suffers Health degeneration of 5 for 15 s; the plain image",
     beats: [
-      castBeat("backfire", rnd),
+      castBeat("phantasm", 5, rnd),
+      wornBeat("phantasm", 5, rnd),
       scene({
-        actors: [plain(CASTER, C.friend), hx(FOE, "backfire", { rnd }), plain(ALLY, C.friend)],
+        Z: 2.4,
+        actors: [hexed(b, illusion(K2, b, "phantasm", 5, rnd, { rnd }, 0.5))],
+        air: limitRing(b, 2.4),
       }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "backfire", { k: 0.4, rnd }, { cast: 0.5, health: 0.5 }),
-          plain(ALLY, C.friend),
-        ],
-        air: K.turnedBack(FOE, ALLY) + K.shatter(FOE, rnd, 1.0),
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "backfire", { k: 0.7, rnd }, { health: 0.5 }),
-          plain(ALLY, C.friend, 0.65),
-        ],
-        air: K.shatter(FOE, rnd, 1.6, 0.5),
-      }),
+      leaveBeat("phantasm", rnd),
     ],
     captions: [
-      "the cast: the glyph ring at the hand, the thread of thought to the slot, the pane forming there with the hook glyph (the cast turned back). Nothing travels",
-      "worn 10 s: the whole pane, hook up. At rest it does nothing; the foe has to cast",
-      "the foe casts on our ally: its own hand's glow runs back up a pink thread into its head, the pane shatters toward the head and the spark is the damage (119). The cast is not interrupted: the bar keeps filling",
-      "a beat later the spell has landed on the ally anyway, the shards are falling, and the pane is forming again: recurring. Each cast repeats the beat; the hex ends on time, never by triggering",
+      "the cast (10 energy, 1 s): the hex board's glyph ring at the hand and its thread to the slot; the pane forms there, frosted (passive, nothing triggers it), and the ghost steps out of the body to stand behind it",
+      "worn 15 s (rank 12: 15.2 in the catalog, 15 on the wiki): the silvered pane, the ghost behind, five motes on the way from the body into the ghost. The bar falls at 5 pips; the hex has no trigger and no end beat but the dust",
+      "close (2.4x): the pane's glyph is the phantasm itself, a lone figure. The ghost is plum under lilac, its face a pale disc; it stands at (-0.75 r, -0.5 r), its far edge past r+6 by design: it is not on the body, it is behind it",
+      "the end: the pane dissolves to the feet as every Arcane hex does and the ghost thins with it, gone before the dust settles. No step-in, no shards: the plain image simply stops being believed",
     ],
   });
 }
 
-// 2 Empathy ---------------------------------------------------------------------------
+// 2 Conjure Nightmare ---------------------------------------------------------------
 {
   const rnd = prng(102);
   rows.push({
-    name: "Empathy: whenever the foe attacks, it takes damage; the blow turned back",
+    name: "Conjure Nightmare: Health degeneration of 8 for 13 s; the heavier image, 15 energy",
     beats: [
-      castBeat("empathy", rnd),
-      scene({
-        actors: [plain(CASTER, C.friend), hx(FOE, "empathy", { rnd }), plain(ALLY, C.friend)],
-      }),
+      castBeat("nightmare", 8, rnd),
+      wornBeat("nightmare", 8, rnd, {}, { health: 0.45 }),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hx(FOE, "empathy", { k: 0.4, rnd }, { health: 0.6 }),
-          plain(ALLY, C.friend, 0.7),
+          ill(FOE, "phantasm", 5, rnd, { rnd }, { health: 0.6 }),
+          ill(ADJ, "nightmare", 8, rnd, { rnd }, { health: 0.4 }),
         ],
-        air: K.blowBack(FOE, ALLY) + K.shatter(FOE, rnd, 1.0),
       }),
-      leaveBeat("empathy", rnd, {}, [plain(ALLY, C.friend, 0.7)]),
+      leaveBeat("nightmare", rnd),
     ],
     captions: [
-      "the cast as every Arcane hex: hand ring, thread, the pane forming at the slot. The glyph is a sword, blade and guard",
-      "worn 5..13 s: whole pane, sword up; the foe is a melee fighter, so it will swing",
-      "the swing: a steel-white arc at the foe's hand (the attack, #3191's) and the same arc mirrored as a pink slash across its own head; the pane shatters, the spark is the damage (39). The swing itself lands",
-      "the end: the hex runs out; the pane goes thin and dissolves into three dust motes that fall to the feet, where a lilac dust ellipse settles for a moment (the strike boards' aftermath)",
+      "the cast (15 energy, 1 s): the same cast as the Phantasm's; the energy shows nowhere but the caster's bar. The glyph forming on the pane is the figure with a second, inverted figure hanging from its head: the dream over the dreamer",
+      "worn 13 s (13.2 at rank 12): eight motes on the feed, the densest of the board. On the bar, 8 pips is 16 Health a second; the feed is the only mark that says how fast",
+      "Phantasm and Nightmare side by side: the same pane, the same ghost, five motes against eight. At game zoom the count is not read; the density is, and the Nightmare's glyph is the one with the hanging figure",
+      "the end, as the Phantasm's: dust and the ghost thinning. Both are plain images; they differ only in what they cost and what they eat",
     ],
   });
 }
 
-// 3 Wastrel's Worry -------------------------------------------------------------------
+// 3 Phantom Pain ---------------------------------------------------------------------
 {
   const rnd = prng(103);
   rows.push({
-    name: "Wastrel's Worry: after 3 s the foe takes damage, unless it used a skill; sand running in a cocked pane",
+    name: "Phantom Pain: Health degeneration of 3 for 10 s; when it ends, the foe suffers a Deep Wound for 17 s",
     beats: [
-      castBeat("worry", rnd, { kind: "cocked" }),
-      scene({
-        actors: [plain(CASTER, C.friend), hx(FOE, "worry", { kind: "cocked", fill: 0.5, rnd })],
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "worry", { kind: "cocked", fill: 1, k: 0.3, rnd }, { health: 0.55 }),
-        ],
-        air: K.shatter(FOE, rnd, 1.0),
-      }),
+      castBeat("phantom", 3, rnd),
+      wornBeat("phantom", 3, rnd),
+      stepInBeat("phantom", rnd, "wound", 0.6),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hx(FOE, "worry", { kind: "cocked", fill: 0.6, a: 0.4, rnd }, { cast: 0.4 }),
-          plain(ALLY, C.friend),
+          { ...plain(ALLY, C.foe), cast: 0.7 },
+          {
+            ...hexed(FOE, K.mark(FOE, "phantom", { a: 0.15, rnd })),
+            health: 0.6,
+            over: K.mark(FOE, "phantom", { a: 0.15, rnd }).over + condition(FOE, "wound", 0.9),
+          },
         ],
-        air: K.casting(FOE, ALLY) + K.leave(FOE, rnd, 0.5),
+        air: K.stepIn(FOE, rnd, 0.9) + K.thread(hand(ALLY, FOE), K.slot(FOE), 0.5),
       }),
     ],
     captions: [
-      "the cast; the pane is cocked (leaning hard, a hairline in it): it will shatter once. The glyph is an hourglass",
-      "worn, 1.5 s in: the lower half of the pane has filled with lilac, the sand running. The fill is the only Arcane mark that moves while worn",
-      "3 s: the pane is full and shatters; the spark is the damage (20..84, the same to adjacent foes: none here), and the hex is over. No reform: the cocked pane is gone",
-      "the other case: the foe uses a skill (the hand glow) before the sand runs out. The pane dissolves to dust at once, no damage, no shatter: a quiet end tells the player it was wasted",
+      "the cast (5 energy, 2 s): the glyph is the figure with a gap in its body, the limb that is not there. Three motes once worn: the degeneration is light; the hex is about its end",
+      "worn 10 s: the lightest feed on the board. Nothing warns of the end while worn; the glyph is the warning, and the hex board's rule holds: the pane says Arcane, the glyph says which",
+      "the end: the pane dissolves and the ghost steps into the body, a pink ring widening as it goes in. Where it stood the Deep Wound's cue appears (the notch stands in for body-conditions.ts): the pain the image left",
+      "the other case: the foe's monk strips the hex early (its thread from the left). The step-in plays all the same: the catalog's `ends` fires on removal too, so stripping Phantom Pain wounds. The beat to learn",
     ],
   });
 }
 
-// 4 Wastrel's Demise ------------------------------------------------------------------
+// 4 Shrinking Armor ------------------------------------------------------------------
 {
   const rnd = prng(104);
+  const b = /** @type {Pt} */ ([118, 125]);
   rows.push({
-    name: "Wastrel's Demise: 8 damage a second for 5 s, to it and adjacent, ending early if the foe uses a skill",
+    name: "Shrinking Armor: Health degeneration of 3 for 10 s; when it ends, the foe suffers Cracked Armor for 17 s",
     beats: [
-      castBeat("demise", rnd),
+      castBeat("shrinking", 3, rnd),
+      wornBeat("shrinking", 3, rnd),
+      stepInBeat("shrinking", rnd, "crack", 0.6),
       scene({
-        actors: [plain(CASTER, C.friend), hx(FOE, "demise", { lit: true, rnd }, { health: 0.7 })],
-        air: K.spark(head(FOE), 2.4, 0.9),
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "demise", { lit: true, crack: 1, rnd }, { health: 0.45 }),
-        ],
-        air: K.spark(head(FOE), 3.0, 0.9),
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "demise", { a: 0.4, crack: 1, rnd }, { cast: 0.4, health: 0.45 }),
-          plain(ALLY, C.friend),
-        ],
-        air: K.casting(FOE, ALLY) + K.leave(FOE, rnd, 0.5),
+        Z: 2.4,
+        actors: [hexed(b, K2.mark(b, "shrinking", { rnd }))],
+        air: K2.phantasm(b, "behind", { scale: 0.8 }) + limitRing(b, 2.4),
       }),
     ],
     captions: [
-      "the cast; the glyph is the hourglass with the lower bulb filled: the sand already ran. Whole pane: it pulses, it does not shatter",
-      "the pulse, once a second: the pane flashes (glass white in a pink ring) and a small spark at the head takes the damage; the bar drops a step. No shards: the pane holds",
-      "the fourth pulse: the pane has cracked with the beats, the spark a touch larger. Five pulses, then it ends on time",
-      "the other case: the foe uses a skill; the hex ends early. The pane dissolves to dust mid-pulse, no final damage. Worry and Demise are the two Arcane marks that reward a foe for acting",
+      "the cast (5 energy, 1 s): the glyph is the figure inside a frame that closes on it, the armour too small. Three motes, like Phantom Pain's: the two end-hexes share their weight and differ in their glyph and their condition",
+      "worn 10 s: the pane frosted, the ghost behind, three motes. The ghost of this hex stands a shade smaller than the body (0.8), the one stand-size tell on the board: the image shrinks the man",
+      "the end: the step-in again, the pink ring, and where the ghost went in the Cracked Armor's cue (the pink hairline across the body stands in for the renderer's). Ends on removal too, like Phantom Pain",
+      "close (2.4x): the shrinking glyph and the smaller ghost. Both end-hexes are frosted, passive panes: nothing on them triggers, nothing cracks while worn; the end is the whole beat, and the glyph is the only promise of it",
     ],
   });
 }
 
-// 5 Mind Wrack ------------------------------------------------------------------------
+// 5 Crippling Anguish (elite) -----------------------------------------------------
 {
   const rnd = prng(105);
   rows.push({
-    name: "Mind Wrack: each of the caster's other Mesmer skills on the foe costs it energy; at zero, damage and the end",
+    name: "Crippling Anguish (elite): Health degeneration of 5 for 17 s and the foe moves 50% slower",
+    elite: true,
     beats: [
-      castBeat("wrack", rnd),
-      scene({ actors: [plain(CASTER, C.friend), hx(FOE, "wrack", { rnd })] }),
+      castBeat("anguish", 5, rnd, { elite: true }, []),
       scene({
-        actors: [casting(CASTER, C.friend, 0.9), hx(FOE, "wrack", { crack: 1.5, lit: true, rnd })],
-        air:
-          K.handRing(CASTER, FOE, rnd) +
-          K.thread(hand(CASTER, FOE), head(FOE)) +
-          K.glyphRing(head(FOE), 9, 1, 0.9) +
-          K.drain(FOE, 1, rnd, 0.5),
+        actors: [
+          plain(CASTER, C.friend),
+          ill(FOE, "anguish", 5, rnd, { elite: true, rnd }, { health: 0.6 }),
+        ],
+        air: K.slowed(FOE, CASTER, 0.9),
       }),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hx(FOE, "wrack", { k: 0.2, crack: 3, rnd }, { health: 0.5 }),
+          plain(ALLY, C.friend),
+          ill(FOE, "anguish", 5, rnd, { elite: true, rnd }, { health: 0.5 }),
+          ill(NEAR, "phantasm", 5, rnd, { rnd }, { health: 0.6 }),
         ],
-        air: K.shatter(FOE, rnd, 1.1) + K.leave(FOE, rnd, 0.3),
+        air: K.slowed(FOE, ALLY, 0.9),
       }),
+      leaveBeat("anguish", rnd, { elite: true }),
     ],
     captions: [
-      "the cast; the glyph is a web, three hairlines from the centre: a mind starting to crack",
-      "worn 5..33 s: the whole pane, web up. On its own it does nothing",
-      "the caster's Energy Burn lands (the strike board's glyph ring at the head): the pane flashes and one mote leaves the head (1 energy). The cracks are the hex's remaining time, as Demise's are: the client knows no count",
-      "the foe reaches zero energy: the trigger that empties it carries damage (15..83): the pane shatters for real, the spark is the damage, and the hex ends, the last shards as dust. The shatter is that impact, nothing counted",
+      "the cast (10 energy, 1 s, 20 s recharge: the PvP numbers): the pane forms with the elite's gold edge round it (#5274's rule, the first second on the body too). The glyph is the figure bent at the knee, a bar across its legs",
+      "worn 17 s: five motes and the hex board's slowed cue, the lagging progress arc under the body toward where it walks. The catalog slows by the hex itself, not by Crippled: no condition cue, so the arc is the only tell",
+      "beside a Conjure Phantasm (right foe): the same five motes, so the pane tells them apart: gold edge and the bent figure against the plain one. The slowed arc is drawn only while the body moves, and only toward where it goes",
+      "the end: dust, the ghost thinning, the arc gone with the hex. No step-in: the slow was the hex's own, and goes with it. Nothing is left on the body",
     ],
   });
 }
 
-// 6 Overload --------------------------------------------------------------------------
+// 6 Migraine (elite) ---------------------------------------------------------------------
 {
   const rnd = prng(106);
   rows.push({
-    name: "Overload: if the foe is using a skill as the hex lands, damage to it and adjacent foes; worn, -3 health degeneration",
+    name: "Migraine (elite): Health degeneration of 7 for 14 s and the foe's spells take twice as long to cast",
+    elite: true,
     beats: [
-      scene({
-        actors: [
-          casting(CASTER),
-          hx(FOE, "overload", { k: 0.6, crack: 2, rnd }, { cast: 0.5 }),
-          plain(ADJ),
-          plain(ALLY, C.friend),
-        ],
-        air: K.castHex(CASTER, FOE, rnd) + K.casting(FOE, ALLY),
-      }),
+      castBeat("migraine", 7, rnd, { elite: true }),
+      wornBeat("migraine", 7, rnd, { elite: true }),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hx(FOE, "overload", { k: 0.3, rnd }, { cast: 0.7, health: 0.5 }),
-          plain(ADJ, C.foe, 0.6),
           plain(ALLY, C.friend),
+          ill(FOE, "migraine", 7, rnd, { elite: true, rnd }, { health: 0.5, cast: 0.3 }),
         ],
-        air: K.shatter(FOE, rnd, 1.0) + K.echo(FOE, [ADJ], 0.7),
+        air: dragBar(FOE, 0.3) + K.casting(FOE, ALLY, 0.6),
       }),
-      scene({
-        actors: [casting(CASTER), hx(FOE, "overload", { k: 0.6, rnd }), plain(ADJ)],
-        air: K.castHex(CASTER, FOE, rnd),
-      }),
-      leaveBeat("overload", rnd, {}, [plain(ADJ)]),
+      leaveBeat("migraine", rnd, { elite: true }),
     ],
     captions: [
-      "the cast on a foe mid-skill: the pane forms already cracked, the burst glyph on it. The thread reaches the slot while the foe's hand still glows",
-      "the land: the pane shatters at once, the spark is the damage, and the strike board's echo carries 11..47 to the adjacent foe (15..63 to it). The pane stays: the hex is more than the delivery",
-      "the other case: the foe is idle; no damage. The pane forms whole and sits its 5 s while the foe bleeds -3 health pips: the bar's own degeneration tick, nothing drawn by the mark",
-      "the end: the pane dissolves to dust after 5 s. The player reads the difference at the first frame: cracked means it hit",
+      "the cast (10 energy, 2 s, 12 s recharge: the PvP numbers): gold-edged pane, and the glyph is the figure with a jagged line through its head: the ache. Seven motes once worn, the second-densest feed",
+      "worn 14 s (the catalog's flat 14, not the wiki's rank-scaled 13.6): seven motes to the ghost. At rest the slow casting shows nowhere; the pane and its glyph carry it, as Ignorance's frosted pane carries its lock",
+      "the foe casts on our ally: its cast bar fills at half speed; a lilac bar above it stands where the cast would be by now, the gap plum. The catalog doubles every skill's activation (the wiki exempts attacks)",
+      "the end: dust and the thinning ghost; the drag bar is gone with the hex, the cast underway keeps its slowed length. Nothing is left behind: Migraine's slow is the hex's own, like Anguish's",
     ],
   });
 }
 
-// 7 Diversion -------------------------------------------------------------------------
+// 7 Images of Remorse -------------------------------------------------------------------
 {
   const rnd = prng(107);
   rows.push({
-    name: "Diversion: the next skill the foe uses takes 47 s longer to recharge; the coil becomes a ring",
-    beats: [
-      castBeat("diversion", rnd, { kind: "cocked" }),
-      scene({ actors: [plain(CASTER, C.friend), hx(FOE, "diversion", { kind: "cocked", rnd })] }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "diversion", { kind: "cocked", k: 0.3, rnd }, { cast: 0.6 }),
-          plain(ALLY, C.friend),
-        ],
-        air: K.casting(FOE, ALLY) + K.shatter(FOE, rnd, 1.0, 1, false) + K.bind(FOE, 0.5),
-      }),
-      scene({
-        actors: [plain(CASTER, C.friend), plain(FOE), plain(ALLY, C.friend)],
-        air: K.bind(FOE, 1.0, 0.7) + K.leave(FOE, rnd, 0.8),
-      }),
-    ],
-    captions: [
-      "the cast; cocked pane, the glyph an open coil with a barb: the recharge",
-      "worn 6 s: cocked, waiting for the next skill. No fill: Diversion does not run out on its own in a way the player needs to watch",
-      "the foe uses a skill: the pane shatters with no spark (no damage) and the coil grows into a glyph ring round the head, the mind being bound. The skill itself goes off",
-      "the ring sinks into the head and is gone with the dust: the skill is recharging the long way. The health bar never moves in this row: Diversion costs time, not health",
-    ],
-  });
-}
-
-// 8 Shame -----------------------------------------------------------------------------
-{
-  const rnd = prng(108);
-  const FOE_ALLY = NEAR;
-  rows.push({
-    name: "Shame: the next spell the foe casts on its own side fails, and the caster steals energy",
-    beats: [
-      castBeat("shame", rnd, { kind: "cocked" }, [plain(FOE_ALLY)]),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "shame", { kind: "cocked", rnd }),
-          plain(FOE_ALLY),
-        ],
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "shame", { kind: "cocked", k: 0.3, rnd }, { cast: 0.5 }),
-          plain(FOE_ALLY, C.foe, 0.5),
-        ],
-        air:
-          K.fail(FOE, FOE_ALLY) +
-          K.shatter(FOE, rnd, 1.0, 1, false) +
-          K.steal(FOE, CASTER, rnd, 0.3),
-      }),
-      scene({
-        actors: [plain(CASTER, C.friend), plain(FOE), plain(FOE_ALLY, C.foe, 0.5)],
-        air: K.steal(FOE, CASTER, rnd, 0.95) + K.leave(FOE, rnd, 0.8),
-      }),
-    ],
-    captions: [
-      "the cast; cocked pane, the glyph a bar over a small red dot: the foe's spell on its own side (red is the foe's side, kept to a dot)",
-      "worn 6 s: cocked; the foe's wounded ally stands by. The player can guess what it will cast",
-      "the foe casts a heal on its ally: the snap at its hand (the strike board's interrupt mark, the spell fails), the pane shatters with no spark, and three motes leave its head on a thread toward the caster",
-      "the motes arrive at the caster's hand: the stolen energy, drawn to the caster only because the caster receives it. The ally was never healed; the hex is gone",
-    ],
-  });
-}
-
-// 9 Guilt -----------------------------------------------------------------------------
-{
-  const rnd = prng(109);
-  rows.push({
-    name: "Guilt: the next spell the foe casts on our side fails, and the caster steals energy",
-    beats: [
-      castBeat("guilt", rnd, { kind: "cocked" }, [plain(ALLY, C.friend)]),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "guilt", { kind: "cocked", rnd }),
-          plain(ALLY, C.friend),
-        ],
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "guilt", { kind: "cocked", k: 0.3, rnd }, { cast: 0.5 }),
-          plain(ALLY, C.friend),
-        ],
-        air:
-          K.fail(FOE, ALLY) + K.shatter(FOE, rnd, 1.0, 1, false) + K.steal(FOE, CASTER, rnd, 0.3),
-      }),
-      scene({
-        Z: 2.4,
-        actors: [
-          hexed([70, 125], K2.mark([70, 125], "shame", { kind: "cocked", rnd })),
-          hexed([180, 125], K2.mark([180, 125], "guilt", { kind: "cocked", rnd })),
-        ],
-      }),
-    ],
-    captions: [
-      "the cast; the glyph is the same bar over a small blue dot: the foe's spell on our side. Shame and Guilt are twins, told apart by the dot",
-      "worn 6 s: cocked, our ally in range",
-      "the foe casts a spell on our ally: the same beat as Shame, snap, shatter without a spark, motes to the caster. The spell fails before it reaches the ally",
-      "the twins at 2.4x: Shame (left, red dot) and Guilt (right, blue dot). The dots are 1.3 u, the only red and blue on any Arcane mark, and never on the ground",
-    ],
-  });
-}
-
-// 10 Mistrust -------------------------------------------------------------------------
-{
-  const rnd = prng(110);
-  rows.push({
-    name: "Mistrust: the next spell on one of our allies fails and deals 50 damage to the foe and 38 to nearby foes",
-    beats: [
-      castBeat("mistrust", rnd, { kind: "cocked" }, [
-        plain(ALLY, C.friend),
-        plain(NEAR),
-        plain(NEAR2),
-      ]),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "mistrust", { kind: "cocked", rnd }),
-          plain(ALLY, C.friend),
-          plain(NEAR),
-          plain(NEAR2),
-        ],
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "mistrust", { kind: "cocked", k: 0.3, rnd }, { cast: 0.5, health: 0.6 }),
-          plain(ALLY, C.friend),
-          plain(NEAR, C.foe, 0.65),
-          plain(NEAR2, C.foe, 0.65),
-        ],
-        air: K.fail(FOE, ALLY) + K.shatter(FOE, rnd, 1.0) + K.echo(FOE, [NEAR, NEAR2], 0.7),
-      }),
-      leaveBeat("mistrust", rnd, { kind: "cocked" }, [
-        plain(ALLY, C.friend),
-        plain(NEAR),
-        plain(NEAR2),
-      ]),
-    ],
-    captions: [
-      "the cast; cocked pane, the glyph a bar with a pink spark under it: the spell fails and it hurts",
-      "worn 6 s: cocked; two more foes within nearby range (81 u), our ally in the foe's reach",
-      "the foe casts on our ally: snap at the hand, the pane shatters with a spark (the damage), and the echo steps toward both nearby foes for their 38. One beat holds all three reads",
-      "the other end: 6 s pass with no spell on our side; the pane dissolves to dust. A cocked pane that was never sprung",
-    ],
-  });
-}
-
-// 11 Ignorance ------------------------------------------------------------------------
-{
-  const rnd = prng(111);
-  rows.push({
-    name: "Ignorance: the foe cannot use signets; a frosted pane",
-    beats: [
-      castBeat("ignorance", rnd, { kind: "frosted" }),
-      scene({ actors: [plain(CASTER, C.friend), hx(FOE, "ignorance", { kind: "frosted", rnd })] }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "ignorance", { kind: "frosted", lit: true, rnd }),
-        ],
-        air: K.signetBarred(FOE),
-      }),
-      leaveBeat("ignorance", rnd, { kind: "frosted" }),
-    ],
-    captions: [
-      "the cast; the pane frosted (matte lilac over the glass, the highlight dull): a passive hex, nothing will trigger. The glyph is a signet's seal, grey, barred",
-      "worn 8..18 s: frosted, still. Its whole job is to be seen on the foe's status row",
-      "the other case: the foe tries a signet; the renderer refuses it, and the study shows why: the grey seal at its chest, barred pink, and the pane flashes once. No shatter: the pane is not spent",
-      "the end: the frost dissolves to dust like any pane. Ignorance, the Conundrum's slowing and Power Flux's degeneration are the three frosted marks",
-    ],
-  });
-}
-
-// 12 Panic (elite) --------------------------------------------------------------------
-{
-  const rnd = prng(112);
-  const grp = [FOE, ADJ, NEAR];
-  rows.push({
-    name: "Panic (elite): the foe and all nearby foes are hexed; whenever one uses a skill, the others are interrupted",
-    elite: true,
+    name: "Images of Remorse: Health degeneration of 3 for 9 s; if the foe was attacking, it takes 44 damage as the hex lands",
     beats: [
       scene({
         actors: [
           casting(CASTER),
-          ...grp.map((b) => hx(b, "panic", { k: 0.5, elite: true, rnd }, { elite: true })),
+          plain(ALLY, C.friend, 0.7),
+          ill(FOE, "remorse", 0, rnd, { k: 0.6, rnd }, { health: 0.6 }),
         ],
-        air: K.castHex(CASTER, FOE, rnd),
+        air:
+          K.castIllusion(CASTER, FOE, rnd, 0.6) + K.swing(FOE, ALLY, 0.9) + K.spark(head(FOE), 3.6),
       }),
+      wornBeat("remorse", 3, rnd),
       scene({
-        actors: [plain(CASTER, C.friend), ...grp.map((b) => hx(b, "panic", { rnd }))],
+        actors: [casting(CASTER), ill(FOE, "remorse", 0, rnd, { k: 0.6, rnd }, { health: 0.8 })],
+        air: K.castIllusion(CASTER, FOE, rnd, 0.6),
       }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "panic", { lit: true, rnd }, { cast: 0.7 }),
-          hx(ADJ, "panic", { lit: true, rnd }, { cast: 0.4 }),
-          hx(NEAR, "panic", { lit: true, rnd }, { cast: 0.5 }),
-          plain(ALLY, C.friend),
-        ],
-        air: K.link(grp, 1, true) + K.casting(FOE, ALLY) + K.snap(ADJ, ALLY) + K.snap(NEAR, ALLY),
-      }),
-      scene({
-        actors: [plain(CASTER, C.friend), ...grp.map((b) => hx(b, "panic", { crack: 1, rnd }))],
-      }),
+      leaveBeat("remorse", rnd),
     ],
     captions: [
-      "the cast: one thread to the target, and a pane forms on it and on every nearby foe at once, each with the gold edge of an elite's first second. The glyph is three linked dots: minds sharing one panic",
-      "worn 1..8 s: three whole panes, each its own hex on its own body, no line between them: an onBody sees one body. At rest Panic looks like three Visions",
-      "one foe casts: the trigger impact carries every hit, so for that one beat a pink hairline runs from the actor's slot to each OTHER casting foe, whose pane flashes and takes the snap. The actor is not interrupted",
-      "after: the line is gone with the beat, the panes stay, cracked a step by time; the next skill any of them uses does it again. Each pane ends on its own clock, to dust",
+      "the cast on an attacking foe (5 energy, 1 s): the steel arc of its swing at our ally, the thread arrives, and the pink spark at the head is the damage (44 at rank 12). The test is at the cast, once, on the skill",
+      "worn 9 s: 3 motes (the catalog's 2.6 rounds up on the feed; the bar loses 2.6). The glyph is two figures, one pale and behind: the image and the regret. A short, cheap hex, 5 s recharge: it is the cover hex of the board",
+      "the other case: the foe was not attacking when the thread landed. No spark, no bar drop, the pane forms all the same. A cast with no spark after it is not a miss: the hex is on, the damage was never owed",
+      "the end: dust and the thinning ghost, like every plain image. Nothing is left, nothing fires at the end; the damage, if any, was at the start",
     ],
   });
 }
 
-// 13 Enchanter's Conundrum (elite) ----------------------------------------------------
+// 8 Accumulated Pain ---------------------------------------------------------------------
 {
-  const rnd = prng(113);
+  const rnd = prng(108);
   rows.push({
-    name: "Enchanter's Conundrum (elite): the foe casts enchantments slower; if unenchanted when hexed, damage to it and adjacent",
-    elite: true,
+    name: "Accumulated Pain: 30 damage; if the foe has two or more hexes, it suffers a Deep Wound for 17 s. A spell, not a hex",
     beats: [
       scene({
         actors: [
           casting(CASTER),
           {
-            ...hx(FOE, "conundrum", { kind: "frosted", k: 0.5, elite: true, rnd }),
-            enchanted: true,
-            elite: true,
+            ...hexed(FOE, K.mark(FOE, "phantasm", { rnd })),
+            health: 0.6,
+            under: K.phantasm(FOE, "behind"),
           },
-          plain(ADJ),
         ],
-        air: K.castHex(CASTER, FOE, rnd),
+        air: K.castHex(CASTER, FOE, rnd) + K.strikePane(FOE, 0.7, 1, rnd) + K.spark(head(FOE), 3.4),
       }),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          { ...hx(FOE, "conundrum", { kind: "frosted", rnd }, { cast: 0.3 }), enchanted: true },
-          plain(ADJ),
+          {
+            ...hexed(
+              FOE,
+              K.mark(FOE, "phantasm", { rnd }),
+              D.mark(FOE, "backfire", { fan: 1, rnd }),
+            ),
+            health: 0.45,
+            under: K.phantasm(FOE, "behind"),
+            over:
+              K.mark(FOE, "phantasm", { rnd }).over +
+              D.mark(FOE, "backfire", { fan: 1, rnd }).over +
+              condition(FOE, "wound", 0.9),
+          },
         ],
-        air: K.slowed(FOE, FOE),
+        air: K.strikePane(FOE, 1.2, 0.5, rnd) + K.shatter(FOE, rnd, 1.1, 0.8, true),
       }),
       scene({
         actors: [
-          casting(CASTER, C.friend, 0.95),
-          hx(
-            FOE,
-            "conundrum",
-            { kind: "frosted", k: 0.4, elite: true, rnd },
-            { elite: true, health: 0.5 },
-          ),
-          plain(ADJ, C.foe, 0.6),
+          plain(CASTER, C.friend),
+          {
+            ...hexed(FOE, K.mark(FOE, "phantasm", { rnd })),
+            health: 0.5,
+            under: K.phantasm(FOE, "behind"),
+          },
         ],
-        air: K.castHex(CASTER, FOE, rnd, 0.6) + K.shatter(FOE, rnd, 1.0) + K.echo(FOE, [ADJ], 0.7),
+        air: K.strikePane(FOE, 1.3, 0.35, rnd) + K.shatter(FOE, rnd, 1.4, 0.5, true),
       }),
-      leaveBeat("conundrum", rnd, { kind: "frosted" }, [plain(ADJ)]),
+      scene({
+        Z: 2.4,
+        actors: [plain(/** @type {Pt} */ ([118, 130]))],
+        air: K2.strikePane([118, 130], 1, 1, rnd) + K2.spark(head([118, 130]), 5),
+      }),
     ],
     captions: [
-      "the cast on an enchanted foe (brass ring): a frosted pane with a brass glyph, the enchantment ring in miniature with a knot through it, and the gold edge. No damage here",
-      "worn 10 s: the foe casts an enchantment on itself and it drags: the cast glow frosted grey and a second, lagging progress arc under the first. The cast bar fills at half speed",
-      "the other case: the foe wore no enchantment as the hex landed: the pane forms and shatters in the same beat, the spark is the damage (10..82) and the echo carries 7..61 to the adjacent foe. Then it is worn as on the left",
-      "the end: the frost dissolves to dust after 10 s. The brass knot is the one brass on an Arcane mark; it says enchantment and nothing else",
+      "the cast (5 energy, 2 s): no pane at the slot, no ghost of its own. The hex board's strike pane forms round the head point, the notch glyph on it, and the spark is the 30 damage (typeless). This foe wears one hex, a Phantasm",
+      "the test passes: two hexes on the body (the Phantasm and a Domination pane fanned behind it). The strike pane shatters toward the head, as a hex board trigger does, and the Deep Wound's cue lands at the chest (the notch stands in)",
+      "the other case: one hex. The strike pane shatters all the same, the spark was the damage, and no wound follows. Hit and test are one tick; the shatter plays either way, the notch is the difference",
+      "close (2.4x): the strike pane is Domination's strike form (a pane round the head, gone in a beat), with Illusion's glyph: the notch, a wedge cut from a bar. No silver bar on a strike pane: silvering is for what stays",
     ],
   });
 }
 
-// 14 Price of Pride -------------------------------------------------------------------
+// 9 Illusion of Pain ----------------------------------------------------------------------
 {
-  const rnd = prng(114);
+  const rnd = prng(109);
   rows.push({
-    name: "Price of Pride: the next elite skill the foe uses costs it energy; a cocked, gold-edged pane",
+    name: "Illusion of Pain: 9 damage a second and Health degeneration of 9 for 8 s; when it ends, the foe is healed for 103",
     beats: [
-      castBeat("pride", rnd, { kind: "cocked", elite: true }),
+      castBeat("pain", 9, rnd),
       scene({
-        actors: [plain(CASTER, C.friend), hx(FOE, "pride", { kind: "cocked", elite: true, rnd })],
+        actors: [plain(CASTER, C.friend), ill(FOE, "pain", 9, rnd, { rnd }, { health: 0.5 })],
+        air: K.pulse(FOE, rnd, 0.45),
       }),
       scene({
         actors: [
           plain(CASTER, C.friend),
-          hx(FOE, "pride", { kind: "cocked", elite: true, k: 0.4, lit: true, rnd }, { cast: 0.8 }),
-          plain(ALLY, C.friend),
+          ill(FOE, "pain", 0, rnd, { a: 0.3, rnd }, { health: 0.75 }),
         ],
-        air:
-          K.eliteUsed(FOE) +
-          K.casting(FOE, ALLY) +
-          K.shatter(FOE, rnd, 1.0) +
-          K.drain(FOE, 3, rnd, 0.6),
+        air: K.stepIn(FOE, rnd, 0.8, 0.7) + given(FOE, 0.7),
       }),
-      leaveBeat("pride", rnd, { kind: "cocked", elite: true }),
+      scene({
+        actors: [casting(CASTER), ill(FOE, "pain", 0, rnd, { k: 0.5, rnd }, { health: 0.75 })],
+        air: K.castIllusion(CASTER, FOE, rnd, 0.5) + given(FOE, 0.5, 0.8),
+      }),
     ],
     captions: [
-      "the cast; a cocked pane with a thin gold edge (not an elite itself: the gold says it watches for one) and a crown glyph in gold",
-      "worn 5 s: cocked and gold-edged. Gold is #5274's elite edge, so the player already reads it as elite; cocked says it fires once",
-      "the foe uses its elite: #5274's gold edge flashes round the foe, the pane shatters with no spark, and three motes rise off the head: the energy (3..13). No damage; the elite goes off",
-      "the end: one shot, so the dust falls at once; no reform. The player reads the gold pane on a foe as a tax on its elite, and the foe's player reads it the same way",
+      "the cast (10 energy, 2 s, 5 s recharge: the PvP numbers): the glyph is the figure with a spark in its chest. Nine motes once worn (8.6 pips at rank 12): the heaviest feed, and it is the half of it",
+      "worn 8 s, the pulse: every second a pink ring leaves the body and a spark burns at the head, the 9 typeless damage (8.6), while the feed runs. Pulse and pips together take about 17 a second: the bar drops faster than any hex here",
+      "the end: the ghost steps in and the body is given back what it lost: a glass-white ring closing on it, the bar up by 103 (ILLUSION_OF_PAIN_HEAL at rank 12). The game's heal cue takes over; the step-in says the image did it",
+      "the other case: the hex is recast while worn. The heal fires first (the catalog's recast check), the ring closing round the half-formed pane, and the new hex lands. The end heal fires on removal too: stripping it heals the foe",
     ],
   });
 }
 
-// 15 Power Flux (elite) ---------------------------------------------------------------
+// 10 Recurring Insecurity (elite) ------------------------------------------------------
 {
-  const rnd = prng(115);
+  const rnd = prng(110);
   rows.push({
-    name: "Power Flux (elite): interrupts a spell or chant and the foe suffers -2 energy degeneration for 4..9 s, if it was casting",
+    name: "Recurring Insecurity (elite): Health degeneration of 5 for 5 s; when it ends, if the foe has another hex, it is reapplied",
     elite: true,
     beats: [
+      castBeat("recurring", 5, rnd, { kind: "whole", elite: true }),
       scene({
         actors: [
-          casting(CASTER),
-          hx(
-            FOE,
-            "flux",
-            { kind: "frosted", k: 0.5, elite: true, rnd },
-            { elite: true, cast: 0.6 },
-          ),
-          plain(ALLY, C.friend),
+          plain(CASTER, C.friend),
+          {
+            ...hexed(
+              FOE,
+              illusion(K, FOE, "recurring", 5, rnd, { kind: "whole", elite: true, rnd }),
+              D.mark(FOE, "backfire", { fan: 1, rnd }),
+            ),
+            health: 0.6,
+          },
         ],
-        air: K.castHex(CASTER, FOE, rnd) + K.snap(FOE, ALLY),
       }),
       scene({
-        actors: [plain(CASTER, C.friend), hx(FOE, "flux", { kind: "frosted", rnd })],
-        air: K.drain(FOE, 1, rnd, 0.5, 0.9),
+        actors: [
+          plain(CASTER, C.friend),
+          {
+            ...hexed(
+              FOE,
+              illusion(K, FOE, "recurring", 0, rnd, { kind: "whole", k: 0.5, rnd }),
+              D.mark(FOE, "backfire", { fan: 1, rnd }),
+            ),
+            health: 0.5,
+          },
+        ],
+        air: K.shatter(FOE, rnd, 1.0, 1, false),
       }),
-      scene({
-        actors: [casting(CASTER), plain(FOE)],
-        air: K.castHex(CASTER, FOE, rnd),
-      }),
-      leaveBeat("flux", rnd, { kind: "frosted" }),
+      leaveBeat("recurring", rnd, { kind: "whole" }),
     ],
     captions: [
-      "the cast on a casting foe: the snap at its hand (interrupted) and the frosted pane forming, gold-edged for the elite's first second. The glyph is a drip: three motes, one under the other",
-      "worn 9 s: frosted, and one mote at a time rises off the head, slowly: the degeneration, about a mote every two seconds. Nothing flashes; nothing to trigger",
-      "the other case: the foe was not casting. The thread arrives and nothing follows: no impact, no hex, so no onBody. The cast art cannot know what comes after it, so nothing is drawn as a miss",
-      "the end: the frost dissolves to dust; the last mote has risen. No spark anywhere in this row: Power Flux never deals damage",
-    ],
-  });
-}
-
-// 16 Visions of Regret (elite) --------------------------------------------------------
-{
-  const rnd = prng(116);
-  rows.push({
-    name: "Visions of Regret (elite): the foe and adjacent foes are hexed; each takes damage whenever it uses a skill",
-    elite: true,
-    beats: [
-      scene({
-        actors: [
-          casting(CASTER),
-          hx(FOE, "visions", { k: 0.5, elite: true, rnd }, { elite: true }),
-          hx(ADJ, "visions", { k: 0.5, elite: true, rnd }, { elite: true }),
-          plain(NEAR),
-        ],
-        air: K.castHex(CASTER, FOE, rnd),
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "visions", { rnd }),
-          hx(ADJ, "visions", { rnd }),
-          plain(NEAR),
-        ],
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "visions", { rnd }),
-          hx(ADJ, "visions", { k: 0.4, rnd }, { cast: 0.6, health: 0.55 }),
-          plain(NEAR),
-          plain(ALLY, C.friend),
-        ],
-        air: K.casting(ADJ, ALLY) + K.regret(ADJ, 0.8) + K.shatter(ADJ, rnd, 1.0),
-      }),
-      scene({
-        actors: [
-          plain(CASTER, C.friend),
-          hx(FOE, "visions", { rnd }),
-          hx(ADJ, "visions", { k: 0.7, rnd }, { health: 0.55 }),
-          plain(NEAR),
-        ],
-        air: K.shatter(ADJ, rnd, 1.6, 0.5),
-      }),
-    ],
-    captions: [
-      "the cast: a thread to the target; a pane forms on it and on each adjacent foe (not the nearby one), each its own hex. The glyph is an eye: the mind watching its own regret",
-      "worn 10 s: whole panes, each foe hexed on its own, as Panic's are; but what one does, only it pays for: no line even at the trigger",
-      "the adjacent foe uses a skill: a violet ghost of its body steps back out of it (the vision), its pane shatters and the spark is the damage. The target's pane is untouched",
-      "its pane forms again; the other's never moved. Recurring, each on its own clock. Visions and Panic are the two Arcane hexes that land on several bodies from one thread",
+      "the cast (10 energy, 1 s, 3 s recharge): the only whole pane on the board, the hex board's recurring silhouette, gold-edged. The glyph is the figure with a ring round it, closed: it comes back. Five motes once worn",
+      "worn 5 s beside another hex (a Domination pane fanned behind it): two panes at one slot, the front one silvered. The other hex is read on the body at the end, not before; nothing links them while worn",
+      "the end with another hex on the body: the whole pane shatters and forms again, as Backfire's does at a trigger, and the ghost steps back out of the body: reapplied, a new 5 s. The shards are the hex board's; no spark, no damage",
+      "the end alone: the other hex is gone, so this one dissolves to dust like any image, the ghost thinning. The whole pane's promise, kept or not, is settled only at the end; the board draws both so the two ends read apart",
     ],
   });
 }
 
 // ---- the extra rows --------------------------------------------------------------------
 
-/** The kit on one floor: three hexes of three kinds on three foes, one triggering. @param {Rnd} rnd */
+/** The kit on one floor: three images on three foes, one of them elite, one pulsing. @param {Rnd} rnd */
 const kitOn = (rnd) =>
   scene({
     actors: [
       plain(CASTER, C.friend),
       plain(ALLY, C.friend),
-      hx(FOE, "backfire", { k: 0.5, rnd }, { cast: 0.5, health: 0.6 }),
-      hx(ADJ, "shame", { kind: "cocked", rnd }),
-      hx(NEAR, "ignorance", { kind: "frosted", rnd }),
+      ill(FOE, "pain", 9, rnd, { rnd }, { health: 0.5 }),
+      ill(ADJ, "anguish", 5, rnd, { elite: true, rnd }, { health: 0.6 }),
+      ill(NEAR, "phantasm", 5, rnd, { rnd }, { health: 0.65 }),
     ],
-    air: K.turnedBack(FOE, ALLY) + K.shatter(FOE, rnd, 1.0),
+    air: K.pulse(FOE, rnd, 0.45) + K.slowed(ADJ, ALLY, 0.9),
   });
 
-/** Eight glyphs on panes at 3.6x, named. @param {Array<[Glyph, string, import("./arcane-status-vocab.mjs").Kind]>} list @param {Rnd} rnd */
+/** The ten glyphs on silvered panes at 3.6x, named, five across. @param {Array<[Glyph, string, import("./arcane-status-vocab.mjs").Kind]>} list @param {Rnd} rnd */
 const glyphSheet = (list, rnd) => {
   let s = "";
-  const cols = list.length > 8 ? 5 : 4; // five across when a silhouette has nine
-  const step = cols === 5 ? 50 : 60;
+  const cols = 5;
+  const step = 50;
   list.forEach(([g, name, kind], i) => {
     const col = i % cols,
       row = Math.floor(i / cols);
-    const cx = (cols === 5 ? 26 : 36) + col * step,
+    const cx = 26 + col * step,
       cy = 46 + row * 100;
     const sl = K36.slot([0, 0]);
     const b = /** @type {Pt} */ ([cx - sl[0], cy - sl[1]]);
-    s += K36.mark(b, g, { kind, rnd, elite: g === "pride" }).over;
-    s += text(cx - 24, cy + 40, name, cols === 5 ? 8 : 9, C.inkDim);
+    const elite = g === "anguish" || g === "migraine" || g === "recurring";
+    s += K36.mark(b, g, { kind, rnd, elite }).over;
+    s += text(cx - 24, cy + 40, name, 8, C.inkDim);
   });
   return s;
 };
 
-/** The stack: three Arcane hexes on one body at 2.4x, fanned behind each other. */
+/** The stack: an Illusion pane in front of two Domination panes on one body at 2.4x; the ghost behind. */
 const stackClose = () => {
   const b = /** @type {Pt} */ ([118, 125]);
   const rnd = prng(500);
@@ -854,10 +706,10 @@ const stackClose = () => {
     Z: 2.4,
     actors: [
       wear(
-        { ...plain(b), hexed: true, health: 0.6 },
-        K2.mark(b, "ignorance", { kind: "frosted", fan: 2, rnd }),
-        K2.mark(b, "diversion", { kind: "cocked", fan: 1, rnd }),
-        K2.mark(b, "backfire", { rnd }),
+        { ...plain(b), hexed: true, health: 0.5 },
+        D2.mark(b, "ignorance", { kind: "frosted", fan: 2, rnd }),
+        D2.mark(b, "diversion", { kind: "cocked", fan: 1, rnd }),
+        illusion(K2, b, "nightmare", 8, rnd, { rnd }, 0.4),
       ),
     ],
     air: limitRing(b, 2.4),
@@ -876,8 +728,12 @@ const crowd = (rnd) => {
     e2 = P(235, 140),
     e3 = P(260, 100),
     e4 = P(215, 175);
-  const M = (/** @type {Pt} */ b, /** @type {Glyph} */ g, /** @type {MarkOpts} */ o = {}) =>
-    hexed(b, K1.mark(b, g, { rnd, ...o }));
+  const M = (
+    /** @type {Pt} */ b,
+    /** @type {Glyph} */ g,
+    /** @type {number} */ pips,
+    /** @type {MarkOpts} */ o = {},
+  ) => hexed(b, illusion(K1, b, g, pips, rnd, { rnd, ...o }));
   const inner = scene({
     Z: 1,
     actors: [
@@ -885,12 +741,12 @@ const crowd = (rnd) => {
       plain(f2, C.friend),
       plain(f3, C.friend, 0.7),
       plain(f4, C.friend),
-      { ...M(e1, "backfire", { k: 0.4 }), cast: 0.5, health: 0.55 },
-      M(e2, "panic"),
-      { ...M(e3, "panic"), cast: 0.4 },
-      M(e4, "shame", { kind: "cocked" }),
+      { ...M(e1, "pain", 9), health: 0.5 },
+      { ...M(e2, "nightmare", 8), health: 0.45 },
+      { ...M(e3, "anguish", 5, { elite: true }), health: 0.6 },
+      { ...M(e4, "phantasm", 5, { k: 0.5 }), health: 0.7 },
     ],
-    air: K1.castHex(f1, e4, rnd) + K1.turnedBack(e1, f4) + K1.shatter(e1, rnd, 1.0),
+    air: K1.castIllusion(f1, e4, rnd, 0.5) + K1.pulse(e1, rnd, 0.45) + K1.slowed(e3, f4, 0.9),
   });
   return `<g transform="translate(${f(PW / 2)} ${f(PH / 2)}) scale(${f(Z * 1.4)}) translate(${f(-165)} ${f(-138)})">${inner}</g>`;
 };
@@ -905,12 +761,7 @@ const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lin
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
 const EXTRA_ROWS = 3;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52; // 52: three footer lines
-const HEADS = [
-  "cast / the mark forms",
-  "worn",
-  "the trigger / arrival",
-  "end beat / the other case",
-];
+const HEADS = ["cast / the mark forms", "worn", "the beat / the test", "end / the other case"];
 
 /** @type {string[]} */
 const longCaptions = [];
@@ -953,26 +804,26 @@ const extraRow = (ri, title, extras) => {
 
 extraRow(
   rows.length,
-  "Floors: the kit (a whole, a cocked and a frosted pane, Backfire triggering) on the two palest and the two darkest shipped floors",
+  "Floors: the kit (Illusion of Pain pulsing, an elite Anguish slowed, a Phantasm at rest) on the two palest and the two darkest shipped floors",
   [
     [
       kitOn(prng(201)),
-      `heavenly ground ${HEAVENLY.fill}: the plum edge holds every pane against the pale stone, as it did the strikes; the glass highlight and the glyphs read as dark marks here`,
+      `heavenly ground ${HEAVENLY.fill}: the plum edge holds the panes, as on the hex board; the ghost is the thing to watch here, its lilac close to the pale stone, and its plum outer ring is what keeps it`,
       HEAVENLY,
     ],
     [
       kitOn(prng(202)),
-      `wet sand ${WET_SAND.fill}: the same; the frosted pane is the one to watch on sand, its matte lilac close to the floor, and the plum edge is what keeps it`,
+      `wet sand ${WET_SAND.fill}: the same; the ghost's pale face is the brightest point of it on sand and carries the stand. The motes read as a dotted line from body to ghost`,
       WET_SAND,
     ],
     [
       kitOn(prng(203)),
-      `Training Ground grass ${TRAIN.fill}: the plum edge sinks, the glass highlight and the lilac carry the panes. Nothing is on the ground, so #5289's rim rule has nothing to do here`,
+      `Training Ground grass ${TRAIN.fill}: the plum sinks, the lilac carries the ghost and the glass the panes. Nothing is on the ground but the slowed arc, which is the renderer's, so #5289's rim rule has nothing to do here`,
       TRAIN,
     ],
     [
       kitOn(prng(204)),
-      `the hall ${HALL.fill}, the darkest floor: the panes read by their glass; the pink of a trigger is the brightest thing in the panel on every floor, which is the point`,
+      `the hall ${HALL.fill}, the darkest floor: the ghost reads best here, lilac on near-black, and the pink of the pulse is the brightest thing in the panel on every floor, which is the point`,
       HALL,
     ],
   ],
@@ -981,49 +832,46 @@ extraRow(
 {
   const rnd = prng(301);
   /** @type {Array<[Glyph, string, import("./arcane-status-vocab.mjs").Kind]>} */
-  const sheetA = [
-    ["backfire", "Backfire", "whole"],
-    ["empathy", "Empathy", "whole"],
-    ["demise", "W. Demise", "whole"],
-    ["wrack", "Mind Wrack", "whole"],
-    ["overload", "Overload", "whole"],
-    ["panic", "Panic", "whole"],
-    ["visions", "Visions", "whole"],
+  const sheet = [
+    ["phantasm", "Phantasm", "frosted"],
+    ["nightmare", "Nightmare", "frosted"],
+    ["phantom", "Ph. Pain", "frosted"],
+    ["shrinking", "Shrinking", "frosted"],
+    ["anguish", "Anguish", "frosted"],
+    ["migraine", "Migraine", "frosted"],
+    ["remorse", "Remorse", "frosted"],
+    ["accumulated", "Accumul.", "frosted"],
+    ["pain", "Ill. of Pain", "frosted"],
+    ["recurring", "Recurring", "whole"],
   ];
-  /** @type {Array<[Glyph, string, import("./arcane-status-vocab.mjs").Kind]>} */
-  const sheetB = [
-    ["worry", "W. Worry", "cocked"],
-    ["diversion", "Diversion", "cocked"],
-    ["shame", "Shame", "cocked"],
-    ["guilt", "Guilt", "cocked"],
-    ["mistrust", "Mistrust", "cocked"],
-    ["pride", "Pride", "cocked"],
-    ["ignorance", "Ignorance", "frosted"],
-    ["conundrum", "Conundrum", "frosted"],
-    ["flux", "Power Flux", "frosted"],
-  ];
+  const b = /** @type {Pt} */ ([118, 125]);
+  const feedClose = scene({
+    Z: 2.4,
+    actors: [hexed(b, illusion(K2, b, "nightmare", 8, rnd, { rnd }, 0.15))],
+    air: K2.pulse(b, rnd, 0.5) + limitRing(b, 2.4),
+  });
   extraRow(
     rows.length + 1,
-    "Reads apart: the sixteen glyphs at 3.6x by silhouette, the stack at 2.4x, and a 4v4 at game zoom",
+    "Reads apart: the ten glyphs at 3.6x, the feed and the pulse at 2.4x, the stack with Domination at 2.4x, and a 4v4 at game zoom",
     [
       [
-        glyphSheet(sheetA, rnd),
-        "the whole panes, recurring: the hook (Backfire), the sword (Empathy), the ran hourglass (Demise), the web (Mind Wrack), the burst (Overload), three linked dots (Panic), the eye (Visions); seven, so one cell is empty",
+        glyphSheet(sheet, rnd),
+        "every glyph is the phantasm varied: lone, with the hanging dream, gapped, framed, bent with a bar, the ache through the head, two figures, the notch, the spark in the chest, ringed. Gold edges on the three elites",
         STUDY,
       ],
       [
-        glyphSheet(sheetB, rnd),
-        "cocked, one-shot: hourglass (Worry), coil (Diversion), bar over red (Shame), over blue (Guilt), over a spark (Mistrust), gold crown (Pride); frosted, passive: barred seal (Ignorance), brass knot (Conundrum), drip (Flux)",
+        feedClose,
+        "the feed and the pulse (2.4x): the Nightmare's eight motes on their way up and, over them, Illusion of Pain's second: the pink ring leaving the body and the spark at the head. Square motes are the feed; the spark is damage",
         STUDY,
       ],
       [
         stackClose(),
-        "three Arcane hexes on one body (2.4x): one slot, the panes fanned up and left behind the first: Backfire in front, Diversion cocked behind it, Ignorance frosted at the back. Nothing past the dashed r+6, the bar clear",
+        "three hexes on one body (2.4x): a Nightmare in front, silvered, Diversion cocked behind it, Ignorance frosted at the back: the hex board's fan. One ghost behind the body whatever else is worn, however many images",
         STUDY,
       ],
       [
         crowd(rnd),
-        "a 4v4 at game zoom (1 px/unit): a Backfire triggering on a casting foe, two foes wearing Panic at rest, a cocked Shame on the fourth as a cast arrives. The pink finds the eye first, the glyphs are a second read",
+        "a 4v4 at game zoom (1 px/unit): Illusion of Pain pulsing on one foe, a Nightmare on the next, an elite Anguish slowed on the third, a Phantasm forming on the fourth. The ghosts read as a pale second rank behind the red one",
         STUDY,
       ],
     ],
@@ -1035,53 +883,52 @@ extraRow(
   const b = /** @type {Pt} */ ([118, 125]);
   const still1 = scene({
     Z: 2.4,
-    actors: [hexed(b, K2.mark(b, "backfire", { k: 0.5, rnd }))],
+    actors: [hexed(b, illusion(K2, b, "phantasm", 0, rnd, { k: 0.5, rnd }))],
     air: K2.thread([b[0] - 140, b[1] + 30], K2.slot(b)),
   });
   const still2 = scene({
-    actors: [
-      plain(CASTER, C.friend),
-      hx(FOE, "empathy", { k: 0.4, rnd }, { health: 0.6 }),
-      plain(ALLY, C.friend, 0.7),
-    ],
-    air: K.blowBack(FOE, ALLY) + K.shatter(FOE, rnd, 1.0),
+    actors: [plain(CASTER, C.friend), ill(FOE, "nightmare", 8, rnd, { rnd }, { health: 0.5 })],
   });
   const still3 = scene({
-    actors: [plain(CASTER, C.friend), plain(FOE), plain(NEAR, C.foe, 0.5)],
-    air: K.steal(FOE, CASTER, rnd, 0.6),
+    actors: [plain(CASTER, C.friend), ill(FOE, "pain", 9, rnd, { rnd }, { health: 0.5 })],
+    air: K.pulse(FOE, rnd, 0.5),
   });
   const s1 = /** @type {Pt} */ ([70, 125]),
     s2 = /** @type {Pt} */ ([180, 125]);
   const still4 = scene({
     Z: 2.4,
     actors: [
-      hexed(s1, K2.mark(s1, "ignorance", { kind: "frosted", a: 0.45, rnd })),
-      hexed(s2, K2.mark(s2, "worry", { kind: "cocked", fill: 0.7, rnd })),
+      {
+        ...hexed(s1, K2.mark(s1, "phantom", { a: 0.3, rnd })),
+        health: 0.5,
+        over: K2.mark(s1, "phantom", { a: 0.3, rnd }).over + condition(s1, "wound", 0.9, 2.4),
+      },
+      hexed(s2, illusion(K2, s2, "phantasm", 0, rnd, { a: 0.45, rnd })),
     ],
-    air: K2.leave(s1, rnd, 0.5),
+    air: K2.stepIn(s1, rnd, 0.6) + K2.leave(s2, rnd, 0.5),
   });
   extraRow(
     rows.length + 2,
-    "Reduced motion: the cast, the trigger, the steal and the ends as stills",
+    "Reduced motion: the cast, the feed, the pulse and the ends as stills",
     [
       [
         still1,
-        "reduced motion, the cast (2.4x): the pane standing half-formed at the end of the thread for the cast's first 300 ms, then the worn frame. No glyph ring spins, no mote rises",
+        "reduced motion, the cast (2.4x): the pane half-formed at the end of the thread and the ghost half-way out of the body, for the cast's first 300 ms, then the worn frame. No ring spins, no mote rises",
         STUDY,
       ],
       [
         still2,
-        "reduced motion, the trigger: the mirrored slash and the shards standing round the slot for 300 ms, the spark held at the head; then the worn frame again, the pane whole",
+        "reduced motion, worn: the motes stand on the line from body to ghost at fixed stations, one per pip, and do not climb. The count still reads; the motion was the garnish",
         STUDY,
       ],
       [
         still3,
-        "reduced motion, the steal: the three motes standing on the thread between the foe's head and the caster's hand for 300 ms, no travel; then gone",
+        "reduced motion, the pulse: the ring held at half its travel and the spark at the head for 300 ms each second, then the worn frame. The second still ticks; it does not swell",
         STUDY,
       ],
       [
         still4,
-        "reduced motion, the ends (2.4x): left, a frosted pane half gone and its dust already at the feet as one frame; right, Wastrel's sand held at the level it would have reached, still",
+        "reduced motion, the ends (2.4x): left, the step-in as one frame, the ghost half in the body, the ring at half, the notch already there; right, a plain image's end, the pane half gone, the ghost half thinned, the dust at the feet",
         STUDY,
       ],
     ],
@@ -1094,45 +941,47 @@ if (longCaptions.length > 0) {
 
 const svg =
   `<svg xmlns="http://www.w3.org/2000/svg" width="${String(W)}" height="${String(H)}" viewBox="0 0 ${String(W)} ${String(H)}">` +
-  `<rect width="${String(W)}" height="${String(H)}" fill="${C.bg}"/>` +
+  `<rect width="100%" height="100%" fill="${C.bg}"/>` +
   text(
     LEFT,
     22,
-    "Arcane (Mesmer Domination Magic) hexes: study for Mesmer slice 2 of #5273, 1.4 px/unit, caster left, the hexed foe right",
-    13,
+    "#5273 Mesmer slice 4, board A: Illusion Magic, the images that feed. The silvered pane and the phantasm behind",
+    16,
+    "#f0f3f6",
   ) +
   text(
     LEFT,
-    38,
-    "a shard of mirror in the mind: a pane beside the head, whole when it recurs, cocked when it fires once, frosted when it only sits; the trigger shatters it",
-    13,
+    40,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.4x, glyphs 3.6x, the 4v4 at 1 px/unit. Numbers are the catalog's at rank 12; where the wiki differs the caption says so`,
+    11,
+    C.inkDim,
   ) +
-  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
+  HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 10, C.inkDim)).join("") +
   boardBody +
   text(
     LEFT,
     H - 36,
-    `glass ${ARCANE.glass} · pane ${ARCANE.pane} · violet ${ARCANE.violet} · pink ${ARCANE.pink} (triggers, sparks) · plum ${ARCANE.plum} (every edge) · mote ${ARCANE.mote} is energy · weary ${ARCANE.weary} is frost · gold ${GOLD} is the elite edge`,
+    `glass ${ARCANE.glass} · pane ${ARCANE.pane} · pink ${ARCANE.pink} (damage, the step-in ring) · plum ${ARCANE.plum} (every edge, the ghost's outer ring) · mote ${ARCANE.mote} is the feed · weary ${ARCANE.weary} is frost · gold ${GOLD} is the elite edge`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 22,
-    "violet #a77bff is the renderer's hex halo, never a mark · brass is the renderer's enchantment ring; the Conundrum's knot borrows it · red and blue are a 1.3 u dot on two glyphs and nowhere else",
+    "violet #a77bff is the renderer's hex halo, never a mark · the ghost is plum under lilac with a glass face · the notch, the hairline and the heal ring stand in for the renderer's condition and heal cues",
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u, adjacent 40 u, nearby 81 u · pane 5.2×7.2 u at the slot (0.82 r, -0.8 r), bar r+8..r+12, nothing past r+6 · ${f(u(1))} px per unit · a trigger is drawn at the foe, never from the caster`,
+    `bodies ${String(BODY)} u, adjacent 40 u · pane 5.2×7.2 u at the slot (0.82 r, -0.8 r), silver bar on its lower right · the ghost at (-0.75 r, -0.5 r), one body radius · ${f(u(1))} px per unit · nothing travels from the caster but the thread`,
     10,
     C.inkDim,
   ) +
   `</svg>`;
 
-const { out, bytes } = render("5273-arcane-statuses-study", svg, W);
+const { out, bytes } = render("5273-arcane-illusion-study", svg, W);
 console.log(
   `${out}: ${String(bytes)} bytes, ${String(W)}×${String(H)}, ${String(R)} px body radius`,
 );

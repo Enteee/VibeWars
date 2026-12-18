@@ -22,7 +22,7 @@
 // what is there; a mirror shows what is not. The glyph on the pane is a tiny
 // figure, the phantasm again, varied by skill.
 import { disc, f, line, poly } from "./skill-signature-study-lib.mjs";
-import { arcaneStudyVocab } from "./arcane-study-vocab.mjs";
+import { arcaneVocab } from "./arcane-study-vocab.mjs";
 import { arcaneStatusVocab } from "./arcane-status-vocab.mjs";
 
 /** @typedef {[number, number]} Pt */
@@ -38,8 +38,8 @@ import { arcaneStatusVocab } from "./arcane-status-vocab.mjs";
 
 export const arcaneIllusionVocab = (/** @type {number} */ S) => {
   const K = arcaneStatusVocab(S);
-  const G = arcaneStudyVocab(S);
-  const { u, BODY, HEAD, TAU, ARCANE, GOLD, hand, head, feet, slot, flashAt } = K;
+  const G = arcaneVocab(S);
+  const { u, BODY, TAU, ARCANE, GOLD, hand, head, feet, slot, flashAt } = K;
   const { sheet, ering, motes } = G;
   const R = BODY * S;
   const PANE_W = 5.2;
@@ -55,7 +55,7 @@ export const arcaneIllusionVocab = (/** @type {number} */ S) => {
 
   /** Where the phantasm stands, in body radii from the body centre. @type {Record<Stand, [number, number]>} */
   const STAND = {
-    behind: [-0.55, -0.4],
+    behind: [-0.75, -0.5],
     ahead: [0.7, 0.25],
     trailing: [-0.95, 0.1],
     over: [0, 0],
@@ -68,7 +68,7 @@ export const arcaneIllusionVocab = (/** @type {number} */ S) => {
   /** The phantasm's head point. @param {Pt} b @param {Stand} where */
   const ghostHead = (b, where) => {
     const c = standAt(b, where);
-    return /** @type {Pt} */ ([c[0], c[1] - HEAD * 0.9 * (where === "over" ? 1.1 : 1)]);
+    return /** @type {Pt} */ ([c[0], c[1] - R * 0.42 * (where === "over" ? 1.15 : 1)]);
   };
   /**
    * The phantasm: a ghost of the body's outline standing `where`, plum under
@@ -83,15 +83,20 @@ export const arcaneIllusionVocab = (/** @type {number} */ S) => {
     const t = standAt(b, where);
     const c = /** @type {Pt} */ ([b[0] + (t[0] - b[0]) * on, b[1] + (t[1] - b[1]) * on]);
     const r = R * scale * (0.3 + 0.7 * on);
-    const aa = a * (where === "over" ? 0.8 : 0.65);
+    const aa = a * (where === "over" ? 0.85 : 0.9);
+    // a filled plum disc (the mask's is thinner, so the body under it keeps
+    // its team ring), a plum outer ring, the lilac outline, a faint inner ring
     let s =
-      ering(c, r, r, ARCANE.plum, u(1.6), 0.55 * aa) +
-      ering(c, r, r, ARCANE.pane, u(0.8), 0.8 * aa) +
-      ering(c, r * 0.72, r * 0.72, ARCANE.pane, u(0.5), 0.3 * aa);
+      disc(c[0], c[1], r, ARCANE.plum, (where === "over" ? 0.25 : 0.45) * aa) +
+      ering(c, r, r, ARCANE.plum, u(2), 0.7 * aa) +
+      ering(c, r, r, ARCANE.pane, u(1), 0.95 * aa) +
+      ering(c, r * 0.7, r * 0.7, ARCANE.pane, u(0.5), 0.3 * aa);
     if (face) {
-      const hd = /** @type {Pt} */ ([c[0], c[1] - HEAD * 0.9 * scale * on]);
-      s += disc(hd[0], hd[1], u(3.2) * scale * on, ARCANE.glass, 0.55 * aa);
-      s += disc(hd[0], hd[1], u(2) * scale * on, ARCANE.pane, 0.7 * aa);
+      // the pale face sits inside the outline, in the hood of it: not above
+      // the silhouette, where the body's bars are
+      const hd = /** @type {Pt} */ ([c[0], c[1] - r * 0.42]);
+      s += disc(hd[0], hd[1], u(3.4) * scale * on, ARCANE.glass, 0.85 * aa);
+      s += disc(hd[0], hd[1], u(2.1) * scale * on, ARCANE.pane, 0.8 * aa);
     }
     return s;
   };
@@ -101,16 +106,20 @@ export const arcaneIllusionVocab = (/** @type {number} */ S) => {
    * @param {Pt} b @param {number} n @param {Rnd} rnd @param {number} [k] @param {number} [a]
    */
   const feed = (b, n, rnd, k = 0.6, a = 1) => {
-    const from = head(b),
-      to = ghostHead(b, "behind");
+    // from the body's rim on the ghost's side into the ghost's chest: the line
+    // stays below the bars, which the renderer owns
+    const to = standAt(b, "behind");
+    const d = Math.hypot(to[0] - b[0], to[1] - b[1]) || 1;
+    const dir = /** @type {Pt} */ ([(to[0] - b[0]) / d, (to[1] - b[1]) / d]);
+    const from = /** @type {Pt} */ ([b[0] + dir[0] * R * 0.45, b[1] + dir[1] * R * 0.45]);
     let s = "";
     for (let i = 0; i < n; i++) {
       const t = ((i + 0.5) / n + k) % 1;
       const p = /** @type {Pt} */ ([
-        from[0] + (to[0] - from[0]) * t + (rnd() - 0.5) * u(1.5),
-        from[1] + (to[1] - from[1]) * t,
+        from[0] + (to[0] - from[0]) * t - dir[1] * (rnd() - 0.5) * u(5),
+        from[1] + (to[1] - from[1]) * t + dir[0] * (rnd() - 0.5) * u(5),
       ]);
-      const sz = u(1.1) * (1 - t * 0.5);
+      const sz = u(1.7) * (1 - t * 0.3);
       s += poly(
         [
           [p[0] - sz, p[1] - sz],
@@ -119,7 +128,8 @@ export const arcaneIllusionVocab = (/** @type {number} */ S) => {
           [p[0] - sz, p[1] + sz],
         ],
         ARCANE.mote,
-        (0.9 - t * 0.5) * a,
+        (0.95 - t * 0.35) * a,
+        ` stroke="${ARCANE.plum}" stroke-width="${f(u(0.4))}" stroke-opacity="${f(0.8 * a)}"`,
       );
     }
     return s;
