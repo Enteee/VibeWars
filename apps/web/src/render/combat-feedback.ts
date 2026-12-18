@@ -32,7 +32,7 @@ import {
 import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
-import { onBodyOf, signatureOf } from "./skill-signatures.js";
+import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 
 /**
  * Combat events as floating text. Kept apart from the Phaser scene so it
@@ -110,6 +110,17 @@ export interface SignatureStrike {
   readonly burnSeconds: number;
   /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
   readonly casterPaid: number;
+}
+
+/**
+ * Whether a strike that hit nobody plays where its caster stands: one cast on
+ * its caster (#5336), or one that only gave it Energy, for an art that draws
+ * that (#5386), an Ether sash's beat.
+ */
+export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
+  return (
+    strike.hits.length === 0 && (strike.onCaster || (strike.energy && art.energyOnly === true))
+  );
 }
 
 /** A strike's hit on one body, as its events are read. */

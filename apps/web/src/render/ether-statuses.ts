@@ -1,0 +1,427 @@
+/**
+ * Energy Storage's worn looks (#5386, ADR-0070), the Ether family of #5273
+ * (docs/art/5273-ether-storage-study.md). Every worn Ether enchantment is the
+ * **sash**, a ribbon from the shoulder to the hip inside r+6, and one body
+ * wears one sash however many it carries: the first sash status in the order
+ * the scene paints them draws the ribbon, its step and its hem, 3.4 px with
+ * Energy Boon on, else 2.2, and each sash status paints only its own feature
+ * on top: Renewal's strung beads, Master's cross, Attunement's travelling
+ * light, Prodigy's falling column. The **glyph** lies under the feet on the
+ * feet ellipse, two rings and six marks; the **prism** folds up round the body.
+ *
+ * Between spells the sash is still: its beat is an impact (ether-signatures.ts).
+ * Every look is pure. Under reduced motion the glyph does not turn,
+ * Attunement's light sits at the shoulder, Prodigy's beads hang, the prism is
+ * still, and the ends are gone at once.
+ */
+
+import { findStatusDefinition } from "@vibewars/game-core";
+import { clamp01, easeOut } from "./fire-signatures.js";
+import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
+import {
+  BROAD_SASH_WIDTH,
+  bead,
+  beadsIn,
+  centreOf,
+  COLUMN_RISE,
+  columnBead,
+  columnFoot,
+  ETHER_CORE,
+  ETHER_DEEP,
+  ETHER_HARM,
+  ETHER_HEM,
+  ETHER_PUDDLE,
+  ETHER_SILVER,
+  feetRing,
+  GLYPH_INNER,
+  GLYPH_OUTER,
+  groundRing,
+  onFeet,
+  ribbon,
+  SASH_WIDTH,
+  sashLine,
+  TURN,
+  type EtherBody,
+} from "./ether-vocab.js";
+import type { Box } from "./graphics-cull.js";
+import type {
+  OnBodyArt,
+  OnBodyEnd,
+  OnBodyFrame,
+  Point,
+  SignaturePainter,
+} from "./skill-signatures.js";
+
+/** The sash statuses, in the order the scene paints a body's looks: its sorted ids. */
+export const SASH_IDS = [
+  "aura-of-restoration",
+  "elemental-attunement",
+  "energy-boon",
+  "ether-prodigy",
+  "ether-renewal",
+  "master-of-magic",
+] as const;
+export type SashId = (typeof SASH_IDS)[number];
+
+/** How long a mark takes to form, s. */
+const FORM_SECONDS = 0.4;
+/** How long the glyph takes to draw itself in, s; its marks come after this share of it. */
+const GLYPH_DRAW_SECONDS = 0.6;
+const GLYPH_MARKS_FROM = 0.3;
+/** The glyph's quiet clock: a sixth of a turn in 8 s. */
+const GLYPH_TURN_SECONDS = 8;
+/** The glyph's end: it thins to this and fades over 400 ms. */
+const GLYPH_THIN = 0.35;
+export const GLYPH_END_SECONDS = 0.4;
+/** A glyph mark's size, px. */
+const MARK = 1.9;
+
+/** Renewal's strung beads: at most this many drawn, each this size, px. */
+export const STRUNG_MOST = 8;
+const STRUNG_BEAD = 1.7;
+/** Attunement's light: a fifth of the sash, shoulder to hip and back in 4 s. */
+const LIGHT_LENGTH = 0.2;
+const LIGHT_SECONDS = 4;
+/** Prodigy's column: six beads always falling, a 1.5 s loop. */
+export const PRODIGY_BEADS = 6;
+const PRODIGY_LOOP = 1.5;
+/** Prodigy's end and the prism's end, s. */
+export const ETHER_END_SECONDS = 0.6;
+
+/** The prism: six facets at r+3.5; it folds up in 200 ms out of a 20 px ring. */
+const PRISM_OUT = 3.5;
+const PRISM_FOLD_SECONDS = 0.2;
+const SNAP_RING = 20;
+export const PRISM_BEADS = 6;
+
+/** Every worn mark's reach: one radius and 6 px round the body. */
+const WORN_BOUNDS = bodyBounds(1, 6);
+/** The glyph's: the feet ellipse's outer ring and its hem. */
+const GLYPH_BOUNDS = bodyBounds(1.4, 4);
+
+// --- The sash --------------------------------------------------------------------
+
+/** The sash statuses the body wears, `own` among them, in paint order. */
+function sashesOn(frame: OnBodyFrame, own: SashId): SashId[] {
+  return SASH_IDS.filter((id) => id === own || frame.worn.includes(id));
+}
+
+/** The status that draws the body's one ribbon: the first sash status painted. */
+export function sashOwner(frame: OnBodyFrame, own: SashId): SashId {
+  return sashesOn(frame, own)[0] ?? own;
+}
+
+/** The ribbon's width: Energy Boon's broad sash with it on, the plain one without. */
+export function sashWidth(frame: OnBodyFrame, own: SashId): number {
+  return sashesOn(frame, own).includes("energy-boon") ? BROAD_SASH_WIDTH : SASH_WIDTH;
+}
+
+/** Ether Renewal's strung beads: one per enchantment worn, Renewal counted, at most 8. */
+export function strungBeads(frame: OnBodyFrame): number {
+  const enchantments = new Set(
+    [...frame.worn, "ether-renewal"].filter(
+      (id) => findStatusDefinition(id)?.category === "enchantment",
+    ),
+  );
+  return Math.min(STRUNG_MOST, enchantments.size);
+}
+
+/** How far a mark has formed: whole under reduced motion and for a kept one with no start. */
+function formedOf(frame: OnBodyFrame, seconds = FORM_SECONDS): number {
+  return frame.reducedMotion || frame.startedAt === null
+    ? 1
+    : easeOut(clamp01(elapsed(frame) / seconds));
+}
+
+/** Where Attunement's light runs, 0..1 along the sash: there and back in 4 s, at the shoulder held. */
+export function lightAt(frame: OnBodyFrame): number {
+  const phase = (elapsed(frame) / LIGHT_SECONDS) % 1;
+  return (1 - LIGHT_LENGTH) * (1 - Math.abs(1 - 2 * phase));
+}
+
+/** Renewal's feature: `count` beads strung along the sash. */
+function paintStrung(painter: SignaturePainter, body: EtherBody, count: number, lit: number): void {
+  for (let index = 0; index < count; index += 1) {
+    const along = (index + 1) / (count + 1);
+    const [at] = sashLine(body, along, along);
+    if (at !== undefined) {
+      bead(painter, at, STRUNG_BEAD, lit);
+    }
+  }
+}
+
+/** Prodigy's feature: six beads always falling into the head, hanging at rest under reduced motion. */
+function paintColumn(painter: SignaturePainter, frame: OnBodyFrame, lit: number): void {
+  const foot = columnFoot(frame);
+  for (let index = 0; index < PRODIGY_BEADS; index += 1) {
+    if (frame.reducedMotion) {
+      bead(painter, columnBead(foot, index, PRODIGY_BEADS, 0.15, frame.seed), 1.3, 0.8 * lit);
+      continue;
+    }
+    const drop = (elapsed(frame) / PRODIGY_LOOP + index / PRODIGY_BEADS) % 1;
+    bead(
+      painter,
+      columnBead(foot, index, PRODIGY_BEADS, drop, frame.seed),
+      1.3,
+      lit * Math.sin(drop * Math.PI),
+    );
+  }
+}
+
+/** The sash's look for `own`: the ribbon when it owns it, then its own feature. */
+function paintSash(painter: SignaturePainter, frame: OnBodyFrame, own: SashId, lit: number): void {
+  if (sashOwner(frame, own) === own) {
+    ribbon(painter, sashLine(frame), sashWidth(frame, own), lit);
+  }
+  if (own === "master-of-magic") {
+    ribbon(painter, sashLine(frame, 0, 1, true), sashWidth(frame, own), 0.85 * lit);
+  } else if (own === "ether-renewal") {
+    paintStrung(painter, frame, strungBeads(frame), lit);
+  } else if (own === "elemental-attunement") {
+    const from = lightAt(frame);
+    painter.lineStyle(sashWidth(frame, own) * 1.05, ETHER_CORE, 0.95 * lit);
+    painter.strokePoints(sashLine(frame, from, from + LIGHT_LENGTH), false);
+  } else if (own === "ether-prodigy") {
+    paintColumn(painter, frame, lit);
+  }
+}
+
+/** Prodigy's column reaches over the head, under the cast bar and the name. */
+function prodigyBounds(x: number, y: number, tall: number, radius: number): Box {
+  const box = WORN_BOUNDS(x, y, tall, radius);
+  return { ...box, top: Math.min(box.top, y - tall - COLUMN_RISE - 3) };
+}
+
+/**
+ * Ether Prodigy's end: the sash comes undone, its two halves falling
+ * red-hemmed from the chest to the feet, a silver puddle spreading there.
+ */
+const prodigyEnd: OnBodyEnd["paint"] = (painter, frame, t) => {
+  if (frame.reducedMotion) {
+    return;
+  }
+  const fall = (frame.at.y - centreOf(frame).y) * t * t;
+  const fade = 1 - t * 0.6;
+  for (const [side, from, to] of [
+    [-1, 0, 0.5],
+    [1, 0.5, 1],
+  ] as const) {
+    const half = sashLine(frame, from, to).map((p) => ({
+      x: p.x + side * frame.radius * 0.15 * t,
+      y: p.y + fall,
+    }));
+    ribbon(painter, half, SASH_WIDTH, fade, ETHER_HARM);
+  }
+  const spread = easeOut(t);
+  painter.fillStyle(ETHER_PUDDLE, 0.55 * fade);
+  painter.fillPoints(feetRing(frame, 0.7 * spread), true);
+};
+
+/** One sash status's worn look. */
+function sash(own: SashId): OnBodyArt {
+  return {
+    paintUnder() {
+      // The sash is worn on the chest; nothing lies at the feet.
+    },
+    paintOver(painter, frame) {
+      if (holds(frame)) {
+        paintSash(painter, frame, own, formedOf(frame));
+      }
+    },
+    bounds: own === "ether-prodigy" ? prodigyBounds : WORN_BOUNDS,
+    ...(own === "ether-prodigy" ? { end: { seconds: ETHER_END_SECONDS, paint: prodigyEnd } } : {}),
+  };
+}
+
+export const AURA_SASH = sash("aura-of-restoration");
+export const RENEWAL_SASH = sash("ether-renewal");
+export const MASTER_SASH = sash("master-of-magic");
+export const ATTUNEMENT_SASH = sash("elemental-attunement");
+export const BOON_SASH = sash("energy-boon");
+export const PRODIGY_SASH = sash("ether-prodigy");
+
+// --- The glyph -------------------------------------------------------------------
+
+/** A glyph's marks: hollow rings (Lesser Energy), full beads (Energy), inward drops (Restoration). */
+export type GlyphMark = "hollow" | "bead" | "drop";
+
+function paintMark(
+  painter: SignaturePainter,
+  body: EtherBody,
+  kind: GlyphMark,
+  angle: number,
+  grown: number,
+  alpha: number,
+): void {
+  const at = onFeet(body, angle, GLYPH_OUTER * grown);
+  if (kind === "hollow") {
+    painter.fillStyle(ETHER_DEEP, 0.35 * alpha);
+    painter.fillCircle(at.x, at.y, MARK);
+    painter.lineStyle(0.8, ETHER_SILVER, 0.95 * alpha);
+    painter.strokeCircle(at.x, at.y, MARK);
+  } else if (kind === "bead") {
+    bead(painter, at, MARK, alpha);
+  } else {
+    const inner = onFeet(body, angle, GLYPH_INNER * grown);
+    const dx = inner.x - at.x;
+    const dy = inner.y - at.y;
+    const length = Math.hypot(dx, dy) || 1;
+    const ux = dx / length;
+    const uy = dy / length;
+    const tip = { x: at.x + ux * 4.2, y: at.y + uy * 4.2 };
+    const side = { x: -uy * 1.6, y: ux * 1.6 };
+    painter.fillStyle(ETHER_HEM, 0.4 * alpha);
+    painter.fillTriangle(at.x + side.x, at.y + side.y, at.x - side.x, at.y - side.y, tip.x, tip.y);
+    painter.fillStyle(ETHER_SILVER, 0.95 * alpha);
+    painter.fillTriangle(
+      at.x + side.x * 0.3,
+      at.y + side.y * 0.3,
+      at.x - side.x * 0.3,
+      at.y - side.y * 0.3,
+      tip.x,
+      tip.y,
+    );
+    painter.fillStyle(ETHER_CORE, 0.9 * alpha);
+    painter.fillCircle(at.x, at.y, 0.7);
+  }
+}
+
+/**
+ * The glyph on the feet ellipse: the outer ring at 1.08 of it and the inner at
+ * 0.74, grown in by `grown`, its six marks once the rings are drawn, turned by `spin`.
+ */
+export function paintGlyph(
+  painter: SignaturePainter,
+  body: EtherBody,
+  kind: GlyphMark,
+  spin: number,
+  grown: number,
+  alpha: number,
+): void {
+  groundRing(painter, feetRing(body, GLYPH_OUTER * grown), 1.3, alpha);
+  painter.lineStyle(0.9, ETHER_HEM, 0.55 * alpha);
+  painter.strokePoints(feetRing(body, GLYPH_INNER * grown), true);
+  painter.lineStyle(0.5, ETHER_SILVER, 0.8 * alpha);
+  painter.strokePoints(feetRing(body, GLYPH_INNER * grown), true);
+  if (grown < GLYPH_MARKS_FROM) {
+    return;
+  }
+  for (let index = 0; index < 6; index += 1) {
+    paintMark(painter, body, kind, spin + (index / 6) * TURN, grown, alpha);
+  }
+}
+
+/** The glyph's turn: a sixth in 8 s on the status clock, none under reduced motion. */
+export function glyphSpin(frame: OnBodyFrame): number {
+  return (elapsed(frame) / GLYPH_TURN_SECONDS) * (TURN / 6);
+}
+
+/** A glyph of `kind` marks, drawn in over 0.6 s; its end thins it and fades it over 400 ms. */
+export function glyph(kind: GlyphMark): OnBodyArt {
+  return {
+    paintUnder(painter, frame) {
+      if (holds(frame)) {
+        const grown = frame.reducedMotion ? 1 : formedOf(frame, GLYPH_DRAW_SECONDS);
+        paintGlyph(painter, frame, kind, glyphSpin(frame), grown, 1);
+      }
+    },
+    paintOver() {
+      // The glyph is laid on the ground; nothing stands on the body.
+    },
+    bounds: GLYPH_BOUNDS,
+    end: {
+      seconds: GLYPH_END_SECONDS,
+      paint(painter, frame, t) {
+        if (!frame.reducedMotion) {
+          paintGlyph(painter, frame, kind, glyphSpin(frame), 1, GLYPH_THIN * (1 - t));
+        }
+      },
+    },
+  };
+}
+
+// --- The prism -------------------------------------------------------------------
+
+/** The prism's six corners round `centre`, `reach` px out. */
+function prismCorners(centre: Point, reach: number, fold: number): Point[] {
+  return Array.from({ length: 6 }, (_, index) => {
+    const angle = -Math.PI / 2 + (index / 6) * TURN;
+    return {
+      x: centre.x + Math.cos(angle) * reach,
+      y: centre.y + Math.sin(angle) * reach * fold,
+    };
+  });
+}
+
+/** The prism round `centre`: six facets `reach` out, a white point at each corner, a tenth silver inside. */
+function paintPrism(
+  painter: SignaturePainter,
+  centre: Point,
+  reach: number,
+  fold: number,
+  alpha: number,
+): void {
+  const corners = prismCorners(centre, reach, fold);
+  painter.fillStyle(ETHER_SILVER, 0.1 * alpha);
+  painter.fillPoints(corners, true);
+  painter.lineStyle(2.2, ETHER_HEM, 0.3 * alpha);
+  painter.strokePoints(corners, true);
+  painter.lineStyle(1.5, ETHER_DEEP, 0.5 * alpha);
+  painter.strokePoints(corners, true);
+  painter.lineStyle(1, ETHER_SILVER, 0.95 * alpha);
+  painter.strokePoints(corners, true);
+  painter.fillStyle(ETHER_CORE, 0.95 * alpha);
+  for (const corner of corners) {
+    painter.fillCircle(corner.x, corner.y, 0.8);
+  }
+}
+
+/** How far the prism stands out from the centre: r+3.5. */
+function prismReach(frame: OnBodyFrame): number {
+  return frame.radius + PRISM_OUT;
+}
+
+/**
+ * Ether Prism's end: the facets lift toward the head and shrink, then become
+ * six beads falling in, the Energy it gives.
+ */
+const prismEnd: OnBodyEnd["paint"] = (painter, frame, t) => {
+  if (frame.reducedMotion) {
+    return;
+  }
+  const lift = clamp01(t * 2);
+  const centre = centreOf(frame);
+  const foot = columnFoot(frame);
+  if (lift < 1) {
+    const at = { x: centre.x, y: centre.y + (foot.y - centre.y) * lift };
+    paintPrism(painter, at, prismReach(frame) * (1 - 0.8 * lift), 1, 1 - lift * 0.5);
+  }
+  if (t > 0.5) {
+    beadsIn(painter, foot, PRISM_BEADS, (t - 0.5) * 2, 1, frame.seed);
+  }
+};
+
+/** Ether Prism: the snap's ring and the facets folding up in 200 ms, then still. */
+export const PRISM: OnBodyArt = {
+  paintUnder() {
+    // The prism stands round the body; nothing lies at the feet.
+  },
+  paintOver(painter, frame) {
+    if (!holds(frame)) {
+      return;
+    }
+    const centre = centreOf(frame);
+    const fold = formedOf(frame, PRISM_FOLD_SECONDS);
+    if (fold < 1) {
+      const ring = Math.min(SNAP_RING, frame.radius + 6) * (0.5 + 0.5 * fold);
+      painter.lineStyle(1.2, ETHER_SILVER, 0.8 * (1 - fold));
+      painter.strokeCircle(centre.x, centre.y, ring);
+    }
+    paintPrism(painter, centre, prismReach(frame), fold, 1);
+  },
+  bounds(x, y, tall, radius) {
+    const box = WORN_BOUNDS(x, y, tall, radius);
+    return { ...box, top: Math.min(box.top, y - tall - COLUMN_RISE - 3) };
+  },
+  end: { seconds: ETHER_END_SECONDS, paint: prismEnd },
+};

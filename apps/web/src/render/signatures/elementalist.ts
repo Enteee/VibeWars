@@ -12,6 +12,19 @@ import {
   WHIRLWIND,
 } from "../air-areas.js";
 import {
+  AURA_OF_RESTORATION,
+  ELEMENTAL_ATTUNEMENT,
+  ENERGY_BLAST,
+  ENERGY_BOON,
+  ETHER_PRISM,
+  ETHER_PRODIGY,
+  ETHER_RENEWAL,
+  GLYPH_OF_ENERGY,
+  GLYPH_OF_LESSER_ENERGY,
+  GLYPH_OF_RESTORATION,
+  MASTER_OF_MAGIC,
+} from "../ether-signatures.js";
+import {
   CHILLING_WINDS,
   GLIMMERING_MARK,
   GLYPH_OF_SWIFTNESS,
@@ -281,4 +294,16 @@ export const ELEMENTALIST_SIGNATURES: SignatureTable = {
   "elementalist.stone-sheath": STONE_SHEATH,
   "elementalist.stoneflesh-aura": STONEFLESH_AURA,
   "elementalist.stone-striker": STONE_STRIKER,
+  // Energy Storage, the Ether family (#5386): ether-statuses.ts, ether-signatures.ts.
+  "elementalist.glyph-of-lesser-energy": GLYPH_OF_LESSER_ENERGY,
+  "elementalist.glyph-of-energy": GLYPH_OF_ENERGY,
+  "elementalist.glyph-of-restoration": GLYPH_OF_RESTORATION,
+  "elementalist.aura-of-restoration": AURA_OF_RESTORATION,
+  "elementalist.ether-renewal": ETHER_RENEWAL,
+  "elementalist.master-of-magic": MASTER_OF_MAGIC,
+  "elementalist.elemental-attunement": ELEMENTAL_ATTUNEMENT,
+  "elementalist.ether-prodigy": ETHER_PRODIGY,
+  "elementalist.ether-prism": ETHER_PRISM,
+  "elementalist.energy-boon": ENERGY_BOON,
+  "elementalist.energy-blast": ENERGY_BLAST,
 };

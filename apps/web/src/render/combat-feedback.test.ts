@@ -18,6 +18,7 @@ import type { Impact } from "./body-impacts.js";
 import { elevationOf } from "./render-order.js";
 import {
   beaconBoltFor,
+  playsAtCaster,
   showCombatFeedback,
   signatureStrikeOf,
   swingFlashFor,
@@ -1224,6 +1225,46 @@ describe("signature strikes (#5279)", () => {
     expect(strikes).toHaveLength(1);
     expect(impacts).toEqual([]);
     expect(texts.length).toBeGreaterThan(0);
+  });
+});
+
+describe("playsAtCaster (#5386)", () => {
+  /** A spell cast on Master of Magic's wearer: its status trigger only gives it Energy. */
+  const beat: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "elementalist.master-of-magic",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "energy-gain", targetId: "me", amount: 4 }],
+  };
+
+  it("plays an Energy-only strike at its caster for an art that draws it, and only then", () => {
+    const strike = signatureStrikeOf(beat);
+    const art = signatureOf("elementalist.master-of-magic")?.impact;
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (strike === undefined || art === undefined || other === undefined) {
+      throw new Error("Master of Magic and Mind Burn have impacts");
+    }
+    expect(strike).toMatchObject({ onCaster: false, hits: [], energy: true });
+    expect(playsAtCaster(strike, art)).toBe(true);
+    expect(playsAtCaster(strike, other)).toBe(false);
+    expect(playsAtCaster({ ...strike, energy: false }, art)).toBe(false);
+  });
+
+  it("plays a hitless strike cast on its caster for any art, and none with a hit", () => {
+    const strike = signatureStrikeOf(beat);
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (strike === undefined || other === undefined) {
+      throw new Error("Master of Magic and Mind Burn have impacts");
+    }
+    expect(playsAtCaster({ ...strike, energy: false, onCaster: true }, other)).toBe(true);
+    const struck = signatureStrikeOf({
+      ...beat,
+      events: [...beat.events, { kind: "heal", targetId: "me", amount: 20 }],
+    });
+    expect(struck !== undefined && playsAtCaster(struck, other)).toBe(false);
   });
 });
 
