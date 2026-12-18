@@ -247,12 +247,7 @@ import {
   type Impact,
   type ParticleBurst,
 } from "./body-impacts.js";
-import {
-  FAVOR_DROP_SECONDS,
-  paintFavorDrop,
-  SMITERS_BOON_STATUS,
-  type FavorDrop,
-} from "./favor-drops.js";
+import { FAVOR_DROP_SECONDS, paintFavorDrop, type FavorDrop } from "./favor-drops.js";
 import {
   conditionMarks,
   cuePhase,
@@ -1438,8 +1433,6 @@ export class ArenaScene extends Phaser.Scene {
     readonly seed: number;
     /** Each struck body's enchantments as the strike was added (#5384). */
     readonly enchantments: ReadonlyMap<string, number>;
-    /** Whether its caster wore Smiter's Boon as the strike was added (#5433). */
-    readonly favorDoubled: boolean;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
@@ -2224,10 +2217,6 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? 0 : enchantmentsOf(body.statuses)];
         }),
       ),
-      favorDoubled:
-        this.snapshot.actors
-          .find((actor) => actor.id === strike.casterId)
-          ?.statuses.some((status) => status.id === SMITERS_BOON_STATUS) === true,
       seen: new Map(),
       shaken: false,
     });
@@ -4562,7 +4551,6 @@ export class ArenaScene extends Phaser.Scene {
           facing: body.facing,
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
-          favorDoubled: live.favorDoubled,
         });
       }
     }
@@ -5449,6 +5437,7 @@ export class ArenaScene extends Phaser.Scene {
     const facing = facingOf(actor);
     const castProgress = actor.castProgress ?? null;
     const castType = actor.castType ?? null;
+    const castSkillId = actor.castSkillId ?? null;
     const backfiredAt = this.backfires.backfiredAt(actor.id);
     const renewed = this.statusRenewals.read(
       actor.id,
@@ -5472,6 +5461,7 @@ export class ArenaScene extends Phaser.Scene {
         worn: wornIds,
         castProgress,
         castType,
+        castSkillId,
         backfiredAt,
         renewedAt: renewed.get(status.id) ?? null,
         hexed: actor.hexed,

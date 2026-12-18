@@ -127,7 +127,7 @@ function hitBrow(hit: ImpactHit): Point {
 }
 
 /** The caster's brow in a strike's frame, from its hand and feet; `undefined` once it has gone. */
-function casterBrow(frame: ImpactFrame): Point | undefined {
+export function casterBrow(frame: ImpactFrame): Point | undefined {
   if (frame.caster === undefined || frame.casterFeet === undefined) {
     return undefined;
   }

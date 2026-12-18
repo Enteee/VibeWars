@@ -562,6 +562,7 @@ describe("clicking a character on a layered map (#2831)", () => {
     knockdownTotal: 0,
     castProgress: undefined,
     castType: undefined,
+    castSkillId: undefined,
     statuses: [],
     enchanted: false,
     stanced: false,

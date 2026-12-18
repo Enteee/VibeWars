@@ -15,6 +15,8 @@
  *                 Distraction's own bar).
  *   ticks         plum notches on a lock's top edge (Signet of Distraction).
  *   the borrowed  a clear pane with the robbed foe's team dot: a copy held.
+ *   the banked    a Monk's own price, no glass: the mend board's banked hand,
+ *                 its gold rim thinning as the disable runs out (#5436).
  * The grey thins toward clear glass as the disable runs out, and it ends
  * with a widening glint: no shards, no dust, for nothing was on the foe.
  *
@@ -37,6 +39,7 @@ import {
 import { ELITE_GOLD } from "./elite-moments.js";
 import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { bankedHand } from "./holy-mend.js";
 import type { LockEntry } from "./skill-locks.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
@@ -96,6 +99,8 @@ const TOP_LEFT = { x: 0, y: 0 };
 const TOP_RIGHT = { x: 0, y: 0 };
 const BOTTOM_RIGHT = { x: 0, y: 0 };
 const BOTTOM_LEFT = { x: 0, y: 0 };
+/** The banked hand's place, reused. */
+const BANKED_AT = { x: 0, y: 0 };
 const QUAD: readonly Point[] = [TOP_LEFT, TOP_RIGHT, BOTTOM_RIGHT, BOTTOM_LEFT];
 
 /**
@@ -292,6 +297,15 @@ function paintMark(
   team: number,
 ): void {
   const { formed, life, alpha, gold } = beat;
+  if (entry.shape === "banked") {
+    // Holy, not glass: no flash, no glint, no snap, no gold; the rim says the time left.
+    if (alpha > 0 && formed > 0) {
+      BANKED_AT.x = x;
+      BANKED_AT.y = y;
+      bankedHand(painter, BANKED_AT, life);
+    }
+    return;
+  }
   const scale = 0.3 + 0.7 * Math.min(formed, 1);
   const wide = entry.shape === "shutter" || entry.shape === "notched" ? SHUTTER_WIDE : LOCK;
   if (beat.flash > 0) {

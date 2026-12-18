@@ -174,6 +174,10 @@ const FLOURISHES: readonly string[] = [
  * blooms each body as its band reaches it, for the bloom's own 0.6 s, Heaven's Delight and Blessed Light pour only on one a heal
  * reached, and Unyielding Aura rises only on one raised; holy-favor.test.ts
  * tests them.
+ * The Divine Favor vows and strips (#5436) flare only on a body they marked,
+ * pay only on Energy, and release, toll or wipe only on a body they
+ * stripped, the strip bloom for its own 0.6 s after the release;
+ * holy-vow.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -239,6 +243,18 @@ const HEALS: readonly string[] = [
   "monk.watchful-spirit",
   "monk.divine-intervention",
   "monk.unyielding-aura",
+  "monk.divine-spirit",
+  "monk.blessed-aura",
+  "monk.holy-haste",
+  "monk.scribes-insight",
+  "monk.blessed-signet",
+  "monk.spell-shield",
+  "monk.spell-breaker",
+  "monk.contemplation-of-purity",
+  "monk.release-enchantments",
+  "monk.withdraw-hexes",
+  "monk.deny-hexes",
+  "monk.peace-and-harmony",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

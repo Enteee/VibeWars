@@ -313,6 +313,7 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     worn: [],
     castProgress: null,
     castType: null,
+    castSkillId: null,
     backfiredAt: null,
     renewedAt: null,
     hexed: false,

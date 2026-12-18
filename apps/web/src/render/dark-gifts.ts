@@ -918,6 +918,7 @@ export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     worn: [],
     castProgress: null,
     castType: null,
+    castSkillId: null,
     backfiredAt: null,
     renewedAt: null,
     hexed: false,

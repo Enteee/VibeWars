@@ -219,14 +219,12 @@ export interface ImpactHit {
   readonly healed: number;
   /** The health those heals gave in all (#5368). */
   readonly healedFor: number;
-  /** The Divine Favor heals it took, summed (#5433); 0 for none. The generic layer draws their drop. */
-  readonly favor: number;
-  /** Whether the strike's caster wore Smiter's Boon as the strike reached the client (#5433). */
-  readonly favorDoubled: boolean;
   /** How many of its statuses this strike took off it (#5368). */
   readonly removed: number;
   /** How many of those were hexes (#5395). */
   readonly removedHexes: number;
+  /** How many of those were enchantments (#5436): a release's motes, not a cleanse. */
+  readonly removedEnchantments: number;
   /** How many `health-loss` events it took (#5374): Order of Apostasy's price on its caster. */
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426): a Visage's motes off each foe it drained. */
@@ -366,6 +364,11 @@ export interface OnBodyFrame {
    * casting (#5425): Confusing Images drags all but an attack.
    */
   readonly castType: SkillType | null;
+  /**
+   * The id of the skill the body is casting; `null` while it is not casting
+   * (#5436): Divine Spirit pays only for a Monk spell's cast.
+   */
+  readonly castSkillId: string | null;
   /**
    * When the body last swung into an `attack-backfired` as the attacker,
    * match clock s; `null` if it never did (#5425): Calculated Risk's flinch.
