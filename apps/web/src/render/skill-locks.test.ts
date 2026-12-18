@@ -122,6 +122,19 @@ describe("the lock map (#5373)", () => {
     });
   });
 
+  it("gives Spell Shield's and Peace and Harmony's own price the banked hand, for its seconds (#5436)", () => {
+    const locks = new SkillLocks();
+    locks.add(message("monk.spell-shield", [disabled("me", 4.8), disabled("me", 4.8)]), 10);
+    expect(wornBy(locks, "me", 10)).toMatchObject([
+      { skillId: "monk.spell-shield", shape: "banked", startedAt: 10, endsAt: 14.8 },
+    ]);
+    const harmony = new SkillLocks();
+    harmony.add(message("monk.peace-and-harmony", [disabled("me", 20)]), 3);
+    expect(wornBy(harmony, "me", 3)).toMatchObject([
+      { shape: "banked", startedAt: 3, endsAt: 23, elite: true },
+    ]);
+  });
+
   it("makes one mark per body per message, at the longest of its disables", () => {
     const locks = new SkillLocks();
     locks.add(

@@ -247,12 +247,7 @@ import {
   type Impact,
   type ParticleBurst,
 } from "./body-impacts.js";
-import {
-  FAVOR_DROP_SECONDS,
-  paintFavorDrop,
-  SMITERS_BOON_STATUS,
-  type FavorDrop,
-} from "./favor-drops.js";
+import { FAVOR_DROP_SECONDS, paintFavorDrop, type FavorDrop } from "./favor-drops.js";
 import {
   conditionMarks,
   cuePhase,
@@ -452,6 +447,7 @@ import { shakeIfSeen } from "./camera-shake.js";
 import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
 import {
   castCorpses,
+  closestMinion,
   onBodyOf,
   pulsesBetween,
   pulseTimes,
@@ -476,6 +472,8 @@ import {
   risenChanges,
   rotDrips,
   type RisenArt,
+  risenLeft,
+  struckBody,
   type RisenSeen,
 } from "./dark-risen.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
@@ -1438,12 +1436,12 @@ export class ArenaScene extends Phaser.Scene {
     readonly seed: number;
     /** Each struck body's enchantments as the strike was added (#5384). */
     readonly enchantments: ReadonlyMap<string, number>;
-    /** Whether its caster wore Smiter's Boon as the strike was added (#5433). */
-    readonly favorDoubled: boolean;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
     >;
+    /** Where the minion it destroyed last stood (#5408), once found. */
+    spent: Point | undefined;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -1681,6 +1679,13 @@ export class ArenaScene extends Phaser.Scene {
   >();
   /** The minions the last snapshot held (#5407); `undefined` before a scene's first with bodies. */
   private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
+  /** The bodies the last snapshot change drew (#5408): what `risenGone` is read against. */
+  private risenBodies: readonly RenderableActor[] = [];
+  /**
+   * The minions that left at the last snapshot change (#5408), by id, as they
+   * last stood: a spent one, or one a strike killed.
+   */
+  private risenGone: ReadonlyMap<string, RenderableActor> = new Map();
   /** The snapshot `risenSeen` was read off. */
   private risenSnapshot: ArenaSnapshot | undefined;
   /** The rises and vanishes playing (#5407), from `startedAt` (scene s); a rise hides its body's figure. */
@@ -2224,11 +2229,8 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? 0 : enchantmentsOf(body.statuses)];
         }),
       ),
-      favorDoubled:
-        this.snapshot.actors
-          .find((actor) => actor.id === strike.casterId)
-          ?.statuses.some((status) => status.id === SMITERS_BOON_STATUS) === true,
       seen: new Map(),
+      spent: undefined,
       shaken: false,
     });
   }
@@ -4054,12 +4056,15 @@ export class ArenaScene extends Phaser.Scene {
     this.risenSnapshot = this.snapshot;
     if (this.drawnActors.length === 0) {
       this.risenSeen = undefined;
+      this.risenBodies = [];
       this.risenBeats = [];
       return;
     }
     const { arrived, left, seen } = risenChanges(this.risenSeen, this.drawnActors, (actor) =>
       teamColour(actor.team),
     );
+    this.risenGone = risenLeft(this.risenBodies, this.drawnActors);
+    this.risenBodies = this.drawnActors;
     this.risenSeen = seen;
     const delays = riseDelays(arrived);
     arrived.forEach((actor, index) => {
@@ -4538,12 +4543,15 @@ export class ArenaScene extends Phaser.Scene {
     const hits: ImpactHit[] = [];
     const ids = strike.hits.length === 0 ? [strike.casterId] : strike.hits.map(({ id }) => id);
     for (const id of ids) {
-      const actor = this.drawnActors.find((drawn) => drawn.id === id);
-      if (actor !== undefined) {
+      // A minion the strike killed may leave before its message is read:
+      // Taste of Death's (#5408) lands where it last stood, dead.
+      const struck = struckBody(id, this.drawnActors, this.risenGone, seen.has(id));
+      if (struck !== undefined) {
+        const { body: actor, gone } = struck;
         const lift = (this.standing.get(id)?.position.y ?? actor.position.y) - actor.position.y;
         seen.set(id, {
           // Dead when it was added or since (#5421): a hex's end trigger can reach a corpse.
-          dead: actor.dead || seen.get(id)?.dead === true,
+          dead: gone || actor.dead || seen.get(id)?.dead === true,
           at: actor.position,
           tall: bodyTall(actor),
           facing: facingOf(actor),
@@ -4562,7 +4570,6 @@ export class ArenaScene extends Phaser.Scene {
           facing: body.facing,
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
-          favorDoubled: live.favorDoubled,
         });
       }
     }
@@ -4578,6 +4585,7 @@ export class ArenaScene extends Phaser.Scene {
       return undefined;
     }
     const caster = this.drawnActors.find((drawn) => drawn.id === strike.casterId);
+    live.spent ??= this.spentAt(strike.spentId);
     return {
       at,
       radius: strike.area?.radius ?? ACTOR_RADIUS,
@@ -4590,10 +4598,26 @@ export class ArenaScene extends Phaser.Scene {
       energy: strike.energy,
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
+      spent: live.spent,
       age: this.now - live.startedAt,
       reducedMotion: this.reducedMotion,
       seed: live.seed,
     };
+  }
+
+  /**
+   * Where the minion `id` stands, or last stood if it left at the last
+   * snapshot change (#5408): a spent minion's message may come either side
+   * of the snapshot it leaves in. `undefined` for no id, or one never seen.
+   */
+  private spentAt(id: string | undefined): Point | undefined {
+    if (id === undefined) {
+      return undefined;
+    }
+    return (
+      this.drawnActors.find((drawn) => drawn.id === id)?.position ??
+      this.risenGone.get(id)?.position
+    );
   }
 
   /** A skill's impact on a body (#1139), where that body is now; none once it has left the state. */
@@ -5449,6 +5473,7 @@ export class ArenaScene extends Phaser.Scene {
     const facing = facingOf(actor);
     const castProgress = actor.castProgress ?? null;
     const castType = actor.castType ?? null;
+    const castSkillId = actor.castSkillId ?? null;
     const backfiredAt = this.backfires.backfiredAt(actor.id);
     const renewed = this.statusRenewals.read(
       actor.id,
@@ -5472,9 +5497,14 @@ export class ArenaScene extends Phaser.Scene {
         worn: wornIds,
         castProgress,
         castType,
+        castSkillId,
         backfiredAt,
         renewedAt: renewed.get(status.id) ?? null,
         hexed: actor.hexed,
+        minion:
+          art.wantsMinion === true
+            ? closestMinion(this.drawnActors, actor.id, actor.position)
+            : undefined,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };

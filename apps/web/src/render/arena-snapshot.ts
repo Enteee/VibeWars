@@ -153,6 +153,8 @@ export interface RenderableActor {
   readonly maxHealth: number;
   /** Its net health regeneration (+) or degeneration (−), in pips (#504): a minion's rot drips by it (#5407). */
   readonly healthPips: number;
+  /** Whom it answers to (#5408): its master, for a minion; `undefined` for a player or a masterless creature. */
+  readonly ownerId: string | undefined;
   readonly dead: boolean;
   /** A corpse a skill has exploited (#466): drawn darker. */
   readonly exploited: boolean;
@@ -172,6 +174,8 @@ export interface RenderableActor {
   readonly castProgress: number | undefined;
   /** The casting skill's type, for the badge by the cast bar (#1125); only with `castProgress`. */
   readonly castType: SkillType | undefined;
+  /** The casting skill's id (#5436): a vow flares for a Monk spell's cast; only with `castProgress`. */
+  readonly castSkillId: string | undefined;
   readonly statuses: readonly ActorStatus[];
   /** Wears the brass enchantment ring and its motes (#1117, #3226); never a corpse. */
   readonly enchanted: boolean;

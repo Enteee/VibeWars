@@ -42,7 +42,7 @@ import { stackBadge } from "./sprite-stack.js";
  * pip of the rot. Aura of the Lich wears the crown on its master's top rim.
  */
 
-const BONE = 0xd8d0bc;
+export const BONE = 0xd8d0bc;
 const BONE_SHADE = 0x9a927f;
 const GAP = 0x2a2230;
 const FLESH = 0xb9a58f;
@@ -486,6 +486,42 @@ export function risenChanges<T extends RisenBody>(
   return { arrived, left, seen };
 }
 
+/**
+ * The minions in `before` with no body in `now`, by id, as they last stood
+ * (#5408): a spent one, or one a strike killed, dead or alive when last seen.
+ */
+export function risenLeft<T extends RisenBody>(
+  before: readonly T[],
+  now: readonly T[],
+): Map<string, T> {
+  const here = new Set(now.map(({ id }) => id));
+  return new Map(
+    before.flatMap((body) =>
+      isRisenLook(body.creatureLook) && !here.has(body.id) ? [[body.id, body] as const] : [],
+    ),
+  );
+}
+
+/**
+ * The body a strike's `id` lands on: the one drawn, or a minion that left
+ * at the last snapshot change and was not seen by the strike yet, `gone`
+ * (#5408): Taste of Death kills its minion, which may leave before its
+ * message is read. `undefined` for neither.
+ */
+export function struckBody<T extends RisenBody>(
+  id: string,
+  drawn: readonly T[],
+  left: ReadonlyMap<string, T>,
+  seen: boolean,
+): { readonly body: T; readonly gone: boolean } | undefined {
+  const body = drawn.find((each) => each.id === id);
+  if (body !== undefined) {
+    return { body, gone: false };
+  }
+  const last = seen ? undefined : left.get(id);
+  return last === undefined ? undefined : { body: last, gone: true };
+}
+
 /** How late a second bone minion out of the same corpse starts, s, and how near counts as the same. */
 export const MINION_STAGGER = 0.15;
 const STAGGER_REACH = 20;
@@ -580,6 +616,18 @@ function crownBadge(frame: OnBodyFrame): { readonly at: Point; readonly radius: 
   return { at: { x: frame.at.x, y: frame.at.y - badge.rise }, radius: badge.radius + 1 };
 }
 
+/** How far the smoke drifts down under the badge over its loop, px. */
+const CROWN_DRIFT = 1.5;
+
+/**
+ * The lowest the crown's smoke reaches over `frame`'s body, grown in and
+ * at the bottom of its drift: what a mark on the chest keeps under (#5408).
+ */
+export function crownLowest(frame: OnBodyFrame): number {
+  const badge = crownBadge(frame);
+  return badge.at.y + badge.radius + 1.8 + CROWN_DRIFT + 1.8 + 1.3;
+}
+
 /**
  * The crown (#5407, #5435): two bone horns flanking the master's stack
  * badge, smoke curling between them under the badge's lower edge.
@@ -604,7 +652,7 @@ function paintCrown(painter: SignaturePainter, frame: OnBodyFrame): void {
   // Under the disc's lowest point, so the badge never hides it.
   const under = badge.at.y + badge.radius;
   for (const side of [-1, 1]) {
-    const at = { x: x + side * spread * 0.4, y: under + 1.8 * grown + drift * 1.5 };
+    const at = { x: x + side * spread * 0.4, y: under + 1.8 * grown + drift * CROWN_DRIFT };
     painter.fillStyle(DARK_SMOKE, 0.8 * grown);
     painter.fillCircle(at.x, at.y, 1.8 * grown);
     painter.fillStyle(DARK_SMOKE, 0.5 * grown);
