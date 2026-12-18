@@ -742,6 +742,7 @@ describe("signature strikes (#5279)", () => {
           healedFor: 0,
           removed: 0,
           removedHexes: 0,
+          healthLost: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -790,6 +791,7 @@ describe("signature strikes (#5279)", () => {
         healedFor: 0,
         removed: 0,
         removedHexes: 0,
+        healthLost: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -803,6 +805,7 @@ describe("signature strikes (#5279)", () => {
         healedFor: 29,
         removed: 0,
         removedHexes: 0,
+        healthLost: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -811,7 +814,7 @@ describe("signature strikes (#5279)", () => {
     ]);
   });
 
-  it("counts health a foe loses to a hex as a hit, and none its caster loses (#5354)", () => {
+  it("counts health a foe loses to a hex as its damage, and its caster's as health lost (#5354, #5374)", () => {
     const spoil: CombatMessage = {
       ...mindBurn,
       skillId: "necromancer.spoil-victor",
@@ -829,12 +832,73 @@ describe("signature strikes (#5279)", () => {
         healedFor: 0,
         removed: 0,
         removedHexes: 0,
+        healthLost: 1,
+        knocked: false,
+        marked: false,
+        interrupted: false,
+        raised: false,
+      },
+      {
+        id: "me",
+        damage: 0,
+        burned: false,
+        healed: 0,
+        healedFor: 0,
+        removed: 0,
+        removedHexes: 0,
+        healthLost: 1,
         knocked: false,
         marked: false,
         interrupted: false,
         raised: false,
       },
     ]);
+  });
+
+  it("lands Order of Apostasy's tear on the foe it stripped and its price on its caster (#5374)", () => {
+    // A party member hit the foe: the hitter is the message's caster, the
+    // order's Necromancer pays for each Monk enchantment torn off.
+    const apostasy = (events: CombatMessage["events"]): CombatMessage => ({
+      ...mindBurn,
+      casterSessionId: "ally",
+      skillId: "necromancer.order-of-apostasy",
+      events,
+    });
+    expect(signatureOf("necromancer.order-of-apostasy")?.impact?.removalHits).toBe(true);
+    expect(
+      signatureStrikeOf(
+        apostasy([
+          { kind: "status-removed", targetId: "them", statusId: "protective-spirit" },
+          { kind: "health-loss", targetId: "necro", amount: 20 },
+        ]),
+      )?.hits,
+    ).toMatchObject([
+      { id: "necro", damage: 1, removed: 0, healthLost: 1 },
+      { id: "them", damage: 0, removed: 1, healthLost: 0 },
+    ]);
+    // The Necromancer hitting pays as the caster: a hit with no damage.
+    expect(
+      signatureStrikeOf({
+        ...apostasy([
+          { kind: "status-removed", targetId: "them", statusId: "protective-spirit" },
+          { kind: "health-loss", targetId: "necro", amount: 20 },
+        ]),
+        casterSessionId: "necro",
+      })?.hits,
+    ).toMatchObject([
+      { id: "necro", damage: 0, healthLost: 1 },
+      { id: "them", removed: 1 },
+    ]);
+  });
+
+  it("makes no hit of a body a strike only stripped, unless its art asks (#5368, #5374)", () => {
+    const strip: CombatMessage = {
+      ...mindBurn,
+      skillId: "necromancer.strip-enchantment",
+      events: [{ kind: "status-removed", targetId: "them", statusId: "protective-spirit" }],
+    };
+    expect(signatureOf("necromancer.strip-enchantment")?.impact?.removalHits).toBeUndefined();
+    expect(signatureStrikeOf(strip)?.hits).toEqual([]);
   });
 
   it("marks a body a strike knocked down", () => {
@@ -855,6 +919,7 @@ describe("signature strikes (#5279)", () => {
         healedFor: 0,
         removed: 0,
         removedHexes: 0,
+        healthLost: 0,
         knocked: true,
         marked: false,
         interrupted: false,
@@ -889,6 +954,7 @@ describe("signature strikes (#5279)", () => {
         healedFor: 0,
         removed: 0,
         removedHexes: 0,
+        healthLost: 0,
         knocked: false,
         marked: true,
         interrupted: false,
@@ -904,6 +970,7 @@ describe("signature strikes (#5279)", () => {
         healedFor: 0,
         removed: 0,
         removedHexes: 0,
+        healthLost: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -927,6 +994,7 @@ describe("signature strikes (#5279)", () => {
         healedFor: 0,
         removed: 0,
         removedHexes: 0,
+        healthLost: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -960,6 +1028,7 @@ describe("signature strikes (#5279)", () => {
           healedFor: 179,
           removed: 0,
           removedHexes: 0,
+          healthLost: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1017,6 +1086,7 @@ describe("signature strikes (#5279)", () => {
           healedFor: 0,
           removed: 0,
           removedHexes: 0,
+          healthLost: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1066,6 +1136,7 @@ describe("signature strikes (#5279)", () => {
           healedFor: 0,
           removed: 0,
           removedHexes: 0,
+          healthLost: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1102,6 +1173,7 @@ describe("signature strikes (#5279)", () => {
       healedFor: 0,
       removed: 0,
       removedHexes: 0,
+      healthLost: 0,
       knocked: false,
       marked: false,
       interrupted: true,

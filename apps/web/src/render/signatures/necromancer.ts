@@ -1,6 +1,20 @@
 /** The Necromancer's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import {
+  BARBS,
+  DEFILE_DEFENSES,
+  FAINTHEARTEDNESS,
+  INSIDIOUS_PARASITE,
+  MARK_OF_PAIN,
+  MEEKNESS,
+  ORDER_OF_APOSTASY,
+  PRICE_OF_FAILURE,
+  RECKLESS_HASTE,
+  RIGOR_MORTIS,
+  SHADOW_OF_FEAR,
+  SPITEFUL_SPIRIT,
+} from "../dark-curses.js";
+import {
   AWAKEN_THE_BLOOD,
   BLOOD_IS_POWER,
   BLOOD_RENEWAL,
@@ -92,4 +106,17 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.signet-of-suffering": SIGNET_OF_SUFFERING,
   "necromancer.well-of-blood": WELL_OF_BLOOD,
   "necromancer.well-of-power": WELL_OF_POWER,
+  // Curses: the attack curses (#5374).
+  "necromancer.faintheartedness": FAINTHEARTEDNESS,
+  "necromancer.shadow-of-fear": SHADOW_OF_FEAR,
+  "necromancer.meekness": MEEKNESS,
+  "necromancer.reckless-haste": RECKLESS_HASTE,
+  "necromancer.price-of-failure": PRICE_OF_FAILURE,
+  "necromancer.insidious-parasite": INSIDIOUS_PARASITE,
+  "necromancer.spiteful-spirit": SPITEFUL_SPIRIT,
+  "necromancer.mark-of-pain": MARK_OF_PAIN,
+  "necromancer.barbs": BARBS,
+  "necromancer.rigor-mortis": RIGOR_MORTIS,
+  "necromancer.defile-defenses": DEFILE_DEFENSES,
+  "necromancer.order-of-apostasy": ORDER_OF_APOSTASY,
 };

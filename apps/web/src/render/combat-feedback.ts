@@ -82,6 +82,8 @@ export interface StrikeHit {
   readonly removed: number;
   /** How many of those were hexes (#5395). */
   readonly removedHexes: number;
+  /** How many `health-loss` events it took (#5374). */
+  readonly healthLost: number;
   /** Whether it was knocked down. */
   readonly knocked: boolean;
   /** Whether this strike put a status with a look of its own (`onBody`) on it. */
@@ -131,6 +133,7 @@ interface StrikeTally {
   healedFor: number;
   removed: number;
   removedHexes: number;
+  healthLost: number;
   knocked: boolean;
   marked: boolean;
   interrupted: boolean;
@@ -152,6 +155,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       healedFor: 0,
       removed: 0,
       removedHexes: 0,
+      healthLost: 0,
       knocked: false,
       marked: false,
       interrupted: false,
@@ -168,9 +172,12 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     if (event.kind === "damage" || event.kind === "life-stolen") {
       // A steal is the foe's damage event, its caster's heal another (#5332).
       hitOf(event.targetId).damage += 1;
-    } else if (event.kind === "health-loss" && event.targetId !== message.casterSessionId) {
-      // Health a foe loses to a hex is its damage, as Spoil Victor's bite (#5354).
-      hitOf(event.targetId).damage += 1;
+    } else if (event.kind === "health-loss") {
+      // Health a foe loses to a hex is its damage, as Spoil Victor's bite (#5354);
+      // any body's, its caster's too, is counted, as Order of Apostasy's price (#5374).
+      const lost = hitOf(event.targetId);
+      lost.healthLost += 1;
+      lost.damage += event.targetId === message.casterSessionId ? 0 : 1;
     } else if (event.kind === "heal") {
       const healed = hitOf(event.targetId);
       healed.healed += 1;
@@ -215,9 +222,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     hitOf(used.targetId);
   }
   // A removal counts on a body the strike touched, but makes no hit of its
-  // own: no other skill starts playing on a body it only stripped (#5368).
+  // own: no other skill starts playing on a body it only stripped (#5368),
+  // unless its art asks for that case (#5374).
   for (const [id, lost] of removed) {
-    const known = hits.get(id);
+    const known = impact.removalHits === true ? hitOf(id) : hits.get(id);
     if (known !== undefined) {
       known.removed += lost.all;
       known.removedHexes += lost.hexes;
