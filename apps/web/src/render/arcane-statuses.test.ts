@@ -472,6 +472,7 @@ describe("The trigger (#5361)", () => {
           phase === "casting"
             ? { phase, skillId: id, progress: 0.5, seconds: 1 }
             : { phase, skillId: id, since: 0.1 },
+        corpses: [],
         clock: 3,
         reducedMotion: false,
         seed: 1,

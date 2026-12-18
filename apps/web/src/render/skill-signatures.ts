@@ -5,7 +5,7 @@
  * comes from the snapshot and the skill catalog, never the wire.
  */
 
-import { findStatusDefinition, getSkill } from "@vibewars/game-core";
+import { type CreatureLook, findStatusDefinition, getSkill } from "@vibewars/game-core";
 import type {
   ApplyStatusEffect,
   MaintainStatusEffect,
@@ -116,10 +116,56 @@ export interface CastFrame {
   readonly feet: Point;
   /** Where the cast is: growing, just let go, or stopped short. */
   readonly beat: CastBeat;
+  /**
+   * The feet of the fresh corpses the skill will exploit (#5407), nearest
+   * first, as `castCorpses` picked them as the cast began; `[]` for a skill
+   * that needs none.
+   */
+  readonly corpses: readonly Point[];
   /** The match clock now, s. */
   readonly clock: number;
   readonly reducedMotion: boolean;
   readonly seed: number;
+}
+
+/** What `castCorpses` reads off a body. */
+export interface CorpseBody {
+  readonly position: Point;
+  readonly layer: number;
+  readonly dead: boolean;
+  readonly exploited: boolean;
+  readonly creatureLook: CreatureLook | undefined;
+}
+
+/**
+ * The fresh corpses a cast from `casterFeet` on `layer` calls (#5407): within
+ * `radius` on the caster's layer, nearest first, the nearest alone unless
+ * `all`. Fresh as the client sees `isFreshCorpse`: dead, not exploited, and
+ * a body or a flesh golem, the one creature that leaves a corpse.
+ */
+export function castCorpses(
+  actors: readonly CorpseBody[],
+  casterFeet: Point,
+  layer: number,
+  radius: number,
+  all: boolean,
+): Point[] {
+  const fresh = actors
+    .filter(
+      (actor) =>
+        actor.dead &&
+        !actor.exploited &&
+        actor.layer === layer &&
+        (actor.creatureLook === undefined || actor.creatureLook === "flesh-golem"),
+    )
+    .map((actor) => ({
+      at: actor.position,
+      away: Math.hypot(actor.position.x - casterFeet.x, actor.position.y - casterFeet.y),
+    }))
+    .filter((corpse) => corpse.away <= radius)
+    .sort((a, b) => a.away - b.away)
+    .map((corpse) => corpse.at);
+  return all ? fresh : fresh.slice(0, 1);
 }
 
 /** A skill's cast in place of the generic hand glow; the cast bar stays. */

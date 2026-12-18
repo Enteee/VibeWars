@@ -119,6 +119,7 @@ function casting(since: number, seconds: number, at: Partial<CastFrame> = {}): C
     hand: { x: 100, y: 90 },
     feet: { x: 100, y: 110 },
     beat: { phase: "casting", skillId: "x", progress: since / seconds, seconds },
+    corpses: [],
     clock: 3 + since,
     reducedMotion: false,
     seed: 3,
