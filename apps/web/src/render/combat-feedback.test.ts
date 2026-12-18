@@ -764,9 +764,9 @@ describe("signature strikes (#5279)", () => {
           burned: true,
           healed: 0,
           healedFor: 0,
-          favor: 0,
           removed: 0,
           removedHexes: 0,
+          removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
           applied: ["burning"],
@@ -816,9 +816,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
         applied: [],
@@ -833,9 +833,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 1,
         healedFor: 29,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
         applied: [],
@@ -863,9 +863,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 1,
         energyLost: 0,
         applied: [],
@@ -880,9 +880,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 1,
         energyLost: 0,
         applied: [],
@@ -1031,9 +1031,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
         applied: [],
@@ -1069,9 +1069,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
         applied: ["shatterstone"],
@@ -1088,9 +1088,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
         applied: [],
@@ -1115,9 +1115,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
         applied: ["blind"],
@@ -1152,9 +1152,9 @@ describe("signature strikes (#5279)", () => {
           burned: false,
           healed: 2,
           healedFor: 179,
-          favor: 0,
           removed: 0,
           removedHexes: 0,
+          removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
           applied: [],
@@ -1166,24 +1166,22 @@ describe("signature strikes (#5279)", () => {
       ]);
     });
 
-    it("sums the Divine Favor heals apart, out of the spell's own (#5433)", () => {
+    it("leaves the Divine Favor heal out of the spell's own (#5433)", () => {
       const orison = heal("monk.orison-of-healing", [
         used("monk.orison-of-healing", "ally"),
         { kind: "heal", targetId: "ally", amount: 70 },
         { kind: "heal", targetId: "ally", amount: 38, divineFavor: true },
       ]);
       expect(signatureStrikeOf(orison)?.hits).toMatchObject([
-        { id: "ally", healed: 1, healedFor: 70, favor: 38 },
+        { id: "ally", healed: 1, healedFor: 70 },
       ]);
-      // A boon cast on an ally heals it by the favor alone: a hit, and no pour.
+      // A boon on its caster heals it by the favor alone: its mark, and no pour.
       const boon = heal("monk.smiters-boon", [
         used("monk.smiters-boon", "me"),
         { kind: "status-applied", targetId: "me", statusId: "smiters-boon", durationSeconds: 4 },
         { kind: "heal", targetId: "me", amount: 38, divineFavor: true },
       ]);
-      expect(signatureStrikeOf(boon)?.hits).toMatchObject([
-        { id: "me", healed: 0, healedFor: 0, favor: 38 },
-      ]);
+      expect(signatureStrikeOf(boon)?.hits).toMatchObject([{ id: "me", healed: 0, healedFor: 0 }]);
     });
 
     it("counts the statuses a strike took off a body it touched", () => {
@@ -1212,6 +1210,20 @@ describe("signature strikes (#5279)", () => {
       ]);
     });
 
+    it("counts the enchantments among them, and never a hex or a condition (#5436)", () => {
+      const strip = heal("monk.divert-hexes", [
+        used("monk.divert-hexes", "ally"),
+        { kind: "status-removed", targetId: "ally", statusId: "divine-spirit" },
+        { kind: "status-removed", targetId: "ally", statusId: "scourge-healing" },
+        { kind: "status-removed", targetId: "ally", statusId: "bleeding" },
+        { kind: "status-removed", targetId: "ally", statusId: "spell-breaker" },
+        { kind: "heal", targetId: "ally", amount: 126 },
+      ]);
+      expect(signatureStrikeOf(strip)?.hits).toMatchObject([
+        { id: "ally", removed: 4, removedHexes: 1, removedEnchantments: 2 },
+      ]);
+    });
+
     it("lands a removal alone on the target of a cleanse that asks for it", () => {
       const mend = heal("monk.mend-ailment", [
         used("monk.mend-ailment", "ally"),
@@ -1233,9 +1245,9 @@ describe("signature strikes (#5279)", () => {
           burned: false,
           healed: 0,
           healedFor: 0,
-          favor: 0,
           removed: 0,
           removedHexes: 0,
+          removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
           applied: [],
@@ -1286,9 +1298,9 @@ describe("signature strikes (#5279)", () => {
           burned: false,
           healed: 0,
           healedFor: 0,
-          favor: 0,
           removed: 0,
           removedHexes: 0,
+          removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
           applied: [],
@@ -1326,9 +1338,9 @@ describe("signature strikes (#5279)", () => {
       burned: false,
       healed: 0,
       healedFor: 0,
-      favor: 0,
       removed: 0,
       removedHexes: 0,
+      removedEnchantments: 0,
       healthLost: 0,
       energyLost: 0,
       applied: [],
@@ -1363,9 +1375,9 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
-        favor: 0,
         removed: 0,
         removedHexes: 0,
+        removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
         knocked: false,

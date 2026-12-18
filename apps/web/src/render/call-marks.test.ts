@@ -42,6 +42,7 @@ const CALLED: RenderableActor = {
   knockdownTotal: 0,
   castProgress: undefined,
   castType: undefined,
+  castSkillId: undefined,
   statuses: [],
   enchanted: false,
   stanced: false,

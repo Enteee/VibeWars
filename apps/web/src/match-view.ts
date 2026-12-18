@@ -769,6 +769,7 @@ export function toArenaSnapshot(
             ? Math.max(0, Math.min(1, 1 - player.castRemaining / player.castTotal))
             : undefined,
         castType: player.castTotal > 0 ? castBadgeType(player.castingSkillId) : undefined,
+        castSkillId: player.castTotal > 0 ? player.castingSkillId : undefined,
         statuses,
         enchanted: rings.enchanted,
         stanced: rings.stanced,

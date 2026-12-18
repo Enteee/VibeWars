@@ -86,12 +86,12 @@ export interface StrikeHit {
    */
   readonly healed: number;
   readonly healedFor: number;
-  /** The Divine Favor heals it took, summed (#5433): their flagged `heal` events; 0 for none. */
-  readonly favor: number;
   /** How many of its statuses it lost (#5368): its `status-removed` events. */
   readonly removed: number;
   /** How many of those were hexes (#5395). */
   readonly removedHexes: number;
+  /** How many of those were enchantments (#5436): a release's motes, not a cleanse. */
+  readonly removedEnchantments: number;
   /** How many `health-loss` events it took (#5374). */
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426). */
@@ -145,9 +145,9 @@ interface StrikeTally {
   burned: boolean;
   healed: number;
   healedFor: number;
-  favor: number;
   removed: number;
   removedHexes: number;
+  removedEnchantments: number;
   healthLost: number;
   energyLost: number;
   applied: readonly string[];
@@ -170,9 +170,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       burned: false,
       healed: 0,
       healedFor: 0,
-      favor: 0,
       removed: 0,
       removedHexes: 0,
+      removedEnchantments: 0,
       healthLost: 0,
       energyLost: 0,
       applied: [],
@@ -184,7 +184,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     hits.set(id, known);
     return known;
   };
-  const removed = new Map<string, { all: number; hexes: number }>();
+  const removed = new Map<string, { all: number; hexes: number; enchantments: number }>();
   const applied = new Map<string, string[]>();
   const drained = new Map<string, number>();
   let energy = false;
@@ -204,8 +204,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       lost.healthLost += 1;
       lost.damage += event.targetId === message.casterSessionId ? 0 : 1;
     } else if (event.kind === "heal" && event.divineFavor === true) {
-      // The favor is its own light, at the brow, never the spell's pour (#5433).
-      hitOf(event.targetId).favor += event.amount;
+      // The favor is its own light, at the brow, never the spell's pour: the
+      // generic drop draws it, per message (#5433).
     } else if (event.kind === "energy-loss" && event.targetId !== message.casterSessionId) {
       // What the caster pays, as Distortion's block, is never on the caster.
       drained.set(event.targetId, (drained.get(event.targetId) ?? 0) + 1);
@@ -214,9 +214,11 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       healed.healed += 1;
       healed.healedFor += event.amount;
     } else if (event.kind === "status-removed") {
-      const lost = removed.get(event.targetId) ?? { all: 0, hexes: 0 };
+      const lost = removed.get(event.targetId) ?? { all: 0, hexes: 0, enchantments: 0 };
+      const category = findStatusDefinition(event.statusId)?.category;
       lost.all += 1;
-      lost.hexes += findStatusDefinition(event.statusId)?.category === "hex" ? 1 : 0;
+      lost.hexes += category === "hex" ? 1 : 0;
+      lost.enchantments += category === "enchantment" ? 1 : 0;
       removed.set(event.targetId, lost);
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
@@ -260,6 +262,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     if (known !== undefined) {
       known.removed += lost.all;
       known.removedHexes += lost.hexes;
+      known.removedEnchantments += lost.enchantments;
     }
   }
   // Energy a foe lost counts on a body the strike touched, as a removal does,

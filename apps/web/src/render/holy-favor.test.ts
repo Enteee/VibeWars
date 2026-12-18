@@ -259,7 +259,7 @@ describe("Divine Favor: the favor, the heals, the boons and the watches (#5433)"
   it.each(["monk.watchful-healing", "monk.watchful-spirit", "monk.divine-intervention"])(
     "%s: blooms only on an unmarked healed hit: the trigger heal, never the cast",
     (id) => {
-      const cast = land(0.3, [hit({ damage: 0, marked: true, healed: 0, favor: 38 })]);
+      const cast = land(0.3, [hit({ damage: 0, marked: true, healed: 0 })]);
       expect(seen(paint(id, cast))).toEqual([]);
       const expired = land(0.3, [hit({ damage: 0 })]);
       expect(seen(paint(id, expired))).toEqual([]);
@@ -334,7 +334,7 @@ describe("Divine Favor: the favor, the heals, the boons and the watches (#5433)"
     expect(raysIn(marks(paint("monk.divine-boon", payoff)))).toHaveLength(2);
     for (const id of ["monk.healers-boon", "monk.smiters-boon"]) {
       expect(seen(paint(id, payoff))).toEqual([]);
-      expect(seen(paint(id, land(0.1, [hit({ damage: 0, marked: true, favor: 38 })])))).toEqual([]);
+      expect(seen(paint(id, land(0.1, [hit({ damage: 0, marked: true })])))).toEqual([]);
     }
   });
 

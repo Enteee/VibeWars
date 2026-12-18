@@ -172,6 +172,8 @@ export interface RenderableActor {
   readonly castProgress: number | undefined;
   /** The casting skill's type, for the badge by the cast bar (#1125); only with `castProgress`. */
   readonly castType: SkillType | undefined;
+  /** The casting skill's id (#5436): a vow flares for a Monk spell's cast; only with `castProgress`. */
+  readonly castSkillId: string | undefined;
   readonly statuses: readonly ActorStatus[];
   /** Wears the brass enchantment ring and its motes (#1117, #3226); never a corpse. */
   readonly enchanted: boolean;
