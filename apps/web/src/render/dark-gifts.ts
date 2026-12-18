@@ -70,6 +70,7 @@ import {
   offHandOf,
   paintPool,
   POOL_DROP,
+  RING_BRASS,
   smokeBead,
   upBody,
   type Mark,
@@ -128,7 +129,7 @@ interface VeinLook {
 }
 
 /** The plain vein, Blood Renewal's with its beads, and the two gifts': thick and thin. */
-const VEIN: VeinLook = { width: 1.2, energy: false, beads: 0, pass: 1 };
+export const VEIN: VeinLook = { width: 1.2, energy: false, beads: 0, pass: 1 };
 const RENEWAL_VEIN: VeinLook = { ...VEIN, beads: 3, pass: 2 };
 const POWER_VEIN: VeinLook = { width: 1.8, energy: true, beads: 4, pass: 1.5 };
 const RITUAL_VEIN: VeinLook = { width: 0.8, energy: true, beads: 2, pass: 2.5 };
@@ -234,7 +235,7 @@ interface WornLook {
  * its pool under the body. At its end all of it slides down the left flank
  * into a pool that thins; under reduced motion it stands half slid and fades.
  */
-function worn(mark: Mark, look: WornLook = {}): OnBodyArt {
+export function worn(mark: Mark, look: WornLook = {}): OnBodyArt {
   const under = look.under ?? none;
   const vein = look.vein;
   return {
@@ -312,7 +313,7 @@ function paintPrice(painter: SignaturePainter, frame: CastFrame, count: number, 
  * reduced motion they stand between hand and pool for the price's time, the
  * pool already dark.
  */
-function priced(count: number, smoke: CastArt): CastArt {
+export function priced(count: number, smoke: CastArt): CastArt {
   return {
     paintGround(painter, frame) {
       const { beat } = frame;
@@ -680,13 +681,18 @@ export const DEMONIC_FLESH: SkillSignature = capped({
 
 // --- The orders: the pennant -----------------------------------------------------------
 
-/** What names an order at its pennant's tip: a white pin, a maroon bead, a pale pulse. */
-type Token = "pin" | "bead" | "pulse";
+/**
+ * What names an order at its pennant's tip: a white pin, a maroon bead, a
+ * pale pulse, or Order of Apostasy's torn brass ring round a pale pulse (#5374).
+ */
+type Token = "pin" | "bead" | "pulse" | "torn";
 
 /** The pennant: its width at the hand, px, how far down to the feet it hangs, and its sway, px. */
 const PENNANT_WIDE = 3.2;
 const PENNANT_DROP = 0.9;
 const PENNANT_SWAY = 0.8;
+/** The torn ring's radius round its pulse, px. */
+const TORN_RING = 3.6;
 /** How far under the pennant's foot its token hangs, px. */
 const TOKEN_UNDER = 2.2;
 
@@ -702,6 +708,16 @@ function paintToken(painter: SignaturePainter, at: Point, token: Token, alpha: n
     painter.strokeCircle(at.x, at.y, 3.4);
   } else if (token === "bead") {
     droplet(painter, at, 1.6, { x: 0, y: 1 }, 0, alpha);
+  } else if (token === "torn") {
+    paintToken(painter, at, "pulse", alpha);
+    for (const from of [TURN * 0.08, TURN * 0.58]) {
+      const half = Array.from({ length: 6 }, (_, index) => {
+        const angle = from + (TURN * 0.34 * index) / 5;
+        return { x: at.x + Math.cos(angle) * TORN_RING, y: at.y + Math.sin(angle) * TORN_RING };
+      });
+      painter.lineStyle(1.1, RING_BRASS, 0.95 * alpha);
+      painter.strokePoints(half, false);
+    }
   } else {
     // A held pulse: `darkPulse` swells as it fades, and a token only fades.
     painter.fillStyle(DARK_DEEP, 0.5 * alpha);
@@ -715,7 +731,7 @@ function paintToken(painter: SignaturePainter, at: Point, token: Token, alpha: n
 }
 
 /** A smoke pennant hanging from the casting hand toward the feet, let down `formed`, lit along its left edge, its token at the tip. */
-function pennant(token: Token): Mark {
+export function pennant(token: Token): Mark {
   return (painter, frame, formed, alpha) => {
     if (alpha <= 0 || formed <= 0) {
       return;
@@ -886,6 +902,8 @@ function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     tall,
     radius: Math.min(frame.radius, tall),
     moving: undefined,
+    // Nothing a caster's beat draws hangs off a hand.
+    facing: { x: 1, y: 0 },
     clock: 0,
     startedAt: null,
     endsAt: null,

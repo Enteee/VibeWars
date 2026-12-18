@@ -439,6 +439,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             healedFor: 0,
             removed: 0,
             removedHexes: 0,
+            healthLost: 0,
             knocked: hits % 2 === 1,
             marked: false,
             interrupted: false,

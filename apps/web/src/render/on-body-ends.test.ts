@@ -16,6 +16,7 @@ const frame: OnBodyFrame = {
   tall: 14,
   radius: 14,
   moving: undefined,
+  facing: { x: 1, y: 0 },
   clock: 3,
   startedAt: 1,
   endsAt: 7,

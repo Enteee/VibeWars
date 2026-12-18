@@ -80,7 +80,7 @@ export const END_SECONDS = 0.6;
 /** How flat a mark on the ground lies: its depth for its width. */
 const FLAT = 0.42;
 /** The enchantment ring's brass, as the renderer draws it: what Strip Enchantment tears. */
-const RING_BRASS = 0xe8c27a;
+export const RING_BRASS = 0xe8c27a;
 /** The thin lit edge every on-body mark keeps along its top, px. */
 export const LIT = 0.8;
 
@@ -125,7 +125,7 @@ export function smokeBead(
 }
 
 /** A smoke line on the body: its dark core, the smoke, and the lit edge along its top. */
-function smokeLine(
+export function smokeLine(
   painter: SignaturePainter,
   points: readonly Point[],
   width: number,
@@ -156,7 +156,7 @@ const POOL = 1.15;
 export const POOL_DROP = 0.35;
 
 /** The leech's head: the right shoulder slot, the hex's since Mark of Rodgort. */
-function slotOf(frame: OnBodyFrame): Point {
+export function slotOf(frame: OnBodyFrame): Point {
   return shoulder(frame.at, frame.radius, frame.tall, 1);
 }
 
@@ -232,7 +232,7 @@ export function lastOf(frame: OnBodyFrame): OnBodyFrame {
 }
 
 /** A hex's art: the pool under the body, the leech `scale` large and `mark` over it, and the sink. */
-function hex(
+export function hex(
   mark: Mark,
   options: { scale?: number; under?: Mark; end?: MarkEnd; reach?: number } = {},
 ): OnBodyArt {
@@ -292,12 +292,13 @@ function biteBeat(frame: ImpactFrame): number {
 }
 
 /** A hit's body, as an on-body mark sees it: its feet, its height and the strike's radius. */
-function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
+export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
   return {
     at: hit.at,
     tall: hit.tall,
     radius: Math.min(frame.radius, hit.tall > 0 ? hit.tall : frame.radius),
     moving: undefined,
+    facing: hit.facing,
     clock: 0,
     startedAt: null,
     endsAt: null,
@@ -310,7 +311,7 @@ function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
 }
 
 /** Three beads drawn along a short lit thread from `from` into `to`, `k` of the way. */
-function beadThread(
+export function beadThread(
   painter: SignaturePainter,
   from: Point,
   to: Point,
@@ -719,11 +720,44 @@ export const BLOOD_BOND: SkillSignature = capped({
 // --- Strip Enchantment: the tear ------------------------------------------------
 
 /** How long the tear takes, s, and how far its arcs lift, px. */
-const TEAR_SECONDS = 0.2;
+export const TEAR_SECONDS = 0.2;
 const TEAR_LIFT = 8;
 /** The thread back to the hand: when it leaves and how long it runs, s. */
 const STRIP_THREAD_AT = 0.1;
 const STRIP_THREAD = 0.3;
+
+/** The tear on `hit`: its brass ring in two smoke-wrapped arcs lifting off it, `t` of the way, beads falling between. */
+export function tear(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  index: number,
+  t: number,
+  alpha: number,
+): void {
+  const r = wearerOf(frame, hit).radius;
+  const ring = { x: hit.at.x, y: hit.at.y + POOL_DROP * r };
+  for (const side of [-1, 1]) {
+    const at = { x: ring.x + side * 3 * t, y: ring.y - TEAR_LIFT * t };
+    const from = side < 0 ? Math.PI * 0.55 : -Math.PI * 0.45;
+    const half = arc(at, r + 3, FLAT, from, from + Math.PI * 0.9, 8);
+    tendril(painter, half, 2.2, 0.7 * alpha);
+    painter.lineStyle(1.2, RING_BRASS, 0.95 * alpha);
+    painter.strokePoints(half, false);
+  }
+  const rnd = seeded(hitSeed(frame, index));
+  for (let bead = 0; bead < 3; bead += 1) {
+    const x = ring.x + (rnd() - 0.5) * 6;
+    droplet(
+      painter,
+      { x, y: ring.y - TEAR_LIFT * t + 6 * t * (0.5 + rnd()) },
+      0.9,
+      { x: 0, y: 1 },
+      t,
+      alpha,
+    );
+  }
+}
 
 /**
  * Strip Enchantment (#5354): the brass ring tears into two smoke-wrapped arcs
@@ -741,28 +775,7 @@ export const STRIP_ENCHANTMENT: SkillSignature = capped({
       const alpha = airFade(frame);
       const beat = threadBeat(frame, STRIP_THREAD_AT, STRIP_THREAD);
       for (const [index, hit] of bitten(frame).entries()) {
-        const r = wearerOf(frame, hit).radius;
-        const ring = { x: hit.at.x, y: hit.at.y + POOL_DROP * r };
-        for (const side of [-1, 1]) {
-          const at = { x: ring.x + side * 3 * t, y: ring.y - TEAR_LIFT * t };
-          const from = side < 0 ? Math.PI * 0.55 : -Math.PI * 0.45;
-          const half = arc(at, r + 3, FLAT, from, from + Math.PI * 0.9, 8);
-          tendril(painter, half, 2.2, 0.7 * alpha);
-          painter.lineStyle(1.2, RING_BRASS, 0.95 * alpha);
-          painter.strokePoints(half, false);
-        }
-        const rnd = seeded(hitSeed(frame, index));
-        for (let bead = 0; bead < 3; bead += 1) {
-          const x = ring.x + (rnd() - 0.5) * 6;
-          droplet(
-            painter,
-            { x, y: ring.y - TEAR_LIFT * t + 6 * t * (0.5 + rnd()) },
-            0.9,
-            { x: 0, y: 1 },
-            t,
-            alpha,
-          );
-        }
+        tear(painter, frame, hit, index, t, alpha);
         if (frame.caster !== undefined) {
           lifeThread(painter, chestOf(hit), frame.caster, hitSeed(frame, index), beat);
         }

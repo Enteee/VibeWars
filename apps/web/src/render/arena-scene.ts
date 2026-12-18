@@ -1415,7 +1415,10 @@ export class ArenaScene extends Phaser.Scene {
     readonly art: ImpactArt;
     readonly startedAt: number;
     readonly seed: number;
-    readonly seen: Map<string, { at: Point; tall: number; lift: number; layer: number }>;
+    readonly seen: Map<
+      string,
+      { at: Point; tall: number; facing: Point; lift: number; layer: number }
+    >;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -4323,13 +4326,19 @@ export class ArenaScene extends Phaser.Scene {
       const actor = this.drawnActors.find((drawn) => drawn.id === id);
       if (actor !== undefined) {
         const lift = (this.standing.get(id)?.position.y ?? actor.position.y) - actor.position.y;
-        seen.set(id, { at: actor.position, tall: bodyTall(actor), lift, layer: actor.layer });
+        seen.set(id, {
+          at: actor.position,
+          tall: bodyTall(actor),
+          facing: facingOf(actor),
+          lift,
+          layer: actor.layer,
+        });
       }
     }
     for (const hit of strike.hits) {
       const body = seen.get(hit.id);
       if (body !== undefined) {
-        hits.push({ ...hit, at: body.at, tall: body.tall });
+        hits.push({ ...hit, at: body.at, tall: body.tall, facing: body.facing });
       }
     }
     const first = hits[0];
@@ -5188,6 +5197,7 @@ export class ArenaScene extends Phaser.Scene {
     const guardBeat = this.guardBeats.beatOf(actor.id, clock);
     const turnBeat = this.turnBeats.beatOf(actor.id, clock);
     const wornIds = actor.statuses.map((status) => status.id).sort();
+    const facing = facingOf(actor);
     const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
@@ -5195,6 +5205,7 @@ export class ArenaScene extends Phaser.Scene {
         tall,
         radius: actor.radius,
         moving,
+        facing,
         clock,
         startedAt: endsAt === null || durationSeconds === null ? null : endsAt - durationSeconds,
         endsAt,
@@ -9651,6 +9662,11 @@ function sideStretches(
  */
 function strikeAnchor(strike: SignatureStrike): string {
   return strike.hits[0]?.id ?? strike.casterId;
+}
+
+/** The way `actor` faces, a unit vector (#5374): kept while it stands, as `facing` is. */
+function facingOf(actor: RenderableActor): Point {
+  return { x: Math.cos(actor.facing), y: Math.sin(actor.facing) };
 }
 
 /** What of `box` is in `within`, or `undefined` when none of it is. */

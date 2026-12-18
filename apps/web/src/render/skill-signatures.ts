@@ -159,6 +159,8 @@ export interface ImpactHit {
   /** The body's feet, world px, lifted, and how tall it stands, px. */
   readonly at: Point;
   readonly tall: number;
+  /** The way it faces, a unit vector (#5374): a curse's snap starts at the limb it waits on. */
+  readonly facing: Point;
   /** How many damage events it took: two for a bonus strike. */
   readonly damage: number;
   /** Whether this strike set it Burning. */
@@ -171,6 +173,8 @@ export interface ImpactHit {
   readonly removed: number;
   /** How many of those were hexes (#5395). */
   readonly removedHexes: number;
+  /** How many `health-loss` events it took (#5374): Order of Apostasy's price on its caster. */
+  readonly healthLost: number;
   /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**
@@ -234,6 +238,12 @@ export interface ImpactArt {
    * that draws that case: any other would start playing on every such strike.
    */
   readonly energyOnly?: true;
+  /**
+   * Whether a body this strike only took statuses off is one of its hits
+   * (#5374): Order of Apostasy's tear. Only for an art that draws that case:
+   * any other would start playing on every body a strip touched.
+   */
+  readonly removalHits?: true;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */
@@ -245,6 +255,11 @@ export interface OnBodyFrame {
   readonly radius: number;
   /** The way it walks, a unit vector, while it moves; `undefined` standing still. */
   readonly moving: Point | undefined;
+  /**
+   * The way it faces, a unit vector, kept while it stands (#5374): a curse
+   * waits on the striking hand, the one toward it.
+   */
+  readonly facing: Point;
   /** The match clock now, s. */
   readonly clock: number;
   /** When the status was applied and runs out, match clock s; `null` for one with no end. */
