@@ -87,9 +87,13 @@ describe("the signature registry (#5272)", () => {
  * and masks (#5426), whose cast is a marked hit and whose beats are energy
  * home, energy lost, or a heal: arcane-burden.test.ts tests them. So are the
  * master's threads (#5408), which run only to a minion it healed or took a
- * condition from: dark-threads.test.ts tests them.
+ * condition from: dark-threads.test.ts tests them. So is the corpse spent
+ * (#5411), whose step and thread play only from a step or a corpse seen to
+ * turn: dark-corpse.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
+  "necromancer.consume-corpse",
+  "necromancer.putrid-flesh",
   "elementalist.burning-speed",
   "elementalist.gust",
   "elementalist.glimmering-mark",
@@ -488,6 +492,8 @@ const WELLS = [
   "necromancer.well-of-darkness",
   "necromancer.well-of-ruin",
   "necromancer.well-of-weariness",
+  "necromancer.well-of-suffering",
+  "necromancer.well-of-the-profane",
 ] as const;
 
 function auraArt(id: string): GroundAuraArt {

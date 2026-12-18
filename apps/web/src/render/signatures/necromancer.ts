@@ -89,6 +89,15 @@ import {
   STRIP_ENCHANTMENT,
   VAMPIRIC_SPIRIT,
 } from "../dark-statuses.js";
+import {
+  CONSUME_CORPSE,
+  NECROTIC_TRAVERSAL,
+  PUTRID_EXPLOSION,
+  PUTRID_FLESH,
+  SOUL_FEAST,
+  WELL_OF_SUFFERING,
+  WELL_OF_THE_PROFANE,
+} from "../dark-corpse.js";
 import { ANIMATE, AURA_OF_THE_LICH } from "../dark-risen.js";
 import {
   BLOOD_OF_THE_MASTER,
@@ -228,4 +237,12 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.jagged-bones": JAGGED_BONES,
   "necromancer.taste-of-death": TASTE_OF_DEATH,
   "necromancer.feast-for-the-dead": FEAST_FOR_THE_DEAD,
+  // Death Magic: the corpse spent (#5411).
+  "necromancer.soul-feast": SOUL_FEAST,
+  "necromancer.consume-corpse": CONSUME_CORPSE,
+  "necromancer.necrotic-traversal": NECROTIC_TRAVERSAL,
+  "necromancer.putrid-explosion": PUTRID_EXPLOSION,
+  "necromancer.well-of-suffering": WELL_OF_SUFFERING,
+  "necromancer.well-of-the-profane": WELL_OF_THE_PROFANE,
+  "necromancer.putrid-flesh": PUTRID_FLESH,
 };
