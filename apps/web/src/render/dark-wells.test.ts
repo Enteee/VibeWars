@@ -1,6 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { cueColourOf } from "./body-conditions.js";
+import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { arcsOf, countRingOut, TEAR_MOST } from "./dark-wells.js";
 import {
   onBodyOf,
@@ -454,6 +455,42 @@ describe("Curses, the wells and the strips (#5384)", () => {
         expect(Math.max(...ysOf(shapes))).toBeLessThanOrEqual(
           Math.max(...boxes.map((box) => box.bottom)),
         );
+      }
+    },
+  );
+
+  it.each(SLICE.filter((id) => (HOOKS[id] as readonly string[]).includes("impact")))(
+    "%s: draws while it plays, nothing once it has played, nothing over a body past the cap",
+    (id) => {
+      const impact = impactOf(id);
+      const hits = [
+        hit({
+          damage: 2,
+          removed: 3,
+          healthLost: 1,
+          enchantments: 2,
+          applied: ["bleeding", "cracked-armor"],
+        }),
+        hit({ at: { x: 340, y: 300 }, damage: 1, healthLost: 1 }),
+      ];
+      const at = { hits, casterPaid: 20 };
+      expect(impactShapes(id, [strike(0.05, at)]).length).toBeGreaterThan(0);
+      const life = impact.life(strike(0, at));
+      expect(life).toBeGreaterThan(0);
+      expect(life).toBeLessThanOrEqual(10);
+      expect(impactShapes(id, [strike(life + 0.01, at)])).toEqual([]);
+      // Rend's price lands at its caster 600 ms late, by the card: the cap is the struck body's.
+      const struck = { hits };
+      const air = (frame: ReturnType<typeof strike>) =>
+        seen((painter) => {
+          impact.paintAir(painter, frame);
+        });
+      for (const age of [AIR_CAP, 0.8, 1.5]) {
+        expect(air(strike(age, struck)), `${id} at ${String(age)} s`).toEqual([]);
+      }
+      for (const age of [STILL_FLASH, 0.4, 1.5]) {
+        const still = strike(age, { ...struck, reducedMotion: true });
+        expect(air(still), `${id} still at ${String(age)} s`).toEqual([]);
       }
     },
   );

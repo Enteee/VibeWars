@@ -88,7 +88,7 @@ import {
   type Mark,
   type TearEdge,
 } from "./dark-statuses.js";
-import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
+import { AIR_CAP, STILL_FLASH, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
 import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import type {
   ImpactArt,
@@ -179,7 +179,8 @@ const PIT: HeartTell = (painter, at, size, alpha, flat, cycle) => {
 /**
  * A well's price (#5384): with no corpse the caster pays in health, droplets
  * off the hand into its own pool. On a corpse, or with the caster out of
- * view, nothing plays. `also` adds what the well's own trigger draws.
+ * view, nothing plays. `also` adds what the well's own trigger draws over
+ * the struck body, inside the 600 ms cap.
  */
 function wellStrike(also: ImpactArt["paintAir"] = none): ImpactArt {
   return {
@@ -187,7 +188,9 @@ function wellStrike(also: ImpactArt["paintAir"] = none): ImpactArt {
     paintGround: paintPaidPool,
     paintAir(painter, frame) {
       paintPaidDrops(painter, frame);
-      also(painter, frame);
+      if (frame.age < (frame.reducedMotion ? STILL_FLASH : AIR_CAP)) {
+        also(painter, frame);
+      }
     },
     bounds: boundsAround,
     casterBounds: handBounds,
@@ -629,7 +632,7 @@ export const REND_ENCHANTMENTS: SkillSignature = {
       paintPaidPool(painter, frame, frame.reducedMotion ? 0 : CASTER_PRICE_LATE);
     },
     paintAir(painter, frame) {
-      if (frame.age < TEAR_SECONDS * 3) {
+      if (frame.age < (frame.reducedMotion ? STILL_FLASH : TEAR_SECONDS * 3)) {
         paintTears(painter, frame);
       }
       paintPaidDrops(painter, frame, frame.reducedMotion ? 0 : CASTER_PRICE_LATE);
