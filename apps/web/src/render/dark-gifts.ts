@@ -105,7 +105,12 @@ const SLIDE = 6;
 const HAND_UP = 0.75;
 
 /** A pale bead, `radius` px: energy, as the droplet is health. */
-function paleBead(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
+export function paleBead(
+  painter: SignaturePainter,
+  at: Point,
+  radius: number,
+  alpha: number,
+): void {
   if (alpha <= 0) {
     return;
   }
