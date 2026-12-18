@@ -15,6 +15,7 @@ import {
   type FloatingText,
 } from "./arena-snapshot.js";
 import type { Impact } from "./body-impacts.js";
+import type { FavorDrop } from "./favor-drops.js";
 import { elevationOf } from "./render-order.js";
 import {
   beaconBoltFor,
@@ -126,6 +127,7 @@ function floated(
       addGuardBeats: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
       struckTwice: () => undefined,
     },
     {
@@ -215,6 +217,7 @@ describe("showCombatFeedback", () => {
           addGuardBeats: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFavorDrops: () => undefined,
           struckTwice: () => undefined,
         },
         {
@@ -264,6 +267,7 @@ describe("showCombatFeedback", () => {
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -337,6 +341,7 @@ describe("showCombatFeedback", () => {
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -378,6 +383,7 @@ describe("a number over a raised body", () => {
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -424,6 +430,7 @@ describe("showCombatFeedback and areas", () => {
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -520,6 +527,7 @@ describe("swingFlashFor (#161)", () => {
           addGuardBeats: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFavorDrops: () => undefined,
         },
         swing("weapon"),
         snapshot(weaponId),
@@ -585,6 +593,7 @@ describe("swingFlashFor (#161)", () => {
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
       snapshot("daggers"),
@@ -610,6 +619,7 @@ describe("swingFlashFor (#161)", () => {
       addGuardBeats: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0);
@@ -638,6 +648,7 @@ describe("swingFlashFor (#161)", () => {
       addGuardBeats: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
     expect(landed).toEqual([]);
@@ -673,6 +684,7 @@ describe("hit flash (#3365)", () => {
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -751,6 +763,7 @@ describe("signature strikes (#5279)", () => {
           burned: true,
           healed: 0,
           healedFor: 0,
+          favor: 0,
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
@@ -801,6 +814,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
@@ -816,6 +830,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 1,
         healedFor: 29,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
@@ -844,6 +859,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 1,
@@ -859,6 +875,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 1,
@@ -970,6 +987,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
@@ -1006,6 +1024,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
@@ -1023,6 +1042,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
@@ -1048,6 +1068,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
@@ -1083,6 +1104,7 @@ describe("signature strikes (#5279)", () => {
           burned: false,
           healed: 2,
           healedFor: 179,
+          favor: 0,
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
@@ -1092,6 +1114,26 @@ describe("signature strikes (#5279)", () => {
           interrupted: false,
           raised: false,
         },
+      ]);
+    });
+
+    it("sums the Divine Favor heals apart, out of the spell's own (#5433)", () => {
+      const orison = heal("monk.orison-of-healing", [
+        used("monk.orison-of-healing", "ally"),
+        { kind: "heal", targetId: "ally", amount: 70 },
+        { kind: "heal", targetId: "ally", amount: 38, divineFavor: true },
+      ]);
+      expect(signatureStrikeOf(orison)?.hits).toMatchObject([
+        { id: "ally", healed: 1, healedFor: 70, favor: 38 },
+      ]);
+      // A boon cast on an ally heals it by the favor alone: a hit, and no pour.
+      const boon = heal("monk.smiters-boon", [
+        used("monk.smiters-boon", "me"),
+        { kind: "status-applied", targetId: "me", statusId: "smiters-boon", durationSeconds: 4 },
+        { kind: "heal", targetId: "me", amount: 38, divineFavor: true },
+      ]);
+      expect(signatureStrikeOf(boon)?.hits).toMatchObject([
+        { id: "me", healed: 0, healedFor: 0, favor: 38 },
       ]);
     });
 
@@ -1142,6 +1184,7 @@ describe("signature strikes (#5279)", () => {
           burned: false,
           healed: 0,
           healedFor: 0,
+          favor: 0,
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
@@ -1193,6 +1236,7 @@ describe("signature strikes (#5279)", () => {
           burned: false,
           healed: 0,
           healedFor: 0,
+          favor: 0,
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
@@ -1231,6 +1275,7 @@ describe("signature strikes (#5279)", () => {
       burned: false,
       healed: 0,
       healedFor: 0,
+      favor: 0,
       removed: 0,
       removedHexes: 0,
       healthLost: 0,
@@ -1266,6 +1311,7 @@ describe("signature strikes (#5279)", () => {
         burned: false,
         healed: 0,
         healedFor: 0,
+        favor: 0,
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
@@ -1297,6 +1343,7 @@ describe("signature strikes (#5279)", () => {
           addGuardBeats: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFavorDrops: () => undefined,
           struckTwice: () => undefined,
         },
         message,
@@ -1333,6 +1380,7 @@ describe("signature strikes (#5279)", () => {
           addGuardBeats: (beaten) => fed.push(beaten),
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
+          addFavorDrops: () => undefined,
           struckTwice: () => undefined,
         },
         message,
@@ -1379,6 +1427,7 @@ describe("signature strikes (#5279)", () => {
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
         struckTwice: () => undefined,
       },
       mindBurn,
@@ -1492,6 +1541,7 @@ describe("turnBeatsOf (#5394)", () => {
       addGuardBeats: () => undefined,
       addTurnBeats: (turned: ReadonlyMap<string, number>) => fed.push(turned),
       addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
       struckTwice: () => undefined,
     };
     const snapshot = { ...SNAPSHOT, players: [player("me"), { ...player("them"), team: 1 }] };
@@ -1508,6 +1558,59 @@ describe("turnBeatsOf (#5394)", () => {
       0,
     );
     expect(fed).toEqual([new Map([["me", 30]])]);
+  });
+
+  it("drops the Divine Favor on its body, doubled under its caster's Smiter's Boon (#5433)", () => {
+    const fed: FavorDrop[][] = [];
+    const sink = {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: () => undefined,
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
+      addFavorDrops: (drops: readonly FavorDrop[]) => fed.push([...drops]),
+      struckTwice: () => undefined,
+    };
+    const smite = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+      casterSessionId: "me",
+      cause: "skill",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      skillId,
+      events,
+    });
+    const favored = smite("monk.strength-of-honor", [
+      { kind: "heal", targetId: "them", amount: 76, divineFavor: true },
+    ]);
+    const boon = { id: "smiters-boon" as const, endsAt: 10, durationSeconds: 4, casterId: "me" };
+    const plain = { ...SNAPSHOT, players: [player("me"), player("them")] };
+    const booned = {
+      ...SNAPSHOT,
+      players: [{ ...player("me"), statuses: [boon] }, player("them")],
+    };
+    showCombatFeedback(sink, favored, plain, 0);
+    showCombatFeedback(sink, favored, booned, 0);
+    // A heal that is not the favor drops nothing.
+    showCombatFeedback(
+      sink,
+      smite("monk.orison-of-healing", [{ kind: "heal", targetId: "them", amount: 70 }]),
+      plain,
+      0,
+    );
+    expect(fed).toEqual([
+      [{ anchorId: "them", doubled: false }],
+      [{ anchorId: "them", doubled: true }],
+    ]);
   });
 
   it("hands a backfired swing to the scene, and no other (#5425)", () => {
@@ -1527,6 +1630,7 @@ describe("turnBeatsOf (#5394)", () => {
       addGuardBeats: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: (message: CombatMessage) => fed.push(message),
+      addFavorDrops: () => undefined,
       struckTwice: () => undefined,
     };
     const snapshot = { ...SNAPSHOT, players: [player("me"), { ...player("them"), team: 1 }] };

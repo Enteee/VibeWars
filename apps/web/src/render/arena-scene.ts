@@ -248,6 +248,12 @@ import {
   type ParticleBurst,
 } from "./body-impacts.js";
 import {
+  FAVOR_DROP_SECONDS,
+  paintFavorDrop,
+  SMITERS_BOON_STATUS,
+  type FavorDrop,
+} from "./favor-drops.js";
+import {
   conditionMarks,
   cuePhase,
   figureCueMarks,
@@ -1432,6 +1438,8 @@ export class ArenaScene extends Phaser.Scene {
     readonly seed: number;
     /** Each struck body's enchantments as the strike was added (#5384). */
     readonly enchantments: ReadonlyMap<string, number>;
+    /** Whether its caster wore Smiter's Boon as the strike was added (#5433). */
+    readonly favorDoubled: boolean;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
@@ -1485,6 +1493,8 @@ export class ArenaScene extends Phaser.Scene {
   private beaconBolts: BeaconBolt[] = [];
   /** Skills landing on bodies (#1139), newest last; merged in on the next frame. */
   private impacts: Impact[] = [];
+  /** Divine Favor drops falling onto brows (#5433), from when they were added, scene s. */
+  private favorDrops: { readonly drop: FavorDrop; readonly startedAt: number }[] = [];
   /** Bodies just struck, just dead, just back (#3365). */
   private bodyFlashes: BodyFlash[] = [];
   private bodyDeaths: BodyDeath[] = [];
@@ -1814,6 +1824,7 @@ export class ArenaScene extends Phaser.Scene {
     this.guardBeats.clear();
     this.turnBeats.clear();
     this.backfires.clear();
+    this.favorDrops = [];
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2213,6 +2224,10 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? 0 : enchantmentsOf(body.statuses)];
         }),
       ),
+      favorDoubled:
+        this.snapshot.actors
+          .find((actor) => actor.id === strike.casterId)
+          ?.statuses.some((status) => status.id === SMITERS_BOON_STATUS) === true,
       seen: new Map(),
       shaken: false,
     });
@@ -2231,6 +2246,10 @@ export class ArenaScene extends Phaser.Scene {
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
   public addTurnBeats(turned: ReadonlyMap<string, number>): void {
     this.turnBeats.add(turned, this.clock.read(this.now));
+  }
+
+  public addFavorDrops(drops: readonly FavorDrop[]): void {
+    this.favorDrops.push(...drops.map((drop) => ({ drop, startedAt: this.now })));
   }
 
   public addBackfires(message: CombatMessage): void {
@@ -2537,6 +2556,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const impact of this.impacts) {
       this.drawImpact(impact);
     }
+    this.drawFavorDrops();
     this.drawSignatureStrikes();
     this.drawRisen();
     this.drawCombatParticles();
@@ -4542,6 +4562,7 @@ export class ArenaScene extends Phaser.Scene {
           facing: body.facing,
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
+          favorDoubled: live.favorDoubled,
         });
       }
     }
@@ -4598,6 +4619,27 @@ export class ArenaScene extends Phaser.Scene {
         g.lineStyle(IMPACT_LINE_WIDTH, impact.colour, mark.alpha);
         g.strokeCircle(x, y, mark.radius);
       }
+    }
+  }
+
+  /** The Divine Favor drops (#5433), each on its body's brow where it is now; none once it has left. */
+  private drawFavorDrops(): void {
+    this.favorDrops = this.favorDrops.filter(
+      ({ startedAt }) => this.now - startedAt < FAVOR_DROP_SECONDS,
+    );
+    for (const { drop, startedAt } of this.favorDrops) {
+      const actor = this.drawnActors.find((a) => a.id === drop.anchorId);
+      const g = actor === undefined ? undefined : this.bandOf(actor.layer)?.marks;
+      if (actor === undefined || g === undefined || actor.dead) {
+        continue;
+      }
+      paintFavorDrop(
+        g,
+        { at: actor.position, tall: bodyTall(actor), radius: actor.radius },
+        this.now - startedAt,
+        drop.doubled,
+        this.reducedMotion,
+      );
     }
   }
 

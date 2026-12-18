@@ -112,6 +112,20 @@ import {
   STONESOUL_STRIKE,
   WORD_OF_CENSURE,
 } from "../holy-strikes.js";
+import {
+  BLESSED_LIGHT,
+  BOON_SIGNET,
+  DIVINE_BOON,
+  DIVINE_HEALING,
+  DIVINE_INTERVENTION,
+  HEALERS_BOON,
+  HEAVENS_DELIGHT,
+  SIGNET_OF_DEVOTION,
+  SMITERS_BOON,
+  UNYIELDING_AURA,
+  WATCHFUL_HEALING,
+  WATCHFUL_SPIRIT,
+} from "../holy-favor.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const MONK_SIGNATURES: SignatureTable = {
@@ -221,4 +235,17 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.pacifism": PACIFISM,
   "monk.amity": AMITY,
   "monk.rebirth": REBIRTH,
+  // Divine Favor: the heals, the boons and the watches (#5433).
+  "monk.signet-of-devotion": SIGNET_OF_DEVOTION,
+  "monk.divine-healing": DIVINE_HEALING,
+  "monk.heavens-delight": HEAVENS_DELIGHT,
+  "monk.blessed-light": BLESSED_LIGHT,
+  "monk.boon-signet": BOON_SIGNET,
+  "monk.divine-boon": DIVINE_BOON,
+  "monk.healers-boon": HEALERS_BOON,
+  "monk.smiters-boon": SMITERS_BOON,
+  "monk.watchful-healing": WATCHFUL_HEALING,
+  "monk.watchful-spirit": WATCHFUL_SPIRIT,
+  "monk.divine-intervention": DIVINE_INTERVENTION,
+  "monk.unyielding-aura": UNYIELDING_AURA,
 };

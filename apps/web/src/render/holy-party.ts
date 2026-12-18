@@ -244,7 +244,7 @@ function bandAlong(
 }
 
 /** A tapered band from `from`, `start` px across, to `to`, `end` px across. */
-function taper(
+export function taper(
   painter: SignaturePainter,
   from: Point,
   to: Point,
@@ -272,7 +272,12 @@ function taper(
 }
 
 /** A soft point of light at `at`, `radius` px: a halo, its light and a white heart. */
-function lightPoint(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
+export function lightPoint(
+  painter: SignaturePainter,
+  at: Point,
+  radius: number,
+  alpha: number,
+): void {
   if (alpha <= 0 || radius <= 0) {
     return;
   }
@@ -358,7 +363,7 @@ function originPour(
 }
 
 /** What a spill from `origin` leaves on the floor: the band, and a small pool under each hit as it blooms. */
-function spillGround(
+export function spillGround(
   painter: SignaturePainter,
   frame: ImpactFrame,
   origin: Point,
@@ -371,7 +376,7 @@ function spillGround(
 }
 
 /** What it leaves over the bodies: a bloom on each hit as the band reaches it. */
-function spillAir(
+export function spillAir(
   painter: SignaturePainter,
   frame: ImpactFrame,
   origin: Point,
@@ -540,7 +545,7 @@ export const KAREIS_HEALING_CIRCLE: SkillSignature = { cast: KAREI_CAST, impact:
 export const HEAL_PARTY: SkillSignature = { impact: PLAIN_HEAL };
 
 /** The fan's source over feet at `feet`. */
-function sourceOver(feet: Point): Point {
+export function sourceOver(feet: Point): Point {
   return { x: feet.x, y: feet.y - SOURCE_UP };
 }
 

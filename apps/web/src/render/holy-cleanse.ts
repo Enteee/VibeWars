@@ -246,7 +246,7 @@ function paintTile(painter: SignaturePainter, body: Ring, lit: number): void {
 // --- The cleanses --------------------------------------------------------------------
 
 /** What a cleanse does to a body: how many smudges it wipes and panes it lifts, and how. */
-interface Cleanse {
+export interface Cleanse {
   readonly smudges: (hit: ImpactHit) => number;
   readonly panes?: (hit: ImpactHit) => number;
   /** Whether its panes gild: on a body it marked (Convert Hexes). */
@@ -279,7 +279,7 @@ function cleanseHit(
 }
 
 /** A single-target cleanse's impact: the wipe and the pour on its target, the target landed when stripped only. */
-function cleanse(look: Cleanse): ImpactArt {
+export function cleanse(look: Cleanse): ImpactArt {
   return {
     life: () => WIPE_SECONDS,
     emptyTarget: true,
