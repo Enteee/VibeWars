@@ -94,7 +94,7 @@ renderer draws it.
 1. **Animate Bone Horror**. 1 s cast, 5 energy, 5 s recharge. The call,
    the rise, and the horror is its own mark: a four-rib bone figure on
    the master's team plate with its own bar. The rot begins at once, one
-   smoke drip off the ribs onto the plate for the first -1 pip and one
+   smoke drip off the ribs onto the plate for the first pip lost and one
    more every 20 s; the bar is the read and the drips say why it sinks.
    A master at rank 12 holds eight (cap 2 + rank/2). The end beat is
    every minion's: the vanish, 500 ms, no corpse.
@@ -247,8 +247,8 @@ bone and flesh read better than on marble, but the smoke pool, the call
 and the ground tendrils sink into the grass and the rot drips go. The
 dark-floor rule (#5289) gives the pool its upper arc, the call and the
 threads an edge in the pale violet and the drips their back. The figures
-do not change: bone is lit already. Dark floors flip `rimOn`; nothing
-else moves.
+do not change: bone is lit already. Dark floors turn the rim on;
+nothing else moves.
 
 ## Reduced motion
 
@@ -281,20 +281,31 @@ nobody.
   pick. Until the sim says which corpse, the call ends at the nearest
   fresh corpse in spell range as the client sees it, which is the same
   rule the sim uses.
-- There is no creature-destroyed event either. A minion vanishing is a
-  body leaving the snapshot; the vanish plays on the last known position
-  with the last known kind. Minions leave no corpse (ADR-0035); the
+- The vanish has its events. A minion destroyed by its own skill plays
+  on `creature-destroyed` with the minion as target: Feast for the Dead
+  and Putrid Flesh send it from the effect, and the sim sends it when a
+  status that destroys its bearer on expiry runs out (today only the
+  Ritualist's spirits carry one; no Death Magic minion does). A minion
+  killed by damage or by the rot sends a plain `death`, the Shambling
+  Horror's end among them, with the Jagged Horror's rise beside it. The
+  vanish plays on either, at the body's position with its kind; a body
+  leaving the snapshot without one is the fallback, on the last known
+  position. Minions leave no corpse (ADR-0035); the
   flesh golem's is a corpse like any other (`leavesCorpses`), drawn by
   the renderer's corpse art with the exploited flag darkening it
   (`EXPLOITED_CORPSE_COLOUR`, #466). The golem's corpse wants the flesh
   silhouette, which is this board's; the exploited ink is the renderer's.
 - The master's threads are the renderer's events as they are: Blood of
-  the Master and Feast for the Dead are heal events on each minion with
-  the caster paying; Taste of Death and the vampiric bite's share are
-  life-stolen; the bite's feed is owner-gains-damage-dealt, drawn from
-  the hitting minion's ribs to the owner's hand. The master's sacrifice
-  is a sacrifice event and arrives as `casterPaid` on the strike (#5383),
-  so the droplets off the hand have their number.
+  the Master is a heal event on each minion with the caster paying;
+  Feast for the Dead is the same heals with no price (its cost is 5
+  energy, nothing off the master's hand); Taste of Death is life-stolen.
+  The vampiric bite's share is a plain heal on the owner, sent by the
+  Vampiric Horror's `owner-gains-damage-dealt` on-hit, which is a weapon
+  kind and never on the wire; the feed is drawn from the hitting
+  minion's ribs to the owner's hand on that heal, joined client-side to
+  the hit in the same tick. Blood of the Master's sacrifice is a
+  sacrifice event and arrives as `casterPaid` on the cast (#5383), so
+  the droplets off the hand have their number.
 - Verata's Sacrifice's gathering is the sim's transfer-conditions from
   minions, one per condition, on board C's plague thread; Infuse
   Condition's redirect is `redirectsConditionsToMinion`, drawn as the
@@ -314,8 +325,9 @@ nobody.
 - The crown, the band and the stub are worn marks grown in at the
   status-applied on the master, with their ids; the Order's dark edge is
   on the minion's hit, keyed on the Order's status on the hitter; the
-  Order's price is a sacrifice on the master per hit, and the droplet
-  wants `casterPaid` there too, or plays on the number alone.
+  Order's price is a `health-loss` event on the master per hit, not a
+  sacrifice, so it never reaches `casterPaid`: the droplet keys on the
+  health-loss on the master, with its amount, or plays without a number.
 - The figures, the plates, the bars, the exploited ink, the brass ring,
   the gold edge and the condition cues are the renderer's; the plague
   thread and the clot are board C's; the life thread and the droplet

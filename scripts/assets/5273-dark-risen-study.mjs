@@ -272,7 +272,7 @@ const rows = [];
     captions: [
       "cast (1 s): the call runs from the hand to the corpse, 70% of the way at 0.7 s. With no fresh corpse in range the skill does not cast: a call that finds nothing is never drawn",
       "the rise: the corpse goes to the renderer's exploited ink as the call lands, and the horror stands up out of it through the smoke, 400 ms. The master's hand pulse goes with the land",
-      "standing: the horror is its own mark, no worn art. The rot begins at once: one smoke drip off the ribs for the first -1 pip, one more every 20 s. The bar is the read; the drips say why it sinks. At rank 12 a master holds eight",
+      "standing: the horror is its own mark, no worn art. The rot begins at once: one smoke drip off the ribs for the first pip lost, one more every 20 s. The bar is the read; the drips say why it sinks. At rank 12 a master holds eight",
       "the end: a minion leaves no corpse. It folds into smoke that curls down and pools, 500 ms, plate and bar fading with it; nothing is left to exploit. Every minion on this board ends so, except the golem",
     ],
   });
@@ -1099,7 +1099,7 @@ const extraRow = (ri, title, extras) => {
       ],
       [
         kitOn(rnd, true),
-        "Training Ground with the rim (the dark-floor rule): the pool's upper arc, the call and the threads edged in the pale violet, the drips back. The figures do not change: bone is lit already. Dark floors flip `rimOn`; nothing else moves",
+        "Training Ground with the rim (the dark-floor rule): the pool's upper arc, the call and the threads edged in the pale violet, the drips back. The figures do not change: bone is lit already. Dark floors turn the rim on; nothing else moves",
         TRAIN,
       ],
     ],
