@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { FEED_MOTES, frontImageOf, standOf } from "./arcane-illusion.js";
 import { ARCANE_MOTE } from "./arcane-vocab.js";
+import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import {
   onBodyOf,
   ownStatusesOf,
@@ -327,6 +328,25 @@ describe("Illusion Magic's images (#5421)", () => {
     const hits = [hit({ marked: true, damage: 5 })];
     const early = strikeShapes(id, 0.01, hits, true);
     expect(early.length).toBeGreaterThan(0);
-    expect(early).toEqual(strikeShapes(id, 0.2, hits, true));
+    expect(early).toEqual(strikeShapes(id, 0.1, hits, true));
   });
+
+  it.each([...IMAGES, ACCUMULATED])(
+    "%s: nothing stays past the 600 ms cap, nor past the still flash under reduced motion",
+    (id) => {
+      const variants = [
+        [hit({ marked: true, damage: 5, healed: 1, healedFor: 40 })],
+        [hit({ damage: 5 })],
+        [hit({ damage: 0, healed: 1, healedFor: 40 })],
+      ];
+      for (const hits of variants) {
+        for (const age of [AIR_CAP, 0.8, 1.5]) {
+          expect(strikeShapes(id, age, hits), `${id} at ${String(age)} s`).toEqual([]);
+        }
+        for (const age of [STILL_FLASH, 0.4, 1.5]) {
+          expect(strikeShapes(id, age, hits, true), `${id} still at ${String(age)} s`).toEqual([]);
+        }
+      }
+    },
+  );
 });

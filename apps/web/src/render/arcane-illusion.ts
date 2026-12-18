@@ -62,7 +62,7 @@ import {
   spark,
   sparkle,
 } from "./arcane-vocab.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
+import { clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
 import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import { noise } from "./meteor-shower.js";
 import type {
@@ -91,7 +91,7 @@ const PULSE_SECONDS = 0.3;
 const PULSE_REACH = 6;
 /** How far past r the step-in's ring widens, px. */
 const STEP_RING = 4;
-/** How long a reduced-motion still holds, s: the cast's, the pulse's, a strike's. */
+/** How long a worn look's reduced-motion still holds, s: the forming pane's and a reapply's. */
 const STILL_SECONDS = 0.3;
 /** Recurring Insecurity's reapply: the shatter, then the pane forming again, s. */
 const RENEW_BREAK = 0.25;
@@ -768,9 +768,9 @@ function worn(id: ImageId): OnBodyArt {
 
 // --- The strikes -----------------------------------------------------------------
 
-/** How long a strike plays: one still under reduced motion. */
+/** How long a strike plays: the still flash under reduced motion. */
 function strikeLife(frame: ImpactFrame): number {
-  return frame.reducedMotion ? STILL_SECONDS : BEAT_SECONDS;
+  return frame.reducedMotion ? STILL_FLASH : BEAT_SECONDS;
 }
 
 /** How far through its beat a strike is, 0..1: held at half under reduced motion. */
