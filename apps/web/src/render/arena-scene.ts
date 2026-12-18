@@ -564,6 +564,7 @@ import {
   type GatePainter,
 } from "./gate-mark.js";
 import { paintStatue } from "./statue-mark.js";
+import { StatusRenewals } from "./status-renewals.js";
 import { paintTarget } from "./target-mark.js";
 import {
   BARRIER_ART,
@@ -1417,7 +1418,7 @@ export class ArenaScene extends Phaser.Scene {
     readonly seed: number;
     readonly seen: Map<
       string,
-      { at: Point; tall: number; facing: Point; lift: number; layer: number }
+      { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
     >;
     shaken: boolean;
   }[] = [];
@@ -1678,6 +1679,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly bodyMotion = new Map<string, BodyMotion>();
   /** The end beats of signature looks as their statuses leave a body (#5313). */
   private readonly onBodyEnds = new OnBodyEnds();
+  /** When each worn signature status last had its end moved forward in place (#5421). */
+  private readonly statusRenewals = new StatusRenewals();
   /** Each body's disabled skills and held copies (#5373), from the combat messages. */
   private readonly skillLocks = new SkillLocks();
   /** Each body's latest block or miss (#5392): the guard flare's join. */
@@ -1772,6 +1775,7 @@ export class ArenaScene extends Phaser.Scene {
     this.eliteSigils.length = 0;
     this.eliteMoments.clear();
     this.onBodyEnds.clear();
+    this.statusRenewals.clear();
     this.skillLocks.clear();
     this.guardBeats.clear();
     this.turnBeats.clear();
@@ -4327,6 +4331,8 @@ export class ArenaScene extends Phaser.Scene {
       if (actor !== undefined) {
         const lift = (this.standing.get(id)?.position.y ?? actor.position.y) - actor.position.y;
         seen.set(id, {
+          // Dead when it was added or since (#5421): a hex's end trigger can reach a corpse.
+          dead: actor.dead || seen.get(id)?.dead === true,
           at: actor.position,
           tall: bodyTall(actor),
           facing: facingOf(actor),
@@ -4338,7 +4344,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const hit of strike.hits) {
       const body = seen.get(hit.id);
       if (body !== undefined) {
-        hits.push({ ...hit, at: body.at, tall: body.tall, facing: body.facing });
+        hits.push({ ...hit, at: body.at, tall: body.tall, facing: body.facing, dead: body.dead });
       }
     }
     const first = hits[0];
@@ -4915,6 +4921,7 @@ export class ArenaScene extends Phaser.Scene {
     if (actor.dead) {
       this.bodyMotion.delete(actor.id);
       this.onBodyEnds.forget(actor.id);
+      this.statusRenewals.forget(actor.id);
       const death = this.bodyDeaths.find((d) => d.id === actor.id);
       if (death !== undefined) {
         this.drawFalling(band, actor, death);
@@ -5178,6 +5185,7 @@ export class ArenaScene extends Phaser.Scene {
       !actor.statuses.some((status) => onBodyOf(status.id) !== undefined) &&
       !this.onBodyEnds.holds(actor.id)
     ) {
+      this.statusRenewals.forget(actor.id);
       return;
     }
     const worn = actor.statuses.flatMap((status) => {
@@ -5198,6 +5206,12 @@ export class ArenaScene extends Phaser.Scene {
     const turnBeat = this.turnBeats.beatOf(actor.id, clock);
     const wornIds = actor.statuses.map((status) => status.id).sort();
     const facing = facingOf(actor);
+    const castProgress = actor.castProgress ?? null;
+    const renewed = this.statusRenewals.read(
+      actor.id,
+      worn.map(({ status }) => status),
+      clock,
+    );
     const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
@@ -5213,6 +5227,8 @@ export class ArenaScene extends Phaser.Scene {
         guardBeat,
         turnBeat,
         worn: wornIds,
+        castProgress,
+        renewedAt: renewed.get(status.id) ?? null,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };

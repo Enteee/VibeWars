@@ -135,6 +135,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     marked: false,
     interrupted: false,
     raised: false,
+    dead: false,
     ...at,
   };
 }
@@ -249,6 +250,8 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    castProgress: null,
+    renewedAt: null,
     seed: 3,
     ...at,
   };

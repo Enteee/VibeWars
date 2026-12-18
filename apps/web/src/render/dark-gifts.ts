@@ -916,6 +916,8 @@ function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    castProgress: null,
+    renewedAt: null,
     seed: 0,
   };
 }

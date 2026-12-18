@@ -306,6 +306,8 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    castProgress: null,
+    renewedAt: null,
     seed: 0,
   };
 }
