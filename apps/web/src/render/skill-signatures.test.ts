@@ -91,6 +91,9 @@ const FLOURISHES: readonly string[] = [
  * Shield Guardian's splash and Shielding Hands' end heal (#5392) keep the same
  * rules; holy-guard.test.ts tests them. So do board B's cast lifts, Spirit Bond's
  * heal and Zealous Benediction (#5394); holy-bond.test.ts tests them.
+ * The answers of the Healing Prayers enchantments (#5371) are heals on the
+ * same rules, and draw nothing for a hit no heal or removal reached;
+ * holy-worn.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -112,6 +115,15 @@ const HEALS: readonly string[] = [
   "monk.reverse-hex",
   "monk.spirit-bond",
   "monk.zealous-benediction",
+  "monk.vigorous-spirit",
+  "monk.patient-spirit",
+  "monk.live-vicariously",
+  "monk.dwaynas-sorrow",
+  "monk.spotless-mind",
+  "monk.spotless-soul",
+  "monk.healing-hands",
+  "monk.healing-seed",
+  "monk.supportive-spirit",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
