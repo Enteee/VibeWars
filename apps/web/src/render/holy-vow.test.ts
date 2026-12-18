@@ -1,6 +1,7 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { browOf } from "./favor-drops.js";
+import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { SEAL } from "./holy-favor.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
@@ -360,6 +361,36 @@ describe("Divine Favor: the vows and the strips (#5436)", () => {
       expect(centreOfMark(mark)).toEqual(MONK.caster);
     }
   });
+
+  it.each(SLICE)(
+    "%s: a strike on a body it reached draws while it plays, nothing once it has played",
+    (id) => {
+      const reached = hit({
+        marked: true,
+        healed: 1,
+        healedFor: 40,
+        removed: 2,
+        removedHexes: 1,
+        removedEnchantments: 1,
+      });
+      const frame = (age: number) => land(age, [reached], { energy: true });
+      const life = impactOf(id).life(frame(0));
+      expect(painted(id, frame(0.05)).length).toBeGreaterThan(0);
+      expect(life).toBeGreaterThan(0);
+      expect(life).toBeLessThanOrEqual(10);
+      expect(painted(id, frame(life + 0.01))).toEqual([]);
+    },
+  );
+
+  it.each(["monk.scribes-insight", "monk.blessed-signet"])(
+    "%s: its pay leaves the air by the cap, and by the still flash under reduced motion",
+    (id) => {
+      const air = (frame: ImpactFrame) => marks((painter) => impactOf(id).paintAir(painter, frame));
+      expect(air(land(0.05, [], { energy: true })).length).toBeGreaterThan(0);
+      expect(air(land(AIR_CAP, [], { energy: true }))).toEqual([]);
+      expect(air(land(STILL_FLASH, [], { energy: true, reducedMotion: true }))).toEqual([]);
+    },
+  );
 
   it.each(STRIPS)("%s: plays on a body it only stripped", (id) => {
     expect(impactOf(id).removalHits).toBe(true);

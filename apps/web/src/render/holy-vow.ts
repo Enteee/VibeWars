@@ -34,7 +34,7 @@ import { AREA_EARSHOT, getSkill, isSpell } from "@vibewars/game-core";
 import { chestOf, none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { browOf } from "./favor-drops.js";
-import { boundsAround, clamp01, easeOut } from "./fire-signatures.js";
+import { boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
 import { bodyBounds, elapsed, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { liftPanes, wipe } from "./holy-cleanse.js";
@@ -841,14 +841,14 @@ export const HOLY_HASTE: SkillSignature = {
 };
 
 /** Scribe's Insight (#5436, elite): the plain vow; a signet's 3 Energy is the pay at the hand. */
-export const SCRIBES_INSIGHT: SkillSignature = {
+export const SCRIBES_INSIGHT: SkillSignature = capped({
   cast: HOLY_CAST,
   impact: SCRIBES_LAND,
   onBody: wornVow(() => 0, false, false),
-};
+});
 
 /** Blessed Signet (#5436): the gather to the hand when it pays; the threads from each ally are cut, no data. */
-export const BLESSED_SIGNET: SkillSignature = { cast: HOLY_CAST, impact: GATHER };
+export const BLESSED_SIGNET: SkillSignature = capped({ cast: HOLY_CAST, impact: GATHER });
 
 /** Spell Shield (#5436): the seal idle; the veil up only while a spell's cast bar runs. */
 export const SPELL_SHIELD: SkillSignature = {
