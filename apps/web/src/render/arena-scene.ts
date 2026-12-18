@@ -459,7 +459,7 @@ import {
 import { OnBodyEnds } from "./on-body-ends.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
-import { GuardBeats } from "./guard-beats.js";
+import { GuardBeats, TurnBeats } from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1678,6 +1678,8 @@ export class ArenaScene extends Phaser.Scene {
   private readonly skillLocks = new SkillLocks();
   /** Each body's latest block or miss (#5392): the guard flare's join. */
   private readonly guardBeats = new GuardBeats();
+  /** Each body's latest reversal turn (#5394): a hook worn or just spent opens. */
+  private readonly turnBeats = new TurnBeats();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
@@ -1768,6 +1770,7 @@ export class ArenaScene extends Phaser.Scene {
     this.onBodyEnds.clear();
     this.skillLocks.clear();
     this.guardBeats.clear();
+    this.turnBeats.clear();
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2174,6 +2177,11 @@ export class ArenaScene extends Phaser.Scene {
   /** A message blocked or missed attacks (#5392): each target's beat starts now on the match clock. */
   public addGuardBeats(message: CombatMessage): void {
     this.guardBeats.add(message, this.clock.read(this.now));
+  }
+
+  /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
+  public addTurnBeats(turned: ReadonlyMap<string, number>): void {
+    this.turnBeats.add(turned, this.clock.read(this.now));
   }
 
   public addBodyFlash(flash: BodyFlash): void {
@@ -5176,6 +5184,7 @@ export class ArenaScene extends Phaser.Scene {
         : undefined;
     const clock = this.clock.read(this.now);
     const guardBeat = this.guardBeats.beatOf(actor.id, clock);
+    const turnBeat = this.turnBeats.beatOf(actor.id, clock);
     const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
@@ -5188,6 +5197,7 @@ export class ArenaScene extends Phaser.Scene {
         endsAt,
         reducedMotion: this.reducedMotion,
         guardBeat,
+        turnBeat,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };
@@ -5202,12 +5212,13 @@ export class ArenaScene extends Phaser.Scene {
       art.paintOver(band.marks, frame);
     }
     // Looks that just left it play their end beat where the body is now. Its beat is read
-    // afresh each frame: Shield Guardian's block can land after its guard left the snapshot.
+    // afresh each frame: Shield Guardian's block can land after its guard left the snapshot,
+    // and a reversal's turn before or after its hook did (#5394), so it is the current one.
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       const last = { ...frame, at: actor.position, tall, radius: actor.radius };
       end.paint(
         band.marks,
-        { ...last, guardBeat: this.guardBeats.beatOf(actor.id, frame.clock) },
+        { ...last, guardBeat: this.guardBeats.beatOf(actor.id, frame.clock), turnBeat },
         t,
       );
     }

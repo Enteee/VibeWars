@@ -21,6 +21,7 @@ const frame: OnBodyFrame = {
   endsAt: 7,
   reducedMotion: false,
   guardBeat: undefined,
+  turnBeat: undefined,
   seed: 0,
 };
 

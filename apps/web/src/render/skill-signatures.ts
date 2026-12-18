@@ -15,7 +15,7 @@ import type {
 
 import type { CastBeat } from "./attack-clock.js";
 import type { Box } from "./graphics-cull.js";
-import type { GuardBeat } from "./guard-beats.js";
+import type { GuardBeat, TurnBeat } from "./guard-beats.js";
 import { ELEMENTALIST_SIGNATURES } from "./signatures/elementalist.js";
 import { MONK_SIGNATURES } from "./signatures/monk.js";
 import { NECROMANCER_SIGNATURES } from "./signatures/necromancer.js";
@@ -246,6 +246,11 @@ export interface OnBodyFrame {
    * Protection guard flares on it. `undefined` with none standing.
    */
   readonly guardBeat: GuardBeat | undefined;
+  /**
+   * The body's latest reversal turn while it stands, its 0.6 s (#5394): a
+   * hook worn or just spent opens on the chest. `undefined` with none.
+   */
+  readonly turnBeat: TurnBeat | undefined;
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
