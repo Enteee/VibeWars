@@ -72,7 +72,7 @@ import { ellipse } from "./water-strikes.js";
 
 /** The pane, u: half the strikes' pane. */
 const PANE_WIDE = 5.2;
-const PANE_TALL = 7.2;
+export const PANE_TALL = 7.2;
 /** The hex slot: radii right of the body's centre, and up from it. */
 const SLOT_SIDE = 0.82;
 const SLOT_UP = 0.8;
@@ -80,13 +80,13 @@ const SLOT_UP = 0.8;
 const FAN_LEFT = 2.4;
 const FAN_UP = 2.6;
 /** Nothing past this over the body's top, u: the health bar starts at r+8. */
-const REACH = 6;
+export const REACH = 6;
 /** The elite's gold edge round the pane, for the size of the pane. */
 const GOLD_OUT = 1.18;
 /** How long a pane takes to form, s: the study's 400 ms cast beat. */
 const FORM_SECONDS = 0.4;
 /** How long the end plays, s. */
-const END_SECONDS = 0.5;
+export const END_SECONDS = 0.5;
 /** How long an elite's gold edge shows, s. */
 const ELITE_SECONDS = 1;
 /** How many hairlines a pane has cracked by the end of its time: Demise's five pulses. */
@@ -126,25 +126,28 @@ export type Glyph =
   | "drip"
   | "eye";
 
+/** A glyph another board paints itself (#5421): the pane's centre and its size. */
+export type GlyphInk = (painter: SignaturePainter, at: Point, scale: number, alpha: number) => void;
+
 /** Where a kind hangs in the stack, front to back. */
-const FAN: Readonly<Record<PaneKind, number>> = { whole: 0, cocked: 1, frosted: 2 };
+export const FAN: Readonly<Record<PaneKind, number>> = { whole: 0, cocked: 1, frosted: 2 };
 /** How far each kind leans, rad: the cocked pane hard over. */
 const LEAN: Readonly<Record<PaneKind, number>> = { whole: 0.08, cocked: 0.38, frosted: 0 };
 
 /** A body as a mark sees it: its feet, its height and its radius. */
-interface Body {
+export interface Body {
   readonly at: Point;
   readonly tall: number;
   readonly radius: number;
 }
 
 /** The body's top, where r+6 is counted from. */
-function topOf(body: Body): number {
+export function topOf(body: Body): number {
   return body.at.y - body.tall;
 }
 
 /** The head, where a shatter flies to and a spark takes the damage. */
-function headOf(body: Body): Point {
+export function headOf(body: Body): Point {
   return { x: body.at.x, y: topOf(body) + 0.45 * Math.min(body.radius, body.tall) };
 }
 
@@ -154,7 +157,7 @@ function handOf(body: Body): Point {
 }
 
 /** The feet, where the end's dust settles. */
-function feetOf(body: Body): Point {
+export function feetOf(body: Body): Point {
   return { x: body.at.x, y: body.at.y + 0.3 * body.radius };
 }
 
@@ -179,7 +182,7 @@ export function slotOf(body: Body, kind: PaneKind): Point {
 }
 
 /** A `kind` pane's four corners round `at`, `scale` of its size: top left, top right, bottom right, bottom left. */
-function paneCorners(at: Point, kind: PaneKind, scale: number): Point[] {
+export function paneCorners(at: Point, kind: PaneKind, scale: number): Point[] {
   const cos = Math.cos(LEAN[kind]);
   const sin = Math.sin(LEAN[kind]);
   const across = (PANE_WIDE / 2) * scale;
@@ -193,7 +196,7 @@ function paneCorners(at: Point, kind: PaneKind, scale: number): Point[] {
 }
 
 /** A glyph's point `x`, `y` u from the pane's centre at `scale`. */
-function glyphPoint(at: Point, scale: number, x: number, y: number): Point {
+export function glyphPoint(at: Point, scale: number, x: number, y: number): Point {
   return { x: at.x + x * scale, y: at.y + y * scale };
 }
 
@@ -407,6 +410,8 @@ export interface PaneLook {
   readonly sand: number;
   /** The gold edge's alpha: an elite's first second, Price of Pride's whole life. */
   readonly gold: number;
+  /** An Illusion pane's second highlight, along its lower right: a mirror (#5421). */
+  readonly silvered?: boolean;
   readonly seed: number;
 }
 
@@ -419,7 +424,7 @@ export function arcanePane(
   painter: SignaturePainter,
   at: Point,
   kind: PaneKind,
-  glyph: Glyph,
+  glyph: Glyph | GlyphInk,
   look: PaneLook,
 ): void {
   const { formed, alpha } = look;
@@ -453,8 +458,13 @@ export function arcanePane(
   // The highlight along its upper left: glass, or dull on the frost.
   painter.lineStyle(0.9, frosted ? ARCANE_DUST : ARCANE_GLASS, (frosted ? 0.7 : 0.9) * alpha);
   const inner = paneCorners(at, kind, scale * 0.7);
-  const [a, b, , d] = inner as [Point, Point, Point, Point];
+  const [a, b, c, d] = inner as [Point, Point, Point, Point];
   painter.strokePoints([along(a, d, 0.45), a, along(a, b, 0.45)], false);
+  if (look.silvered === true) {
+    // The mirror's second highlight, along its lower right.
+    painter.lineStyle(0.9, ARCANE_GLASS, 0.85 * alpha);
+    painter.strokePoints([along(c, b, 0.45), c, along(c, d, 0.45)], false);
+  }
   if (kind === "cocked") {
     // The hairline already in it.
     painter.lineStyle(0.9, ARCANE_PLUM, 0.8 * alpha);
@@ -474,7 +484,11 @@ export function arcanePane(
       alpha,
     );
   }
-  paintGlyph(painter, glyph, at, scale, alpha, look.sand);
+  if (typeof glyph === "string") {
+    paintGlyph(painter, glyph, at, scale, alpha, look.sand);
+  } else {
+    glyph(painter, at, scale, alpha);
+  }
   if (look.gold > 0) {
     painter.lineStyle(1, ELITE_GOLD, 0.9 * look.gold * alpha);
     painter.strokePoints(paneCorners(at, kind, scale * GOLD_OUT), true);
@@ -518,9 +532,9 @@ export function inwardShatter(
 // --- Worn ----------------------------------------------------------------
 
 /** One Domination hex: its silhouette, its glyph and what it does with its time. */
-interface Hex {
+export interface Hex {
   readonly kind: PaneKind;
-  readonly glyph: Glyph;
+  readonly glyph: Glyph | GlyphInk;
   /** The gold edge: an elite's first second, or the whole life (Price of Pride). */
   readonly gold?: "elite" | "always";
   /** Worry's sand runs with the time. */
@@ -529,6 +543,8 @@ interface Hex {
   readonly cracks?: boolean;
   /** Power Flux's slow motes off the head. */
   readonly motes?: boolean;
+  /** An Illusion pane (#5421): silvered. */
+  readonly silvered?: boolean;
 }
 
 /** The share of its time gone, read from the clock even under reduced motion: where the end holds. */
@@ -541,7 +557,7 @@ function timeGone(frame: OnBodyFrame): number {
 }
 
 /** How the worn pane shows: formed in its first 400 ms, its sand and cracks from its time. */
-function wornLook(hex: Hex, frame: OnBodyFrame): PaneLook {
+export function wornLook(hex: Hex, frame: OnBodyFrame): PaneLook {
   const since = elapsed(frame);
   const share = spent(frame);
   const gold =
@@ -558,6 +574,7 @@ function wornLook(hex: Hex, frame: OnBodyFrame): PaneLook {
     // Under reduced motion the sand stands still at half.
     sand: hex.sand === true ? (frame.reducedMotion ? 0.5 : share) : 0,
     gold,
+    silvered: hex.silvered === true,
     seed: frame.seed,
   };
 }
@@ -572,7 +589,7 @@ function fluxMote(painter: SignaturePainter, frame: OnBodyFrame): void {
 }
 
 /** A whole or frosted pane's end: three dust motes falling from the pane to the feet, the dust settling. */
-function dissolve(painter: SignaturePainter, hex: Hex, frame: OnBodyFrame, t: number): void {
+export function dissolve(painter: SignaturePainter, hex: Hex, frame: OnBodyFrame, t: number): void {
   const slot = slotOf(frame, hex.kind);
   const feet = feetOf(frame);
   const last = { ...wornLook(hex, frame), gold: 0, sand: hex.sand === true ? timeGone(frame) : 0 };
@@ -664,7 +681,7 @@ function damaged(frame: ImpactFrame): ImpactHit[] {
 }
 
 /** A hit's body, as the worn pane sees it. */
-function bodyOf(frame: ImpactFrame, hit: ImpactHit): Body {
+export function bodyOf(frame: ImpactFrame, hit: ImpactHit): Body {
   return {
     at: hit.at,
     tall: hit.tall,
@@ -678,12 +695,12 @@ function beatOf(frame: ImpactFrame): number {
 }
 
 /** A seed of its own for each hit. */
-function seedOf(frame: ImpactFrame, hit: ImpactHit): number {
+export function seedOf(frame: ImpactFrame, hit: ImpactHit): number {
   return frame.seed + Math.round(hit.at.x * 7 + hit.at.y * 13);
 }
 
 /** A trigger's box: the adjacent and nearby foes round it, and the stolen Energy's arrival. */
-function statusBounds(x: number, y: number, radius: number): Box {
+export function statusBounds(x: number, y: number, radius: number): Box {
   const reach = Math.max(radius, AREA_NEARBY) + 30;
   return { left: x - reach, top: y - reach - 50, right: x + reach, bottom: y + reach };
 }
@@ -901,7 +918,7 @@ const PANIC_LINK: ImpactArt = {
 };
 
 /** The cast's glint at the hand while Overload or the Conundrum is cast. */
-const HAND_CAST: CastArt = {
+export const HAND_CAST: CastArt = {
   paintGround: none,
   paintAir(painter, frame) {
     if (frame.beat.phase === "casting") {

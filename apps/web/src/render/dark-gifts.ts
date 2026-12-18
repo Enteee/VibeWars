@@ -916,6 +916,8 @@ export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     guardBeat: undefined,
     turnBeat: undefined,
     worn: [],
+    castProgress: null,
+    renewedAt: null,
     hexed: false,
     seed: 0,
   };

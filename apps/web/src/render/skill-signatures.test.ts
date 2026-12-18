@@ -78,6 +78,9 @@ describe("the signature registry (#5272)", () => {
  * dark-casting.test.ts tests it. So are the rot curses (#5378), whose clot,
  * palm and plague motes play only on the conditions a hit was `applied`, or
  * on the caster it paid or healed: dark-rot.test.ts tests them. So are the
+ * Illusion images (#5421), whose cast is a marked hit and whose triggers are
+ * a pulse on damage or a step-in on a hit with none: arcane-illusion.test.ts
+ * tests them. So are the
  * wells and strips (#5384), whose price plays only when the caster paid and
  * whose tear only on a body something came off: dark-wells.test.ts tests them.
  */
@@ -106,6 +109,15 @@ const FLOURISHES: readonly string[] = [
   "necromancer.plague-sending",
   "necromancer.plague-signet",
   "necromancer.feast-of-corruption",
+  "mesmer.conjure-phantasm",
+  "mesmer.conjure-nightmare",
+  "mesmer.phantom-pain",
+  "mesmer.shrinking-armor",
+  "mesmer.crippling-anguish",
+  "mesmer.migraine",
+  "mesmer.images-of-remorse",
+  "mesmer.illusion-of-pain",
+  "mesmer.recurring-insecurity",
   "necromancer.well-of-silence",
   "necromancer.well-of-darkness",
   "necromancer.well-of-ruin",
