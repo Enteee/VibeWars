@@ -595,7 +595,7 @@ const rows = [];
       "the cast (10 energy, 2 s, 30 s recharge): frosted panes, the silhouette for a hex that only sits, on the target and the adjacent foe; ghosts ahead. The glyph is the figure with a knot for a head: the question it cannot answer",
       "worn 13 s: both bearers casting, both with the drag bar at twice the blue's width, the widest drag on the board. Two bars read as one family; the multiplier is the lilac's length, 2x here against Frustration's 1.5x",
       "close (2.4x): the drag bar, 2 px tall at study scale, sits above the cast bar at the width the cast would have had; its fade begins where the real cast is. Under it the frosted pane and the ghost at (0.7 r, 0.25 r)",
-      "the end (energy-gain 6 flat to the caster per hexed foe; expiry, strip or death alike): dust at both bearers' feet, the ghosts thinning, and the energy motes on a thread from each head to the caster's hand, six each",
+      "the end (6 energy to the caster per hexed foe; expiry or strip): dust at both feet, the ghosts thinning, six energy motes on a thread from each head to the caster's hand. A death pays only the float, no thread",
     ],
   });
 }

@@ -128,8 +128,9 @@ Four beats each; the row's title carries the catalog's numbers.
   drag bar at 2, the board's widest. The end is dust on both bearers
   and the hex board's energy motes on a thread from each head to the
   caster's hand, six each: the one Illusion hex that pays back. A
-  hexed foe dying ends its copy too, and pays the same six: the thread
-  runs from the fallen body, with no dust.
+  hexed foe dying ends its copy too and pays the same six, but with no
+  body to start from the thread is skipped: only the caster's energy
+  float plays.
 - **Confusing Images** (10 energy, 1 s, 20 s recharge): single target,
   8.4 s (8 on the wiki); non-attack skills take twice as long. Frosted.
   The drag bar at 2 under a cast; the test is the foe swinging with no
@@ -270,6 +271,7 @@ this skill's own impact.
   this board: the foe whose Conundrum `OnBodyEnd` lands in that tick,
   which also draws that body's dust and thinning ghost. No field is
   asked for.
+- **Fevered Dreams' threads are this skill's own impact, on hits that
   are not `marked`.** `spread-gained-condition` runs inside the
   trigger's `fire`, and `#logFired` logs it under `mesmer.fevered-dreams`:
   one impact per spread, one hit per foe it reached, each carrying that
