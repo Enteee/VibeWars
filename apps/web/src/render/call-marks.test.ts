@@ -34,6 +34,7 @@ const CALLED: RenderableActor = {
   team: "enemy",
   health: 500,
   maxHealth: 500,
+  healthPips: 0,
   dead: false,
   exploited: false,
   knockedDown: false,

@@ -197,6 +197,7 @@ function actor(
     team: "ally",
     health: 500,
     maxHealth: 500,
+    healthPips: 0,
     dead: false,
     exploited: false,
     knockedDown: false,

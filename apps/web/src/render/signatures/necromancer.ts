@@ -89,6 +89,7 @@ import {
   STRIP_ENCHANTMENT,
   VAMPIRIC_SPIRIT,
 } from "../dark-statuses.js";
+import { ANIMATE, AURA_OF_THE_LICH } from "../dark-risen.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const NECROMANCER_SIGNATURES: SignatureTable = {
@@ -175,4 +176,12 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.plague-sending": PLAGUE_SENDING,
   "necromancer.plague-signet": PLAGUE_SIGNET,
   "necromancer.feast-of-corruption": FEAST_OF_CORRUPTION,
+  // Death Magic: the rise and the vanish (#5407).
+  "necromancer.animate-bone-horror": ANIMATE,
+  "necromancer.animate-bone-minions": ANIMATE,
+  "necromancer.animate-bone-fiend": ANIMATE,
+  "necromancer.animate-vampiric-horror": ANIMATE,
+  "necromancer.animate-shambling-horror": ANIMATE,
+  "necromancer.animate-flesh-golem": ANIMATE,
+  "necromancer.aura-of-the-lich": AURA_OF_THE_LICH,
 };
