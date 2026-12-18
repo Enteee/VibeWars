@@ -36,6 +36,7 @@ import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import {
   bankedHand,
+  bankedHandBounds,
   BANKED_DARK,
   bloom,
   headOver,
@@ -99,6 +100,8 @@ const RIBBON_RUN = 0.3;
 const INFUSE_RUN = 0.3;
 export const HOLLOW_SECONDS = 1;
 const HOLLOW = 4;
+/** How far under the Monk's hand its chest may sit, px: where the band and the hollow start (#5403). */
+const HAND_TO_CHEST = 12;
 /** The light the faint band and pour keep. */
 const FAINT = 1 / 3;
 /** The signet's sign over the hand, px, and how high over it. */
@@ -573,6 +576,7 @@ export const LIGHT_OF_DELIVERANCE: SkillSignature = {
   cast: DELIVERANCE_CAST,
   impact: {
     life: () => PARTY_BANKED_SECONDS,
+    casterBounds: bankedHandBounds,
     paintGround(painter, frame) {
       if (frame.casterFeet === undefined) {
         PLAIN_HEAL.paintGround(painter, frame);
@@ -631,6 +635,7 @@ function targetPool(painter: SignaturePainter, frame: ImpactFrame, target: Impac
 export const HEALING_BURST: SkillSignature = {
   impact: {
     life: () => PARTY_BANKED_SECONDS,
+    casterBounds: bankedHandBounds,
     paintGround(painter, frame) {
       const target = frame.hits[0];
       if (target === undefined || frame.age >= SPILL_SECONDS) {
@@ -779,6 +784,8 @@ export const INFUSE_HEALTH: SkillSignature = {
       }
     },
     bounds: (x, y) => boxAround(x, y, 260, 120, 40),
+    casterBounds: (hand) =>
+      boxAround(hand.x, hand.y, POUR_WIDE, POUR_WIDE, HAND_TO_CHEST + POUR_WIDE),
   },
 };
 

@@ -31,6 +31,7 @@
 
 import { chestOf, headOf, none } from "./air-strikes.js";
 import { HEX_COLOUR } from "./body-rings.js";
+import type { Box } from "./graphics-cull.js";
 import { boundsAround, clamp01 } from "./fire-signatures.js";
 import { shoulder } from "./fire-statuses.js";
 import { HOLY_CAST } from "./holy-statuses.js";
@@ -1099,6 +1100,17 @@ export function bankedHand(painter: SignaturePainter, hand: Point, left: number)
   painter.fillCircle(hand.x, hand.y, 1.1);
 }
 
+/** What the banked hand at `hand` paints (#5403): its disc, the rim's widest stroke, and a pixel. */
+export function bankedHandBounds(hand: Point): Box {
+  const reach = BANKED_DISC + 2 + 1;
+  return {
+    left: hand.x - reach,
+    top: hand.y - reach,
+    right: hand.x + reach,
+    bottom: hand.y + reach,
+  };
+}
+
 /** Gift of Health's heal: the plain one. */
 const GIFT_HEAL = mend({ ...PLAIN, empty: emptyPour });
 
@@ -1113,6 +1125,7 @@ export const GIFT_OF_HEALTH: SkillSignature = {
   impact: {
     ...GIFT_HEAL,
     life: () => BANKED_SECONDS,
+    casterBounds: bankedHandBounds,
     paintAir(painter, frame) {
       GIFT_HEAL.paintAir(painter, frame);
       if (frame.caster !== undefined && frame.age < BANKED_SECONDS) {

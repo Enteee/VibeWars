@@ -7,6 +7,7 @@ import {
   signatureOf,
   type GroundPulseArt,
   type GroundPulseFrame,
+  type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
   type OnBodyArt,
@@ -373,4 +374,31 @@ export function marks(paint: (painter: SignaturePainter) => void): Mark[] {
   };
   paint(painter);
   return out.filter((mark) => mark.alpha > 0.001);
+}
+
+/**
+ * What `art` paints within `reach` px of its caster's hand in `frame` (#5403):
+ * how many points, and those its `casterBounds` leaves out.
+ */
+export function nearCaster(
+  art: ImpactArt,
+  frame: ImpactFrame,
+  reach: number,
+): { near: number; outside: Point[] } {
+  const hand = frame.caster;
+  if (hand === undefined || art.casterBounds === undefined) {
+    throw new Error("a caster-drawn strike needs a hand and casterBounds");
+  }
+  const box = art.casterBounds(hand);
+  const near = marks((painter) => {
+    art.paintGround(painter, frame);
+    art.paintAir(painter, frame);
+  })
+    .flatMap((mark) => mark.points)
+    .filter((point) => Math.hypot(point.x - hand.x, point.y - hand.y) <= reach);
+  const outside = near.filter(
+    (point) =>
+      point.x < box.left || point.x > box.right || point.y < box.top || point.y > box.bottom,
+  );
+  return { near: near.length, outside };
 }
