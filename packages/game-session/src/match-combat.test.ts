@@ -1010,6 +1010,25 @@ describe("wireCombat and combatMessage (#288, #375)", () => {
     expect(trigger?.events.map(({ kind }) => kind)).toEqual(["damage"]);
   });
 
+  it("carries the Divine Favor heal over the wire as such, and a plain heal without the flag (#5433)", () => {
+    const heals = [
+      { kind: "heal" as const, targetId: "b", amount: 70 },
+      { kind: "heal" as const, targetId: "b", amount: 38, divineFavor: true as const },
+    ];
+    const sent = wireCombat([
+      entry({
+        cause: "skill",
+        skillId: "monk.orison-of-healing",
+        weaponId: undefined,
+        events: heals,
+      }),
+    ]);
+    const [heard] = (parseWireCombatBatch(JSON.parse(JSON.stringify(sent))) ?? []).map(
+      combatMessage,
+    );
+    expect(heard?.events).toEqual(heals);
+  });
+
   it("carries a double strike over the wire, and a single one as such (#561)", () => {
     const sent = wireCombat([
       entry({ weaponId: "daggers", doubleStrike: true }),

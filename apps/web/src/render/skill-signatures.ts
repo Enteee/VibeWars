@@ -243,10 +243,17 @@ export interface ImpactHit {
   readonly damage: number;
   /** Whether this strike set it Burning. */
   readonly burned: boolean;
-  /** How many heal events it took: two for a bonus heal (#5368), 0 for none. */
+  /**
+   * How many heal events it took: two for a bonus heal (#5368), 0 for none.
+   * The Divine Favor heal is not one of them (#5433).
+   */
   readonly healed: number;
   /** The health those heals gave in all (#5368). */
   readonly healedFor: number;
+  /** The Divine Favor heals it took, summed (#5433); 0 for none. The generic layer draws their drop. */
+  readonly favor: number;
+  /** Whether the strike's caster wore Smiter's Boon as the strike reached the client (#5433). */
+  readonly favorDoubled: boolean;
   /** How many of its statuses this strike took off it (#5368). */
   readonly removed: number;
   /** How many of those were hexes (#5395). */

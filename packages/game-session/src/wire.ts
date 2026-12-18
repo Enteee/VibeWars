@@ -337,6 +337,9 @@ export function sameSkillBar(
   );
 }
 
+/** The wire's kind for a `heal` event that is the Divine Favor heal (#5433). */
+const FAVOR_HEAL = "divine-favor-heal";
+
 /**
  * `event` as the wire carries it, or `undefined` for what only the
  * Training Ground log reads (#1735): a use, adrenaline, a skipped effect.
@@ -360,7 +363,15 @@ function wireEvent(event: CombatEvent): WireCombatEvent | undefined {
         amount: event.amount,
         crit: event.critical,
       };
+    // The Divine Favor heal (#5433) is a kind of its own here, so no
+    // event grows a field for it.
     case "heal":
+      return {
+        ...none,
+        kind: event.divineFavor === true ? FAVOR_HEAL : event.kind,
+        targetId: event.targetId,
+        amount: event.amount,
+      };
     case "energy-gain":
     case "energy-loss":
     case "sacrifice":
@@ -516,6 +527,8 @@ function combatEvent(event: WireCombatEvent, combat: WireCombat): CombatEvent | 
       return amount === null || crit === null
         ? undefined
         : { kind: event.kind, targetId, amount, unreduced: amount, critical: crit };
+    case FAVOR_HEAL:
+      return amount === null ? undefined : { kind: "heal", targetId, amount, divineFavor: true };
     case "heal":
     case "energy-gain":
     case "energy-loss":

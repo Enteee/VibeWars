@@ -136,3 +136,49 @@ describe("Divine Favor (#529)", () => {
     expect(orisonHeals(log, "ally")).toEqual([]);
   });
 });
+
+describe("the Divine Favor heal is flagged (#5433)", () => {
+  /** Every heal event logged on `targetId`, flag and all. */
+  function heals(log: readonly CombatLogEntry[], targetId: string) {
+    return log
+      .flatMap((entry) => entry.events)
+      .filter((event) => event.kind === "heal" && event.targetId === targetId);
+  }
+
+  it("flags the cast's favor on its primary, and not the spell's own heal", () => {
+    const [own, favor, ...rest] = heals(castOrison(12, "ally"), "ally");
+    expect(rest).toEqual([]);
+    expect(own).not.toHaveProperty("divineFavor");
+    expect(favor).toEqual({ kind: "heal", targetId: "ally", amount: 38, divineFavor: true });
+  });
+
+  it("flags no heal at Divine Favor 0", () => {
+    expect(heals(castOrison(0, "ally"), "ally").map((event) => "divineFavor" in event)).toEqual([
+      false,
+    ]);
+  });
+
+  it("splits a `divineFavorBonus` heal into the effect's own heal, then the flagged favor", () => {
+    const match = new MatchSimulation({
+      seed: "divine-favor",
+      participants: [monk("m", 12), bystander("ally", 0, vec2(100, 0))],
+    });
+    const ally = get(match, "ally").combatant;
+    ally.health = 100;
+    const events = applyEffects(
+      [{ kind: "heal", received: "heal", amount: { flat: 50 }, divineFavorBonus: true }],
+      {
+        surroundings: new Map(),
+        caster: get(match, "m").combatant,
+        target: ally,
+        skillId: ORISON,
+        rng: createRng(5433),
+        rules: RULES.combat,
+      },
+    );
+    expect(events).toEqual([
+      { kind: "heal", targetId: "ally", amount: 50 },
+      { kind: "heal", targetId: "ally", amount: 38, divineFavor: true },
+    ]);
+  });
+});

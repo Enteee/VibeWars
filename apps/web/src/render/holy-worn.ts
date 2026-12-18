@@ -316,7 +316,7 @@ function breathMote(painter: SignaturePainter, at: Point, size: number, alpha: n
  * once; `still`, and under reduced motion, parked. `past` s carries them on
  * after the status has gone, as its end.
  */
-function paintBreath(
+export function paintBreath(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   count: number,

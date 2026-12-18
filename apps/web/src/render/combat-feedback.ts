@@ -20,6 +20,7 @@ import {
   type SwingFlash,
 } from "./arena-snapshot.js";
 import { impactsFor, particlesFor, type Impact, type ParticleBurst } from "./body-impacts.js";
+import { favorDropsOf, SMITERS_BOON_STATUS, type FavorDrop } from "./favor-drops.js";
 import {
   FLASH_SLIDE,
   FLASH_SLIDE_CRITICAL,
@@ -66,6 +67,8 @@ export interface FloatingTextSink {
   addTurnBeats(turned: ReadonlyMap<string, number>): void;
   /** A message's swing backfired on its attacker (#5425): a Calculated Risk it wears flinches. */
   addBackfires(message: CombatMessage): void;
+  /** A message brought Divine Favor heals (#5433): each falls onto its body's brow. */
+  addFavorDrops(drops: readonly FavorDrop[]): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -77,9 +80,14 @@ export interface StrikeHit {
   readonly damage: number;
   /** Whether it was set Burning. */
   readonly burned: boolean;
-  /** How many heal events it took, and the health they gave in all (#5368). */
+  /**
+   * How many heal events it took, and the health they gave in all (#5368),
+   * the Divine Favor heal left out (#5433): a pour is the spell's own heal.
+   */
   readonly healed: number;
   readonly healedFor: number;
+  /** The Divine Favor heals it took, summed (#5433): their flagged `heal` events; 0 for none. */
+  readonly favor: number;
   /** How many of its statuses it lost (#5368): its `status-removed` events. */
   readonly removed: number;
   /** How many of those were hexes (#5395). */
@@ -139,6 +147,7 @@ interface StrikeTally {
   burned: boolean;
   healed: number;
   healedFor: number;
+  favor: number;
   removed: number;
   removedHexes: number;
   healthLost: number;
@@ -163,6 +172,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       burned: false,
       healed: 0,
       healedFor: 0,
+      favor: 0,
       removed: 0,
       removedHexes: 0,
       healthLost: 0,
@@ -196,6 +206,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       const lost = hitOf(event.targetId);
       lost.healthLost += 1;
       lost.damage += event.targetId === message.casterSessionId ? 0 : 1;
+    } else if (event.kind === "heal" && event.divineFavor === true) {
+      // The favor is its own light, at the brow, never the spell's pour (#5433).
+      hitOf(event.targetId).favor += event.amount;
     } else if (event.kind === "energy-loss" && event.targetId !== message.casterSessionId) {
       // What the caster pays, as Distortion's block, is never on the caster.
       drained.set(event.targetId, (drained.get(event.targetId) ?? 0) + 1);
@@ -441,6 +454,15 @@ export function showCombatFeedback(
   }
   if (message.events.some((event) => event.kind === "attack-backfired")) {
     scene.addBackfires(message);
+  }
+  // The favor drop is every Monk spell's, signature or not (#5433).
+  const drops = favorDropsOf(message, (id) =>
+    snapshot.players
+      .find((p) => p.sessionId === id)
+      ?.statuses.some((status) => status.id === SMITERS_BOON_STATUS),
+  );
+  if (drops.length > 0) {
+    scene.addFavorDrops(drops);
   }
   const impacts = strike === undefined ? impactsFor(message) : [];
   if (impacts.length > 0) {
