@@ -205,29 +205,54 @@ Nothing moves, nothing shakes; the count stays one a point.
 ## For the renderer
 
 Checked against `origin/main` `packages/game-core/src/skills/effects.ts`,
+`packages/game-session/src/wire.ts`,
 `apps/web/src/render/combat-feedback.ts` and `skill-signatures.ts` on
-2026-12-18.
+2026-12-18, and corrected after lead-dev's review of the first draft.
 
-- **No new wire.** Every beat on this board is drawn from events the
-  client already gets. There is no `energy-steal` event: a steal is an
-  `energy-loss` on the foe followed by an `energy-gain` on the caster
-  in the same message, both `{ targetId, amount }`, both on the wire
-  (`wire.ts`). `energy-loss` carries what was actually lost, never 0.
-  The mote count is `amount`: the loss column and the siphon from the
-  foe's event, the gain streams from the caster's. The split is not a
-  count, it is a draw rule keyed on the skill id (Energy Tap pairs,
-  Energy Drain triples); the gain's own count is the gain event's.
+- **No new wire, one render-only field.** Every beat on this board is
+  drawn from events the client already gets. There is no `energy-steal`
+  event: a steal is an `energy-loss` on the foe followed by an
+  `energy-gain` on the caster in the same message, both `{ targetId,
+amount }`, both on the wire. `energy-loss` carries what was actually
+  lost, never 0. But the client keeps only counts of them: a hit's
+  `energyLost` is how many `energy-loss` events landed on it, not their
+  sum, and the caster's gain is `energy`, a boolean. The mote count this
+  board draws is the amount, so it needs a render-only field on the
+  hit: its `energy-loss` amounts summed, beside `healedFor`, which
+  already sums `heal` the same way (call it `energyDrained`). Nothing
+  is added for the gain; the next bullet cuts it.
+- **The gain's count is cut to a draw rule.** No gain amount exists on
+  the client and this board asks for none. The streams into the head
+  draw from `energy` (true, or no streams) and a count the art owns:
+  twice the foe's drained amount for Energy Tap and three times it for
+  Energy Drain, which is what the split already says; the sum of the
+  hits' drained amounts for Tease; the catalog's flat number for Power
+  Drain (25), Leech Signet (13), Waste Not (12) and Power Leech's
+  trigger (13). A caster a few points short of full gains less than
+  that and the board shows the full stream anyway: the gain floats no
+  number, so there is no number for the stream to contradict. Ether
+  Feast has no gain to count.
+- **Which drains set `energyLossHits`.** A foe that only lost Energy is
+  a hit only for an art that sets it. Energy Tap, Energy Drain, Ether
+  Feast, Feedback, Power Leech's trigger and Tease set it: their motes
+  rise off a body nothing else touched (Feedback's foe is a removal and
+  a loss, neither a hit on its own; Tease's idle foe is only a loss).
+  Power Drain and Leech Signet do not: a foe that lost Energy to them
+  was interrupted, and `hit.interrupted` already makes the hit. Waste
+  Not's foe sends nothing and is never a hit; see below.
 - **What is cut when the event is missing.** A foe at 0 Energy loses
   nothing and sends no `energy-loss`; the gain is then 0 and sends no
   `energy-gain`; a caster at full Energy sends no `energy-gain` either.
   A trigger with no hits, no Energy and no skill-used plays no impact.
   So every other-case panel is the plain `cast` and nothing more, which
-  is what the board draws. Waste Not's gain with no loss, and Power
-  Drain's and Leech Signet's gain after an interrupt, are the
-  `energyOnly` path: `strike.energy` is set when the gain is on the
-  caster, and `playsAtCaster` lets the look play with no hit. The gain
-  streams are drawn there, at `frame.caster`, from the hand toward the
-  head; the thread is drawn only when the target is on screen too.
+  is what the board draws.
+- **Waste Not** is `emptyTarget`: the strike lands on the foe it was
+  cast on with no hit and every count 0, and the art draws the still at
+  that hand, the thread and the twelve motes when `energy` is true, and
+  nothing when it is false (the test failed: the cast only). Power
+  Drain's and Leech Signet's gain after an interrupt plays on the
+  interrupted hit, the streams from `frame.caster` toward the head, so
+  neither needs `energyOnly`.
 - **The source.** The interrupt is `hit.interrupted`, set from
   `interrupted` and `attack-interrupted` events (`{ targetId,
 skillId }`). The hand drains draw the snap and start the siphon at the
@@ -240,23 +265,25 @@ skillId }`). The hand drains draw the snap and start the siphon at the
   (`statuses/mesmer.ts`: `bearer-casts-spell`, `energy-steal` 13; the
   10 s is the skill's). The trigger is an `impact` on the bearer keyed
   on `mesmer.power-leech` with an `energy-loss` hit, which is how the
-  hex board's triggers already arrive; the pane's flash is the hit, the
-  thread runs to the status's `casterId` when on screen. The prevented
-  interrupt is a message with `energy-loss`-free `status-applied` and
-  no `interrupted`: the pane forms, no snap.
+  hex board's triggers already arrive and why it sets `energyLossHits`;
+  the pane's flash is the hit, the thread runs to the status's
+  `casterId` when on screen. The prevented interrupt is a message with
+  `energy-loss`-free `status-applied` and no `interrupted`: the pane
+  forms, no snap.
 - **Tease** is `impact` on every foe in the splash (`AREA_IN_THE_AREA`,
   109 u), each with its own `energy-loss` and `interrupted` or not. The
   area flash is `groundPulse` at the target, once, as Chaos Storm's
   pulse is. The caster gets one `energy-gain` per foe (three of 4, in one
-  message), so the two streams are drawn from their sum.
+  message), which the client folds into the one `energy` flag; the two
+  streams draw from the sum of the hits' drained amounts, as above.
 - **Ether Feast's gain** is a `heal` on the caster (`{ targetId,
 amount }`), not an `energy-gain`: the feast draws from the heal hit
   and the existing `healed` count, green, into the chest. The renderer
   already floats the heal number; the feast is the shape under it.
-- **Feedback** is `status-removed` (`{ targetId, statusId,
-sourceSkillId }`) on the foe then `energy-loss`: the strip draws from
-  the first (the removed status's category is the catalog's), the
-  motes from the second. No enchantment: neither event, cast only.
+- **Feedback** is `status-removed` (`{ targetId, statusId }`) on the
+  foe then `energy-loss`: the strip draws from the first (the removed
+  status's category is the catalog's), the motes from the second. No
+  enchantment: neither event, cast only.
 - **The blue float.** `energy-loss` already floats "−N energy" in blue
   over the foe (`combat-feedback.ts`, `combat-readouts.ts`); the board
   leaves it to the renderer and draws no number. `energy-gain` has no
