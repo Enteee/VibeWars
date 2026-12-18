@@ -263,10 +263,10 @@ const rows = [];
       }),
     ],
     captions: [
-      "2.4x: the favor. Every Monk spell on an ally brings a second heal after the spell's own, 38 at 12: a white-hearted point falls from under r+6, over the ring, onto the brow and opens a soft 0.16 r flash there. The spell's pour stays on the chest. No pour, no pool, no edge.",
-      "1.9x: the three worn kinds, all at the brow, where no other Holy mark sits. The seal, 0.18 r soft gold with a white heart: a Divine Favor enchantment on the wearer. The boon: the seal with two rays down to the shoulders, a Monk whose spells carry more. The eye: the seal under a gold lid, a watch kept on an ally.",
-      "1.9x: the boon's beat, the rays flaring out to the hands as the ally its spell touched blooms the boon's heal on the chest, 51 is 6.8 u, no pour of its own, with the favor's drop a beat after. Right, a signet's heal: the pour by the ladder, 100 is 9.6 u, and no drop. A signet is not a spell.",
-      "1.9x: the watch's ends. The lid drops flat over the seal. Watchful Spirit's close opens the end bloom on the chest, 150 is 12.3 u; Watchful Healing run out closes on nothing; Divine Intervention's blaze, the fatal blow turned at the brow, a 0.45 r white flash with six soft rays, no edge, no ring.",
+      "2.4x: the favor. Every Monk spell on an ally brings a second heal after the spell's own, 38 at 12: a white-hearted point falls from under r+6, over the ring, onto the brow and opens a soft 0.16 r flash there. The pour stays on the chest.",
+      "1.9x: the three worn kinds, all at the brow, where no other Holy mark sits. The seal, 0.18 r soft gold, white heart: a Divine Favor enchantment worn. The boon: the seal with two rays to the shoulders. The eye: the seal under a gold lid, a watch.",
+      "1.9x: the boon's beat: the rays flare to the hands as the touched ally blooms the boon's 51 on the chest, 6.8 u, no pour, the favor's drop a beat after. Right, a signet's heal: the pour by the ladder, 100 is 9.6 u, and no drop. A signet is not a spell.",
+      "1.9x: the watch's ends. The lid drops flat over the seal. Watchful Spirit's close opens the end bloom on the chest, 150 is 12.3 u; Watchful Healing run out closes on nothing; Divine Intervention's blaze, the fatal blow turned at the brow, 0.45 r, six rays.",
     ],
   });
 }
@@ -364,7 +364,7 @@ const rows = [];
     captions: [
       "the cast: 1 s, 5 energy, 12 s recharge, on the Monk's own body: the glow on the raised hand with no target to lean toward, the cast bar at half. Three allies and a foe stand in earshot.",
       "the reach: everyone in earshot of the Monk, the Monk included, foes untouched. The study's reach ring stands at 118 u for the panel; in game it is 350 u, past any panel. No one wears anything yet.",
-      "the land: 51 at 12 on every ally in earshot as the party board's spill, the light running out along the floor from the Monk's feet, each body it crosses blooming 6.8 u with the settle, no pour anywhere. The favor's drop lands on the Monk alone: the primary target is the Monk.",
+      "the land: 51 at 12 on every ally in earshot as the party board's spill, light running out along the floor from the Monk's feet, each body it crosses blooming 6.8 u with the settle, no pour. The favor's drop lands on the Monk alone: the primary target is the Monk.",
       "the case: the Monk alone in earshot. The spill runs out to the reach over empty ground and only the Monk blooms, 51, with the favor's drop and its 38 onto the Monk's own brow. Two numbers on one body, one of them the favor's.",
     ],
   });
@@ -600,7 +600,7 @@ const rows = [];
     captions: [
       "the cast: 0.25 s, 5 energy, 10 s recharge, on the Monk's own body: a flick of the glow with no target to lean toward, the cast bar nearly full at once.",
       "worn: the boon at the brow, maintained: the renderer's upkeep mote at the upper left and the banked hand in the weapon-hand place, as every maintained enchantment on the bond board. No clock; it stays until the Monk drops it or the energy fails.",
-      "the beat: a Protection or Divine Favor spell on an ally, here Spell Breaker (board B): the ally's own light is the seal; the boon's 51 opens as a bloom on the chest, 6.8 u, no pour, with the favor's drop. The rays flare to the hands. The Monk's one energy is the client's number, nothing on the body.",
+      "the beat: a Protection or Divine Favor spell on an ally, here Spell Breaker (board B): the ally's own light is the seal; the boon's 51 opens as a bloom on the chest, 6.8 u, no pour, with the favor's drop. The rays flare to the hands. The energy is the client's.",
       "the end: dropped, or the energy gone (upkeep-lost): the seal dims and the rays thin over 400 ms, four motes leaving upward inside r+6, the upkeep mote and the banked hand gone with it. The ally's seal is its own and stays.",
     ],
   });
@@ -652,7 +652,7 @@ const rows = [];
     captions: [
       "the cast: 0.25 s, 5 energy, 10 s recharge, on the Monk's own body, the sigil on the Monk. The same flick of a cast as Divine Boon's; the sigil is the one difference before the land.",
       "worn: the same boon as Divine Boon's, not maintained: 46 s at 12, no upkeep mote and no banked hand, the sigil round the Monk. The two boons tell apart by the beat and the bands, not by the mark.",
-      "the beat: an Orison, 70 made 105 by the boon's half again: the pour 10 u wide by the ladder instead of 7, landed in half the cast (the bar runs twice as fast). The favor's drop is 38 still; the boon's half again is the spell's and not the favor's. The rays flare with every Healing spell.",
+      "the beat: an Orison, 70 made 105 by the boon: the pour 10 u wide by the ladder instead of 7, landed in half the cast, the bar twice as fast. The favor's drop is 38 still: the half again is the spell's, not the favor's. The rays flare on every Healing spell.",
       "the case, the tell: Orison plain on one ally and under the boon on the next, side by side. The ladder does the telling: a bigger heal is a wider light at any zoom. Nothing else about the two lands differs.",
     ],
   });
@@ -800,7 +800,7 @@ const rows = [];
     captions: [
       "the cast: 0.25 s, 5 energy, 30 s recharge, on one ally in spell range, the flick of a cast toward them. Best cast early on a body that will be hit; nothing shows what it is for until the blow.",
       "worn: the eye alone, 10 s: no breath, no upkeep. Blows that leave the ally alive pass through it untouched, no flare, no number of its own: the eye watches for exactly one thing.",
-      "the beat: a blow that would kill. It is dropped whole: no damage, no number for it; the eye blazes at the brow, a 0.45 r white flash with six soft rays and no edge, and the end bloom opens at the ladder's top, 197 at 12 capped at 14 u. The eye is spent with it (status-expired).",
+      "the beat: a blow that would kill. It is dropped whole: no damage, no number; the eye blazes at the brow, a 0.45 r white flash with six soft rays, and the end bloom opens at the ladder's top, 197 at 12 capped at 14 u. The eye is spent with it (status-expired).",
       "the case: 10 s pass and no blow was fatal: the lid closes on nothing, no bloom and no number. Only the killing blow is turned; a hundred that leave one health are not.",
     ],
   });
@@ -841,10 +841,10 @@ const rows = [];
       }),
     ],
     captions: [
-      "the cast: 3 s, 5 energy, 15 s recharge, on a dead ally in spell range, the sigil on the Monk: the party board's vigil from the Monk's palm, motes falling on the fallen and the pool gathering for the whole cast. Under rank 5 it fails half the time (spell-failed): the vigil just stops.",
+      "the cast: 3 s, 5 energy, 15 s recharge, on a dead ally in spell range, the sigil on the Monk: the party board's vigil from the Monk's palm, motes falling on the fallen and the pool gathering for the whole cast. Under rank 5 it fails half the time: the vigil just stops.",
       "the rise: the party board's land, the 14 u soft column standing on the corpse, the body upright inside it with its bar full: 100% health and 100% energy, the only rise on any Holy board that is whole. The Monk's hand banks a mote.",
       "worn: the eye on the risen, maintained: the upkeep mote at the upper left, the banked hand on the Monk. This eye is the aura: while it is kept the body stands. The sigil stays on the Monk.",
-      "the end: dropped, stripped, or the energy gone: the lid closes and the body falls where it stands, a death with no death penalty and a corpse that can be used. The one watch whose close is a death; nothing heals, nothing blooms. The lid is the last to go.",
+      "the end: dropped, stripped, or the energy gone: the lid closes and the body falls where it stands, a death with no death penalty, the corpse already spent. The one watch whose close is a death; nothing heals, nothing blooms. The lid is the last to go.",
     ],
   });
 }
@@ -1004,7 +1004,7 @@ extraRow(
             ench(trio[2], 0.8, K19.guard(trio[2], 45), mark(K19.eye(trio[2]))),
           ],
         }),
-        "1.9x: the stacks. Spotless Mind's shawl with its 1 u white point at the brow under a watch's eye: the seal covers the point, the shawl still tells Spotless and the eye tells the watch. A heart-side lamp beside a seal: two places. A 50% guard on the top rim over an eye: the lid is 2 u inside the skin, the guard 1 u outside it.",
+        "1.9x: the stacks. Spotless Mind's shawl, its 1 u brow point under a watch's eye: the seal covers the point, the shawl still tells Spotless. A heart-side lamp beside a seal: two places. A 50% guard over an eye: lid 2 u inside the skin, guard 1 u outside.",
         STUDY,
       ],
       [
@@ -1013,7 +1013,7 @@ extraRow(
           actors: [ally(b, 0.8, K2.hook(b), favor(b, 0.55, false, 2.4))],
           air: limitRing(b, 2.4),
         }),
-        "2.4x: the two drops. The bond board's held drop, a white point in a gold halo at the end of a Reversal's hook, curled in from the top rim, sits still; the favor's falling point, white heart and short mote trail, is on its way down the centre line and lands on the brow. One is a mark worn, the other is 300 ms in the air.",
+        "2.4x: the two drops. The bond board's held drop, a point in a gold halo at the end of a Reversal's hook from the top rim, sits still; the favor's falling point, white heart and mote trail, is on its way down the centre line to the brow. One is worn, one is in the air.",
         STUDY,
       ],
       [
@@ -1025,12 +1025,12 @@ extraRow(
             ally(trio[2], 0.8, favor(trio[2], 1.1, false, 1.9)),
           ],
         }),
-        "1.9x: the three Holy heals, 100 each, on three chests. The pour from the sky onto the chest, 9.6 u wide: a spell's own heal. The bloom with no pour, 9.6 u across: a heal that did not come from the sky, a boon's or a watch's. The favor's flash at the brow: the second heal a spell brings. Three sources, three places.",
+        "1.9x: the three Holy heals, 100 each, on three chests. The pour from the sky, 9.6 u wide: a spell's own heal. The bloom with no pour, 9.6 u across: a boon's or a watch's heal, not from the sky. The favor's flash at the brow: the second heal a spell brings.",
         STUDY,
       ],
       [
         fourVfour(),
-        "game zoom, 4v4. The Monk's boon flaring as a spell lands; one ally under the favor's flash with a bloom, one sealed with a parked mote, one closing a watch with the big bloom; a foe under a 6 u smite ray. At r 14 px the seal is a 2.5 px dot and the lid a 1.6 px arc: the brow reads as lit or not, and the bloom and the breath carry the rest.",
+        "game zoom, 4v4. The Monk's boon flaring as a spell lands; an ally under the favor's flash, one sealed with a parked mote, one closing a watch; a foe under a 6 u smite ray. At r 14 px the seal is a 2.5 px dot, the lid a 1.6 px arc: the brow reads lit or not.",
         STUDY,
       ],
     ],
@@ -1046,8 +1046,8 @@ extraRow(
             wear(
               { x: b[0], y: b[1], team: C.friend, health: 0.3, enchanted: true, hexed: true },
               K2.conditions(b, 2, rnd),
-              K2.guard(b, 45),
-              K2.lamp(b, "fill"),
+              K2.guard(b, 0.5),
+              K2.lamp(b, "fill", 0.45),
               mark(K2.eye(b)),
               K2.breath(b, 2, rnd, 1, true),
               favor(b, 1.05, false, 2.4),
@@ -1055,7 +1055,7 @@ extraRow(
           ],
           air: limitRing(b, 2.4),
         }),
-        "2.4x: a body in trouble, everything at once: hexed, two conditions on the left shoulder, a guard on the top rim, a lamp at the heart side, the eye at the brow with its breath, and the favor landing. Each Holy mark has its own place and none sits on another; the brow was the last place free, and this board takes it.",
+        "2.4x: a body in trouble, all at once: hexed, two conditions on the left shoulder, a guard on the top rim, a lamp at the heart side, the eye at the brow with its breath, the favor landing. Every Holy mark has its own place; the brow was the last place free.",
         STUDY,
       ],
       [
@@ -1073,7 +1073,7 @@ extraRow(
             plain(FOE),
           ],
         }),
-        "reduced motion: the favor as a still. No falling point: the flash stands at the brow at its fullest while the pour stands at full, one frame. The boon's rays stand out at full without the flare's travel; a watch closes in one step, lid flat and the end bloom at full. Nothing moves, everything is said.",
+        "reduced motion: the favor as a still. No falling point: the flash stands at the brow at its fullest while the pour stands at full, one frame. The boon's rays stand out at full without the flare's travel; a watch closes in one step, lid flat and end bloom at full.",
         STUDY,
       ],
       [
@@ -1084,7 +1084,7 @@ extraRow(
             plain(FOE),
           ],
         }),
-        "no caster in view: the Monk is off the left edge. The pour and the favor's falling point are the ally's own, from the sky; the boon's bloom on the next ally needs no Monk in frame either. Nothing on this board draws a line to the caster, so nothing is lost when the caster is out of the panel.",
+        "no caster in view: the Monk is off the left edge. The pour and the favor's falling point are the ally's own, from the sky; the boon's bloom on the next ally needs no Monk in frame either. Nothing on this board draws a line to the caster, so nothing is lost.",
         STUDY,
       ],
       [
@@ -1115,7 +1115,7 @@ const svg =
   text(
     LEFT,
     38,
-    "Devotion is worn in the mind: every Divine Favor mark sits at the brow. The favor falls onto it; a boon's rays reach for the hands; an eye closes when a watch pays.",
+    "Devotion is worn in the mind: every Divine Favor mark is at the brow. The favor falls onto it; a boon's rays reach for the hands; an eye closes as a watch pays.",
     13,
   ) +
   HEADS.map((h, i) => text(LEFT + i * (PW + GAP), 56, h, 11, C.inkDim)).join("") +
@@ -1137,7 +1137,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `favor ${String(FAVOR)} at rank 12, doubled under Smiter's Boon for Smiting spells · blaze 0.45 r, six rays to 0.63 r · end bloom 4 u + 1 u per 18 health, capped 14 u · pours by the healing board's ladder, 7 u at 70 to 14 u at 150`,
+    `favor ${String(FAVOR)} at rank 12, doubled by Smiter's Boon · blaze 0.45 r, six rays to 0.63 r · end bloom 4 u + 1 u per 18 health, capped 14 u · pours by the healing ladder, 7 u at 70 to 14 u at 150`,
     10,
     C.inkDim,
   ) +
