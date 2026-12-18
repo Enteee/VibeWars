@@ -220,16 +220,37 @@ is not on the wire; it is named below.
   the ghost's stand by id (all behind on this board), the mote count a
   constant per id (the degeneration is the status definition's, not a
   wire field). The gold edge is the elite flag.
-- **The step-in** is the `status-removed` or `status-expired` event for
-  the hex, followed in the same tick by the condition's `status-applied`
-  on the same body (Deep Wound for Phantom Pain, Cracked Armor for
-  Shrinking Armor): the catalog's `ends` trigger fires on expiry and on
-  removal alike. The condition's own cue is `body-conditions.ts` as it
-  is; the step-in plays before it and leaves it there. A plain image's
-  end is the `status-expired` alone: dust and the thinning ghost.
-- **The dispel** keys on the same `status-removed`; the hex board's
-  shatter plays. Where a removal also applies a condition the step-in
-  wins: the wound was earned.
+- **The step-in is this skill's own `impact`, on a hit that is not
+  `marked`.** Phantom Pain, Shrinking Armor and Illusion of Pain carry
+  an `ends` trigger under their own skill id, and the simulation logs
+  it as that skill firing (`#logFired`), so `signatureStrikeOf` fires
+  the hex's `impact` a second time at the end. The impact branches on
+  the hit alone: the cast's hit is `marked` (the hex's `status-applied`
+  with its `onBody`), and draws the pane forming; the end's hit is not
+  `marked`, has no `damage`, and for Illusion of Pain has `healed`,
+  and draws the step-in. Deep Wound and Cracked Armor have no `onBody`,
+  so the end hit never reads as a mark; their cue is
+  `body-conditions.ts` as it is, and the step-in leaves it there. The
+  trigger fires on expiry, on a strip and on death alike, so the one
+  impact covers every end.
+- **The hex's own end is `OnBodyEnd`, and for these three it draws
+  nothing.** The status leaving the snapshot and the trigger impact
+  always arrive together, the snapshot's drop up to a tick behind, and
+  a step-in drawn from both would play twice, the Mistrust and
+  Wastrel's Worry bug of #5385. The impact carries the step-in and
+  Illusion of Pain's closing ring; the `OnBodyEnd` of those three is
+  empty. The seven plain images have no end trigger and no second
+  impact: their `OnBodyEnd` is the dust and the thinning ghost, as the
+  hex board's panes end.
+- **The dispel** is the hex board's: a strip arrives as the stripper's
+  `impact` and the stripped pane's `OnBodyEnd`, and the shatter is
+  drawn there. The three with an `ends` trigger have no shatter of
+  their own: stripped, they step in, the wound was earned.
+- **Death.** The `ends` trigger fires when the bearer dies too
+  (`endAll` on death), so the step-in impact arrives at a corpse, and
+  `arena-scene` has already forgotten the body's `OnBodyEnd`. The
+  impact draws nothing on a dead actor: the image died with the body,
+  and the heal or the wound it would have left has nobody to land on.
 - **Images of Remorse's spark** is the damage event from the skill's
   id in the cast's tick, on the hexed body, drawn as the hex board's
   trigger spark at the head; the hex is the `status-applied` that
@@ -241,10 +262,11 @@ is not on the wire; it is named below.
   cases, and nothing more is needed.
 - **Illusion of Pain's pulse** is the damage event the status sends
   every whole second from the hex's id; the ring and the spark are
-  drawn from it, not from a clock. The end heal is a heal event on the
-  bearer from the same id, in the tick of the `status-expired` or
-  `status-removed`, or, on a recast, in the tick of the new
-  `status-applied`; the closing ring joins the heal to the end.
+  drawn from it, not from a clock. The end heal is the end hit above:
+  the hex's own `impact` with `healed` and no `damage`, and the closing
+  ring is drawn from `healedFor`. On a recast the heal fires first, so
+  the end hit arrives before the new cast's `marked` hit, in one tick;
+  the ring closes round the half-formed pane, as row 9 draws it.
 - **Migraine's drag bar** is the renderer's own: the snapshot carries
   only `castProgress`, a fraction, already slowed by the simulation.
   With Migraine in the body's status list the lilac bar sits at twice
