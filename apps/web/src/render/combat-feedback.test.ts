@@ -1262,6 +1262,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        applied: ["bleeding"],
       },
     ]);
   });
