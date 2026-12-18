@@ -54,8 +54,10 @@ This board adds the cold and the contagion, and four rules:
   species within 40 u each tick, for its remaining whole seconds, and
   the board shows the infection as board B's run: smoke along the ground
   from body to body that clings as Disease's clot. Minions and ghosts
-  are not flesh and never catch it, the Flesh Golem apart: it is fleshy
-  (`speciesOf`) and catches from and gives to players like any body.
+  are never fleshy to the walk, the Flesh Golem too: every minion is
+  `undead` to `speciesOf` and players are `human`, so no run ever
+  crosses between them. A minion can wear Disease from a direct cast
+  (Rotting Flesh) and pass it only to other undead within 40 u.
   Tainted Flesh's bearer refuses it: the run reaches the taint and stops.
 - **The hex pays at its end.** Rising Bile wears nothing but the gorge,
   a band that climbs with the seconds held, the one worn mark on a Dark
@@ -86,8 +88,8 @@ below both.
    wiki's 10..25 is the range; the catalog scales to twelve), -4 pips.
    Then the walk: each tick every living body of the same species within
    40 u catches it for the bearer's remaining whole seconds, once per
-   outbreak, by the run. A minion beside it catches nothing, unless it
-   is the Flesh Golem.
+   outbreak, by the run. A minion beside it catches nothing, the Flesh
+   Golem included.
 2. **Contagion (elite)**. 1 s self enchantment, 5 energy, 10 s recharge,
    60 s. Worn: the pox. The moment the bearer gains a condition, the
    plague thread (Curses, slice 3 board C) leaves the pox for every foe
