@@ -12,7 +12,7 @@
 // `dark-corpse-vocab.mjs`, which adds the two Death hearts, the step, the
 // corpse burst, the gaze and the eye, the aura beads, the knuckle, the
 // charge and the nova, the bile and the sheath. The study is at 1.4 px per
-// unit; the wells at 0.8 as every well board was (109 u across).
+// unit; the wells at 0.8 as every well board was (218 u across, radius 109).
 //
 // Geometry (visual-style.md §15, 1 px/u at game zoom): body r 14,
 // brass ring r+2.5..4, health bar r+8..12, cast bar r+15..19. Worn marks
@@ -310,7 +310,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "cast (1 s), no aftercast: the smoke gathers at the hand with no target in it, since the corpse is a random one in spell range. With no corpse nothing happens and the energy is spent: the renderer's fizzle, no smoke",
+      "cast (1 s), no aftercast: the smoke gathers at the hand with no target in it, since the corpse is a random one in spell range. With no corpse the cast is refused before any payment: nothing spent, nothing drawn",
       "the step, 300 ms: the afterimage where the caster stood, a deep shade with smoke letting go of it upward, and the caster already standing on the corpse with the landing smoke round them. The corpse flips to the exploited ink under their feet",
       "landed: the smoke thins outward and the two numbers come, +85 health in the renderer's green and +17 energy in its blue. The caster is wherever the corpse was: the step is the escape, the corpse the fuel",
       "1.9x: the two halves of a step. The afterimage is a body-shaped shade with no features, fading; the landing is six smoke tufts round the body letting go. The vanish's smoke curls down and pools; a step's rises and is gone. Nothing is left on the ground",
@@ -419,7 +419,7 @@ const bileBurst = (b, rnd, k, Z = S) => {
 
 // ---- the wells' stage (0.8 px/unit) ----------------------------------------------------
 
-const K08 = darkCorpseVocab(0.8); // the wells: 109 u across
+const K08 = darkCorpseVocab(0.8); // the wells: radius 109 u
 for (const k of [K, K19, K2, K1, K08]) k.Kc.rimOn.value = true;
 const WC = /** @type {Pt} */ ([130, 122]); // the corpse, the well's centre
 const W1 = /** @type {Pt} */ ([96, 100]), // foes inside
@@ -500,7 +500,7 @@ const wellNoCorpse = (kind, rnd) => {
       }),
     ],
     captions: [
-      "cast (1 s): the caster on the smoke, the renderer's violet pool rising on the nearest corpse within spell range, the heart growing in on the fallen body. The well is 109 u across, 26 s; the pool, its wisps and its rim are the renderer's (#4054)",
+      "cast (1 s): the caster on the smoke, the renderer's violet pool rising on the nearest corpse within spell range, the heart growing in on the fallen body. The well is 218 u across, 26 s; the pool, its wisps and its rim are the renderer's (#4054)",
       "inside: every foe in the well takes -5 pips, the heaviest degeneration a Dark well deals. The drain runs maroon droplets from each foe's feet to the heart, one a second, and the heart's own drips run down off it onto the pool: health leaving, twice told",
       "no corpse: the well rises under the caster and the price is 66% of the caster's own health, droplets off the hand into the caster's own pool, the heart at their feet. A Death well costs what the Curses wells did; the heart is the difference",
       "1.9x: Suffering's heart. The deep dome lit upper left, as every Dark heart; four smoke drips running down off its lower rim, each ending in a maroon seep on the pool. The rot's mark, moved from a minion's ribs to a well's heart: degeneration reads the same",
@@ -1217,7 +1217,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    "bodies 14 u · spell range 420 u · a well 109 u across · step 300 ms, bursts and clots 400 ms, threads 300 ms · 66% with no corpse (wells), 22% (Traversal) · masterless is team -1, foe to all",
+    "bodies 14 u · spell range 420 u · a well 218 u across · step 300 ms, bursts and clots 400 ms, threads 300 ms · 66% with no corpse (wells), 22% (Traversal) · masterless is team -1, foe to all",
     10,
     C.inkDim,
   ) +
