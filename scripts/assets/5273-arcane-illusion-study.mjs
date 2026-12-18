@@ -267,10 +267,10 @@ const rows = [];
 // 0 Family language ------------------------------------------------------------------
 {
   const rnd = prng(7);
-  const s1 = /** @type {Pt} */ ([38, 132]),
-    s2 = /** @type {Pt} */ ([96, 132]),
-    s3 = /** @type {Pt} */ ([158, 132]),
-    s4 = /** @type {Pt} */ ([206, 132]);
+  const s1 = /** @type {Pt} */ ([39, 132]),
+    s2 = /** @type {Pt} */ ([81, 132]),
+    s3 = /** @type {Pt} */ ([167, 132]),
+    s4 = /** @type {Pt} */ ([212, 132]);
   const e1 = /** @type {Pt} */ ([66, 128]),
     e2 = /** @type {Pt} */ ([180, 128]);
   rows.push({
@@ -285,12 +285,11 @@ const rows = [];
         air: K.thread(hand(CASTER, FOE), head(FOE)),
       }),
       scene({
-        Z: 2.4,
         actors: [
-          wear({ ...plain(s1), bar: false }, { under: K2.phantasm(s1, "behind"), over: "" }),
-          wear({ ...plain(s2), bar: false }, { under: K2.phantasm(s2, "ahead"), over: "" }),
-          wear({ ...plain(s3), bar: false }, { under: K2.phantasm(s3, "trailing"), over: "" }),
-          wear({ ...plain(s4), bar: false }, { under: "", over: K2.phantasm(s4, "over") }),
+          wear({ ...plain(s1), bar: false }, { under: K.phantasm(s1, "behind"), over: "" }),
+          wear({ ...plain(s2), bar: false }, { under: K.phantasm(s2, "ahead"), over: "" }),
+          wear({ ...plain(s3), bar: false }, { under: K.phantasm(s3, "trailing"), over: "" }),
+          wear({ ...plain(s4), bar: false }, { under: "", over: K.phantasm(s4, "over") }),
         ],
       }),
       scene({
@@ -316,7 +315,7 @@ const rows = [];
     ],
     captions: [
       "right foe: Domination's pane, the hex board's mirror shard. Left: Illusion's, the same pane with a silver bar on its lower edge, and a lilac ghost of the body up and behind it. A window shows what is there; a mirror, what is not",
-      "the four stands (2.4x): behind, this board's degeneration (the image feeds on the body); ahead, the misstep (board B: the foe strikes the image); trailing, the burden (board C: heel to heel); over, the mask (board C: the Visages)",
+      "the four stands (1.4x): behind, this board's degeneration (the image feeds on the body); ahead, the misstep (board B: the foe strikes the image); trailing, the burden (board C: heel to heel); over, the mask (board C: the Visages)",
       "the feed: motes cross from the body into the ghost, one per pip of degeneration (5 for Phantasm, 8 for Nightmare): the hex board's energy motes turned toward the image; what the mind feeds it is Health. Nothing past r+6 but the ghost",
       "the two ends (2.4x). Left, the step-in: the pane dissolves and the ghost steps into the body, leaving a condition where it stood (here a Deep Wound's notch). Right, the dispel: the image was never there; it breaks into shards",
     ],

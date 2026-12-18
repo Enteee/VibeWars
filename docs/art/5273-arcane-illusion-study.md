@@ -49,7 +49,8 @@ foe sees is not there. This board adds the image and four rules:
   on the body (this board). Ahead: the misstep, the foe strikes the
   image (board B). Trailing, heel to heel on a glass chain: the burden
   (board C). Over, on the body and larger: the mask, an illusion worn
-  (board C). Row 0 shows the four side by side at 2.4x.
+  (board C). Row 0 shows the four side by side at the study's 1.4x: at the
+  2.4x close-up scale four stands do not fit one panel.
 - **An Illusion pane is silvered.** A second highlight bar along the
   pane's lower right edge. Domination's pane is a window, it shows
   what is there; Illusion's is a mirror, it shows what is not. The
