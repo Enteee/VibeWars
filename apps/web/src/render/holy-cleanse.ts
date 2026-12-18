@@ -88,6 +88,8 @@ const DRAW_FADE = 0.15;
 const DRAW_SAG = 0.35;
 const DRAW_WIDTH = 0.8;
 const DRAW_MOTES = 5;
+/** How far round the Monk's hand the thread's end, its smudge slots and the bloom may sit, px (#5403). */
+const DRAW_HAND_REACH = 36;
 /** The tile: off the top, rad, inside the rim, px, and its side, px. */
 const TILE_AT = 25 * DEGREE;
 const TILE_IN = 1.5;
@@ -527,6 +529,12 @@ export const DRAW_CONDITIONS: SkillSignature = {
       const box = boundsAround(x, y, radius);
       return { ...box, left: box.left - 260, right: box.right + 260 };
     },
+    casterBounds: (hand) => ({
+      left: hand.x - DRAW_HAND_REACH,
+      top: hand.y - DRAW_HAND_REACH,
+      right: hand.x + DRAW_HAND_REACH,
+      bottom: hand.y + DRAW_HAND_REACH,
+    }),
   },
 };
 

@@ -19,7 +19,7 @@ import {
   type ImpactHit,
   type SignaturePainter,
 } from "./skill-signatures.js";
-import { type Shapes, hit, recorder, seen, strike } from "./signatures/test-support.js";
+import { type Shapes, hit, nearCaster, recorder, seen, strike } from "./signatures/test-support.js";
 
 /** The slice's thirteen, and whether each lands on an ally its heal found with nothing to do (#5368). */
 const EMPTY_TARGET = {
@@ -367,5 +367,15 @@ describe("each heal's own case (#5368)", () => {
       });
     expect(drawn(stopped(0.05)).length).toBeGreaterThan(0);
     expect(drawn(stopped(0.25))).toEqual([]);
+  });
+
+  it("monk.gift-of-health: its casterBounds hold the banked hand, the ally a screen off (#5403)", () => {
+    const art = impactOf("monk.gift-of-health");
+    for (const age of [0.05, 2, 5.9]) {
+      const frame = heal(age, { ...MONK, hits: [healed({ at: { x: 1400, y: 300 } })] });
+      const { near, outside } = nearCaster(art, frame, 40);
+      expect(near, String(age)).toBeGreaterThan(0);
+      expect(outside, String(age)).toEqual([]);
+    }
   });
 });

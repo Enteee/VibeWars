@@ -446,6 +446,7 @@ import {
   pulsesBetween,
   pulseTimes,
   signatureOf,
+  strikeSeen,
   type GroundAuraArt,
   type GroundPulseArt,
   type GroundPulseFrame,
@@ -4288,14 +4289,14 @@ export class ArenaScene extends Phaser.Scene {
       if (frame === undefined || frame.age > live.art.life(frame)) {
         return false;
       }
-      const seen = overlaps(live.art.bounds(frame.at.x, frame.at.y, frame.radius), view);
-      if (!live.shaken && seen && live.art.shake !== undefined) {
+      const landedInView = overlaps(live.art.bounds(frame.at.x, frame.at.y, frame.radius), view);
+      if (!live.shaken && landedInView && live.art.shake !== undefined) {
         landed.push(frame.at);
         shake = live.art.shake;
       }
       live.shaken = true;
       const ground = this.signatureGroundOf(live.seen.get(strikeAnchor(live.strike))?.layer ?? 0);
-      if (seen && ground !== undefined) {
+      if (strikeSeen(live.art, frame, view) && ground !== undefined) {
         live.art.paintGround(ground, frame);
         live.art.paintAir(air, frame);
       }

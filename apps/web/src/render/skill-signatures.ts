@@ -14,7 +14,7 @@ import type {
 } from "@vibewars/game-core";
 
 import type { CastBeat } from "./attack-clock.js";
-import type { Box } from "./graphics-cull.js";
+import { type Box, overlaps } from "./graphics-cull.js";
 import type { GuardBeat, TurnBeat } from "./guard-beats.js";
 import { ELEMENTALIST_SIGNATURES } from "./signatures/elementalist.js";
 import { MONK_SIGNATURES } from "./signatures/monk.js";
@@ -219,6 +219,8 @@ export interface ImpactArt {
   readonly shake?: Shake;
   /** Everything it may paint for a strike at `x`, `y`, `radius` across, world px. */
   bounds(x: number, y: number, radius: number): Box;
+  /** What it paints around the caster's hand `hand`, world px, for an art that draws there after the land (#5403). */
+  casterBounds?(hand: Point): Box;
   /**
    * Whether it plays on the body it was cast on when nothing happened to it
    * (#5368): a heal on a full-health ally sends no event, and still lands
@@ -360,6 +362,21 @@ export function pulseTimes(skill: Skill, startedAt: number): number[] {
     }
   }
   return [];
+}
+
+/**
+ * Whether a strike paints anything in `view` (#5403): its hit's box, or the
+ * box round its caster's hand for an art that draws there.
+ */
+export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boolean {
+  if (overlaps(art.bounds(frame.at.x, frame.at.y, frame.radius), view)) {
+    return true;
+  }
+  return (
+    art.casterBounds !== undefined &&
+    frame.caster !== undefined &&
+    overlaps(art.casterBounds(frame.caster), view)
+  );
 }
 
 /** The pulses that landed after `from` and by `to`, match clock s. */

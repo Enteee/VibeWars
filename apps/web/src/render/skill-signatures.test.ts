@@ -8,9 +8,11 @@ import {
   SIGNATURE_TABLES,
   signatureOf,
   SKILL_SIGNATURES,
+  strikeSeen,
   type CastFrame,
   type GroundAuraArt,
   type GroundAuraFrame,
+  type ImpactArt,
   type ImpactFrame,
   type ProjectileFrame,
   type SignaturePainter,
@@ -512,5 +514,52 @@ describe("ground auras: wards that never pulse (#5299)", () => {
       expect(hue, fill.colour.toString(16)).toBeGreaterThanOrEqual(20);
       expect(hue, fill.colour.toString(16)).toBeLessThanOrEqual(60);
     }
+  });
+});
+
+describe("strikeSeen (#5403)", () => {
+  const view = { left: 0, top: 0, right: 800, bottom: 600 };
+  const hitArt: ImpactArt = {
+    life: () => 1,
+    paintGround: () => undefined,
+    paintAir: () => undefined,
+    bounds: (x, y, radius) => ({
+      left: x - radius,
+      top: y - radius,
+      right: x + radius,
+      bottom: y + radius,
+    }),
+  };
+  const handArt: ImpactArt = {
+    ...hitArt,
+    casterBounds: (hand) => ({
+      left: hand.x - 8,
+      top: hand.y - 8,
+      right: hand.x + 8,
+      bottom: hand.y + 8,
+    }),
+  };
+  const inView = { x: 400, y: 300 };
+  const offView = { x: 2000, y: 300 };
+
+  it("is seen by its hit, wherever its caster stands", () => {
+    expect(strikeSeen(handArt, strike(0, { at: inView, caster: offView }), view)).toBe(true);
+    expect(strikeSeen(hitArt, strike(0, { at: inView, caster: offView }), view)).toBe(true);
+  });
+
+  it("is seen by its caster's hand only for an art that draws there", () => {
+    expect(strikeSeen(handArt, strike(0, { at: offView, caster: inView }), view)).toBe(true);
+    expect(strikeSeen(hitArt, strike(0, { at: offView, caster: inView }), view)).toBe(false);
+  });
+
+  it("is not seen with both off view, or with its caster gone", () => {
+    expect(strikeSeen(handArt, strike(0, { at: offView, caster: offView }), view)).toBe(false);
+    expect(
+      strikeSeen(
+        handArt,
+        strike(0, { at: offView, caster: undefined, casterFeet: undefined }),
+        view,
+      ),
+    ).toBe(false);
   });
 });

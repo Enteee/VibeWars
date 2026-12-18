@@ -19,6 +19,7 @@ import {
   fillRecorder,
   hit,
   marks,
+  nearCaster,
   onBody,
   seen,
   strike,
@@ -366,5 +367,18 @@ describe("Protection Prayers' cleanses, pacts and Rebirth (#5395)", () => {
       expect(point.y).toBeLessThanOrEqual(box.bottom);
     }
     expect(bodyShapes(art, frame).length).toBeGreaterThan(0);
+  });
+
+  it("monk.draw-conditions: its casterBounds hold the thread's end and the Monk's smudges, the ally a screen off (#5403)", () => {
+    const art = impactOf("monk.draw-conditions");
+    const hits = [
+      hit({ at: { x: 1400, y: 300 }, damage: 0, removed: 3 }),
+      hit({ at: MONK.casterFeet, damage: 0, healed: 1, healedFor: 60 }),
+    ];
+    for (const age of [0.05, 0.2, 0.3, 0.4, 0.6]) {
+      const { near, outside } = nearCaster(art, land(age, hits), 60);
+      expect(near, String(age)).toBeGreaterThan(0);
+      expect(outside, String(age)).toEqual([]);
+    }
   });
 });

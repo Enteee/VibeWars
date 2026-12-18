@@ -8,7 +8,7 @@ import {
   type ImpactHit,
   type Point,
 } from "./skill-signatures.js";
-import { type Shapes, hit, seen, strike } from "./signatures/test-support.js";
+import { type Shapes, hit, nearCaster, seen, strike } from "./signatures/test-support.js";
 
 /** The slice's twelve, and whether each has a cast look of its own (#5383). */
 const CAST = {
@@ -296,5 +296,30 @@ describe("Healing Prayers' shared heals and resurrections (#5383)", () => {
     // From the front, clockwise: a quarter in has not yet come round to the east.
     expect(east(0.2)).toBeLessThan(AREA_ADJACENT);
     expect(east(0.9)).toBeGreaterThanOrEqual(AREA_ADJACENT);
+  });
+
+  it.each(["monk.light-of-deliverance", "monk.healing-burst"])(
+    "%s: its casterBounds hold the banked hand, the bodies a screen off (#5403)",
+    (id) => {
+      const art = impactOf(id);
+      const hits = [healed(1400), healed(1430, 310)];
+      // Past the heal: Light of Deliverance's source and bands over the Monk are the land's.
+      for (const age of [2, 10, 19.9]) {
+        const { near, outside } = nearCaster(art, land(age, { hits }), 40);
+        expect(near, `${id} ${String(age)}`).toBeGreaterThan(0);
+        expect(outside, `${id} ${String(age)}`).toEqual([]);
+      }
+    },
+  );
+
+  it("monk.infuse-health: its casterBounds hold the band's end and the hollow, the ally a screen off (#5403)", () => {
+    const art = impactOf("monk.infuse-health");
+    for (const age of [0.05, 0.2, 0.5, 0.9]) {
+      for (const hits of [[healed(1400)], [full(1400, 300)]]) {
+        const { near, outside } = nearCaster(art, land(age, { hits, casterPaid: 40 }), 40);
+        expect(near, String(age)).toBeGreaterThan(0);
+        expect(outside, String(age)).toEqual([]);
+      }
+    }
   });
 });

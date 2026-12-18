@@ -9,7 +9,7 @@ import {
   SURGE_WIDTH,
 } from "./ether-signatures.js";
 import { ETHER_CORE, ETHER_HARM, ETHER_HEM, ETHER_SILVER, etherBloom } from "./ether-vocab.js";
-import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
+import { hit, marks, nearCaster, strike, type Mark } from "./signatures/test-support.js";
 import { signatureOf, type ImpactArt, type ImpactFrame } from "./skill-signatures.js";
 
 function impactOf(id: string): ImpactArt {
@@ -154,6 +154,15 @@ describe("Energy Boon's land (#5386)", () => {
     );
     expect(thread).toHaveLength(1);
     expect(thread[0]?.points[0]).toEqual({ x: 200, y: 260 });
+  });
+
+  it("its casterBounds hold the thread's end and the caster's beads, the ally a screen off (#5403)", () => {
+    const far = hit({ at: { x: 1400, y: 300 }, damage: 0, marked: true });
+    for (const age of [0.05, 0.2, 0.35, 0.5]) {
+      const { near, outside } = nearCaster(art, strike(age, { hits: [far, self] }), 60);
+      expect(near, String(age)).toBeGreaterThan(0);
+      expect(outside, String(age)).toEqual([]);
+    }
   });
 
   it("cast on itself, draws no thread and seven beads", () => {
