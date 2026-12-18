@@ -96,6 +96,9 @@ const FLOURISHES: readonly string[] = [
  * holy-worn.test.ts tests them.
  * The shared heals and resurrections (#5383) bloom only on a body a heal
  * reached, and rise only on one raised; holy-party.test.ts tests them.
+ * The Protection Prayers cleanses, pacts and Rebirth (#5395) wipe only on a
+ * body that lost a status, and pour only on one a heal reached;
+ * holy-cleanse.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -138,6 +141,17 @@ const HEALS: readonly string[] = [
   "monk.restore-life",
   "monk.resurrection-chant",
   "monk.renew-life",
+  "monk.mend-condition",
+  "monk.mend-ailment",
+  "monk.dismiss-condition",
+  "monk.mending-touch",
+  "monk.restore-condition",
+  "monk.draw-conditions",
+  "monk.extinguish",
+  "monk.convert-hexes",
+  "monk.divert-hexes",
+  "monk.amity",
+  "monk.rebirth",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

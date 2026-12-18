@@ -856,7 +856,7 @@ export const RETRIBUTION: SkillSignature = capped({
 // --- Strength of Honor: a gold disc on the weapon hand ----------------------
 
 /** The weapon hand: a share of the height up, radii out to the right. */
-const HAND_UP = 0.5;
+export const HAND_UP = 0.5;
 const HAND_SIDE = 0.95;
 /** The disc's radius, radii; its motes' lap, s. */
 const DISC = 0.3;

@@ -169,6 +169,8 @@ export interface ImpactHit {
   readonly healedFor: number;
   /** How many of its statuses this strike took off it (#5368). */
   readonly removed: number;
+  /** How many of those were hexes (#5395). */
+  readonly removedHexes: number;
   /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**

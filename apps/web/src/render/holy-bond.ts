@@ -45,6 +45,7 @@ import {
 import { bloom, giveBack, HEAL_SECONDS, liftPane, mend } from "./holy-mend.js";
 import { HOLY_CAST } from "./holy-statuses.js";
 import { HOLY_CORE, HOLY_GOLD, HOLY_LIGHT, HOLY_MOTE } from "./holy-strikes.js";
+import { mixColour } from "./body-reactions.js";
 import { noise } from "./meteor-shower.js";
 import type {
   ImpactArt,
@@ -95,7 +96,7 @@ const LEASH_MOTE = 1.1;
 const BARRIER_HEART = 0.4;
 /** Life Attunement's hush-grey stroke at the weapon hand: off the top, rad, inside the edge, px. */
 export const HUSH = 0x7c8794;
-const HUSH_DARK = 0x2a2f36;
+export const HUSH_DARK = 0x2a2f36;
 const HUSH_FROM = 111.6 * DEGREE;
 const HUSH_TO = 147.6 * DEGREE;
 const HUSH_IN = 1.2;
@@ -112,8 +113,10 @@ const LIFT_SECONDS = 0.45;
 const LIFT_RISE = 1 / 3;
 const LIFT_MOST = 2;
 /** The condition's grey-brown, as the statuses board draws it. */
-const SMUDGE = 0x6e6a5c;
+export const SMUDGE = 0x6e6a5c;
 const SMUDGE_LIT = 0x9a948a;
+/** Burning's heart in a smudge (#5395): the ember. */
+const EMBER = 0xe0883a;
 /** Zealous Benediction's return: seven energy's worth. */
 const ZEAL_MOTES = 7;
 
@@ -397,41 +400,73 @@ function answer(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): 
   bloom(painter, chestOf(bodyOf(frame, hit)), k, 1, guardBloom(hit.healedFor));
 }
 
-/** Where the `index`th condition sits: the left shoulder, the next ones outward and a little lower. */
-function smudgeSlot(frame: ImpactFrame, hit: ImpactHit, index: number): Point {
-  const slot = shoulder(hit.at, frame.radius, hit.tall, -1);
-  return { x: slot.x - frame.radius * 0.3 * index, y: slot.y + frame.radius * 0.1 * index };
+/** Where the `index`th condition sits on a body at `at`, `tall` high: the left shoulder, the next ones outward and a little lower (#5395 reuses it). */
+export function smudgeSlot(at: Point, radius: number, tall: number, index: number): Point {
+  const slot = shoulder(at, radius, tall, -1);
+  return { x: slot.x - radius * 0.3 * index, y: slot.y + radius * 0.1 * index };
 }
 
 /**
- * The smudge lift (#5394; board C reuses it): `min(removed, 2)` grey-brown
- * smudges at the left shoulder rising a third of a radius and thinning to
- * nothing over 0.45 s, giving off grey motes. No stroke, no flash. Under
- * reduced motion each stands part lifted for the 0.45 s, no motes.
+ * One condition at `c` (#5395 reuses it): four grey-brown discs curling up,
+ * `lift` radii higher and thinner, `alpha` its light. `ember` 0..1 is
+ * Burning's orange heart, going grey as it falls to 0.
  */
-export function smudgeLift(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
-  if (frame.age >= LIFT_SECONDS) {
+export function smudge(
+  painter: SignaturePainter,
+  c: Point,
+  radius: number,
+  lift: number,
+  alpha: number,
+  seed: number,
+  ember = 0,
+): void {
+  for (let disc = 0; disc < 4; disc += 1) {
+    painter.fillStyle(disc % 2 === 0 ? SMUDGE_LIT : SMUDGE, 0.85 * alpha * (1 - disc * 0.12));
+    painter.fillCircle(
+      c.x + (disc - 1.5) * radius * 0.15 + (noise(seed, 700 + disc) - 0.5) * 1.6,
+      c.y - radius * lift - disc * radius * 0.11 * (1 + lift),
+      radius * (0.19 - disc * 0.03) * (1 - lift * 0.3),
+    );
+  }
+  if (ember <= 0) {
     return;
   }
-  const k = frame.reducedMotion ? 0.5 : frame.age / LIFT_SECONDS;
+  const heart = { x: c.x, y: c.y - radius * lift };
+  painter.fillStyle(mixColour(SMUDGE, EMBER, ember), 0.95 * alpha);
+  painter.fillCircle(heart.x, heart.y, radius * 0.13);
+  painter.fillStyle(HOLY_CORE, 0.9 * alpha * ember);
+  painter.fillCircle(heart.x, heart.y, radius * 0.06);
+  painter.fillStyle(EMBER, 0.8 * alpha * ember);
+  painter.fillCircle(heart.x + radius * 0.1, heart.y - radius * 0.22, 0.7);
+}
+
+/**
+ * `count` conditions lifting off `hit`'s left shoulder, `k` 0..1 through the
+ * lift (#5395 reuses it): each rises a third of a radius and thins to
+ * nothing, and past 0.3 gives off grey and gold motes by turns, no higher
+ * than r+6. `ember` lights the first as Burning, going grey as it rises.
+ * `motes` false keeps them still.
+ */
+export function liftSmudges(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  count: number,
+  k: number,
+  ember = false,
+  motes = true,
+): void {
   const r = frame.radius;
   const lift = LIFT_RISE * k;
-  for (let index = 0; index < Math.min(hit.removed, LIFT_MOST); index += 1) {
-    const c = smudgeSlot(frame, hit, index);
-    for (let disc = 0; disc < 4; disc += 1) {
-      painter.fillStyle(disc % 2 === 0 ? SMUDGE_LIT : SMUDGE, 0.85 * (1 - k) * (1 - disc * 0.12));
-      painter.fillCircle(
-        c.x + (disc - 1.5) * r * 0.15 + (noise(frame.seed, 700 + disc) - 0.5) * 1.6,
-        c.y - r * lift - disc * r * 0.11 * (1 + lift),
-        r * (0.19 - disc * 0.03) * (1 - lift * 0.3),
-      );
-    }
-    if (frame.reducedMotion || k < 0.3) {
+  for (let index = 0; index < count; index += 1) {
+    const c = smudgeSlot(hit.at, r, hit.tall, index);
+    smudge(painter, c, r, lift, 1 - k, frame.seed, ember && index === 0 ? 1 - k : 0);
+    if (!motes || k < 0.3) {
       continue;
     }
     const t = (k - 0.3) / 0.7;
-    painter.fillStyle(SMUDGE_LIT, 0.8 * (1 - t));
     for (let speck = 0; speck < 4; speck += 1) {
+      painter.fillStyle(speck % 2 === 0 ? SMUDGE_LIT : HOLY_LIGHT, 0.8 * (1 - t));
       painter.fillCircle(
         c.x + (noise(frame.seed, 710 + speck + index * 4) - 0.5) * r * 0.5,
         c.y - r * (0.3 + t * 0.55) - speck * 1.1 * t,
@@ -439,6 +474,28 @@ export function smudgeLift(painter: SignaturePainter, frame: ImpactFrame, hit: I
       );
     }
   }
+}
+
+/**
+ * The smudge lift (#5394): `min(removed, 2)` grey-brown smudges at the left
+ * shoulder rising a third of a radius and thinning to nothing over 0.45 s,
+ * giving off motes. No stroke, no flash. Under reduced motion each stands
+ * part lifted for the 0.45 s, no motes.
+ */
+export function smudgeLift(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  if (frame.age >= LIFT_SECONDS) {
+    return;
+  }
+  const k = frame.reducedMotion ? 0.5 : frame.age / LIFT_SECONDS;
+  liftSmudges(
+    painter,
+    frame,
+    hit,
+    Math.min(hit.removed, LIFT_MOST),
+    k,
+    false,
+    !frame.reducedMotion,
+  );
 }
 
 /** Life Sheath's cast: the conditions it took lifting off the left shoulder. */

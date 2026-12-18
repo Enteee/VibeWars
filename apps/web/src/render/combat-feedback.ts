@@ -1,4 +1,4 @@
-import { getSkill, isWeaponId, vec2, WEAPONS } from "@vibewars/game-core";
+import { findStatusDefinition, getSkill, isWeaponId, vec2, WEAPONS } from "@vibewars/game-core";
 import type { CombatMessage, MatchSnapshot } from "@vibewars/game-session";
 
 import { floatingCueFor, type FloatingCue } from "../ui/combat-readouts.js";
@@ -80,6 +80,8 @@ export interface StrikeHit {
   readonly healedFor: number;
   /** How many of its statuses it lost (#5368): its `status-removed` events. */
   readonly removed: number;
+  /** How many of those were hexes (#5395). */
+  readonly removedHexes: number;
   /** Whether it was knocked down. */
   readonly knocked: boolean;
   /** Whether this strike put a status with a look of its own (`onBody`) on it. */
@@ -117,6 +119,7 @@ interface StrikeTally {
   healed: number;
   healedFor: number;
   removed: number;
+  removedHexes: number;
   knocked: boolean;
   marked: boolean;
   interrupted: boolean;
@@ -137,6 +140,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       healed: 0,
       healedFor: 0,
       removed: 0,
+      removedHexes: 0,
       knocked: false,
       marked: false,
       interrupted: false,
@@ -145,7 +149,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     hits.set(id, known);
     return known;
   };
-  const removed = new Map<string, number>();
+  const removed = new Map<string, { all: number; hexes: number }>();
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
@@ -161,7 +165,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       healed.healed += 1;
       healed.healedFor += event.amount;
     } else if (event.kind === "status-removed") {
-      removed.set(event.targetId, (removed.get(event.targetId) ?? 0) + 1);
+      const lost = removed.get(event.targetId) ?? { all: 0, hexes: 0 };
+      lost.all += 1;
+      lost.hexes += findStatusDefinition(event.statusId)?.category === "hex" ? 1 : 0;
+      removed.set(event.targetId, lost);
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
       burnSeconds = Math.max(burnSeconds, event.durationSeconds ?? 0);
@@ -198,10 +205,11 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   }
   // A removal counts on a body the strike touched, but makes no hit of its
   // own: no other skill starts playing on a body it only stripped (#5368).
-  for (const [id, count] of removed) {
+  for (const [id, lost] of removed) {
     const known = hits.get(id);
     if (known !== undefined) {
-      known.removed += count;
+      known.removed += lost.all;
+      known.removedHexes += lost.hexes;
     }
   }
   return {

@@ -740,6 +740,7 @@ describe("signature strikes (#5279)", () => {
           healed: 0,
           healedFor: 0,
           removed: 0,
+          removedHexes: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -787,6 +788,7 @@ describe("signature strikes (#5279)", () => {
         healed: 0,
         healedFor: 0,
         removed: 0,
+        removedHexes: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -799,6 +801,7 @@ describe("signature strikes (#5279)", () => {
         healed: 1,
         healedFor: 29,
         removed: 0,
+        removedHexes: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -824,6 +827,7 @@ describe("signature strikes (#5279)", () => {
         healed: 0,
         healedFor: 0,
         removed: 0,
+        removedHexes: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -849,6 +853,7 @@ describe("signature strikes (#5279)", () => {
         healed: 0,
         healedFor: 0,
         removed: 0,
+        removedHexes: 0,
         knocked: true,
         marked: false,
         interrupted: false,
@@ -882,6 +887,7 @@ describe("signature strikes (#5279)", () => {
         healed: 0,
         healedFor: 0,
         removed: 0,
+        removedHexes: 0,
         knocked: false,
         marked: true,
         interrupted: false,
@@ -896,6 +902,7 @@ describe("signature strikes (#5279)", () => {
         healed: 0,
         healedFor: 0,
         removed: 0,
+        removedHexes: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -918,6 +925,7 @@ describe("signature strikes (#5279)", () => {
         healed: 0,
         healedFor: 0,
         removed: 0,
+        removedHexes: 0,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -950,6 +958,7 @@ describe("signature strikes (#5279)", () => {
           healed: 2,
           healedFor: 179,
           removed: 0,
+          removedHexes: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -969,6 +978,31 @@ describe("signature strikes (#5279)", () => {
       ]);
     });
 
+    it("counts the hexes among the statuses a strike took off a body it touched", () => {
+      const divert = heal("monk.divert-hexes", [
+        used("monk.divert-hexes", "ally"),
+        { kind: "status-removed", targetId: "ally", statusId: "scourge-healing" },
+        { kind: "status-removed", targetId: "ally", statusId: "empathy" },
+        { kind: "status-removed", targetId: "ally", statusId: "bleeding" },
+        { kind: "status-removed", targetId: "ally", statusId: "crippled" },
+        { kind: "status-removed", targetId: "other", statusId: "empathy" },
+        { kind: "heal", targetId: "ally", amount: 126 },
+      ]);
+      expect(signatureStrikeOf(divert)?.hits).toMatchObject([
+        { id: "ally", healed: 1, healedFor: 126, removed: 4, removedHexes: 2 },
+      ]);
+    });
+
+    it("lands a removal alone on the target of a cleanse that asks for it", () => {
+      const mend = heal("monk.mend-ailment", [
+        used("monk.mend-ailment", "ally"),
+        { kind: "status-removed", targetId: "ally", statusId: "bleeding" },
+      ]);
+      expect(signatureStrikeOf(mend)?.hits).toMatchObject([
+        { id: "ally", healed: 0, removed: 1, removedHexes: 0 },
+      ]);
+    });
+
     it("lands an empty heal on its target only for an art that asks, never on its caster", () => {
       const full = (skillId: string, targetId: string) =>
         signatureStrikeOf(heal(skillId, [used(skillId, targetId)]))?.hits;
@@ -981,6 +1015,7 @@ describe("signature strikes (#5279)", () => {
           healed: 0,
           healedFor: 0,
           removed: 0,
+          removedHexes: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1029,6 +1064,7 @@ describe("signature strikes (#5279)", () => {
           healed: 0,
           healedFor: 0,
           removed: 0,
+          removedHexes: 0,
           knocked: false,
           marked: false,
           interrupted: false,
@@ -1064,6 +1100,7 @@ describe("signature strikes (#5279)", () => {
       healed: 0,
       healedFor: 0,
       removed: 0,
+      removedHexes: 0,
       knocked: false,
       marked: false,
       interrupted: true,

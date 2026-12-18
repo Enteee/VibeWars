@@ -354,8 +354,8 @@ export function mend(look: Mend): ImpactArt {
   };
 }
 
-/** The plain heal on each body: the ladder's pour, the bloom, the settle and the pool. */
-function plainHeal(delay = 0, beat = BEAT): Required<Pick<Mend, "air" | "ground">> {
+/** The plain heal on each body: the ladder's pour, the bloom, the settle and the pool; `delay` s late (#5395 reuses it). */
+export function plainHeal(delay = 0, beat = BEAT): Required<Pick<Mend, "air" | "ground">> {
   return {
     air(painter, frame, hit, index) {
       healAir(painter, frame, hit, index, beatOf(frame, delay, beat), pourWidth(hit.healedFor));
@@ -592,6 +592,22 @@ const CURE_DELAY = 0.1;
 /** Cure Hex's heal: the plain one, late, and quicker to fit the heal's 0.6 s. */
 const CURED = plainHeal(CURE_DELAY, (HEAL_SECONDS - CURE_DELAY) / 2);
 
+/** A hex's violet pane at `at` on a body of `radius`, `alpha` its light (#5395 reuses it). */
+export function paneAt(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
+  const wide = radius * 0.3;
+  const tall = radius * 0.36;
+  const pane = (share: number): Point[] => [
+    { x: at.x - wide * share, y: at.y + tall * 0.3 * share },
+    { x: at.x + wide * 0.2 * share, y: at.y - tall * share },
+    { x: at.x + wide * share, y: at.y - tall * 0.2 * share },
+    { x: at.x - wide * 0.2 * share, y: at.y + tall * share },
+  ];
+  painter.fillStyle(VIOLET_DEEP, alpha);
+  painter.fillPoints(pane(1), true);
+  painter.fillStyle(HEX_COLOUR, alpha);
+  painter.fillPoints(pane(0.7), true);
+}
+
 /** The hex's pane in the shoulder slot: rising `rise` 0..1, shattered upward `shatter` 0..1. */
 export function hexPane(
   painter: SignaturePainter,
@@ -602,19 +618,8 @@ export function hexPane(
 ): void {
   const slot = shoulder(hit.at, frame.radius, hit.tall, 1);
   const at = { x: slot.x, y: slot.y + PANE_FROM * (1 - rise) };
-  const wide = frame.radius * 0.3;
-  const tall = frame.radius * 0.36;
   if (shatter <= 0) {
-    const pane = (share: number): Point[] => [
-      { x: at.x - wide * share, y: at.y + tall * 0.3 * share },
-      { x: at.x + wide * 0.2 * share, y: at.y - tall * share },
-      { x: at.x + wide * share, y: at.y - tall * 0.2 * share },
-      { x: at.x - wide * 0.2 * share, y: at.y + tall * share },
-    ];
-    painter.fillStyle(VIOLET_DEEP, 1);
-    painter.fillPoints(pane(1), true);
-    painter.fillStyle(HEX_COLOUR, 1);
-    painter.fillPoints(pane(0.7), true);
+    paneAt(painter, at, frame.radius, 1);
     return;
   }
   painter.fillStyle(HOLY_CORE, 0.9 * (1 - shatter * 0.6) * (1 - shatter));
@@ -1130,6 +1135,37 @@ const PALM_BEAT = 0.15;
 /** Healing Touch's bloom, a size up from Orison's for the doubled Divine Favor, px. */
 const TOUCH_BLOOM = 8;
 
+/** The palm flash where the Monk's palm meets `hit`'s shoulder, on the Monk's side, motes thrown off it (#5395 reuses it). */
+export function palmFlash(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  const side = frame.caster === undefined ? 1 : Math.sign(frame.caster.x - hit.at.x) || 1;
+  const contact = { x: hit.at.x + side * frame.radius * 0.8, y: hit.at.y - hit.tall * 0.6 };
+  const flash = beatOf(frame, 0, PALM_BEAT);
+  const dim = dimOf(flash);
+  if (flash <= 0 || dim <= 0) {
+    return;
+  }
+  const r = PALM * (0.5 + 0.5 * onOf(flash));
+  painter.fillStyle(HOLY_LIGHT, 0.3 * dim);
+  painter.fillCircle(contact.x, contact.y, r * 1.5);
+  painter.fillStyle(HOLY_LIGHT, 0.6 * dim);
+  painter.fillCircle(contact.x, contact.y, r);
+  painter.fillStyle(HOLY_CORE, dim);
+  painter.fillCircle(contact.x, contact.y, r * 0.5);
+  if (frame.reducedMotion) {
+    return;
+  }
+  for (let step = 0; step < PALM_MOTES; step += 1) {
+    const angle = noise(frame.seed, 720 + step) * TURN;
+    const far = r * (1 + 0.9 * noise(frame.seed, 740 + step));
+    mote(
+      painter,
+      { x: contact.x + Math.cos(angle) * far, y: contact.y + Math.sin(angle) * far * 0.8 },
+      1.1,
+      0.8 * dim,
+    );
+  }
+}
+
 /**
  * Healing Touch (#5368): no sky. A flash where the palm meets the ally's
  * shoulder, on the Monk's side, motes thrown off it, and an 8 u bloom.
@@ -1138,34 +1174,7 @@ export const HEALING_TOUCH: SkillSignature = {
   cast: HOLY_CAST,
   impact: mend({
     air(painter, frame, hit, index) {
-      const side = frame.caster === undefined ? 1 : Math.sign(frame.caster.x - hit.at.x) || 1;
-      const contact = { x: hit.at.x + side * frame.radius * 0.8, y: hit.at.y - hit.tall * 0.6 };
-      const flash = beatOf(frame, 0, PALM_BEAT);
-      const dim = dimOf(flash);
-      if (flash > 0 && dim > 0) {
-        const r = PALM * (0.5 + 0.5 * onOf(flash));
-        painter.fillStyle(HOLY_LIGHT, 0.3 * dim);
-        painter.fillCircle(contact.x, contact.y, r * 1.5);
-        painter.fillStyle(HOLY_LIGHT, 0.6 * dim);
-        painter.fillCircle(contact.x, contact.y, r);
-        painter.fillStyle(HOLY_CORE, dim);
-        painter.fillCircle(contact.x, contact.y, r * 0.5);
-        if (!frame.reducedMotion) {
-          for (let step = 0; step < PALM_MOTES; step += 1) {
-            const angle = noise(frame.seed, 720 + step) * TURN;
-            const far = r * (1 + 0.9 * noise(frame.seed, 740 + step));
-            mote(
-              painter,
-              {
-                x: contact.x + Math.cos(angle) * far,
-                y: contact.y + Math.sin(angle) * far * 0.8,
-              },
-              1.1,
-              0.8 * dim,
-            );
-          }
-        }
-      }
+      palmFlash(painter, frame, hit);
       restAir(painter, frame, hit, index, beatOf(frame), PALM_MOTES, TOUCH_BLOOM);
     },
     ground(painter, frame, hit) {
