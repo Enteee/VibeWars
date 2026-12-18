@@ -1,6 +1,12 @@
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
-import { GUARD_BEAT_SECONDS, GuardBeats, TURN_BEAT_SECONDS, TurnBeats } from "./guard-beats.js";
+import {
+  BackfireBeats,
+  GUARD_BEAT_SECONDS,
+  GuardBeats,
+  TURN_BEAT_SECONDS,
+  TurnBeats,
+} from "./guard-beats.js";
 
 /** A swing by `foe` with `events`. */
 function message(events: CombatMessage["events"]): CombatMessage {
@@ -67,5 +73,35 @@ describe("TurnBeats (#5394)", () => {
     beats.add(new Map([["ally", 49]]), 11);
     beats.clear();
     expect(beats.beatOf("ally", 11)).toBeUndefined();
+  });
+});
+
+describe("BackfireBeats (#5425)", () => {
+  it("keeps a backfire on the attacker, the message's caster, not the victim it names", () => {
+    const beats = new BackfireBeats();
+    expect(beats.backfiredAt("foe")).toBeNull();
+    beats.add(
+      message([
+        { kind: "damage", targetId: "foe", amount: 40, unreduced: 40, critical: false },
+        { kind: "attack-backfired", targetId: "ally" },
+      ]),
+      10,
+    );
+    expect(beats.backfiredAt("foe")).toBe(10);
+    expect(beats.backfiredAt("ally")).toBeNull();
+    beats.add(message([{ kind: "attack-backfired", targetId: "ally" }]), 12);
+    expect(beats.backfiredAt("foe")).toBe(12);
+  });
+
+  it("takes nothing from a swing that landed, and empties when cleared", () => {
+    const beats = new BackfireBeats();
+    beats.add(
+      message([{ kind: "damage", targetId: "ally", amount: 40, unreduced: 40, critical: false }]),
+      10,
+    );
+    expect(beats.backfiredAt("foe")).toBeNull();
+    beats.add(message([{ kind: "attack-backfired", targetId: "ally" }]), 10);
+    beats.clear();
+    expect(beats.backfiredAt("foe")).toBeNull();
   });
 });

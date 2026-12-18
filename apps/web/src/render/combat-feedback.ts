@@ -64,6 +64,8 @@ export interface FloatingTextSink {
   addGuardBeats(message: CombatMessage): void;
   /** A message turned blows into health on these bodies (#5394): a reversal's hook opens. */
   addTurnBeats(turned: ReadonlyMap<string, number>): void;
+  /** A message's swing backfired on its attacker (#5425): a Calculated Risk it wears flinches. */
+  addBackfires(message: CombatMessage): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -419,6 +421,9 @@ export function showCombatFeedback(
   );
   if (turned.size > 0) {
     scene.addTurnBeats(turned);
+  }
+  if (message.events.some((event) => event.kind === "attack-backfired")) {
+    scene.addBackfires(message);
   }
   const impacts = strike === undefined ? impactsFor(message) : [];
   if (impacts.length > 0) {

@@ -12,8 +12,11 @@ import {
   INVULNERABLE_PULSE_SECONDS,
   INVULNERABLE_RING_OFFSET,
   STANCE_BAND_OFFSET,
+  RING_DASHES,
   STANCE_STREAKS,
   bodyFlags,
+  dashedRing,
+  disenchanted,
   bodyRings,
   enchantMote,
   enchantmentsOf,
@@ -128,6 +131,31 @@ describe("bodyRings (#1117, #3226)", () => {
     expect((enchantment?.radius ?? 0) + BODY_RING_WIDTH / 2).toBeLessThan(
       (shimmer?.radius ?? 0) - BODY_RING_WIDTH / 2,
     );
+  });
+});
+
+describe("Air of Disenchantment's dashed ring (#5425)", () => {
+  const r = 14;
+
+  it("is dashed by Air of Disenchantment alone", () => {
+    expect(disenchanted([{ id: "air-of-disenchantment" }, { id: "clumsiness" }])).toBe(true);
+    expect(disenchanted([{ id: "clumsiness" }])).toBe(false);
+    expect(disenchanted([])).toBe(false);
+  });
+
+  it("dashes the enchantment ring, same radius and brass, and leaves the stance band whole", () => {
+    const [band, ring] = bodyRings(r, { ...NONE, enchanted: true, stanced: true });
+    if (band === undefined || ring === undefined) {
+      throw new Error("a stanced, enchanted body wears both");
+    }
+    expect(dashedRing(band)).toBe(band);
+    const dashed = dashedRing(ring);
+    expect(dashed).toMatchObject({ kind: "enchantment", radius: ring.radius, colour: ring.colour });
+    expect(dashed.arcs).toHaveLength(RING_DASHES);
+    const drawn = dashed.arcs.reduce((sum, arc) => sum + arc.to - arc.from, 0);
+    expect(drawn).toBeGreaterThan(0.3 * 2 * Math.PI);
+    expect(drawn).toBeLessThan(0.8 * 2 * Math.PI);
+    expect(dashedRing(ring)).toBe(dashed);
   });
 });
 

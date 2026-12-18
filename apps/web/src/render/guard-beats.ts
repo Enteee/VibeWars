@@ -95,3 +95,30 @@ export class TurnBeats {
     return beat;
   }
 }
+
+/**
+ * The backfire map (#5425): when each body last swung into an
+ * `attack-backfired` as the attacker, read from the weapon-attack messages
+ * every client gets, so a Calculated Risk it wears can flinch. The event
+ * names the victim; the attacker is the message's caster.
+ */
+export class BackfireBeats {
+  readonly #byActor = new Map<string, number>();
+
+  /** Forget every backfire: a new arena. */
+  public clear(): void {
+    this.#byActor.clear();
+  }
+
+  /** Take `message`'s backfire, if it has one, as its caster's at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    if (message.events.some((event) => event.kind === "attack-backfired")) {
+      this.#byActor.set(message.casterSessionId, clock);
+    }
+  }
+
+  /** When `actorId` last backfired, match clock s; `null` if it never did. */
+  public backfiredAt(actorId: string): number | null {
+    return this.#byActor.get(actorId) ?? null;
+  }
+}

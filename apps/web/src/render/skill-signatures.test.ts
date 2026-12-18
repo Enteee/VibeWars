@@ -80,11 +80,12 @@ describe("the signature registry (#5272)", () => {
  * on the caster it paid or healed: dark-rot.test.ts tests them. So are the
  * Illusion images (#5421), whose cast is a marked hit and whose triggers are
  * a pulse on damage or a step-in on a hit with none: arcane-illusion.test.ts
- * tests them. So are the
- * wells and strips (#5384), whose price plays only when the caster paid and
- * whose tear only on a body something came off: dark-wells.test.ts tests them.
- * So are the master's threads (#5408), which run only to a minion it healed
- * or took a condition from: dark-threads.test.ts tests them.
+ * tests them. So are the wells and strips (#5384), whose price plays only
+ * when the caster paid and whose tear only on a body something came off:
+ * dark-wells.test.ts tests them. So are the misstep Illusions (#5425), drawn
+ * on an unmarked hit: arcane-misstep.test.ts tests them. So are the master's
+ * threads (#5408), which run only to a minion it healed or took a condition
+ * from: dark-threads.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -120,6 +121,17 @@ const FLOURISHES: readonly string[] = [
   "mesmer.images-of-remorse",
   "mesmer.illusion-of-pain",
   "mesmer.recurring-insecurity",
+  "mesmer.clumsiness",
+  "mesmer.ineptitude",
+  "mesmer.wandering-eye",
+  "mesmer.frustration",
+  "mesmer.fragility",
+  "mesmer.arcane-conundrum",
+  "mesmer.confusing-images",
+  "mesmer.fevered-dreams",
+  "mesmer.sum-of-all-fears",
+  "mesmer.calculated-risk",
+  "mesmer.air-of-disenchantment",
   "necromancer.well-of-silence",
   "necromancer.well-of-darkness",
   "necromancer.well-of-ruin",
