@@ -289,6 +289,7 @@ import {
   STREAK_WIDTH,
   bodyRings,
   enchantMote,
+  enchantmentsOf,
   hexHalo,
   hexHaloCorner,
   hexHaloTurn,
@@ -1415,6 +1416,8 @@ export class ArenaScene extends Phaser.Scene {
     readonly art: ImpactArt;
     readonly startedAt: number;
     readonly seed: number;
+    /** Each struck body's enchantments as the strike was added (#5384). */
+    readonly enchantments: ReadonlyMap<string, number>;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number }
@@ -2168,6 +2171,12 @@ export class ArenaScene extends Phaser.Scene {
       art,
       startedAt: this.now,
       seed: this.strikeSeed,
+      enchantments: new Map(
+        strike.hits.map(({ id }) => {
+          const body = this.snapshot.actors.find((actor) => actor.id === id);
+          return [id, body === undefined ? 0 : enchantmentsOf(body.statuses)];
+        }),
+      ),
       seen: new Map(),
       shaken: false,
     });
@@ -4338,7 +4347,13 @@ export class ArenaScene extends Phaser.Scene {
     for (const hit of strike.hits) {
       const body = seen.get(hit.id);
       if (body !== undefined) {
-        hits.push({ ...hit, at: body.at, tall: body.tall, facing: body.facing });
+        hits.push({
+          ...hit,
+          at: body.at,
+          tall: body.tall,
+          facing: body.facing,
+          enchantments: live.enchantments.get(hit.id) ?? 0,
+        });
       }
     }
     const first = hits[0];
@@ -5213,6 +5228,7 @@ export class ArenaScene extends Phaser.Scene {
         guardBeat,
         turnBeat,
         worn: wornIds,
+        hexed: actor.hexed,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };

@@ -77,7 +77,9 @@ describe("the signature registry (#5272)", () => {
  * plays on the Bleeding its trigger applies, a hit with no damage:
  * dark-casting.test.ts tests it. So are the rot curses (#5378), whose clot,
  * palm and plague motes play only on the conditions a hit was `applied`, or
- * on the caster it paid or healed: dark-rot.test.ts tests them.
+ * on the caster it paid or healed: dark-rot.test.ts tests them. So are the
+ * wells and strips (#5384), whose price plays only when the caster paid and
+ * whose tear only on a body something came off: dark-wells.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -104,6 +106,14 @@ const FLOURISHES: readonly string[] = [
   "necromancer.plague-sending",
   "necromancer.plague-signet",
   "necromancer.feast-of-corruption",
+  "necromancer.well-of-silence",
+  "necromancer.well-of-darkness",
+  "necromancer.well-of-ruin",
+  "necromancer.well-of-weariness",
+  "necromancer.rip-enchantment",
+  "necromancer.corrupt-enchantment",
+  "necromancer.pain-of-disenchantment",
+  "necromancer.rend-enchantments",
 ];
 
 /**
@@ -396,7 +406,14 @@ const WARDS = [
   "elementalist.ward-of-weakness",
 ] as const;
 /** Blood Magic's wells (#5357): a heart in the renderer's own pool, tested in dark-gifts.test.ts. */
-const WELLS = ["necromancer.well-of-blood", "necromancer.well-of-power"] as const;
+const WELLS = [
+  "necromancer.well-of-blood",
+  "necromancer.well-of-power",
+  "necromancer.well-of-silence",
+  "necromancer.well-of-darkness",
+  "necromancer.well-of-ruin",
+  "necromancer.well-of-weariness",
+] as const;
 
 function auraArt(id: string): GroundAuraArt {
   const art = signatureOf(id)?.groundAura;
