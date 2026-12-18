@@ -125,6 +125,7 @@ function floated(
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
       struckTwice: () => undefined,
     },
     {
@@ -213,6 +214,7 @@ describe("showCombatFeedback", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
           addTurnBeats: () => undefined,
+          addBackfires: () => undefined,
           struckTwice: () => undefined,
         },
         {
@@ -261,6 +263,7 @@ describe("showCombatFeedback", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -333,6 +336,7 @@ describe("showCombatFeedback", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -373,6 +377,7 @@ describe("a number over a raised body", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -418,6 +423,7 @@ describe("showCombatFeedback and areas", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -513,6 +519,7 @@ describe("swingFlashFor (#161)", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
           addTurnBeats: () => undefined,
+          addBackfires: () => undefined,
         },
         swing("weapon"),
         snapshot(weaponId),
@@ -577,6 +584,7 @@ describe("swingFlashFor (#161)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
       snapshot("daggers"),
@@ -601,6 +609,7 @@ describe("swingFlashFor (#161)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0);
@@ -628,6 +637,7 @@ describe("swingFlashFor (#161)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
     expect(landed).toEqual([]);
@@ -662,6 +672,7 @@ describe("hit flash (#3365)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
         struckTwice: () => undefined,
       },
       {
@@ -1285,6 +1296,7 @@ describe("signature strikes (#5279)", () => {
           addSkillLocks: (locked) => fed.push(locked),
           addGuardBeats: () => undefined,
           addTurnBeats: () => undefined,
+          addBackfires: () => undefined,
           struckTwice: () => undefined,
         },
         message,
@@ -1320,6 +1332,7 @@ describe("signature strikes (#5279)", () => {
           addSkillLocks: () => undefined,
           addGuardBeats: (beaten) => fed.push(beaten),
           addTurnBeats: () => undefined,
+          addBackfires: () => undefined,
           struckTwice: () => undefined,
         },
         message,
@@ -1365,6 +1378,7 @@ describe("signature strikes (#5279)", () => {
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
         addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
         struckTwice: () => undefined,
       },
       mindBurn,
@@ -1477,6 +1491,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addTurnBeats: (turned: ReadonlyMap<string, number>) => fed.push(turned),
+      addBackfires: () => undefined,
       struckTwice: () => undefined,
     };
     const snapshot = { ...SNAPSHOT, players: [player("me"), { ...player("them"), team: 1 }] };
@@ -1493,5 +1508,41 @@ describe("turnBeatsOf (#5394)", () => {
       0,
     );
     expect(fed).toEqual([new Map([["me", 30]])]);
+  });
+
+  it("hands a backfired swing to the scene, and no other (#5425)", () => {
+    const fed: CombatMessage[] = [];
+    const sink = {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: () => undefined,
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addTurnBeats: () => undefined,
+      addBackfires: (message: CombatMessage) => fed.push(message),
+      struckTwice: () => undefined,
+    };
+    const snapshot = { ...SNAPSHOT, players: [player("me"), { ...player("them"), team: 1 }] };
+    const backfired = swing("them", [
+      { kind: "damage", targetId: "them", amount: 40, unreduced: 40, critical: false },
+      { kind: "attack-backfired", targetId: "me" },
+    ]);
+    showCombatFeedback(sink, backfired, snapshot, 0);
+    showCombatFeedback(
+      sink,
+      swing("them", [
+        { kind: "damage", targetId: "me", amount: 40, unreduced: 40, critical: false },
+      ]),
+      snapshot,
+      0,
+    );
+    expect(fed).toEqual([backfired]);
   });
 });

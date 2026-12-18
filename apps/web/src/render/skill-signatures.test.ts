@@ -116,6 +116,17 @@ const FLOURISHES: readonly string[] = [
   "mesmer.images-of-remorse",
   "mesmer.illusion-of-pain",
   "mesmer.recurring-insecurity",
+  "mesmer.clumsiness",
+  "mesmer.ineptitude",
+  "mesmer.wandering-eye",
+  "mesmer.frustration",
+  "mesmer.fragility",
+  "mesmer.arcane-conundrum",
+  "mesmer.confusing-images",
+  "mesmer.fevered-dreams",
+  "mesmer.sum-of-all-fears",
+  "mesmer.calculated-risk",
+  "mesmer.air-of-disenchantment",
 ];
 
 /**

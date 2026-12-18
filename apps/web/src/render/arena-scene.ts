@@ -288,6 +288,8 @@ import {
   STANCE_STREAKS,
   STREAK_WIDTH,
   bodyRings,
+  dashedRing,
+  disenchanted,
   enchantMote,
   hexHalo,
   hexHaloCorner,
@@ -460,7 +462,7 @@ import {
 import { OnBodyEnds } from "./on-body-ends.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
-import { GuardBeats, TurnBeats } from "./guard-beats.js";
+import { BackfireBeats, GuardBeats, TurnBeats } from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1687,6 +1689,7 @@ export class ArenaScene extends Phaser.Scene {
   private readonly guardBeats = new GuardBeats();
   /** Each body's latest reversal turn (#5394): a hook worn or just spent opens. */
   private readonly turnBeats = new TurnBeats();
+  private readonly backfires = new BackfireBeats();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
@@ -1779,6 +1782,7 @@ export class ArenaScene extends Phaser.Scene {
     this.skillLocks.clear();
     this.guardBeats.clear();
     this.turnBeats.clear();
+    this.backfires.clear();
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2190,6 +2194,10 @@ export class ArenaScene extends Phaser.Scene {
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
   public addTurnBeats(turned: ReadonlyMap<string, number>): void {
     this.turnBeats.add(turned, this.clock.read(this.now));
+  }
+
+  public addBackfires(message: CombatMessage): void {
+    this.backfires.add(message, this.clock.read(this.now));
   }
 
   public addBodyFlash(flash: BodyFlash): void {
@@ -5207,6 +5215,8 @@ export class ArenaScene extends Phaser.Scene {
     const wornIds = actor.statuses.map((status) => status.id).sort();
     const facing = facingOf(actor);
     const castProgress = actor.castProgress ?? null;
+    const castType = actor.castType ?? null;
+    const backfiredAt = this.backfires.backfiredAt(actor.id);
     const renewed = this.statusRenewals.read(
       actor.id,
       worn.map(({ status }) => status),
@@ -5228,6 +5238,8 @@ export class ArenaScene extends Phaser.Scene {
         turnBeat,
         worn: wornIds,
         castProgress,
+        castType,
+        backfiredAt,
         renewedAt: renewed.get(status.id) ?? null,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
@@ -5314,7 +5326,9 @@ export class ArenaScene extends Phaser.Scene {
   private drawBodyRings(g: Phaser.GameObjects.Graphics, actor: RenderableActor): void {
     const { x, y } = actor.position;
     const moving = this.trackMotion(actor);
-    for (const ring of bodyRings(actor.radius, actor)) {
+    const dashed = actor.enchanted && disenchanted(actor.statuses);
+    for (const worn of bodyRings(actor.radius, actor)) {
+      const ring = dashed ? dashedRing(worn) : worn;
       this.strokeRing(g, x, y, ring.radius, ring.width, ring.colour, ring.alpha, ring.arcs);
     }
     if (actor.invulnerable) {

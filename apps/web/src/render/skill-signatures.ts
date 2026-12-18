@@ -11,6 +11,7 @@ import type {
   MaintainStatusEffect,
   Skill,
   SkillProfession,
+  SkillType,
 } from "@vibewars/game-core";
 
 import type { CastBeat } from "./attack-clock.js";
@@ -293,6 +294,16 @@ export interface OnBodyFrame {
    * while it is not casting (#5421): Migraine's drag bar doubles it.
    */
   readonly castProgress: number | null;
+  /**
+   * The type of the skill the body is casting; `null` while it is not
+   * casting (#5425): Confusing Images drags all but an attack.
+   */
+  readonly castType: SkillType | null;
+  /**
+   * When the body last swung into an `attack-backfired` as the attacker,
+   * match clock s; `null` if it never did (#5425): Calculated Risk's flinch.
+   */
+  readonly backfiredAt: number | null;
   /**
    * When this status's end last moved forward by a second or more while it
    * stayed worn, match clock s; `null` if it never did (#5421): Recurring

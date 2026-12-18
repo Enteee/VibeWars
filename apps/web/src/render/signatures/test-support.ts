@@ -252,6 +252,8 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     turnBeat: undefined,
     worn: [],
     castProgress: null,
+    castType: null,
+    backfiredAt: null,
     renewedAt: null,
     seed: 3,
     ...at,

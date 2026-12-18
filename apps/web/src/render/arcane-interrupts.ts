@@ -112,7 +112,7 @@ function seedOf(frame: ImpactFrame, hit: ImpactHit): number {
 type Cast = "hand" | "seal" | "grey";
 
 /** The cast in the caster's hand while it grows: nothing once let go. */
-function castOf(kind: Cast): CastArt {
+export function castOf(kind: Cast): CastArt {
   return {
     paintGround: none,
     paintAir(painter, frame) {

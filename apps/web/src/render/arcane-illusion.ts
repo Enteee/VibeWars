@@ -111,7 +111,7 @@ const STRIKE_PANE = 12;
 // --- The glyphs ---------------------------------------------------------------
 
 /** A glyph stroke through `points` u from the pane's centre: plum under glass. */
-function stroke(
+export function stroke(
   painter: SignaturePainter,
   at: Point,
   scale: number,
@@ -127,7 +127,7 @@ function stroke(
 }
 
 /** A glyph's dot, `radius` u: plum round a glass core. */
-function dot(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
+export function dot(painter: SignaturePainter, at: Point, radius: number, alpha: number): void {
   painter.fillStyle(ARCANE_PLUM, 0.9 * alpha);
   painter.fillCircle(at.x, at.y, radius);
   painter.fillStyle(ARCANE_GLASS, 0.9 * alpha);
@@ -135,7 +135,7 @@ function dot(painter: SignaturePainter, at: Point, radius: number, alpha: number
 }
 
 /** The little figure every Illusion glyph varies, `dx`, `dy` u off the centre: a head and shoulders. */
-function figure(
+export function figure(
   painter: SignaturePainter,
   at: Point,
   scale: number,
@@ -347,7 +347,7 @@ const NOTCHED: GlyphInk = (painter, at, scale, alpha) => {
 // --- The phantasm ---------------------------------------------------------------
 
 /** The body's centre, where the ghost steps out of and back into. */
-function centreOf(body: Body): Point {
+export function centreOf(body: Body): Point {
   return { x: body.at.x, y: topOf(body) + body.radius };
 }
 
@@ -362,21 +362,23 @@ export function standOf(body: Body): Point {
 
 /**
  * The phantasm: a ghost of the body's outline, `size` of it, `out` of the
- * way from the body's centre to its stand. Plum disc, plum and lilac rings,
- * and the glass-pale face in the hood of it.
+ * way from the body's centre to its `stand`, behind unless told (#5425
+ * stands it ahead). Plum disc, plum and lilac rings, and the glass-pale face
+ * in the hood of it.
  */
-function phantasm(
+export function phantasm(
   painter: SignaturePainter,
   body: Body,
   size: number,
   out: number,
   alpha: number,
+  stand = standOf(body),
 ): void {
   if (alpha <= 0) {
     return;
   }
   const on = clamp01(out);
-  const at = along(centreOf(body), standOf(body), on);
+  const at = along(centreOf(body), stand, on);
   const radius = body.radius * size * (0.3 + 0.7 * on);
   painter.fillStyle(ARCANE_PLUM, 0.4 * alpha);
   painter.fillCircle(at.x, at.y, radius);
@@ -474,16 +476,17 @@ function pulse(painter: SignaturePainter, body: Body, k: number, alpha: number):
   spark(painter, headOf(body), 2.2 * (1 - 0.5 * k), fade);
 }
 
-/** The dispel: the ghost breaking into shards flying off its stand, `k` 0..1. It was never there. */
-function dispel(
+/** The dispel: the ghost breaking into shards flying off its `stand`, `k` 0..1. It was never there. */
+export function dispel(
   painter: SignaturePainter,
   body: Body,
   size: number,
   k: number,
   alpha: number,
   seed: number,
+  stand = standOf(body),
 ): void {
-  const at = standOf(body);
+  const at = stand;
   const out = body.radius * size * (0.6 + 0.5 * k);
   for (let index = 0; index < 6; index += 1) {
     const angle = (index / 6) * Math.PI * 2 + noise(seed, 740 + index) * 0.4;
@@ -501,7 +504,7 @@ function dispel(
  * Crippling Anguish's slowed arc: a lagging progress arc at the feet toward
  * where the body faces, filling at half pace. Only drawn while it moves.
  */
-function slowedArc(painter: SignaturePainter, frame: OnBodyFrame): void {
+export function slowedArc(painter: SignaturePainter, frame: OnBodyFrame): void {
   const way = Math.atan2(frame.facing.y, frame.facing.x);
   const across = frame.radius + 3;
   const deep = 0.45;
@@ -524,10 +527,16 @@ function slowedArc(painter: SignaturePainter, frame: OnBodyFrame): void {
 
 /**
  * Migraine's drag bar: while the body casts, a lilac bar over it where the
- * cast would be by now, twice the slowed bar, capped full. None otherwise.
+ * cast would be by now, `pace` times the slowed bar (twice for Migraine),
+ * capped full. None otherwise.
  */
-function dragBar(painter: SignaturePainter, frame: OnBodyFrame, castProgress: number): void {
-  const fill = Math.min(1, 2 * castProgress);
+export function dragBar(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  castProgress: number,
+  pace = 2,
+): void {
+  const fill = Math.min(1, pace * castProgress);
   const y = topOf(frame) - DRAG_UP;
   const left = frame.at.x - frame.radius;
   const right = frame.at.x + frame.radius;
@@ -769,25 +778,30 @@ function worn(id: ImageId): OnBodyArt {
 // --- The strikes -----------------------------------------------------------------
 
 /** How long a strike plays: the still flash under reduced motion. */
-function strikeLife(frame: ImpactFrame): number {
+export function strikeLife(frame: ImpactFrame): number {
   return frame.reducedMotion ? STILL_FLASH : BEAT_SECONDS;
 }
 
 /** How far through its beat a strike is, 0..1: held at half under reduced motion. */
-function beatOf(frame: ImpactFrame, seconds = BEAT_SECONDS): number {
+export function beatOf(frame: ImpactFrame, seconds = BEAT_SECONDS): number {
   return frame.reducedMotion ? 0.5 : clamp01(frame.age / seconds);
 }
 
-/** The cast landing on `hit`: the thread from the hand to the slot and the glint where the pane forms. */
-function forms(
+/**
+ * The cast landing on `hit`: the thread from the hand to the slot and the
+ * glint where the pane forms. Without `thread`, the glint alone: an area's
+ * copy on a foe beside the target (#5425).
+ */
+export function forms(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
   kind: PaneKind,
+  thread = true,
 ): void {
   const still = frame.reducedMotion;
   const slot = slotOf(bodyOf(frame, hit), kind);
-  if (frame.caster !== undefined) {
+  if (thread && frame.caster !== undefined) {
     mindThread(
       painter,
       frame.caster,
