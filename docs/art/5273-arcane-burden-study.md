@@ -245,7 +245,7 @@ drifts or swings; the hoop never pulses; the split rests.
 What the client has today, and what each signature keys on. No event
 carries a skill id on its own: the id is on the entry that wraps it
 (`CombatLogEntry.skillId`, `FiredTrigger.skillId`), and that is what
-every beat below keys on. Two things are joins on the tick or on
+every beat below keys on. Three things are joins on the tick or on
 the log rather than events of their own; they are named.
 
 - **The pane, the ghost and the mask** are `onBody`, keyed on the
@@ -308,13 +308,16 @@ the log rather than events of their own; they are named.
   attack; the attack returns before the miss and block checks, so no
   `attack-missed` and no `attack-blocked` is ever sent for it. The
   ghost blow and the spark are drawn from that entry.
-- **Distortion's payment is a `FiredTrigger` under `mesmer.distortion`
-  with the bearer as caster**: its own impact, `frame.caster` at the
-  bearer's hand and no hits, fires on every paid block, and that is
-  the flare and the halves jumping apart. `attack-blocked` floats and
-  sounds today, as it is, and nothing is joined to the stance. The
-  unpaid block is `attack-blocked` then `status-expired`: the
-  `OnBodyEnd` alone, no impact. The split and the hoop are `onBody`.
+- **Distortion's block is a `FiredTrigger` under `mesmer.distortion`
+  with the bearer as caster, paid or not**: `pay-energy-or-end` logs
+  one in both cases, and neither entry has a hit or `energy`, so the
+  paid and the unpaid impact look the same. The renderer tells them
+  apart by the stance's `OnBodyEnd`: the impact draws the flare and the
+  halves jumping apart only when no Distortion `OnBodyEnd` lands on the
+  bearer in that tick; the unpaid block is the halves collapsing at
+  the `OnBodyEnd`, never the flare. That look-aside is the third join
+  on this board. `attack-blocked` floats and sounds today, as it is.
+  The split and the hoop are `onBody`.
 - **Signet of Illusions sends nothing per spell.** The seal and three
   pips are `onBody`; the count down is a join on the log, the bearer's
   own `cast` entries since the seal formed. When the third is spent
