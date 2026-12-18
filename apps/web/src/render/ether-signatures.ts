@@ -90,6 +90,10 @@ const THREAD_WIDTH = 1.2;
 const THREAD_ARC = 10;
 const THREAD_HOLD = 0.3;
 export const BOON_SECONDS = 0.6;
+/** How far round the caster's hand its thread's end and the beads into its head reach, px (#5403): across, up and down. */
+const BOON_HAND_ACROSS = 12;
+const BOON_HAND_UP = 40;
+const BOON_HAND_DOWN = 8;
 
 /** Energy Blast: the 50-Energy surge, 5.6 px, and its 12 px burst of six slivers in 300 ms. */
 export const SURGE_WIDTH = 5.6;
@@ -370,6 +374,12 @@ const BOON_LAND: ImpactArt = {
     beadsIn(painter, columnFoot(allyBody), BOON_ALLY_BEADS, fall, alpha, frame.seed);
   },
   bounds: beatBounds,
+  casterBounds: (hand) => ({
+    left: hand.x - BOON_HAND_ACROSS,
+    top: hand.y - BOON_HAND_UP,
+    right: hand.x + BOON_HAND_ACROSS,
+    bottom: hand.y + BOON_HAND_DOWN,
+  }),
 };
 
 // --- Energy Blast ----------------------------------------------------------------
