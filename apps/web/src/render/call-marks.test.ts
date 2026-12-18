@@ -35,6 +35,7 @@ const CALLED: RenderableActor = {
   health: 500,
   maxHealth: 500,
   healthPips: 0,
+  ownerId: undefined,
   dead: false,
   exploited: false,
   knockedDown: false,

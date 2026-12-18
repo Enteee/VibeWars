@@ -30,6 +30,7 @@ const frame: OnBodyFrame = {
   backfiredAt: null,
   renewedAt: null,
   hexed: false,
+  minion: undefined,
   seed: 0,
 };
 

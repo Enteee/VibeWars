@@ -317,6 +317,7 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     backfiredAt: null,
     renewedAt: null,
     hexed: false,
+    minion: undefined,
     seed: 0,
   };
 }

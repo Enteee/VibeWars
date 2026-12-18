@@ -153,6 +153,8 @@ export interface RenderableActor {
   readonly maxHealth: number;
   /** Its net health regeneration (+) or degeneration (−), in pips (#504): a minion's rot drips by it (#5407). */
   readonly healthPips: number;
+  /** Whom it answers to (#5408): its master, for a minion; `undefined` for a player or a masterless creature. */
+  readonly ownerId: string | undefined;
   readonly dead: boolean;
   /** A corpse a skill has exploited (#466): drawn darker. */
   readonly exploited: boolean;

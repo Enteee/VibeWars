@@ -556,6 +556,7 @@ describe("clicking a character on a layered map (#2831)", () => {
     health: 500,
     maxHealth: 500,
     healthPips: 0,
+    ownerId: undefined,
     exploited: false,
     knockedDown: false,
     knockdownRemaining: 0,

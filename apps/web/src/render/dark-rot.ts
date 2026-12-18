@@ -483,7 +483,7 @@ function alongThread(from: Point, to: Point, t: number): Point {
  * `colours` riding it in. Under reduced motion it stands whole, its motes
  * still along it.
  */
-function paintPlague(
+export function paintPlague(
   painter: SignaturePainter,
   frame: ImpactFrame,
   from: Point,

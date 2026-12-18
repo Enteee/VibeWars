@@ -85,7 +85,9 @@ describe("the signature registry (#5272)", () => {
  * dark-wells.test.ts tests them. So are the misstep Illusions (#5425), drawn
  * on an unmarked hit: arcane-misstep.test.ts tests them. So are the burdens
  * and masks (#5426), whose cast is a marked hit and whose beats are energy
- * home, energy lost, or a heal: arcane-burden.test.ts tests them.
+ * home, energy lost, or a heal: arcane-burden.test.ts tests them. So are the
+ * master's threads (#5408), which run only to a minion it healed or took a
+ * condition from: dark-threads.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "elementalist.burning-speed",
@@ -150,6 +152,9 @@ const FLOURISHES: readonly string[] = [
   "necromancer.corrupt-enchantment",
   "necromancer.pain-of-disenchantment",
   "necromancer.rend-enchantments",
+  "necromancer.blood-of-the-master",
+  "necromancer.veratas-sacrifice",
+  "necromancer.feast-for-the-dead",
 ];
 
 /**

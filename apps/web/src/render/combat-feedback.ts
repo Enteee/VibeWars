@@ -126,6 +126,8 @@ export interface SignatureStrike {
   readonly burnSeconds: number;
   /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
   readonly casterPaid: number;
+  /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
+  readonly spentId: string | undefined;
 }
 
 /**
@@ -190,6 +192,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
+  let spentId: string | undefined;
   for (const event of message.events) {
     if (event.kind === "status-applied") {
       applied.set(event.targetId, [...(applied.get(event.targetId) ?? []), event.statusId]);
@@ -242,6 +245,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "sacrifice" && event.targetId === message.casterSessionId) {
       // What the caster paid is the frame's, never a hit on the caster (#5383).
       casterPaid += event.amount;
+    } else if (event.kind === "creature-destroyed") {
+      // A minion it spent makes no hit: it is gone, and its art plays from where it stood (#5408).
+      spentId = event.targetId;
     }
   }
   // A heal that did nothing sends no event: an art that asks for it still
@@ -293,6 +299,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     energy,
     burnSeconds,
     casterPaid,
+    spentId,
   };
 }
 
