@@ -240,6 +240,11 @@ export interface ImpactHit {
   readonly interrupted: boolean;
   /** Whether this strike raised it from the dead (#5383). */
   readonly raised: boolean;
+  /**
+   * Whether it was dead in the snapshot when the strike was added, or has
+   * died since (#5421): a hex's end trigger fires on death too, at a corpse.
+   */
+  readonly dead: boolean;
 }
 
 /** One frame of a signature strike (#5279), as its art sees it. */
@@ -335,6 +340,17 @@ export interface OnBodyFrame {
    * painted (#5386): the Ether sash draws one ribbon for all of them.
    */
   readonly worn: readonly string[];
+  /**
+   * The body's cast bar, 0..1, already slowed by the simulation; `null`
+   * while it is not casting (#5421): Migraine's drag bar doubles it.
+   */
+  readonly castProgress: number | null;
+  /**
+   * When this status's end last moved forward by a second or more while it
+   * stayed worn, match clock s; `null` if it never did (#5421): Recurring
+   * Insecurity's silent reapply.
+   */
+  readonly renewedAt: number | null;
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
   /** Its body's and its status's, so two bodies never move as one. */
