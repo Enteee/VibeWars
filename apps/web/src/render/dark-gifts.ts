@@ -919,6 +919,7 @@ export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
     castProgress: null,
     renewedAt: null,
     hexed: false,
+    minion: undefined,
     seed: 0,
   };
 }

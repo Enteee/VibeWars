@@ -27,6 +27,7 @@ const frame: OnBodyFrame = {
   castProgress: null,
   renewedAt: null,
   hexed: false,
+  minion: undefined,
   seed: 0,
 };
 

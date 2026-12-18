@@ -152,6 +152,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     energy: false,
     burnSeconds: 3,
     casterPaid: 0,
+    spent: undefined,
     age,
     reducedMotion: false,
     seed: 5,
@@ -255,6 +256,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     castProgress: null,
     renewedAt: null,
     hexed: false,
+    minion: undefined,
     seed: 3,
     ...at,
   };

@@ -444,6 +444,7 @@ import { shakeIfSeen } from "./camera-shake.js";
 import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
 import {
   castCorpses,
+  closestMinion,
   onBodyOf,
   pulsesBetween,
   pulseTimes,
@@ -1434,6 +1435,8 @@ export class ArenaScene extends Phaser.Scene {
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
     >;
+    /** Where the minion it destroyed last stood (#5408), once found. */
+    spent: Point | undefined;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -1669,6 +1672,8 @@ export class ArenaScene extends Phaser.Scene {
   >();
   /** The minions the last snapshot held (#5407); `undefined` before a scene's first with bodies. */
   private risenSeen: ReadonlyMap<string, RisenSeen> | undefined;
+  /** Where the minions that left at the last snapshot change last stood (#5408), by id: a spent one's. */
+  private risenGone: ReadonlyMap<string, Point> = new Map();
   /** The snapshot `risenSeen` was read off. */
   private risenSnapshot: ArenaSnapshot | undefined;
   /** The rises and vanishes playing (#5407), from `startedAt` (scene s); a rise hides its body's figure. */
@@ -2210,6 +2215,7 @@ export class ArenaScene extends Phaser.Scene {
         }),
       ),
       seen: new Map(),
+      spent: undefined,
       shaken: false,
     });
   }
@@ -4032,6 +4038,11 @@ export class ArenaScene extends Phaser.Scene {
     const { arrived, left, seen } = risenChanges(this.risenSeen, this.drawnActors, (actor) =>
       teamColour(actor.team),
     );
+    this.risenGone = new Map(
+      [...(this.risenSeen ?? [])].flatMap(([id, last]) =>
+        seen.has(id) ? [] : [[id, last.position] as const],
+      ),
+    );
     this.risenSeen = seen;
     const delays = riseDelays(arrived);
     arrived.forEach((actor, index) => {
@@ -4549,6 +4560,7 @@ export class ArenaScene extends Phaser.Scene {
       return undefined;
     }
     const caster = this.drawnActors.find((drawn) => drawn.id === strike.casterId);
+    live.spent ??= this.spentAt(strike.spentId);
     return {
       at,
       radius: strike.area?.radius ?? ACTOR_RADIUS,
@@ -4561,10 +4573,23 @@ export class ArenaScene extends Phaser.Scene {
       energy: strike.energy,
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
+      spent: live.spent,
       age: this.now - live.startedAt,
       reducedMotion: this.reducedMotion,
       seed: live.seed,
     };
+  }
+
+  /**
+   * Where the minion `id` stands, or last stood if it left at the last
+   * snapshot change (#5408): a spent minion's message may come either side
+   * of the snapshot it leaves in. `undefined` for no id, or one never seen.
+   */
+  private spentAt(id: string | undefined): Point | undefined {
+    if (id === undefined) {
+      return undefined;
+    }
+    return this.drawnActors.find((drawn) => drawn.id === id)?.position ?? this.risenGone.get(id);
   }
 
   /** A skill's impact on a body (#1139), where that body is now; none once it has left the state. */
@@ -5421,6 +5446,10 @@ export class ArenaScene extends Phaser.Scene {
         castProgress,
         renewedAt: renewed.get(status.id) ?? null,
         hexed: actor.hexed,
+        minion:
+          art.wantsMinion === true
+            ? closestMinion(this.drawnActors, actor.id, actor.position)
+            : undefined,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };

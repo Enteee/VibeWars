@@ -41,7 +41,7 @@ import type {
  * pip of the rot. Aura of the Lich wears the crown on its master's top rim.
  */
 
-const BONE = 0xd8d0bc;
+export const BONE = 0xd8d0bc;
 const BONE_SHADE = 0x9a927f;
 const GAP = 0x2a2230;
 const FLESH = 0xb9a58f;
