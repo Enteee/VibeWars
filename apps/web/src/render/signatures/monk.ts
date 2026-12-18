@@ -126,6 +126,20 @@ import {
   WATCHFUL_HEALING,
   WATCHFUL_SPIRIT,
 } from "../holy-favor.js";
+import {
+  BLESSED_AURA,
+  BLESSED_SIGNET,
+  CONTEMPLATION_OF_PURITY,
+  DENY_HEXES,
+  DIVINE_SPIRIT,
+  HOLY_HASTE,
+  PEACE_AND_HARMONY,
+  RELEASE_ENCHANTMENTS,
+  SCRIBES_INSIGHT,
+  SPELL_BREAKER,
+  SPELL_SHIELD,
+  WITHDRAW_HEXES,
+} from "../holy-vow.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const MONK_SIGNATURES: SignatureTable = {
@@ -248,4 +262,17 @@ export const MONK_SIGNATURES: SignatureTable = {
   "monk.watchful-spirit": WATCHFUL_SPIRIT,
   "monk.divine-intervention": DIVINE_INTERVENTION,
   "monk.unyielding-aura": UNYIELDING_AURA,
+  // Divine Favor: the vows and the strips (#5436).
+  "monk.divine-spirit": DIVINE_SPIRIT,
+  "monk.blessed-aura": BLESSED_AURA,
+  "monk.holy-haste": HOLY_HASTE,
+  "monk.scribes-insight": SCRIBES_INSIGHT,
+  "monk.blessed-signet": BLESSED_SIGNET,
+  "monk.spell-shield": SPELL_SHIELD,
+  "monk.spell-breaker": SPELL_BREAKER,
+  "monk.contemplation-of-purity": CONTEMPLATION_OF_PURITY,
+  "monk.release-enchantments": RELEASE_ENCHANTMENTS,
+  "monk.withdraw-hexes": WITHDRAW_HEXES,
+  "monk.deny-hexes": DENY_HEXES,
+  "monk.peace-and-harmony": PEACE_AND_HARMONY,
 };
