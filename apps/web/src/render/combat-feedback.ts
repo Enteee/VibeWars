@@ -474,7 +474,9 @@ export function showCombatFeedback(
   if (drops.length > 0) {
     scene.addFavorDrops(drops);
   }
-  const impacts = strike === undefined ? impactsFor(message) : [];
+  // An attack keeps its gold star under its signature (#5451): the blow draws over it.
+  const attack = message.cause === "skill" && getSkill(message.skillId)?.type === "attack";
+  const impacts = strike === undefined || attack ? impactsFor(message) : [];
   if (impacts.length > 0) {
     scene.addImpacts(impacts);
   }

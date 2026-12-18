@@ -89,9 +89,12 @@ describe("the signature registry (#5272)", () => {
  * master's threads (#5408), which run only to a minion it healed or took a
  * condition from: dark-threads.test.ts tests them. So is the corpse spent
  * (#5411), whose step and thread play only from a step or a corpse seen to
- * turn: dark-corpse.test.ts tests them.
+ * turn: dark-corpse.test.ts tests them. So is Shield Bash (#5451), whose
+ * cast is a marked hit and whose trigger a knocked one: steel-blows.test.ts
+ * tests it.
  */
 const FLOURISHES: readonly string[] = [
+  "warrior.shield-bash",
   "necromancer.consume-corpse",
   "necromancer.putrid-flesh",
   "elementalist.burning-speed",
