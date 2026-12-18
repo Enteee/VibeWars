@@ -26,6 +26,7 @@ import {
   type SignatureStrike,
 } from "./combat-feedback.js";
 import { signatureOf } from "./skill-signatures.js";
+import { seen, strike } from "./signatures/test-support.js";
 
 function player(sessionId: string): PlayerSnapshot {
   return {
@@ -754,6 +755,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          energyLost: 0,
           applied: ["burning"],
           knocked: false,
           marked: false,
@@ -804,6 +806,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        energyLost: 0,
         applied: [],
         knocked: false,
         marked: false,
@@ -819,6 +822,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        energyLost: 0,
         applied: [],
         knocked: false,
         marked: false,
@@ -847,6 +851,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 1,
+        energyLost: 0,
         applied: [],
         knocked: false,
         marked: false,
@@ -862,6 +867,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 1,
+        energyLost: 0,
         applied: [],
         knocked: false,
         marked: false,
@@ -869,6 +875,44 @@ describe("signature strikes (#5279)", () => {
         raised: false,
       },
     ]);
+  });
+
+  it("makes a hit of each foe a Visage drains, counting its energy lost, never of the caster (#5426)", () => {
+    const visage: CombatMessage = {
+      ...mindBurn,
+      skillId: "mesmer.sympathetic-visage",
+      events: [
+        { kind: "energy-loss", targetId: "them", amount: 3 },
+        { kind: "energy-loss", targetId: "other", amount: 3 },
+        { kind: "energy-loss", targetId: "me", amount: 2 },
+      ],
+    };
+    expect(signatureOf("mesmer.sympathetic-visage")?.impact?.energyLossHits).toBe(true);
+    const hits = signatureStrikeOf(visage)?.hits ?? [];
+    expect(hits.map((hit) => [hit.id, hit.energyLost, hit.damage])).toEqual([
+      ["them", 1, 0],
+      ["other", 1, 0],
+    ]);
+  });
+
+  it("makes no hit of the foe Guilt steals from, so its stolen motes still play (#5426)", () => {
+    const guilt: CombatMessage = {
+      ...mindBurn,
+      skillId: "mesmer.guilt",
+      events: [
+        { kind: "energy-loss", targetId: "them", amount: 12 },
+        { kind: "energy-gain", targetId: "me", amount: 12 },
+      ],
+    };
+    const art = signatureOf("mesmer.guilt")?.impact;
+    const stolen = signatureStrikeOf(guilt);
+    expect(art?.energyLossHits).toBeUndefined();
+    expect(stolen?.hits).toEqual([]);
+    expect(stolen?.energy).toBe(true);
+    const motes = seen((painter) =>
+      art?.paintAir(painter, strike(0.2, { hits: [], energy: stolen?.energy === true })),
+    );
+    expect(motes.length).toBeGreaterThan(0);
   });
 
   it("lands Order of Apostasy's tear on the foe it stripped and its price on its caster (#5374)", () => {
@@ -973,6 +1017,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        energyLost: 0,
         applied: [],
         knocked: true,
         marked: false,
@@ -1009,6 +1054,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        energyLost: 0,
         applied: ["shatterstone"],
         knocked: false,
         marked: true,
@@ -1026,6 +1072,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        energyLost: 0,
         applied: [],
         knocked: false,
         marked: false,
@@ -1051,6 +1098,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        energyLost: 0,
         applied: ["blind"],
         knocked: false,
         marked: false,
@@ -1086,6 +1134,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          energyLost: 0,
           applied: [],
           knocked: false,
           marked: false,
@@ -1145,6 +1194,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          energyLost: 0,
           applied: [],
           knocked: false,
           marked: false,
@@ -1196,6 +1246,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           healthLost: 0,
+          energyLost: 0,
           applied: [],
           knocked: false,
           marked: false,
@@ -1234,6 +1285,7 @@ describe("signature strikes (#5279)", () => {
       removed: 0,
       removedHexes: 0,
       healthLost: 0,
+      energyLost: 0,
       applied: [],
       knocked: false,
       marked: false,
@@ -1269,6 +1321,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         healthLost: 0,
+        energyLost: 0,
         knocked: false,
         marked: false,
         interrupted: false,

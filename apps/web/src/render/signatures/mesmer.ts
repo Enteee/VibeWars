@@ -13,6 +13,20 @@ import {
   SHRINKING_ARMOR,
 } from "../arcane-illusion.js";
 import {
+  ANCESTORS_VISAGE,
+  DISTORTION,
+  ETHEREAL_BURDEN,
+  ILLUSIONARY_WEAPONRY,
+  ILLUSION_OF_HASTE,
+  ILLUSION_OF_WEAKNESS,
+  IMAGINED_BURDEN,
+  KITAHS_BURDEN,
+  SHARED_BURDEN,
+  SIGNET_OF_ILLUSIONS,
+  SOOTHING_IMAGES,
+  SYMPATHETIC_VISAGE,
+} from "../arcane-burden.js";
+import {
   AIR_OF_DISENCHANTMENT,
   ARCANE_CONUNDRUM,
   CALCULATED_RISK,
@@ -144,4 +158,16 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.calculated-risk": CALCULATED_RISK,
   "mesmer.air-of-disenchantment": AIR_OF_DISENCHANTMENT,
   "mesmer.signet-of-clumsiness": SIGNET_OF_CLUMSINESS,
+  "mesmer.imagined-burden": IMAGINED_BURDEN,
+  "mesmer.ethereal-burden": ETHEREAL_BURDEN,
+  "mesmer.kitahs-burden": KITAHS_BURDEN,
+  "mesmer.shared-burden": SHARED_BURDEN,
+  "mesmer.soothing-images": SOOTHING_IMAGES,
+  "mesmer.sympathetic-visage": SYMPATHETIC_VISAGE,
+  "mesmer.ancestors-visage": ANCESTORS_VISAGE,
+  "mesmer.illusion-of-haste": ILLUSION_OF_HASTE,
+  "mesmer.illusion-of-weakness": ILLUSION_OF_WEAKNESS,
+  "mesmer.illusionary-weaponry": ILLUSIONARY_WEAPONRY,
+  "mesmer.distortion": DISTORTION,
+  "mesmer.signet-of-illusions": SIGNET_OF_ILLUSIONS,
 };
