@@ -57,28 +57,29 @@ board: nothing here has an edge.
   air with a short trail of `#ffd978` motes, and opens a soft flash there,
   0.16 r growing to 0.34 r and gone. The spell's pour stays on the chest,
   so a spell heal is two lights in two places and a signet heal is one. The
-  favor has its own number. **The seal.** A Divine Favor enchantment worn:
-  a 0.18 r soft gold disc (`#ffe9b0`) with a white heart and a `#f0d890`
-  halo, at the brow, nothing else. Spell Breaker and the vows of board
-  B wear it plain. **The boon.** The seal with two 1.4 u rays down from
-  (±0.13 r, −0.54 r) to (±0.4 r, −0.34 r), toward the shoulders: a
-  Monk whose spells carry more. When the boon pays, the rays flare out to
-  the hands at ±0.82 r for the beat and settle back. Boon Signet, Divine
-  Boon, Healer's Boon and Smiter's Boon all wear it; they tell apart by what
-  the beat does and by the renderer's bands, not by the mark. **The eye.**
-  The seal under a gold lid (`#e8c060`), a 0.22 r arc 1.6 u wide from 200°
-  to 340° round it: a watch kept on an ally that pays at its end. When the
-  watch ends the lid drops flat over the seal in one stroke and fades with the
-  seal over 400 ms. Watchful Healing, Watchful Spirit, Divine Intervention
-  and Unyielding Aura wear it. **The end bloom.** What a watch or a boon
-  pays is a heal that did not come from the sky, so it is the worn board's
-  bloom on the chest with no pour: 4 u plus 1 u per 18 health, capped at 14
-  u, with the settle. Three Holy heals, three places: the pour from above
-  is a spell's own heal, the bloom without a pour is a boon's or a watch's,
-  the flash at the brow is the favor. **The blaze.** Divine Intervention's
-  fatal blow turned: a 0.45 r white flash at the brow with six soft rays to
-  0.63 r, no edge, no ring, no shards. It is the only big thing that ever
-  happens at the brow, and it happens once.
+  favor has its own number.
+- **The seal.** A Divine Favor enchantment worn: a 0.18 r soft gold disc
+  (`#ffe9b0`) with a white heart and a `#f0d890` halo, at the brow, nothing
+  else. Spell Breaker and the vows of board B wear it plain.
+- **The boon.** The seal with two 1.4 u rays down from (±0.13 r, −0.54 r) to
+  (±0.4 r, −0.34 r), toward the shoulders: a Monk whose spells carry more. When
+  the boon pays, the rays flare out to the hands at ±0.82 r for the beat and
+  settle back. Boon Signet, Divine Boon, Healer's Boon and Smiter's Boon all
+  wear it; they tell apart by what the beat does and by the renderer's bands,
+  not by the mark.
+- **The eye.** The seal under a gold lid (`#e8c060`), a 0.22 r arc 1.6 u wide
+  from 200° to 340° round it: a watch kept on an ally that pays at its end.
+  When the watch ends the lid drops flat over the seal in one stroke and fades
+  with the seal over 400 ms. Watchful Healing, Watchful Spirit, Divine
+  Intervention and Unyielding Aura wear it.
+- **The end bloom.** What a watch or a boon pays is a heal that did not come
+  from the sky, so it is the worn board's bloom on the chest with no pour: 4 u
+  plus 1 u per 18 health, capped at 14 u, with the settle. Three Holy heals,
+  three places: the pour from above is a spell's own heal, the bloom without a
+  pour is a boon's or a watch's, the flash at the brow is the favor.
+- **The blaze.** Divine Intervention's fatal blow turned: a 0.45 r white flash
+  at the brow with six soft rays to 0.63 r, no edge, no ring, no shards. It is
+  the only big thing that ever happens at the brow, and it happens once.
 
 ## The twelve
 
