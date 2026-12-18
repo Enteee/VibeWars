@@ -7,7 +7,7 @@ favor itself, the Monk's primary attribute's second heal on every spell that
 lands on an ally, and the twelve Divine Favor skills that heal or carry heals:
 the two party heals, the two cleaning heals, the signet, the four boons, the
 two watches and Divine Intervention, with Unyielding Aura's rise. Board B is
-the vows and the strips (Divine Spirit, Blessed Aura, Holy Haste, Scribe's
+[the vows and the strips](5273-holy-vow-study.md) (Divine Spirit, Blessed Aura, Holy Haste, Scribe's
 Insight, Blessed Signet, Spell Shield, Spell Breaker, Contemplation of Purity,
 Release Enchantments, Withdraw Hexes, Deny Hexes, Peace and Harmony). Row 0 is
 what this board adds to the Holy family language of the
