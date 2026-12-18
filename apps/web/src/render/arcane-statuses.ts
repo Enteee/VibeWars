@@ -102,7 +102,7 @@ const SHAME_RED = 0xd0473f;
 const GUILT_BLUE = 0x3f73d8;
 const DOT = 0.65;
 /** Empathy's attack arc, steel white (#3191). */
-const STEEL = 0xe8eef2;
+export const STEEL = 0xe8eef2;
 
 /** A hex's silhouette: recurring, one-shot or passive. */
 export type PaneKind = "whole" | "cocked" | "frosted";

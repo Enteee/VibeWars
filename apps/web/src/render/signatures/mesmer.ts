@@ -13,6 +13,20 @@ import {
   SHRINKING_ARMOR,
 } from "../arcane-illusion.js";
 import {
+  AIR_OF_DISENCHANTMENT,
+  ARCANE_CONUNDRUM,
+  CALCULATED_RISK,
+  CLUMSINESS,
+  CONFUSING_IMAGES,
+  FEVERED_DREAMS,
+  FRAGILITY,
+  FRUSTRATION,
+  INEPTITUDE,
+  SIGNET_OF_CLUMSINESS,
+  SUM_OF_ALL_FEARS,
+  WANDERING_EYE,
+} from "../arcane-misstep.js";
+import {
   BACKFIRE,
   DIVERSION,
   EMPATHY,
@@ -117,4 +131,17 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.accumulated-pain": ACCUMULATED_PAIN,
   "mesmer.illusion-of-pain": ILLUSION_OF_PAIN,
   "mesmer.recurring-insecurity": RECURRING_INSECURITY,
+  // Illusion Magic: the images the foe strikes (#5425).
+  "mesmer.clumsiness": CLUMSINESS,
+  "mesmer.ineptitude": INEPTITUDE,
+  "mesmer.wandering-eye": WANDERING_EYE,
+  "mesmer.frustration": FRUSTRATION,
+  "mesmer.fragility": FRAGILITY,
+  "mesmer.arcane-conundrum": ARCANE_CONUNDRUM,
+  "mesmer.confusing-images": CONFUSING_IMAGES,
+  "mesmer.fevered-dreams": FEVERED_DREAMS,
+  "mesmer.sum-of-all-fears": SUM_OF_ALL_FEARS,
+  "mesmer.calculated-risk": CALCULATED_RISK,
+  "mesmer.air-of-disenchantment": AIR_OF_DISENCHANTMENT,
+  "mesmer.signet-of-clumsiness": SIGNET_OF_CLUMSINESS,
 };

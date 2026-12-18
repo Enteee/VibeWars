@@ -281,10 +281,15 @@ describe("Illusion Magic's images (#5421)", () => {
     const id = "mesmer.migraine";
     const art = bodyArt(id);
     const idle = bodyShapes(art, wornAlone(id, 12)).length;
-    expect(bodyShapes(art, wornAlone(id, 12, { castProgress: 0.4 })).length).toBeGreaterThan(idle);
+    const casting = (castProgress: number, castType: OnBodyFrame["castType"] = "spell"): Shapes =>
+      bodyShapes(art, wornAlone(id, 12, { castProgress, castType }));
+    expect(casting(0.4).length).toBeGreaterThan(idle);
+    // As game-core slows it: every cast but an attack's or a pet's.
+    expect(casting(0.4, "signet").length).toBeGreaterThan(idle);
+    expect(casting(0.4, "attack").length).toBe(idle);
+    expect(casting(0.4, "pet-attack").length).toBe(idle);
     // The bar fills at twice the cast, full from its half.
-    const at = (castProgress: number): Shapes =>
-      bodyShapes(art, wornAlone(id, 12, { castProgress }));
+    const at = (castProgress: number): Shapes => casting(castProgress);
     expect(at(0.5)).toEqual(at(0.9));
     expect(at(0.2)).not.toEqual(at(0.5));
     const other = bodyArt("mesmer.conjure-phantasm");

@@ -121,6 +121,42 @@ export function bodyRings(radius: number, flags: BodyFlags): readonly BodyRing[]
   return flags.enchanted ? (flags.stanced ? rings.both : rings.enchanted) : rings.stanced;
 }
 
+/** The hex that dashes the enchantment ring while it is worn (#5425): Air of Disenchantment. */
+const DISENCHANTING = "air-of-disenchantment";
+/** The dashed ring's dashes, and the share of each dash's step that is drawn. */
+export const RING_DASHES = 12;
+const DASH_SHARE = 0.55;
+
+const DASHED: readonly RingArc[] = Array.from({ length: RING_DASHES }, (_, index) => {
+  const step = (2 * Math.PI) / RING_DASHES;
+  return { from: index * step, to: index * step + step * DASH_SHARE };
+});
+
+/** Whether `statuses` dash the enchantment ring: its enchantments run out faster. */
+export function disenchanted(statuses: readonly { readonly id: string }[]): boolean {
+  return statuses.some((status) => status.id === DISENCHANTING);
+}
+
+const DASHED_BY_RING = new Map<BodyRing, BodyRing>();
+
+/**
+ * `ring` as a body wearing Air of Disenchantment draws it (#5425): the
+ * enchantment ring dashed, any other ring as it is. Not a new mark: the
+ * same ring restyled, whole again once the hex goes.
+ */
+export function dashedRing(ring: BodyRing): BodyRing {
+  if (ring.kind !== "enchantment") {
+    return ring;
+  }
+  const known = DASHED_BY_RING.get(ring);
+  if (known !== undefined) {
+    return known;
+  }
+  const dashed = { ...ring, arcs: DASHED };
+  DASHED_BY_RING.set(ring, dashed);
+  return dashed;
+}
+
 /** The motes off an enchantment ring, each rising from its own point on it. */
 export const ENCHANT_MOTES = 3;
 /** One mote's rise, from the ring to gone, in seconds; the motes are staggered over it. */
