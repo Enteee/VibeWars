@@ -264,9 +264,9 @@ is not on the wire; it is named below.
   every whole second from the hex's id; the ring and the spark are
   drawn from it, not from a clock. The end heal is the end hit above:
   the hex's own `impact` with `healed` and no `damage`, and the closing
-  ring is drawn from `healedFor`. On a recast the heal fires first, so
-  the end hit arrives before the new cast's `marked` hit, in one tick;
-  the ring closes round the half-formed pane, as row 9 draws it.
+  ring is drawn from `healedFor`. A recast is one impact whose hit is
+  both `marked` and `healed`, with no separate end hit: the pane forms
+  and the ring closes in the same beat, as row 9 draws it.
 - **Migraine's drag bar** is the renderer's own: the snapshot carries
   only `castProgress`, a fraction, already slowed by the simulation.
   With Migraine in the body's status list the lilac bar sits at twice
