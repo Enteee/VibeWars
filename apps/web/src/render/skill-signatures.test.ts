@@ -107,13 +107,16 @@ describe("the signature registry (#5272)", () => {
  * steel-blows.test.ts tests it. So is Bull's Charge (#5485), whose rider
  * draws only a knocked hit, and so are Dwarven Battle Stance's rider and
  * Warrior's Endurance's trigger (#5490), drawn only on an `interrupted` hit
- * or with the frame's `energy`: steel-stances.test.ts tests them.
+ * or with the frame's `energy`: steel-stances.test.ts tests them. So is Rage of
+ * the Ntouka's flick (#5502), drawn only on a `lengthened` message:
+ * steel-signets.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
   "warrior.bulls-charge",
   "warrior.dwarven-battle-stance",
   "warrior.warriors-endurance",
+  "warrior.rage-of-the-ntouka",
   "necromancer.taste-of-pain",
   "necromancer.virulence",
   "necromancer.rotting-flesh",
