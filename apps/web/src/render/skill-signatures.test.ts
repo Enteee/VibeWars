@@ -107,9 +107,11 @@ describe("the signature registry (#5272)", () => {
  * steel-blows.test.ts tests it. So is Bull's Charge (#5485), whose rider
  * draws only a knocked hit, and so are Dwarven Battle Stance's rider and
  * Warrior's Endurance's trigger (#5490), drawn only on an `interrupted` hit
- * or with the frame's `energy`: steel-stances.test.ts tests them. So is Rage of
- * the Ntouka's flick (#5502), drawn only on a `lengthened` message:
- * steel-signets.test.ts tests it.
+ * or with the frame's `energy`: steel-stances.test.ts tests them. So is the
+ * Mesmer's mischief (#5486), drawn only from a `targeted` hit, a strip, a hit
+ * given or stripped of a condition, a cut cast or a blinded head:
+ * arcane-mischief.test.ts tests it. So is Rage of the Ntouka's flick (#5502),
+ * drawn only on a `lengthened` message: steel-signets.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -222,6 +224,14 @@ const FLOURISHES: readonly string[] = [
   "mesmer.ether-phantom",
   "mesmer.spirit-of-failure",
   "mesmer.spirit-shackles",
+  "mesmer.epidemic",
+  "mesmer.hypochondria",
+  "mesmer.mirror-of-disenchantment",
+  "mesmer.lyssas-balance",
+  "mesmer.signet-of-disenchantment",
+  "mesmer.expel-hexes",
+  "mesmer.web-of-disruption",
+  "mesmer.signet-of-midnight",
 ];
 
 /**
@@ -737,5 +747,20 @@ describe("strikeSeen (#5403)", () => {
         view,
       ),
     ).toBe(false);
+  });
+
+  it("is seen by any one hit's box only for an art that asks (#5486)", () => {
+    const farArt: ImpactArt = {
+      ...hitArt,
+      hitBounds: (at) => ({ left: at.x - 8, top: at.y - 8, right: at.x + 8, bottom: at.y + 8 }),
+    };
+    const far = strike(0, {
+      at: offView,
+      caster: offView,
+      hits: [hit({ at: offView }), hit({ at: inView })],
+    });
+    expect(strikeSeen(farArt, far, view)).toBe(true);
+    expect(strikeSeen(hitArt, far, view)).toBe(false);
+    expect(strikeSeen(farArt, { ...far, hits: [hit({ at: offView })] }, view)).toBe(false);
   });
 });

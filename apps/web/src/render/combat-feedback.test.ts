@@ -826,6 +826,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           removedEnchantments: 0,
+          removedIds: [],
           healthLost: 0,
           energyLost: 0,
           energyGained: false,
@@ -842,6 +843,7 @@ describe("signature strikes (#5279)", () => {
       burnSeconds: 3,
       casterPaid: 0,
       casterLost: false,
+      casterApplied: [],
       stepped: false,
     });
   });
@@ -883,6 +885,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 0,
         energyLost: 0,
         energyGained: false,
@@ -902,6 +905,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 0,
         energyLost: 0,
         energyGained: false,
@@ -934,6 +938,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 1,
         energyLost: 0,
         energyGained: false,
@@ -953,6 +958,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 1,
         energyLost: 0,
         energyGained: false,
@@ -1106,6 +1112,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 0,
         energyLost: 0,
         energyGained: false,
@@ -1146,6 +1153,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 0,
         energyLost: 0,
         energyGained: false,
@@ -1167,6 +1175,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 0,
         energyLost: 0,
         energyGained: false,
@@ -1196,6 +1205,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 0,
         energyLost: 0,
         energyGained: false,
@@ -1235,6 +1245,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           removedEnchantments: 0,
+          removedIds: [],
           healthLost: 0,
           energyLost: 0,
           energyGained: false,
@@ -1306,6 +1317,35 @@ describe("signature strikes (#5279)", () => {
       ]);
     });
 
+    it("lists each status a body lost, in event order, on its own body (#5486)", () => {
+      const gather = heal("mesmer.hypochondria", [
+        used("mesmer.hypochondria", "foe"),
+        { kind: "status-removed", targetId: "a", statusId: "burning" },
+        { kind: "status-removed", targetId: "b", statusId: "bleeding" },
+        { kind: "status-removed", targetId: "a", statusId: "poison" },
+        { kind: "status-applied", targetId: "foe", statusId: "burning", durationSeconds: 3 },
+        { kind: "status-applied", targetId: "foe", statusId: "bleeding", durationSeconds: 3 },
+        { kind: "status-applied", targetId: "foe", statusId: "poison", durationSeconds: 3 },
+      ]);
+      expect(signatureStrikeOf(gather)?.hits).toMatchObject([
+        { id: "foe", removedIds: [], applied: ["burning", "bleeding", "poison"], targeted: true },
+        { id: "a", removed: 2, removedIds: ["burning", "poison"] },
+        { id: "b", removed: 1, removedIds: ["bleeding"] },
+      ]);
+    });
+
+    it("lists what a strike gave its own caster, and makes it no hit (#5486)", () => {
+      const midnight = heal("mesmer.signet-of-midnight", [
+        used("mesmer.signet-of-midnight", "foe"),
+        { kind: "status-applied", targetId: "foe", statusId: "blind", durationSeconds: 15 },
+        { kind: "status-applied", targetId: "me", statusId: "blind", durationSeconds: 15 },
+      ]);
+      const strike = signatureStrikeOf(midnight);
+      expect(strike?.casterApplied).toEqual(["blind"]);
+      expect(strike?.hits.map((hit) => hit.id)).toEqual(["foe"]);
+      expect(signatureStrikeOf(heal("mesmer.signet-of-midnight", []))?.casterApplied).toEqual([]);
+    });
+
     it("lands a removal alone on the target of a cleanse that asks for it", () => {
       const mend = heal("monk.mend-ailment", [
         used("monk.mend-ailment", "ally"),
@@ -1330,6 +1370,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           removedEnchantments: 0,
+          removedIds: [],
           healthLost: 0,
           energyLost: 0,
           energyGained: false,
@@ -1385,6 +1426,7 @@ describe("signature strikes (#5279)", () => {
           removed: 0,
           removedHexes: 0,
           removedEnchantments: 0,
+          removedIds: [],
           healthLost: 0,
           energyLost: 0,
           energyGained: false,
@@ -1449,6 +1491,7 @@ describe("signature strikes (#5279)", () => {
       removed: 0,
       removedHexes: 0,
       removedEnchantments: 0,
+      removedIds: [],
       healthLost: 0,
       energyLost: 0,
       energyGained: false,
@@ -1488,6 +1531,7 @@ describe("signature strikes (#5279)", () => {
         removed: 0,
         removedHexes: 0,
         removedEnchantments: 0,
+        removedIds: [],
         healthLost: 0,
         energyLost: 0,
         energyGained: false,
