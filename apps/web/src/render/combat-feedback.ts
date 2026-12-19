@@ -66,6 +66,8 @@ export interface FloatingTextSink {
   addSkillLocks(message: CombatMessage): void;
   /** A message blocked or missed attacks (#5392): a Protection guard on the target flares. */
   addGuardBeats(message: CombatMessage): void;
+  /** A message ended statuses by a skill use (#5476): a charm spent by it lights. */
+  addSpentEnds(message: CombatMessage): void;
   /** A message turned blows into health on these bodies (#5394): a reversal's hook opens. */
   addTurnBeats(turned: ReadonlyMap<string, number>): void;
   /** A message's swing backfired on its attacker (#5425): a Calculated Risk it wears flinches. */
@@ -103,6 +105,8 @@ export interface StrikeHit {
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426). */
   readonly energyLost: number;
+  /** Whether it gained Energy (#5476): an `energy-gain` on a body not the caster, Power Return's refund. */
+  readonly energyGained: boolean;
   /** The status ids it was given (#5378): its `status-applied` events, in event order. */
   readonly applied: readonly string[];
   /** Whether it was knocked down. */
@@ -168,6 +172,7 @@ interface StrikeTally {
   removedEnchantments: number;
   healthLost: number;
   energyLost: number;
+  energyGained: boolean;
   applied: readonly string[];
   knocked: boolean;
   marked: boolean;
@@ -211,6 +216,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       removedEnchantments: 0,
       healthLost: 0,
       energyLost: 0,
+      energyGained: false,
       applied: [],
       knocked: false,
       marked: false,
@@ -224,6 +230,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   const removed = new Map<string, { all: number; hexes: number; enchantments: number }>();
   const applied = new Map<string, string[]>();
   const drained = new Map<string, number>();
+  const gained = new Set<string>();
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
@@ -279,6 +286,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       hitOf(event.targetId).interrupted = true;
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
+    } else if (event.kind === "energy-gain") {
+      // Another body's, as Power Return's refund to its foe, is that hit's (#5476).
+      gained.add(event.targetId);
     } else if (event.kind === "resurrected") {
       // A raise lands on the body it stood up (#5383); its fractions are the bars'.
       hitOf(event.targetId).raised = true;
@@ -328,6 +338,14 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     const known = impact.energyLossHits === true ? hitOf(id) : hits.get(id);
     if (known !== undefined) {
       known.energyLost += lost;
+    }
+  }
+  // Energy a body gained counts on a body the strike touched, as a removal
+  // does, and never makes a hit of its own (#5476).
+  for (const id of gained) {
+    const known = hits.get(id);
+    if (known !== undefined) {
+      known.energyGained = true;
     }
   }
   // What a body was given counts on a body the strike touched, as a removal
@@ -517,6 +535,9 @@ export function showCombatFeedback(
   ) {
     scene.addGuardBeats(message);
   }
+  if (message.events.some((event) => event.kind === "status-expired")) {
+    scene.addSpentEnds(message);
+  }
   const turned = turnBeatsOf(
     message,
     (id) => snapshot.players.find((p) => p.sessionId === id)?.team,
@@ -548,7 +569,9 @@ export function showCombatFeedback(
   if (blow !== undefined) {
     scene.addMinionBlow(blow);
   }
-  const impacts = strike === undefined ? impactsFor(message) : [];
+  // An attack keeps its gold star under its signature (#5451): the blow draws over it.
+  const attack = message.cause === "skill" && getSkill(message.skillId)?.type === "attack";
+  const impacts = strike === undefined || attack ? impactsFor(message) : [];
   if (impacts.length > 0) {
     scene.addImpacts(impacts);
   }

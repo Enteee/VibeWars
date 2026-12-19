@@ -129,6 +129,7 @@ function floated(
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
@@ -221,6 +222,7 @@ describe("showCombatFeedback", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
+          addSpentEnds: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
@@ -273,6 +275,7 @@ describe("showCombatFeedback", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -349,6 +352,7 @@ describe("showCombatFeedback", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -393,6 +397,7 @@ describe("a number over a raised body", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -442,6 +447,7 @@ describe("showCombatFeedback and areas", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -564,6 +570,7 @@ describe("swingFlashFor (#161)", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
           addGuardBeats: () => undefined,
+          addSpentEnds: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
@@ -632,6 +639,7 @@ describe("swingFlashFor (#161)", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -660,6 +668,7 @@ describe("swingFlashFor (#161)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
@@ -691,6 +700,7 @@ describe("swingFlashFor (#161)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
@@ -729,6 +739,7 @@ describe("hit flash (#3365)", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -817,6 +828,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: ["burning"],
           knocked: false,
           marked: false,
@@ -872,6 +884,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -890,6 +903,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -921,6 +935,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 1,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -939,6 +954,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 1,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -1091,6 +1107,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: true,
         marked: false,
@@ -1130,6 +1147,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: ["shatterstone"],
         knocked: false,
         marked: true,
@@ -1150,6 +1168,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -1178,6 +1197,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: ["blind"],
         knocked: false,
         marked: false,
@@ -1216,6 +1236,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: [],
           knocked: false,
           marked: false,
@@ -1310,6 +1331,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: [],
           knocked: false,
           marked: false,
@@ -1364,6 +1386,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: [],
           knocked: false,
           marked: false,
@@ -1427,6 +1450,7 @@ describe("signature strikes (#5279)", () => {
       removedEnchantments: 0,
       healthLost: 0,
       energyLost: 0,
+      energyGained: false,
       applied: [],
       knocked: false,
       marked: false,
@@ -1465,6 +1489,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -1492,6 +1517,7 @@ describe("signature strikes (#5279)", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: (locked) => fed.push(locked),
           addGuardBeats: () => undefined,
+          addSpentEnds: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
@@ -1531,6 +1557,7 @@ describe("signature strikes (#5279)", () => {
           addSignatureStrike: () => undefined,
           addSkillLocks: () => undefined,
           addGuardBeats: (beaten) => fed.push(beaten),
+          addSpentEnds: () => undefined,
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
@@ -1580,6 +1607,7 @@ describe("signature strikes (#5279)", () => {
         addSignatureStrike: (strike) => strikes.push(strike),
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -1594,6 +1622,26 @@ describe("signature strikes (#5279)", () => {
     expect(strikes).toHaveLength(1);
     expect(impacts).toEqual([]);
     expect(texts.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a strike's Energy gained (#5476)", () => {
+  it("marks a hit that gained Energy, and makes no hit of a gain on its own", () => {
+    const strike = signatureStrikeOf({
+      casterSessionId: "me",
+      cause: "skill",
+      skillId: "mesmer.power-return",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        { kind: "interrupted", targetId: "them", skillId: "elementalist.fireball" },
+        { kind: "energy-gain", targetId: "them", amount: 5 },
+        { kind: "energy-gain", targetId: "other", amount: 5 },
+      ],
+    });
+    expect(strike?.hits.map((each) => [each.id, each.energyGained])).toEqual([["them", true]]);
+    expect(strike?.energy).toBe(false);
   });
 });
 
@@ -1696,6 +1744,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: (turned: ReadonlyMap<string, number>) => fed.push(turned),
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
@@ -1734,6 +1783,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
@@ -1805,6 +1855,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: (drops: readonly FavorDrop[]) => fed.push([...drops]),
@@ -1860,6 +1911,7 @@ describe("turnBeatsOf (#5394)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: (message: CombatMessage) => fed.push(message),
       addFavorDrops: () => undefined,
@@ -1981,6 +2033,7 @@ describe("diseaseRunsOf (#5414)", () => {
       addSignatureStrike: () => undefined,
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
@@ -2021,6 +2074,7 @@ describe("guard beats (#5392, #5461)", () => {
         addSignatureStrike: () => undefined,
         addSkillLocks: () => undefined,
         addGuardBeats: (each) => guarded.push(each),
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
@@ -2033,5 +2087,63 @@ describe("guard beats (#5392, #5461)", () => {
       0,
     );
     expect(guarded).toEqual([message]);
+  });
+});
+
+describe("the gold star under an attack's signature (#5451)", () => {
+  /** The impacts and signature strikes a scene is asked for, for one skill's damage. */
+  function shown(skillId: string): { impacts: Impact[]; strikes: number } {
+    const impacts: Impact[] = [];
+    let strikes = 0;
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: (added) => impacts.push(...added),
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: () => {
+          strikes += 1;
+        },
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      {
+        casterSessionId: "me",
+        cause: "skill",
+        skillId,
+        weaponId: "",
+        attributeId: "",
+        doubleStrike: false,
+        events: [{ kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false }],
+      },
+      SNAPSHOT,
+      0,
+    );
+    return { impacts, strikes };
+  }
+
+  it("keeps the star for an attack skill with a signature strike", () => {
+    expect(signatureOf("warrior.power-attack")?.impact).toBeDefined();
+    const { impacts, strikes } = shown("warrior.power-attack");
+    expect(strikes).toBe(1);
+    expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
+  });
+
+  it("still drops the generic mark for a spell with a signature strike", () => {
+    expect(signatureOf("elementalist.fireball")?.impact).toBeDefined();
+    const { impacts, strikes } = shown("elementalist.fireball");
+    expect(strikes).toBe(1);
+    expect(impacts).toEqual([]);
   });
 });

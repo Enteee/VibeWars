@@ -4,6 +4,8 @@ import {
   BackfireBeats,
   GUARD_BEAT_SECONDS,
   GuardBeats,
+  SPENT_END_SECONDS,
+  SpentEnds,
   TURN_BEAT_SECONDS,
   TurnBeats,
 } from "./guard-beats.js";
@@ -133,5 +135,42 @@ describe("BackfireBeats (#5425)", () => {
     beats.add(message([{ kind: "attack-backfired", targetId: "ally" }]), 10);
     beats.clear();
     expect(beats.backfiredAt("foe")).toBeNull();
+  });
+});
+
+describe("SpentEnds (#5476)", () => {
+  /** A skill's own message by `foe`, with `events`. */
+  function used(skillId: string, events: CombatMessage["events"]): CombatMessage {
+    return { ...message(events), cause: "skill", skillId, weaponId: "" };
+  }
+
+  it("keeps the skill whose use ended a status, on that body and status, for 500 ms", () => {
+    const ends = new SpentEnds();
+    ends.add(
+      used("mesmer.empathy", [{ kind: "status-expired", targetId: "foe", statusId: "echo" }]),
+      10,
+    );
+    expect(ends.of("foe", "echo", 10)).toBe("mesmer.empathy");
+    expect(ends.of("foe", "echo", 9.9)).toBe("mesmer.empathy");
+    expect(ends.of("foe", "echo", 10 + SPENT_END_SECONDS - 0.01)).toBe("mesmer.empathy");
+    expect(ends.of("foe", "echo", 10 + SPENT_END_SECONDS)).toBeNull();
+    expect(ends.of("foe", "arcane-echo", 10)).toBeNull();
+    expect(ends.of("ally", "echo", 10)).toBeNull();
+  });
+
+  it("takes no swing, no strip, and empties when cleared", () => {
+    const ends = new SpentEnds();
+    ends.add(message([{ kind: "status-expired", targetId: "foe", statusId: "echo" }]), 10);
+    ends.add(
+      used("mesmer.empathy", [{ kind: "status-removed", targetId: "foe", statusId: "echo" }]),
+      10,
+    );
+    expect(ends.of("foe", "echo", 10)).toBeNull();
+    ends.add(
+      used("mesmer.empathy", [{ kind: "status-expired", targetId: "foe", statusId: "echo" }]),
+      10,
+    );
+    ends.clear();
+    expect(ends.of("foe", "echo", 10)).toBeNull();
   });
 });

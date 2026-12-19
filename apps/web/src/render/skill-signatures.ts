@@ -309,6 +309,8 @@ export interface ImpactHit {
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426): a Visage's motes off each foe it drained. */
   readonly energyLost: number;
+  /** Whether it gained Energy in this strike (#5476): Power Return's refund to the foe it cut. */
+  readonly energyGained: boolean;
   /** The status ids this strike gave it, in event order (#5378): a plague's motes, a clot's colour. */
   readonly applied: readonly string[];
   /**
@@ -503,6 +505,12 @@ export interface OnBodyFrame {
    * Insecurity's silent reapply.
    */
   readonly renewedAt: number | null;
+  /**
+   * The skill whose use ended this status, from its `status-expired` in that
+   * skill's message; `null` while worn, run out or stripped (#5476): a
+   * Symbolic Posture or an Echo spent lights.
+   */
+  readonly spentBy: string | null;
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
   /**
