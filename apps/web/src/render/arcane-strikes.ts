@@ -371,7 +371,7 @@ function stamp(
 // --- Shatter Enchantment --------------------------------------------------
 
 /** Shatter Enchantment's ring: lifting off the feet and up the body as a shell, cracking, beat `k`. */
-function liftedRing(
+export function liftedRing(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
