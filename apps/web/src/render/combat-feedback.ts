@@ -123,6 +123,8 @@ export interface StrikeHit {
   readonly targeted: boolean;
   /** Whether a blow of this strike was blocked on it (#5499): an `attack-blocked` on a body it touched. */
   readonly blocked: boolean;
+  /** Whether a blow of this strike crit on it (#5506): a `damage` with `critical`, Keen Arrow's glint. */
+  readonly critical: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -190,6 +192,7 @@ interface StrikeTally {
   raised: boolean;
   targeted: boolean;
   blocked: boolean;
+  critical: boolean;
 }
 
 /** One Disease catch (#5414): the diseased body it walked from and the one that caught it. */
@@ -236,6 +239,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       raised: false,
       targeted: false,
       blocked: false,
+      critical: false,
     };
     hits.set(id, known);
     return known;
@@ -260,7 +264,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     }
     if (event.kind === "damage" || event.kind === "life-stolen") {
       // A steal is the foe's damage event, its caster's heal another (#5332).
-      hitOf(event.targetId).damage += 1;
+      const struck = hitOf(event.targetId);
+      struck.damage += 1;
+      // A critical blow marks the body it made a hit of, never one of its own (#5506).
+      struck.critical ||= event.kind === "damage" && event.critical;
     } else if (event.kind === "health-loss") {
       // Health a foe loses to a hex is its damage, as Spoil Victor's bite (#5354);
       // any body's, its caster's too, is counted, as Order of Apostasy's price (#5374).

@@ -107,6 +107,12 @@ export interface Arrow {
   readonly low: boolean;
   /** Whether the head comes out the far side: armor penetration, per skill. */
   readonly pierce: boolean;
+  /** The sparks' angles off the line back, rad: one spark each (#5506). */
+  readonly spread: readonly number[];
+  /** The sparks' reach, as a share of the plain strike's. */
+  readonly sparkReach: number;
+  /** How much of the standing shaft shows, px: less for a shaft driven in. */
+  readonly showing: number;
 }
 
 export const PLAIN: Omit<Arrow, "id"> = {
@@ -118,6 +124,9 @@ export const PLAIN: Omit<Arrow, "id"> = {
   pushWhenCrippled: false,
   low: false,
   pierce: false,
+  spread: SPARKS,
+  sparkReach: 1,
+  showing: SHAFT_SHOWING,
 };
 
 /** The smear's length for `id`, px: 38 times its catalog speed over the bow's. */
@@ -277,6 +286,10 @@ export interface Landing {
   readonly scale: number;
   /** The highest a mark may go, px: under the head's r+8. */
   readonly top: number;
+  /** The arrow's sparks and shaft, as `Arrow` has them. */
+  readonly spread: readonly number[];
+  readonly sparkReach: number;
+  readonly showing: number;
 }
 
 /** The body a strike landed on: the first hit with damage; `undefined` for none. */
@@ -300,6 +313,9 @@ export function landing(frame: ImpactFrame, hit: ImpactHit, arrow: Arrow, height
     entry: ahead(middle, way, -radius * SHAFT_IN),
     scale: arrow.needle || arrow.small ? NEEDLE_STRIKE : 1,
     top: hit.at.y - hit.tall - OVER_HEAD,
+    spread: arrow.spread,
+    sparkReach: arrow.sparkReach,
+    showing: arrow.showing,
   };
 }
 
@@ -313,18 +329,18 @@ export function under(point: Point, top: number): Point {
   return { x: point.x, y: Math.max(point.y, top) };
 }
 
-/** The four sparks thrown back off the entry along the line of flight. */
+/** The sparks thrown back off the entry along the line of flight: four, unless the arrow says. */
 export function sparks(painter: SignaturePainter, land: Landing, age: number): void {
   const t = clamp01(age / SPARK_SECONDS);
   if (t >= 1) {
     return;
   }
   const back = { x: -land.way.x, y: -land.way.y };
-  for (const spread of SPARKS) {
+  for (const spread of land.spread) {
     const cos = Math.cos(spread);
     const sin = Math.sin(spread);
     const dir = { x: back.x * cos - back.y * sin, y: back.x * sin + back.y * cos };
-    const reach = SPARK_REACH * land.scale * easeOut(t);
+    const reach = SPARK_REACH * land.sparkReach * land.scale * easeOut(t);
     const from = under(ahead(land.entry, dir, reach * 0.4), land.top);
     const to = under(ahead(land.entry, dir, 2 + reach), land.top);
     painter.lineStyle(1.3, STEEL_SPINE, 1 - t);
@@ -332,14 +348,14 @@ export function sparks(painter: SignaturePainter, land: Landing, age: number): v
   }
 }
 
-/** The shaft standing in the body at the line's angle, 18 px of it showing, its vanes at the end. */
+/** The shaft standing in the body at the line's angle, 18 px of it showing unless driven in, its vanes at the end. */
 export function shaft(
   painter: SignaturePainter,
   land: Landing,
   alpha: number,
   options: { readonly barbed: boolean; readonly hot: boolean; readonly needle: boolean },
 ): void {
-  const showing = SHAFT_SHOWING * land.scale;
+  const showing = land.showing * land.scale;
   // Its vanes reach past its end: held under the head with them.
   const end = under(ahead(land.entry, land.way, -showing), land.top + VANE_LONG + 1);
   const width = options.needle ? 1 : 1.6;
