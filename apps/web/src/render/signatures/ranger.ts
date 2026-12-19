@@ -24,6 +24,18 @@ import {
   PUNISHING_SHOT,
   SAVAGE_SHOT,
 } from "../steel-interrupts.js";
+import {
+  ARCING_SHOT,
+  BARRAGE,
+  CALLED_SHOT,
+  CROSSFIRE,
+  DUAL_SHOT,
+  FORKED_ARROW,
+  PRECISION_SHOT,
+  QUICK_SHOT,
+  SPLINTER_SHOT,
+  VOLLEY,
+} from "../steel-volleys.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const RANGER_SIGNATURES: SignatureTable = {
@@ -49,4 +61,15 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.disrupting-accuracy": DISRUPTING_ACCURACY,
   "ranger.distracting-shot": DISTRACTING_SHOT,
   "ranger.magebane-shot": MAGEBANE_SHOT,
+  // Marksmanship, the volleys (#5499).
+  "ranger.barrage": BARRAGE,
+  "ranger.volley": VOLLEY,
+  "ranger.splinter-shot": SPLINTER_SHOT,
+  "ranger.arcing-shot": ARCING_SHOT,
+  "ranger.crossfire": CROSSFIRE,
+  "ranger.precision-shot": PRECISION_SHOT,
+  "ranger.dual-shot": DUAL_SHOT,
+  "ranger.forked-arrow": FORKED_ARROW,
+  "ranger.called-shot": CALLED_SHOT,
+  "ranger.quick-shot": QUICK_SHOT,
 };

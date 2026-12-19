@@ -121,6 +121,8 @@ export interface StrikeHit {
   readonly raised: boolean;
   /** Whether it is the body the skill was used on (#5413), its `skill-used` target, never the caster. */
   readonly targeted: boolean;
+  /** Whether a blow of this strike was blocked on it (#5499): an `attack-blocked` on a body it touched. */
+  readonly blocked: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -187,6 +189,7 @@ interface StrikeTally {
   interrupted: boolean;
   raised: boolean;
   targeted: boolean;
+  blocked: boolean;
 }
 
 /** One Disease catch (#5414): the diseased body it walked from and the one that caught it. */
@@ -232,6 +235,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       interrupted: false,
       raised: false,
       targeted: false,
+      blocked: false,
     };
     hits.set(id, known);
     return known;
@@ -243,6 +247,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   const applied = new Map<string, string[]>();
   const drained = new Map<string, number>();
   const gained = new Set<string>();
+  const blocked = new Set<string>();
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
@@ -297,6 +302,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "interrupted" || event.kind === "attack-interrupted") {
       // An interrupt with no damage still lands on the body it cut short (#5373).
       hitOf(event.targetId).interrupted = true;
+    } else if (event.kind === "attack-blocked") {
+      blocked.add(event.targetId);
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
     } else if (event.kind === "energy-gain") {
@@ -360,6 +367,14 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     const known = hits.get(id);
     if (known !== undefined) {
       known.energyGained = true;
+    }
+  }
+  // A block counts on a body the strike touched, as a removal does, and
+  // never makes a hit of its own: a blocked arrow is nothing of ours (#5499).
+  for (const id of blocked) {
+    const known = hits.get(id);
+    if (known !== undefined) {
+      known.blocked = true;
     }
   }
   // What a body was given counts on a body the strike touched, as a removal

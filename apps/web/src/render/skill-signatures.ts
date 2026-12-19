@@ -279,6 +279,11 @@ export interface ProjectileArt {
   paintGround(painter: SignaturePainter, frame: ProjectileFrame): void;
   /** Paints the shot itself and its trail: over bodies, like any shot. */
   paintAir(painter: SignaturePainter, frame: ProjectileFrame): void;
+  /**
+   * The box it draws in past its flown line, world px (#5499): a lob's apex
+   * or a call to its target, so the scene does not cull it while on screen.
+   */
+  bounds?(frame: ProjectileFrame): Box;
 }
 
 /** A body a signature strike landed on, as its art sees it. */
@@ -340,6 +345,8 @@ export interface ImpactHit {
   readonly raised: boolean;
   /** Whether it is the body the skill was used on (#5413), never the caster. */
   readonly targeted: boolean;
+  /** Whether a blow was blocked on it (#5499): Splinter Shot's burst, read from the message's `attack-blocked`. */
+  readonly blocked: boolean;
   /**
    * Whether it was dead in the snapshot when the strike was added, or has
    * died since (#5421): a hex's end trigger fires on death too, at a corpse.
