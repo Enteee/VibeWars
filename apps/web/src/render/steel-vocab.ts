@@ -55,7 +55,7 @@ const FAN_PAST = 0.7;
 const FAN_INNER = ACTOR_RADIUS + 2;
 const FAN_POINTS = 16;
 /** A low sweep's fan, squashed and dropped to knee height, and its slope heel to tip, px. */
-const LOW_SQUASH = 0.45;
+const LOW_FLAT = 0.45;
 export const LOW_DROP = 8;
 const LOW_SLOPE = 7;
 
@@ -149,7 +149,7 @@ function fanSide(centre: Point, to: Point, shape: EdgeShape, radius: number): Po
   const facing = swingAngle(centre, to);
   const heel = facing + (shape.short === true ? 0.5 : 0.8);
   const tip = facing - (shape.short === true ? 0.25 : 0.42) * (shape.stop ?? 1);
-  const squash = shape.low === undefined ? 1 : LOW_SQUASH;
+  const squash = shape.low === undefined ? 1 : LOW_FLAT;
   const drop = shape.low === undefined ? 0 : LOW_DROP;
   const points: Point[] = [];
   for (let index = 0; index <= FAN_POINTS; index += 1) {
