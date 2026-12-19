@@ -35,8 +35,8 @@ const S = 1.4;
 const PW = 250;
 const PH = 220;
 const D = arcaneTempoVocab(S);
-const D2 = arcaneTempoVocab(2.4); // the close-ups and the charm frieze
-const D36 = arcaneTempoVocab(3.6); // the glyph frieze
+const D2 = arcaneTempoVocab(2.4); // the stack close-up
+const D36 = arcaneTempoVocab(3.6); // the charm and glyph friezes
 const D16 = arcaneTempoVocab(1.6); // row 0
 const D1 = arcaneTempoVocab(1); // game zoom
 const { BODY, R, TAU, ARCANE, GOLD, TRAIN, HALL, WET_SAND, HEAVENLY, BRASS, PINK } = D;
@@ -120,9 +120,14 @@ const down = (b, team = C.foe) => /** @type {Actor} */ ({ x: b[0], y: b[1], team
 /** A Mesmer wearing a tempo stance or enchantment. @param {Pt} b @param {import("./arcane-tempo-vocab.mjs").Tempo} kind @param {import("./arcane-tempo-vocab.mjs").TempoOpts} [o] @param {ReturnType<typeof arcaneTempoVocab>} [V] */
 const wearing = (b, kind, o = {}, V = D) => {
   const stance = kind === "recovery" || kind === "posture";
-  const ench = kind === "celerity" || kind === "memory" || kind === "echo" || kind === "arcane-echo";
+  const ench =
+    kind === "celerity" || kind === "memory" || kind === "echo" || kind === "arcane-echo";
   return wear(
-    { ...plain(b, C.friend), enchanted: ench, elite: kind === "recovery" || kind === "keystone" || kind === "echo" || kind === "symbols" },
+    {
+      ...plain(b, C.friend),
+      enchanted: ench,
+      elite: kind === "recovery" || kind === "keystone" || kind === "echo" || kind === "symbols",
+    },
     V.tempo(b, kind, { ...o, stance }),
   );
 };
@@ -149,40 +154,53 @@ const rows = [];
     [196, 160],
   ]);
   rows.push({
-    name: "Family language, continued: the Mesmer bending time. The dial, the charms, the slow, the shock; what time looks like when the frame never says how fast",
+    name: "Family language, continued: the Mesmer bending time. The dial, the charms, the slow, the shock: time, when the frame never says how fast",
     beats: [
       scene({
         Z: 1.6,
         actors: [wearing(a, "recovery", { hand: 0.2 }, D16), wearing(b, "memory", {}, D16)],
         air:
-          text(16, 200, "the hoop and the brass ring are the renderer's; the charm is ours", 9, C.inkDim) +
-          text(16, 212, "a stance's charm (the dial) and an enchantment's (the rebound)", 9, C.inkDim),
+          text(16, 188, "the hoop and the brass ring: the renderer's", 9, C.inkDim) +
+          text(16, 200, "the charm is ours: a stance's (the dial),", 9, C.inkDim) +
+          text(16, 212, "or an enchantment's (the rebound)", 9, C.inkDim),
       }),
       scene({
         Z: 1.6,
         actors: [hexedWith(a, "slow", { rnd }, D16), hexedWith(b, "languor", { rnd }, D16)],
         air:
-          text(16, 200, "the halo and the slot are the hex board's; the glyph is ours", 9, C.inkDim) +
-          text(16, 212, "the slow (two sheets) and the languor (a mote under a lid)", 9, C.inkDim),
+          text(16, 188, "the halo and the slot: the hex board's", 9, C.inkDim) +
+          text(16, 200, "the glyph is ours: the slow (two sheets),", 9, C.inkDim) +
+          text(16, 212, "the languor (a mote under a lid)", 9, C.inkDim),
       }),
       scene({
         Z: 1.6,
-        actors: [casting([48, 150], C.friend, 0.9, 0.8), down(foes[0]), down(foes[1]), down(foes[2])],
+        actors: [
+          casting([48, 150], C.friend, 0.9, 0.8),
+          down(foes[0]),
+          down(foes[1]),
+          down(foes[2]),
+        ],
         air: D16.shock(foes[0], 0.7) + D16.snap(foes[0], [48, 150]),
       }),
       scene({
         Z: 1.6,
-        actors: [wear(wearing(a, "symbols", { team: C.foe }, D16), D16.borrowed(a, C.foe, { elite: true, t: 0.9 }))],
+        actors: [
+          wear(
+            wearing(a, "symbols", { team: C.foe }, D16),
+            D16.borrowed(a, C.foe, { elite: true, t: 0.9 }),
+          ),
+        ],
         air:
-          text(16, 200, "the crown at the hoop's top says Symbols is worn;", 9, C.inkDim) +
-          text(16, 212, "the held pane is the owner's bar's, drawn here to say so", 9, C.inkDim),
+          text(16, 188, "the crown at the hoop's top: Symbols worn;", 9, C.inkDim) +
+          text(16, 200, "the held pane is the owner's bar's,", 9, C.inkDim) +
+          text(16, 212, "drawn here to say where the copy lives", 9, C.inkDim),
       }),
     ],
     captions: [
-      "THE CHARM is where this board lives. Fast Casting's speed and recharge never reach the frame, so a tempo skill is seen only as its worn status: the mantras board's hoop or the renderer's brass ring, with a charm at the top that says which. THE DIAL is the family's time glyph: a glass ring, one pink hand.",
-      "THE SLOW and THE LANGUOR are hex board panes with a tempo glyph: a sheet with a longer sheet drawn out beside it (casts take twice as long), a mote under a lid (each spell lowers the ceiling). Both are `applied` on the hit; neither pays a visible beat, because neither has one on the wire.",
-      "THE SHOCK is the one loud frame on the board: Psychic Instability's interrupt (the interrupts board's snap at the hand) with the target and the adjacent foes down, and a pink ground ring thrown from the target to them. Every body down is a hit with `knocked`; the ring joins them.",
-      "THE CROWN and the copies. Echo, Arcane Echo, Arcane Mimicry and Symbols of Inspiration put a skill on the owner's bar and tell nobody else. What is left is the cast and, where the status has a look, a charm: the echo charm (a pane with its ghost), the crown (a gold pane with the foe's dot).",
+      "THE CHARM is where this board lives. Fast Casting's speed and recharge never reach the frame, so a tempo skill is seen only as its worn status: the hoop or the brass ring, with a charm at the top that says which. THE DIAL is the time glyph: a glass ring, one pink hand.",
+      "THE SLOW and THE LANGUOR are hex board panes with a tempo glyph: a sheet with a longer sheet beside it (casts take twice as long), a mote under a lid (each spell lowers the ceiling). Both are `applied` on the hit; neither pays a visible beat: neither has one on the wire.",
+      "THE SHOCK is the one loud frame on the board: Psychic Instability's interrupt (the interrupts board's snap at the hand) with the target and the adjacent foes down, and a pink ground ring thrown from the target to them. Every body down is a hit with `knocked`.",
+      "THE CROWN and the copies. Echo, Arcane Echo, Arcane Mimicry and Symbols put a skill on the owner's bar and tell nobody else. What is left is the cast and, where the status lasts, a charm: the echo charm (a pane with its ghost), the crown (a gold pane, the foe's dot).",
     ],
   });
 }
@@ -195,7 +213,12 @@ const rows = [];
       scene({ actors: [wearing(M, "recovery", { k: 0.5, hand: 0 })] }),
       scene({ actors: [wearing(M, "recovery", { hand: 0.2 })] }),
       scene({
-        actors: [wear({ ...casting(M, C.friend, 0.7), elite: true }, D.tempo(M, "recovery", { stance: true, hand: 0.45 }))],
+        actors: [
+          wear(
+            { ...casting(M, C.friend, 0.7), elite: true },
+            D.tempo(M, "recovery", { stance: true, hand: 0.45 }),
+          ),
+        ],
         air: D.casting(M, TGT),
       }),
       scene({ actors: [wearing(M, "recovery", { t: 0.1, hand: 0.95 })] }),
@@ -217,7 +240,12 @@ const rows = [];
       scene({ actors: [wearing(M, "posture", { k: 0.5, hand: 0 })] }),
       scene({ actors: [wearing(M, "posture", { hand: 0.2 })] }),
       scene({
-        actors: [wear(casting(M, C.friend, 0.8), D.tempo(M, "posture", { stance: true, lit: 0.8, hand: 0.5 }))],
+        actors: [
+          wear(
+            casting(M, C.friend, 0.8),
+            D.tempo(M, "posture", { stance: true, lit: 0.8, hand: 0.5 }),
+          ),
+        ],
         air: D.seal(M, 0.8),
       }),
       scene({ actors: [plain(M, C.friend)], air: D.band(M, { a: 0.25, t: 0.1 }) }),
@@ -236,10 +264,19 @@ const rows = [];
   rows.push({
     name: "Symbolic Celerity (enchantment, 15e, 1 s, 30 s): 55 s, your signets use Fast Casting instead of their own attribute. The quick seal",
     beats: [
-      scene({ actors: [wear(casting(M, C.friend, 0.6), D.tempo(M, "celerity", { k: 0.5 }))], air: D.casting(M, M) }),
+      scene({
+        actors: [wear(casting(M, C.friend, 0.6), D.tempo(M, "celerity", { k: 0.5 }))],
+        air: D.casting(M, M),
+      }),
       scene({ actors: [wearing(M, "celerity")] }),
-      scene({ actors: [wear({ ...casting(M, C.friend, 0.8), enchanted: true }, D.tempo(M, "celerity"))], air: D.seal(M, 0.8) }),
-      scene({ actors: [wear(plain(M, C.friend), D.tempo(M, "celerity", { t: 0.1 }))], air: D.enchRing(M, 0.3, 1.05, prng(31)) }),
+      scene({
+        actors: [wear({ ...casting(M, C.friend, 0.8), enchanted: true }, D.tempo(M, "celerity"))],
+        air: D.seal(M, 0.8),
+      }),
+      scene({
+        actors: [wear(plain(M, C.friend), D.tempo(M, "celerity", { t: 0.1 }))],
+        air: D.enchRing(M, 0.3, 1.05, prng(31)),
+      }),
     ],
     captions: [
       "CAST: a one-second self enchantment: the family's cast glow at the hand, and the brass ring (the renderer's) closing as the quick seal forms over it: the small seal with two pink speed ticks beside it. Enchantment cast, enchantment ring: nothing new under the charm.",
@@ -256,10 +293,16 @@ const rows = [];
   rows.push({
     name: "Persistence of Memory (enchantment, 5e, 1 s, 20 s): 17 s; when a foe interrupts a spell of yours, that spell recharges at once. The rebound",
     beats: [
-      scene({ actors: [wear(casting(M, C.friend, 0.6), D.tempo(M, "memory", { k: 0.5 }))], air: D.casting(M, M) }),
+      scene({
+        actors: [wear(casting(M, C.friend, 0.6), D.tempo(M, "memory", { k: 0.5 }))],
+        air: D.casting(M, M),
+      }),
       scene({ actors: [wearing(M, "memory")] }),
       scene({
-        actors: [wear({ ...casting(M, C.friend, 0.4), enchanted: true }, D.tempo(M, "memory")), plain(foe)],
+        actors: [
+          wear({ ...casting(M, C.friend, 0.4), enchanted: true }, D.tempo(M, "memory")),
+          plain(foe),
+        ],
         air: D.snap(M, foe) + D.casting(foe, M, 0.6),
       }),
       scene({
@@ -270,7 +313,7 @@ const rows = [];
     captions: [
       "CAST: a one-second self enchantment, the brass ring closing and the rebound forming at its top: a small ring with the snap's pink jag caught inside it. The interrupts board's mark, kept: it says 'an interrupt is expected here'.",
       "WORN: 17 s. A Mesmer wearing the rebound is one a foe should think twice about interrupting, and the charm is the tell for that foe: it is the one worn mark on this board aimed at the other team's eyes.",
-      "THE PAY: a foe's interrupt lands (the snap at the Mesmer's hand is the interrupter's, from `interrupted` on the Mesmer as that strike's hit), and the spell comes back at once. The recharge-reset has no event and is CUT. The rebound does not light: there is nothing to light it from.",
+      "THE PAY: a foe's interrupt lands (the snap at the Mesmer's hand is the interrupter's, from `interrupted` on the Mesmer as that strike's hit) and the spell comes back at once. The recharge reset has no event and is CUT; the rebound does not light.",
       "THE OTHER CASE: the trigger is `bearer-interrupted` while casting a spell. A signet or a swing interrupted gives the snap and nothing back, and the frame cannot tell the two apart anyway. The charm stays as it was; the status does not end on use.",
     ],
   });
@@ -286,23 +329,45 @@ const rows = [];
     [160, 150],
   ]);
   rows.push({
-    name: "Keystone Signet (elite signet, no cost, 1 s, 15 s): your other signets recharge; for 20 s your next 5 signets at a foe strike every adjacent foe (51, interrupt). The keystone",
+    name: "Keystone Signet (elite signet, 0e, 1 s, 15 s): other signets recharge; 20 s, your next 5 signets at a foe hit every adjacent foe (51, interrupt). The keystone",
     beats: [
-      scene({ actors: [wear({ ...casting(M, C.friend, 0.8), elite: true }, D.tempo(M, "keystone", { k: 0.5 }))], air: D.seal(M, 0.8) }),
+      scene({
+        actors: [
+          wear({ ...casting(M, C.friend, 0.8), elite: true }, D.tempo(M, "keystone", { k: 0.5 })),
+        ],
+        air: D.seal(M, 0.8),
+      }),
       scene({ actors: [wearing(M, "keystone")] }),
       scene({
-        actors: [wear({ ...casting(CAST, C.friend, 0.9), elite: true }, D.tempo(CAST, "keystone", { lit: 0.6 })), plain(t), ...adj.map((p) => plain(p))],
+        actors: [
+          wear(
+            { ...casting(CAST, C.friend, 0.9), elite: true },
+            D.tempo(CAST, "keystone", { lit: 0.6 }),
+          ),
+          plain(t),
+          ...adj.map((p) => plain(p)),
+        ],
         air: D.seal(CAST, 0.9) + D.burst(t, adj, 0.5),
       }),
       scene({
-        actors: [wear({ ...casting(CAST, C.friend, 0.9), elite: true }, D.tempo(CAST, "keystone", { t: 0.1 })), plain(t), ...adj.map((p) => plain(p))],
-        air: D.seal(CAST, 0.9) + D.burst(t, adj, 0.9, 0.7) + D.motes(D.charmAt(CAST), 3, rnd, 0.6, 1, 0.6),
+        actors: [
+          wear(
+            { ...casting(CAST, C.friend, 0.9), elite: true },
+            D.tempo(CAST, "keystone", { t: 0.1 }),
+          ),
+          plain(t),
+          ...adj.map((p) => plain(p)),
+        ],
+        air:
+          D.seal(CAST, 0.9) +
+          D.burst(t, adj, 0.9, 0.7) +
+          D.motes(D.charmAt(CAST), 3, rnd, 0.6, 1, 0.6),
       }),
     ],
     captions: [
       "CAST: a one-second signet, no cost: the seal at the chest, elite gold, and the keystone forming: a gold seal with five pips in an arc over it. The other signets recharging is `recharge-others` with no event, owner's bar only: CUT.",
       "WORN: 20 s, the keystone at the charm point with no ring under it (a signet's effect is neither stance nor enchantment: the charm hangs alone). The pips are five and stay five: the snapshot has the status's time, not its count.",
-      "THE PAY, the burst: a later signet at a foe. The strike arrives as its own entry under Keystone's id with the Mesmer as caster: the gold ground ring thrown from the target and the snap on every adjacent foe, each a hit with `damage` and `interrupted`. The 51 is the renderer's float.",
+      "THE PAY, the burst: a later signet at a foe. The strike arrives as its own entry under Keystone's id, the Mesmer as caster: the gold ground ring from the target and the snap on every adjacent foe, each a hit with `damage` and `interrupted`. The 51 is the renderer's.",
       "THE END: the fifth use. The last burst plays and the status goes (`status-expired` with it); the keystone's pips scatter as three motes and the charm is gone. A fifth burst and a first look the same but for that: the count was never on the frame.",
     ],
   });
@@ -318,15 +383,38 @@ const rows = [];
   rows.push({
     name: "Psychic Instability (elite spell, 5e, 1/4 s, 20 s): interrupt; if it interrupts, the target and all adjacent foes are knocked down 3 s. The shock",
     beats: [
-      scene({ actors: [{ ...casting(CAST, C.friend, 0.5), elite: true }, casting(t, C.foe, 0.5), ...adj.map((p) => plain(p))], air: D.casting(CAST, t) + D.casting(t, CAST) }),
-      scene({ actors: [{ ...plain(CAST, C.friend), elite: true }, down(t), ...adj.map((p) => plain(p))], air: D.snap(t, CAST) + D.shock(t, 0.15) }),
-      scene({ actors: [{ ...plain(CAST, C.friend), elite: true }, down(t), ...adj.map((p) => down(p))], air: D.shock(t, 0.7) }),
-      scene({ actors: [{ ...casting(CAST, C.friend, 0.95), elite: true }, casting(t, C.foe, 0.5), ...adj.map((p) => plain(p))], air: D.casting(CAST, t) + D.casting(t, CAST) + text(132, 200, "failed: no hit, nothing of ours", 9, C.inkDim) }),
+      scene({
+        actors: [
+          { ...casting(CAST, C.friend, 0.5), elite: true },
+          casting(t, C.foe, 0.5),
+          ...adj.map((p) => plain(p)),
+        ],
+        air: D.casting(CAST, t) + D.casting(t, CAST),
+      }),
+      scene({
+        actors: [{ ...plain(CAST, C.friend), elite: true }, down(t), ...adj.map((p) => plain(p))],
+        air: D.snap(t, CAST) + D.shock(t, 0.15),
+      }),
+      scene({
+        actors: [{ ...plain(CAST, C.friend), elite: true }, down(t), ...adj.map((p) => down(p))],
+        air: D.shock(t, 0.7),
+      }),
+      scene({
+        actors: [
+          { ...casting(CAST, C.friend, 0.95), elite: true },
+          casting(t, C.foe, 0.5),
+          ...adj.map((p) => plain(p)),
+        ],
+        air:
+          D.casting(CAST, t) +
+          D.casting(t, CAST) +
+          text(28, 200, "failed: no hit, nothing of ours", 9, C.inkDim),
+      }),
     ],
     captions: [
       "CAST: a quarter second at a casting foe, the family's cast at the hand. Below Fast Casting 5 it fails half the time (#5315): `spell-failed` on the caster, no target hit. The cast is all that shows for that case, by design.",
       "THE LAND: the interrupts board's snap at the foe's hand (`interrupted` on the hit) and the foe down (`knocked`, the renderer's lying pose). THE SHOCK starts here: a pink ground ring at the target's feet, the first frame.",
-      "THE PAY: the ring travels to the adjacent reach as every adjacent foe falls, each its own hit with `knocked` in the same entry. The ring is ours; the bodies down are the renderer's. It keys on `knocked`, not on what was interrupted: whether a swing falls is the catalog's business.",
+      "THE PAY: the ring travels to the adjacent reach as every adjacent foe falls, each its own hit with `knocked` in the same entry. The ring is ours; the bodies down are the renderer's. It keys on `knocked`, not on what was interrupted.",
       "THE OTHER CASE: the cast fails (the low-rank half). The server logs `spell-failed` on the caster and no hit exists, so no snap, no shock, no fall. The renderer floats what it floats; nothing of ours plays on a failure, exactly as the epic asks.",
     ],
   });
@@ -339,15 +427,24 @@ const rows = [];
   rows.push({
     name: "Power Return (spell, 5e, 1/4 s, 7 s): interrupt a spell or chant; if it does, the foe gains 6 Energy. The refund",
     beats: [
-      scene({ actors: [casting(CAST, C.friend, 0.5), casting(t, C.foe, 0.5)], air: D.casting(CAST, t) + D.casting(t, CAST) }),
+      scene({
+        actors: [casting(CAST, C.friend, 0.5), casting(t, C.foe, 0.5)],
+        air: D.casting(CAST, t) + D.casting(t, CAST),
+      }),
       scene({ actors: [plain(CAST, C.friend), plain(t)], air: D.snap(t, CAST) }),
-      scene({ actors: [plain(CAST, C.friend), plain(t)], air: D.snap(t, CAST, 0.6) + D.refund(t, rnd, 0.6) }),
-      scene({ actors: [plain(CAST, C.friend), plain(t)], air: D.swing(t, CAST) + text(120, 200, "a swing: interrupt-missed, no hit", 9, C.inkDim) }),
+      scene({
+        actors: [plain(CAST, C.friend), plain(t)],
+        air: D.snap(t, CAST, 0.6) + D.refund(t, rnd, 0.4),
+      }),
+      scene({
+        actors: [plain(CAST, C.friend), plain(t)],
+        air: D.swing(t, CAST) + text(28, 200, "a swing: interrupt-missed, no hit", 9, C.inkDim),
+      }),
     ],
     captions: [
       "CAST: a quarter second at a casting foe. The cheapest interrupt the Mesmer has and the one that gives something back: the board's one payoff that lands on the other team as a gift.",
       "THE LAND: the snap at the foe's hand, `interrupted` on the hit. Up to here Power Return is any interrupt on the interrupts board, and it should be: the snap is the family's interrupt and no skill gets a second one.",
-      "THE PAY, the refund: two motes into the FOE's head, board A's gain given away. It is `energy-gain` on the target in the same entry, and today the client drops it: ImpactHit has `energyLost` and no gain, and the frame's `energy` is the caster's only. WANTED: `energyGained` on the hit, a client-side join, no wire change.",
+      "THE PAY, the refund: two motes into the FOE's head, board A's gain given away. It is `energy-gain` on the target in the same entry and the client drops it today: ImpactHit has `energyLost`, no gain. WANTED: `energyGained` on the hit, a client-side join.",
       "THE OTHER CASE: the foe was swinging, not casting. `only: spell-or-chant` makes that `interrupt-missed`: no hit, no snap, no refund, and the renderer floats the miss. Until the join exists the refund is CUT and the row ends at the snap.",
     ],
   });
@@ -362,17 +459,43 @@ const rows = [];
     [222, 144],
   ]);
   rows.push({
-    name: "Stolen Speed (elite hex, 5e, 1 s, 12 s): 8.2 s on the target and every adjacent foe: their spells cast twice as slow; yours, half as slow. The slow",
+    name: "Stolen Speed (elite hex, 5e, 1 s, 12 s): 8.2 s on the target and all adjacent foes: their spells twice as slow, yours half as slow. The slow",
     beats: [
-      scene({ actors: [{ ...casting(CAST, C.friend, 0.6), elite: true }, plain(t), ...adj.map((p) => plain(p))], air: D.castHex(CAST, t, rnd) }),
-      scene({ actors: [{ ...plain(CAST, C.friend), elite: true }, hexedWith(t, "slow", { lit: true, rnd }), ...adj.map((p) => hexedWith(p, "slow", { k: 0.7, rnd }))] }),
-      scene({ actors: [{ ...casting(CAST, C.friend, 0.3), elite: true }, hexedWith(t, "slow", { rnd }), ...adj.map((p) => hexedWith(p, "slow", { rnd }))], air: D.casting(CAST, t) + D.casting(t, CAST) }),
-      scene({ actors: [{ ...plain(CAST, C.friend), elite: true }, hexedWith(t, "slow", { crack: 2, rnd }), ...adj.map((p) => hexedWith(p, "slow", { crack: 2, rnd }))] }),
+      scene({
+        actors: [
+          { ...casting(CAST, C.friend, 0.6), elite: true },
+          plain(t),
+          ...adj.map((p) => plain(p)),
+        ],
+        air: D.castHex(CAST, t, rnd),
+      }),
+      scene({
+        actors: [
+          { ...plain(CAST, C.friend), elite: true },
+          hexedWith(t, "slow", { lit: true, rnd }),
+          ...adj.map((p) => hexedWith(p, "slow", { k: 0.7, rnd })),
+        ],
+      }),
+      scene({
+        actors: [
+          { ...casting(CAST, C.friend, 0.3), elite: true },
+          hexedWith(t, "slow", { rnd }),
+          ...adj.map((p) => hexedWith(p, "slow", { rnd })),
+        ],
+        air: D.casting(CAST, t) + D.casting(t, CAST),
+      }),
+      scene({
+        actors: [
+          { ...plain(CAST, C.friend), elite: true },
+          hexedWith(t, "slow", { crack: 2, rnd }),
+          ...adj.map((p) => hexedWith(p, "slow", { crack: 2, rnd })),
+        ],
+      }),
     ],
     captions: [
       "CAST: a one-second hex at a foe, the family's hex cast. Three foes stand adjacent; the splash is decided on the server at the landing, and the cast does not know yet who it will catch.",
       "THE LAND: the slow pane at the slot on the target (lit, the first frame) and on every adjacent foe, forming. The splash's `status-applied` events sit in the same entry, so each slowed foe is its own hit with `applied`: three panes, three hits, one strike.",
-      "WORN, both halves: a slowed foe casting takes twice as long and the Mesmer half as long. Neither shows: the cast bar is the renderer's and runs at the real speed, and no field says why. The pane is the whole tell for the foe; the Mesmer's half is CUT, nothing worn on the caster.",
+      "WORN, both halves: a slowed foe casts twice as slow and the Mesmer twice as fast. Neither shows: the cast bar is the renderer's, runs at the real speed, and no field says why. The pane is the whole tell for the foe; the Mesmer's half is CUT, nothing worn on the caster.",
       "THE END: 8.2 s, the panes crack and go, each on its own clock (they were applied together, so they go together). A hex removed early is the cleanse's look. Nothing pays at the end: the time was the pay.",
     ],
   });
@@ -385,10 +508,32 @@ const rows = [];
   rows.push({
     name: "Arcane Languor (elite hex, 10e, 2 s, 15 s): 8.2 s, each spell the foe casts adds 10 overcast. The languor",
     beats: [
-      scene({ actors: [{ ...casting(CAST, C.friend, 0.4), elite: true }, plain(t)], air: D.castHex(CAST, t, rnd) }),
-      scene({ actors: [{ ...plain(CAST, C.friend), elite: true }, hexedWith(t, "languor", { lit: true, rnd })] }),
-      scene({ actors: [{ ...plain(CAST, C.friend), elite: true }, wear({ ...casting(t, C.foe, 0.7, 0.7), hexed: true }, D.tempoHex(t, "languor", { elite: true, rnd }))], air: D.casting(t, CAST) }),
-      scene({ actors: [{ ...plain(CAST, C.friend), elite: true }, hexedWith(t, "languor", { crack: 2, rnd })] }),
+      scene({
+        actors: [{ ...casting(CAST, C.friend, 0.4), elite: true }, plain(t)],
+        air: D.castHex(CAST, t, rnd),
+      }),
+      scene({
+        actors: [
+          { ...plain(CAST, C.friend), elite: true },
+          hexedWith(t, "languor", { lit: true, rnd }),
+        ],
+      }),
+      scene({
+        actors: [
+          { ...plain(CAST, C.friend), elite: true },
+          wear(
+            { ...casting(t, C.foe, 0.7, 0.7), hexed: true },
+            D.tempoHex(t, "languor", { elite: true, rnd }),
+          ),
+        ],
+        air: D.casting(t, CAST),
+      }),
+      scene({
+        actors: [
+          { ...plain(CAST, C.friend), elite: true },
+          hexedWith(t, "languor", { crack: 2, rnd }),
+        ],
+      }),
     ],
     captions: [
       "CAST: two seconds at a foe, the family's long hex cast. The slowest cast on the board for the hex that taxes the foe's own casting; the irony is the catalog's.",
@@ -404,10 +549,31 @@ const rows = [];
   rows.push({
     name: "Echo (elite enchantment, 5e, 1 s, 10 s): 30 s; the next skill you use becomes a copy on Echo's slot for 20 s, and Echo ends",
     beats: [
-      scene({ actors: [wear({ ...casting(M, C.friend, 0.6), elite: true }, D.tempo(M, "echo", { k: 0.5 }))], air: D.casting(M, M) }),
+      scene({
+        actors: [
+          wear({ ...casting(M, C.friend, 0.6), elite: true }, D.tempo(M, "echo", { k: 0.5 })),
+        ],
+        air: D.casting(M, M),
+      }),
       scene({ actors: [wearing(M, "echo")] }),
-      scene({ actors: [wear({ ...casting(M, C.friend, 0.5), elite: true }, D.tempo(M, "echo", { lit: 0.8, t: 0.3 }))], air: D.casting(M, TGT) }),
-      scene({ actors: [wear({ ...plain(M, C.friend), elite: true }, D.borrowed(M, C.friend, { elite: true, t: 0.8 }))], air: text(28, 200, "the copy: the owner's bar only (echo-strip.ts)", 9, C.inkDim) }),
+      scene({
+        actors: [
+          wear(
+            { ...casting(M, C.friend, 0.5), elite: true },
+            D.tempo(M, "echo", { lit: 0.8, t: 0.3 }),
+          ),
+        ],
+        air: D.casting(M, TGT),
+      }),
+      scene({
+        actors: [
+          wear(
+            { ...plain(M, C.friend), elite: true },
+            D.borrowed(M, C.friend, { elite: true, t: 0.8 }),
+          ),
+        ],
+        air: text(28, 200, "the copy: the owner's bar (echo-strip.ts)", 9, C.inkDim),
+      }),
     ],
     captions: [
       "CAST: a one-second self enchantment; the brass ring closes and the echo charm forms: a pane with its ghost behind it. Elite gold at the feet. The charm says 'the next skill is doubled', which is the one thing about Echo another player can use.",
@@ -423,10 +589,21 @@ const rows = [];
   rows.push({
     name: "Arcane Echo (enchantment, 15e, 2 s, 20 s): 20 s; the next SPELL you cast becomes a copy on its slot for 20 s, and Arcane Echo ends",
     beats: [
-      scene({ actors: [wear(casting(M, C.friend, 0.3), D.tempo(M, "arcane-echo", { k: 0.5 }))], air: D.casting(M, M) }),
+      scene({
+        actors: [wear(casting(M, C.friend, 0.3), D.tempo(M, "arcane-echo", { k: 0.5 }))],
+        air: D.casting(M, M),
+      }),
       scene({ actors: [wearing(M, "arcane-echo")] }),
-      scene({ actors: [wear(casting(M, C.friend, 0.5), D.tempo(M, "arcane-echo", { lit: 0.8, t: 0.3 }))], air: D.casting(M, TGT) }),
-      scene({ actors: [wear({ ...plain(M, C.friend), enchanted: true }, D.tempo(M, "arcane-echo", { t: 0.2 }))], air: D.seal(M, 0.8) }),
+      scene({
+        actors: [wear(casting(M, C.friend, 0.5), D.tempo(M, "arcane-echo", { lit: 0.8, t: 0.3 }))],
+        air: D.casting(M, TGT),
+      }),
+      scene({
+        actors: [
+          wear({ ...plain(M, C.friend), enchanted: true }, D.tempo(M, "arcane-echo", { t: 0.2 })),
+        ],
+        air: D.seal(M, 0.8),
+      }),
     ],
     captions: [
       "CAST: two seconds, the long self enchantment. The echo charm with a plum mote in the front pane: spells only. Not elite: no gold at the feet, and the family does not fake one.",
@@ -442,10 +619,27 @@ const rows = [];
   rows.push({
     name: "Arcane Mimicry (spell, 15e, 2 s, 60 s): copy an ally's elite onto this slot for 20 s. Nothing but the cast",
     beats: [
-      scene({ actors: [casting(CAST, C.friend, 0.3), { ...plain(ALLY, C.friend), elite: true }], air: D.casting(CAST, ALLY) }),
-      scene({ actors: [plain(CAST, C.friend), { ...plain(ALLY, C.friend), elite: true }], air: text(28, 200, "the land: no event, no hit; nothing of ours", 9, C.inkDim) }),
-      scene({ actors: [wear(plain(CAST, C.friend), D.borrowed(CAST, C.friend, { elite: true, t: 0.9 })), { ...plain(ALLY, C.friend), elite: true }], air: text(28, 200, "the copy: the owner's bar only", 9, C.inkDim) }),
-      scene({ actors: [casting(CAST, C.friend, 0.3), plain(ALLY, C.friend)], air: D.casting(CAST, ALLY) + text(28, 200, "an ally with no elite: the same cast, nothing copied", 9, C.inkDim) }),
+      scene({
+        actors: [casting(CAST, C.friend, 0.3), { ...plain(ALLY, C.friend), elite: true }],
+        air: D.casting(CAST, ALLY),
+      }),
+      scene({
+        actors: [plain(CAST, C.friend), { ...plain(ALLY, C.friend), elite: true }],
+        air: text(28, 200, "the land: no event, no hit; nothing of ours", 9, C.inkDim),
+      }),
+      scene({
+        actors: [
+          wear(plain(CAST, C.friend), D.borrowed(CAST, C.friend, { elite: true, t: 0.9 })),
+          { ...plain(ALLY, C.friend), elite: true },
+        ],
+        air: text(28, 200, "the copy: the owner's bar only", 9, C.inkDim),
+      }),
+      scene({
+        actors: [casting(CAST, C.friend, 0.3), plain(ALLY, C.friend)],
+        air:
+          D.casting(CAST, ALLY) +
+          text(28, 200, "no elite on the ally: nothing copied", 9, C.inkDim),
+      }),
     ],
     captions: [
       "CAST: two seconds at an ally, the family's cast at the hand toward a blue body. The one skill on the board aimed at a friend, and the cast is the whole of what the world sees.",
@@ -462,10 +656,39 @@ const rows = [];
   rows.push({
     name: "Symbols of Inspiration (elite skill, 5e, 1 s, 10 s): copy the foe's elite for 33 s; for 33 s your elites use Fast Casting. The crown",
     beats: [
-      scene({ actors: [{ ...casting(CAST, C.friend, 0.6), elite: true }, { ...plain(t), elite: true }], air: D.casting(CAST, t) }),
-      scene({ actors: [wearing(CAST, "symbols", { team: C.foe, k: 0.7, lit: 0.6 }), { ...plain(t), elite: true }] }),
-      scene({ actors: [wear(wearing(CAST, "symbols", { team: C.foe }), D.borrowed(CAST, C.foe, { elite: true, t: 0.9 })), { ...plain(t), elite: true }], air: text(28, 200, "the copy: the owner's bar only", 9, C.inkDim) }),
-      scene({ actors: [wear({ ...casting(CAST, C.friend, 0.6), elite: true }, D.tempo(CAST, "symbols", { team: C.foe, t: 0.2 })), { ...plain(t), elite: true }], air: D.casting(CAST, t) + D.eliteUsed(CAST, 0.6) }),
+      scene({
+        actors: [
+          { ...casting(CAST, C.friend, 0.6), elite: true },
+          { ...plain(t), elite: true },
+        ],
+        air: D.casting(CAST, t),
+      }),
+      scene({
+        actors: [
+          wearing(CAST, "symbols", { team: C.foe, k: 0.7, lit: 0.6 }),
+          { ...plain(t), elite: true },
+        ],
+      }),
+      scene({
+        actors: [
+          wear(
+            wearing(CAST, "symbols", { team: C.foe }),
+            D.borrowed(CAST, C.foe, { elite: true, t: 0.9 }),
+          ),
+          { ...plain(t), elite: true },
+        ],
+        air: text(28, 200, "the copy: the owner's bar only", 9, C.inkDim),
+      }),
+      scene({
+        actors: [
+          wear(
+            { ...casting(CAST, C.friend, 0.6), elite: true },
+            D.tempo(CAST, "symbols", { team: C.foe, t: 0.2 }),
+          ),
+          { ...plain(t), elite: true },
+        ],
+        air: D.casting(CAST, t) + D.eliteUsed(CAST, 0.6),
+      }),
     ],
     captions: [
       "CAST: one second at a foe, a skill, not a spell: the cast at the hand toward a foe with gold at the feet. The copy is taken at the landing and nobody but the Mesmer sees it taken: `copy-elite` has no event.",
@@ -488,12 +711,17 @@ const kitOn = (rnd) => {
     [214, 160],
   ]);
   return scene({
-    actors: [wearing(a, "recovery", { hand: 0.3 }), hexedWith(b, "slow", { rnd }), down(t), ...adj.map((p) => plain(p))],
+    actors: [
+      wearing(a, "recovery", { hand: 0.3 }),
+      hexedWith(b, "slow", { rnd }),
+      down(t),
+      ...adj.map((p) => plain(p)),
+    ],
     air: D.snap(t, a) + D.shock(t, 0.6) + D.burst([214, 132], adj, 0.5, 0.8),
   });
 };
 
-/** The eight charms at 2.4x, in a frieze. */
+/** The eight charms at 3.6x, in a frieze (the bodies below the panel; only the charms show). */
 const charmsClose = () => {
   const kinds = /** @type {import("./arcane-tempo-vocab.mjs").Tempo[]} */ ([
     "recovery",
@@ -507,10 +735,9 @@ const charmsClose = () => {
   ]);
   let s = "";
   kinds.forEach((kind, i) => {
-    const x = 30 + (i % 4) * 62;
-    const y = i < 4 ? 104 : 206;
-    const c = /** @type {Pt} */ ([x, y + 60]);
-    s += D2.tempo(c, kind, { team: C.foe, hand: 0.3 }).over;
+    const x = 34 + (i % 4) * 62;
+    const c = /** @type {Pt} */ ([x, i < 4 ? 122 : 222]);
+    s += D36.tempo(c, kind, { team: C.foe, hand: 0.3 }).over;
   });
   return s;
 };
@@ -520,12 +747,12 @@ const glyphsClose = (rnd) => {
   const glyphs = /** @type {const} */ (["slow", "languor"]);
   let s = "";
   glyphs.forEach((g, i) => {
-    const b = /** @type {Pt} */ ([40 + i * 70, 190]);
+    const b = /** @type {Pt} */ ([8, 112 + i * 92]);
     s += D36.tempoHex(b, g, { elite: true, rnd }).over;
   });
   const others = /** @type {const} */ (["lord", "phantom", "failure", "shackles"]);
   others.forEach((g, i) => {
-    const b = /** @type {Pt} */ ([150 + (i % 2) * 52, 150 + Math.floor(i / 2) * 72]);
+    const b = /** @type {Pt} */ ([88 + (i % 2) * 80, 112 + Math.floor(i / 2) * 92]);
     s += D36.ether(b, g, { rnd }).over;
   });
   return s;
@@ -533,7 +760,7 @@ const glyphsClose = (rnd) => {
 
 /** The stack at 2.4x: a Mesmer in Mantra of Recovery, enchanted with Persistence, hexed, Keystone worn. @param {Rnd} rnd */
 const stackClose = (rnd) => {
-  const b = /** @type {Pt} */ ([125, 150]);
+  const b = /** @type {Pt} */ ([125, 160]);
   return scene({
     Z: 2.4,
     actors: [
@@ -656,11 +883,11 @@ extraRow(
   const rnd = prng(301);
   extraRow(
     rows.length + 1,
-    "Reads apart: the eight charms at 2.4x, the two glyphs beside board D's four at 3.6x, the stack with boards C and D at 2.4x, and a 4v4 at game zoom",
+    "Reads apart: the eight charms at 3.6x, the two glyphs beside board D's four at 3.6x, the stack with boards C and D at 2.4x, and a 4v4 at game zoom",
     [
       [
         charmsClose(),
-        "The eight charms at 2.4x, left to right, top then bottom: the dial (Recovery), the seal dial (Posture), the quick seal (Celerity), the rebound (Memory); the keystone, the echo charm, Arcane Echo's with the mote, the crown (Symbols). Ring, seal, ticks, jag, pips, ghost, mote, gold: eight silhouettes before colour.",
+        "The eight charms at 3.6x, left to right, top then bottom: the dial (Recovery), the seal dial (Posture), the quick seal (Celerity), the rebound (Memory); the keystone, the echo charm, Arcane Echo's with the mote, the crown (Symbols). Eight silhouettes before colour.",
         STUDY,
       ],
       [
@@ -675,7 +902,7 @@ extraRow(
       ],
       [
         crowd(rnd),
-        "The 4v4 at 1 px/unit: a Mesmer in Recovery (the dial a glint), a Keystone worn, a Psychic Instability landing with two foes down and the shock ring between them, a slowed foe, a Symbols crown. The ring and the bodies down read at game zoom; the charms need not: the hoop and the brass do the work.",
+        "The 4v4 at 1 px/unit: a Mesmer in Recovery (the dial a glint), a Keystone worn, a Psychic Instability landing with two foes down and the shock ring between them, a slowed foe, a Symbols crown. The ring and the bodies down read at game zoom; the charms need not.",
         STUDY,
       ],
     ],

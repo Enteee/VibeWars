@@ -97,8 +97,20 @@ export const arcaneTempoVocab = (/** @type {number} */ S) => {
 
   /** A small seal diamond at `c`: the family's signet mark, charm-sized. @param {Pt} c @param {number} sz @param {number} a @param {string} [edge] */
   const smallSeal = (c, sz, a, edge = PLUM) =>
-    poly(A.sheet(c, u(sz), u(sz * 1.3), 0, 1).map((p, i) => (i % 2 === 0 ? [c[0], p[1]] : [p[0], c[1]])), edge, 0.9 * a) +
-    poly(A.sheet(c, u(sz), u(sz * 1.3), 0, 0.6).map((p, i) => (i % 2 === 0 ? [c[0], p[1]] : [p[0], c[1]])), GLASS, 0.95 * a);
+    poly(
+      A.sheet(c, u(sz), u(sz * 1.3), 0, 1).map((p, i) =>
+        i % 2 === 0 ? [c[0], p[1]] : [p[0], c[1]],
+      ),
+      edge,
+      0.9 * a,
+    ) +
+    poly(
+      A.sheet(c, u(sz), u(sz * 1.3), 0, 0.6).map((p, i) =>
+        i % 2 === 0 ? [c[0], p[1]] : [p[0], c[1]],
+      ),
+      GLASS,
+      0.95 * a,
+    );
 
   /** The seal dial: Symbolic Posture. @param {Pt} c @param {number} a @param {number} lit @param {number} hand */
   const sealDial = (c, a, lit, hand) =>
@@ -148,7 +160,13 @@ export const arcaneTempoVocab = (/** @type {number} */ S) => {
     s += smallSeal([c[0], c[1] + u(0.8)], 4.6, a, GOLD);
     for (let i = 0; i < 5; i++) {
       const ang = Math.PI + (Math.PI * (i + 0.5)) / 5;
-      s += disc(c[0] + Math.cos(ang) * u(4.6), c[1] + u(0.8) + Math.sin(ang) * u(4), u(0.65), GOLD, 0.95 * a);
+      s += disc(
+        c[0] + Math.cos(ang) * u(4.6),
+        c[1] + u(0.8) + Math.sin(ang) * u(4),
+        u(0.65),
+        GOLD,
+        0.95 * a,
+      );
     }
     return s;
   };
@@ -267,7 +285,14 @@ export const arcaneTempoVocab = (/** @type {number} */ S) => {
     const p = /** @type {Pt} */ ([p0[0] - u(2.4) * fan, p0[1] - u(2.6) * fan]);
     let s = A.pane(p, PANE_W, PANE_H, on, a, 0.25, rnd);
     if (crack > 0)
-      s += A.cracks(p, u(PANE_W) * sc * 0.5, u(PANE_H) * sc * 0.5, Math.min(6, Math.ceil(crack) + 1), rnd, a);
+      s += A.cracks(
+        p,
+        u(PANE_W) * sc * 0.5,
+        u(PANE_H) * sc * 0.5,
+        Math.min(6, Math.ceil(crack) + 1),
+        rnd,
+        a,
+      );
     if (elite)
       s += poly(
         A.sheet(p, u(PANE_W), u(PANE_H), 0.25, sc * 1.12),
@@ -288,17 +313,21 @@ export const arcaneTempoVocab = (/** @type {number} */ S) => {
    * @param {Pt} b @param {number} [k] @param {number} [a]
    */
   const shock = (b, k = 0.6, a = 1) => {
-    const reach = R * 4.5;
-    const r = R * 0.6 + reach * k;
+    const reach = R * 2.9; // the adjacent reach: RANGE_MELEE, 40 u, on a 14 u body
+    const r = R * 0.6 + (reach - R * 0.6) * k;
     const fa = a * (1 - k * 0.7);
     return (
-      A.groundRing(b, r, PINK, u(1.2), 0.9 * fa) +
-      A.groundRing(b, r * 0.72, PLUM, u(0.8), 0.6 * fa)
+      A.groundRing(b, r, PINK, u(1.2), 0.9 * fa) + A.groundRing(b, r * 0.72, PLUM, u(0.8), 0.6 * fa)
     );
   };
 
   /** The refund: two motes into the foe's head, board A's gain given away. @param {Pt} b @param {Rnd} rnd @param {number} [k] @param {number} [a] */
   const refund = (b, rnd, k = 0.6, a = 1) => D.gainTwo(b, rnd, k, a);
+
+  /** The foe's elite going off: #5274's gold edge flashing at r+5, as the statuses board drew it. @param {Pt} b @param {number} [a] */
+  const eliteUsed = (b, a = 1) =>
+    A.ering(b, R + u(5), R + u(5), GOLD, u(1.6), 0.9 * a) +
+    A.ering(b, R + u(7), R + u(7), GOLD, u(0.8), 0.4 * a);
 
   /**
    * The keystone burst: at the signet's target, the gold seal flashing on the
@@ -325,5 +354,6 @@ export const arcaneTempoVocab = (/** @type {number} */ S) => {
     shock,
     refund,
     burst,
+    eliteUsed,
   };
 };
