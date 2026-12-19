@@ -146,46 +146,58 @@ function ringLift(
 /**
  * The pane lift on `hit`: the hex board's pane sliding out of the slot,
  * cracking and going, three shards falling to its dust at the feet. No
- * pink spark: nothing is hurt. Where the thread ends: the slot.
+ * pink spark: nothing is hurt. `panes` past one fan behind it, the next
+ * slot back, as worn panes stack (#5486). Where the thread ends: the slot.
  */
-function paneLift(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): Point {
+export function paneLift(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  panes: number,
+): Point {
   const body = bodyOf(frame, hit);
   const slot = slotOf(body, "whole");
   const feet = { x: hit.at.x, y: hit.at.y + 0.3 * body.radius };
   const seed = seedOf(frame, hit);
   const fade = fadeOf(frame);
+  // The back pane first, so the front one lies over it.
+  const slots = [slotOf(body, "cocked"), slot].slice(2 - Math.min(2, Math.max(1, panes)));
   if (frame.reducedMotion) {
-    // One frame: the pane cracked in its slot, its dust already at the feet.
-    arcanePane(painter, slot, "whole", BARE, {
-      formed: 1,
-      alpha: 0.6,
-      cracked: 4,
-      sand: 0,
-      gold: 0,
-      seed,
-    });
+    // One frame: the panes cracked in their slots, their dust already at the feet.
+    for (const at of slots) {
+      arcanePane(painter, at, "whole", BARE, {
+        formed: 1,
+        alpha: 0.6,
+        cracked: 4,
+        sand: 0,
+        gold: 0,
+        seed,
+      });
+    }
     shardDust(painter, feet, 0.6 * body.radius, 0.8, seed);
     return slot;
   }
   const t = clamp01(frame.age / DRAIN_LIFE);
-  const out = { x: slot.x + SLIDE * easeOut(clamp01(t * 3)), y: slot.y };
-  arcanePane(painter, out, "whole", BARE, {
-    formed: 1,
-    alpha: 1 - clamp01((t - 0.25) * 4),
-    cracked: Math.min(4, Math.floor(t * 12)),
-    sand: 0,
-    gold: 0,
-    seed,
-  });
-  painter.fillStyle(ARCANE_DUST, 0.9 * fade);
-  for (let index = 0; index < 3; index += 1) {
-    const fall = clamp01((t - 0.25) * 2 - index * 0.15) ** 2;
-    if (fall <= 0) {
-      continue;
+  for (const at of slots) {
+    const out = { x: at.x + SLIDE * easeOut(clamp01(t * 3)), y: at.y };
+    arcanePane(painter, out, "whole", BARE, {
+      formed: 1,
+      alpha: 1 - clamp01((t - 0.25) * 4),
+      cracked: Math.min(4, Math.floor(t * 12)),
+      sand: 0,
+      gold: 0,
+      seed,
+    });
+    painter.fillStyle(ARCANE_DUST, 0.9 * fade);
+    for (let index = 0; index < 3; index += 1) {
+      const fall = clamp01((t - 0.25) * 2 - index * 0.15) ** 2;
+      if (fall <= 0) {
+        continue;
+      }
+      const from = { x: out.x + (index - 1) * 1.6, y: out.y + 2 };
+      const to = along(from, { x: feet.x + (index - 1) * 3, y: feet.y }, fall);
+      painter.fillCircle(to.x, to.y, 0.9);
     }
-    const from = { x: out.x + (index - 1) * 1.6, y: out.y + 2 };
-    const at = along(from, { x: feet.x + (index - 1) * 3, y: feet.y }, fall);
-    painter.fillCircle(at.x, at.y, 0.9);
   }
   shardDust(painter, feet, 0.6 * body.radius, fade * Math.sin(Math.PI * clamp01(t)), seed);
   return slot;
@@ -263,7 +275,7 @@ const HEX_STEAL = drain(
     if (hit === undefined) {
       return;
     }
-    pay(painter, frame, paneLift(painter, frame, hit), 9, true);
+    pay(painter, frame, paneLift(painter, frame, hit, 1), 9, true);
     gain(painter, frame, 9);
   },
   { removalHits: true },
@@ -294,41 +306,53 @@ const DRAIN_ENCHANTMENT_HIT = drain(
 );
 
 /**
- * Discharge Enchantment: the thread to the ring, gone as it cracks; the
- * shards drop straight down round the body to brass dust at the feet. No
- * motes, no copy, nothing at the gain.
+ * The discharge on `hit` (#5486): with `thread`, the thread from the
+ * hand to the ring, gone as it cracks; the shards drop straight down round
+ * the body to brass dust at the feet. Nothing rides back.
+ */
+export function discharge(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  thread: boolean,
+): void {
+  const k = liftOf(frame);
+  const fade = fadeOf(frame);
+  const hand = frame.caster;
+  liftedRing(painter, frame, hit, Math.min(k, CRACKED));
+  if (thread && hand !== undefined && k <= CRACKED) {
+    const { reach, alpha } = threadOf(frame);
+    siphonThread(painter, hand, ringPointOf(hit, k, hand), reach, alpha);
+  }
+  const body = bodyOf(frame, hit);
+  const feet = { x: hit.at.x, y: hit.at.y + 0.3 * body.radius };
+  const seed = seedOf(frame, hit);
+  const fall = frame.reducedMotion ? 1 : clamp01((k - CRACKED) * 2.5);
+  if (fall <= 0) {
+    return;
+  }
+  const top = ringPointOf(hit, CRACKED, { x: hit.at.x, y: hit.at.y }).y;
+  painter.fillStyle(RING_BRASS, 0.95 * fade);
+  for (let index = 0; index < DROPS; index += 1) {
+    const angle = (index / DROPS) * Math.PI * 2;
+    const x = hit.at.x + Math.cos(angle) * body.radius * 1.1;
+    const from = top + Math.sin(angle) * body.radius * 0.5;
+    const y = from + (feet.y + Math.sin(angle) * body.radius * 0.3 - from) * fall ** 2;
+    painter.fillCircle(x, y, 1);
+  }
+  shardDust(painter, feet, 0.7 * body.radius, fade * fall, seed);
+}
+
+/**
+ * Discharge Enchantment: the discharge on the hit with an enchantment
+ * removed, its thread from the hand. No motes, no copy, nothing at the gain.
  */
 const DISCHARGE_HIT = drain(
   (painter, frame) => {
     const hit = frame.hits.find((each) => each.removedEnchantments >= 1);
-    if (hit === undefined) {
-      return;
+    if (hit !== undefined) {
+      discharge(painter, frame, hit, true);
     }
-    const k = liftOf(frame);
-    const fade = fadeOf(frame);
-    const hand = frame.caster;
-    liftedRing(painter, frame, hit, Math.min(k, CRACKED));
-    if (hand !== undefined && k <= CRACKED) {
-      const { reach, alpha } = threadOf(frame);
-      siphonThread(painter, hand, ringPointOf(hit, k, hand), reach, alpha);
-    }
-    const body = bodyOf(frame, hit);
-    const feet = { x: hit.at.x, y: hit.at.y + 0.3 * body.radius };
-    const seed = seedOf(frame, hit);
-    const fall = frame.reducedMotion ? 1 : clamp01((k - CRACKED) * 2.5);
-    if (fall <= 0) {
-      return;
-    }
-    const top = ringPointOf(hit, CRACKED, { x: hit.at.x, y: hit.at.y }).y;
-    painter.fillStyle(RING_BRASS, 0.95 * fade);
-    for (let index = 0; index < DROPS; index += 1) {
-      const angle = (index / DROPS) * Math.PI * 2;
-      const x = hit.at.x + Math.cos(angle) * body.radius * 1.1;
-      const from = top + Math.sin(angle) * body.radius * 0.5;
-      const y = from + (feet.y + Math.sin(angle) * body.radius * 0.3 - from) * fall ** 2;
-      painter.fillCircle(x, y, 1);
-    }
-    shardDust(painter, feet, 0.7 * body.radius, fade * fall, seed);
   },
   { removalHits: true },
 );
@@ -345,7 +369,7 @@ const DRAIN_DELUSIONS_HIT = drain(
     if (hit === undefined) {
       return;
     }
-    paneLift(painter, frame, hit);
+    paneLift(painter, frame, hit, 1);
     if (hit.energyLost >= 1) {
       headDrain(painter, frame, hit, 4, 4, 4);
     }

@@ -101,6 +101,8 @@ export interface StrikeHit {
   readonly removedHexes: number;
   /** How many of those were enchantments (#5436): a release's motes, not a cleanse. */
   readonly removedEnchantments: number;
+  /** The status ids it lost (#5486): its `status-removed` events, in event order. */
+  readonly removedIds: readonly string[];
   /** How many `health-loss` events it took (#5374). */
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426). */
@@ -146,6 +148,11 @@ export interface SignatureStrike {
    * cast does: an `energy-loss` on the caster, which is never a hit.
    */
   readonly casterLost: boolean;
+  /**
+   * The status ids it gave its own caster (#5486), in event order, as Signet
+   * of Midnight's Blind: a `status-applied` on the caster, which is never a hit.
+   */
+  readonly casterApplied: readonly string[];
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
   /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
@@ -172,6 +179,7 @@ interface StrikeTally {
   removed: number;
   removedHexes: number;
   removedEnchantments: number;
+  removedIds: readonly string[];
   healthLost: number;
   energyLost: number;
   energyGained: boolean;
@@ -217,6 +225,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       removed: 0,
       removedHexes: 0,
       removedEnchantments: 0,
+      removedIds: [],
       healthLost: 0,
       energyLost: 0,
       energyGained: false,
@@ -231,7 +240,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     hits.set(id, known);
     return known;
   };
-  const removed = new Map<string, { all: number; hexes: number; enchantments: number }>();
+  const removed = new Map<
+    string,
+    { all: number; hexes: number; enchantments: number; ids: string[] }
+  >();
   const applied = new Map<string, string[]>();
   const drained = new Map<string, number>();
   const gained = new Set<string>();
@@ -269,11 +281,12 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       healed.healed += 1;
       healed.healedFor += event.amount;
     } else if (event.kind === "status-removed") {
-      const lost = removed.get(event.targetId) ?? { all: 0, hexes: 0, enchantments: 0 };
+      const lost = removed.get(event.targetId) ?? { all: 0, hexes: 0, enchantments: 0, ids: [] };
       const category = findStatusDefinition(event.statusId)?.category;
       lost.all += 1;
       lost.hexes += category === "hex" ? 1 : 0;
       lost.enchantments += category === "enchantment" ? 1 : 0;
+      lost.ids.push(event.statusId);
       removed.set(event.targetId, lost);
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
@@ -336,6 +349,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       known.removed += lost.all;
       known.removedHexes += lost.hexes;
       known.removedEnchantments += lost.enchantments;
+      known.removedIds = [...known.removedIds, ...lost.ids];
     }
   }
   // Energy a foe lost counts on a body the strike touched, as a removal does,
@@ -383,6 +397,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     burnSeconds,
     casterPaid,
     casterLost,
+    casterApplied: applied.get(message.casterSessionId) ?? [],
     spentId,
     stepped,
   };

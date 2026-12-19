@@ -440,6 +440,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             removed: 0,
             removedHexes: 0,
             removedEnchantments: 0,
+            removedIds: [],
             healthLost: 0,
             energyLost: 0,
             energyGained: false,
@@ -458,6 +459,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           burnSeconds: 3,
           casterPaid: 0,
           casterLost: false,
+          casterApplied: [],
           spentId: undefined,
           stepped: false,
         });

@@ -13,6 +13,16 @@ import {
   SHRINKING_ARMOR,
 } from "../arcane-illusion.js";
 import {
+  EPIDEMIC,
+  EXPEL_HEXES,
+  HYPOCHONDRIA,
+  LYSSAS_BALANCE,
+  MIRROR_OF_DISENCHANTMENT,
+  SIGNET_OF_DISENCHANTMENT,
+  SIGNET_OF_MIDNIGHT,
+  WEB_OF_DISRUPTION,
+} from "../arcane-mischief.js";
+import {
   ENERGY_DRAIN,
   ENERGY_TAP,
   ETHER_FEAST,
@@ -291,4 +301,13 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.arcane-echo": ARCANE_ECHO,
   "mesmer.arcane-mimicry": ARCANE_MIMICRY,
   "mesmer.symbols-of-inspiration": SYMBOLS_OF_INSPIRATION,
+  // The no-attribute skills, mischief with what is already on bodies (#5486).
+  "mesmer.epidemic": EPIDEMIC,
+  "mesmer.hypochondria": HYPOCHONDRIA,
+  "mesmer.mirror-of-disenchantment": MIRROR_OF_DISENCHANTMENT,
+  "mesmer.lyssas-balance": LYSSAS_BALANCE,
+  "mesmer.signet-of-disenchantment": SIGNET_OF_DISENCHANTMENT,
+  "mesmer.expel-hexes": EXPEL_HEXES,
+  "mesmer.web-of-disruption": WEB_OF_DISRUPTION,
+  "mesmer.signet-of-midnight": SIGNET_OF_MIDNIGHT,
 };
