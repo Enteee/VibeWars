@@ -71,7 +71,7 @@ import {
   wearerOf,
 } from "./dark-statuses.js";
 import { groundSmoke } from "./dark-threads.js";
-import { AIR_CAP, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
+import { AIR_CAP, boundsAround, capped, clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
 import { bodyBounds, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
 import { ellipse } from "./water-strikes.js";
@@ -652,13 +652,19 @@ export function paintWalkGround(
   );
 }
 
-/** A walk's air, `age` s in: Disease's clot on the catcher as the run arrives. */
+/**
+ * A walk's air, `age` s in: Disease's clot on the catcher as the run
+ * arrives. Under reduced motion, the still flash alone, as every air art.
+ */
 export function paintWalkAir(
   painter: SignaturePainter,
   walk: DiseaseWalk,
   age: number,
   reducedMotion: boolean,
 ): void {
+  if (reducedMotion && age >= STILL_FLASH) {
+    return;
+  }
   paintClotAfter(painter, { age, reducedMotion }, catcherChest(walk), "disease", RUN_SECONDS, 1);
 }
 

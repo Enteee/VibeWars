@@ -22,7 +22,7 @@ import {
 } from "./dark-chills.js";
 import { colourOf } from "./dark-rot.js";
 import { DARK_PULSE, DARK_RIM } from "./dark-strikes.js";
-import { AIR_CAP } from "./fire-signatures.js";
+import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { signatureOf, type ImpactArt, type ImpactFrame, type Point } from "./skill-signatures.js";
 import { bodyArt, hit, marks, onBody, shot, strike } from "./signatures/test-support.js";
@@ -404,6 +404,13 @@ describe("Death Magic, the disease and the worn (#5414)", () => {
       const at = (age: number) => marks((painter) => paintWalkGround(painter, walk, age, true, 3));
       expect(at(0)).toEqual(at(0.3));
       expect(at(0).some((mark) => mark.colour === DISEASE)).toBe(true);
+    });
+
+    it("holds its clot to the still flash under reduced motion", () => {
+      const air = (age: number) => marks((painter) => paintWalkAir(painter, walk, age, true));
+      expect(air(0).some((mark) => mark.colour === DISEASE)).toBe(true);
+      expect(air(STILL_FLASH + 0.01)).toEqual([]);
+      expect(air(RUN_SECONDS + 0.1)).toEqual([]);
     });
   });
 
