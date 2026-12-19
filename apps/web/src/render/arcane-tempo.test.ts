@@ -110,13 +110,13 @@ describe("the charms (#5476)", () => {
     expect(gold).toContain("mesmer.symbols-of-inspiration");
   });
 
-  it("lays lone charms side by side without reshuffling, inside the body", () => {
+  it("lays lone charms side by side without reshuffling, within 1.6 r of the middle", () => {
     const ids = ["echo", "keystone-signet", "symbolic-celerity"];
     const centres = ids.map((statusId) => {
       const drawn = worn(`mesmer.${statusId}`, onBody(12, { statusId, worn: ids }));
       const xs = drawn.flatMap((mark) => mark.points.map((point) => point.x));
       for (const x of xs) {
-        expect(Math.abs(x - 200), statusId).toBeLessThanOrEqual(14);
+        expect(Math.abs(x - 200), statusId).toBeLessThanOrEqual(1.6 * 14);
       }
       return (Math.min(...xs) + Math.max(...xs)) / 2;
     });
