@@ -5608,15 +5608,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const body = { at: actor.position, tall, radius: actor.radius };
-    paintLocks(
-      band.marks,
-      body,
-      worn,
-      clock,
-      this.reducedMotion,
-      this.lockTeam,
-      this.lockAgainst,
-    );
+    paintLocks(band.marks, body, worn, clock, this.reducedMotion, this.lockTeam, this.lockAgainst);
     for (const entry of worn) {
       const from = entry.borrowedFrom;
       if (from === undefined || clock - entry.startedAt >= TRAVEL_SECONDS) {

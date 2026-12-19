@@ -11,7 +11,8 @@ import {
   paintLocks,
   type LockBody,
 } from "./arcane-locks.js";
-import { ARCANE_PINK, ARCANE_WEARY } from "./arcane-vocab.js";
+import { RING_BRASS } from "./arcane-statuses.js";
+import { ARCANE_PINK, ARCANE_VIOLET, ARCANE_WEARY } from "./arcane-vocab.js";
 import { ELITE_GOLD } from "./elite-moments.js";
 import type { LockEntry, LockShape } from "./skill-locks.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
@@ -107,6 +108,7 @@ function entry(shape: LockShape, at: Partial<LockEntry> = {}): LockEntry {
 }
 
 const TEAM = 0x123456;
+const AGAINST = 0x654321;
 
 function locks(
   entries: readonly LockEntry[],
@@ -115,7 +117,15 @@ function locks(
   body = BODY,
 ): Drawn[] {
   return drawn((painter) => {
-    paintLocks(painter, body, entries, clock, reducedMotion, () => TEAM);
+    paintLocks(
+      painter,
+      body,
+      entries,
+      clock,
+      reducedMotion,
+      () => TEAM,
+      () => AGAINST,
+    );
   });
 }
 
@@ -215,6 +225,37 @@ describe("the lock layer's marks (#5373)", () => {
 
   it("dots the borrowed pane with the robbed foe's team colour", () => {
     expect(locks([entry("borrowed")], 12).some((each) => each.colour === TEAM)).toBe(true);
+  });
+
+  it("hairlines a steal's held copy by what it took, dotted with the team against its wearer (#5455)", () => {
+    const steal = (stolen: "enchantment" | "hex"): LockEntry => {
+      const { borrowedFrom: _, ...rest } = entry("borrowed", { skillId: "mesmer.inspired-hex" });
+      return { ...rest, stolen };
+    };
+    for (const [stolen, colour] of [
+      ["enchantment", RING_BRASS],
+      ["hex", ARCANE_VIOLET],
+    ] as const) {
+      const shapes = locks([steal(stolen)], 12);
+      const hairline = shapes.filter(
+        (each) => each.name === "lineBetween" && each.colour === colour,
+      );
+      expect(hairline.length, stolen).toBe(1);
+      const [from, to] = hairline[0]?.points ?? [];
+      expect(from?.y).toBeCloseTo(to?.y ?? 0);
+      // Under the pane, where nothing else goes.
+      expect(from?.y ?? 0).toBeGreaterThan(firstPane(shapes).centre.y);
+      expect(shapes.some((each) => each.colour === AGAINST)).toBe(true);
+      expect(shapes.some((each) => each.colour === TEAM)).toBe(false);
+    }
+    // The thieveries' pane has no hairline.
+    expect(locks([entry("borrowed")], 12).some((each) => each.colour === RING_BRASS)).toBe(false);
+  });
+
+  it("shows a steal's copy only once it has landed (#5455)", () => {
+    const riding = entry("borrowed", { stolen: "hex", startedAt: 12.4 });
+    expect(locks([riding], 12)).toEqual([]);
+    expect(locks([riding], 12.5).length).toBeGreaterThan(0);
   });
 
   it("ends a lock by clearing: a widening glint, no shards and no dust", () => {
