@@ -222,6 +222,7 @@ function projectile(index: number): WireProjectile {
     id: 100_000 + index,
     attackerId: `${PEER_ID}${String(index % 8)}`,
     skillId: FLYING_SKILL_ID,
+    attackSkillId: null,
     from: { x: FLOAT, y: FLOAT },
     to: { x: FLOAT, y: FLOAT },
     fromLayer: 0,

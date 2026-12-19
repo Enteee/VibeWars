@@ -70,6 +70,7 @@ function projectile(index: number): WireProjectile {
     id: index,
     attackerId: "peer-1",
     skillId: "elementalist.fireball",
+    attackSkillId: null,
     from: { x: 1000 / 3, y: 1000 / 3 },
     to: { x: 1000 / 3, y: 1000 / 3 },
     fromLayer: 0,

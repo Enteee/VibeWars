@@ -458,9 +458,9 @@ export const MAX_WIRE_PROJECTILES = 256;
 /**
  * The most `"snapshot"` messages one tick's snapshot is split into (#662):
  * enough for 8 players at every status, every creature (#1052) and every
- * shot in flight.
+ * shot in flight, each carrying its attack skill (#5472).
  */
-export const MAX_SNAPSHOT_PARTS = 12;
+export const MAX_SNAPSHOT_PARTS = 13;
 
 /**
  * The deepest nesting, and the most values in all, an opaque JSON field
@@ -779,6 +779,11 @@ export interface WireProjectile {
    * an arrow in flight takes the new weapon's sprite; that is acceptable.
    */
   readonly skillId: string | null;
+  /**
+   * The attack skill a weapon's shot carries (#5472), for its look only;
+   * `null` for a plain shot or a spell. Its sprite stays the weapon's.
+   */
+  readonly attackSkillId: string | null;
   readonly from: { readonly x: number; readonly y: number };
   readonly to: { readonly x: number; readonly y: number };
   /** The shooter's layer at release, and the target's (#2972). */
@@ -2951,6 +2956,7 @@ function parseProjectile(value: unknown): WireProjectile | undefined {
     !isCount(raw.id) ||
     !isString(raw.attackerId) ||
     !isNullableString(raw.skillId) ||
+    !isNullableString(raw.attackSkillId) ||
     !isCount(raw.fromLayer) ||
     !isCount(raw.toLayer) ||
     !isNumber(raw.launchedAt) ||
@@ -2967,6 +2973,7 @@ function parseProjectile(value: unknown): WireProjectile | undefined {
         id: raw.id,
         attackerId: raw.attackerId,
         skillId: raw.skillId,
+        attackSkillId: raw.attackSkillId,
         from,
         to,
         fromLayer: raw.fromLayer,

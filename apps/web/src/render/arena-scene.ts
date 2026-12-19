@@ -5177,6 +5177,15 @@ export class ArenaScene extends Phaser.Scene {
       } else {
         placeShot(shown, position);
       }
+      // An attack skill's shot (#5472) keeps its sprite and flies its look around it.
+      const attack =
+        shot.attackSkillId === undefined ? undefined : signatureOf(shot.attackSkillId)?.projectile;
+      if (attack !== undefined && trails !== undefined) {
+        const frame = this.shotFrame(shot, position, clock);
+        if (this.seesShot(frame, view)) {
+          attack.paintAir(trails, frame);
+        }
+      }
       const spell = this.projectileImages.get(shot.id)?.spell;
       if (spell !== undefined && trails !== undefined && !this.reducedMotion) {
         // Never behind where it left: a trail grows out of the caster's hand.
