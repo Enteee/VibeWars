@@ -125,8 +125,8 @@ describe("paintMinionBlow (#5416)", () => {
   const all = blow({ bled: true, fed: true, ownerPaid: true });
   const box = minionBlowBounds(BODIES);
 
-  it("bounds a blow by its bodies, each its radius and 6 px past", () => {
-    expect(box).toEqual({ left: 90, top: 252, right: 260, bottom: 330 });
+  it("bounds a blow by its bodies, each its radius and 10 px past", () => {
+    expect(box).toEqual({ left: 86, top: 248, right: 264, bottom: 334 });
     expect(minionBlowBounds({ minion: undefined, target: undefined, owner: undefined })).toBe(
       undefined,
     );
@@ -178,7 +178,7 @@ describe("paintMinionBlow (#5416)", () => {
     ).toBe(true);
     expect(
       seen.some(
-        (mark) => mark.colour === DARK_PULSE && mark.points.every((point) => point.x > 230),
+        (mark) => mark.colour === DARK_PULSE && mark.points.every((point) => point.x > 215),
       ),
     ).toBe(true);
     const noTarget = marks((p) =>

@@ -8,8 +8,11 @@ import {
   darkPulse,
   droplet,
   lifeThread,
-  THIN,
+  MAROON,
+  MAROON_DEEP,
+  MAROON_LIT,
   type ThreadBeat,
+  type ThreadLook,
 } from "./dark-strikes.js";
 import { colourOf, paintClot } from "./dark-rot.js";
 import { clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
@@ -30,27 +33,44 @@ import type { Point, SignaturePainter } from "./skill-signatures.js";
  */
 
 /** How long a blow plays, s. */
-export const MINION_BLOW_SECONDS = 0.4;
+export const MINION_BLOW_SECONDS = 0.6;
 /** The feed's life thread: when it leaves the ribs, s, and how long it runs to the hand (row 4). */
 const FEED_FROM = 0.05;
-const FEED_SECONDS = 0.3;
+const FEED_SECONDS = 0.25;
+/** The feed's thread: a maroon cord over Blood's smoke, wide enough to read in a fight. */
+const FEED_THREAD: ThreadLook = { width: 3.4, amp: 1.5, sag: 2, drops: 4 };
+/** The cord's widths, px: its dark edge, its body and its pale core. */
+const CORD = 3.4;
+const CORD_BODY = 2.2;
+const CORD_CORE = 0.9;
 /** The thread's pulse at the hand, px, and how long it beats, s. */
-const FEED_PULSE = 4;
-const PULSE_SECONDS = 0.1;
+const FEED_PULSE = 7;
+const PULSE_SECONDS = 0.2;
 /** The bite's bead at the wound, px, and how long it swells, s. */
-const BEAD = 2.2;
+const BEAD = 3.5;
 const BEAD_SWELL = 0.08;
 /** The clot: the share of the blow it collapses in (row 5). */
 const CLOT_COLLAPSE = 0.7;
+/** The jag's gash at the wound, px off it, and its drops to the hem: how many, how big, px. */
+const GASH: readonly (readonly [number, number])[] = [
+  [-4, -4],
+  [-1, -1.5],
+  [-2.5, 0.5],
+  [1, 2],
+  [0, 3.5],
+  [3, 5],
+];
+const GASH_DROPS = 3;
+const GASH_DROP = 2.2;
 /** The Order's dark edge on the hit, radii, and how long it opens, s (row 11). */
-const EDGE = 0.55;
+const EDGE = 1;
 const EDGE_OPEN = 0.1;
 /** The Order's droplet: how far it falls off the chest, px, and how long, s. */
-const DROP_FALL = 9;
-const DROP_SECONDS = 0.3;
-const DROP = 1.6;
+const DROP_FALL = 12;
+const DROP_SECONDS = 0.4;
+const DROP = 3.5;
 /** How far past a body its blow may paint, px, beyond its radius. */
-export const BLOW_MARGIN = 6;
+export const BLOW_MARGIN = 10;
 /** A body's chest and hand, shares of its height up; the hand radii across. */
 const CHEST_AT = 0.55;
 const HAND_AT = 0.45;
@@ -237,7 +257,22 @@ function paintFeed(
   }
   const beat = feedBeat(age, reducedMotion);
   const hand = handOf(owner, minion);
-  lifeThread(painter, chestOf(minion), hand, seed, beat, THIN);
+  const chest = chestOf(minion);
+  lifeThread(painter, chest, hand, seed, beat, FEED_THREAD);
+  if (beat.k > 0 && beat.alpha > 0) {
+    const end = {
+      x: chest.x + (hand.x - chest.x) * beat.k,
+      y: chest.y + (hand.y - chest.y) * beat.k,
+    };
+    for (const [width, colour, alpha] of [
+      [CORD, MAROON_DEEP, 0.85],
+      [CORD_BODY, MAROON, 1],
+      [CORD_CORE, MAROON_LIT, 0.95],
+    ] as const) {
+      painter.lineStyle(width, colour, alpha * beat.alpha);
+      painter.lineBetween(chest.x, chest.y, end.x, end.y);
+    }
+  }
   darkPulse(painter, hand, FEED_PULSE, beat.pulse * beat.alpha);
 }
 
@@ -260,6 +295,34 @@ function paintBled(
     k,
     fade(age, collapse, reducedMotion),
   );
+  // The jag: a torn gash at the wound, shedding drops to the hem, so the
+  // bleed reads in a fight before the clot settles.
+  const wound = woundOf(bodies.target, bodies.minion);
+  const alpha = fade(age, collapse, reducedMotion);
+  const torn = GASH.map(([x, y]) => ({ x: wound.x + x, y: wound.y + y }));
+  for (const [width, colour, strength] of [
+    [3, MAROON_DEEP, 0.9],
+    [1.8, MAROON, 1],
+    [0.8, MAROON_LIT, 0.9],
+  ] as const) {
+    painter.lineStyle(width, colour, strength * alpha);
+    for (let index = 1; index < torn.length; index += 1) {
+      const from = torn[index - 1];
+      const to = torn[index];
+      if (from !== undefined && to !== undefined) {
+        painter.lineBetween(from.x, from.y, to.x, to.y);
+      }
+    }
+  }
+  const hem = hemOf(bodies.target, bodies.minion);
+  for (let drop = 0; drop < GASH_DROPS; drop += 1) {
+    const t = reducedMotion ? (drop + 1) / (GASH_DROPS + 1) : clamp01(age / collapse - drop * 0.25);
+    if (t <= 0) {
+      continue;
+    }
+    const at = { x: wound.x + (hem.x - wound.x) * t, y: wound.y + (hem.y - wound.y) * t * t };
+    droplet(painter, at, GASH_DROP, { x: 0, y: 1 }, reducedMotion ? 0 : t, alpha);
+  }
 }
 
 /** Order of Undeath's beat (row 11): the hit's dark edge, and one droplet off the owner's chest. */
@@ -286,14 +349,11 @@ function paintPaid(
     const fell = reducedMotion ? 0.5 : clamp01(age / DROP_SECONDS);
     const chest = chestOf(owner);
     const at = { x: chest.x, y: chest.y + DROP_FALL * fell * fell };
-    droplet(
-      painter,
-      at,
-      DROP,
-      { x: 0, y: 1 },
-      reducedMotion ? 0 : fell,
-      fade(age, DROP_SECONDS, reducedMotion),
-    );
+    const alpha = fade(age, DROP_SECONDS, reducedMotion);
+    droplet(painter, at, DROP, { x: 0, y: 1 }, reducedMotion ? 0 : fell, alpha);
+    // A pale rim, so the price reads on a dark robe.
+    painter.lineStyle(1, MAROON_LIT, 0.9 * alpha);
+    painter.strokeCircle(at.x, at.y, DROP * 1.3);
   }
 }
 
