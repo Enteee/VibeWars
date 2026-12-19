@@ -14,6 +14,16 @@ import {
   SCREAMING_SHOT,
   SUNDERING_ATTACK,
 } from "../steel-arrows.js";
+import {
+  BROAD_HEAD_ARROW,
+  CONCUSSION_SHOT,
+  DISRUPTING_ACCURACY,
+  DISRUPTING_SHOT,
+  DISTRACTING_SHOT,
+  MAGEBANE_SHOT,
+  PUNISHING_SHOT,
+  SAVAGE_SHOT,
+} from "../steel-interrupts.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const RANGER_SIGNATURES: SignatureTable = {
@@ -30,4 +40,13 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.sundering-attack": SUNDERING_ATTACK,
   "ranger.focused-shot": FOCUSED_SHOT,
   "ranger.needling-shot": NEEDLING_SHOT,
+  // Marksmanship, the interrupts (#5488).
+  "ranger.broad-head-arrow": BROAD_HEAD_ARROW,
+  "ranger.punishing-shot": PUNISHING_SHOT,
+  "ranger.savage-shot": SAVAGE_SHOT,
+  "ranger.concussion-shot": CONCUSSION_SHOT,
+  "ranger.disrupting-shot": DISRUPTING_SHOT,
+  "ranger.disrupting-accuracy": DISRUPTING_ACCURACY,
+  "ranger.distracting-shot": DISTRACTING_SHOT,
+  "ranger.magebane-shot": MAGEBANE_SHOT,
 };
