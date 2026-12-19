@@ -52,8 +52,8 @@ const SPRITE_BACK = 10;
 /** The smear's half width at the head, px, tapering to nothing at its tail. */
 const SMEAR_HALF = 2.2;
 /** The vanes: how long, how far they splay, px. */
-const VANE_LONG = 5;
-const VANE_SPLAY = 2.6;
+export const VANE_LONG = 5;
+export const VANE_SPLAY = 2.6;
 /** The shriek's speed lines: their offsets beside the smear, px, and how long. */
 const SHRIEK_OFFSETS = [4.5, 7] as const;
 const SHRIEK_LONG = 12;
@@ -74,10 +74,10 @@ const SHAFT_IN = 0.45;
 /** The needle's strike, as a share of the plain one. */
 const NEEDLE_STRIKE = 0.85;
 /** Where a strike enters: the chest, or low on the legs for a barb, as shares of its height up. */
-const CHEST_AT = 0.5;
+export const CHEST_AT = 0.5;
 const LEGS_AT = 0.18;
 /** How far over the head anything may reach, px: nothing at r+8. */
-const OVER_HEAD = 6;
+export const OVER_HEAD = 6;
 /** The push: a half-ring on the floor behind the foe, past its rim, px, and its flattening. */
 const PUSH_PAST = 3;
 const PUSH_FLAT = 0.5;
@@ -89,7 +89,7 @@ const DRAIN_STAR = 4.5;
 const DRAIN_RISE = 4;
 
 /** How a skill arrow looks, beat by beat. */
-interface Arrow {
+export interface Arrow {
   /** Its catalog id: its speed, and so its smear's length, is read from there. */
   readonly id: string;
   readonly elite: boolean;
@@ -97,6 +97,8 @@ interface Arrow {
   readonly shriek: boolean;
   /** Needling Shot's thin shaft and small head. */
   readonly needle: boolean;
+  /** A smaller strike, as the needle's, with no needle look: an arrow with no weapon roll (#5488). */
+  readonly small: boolean;
   /** The push's scale, 0 for none. */
   readonly push: number;
   /** Melandru's: the push only with crippled applied, its bonus's proxy. */
@@ -107,10 +109,11 @@ interface Arrow {
   readonly pierce: boolean;
 }
 
-const PLAIN: Omit<Arrow, "id"> = {
+export const PLAIN: Omit<Arrow, "id"> = {
   elite: false,
   shriek: false,
   needle: false,
+  small: false,
   push: 0,
   pushWhenCrippled: false,
   low: false,
@@ -122,20 +125,20 @@ export function smearLength(id: string): number {
   return SMEAR_LENGTH * (getSkill(id)?.attack?.flightSpeed?.multiplier ?? 1);
 }
 
-const unit = (x: number, y: number): Point => {
+export const unit = (x: number, y: number): Point => {
   const length = Math.hypot(x, y);
   return length === 0 ? { x: 1, y: 0 } : { x: x / length, y: y / length };
 };
-const ahead = (from: Point, way: Point, by: number): Point => ({
+export const ahead = (from: Point, way: Point, by: number): Point => ({
   x: from.x + way.x * by,
   y: from.y + way.y * by,
 });
-const side = (way: Point): Point => ({ x: -way.y, y: way.x });
+export const side = (way: Point): Point => ({ x: -way.y, y: way.x });
 
 // --- The flight -------------------------------------------------------------------
 
 /** A shot's smear, vanes and rim around the sprite: drawn at the sprite, never ahead of where it left. */
-function flight(arrow: Arrow): ProjectileArt {
+export function flight(arrow: Arrow): ProjectileArt {
   const long = smearLength(arrow.id);
   return {
     // The plain shot's line shadow is the renderer's.
@@ -195,7 +198,7 @@ function paintFlight(
 }
 
 /** Green vanes at `nock`, splayed back from the line `way`. */
-function vanes(painter: SignaturePainter, nock: Point, way: Point): void {
+export function vanes(painter: SignaturePainter, nock: Point, way: Point): void {
   const across = side(way);
   const back = ahead(nock, way, -VANE_LONG);
   for (const sign of [1, -1]) {
@@ -250,7 +253,7 @@ function rim(painter: SignaturePainter, point: Point, way: Point, size: number):
 // --- The land ---------------------------------------------------------------------
 
 /** How a strike sits on its body: where it enters, the line it flew, how big. */
-interface Landing {
+export interface Landing {
   readonly hit: ImpactHit;
   /** The body's middle at the entry's height, and its radius. */
   readonly middle: Point;
@@ -269,9 +272,8 @@ function struck(frame: ImpactFrame): ImpactHit | undefined {
   return frame.hits.find((hit) => hit.damage >= 1);
 }
 
-function landing(frame: ImpactFrame, hit: ImpactHit, arrow: Arrow, low: boolean): Landing {
+export function landing(frame: ImpactFrame, hit: ImpactHit, arrow: Arrow, height: number): Landing {
   const radius = frame.radius;
-  const height = low ? LEGS_AT : CHEST_AT;
   const middle = { x: hit.at.x, y: hit.at.y - hit.tall * height };
   // Along the line from the hand, or against the way it faces once its caster has gone.
   const way =
@@ -284,23 +286,23 @@ function landing(frame: ImpactFrame, hit: ImpactHit, arrow: Arrow, low: boolean)
     radius,
     way,
     entry: ahead(middle, way, -radius * SHAFT_IN),
-    scale: arrow.needle ? NEEDLE_STRIKE : 1,
+    scale: arrow.needle || arrow.small ? NEEDLE_STRIKE : 1,
     top: hit.at.y - hit.tall - OVER_HEAD,
   };
 }
 
 /** The age a strike is drawn at: held still under reduced motion. */
-function ageOf(frame: ImpactFrame): number {
+export function ageOf(frame: ImpactFrame): number {
   return frame.reducedMotion ? STILL_AGE : frame.age;
 }
 
 /** A point held under the head's reach. */
-function under(point: Point, top: number): Point {
+export function under(point: Point, top: number): Point {
   return { x: point.x, y: Math.max(point.y, top) };
 }
 
 /** The four sparks thrown back off the entry along the line of flight. */
-function sparks(painter: SignaturePainter, land: Landing, age: number): void {
+export function sparks(painter: SignaturePainter, land: Landing, age: number): void {
   const t = clamp01(age / SPARK_SECONDS);
   if (t >= 1) {
     return;
@@ -319,7 +321,7 @@ function sparks(painter: SignaturePainter, land: Landing, age: number): void {
 }
 
 /** The shaft standing in the body at the line's angle, 18 px of it showing, its vanes at the end. */
-function shaft(
+export function shaft(
   painter: SignaturePainter,
   land: Landing,
   alpha: number,
@@ -359,7 +361,7 @@ function shaft(
  * The push: a flat iron half-ring on the floor behind the foe, opening toward the Ranger.
  * Its scale weighs the stroke, never the radius, so a weaker push still clears the rim.
  */
-function push(
+export function push(
   painter: SignaturePainter,
   land: Landing,
   scale: number,
@@ -475,6 +477,63 @@ function none(): void {
   // Its look is all on the other layer.
 }
 
+/** `hit`'s push on the floor, as `arrow` has it: none at 0, Melandru's only with crippled. */
+export function strikeGround(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  arrow: Arrow,
+): void {
+  if (arrow.push === 0 || (arrow.pushWhenCrippled && !hit.applied.includes("crippled"))) {
+    return;
+  }
+  const place = landing(frame, hit, arrow, CHEST_AT);
+  push(painter, place, arrow.push, ageOf(frame), frame.reducedMotion);
+}
+
+/** `hit`'s strike over the body: the sparks, the standing shaft and the payoffs it carried. */
+export function strikeAir(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  arrow: Arrow,
+): void {
+  const crippled = hit.applied.includes("crippled");
+  const bleeding = hit.applied.includes("bleeding");
+  const burning = hit.applied.includes("burning");
+  const low = arrow.low || (crippled && !bleeding);
+  const place = landing(frame, hit, arrow, low ? LEGS_AT : CHEST_AT);
+  const age = ageOf(frame);
+  const still = frame.reducedMotion;
+  const fade = still ? 1 : 1 - clamp01((age - STRIKE_SECONDS * 0.75) / (STRIKE_SECONDS * 0.25));
+  const handing = still || age < HANDOVER_SECONDS;
+  const t = still ? 0.5 : clamp01(age / HANDOVER_SECONDS);
+  if (arrow.pierce) {
+    pierce(painter, place, fade);
+  }
+  shaft(painter, place, fade, {
+    barbed: crippled,
+    hot: burning && handing,
+    needle: arrow.needle,
+  });
+  sparks(painter, place, age);
+  if (!handing) {
+    return;
+  }
+  if (crippled) {
+    dust(painter, place, t);
+  }
+  if (bleeding) {
+    cut(painter, place, t);
+  }
+  if (burning) {
+    brand(painter, place, t);
+  }
+  if (hit.energyLost >= 1) {
+    drain(painter, place, t);
+  }
+}
+
 /** A shot's strike: the sparks, the standing shaft and the payoffs its hit carried. */
 function land(arrow: Arrow): ImpactArt {
   const life = (): number => STRIKE_SECONDS;
@@ -482,54 +541,14 @@ function land(arrow: Arrow): ImpactArt {
     life,
     paintGround(painter, frame) {
       const hit = struck(frame);
-      if (hit === undefined || frame.age >= life() || arrow.push === 0) {
-        return;
+      if (hit !== undefined && frame.age < life()) {
+        strikeGround(painter, frame, hit, arrow);
       }
-      const crippled = hit.applied.includes("crippled");
-      if (arrow.pushWhenCrippled && !crippled) {
-        return;
-      }
-      const place = landing(frame, hit, arrow, false);
-      push(painter, place, arrow.push, ageOf(frame), frame.reducedMotion);
     },
     paintAir(painter, frame) {
       const hit = struck(frame);
-      if (hit === undefined || frame.age >= life()) {
-        return;
-      }
-      const crippled = hit.applied.includes("crippled");
-      const bleeding = hit.applied.includes("bleeding");
-      const burning = hit.applied.includes("burning");
-      const low = arrow.low || (crippled && !bleeding);
-      const place = landing(frame, hit, arrow, low);
-      const age = ageOf(frame);
-      const still = frame.reducedMotion;
-      const fade = still ? 1 : 1 - clamp01((age - STRIKE_SECONDS * 0.75) / (STRIKE_SECONDS * 0.25));
-      const handing = still || age < HANDOVER_SECONDS;
-      const t = still ? 0.5 : clamp01(age / HANDOVER_SECONDS);
-      if (arrow.pierce) {
-        pierce(painter, place, fade);
-      }
-      shaft(painter, place, fade, {
-        barbed: crippled,
-        hot: burning && handing,
-        needle: arrow.needle,
-      });
-      sparks(painter, place, age);
-      if (!handing) {
-        return;
-      }
-      if (crippled) {
-        dust(painter, place, t);
-      }
-      if (bleeding) {
-        cut(painter, place, t);
-      }
-      if (burning) {
-        brand(painter, place, t);
-      }
-      if (hit.energyLost >= 1) {
-        drain(painter, place, t);
+      if (hit !== undefined && frame.age < life()) {
+        strikeAir(painter, frame, hit, arrow);
       }
     },
     bounds: strikeBounds,
