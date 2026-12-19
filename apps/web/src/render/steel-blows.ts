@@ -31,6 +31,7 @@ import { ENCHANT_RING_OFFSET } from "./body-rings.js";
 import { capped, clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
+import { brokeOn } from "./holy-guard.js";
 import type {
   CastArt,
   CastFrame,
@@ -38,7 +39,6 @@ import type {
   ImpactFrame,
   ImpactHit,
   OnBodyArt,
-  OnBodyFrame,
   Point,
   SignaturePainter,
   SkillSignature,
@@ -491,16 +491,6 @@ const BASH: ImpactArt = {
   casterBounds: handBounds,
 };
 
-/** The guard's beat on the bearer, s since its block; `undefined` with none standing. */
-function blockOf(frame: OnBodyFrame): number | undefined {
-  const beat = frame.guardBeat;
-  if (beat?.kind !== "blocked") {
-    return undefined;
-  }
-  const since = frame.clock - beat.at;
-  return since >= 0 && since < GUARD_BEAT_SECONDS ? since : undefined;
-}
-
 /** The guard: a six-point spark on the kite's face and three splinters off it. */
 function paintGuard(painter: SignaturePainter, kite: Point, alpha: number): void {
   paintSpark(painter, kite, 6, alpha);
@@ -541,7 +531,8 @@ const KITE_WORN: OnBodyArt = {
       const alpha = frame.reducedMotion ? 1 : 1 - t;
       const kite = kiteOn(frame);
       paintKite(painter, kite, 1, alpha);
-      if (blockOf(frame) !== undefined) {
+      // Its own block may land a beat after the look left (#5451).
+      if (brokeOn(frame)) {
         paintGuard(painter, kite, alpha);
       }
     },

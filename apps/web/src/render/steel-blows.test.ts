@@ -304,6 +304,9 @@ describe("Shield Bash (#5451)", () => {
     expect(coloured(ended(onBody(16), 0.3), SPARK)).toEqual([]);
     const blocked = onBody(16, { guardBeat: { kind: "blocked", at: 15.95 } });
     expect(coloured(ended(blocked, 0.3), SPARK).length).toBeGreaterThan(0);
+    // Its own block landing after the look left the snapshot lights it too.
+    const late = onBody(16, { guardBeat: { kind: "blocked", at: 16.05 } });
+    expect(coloured(ended(late, 0.3), SPARK).length).toBeGreaterThan(0);
     const missed = onBody(16, { guardBeat: { kind: "missed", at: 15.95 } });
     expect(coloured(ended(missed, 0.3), SPARK)).toEqual([]);
     const faded = ended(onBody(16), 0.9).map((mark) => mark.alpha);
