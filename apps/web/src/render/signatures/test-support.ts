@@ -266,6 +266,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     renewedAt: null,
     hexed: false,
     minion: undefined,
+    bound: 0,
     seed: 3,
     ...at,
   };

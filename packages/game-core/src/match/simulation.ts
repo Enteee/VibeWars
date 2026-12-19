@@ -7180,7 +7180,7 @@ export class MatchSimulation {
    * any foe's hit does (#827).
    */
   #logFired(fired: readonly FiredTrigger[]): void {
-    for (const { sourceId, skillId, events } of fired) {
+    for (const { sourceId, skillId, events, area } of fired) {
       this.#log.push({
         tick: this.#tick,
         atSeconds: this.#elapsedSeconds,
@@ -7189,7 +7189,7 @@ export class MatchSimulation {
         skillId,
         weaponId: undefined,
         attributeId: undefined,
-        area: undefined,
+        area,
         doubleStrike: false,
         events,
       });

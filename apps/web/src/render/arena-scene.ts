@@ -479,6 +479,19 @@ import {
   struckBody,
   type RisenSeen,
 } from "./dark-risen.js";
+import {
+  boundTo,
+  creatureTurns,
+  EYE_SECONDS,
+  eyeBounds,
+  eyeOpen,
+  eyesAbove,
+  eyesAfter,
+  gazeBounds,
+  paintEye,
+  paintGaze,
+  skullOf,
+} from "./dark-verata.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
 import { BackfireBeats, GuardBeats, TurnBeats } from "./guard-beats.js";
@@ -1703,6 +1716,17 @@ export class ArenaScene extends Phaser.Scene {
    * last stood: a spent one, or one a strike killed.
    */
   private risenGone: ReadonlyMap<string, RenderableActor> = new Map();
+  /**
+   * The creatures whose eye stayed open on their last turn (#5412), by id, to
+   * the owner that keeps them: the client's memory, which a late spectator lacks.
+   */
+  private eyes: ReadonlyMap<string, string> = new Map();
+  /** The eye beats playing (#5412), one per turn, from `startedAt` (scene s), and the owner its gaze runs from. */
+  private eyeBeats: {
+    readonly id: string;
+    readonly ownerId: string | undefined;
+    readonly startedAt: number;
+  }[] = [];
   /** The snapshot `risenSeen` was read off. */
   private risenSnapshot: ArenaSnapshot | undefined;
   /** The rises and vanishes playing (#5407), from `startedAt` (scene s); a rise hides its body's figure. */
@@ -4084,11 +4108,20 @@ export class ArenaScene extends Phaser.Scene {
       this.risenSeen = undefined;
       this.risenBodies = [];
       this.risenBeats = [];
+      this.eyes = new Map();
+      this.eyeBeats = [];
       return;
     }
     const { arrived, left, seen } = risenChanges(this.risenSeen, this.drawnActors, (actor) =>
       teamColour(actor.team),
     );
+    // A creature that changed sides plays the eye beat (#5412); its eye stays
+    // open while the owner it turned to keeps it.
+    const turns = creatureTurns(this.risenBodies, this.drawnActors);
+    this.eyes = eyesAfter(this.eyes, turns, this.drawnActors);
+    for (const turn of turns) {
+      this.eyeBeats.push({ id: turn.id, ownerId: turn.ownerId, startedAt: this.now });
+    }
     this.risenGone = risenLeft(this.risenBodies, this.drawnActors);
     this.previousBodies = this.risenBodies;
     this.risenBodies = this.drawnActors;
@@ -4180,6 +4213,53 @@ export class ArenaScene extends Phaser.Scene {
           this.reducedMotion,
           cuePhase(actor.id),
         );
+      }
+    }
+    this.drawEyes(air, view);
+  }
+
+  /**
+   * Verata's eyes (#5412), culled to the camera, over the bodies: each turn's
+   * beat on its creature's skull, with the gaze from the owner it turned to
+   * while both stand in the snapshot; and the eyes that stayed open, held.
+   * The eye needs no owner in view; the gaze needs both ends.
+   */
+  private drawEyes(air: Phaser.GameObjects.Graphics, view: Box): void {
+    if (this.eyeBeats.length === 0 && this.eyes.size === 0) {
+      return;
+    }
+    const bodyOf = (id: string): RenderableActor | undefined =>
+      this.drawnActors.find((actor) => actor.id === id && !actor.dead);
+    this.eyeBeats = this.eyeBeats.filter((beat) => this.now - beat.startedAt < EYE_SECONDS);
+    const beating = new Set<string>();
+    for (const beat of this.eyeBeats) {
+      const body = bodyOf(beat.id);
+      if (body === undefined) {
+        continue;
+      }
+      beating.add(beat.id);
+      const t = (this.now - beat.startedAt) / EYE_SECONDS;
+      const skull = skullOf(body.position, bodyTall(body));
+      const owner = beat.ownerId === undefined ? undefined : bodyOf(beat.ownerId);
+      if (owner !== undefined) {
+        const eyes = eyesAbove(owner.position, bodyTall(owner));
+        if (overlaps(gazeBounds(eyes, skull), view)) {
+          paintGaze(air, eyes, skull, t, this.reducedMotion);
+        }
+      }
+      if (overlaps(eyeBounds(skull), view)) {
+        const stayed = beat.ownerId !== undefined && this.eyes.get(beat.id) === beat.ownerId;
+        paintEye(air, skull, eyeOpen(t, stayed, this.reducedMotion));
+      }
+    }
+    for (const id of this.eyes.keys()) {
+      const body = beating.has(id) ? undefined : bodyOf(id);
+      if (body === undefined) {
+        continue;
+      }
+      const skull = skullOf(body.position, bodyTall(body));
+      if (overlaps(eyeBounds(skull), view)) {
+        paintEye(air, skull, eyeOpen(undefined, true, this.reducedMotion));
       }
     }
   }
@@ -5565,6 +5645,7 @@ export class ArenaScene extends Phaser.Scene {
           art.wantsMinion === true
             ? closestMinion(this.drawnActors, actor.id, actor.position)
             : undefined,
+        bound: art.wantsBound === true ? boundTo(this.eyes, actor.id) : 0,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };
