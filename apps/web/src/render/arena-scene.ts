@@ -1753,6 +1753,11 @@ export class ArenaScene extends Phaser.Scene {
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
+  /** The colour of the team against `id`: a steal's held copy (#5455) was a foe's. */
+  private readonly lockAgainst = (id: string): number => {
+    const team = this.standing.get(id)?.team ?? "enemy";
+    return teamColour(team === "self" || team === "ally" ? "enemy" : "ally");
+  };
   /** Scratch for the marks a body wears, so a frame allocates none (#3226). */
   private readonly mote: Mote = { x: 0, y: 0, radius: 0, alpha: 0 };
   private readonly streak: Streak = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0 };
@@ -5603,7 +5608,15 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const body = { at: actor.position, tall, radius: actor.radius };
-    paintLocks(band.marks, body, worn, clock, this.reducedMotion, this.lockTeam);
+    paintLocks(
+      band.marks,
+      body,
+      worn,
+      clock,
+      this.reducedMotion,
+      this.lockTeam,
+      this.lockAgainst,
+    );
     for (const entry of worn) {
       const from = entry.borrowedFrom;
       if (from === undefined || clock - entry.startedAt >= TRAVEL_SECONDS) {

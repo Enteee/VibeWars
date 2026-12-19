@@ -33,6 +33,7 @@ import {
 import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
+import { STEALS } from "./skill-locks.js";
 import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 
 /**
@@ -445,7 +446,15 @@ export function showCombatFeedback(
   if (strike !== undefined) {
     scene.addSignatureStrike(strike);
   }
-  if (message.events.some((event) => event.kind === "skill-disabled")) {
+  if (
+    message.events.some(
+      (event) =>
+        event.kind === "skill-disabled" ||
+        (event.kind === "status-removed" &&
+          message.cause === "skill" &&
+          STEALS.has(message.skillId)),
+    )
+  ) {
     scene.addSkillLocks(message);
   }
   if (
