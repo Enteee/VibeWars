@@ -538,6 +538,7 @@ describe("networked combat (P2P)", () => {
     // Who shot it, for the client's tint and sprite (#161); no spell (#535).
     expect(shot?.attackerId).toBe(caster.selfSessionId);
     expect(shot?.skillId).toBeUndefined();
+    expect(shot?.attackSkillId).toBeUndefined();
     expect(shot?.launchedAt).toBeLessThanOrEqual(snapshot.elapsedSeconds);
 
     const id = shot?.id;
@@ -546,6 +547,30 @@ describe("networked combat (P2P)", () => {
       () => !victim.getSnapshot().projectiles.some((flying) => flying.id === id),
       "the shot to land",
     );
+  });
+
+  it("names the attack skill an arrow carries, and the spell a bolt carries, apart (#5472)", async () => {
+    const match = startMatch();
+    const { connection: archer } = await match.join(hello({ build: toJson(ARCHER) }));
+    const { connection: nuker } = await match.join(helloAs(NUKER));
+    await match.step(TICK);
+    await closeDistance(match, archer, nuker.selfSessionId, 300);
+    await target(match, archer, nuker.selfSessionId);
+    await target(match, nuker, archer.selfSessionId);
+    const shotBy = (shooter: MatchConnection) =>
+      nuker.getSnapshot().projectiles.find((shot) => shot.attackerId === shooter.selfSessionId);
+
+    // The fireball first: Broad Head Arrow would daze its caster.
+    nuker.sendIntent({ kind: "use-skill", slot: FIREBALL });
+    await until(match, () => shotBy(nuker) !== undefined, "the fireball in flight");
+    expect(shotBy(nuker)?.skillId).toBe("elementalist.fireball");
+    expect(shotBy(nuker)?.attackSkillId).toBeUndefined();
+
+    // The arrow is the bow's own shot, its sprite the bow's: the skill rides beside it.
+    archer.sendIntent({ kind: "use-skill", slot: 0 });
+    await until(match, () => shotBy(archer) !== undefined, "the skill arrow in flight");
+    expect(shotBy(archer)?.attackSkillId).toBe("ranger.broad-head-arrow");
+    expect(shotBy(archer)?.skillId).toBeUndefined();
   });
 
   it("refuses an attack on an ally or on nobody, and tells only the attacker why", async () => {

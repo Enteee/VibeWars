@@ -548,7 +548,9 @@ export function showCombatFeedback(
   if (blow !== undefined) {
     scene.addMinionBlow(blow);
   }
-  const impacts = strike === undefined ? impactsFor(message) : [];
+  // An attack skill's strike keeps the renderer's gold star (#5472): its art draws around it.
+  const attack = message.cause === "skill" && getSkill(message.skillId)?.type === "attack";
+  const impacts = strike === undefined || attack ? impactsFor(message) : [];
   if (impacts.length > 0) {
     scene.addImpacts(impacts);
   }

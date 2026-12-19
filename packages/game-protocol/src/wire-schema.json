@@ -9168,6 +9168,7 @@
     },
     "WireProjectile": {
       "properties": [
+        { "name": "attackSkillId", "optional": false, "type": { "union": ["null", "string"] } },
         { "name": "attackerId", "optional": false, "type": "string" },
         { "name": "flightSeconds", "optional": false, "type": "number" },
         {
@@ -9939,6 +9940,11 @@
           "type": {
             "array": {
               "properties": [
+                {
+                  "name": "attackSkillId",
+                  "optional": false,
+                  "type": { "union": ["null", "string"] }
+                },
                 { "name": "attackerId", "optional": false, "type": "string" },
                 { "name": "flightSeconds", "optional": false, "type": "number" },
                 {
@@ -10448,6 +10454,11 @@
           "type": {
             "array": {
               "properties": [
+                {
+                  "name": "attackSkillId",
+                  "optional": false,
+                  "type": { "union": ["null", "string"] }
+                },
                 { "name": "attackerId", "optional": false, "type": "string" },
                 { "name": "flightSeconds", "optional": false, "type": "number" },
                 {
