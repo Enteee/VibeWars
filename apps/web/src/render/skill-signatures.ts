@@ -279,6 +279,11 @@ export interface ProjectileArt {
   paintGround(painter: SignaturePainter, frame: ProjectileFrame): void;
   /** Paints the shot itself and its trail: over bodies, like any shot. */
   paintAir(painter: SignaturePainter, frame: ProjectileFrame): void;
+  /**
+   * The box it draws in past its flown line, world px (#5499): a lob's apex
+   * or a call to its target, so the scene does not cull it while on screen.
+   */
+  bounds?(frame: ProjectileFrame): Box;
 }
 
 /** A body a signature strike landed on, as its art sees it. */
@@ -305,6 +310,8 @@ export interface ImpactHit {
   readonly removedHexes: number;
   /** How many of those were enchantments (#5436): a release's motes, not a cleanse. */
   readonly removedEnchantments: number;
+  /** The status ids it lost, in event order (#5486): Hypochondria's beads take each giver's own. */
+  readonly removedIds: readonly string[];
   /** How many `health-loss` events it took (#5374): Order of Apostasy's price on its caster. */
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426): a Visage's motes off each foe it drained. */
@@ -338,6 +345,8 @@ export interface ImpactHit {
   readonly raised: boolean;
   /** Whether it is the body the skill was used on (#5413), never the caster. */
   readonly targeted: boolean;
+  /** Whether a blow was blocked on it (#5499): Splinter Shot's burst, read from the message's `attack-blocked`. */
+  readonly blocked: boolean;
   /**
    * Whether it was dead in the snapshot when the strike was added, or has
    * died since (#5421): a hex's end trigger fires on death too, at a corpse.
@@ -369,6 +378,8 @@ export interface ImpactFrame {
   readonly casterPaid: number;
   /** Whether it took Energy from its own caster (#5466): Ether Lord's shed. */
   readonly casterLost: boolean;
+  /** The status ids it gave its own caster, in event order (#5486): Signet of Midnight's Blind. */
+  readonly casterApplied: readonly string[];
   /**
    * Where the minion its message destroyed last stood (#5408), as Feast for
    * the Dead spends one: found after it has left; `undefined` for none.
@@ -437,6 +448,11 @@ export interface ImpactArt {
   stepBounds?(from: Point): Box;
   /** What it paints round the body it came from (#5414); for an art drawn from there. */
   sourceBounds?(source: Point): Box;
+  /**
+   * What it paints round any one hit's feet `at` (#5486), for an art whose
+   * hits lie past `bounds`: Mirror of Disenchantment's splash has no radius.
+   */
+  hitBounds?(at: Point): Box;
   /**
    * Whether it plays on the body it was cast on when nothing happened to it
    * (#5368): a heal on a full-health ally sends no event, and still lands
@@ -674,7 +690,8 @@ export function pulseTimes(skill: Skill, startedAt: number): number[] {
 
 /**
  * Whether a strike paints anything in `view` (#5403): its hit's box, or the
- * box round its caster's hand for an art that draws there.
+ * box round its caster's hand for an art that draws there, or round any of
+ * its hits for an art that asks (#5486).
  */
 export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boolean {
   if (overlaps(art.bounds(frame.at.x, frame.at.y, frame.radius), view)) {
@@ -705,6 +722,11 @@ export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boole
     art.fallenBounds !== undefined &&
     frame.fallen.length > 0 &&
     overlaps(art.fallenBounds(frame.fallen, frame.caster), view)
+  ) {
+    return true;
+  }
+  if (
+    frame.hits.some((hit) => art.hitBounds !== undefined && overlaps(art.hitBounds(hit.at), view))
   ) {
     return true;
   }

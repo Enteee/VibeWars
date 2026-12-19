@@ -1,5 +1,6 @@
 import { AREA_NEARBY, getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
+import { discharge, paneLift } from "./arcane-steals.js";
 import { RING_BRASS } from "./arcane-statuses.js";
 import { ARCANE_MOTE, ARCANE_PANE, ARCANE_PINK, ARCANE_PLUM } from "./arcane-vocab.js";
 import { LOCK } from "./arcane-locks.js";
@@ -331,6 +332,30 @@ describe("Inspiration Magic's steals (#5455)", () => {
         }
       }
     }
+  });
+
+  it("draws Discharge as the shared discharge, and the hex steals with one pane (#5486)", () => {
+    for (const age of [0.05, 0.25, 0.45]) {
+      const frame = strike(age, { hits: [stripped] });
+      expect(painted("mesmer.discharge-enchantment", frame)).toEqual(
+        marks((painter) => {
+          discharge(painter, frame, stripped, true);
+        }),
+      );
+    }
+    const edges = (count: number) =>
+      marks((painter) => {
+        paneLift(painter, still({ hits: [mended] }), mended, count);
+      }).filter(
+        (mark) => mark.name === "strokePoints" && mark.colour === ARCANE_PLUM && mark.width === 1.3,
+      ).length;
+    expect(edges(1)).toBe(1);
+    expect(edges(2)).toBe(2);
+    expect(
+      painted("mesmer.drain-delusions", still({ hits: [mended] })).filter(
+        (mark) => mark.name === "strokePoints" && mark.colour === ARCANE_PLUM && mark.width === 1.3,
+      ),
+    ).toHaveLength(1);
   });
 
   it("holds one frame under reduced motion", () => {

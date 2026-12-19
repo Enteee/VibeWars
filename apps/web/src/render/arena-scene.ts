@@ -464,6 +464,7 @@ import {
   type ImpactFrame,
   type ImpactHit,
   type OnBodyFrame,
+  type ProjectileArt,
   type ProjectileFrame,
   type Shake,
 } from "./skill-signatures.js";
@@ -4810,6 +4811,7 @@ export class ArenaScene extends Phaser.Scene {
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
       casterLost: strike.casterLost,
+      casterApplied: strike.casterApplied,
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
@@ -5131,7 +5133,7 @@ export class ArenaScene extends Phaser.Scene {
       const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
       if (art !== undefined) {
         const frame = this.shotFrame(shot, position, clock);
-        if (trails !== undefined && this.seesShot(frame, view)) {
+        if (trails !== undefined && this.seesShot(frame, view, art)) {
           art.paintAir(trails, frame);
         }
         continue;
@@ -5195,7 +5197,7 @@ export class ArenaScene extends Phaser.Scene {
         shot.attackSkillId === undefined ? undefined : signatureOf(shot.attackSkillId)?.projectile;
       if (attack !== undefined && trails !== undefined) {
         const frame = this.shotFrame(shot, position, clock);
-        if (this.seesShot(frame, view)) {
+        if (this.seesShot(frame, view, attack)) {
           attack.paintAir(trails, frame);
         }
       }
@@ -5269,7 +5271,7 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /** Whether a signature shot can be seen in `view`: its flight so far, and its trail and glow past it. */
-  private seesShot(frame: ProjectileFrame, view: Box): boolean {
+  private seesShot(frame: ProjectileFrame, view: Box, art: ProjectileArt): boolean {
     const { from, at } = frame;
     const flown = {
       left: Math.min(from.x, at.x),
@@ -5277,7 +5279,18 @@ export class ArenaScene extends Phaser.Scene {
       right: Math.max(from.x, at.x),
       bottom: Math.max(from.y, at.y),
     };
-    return overlaps(grownBy(flown, SIGNATURE_CULL_MARGIN), view);
+    // A lob's apex or a call to its target draws past the flown line (#5499).
+    const past = art.bounds?.(frame);
+    const drawn =
+      past === undefined
+        ? flown
+        : {
+            left: Math.min(flown.left, past.left),
+            top: Math.min(flown.top, past.top),
+            right: Math.max(flown.right, past.right),
+            bottom: Math.max(flown.bottom, past.bottom),
+          };
+    return overlaps(grownBy(drawn, SIGNATURE_CULL_MARGIN), view);
   }
 
   /**
@@ -5303,7 +5316,7 @@ export class ArenaScene extends Phaser.Scene {
       const art = shot.skillId === undefined ? undefined : signatureOf(shot.skillId)?.projectile;
       if (art !== undefined) {
         const frame = this.shotFrame(shot, position, clock);
-        if (this.seesShot(frame, view)) {
+        if (this.seesShot(frame, view, art)) {
           art.paintGround(band.body, frame);
         }
         continue;

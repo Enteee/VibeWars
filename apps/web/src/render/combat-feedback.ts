@@ -109,6 +109,8 @@ export interface StrikeHit {
   readonly removedHexes: number;
   /** How many of those were enchantments (#5436): a release's motes, not a cleanse. */
   readonly removedEnchantments: number;
+  /** The status ids it lost (#5486): its `status-removed` events, in event order. */
+  readonly removedIds: readonly string[];
   /** How many `health-loss` events it took (#5374). */
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426). */
@@ -127,6 +129,8 @@ export interface StrikeHit {
   readonly raised: boolean;
   /** Whether it is the body the skill was used on (#5413), its `skill-used` target, never the caster. */
   readonly targeted: boolean;
+  /** Whether a blow of this strike was blocked on it (#5499): an `attack-blocked` on a body it touched. */
+  readonly blocked: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -154,6 +158,11 @@ export interface SignatureStrike {
    * cast does: an `energy-loss` on the caster, which is never a hit.
    */
   readonly casterLost: boolean;
+  /**
+   * The status ids it gave its own caster (#5486), in event order, as Signet
+   * of Midnight's Blind: a `status-applied` on the caster, which is never a hit.
+   */
+  readonly casterApplied: readonly string[];
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
   /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
@@ -195,6 +204,7 @@ interface StrikeTally {
   removed: number;
   removedHexes: number;
   removedEnchantments: number;
+  removedIds: readonly string[];
   healthLost: number;
   energyLost: number;
   energyGained: boolean;
@@ -204,6 +214,7 @@ interface StrikeTally {
   interrupted: boolean;
   raised: boolean;
   targeted: boolean;
+  blocked: boolean;
 }
 
 /** One Disease catch (#5414): the diseased body it walked from and the one that caught it. */
@@ -239,6 +250,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       removed: 0,
       removedHexes: 0,
       removedEnchantments: 0,
+      removedIds: [],
       healthLost: 0,
       energyLost: 0,
       energyGained: false,
@@ -248,14 +260,19 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       interrupted: false,
       raised: false,
       targeted: false,
+      blocked: false,
     };
     hits.set(id, known);
     return known;
   };
-  const removed = new Map<string, { all: number; hexes: number; enchantments: number }>();
+  const removed = new Map<
+    string,
+    { all: number; hexes: number; enchantments: number; ids: string[] }
+  >();
   const applied = new Map<string, string[]>();
   const drained = new Map<string, number>();
   const gained = new Set<string>();
+  const blocked = new Set<string>();
   let energy = false;
   let lengthened = false;
   let burnSeconds = 0;
@@ -290,11 +307,12 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       healed.healed += 1;
       healed.healedFor += event.amount;
     } else if (event.kind === "status-removed") {
-      const lost = removed.get(event.targetId) ?? { all: 0, hexes: 0, enchantments: 0 };
+      const lost = removed.get(event.targetId) ?? { all: 0, hexes: 0, enchantments: 0, ids: [] };
       const category = findStatusDefinition(event.statusId)?.category;
       lost.all += 1;
       lost.hexes += category === "hex" ? 1 : 0;
       lost.enchantments += category === "enchantment" ? 1 : 0;
+      lost.ids.push(event.statusId);
       removed.set(event.targetId, lost);
     } else if (event.kind === "status-applied" && event.statusId === "burning") {
       hitOf(event.targetId).burned = true;
@@ -310,6 +328,8 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "interrupted" || event.kind === "attack-interrupted") {
       // An interrupt with no damage still lands on the body it cut short (#5373).
       hitOf(event.targetId).interrupted = true;
+    } else if (event.kind === "attack-blocked") {
+      blocked.add(event.targetId);
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
     } else if (event.kind === "recharge-lengthened" && event.targetId === message.casterSessionId) {
@@ -358,6 +378,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       known.removed += lost.all;
       known.removedHexes += lost.hexes;
       known.removedEnchantments += lost.enchantments;
+      known.removedIds = [...known.removedIds, ...lost.ids];
     }
   }
   // Energy a foe lost counts on a body the strike touched, as a removal does,
@@ -375,6 +396,14 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     const known = hits.get(id);
     if (known !== undefined) {
       known.energyGained = true;
+    }
+  }
+  // A block counts on a body the strike touched, as a removal does, and
+  // never makes a hit of its own: a blocked arrow is nothing of ours (#5499).
+  for (const id of blocked) {
+    const known = hits.get(id);
+    if (known !== undefined) {
+      known.blocked = true;
     }
   }
   // What a body was given counts on a body the strike touched, as a removal
@@ -398,6 +427,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     burnSeconds,
     casterPaid,
     casterLost,
+    casterApplied: applied.get(message.casterSessionId) ?? [],
     spentId,
     stepped,
     casterDown: false,
