@@ -8,7 +8,14 @@ import {
   type ProjectileFrame,
 } from "./skill-signatures.js";
 import { ELITE_RIM, STEEL as ARROW_STEEL, STEEL_IRON } from "./steel-arrows.js";
-import { LOB_APEX, lobAt, splinterBounds } from "./steel-volleys.js";
+import {
+  LOB_APEX,
+  lobAt,
+  splinterBounds,
+  SPRITE_HEAD_REACH,
+  SPRITE_SHAFT_HALF,
+  SPRITE_TAIL_REACH,
+} from "./steel-volleys.js";
 import { SPARK, STEEL_EDGE } from "./steel-vocab.js";
 import { hit, marks, shot, strike, type Mark } from "./signatures/test-support.js";
 
@@ -142,6 +149,28 @@ describe("the steel volleys (#5499)", () => {
     }
     // Focused Shot flies at ×3 too, and keeps board A's plain long smear.
     expect(call("ranger.focused-shot")).toBe(false);
+  });
+
+  it("keeps the twin's shafts and the cross's ends clear of the sprite", () => {
+    // FLYING's sprite sits at x 200 on the y 0 line, heading +x.
+    const under = (p: Point): boolean =>
+      p.x >= FLYING.at.x - SPRITE_TAIL_REACH &&
+      p.x <= FLYING.at.x + SPRITE_HEAD_REACH &&
+      Math.abs(p.y) <= SPRITE_SHAFT_HALF;
+    const twin = lines(flying("ranger.dual-shot"), STEEL_IRON, 2.2);
+    expect(twin).toHaveLength(2);
+    for (const shaft of twin) {
+      // Each shaft clears the sprite's shaft by its own half width, and its head leads the sprite's.
+      expect(shaft.points.every((p) => Math.abs(p.y) - 1.1 > SPRITE_SHAFT_HALF)).toBe(true);
+      expect(Math.max(...shaft.points.map((p) => p.x))).toBeGreaterThan(
+        FLYING.at.x + SPRITE_HEAD_REACH,
+      );
+    }
+    const cross = smears(flying("ranger.crossfire")).filter(
+      (mark) => Math.abs(tailOf(mark).y) > 0.5,
+    );
+    expect(cross).toHaveLength(1);
+    expect(cross[0]?.points.some(under)).toBe(false);
   });
 
   it("keeps the forked tail's two halves in place of the one smear", () => {

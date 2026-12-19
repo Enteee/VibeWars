@@ -62,9 +62,17 @@ import { IRON, STEEL, STEEL_EDGE, paintSpark, turn } from "./steel-vocab.js";
 /** The fanned tail: three tines frayed off the smear's tail, their spread, rad, and length, px. */
 const TINES = [-0.38, 0, 0.38] as const;
 const TINE_LONG = 7;
-/** The twin: its two shafts a shaft's width either side of the sprite's line, px, and their heads. */
-const TWIN_APART = 1.8;
+/**
+ * The arrow sprite's footprint about its middle with its outline, px, read off
+ * `public/icons/projectile/arrow.svg`: the shaft's half width, how far its tail and head reach.
+ */
+export const SPRITE_SHAFT_HALF = 2.4;
+export const SPRITE_TAIL_REACH = 11;
+export const SPRITE_HEAD_REACH = 15;
+/** The twin: its two shafts clear of the sprite's shaft either side, px, their heads, and how far they lead its head. */
+const TWIN_APART = 4.5;
 const TWIN_HEAD = 2.4;
+const TWIN_LEAD = 6;
 /** The forked tail: each half of the V's turn off the line, rad, and its half width, px. */
 const FORK_SPLAY = 0.2;
 const FORK_HALF = 1.5;
@@ -72,10 +80,10 @@ const FORK_HALF = 1.5;
 const GHOST_ALPHA = 0.4;
 /** The call's hairline over its iron. */
 const CALL_ALPHA = 0.75;
-/** The cross: its turn off the line, rad, how far behind the head it crosses, and how long, px. */
-const CROSS_TURN = 0.55;
-const CROSS_BEHIND = 13;
-const CROSS_LONG = 14;
+/** The cross: its turn off the line, rad, how far behind the head it crosses the smear (past the sprite's tail), and how long, px. */
+const CROSS_TURN = 0.9;
+const CROSS_BEHIND = 26;
+const CROSS_LONG = 18;
 const CROSS_HALF = 1.3;
 /** The lob's apex, as a share of the distance flown. */
 export const LOB_APEX = 0.18;
@@ -141,7 +149,7 @@ function paintTines(painter: SignaturePainter, frame: ProjectileFrame, long: num
   }
 }
 
-/** The twin: two shafts side by side under the one smear, either side of the sprite. */
+/** The twin: two shafts side by side under the one smear, either side of the sprite and leading it. */
 function paintTwin(painter: SignaturePainter, frame: ProjectileFrame): void {
   const way = wayOf(frame.heading);
   const across = side(way);
@@ -150,7 +158,7 @@ function paintTwin(painter: SignaturePainter, frame: ProjectileFrame): void {
     return;
   }
   for (const sign of [1, -1]) {
-    const head = ahead(ahead(frame.at, way, SPRITE_FRONT), across, TWIN_APART * sign);
+    const head = ahead(ahead(frame.at, way, SPRITE_FRONT + TWIN_LEAD), across, TWIN_APART * sign);
     const back = ahead(ahead(frame.at, way, -SPRITE_BACK), across, TWIN_APART * sign);
     painter.lineStyle(2.2, STEEL_IRON, 0.9);
     painter.lineBetween(back.x, back.y, head.x, head.y);
