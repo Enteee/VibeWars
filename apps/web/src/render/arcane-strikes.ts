@@ -390,6 +390,17 @@ export function liftedRing(
   glassPane(painter, { x: at.x, y: at.y - hit.tall * 0.2 }, 22, k, 0.7, frame.seed);
 }
 
+/** The point of `hit`'s ring, `k` lifted as `liftedRing` draws it, nearest `toward` (#5455). */
+export function ringPointOf(hit: ImpactHit, k: number, toward: Point): Point {
+  const rise = Math.min(1, Math.max(0, k)) * hit.tall * 0.55;
+  const at = { x: hit.at.x, y: feetOf(hit).y - rise };
+  const angle = Math.atan2((toward.y - at.y) / 0.5, toward.x - at.x);
+  return {
+    x: at.x + Math.cos(angle) * BODY * 1.3,
+    y: at.y + Math.sin(angle) * BODY * 1.3 * 0.5,
+  };
+}
+
 /** Shatter Enchantment (#5350): the thread to the feet; the ring there lifts as a shell and bursts. */
 export const SHATTER_ENCHANTMENT: SkillSignature = domination({
   cast: "hand",

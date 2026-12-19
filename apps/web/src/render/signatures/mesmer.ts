@@ -24,6 +24,16 @@ import {
   WASTE_NOT_WANT_NOT,
 } from "../arcane-drains.js";
 import {
+  DISCHARGE_ENCHANTMENT,
+  DRAIN_DELUSIONS,
+  DRAIN_ENCHANTMENT,
+  EXTEND_CONDITIONS,
+  INSPIRED_ENCHANTMENT,
+  INSPIRED_HEX,
+  REVEALED_ENCHANTMENT,
+  REVEALED_HEX,
+} from "../arcane-steals.js";
+import {
   ANCESTORS_VISAGE,
   DISTORTION,
   ETHEREAL_BURDEN,
@@ -191,4 +201,13 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.waste-not-want-not": WASTE_NOT_WANT_NOT,
   "mesmer.tease": TEASE,
   "mesmer.feedback": FEEDBACK,
+  // Inspiration Magic: the steals (#5455).
+  "mesmer.inspired-enchantment": INSPIRED_ENCHANTMENT,
+  "mesmer.revealed-enchantment": REVEALED_ENCHANTMENT,
+  "mesmer.inspired-hex": INSPIRED_HEX,
+  "mesmer.revealed-hex": REVEALED_HEX,
+  "mesmer.drain-enchantment": DRAIN_ENCHANTMENT,
+  "mesmer.discharge-enchantment": DISCHARGE_ENCHANTMENT,
+  "mesmer.drain-delusions": DRAIN_DELUSIONS,
+  "mesmer.extend-conditions": EXTEND_CONDITIONS,
 };
