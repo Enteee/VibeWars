@@ -2136,7 +2136,12 @@ describe("guard beats (#5392, #5461)", () => {
 
 describe("the gold star under an attack's signature (#5451)", () => {
   /** The impacts and signature strikes a scene is asked for, for one skill's damage. */
-  function shown(skillId: string): { impacts: Impact[]; strikes: number } {
+  function shown(
+    skillId: string,
+    events: CombatMessage["events"] = [
+      { kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false },
+    ],
+  ): { impacts: Impact[]; strikes: number } {
     const impacts: Impact[] = [];
     let strikes = 0;
     showCombatFeedback(
@@ -2170,7 +2175,7 @@ describe("the gold star under an attack's signature (#5451)", () => {
         weaponId: "",
         attributeId: "",
         doubleStrike: false,
-        events: [{ kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false }],
+        events,
       },
       SNAPSHOT,
       0,
@@ -2190,5 +2195,42 @@ describe("the gold star under an attack's signature (#5451)", () => {
     const { impacts, strikes } = shown("elementalist.fireball");
     expect(strikes).toBe(1);
     expect(impacts).toEqual([]);
+  });
+
+  /** A message under `skillId` from "me", for `signatureStrikeOf`. */
+  const under = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const cut = { kind: "interrupted", targetId: "foe", skillId: "mesmer.empathy" } as const;
+  const damage = {
+    kind: "damage",
+    targetId: "foe",
+    amount: 34,
+    unreduced: 34,
+    critical: false,
+  } as const;
+
+  it("strikes for a Disrupting Accuracy rider with one cut hit, and no star (#5488)", () => {
+    const rider = signatureStrikeOf(under("ranger.disrupting-accuracy", [cut]));
+    expect(rider?.hits).toHaveLength(1);
+    expect(rider?.hits[0]).toMatchObject({ interrupted: true, damage: 0 });
+    const { impacts, strikes } = shown("ranger.disrupting-accuracy", [cut]);
+    expect(strikes).toBe(1);
+    expect(impacts).toEqual([]);
+  });
+
+  it("keeps the star for a Savage Shot that cut (#5488)", () => {
+    expect(
+      signatureStrikeOf(under("ranger.savage-shot", [damage, cut]))?.hits[0]?.interrupted,
+    ).toBe(true);
+    const { impacts, strikes } = shown("ranger.savage-shot", [damage, cut]);
+    expect(strikes).toBe(1);
+    expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
   });
 });

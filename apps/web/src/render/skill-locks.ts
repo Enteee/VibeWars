@@ -74,6 +74,15 @@ export const THIEVERIES: ReadonlySet<string> = new Set([
   "mesmer.simple-thievery",
 ]);
 
+/**
+ * The Steel disables (#5488): their pane stays plain, with no snap frozen in
+ * it, because the arrow's pin has already said "interrupted".
+ */
+export const STEEL_DISABLES: ReadonlySet<string> = new Set([
+  "ranger.distracting-shot",
+  "ranger.magebane-shot",
+]);
+
 /** The skills whose message gives its caster a copy of a status it removed (`copy-removed`, #5455). */
 export const STEALS: ReadonlySet<string> = new Set([
   "mesmer.inspired-enchantment",
@@ -205,11 +214,13 @@ export class SkillLocks {
     const stolen = THIEVERIES.has(skillId);
     for (const [actorId, { count, seconds }] of disabled) {
       const own = actorId === casterId;
-      const snap = message.events.some(
-        (event) =>
-          (event.kind === "interrupted" || event.kind === "attack-interrupted") &&
-          event.targetId === actorId,
-      );
+      const snap =
+        !STEEL_DISABLES.has(skillId) &&
+        message.events.some(
+          (event) =>
+            (event.kind === "interrupted" || event.kind === "attack-interrupted") &&
+            event.targetId === actorId,
+        );
       this.#wear({
         actorId,
         skillId,

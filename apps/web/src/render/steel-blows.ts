@@ -344,6 +344,11 @@ const through: Payoff = (painter, frame, hit, swing) => {
 
 /** The glint: a blue star at the Warrior's hand and two motes into its chest, the frame after, when it took Energy back. */
 const glint: Payoff = (painter, frame) => {
+  paintGlint(painter, frame);
+};
+
+/** The glint's paint, at `frame.caster`: nothing without Energy taken back or with the Warrior gone. */
+function paintGlint(painter: SignaturePainter, frame: ImpactFrame): void {
   const hand = frame.caster;
   const feet = frame.casterFeet;
   if (!frame.energy || hand === undefined || feet === undefined) {
@@ -365,7 +370,7 @@ const glint: Payoff = (painter, frame) => {
   painter.fillCircle(near.x, near.y, 1.5);
   painter.fillStyle(ENERGY, 0.8 * alpha);
   painter.fillCircle(far.x, far.y, 1.1);
-};
+}
 
 // --- The brow ---------------------------------------------------------------------------
 
@@ -474,6 +479,36 @@ export const RIDER_FALL: ImpactArt = {
   },
   paintAir: none,
   bounds: strikeBounds,
+};
+
+/**
+ * A stance rider's parry alone (#5490): Dwarven Battle Stance's interrupt at
+ * the foe it cut short, from the stance's own message. A foe doing nothing
+ * (`interrupt-missed`) makes no hit; the stance's self-cast cuts nothing.
+ */
+export const RIDER_PARRY: ImpactArt = {
+  life: () => BLOW_SECONDS,
+  paintGround: none,
+  paintAir(painter, frame) {
+    for (const hit of frame.hits) {
+      parry(painter, frame, hit, swingOf(frame, hit));
+    }
+  },
+  bounds: strikeBounds,
+};
+
+/**
+ * A stance trigger's glint alone (#5490): Warrior's Endurance's Energy at the
+ * Warrior's hand, from the trigger's own message, which hits nobody. At the
+ * cap no message comes; the stance's self-cast takes no Energy.
+ */
+export const TRIGGER_GLINT: ImpactArt = {
+  life: () => GLINT_AT + BLOW_SECONDS,
+  paintGround: none,
+  paintAir: paintGlint,
+  bounds: strikeBounds,
+  casterBounds: handBounds,
+  energyOnly: true,
 };
 
 /**
