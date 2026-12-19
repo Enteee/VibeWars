@@ -47,10 +47,10 @@ export const DRAIN_BLUE = 0x7cc4ff;
 /** The smear's length at the longbow's speed, px; a faster arrow's is longer by as much. */
 export const SMEAR_LENGTH = 38;
 /** How far ahead of the sprite's middle its head sits, and its tail behind, px (`SPRITE_HEAD`). */
-const SPRITE_FRONT = 10;
-const SPRITE_BACK = 10;
+export const SPRITE_FRONT = 10;
+export const SPRITE_BACK = 10;
 /** The smear's half width at the head, px, tapering to nothing at its tail. */
-const SMEAR_HALF = 2.2;
+export const SMEAR_HALF = 2.2;
 /** The vanes: how long, how far they splay, px. */
 export const VANE_LONG = 5;
 export const VANE_SPLAY = 2.6;
@@ -149,7 +149,7 @@ export function flight(arrow: Arrow): ProjectileArt {
   };
 }
 
-function paintFlight(
+export function paintFlight(
   painter: SignaturePainter,
   frame: ProjectileFrame,
   arrow: Arrow,
@@ -163,16 +163,7 @@ function paintFlight(
   if (reach <= 0) {
     return;
   }
-  const tail = ahead(head, way, -reach);
-  const half = arrow.needle ? SMEAR_HALF * 0.7 : SMEAR_HALF;
-  const streak = [ahead(head, across, half), tail, ahead(head, across, -half)];
-  painter.fillStyle(STEEL, 0.75);
-  painter.fillPoints(streak, true);
-  painter.lineStyle(1, STEEL_IRON, 0.9);
-  painter.strokePoints(streak, true);
-  const spine = ahead(head, way, -reach * 0.7);
-  painter.lineStyle(0.8, STEEL_SPINE, 0.95);
-  painter.lineBetween(head.x, head.y, spine.x, spine.y);
+  smear(painter, head, way, reach, arrow.needle ? SMEAR_HALF * 0.7 : SMEAR_HALF, 1);
   if (arrow.shriek) {
     for (const offset of SHRIEK_OFFSETS) {
       for (const sign of [1, -1]) {
@@ -197,6 +188,27 @@ function paintFlight(
   }
 }
 
+/** A smear: a steel streak `reach` px back from `head` along `way`, `half` px wide there, its spine lit. */
+export function smear(
+  painter: SignaturePainter,
+  head: Point,
+  way: Point,
+  reach: number,
+  half: number,
+  alpha: number,
+): void {
+  const across = side(way);
+  const tail = ahead(head, way, -reach);
+  const streak = [ahead(head, across, half), tail, ahead(head, across, -half)];
+  painter.fillStyle(STEEL, 0.75 * alpha);
+  painter.fillPoints(streak, true);
+  painter.lineStyle(1, STEEL_IRON, 0.9 * alpha);
+  painter.strokePoints(streak, true);
+  const spine = ahead(head, way, -reach * 0.7);
+  painter.lineStyle(0.8, STEEL_SPINE, 0.95 * alpha);
+  painter.lineBetween(head.x, head.y, spine.x, spine.y);
+}
+
 /** Green vanes at `nock`, splayed back from the line `way`. */
 export function vanes(painter: SignaturePainter, nock: Point, way: Point): void {
   const across = side(way);
@@ -215,7 +227,7 @@ export function vanes(painter: SignaturePainter, nock: Point, way: Point): void 
 }
 
 /** A steel arrowhead at `point`, pointing along `way`, `size` px long. */
-function tip(
+export function tip(
   painter: SignaturePainter,
   point: Point,
   way: Point,
@@ -236,7 +248,7 @@ function tip(
 }
 
 /** An elite's gold rim round the head at `point`. */
-function rim(painter: SignaturePainter, point: Point, way: Point, size: number): void {
+export function rim(painter: SignaturePainter, point: Point, way: Point, size: number): void {
   const across = side(way);
   const base = ahead(point, way, -size);
   painter.lineStyle(1.1, ELITE_RIM, 1);
@@ -268,7 +280,7 @@ export interface Landing {
 }
 
 /** The body a strike landed on: the first hit with damage; `undefined` for none. */
-function struck(frame: ImpactFrame): ImpactHit | undefined {
+export function struck(frame: ImpactFrame): ImpactHit | undefined {
   return frame.hits.find((hit) => hit.damage >= 1);
 }
 

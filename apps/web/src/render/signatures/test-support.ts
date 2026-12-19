@@ -141,6 +141,7 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     interrupted: false,
     raised: false,
     targeted: false,
+    blocked: false,
     dead: false,
     firstCondition: undefined,
     ...at,

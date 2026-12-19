@@ -835,6 +835,7 @@ describe("signature strikes (#5279)", () => {
           interrupted: false,
           raised: false,
           targeted: false,
+          blocked: false,
         },
       ],
       energy: true,
@@ -891,6 +892,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
       {
         id: "me",
@@ -910,6 +912,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
     ]);
   });
@@ -942,6 +945,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
       {
         id: "me",
@@ -961,6 +965,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
     ]);
   });
@@ -1114,6 +1119,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
     ]);
   });
@@ -1154,6 +1160,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
     ]);
     expect(signatureStrikeOf(burst)?.hits).toEqual([
@@ -1175,6 +1182,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
     ]);
   });
@@ -1204,6 +1212,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
       },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
@@ -1243,6 +1252,7 @@ describe("signature strikes (#5279)", () => {
           interrupted: false,
           raised: false,
           targeted: true,
+          blocked: false,
         },
       ]);
     });
@@ -1338,6 +1348,7 @@ describe("signature strikes (#5279)", () => {
           interrupted: false,
           raised: false,
           targeted: true,
+          blocked: false,
         },
       ]);
       expect(full("monk.orison-of-healing", "me")).toEqual([]);
@@ -1393,6 +1404,7 @@ describe("signature strikes (#5279)", () => {
           interrupted: false,
           raised: true,
           targeted: false,
+          blocked: false,
         },
       ]);
     });
@@ -1457,6 +1469,7 @@ describe("signature strikes (#5279)", () => {
       interrupted: true,
       raised: false,
       targeted: false,
+      blocked: false,
     };
     expect(
       signatureStrikeOf(
@@ -1467,6 +1480,38 @@ describe("signature strikes (#5279)", () => {
       signatureStrikeOf(leak([{ kind: "attack-interrupted", targetId: "them" }]))?.hits,
     ).toEqual([cut]);
     expect(signatureStrikeOf(mindBurn)?.hits.every((hit) => !hit.interrupted)).toBe(true);
+  });
+
+  it("marks a block on a body the strike touched, and a block alone is no hit (#5499)", () => {
+    const shot = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+      ...mindBurn,
+      skillId,
+      events,
+    });
+    const blow = (targetId: string) =>
+      ({ kind: "damage", targetId, amount: 20, unreduced: 20, critical: false }) as const;
+    const splinter = signatureStrikeOf(
+      shot("ranger.splinter-shot", [
+        { kind: "attack-blocked", targetId: "them" },
+        blow("them"),
+        blow("near"),
+      ]),
+    );
+    expect(splinter?.hits.map(({ id, damage, blocked }) => ({ id, damage, blocked }))).toEqual([
+      { id: "them", damage: 1, blocked: true },
+      { id: "near", damage: 1, blocked: false },
+    ]);
+    expect(
+      signatureStrikeOf(
+        shot("ranger.splinter-shot", [{ kind: "attack-blocked", targetId: "them" }]),
+      )?.hits,
+    ).toEqual([]);
+    const dual = signatureStrikeOf(
+      shot("ranger.dual-shot", [{ kind: "attack-blocked", targetId: "them" }, blow("them")]),
+    );
+    expect(dual?.hits.map(({ id, damage, blocked }) => ({ id, damage, blocked }))).toEqual([
+      { id: "them", damage: 1, blocked: true },
+    ]);
   });
 
   it("makes a plain hit of a Bleeding alone on a foe, what Ulcerous Lungs' cough plays on (#5376)", () => {
@@ -1495,6 +1540,7 @@ describe("signature strikes (#5279)", () => {
         interrupted: false,
         raised: false,
         targeted: false,
+        blocked: false,
         applied: ["bleeding"],
       },
     ]);
