@@ -349,14 +349,17 @@ Mirror's "same enchantment" and Lyssa's comparison.
 
 ## Slices
 
-Eight skills, all one board, matching Fast Casting board A's
-recommended cut:
+One developer card, the eight of this board. The three no-attribute
+copies, Echo, Arcane Echo and Arcane Mimicry, shipped with Fast
+Casting board A in 6A (#5476), charms and echo end included, so 6B is
+not the eleven board A guessed:
 
-- **6B, the no-attribute Mesmer skills (11):** this board's eight plus
-  Echo, Arcane Echo and Arcane Mimicry from board A. The bead and the
+- **6B, the no-attribute Mesmer skills (8):** Epidemic, Hypochondria,
+  Mirror of Disenchantment, Lyssa's Balance, Signet of Disenchantment,
+  Expel Hexes, Web of Disruption, Signet of Midnight. The bead and the
   two moves, the balance beam, the spend, the web with its two ends,
-  the dark seal and the darken, plus board A's two charms and the echo
-  end's join.
+  the dark seal and the darken, plus the brass discharge on every
+  `removalHits` body.
 
 ## Out of scope
 
