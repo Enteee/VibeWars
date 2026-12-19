@@ -932,7 +932,7 @@ const svg =
   text(
     LEFT,
     22,
-    "#5273 Ranger slice, Marksmanship board A: the arrows. Steel that travels: the point, the smear, the strike, the push, and the handovers",
+    "#5273 Ranger slice, Marksmanship board A: the arrows. Steel that travels: point, smear, strike, push, handovers",
     16,
     "#f0f3f6",
   ) +
