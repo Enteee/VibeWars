@@ -70,6 +70,7 @@ export interface FloatingTextSink {
   addBackfires(message: CombatMessage): void;
   /** A message brought Divine Favor heals (#5433): each falls onto its body's brow. */
   addFavorDrops(drops: readonly FavorDrop[]): void;
+  /** A message spread Disease (#5414): each catch walks the ground from its carrier. */
   addDiseaseRuns(runs: readonly DiseaseRun[]): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;

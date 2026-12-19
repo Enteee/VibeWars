@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { StatusId } from "@vibewars/game-core";
 import type { CombatMessage, MatchSnapshot, PlayerSnapshot } from "@vibewars/game-session";
 
 import { t } from "../i18n/index.js";
@@ -19,6 +20,7 @@ import type { FavorDrop } from "./favor-drops.js";
 import { elevationOf } from "./render-order.js";
 import {
   beaconBoltFor,
+  diseaseRunsOf,
   playsAtCaster,
   showCombatFeedback,
   signatureStrikeOf,
@@ -1802,5 +1804,57 @@ describe("the targeted hit (#5413)", () => {
       ],
     };
     expect(targetedOf(self)).toEqual([["them", false]]);
+  });
+});
+
+describe("diseaseRunsOf (#5414)", () => {
+  /** An entry as `#spreadStatuses` logs a catch: degeneration, one spread. */
+  const caught = (statusId: StatusId, fromId: string, targetId: string): CombatMessage => ({
+    casterSessionId: fromId,
+    cause: "degeneration",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    skillId: "",
+    events: [{ kind: "status-spread", targetId, fromId, statusId }],
+  });
+
+  it("is each Disease catch, from its carrier to its catcher", () => {
+    expect(diseaseRunsOf(caught("disease", "w", "a"))).toEqual([{ fromId: "w", targetId: "a" }]);
+  });
+
+  it("ignores every other spreading status", () => {
+    expect(diseaseRunsOf(caught("poison", "w", "a"))).toEqual([]);
+  });
+
+  it("still makes no strike of a degeneration entry", () => {
+    expect(signatureStrikeOf(caught("disease", "w", "a"))).toBe(undefined);
+  });
+
+  it("hands the runs to the scene", () => {
+    const fed: (readonly { fromId: string; targetId: string }[])[] = [];
+    const sink = {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: () => undefined,
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
+      addDiseaseRuns: (runs: readonly { fromId: string; targetId: string }[]) => fed.push(runs),
+      struckTwice: () => undefined,
+    };
+    const snapshot = { ...SNAPSHOT, players: [player("w"), player("a")] };
+    showCombatFeedback(sink, caught("disease", "w", "a"), snapshot, 0);
+    showCombatFeedback(sink, caught("poison", "w", "a"), snapshot, 0);
+    expect(fed).toEqual([[{ fromId: "w", targetId: "a" }]]);
   });
 });
