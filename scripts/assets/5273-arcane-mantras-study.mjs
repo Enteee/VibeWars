@@ -34,6 +34,7 @@ const PW = 250;
 const PH = 220;
 const D = arcaneMantraVocab(S);
 const D2 = arcaneMantraVocab(2.4); // the close-ups
+const D36 = arcaneMantraVocab(3.6); // the charm frieze
 const D16 = arcaneMantraVocab(1.6); // row 0 and the four worn side by side
 const D1 = arcaneMantraVocab(1); // game zoom
 const {
@@ -534,8 +535,8 @@ const kitOn = (rnd) => {
 /** The charms at 2.4x, bodies mostly below the panel: the five of the elements, or the latch and the keepers. @param {import("./arcane-mantra-vocab.mjs").Mantra[]} kinds */
 const charmsClose = (kinds) =>
   scene({
-    Z: 2.4,
-    actors: kinds.map((kind, i) => wearing([30 + i * 47.5, 212], kind, {}, D2)),
+    Z: 3.6,
+    actors: kinds.map((kind, i) => wearing([30 + i * 47.5, 252], kind, {}, D36)),
   });
 
 /** The stack at 2.4x: a Mesmer wearing Flame, a board-A leech, a lock, the brass ring and the hex halo. @param {Rnd} rnd */
@@ -665,11 +666,11 @@ extraRow(
   const rnd = prng(301);
   extraRow(
     rows.length + 1,
-    "Reads apart: the five element charms and the latch and keepers at 2.4x, the stack with board A and the lock board at 2.4x, and a 4v4 at game zoom",
+    "Reads apart: the five element charms and the latch and keepers at 3.6x, the stack with board A and the lock board at 2.4x, and a 4v4 at game zoom",
     [
       [
         charmsClose(["fire", "earth", "frost", "lightning", "elemental"]),
-        "At 2.4x, left to right: ember, ochre, ice, deep violet with the fork, and the quartered plate. Four colours and a split: no two the same hue, and the plate is the only one with an edge inside it.",
+        "At 3.6x, left to right: ember, ochre, ice, deep violet with the fork, and the quartered plate. Four colours and a split: no two the same hue, and the plate is the only one with an edge inside it.",
         STUDY,
       ],
       [
@@ -699,14 +700,14 @@ const svg =
   text(
     LEFT,
     22,
-    "#5273 Mesmer slice 5, board C: Inspiration Magic, the mantras and the resistance stances. one hoop, one charm that says against what",
+    "#5273 Mesmer slice 5, board C: Inspiration Magic, the mantras and the resistance stances. One hoop, one charm",
     16,
     "#f0f3f6",
   ) +
   text(
     LEFT,
     40,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); the worn sets 1.6x, close-ups 2.4x, the 4v4 at 1 px/unit. Numbers are the catalog's at rank 12, rounded`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); the worn sets 1.6x, close-ups 2.4x, the charm frieze 3.6x, the 4v4 at 1 px/unit. Numbers are the catalog's at rank 12, rounded`,
     11,
     C.inkDim,
   ) +
@@ -715,7 +716,7 @@ const svg =
   text(
     LEFT,
     H - 36,
-    `glass ${ARCANE.glass} · pane ${ARCANE.pane} · plum ${ARCANE.plum} (every edge) · mote ${ARCANE.mote} (Energy) · pink ${ARCANE.pink} (the break only) · heal ${HEAL} (Signets' feast) · steel ${STEEL} (Physical) · brass ${BRASS}, violet ${PANE_V}: other boards' rings`,
+    `glass ${ARCANE.glass} · pane ${ARCANE.pane} · plum ${ARCANE.plum} (every edge) · mote ${ARCANE.mote} (Energy) · pink ${ARCANE.pink} (the break) · heal ${HEAL} (Signets) · steel ${STEEL} (Physical) · brass ${BRASS}, violet ${PANE_V}: other rings`,
     10,
     C.inkDim,
   ) +

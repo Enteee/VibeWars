@@ -197,7 +197,7 @@ export const arcaneMantraVocab = (/** @type {number} */ S) => {
    */
   const worn = (b, kind, o = {}) => {
     const { k = 1, a = 1, lit = 0, open = 0, t = 1 } = o;
-    const hoop = band(b, { k: Math.min(1, k / 0.7), a, t, lit: lit > 0.5 });
+    const hoop = band(b, { k: Math.min(1, k / 0.7), a, t, lit: open > 0 && lit > 0.5 });
     const ca = a * Math.max(0, Math.min(1, (k - 0.55) / 0.45));
     let charm = "";
     if (ca > 0) {
