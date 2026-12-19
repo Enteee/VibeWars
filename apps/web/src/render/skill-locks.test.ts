@@ -123,6 +123,16 @@ describe("the lock map (#5373)", () => {
       shape: "lock",
       snap: false,
     });
+    // A Steel disable (#5488): the pane plain, the pin has said "interrupted".
+    for (const skillId of ["ranger.distracting-shot", "ranger.magebane-shot"]) {
+      expect(shapeOf(skillId, [interrupted("them"), disabled("them", 20)])).toMatchObject({
+        shape: "lock",
+        snap: false,
+      });
+    }
+    expect(shapeOf("mesmer.power-lock", [interrupted("them"), disabled("them", 6)]).snap).toBe(
+      true,
+    );
     expect(shapeOf("monk.some-flash", [disabled("me", 1), disabled("me", 1)], "me")).toMatchObject({
       shape: "lock",
       ticks: 0,
