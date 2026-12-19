@@ -511,6 +511,7 @@ export const NECROMANCER_STATUSES: Readonly<Record<NecromancerStatusId, StatusDe
           },
         ],
         target: "bearer",
+        logsArea: true,
         skillId: "necromancer.putrid-bile",
       },
     ],
@@ -678,6 +679,7 @@ export const NECROMANCER_STATUSES: Readonly<Record<NecromancerStatusId, StatusDe
           },
         ],
         target: "bearer",
+        logsArea: true,
         skillId: "necromancer.death-nova",
       },
     ],
@@ -1000,6 +1002,7 @@ export const NECROMANCER_STATUSES: Readonly<Record<NecromancerStatusId, StatusDe
             ],
           },
         ],
+        logsArea: true,
         skillId: "necromancer.dark-aura",
       },
       {

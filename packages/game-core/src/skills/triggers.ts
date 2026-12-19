@@ -672,9 +672,10 @@ function fire(
 }
 
 /**
- * Where `trigger`'s damage spreads round its bearer (#5412): its first
- * splash round its target, when that target is the bearer, at the
- * bearer's feet. The strike it logs plays there, not at the first foe hit.
+ * Where `trigger`'s damage spreads round its bearer, when it `logsArea`
+ * (#5412): its first splash round its target, when that target is the
+ * bearer, at the bearer's feet. The strike it logs plays there, not at
+ * the first foe hit.
  */
 function areaRound(
   trigger: StatusTrigger,
@@ -685,7 +686,10 @@ function areaRound(
     (effect): effect is SplashEffect => effect.kind === "splash" && splashesAroundTarget(effect),
   );
   const at = target === undefined ? undefined : surroundings.get(target.id)?.position;
-  return trigger.target !== "bearer" || splash === undefined || at === undefined
+  return trigger.logsArea !== true ||
+    trigger.target !== "bearer" ||
+    splash === undefined ||
+    at === undefined
     ? undefined
     : { x: at.x, y: at.y, radius: splash.radius };
 }

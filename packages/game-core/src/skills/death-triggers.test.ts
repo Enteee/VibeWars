@@ -239,6 +239,12 @@ describe("a death burst round the bearer, logged as an area (#5412)", () => {
     get(sim, "n").combatant.energy = 0;
     expect(areas(kill(sim, "f"), "necromancer.reapers-mark")).toEqual([undefined]);
   });
+
+  it("a burst round the bearer that does not log its area logs none: Icy Veins'", () => {
+    const sim = arena();
+    put(sim, "f", "icy-veins");
+    expect(areas(kill(sim, "f"), "necromancer.icy-veins")).toEqual([undefined]);
+  });
 });
 
 describe("bearer-dies from a triggered effect (#1825)", () => {
