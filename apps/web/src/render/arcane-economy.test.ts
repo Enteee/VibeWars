@@ -135,7 +135,9 @@ describe("the economy's table (#5466)", () => {
     expect(signature?.cast !== undefined, "cast").toBe(
       (SIGNETS as readonly string[]).includes(id) || id === "mesmer.ether-lord",
     );
-    expect(signature?.onBody !== undefined, "onBody").toBe(ON_BODY.includes(id));
+    expect(signature?.onBody !== undefined, "onBody").toBe(
+      (ON_BODY as readonly string[]).includes(id),
+    );
     expect(signature?.impact !== undefined, "impact").toBe(id !== "mesmer.lyssas-aura");
     expect(signature?.impact?.energyOnly === true, "energyOnly").toBe(ENERGY_ONLY.includes(id));
     expect(signature?.impact?.energyLossHits === true, "energyLossHits").toBe(
