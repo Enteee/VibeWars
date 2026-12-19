@@ -33,6 +33,8 @@ import {
 import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
+import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
+import { CREATURE_SPRITE } from "./projectiles.js";
 import { STEALS } from "./skill-locks.js";
 import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 
@@ -70,6 +72,8 @@ export interface FloatingTextSink {
   addBackfires(message: CombatMessage): void;
   /** A message brought Divine Favor heals (#5433): each falls onto its body's brow. */
   addFavorDrops(drops: readonly FavorDrop[]): void;
+  /** A minion's swing carried a look (#5416): its feed, its Bleeding, its master's price. */
+  addMinionBlow(blow: MinionBlow): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -358,7 +362,13 @@ export function swingFlashFor(
     return undefined;
   }
   const attacker = snapshot.players.find((p) => p.sessionId === message.casterSessionId);
-  if (attacker === undefined || !isMelee(attacker.weaponId)) {
+  // A creature that shoots holds `unarmed` too: its landed shot is no swing (#5416).
+  const look = attacker?.creature?.look;
+  if (
+    attacker === undefined ||
+    !isMelee(attacker.weaponId) ||
+    (look !== undefined && CREATURE_SPRITE[look] !== undefined)
+  ) {
     return undefined;
   }
   // The first one hit is the target; a cleave's others come after it.
@@ -496,6 +506,13 @@ export function showCombatFeedback(
   );
   if (drops.length > 0) {
     scene.addFavorDrops(drops);
+  }
+  const blow = minionBlowOf(
+    message,
+    (id) => snapshot.players.find((p) => p.sessionId === id)?.creature,
+  );
+  if (blow !== undefined) {
+    scene.addMinionBlow(blow);
   }
   const impacts = strike === undefined ? impactsFor(message) : [];
   if (impacts.length > 0) {

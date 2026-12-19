@@ -248,6 +248,7 @@ import {
   type ParticleBurst,
 } from "./body-impacts.js";
 import { FAVOR_DROP_SECONDS, paintFavorDrop, type FavorDrop } from "./favor-drops.js";
+import { MINION_BLOW_SECONDS, paintMinionBlow, type MinionBlow } from "./minion-blows.js";
 import {
   conditionMarks,
   cuePhase,
@@ -1521,6 +1522,12 @@ export class ArenaScene extends Phaser.Scene {
   private impacts: Impact[] = [];
   /** Divine Favor drops falling onto brows (#5433), from when they were added, scene s. */
   private favorDrops: { readonly drop: FavorDrop; readonly startedAt: number }[] = [];
+  private minionBlows: {
+    readonly blow: MinionBlow;
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  private minionBlowSeed = 0;
   /** Bodies just struck, just dead, just back (#3365). */
   private bodyFlashes: BodyFlash[] = [];
   private bodyDeaths: BodyDeath[] = [];
@@ -1876,6 +1883,7 @@ export class ArenaScene extends Phaser.Scene {
     this.turnBeats.clear();
     this.backfires.clear();
     this.favorDrops = [];
+    this.minionBlows = [];
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2309,6 +2317,11 @@ export class ArenaScene extends Phaser.Scene {
     this.favorDrops.push(...drops.map((drop) => ({ drop, startedAt: this.now })));
   }
 
+  public addMinionBlow(blow: MinionBlow): void {
+    this.minionBlowSeed += 1;
+    this.minionBlows.push({ blow, startedAt: this.now, seed: this.minionBlowSeed });
+  }
+
   public addBackfires(message: CombatMessage): void {
     this.backfires.add(message, this.clock.read(this.now));
   }
@@ -2614,6 +2627,7 @@ export class ArenaScene extends Phaser.Scene {
       this.drawImpact(impact);
     }
     this.drawFavorDrops();
+    this.drawMinionBlows();
     this.drawSignatureStrikes();
     this.drawRisen();
     this.drawCombatParticles();
@@ -4808,6 +4822,40 @@ export class ArenaScene extends Phaser.Scene {
         this.now - startedAt,
         drop.doubled,
         this.reducedMotion,
+      );
+    }
+  }
+
+  /**
+   * The minion blows (#5416), each on its bodies where they are now, on the
+   * minion's band; a body that has left or died is skipped by the look.
+   */
+  private drawMinionBlows(): void {
+    this.minionBlows = this.minionBlows.filter(
+      ({ startedAt }) => this.now - startedAt < MINION_BLOW_SECONDS,
+    );
+    for (const { blow, startedAt, seed } of this.minionBlows) {
+      const bodyOf = (id: string | undefined) => {
+        const actor = this.drawnActors.find((a) => a.id === id);
+        return actor === undefined || actor.dead
+          ? undefined
+          : { at: actor.position, tall: bodyTall(actor), radius: actor.radius, layer: actor.layer };
+      };
+      const minion = bodyOf(blow.minionId);
+      const target = bodyOf(blow.targetId);
+      const owner = bodyOf(blow.ownerId);
+      const layer = (minion ?? target ?? owner)?.layer;
+      const g = layer === undefined ? undefined : this.bandOf(layer)?.marks;
+      if (g === undefined) {
+        continue;
+      }
+      paintMinionBlow(
+        g,
+        blow,
+        { minion, target, owner },
+        this.now - startedAt,
+        this.reducedMotion,
+        seed,
       );
     }
   }

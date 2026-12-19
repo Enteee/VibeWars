@@ -362,6 +362,17 @@ const projectile = {
     ),
     team: "M2 4.75h7v2.5H2zM9 1.5h2.5v9H9z",
   },
+  // Bone dart (the bone fiend, #5416): a bone line with a knob at its tail and a
+  // point, a puff of the Dark smoke behind it; a thin team trail.
+  "bone-dart": {
+    baked:
+      '<ellipse cx="11" cy="6" rx="4.5" ry="1.6" fill="#4a3660" opacity=".7"/>' +
+      shadedPath("bone-dart", "M15 5h11l4.5 1L26 7H15z", "#f4eee0", "#9a927e") +
+      '<circle cx="15" cy="6" r="2" fill="#d8d0bc" ' +
+      PROJECTILE_OUTLINE +
+      "/>",
+    team: "M2 6l11-1v2z",
+  },
 };
 
 /**

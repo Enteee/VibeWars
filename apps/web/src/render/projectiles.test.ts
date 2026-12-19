@@ -31,32 +31,40 @@ import { signatureOf } from "./skill-signatures.js";
 
 describe("projectileSprite", () => {
   it("gives every bow an arrow, the spear a spear, wand and staff a bolt", () => {
-    expect(projectileSprite("flatbow", undefined)).toBe("arrow");
-    expect(projectileSprite("shortbow", undefined)).toBe("arrow");
-    expect(projectileSprite("longbow", undefined)).toBe("arrow");
-    expect(projectileSprite("recurve-bow", undefined)).toBe("arrow");
-    expect(projectileSprite("hornbow", undefined)).toBe("arrow");
-    expect(projectileSprite("spear", undefined)).toBe("spear");
-    expect(projectileSprite("wand", undefined)).toBe("bolt");
-    expect(projectileSprite("staff", undefined)).toBe("bolt");
+    expect(projectileSprite("flatbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("shortbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("longbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("recurve-bow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("hornbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("spear", undefined, undefined)).toBe("spear");
+    expect(projectileSprite("wand", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("staff", undefined, undefined)).toBe("bolt");
   });
 
   it("gives a melee or unknown weapon a bolt rather than throwing", () => {
-    expect(projectileSprite("unarmed", undefined)).toBe("bolt");
-    expect(projectileSprite("sword", undefined)).toBe("bolt");
-    expect(projectileSprite("axe", undefined)).toBe("bolt");
-    expect(projectileSprite("hammer", undefined)).toBe("bolt");
-    expect(projectileSprite("daggers", undefined)).toBe("bolt");
-    expect(projectileSprite("scythe", undefined)).toBe("bolt");
-    expect(projectileSprite("trebuchet", undefined)).toBe("bolt");
+    expect(projectileSprite("unarmed", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("sword", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("axe", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("hammer", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("daggers", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("scythe", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("trebuchet", undefined, undefined)).toBe("bolt");
   });
 
   it("gives a flying spell its own sprite, whatever its caster holds (#535, #1176)", () => {
-    expect(projectileSprite("spear", "assassin.disrupting-dagger")).toBe("thrown-dagger");
+    expect(projectileSprite("spear", "assassin.disrupting-dagger", undefined)).toBe(
+      "thrown-dagger",
+    );
+  });
+
+  it("gives a bone fiend's shot the bone dart, and any other creature its weapon's sprite (#5416)", () => {
+    expect(projectileSprite("unarmed", undefined, "bone-fiend")).toBe("bone-dart");
+    expect(projectileSprite("unarmed", undefined, "beast")).toBe("bolt");
+    expect(projectileSprite("unarmed", undefined, "vampiric-horror")).toBe("bolt");
   });
 
   it("gives a skill with no row a bolt", () => {
-    expect(projectileSprite("staff", "nobody.nothing")).toBe("bolt");
+    expect(projectileSprite("staff", "nobody.nothing", undefined)).toBe("bolt");
   });
 
   it("has a row or a signature shot for every skill that flies, so a new flying spell needs art", () => {
