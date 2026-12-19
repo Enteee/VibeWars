@@ -355,7 +355,10 @@ function shaft(
 
 // --- The payoffs ------------------------------------------------------------------
 
-/** The push: a flat iron half-ring on the floor behind the foe, opening toward the Ranger. */
+/**
+ * The push: a flat iron half-ring on the floor behind the foe, opening toward the Ranger.
+ * Its scale weighs the stroke, never the radius, so a weaker push still clears the rim.
+ */
 function push(
   painter: SignaturePainter,
   land: Landing,
@@ -368,7 +371,7 @@ function push(
   const feet = land.hit.at;
   const ground = unit(land.way.x, land.way.y / PUSH_FLAT);
   const facing = Math.atan2(ground.y, ground.x);
-  const radius = (land.radius + PUSH_PAST) * (0.85 + 0.15 * open) * scale;
+  const radius = (land.radius + PUSH_PAST) * (0.85 + 0.15 * open);
   const arc = (r: number): Point[] =>
     Array.from({ length: 13 }, (_, index) => {
       const angle = facing - Math.PI / 2 + (index / 12) * Math.PI;

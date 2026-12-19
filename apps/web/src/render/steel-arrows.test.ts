@@ -194,6 +194,16 @@ describe("the steel arrows (#5472)", () => {
     }
   });
 
+  it("lays every push past the body's rim, whatever its scale", () => {
+    for (const id of Object.keys(PUSHES)) {
+      const frame = strike(0.1, { radius: 14, hits: [hit({ applied: ["crippled"] })] });
+      const reach = coloured(ground(id, frame), STEEL_IRON)
+        .flatMap((mark) => mark.points)
+        .map((point) => Math.hypot(point.x - 300, (point.y - 300) / 0.5));
+      expect(Math.min(...reach), id).toBeGreaterThan(14);
+    }
+  });
+
   it("pushes Melandru's Shot only with crippled applied", () => {
     expect(ground("ranger.melandrus-shot", strike(0.1))).toEqual([]);
     expect(
