@@ -99,7 +99,7 @@ export function perchOf(frame: OnBodyFrame): Point {
   return shoulder(frame.at, frame.radius, frame.tall, -1);
 }
 
-export function chestOf(frame: OnBodyFrame): Point {
+export function chestOf(frame: Pick<OnBodyFrame, "at" | "tall" | "radius">): Point {
   return upBody(frame, CHEST_AT);
 }
 

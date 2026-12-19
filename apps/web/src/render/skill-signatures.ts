@@ -372,6 +372,11 @@ export interface ImpactFrame {
   readonly exploited: Point | undefined;
   /** Where its caster shadow stepped from and landed (#5411); `undefined` for none seen. */
   readonly step: { readonly from: Point; readonly to: Point } | undefined;
+  /**
+   * The feet of the body it came from (#5414), where the scene can tell: the
+   * Tainted Flesh bearer a melee attacker struck; `undefined` for none seen.
+   */
+  readonly source: Point | undefined;
   /** How long since it landed, s. */
   readonly age: number;
   readonly reducedMotion: boolean;
@@ -401,6 +406,8 @@ export interface ImpactArt {
   exploitedBounds?(exploited: Point, hand: Point | undefined): Box;
   /** What it paints round where its caster stepped from (#5411); for an art drawn there. */
   stepBounds?(from: Point): Box;
+  /** What it paints round the body it came from (#5414); for an art drawn from there. */
+  sourceBounds?(source: Point): Box;
   /**
    * Whether it plays on the body it was cast on when nothing happened to it
    * (#5368): a heal on a full-health ally sends no event, and still lands
@@ -622,6 +629,13 @@ export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boole
     art.exploitedBounds !== undefined &&
     frame.exploited !== undefined &&
     overlaps(art.exploitedBounds(frame.exploited, frame.caster), view)
+  ) {
+    return true;
+  }
+  if (
+    art.sourceBounds !== undefined &&
+    frame.source !== undefined &&
+    overlaps(art.sourceBounds(frame.source), view)
   ) {
     return true;
   }
