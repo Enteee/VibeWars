@@ -1,17 +1,36 @@
+import { AREA_EARSHOT } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
-import { signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
+import { shoutRingRadius } from "./shout-marks.js";
+import {
+  signatureOf,
+  type ImpactArt,
+  type ImpactFrame,
+  type OnBodyFrame,
+  type Point,
+} from "./skill-signatures.js";
 import {
   bodyArt,
+  hit,
   marks,
   nearCaster,
   onBody,
   strike,
   type Mark,
 } from "./signatures/test-support.js";
-import { FLICK_SECONDS, HILT_BACK, offTop } from "./steel-signets.js";
+import { TRIGGER_GLINT } from "./steel-blows.js";
+import {
+  breathOf,
+  FLICK_SECONDS,
+  HILT_BACK,
+  offTop,
+  pennantOf,
+  stitchesOf,
+  threadsOf,
+} from "./steel-signets.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { ELITE_GOLD, IRON, SPARK } from "./steel-vocab.js";
+import { ELITE_GOLD, IRON, SPARK, STEEL } from "./steel-vocab.js";
 
 const BUFFS = [
   "warrior.dolyak-signet",
@@ -360,5 +379,293 @@ describe("Rage of the Ntouka's flick (#5502)", () => {
         flick.paintAir(painter, strike(0.1, { hits: [], lengthened: true, caster: undefined })),
       ),
     ).toEqual([]);
+  });
+});
+
+describe("the shouts and the breath (#5503)", () => {
+  const SHOUTS = [
+    "warrior.you-will-die",
+    "warrior.i-will-survive",
+    "warrior.i-will-avenge-you",
+    "warrior.i-meant-to-do-that",
+  ] as const;
+  const SIX = [...SHOUTS, "warrior.lions-comfort", "warrior.flourish"] as const;
+  /** Where test-support's strike says the caster shouted from. */
+  const FROM = { x: 200, y: 281 };
+  const impactOf = (id: string): ImpactArt => {
+    const art = signatureOf(id)?.impact;
+    if (art === undefined) {
+      throw new Error(`${id} has no impact`);
+    }
+    return art;
+  };
+  const drawn = (id: string, frame: ImpactFrame): Mark[] =>
+    marks((painter) => {
+      impactOf(id).paintGround(painter, frame);
+      impactOf(id).paintAir(painter, frame);
+    });
+  /** The bark's steel fill: the arc, or the wedge. */
+  const steelOf = (painted: readonly Mark[]): Mark[] =>
+    painted.filter((mark) => mark.name === "fillPoints" && mark.colour === STEEL);
+  const ring = (age: number) => {
+    const r = shoutRingRadius(age, ACTOR_RADIUS, false);
+    if (r === undefined) {
+      throw new Error("no ring");
+    }
+    return r.radius;
+  };
+  const foe = hit({ at: { x: 200, y: 500 }, targeted: true, damage: 0 });
+
+  it("are each an impact; only the two worn shouts have an onBody, with an end; none casts", () => {
+    for (const id of SIX) {
+      const signature = signatureOf(id);
+      expect(signature?.impact, id).toBeDefined();
+      expect(signature?.cast, id).toBeUndefined();
+      const worn = id === "warrior.i-will-survive" || id === "warrior.i-will-avenge-you";
+      expect(signature?.onBody !== undefined, id).toBe(worn);
+      if (worn) {
+        expect(signature?.onBody?.end, id).toBeDefined();
+      }
+    }
+    for (const id of SHOUTS) {
+      expect(impactOf(id).casterBounds !== undefined, id).toBe(true);
+      expect(impactOf(id).emptyTarget === true, id).toBe(id === "warrior.you-will-die");
+      const avenge = id === "warrior.i-will-avenge-you";
+      expect(impactOf(id).wantsFallen === true, id).toBe(avenge);
+      expect(impactOf(id).fallenBounds !== undefined, id).toBe(avenge);
+    }
+    expect(impactOf("warrior.flourish")).toBe(TRIGGER_GLINT);
+  });
+
+  it("barks on the ring from where the caster shouted, along its facing or at the foe named", () => {
+    for (const age of [0.05, 0.15, 0.25]) {
+      for (const facing of FACINGS) {
+        const frame = strike(age, { hits: [], shoutedFrom: { at: FROM, facing } });
+        const arc = steelOf(drawn("warrior.i-will-survive", frame));
+        expect(arc).toHaveLength(1);
+        for (const p of points(arc)) {
+          expect(Math.abs(distance(p, FROM) - ring(age))).toBeLessThanOrEqual(2.3);
+        }
+        const mid = centreOf(arc);
+        const way = Math.atan2(mid.y - FROM.y, mid.x - FROM.x) - Math.atan2(facing.y, facing.x);
+        expect(Math.abs(Math.atan2(Math.sin(way), Math.cos(way)))).toBeLessThan(0.05);
+      }
+    }
+    // You Will Die barks at the foe, south of the caster, though it faces east.
+    const named = centreOf(steelOf(drawn("warrior.you-will-die", strike(0.1, { hits: [foe] }))));
+    expect(Math.abs(named.x - FROM.x)).toBeLessThan(1);
+    expect(named.y).toBeGreaterThan(FROM.y);
+    // With the foe gone, along the facing.
+    const gone = centreOf(steelOf(drawn("warrior.you-will-die", strike(0.1, { hits: [] }))));
+    expect(gone.x).toBeGreaterThan(FROM.x);
+  });
+
+  it("stays pinned where the caster shouted as it walks on, and paints nothing past the ring", () => {
+    const walked = strike(0.1, {
+      hits: [],
+      caster: { x: 260, y: 240 },
+      casterFeet: { x: 260, y: 261 },
+    });
+    expect(drawn("warrior.i-will-survive", walked)).toEqual(
+      drawn("warrior.i-will-survive", strike(0.1, { hits: [] })),
+    );
+    for (const id of SHOUTS) {
+      expect(drawn(id, strike(0.31, { hits: [] })), id).toEqual([]);
+      expect(drawn(id, strike(0.1, { hits: [], shoutedFrom: undefined })), id).toEqual([]);
+    }
+  });
+
+  it("shrinks the bark's span from 0.42 to 0.3 rad as it leaves", () => {
+    const span = (age: number) => {
+      const arc = points(steelOf(drawn("warrior.i-will-survive", strike(age, { hits: [] }))));
+      const angles = arc.map((p) => Math.atan2(p.y - FROM.y, p.x - FROM.x));
+      return (Math.max(...angles) - Math.min(...angles)) / 2;
+    };
+    expect(span(0)).toBeCloseTo(0.42, 2);
+    expect(span(0.299)).toBeCloseTo(0.3, 2);
+  });
+
+  it("stands the wedge in place of the arc when I Meant to Do That goes off from the floor", () => {
+    const down = drawn("warrior.i-meant-to-do-that", strike(0.15, { hits: [], casterDown: true }));
+    const up = drawn("warrior.i-meant-to-do-that", strike(0.15, { hits: [], casterDown: false }));
+    const wedge = steelOf(down);
+    expect(wedge).toHaveLength(1);
+    expect(wedge[0]?.points).toHaveLength(3);
+    const tall =
+      Math.max(...points(wedge).map((p) => p.y)) - Math.min(...points(wedge).map((p) => p.y));
+    expect(tall).toBeCloseTo(12.5, 5);
+    expect(steelOf(up)[0]?.points.length).toBeGreaterThan(3);
+    // Only I Meant to Do That reads it.
+    expect(drawn("warrior.i-will-survive", strike(0.15, { hits: [], casterDown: true }))).toEqual(
+      drawn("warrior.i-will-survive", strike(0.15, { hits: [] })),
+    );
+  });
+
+  it("sights the foe You Will Die named, over its body and under its bar, for 1 s", () => {
+    const sight = (age: number, hits = [foe]) =>
+      marks((painter) => impactOf("warrior.you-will-die").paintAir(painter, strike(age, { hits })));
+    const v = sight(0.5);
+    expect(v.length).toBeGreaterThan(0);
+    for (const p of points(v)) {
+      expect(p.y).toBeLessThan(500 - ACTOR_RADIUS);
+      expect(p.y).toBeGreaterThan(500 - ACTOR_RADIUS - 8);
+      expect(Math.abs(p.x - 200)).toBeLessThanOrEqual(5.5);
+    }
+    expect(sight(0.5, [hit({ at: { x: 200, y: 500 } })])).toEqual([]);
+    expect(sight(1.01)).toEqual([]);
+    expect(impactOf("warrior.you-will-die").life(strike(0))).toBe(1);
+  });
+
+  it("stitches one per condition worn, up to four, and the bare thread at none", () => {
+    const stitches = (worn: string[]) =>
+      over("warrior.i-will-survive", onBody(WORN, { worn })).filter((mark) => mark.colour === IRON)
+        .length;
+    expect(stitches([])).toBe(0);
+    expect(over("warrior.i-will-survive", onBody(WORN, { worn: [] })).length).toBe(1);
+    expect(stitches(["bleeding", "dolyak-signet", "i-will-survive"])).toBe(1);
+    expect(stitches(["bleeding", "poison"])).toBe(2);
+    expect(stitches(["bleeding", "poison", "burning", "crippled", "blind", "weakness"])).toBe(4);
+    expect(stitchesOf(["poison", "weakness", "i-will-survive"])).toBe(2);
+  });
+
+  it("wears the stitches and the pennant on the back, off the top, inside the rim but the pennant", () => {
+    const worn = ["bleeding", "poison", "burning", "crippled"];
+    for (const facing of FACINGS) {
+      const frame = onBody(WORN, { facing, worn });
+      const stitched = points(over("warrior.i-will-survive", frame));
+      for (const p of stitched) {
+        expect(distance(p, FEET)).toBeLessThanOrEqual(R - 0.5 + 1e-6);
+        expect(distance(p, FEET)).toBeGreaterThanOrEqual(R - 4.5 - 1e-6);
+        expect(fromTop(p)).toBeGreaterThanOrEqual(0.5 - 1e-6);
+      }
+      const mid = centreOf(over("warrior.i-will-survive", frame));
+      const back = { x: FEET.x - facing.x, y: FEET.y - facing.y };
+      if (
+        Math.abs(offTop(Math.atan2(-facing.y, -facing.x), 0.9) - Math.atan2(-facing.y, -facing.x)) <
+        1e-9
+      ) {
+        expect(distance(mid, back)).toBeLessThan(
+          distance(mid, { x: FEET.x + facing.x, y: FEET.y + facing.y }),
+        );
+      }
+      const { root, pole, tip } = pennantOf(frame);
+      expect(distance(root, FEET)).toBeCloseTo(R - 0.5, 5);
+      expect(fromTop(root)).toBeGreaterThanOrEqual(0.5 + 0.35 - 1e-6);
+      // Never over r+5 above the centre, never below the shoulder.
+      for (const p of points(over("warrior.i-will-avenge-you", frame))) {
+        expect(p.y).toBeGreaterThanOrEqual(FEET.y - R - 5 - 1.7);
+      }
+      expect(pole.y).toBeGreaterThanOrEqual(FEET.y - R - 5 - 1e-6);
+      expect(fromTop(root)).toBeLessThanOrEqual(Math.PI / 2 - 0.25 + 1e-6);
+      // The strip streams out away from the body.
+      expect(Math.sign(tip.x - pole.x)).toBe(Math.sign(root.x - FEET.x) || 1);
+    }
+  });
+
+  it("runs a thread to each dead ally from where the caster shouted, and none with none", () => {
+    const dead = [
+      { x: 600, y: 300 },
+      { x: 100, y: 900 },
+    ];
+    const threads = (age: number, fallen: Point[]) =>
+      marks((painter) =>
+        impactOf("warrior.i-will-avenge-you").paintGround(
+          painter,
+          strike(age, { hits: [], fallen }),
+        ),
+      ).filter(
+        (mark) => mark.name === "strokePoints" && mark.colour === IRON && mark.points.length === 2,
+      );
+    expect(threads(0.1, dead)).toHaveLength(2);
+    expect(threads(0.1, [])).toHaveLength(0);
+    const reach = (age: number) => distance(threads(age, dead)[0]?.points[1] ?? FROM, FROM);
+    expect(reach(0)).toBeCloseTo(distance(FROM, { x: 600, y: 300 }) * 0.25, 5);
+    expect(reach(0.2)).toBeGreaterThan(reach(0.05));
+    for (const t of threadsOf(FROM, dead, 1)) {
+      expect(dead).toContainEqual(t.end);
+    }
+  });
+
+  it("breathes in to the chest from the shield side, only on a heal that gave health", () => {
+    const at = { x: 200, y: 300 };
+    const facing = { x: 1, y: 0 };
+    const breath = (healed: number, age = 0.1, reducedMotion = false) =>
+      drawn(
+        "warrior.lions-comfort",
+        strike(age, { at, hits: [hit({ at, facing, healed, damage: 0 })], reducedMotion }),
+      );
+    expect(breath(0)).toEqual([]);
+    const strokes = breath(40).filter((mark) => mark.colour === IRON);
+    expect(strokes).toHaveLength(3);
+    // From the shield side: 0.9 rad off facing, up-screen of an east-facer.
+    for (const { far, near } of breathOf(at, facing, 0)) {
+      expect(distance(far, at)).toBeCloseTo(ACTOR_RADIUS + 9, 5);
+      expect(distance(near, at)).toBeCloseTo(ACTOR_RADIUS + 3, 5);
+    }
+    expect(centreOf(strokes).y).toBeLessThan(at.y);
+    expect(signatureOf("warrior.lions-comfort")?.impact?.life(strike(0))).toBe(FADE_SECONDS);
+    expect(breath(40, 0.05, true)).toEqual(breath(40, 0.25, true));
+  });
+
+  it("glints Flourish only when it gave Energy", () => {
+    const glint = (energy: boolean) =>
+      drawn("warrior.flourish", strike(0.12, { hits: [], energy }));
+    expect(glint(true).length).toBeGreaterThan(0);
+    expect(glint(false)).toEqual([]);
+  });
+
+  it("reads no amount: the heal's size or the dead's count never changes a mark", () => {
+    const at = { x: 200, y: 300 };
+    const breath = (healed: number) =>
+      drawn("warrior.lions-comfort", strike(0.1, { at, hits: [hit({ at, healed, damage: 0 })] }));
+    expect(breath(1)).toEqual(breath(200));
+    const one = pennantOf(onBody(WORN, { worn: ["i-will-avenge-you"] }));
+    expect(pennantOf(onBody(WORN, { worn: ["i-will-avenge-you"], endsAt: 60 }))).toEqual(one);
+  });
+
+  it("keeps every mark in its bounds: the ring at earshot, the sight, the threads, the worn marks", () => {
+    for (const id of SHOUTS) {
+      for (const casterDown of [false, true]) {
+        const frame = strike(0.29, { hits: [], casterDown, at: FROM });
+        const { outside } = nearCaster(impactOf(id), frame, 1000);
+        expect(outside, id).toEqual([]);
+      }
+    }
+    const sightFrame = strike(0.5, { hits: [foe], at: foe.at, radius: ACTOR_RADIUS });
+    const box = impactOf("warrior.you-will-die").bounds(foe.at.x, foe.at.y, ACTOR_RADIUS);
+    for (const p of points(
+      marks((painter) => impactOf("warrior.you-will-die").paintAir(painter, sightFrame)),
+    )) {
+      expect(p.x >= box.left && p.x <= box.right && p.y >= box.top && p.y <= box.bottom).toBe(true);
+    }
+    const fallen = [{ x: 1500, y: 1400 }];
+    const avenge = impactOf("warrior.i-will-avenge-you");
+    const reach = avenge.fallenBounds?.(fallen, { x: 200, y: 260 });
+    expect(reach?.right).toBeGreaterThanOrEqual(1500);
+    expect(reach?.bottom).toBeGreaterThanOrEqual(1400);
+    for (const id of ["warrior.i-will-survive", "warrior.i-will-avenge-you"]) {
+      const b = bodyArt(id).bounds(FEET.x, FEET.y, TALL, R);
+      for (const facing of FACINGS) {
+        for (const p of points(
+          over(id, onBody(WORN, { facing, worn: ["bleeding", "poison", "burning", "blind"] })),
+        )) {
+          expect(p.x >= b.left && p.x <= b.right && p.y >= b.top && p.y <= b.bottom, id).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("holds still under reduced motion: the bark at half earshot 500 ms, the worn marks cut at their end", () => {
+    const still = (age: number) =>
+      drawn("warrior.i-will-survive", strike(age, { hits: [], reducedMotion: true }));
+    expect(still(0.05)).toEqual(still(0.45));
+    for (const p of points(steelOf(still(0.05)))) {
+      expect(Math.abs(distance(p, FROM) - AREA_EARSHOT / 2)).toBeLessThanOrEqual(2.3);
+    }
+    expect(still(0.51)).toEqual([]);
+    for (const id of ["warrior.i-will-survive", "warrior.i-will-avenge-you"]) {
+      expect(ending(id, onBody(WORN, { reducedMotion: true }), 0.5)).toEqual([]);
+      expect(ending(id, onBody(WORN), 0.5).length).toBeGreaterThan(0);
+    }
   });
 });

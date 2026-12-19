@@ -25,6 +25,7 @@ import {
   playsAtCaster,
   showCombatFeedback,
   signatureStrikeOf,
+  strikeInSnapshot,
   swingFlashFor,
   turnBeatsOf,
   type SignatureStrike,
@@ -843,6 +844,8 @@ describe("signature strikes (#5279)", () => {
       casterPaid: 0,
       casterLost: false,
       stepped: false,
+      casterDown: false,
+      fallen: [],
     });
   });
 
@@ -2232,5 +2235,74 @@ describe("the gold star under an attack's signature (#5451)", () => {
     const { impacts, strikes } = shown("ranger.savage-shot", [damage, cut]);
     expect(strikes).toBe(1);
     expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
+  });
+});
+
+describe("strikeInSnapshot (#5503)", () => {
+  const shout = (skillId: string, targetId: string): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "skill-used", casterId: "me", skillId, targetId }],
+  });
+  const strikeOf = (message: CombatMessage) => {
+    const strike = signatureStrikeOf(message);
+    const art = signatureOf(message.skillId)?.impact;
+    if (strike === undefined || art === undefined) {
+      throw new Error(`${message.skillId} has an impact`);
+    }
+    return { strike, art };
+  };
+  const body = (id: string, at: Partial<PlayerSnapshot>): PlayerSnapshot => ({
+    ...player(id),
+    ...at,
+  });
+
+  it("gives You Will Die the foe as its one hit, targeted, and I Meant to Do That none, at the caster", () => {
+    const die = strikeOf(shout("warrior.you-will-die", "them"));
+    expect(die.strike.hits).toHaveLength(1);
+    expect(die.strike.hits[0]).toMatchObject({ id: "them", targeted: true });
+    const meant = strikeOf(shout("warrior.i-meant-to-do-that", "me"));
+    expect(meant.strike.hits).toEqual([]);
+    expect(playsAtCaster(meant.strike, meant.art)).toBe(true);
+    expect(meant.strike).toMatchObject({ casterDown: false, fallen: [] });
+  });
+
+  it("reads casterDown from the snapshot caster's knockdown", () => {
+    const { strike, art } = strikeOf(shout("warrior.i-meant-to-do-that", "me"));
+    const down = {
+      ...SNAPSHOT,
+      players: [body("me", { knockdownRemaining: 1.5 }), player("them")],
+    };
+    expect(strikeInSnapshot(strike, art, down).casterDown).toBe(true);
+    expect(strikeInSnapshot(strike, art, SNAPSHOT).casterDown).toBe(false);
+  });
+
+  it("finds the caster's dead allies on its layer in compass range, for an art that wants them", () => {
+    const { strike, art } = strikeOf(shout("warrior.i-will-avenge-you", "me"));
+    const snapshot = {
+      ...SNAPSHOT,
+      players: [
+        body("me", { dead: false }),
+        body("near", { dead: true, x: 900 }),
+        body("edge", { dead: true, x: 100 + 1700 }),
+        body("far", { dead: true, x: 100 + 1701 }),
+        body("living", { x: 300 }),
+        body("foe", { dead: true, team: 1, x: 200 }),
+        body("up", { dead: true, layer: 1, x: 200 }),
+      ],
+    };
+    expect(strikeInSnapshot(strike, art, snapshot).fallen).toEqual(["near", "edge"]);
+    // Never the caster, though dead.
+    const deadCaster = {
+      ...snapshot,
+      players: [body("me", { dead: true }), ...snapshot.players.slice(1)],
+    };
+    expect(strikeInSnapshot(strike, art, deadCaster).fallen).not.toContain("me");
+    const other = strikeOf(shout("warrior.i-will-survive", "me"));
+    expect(strikeInSnapshot(other.strike, other.art, snapshot).fallen).toEqual([]);
   });
 });

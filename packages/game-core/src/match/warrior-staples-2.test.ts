@@ -536,3 +536,101 @@ describe("the ends and the trigger the signatures read (#5502)", () => {
     expect(entries.filter((entry) => entry.skillId === RAGE_OF_THE_NTOUKA)).toEqual([]);
   });
 });
+
+describe("the shouts and the breath the signatures read (#5503)", () => {
+  const YOU_WILL_DIE = "warrior.you-will-die";
+  const I_MEANT_TO_DO_THAT = "warrior.i-meant-to-do-that";
+  const I_WILL_AVENGE_YOU = "warrior.i-will-avenge-you";
+  const LIONS_COMFORT = "warrior.lions-comfort";
+  const FLOURISH = "warrior.flourish";
+  const POWER_ATTACK = "warrior.power-attack";
+  const SHOUTS_BAR = [
+    YOU_WILL_DIE,
+    I_MEANT_TO_DO_THAT,
+    I_WILL_AVENGE_YOU,
+    LIONS_COMFORT,
+    FLOURISH,
+    POWER_ATTACK,
+    "warrior.signet-of-strength",
+  ];
+  /** What the wire drops, so the client never sees it (`wire.ts`). */
+  const WIRE_DROPPED = new Set<CombatEvent["kind"]>(["adrenaline-gained", "effect-skipped"]);
+
+  /** `w` uses `skillId` on `f`: that skill's own log entries, once it is logged. */
+  function entriesOf(sim: MatchSimulation, skillId: string) {
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", SHOUTS_BAR.indexOf(skillId))?.check).toEqual({ ok: true });
+    for (let i = 0; i < 5 * RULES.tickRateHz; i += 1) {
+      const own = sim
+        .step(DT)
+        .log.filter((entry) => entry.sourceId === "w" && entry.skillId === skillId);
+      if (own.length > 0) {
+        return own;
+      }
+    }
+    throw new Error(`${skillId} never landed`);
+  }
+  const shouter = (more: readonly ParticipantSpec[] = []) =>
+    match(more, warrior({ skillBar: SHOUTS_BAR }));
+  const kinds = (events: readonly CombatEvent[]) =>
+    events.filter((event) => !WIRE_DROPPED.has(event.kind)).map((event) => event.kind);
+
+  it("You Will Die logs skill-used on the foe and nothing else kept, above and below 90%", () => {
+    for (const share of [1, 0.5]) {
+      const sim = shouter();
+      const f = get(sim, "f").combatant;
+      f.health = f.maxHealth * share;
+      const [entry, ...rest] = entriesOf(sim, YOU_WILL_DIE);
+      expect(rest).toEqual([]);
+      expect(entry?.events[0]).toMatchObject({ kind: "skill-used", targetId: "f" });
+      expect(kinds(entry?.events ?? [])).toEqual(["skill-used"]);
+    }
+  });
+
+  it("I Meant to Do That goes off while knocked down, skill-used on the caster", () => {
+    const sim = shouter();
+    get(sim, "w").combatant.knockdownRemaining = 3;
+    const [entry] = entriesOf(sim, I_MEANT_TO_DO_THAT);
+    expect(entry?.events[0]).toMatchObject({ kind: "skill-used", targetId: "w" });
+    expect(get(sim, "w").combatant.knockdownRemaining).toBeGreaterThan(0);
+  });
+
+  it("I Will Avenge You applies nothing with no dead ally, and 20 s for two in compass range", () => {
+    const alone = entriesOf(shouter(), I_WILL_AVENGE_YOU).flatMap((entry) => entry.events);
+    expect(alone.some((event) => event.kind === "status-applied")).toBe(false);
+    const sim = shouter([
+      spec("a", 0, vec2(300, 0)),
+      spec("b", 0, vec2(0, 1600)),
+      spec("c", 0, vec2(1800, 0)),
+    ]);
+    for (const id of ["a", "b", "c"]) {
+      get(sim, id).combatant.dead = true;
+    }
+    const events = entriesOf(sim, I_WILL_AVENGE_YOU).flatMap((entry) => entry.events);
+    expect(events).toContainEqual({
+      kind: "status-applied",
+      targetId: "w",
+      statusId: "i-will-avenge-you",
+      durationSeconds: 20,
+    });
+  });
+
+  it("Lion's Comfort at full health logs no heal and does disable the signets", () => {
+    const sim = shouter();
+    gainStrikes(get(sim, "w").combatant, 10, 0);
+    const events = entriesOf(sim, LIONS_COMFORT).flatMap((entry) => entry.events);
+    expect(events.some((event) => event.kind === "heal")).toBe(false);
+    expect(events.some((event) => event.kind === "skill-disabled")).toBe(true);
+  });
+
+  it("Flourish logs no energy-gain with nothing recharging, and one on the caster with Power Attack recharging", () => {
+    const idle = entriesOf(shouter(), FLOURISH).flatMap((entry) => entry.events);
+    expect(idle.some((event) => event.kind === "energy-gain")).toBe(false);
+    const sim = shouter();
+    entriesOf(sim, POWER_ATTACK);
+    const events = entriesOf(sim, FLOURISH).flatMap((entry) => entry.events);
+    const gains = events.filter((event) => event.kind === "energy-gain");
+    expect(gains).toHaveLength(1);
+    expect(gains[0]).toMatchObject({ targetId: "w" });
+  });
+});
