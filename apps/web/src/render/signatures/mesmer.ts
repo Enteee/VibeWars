@@ -34,6 +34,19 @@ import {
   REVEALED_HEX,
 } from "../arcane-steals.js";
 import {
+  ELEMENTAL_RESISTANCE,
+  MANTRA_OF_CONCENTRATION,
+  MANTRA_OF_EARTH,
+  MANTRA_OF_FLAME,
+  MANTRA_OF_FROST,
+  MANTRA_OF_INSCRIPTIONS,
+  MANTRA_OF_LIGHTNING,
+  MANTRA_OF_PERSISTENCE,
+  MANTRA_OF_RESOLVE,
+  MANTRA_OF_SIGNETS,
+  PHYSICAL_RESISTANCE,
+} from "../arcane-mantras.js";
+import {
   ANCESTORS_VISAGE,
   DISTORTION,
   ETHEREAL_BURDEN,
@@ -210,4 +223,16 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.discharge-enchantment": DISCHARGE_ENCHANTMENT,
   "mesmer.drain-delusions": DRAIN_DELUSIONS,
   "mesmer.extend-conditions": EXTEND_CONDITIONS,
+  // Inspiration Magic: the mantras and the resistance stances (#5461).
+  "mesmer.mantra-of-concentration": MANTRA_OF_CONCENTRATION,
+  "mesmer.mantra-of-resolve": MANTRA_OF_RESOLVE,
+  "mesmer.mantra-of-flame": MANTRA_OF_FLAME,
+  "mesmer.mantra-of-earth": MANTRA_OF_EARTH,
+  "mesmer.mantra-of-frost": MANTRA_OF_FROST,
+  "mesmer.mantra-of-lightning": MANTRA_OF_LIGHTNING,
+  "mesmer.mantra-of-signets": MANTRA_OF_SIGNETS,
+  "mesmer.mantra-of-inscriptions": MANTRA_OF_INSCRIPTIONS,
+  "mesmer.mantra-of-persistence": MANTRA_OF_PERSISTENCE,
+  "mesmer.elemental-resistance": ELEMENTAL_RESISTANCE,
+  "mesmer.physical-resistance": PHYSICAL_RESISTANCE,
 };

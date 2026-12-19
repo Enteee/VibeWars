@@ -1787,3 +1787,42 @@ describe("the targeted hit (#5413)", () => {
     expect(targetedOf(self)).toEqual([["them", false]]);
   });
 });
+
+describe("guard beats (#5392, #5461)", () => {
+  it("hands a message with only an interrupt missed to the guard beats", () => {
+    const guarded: CombatMessage[] = [];
+    const message: CombatMessage = {
+      casterSessionId: "them",
+      cause: "skill",
+      skillId: "mesmer.power-spike",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [{ kind: "interrupt-missed", targetId: "me", refusedSkillId: null }],
+    };
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: () => undefined,
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
+        addGuardBeats: (each) => guarded.push(each),
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        struckTwice: () => undefined,
+      },
+      message,
+      SNAPSHOT,
+      0,
+    );
+    expect(guarded).toEqual([message]);
+  });
+});

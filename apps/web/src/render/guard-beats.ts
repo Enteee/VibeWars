@@ -4,6 +4,7 @@
  * gets, so a Protection guard it wears can flare. No Phaser, no wire field:
  * neither event carries a status id or an attacker, so the join to the guard
  * is the look's own (docs/art/5273-holy-guard-study.md, § For the renderer).
+ * An interrupt a body's guard paid Energy to hold is a beat too (#5461).
  *
  * A beat lives a quarter second on the match clock, the flare's length; the
  * map keeps one per body and the scene clears it on a new arena.
@@ -11,9 +12,9 @@
 
 import type { CombatMessage } from "@vibewars/game-session";
 
-/** A body's latest block or miss: which, and when on the match clock, s. */
+/** A body's latest block, miss or held interrupt: which, and when on the match clock, s. */
 export interface GuardBeat {
-  readonly kind: "blocked" | "missed";
+  readonly kind: "blocked" | "missed" | "held";
   readonly at: number;
 }
 
@@ -28,13 +29,24 @@ export class GuardBeats {
     this.#byActor.clear();
   }
 
-  /** Take `message`'s blocks and misses as beats at match clock `clock`, each on its target. */
+  /**
+   * Take `message`'s blocks and misses as beats at match clock `clock`, each
+   * on its target. An `interrupt-missed` on a body that also lost Energy in
+   * it is `held`: a guard paid to hold it, as Mantra of Resolve's (#5461).
+   */
   public add(message: CombatMessage, clock: number): void {
     for (const event of message.events) {
       if (event.kind === "attack-blocked") {
         this.#byActor.set(event.targetId, { kind: "blocked", at: clock });
       } else if (event.kind === "attack-missed") {
         this.#byActor.set(event.targetId, { kind: "missed", at: clock });
+      } else if (
+        event.kind === "interrupt-missed" &&
+        message.events.some(
+          (paid) => paid.kind === "energy-loss" && paid.targetId === event.targetId,
+        )
+      ) {
+        this.#byActor.set(event.targetId, { kind: "held", at: clock });
       }
     }
   }

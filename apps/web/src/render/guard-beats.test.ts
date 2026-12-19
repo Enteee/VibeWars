@@ -53,6 +53,36 @@ describe("GuardBeats (#5392)", () => {
     beats.clear();
     expect(beats.beatOf("ally", 10)).toBeUndefined();
   });
+
+  it("keeps an interrupt a guard paid Energy to hold as held, on the body that paid (#5461)", () => {
+    const beats = new GuardBeats();
+    beats.add(
+      message([
+        { kind: "energy-loss", targetId: "mesmer", amount: 5 },
+        { kind: "interrupt-missed", targetId: "mesmer", refusedSkillId: null },
+      ]),
+      10,
+    );
+    expect(beats.beatOf("mesmer", 10.1)).toEqual({ kind: "held", at: 10 });
+  });
+
+  it("holds nothing for an interrupt missed with no Energy paid, or paid by another body", () => {
+    const beats = new GuardBeats();
+    beats.add(
+      message([{ kind: "interrupt-missed", targetId: "mesmer", refusedSkillId: null }]),
+      10,
+    );
+    expect(beats.beatOf("mesmer", 10)).toBeUndefined();
+    beats.add(
+      message([
+        { kind: "energy-loss", targetId: "other", amount: 5 },
+        { kind: "interrupt-missed", targetId: "mesmer", refusedSkillId: null },
+      ]),
+      10,
+    );
+    expect(beats.beatOf("mesmer", 10)).toBeUndefined();
+    expect(beats.beatOf("other", 10)).toBeUndefined();
+  });
 });
 
 describe("TurnBeats (#5394)", () => {
