@@ -12,15 +12,20 @@
  *   hand's side, r+7.6..r+11, stroked like board A's bite: thin
  *   (Enraging Charge), wide and heavy (Bull's Charge), lit (Charging
  *   Strike). The only mark past r+7.
+ * - **The teeth** (#5490) are the swing: three teeth off the band's front,
+ *   0.3 rad off `facing` away from the charge, each stance its own tooth.
+ * - **The plate** is the guard: four iron plates on the band's diagonals.
+ * - **The nicks**: two dark red cuts across the band at the flanks.
+ * - **The drag**: three iron links trailing on the floor off the band's back.
+ * - **The bead**: a blue diamond in a steel collar on the charge's side.
  * - **The elite's hairline**: board A's gold line along the elite's marks.
  *
  * Taken, one pale ring leaves the band. Run out, replaced or stripped, the
  * marks fade; spent by a use (`spentBy`) or a swing (`endedBySwing`), they
  * are thrown forward along `facing` off a six-point spark at the band's
- * front. No amount drives a look. 1B2 adds the teeth and the plate here.
+ * front. No amount drives a look.
  */
 
-import type { Box } from "./graphics-cull.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import type {
   OnBodyArt,
@@ -29,17 +34,21 @@ import type {
   Point,
   SignaturePainter,
 } from "./skill-signatures.js";
-import { none } from "./air-strikes.js";
 import {
   ELITE_GOLD,
+  ENERGY,
   IRON,
+  IRON_DARK,
   paintSpark,
   RIM,
+  SPARK,
+  star,
   step,
   STEEL,
   STEEL_EDGE,
   stroke,
   turn,
+  WOUND,
 } from "./steel-vocab.js";
 
 /** The band's outer edge past the body's, u: its stroke spans r+0.5..r+2. */
@@ -59,6 +68,28 @@ const CHARGE_OUT = OUT + 5.6;
 const CHARGE_POINT = 3.4;
 /** The farthest any mark reaches past the body's edge, u: under the bars. */
 export const STANCE_REACH = 12;
+/** The drag's reach on the move, u: on the floor, the bars paint over it. */
+export const DRAG_REACH = 13;
+/** The teeth: round from `facing` away from the charge, rad; apart; their base past the body's edge, u. */
+const TEETH_TURN = -0.3;
+const TEETH_APART = 0.45;
+const TOOTH_BASE = 0.6;
+/** The plates: their half-span round the band, rad; inner and outer edges past the body's, u. */
+const PLATE_SPAN = 0.42;
+const PLATE_IN = -0.2;
+const PLATE_OUT = OUT + 1.8;
+/** The nicks: off `facing` to either flank, rad; inner and outer ends past the body's edge, u. */
+const NICK_TURN = Math.PI / 2 + 0.15;
+const NICK_IN = -0.4;
+const NICK_OUT = OUT + 1.6;
+/** The drag: its first link off the band, then apart, moving and standing, u. */
+const DRAG_FIRST = 1.6;
+const DRAG_GAP = 3.4;
+const DRAG_GAP_STANDING = 2.2;
+/** The bead: round from `facing` on the charge's side, rad; past the body's edge, u; its radius. */
+const BEAD_TURN = 1.05;
+const BEAD_OUT = STANCE_BAND_OFFSET + 0.6;
+const BEAD_RADIUS = 3.2;
 
 /** Board A's bite strokes per charge: outline, body and lit edge widths, its half-width. */
 interface ChargeShape {
@@ -72,9 +103,33 @@ export const ENRAGING: ChargeShape = { outline: 2.6, body: 1.4, lit: 0.5, wide: 
 export const BULL: ChargeShape = { outline: 4.4, body: 2.8, lit: 0, wide: 4.6 };
 export const STRIKE: ChargeShape = { outline: 3.4, body: 2.2, lit: 0.8, wide: 3.6 };
 
-/** A speed stance's marks: the stride, its charge if any, and whether it is elite. */
-export interface SpeedStance {
+/**
+ * A stance's own tooth: a steel point lit on its leading edge (`tooth`), a
+ * hooked claw with a spark at its tip (`claw`), an iron-dark point rimmed
+ * steel (`heavy`), a square hammer head (`block`), a stub (`short`).
+ */
+export type Tooth = "tooth" | "claw" | "heavy" | "block" | "short";
+
+/** A tooth's length past its base, u, and its half-width at the base, rad. */
+const TOOTH_SHAPE: Readonly<Record<Tooth, { readonly long: number; readonly half: number }>> = {
+  tooth: { long: 6, half: 0.12 },
+  claw: { long: 6, half: 0.12 },
+  heavy: { long: 6, half: 0.18 },
+  block: { long: 4.6, half: 0.13 },
+  short: { long: 3.4, half: 0.12 },
+};
+/** The claw's hook at its tip, rad. */
+const CLAW_HOOK = 0.16;
+
+/** A stance's marks in the band, and whether it is elite (the gold hairline along them). */
+export interface SteelStance {
+  readonly stride?: true;
   readonly charge?: ChargeShape;
+  readonly teeth?: Tooth;
+  readonly nicks?: true;
+  readonly drag?: true;
+  readonly plate?: true;
+  readonly bead?: true;
   readonly elite: boolean;
 }
 
@@ -155,18 +210,207 @@ function paintCharge(
   }
 }
 
-/** Every mark of `stance` on `frame`'s band, its feet moved to `at`. */
-function paintMarks(
+/** A way round the band: `angle` rad off the right. */
+function round(angle: number): Point {
+  return { x: Math.cos(angle), y: Math.sin(angle) };
+}
+
+/** An iron-outlined plate of `fill`: every stance mark's skin. */
+function plateOf(
+  painter: SignaturePainter,
+  points: readonly Point[],
+  fill: number,
+  alpha: number,
+): void {
+  painter.fillStyle(fill, alpha);
+  painter.fillPoints(points, true);
+  painter.lineStyle(SPUR_OUTLINE, IRON, alpha);
+  painter.strokePoints(points, true);
+}
+
+/** The teeth: three of `tooth` off the band's front, the middle gold-haired on an elite. They hold still. */
+function paintTeeth(
   painter: SignaturePainter,
   frame: OnBodyFrame,
-  stance: SpeedStance,
+  at: Point,
+  tooth: Tooth,
+  elite: boolean,
+  alpha: number,
+): void {
+  const { long, half } = TOOTH_SHAPE[tooth];
+  const base = frame.radius + TOOTH_BASE;
+  const tip = base + long;
+  for (let index = -1; index <= 1; index += 1) {
+    const angle = TEETH_TURN + index * TEETH_APART;
+    const out = (off: number, far: number) => step(at, turn(frame.facing, angle + off), far);
+    if (tooth === "block") {
+      const head = [
+        out(-half, base),
+        out(-half * 1.25, tip),
+        out(half * 1.25, tip),
+        out(half, base),
+      ];
+      plateOf(painter, head, STEEL, alpha);
+      stroke(painter, head.slice(1, 3), SPUR_OUTLINE, STEEL_EDGE, alpha);
+    } else {
+      const point = out(tooth === "claw" ? CLAW_HOOK : 0, tip);
+      const left = out(-half, base);
+      plateOf(
+        painter,
+        [left, point, out(half, base)],
+        tooth === "heavy" ? IRON_DARK : STEEL,
+        alpha,
+      );
+      const heavy = tooth === "heavy";
+      stroke(painter, [left, point], heavy ? 0.8 : 0.6, heavy ? STEEL : STEEL_EDGE, alpha);
+      if (tooth === "claw") {
+        star(painter, point, 1.3, SPARK, 0.95 * alpha);
+      }
+    }
+    if (elite && index === 0) {
+      stroke(painter, [out(0, base + 0.6), out(0, tip - 1)], ELITE_WIDTH, ELITE_GOLD, alpha);
+    }
+  }
+}
+
+/** The nicks: two dark red cuts across the band at the flanks, iron under, one lit lip. */
+function paintNicks(painter: SignaturePainter, frame: OnBodyFrame, at: Point, alpha: number): void {
+  const r = frame.radius;
+  for (const side of [-1, 1]) {
+    const angle = side * NICK_TURN;
+    const out = (off: number, far: number) => step(at, turn(frame.facing, angle + off), far);
+    const cut = [out(-0.05, r + NICK_IN), out(0.08, r + NICK_OUT)];
+    stroke(painter, cut, 1.9, IRON, alpha);
+    stroke(painter, cut, 1.2, WOUND, alpha);
+    stroke(
+      painter,
+      [out(-0.09, r + 0.2), out(0.03, r + NICK_OUT - 0.4)],
+      0.35,
+      STEEL_EDGE,
+      0.8 * alpha,
+    );
+  }
+}
+
+/** The drag: three iron links off the band's back along `moving`, the last the heaviest; bunched behind `facing` standing. */
+function paintDrag(painter: SignaturePainter, frame: OnBodyFrame, at: Point, alpha: number): void {
+  const way = frame.moving ?? frame.facing;
+  const gap = frame.moving === undefined ? DRAG_GAP_STANDING : DRAG_GAP;
+  let last = step(at, way, -(frame.radius + OUT));
+  for (let index = 0; index < 3; index += 1) {
+    const link = step(at, way, -(frame.radius + OUT + DRAG_FIRST + index * gap));
+    stroke(painter, [last, link], SPUR_OUTLINE, IRON, 0.9 * alpha);
+    painter.fillStyle(IRON, alpha);
+    painter.fillCircle(link.x, link.y, 1.1 + index * 0.45);
+    painter.lineStyle(0.45, STEEL, alpha);
+    painter.strokeCircle(link.x, link.y, 1.1 + index * 0.45);
+    last = link;
+  }
+}
+
+/** The plate: four iron plates on the band at the diagonals, steel-rimmed outside, gold-haired inside on an elite. */
+function paintPlate(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  at: Point,
+  elite: boolean,
+  alpha: number,
+): void {
+  const r = frame.radius;
+  const arc = (centre: number, span: number, far: number) =>
+    Array.from({ length: 7 }, (_, index) =>
+      step(at, round(centre - span + (index / 6) * span * 2), far),
+    );
+  for (let index = 0; index < 4; index += 1) {
+    const centre = Math.PI / 4 + (index * Math.PI) / 2;
+    const outer = arc(centre, PLATE_SPAN, r + PLATE_OUT).reverse();
+    plateOf(painter, [...arc(centre, PLATE_SPAN, r + PLATE_IN), ...outer], IRON, alpha);
+    stroke(painter, outer, SPUR_OUTLINE, STEEL, alpha);
+    if (elite) {
+      stroke(painter, arc(centre, PLATE_SPAN * 0.8, r + 0.9), ELITE_WIDTH, ELITE_GOLD, alpha);
+    }
+  }
+}
+
+/** The bead: a blue diamond in a steel collar on the charge's side of the band, gold-haired on an elite. */
+function paintBead(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  at: Point,
+  elite: boolean,
+  alpha: number,
+): void {
+  const way = turn(frame.facing, BEAD_TURN);
+  const side = turn(way, Math.PI / 2);
+  const centre = step(at, way, frame.radius + BEAD_OUT);
+  const front = step(centre, way, BEAD_RADIUS);
+  const left = step(centre, side, BEAD_RADIUS * 0.7);
+  const right = step(centre, side, -BEAD_RADIUS * 0.7);
+  const diamond = [front, left, step(centre, way, -BEAD_RADIUS), right];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillCircle(centre.x, centre.y, BEAD_RADIUS * 1.05);
+  painter.lineStyle(SPUR_OUTLINE, IRON, alpha);
+  painter.strokeCircle(centre.x, centre.y, BEAD_RADIUS * 1.05);
+  painter.fillStyle(ENERGY, alpha);
+  painter.fillPoints(diamond, true);
+  painter.lineStyle(0.4, IRON, alpha);
+  painter.strokePoints(diamond, true);
+  if (elite) {
+    stroke(painter, [left, front, right], ELITE_WIDTH, ELITE_GOLD, alpha);
+  }
+}
+
+/** The marks of `stance` on the floor, under the body: the drag. */
+function paintFloorMarks(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  stance: SteelStance,
   at: Point,
   alpha: number,
 ): void {
-  paintStride(painter, frame, at, stance.elite, alpha);
+  if (stance.drag === true) {
+    paintDrag(painter, frame, at, alpha);
+  }
+}
+
+/** The marks of `stance` on `frame`'s band, over the body, its feet moved to `at`: the teeth after the stride. */
+function paintBandMarks(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  stance: SteelStance,
+  at: Point,
+  alpha: number,
+): void {
+  if (stance.stride === true) {
+    paintStride(painter, frame, at, stance.elite, alpha);
+  }
+  if (stance.teeth !== undefined) {
+    paintTeeth(painter, frame, at, stance.teeth, stance.elite, alpha);
+  }
   if (stance.charge !== undefined) {
     paintCharge(painter, frame, at, stance.charge, stance.elite, alpha);
   }
+  if (stance.nicks === true) {
+    paintNicks(painter, frame, at, alpha);
+  }
+  if (stance.plate === true) {
+    paintPlate(painter, frame, at, stance.elite, alpha);
+  }
+  if (stance.bead === true) {
+    paintBead(painter, frame, at, stance.elite, alpha);
+  }
+}
+
+/** Every mark of `stance`, its feet moved to `at`: the end beat's, which throws them all. */
+function paintMarks(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  stance: SteelStance,
+  at: Point,
+  alpha: number,
+): void {
+  paintFloorMarks(painter, frame, stance, at, alpha);
+  paintBandMarks(painter, frame, stance, at, alpha);
 }
 
 /** The taking ring: one pale ring leaving the band for 150 ms from `startedAt`; none under reduced motion. */
@@ -188,7 +432,7 @@ export function spentOf(frame: OnBodyFrame): boolean {
 }
 
 /** The end beat: the spend when a use or swing ended it, the fade otherwise. */
-function speedEnd(stance: SpeedStance): OnBodyEnd {
+function stanceEnd(stance: SteelStance): OnBodyEnd {
   return {
     seconds: FADE_SECONDS,
     paint(painter, frame, t) {
@@ -217,23 +461,29 @@ function speedEnd(stance: SpeedStance): OnBodyEnd {
 }
 
 /**
- * Everything a stance paints round a body at `x`, `y` of `radius`: the band's
- * marks, the spend's throw past them, and half the heaviest stroke.
+ * Everything `stance` paints round a body at `x`, `y` of `radius`: the
+ * marks, the drag's farther, the spend's throw past them, and half the
+ * heaviest stroke.
  */
-function stanceBounds(x: number, y: number, _tall: number, radius: number): Box {
-  const reach = radius + STANCE_REACH + THROW_FROM + THROW + BULL.outline / 2;
-  return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+function stanceBounds(stance: SteelStance): OnBodyArt["bounds"] {
+  const far = stance.drag === true ? DRAG_REACH : STANCE_REACH;
+  return (x, y, _tall, radius) => {
+    const reach = radius + far + THROW_FROM + THROW + BULL.outline / 2;
+    return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+  };
 }
 
-/** A speed stance's look (#5485): the stride, its charge, the taking ring, and its end beat. */
-export function speedStance(stance: SpeedStance): OnBodyArt {
+/** A Steel stance's look (#5485, #5490): its marks, the taking ring, and its end beat. */
+export function steelStance(stance: SteelStance): OnBodyArt {
   return {
-    paintUnder: none,
+    paintUnder(painter, frame) {
+      paintFloorMarks(painter, frame, stance, frame.at, 1);
+    },
     paintOver(painter, frame) {
-      paintMarks(painter, frame, stance, frame.at, 1);
+      paintBandMarks(painter, frame, stance, frame.at, 1);
       paintTaken(painter, frame);
     },
-    bounds: stanceBounds,
-    end: speedEnd(stance),
+    bounds: stanceBounds(stance),
+    end: stanceEnd(stance),
   };
 }
