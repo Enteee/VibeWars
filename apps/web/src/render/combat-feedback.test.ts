@@ -17,6 +17,7 @@ import {
 } from "./arena-snapshot.js";
 import type { Impact } from "./body-impacts.js";
 import type { FavorDrop } from "./favor-drops.js";
+import type { MinionBlow } from "./minion-blows.js";
 import { elevationOf } from "./render-order.js";
 import {
   beaconBoltFor,
@@ -131,6 +132,7 @@ function floated(
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     },
@@ -222,6 +224,7 @@ describe("showCombatFeedback", () => {
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
+          addMinionBlow: () => undefined,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -273,6 +276,7 @@ describe("showCombatFeedback", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -348,6 +352,7 @@ describe("showCombatFeedback", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -391,6 +396,7 @@ describe("a number over a raised body", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -439,6 +445,7 @@ describe("showCombatFeedback and areas", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -514,6 +521,29 @@ describe("swingFlashFor (#161)", () => {
     expect(swingFlashFor(swing("skill"), snapshot("sword"))).toBeUndefined();
   });
 
+  it("flashes nothing for a creature's landed shot, though it holds `unarmed` (#5416)", () => {
+    const creature = (look: "bone-fiend" | "binding-spirit" | "bone-minion"): MatchSnapshot => {
+      const base = snapshot("unarmed");
+      const [me, them] = base.players;
+      if (me === undefined || them === undefined) {
+        throw new Error("two players");
+      }
+      const minion = {
+        ownerId: "necro",
+        kind: "minion",
+        look,
+        mode: null,
+        armedAttack: null,
+        leaderId: null,
+        auraRadius: null,
+      } as const;
+      return { ...base, players: [{ ...me, creature: minion }, them] };
+    };
+    expect(swingFlashFor(swing("weapon"), creature("bone-fiend"))).toBeUndefined();
+    expect(swingFlashFor(swing("weapon"), creature("binding-spirit"))).toBeUndefined();
+    expect(swingFlashFor(swing("weapon"), creature("bone-minion"))).toBeDefined();
+  });
+
   it("hands the scene one arc for a melee hit, and none for a bow's", () => {
     const record = (weaponId: string): number => {
       let arcs = 0;
@@ -537,6 +567,7 @@ describe("swingFlashFor (#161)", () => {
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
+          addMinionBlow: () => undefined,
           addDiseaseRuns: () => undefined,
         },
         swing("weapon"),
@@ -604,6 +635,7 @@ describe("swingFlashFor (#161)", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
@@ -631,6 +663,7 @@ describe("swingFlashFor (#161)", () => {
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
@@ -661,6 +694,7 @@ describe("swingFlashFor (#161)", () => {
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
       addDiseaseRuns: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
@@ -698,6 +732,7 @@ describe("hit flash (#3365)", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -1460,6 +1495,7 @@ describe("signature strikes (#5279)", () => {
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
+          addMinionBlow: () => undefined,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -1498,6 +1534,7 @@ describe("signature strikes (#5279)", () => {
           addTurnBeats: () => undefined,
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
+          addMinionBlow: () => undefined,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -1546,6 +1583,7 @@ describe("signature strikes (#5279)", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -1661,6 +1699,7 @@ describe("turnBeatsOf (#5394)", () => {
       addTurnBeats: (turned: ReadonlyMap<string, number>) => fed.push(turned),
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -1678,6 +1717,77 @@ describe("turnBeatsOf (#5394)", () => {
       0,
     );
     expect(fed).toEqual([new Map([["me", 30]])]);
+  });
+
+  it("hands the scene a minion's blow, and none for a plain swing (#5416)", () => {
+    const blows: MinionBlow[] = [];
+    const sink = {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: () => undefined,
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: () => undefined,
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
+      addMinionBlow: (blow: MinionBlow) => blows.push(blow),
+      addDiseaseRuns: () => undefined,
+      struckTwice: () => undefined,
+    };
+    const horror = {
+      ownerId: "necro",
+      kind: "minion",
+      look: "vampiric-horror",
+      mode: null,
+      armedAttack: null,
+      leaderId: null,
+      auraRadius: null,
+    } as const;
+    const snapshot = {
+      ...SNAPSHOT,
+      players: [{ ...player("me"), creature: horror }, player("them"), player("necro")],
+    };
+    const bite = (events: CombatMessage["events"]): CombatMessage => ({
+      casterSessionId: "me",
+      cause: "weapon",
+      skillId: "",
+      weaponId: "unarmed",
+      attributeId: "",
+      doubleStrike: false,
+      events,
+    });
+    const hit = {
+      kind: "damage",
+      targetId: "them",
+      amount: 20,
+      unreduced: 20,
+      critical: false,
+    } as const;
+    showCombatFeedback(sink, bite([hit]), snapshot, 0);
+    showCombatFeedback(
+      sink,
+      bite([hit, { kind: "heal", targetId: "necro", amount: 20 }]),
+      snapshot,
+      0,
+    );
+    expect(blows).toEqual([
+      {
+        minionId: "me",
+        look: "vampiric-horror",
+        ownerId: "necro",
+        targetId: "them",
+        bled: false,
+        fed: true,
+        ownerPaid: false,
+      },
+    ]);
   });
 
   it("drops the Divine Favor on its body, doubled under its caster's Smiter's Boon (#5433)", () => {
@@ -1698,6 +1808,7 @@ describe("turnBeatsOf (#5394)", () => {
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: (drops: readonly FavorDrop[]) => fed.push([...drops]),
+      addMinionBlow: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -1752,6 +1863,7 @@ describe("turnBeatsOf (#5394)", () => {
       addTurnBeats: () => undefined,
       addBackfires: (message: CombatMessage) => fed.push(message),
       addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -1872,6 +1984,7 @@ describe("diseaseRunsOf (#5414)", () => {
       addTurnBeats: () => undefined,
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
       addDiseaseRuns: (runs: readonly { fromId: string; targetId: string }[]) => fed.push(runs),
       struckTwice: () => undefined,
     };
@@ -1911,6 +2024,7 @@ describe("guard beats (#5392, #5461)", () => {
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },

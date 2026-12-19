@@ -1,4 +1,4 @@
-import { isWeaponId, type Vec2, type WeaponId } from "@vibewars/game-core";
+import { isWeaponId, type CreatureLook, type Vec2, type WeaponId } from "@vibewars/game-core";
 
 import type { MapStructure, RenderableLift } from "./arena-snapshot.js";
 import { liftAt } from "./layer-surfaces.js";
@@ -14,7 +14,7 @@ import { signatureOf } from "./skill-signatures.js";
  * No Phaser here, so the sprite choice and the flight can be tested in Node.
  */
 
-export type ProjectileSprite = "arrow" | "spear" | "bolt" | "thrown-dagger";
+export type ProjectileSprite = "arrow" | "spear" | "bolt" | "thrown-dagger" | "bone-dart";
 
 /** A flying spell's own sprite (#1176). A new flying spell needs a row, or the test fails. */
 export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
@@ -22,6 +22,24 @@ export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
   "assassin.crippling-dagger": "thrown-dagger",
   "assassin.dancing-daggers": "thrown-dagger",
 };
+
+/**
+ * A creature's own shot (#5416), by its look: every creature wields the
+ * static `unarmed`, so its weapon cannot say what it throws.
+ */
+export const CREATURE_SPRITE: Readonly<Partial<Record<CreatureLook, ProjectileSprite>>> = {
+  "bone-fiend": "bone-dart",
+};
+
+/**
+ * Every look whose blow is a shot (#5416): its landed shot draws no swing.
+ * A creature that shoots holds `unarmed` too, and its blow message does not
+ * say shot from swing, so its look must.
+ */
+export const SHOOTING_LOOKS: ReadonlySet<CreatureLook> = new Set<CreatureLook>([
+  "bone-fiend",
+  "binding-spirit",
+]);
 
 /** Every weapon's sprite. A melee weapon never shoots; it gets `bolt` rather than a throw in the render loop. */
 const SPRITE: Readonly<Record<WeaponId, ProjectileSprite>> = {
@@ -43,14 +61,20 @@ const SPRITE: Readonly<Record<WeaponId, ProjectileSprite>> = {
 
 /**
  * A shot's sprite, from its shooter's weapon (`undefined` once they have
- * left). A flying spell (#535) is drawn by its skill, a bolt if it has no row.
+ * left). A flying spell (#535) is drawn by its skill, a bolt if it has no row;
+ * a creature's weapon shot by its `look` (#5416), when it has a row.
  */
 export function projectileSprite(
   weaponId: string | undefined,
   skillId: string | undefined,
+  look: CreatureLook | undefined,
 ): ProjectileSprite {
   if (skillId !== undefined) {
     return SKILL_SPRITE[skillId] ?? "bolt";
+  }
+  const own = look === undefined ? undefined : CREATURE_SPRITE[look];
+  if (own !== undefined) {
+    return own;
   }
   return weaponId !== undefined && isWeaponId(weaponId) ? SPRITE[weaponId] : "bolt";
 }
@@ -68,6 +92,7 @@ export const PROJECTILE_SPRITES: readonly ProjectileSprite[] = [
   "spear",
   "bolt",
   ...Object.values(SKILL_SPRITE),
+  ...Object.values(CREATURE_SPRITE),
 ];
 
 /** A shot as the scene draws it. */
@@ -169,6 +194,7 @@ export const SPRITE_HEAD: Readonly<Record<ProjectileSprite, SpriteHead>> = {
   spear: { along: 8, radius: 4 },
   bolt: { along: 8.5, radius: 4.5 },
   "thrown-dagger": { along: 8, radius: 3 },
+  "bone-dart": { along: 12, radius: 2 },
 };
 
 /** How far behind the frame's centre every sprite's tail ends, px: each starts 2 px into its 32 px frame. */
@@ -196,6 +222,7 @@ export const LINE_SHADOW_SPRITES: ReadonlySet<ProjectileSprite> = new Set([
   "arrow",
   "spear",
   "thrown-dagger",
+  "bone-dart",
 ]);
 export const LINE_SHADOW = { half: 10, width: 2 } as const;
 
@@ -209,6 +236,7 @@ export const SHOT_GLOW: Readonly<Record<ProjectileSprite, number | undefined>> =
   spear: undefined,
   bolt: 0xb8a0ff,
   "thrown-dagger": undefined,
+  "bone-dart": undefined,
 };
 export const SHOT_GLOW_RADIUS = 16;
 export const SHOT_GLOW_ALPHA = 0.6;
