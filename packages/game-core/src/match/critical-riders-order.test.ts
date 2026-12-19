@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, type Weapon } from "../equipment/weapons.js";
+import { createRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1, type Ruleset } from "../ruleset.js";
+import { getSkill } from "../skills/catalog.js";
 import type { CombatEvent } from "../skills/effects.js";
 import { NO_RANKS } from "../skills/status.js";
+import { makeCombatant } from "../skills/testing.js";
+import { resolveAttackSkill } from "../skills/weapon-attack.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { vec2 } from "../vec2.js";
 
@@ -12,7 +16,9 @@ import { vec2 } from "../vec2.js";
  * An attack skill's own effects see the target as it was struck; the
  * attacker's critical-hit riders fire only after them (#5480). With
  * Disrupting Accuracy up, a critical Savage or Distracting Shot
- * interrupts by its own effect, not through the rider.
+ * interrupts by its own effect, not through the rider; under Find Their
+ * Weakness!, a critical Axe Twist does not see the Deep Wound its own
+ * critical brings.
  */
 
 const RULES = MINIMAL_GW_INSPIRED_PVP_V1;
@@ -126,5 +132,37 @@ describe("critical-hit riders after the attack skill (#5480)", () => {
 
   it("a plain critical arrow still interrupts through Disrupting Accuracy", () => {
     expect(shoot(undefined).get("ranger.disrupting-accuracy")).toContainEqual(CUT);
+  });
+});
+
+describe("a melee attack skill's critical under Find Their Weakness! (#5480)", () => {
+  it("Axe Twist on a foe with no Deep Wound: no Weakness, the Deep Wound after", () => {
+    const axeTwist = getSkill("warrior.axe-twist");
+    if (axeTwist === undefined) {
+      throw new Error("missing warrior.axe-twist");
+    }
+    const warrior = makeCombatant({
+      id: "w",
+      equipment: wielding(WEAPONS.axe, "warrior.axe-mastery"),
+      attributeRanks: new Map([["warrior.axe-mastery", 12]]),
+    });
+    warrior.statuses.apply("find-their-weakness", 30, "p", NO_RANKS);
+    const victim = makeCombatant({ id: "f", team: 1, health: 1e6, maxHealth: 1e6 });
+    resolveAttackSkill(
+      {
+        surroundings: new Map(),
+        skill: axeTwist,
+        caster: warrior,
+        targets: [victim],
+        rng: createRng(1),
+        rules: ALWAYS_CRIT.combat,
+      },
+      () => false,
+      [],
+    );
+    expect(victim.statuses.has("deep-wound")).toBe(true);
+    expect(victim.statuses.has("weakness")).toBe(false);
+    // The rider fired, and ended with it.
+    expect(warrior.statuses.has("find-their-weakness")).toBe(false);
   });
 });
