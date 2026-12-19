@@ -10,8 +10,14 @@ import {
   type Mark,
 } from "./signatures/test-support.js";
 import { FALL_AT } from "./steel-blows.js";
-import { FADE_SECONDS, SPEND_SECONDS, STANCE_REACH, TAKEN_SECONDS } from "./steel-stances.js";
-import { ELITE_GOLD, IRON, SPARK } from "./steel-vocab.js";
+import {
+  DRAG_REACH,
+  FADE_SECONDS,
+  SPEND_SECONDS,
+  STANCE_REACH,
+  TAKEN_SECONDS,
+} from "./steel-stances.js";
+import { ELITE_GOLD, ENERGY, IRON, SPARK, WOUND } from "./steel-vocab.js";
 
 const STANCES = [
   "warrior.sprint",
@@ -214,5 +220,238 @@ describe("Bull's Charge's knockdown (#5485)", () => {
   it("draws nothing for a hit that knocked nothing, or for its self-cast", () => {
     expect(painted(false)).toHaveLength(0);
     expect(painted(false, true)).toHaveLength(0);
+  });
+});
+
+const TEETH_AND_PLATE = [
+  "warrior.frenzy",
+  "warrior.flail",
+  "warrior.tiger-stance",
+  "warrior.berserker-stance",
+  "warrior.dwarven-battle-stance",
+  "warrior.burst-of-aggression",
+  "warrior.primal-rage",
+  "warrior.defy-pain",
+  "warrior.warriors-endurance",
+] as const;
+const ELITES_B2 = [
+  "warrior.dwarven-battle-stance",
+  "warrior.primal-rage",
+  "warrior.defy-pain",
+  "warrior.warriors-endurance",
+];
+const IMPACTS = ["warrior.dwarven-battle-stance", "warrior.warriors-endurance"];
+const WEST = { x: -1, y: 0 };
+
+/** What `id` paints on the floor, under the body: the drag. */
+function under(id: string, frame: OnBodyFrame): Mark[] {
+  const art = bodyArt(id);
+  return marks((painter) => art.paintUnder(painter, frame));
+}
+
+/** What `id` paints over the body: its band marks. */
+function over(id: string, frame: OnBodyFrame): Mark[] {
+  const art = bodyArt(id);
+  return marks((painter) => art.paintOver(painter, frame));
+}
+
+/** The spend's six-point spark, not the claws' four-point stars. */
+const spendSparks = (painted: readonly Mark[]): Mark[] =>
+  sparks(painted).filter((mark) => mark.points.length === 12);
+
+describe("the teeth and the plate (#5490)", () => {
+  it("are each onBody for its own status with an end, only Dwarven and Endurance have an impact, none a cast", () => {
+    for (const id of TEETH_AND_PLATE) {
+      const signature = signatureOf(id);
+      expect(signature?.onBody?.end, id).toBeDefined();
+      expect(signature?.cast, id).toBeUndefined();
+      expect(signature?.impact !== undefined, id).toBe(IMPACTS.includes(id));
+      expect(statusOf(id)).toBe(id.slice("warrior.".length));
+    }
+  });
+
+  it("stand the teeth off the band's front, turned with `facing`, away from the charge's side", () => {
+    for (const id of [
+      "warrior.tiger-stance",
+      "warrior.berserker-stance",
+      "warrior.burst-of-aggression",
+    ]) {
+      const east = centreOf(over(id, onBody(12)));
+      expect(east.x, id).toBeGreaterThan(R);
+      // Facing east, 0.3 rad off toward -y, away from the charge.
+      expect(east.y, id).toBeLessThan(0);
+      const west = centreOf(over(id, onBody(12, { facing: WEST })));
+      expect(west.x, id).toBeLessThan(-R);
+      // Walking changes nothing: the teeth hold to the facing.
+      expect(over(id, onBody(12, WALKING))).toEqual(over(id, onBody(12)));
+    }
+  });
+
+  it("give each stance its own tooth: the stub shortest, the hammer head next, the points longest", () => {
+    const of = (id: string) => reach(over(id, onBody(12)));
+    expect(of("warrior.burst-of-aggression")).toBeLessThan(of("warrior.dwarven-battle-stance"));
+    expect(of("warrior.dwarven-battle-stance")).toBeLessThan(of("warrior.frenzy"));
+    expect(of("warrior.frenzy")).toBeLessThanOrEqual(R + 6.6 + 0.5);
+    expect(over("warrior.tiger-stance", onBody(12)).filter((m) => m.colour === SPARK)).toHaveLength(
+      3,
+    );
+  });
+
+  it("cut the nicks at the flanks for Frenzy and Primal Rage only", () => {
+    for (const id of TEETH_AND_PLATE) {
+      const nicks = over(id, onBody(12)).filter((mark) => mark.colour === WOUND);
+      expect(nicks.length > 0, id).toBe(id === "warrior.frenzy" || id === "warrior.primal-rage");
+      for (const nick of nicks) {
+        // Facing east, the flanks are north and south.
+        expect(Math.abs(centreOf([nick]).y), id).toBeGreaterThan(R - 1);
+      }
+    }
+  });
+
+  it("drag Flail's links on the floor along `moving`, bunched behind `facing` standing", () => {
+    const walking = under("warrior.flail", onBody(12, WALKING));
+    expect(walking.length).toBeGreaterThan(0);
+    expect(centreOf(walking).y).toBeGreaterThan(R);
+    const standing = under("warrior.flail", onBody(12));
+    expect(centreOf(standing).x).toBeLessThan(-R);
+    expect(reach(standing)).toBeLessThan(reach(walking));
+    for (const id of TEETH_AND_PLATE.filter((id) => id !== "warrior.flail")) {
+      expect(under(id, onBody(12, WALKING)), id).toHaveLength(0);
+    }
+  });
+
+  it("stride Primal Rage along `moving` and turn its teeth with `facing`", () => {
+    const walking = over("warrior.primal-rage", onBody(12, WALKING));
+    const facingWest = over("warrior.primal-rage", onBody(12, { ...WALKING, facing: WEST }));
+    const spursOf = (painted: readonly Mark[]) =>
+      painted.filter((mark) => mark.name === "fillPoints" && centreOf([mark]).y > R);
+    expect(points(spursOf(facingWest))).toEqual(points(spursOf(walking)));
+    expect(centreOf(walking).x).toBeGreaterThan(centreOf(facingWest).x);
+  });
+
+  it("lay Defy Pain's four plates on the band's diagonals, whatever the facing", () => {
+    const plate = over("warrior.defy-pain", onBody(12));
+    expect(plate.filter((mark) => mark.name === "fillPoints")).toHaveLength(4);
+    expect(over("warrior.defy-pain", onBody(12, { facing: WEST }))).toEqual(plate);
+  });
+
+  it("set Warrior's Endurance's blue bead on the charge's side of the facing", () => {
+    const bead = over("warrior.warriors-endurance", onBody(12)).filter(
+      (mark) => mark.colour === ENERGY,
+    );
+    expect(bead).toHaveLength(1);
+    const at = centreOf(bead);
+    expect(at.x).toBeGreaterThan(0);
+    expect(at.y).toBeGreaterThan(0);
+  });
+
+  it("draw the gold hairline on the elites only", () => {
+    for (const id of TEETH_AND_PLATE) {
+      const gold = worn(id, onBody(12, WALKING)).some((mark) => mark.colour === ELITE_GOLD);
+      expect(gold, id).toBe(ELITES_B2.includes(id));
+    }
+  });
+
+  it("stay under r+12, Flail's drag under r+13, and inside their bounds, worn and ending", () => {
+    for (const id of TEETH_AND_PLATE) {
+      const art = bodyArt(id);
+      const box = art.bounds(FEET.x, FEET.y, 28, R);
+      const far = id === "warrior.flail" ? DRAG_REACH : STANCE_REACH;
+      for (const frame of [onBody(12), onBody(12, WALKING), onBody(10.05, WALKING)]) {
+        const painted = worn(id, frame);
+        expect(reach(painted), id).toBeLessThanOrEqual(R + far);
+        const spent = ending(id, { ...frame, endedBySwing: true }, 0.7);
+        for (const p of points([...painted, ...spent])) {
+          expect(p.x >= box.left && p.x <= box.right, id).toBe(true);
+          expect(p.y >= box.top && p.y <= box.bottom, id).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("are spent, thrown along `facing` off a spark, only by a use or a swing; fade otherwise", () => {
+    for (const id of TEETH_AND_PLATE) {
+      const last = onBody(12, WALKING);
+      expect(spendSparks(ending(id, last, 0.5)), id).toHaveLength(0);
+      expect(ending(id, last, 0.5).length, id).toBeGreaterThan(0);
+      for (const spent of [{ spentBy: "warrior.power-attack" }, { endedBySwing: true }]) {
+        const thrown = ending(id, { ...last, ...spent }, 0.2);
+        expect(spendSparks(thrown), id).toHaveLength(1);
+        expect(centreOf(thrown).x, id).toBeGreaterThan(centreOf(worn(id, last)).x);
+      }
+    }
+  });
+
+  it("under reduced motion, hold the marks still: no change with the clock", () => {
+    for (const id of TEETH_AND_PLATE) {
+      const still = (clock: number) => worn(id, onBody(clock, { ...WALKING, reducedMotion: true }));
+      expect(still(10.05), id).toEqual(still(13.7));
+    }
+  });
+
+  it("change with no amount: the same marks however long it has left", () => {
+    for (const id of TEETH_AND_PLATE) {
+      expect(worn(id, onBody(12, { ...WALKING, endsAt: 30 }))).toEqual(
+        worn(id, onBody(12, WALKING)),
+      );
+    }
+  });
+});
+
+describe("Dwarven Battle Stance's interrupt (#5490)", () => {
+  const impact = signatureOf("warrior.dwarven-battle-stance")?.impact;
+  const painted = (interrupted: boolean, marked = false): Mark[] => {
+    const land = strike(0.1, {
+      radius: R,
+      caster: { x: 276, y: 286 },
+      casterFeet: { x: 262, y: 300 },
+      hits: [hit({ facing: { x: -1, y: 0 }, interrupted, marked, damage: 0 })],
+    });
+    return marks((painter) => {
+      impact?.paintGround(painter, land);
+      impact?.paintAir(painter, land);
+    });
+  };
+
+  it("plays board A's parry at the foe on a hit with `interrupted`", () => {
+    expect(painted(true).some((mark) => mark.colour === SPARK)).toBe(true);
+  });
+
+  it("draws nothing for a hit that cut nothing short, or for its self-cast", () => {
+    expect(painted(false)).toHaveLength(0);
+    expect(painted(false, true)).toHaveLength(0);
+  });
+});
+
+describe("Warrior's Endurance's Energy (#5490)", () => {
+  const impact = signatureOf("warrior.warriors-endurance")?.impact;
+  const painted = (energy: boolean): Mark[] => {
+    const land = strike(0.15, { radius: R, energy, hits: [] });
+    return marks((painter) => {
+      impact?.paintGround(painter, land);
+      impact?.paintAir(painter, land);
+    });
+  };
+
+  it("plays at the caster for an Energy-only message, round the hand", () => {
+    expect(impact?.energyOnly).toBe(true);
+    const box = impact?.casterBounds?.({ x: 200, y: 260 });
+    expect(box?.left).toBeLessThan(200 - 5);
+    expect(box?.right).toBeGreaterThan(200 + 5);
+  });
+
+  it("plays board A's glint at the Warrior's hand only with `energy`", () => {
+    expect(painted(true).some((mark) => mark.colour === ENERGY)).toBe(true);
+    expect(painted(false)).toHaveLength(0);
+  });
+
+  it("is gone past the still flash under reduced motion", () => {
+    const land = strike(1, { radius: R, energy: true, hits: [], reducedMotion: true });
+    expect(marks((painter) => impact?.paintAir(painter, land))).toHaveLength(0);
+  });
+
+  it("draws nothing with the Warrior gone", () => {
+    const land = strike(0.15, { radius: R, energy: true, hits: [], caster: undefined });
+    expect(marks((painter) => impact?.paintAir(painter, land))).toHaveLength(0);
   });
 });

@@ -105,11 +105,15 @@ describe("the signature registry (#5272)", () => {
  * `energyLost`: arcane-economy.test.ts tests them. So is Shield Bash
  * (#5451), whose cast is a marked hit and whose trigger a knocked one:
  * steel-blows.test.ts tests it. So is Bull's Charge (#5485), whose rider
- * draws only a knocked hit: steel-stances.test.ts tests it.
+ * draws only a knocked hit, and so are Dwarven Battle Stance's rider and
+ * Warrior's Endurance's trigger (#5490), drawn only on an `interrupted` hit
+ * or with the frame's `energy`: steel-stances.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
   "warrior.bulls-charge",
+  "warrior.dwarven-battle-stance",
+  "warrior.warriors-endurance",
   "necromancer.taste-of-pain",
   "necromancer.virulence",
   "necromancer.rotting-flesh",
