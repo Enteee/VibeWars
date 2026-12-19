@@ -293,6 +293,7 @@ import {
   disenchanted,
   enchantMote,
   enchantmentsOf,
+  firstConditionOf,
   hexHalo,
   hexHaloCorner,
   hexHaloTurn,
@@ -1456,6 +1457,8 @@ export class ArenaScene extends Phaser.Scene {
     readonly seed: number;
     /** Each struck body's enchantments as the strike was added (#5384). */
     readonly enchantments: ReadonlyMap<string, number>;
+    /** Each struck body's first condition as the strike was added (#5413). */
+    readonly conditions: ReadonlyMap<string, string | undefined>;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
@@ -2270,6 +2273,12 @@ export class ArenaScene extends Phaser.Scene {
         strike.hits.map(({ id }) => {
           const body = this.snapshot.actors.find((actor) => actor.id === id);
           return [id, body === undefined ? 0 : enchantmentsOf(body.statuses)];
+        }),
+      ),
+      conditions: new Map(
+        strike.hits.map(({ id }) => {
+          const body = this.snapshot.actors.find((actor) => actor.id === id);
+          return [id, body === undefined ? undefined : firstConditionOf(body.statuses)];
         }),
       ),
       seen: new Map(),
@@ -4673,6 +4682,7 @@ export class ArenaScene extends Phaser.Scene {
           facing: body.facing,
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
+          firstCondition: live.conditions.get(hit.id),
         });
       }
     }

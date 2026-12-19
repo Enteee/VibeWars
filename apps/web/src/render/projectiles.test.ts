@@ -53,7 +53,6 @@ describe("projectileSprite", () => {
 
   it("gives a flying spell its own sprite, whatever its caster holds (#535, #1176)", () => {
     expect(projectileSprite("spear", "assassin.disrupting-dagger")).toBe("thrown-dagger");
-    expect(projectileSprite("wand", "necromancer.deathly-swarm")).toBe("deathly-swarm");
   });
 
   it("gives a skill with no row a bolt", () => {
@@ -99,6 +98,8 @@ describe("projectileSprite", () => {
       "elementalist.stone-daggers",
       // Spear of Light lost its spear sprite to its signature (#5331).
       "monk.spear-of-light",
+      // Deathly Swarm lost its swarm sprite to its cold motes (#5413).
+      "necromancer.deathly-swarm",
     ]) {
       expect(isSpellShot(id), id).toBe(true);
     }
@@ -275,9 +276,9 @@ describe("projectileTrail (#3292)", () => {
     },
   );
 
-  it("takes a glowing spell's own colour, so a deathly swarm trails pale green (#4055)", () => {
-    for (const dot of projectileTrail("deathly-swarm", 0, 1)) {
-      expect(dot.colour).toBe(SHOT_GLOW["deathly-swarm"]);
+  it("takes a glowing spell's own colour, so a bolt trails violet (#4055)", () => {
+    for (const dot of projectileTrail("bolt", 0, 1)) {
+      expect(dot.colour).toBe(SHOT_GLOW.bolt);
     }
   });
 });

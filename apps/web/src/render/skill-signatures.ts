@@ -317,6 +317,12 @@ export interface ImpactHit {
    * event does.
    */
   readonly enchantments: number;
+  /**
+   * The first condition in its status list as the strike reached the
+   * client (#5413), read from the snapshot once, as `enchantments` is:
+   * Discord's right half takes its cue.
+   */
+  readonly firstCondition: string | undefined;
   /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**
@@ -328,6 +334,8 @@ export interface ImpactHit {
   readonly interrupted: boolean;
   /** Whether this strike raised it from the dead (#5383). */
   readonly raised: boolean;
+  /** Whether it is the body the skill was used on (#5413), never the caster. */
+  readonly targeted: boolean;
   /**
    * Whether it was dead in the snapshot when the strike was added, or has
    * died since (#5421): a hex's end trigger fires on death too, at a corpse.

@@ -43,6 +43,11 @@ export function enchantmentsOf(statuses: readonly { readonly id: string }[]): nu
   return statuses.filter(({ id }) => findStatusDefinition(id)?.category === "enchantment").length;
 }
 
+/** The first condition in `statuses` (#5413), or `undefined` for none. */
+export function firstConditionOf(statuses: readonly { readonly id: string }[]): string | undefined {
+  return statuses.find(({ id }) => findStatusDefinition(id)?.category === "condition")?.id;
+}
+
 /** A stretch of a ring, radians, `atan2` convention, clockwise on screen. */
 export interface RingArc {
   readonly from: number;

@@ -774,6 +774,7 @@ describe("signature strikes (#5279)", () => {
           marked: false,
           interrupted: false,
           raised: false,
+          targeted: false,
         },
       ],
       energy: true,
@@ -827,6 +828,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
       {
         id: "me",
@@ -844,6 +846,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
     ]);
   });
@@ -874,6 +877,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
       {
         id: "me",
@@ -891,6 +895,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
     ]);
   });
@@ -1042,6 +1047,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
     ]);
   });
@@ -1080,6 +1086,7 @@ describe("signature strikes (#5279)", () => {
         marked: true,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
     ]);
     expect(signatureStrikeOf(burst)?.hits).toEqual([
@@ -1099,6 +1106,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
     ]);
   });
@@ -1126,6 +1134,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
       },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
@@ -1163,6 +1172,7 @@ describe("signature strikes (#5279)", () => {
           marked: false,
           interrupted: false,
           raised: false,
+          targeted: true,
         },
       ]);
     });
@@ -1256,6 +1266,7 @@ describe("signature strikes (#5279)", () => {
           marked: false,
           interrupted: false,
           raised: false,
+          targeted: true,
         },
       ]);
       expect(full("monk.orison-of-healing", "me")).toEqual([]);
@@ -1309,6 +1320,7 @@ describe("signature strikes (#5279)", () => {
           marked: false,
           interrupted: false,
           raised: true,
+          targeted: false,
         },
       ]);
     });
@@ -1349,6 +1361,7 @@ describe("signature strikes (#5279)", () => {
       marked: false,
       interrupted: true,
       raised: false,
+      targeted: false,
     };
     expect(
       signatureStrikeOf(
@@ -1385,6 +1398,7 @@ describe("signature strikes (#5279)", () => {
         marked: false,
         interrupted: false,
         raised: false,
+        targeted: false,
         applied: ["bleeding"],
       },
     ]);
@@ -1714,5 +1728,62 @@ describe("turnBeatsOf (#5394)", () => {
       0,
     );
     expect(fed).toEqual([backfired]);
+  });
+});
+
+describe("the targeted hit (#5413)", () => {
+  const cast = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "skill-used", casterId: "me", skillId, targetId: "them" }, ...events],
+  });
+  const targetedOf = (message: CombatMessage) =>
+    signatureStrikeOf(message)?.hits.map(({ id, targeted }) => [id, targeted]);
+
+  it("marks Taste of Pain's target, healed or not, and never the caster it heals", () => {
+    const taste = cast("necromancer.taste-of-pain", [
+      { kind: "heal", targetId: "me", amount: 126 },
+    ]);
+    expect(targetedOf(taste)).toEqual([
+      ["me", false],
+      ["them", true],
+    ]);
+    // The failed test: no heal, and its target still has the hit.
+    expect(targetedOf(cast("necromancer.taste-of-pain", []))).toEqual([["them", true]]);
+  });
+
+  it("marks a Deathly Swarm's struck foe, not the two it splashed", () => {
+    const damage = (targetId: string) =>
+      ({ kind: "damage", targetId, amount: 78, unreduced: 78, critical: false }) as const;
+    const swarm = cast("necromancer.deathly-swarm", [
+      damage("them"),
+      damage("left"),
+      damage("right"),
+    ]);
+    expect(targetedOf(swarm)).toEqual([
+      ["them", true],
+      ["left", false],
+      ["right", false],
+    ]);
+  });
+
+  it("marks nobody for a skill used on its caster", () => {
+    const self: CombatMessage = {
+      ...cast("necromancer.deathly-chill", []),
+      events: [
+        {
+          kind: "skill-used",
+          casterId: "me",
+          skillId: "necromancer.deathly-chill",
+          targetId: "me",
+        },
+        { kind: "damage", targetId: "them", amount: 41, unreduced: 41, critical: false },
+      ],
+    };
+    expect(targetedOf(self)).toEqual([["them", false]]);
   });
 });
