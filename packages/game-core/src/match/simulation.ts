@@ -10286,15 +10286,6 @@ export class MatchSimulation {
     );
     if (critical && attacker !== undefined) {
       landedCritical(attacker.combatant, projectile.weaponSnapshot.criticalStrikes, events);
-      criticalHitRiders(
-        attacker.combatant,
-        target.combatant,
-        projectile.weaponSnapshot.mainHand.weapon,
-        this.#rng,
-        this.#ruleset.combat,
-        this.#participants,
-        fired,
-      );
     }
     if (attacker !== undefined) {
       events.push(
@@ -10336,6 +10327,19 @@ export class MatchSimulation {
     events.push(...riders(skillHit?.skill.effects ?? []));
     if (critical) {
       events.push(...riders(skillHit?.skill.attack?.onCritical ?? []));
+    }
+    // The shot's own effects saw the target as it was struck; only then do
+    // the attacker's critical-hit riders fire (#5480).
+    if (critical && attacker !== undefined) {
+      criticalHitRiders(
+        attacker.combatant,
+        target.combatant,
+        projectile.weaponSnapshot.mainHand.weapon,
+        this.#rng,
+        this.#ruleset.combat,
+        this.#participants,
+        fired,
+      );
     }
     return true;
   }

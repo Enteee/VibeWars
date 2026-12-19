@@ -1456,29 +1456,19 @@ function strike(
     owner === undefined
       ? PLAIN_BLOW
       : { ...PLAIN_BLOW, bonus: aggregateModifiers(owner.statuses.active).minionDamageBonus };
-  if (
-    landBlow(
-      snapshot,
-      attacker,
-      victim,
-      blow,
-      swing.exposed(victim),
-      rng,
-      rules,
-      events,
-      swing.surroundings,
-    )
-  ) {
+  const critical = landBlow(
+    snapshot,
+    attacker,
+    victim,
+    blow,
+    swing.exposed(victim),
+    rng,
+    rules,
+    events,
+    swing.surroundings,
+  );
+  if (critical) {
     landedCritical(attacker, snapshot.criticalStrikes, events);
-    criticalHitRiders(
-      attacker,
-      victim,
-      snapshot.mainHand.weapon,
-      rng,
-      rules,
-      swing.surroundings,
-      fired,
-    );
   }
   events.push(
     ...attackHitRiders(
@@ -1503,6 +1493,18 @@ function strike(
     Math.max(0, before - victim.health),
   );
   attackReached(victim, events);
+  // After every other rider on the hit, as on a skill's critical (#5480).
+  if (critical) {
+    criticalHitRiders(
+      attacker,
+      victim,
+      snapshot.mainHand.weapon,
+      rng,
+      rules,
+      swing.surroundings,
+      fired,
+    );
+  }
 }
 
 /**
@@ -1756,15 +1758,6 @@ export function resolveAttackSkillOutcome(
         )
       ) {
         landedCritical(caster, snapshot.criticalStrikes, events);
-        criticalHitRiders(
-          caster,
-          victim,
-          snapshot.mainHand.weapon,
-          rng,
-          rules,
-          surroundings,
-          fired,
-        );
         critical.push(victim);
       }
       events.push(
@@ -1802,6 +1795,11 @@ export function resolveAttackSkillOutcome(
       ...riders(rule?.onBlocked ?? [], blocked),
       ...riders(rule?.onFailedToHit ?? [], failed),
     );
+    // The skill saw each victim as it was struck; only then do the
+    // attacker's critical-hit riders fire (#5480).
+    for (const victim of critical) {
+      criticalHitRiders(caster, victim, weapon, rng, rules, surroundings, fired);
+    }
   }
   return {
     events,
