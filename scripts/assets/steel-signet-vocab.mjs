@@ -6,7 +6,7 @@
 //
 // - the worn steel: a buff that is not a stance has no band (body-rings.ts
 //   draws a band for `stance` and brass for `enchantment` only), so it is a
-//   mark ON THE BODY'S OWN RIM, inside the band's radius (r-3.5..r-0.5), and
+//   mark ON THE BODY'S OWN RIM, inside the band's radius (r-4.5..r-0.5), and
 //   a stance's band can be worn outside it. The back of the rim is the guard
 //   (the yoke: Dolyak, Endure Pain), the weapon hand's side is the swing (the
 //   edge: Warrior's Cunning, Rage of the Ntouka), as board B's back and front.
@@ -33,8 +33,8 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
   const { u, BODY, STEEL, TAU, on, add, dir, rot, hand, star, lerp } = V;
   const ang = (/** @type {Pt} */ v) => Math.atan2(v[1], v[0]);
   const ELITE_W = 0.5;
-  /** The rim band the worn steel rides: inside the body's edge, under the band. */
-  const RIM_IN = BODY - 3.5;
+  /** The rim band the worn steel rides: inside the body's edge, under the band. 4 u, so 4 px at game zoom. */
+  const RIM_IN = BODY - 4.5;
   const RIM_OUT = BODY - 0.5;
   /** The renderer's shout ring: cool, 2 px, leaving the body's edge over 0.3 s (shout-marks.ts). */
   const SHOUT = "#9fdcff";
@@ -47,12 +47,12 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
     return pts;
   };
   /** A filled ring segment, iron, with a steel face. @param {Pt} c @param {number} rIn @param {number} rOut @param {number} a0 @param {number} a1 */
-  const segment = (c, rIn, rOut, a0, a1, fill = STEEL.steel, a = 1) =>
+  const segment = (c, rIn, rOut, a0, a1, fill = STEEL.steel, a = 1, stroke = STEEL.iron) =>
     poly(
       [...arc(c, u(rIn), a0, a1), ...arc(c, u(rOut), a1, a0)],
       fill,
       a,
-      `stroke="${STEEL.iron}" stroke-width="${f(u(0.8))}" stroke-linejoin="round"`,
+      `stroke="${stroke}" stroke-width="${f(u(stroke === STEEL.iron ? 0.8 : 1.1))}" stroke-linejoin="round"`,
     );
 
   // ---- the worn steel ------------------------------------------------------------
@@ -67,7 +67,16 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
   const yoke = (c, v, heavy = false) => {
     const back = ang(v) + Math.PI;
     const span = heavy ? 0.75 : 1.05;
-    let s = segment(c, RIM_IN, RIM_OUT, back - span, back + span, heavy ? STEEL.iron : STEEL.steel);
+    let s = segment(
+      c,
+      RIM_IN,
+      RIM_OUT,
+      back - span,
+      back + span,
+      heavy ? STEEL.iron : STEEL.steel,
+      1,
+      heavy ? STEEL.steel : STEEL.iron,
+    );
     if (heavy) {
       for (const k of [-0.45, 0.45]) {
         const top = on(c, u(RIM_OUT - 0.4), back + k);
@@ -101,9 +110,9 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
    * @param {{ elite?: boolean }} [o]
    */
   const sliver = (c, v, o = {}) => {
-    const a = ang(v) + 0.55;
+    const a = ang(v) - 0.2;
     const span = 0.5;
-    let s = segment(c, RIM_IN + 0.6, RIM_OUT, a - span, a + span, STEEL.steel);
+    let s = segment(c, RIM_IN + 0.4, RIM_OUT, a - span, a + span, STEEL.steel);
     s += line(arc(c, u(RIM_OUT - 0.5), a - span * 0.9, a + span * 0.9), STEEL.edge, u(0.7), 1);
     if (o.elite) {
       s += line(
@@ -237,21 +246,21 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
   const bark = (c, v, k, o = {}) => {
     const r = BODY + 2 + 40 * k;
     const a = ang(v);
-    const span = 0.32 - 0.1 * k;
-    const alpha = 1 - k * 0.5;
+    const span = 0.42 - 0.12 * k;
+    const alpha = 1 - k * 0.4;
     if (o.rise) {
       const base = on(c, u(r), a);
-      const tip = add(base, [0, -1], u(7 + 5 * k));
+      const tip = add(base, [0, -1], u(10 + 5 * k));
       const s1 = poly(
-        [add(base, rot(v, Math.PI / 2), u(2.2)), tip, add(base, rot(v, -Math.PI / 2), u(2.2))],
+        [add(base, [1, 0], u(3.2)), tip, add(base, [-1, 0], u(3.2))],
         STEEL.steel,
         alpha,
         `stroke="${STEEL.iron}" stroke-width="${f(u(0.8))}" stroke-linejoin="round"`,
       );
-      return s1 + line([add(base, rot(v, Math.PI / 2), u(1.6)), tip], STEEL.edge, u(0.6), alpha);
+      return s1 + line([add(base, [v[0] > 0 ? 1 : -1, 0], u(2.4)), tip], STEEL.edge, u(0.8), alpha);
     }
-    let s = segment(c, r - 1.4, r + 1.4, a - span, a + span, STEEL.steel, alpha);
-    s += line(arc(c, u(r + 1.1), a - span * 0.9, a + span * 0.9), STEEL.edge, u(0.7), alpha);
+    let s = segment(c, r - 2.2, r + 2.2, a - span, a + span, STEEL.steel, alpha);
+    s += line(arc(c, u(r + 1.6), a - span * 0.9, a + span * 0.9), STEEL.edge, u(0.9), alpha);
     if (o.elite)
       s += line(
         arc(c, u(r - 0.9), a - span * 0.8, a + span * 0.8),
@@ -268,13 +277,13 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
    * on a foe. 1 s, always the same. @param {Pt} t
    */
   const sight = (t, k = 0.3) => {
-    const tip = add(t, [0, -1], u(BODY + 4 + 2 * k));
-    const l = add(tip, [-1, -0.9], u(4.5));
-    const r = add(tip, [1, -0.9], u(4.5));
+    const tip = add(t, [0, -1], u(BODY + 1.5 + k));
+    const l = add(tip, [-1, -0.9], u(5.5));
+    const r = add(tip, [1, -0.9], u(5.5));
     return (
-      line([l, tip, r], STEEL.iron, u(2.6), 1 - k * 0.5) +
-      line([l, tip, r], STEEL.steel, u(1.2), 1 - k * 0.5) +
-      line([lerp(l, tip, 0.2), tip], STEEL.edge, u(0.5), 1 - k * 0.5)
+      line([l, tip, r], STEEL.iron, u(3.4), 1 - k * 0.5) +
+      line([l, tip, r], STEEL.steel, u(1.7), 1 - k * 0.5) +
+      line([lerp(l, tip, 0.2), tip], STEEL.edge, u(0.6), 1 - k * 0.5)
     );
   };
 
@@ -336,8 +345,8 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
     const root = on(c, u(RIM_OUT), back);
     const up = /** @type {Pt} */ ([0, -1]);
     const pole = add(root, up, u(9));
-    const tip = add(add(pole, v, u(5.5)), up, -u(1.5));
-    const low = add(pole, up, -u(4));
+    const tip = add(add(pole, v, u(7.5)), up, -u(1.5));
+    const low = add(pole, up, -u(5));
     return (
       line([root, pole], STEEL.iron, u(1.6), 1) +
       poly(
