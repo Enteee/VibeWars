@@ -358,6 +358,11 @@ export interface ImpactFrame {
   readonly hits: readonly ImpactHit[];
   /** Whether the caster gained energy from it. */
   readonly energy: boolean;
+  /**
+   * Whether it lengthened its caster's recharge (#5502): a `recharge-lengthened`
+   * on the caster, as Rage of the Ntouka's trigger puts on each adrenal use.
+   */
+  readonly lengthened: boolean;
   /** The longest Burning it set, s; 0 for none. */
   readonly burnSeconds: number;
   /** The health the caster gave up for it, summed (#5383); 0 for none. */
@@ -425,6 +430,12 @@ export interface ImpactArt {
    * that draws that case: any other would start playing on every such strike.
    */
   readonly energyOnly?: true;
+  /**
+   * Whether it plays at its caster for a strike that only lengthened the
+   * caster's recharge and hit nobody (#5502): Rage of the Ntouka's flick. Only
+   * for an art that draws that case, as `energyOnly`.
+   */
+  readonly lengthenOnly?: true;
   /**
    * Whether a body this strike only took statuses off is one of its hits
    * (#5374): Order of Apostasy's tear. Only for an art that draws that case:
@@ -529,6 +540,12 @@ export interface OnBodyFrame {
    * minions Verata bound to it, for an art that `wantsBound`; 0 for any other.
    */
   readonly bound: number;
+  /**
+   * Its body's weapon tip, world px, lifted, where the renderer draws it this
+   * frame (#5502), for an art that `wantsTip`: a signet held in the blade.
+   * `undefined` for any other, knocked down, or holding nothing.
+   */
+  readonly tip: Point | undefined;
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
@@ -547,6 +564,8 @@ export interface OnBodyArt {
   readonly wantsMinion?: true;
   /** Whether it counts the minions its body keeps by the eye (#5412): the scene finds `bound` only for these. */
   readonly wantsBound?: true;
+  /** Whether it hangs on its body's weapon tip (#5502): the scene finds `tip` only for these. */
+  readonly wantsTip?: true;
 }
 
 /**

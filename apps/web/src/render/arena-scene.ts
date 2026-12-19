@@ -4801,6 +4801,7 @@ export class ArenaScene extends Phaser.Scene {
       casterFeet: caster === undefined ? undefined : caster.position,
       hits,
       energy: strike.energy,
+      lengthened: strike.lengthened,
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
       casterLost: strike.casterLost,
@@ -5559,7 +5560,7 @@ export class ArenaScene extends Phaser.Scene {
     }
     // On the body layer, after the body and its self rim: every mark draws over the rings.
     this.drawBodyRings(g, actor);
-    this.drawOnBody(band, actor);
+    this.drawOnBody(band, actor, cueTip);
     this.drawLocks(band, actor);
     this.drawConditionCues(band, actor, cueFacing, cueTip);
 
@@ -5726,7 +5727,11 @@ export class ArenaScene extends Phaser.Scene {
    * category rings: each at its feet under the body, and on it over the
    * body, under its bars; in status id order, so a frame never reshuffles them.
    */
-  private drawOnBody(band: (typeof this.bands)[number], actor: RenderableActor): void {
+  private drawOnBody(
+    band: (typeof this.bands)[number],
+    actor: RenderableActor,
+    tip: Vec2 | undefined,
+  ): void {
     // Most bodies wear no signature status: they leave before anything is allocated.
     if (
       !actor.statuses.some((status) => onBodyOf(status.id) !== undefined) &&
@@ -5791,6 +5796,7 @@ export class ArenaScene extends Phaser.Scene {
             ? closestMinion(this.drawnActors, actor.id, actor.position)
             : undefined,
         bound: art.wantsBound === true ? boundTo(this.eyes, actor.id) : 0,
+        tip: art.wantsTip === true ? tip : undefined,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };
@@ -5810,7 +5816,14 @@ export class ArenaScene extends Phaser.Scene {
     // use that spent a charm likewise (#5476), and a swing
     // that spent a stance (#5485).
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
-      const last = { ...frame, at: actor.position, tall, radius: actor.radius };
+      // The blade where it is now (#5502): a signet's break leaves from it.
+      const last = {
+        ...frame,
+        at: actor.position,
+        tall,
+        radius: actor.radius,
+        tip: frame.tip === undefined ? undefined : tip,
+      };
       end.paint(
         band.marks,
         {

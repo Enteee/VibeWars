@@ -420,3 +420,119 @@ describe("the texts (#1592)", () => {
     );
   });
 });
+
+describe("the ends and the trigger the signatures read (#5502)", () => {
+  const SIGNETS_BAR = ["warrior.power-attack", SHIELD_STANCE];
+  const POWER_ATTACK = "warrior.power-attack";
+
+  /** `w` swings at `f` once: every log entry until the swing landed or was blocked. */
+  function swung(sim: MatchSimulation) {
+    expect(sim.requestAttack("w", "f")).toEqual({ ok: true });
+    for (let i = 0; i < 4 * RULES.tickRateHz; i += 1) {
+      const entries = sim.step(DT).log.filter((entry) => entry.sourceId === "w");
+      const swing = entries.find(
+        (entry) =>
+          entry.cause === "weapon" &&
+          entry.events.some(
+            (event) =>
+              (event.kind === "damage" && event.targetId === "f") ||
+              event.kind === "attack-blocked",
+          ),
+      );
+      if (swing !== undefined) {
+        return swing;
+      }
+    }
+    throw new Error("w's swing never landed");
+  }
+
+  /** `w` uses the bar's `skillId` on `f`: every log entry until the skill's own was logged. */
+  function usedLogging(sim: MatchSimulation, bar: readonly string[], skillId: string) {
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", bar.indexOf(skillId))?.check).toEqual({ ok: true });
+    const entries = [];
+    for (let i = 0; i < 5 * RULES.tickRateHz; i += 1) {
+      entries.push(...sim.step(DT).log.filter((entry) => entry.sourceId === "w"));
+      if (entries.some((entry) => entry.skillId === skillId)) {
+        // A trigger it fired is logged in the same tick, or the next.
+        entries.push(...sim.step(DT).log.filter((entry) => entry.sourceId === "w"));
+        return entries;
+      }
+    }
+    throw new Error(`${skillId} never landed`);
+  }
+
+  const expired = (events: readonly CombatEvent[], statusId: string): boolean =>
+    events.some(
+      (event) =>
+        event.kind === "status-expired" && event.targetId === "w" && event.statusId === statusId,
+    );
+
+  it("Signet of Strength's last attack, blocked, ends it in the swing's own entry", () => {
+    const sim = match([], warrior({ skillBar: SIGNETS_BAR }));
+    const w = get(sim, "w").combatant;
+    w.statuses.apply("signet-of-strength", Number.POSITIVE_INFINITY, "w", NO_RANKS);
+    const held = w.statuses.get("signet-of-strength");
+    if (held === undefined) {
+      throw new Error("no signet");
+    }
+    held.attacksMadeLeft = 1;
+    get(sim, "f").combatant.statuses.apply("shield-bash", 10, "f", NO_RANKS);
+    const swing = swung(sim);
+    expect(swing.events.some((event) => event.kind === "attack-blocked")).toBe(true);
+    expect(expired(swing.events, "signet-of-strength")).toBe(true);
+    expect(w.statuses.has("signet-of-strength")).toBe(false);
+  });
+
+  it("Signet of Strength's last attack, an attack skill, ends it under that skill", () => {
+    const sim = match([], warrior({ skillBar: SIGNETS_BAR }));
+    const w = get(sim, "w").combatant;
+    gainStrikes(w, 10, 0);
+    w.statuses.apply("signet-of-strength", Number.POSITIVE_INFINITY, "w", NO_RANKS);
+    const held = w.statuses.get("signet-of-strength");
+    if (held === undefined) {
+      throw new Error("no signet");
+    }
+    held.attacksMadeLeft = 1;
+    const entries = usedLogging(sim, SIGNETS_BAR, POWER_ATTACK);
+    const own = entries.filter((entry) => entry.skillId === POWER_ATTACK);
+    expect(own.some((entry) => expired(entry.events, "signet-of-strength"))).toBe(true);
+    expect(w.statuses.has("signet-of-strength")).toBe(false);
+  });
+
+  it("Signet of Stamina ends in a plain hit's entry, and a blocked swing keeps it", () => {
+    const sim = match([], warrior({ skillBar: SIGNETS_BAR }));
+    const w = get(sim, "w").combatant;
+    w.statuses.apply("signet-of-stamina", Number.POSITIVE_INFINITY, "w", NO_RANKS);
+    get(sim, "f").combatant.statuses.apply("shield-bash", 10, "f", NO_RANKS);
+    const blocked = swung(sim);
+    expect(blocked.events.some((event) => event.kind === "attack-blocked")).toBe(true);
+    expect(w.statuses.has("signet-of-stamina")).toBe(true);
+    // Shield Bash knocked `w` down: it stands again first.
+    while (w.knockdownRemaining > 0) {
+      sim.step(DT);
+    }
+    const hit = swung(sim);
+    expect(damageTo(hit.events, "f").length).toBeGreaterThan(0);
+    expect(expired(hit.events, "signet-of-stamina")).toBe(true);
+  });
+
+  it("Rage of the Ntouka logs its own entry, only the lengthened recharge, on an adrenal use", () => {
+    const sim = match([], warrior({ equipment: AXE }));
+    usedQuietly(sim, RAGE_OF_THE_NTOUKA);
+    const entries = usedLogging(sim, BAR, CLEAVE);
+    const rage = entries.filter((entry) => entry.skillId === RAGE_OF_THE_NTOUKA);
+    expect(rage).toHaveLength(1);
+    expect(rage[0]?.cause).toBe("skill");
+    expect(rage[0]?.events).toEqual([
+      { kind: "recharge-lengthened", targetId: "w", skillId: CLEAVE, seconds: 3 },
+    ]);
+  });
+
+  it("Rage of the Ntouka logs nothing of its own on a non-adrenal use", () => {
+    const sim = match();
+    usedQuietly(sim, RAGE_OF_THE_NTOUKA);
+    const entries = usedLogging(sim, BAR, SHIELD_STANCE);
+    expect(entries.filter((entry) => entry.skillId === RAGE_OF_THE_NTOUKA)).toEqual([]);
+  });
+});

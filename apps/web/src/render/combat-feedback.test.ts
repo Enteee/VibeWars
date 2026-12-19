@@ -838,6 +838,7 @@ describe("signature strikes (#5279)", () => {
         },
       ],
       energy: true,
+      lengthened: false,
       burnSeconds: 3,
       casterPaid: 0,
       casterLost: false,
@@ -1682,6 +1683,49 @@ describe("playsAtCaster (#5386)", () => {
       events: [...beat.events, { kind: "heal", targetId: "me", amount: 20 }],
     });
     expect(struck !== undefined && playsAtCaster(struck, other)).toBe(false);
+  });
+});
+
+describe("a lengthened recharge (#5502)", () => {
+  /** Rage of the Ntouka's trigger on an adrenal use: its only event lengthens the bearer's recharge. */
+  const rage: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "warrior.rage-of-the-ntouka",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [
+      { kind: "recharge-lengthened", targetId: "me", skillId: "warrior.bulls-strike", seconds: 3 },
+    ],
+  };
+
+  it("hits nobody and plays at the caster only for an art that draws it", () => {
+    const strike = signatureStrikeOf(rage);
+    const art = signatureOf("warrior.rage-of-the-ntouka")?.impact;
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (strike === undefined || art === undefined || other === undefined) {
+      throw new Error("Rage of the Ntouka and Mind Burn have impacts");
+    }
+    expect(strike).toMatchObject({ onCaster: false, hits: [], lengthened: true, energy: false });
+    expect(playsAtCaster(strike, art)).toBe(true);
+    expect(playsAtCaster(strike, other)).toBe(false);
+    expect(playsAtCaster({ ...strike, lengthened: false }, art)).toBe(false);
+  });
+
+  it("is never set by a recharge lengthened on another body", () => {
+    const strike = signatureStrikeOf({
+      ...rage,
+      events: [
+        {
+          kind: "recharge-lengthened",
+          targetId: "them",
+          skillId: "warrior.bulls-strike",
+          seconds: 3,
+        },
+      ],
+    });
+    expect(strike?.lengthened).toBe(false);
   });
 });
 

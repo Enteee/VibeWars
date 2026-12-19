@@ -135,6 +135,8 @@ export interface SignatureStrike {
   readonly hits: readonly StrikeHit[];
   /** Whether the caster gained energy from it. */
   readonly energy: boolean;
+  /** Whether it lengthened its caster's recharge (#5502): Rage of the Ntouka's trigger. */
+  readonly lengthened: boolean;
   /** The longest Burning it set, s; 0 for none. */
   readonly burnSeconds: number;
   /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
@@ -153,11 +155,15 @@ export interface SignatureStrike {
 /**
  * Whether a strike that hit nobody plays where its caster stands: one cast on
  * its caster (#5336), or one that only gave it Energy, for an art that draws
- * that (#5386), an Ether sash's beat.
+ * that (#5386), an Ether sash's beat, or only lengthened its recharge (#5502),
+ * Rage of the Ntouka's flick.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
-    strike.hits.length === 0 && (strike.onCaster || (strike.energy && art.energyOnly === true))
+    strike.hits.length === 0 &&
+    (strike.onCaster ||
+      (strike.energy && art.energyOnly === true) ||
+      (strike.lengthened && art.lengthenOnly === true))
   );
 }
 
@@ -232,6 +238,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   const drained = new Map<string, number>();
   const gained = new Set<string>();
   let energy = false;
+  let lengthened = false;
   let burnSeconds = 0;
   let casterPaid = 0;
   let casterLost = false;
@@ -286,6 +293,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       hitOf(event.targetId).interrupted = true;
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
+    } else if (event.kind === "recharge-lengthened" && event.targetId === message.casterSessionId) {
+      // Never a hit: the flick is drawn at the caster (#5502).
+      lengthened = true;
     } else if (event.kind === "energy-gain") {
       // Another body's, as Power Return's refund to its foe, is that hit's (#5476).
       gained.add(event.targetId);
@@ -365,6 +375,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     ),
     hits: [...hits].map(([id, hit]) => ({ id, ...hit })),
     energy,
+    lengthened,
     burnSeconds,
     casterPaid,
     casterLost,
