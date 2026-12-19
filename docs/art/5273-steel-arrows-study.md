@@ -94,9 +94,9 @@ Row numbers are the board's.
    there. There is no "unblockable" tell; the block simply never
    happens.
 4. **Hunter's Shot** (5e, 1 s, 10 s): Bleeding 20.6 s. The cut, three
-   drops falling off the entry in the drop colour. The game applies it
-   always, standing foe or not (`catalog/ranger.ts` has no mover
-   clause); the board draws the game, not the wiki.
+   drops falling off the entry in the drop colour. It applies on
+   every hit, standing foe or not: neither the catalog nor the wiki asks
+   for a mover.
 5. **Screaming Shot** (10e, 0 s, 8 s): +22, Bleeding 17 s on a foe
    within earshot when it lands. The shriek: two pairs of thin speed
    lines beside the smear, the one flight that differs at the same
@@ -110,8 +110,11 @@ Row numbers are the board's.
    smear. On a runner the land pays three places with no overlap: the
    cut at the chest, the barb's barbs and dust at the feet, the push on
    the floor. On a stander the strike and the cut only. The client has
-   no "was moving" on a hit; the barb keys on `applied`, which is true
-   only when the foe was moving or down.
+   no "was moving" on a hit, and the +22 is folded into the one damage
+   packet, so it cannot see the bonus either. Crippled in `applied` is
+   the proxy for both the barb and the push: it is true exactly when the
+   foe was moving or down, and it fails only if the bonus hit but
+   crippled was not applied.
 7. **Burning Arrow** (elite, 10e, 0 s, 5 s): +26, Burning 6.8 s. The
    brand: the shaft's end hot in the flame colour and three tongues at
    the entry, with the push for the bonus. The only warm mark of ours on
@@ -260,7 +263,10 @@ Checked against `origin/main` at `45f7b84`:
 - **The foe's state is not on the frame.** There is no "was moving" or
   "was within earshot" on a hit. Melandru's barb and Screaming Shot's
   cut key on `applied`, which is true exactly when the condition held.
-  The push keys on `damage` on the hit. Nothing keys on an amount: the
+  The push keys on `damage` on the hit, except Melandru's: its bonus is
+  a conditional fold into the one damage packet, so its push keys on
+  crippled in `applied`, the same condition. That is a proxy, and it
+  fails if the bonus hit but crippled was not applied. Nothing keys on an amount: the
   push is 1 or 0.8 by skill, not by number.
 - **Armor penetration and adrenaline are not on the frame.** Neither
   has an event. The pierce is fixed per skill (Penetrating and

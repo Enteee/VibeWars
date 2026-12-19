@@ -19,7 +19,7 @@
 //   power-shot         10e 0s  3s   +45
 //   pin-down           15e 0s  8s   crippled 12.6 s
 //   crippling-shot  E  10e 0s  2s   crippled 12 s, unblockable
-//   hunters-shot        5e 1s 10s   bleeding 20.6 s (always; the wiki wants a mover)
+//   hunters-shot        5e 1s 10s   bleeding 20.6 s (on every hit)
 //   screaming-shot     10e 0s  8s   +22; bleeding 17 s if the foe is within earshot
 //   melandrus-shot  E   5e 1s 12s   bleeding 21 s; +22 and crippled 13 s vs moving/knocked
 //   burning-arrow   E  10e 0s  5s   +26, burning 6.8 s
@@ -207,8 +207,10 @@ const rows = [];
       ranger(c1, aim1, { draw: 1, point: 1, cast: 0.6, bar: false }),
     ],
     air:
-      text(118, 48, "the renderer's draw: a plain shot", 9, C.inkDim) +
-      text(118, 174, "the same draw with THE POINT: a skill", 9, C.inkDim),
+      text(118, 44, "the renderer's draw:", 9, C.inkDim) +
+      text(118, 56, "a plain shot", 9, C.inkDim) +
+      text(118, 170, "the same draw with", 9, C.inkDim) +
+      text(118, 182, "THE POINT: a skill", 9, C.inkDim),
   });
   // the flight: three arrows
   const dr = /** @type {Pt} */ ([1, 0]);
@@ -373,7 +375,7 @@ const baseline = {
 // 4 Hunter's Shot ------------------------------------------------------------------------
 {
   rows.push({
-    name: "Hunter's Shot (5e, 1 s, 10 s): Bleeding 20.6 s. The cut. The game applies it always; the wiki wants a mover.",
+    name: "Hunter's Shot (5e, 1 s, 10 s): Bleeding 20.6 s. The cut. It applies on every hit, standing foe or not.",
     beats: [
       baseline.draw({ cast: 0.7 }),
       baseline.flight(),
@@ -388,7 +390,7 @@ const baseline = {
     captions: [
       "The draw over a one-second activation: the cast bar is longer than Power Shot's half swing, the point the same.",
       "The flight: the plain smear. Hunter's Shot is the cheapest arrow on the board and looks like it: nothing on the smear.",
-      "The land: the strike at the chest and THE CUT, three drops falling off the entry in the renderer's drop colour, 400 ms: `applied` holds bleeding. In the game it holds it on a standing foe too (catalog/ranger.ts has no mover clause); the board draws the game.",
+      "The land: the strike at the chest and THE CUT, three drops falling off the entry in the renderer's drop colour, 400 ms: `applied` holds bleeding. It holds on a standing foe too: neither the catalog nor the wiki asks for a mover.",
       "Then the renderer's bleeding cue, drops off the body's side for the 20.6 s. Ours is over at the handover; a Bleeding put on by an arrow looks like one put on by a sword.",
     ],
   });
@@ -456,8 +458,8 @@ const baseline = {
     captions: [
       "The draw at a running foe, the elite point. The motion lines are the study's stand-in; in game the body slides. The runner must be running when the arrow lands, not when it leaves.",
       "The flight at the runner: the elite smear. The arrow leads the target (the simulation aims at a lead point) and the smear follows the arrow, so it points where the foe will be.",
-      "The land on the runner: the cut (always), the barb's barbs and dust (crippled was applied) and the push (the bonus hit). Three payoffs, three places: chest, shaft and feet, floor. `applied` is the whole read for the barb.",
-      "A standing foe: the strike and the cut, no barbs, no dust, no push. The client has no 'was moving' on a hit; the barb keys on crippled in `applied`, which is true only when the foe was moving or down.",
+      "The land on the runner: the cut (always), the barb's barbs and dust, and the push. Three payoffs, three places: chest, feet, floor. Crippled in `applied` is the read for the barb AND the push: the +22 is folded into the one damage packet, unseen by the client.",
+      "A standing foe: the strike and the cut, no barbs, no dust, no push. The client has no 'was moving' on a hit; crippled in `applied` is the proxy for the condition, true only when the foe was moving or down. It fails if the bonus hit but crippled was not applied.",
     ],
   });
 }
