@@ -511,6 +511,12 @@ export interface OnBodyFrame {
    * Symbolic Posture or an Echo spent lights.
    */
   readonly spentBy: string | null;
+  /**
+   * Whether a swing or arrow ended this status, from its `status-expired` in
+   * that swing's `cause: "weapon"` message; `false` while worn, run out,
+   * stripped or spent by a skill (#5485): Enraging Charge thrown by a hit.
+   */
+  readonly endedBySwing: boolean;
   /** Whether it carries any hex this frame (#5384): Well of Darkness' veil is only on those. */
   readonly hexed: boolean;
   /**

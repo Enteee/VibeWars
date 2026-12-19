@@ -26,6 +26,7 @@
  * the floor for its life. Nothing waits on travel, and nothing fades.
  */
 
+import { none } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { ENCHANT_RING_OFFSET } from "./body-rings.js";
 import { capped, clamp01 } from "./fire-signatures.js";
@@ -456,6 +457,24 @@ export function kiteOn(frame: { at: Point; tall: number; radius: number }): Poin
   const centreY = frame.at.y - frame.tall * 0.4;
   return { x: frame.at.x + OFF_HAND.x * frame.radius, y: centreY + OFF_HAND.y * frame.radius };
 }
+
+/**
+ * A stance rider's fall alone (#5485): Bull's Charge's knockdown under the foe
+ * it knocked, from the stance's own message. A hit that knocked nothing, or
+ * the stance's self-cast, draws nothing.
+ */
+export const RIDER_FALL: ImpactArt = {
+  life: () => FALL_SECONDS,
+  paintGround(painter, frame) {
+    for (const hit of frame.hits) {
+      if (hit.knocked) {
+        paintWeight(painter, frame, hit, 2);
+      }
+    }
+  },
+  paintAir: none,
+  bounds: strikeBounds,
+};
 
 /**
  * Shield Bash's land. Its cast marks the Warrior: the kite raised before it

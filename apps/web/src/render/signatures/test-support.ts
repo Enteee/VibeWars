@@ -269,6 +269,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     backfiredAt: null,
     renewedAt: null,
     spentBy: null,
+    endedBySwing: false,
     hexed: false,
     minion: undefined,
     bound: 0,

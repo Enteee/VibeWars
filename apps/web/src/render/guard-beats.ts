@@ -141,39 +141,59 @@ export const SPENT_END_SECONDS = 0.5;
 /**
  * The spent-end map (#5476): which skill's use ended each body's status,
  * read from the `status-expired` events a skill's message carries, so a
- * charm spent by a use (Symbolic Posture, Echo, Arcane Echo) can light. A
+ * charm spent by a use (Symbolic Posture, Echo, Arcane Echo) can light;
+ * and which a swing or arrow ended (#5485), from a `cause: "weapon"`
+ * message's, so a stance spent by a hit (Enraging Charge) can throw. A
  * run-out has no such message, and a strip is a `status-removed`.
  */
 export class SpentEnds {
-  readonly #byKey = new Map<string, { readonly skillId: string; readonly at: number }>();
+  /** Each end by body and status: the skill whose use ended it, `null` for a swing. */
+  readonly #byKey = new Map<string, SpentEnd>();
 
   /** Forget every end: a new arena. */
   public clear(): void {
     this.#byKey.clear();
   }
 
-  /** Take `message`'s `status-expired` events, a skill's, as ends by that skill at match clock `clock`. */
+  /**
+   * Take `message`'s `status-expired` events, a skill's or a swing's, as
+   * ends by that skill or by a swing at match clock `clock`.
+   */
   public add(message: CombatMessage, clock: number): void {
-    if (message.cause !== "skill") {
+    if (message.cause !== "skill" && message.cause !== "weapon") {
       return;
     }
+    const skillId = message.cause === "skill" ? message.skillId : null;
     for (const event of message.events) {
       if (event.kind === "status-expired") {
-        this.#byKey.set(`${event.targetId}\u0000${event.statusId}`, {
-          skillId: message.skillId,
-          at: clock,
-        });
+        this.#byKey.set(`${event.targetId}\u0000${event.statusId}`, { skillId, at: clock });
       }
     }
   }
 
   /**
    * The skill whose use ended `actorId`'s `statusId`, as it stands at
-   * `clock`; `null` once its 500 ms are past. One later than `clock` stands
-   * too: an end beat asks at the clock its look was last worn.
+   * `clock`; `null` once its 500 ms are past, or for a swing's end. One
+   * later than `clock` stands too: an end beat asks at the clock its look
+   * was last worn.
    */
   public of(actorId: string, statusId: string, clock: number): string | null {
-    const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
-    return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end.skillId : null;
+    return this.#standing(actorId, statusId, clock)?.skillId ?? null;
   }
+
+  /** Whether a swing or arrow ended `actorId`'s `statusId`, as it stands at `clock`, read as `of` is. */
+  public bySwing(actorId: string, statusId: string, clock: number): boolean {
+    const end = this.#standing(actorId, statusId, clock);
+    return end?.skillId === null;
+  }
+
+  #standing(actorId: string, statusId: string, clock: number): SpentEnd | undefined {
+    const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
+    return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end : undefined;
+  }
+}
+
+interface SpentEnd {
+  readonly skillId: string | null;
+  readonly at: number;
 }

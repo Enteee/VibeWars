@@ -104,10 +104,12 @@ describe("the signature registry (#5272)", () => {
  * losses play only on the frame's `energy`, `casterLost` or a hit's
  * `energyLost`: arcane-economy.test.ts tests them. So is Shield Bash
  * (#5451), whose cast is a marked hit and whose trigger a knocked one:
- * steel-blows.test.ts tests it.
+ * steel-blows.test.ts tests it. So is Bull's Charge (#5485), whose rider
+ * draws only a knocked hit: steel-stances.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
+  "warrior.bulls-charge",
   "necromancer.taste-of-pain",
   "necromancer.virulence",
   "necromancer.rotting-flesh",
