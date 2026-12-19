@@ -190,10 +190,10 @@ const rows = [];
       }),
     ],
     captions: [
-      "THE PURSE: a glass square at the chest, the seal's place, inside the brass ring: what an Energy enchantment promises. Full of motes it pays on its end: Mantra of Recall (gold), Signet of Recall with a long sheet beside it (time). A pane and a mote: Auspicious. One mote in a ring: Channeling. Four in a column, gold: Lyssa's Aura.",
-      "THE SEALED LOCK (left): the lock board's grey pane at the foe's hand slot, gold edged, with the seal's diamond on it: Signet of Humility's disable. THE PRICE (middle): the seal grey and a short shutter on the Mesmer's own hand slot. Right, Domination's lock for comparison: the frozen pink snap says an interrupt did it.",
-      "THE FOUR GLYPHS, the hex board's pane at the slot: a crown of three squares (Ether Lord), an empty mote outline (Ether Phantom: Energy that is not there), a swing past a mote (Spirit of Failure), two bars over a mote (Spirit Shackles). Lilac halo over the bar, as every hex.",
-      "THE TRICKLE (left): a mote at a time rising from the purse into the head, a loop: a regeneration worn. THE LEAK (middle): a mote at a time rising off the head and fading, a loop: a degeneration worn. THE PAYOUT (right): the purse cracks and fades, its motes rise into the head, two columns past ten.",
+      "THE PURSE: a glass square at the chest, in the brass ring: what an Energy enchantment promises. Full, it pays on its end: Mantra of Recall (gold), Signet of Recall with a sheet (time). Pane and mote: Auspicious. Mote in a ring: Channeling. Four gold: Lyssa's Aura.",
+      "THE SEALED LOCK (left): the lock board's grey pane at the foe's hand slot, gold edged, with the seal's diamond: Humility's disable. THE PRICE (middle): seal grey and a short shutter on the Mesmer's own slot. Right, Domination's lock: a pink snap, an interrupt.",
+      "THE FOUR GLYPHS on the hex board's pane: a crown of three squares (Ether Lord), an empty mote outline (Ether Phantom: Energy that is not there), a swing past a mote (Spirit of Failure), two bars over a mote (Spirit Shackles). Lilac halo over the bar, as every hex.",
+      "THE TRICKLE (left): motes rising one at a time from the purse into the head, a loop: regeneration worn. THE LEAK (middle): the same, off the head and fading: degeneration worn. THE PAYOUT (right): the purse cracks and its motes rise into the head in two columns.",
     ],
   });
 }
@@ -531,7 +531,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "CAST: 2 s. The hex board's cast (hand ring, thread to the slot, the pane forming with its crown) and the Mesmer's own head shedding every mote it has: energy-loss on the caster, all of it, under the hex's id. Board A's loss, turned on yourself: rising motes are Energy lost, whoever's head.",
+      "CAST: 2 s. The hex board's cast (hand ring, thread to the slot, the pane forming with its crown) and the Mesmer's own head shedding every mote it has: energy-loss on the caster, all of it, under the hex's id. Board A's loss, turned on yourself.",
       "WORN: 9 s of two loops. The foe wears the crown pane and the leak: a mote at a time rising off its head and fading. The Mesmer wears the trickle: a mote at a time rising into its head from the chest. No purse, no ring: the Mesmer's half is a skill effect, worn bare.",
       "THE TWO HALVES at 2.4x: the Lord's crown, three squares and a bar, over the leaking head on the right; the trickle climbing into the head on the left. There is no pay beat: the pips are the pay, and both loops are keyed on their worn status, not on an amount.",
       "THE END: at 9 s the pane fades, the halo goes, both loops stop. Stripped early, the same fade behind board B's lift, and the Mesmer's half ends with it (the two statuses are one skill). Nothing is paid at the end: Ether Lord was paid in advance, by the Mesmer.",
@@ -616,7 +616,7 @@ const rows = [];
     captions: [
       "CAST: 3 s, the longest cast on the board, 15 Energy: the hex board's cast and the pane forming with a swing past a mote: a steel slant that misses the square at its foot. Steel is the body's own colour, borrowed from the stances: this hex is about attacks.",
       "WORN: 30 s on an attacker. The foe swings (the renderer's steel arc) at an ally and hits: nothing happens, three times in four. The pane hangs at the slot, the halo over the bar; the glyph is the only thing on the body that says the odds are now against it.",
-      "THE PAY: the swing misses (attack-missed, the renderer's float), the pane flashes, and three motes form at the foe's hand, where the swing went astray, and fly to the Mesmer's head: a siphon without a thread (energy-gain under the hex's id; the caster is the Mesmer).",
+      "THE PAY: the swing misses (attack-missed, the renderer's float), the pane flashes, and three motes form at the foe's hand, where the swing went astray, and fly to the Mesmer's head: a siphon without a thread (energy-gain under the hex's id).",
       "THE END: at 30 s the pane fades and the halo goes. Nothing is paid at the end, nothing is paid when stripped: Spirit of Failure pays only on the miss, and a foe that stops attacking pays nothing at all, which is what the Mesmer wanted anyway.",
     ],
   });
@@ -658,7 +658,7 @@ const rows = [];
     captions: [
       "CAST: 3 s, the hex board's cast, the pane forming with two plum bars over a mote: the shackle, and the Energy it costs each swing. The shortest recharge on the board (8 s): a Mesmer can keep two foes in them.",
       "WORN: 17 s. Nothing moves while the foe does not attack; the pane is the only mark. This and Spirit of Failure are the two attack hexes of the board, and the two end panels of these rows put them side by side.",
-      "THE PAY: the foe swings (the steel arc) and the pane flashes; five motes rise off its head and fade: energy-loss, lost, not taken. The Mesmer gains nothing and no thread is drawn: Shackles punish, Failure pays. Rising motes are the foe's loss on every Mesmer board.",
+      "THE PAY: the foe swings (the steel arc) and the pane flashes; five motes rise off its head and fade: energy-loss, lost, not taken. The Mesmer gains nothing and no thread is drawn: Shackles punish, Failure pays.",
       "READS APART at 2.4x: Failure's slant past a mote, Shackles' two bars over a mote. A slant is an attack that went wrong; bars are a cost. Both carry a mote at the bottom: both are about Energy and attacks, and the top half says which way the Energy goes.",
     ],
   });
@@ -681,7 +681,7 @@ const kitOn = (rnd) => {
   });
 };
 
-/** The five purses at 2.4x, bodies staggered so no body covers its neighbour's chest. */
+/** The five purses at 2.4x, bodies staggered so no body covers its neighbour's chest, no bars so none crosses a purse. */
 const pursesClose = () =>
   scene({
     Z: 2.4,
@@ -691,10 +691,13 @@ const pursesClose = () =>
       "auspicious",
       "channeling",
       "lyssa",
-    ]).map((kind, i) => pursed([28 + i * 48.5, i % 2 === 0 ? 200 : 150], kind, {}, D2)),
+    ]).map((kind, i) => ({
+      ...pursed([28 + i * 48.5, i % 2 === 0 ? 180 : 130], kind, {}, D2),
+      bar: false,
+    })),
   });
 
-/** The four glyph panes and board A's leech pane at 3.6x: bodies low, drawn left over right so every pane is clear. @param {Rnd} rnd */
+/** The four glyph panes and board A's leech pane at 3.6x: bodies without bar or halo, drawn left over right so every pane is clear. @param {Rnd} rnd */
 const glyphsClose = (rnd) => {
   const kinds = /** @type {import("./arcane-economy-vocab.mjs").EtherGlyph[]} */ ([
     "lord",
@@ -702,9 +705,13 @@ const glyphsClose = (rnd) => {
     "failure",
     "shackles",
   ]);
-  const actors = kinds.map((g, i) => hexedWith([4 + i * 56, 246 - i * 3], g, { rnd }, D36));
-  const leech = /** @type {Pt} */ ([4 + 4 * 56, 246 - 12]);
-  actors.push(wear({ ...plain(leech, C.foe, 0.7), hexed: true }, D36.leechMark(leech, { rnd })));
+  const actors = kinds.map((g, i) => ({
+    ...hexedWith([-20 + i * 52, 152 - i * 3], g, { rnd }, D36),
+    bar: false,
+    hexed: false,
+  }));
+  const leech = /** @type {Pt} */ ([-20 + 4 * 52, 152 - 12]);
+  actors.push({ ...wear(plain(leech, C.foe, 0.7), D36.leechMark(leech, { rnd })), bar: false });
   return scene({ Z: 3.6, actors });
 };
 
@@ -858,7 +865,7 @@ extraRow(
       ],
       [
         crowd(rnd),
-        "The 4v4 at 1 px/unit: a Recall purse paying out in two columns, a Channeling cast with three motes flying in from three foes, an Ether Lord foe leaking. Columns and flying motes read at game zoom; the purse's contents do not and need not: the glass square on brass does the work.",
+        "The 4v4 at 1 px/unit: a Recall purse paying out in two columns, a Channeling cast with three motes flying in from three foes, an Ether Lord foe leaking. Columns and flying motes read at game zoom; the purse's contents need not: the glass square on brass does the work.",
         STUDY,
       ],
     ],
@@ -889,21 +896,21 @@ const svg =
   text(
     LEFT,
     H - 36,
-    `glass ${ARCANE.glass} · pane ${ARCANE.pane} · plum ${ARCANE.plum} (every edge) · mote ${ARCANE.mote} (Energy) · violet ${ARCANE.violet} (the seal's diamond) · grey ${D.L.GREY} (a skill gone) · gold ${GOLD} (elite) · brass ${BRASS}, violet ${PANE_V}: other rings`,
+    `glass ${ARCANE.glass} · pane ${ARCANE.pane} · plum ${ARCANE.plum} (edges) · mote ${ARCANE.mote} (Energy) · violet ${ARCANE.violet} (seal) · grey ${D.L.GREY} (skill gone) · gold ${GOLD} (elite) · brass ${BRASS}, violet ${PANE_V} (rings)`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 22,
-    `steel ${STEEL}: Failure's swing only · heal ${HEAL} unused: nothing here is Health · pink: the flash only · nothing shakes, nothing is red or blue · a mote is Energy, a pane a skill, a drawn-out sheet time`,
+    `steel ${STEEL}: Failure's swing only · heal ${HEAL} unused · pink: the flash only · nothing shakes, nothing red or blue · a mote is Energy, a pane a skill, a sheet time`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · purse ${String(D.PURSE)} u at the chest (y-5) · tiny mote 1.1 u, 5 a row · pane 5.2x7.2 u at the slot · lock 4.4 u at the hand slot · payout and gather: two columns past ten · the leak and the trickle are loops, one mote at a time`,
+    `bodies ${String(BODY)} u · purse ${String(D.PURSE)} u at the chest (y-5) · tiny mote 1.1 u, 5 a row · pane 5.2x7.2 u at the slot · lock 4.4 u at the hand · payout, gather: two columns past ten · leak, trickle: loops`,
     10,
     C.inkDim,
   ) +

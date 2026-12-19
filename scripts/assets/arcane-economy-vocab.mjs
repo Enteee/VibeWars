@@ -335,14 +335,13 @@ export const arcaneEconomyVocab = (/** @type {number} */ S) => {
         to[0] + Math.cos(ang) * u(12),
         to[1] + Math.sin(ang) * u(10),
       ]);
-      const t = k - (i % 3) * 0.12;
+      const t = Math.max(0, k - (i % 3) * 0.12);
       if (t >= 1) {
         gone++;
         continue;
       }
-      if (t < 0) continue;
       const d = dirTo(from, to);
-      s += mote(along(from, to, t), d, 1, a * Math.min(1, 0.3 + t * 1.4));
+      s += mote(along(from, to, t), d, 1, a * Math.min(1, 0.6 + t * 0.8));
     }
     if (gone > 0) s += disc(to[0], to[1], u(3 + Math.min(4, gone * 0.3)), ARCANE.mote, 0.4 * a);
     return s;
