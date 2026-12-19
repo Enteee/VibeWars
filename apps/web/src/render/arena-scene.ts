@@ -248,6 +248,7 @@ import {
   type ParticleBurst,
 } from "./body-impacts.js";
 import { FAVOR_DROP_SECONDS, paintFavorDrop, type FavorDrop } from "./favor-drops.js";
+import { MINION_BLOW_SECONDS, paintMinionBlow, type MinionBlow } from "./minion-blows.js";
 import {
   conditionMarks,
   cuePhase,
@@ -293,6 +294,7 @@ import {
   disenchanted,
   enchantMote,
   enchantmentsOf,
+  firstConditionOf,
   hexHalo,
   hexHaloCorner,
   hexHaloTurn,
@@ -444,7 +446,7 @@ import {
 } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { shakeIfSeen } from "./camera-shake.js";
-import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
+import { playsAtCaster, type DiseaseRun, type SignatureStrike } from "./combat-feedback.js";
 import {
   castCorpses,
   closestMinion,
@@ -478,6 +480,19 @@ import {
   struckBody,
   type RisenSeen,
 } from "./dark-risen.js";
+import {
+  boundTo,
+  creatureTurns,
+  EYE_SECONDS,
+  eyeBounds,
+  eyeOpen,
+  eyesAbove,
+  eyesAfter,
+  gazeBounds,
+  paintEye,
+  paintGaze,
+  skullOf,
+} from "./dark-verata.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
 import { BackfireBeats, GuardBeats, TurnBeats } from "./guard-beats.js";
@@ -525,6 +540,14 @@ import {
   rezShrineTop,
 } from "./rez-shrine-art.js";
 import { shrineGround, shrineOccluders, shrinePlinth, shrineVessel } from "./shrine-art.js";
+import {
+  paintWalkAir,
+  paintWalkGround,
+  taintedSourceOf,
+  WALK_SECONDS,
+  walkBounds,
+  type DiseaseWalk,
+} from "./dark-chills.js";
 import { DECOR_TEXTURE_SCALE, DecorTextureKeys, decorBounds, packDecor } from "./decor-bake.js";
 import {
   DECK_ART,
@@ -947,6 +970,8 @@ const FLOATING_FONT_SIZE: Readonly<Record<FloatingText["weight"], string>> = {
   normal: "13px",
   critical: "17px",
 };
+/** Tainted Flesh (#5414): the one strike drawn from the body it came from. */
+const TAINTED_FLESH_ID = "necromancer.tainted-flesh";
 const INK = "#d7dee8";
 /**
  * The outline under every floating number and cue: `BODY_EDGE` as a CSS
@@ -1443,6 +1468,10 @@ export class ArenaScene extends Phaser.Scene {
     readonly seed: number;
     /** Each struck body's enchantments as the strike was added (#5384). */
     readonly enchantments: ReadonlyMap<string, number>;
+    /** Each struck body's first condition as the strike was added (#5413). */
+    readonly conditions: ReadonlyMap<string, string | undefined>;
+    /** The body it came from (#5414), found as it was added: a Tainted Flesh bearer. */
+    readonly sourceId: string | undefined;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
@@ -1505,6 +1534,19 @@ export class ArenaScene extends Phaser.Scene {
   private impacts: Impact[] = [];
   /** Divine Favor drops falling onto brows (#5433), from when they were added, scene s. */
   private favorDrops: { readonly drop: FavorDrop; readonly startedAt: number }[] = [];
+  /** Minions' swings that carried a look (#5416), from when each was added, scene s. */
+  private minionBlows: {
+    readonly blow: MinionBlow;
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  private minionBlowSeed = 0;
+  /** Disease walking from body to body (#5414), from when each catch was added, scene s. */
+  private diseaseWalks: {
+    readonly run: DiseaseRun;
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
   /** Bodies just struck, just dead, just back (#3365). */
   private bodyFlashes: BodyFlash[] = [];
   private bodyDeaths: BodyDeath[] = [];
@@ -1700,6 +1742,17 @@ export class ArenaScene extends Phaser.Scene {
    * last stood: a spent one, or one a strike killed.
    */
   private risenGone: ReadonlyMap<string, RenderableActor> = new Map();
+  /**
+   * The creatures whose eye stayed open on their last turn (#5412), by id, to
+   * the owner that keeps them: the client's memory, which a late spectator lacks.
+   */
+  private eyes: ReadonlyMap<string, string> = new Map();
+  /** The eye beats playing (#5412), one per turn, from `startedAt` (scene s), and the owner its gaze runs from. */
+  private eyeBeats: {
+    readonly id: string;
+    readonly ownerId: string | undefined;
+    readonly startedAt: number;
+  }[] = [];
   /** The snapshot `risenSeen` was read off. */
   private risenSnapshot: ArenaSnapshot | undefined;
   /** The rises and vanishes playing (#5407), from `startedAt` (scene s); a rise hides its body's figure. */
@@ -1753,6 +1806,11 @@ export class ArenaScene extends Phaser.Scene {
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
+  /** The colour of the team against `id`: a steal's held copy (#5455) was a foe's. */
+  private readonly lockAgainst = (id: string): number => {
+    const team = this.standing.get(id)?.team ?? "enemy";
+    return teamColour(team === "self" || team === "ally" ? "enemy" : "ally");
+  };
   /** Scratch for the marks a body wears, so a frame allocates none (#3226). */
   private readonly mote: Mote = { x: 0, y: 0, radius: 0, alpha: 0 };
   private readonly streak: Streak = { x1: 0, y1: 0, x2: 0, y2: 0, alpha: 0 };
@@ -1844,6 +1902,8 @@ export class ArenaScene extends Phaser.Scene {
     this.turnBeats.clear();
     this.backfires.clear();
     this.favorDrops = [];
+    this.minionBlows = [];
+    this.diseaseWalks = [];
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2243,6 +2303,13 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? 0 : enchantmentsOf(body.statuses)];
         }),
       ),
+      conditions: new Map(
+        strike.hits.map(({ id }) => {
+          const body = this.snapshot.actors.find((actor) => actor.id === id);
+          return [id, body === undefined ? undefined : firstConditionOf(body.statuses)];
+        }),
+      ),
+      sourceId: this.sourceOf(strike),
       seen: new Map(),
       spent: undefined,
       before: this.previousBodies,
@@ -2250,6 +2317,18 @@ export class ArenaScene extends Phaser.Scene {
       step: undefined,
       shaken: false,
     });
+  }
+
+  /**
+   * The body a strike came from (#5414), where its art draws from there:
+   * for Tainted Flesh, the bearer its first hit, the attacker, struck.
+   */
+  private sourceOf(strike: SignatureStrike): string | undefined {
+    if (strike.skillId !== TAINTED_FLESH_ID) {
+      return undefined;
+    }
+    const attacker = this.snapshot.actors.find((actor) => actor.id === strike.hits[0]?.id);
+    return attacker === undefined ? undefined : taintedSourceOf(attacker, this.snapshot.actors);
   }
 
   /** A message disabled skills (#5373): its marks start now on the match clock. */
@@ -2267,8 +2346,20 @@ export class ArenaScene extends Phaser.Scene {
     this.turnBeats.add(turned, this.clock.read(this.now));
   }
 
+  public addDiseaseRuns(runs: readonly DiseaseRun[]): void {
+    for (const run of runs) {
+      this.strikeSeed += 1;
+      this.diseaseWalks.push({ run, startedAt: this.now, seed: this.strikeSeed });
+    }
+  }
+
   public addFavorDrops(drops: readonly FavorDrop[]): void {
     this.favorDrops.push(...drops.map((drop) => ({ drop, startedAt: this.now })));
+  }
+
+  public addMinionBlow(blow: MinionBlow): void {
+    this.minionBlowSeed += 1;
+    this.minionBlows.push({ blow, startedAt: this.now, seed: this.minionBlowSeed });
   }
 
   public addBackfires(message: CombatMessage): void {
@@ -2576,7 +2667,9 @@ export class ArenaScene extends Phaser.Scene {
       this.drawImpact(impact);
     }
     this.drawFavorDrops();
+    this.drawMinionBlows();
     this.drawSignatureStrikes();
+    this.drawDiseaseWalks();
     this.drawRisen();
     this.drawCombatParticles();
     this.drawShoutChevrons();
@@ -4075,11 +4168,20 @@ export class ArenaScene extends Phaser.Scene {
       this.risenSeen = undefined;
       this.risenBodies = [];
       this.risenBeats = [];
+      this.eyes = new Map();
+      this.eyeBeats = [];
       return;
     }
     const { arrived, left, seen } = risenChanges(this.risenSeen, this.drawnActors, (actor) =>
       teamColour(actor.team),
     );
+    // A creature that changed sides plays the eye beat (#5412); its eye stays
+    // open while the owner it turned to keeps it.
+    const turns = creatureTurns(this.risenBodies, this.drawnActors);
+    this.eyes = eyesAfter(this.eyes, turns, this.drawnActors);
+    for (const turn of turns) {
+      this.eyeBeats.push({ id: turn.id, ownerId: turn.ownerId, startedAt: this.now });
+    }
     this.risenGone = risenLeft(this.risenBodies, this.drawnActors);
     this.previousBodies = this.risenBodies;
     this.risenBodies = this.drawnActors;
@@ -4171,6 +4273,53 @@ export class ArenaScene extends Phaser.Scene {
           this.reducedMotion,
           cuePhase(actor.id),
         );
+      }
+    }
+    this.drawEyes(air, view);
+  }
+
+  /**
+   * Verata's eyes (#5412), culled to the camera, over the bodies: each turn's
+   * beat on its creature's skull, with the gaze from the owner it turned to
+   * while both stand in the snapshot; and the eyes that stayed open, held.
+   * The eye needs no owner in view; the gaze needs both ends.
+   */
+  private drawEyes(air: Phaser.GameObjects.Graphics, view: Box): void {
+    if (this.eyeBeats.length === 0 && this.eyes.size === 0) {
+      return;
+    }
+    const bodyOf = (id: string): RenderableActor | undefined =>
+      this.drawnActors.find((actor) => actor.id === id && !actor.dead);
+    this.eyeBeats = this.eyeBeats.filter((beat) => this.now - beat.startedAt < EYE_SECONDS);
+    const beating = new Set<string>();
+    for (const beat of this.eyeBeats) {
+      const body = bodyOf(beat.id);
+      if (body === undefined) {
+        continue;
+      }
+      beating.add(beat.id);
+      const t = (this.now - beat.startedAt) / EYE_SECONDS;
+      const skull = skullOf(body.position, bodyTall(body));
+      const owner = beat.ownerId === undefined ? undefined : bodyOf(beat.ownerId);
+      if (owner !== undefined) {
+        const eyes = eyesAbove(owner.position, bodyTall(owner));
+        if (overlaps(gazeBounds(eyes, skull), view)) {
+          paintGaze(air, eyes, skull, t, this.reducedMotion);
+        }
+      }
+      if (overlaps(eyeBounds(skull), view)) {
+        const stayed = beat.ownerId !== undefined && this.eyes.get(beat.id) === beat.ownerId;
+        paintEye(air, skull, eyeOpen(t, stayed, this.reducedMotion));
+      }
+    }
+    for (const id of this.eyes.keys()) {
+      const body = beating.has(id) ? undefined : bodyOf(id);
+      if (body === undefined) {
+        continue;
+      }
+      const skull = skullOf(body.position, bodyTall(body));
+      if (overlaps(eyeBounds(skull), view)) {
+        paintEye(air, skull, eyeOpen(undefined, true, this.reducedMotion));
       }
     }
   }
@@ -4548,6 +4697,32 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /** Disease walking (#5414): each run from body to body where both stand now; none once either has gone. */
+  private drawDiseaseWalks(): void {
+    const air = this.signatureAir;
+    this.diseaseWalks = this.diseaseWalks.filter(
+      ({ startedAt }) => this.now - startedAt < WALK_SECONDS,
+    );
+    if (air === undefined) {
+      return;
+    }
+    const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
+    for (const { run, startedAt, seed } of this.diseaseWalks) {
+      const from = this.drawnActors.find((actor) => actor.id === run.fromId);
+      const to = this.drawnActors.find((actor) => actor.id === run.targetId);
+      const ground = to === undefined ? undefined : this.signatureGroundOf(to.layer);
+      if (from === undefined || to === undefined || ground === undefined) {
+        continue;
+      }
+      const walk: DiseaseWalk = { from: from.position, to: to.position, tall: bodyTall(to) };
+      if (overlaps(walkBounds(walk), view)) {
+        const age = this.now - startedAt;
+        paintWalkGround(ground, walk, age, this.reducedMotion, seed);
+        paintWalkAir(air, walk, age, this.reducedMotion);
+      }
+    }
+  }
+
   /**
    * A signature strike this frame: its bodies where they stand now, or
    * where they were last seen; its area lifted as its first body is, or
@@ -4588,6 +4763,7 @@ export class ArenaScene extends Phaser.Scene {
           facing: body.facing,
           dead: body.dead,
           enchantments: live.enchantments.get(hit.id) ?? 0,
+          firstCondition: live.conditions.get(hit.id),
         });
       }
     }
@@ -4619,9 +4795,14 @@ export class ArenaScene extends Phaser.Scene {
       energy: strike.energy,
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
+      casterLost: strike.casterLost,
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
+      source:
+        live.sourceId === undefined
+          ? undefined
+          : this.drawnActors.find((drawn) => drawn.id === live.sourceId)?.position,
       age: this.now - live.startedAt,
       reducedMotion: this.reducedMotion,
       seed: live.seed,
@@ -4713,6 +4894,40 @@ export class ArenaScene extends Phaser.Scene {
         this.now - startedAt,
         drop.doubled,
         this.reducedMotion,
+      );
+    }
+  }
+
+  /**
+   * The minion blows (#5416), each on its bodies where they are now, on the
+   * minion's band; a body that has left or died is skipped by the look.
+   */
+  private drawMinionBlows(): void {
+    this.minionBlows = this.minionBlows.filter(
+      ({ startedAt }) => this.now - startedAt < MINION_BLOW_SECONDS,
+    );
+    for (const { blow, startedAt, seed } of this.minionBlows) {
+      const bodyOf = (id: string | undefined) => {
+        const actor = this.drawnActors.find((a) => a.id === id);
+        return actor === undefined || actor.dead
+          ? undefined
+          : { at: actor.position, tall: bodyTall(actor), radius: actor.radius, layer: actor.layer };
+      };
+      const minion = bodyOf(blow.minionId);
+      const target = bodyOf(blow.targetId);
+      const owner = bodyOf(blow.ownerId);
+      const layer = (minion ?? target ?? owner)?.layer;
+      const g = layer === undefined ? undefined : this.bandOf(layer)?.marks;
+      if (g === undefined) {
+        continue;
+      }
+      paintMinionBlow(
+        g,
+        blow,
+        { minion, target, owner },
+        this.now - startedAt,
+        this.reducedMotion,
+        seed,
       );
     }
   }
@@ -5533,6 +5748,7 @@ export class ArenaScene extends Phaser.Scene {
     const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
+        statusId: status.id,
         at: actor.position,
         tall,
         radius: actor.radius,
@@ -5555,6 +5771,7 @@ export class ArenaScene extends Phaser.Scene {
           art.wantsMinion === true
             ? closestMinion(this.drawnActors, actor.id, actor.position)
             : undefined,
+        bound: art.wantsBound === true ? boundTo(this.eyes, actor.id) : 0,
         seed: cuePhase(`${actor.id}:${status.id}`),
       };
       return { statusId: status.id, art, frame };
@@ -5603,7 +5820,7 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     const body = { at: actor.position, tall, radius: actor.radius };
-    paintLocks(band.marks, body, worn, clock, this.reducedMotion, this.lockTeam);
+    paintLocks(band.marks, body, worn, clock, this.reducedMotion, this.lockTeam, this.lockAgainst);
     for (const entry of worn) {
       const from = entry.borrowedFrom;
       if (from === undefined || clock - entry.startedAt >= TRAVEL_SECONDS) {

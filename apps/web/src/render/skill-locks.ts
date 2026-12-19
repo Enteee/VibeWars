@@ -10,9 +10,14 @@
  * logs nothing, so "every skill" or "the same attribute" cannot be read
  * from the events. A mark lives on the match clock alone: it is never
  * drawn on a dead body, and the scene clears the map on a new arena.
+ *
+ * The steals (#5455) hold a copy too: Inspired and Revealed Enchantment and
+ * Hex take a removed status as a skill for 20 s, and `copy-removed` sends
+ * no event, so the held pane every viewer sees is read from the steal's
+ * message whose caster removed a status.
  */
 
-import { getSkill } from "@vibewars/game-core";
+import { findStatusDefinition, getSkill } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 
 /** How a mark looks at the hand slot (docs/art/5273-arcane-interrupts-study.md). */
@@ -23,6 +28,11 @@ export type LockShape =
   | "fan"
   /** Blackout: one wide pane with three slats, every skill shut. */
   | "shutter"
+  /**
+   * Signet of Humility's on the foe (#5466): the lock gold edged its whole
+   * life, the seal's diamond where an interrupt's snap would be.
+   */
+  | "sealed"
   /** Psychic Distraction's own bar: the shutter with a gold notch, the elite left free. */
   | "notched"
   /** A thievery's copy: a clear pane with the robbed foe's team dot, at the caster's hand. */
@@ -50,6 +60,11 @@ export interface LockEntry {
   readonly elite: boolean;
   /** For a borrowed pane, the foe the copy came from. */
   readonly borrowedFrom?: string;
+  /**
+   * For a steal's held copy (#5455), what it took: the hairline under the
+   * pane, and the dot the team against its wearer, whoever wore the status.
+   */
+  readonly stolen?: "enchantment" | "hex";
 }
 
 /** The skills whose message gives its caster a copy of what it disabled (`copy-disabled`). */
@@ -58,6 +73,29 @@ export const THIEVERIES: ReadonlySet<string> = new Set([
   "mesmer.arcane-larceny",
   "mesmer.simple-thievery",
 ]);
+
+/** The skills whose message gives its caster a copy of a status it removed (`copy-removed`, #5455). */
+export const STEALS: ReadonlySet<string> = new Set([
+  "mesmer.inspired-enchantment",
+  "mesmer.revealed-enchantment",
+  "mesmer.inspired-hex",
+  "mesmer.revealed-hex",
+]);
+
+/** How long a steal's copy rides its thread to the hand slot, s: the held pane forms as it lands. */
+export const STEAL_RIDE_SECONDS = 0.4;
+
+/** How long `skillId`'s copy of a removed status lasts, s: the catalog's `copy-removed`. */
+function copySecondsOf(skillId: string): number {
+  for (const effect of getSkill(skillId)?.effects ?? []) {
+    for (const each of effect.kind === "if" ? effect.effects : [effect]) {
+      if (each.kind === "copy-removed") {
+        return each.seconds;
+      }
+    }
+  }
+  return 0;
+}
 
 /** Whether `skillId`'s mark carries the elite's gold for its first second: the catalog's elites. */
 function goldOf(skillId: string): boolean {
@@ -76,6 +114,8 @@ function shapeOf(skillId: string, own: boolean): LockShape {
       return "shutter";
     case "mesmer.psychic-distraction":
       return own ? "notched" : "lock";
+    case "mesmer.signet-of-humility":
+      return own ? "shutter" : "sealed";
     case "monk.spell-shield":
     case "monk.peace-and-harmony":
       return "banked";
@@ -108,8 +148,39 @@ export class SkillLocks {
     this.#byActor.clear();
   }
 
-  /** Take `message`'s `skill-disabled` events as marks, at match clock `clock`. */
+  /** Take `message`'s `skill-disabled` events, and a steal's copy, as marks, at match clock `clock`. */
   public add(message: CombatMessage, clock: number): void {
+    this.#disable(message, clock);
+    this.#steal(message, clock);
+  }
+
+  /** A steal's copy (#5455): one borrowed pane on its caster, when it removed a status. */
+  #steal(message: CombatMessage, clock: number): void {
+    const skillId = message.cause === "skill" ? message.skillId : "";
+    if (!STEALS.has(skillId)) {
+      return;
+    }
+    const removed = message.events.find((event) => event.kind === "status-removed");
+    if (removed?.kind !== "status-removed") {
+      return;
+    }
+    this.#prune(clock);
+    this.#wear({
+      actorId: message.casterSessionId,
+      skillId,
+      // It forms as the riding copy lands; the game counts its 20 s from the cast.
+      startedAt: clock + STEAL_RIDE_SECONDS,
+      endsAt: clock + copySecondsOf(skillId),
+      shape: "borrowed",
+      snap: false,
+      ticks: 0,
+      elite: goldOf(skillId),
+      stolen: findStatusDefinition(removed.statusId)?.category === "hex" ? "hex" : "enchantment",
+    });
+  }
+
+  /** `message`'s `skill-disabled` events as marks. */
+  #disable(message: CombatMessage, clock: number): void {
     let disabled: Map<string, Disabled> | undefined;
     for (const event of message.events) {
       if (event.kind !== "skill-disabled") {

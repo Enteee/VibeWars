@@ -26,6 +26,7 @@
 
 import { AREA_NEARBY } from "@vibewars/game-core";
 import { headOf, none } from "./air-strikes.js";
+import type { Body } from "./arcane-statuses.js";
 import { handOf, snapOn } from "./arcane-strikes.js";
 import {
   ARCANE_GLASS,
@@ -291,10 +292,10 @@ const BAND_OUT = 1.25;
 const BAND_SPAN = (2 * Math.PI) / 3;
 /** How many points draw it, and how long it takes to grow out along the shoulders, s. */
 const BAND_POINTS = 13;
-const BAND_FORM = 0.3;
+export const BAND_FORM = 0.3;
 /** How long the band takes to go, s, and how early a status must leave to have been broken. */
-const BAND_END = 0.3;
-const BROKEN_EARLY = 0.25;
+export const BAND_END = 0.3;
+export const BROKEN_EARLY = 0.25;
 /** The shards a broken hex throws outward from the hex slot. */
 const BREAK_SHARDS = 6;
 
@@ -305,10 +306,21 @@ const BAND: { x: number; y: number }[] = Array.from({ length: BAND_POINTS }, () 
 }));
 const BAND_MIDDLE: readonly Point[] = BAND.slice(3, BAND_POINTS - 3);
 
+/** The centre the band curves round: one radius down from `body`'s top. */
+function bandCentreOf(body: Body): Point {
+  return { x: body.at.x, y: body.at.y - body.tall + body.radius };
+}
+
+/** The top of the band over `body`, where a mantra's charm hangs (#5461). */
+export function hoopTopOf(body: Body): Point {
+  const centre = bandCentreOf(body);
+  return { x: centre.x, y: centre.y - body.radius - BAND_OUT };
+}
+
 /** The band over `frame`'s body, `k` of its span grown, in the scratch points. */
 function bandPoints(frame: OnBodyFrame, k: number): readonly Point[] {
   const r = frame.radius;
-  const centre = { x: frame.at.x, y: frame.at.y - frame.tall + r };
+  const centre = bandCentreOf(frame);
   const span = BAND_SPAN * Math.min(1, k);
   for (let index = 0; index < BAND_POINTS; index += 1) {
     const point = BAND[index];

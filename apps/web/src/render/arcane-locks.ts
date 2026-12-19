@@ -15,6 +15,9 @@
  *                 Distraction's own bar).
  *   ticks         plum notches on a lock's top edge (Signet of Distraction).
  *   the borrowed  a clear pane with the robbed foe's team dot: a copy held.
+ *                 A steal's (#5455) has a hairline under it, brass for an
+ *                 enchantment, violet for a hex, and the dot of the team
+ *                 against its wearer.
  *   the banked    a Monk's own price, no glass: the mend board's banked hand,
  *                 its gold rim thinning as the disable runs out (#5436).
  * The grey thins toward clear glass as the disable runs out, and it ends
@@ -39,6 +42,7 @@ import {
 import { ELITE_GOLD } from "./elite-moments.js";
 import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { RING_BRASS } from "./arcane-statuses.js";
 import { bankedHand } from "./holy-mend.js";
 import type { LockEntry } from "./skill-locks.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
@@ -227,6 +231,32 @@ const FROZEN = [
   [0.6, ARCANE_PINK, 0.95],
 ] as const;
 
+/**
+ * The seal's violet diamond on a sealed lock (#5466), `arm` from its middle
+ * to each point, on a plum edge, in the scratch points: where a lock an
+ * interrupt put there carries the snap.
+ */
+function sealDiamond(
+  painter: SignaturePainter,
+  x: number,
+  y: number,
+  arm: number,
+  alpha: number,
+): void {
+  TOP_LEFT.x = x;
+  TOP_LEFT.y = y - arm;
+  TOP_RIGHT.x = x + arm;
+  TOP_RIGHT.y = y;
+  BOTTOM_RIGHT.x = x;
+  BOTTOM_RIGHT.y = y + arm;
+  BOTTOM_LEFT.x = x - arm;
+  BOTTOM_LEFT.y = y;
+  painter.lineStyle(0.9, ARCANE_PLUM, 0.85 * alpha);
+  painter.strokePoints(QUAD, true);
+  painter.fillStyle(ARCANE_VIOLET, 0.95 * alpha);
+  painter.fillPoints(QUAD, true);
+}
+
 /** Gold round a `wide` by `tall` pane: the elite's first second, or the notch's for good. */
 function goldEdge(
   painter: SignaturePainter,
@@ -323,6 +353,12 @@ function paintMark(
   switch (entry.shape) {
     case "borrowed":
       clearPane(painter, x, y, scale, life, alpha, team);
+      if (entry.stolen !== undefined) {
+        // What the steal took: under the pane, where nothing else goes.
+        const half = LOCK * scale * 0.5;
+        painter.lineStyle(0.7, entry.stolen === "hex" ? ARCANE_VIOLET : RING_BRASS, 0.95 * alpha);
+        painter.lineBetween(x - half, y + half + 1.1, x + half, y + half + 1.1);
+      }
       break;
     case "shutter":
     case "notched":
@@ -358,6 +394,11 @@ function paintMark(
     case "lock":
       greyPane(painter, x, y, LOCK, LOCK, scale, life, alpha);
       break;
+    case "sealed":
+      // A signet's, not an interrupt's: the seal's diamond, thinning with the grey.
+      greyPane(painter, x, y, LOCK, LOCK, scale, life, alpha);
+      sealDiamond(painter, x, y, LOCK * scale * 0.26, alpha * (0.45 + 0.55 * life));
+      break;
   }
   if (entry.snap && entry.shape !== "borrowed") {
     frozenSnap(painter, x, y, LOCK * scale * 0.3, alpha * (0.45 + 0.55 * life));
@@ -365,8 +406,10 @@ function paintMark(
   if (entry.ticks > 0) {
     ticksOn(painter, x, y, LOCK * scale, entry.ticks, alpha);
   }
-  if (gold > 0) {
-    goldEdge(painter, x, y, wide * scale, LOCK * scale, gold * alpha);
+  // A sealed lock's gold is its shape's, for its whole life (#5466).
+  const edge = entry.shape === "sealed" ? 1 : gold;
+  if (edge > 0) {
+    goldEdge(painter, x, y, wide * scale, LOCK * scale, edge * alpha);
   }
 }
 const SLATS = [-0.25, 0, 0.25] as const;
@@ -375,7 +418,8 @@ const SLATS = [-0.25, 0, 0.25] as const;
  * Every mark `body` wears at `clock` (the lock map's `worn`, oldest first):
  * the newest lock at the hand slot, each older one a step up and left
  * behind it, the borrowed pane behind them all. `teamOf` is a robbed foe's
- * colour, from the snapshot.
+ * colour, from the snapshot, and `againstOf` the colour of the team against
+ * a body, a steal's dot (#5455). A steal's copy shows only once it has landed.
  */
 export function paintLocks(
   painter: SignaturePainter,
@@ -384,6 +428,7 @@ export function paintLocks(
   clock: number,
   reducedMotion: boolean,
   teamOf: (actorId: string) => number,
+  againstOf: (actorId: string) => number,
 ): void {
   const x = slotX(body);
   const y = slotY(body);
@@ -395,8 +440,9 @@ export function paintLocks(
   }
   // Back to front: the copy first, then the locks, oldest first.
   for (const entry of entries) {
-    if (entry.shape === "borrowed") {
-      const team = teamOf(entry.borrowedFrom ?? "");
+    if (entry.shape === "borrowed" && entry.startedAt <= clock) {
+      const team =
+        entry.stolen === undefined ? teamOf(entry.borrowedFrom ?? "") : againstOf(entry.actorId);
       paintMark(
         painter,
         x - STACK_LEFT * locks,

@@ -161,12 +161,12 @@ export const CLOT_SECONDS = 0.4;
 const CLOT_COLLAPSE = 0.7;
 
 /** How far a clot has collapsed, 0..1: collapsed under reduced motion. */
-export function clotBeat(frame: ImpactFrame): number {
+export function clotBeat(frame: Pick<ImpactFrame, "age" | "reducedMotion">): number {
   return frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / (CLOT_SECONDS * CLOT_COLLAPSE)));
 }
 
 /** How much of a clot is left: whole, then gone by its end; whole under reduced motion. */
-export function clotFade(frame: ImpactFrame): number {
+export function clotFade(frame: Pick<ImpactFrame, "age" | "reducedMotion">): number {
   return frame.reducedMotion
     ? 1
     : 1 -

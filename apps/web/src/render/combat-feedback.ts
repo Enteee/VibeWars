@@ -33,6 +33,9 @@ import {
 import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
+import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
+import { SHOOTING_LOOKS } from "./projectiles.js";
+import { STEALS } from "./skill-locks.js";
 import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 
 /**
@@ -69,6 +72,10 @@ export interface FloatingTextSink {
   addBackfires(message: CombatMessage): void;
   /** A message brought Divine Favor heals (#5433): each falls onto its body's brow. */
   addFavorDrops(drops: readonly FavorDrop[]): void;
+  /** A minion's swing carried a look (#5416): its feed, its Bleeding, its master's price. */
+  addMinionBlow(blow: MinionBlow): void;
+  /** A message spread Disease (#5414): each catch walks the ground from its carrier. */
+  addDiseaseRuns(runs: readonly DiseaseRun[]): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -106,6 +113,8 @@ export interface StrikeHit {
   readonly interrupted: boolean;
   /** Whether it raised this body from the dead (#5383): its `resurrected` event. */
   readonly raised: boolean;
+  /** Whether it is the body the skill was used on (#5413), its `skill-used` target, never the caster. */
+  readonly targeted: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -126,6 +135,11 @@ export interface SignatureStrike {
   readonly burnSeconds: number;
   /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
   readonly casterPaid: number;
+  /**
+   * Whether it took Energy from its own caster (#5466), as Ether Lord's
+   * cast does: an `energy-loss` on the caster, which is never a hit.
+   */
+  readonly casterLost: boolean;
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
   /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
@@ -159,6 +173,24 @@ interface StrikeTally {
   marked: boolean;
   interrupted: boolean;
   raised: boolean;
+  targeted: boolean;
+}
+
+/** One Disease catch (#5414): the diseased body it walked from and the one that caught it. */
+export interface DiseaseRun {
+  readonly fromId: string;
+  readonly targetId: string;
+}
+
+/** The Disease catches in `message` (#5414), one per `status-spread` of Disease, in order. */
+export function diseaseRunsOf(message: CombatMessage): DiseaseRun[] {
+  const runs: DiseaseRun[] = [];
+  for (const event of message.events) {
+    if (event.kind === "status-spread" && event.statusId === "disease") {
+      runs.push({ fromId: event.fromId, targetId: event.targetId });
+    }
+  }
+  return runs;
 }
 
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
@@ -184,6 +216,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       marked: false,
       interrupted: false,
       raised: false,
+      targeted: false,
     };
     hits.set(id, known);
     return known;
@@ -194,6 +227,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
+  let casterLost = false;
   let spentId: string | undefined;
   let stepped = false;
   for (const event of message.events) {
@@ -215,6 +249,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "energy-loss" && event.targetId !== message.casterSessionId) {
       // What the caster pays, as Distortion's block, is never on the caster.
       drained.set(event.targetId, (drained.get(event.targetId) ?? 0) + 1);
+    } else if (event.kind === "energy-loss") {
+      // Its own, as Ether Lord's whole pool, is the frame's (#5466).
+      casterLost = true;
     } else if (event.kind === "heal") {
       const healed = hitOf(event.targetId);
       healed.healed += 1;
@@ -266,6 +303,13 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   ) {
     hitOf(used.targetId);
   }
+  // The body it was used on, as Taste of Pain's thread starts there (#5413):
+  // with `emptyTarget` it always has a hit, landed on or not.
+  const target = used?.targetId === message.casterSessionId ? undefined : used?.targetId;
+  const aimed = target === undefined ? undefined : hits.get(target);
+  if (aimed !== undefined) {
+    aimed.targeted = true;
+  }
   // A removal counts on a body the strike touched, but makes no hit of its
   // own: no other skill starts playing on a body it only stripped (#5368),
   // unless its art asks for that case (#5374).
@@ -305,6 +349,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     energy,
     burnSeconds,
     casterPaid,
+    casterLost,
     spentId,
     stepped,
   };
@@ -346,7 +391,13 @@ export function swingFlashFor(
     return undefined;
   }
   const attacker = snapshot.players.find((p) => p.sessionId === message.casterSessionId);
-  if (attacker === undefined || !isMelee(attacker.weaponId)) {
+  // A creature that shoots holds `unarmed` too: its landed shot is no swing (#5416).
+  const look = attacker?.creature?.look;
+  if (
+    attacker === undefined ||
+    !isMelee(attacker.weaponId) ||
+    (look !== undefined && SHOOTING_LOOKS.has(look))
+  ) {
     return undefined;
   }
   // The first one hit is the target; a cleave's others come after it.
@@ -445,12 +496,23 @@ export function showCombatFeedback(
   if (strike !== undefined) {
     scene.addSignatureStrike(strike);
   }
-  if (message.events.some((event) => event.kind === "skill-disabled")) {
+  if (
+    message.events.some(
+      (event) =>
+        event.kind === "skill-disabled" ||
+        (event.kind === "status-removed" &&
+          message.cause === "skill" &&
+          STEALS.has(message.skillId)),
+    )
+  ) {
     scene.addSkillLocks(message);
   }
   if (
     message.events.some(
-      (event) => event.kind === "attack-blocked" || event.kind === "attack-missed",
+      (event) =>
+        event.kind === "attack-blocked" ||
+        event.kind === "attack-missed" ||
+        event.kind === "interrupt-missed",
     )
   ) {
     scene.addGuardBeats(message);
@@ -465,6 +527,11 @@ export function showCombatFeedback(
   if (message.events.some((event) => event.kind === "attack-backfired")) {
     scene.addBackfires(message);
   }
+  // Disease walks whatever gave it (#5414): a condition's look, not a skill's.
+  const runs = diseaseRunsOf(message);
+  if (runs.length > 0) {
+    scene.addDiseaseRuns(runs);
+  }
   // The favor drop is every Monk spell's, signature or not (#5433).
   const drops = favorDropsOf(message, (id) =>
     snapshot.players
@@ -473,6 +540,13 @@ export function showCombatFeedback(
   );
   if (drops.length > 0) {
     scene.addFavorDrops(drops);
+  }
+  const blow = minionBlowOf(
+    message,
+    (id) => snapshot.players.find((p) => p.sessionId === id)?.creature,
+  );
+  if (blow !== undefined) {
+    scene.addMinionBlow(blow);
   }
   // An attack keeps its gold star under its signature (#5451): the blow draws over it.
   const attack = message.cause === "skill" && getSkill(message.skillId)?.type === "attack";

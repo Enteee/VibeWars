@@ -91,7 +91,11 @@ export function formedOf(frame: OnBodyFrame): number {
 }
 
 /** A point `share` of the body's height up from its feet, `side` radii across. */
-export function upBody(frame: OnBodyFrame, share: number, side = 0): Point {
+export function upBody(
+  frame: Pick<OnBodyFrame, "at" | "tall" | "radius">,
+  share: number,
+  side = 0,
+): Point {
   return { x: frame.at.x + side * frame.radius, y: frame.at.y - frame.tall * share };
 }
 
@@ -299,6 +303,8 @@ function biteBeat(frame: ImpactFrame): number {
  */
 export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
   return {
+    // No status: a mark drawn for a strike.
+    statusId: "",
     at: hit.at,
     tall: hit.tall,
     radius: Math.min(ACTOR_RADIUS, hit.tall > 0 ? hit.tall : ACTOR_RADIUS),
@@ -318,6 +324,7 @@ export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
     renewedAt: null,
     hexed: false,
     minion: undefined,
+    bound: 0,
     seed: 0,
   };
 }

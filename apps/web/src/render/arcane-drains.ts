@@ -71,7 +71,7 @@ import type {
 /** How the caster's hand stands on its body, a share of its height (arena-scene's `CASTER_HAND`). */
 const CASTER_HAND = 0.75;
 /** How long a drain plays, s: the air cap. */
-const DRAIN_LIFE = AIR_CAP;
+export const DRAIN_LIFE = AIR_CAP;
 /** How long the thread takes to draw on, and when it starts to fade, s. */
 const THREAD_DRAW = 0.08;
 const THREAD_FADE_AT = 0.48;
@@ -121,7 +121,7 @@ const FORM_RING = 8;
 // --- The places -------------------------------------------------------------------
 
 /** The caster's body, from its hand and feet: `undefined` once it has gone. */
-function casterOf(frame: ImpactFrame): Body | undefined {
+export function casterOf(frame: ImpactFrame): Body | undefined {
   const { caster, casterFeet } = frame;
   if (caster === undefined || casterFeet === undefined) {
     return undefined;
@@ -139,7 +139,7 @@ function columnTop(body: Body): number {
 }
 
 /** The `index`th of `count` motes in the column off `body`'s head, `k` up it. */
-function columnAt(body: Body, index: number, count: number, k: number, seed: number): Point {
+export function columnAt(body: Body, index: number, count: number, k: number, seed: number): Point {
   const head = headOf(body);
   const share = count > 1 ? index / (count - 1) : 1;
   const sway = (noise(seed, 900 + index) - 0.5) * 6;
@@ -147,7 +147,7 @@ function columnAt(body: Body, index: number, count: number, k: number, seed: num
 }
 
 /** A point `t` along the siphon from `from` to `to`, sagging at mid-span. */
-function sagged(from: Point, to: Point, t: number): Point {
+export function sagged(from: Point, to: Point, t: number): Point {
   const at = along(from, to, t);
   return { x: at.x, y: at.y + SAG * 4 * t * (1 - t) };
 }
@@ -161,7 +161,7 @@ function across(from: Point, to: Point): Point {
 // --- The beats --------------------------------------------------------------------
 
 /** The thread's reach from the hand and its fade: whole under reduced motion. */
-function threadOf(frame: ImpactFrame): { reach: number; alpha: number } {
+export function threadOf(frame: ImpactFrame): { reach: number; alpha: number } {
   if (frame.reducedMotion) {
     return { reach: 1, alpha: 1 };
   }
@@ -172,12 +172,12 @@ function threadOf(frame: ImpactFrame): { reach: number; alpha: number } {
 }
 
 /** How far up its column a head drain's motes have risen: mid-height under reduced motion. */
-function riseOf(frame: ImpactFrame): number {
+export function riseOf(frame: ImpactFrame): number {
   return frame.reducedMotion ? 0.5 : easeOut(clamp01(frame.age / RISE_SECONDS));
 }
 
 /** How far along the siphon the `index`th of `count` motes is: spread its length when still. */
-function rideOf(frame: ImpactFrame, index: number, count: number): number {
+export function rideOf(frame: ImpactFrame, index: number, count: number): number {
   if (frame.reducedMotion) {
     return (index + 0.5) / count;
   }
@@ -185,7 +185,7 @@ function rideOf(frame: ImpactFrame, index: number, count: number): number {
 }
 
 /** How far from the hand into the head the `index`th of `count` motes is: half-way when still. */
-function gainOf(frame: ImpactFrame, index: number, count: number): number {
+export function gainOf(frame: ImpactFrame, index: number, count: number): number {
   if (frame.reducedMotion) {
     return 0.25 + (0.5 * (index + 0.5)) / count;
   }
@@ -193,7 +193,7 @@ function gainOf(frame: ImpactFrame, index: number, count: number): number {
 }
 
 /** The ending's fade over the strike's last beat. */
-function fadeOf(frame: ImpactFrame): number {
+export function fadeOf(frame: ImpactFrame): number {
   return frame.reducedMotion ? 1 : 1 - clamp01((frame.age - 0.45) / (DRAIN_LIFE - 0.45));
 }
 
@@ -204,7 +204,7 @@ function fadeOf(frame: ImpactFrame): number {
  * the way: a double hairline of glass over plum, straight but for the
  * three units it sags at mid-span under the motes.
  */
-function siphonThread(
+export function siphonThread(
   painter: SignaturePainter,
   hand: Point,
   source: Point,
@@ -235,7 +235,7 @@ function siphonThread(
  * hand: one sheet each, `split` side by side past the midpoint. A mote
  * not yet out stays where it set out when `waiting`; one home is gone.
  */
-function ride(
+export function ride(
   painter: SignaturePainter,
   frame: ImpactFrame,
   starts: readonly Point[],
@@ -270,7 +270,7 @@ function ride(
  * on a short arc, lifted 4 u, as two streams past ten; each one gone in
  * lights a soft lilac glow at the head.
  */
-function gain(painter: SignaturePainter, frame: ImpactFrame, count: number): void {
+export function gain(painter: SignaturePainter, frame: ImpactFrame, count: number): void {
   const hand = frame.caster;
   const body = casterOf(frame);
   if (!frame.energy || hand === undefined || body === undefined || count <= 0) {
@@ -303,8 +303,55 @@ function gain(painter: SignaturePainter, frame: ImpactFrame, count: number): voi
   }
 }
 
+/**
+ * The feast: `count` motes from the caster's hand out round its side and
+ * in to `fed`'s chest, turning green past half-way, landing in a soft
+ * green flash: Energy become Health (Ether Feast, Drain Enchantment).
+ */
+export function feast(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  fed: ImpactHit,
+  count: number,
+): void {
+  const hand = frame.caster;
+  if (hand === undefined) {
+    return;
+  }
+  const chest = { x: fed.at.x, y: fed.at.y - fed.tall * 0.5 };
+  const fade = fadeOf(frame);
+  let home = 0;
+  for (let index = 0; index < count; index += 1) {
+    const q = gainOf(frame, index, count);
+    if (q >= 1) {
+      home += 1;
+      continue;
+    }
+    if (q <= 0) {
+      continue;
+    }
+    // Out round the body's side under its rim, and in to the chest.
+    const out = { x: chest.x + (index - 1) * 5 + 8, y: (hand.y + chest.y) / 2 + 2 };
+    const at = along(along(hand, out, q), along(out, chest, q), q);
+    if (q <= 0.5) {
+      mote(painter, at, fade);
+    } else {
+      painter.fillStyle(ARCANE_PLUM, 0.6 * fade);
+      painter.fillCircle(at.x, at.y, MOTE_HALF);
+      painter.fillStyle(FEAST, 0.95 * fade);
+      painter.fillCircle(at.x, at.y, 1);
+    }
+  }
+  if (home > 0 || frame.reducedMotion) {
+    painter.fillStyle(FEAST, 0.4 * fade);
+    painter.fillCircle(chest.x, chest.y, 4);
+    painter.fillStyle(FEAST, 0.8 * fade);
+    painter.fillCircle(chest.x, chest.y, 1.8);
+  }
+}
+
 /** What a drain may paint round the caster's hand: the siphon's last span, the gain to its head, the seal, the feast. */
-function drainBounds(hand: Point): Box {
+export function drainBounds(hand: Point): Box {
   return {
     left: hand.x - CASTER_REACH,
     top: hand.y - CASTER_REACH,
@@ -407,7 +454,7 @@ function waitingInColumn(
  * `ridden` motes on the siphon (the column's, cycled), `split` past the
  * midpoint. With no caster the column alone.
  */
-function headDrain(
+export function headDrain(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
@@ -508,7 +555,7 @@ const LEECH_WORN: OnBodyArt = {
 // --- The nine ---------------------------------------------------------------------
 
 /** One drain's strike: what it paints over the bodies, and the hooks it asks for. */
-function drain(
+export function drain(
   paint: (painter: SignaturePainter, frame: ImpactFrame) => void,
   hooks: Partial<Pick<ImpactArt, "emptyTarget" | "energyLossHits" | "removalHits">> = {},
   atCaster = true,
@@ -527,7 +574,8 @@ function drain(
   };
 }
 
-const HAND_CAST = castOf("hand");
+/** The hand ring every Inspiration cast opens with. */
+export const HAND_CAST = castOf("hand");
 
 /** Power Drain: the snap, the slivers and, with Energy, 25 motes off the hand and the flood in. */
 const POWER_DRAIN_HIT = drain((painter, frame) => {
@@ -610,39 +658,8 @@ const ETHER_FEAST_HIT = drain(
       headDrain(painter, frame, foe, 3, 3, 1);
     }
     const fed = frame.hits.find((hit) => hit.healed >= 1);
-    const hand = frame.caster;
-    if (fed === undefined || hand === undefined) {
-      return;
-    }
-    const chest = { x: fed.at.x, y: fed.at.y - fed.tall * 0.5 };
-    const fade = fadeOf(frame);
-    let home = 0;
-    for (let index = 0; index < 3; index += 1) {
-      const q = gainOf(frame, index, 3);
-      if (q >= 1) {
-        home += 1;
-        continue;
-      }
-      if (q <= 0) {
-        continue;
-      }
-      // Out round the body's side under its rim, and in to the chest.
-      const out = { x: chest.x + (index - 1) * 5 + 8, y: (hand.y + chest.y) / 2 + 2 };
-      const at = along(along(hand, out, q), along(out, chest, q), q);
-      if (q <= 0.5) {
-        mote(painter, at, fade);
-      } else {
-        painter.fillStyle(ARCANE_PLUM, 0.6 * fade);
-        painter.fillCircle(at.x, at.y, MOTE_HALF);
-        painter.fillStyle(FEAST, 0.95 * fade);
-        painter.fillCircle(at.x, at.y, 1);
-      }
-    }
-    if (home > 0 || frame.reducedMotion) {
-      painter.fillStyle(FEAST, 0.4 * fade);
-      painter.fillCircle(chest.x, chest.y, 4);
-      painter.fillStyle(FEAST, 0.8 * fade);
-      painter.fillCircle(chest.x, chest.y, 1.8);
+    if (fed !== undefined) {
+      feast(painter, frame, fed, 3);
     }
   },
   { energyLossHits: true },

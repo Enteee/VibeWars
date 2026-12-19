@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_NEARBY } from "../distances.js";
+import { AREA_ADJACENT, AREA_NEARBY } from "../distances.js";
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "../match/simulation.js";
@@ -206,6 +206,44 @@ describe("bearer-dies (#1762)", () => {
     expect(get(sim, "g").combatant.dead).toBe(true);
     expect(amounts(log, "necromancer.putrid-bile", "damage", "g")).toHaveLength(1);
     expect(amounts(log, "necromancer.putrid-bile", "damage", "h")).toEqual([]);
+  });
+});
+
+describe("a death burst round the bearer, logged as an area (#5412)", () => {
+  /** The areas `skillId`'s triggers logged. */
+  function areas(log: readonly CombatLogEntry[], skillId: string) {
+    return log.filter((entry) => entry.skillId === skillId).map((entry) => entry.area);
+  }
+
+  it("Putrid Bile's burst is round the corpse, at its radius", () => {
+    const sim = arena();
+    put(sim, "f", "putrid-bile");
+    expect(areas(kill(sim, "f"), "necromancer.putrid-bile")).toEqual([
+      { x: 300, y: 0, radius: AREA_NEARBY },
+    ]);
+  });
+
+  it("Death Nova's burst is round the ally that died, at its radius", () => {
+    const sim = arena();
+    get(sim, "a").position = vec2(300, AREA_ADJACENT / 2);
+    put(sim, "a", "death-nova");
+    const log = kill(sim, "a", "f");
+    // Bodies push apart: where the corpse lies, not where it was put.
+    const { x, y } = get(sim, "a").position;
+    expect(areas(log, "necromancer.death-nova")).toEqual([{ x, y, radius: AREA_ADJACENT }]);
+  });
+
+  it("a trigger that is not round the bearer logs none: Reaper's Mark's energy", () => {
+    const sim = arena();
+    put(sim, "f", "reapers-mark");
+    get(sim, "n").combatant.energy = 0;
+    expect(areas(kill(sim, "f"), "necromancer.reapers-mark")).toEqual([undefined]);
+  });
+
+  it("a burst round the bearer that does not log its area logs none: Icy Veins'", () => {
+    const sim = arena();
+    put(sim, "f", "icy-veins");
+    expect(areas(kill(sim, "f"), "necromancer.icy-veins")).toEqual([undefined]);
   });
 });
 

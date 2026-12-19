@@ -1,6 +1,13 @@
+import type { StatusId } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
-import { MAX_LOCKS, SkillLocks, type LockEntry } from "./skill-locks.js";
+import {
+  MAX_LOCKS,
+  STEALS,
+  STEAL_RIDE_SECONDS,
+  SkillLocks,
+  type LockEntry,
+} from "./skill-locks.js";
 
 type Event = CombatMessage["events"][number];
 
@@ -122,6 +129,20 @@ describe("the lock map (#5373)", () => {
     });
   });
 
+  it("seals Humility's foe and shutters its caster, the caster alone with no elite taken (#5466)", () => {
+    const humility = "mesmer.signet-of-humility";
+    const locks = new SkillLocks();
+    locks.add(message(humility, [disabled("them", 13), disabled("me", 4)]), 10);
+    expect(wornBy(locks, "them", 10)).toMatchObject([
+      { shape: "sealed", snap: false, elite: false, endsAt: 23 },
+    ]);
+    expect(wornBy(locks, "me", 10)).toMatchObject([{ shape: "shutter", endsAt: 14 }]);
+    const alone = new SkillLocks();
+    alone.add(message(humility, [disabled("me", 4)]), 10);
+    expect(wornBy(alone, "them", 10)).toEqual([]);
+    expect(wornBy(alone, "me", 10)).toMatchObject([{ shape: "shutter" }]);
+  });
+
   it("gives Spell Shield's and Peace and Harmony's own price the banked hand, for its seconds (#5436)", () => {
     const locks = new SkillLocks();
     locks.add(message("monk.spell-shield", [disabled("me", 4.8), disabled("me", 4.8)]), 10);
@@ -189,6 +210,45 @@ describe("the lock map (#5373)", () => {
       locks.add(message(skillId, [disabled("them", 12)]), 3);
       expect(wornBy(locks, "me", 3), skillId).toEqual([]);
     }
+  });
+
+  it("gives a steal's caster a 20 s borrowed pane once the copy has ridden home (#5455)", () => {
+    const removed = (targetId: string, statusId: StatusId): Event => ({
+      kind: "status-removed",
+      targetId,
+      statusId,
+    });
+    for (const skillId of STEALS) {
+      const locks = new SkillLocks();
+      locks.add(message(skillId, [removed("them", "guardian")]), 3);
+      expect(wornBy(locks, "me", 3), skillId).toEqual([
+        {
+          actorId: "me",
+          skillId,
+          startedAt: 3 + STEAL_RIDE_SECONDS,
+          endsAt: 23,
+          shape: "borrowed",
+          snap: false,
+          ticks: 0,
+          elite: false,
+          stolen: "enchantment",
+        },
+      ]);
+      expect(wornBy(locks, "them", 3), skillId).toEqual([]);
+    }
+    // A hex mended off an ally: the pane is the caster's, hex-lined; its
+    // wearer, not the ally, is whom the scene dots the team against.
+    const mend = new SkillLocks();
+    mend.add(message("mesmer.inspired-hex", [removed("ally", "faintheartedness")]), 0);
+    expect(wornBy(mend, "me", 0).map((entry) => [entry.actorId, entry.stolen])).toEqual([
+      ["me", "hex"],
+    ]);
+    expect(wornBy(mend, "ally", 0)).toEqual([]);
+    // Nothing removed, nothing held; nor for a removal that is not a steal.
+    const clean = new SkillLocks();
+    clean.add(message("mesmer.inspired-enchantment", []), 0);
+    clean.add(message("mesmer.drain-enchantment", [removed("them", "guardian")]), 0);
+    expect(wornBy(clean, "me", 0)).toEqual([]);
   });
 
   it("holds one borrowed pane at a time, the newest", () => {

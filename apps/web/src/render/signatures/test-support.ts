@@ -139,7 +139,9 @@ export function hit(at: Partial<ImpactHit> = {}): ImpactHit {
     marked: false,
     interrupted: false,
     raised: false,
+    targeted: false,
     dead: false,
+    firstCondition: undefined,
     ...at,
   };
 }
@@ -154,9 +156,11 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     energy: false,
     burnSeconds: 3,
     casterPaid: 0,
+    casterLost: false,
     spent: undefined,
     exploited: undefined,
     step: undefined,
+    source: undefined,
     age,
     reducedMotion: false,
     seed: 5,
@@ -245,6 +249,7 @@ export function bodyArt(skillId: string): OnBodyArt {
 /** A status applied at 10 s for 6 s, on a body of radius 14 standing at 200, 300. */
 export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFrame {
   return {
+    statusId: "test",
     at: { x: 200, y: 300 },
     tall: 14,
     radius: 14,
@@ -264,6 +269,7 @@ export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFram
     renewedAt: null,
     hexed: false,
     minion: undefined,
+    bound: 0,
     seed: 3,
     ...at,
   };

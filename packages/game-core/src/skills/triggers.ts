@@ -2,7 +2,12 @@ import type { SimulationRng } from "../rng.js";
 import type { CombatRules } from "../ruleset.js";
 import type { SlotSkill } from "./cast-state.js";
 import { getSkill } from "./catalog.js";
-import { applyEffects, interruptAttackSkill, type CombatEvent } from "./effects.js";
+import {
+  applyEffects,
+  interruptAttackSkill,
+  splashesAroundTarget,
+  type CombatEvent,
+} from "./effects.js";
 import {
   getStatusDefinition,
   triggerAnswersWeapon,
@@ -15,13 +20,24 @@ import {
 } from "./status.js";
 import { standIn } from "./stand-in.js";
 import { inScope } from "./tick.js";
-import { isSpell, type Combatant, type SkillEffect, type Surroundings } from "./types.js";
+import {
+  isSpell,
+  type Combatant,
+  type SkillEffect,
+  type SplashEffect,
+  type Surroundings,
+} from "./types.js";
 
 /** What one status's trigger did, credited to whoever applied the status. */
 export interface FiredTrigger {
   readonly sourceId: string;
   readonly skillId: string;
   readonly events: readonly CombatEvent[];
+  /**
+   * Where its damage spread round the bearer (#5412): Death Nova's, Putrid
+   * Bile's, Dark Aura's flare. `undefined` for any other trigger.
+   */
+  readonly area?: { readonly x: number; readonly y: number; readonly radius: number } | undefined;
 }
 
 /**
@@ -643,7 +659,39 @@ function fire(
   } else if (bearer.statuses.spendTrigger(statusId)) {
     events.push({ kind: "status-expired", targetId: bearer.id, statusId });
   }
-  return events.length === 0 ? [] : [{ sourceId, skillId: trigger.skillId, events }];
+  return events.length === 0
+    ? []
+    : [
+        {
+          sourceId,
+          skillId: trigger.skillId,
+          events,
+          area: areaRound(trigger, target, surroundings),
+        },
+      ];
+}
+
+/**
+ * Where `trigger`'s damage spreads round its bearer, when it `logsArea`
+ * (#5412): its first splash round its target, when that target is the
+ * bearer, at the bearer's feet. The strike it logs plays there, not at
+ * the first foe hit.
+ */
+function areaRound(
+  trigger: StatusTrigger,
+  target: Combatant | undefined,
+  surroundings: Surroundings,
+): FiredTrigger["area"] {
+  const splash = trigger.effects.find(
+    (effect): effect is SplashEffect => effect.kind === "splash" && splashesAroundTarget(effect),
+  );
+  const at = target === undefined ? undefined : surroundings.get(target.id)?.position;
+  return trigger.logsArea !== true ||
+    trigger.target !== "bearer" ||
+    splash === undefined ||
+    at === undefined
+    ? undefined
+    : { x: at.x, y: at.y, radius: splash.radius };
 }
 
 /**

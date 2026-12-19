@@ -362,10 +362,20 @@ const projectile = {
     ),
     team: "M2 4.75h7v2.5H2zM9 1.5h2.5v9H9z",
   },
-  // Deathly swarm (necromancer): a sickly green head trailing team insects.
-  "deathly-swarm": {
-    baked: orbHead("deathly-swarm", 26, 4.5, "#f0f4d0", "#a8c070", "#3a5a28"),
-    team: "M2 4L5.5 3L6.5 5.5L3.5 6.5ZM5.5 8L9 6.5L10.5 9L7 10.5ZM9 2.5L13 1L14.5 4L11 5.5ZM13 7L17 5.5L18.5 8.5L15 10ZM17.5 2L22 1L23 4.5L19 5Z",
+  // Bone dart (the bone fiend, #5416): a thick bone with the two knobs of a
+  // joint at its tail and a splintered point, a puff of the Dark smoke behind
+  // it, so it reads as a bone in flight; a thin team trail.
+  "bone-dart": {
+    baked:
+      '<ellipse cx="6" cy="6" rx="4.5" ry="2.4" fill="#4a3660" opacity=".7"/>' +
+      '<circle cx="10" cy="3.6" r="2.4" fill="#d8d0bc" ' +
+      PROJECTILE_OUTLINE +
+      "/>" +
+      '<circle cx="10" cy="8.4" r="2.4" fill="#d8d0bc" ' +
+      PROJECTILE_OUTLINE +
+      "/>" +
+      shadedPath("bone-dart", "M10 4.2h14l6.5 1.8L24 7.8H10z", "#f4eee0", "#9a927e"),
+    team: "M1 6l8-1.4v2.8z",
   },
 };
 

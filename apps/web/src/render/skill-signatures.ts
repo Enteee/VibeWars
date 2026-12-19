@@ -317,6 +317,12 @@ export interface ImpactHit {
    * event does.
    */
   readonly enchantments: number;
+  /**
+   * The first condition in its status list as the strike reached the
+   * client (#5413), read from the snapshot once, as `enchantments` is:
+   * Discord's right half takes its cue.
+   */
+  readonly firstCondition: string | undefined;
   /** Whether this strike knocked it down. */
   readonly knocked: boolean;
   /**
@@ -328,6 +334,8 @@ export interface ImpactHit {
   readonly interrupted: boolean;
   /** Whether this strike raised it from the dead (#5383). */
   readonly raised: boolean;
+  /** Whether it is the body the skill was used on (#5413), never the caster. */
+  readonly targeted: boolean;
   /**
    * Whether it was dead in the snapshot when the strike was added, or has
    * died since (#5421): a hex's end trigger fires on death too, at a corpse.
@@ -352,6 +360,8 @@ export interface ImpactFrame {
   readonly burnSeconds: number;
   /** The health the caster gave up for it, summed (#5383); 0 for none. */
   readonly casterPaid: number;
+  /** Whether it took Energy from its own caster (#5466): Ether Lord's shed. */
+  readonly casterLost: boolean;
   /**
    * Where the minion its message destroyed last stood (#5408), as Feast for
    * the Dead spends one: found after it has left; `undefined` for none.
@@ -364,6 +374,11 @@ export interface ImpactFrame {
   readonly exploited: Point | undefined;
   /** Where its caster shadow stepped from and landed (#5411); `undefined` for none seen. */
   readonly step: { readonly from: Point; readonly to: Point } | undefined;
+  /**
+   * The feet of the body it came from (#5414), where the scene can tell: the
+   * Tainted Flesh bearer a melee attacker struck; `undefined` for none seen.
+   */
+  readonly source: Point | undefined;
   /** How long since it landed, s. */
   readonly age: number;
   readonly reducedMotion: boolean;
@@ -393,6 +408,8 @@ export interface ImpactArt {
   exploitedBounds?(exploited: Point, hand: Point | undefined): Box;
   /** What it paints round where its caster stepped from (#5411); for an art drawn there. */
   stepBounds?(from: Point): Box;
+  /** What it paints round the body it came from (#5414); for an art drawn from there. */
+  sourceBounds?(source: Point): Box;
   /**
    * Whether it plays on the body it was cast on when nothing happened to it
    * (#5368): a heal on a full-health ally sends no event, and still lands
@@ -422,6 +439,11 @@ export interface ImpactArt {
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */
 export interface OnBodyFrame {
+  /**
+   * The status this look is drawn for (#5466): Ether Lord's two halves share
+   * one look and are told apart by it.
+   */
+  readonly statusId: string;
   /** The body's feet, world px, lifted by its layer. */
   readonly at: Point;
   /** How tall the body stands, and its radius: world px. */
@@ -488,6 +510,11 @@ export interface OnBodyFrame {
    * an art that `wantsMinion`; `undefined` for any other, or with none.
    */
   readonly minion: Point | undefined;
+  /**
+   * How many creatures wear a stayed eye kept by its body (#5412), the
+   * minions Verata bound to it, for an art that `wantsBound`; 0 for any other.
+   */
+  readonly bound: number;
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
@@ -504,6 +531,8 @@ export interface OnBodyArt {
   readonly end?: OnBodyEnd;
   /** Whether it points at its body's closest minion (#5408): the scene finds `minion` only for these. */
   readonly wantsMinion?: true;
+  /** Whether it counts the minions its body keeps by the eye (#5412): the scene finds `bound` only for these. */
+  readonly wantsBound?: true;
 }
 
 /**
@@ -607,6 +636,13 @@ export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boole
     art.exploitedBounds !== undefined &&
     frame.exploited !== undefined &&
     overlaps(art.exploitedBounds(frame.exploited, frame.caster), view)
+  ) {
+    return true;
+  }
+  if (
+    art.sourceBounds !== undefined &&
+    frame.source !== undefined &&
+    overlaps(art.sourceBounds(frame.source), view)
   ) {
     return true;
   }

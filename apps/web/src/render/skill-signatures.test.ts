@@ -91,12 +91,29 @@ describe("the signature registry (#5272)", () => {
  * (#5411), whose step and thread play only from a step or a corpse seen to
  * turn: dark-corpse.test.ts tests them. So are the energy drains (#5445),
  * drawn only on a hit that lost Energy, was cut or had something removed,
- * the rest being the plain cast: arcane-drains.test.ts tests them. So is
- * Shield Bash (#5451), whose cast is a marked hit and whose trigger a
- * knocked one: steel-blows.test.ts tests it.
+ * the rest being the plain cast: arcane-drains.test.ts tests them. So are the
+ * steals (#5455), drawn only on a hit with something removed, healed or given
+ * a condition: arcane-steals.test.ts tests them. So are
+ * Taste of Pain and Virulence (#5413), drawn only on a heal or on what a
+ * hit was `applied`: dark-chills.test.ts tests them. So are Rotting Flesh,
+ * Contagion, Tainted Flesh and Withering Aura (#5414), drawn only on what a
+ * hit was `applied`: dark-chills.test.ts tests them too. So are the mantras'
+ * pays (#5461), drawn only with the frame's `energy` or on a heal:
+ * arcane-mantras.test.ts tests them. So is the arcane economy (#5466), whose
+ * threads run only to a targeted hit and whose payouts, tithe, shed and
+ * losses play only on the frame's `energy`, `casterLost` or a hit's
+ * `energyLost`: arcane-economy.test.ts tests them. So is Shield Bash
+ * (#5451), whose cast is a marked hit and whose trigger a knocked one:
+ * steel-blows.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
+  "necromancer.taste-of-pain",
+  "necromancer.virulence",
+  "necromancer.rotting-flesh",
+  "necromancer.contagion",
+  "necromancer.tainted-flesh",
+  "necromancer.withering-aura",
   "necromancer.consume-corpse",
   "necromancer.putrid-flesh",
   "elementalist.burning-speed",
@@ -173,6 +190,29 @@ const FLOURISHES: readonly string[] = [
   "mesmer.waste-not-want-not",
   "mesmer.tease",
   "mesmer.feedback",
+  "mesmer.inspired-enchantment",
+  "mesmer.revealed-enchantment",
+  "mesmer.inspired-hex",
+  "mesmer.revealed-hex",
+  "mesmer.drain-enchantment",
+  "mesmer.discharge-enchantment",
+  "mesmer.drain-delusions",
+  "mesmer.extend-conditions",
+  "mesmer.mantra-of-flame",
+  "mesmer.mantra-of-earth",
+  "mesmer.mantra-of-frost",
+  "mesmer.mantra-of-lightning",
+  "mesmer.mantra-of-signets",
+  "mesmer.signet-of-humility",
+  "mesmer.hex-eater-signet",
+  "mesmer.signet-of-recall",
+  "mesmer.channeling",
+  "mesmer.auspicious-incantation",
+  "mesmer.mantra-of-recall",
+  "mesmer.ether-lord",
+  "mesmer.ether-phantom",
+  "mesmer.spirit-of-failure",
+  "mesmer.spirit-shackles",
 ];
 
 /**
