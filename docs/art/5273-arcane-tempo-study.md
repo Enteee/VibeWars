@@ -190,8 +190,11 @@ alone). The pips are five and stay five: the snapshot has the status's
 time, not its count. The pay, the burst: a later signet at a foe. The
 strike arrives as its own entry under Keystone's id, the Mesmer as
 caster, from the status's `nextSkill`: the gold ground ring from the
-target and the snap on every adjacent foe, each a hit with `damage`
-and `interrupted`. The 51 is the renderer's float. The end: the fifth
+target and the snap on every adjacent foe, each a hit with `damage`;
+`interrupted` rides only the hit on a foe who was casting or swinging,
+the others log `interrupt-missed`. The burst keys on `damage` on more
+than one hit, never on the interrupt. The 51 is the renderer's float.
+The end: the fifth
 use. The last burst plays and the status goes (`status-expired` with
 it); the keystone's pips scatter as three motes and the charm is gone.
 A fifth burst and a first look the same but for that: the count was
@@ -303,12 +306,21 @@ pane is the only difference from Echo at study zoom, and at game zoom
 there is none: the two are told apart by the gold at the feet, which is
 the renderer's, as the sweeps are told apart by the bar. The pay: the
 next spell. The charm lights and goes with the ring as the spell is
-cast; the copy is the owner's bar's, as for Echo. The light keys on the
-status ending; a spell under Arcane Echo and one under Echo end their
-rings the same way. The other case: a signet or an attack used first.
-The status ends on any skill use (`endsWhenBearerUsesSkill`) and copies
-nothing, since `spellsOnly`. The charm goes out without lighting: the
-one frame where Arcane Echo and Echo differ in what they show.
+cast; the copy is the owner's bar's, as for Echo. The ring's end is the
+snapshot's. The light is not: the end by use is logged as its own entry
+(`#endOnUseSkill`, `#logEnded`), cause `skill`, `skillId` the skill
+just used, with a `status-expired` event for `arcane-echo`, and the
+client ignores `status-expired` today but for the two spent reversals
+(`SPENT_REVERSALS`, #5394). The other case: a signet or an attack used
+first. The status ends on any skill use (`endsWhenBearerUsesSkill`) and
+copies nothing, since `spellsOnly`. The charm goes out without
+lighting: the one frame where Arcane Echo and Echo differ in what they
+show. WANTED: the second client-side join of this board, the spent
+reversals' shape: read the `status-expired` entry for `arcane-echo`
+(and `echo`), take its `skillId`'s kind from the catalog, lit on a
+spell, dark on anything else, and dark on a timeout, which has no skill
+entry at all. No wire change. Until it lands the charm goes out the one
+way, lit, as Echo's does, and the two cases are not told apart.
 
 ### Arcane Mimicry (row 12)
 
@@ -486,9 +498,11 @@ Checked against `origin/main` `packages/game-core/src/skills/effects.ts`,
   snap.
 - **Keystone's strikes are their own entry.** The later strikes
   splash under `skillId: "mesmer.keystone-signet"` from the status's
-  `nextSkill`, with the Mesmer as caster and `damage` and `interrupted`
-  on each adjacent hit. The burst keys on that id with more than one
-  hit; its ring is at the target's point (the hit whose body was
+  `nextSkill`, with the Mesmer as caster and `damage` on each adjacent
+  hit; `interrupted` is per foe, only on one who was casting or
+  swinging, the rest log `interrupt-missed` (effects.ts). The burst
+  keys on `damage` on more than one hit under that id, not on the
+  interrupt; its ring is at the target's point (the hit whose body was
   aimed at), and the caster point is the Mesmer's `casterBounds`
   (#5403) for nothing here: no caster-drawn art on this board.
 - **The copies push no event.** `copy-elite` goes through `standIn`;
@@ -498,12 +512,17 @@ Checked against `origin/main` `packages/game-core/src/skills/effects.ts`,
   (all four), the worn charm with its end on the snapshot (Echo,
   Arcane Echo), and the crown from `status-applied` on the caster
   (Symbols). Arcane Echo's "ends without a copy" case is the same
-  status end as its pay and is not told apart: the charm goes out
-  either way, lit only when the skill that ended it was a spell, which
-  the entry's `skillId` does say (a client-side check against the
-  catalog's kind, no new field).
-- **No new wire fields.** The board asks for one client-side join
-  (`energyGained` on `ImpactHit`) and nothing on the wire.
+  snapshot end as its pay. What tells them apart is not in the spell's
+  entry: the end by use is a separate `status-expired` entry under the
+  ending skill's id (`#logEnded`), and combat-feedback counts only
+  `status-removed` and the two spent reversals' `status-expired`
+  (#5394). WANTED: read that entry for `arcane-echo` and `echo` as the
+  reversals are read, and take its `skillId`'s kind from the catalog:
+  spell lit, anything else dark, timeout (no entry) dark. Until then
+  the charm goes out lit either way.
+- **No new wire fields.** The board asks for two client-side joins
+  (`energyGained` on `ImpactHit`; the echo end's `status-expired`
+  entry read for its skill's kind) and nothing on the wire.
 
 ## Slices
 
@@ -517,7 +536,8 @@ thirteen are one mark each. Recommended cut for the developer cards:
   them), two panes, the shock, the burst, the refund with its join.
 - **6B, the no-attribute Mesmer skills (11):** board B's eight plus
   Echo, Arcane Echo and Arcane Mimicry, which are two charms and a
-  cast and belong with the rest of the no-attribute line.
+  cast, with the echo end's join, and belong with the rest of the
+  no-attribute line.
 
 The study boards stay as cut: this board keeps the copies, because
 Symbols is their twin and the four read apart best drawn together.
@@ -528,4 +548,4 @@ Board B, #5470 (the no-attribute spreads, strips, cleanse, web and
 blind). The Domination, Illusion and Inspiration boards (shipped, and
 5D #5466 in flight). The renderer's own halo, cast bar, bars and
 floats, drawn here only to put the marks in place. Game code, including
-the `energyGained` join this board asks for.
+the two client-side joins this board asks for.
