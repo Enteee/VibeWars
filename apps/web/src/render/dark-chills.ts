@@ -169,15 +169,16 @@ function paintStars(
 /** When a clot lands after the star, s. */
 const CLOT_AFTER = 0.12;
 
-/** `statusId`'s clot at `at` on a body given it, landing `delay` s into the strike. */
+/** `statusId`'s clot at `at` on a body given it, landing `delay` s into the strike and playing `pace` times as fast. */
 function paintClotAfter(
   painter: SignaturePainter,
   frame: ImpactFrame,
   at: Point,
   statusId: string,
   delay: number,
+  pace: number,
 ): void {
-  const late = { ...frame, age: frame.age - delay };
+  const late = { ...frame, age: (frame.age - delay) * pace };
   if (!frame.reducedMotion && late.age < 0) {
     return;
   }
@@ -219,7 +220,7 @@ export const FETID_GROUND = chill((painter, frame) => {
     const down = hit.applied.includes("poison");
     paintStars(painter, frame, hit, down ? fallenAt(hit) : chestAt(frame, hit));
     if (down) {
-      paintClotAfter(painter, frame, fallenAt(hit), "poison", CLOT_AFTER);
+      paintClotAfter(painter, frame, fallenAt(hit), "poison", CLOT_AFTER, 1);
     }
   }
 });
@@ -229,7 +230,7 @@ export const TOXIC_CHILL = chill((painter, frame) => {
   for (const hit of damaged(frame)) {
     paintStars(painter, frame, hit, chestAt(frame, hit));
     if (hit.applied.includes("poison")) {
-      paintClotAfter(painter, frame, flankOf(wearerOf(frame, hit)), "poison", CLOT_AFTER);
+      paintClotAfter(painter, frame, flankOf(wearerOf(frame, hit)), "poison", CLOT_AFTER, 1);
     }
   }
 });
@@ -294,8 +295,13 @@ export const VILE_TOUCH = chill((painter, frame) => {
 
 // --- Virulence -------------------------------------------------------------------------
 
-/** When the clots land on the chest, after the thread's motes ride in, s, and how far apart they fan, px. */
-const VIRULENCE_CLOTS_AT = 0.3;
+/**
+ * When the clots land on the chest, as the thread's first mote rides in, s,
+ * how much faster than a clot they play, so they are gone by the air cap,
+ * and how far apart they fan, px.
+ */
+const VIRULENCE_CLOTS_AT = 0.26;
+const VIRULENCE_CLOT_PACE = 1.25;
 const CLOT_FAN = 5.5;
 
 /**
@@ -315,7 +321,7 @@ export const VIRULENCE = chill((painter, frame) => {
   const middle = (target.applied.length - 1) / 2;
   for (const [index, statusId] of target.applied.entries()) {
     const at = { x: chest.x + (index - middle) * CLOT_FAN, y: chest.y };
-    paintClotAfter(painter, frame, at, statusId, VIRULENCE_CLOTS_AT);
+    paintClotAfter(painter, frame, at, statusId, VIRULENCE_CLOTS_AT, VIRULENCE_CLOT_PACE);
   }
 });
 
@@ -359,9 +365,13 @@ const SWARM_FLIGHT: ProjectileArt = {
   },
 };
 
-/** When the splash leaves the struck chest, how long its beads take to reach the next, s, and its small star's scale. */
-const SPLASH_AT = 0.08;
-const SPLASH_SECONDS = 0.18;
+/**
+ * When the splash leaves the struck chest and how long its beads take to
+ * reach the next, s, so its small star has gone by the air cap; and that
+ * star's scale.
+ */
+const SPLASH_AT = 0.04;
+const SPLASH_SECONDS = 0.08;
 const SPLASH_STAR = 0.6;
 const SPLASH_BEADS = 3;
 

@@ -161,6 +161,19 @@ describe("Death Magic, the chills (#5413)", () => {
       expect(clotX("poison")).toBeLessThan(clotX("weakness"));
       expect(marksOf(id, strike(0.36, { hits: [] }))).toEqual([]);
     });
+
+    it("Virulence: the clots have gone by the air cap, not cut while seen", () => {
+      const id = "necromancer.virulence";
+      const given = ["disease", "poison", "weakness"];
+      const late = marksOf(
+        id,
+        strike(AIR_CAP - 0.01, { hits: [hit({ damage: 0, applied: given })] }),
+      );
+      for (const statusId of given) {
+        const clots = late.filter((mark) => mark.colour === colourOf(statusId));
+        expect(Math.max(0, ...clots.map((mark) => mark.alpha)), statusId).toBeLessThan(0.05);
+      }
+    });
   });
 
   describe("Taste of Pain", () => {
@@ -208,6 +221,14 @@ describe("Death Magic, the chills (#5413)", () => {
       expect(xs.some((x) => Math.abs(x - target.at.x) < 20)).toBe(true);
       expect(xs.some((x) => Math.abs(x - splash.at.x) < 20)).toBe(true);
       expect(xs.some((x) => Math.abs(x - untouched.at.x) < 20)).toBe(false);
+    });
+
+    it("has the small star gone by the air cap, not cut while seen", () => {
+      const late = marksOf(id, strike(AIR_CAP - 0.01, { hits: [target, splash] }));
+      const near = late.filter((mark) =>
+        mark.points.some((point) => Math.abs(point.x - splash.at.x) < 20),
+      );
+      expect(Math.max(0, ...near.map((mark) => mark.alpha))).toBeLessThan(0.05);
     });
 
     it("with no foe beside it, the star alone", () => {
