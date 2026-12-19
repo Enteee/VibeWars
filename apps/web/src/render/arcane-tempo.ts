@@ -501,7 +501,8 @@ function strokeRing(
  * Psychic Instability's shock: on the targeted hit that was knocked down,
  * the thread to its hand and the snap there, and a pink ground ring thrown
  * from its feet out to the adjacent reach, a plum echo inside it. A swing
- * it cut (no `knocked`) and a failed cast (no hit) draw nothing.
+ * it cut (no `knocked`) and a failed cast (no hit) draw nothing; a cast
+ * that cut nothing has the family's miss flash.
  */
 const SHOCK: ImpactArt = {
   life: () => STRIKE_LIFE,
@@ -519,6 +520,12 @@ const SHOCK: ImpactArt = {
   paintAir(painter, frame) {
     const hit = frame.hits.find((each) => each.targeted && each.knocked);
     if (hit === undefined) {
+      // A cast that cut nothing gets the family's miss flash at each hand.
+      for (const each of frame.hits) {
+        if (!each.interrupted && (frame.reducedMotion || frame.age < MISS_FLASH)) {
+          sparkle(painter, handOf(frame, each), 2.2, 0.5);
+        }
+      }
       return;
     }
     if (frame.caster !== undefined) {

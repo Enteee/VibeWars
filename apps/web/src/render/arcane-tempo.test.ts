@@ -189,6 +189,9 @@ describe("the impacts (#5476)", () => {
     expect(air("mesmer.psychic-instability", knocked).length).toBeGreaterThan(0);
     expect(air("mesmer.psychic-instability", cut)).toEqual([]);
     expect(air("mesmer.psychic-instability", strike(0.2, { hits: [] }))).toEqual([]);
+    // A cast that cut nothing flashes at the hand, briefly.
+    expect(air("mesmer.psychic-instability", strike(0.05)).length).toBeGreaterThan(0);
+    expect(air("mesmer.psychic-instability", strike(0.2))).toEqual([]);
   });
 
   it("bursts gold on every hit Keystone damaged, never on its cast message", () => {
