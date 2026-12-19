@@ -96,7 +96,7 @@ const FLUX_EVERY = 2;
 /** The frosted pane's matte lilac. */
 const FROST = 0xc8b8d8;
 /** The Conundrum's knot, the enchantment ring's brass in miniature: the one brass on an Arcane mark. */
-const RING_BRASS = 0xe8c27a;
+export const RING_BRASS = 0xe8c27a;
 /** Shame's and Guilt's dots: small, the only red and blue on an Arcane mark. */
 const SHAME_RED = 0xd0473f;
 const GUILT_BLUE = 0x3f73d8;

@@ -91,7 +91,9 @@ describe("the signature registry (#5272)", () => {
  * (#5411), whose step and thread play only from a step or a corpse seen to
  * turn: dark-corpse.test.ts tests them. So are the energy drains (#5445),
  * drawn only on a hit that lost Energy, was cut or had something removed,
- * the rest being the plain cast: arcane-drains.test.ts tests them. So are
+ * the rest being the plain cast: arcane-drains.test.ts tests them. So are the
+ * steals (#5455), drawn only on a hit with something removed, healed or given
+ * a condition: arcane-steals.test.ts tests them. So are
  * Taste of Pain and Virulence (#5413), drawn only on a heal or on what a
  * hit was `applied`: dark-chills.test.ts tests them.
  */
@@ -174,6 +176,14 @@ const FLOURISHES: readonly string[] = [
   "mesmer.waste-not-want-not",
   "mesmer.tease",
   "mesmer.feedback",
+  "mesmer.inspired-enchantment",
+  "mesmer.revealed-enchantment",
+  "mesmer.inspired-hex",
+  "mesmer.revealed-hex",
+  "mesmer.drain-enchantment",
+  "mesmer.discharge-enchantment",
+  "mesmer.drain-delusions",
+  "mesmer.extend-conditions",
 ];
 
 /**
