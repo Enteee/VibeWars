@@ -185,7 +185,7 @@ export function rideOf(frame: ImpactFrame, index: number, count: number): number
 }
 
 /** How far from the hand into the head the `index`th of `count` motes is: half-way when still. */
-function gainOf(frame: ImpactFrame, index: number, count: number): number {
+export function gainOf(frame: ImpactFrame, index: number, count: number): number {
   if (frame.reducedMotion) {
     return 0.25 + (0.5 * (index + 0.5)) / count;
   }
