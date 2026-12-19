@@ -31,6 +31,7 @@ const frame: OnBodyFrame = {
   backfiredAt: null,
   renewedAt: null,
   spentBy: null,
+  endedBySwing: false,
   hexed: false,
   minion: undefined,
   bound: 0,

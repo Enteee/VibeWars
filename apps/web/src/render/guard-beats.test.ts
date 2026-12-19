@@ -158,19 +158,43 @@ describe("SpentEnds (#5476)", () => {
     expect(ends.of("ally", "echo", 10)).toBeNull();
   });
 
-  it("takes no swing, no strip, and empties when cleared", () => {
+  it("keeps a swing's end as one by a swing, never a skill's, for 500 ms (#5485)", () => {
     const ends = new SpentEnds();
-    ends.add(message([{ kind: "status-expired", targetId: "foe", statusId: "echo" }]), 10);
+    ends.add(
+      message([{ kind: "status-expired", targetId: "foe", statusId: "enraging-charge" }]),
+      10,
+    );
+    expect(ends.bySwing("foe", "enraging-charge", 10)).toBe(true);
+    expect(ends.bySwing("foe", "enraging-charge", 10 + SPENT_END_SECONDS - 0.01)).toBe(true);
+    expect(ends.bySwing("foe", "enraging-charge", 10 + SPENT_END_SECONDS)).toBe(false);
+    expect(ends.of("foe", "enraging-charge", 10)).toBeNull();
+    expect(ends.bySwing("ally", "enraging-charge", 10)).toBe(false);
+    ends.add(
+      used("warrior.power-attack", [
+        { kind: "status-expired", targetId: "foe", statusId: "enraging-charge" },
+      ]),
+      11,
+    );
+    expect(ends.of("foe", "enraging-charge", 11)).toBe("warrior.power-attack");
+    expect(ends.bySwing("foe", "enraging-charge", 11)).toBe(false);
+  });
+
+  it("takes no strip, and empties when cleared", () => {
+    const ends = new SpentEnds();
+    ends.add(message([{ kind: "status-removed", targetId: "foe", statusId: "echo" }]), 10);
     ends.add(
       used("mesmer.empathy", [{ kind: "status-removed", targetId: "foe", statusId: "echo" }]),
       10,
     );
     expect(ends.of("foe", "echo", 10)).toBeNull();
+    expect(ends.bySwing("foe", "echo", 10)).toBe(false);
+    ends.add(message([{ kind: "status-expired", targetId: "foe", statusId: "echo" }]), 10);
     ends.add(
       used("mesmer.empathy", [{ kind: "status-expired", targetId: "foe", statusId: "echo" }]),
       10,
     );
     ends.clear();
     expect(ends.of("foe", "echo", 10)).toBeNull();
+    expect(ends.bySwing("foe", "echo", 10)).toBe(false);
   });
 });
