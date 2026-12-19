@@ -31,6 +31,16 @@ export const CREATURE_SPRITE: Readonly<Partial<Record<CreatureLook, ProjectileSp
   "bone-fiend": "bone-dart",
 };
 
+/**
+ * Every look whose blow is a shot (#5416): its landed shot draws no swing.
+ * A creature that shoots holds `unarmed` too, and its blow message does not
+ * say shot from swing, so its look must.
+ */
+export const SHOOTING_LOOKS: ReadonlySet<CreatureLook> = new Set<CreatureLook>([
+  "bone-fiend",
+  "binding-spirit",
+]);
+
 /** Every weapon's sprite. A melee weapon never shoots; it gets `bolt` rather than a throw in the render loop. */
 const SPRITE: Readonly<Record<WeaponId, ProjectileSprite>> = {
   unarmed: "bolt",

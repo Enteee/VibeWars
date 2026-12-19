@@ -521,8 +521,8 @@ describe("swingFlashFor (#161)", () => {
     expect(swingFlashFor(swing("skill"), snapshot("sword"))).toBeUndefined();
   });
 
-  it("flashes nothing for a bone fiend's landed shot, though it holds `unarmed` (#5416)", () => {
-    const creature = (look: "bone-fiend" | "bone-minion"): MatchSnapshot => {
+  it("flashes nothing for a creature's landed shot, though it holds `unarmed` (#5416)", () => {
+    const creature = (look: "bone-fiend" | "binding-spirit" | "bone-minion"): MatchSnapshot => {
       const base = snapshot("unarmed");
       const [me, them] = base.players;
       if (me === undefined || them === undefined) {
@@ -540,6 +540,7 @@ describe("swingFlashFor (#161)", () => {
       return { ...base, players: [{ ...me, creature: minion }, them] };
     };
     expect(swingFlashFor(swing("weapon"), creature("bone-fiend"))).toBeUndefined();
+    expect(swingFlashFor(swing("weapon"), creature("binding-spirit"))).toBeUndefined();
     expect(swingFlashFor(swing("weapon"), creature("bone-minion"))).toBeDefined();
   });
 

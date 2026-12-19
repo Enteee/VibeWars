@@ -12,7 +12,7 @@ import {
   type ThreadBeat,
 } from "./dark-strikes.js";
 import { colourOf, paintClot } from "./dark-rot.js";
-import { clamp01, easeOut } from "./fire-signatures.js";
+import { clamp01, easeOut, STILL_FLASH } from "./fire-signatures.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
 /**
@@ -297,7 +297,10 @@ function paintPaid(
   }
 }
 
-/** `blow` `age` s in on `bodies`: each of its looks on the bodies in view; nothing past its life. */
+/**
+ * `blow` `age` s in on `bodies`: each of its looks on the bodies in view;
+ * nothing past its life, nor past a still's flash under reduced motion.
+ */
 export function paintMinionBlow(
   painter: SignaturePainter,
   blow: MinionBlow,
@@ -306,7 +309,7 @@ export function paintMinionBlow(
   reducedMotion: boolean,
   seed: number,
 ): void {
-  if (age < 0 || age >= MINION_BLOW_SECONDS) {
+  if (age < 0 || age >= (reducedMotion ? STILL_FLASH : MINION_BLOW_SECONDS)) {
     return;
   }
   if (blow.bled) {

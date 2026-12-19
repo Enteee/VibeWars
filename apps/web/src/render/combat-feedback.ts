@@ -34,7 +34,7 @@ import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
 import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
-import { CREATURE_SPRITE } from "./projectiles.js";
+import { SHOOTING_LOOKS } from "./projectiles.js";
 import { STEALS } from "./skill-locks.js";
 import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 
@@ -386,7 +386,7 @@ export function swingFlashFor(
   if (
     attacker === undefined ||
     !isMelee(attacker.weaponId) ||
-    (look !== undefined && CREATURE_SPRITE[look] !== undefined)
+    (look !== undefined && SHOOTING_LOOKS.has(look))
   ) {
     return undefined;
   }

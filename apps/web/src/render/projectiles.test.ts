@@ -4,7 +4,13 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { IMPLEMENTED_SKILLS, vec2 } from "@vibewars/game-core";
+import {
+  CREATURE_LOOKS,
+  IMPLEMENTED_SKILLS,
+  vec2,
+  type CreatureLook,
+  type CreatureTemplate,
+} from "@vibewars/game-core";
 
 import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
 import { elevationOf } from "./render-order.js";
@@ -22,12 +28,57 @@ import {
   SHOT_TRAIL_REACH,
   SPRITE_HEAD,
   SPRITE_TAIL,
+  CREATURE_SPRITE,
   PROJECTILE_SPRITES,
   projectileSprite,
+  SHOOTING_LOOKS,
   SKILL_SPRITE,
   type RenderableProjectile,
 } from "./projectiles.js";
 import { signatureOf } from "./skill-signatures.js";
+
+/** Every creature template a skill holds, wherever its effects keep it. */
+function templatesIn(value: unknown, into: CreatureTemplate[]): CreatureTemplate[] {
+  if (Array.isArray(value)) {
+    for (const each of value) {
+      templatesIn(each, into);
+    }
+  } else if (typeof value === "object" && value !== null) {
+    if (isTemplate(value)) {
+      into.push(value);
+    }
+    for (const field of Object.values(value)) {
+      templatesIn(field, into);
+    }
+  }
+  return into;
+}
+
+function isTemplate(value: object): value is CreatureTemplate {
+  const look: unknown = Reflect.get(value, "look");
+  return "attack" in value && CREATURE_LOOKS.some((each: CreatureLook) => each === look);
+}
+
+describe("SHOOTING_LOOKS (#5416)", () => {
+  const templates = templatesIn(IMPLEMENTED_SKILLS, []);
+
+  it("holds a look exactly when its template's blow is a shot; a spirit with none never swings", () => {
+    const striking = templates.filter(({ attack }) => attack !== undefined);
+    expect(striking.length).toBeGreaterThan(0);
+    for (const template of striking) {
+      expect([template.look, SHOOTING_LOOKS.has(template.look)]).toEqual([
+        template.look,
+        template.attack?.projectileSpeed !== undefined,
+      ]);
+    }
+  });
+
+  it("gives a sprite only to a look that shoots", () => {
+    for (const look of CREATURE_LOOKS.filter((each) => CREATURE_SPRITE[each] !== undefined)) {
+      expect(SHOOTING_LOOKS.has(look)).toBe(true);
+    }
+  });
+});
 
 describe("projectileSprite", () => {
   it("gives every bow an arrow, the spear a spear, wand and staff a bolt", () => {

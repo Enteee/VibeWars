@@ -1,6 +1,7 @@
 import type { CombatMessage } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 import { DARK_PULSE, MAROON } from "./dark-strikes.js";
+import { STILL_FLASH } from "./fire-signatures.js";
 import {
   MINION_BLOW_SECONDS,
   minionBlowBounds,
@@ -133,7 +134,7 @@ describe("paintMinionBlow (#5416)", () => {
 
   it("paints every look inside its bounds, all through its life and as stills", () => {
     for (const reducedMotion of [false, true]) {
-      for (const age of AGES) {
+      for (const age of AGES.filter((at) => !reducedMotion || at < STILL_FLASH)) {
         const seen = marks((painter) =>
           paintMinionBlow(painter, all, BODIES, age, reducedMotion, 3),
         );
@@ -186,8 +187,10 @@ describe("paintMinionBlow (#5416)", () => {
     expect(noTarget.some((mark) => mark.colour === DARK_PULSE)).toBe(false);
   });
 
-  it("holds the same still under reduced motion at any age", () => {
+  it("holds one still under reduced motion, gone after a flash", () => {
     const at = (age: number) => marks((p) => paintMinionBlow(p, all, BODIES, age, true, 3));
-    expect(at(0.05)).toEqual(at(0.35));
+    expect(at(0).length).toBeGreaterThan(0);
+    expect(at(0)).toEqual(at(STILL_FLASH - 0.01));
+    expect(at(STILL_FLASH + 0.01)).toEqual([]);
   });
 });
