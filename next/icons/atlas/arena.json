@@ -564,86 +564,98 @@
       "w": 32,
       "h": 12
     },
-    "projectile-team/arrow": {
+    "projectile/bone-dart": {
       "x": 330,
       "y": 376,
       "w": 32,
       "h": 12
     },
-    "projectile-team/spear": {
+    "projectile-team/arrow": {
       "x": 363,
       "y": 376,
       "w": 32,
       "h": 12
     },
-    "projectile-team/bolt": {
+    "projectile-team/spear": {
       "x": 396,
       "y": 376,
       "w": 32,
       "h": 12
     },
+    "projectile-team/bolt": {
+      "x": 429,
+      "y": 376,
+      "w": 32,
+      "h": 12
+    },
     "projectile-team/thrown-dagger": {
-      "x": 0,
+      "x": 33,
+      "y": 409,
+      "w": 32,
+      "h": 12
+    },
+    "projectile-team/bone-dart": {
+      "x": 66,
       "y": 409,
       "w": 32,
       "h": 12
     },
     "profession/warrior": {
-      "x": 33,
+      "x": 99,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/ranger": {
-      "x": 45,
+      "x": 111,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/monk": {
-      "x": 57,
+      "x": 123,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/necromancer": {
-      "x": 69,
+      "x": 135,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/mesmer": {
-      "x": 81,
+      "x": 147,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/elementalist": {
-      "x": 93,
+      "x": 159,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/assassin": {
-      "x": 105,
+      "x": 171,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/ritualist": {
-      "x": 117,
+      "x": 183,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/paragon": {
-      "x": 129,
+      "x": 195,
       "y": 409,
       "w": 11,
       "h": 11
     },
     "profession/dervish": {
-      "x": 141,
+      "x": 207,
       "y": 409,
       "w": 11,
       "h": 11
