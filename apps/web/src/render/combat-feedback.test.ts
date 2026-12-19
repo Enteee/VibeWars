@@ -828,6 +828,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: ["burning"],
           knocked: false,
           marked: false,
@@ -883,6 +884,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -901,6 +903,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -932,6 +935,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 1,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -950,6 +954,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 1,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -1102,6 +1107,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: true,
         marked: false,
@@ -1141,6 +1147,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: ["shatterstone"],
         knocked: false,
         marked: true,
@@ -1161,6 +1168,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: [],
         knocked: false,
         marked: false,
@@ -1189,6 +1197,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         applied: ["blind"],
         knocked: false,
         marked: false,
@@ -1227,6 +1236,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: [],
           knocked: false,
           marked: false,
@@ -1321,6 +1331,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: [],
           knocked: false,
           marked: false,
@@ -1375,6 +1386,7 @@ describe("signature strikes (#5279)", () => {
           removedEnchantments: 0,
           healthLost: 0,
           energyLost: 0,
+          energyGained: false,
           applied: [],
           knocked: false,
           marked: false,
@@ -1438,6 +1450,7 @@ describe("signature strikes (#5279)", () => {
       removedEnchantments: 0,
       healthLost: 0,
       energyLost: 0,
+      energyGained: false,
       applied: [],
       knocked: false,
       marked: false,
@@ -1476,6 +1489,7 @@ describe("signature strikes (#5279)", () => {
         removedEnchantments: 0,
         healthLost: 0,
         energyLost: 0,
+        energyGained: false,
         knocked: false,
         marked: false,
         interrupted: false,
@@ -1608,6 +1622,26 @@ describe("signature strikes (#5279)", () => {
     expect(strikes).toHaveLength(1);
     expect(impacts).toEqual([]);
     expect(texts.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a strike's Energy gained (#5476)", () => {
+  it("marks a hit that gained Energy, and makes no hit of a gain on its own", () => {
+    const strike = signatureStrikeOf({
+      casterSessionId: "me",
+      cause: "skill",
+      skillId: "mesmer.power-return",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        { kind: "interrupted", targetId: "them", skillId: "elementalist.fireball" },
+        { kind: "energy-gain", targetId: "them", amount: 5 },
+        { kind: "energy-gain", targetId: "other", amount: 5 },
+      ],
+    });
+    expect(strike?.hits.map((each) => [each.id, each.energyGained])).toEqual([["them", true]]);
+    expect(strike?.energy).toBe(false);
   });
 });
 

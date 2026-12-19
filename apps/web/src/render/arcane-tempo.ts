@@ -154,7 +154,7 @@ function isHoopStance(statusId: string): boolean {
 function charmAt(frame: OnBodyFrame, stance: boolean): { middle: Point; scale: number } {
   const top = hoopTopOf(frame);
   const lone = frame.worn.filter((id) => LONE_STATUSES.has(id));
-  const ids = lone.includes(frame.statusId) ? lone : [...lone, frame.statusId].sort();
+  const ids = (lone.includes(frame.statusId) ? lone : [...lone, frame.statusId]).sort();
   const centred = frame.worn.some(isHoopStance) || stance;
   const slots = ids.length + (centred ? 1 : 0);
   const reach = Math.ceil((slots - 1) / 2) * CHARM_PITCH + CHARM_HALF;
