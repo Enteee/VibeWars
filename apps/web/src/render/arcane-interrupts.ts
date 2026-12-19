@@ -62,6 +62,7 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
+import { stackBadge } from "./sprite-stack.js";
 
 /** How long a strike plays, s: the snap's pink and its grey half beat. */
 const STRIKE_LIFE = 0.5;
@@ -311,10 +312,27 @@ function bandCentreOf(body: Body): Point {
   return { x: body.at.x, y: body.at.y - body.tall + body.radius };
 }
 
-/** The top of the band over `body`, where a mantra's charm hangs (#5461). */
+/** The top of the band over `body` (#5461). */
 export function hoopTopOf(body: Body): Point {
   const centre = bandCentreOf(body);
   return { x: centre.x, y: centre.y - body.radius - BAND_OUT };
+}
+
+/** How far over the top of the profession badge's rim the charms hang, u (#5479). */
+export const CHARM_GAP = 1;
+/** What every charm over a body is drawn at, against its first cut (#5479). */
+export const CHARM_SIZE = 1.6;
+
+/**
+ * Where the charms over `body` hang (#5479): `CHARM_GAP` over the rim
+ * of the badge `drawFigureBadge` draws on it, so they never sit on its
+ * glyph, and never lower than the band's top. A body with no badge keeps
+ * the same rule; the gap over a badge it lacks is harmless.
+ */
+export function charmRowOf(body: Body): Point {
+  const badge = stackBadge(body.radius, body.tall / body.radius);
+  const rim = body.at.y - badge.rise - badge.radius - 1;
+  return { x: body.at.x, y: Math.min(hoopTopOf(body).y, rim - CHARM_GAP) };
 }
 
 /** The band over `frame`'s body, `k` of its span grown, in the scratch points. */
