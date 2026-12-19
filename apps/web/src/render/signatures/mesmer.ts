@@ -38,6 +38,21 @@ import {
   SPIRIT_SHACKLES,
 } from "../arcane-economy.js";
 import {
+  ARCANE_ECHO,
+  ARCANE_LANGUOR,
+  ARCANE_MIMICRY,
+  ECHO,
+  KEYSTONE_SIGNET,
+  MANTRA_OF_RECOVERY,
+  PERSISTENCE_OF_MEMORY,
+  POWER_RETURN,
+  PSYCHIC_INSTABILITY,
+  STOLEN_SPEED,
+  SYMBOLIC_CELERITY,
+  SYMBOLIC_POSTURE,
+  SYMBOLS_OF_INSPIRATION,
+} from "../arcane-tempo.js";
+import {
   DISCHARGE_ENCHANTMENT,
   DRAIN_DELUSIONS,
   DRAIN_ENCHANTMENT,
@@ -262,4 +277,18 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.ether-phantom": ETHER_PHANTOM,
   "mesmer.spirit-of-failure": SPIRIT_OF_FAILURE,
   "mesmer.spirit-shackles": SPIRIT_SHACKLES,
+  // Fast Casting: the tempo charms, the shock and the copies (#5476).
+  "mesmer.mantra-of-recovery": MANTRA_OF_RECOVERY,
+  "mesmer.symbolic-posture": SYMBOLIC_POSTURE,
+  "mesmer.symbolic-celerity": SYMBOLIC_CELERITY,
+  "mesmer.persistence-of-memory": PERSISTENCE_OF_MEMORY,
+  "mesmer.keystone-signet": KEYSTONE_SIGNET,
+  "mesmer.psychic-instability": PSYCHIC_INSTABILITY,
+  "mesmer.power-return": POWER_RETURN,
+  "mesmer.stolen-speed": STOLEN_SPEED,
+  "mesmer.arcane-languor": ARCANE_LANGUOR,
+  "mesmer.echo": ECHO,
+  "mesmer.arcane-echo": ARCANE_ECHO,
+  "mesmer.arcane-mimicry": ARCANE_MIMICRY,
+  "mesmer.symbols-of-inspiration": SYMBOLS_OF_INSPIRATION,
 };
