@@ -30,7 +30,7 @@
 //                     sprite's straight line, its short smear along the arc,
 //                     and a soft shadow on the line where the sprite flies.
 // On the land:
-//   the twin strike   two shafts standing side by side at two entries, one
+//   the twin strike   two shafts standing side by side at two points, one
 //                     gold star (Dual Shot's `damage` 2).
 //   the fork          two shafts standing from one entry in a V (Forked
 //                     Arrow's `damage` 2).
@@ -215,7 +215,7 @@ export const steelVolleyVocab = (/** @type {number} */ S) => {
 
   /**
    * The twin strike: Dual Shot's two blows. Board A's star and sparks once,
-   * two shafts standing side by side at two entries 2.2 u off the line.
+   * two shafts standing side by side at two points 2.2 u off the line.
    * @param {Pt} t @param {Pt} c
    */
   const twinStrike = (t, c) => {

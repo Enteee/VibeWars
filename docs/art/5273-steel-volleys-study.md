@@ -26,7 +26,10 @@ one `WireProjectile` per foe for the volleys, a `flightSeconds` that is
 the skill's own speed, and the `attack-blocked` event already in the
 landing's message. The family's job is that the ten read as skill arrows
 like board A's, and apart from each other by **count, speed and path**,
-and that a conditional payoff shows only when it really happened.
+and that a conditional payoff shows only when it really happened. Two of
+the ten (Crossfire, Precision Shot) have nothing real to show beyond
+board A's arrow; each gets one mark that names the skill and claims
+nothing, the cross in the air and the bullseye on the land.
 
 Every later Ranger board builds on the arrow this one settles. Board D's
 payoff shots, board E's preparations (Read the Wind's speed, Seeking
@@ -36,14 +39,17 @@ in flight here.
 
 ## Family language
 
-Four flight shapes, each a change to board A's smear and nothing else.
+Five flight shapes, each a change to board A's smear and nothing else,
+and the bullseye on the land.
 The arrow sprite is still the renderer's. The strike and the shaft
 standing are still board A's. Nothing here keys on an amount.
 
 - **The fan** (Barrage, Volley). One smear per foe, each its own
   `WireProjectile` with the same `attackSkillId` and `launchedAt`, all
-  leaving the one bow. Every smear is board A's, with the elite gold
-  hairline on Barrage. No arrow is heavier than the rest: the primary
+  leaving the one bow. Every smear is the **fanned smear**: board A's
+  smear whose tail frays into three tines, "one of a spread", with the
+  elite gold hairline on Barrage. The tines are this board's one change
+  to the volley's smear. No arrow is heavier than the rest: the primary
   target is not on the landing frame (see For the renderer), so the fan
   is even by design, not by compromise. In an 8v8 six smears from one
   bow read as one fan because they share a root and a moment.
@@ -63,6 +69,12 @@ standing are still board A's. Nothing here keys on an amount.
   have real speeds too, at the bow's and ×1.5: they stay board A's plain
   smear and nothing more, so the ghost means ×2 and the call means ×3
   and nothing in between.
+- **The cross and the bullseye** (Crossfire, Precision Shot). The two
+  skills whose condition is never on the frame. Each gets one mark that
+  names the skill and claims nothing about it, as the forked tail does.
+  The cross is a second short streak crossing the smear behind the head;
+  the bullseye is two thin rings round the entry under board A's strike.
+  Neither says whether the ally was near or the block was refused.
 - **The lob** (Arcing Shot). The one arrow that leaves the sprite's line.
   Our arrow is lifted on a parabola 0.18 of the distance high, from the
   frame's `from`, `to` and `t`, with the short ×0.5 smear along the
@@ -101,14 +113,15 @@ the other case. Numbers are the catalog's at rank 12.
   the target, up to six, +5..17; removes the Ranger's preparations. The
   draw is the elite point on one nocked arrow: nothing at the draw says
   how many will fly, because the count is in the air. The flight is the
-  fan, one gold-hairlined smear per foe. The land is board A's strike on
+  fan, one fanned smear per foe, the tail in three tines, each with the
+  gold hairline. The land is board A's strike on
   every foe hit, the push at 0.8 for the bonus; each landing is its own
   entry, so each hit draws on its own, and six at once is the stack row's
   cost. A lone foe is one elite arrow, one strike, one push: Barrage with
   nobody adjacent looks like a heavy shot, which it is. The preparation
   shed at the bow is cut (see For the renderer).
 - **Volley** (5e, 0 s, 2 s): up to four, +1..8; removes preparations. As
-  Barrage without the gold: the plain point, a fan of up to four plain
+  Barrage without the gold: the plain point, a fan of up to four fanned
   smears, board A's strike and push on each. Beside Barrage the fan is
   thinner and the hairline is missing; that is the whole difference, and
   it is the real one.
@@ -129,23 +142,27 @@ the other case. Numbers are the catalog's at rank 12.
   strike plays through the ring from real events, with no tell of ours.
   Late in the flight the arrow is low and steep, the smear short.
 - **Crossfire** (5e, 0 s, 4 s): unblockable while the target is near an
-  ally of the Ranger, +5..17. Board A's point, board A's plain smear,
-  board A's strike and push. Whether the condition held is not on the
-  frame, and a block that did not happen leaves no mark, so Crossfire is
-  a plain skill arrow by design. The row says so and draws nothing
-  invented.
+  ally of the Ranger, +5..17. Board A's point. The flight is the cross,
+  a second short streak crossing the smear behind the head, drawn for
+  the skill id. The land is board A's strike and push. Whether the
+  condition held is not on the frame, and a block that did not happen
+  leaves no mark, so the cross names the skill and says nothing about
+  the ally: a plain skill arrow with its name on it.
 - **Precision Shot** (10e, 1 s, 6 s): easily interrupted, unblockable,
   +3..9. The 1 s wind-up is a cast with `castingSkillId`, and an attack
   skill's cast art is silent today, so the draw is the renderer's own
-  pose and nothing of ours. The flight and the land are board A's, with
-  the push at 0.8. Easily interrupted lands in the foe's message, not
-  this skill's, and is cut. Unblockable has no tell.
+  pose under the cast bar and nothing of ours, as board A cut it. The
+  flight is board A's plain shot. The land is the bullseye, two thin
+  rings round the entry under board A's strike, the push at 0.8. The
+  rings name the skill and stay inside r+5. Easily interrupted lands in
+  the foe's message, not this skill's, and is cut. Unblockable has no
+  tell.
 - **Dual Shot** (10e, 0 s, 10 s, no attribute): one arrow, two blows at
   0.75 weapon damage. The draw is board A's point on one nocked arrow:
   the sprite is one arrow too, the twin is ours. The flight is the twin,
   two shafts side by side under one smear, allowed because two is the
   skill's constant. Both blows land: the twin strike, two shafts standing
-  at two entries, board A's star and sparks once. It keys on `damage`
+  at two points, board A's star and sparks once. It keys on `damage`
   counting two, never on the 0.75. One blow blocked or missed, `damage`
   one: board A's strike, one shaft standing, and the renderer's word for
   the other. Both blocked: no hit, nothing of ours, the sprite fades at
@@ -156,9 +173,10 @@ the other case. Numbers are the catalog's at rank 12.
   reads none of them. The flight is the forked tail, one shaft and the
   smear split in a V behind it, which names the skill and promises no
   count. Both blows land, `damage` two: the fork, two shafts standing
-  from one entry in a V. One blow (the Ranger clean, or one blocked):
-  board A's strike and one shaft. The flight looked the same; the land
-  tells. This is the architect's decision: no new field.
+  from one entry in a V. One blow (the Ranger enchanted or hexed at the
+  release, or one blow blocked): board A's strike and one shaft. The
+  flight looked the same; the land tells. This is the architect's
+  decision: no new field.
 - **Called Shot** (5e, 0 s, 3 s, no attribute): unblockable, flies at ×3.
   Board A's point. The flight is the call, a thin bright line from the
   head to the target over a smear that lives a third as long. The land is
@@ -177,9 +195,9 @@ The ten split three ways by what is real on the wire. The volleys
 (Barrage, Volley) are real in the count: a projectile per foe. The
 speeds (Arcing, Called, Quick) are real in `flightSeconds`. The rest are
 real only on the land (Dual, Forked, Splinter) or not at all (Crossfire,
-Precision beyond board A). Nothing in the family draws from the third
-group's condition; those rows are board A's arrow with the skill's name
-on the panel.
+Precision). Nothing in the family draws from the third group's
+condition: Crossfire's cross and Precision's bullseye are drawn for the
+skill id, name the skill and claim nothing, as the forked tail does.
 
 ## Reads apart
 
@@ -196,7 +214,7 @@ matter:
   mark does, and the mark is tied to a speed that is really there.
 - **Dual beside Forked.** In the air Dual is two shafts under one smear
   and Forked is one shaft with a split tail. On the land both can stand
-  two shafts; Dual's at two entries side by side, Forked's in a V from
+  two shafts; Dual's at two points side by side, Forked's in a V from
   one entry. A one-blow Forked lands as board A's shot.
 - **Barrage beside Volley.** Gold hairline and up to six, against plain
   and up to four. With one foe each is a single arrow and Barrage reads
@@ -294,7 +312,9 @@ Checked against `origin/main` at `402be56`:
   Each landing is its own entry (`#logShot`), with no `skill-used` in it
   (that is logged at the release), so `targeted` on every `StrikeHit`
   is false and **the primary target is not on the landing frame**. No
-  look needs it: the fan is even. Keying a heavier centre arrow on the
+  look needs it: the fan is even, and the fanned smear's tines are drawn
+  on every smear whose `attackSkillId` is Barrage's or Volley's. Keying
+  a heavier centre arrow on the
   first of the shots that share a `launchedAt` would be a client
   heuristic and is not done. Architect's decision: one arrow per foe,
   no primary.
@@ -335,7 +355,8 @@ Checked against `origin/main` at `402be56`:
   only on the land from `damage` 2, no new field.**
 - **Speed keys on the skill id plus the real `flightSeconds`.** Arcing's
   ×0.5, Called's ×3 and Quick's ×2 are folded into `flightSeconds` by the
-  host. The ghost and the call are drawn for the skill id; the speed is
+  sim (`simulation.ts`); the host only forwards it. The ghost and the
+  call are drawn for the skill id; the speed is
   simply there. The lob is a parabola of `from`, `to` and `t` with its
   apex 0.18 of the distance high; the smear follows the lob's tangent,
   not the sprite, and the shadow is drawn at the sprite's `at` on the
@@ -344,7 +365,8 @@ Checked against `origin/main` at `402be56`:
   `unblockable: true`; Crossfire's is `target-near-caster-ally`, decided
   by `unblockableNow` at the land and never logged. A block that did not
   happen is no event, and the land is board A's strike. **Cut**, as board
-  A found.
+  A found. Crossfire's cross and Precision's bullseye are drawn for the
+  skill id and say nothing about the block.
 - **The wind-ups are silent.** Precision Shot's 1 s and Quick Shot's ½ s
   activation are casts with `castingSkillId`, and `castGlow` returns
   nothing for a skill with `attack` set: an attack's wind-up is its beat.

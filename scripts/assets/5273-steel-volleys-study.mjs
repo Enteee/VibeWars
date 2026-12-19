@@ -424,7 +424,7 @@ const landed = (
   rows.push({
     name: "Precision Shot (10e, 1 s, 6 s): +3..9; unblockable; easily interrupted.",
     beats: [
-      draw({ cast: 0.5 }),
+      draw({ cast: 0.5, point: 0 }),
       loosed(D.shot(mid(), D_FLIGHT)),
       loosed(
         D.bullseye(FOE, CASTER) + D.strike(FOE, CASTER) + float(FOE, "-26"),
@@ -438,7 +438,7 @@ const landed = (
       }),
     ],
     captions: [
-      "The draw over 1 s, the longest on the board: the point held on the nocked arrow with the cast bar over the Ranger. The client sees castingSkillId; whether our cast art may draw while castGlow is silent is board A's open call.",
+      "The draw over 1 s, the longest on the board: the renderer's bow pose under the cast bar, nothing of ours. castGlow is silent for an attack skill, so the draw is cut, as board A cut it; a 1 s bow pose is a renderer card.",
       "The flight: board A's plain shot at the bow's speed. The precision is at the land.",
       "The land: the bullseye, two thin rings round the entry under board A's strike, the push at 0.8 for the bonus. Unblockable: through a stance ring from real events, no tell. The rings stay inside r+5.",
       "Easily interrupted, and cut: the draw is stopped by the foe's hit, the bow eases, and the word floats over the Ranger from the foe's own message. Nothing of ours plays, as a cut cast never does.",
@@ -463,7 +463,7 @@ const landed = (
     captions: [
       "The draw: board A's point on one nocked arrow. The sprite is one arrow too; the twin is ours.",
       "The flight: the twin, two shafts side by side under one smear. Two is the skill's own constant, so the flight may say it. No push on this board's no-attribute shots: they have no bonus.",
-      "Both blows land: the twin strike, two shafts standing at two entries, board A's star and sparks once. It keys on damage counting two, never on the 0.75.",
+      "Both blows land: the twin strike, two shafts standing at two points, board A's star and sparks once. It keys on damage counting two, never on the 0.75.",
       "One blow blocked or missed (damage counts one): board A's strike, one shaft standing, and the renderer's word for the other. Both blocked: no hit, nothing of ours, the sprite fades at the guard.",
     ],
   });
@@ -474,16 +474,16 @@ const landed = (
   rows.push({
     name: "Forked Arrow (10e, 0 s, 5 s, no attribute): two blows, one while the Ranger is enchanted or hexed.",
     beats: [
-      draw({ enchanted: true }),
+      draw(),
       loosed(D.forkedShot(mid(), D_FLIGHT)),
       loosed(D.forkStrike(FOE, CASTER) + float(FOE, "-23 -23")),
       landed({ dmg: "-23" }),
     ],
     captions: [
-      "The draw: board A's point. The Ranger's own rings are the renderer's and decide the count; our art reads none of them.",
+      "The draw: board A's point on a clean Ranger, so two blows will fly; an enchantment or hex ring on the Ranger would make it one. The rings are the renderer's and our art reads none of them.",
       "The flight: the forked tail, one shaft and the smear split in a V behind it. It names the skill and promises no count: the count is read at release (strikeCount) and the wire does not carry it (architect's decision: no new field).",
       "Both blows land (damage counts two): the fork, two shafts standing from one entry in a V. This is the one place the count shows, from a real field.",
-      "One blow (the Ranger clean, or one blocked): board A's strike and one shaft. The flight looked the same; the land tells.",
+      "One blow (the Ranger enchanted or hexed at the release, or one blow blocked): board A's strike and one shaft. The flight looked the same; the land tells.",
     ],
   });
 }
@@ -722,7 +722,7 @@ extraRow(
     air:
       D.bullseye(t, c) +
       D.twinStrike(t, c) +
-      text(14, 210, "the rings and the halo are the renderer's", 9, C.inkDim),
+      text(14, 16, "the rings and the halo are the renderer's", 9, C.inkDim),
   });
 
   // Reduced motion: three stills held.
