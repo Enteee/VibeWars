@@ -131,6 +131,11 @@ export interface SignatureStrike {
   readonly burnSeconds: number;
   /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
   readonly casterPaid: number;
+  /**
+   * Whether it took Energy from its own caster (#5466), as Ether Lord's
+   * cast does: an `energy-loss` on the caster, which is never a hit.
+   */
+  readonly casterLost: boolean;
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
   /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
@@ -218,6 +223,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   let energy = false;
   let burnSeconds = 0;
   let casterPaid = 0;
+  let casterLost = false;
   let spentId: string | undefined;
   let stepped = false;
   for (const event of message.events) {
@@ -239,6 +245,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     } else if (event.kind === "energy-loss" && event.targetId !== message.casterSessionId) {
       // What the caster pays, as Distortion's block, is never on the caster.
       drained.set(event.targetId, (drained.get(event.targetId) ?? 0) + 1);
+    } else if (event.kind === "energy-loss") {
+      // Its own, as Ether Lord's whole pool, is the frame's (#5466).
+      casterLost = true;
     } else if (event.kind === "heal") {
       const healed = hitOf(event.targetId);
       healed.healed += 1;
@@ -336,6 +345,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     energy,
     burnSeconds,
     casterPaid,
+    casterLost,
     spentId,
     stepped,
   };

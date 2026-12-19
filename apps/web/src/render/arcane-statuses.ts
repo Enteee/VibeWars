@@ -580,7 +580,7 @@ export function wornLook(hex: Hex, frame: OnBodyFrame): PaneLook {
 }
 
 /** Power Flux's mote: one rising slowly off the head every two seconds, to under r+6. */
-function fluxMote(painter: SignaturePainter, frame: OnBodyFrame): void {
+export function fluxMote(painter: SignaturePainter, frame: OnBodyFrame): void {
   const k = (elapsed(frame) % FLUX_EVERY) / FLUX_EVERY;
   const head = headOf(frame);
   const high = topOf(frame) - REACH + 2;
@@ -641,7 +641,7 @@ function spring(painter: SignaturePainter, hex: Hex, frame: OnBodyFrame, t: numb
 }
 
 /** A hex worn on one body: its pane over it, nothing under it, and its end. */
-function worn(hex: Hex): OnBodyArt {
+export function hexWorn(hex: Hex): OnBodyArt {
   return {
     paintUnder: none,
     paintOver(painter, frame) {
@@ -988,94 +988,94 @@ function forming(kind: PaneKind, glyph: Glyph): ImpactArt {
 
 /** Backfire (#5361): whole, the hook; when the foe casts, its hand glow runs back into its head. */
 export const BACKFIRE: SkillSignature = capped({
-  onBody: worn({ kind: "whole", glyph: "hook" }),
+  onBody: hexWorn({ kind: "whole", glyph: "hook" }),
   impact: trigger("whole", "hook", { extra: backfired }),
 });
 
 /** Empathy (#5361): whole, the sword; when the foe attacks, its swing is mirrored across its head. */
 export const EMPATHY: SkillSignature = capped({
-  onBody: worn({ kind: "whole", glyph: "sword" }),
+  onBody: hexWorn({ kind: "whole", glyph: "sword" }),
   impact: trigger("whole", "sword", { extra: mirrored }),
 });
 
 /** Wastrel's Worry (#5361): cocked, the sand running; full, it shatters and echoes to the adjacent. */
 export const WASTRELS_WORRY: SkillSignature = capped({
-  onBody: worn({ kind: "cocked", glyph: "running-hourglass", sand: true }),
+  onBody: hexWorn({ kind: "cocked", glyph: "running-hourglass", sand: true }),
   impact: trigger("cocked", "running-hourglass", { echo: true }),
 });
 
 /** Wastrel's Demise (#5361): whole, the sand ran; each second's pulse flashes the pane, no shards. */
 export const WASTRELS_DEMISE: SkillSignature = capped({
-  onBody: worn({ kind: "whole", glyph: "ran-hourglass", cracks: true }),
+  onBody: hexWorn({ kind: "whole", glyph: "ran-hourglass", cracks: true }),
   impact: trigger("whole", "ran-hourglass", { flashOnly: true }),
 });
 
 /** Mind Wrack (#5361): whole, the web cracking with its time; the energy-0 burst shatters it. */
 export const MIND_WRACK: SkillSignature = capped({
-  onBody: worn({ kind: "whole", glyph: "web", cracks: true }),
+  onBody: hexWorn({ kind: "whole", glyph: "web", cracks: true }),
   impact: trigger("whole", "web", { extra: wracked }),
 });
 
 /** Overload (#5361): whole, the burst; cracked as it lands on a foe using a skill. */
 export const OVERLOAD: SkillSignature = capped({
   cast: HAND_CAST,
-  onBody: worn({ kind: "whole", glyph: "burst" }),
+  onBody: hexWorn({ kind: "whole", glyph: "burst" }),
   impact: forming("whole", "burst"),
 });
 
 /** Diversion (#5361): cocked, the barbed coil; its trigger has no hit, its end is the shatter. */
 export const DIVERSION: SkillSignature = {
-  onBody: worn({ kind: "cocked", glyph: "coil" }),
+  onBody: hexWorn({ kind: "cocked", glyph: "coil" }),
 };
 
 /** Shame (#5361): cocked, a bar over a small red dot; the stolen Energy arrives at the caster. */
 export const SHAME: SkillSignature = capped({
-  onBody: worn({ kind: "cocked", glyph: "shame" }),
+  onBody: hexWorn({ kind: "cocked", glyph: "shame" }),
   impact: STOLEN,
 });
 
 /** Guilt (#5361): Shame's twin, the dot blue. */
 export const GUILT: SkillSignature = capped({
-  onBody: worn({ kind: "cocked", glyph: "guilt" }),
+  onBody: hexWorn({ kind: "cocked", glyph: "guilt" }),
   impact: STOLEN,
 });
 
 /** Mistrust (#5361): cocked, a bar over a spark; the snap, the shatter, the echo to nearby foes. */
 export const MISTRUST: SkillSignature = capped({
-  onBody: worn({ kind: "cocked", glyph: "spark" }),
+  onBody: hexWorn({ kind: "cocked", glyph: "spark" }),
   impact: trigger("cocked", "spark", { extra: mistrusted, echo: true }),
 });
 
 /** Ignorance (#5361): frosted, the barred seal; passive. */
 export const IGNORANCE: SkillSignature = {
-  onBody: worn({ kind: "frosted", glyph: "seal" }),
+  onBody: hexWorn({ kind: "frosted", glyph: "seal" }),
 };
 
 /** Panic (#5361, elite): whole, three linked dots, gold for its first second; the cast links the hexed. */
 export const PANIC: SkillSignature = capped({
-  onBody: worn({ kind: "whole", glyph: "linked-dots", gold: "elite", cracks: true }),
+  onBody: hexWorn({ kind: "whole", glyph: "linked-dots", gold: "elite", cracks: true }),
   impact: PANIC_LINK,
 });
 
 /** Enchanter's Conundrum (#5361, elite): frosted, the brass knot; on the unenchanted it lands cracked. */
 export const ENCHANTERS_CONUNDRUM: SkillSignature = capped({
   cast: HAND_CAST,
-  onBody: worn({ kind: "frosted", glyph: "knot", gold: "elite" }),
+  onBody: hexWorn({ kind: "frosted", glyph: "knot", gold: "elite" }),
   impact: forming("frosted", "knot"),
 });
 
 /** Price of Pride (#5361): cocked, the crown, a thin gold edge its whole life; its end is the shatter. */
 export const PRICE_OF_PRIDE: SkillSignature = {
-  onBody: worn({ kind: "cocked", glyph: "crown", gold: "always" }),
+  onBody: hexWorn({ kind: "cocked", glyph: "crown", gold: "always" }),
 };
 
 /** Power Flux (#5361, elite): frosted, the drip, gold for its first second; a slow mote every two. */
 export const POWER_FLUX: SkillSignature = {
-  onBody: worn({ kind: "frosted", glyph: "drip", gold: "elite", motes: true }),
+  onBody: hexWorn({ kind: "frosted", glyph: "drip", gold: "elite", motes: true }),
 };
 
 /** Visions of Regret (#5361, elite): whole, the eye; a ghost steps back out of the foe that acts. */
 export const VISIONS_OF_REGRET: SkillSignature = capped({
-  onBody: worn({ kind: "whole", glyph: "eye" }),
+  onBody: hexWorn({ kind: "whole", glyph: "eye" }),
   impact: trigger("whole", "eye", { extra: regretted }),
 });

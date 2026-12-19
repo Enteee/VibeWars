@@ -303,6 +303,8 @@ function biteBeat(frame: ImpactFrame): number {
  */
 export function wearerOf(frame: ImpactFrame, hit: ImpactHit): OnBodyFrame {
   return {
+    // No status: a mark drawn for a strike.
+    statusId: "",
     at: hit.at,
     tall: hit.tall,
     radius: Math.min(ACTOR_RADIUS, hit.tall > 0 ? hit.tall : ACTOR_RADIUS),

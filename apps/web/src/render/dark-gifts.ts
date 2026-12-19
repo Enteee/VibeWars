@@ -903,6 +903,8 @@ export function casterBody(frame: ImpactFrame): OnBodyFrame | undefined {
   }
   const tall = Math.max(1, (casterFeet.y - caster.y) / HAND_UP);
   return {
+    // No status: a beat drawn for a strike.
+    statusId: "",
     at: casterFeet,
     tall,
     radius: Math.min(frame.radius, tall),

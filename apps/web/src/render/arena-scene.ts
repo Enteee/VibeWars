@@ -4780,6 +4780,7 @@ export class ArenaScene extends Phaser.Scene {
       energy: strike.energy,
       burnSeconds: strike.burnSeconds,
       casterPaid: strike.casterPaid,
+      casterLost: strike.casterLost,
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
@@ -5698,6 +5699,7 @@ export class ArenaScene extends Phaser.Scene {
     const looks = worn.map(({ status, art }) => {
       const { endsAt, durationSeconds } = status;
       const frame: OnBodyFrame = {
+        statusId: status.id,
         at: actor.position,
         tall,
         radius: actor.radius,

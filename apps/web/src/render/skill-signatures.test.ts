@@ -99,7 +99,10 @@ describe("the signature registry (#5272)", () => {
  * Contagion, Tainted Flesh and Withering Aura (#5414), drawn only on what a
  * hit was `applied`: dark-chills.test.ts tests them too. So are the mantras'
  * pays (#5461), drawn only with the frame's `energy` or on a heal:
- * arcane-mantras.test.ts tests them.
+ * arcane-mantras.test.ts tests them. So is the arcane economy (#5466), whose
+ * threads run only to a targeted hit and whose payouts, tithe, shed and
+ * losses play only on the frame's `energy`, `casterLost` or a hit's
+ * `energyLost`: arcane-economy.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "necromancer.taste-of-pain",
@@ -197,6 +200,16 @@ const FLOURISHES: readonly string[] = [
   "mesmer.mantra-of-frost",
   "mesmer.mantra-of-lightning",
   "mesmer.mantra-of-signets",
+  "mesmer.signet-of-humility",
+  "mesmer.hex-eater-signet",
+  "mesmer.signet-of-recall",
+  "mesmer.channeling",
+  "mesmer.auspicious-incantation",
+  "mesmer.mantra-of-recall",
+  "mesmer.ether-lord",
+  "mesmer.ether-phantom",
+  "mesmer.spirit-of-failure",
+  "mesmer.spirit-shackles",
 ];
 
 /**

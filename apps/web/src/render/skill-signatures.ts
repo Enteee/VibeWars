@@ -360,6 +360,8 @@ export interface ImpactFrame {
   readonly burnSeconds: number;
   /** The health the caster gave up for it, summed (#5383); 0 for none. */
   readonly casterPaid: number;
+  /** Whether it took Energy from its own caster (#5466): Ether Lord's shed. */
+  readonly casterLost: boolean;
   /**
    * Where the minion its message destroyed last stood (#5408), as Feast for
    * the Dead spends one: found after it has left; `undefined` for none.
@@ -437,6 +439,11 @@ export interface ImpactArt {
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */
 export interface OnBodyFrame {
+  /**
+   * The status this look is drawn for (#5466): Ether Lord's two halves share
+   * one look and are told apart by it.
+   */
+  readonly statusId: string;
   /** The body's feet, world px, lifted by its layer. */
   readonly at: Point;
   /** How tall the body stands, and its radius: world px. */
