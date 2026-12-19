@@ -13,6 +13,7 @@ import { makeCombatant } from "../skills/testing.js";
 import { blockChanceOf, statusMoveSpeed } from "../skills/tick.js";
 import type { Skill } from "../skills/types.js";
 import { vec2, type Vec2 } from "../vec2.js";
+import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 
@@ -404,6 +405,60 @@ describe("Enraging Charge (#1549)", () => {
     const bearer = makeCombatant({ id: "w" });
     bearer.statuses.apply("enraging-charge", 13, "w", NO_RANKS);
     expect(statusMoveSpeed(aggregateModifiers(bearer.statuses.active))).toBe(1.25);
+  });
+});
+
+describe("a stance a use ends, in the log (#5485)", () => {
+  /** `w`'s log entries until its own swing at `f` lands, `statusId` worn. */
+  function swungWearing(statusId: "enraging-charge" | "charging-strike"): CombatLogEntry[] {
+    const sim = match();
+    get(sim, "w").combatant.statuses.apply(statusId, 13, "w", NO_RANKS);
+    expect(sim.requestAttack("w", "f")).toEqual({ ok: true });
+    const entries: CombatLogEntry[] = [];
+    for (let i = 0; i < 4 * RULES.tickRateHz; i += 1) {
+      entries.push(...sim.step(DT).log.filter((entry) => entry.sourceId === "w"));
+      if (entries.some((entry) => entry.events.some((event) => event.kind === "damage"))) {
+        return entries;
+      }
+    }
+    throw new Error("w's swing never landed");
+  }
+
+  /** The causes of the entries whose events end `statusId` on `w`, with their skill ids. */
+  function endedBy(entries: readonly CombatLogEntry[], statusId: string) {
+    return entries
+      .filter((entry) =>
+        entry.events.some(
+          (event) =>
+            event.kind === "status-expired" &&
+            event.targetId === "w" &&
+            event.statusId === statusId,
+        ),
+      )
+      .map((entry) => ({ cause: entry.cause, skillId: entry.skillId }));
+  }
+
+  it("a plain melee hit ends Enraging Charge in the swing's own entry, cause weapon", () => {
+    expect(endedBy(swungWearing("enraging-charge"), "enraging-charge")).toEqual([
+      { cause: "weapon", skillId: undefined },
+    ]);
+  });
+
+  it("a plain melee hit ends Charging Strike in the swing's own entry, cause weapon", () => {
+    expect(endedBy(swungWearing("charging-strike"), "charging-strike")).toEqual([
+      { cause: "weapon", skillId: undefined },
+    ]);
+  });
+
+  it("a skill used ends Charging Strike in that skill's entry, cause skill", () => {
+    const sim = match();
+    get(sim, "w").combatant.statuses.apply("charging-strike", 13, "w", NO_RANKS);
+    expect(sim.requestSkill("w", BAR.indexOf(CHARGE))?.check).toEqual({ ok: true });
+    const entries: CombatLogEntry[] = [];
+    for (let i = 0; i < 2 * RULES.tickRateHz; i += 1) {
+      entries.push(...sim.step(DT).log);
+    }
+    expect(endedBy(entries, "charging-strike")).toEqual([{ cause: "skill", skillId: CHARGE }]);
   });
 });
 

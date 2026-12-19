@@ -5784,6 +5784,7 @@ export class ArenaScene extends Phaser.Scene {
         backfiredAt,
         renewedAt: renewed.get(status.id) ?? null,
         spentBy: this.spentEnds.of(actor.id, status.id, clock),
+        endedBySwing: this.spentEnds.bySwing(actor.id, status.id, clock),
         hexed: actor.hexed,
         minion:
           art.wantsMinion === true
@@ -5806,7 +5807,8 @@ export class ArenaScene extends Phaser.Scene {
     // Looks that just left it play their end beat where the body is now. Its beat is read
     // afresh each frame: Shield Guardian's block can land after its guard left the snapshot,
     // and a reversal's turn before or after its hook did (#5394), so it is the current one; a
-    // use that spent a charm likewise (#5476).
+    // use that spent a charm likewise (#5476), and a swing
+    // that spent a stance (#5485).
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       const last = { ...frame, at: actor.position, tall, radius: actor.radius };
       end.paint(
@@ -5816,6 +5818,7 @@ export class ArenaScene extends Phaser.Scene {
           guardBeat: this.guardBeats.beatOf(actor.id, frame.clock),
           turnBeat,
           spentBy: this.spentEnds.of(actor.id, frame.statusId, frame.clock),
+          endedBySwing: this.spentEnds.bySwing(actor.id, frame.statusId, frame.clock),
         },
         t,
       );
