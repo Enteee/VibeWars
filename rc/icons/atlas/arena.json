@@ -564,7 +564,7 @@
       "w": 32,
       "h": 12
     },
-    "projectile/deathly-swarm": {
+    "projectile/bone-dart": {
       "x": 330,
       "y": 376,
       "w": 32,
@@ -594,7 +594,7 @@
       "w": 32,
       "h": 12
     },
-    "projectile-team/deathly-swarm": {
+    "projectile-team/bone-dart": {
       "x": 66,
       "y": 409,
       "w": 32,
