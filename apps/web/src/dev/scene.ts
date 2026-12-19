@@ -442,6 +442,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             removedEnchantments: 0,
             healthLost: 0,
             energyLost: 0,
+            energyGained: false,
             applied: [
               SCENE_CONDITIONS[index % 4] ?? "poison",
               SCENE_CONDITIONS[(index + 1) % 4] ?? "poison",

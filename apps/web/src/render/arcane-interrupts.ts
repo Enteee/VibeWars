@@ -139,7 +139,7 @@ export function castOf(kind: Cast): CastArt {
 // --- The strikes -------------------------------------------------------------
 
 /** What a skill adds at a hit, `still` under reduced motion. */
-type Extra = (
+export type Extra = (
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
@@ -147,7 +147,7 @@ type Extra = (
 ) => void;
 
 /** How an interrupt or disable plays. */
-interface Strike {
+export interface Strike {
   /** Blackout touches: it has no thread. */
   readonly thread: boolean;
   readonly extra?: Extra;
@@ -160,7 +160,7 @@ interface Strike {
  * that still went. It plays on the body it was cast on even when nothing
  * happened to it (`emptyTarget`), which is that other case.
  */
-function interrupting(look: Strike): ImpactArt {
+export function interrupting(look: Strike): ImpactArt {
   return {
     life: () => STRIKE_LIFE,
     paintGround: none,

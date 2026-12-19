@@ -134,3 +134,46 @@ export class BackfireBeats {
     return this.#byActor.get(actorId) ?? null;
   }
 }
+
+/** How long an end by use stands after its message, s: the message and the snapshot's end may land either way round. */
+export const SPENT_END_SECONDS = 0.5;
+
+/**
+ * The spent-end map (#5476): which skill's use ended each body's status,
+ * read from the `status-expired` events a skill's message carries, so a
+ * charm spent by a use (Symbolic Posture, Echo, Arcane Echo) can light. A
+ * run-out has no such message, and a strip is a `status-removed`.
+ */
+export class SpentEnds {
+  readonly #byKey = new Map<string, { readonly skillId: string; readonly at: number }>();
+
+  /** Forget every end: a new arena. */
+  public clear(): void {
+    this.#byKey.clear();
+  }
+
+  /** Take `message`'s `status-expired` events, a skill's, as ends by that skill at match clock `clock`. */
+  public add(message: CombatMessage, clock: number): void {
+    if (message.cause !== "skill") {
+      return;
+    }
+    for (const event of message.events) {
+      if (event.kind === "status-expired") {
+        this.#byKey.set(`${event.targetId}\u0000${event.statusId}`, {
+          skillId: message.skillId,
+          at: clock,
+        });
+      }
+    }
+  }
+
+  /**
+   * The skill whose use ended `actorId`'s `statusId`, as it stands at
+   * `clock`; `null` once its 500 ms are past. One later than `clock` stands
+   * too: an end beat asks at the clock its look was last worn.
+   */
+  public of(actorId: string, statusId: string, clock: number): string | null {
+    const end = this.#byKey.get(`${actorId}\u0000${statusId}`);
+    return end !== undefined && clock - end.at < SPENT_END_SECONDS ? end.skillId : null;
+  }
+}

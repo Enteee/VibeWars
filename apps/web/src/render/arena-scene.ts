@@ -495,7 +495,7 @@ import {
 } from "./dark-verata.js";
 import { lockBounds, paintCopyTravel, paintLocks, TRAVEL_SECONDS } from "./arcane-locks.js";
 import { SkillLocks } from "./skill-locks.js";
-import { BackfireBeats, GuardBeats, TurnBeats } from "./guard-beats.js";
+import { BackfireBeats, GuardBeats, SpentEnds, TurnBeats } from "./guard-beats.js";
 import { matchCreatureLooks } from "./match-creature-looks.js";
 import {
   LightingPass,
@@ -1803,6 +1803,8 @@ export class ArenaScene extends Phaser.Scene {
   /** Each body's latest reversal turn (#5394): a hook worn or just spent opens. */
   private readonly turnBeats = new TurnBeats();
   private readonly backfires = new BackfireBeats();
+  /** Which skill use ended each body's status (#5476): a charm spent by it lights. */
+  private readonly spentEnds = new SpentEnds();
   /** A robbed foe's colour for a borrowed pane's dot: made once, so a frame allocates none. */
   private readonly lockTeam = (id: string): number =>
     teamColour(this.standing.get(id)?.team ?? "enemy");
@@ -1901,6 +1903,7 @@ export class ArenaScene extends Phaser.Scene {
     this.guardBeats.clear();
     this.turnBeats.clear();
     this.backfires.clear();
+    this.spentEnds.clear();
     this.favorDrops = [];
     this.minionBlows = [];
     this.diseaseWalks = [];
@@ -2339,6 +2342,11 @@ export class ArenaScene extends Phaser.Scene {
   /** A message blocked or missed attacks (#5392): each target's beat starts now on the match clock. */
   public addGuardBeats(message: CombatMessage): void {
     this.guardBeats.add(message, this.clock.read(this.now));
+  }
+
+  /** A message ended statuses by a skill use (#5476): each end stands now on the match clock. */
+  public addSpentEnds(message: CombatMessage): void {
+    this.spentEnds.add(message, this.clock.read(this.now));
   }
 
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
@@ -5766,6 +5774,7 @@ export class ArenaScene extends Phaser.Scene {
         castSkillId,
         backfiredAt,
         renewedAt: renewed.get(status.id) ?? null,
+        spentBy: this.spentEnds.of(actor.id, status.id, clock),
         hexed: actor.hexed,
         minion:
           art.wantsMinion === true
@@ -5787,12 +5796,18 @@ export class ArenaScene extends Phaser.Scene {
     }
     // Looks that just left it play their end beat where the body is now. Its beat is read
     // afresh each frame: Shield Guardian's block can land after its guard left the snapshot,
-    // and a reversal's turn before or after its hook did (#5394), so it is the current one.
+    // and a reversal's turn before or after its hook did (#5394), so it is the current one; a
+    // use that spent a charm likewise (#5476).
     for (const { end, frame, t } of this.onBodyEnds.playing(actor.id, this.now)) {
       const last = { ...frame, at: actor.position, tall, radius: actor.radius };
       end.paint(
         band.marks,
-        { ...last, guardBeat: this.guardBeats.beatOf(actor.id, frame.clock), turnBeat },
+        {
+          ...last,
+          guardBeat: this.guardBeats.beatOf(actor.id, frame.clock),
+          turnBeat,
+          spentBy: this.spentEnds.of(actor.id, frame.statusId, frame.clock),
+        },
         t,
       );
     }
