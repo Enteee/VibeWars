@@ -1,5 +1,6 @@
 /** The Warrior's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
+import { capped } from "../fire-signatures.js";
 import type { SignatureTable } from "../skill-signatures.js";
 import {
   BODY_BLOW,
@@ -13,9 +14,11 @@ import {
   POWER_ATTACK,
   PROTECTORS_STRIKE,
   RIDER_FALL,
+  RIDER_PARRY,
+  TRIGGER_GLINT,
   SHIELD_BASH,
 } from "../steel-blows.js";
-import { BULL, ENRAGING, speedStance, STRIKE } from "../steel-stances.js";
+import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
   // Strength: the blows (#5451).
@@ -31,13 +34,33 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.shield-bash": SHIELD_BASH,
   "warrior.headbutt": HEADBUTT,
   // Strength: the speed stances (#5485).
-  "warrior.sprint": { onBody: speedStance({ elite: false }) },
-  "warrior.rush": { onBody: speedStance({ elite: false }) },
-  "warrior.enraging-charge": { onBody: speedStance({ charge: ENRAGING, elite: false }) },
+  "warrior.sprint": { onBody: steelStance({ stride: true, elite: false }) },
+  "warrior.rush": { onBody: steelStance({ stride: true, elite: false }) },
+  "warrior.enraging-charge": {
+    onBody: steelStance({ stride: true, charge: ENRAGING, elite: false }),
+  },
   "warrior.bulls-charge": {
-    onBody: speedStance({ charge: BULL, elite: true }),
+    onBody: steelStance({ stride: true, charge: BULL, elite: true }),
     impact: RIDER_FALL,
   },
-  "warrior.charging-strike": { onBody: speedStance({ charge: STRIKE, elite: true }) },
-  "warrior.battle-rage": { onBody: speedStance({ elite: true }) },
+  "warrior.charging-strike": { onBody: steelStance({ stride: true, charge: STRIKE, elite: true }) },
+  "warrior.battle-rage": { onBody: steelStance({ stride: true, elite: true }) },
+  // Strength: the teeth and the plate (#5490).
+  "warrior.frenzy": { onBody: steelStance({ teeth: "tooth", nicks: true, elite: false }) },
+  "warrior.flail": { onBody: steelStance({ teeth: "tooth", drag: true, elite: false }) },
+  "warrior.tiger-stance": { onBody: steelStance({ teeth: "claw", elite: false }) },
+  "warrior.berserker-stance": { onBody: steelStance({ teeth: "heavy", elite: false }) },
+  "warrior.dwarven-battle-stance": capped({
+    onBody: steelStance({ teeth: "block", elite: true }),
+    impact: RIDER_PARRY,
+  }),
+  "warrior.burst-of-aggression": { onBody: steelStance({ teeth: "short", elite: false }) },
+  "warrior.primal-rage": {
+    onBody: steelStance({ stride: true, teeth: "tooth", nicks: true, elite: true }),
+  },
+  "warrior.defy-pain": { onBody: steelStance({ plate: true, elite: true }) },
+  "warrior.warriors-endurance": capped({
+    onBody: steelStance({ bead: true, elite: true }),
+    impact: TRIGGER_GLINT,
+  }),
 };

@@ -408,6 +408,18 @@ describe("Enraging Charge (#1549)", () => {
   });
 });
 
+/** The causes of the entries whose events end `statusId` on `w`, with their skill ids. */
+function endedBy(entries: readonly CombatLogEntry[], statusId: string) {
+  return entries
+    .filter((entry) =>
+      entry.events.some(
+        (event) =>
+          event.kind === "status-expired" && event.targetId === "w" && event.statusId === statusId,
+      ),
+    )
+    .map((entry) => ({ cause: entry.cause, skillId: entry.skillId }));
+}
+
 describe("a stance a use ends, in the log (#5485)", () => {
   /** `w`'s log entries until its own swing at `f` lands, `statusId` worn. */
   function swungWearing(statusId: "enraging-charge" | "charging-strike"): CombatLogEntry[] {
@@ -422,20 +434,6 @@ describe("a stance a use ends, in the log (#5485)", () => {
       }
     }
     throw new Error("w's swing never landed");
-  }
-
-  /** The causes of the entries whose events end `statusId` on `w`, with their skill ids. */
-  function endedBy(entries: readonly CombatLogEntry[], statusId: string) {
-    return entries
-      .filter((entry) =>
-        entry.events.some(
-          (event) =>
-            event.kind === "status-expired" &&
-            event.targetId === "w" &&
-            event.statusId === statusId,
-        ),
-      )
-      .map((entry) => ({ cause: entry.cause, skillId: entry.skillId }));
   }
 
   it("a plain melee hit ends Enraging Charge in the swing's own entry, cause weapon", () => {
@@ -459,6 +457,115 @@ describe("a stance a use ends, in the log (#5485)", () => {
       entries.push(...sim.step(DT).log);
     }
     expect(endedBy(entries, "charging-strike")).toEqual([{ cause: "skill", skillId: CHARGE }]);
+  });
+});
+
+describe("the teeth and the plate, in the log (#5490)", () => {
+  const HAMMER = wielding(WEAPONS.hammer, "warrior.hammer-mastery");
+  const CRUSHING_BLOW = "warrior.crushing-blow";
+  const KINETIC_ARMOR = "elementalist.kinetic-armor";
+
+  /** Every entry `sim` logs until one holds an event `done` accepts, a tick on for the drain. */
+  function loggedUntil(
+    sim: MatchSimulation,
+    done: (event: CombatEvent) => boolean,
+  ): CombatLogEntry[] {
+    const entries: CombatLogEntry[] = [];
+    for (let i = 0; i < 4 * RULES.tickRateHz; i += 1) {
+      entries.push(...sim.step(DT).log);
+      if (entries.some((entry) => entry.events.some(done))) {
+        entries.push(...sim.step(DT).log);
+        return entries;
+      }
+    }
+    throw new Error("never logged");
+  }
+
+  const landed = (event: CombatEvent): boolean =>
+    event.kind === "damage" || event.kind === "attack-blocked";
+
+  /** `w` in Tiger Stance, `f` Riposting (every melee blow blocked) or not. */
+  function tiger(riposte: boolean, self = warrior()): MatchSimulation {
+    const sim = match([], self);
+    get(sim, "w").combatant.statuses.apply("tiger-stance", 10, "w", NO_RANKS);
+    if (riposte) {
+      get(sim, "f").combatant.statuses.apply("riposte", 10, "f", NO_RANKS);
+    }
+    return sim;
+  }
+
+  it("a plain swing blocked ends Tiger Stance in the swing's own entry, cause weapon", () => {
+    const sim = tiger(true);
+    expect(sim.requestAttack("w", "f")).toEqual({ ok: true });
+    expect(endedBy(loggedUntil(sim, landed), "tiger-stance")).toEqual([
+      { cause: "weapon", skillId: undefined },
+    ]);
+  });
+
+  it("an attack skill blocked ends Tiger Stance in that skill's entry, cause skill", () => {
+    const sim = tiger(true, warrior({ equipment: AXE }));
+    gainStrikes(get(sim, "w").combatant, 5, 0);
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", BAR.indexOf(DISMEMBER))?.check).toEqual({ ok: true });
+    expect(endedBy(loggedUntil(sim, landed), "tiger-stance")).toEqual([
+      { cause: "skill", skillId: DISMEMBER },
+    ]);
+  });
+
+  it("a hit leaves Tiger Stance worn", () => {
+    const sim = tiger(false);
+    expect(sim.requestAttack("w", "f")).toEqual({ ok: true });
+    expect(endedBy(loggedUntil(sim, landed), "tiger-stance")).toEqual([]);
+    expect(get(sim, "w").combatant.statuses.has("tiger-stance")).toBe(true);
+  });
+
+  /** The events of `w`'s Warrior's Endurance entries until its swing from `energy` hits. */
+  function enduranceFrom(energy: number): CombatEvent[] {
+    const sim = match();
+    const w = get(sim, "w").combatant;
+    w.statuses.apply("warriors-endurance", 30, "w", warrior().attributeRanks);
+    w.energy = energy;
+    expect(sim.requestAttack("w", "f")).toEqual({ ok: true });
+    return loggedUntil(sim, (event) => event.kind === "damage" && event.targetId === "f")
+      .filter((entry) => entry.skillId === "warrior.warriors-endurance")
+      .flatMap((entry) => entry.events);
+  }
+
+  it("Warrior's Endurance logs its Energy on the bearer under its cap, and nothing at it", () => {
+    expect(enduranceFrom(15)).toContainEqual(
+      expect.objectContaining({ kind: "energy-gain", targetId: "w" }),
+    );
+    expect(enduranceFrom(22)).toEqual([]);
+  });
+
+  /** `w`'s Dwarven Battle Stance entries' events, its Crushing Blow landing on `f` casting or not. */
+  function dwarven(casting: boolean): CombatEvent[] {
+    const sim = match(
+      [spec("f", 1, vec2(RANGE_MELEE / 2, 0), { skillBar: [KINETIC_ARMOR] })],
+      warrior({ equipment: HAMMER, skillBar: [CRUSHING_BLOW] }),
+    );
+    get(sim, "w").combatant.statuses.apply("dwarven-battle-stance", 30, "w", NO_RANKS);
+    if (casting) {
+      expect(sim.requestSkill("f", 0)?.check).toEqual({ ok: true });
+      sim.step(DT);
+    }
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", 0)?.check).toEqual({ ok: true });
+    return loggedUntil(sim, (event) => event.kind === "damage" && event.targetId === "f")
+      .filter((entry) => entry.skillId === "warrior.dwarven-battle-stance")
+      .flatMap((entry) => entry.events);
+  }
+
+  it("Dwarven Battle Stance's hammer blow logs the interrupt on a casting foe under its own id", () => {
+    expect(dwarven(true)).toContainEqual(
+      expect.objectContaining({ kind: "interrupted", targetId: "f" }),
+    );
+  });
+
+  it("on an idle foe it logs a missed interrupt and no interrupt", () => {
+    const events = dwarven(false);
+    expect(events).toContainEqual(expect.objectContaining({ kind: "interrupt-missed" }));
+    expect(events.some((event) => event.kind === "interrupted")).toBe(false);
   });
 });
 
