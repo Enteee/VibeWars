@@ -1029,6 +1029,7 @@ describe("soundsForSwing (#5317)", () => {
     id,
     attackerId,
     skillId,
+    attackSkillId: undefined,
     from: { x: 0, y: 0 },
     to: { x: 100, y: 0 },
     fromLayer: 0,

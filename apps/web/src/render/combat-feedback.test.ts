@@ -2111,6 +2111,7 @@ describe("the gold star under an attack's signature (#5451)", () => {
         },
         addSkillLocks: () => undefined,
         addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
         addTurnBeats: () => undefined,
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,

@@ -100,6 +100,8 @@ export interface RenderableProjectile {
   readonly id: number;
   /** The skill that sent it; `undefined` for a weapon's shot. */
   readonly skillId: string | undefined;
+  /** The attack skill a weapon's shot carries (#5472): its look flies around the sprite. */
+  readonly attackSkillId: string | undefined;
   readonly sprite: ProjectileSprite;
   readonly from: Vec2;
   readonly to: Vec2;
