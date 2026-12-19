@@ -305,6 +305,8 @@ export interface ImpactHit {
   readonly removedHexes: number;
   /** How many of those were enchantments (#5436): a release's motes, not a cleanse. */
   readonly removedEnchantments: number;
+  /** The status ids it lost, in event order (#5486): Hypochondria's beads take each giver's own. */
+  readonly removedIds: readonly string[];
   /** How many `health-loss` events it took (#5374): Order of Apostasy's price on its caster. */
   readonly healthLost: number;
   /** How many `energy-loss` events it took (#5426): a Visage's motes off each foe it drained. */
@@ -364,6 +366,8 @@ export interface ImpactFrame {
   readonly casterPaid: number;
   /** Whether it took Energy from its own caster (#5466): Ether Lord's shed. */
   readonly casterLost: boolean;
+  /** The status ids it gave its own caster, in event order (#5486): Signet of Midnight's Blind. */
+  readonly casterApplied: readonly string[];
   /**
    * Where the minion its message destroyed last stood (#5408), as Feast for
    * the Dead spends one: found after it has left; `undefined` for none.
@@ -412,6 +416,11 @@ export interface ImpactArt {
   stepBounds?(from: Point): Box;
   /** What it paints round the body it came from (#5414); for an art drawn from there. */
   sourceBounds?(source: Point): Box;
+  /**
+   * What it paints round any one hit's feet `at` (#5486), for an art whose
+   * hits lie past `bounds`: Mirror of Disenchantment's splash has no radius.
+   */
+  hitBounds?(at: Point): Box;
   /**
    * Whether it plays on the body it was cast on when nothing happened to it
    * (#5368): a heal on a full-health ally sends no event, and still lands
@@ -633,7 +642,8 @@ export function pulseTimes(skill: Skill, startedAt: number): number[] {
 
 /**
  * Whether a strike paints anything in `view` (#5403): its hit's box, or the
- * box round its caster's hand for an art that draws there.
+ * box round its caster's hand for an art that draws there, or round any of
+ * its hits for an art that asks (#5486).
  */
 export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boolean {
   if (overlaps(art.bounds(frame.at.x, frame.at.y, frame.radius), view)) {
@@ -657,6 +667,11 @@ export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boole
     art.sourceBounds !== undefined &&
     frame.source !== undefined &&
     overlaps(art.sourceBounds(frame.source), view)
+  ) {
+    return true;
+  }
+  if (
+    frame.hits.some((hit) => art.hitBounds !== undefined && overlaps(art.hitBounds(hit.at), view))
   ) {
     return true;
   }
