@@ -91,15 +91,20 @@ import {
 } from "../dark-statuses.js";
 import {
   BITTER_CHILL,
+  CONTAGION,
   DEATHLY_CHILL,
   DEATHLY_SWARM,
   DISCORD,
   FETID_GROUND,
+  RISING_BILE,
+  ROTTING_FLESH,
+  TAINTED_FLESH,
   TASTE_OF_PAIN,
   TOXIC_CHILL,
   VILE_MIASMA,
   VILE_TOUCH,
   VIRULENCE,
+  WITHERING_AURA,
 } from "../dark-chills.js";
 import {
   CONSUME_CORPSE,
@@ -276,6 +281,12 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.deathly-swarm": DEATHLY_SWARM,
   "necromancer.discord": DISCORD,
   "necromancer.vile-miasma": VILE_MIASMA,
+  // Death Magic: the disease and the worn (#5414).
+  "necromancer.rotting-flesh": ROTTING_FLESH,
+  "necromancer.contagion": CONTAGION,
+  "necromancer.tainted-flesh": TAINTED_FLESH,
+  "necromancer.rising-bile": RISING_BILE,
+  "necromancer.withering-aura": WITHERING_AURA,
   // Death Magic: Verata and the death marks (#5412).
   "necromancer.veratas-gaze": VERATAS_GAZE,
   "necromancer.veratas-aura": VERATAS_AURA,

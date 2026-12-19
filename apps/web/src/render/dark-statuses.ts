@@ -91,7 +91,11 @@ export function formedOf(frame: OnBodyFrame): number {
 }
 
 /** A point `share` of the body's height up from its feet, `side` radii across. */
-export function upBody(frame: OnBodyFrame, share: number, side = 0): Point {
+export function upBody(
+  frame: Pick<OnBodyFrame, "at" | "tall" | "radius">,
+  share: number,
+  side = 0,
+): Point {
   return { x: frame.at.x + side * frame.radius, y: frame.at.y - frame.tall * share };
 }
 
