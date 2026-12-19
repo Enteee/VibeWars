@@ -793,6 +793,7 @@ describe("signature strikes (#5279)", () => {
       energy: true,
       burnSeconds: 3,
       casterPaid: 0,
+      casterLost: false,
       stepped: false,
     });
   });
@@ -1349,6 +1350,28 @@ describe("signature strikes (#5279)", () => {
       expect(strike?.casterPaid).toBe(75);
       expect(strike?.hits.map((hit) => hit.id)).toEqual(["ally"]);
       expect(signatureStrikeOf(mindBurn)?.casterPaid).toBe(0);
+    });
+
+    it("tells an Energy loss on its own caster, and makes no hit of the caster for it (#5466)", () => {
+      const lord = (events: CombatMessage["events"]): CombatMessage =>
+        message("mesmer.ether-lord", events);
+      const shed = signatureStrikeOf(
+        lord([
+          { kind: "energy-loss", targetId: "me", amount: 14 },
+          { kind: "status-applied", targetId: "them", statusId: "ether-lord", durationSeconds: 9 },
+        ]),
+      );
+      expect(shed?.casterLost).toBe(true);
+      expect(shed?.hits.map((hit) => hit.id)).toEqual(["them"]);
+      expect(shed?.hits[0]?.energyLost).toBe(0);
+      const foeOnly = signatureStrikeOf(
+        lord([
+          { kind: "energy-loss", targetId: "them", amount: 5 },
+          { kind: "status-applied", targetId: "them", statusId: "ether-lord", durationSeconds: 9 },
+        ]),
+      );
+      expect(foeOnly?.casterLost).toBe(false);
+      expect(signatureStrikeOf(mindBurn)?.casterLost).toBe(false);
     });
   });
 

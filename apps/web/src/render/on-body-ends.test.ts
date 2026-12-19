@@ -12,6 +12,7 @@ const plain: OnBodyArt = { paintUnder: none, paintOver: none, bounds: () => box 
 const ending: OnBodyArt = { ...plain, end: { seconds: 0.5, paint: none } };
 
 const frame: OnBodyFrame = {
+  statusId: "test",
   at: { x: 0, y: 0 },
   tall: 14,
   radius: 14,

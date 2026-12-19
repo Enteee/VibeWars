@@ -28,6 +28,11 @@ export type LockShape =
   | "fan"
   /** Blackout: one wide pane with three slats, every skill shut. */
   | "shutter"
+  /**
+   * Signet of Humility's on the foe (#5466): the lock gold edged its whole
+   * life, the seal's diamond where an interrupt's snap would be.
+   */
+  | "sealed"
   /** Psychic Distraction's own bar: the shutter with a gold notch, the elite left free. */
   | "notched"
   /** A thievery's copy: a clear pane with the robbed foe's team dot, at the caster's hand. */
@@ -109,6 +114,8 @@ function shapeOf(skillId: string, own: boolean): LockShape {
       return "shutter";
     case "mesmer.psychic-distraction":
       return own ? "notched" : "lock";
+    case "mesmer.signet-of-humility":
+      return own ? "shutter" : "sealed";
     case "monk.spell-shield":
     case "monk.peace-and-harmony":
       return "banked";

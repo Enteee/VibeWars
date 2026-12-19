@@ -129,6 +129,20 @@ describe("the lock map (#5373)", () => {
     });
   });
 
+  it("seals Humility's foe and shutters its caster, the caster alone with no elite taken (#5466)", () => {
+    const humility = "mesmer.signet-of-humility";
+    const locks = new SkillLocks();
+    locks.add(message(humility, [disabled("them", 13), disabled("me", 4)]), 10);
+    expect(wornBy(locks, "them", 10)).toMatchObject([
+      { shape: "sealed", snap: false, elite: false, endsAt: 23 },
+    ]);
+    expect(wornBy(locks, "me", 10)).toMatchObject([{ shape: "shutter", endsAt: 14 }]);
+    const alone = new SkillLocks();
+    alone.add(message(humility, [disabled("me", 4)]), 10);
+    expect(wornBy(alone, "them", 10)).toEqual([]);
+    expect(wornBy(alone, "me", 10)).toMatchObject([{ shape: "shutter" }]);
+  });
+
   it("gives Spell Shield's and Peace and Harmony's own price the banked hand, for its seconds (#5436)", () => {
     const locks = new SkillLocks();
     locks.add(message("monk.spell-shield", [disabled("me", 4.8), disabled("me", 4.8)]), 10);

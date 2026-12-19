@@ -24,6 +24,20 @@ import {
   WASTE_NOT_WANT_NOT,
 } from "../arcane-drains.js";
 import {
+  AUSPICIOUS_INCANTATION,
+  CHANNELING,
+  ETHER_LORD,
+  ETHER_PHANTOM,
+  ETHER_SIGNET,
+  HEX_EATER_SIGNET,
+  LYSSAS_AURA,
+  MANTRA_OF_RECALL,
+  SIGNET_OF_HUMILITY,
+  SIGNET_OF_RECALL,
+  SPIRIT_OF_FAILURE,
+  SPIRIT_SHACKLES,
+} from "../arcane-economy.js";
+import {
   DISCHARGE_ENCHANTMENT,
   DRAIN_DELUSIONS,
   DRAIN_ENCHANTMENT,
@@ -235,4 +249,17 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.mantra-of-persistence": MANTRA_OF_PERSISTENCE,
   "mesmer.elemental-resistance": ELEMENTAL_RESISTANCE,
   "mesmer.physical-resistance": PHYSICAL_RESISTANCE,
+  // Inspiration Magic: the signets, the purses and the ether hexes (#5466).
+  "mesmer.signet-of-humility": SIGNET_OF_HUMILITY,
+  "mesmer.hex-eater-signet": HEX_EATER_SIGNET,
+  "mesmer.ether-signet": ETHER_SIGNET,
+  "mesmer.signet-of-recall": SIGNET_OF_RECALL,
+  "mesmer.channeling": CHANNELING,
+  "mesmer.lyssas-aura": LYSSAS_AURA,
+  "mesmer.auspicious-incantation": AUSPICIOUS_INCANTATION,
+  "mesmer.mantra-of-recall": MANTRA_OF_RECALL,
+  "mesmer.ether-lord": ETHER_LORD,
+  "mesmer.ether-phantom": ETHER_PHANTOM,
+  "mesmer.spirit-of-failure": SPIRIT_OF_FAILURE,
+  "mesmer.spirit-shackles": SPIRIT_SHACKLES,
 };

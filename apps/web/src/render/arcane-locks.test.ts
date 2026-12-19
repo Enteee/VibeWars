@@ -129,7 +129,7 @@ function locks(
   });
 }
 
-const SHAPES: readonly LockShape[] = ["lock", "fan", "shutter", "notched", "borrowed"];
+const SHAPES: readonly LockShape[] = ["lock", "fan", "shutter", "notched", "borrowed", "sealed"];
 
 /** The first filled pane: its width and height, and its centre. */
 function firstPane(shapes: readonly Drawn[]): { wide: number; tall: number; centre: Point } {
@@ -206,6 +206,16 @@ describe("the lock layer's marks (#5373)", () => {
       locks([entry(shape)], clock).filter((each) => each.colour === ELITE_GOLD).length;
     expect(gold("shutter", 19)).toBe(0);
     expect(gold("notched", 19)).toBeGreaterThan(0);
+  });
+
+  it("seals Humility's lock: gold edged its whole life, the seal's diamond and no snap (#5466)", () => {
+    const sealed = (clock: number): Drawn[] => locks([entry("sealed")], clock);
+    for (const clock of [10.5, 12, 19]) {
+      expect(sealed(clock).filter((each) => each.colour === ELITE_GOLD)).toHaveLength(1);
+      expect(sealed(clock).some((each) => each.colour === ARCANE_VIOLET)).toBe(true);
+      expect(sealed(clock).some((each) => each.colour === ARCANE_PINK)).toBe(false);
+    }
+    expect(locks([entry("lock")], 12).some((each) => each.colour === ARCANE_VIOLET)).toBe(false);
   });
 
   it("ticks a lock's top edge, one per count", () => {
@@ -329,6 +339,7 @@ describe("the lock layer's marks (#5373)", () => {
     expect(count("shutter")).toBe(8);
     expect(count("notched")).toBe(10);
     expect(count("borrowed")).toBe(6);
+    expect(count("sealed")).toBe(8);
   });
 
   it("rides the copy from the foe's hand slot to the caster's, only while it travels", () => {

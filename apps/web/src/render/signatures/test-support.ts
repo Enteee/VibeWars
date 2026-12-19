@@ -156,6 +156,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     energy: false,
     burnSeconds: 3,
     casterPaid: 0,
+    casterLost: false,
     spent: undefined,
     exploited: undefined,
     step: undefined,
@@ -248,6 +249,7 @@ export function bodyArt(skillId: string): OnBodyArt {
 /** A status applied at 10 s for 6 s, on a body of radius 14 standing at 200, 300. */
 export function onBody(clock: number, at: Partial<OnBodyFrame> = {}): OnBodyFrame {
   return {
+    statusId: "test",
     at: { x: 200, y: 300 },
     tall: 14,
     radius: 14,

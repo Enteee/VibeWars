@@ -231,6 +231,32 @@ const FROZEN = [
   [0.6, ARCANE_PINK, 0.95],
 ] as const;
 
+/**
+ * The seal's violet diamond on a sealed lock (#5466), `arm` from its middle
+ * to each point, on a plum edge, in the scratch points: where a lock an
+ * interrupt put there carries the snap.
+ */
+function sealDiamond(
+  painter: SignaturePainter,
+  x: number,
+  y: number,
+  arm: number,
+  alpha: number,
+): void {
+  TOP_LEFT.x = x;
+  TOP_LEFT.y = y - arm;
+  TOP_RIGHT.x = x + arm;
+  TOP_RIGHT.y = y;
+  BOTTOM_RIGHT.x = x;
+  BOTTOM_RIGHT.y = y + arm;
+  BOTTOM_LEFT.x = x - arm;
+  BOTTOM_LEFT.y = y;
+  painter.lineStyle(0.9, ARCANE_PLUM, 0.85 * alpha);
+  painter.strokePoints(QUAD, true);
+  painter.fillStyle(ARCANE_VIOLET, 0.95 * alpha);
+  painter.fillPoints(QUAD, true);
+}
+
 /** Gold round a `wide` by `tall` pane: the elite's first second, or the notch's for good. */
 function goldEdge(
   painter: SignaturePainter,
@@ -368,6 +394,11 @@ function paintMark(
     case "lock":
       greyPane(painter, x, y, LOCK, LOCK, scale, life, alpha);
       break;
+    case "sealed":
+      // A signet's, not an interrupt's: the seal's diamond, thinning with the grey.
+      greyPane(painter, x, y, LOCK, LOCK, scale, life, alpha);
+      sealDiamond(painter, x, y, LOCK * scale * 0.26, alpha * (0.45 + 0.55 * life));
+      break;
   }
   if (entry.snap && entry.shape !== "borrowed") {
     frozenSnap(painter, x, y, LOCK * scale * 0.3, alpha * (0.45 + 0.55 * life));
@@ -375,8 +406,10 @@ function paintMark(
   if (entry.ticks > 0) {
     ticksOn(painter, x, y, LOCK * scale, entry.ticks, alpha);
   }
-  if (gold > 0) {
-    goldEdge(painter, x, y, wide * scale, LOCK * scale, gold * alpha);
+  // A sealed lock's gold is its shape's, for its whole life (#5466).
+  const edge = entry.shape === "sealed" ? 1 : gold;
+  if (edge > 0) {
+    goldEdge(painter, x, y, wide * scale, LOCK * scale, edge * alpha);
   }
 }
 const SLATS = [-0.25, 0, 0.25] as const;
