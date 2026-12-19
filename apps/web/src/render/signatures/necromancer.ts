@@ -98,6 +98,14 @@ import {
   WELL_OF_SUFFERING,
   WELL_OF_THE_PROFANE,
 } from "../dark-corpse.js";
+import {
+  DARK_AURA,
+  DEATH_NOVA,
+  MALIGN_INTERVENTION,
+  PUTRID_BILE,
+  VERATAS_AURA,
+  VERATAS_GAZE,
+} from "../dark-verata.js";
 import { ANIMATE, AURA_OF_THE_LICH } from "../dark-risen.js";
 import {
   BLOOD_OF_THE_MASTER,
@@ -245,4 +253,11 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.well-of-suffering": WELL_OF_SUFFERING,
   "necromancer.well-of-the-profane": WELL_OF_THE_PROFANE,
   "necromancer.putrid-flesh": PUTRID_FLESH,
+  // Death Magic: Verata and the death marks (#5412).
+  "necromancer.veratas-gaze": VERATAS_GAZE,
+  "necromancer.veratas-aura": VERATAS_AURA,
+  "necromancer.malign-intervention": MALIGN_INTERVENTION,
+  "necromancer.death-nova": DEATH_NOVA,
+  "necromancer.putrid-bile": PUTRID_BILE,
+  "necromancer.dark-aura": DARK_AURA,
 };

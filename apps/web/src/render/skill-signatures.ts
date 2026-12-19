@@ -488,6 +488,11 @@ export interface OnBodyFrame {
    * an art that `wantsMinion`; `undefined` for any other, or with none.
    */
   readonly minion: Point | undefined;
+  /**
+   * How many creatures wear a stayed eye kept by its body (#5412), the
+   * minions Verata bound to it, for an art that `wantsBound`; 0 for any other.
+   */
+  readonly bound: number;
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
@@ -504,6 +509,8 @@ export interface OnBodyArt {
   readonly end?: OnBodyEnd;
   /** Whether it points at its body's closest minion (#5408): the scene finds `minion` only for these. */
   readonly wantsMinion?: true;
+  /** Whether it counts the minions its body keeps by the eye (#5412): the scene finds `bound` only for these. */
+  readonly wantsBound?: true;
 }
 
 /**
