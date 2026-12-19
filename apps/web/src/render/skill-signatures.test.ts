@@ -105,7 +105,10 @@ describe("the signature registry (#5272)", () => {
  * `energyLost`: arcane-economy.test.ts tests them. So is Shield Bash
  * (#5451), whose cast is a marked hit and whose trigger a knocked one:
  * steel-blows.test.ts tests it. So is Bull's Charge (#5485), whose rider
- * draws only a knocked hit: steel-stances.test.ts tests it.
+ * draws only a knocked hit: steel-stances.test.ts tests it. So is the Mesmer's
+ * mischief (#5486), drawn only from a `targeted` hit, a strip, a hit given or
+ * stripped of a condition, a cut cast or a blinded head:
+ * arcane-mischief.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -215,6 +218,14 @@ const FLOURISHES: readonly string[] = [
   "mesmer.ether-phantom",
   "mesmer.spirit-of-failure",
   "mesmer.spirit-shackles",
+  "mesmer.epidemic",
+  "mesmer.hypochondria",
+  "mesmer.mirror-of-disenchantment",
+  "mesmer.lyssas-balance",
+  "mesmer.signet-of-disenchantment",
+  "mesmer.expel-hexes",
+  "mesmer.web-of-disruption",
+  "mesmer.signet-of-midnight",
 ];
 
 /**
@@ -730,5 +741,20 @@ describe("strikeSeen (#5403)", () => {
         view,
       ),
     ).toBe(false);
+  });
+
+  it("is seen by any one hit's box only for an art that asks (#5486)", () => {
+    const farArt: ImpactArt = {
+      ...hitArt,
+      hitBounds: (at) => ({ left: at.x - 8, top: at.y - 8, right: at.x + 8, bottom: at.y + 8 }),
+    };
+    const far = strike(0, {
+      at: offView,
+      caster: offView,
+      hits: [hit({ at: offView }), hit({ at: inView })],
+    });
+    expect(strikeSeen(farArt, far, view)).toBe(true);
+    expect(strikeSeen(hitArt, far, view)).toBe(false);
+    expect(strikeSeen(farArt, { ...far, hits: [hit({ at: offView })] }, view)).toBe(false);
   });
 });
