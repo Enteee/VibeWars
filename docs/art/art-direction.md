@@ -525,7 +525,6 @@ an arrow, spear or dagger a thin line along its flight, anything else a blob.
 | `bolt`          | Wand, staff                         | Violet orb with a tapering team comet tail    |
 | `fireball`      | Fireball                            | Fiery head, ragged team flame tail            |
 | `thrown-dagger` | Disrupting Dagger, Crippling Dagger | Team hilt and crossguard, long steel blade    |
-| `deathly-swarm` | Deathly Swarm                       | Pale green orb, a team swarm behind it        |
 
 Drawn at 32×12 px, over the actors and under the HUD: a shot is
 gameplay information, and the player has to see where it will land in time

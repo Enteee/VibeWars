@@ -14,14 +14,13 @@ import { signatureOf } from "./skill-signatures.js";
  * No Phaser here, so the sprite choice and the flight can be tested in Node.
  */
 
-export type ProjectileSprite = "arrow" | "spear" | "bolt" | "thrown-dagger" | "deathly-swarm";
+export type ProjectileSprite = "arrow" | "spear" | "bolt" | "thrown-dagger";
 
 /** A flying spell's own sprite (#1176). A new flying spell needs a row, or the test fails. */
 export const SKILL_SPRITE: Readonly<Record<string, ProjectileSprite>> = {
   "assassin.disrupting-dagger": "thrown-dagger",
   "assassin.crippling-dagger": "thrown-dagger",
   "assassin.dancing-daggers": "thrown-dagger",
-  "necromancer.deathly-swarm": "deathly-swarm",
 };
 
 /** Every weapon's sprite. A melee weapon never shoots; it gets `bolt` rather than a throw in the render loop. */
@@ -170,7 +169,6 @@ export const SPRITE_HEAD: Readonly<Record<ProjectileSprite, SpriteHead>> = {
   spear: { along: 8, radius: 4 },
   bolt: { along: 8.5, radius: 4.5 },
   "thrown-dagger": { along: 8, radius: 3 },
-  "deathly-swarm": { along: 10, radius: 4.5 },
 };
 
 /** How far behind the frame's centre every sprite's tail ends, px: each starts 2 px into its 32 px frame. */
@@ -211,7 +209,6 @@ export const SHOT_GLOW: Readonly<Record<ProjectileSprite, number | undefined>> =
   spear: undefined,
   bolt: 0xb8a0ff,
   "thrown-dagger": undefined,
-  "deathly-swarm": 0xa8d070,
 };
 export const SHOT_GLOW_RADIUS = 16;
 export const SHOT_GLOW_ALPHA = 0.6;
