@@ -123,7 +123,9 @@ every row, so the land and the other case carry the board.
    rides a plain bow shot with no skill on it: no point, no smear, no
    vanes. A critical on a caster: the pin, without the gold star, from
    the rider's own entry (see _For the renderer_). A critical on a foe
-   not casting: nothing of ours.
+   not casting: nothing of ours. A critical Savage, Distracting or
+   Disrupting Shot under it: the skill cuts first, so the pin is the
+   skill's, and the rider's entry is a miss.
 7. **Distracting Shot** (5e, 1/2 s, 10 s, Expertise): 13, no weapon
    damage; interrupts, and the cut skill is disabled 20 s. The pin. The
    disable is the lock layer's pane (#5373) and the board draws nothing
@@ -281,13 +283,13 @@ Checked against `origin/main` at `6588605`:
   no smear. The cast is a self cast with no attack: `castGlow` plays and
   the readied spark is `cast` art. Worn, the status has no `onBody` of
   ours.
-- **Possible ordering bug, game side, not the board's.** In
-  `simulation.ts` the critical rider runs before the skill's own
-  effects. On a critical, Savage, Distracting or Disrupting Shot would
-  then find the cast already cut and log `interrupt-missed`, losing
-  Disrupting's bonus and Distracting's disable. Not verified by a test;
-  raised with the architect. The board draws whatever the frame says, so
-  it is right either way.
+- **A critical interrupting shot under Disrupting Accuracy** (#5480).
+  `criticalHitRiders` runs after the skill's own effects and
+  `onCritical`. On a critical Savage, Distracting or Disrupting Shot,
+  the skill's own entry carries `interrupted`, so the pin, Disrupting's
+  second bite and Distracting's disable all come from the skill. The
+  rider's entry then carries only `interrupt-missed`: no pin from
+  Disrupting Accuracy.
 - **Caster-drawn art needs `casterBounds` (#5403).** Only the readied
   spark is at the Ranger, and it is `cast` art drawn during the cast,
   not impact art drawn there after the land. No `impact` on this board
