@@ -2089,3 +2089,61 @@ describe("guard beats (#5392, #5461)", () => {
     expect(guarded).toEqual([message]);
   });
 });
+
+describe("the gold star under an attack's signature (#5451)", () => {
+  /** The impacts and signature strikes a scene is asked for, for one skill's damage. */
+  function shown(skillId: string): { impacts: Impact[]; strikes: number } {
+    const impacts: Impact[] = [];
+    let strikes = 0;
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: (added) => impacts.push(...added),
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: () => {
+          strikes += 1;
+        },
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      {
+        casterSessionId: "me",
+        cause: "skill",
+        skillId,
+        weaponId: "",
+        attributeId: "",
+        doubleStrike: false,
+        events: [{ kind: "damage", targetId: "foe", amount: 34, unreduced: 34, critical: false }],
+      },
+      SNAPSHOT,
+      0,
+    );
+    return { impacts, strikes };
+  }
+
+  it("keeps the star for an attack skill with a signature strike", () => {
+    expect(signatureOf("warrior.power-attack")?.impact).toBeDefined();
+    const { impacts, strikes } = shown("warrior.power-attack");
+    expect(strikes).toBe(1);
+    expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
+  });
+
+  it("still drops the generic mark for a spell with a signature strike", () => {
+    expect(signatureOf("elementalist.fireball")?.impact).toBeDefined();
+    const { impacts, strikes } = shown("elementalist.fireball");
+    expect(strikes).toBe(1);
+    expect(impacts).toEqual([]);
+  });
+});

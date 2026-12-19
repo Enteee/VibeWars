@@ -102,9 +102,12 @@ describe("the signature registry (#5272)", () => {
  * arcane-mantras.test.ts tests them. So is the arcane economy (#5466), whose
  * threads run only to a targeted hit and whose payouts, tithe, shed and
  * losses play only on the frame's `energy`, `casterLost` or a hit's
- * `energyLost`: arcane-economy.test.ts tests them.
+ * `energyLost`: arcane-economy.test.ts tests them. So is Shield Bash
+ * (#5451), whose cast is a marked hit and whose trigger a knocked one:
+ * steel-blows.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
+  "warrior.shield-bash",
   "necromancer.taste-of-pain",
   "necromancer.virulence",
   "necromancer.rotting-flesh",
