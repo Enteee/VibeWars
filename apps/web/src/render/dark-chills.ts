@@ -25,12 +25,13 @@
  * drifts.
  */
 
-import { AREA_IN_THE_AREA } from "@vibewars/game-core";
+import { AREA_IN_THE_AREA, RANGE_MELEE } from "@vibewars/game-core";
 import { axesOf, none, offset, paintShotShadow, tailOf } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { HEX_COLOUR } from "./body-rings.js";
-import { chestOf } from "./dark-curses.js";
+import { chestOf, strikeHandOf } from "./dark-curses.js";
 import {
+  CLOT_SECONDS,
   clotBeat,
   clotFade,
   colourOf,
@@ -49,6 +50,7 @@ import {
   DARK_RIM,
   DARK_SMOKE,
   darkPulse,
+  droplet,
   hitSeed,
   lifeThread,
   MAROON,
@@ -56,9 +58,23 @@ import {
   threadBeat,
   type ThreadLook,
 } from "./dark-strikes.js";
-import { DARK_CAST, hex, POOL_DROP, wearerOf } from "./dark-statuses.js";
+import {
+  arc,
+  DARK_CAST,
+  eliteEdge,
+  FLAT,
+  formedOf,
+  hex,
+  POOL_DROP,
+  smokeLine,
+  upBody,
+  wearerOf,
+} from "./dark-statuses.js";
+import { groundSmoke } from "./dark-threads.js";
 import { AIR_CAP, boundsAround, capped, clamp01, easeOut } from "./fire-signatures.js";
+import { bodyBounds, holds } from "./fire-statuses.js";
 import type { Box } from "./graphics-cull.js";
+import { ellipse } from "./water-strikes.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -172,7 +188,7 @@ const CLOT_AFTER = 0.12;
 /** `statusId`'s clot at `at` on a body given it, landing `delay` s into the strike and playing `pace` times as fast. */
 function paintClotAfter(
   painter: SignaturePainter,
-  frame: ImpactFrame,
+  frame: Pick<ImpactFrame, "age" | "reducedMotion">,
   at: Point,
   statusId: string,
   delay: number,
@@ -311,19 +327,23 @@ const CLOT_FAN = 5.5;
  */
 export const VIRULENCE = chill((painter, frame) => {
   const target = frame.hits.find((hit) => hit.applied.length > 0);
-  if (target === undefined) {
-    return;
+  if (target !== undefined) {
+    plagueInto(painter, frame, target);
   }
-  const chest = chestAt(frame, target);
+});
+
+/** The plague thread from the hand into `hit`'s chest, a mote per condition it was given, then their clots fanned. */
+function plagueInto(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): void {
+  const chest = chestAt(frame, hit);
   if (frame.caster !== undefined) {
-    paintPlague(painter, frame, frame.caster, chest, target.applied.map(colourOf), 0, false);
+    paintPlague(painter, frame, frame.caster, chest, hit.applied.map(colourOf), 0, false);
   }
-  const middle = (target.applied.length - 1) / 2;
-  for (const [index, statusId] of target.applied.entries()) {
+  const middle = (hit.applied.length - 1) / 2;
+  for (const [index, statusId] of hit.applied.entries()) {
     const at = { x: chest.x + (index - middle) * CLOT_FAN, y: chest.y };
     paintClotAfter(painter, frame, at, statusId, VIRULENCE_CLOTS_AT, VIRULENCE_CLOT_PACE);
   }
-});
+}
 
 // --- Deathly Swarm ---------------------------------------------------------------------
 
@@ -564,4 +584,433 @@ export const VILE_MIASMA: SkillSignature = {
     }
   }),
   onBody: hex(bare, { under: paintMiasma }),
+};
+
+// --- Disease walks (#5414) -------------------------------------------------------------
+
+/** The disease cue's olive: the pox's cores, the taint's line and the walk's still line. */
+const DISEASE = colourOf("disease");
+/** How long the walk's run takes from body to body, s; its clot lands as it arrives. */
+export const RUN_SECONDS = 0.4;
+/** How long a walk plays: the run, then its clot. */
+export const WALK_SECONDS = RUN_SECONDS + CLOT_SECONDS;
+
+/** One Disease catch to draw (#5414): from the diseased body's feet to the catcher's, and the catcher's height. */
+export interface DiseaseWalk {
+  readonly from: Point;
+  readonly to: Point;
+  readonly tall: number;
+}
+
+/** How far a run of `seconds` has come, `age` s in: arrived under reduced motion. */
+function runOf(age: number, seconds: number, reducedMotion: boolean): number {
+  return reducedMotion ? 1 : clamp01(age / seconds);
+}
+
+/** The run along the ground, `k` of the way: board B's smoke, or an olive line under reduced motion. */
+function paintRun(
+  painter: SignaturePainter,
+  from: Point,
+  to: Point,
+  seed: number,
+  k: number,
+  alpha: number,
+  reducedMotion: boolean,
+): void {
+  if (reducedMotion) {
+    painter.lineStyle(2, DARK_DEEP, 0.6 * alpha);
+    painter.lineBetween(from.x, from.y, to.x, to.y);
+    painter.lineStyle(1, DISEASE, 0.9 * alpha);
+    painter.lineBetween(from.x, from.y, to.x, to.y);
+    return;
+  }
+  groundSmoke(painter, from, to, seed, k, alpha);
+}
+
+/** The catcher's chest: where the run's clot clings. */
+function catcherChest(walk: DiseaseWalk): Point {
+  return chestOf({ at: walk.to, tall: walk.tall, radius: ACTOR_RADIUS });
+}
+
+/** A walk's ground, `age` s in: the run from body to body, gone as its clot ends. */
+export function paintWalkGround(
+  painter: SignaturePainter,
+  walk: DiseaseWalk,
+  age: number,
+  reducedMotion: boolean,
+  seed: number,
+): void {
+  const alpha = reducedMotion ? 1 : 1 - clamp01((age - RUN_SECONDS) / CLOT_SECONDS);
+  paintRun(
+    painter,
+    walk.from,
+    walk.to,
+    seed,
+    runOf(age, RUN_SECONDS, reducedMotion),
+    alpha,
+    reducedMotion,
+  );
+}
+
+/** A walk's air, `age` s in: Disease's clot on the catcher as the run arrives. */
+export function paintWalkAir(
+  painter: SignaturePainter,
+  walk: DiseaseWalk,
+  age: number,
+  reducedMotion: boolean,
+): void {
+  paintClotAfter(painter, { age, reducedMotion }, catcherChest(walk), "disease", RUN_SECONDS, 1);
+}
+
+/** Everything a walk paints: both bodies, and the clot on the catcher. */
+export function walkBounds(walk: DiseaseWalk): Box {
+  const pad = ACTOR_RADIUS + 6;
+  return {
+    left: Math.min(walk.from.x, walk.to.x) - pad,
+    top: Math.min(walk.from.y, walk.to.y - walk.tall) - pad,
+    right: Math.max(walk.from.x, walk.to.x) + pad,
+    bottom: Math.max(walk.from.y, walk.to.y) + pad,
+  };
+}
+
+/** Rotting Flesh (#5414): no star, it does no damage; Disease's clot collapsing at the chest when it took. */
+export const ROTTING_FLESH = chill((painter, frame) => {
+  for (const hit of frame.hits) {
+    if (hit.applied.includes("disease")) {
+      paintClotAfter(painter, frame, chestAt(frame, hit), "disease", 0, 1);
+    }
+  }
+});
+
+// --- Contagion: the pox ----------------------------------------------------------------
+
+/** The shoulders, share of the height up and radii across; the pocks on each, px apart. */
+const SHOULDER_AT = 0.72;
+const SHOULDER_SIDE = 0.55;
+const POCKS = [
+  { x: -1.6, y: 0.4 },
+  { x: 1.2, y: -0.6 },
+  { x: 0.4, y: 1.6 },
+];
+
+/** The pox: three deep pocks on each shoulder, an olive core and a lit upper edge. */
+export function paintPox(painter: SignaturePainter, frame: OnBodyFrame): void {
+  if (!holds(frame)) {
+    return;
+  }
+  const alpha = formedOf(frame);
+  for (const side of [-1, 1]) {
+    const shoulder = upBody(frame, SHOULDER_AT, SHOULDER_SIDE * side);
+    for (const pock of POCKS) {
+      const at = { x: shoulder.x + pock.x * side, y: shoulder.y + pock.y };
+      painter.fillStyle(DARK_DEEP, 0.9 * alpha);
+      painter.fillCircle(at.x, at.y, 1.3);
+      painter.fillStyle(DISEASE, alpha);
+      painter.fillCircle(at.x, at.y + 0.2, 0.65);
+      painter.lineStyle(0.6, DARK_RIM, 0.8 * alpha);
+      painter.strokePoints(arc(at, 1.3, 1, Math.PI * 1.15, Math.PI * 1.85, 4), false);
+    }
+  }
+}
+
+/** The two droplets the bearer pays off the hand, `age` s in, falling. */
+function paidDrops(
+  painter: SignaturePainter,
+  hand: Point,
+  age: number,
+  reducedMotion: boolean,
+): void {
+  const fall = reducedMotion ? 0.5 : clamp01(age / PAY_FALL);
+  const alpha = reducedMotion ? 1 : 1 - clamp01((age - PAY_FALL) / (AIR_CAP - PAY_FALL));
+  for (const side of [-1, 1]) {
+    const at = { x: hand.x + side * 2, y: hand.y + 2 + fall * PAY_DROP };
+    droplet(painter, at, 1.2, { x: 0, y: 1 }, reducedMotion ? 0 : 1 - fall, alpha);
+  }
+}
+
+/** How long the paid droplets fall, s, and how far, px. */
+const PAY_FALL = 0.3;
+const PAY_DROP = 8;
+
+/**
+ * Contagion (#5414, elite): worn, the pox. The bearer gained a condition:
+ * the plague thread from its hand into every foe it passed one to, a mote per
+ * condition, each ending in its clot; and, paid for, two droplets off the hand.
+ */
+export const CONTAGION: SkillSignature = {
+  ...chill(
+    (painter, frame) => {
+      for (const hit of frame.hits) {
+        if (hit.applied.length > 0) {
+          plagueInto(painter, frame, hit);
+        }
+      }
+      if (frame.casterPaid > 0 && frame.caster !== undefined) {
+        paidDrops(painter, frame.caster, frame.age, frame.reducedMotion);
+      }
+    },
+    { casterBounds: handBounds },
+  ),
+  onBody: { paintUnder: eliteEdge, paintOver: paintPox, bounds: bodyBounds(1, 6) },
+};
+
+// --- Tainted Flesh: the taint ----------------------------------------------------------
+
+/** The taint's crescent: from four o'clock round the front to eight, radii out, and its widest, px. */
+const TAINT_FROM = Math.PI / 6;
+const TAINT_TO = (Math.PI * 5) / 6;
+const TAINT_OUT = 0.82;
+const TAINT_WIDE = 2.4;
+
+/** The taint: an olive crescent inside the lower rim, a thin disease-cue line along its inside. */
+export function paintTaint(painter: SignaturePainter, frame: OnBodyFrame): void {
+  if (!holds(frame)) {
+    return;
+  }
+  const alpha = formedOf(frame);
+  const centre = { x: frame.at.x, y: frame.at.y + POOL_DROP * frame.radius };
+  const outer = frame.radius * TAINT_OUT;
+  const crescent = [
+    ...arc(centre, outer, FLAT, TAINT_FROM, TAINT_TO),
+    ...arc(centre, outer - TAINT_WIDE, FLAT, TAINT_TO - 0.15, TAINT_FROM + 0.15),
+  ];
+  painter.fillStyle(TAINT, 0.85 * alpha);
+  painter.fillPoints(crescent, true);
+  painter.lineStyle(0.6, DISEASE, 0.95 * alpha);
+  painter.strokePoints(
+    arc(centre, outer - TAINT_WIDE, FLAT, TAINT_FROM + 0.25, TAINT_TO - 0.25),
+    false,
+  );
+}
+
+/** The taint's olive, deeper than the cue so its line reads on it. */
+const TAINT = 0x5c6330;
+/** How long the run back takes, s, and when its clot lands and how much faster it plays, to end inside the air cap. */
+const RUN_BACK = 0.3;
+const RUN_BACK_CLOT_AT = 0.28;
+const RUN_BACK_CLOT_PACE = 4 / 3;
+
+/** The attackers a Tainted Flesh bearer gave Disease. */
+function infected(frame: ImpactFrame): ImpactHit[] {
+  return frame.hits.filter((hit) => hit.applied.includes("disease"));
+}
+
+/**
+ * Tainted Flesh (#5414, elite): worn, the taint on every bearer. A foe's
+ * melee hit on one: the run back along the ground from the bearer
+ * (`source`) to the attacker, clinging as Disease's clot; with no bearer
+ * seen, the clot alone.
+ */
+export const TAINTED_FLESH: SkillSignature = {
+  ...chill(
+    (painter, frame) => {
+      for (const hit of infected(frame)) {
+        const at = frame.source === undefined ? 0 : RUN_BACK_CLOT_AT;
+        const pace = frame.source === undefined ? 1 : RUN_BACK_CLOT_PACE;
+        paintClotAfter(painter, frame, chestAt(frame, hit), "disease", at, pace);
+      }
+    },
+    {
+      paintGround(painter, frame) {
+        if (frame.source === undefined) {
+          return;
+        }
+        const k = runOf(frame.age, RUN_BACK, frame.reducedMotion);
+        for (const [index, hit] of infected(frame).entries()) {
+          paintRun(
+            painter,
+            frame.source,
+            hit.at,
+            hitSeed(frame, index),
+            k,
+            airFade(frame),
+            frame.reducedMotion,
+          );
+        }
+      },
+      sourceBounds: (source) =>
+        bodyBounds(1, 6)(source.x, source.y, 2 * ACTOR_RADIUS, ACTOR_RADIUS),
+    },
+  ),
+  onBody: {
+    paintUnder(painter, frame) {
+      eliteEdge(painter, frame);
+      paintTaint(painter, frame);
+    },
+    paintOver: none,
+    bounds: bodyBounds(1, 6),
+  },
+};
+
+/**
+ * The Tainted Flesh bearer a melee attacker struck (#5414): the body wearing
+ * it nearest the attacker, within melee reach plus both radii; `undefined`
+ * for none. Two at equal reach: either.
+ */
+export function taintedSourceOf(
+  attacker: { readonly position: Point; readonly radius: number },
+  bodies: readonly {
+    readonly id: string;
+    readonly position: Point;
+    readonly radius: number;
+    readonly statuses: readonly { readonly id: string }[];
+  }[],
+): string | undefined {
+  let best: { id: string; gap: number } | undefined;
+  for (const body of bodies) {
+    if (!body.statuses.some((status) => status.id === "tainted-flesh")) {
+      continue;
+    }
+    const gap = Math.hypot(
+      body.position.x - attacker.position.x,
+      body.position.y - attacker.position.y,
+    );
+    if (
+      gap <= RANGE_MELEE + body.radius + attacker.radius &&
+      (best === undefined || gap < best.gap)
+    ) {
+      best = { id: body.id, gap };
+    }
+  }
+  return best?.id;
+}
+
+// --- Rising Bile: the gorge ------------------------------------------------------------
+
+/** How long the gorge takes to fill the body, s: the hex's whole 20 s; past the ribs, share of the height. */
+export const GORGE_FULL = 20;
+const RIBS = 0.45;
+/** The gorge's flank, radii across, and its band's width, px. */
+const GORGE_SIDE = -0.85;
+const GORGE_WIDE = 2.6;
+
+/** How far up the body the gorge has climbed, 0..1: the seconds held over 20; none with no start. */
+export function gorgeOf(frame: OnBodyFrame): number {
+  return frame.startedAt === null ? 0 : clamp01((frame.clock - frame.startedAt) / GORGE_FULL);
+}
+
+/** The gorge: a bile band up the left flank from the pool, green-edged, bubbling once past the ribs. */
+export function paintGorge(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  formed: number,
+  alpha: number,
+): void {
+  const share = gorgeOf(frame);
+  const foot = {
+    x: frame.at.x + GORGE_SIDE * frame.radius,
+    y: frame.at.y + POOL_DROP * frame.radius,
+  };
+  const top = { x: foot.x, y: foot.y - (frame.tall + POOL_DROP * frame.radius) * share * formed };
+  painter.lineStyle(GORGE_WIDE + 1.4, DARK_GREEN_DEEP, 0.9 * alpha);
+  painter.lineBetween(foot.x, foot.y, top.x, top.y);
+  painter.lineStyle(GORGE_WIDE, DARK_GREEN, 0.9 * alpha);
+  painter.lineBetween(foot.x, foot.y, top.x, top.y);
+  painter.fillStyle(DARK_GREEN_DEEP, alpha);
+  painter.fillCircle(foot.x, foot.y, GORGE_WIDE * 0.8);
+  painter.fillStyle(DARK_GREEN, alpha);
+  painter.fillCircle(top.x, top.y, GORGE_WIDE * 0.55);
+  if (share <= RIBS) {
+    return;
+  }
+  for (let bubble = 0; bubble < 2; bubble += 1) {
+    const rise = frame.reducedMotion ? 0.5 : (frame.clock * 0.8 + bubble * 0.5) % 1;
+    const at = { x: top.x + (bubble === 0 ? 1.8 : -1.4), y: top.y - 1 - rise * 4 };
+    painter.lineStyle(0.6, DARK_GREEN, (1 - rise) * alpha);
+    painter.strokeCircle(at.x, at.y, 0.9);
+  }
+}
+
+/** How long the bile ring takes to reach its edge, s. */
+const RING_OUT = 0.3;
+
+/** The bile ring's box: out to Rising Bile's 109 u and a body past it. */
+export function bileBounds(x: number, y: number): Box {
+  return swarmBounds(x, y);
+}
+
+/**
+ * Rising Bile (#5414): worn, the renderer's hex with the gorge. At its end,
+ * however it ends, the bile ring out to 109 u round the bearer, and a body
+ * burst at its centre.
+ */
+export const RISING_BILE: SkillSignature = {
+  ...chill(
+    (painter, frame) => {
+      const bearer = frame.hits[0];
+      if (bearer === undefined) {
+        return;
+      }
+      const k = frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / RING_OUT));
+      burst(painter, chestAt(frame, bearer), 6 + 4 * k, seeded(frame.seed), airFade(frame));
+    },
+    {
+      paintGround(painter, frame) {
+        const k = frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / RING_OUT));
+        const alpha = airFade(frame);
+        const ring = ellipse(frame.at, ACTOR_RADIUS + (AREA_IN_THE_AREA - ACTOR_RADIUS) * k, FLAT);
+        painter.lineStyle(4, DARK_GREEN_DEEP, 0.7 * alpha);
+        painter.strokePoints(ring, true);
+        painter.lineStyle(1.6, DARK_GREEN, 0.9 * alpha);
+        painter.strokePoints(ring, true);
+      },
+      bounds: bileBounds,
+    },
+  ),
+  onBody: hex(paintGorge),
+};
+
+// --- Withering Aura: the cuff ----------------------------------------------------------
+
+/** The weak cue's grey: the cuff's flakes. */
+const WEAK = colourOf("weakness");
+/** How far the flakes hang and fall below the wrist, px. */
+const FLAKE_HANG = 2.6;
+const FLAKE_FALL = 7;
+
+/** The three flakes off a wrist at `hand`, `fall` of the way down. */
+function flakes(painter: SignaturePainter, hand: Point, fall: number, alpha: number): void {
+  for (let flake = 0; flake < 3; flake += 1) {
+    const at = {
+      x: hand.x + (flake - 1) * 1.8,
+      y: hand.y + FLAKE_HANG + fall * FLAKE_FALL + (flake % 2),
+    };
+    painter.fillStyle(DARK_DEEP, 0.6 * alpha);
+    painter.fillCircle(at.x + 0.3, at.y + 0.4, 0.9);
+    painter.fillStyle(WEAK, alpha);
+    painter.fillCircle(at.x, at.y, 0.75);
+  }
+}
+
+/** The cuff: a grey smoke ring round the weapon wrist, flipping with the facing, three flakes off it. */
+export function paintCuff(painter: SignaturePainter, frame: OnBodyFrame): void {
+  if (!holds(frame)) {
+    return;
+  }
+  const alpha = formedOf(frame);
+  const hand = strikeHandOf(frame);
+  smokeLine(painter, ellipse(hand, 3, 0.45), 1, alpha, true);
+  flakes(painter, hand, 0, alpha);
+}
+
+/**
+ * Withering Aura (#5414): worn, the cuff on the ally. Its melee hit gave a
+ * foe Weakness: the clot at the foe's weapon wrist, and the cuff's flakes
+ * falling at the ally's hand.
+ */
+export const WITHERING_AURA: SkillSignature = {
+  ...chill(
+    (painter, frame) => {
+      const weakened = frame.hits.filter((hit) => hit.applied.includes("weakness"));
+      for (const hit of weakened) {
+        paintClotAfter(painter, frame, strikeHandOf(wearerOf(frame, hit)), "weakness", 0, 1);
+      }
+      if (weakened.length > 0 && frame.caster !== undefined) {
+        const fall = frame.reducedMotion ? 0.5 : clamp01(frame.age / PAY_FALL);
+        flakes(painter, frame.caster, fall, airFade(frame));
+      }
+    },
+    { casterBounds: handBounds },
+  ),
+  onBody: { paintUnder: none, paintOver: paintCuff, bounds: bodyBounds(1, 6) },
 };
