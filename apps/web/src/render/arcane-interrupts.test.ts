@@ -2,6 +2,8 @@ import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ARCANE_PINK } from "./arcane-vocab.js";
 import { headOf } from "./air-strikes.js";
+import { CHARM_GAP, CHARM_REACH, CHARM_SIZE, charmRowOf, hoopTopOf } from "./arcane-interrupts.js";
+import { stackBadge, STACK_HEIGHT } from "./sprite-stack.js";
 import {
   onBodyOf,
   pulseTimes,
@@ -305,5 +307,34 @@ describe("Chaos Storm (#5373)", () => {
       2 * sparks([hit({ damage: 1 })]),
     );
     expect(sparks([hit({ damage: 0 })])).toBe(0);
+  });
+});
+
+describe("the charm row (#5479)", () => {
+  /** The top of the badge's rim on a figure of `radius` standing at 300. */
+  const rimTop = (radius: number, tall: number): number => {
+    const badge = stackBadge(radius, tall / radius);
+    return 300 - badge.rise - badge.radius - 1;
+  };
+
+  it("hangs over the badge's rim on a player, never under the band's top", () => {
+    for (const radius of [10, 14, 20]) {
+      const body = { at: { x: 200, y: 300 }, radius, tall: STACK_HEIGHT * radius };
+      const row = charmRowOf(body);
+      expect(row.x).toBe(200);
+      expect(row.y).toBeLessThan(hoopTopOf(body).y);
+      // CHARM_GAP over the rim, or as near it as the health bar, 8 u over the rim, leaves room.
+      const floor = rimTop(radius, body.tall) - 8 + CHARM_REACH * CHARM_SIZE;
+      expect(row.y).toBeCloseTo(Math.max(rimTop(radius, body.tall) - CHARM_GAP, floor));
+      expect(row.y - rimTop(radius, body.tall)).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it("keeps the badge rule on any body, a bare one too", () => {
+    for (const tall of [4, 14, 42]) {
+      const body = { at: { x: 200, y: 300 }, radius: 14, tall };
+      expect(charmRowOf(body).y).toBeLessThanOrEqual(hoopTopOf(body).y);
+      expect(charmRowOf(body).y).toBeLessThan(rimTop(14, tall) + 3);
+    }
   });
 });

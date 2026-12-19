@@ -13,6 +13,8 @@ import {
   type Mark,
 } from "./signatures/test-support.js";
 import type { OnBodyFrame } from "./skill-signatures.js";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { stackOverheadRise } from "./sprite-stack.js";
 
 const ELEMENTS = [
   "mesmer.mantra-of-flame",
@@ -43,6 +45,17 @@ const FEAST = 0x7ee787;
 
 /** The caster's top in `strike`'s frame: its feet at 281, its hand three quarters up at 260. */
 const CASTER_TOP = 281 - (281 - 260) / 0.75;
+
+/**
+ * The health bar's bottom over a body of `radius` and `tall` with its feet
+ * at `feet`: what a charm stays under (#5479), as `drawHealthBar` places it.
+ */
+function barBottom(feet: number, radius: number, tall: number): number {
+  return feet - radius - stackOverheadRise(radius, tall / radius) - 8;
+}
+
+/** The bar's bottom over `strike`'s caster. */
+const CASTER_BAR = barBottom(281, ACTOR_RADIUS, 28);
 
 function impactOf(id: string): ImpactArt {
   const art = signatureOf(id)?.impact;
@@ -156,7 +169,7 @@ describe("the mantras' pays (#5461)", () => {
       for (const mark of drawn.filter((each) => each.colour === ARCANE_MOTE)) {
         for (const point of mark.points) {
           expect(Math.abs(point.x - 200)).toBeLessThan(6);
-          expect(point.y).toBeGreaterThan(CASTER_TOP - 8);
+          expect(point.y).toBeGreaterThanOrEqual(CASTER_BAR);
           expect(point.y).toBeLessThan(CASTER_TOP + 14);
         }
       }
@@ -179,7 +192,7 @@ describe("the mantras' pays (#5461)", () => {
     expect(fed(1).some((mark) => mark.colour === FEAST)).toBe(true);
   });
 
-  it.each(PAYING)("%s keeps to its caster's bounds, under r+8", (id) => {
+  it.each(PAYING)("%s keeps to its caster's bounds, under the health bar", (id) => {
     const art = impactOf(id);
     for (const age of [0.05, 0.2, 0.35, 0.42, 0.5]) {
       for (const reducedMotion of [false, true]) {
@@ -194,7 +207,7 @@ describe("the mantras' pays (#5461)", () => {
           expect(nearCaster(art, frame, 60).outside).toEqual([]);
           for (const point of air(id, frame).flatMap((mark) => mark.points)) {
             if (Math.abs(point.x - 200) <= 12) {
-              expect(point.y, `${id} ${String(age)}`).toBeGreaterThanOrEqual(CASTER_TOP - 8);
+              expect(point.y, `${id} ${String(age)}`).toBeGreaterThanOrEqual(CASTER_BAR);
             }
           }
         }
@@ -261,7 +274,7 @@ describe("the mantras worn (#5461)", () => {
   });
 
   it.each(ELEVEN)(
-    "%s grows from the top, stands still under reduced motion, and keeps under r+8",
+    "%s grows from the top, stands still under reduced motion, and keeps under the health bar",
     (id) => {
       const still = (clock: number): Mark[] => worn(id, onBody(clock, { reducedMotion: true }));
       expect(still(10.05)).toEqual(still(14));
@@ -279,7 +292,7 @@ describe("the mantras worn (#5461)", () => {
           ...[0.1, 0.4, 0.8].flatMap((t) => ended(id, onBody(12, { tall }), t)),
         ];
         for (const point of drawn.flatMap((mark) => mark.points)) {
-          expect(point.y, `${id} ${String(tall)}`).toBeGreaterThanOrEqual(300 - tall - 8);
+          expect(point.y, `${id} ${String(tall)}`).toBeGreaterThanOrEqual(barBottom(300, 14, tall));
         }
       }
     },

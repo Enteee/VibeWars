@@ -25,7 +25,14 @@
 import { getSkill } from "@vibewars/game-core";
 import { DEEP, none } from "./air-strikes.js";
 import { casterOf, drain, fadeOf, feast, gainOf } from "./arcane-drains.js";
-import { BAND_END, BAND_FORM, BROKEN_EARLY, hoopTopOf, paintBand } from "./arcane-interrupts.js";
+import {
+  BAND_END,
+  BAND_FORM,
+  BROKEN_EARLY,
+  CHARM_SIZE,
+  charmRowOf,
+  paintBand,
+} from "./arcane-interrupts.js";
 import { headOf } from "./arcane-statuses.js";
 import {
   ARCANE_GLASS,
@@ -263,22 +270,111 @@ function keeper(painter: SignaturePainter, top: Point, charm: Charm, look: Charm
   }
 }
 
-/** `charm` hung at the hoop's `top`, as `look` says. */
+/**
+ * A painter that draws through `painter` `k` times bigger round a point
+ * (#5479): the charms keep their first cut's numbers and are drawn at
+ * `CHARM_SIZE`. One, aimed afresh for each charm, with its points reused.
+ */
+class ScaledPainter implements SignaturePainter {
+  #painter: SignaturePainter | undefined;
+  #x = 0;
+  #y = 0;
+  #k = 1;
+  readonly #points: { x: number; y: number }[] = [];
+
+  aim(painter: SignaturePainter, about: Point, k: number): this {
+    this.#painter = painter;
+    this.#x = about.x;
+    this.#y = about.y;
+    this.#k = k;
+    return this;
+  }
+
+  #to(): SignaturePainter {
+    if (this.#painter === undefined) {
+      throw new Error("ScaledPainter used before aim");
+    }
+    return this.#painter;
+  }
+
+  #map(points: readonly Point[]): readonly Point[] {
+    this.#points.length = points.length;
+    points.forEach((point, index) => {
+      const mapped = this.#points[index] ?? { x: 0, y: 0 };
+      mapped.x = this.#x + (point.x - this.#x) * this.#k;
+      mapped.y = this.#y + (point.y - this.#y) * this.#k;
+      this.#points[index] = mapped;
+    });
+    return this.#points;
+  }
+
+  fillStyle(colour: number, alpha: number): void {
+    this.#to().fillStyle(colour, alpha);
+  }
+
+  lineStyle(width: number, colour: number, alpha: number): void {
+    this.#to().lineStyle(width * this.#k, colour, alpha);
+  }
+
+  fillCircle(x: number, y: number, radius: number): void {
+    this.#to().fillCircle(this.#sx(x), this.#sy(y), radius * this.#k);
+  }
+
+  strokeCircle(x: number, y: number, radius: number): void {
+    this.#to().strokeCircle(this.#sx(x), this.#sy(y), radius * this.#k);
+  }
+
+  fillPoints(points: readonly Point[], closeShape: boolean): void {
+    this.#to().fillPoints(this.#map(points), closeShape);
+  }
+
+  strokePoints(points: readonly Point[], closeShape: boolean): void {
+    this.#to().strokePoints(this.#map(points), closeShape);
+  }
+
+  fillTriangle(x0: number, y0: number, x1: number, y1: number, x2: number, y2: number): void {
+    this.#to().fillTriangle(
+      this.#sx(x0),
+      this.#sy(y0),
+      this.#sx(x1),
+      this.#sy(y1),
+      this.#sx(x2),
+      this.#sy(y2),
+    );
+  }
+
+  lineBetween(x0: number, y0: number, x1: number, y1: number): void {
+    this.#to().lineBetween(this.#sx(x0), this.#sy(y0), this.#sx(x1), this.#sy(y1));
+  }
+
+  #sx(x: number): number {
+    return this.#x + (x - this.#x) * this.#k;
+  }
+
+  #sy(y: number): number {
+    return this.#y + (y - this.#y) * this.#k;
+  }
+}
+
+const CHARM_PAINTER = new ScaledPainter();
+
+/** `charm` hung on the charm row's `top`, as `look` says, at `CHARM_SIZE`. */
 function paintCharm(painter: SignaturePainter, top: Point, charm: Charm, look: CharmLook): void {
   if (look.alpha <= 0) {
     return;
   }
+  const big = CHARM_PAINTER.aim(painter, top, CHARM_SIZE);
   switch (charm.kind) {
     case "latch":
-      latch(painter, top, charm.price, look);
+      latch(big, top, charm.price, look);
       return;
     case "lozenge":
     case "quartered":
-      lozenge(painter, top, charm, look);
+      lozenge(big, top, charm, look);
       return;
     case "keeper":
     case "sheet":
-      keeper(painter, top, charm, look);
+      keeper(big, top, charm, look);
   }
 }
 
@@ -297,7 +393,7 @@ function breakOut(
     const out = (3 + 9 * noise(frame.seed, 1310 + index)) * k;
     const at = {
       x: top.x + Math.cos(angle) * out,
-      y: top.y - LOZENGE_MIDDLE + Math.sin(angle) * out + 3 * k * k,
+      y: top.y - LOZENGE_MIDDLE * CHARM_SIZE + Math.sin(angle) * out + 3 * k * k,
     };
     shard(painter, at, angle, 2.2 + noise(frame.seed, 1320 + index), alpha);
   }
@@ -368,7 +464,7 @@ function hoop(worn: Worn): OnBodyArt {
       const grown = frame.reducedMotion ? 1 : clamp01(elapsed(frame) / BAND_FORM);
       paintBand(painter, frame, easeOut(clamp01(grown / HOOP_SHARE)), 1, false);
       const charm = clamp01((grown - CHARM_FROM) / (1 - CHARM_FROM));
-      const top = hoopTopOf(frame);
+      const top = charmRowOf(frame);
       paintCharm(painter, top, worn.charm, { ...WORN, alpha: charm, lit: gleamOf(worn, frame) });
       const fall = worn.tolls === true ? tollOf(frame) : undefined;
       if (fall !== undefined) {
@@ -383,7 +479,7 @@ function hoop(worn: Worn): OnBodyArt {
         // An early end holds its flare under reduced motion; the fade is the fade.
         const alpha = early && frame.reducedMotion ? 1 : 1 - t;
         const breaks = early && worn.charm.kind === "latch";
-        const top = hoopTopOf(frame);
+        const top = charmRowOf(frame);
         paintBand(painter, frame, 1, alpha, early);
         paintCharm(painter, top, worn.charm, {
           alpha,
@@ -415,10 +511,10 @@ function light(charm: Charm): ImpactArt {
       if (!frame.energy || body === undefined) {
         return;
       }
-      const top = hoopTopOf(body);
+      const top = charmRowOf(body);
       const fade = fadeOf(frame);
       paintCharm(painter, top, charm, { ...WORN, alpha: fade, lit: 1 });
-      const from = { x: top.x, y: top.y - LOZENGE_MIDDLE };
+      const from = { x: top.x, y: top.y - LOZENGE_MIDDLE * CHARM_SIZE };
       const head = headOf(body);
       let home = 0;
       for (let index = 0; index < LIGHT_MOTES; index += 1) {

@@ -62,6 +62,7 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
+import { stackBadge } from "./sprite-stack.js";
 
 /** How long a strike plays, s: the snap's pink and its grey half beat. */
 const STRIKE_LIFE = 0.5;
@@ -311,10 +312,35 @@ function bandCentreOf(body: Body): Point {
   return { x: body.at.x, y: body.at.y - body.tall + body.radius };
 }
 
-/** The top of the band over `body`, where a mantra's charm hangs (#5461). */
+/** The top of the band over `body` (#5461). */
 export function hoopTopOf(body: Body): Point {
   const centre = bandCentreOf(body);
   return { x: centre.x, y: centre.y - body.radius - BAND_OUT };
+}
+
+/** How far over the top of the profession badge's rim the charms hang, u (#5479). */
+export const CHARM_GAP = 1;
+/** What every charm over a body is drawn at, against its first cut (#5479). */
+export const CHARM_SIZE = 1.6;
+/** How far over its row the tallest charm mark reaches at its first cut, u: a keeper's sheet and its glow. */
+export const CHARM_REACH = 6.6;
+/** How far over the badge's rim the health bar's bottom stands, u (`drawHealthBar`). */
+const BAR_FLOOR = 8;
+
+/**
+ * Where the charms over `body` hang (#5479): `CHARM_GAP` over the rim
+ * of the badge `drawFigureBadge` draws on it, so they never sit on its
+ * glyph, and never lower than the band's top. A body with no badge keeps
+ * the same rule; the gap over a badge it lacks is harmless. The row is
+ * capped so the tallest charm stays under the health bar, which lets it
+ * dip into the rim by up to 2.6 u: the bar is what must read.
+ */
+export function charmRowOf(body: Body): Point {
+  const badge = stackBadge(body.radius, body.tall / body.radius);
+  const rim = body.at.y - badge.rise - badge.radius - 1;
+  const row = Math.min(hoopTopOf(body).y, rim - CHARM_GAP);
+  const cap = rim - BAR_FLOOR + CHARM_REACH * CHARM_SIZE;
+  return { x: body.at.x, y: Math.max(row, cap) };
 }
 
 /** The band over `frame`'s body, `k` of its span grown, in the scratch points. */

@@ -29,8 +29,9 @@ import {
   BAND_END,
   BAND_FORM,
   BROKEN_EARLY,
+  CHARM_SIZE,
   castOf,
-  hoopTopOf,
+  charmRowOf,
   interrupting,
   paintBand,
   type Extra,
@@ -74,13 +75,13 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 
-/** The charm: its middle over the hoop's top, and the slot pitch in a row, u. */
+/** The charm: its middle over the charm row, and the slot pitch in a row, u, at its first cut. */
 const CHARM_UP = 2.6;
 const CHARM_PITCH = 6.4;
 /** Half a charm's width, u: what the row keeps inside the body. */
 const CHARM_HALF = 2.8;
-/** How much of r a row of charms may span either side of the body. */
-const ROW_SPAN = 0.95;
+/** How much of r a row of charms may span either side of the body: three keep their size (#5479). */
+const ROW_SPAN = 1.6;
 /** The dial: its face and its hand, u. */
 const DIAL = 2.4;
 const HAND_LONG = 1.9;
@@ -146,19 +147,19 @@ function isHoopStance(statusId: string): boolean {
 // --- The places -------------------------------------------------------------------
 
 /**
- * Where `frame`'s charm hangs, and its scale: a stance's at the hoop's top;
+ * Where `frame`'s charm hangs, and its scale: a stance's on the charm row;
  * a lone charm takes its index among the lone ones in `worn`, sorted, so it
  * never reshuffles, slot 0 the centre unless a stance holds it, then right
  * and left in turn. The row is scaled to stay inside the body's width.
  */
 function charmAt(frame: OnBodyFrame, stance: boolean): { middle: Point; scale: number } {
-  const top = hoopTopOf(frame);
+  const top = charmRowOf(frame);
   const lone = frame.worn.filter((id) => LONE_STATUSES.has(id));
   const ids = (lone.includes(frame.statusId) ? lone : [...lone, frame.statusId]).sort();
   const centred = frame.worn.some(isHoopStance) || stance;
   const slots = ids.length + (centred ? 1 : 0);
   const reach = Math.ceil((slots - 1) / 2) * CHARM_PITCH + CHARM_HALF;
-  const scale = Math.min(1, (ROW_SPAN * frame.radius) / reach);
+  const scale = Math.min(CHARM_SIZE, (ROW_SPAN * frame.radius) / reach);
   const slot = stance ? 0 : ids.indexOf(frame.statusId) + (centred ? 1 : 0);
   // 0 the centre, 1 right, 2 left, 3 further right...
   const offset = slot === 0 ? 0 : (slot % 2 === 1 ? 1 : -1) * Math.ceil(slot / 2);
