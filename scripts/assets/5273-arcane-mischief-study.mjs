@@ -238,10 +238,10 @@ const rows = [];
       }),
     ],
     captions: [
-      "The bead at 3.6x: a condition on the move, a disc of body-conditions' own cue colour (flames, drops, bubbles, wound, dust, smoke, spark, mote, flake, crack) in the family's plum rim with a glass glint. Below, the cue standing in: beads at the head's LEFT flank, one per condition; the hex slot is on the right.",
-      "Out and in at 1.6x. Left, the spread (Epidemic): from the target's head short threads to the ADJACENT foes, beads riding OUT, the adjacent ring under the target. Right, the gather (Hypochondria): threads from the foes IN THE AREA to the target's head, beads riding IN, the sources' cues going out.",
-      "Three ways a brass ring comes off, at 1.6x. Left, the DISCHARGE (steals board): cracked, shards dropping straight to dust, nothing paid: every strip on this board. Middle, the steals' LIFT with motes riding back to the Mesmer: the pay, which no skill here has. Right, Air of Disenchantment's BREAK: pieces flung, and a pane forming.",
-      "At 2.4x: the web, the hex board's pane at the slot with six pink hairlines and two arcs across them (Web of Disruption); it ends toward the hand. And the dark seal: the interrupts board's square seal at the chest gone night, the elite's gold rim, a dim glint (Signet of Midnight). Gold at the feet is the renderer's.",
+      "The bead at 3.6x: a condition on the move, a disc in the body-conditions' own cue colour (flames, drops, bubbles, wound, dust, smoke, spark, mote, flake, crack) in the family's plum rim with a glass glint. Below, the cue: beads at the head's LEFT flank.",
+      "Out and in at 1.6x. Left, the spread (Epidemic): short threads from the target's head to the ADJACENT foes, beads riding OUT, the adjacent ring under the target. Right, the gather (Hypochondria): threads from the foes IN THE AREA to the target, beads riding IN.",
+      "Three ways a brass ring comes off, at 1.6x. Left, the DISCHARGE (steals board): cracked, shards dropping to dust, nothing paid: every strip here. Middle, the steals' LIFT, motes riding back to the Mesmer: the pay no skill here has. Right, Air's BREAK.",
+      "At 2.4x: the web, the hex board's pane at the slot with six pink hairlines and two arcs across them (Web of Disruption), ending toward the hand. The dark seal: the interrupts board's square seal gone night, elite gold rim, a dim glint (Signet of Midnight).",
     ],
   });
 }
@@ -276,9 +276,9 @@ const rows = [];
     ],
     captions: [
       "CAST, a quarter second: the hand ring and the thread to the TARGET'S HEAD, where its conditions live (the renderer's cues; here beads on the left flank: burning, bleeding). Two foes stand adjacent. Nothing on the target changes: it keeps everything.",
-      "THE SPREAD: from the target's head a short thread to each ADJACENT foe's head, the Mesmer at neither end, with the conditions riding OUT as beads in their own colours, and the adjacent ring flat under the target once. Short threads, beads not sheets: not Extend Conditions.",
+      "THE SPREAD: from the target's head a short thread to each ADJACENT foe's head, the Mesmer at neither end, the conditions riding OUT as beads in their own colours, the adjacent ring flat under the target once. Short threads, beads not sheets: not Extend Conditions.",
       "THE LANDING: each adjacent foe is its own hit with `applied` naming the copied conditions, in the cast's frame; the renderer's cues light on it. The target is unchanged. The ring is gone. Nothing of ours stays: the cues are body-conditions' from here.",
-      "THE OTHER CASE: a target with no conditions. Nothing is applied anywhere, no foe is a hit, the target is the one hit (emptyTarget) with nothing on it: the thread arrives and that is all. No ring, no beads: the art keys on `applied` on the adjacent hits, never on the cast.",
+      "THE OTHER CASE: a target with no conditions. Nothing is applied, no foe is a hit, the target is the one hit (emptyTarget) with nothing on it: the thread arrives and that is all. No ring, no beads: the art keys on `applied` on the adjacent hits, never on the cast.",
     ],
   });
 }
@@ -352,8 +352,8 @@ const rows = [];
     captions: [
       "CAST, one second: the thread to the RING'S POINT nearest the Mesmer, which lights: a thread ending on the ring is a strip (steals board). The target wears one enchantment, a foe beside it none.",
       "THE BREAK: the discharge. The ring cracks and its shards drop straight down to dust at the feet, nothing riding back, nothing forming in the crack: the Mesmer is paid nothing. The frame does not say which enchantment went; the brass is the renderer's generic ring.",
-      "THE MIRROR, the same frame, anywhere on the map: every foe wearing the SAME enchantment is its own hit (`removalHits`) and its ring discharges, no thread, no ring on the ground, nothing from the Mesmer. A foe wearing a different one is no hit and keeps its ring. Same mark, more bodies.",
-      "THE OTHER CASE: a target with no enchantment. Nothing is removed, so the splash does nothing at all: the far foes keep their rings, and the one-second cast arrives on an empty hit (emptyTarget). The 'same' read is cut: the wire names the status, the hit does not.",
+      "THE MIRROR, the same frame, anywhere on the map: every foe wearing the SAME enchantment is its own hit (`removalHits`) and its ring discharges; no thread, no ground ring, nothing from the Mesmer. A foe wearing a different one is no hit and keeps its ring.",
+      "THE OTHER CASE: a target with no enchantment. Nothing is removed, so the splash does nothing: the far foes keep their rings, the one-second cast arrives on an empty hit (emptyTarget). The 'same' read is cut: the wire names the status, the hit does not.",
     ],
   });
 }
@@ -393,8 +393,8 @@ const rows = [];
     captions: [
       "CAST, one second: the thread to the ring's point, and riding it the BALANCE: a level glass beam with two tiny pink pans. It never tips. The Mesmer wears nothing, the target one enchantment. The beam is the only thing that says which strip this is.",
       "THE BREAK: the discharge, the ring cracking and dropping to dust, the beam fading where the thread met the ring. Nothing paid, nothing riding back. At study zoom it is Mirror's break on one body; the beam before it was the tell.",
-      "EQUAL counts still break: the Mesmer wears one, the target wears one, and 'no more than' holds. The catalog's `count-at-most`, not the wiki's equaliser: there is no Energy in this skill in this build, and nothing is drawn as a comparison. One ring left standing, one gone.",
-      "THE OTHER CASE: the Mesmer wears more than the target. Nothing happens on the wire but `skill-used`: the hit (emptyTarget) has `removed` 0 and the target's `enchantments` count, the caster's is not sent. The thread arrives, the beam fades, nothing breaks. Drawing the comparison is intent: cut.",
+      "EQUAL counts still break: the Mesmer wears one, the target wears one, and 'no more than' holds. The catalog's `count-at-most`, not the wiki's equaliser: no Energy in this skill in this build, nothing drawn as a comparison. One ring standing, one gone.",
+      "THE OTHER CASE: the Mesmer wears more than the target. Nothing on the wire but `skill-used`: the hit (emptyTarget) has `removed` 0 and the target's `enchantments` count; the caster's is not sent. Thread arrives, beam fades, nothing breaks. Comparison: cut.",
     ],
   });
 }
@@ -426,7 +426,7 @@ const rows = [];
       "CAST, one second: the SEAL at the chest (a signet: no hand ring, no Energy) and the thread from the seal to the ring's point. The target wears one enchantment. The seal is the interrupts board's; nothing new at the Mesmer yet.",
       "THE SPEND: the Mesmer's own Energy, every point. Motes off its OWN head dropping straight down: nothing rides the thread, nothing goes to anyone. Keyed on the frame's `casterLost` (a boolean, no amount) at `frame.caster`, under `casterBounds` (#5403).",
       "THE BREAK: the discharge on the target, the ring cracking and dropping to dust, while the spent motes settle as dust at the Mesmer's feet. Two bodies, two piles of dust, nothing between them. The newest enchantment is the one that goes; the frame does not say which.",
-      "THE OTHER CASE: a target with no enchantment. The Energy is lost all the same (`casterLost` whenever the Mesmer had a point to lose): the spend plays, nothing breaks at the target. At zero Energy already there is no event and no spend: seal and thread alone.",
+      "THE OTHER CASE: a target with no enchantment. The Energy is lost all the same (`casterLost` whenever the Mesmer had a point to lose): the spend plays, nothing breaks at the target. At zero Energy there is no event and no spend: seal and thread alone.",
     ],
   });
 }
@@ -585,9 +585,9 @@ const movesClose = (rnd) => {
         [124, y + 14],
       ],
     ]);
-  const [t1, f1] = rowAt(44);
-  const [t2, f2] = rowAt(112);
-  const [t3, f3] = rowAt(180);
+  const [t1, f1] = rowAt(50);
+  const [t2, f2] = rowAt(118);
+  const [t3, f3] = rowAt(186);
   return scene({
     Z: 1,
     actors: [
@@ -605,9 +605,12 @@ const movesClose = (rnd) => {
       D1.spread(t1, f1, rnd, BURN_BLEED, { k: 0.6, ring: 0.3 }) +
       D1.stretch(t2, f2, rnd, { k: 0.6 }) +
       D1.fever(t3, f3, rnd, 0.6) +
-      text(150, 48, "Epidemic: beads out, adjacent", 9, C.inkDim) +
-      text(150, 116, "Extend Conditions: sheets, nearby", 9, C.inkDim) +
-      text(150, 184, "Fevered Dreams: pink gain, a pane", 9, C.inkDim),
+      text(146, 46, "Epidemic", 9, C.inkDim) +
+      text(146, 58, "beads out, adjacent", 9, C.inkDim) +
+      text(146, 114, "Extend Conditions", 9, C.inkDim) +
+      text(146, 126, "sheets, nearby", 9, C.inkDim) +
+      text(146, 182, "Fevered Dreams", 9, C.inkDim) +
+      text(146, 194, "pink gain, a pane", 9, C.inkDim),
   });
 };
 
@@ -649,8 +652,8 @@ const stackClose = (rnd) => {
               0.25,
               rnd,
             ) +
-            D2.cue(b, ["burning", "poisoned"]) +
-            D2.wisp(b, 1, 2.4, 0.6),
+            D2.cue(b, ["poisoned", "dazed"]) +
+            D2.wisp(b, 1, 2.4, Math.PI + 0.2),
         ),
       ),
     ],
@@ -777,7 +780,7 @@ extraRow(
     [
       [
         movesClose(rnd),
-        "At 1 px/unit, top to bottom: Epidemic's spread (beads, short threads to the adjacent foes, the ring), Extend Conditions' stretch (glass sheets, longer threads), Fevered Dreams' fever (a pink gain per thread, a pane on the bearer). Beads, sheets, pink: three travellers.",
+        "At 1 px/unit, top to bottom: Epidemic's spread (beads, short threads to the adjacent foes, the ring), Extend Conditions' stretch (glass sheets, longer threads), Fevered Dreams' fever (a pink gain per thread, a pane on the bearer). Beads, sheets, pink.",
         STUDY,
       ],
       [
