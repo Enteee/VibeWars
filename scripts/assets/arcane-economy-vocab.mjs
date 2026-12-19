@@ -118,7 +118,7 @@ export const arcaneEconomyVocab = (/** @type {number} */ S) => {
         const p = /** @type {Pt} */ ([c[0] - u(1.3) * sc, c[1] - u(0.3) * sc]);
         let s = poly(sheet(p, u(2.6) * sc, u(3.6) * sc, 0.25, 1), ARCANE.plum, 0.8 * a);
         s += poly(sheet(p, u(2.6) * sc, u(3.6) * sc, 0.25, 0.72), ARCANE.pane, 0.95 * a);
-        // the hairline under the pane: the lock to come
+        // the hairline under the pane: the longer recharge to come
         s += line(
           [
             [p[0] - u(1.4) * sc, c[1] + u(2.4) * sc],

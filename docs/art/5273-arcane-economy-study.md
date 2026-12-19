@@ -29,7 +29,7 @@ trickle and the leak for a regeneration worn. Numbers are the catalog's
 at rank 12 (`packages/game-core/src/skills/catalog/mesmer.ts`),
 rounded; where the game differs from the wiki, the game wins (Humility
 charges its own price with or without an elite to take, Hex Eater
-skips unhexed allies, Mantra of Recall pays on any end).
+skips unhexed allies).
 
 Floors: board A's four. Marks were checked on heavenly ground, wet sand,
 Training Ground grass and the hall (row 13).
@@ -186,18 +186,20 @@ running.
 Enchantment 5e, 1 s, 20 s recharge, 20 s: your next spell is disabled
 6 s longer and you gain 182% of its cost. The cast is the brass ring
 and the purse holding a small pane (a skill, the next one) with a mote
-beside it (its cost, back) and a grey hairline under the pane (the lock
-to come). Worn: up to 20 s of waiting for a spell; the purse is the
+beside it (its cost, back) and a grey hairline under the pane (the
+longer recharge to come). Worn: up to 20 s of waiting for a spell; the
+purse is the
 only mark. A Mesmer wearing Auspicious and one wearing Channeling
 differ by what is behind the glass, read at 2.4x and above; at game
 zoom both are a purse on brass. The payout: the next spell is cast and
 the purse pays as it leaves: the ring goes, the purse cracks, and nine
-motes rise into the head for a 5-Energy spell (182%, rounded). At the
-hand slot a plain lock forms, no snap: this disable was bought, not
-interrupted. The end: the spell sits locked 6 s past its recharge, the
-lock board's plain lock thinning then clearing; nothing at the chest,
-no ring. The purse is spent: Auspicious ends when it pays, and if the
-20 s run out first it fades and pays nothing.
+motes rise into the head for a 5-Energy spell (182%, rounded). Nothing
+forms at the hand: the extra 6 s is added to the spell's recharge
+(`simulation.ts`), not a disable, and no `skill-disabled` is sent. The
+bar's own recharge sweep simply runs 6 s longer; the body carries no
+mark for it. The end: nothing at the chest, no ring. The purse is spent:
+Auspicious ends when it pays, and if the 20 s run out first it fades
+and pays nothing.
 
 ### Mantra of Recall (row 8)
 
@@ -212,12 +214,14 @@ Energy is owed whatever happens. Beside Signet of Recall's purse there
 is no sheet: this one does not need the time to run out. The payout:
 at 20 s the purse cracks and fades and twenty-two motes rise from the
 chest into the head in two columns, the flood (`energy-gain` and
-`status-expired`, one message). The largest single gain on any Mesmer
+`status-expired`, the same tick, two entries). The largest single gain
+on any Mesmer
 board, and it is the Mesmer's own. The other case, stripped: a foe's
 thread, the brass ring lifting and cracking (board B's lift), and the
 purse paying all the same, its motes rising through the falling shards
-(`energy-gain` and `status-removed`). The game pays on any end, death
-included.
+(`energy-gain` and `status-removed`). Death is the one end that pays
+nothing: the status goes with the body, no `energy-gain` and no end
+event is sent, and nothing is drawn, as with Signet of Recall.
 
 ### Ether Lord (row 9)
 
@@ -305,8 +309,8 @@ it. Against the rest of the Mesmer: a purse is at the chest, inside
 the brass ring, and only an Energy enchantment has one; the seal is
 also at the chest but alone, briefly, and violet; a pane at the slot
 beside the head is a hex, a pane behind the purse's glass is a skill
-promised; a lock is at the hand slot, gold edged under Humility, plain
-under Auspicious, snapped under an interrupt. The 4v4 at 1 px/unit: a
+promised; a lock is at the hand slot, gold edged under Humility,
+snapped under an interrupt; Auspicious puts nothing at the hand. The 4v4 at 1 px/unit: a
 Recall purse paying out in two columns, a Channeling cast with three
 motes flying in from three foes, an Ether Lord foe leaking. Columns
 and flying motes read at game zoom; the purse's contents do not and
@@ -389,19 +393,22 @@ Checked against `origin/main` `packages/game-core/src/skills/effects.ts`,
   client-side join: `endsAt` jumped ahead while the status stayed.
 - **Humility is two `skill-disabled` messages, or one.** The foe's
   elite lock and the Mesmer's own non-Mesmer lock each arrive as
-  `skill-disabled` with the slot and the duration; the price is charged
-  with no elite to take, so the Mesmer's own shutter can arrive alone.
-  `skill-locks.ts` already reads the lock board's pane for a disabled
-  slot; the gold edge and the seal's diamond are a variant keyed on the
-  skill id. Auspicious Incantation's extra 6 s is a plain lock, no snap.
+  `skill-disabled` with the skill id and the seconds (the slot is the
+  client's lookup), and only when the disable actually lengthens a
+  recharge: the price is charged with no elite to take, so the Mesmer's
+  own shutter can arrive alone, and a Humility whose locks lengthen
+  nothing sends none. `skill-locks.ts` already reads the lock board's
+  pane for a disabled skill; the gold edge and the seal's diamond are a
+  variant keyed on the skill id. Auspicious Incantation's extra 6 s is
+  not a disable: it is added to the recharge and sends nothing.
 - **Hex Eater Signet is one `status-removed` per ally and one
   `energy-gain`.** The per-pane motes are a client-side split of the
   one amount over the removals that arrived under the signet's id in
   the same tick.
 - **Ether Signet's empty case has no event** beyond the skill's use;
   the seal fades with nothing else, which is correct.
-- **Ether Lord's cast** is `energy-loss` on the caster under the hex's
-  id, the whole pool: the Mesmer's own head sheds it, board A's loss
+- **Ether Lord's cast** is `energy-loss` on the caster under the skill
+  id `mesmer.ether-lord`, the whole pool: the Mesmer's own head sheds it, board A's loss
   on a friendly body, the first time a Mesmer board draws one.
 - **Spirit of Failure's pay** rides on `attack-missed` (the float is
   the renderer's) plus `energy-gain` under the hex's id to the Mesmer;

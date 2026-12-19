@@ -233,7 +233,7 @@ const rows = [];
     captions: [
       "CAST: the seal at the chest (a signet: no ring at the hand) and the thread of thought to the foe's HAND slot, where the sealed lock forms gold-edged: the elite. Behind the seal the Mesmer's own shutter is already drawing shut: the price is part of the cast.",
       "WORN: the foe wears the sealed lock 13 s: grey glass at the hand, gold edge, the seal's diamond where Domination's locks carry the frozen snap. The Mesmer wears the price: the seal gone grey at the chest and the shutter across its own hand slot, 4 s.",
-      "THE PRICE ALONE: the foe carries no elite. The thread arrives, nothing forms at its hand, and the Mesmer's shutter closes all the same (skill-disabled, both). The game pays the price with or without an elite to take; the board draws the game.",
+      "THE PRICE ALONE: the foe carries no elite. The thread arrives, nothing forms at its hand, and the Mesmer's shutter closes all the same (skill-disabled per lock that lengthens a recharge). The game pays the price with or without an elite to take; the board draws the game.",
       "THE END: at 4 s the shutter clears (the lock board's end: grey thins to glass, a glint, no shards) and the grey seal goes with it. The foe's sealed lock stays, thinning over its 13 s, and clears the same way. Two ends, nine seconds apart.",
     ],
   });
@@ -449,25 +449,19 @@ const rows = [];
       }),
       scene({ actors: [pursed(M, "auspicious")] }),
       scene({
-        actors: [
-          wear(
-            { ...casting(CAST, C.friend, 0.9), enchanted: true },
-            D.lock(CAST, { k: 0.6, plain: true, lit: true, rnd }),
-          ),
-          plain(TGT),
-        ],
+        actors: [{ ...casting(CAST, C.friend, 0.9), enchanted: true }, plain(TGT)],
         air:
           D.handRing(CAST, TGT, rnd) +
           D.thread(D.hand(CAST, TGT), D.head(TGT), 0.9) +
           D.payout(CAST, "auspicious", rnd, 9, 0.5),
       }),
-      scene({ actors: [wear(plain(M, C.friend), D.lock(M, { plain: true, t: 0.6, rnd }))] }),
+      scene({ actors: [plain(M, C.friend)] }),
     ],
     captions: [
-      "CAST: the brass ring and the purse holding a small pane (a skill, the next one) with a mote beside it (its cost, back) and a grey hairline under the pane (the lock to come). One second, on yourself.",
+      "CAST: the brass ring and the purse holding a small pane (a skill, the next one) with a mote beside it (its cost, back) and a grey hairline under the pane (the longer recharge to come). One second, on yourself.",
       "WORN: up to 20 s of waiting for a spell. The purse is the only mark; it says: the next skill pays. A Mesmer wearing it and a Mesmer wearing Channeling differ by what is behind the glass, read at 2.4x and above; at game zoom both are a purse on brass.",
-      "THE PAYOUT: the next spell is cast and the purse pays as it leaves: the ring goes, the purse cracks, and nine motes rise into the head for a 5-Energy spell (182%, rounded). At the hand slot a plain lock forms, no snap: this disable was bought, not interrupted.",
-      "THE END: the spell sits locked 6 s past its recharge; the lock board's lock, plain, thinning, then clearing. Nothing at the chest, no ring. The purse is spent: Auspicious ends when it pays, and if the 20 s run out first, it fades and pays nothing.",
+      "THE PAYOUT: the next spell is cast and the purse pays as it leaves: the ring goes, the purse cracks, nine motes rise into the head for a 5-Energy spell (182%). Nothing at the hand: the 6 s go onto the recharge, not a disable (no skill-disabled).",
+      "THE END: the bar's own recharge sweep runs 6 s longer; the body carries no mark for it. Nothing at the chest, no ring. The purse is spent: Auspicious ends when it pays, and if the 20 s run out first, it fades and pays nothing.",
     ],
   });
 }
@@ -501,8 +495,8 @@ const rows = [];
     captions: [
       "CAST: in the game Mantra of Recall is an enchantment, not a stance: brass and gold rings, not board C's hoop. The purse forms at the chest already full: twenty-two tiny motes behind gold-edged glass. The name says mantra; the body says enchantment, which is the truth.",
       "WORN: the full purse on brass and gold for 20 s. The glass thins as the time runs (t on the status's endsAt) but the motes stay: the Energy is owed whatever happens. Beside Signet of Recall's purse there is no sheet: this one does not need the time to run out.",
-      "THE PAYOUT at 20 s: the purse cracks and fades and twenty-two motes rise from the chest into the head in two columns, the flood (energy-gain and status-expired, one message). The largest single gain on any Mesmer board, and it is the Mesmer's own.",
-      "THE OTHER CASE, stripped: a foe's thread, the brass ring lifting and cracking (board B's lift), and the purse paying all the same, its motes rising through the falling shards. The game pays on any end, death included.",
+      "THE PAYOUT at 20 s: the purse cracks and fades and twenty-two motes rise from the chest into the head in two columns, the flood (energy-gain and status-expired: the same tick, two entries). The largest single gain on any Mesmer board, and it is the Mesmer's own.",
+      "THE OTHER CASE, stripped: a foe's thread, the brass ring lifting and cracking (board B's lift), the purse paying all the same through the falling shards (energy-gain, status-removed). Death pays nothing: the status goes with the body, no event, nothing drawn.",
     ],
   });
 }
