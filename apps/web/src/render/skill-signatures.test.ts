@@ -91,9 +91,12 @@ describe("the signature registry (#5272)", () => {
  * (#5411), whose step and thread play only from a step or a corpse seen to
  * turn: dark-corpse.test.ts tests them. So are the energy drains (#5445),
  * drawn only on a hit that lost Energy, was cut or had something removed,
- * the rest being the plain cast: arcane-drains.test.ts tests them.
+ * the rest being the plain cast: arcane-drains.test.ts tests them. So is
+ * Shield Bash (#5451), whose cast is a marked hit and whose trigger a
+ * knocked one: steel-blows.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
+  "warrior.shield-bash",
   "necromancer.consume-corpse",
   "necromancer.putrid-flesh",
   "elementalist.burning-speed",
