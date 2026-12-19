@@ -1,11 +1,28 @@
-import { AREA_IN_THE_AREA, getSkill } from "@vibewars/game-core";
+import { AREA_IN_THE_AREA, getSkill, RANGE_MELEE } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { HEX_COLOUR } from "./body-rings.js";
-import { paintMiasma, paintRimeStar, starBeat } from "./dark-chills.js";
+import {
+  bileBounds,
+  GORGE_FULL,
+  gorgeOf,
+  paintCuff,
+  paintGorge,
+  paintMiasma,
+  paintPox,
+  paintRimeStar,
+  paintTaint,
+  paintWalkAir,
+  paintWalkGround,
+  RUN_SECONDS,
+  starBeat,
+  taintedSourceOf,
+  WALK_SECONDS,
+  walkBounds,
+} from "./dark-chills.js";
 import { colourOf } from "./dark-rot.js";
 import { DARK_PULSE, DARK_RIM } from "./dark-strikes.js";
-import { AIR_CAP } from "./fire-signatures.js";
+import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import { signatureOf, type ImpactArt, type ImpactFrame, type Point } from "./skill-signatures.js";
 import { bodyArt, hit, marks, onBody, shot, strike } from "./signatures/test-support.js";
@@ -327,6 +344,253 @@ describe("Death Magic, the chills (#5413)", () => {
           ],
         });
       expect(marksOf(id, frame(0))).toEqual(marksOf(id, frame(0.1)));
+    });
+  });
+});
+
+/** The slice's five, and the hooks the card gives each (#5414). */
+const WORN_HOOKS = {
+  "necromancer.rotting-flesh": ["cast", "impact"],
+  "necromancer.contagion": ["cast", "impact", "onBody"],
+  "necromancer.tainted-flesh": ["cast", "impact", "onBody"],
+  "necromancer.rising-bile": ["cast", "impact", "onBody"],
+  "necromancer.withering-aura": ["cast", "impact", "onBody"],
+} as const;
+
+const DISEASE = colourOf("disease");
+
+/** Every point of every mark `paint` draws lies in `box`. */
+function expectInside(paint: Parameters<typeof marks>[0], box: Box): void {
+  for (const mark of marks(paint)) {
+    for (const point of mark.points) {
+      expect(inside(point, box), JSON.stringify(point)).toBe(true);
+    }
+  }
+}
+
+describe("Death Magic, the disease and the worn (#5414)", () => {
+  it.each(Object.entries(WORN_HOOKS))(
+    "%s: is a real skill with exactly the card's hooks",
+    (id, want) => {
+      expect(getSkill(id), id).toBeDefined();
+      const hooks = Object.entries(signatureOf(id) ?? {})
+        .filter(([, art]) => art !== undefined)
+        .map(([hook]) => hook)
+        .sort();
+      expect(hooks).toEqual([...want].sort());
+    },
+  );
+
+  describe("the walk", () => {
+    const walk = { from: { x: 100, y: 300 }, to: { x: 220, y: 260 }, tall: 28 };
+
+    it("runs along the ground, then clots on the catcher, inside its box", () => {
+      const box = walkBounds(walk);
+      for (const age of [0, 0.2, RUN_SECONDS, RUN_SECONDS + 0.2]) {
+        expectInside((painter) => paintWalkGround(painter, walk, age, false, 3), box);
+        expectInside((painter) => paintWalkAir(painter, walk, age, false), box);
+      }
+      expect(marks((painter) => paintWalkAir(painter, walk, 0.1, false))).toEqual([]);
+      const clot = marks((painter) => paintWalkAir(painter, walk, RUN_SECONDS + 0.1, false));
+      expect(clot.some((mark) => mark.colour === DISEASE)).toBe(true);
+    });
+
+    it("is gone once its clot ends", () => {
+      const ground = marks((painter) => paintWalkGround(painter, walk, WALK_SECONDS, false, 3));
+      expect(ground.every((mark) => mark.alpha === 0)).toBe(true);
+    });
+
+    it("is one still olive line under reduced motion", () => {
+      const at = (age: number) => marks((painter) => paintWalkGround(painter, walk, age, true, 3));
+      expect(at(0)).toEqual(at(0.3));
+      expect(at(0).some((mark) => mark.colour === DISEASE)).toBe(true);
+    });
+
+    it("holds its clot to the still flash under reduced motion", () => {
+      const air = (age: number) => marks((painter) => paintWalkAir(painter, walk, age, true));
+      expect(air(0).some((mark) => mark.colour === DISEASE)).toBe(true);
+      expect(air(STILL_FLASH + 0.01)).toEqual([]);
+      expect(air(RUN_SECONDS + 0.1)).toEqual([]);
+    });
+  });
+
+  describe("the source", () => {
+    const attacker = { position: { x: 0, y: 0 }, radius: ACTOR_RADIUS };
+    const body = (id: string, x: number, statuses: string[]) => ({
+      id,
+      position: { x, y: 0 },
+      radius: ACTOR_RADIUS,
+      statuses: statuses.map((status) => ({ id: status })),
+    });
+
+    it("is the nearest body wearing Tainted Flesh within melee reach", () => {
+      const bodies = [
+        body("far", 40, ["tainted-flesh"]),
+        body("near", 20, ["tainted-flesh"]),
+        body("bare", 5, []),
+      ];
+      expect(taintedSourceOf(attacker, bodies)).toBe("near");
+    });
+
+    it("is undefined with none in reach", () => {
+      const reach = RANGE_MELEE + 2 * ACTOR_RADIUS;
+      expect(taintedSourceOf(attacker, [body("out", reach + 1, ["tainted-flesh"])])).toBe(
+        undefined,
+      );
+      expect(taintedSourceOf(attacker, [body("bare", 5, [])])).toBe(undefined);
+    });
+  });
+
+  describe("Rotting Flesh", () => {
+    const id = "necromancer.rotting-flesh";
+
+    it("clots at the chest only when Disease took", () => {
+      expect(marksOf(id, strike(0.2, { hits: [hit({ damage: 0 })] }))).toEqual([]);
+      const took = strike(0.2, { hits: [hit({ damage: 0, applied: ["disease"] })] });
+      expect(countOf(id, took, DISEASE)).toBeGreaterThan(0);
+    });
+  });
+
+  describe("Contagion", () => {
+    const id = "necromancer.contagion";
+
+    it("threads only into hits it passed a condition to", () => {
+      const given = hit({ applied: ["bleeding", "poison"] });
+      const bare = hit({ at: { x: 360, y: 300 } });
+      expect(marksOf(id, strike(0.2, { hits: [bare], casterPaid: 0 }))).toEqual([]);
+      const one = marksOf(id, strike(0.2, { hits: [given] }));
+      const both = marksOf(id, strike(0.2, { hits: [given, bare] }));
+      expect(one.length).toBeGreaterThan(0);
+      expect(both).toEqual(one);
+    });
+
+    it("drops two droplets off the hand when paid for", () => {
+      const free = marksOf(id, strike(0.2, { hits: [] }));
+      const paid = marksOf(id, strike(0.2, { hits: [], casterPaid: 5 }));
+      expect(free).toEqual([]);
+      expect(paid.length).toBeGreaterThan(0);
+      const hand = { x: 200, y: 260 };
+      expect(impactOf(id).casterBounds?.(hand)).toBeDefined();
+    });
+
+    it("wears the pox on both shoulders, inside r+6", () => {
+      const worn = onBody(12);
+      expectInside((painter) => paintPox(painter, worn), bodyBox(worn.at, worn.tall));
+      expect(marks((painter) => paintPox(painter, worn)).length).toBeGreaterThanOrEqual(6);
+    });
+  });
+
+  describe("Tainted Flesh", () => {
+    const id = "necromancer.tainted-flesh";
+    const attacker = hit({ applied: ["disease"] });
+
+    it("with a source, runs back along the ground to the attacker", () => {
+      const source = { x: 270, y: 300 };
+      const ground = marks((painter) =>
+        impactOf(id).paintGround(painter, strike(0.2, { hits: [attacker], source })),
+      );
+      expect(ground.length).toBeGreaterThan(0);
+      const box = impactOf(id).sourceBounds?.(source);
+      expect(box !== undefined && inside(source, box)).toBe(true);
+    });
+
+    it("with no source, the clot alone", () => {
+      const frame = strike(0.2, { hits: [attacker] });
+      expect(marks((painter) => impactOf(id).paintGround(painter, frame))).toEqual([]);
+      expect(countOf(id, frame, DISEASE)).toBeGreaterThan(0);
+    });
+
+    it("draws nothing on a hit that caught no Disease", () => {
+      expect(marksOf(id, strike(0.2, { hits: [hit()], source: { x: 270, y: 300 } }))).toEqual([]);
+    });
+
+    it("wears the taint inside the lower rim, inside r+6", () => {
+      const worn = onBody(12);
+      expectInside((painter) => paintTaint(painter, worn), bodyBox(worn.at, worn.tall));
+      const drawn = marks((painter) => paintTaint(painter, worn));
+      expect(drawn.some((mark) => mark.colour === DISEASE)).toBe(true);
+      for (const mark of drawn) {
+        for (const point of mark.points) {
+          expect(point.y).toBeGreaterThanOrEqual(worn.at.y);
+        }
+      }
+    });
+  });
+
+  describe("Rising Bile", () => {
+    const id = "necromancer.rising-bile";
+
+    it("climbs the gorge with the seconds held, clamped at 20", () => {
+      expect(gorgeOf(onBody(10))).toBe(0);
+      expect(gorgeOf(onBody(20))).toBeCloseTo(0.5);
+      expect(gorgeOf(onBody(10 + GORGE_FULL))).toBe(1);
+      expect(gorgeOf(onBody(50))).toBe(1);
+      expect(gorgeOf(onBody(15, { startedAt: null }))).toBe(0);
+    });
+
+    it.each([10, 20, 30, 50])("keeps the gorge inside r+6 at %s s", (clock) => {
+      const worn = onBody(clock, { endsAt: 60 });
+      expectInside((painter) => paintGorge(painter, worn, 1, 1), bodyBox(worn.at, worn.tall));
+    });
+
+    it("bursts the bile ring out to 109 u, inside its box", () => {
+      const frame = strike(0.3, { hits: [hit({ damage: 2 })] });
+      const box = bileBounds(frame.at.x, frame.at.y);
+      expect(box.right - frame.at.x).toBeGreaterThanOrEqual(AREA_IN_THE_AREA);
+      expectInside((painter) => {
+        impactOf(id).paintGround(painter, frame);
+        impactOf(id).paintAir(painter, frame);
+      }, box);
+    });
+  });
+
+  describe("Withering Aura", () => {
+    const id = "necromancer.withering-aura";
+
+    it("clots at the foe's wrist only when it took Weakness", () => {
+      expect(marksOf(id, strike(0.2, { hits: [hit()] }))).toEqual([]);
+      const weakened = strike(0.2, { hits: [hit({ applied: ["weakness"] })] });
+      expect(countOf(id, weakened, colourOf("weakness"))).toBeGreaterThan(0);
+    });
+
+    it("flips the clot with the foe's facing", () => {
+      const facing = (x: number) =>
+        marksOf(
+          id,
+          strike(0.2, {
+            caster: undefined,
+            hits: [hit({ applied: ["weakness"], facing: { x, y: 0 } })],
+          }),
+        );
+      expect(facing(1)).not.toEqual(facing(-1));
+    });
+
+    it("wears the cuff at the weapon wrist, inside r+6", () => {
+      const worn = onBody(12);
+      expectInside((painter) => paintCuff(painter, worn), bodyBox(worn.at, worn.tall));
+      const left = marks((painter) => paintCuff(painter, onBody(12, { facing: { x: -1, y: 0 } })));
+      expect(left).not.toEqual(marks((painter) => paintCuff(painter, worn)));
+    });
+  });
+
+  describe("reduced motion", () => {
+    it.each(Object.keys(WORN_HOOKS))("%s: holds one still look through its flash", (id) => {
+      const frame = (age: number) =>
+        strike(age, {
+          reducedMotion: true,
+          casterPaid: 3,
+          source: { x: 270, y: 300 },
+          hits: [hit({ damage: 2, targeted: true, applied: ["disease", "weakness"] })],
+        });
+      expect(marksOf(id, frame(0.4))).toEqual(marksOf(id, frame(0.5)));
+    });
+
+    it("holds the gorge still", () => {
+      const at = (clock: number) =>
+        marks((painter) =>
+          paintGorge(painter, onBody(clock, { reducedMotion: true, endsAt: 60 }), 1, 1),
+        );
+      expect(at(30.1)).toEqual(at(30.4));
     });
   });
 });

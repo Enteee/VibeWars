@@ -95,13 +95,19 @@ describe("the signature registry (#5272)", () => {
  * steals (#5455), drawn only on a hit with something removed, healed or given
  * a condition: arcane-steals.test.ts tests them. So are
  * Taste of Pain and Virulence (#5413), drawn only on a heal or on what a
- * hit was `applied`: dark-chills.test.ts tests them. So are the mantras'
+ * hit was `applied`: dark-chills.test.ts tests them. So are Rotting Flesh,
+ * Contagion, Tainted Flesh and Withering Aura (#5414), drawn only on what a
+ * hit was `applied`: dark-chills.test.ts tests them too. So are the mantras'
  * pays (#5461), drawn only with the frame's `energy` or on a heal:
  * arcane-mantras.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "necromancer.taste-of-pain",
   "necromancer.virulence",
+  "necromancer.rotting-flesh",
+  "necromancer.contagion",
+  "necromancer.tainted-flesh",
+  "necromancer.withering-aura",
   "necromancer.consume-corpse",
   "necromancer.putrid-flesh",
   "elementalist.burning-speed",

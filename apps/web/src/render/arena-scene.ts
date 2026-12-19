@@ -446,7 +446,7 @@ import {
 } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { shakeIfSeen } from "./camera-shake.js";
-import { playsAtCaster, type SignatureStrike } from "./combat-feedback.js";
+import { playsAtCaster, type DiseaseRun, type SignatureStrike } from "./combat-feedback.js";
 import {
   castCorpses,
   closestMinion,
@@ -540,6 +540,14 @@ import {
   rezShrineTop,
 } from "./rez-shrine-art.js";
 import { shrineGround, shrineOccluders, shrinePlinth, shrineVessel } from "./shrine-art.js";
+import {
+  paintWalkAir,
+  paintWalkGround,
+  taintedSourceOf,
+  WALK_SECONDS,
+  walkBounds,
+  type DiseaseWalk,
+} from "./dark-chills.js";
 import { DECOR_TEXTURE_SCALE, DecorTextureKeys, decorBounds, packDecor } from "./decor-bake.js";
 import {
   DECK_ART,
@@ -962,6 +970,8 @@ const FLOATING_FONT_SIZE: Readonly<Record<FloatingText["weight"], string>> = {
   normal: "13px",
   critical: "17px",
 };
+/** Tainted Flesh (#5414): the one strike drawn from the body it came from. */
+const TAINTED_FLESH_ID = "necromancer.tainted-flesh";
 const INK = "#d7dee8";
 /**
  * The outline under every floating number and cue: `BODY_EDGE` as a CSS
@@ -1460,6 +1470,8 @@ export class ArenaScene extends Phaser.Scene {
     readonly enchantments: ReadonlyMap<string, number>;
     /** Each struck body's first condition as the strike was added (#5413). */
     readonly conditions: ReadonlyMap<string, string | undefined>;
+    /** The body it came from (#5414), found as it was added: a Tainted Flesh bearer. */
+    readonly sourceId: string | undefined;
     readonly seen: Map<
       string,
       { at: Point; tall: number; facing: Point; lift: number; layer: number; dead: boolean }
@@ -1522,12 +1534,19 @@ export class ArenaScene extends Phaser.Scene {
   private impacts: Impact[] = [];
   /** Divine Favor drops falling onto brows (#5433), from when they were added, scene s. */
   private favorDrops: { readonly drop: FavorDrop; readonly startedAt: number }[] = [];
+  /** Minions' swings that carried a look (#5416), from when each was added, scene s. */
   private minionBlows: {
     readonly blow: MinionBlow;
     readonly startedAt: number;
     readonly seed: number;
   }[] = [];
   private minionBlowSeed = 0;
+  /** Disease walking from body to body (#5414), from when each catch was added, scene s. */
+  private diseaseWalks: {
+    readonly run: DiseaseRun;
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
   /** Bodies just struck, just dead, just back (#3365). */
   private bodyFlashes: BodyFlash[] = [];
   private bodyDeaths: BodyDeath[] = [];
@@ -1884,6 +1903,7 @@ export class ArenaScene extends Phaser.Scene {
     this.backfires.clear();
     this.favorDrops = [];
     this.minionBlows = [];
+    this.diseaseWalks = [];
     this.wasDead.clear();
     this.bodyFlashes.length = 0;
     this.bodyDeaths.length = 0;
@@ -2289,6 +2309,7 @@ export class ArenaScene extends Phaser.Scene {
           return [id, body === undefined ? undefined : firstConditionOf(body.statuses)];
         }),
       ),
+      sourceId: this.sourceOf(strike),
       seen: new Map(),
       spent: undefined,
       before: this.previousBodies,
@@ -2296,6 +2317,18 @@ export class ArenaScene extends Phaser.Scene {
       step: undefined,
       shaken: false,
     });
+  }
+
+  /**
+   * The body a strike came from (#5414), where its art draws from there:
+   * for Tainted Flesh, the bearer its first hit, the attacker, struck.
+   */
+  private sourceOf(strike: SignatureStrike): string | undefined {
+    if (strike.skillId !== TAINTED_FLESH_ID) {
+      return undefined;
+    }
+    const attacker = this.snapshot.actors.find((actor) => actor.id === strike.hits[0]?.id);
+    return attacker === undefined ? undefined : taintedSourceOf(attacker, this.snapshot.actors);
   }
 
   /** A message disabled skills (#5373): its marks start now on the match clock. */
@@ -2311,6 +2344,13 @@ export class ArenaScene extends Phaser.Scene {
   /** A message turned blows into health (#5394): each body's turn beat starts now on the match clock. */
   public addTurnBeats(turned: ReadonlyMap<string, number>): void {
     this.turnBeats.add(turned, this.clock.read(this.now));
+  }
+
+  public addDiseaseRuns(runs: readonly DiseaseRun[]): void {
+    for (const run of runs) {
+      this.strikeSeed += 1;
+      this.diseaseWalks.push({ run, startedAt: this.now, seed: this.strikeSeed });
+    }
   }
 
   public addFavorDrops(drops: readonly FavorDrop[]): void {
@@ -2629,6 +2669,7 @@ export class ArenaScene extends Phaser.Scene {
     this.drawFavorDrops();
     this.drawMinionBlows();
     this.drawSignatureStrikes();
+    this.drawDiseaseWalks();
     this.drawRisen();
     this.drawCombatParticles();
     this.drawShoutChevrons();
@@ -4656,6 +4697,32 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /** Disease walking (#5414): each run from body to body where both stand now; none once either has gone. */
+  private drawDiseaseWalks(): void {
+    const air = this.signatureAir;
+    this.diseaseWalks = this.diseaseWalks.filter(
+      ({ startedAt }) => this.now - startedAt < WALK_SECONDS,
+    );
+    if (air === undefined) {
+      return;
+    }
+    const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
+    for (const { run, startedAt, seed } of this.diseaseWalks) {
+      const from = this.drawnActors.find((actor) => actor.id === run.fromId);
+      const to = this.drawnActors.find((actor) => actor.id === run.targetId);
+      const ground = to === undefined ? undefined : this.signatureGroundOf(to.layer);
+      if (from === undefined || to === undefined || ground === undefined) {
+        continue;
+      }
+      const walk: DiseaseWalk = { from: from.position, to: to.position, tall: bodyTall(to) };
+      if (overlaps(walkBounds(walk), view)) {
+        const age = this.now - startedAt;
+        paintWalkGround(ground, walk, age, this.reducedMotion, seed);
+        paintWalkAir(air, walk, age, this.reducedMotion);
+      }
+    }
+  }
+
   /**
    * A signature strike this frame: its bodies where they stand now, or
    * where they were last seen; its area lifted as its first body is, or
@@ -4731,6 +4798,10 @@ export class ArenaScene extends Phaser.Scene {
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
+      source:
+        live.sourceId === undefined
+          ? undefined
+          : this.drawnActors.find((drawn) => drawn.id === live.sourceId)?.position,
       age: this.now - live.startedAt,
       reducedMotion: this.reducedMotion,
       seed: live.seed,

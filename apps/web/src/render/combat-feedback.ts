@@ -74,6 +74,8 @@ export interface FloatingTextSink {
   addFavorDrops(drops: readonly FavorDrop[]): void;
   /** A minion's swing carried a look (#5416): its feed, its Bleeding, its master's price. */
   addMinionBlow(blow: MinionBlow): void;
+  /** A message spread Disease (#5414): each catch walks the ground from its carrier. */
+  addDiseaseRuns(runs: readonly DiseaseRun[]): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
 }
@@ -167,6 +169,23 @@ interface StrikeTally {
   interrupted: boolean;
   raised: boolean;
   targeted: boolean;
+}
+
+/** One Disease catch (#5414): the diseased body it walked from and the one that caught it. */
+export interface DiseaseRun {
+  readonly fromId: string;
+  readonly targetId: string;
+}
+
+/** The Disease catches in `message` (#5414), one per `status-spread` of Disease, in order. */
+export function diseaseRunsOf(message: CombatMessage): DiseaseRun[] {
+  const runs: DiseaseRun[] = [];
+  for (const event of message.events) {
+    if (event.kind === "status-spread" && event.statusId === "disease") {
+      runs.push({ fromId: event.fromId, targetId: event.targetId });
+    }
+  }
+  return runs;
 }
 
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
@@ -497,6 +516,11 @@ export function showCombatFeedback(
   }
   if (message.events.some((event) => event.kind === "attack-backfired")) {
     scene.addBackfires(message);
+  }
+  // Disease walks whatever gave it (#5414): a condition's look, not a skill's.
+  const runs = diseaseRunsOf(message);
+  if (runs.length > 0) {
+    scene.addDiseaseRuns(runs);
   }
   // The favor drop is every Monk spell's, signature or not (#5433).
   const drops = favorDropsOf(message, (id) =>
