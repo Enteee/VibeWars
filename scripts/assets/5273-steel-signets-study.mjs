@@ -31,6 +31,7 @@ const PH = 220;
 const D = steelSignetVocab(S);
 const D1 = steelSignetVocab(1); // game zoom
 const D2 = steelSignetVocab(2.6); // the close-ups
+const D3 = steelSignetVocab(1.8); // the stack panel: three bodies
 const { BODY, STEEL, TRAIN, HALL, WET_SAND, HEAVENLY, dir, add, rot } = D;
 const R = BODY * S;
 const BAR_BG = "#11161d";
@@ -305,7 +306,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "Set: the sliver lands on the rim's front, 0.2 rad above the facing, with the iron ring. The adrenaline it gives is not on the frame (wire.ts:481 drops `adrenaline-gained`, and the snapshot has none), so no beat shows the gain: the bar fills on its own.",
+      "Set: the sliver lands on the rim's front, 0.2 rad off the facing, with the iron ring. The adrenaline it gives is not on the frame (wire.ts:481 drops `adrenaline-gained`, and the snapshot has none), so no beat shows the gain: the bar fills on its own.",
       "Worn: a short steel sliver with the elite's gold hairline inside it and three iron teeth trailing it. It stays through the swings, on the rim by the weapon hand: this body's adrenal skills cost it something each.",
       "The use: each adrenal skill it lengthens reaches the client as a `recharge-lengthened` trigger, no hit, no `skill-used`. The flick is a grey pane the lock layer's size at the hand, open and shut in 200 ms: a render-only reader of that event.",
       "Close-up, 2.6x. Steel from r-4.1 to r-0.5 over 0.5 rad each side, the edge line at r-1, the hairline at r-3.2, the three iron teeth 0.28 rad apart behind it. Run out at 8 s: a 300 ms fade.",
@@ -502,7 +503,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "Set: the sliver lands on the rim's front, above the weapon hand, with the iron ring, 150 ms. Plain steel, no hairline and no teeth: apart from Rage of the Ntouka's at a glance by the gold and the teeth it lacks.",
+      "Set: the sliver lands on the rim's front, 0.2 rad off the facing to the shield side, with the iron ring, 150 ms. Plain steel, no hairline and no teeth: apart from Rage of the Ntouka's at a glance by the gold and the teeth it lacks.",
       "Worn, the payoff: a blow lands on a foe in a block stance (the band) that would have been blocked. There is no event for 'not blocked': the hit is an ordinary hit with board A's fall, and the renderer's block flare simply does not play. The sliver is the only tell.",
       "Close-up, 2.6x: steel r-4.1..r-0.5 over 0.5 rad each side of 0.2 rad above the facing, the edge line at r-1. Turning swings it with `facing`, so it stays at the body's front.",
       "Run out: a 300 ms fade with the status, the renderer's timing. Both slivers (this and Rage's) can be worn at once; they sit in the same place, and Rage's teeth and gold stand off it so the pair reads as two.",
@@ -537,7 +538,7 @@ const rows = [];
     captions: [
       "The shout: the ring and the bark, and a thin steel thread to each dead ally within compass range, lit at the body's end, leaving with the ring. The dead are read from the snapshot (`dead`, `team`, position) as a render-only field, as `castCorpses` reads corpses.",
       "Worn: the pennant, a steel strip on a pole standing screen-up off the back of the rim, iron-edged and lit at its tip, streaming out away from the body. One size however many fell and however long it lasts: the duration is 10 s per ally and the look does not scale.",
-      "Close-up, 2.6x: an iron pole 1.6 u, 12 u up from the back of the rim but never over r+5 above the centre, the strip 7.5 u out, steel with an iron rim and a spark tip. Facing the camera, pole and strip slide to the side, screen-right, off the top; the stack panel shows it.",
+      "Close-up, 2.6x: an iron pole 1.6 u, 12 u up from the back of the rim, never over r+5; the strip 7.5 u out, steel, iron-rimmed, spark tip. Facing the camera it slides screen-right, off the top; facing screen-up it climbs to the shoulder and leans out.",
       "The other case, no dead ally: the status is not applied at all (its duration is 0 plus 10 s each), so only the renderer's ring and the bark play. No thread, no pennant. The player sees a shout that bought nothing, which is the truth.",
     ],
   });
@@ -733,41 +734,60 @@ extraRow(
       text(p3[0] - 16, y + 36, "Mesmer", 9, C.ink),
   });
 
-  const c = /** @type {Pt} */ ([66, 124]);
+  const ZS = 1.8;
+  const c = /** @type {Pt} */ ([38, 124]);
   const ct = add(c, FACE, 90);
   // The same body facing the camera: its back is the rim's top, so the back marks slide right.
-  const cs = /** @type {Pt} */ ([186, 124]);
+  const cs = /** @type {Pt} */ ([122, 124]);
   const south = /** @type {Pt} */ ([0, 1]);
-  const charmTop = /** @type {Pt} */ ([cs[0], cs[1] - (BODY + 1.25) * 2.6]);
-  const charm2 = `<polygon points="${f(charmTop[0])},${f(charmTop[1] - 10.4)} ${f(charmTop[0] + 7.8)},${f(charmTop[1])} ${f(charmTop[0])},${f(charmTop[1] + 10.4)} ${f(charmTop[0] - 7.8)},${f(charmTop[1])}" fill="#f0b7e6" stroke="#5b2f5a" stroke-width="2.08"/>`;
+  // And facing screen-up: its front is the top, so the slivers slide to the shoulder and the pennant climbs to it.
+  const cn = /** @type {Pt} */ ([205, 124]);
+  const north = /** @type {Pt} */ ([0, -1]);
+  /** A Mesmer's charm at the top of the body at `b`. @param {Pt} b */
+  const charmOn = (b) => {
+    const t = /** @type {Pt} */ ([b[0], b[1] - (BODY + 1.25) * ZS]);
+    return `<polygon points="${f(t[0])},${f(t[1] - 4 * ZS)} ${f(t[0] + 3 * ZS)},${f(t[1])} ${f(t[0])},${f(t[1] + 4 * ZS)} ${f(t[0] - 3 * ZS)},${f(t[1])}" fill="#f0b7e6" stroke="#5b2f5a" stroke-width="${f(0.8 * ZS)}"/>`;
+  };
   const stack = scene({
-    Z: 2.6,
+    Z: ZS,
     actors: [
       warrior(
         cs,
         add(cs, south, 90),
         "rest",
-        D2.yoke(cs, south) +
-          D2.yoke(cs, south, true) +
-          D2.stitches(cs, south, 2) +
-          D2.pennant(cs, south) +
-          charm2,
+        D3.yoke(cs, south) +
+          D3.yoke(cs, south, true) +
+          D3.stitches(cs, south, 2) +
+          D3.pennant(cs, south) +
+          charmOn(cs),
         { band: true, enchanted: true },
-        D2,
+        D3,
+      ),
+      warrior(
+        cn,
+        add(cn, north, 90),
+        "rest",
+        D3.stitches(cn, north, 2) +
+          D3.pennant(cn, north) +
+          D3.sliver(cn, north) +
+          D3.sliver(cn, north, { elite: true }) +
+          charmOn(cn),
+        { band: true, enchanted: true },
+        D3,
       ),
       warrior(
         c,
         ct,
         "rest",
-        D2.yoke(c, FACE) +
-          D2.yoke(c, FACE, true) +
-          D2.sliver(c, FACE) +
-          D2.sliver(c, FACE, { elite: true }) +
-          D2.held(c, ct, "tip") +
-          D2.held(c, ct, "hilt") +
-          D2.teeth(c, FACE),
+        D3.yoke(c, FACE) +
+          D3.yoke(c, FACE, true) +
+          D3.sliver(c, FACE) +
+          D3.sliver(c, FACE, { elite: true }) +
+          D3.held(c, ct, "tip") +
+          D3.held(c, ct, "hilt") +
+          D3.teeth(c, FACE),
         { band: true, enchanted: true, hexed: true, wide: true },
-        D2,
+        D3,
       ),
     ],
   });
@@ -860,7 +880,7 @@ extraRow(
       ],
       [
         stack,
-        "The stack, 2.6x. Left: four buffs, both signets, Frenzy's teeth, brass and halo; the heavier of each pair on top, band and bar untouched. Right, facing the camera: yokes, stitches and pennant slide to the side, screen-right, off the charm's top; the pennant under r+5.",
+        "The stack, 1.8x. Left: four buffs, both signets, the heavier of each pair on top. Middle, facing the camera: back marks slide screen-right, off the charm. Right, facing screen-up: slivers to the shoulder, teeth down; the pennant climbs to the shoulder and leans out.",
         STUDY,
       ],
       [
@@ -917,7 +937,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · the rim r-4.5..r-0.5 (yoke and stitches behind, off the top; sliver 0.2 rad above the facing) · pegs to r+4.2 · pennant under r+5 · the charge at the tip or 4.5 u up the blade · the breath r+9 in to r+3`,
+    `bodies ${String(BODY)} u · the rim r-4.5..r-0.5 (yoke and stitches behind, sliver 0.2 rad off the facing, all off the top) · pegs to r+4.2 · pennant under r+5 · the charge at the tip or 4.5 u up the blade · the breath r+9 in to r+3`,
     10,
     C.inkDim,
   ) +

@@ -10,8 +10,8 @@
 //   a stance's band can be worn outside it. The back of the rim is the guard
 //   (the yoke: Dolyak, Endure Pain), the rim's front, 0.2 rad above the
 //   facing, is the swing (the sliver: Warrior's Cunning, Rage of the Ntouka),
-//   as board B's back and front. The back marks slide round the rim to keep
-//   the top clear: the rim's top is Arcane's, in screen space.
+//   as board B's back and front. Back and front marks slide round the rim to
+//   keep the top clear: the rim's top is Arcane's, in screen space.
 // - the charge: a signet held in the weapon, a spark-white bead in an iron
 //   collar on the blade, at the tip (Signet of Strength, the +5 on attacks)
 //   or at the hilt (Signet of Stamina, the body's health). It forms over the
@@ -48,18 +48,35 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
   /** A signed angle wrapped to (-π, π]. @param {number} a */
   const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   /**
-   * Where a back mark of half-width `half` sits: opposite the facing, slid
-   * round the rim until its whole width clears the top. A body facing the
-   * camera carries its back marks to the side, screen-right, not over the badge.
-   * @param {Pt} v the way the body faces @param {number} half the mark's half-width, rad
+   * Where a rim mark of half-width `half` centred on `a` sits: slid round
+   * the rim until its whole width clears the top sector, the nearer way.
+   * @param {number} a the mark's own place, rad @param {number} half the mark's half-width, rad
    */
-  const backOf = (v, half) => {
-    const back = ang(v) + Math.PI;
-    const d = wrap(back - UP);
+  const offTop = (a, half) => {
+    const d = wrap(a - UP);
     const keep = TOP_FREE + half;
-    if (Math.abs(d) >= keep) return back;
+    if (Math.abs(d) >= keep) return a;
     return UP + (d > -1e-9 ? keep : -keep); // a dead tie goes screen-right
   };
+  /**
+   * Where a back mark sits: opposite the facing, slid off the top. A body
+   * facing the camera carries its back marks to the side, screen-right, not
+   * over the badge. @param {Pt} v the way the body faces @param {number} half rad
+   */
+  const backOf = (v, half) => offTop(ang(v) + Math.PI, half);
+  /**
+   * Where a front mark sits: 0.2 rad off the facing to the shield side, clear
+   * of the weapon hand, slid off the top the same way. A body facing screen-up
+   * wears its sliver on the shoulder, not over the badge.
+   * @param {Pt} v the way the body faces @param {number} half rad
+   */
+  const frontOf = (v, half) => offTop(ang(v) - 0.2, half);
+  /**
+   * The pennant's root never sits lower on the rim than this, rad from
+   * screen-up: its pole rises screen-up, and from lower down it would cross
+   * the body. A north-facer's climbs to the shoulder, screen-right.
+   */
+  const SHOULDER = Math.PI / 2 - 0.25;
   /** The renderer's shout ring: cool, 2 px, leaving the body's edge over 0.3 s (shout-marks.ts). */
   const SHOUT = "#9fdcff";
 
@@ -134,8 +151,10 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
    * @param {{ elite?: boolean }} [o]
    */
   const sliver = (c, v, o = {}) => {
-    const a = ang(v) - 0.2;
     const span = 0.5;
+    const a = frontOf(v, span);
+    /** The teeth trail away from the top, in screen space, so they never reach into Arcane's sector. */
+    const trail = wrap(a - UP) >= 0 ? 1 : -1;
     let s = segment(c, RIM_IN + 0.4, RIM_OUT, a - span, a + span, STEEL.steel);
     s += line(arc(c, u(RIM_OUT - 0.5), a - span * 0.9, a + span * 0.9), STEEL.edge, u(0.7), 1);
     if (o.elite) {
@@ -146,7 +165,7 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
         1,
       );
       for (let k = 1; k <= 3; k++) {
-        const b = a + span + 0.28 * k;
+        const b = a + trail * (span + 0.28 * k);
         s += line([on(c, u(RIM_IN + 0.8), b), on(c, u(RIM_OUT - 0.2), b)], STEEL.iron, u(1.2), 1);
       }
     }
@@ -364,13 +383,19 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
    * screen-up off the back of the rim, iron-edged and lit at its tip,
    * streaming out away from the body. The pole is 12 u but never tops r+5
    * over the centre, so it stays under the bar whichever way the body
-   * faces. One size however many fell. @param {Pt} c @param {Pt} v
+   * faces; its root never sits below the shoulder, and from the shoulder
+   * the pole leans out, so it never crosses the body either. One size
+   * however many fell. @param {Pt} c @param {Pt} v
    */
   const pennant = (c, v) => {
-    const back = backOf(v, 0.35);
+    let back = backOf(v, 0.35);
+    const d = wrap(back - UP);
+    if (Math.abs(d) > SHOULDER) back = UP + (d > -1e-9 ? SHOULDER : -SHOULDER);
     const root = on(c, u(RIM_OUT), back);
-    const up = /** @type {Pt} */ ([0, -1]);
-    const rise = Math.min(u(12), root[1] - (c[1] - u(PENNANT_TOP)));
+    // Screen-up, leaning out by up to 0.3 rad as the root nears the shoulder (none for a south-facer's at 0.85 rad).
+    const lean = (0.3 * Math.max(0, Math.abs(wrap(back - UP)) - 0.9)) / (SHOULDER - 0.9);
+    const up = /** @type {Pt} */ ([Math.sign(Math.cos(back)) * Math.sin(lean), -Math.cos(lean)]);
+    const rise = Math.min(u(12), (root[1] - (c[1] - u(PENNANT_TOP))) / Math.cos(lean));
     const pole = add(root, up, rise);
     const out = /** @type {Pt} */ ([Math.cos(back) >= 0 ? 1 : -1, 0]);
     const tip = add(add(pole, out, u(7.5)), up, -u(1.5));

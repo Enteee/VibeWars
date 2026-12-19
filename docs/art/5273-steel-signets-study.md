@@ -45,21 +45,27 @@ carry over: the back of the rim is the guard, the front is the swing.
   Endure Pain's is steel, wider, lit along its outer edge: the extra body
   carried.
 - The **sliver** is the swing: a short steel sliver on the rim's front,
-  0.2 rad above the facing, clear of the weapon hand. Warrior's Cunning
+  0.2 rad off the facing to the shield side, clear of the weapon hand.
+  Warrior's Cunning
   wears it plain; Rage of the Ntouka's carries the elite's gold hairline
   and three iron teeth trailing it round the rim.
 - The **stitches** (I Will Survive) and the **pennant** (I Will Avenge
   You) are the shouts' worn marks, both at the back: stitches across the
   rim, one per condition; a steel strip on a pole standing screen-up off
   the rim, streaming out away from the body, one size.
-- **The back moves with the facing, the top does not.** The yoke, the
-  stitches and the pennant sit opposite the facing, and a body facing
-  the camera has its back at the rim's top, which is Arcane's. So every
-  back mark slides round the rim until its whole width clears a sector
-  0.5 rad each side of screen-up: a south-facer carries its yoke and
-  pennant to the side, screen-right. The pennant's pole rises 12 u but never
-  tops r+5 over the centre, so it stays under the bar at r+8 whichever
-  way the body faces.
+- **The rim moves with the facing, the top does not.** The yoke, the
+  stitches and the pennant sit opposite the facing and the sliver just
+  off it; a body facing the camera has its back at the rim's top, a body
+  facing screen-up its front, and the top is Arcane's. So every rim mark,
+  back or front, slides round the rim the nearer way until its whole
+  width clears a sector 0.5 rad each side of screen-up: a south-facer
+  carries its yoke and pennant to the side, screen-right; a north-facer
+  wears its slivers on the shield shoulder, screen-left, their teeth
+  trailing down. The pennant's pole rises 12 u but never tops r+5 over
+  the centre, so it stays under the bar at r+8 whichever way the body
+  faces; its root never sits below the shoulder, and from the shoulder
+  the pole leans out, so a north-facer's pennant stands off the
+  screen-right shoulder instead of crossing the body.
 
 **The charge** is a signet held in the weapon: a spark-white bead in an
 iron collar on the blade, as `weapon()` poses it. At the tip it is the
@@ -91,7 +97,7 @@ maximum Health, the +5, the regeneration and the Energy are the
 catalog's; the frame carries none of them and the looks key on
 `startedAt`/`endsAt`, `moving`, `facing`, `worn`, `spentBy`,
 `endedBySwing`, the hits and `energy` only. The rim's top and the band's
-top stay free, in screen space: they are Arcane's, and the back marks
+top stay free, in screen space: they are Arcane's, and the rim marks
 slide off them (Family language).
 
 ## The twelve
@@ -167,17 +173,21 @@ teeth.
 
 ## The stack
 
-Row 14, second panel, 2.6x: all four buffs, both signets, Frenzy's teeth
-on the band, the brass ring and the hex halo on one body. Dolyak's iron
+Row 14, second panel, 1.8x, left body: all four buffs, both signets,
+Frenzy's teeth on the band, the brass ring and the hex halo. Dolyak's iron
 yoke sits over Endure Pain's wider steel one, and Rage's gold and teeth
 over Cunning's sliver: the pairs share a place by design, since a body
 wearing both still reads "guarded" at the back and "swinging" at the
 front, and the heavier of each pair is on top. The charges are off the
 body on the blade. The band, the brass and the bar are untouched; nothing
 of ours reaches r+8 except the pegs' feet (r+4.2) and the pennant's tip
-(r+5 at most, under the bar). Row 1's last panel is the stack the
-card asked for: Dolyak's yoke inside Flail's band and drag, two metals at
-two radii, both saying "slow".
+(r+5 at most, under the bar). The middle body faces the camera: its back
+marks slide screen-right, off a Mesmer's charm at the top. The right body
+faces screen-up: its slivers slide to the screen-left shoulder, teeth
+trailing down, its stitches stay below, and its pennant climbs to the
+screen-right shoulder with the pole leaning out, off the body. Row 1's
+last panel is the stack the card asked for: Dolyak's yoke inside Flail's
+band and drag, two metals at two radii, both saying "slow".
 
 ## Floors
 
@@ -299,9 +309,10 @@ Checked against `origin/main` `packages/game-core/src/skills/statuses/warrior.ts
 - **Stack rules**: the worn marks stay inside r-0.5 (the pegs to r+4.2
   below the body, the pennant to r+5 at most, both under the bar), so the
   band at r+0.5..r+2, the brass at r+3.4, the bar at r+8 and the hex
-  halo stay clear. The back marks slide off the top sector (0.5 rad each
-  side of screen-up), so a body facing the camera keeps its badge and
-  Arcane's charms clear; the stack panel shows it. The pairs that share a place (the two yokes, the
+  halo stay clear. The rim marks, back and front, slide off the top sector
+  (0.5 rad each side of screen-up), so a body facing the camera or
+  screen-up keeps its badge and Arcane's charms clear; the stack panel
+  shows both. The pairs that share a place (the two yokes, the
   two slivers) are drawn heavier on top: Dolyak over Endure Pain, Rage
   over Cunning, in definition order.
 - Reduced motion: as the section above; every motion beat is one frame
