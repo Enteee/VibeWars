@@ -313,6 +313,7 @@ const snapshot: WireSnapshotPart = {
       id: 7,
       attackerId: "peer-2",
       skillId: null,
+      attackSkillId: "ranger.power-shot",
       from: { x: 10, y: 20 },
       to: { x: 300, y: 20 },
       fromLayer: 0,
@@ -324,6 +325,7 @@ const snapshot: WireSnapshotPart = {
       id: 8,
       attackerId: "peer-1",
       skillId: "elementalist.fireball",
+      attackSkillId: null,
       from: { x: 300, y: 20 },
       to: { x: 10, y: 20 },
       fromLayer: 0,
@@ -2500,6 +2502,21 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     "snapshot with a projectile that does not say whether it carries a spell",
     parseWireSnapshotPart,
     { ...snapshot, projectiles: [{ ...snapshot.projectiles[0], skillId: undefined }] },
+  ],
+  [
+    "snapshot with a projectile whose attack skill is a number",
+    parseWireSnapshotPart,
+    { ...snapshot, projectiles: [{ ...snapshot.projectiles[0], attackSkillId: 7 }] },
+  ],
+  [
+    "snapshot with a projectile whose attack skill is an object",
+    parseWireSnapshotPart,
+    { ...snapshot, projectiles: [{ ...snapshot.projectiles[0], attackSkillId: { id: "x" } }] },
+  ],
+  [
+    "snapshot with a projectile that does not say whether it carries an attack skill",
+    parseWireSnapshotPart,
+    { ...snapshot, projectiles: [{ ...snapshot.projectiles[0], attackSkillId: undefined }] },
   ],
   [
     "snapshot without ground effects",

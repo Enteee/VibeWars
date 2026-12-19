@@ -180,6 +180,7 @@ describe("projectilePosition", () => {
   const shot: RenderableProjectile = {
     id: 1,
     skillId: undefined,
+    attackSkillId: undefined,
     sprite: "arrow",
     from: vec2(0, 0),
     to: vec2(100, 50),
@@ -264,6 +265,7 @@ describe("a shot between layers (#2972)", () => {
   const shot = {
     id: 1,
     skillId: undefined,
+    attackSkillId: undefined,
     sprite: "bolt",
     from: vec2(0, 0),
     to: vec2(100, 0),

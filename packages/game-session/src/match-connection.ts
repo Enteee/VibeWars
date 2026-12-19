@@ -289,6 +289,8 @@ export interface ProjectileSnapshot {
    * a weapon's shot, drawn from its shooter's `weaponId`.
    */
   readonly skillId: string | undefined;
+  /** The attack skill a weapon's shot carries (#5472), for its look; `undefined` for none. */
+  readonly attackSkillId: string | undefined;
   readonly from: { readonly x: number; readonly y: number };
   readonly to: { readonly x: number; readonly y: number };
   readonly fromLayer: number;

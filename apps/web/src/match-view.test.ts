@@ -133,6 +133,38 @@ describe("toArenaSnapshot", () => {
     expect(ring(match([player("me", 0), foe]))).toBeUndefined();
   });
 
+  it("keeps an attack skill's arrow the bow's sprite, no spell, and passes its skill on (#5472)", () => {
+    const ranger = { ...player("me", 0), weaponId: "longbow" };
+    const shot = {
+      id: 3,
+      attackerId: "me",
+      skillId: undefined,
+      attackSkillId: "ranger.power-shot",
+      from: { x: 0, y: 0 },
+      to: { x: 100, y: 0 },
+      fromLayer: 0,
+      toLayer: 0,
+      launchedAt: 0,
+      flightSeconds: 0.5,
+    };
+    const arena = toArenaSnapshot(
+      { ...match([ranger]), projectiles: [shot] },
+      new KnockdownLengths(),
+      [],
+      [],
+      undefined,
+      undefined,
+      undefined,
+    );
+    expect(
+      arena.projectiles.map(({ attackSkillId, sprite, spell }) => ({
+        attackSkillId,
+        sprite,
+        spell,
+      })),
+    ).toEqual([{ attackSkillId: "ranger.power-shot", sprite: "arrow", spell: false }]);
+  });
+
   it("carries a player's primary and secondary profession to its figure (#4175)", () => {
     const arena = toArenaSnapshot(
       match([
