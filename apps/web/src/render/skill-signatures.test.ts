@@ -91,9 +91,13 @@ describe("the signature registry (#5272)", () => {
  * (#5411), whose step and thread play only from a step or a corpse seen to
  * turn: dark-corpse.test.ts tests them. So are the energy drains (#5445),
  * drawn only on a hit that lost Energy, was cut or had something removed,
- * the rest being the plain cast: arcane-drains.test.ts tests them.
+ * the rest being the plain cast: arcane-drains.test.ts tests them. So are
+ * Taste of Pain and Virulence (#5413), drawn only on a heal or on what a
+ * hit was `applied`: dark-chills.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
+  "necromancer.taste-of-pain",
+  "necromancer.virulence",
   "necromancer.consume-corpse",
   "necromancer.putrid-flesh",
   "elementalist.burning-speed",

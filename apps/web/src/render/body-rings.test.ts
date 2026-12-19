@@ -20,6 +20,7 @@ import {
   bodyRings,
   enchantMote,
   enchantmentsOf,
+  firstConditionOf,
   hexHalo,
   hexHaloCorner,
   hexHaloTurn,
@@ -272,5 +273,14 @@ describe("enchantmentsOf (#5384)", () => {
     expect(enchantmentsOf([])).toBe(0);
     const statuses = ["armor-boost", "mending", "backfire", anyOf("stance"), "no-such-status"];
     expect(enchantmentsOf(statuses.map((id) => ({ id })))).toBe(2);
+  });
+});
+
+describe("firstConditionOf (#5413)", () => {
+  it("names a body's first condition in list order, and none with only other categories", () => {
+    expect(firstConditionOf([])).toBeUndefined();
+    expect(firstConditionOf(["mending", "backfire"].map((id) => ({ id })))).toBeUndefined();
+    const statuses = ["mending", "no-such-status", "weakness", "poison"];
+    expect(firstConditionOf(statuses.map((id) => ({ id })))).toBe("weakness");
   });
 });

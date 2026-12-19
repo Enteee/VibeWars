@@ -90,6 +90,18 @@ import {
   VAMPIRIC_SPIRIT,
 } from "../dark-statuses.js";
 import {
+  BITTER_CHILL,
+  DEATHLY_CHILL,
+  DEATHLY_SWARM,
+  DISCORD,
+  FETID_GROUND,
+  TASTE_OF_PAIN,
+  TOXIC_CHILL,
+  VILE_MIASMA,
+  VILE_TOUCH,
+  VIRULENCE,
+} from "../dark-chills.js";
+import {
   CONSUME_CORPSE,
   NECROTIC_TRAVERSAL,
   PUTRID_EXPLOSION,
@@ -245,4 +257,15 @@ export const NECROMANCER_SIGNATURES: SignatureTable = {
   "necromancer.well-of-suffering": WELL_OF_SUFFERING,
   "necromancer.well-of-the-profane": WELL_OF_THE_PROFANE,
   "necromancer.putrid-flesh": PUTRID_FLESH,
+  // Death Magic: the chills (#5413).
+  "necromancer.deathly-chill": DEATHLY_CHILL,
+  "necromancer.taste-of-pain": TASTE_OF_PAIN,
+  "necromancer.fetid-ground": FETID_GROUND,
+  "necromancer.toxic-chill": TOXIC_CHILL,
+  "necromancer.bitter-chill": BITTER_CHILL,
+  "necromancer.vile-touch": VILE_TOUCH,
+  "necromancer.virulence": VIRULENCE,
+  "necromancer.deathly-swarm": DEATHLY_SWARM,
+  "necromancer.discord": DISCORD,
+  "necromancer.vile-miasma": VILE_MIASMA,
 };

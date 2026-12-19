@@ -106,6 +106,8 @@ export interface StrikeHit {
   readonly interrupted: boolean;
   /** Whether it raised this body from the dead (#5383): its `resurrected` event. */
   readonly raised: boolean;
+  /** Whether it is the body the skill was used on (#5413), its `skill-used` target, never the caster. */
+  readonly targeted: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -159,6 +161,7 @@ interface StrikeTally {
   marked: boolean;
   interrupted: boolean;
   raised: boolean;
+  targeted: boolean;
 }
 
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
@@ -184,6 +187,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       marked: false,
       interrupted: false,
       raised: false,
+      targeted: false,
     };
     hits.set(id, known);
     return known;
@@ -265,6 +269,13 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     used.targetId !== message.casterSessionId
   ) {
     hitOf(used.targetId);
+  }
+  // The body it was used on, as Taste of Pain's thread starts there (#5413):
+  // with `emptyTarget` it always has a hit, landed on or not.
+  const target = used?.targetId === message.casterSessionId ? undefined : used?.targetId;
+  const aimed = target === undefined ? undefined : hits.get(target);
+  if (aimed !== undefined) {
+    aimed.targeted = true;
   }
   // A removal counts on a body the strike touched, but makes no hit of its
   // own: no other skill starts playing on a body it only stripped (#5368),
