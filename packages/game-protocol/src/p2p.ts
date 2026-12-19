@@ -458,9 +458,9 @@ export const MAX_WIRE_PROJECTILES = 256;
 /**
  * The most `"snapshot"` messages one tick's snapshot is split into (#662):
  * enough for 8 players at every status, every creature (#1052) and every
- * shot in flight.
+ * shot in flight, each carrying its attack skill (#5472).
  */
-export const MAX_SNAPSHOT_PARTS = 12;
+export const MAX_SNAPSHOT_PARTS = 13;
 
 /**
  * The deepest nesting, and the most values in all, an opaque JSON field

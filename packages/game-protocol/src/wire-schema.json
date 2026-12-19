@@ -765,7 +765,7 @@
     "MAX_RELAY_PEER_ID": { "literal": 64 },
     "MAX_RELAY_SEAL_CHARS": { "literal": 2048 },
     "MAX_REPLAY_PARTS": { "literal": 6400 },
-    "MAX_SNAPSHOT_PARTS": { "literal": 12 },
+    "MAX_SNAPSHOT_PARTS": { "literal": 13 },
     "MAX_STROKE_POINTS": { "literal": 16 },
     "MAX_TEAM_BUILD_NAME_WIRE": { "literal": 40 },
     "MAX_TEAM_LOBBY_SIDE": { "literal": 8 },
