@@ -34,7 +34,7 @@ import {
   type Arrow,
   type Landing,
 } from "./steel-arrows.js";
-import { IRON, STEEL, STEEL_EDGE, paintSpark, star } from "./steel-vocab.js";
+import { IRON, STEEL, STEEL_EDGE, paintSpark, star, turn } from "./steel-vocab.js";
 
 /**
  * The steel interrupts (#5488, Ranger slice 1B of #5273): Marksmanship board
@@ -55,6 +55,9 @@ import { IRON, STEEL, STEEL_EDGE, paintSpark, star } from "./steel-vocab.js";
 const HAND_AT = 0.55;
 /** How far through the hand the shaft's tip sits, px. */
 const THROUGH = 1.5;
+/** How far round the rim the hand is off the line back to the archer, rad, and the floor's flattening: the parry's. */
+const HAND_TURN = 0.55;
+const HAND_FLAT = 0.5;
 /** The parry's spark at the entry, px, and how long it holds and fades, s. */
 const PIN_SPARK = 5;
 const SPARK_HOLD = 0.2;
@@ -95,16 +98,20 @@ function fadeOf(frame: ImpactFrame, age: number): number {
 }
 
 /**
- * The pin's landing: board A's moved off the chest to the near hand, on the
- * rim a quarter turn round from the line of flight, the turn toward the
- * viewer. Its size is the plain strike's on every row.
+ * The pin's landing: board A's moved off the chest to the hand toward the
+ * archer, on the rim the Warrior's parry turns to (`steel-blows.ts`
+ * `foeHand`), flattened as the floor is. Of the two turns, the raised one.
+ * Its size is the plain strike's on every row.
  */
 function pinned(frame: ImpactFrame, hit: ImpactHit, arrow: Arrow): Landing & { hand: Point } {
   const base = landing(frame, hit, arrow, HAND_AT);
-  const across = side(base.way);
-  const near =
-    across.y > 0 || (across.y === 0 && across.x > 0) ? across : { x: -across.x, y: -across.y };
-  const hand = under(ahead(base.middle, near, base.radius), base.top);
+  const back = { x: -base.way.x, y: -base.way.y };
+  const [left, right] = [turn(back, HAND_TURN), turn(back, -HAND_TURN)];
+  const round = left.y <= right.y ? left : right;
+  const hand = under(
+    ahead(base.middle, { x: round.x, y: round.y * HAND_FLAT }, base.radius + 1),
+    base.top,
+  );
   return { ...base, hand, entry: under(ahead(hand, base.way, THROUGH), base.top), scale: 1 };
 }
 
