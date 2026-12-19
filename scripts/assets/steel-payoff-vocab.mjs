@@ -133,18 +133,18 @@ export const steelPayoffVocab = (S) => {
 
   /**
    * The oath: Oath Shot's land, board A's strike with a band on the standing
-   * shaft 6 u out of the entry, iron with the elite's gold core: the vow on
-   * the arrow. The recharge it pays is the bar's. @param {Pt} t @param {Pt} c
+   * shaft 9 u out of the entry, clear of the sparks, iron with the elite's
+   * gold core: the vow on the arrow. The recharge it pays is the bar's. @param {Pt} t @param {Pt} c
    */
   const oath = (t, c) => {
     const d = dir(c, t);
     const e = entryOf(t, c);
     const side = rot(d, Math.PI / 2);
-    const at = add(e, d, -u(6));
+    const at = add(e, d, -u(9));
     return (
       land(t, c) +
-      line([add(at, side, -u(2.4)), add(at, side, u(2.4))], STEEL.iron, u(2.4), 1) +
-      line([add(at, side, -u(2)), add(at, side, u(2))], STEEL.eliteGold, u(0.9), 1)
+      line([add(at, side, -u(3.2)), add(at, side, u(3.2))], STEEL.ironDark, u(3.2), 1) +
+      line([add(at, side, -u(2.8)), add(at, side, u(2.8))], STEEL.eliteGold, u(1.4), 1)
     );
   };
 

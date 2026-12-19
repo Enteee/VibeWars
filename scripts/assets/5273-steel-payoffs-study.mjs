@@ -447,7 +447,7 @@ rows.push({
   captions: [
     "The draw: the point with the elite's gold rim. The oath is in the point's rim and on the shaft; the sigil is the renderer's.",
     "The flight: board A's smear and the renderer's sigil under the Ranger. There is no bonus damage: the arrow is the bow's.",
-    "The land: the oath, board A's strike with a band on the standing shaft 6 u out, iron with a gold core, the vow on the arrow. The recharge it pays is rechargeOthers, no event: the bar's. The push at 0.8: no bonus, but a skill arrow.",
+    "The land: the oath, board A's strike with a band on the standing shaft 9 u out, iron with a gold core, the vow on the arrow. The recharge it pays is rechargeOthers, no event: the bar's. The push at 0.8: no bonus, but a skill arrow.",
     "The other case, the low-rank miss: rolled at the release (simulation.ts #releaseSkill), attack-missed and the skill-disabled events in the release entry, no projectile. The renderer's float and lock layer; nothing of ours plays.",
   ],
 });
@@ -618,8 +618,8 @@ extraRow(
       D.strike(fa, from(fa)) +
       D.smear(add(fa, dir(from(fa), fa), -u(30)), dir(from(fa), fa), { fast: 3 }) +
       D.weight(ma, from(ma)) +
-      ctext(76, 150, "Focused Shot (A): the 3x smear", 8, C.inkDim) +
-      ctext(180, 150, "Marauder's: the weight", 8, C.inkDim) +
+      ctext(66, 150, "Focused Shot (A): 3x smear", 8, C.inkDim) +
+      ctext(192, 150, "Marauder's: the weight", 8, C.inkDim) +
       barStrip(12, 178, [1, 2, 3]) +
       barStrip(132, 178, NON_ATTACK) +
       text(12, 208, "attacks locked", 8, C.inkDim) +
@@ -745,7 +745,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · shaft 18 u standing, 10 u driven · sparks 4 at 0.55 rad (6 at 0.42 the weight; 0.95 the close; 0.3 the square) · shade r 8.5 u · oath band 6 u out · glint 9 u out, 7 u in · return star 3.6 u at the grip`,
+    `bodies ${String(BODY)} u · shaft 18 u standing, 10 u driven · sparks 4 at 0.55 rad (6 at 0.42 the weight; 0.95 the close; 0.3 the square) · shade r 8.5 u · oath band 9 u out · glint 9 u out, 7 u in · return star 3.6 u at the grip`,
     10,
     C.inkDim,
   ) +
