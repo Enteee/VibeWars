@@ -4,7 +4,13 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { IMPLEMENTED_SKILLS, vec2 } from "@vibewars/game-core";
+import {
+  CREATURE_LOOKS,
+  IMPLEMENTED_SKILLS,
+  vec2,
+  type CreatureLook,
+  type CreatureTemplate,
+} from "@vibewars/game-core";
 
 import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
 import { elevationOf } from "./render-order.js";
@@ -22,41 +28,94 @@ import {
   SHOT_TRAIL_REACH,
   SPRITE_HEAD,
   SPRITE_TAIL,
+  CREATURE_SPRITE,
   PROJECTILE_SPRITES,
   projectileSprite,
+  SHOOTING_LOOKS,
   SKILL_SPRITE,
   type RenderableProjectile,
 } from "./projectiles.js";
 import { signatureOf } from "./skill-signatures.js";
 
+/** Every creature template a skill holds, wherever its effects keep it. */
+function templatesIn(value: unknown, into: CreatureTemplate[]): CreatureTemplate[] {
+  if (Array.isArray(value)) {
+    for (const each of value) {
+      templatesIn(each, into);
+    }
+  } else if (typeof value === "object" && value !== null) {
+    if (isTemplate(value)) {
+      into.push(value);
+    }
+    for (const field of Object.values(value)) {
+      templatesIn(field, into);
+    }
+  }
+  return into;
+}
+
+function isTemplate(value: object): value is CreatureTemplate {
+  const look: unknown = Reflect.get(value, "look");
+  return "attack" in value && CREATURE_LOOKS.some((each: CreatureLook) => each === look);
+}
+
+describe("SHOOTING_LOOKS (#5416)", () => {
+  const templates = templatesIn(IMPLEMENTED_SKILLS, []);
+
+  it("holds a look exactly when its template's blow is a shot; a spirit with none never swings", () => {
+    const striking = templates.filter(({ attack }) => attack !== undefined);
+    expect(striking.length).toBeGreaterThan(0);
+    for (const template of striking) {
+      expect([template.look, SHOOTING_LOOKS.has(template.look)]).toEqual([
+        template.look,
+        template.attack?.projectileSpeed !== undefined,
+      ]);
+    }
+  });
+
+  it("gives a sprite only to a look that shoots", () => {
+    for (const look of CREATURE_LOOKS.filter((each) => CREATURE_SPRITE[each] !== undefined)) {
+      expect(SHOOTING_LOOKS.has(look)).toBe(true);
+    }
+  });
+});
+
 describe("projectileSprite", () => {
   it("gives every bow an arrow, the spear a spear, wand and staff a bolt", () => {
-    expect(projectileSprite("flatbow", undefined)).toBe("arrow");
-    expect(projectileSprite("shortbow", undefined)).toBe("arrow");
-    expect(projectileSprite("longbow", undefined)).toBe("arrow");
-    expect(projectileSprite("recurve-bow", undefined)).toBe("arrow");
-    expect(projectileSprite("hornbow", undefined)).toBe("arrow");
-    expect(projectileSprite("spear", undefined)).toBe("spear");
-    expect(projectileSprite("wand", undefined)).toBe("bolt");
-    expect(projectileSprite("staff", undefined)).toBe("bolt");
+    expect(projectileSprite("flatbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("shortbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("longbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("recurve-bow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("hornbow", undefined, undefined)).toBe("arrow");
+    expect(projectileSprite("spear", undefined, undefined)).toBe("spear");
+    expect(projectileSprite("wand", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("staff", undefined, undefined)).toBe("bolt");
   });
 
   it("gives a melee or unknown weapon a bolt rather than throwing", () => {
-    expect(projectileSprite("unarmed", undefined)).toBe("bolt");
-    expect(projectileSprite("sword", undefined)).toBe("bolt");
-    expect(projectileSprite("axe", undefined)).toBe("bolt");
-    expect(projectileSprite("hammer", undefined)).toBe("bolt");
-    expect(projectileSprite("daggers", undefined)).toBe("bolt");
-    expect(projectileSprite("scythe", undefined)).toBe("bolt");
-    expect(projectileSprite("trebuchet", undefined)).toBe("bolt");
+    expect(projectileSprite("unarmed", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("sword", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("axe", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("hammer", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("daggers", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("scythe", undefined, undefined)).toBe("bolt");
+    expect(projectileSprite("trebuchet", undefined, undefined)).toBe("bolt");
   });
 
   it("gives a flying spell its own sprite, whatever its caster holds (#535, #1176)", () => {
-    expect(projectileSprite("spear", "assassin.disrupting-dagger")).toBe("thrown-dagger");
+    expect(projectileSprite("spear", "assassin.disrupting-dagger", undefined)).toBe(
+      "thrown-dagger",
+    );
+  });
+
+  it("gives a bone fiend's shot the bone dart, and any other creature its weapon's sprite (#5416)", () => {
+    expect(projectileSprite("unarmed", undefined, "bone-fiend")).toBe("bone-dart");
+    expect(projectileSprite("unarmed", undefined, "beast")).toBe("bolt");
+    expect(projectileSprite("unarmed", undefined, "vampiric-horror")).toBe("bolt");
   });
 
   it("gives a skill with no row a bolt", () => {
-    expect(projectileSprite("staff", "nobody.nothing")).toBe("bolt");
+    expect(projectileSprite("staff", "nobody.nothing", undefined)).toBe("bolt");
   });
 
   it("has a row or a signature shot for every skill that flies, so a new flying spell needs art", () => {
