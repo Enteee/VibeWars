@@ -1645,6 +1645,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       id: shot.id,
       attackerId: shot.attackerId,
       skillId: shot.skillHit?.kind === "spell" ? shot.skillHit.skill.id : null,
+      attackSkillId: shot.skillHit?.kind === "attack" ? shot.skillHit.skill.id : null,
       from: shot.from,
       to: shot.aimPoint,
       fromLayer: shot.fromLayer,
