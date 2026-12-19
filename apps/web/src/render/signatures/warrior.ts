@@ -18,7 +18,15 @@ import {
   TRIGGER_GLINT,
   SHIELD_BASH,
 } from "../steel-blows.js";
-import { gather, heldSignet, RAGE_FLICK, wornSteel } from "../steel-signets.js";
+import {
+  bark,
+  BREATH,
+  gather,
+  heldSignet,
+  RAGE_FLICK,
+  shoutWorn,
+  wornSteel,
+} from "../steel-signets.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -71,4 +79,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.signet-of-strength": { cast: gather("tip"), onBody: heldSignet("tip") },
   "warrior.signet-of-stamina": { cast: gather("hilt"), onBody: heldSignet("hilt") },
   "warrior.warriors-cunning": { onBody: wornSteel("cunning") },
+  // Strength: the shouts and the breath (#5503).
+  "warrior.you-will-die": { impact: bark("die") },
+  "warrior.i-will-survive": { impact: bark("survive"), onBody: shoutWorn("stitches") },
+  "warrior.i-will-avenge-you": { impact: bark("avenge"), onBody: shoutWorn("pennant") },
+  "warrior.i-meant-to-do-that": { impact: bark("meant") },
+  "warrior.lions-comfort": { impact: BREATH },
+  "warrior.flourish": { impact: TRIGGER_GLINT },
 };

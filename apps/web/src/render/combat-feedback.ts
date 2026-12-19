@@ -1,4 +1,12 @@
-import { findStatusDefinition, getSkill, isWeaponId, vec2, WEAPONS } from "@vibewars/game-core";
+import {
+  distanceWithinRange,
+  findStatusDefinition,
+  getSkill,
+  isWeaponId,
+  RANGE_COMPASS,
+  vec2,
+  WEAPONS,
+} from "@vibewars/game-core";
 import type { CombatMessage, MatchSnapshot } from "@vibewars/game-session";
 
 import { floatingCueFor, type FloatingCue } from "../ui/combat-readouts.js";
@@ -150,6 +158,17 @@ export interface SignatureStrike {
   readonly spentId: string | undefined;
   /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
   readonly stepped: boolean;
+  /**
+   * Whether its caster was knocked down in the snapshot it arrived with
+   * (#5503): a shout goes off from the floor, as I Meant to Do That does.
+   */
+  readonly casterDown: boolean;
+  /**
+   * Its caster's dead allies on its layer within compass range in that
+   * snapshot (#5503), for an art that `wantsFallen`: I Will Avenge You's
+   * threads. `[]` for any other.
+   */
+  readonly fallen: readonly string[];
 }
 
 /**
@@ -381,7 +400,39 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     casterLost,
     spentId,
     stepped,
+    casterDown: false,
+    fallen: [],
   };
+}
+
+/**
+ * A strike with what its caster's snapshot tells (#5503): whether it was
+ * down, and, for an art that `wantsFallen`, its dead allies, as the
+ * server's `dead-allies-within` counts them, but on its layer alone.
+ */
+export function strikeInSnapshot(
+  strike: SignatureStrike,
+  art: ImpactArt,
+  snapshot: MatchSnapshot,
+): SignatureStrike {
+  const caster = snapshot.players.find((p) => p.sessionId === strike.casterId);
+  if (caster === undefined) {
+    return strike;
+  }
+  const fallen =
+    art.wantsFallen === true
+      ? snapshot.players
+          .filter(
+            (p) =>
+              p.dead &&
+              p.sessionId !== caster.sessionId &&
+              p.team === caster.team &&
+              p.layer === caster.layer &&
+              distanceWithinRange(vec2(p.x, p.y), vec2(caster.x, caster.y), RANGE_COMPASS),
+          )
+          .map((p) => p.sessionId)
+      : [];
+  return { ...strike, casterDown: caster.knockdownRemaining > 0, fallen };
 }
 
 const COLOURS: Record<FloatingCue["tone"], number> = {
@@ -522,8 +573,9 @@ export function showCombatFeedback(
   }
   // A signature strike plays its own look in place of the generic mark.
   const strike = signatureStrikeOf(message);
-  if (strike !== undefined) {
-    scene.addSignatureStrike(strike);
+  const art = signatureOf(message.skillId)?.impact;
+  if (strike !== undefined && art !== undefined) {
+    scene.addSignatureStrike(strikeInSnapshot(strike, art, snapshot));
   }
   if (
     message.events.some(

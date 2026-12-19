@@ -27,17 +27,26 @@
  * sliver under Rage's. No amount drives a look, and no adrenaline is drawn.
  */
 
+import { AREA_EARSHOT, findStatusDefinition } from "@vibewars/game-core";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
   CastArt,
   ImpactArt,
+  ImpactFrame,
   OnBodyArt,
   OnBodyEnd,
   OnBodyFrame,
   Point,
   SignaturePainter,
 } from "./skill-signatures.js";
+import {
+  chevronAlpha,
+  SHOUT_CHEVRON_SECONDS,
+  SHOUT_RING_SECONDS,
+  shoutRingRadius,
+} from "./shout-marks.js";
 import { FADE_SECONDS, SPEND_SECONDS, spentOf, TAKEN_SECONDS } from "./steel-stances.js";
 import {
   along,
@@ -523,4 +532,428 @@ export const RAGE_FLICK: ImpactArt = {
   },
   casterBounds: flickBounds,
   lengthenOnly: true,
+};
+
+// --- The shouts (#5503) -------------------------------------------------------------------
+
+/** The bark's half-span on the ring as it leaves, rad, and how much it loses as the ring grows. */
+const BARK_SPAN = 0.42;
+const BARK_SHRINK = 0.12;
+/** The bark's depth either side of the ring, u, and where its leading edge is lit. */
+const BARK_DEEP = 2.2;
+const BARK_LIT = 1.6;
+/** The wedge: its height off the ring's front as it leaves and as it goes, u, and its half-base. */
+const WEDGE_TALL = 10;
+const WEDGE_GROW = 5;
+const WEDGE_HALF = 3.2;
+const WEDGE_LIT = 2.4;
+/** The sight: its tip over the foe's body's top, u, and its arms' run out and up. */
+const SIGHT_OVER = 1.5;
+const SIGHT_ARM = 5.5;
+const SIGHT_RISE = 0.9;
+/** The stitches' thread, in from the body's edge, u, its half-span, and the stitches' step and lean, rad. */
+const THREAD_IN = 3;
+const THREAD_SPAN = 0.9;
+const STITCH_STEP = 0.42;
+const STITCH_LEAN = 0.09;
+const STITCHES = 4;
+/** The pennant: its pole's place on the back, its height, its strip's reach, u. */
+const POLE_HALF = 0.35;
+const POLE_TALL = 12;
+const POLE_TOP = 5;
+const STRIP_OUT = 7.5;
+const STRIP_DROP = 1.5;
+const STRIP_TALL = 5;
+/** The pole's root never sits lower than this from screen-up, rad, and leans out by up to `POLE_LEAN` from 0.9 rad. */
+const SHOULDER = Math.PI / 2 - 0.25;
+const POLE_LEAN = 0.3;
+const LEAN_FROM = 0.9;
+/** The threads run out from this share of the way, with the ring's age. */
+const THREAD_FROM = 0.25;
+/** The breath: off `facing` to the shield side, its strokes' spread, rad, and their run in, u. */
+const BREATH_SIDE = 0.9;
+const BREATH_SPREAD = 0.35;
+const BREATH_FAR = 9;
+const BREATH_NEAR = 3;
+/** How far over the hand a bark's box reaches, u: the ring at earshot, the wedge over it, the caster's height. */
+const BARK_REACH = AREA_EARSHOT + BARK_DEEP + WEDGE_TALL + WEDGE_GROW + CASTER_TALL + 1;
+
+/** Which of the four Strength shouts barks. */
+export type Shout = "die" | "survive" | "avenge" | "meant";
+
+/** How long a still bark holds under reduced motion, s: a beat past the still ring's 0.3 s. */
+const STILL_BARK_SECONDS = 0.5;
+
+/**
+ * The ring the bark rides at the frame's age: the renderer's own, or under
+ * reduced motion its still ring at half earshot, held `STILL_BARK_SECONDS`.
+ */
+function ringOf(
+  frame: ImpactFrame,
+): { readonly radius: number; readonly alpha: number } | undefined {
+  if (frame.reducedMotion) {
+    return frame.age <= STILL_BARK_SECONDS ? shoutRingRadius(0, ACTOR_RADIUS, true) : undefined;
+  }
+  return shoutRingRadius(frame.age, ACTOR_RADIUS, false);
+}
+
+/** The ring's age 0..1 for the bark's shape; mid-age, still, under reduced motion. */
+function ringAge(frame: ImpactFrame): number {
+  return frame.reducedMotion ? 0.5 : clamp01(frame.age / SHOUT_RING_SECONDS);
+}
+
+/** Which way a shout barks (#5503): at the foe You Will Die named, or along the caster's facing. */
+export function barkWay(shout: Shout, frame: ImpactFrame): Point | undefined {
+  const from = frame.shoutedFrom;
+  if (from === undefined) {
+    return undefined;
+  }
+  const named = shout === "die" ? frame.hits.find((hit) => hit.targeted) : undefined;
+  return named === undefined ? from.facing : along(from.at, named.at);
+}
+
+/** The bark: a short iron-outlined steel arc on the ring's front, lit on its leading edge. */
+function paintBark(
+  painter: SignaturePainter,
+  c: Point,
+  r: number,
+  a: number,
+  k: number,
+  alpha: number,
+): void {
+  const span = BARK_SPAN - BARK_SHRINK * k;
+  const points = [
+    ...arc(c, r - BARK_DEEP, a - span, a + span),
+    ...arc(c, r + BARK_DEEP, a + span, a - span),
+  ];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(points, true);
+  painter.lineStyle(0.8, IRON, alpha);
+  painter.strokePoints(points, true);
+  stroke(painter, arc(c, r + BARK_LIT, a - span * 0.9, a + span * 0.9), 0.9, STEEL_EDGE, alpha);
+}
+
+/** Where the wedge stands on the ring's front: its base corners and its tip. */
+export function wedgeOf(c: Point, r: number, a: number, k: number): { base: Point; tip: Point } {
+  const base = on(c, r, a);
+  return { base, tip: { x: base.x, y: base.y - (WEDGE_TALL + WEDGE_GROW * k) } };
+}
+
+/** The wedge: I Meant to Do That from the floor, a steel triangle standing up off the ring's front. */
+function paintWedge(
+  painter: SignaturePainter,
+  c: Point,
+  r: number,
+  way: Point,
+  k: number,
+  alpha: number,
+): void {
+  const { base, tip } = wedgeOf(c, r, angleOf(way), k);
+  const points = [
+    { x: base.x + WEDGE_HALF, y: base.y },
+    tip,
+    { x: base.x - WEDGE_HALF, y: base.y },
+  ];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(points, true);
+  painter.lineStyle(0.8, IRON, alpha);
+  painter.strokePoints(points, true);
+  const lead = way.x > 0 ? 1 : -1;
+  stroke(painter, [{ x: base.x + lead * WEDGE_LIT, y: base.y }, tip], 0.8, STEEL_EDGE, alpha);
+}
+
+/** The sight's three points over a foe's body at `feet`: left arm, tip, right arm. */
+export function sightOf(feet: Point): [Point, Point, Point] {
+  const tip = { x: feet.x, y: feet.y - ACTOR_RADIUS - SIGHT_OVER };
+  return [
+    { x: tip.x - SIGHT_ARM, y: tip.y - SIGHT_ARM * SIGHT_RISE },
+    tip,
+    { x: tip.x + SIGHT_ARM, y: tip.y - SIGHT_ARM * SIGHT_RISE },
+  ];
+}
+
+/** The sight: a steel V pointing down over the foe You Will Die named, fading as the chevron does. */
+function paintSight(painter: SignaturePainter, feet: Point, alpha: number): void {
+  const [l, tip, r] = sightOf(feet);
+  stroke(painter, [l, tip, r], 3.4, IRON, alpha);
+  stroke(painter, [l, tip, r], 1.7, STEEL, alpha);
+  stroke(
+    painter,
+    [{ x: l.x + (tip.x - l.x) * 0.2, y: l.y + (tip.y - l.y) * 0.2 }, tip],
+    0.6,
+    STEEL_EDGE,
+    alpha,
+  );
+}
+
+/** Where each thread runs, from where the caster shouted toward each dead ally, at ring age `k`. */
+export function threadsOf(from: Point, fallen: readonly Point[], k: number): { end: Point }[] {
+  const reach = Math.min(1, THREAD_FROM + k);
+  return fallen.map((dead) => ({
+    end: { x: from.x + (dead.x - from.x) * reach, y: from.y + (dead.y - from.y) * reach },
+  }));
+}
+
+/** The threads: iron under steel, lit at the dead body's end. */
+function paintThreads(
+  painter: SignaturePainter,
+  from: Point,
+  fallen: readonly Point[],
+  k: number,
+): void {
+  for (const { end } of threadsOf(from, fallen, k)) {
+    stroke(painter, [from, end], 1.6, IRON, 0.9 - k * 0.4);
+    stroke(painter, [from, end], 0.6, STEEL, 1 - k * 0.4);
+    painter.fillStyle(STEEL_EDGE, 1 - k * 0.5);
+    painter.fillCircle(end.x, end.y, 1.4);
+  }
+}
+
+/**
+ * A shout's bark (#5503) on the renderer's ring: it rides `shoutRingRadius`
+ * from where the caster shouted, toward `barkWay`, and leaves with it. You
+ * Will Die adds the sight on the foe it named; I Will Avenge You the
+ * threads to each dead ally; I Meant to Do That from the floor stands the
+ * wedge in place of the arc.
+ */
+export function bark(shout: Shout): ImpactArt {
+  const art: ImpactArt = {
+    life: (frame) =>
+      shout === "die"
+        ? SHOUT_CHEVRON_SECONDS
+        : frame.reducedMotion
+          ? STILL_BARK_SECONDS
+          : SHOUT_RING_SECONDS,
+    paintGround(painter, frame) {
+      const from = frame.shoutedFrom;
+      const ring = ringOf(frame);
+      if (from === undefined || ring === undefined) {
+        return;
+      }
+      if (shout === "avenge") {
+        paintThreads(
+          painter,
+          from.at,
+          frame.fallen,
+          frame.reducedMotion ? 1 - THREAD_FROM : ringAge(frame),
+        );
+      }
+      // On the ground with the ring it rides, under the bodies.
+      if (shout === "meant" && frame.casterDown) {
+        paintWedge(painter, from.at, ring.radius, from.facing, ringAge(frame), ring.alpha);
+        return;
+      }
+      const way = barkWay(shout, frame);
+      if (way !== undefined) {
+        paintBark(painter, from.at, ring.radius, angleOf(way), ringAge(frame), ring.alpha);
+      }
+    },
+    paintAir(painter, frame) {
+      const named = shout === "die" ? frame.hits.find((hit) => hit.targeted) : undefined;
+      const alpha = chevronAlpha(frame.age);
+      if (named !== undefined && alpha > 0) {
+        paintSight(painter, named.at, alpha);
+      }
+    },
+    bounds(x, y) {
+      if (shout === "die") {
+        // Played on the foe: the sight over its body.
+        const [l, tip, r] = sightOf({ x, y });
+        return { left: l.x - 2, top: l.y - 2, right: r.x + 2, bottom: tip.y + 2 };
+      }
+      // Played at the caster's feet: the ring at earshot, the wedge over it.
+      const reach = AREA_EARSHOT + BARK_DEEP + 1;
+      return {
+        left: x - reach,
+        top: y - reach - WEDGE_TALL - WEDGE_GROW,
+        right: x + reach,
+        bottom: y + reach,
+      };
+    },
+    casterBounds(hand) {
+      return {
+        left: hand.x - BARK_REACH,
+        top: hand.y - BARK_REACH,
+        right: hand.x + BARK_REACH,
+        bottom: hand.y + BARK_REACH,
+      };
+    },
+  };
+  if (shout === "die") {
+    return { ...art, emptyTarget: true };
+  }
+  if (shout === "avenge") {
+    return {
+      ...art,
+      wantsFallen: true,
+      fallenBounds(fallen, hand) {
+        const xs = fallen.map((p) => p.x);
+        const ys = fallen.map((p) => p.y);
+        if (hand !== undefined) {
+          xs.push(hand.x);
+          ys.push(hand.y + CASTER_TALL);
+        }
+        return {
+          left: Math.min(...xs) - 3,
+          top: Math.min(...ys) - 3,
+          right: Math.max(...xs) + 3,
+          bottom: Math.max(...ys) + 3,
+        };
+      },
+    };
+  }
+  return art;
+}
+
+/** How many stitches I Will Survive sews (#5503): one per condition worn, up to four. */
+export function stitchesOf(worn: readonly string[]): number {
+  return Math.min(
+    STITCHES,
+    worn.filter((id) => findStatusDefinition(id)?.category === "condition").length,
+  );
+}
+
+/** Where each stitch crosses the rim: its inner and outer ends, leaning. */
+export function stitchLines(frame: OnBodyFrame): { inner: Point; outer: Point }[] {
+  const back = backOf(frame.facing, THREAD_SPAN);
+  const n = stitchesOf(frame.worn);
+  const lines: { inner: Point; outer: Point }[] = [];
+  for (let index = 0; index < n; index += 1) {
+    const b = back + (index - (n - 1) / 2) * STITCH_STEP;
+    lines.push({
+      inner: on(frame.at, frame.radius - RIM_IN, b - STITCH_LEAN),
+      outer: on(frame.at, frame.radius - RIM_OUT, b + STITCH_LEAN),
+    });
+  }
+  return lines;
+}
+
+/** The stitches: a steel thread across the back of the rim, a stitch across it per condition worn. */
+function paintStitches(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const back = backOf(frame.facing, THREAD_SPAN);
+  const lines = stitchLines(frame);
+  const thread = arc(frame.at, frame.radius - THREAD_IN, back - THREAD_SPAN, back + THREAD_SPAN);
+  stroke(painter, thread, 0.6, STEEL, (lines.length === 0 ? 0.6 : 0.9) * alpha);
+  for (const { inner, outer } of lines) {
+    stroke(painter, [inner, outer], 1.8, IRON, alpha);
+    stroke(painter, [inner, outer], 0.8, STEEL, alpha);
+  }
+}
+
+/** The pennant's pole and strip: its root on the back of the rim, its top, the strip's tip and foot. */
+export function pennantOf(frame: OnBodyFrame): {
+  root: Point;
+  pole: Point;
+  tip: Point;
+  low: Point;
+} {
+  const c = frame.at;
+  let back = backOf(frame.facing, POLE_HALF);
+  const d = wrap(back - UP);
+  if (Math.abs(d) > SHOULDER) {
+    back = UP + (d > -1e-9 ? SHOULDER : -SHOULDER);
+  }
+  const root = on(c, frame.radius - RIM_OUT, back);
+  // Screen-up, leaning out as the root nears the shoulder.
+  const lean =
+    (POLE_LEAN * Math.max(0, Math.abs(wrap(back - UP)) - LEAN_FROM)) / (SHOULDER - LEAN_FROM);
+  const outward = Math.cos(back) >= 0 ? 1 : -1;
+  const up = { x: outward * Math.sin(lean), y: -Math.cos(lean) };
+  const rise = Math.min(POLE_TALL, (root.y - (c.y - frame.radius - POLE_TOP)) / Math.cos(lean));
+  const pole = step(root, up, rise);
+  const tip = step({ x: pole.x + outward * STRIP_OUT, y: pole.y }, up, -STRIP_DROP);
+  return { root, pole, tip, low: step(pole, up, -STRIP_TALL) };
+}
+
+/** The pennant: an iron pole off the back of the rim, a steel strip streaming out, its tip lit. */
+function paintPennant(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
+  const { root, pole, tip, low } = pennantOf(frame);
+  stroke(painter, [root, pole], 1.6, IRON, alpha);
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints([pole, tip, low], true);
+  painter.lineStyle(0.7, IRON, alpha);
+  painter.strokePoints([pole, tip, low], true);
+  stroke(painter, [pole, tip], 0.6, STEEL_EDGE, alpha);
+  paintSpark(painter, tip, 1.6, alpha);
+}
+
+/** Which shout's mark a status wears on the back of the rim. */
+export type ShoutWorn = "stitches" | "pennant";
+
+function paintShoutWorn(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  kind: ShoutWorn,
+  alpha: number,
+): void {
+  if (kind === "stitches") {
+    paintStitches(painter, frame, alpha);
+  } else {
+    paintPennant(painter, frame, alpha);
+  }
+}
+
+/** What a shout's worn mark paints round a body: the rim, and the pennant up to r+5 with its spark. */
+function shoutWornBounds(x: number, y: number, _tall: number, radius: number): Box {
+  const reach = radius + POLE_TOP + STRIP_OUT + 2;
+  return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+}
+
+/** A shout's worn mark (#5503) on the back of the rim: I Will Survive's stitches or I Will Avenge You's pennant, and the fade. */
+export function shoutWorn(kind: ShoutWorn): OnBodyArt {
+  return {
+    paintUnder() {
+      // Both marks are on the rim, over the body.
+    },
+    paintOver(painter, frame) {
+      paintShoutWorn(painter, frame, kind, 1);
+    },
+    bounds: shoutWornBounds,
+    end: {
+      seconds: FADE_SECONDS,
+      paint(painter, frame, t) {
+        if (!frame.reducedMotion) {
+          paintShoutWorn(painter, frame, kind, 1 - t);
+        }
+      },
+    },
+  };
+}
+
+/** The breath's three strokes round a body at `c` facing `facing`, at age `k`: each from its far end in to its near end. */
+export function breathOf(c: Point, facing: Point, k: number): { far: Point; near: Point }[] {
+  const side = angleOf(facing) - BREATH_SIDE;
+  return [-BREATH_SPREAD, 0, BREATH_SPREAD].map((off) => ({
+    far: on(c, ACTOR_RADIUS + BREATH_FAR - 6 * k, side + off),
+    near: on(c, ACTOR_RADIUS + BREATH_NEAR - 3 * k, side + off),
+  }));
+}
+
+/**
+ * Lion's Comfort's breath (#5503): three short steel strokes drawn in to
+ * the chest from the shield side and a faint glow there, 300 ms, only when
+ * its heal gave health; one frame held under reduced motion.
+ */
+export const BREATH: ImpactArt = {
+  life: () => FADE_SECONDS,
+  paintGround() {
+    // The breath is all over the body.
+  },
+  paintAir(painter, frame) {
+    const healed = frame.hits.find((hit) => hit.healed >= 1);
+    if (healed === undefined) {
+      return;
+    }
+    const k = frame.reducedMotion ? 0.5 : clamp01(frame.age / FADE_SECONDS);
+    for (const { far, near } of breathOf(healed.at, healed.facing, k)) {
+      stroke(painter, [far, near], 2, IRON, 0.9 - k * 0.4);
+      stroke(painter, [far, near], 0.8, STEEL_EDGE, 1 - k * 0.4);
+    }
+    painter.fillStyle(STEEL_EDGE, 0.6 * (1 - k));
+    painter.fillCircle(healed.at.x, healed.at.y, 2.5 + 2 * k);
+  },
+  bounds(x, y, radius) {
+    const reach = radius + BREATH_FAR + 2;
+    return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+  },
 };

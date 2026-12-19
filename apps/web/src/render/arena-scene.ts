@@ -1483,6 +1483,8 @@ export class ArenaScene extends Phaser.Scene {
     /** The corpse it exploited and its caster's step (#5411), once found. */
     exploited: Point | undefined;
     step: { readonly from: Point; readonly to: Point } | undefined;
+    /** Where its caster shouted from and faced (#5503), pinned on its first frame with a caster. */
+    shoutedFrom: { readonly at: Point; readonly facing: Point } | undefined;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -2318,6 +2320,7 @@ export class ArenaScene extends Phaser.Scene {
       before: this.previousBodies,
       exploited: undefined,
       step: undefined,
+      shoutedFrom: undefined,
       shaken: false,
     });
   }
@@ -4788,6 +4791,8 @@ export class ArenaScene extends Phaser.Scene {
     }
     const caster = this.drawnActors.find((drawn) => drawn.id === strike.casterId);
     live.spent ??= this.spentAt(strike.spentId);
+    live.shoutedFrom ??=
+      caster === undefined ? undefined : { at: caster.position, facing: facingOf(caster) };
     if (caster !== undefined && this.now - live.startedAt <= STRIKE_RESOLVE) {
       this.resolveStrike(live, caster);
     }
@@ -4808,6 +4813,13 @@ export class ArenaScene extends Phaser.Scene {
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
+      shoutedFrom: live.shoutedFrom,
+      casterDown: strike.casterDown,
+      fallen: strike.fallen.flatMap((id) => {
+        // A corpse raised or gone drops its thread (#5503).
+        const body = this.drawnActors.find((drawn) => drawn.id === id);
+        return body?.dead === true ? [body.position] : [];
+      }),
       source:
         live.sourceId === undefined
           ? undefined
