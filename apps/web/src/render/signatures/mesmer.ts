@@ -13,6 +13,17 @@ import {
   SHRINKING_ARMOR,
 } from "../arcane-illusion.js";
 import {
+  ENERGY_DRAIN,
+  ENERGY_TAP,
+  ETHER_FEAST,
+  FEEDBACK,
+  LEECH_SIGNET,
+  POWER_DRAIN,
+  POWER_LEECH,
+  TEASE,
+  WASTE_NOT_WANT_NOT,
+} from "../arcane-drains.js";
+import {
   ANCESTORS_VISAGE,
   DISTORTION,
   ETHEREAL_BURDEN,
@@ -170,4 +181,14 @@ export const MESMER_SIGNATURES: SignatureTable = {
   "mesmer.illusionary-weaponry": ILLUSIONARY_WEAPONRY,
   "mesmer.distortion": DISTORTION,
   "mesmer.signet-of-illusions": SIGNET_OF_ILLUSIONS,
+  // Inspiration Magic: the energy drains (#5445).
+  "mesmer.power-drain": POWER_DRAIN,
+  "mesmer.power-leech": POWER_LEECH,
+  "mesmer.energy-tap": ENERGY_TAP,
+  "mesmer.energy-drain": ENERGY_DRAIN,
+  "mesmer.ether-feast": ETHER_FEAST,
+  "mesmer.leech-signet": LEECH_SIGNET,
+  "mesmer.waste-not-want-not": WASTE_NOT_WANT_NOT,
+  "mesmer.tease": TEASE,
+  "mesmer.feedback": FEEDBACK,
 };

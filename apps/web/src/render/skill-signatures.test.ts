@@ -89,9 +89,11 @@ describe("the signature registry (#5272)", () => {
  * master's threads (#5408), which run only to a minion it healed or took a
  * condition from: dark-threads.test.ts tests them. So is the corpse spent
  * (#5411), whose step and thread play only from a step or a corpse seen to
- * turn: dark-corpse.test.ts tests them. So is Shield Bash (#5451), whose
- * cast is a marked hit and whose trigger a knocked one: steel-blows.test.ts
- * tests it.
+ * turn: dark-corpse.test.ts tests them. So are the energy drains (#5445),
+ * drawn only on a hit that lost Energy, was cut or had something removed,
+ * the rest being the plain cast: arcane-drains.test.ts tests them. So is
+ * Shield Bash (#5451), whose cast is a marked hit and whose trigger a
+ * knocked one: steel-blows.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -162,6 +164,15 @@ const FLOURISHES: readonly string[] = [
   "necromancer.blood-of-the-master",
   "necromancer.veratas-sacrifice",
   "necromancer.feast-for-the-dead",
+  "mesmer.power-drain",
+  "mesmer.power-leech",
+  "mesmer.energy-tap",
+  "mesmer.energy-drain",
+  "mesmer.ether-feast",
+  "mesmer.leech-signet",
+  "mesmer.waste-not-want-not",
+  "mesmer.tease",
+  "mesmer.feedback",
 ];
 
 /**
