@@ -333,19 +333,7 @@ async function mountMap(
  * blow every `TURN_EVERY` s, and each body as its statuses change over, so a
  * reversal it wears, or one just leaving, opens on its chest (#5394).
  */
-export async function showScene(parent: HTMLElement, sceneIn: DiagramScene): Promise<void> {
-  const q0 = new URLSearchParams(window.location.search);
-  const scene: DiagramScene = {
-    ...sceneIn,
-    map: q0.get("map") ?? sceneIn.map,
-    camera: q0.has("cx")
-      ? {
-          x: Number(q0.get("cx")),
-          y: Number(q0.get("cy")),
-          zoom: Number(q0.get("zoom") ?? sceneIn.camera.zoom),
-        }
-      : sceneIn.camera,
-  };
+export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
   const setup = sceneSetup(scene);
   const { viewport, snapshot, connection, ground } = await mountMap(
     parent,
@@ -357,7 +345,7 @@ export async function showScene(parent: HTMLElement, sceneIn: DiagramScene): Pro
   if (scene.altHeld === true) {
     viewport.scene.setHeldBelow(() => true);
   }
-  const live = BENCH_SCENES.includes(sceneIn);
+  const live = BENCH_SCENES.includes(scene);
   const query = new URLSearchParams(window.location.search);
   viewport.scene.setCreatureFigures(!query.has("discs"));
   const sparks = live && query.has("sparks");
@@ -407,55 +395,6 @@ export async function showScene(parent: HTMLElement, sceneIn: DiagramScene): Pro
   let turned = 0;
   const turnRounds: number[] = [];
   let hits = 0;
-  // LOCAL ONLY (#5499 proof): ?arrows=solo|crowd
-  const arrows = live && query.has("arrows") ? (query.get("arrows") ?? "crowd") : undefined;
-  const ARROW_IDS = (
-    query.get("arrowids") ??
-    "ranger.barrage,ranger.volley,ranger.splinter-shot,ranger.arcing-shot,ranger.crossfire,ranger.precision-shot,ranger.dual-shot,ranger.forked-arrow,ranger.called-shot,ranger.quick-shot,ranger.focused-shot,ranger.needling-shot"
-  ).split(",");
-  const FLIGHT: Record<string, number> = {
-    "ranger.arcing-shot": 0.9,
-    "ranger.called-shot": 0.15,
-    "ranger.focused-shot": 0.15,
-    "ranger.quick-shot": 0.22,
-  };
-  const flightOf = (skill: string): number => FLIGHT[skill] ?? 0.45;
-  const ARROW_EVERY = Number(query.get("every") ?? "1.6");
-  const FAN = Number(query.get("fan") ?? "6");
-  let arrowShots: {
-    id: number;
-    skill: string;
-    from: number;
-    to: number;
-    at: number;
-    struck: boolean;
-    round: number;
-    others: number[];
-  }[] = [];
-  let arrowNext = 0.5;
-  let arrowCount = 0;
-  const arrowLabel = document.createElement("div");
-  arrowLabel.id = "arrow-label";
-  arrowLabel.style.cssText =
-    "position:fixed;left:8px;top:8px;z-index:99;font:600 18px sans-serif;color:#fff;background:#000a;padding:2px 8px";
-  if (arrows === "solo") document.body.append(arrowLabel);
-  const blank = {
-    burned: false,
-    healed: 0,
-    healedFor: 0,
-    removed: 0,
-    removedHexes: 0,
-    removedEnchantments: 0,
-    healthLost: 0,
-    energyLost: 0,
-    energyGained: false,
-    applied: [],
-    knocked: false,
-    marked: false,
-    interrupted: false,
-    raised: false,
-    targeted: false,
-  };
   let framesSince = -1;
   let base: ArenaSnapshot | undefined;
   const startedAt = performance.now();
@@ -524,89 +463,6 @@ export async function showScene(parent: HTMLElement, sceneIn: DiagramScene): Pro
         });
       }
       const clock = (performance.now() - startedAt) / 1000;
-      if (arrows !== undefined && base !== undefined) {
-        const n = base.actors.length;
-        while (arrowNext <= clock) {
-          const skill = ARROW_IDS[arrowCount % ARROW_IDS.length] ?? "ranger.volley";
-          const round = Math.floor(arrowCount / ARROW_IDS.length);
-          const from = Number(query.get("from") ?? "2") % n;
-          const to = Number(query.get("to") ?? "6") % n;
-          const fan = skill === "ranger.barrage" || skill === "ranger.volley";
-          const targets =
-            arrows === "crowd"
-              ? Array.from({ length: n }, (_, i) => i).filter((i) => i !== from)
-              : fan
-                ? Array.from({ length: FAN }, (_, i) => (to + i) % n).filter((i) => i !== from)
-                : [to];
-          for (const t of targets) {
-            arrowShots.push({
-              id: arrowCount * 100 + t,
-              skill,
-              from,
-              to: t,
-              at: arrowNext,
-              struck: false,
-              round,
-              others:
-                skill === "ranger.splinter-shot"
-                  ? [(t + 1) % n, (t + 2) % n].filter((i) => i !== from)
-                  : [],
-            });
-          }
-          const note =
-            skill === "ranger.splinter-shot"
-              ? round % 2 === 0
-                ? " — blocked"
-                : " — lands"
-              : skill === "ranger.dual-shot" || skill === "ranger.forked-arrow"
-                ? round % 2 === 0
-                  ? " — damage 2"
-                  : " — damage 1"
-                : "";
-          arrowLabel.textContent = skill.replace("ranger.", "") + note;
-          arrowCount += 1;
-          arrowNext += ARROW_EVERY;
-        }
-        const baseNow = base;
-        for (const shot of arrowShots) {
-          if (!shot.struck && clock >= shot.at + flightOf(shot.skill)) {
-            shot.struck = true;
-            const two =
-              (shot.skill === "ranger.dual-shot" || shot.skill === "ranger.forked-arrow") &&
-              shot.round % 2 === 0;
-            const blockedNow = shot.skill === "ranger.splinter-shot" && shot.round % 2 === 0;
-            viewport.scene.addSignatureStrike({
-              skillId: shot.skill,
-              casterId: baseNow.actors[shot.from]?.id ?? "",
-              area: undefined,
-              onCaster: false,
-              hits: [
-                {
-                  ...blank,
-                  id: baseNow.actors[shot.to]?.id ?? "",
-                  damage: two ? 2 : 1,
-                  blocked: blockedNow,
-                },
-                ...(blockedNow
-                  ? shot.others.map((o) => ({
-                      ...blank,
-                      id: baseNow.actors[o]?.id ?? "",
-                      damage: 1,
-                      blocked: false,
-                    }))
-                  : []),
-              ],
-              energy: false,
-              burnSeconds: 3,
-              casterPaid: 0,
-              casterLost: false,
-              spentId: undefined,
-              stepped: false,
-            });
-          }
-        }
-        arrowShots = arrowShots.filter((shot) => clock < shot.at + flightOf(shot.skill) + 0.1);
-      }
       if (locks && base !== undefined) {
         // The same path as a match's: each message through the combat feedback.
         const match = connection.getSnapshot();
@@ -649,34 +505,10 @@ export async function showScene(parent: HTMLElement, sceneIn: DiagramScene): Pro
           turn(base.actors[(turned * 3) % base.actors.length]?.id ?? "");
         }
       }
-      if ((fireAreas || statusLooks || locks || arrows !== undefined) && base !== undefined) {
-        const actorsNow = base.actors;
+      if ((fireAreas || statusLooks || locks) && base !== undefined) {
         viewport.scene.setSnapshot({
           ...base,
           clock,
-          projectiles:
-            arrows === undefined
-              ? base.projectiles
-              : arrowShots
-                  .filter((shot) => clock < shot.at + flightOf(shot.skill))
-                  .map((shot) => {
-                    const a = actorsNow[shot.from];
-                    const b = actorsNow[shot.to];
-                    return {
-                      id: shot.id,
-                      skillId: undefined,
-                      attackSkillId: shot.skill,
-                      sprite: "arrow" as const,
-                      from: a?.position ?? { x: 0, y: 0 },
-                      to: b?.position ?? { x: 0, y: 0 },
-                      fromLayer: 0,
-                      toLayer: 0,
-                      launchedAt: shot.at,
-                      flightSeconds: flightOf(shot.skill),
-                      colour: 0xffffff,
-                      spell: false,
-                    };
-                  }),
           groundEffects: fireAreas
             ? scene.actors.map((at, index) => fireArea(areaSkills, index, at, clock))
             : base.groundEffects,
