@@ -97,7 +97,9 @@ describe("the signature registry (#5272)", () => {
  * Taste of Pain and Virulence (#5413), drawn only on a heal or on what a
  * hit was `applied`: dark-chills.test.ts tests them. So are Rotting Flesh,
  * Contagion, Tainted Flesh and Withering Aura (#5414), drawn only on what a
- * hit was `applied`: dark-chills.test.ts tests them too.
+ * hit was `applied`: dark-chills.test.ts tests them too. So are the mantras'
+ * pays (#5461), drawn only with the frame's `energy` or on a heal:
+ * arcane-mantras.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "necromancer.taste-of-pain",
@@ -190,6 +192,11 @@ const FLOURISHES: readonly string[] = [
   "mesmer.discharge-enchantment",
   "mesmer.drain-delusions",
   "mesmer.extend-conditions",
+  "mesmer.mantra-of-flame",
+  "mesmer.mantra-of-earth",
+  "mesmer.mantra-of-frost",
+  "mesmer.mantra-of-lightning",
+  "mesmer.mantra-of-signets",
 ];
 
 /**

@@ -489,7 +489,10 @@ export function showCombatFeedback(
   }
   if (
     message.events.some(
-      (event) => event.kind === "attack-blocked" || event.kind === "attack-missed",
+      (event) =>
+        event.kind === "attack-blocked" ||
+        event.kind === "attack-missed" ||
+        event.kind === "interrupt-missed",
     )
   ) {
     scene.addGuardBeats(message);
