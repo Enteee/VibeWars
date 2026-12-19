@@ -1595,6 +1595,43 @@ describe("signature strikes (#5279)", () => {
     expect(impacts).toEqual([]);
     expect(texts.length).toBeGreaterThan(0);
   });
+
+  it("keeps the gold star under an attack skill's strike (#5472)", () => {
+    const strikes: SignatureStrike[] = [];
+    const impacts: Impact[] = [];
+    const powerShot: CombatMessage = {
+      ...mindBurn,
+      skillId: "ranger.power-shot",
+      events: [{ kind: "damage", targetId: "them", amount: 60, unreduced: 60, critical: false }],
+    };
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: (added) => impacts.push(...added),
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: (strike) => strikes.push(strike),
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      powerShot,
+      SNAPSHOT,
+      0,
+    );
+    expect(strikes.map((strike) => strike.skillId)).toEqual(["ranger.power-shot"]);
+    expect(impacts.length).toBeGreaterThan(0);
+  });
 });
 
 describe("playsAtCaster (#5386)", () => {

@@ -312,6 +312,7 @@ export function createLocalConnection(options: {
           id: shot.id,
           attackerId: shot.attackerId,
           skillId: shot.skillHit?.kind === "spell" ? shot.skillHit.skill.id : undefined,
+          attackSkillId: shot.skillHit?.kind === "attack" ? shot.skillHit.skill.id : undefined,
           from: shot.from,
           to: shot.aimPoint,
           fromLayer: shot.fromLayer,

@@ -668,6 +668,7 @@ export function toArenaSnapshot(
       return {
         id: shot.id,
         skillId: shot.skillId,
+        attackSkillId: shot.attackSkillId,
         sprite: projectileSprite(shooter?.weaponId, shot.skillId, shooter?.creature?.look),
         from: shot.from,
         to: shot.to,

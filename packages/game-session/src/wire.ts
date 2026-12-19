@@ -846,7 +846,7 @@ export function playerSnapshot(
 }
 
 function projectileSnapshot(shot: WireProjectile): ProjectileSnapshot {
-  return { ...shot, skillId: absent(shot.skillId) };
+  return { ...shot, skillId: absent(shot.skillId), attackSkillId: absent(shot.attackSkillId) };
 }
 
 /** The most seats' cosmetics a viewer keeps (ADR-0056): two full lobbies' worth. */
