@@ -8,13 +8,16 @@
 //   draws a band for `stance` and brass for `enchantment` only), so it is a
 //   mark ON THE BODY'S OWN RIM, inside the band's radius (r-4.5..r-0.5), and
 //   a stance's band can be worn outside it. The back of the rim is the guard
-//   (the yoke: Dolyak, Endure Pain), the weapon hand's side is the swing (the
-//   edge: Warrior's Cunning, Rage of the Ntouka), as board B's back and front.
+//   (the yoke: Dolyak, Endure Pain), the rim's front, 0.2 rad above the
+//   facing, is the swing (the sliver: Warrior's Cunning, Rage of the Ntouka),
+//   as board B's back and front. The back marks slide round the rim to keep
+//   the top clear: the rim's top is Arcane's, in screen space.
 // - the charge: a signet held in the weapon, a spark-white bead in an iron
 //   collar on the blade, at the tip (Signet of Strength, the +5 on attacks)
 //   or at the hilt (Signet of Stamina, the body's health). It forms over the
-//   cast (the gather) and breaks on the hit that spends it (board B's spend,
-//   thrown off the blade).
+//   cast (the gather) and breaks on the attack that spends it (board B's
+//   spend, thrown off the blade): Strength's thirteenth swing, hit, miss or
+//   block; Stamina's first hit.
 // - the bark: a shout is the renderer's cool ring leaving the body, and
 //   Steel's is a hard steel edge riding that ring, in front of the body or
 //   toward the foe it named. Never a second ring.
@@ -36,6 +39,27 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
   /** The rim band the worn steel rides: inside the body's edge, under the band. 4 u, so 4 px at game zoom. */
   const RIM_IN = BODY - 4.5;
   const RIM_OUT = BODY - 0.5;
+  /** The rim's top, in screen space, is Arcane's: this many rad each side of screen-up stay free. */
+  const TOP_FREE = 0.5;
+  /** The pennant's tip never stands higher than this over the centre, u: under the bar at r+8. */
+  const PENNANT_TOP = BODY + 5;
+  /** Screen-up, in a y-down canvas. */
+  const UP = -Math.PI / 2;
+  /** A signed angle wrapped to (-π, π]. @param {number} a */
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  /**
+   * Where a back mark of half-width `half` sits: opposite the facing, slid
+   * round the rim until its whole width clears the top. A body facing the
+   * camera carries its back marks to the side, screen-right, not over the badge.
+   * @param {Pt} v the way the body faces @param {number} half the mark's half-width, rad
+   */
+  const backOf = (v, half) => {
+    const back = ang(v) + Math.PI;
+    const d = wrap(back - UP);
+    const keep = TOP_FREE + half;
+    if (Math.abs(d) >= keep) return back;
+    return UP + (d > -1e-9 ? keep : -keep); // a dead tie goes screen-right
+  };
   /** The renderer's shout ring: cool, 2 px, leaving the body's edge over 0.3 s (shout-marks.ts). */
   const SHOUT = "#9fdcff";
 
@@ -65,8 +89,8 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
    * @param {Pt} c @param {Pt} v the way it faces
    */
   const yoke = (c, v, heavy = false) => {
-    const back = ang(v) + Math.PI;
     const span = heavy ? 0.75 : 1.05;
+    const back = backOf(v, span);
     let s = segment(
       c,
       RIM_IN,
@@ -293,7 +317,7 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
    * single bare thread, nothing to mend. @param {Pt} c @param {Pt} v @param {number} count
    */
   const stitches = (c, v, count) => {
-    const back = ang(v) + Math.PI;
+    const back = backOf(v, 0.9);
     const n = Math.min(4, count);
     let s = line(
       arc(c, u(RIM_IN + 1.5), back - 0.9, back + 0.9),
@@ -336,16 +360,20 @@ export const steelSignetVocab = (/** @type {number} */ S) => {
   };
 
   /**
-   * The pennant: I Will Avenge You worn, a steel strip standing off the back
-   * of the rim, iron-edged and lit at its tip, leaning the way the body
+   * The pennant: I Will Avenge You worn, a steel strip on a pole standing
+   * screen-up off the back of the rim, iron-edged and lit at its tip,
+   * streaming out away from the body. The pole is 12 u but never tops r+5
+   * over the centre, so it stays under the bar whichever way the body
    * faces. One size however many fell. @param {Pt} c @param {Pt} v
    */
   const pennant = (c, v) => {
-    const back = ang(v) + Math.PI;
+    const back = backOf(v, 0.35);
     const root = on(c, u(RIM_OUT), back);
     const up = /** @type {Pt} */ ([0, -1]);
-    const pole = add(root, up, u(9));
-    const tip = add(add(pole, v, u(7.5)), up, -u(1.5));
+    const rise = Math.min(u(12), root[1] - (c[1] - u(PENNANT_TOP)));
+    const pole = add(root, up, rise);
+    const out = /** @type {Pt} */ ([Math.cos(back) >= 0 ? 1 : -1, 0]);
+    const tip = add(add(pole, out, u(7.5)), up, -u(1.5));
     const low = add(pole, up, -u(5));
     return (
       line([root, pole], STEEL.iron, u(1.6), 1) +

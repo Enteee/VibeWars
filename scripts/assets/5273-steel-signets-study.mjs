@@ -6,7 +6,7 @@
 // stances, #5448) the four grammars the later Warrior boards inherit: the
 // worn steel (a buff that is not a stance, a mark on the body's own rim
 // inside the band), the charge (a signet held in the blade, broken by the
-// hit that spends it), the bark (a steel edge riding the renderer's shout
+// attack that spends it), the bark (a steel edge riding the renderer's shout
 // ring, never a second ring) and the breath (a heal drawn in, a blade
 // re-lit). Row 0 is the language, then a row of four beats per skill (the
 // cast or the shout, worn, the payoff or the end, the other case), then the
@@ -208,7 +208,7 @@ const rows = [];
     ],
     captions: [
       "The worn steel: a buff that is not a stance has no band, so it is a mark on the body's own rim, r-4.5..r-0.5, inside where a band would sit. The guard is the yoke at the back (left, Dolyak's iron and pegs); the swing is the sliver by the weapon hand (right).",
-      "The charge: a signet held in the blade, a spark-white bead in an iron collar. At the tip it is the attacks (Signet of Strength); at the hilt the body (Signet of Stamina). It forms over the cast and breaks on the hit that spends it, thrown off with board B's spark.",
+      "The charge: a signet held in the blade, a spark-white bead in an iron collar. At the tip it is the attacks (Signet of Strength); at the hilt the body (Signet of Stamina). It forms over the cast and breaks on the attack that spends it, thrown off with board B's spark.",
       "The bark: the renderer's shout ring is one cool 2 px ring leaving the body over 0.3 s (shout-marks.ts). Steel's shout is a hard iron-outlined steel edge riding that ring, in front of the body or toward the foe it named. Never a second ring, never a change to the ring.",
       "The breath: Lion's Comfort's steel drawn in to the chest from the shield side (left), the one place the blows have not used, and Flourish's edge re-lit along the blade hilt to tip (right). Both are a cast skill's impact at the caster, over the renderer's own floats.",
     ],
@@ -326,8 +326,11 @@ const rows = [];
       }),
       scene({ actors: [warrior(ME, FOE, "rest", D.held(ME, FOE, "tip"))] }),
       scene({
-        actors: [warrior(ME, FOE, "rest", D.breakHeld(ME, FOE, "tip", 0.45)), foe(FOE)],
-        air: float(FOE, "-34"),
+        actors: [
+          warrior(ME, FOE, "rest", D.breakHeld(ME, FOE, "tip", 0.45)),
+          foe(FOE, { stance: true }),
+        ],
+        air: D.guard(FOE, ME) + float(FOE, "Blocked", "#c9d1d9"),
       }),
       scene({
         Z: 2.6,
@@ -337,7 +340,7 @@ const rows = [];
     captions: [
       "The cast, 1 s: a steel ring tightening onto the blade's tip over `CastFrame.beat`, the renderer's own cast glow at the hand under it. The gather is the family's signet cast; the later boards' signets inherit it.",
       "Worn: the charge, a spark-white bead in an iron collar at the tip, held while the status lasts (`endsAt: null`, wire.ts:176). The attacks left are not on the wire (a status goes out as id and times, wire.ts:794), so it holds one state and never counts down.",
-      "The end: the thirteenth hit spends it. `spentBy` names the attack skill, or the render-only `endedBySwing` a plain hit; either way the break throws the bead off the blade along the swing with board B's spark, 250 ms, as the hit's own float plays on the foe.",
+      "The end: the thirteenth attack, hit, miss or block (spendAttack counts all three); spentBy names an attack skill, a plain swing sets endedBySwing. The break throws the bead off along the swing with board B's spark, 250 ms. Blocked here: it plays beside the guard flare.",
       "Close-up, 2.6x. The collar is iron 2.6 u at the tip, the bead 1.6 u spark; the blade is board A's as `weapon()` poses it, so the charge rides whichever weapon the body holds. Both charges can be held at once (row 7).",
     ],
   });
@@ -533,8 +536,8 @@ const rows = [];
     ],
     captions: [
       "The shout: the ring and the bark, and a thin steel thread to each dead ally within compass range, lit at the body's end, leaving with the ring. The dead are read from the snapshot (`dead`, `team`, position) as a render-only field, as `castCorpses` reads corpses.",
-      "Worn: the pennant, a steel strip standing off the back of the rim, iron-edged and lit at its tip, leaning the way the body faces. One size however many fell and however long it lasts: the duration is 10 s per ally and the look does not scale.",
-      "Close-up, 2.6x: an iron pole 1.6 u from r-1 up to r+8 at the back, the strip 7.5 u long, steel with an iron rim and a spark tip. Over a yoke it stands above it: the yoke is on the rim, the pennant off it.",
+      "Worn: the pennant, a steel strip on a pole standing screen-up off the back of the rim, iron-edged and lit at its tip, streaming out away from the body. One size however many fell and however long it lasts: the duration is 10 s per ally and the look does not scale.",
+      "Close-up, 2.6x: an iron pole 1.6 u, 12 u up from the back of the rim but never over r+5 above the centre, the strip 7.5 u out, steel with an iron rim and a spark tip. Facing the camera, pole and strip slide to the side, screen-right, off the top; the stack panel shows it.",
       "The other case, no dead ally: the status is not applied at all (its duration is 0 plus 10 s each), so only the renderer's ring and the bark play. No thread, no pennant. The player sees a shout that bought nothing, which is the truth.",
     ],
   });
@@ -730,11 +733,28 @@ extraRow(
       text(p3[0] - 16, y + 36, "Mesmer", 9, C.ink),
   });
 
-  const c = /** @type {Pt} */ ([110, 120]);
+  const c = /** @type {Pt} */ ([66, 124]);
   const ct = add(c, FACE, 90);
+  // The same body facing the camera: its back is the rim's top, so the back marks slide right.
+  const cs = /** @type {Pt} */ ([186, 124]);
+  const south = /** @type {Pt} */ ([0, 1]);
+  const charmTop = /** @type {Pt} */ ([cs[0], cs[1] - (BODY + 1.25) * 2.6]);
+  const charm2 = `<polygon points="${f(charmTop[0])},${f(charmTop[1] - 10.4)} ${f(charmTop[0] + 7.8)},${f(charmTop[1])} ${f(charmTop[0])},${f(charmTop[1] + 10.4)} ${f(charmTop[0] - 7.8)},${f(charmTop[1])}" fill="#f0b7e6" stroke="#5b2f5a" stroke-width="2.08"/>`;
   const stack = scene({
     Z: 2.6,
     actors: [
+      warrior(
+        cs,
+        add(cs, south, 90),
+        "rest",
+        D2.yoke(cs, south) +
+          D2.yoke(cs, south, true) +
+          D2.stitches(cs, south, 2) +
+          D2.pennant(cs, south) +
+          charm2,
+        { band: true, enchanted: true },
+        D2,
+      ),
       warrior(
         c,
         ct,
@@ -840,7 +860,7 @@ extraRow(
       ],
       [
         stack,
-        "The stack, 2.6x: four buffs, both signets, Frenzy's teeth on the band, the brass ring and the hex halo. Dolyak's iron sits over Endure Pain's wider steel, Rage's gold and teeth over Cunning's sliver; the charges are off the body. Band, brass and bar untouched.",
+        "The stack, 2.6x. Left: four buffs, both signets, Frenzy's teeth, brass and halo; the heavier of each pair on top, band and bar untouched. Right, facing the camera: yokes, stitches and pennant slide to the side, screen-right, off the charm's top; the pennant under r+5.",
         STUDY,
       ],
       [
@@ -897,7 +917,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · the rim r-4.5..r-0.5 (the yoke and stitches behind, the sliver 0.2 rad above the facing) · pegs to r+4.2 · pennant to r+5 · the charge at the tip or 4.5 u up the blade · the breath r+9 in to r+3`,
+    `bodies ${String(BODY)} u · the rim r-4.5..r-0.5 (yoke and stitches behind, off the top; sliver 0.2 rad above the facing) · pegs to r+4.2 · pennant under r+5 · the charge at the tip or 4.5 u up the blade · the breath r+9 in to r+3`,
     10,
     C.inkDim,
   ) +

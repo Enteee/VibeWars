@@ -18,7 +18,7 @@ is the reasoning and the renderer notes.
 The family's job: the four timed self-buffs read as Strength's worn
 steel, quieter than a stance and apart from it, since a stance can be
 worn on top of each; the two endless signets read as a charge held in
-the weapon that breaks on the hit that spends it; the four shouts read as
+the weapon that breaks on the attack that spends it; the four shouts read as
 steel voiced, a hard edge on the renderer's cool shout ring and never a
 second ring; Lion's Comfort and Flourish read as a breath taken, one heal
 and one reload. Every look sits on top of what the renderer already
@@ -50,14 +50,23 @@ carry over: the back of the rim is the guard, the front is the swing.
   and three iron teeth trailing it round the rim.
 - The **stitches** (I Will Survive) and the **pennant** (I Will Avenge
   You) are the shouts' worn marks, both at the back: stitches across the
-  rim, one per condition; a steel strip standing off it, one size.
+  rim, one per condition; a steel strip on a pole standing screen-up off
+  the rim, streaming out away from the body, one size.
+- **The back moves with the facing, the top does not.** The yoke, the
+  stitches and the pennant sit opposite the facing, and a body facing
+  the camera has its back at the rim's top, which is Arcane's. So every
+  back mark slides round the rim until its whole width clears a sector
+  0.5 rad each side of screen-up: a south-facer carries its yoke and
+  pennant to the side, screen-right. The pennant's pole rises 12 u but never
+  tops r+5 over the centre, so it stays under the bar at r+8 whichever
+  way the body faces.
 
 **The charge** is a signet held in the weapon: a spark-white bead in an
 iron collar on the blade, as `weapon()` poses it. At the tip it is the
 attacks (Signet of Strength, +5 on each); at the hilt it is the body
 (Signet of Stamina, the health). A signet with a cast bar forms it over
 the cast (the **gather**, a steel ring tightening onto the blade over
-`CastFrame.beat`), and the hit that spends it throws it off the blade
+`CastFrame.beat`), and the attack that spends it throws it off the blade
 with board B's spark (the **break**, 250 ms). Both charges fit one
 blade, 10.5 u apart at 2.6x.
 
@@ -82,7 +91,8 @@ maximum Health, the +5, the regeneration and the Energy are the
 catalog's; the frame carries none of them and the looks key on
 `startedAt`/`endsAt`, `moving`, `facing`, `worn`, `spentBy`,
 `endedBySwing`, the hits and `energy` only. The rim's top and the band's
-top stay free: they are Arcane's.
+top stay free, in screen space: they are Arcane's, and the back marks
+slide off them (Family language).
 
 ## The twelve
 
@@ -104,8 +114,10 @@ and the other case. Costs, times and durations are the catalog's at rank
    `recharge-lengthened` trigger. The adrenaline is unseen.
 4. **Signet of Strength** (signet, 1 s, 45 s): the next 13 attacks deal
    +5. The gather at the tip over the cast, the charge at the tip worn,
-   the break on the thirteenth hit (`spentBy` or `endedBySwing`). It
-   holds one state: the count is not on the wire.
+   the break on the thirteenth attack, hit, miss or block (`spentBy` or
+   `endedBySwing`). It holds one state: the count is not on the wire. A
+   blocked thirteenth plays the break beside the renderer's guard flare:
+   the bead leaves the blade as the flare stands on the shield.
 5. **"You Will Die!"** (5e, 15 s): adrenaline if the foe is under 90%.
    The bark toward the foe, the sight on it for 1 s, no worn mark. The
    same mark whether the foe is under 90% or not (open point 1).
@@ -163,7 +175,7 @@ wearing both still reads "guarded" at the back and "swinging" at the
 front, and the heavier of each pair is on top. The charges are off the
 body on the blade. The band, the brass and the bar are untouched; nothing
 of ours reaches r+8 except the pegs' feet (r+4.2) and the pennant's tip
-(r+8 at the back, under no bar). Row 1's last panel is the stack the
+(r+5 at most, under the bar). Row 1's last panel is the stack the
 card asked for: Dolyak's yoke inside Flail's band and drag, two metals at
 two radii, both saying "slow".
 
@@ -227,10 +239,14 @@ Checked against `origin/main` `packages/game-core/src/skills/statuses/warrior.ts
   (1 s), under the renderer's cast glow. Lion's Comfort's cast draws
   nothing of ours; Flourish's draws the reload's first part.
 - **The break** keys on the status's end with a cause: `spentBy` for an
-  attack skill's hit, and the render-only `endedBySwing` board B defined
-  (the status gone in the same frame as a plain `attack-hit` by the
-  bearer) for a plain swing. Signet of Strength ends on its thirteenth
-  attack (`endsAfterAttackCount: 13`), Signet of Stamina on the first hit
+  attack skill's use, and `endedBySwing` (#5485, `skill-signatures.ts`:
+  whether a swing or arrow ended this status, from its `status-expired`
+  in that swing's `cause: "weapon"` message) for a plain swing. Signet of
+  Strength ends on its thirteenth attack, hit, miss or block
+  (`endsAfterAttackCount: 13`; `spendAttack` in `status.ts` counts all
+  three, at the attack), so a missed or blocked thirteenth still sets
+  `endedBySwing`: the swing's message carries the `status-expired` with
+  no `attack-hit`. Signet of Stamina ends on the first hit
   (`endsWhenBearerHits`). The count of attacks left (`attacksMadeLeft`)
   is not on the wire and the look does not need it: the charge is one
   state until its break.
@@ -281,9 +297,11 @@ Checked against `origin/main` `packages/game-core/src/skills/statuses/warrior.ts
   maximum on its own; no look reads `maxHealth`, and the maximum falling
   at the end is the bar's and the float's, not ours.
 - **Stack rules**: the worn marks stay inside r-0.5 (the pegs to r+4.2
-  below the body, the pennant to r+8 behind it, both away from the bar),
-  so the band at r+0.5..r+2, the brass at r+3.4, the bar at r+8 and the
-  hex halo stay clear. The pairs that share a place (the two yokes, the
+  below the body, the pennant to r+5 at most, both under the bar), so the
+  band at r+0.5..r+2, the brass at r+3.4, the bar at r+8 and the hex
+  halo stay clear. The back marks slide off the top sector (0.5 rad each
+  side of screen-up), so a body facing the camera keeps its badge and
+  Arcane's charms clear; the stack panel shows it. The pairs that share a place (the two yokes, the
   two slivers) are drawn heavier on top: Dolyak over Endure Pain, Rage
   over Cunning, in definition order.
 - Reduced motion: as the section above; every motion beat is one frame
