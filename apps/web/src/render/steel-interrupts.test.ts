@@ -279,7 +279,9 @@ describe("the steel interrupts (#5488)", () => {
     expect(coloured(readied(casting(0.5)), FLETCH).length).toBeGreaterThan(0);
     expect(spark(casting(0.2, { reducedMotion: true }))).toBeCloseTo(7, 5);
     expect(
-      readied(casting(0, { beat: { phase: "stopped", skillId: ACCURACY, since: 0.01 } })),
+      readied(
+        casting(0, { beat: { phase: "stopped", skillId: ACCURACY, since: 0.01, progress: 0.3 } }),
+      ),
     ).toEqual([]);
     expect(
       readied(casting(0, { beat: { phase: "released", skillId: ACCURACY, since: 0.2 } })),
