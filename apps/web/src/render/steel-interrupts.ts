@@ -12,7 +12,6 @@ import type {
 } from "./skill-signatures.js";
 import {
   CHEST_AT,
-  FLETCH,
   HANDOVER_SECONDS,
   PIERCE_PAST,
   PLAIN,
@@ -34,6 +33,7 @@ import {
   type Arrow,
   type Landing,
 } from "./steel-arrows.js";
+import { readiedSpark } from "./steel-preparations.js";
 import { IRON, STEEL, STEEL_EDGE, paintSpark, star, turn } from "./steel-vocab.js";
 
 /**
@@ -73,10 +73,6 @@ const DAZE_SPREAD = [-4, 0, 4] as const;
 const BITE_STAR = 4.5;
 const BITE_SPARKS = [-0.4, 0.4] as const;
 const BITE_REACH = 7;
-/** The readied spark: from and to, px, over the cast, and how fast it goes once let go, s. */
-const READY_FROM = 3;
-const READY_TO = 7;
-const READY_GONE = 0.15;
 
 /** How an interrupting shot looks: board A's arrow, and its second bite. */
 interface Shot {
@@ -252,29 +248,10 @@ const PLAIN_SHOT = { bite: false } as const;
 /**
  * Disrupting Accuracy's cast: a six-point steel spark at the bow hand, the
  * fletch's green at its heart, growing from 3 to 7 px with the cast, gone as
- * the cast lets go or stops. At full size under reduced motion.
+ * the cast lets go or stops. At full size under reduced motion. The
+ * preparations' take (#5516) is the same spark with a head in its heart.
  */
-export const READIED_SPARK: CastArt = {
-  paintGround() {
-    // The spark is all at the hand.
-  },
-  paintAir(painter, frame) {
-    const { beat } = frame;
-    if (beat.phase === "stopped") {
-      return;
-    }
-    const alpha =
-      beat.phase === "casting" ? 1 : frame.reducedMotion ? 0 : 1 - clamp01(beat.since / READY_GONE);
-    if (alpha <= 0) {
-      return;
-    }
-    const grown = frame.reducedMotion || beat.phase === "released" ? 1 : clamp01(beat.progress);
-    const radius = READY_FROM + (READY_TO - READY_FROM) * grown;
-    star(painter, frame.hand, radius + 1.1, IRON, alpha, 6);
-    star(painter, frame.hand, radius, STEEL, alpha, 6);
-    star(painter, frame.hand, radius * 0.42, FLETCH, alpha, 4);
-  },
-};
+export const READIED_SPARK: CastArt = readiedSpark();
 
 // --- The eight --------------------------------------------------------------------
 

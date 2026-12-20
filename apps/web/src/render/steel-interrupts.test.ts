@@ -10,7 +10,7 @@ import {
 } from "./skill-signatures.js";
 import { ELITE_RIM, FLETCH, STEEL as ARROW_STEEL, STEEL_IRON } from "./steel-arrows.js";
 import { pinBounds } from "./steel-interrupts.js";
-import { SPARK, STEEL } from "./steel-vocab.js";
+import { IRON, SPARK, STEEL } from "./steel-vocab.js";
 import { hit, marks, shot, strike, type Mark } from "./signatures/test-support.js";
 
 /** Marksmanship board B (#5488): the seven interrupting shots. */
@@ -266,6 +266,23 @@ describe("the steel interrupts (#5488)", () => {
     const still = (age: number) =>
       both(id, strike(age, { hits: [everything], reducedMotion: true }));
     expect(still(0.02)).toEqual(still(0.12));
+  });
+
+  it("keeps the readied spark three stars, iron, steel and the green heart (#5516)", () => {
+    for (const progress of [0, 0.5, 0.9, 1]) {
+      const painted = readied(casting(progress));
+      const radius = 3 + 4 * progress;
+      expect(painted.map((mark) => [mark.name, mark.colour, mark.alpha])).toEqual([
+        ["fillPoints", IRON, 1],
+        ["fillPoints", STEEL, 1],
+        ["fillPoints", FLETCH, 1],
+      ]);
+      expect(painted.map((mark) => reachOf(mark, casting(progress).hand))).toEqual([
+        expect.closeTo(radius + 1.1, 5),
+        expect.closeTo(radius, 5),
+        expect.closeTo(radius * 0.42, 5),
+      ]);
+    }
   });
 
   it("grows the readied spark from 3 to 7 px with the cast, and lets it go", () => {
