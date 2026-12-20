@@ -80,7 +80,8 @@ still binds; what changes is where the chain ends.
   board A's three-stake aura stance on a living, red-ringed body. Dulled
   Weapon drives one stake ahead and runs a chain up to the weapon hand,
   pinning the blade to the ground, which sheds ash for the hex's whole
-  life. No cuff and no band on a foe: the seat (feet, or stake and
+  life. Binding Chains bites on a step: the chains snap taut and lit
+  for the frame and ash bursts at the feet, on the pulse's own message. No cuff and no band on a foe: the seat (feet, or stake and
   chain) tells a hex from a weapon spell at any zoom, and iron and ash
   with no hue tell it from a Necromancer's violet smoke and a Mesmer's
   pink charms.
@@ -121,19 +122,19 @@ Rows 1 to 11, four beats each: the cast (the lay as far as it has run),
 the land (the cuff shut, the band settled, the tag out), the worn or
 the work, and the end or the other state. Numbers at rank 12.
 
-| Row | Skill                           | Cost, cast, recharge | Wear  | The claim on the body                                                               | The work drawn                                                                    | The end drawn                                                                                                     |
-| --- | ------------------------------- | -------------------- | ----- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| 1   | Brutal Weapon                   | 10, 1 s, 15 s        | 34 s  | two links, the heaviest and darkest band, the weight tag                            | none: the +13 is inside the weapon message's amount                               | the other state: suppressed, band thinned to three flakes, cuff dim                                               |
-| 2   | Ghostly Weapon                  | 3, 1/4 s, 1 s        | 17 s  | one link, the palest band, the hollow tag                                           | none on the swing                                                                 | spent: `status-expired` in the swing's message, the ring springs open lit                                         |
-| 3   | Guided Weapon                   | 5, 2 s, 12 s         | 8.8 s | two links, the band 9 u past the tip, the point tag                                 | none: nothing says a block was beaten (cut)                                       | expired, the plain shed                                                                                           |
-| 4   | Sundering Weapon                | 5, 1 s, 10 s         | 8.8 s | two links, the band split at the middle and shedding, the cleft tag                 | each hit: its own skill message, the cleft lights at the victim's rim, ash bursts | the third hit: `status-expired` in the swing, the cuff springs open unlit                                         |
-| 5   | Vital Weapon                    | 5, 1 s, 2 s          | 25 s  | two links, the band thick at the near half with the dark core line, the full ring   | none: the bar is the renderer's, the 148 never written                            | expired, the plain shed                                                                                           |
-| 6   | Weapon of Quickening (elite)    | 5, 1 s, 5 s          | 21 s  | two links, the band wound round the blade, the wheel tag                            | none: the cooldown sweep is the renderer's                                        | expired, the plain shed                                                                                           |
-| 7   | Binding Chains                  | 10, 1 s, 15 s        | 3 s   | three stakes round the feet, chains to the hem, the shackle tag                     | none: the step's 24 is a `degeneration` with no skill id (cut)                    | expired or removed: chains slack, stakes fade, tag crumbles                                                       |
-| 8   | Dulled Weapon                   | 15, 1 s, 20 s        | 17 s  | a stake ahead, a chain up to the hand, the blade pinned and shedding, the blunt tag | none: the 17 and the lost crit are inside the amount and the crit flag (cut)      | expired or removed: the chain crumbles from the hand down                                                         |
-| 9   | Armor of Unfeeling              | 10, 1 s, 20 s        | 30 s  | the shell over the shoulders, the shell tag                                         | none: the 10 is never shown                                                       | the other state: braced, the crust thick and iron-lit while casting a binding ritual                              |
-| 10  | Mighty Was Vorizun              | 5, 2 s, 30 s         | 51 s  | the held urn, lidded, on the wrist loop, the lidded-urn tag                         | none: the armour and the Energy ceiling are the renderer's                        | the drop: the urn tips off the hand and empties on the way down                                                   |
-| 11  | Signet of Ghostly Might (elite) | 0, 1 s, 5 s          | 10 s  | the collar at the hem, the crown, the creature a sixth taller                       | none: the +29 is inside the creature's weapon message                             | consumed: `status-expired` and `creature-destroyed` together, the collar springs open under board A's killed wind |
+| Row | Skill                           | Cost, cast, recharge | Wear  | The claim on the body                                                               | The work drawn                                                                                 | The end drawn                                                                                                     |
+| --- | ------------------------------- | -------------------- | ----- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 1   | Brutal Weapon                   | 10, 1 s, 15 s        | 34 s  | two links, the heaviest and darkest band, the weight tag                            | none: the +13 is inside the weapon message's amount                                            | the other state: suppressed, band thinned to three flakes, cuff dim                                               |
+| 2   | Ghostly Weapon                  | 3, 1/4 s, 1 s        | 17 s  | one link, the palest band, the hollow tag                                           | none on the swing                                                                              | spent: `status-expired` in the swing's message, the ring springs open lit                                         |
+| 3   | Guided Weapon                   | 5, 2 s, 12 s         | 8.8 s | two links, the band 9 u past the tip, the point tag                                 | none: nothing says a block was beaten (cut)                                                    | expired, the plain shed                                                                                           |
+| 4   | Sundering Weapon                | 5, 1 s, 10 s         | 8.8 s | two links, the band split at the middle and shedding, the cleft tag                 | each hit: its own skill message, the cleft lights at the victim's rim, ash bursts              | the third hit: `status-expired` in the swing, the cuff springs open unlit                                         |
+| 5   | Vital Weapon                    | 5, 1 s, 2 s          | 25 s  | two links, the band thick at the near half with the dark core line, the full ring   | none: the bar is the renderer's, the 148 never written                                         | expired, the plain shed                                                                                           |
+| 6   | Weapon of Quickening (elite)    | 5, 1 s, 5 s          | 21 s  | two links, the band wound round the blade, the wheel tag                            | none: the cooldown sweep is the renderer's                                                     | expired, the plain shed                                                                                           |
+| 7   | Binding Chains                  | 10, 1 s, 15 s        | 3 s   | three stakes round the feet, chains to the hem, the shackle tag                     | each step: the pulse's own skill message, the chains snap taut and lit, ash bursts at the feet | expired or removed: chains slack, stakes fade, tag crumbles                                                       |
+| 8   | Dulled Weapon                   | 15, 1 s, 20 s        | 17 s  | a stake ahead, a chain up to the hand, the blade pinned and shedding, the blunt tag | none: the 17 and the lost crit are inside the amount and the crit flag (cut)                   | expired or removed: the chain crumbles from the hand down                                                         |
+| 9   | Armor of Unfeeling              | 10, 1 s, 20 s        | 30 s  | the shell over the shoulders, the shell tag                                         | none: the 10 is never shown                                                                    | the other state: braced, the crust thick and iron-lit while casting a binding ritual                              |
+| 10  | Mighty Was Vorizun              | 5, 2 s, 30 s         | 51 s  | the held urn, lidded, on the wrist loop, the lidded-urn tag                         | none: the armour and the Energy ceiling are the renderer's                                     | the drop: the urn tips off the hand and empties on the way down                                                   |
+| 11  | Signet of Ghostly Might (elite) | 0, 1 s, 5 s          | 10 s  | the collar at the hem, the crown, the creature a sixth taller                       | none: the +29 is inside the creature's weapon message                                          | consumed: `status-expired` and `creature-destroyed` together, the collar springs open under board A's killed wind |
 
 The six weapon spells are the same spell with six bands and six tags; a
 player who learns that the band's shape is the skill learns the family
@@ -163,10 +164,12 @@ sixth taller, against the bare shooter of board A.
 
 Row 14, first panel. `weapon-spell` is an exclusive category
 (`status.ts` `EXCLUSIVE_CATEGORIES`): a second weapon spell on a body
-lands by `removeByCategory` first, so the frame shows `status-removed`
-`brutal-weapon` and `status-applied` `vital-weapon` in one message.
-Brutal's cuff sheds as Vital's settles on the same hand; the hand never
-wears two. `item` is exclusive the same way: a second "Was" drops the
+lands by `removeByCategory` first, and `apply()` drops that result, so
+the frame shows one `status-applied` `vital-weapon` and no
+`status-removed`: `brutal-weapon` simply leaves the snapshot, and its
+`onBody` end plays as the plain shed, `spentBy` and `endedBySwing`
+unset. Brutal's cuff sheds as Vital's settles on the same hand; the hand
+never wears two. `item` is exclusive the same way: a second "Was" drops the
 first. The layers (second panel): an ally wearing Guided Weapon, a Monk
 enchantment and the enemy's Binding Chains. Each sits at its own seat,
 hand, ring, feet, and none redraws the body: the cuff rides the hand,
@@ -210,7 +213,8 @@ Row 14, third and fourth panels.
 - The end is the worn art at half alpha for the shed's 0.5 s, then gone:
   no springing links, no drifting ash. The held urn fades in the hand
   the same way, never tipping. Binding Chains and Dulled Weapon fade
-  stakes and chains at half alpha; no crumble.
+  stakes and chains at half alpha; no crumble. The bite is the lit
+  chains for one frame, no burst.
 - Quickening's wound band never turns and Vorizun's thread never moves
   under reduced motion; Armor of Unfeeling's loose flake does not fall.
 
@@ -274,22 +278,35 @@ study adds no wire field.
   new ratio, the recharge is the cooldown sweep, the lost 17 and the
   lost crit are inside the foe's `amount` and `crit`; none is drawn, and
   nothing on the frame separates them.
-- **Binding Chains' bite** is **cut**. The step's 24 is a `degeneration`
-  message with `skillId` undefined, and the wire's `damage` event is
-  `targetId`, `amount`, `crit` (`wire.ts`, `case "damage"`): no status
-  on it. The look never pairs a float with the hex or with the body's
-  `moving`.
+- **Binding Chains' bite** has an event. `#pulseStatuses`
+  (`simulation.ts`) logs each 1 s pulse through `#logFired` with
+  `skillId` `ritualist.binding-chains`, source the hexer, and its
+  `damage` event on the foe only under the sim's `target-moving` gate:
+  a `cause: "skill"` message, not a degeneration. The `impact` hook
+  fires on it at the foe: the chains snap taut and lit, ash bursts at
+  the feet, the float is the renderer's. The move gate is the sim's, so
+  nothing on the client reads `moving` or pairs a float with the hex.
+  **Warning:** that hook fires on every pulse as well as on the cast,
+  so the land (the stakes driving in) must key on `status-applied`
+  `binding-chains` in the message, and the bite on a `damage` event
+  without one, or the stakes replay every second on every moving foe.
+  Binding Chains is the only pulsed status on this board (Sundering's
+  rider is per hit, the Signet's end is one message), so no other row
+  needs the same check.
 - **Armor of Unfeeling's braced state** keys on the frame's `castType
 === "binding-ritual"` (`castSkillId` beside it), a real field: the
   crust thickens and its rim goes iron-lit while it holds, never core.
   The 10 is never shown; a hit taken while braced is the renderer's
   float as ever.
-- **Vorizun's drop** keys on `status-expired` or `status-removed`
-  `mighty-was-vorizun` on the bearer; every end is a drop, and Vorizun
-  does nothing on it. A second item spell lands as `status-removed` of
-  the first and `status-applied` of the second in one message
-  (`EXCLUSIVE_CATEGORIES`: `weapon-spell`, `item`, among others), the
-  same frame shape as a weapon spell replacing another.
+- **Vorizun's drop** keys on `status-expired` `mighty-was-vorizun` on
+  the bearer, or on the status leaving the snapshot: `item` is
+  exclusive (`EXCLUSIVE_CATEGORIES`: `weapon-spell`, `item`, among
+  others), and a second item spell lands as one `status-applied` of the
+  new status with no `status-removed` for the old (`landStatus` emits
+  only the land, `apply()` drops `removeByCategory`'s result). Both are
+  the plain `onBody` end, `spentBy` and `endedBySwing` unset; a hex
+  removal's `status-removed` never reaches an item. Every end is a drop,
+  and Vorizun does nothing on it.
 - **The Signet's consumed end** keys on the pair the sim logs in one
   `degeneration` message at 10 s, source the signet's caster:
   `status-expired` `signet-of-ghostly-might` and `creature-destroyed` on
@@ -300,8 +317,9 @@ study adds no wire field.
   `casterBounds` (#5403). The +29 is inside the creature's `weapon`
   message `amount` and is the renderer's float.
 - **The stack and the splash.** The frame carries everything: a
-  replacement is two status events in one message, a splash hex is one
-  `status-applied` per foe in the cast's message. Nothing is inferred
+  replacement is one `status-applied` and the old status gone from the
+  next snapshot (its plain end), a splash hex is one `status-applied`
+  per foe in the cast's message. Nothing is inferred
   from timing or from the wire's status cap (`MAX_WIRE_STATUSES`, 32,
   which a body never nears).
 - **Sounds, intent, elite cinematics, mechanics and game code** are not

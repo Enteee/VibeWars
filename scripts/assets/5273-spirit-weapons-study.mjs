@@ -420,12 +420,19 @@ const defs = [
     worn: (rnd) =>
       scene({
         actors: [
-          { x: FOE[0], y: FOE[1], team: C.foe, hexed: true, health: 0.55, over: V.staked(FOE, 1) },
+          {
+            x: FOE[0],
+            y: FOE[1],
+            team: C.foe,
+            hexed: true,
+            health: 0.55,
+            over: V.staked(FOE, 1, 1, true) + V.ashDrift(at(FOE, 0, 9), 5, [0, -1], 0.45, rnd, 0.9),
+          },
         ],
         air:
-          float(at(FOE, 0, -30), "-24") + V.ashDrift(at(FOE, 10, 8), 2, [1, -0.2], 0.3, rnd, 0.6),
+          float(at(FOE, 0, -30), "-24") + V.ashDrift(at(FOE, 12, 8), 3, [1, -0.1], 0.3, rnd, 0.55),
       }),
-    wornCap: `the worn: staked, slowed to a tenth. Each second it moves the sim deals 24 in a degeneration message with skillId undefined, and the wire's damage event carries amount, target and crit only, no status: the float is the renderer's and the chain biting on a step is cut. The look never pairs a float with the hex or the body's motion.`,
+    wornCap: `the bite: each second the foe moves, the pulse logs a skill message, skillId ritualist.binding-chains, source the hexer, a damage event on the foe (the move gate is the sim's). The impact hook fires on it: the chains snap taut and lit, ash bursts at the feet. The float is the renderer's. Still, nothing.`,
     end: (rnd) =>
       scene({
         actors: [
@@ -592,7 +599,7 @@ const defs = [
           },
         ],
       }),
-    endCap: `the drop: status-expired at 51 s, status-removed when another item spell replaces it (one item at a time: the sim's exclusive categories). The urn tips off the hand and empties on the way down, ash gusting from the mouth, and is gone with the ash. Vorizun does nothing on the drop, so nothing lights and nothing lands.`,
+    endCap: `the drop: status-expired at 51 s, or the urn leaving the snapshot when a second item spell replaces it (one item at a time; a replacement logs only the new status-applied, no status-removed, so this drop is the plain onBody end). The urn tips off the hand and empties on the way down, ash gusting from the mouth. Nothing lights.`,
   },
   {
     title:
@@ -960,7 +967,7 @@ extraRow(
     [
       [
         replace,
-        `one weapon spell a body: weapon-spell is an exclusive category (status.ts), so a second one lands by removeByCategory first. The frame shows status-removed brutal-weapon and status-applied vital-weapon in one message: Brutal's cuff sheds as Vital's settles on the same hand. Items the same: a second "Was" drops the first.`,
+        `one weapon spell a body: weapon-spell is an exclusive category (status.ts) and a replacement logs no status-removed: one status-applied vital-weapon, and brutal-weapon simply leaves the snapshot, its onBody end the plain shed. Brutal's cuff sheds as Vital's settles on the same hand. Items the same: a second "Was" drops the first.`,
         STUDY,
       ],
       [
