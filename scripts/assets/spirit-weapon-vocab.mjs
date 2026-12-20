@@ -88,7 +88,15 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
           ink,
           a,
         );
-        s += line([[x - g(2.2), y - g(1.8)], [x + g(2.2), y - g(1.8)]], edge, g(0.7), 0.9 * a);
+        s += line(
+          [
+            [x - g(2.2), y - g(1.8)],
+            [x + g(2.2), y - g(1.8)],
+          ],
+          edge,
+          g(0.7),
+          0.9 * a,
+        );
         break;
       case "ghostly": // the hollow: an open diamond
         s += `<polygon points="${f(x)},${f(y - g(2.6))} ${f(x + g(2.2))},${f(y)} ${f(x)},${f(y + g(2.6))} ${f(x - g(2.2))},${f(y)}" fill="none" stroke="${ink}" stroke-width="${f(g(1.1))}" opacity="${f(a)}"/>`;
@@ -99,7 +107,13 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
           [x, y - g(2.4)],
           [x + g(2.4), y + g(1.6)],
         ]);
-        s += st([[x, y - g(2.4)], [x, y + g(2.4)]], 0.8);
+        s += st(
+          [
+            [x, y - g(2.4)],
+            [x, y + g(2.4)],
+          ],
+          0.8,
+        );
         break;
       case "sundering": // the cleft: a bar split by a notch
         s += poly(
@@ -130,7 +144,13 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
         s += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(g(2.4))}" fill="none" stroke="${ink}" stroke-width="${f(g(0.9))}" opacity="${f(a)}"/>`;
         for (let i = 0; i < 3; i++) {
           const ang = -TAU / 4 + (i / 3) * TAU;
-          s += st([[x, y], [x + Math.cos(ang) * g(2.4), y + Math.sin(ang) * g(2.4)]], 0.8);
+          s += st(
+            [
+              [x, y],
+              [x + Math.cos(ang) * g(2.4), y + Math.sin(ang) * g(2.4)],
+            ],
+            0.8,
+          );
         }
         break;
       case "chains": // the shackle: a U under a bar
@@ -166,12 +186,34 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
           ink,
           a,
         );
-        s += line([[x - g(2.2), y - g(2.0)], [x + g(2.2), y - g(2.0)]], ink, g(1.0), a);
+        s += line(
+          [
+            [x - g(2.2), y - g(2.0)],
+            [x + g(2.2), y - g(2.0)],
+          ],
+          ink,
+          g(1.0),
+          a,
+        );
         break;
       case "might": // the crown: three spikes on a bar
-        s += line([[x - g(2.4), y + g(1.8)], [x + g(2.4), y + g(1.8)]], ink, g(1.2), a);
+        s += line(
+          [
+            [x - g(2.4), y + g(1.8)],
+            [x + g(2.4), y + g(1.8)],
+          ],
+          ink,
+          g(1.2),
+          a,
+        );
         for (const dx of [-1.7, 0, 1.7])
-          s += st([[x + g(dx), y + g(1.8)], [x + g(dx), y - g(dx === 0 ? 2.6 : 1.4)]], 1.0);
+          s += st(
+            [
+              [x + g(dx), y + g(1.8)],
+              [x + g(dx), y - g(dx === 0 ? 2.6 : 1.4)],
+            ],
+            1.0,
+          );
         break;
     }
     return s;
@@ -206,7 +248,10 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
       s += `<ellipse cx="${f(c[0] - g(0.4))}" cy="${f(c[1] - g(0.4))}" rx="${f(g(3.4))}" ry="${f(g(2.2))}" transform="${rot}" fill="none" stroke="${o.lit ? SPIRIT.core : SPIRIT.ironLit}" stroke-width="${f(g(0.6))}" opacity="${f(0.9 * a)}"/>`;
     }
     if (o.tagged ?? true) {
-      const tp = /** @type {Pt} */ ([h[0] + d[0] * g(7) * (1 - open * 0.5), h[1] + d[1] * g(7) + open * g(9)]);
+      const tp = /** @type {Pt} */ ([
+        h[0] + d[0] * g(7) * (1 - open * 0.5),
+        h[1] + d[1] * g(7) + open * g(9),
+      ]);
       s += line([step(h, d, g(3)), step(tp, d, -g(3.4))], SPIRIT.iron, g(1.0), a);
       s += tag(kind, tp, k * 0.85, o.lit ?? false, a);
     }
@@ -296,7 +341,12 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
     const pose = o.pose ?? "rest";
     const h = hand(c, t);
     const a = o.a ?? 1;
-    const bd = pose === "wind" ? W.rot(dir(c, t), -2.2) : pose === "strike" ? W.rot(dir(c, t), -0.42) : restDir(c, t);
+    const bd =
+      pose === "wind"
+        ? W.rot(dir(c, t), -2.2)
+        : pose === "strike"
+          ? W.rot(dir(c, t), -0.42)
+          : restDir(c, t);
     const tip = W.add(h, bd, u(17));
     const out = dir(c, h);
     let s = weapon(c, t, pose, o.foe ?? false);
@@ -352,7 +402,11 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
     let s = weapon(c, t, "rest");
     s += ashBand(h, tip, kind, rnd, 0.3 + 0.7 * k, rimmed);
     s += V.ashGather(/** @type {Pt} */ ([mid[0], mid[1] + u(12)]), 8, k, rnd, 1, rimmed);
-    s += cuff(h, dir(c, h), kind, { lit: k >= 0.95, a: 0.4 + 0.6 * k, links: kind === "ghostly" ? 1 : 2 });
+    s += cuff(h, dir(c, h), kind, {
+      lit: k >= 0.95,
+      a: 0.4 + 0.6 * k,
+      links: kind === "ghostly" ? 1 : 2,
+    });
     return s;
   };
 
@@ -399,7 +453,13 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
     s += weapon(c, t, "rest", true);
     for (let i = 0; i < 4; i++) {
       const p = along(h, tip, 0.3 + i * 0.2);
-      s += flake(/** @type {Pt} */ ([p[0] + (rnd() - 0.5) * u(2), p[1] + u(3 + i * 2.5)]), u(1.4), rnd, a * (0.9 - i * 0.15), rimmed);
+      s += flake(
+        /** @type {Pt} */ ([p[0] + (rnd() - 0.5) * u(2), p[1] + u(3 + i * 2.5)]),
+        u(1.4),
+        rnd,
+        a * (0.9 - i * 0.15),
+        rimmed,
+      );
     }
     s += tag("dulled", step(h, out, u(6)), 0.85, false, a);
     return s;
@@ -416,11 +476,21 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
    */
   const shell = (b, r, braced = false, a = 1) => {
     const [x, y] = b;
-    const arc = (/** @type {number} */ rr, /** @type {string} */ col, /** @type {number} */ w, /** @type {number} */ al) =>
+    const arc = (
+      /** @type {number} */ rr,
+      /** @type {string} */ col,
+      /** @type {number} */ w,
+      /** @type {number} */ al,
+    ) =>
       `<path d="M ${f(x - rr)} ${f(y - u(1))} A ${f(rr)} ${f(rr)} 0 0 1 ${f(x + rr)} ${f(y - u(1))}" fill="none" stroke="${col}" stroke-width="${f(w)}" opacity="${f(al)}" stroke-linecap="round"/>`;
     let s = arc(r + u(3), SPIRIT.ashDark, u(braced ? 4.6 : 3.2), 0.9 * a);
     s += arc(r + u(3), SPIRIT.ash, u(braced ? 2.4 : 1.6), 0.9 * a);
-    s += arc(r + u(3) + u(braced ? 2.4 : 1.6), braced ? SPIRIT.ironLit : SPIRIT.ashPale, u(0.8), (braced ? 0.95 : 0.6) * a);
+    s += arc(
+      r + u(3) + u(braced ? 2.4 : 1.6),
+      braced ? SPIRIT.ironLit : SPIRIT.ashPale,
+      u(0.8),
+      (braced ? 0.95 : 0.6) * a,
+    );
     s += tag("unfeeling", at(b, 0, -4), 1, false, a);
     return s;
   };
@@ -452,9 +522,23 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
       s += disc(lidC[0], lidC[1] - g(1.2), g(0.9), SPIRIT.iron, a);
     }
     // the handle: a loop of two links from the lid to the hand
-    s += chain(/** @type {Pt} */ ([lidC[0], lidC[1] - g(1)]), /** @type {Pt} */ ([oh[0], oh[1] - u(2)]), 2, 0, a);
+    s += chain(
+      /** @type {Pt} */ ([lidC[0], lidC[1] - g(1)]),
+      /** @type {Pt} */ ([oh[0], oh[1] - u(2)]),
+      2,
+      0,
+      a,
+    );
     // the thread of ash from under the lid, more when tipped
-    s += ashDrift(/** @type {Pt} */ ([lidC[0] + g(3), lidC[1]]), tip > 0.5 ? 6 : 2, [0.3, -1], tip > 0.5 ? 0.6 : 0.35, rnd, 0.8 * a, o.rimmed ?? false);
+    s += ashDrift(
+      /** @type {Pt} */ ([lidC[0] + g(3), lidC[1]]),
+      tip > 0.5 ? 6 : 2,
+      [0.3, -1],
+      tip > 0.5 ? 0.6 : 0.35,
+      rnd,
+      0.8 * a,
+      o.rimmed ?? false,
+    );
     if (tip <= 0.5) s += tag("vorizun", /** @type {Pt} */ ([b[0], b[1] - g(0.6)]), 0.7, false, a);
     return s;
   };

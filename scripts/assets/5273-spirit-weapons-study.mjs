@@ -21,7 +21,16 @@
 //
 // writes docs/art/5273-spirit-weapons-study.png.
 
-import { C, f, line, panel, prng, render, text, wrapCaption } from "./skill-signature-study-lib.mjs";
+import {
+  C,
+  f,
+  line,
+  panel,
+  prng,
+  render,
+  text,
+  wrapCaption,
+} from "./skill-signature-study-lib.mjs";
 import { TAGS, spiritWeaponVocab } from "./spirit-weapon-vocab.mjs";
 
 /** @typedef {[number, number]} Pt */
@@ -153,35 +162,60 @@ const bearer = (kind, rnd, o = {}, extra = {}) =>
       actors: [caster(0.7), { x: ALLY[0], y: ALLY[1], team: FRIEND, over: V.weapon(ALLY, FOE) }],
       air:
         V.lay(HAND(CASTER, D_ALLY), V.hand(ALLY, FOE), 0.7, "growing", rnd) +
-        V.ashGather(/** @type {Pt} */ ([V.tipOf(ALLY, FOE)[0] - u(6), V.tipOf(ALLY, FOE)[1] + u(14)]), 6, 0.4, rnd, 0.8),
+        V.ashGather(
+          /** @type {Pt} */ ([V.tipOf(ALLY, FOE)[0] - u(6), V.tipOf(ALLY, FOE)[1] + u(14)]),
+          6,
+          0.4,
+          rnd,
+          0.8,
+        ),
     }),
     // the worn weapon at study zoom, the six tags beside
     (() => {
       let s = scene({
         actors: [bearer("brutal", prng(11))],
       });
-      const kinds = /** @type {Tag[]} */ (["brutal", "ghostly", "guided", "sundering", "vital", "quickening"]);
+      const kinds = /** @type {Tag[]} */ ([
+        "brutal",
+        "ghostly",
+        "guided",
+        "sundering",
+        "vital",
+        "quickening",
+      ]);
       kinds.forEach((k, i) => {
         const p = /** @type {Pt} */ ([30 + i * 38, 196]);
         s += V.tag(k, p, 1.6);
         s += ctext(p[0], 214, TAGS[k].mark.replace("the ", ""), 8, C.inkDim);
       });
-      s += ctext(ALLY[0], 36, "the cuff at the hand, the band on the blade, the tag outward", 9, C.inkDim);
+      s +=
+        ctext(ALLY[0], 30, "the cuff at the hand, the band on the blade", 9, C.inkDim) +
+        ctext(ALLY[0], 42, "the tag outward", 9, C.inkDim);
       return s;
     })(),
     // the two pins and the shell: a foe staked, a foe's blade pinned, the caster shelled
     scene({
       actors: [
         { x: 60, y: 120, team: C.foe, hexed: true, over: V.staked([60, 120]) },
-        { x: 150, y: 150, team: C.foe, hexed: true, over: V.pinnedBlade([150, 150], [230, 90], rnd) },
+        {
+          x: 150,
+          y: 150,
+          team: C.foe,
+          hexed: true,
+          over: V.pinnedBlade([150, 150], [230, 90], rnd),
+        },
         { x: 212, y: 70, team: FRIEND, over: V.shell([212, 70], R) },
       ],
     }),
     // the held ashes beside the ground urn
     scene({
       actors: [{ x: 80, y: 130, team: FRIEND, over: V.heldUrn([80, 130], [200, 130], rnd) }],
-      mid: V.spirit("restoration", /** @type {Pt} */ ([180, 134]), [1, 0], FRIEND) + spiritBar([180, 134], 0.9, S),
-      air: ctext(80, 196, "held: lidded, lifted, on a loop", 9, C.inkDim) + ctext(180, 196, "ground: open, green mouth", 9, C.inkDim),
+      mid:
+        V.spirit("restoration", /** @type {Pt} */ ([180, 134]), [1, 0], FRIEND) +
+        spiritBar([180, 134], 0.9, S),
+      air:
+        ctext(80, 188, "held: lidded, lifted, on a loop", 9, C.inkDim) +
+        ctext(180, 201, "ground: open, green mouth", 9, C.inkDim),
     }),
   ];
   rows.push({
@@ -218,7 +252,10 @@ const castPanel = (castS, rnd, kind) => {
 /** A weapon spell's land panel: the chain taut and flashing, the cuff shutting on the hand. @param {Tag} kind @param {() => number} rnd */
 const landPanel = (kind, rnd) =>
   scene({
-    actors: [caster(1), { x: ALLY[0], y: ALLY[1], team: FRIEND, over: V.settle(ALLY, FOE, kind, 0.95, rnd) }],
+    actors: [
+      caster(1),
+      { x: ALLY[0], y: ALLY[1], team: FRIEND, over: V.settle(ALLY, FOE, kind, 0.95, rnd) },
+    ],
     air: V.lay(HAND(CASTER, D_ALLY), V.hand(ALLY, FOE), 1, "released", rnd),
   });
 /** A weapon spell's worn panel: the bearer standing with it, facing the foe. @param {Tag} kind @param {() => number} rnd @param {Partial<Actor>} [extra] */
@@ -245,13 +282,19 @@ const defs = [
     landCap: `the land: status-applied brutal-weapon on the bearer in the cast's skill message (the impact hook). The chain snaps taut, the last link flashes core, the cuff shuts with the core on its edge for one frame, and the weight tag swings out. The band settles heavy and dark: Brutal's blade carries the most ash of the six.`,
     worn: (rnd) =>
       scene({
-        actors: [bearer("brutal", rnd, { pose: "strike" }), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.6 }],
+        actors: [
+          bearer("brutal", rnd, { pose: "strike" }),
+          { x: FOE[0], y: FOE[1], team: C.foe, health: 0.6 },
+        ],
         air: float(at(FOE, 0, -24), "-41"),
       }),
     wornCap: `the worn and the work: the bearer swings; the float is the renderer's, from the weapon message's amount. The +13 is folded into that amount and nothing on the frame separates it, so the blow shows no extra: the band on the blade is the whole claim.`,
     end: (rnd) =>
       scene({
-        actors: [bearer("brutal", rnd, { dim: true }, { enchanted: true }), { x: FOE[0], y: FOE[1], team: C.foe }],
+        actors: [
+          bearer("brutal", rnd, { dim: true }, { enchanted: true }),
+          { x: FOE[0], y: FOE[1], team: C.foe },
+        ],
         air: ctext(ALLY[0], 196, "suppressed: an enchantment on the bearer", 9, C.inkDim),
       }),
     endCap: `suppressed: the sim's suppressedWhileUnder ["enchantment"] mutes the +13 while the bearer wears any enchantment. The band thins to three faint flakes and the cuff dims to half, the tag with it; nothing drops. It keys on an \`enchanted\` boolean on the onBody frame, web-only plumbing beside hexed, from the snapshot's status ids.`,
@@ -266,7 +309,10 @@ const defs = [
     wornCap: `the worn: the bearer waits with the single link and the pale band. unblockableAttacks: 1 is spent on the next swing, hit or miss, blocked or not. Hover brightens the tag as board A's marks do. Guided Weapon, beside it, carries two links and a reaching band for its whole 8.8 s.`,
     end: (rnd) =>
       scene({
-        actors: [bearer("ghostly", rnd, { pose: "strike", open: 0.5, lit: true }), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.7 }],
+        actors: [
+          bearer("ghostly", rnd, { pose: "strike", open: 0.5, lit: true }),
+          { x: FOE[0], y: FOE[1], team: C.foe, health: 0.7 },
+        ],
         air: float(at(FOE, 0, -24), "-23"),
       }),
     endCap: `spent: the swing that uses it carries status-expired ghostly-weapon in its own weapon message (weapon-attack.ts spendUnblockableAttack), so the onBody frame's endedBySwing is true: the one ring springs open mid-strike with the core on it, the only lit end on the board. Nothing on the wire says a block was beaten: that look is cut.`,
@@ -279,7 +325,10 @@ const defs = [
     landCap: `the land: status-applied guided-weapon. Two links, and the band reaches 9 u past the blade's tip as a narrowing ash point: the blade goes through. That reach is Guided's one shape, read at game zoom before the point tag is.`,
     worn: (rnd) =>
       scene({
-        actors: [bearer("guided", rnd, { pose: "strike" }), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.65 }],
+        actors: [
+          bearer("guided", rnd, { pose: "strike" }),
+          { x: FOE[0], y: FOE[1], team: C.foe, health: 0.65 },
+        ],
         air: float(at(FOE, 0, -24), "-28"),
       }),
     wornCap: `the worn and the work: attacksUnblockable for the whole duration; every swing lands past a block. A blocked attack sends attack-blocked, a landed one a plain weapon message, and neither says a block was there to beat, so a "block beaten" flare is cut. The float is the renderer's.`,
@@ -287,23 +336,30 @@ const defs = [
     endCap: shedCap("expired at 8.8 s"),
   },
   {
-    title: "Sundering Weapon: 10% armour penetration, Cracked Armor 17 s on each hit, ends after 3 hits, 8.8 s",
+    title:
+      "Sundering Weapon: 10% armour penetration, Cracked Armor 17 s on each hit, ends after 3 hits, 8.8 s",
     cast: (rnd) => castPanel(1, rnd, "sundering"),
     castCap: `the cast: 1 s, 5 energy, 10 s recharge, on an ally. Four links laid.`,
     land: (rnd) => landPanel("sundering", rnd),
     landCap: `the land: status-applied sundering-weapon. The band settles split: two ash lengths with a gap at the blade's middle, three flakes shedding from the gap. The cleft tag. No pips for the three hits: the frame counts nothing, and the cuff is the same on the first hit and the third.`,
     worn: (rnd) =>
       scene({
-        actors: [bearer("sundering", rnd, { pose: "strike" }), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.6, over: V.cracked(FOE, rnd) }],
+        actors: [
+          bearer("sundering", rnd, { pose: "strike" }),
+          { x: FOE[0], y: FOE[1], team: C.foe, health: 0.6, over: V.cracked(FOE, rnd) },
+        ],
         air:
           float(at(FOE, 0, -24), "-31") +
           V.ashDrift(at(FOE, -8, -6), 4, [-0.8, -0.6], 0.4, rnd, 0.9) +
           V.tag("sundering", at(FOE, -14, -2), 0.9, true),
       }),
-    wornCap: `the work: each hit logs its own skill message, skillId ritualist.sundering-weapon, source the bearer, with status-applied cracked-armor on the victim: the one weapon spell with a real swing event. The impact hook fires on it: the cleft lights at the victim's rim, ash bursts from the wound. The flecks are the renderer's; the 10% is never shown.`,
+    wornCap: `the work: each hit logs its own skill message, skillId ritualist.sundering-weapon, source the bearer, status-applied cracked-armor on the victim: the one weapon spell with a real swing event. The impact hook fires on it: the cleft lights at the victim's rim, ash bursts from the wound. The 10% is never shown.`,
     end: (rnd) =>
       scene({
-        actors: [bearer("sundering", rnd, { pose: "strike", open: 0.5 }), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.5, over: V.cracked(FOE, rnd) }],
+        actors: [
+          bearer("sundering", rnd, { pose: "strike", open: 0.5 }),
+          { x: FOE[0], y: FOE[1], team: C.foe, health: 0.5, over: V.cracked(FOE, rnd) },
+        ],
         air: float(at(FOE, 0, -24), "-30"),
       }),
     endCap: `the end on the third hit: endsAfterHits puts status-expired sundering-weapon in that swing's weapon message (countHit), so endedBySwing is true and the cuff springs open mid-strike as Ghostly's does, but unlit: the third hit is a limit reached, not a payoff. Expired at 8.8 s before three hits, the plain shed. Misses count nothing.`,
@@ -331,11 +387,18 @@ const defs = [
     endCap: shedCap("expired at 21 s"),
   },
   {
-    title: "Binding Chains: hex, the target and nearby foes move 90% slower, 24 damage each second they move, 3 s",
+    title:
+      "Binding Chains: hex, the target and nearby foes move 90% slower, 24 damage each second they move, 3 s",
     cast: (rnd) =>
       scene({
-        actors: [caster(0.7), { x: FOE[0], y: FOE[1], team: C.foe }, { x: FOE2[0], y: FOE2[1], team: C.foe }],
-        air: V.lay(HAND(CASTER, D_FOE), at(FOE, 0, 10), 0.7, "growing", rnd) + V.stanceAura(FOE, 0, 0.3),
+        actors: [
+          caster(0.7),
+          { x: FOE[0], y: FOE[1], team: C.foe },
+          { x: FOE2[0], y: FOE2[1], team: C.foe },
+        ],
+        air:
+          V.lay(HAND(CASTER, D_FOE), at(FOE, 0, 10), 0.7, "growing", rnd) +
+          V.stanceAura(FOE, 0, 0.3),
       }),
     castCap: `the cast: 1 s, 10 energy, 15 s recharge, on a foe; splash: every foe nearby the target takes the hex too. The chain is laid to the target's feet, not a hand: a hex pins to the ground. The stakes show faint where they will drive in.`,
     land: (rnd) =>
@@ -343,28 +406,49 @@ const defs = [
         actors: [
           caster(1),
           { x: FOE[0], y: FOE[1], team: C.foe, hexed: true, over: V.staked(FOE, 1, 1, true) },
-          { x: FOE2[0], y: FOE2[1], team: C.foe, hexed: true, over: V.staked(FOE2, 0.8, 0.9, true) },
+          {
+            x: FOE2[0],
+            y: FOE2[1],
+            team: C.foe,
+            hexed: true,
+            over: V.staked(FOE2, 0.8, 0.9, true),
+          },
         ],
         air: V.lay(HAND(CASTER, D_FOE), at(FOE, 0, 10), 1, "released", rnd),
       }),
     landCap: `the land: one status-applied binding-chains per foe in the cast's skill message (the impact hook on each). Three stakes drive in around each and the chains snap to the hem: board A's aura stance on a living, red-ringed body. The shackle tag lights at the chest for the frame. The renderer's hex arc goes up.`,
     worn: (rnd) =>
       scene({
-        actors: [{ x: FOE[0], y: FOE[1], team: C.foe, hexed: true, health: 0.55, over: V.staked(FOE, 1) }],
-        air: float(at(FOE, 0, -30), "-24") + V.ashDrift(at(FOE, 10, 8), 2, [1, -0.2], 0.3, rnd, 0.6),
+        actors: [
+          { x: FOE[0], y: FOE[1], team: C.foe, hexed: true, health: 0.55, over: V.staked(FOE, 1) },
+        ],
+        air:
+          float(at(FOE, 0, -30), "-24") + V.ashDrift(at(FOE, 10, 8), 2, [1, -0.2], 0.3, rnd, 0.6),
       }),
     wornCap: `the worn: staked, slowed to a tenth. Each second it moves the sim deals 24 in a degeneration message with skillId undefined, and the wire's damage event carries amount, target and crit only, no status: the float is the renderer's and the chain biting on a step is cut. The look never pairs a float with the hex or the body's motion.`,
     end: (rnd) =>
       scene({
-        actors: [{ x: FOE[0], y: FOE[1], team: C.foe, over: V.stanceAura(FOE, 0, 0.5) + V.crumble(at(FOE, 0, -2), 4, 0.5, rnd) }],
+        actors: [
+          {
+            x: FOE[0],
+            y: FOE[1],
+            team: C.foe,
+            over: V.stanceAura(FOE, 0, 0.5) + V.crumble(at(FOE, 0, -2), 4, 0.5, rnd),
+          },
+        ],
       }),
     endCap: `the end, expired at 3 s (or removed by a hex removal, status-removed): the chains go slack, the stakes fade and the tag crumbles to ash over 0.5 s. A short hex: the stakes never stay. Reads apart from Dulled Weapon by the seat: three stakes round the feet against one ahead with a chain up to the blade.`,
   },
   {
-    title: "Dulled Weapon: hex, the target and adjacent foes deal no criticals and 17 less attack damage, 17 s",
+    title:
+      "Dulled Weapon: hex, the target and adjacent foes deal no criticals and 17 less attack damage, 17 s",
     cast: (rnd) =>
       scene({
-        actors: [caster(0.75), { x: FOE[0], y: FOE[1], team: C.foe, over: V.weapon(FOE, CASTER, "rest", true) }, { x: FOE2[0], y: FOE2[1], team: C.foe }],
+        actors: [
+          caster(0.75),
+          { x: FOE[0], y: FOE[1], team: C.foe, over: V.weapon(FOE, CASTER, "rest", true) },
+          { x: FOE2[0], y: FOE2[1], team: C.foe },
+        ],
         air: V.lay(HAND(CASTER, D_FOE), V.hand(FOE, CASTER), 0.75, "growing", rnd),
       }),
     castCap: `the cast: 1 s, 15 energy, 20 s recharge, on a foe; splash: adjacent foes too. The dearest hex here. The chain is laid to the foe's weapon hand: the same lay as a weapon spell's, on a red ring, and what follows tells them apart.`,
@@ -373,46 +457,91 @@ const defs = [
         actors: [
           caster(1),
           { x: FOE[0], y: FOE[1], team: C.foe, hexed: true, over: V.pinnedBlade(FOE, CASTER, rnd) },
-          { x: FOE2[0], y: FOE2[1], team: C.foe, hexed: true, over: V.pinnedBlade(FOE2, CASTER, rnd, 0.9) },
+          {
+            x: FOE2[0],
+            y: FOE2[1],
+            team: C.foe,
+            hexed: true,
+            over: V.pinnedBlade(FOE2, CASTER, rnd, 0.9),
+          },
         ],
         air: V.lay(HAND(CASTER, D_FOE), V.hand(FOE, CASTER), 1, "released", rnd),
       }),
     landCap: `the land: status-applied dulled-weapon on each foe (impact). No cuff and no band: a stake drives in ahead of the feet and a chain runs up to the weapon hand, the blade pinned to the ground, and ash falls off the blade in flakes. The blunt tag hangs at the hand. The blade is the foe's dim steel, never ours.`,
     worn: (rnd) =>
       scene({
-        actors: [{ x: FOE[0], y: FOE[1], team: C.foe, hexed: true, over: V.pinnedBlade(FOE, CASTER, rnd) }, { x: 120, y: 150, team: FRIEND, health: 0.75 }],
+        actors: [
+          { x: FOE[0], y: FOE[1], team: C.foe, hexed: true, over: V.pinnedBlade(FOE, CASTER, rnd) },
+          { x: 120, y: 150, team: FRIEND, health: 0.75 },
+        ],
         air: float([120, 150 - 24], "-9"),
       }),
     wornCap: `the worn: the pinned blade sheds for 17 s. Its swings deal 17 less and never crit; both are folded into the weapon message's amount and the crit flag, with nothing that says what was prevented, so the payoff is cut. The float on our ally is the renderer's. The constant shed is the look's whole claim.`,
     end: (rnd) =>
       scene({
-        actors: [{ x: FOE[0], y: FOE[1], team: C.foe, over: V.weapon(FOE, CASTER, "rest", true) + V.stake(/** @type {Pt} */ ([FOE[0] + 20, FOE[1] + 14]), 1, 0.4) + V.crumble(V.hand(FOE, CASTER), 3, 0.6, rnd) }],
+        actors: [
+          {
+            x: FOE[0],
+            y: FOE[1],
+            team: C.foe,
+            over:
+              V.weapon(FOE, CASTER, "rest", true) +
+              V.stake(/** @type {Pt} */ ([FOE[0] + 20, FOE[1] + 14]), 1, 0.4) +
+              V.crumble(V.hand(FOE, CASTER), 3, 0.6, rnd),
+          },
+        ],
       }),
     endCap: `the end, expired at 17 s or removed: the chain crumbles to ash from the hand down, the stake fades, the shed stops. Reads apart from a Necromancer hex (violet smoke pooling at the feet) and a Mesmer hex (pink charms at the head): iron and ash, pinned to the ground, no hue.`,
   },
   {
-    title: "Armor of Unfeeling: self enchantment, 10 less damage taken while casting a binding ritual, 30 s",
+    title:
+      "Armor of Unfeeling: self enchantment, 10 less damage taken while casting a binding ritual, 30 s",
     cast: (rnd) =>
       scene({
         actors: [caster(0.7)],
-        air: V.ashGather(at(CASTER, 0, -4), 8, 0.6, rnd, 0.9) + V.ashDrift(HAND(CASTER, [0, -1]), 2, [0.2, -1], 0.3, rnd, 0.7),
+        air:
+          V.ashGather(at(CASTER, 0, -4), 8, 0.6, rnd, 0.9) +
+          V.ashDrift(HAND(CASTER, [0, -1]), 2, [0.2, -1], 0.3, rnd, 0.7),
       }),
     castCap: `the cast: 1 s, 10 energy, 20 s recharge, self. No chain: there is no one to lay it to. Ash condenses onto the caster's own shoulders from a ring 26 u out, board A's arrival turned on a player.`,
     land: (rnd) =>
       scene({
-        actors: [{ x: CASTER[0], y: CASTER[1], team: FRIEND, cast: 1, enchanted: true, over: V.shell(CASTER, R) + V.ashGather(at(CASTER, 0, -4), 6, 0.95, rnd, 0.6) }],
+        actors: [
+          {
+            x: CASTER[0],
+            y: CASTER[1],
+            team: FRIEND,
+            cast: 1,
+            enchanted: true,
+            over: V.shell(CASTER, R) + V.ashGather(at(CASTER, 0, -4), 6, 0.95, rnd, 0.6),
+          },
+        ],
       }),
     landCap: `the land: status-applied armor-of-unfeeling on the caster (impact at the caster; it ends with the cast, so no casterBounds). The ash crust closes over the shoulders: two arcs of ash-dark under ash with the pale rim, the shell tag at the chest. The renderer's enchantment ring goes on under it.`,
     worn: (rnd) =>
       scene({
-        actors: [{ x: CASTER[0], y: CASTER[1], team: FRIEND, enchanted: true, over: V.shell(CASTER, R) }, { x: ALLY[0], y: ALLY[1], team: FRIEND, over: V.weapon(ALLY, FOE) }],
+        actors: [
+          { x: CASTER[0], y: CASTER[1], team: FRIEND, enchanted: true, over: V.shell(CASTER, R) },
+          { x: ALLY[0], y: ALLY[1], team: FRIEND, over: V.weapon(ALLY, FOE) },
+        ],
         air: V.ashDrift(at(CASTER, 10, -22), 1, [0.3, -1], 0.3, rnd, 0.6),
       }),
     wornCap: `the worn: the shell, plain. Reads apart from a Monk enchantment, which is the ring and light from above, by sitting ON the body as settled ash, and apart from a weapon spell by its seat: shoulders, not the hand. A single flake leaves the crust every few seconds, nothing more.`,
     end: (rnd) =>
       scene({
-        actors: [{ x: CASTER[0], y: CASTER[1], team: FRIEND, enchanted: true, cast: 0.45, over: V.shell(CASTER, R, true) }],
-        air: V.bind(HAND(CASTER, D_ALLY), CASTER, D_ALLY, 0.45, "growing", rnd) + V.stanceShot(/** @type {Pt} */ ([ALLY[0], ALLY[1] + 10]), D_FOE, 0, 0.3),
+        actors: [
+          {
+            x: CASTER[0],
+            y: CASTER[1],
+            team: FRIEND,
+            enchanted: true,
+            cast: 0.45,
+            over: V.shell(CASTER, R, true),
+          },
+        ],
+        air:
+          V.bind(HAND(CASTER, D_ALLY), CASTER, D_ALLY, 0.45, "growing", rnd) +
+          V.stanceShot(/** @type {Pt} */ ([ALLY[0], ALLY[1] + 10]), D_FOE, 0, 0.3),
       }),
     endCap: `braced: while the bearer casts a binding ritual the crust thickens and its rim goes iron-lit (never core: a state, not a payoff). It keys on the onBody frame's castType === "binding-ritual", a real field, not on a timer or a skill list. The 10 is never shown; a hit taken while braced is the renderer's float as ever.`,
   },
@@ -421,27 +550,53 @@ const defs = [
     cast: (rnd) =>
       scene({
         actors: [caster(0.5)],
-        air: V.ashGather(/** @type {Pt} */ ([V.offHand(CASTER, ALLY)[0], V.offHand(CASTER, ALLY)[1] + u(8)]), 8, 0.5, rnd, 0.9) + V.heldUrn(CASTER, ALLY, rnd, { a: 0.35 }),
+        air:
+          V.ashGather(
+            /** @type {Pt} */ ([V.offHand(CASTER, ALLY)[0], V.offHand(CASTER, ALLY)[1] + u(8)]),
+            8,
+            0.5,
+            rnd,
+            0.9,
+          ) + V.heldUrn(CASTER, ALLY, rnd, { a: 0.35 }),
       }),
     castCap: `the cast: 2 s, 5 energy, 30 s recharge, self. The ashes condense into the off hand: the urn forms from gathering ash at hip height, faint at the half, no chain. The caster's weapon stays in the weapon hand throughout; the item is the off hand's.`,
     land: (rnd) =>
       scene({
-        actors: [{ x: CASTER[0], y: CASTER[1], team: FRIEND, cast: 1, over: V.heldUrn(CASTER, ALLY, rnd) + V.tag("vorizun", at(CASTER, -16, -4), 0.7, true) }],
+        actors: [
+          {
+            x: CASTER[0],
+            y: CASTER[1],
+            team: FRIEND,
+            cast: 1,
+            over: V.heldUrn(CASTER, ALLY, rnd) + V.tag("vorizun", at(CASTER, -16, -4), 0.7, true),
+          },
+        ],
       }),
     landCap: `the land: status-applied mighty-was-vorizun (category item). The urn is whole in the hand, lidded, the loop on the wrist; the lidded-urn tag lights once. The 15 and the 30 are never written: the Energy bar's new ceiling is the renderer's. No status plate exists for an item today (status-icons.ts).`,
     worn: (rnd) =>
       scene({
-        actors: [{ x: CASTER[0], y: CASTER[1], team: FRIEND, over: V.heldUrn(CASTER, ALLY, rnd) }, { x: ALLY[0], y: ALLY[1], team: FRIEND, over: V.weapon(ALLY, FOE) }],
+        actors: [
+          { x: CASTER[0], y: CASTER[1], team: FRIEND, over: V.heldUrn(CASTER, ALLY, rnd) },
+          { x: ALLY[0], y: ALLY[1], team: FRIEND, over: V.weapon(ALLY, FOE) },
+        ],
       }),
     wornCap: `the worn: the held urn for up to 51 s, a thread of ash leaking from under the lid. It is the one worn look on the board with a silhouette outside the body's disc, and the item is why: GW1 shows the ashes in the hands. Boards D and H hold every "Was" item this way, their own lids and tags.`,
     end: (rnd) =>
       scene({
-        actors: [{ x: CASTER[0], y: CASTER[1], team: FRIEND, over: V.heldUrn(CASTER, ALLY, rnd, { tip: 0.9, drop: 0.7 }) }],
+        actors: [
+          {
+            x: CASTER[0],
+            y: CASTER[1],
+            team: FRIEND,
+            over: V.heldUrn(CASTER, ALLY, rnd, { tip: 0.9, drop: 0.7 }),
+          },
+        ],
       }),
     endCap: `the drop: status-expired at 51 s, status-removed when another item spell replaces it (one item at a time: the sim's exclusive categories). The urn tips off the hand and empties on the way down, ash gusting from the mouth, and is gone with the ash. Vorizun does nothing on the drop, so nothing lights and nothing lands.`,
   },
   {
-    title: "Signet of Ghostly Might (elite): an allied summoned creature deals +29 attack damage for 10 s, then is destroyed",
+    title:
+      "Signet of Ghostly Might (elite): an allied summoned creature deals +29 attack damage for 10 s, then is destroyed",
     cast: (rnd) =>
       scene({
         actors: [caster(0.7)],
@@ -452,21 +607,32 @@ const defs = [
     land: (rnd) =>
       scene({
         actors: [caster(1)],
-        mid: V.spirit("pain", SPOT, dir(SPOT, FOE), FRIEND, { k: 1.15, lit: false }) + V.collar(SPOT, dir(SPOT, FOE), 1, true) + spiritBar(SPOT, 0.9, S),
+        mid:
+          V.spirit("pain", SPOT, dir(SPOT, FOE), FRIEND, { k: 1.15, lit: false }) +
+          V.collar(SPOT, dir(SPOT, FOE), 1, true) +
+          spiritBar(SPOT, 0.9, S),
         air: V.lay(HAND(CASTER, dir(CASTER, SPOT)), V.hem(SPOT), 1, "released", rnd),
       }),
     landCap: `the land: status-applied signet-of-ghostly-might on the creature (impact at the creature; nothing drawn at the caster, no casterBounds). The collar shuts round the hem, core-lit, the crown lights, and the ghost stands a sixth taller for 10 s: the one silhouette change here, allowed a creature, never a player.`,
     worn: (rnd) =>
       scene({
         actors: [{ x: FOE[0], y: FOE[1], team: C.foe, health: 0.5 }],
-        mid: V.spirit("pain", SPOT, dir(SPOT, FOE), FRIEND, { k: 1.15 }) + V.collar(SPOT, dir(SPOT, FOE)) + spiritBar(SPOT, 0.8, S),
-        air: V.shot(V.handOf(SPOT, dir(SPOT, FOE)), at(FOE, 0, -4), 1) + V.land(FOE, SPOT, rnd) + float(at(FOE, 0, -24), "-54"),
+        mid:
+          V.spirit("pain", SPOT, dir(SPOT, FOE), FRIEND, { k: 1.15 }) +
+          V.collar(SPOT, dir(SPOT, FOE)) +
+          spiritBar(SPOT, 0.8, S),
+        air:
+          V.shot(V.handOf(SPOT, dir(SPOT, FOE)), at(FOE, 0, -4), 1) +
+          V.land(FOE, SPOT, rnd) +
+          float(at(FOE, 0, -24), "-54"),
       }),
     wornCap: `the work: Pain's shot at 25 + 29. The weapon message carries the amount and no skill id, so the float is the renderer's and the shot is board A's; the tall collared ghost is the whole claim. On a minion the collar sits round its base with the crown over it and the bone stands the same sixth taller.`,
     end: (rnd) =>
       scene({
         actors: [],
-        mid: V.depart("pain", SPOT, dir(SPOT, FOE), FRIEND, 0.6, rnd, { snapped: true }) + V.collar(SPOT, dir(SPOT, FOE), 0.6, false, 0.7),
+        mid:
+          V.depart("pain", SPOT, dir(SPOT, FOE), FRIEND, 0.6, rnd, { snapped: true }) +
+          V.collar(SPOT, dir(SPOT, FOE), 0.6, false, 0.7),
       }),
     endCap: `consumed: at 10 s the sim logs one degeneration message (source the signet's caster) with status-expired signet-of-ghostly-might and creature-destroyed on the creature. The end fires on the pair: the collar springs open as board A's killed wind takes the body. Layered on that departure, never replacing it.`,
   },
@@ -502,7 +668,9 @@ const checkCaption = (
 ) => {
   const n = wrapCaption(cap, PW, 11).length;
   if (n > CAPTION_LINES)
-    longCaptions.push(`row ${String(ri)} panel ${String(bi)}: ${String(n)} lines: ${cap.slice(0, 48)}`);
+    longCaptions.push(
+      `row ${String(ri)} panel ${String(bi)}: ${String(n)} lines: ${cap.slice(0, 48)}`,
+    );
 };
 
 let boardBody = "";
@@ -549,12 +717,32 @@ const kitOn = (rimmed) => {
     air: V.lay(HAND(d, dir(d, a)), V.hand(a, c), 0.6, "growing", rnd, rimmed),
   });
 };
-extraRow(rows.length, "The floors: the kit on the palest and the darkest shipped floors (rimmed ash on the dark two, #5289)", [
-  [kitOn(false), `Heavenly ground #e8dfc8: the ash is darker than the floor and the band reads as dust on steel; the iron cuff and stakes are the family's best mark on pale stone. The held urn's lid reads by its lit edge.`, HEAVENLY],
-  [kitOn(false), `Wet sand #878472: the risk. The band shares the sand's value, so the ash-dark core line under Brutal's band and the iron cuff carry it, and the tag sits on the body's disc, not on the sand. Dulled's falling flakes rely on their dark corner.`, WET_SAND],
-  [kitOn(true), `Training Ground grass #353926: every flake takes the pale rim, the band's pale stroke included. The cuff reads by its lit edge; the chain of the lay by its lit links. The staked foe's three stakes read by their lit face as on board A.`, TRAIN],
-  [kitOn(true), `The hall #3a3834: rimmed ash against near-black reads from across the arena; the band is a bright dusting on the blade. The held urn nearly goes as the ground urn did: its lit lid edge and the pale thread of ash carry it. Nothing on the board needs a new tone for a dark floor.`, HALL],
-]);
+extraRow(
+  rows.length,
+  "The floors: the kit on the palest and the darkest shipped floors (rimmed ash on the dark two, #5289)",
+  [
+    [
+      kitOn(false),
+      `Heavenly ground #e8dfc8: the ash is darker than the floor and the band reads as dust on steel; the iron cuff and stakes are the family's best mark on pale stone. The held urn's lid reads by its lit edge.`,
+      HEAVENLY,
+    ],
+    [
+      kitOn(false),
+      `Wet sand #878472: the risk. The band shares the sand's value, so the ash-dark core line under Brutal's band and the iron cuff carry it, and the tag sits on the body's disc, not on the sand. Dulled's falling flakes rely on their dark corner.`,
+      WET_SAND,
+    ],
+    [
+      kitOn(true),
+      `Training Ground grass #353926: every flake takes the pale rim, the band's pale stroke included. The cuff reads by its lit edge; the chain of the lay by its lit links. The staked foe's three stakes read by their lit face as on board A.`,
+      TRAIN,
+    ],
+    [
+      kitOn(true),
+      `The hall #3a3834: rimmed ash against near-black reads from across the arena; the band is a bright dusting on the blade. The held urn nearly goes as the ground urn did: its lit lid edge and the pale thread of ash carry it. Nothing on the board needs a new tone for a dark floor.`,
+      HALL,
+    ],
+  ],
+);
 
 // ---- row 13: reads apart -----------------------------------------------------------------
 
@@ -563,11 +751,21 @@ extraRow(rows.length, "The floors: the kit on the palest and the darkest shipped
   const Vz = spiritWeaponVocab(Z);
   // the six weapon spells at game zoom, two rows of three
   let six = "";
-  const kinds = /** @type {Tag[]} */ (["brutal", "ghostly", "guided", "sundering", "vital", "quickening"]);
+  const kinds = /** @type {Tag[]} */ ([
+    "brutal",
+    "ghostly",
+    "guided",
+    "sundering",
+    "vital",
+    "quickening",
+  ]);
   kinds.forEach((k, i) => {
     const p = /** @type {Pt} */ ([48 + (i % 3) * 78, 70 + Math.floor(i / 3) * 90]);
     const t = /** @type {Pt} */ ([p[0] + 60, p[1] - 30]);
-    six += figure({ x: p[0], y: p[1], team: FRIEND, over: Vz.wornWeapon(p, t, k, prng(300 + i)) }, Z);
+    six += figure(
+      { x: p[0], y: p[1], team: FRIEND, over: Vz.wornWeapon(p, t, k, prng(300 + i)) },
+      Z,
+    );
     six += ctext(p[0], p[1] + 36, TAGS[k].mark, 9, C.inkDim);
   });
   // the hexes beside a Necromancer's and a Mesmer's
@@ -579,16 +777,42 @@ extraRow(rows.length, "The floors: the kit on the palest and the darkest shipped
       p4 = /** @type {Pt} */ ([228, 110]);
     const rnd = prng(41);
     hexes += figure({ x: p1[0], y: p1[1], team: C.foe, hexed: true, over: V.staked(p1) }, S);
-    hexes += figure({ x: p2[0], y: p2[1], team: C.foe, hexed: true, over: V.pinnedBlade(p2, [p2[0] + 60, p2[1] - 40], rnd) }, S);
+    hexes += figure(
+      {
+        x: p2[0],
+        y: p2[1],
+        team: C.foe,
+        hexed: true,
+        over: V.pinnedBlade(p2, [p2[0] + 60, p2[1] - 40], rnd),
+      },
+      S,
+    );
     // a Necromancer hex as the Dark boards draw it: violet smoke pooling at the feet
     let smoke = "";
-    for (let i = 0; i < 5; i++) smoke += V.ellipse(at(p3, (rnd() - 0.5) * 16, 10 + rnd() * 4), u(5 + rnd() * 3), u(2), SPIRIT.smoke, 0.6);
+    for (let i = 0; i < 5; i++)
+      smoke += V.ellipse(
+        at(p3, (rnd() - 0.5) * 16, 10 + rnd() * 4),
+        u(5 + rnd() * 3),
+        u(2),
+        SPIRIT.smoke,
+        0.6,
+      );
     hexes += figure({ x: p3[0], y: p3[1], team: C.foe, hexed: true, under: smoke }, S);
     // a Mesmer hex as the Arcane boards draw it: pink charms at the head
     let charms = "";
-    for (let i = 0; i < 3; i++) charms += line([at(p4, -8 + i * 8, -26), at(p4, -5 + i * 8, -32), at(p4, -2 + i * 8, -26)], PINK, 1.6, 0.9);
+    for (let i = 0; i < 3; i++)
+      charms += line(
+        [at(p4, -8 + i * 8, -26), at(p4, -5 + i * 8, -32), at(p4, -2 + i * 8, -26)],
+        PINK,
+        1.6,
+        0.9,
+      );
     hexes += figure({ x: p4[0], y: p4[1], team: C.foe, hexed: true, over: charms }, S);
-    hexes += ctext(p1[0], 160, "Binding Chains", 9, C.inkDim) + ctext(p2[0], 160, "Dulled Weapon", 9, C.inkDim) + ctext(p3[0], 160, "a Dark hex", 9, C.inkDim) + ctext(p4[0], 160, "an Arcane hex", 9, C.inkDim);
+    hexes +=
+      ctext(p1[0], 158, "Binding Chains", 9, C.inkDim) +
+      ctext(p2[0], 171, "Dulled Weapon", 9, C.inkDim) +
+      ctext(p3[0], 158, "a Dark hex", 9, C.inkDim) +
+      ctext(p4[0], 171, "an Arcane hex", 9, C.inkDim);
   }
   // the seats: a weapon spell, a Monk enchantment, the shell, a stance
   let seats = "";
@@ -598,11 +822,50 @@ extraRow(rows.length, "The floors: the kit on the palest and the darkest shipped
       p2 = /** @type {Pt} */ ([108, 110]),
       p3 = /** @type {Pt} */ ([174, 110]),
       p4 = /** @type {Pt} */ ([228, 110]);
-    seats += figure({ x: p1[0], y: p1[1], team: FRIEND, over: V.wornWeapon(p1, [p1[0] + 60, p1[1] - 40], "vital", rnd) }, S);
-    seats += figure({ x: p2[0], y: p2[1], team: FRIEND, enchanted: true, over: V.weapon(p2, [p2[0] + 60, p2[1] - 40]) }, S);
-    seats += figure({ x: p3[0], y: p3[1], team: FRIEND, enchanted: true, over: V.shell(p3, R) + V.weapon(p3, [p3[0] + 60, p3[1] - 40]) }, S);
-    seats += figure({ x: p4[0], y: p4[1], team: FRIEND, under: V.stanceRing(p4), over: V.weapon(p4, [p4[0] + 60, p4[1] - 40]) }, S);
-    seats += ctext(p1[0], 160, "weapon spell", 9, C.inkDim) + ctext(p2[0], 160, "Monk enchantment", 9, C.inkDim) + ctext(p3[0], 160, "Armor of Unfeeling", 9, C.inkDim) + ctext(p4[0], 160, "a stance", 9, C.inkDim);
+    seats += figure(
+      {
+        x: p1[0],
+        y: p1[1],
+        team: FRIEND,
+        over: V.wornWeapon(p1, [p1[0] + 60, p1[1] - 40], "vital", rnd),
+      },
+      S,
+    );
+    seats += figure(
+      {
+        x: p2[0],
+        y: p2[1],
+        team: FRIEND,
+        enchanted: true,
+        over: V.weapon(p2, [p2[0] + 60, p2[1] - 40]),
+      },
+      S,
+    );
+    seats += figure(
+      {
+        x: p3[0],
+        y: p3[1],
+        team: FRIEND,
+        enchanted: true,
+        over: V.shell(p3, R) + V.weapon(p3, [p3[0] + 60, p3[1] - 40]),
+      },
+      S,
+    );
+    seats += figure(
+      {
+        x: p4[0],
+        y: p4[1],
+        team: FRIEND,
+        under: V.stanceRing(p4),
+        over: V.weapon(p4, [p4[0] + 60, p4[1] - 40]),
+      },
+      S,
+    );
+    seats +=
+      ctext(p1[0], 158, "weapon spell", 9, C.inkDim) +
+      ctext(p2[0], 171, "Monk enchantment", 9, C.inkDim) +
+      ctext(p3[0], 158, "Armor of Unfeeling", 9, C.inkDim) +
+      ctext(p4[0], 171, "a stance", 9, C.inkDim);
   }
   // the held urn beside the ground urn, and a bearer wearing a weapon spell beside a spirit wearing the collar
   let urns = "";
@@ -614,15 +877,38 @@ extraRow(rows.length, "The floors: the kit on the palest and the darkest shipped
         V.spirit("restoration", /** @type {Pt} */ ([125, 126]), [1, 0], FRIEND) +
         V.spirit("pain", /** @type {Pt} */ ([205, 120]), [1, 0], FRIEND, { k: 1.15 }) +
         V.collar(/** @type {Pt} */ ([205, 120]), [1, 0]),
-      air: ctext(50, 180, "the held urn", 9, C.inkDim) + ctext(125, 180, "Restoration's urn", 9, C.inkDim) + ctext(205, 180, "the collar", 9, C.inkDim),
+      air:
+        ctext(50, 180, "the held urn", 9, C.inkDim) +
+        ctext(125, 180, "Restoration's urn", 9, C.inkDim) +
+        ctext(205, 180, "the collar", 9, C.inkDim),
     });
   }
-  extraRow(rows.length + 1, "Reads apart: the six at game zoom; the two pins beside a Dark and an Arcane hex; the four seats; the two urns and the collar", [
-    [six, `the six at 1 px per unit, the shipped body. The band separates them before the tag can: heavy and dark (Brutal), a pale dusting on one link (Ghostly), reaching past the tip (Guided), split in the middle (Sundering), gathered at the hand (Vital), wound round the blade (Quickening). The 5 u tags separate them on hover.`, STUDY],
-    [hexes, `the two Spirit hexes pin to the ground in iron: three stakes round the feet, or one stake ahead with the blade chained down. The Dark hex pools violet smoke at the feet, the Arcane hex puts pink charms at the head; Spirit has no hue and nothing above the head but the renderer's arc. Chains against Dulled: feet against blade.`, STUDY],
-    [seats, `the seats. A weapon spell sits on the weapon: cuff, band, tag. A Monk enchantment is the renderer's brass ring and the Holy boards' light from above. Armor of Unfeeling wears the ring too and adds ash ON the shoulders. A stance is the renderer's pale ring at the feet and Steel's footwork. A shout is the Paragon's and goes above the head.`, STUDY],
-    [urns, `the urns: held is lidded, lifted and looped to the wrist, leaking a thread; the ground urn is open, green-mouthed and stood on by Restoration. The collar: a creature under the signet wears two links at the hem and the crown at the chest and stands a sixth taller, against the bare shooter of board A.`, STUDY],
-  ]);
+  extraRow(
+    rows.length + 1,
+    "Reads apart: the six at game zoom; the two pins beside a Dark and an Arcane hex; the four seats; the two urns and the collar",
+    [
+      [
+        six,
+        `the six at 1 px per unit, the shipped body. The band separates them before the tag can: heavy and dark (Brutal), a pale dusting on one link (Ghostly), reaching past the tip (Guided), split in the middle (Sundering), gathered at the hand (Vital), wound round the blade (Quickening). The 5 u tags separate them on hover.`,
+        STUDY,
+      ],
+      [
+        hexes,
+        `the two Spirit hexes pin to the ground in iron: three stakes round the feet, or one stake ahead with the blade chained down. The Dark hex pools violet smoke at the feet, the Arcane hex puts pink charms at the head; Spirit has no hue and nothing above the head but the renderer's arc. Chains against Dulled: feet against blade.`,
+        STUDY,
+      ],
+      [
+        seats,
+        `the seats. A weapon spell sits on the weapon: cuff, band, tag. A Monk enchantment is the renderer's brass ring and the Holy boards' light from above. Armor of Unfeeling wears the ring too and adds ash ON the shoulders. A stance is the renderer's pale ring at the feet and Steel's footwork. A shout is the Paragon's and goes above the head.`,
+        STUDY,
+      ],
+      [
+        urns,
+        `the urns: held is lidded, lifted and looped to the wrist, leaking a thread; the ground urn is open, green-mouthed and stood on by Restoration. The collar: a creature under the signet wears two links at the hem and the crown at the chest and stands a sixth taller, against the bare shooter of board A.`,
+        STUDY,
+      ],
+    ],
+  );
 }
 
 // ---- row 14: the stack and the reduced-motion stills -----------------------------------
@@ -657,7 +943,10 @@ extraRow(rows.length, "The floors: the kit on the palest and the darkest shipped
   });
   const stillLand = scene({
     actors: [caster(1), bearer("sundering", rnd, { lit: true })],
-    air: V.lay(HAND(CASTER, D_ALLY), V.hand(ALLY, FOE), 1, "released", prng(501)).replace(/<ellipse[^>]*opacity="0\.[0-9]+"\/>/g, ""),
+    air: V.lay(HAND(CASTER, D_ALLY), V.hand(ALLY, FOE), 1, "released", prng(501)).replace(
+      /<ellipse[^>]*opacity="0\.[0-9]+"\/>/g,
+      "",
+    ),
   });
   const stillEnd = scene({
     actors: [
@@ -665,12 +954,32 @@ extraRow(rows.length, "The floors: the kit on the palest and the darkest shipped
       { x: CASTER[0], y: CASTER[1], team: FRIEND, over: V.heldUrn(CASTER, ALLY, rnd, { a: 0.5 }) },
     ],
   });
-  extraRow(rows.length + 2, "The stack: one weapon spell a body, the layers, and the reduced-motion stills", [
-    [replace, `one weapon spell a body: weapon-spell is an exclusive category (status.ts), so a second one lands by removeByCategory first. The frame shows status-removed brutal-weapon and status-applied vital-weapon in one message: Brutal's cuff sheds as Vital's settles on the same hand. Items the same: a second "Was" drops the first.`, STUDY],
-    [layered, `the layers: an ally wearing Guided Weapon, a Monk enchantment and the enemy Ritualist's Binding Chains. Each sits at its own seat (hand, ring, feet) and none redraws the body: the cuff rides the hand, the ring is the renderer's, the stakes are round the feet, the hex arc is up. Nothing joins them.`, STUDY],
-    [stillLand, `reduced motion, the land: a still. The cast releases to the taut chain and the cuff shut with the tag lit for one frame; no gathering ash and no flash disc. The band is simply on the blade. The wind-up and strike of a swing are the renderer's, already stilled under reduced motion.`, STUDY],
-    [stillEnd, `reduced motion, the end: the worn art at half alpha for the shed's 0.5 s, then gone; no springing links and no drifting ash. The held urn fades in the hand the same way, never tipping. Binding Chains and Dulled Weapon: stakes and chains at half alpha, no crumble.`, STUDY],
-  ]);
+  extraRow(
+    rows.length + 2,
+    "The stack: one weapon spell a body, the layers, and the reduced-motion stills",
+    [
+      [
+        replace,
+        `one weapon spell a body: weapon-spell is an exclusive category (status.ts), so a second one lands by removeByCategory first. The frame shows status-removed brutal-weapon and status-applied vital-weapon in one message: Brutal's cuff sheds as Vital's settles on the same hand. Items the same: a second "Was" drops the first.`,
+        STUDY,
+      ],
+      [
+        layered,
+        `the layers: an ally wearing Guided Weapon, a Monk enchantment and the enemy Ritualist's Binding Chains. Each sits at its own seat (hand, ring, feet) and none redraws the body: the cuff rides the hand, the ring is the renderer's, the stakes are round the feet, the hex arc is up. Nothing joins them.`,
+        STUDY,
+      ],
+      [
+        stillLand,
+        `reduced motion, the land: a still. The cast releases to the taut chain and the cuff shut with the tag lit for one frame; no gathering ash and no flash disc. The band is simply on the blade. The wind-up and strike of a swing are the renderer's, already stilled under reduced motion.`,
+        STUDY,
+      ],
+      [
+        stillEnd,
+        `reduced motion, the end: the worn art at half alpha for the shed's 0.5 s, then gone; no springing links and no drifting ash. The held urn fades in the hand the same way, never tipping. Binding Chains and Dulled Weapon: stakes and chains at half alpha, no crumble.`,
+        STUDY,
+      ],
+    ],
+  );
 }
 
 if (longCaptions.length > 0) {
@@ -680,7 +989,13 @@ if (longCaptions.length > 0) {
 const svg =
   `<svg xmlns="http://www.w3.org/2000/svg" width="${String(W)}" height="${String(H)}" viewBox="0 0 ${String(W)} ${String(H)}">` +
   `<rect width="100%" height="100%" fill="${C.bg}"/>` +
-  text(LEFT, 22, "#5273 Ritualist slice, Communing board B: the weapon spells, the hexes and the rest. A chain to the hand, ash on the blade, a cuff and a tag", 16, "#f0f3f6") +
+  text(
+    LEFT,
+    22,
+    "#5273 Ritualist slice, Communing board B: weapon spells, hexes, the rest. Chain to the hand, ash on the blade, cuff and tag",
+    16,
+    "#f0f3f6",
+  ) +
   text(
     LEFT,
     40,
@@ -693,21 +1008,21 @@ const svg =
   text(
     LEFT,
     H - 36,
-    `ash ${SPIRIT.ash} (band, flakes) · ash dark ${SPIRIT.ashDark} (Brutal's band, flake corner, the shell) · ash pale ${SPIRIT.ashPale} (rim on dark floors, Ghostly's dusting) · iron ${SPIRIT.iron} (cuff, chain, stake, lid, tags) · iron lit ${SPIRIT.ironLit} (edges, the braced rim)`,
+    `ash ${SPIRIT.ash} (band, flakes) · ash dark ${SPIRIT.ashDark} (Brutal's band, shell) · ash pale ${SPIRIT.ashPale} (dark-floor rim, Ghostly's dusting) · iron ${SPIRIT.iron} (cuff, chain, stake, lid, tag) · iron lit ${SPIRIT.ironLit} (edges, braced rim)`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 22,
-    `green ${SPIRIT.green}, core ${SPIRIT.core}: the renderer's, the core only on a land or a spent cuff · no gold on the two elites · not in the kit: violet ${SPIRIT.smoke} (Dark), pink ${PINK} (Arcane), brass (the enchantment ring), team blue, red`,
+    `green ${SPIRIT.green}, core ${SPIRIT.core}: the renderer's, core on a land or spent cuff · no gold on the elites · not in the kit: violet ${SPIRIT.smoke} (Dark), pink ${PINK} (Arcane), brass (enchantment ring), team blue, red`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · cuff links 3.4 by 2.2 u, two (one for Ghostly) · tag 5 u, 7 u out from the hand · band hand to tip (17 u), Guided +9 u · lay links 3 u, six a cast · held urn 3/4 of the ground urn · collar at the hem, ghost 1.15 · shed 0.5 s`,
+    `bodies ${String(BODY)} u · cuff links 3.4 by 2.2 u, two (Ghostly one) · tag 5 u, 7 u off the hand · band hand to tip 17 u, Guided +9 · lay links 3 u, six a cast · held urn 3/4 of the ground's · collar at hem, ghost 1.15 · shed 0.5 s`,
     10,
     C.inkDim,
   ) +
