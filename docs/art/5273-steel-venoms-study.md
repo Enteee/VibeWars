@@ -109,8 +109,8 @@ size and the reads-apart row at 1 px/u.
 Board A owns the arrow and the strike; board H draws nothing before the
 land. Board B's pin is the interrupt that is an attack skill; Choking
 Gas is a cloud at the same hand and never a pin. Board C's rim rule
-places the bead, and board G's beak (Archer's Signet) and seal
-(Scavenger's Focus) are its neighbours: the bead takes the bow hand's
+places the bead, and board G's beak (Scavenger's Focus) and seal
+(Archer's Signet) are its neighbours: the bead takes the bow hand's
 side, the beak the front, the seal the off-hand side, and all three
 clear the quiver slot behind. Board E's eight fletches change the head's
 steel; board H's four put a colour on a plain head. The renderer's
