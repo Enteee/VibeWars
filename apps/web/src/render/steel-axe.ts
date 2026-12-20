@@ -103,6 +103,23 @@ const HEAVY_WIDTH = 1.3;
 const QUICK_WIDTH = 0.8;
 /** The chop onto a body on the floor lands this far under its feet' near rim, px. */
 const LOW_UNDER = 3;
+/** How far over a foe's head the chop may reach, px: nothing at r+8. */
+const OVER_LINE = 8;
+/** The turn, rad, by which a chop that would cross a foe's line comes in from the side instead. */
+const SIDE_STEP = 0.1;
+/** The turns tried, a step each, short of a half turn. */
+const SIDE_STEPS = Math.ceil(Math.PI / SIDE_STEP) - 1;
+/** How many chops' lines are kept, so a chop is worked out once rather than twice a frame. */
+const SWINGS_KEPT = 128;
+const swings = new Map<string, AxeSwing>();
+
+function shapeKey(shape: ChopShape): string {
+  return [shape.quick, shape.elite, shape.high, shape.low, shape.catches]
+    .map((flag) => (flag === true ? "1" : "0"))
+    .join("");
+}
+/** How far in from the edge the elite's hairline runs, px. */
+const HAIR_IN = 2.8;
 /** The opener: held whole, then faded, s. */
 export const OPENER_HOLD = 0.4;
 export const OPENER_FADE = 0.2;
@@ -159,26 +176,92 @@ export interface ChopShape {
   readonly catches?: boolean;
 }
 
-/** The chop's line: where it turns round, where it bites, and where the Warrior stands. */
+/** The chop's line: where it turns round, where it bites, and where it comes from. */
 export interface AxeSwing {
   readonly pivot: Point;
   readonly bite: Point;
+  /** Where the Warrior stands; beside the foe, on the Warrior's side, when the chop comes in from the side. */
   readonly from: Point;
 }
 
 /**
  * The chop onto `hit`, from over the Warrior's shoulder; with the Warrior
- * gone, from the side the foe faces, as board A's swing.
+ * gone, from the side the foe faces, as board A's swing. Where that would
+ * cross the foe's r+8 line, as from due north, it comes in from the side
+ * instead, a back-hand cut on the Warrior's side (#5549).
  */
 export function axeSwingOf(frame: ImpactFrame, hit: ImpactHit, shape: ChopShape): AxeSwing {
   const from = frame.casterFeet ?? step(hit.at, hit.facing, SWING_REACH);
+  const key = [from.x, from.y, hit.at.x, hit.at.y, hit.tall, hit.facing.x, shapeKey(shape)].join();
+  const kept = swings.get(key);
+  if (kept !== undefined) {
+    return kept;
+  }
+  if (swings.size >= SWINGS_KEPT) {
+    swings.clear();
+  }
+  const swing = swingFrom(from, hit, shape);
+  swings.set(key, swing);
+  return swing;
+}
+
+function swingFrom(from: Point, hit: ImpactHit, shape: ChopShape): AxeSwing {
   const rise = PIVOT_RISE + (shape.high === true ? HIGH_RISE : 0);
   const shoulder = step(chestAt(from, CASTER_TALL), { x: 0, y: -1 }, rise);
   const target =
     shape.low === true ? { x: hit.at.x, y: hit.at.y - LOW_UNDER } : chestAt(hit.at, hit.tall);
   const bite = step(target, along(target, shoulder), ACTOR_RADIUS * 0.4);
   const reach = Math.min(Math.hypot(shoulder.x - bite.x, shoulder.y - bite.y), CHOP_REACH);
-  return { pivot: step(bite, along(bite, shoulder), reach), bite, from };
+  const overhead = { pivot: step(bite, along(bite, shoulder), reach), bite, from };
+  if (!crossesLine(overhead, shape, hit)) {
+    return overhead;
+  }
+  const side = Math.sign(from.x - hit.at.x) || Math.sign(hit.facing.x) || -1;
+  const flat = side > 0 ? 0 : Math.PI;
+  const start = Math.atan2(overhead.pivot.y - bite.y, overhead.pivot.x - bite.x);
+  const beside = step(hit.at, { x: side, y: 0 }, Math.hypot(from.x - hit.at.x, from.y - hit.at.y));
+  // Toward the horizontal, and on past it as far as a long reach needs.
+  const way = Math.sign(Math.sin(flat - start)) || side;
+  const turnedBy = (steps: number): AxeSwing => ({
+    pivot: onPivot(bite, start + way * steps * SIDE_STEP, reach),
+    bite,
+    from: beside,
+  });
+  // Halved down to the least turn that clears the line; `clear` always does, bar the last.
+  let crosses = 0;
+  let clear = SIDE_STEPS;
+  while (clear - crosses > 1) {
+    const steps = Math.floor((crosses + clear) / 2);
+    if (crossesLine(turnedBy(steps), shape, hit)) {
+      crosses = steps;
+    } else {
+      clear = steps;
+    }
+  }
+  return turnedBy(clear);
+}
+
+/** Whether any point of the chop, or of it caught for one that catches, lies over `hit`'s r+8 line within its column. */
+function crossesLine(swing: AxeSwing, shape: ChopShape, hit: ImpactHit): boolean {
+  const line = hit.at.y - hit.tall - OVER_LINE;
+  const over = (point: Point): boolean =>
+    point.y < line && Math.abs(point.x - hit.at.x) <= ACTOR_RADIUS + OVER_LINE;
+  const arcCrosses = (caught: boolean): boolean => {
+    const { outer, inner, beard, hook } = chopArc(swing, shape, caught);
+    return (
+      outer.some(over) ||
+      inner.some(over) ||
+      over(beard) ||
+      over(hook) ||
+      (shape.elite === true && hairline(swing, outer).some(over))
+    );
+  };
+  return arcCrosses(false) || (shape.catches === true && arcCrosses(true));
+}
+
+/** The elite's gold hairline, just in from the chop's edge. */
+function hairline(swing: AxeSwing, outer: readonly Point[]): Point[] {
+  return outer.slice(1, CHOP_POINTS).map((p) => step(p, along(swing.pivot, p), -HAIR_IN));
 }
 
 /** Which way the chop comes down: -1 swinging right of the pivot, 1 left, so it always comes over the top. */
@@ -240,8 +323,7 @@ function paintChop(
   stroke(painter, blade, 3.2 * w, STEEL, alpha);
   stroke(painter, outer.slice(2), 1.3 * w, STEEL_EDGE, alpha);
   if (shape.elite === true) {
-    const hair = outer.slice(1, CHOP_POINTS).map((p) => step(p, along(swing.pivot, p), -2.8));
-    stroke(painter, hair, 0.8, ELITE_GOLD, alpha);
+    stroke(painter, hairline(swing, outer), 0.8, ELITE_GOLD, alpha);
   }
 }
 
