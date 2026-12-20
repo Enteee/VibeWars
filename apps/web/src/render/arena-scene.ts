@@ -2557,8 +2557,8 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  public knowsSpirit(id: string): boolean {
-    return this.spiritSeen?.has(id) === true || this.spiritGone.has(id);
+  public seenSpirit(id: string): SpiritSeen | undefined {
+    return this.spiritSeen?.get(id) ?? this.spiritGone.get(id);
   }
 
   public addMinionBlow(blow: MinionBlow): void {
