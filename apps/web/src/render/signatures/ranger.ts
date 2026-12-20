@@ -69,7 +69,11 @@ import {
 } from "../steel-wild.js";
 import {
   ANTIDOTE_SIGNET,
+  APPLY_POISON,
+  CHOKING_GAS,
+  IGNITE_ARROWS,
   INCENDIARY_ARROWS,
+  KINDLE_ARROWS,
   POISON_ARROW,
   POISON_TIP_SIGNET,
 } from "../steel-venoms.js";
@@ -169,4 +173,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.incendiary-arrows": INCENDIARY_ARROWS,
   "ranger.poison-tip-signet": POISON_TIP_SIGNET,
   "ranger.antidote-signet": ANTIDOTE_SIGNET,
+  // Wilderness Survival, the preparations: the four heads, the smear, the kindle, the burst ring and the gas (#5568).
+  "ranger.apply-poison": APPLY_POISON,
+  "ranger.kindle-arrows": KINDLE_ARROWS,
+  "ranger.ignite-arrows": IGNITE_ARROWS,
+  "ranger.choking-gas": CHOKING_GAS,
 };
