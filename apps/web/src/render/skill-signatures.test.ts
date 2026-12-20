@@ -113,7 +113,10 @@ describe("the signature registry (#5272)", () => {
  * arcane-mischief.test.ts tests it. So is Rage of the Ntouka's flick (#5502),
  * drawn only on a `lengthened` message: steel-signets.test.ts tests it. So are Lion's Comfort's
  * breath and Flourish's glint (#5503), drawn only on a heal or with the
- * frame's `energy`: steel-signets.test.ts tests them.
+ * frame's `energy`: steel-signets.test.ts tests them. So are Glass Arrows'
+ * shatter and Barbed Arrows' hooks (#5517), drawn only on a bleeding hit, and
+ * Marksman's Wager's land, drawn only with the frame's `energy` or
+ * `casterLost`: steel-preparations.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -236,6 +239,9 @@ const FLOURISHES: readonly string[] = [
   "mesmer.expel-hexes",
   "mesmer.web-of-disruption",
   "mesmer.signet-of-midnight",
+  "ranger.glass-arrows",
+  "ranger.barbed-arrows",
+  "ranger.marksmans-wager",
 ];
 
 /**
