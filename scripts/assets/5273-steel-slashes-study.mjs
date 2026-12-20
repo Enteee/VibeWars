@@ -29,7 +29,6 @@ const PH = 220;
 const I8 = steelSlashVocab(S);
 const I2 = steelSlashVocab(2.4); // the close-ups
 const I1 = steelSlashVocab(1); // game zoom
-const C1 = steelSignetVocab(1); // C's worn steel, for the reads apart
 const { BODY, STEEL, TRAIN, HALL, WET_SAND, HEAVENLY } = I8;
 const R = BODY * S;
 const BAR_BG = "#11161d";
@@ -445,7 +444,7 @@ rows.push({
     }),
   ],
   captions: [
-    "The wind-up is the renderer's pose. Both strikes go in one message (weapon-attack.ts:1700-1701, logged once at simulation.ts:6505-6516), so one impact sees both `damage` events.",
+    "The wind-up is the renderer's pose. Both strikes go in one message (weapon-attack.ts:1700-1701, logged once at simulation.ts:6510-6521), so one impact sees both `damage` events.",
     "Both land, `damage` counting two (combat-feedback.ts:361-364): H's slash, then the return crossing back, one bite on each rim. One stamp: one blow's weight. The sun and moon are not tinted: warm reads as the elite's gold (open point 3).",
     "At 2.4x: the X lies across the chest, the return's heel at the far rim, its needle out toward the Warrior and cut short of its band. The two blades cross inside the disc, a little past the centre, never over the head.",
     "One strike only (`damage` 1, a miss on the other): the plain clean cut. Unblockable is static from the id, on no field, and needs none: a block makes no hit. A crit marks the hit, not a stroke, so E's mark sits at the first bite (`critical` is one per hit).",
@@ -475,8 +474,8 @@ rows.push({
     }),
   ],
   captions: [
-    "The use: not an attack, so the renderer's cast glow draws (cast-beats.ts:65-66); the teeth close in from 6 u outside the rim to their place over ~300 ms. Its `status-applied` on the Warrior would make a hit there (`marked`, combat-feedback.ts:395-397): the impact skips the caster's own hit.",
-    "Galrath Slash with Hundred Blades worn: H's slash at the target, then the splash's own message (`#logFired`, simulation.ts:7209-7228): one short cut on each foe it hit, the target included, each aimed from the Warrior. No floor ring: the message has no `area` (triggers.ts:689-694).",
+    "The use: not an attack, so the renderer's cast glow draws (cast-beats.ts:65-66); the teeth close in from 6 u outside the rim to their place over ~300 ms. Its `status-applied` on the Warrior would make a hit there (`marked`, combat-feedback.ts:397-399): the impact skips the caster's own hit.",
+    "Galrath Slash with Hundred Blades worn: H's slash at the target, then the splash's own message (`#logFired`, simulation.ts:7212-7225): one short cut on each foe it hit, the target included, each aimed from the Warrior. No floor ring: the message has no `area` (triggers.ts:689-694).",
     "At 2.4x: the teeth sit r-4.5 to r-0.5 inside C's band, each leaning clockwise on screen, lit on its outer edge; the cut is 14 u, 2.2 u wide, through the near rim with its needle inside the disc. It repeats every swing for 15 s, so it stays this light. The 26 never scales it.",
     "A blocked swing: the splash fires hit or not (`bearer-attacks`, statuses/warrior.ts:184-205), so the target still gets its cut under the block float. A swing with no foe adjacent makes no hit and draws nothing. The icon (status-icons.ts:97) is the renderer's.",
   ],
@@ -692,8 +691,8 @@ extraRow(
     air:
       splashOn(pc, [pt, pn], I1) +
       I1.chop(qc, qt) +
-      I1.carry(qc, qt, [qn]) +
-      I1.fan(rc, rt, [rn]) +
+      I1.carry(qt, qn, qc) +
+      I1.fan(rc, [rt, rn]) +
       text(8, 104, "I: the splash cuts", 8, C.ink) +
       text(136, 116, "E: the carry", 8, C.ink) +
       text(150, 196, "E: the fan, the flash", 8, C.ink),
