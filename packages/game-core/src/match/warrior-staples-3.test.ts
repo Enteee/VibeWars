@@ -46,6 +46,7 @@ const HEALING_SIGNET = "warrior.healing-signet";
 const EXECUTIONERS_STRIKE = "warrior.executioners-strike";
 const SEVER_ARTERY = "warrior.sever-artery";
 const DISRUPTING_CHOP = "warrior.disrupting-chop";
+const LACERATING_CHOP = "warrior.lacerating-chop";
 const BAR = [
   AXE_TWIST,
   AXE_RAKE,
@@ -66,6 +67,7 @@ const BAR = [
   EXECUTIONERS_STRIKE,
   SEVER_ARTERY,
   DISRUPTING_CHOP,
+  LACERATING_CHOP,
 ];
 
 function skill(id: string): Skill {
@@ -238,6 +240,51 @@ describe("the Axe riders on a Deep Wound (#1658)", () => {
     };
     expect(interrupts(true)).toBe(true);
     expect(interrupts(false)).toBe(false);
+  });
+});
+
+describe("the Axe cash-ins' events, what their signatures key on (#5525)", () => {
+  const applied = (events: readonly CombatEvent[], statusId: string): boolean =>
+    events.some(
+      (event) =>
+        event.kind === "status-applied" && event.targetId === "f" && event.statusId === statusId,
+    );
+  const kinds = (events: readonly CombatEvent[]): string[] => events.map((event) => event.kind);
+
+  it("Axe Twist and Axe Rake log their condition on a Deep Wound only", () => {
+    expect(applied(hit(AXE_TWIST, "deep-wound").events, "weakness")).toBe(true);
+    expect(applied(hit(AXE_TWIST, "still").events, "weakness")).toBe(false);
+    expect(applied(hit(AXE_RAKE, "deep-wound").events, "crippled")).toBe(true);
+    expect(applied(hit(AXE_RAKE, "still").events, "crippled")).toBe(false);
+  });
+
+  it("Agonizing Chop logs attack-interrupted on a wounded swinging foe, interrupt-missed on a wounded idle one", () => {
+    /** What the chop logged on `f`, wounded or not, swinging at `w` the while or idle. */
+    const chop = (wounded: boolean, swinging: boolean): string[] => {
+      const sim = match(AGONIZING_CHOP, [
+        spec("f", 1, vec2(RANGE_MELEE / 2, 0), { equipment: weaponFor(AGONIZING_CHOP) }),
+      ]);
+      if (wounded) {
+        get(sim, "f").combatant.statuses.apply("deep-wound", 1000, "w", NO_RANKS);
+      }
+      if (swinging) {
+        expect(sim.requestAttack("f", "w")).toEqual({ ok: true });
+      }
+      return kinds(used(sim, AGONIZING_CHOP));
+    };
+    expect(chop(true, true)).toContain("attack-interrupted");
+    const idle = chop(true, false);
+    expect(idle).toContain("interrupt-missed");
+    expect(idle).not.toContain("interrupted");
+    expect(idle).not.toContain("attack-interrupted");
+    const unwounded = chop(false, true);
+    expect(unwounded).not.toContain("attack-interrupted");
+    expect(unwounded).not.toContain("interrupt-missed");
+  });
+
+  it("Lacerating Chop logs Bleeding on a knocked-down foe only", () => {
+    expect(applied(hit(LACERATING_CHOP, "knocked-down").events, "bleeding")).toBe(true);
+    expect(applied(hit(LACERATING_CHOP, "still").events, "bleeding")).toBe(false);
   });
 });
 

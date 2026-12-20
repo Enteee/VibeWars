@@ -16,10 +16,15 @@ import {
   chopArc,
   DRAIN,
   DULL,
+  HAFT,
+  HAFT_LONG,
+  lodgedOf,
+  NICK,
   OPENER_FADE,
   OPENER_HOLD,
+  TWIST_RADIUS,
 } from "./steel-axe.js";
-import { BLOW_SECONDS } from "./steel-blows.js";
+import { BLOW_SECONDS, foeHand } from "./steel-blows.js";
 import {
   CASTER_TALL,
   chestAt,
@@ -27,7 +32,9 @@ import {
   IRON,
   IRON_DARK,
   RIM,
+  SPARK,
   STAIN,
+  STEEL_EDGE,
   WOUND,
   paintEdge,
   swingCentre,
@@ -431,5 +438,188 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
     const frame = land(BLOW_SECONDS + 0.01, { applied: ["deep-wound"] });
     expect(blade(air(id, frame))).toBeUndefined();
     expect(air(id, land(0.6, { applied: ["deep-wound"] }))).toEqual([]);
+  });
+});
+
+const CASH_INS = [
+  ["warrior.axe-twist", { applied: ["weakness"] }],
+  ["warrior.axe-rake", { applied: ["crippled"] }],
+  ["warrior.agonizing-chop", { interrupted: true }],
+] as const;
+const FOUR = [...CASH_INS.map(([id]) => id), "warrior.lacerating-chop"] as const;
+/** Each row's own field, and the laceration's. */
+const FIELDS: readonly Partial<ImpactHit>[] = [
+  ...CASH_INS.map(([, field]) => field),
+  { applied: ["bleeding"] },
+];
+
+/** The lodged haft: its brown strokes, in order. */
+function hafts(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.colour === HAFT && mark.alpha > 0);
+}
+
+/** The middle of a mark's points: a star's centre. */
+function middle(mark: Mark): Point {
+  const n = mark.points.length;
+  return {
+    x: mark.points.reduce((sum, p) => sum + p.x, 0) / n,
+    y: mark.points.reduce((sum, p) => sum + p.y, 0) / n,
+  };
+}
+
+describe("Axe Mastery, the cash-ins and the chop on the fallen (#5525)", () => {
+  it.each(FOUR)("%s: an attack with an impact and nothing else, with casterBounds", (id) => {
+    expect(getSkill(id)?.type).toBe("attack");
+    const signature = signatureOf(id);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.cast).toBeUndefined();
+    expect(signature?.onBody).toBeUndefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+  });
+
+  it.each(CASH_INS)("%s: the lodged head with its own field only", (id, own) => {
+    expect(hafts(air(id, land(0.05, own))).length).toBeGreaterThan(0);
+    for (const field of [{}, ...FIELDS.filter((each) => each !== own)]) {
+      // Another row's field: 1D1's plain chop, the wedge and the stamp.
+      const plain = air(id, land(0.05, field));
+      expect(hafts(plain), JSON.stringify(field)).toEqual([]);
+      expect(blade(plain)).toBeDefined();
+      expect(wedges(plain)).toHaveLength(1);
+      expect(ground(id, land(0.05, field)).length).toBeGreaterThan(0);
+    }
+    expect(hafts(air("warrior.lacerating-chop", land(0.05, { applied: ["bleeding"] })))).toEqual(
+      [],
+    );
+  });
+
+  it("the lodged head sinks at the stain, its haft out toward the Warrior", () => {
+    const frame = land(0.05, { applied: ["weakness"] });
+    const foe = frame.hits[0] ?? hit();
+    const lodged = lodgedOf(foe, axeSwingOf(frame, foe, {}));
+    expect(lodged.chest).toEqual(chestAt(foe.at, foe.tall));
+    const haft = hafts(air("warrior.axe-twist", frame))[0]?.points ?? [];
+    expect(haft[0]).toEqual(lodged.chest);
+    expect(haft[1]?.x).toBeCloseTo(lodged.chest.x - HAFT_LONG);
+  });
+
+  it("the twist goes round, the rake goes down, the wrench goes back", () => {
+    const at = (field: Partial<ImpactHit>) => land(0.05, field);
+    const foe = hit({ ...FOE });
+    const chest = chestAt(foe.at, foe.tall);
+    // The twist: a steel turn all round the head, ending in a lit arrowhead.
+    const turnRound = air("warrior.axe-twist", at({ applied: ["weakness"] })).find(
+      (mark) =>
+        mark.colour === STEEL_EDGE &&
+        mark.points.length > 10 &&
+        mark.points.every((p) => Math.hypot(p.x - chest.x, p.y - chest.y) <= TWIST_RADIUS + 0.01),
+    );
+    const ring = turnRound?.points ?? [];
+    expect(Math.min(...ring.map((p) => p.x))).toBeLessThan(chest.x - TWIST_RADIUS * 0.9);
+    expect(Math.max(...ring.map((p) => p.x))).toBeGreaterThan(chest.x + TWIST_RADIUS * 0.9);
+    expect(Math.min(...ring.map((p) => p.y))).toBeLessThan(chest.y - 4);
+    expect(Math.max(...ring.map((p) => p.y))).toBeGreaterThan(chest.y + 4);
+    // The rake: three scores from the stain down to the feet, a scuff on the floor.
+    const scores = air("warrior.axe-rake", at({ applied: ["crippled"] })).filter(
+      (mark) =>
+        mark.colour === STEEL_EDGE &&
+        mark.points.length === 2 &&
+        (mark.points[1]?.y ?? 0) > foe.at.y - 2,
+    );
+    expect(scores).toHaveLength(3);
+    for (const score of scores) {
+      const [top, bottom] = score.points;
+      expect(top?.y).toBeGreaterThan(chest.y);
+      expect(bottom?.y).toBeGreaterThan(foe.at.y - 2);
+    }
+    expect(
+      air("warrior.axe-rake", at({ applied: ["crippled"] })).some((mark) => mark.colour === DULL),
+    ).toBe(true);
+    // The wrench: the haft's far end levered back past where the lodged haft ends, toward the Warrior.
+    const lodgedEnd = hafts(air("warrior.axe-twist", at({ applied: ["weakness"] })))[0]?.points[1];
+    const wrenched = hafts(air("warrior.agonizing-chop", at({ interrupted: true })));
+    const end = wrenched[wrenched.length - 1]?.points[1];
+    const warrior = WARRIOR.casterFeet;
+    const off = (p: Point | undefined) =>
+      Math.hypot((p?.x ?? 0) - warrior.x, (p?.y ?? 0) - warrior.y);
+    expect(off(end)).toBeLessThan(off(lodgedEnd));
+  });
+
+  it("the wrench's spark sits at the foe's hand", () => {
+    const frame = land(0.05, { interrupted: true });
+    const foe = frame.hits[0] ?? hit();
+    const lodged = lodgedOf(foe, axeSwingOf(frame, foe, {}));
+    const hand = foeHand(lodged.chest, { x: lodged.chest.x - HAFT_LONG, y: lodged.chest.y });
+    const spark = air("warrior.agonizing-chop", frame).find((mark) => mark.colour === SPARK);
+    const centre = spark === undefined ? { x: 0, y: 0 } : middle(spark);
+    expect(centre.x).toBeCloseTo(hand.x, 0);
+    expect(centre.y).toBeCloseTo(hand.y, 0);
+  });
+
+  it("Lacerating Chop: with Bleeding, the low chop, the low wedge, the nicks and no stamp; without, the chop at chest height", () => {
+    const id = "warrior.lacerating-chop";
+    const bled = land(0.05, { applied: ["bleeding"] });
+    const standing = land(0.05);
+    const nicks = (frame: ImpactFrame) => coloured(air(id, frame), NICK);
+    expect(nicks(bled)).toHaveLength(3);
+    expect(ground(id, bled)).toEqual([]);
+    expect(wedges(air(id, bled))).toHaveLength(1);
+    expect(nicks(standing)).toEqual([]);
+    expect(ground(id, standing).length).toBeGreaterThan(0);
+    const lowest = (frame: ImpactFrame) =>
+      Math.max(...(blade(air(id, frame))?.points.map((p) => p.y) ?? []));
+    expect(lowest(bled)).toBeGreaterThan(lowest(standing) + 8);
+    // `knocked` is this strike's own knock-down, never the lying foe.
+    expect(painted(id, land(0.05, { knocked: true }))).toEqual(painted(id, standing));
+  });
+
+  it.each(FOUR)("%s: nothing changes with the damage", (id) => {
+    for (const field of [{}, ...FIELDS]) {
+      expect(painted(id, land(0.05, { ...field, damage: 30 }))).toEqual(
+        painted(id, land(0.05, field)),
+      );
+    }
+  });
+
+  it.each(FOUR)("%s: paints only inside its bounds, under r+8, on any frame", (id) => {
+    const art = impactOf(id);
+    const foe = hit({ ...FOE });
+    const top = foe.at.y - foe.tall - 8;
+    const east = { x: 338, y: 300 };
+    for (const field of [{}, ...FIELDS]) {
+      for (const frame of [0, 0.05, 0.2, 0.3, 0.45].flatMap((age) => [
+        land(age, field),
+        land(age, field, { caster: east, casterFeet: east }),
+        land(age, field, { caster: undefined, casterFeet: undefined }),
+      ])) {
+        const boxes = [
+          art.bounds(frame.at.x, frame.at.y, frame.radius),
+          ...frame.hits.flatMap((each) =>
+            art.hitBounds === undefined ? [] : [art.hitBounds(each.at)],
+          ),
+          ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+        ].filter((box): box is Box => box !== undefined);
+        for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+          const where = `${id} ${JSON.stringify(field)} at ${JSON.stringify(point)}`;
+          expect(
+            boxes.some((box) => inside(box, point)),
+            where,
+          ).toBe(true);
+          if (Math.abs(point.x - foe.at.x) <= 14 + 8) {
+            expect(point.y, where).toBeGreaterThanOrEqual(top);
+          }
+        }
+      }
+    }
+  });
+
+  it.each(FOUR)("%s: stills under reduced motion, gone after the beat", (id) => {
+    for (const field of FIELDS) {
+      const still = (age: number) => land(age, field, { reducedMotion: true });
+      const early = air(id, still(0.01));
+      expect(early.every((mark) => mark.alpha > 0)).toBe(true);
+      expect(air(id, still(0.1))).toEqual(early);
+      expect(air(id, land(BLOW_SECONDS + 0.01, field))).toEqual([]);
+    }
   });
 });
