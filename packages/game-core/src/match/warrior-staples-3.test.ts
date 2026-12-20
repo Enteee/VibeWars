@@ -282,6 +282,30 @@ describe("the Axe cash-ins' events, what their signatures key on (#5525)", () =>
     expect(unwounded).not.toContain("interrupt-missed");
   });
 
+  it("Disrupting Chop logs interrupted and skill-disabled on a casting foe, interrupt-missed on an idle one (#5538)", () => {
+    /** What the chop logged on `f`, casting Healing Signet over and over or idle. */
+    const chop = (casting: boolean): string[] => {
+      const sim = match(DISRUPTING_CHOP, [
+        spec("f", 1, vec2(RANGE_MELEE / 2, 0), { skillBar: [HEALING_SIGNET] }),
+      ]);
+      const foe = get(sim, "f").combatant;
+      return kinds(
+        used(sim, DISRUPTING_CHOP, () => {
+          if (casting && !foe.cast.isCasting) {
+            sim.requestSkill("f", 0);
+          }
+        }),
+      );
+    };
+    const cast = chop(true);
+    expect(cast).toContain("interrupted");
+    expect(cast).toContain("skill-disabled");
+    const idle = chop(false);
+    expect(idle).toContain("interrupt-missed");
+    expect(idle).not.toContain("interrupted");
+    expect(idle).not.toContain("attack-interrupted");
+  });
+
   it("Lacerating Chop logs Bleeding on a knocked-down foe only", () => {
     expect(applied(hit(LACERATING_CHOP, "knocked-down").events, "bleeding")).toBe(true);
     expect(applied(hit(LACERATING_CHOP, "still").events, "bleeding")).toBe(false);

@@ -380,4 +380,34 @@ describe("Critical Chop (#2315)", () => {
     expect(damageTo(events, "f")).toHaveLength(1);
     expect(foe.cast.activeCast?.skillId).toBe("elementalist.fireball");
   });
+
+  // What its signature keys on (#5538): the crit's `critical`, then `interrupted` or
+  // `attack-interrupted` for a broken action, and only `interrupt-missed` on an idle foe.
+  const kinds = (events: readonly CombatEvent[]): string[] => events.map((event) => event.kind);
+
+  it("a critical hit logs critical damage, and attack-interrupted on a swinging foe", () => {
+    const foe = body("f");
+    foe.attack = { targetId: "w", swingElapsed: 0.5, unreachableSeconds: 0 };
+    const { events } = attack("warrior.critical-chop", warrior(12, "axe"), [foe], critting());
+    expect(events).toContainEqual(expect.objectContaining({ kind: "damage", critical: true }));
+    expect(kinds(events)).toContain("attack-interrupted");
+  });
+
+  it("a critical hit on an idle foe logs interrupt-missed and no interrupt", () => {
+    const { events } = attack("warrior.critical-chop", warrior(12, "axe"), [body("f")], critting());
+    expect(events).toContainEqual(expect.objectContaining({ kind: "damage", critical: true }));
+    expect(kinds(events)).toContain("interrupt-missed");
+    expect(kinds(events)).not.toContain("interrupted");
+    expect(kinds(events)).not.toContain("attack-interrupted");
+  });
+
+  it("a hit that is not critical logs no interrupt of any kind", () => {
+    const foe = body("f");
+    foe.cast.beginCast("elementalist.fireball", "f", 3, undefined);
+    const { events } = attack("warrior.critical-chop", warrior(12, "axe"), [foe]);
+    expect(events).not.toContainEqual(expect.objectContaining({ critical: true }));
+    for (const kind of ["interrupted", "attack-interrupted", "interrupt-missed"]) {
+      expect(kinds(events)).not.toContain(kind);
+    }
+  });
 });
