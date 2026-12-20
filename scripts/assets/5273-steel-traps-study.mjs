@@ -525,7 +525,7 @@ const STAND_CAP = (/** @type {string} */ what) =>
       LAY_CAP("points"),
       STAND_CAP("the board, a gold-rimmed plank with nine short points"),
       "The spring: area, damage, applied crippled and knocked per foe. The spikes, seven points up off the board, 6 to 12 u, round the elite's gold ring, 350 ms; on each foe, in the renderer's lying pose, the heave (three points under its south edge, for knocked, the nick's place) and the jaw.",
-      "The later pulse, a second on, its own message: the same spikes. A foe still down from the spring (2 s knockdown, effects.ts:1187) gets no knocked: the nick and the jaw only. A foe that walked in is newly knocked: the heave and the jaw. The pose is the renderer's; the heave never lifts or turns the body. A foe that left the area: its dust cue only.",
+      "The later pulse, a second on: the same spikes. A foe still down from the spring (2 s, effects.ts:1187) is not re-knocked: the nick and the jaw only. A foe that walked in is knocked: the heave and the jaw; the pose is the renderer's, the heave never lifts the body. A foe that left: its dust cue only.",
     ],
   });
 }
