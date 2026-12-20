@@ -664,11 +664,17 @@ export function beaconBoltFor(
       };
 }
 
+/** How much of a combat message to show: the splash fight shows its art without the numbers (#5547). */
+export interface CombatFeedbackOptions {
+  readonly floatingText: boolean;
+}
+
 export function showCombatFeedback(
   scene: FloatingTextSink,
   message: CombatMessage,
   snapshot: MatchSnapshot,
   ground: number,
+  options: CombatFeedbackOptions,
 ): void {
   const swing = swingFlashFor(message, snapshot);
   if (swing !== undefined) {
@@ -858,6 +864,9 @@ export function showCombatFeedback(
             : slideAway(vec2(struck.x, struck.y), vec2(source.x, source.y), pixels),
         });
       }
+    }
+    if (!options.floatingText) {
+      continue;
     }
     if (ticking && (event.kind === "damage" || event.kind === "heal")) {
       continue;

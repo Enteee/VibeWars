@@ -1440,7 +1440,9 @@ export async function startMatchView(
       }
     }
     if (viewport !== undefined) {
-      showCombatFeedback(viewport.scene, message, latestMatch, structure.ground);
+      showCombatFeedback(viewport.scene, message, latestMatch, structure.ground, {
+        floatingText: true,
+      });
     }
     // A cast of ours that never went off flashes its slot (#300).
     const buttons = hud.skillBar.querySelectorAll("button");
