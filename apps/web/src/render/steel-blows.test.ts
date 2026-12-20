@@ -330,6 +330,7 @@ describe("Headbutt (#5451)", () => {
         feet: { x: 200, y: 300 },
         beat,
         corpses: [],
+        facing: { x: 1, y: 0 },
         clock: 0,
         reducedMotion,
         seed: 3,

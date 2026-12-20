@@ -300,6 +300,7 @@ describe("a signet's gather (#5502)", () => {
         feet: FEET,
         beat,
         corpses: [],
+        facing: { x: 1, y: 0 },
         clock: 0,
         reducedMotion,
         seed: 3,

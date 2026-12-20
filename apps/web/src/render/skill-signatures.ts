@@ -116,6 +116,11 @@ export interface CastFrame {
   /** The caster's hand (its weapon's far end) and feet, world px, lifted by its layer. */
   readonly hand: Point;
   readonly feet: Point;
+  /**
+   * The way the caster faces, a unit vector (#5555): the simulation turns it
+   * to its cast target, so a weapon spell lays its chain toward the bearer.
+   */
+  readonly facing: Point;
   /** Where the cast is: growing, just let go, or stopped short. */
   readonly beat: CastBeat;
   /**

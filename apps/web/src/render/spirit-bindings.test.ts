@@ -70,6 +70,7 @@ function cast(beat: CastFrame["beat"], at: Partial<CastFrame> = {}): CastFrame {
     feet: { x: 100, y: 100 },
     beat,
     corpses: [],
+    facing: { x: 1, y: 0 },
     clock: 3,
     reducedMotion: false,
     seed: 5,
