@@ -167,7 +167,12 @@ function glint(painter: SignaturePainter, place: Landing, alpha: number): void {
  * drawn in toward it, the nearer the brighter. Board A's drain the other way
  * round. Its motes stand at the grip under reduced motion.
  */
-function returned(painter: SignaturePainter, frame: ImpactFrame, hand: Point, way: Point): void {
+export function returned(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hand: Point,
+  way: Point,
+): void {
   const age = ageOf(frame);
   const alpha = handoverOf(frame, age);
   if (alpha <= 0) {

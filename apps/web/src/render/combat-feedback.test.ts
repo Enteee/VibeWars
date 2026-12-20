@@ -1815,6 +1815,55 @@ describe("playsAtCaster (#5386)", () => {
   });
 });
 
+describe("the rider preparations' messages (#5517)", () => {
+  /** Marksman's Wager's trigger on an arrow that failed: its only event takes the bearer's Energy. */
+  const lost: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "ranger.marksmans-wager",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "energy-loss", targetId: "me", amount: 10 }],
+  };
+
+  it("plays a hitless Energy loss at the caster only for an art that draws it", () => {
+    const strike = signatureStrikeOf(lost);
+    const art = signatureOf("ranger.marksmans-wager")?.impact;
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (strike === undefined || art === undefined || other === undefined) {
+      throw new Error("Marksman's Wager and Mind Burn have impacts");
+    }
+    expect(strike).toMatchObject({ onCaster: false, hits: [], casterLost: true, energy: false });
+    expect(playsAtCaster(strike, art)).toBe(true);
+    expect(playsAtCaster(strike, other)).toBe(false);
+    expect(playsAtCaster({ ...strike, casterLost: false }, art)).toBe(false);
+  });
+
+  it("leaves a loss cast on its caster playing there for any art, as Ether Lord's", () => {
+    const strike = signatureStrikeOf(lost);
+    const lord = signatureOf("mesmer.ether-lord")?.impact;
+    if (strike === undefined || lord === undefined) {
+      throw new Error("Marksman's Wager and Ether Lord have impacts");
+    }
+    expect(lord.casterLostOnly).toBeUndefined();
+    expect(playsAtCaster({ ...strike, onCaster: true }, lord)).toBe(true);
+    expect(playsAtCaster(strike, lord)).toBe(false);
+  });
+
+  it("gives Barbed Arrows' rider message beside the arrow's its one hit, the bleed applied", () => {
+    const strike = signatureStrikeOf({
+      ...lost,
+      skillId: "ranger.barbed-arrows",
+      events: [
+        { kind: "status-applied", targetId: "them", statusId: "bleeding", durationSeconds: 15 },
+      ],
+    });
+    expect(strike?.hits).toHaveLength(1);
+    expect(strike?.hits[0]).toMatchObject({ id: "them", damage: 0, applied: ["bleeding"] });
+  });
+});
+
 describe("a lengthened recharge (#5502)", () => {
   /** Rage of the Ntouka's trigger on an adrenal use: its only event lengthens the bearer's recharge. */
   const rage: CombatMessage = {
