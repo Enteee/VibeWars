@@ -57,11 +57,15 @@ import {
   ZOJUNS_HASTE,
 } from "../steel-footwork.js";
 import {
+  ARCHERS_SIGNET,
   DRYDERS_DEFENSES,
   MELANDRUS_RESILIENCE,
   NATURAL_STRIDE,
+  SCAVENGERS_FOCUS,
   SERPENTS_QUICKNESS,
+  STORM_CHASER,
   STORMS_EMBRACE,
+  TROLL_UNGUENT,
 } from "../steel-wild.js";
 import {
   ARCING_SHOT,
@@ -149,4 +153,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.melandrus-resilience": MELANDRUS_RESILIENCE,
   "ranger.serpents-quickness": SERPENTS_QUICKNESS,
   "ranger.storms-embrace": STORMS_EMBRACE,
+  // Wilderness Survival, the fork, the salve, the beak and the seal (#5558).
+  "ranger.storm-chaser": STORM_CHASER,
+  "ranger.troll-unguent": TROLL_UNGUENT,
+  "ranger.scavengers-focus": SCAVENGERS_FOCUS,
+  "ranger.archers-signet": ARCHERS_SIGNET,
 };
