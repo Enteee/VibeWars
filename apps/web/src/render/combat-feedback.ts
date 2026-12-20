@@ -94,8 +94,8 @@ export interface FloatingTextSink {
   addSpiritPayments(payments: readonly SpiritPayment[]): void;
   /** Binding spirits were killed (#5511): the snapped links at each. */
   addSpiritDeaths(ids: readonly string[]): void;
-  /** Whether `id` is a binding spirit that left at the last snapshot change (#5511): a payment may kill it first. */
-  spiritLeft(id: string): boolean;
+  /** Whether `id` is or was a binding spirit the scene has observed (#5511): a payment may kill it first. */
+  knowsSpirit(id: string): boolean;
 }
 
 /** A body a signature strike touched, by id, and what it did to it. */
@@ -723,10 +723,11 @@ export function showCombatFeedback(
   if (blow !== undefined) {
     scene.addMinionBlow(blow);
   }
-  // A spirit's payment may kill it, and leave the snapshot, before its message is read (#5511).
+  // A spirit's payment may kill it, and leave the snapshot, before its message is read and
+  // before the scene has observed that snapshot (#5511): the scene still knows it either way.
   const lookOf = (id: string): CreatureLook | undefined =>
     snapshot.players.find((p) => p.sessionId === id)?.creature?.look ??
-    (scene.spiritLeft(id) ? BINDING_LOOK : undefined);
+    (scene.knowsSpirit(id) ? BINDING_LOOK : undefined);
   const payments = spiritPaymentsOf(message, lookOf);
   if (payments.length > 0) {
     scene.addSpiritPayments(payments);

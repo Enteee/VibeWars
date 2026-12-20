@@ -2455,7 +2455,10 @@ export class ArenaScene extends Phaser.Scene {
 
   public addSpiritDeaths(ids: readonly string[]): void {
     for (const id of ids) {
-      const body = this.drawnActors.find((actor) => actor.id === id) ?? this.spiritGone.get(id);
+      const body =
+        this.drawnActors.find((actor) => actor.id === id) ??
+        this.spiritSeen?.get(id) ??
+        this.spiritGone.get(id);
       if (body !== undefined) {
         this.spiritSeed += 1;
         this.spiritLinks.push({
@@ -2468,8 +2471,8 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  public spiritLeft(id: string): boolean {
-    return this.spiritGone.has(id);
+  public knowsSpirit(id: string): boolean {
+    return this.spiritSeen?.has(id) === true || this.spiritGone.has(id);
   }
 
   public addMinionBlow(blow: MinionBlow): void {
@@ -4385,7 +4388,8 @@ export class ArenaScene extends Phaser.Scene {
     return {
       at: body.position,
       facing: body.facing,
-      tall: bodyTall(body),
+      // Its standing figure's height: `bodyTall` counts a creature as a flat disc.
+      tall: figureTall(body) * body.radius,
       bob: -spiritBob(this.now, cuePhase(body.id), this.reducedMotion),
       skillId: body.creatureSkillId,
       pile,
