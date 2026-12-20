@@ -347,6 +347,8 @@ export interface ImpactHit {
   readonly targeted: boolean;
   /** Whether a blow was blocked on it (#5499): Splinter Shot's burst, read from the message's `attack-blocked`. */
   readonly blocked: boolean;
+  /** Whether a blow of it crit on this body (#5506): Keen Arrow's glint, read from the `damage` event's `critical`. */
+  readonly critical: boolean;
   /**
    * Whether it was dead in the snapshot when the strike was added, or has
    * died since (#5421): a hex's end trigger fires on death too, at a corpse.

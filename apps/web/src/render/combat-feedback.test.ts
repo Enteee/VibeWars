@@ -837,6 +837,7 @@ describe("signature strikes (#5279)", () => {
           raised: false,
           targeted: false,
           blocked: false,
+          critical: false,
         },
       ],
       energy: true,
@@ -897,6 +898,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
       {
         id: "me",
@@ -918,6 +920,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -952,6 +955,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
       {
         id: "me",
@@ -973,6 +977,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -1128,6 +1133,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -1170,6 +1176,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
     expect(signatureStrikeOf(burst)?.hits).toEqual([
@@ -1193,6 +1200,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -1224,6 +1232,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
@@ -1265,6 +1274,7 @@ describe("signature strikes (#5279)", () => {
           raised: false,
           targeted: true,
           blocked: false,
+          critical: false,
         },
       ]);
     });
@@ -1391,6 +1401,7 @@ describe("signature strikes (#5279)", () => {
           raised: false,
           targeted: true,
           blocked: false,
+          critical: false,
         },
       ]);
       expect(full("monk.orison-of-healing", "me")).toEqual([]);
@@ -1448,6 +1459,7 @@ describe("signature strikes (#5279)", () => {
           raised: true,
           targeted: false,
           blocked: false,
+          critical: false,
         },
       ]);
     });
@@ -1514,6 +1526,7 @@ describe("signature strikes (#5279)", () => {
       raised: false,
       targeted: false,
       blocked: false,
+      critical: false,
     };
     expect(
       signatureStrikeOf(
@@ -1558,6 +1571,28 @@ describe("signature strikes (#5279)", () => {
     ]);
   });
 
+  it("marks a critical blow on the body it struck, never one of its own or another (#5506)", () => {
+    const keen = (events: CombatMessage["events"]): CombatMessage => ({
+      ...mindBurn,
+      skillId: "ranger.keen-arrow",
+      events,
+    });
+    const blow = (targetId: string, critical: boolean) =>
+      ({ kind: "damage", targetId, amount: 20, unreduced: 20, critical }) as const;
+    // The blow that crit, and the `onCritical` packet after it, which never does.
+    const critical = signatureStrikeOf(keen([blow("them", true), blow("them", false)]));
+    expect(critical?.hits.map(({ id, damage, critical }) => ({ id, damage, critical }))).toEqual([
+      { id: "them", damage: 2, critical: true },
+    ]);
+    const plain = signatureStrikeOf(keen([blow("them", false), blow("near", false)]));
+    expect(plain?.hits.every((hit) => !hit.critical)).toBe(true);
+    const one = signatureStrikeOf(keen([blow("them", true), blow("near", false)]));
+    expect(one?.hits.map(({ id, critical }) => ({ id, critical }))).toEqual([
+      { id: "them", critical: true },
+      { id: "near", critical: false },
+    ]);
+  });
+
   it("makes a plain hit of a Bleeding alone on a foe, what Ulcerous Lungs' cough plays on (#5376)", () => {
     const cough: CombatMessage = {
       ...mindBurn,
@@ -1586,6 +1621,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
         applied: ["bleeding"],
       },
     ]);
