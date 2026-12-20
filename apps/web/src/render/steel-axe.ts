@@ -76,16 +76,16 @@ export const DULL = 0x7a8088;
 
 /** How far over the Warrior's shoulder the chop turns round, and how much higher Decapitate's, px. */
 export const PIVOT_RISE = 8;
-export const HIGH_RISE = 10;
+export const HIGH_RISE = 4;
 /** The farthest the chop's turning point lies from where it lands: a Warrior walked off still chops from beside the foe. */
 const CHOP_REACH = 2 * ACTOR_RADIUS + 12;
 /** How far past the bite the arc runs, and how far in toward the pivot its inner side starts, of the reach. */
 const CHOP_PAST = 3;
 const CHOP_INNER = 0.42;
-/** How far back round the pivot the chop starts, rad: the quick chop less, the high chop more. */
-const CHOP_OPEN = 0.85;
-const QUICK_OPEN = 0.55;
-const HIGH_OPEN = 0.25;
+/** How far back round the pivot the chop starts, rad: the quick chop less, the high chop more, all under r+8. */
+const CHOP_OPEN = 0.36;
+const QUICK_OPEN = 0.24;
+const HIGH_OPEN = 0.12;
 /** How far past the bite the tip runs, rad; a caught chop runs half its swing and turns back short. */
 const TIP_PAST = 0.12;
 export const CAUGHT_STOP = 0.5;
@@ -200,7 +200,7 @@ export function chopArc(
 }
 
 /** The chop: a short steep fan round the pivot, coming down onto the foe and ending in it on the beard. */
-export function paintChop(
+function paintChop(
   painter: SignaturePainter,
   swing: AxeSwing,
   shape: ChopShape,

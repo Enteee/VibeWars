@@ -18,7 +18,6 @@ import {
   DULL,
   OPENER_FADE,
   OPENER_HOLD,
-  paintChop,
 } from "./steel-axe.js";
 import { BLOW_SECONDS } from "./steel-blows.js";
 import {
@@ -171,17 +170,14 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
     const heel = outer[0] ?? beard;
     const tip = outer[outer.length - 1] ?? beard;
     expect(heel.y).toBeLessThan(tip.y - 15);
-    // Board A's edge runs past the foe, flat at chest height.
+    // Board A's edge, swung at the same foe.
     const edge = marks((painter) =>
       paintEdge(painter, swingCentre(shoulder, chest), chest, {}, 1),
     ).find((mark) => mark.width === 4.2);
-    const edgeYs = edge?.points.map((p) => p.y) ?? [];
-    const chopYs =
-      marks((painter) => paintChop(painter, swing, {}, false, 1))
-        .find((mark) => mark.width === 5)
-        ?.points.map((p) => p.y) ?? [];
-    const span = (ys: readonly number[]) => Math.max(...ys) - Math.min(...ys);
-    expect(span(chopYs)).toBeGreaterThan(span(edgeYs) * 1.5);
+    // The chop comes steeply down onto the foe.
+    const span = (ps: readonly Point[], axis: "x" | "y") =>
+      Math.max(...ps.map((p) => p[axis])) - Math.min(...ps.map((p) => p[axis]));
+    expect(span(outer, "y")).toBeGreaterThan(span(outer, "x") * 2);
     // The edge sweeps on past the foe; the chop stops in it.
     const edgeFar = Math.max(...(edge?.points.map((p) => p.x) ?? []));
     expect(edgeFar).toBeGreaterThan(Math.max(...outer.map((p) => p.x)) + 5);
@@ -198,7 +194,16 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
       const swing = axeSwingOf(frame, frame.hits[0] ?? hit(), {});
       const { outer } = chopArc(swing, {}, false);
       const heel = outer[0] ?? swing.bite;
-      expect(heel.y, JSON.stringify(feet)).toBeLessThan(swing.bite.y);
+      const { beard } = chopArc(swing, {}, false);
+      const chest = chestAt(frame.hits[0]?.at ?? hit().at, 28);
+      // It ends in the foe from every side.
+      expect(Math.hypot(beard.x - chest.x, beard.y - chest.y), JSON.stringify(feet)).toBeLessThan(
+        14,
+      );
+      // From beside the foe the heel stands above the bite; from north or south it runs down the screen.
+      if (feet.y === 300) {
+        expect(heel.y, JSON.stringify(feet)).toBeLessThan(swing.bite.y);
+      }
     }
   });
 
@@ -391,13 +396,17 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
     }
   });
 
-  it.each(FIVE)("%s: nothing reaches r+8 over the foe's head", (id) => {
+  it.each(FIVE)("%s: nothing reaches r+8 over the foe's head, on any frame", (id) => {
     const foe = hit({ ...FOE });
     const top = foe.at.y - foe.tall - 8;
-    for (const frame of [
-      land(0.05, { applied: ["deep-wound"] }, { casterLost: true }),
-      killFrame(0.05),
-    ]) {
+    const east = { x: 338, y: 300 };
+    for (const frame of [0.01, 0.05, 0.1, 0.2, 0.3, 0.5].flatMap((age) => [
+      land(age, { applied: ["deep-wound"] }),
+      land(age, { applied: ["deep-wound"] }, { caster: east, casterFeet: east }),
+      land(age, { applied: ["deep-wound"] }, { casterLost: true }),
+      land(age, { applied: ["deep-wound"], blocked: true }),
+      killFrame(age),
+    ])) {
       for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
         if (Math.abs(point.x - foe.at.x) <= 14 + 8) {
           expect(point.y, `${id} at ${JSON.stringify(point)}`).toBeGreaterThanOrEqual(top);
