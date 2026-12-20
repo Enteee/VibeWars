@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { CastBeat } from "./cast-beats.js";
+import type { CastBeat } from "./attack-clock.js";
 import type { Box } from "./graphics-cull.js";
 import { RITUALIST_SIGNATURES } from "./signatures/ritualist.js";
 import { hit, marks, onBody, statusOf, strike, type Mark } from "./signatures/test-support.js";
