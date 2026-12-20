@@ -565,9 +565,9 @@ describe("Axe Mastery, the breaker and the sweeps (#5539)", () => {
     }
   });
 
-  it("Cleave with no target struck draws nothing: no hit, no splash", () => {
+  it("Cleave with no hit marked targeted chops the first it struck", () => {
     const frame = strike(0.05, { ...WARRIOR, hits: [neighbour(SPOTS[0] ?? FOE_AT)] });
-    expect(painted("warrior.cleave", frame)).toEqual([]);
+    expect(painted("warrior.cleave", frame).length).toBeGreaterThan(0);
   });
 
   it("a carry to a foe behind the target bows round it, clear of its disc and its r+8 line", () => {

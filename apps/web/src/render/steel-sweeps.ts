@@ -646,9 +646,6 @@ function sweepImpact(sweep: Sweep, axe: SweepAxe): ImpactArt {
         }
         return;
       }
-      if (!primary.targeted) {
-        return;
-      }
       const swing = axeSwingOf(frame, primary, axe.chop);
       if (alpha > 0) {
         paintChop(painter, swing, axe.chop, false, alpha);
