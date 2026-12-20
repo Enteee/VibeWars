@@ -151,7 +151,7 @@ export const steelWildVocab = (S) => {
 
   /**
    * The runner: the speed mark, a bark tendril off the band's back. Moving,
-   * it trails 5.5 u along `v`, the way the body goes, in one slow S, with a
+   * it trails 4 u along `v`, the way the body goes, in one slow S, with a
    * curl at its tip; standing, it lies coiled behind `facing`, a curl on the
    * band. Returns the mark and the tip, where Storm Chaser's fork sits.
    * @param {Pt} c @param {Pt} v the facing, or the way it moves
@@ -176,7 +176,7 @@ export const steelWildVocab = (S) => {
     const pts = [];
     for (let i = 0; i <= 8; i++) {
       const t = i / 8;
-      pts.push(add(add(root, back, u(5.5 * t)), side, u(Math.sin(t * Math.PI * 1.5) * 1.3)));
+      pts.push(add(add(root, back, u(4 * t)), side, u(Math.sin(t * Math.PI * 1.5) * 1.3)));
     }
     const tip = pts[pts.length - 1] ?? root;
     for (let i = 1; i <= 5; i++) {
@@ -191,8 +191,9 @@ export const steelWildVocab = (S) => {
 
   /**
    * The fork: a 3 u storm-white zig at the runner's tip, edged Energy blue,
-   * pointing on out along the runner. Storm Chaser: the Ranger runs after
-   * the storm. @param {Pt} tip @param {Pt} d the way it points
+   * pointing back along the runner, so nothing reaches r+8. Storm Chaser:
+   * the Ranger runs after the storm. @param {Pt} tip @param {Pt} d the way
+   * it points
    */
   const fork = (tip, d, a = 1, len = 3) => {
     const side = rot(d, Math.PI / 2);
@@ -432,7 +433,7 @@ export const steelWildVocab = (S) => {
     const bead = F.lerp(tip, on(c, u(OUT), ang(back)), k);
     return (
       fork(from, /** @type {Pt} */ ([-side[0], -side[1]]), 1 - k * 0.6, 5) +
-      star(tip, u(2.2), WILD.bolt, 1 - k * 0.5, 4) +
+      star(tip, u(1.8), WILD.bolt, 1 - k * 0.5, 4) +
       disc(bead[0], bead[1], u(1.4), WILD.energy, 0.95)
     );
   };
@@ -523,7 +524,7 @@ export const steelWildVocab = (S) => {
     "serpents-quickness": (c, v, _m, a) => serpent(c, v, { a }),
     "storm-chaser": (c, v, m, a) => {
       const r = runnerOf(c, v, { moving: m, a });
-      return r.svg + fork(r.tip, /** @type {Pt} */ ([-v[0], -v[1]]), a ?? 1);
+      return r.svg + fork(r.tip, /** @type {Pt} */ (v), a ?? 1);
     },
     "melandrus-resilience": (_c, _v, _m, a) => roots(_c, a),
     "dryders-defenses": (c, v, _m, a) => hedge(c, v, { n: 5, spread: 2.2, double: true, a }),

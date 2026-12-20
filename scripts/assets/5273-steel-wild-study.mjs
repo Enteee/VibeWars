@@ -266,7 +266,7 @@ const TAKE_CAP =
     ],
     captions: [
       "The hedge, along the band's front toward facing: a bark arc with thorns standing off it, the attack turned. Three thorns on one arc is Natural Stride's 50% guard; five on a doubled arc is Dryder's Defenses' 75%. Bark #7a5634, edged dark, the thorns lit.",
-      "The runner, off the band's back: the speed. Moving, a bark tendril trails 5.5 u along moving in one slow S with a curl at its tip; standing, it lies coiled on the band behind facing. Both key on the frame's moving, nothing on the 1.33 or the 1.25.",
+      "The runner, off the band's back: the speed. Moving, a bark tendril trails 4 u along moving in one slow S with a curl at its tip; standing, it lies coiled on the band behind facing. Both key on the frame's moving, nothing on the 1.33 or the 1.25.",
       "The serpent, an olive snake along the off-hand flank, head to the front with a gold eye: Serpent's Quickness. The roots, three bark roots under the band down toward the floor, gold-tipped: Melandru's Resilience, the elite, facing nowhere.",
       "Beside board F (#5519): the same band, streaks and ring. Board F's vanes are green feathers standing off the band; board G's bark and weather curve with it. A mark that lies along the band is never a vane, at 1 px/u, by colour and by silhouette.",
     ],
@@ -358,7 +358,7 @@ const TAKE_CAP =
     beats: [take("storm-chaser"), running("storm-chaser"), feed, full],
     captions: [
       TAKE_CAP + "The coiled runner lands behind, a storm-white fork at its tip.",
-      "Moving: the runner trailing along moving, the fork at its tip pointing on out, storm white edged Energy blue. The Ranger runs after the storm. The 1.25 is the catalog's; the runner says 'faster', the fork says 'storm'.",
+      "Moving: the runner trailing along moving, the fork at its tip pointing back along it, inside r+8, storm white edged Energy blue. The Ranger runs after the storm. The 1.25 is the catalog's; the runner says 'faster', the fork says 'storm'.",
       "The catch: its own message under ranger.storm-chaser with one energy-gain on the Ranger, which hits nobody, so it plays at the caster (energyOnly, frame.energy). A fork strikes the runner's tip, one Energy bead rises into the band, 250 ms. Never the 4.",
       "A Ranger at full Energy gains nothing: no energy-gain, no message, no catch. The foe's elemental hit itself is not ours to tell: the wire damage event carries no type. Burning's ticks are no packet. Only the message draws.",
     ],
@@ -859,7 +859,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · band r+1.25, marks from r+2, lying along it · hedge 1.3 rad 3 thorns, doubled 2.2 rad 5 · runner 5.5 u · rim tokens r-4.5..r-0.5, top 0.5 rad free · take 150 ms · wither 1 to 6 u down, 250 ms`,
+    `bodies ${String(BODY)} u · band r+1.25, marks from r+2, lying along it · hedge 1.3 rad 3 thorns, doubled 2.2 rad 5 · runner 4 u, to r+6 · rim tokens r-4.5..r-0.5, top 0.5 rad free · take 150 ms · wither 1 to 6 u down, 250 ms`,
     10,
     C.inkDim,
   ) +
