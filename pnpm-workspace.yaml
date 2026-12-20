@@ -26,10 +26,3 @@ overrides:
   # semver 7.8.5 has a ReDoS (#5345). Dev-only: typescript-estree
   # pins it exactly. Exact pin: drop once typescript-estree ships 7.8.6 itself.
   semver: 7.8.6
-
-# picomatch <=4.0.7 has a high ReDoS advisory with no patched release
-# (GHSA-fc5q-39xc-vjpf, #3525). Dev-only: typescript-eslint, vite and vitest -> tinyglobby
-# matches our own globs, never player input. Drop this once picomatch ships a fix.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-fc5q-39xc-vjpf
