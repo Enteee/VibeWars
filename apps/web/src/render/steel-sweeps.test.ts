@@ -1,5 +1,5 @@
 import { getSkill } from "@vibewars/game-core";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Box } from "./graphics-cull.js";
 import {
   signatureOf,
@@ -16,6 +16,7 @@ import { STANCE_BAND_OFFSET, STANCE_COLOUR } from "./body-rings.js";
 import {
   carryOf,
   fanOf,
+  forgetSearches,
   spanOf,
   whirlOf,
   DRIVE_BACK,
@@ -160,6 +161,9 @@ function hardFrames(ages: readonly number[]): ImpactFrame[] {
     land(age, flags, { casterLost: true }),
   ]);
 }
+
+// A carry's or a fan's hints outlive a test, so each starts with none.
+beforeEach(forgetSearches);
 
 describe("Axe Mastery, the crit chop, the pierce and the axe interrupt (#5538)", () => {
   it.each(SIX)("%s: an attack with an impact and nothing else, with casterBounds", (id) => {
@@ -594,6 +598,18 @@ describe("Axe Mastery, the breaker and the sweeps (#5539)", () => {
         }
       });
     }
+  });
+
+  it("a carry no bow clears does not keep a knocked-down target in the same cell from its bow", () => {
+    const standing = hit({ ...FOE });
+    const fallen = hit({ ...FOE, tall: (5 / 12) * 14 });
+    const splashed = neighbour({ x: 300, y: 278 });
+    const searchedFresh = carryOf(fallen, splashed);
+    forgetSearches();
+    const uncleared = carryOf(standing, splashed);
+    const cleared = carryOf(fallen, splashed);
+    expect(cleared).toEqual(searchedFresh);
+    expect(cleared).not.toEqual(uncleared);
   });
 
   it("Cyclone Axe: one whirl, a wedge at 0.9 on each struck foe, no stamp", () => {

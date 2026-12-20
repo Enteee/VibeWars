@@ -312,16 +312,27 @@ function onBodyOver(point: Point, body: Body, hits: readonly Body[]): boolean {
  * its frames: the hint is tried first and kept only while it still clears.
  */
 const searched = new Map<string, number>();
-/** How many hints are kept before they are all dropped. */
+/**
+ * The carries no bow cleared, by their exact bodies: a miss cannot be checked
+ * by trying one shape, so it holds only while nothing at all has moved.
+ */
+const missed = new Set<string>();
+/** How many hints, and how many misses, are kept before they are all dropped. */
 const SEARCHED_MOST = 256;
 /** The grid a hint's key snaps the bodies to, px, so a step or a crit slide keeps it. */
 const SEARCH_GRID = 8;
 
-function searchKey(kind: string, points: readonly Point[]): string {
+function searchKey(kind: string, points: readonly Point[], talls: readonly number[] = []): string {
   const cells = points.map((point) =>
     [point.x, point.y].map((each) => Math.round(each / SEARCH_GRID)).join(","),
   );
-  return `${kind}:${cells.join(";")}`;
+  return `${kind}:${cells.join(";")}:${talls.join(",")}`;
+}
+
+/** Drops every hint and miss, so one test's searches cannot steer the next. */
+export function forgetSearches(): void {
+  searched.clear();
+  missed.clear();
 }
 
 function remember(key: string, value: number): void {
@@ -389,14 +400,16 @@ export function carryOf(
   if (clear(first)) {
     return first;
   }
-  const key = searchKey(
-    "carry",
-    bodies.map((body) => body.at),
-  );
-  const hinted = searched.get(key);
-  if (hinted === UNCLEARED) {
+  // The Warrior changes what is struck and what is excused, and a body's height its line,
+  // so both key the hint as the bodies' feet do.
+  const feet = [...bodies.map((body) => body.at), ...(warrior === undefined ? [] : [warrior])];
+  const talls = bodies.map((body) => body.tall);
+  const key = searchKey("carry", feet, talls);
+  const exact = `${feet.map((point) => [point.x, point.y].join(",")).join(";")}:${talls.join(",")}`;
+  if (missed.has(exact)) {
     return first;
   }
+  const hinted = searched.get(key);
   if (hinted !== undefined) {
     const points = curve(hinted);
     if (clear(points)) {
@@ -413,12 +426,12 @@ export function carryOf(
       }
     }
   }
-  remember(key, UNCLEARED);
+  if (missed.size >= SEARCHED_MOST) {
+    missed.clear();
+  }
+  missed.add(exact);
   return first;
 }
-
-/** The hint for a carry no bow clears: it keeps the first bow. */
-const UNCLEARED = 0;
 
 /** The swing a carry's wedge bites with: along the carry's last stretch, into the splashed foe's near rim. */
 function carrySwing(carry: readonly Point[], target: ImpactHit): AxeSwing {
