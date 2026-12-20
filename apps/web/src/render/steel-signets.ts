@@ -585,16 +585,18 @@ export type Shout = "die" | "survive" | "avenge" | "meant";
 const STILL_BARK_SECONDS = 0.5;
 
 /**
- * The ring the bark rides at the frame's age: the renderer's own, or under
- * reduced motion its still ring at half earshot, held `STILL_BARK_SECONDS`.
+ * The ring the bark rides at the frame's age, grown from the caster's radius
+ * `from`: the renderer's own, or under reduced motion its still ring at half
+ * earshot, held `STILL_BARK_SECONDS`.
  */
 function ringOf(
   frame: ImpactFrame,
+  from: number,
 ): { readonly radius: number; readonly alpha: number } | undefined {
   if (frame.reducedMotion) {
-    return frame.age <= STILL_BARK_SECONDS ? shoutRingRadius(0, ACTOR_RADIUS, true) : undefined;
+    return frame.age <= STILL_BARK_SECONDS ? shoutRingRadius(0, from, true) : undefined;
   }
-  return shoutRingRadius(frame.age, ACTOR_RADIUS, false);
+  return shoutRingRadius(frame.age, from, false);
 }
 
 /** The ring's age 0..1 for the bark's shape; mid-age, still, under reduced motion. */
@@ -726,7 +728,7 @@ export function bark(shout: Shout): ImpactArt {
           : SHOUT_RING_SECONDS,
     paintGround(painter, frame) {
       const from = frame.shoutedFrom;
-      const ring = ringOf(frame);
+      const ring = from === undefined ? undefined : ringOf(frame, from.radius);
       if (from === undefined || ring === undefined) {
         return;
       }

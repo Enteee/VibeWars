@@ -399,11 +399,13 @@ export interface ImpactFrame {
   readonly source: Point | undefined;
   /**
    * Where its caster shouted from and which way it faced (#5503): its feet,
-   * lifted as `casterFeet`, and its facing, pinned on the strike's first
-   * frame so a bark stays on the ring, which stays where the caster stood.
+   * lifted as `casterFeet`, its facing and its radius, where the shout ring
+   * starts, pinned on the strike's first frame so a bark stays on the ring,
+   * which stays where the caster stood.
    * `undefined` if the caster was never seen.
    */
-  readonly shoutedFrom: { readonly at: Point; readonly facing: Point } | undefined;
+  readonly shoutedFrom:
+    { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
   /** Whether its caster was knocked down when its message arrived (#5503): I Meant to Do That's wedge. */
   readonly casterDown: boolean;
   /**

@@ -407,8 +407,8 @@ describe("the shouts and the breath (#5503)", () => {
   /** The bark's steel fill: the arc, or the wedge. */
   const steelOf = (painted: readonly Mark[]): Mark[] =>
     painted.filter((mark) => mark.name === "fillPoints" && mark.colour === STEEL);
-  const ring = (age: number) => {
-    const r = shoutRingRadius(age, ACTOR_RADIUS, false);
+  const ring = (age: number, from = ACTOR_RADIUS) => {
+    const r = shoutRingRadius(age, from, false);
     if (r === undefined) {
       throw new Error("no ring");
     }
@@ -440,7 +440,10 @@ describe("the shouts and the breath (#5503)", () => {
   it("barks on the ring from where the caster shouted, along its facing or at the foe named", () => {
     for (const age of [0.05, 0.15, 0.25]) {
       for (const facing of FACINGS) {
-        const frame = strike(age, { hits: [], shoutedFrom: { at: FROM, facing } });
+        const frame = strike(age, {
+          hits: [],
+          shoutedFrom: { at: FROM, facing, radius: ACTOR_RADIUS },
+        });
         const arc = steelOf(drawn("warrior.i-will-survive", frame));
         expect(arc).toHaveLength(1);
         for (const p of points(arc)) {
@@ -450,6 +453,13 @@ describe("the shouts and the breath (#5503)", () => {
         const way = Math.atan2(mid.y - FROM.y, mid.x - FROM.x) - Math.atan2(facing.y, facing.x);
         expect(Math.abs(Math.atan2(Math.sin(way), Math.cos(way)))).toBeLessThan(0.05);
       }
+    }
+    // A bigger caster's ring starts at its own edge, and the bark stays on it.
+    const big = { at: FROM, facing: { x: 1, y: 0 }, radius: 3 * ACTOR_RADIUS };
+    for (const p of points(
+      steelOf(drawn("warrior.i-will-survive", strike(0.05, { hits: [], shoutedFrom: big }))),
+    )) {
+      expect(Math.abs(distance(p, FROM) - ring(0.05, big.radius))).toBeLessThanOrEqual(2.3);
     }
     // You Will Die barks at the foe, south of the caster, though it faces east.
     const named = centreOf(steelOf(drawn("warrior.you-will-die", strike(0.1, { hits: [foe] }))));

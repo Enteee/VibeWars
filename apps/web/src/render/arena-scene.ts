@@ -1485,7 +1485,8 @@ export class ArenaScene extends Phaser.Scene {
     exploited: Point | undefined;
     step: { readonly from: Point; readonly to: Point } | undefined;
     /** Where its caster shouted from and faced (#5503), pinned on its first frame with a caster. */
-    shoutedFrom: { readonly at: Point; readonly facing: Point } | undefined;
+    shoutedFrom:
+      { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
     shaken: boolean;
   }[] = [];
   private strikeSeed = 0;
@@ -4793,7 +4794,9 @@ export class ArenaScene extends Phaser.Scene {
     const caster = this.drawnActors.find((drawn) => drawn.id === strike.casterId);
     live.spent ??= this.spentAt(strike.spentId);
     live.shoutedFrom ??=
-      caster === undefined ? undefined : { at: caster.position, facing: facingOf(caster) };
+      caster === undefined
+        ? undefined
+        : { at: caster.position, facing: facingOf(caster), radius: caster.radius };
     if (caster !== undefined && this.now - live.startedAt <= STRIKE_RESOLVE) {
       this.resolveStrike(live, caster);
     }

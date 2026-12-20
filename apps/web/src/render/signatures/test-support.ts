@@ -1,6 +1,7 @@
 /** What the signature tests share (#5330): recorders, frames and the helpers that read them. */
 
 import { getSkill } from "@vibewars/game-core";
+import { ACTOR_RADIUS } from "../arena-snapshot.js";
 import {
   ownStatusesOf,
   pulseTimes,
@@ -166,7 +167,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     exploited: undefined,
     step: undefined,
     source: undefined,
-    shoutedFrom: { at: { x: 200, y: 281 }, facing: { x: 1, y: 0 } },
+    shoutedFrom: { at: { x: 200, y: 281 }, facing: { x: 1, y: 0 }, radius: ACTOR_RADIUS },
     casterDown: false,
     fallen: [],
     age,
