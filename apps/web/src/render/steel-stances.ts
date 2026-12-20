@@ -52,7 +52,7 @@ import {
 } from "./steel-vocab.js";
 
 /** The band's outer edge past the body's, u: its stroke spans r+0.5..r+2. */
-const OUT = STANCE_BAND_OFFSET + 0.75;
+export const OUT = STANCE_BAND_OFFSET + 0.75;
 /** The first spur's back past the band, and the second's behind it, u. */
 const SPUR_BACK = OUT + 0.5;
 const SPUR_GAP = 4.4;
@@ -414,7 +414,7 @@ function paintMarks(
 }
 
 /** The taking ring: one pale ring leaving the band for 150 ms from `startedAt`; none under reduced motion. */
-function paintTaken(painter: SignaturePainter, frame: OnBodyFrame): void {
+export function paintTaken(painter: SignaturePainter, frame: OnBodyFrame): void {
   if (frame.reducedMotion || frame.startedAt === null) {
     return;
   }
