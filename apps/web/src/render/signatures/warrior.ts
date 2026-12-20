@@ -18,6 +18,7 @@ import {
   TRIGGER_GLINT,
   SHIELD_BASH,
 } from "../steel-blows.js";
+import { gather, heldSignet, RAGE_FLICK, wornSteel } from "../steel-signets.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -63,4 +64,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
     onBody: steelStance({ bead: true, elite: true }),
     impact: TRIGGER_GLINT,
   }),
+  // Strength: the worn steel and the charges (#5502).
+  "warrior.dolyak-signet": { onBody: wornSteel("dolyak") },
+  "warrior.endure-pain": { onBody: wornSteel("endure") },
+  "warrior.rage-of-the-ntouka": { onBody: wornSteel("ntouka"), impact: RAGE_FLICK },
+  "warrior.signet-of-strength": { cast: gather("tip"), onBody: heldSignet("tip") },
+  "warrior.signet-of-stamina": { cast: gather("hilt"), onBody: heldSignet("hilt") },
+  "warrior.warriors-cunning": { onBody: wornSteel("cunning") },
 };

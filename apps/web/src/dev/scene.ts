@@ -456,6 +456,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             blocked: false,
           })),
           energy: hits % 3 === 0,
+          lengthened: false,
           burnSeconds: 3,
           casterPaid: 0,
           casterLost: false,

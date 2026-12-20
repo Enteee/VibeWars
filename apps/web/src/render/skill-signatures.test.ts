@@ -110,13 +110,15 @@ describe("the signature registry (#5272)", () => {
  * or with the frame's `energy`: steel-stances.test.ts tests them. So is the
  * Mesmer's mischief (#5486), drawn only from a `targeted` hit, a strip, a hit
  * given or stripped of a condition, a cut cast or a blinded head:
- * arcane-mischief.test.ts tests it.
+ * arcane-mischief.test.ts tests it. So is Rage of the Ntouka's flick (#5502),
+ * drawn only on a `lengthened` message: steel-signets.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
   "warrior.bulls-charge",
   "warrior.dwarven-battle-stance",
   "warrior.warriors-endurance",
+  "warrior.rage-of-the-ntouka",
   "necromancer.taste-of-pain",
   "necromancer.virulence",
   "necromancer.rotting-flesh",
