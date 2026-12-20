@@ -111,7 +111,9 @@ describe("the signature registry (#5272)", () => {
  * Mesmer's mischief (#5486), drawn only from a `targeted` hit, a strip, a hit
  * given or stripped of a condition, a cut cast or a blinded head:
  * arcane-mischief.test.ts tests it. So is Rage of the Ntouka's flick (#5502),
- * drawn only on a `lengthened` message: steel-signets.test.ts tests it.
+ * drawn only on a `lengthened` message: steel-signets.test.ts tests it. So are Lion's Comfort's
+ * breath and Flourish's glint (#5503), drawn only on a heal or with the
+ * frame's `energy`: steel-signets.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -119,6 +121,8 @@ const FLOURISHES: readonly string[] = [
   "warrior.dwarven-battle-stance",
   "warrior.warriors-endurance",
   "warrior.rage-of-the-ntouka",
+  "warrior.lions-comfort",
+  "warrior.flourish",
   "necromancer.taste-of-pain",
   "necromancer.virulence",
   "necromancer.rotting-flesh",

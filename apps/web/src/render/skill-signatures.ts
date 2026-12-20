@@ -399,6 +399,23 @@ export interface ImpactFrame {
    * Tainted Flesh bearer a melee attacker struck; `undefined` for none seen.
    */
   readonly source: Point | undefined;
+  /**
+   * Where its caster shouted from and which way it faced (#5503): its feet,
+   * lifted as `casterFeet`, its facing and its radius, where the shout ring
+   * starts, pinned on the strike's first frame so a bark stays on the ring,
+   * which stays where the caster stood.
+   * `undefined` if the caster was never seen.
+   */
+  readonly shoutedFrom:
+    { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
+  /** Whether its caster was knocked down when its message arrived (#5503): I Meant to Do That's wedge. */
+  readonly casterDown: boolean;
+  /**
+   * The feet of its caster's dead allies in compass range as it arrived
+   * (#5503), where each is drawn now, for an art that `wantsFallen`; one
+   * raised or gone is dropped. `[]` for any other.
+   */
+  readonly fallen: readonly Point[];
   /** How long since it landed, s. */
   readonly age: number;
   readonly reducedMotion: boolean;
@@ -426,6 +443,11 @@ export interface ImpactArt {
    * hand, `undefined` once gone; for an art drawn there, a thread between.
    */
   exploitedBounds?(exploited: Point, hand: Point | undefined): Box;
+  /**
+   * What it paints from its caster's hand, `undefined` once gone, to the
+   * dead allies it found (#5503): I Will Avenge You's threads.
+   */
+  fallenBounds?(fallen: readonly Point[], hand: Point | undefined): Box;
   /** What it paints round where its caster stepped from (#5411); for an art drawn there. */
   stepBounds?(from: Point): Box;
   /** What it paints round the body it came from (#5414); for an art drawn from there. */
@@ -466,6 +488,8 @@ export interface ImpactArt {
    * any other, as Guilt's stolen motes, plays on a strike with no hit.
    */
   readonly energyLossHits?: true;
+  /** Whether it reads its caster's dead allies (#5503): the scene finds `fallen` only for these. */
+  readonly wantsFallen?: true;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */
@@ -695,6 +719,13 @@ export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boole
     art.sourceBounds !== undefined &&
     frame.source !== undefined &&
     overlaps(art.sourceBounds(frame.source), view)
+  ) {
+    return true;
+  }
+  if (
+    art.fallenBounds !== undefined &&
+    frame.fallen.length > 0 &&
+    overlaps(art.fallenBounds(frame.fallen, frame.caster), view)
   ) {
     return true;
   }
