@@ -65,8 +65,8 @@ import {
 } from "./steel-vocab.js";
 
 /** The rim the worn steel rides, inside the body's edge, u. */
-const RIM_IN = 4.5;
-const RIM_OUT = 0.5;
+export const RIM_IN = 4.5;
+export const RIM_OUT = 0.5;
 /** Screen-up in a y-down world, and the rad each side of it the rim's top keeps free. */
 const UP = -Math.PI / 2;
 const TOP_FREE = 0.5;
@@ -300,7 +300,7 @@ function paintWornOver(
 }
 
 /** The setting ring: iron with a steel core, closing from r+2.5 onto the rim over 150 ms; none under reduced motion. */
-function paintSet(painter: SignaturePainter, frame: OnBodyFrame): void {
+export function paintSet(painter: SignaturePainter, frame: OnBodyFrame): void {
   if (frame.reducedMotion || frame.startedAt === null) {
     return;
   }

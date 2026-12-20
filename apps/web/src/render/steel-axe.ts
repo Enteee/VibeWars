@@ -84,7 +84,7 @@ export const HIGH_RISE = 4;
 /** The farthest the chop's turning point lies from where it lands: a Warrior walked off still chops from beside the foe. */
 const CHOP_REACH = 2 * ACTOR_RADIUS + 12;
 /** How far past the bite the arc runs, and how far in toward the pivot its inner side starts, of the reach. */
-const CHOP_PAST = 3;
+export const CHOP_PAST = 3;
 const CHOP_INNER = 0.42;
 /** How far back round the pivot the chop starts, rad: the quick chop less, the high chop more, all under r+8. */
 const CHOP_OPEN = 0.36;
@@ -265,7 +265,7 @@ function hairline(swing: AxeSwing, outer: readonly Point[]): Point[] {
 }
 
 /** Which way the chop comes down: -1 swinging right of the pivot, 1 left, so it always comes over the top. */
-function overhand(swing: AxeSwing): number {
+export function overhand(swing: AxeSwing): number {
   return swing.bite.x >= swing.pivot.x ? -1 : 1;
 }
 
@@ -273,22 +273,40 @@ function onPivot(pivot: Point, angle: number, radius: number): Point {
   return { x: pivot.x + Math.cos(angle) * radius, y: pivot.y + Math.sin(angle) * radius };
 }
 
-/** The chop's arc, its outer and inner sides from heel to tip, and its beard and hook. */
+/** How far the chop opens back from its aim to its heel, rad. */
+export function openOf(shape: ChopShape): number {
+  return (shape.quick === true ? QUICK_OPEN : CHOP_OPEN) + (shape.high === true ? HIGH_OPEN : 0);
+}
+
+/**
+ * A chop opened across several bodies (#5539), Triple Chop's fan: how much
+ * further it turns past the heel and past the tip, rad, and its outer edge's
+ * radius round the pivot, px.
+ */
+export interface ChopFan {
+  readonly heel: number;
+  readonly tip: number;
+  readonly reach: number;
+}
+
+/** The chop's arc, its outer and inner sides from heel to tip, and its beard and hook; opened by `fan` when given. */
 export function chopArc(
   swing: AxeSwing,
   shape: ChopShape,
   caught: boolean,
+  fan?: ChopFan,
 ): { outer: Point[]; inner: Point[]; beard: Point; hook: Point } {
   const sign = overhand(swing);
   const way = along(swing.pivot, swing.bite);
   const aim = Math.atan2(way.y, way.x);
-  const outerR = Math.hypot(swing.bite.x - swing.pivot.x, swing.bite.y - swing.pivot.y) + CHOP_PAST;
+  const outerR =
+    fan?.reach ??
+    Math.hypot(swing.bite.x - swing.pivot.x, swing.bite.y - swing.pivot.y) + CHOP_PAST;
   const innerR = outerR * CHOP_INNER;
-  const open =
-    (shape.quick === true ? QUICK_OPEN : CHOP_OPEN) + (shape.high === true ? HIGH_OPEN : 0);
-  const heel = aim + sign * open;
-  const tip =
-    aim - sign * (caught ? TIP_PAST * CAUGHT_STOP - (1 - CAUGHT_STOP) * CAUGHT_SHORT : TIP_PAST);
+  const open = openOf(shape);
+  const heel = aim + sign * (open + (fan?.heel ?? 0));
+  const past = caught ? TIP_PAST * CAUGHT_STOP - (1 - CAUGHT_STOP) * CAUGHT_SHORT : TIP_PAST;
+  const tip = aim - sign * (past + (fan?.tip ?? 0));
   const outer: Point[] = [];
   const inner: Point[] = [];
   for (let index = 0; index <= CHOP_POINTS; index += 1) {
@@ -303,20 +321,21 @@ export function chopArc(
   return { outer, inner, beard, hook };
 }
 
-/** The chop: a short steep fan round the pivot, coming down onto the foe and ending in it on the beard. */
-function paintChop(
+/** The chop: a short steep fan round the pivot, coming down onto the foe and ending in it on the beard; opened by `fan` when given. */
+export function paintChop(
   painter: SignaturePainter,
   swing: AxeSwing,
   shape: ChopShape,
   caught: boolean,
   alpha: number,
+  fan?: ChopFan,
 ): void {
-  const { outer, inner, beard, hook } = chopArc(swing, shape, caught);
-  const fan = [...inner, ...outer.slice().reverse()];
+  const { outer, inner, beard, hook } = chopArc(swing, shape, caught, fan);
+  const face = [...inner, ...outer.slice().reverse()];
   painter.fillStyle(STEEL, 0.26 * alpha);
-  painter.fillPoints(fan, true);
+  painter.fillPoints(face, true);
   painter.lineStyle(0.8, IRON, 0.7 * alpha);
-  painter.strokePoints(fan, true);
+  painter.strokePoints(face, true);
   const w = shape.heavy === true ? HEAVY_WIDTH : shape.quick === true ? QUICK_WIDTH : 1;
   const blade = [...outer, beard, hook];
   stroke(painter, blade, 5 * w, IRON, 0.95 * alpha);
@@ -602,7 +621,7 @@ function axeOn(axe: Axe, hit: ImpactHit): Axe {
 }
 
 /** The hits a chop lands on: those it struck. A blocked Swift Chop's onBlocked damage makes one. */
-function struck(frame: ImpactFrame): ImpactHit[] {
+export function struck(frame: ImpactFrame): ImpactHit[] {
   return frame.hits.filter((hit) => hit.damage > 0);
 }
 
