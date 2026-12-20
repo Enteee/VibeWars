@@ -14,11 +14,15 @@ import {
   SWIFT_CHOP,
 } from "../steel-axe.js";
 import {
+  CLEAVE,
   CRITICAL_CHOP,
+  CYCLONE_AXE,
   DISRUPTING_CHOP,
   FURIOUS_AXE,
   KEEN_CHOP,
   PENETRATING,
+  TRIPLE_CHOP,
+  WHIRLING_AXE,
 } from "../steel-sweeps.js";
 import {
   BODY_BLOW,
@@ -122,4 +126,9 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.penetrating-blow": PENETRATING,
   "warrior.penetrating-chop": PENETRATING,
   "warrior.disrupting-chop": DISRUPTING_CHOP,
+  // Axe Mastery: the breaker and the sweeps (#5539).
+  "warrior.whirling-axe": WHIRLING_AXE,
+  "warrior.cleave": CLEAVE,
+  "warrior.cyclone-axe": CYCLONE_AXE,
+  "warrior.triple-chop": TRIPLE_CHOP,
 };
