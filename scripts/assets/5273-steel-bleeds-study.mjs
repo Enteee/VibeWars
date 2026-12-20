@@ -473,10 +473,10 @@ const rows = [];
       }),
     ],
     captions: [
-      "One second of wind-up, the cast bar filling, still no cast art: an attack's hook never draws. The foe, wounded, is casting: the only case where the payoff can play.",
-      "The wrench, because the hit carries `interrupted`: the lodged head, the haft levered back, two jolt ticks, and the spark at the foe's hand where its cast broke. The renderer's word and the cut cast bar are its own.",
-      "Wounded but idle: the server tries the interrupt and sends interrupt-missed, no `interrupted`, so the plain chop plays though the foe was wounded. No render-only 'wounded' field is added (decision 2): the interrupt is the rider, and nothing else shows.",
-      "Casting but not wounded: no interrupt, the plain chop. The cast bar runs on.",
+      "One second of wind-up, the cast bar filling, still no cast art: an attack's hook never draws. The foe, wounded, is casting or mid-swing: the only case where the payoff can play.",
+      "The wrench, because the hit carries `interrupted`: the lodged head, the haft levered back, two jolt ticks, and the spark at the foe's hand where its skill or swing broke. The renderer's word and the cut cast bar are its own.",
+      "Wounded but neither casting nor swinging: the server tries the interrupt and sends interrupt-missed, no `interrupted`, so the plain chop plays. No render-only 'wounded' field is added (decision 2): the interrupt is the rider, and nothing else shows.",
+      "Casting or swinging but not wounded: no interrupt, the plain chop. The cast bar or swing runs on.",
     ],
   });
 }

@@ -91,7 +91,7 @@ The two grammars, each drawn only from a real frame field:
     the stain down the body to a scuff on the floor. Axe Rake.
   - **the wrench** (`interrupted`): the haft levered back, two jolt ticks
     at the bend, and board A's six-point spark at the foe's hand where
-    its skill broke. No crossed blades: that is board A's parry, an
+    its skill or swing broke. No crossed blades: that is board A's parry, an
     attack cut short by Disarm. Agonizing Chop.
 
   The twist goes round, the rake goes down, the wrench goes back toward
@@ -168,10 +168,13 @@ and the wind-up is the renderer's axe pose.
    impact. No Deep Wound: the plain chop.
 8. **Agonizing Chop** (6 adrenaline, 1 s): +17; on a foe with a Deep
    Wound, interrupts. One second of wind-up with the cast bar and no
-   cast art. A wounded foe mid-skill: the chop, the lodged head, the
-   wrench. A wounded but idle foe gives `interrupt-missed` and no
-   `interrupted`, so the plain chop plays (decision 2). A casting foe
-   that is not wounded: the plain chop, and its cast runs on.
+   cast art. A wounded foe mid-skill or mid-swing: the chop, the lodged
+   head, the wrench. A swing cut short is `attack-interrupted`
+   (effects.ts:1341), which sets `interrupted` too, so the payoff never
+   gates on casting. A wounded foe neither casting nor swinging gives
+   `interrupt-missed` (effects.ts:2810) and no `interrupted`, so the
+   plain chop plays (decision 2). A casting or swinging foe that is not
+   wounded: the plain chop, and its cast or swing runs on.
 9. **Lacerating Chop** (5 adrenaline, 0 s): +17; on a knocked-down foe,
    Bleeding 17 s. The axe held low over the renderer's lying pose. The
    low chop, the wedge low on the body, the laceration. No stamp: the
@@ -265,14 +268,14 @@ Checked against `origin/main` on 2026-12-20:
 
 - **No new wire and no render-only field.** Every look keys on a field
   the hit or the frame already carries:
-  - `applied`, from `status-applied` (combat-feedback.ts:269-270);
+  - `applied`, from `status-applied` (combat-feedback.ts:288-289);
   - `interrupted`, from `interrupted` and `attack-interrupted`
-    (combat-feedback.ts:316-318);
+    (combat-feedback.ts:335-337);
   - `dead`, read from the snapshot (`ImpactHit`, skill-signatures.ts,
     filled in arena-scene.ts);
   - `targeted`, from the `skill-used` target;
   - the frame's `casterLost`, from `energy-loss` on the caster
-    (combat-feedback.ts:290-292).
+    (combat-feedback.ts:307-309).
 
   Nothing keys on an amount: the bonus damage, the durations and the
   adrenaline are the catalog's.
@@ -295,7 +298,7 @@ deep-wound` on the foe, which make the hit, so the opener plays on a
   and Hex Breaker exits (effects.ts:1652-1658), so a refresh still
   sends it and an already Weakened or Crippled foe still shows the
   payoff.
-- **Agonizing Chop on an idle wounded foe** gives `interrupt-missed` and
+- **Agonizing Chop on a wounded foe neither casting nor swinging** gives `interrupt-missed` and
   no `interrupted`, so the plain chop plays. Decision 2 (architect):
   there is no render-only `wounded` field. The interrupt is the skill's
   only rider and the only thing it shows.
@@ -314,19 +317,21 @@ deep-wound` on the foe, which make the hit, so the opener plays on a
     `casterBounds` (#5403).
   - **Kill:** keyed on the hit's `dead`. Each Weakened bystander is a hit
     of its own with `targeted: false`, because a `status-applied` on a
-    non-caster makes a hit (combat-feedback.ts:311-313). The thread runs
+    non-caster makes a hit (combat-feedback.ts:330-332). The thread runs
     from the dead foe's position to each such hit. There is never a ring
     sized by `AREA_NEARBY`, a value the frame does not carry.
   - **Missed or dodged:** no hit, so `onFailedToHit`'s drain plays
     nothing beyond the Energy bar.
-- **Crits.** Each `damage` carries `crit` on the wire (wire.ts:364), and
-  the renderer already tints and slides the crit
-  (combat-feedback.ts:694-697). `ImpactHit` has no crit field.
-  Decapitate is `criticalWhen: "always"` in the catalog, so the
+- **Crits.** Each `damage` carries `crit` on the wire (wire.ts:364),
+  `critical` on the client, and the renderer already tints and slides
+  the crit (combat-feedback.ts:746-749). Since #5506 `ImpactHit` has
+  `critical` too (skill-signatures.ts:351, set at combat-feedback.ts:296),
+  which Keen Arrow's glint reads. Decapitate is `criticalWhen: "always"` in the catalog, so the
   headsman's line is drawn unconditionally without reading the flag,
   and sits over the renderer's flash without replacing it. Decision 3
   (architect): no other row draws a crit look. The general axe crit mark
-  is board E's, which may reuse the headsman's flash or override it.
+  is board E's, which may reuse the headsman's flash or override it, and
+  can key it on `hit.critical` as Keen Arrow does.
 - **The opener against the body cue.** The renderer's Deep Wound cue is
   the stain and core at the torso centre (body-conditions.ts:537-597).
   The opener is drawn on the near rim along the chop and is gone after
