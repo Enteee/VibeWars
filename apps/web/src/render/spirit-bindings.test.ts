@@ -264,7 +264,7 @@ describe("the spirit bindings (#5511)", () => {
           for (const t of [0, 0.2, 0.5, 0.9]) {
             paintArrivalAsh(p, frame, t);
             paintWindAsh(p, frame, t);
-            paintCrumble(p, frame.at, frame.tall, 7, t, 3);
+            paintCrumble(p, frame, 7, t, 3);
             paintSnapped(p, frame.at, t, 3);
           }
         });
@@ -276,6 +276,19 @@ describe("the spirit bindings (#5511)", () => {
     const ring = both((p) => paintArrivalAsh(p, spirit(), 0)).filter((mark) => mark.colour === ASH);
     const far = Math.max(...ring.flatMap((mark) => mark.points.map((q) => Math.abs(q.x - 300))));
     expect(far).toBeGreaterThan(20);
+  });
+
+  it("sheds the crumble's flakes off the standing figure's torso, not its feet", () => {
+    const frame = spirit({ tall: 60 });
+    const ys = (t: number): number[] =>
+      both((p) => paintCrumble(p, frame, 7, t, 3)).flatMap((mark) => mark.points.map((q) => q.y));
+    // A flake is a few px across: its points stay within 5 px of the 0.3..0.6 torso band.
+    const start = ys(0);
+    expect(start.length).toBeGreaterThan(0);
+    expect(Math.max(...start)).toBeLessThan(frame.at.y - frame.tall * 0.3 + 5);
+    expect(Math.min(...start)).toBeGreaterThan(frame.at.y - frame.tall * 0.6 - 5);
+    // Well clear of the feet a creature's disc radius would have put them at.
+    expect(Math.max(...start)).toBeLessThan(frame.at.y - 10);
   });
 
   it("condenses the figure down onto its stance, the chains taut over the last third", () => {

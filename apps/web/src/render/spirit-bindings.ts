@@ -313,11 +313,10 @@ export function paintSnapped(painter: SignaturePainter, at: Point, t: number, se
   }
 }
 
-/** The crumble's `n` flakes falling off the torso of a figure `tall` px high to its feet, `t` 0..1. */
+/** The crumble's `n` flakes falling off the torso of a spirit's standing figure to its feet, `t` 0..1. */
 export function paintCrumble(
   painter: SignaturePainter,
-  at: Point,
-  tall: number,
+  { at, tall }: Pick<SpiritFrame, "at" | "tall">,
   n: number,
   t: number,
   seed: number,

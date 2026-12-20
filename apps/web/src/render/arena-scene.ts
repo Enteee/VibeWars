@@ -4442,8 +4442,9 @@ export class ArenaScene extends Phaser.Scene {
         return false;
       }
       // Under reduced motion the payment is the lit mark and the pile: no falling flakes.
-      if (!this.reducedMotion && inView(this.spiritFrame(body, 0))) {
-        paintCrumble(air, body.position, bodyTall(body), crumble.flakes, t, crumble.seed);
+      const frame = this.spiritFrame(body, 0);
+      if (!this.reducedMotion && inView(frame)) {
+        paintCrumble(air, frame, crumble.flakes, t, crumble.seed);
       }
       return true;
     });
