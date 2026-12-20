@@ -502,13 +502,17 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
    * lidded, lifted to the off hand at hip height with a chain-loop handle,
    * a thread of ash rising from under the lid. The ground urn is the
    * spirit's, the held urn the Ritualist's: lidded, lifted and carried. `tip` tips it (the drop), `lit` is unused:
-   * nothing happens on the drop.
-   * @param {Pt} c @param {Pt} t @param {Rnd} rnd @param {{ a?: number, tip?: number, rimmed?: boolean, drop?: number }} [o]
+   * nothing happens on the drop. Board D puts its own lids and tags on the
+   * same urn: `lidded` false skips the plain lid, `tagged` false the
+   * Vorizun tag, and the seat stays where it is.
+   * @param {Pt} c @param {Pt} t @param {Rnd} rnd @param {{ a?: number, tip?: number, rimmed?: boolean, drop?: number, lidded?: boolean, tagged?: boolean }} [o]
    */
   const heldUrn = (c, t, rnd, o = {}) => {
     const a = o.a ?? 1;
     const tip = o.tip ?? 0;
     const drop = o.drop ?? 0;
+    const lidded = o.lidded ?? true;
+    const tagged = o.tagged ?? true;
     const oh = offHand(c, t);
     const b = /** @type {Pt} */ ([oh[0], oh[1] - u(6) + drop * u(20)]);
     const g = (/** @type {number} */ n) => n * S * 0.75 * 1.3;
@@ -516,7 +520,7 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
     // the urn, lidded: the ground urn's body without its mouth, then the lid
     s += V.urn(b, tip, dir(c, t), a, 0.75);
     const lidC = /** @type {Pt} */ ([b[0] + tip * g(2), b[1] - g(4.6) + tip * g(1.5)]);
-    if (tip < 0.5) {
+    if (lidded && tip < 0.5) {
       s += `<ellipse cx="${f(lidC[0])}" cy="${f(lidC[1])}" rx="${f(g(3.8))}" ry="${f(g(1.5))}" fill="${SPIRIT.iron}" opacity="${f(a)}"/>`;
       s += `<ellipse cx="${f(lidC[0] - g(0.3))}" cy="${f(lidC[1] - g(0.4))}" rx="${f(g(3.0))}" ry="${f(g(1.0))}" fill="none" stroke="${SPIRIT.ironLit}" stroke-width="${f(g(0.5))}" opacity="${f(0.9 * a)}"/>`;
       s += disc(lidC[0], lidC[1] - g(1.2), g(0.9), SPIRIT.iron, a);
@@ -539,7 +543,8 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
       0.8 * a,
       o.rimmed ?? false,
     );
-    if (tip <= 0.5) s += tag("vorizun", /** @type {Pt} */ ([b[0], b[1] - g(0.6)]), 0.7, false, a);
+    if (tagged && tip <= 0.5)
+      s += tag("vorizun", /** @type {Pt} */ ([b[0], b[1] - g(0.6)]), 0.7, false, a);
     return s;
   };
 
