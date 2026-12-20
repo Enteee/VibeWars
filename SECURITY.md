@@ -809,10 +809,11 @@ the whole game: online play is peer to peer from the page itself.
 
 `osv-scanner` and `trivy` run over `pnpm-lock.yaml` on review, and
 `semgrep` (`p/javascript`, `p/typescript`, `p/nodejsscan`, `p/secrets`)
-runs over the source. The last full run was at `15533402a` (2026-11-22),
-with `pnpm audit`, `osv-scanner`, `trivy` and `gitleaks` clean and the
-open CodeQL alerts all triaged below. semgrep found nothing real there.
-What it reports, and why each is not a finding:
+runs over the source. The last `pnpm audit` run was at `d91a2b371` (2026-12-20), at `--audit-level high` with
+no ignores: clean. It reports three moderate `css-what` advisories, below the
+threshold. `osv-scanner`, `trivy`, `gitleaks` and `semgrep` were last run at
+`15533402a` (2026-11-22), clean, with the open CodeQL alerts all triaged below
+and nothing real from semgrep. What it reports, and why each is not a finding:
 
 - `wildcard-postmessage-configuration` in `music/host/engine.ts` and
   `music/music-player.ts`: the music host has an opaque origin, which
@@ -829,7 +830,7 @@ Currently reported as real: none.
 
 Accepted advisories, which `pnpm audit` ignores:
 
-- `GHSA-fc5q-39xc-vjpf` (#3525): picomatch <=4.0.7, ReDoS through repeated extglobs, high, no patched release. Dev-only, reached through tinyglobby and fdir from typescript-eslint, vite and vitest. They match our own globs, never player input, and none of them is in the player bundle. Drop the ignore once picomatch ships a fix.
+None.
 
 Three checks in CI (#133, #175):
 
