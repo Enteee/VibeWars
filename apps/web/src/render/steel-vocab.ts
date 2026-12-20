@@ -257,6 +257,50 @@ export function paintBite(
   painter.fillCircle(point.x, point.y, 1.2 * k);
 }
 
+/** A lit lip along one half of a cut: from its point `from` to the next, offset `off` px to the side at each end. */
+export interface CutLip {
+  readonly from: 0 | 1;
+  readonly off: readonly [number, number];
+  readonly width: number;
+}
+
+/** A wound cut's shape: its stain and wound widths, its lit lips, and how many drops it throws on. */
+export interface CutShape {
+  readonly stain: number;
+  readonly wound: number;
+  readonly lips: readonly CutLip[];
+  readonly lipAlpha: number;
+  readonly drops: number;
+}
+
+/**
+ * A wound cut through `points` (top, middle, bottom): a stain under a wound
+ * line, its lips lit to `side`, and its drops thrown on along `way` past the
+ * bottom. Body Blow's gash and the axe's opener (#5524).
+ */
+export function paintCut(
+  painter: SignaturePainter,
+  points: readonly [Point, Point, Point],
+  side: Point,
+  way: Point,
+  shape: CutShape,
+  alpha: number,
+): void {
+  stroke(painter, points, shape.stain, STAIN, alpha);
+  stroke(painter, points, shape.wound, WOUND, alpha);
+  for (const lip of shape.lips) {
+    const to = lip.from === 0 ? points[1] : points[2];
+    const ends = [step(points[lip.from], side, lip.off[0]), step(to, side, lip.off[1])];
+    stroke(painter, ends, lip.width, STEEL_EDGE, shape.lipAlpha * alpha);
+  }
+  const bottom = points[2];
+  for (let index = 0; index < shape.drops; index += 1) {
+    const at = step(step(bottom, way, 4 + index * 3.5), side, (index - 1) * 1.5);
+    painter.fillStyle(STAIN, 0.95 * alpha);
+    painter.fillCircle(at.x, at.y, 1.4 - index * 0.3);
+  }
+}
+
 /** The stamp's half-ring, its radii across and band width at weight `k`. */
 function stampSize(k: number): { readonly across: number; readonly band: number } {
   return { across: (ACTOR_RADIUS + 6) * (0.8 + 0.25 * k), band: 3 * (0.7 + 0.3 * k) };

@@ -34,7 +34,16 @@ const WATCH_YOURSELF = "warrior.watch-yourself";
 const POWER_ATTACK = "warrior.power-attack";
 const HEALING_SIGNET = "warrior.healing-signet";
 const EVISCERATE = "warrior.eviscerate";
-const BAR = [DISARM, DESPERATION_BLOW, DECAPITATE, BATTLE_RAGE, SHIELDS_UP, WATCH_YOURSELF];
+const SWIFT_CHOP = "warrior.swift-chop";
+const BAR = [
+  DISARM,
+  DESPERATION_BLOW,
+  DECAPITATE,
+  BATTLE_RAGE,
+  SHIELDS_UP,
+  WATCH_YOURSELF,
+  SWIFT_CHOP,
+];
 const CONDITIONS = ["deep-wound", "weakness", "bleeding", "crippled"] as const;
 
 function skill(id: string): Skill {
@@ -278,13 +287,19 @@ describe("Decapitate (#2180): drain-own-energy, target-killed", () => {
     expect(w.energy).toBe(0);
     expect([...w.adrenaline.values()].every((units) => units === 0)).toBe(true);
     expect(get(sim, "f").combatant.statuses.get("deep-wound")?.durationSeconds).toBe(17);
+    // What the renderer reads (#5524): the opener on the foe, the drain at the Warrior.
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "status-applied", targetId: "f", statusId: "deep-wound" }),
+    );
+    expect(events).toContainEqual(expect.objectContaining({ kind: "energy-loss", targetId: "w" }));
   });
 
-  it("fires with 0 Energy", () => {
+  it("fires with 0 Energy, and logs no energy-loss", () => {
     const sim = match(AXE);
     get(sim, "w").combatant.energy = 0;
     const events = used(sim, DECAPITATE);
     expect(events.some((event) => event.kind === "damage" && event.targetId === "f")).toBe(true);
+    expect(events.some((event) => event.kind === "energy-loss")).toBe(false);
   });
 
   it("a kill Weakens the foes near the target for 8 s, not the dead, not the far", () => {
@@ -298,6 +313,13 @@ describe("Decapitate (#2180): drain-own-energy, target-killed", () => {
     expect(get(sim, "g").combatant.statuses.get("weakness")?.durationSeconds).toBe(8);
     expect(get(sim, "h").combatant.statuses.has("weakness")).toBe(false);
     expect(get(sim, "f").combatant.statuses.has("weakness")).toBe(false);
+    // What the renderer reads (#5524): a thread to each logged Weakness, and no opener on the dead.
+    const applied = events.flatMap((event) =>
+      event.kind === "status-applied" ? [`${event.targetId} ${event.statusId}`] : [],
+    );
+    expect(applied).toContain("g weakness");
+    expect(applied).not.toContain("h weakness");
+    expect(applied).not.toContain("f deep-wound");
   });
 
   it("no kill: no Weakness", () => {
@@ -415,5 +437,36 @@ describe('"Shields Up!" (#2180): armor vs projectile attacks', () => {
     used(sim, SHIELDS_UP);
     expect(w.statuses.active.filter(({ id }) => id === "shields-up")).toHaveLength(1);
     expect(w.statuses.get("shields-up")?.remainingSeconds).toBeCloseTo(10, 5);
+  });
+});
+
+describe("Swift Chop (#5524): a block is still a hit", () => {
+  it("blocked, logs attack-blocked, damage and a Deep Wound on the blocker in one message", () => {
+    const sim = match(AXE);
+    // Gladiator's Defense: 75% to block.
+    get(sim, "f").combatant.statuses.apply("gladiators-defense", 1000, "f", NO_RANKS);
+    for (let tries = 0; tries < 10; tries += 1) {
+      const events = used(sim, SWIFT_CHOP);
+      if (events.some((event) => event.kind === "attack-blocked")) {
+        expect(events).toContainEqual(expect.objectContaining({ kind: "damage", targetId: "f" }));
+        expect(events).toContainEqual(
+          expect.objectContaining({
+            kind: "status-applied",
+            targetId: "f",
+            statusId: "deep-wound",
+          }),
+        );
+        return;
+      }
+      steps(sim, 5);
+    }
+    throw new Error("f never blocked");
+  });
+
+  it("unblocked, gives no Deep Wound", () => {
+    const sim = match(AXE);
+    const events = used(sim, SWIFT_CHOP);
+    expect(events).toContainEqual(expect.objectContaining({ kind: "damage", targetId: "f" }));
+    expect(events.some((event) => event.kind === "status-applied")).toBe(false);
   });
 });

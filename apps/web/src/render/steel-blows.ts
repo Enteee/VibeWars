@@ -50,6 +50,7 @@ import {
   CASTER_TALL,
   chestAt,
   ELITE_GOLD,
+  type CutShape,
   ENERGY,
   type EdgeShape,
   FOE_STEEL,
@@ -61,13 +62,13 @@ import {
   lerpPoint,
   LOW_DROP,
   paintBite,
+  paintCut,
   paintEdge,
   paintFall,
   paintKite,
   paintSpark,
   paintSpeed,
   paintStamp,
-  STAIN,
   STEEL,
   STEEL_EDGE,
   step,
@@ -77,7 +78,6 @@ import {
   swingCentre,
   swingRadius,
   turn,
-  WOUND,
 } from "./steel-vocab.js";
 
 /** The blow's air: whole for its first beat, gone by its end, s. */
@@ -120,7 +120,7 @@ export function blowAlpha(age: number, reducedMotion: boolean): number {
 }
 
 /** A floor mark's strength at `age` of `seconds`: whole to half way, then gone; whole under reduced motion. */
-function floorAlpha(age: number, seconds: number, reducedMotion: boolean): number {
+export function floorAlpha(age: number, seconds: number, reducedMotion: boolean): number {
   if (age >= seconds) {
     return 0;
   }
@@ -197,7 +197,7 @@ function paintWeight(
 }
 
 /** Everything a strike paints round the foe at `x`, `y`: the swing back toward the Warrior and the stamp. */
-function strikeBounds(x: number, y: number): Box {
+export function strikeBounds(x: number, y: number): Box {
   return {
     left: x - STRIKE_REACH,
     top: y - STRIKE_REACH - ACTOR_RADIUS,
@@ -207,7 +207,7 @@ function strikeBounds(x: number, y: number): Box {
 }
 
 /** What a strike paints round the Warrior's hand: the glint, the raised kite, the brow. */
-function handBounds(hand: Point): Box {
+export function handBounds(hand: Point): Box {
   return {
     left: hand.x - HAND_REACH,
     top: hand.y - HAND_REACH,
@@ -255,6 +255,15 @@ function blowSignature(blow: Blow, payoff?: Payoff): SkillSignature {
 
 // --- The payoffs ----------------------------------------------------------------------
 
+/** The gash's cut: one lit upper lip, no drops. */
+const GASH: CutShape = {
+  stain: 3.4,
+  wound: 1.6,
+  lips: [{ from: 0, off: [-0.6, -0.8], width: 0.6 }],
+  lipAlpha: 0.8,
+  drops: 0,
+};
+
 /** The wound: the gash down the chest along the blow, lit on its upper lip, when it opened a Deep Wound. */
 const gash: Payoff = (painter, frame, hit, swing) => {
   const alpha = blowAlpha(frame.age, frame.reducedMotion);
@@ -267,9 +276,7 @@ const gash: Payoff = (painter, frame, hit, swing) => {
   const top = step(step(at, side, -4), { x: 0, y: -1 }, 5);
   const bottom = step(step(at, side, 5), { x: 0, y: 1 }, 4);
   const mid = step(lerpPoint(top, bottom, 0.5), way, 1.5);
-  stroke(painter, [top, mid, bottom], 3.4, STAIN, alpha);
-  stroke(painter, [top, mid, bottom], 1.6, WOUND, alpha);
-  stroke(painter, [step(top, side, -0.6), step(mid, side, -0.8)], 0.6, STEEL_EDGE, 0.8 * alpha);
+  paintCut(painter, [top, mid, bottom], side, way, GASH, alpha);
 };
 
 /** The foe's hand toward the Warrior, as the study's: on its rim, a quarter turn off the line. */

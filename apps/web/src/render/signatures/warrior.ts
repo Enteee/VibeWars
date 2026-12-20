@@ -3,6 +3,13 @@
 import { capped } from "../fire-signatures.js";
 import type { SignatureTable } from "../skill-signatures.js";
 import {
+  DECAPITATE,
+  DISMEMBER,
+  EVISCERATE,
+  EXECUTIONERS_STRIKE,
+  SWIFT_CHOP,
+} from "../steel-axe.js";
+import {
   BODY_BLOW,
   BULLS_STRIKE,
   COUNTERATTACK,
@@ -86,4 +93,10 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.i-meant-to-do-that": { impact: bark("meant") },
   "warrior.lions-comfort": { impact: BREATH },
   "warrior.flourish": { impact: TRIGGER_GLINT },
+  // Axe Mastery: the openers and the heavy chops (#5524).
+  "warrior.executioners-strike": EXECUTIONERS_STRIKE,
+  "warrior.eviscerate": EVISCERATE,
+  "warrior.dismember": DISMEMBER,
+  "warrior.swift-chop": SWIFT_CHOP,
+  "warrior.decapitate": DECAPITATE,
 };
