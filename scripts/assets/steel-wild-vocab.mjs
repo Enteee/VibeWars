@@ -88,8 +88,7 @@ export const steelWildVocab = (S) => {
 
   /** A bark stroke: the dark edge under, the bark over, so it holds on grass and on stone. @param {Pt[]} pts */
   const barkLine = (pts, w = 1.3, a = 1) =>
-    line(pts, WILD.barkDark, u(w + 0.8), a, `stroke-linecap="round" stroke-linejoin="round"`) +
-    line(pts, WILD.bark, u(w), a, `stroke-linecap="round" stroke-linejoin="round"`);
+    line(pts, WILD.barkDark, u(w + 0.8), a) + line(pts, WILD.bark, u(w), a);
 
   // ---- board C's rim rule ----------------------------------------------------------
 
@@ -217,8 +216,8 @@ export const steelWildVocab = (S) => {
   const cloud = (c, v, a = 1) => {
     const b = ang(v) + Math.PI;
     const pts = arc(c, u(OUT + 0.4), b - 0.8, b + 0.8);
-    let s = line(pts, WILD.cloudDark, u(3.2), a, `stroke-linecap="round"`);
-    s += line(pts, WILD.cloud, u(2.2), a, `stroke-linecap="round"`);
+    let s = line(pts, WILD.cloudDark, u(3.2), a);
+    s += line(pts, WILD.cloud, u(2.2), a);
     for (const t of [-0.45, 0, 0.45]) {
       const p = on(c, u(OUT + 1.2), b + t);
       s += disc(p[0], p[1], u(1.15), WILD.cloud, a);
@@ -246,14 +245,8 @@ export const steelWildVocab = (S) => {
       pts.push(on(c, u(OUT + 1.1 + Math.sin(t * Math.PI * 3) * 0.9), a));
     }
     const a1 = o.a ?? 1;
-    let s = line(
-      pts,
-      WILD.serpentDark,
-      u(2.1),
-      a1,
-      `stroke-linecap="round" stroke-linejoin="round"`,
-    );
-    s += line(pts, WILD.serpent, u(1.3), a1, `stroke-linecap="round" stroke-linejoin="round"`);
+    let s = line(pts, WILD.serpentDark, u(2.1), a1);
+    s += line(pts, WILD.serpent, u(1.3), a1);
     if (to >= 1) {
       const h = pts[pts.length - 1] ?? c;
       s += disc(h[0], h[1], u(1.35), WILD.serpentDark, a1);
