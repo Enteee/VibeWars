@@ -44,7 +44,13 @@ import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
 import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
 import { SHOOTING_LOOKS } from "./projectiles.js";
-import { BINDING_LOOK } from "./spirit-bindings.js";
+import {
+  BINDING_LOOK,
+  restorationBurstOf,
+  spiritShotOf,
+  type RestorationBurst,
+  type SpiritShot,
+} from "./spirit-bindings.js";
 import { STEALS } from "./skill-locks.js";
 import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 
@@ -96,6 +102,10 @@ export interface FloatingTextSink {
   addSpiritDeaths(ids: readonly string[]): void;
   /** Whether `id` is or was a binding spirit the scene has observed (#5511): a payment may kill it first. */
   knowsSpirit(id: string): boolean;
+  /** A shooting binding spirit's shot landed (#5512): its land on the target, its mark lit. */
+  addSpiritShot(shot: SpiritShot): void;
+  /** Restoration raised bodies as it ended (#5512): the urn tips and its ash runs to each. */
+  addRestorationBurst(burst: RestorationBurst): void;
 }
 
 /** A body a signature strike touched, by id, and what it did to it. */
@@ -724,6 +734,18 @@ export function showCombatFeedback(
   );
   if (blow !== undefined) {
     scene.addMinionBlow(blow);
+  }
+  // A spirit shoots as a creature, with the weapon message minionBlowOf reads (#5512).
+  const shot = spiritShotOf(
+    message,
+    (id) => snapshot.players.find((p) => p.sessionId === id)?.creature,
+  );
+  if (shot !== undefined) {
+    scene.addSpiritShot(shot);
+  }
+  const burst = restorationBurstOf(message);
+  if (burst !== undefined) {
+    scene.addRestorationBurst(burst);
   }
   // A spirit's payment may kill it, and leave the snapshot, before its message is read and
   // before the scene has observed that snapshot (#5511): the scene still knows it either way.

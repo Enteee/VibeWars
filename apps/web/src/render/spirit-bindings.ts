@@ -1,7 +1,8 @@
 import type { CreatureLook } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 
 import { seeded } from "./dark-strikes.js";
-import { clamp01 } from "./fire-signatures.js";
+import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
   CastArt,
@@ -11,24 +12,34 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import {
+  along,
+  ashBand,
   ashDrift,
   ashGather,
   ashPile,
+  brokenChord,
   chain,
+  dir,
   DRIFT_REACH,
   flake,
   GATHER_RING,
+  LAND_SPAN,
   MARK_GLOW,
   paintMark,
   paintStance,
   PILE_REACH,
+  pin,
+  puff,
+  secondShard,
   SPIRIT_CORE,
   spiritKind,
   STAKE_TALL,
   STANCE_BELOW,
   STANCE_REACH,
   stake,
-  along,
+  step,
+  tornRing,
+  urn,
 } from "./spirit-vocab.js";
 
 /**
@@ -410,4 +421,308 @@ export function spiritChanges<T extends SpiritBody>(
       ? []
       : [...previous].filter(([id]) => !seen.has(id)).map(([, last]) => last);
   return { arrived, left, seen };
+}
+
+// --- The shooters' lands and Restoration's burst (#5512) ---------------------------
+
+/** The six binding spirits that shoot: their own weapon message carries their land. */
+export const SPIRIT_SHOOTERS: ReadonlySet<string> = new Set([
+  "ritualist.pain",
+  "ritualist.anguish",
+  "ritualist.shadowsong",
+  "ritualist.dissonance",
+  "ritualist.disenchantment",
+  "ritualist.wanderlust",
+]);
+
+/** How long a land plays, s; the shooter's lit mark is `LIT_SECONDS`. */
+export const LAND_SECONDS = 0.4;
+/** How long Restoration's burst plays, from the urn's tip to the ash settled, s. */
+export const BURST_SECONDS = 0.8;
+
+/** What `spiritShotOf` reads off a snapshot creature. */
+export interface ShotCreature {
+  readonly look: CreatureLook;
+  readonly skillId: string | null;
+}
+
+/** One shooter's shot that landed something (#5512): its own events in its one weapon message. */
+export interface SpiritShot {
+  readonly spiritId: string;
+  /** The skill that summoned the shooter: one of `SPIRIT_SHOOTERS`. */
+  readonly kind: string;
+  /** The body it landed on: the first `damage`'s, else the first payoff's. */
+  readonly targetId: string | undefined;
+  /** Its `damage` events on the target: Anguish's double is 2. */
+  readonly damages: number;
+  /** Each payoff, read only for its own kind's spirit. */
+  readonly blinded: boolean;
+  readonly interrupted: boolean;
+  readonly removed: boolean;
+  readonly knockedDown: boolean;
+  /** The health it paid for the shot, its `sacrifice` on itself (Wanderlust's 54); 0 for none. */
+  readonly sacrifice: number;
+}
+
+/** The event each shooter's land beyond the puff keys on. */
+const PAYOFF: Readonly<Record<string, string>> = {
+  "ritualist.shadowsong": "status-applied",
+  "ritualist.dissonance": "interrupted",
+  "ritualist.disenchantment": "status-removed",
+  "ritualist.wanderlust": "knocked-down",
+};
+
+/**
+ * The shot `message` is, when it is a shooting binding spirit's weapon
+ * message that landed: `creatureOf` is a body's creature in the snapshot.
+ * A player's or a minion's swing, a holder's, and a missed, blocked or
+ * obstructed shot, which has no payoff event, bring nothing.
+ */
+export function spiritShotOf(
+  message: CombatMessage,
+  creatureOf: (id: string) => ShotCreature | undefined,
+): SpiritShot | undefined {
+  if (message.cause !== "weapon") {
+    return undefined;
+  }
+  const spiritId = message.casterSessionId;
+  const creature = creatureOf(spiritId);
+  const kind = creature?.skillId ?? undefined;
+  if (creature?.look !== BINDING_LOOK || kind === undefined || !SPIRIT_SHOOTERS.has(kind)) {
+    return undefined;
+  }
+  const payoff = message.events.find(
+    (event) =>
+      event.kind === PAYOFF[kind] &&
+      (event.kind !== "status-applied" || event.statusId === "blind"),
+  );
+  const targetId =
+    message.events.find((event) => event.kind === "damage")?.targetId ??
+    (payoff !== undefined && "targetId" in payoff ? payoff.targetId : undefined);
+  const on = (kinds: string): boolean =>
+    PAYOFF[kind] === kinds &&
+    payoff !== undefined &&
+    "targetId" in payoff &&
+    payoff.targetId === targetId;
+  const damages = message.events.filter(
+    (event) => event.kind === "damage" && event.targetId === targetId,
+  ).length;
+  const sacrifice = message.events.reduce(
+    (sum, event) =>
+      event.kind === "sacrifice" && event.targetId === spiritId ? sum + event.amount : sum,
+    0,
+  );
+  const shot = {
+    spiritId,
+    kind,
+    targetId,
+    damages,
+    blinded: on("status-applied"),
+    interrupted: on("interrupted"),
+    removed: on("status-removed"),
+    knockedDown: on("knocked-down"),
+    sacrifice,
+  };
+  const landed =
+    damages > 0 || shot.blinded || shot.interrupted || shot.removed || shot.knockedDown;
+  return landed || sacrifice > 0 ? shot : undefined;
+}
+
+/** Restoration's burst (#5512): the owner whose urn tipped, and the bodies it raised. */
+export interface RestorationBurst {
+  readonly ownerId: string;
+  readonly raised: readonly string[];
+}
+
+/** The burst `message` is, when it is Restoration's end raising someone; nobody raised sends no message. */
+export function restorationBurstOf(message: CombatMessage): RestorationBurst | undefined {
+  if (message.cause !== "skill" || message.skillId !== "ritualist.restoration") {
+    return undefined;
+  }
+  const raised = message.events.flatMap((event) =>
+    event.kind === "resurrected" ? [event.targetId] : [],
+  );
+  return raised.length > 0 ? { ownerId: message.casterSessionId, raised } : undefined;
+}
+
+/**
+ * `ownerId`'s Restoration in `bodies`, the drawn ones first and then the
+ * just-left: an id join, never a time. The sim kills an owner's older
+ * Restoration before it binds another, so the match is unique.
+ */
+export function urnOf<T extends Pick<SpiritSeen, "ownerId" | "creatureSkillId">>(
+  ownerId: string,
+  bodies: Iterable<T>,
+): T | undefined {
+  for (const body of bodies) {
+    if (body.ownerId === ownerId && body.creatureSkillId === "ritualist.restoration") {
+      return body;
+    }
+  }
+  return undefined;
+}
+
+/** A body a land or the burst draws on: its feet, how tall it stands and its radius, px. */
+export interface LandBody {
+  readonly at: Point;
+  readonly tall: number;
+  readonly radius: number;
+}
+
+/** Where on a body `tall` px high a land sits: the hit at the chest, the band at the eyes, the chord at the hands. */
+const HIT_AT = 0.55;
+const EYES_AT = 0.85;
+const HANDS_AT = 0.45;
+
+function heightOf(body: LandBody, share: number): Point {
+  return { x: body.at.x, y: body.at.y - body.tall * share };
+}
+
+/**
+ * `shot`'s land on `target`, `t` 0..1 over `LAND_SECONDS`, shot from
+ * `from` (the shooter's feet; straight on when unknown): on `air` the
+ * puff, the second shard, the band, the chord and the torn ring, on
+ * `ground` the pin. Under reduced motion each is a still held the whole
+ * land, the torn ring at its half-way frame; the puff, one frame.
+ */
+export function paintSpiritLand(
+  air: SignaturePainter,
+  ground: SignaturePainter,
+  shot: SpiritShot,
+  target: LandBody,
+  from: Point | undefined,
+  t: number,
+  reducedMotion: boolean,
+  seed: number,
+): void {
+  const k = clamp01(t);
+  const fade = 1 - clamp01((k - 0.7) / 0.3);
+  const d = from === undefined ? { x: 0, y: 1 } : dir(from, target.at);
+  const hit = step(heightOf(target, HIT_AT), d, -target.radius * 0.6);
+  if (shot.damages > 0 && (!reducedMotion || k * LAND_SECONDS < PUFF_STILL_SECONDS)) {
+    puff(air, hit, d, reducedMotion ? 0.3 : k, seeded(seed + 37), fade);
+  }
+  if (shot.kind === "ritualist.anguish" && shot.damages >= 2) {
+    secondShard(air, step(hit, d, target.radius * 0.1), d, fade);
+  }
+  if (shot.blinded) {
+    const eyes = heightOf(target, EYES_AT);
+    ashBand(air, eyes, reducedMotion ? 1 : easeOut(clamp01(k / 0.3)), fade);
+    if (!reducedMotion) {
+      ashDrift(air, eyes, 4, UP, k * 0.6, seeded(seed + 41), 0.7 * fade);
+    }
+  }
+  if (shot.interrupted) {
+    const snap = reducedMotion ? 1 : easeOut(clamp01(k / 0.4));
+    brokenChord(air, heightOf(target, HANDS_AT), 3 * snap, reducedMotion ? 1 : 1 - k, fade);
+  }
+  if (shot.removed) {
+    const slide = reducedMotion ? 0.5 : k;
+    const c = { x: target.at.x, y: target.at.y - target.tall * HIT_AT * (1 - slide) };
+    tornRing(air, c, target.radius + 3 + 6 * slide, (1 - slide * 0.6) * fade);
+  }
+  if (shot.knockedDown) {
+    pin(ground, target.at, target.radius, reducedMotion ? 1 : easeOut(clamp01(k / 0.25)), fade);
+  }
+}
+
+/** How long the reduced-motion puff shows, s: one frame at the slowest frame the scene draws. */
+const PUFF_STILL_SECONDS = 0.05;
+
+/** Everything a land may paint on a body at `at`, `tall` px high and `radius` round. */
+export function landBounds({ at, tall, radius }: LandBody): Box {
+  const side = Math.max(radius + DRIFT_REACH, radius + 9 + 2, LAND_SPAN + 6);
+  const below = Math.max(radius * 0.6 + 7 + 2, (radius + 9) * 0.45 + 2);
+  return {
+    left: at.x - side,
+    top: at.y - Math.max(tall * HIT_AT, tall * EYES_AT) - DRIFT_REACH - 4,
+    right: at.x + side,
+    bottom: at.y + below + 2,
+  };
+}
+
+/** How big the urn draws in the burst, over its stance. */
+const BURST_URN = 1.6;
+
+/**
+ * Restoration's burst, `t` 0..1 over `BURST_SECONDS`: on `ground` the urn
+ * tipping at `urnAt` toward the first raised body and the ash running along
+ * the ground to each of `raised`; on `air` the ash gathering into each, a
+ * core settling in. With no urn known the ash only settles at each raised
+ * body. Under reduced motion, the tipped urn and the ash settled, no running.
+ */
+export function paintRestorationBurst(
+  ground: SignaturePainter,
+  air: SignaturePainter,
+  urnAt: Point | undefined,
+  raised: readonly LandBody[],
+  t: number,
+  reducedMotion: boolean,
+  seed: number,
+): void {
+  const k = reducedMotion ? 1 : clamp01(t);
+  const fade = 1 - clamp01((clamp01(t) - 0.85) / 0.15);
+  const rnd = seeded(seed + 43);
+  if (urnAt !== undefined) {
+    const first = raised[0];
+    urn(
+      ground,
+      urnAt,
+      first === undefined ? 0 : Math.min(1, k * 2),
+      first === undefined ? { x: 1, y: 0 } : dir(urnAt, first.at),
+      fade,
+      BURST_URN,
+    );
+  }
+  for (const body of raised) {
+    if (urnAt !== undefined && !reducedMotion) {
+      const d = dir(urnAt, body.at);
+      const reach = Math.min(1, k * 1.4);
+      const from = step(urnAt, d, 5);
+      const to = step(body.at, d, -body.radius);
+      for (let index = 0; index < 6; index += 1) {
+        const p = along(from, to, ((index + 0.5) / 6) * reach);
+        flake(
+          ground,
+          { x: p.x + (rnd() - 0.5) * 5, y: p.y + (rnd() - 0.5) * 3 },
+          1.9 + rnd() * 1.2,
+          rnd,
+          0.9 * fade,
+        );
+      }
+    }
+    const settle = urnAt === undefined ? k : clamp01((k - 0.6) / 0.4);
+    if (settle > 0) {
+      ashGather(air, body.at, 8, settle, rnd, 0.9 * fade);
+      air.fillStyle(SPIRIT_CORE, 0.6 * settle * fade);
+      air.fillCircle(body.at.x, body.at.y - 12 * (1 - settle), 3 * settle);
+    }
+  }
+}
+
+/** Everything the burst may paint: the urn at `urnAt`, the run and the settle at each of `raised`. */
+export function burstBounds(urnAt: Point | undefined, raised: readonly LandBody[]): Box {
+  const gather = (GATHER_RING + 4) * 1.3 + 3.2;
+  const boxes: Box[] = raised.map(({ at }) => ({
+    left: at.x - gather,
+    top: at.y - 12 - gather * 0.7,
+    right: at.x + gather,
+    bottom: at.y - 12 + gather * 0.7,
+  }));
+  if (urnAt !== undefined) {
+    // The tipped urn slides 5 toward the body, its mouth 4.2 past its centre and 3.4 wide.
+    const reach = 1.3 * BURST_URN * (5 + 4.2 + 3.4) + 4;
+    boxes.push({
+      left: urnAt.x - reach,
+      top: urnAt.y - reach,
+      right: urnAt.x + reach,
+      bottom: urnAt.y + reach,
+    });
+  }
+  return {
+    left: Math.min(...boxes.map((box) => box.left)),
+    top: Math.min(...boxes.map((box) => box.top)),
+    right: Math.max(...boxes.map((box) => box.right)),
+    bottom: Math.max(...boxes.map((box) => box.bottom)),
+  };
 }

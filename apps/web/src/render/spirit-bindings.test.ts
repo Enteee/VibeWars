@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CreatureLook } from "@vibewars/game-core";
+import type { CombatMessage } from "@vibewars/game-session";
 
 import type { Box } from "./graphics-cull.js";
 import { RITUALIST_SIGNATURES } from "./signatures/ritualist.js";
@@ -11,18 +12,29 @@ import {
   bindBounds,
   bindEnd,
   bindLinks,
+  burstBounds,
   flakesFor,
+  landBounds,
+  type LandBody,
   paintArrivalAsh,
   paintCrumble,
+  paintRestorationBurst,
   paintSnapped,
   paintSpiritGround,
+  paintSpiritLand,
   paintSpiritMark,
   paintWindAsh,
   PILE_CAP,
   pileAfter,
+  restorationBurstOf,
+  type ShotCreature,
   SPIRIT_BIND,
+  SPIRIT_SHOOTERS,
   spiritBounds,
   spiritChanges,
+  spiritShotOf,
+  type SpiritShot,
+  urnOf,
   windLook,
   type SpiritBody,
   type SpiritFrame,
@@ -112,6 +124,18 @@ function both(paint: (painter: SignaturePainter) => void): Mark[] {
   return marks(paint);
 }
 
+/** A painter whose marks are thrown away. */
+function nowhere(): SignaturePainter {
+  let painter: SignaturePainter | undefined;
+  marks((p) => {
+    painter = p;
+  });
+  if (painter === undefined) {
+    throw new Error("marks never painted");
+  }
+  return painter;
+}
+
 describe("the spirit bindings (#5511)", () => {
   it("sheds 3 flakes up to 15, 5 up to 30, 7 above, onto a pile capped at 28", () => {
     expect(flakesFor(15)).toBe(3);
@@ -122,9 +146,9 @@ describe("the spirit bindings (#5511)", () => {
     expect(pileAfter(25, 60)).toBe(PILE_CAP);
   });
 
-  it("gives the five holders the bind and nothing else", () => {
-    expect(Object.keys(RITUALIST_SIGNATURES).sort()).toEqual([...HOLDERS].sort());
-    for (const id of HOLDERS) {
+  it("gives the twelve the bind and nothing else", () => {
+    expect(Object.keys(RITUALIST_SIGNATURES).sort()).toEqual(Object.keys(SPIRIT_KINDS).sort());
+    for (const id of Object.keys(SPIRIT_KINDS)) {
       expect(Object.keys(RITUALIST_SIGNATURES[id] ?? {})).toEqual(["cast"]);
     }
   });
@@ -329,5 +353,288 @@ describe("the spirit bindings (#5511)", () => {
     const air = both((p) => SPIRIT_BIND.paintAir(p, frame));
     expect(links(air)).toBe(3);
     expect(air.some((mark) => mark.colour === ASH)).toBe(false);
+  });
+});
+
+describe("the shooters' lands and Restoration's burst (#5512)", () => {
+  const SHOOTERS = [...SPIRIT_SHOOTERS];
+  const weapon = (casterSessionId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId,
+    cause: "weapon",
+    skillId: "",
+    weaponId: "unarmed",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const damage = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "damage",
+    targetId,
+    amount: 17,
+    unreduced: 17,
+    critical: false,
+  });
+  /** A creature table: each id a binding spirit of that skill, `minion` a bone minion. */
+  const creatureOf = (id: string): ShotCreature | undefined =>
+    id === "minion"
+      ? { look: "bone-minion", skillId: null }
+      : id in SPIRIT_KINDS
+        ? { look: "binding-spirit", skillId: id }
+        : undefined;
+  const shotBy = (kind: string, events: CombatMessage["events"]) =>
+    spiritShotOf(weapon(kind, events), creatureOf);
+  const restoration = (events: CombatMessage["events"], skillId = "ritualist.restoration") => ({
+    casterSessionId: "owner",
+    cause: "skill" as const,
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const foe: LandBody = { at: { x: 300, y: 300 }, tall: 40, radius: 14 };
+  const shot = (kind: string, at: Partial<SpiritShot> = {}): SpiritShot => ({
+    spiritId: kind,
+    kind,
+    targetId: "foe",
+    damages: 1,
+    blinded: false,
+    interrupted: false,
+    removed: false,
+    knockedDown: false,
+    sacrifice: 0,
+    ...at,
+  });
+
+  it("reads nothing off a player's or a minion's swing, or a holder's spirit", () => {
+    expect(spiritShotOf(weapon("me", [damage("foe")]), creatureOf)).toBeUndefined();
+    expect(spiritShotOf(weapon("minion", [damage("foe")]), creatureOf)).toBeUndefined();
+    for (const holder of HOLDERS) {
+      expect(shotBy(holder, [damage("foe")])).toBeUndefined();
+    }
+    expect(shotBy("ritualist.restoration", [damage("foe")])).toBeUndefined();
+  });
+
+  it("reads a land only off a shot that landed: a missed, blocked or obstructed one draws nothing", () => {
+    for (const kind of SHOOTERS) {
+      expect(shotBy(kind, [{ kind: "attack-missed", targetId: "foe" }])).toBeUndefined();
+      expect(shotBy(kind, [{ kind: "attack-blocked", targetId: "foe" }])).toBeUndefined();
+      expect(shotBy(kind, [{ kind: "attack-obstructed", targetId: "foe" }])).toBeUndefined();
+    }
+  });
+
+  it("counts Pain's one damage and Anguish's double on the one target", () => {
+    expect(shotBy("ritualist.pain", [damage("foe")])).toMatchObject({
+      targetId: "foe",
+      damages: 1,
+    });
+    expect(shotBy("ritualist.anguish", [damage("foe"), damage("foe")])).toMatchObject({
+      targetId: "foe",
+      damages: 2,
+    });
+    expect(shotBy("ritualist.anguish", [damage("foe"), damage("other")])?.damages).toBe(1);
+  });
+
+  it("reads each payoff only for its own kind, and only its own status", () => {
+    const blind: CombatMessage["events"][number] = {
+      kind: "status-applied",
+      targetId: "foe",
+      statusId: "blind",
+      durationSeconds: 5,
+    };
+    const dazed: CombatMessage["events"][number] = { ...blind, statusId: "dazed" };
+    const removed: CombatMessage["events"][number] = {
+      kind: "status-removed",
+      targetId: "foe",
+      statusId: "blind",
+    };
+    const interrupted: CombatMessage["events"][number] = {
+      kind: "interrupted",
+      targetId: "foe",
+      skillId: "monk.orison-of-healing",
+    };
+    const knocked: CombatMessage["events"][number] = {
+      kind: "knocked-down",
+      targetId: "foe",
+      durationSeconds: 2,
+    };
+    expect(shotBy("ritualist.shadowsong", [damage("foe"), blind])?.blinded).toBe(true);
+    expect(shotBy("ritualist.shadowsong", [damage("foe"), dazed])?.blinded).toBe(false);
+    expect(shotBy("ritualist.dissonance", [damage("foe"), interrupted])?.interrupted).toBe(true);
+    expect(shotBy("ritualist.disenchantment", [damage("foe"), removed])?.removed).toBe(true);
+    expect(shotBy("ritualist.wanderlust", [knocked])).toMatchObject({
+      targetId: "foe",
+      damages: 0,
+      knockedDown: true,
+    });
+    // Pain's message with a strip from something else draws no torn ring.
+    const painted = shotBy("ritualist.pain", [damage("foe"), removed, blind, interrupted, knocked]);
+    expect(painted).toMatchObject({
+      blinded: false,
+      interrupted: false,
+      removed: false,
+      knockedDown: false,
+    });
+  });
+
+  it("reads Wanderlust's sacrifice on itself, not one on another body", () => {
+    const knocked: CombatMessage["events"][number] = {
+      kind: "knocked-down",
+      targetId: "foe",
+      durationSeconds: 2,
+    };
+    const paid = (targetId: string): CombatMessage["events"][number] => ({
+      kind: "sacrifice",
+      targetId,
+      amount: 54,
+    });
+    expect(shotBy("ritualist.wanderlust", [knocked, paid("ritualist.wanderlust")])?.sacrifice).toBe(
+      54,
+    );
+    expect(shotBy("ritualist.wanderlust", [knocked, paid("foe")])?.sacrifice).toBe(0);
+  });
+
+  it("reads Restoration's burst: the owner and the raised, nothing for another skill or nobody raised", () => {
+    const up = (targetId: string): CombatMessage["events"][number] => ({
+      kind: "resurrected",
+      targetId,
+      healthFraction: 0.41,
+      energyFraction: 0.41,
+    });
+    expect(restorationBurstOf(restoration([up("a"), up("b")]))).toEqual({
+      ownerId: "owner",
+      raised: ["a", "b"],
+    });
+    expect(restorationBurstOf(restoration([up("a")], "monk.rebirth"))).toBeUndefined();
+    expect(restorationBurstOf(restoration([]))).toBeUndefined();
+  });
+
+  it("finds a just-left Restoration by its owner and skill, never another owner's or another spirit", () => {
+    const seen = (id: string, ownerId: string, creatureSkillId: string) => ({
+      id,
+      ownerId,
+      creatureSkillId,
+    });
+    const bodies = [
+      seen("pain", "owner", "ritualist.pain"),
+      seen("theirs", "other", "ritualist.restoration"),
+      seen("urn", "owner", "ritualist.restoration"),
+    ];
+    expect(urnOf("owner", bodies)?.id).toBe("urn");
+    expect(urnOf("nobody", bodies)).toBeUndefined();
+  });
+
+  it("keeps every land inside its box, whichever way the shot flew, and paints nothing at the shooter", () => {
+    const box = landBounds(foe);
+    const all = shot("ritualist.anguish", {
+      damages: 2,
+      blinded: true,
+      interrupted: true,
+      removed: true,
+      knockedDown: true,
+    });
+    for (const from of [
+      { x: 100, y: 300 },
+      { x: 500, y: 300 },
+      { x: 300, y: 100 },
+      { x: 300, y: 500 },
+      undefined,
+    ]) {
+      for (const reducedMotion of [false, true]) {
+        for (const t of [0, 0.1, 0.3, 0.6, 0.95]) {
+          const painted = both((p) => paintSpiritLand(p, p, all, foe, from, t, reducedMotion, 5));
+          expect(inside(box, painted)).toBe(true);
+          if (from !== undefined) {
+            const far = Math.min(
+              ...painted.flatMap((mark) =>
+                mark.points.map((q) => Math.hypot(q.x - from.x, q.y - from.y)),
+              ),
+            );
+            expect(far).toBeGreaterThan(100);
+          }
+        }
+      }
+    }
+  });
+
+  it("draws the band at the eyes, the chord at the hands and the pin at the feet", () => {
+    const band = both((p) =>
+      paintSpiritLand(
+        p,
+        p,
+        shot("ritualist.shadowsong", { damages: 0, blinded: true }),
+        foe,
+        undefined,
+        0.5,
+        true,
+        1,
+      ),
+    );
+    expect(
+      band.some(
+        (mark) =>
+          mark.colour === ASH && mark.points.every((q) => Math.abs(q.y - (300 - 40 * 0.85)) < 1),
+      ),
+    ).toBe(true);
+    const chord = both((p) =>
+      paintSpiritLand(
+        p,
+        p,
+        shot("ritualist.dissonance", { damages: 0, interrupted: true }),
+        foe,
+        undefined,
+        0.5,
+        true,
+        1,
+      ),
+    );
+    expect(links(chord)).toBe(6);
+    const ys = chord
+      .filter((mark) => mark.colour === IRON)
+      .flatMap((mark) => mark.points.map((q) => q.y));
+    expect(Math.min(...ys)).toBeGreaterThan(300 - 40 * 0.45 - 4);
+    expect(Math.max(...ys)).toBeLessThan(300 - 40 * 0.45 + 4);
+    const pinned = shot("ritualist.wanderlust", { damages: 0, knockedDown: true });
+    const air = both((p) => paintSpiritLand(p, nowhere(), pinned, foe, undefined, 0.5, false, 1));
+    const ground = both((p) =>
+      paintSpiritLand(nowhere(), p, pinned, foe, undefined, 0.5, false, 1),
+    );
+    // The pin is the ground's alone, its stake in front of the feet.
+    expect(air).toEqual([]);
+    expect(
+      ground.some((mark) => mark.colour === IRON && mark.points.some((q) => q.y > 300 + 14 * 0.6)),
+    ).toBe(true);
+  });
+
+  it("holds the lands still under reduced motion, the torn ring half-way, the puff for one frame", () => {
+    const ring = shot("ritualist.disenchantment", { damages: 1, removed: true });
+    const at = (t: number) => both((p) => paintSpiritLand(p, p, ring, foe, undefined, t, true, 1));
+    const core = (painted: Mark[]) => painted.filter((mark) => mark.colour === SPIRIT_CORE);
+    expect(core(at(0.2))).toEqual(core(at(0.6)));
+    expect(at(0).filter((mark) => mark.colour === ASH).length).toBeGreaterThan(0);
+    expect(at(0.5).filter((mark) => mark.colour === ASH).length).toBe(0);
+  });
+
+  it("keeps the burst inside its box, from the urn to the farthest raised body, and with no urn known", () => {
+    const urnAt = { x: 300, y: 300 };
+    const raised: LandBody[] = [
+      { at: { x: 420, y: 330 }, tall: 40, radius: 14 },
+      { at: { x: 180, y: 250 }, tall: 40, radius: 14 },
+    ];
+    for (const known of [urnAt, undefined]) {
+      const box = burstBounds(known, raised);
+      for (const reducedMotion of [false, true]) {
+        for (const t of [0.02, 0.3, 0.5, 0.7, 0.95]) {
+          const painted = both((p) =>
+            paintRestorationBurst(p, p, known, raised, t, reducedMotion, 4),
+          );
+          expect(painted.length).toBeGreaterThan(0);
+          expect(inside(box, painted)).toBe(true);
+        }
+      }
+    }
+    // Reduced motion: the tipped urn and the ash settled, held; no running flakes between.
+    const still = both((p) => paintRestorationBurst(p, p, urnAt, raised, 0.1, true, 4));
+    expect(still).toEqual(both((p) => paintRestorationBurst(p, p, urnAt, raised, 0.7, true, 4)));
   });
 });

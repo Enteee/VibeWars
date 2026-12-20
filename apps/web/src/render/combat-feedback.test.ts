@@ -18,6 +18,7 @@ import {
 import type { Impact } from "./body-impacts.js";
 import type { FavorDrop } from "./favor-drops.js";
 import type { MinionBlow } from "./minion-blows.js";
+import type { RestorationBurst, SpiritShot } from "./spirit-bindings.js";
 import { elevationOf } from "./render-order.js";
 import {
   beaconBoltFor,
@@ -141,6 +142,8 @@ function floated(
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     },
@@ -237,6 +240,8 @@ describe("showCombatFeedback", () => {
           addSpiritPayments: () => undefined,
           addSpiritDeaths: () => undefined,
           knowsSpirit: () => false,
+          addSpiritShot: () => undefined,
+          addRestorationBurst: () => undefined,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -293,6 +298,8 @@ describe("showCombatFeedback", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -373,6 +380,8 @@ describe("showCombatFeedback", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -421,6 +430,8 @@ describe("a number over a raised body", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -474,6 +485,8 @@ describe("showCombatFeedback and areas", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -601,6 +614,8 @@ describe("swingFlashFor (#161)", () => {
           addSpiritPayments: () => undefined,
           addSpiritDeaths: () => undefined,
           knowsSpirit: () => false,
+          addSpiritShot: () => undefined,
+          addRestorationBurst: () => undefined,
           addDiseaseRuns: () => undefined,
         },
         swing("weapon"),
@@ -673,6 +688,8 @@ describe("swingFlashFor (#161)", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
@@ -705,6 +722,8 @@ describe("swingFlashFor (#161)", () => {
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
@@ -740,6 +759,8 @@ describe("swingFlashFor (#161)", () => {
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
@@ -782,6 +803,8 @@ describe("hit flash (#3365)", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -1692,6 +1715,8 @@ describe("signature strikes (#5279)", () => {
           addSpiritPayments: () => undefined,
           addSpiritDeaths: () => undefined,
           knowsSpirit: () => false,
+          addSpiritShot: () => undefined,
+          addRestorationBurst: () => undefined,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -1735,6 +1760,8 @@ describe("signature strikes (#5279)", () => {
           addSpiritPayments: () => undefined,
           addSpiritDeaths: () => undefined,
           knowsSpirit: () => false,
+          addSpiritShot: () => undefined,
+          addRestorationBurst: () => undefined,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -1788,6 +1815,8 @@ describe("signature strikes (#5279)", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -2020,6 +2049,8 @@ describe("turnBeatsOf (#5394)", () => {
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2062,6 +2093,8 @@ describe("turnBeatsOf (#5394)", () => {
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2138,6 +2171,8 @@ describe("turnBeatsOf (#5394)", () => {
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2197,6 +2232,8 @@ describe("turnBeatsOf (#5394)", () => {
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2322,6 +2359,8 @@ describe("diseaseRunsOf (#5414)", () => {
       addSpiritPayments: () => undefined,
       addSpiritDeaths: () => undefined,
       knowsSpirit: () => false,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
       addDiseaseRuns: (runs: readonly { fromId: string; targetId: string }[]) => fed.push(runs),
       struckTwice: () => undefined,
     };
@@ -2366,6 +2405,8 @@ describe("guard beats (#5392, #5461)", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -2411,6 +2452,8 @@ describe("the gold star under an attack's signature (#5451)", () => {
         addSpiritPayments: () => undefined,
         addSpiritDeaths: () => undefined,
         knowsSpirit: () => false,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -2546,6 +2589,8 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
         addSpiritPayments: (paidNow) => payments.push(...paidNow),
         addSpiritDeaths: (ids) => deaths.push(...ids),
         knowsSpirit: (id) => id === "shelter",
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -2562,6 +2607,88 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
     expect(SNAPSHOT.players.some((p) => p.sessionId === "shelter")).toBe(false);
     expect(payments).toEqual([{ spiritId: "shelter", statusId: "shelter", amount: 51 }]);
     expect(deaths).toEqual(["shelter"]);
+  });
+});
+
+describe("the shooters' shots and Restoration's burst (#5512)", () => {
+  const pain: PlayerSnapshot = {
+    ...player("pain"),
+    creature: {
+      ownerId: "me",
+      kind: "spirit",
+      look: "binding-spirit",
+      mode: null,
+      armedAttack: null,
+      leaderId: null,
+      auraRadius: null,
+      skillId: "ritualist.pain",
+    },
+  };
+  const route = (message: CombatMessage): { shots: SpiritShot[]; bursts: RestorationBurst[] } => {
+    const shots: SpiritShot[] = [];
+    const bursts: RestorationBurst[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: () => undefined,
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
+        addSpiritShot: (shot) => shots.push(shot),
+        addRestorationBurst: (burst) => bursts.push(burst),
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      message,
+      { ...SNAPSHOT, players: [...SNAPSHOT.players, pain] },
+      0,
+    );
+    return { shots, bursts };
+  };
+
+  it("hands a spirit's weapon message that landed to addSpiritShot", () => {
+    const { shots } = route({
+      casterSessionId: "pain",
+      cause: "weapon",
+      skillId: "",
+      weaponId: "unarmed",
+      attributeId: "",
+      doubleStrike: false,
+      events: [{ kind: "damage", targetId: "them", amount: 25, unreduced: 25, critical: false }],
+    });
+    expect(shots.map((shot) => [shot.spiritId, shot.kind, shot.targetId, shot.damages])).toEqual([
+      ["pain", "ritualist.pain", "them", 1],
+    ]);
+  });
+
+  it("hands Restoration's end with resurrected events to addRestorationBurst", () => {
+    const { bursts } = route({
+      casterSessionId: "me",
+      cause: "skill",
+      skillId: "ritualist.restoration",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        { kind: "resurrected", targetId: "them", healthFraction: 0.41, energyFraction: 0.41 },
+      ],
+    });
+    expect(bursts).toEqual([{ ownerId: "me", raised: ["them"] }]);
   });
 });
 
