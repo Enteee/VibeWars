@@ -35,6 +35,11 @@ import {
   ZOJUNS_SHOT,
 } from "../steel-payoffs.js";
 import {
+  BARBED_ARROWS,
+  EXPERT_FOCUS,
+  GLASS_ARROWS,
+  MARKSMANS_WAGER,
+  MELANDRUS_ARROWS,
   RAPID_FIRE,
   READ_THE_WIND,
   SEEKING_ARROWS,
@@ -103,4 +108,10 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.read-the-wind": READ_THE_WIND,
   "ranger.rapid-fire": RAPID_FIRE,
   "ranger.trappers-focus": TRAPPERS_FOCUS,
+  // The preparations, the riders (#5517).
+  "ranger.glass-arrows": GLASS_ARROWS,
+  "ranger.marksmans-wager": MARKSMANS_WAGER,
+  "ranger.expert-focus": EXPERT_FOCUS,
+  "ranger.barbed-arrows": BARBED_ARROWS,
+  "ranger.melandrus-arrows": MELANDRUS_ARROWS,
 };

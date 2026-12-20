@@ -477,6 +477,12 @@ export interface ImpactArt {
    */
   readonly lengthenOnly?: true;
   /**
+   * Whether it plays at its caster for a strike that only took Energy from
+   * the caster and hit nobody (#5517): Marksman's Wager lost. Only for an
+   * art that draws that case, as `energyOnly`.
+   */
+  readonly casterLostOnly?: true;
+  /**
    * Whether a body this strike only took statuses off is one of its hits
    * (#5374): Order of Apostasy's tear. Only for an art that draws that case:
    * any other would start playing on every body a strip touched.

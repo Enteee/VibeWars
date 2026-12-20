@@ -185,15 +185,17 @@ export interface SignatureStrike {
 /**
  * Whether a strike that hit nobody plays where its caster stands: one cast on
  * its caster (#5336), or one that only gave it Energy, for an art that draws
- * that (#5386), an Ether sash's beat, or only lengthened its recharge (#5502),
- * Rage of the Ntouka's flick.
+ * that (#5386), an Ether sash's beat, only lengthened its recharge (#5502),
+ * Rage of the Ntouka's flick, or only took Energy from it (#5517), Marksman's
+ * Wager lost.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
     strike.hits.length === 0 &&
     (strike.onCaster ||
       (strike.energy && art.energyOnly === true) ||
-      (strike.lengthened && art.lengthenOnly === true))
+      (strike.lengthened && art.lengthenOnly === true) ||
+      (strike.casterLost && art.casterLostOnly === true))
   );
 }
 

@@ -4,13 +4,25 @@ import {
   signatureOf,
   type CastArt,
   type CastFrame,
+  type ImpactArt,
+  type ImpactFrame,
+  type ImpactHit,
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
 import { FLETCH } from "./steel-arrows.js";
 import { FLETCH_DARK, SHAFT_LIT, TOKEN_WAY, slotOf } from "./steel-preparations.js";
-import { ELITE_GOLD, IRON, IRON_DARK, STEEL, STEEL_EDGE, chestAt } from "./steel-vocab.js";
-import { bodyArt, marks, onBody, statusOf, type Mark } from "./signatures/test-support.js";
+import { ELITE_GOLD, ENERGY, IRON, IRON_DARK, STEEL, STEEL_EDGE, chestAt } from "./steel-vocab.js";
+import {
+  bodyArt,
+  hit,
+  marks,
+  nearCaster,
+  onBody,
+  statusOf,
+  strike,
+  type Mark,
+} from "./signatures/test-support.js";
 
 /** Ranger board E, slice 1E1 (#5516): the four preparations with no land. */
 const SEEKING = "ranger.seeking-arrows";
@@ -311,6 +323,223 @@ describe("the steel preparations (#5516)", () => {
     expect(snapped(SEEKING, frame, 0.9)).toEqual(held);
     for (const id of FOUR) {
       expect(over(id, onBody(12, { reducedMotion: true })), id).toEqual(over(id, onBody(14)));
+    }
+  });
+});
+
+/** Ranger board E, slice 1E2 (#5517): the five rider preparations. */
+const GLASS = "ranger.glass-arrows";
+const WAGER = "ranger.marksmans-wager";
+const FOCUS = "ranger.expert-focus";
+const BARBED = "ranger.barbed-arrows";
+const MELANDRU = "ranger.melandrus-arrows";
+const FIVE = [GLASS, WAGER, FOCUS, BARBED, MELANDRU] as const;
+const GOLD = [GLASS, WAGER, MELANDRU];
+const FOE_LANDS = [GLASS, FOCUS, BARBED, MELANDRU] as const;
+
+function landOf(id: string): ImpactArt {
+  const art = signatureOf(id)?.impact;
+  if (art === undefined) {
+    throw new Error(`${id} has no impact`);
+  }
+  return art;
+}
+
+function landed(id: string, frame: ImpactFrame): Mark[] {
+  const art = landOf(id);
+  return marks((painter) => {
+    art.paintGround(painter, frame);
+    art.paintAir(painter, frame);
+  });
+}
+
+/** A rider's one hit: the foe, as its message has it. */
+const bleed = (at: Partial<ImpactHit> = {}): ImpactFrame =>
+  strike(0.1, { hits: [hit({ damage: 0, applied: ["bleeding"], ...at })] });
+const harm = (at: Partial<ImpactHit> = {}): ImpactFrame =>
+  strike(0.1, { hits: [hit({ damage: 1, ...at })] });
+
+/** The wager's own message: nobody hit, the Ranger's Energy moved. */
+const wagered = (at: Partial<ImpactFrame> = {}): ImpactFrame => strike(0.1, { hits: [], ...at });
+
+describe("the rider preparations (#5517)", () => {
+  it.each(FIVE)("%s has a cast, a worn token and a land, and no flight", (id) => {
+    expect(Object.keys(signatureOf(id) ?? {}).sort()).toEqual(["cast", "impact", "onBody"]);
+  });
+
+  it.each(FIVE)("%s's status reaches its token", (id) => {
+    expect(onBodyOf(statusOf(id))).toEqual({ skillId: id, art: signatureOf(id)?.onBody });
+  });
+
+  it("gives Barbed Arrows' armor while activating no token", () => {
+    expect(onBodyOf("barbed-arrows-armor")).toBeUndefined();
+  });
+
+  it("bands the elites' tokens gold and rims their takes, and no other", () => {
+    for (const id of FIVE) {
+      const gold = GOLD.includes(id);
+      expect(coloured(over(id, onBody(12)), ELITE_GOLD).length > 0, id).toBe(gold);
+      expect(coloured(take(id, casting(id, 0.9)), ELITE_GOLD).length > 0, id).toBe(gold);
+    }
+  });
+
+  it("takes as 1E1 does: the plain spark, then the head lit over the last third", () => {
+    for (const id of FIVE) {
+      expect(takeGround(id, casting(id, 0.9)), id).toEqual([]);
+      expect(shafts(take(id, casting(id, 0.4))), id).toHaveLength(0);
+      expect(shafts(take(id, casting(id, 0.9))), id).toHaveLength(1);
+      const stopped = { phase: "stopped", skillId: id, since: 0, progress: 0.9 } as const;
+      expect(take(id, casting(id, 0.9, { beat: stopped })), id).toEqual([]);
+    }
+  });
+
+  it("tells the five heads apart", () => {
+    const glass = over(GLASS, onBody(12));
+    const wager = over(WAGER, onBody(12));
+    const focus = over(FOCUS, onBody(12));
+    const barbed = over(BARBED, onBody(12));
+    const melandru = over(MELANDRU, onBody(12));
+    const ironFills = (painted: readonly Mark[]) =>
+      painted.filter((mark) => mark.name === "fillPoints" && mark.colour === IRON).length;
+    // The glass: a pane on an Energy-blue hairline, no iron head.
+    expect(coloured(glass, ENERGY).some((mark) => mark.name === "strokePoints")).toBe(true);
+    expect(ironFills(glass)).toBe(0);
+    // The wager: a plain head, and a blue mote at the nock.
+    expect(ironFills(wager)).toBe(1);
+    expect(coloured(wager, ENERGY).some((mark) => mark.name === "fillCircle")).toBe(true);
+    // The bracket: a plain head, and two brackets of three strokes each in steel.
+    expect(ironFills(focus)).toBe(1);
+    expect(
+      focus.filter((mark) => mark.name === "strokePoints" && mark.colour === STEEL),
+    ).toHaveLength(6);
+    // The barb: the plain head and two iron barbs.
+    expect(ironFills(barbed)).toBe(3);
+    // Melandru's: the barbed head on leaves, no plain vanes.
+    expect(ironFills(melandru)).toBe(3);
+    const vanes = (painted: readonly Mark[]) =>
+      painted.filter((mark) => mark.name === "fillPoints" && mark.colour === FLETCH).length;
+    expect(vanes(barbed)).toBe(2);
+    expect(vanes(melandru)).toBe(2);
+    expect(
+      coloured(melandru, FLETCH_DARK).filter((mark) => mark.name === "strokePoints"),
+    ).toHaveLength(4);
+    for (const painted of [glass, focus, barbed, melandru]) {
+      expect(coloured(painted, ENERGY).some((mark) => mark.name === "fillCircle")).toBe(false);
+    }
+  });
+
+  it("hooks Barbed and Melandru's on a bleed applied, never on a damage alone", () => {
+    for (const id of [BARBED, MELANDRU]) {
+      const hooked = landed(id, bleed());
+      expect(coloured(hooked, IRON).length, id).toBe(2);
+      expect(
+        landed(id, harm({ applied: [] })).filter((m) => m.colour === IRON),
+        id,
+      ).toEqual([]);
+    }
+    expect(landed(BARBED, harm({ applied: [] }))).toEqual([]);
+  });
+
+  it("drops Melandru's leaves on a damage, and not on none", () => {
+    const leaves = (painted: readonly Mark[]) => coloured(painted, FLETCH).length;
+    expect(leaves(landed(MELANDRU, harm()))).toBe(3);
+    expect(leaves(landed(MELANDRU, bleed()))).toBe(0);
+    expect(leaves(landed(BARBED, harm()))).toBe(0);
+  });
+
+  it("shatters Glass on a bleed applied only, and focuses Expert Focus on a damage only", () => {
+    expect(coloured(landed(GLASS, bleed()), ENERGY)).toHaveLength(5);
+    expect(landed(GLASS, harm({ applied: [] }))).toEqual([]);
+    expect(landed(FOCUS, harm()).length).toBeGreaterThan(0);
+    expect(landed(FOCUS, bleed())).toEqual([]);
+    // The focus closes on the entry: narrower at its end than its start.
+    const width = (painted: readonly Mark[]) => {
+      const xs = pointsOf(coloured(painted, IRON)).map((p) => p.y);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(width(landed(FOCUS, harm())) < width(landed(FOCUS, { ...harm(), age: 0 }))).toBe(true);
+  });
+
+  it("plays the wager at the grip: won on Energy, lost on a loss, neither once the Ranger has gone", () => {
+    const won = landed(WAGER, wagered({ energy: true }));
+    const lost = landed(WAGER, wagered({ casterLost: true }));
+    expect(coloured(won, ENERGY).length).toBeGreaterThan(0);
+    expect(coloured(lost, ENERGY).length).toBeGreaterThan(0);
+    expect(landed(WAGER, wagered())).toEqual([]);
+    const gone = { caster: undefined, casterFeet: undefined };
+    expect(landed(WAGER, wagered({ energy: true, ...gone }))).toEqual([]);
+    expect(landed(WAGER, wagered({ casterLost: true, ...gone }))).toEqual([]);
+    // Lost: the motes leave up off the hand.
+    const hand = { x: 200, y: 260 };
+    const motes = lost.filter((mark) => mark.name === "fillCircle");
+    expect(motes.every((mark) => centreOf([mark]).y < hand.y)).toBe(true);
+  });
+
+  it("declares the wager's flags and caster box, and the other four none of them", () => {
+    const wager = landOf(WAGER);
+    expect(wager).toMatchObject({ energyOnly: true, casterLostOnly: true });
+    for (const frame of [
+      wagered({ energy: true, age: 0 }),
+      wagered({ casterLost: true, age: 0.35 }),
+      wagered({ casterLost: true, reducedMotion: true }),
+    ]) {
+      expect(nearCaster(wager, frame, 40).outside).toEqual([]);
+    }
+    for (const id of FOE_LANDS) {
+      const art = landOf(id);
+      expect(art.energyOnly, id).toBeUndefined();
+      expect(art.casterLostOnly, id).toBeUndefined();
+      expect("casterBounds" in art, id).toBe(false);
+    }
+  });
+
+  it("keeps every foe land inside its bounds and under the head, from any side", () => {
+    const at = { x: 300, y: 300 };
+    for (const id of FOE_LANDS) {
+      for (const caster of [
+        { x: 200, y: 300 },
+        { x: 400, y: 300 },
+        { x: 300, y: 200 },
+        { x: 300, y: 420 },
+      ]) {
+        for (const age of [0, 0.15, 0.3]) {
+          const frame = { ...strike(age, { caster }), hits: [hit({ applied: ["bleeding"] })] };
+          const box = landOf(id).bounds(at.x, at.y, frame.radius);
+          for (const point of pointsOf(landed(id, frame))) {
+            expect(point.x >= box.left && point.x <= box.right, id).toBe(true);
+            expect(point.y >= box.top && point.y <= box.bottom, id).toBe(true);
+            expect(point.y >= at.y - 28 - 8 - 2, id).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("holds one frame under reduced motion: the scatter out, the focus closed", () => {
+    const still = { reducedMotion: true };
+    for (const id of FOE_LANDS) {
+      const frame = { ...harm({ applied: ["bleeding"] }), ...still };
+      const held = landed(id, { ...frame, age: 0 });
+      expect(held.length, id).toBeGreaterThan(0);
+      expect(landed(id, { ...frame, age: 0.12 }), id).toEqual(held);
+    }
+    // The leaves at full reach and the focus closed, past where the moving land stands at 300 ms.
+    const reach = (painted: readonly Mark[]) => {
+      const ys = pointsOf(coloured(painted, FLETCH)).map((point) => point.y);
+      return Math.min(...ys);
+    };
+    const moving = landed(MELANDRU, { ...harm(), age: 0.2 });
+    expect(reach(landed(MELANDRU, { ...harm(), ...still, age: 0 }))).toBeLessThan(reach(moving));
+    const span = (painted: readonly Mark[]) => {
+      const ys = pointsOf(coloured(painted, IRON)).map((point) => point.y);
+      return Math.max(...ys) - Math.min(...ys);
+    };
+    expect(span(landed(FOCUS, { ...harm(), ...still, age: 0 }))).toBeLessThan(
+      span(landed(FOCUS, { ...harm(), age: 0.1 })),
+    );
+    for (const at of [0, 0.12]) {
+      const lost = wagered({ casterLost: true, ...still, age: at });
+      expect(landed(WAGER, lost)).toEqual(landed(WAGER, { ...lost, age: 0 }));
     }
   });
 });
