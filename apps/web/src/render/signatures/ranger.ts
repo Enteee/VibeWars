@@ -57,6 +57,13 @@ import {
   ZOJUNS_HASTE,
 } from "../steel-footwork.js";
 import {
+  DRYDERS_DEFENSES,
+  MELANDRUS_RESILIENCE,
+  NATURAL_STRIDE,
+  SERPENTS_QUICKNESS,
+  STORMS_EMBRACE,
+} from "../steel-wild.js";
+import {
   ARCING_SHOT,
   BARRAGE,
   CALLED_SHOT,
@@ -136,4 +143,10 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.practiced-stance": PRACTICED_STANCE,
   "ranger.experts-dexterity": EXPERTS_DEXTERITY,
   "ranger.throw-dirt": THROW_DIRT,
+  // Wilderness Survival, the stances: the bark kit, the wither and the snap (#5557).
+  "ranger.natural-stride": NATURAL_STRIDE,
+  "ranger.dryders-defenses": DRYDERS_DEFENSES,
+  "ranger.melandrus-resilience": MELANDRUS_RESILIENCE,
+  "ranger.serpents-quickness": SERPENTS_QUICKNESS,
+  "ranger.storms-embrace": STORMS_EMBRACE,
 };
