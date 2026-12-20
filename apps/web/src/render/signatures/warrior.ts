@@ -14,6 +14,13 @@ import {
   SWIFT_CHOP,
 } from "../steel-axe.js";
 import {
+  CRITICAL_CHOP,
+  DISRUPTING_CHOP,
+  FURIOUS_AXE,
+  KEEN_CHOP,
+  PENETRATING,
+} from "../steel-sweeps.js";
+import {
   BODY_BLOW,
   BULLS_STRIKE,
   COUNTERATTACK,
@@ -108,4 +115,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.axe-rake": AXE_RAKE,
   "warrior.agonizing-chop": AGONIZING_CHOP,
   "warrior.lacerating-chop": LACERATING_CHOP,
+  // Axe Mastery: the crit chop, the pierce and the axe interrupt (#5538).
+  "warrior.furious-axe": FURIOUS_AXE,
+  "warrior.keen-chop": KEEN_CHOP,
+  "warrior.critical-chop": CRITICAL_CHOP,
+  "warrior.penetrating-blow": PENETRATING,
+  "warrior.penetrating-chop": PENETRATING,
+  "warrior.disrupting-chop": DISRUPTING_CHOP,
 };

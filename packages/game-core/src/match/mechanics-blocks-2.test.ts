@@ -198,8 +198,12 @@ describe("blocked attack skills (#1974)", () => {
   }
 
   it("Furious Axe, blocked, gives an adrenal skill 3 strikes", () => {
-    const { sim } = blocked("warrior.furious-axe", "warrior.axe-mastery");
+    const { sim, entry } = blocked("warrior.furious-axe", "warrior.axe-mastery");
     expect(strikesOf(get(sim, "w"), "warrior.backbreaker")).toBe(3);
+    // A blocked swing lands no damage, so its signature has no hit to draw on (#5538).
+    expect(entry.events.some((event) => event.kind === "damage" && event.targetId === "t")).toBe(
+      false,
+    );
   });
 
   it("Leviathan's Sweep, blocked, knocks its target down and deals it 29", () => {

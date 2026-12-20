@@ -194,6 +194,14 @@ describe("Keen Chop (#1869)", () => {
     expect(events).toContainEqual(expect.objectContaining({ kind: "damage", critical: true }));
   });
 
+  it("on a foe in Stone Sheath a hit is no critical hit, so its signature plays the plain chop (#5538)", () => {
+    const sim = warriorMatch();
+    get(sim, "f").combatant.statuses.apply("stone-sheath", 1000, "f", NO_RANKS);
+    const events = used(sim, KEEN_CHOP);
+    expect(damageTo(events, "f").length).toBeGreaterThan(0);
+    expect(events).not.toContainEqual(expect.objectContaining({ kind: "damage", critical: true }));
+  });
+
   it("a blocked chop is no critical hit, and no damage", () => {
     const sim = warriorMatch();
     get(sim, "f").combatant.statuses.apply("frenzied-defense", 1000, "f", NO_RANKS);
