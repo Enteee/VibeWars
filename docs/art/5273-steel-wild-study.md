@@ -119,7 +119,7 @@ bow on its face at the end.
 **The ends.** Natural Stride broken by a gained hex or enchantment
 **withers**: the whole mark drops 1 to 6 u straight down and shrinks to
 0.7, fading, two bark flecks falling ahead of it, 250 ms. It plays when
-the end beat's frame has `spentBy` or `endedBySwing`. It is not board
+the end beat's frame has `spentBy`. It is not board
 F's shed: nothing the Ranger did threw it; the wild left it. Serpent's
 Quickness's break is its own message, the serpent **snapped** in two at
 the Ranger, played with the plain fade. Every other end, the run-out, a
@@ -178,18 +178,20 @@ still, because `attack-blocked` carries only `targetId`
 block tell is cut, as board F decided. The end on a gain arrives as a
 `status-expired` in the message of the skill that put the hex or
 enchantment on (`reportEnded` after `status-applied`, `effects.ts:1660`,
-`endedByGaining` `:2031`), so the end beat has `spentBy` that skill, or
-`endedBySwing` for a swing's rider: the **wither**, hedge and runner
-dropping to the floor, curling. A foe's hex, an ally's enchantment and
-the Ranger's own Troll Unguent all wither it alike: one break, no split
-between hex and enchantment (§ Open points). Run out, replaced or
-stripped: the fade.
+`endedByGaining` `:2031`), so the end beat has `spentBy` that skill: the
+**wither**, hedge and runner dropping to the floor, curling. A swing's
+rider sends its own message under its skill, so a rider's hex is
+`spentBy` the rider, never `endedBySwing`. A foe's hex, an ally's
+enchantment and the Ranger's own Troll Unguent all wither it alike: one
+break, no split between hex and enchantment (§ Open points). A gain in a
+degeneration, zone or beacon message sets neither field, so that break
+is the fade, as are run out, replaced and stripped.
 
 ### Serpent's Quickness
 
 5 Energy, 45 s recharge, 27 s. Skills recharge 33% faster; a foe's
 damage that lands while the Ranger is below 50% Health removes it
-(`:166`). **The serpent** along the off-hand flank, head toward
+(`:170-180`). **The serpent** along the off-hand flank, head toward
 `facing`. It says "quick" and nothing about the 33%: the recharge cut is
 an amount and is never drawn, standing or moving. The break is the
 server's: its own `cause: "skill"` message under
@@ -201,7 +203,7 @@ bark-lit star at the break, 250 ms, played with the plain fade of the
 end beat, never doubled with it. The `status-removed` sets neither end
 field, so the end beat itself is the fade. Below half by Bleeding or a
 sacrifice: nothing yet. The server reads the 50% only when a foe's
-damage lands (`statuses/ranger.ts:161-165`), so the serpent stays whole
+damage lands (`statuses/ranger.ts:170-180`), so the serpent stays whole
 until that message, and the client never reads the health bar for it.
 
 ### Storm Chaser
@@ -212,7 +214,10 @@ coiled with the fork at its tip standing, trailing with the fork
 pointing back along it while moving. The runner says "faster", the fork says
 "storm". The feed is its own message under `ranger.storm-chaser` with
 one `energy-gain` on the Ranger, which hits nobody, so it plays at the
-caster (`energyOnly`, `frame.energy`): the **catch**. A Ranger at full
+caster (`energyOnly`): the **catch**, drawn only when `frame.energy`.
+Storm Chaser's own cast message plays at the caster too (`onCaster`)
+with no `energy-gain`; the catch draws nothing there, the take is
+board F's ring. A Ranger at full
 Energy gains nothing, sends no `energy-gain` (`gainEnergy`,
 `effects.ts:784`), so no message and no catch. The foe's elemental hit
 itself is not ours to tell: the wire `damage` event carries no damage
@@ -280,7 +285,10 @@ set and the beak**: a 0 s self skill, no bar, no band, the set closing
 onto the rim and the beak there. The feed is the rider's own message
 under `ranger.scavengers-focus` (`fired.push`, `weapon-attack.ts:1048`,
 only when it has events) with one `energy-gain` on the Ranger, at the
-caster (`energyOnly`, `frame.energy`): the **peck**. A hit on a clean
+caster (`energyOnly`): the **peck**, drawn only when `frame.energy`.
+The 0 s self cast's own message plays at the caster too (`onCaster`)
+with no `energy-gain`; the peck draws nothing there, the set is the
+cast's. A hit on a clean
 foe, a miss, a block, a pet's hit, or the Ranger at full Energy: no
 `energy-gain`, no message, nothing of ours, only the renderer's landing
 and float. The art never reads the foe's conditions. Never the 10.2.
@@ -431,13 +439,15 @@ Checked against `origin/main` f147430afd on 2026-12-20:
   `startedAt` (`:523`), 150 ms, and is board F's ring; share it. No
   amount drives a look.
 - **The ends are the `end` beat** (`OnBodyEnd`, `:623`). For Natural
-  Stride, with `spentBy` (`:572`) or `endedBySwing` (`:578`) set, the
-  wither, 250 ms; `SpentEnds` (`guard-beats.ts:149`) hands both to the
-  frame from the gaining skill's message. `hexed` (`:580`) at the end
+  Stride, with `spentBy` (`:572`) set, the wither, 250 ms; `SpentEnds`
+  (`guard-beats.ts:149`) hands it to the frame from the gaining skill's
+  message, a swing's rider included, since the rider has its own
+  message under its skill; `endedBySwing` (`:578`) is not read. `hexed` (`:580`) at the end
   frame is not proof a hex was the cause, and `spentBy` is a skill id,
   so the wither does not split hex from enchantment. Every other end,
-  and Natural Stride's run-out, replacement or strip, sets neither field:
-  the 300 ms fade.
+  and Natural Stride's run-out, replacement, strip or a gain in a
+  degeneration, zone or beacon message, sets neither field: the 300 ms
+  fade.
 - **Serpent's Quickness's break is an `impact` with `removalHits`.**
   The trigger message (`#logFired`, `simulation.ts:7209`) has
   `cause: "skill"`, `skillId: ranger.serpents-quickness`, and one
@@ -449,8 +459,11 @@ Checked against `origin/main` f147430afd on 2026-12-20:
   and Scavenger's Focus's rider (`weapon-attack.ts:1048`) each send their
   own message with one `energy-gain` on the Ranger, which the wire
   passes as its own kind. `energyOnly` (`skill-signatures.ts:472`) lets
-  it play at the caster (`playsAtCaster`, `combat-feedback.ts:214`),
-  read as `frame.energy` (`skill-signatures.ts:371`). The catch and the
+  it play at the caster (`playsAtCaster`, `combat-feedback.ts:214`).
+  `playsAtCaster` is also true for the stance's or the self skill's own
+  cast message (`onCaster`, `combat-feedback.ts:498`), so the catch and
+  the peck key on `frame.energy` (`skill-signatures.ts:371`) and draw
+  nothing when it is `false`. The catch and the
   peck draw at the Ranger, inside its own `bounds`, so no
   `casterBounds`. At most one Storm Chaser answer is pending at a time
   (`recordDamageFromFoe`, `status.ts:3496`); full Energy sends no

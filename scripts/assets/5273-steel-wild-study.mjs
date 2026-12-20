@@ -304,7 +304,7 @@ const TAKE_CAP =
       TAKE_CAP + "The three-thorn hedge and the coiled runner land together.",
       "Moving: the hedge still at the front, the runner trailing behind along moving over the renderer's streaks. Escape's shape class (block all and speed), in bark not vanes: an arc with thorns and a tendril, against a fan and a wake.",
       "A block: the renderer's guard beat on the Ranger, the pale flare and the float. The hedge holds still: attack-blocked carries only targetId, and the block could be another status's. The stance block tell is cut, as board F decided.",
-      "A foe's hex lands: the end beat, spentBy that skill. The wither: hedge and runner drop to the floor, curling, 250 ms. Not board F's shed: the Ranger did nothing. One break for hex and enchantment alike; run out, replaced or stripped: the fade.",
+      "A foe's hex lands, a rider's too: the end beat, spentBy that skill. The wither: hedge and runner drop, curling, 250 ms. One break for hex and enchantment; run out, replaced, stripped, or a degeneration, zone or beacon gain: the fade.",
     ],
   });
 }

@@ -33,7 +33,7 @@
 // The beats: the take is board F's 150 ms pale ring (`taken`); Troll Unguent
 // and Archer's Signet take on their cast instead, a salve pot and a seal in
 // the hand. The ends: Natural Stride broken by a gained hex or enchantment
-// (`spentBy`, `endedBySwing`) WITHERS, the mark dropping to the floor,
+// (`spentBy`, a rider's hex included) WITHERS, the mark dropping to the floor,
 // curling, 250 ms; Serpent's Quickness's break is its own message, the
 // serpent SNAPPED in two at the Ranger, played with the plain fade; every
 // other end is board F's 300 ms fade. The feeds are their own messages with
@@ -378,7 +378,8 @@ export const steelWildVocab = (S) => {
 
   /**
    * The wither: Natural Stride broken by a hex or enchantment gained (`spentBy`
-   * or `endedBySwing` at the end beat). The whole mark drops 1 to 6 u
+   * at the end beat; a gain in a degeneration, zone or beacon message sets
+   * no field and is the fade). The whole mark drops 1 to 6 u
    * straight down and shrinks to 0.7, fading, two bark flecks falling ahead
    * of it, 250 ms. Not board F's shed: nothing the Ranger did threw it; the
    * wild left it. @param {Pt} c @param {string} mark @param {number} k
@@ -421,7 +422,8 @@ export const steelWildVocab = (S) => {
 
   /**
    * The catch: Storm Chaser's feed, its own message with one `energy-gain`
-   * on the Ranger, at the caster (`energyOnly`). A fork strikes the runner's
+   * on the Ranger, at the caster (`energyOnly`), drawn only when
+   * `frame.energy`, never on its own cast message. A fork strikes the runner's
    * tip from beside it and one Energy bead rises from the tip into the band,
    * 250 ms. Never the 4. @param {Pt} c @param {Pt} v @param {boolean} moving @param {number} k
    */
@@ -440,7 +442,8 @@ export const steelWildVocab = (S) => {
 
   /**
    * The peck: Scavenger's Focus's feed, the rider's own message with one
-   * `energy-gain` (`energyOnly`, at the caster). The beak opens and two
+   * `energy-gain` (`energyOnly`, at the caster), drawn only when
+   * `frame.energy`, never on the self cast's own message. The beak opens and two
    * Energy beads are drawn into it from in front, the nearer the brighter,
    * 250 ms. Never the 10.2. @param {Pt} c @param {Pt} v @param {number} k
    */
