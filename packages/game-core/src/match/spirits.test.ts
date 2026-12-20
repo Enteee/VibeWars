@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AREA_EARSHOT, RANGE_NATURE_RITUAL, RANGE_SPIRIT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
+import { segment } from "../geometry.js";
 import { createRng, type SimulationRng } from "../rng.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
@@ -287,6 +288,8 @@ describe("one spirit of a skill in range (#1064)", () => {
 
 describe("bodies a spirit, minion or pet does not block (#1278)", () => {
   const TOUCH = RULES.collision.playerRadius + RULES.collision.creatureRadius;
+  /** Where `r`'s Recuperation stands: beside it, south on a map with no bounds (#5531). */
+  const SPOT = vec2(0, TOUCH);
 
   /** `sim` past the aftercast, `id` walking `direction` for `seconds`. */
   function walk(sim: MatchSimulation, direction: Vec2, seconds = 0.5, id = "r"): Vec2 {
@@ -297,7 +300,7 @@ describe("bodies a spirit, minion or pet does not block (#1278)", () => {
     return get(sim, id).position;
   }
 
-  /** `r` with Recuperation planted at the origin, and the same match with none. */
+  /** `r` with Recuperation planted beside it, and the same match with none. */
   function plantedAndBare(): [MatchSimulation, MatchSimulation] {
     const sim = match();
     ritual(sim, RECUPERATION);
@@ -306,11 +309,11 @@ describe("bodies a spirit, minion or pet does not block (#1278)", () => {
     return [sim, bare];
   }
 
-  it("lets a Ritualist walk off the spirit at their feet in any direction, straight", () => {
+  it("lets a Ritualist walk off beside their spirit in any direction, through it too, straight", () => {
     for (const direction of [vec2(1, 0), vec2(-1, 0), vec2(0, 1), vec2(0, -1)]) {
       const [sim, bare] = plantedAndBare();
       expect(walk(sim, direction)).toEqual(walk(bare, direction));
-      expect(spirits(sim)[0]?.position).toEqual(vec2(0, 0));
+      expect(spirits(sim)[0]?.position).toEqual(SPOT);
     }
   });
 
@@ -332,16 +335,17 @@ describe("bodies a spirit, minion or pet does not block (#1278)", () => {
     }
     expect(walk(sim, vec2(1, 0), 1)).toEqual(walk(bare, vec2(1, 0), 1));
     expect(get(sim, "r").position.x).toBeGreaterThan(TOUCH);
-    expect(spirits(sim)[0]?.position).toEqual(vec2(0, 0));
+    expect(spirits(sim)[0]?.position).toEqual(SPOT);
   });
 
   it("stops a foe walking straight at the spirit at the touch", () => {
     const sim = match();
     ritual(sim, RECUPERATION);
     walk(sim, vec2(0, -1));
-    sim.setInputDirection("f", vec2(-1, 0));
+    const f = get(sim, "f");
+    sim.setInputDirection("f", normalize(sub(SPOT, f.position)));
     stepFor(sim, 3);
-    expect(get(sim, "f").position).toEqual(vec2(TOUCH, 0));
+    expect(distance(f.position, SPOT)).toBeCloseTo(TOUCH, 6);
   });
 
   /** `r`'s Bone Minion, spawned on it at the origin, walked by nothing. */
@@ -426,9 +430,11 @@ describe("bodies a spirit, minion or pet does not block (#1278)", () => {
 
 describe("a walk that does not steer round its own team's spirit (#1295)", () => {
   const TOUCH = RULES.collision.playerRadius + RULES.collision.creatureRadius;
+  /** Where `r`'s Recuperation stands: beside it, south on a map with no bounds (#5531). */
+  const SPOT = vec2(0, TOUCH);
 
   /**
-   * `r`'s Recuperation planted at the origin, `r` then gone 1 s left, and
+   * `r`'s Recuperation planted beside it, `r` then gone 1 s left, and
    * the same match with no spirit; `extra` joins both.
    */
   function plantedAndBare(...extra: ParticipantSpec[]): [MatchSimulation, MatchSimulation] {
@@ -458,7 +464,7 @@ describe("a walk that does not steer round its own team's spirit (#1295)", () =>
       expect(get(sim, "a").position).toEqual(get(bare, "a").position);
     }
     expect(get(sim, "a").position).toEqual(goal);
-    expect(spirits(sim)[0]?.position).toEqual(vec2(0, 0));
+    expect(spirits(sim)[0]?.position).toEqual(SPOT);
   });
 
   it("walks an attack on a foe behind it straight, in the time it takes with none", () => {
@@ -483,14 +489,63 @@ describe("a walk that does not steer round its own team's spirit (#1295)", () =>
 
   it("still bends a foe's click round it", () => {
     const [sim] = plantedAndBare();
-    sim.walkTo("f", vec2(-100, 0));
+    // From `f`'s spot through the spirit's, and as far again past it.
+    const from = get(sim, "f").position;
+    const way = normalize(sub(SPOT, from));
+    sim.walkTo("f", vec2(SPOT.x + way.x * 100, SPOT.y + way.y * 100));
     let widest = 0;
     for (let i = 0; i < 3 * RULES.tickRateHz; i += 1) {
       sim.step(DT);
-      widest = Math.max(widest, Math.abs(get(sim, "f").position.y));
+      const off = sub(get(sim, "f").position, from);
+      widest = Math.max(widest, Math.abs(off.x * way.y - off.y * way.x));
     }
     expect(widest).toBeGreaterThan(RULES.collision.creatureRadius);
     expect(get(sim, "f").position.x).toBeLessThan(-TOUCH);
+  });
+});
+
+describe("a binding spirit beside its Ritualist (#5531)", () => {
+  const GAP = RULES.collision.playerRadius + RULES.collision.creatureRadius;
+  const BOUNDS = { width: 1000, height: 600 };
+
+  it("arrives a body's gap beside its Ritualist, away from the centre, on both teams", () => {
+    const sim = new MatchSimulation({
+      seed: "beside",
+      bounds: BOUNDS,
+      participants: [spec("r", 0, vec2(100, 300)), spec("r2", 1, vec2(900, 300))],
+    });
+    ritual(sim, RECUPERATION);
+    ritual(sim, RECUPERATION, "r2");
+    const spiritOf = (owner: string) =>
+      spirits(sim).find((spirit) => spirit.creature?.ownerId === owner)?.position;
+    expect(spiritOf("r")).toEqual(vec2(100 - GAP, 300));
+    expect(spiritOf("r2")).toEqual(vec2(900 + GAP, 300));
+  });
+
+  it("arrives on its Ritualist's side of a wall behind them, never across it", () => {
+    const wall = 100 - RULES.collision.playerRadius - 2;
+    const sim = new MatchSimulation({
+      seed: "beside",
+      bounds: BOUNDS,
+      walls: [segment(vec2(wall, 0), vec2(wall, BOUNDS.height))],
+      participants: [spec("r", 0, vec2(100, 300))],
+    });
+    ritual(sim, RECUPERATION);
+    const spirit = spirits(sim)[0]?.position ?? vec2(0, 0);
+    const ritualist = get(sim, "r").position;
+    expect(spirit.x).toBeGreaterThan(wall);
+    expect(sim.standable(spirit, 0)).toBe(true);
+    expect(spirit).toEqual(vec2(ritualist.x + GAP, ritualist.y));
+  });
+
+  it("leaves a nature spirit where its Ranger stands", () => {
+    const sim = new MatchSimulation({
+      seed: "beside",
+      bounds: BOUNDS,
+      participants: [spec("r", 0, vec2(100, 300))],
+    });
+    ritual(sim, WINNOWING);
+    expect(spirits(sim)[0]?.position).toEqual(vec2(100, 300));
   });
 });
 

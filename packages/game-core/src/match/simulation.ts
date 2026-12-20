@@ -2775,6 +2775,29 @@ export class MatchSimulation {
   }
 
   /**
+   * Where `owner`'s binding spirit arrives (#5531): beside it, as a
+   * companion does, so the Ritualist is not drawn under its own spirit.
+   * Walked onto standable ground on the owner's layer if a wall is in the
+   * way. A spot across a wall from the owner, or pushed back inside its
+   * body, is no spot: then the other side of the owner, and the owner's
+   * feet, as before, if neither will do.
+   */
+  #spiritSpawn(owner: ParticipantRecord): Vec2 {
+    const beside = sub(this.#companionSpawn(owner), owner.position);
+    for (const offset of [beside, scale(beside, -1)]) {
+      const spot = this.standableNear(add(owner.position, offset), owner.layer);
+      if (
+        this.standable(spot, owner.layer) &&
+        distance(spot, owner.position) >= this.#ruleset.collision.playerRadius &&
+        hasLineOfSight(owner.position, spot, this.#blockersOn(owner.layer))
+      ) {
+        return spot;
+      }
+    }
+    return owner.position;
+  }
+
+  /**
    * `count` unowned creatures of `template` at `at`, numbers read on
    * `ranks`: masterless (#2092), Malign Intervention's horror, or a map's
    * on `band`'s team following its leader (#4554), a fallen map minion's
@@ -6348,7 +6371,8 @@ export class MatchSimulation {
     this.#recordSteps(events);
     this.#recordResurrections(events);
     withRankLoan(record.combatant, loan, skill, () => {
-      // A raised minion rises where its corpse lay (#467).
+      // A raised minion rises where its corpse lay (#467), a binding
+      // spirit beside its Ritualist (#5531).
       for (const summon of summons) {
         this.#summon(
           record,
@@ -6357,7 +6381,10 @@ export class MatchSimulation {
           summon.count + (summon.perExploitedCorpse === true ? (every?.length ?? 0) : 0),
           summon.at === "target"
             ? (primary?.position ?? record.position)
-            : (corpse?.position ?? record.position),
+            : (corpse?.position ??
+                (summon.creature.look === "binding-spirit"
+                  ? this.#spiritSpawn(record)
+                  : record.position)),
           false,
           false,
           ranks,
