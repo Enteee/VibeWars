@@ -748,44 +748,47 @@ extraRow(
     key += text(x - 26, gy + 26, name, 9, C.ink);
   });
 
-  // Apart at game zoom: a J guard, B's plate, A's kite, a Monk's crescent, Ranger F's fan.
+  // Apart at game zoom, 1 px/unit, honestly. Top: a J guard against B's
+  // plate (Defy Pain) and the bare renderer stance ring. Middle: four J
+  // shapes side by side, which do not hold apart at this zoom. Bottom: the
+  // J flare against A's kite, a Monk's crescent and Ranger F's fan.
   const G = holyGuardVocab(1);
   const F = steelFootworkVocab(1);
-  const xs = [30, 77, 124, 171, 218];
-  const y = 104;
   const v = /** @type {Pt} */ ([1, 0]);
-  const pts = xs.map((x) => /** @type {Pt} */ ([x, y]));
+  const y1 = 34,
+    y2 = 102,
+    y3 = 170;
+  const three = [42, 124, 206].map((x) => /** @type {Pt} */ ([x, y1]));
+  const four = [32, 94, 156, 218].map((x) => /** @type {Pt} */ ([x, y2]));
+  const last = [32, 94, 156, 218].map((x) => /** @type {Pt} */ ([x, y3]));
+  /** @type {GuardKind[]} */
+  const alike = ["stud", "lens", "bell", "lozenge"];
+  const bare = (/** @type {Pt} */ c, /** @type {string} */ mark, more = {}) =>
+    warrior(c, add(c, v, 40), "rest", mark, { bar: false, ...more }, J1);
+  const label = (/** @type {Pt} */ c, /** @type {string} */ s) =>
+    text(c[0] - s.length * 2.5, c[1] + 26, s, 9, C.ink);
   const apart = scene({
     Z: 1,
     actors: [
-      warrior(
-        pts[0],
-        add(pts[0], v, 40),
-        "rest",
-        J1.guardMark(pts[0], "lozenge"),
-        { bar: false },
-        J1,
-      ),
-      warrior(pts[1], add(pts[1], v, 40), "rest", J1.plate(pts[1]), { bar: false }, J1),
-      warrior(
-        pts[2],
-        add(pts[2], v, 40),
-        "rest",
-        J1.shield(pts[2], add(pts[2], v, 40)),
-        { band: false, bar: false },
-        J1,
-      ),
-      { x: pts[3][0], y, team: C.friend, bar: false, over: G.guard(pts[3], 0.75).over },
-      { x: pts[4][0], y, team: C.foe, band: true, bar: false, over: F.fan(pts[4], [0, 1]) },
+      bare(three[0], J1.guardMark(three[0], "stud")),
+      bare(three[1], J1.plate(three[1])),
+      bare(three[2], ""),
+      ...four.map((c, i) => bare(c, J1.guardMark(c, alike[i] ?? "stud"))),
+      bare(last[0], J1.guardMark(last[0], "stud")),
+      bare(last[1], J1.shield(last[1], add(last[1], v, 40)), { band: false }),
+      { x: last[2][0], y: y3, team: C.friend, bar: false, over: G.guard(last[2], 0.75).over },
+      { x: last[3][0], y: y3, team: C.foe, band: true, bar: false, over: F.fan(last[3], [0, 1]) },
     ],
     air:
-      text(pts[0][0] - 12, y + 38, "J guard", 9, C.ink) +
-      text(pts[1][0] - 14, y + 38, "B plate", 9, C.ink) +
-      text(pts[2][0] - 12, y + 38, "A kite", 9, C.ink) +
-      text(pts[3][0] - 12, y + 38, "Monk", 9, C.ink) +
-      text(pts[4][0] - 16, y + 38, "Ranger F", 9, C.ink) +
-      J1.guardFlare(pts[0], v) +
-      text(16, 180, "flare: A's spark on the band, splinters out", 9, C.ink),
+      label(three[0], "J guard") +
+      label(three[1], "B plate") +
+      label(three[2], "bare ring") +
+      four.map((c, i) => label(c, alike[i] ?? "")).join("") +
+      J1.guardFlare(last[0], v) +
+      label(last[0], "J flare") +
+      label(last[1], "A kite") +
+      label(last[2], "Monk") +
+      label(last[3], "Ranger F"),
   });
 
   // The counter against A's parry and H's turned blade.
@@ -847,12 +850,12 @@ extraRow(
     [
       [
         key,
-        "The nine shapes, 2.6x, on the bottom place: stud, wedge, buckler, bars, bell, lens, lozenge, slant, hook. Square, pointed, round, doubled, domed, almond, long, leaning, curved: each a different outline, so the nine hold apart at game zoom.",
+        "The nine shapes, 2.6x, on the bottom place: stud, wedge, buckler, bars, bell, lens, lozenge, slant, hook. Each a different outline, but a study-zoom read only: at game zoom (next panel) they blur to specks.",
         STUDY,
       ],
       [
         apart,
-        "At 1 px/unit: a J guard (three small shapes at the flanks and the bottom), B's plate (four wide plates on the diagonals), A's kite (at the hand), a Monk's gold crescent (the top rim), Ranger F's green fan (front). Different places, so they never read as one.",
+        "At 1 px/unit. Top: a J guard reads as 'a guard' (three nubs), apart from B's plates and the bare ring, only just. Middle: stud, lens, bell, lozenge do not hold apart; the status icon names the stance. Bottom: the flare, A's kite, Monk, Ranger F.",
         STUDY,
       ],
       [
@@ -1024,7 +1027,7 @@ extraRow(
       ],
       [
         crowd,
-        "The 4v4 at game zoom: Bonetti's gaining Energy, Protector's on one ally, Gladiator's blocking and countering. The guard shapes read as 'a guard' at a glance; the counter's thrust stops at its foe's rim, its lead-in clear of every bar.",
+        "The 4v4 at game zoom: Bonetti's gaining Energy, Protector's on one ally, Gladiator's blocking and countering. Each guard is a 2-3 px nub: it reads as 'a guard', barely, never which one; the counter's thrust stops at its foe's rim, its lead-in clear of every bar.",
         STUDY,
       ],
       [

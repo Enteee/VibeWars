@@ -128,7 +128,12 @@ fencer's dome), **lens** (Wary, an almond with an iron pupil),
 (Deflect, a bar laid across at a lean) and **hook** (Auspicious, a thin
 crescent wrapping the band, gold-haired). Square, pointed, round,
 doubled, domed, almond, long, leaning and curved: each a different
-outline.
+outline. **That is a study-zoom read only.** At game zoom (1 px/unit,
+row 14's second panel) each shape is a 2-3 px nub on the ring: stud,
+lens, bell and lozenge cannot be told apart, and a J guard reads only as
+"a guard", three nubs on the band, and only just apart from B's plate
+and from the bare stance ring. Which stance is worn is the status
+icon's to say, as it already is.
 
 **The shared beats.**
 
@@ -288,12 +293,18 @@ the cast is the take, as on B. No amount ever changes a mark: 75% and
 
 ## Reads apart
 
-Row 14. The nine shapes as a key at 2.6x on the bottom place; then at
-1 px/unit a J guard flaring against B's plate, A's kite, a Monk's
-crescent and Ranger F's fan (five places on five bodies); the counter
-against A's parry and H's turned blade; the deflection cut against I's
-splash cut with Hundred Blades worn. In each pair the place or the
-stroke already tells the board; the shape tells the skill.
+Row 14. The nine shapes as a key at 2.6x on the bottom place, where
+they hold apart. Then the same read at 1 px/unit, honestly: a J guard
+against B's plate (Defy Pain) and the bare renderer stance ring, where
+the J guard's three nubs read as "a guard", distinct from the bare ring
+but only just; four J shapes side by side (stud, lens, bell, lozenge),
+which do not hold apart at that zoom; and the J flare against A's kite,
+a Monk's crescent and Ranger F's fan, five places on five bodies that
+do. Then the counter against A's parry and H's turned blade, and the
+deflection cut against I's splash cut with Hundred Blades worn. At game
+zoom the place or the stroke tells the board and "a guard" from "a
+stance"; the shape tells the skill only at study zoom, and the status
+icon carries it in game.
 
 ## The stack
 
@@ -307,8 +318,9 @@ blocker. Beside it at 1 px/unit: a Warrior in Deflect Arrows blocks an
 arrow with two foes adjacent, each taking a deflection cut; an ally in a
 Warrior's Protector's aura blocks a swing, its own bracket flaring to
 the side, the Warrior's still. Then the 4v4 at game zoom: Bonetti's
-glinting, Protector's on one ally, Gladiator's countering; every counter
-stops at its foe's rim, its lead-in clear of every bar.
+glinting, Protector's on one ally, Gladiator's countering. Each guard
+there is a 2-3 px nub that reads as "a guard", barely, never which one;
+every counter stops at its foe's rim, its lead-in clear of every bar.
 
 ## Floors
 
@@ -498,6 +510,14 @@ Checked against `origin/main` (a4be2f3d6d) on 2026-12-20:
    same.
 
 ## Open points for the architect
+
+- **The nine shapes are a study-zoom read only.** At game zoom each is a
+  2-3 px nub, and the board reads only "a guard" (row 14); the status
+  icon carries which stance. The alternative would be bigger or simpler
+  marks, but the band (r+0.5..r+2) and the r+8 line leave no room for
+  them: a mark big enough to read at 1 px/unit would leave the band and
+  reach a neighbour's bar band. The study keeps the small shapes for the
+  close read and the replays, and leaves the name to the icon.
 
 - **One flare place, not the whole guard.** The card allows the flare
   "whole, or toward facing". The study takes one place, the nearest the
