@@ -111,10 +111,20 @@ export function critMark(k: number): AxePayoff {
       return;
     }
     const at = step(wedgeTip(swing, k), along(swing.pivot, swing.bite), MARK_PAST * k);
-    star(painter, at, MARK_UNDER * k, IRON_DARK, 0.9 * alpha, 6);
-    star(painter, at, MARK_RADIUS * k, CRIT_FLASH, 0.95 * alpha, 6);
-    star(painter, at, MARK_CORE * k, STEEL_EDGE, alpha, 4);
+    paintCritFlash(painter, at, k, alpha);
   };
+}
+
+/** The crit flash at `at`, weight `k`: the pale six-point flash on an iron under-star, with a lit core. */
+export function paintCritFlash(
+  painter: SignaturePainter,
+  at: Point,
+  k: number,
+  alpha: number,
+): void {
+  star(painter, at, MARK_UNDER * k, IRON_DARK, 0.9 * alpha, 6);
+  star(painter, at, MARK_RADIUS * k, CRIT_FLASH, 0.95 * alpha, 6);
+  star(painter, at, MARK_CORE * k, STEEL_EDGE, alpha, 4);
 }
 
 /** The drive: a second, longer dark wedge from the bite, run past the body's centre, lit along its upper face, the rim parted at its base. */

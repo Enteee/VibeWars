@@ -312,6 +312,15 @@ describe("the Axe cash-ins' events, what their signatures key on (#5525)", () =>
   });
 });
 
+describe("Enraged Smash's events, what its signature keys on (#5553)", () => {
+  it("logs knocked-down on a moving foe only", () => {
+    const knocked = (events: readonly CombatEvent[]): boolean =>
+      events.some((event) => event.kind === "knocked-down" && event.targetId === "f");
+    expect(knocked(hit(ENRAGED_SMASH, "moving").events)).toBe(true);
+    expect(knocked(hit(ENRAGED_SMASH, "still").events)).toBe(false);
+  });
+});
+
 describe("Triple Chop (#1658)", () => {
   it("an elite +34 blow on the target and each foe adjacent to it, not to you", () => {
     expect(skill(TRIPLE_CHOP)).toMatchObject({

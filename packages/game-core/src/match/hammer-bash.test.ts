@@ -73,16 +73,17 @@ function combatant(sim: MatchSimulation, id: string) {
   return found;
 }
 
-/** Use `w`'s Hammer Bash and step until it resolves: its log entry. */
-function bash(sim: MatchSimulation): CombatLogEntry {
-  expect(sim.requestSkill("w", 0)?.check).toEqual({ ok: true });
+/** Use `w`'s `used`, Hammer Bash unless said, and step until it resolves: its log entry. */
+function bash(sim: MatchSimulation, used = HAMMER_BASH): CombatLogEntry {
+  const slot = [HAMMER_BASH, BACKBREAKER, WATCH_YOURSELF].indexOf(used);
+  expect(sim.requestSkill("w", slot)?.check).toEqual({ ok: true });
   for (let tick = 0; tick < 3 / DT; tick += 1) {
-    const entry = sim.step(DT).log.find(({ skillId }) => skillId === HAMMER_BASH);
+    const entry = sim.step(DT).log.find(({ skillId }) => skillId === used);
     if (entry !== undefined) {
       return entry;
     }
   }
-  throw new Error("Hammer Bash never resolved");
+  throw new Error(`${used} never resolved`);
 }
 
 const pools = (sim: MatchSimulation): number[] => [...combatant(sim, "w").adrenaline.values()];
@@ -129,5 +130,37 @@ describe("Hammer Bash (#1097)", () => {
     combatant(sim, "w").statuses.apply("for-great-justice", 8, "w", NO_RANKS);
     bash(sim);
     expect(pools(sim)).toEqual([0, 0, 0]);
+  });
+});
+
+describe("the knockdowns' events, what their signatures key on (#5553)", () => {
+  const kinds = (entry: CombatLogEntry): string[] => entry.events.map(({ kind }) => kind);
+
+  it("Hammer Bash logs knocked-down on its target, and none on a foe already down", () => {
+    expect(bash(arena()).events).toContainEqual({
+      kind: "knocked-down",
+      targetId: "t",
+      durationSeconds: KNOCKDOWN_SECONDS,
+    });
+    const sim = arena();
+    combatant(sim, "t").knockdownRemaining = 1000;
+    expect(kinds(bash(sim))).not.toContain("knocked-down");
+  });
+
+  it("Backbreaker on a spent Steady Stance logs its removal and no knocked-down; on Balanced Stance, neither", () => {
+    const steady = arena();
+    combatant(steady, "t").statuses.apply("steady-stance", 1000, "t", NO_RANKS);
+    const spent = bash(steady, BACKBREAKER);
+    expect(spent.events).toContainEqual({
+      kind: "status-removed",
+      targetId: "t",
+      statusId: "steady-stance",
+    });
+    expect(kinds(spent)).not.toContain("knocked-down");
+    const balanced = arena();
+    combatant(balanced, "t").statuses.apply("balanced-stance", 1000, "t", NO_RANKS);
+    const standing = kinds(bash(balanced, BACKBREAKER));
+    expect(standing).not.toContain("knocked-down");
+    expect(standing).not.toContain("status-removed");
   });
 });
