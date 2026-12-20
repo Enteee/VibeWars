@@ -134,8 +134,10 @@ export const steelFootworkVocab = (S) => {
   /**
    * The wake: the speed mark. Moving, `n` long thin vanes streaming off the
    * band's back along `v`, the way the body goes, set off the centre line
-   * (1.3 u for two, 0 and 3.6 u for three) so none of them runs into a
-   * worn preparation's fletch at the quiver slot. Standing, one short vane
+   * (2.6 u either side for two; 3.6 u either side and 0 for three) so the
+   * pair passes either side of a worn preparation's fletch at the quiver
+   * slot; the run's middle vane crosses its tail at that one facing.
+   * Standing, one short vane
    * folded flat behind `facing`. `splay` turns the outer vanes aside: the
    * sidestep.
    * @param {Pt} c @param {Pt} v the facing, or the way it moves

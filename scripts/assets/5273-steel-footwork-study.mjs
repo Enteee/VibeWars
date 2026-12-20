@@ -477,14 +477,16 @@ rows.push({
       ranger(ME, t1, {}),
       foe(t1, { over: D.blindCue(t1, 0.4) }),
       foe(t2, { over: D.blindCue(t2, 1.2) }),
-      foe(t3),
+      foe(t3, { over: D.blindCue(t3, 0.4) }),
     ],
     air:
       D.puff(t1, 0.35) +
       D.puff(t2, 0.35) +
+      D.puff(t3, 0.35) +
       float(t1, "blinded", FLOAT_INFO) +
       float(t2, "blinded", FLOAT_INFO) +
-      ctext(t3[0], t3[1] + 34, "no applied: nothing", 7),
+      float(t3, "blinded", FLOAT_INFO) +
+      ctext(t2[0], t2[1] + 34, "blind already: applied all the same", 7),
   });
   const still = scene({
     actors: [ranger(ME, near, {}), foe(near, { over: D.blindCue(near, 0.4) })],
@@ -496,7 +498,7 @@ rows.push({
     captions: [
       "The cast, 1 s, touch range: the renderer's cast bar and glow over the Ranger, and the cast hook's hand: a fist of iron-dark grit held low, three lit motes lifting as the throw winds up over progress. Nothing at the feet, nothing at the foe before the message.",
       "The land: the cast's message under ranger.throw-dirt with status-applied blind on the foe (applied). Ours: a puff of grit at face height, iron grains with lit dust, 5 to 8 u, falling 300 ms. The blind cue, four smoke blobs circling the head, and the float are the renderer's.",
-      "Three foes in reach, two applied: a puff on each foe the message names, none on the third, which resisted or was already blind and got no event. The art never counts bodies or ranges itself; it draws where applied says. Touch range, so the cast and the lands are a stride apart.",
+      "Three foes in reach, three applied, the middle one blind already: a puff on each, since landStatus reports status-applied whatever applyStatus returns. Only an immune foe sends nothing; an invulnerable one gets invulnerable, no puff.",
       "Reduced motion: the grit stands at its lifted height, the puff is one frame at mid-fall held 300 ms, the renderer's cue circles as it always has. The take ring of the stances is cut; the shed is held one frame; the wake's two states stay.",
     ],
   });
@@ -730,7 +732,7 @@ extraRow(
       ],
       [
         stack,
-        "The stack: one stance (one band however many), one preparation at the quiver slot, one brass ring. Running straight down, the slot sits over the band's back: the wake's vanes sit 2.6 to 3.6 u off centre and pass either side of the fletch, never through it.",
+        "The stack: one stance (one band however many), one preparation at the quiver slot, one brass ring. Running straight down, the slot sits over the band's back: Escape's wake vanes at 2.6 u pass either side of the fletch; Zojun's middle vane, at 0 u, crosses its tail.",
         STUDY,
       ],
       [

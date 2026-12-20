@@ -50,9 +50,12 @@ The Ranger's board puts **vanes** there: a feather of fletch green
 (`#8fd36b`, board A's vane colour), edged fletch-dark (`#4f8a3a`) so it
 holds on grass, with a steel quill (`#c4ccd6`) from the base to 0.8 of
 its length. A vane is 5 u long and 1.8 u across its belly, and stands
-off the band's outer edge (r+2). Elites wear a gold quill (`#d4a72c`),
-board A's elite rim moved to the vane, as board E moved it to the
-token's band. The green is the family's: the Ranger's fletching, the
+off the band's outer edge (r+2). Elites carry gold (`#d4a72c`), board
+A's elite rim moved onto the mark, as board E moved it to the token's
+band: every quill of Escape's fan and the lead vane of its wake, both
+quills and the point of Expert's nock, and the tie of Practiced
+Stance's bundle. The bundle's own quills stay steel, so three spare
+arrows in a tie never read as a second gold fan. The green is the family's: the Ranger's fletching, the
 Ranger's leaves, the Ranger's vanes.
 
 **Where the vane stands says what the stance does.** The Warrior's
@@ -85,10 +88,16 @@ grammar holds, with the Ranger's shapes in it:
   with a steel pin, lying along the band rather than standing off it: a
   trapper's knot, quick hands. Trapper's Speed.
 
-**The top of the band stays free.** As on the Warrior's board: it is
-Arcane's (the Mesmer charms at the hoop's top). No Ranger mark sits
-within 0.5 rad of straight up on screen at any facing, except the whirl,
-which is a ring and reads as one.
+**The top of the band is not kept free.** The Warrior's plates could
+leave it to Arcane (the Mesmer charms at the hoop's top, `hoopTopOf`,
+`arcane-interrupts.ts:316`); the Ranger's marks key on facing, the fan,
+the half fan and the nock at the front, the wake and the lashing at the
+back, so a Ranger facing up-screen puts its fan there and one running
+down-screen its wake, and the whirl is a ring and is there always. What
+keeps the charm row readable is contrast, not a reserved sector: the
+charms are Arcane's own colour and glyph-sized, the vanes thin green
+slivers standing off the band, and the overlap holds only while the
+facing is straight up or down.
 
 **The take is the Warrior's.** A stance has no cast and no cast bar, so
 the band and the mark appear at once, with one pale ring leaving the
@@ -178,7 +187,8 @@ splash arrives as its own `cause: "skill"` message under
 `ranger.whirling-defense` with one `damage` per adjacent foe
 (`#logFired`, `simulation.ts:7182`). Ours, from that message: the
 vanes **flung** off the band at the Ranger, 2 to 9 u out and turned a
-quarter, fading (drawn at the caster, so `casterBounds`), and a **cut**
+quarter, fading (drawn at the body, `casterFeet`, with `casterBounds`
+reaching the band from the hand), and a **cut**
 at every foe with a `damage`: two short edge-white strokes crossing at
 the body's edge toward the Ranger, over a small fletch-green star. The
 float is the renderer's and the 10 is never read. A blocked sword: the
@@ -256,9 +266,11 @@ low (`#262a31`), three lit dust motes (`#c9b48a`) lifting with
 **The land:** the cast's message under `ranger.throw-dirt` with a
 `status-applied` blind per foe it reached. Ours, per `applied`: the
 **puff**, a burst of grit at face height, iron grains with lit dust,
-5 to 8 u wide, falling 300 ms. A foe that resisted or was already blind
-gets no event and no puff; the art never counts bodies or measures the
-adjacency itself. The blind cue, four smoke blobs circling the head
+5 to 8 u wide, falling 300 ms. A foe already blind gets the event too:
+`landStatus` (`effects.ts:1652`) reports `status-applied` whatever
+`applyStatus` returns, and there is no resist path. Only an immune foe
+sends nothing (`:1629`), and an invulnerable one sends `invulnerable`,
+no puff. The art never counts bodies or measures the adjacency itself. The blind cue, four smoke blobs circling the head
 (`body-conditions.ts:444`), and the float are the renderer's.
 
 ## Reads apart
@@ -303,11 +315,12 @@ back of centre, raised 6 u) and the vanes from r+2 out.
 The one facing where the slot and the band's back come close is the
 Ranger running straight down the screen: the slot then sits over the
 band's back, the fletch's head reaching to about r+4 above the body.
-That is why the wake is set off the centre line: two vanes at 2.6 u
-either side pass the fletch's 3 u head with a hair to spare, and the
-run's outer vanes at 3.6 u pass it clean, with the run's middle vane
-the one case that crosses the fletch's tail, same green on same green,
-at a facing a running Ranger holds for a moment. The lashing lies flat
+That is why the wake is set off the centre line: Escape's two vanes
+at 2.6 u either side pass the fletch's 3 u head with a hair to spare,
+and the run's outer vanes at 3.6 u pass it clean. The run's middle
+vane, at 0 u, is the one mark that crosses the fletch's tail, same
+green on same green, at a facing a running Ranger holds for a moment;
+the vocab header, the row 11 caption and this line say the same. The lashing lies flat
 along the band and reaches 3 u either side, below the slot's reach. The
 bundle sits at the front flank and the nock at the front; neither comes
 near the slot at any facing. The board's stack panel shows Zojun's
@@ -355,22 +368,22 @@ Checked against `origin/main` 68156d0fc6 on 2026-12-20:
 
 - **Every stance is `onBody` for its own status.** Each of the eight is
   one `apply-status` on the caster whose status id is the skill's slug,
-  so `onBodyOf` (`skill-signatures.ts:821`, through `ownStatusesOf`,
-  `:775`) maps each status to its skill with no new plumbing. The marks
+  so `onBodyOf` (`skill-signatures.ts:827`, through `ownStatusesOf`,
+  `:781`) maps each status to its skill with no new plumbing. The marks
   are `paintOver`, on the band, over the body and under its bars;
   `paintUnder` is empty. The band and the streaks stay the renderer's
-  (`bodyRings`, `stanceStreak`, `body-rings.ts:99` and `:232`); the
+  (`bodyRings`, `stanceStreak`, `body-rings.ts:121` and `:232`); the
   marks start at r+2, the band's outer edge, as `steel-stances.ts`
   places its marks at `OUT` (`:55`).
-- **The wake keys on `moving`** (`OnBodyFrame.moving`, `:508`): two or
+- **The wake keys on `moving`** (`OnBodyFrame.moving`, `:514`): two or
   three vanes along it while set, one folded vane behind `facing`
-  (`:513`) while `undefined`. The fan, the half fan, the nock, the
+  (`:519`) while `undefined`. The fan, the half fan, the nock, the
   bundle and the lashing key on `facing`. The whirl keys on nothing.
-  The take ring keys on `startedAt` (`:517`), 150 ms, and is the same
+  The take ring keys on `startedAt` (`:523`), 150 ms, and is the same
   ring `steel-stances.ts` paints (`paintTaken`, `:417`); share it. No
   amount drives a look.
-- **The ends are the `end` beat** (`OnBodyEnd`, `:617`). With `spentBy`
-  (`:566`) or `endedBySwing` (`:572`) set, the shed, 250 ms. Otherwise
+- **The ends are the `end` beat** (`OnBodyEnd`, `:623`). With `spentBy`
+  (`:572`) or `endedBySwing` (`:578`) set, the shed, 250 ms. Otherwise
   the 300 ms fade. The field that is set says what ended it:
   - Escape, on a melee attack: `bearerAttacked` (`weapon-attack.ts:1185`)
     at the swing's release (`:1537`) or the attack skill's (`:1639`);
@@ -382,8 +395,8 @@ Checked against `origin/main` 68156d0fc6 on 2026-12-20:
     (`weapon-attack.ts:1244`, `:1256`) on the landing
     (`simulation.ts:10305` for arrows), in the hit's message.
   - `SpentEnds` (`guard-beats.ts:149`) takes `cause: "skill"` and
-    `cause: "weapon"` messages (`:166`), holds them 0.5 s (`:139`) and
-    hands `spentBy` (`:184`) and `endedBySwing` (`:189`) to the frame.
+    `cause: "weapon"` messages (`:163`), holds them 0.5 s (`:139`) and
+    hands `spentBy` (`:180`) and `endedBySwing` (`:185`) to the frame.
     A `status-expired` for a run-out carries no message; a replacement
     has no event of its own; a strip is `status-removed`
     (`effects.ts:183`). None of the three sets either field, so all
@@ -393,7 +406,7 @@ Checked against `origin/main` 68156d0fc6 on 2026-12-20:
   blocked. A Ranger under Lightning Reflexes, Escape, Dodge or Zojun's
   Haste may also be under Aegis, Guardian or Whirling Defense, so a
   fan that lit on a block would lie one time in several. The guard beat
-  (`GuardBeats.add`, `guard-beats.ts:37`, `frame.guardBeat`, `:524`)
+  (`GuardBeats.add`, `guard-beats.ts:37`, `frame.guardBeat`, `:530`)
   stays the renderer's, and the fan holds still. A server-derived
   `blockedBy` on `attack-blocked` would be a new wire field and is not
   on this card; recommend cut, and the board is drawn as if cut.
@@ -402,12 +415,14 @@ Checked against `origin/main` 68156d0fc6 on 2026-12-20:
   `simulation.ts:7182`) has `cause: "skill"`, `skillId:
 ranger.whirling-defense`, `sourceId` the Ranger, and one `damage` per
   adjacent foe. The cut draws at each hit with a `damage`; the flung
-  vanes draw at the caster and need `casterBounds` (`:438`, #5403). The
+  vanes draw at `frame.casterFeet` (`:368`), the body, not
+  `frame.caster`, which is the hand, and need `casterBounds` (`:438`,
+  #5403) sized from the hand so it covers the band's radius. The
   message exists only when the block was this status's (`recordBlock`,
   `status.ts:3472`) and a foe was adjacent, so a blocked melee swing
   and a lonely block draw nothing of ours. Never the 10.
 - **Throw Dirt is `cast` plus `impact`.** The cast hook draws the grit
-  at `CastFrame.hand` (`:115`) with `beat.progress` for `casting`,
+  at `CastFrame.hand` (`:117`) with `beat.progress` for `casting`,
   nothing for `stopped`, the 0.15 s `released` fade. The impact draws
   the puff per hit with `applied` blind, from the message under
   `ranger.throw-dirt`. The blind cue (`body-conditions.ts:444`) is the
