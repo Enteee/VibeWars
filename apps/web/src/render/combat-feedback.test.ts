@@ -2055,6 +2055,49 @@ describe("the Ranger's splash and dirt messages (#5533)", () => {
   });
 });
 
+describe("Serpent's Quickness's break (#5557)", () => {
+  const message = (events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "ranger.serpents-quickness",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("gives the break's own message one hit, the Ranger, with the stance removed", () => {
+    const strike = signatureStrikeOf(
+      message([{ kind: "status-removed", targetId: "me", statusId: "serpents-quickness" }]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.removedIds])).toEqual([
+      ["me", ["serpents-quickness"]],
+    ]);
+  });
+
+  it("gives the cast a marked Ranger hit with nothing removed", () => {
+    const strike = signatureStrikeOf(
+      message([
+        {
+          kind: "skill-used",
+          casterId: "me",
+          skillId: "ranger.serpents-quickness",
+          targetId: "me",
+        },
+        {
+          kind: "status-applied",
+          targetId: "me",
+          statusId: "serpents-quickness",
+          durationSeconds: 14,
+        },
+      ]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.marked, hit.removedIds])).toEqual([
+      ["me", true, []],
+    ]);
+  });
+});
+
 describe("a lengthened recharge (#5502)", () => {
   /** Rage of the Ntouka's trigger on an adrenal use: its only event lengthens the bearer's recharge. */
   const rage: CombatMessage = {
