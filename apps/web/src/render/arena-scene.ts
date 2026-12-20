@@ -250,6 +250,29 @@ import {
 import { FAVOR_DROP_SECONDS, paintFavorDrop, type FavorDrop } from "./favor-drops.js";
 import { MINION_BLOW_SECONDS, paintMinionBlow, type MinionBlow } from "./minion-blows.js";
 import {
+  ARRIVE_SECONDS,
+  arrivalLook,
+  BINDING_LOOK,
+  CRUMBLE_SECONDS,
+  flakesFor,
+  LINKS_SECONDS,
+  LIT_SECONDS,
+  paintArrivalAsh,
+  paintCrumble,
+  paintSnapped,
+  paintSpiritGround,
+  paintSpiritMark,
+  paintWindAsh,
+  pileAfter,
+  type SpiritFrame,
+  type SpiritSeen,
+  spiritBounds,
+  spiritChanges,
+  WIND_FADE_SECONDS,
+  WIND_SECONDS,
+  windLook,
+} from "./spirit-bindings.js";
+import {
   conditionMarks,
   cuePhase,
   figureCueMarks,
@@ -446,7 +469,12 @@ import {
 } from "./graphics-cull.js";
 import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { shakeIfSeen } from "./camera-shake.js";
-import { playsAtCaster, type DiseaseRun, type SignatureStrike } from "./combat-feedback.js";
+import {
+  playsAtCaster,
+  type DiseaseRun,
+  type SignatureStrike,
+  type SpiritPayment,
+} from "./combat-feedback.js";
 import {
   castCorpses,
   closestMinion,
@@ -779,6 +807,8 @@ const ZONE_CULL_MARGIN = 32;
 const SIGNATURE_CULL_MARGIN = 32;
 /** How far a signature cast paints past its caster's hand and feet, world px: Searing Flames' ring of 81. */
 const SIGNATURE_CAST_REACH = 96;
+/** How strongly a binding spirit's mark reads while its payoff is not lit and it is not hovered (#5511). */
+const SPIRIT_MARK_ALPHA = 0.75;
 /** A caster's hands, as a share of its height up from its feet: where a signature beam leaves. */
 const CASTER_HAND = 0.75;
 /**
@@ -1764,6 +1794,42 @@ export class ArenaScene extends Phaser.Scene {
     readonly look: RisenSeen;
     readonly startedAt: number;
   }[] = [];
+  /** The binding spirits the last snapshot held (#5511); `undefined` before a scene's first with bodies. */
+  private spiritSeen: ReadonlyMap<string, SpiritSeen> | undefined;
+  /** The snapshot `spiritSeen` was read off. */
+  private spiritSnapshot: ArenaSnapshot | undefined;
+  /** Each binding spirit's body as last drawn (#5511): its figure is what the wind thins. */
+  private spiritBodies: ReadonlyMap<string, RenderableActor> = new Map();
+  /** The binding spirits that left at the last snapshot change (#5511), by id: a payment may kill one first. */
+  private spiritGone: ReadonlyMap<string, SpiritSeen> = new Map();
+  /** Each standing spirit's pile, flakes (#5511): it grows by its payments and goes with the wind. */
+  private readonly spiritPiles = new Map<string, number>();
+  /** When each standing spirit's arrival began, scene s (#5511). */
+  private readonly spiritArrivals = new Map<string, number>();
+  /** When each standing spirit's mark was last lit by a payment, scene s (#5511). */
+  private readonly spiritLit = new Map<string, number>();
+  /** The winds blowing (#5511): where each spirit last stood, its body and its pile, from `startedAt`. */
+  private spiritWinds: {
+    readonly seen: SpiritSeen;
+    readonly body: RenderableActor;
+    readonly pile: number;
+    readonly startedAt: number;
+  }[] = [];
+  /** The snapped links lying at killed spirits' feet (#5511). */
+  private spiritLinks: {
+    readonly at: { readonly x: number; readonly y: number };
+    readonly layer: number;
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  /** The crumbles falling (#5511), each off its spirit by id. */
+  private spiritCrumbles: {
+    readonly id: string;
+    readonly flakes: number;
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  private spiritSeed = 0;
   /** The scene clock at the last frame, seconds, which the match clock runs on from. */
   private now = 0;
   /** The light maps (ADR-0052); `undefined` until `create`. */
@@ -2366,6 +2432,42 @@ export class ArenaScene extends Phaser.Scene {
     this.favorDrops.push(...drops.map((drop) => ({ drop, startedAt: this.now })));
   }
 
+  public addSpiritPayments(payments: readonly SpiritPayment[]): void {
+    for (const { spiritId, amount } of payments) {
+      this.spiritSeed += 1;
+      this.spiritCrumbles.push({
+        id: spiritId,
+        flakes: flakesFor(amount),
+        startedAt: this.now,
+        seed: this.spiritSeed,
+      });
+      this.spiritLit.set(spiritId, this.now);
+      // A payment that killed its spirit has no pile left to land on: the wind took it.
+      if (this.spiritSeen?.has(spiritId) === true) {
+        this.spiritPiles.set(spiritId, pileAfter(this.spiritPiles.get(spiritId) ?? 0, amount));
+      }
+    }
+  }
+
+  public addSpiritDeaths(ids: readonly string[]): void {
+    for (const id of ids) {
+      const body = this.drawnActors.find((actor) => actor.id === id) ?? this.spiritGone.get(id);
+      if (body !== undefined) {
+        this.spiritSeed += 1;
+        this.spiritLinks.push({
+          at: body.position,
+          layer: body.layer,
+          startedAt: this.now,
+          seed: this.spiritSeed,
+        });
+      }
+    }
+  }
+
+  public spiritLeft(id: string): boolean {
+    return this.spiritGone.has(id);
+  }
+
   public addMinionBlow(blow: MinionBlow): void {
     this.minionBlowSeed += 1;
     this.minionBlows.push({ blow, startedAt: this.now, seed: this.minionBlowSeed });
@@ -2511,6 +2613,7 @@ export class ArenaScene extends Phaser.Scene {
     this.recording = [];
     this.drawnActors = this.reactActors(this.liftActors(dt), dt);
     this.observeRisen();
+    this.observeSpirits();
     this.clock.observe(this.snapshot.clock, this.now);
     this.observeAttacks();
     const lightAt = passStart();
@@ -2680,6 +2783,7 @@ export class ArenaScene extends Phaser.Scene {
     this.drawSignatureStrikes();
     this.drawDiseaseWalks();
     this.drawRisen();
+    this.drawSpirits();
     this.drawCombatParticles();
     this.drawShoutChevrons();
     this.updateBodyFigures();
@@ -4219,6 +4323,170 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
+  /**
+   * The binding spirits that came and went since the last snapshot (#5511):
+   * an arrival for each that came, the wind where each that left last stood,
+   * its pile going with it. None for the bodies of a scene's first snapshot,
+   * and none when the bodies all go at once, as a match ends or the scene is left.
+   */
+  private observeSpirits(): void {
+    if (this.snapshot === this.spiritSnapshot) {
+      return;
+    }
+    this.spiritSnapshot = this.snapshot;
+    if (this.drawnActors.length === 0) {
+      this.spiritSeen = undefined;
+      this.spiritBodies = new Map();
+      this.spiritGone = new Map();
+      this.spiritPiles.clear();
+      this.spiritArrivals.clear();
+      this.spiritLit.clear();
+      this.spiritWinds = [];
+      this.spiritLinks = [];
+      this.spiritCrumbles = [];
+      return;
+    }
+    const { arrived, left, seen } = spiritChanges(this.spiritSeen, this.drawnActors, (actor) =>
+      teamColour(actor.team),
+    );
+    for (const actor of arrived) {
+      this.spiritArrivals.set(actor.id, this.now);
+    }
+    for (const last of left) {
+      const body = this.spiritBodies.get(last.id);
+      if (body !== undefined) {
+        const pile = this.spiritPiles.get(last.id) ?? 0;
+        this.spiritWinds.push({ seen: last, body, pile, startedAt: this.now });
+      }
+      this.spiritPiles.delete(last.id);
+      this.spiritArrivals.delete(last.id);
+      this.spiritLit.delete(last.id);
+    }
+    this.spiritGone = new Map(left.map((last) => [last.id, last]));
+    this.spiritBodies = new Map(
+      this.drawnActors.filter((actor) => seen.has(actor.id)).map((actor) => [actor.id, actor]),
+    );
+    this.spiritSeen = seen;
+  }
+
+  /** How `id`'s figure stands while its arrival plays (#5511); `undefined` once it stands. */
+  private spiritArrival(id: string): ReturnType<typeof arrivalLook> | undefined {
+    const startedAt = this.spiritArrivals.get(id);
+    const t = startedAt === undefined ? 1 : (this.now - startedAt) / ARRIVE_SECONDS;
+    return t >= 1 ? undefined : arrivalLook(t, this.reducedMotion);
+  }
+
+  /** A binding spirit's frame for its looks (#5511), its feet at `body`'s. */
+  private spiritFrame(body: RenderableActor, pile: number): SpiritFrame {
+    return {
+      at: body.position,
+      facing: body.facing,
+      tall: bodyTall(body),
+      bob: -spiritBob(this.now, cuePhase(body.id), this.reducedMotion),
+      skillId: body.creatureSkillId,
+      pile,
+      reducedMotion: this.reducedMotion,
+      seed: cuePhase(body.id),
+    };
+  }
+
+  /**
+   * The binding spirits' looks (#5511), culled to the camera: under each
+   * standing one its stance and pile, at its chest its mark, lit on a
+   * payment and read on hover; the arrivals' ash; the crumbles; the snapped
+   * links; and the winds, each thinning its figure where it last stood.
+   */
+  private drawSpirits(): void {
+    const air = this.signatureAir;
+    if (air === undefined) {
+      return;
+    }
+    const view = grownBy(this.cameraView(), SIGNATURE_CULL_MARGIN);
+    const inView = (frame: SpiritFrame): boolean =>
+      overlaps(spiritBounds(frame.at.x, frame.at.y, frame.tall, Math.abs(frame.bob)), view);
+    for (const actor of this.drawnActors) {
+      const ground = this.signatureGroundOf(actor.layer);
+      if (actor.creatureLook !== BINDING_LOOK || actor.dead || ground === undefined) {
+        continue;
+      }
+      const frame = this.spiritFrame(actor, this.spiritPiles.get(actor.id) ?? 0);
+      if (!inView(frame)) {
+        continue;
+      }
+      const arriving = this.spiritArrival(actor.id);
+      const litAt = this.spiritLit.get(actor.id);
+      const lit = (litAt !== undefined && this.now - litAt < LIT_SECONDS) || arriving?.lit === true;
+      const read = lit || actor.id === this.snapshot.hoverId ? 1 : SPIRIT_MARK_ALPHA;
+      paintSpiritGround(ground, frame, arriving?.taut ?? 1, arriving?.stanceAlpha ?? 1);
+      if (arriving !== undefined) {
+        const startedAt = this.spiritArrivals.get(actor.id) ?? this.now;
+        paintArrivalAsh(air, frame, (this.now - startedAt) / ARRIVE_SECONDS);
+      }
+      paintSpiritMark(air, frame, lit, (arriving?.markAlpha ?? 1) * read, arriving?.lift ?? 0);
+    }
+    const bodyOf = (id: string): RenderableActor | undefined =>
+      this.drawnActors.find((actor) => actor.id === id) ??
+      this.spiritWinds.find((wind) => wind.seen.id === id)?.body;
+    this.spiritCrumbles = this.spiritCrumbles.filter((crumble) => {
+      const t = (this.now - crumble.startedAt) / CRUMBLE_SECONDS;
+      const body = bodyOf(crumble.id);
+      if (t >= 1 || body === undefined) {
+        return false;
+      }
+      // Under reduced motion the payment is the lit mark and the pile: no falling flakes.
+      if (!this.reducedMotion && inView(this.spiritFrame(body, 0))) {
+        paintCrumble(air, body.position, bodyTall(body), crumble.flakes, t, crumble.seed);
+      }
+      return true;
+    });
+    this.spiritLinks = this.spiritLinks.filter((links) => {
+      const t = (this.now - links.startedAt) / LINKS_SECONDS;
+      const ground = this.signatureGroundOf(links.layer);
+      if (t >= 1) {
+        return false;
+      }
+      if (ground !== undefined && overlaps(spiritBounds(links.at.x, links.at.y, 0), view)) {
+        paintSnapped(ground, links.at, t, links.seed);
+      }
+      return true;
+    });
+    this.spiritWinds = this.spiritWinds.filter((wind) => {
+      const t = (this.now - wind.startedAt) / (WIND_SECONDS + WIND_FADE_SECONDS);
+      if (t >= 1) {
+        return false;
+      }
+      const ground = this.signatureGroundOf(wind.seen.layer);
+      const frame = this.spiritFrame(wind.body, wind.pile);
+      if (ground === undefined || !inView(frame)) {
+        return true;
+      }
+      const look = windLook(t, this.reducedMotion);
+      paintSpiritGround(ground, frame, look.taut, look.stanceAlpha);
+      paintWindAsh(air, frame, t);
+      paintSpiritMark(air, frame, false, look.figureAlpha * SPIRIT_MARK_ALPHA);
+      const figure =
+        look.figureAlpha > 0 && this.creatureFigures
+          ? this.stackAtlas?.frame(
+              { kind: "creature", look: BINDING_LOOK },
+              this.figureHeading(wind.body),
+              "stand",
+            )
+          : undefined;
+      if (figure !== undefined) {
+        this.figures.push({
+          actor: wind.body,
+          frame: figure,
+          texture: figure.texture,
+          band: characterBand(wind.seen.layer),
+          rise: frame.bob,
+          alpha: look.figureAlpha,
+          cape: undefined,
+        });
+      }
+      return true;
+    });
+  }
+
   /** Whether `id`'s figure is still rising (#5407): its rise draws it, not its stacked figure. */
   private rising(id: string): boolean {
     return this.risenBeats.some(
@@ -5655,14 +5923,16 @@ export class ArenaScene extends Phaser.Scene {
       if (wearsFigureBadge(actor)) {
         this.drawFigureBadge(band.badge, actor);
       }
+      const arriving = look === BINDING_LOOK ? this.spiritArrival(actor.id) : undefined;
       this.figures.push({
         actor,
         frame: figure,
         texture: figure.texture,
         band: characterBand(actor.layer),
-        rise: -bob,
+        // A binding spirit arriving condenses down onto its stance (#5511).
+        rise: -bob + (arriving?.lift ?? 0),
         // A minion rising draws as its rise (#5407) until it stands.
-        alpha: this.rising(actor.id) ? 0 : 1,
+        alpha: this.rising(actor.id) ? 0 : (arriving?.figureAlpha ?? 1),
         cape: undefined,
       });
       return;

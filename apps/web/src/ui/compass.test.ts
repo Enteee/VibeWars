@@ -55,6 +55,7 @@ function actor(
     secondaryProfession: undefined,
     creatureLook: undefined,
     auraRadius: undefined,
+    creatureSkillId: undefined,
     radius: ACTOR_RADIUS,
     team: "ally",
     health: 500,

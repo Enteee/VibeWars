@@ -122,6 +122,7 @@ function body(id: string, x: number, team: RenderableActor["team"]): RenderableA
     secondaryProfession: undefined,
     creatureLook: undefined,
     auraRadius: undefined,
+    creatureSkillId: undefined,
     radius: 14,
     team,
     health: 500,

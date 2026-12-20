@@ -287,6 +287,7 @@ const minion: WirePlayer = {
     armedAttack: null,
     leaderId: null,
     auraRadius: null,
+    skillId: null,
   },
   signet: null,
 };
@@ -811,6 +812,38 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
     },
   ],
   [
+    "snapshot with a binding spirit and the skill that summoned it (#5511)",
+    parseWireSnapshotPart,
+    {
+      ...snapshot,
+      players: [
+        player,
+        {
+          ...minion,
+          name: "Shelter",
+          creature: {
+            ...minion.creature,
+            kind: "spirit",
+            look: "binding-spirit",
+            auraRadius: 1190,
+            skillId: "ritualist.shelter",
+          },
+        },
+      ],
+    },
+  ],
+  [
+    "snapshot with a map's creature no skill summoned (#5511)",
+    parseWireSnapshotPart,
+    {
+      ...snapshot,
+      players: [
+        player,
+        { ...minion, creature: { ...minion.creature, ownerId: null, skillId: null } },
+      ],
+    },
+  ],
+  [
     "snapshot with a rat (#3315)",
     parseWireSnapshotPart,
     {
@@ -844,6 +877,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
             armedAttack: null,
             leaderId: null,
             auraRadius: null,
+            skillId: null,
           },
         },
       ],
@@ -867,6 +901,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
             armedAttack: { skillId: "ranger.brutal-strike", endsAt: 12.1 },
             leaderId: null,
             auraRadius: null,
+            skillId: null,
           },
         },
       ],
@@ -911,6 +946,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
             armedAttack: null,
             leaderId: null,
             auraRadius: null,
+            skillId: null,
           },
         },
       ],
@@ -933,6 +969,7 @@ const VALID: readonly [string, (value: unknown) => unknown, unknown][] = [
             armedAttack: null,
             leaderId: null,
             auraRadius: null,
+            skillId: null,
           },
         },
       ],
@@ -2293,6 +2330,22 @@ const MALFORMED: readonly [string, (value: unknown) => unknown, unknown][] = [
     {
       ...snapshot,
       players: [{ ...minion, creature: { ...minion.creature, auraRadius: undefined } }],
+    },
+  ],
+  [
+    "snapshot with a creature whose summoning skill is a number (#5511)",
+    parseWireSnapshotPart,
+    {
+      ...snapshot,
+      players: [{ ...minion, creature: { ...minion.creature, skillId: 7 } }],
+    },
+  ],
+  [
+    "snapshot with a creature that does not say which skill summoned it (#5511)",
+    parseWireSnapshotPart,
+    {
+      ...snapshot,
+      players: [{ ...minion, creature: { ...minion.creature, skillId: undefined } }],
     },
   ],
   [

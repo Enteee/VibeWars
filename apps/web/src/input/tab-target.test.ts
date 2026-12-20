@@ -98,6 +98,7 @@ describe("nextTabTarget", () => {
           armedAttack: null,
           leaderId: null,
           auraRadius: null,
+          skillId: null,
         },
       }),
       player("foe/c1", {
@@ -110,6 +111,7 @@ describe("nextTabTarget", () => {
           armedAttack: null,
           leaderId: null,
           auraRadius: null,
+          skillId: null,
         },
       }),
       NEAR,
@@ -195,6 +197,7 @@ describe("nextFollowed (#480)", () => {
       armedAttack: null,
       leaderId: null,
       auraRadius: null,
+      skillId: null,
     },
   });
   const SEATS = [B1, A1, PET, A2, B2];

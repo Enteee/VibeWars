@@ -1,0 +1,414 @@
+import type { CreatureLook } from "@vibewars/game-core";
+
+import { seeded } from "./dark-strikes.js";
+import { clamp01 } from "./fire-signatures.js";
+import type { Box } from "./graphics-cull.js";
+import type {
+  CastArt,
+  CastFrame,
+  Point,
+  SignaturePainter,
+  SkillSignature,
+} from "./skill-signatures.js";
+import {
+  ashDrift,
+  ashGather,
+  ashPile,
+  chain,
+  DRIFT_REACH,
+  flake,
+  GATHER_RING,
+  MARK_GLOW,
+  paintMark,
+  paintStance,
+  PILE_REACH,
+  SPIRIT_CORE,
+  spiritKind,
+  STAKE_TALL,
+  STANCE_BELOW,
+  STANCE_REACH,
+  stake,
+  along,
+} from "./spirit-vocab.js";
+
+/**
+ * Communing, the binding (#5511, ADR-0070), Ritualist slice 7A1 of #5273
+ * (docs/art/5273-spirit-bindings-study.md). Every binding ritual is cast
+ * the same way, the bind: a chain of iron links laid from the hand to the
+ * ground ahead, one link a sixth of the cast, snapping taut onto a stake on
+ * release, dropping loose when stopped. Its spirit condenses inward onto
+ * its stance as it first stands, 400 ms, and leaves on the wind, 600 ms,
+ * the stakes and its pile fading after. A spirit that pays health for its
+ * aura sheds ash off the torso onto a pile that stays for its life, and
+ * its mark lights. The figure is the renderer's (#4428): the arrival lifts
+ * and fades it in, the wind fades it out, nothing repaints it.
+ */
+
+/** The look every binding spirit wears, whichever of the twelve it is. */
+export const BINDING_LOOK: CreatureLook = "binding-spirit";
+
+// --- The bind -------------------------------------------------------------------
+
+/** How many links the bind lays at the full cast, and how far ahead of the feet it lands, px. */
+export const BIND_LINKS = 6;
+export const BIND_REACH = 50;
+/** How long the snap and the drop play, s. */
+export const BIND_END_SECONDS = 0.3;
+/** How far ash rises off the hand and how loose links scatter, px past the bind's reach. */
+const BIND_SPILL = 22;
+
+/** Where the bind's chain lands: `BIND_REACH` ahead of the feet, the way the hand is. */
+export function bindEnd(frame: Pick<CastFrame, "hand" | "feet">): Point {
+  const { hand, feet } = frame;
+  const dx = hand.x - feet.x;
+  const dy = hand.y - feet.y;
+  const l = Math.hypot(dx, dy);
+  const d = l === 0 ? { x: 1, y: 0 } : { x: dx / l, y: dy / l };
+  return { x: feet.x + d.x * BIND_REACH, y: feet.y + d.y * BIND_REACH };
+}
+
+/** How many links the bind has laid: `ceil(progress * 6)`, one at least; all six once let go. */
+export function bindLinks(frame: Pick<CastFrame, "beat">): number {
+  const { beat } = frame;
+  const progress = beat.phase === "released" ? 1 : beat.progress;
+  return Math.max(1, Math.ceil(BIND_LINKS * clamp01(progress)));
+}
+
+/** Where the snap or the drop is, 0..1; 0 while casting. */
+function endOf(frame: CastFrame): number {
+  return frame.beat.phase === "casting" ? 0 : clamp01(frame.beat.since / BIND_END_SECONDS);
+}
+
+const UP = { x: 0, y: -1 };
+
+export const SPIRIT_BIND: CastArt = {
+  paintGround(painter, frame) {
+    const { beat } = frame;
+    const end = bindEnd(frame);
+    const fade = 1 - endOf(frame);
+    if (beat.phase === "released") {
+      stake(painter, end, fade);
+    } else if (beat.phase === "stopped") {
+      // The links drop loose where they were, scattered on the ground under them.
+      const rnd = seeded(frame.seed + 11);
+      for (let index = 0; index < bindLinks(frame); index += 1) {
+        const p = along(frame.hand, end, (index + 0.5) / BIND_LINKS);
+        const q = { x: p.x + (rnd() - 0.5) * 6, y: p.y + 6 + (rnd() - 0.5) * 4 };
+        chain(painter, q, { x: q.x + 2.6, y: q.y }, 1, 0, 0.8 * fade);
+      }
+    }
+  },
+  paintAir(painter, frame) {
+    const { beat, hand } = frame;
+    const end = bindEnd(frame);
+    const rnd = seeded(frame.seed + 5);
+    if (beat.phase === "stopped") {
+      if (!frame.reducedMotion) {
+        ashDrift(painter, hand, 4, UP, 0.7, rnd, 0.6 * (1 - endOf(frame)));
+      }
+      return;
+    }
+    const links = bindLinks(frame);
+    const progress = beat.phase === "released" ? 1 : clamp01(beat.progress);
+    const fade = 1 - endOf(frame);
+    const sag = beat.phase === "released" ? 0 : 5 * progress;
+    chain(painter, hand, along(hand, end, links / BIND_LINKS), links, sag, fade);
+    if (!frame.reducedMotion) {
+      ashDrift(
+        painter,
+        hand,
+        3 + Math.round(progress * 3),
+        UP,
+        0.25 + progress * 0.3,
+        rnd,
+        0.8 * fade,
+      );
+    }
+    if (beat.phase === "released") {
+      // The last link flashes as the chain snaps taut.
+      painter.fillStyle(SPIRIT_CORE, 0.5 * fade);
+      painter.fillCircle(end.x, end.y - 5, 3.2);
+      painter.fillStyle(SPIRIT_CORE, 0.95 * fade);
+      painter.fillCircle(end.x, end.y - 5, 1.6);
+    }
+  },
+};
+
+/** The bind's box from the caster's hand and feet: the chain to the ground ahead and the ash off the hand. */
+export function bindBounds(hand: Point, feet: Point): Box {
+  const end = bindEnd({ hand, feet });
+  return {
+    left: Math.min(hand.x, end.x) - BIND_SPILL,
+    top: Math.min(hand.y, end.y - STAKE_TALL) - BIND_SPILL - 8,
+    right: Math.max(hand.x, end.x) + BIND_SPILL,
+    bottom: Math.max(hand.y, end.y) + BIND_SPILL,
+  };
+}
+
+/** A binding ritual's signature: its bind; its spirit's looks are keyed on the body (#5511). */
+export const BINDING_RITUAL: SkillSignature = { cast: SPIRIT_BIND };
+
+// --- The payment -----------------------------------------------------------------
+
+/** How many flakes a payment of `amount` sheds: up to 15 three, up to 30 five, more seven. */
+export function flakesFor(amount: number): number {
+  return amount <= 15 ? 3 : amount <= 30 ? 5 : 7;
+}
+
+/** The most ash a pile holds, flakes: Union's longest life. */
+export const PILE_CAP = 28;
+
+/** The pile after a payment of `amount` onto `pile` flakes. */
+export function pileAfter(pile: number, amount: number): number {
+  return Math.min(PILE_CAP, pile + flakesFor(amount));
+}
+
+// --- Beats -----------------------------------------------------------------------
+
+export const ARRIVE_SECONDS = 0.4;
+export const WIND_SECONDS = 0.6;
+/** How long the stakes and the pile take to fade once the wind has blown, s. */
+export const WIND_FADE_SECONDS = 0.4;
+export const LINKS_SECONDS = 0.6;
+export const CRUMBLE_SECONDS = 0.5;
+/** How long a payoff keeps the mark lit, s. */
+export const LIT_SECONDS = 0.3;
+/** How far the arrival brings the figure down from, px. */
+export const ARRIVE_DROP = 10;
+
+/** How a body stands while it arrives, `t` 0..1: its figure's lift and alpha, its chains, its mark. */
+export function arrivalLook(
+  t: number,
+  reducedMotion: boolean,
+): {
+  readonly lift: number;
+  readonly figureAlpha: number;
+  readonly taut: number;
+  readonly stanceAlpha: number;
+  readonly markAlpha: number;
+  readonly lit: boolean;
+} {
+  if (reducedMotion) {
+    // A still: standing, taut, the mark lit for its first frame alone.
+    return { lift: 0, figureAlpha: 1, taut: 1, stanceAlpha: 1, markAlpha: 1, lit: t <= 0 };
+  }
+  const k = clamp01(t);
+  return {
+    lift: ARRIVE_DROP * (1 - k),
+    figureAlpha: Math.min(1, k * 1.2),
+    taut: clamp01((k - 0.65) / 0.35),
+    stanceAlpha: Math.min(1, 0.3 + k),
+    markAlpha: clamp01((k - 0.5) * 2),
+    lit: k > 0.9,
+  };
+}
+
+/** How the wind leaves a spirit, `t` 0..1 over its blow and fade: the figure, the stance and the pile. */
+export function windLook(
+  t: number,
+  reducedMotion: boolean,
+): { readonly figureAlpha: number; readonly taut: number; readonly stanceAlpha: number } {
+  const total = WIND_SECONDS + WIND_FADE_SECONDS;
+  const blow = clamp01((t * total) / WIND_SECONDS);
+  const fade = clamp01((t * total - WIND_SECONDS) / WIND_FADE_SECONDS);
+  if (reducedMotion) {
+    // The figure at half alpha for the blow, then gone; the stakes and the pile left.
+    return { figureAlpha: blow < 1 ? 0.5 : 0, taut: 1, stanceAlpha: 1 };
+  }
+  return {
+    figureAlpha: Math.max(0, 1 - blow * 1.1),
+    taut: 1 - blow,
+    stanceAlpha: Math.max(0.25, 1 - blow * 0.8) * (1 - fade),
+  };
+}
+
+/** One spirit as its standing look, arrival or wind sees it. */
+export interface SpiritFrame {
+  /** Its feet, world px, lifted by its layer, and the way it faces, radians. */
+  readonly at: Point;
+  readonly facing: number;
+  /** How tall the figure stands, px, and how far it bobs over its feet. */
+  readonly tall: number;
+  readonly bob: number;
+  /** The skill that summoned it, which picks its stance and mark; `undefined` for none. */
+  readonly skillId: string | undefined;
+  /** The ash on its pile, flakes. */
+  readonly pile: number;
+  readonly reducedMotion: boolean;
+  readonly seed: number;
+}
+
+/** Where the mark sits on a figure `tall` px high: at the chest. */
+export function chestOf(frame: Pick<SpiritFrame, "at" | "tall" | "bob">, lift = 0): Point {
+  return { x: frame.at.x, y: frame.at.y - frame.tall * 0.55 - frame.bob - lift };
+}
+
+function facingOf(frame: SpiritFrame): Point {
+  return { x: Math.cos(frame.facing), y: Math.sin(frame.facing) };
+}
+
+/** The ground under a spirit: its stance, chains `taut` 0..1, and its pile, at `alpha`. */
+export function paintSpiritGround(
+  painter: SignaturePainter,
+  frame: SpiritFrame,
+  taut = 1,
+  alpha = 1,
+): void {
+  if (frame.pile > 0) {
+    ashPile(painter, frame.at, frame.pile, seeded(frame.seed + 3), alpha);
+  }
+  const kind = spiritKind(frame.skillId);
+  if (kind !== undefined) {
+    paintStance(painter, kind.stance, frame.at, facingOf(frame), taut, alpha);
+  }
+}
+
+/** The mark at a spirit's chest, `lift` px over it, lit or not, at `alpha`: none for an unknown kind. */
+export function paintSpiritMark(
+  painter: SignaturePainter,
+  frame: SpiritFrame,
+  lit: boolean,
+  alpha = 1,
+  lift = 0,
+): void {
+  const kind = spiritKind(frame.skillId);
+  if (kind !== undefined && alpha > 0) {
+    paintMark(painter, kind.mark, chestOf(frame, lift), lit, alpha);
+  }
+}
+
+/** The arrival's ash, gathering inward to where the figure condenses: none under reduced motion. */
+export function paintArrivalAsh(painter: SignaturePainter, frame: SpiritFrame, t: number): void {
+  if (!frame.reducedMotion && t < 0.95) {
+    ashGather(painter, frame.at, 10, clamp01(t), seeded(frame.seed + 17), 0.9);
+  }
+}
+
+/** The wind's ash off the torso, up and away, `t` 0..1 over its blow and fade: none under reduced motion. */
+export function paintWindAsh(painter: SignaturePainter, frame: SpiritFrame, t: number): void {
+  const blow = clamp01((t * (WIND_SECONDS + WIND_FADE_SECONDS)) / WIND_SECONDS);
+  if (!frame.reducedMotion && blow < 1) {
+    ashDrift(
+      painter,
+      { x: frame.at.x, y: frame.at.y - frame.tall * 0.5 },
+      7,
+      { x: 0.33, y: -0.94 },
+      blow,
+      seeded(frame.seed + 23),
+      0.9,
+    );
+  }
+}
+
+/** How far the snapped links lie from the feet, px. */
+const SNAPPED_SPREAD = 9;
+
+/** Three snapped links on the ground at a killed spirit's feet `at`, `t` 0..1. */
+export function paintSnapped(painter: SignaturePainter, at: Point, t: number, seed: number): void {
+  const rnd = seeded(seed + 29);
+  const alpha = 0.9 * (1 - clamp01((t - 0.6) / 0.4));
+  for (let index = 0; index < 3; index += 1) {
+    const q = { x: at.x + (rnd() - 0.5) * 2 * SNAPPED_SPREAD, y: at.y + 2 + (rnd() - 0.5) * 5 };
+    chain(painter, q, { x: q.x + 2.9, y: q.y + 0.6 }, 1, 0, alpha);
+  }
+}
+
+/** The crumble's `n` flakes falling off the torso of a figure `tall` px high to its feet, `t` 0..1. */
+export function paintCrumble(
+  painter: SignaturePainter,
+  at: Point,
+  tall: number,
+  n: number,
+  t: number,
+  seed: number,
+): void {
+  const rnd = seeded(seed + 31);
+  const k = clamp01(t);
+  for (let index = 0; index < n; index += 1) {
+    const x = at.x + (rnd() - 0.5) * 14 + (rnd() - 0.5) * 6 * k;
+    const y0 = at.y - tall * 0.6 + rnd() * tall * 0.3;
+    const y = y0 + (at.y + 2 - y0) * Math.min(1, k * (0.35 + rnd() * 0.7));
+    flake(painter, { x, y }, 1.8 + rnd() * 1.3, rnd, 1 - clamp01((k - 0.8) / 0.2));
+  }
+}
+
+/**
+ * Everything a spirit's looks may paint for a body at `x`, `y`, a figure
+ * `tall` px high bobbing up to `bob`: its stance, pile and snapped links,
+ * the arrival's ring of ash, the wind's drift and the crumble, its mark.
+ */
+export function spiritBounds(x: number, y: number, tall: number, bob = 0): Box {
+  const side = Math.max(STANCE_REACH, (GATHER_RING + 4) * 1.3 + 3.2, DRIFT_REACH + 4, PILE_REACH);
+  const top = Math.max(
+    tall * 0.55 + bob + ARRIVE_DROP + MARK_GLOW,
+    12 + (GATHER_RING + 4) * 1.3 * 0.7 + 3.2,
+    tall * 0.5 + DRIFT_REACH + 4,
+  );
+  return { left: x - side, top: y - top - 2, right: x + side, bottom: y + STANCE_BELOW + 4 };
+}
+
+// --- Arrivals and departures -------------------------------------------------------
+
+/** Where a binding spirit was last seen: what its wind needs once it is gone. */
+export interface SpiritSeen {
+  readonly id: string;
+  readonly position: Point;
+  readonly layer: number;
+  readonly radius: number;
+  readonly facing: number;
+  readonly team: number;
+  readonly ownerId: string | undefined;
+  readonly creatureSkillId: string | undefined;
+}
+
+/** What `spiritChanges` reads off a body. */
+export interface SpiritBody {
+  readonly id: string;
+  readonly position: Point;
+  readonly layer: number;
+  readonly radius: number;
+  readonly facing: number;
+  readonly creatureLook: CreatureLook | undefined;
+  readonly creatureSkillId: string | undefined;
+  readonly ownerId: string | undefined;
+  readonly dead: boolean;
+}
+
+/**
+ * The binding spirits that arrived and left between `previous` and
+ * `actors`, and what to remember for the next snapshot: `risenChanges`'
+ * contract. An arrival is a living binding spirit whose id was not seen; a
+ * departure, a seen id that is gone. With no `previous`, a scene's first
+ * snapshot, nothing arrived.
+ */
+export function spiritChanges<T extends SpiritBody>(
+  previous: ReadonlyMap<string, SpiritSeen> | undefined,
+  actors: readonly T[],
+  teamOf: (actor: T) => number,
+): { arrived: T[]; left: SpiritSeen[]; seen: Map<string, SpiritSeen> } {
+  const seen = new Map<string, SpiritSeen>();
+  const arrived: T[] = [];
+  for (const actor of actors) {
+    if (actor.creatureLook !== BINDING_LOOK || actor.dead) {
+      continue;
+    }
+    seen.set(actor.id, {
+      id: actor.id,
+      position: actor.position,
+      layer: actor.layer,
+      radius: actor.radius,
+      facing: actor.facing,
+      team: teamOf(actor),
+      ownerId: actor.ownerId,
+      creatureSkillId: actor.creatureSkillId,
+    });
+    if (previous !== undefined && !previous.has(actor.id)) {
+      arrived.push(actor);
+    }
+  }
+  const left =
+    previous === undefined
+      ? []
+      : [...previous].filter(([id]) => !seen.has(id)).map(([, last]) => last);
+  return { arrived, left, seen };
+}

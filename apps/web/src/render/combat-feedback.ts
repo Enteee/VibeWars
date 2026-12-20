@@ -1,4 +1,11 @@
-import { findStatusDefinition, getSkill, isWeaponId, vec2, WEAPONS } from "@vibewars/game-core";
+import {
+  type CreatureLook,
+  findStatusDefinition,
+  getSkill,
+  isWeaponId,
+  vec2,
+  WEAPONS,
+} from "@vibewars/game-core";
 import type { CombatMessage, MatchSnapshot } from "@vibewars/game-session";
 
 import { floatingCueFor, type FloatingCue } from "../ui/combat-readouts.js";
@@ -35,6 +42,7 @@ import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
 import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
 import { SHOOTING_LOOKS } from "./projectiles.js";
+import { BINDING_LOOK } from "./spirit-bindings.js";
 import { STEALS } from "./skill-locks.js";
 import { onBodyOf, signatureOf, type ImpactArt } from "./skill-signatures.js";
 
@@ -80,6 +88,12 @@ export interface FloatingTextSink {
   addDiseaseRuns(runs: readonly DiseaseRun[]): void;
   /** Bodies used an elite (#5274): its sigil, and the local seat's punch and glow. */
   addEliteCasts(casts: readonly EliteCast[]): void;
+  /** Binding spirits paid health for their auras (#5511): each crumbles and lights its mark. */
+  addSpiritPayments(payments: readonly SpiritPayment[]): void;
+  /** Binding spirits were killed (#5511): the snapped links at each. */
+  addSpiritDeaths(ids: readonly string[]): void;
+  /** Whether `id` is a binding spirit that left at the last snapshot change (#5511): a payment may kill it first. */
+  spiritLeft(id: string): boolean;
 }
 
 /** A body a signature strike touched, by id, and what it did to it. */
@@ -209,6 +223,52 @@ export function diseaseRunsOf(message: CombatMessage): DiseaseRun[] {
   return runs;
 }
 
+/** The statuses a binding spirit pays health for (#5511): the four holders' auras. */
+const SPIRIT_PAYMENTS: ReadonlySet<string> = new Set([
+  "shelter",
+  "union",
+  "displacement",
+  "earthbind",
+]);
+
+/** One payment a binding spirit made for its aura (#5511): its `health-lost` event. */
+export interface SpiritPayment {
+  readonly spiritId: string;
+  readonly statusId: string;
+  readonly amount: number;
+}
+
+/**
+ * The payments in `message` (#5511): each `health-lost` of a holder's
+ * status on a body `lookOf` names a binding spirit. A player's or another
+ * creature's loss brings none.
+ */
+export function spiritPaymentsOf(
+  message: CombatMessage,
+  lookOf: (id: string) => CreatureLook | undefined,
+): SpiritPayment[] {
+  const payments: SpiritPayment[] = [];
+  for (const event of message.events) {
+    if (
+      event.kind === "health-lost" &&
+      SPIRIT_PAYMENTS.has(event.statusId) &&
+      lookOf(event.targetId) === BINDING_LOOK
+    ) {
+      payments.push({ spiritId: event.targetId, statusId: event.statusId, amount: event.amount });
+    }
+  }
+  return payments;
+}
+
+/** The binding spirits `message` killed (#5511): its `death` events on them, by id. */
+export function spiritDeathsOf(
+  message: CombatMessage,
+  lookOf: (id: string) => CreatureLook | undefined,
+): string[] {
+  return message.events.flatMap((event) =>
+    event.kind === "death" && lookOf(event.targetId) === BINDING_LOOK ? [event.targetId] : [],
+  );
+}
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
 export function signatureStrikeOf(message: CombatMessage): SignatureStrike | undefined {
   const impact = message.cause === "skill" ? signatureOf(message.skillId)?.impact : undefined;
@@ -598,6 +658,18 @@ export function showCombatFeedback(
   );
   if (blow !== undefined) {
     scene.addMinionBlow(blow);
+  }
+  // A spirit's payment may kill it, and leave the snapshot, before its message is read (#5511).
+  const lookOf = (id: string): CreatureLook | undefined =>
+    snapshot.players.find((p) => p.sessionId === id)?.creature?.look ??
+    (scene.spiritLeft(id) ? BINDING_LOOK : undefined);
+  const payments = spiritPaymentsOf(message, lookOf);
+  if (payments.length > 0) {
+    scene.addSpiritPayments(payments);
+  }
+  const killed = spiritDeathsOf(message, lookOf);
+  if (killed.length > 0) {
+    scene.addSpiritDeaths(killed);
   }
   // An attack keeps its gold star under its signature (#5451): the blow draws over it.
   const attack = message.cause === "skill" && getSkill(message.skillId)?.type === "attack";

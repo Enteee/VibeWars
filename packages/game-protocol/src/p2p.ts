@@ -739,6 +739,12 @@ export interface WireCreature {
    * a spirit's range ring. `null` for a creature without an aura.
    */
   readonly auraRadius: number | null;
+  /**
+   * The skill that summoned it (#5511), as a binding spirit's; `null` for
+   * a creature no skill summoned, as a map's NPC. Not checked against the
+   * catalog: it only picks how the body is drawn.
+   */
+  readonly skillId: string | null;
 }
 
 /** A companion's armed pet attack (#1167). */
@@ -2924,7 +2930,8 @@ function parseCreature(value: unknown): WireCreature | undefined {
     !isOneOf(raw.look, CREATURE_LOOKS) ||
     !(raw.mode === null || isOneOf(raw.mode, COMPANION_MODES)) ||
     !(raw.leaderId === null || isString(raw.leaderId)) ||
-    !(raw.auraRadius === null || isCount(raw.auraRadius))
+    !(raw.auraRadius === null || isCount(raw.auraRadius)) ||
+    !isNullableString(raw.skillId)
   ) {
     return undefined;
   }
@@ -2939,6 +2946,7 @@ function parseCreature(value: unknown): WireCreature | undefined {
         armedAttack,
         leaderId: raw.leaderId,
         auraRadius: raw.auraRadius,
+        skillId: raw.skillId,
       };
 }
 

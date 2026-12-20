@@ -396,6 +396,7 @@ describe("stingsFor (#2523)", () => {
             armedAttack: null,
             leaderId: null,
             auraRadius: null,
+            skillId: null,
           },
         }),
       ],

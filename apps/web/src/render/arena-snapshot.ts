@@ -147,6 +147,11 @@ export interface RenderableActor {
   readonly creatureLook: CreatureLook | undefined;
   /** How far a creature's aura reaches (#3306): a spirit's range ring; `undefined` for none. */
   readonly auraRadius: number | undefined;
+  /**
+   * The skill that summoned the body, picks a binding spirit's stance and
+   * mark (#5511); `undefined` for a body no skill summoned.
+   */
+  readonly creatureSkillId: string | undefined;
   readonly radius: number;
   readonly team: "ally" | "enemy" | "third" | "self";
   readonly health: number;

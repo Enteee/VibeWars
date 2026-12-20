@@ -134,6 +134,7 @@ export interface PlayerSnapshot {
    * `ownerId` is `null` for a map's NPC, as a priest (#1186). `leaderId`
    * is whom a Ghostly Hero follows (#1377), `null` while it stays.
    * `auraRadius` is how far its aura reaches (#3306), `null` for none.
+   * `skillId` is the skill that summoned it (#5511), `null` for none.
    */
   readonly creature:
     | {
@@ -144,6 +145,8 @@ export interface PlayerSnapshot {
         readonly armedAttack: ArmedAttackSnapshot | null;
         readonly leaderId: string | null;
         readonly auraRadius: number | null;
+        /** The skill that summoned it (#5511); `null` for none, as a map's NPC. */
+        readonly skillId: string | null;
       }
     | undefined;
   /** A lobby's bot plays it (#1193), not a peer. */
