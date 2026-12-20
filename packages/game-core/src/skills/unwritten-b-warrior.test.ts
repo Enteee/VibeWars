@@ -245,6 +245,11 @@ describe("Yeti Smash (#2500)", () => {
     expect(damageTo(events, "clean")).toHaveLength(1);
     expect(bleeding.knockdownRemaining).toBeGreaterThan(0);
     expect(clean.knockdownRemaining).toBe(0);
+    // Each hit's own `knocked-down`, what its signature's fall keys on (#5554).
+    const knocked = events.flatMap((event) =>
+      event.kind === "knocked-down" ? [event.targetId] : [],
+    );
+    expect(knocked).toEqual(["bleeding"]);
   });
 });
 

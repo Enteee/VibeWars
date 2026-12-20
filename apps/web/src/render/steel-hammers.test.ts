@@ -13,8 +13,27 @@ import {
 import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
 import { CRIT_FLASH, DULL } from "./steel-axe.js";
 import { BLOW_SECONDS, paintWeight, struck } from "./steel-blows.js";
-import { HEAVY_PRINT, HEAVY_WIDE, overBand, PRINT_HALF, SMASH_WIDE } from "./steel-hammers.js";
-import { CASTER_TALL, chestAt, ELITE_GOLD, IRON, RIM, STEEL, SWING_REACH } from "./steel-vocab.js";
+import { ENCHANT_RING_OFFSET } from "./body-rings.js";
+import {
+  HEAVY_PRINT,
+  HEAVY_WIDE,
+  IRRESISTIBLE_PRINT,
+  overBand,
+  PRINT_HALF,
+  QUAKE_WIDE,
+  SMASH_WIDE,
+} from "./steel-hammers.js";
+import {
+  CASTER_TALL,
+  chestAt,
+  ELITE_GOLD,
+  IRON,
+  IRON_DARK,
+  RIM,
+  STEEL,
+  STEEL_EDGE,
+  SWING_REACH,
+} from "./steel-vocab.js";
 
 const SIX = [
   "warrior.hammer-bash",
@@ -380,5 +399,409 @@ describe("Hammer Mastery, the smash, the print and the single knockdowns (#5553)
   it.each(SIX)("%s: the smash is gone by the blow's end", (id) => {
     expect(smashes(air(id, land(BLOW_SECONDS + 0.01)))).toEqual([]);
     expect(air(id, land(0.6, ALL))).toEqual([]);
+  });
+});
+
+const FIVE = [
+  "warrior.irresistible-blow",
+  "warrior.magehunters-smash",
+  "warrior.earth-shaker",
+  "warrior.crude-swing",
+  "warrior.yeti-smash",
+] as const;
+const ROUND: readonly string[] = ["warrior.crude-swing", "warrior.yeti-smash"];
+
+/** The through's notches: lit strokes 1.8 wide across the brass ring. */
+function notches(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) =>
+      mark.name === "strokePoints" &&
+      mark.colour === STEEL_EDGE &&
+      mark.width === 1.8 &&
+      mark.points.length === 2,
+  );
+}
+
+/** The quake's cracks: their iron-dark line, 4 u wide. */
+function cracks(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) =>
+      mark.name === "strokePoints" &&
+      mark.colour === IRON_DARK &&
+      mark.width === QUAKE_WIDE &&
+      mark.points.length === 5,
+  );
+}
+
+/** Every slab's width across the blow. */
+function printsAcross(drawn: readonly Mark[]): number[] {
+  return prints(drawn).map((mark) => {
+    const [a, , , d] = mark.points;
+    return a === undefined || d === undefined ? 0 : apart(a, d);
+  });
+}
+
+/** The round smash's face: its steel fill at 0.2. */
+function rounds(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) => mark.name === "fillPoints" && mark.colour === STEEL && mark.alpha <= 0.2 + 1e-9,
+  );
+}
+
+/** A target at 300,300 and `others` round it, struck from `from`. */
+function crowd(
+  age: number,
+  target: Partial<ImpactHit>,
+  others: readonly Partial<ImpactHit>[],
+  from: Partial<ImpactFrame> = WARRIOR,
+  frame: Partial<ImpactFrame> = {},
+): ImpactFrame {
+  return strike(age, {
+    radius: 40,
+    ...from,
+    hits: [hit({ ...FOE, ...target }), ...others.map((each) => hit({ damage: 0, ...each }))],
+    ...frame,
+  });
+}
+
+/** A neighbour of the target's, adjacent on `side`, knocked by the quake. */
+const NEIGHBOURS: Record<string, Partial<ImpactHit>> = {
+  north: { at: { x: 300, y: 268 }, knocked: true, tall: LYING },
+  south: { at: { x: 300, y: 332 }, knocked: true, tall: LYING },
+  east: { at: { x: 332, y: 300 }, knocked: true, tall: LYING },
+  west: { at: { x: 268, y: 296 }, knocked: true, tall: LYING },
+};
+
+/** Foes round a Warrior at 300,300: due north, east, south, west. */
+const ROUND_WARRIOR = { caster: { x: 300, y: 286 }, casterFeet: { x: 300, y: 300 } };
+const AROUND = {
+  north: { x: 300, y: 266 },
+  east: { x: 334, y: 300 },
+  south: { x: 300, y: 334 },
+  west: { x: 266, y: 300 },
+} as const satisfies Record<string, Point>;
+type Side = keyof typeof AROUND;
+const SIDES: readonly Side[] = ["north", "east", "south", "west"];
+
+function around(age: number, sides: readonly Side[], each: Partial<ImpactHit> = {}): ImpactFrame {
+  return strike(age, {
+    radius: 40,
+    ...ROUND_WARRIOR,
+    hits: sides.map((side, index) => hit({ at: AROUND[side], targeted: index === 0, ...each })),
+  });
+}
+
+/** Every frame the five are held to: the Warrior west, east, north, south and gone, neighbours on every side. */
+function fiveFrames(id: string, age: number): ImpactFrame[] {
+  if (ROUND.includes(id)) {
+    const sides = SIDES;
+    return [{}, { knocked: true, tall: LYING }, { critical: true }].flatMap((field) => [
+      ...sides.map((side) => around(age, [side], field)),
+      around(age, sides, field),
+      around(age, ["north", "east"], field),
+      around(age, ["west", "south", "north"], field),
+      strike(age, {
+        radius: 40,
+        ...GONE,
+        hits: sides.map((side) => hit({ at: AROUND[side], ...field })),
+      }),
+    ]);
+  }
+  const targets: Partial<ImpactHit>[] = [
+    {},
+    { knocked: true, tall: LYING },
+    { critical: true, enchantments: 1 },
+    { knocked: true, tall: LYING, blocked: true, enchantments: 2 },
+    { blocked: true },
+  ];
+  const froms: Partial<ImpactFrame>[] = [WARRIOR, EAST, NORTH, SOUTH, GONE];
+  return targets.flatMap((target) =>
+    froms.flatMap((from) => {
+      const near = Object.values(NEIGHBOURS).filter((each) => {
+        const feet = from.casterFeet;
+        return feet === undefined || each.at === undefined || apart(feet, each.at) > 20;
+      });
+      const facing = from === GONE ? FACING_NORTH : {};
+      return [
+        crowd(age, { ...target, ...facing }, [], from),
+        crowd(age, { ...target, ...facing }, near, from),
+        ...near.map((each) => crowd(age, { ...target, ...facing }, [each], from)),
+      ];
+    }),
+  );
+}
+
+/** The bodies a frame's marks keep under: every hit, and the Warrior while it stands. */
+function bodiesOf(frame: ImpactFrame): { at: Point; tall: number }[] {
+  const hits = frame.hits.map((each) => ({ at: each.at, tall: each.tall }));
+  return frame.casterFeet === undefined
+    ? hits
+    : [...hits, { at: frame.casterFeet, tall: CASTER_TALL }];
+}
+
+describe("Hammer Mastery, the block-beaters, the quake and the round smashes (#5554)", () => {
+  it.each(FIVE)("%s: an attack with an impact and nothing else, with casterBounds", (id) => {
+    expect(getSkill(id)?.type).toBe("attack");
+    const signature = signatureOf(id);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.cast).toBeUndefined();
+    expect(signature?.onBody).toBeUndefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+  });
+
+  it("the elites are the catalog's: Magehunter's Smash and Earth Shaker", () => {
+    expect(FIVE.filter((id) => getSkill(id)?.elite === true)).toEqual([
+      "warrior.magehunters-smash",
+      "warrior.earth-shaker",
+    ]);
+  });
+
+  it.each(FIVE)(
+    "%s: nothing changes with the damage, and nothing on a hit that struck nothing",
+    (id) => {
+      const all = { knocked: true, critical: true, enchantments: 1, blocked: true };
+      expect(painted(id, land(0.05, { ...all, damage: 40 }))).toEqual(painted(id, land(0.05, all)));
+      expect(painted(id, land(0.05, { damage: 0 }))).toEqual([]);
+    },
+  );
+
+  it("Irresistible Blow: the heavy smash, print 1.1; on a guard stopped short, print 0.9", () => {
+    const id = "warrior.irresistible-blow";
+    const open = air(id, land(0.05));
+    expect(capWidth(open)).toBeCloseTo(HEAVY_WIDE, 5);
+    expect(open.some((mark) => mark.colour === ELITE_GOLD)).toBe(false);
+    expect(printAcross(open)).toBeCloseTo(2 * PRINT_HALF * IRRESISTIBLE_PRINT, 5);
+    const guarded = air(id, land(0.05, { blocked: true, knocked: true, tall: LYING }));
+    expect(printAcross(guarded)).toBeCloseTo(2 * PRINT_HALF * 0.9, 5);
+    // The stop keys on `blocked`, never on `knocked`: a fall alone lands the whole smash.
+    const fell = air(id, land(0.05, { knocked: true, tall: LYING }));
+    expect(printAcross(fell)).toBeCloseTo(2 * PRINT_HALF * IRRESISTIBLE_PRINT, 5);
+    for (const field of [{}, { knocked: true, tall: LYING }]) {
+      for (const from of [WARRIOR, EAST, NORTH]) {
+        const whole = smashes(air(id, land(0.05, field, from)))[0]?.points ?? [];
+        const short =
+          smashes(air(id, land(0.05, { ...field, blocked: true }, from)))[0]?.points ?? [];
+        // The face runs inner then outer back: its middle pair is the end.
+        const end = (face: readonly Point[]) =>
+          centre(face.slice(face.length / 2 - 1, face.length / 2 + 1));
+        const foe = chestAt({ x: 300, y: 300 }, field.tall ?? 28);
+        expect(apart(end(short), foe)).toBeGreaterThan(apart(end(whole), foe));
+      }
+    }
+  });
+
+  it("Irresistible Blow on a guard: the heavy stamp, A's fall when knocked", () => {
+    const id = "warrior.irresistible-blow";
+    for (const age of [0.05, 0.3]) {
+      const stood = land(age, { blocked: true });
+      expect(ground(id, stood)).toEqual(weight(stood, 1.4));
+      const fell = land(age, { blocked: true, knocked: true });
+      expect(ground(id, fell)).toEqual(weight(fell, 1.4));
+    }
+  });
+
+  it("Magehunter's Smash: the elite smash; the through's two notches on the brass ring only on an enchanted foe", () => {
+    const id = "warrior.magehunters-smash";
+    expect(capWidth(air(id, land(0.05)))).toBeCloseTo(SMASH_WIDE, 5);
+    expect(air(id, land(0.05)).some((mark) => mark.colour === ELITE_GOLD)).toBe(true);
+    expect(notches(air(id, land(0.05)))).toEqual([]);
+    const ring = 14 + ENCHANT_RING_OFFSET;
+    for (const from of [WARRIOR, EAST, NORTH, SOUTH, GONE]) {
+      for (const field of [{}, { knocked: true, tall: LYING }]) {
+        const frame = land(0.05, { ...field, enchantments: 1, ...FACING_NORTH }, from);
+        const drawn = notches(air(id, frame));
+        expect(drawn).toHaveLength(2);
+        for (const notch of drawn) {
+          const [a, b] = notch.points;
+          if (a === undefined || b === undefined) {
+            throw new Error("no notch");
+          }
+          expect(apart(a, b)).toBeCloseTo(5, 5);
+          expect(apart(centre([a, b]), { x: 300, y: 300 })).toBeCloseTo(ring, 5);
+        }
+      }
+    }
+  });
+
+  it("Earth Shaker: one crack per knocked neighbour, none to one that stood, no smash or print on a neighbour", () => {
+    const id = "warrior.earth-shaker";
+    const { north, east, south } = NEIGHBOURS;
+    const fell = { knocked: true, tall: LYING };
+    expect(cracks(ground(id, crowd(0.05, fell, [])))).toEqual([]);
+    expect(cracks(ground(id, crowd(0.05, fell, [east ?? {}])))).toHaveLength(1);
+    const two = crowd(0.05, fell, [
+      east ?? {},
+      south ?? {},
+      { ...north, knocked: false, tall: 28 },
+    ]);
+    expect(cracks(ground(id, two))).toHaveLength(2);
+    expect(smashes(air(id, two))).toHaveLength(1);
+    expect(prints(air(id, two))).toHaveLength(1);
+    expect(capWidth(air(id, two))).toBeCloseTo(SMASH_WIDE, 5);
+    // A's fall under each knocked body, the cracks between.
+    expect(ground(id, two)).toEqual(expect.arrayContaining(weight(two, 1)));
+    expect(
+      ground(id, two).filter((mark) => mark.colour === RIM && mark.width === 1.4),
+    ).toHaveLength(2);
+  });
+
+  it("Earth Shaker: drawn from the hits, never from the radius", () => {
+    const id = "warrior.earth-shaker";
+    const others = Object.values(NEIGHBOURS).slice(0, 3);
+    const fell = { knocked: true, tall: LYING };
+    expect(painted(id, crowd(0.05, fell, others, WARRIOR, { radius: 14 }))).toEqual(
+      painted(id, crowd(0.05, fell, others, WARRIOR, { radius: 80 })),
+    );
+  });
+
+  it("Earth Shaker: the crack to a neighbour due north bows round the lying target's column", () => {
+    const id = "warrior.earth-shaker";
+    const frame = crowd(0.05, { knocked: true, tall: LYING }, [NEIGHBOURS.north ?? {}], SOUTH);
+    const crack = cracks(ground(id, frame))[0];
+    if (crack === undefined) {
+      throw new Error("no crack");
+    }
+    const top = 300 - LYING - 8;
+    for (const p of crack.points.slice(1, -1)) {
+      if (Math.abs(p.x - 300) <= 14 + 8) {
+        expect(p.y - 6).toBeGreaterThanOrEqual(top);
+      }
+    }
+    expect(crack.points.some((p) => Math.abs(p.x - 300) > 14 + 8)).toBe(true);
+  });
+
+  it.each(ROUND)(
+    "%s: one arc, a print at 0.9 on each struck body, its back half under the Warrior",
+    (id) => {
+      // Foes beside the Warrior have their chests above its feet: the arc runs behind it there.
+      const behind = around(0.05, ["north", "east", "west"]);
+      expect(rounds(ground(id, behind)).length).toBeGreaterThan(0);
+      const front = around(0.05, ["south", "east", "west"]);
+      expect(rounds(air(id, front)).length).toBeGreaterThan(0);
+      expect(printsAcross(air(id, behind))).toEqual(
+        [0, 0, 0].map(() => expect.closeTo(2 * PRINT_HALF * 0.9, 5)),
+      );
+      const one = around(0.05, ["east"]);
+      expect(prints(air(id, one))).toHaveLength(1);
+      const wide = (frame: ImpactFrame) => {
+        const xs = rounds(painted(id, frame)).flatMap((mark) => mark.points.map((p) => p.x));
+        return Math.max(...xs) - Math.min(...xs);
+      };
+      expect(wide(one)).toBeLessThan(wide(behind) / 2);
+      // A blunt iron end, no beard.
+      expect(capWidth(painted(id, one))).toBeGreaterThan(0);
+    },
+  );
+
+  it.each(ROUND)("%s: no arc with the Warrior gone, the prints still", (id) => {
+    const gone = strike(0.05, {
+      radius: 40,
+      ...GONE,
+      hits: [hit({ at: AROUND.north }), hit({ at: AROUND.east })],
+    });
+    expect(rounds(painted(id, gone))).toEqual([]);
+    expect(prints(air(id, gone))).toHaveLength(2);
+  });
+
+  it.each(ROUND)("%s: A's fall only under a knocked hit, no stamp under a standing one", (id) => {
+    const frame = strike(0.05, {
+      radius: 40,
+      ...GONE,
+      hits: [hit({ at: AROUND.north, knocked: true }), hit({ at: AROUND.east })],
+    });
+    const knocked = { ...frame, hits: frame.hits.filter((each) => each.knocked) };
+    expect(ground(id, frame)).toEqual(weight(knocked, 1));
+    const standing = { ...frame, hits: frame.hits.filter((each) => !each.knocked) };
+    expect(ground(id, standing)).toEqual([]);
+  });
+
+  it.each(FIVE)("%s: the crit mark once per critted struck hit", (id) => {
+    const one = ROUND.includes(id)
+      ? around(0.05, ["east"], { critical: true })
+      : land(0.05, { critical: true });
+    const mark = flashes(air(id, one)).length;
+    expect(mark).toBeGreaterThan(0);
+    expect(flashes(air(id, ROUND.includes(id) ? around(0.05, ["east"]) : land(0.05)))).toEqual([]);
+    if (ROUND.includes(id)) {
+      const some = strike(0.05, {
+        radius: 40,
+        ...ROUND_WARRIOR,
+        hits: [
+          hit({ at: AROUND.north, critical: true }),
+          hit({ at: AROUND.east }),
+          hit({ at: AROUND.west, critical: true }),
+        ],
+      });
+      expect(flashes(air(id, some))).toHaveLength(2 * mark);
+    }
+  });
+
+  it.each(FIVE)("%s: every painted point lies inside its bounds", (id) => {
+    const art = impactOf(id);
+    for (const frame of [0.01, 0.05, 0.2].flatMap((age) => fiveFrames(id, age))) {
+      const boxes = [
+        art.bounds(frame.at.x, frame.at.y, frame.radius),
+        ...frame.hits.flatMap((each) =>
+          art.hitBounds === undefined ? [] : [art.hitBounds(each.at)],
+        ),
+        ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+      ].filter((box): box is Box => box !== undefined);
+      for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+        expect(
+          boxes.some((box) => inside(box, point)),
+          `${id} at ${JSON.stringify(point)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it.each(FIVE)(
+    "%s: nothing reaches r+8 over the Warrior or any struck or knocked body, on any frame",
+    (id) => {
+      for (const frame of [0.01, 0.05, 0.2, 0.5].flatMap((age) => fiveFrames(id, age))) {
+        const bodies = bodiesOf(frame);
+        const drawn = painted(id, frame).flatMap((mark) => mark.points);
+        for (const body of bodies) {
+          const line = body.at.y - body.tall - 8;
+          // A body standing over this one's line, as a foe due north, hides that line: its own marks are on it.
+          const hiders = bodies.filter((other) => other !== body && other.at.y < line + 14);
+          for (const point of drawn) {
+            if (Math.abs(point.x - body.at.x) > 14 + 8 || point.y >= line) {
+              continue;
+            }
+            const hidden = hiders.some(
+              (other) => apart(point, chestAt(other.at, other.tall)) <= 2 * 14 + 10,
+            );
+            expect(
+              hidden,
+              `${id} at ${JSON.stringify(point)} over ${JSON.stringify(body.at)}`,
+            ).toBe(true);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(FIVE)("%s: stills under reduced motion", (id) => {
+    const still = (age: number) =>
+      ROUND.includes(id)
+        ? { ...around(age, ["north", "east"], { knocked: true }), reducedMotion: true }
+        : crowd(
+            age,
+            { knocked: true, blocked: true, enchantments: 1 },
+            [NEIGHBOURS.east ?? {}],
+            WARRIOR,
+            {
+              reducedMotion: true,
+            },
+          );
+    const early = air(id, still(0.01));
+    expect(early.length).toBeGreaterThan(0);
+    expect(air(id, still(0.1))).toEqual(early);
+    expect(air(id, still(0.3))).toEqual([]);
+    const floor = ground(id, still(0.5));
+    expect(floor.length).toBeGreaterThan(0);
+    expect(floor).toEqual(ground(id, still(0.01)));
   });
 });
