@@ -184,9 +184,9 @@ const plainFlight = (k = 0.55, /** @type {string | undefined} */ id) =>
   });
 
 const TAKE_CAP =
-  "The take: board B's readied spark at the bow hand, the skill's token lit in its heart over the last third: ";
+  "The take: board B's spark at the bow hand, the token lit in its heart over the last third: ";
 const NO_RING =
-  "Worn: the fletch at the quiver slot. No preparation ring exists (body-rings.ts), so this is the only world tell";
+  "Worn: the fletch at the quiver slot, the only world tell: no preparation ring exists";
 
 // 0 The Ranger is prepared, not the arrow -----------------------------------------------
 {
@@ -282,7 +282,7 @@ rows.push({
     }),
   ],
   captions: [
-    `${TAKE_CAP}the glass head, the edge white at half alpha over an Energy-blue hairline. The spark's rim is gold: board A's elite rim, on the take. The renderer's sigil is at the feet.`,
+    `${TAKE_CAP}the glass head, edge white at half alpha over a blue hairline. The spark's rim is gold, board A's elite rim. The renderer's sigil is at the feet.`,
     `${NO_RING}. The glass: the fletch with a pane for a head, white at half alpha with a blue hairline and a glint, and the gold band every elite wears on the shaft.`,
     "The land, a hit: the renderer's gold star and float, nothing of ours. attackDamageDelta +16 has no event and no look; the hit is a plain hit that happens to be heavier. The float carries the number, as it should.",
     "The other case, a block: the renderer's guard beat and Block float on the arrow's own message, and the rider's own message under ranger.glass-arrows with applied bleeding on the blocker: the shatter, five glass shards off the guard point.",
@@ -326,7 +326,7 @@ rows.push({
   ],
   captions: [
     `${TAKE_CAP}the plain head inside a steel bracket pair, a sight. Nothing in the take says cheaper: the cost discount has no event, before or after.`,
-    `${NO_RING}. The bracket: the plain fletch with two steel brackets round the head. The one token with a frame on it, and the frame is empty: it is the Ranger's eye, not a payoff.`,
+    `${NO_RING}. The bracket: the plain fletch with two steel brackets round the head. The one token with a frame, and the frame is empty: the Ranger's eye, not a payoff.`,
     "The land, an attack skill's arrow: board A's strike and push from the skill's own message, and beside it the rider's own message under ranger.expert-focus with one damage: the focus, the bracket pair twice the size closing on the entry, 300 ms.",
     "The other case, a plain arrow: the renderer's gold star, nothing of ours. onAttackHit here is attack skills only; a plain shot under Expert Focus fires no rider and logs no message. The discount never shows anywhere.",
   ],
@@ -348,7 +348,7 @@ rows.push({
   ],
   captions: [
     `${TAKE_CAP}the stake, no arrow at all. The one preparation that never touches an arrow gets the one token that is not one: an iron stake with a green knot and a trap's teeth.`,
-    `${NO_RING}. The stake: an iron peg standing at the slot, a fletch-green knot at its head, two steel teeth at its foot, the elite band across. It says trapper, and it says nothing is on the arrows.`,
+    `${NO_RING}. The stake: an iron peg standing at the slot, a fletch-green knot at its head, two steel teeth at its foot, the elite band across. It says trapper, and nothing is on the arrows.`,
     "The land: the renderer's gold star, nothing of ours. Trapper's Focus has no onAttackHit, no onAttackBlocked, no trigger; an arrow under it is a plain arrow in every message. The stake is the whole look.",
     "The other case, laying a trap: the renderer's cast glow (a trap is not an attack) and the stake at the slot. The interrupt resistance and the +3 log nothing. Nothing of ours claims a trap; the traps are their own board. Open: whether this row moves there.",
   ],
@@ -367,8 +367,8 @@ rows.push({
     }),
   ],
   captions: [
-    `${TAKE_CAP}the barbed head, two back-swept barbs at its base. The -40 armor is a skill-effect worn for the 2 s, barbed-arrows-armor, and is an amount: cut. The take shows the barb, not the guard down.`,
-    `${NO_RING}. The barb: the fletch with two back-swept barbs at the head's base, iron with a steel edge. It is the head that will leave the hooks, and nothing else about it is sharp.`,
+    `${TAKE_CAP}the barbed head, two back-swept barbs at its base. The -40 armor (barbed-arrows-armor, a skill-effect for the 2 s) is an amount: cut. The take shows the barb only.`,
+    `${NO_RING}. The barb: the fletch with two back-swept barbs at the head's base, iron with a steel edge. It is the head that will leave the hooks.`,
     "The land, a plain arrow: the renderer's gold star, and beside it the rider's own message under ranger.barbed-arrows with applied bleeding: the hooks, two back-swept iron hooks standing out of the entry, lit tips. The drops are the renderer's bleeding cue.",
     "Under an attack skill, Determined Shot: board D's drive from the skill's message, the hooks from the rider's, the same tick, two looks that do not repaint each other. Not board A's barb: Pin Down's ticks sit on the shaft, at the legs.",
   ],
@@ -388,8 +388,8 @@ rows.push({
     ),
   ],
   captions: [
-    `${TAKE_CAP}the barbed head with the vanes grown to two leaves, gold-rimmed spark. Melandru is the Ranger's goddess; the leaf is the family's green at a size the vanes never are.`,
-    `${NO_RING}. The leaf: the barbed fletch with two fletch-green leaves for vanes and the elite band. The leaves are the token's; they do not fall until the rider finds an enchantment.`,
+    `${TAKE_CAP}the barbed head with the vanes grown to two leaves, gold-rimmed spark. The leaf is the family's green at a size the vanes never are.`,
+    `${NO_RING}. The leaf: the barbed fletch with two fletch-green leaves for vanes and the elite band. They do not fall until the rider finds an enchantment.`,
     "The land on a foe with no enchantment: the renderer's gold star, and the rider's own message with applied bleeding: the hooks and the renderer's drops, Barbed Arrows' land exactly. The leaf said Melandru's; the hooks say it bit.",
     "On an enchanted foe: the rider's message carries one damage as well. The leaf-fall, three leaves scattering off the entry up and away from the flight, 400 ms. damage >= 1 is the key, never the 24; the renderer's float carries the number.",
   ],
@@ -504,8 +504,8 @@ extraRow(
   const grid = /** @type {Array<[Pt, string]>} */ ([]);
   const labels = /** @type {Record<string, string>} */ ({
     "seeking-arrows": "Seeking",
-    "read-the-wind": "Read the Wind",
-    "rapid-fire": "Rapid Fire",
+    "read-the-wind": "Wind",
+    "rapid-fire": "Rapid",
     "glass-arrows": "Glass",
     "marksmans-wager": "Wager",
     "expert-focus": "Expert",
@@ -604,7 +604,7 @@ const svg =
   text(
     LEFT,
     22,
-    "#5273 Ranger slice, Marksmanship, Expertise and Wilderness Survival board E: the preparations. The Ranger is prepared, not the arrow",
+    "#5273 Ranger slice, board E: the preparations. The Ranger is prepared, not the arrow",
     16,
     "#f0f3f6",
   ) +

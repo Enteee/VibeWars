@@ -199,12 +199,15 @@ export const steelPreparationVocab = (S) => {
     if (o.mote === true) s += disc(...add(nock, d, -u(1.2)), u(1.7), STEEL.energy, 0.95 * a);
     if (o.elite === true) {
       const m = add(p, d, -u(0.5));
-      s += line(
-        [add(m, side, -u(1.8)), add(m, side, u(1.8))],
+      s += poly(
+        [
+          add(add(m, side, -u(1.8)), d, -u(0.8)),
+          add(add(m, side, u(1.8)), d, -u(0.8)),
+          add(add(m, side, u(1.8)), d, u(0.8)),
+          add(add(m, side, -u(1.8)), d, u(0.8)),
+        ],
         STEEL.eliteGold,
-        u(1.6),
         a,
-        `stroke-linecap="butt"`,
       );
     }
     s += head(tip, d, side);
@@ -245,12 +248,15 @@ export const steelPreparationVocab = (S) => {
     s +=
       disc(top[0], top[1], u(1.9), ARROW.fletchDark, a) +
       disc(top[0], top[1], u(1.2), ARROW.fletch, a);
-    s += line(
-      [add(p, [-1, 0], u(1.8)), add(p, [1, 0], u(1.8))],
+    s += poly(
+      [
+        add(p, [-1.8, -0.7], u(1)),
+        add(p, [1.8, -0.7], u(1)),
+        add(p, [1.8, 0.7], u(1)),
+        add(p, [-1.8, 0.7], u(1)),
+      ],
       STEEL.eliteGold,
-      u(1.4),
       a,
-      `stroke-linecap="butt"`,
     );
     return s;
   };
@@ -326,12 +332,12 @@ export const steelPreparationVocab = (S) => {
     let s = "";
     for (const sg of [-1, 1]) {
       const root = add(add(e, d, -u(1)), side, sg * u(1.2));
-      const out = add(add(e, d, -u(5.2)), side, sg * u(4.2));
+      const out = add(add(e, d, -u(6)), side, sg * u(5));
       const inner = add(add(e, d, -u(3)), side, sg * u(1.4));
       s +=
         poly([root, out, inner], STEEL.iron, 1) +
-        line([add(root, d, -u(0.4)), add(out, d, u(0.5))], STEEL.steel, u(0.9), 1) +
-        disc(out[0], out[1], u(0.7), STEEL.edge, 0.9);
+        line([add(root, d, -u(0.4)), add(out, d, u(0.5))], STEEL.edge, u(1.1), 0.95) +
+        disc(out[0], out[1], u(1), STEEL.edge, 1);
     }
     return s;
   };
