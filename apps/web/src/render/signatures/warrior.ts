@@ -3,10 +3,14 @@
 import { capped } from "../fire-signatures.js";
 import type { SignatureTable } from "../skill-signatures.js";
 import {
+  AGONIZING_CHOP,
+  AXE_RAKE,
+  AXE_TWIST,
   DECAPITATE,
   DISMEMBER,
   EVISCERATE,
   EXECUTIONERS_STRIKE,
+  LACERATING_CHOP,
   SWIFT_CHOP,
 } from "../steel-axe.js";
 import {
@@ -99,4 +103,9 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.dismember": DISMEMBER,
   "warrior.swift-chop": SWIFT_CHOP,
   "warrior.decapitate": DECAPITATE,
+  // Axe Mastery: the cash-ins and the chop on the fallen (#5525).
+  "warrior.axe-twist": AXE_TWIST,
+  "warrior.axe-rake": AXE_RAKE,
+  "warrior.agonizing-chop": AGONIZING_CHOP,
+  "warrior.lacerating-chop": LACERATING_CHOP,
 };

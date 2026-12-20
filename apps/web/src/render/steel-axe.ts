@@ -40,6 +40,7 @@ import type {
 import {
   blowAlpha,
   floorAlpha,
+  foeHand,
   handBounds,
   HEAVY,
   STAMP_SECONDS,
@@ -57,6 +58,7 @@ import {
   IRON_DARK,
   lerpPoint,
   paintCut,
+  paintSpark,
   paintStamp,
   STEEL,
   STEEL_EDGE,
@@ -73,6 +75,8 @@ export const HAFT = 0x7a5a3a;
 export const DRAIN = 0x5a8fc4;
 export const CRIT_FLASH = 0xfffbe8;
 export const DULL = 0x7a8088;
+/** The laceration's nicks, a lighter red than the opener's. */
+export const NICK = 0xe5534b;
 
 /** How far over the Warrior's shoulder the chop turns round, and how much higher Decapitate's, px. */
 export const PIVOT_RISE = 8;
@@ -114,6 +118,23 @@ const LINE_FAR_DEAD = 22;
 export const FLASH_RADIUS = 6;
 /** A turn round the body at chest height, seen on the level: half as tall as wide. */
 const HAND_FLAT = 0.5;
+/** The lodged head: its haft out toward the Warrior, px, and the head's half width across it and depth into the body. */
+export const HAFT_LONG = 14;
+const HEAD_HALF = 4.5;
+const HEAD_DEEP = 3;
+/** The twist round the head: its radius, px, and how far round it turns, rad. */
+export const TWIST_RADIUS = 8;
+const TWIST_TURN = 1.5 * Math.PI;
+/** The rake's three scores, px apart, and the scuff they end in on the floor, px across. */
+const RAKE_APART = 3;
+const SCUFF_HALF = 5;
+/** The wrench: where the haft bends, of its length, how far back the bent end levers, rad, and how much longer it pulls, px. */
+const WRENCH_BEND = 0.55;
+const WRENCH_LEVER = 0.5;
+const WRENCH_PULL = 5;
+/** The laceration's three nicks: px apart along the chop, and long across it. */
+const NICK_APART = 4;
+const NICK_LONG = 5;
 
 /** The opener's cut: the gash pried apart, both lips lit, three drops thrown on. */
 const OPENER: CutShape = {
@@ -291,13 +312,6 @@ export const headsman: AxePayoff = (painter, frame, hit, swing) => {
   star(painter, near, FLASH_RADIUS, CRIT_FLASH, 0.95 * alpha, 6);
 };
 
-/** A foe's weapon hand toward `toward`: on its rim, a quarter turn off the line. */
-function handOf(hit: ImpactHit, toward: Point): Point {
-  const chest = chestAt(hit.at, hit.tall);
-  const way = turn(along(chest, toward), 0.55);
-  return step(chest, { x: way.x, y: way.y * HAND_FLAT }, ACTOR_RADIUS + 1);
-}
-
 /** The threads: from the foe the kill struck to each foe it weakened, a dull notch at its weapon hand. */
 export const threads: AxeMark = (painter, frame) => {
   const alpha = blowAlpha(frame.age, frame.reducedMotion);
@@ -310,7 +324,7 @@ export const threads: AxeMark = (painter, frame) => {
     if (hit === dead || !hit.applied.includes("weakness")) {
       continue;
     }
-    const hand = handOf(hit, from);
+    const hand = foeHand(chestAt(hit.at, hit.tall), from);
     const start = step(from, along(from, hand), ACTOR_RADIUS);
     const way = along(start, hand);
     const side = turn(way, Math.PI / 2);
@@ -341,13 +355,168 @@ export const drain: AxeMark = (painter, frame) => {
   star(painter, hand, 3.2, ENERGY, 0.6 * alpha);
 };
 
+/** The lodged head's line: the stain it sinks into at the chest, and the way out toward the Warrior. */
+export interface Lodged {
+  readonly chest: Point;
+  readonly out: Point;
+}
+
+/** Where the head lodges in `hit`: at the renderer's Deep Wound stain, the haft out toward the Warrior, seen on the level. */
+export function lodgedOf(hit: ImpactHit, swing: AxeSwing): Lodged {
+  const chest = chestAt(hit.at, hit.tall);
+  const way = along(chest, chestAt(swing.from, CASTER_TALL));
+  return { chest, out: along({ x: 0, y: 0 }, { x: way.x, y: way.y * HAND_FLAT }) };
+}
+
+/** The axe head sunk into the stain, iron-outlined, its haft out to `end`. */
+function paintLodged(painter: SignaturePainter, lodged: Lodged, end: Point, alpha: number): void {
+  const { chest, out } = lodged;
+  const side = turn(out, Math.PI / 2);
+  const deep = step(chest, out, -HEAD_DEEP);
+  const head = [
+    step(chest, side, HEAD_HALF * 0.6),
+    step(deep, side, HEAD_HALF),
+    step(deep, side, -HEAD_HALF),
+    step(chest, side, -HEAD_HALF * 0.6),
+  ];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(head, true);
+  painter.lineStyle(1, IRON, alpha);
+  painter.strokePoints(head, true);
+  stroke(painter, [chest, end], 3.2, IRON, alpha);
+  stroke(painter, [chest, end], 2, HAFT, alpha);
+}
+
+/** A cash-in: the lodged head, and over it the tell that names the payoff, when the hit carries the payoff's field. */
+function cashIn(
+  paid: (hit: ImpactHit) => boolean,
+  tell: (painter: SignaturePainter, lodged: Lodged, hit: ImpactHit, alpha: number) => void,
+  haft: (lodged: Lodged) => Point[] = (lodged) => [
+    lodged.chest,
+    step(lodged.chest, lodged.out, HAFT_LONG),
+  ],
+): AxePayoff {
+  return (painter, frame, hit, swing) => {
+    const alpha = blowAlpha(frame.age, frame.reducedMotion);
+    if (!paid(hit) || alpha <= 0) {
+      return;
+    }
+    const lodged = lodgedOf(hit, swing);
+    const line = haft(lodged);
+    for (let index = 1; index < line.length; index += 1) {
+      const from = line[index - 1] ?? lodged.chest;
+      const to = line[index] ?? from;
+      if (index === 1) {
+        paintLodged(painter, lodged, to, alpha);
+      } else {
+        stroke(painter, [from, to], 3.2, IRON, alpha);
+        stroke(painter, [from, to], 2, HAFT, alpha);
+      }
+    }
+    tell(painter, lodged, hit, alpha);
+  };
+}
+
+/** The twist: a three-quarter steel turn round the head, ending in a lit arrowhead, when it weakened. Goes round. */
+export const twist: AxePayoff = cashIn(
+  (hit) => hit.applied.includes("weakness"),
+  (painter, { chest, out }, _hit, alpha) => {
+    const start = Math.atan2(out.y, out.x) + 0.4;
+    const turnRound: Point[] = [];
+    for (let index = 0; index <= 12; index += 1) {
+      const angle = start + (TWIST_TURN * index) / 12;
+      turnRound.push({
+        x: chest.x + Math.cos(angle) * TWIST_RADIUS,
+        y: chest.y + Math.sin(angle) * TWIST_RADIUS * 0.7,
+      });
+    }
+    stroke(painter, turnRound, 2.4, IRON, alpha);
+    stroke(painter, turnRound, 1.2, STEEL_EDGE, alpha);
+    const tip = turnRound[12] ?? chest;
+    const way = along(turnRound[11] ?? chest, tip);
+    const side = turn(way, Math.PI / 2);
+    const point = step(tip, way, 3.2);
+    const a = step(tip, side, 2.4);
+    const b = step(tip, side, -2.4);
+    painter.fillStyle(STEEL_EDGE, alpha);
+    painter.fillTriangle(a.x, a.y, point.x, point.y, b.x, b.y);
+    painter.lineStyle(0.8, IRON, alpha);
+    painter.strokePoints([a, point, b], true);
+  },
+);
+
+/** The rake: three scores dragged from the stain down the body to a scuff on the floor, when it crippled. Goes down. */
+export const rake: AxePayoff = cashIn(
+  (hit) => hit.applied.includes("crippled"),
+  (painter, { chest }, hit, alpha) => {
+    for (const across of [-1, 0, 1]) {
+      const top = { x: chest.x + across * RAKE_APART, y: chest.y + HEAD_DEEP };
+      const bottom = { x: hit.at.x + across * RAKE_APART * 1.4, y: hit.at.y - 1 };
+      stroke(painter, [top, bottom], 1.6, IRON, alpha);
+      stroke(painter, [top, bottom], 0.7, STEEL_EDGE, alpha);
+    }
+    const scuff = [-1, -0.5, 0, 0.5, 1].map((k, index) => ({
+      x: hit.at.x + k * SCUFF_HALF,
+      y: hit.at.y + (index % 2 === 0 ? 0.8 : -0.4),
+    }));
+    stroke(painter, scuff, 1.4, DULL, 0.9 * alpha);
+  },
+);
+
+/** The wrenched haft: bent at its middle, the far end levered back toward the Warrior and pulled long. */
+function wrenched({ chest, out }: Lodged): Point[] {
+  const bend = step(chest, out, HAFT_LONG * WRENCH_BEND);
+  const lever = { x: out.x, y: out.y + WRENCH_LEVER };
+  const back = along({ x: 0, y: 0 }, lever);
+  return [chest, bend, step(bend, back, HAFT_LONG * (1 - WRENCH_BEND) + WRENCH_PULL)];
+}
+
+/** The wrench: the haft levered back, two jolt ticks at the bend, a spark at the foe's hand, when it interrupted. Goes back. */
+export const wrench: AxePayoff = cashIn(
+  (hit) => hit.interrupted,
+  (painter, lodged, hit, alpha) => {
+    const [, bend = lodged.chest] = wrenched(lodged);
+    const side = turn(lodged.out, Math.PI / 2);
+    for (const k of [-1, 1]) {
+      const at = step(bend, lodged.out, k * 2);
+      stroke(painter, [step(at, side, -3), step(at, side, 3)], 1.2, STEEL_EDGE, alpha);
+    }
+    const toward = step(lodged.chest, lodged.out, HAFT_LONG);
+    paintSpark(painter, foeHand(chestAt(hit.at, hit.tall), toward), 5, alpha);
+  },
+  wrenched,
+);
+
+/** The laceration: three short nicks across the low chop's line on the fallen body, when it bled. */
+export const laceration: AxePayoff = (painter, frame, hit, swing) => {
+  const alpha = blowAlpha(frame.age, frame.reducedMotion);
+  if (!hit.applied.includes("bleeding") || alpha <= 0) {
+    return;
+  }
+  const way = along(swing.pivot, swing.bite);
+  const side = turn(way, Math.PI / 2 + 0.35);
+  for (const k of [-1, 0, 1]) {
+    const at = step(swing.bite, way, k * NICK_APART - 2);
+    const half = (NICK_LONG / 2) * (k === 0 ? 1 : 0.8);
+    stroke(painter, [step(at, side, -half), step(at, side, half)], 1.5, NICK, alpha);
+  }
+};
+
 /** A chop's own shape: the arc, the wedge's size, the stamp's weight, and a kill's stamp. */
 export interface Axe {
   readonly chop: ChopShape;
   readonly wedge: number;
+  /** The stamp's weight; 0 for none. */
   readonly stamp: number;
   /** The stamp on a foe the chop killed: Decapitate's full ring. */
   readonly kill?: number;
+  /** The chop on a lying foe it bled: Lacerating Chop's, low over the body. */
+  readonly bled?: Axe;
+}
+
+/** The chop `axe` lands on `hit`: its `bled` one when the hit bled. */
+function axeOn(axe: Axe, hit: ImpactHit): Axe {
+  return axe.bled !== undefined && hit.applied.includes("bleeding") ? axe.bled : axe;
 }
 
 /** The hits a chop lands on: those it struck. A blocked Swift Chop's onBlocked damage makes one. */
@@ -365,19 +534,23 @@ function axeImpact(axe: Axe, payoffs: readonly AxePayoff[], after: readonly AxeM
         return;
       }
       for (const hit of struck(frame)) {
-        const k = hit.dead && axe.kill !== undefined ? axe.kill : axe.stamp;
-        paintStamp(painter, hit.at, axeSwingOf(frame, hit, axe.chop).from, k, alpha);
+        const on = axeOn(axe, hit);
+        const k = hit.dead && on.kill !== undefined ? on.kill : on.stamp;
+        if (k > 0) {
+          paintStamp(painter, hit.at, axeSwingOf(frame, hit, on.chop).from, k, alpha);
+        }
       }
     },
     paintAir(painter, frame) {
       const alpha = blowAlpha(frame.age, frame.reducedMotion);
       for (const hit of struck(frame)) {
-        const swing = axeSwingOf(frame, hit, axe.chop);
-        const caught = axe.chop.catches === true && hit.blocked;
+        const on = axeOn(axe, hit);
+        const swing = axeSwingOf(frame, hit, on.chop);
+        const caught = on.chop.catches === true && hit.blocked;
         if (alpha > 0) {
-          paintChop(painter, swing, axe.chop, caught, alpha);
+          paintChop(painter, swing, on.chop, caught, alpha);
           if (!caught) {
-            paintWedge(painter, swing, axe.wedge, alpha);
+            paintWedge(painter, swing, on.wedge, alpha);
           }
         }
         for (const payoff of payoffs) {
@@ -432,4 +605,21 @@ export const DECAPITATE = axeSignature(
   { chop: { high: true, heavy: true, elite: true }, wedge: 1.3, stamp: HEAVY, kill: 2 },
   [opener, headsman],
   [threads, drain],
+);
+
+// --- Board D, the cash-ins and the chop on the fallen ----------------------------------
+
+/** The chop at 1; with Weakness applied, the lodged head and the twist. */
+export const AXE_TWIST = axeSignature({ chop: {}, wedge: 1, stamp: 1 }, [twist]);
+
+/** The chop at 1; with Crippled applied, the lodged head and the rake. */
+export const AXE_RAKE = axeSignature({ chop: {}, wedge: 1, stamp: 1 }, [rake]);
+
+/** The chop at 1; with the interrupt, the lodged head and the wrench. */
+export const AGONIZING_CHOP = axeSignature({ chop: {}, wedge: 1, stamp: 1 }, [wrench]);
+
+/** The chop at chest height; with Bleeding applied, the low chop, the low wedge, the laceration and no stamp. */
+export const LACERATING_CHOP = axeSignature(
+  { chop: {}, wedge: 1, stamp: 1, bled: { chop: { low: true }, wedge: 1, stamp: 0 } },
+  [laceration],
 );

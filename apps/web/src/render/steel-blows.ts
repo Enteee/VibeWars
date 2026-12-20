@@ -279,9 +279,9 @@ const gash: Payoff = (painter, frame, hit, swing) => {
   paintCut(painter, [top, mid, bottom], side, way, GASH, alpha);
 };
 
-/** The foe's hand toward the Warrior, as the study's: on its rim, a quarter turn off the line. */
-function foeHand(swing: Swing): Point {
-  return step(swing.chest, level(turn(along(swing.chest, swing.centre), 0.55)), ACTOR_RADIUS + 1);
+/** A foe's weapon hand toward `toward`, as the study's: on the rim of its chest, a quarter turn off the line. */
+export function foeHand(chest: Point, toward: Point): Point {
+  return step(chest, level(turn(along(chest, toward), 0.55)), ACTOR_RADIUS + 1);
 }
 
 /** A way round the body, seen on the level: flattened as the floor is. */
@@ -295,7 +295,7 @@ const parry: Payoff = (painter, frame, hit, swing) => {
   if (!hit.interrupted || alpha <= 0) {
     return;
   }
-  const hand = foeHand(swing);
+  const hand = foeHand(swing.chest, swing.centre);
   const toward = along(swing.chest, swing.centre);
   const wide = step(hand, level(turn(toward, 1.9)), 16);
   const ours = along(swing.centre, swing.chest);
