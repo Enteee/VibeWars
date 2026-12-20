@@ -118,6 +118,8 @@ describe("the signature registry (#5272)", () => {
  * Marksman's Wager's land, drawn only with the frame's `energy` or
  * `casterLost`: steel-preparations.test.ts tests them. So is Throw Dirt's puff
  * (#5533), drawn only on a hit it blinded: steel-footwork.test.ts tests it.
+ * So is Serpent's Quickness's snap (#5557), drawn only on a hit that lost
+ * the stance: steel-wild.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -244,6 +246,7 @@ const FLOURISHES: readonly string[] = [
   "ranger.barbed-arrows",
   "ranger.marksmans-wager",
   "ranger.throw-dirt",
+  "ranger.serpents-quickness",
 ];
 
 /**
