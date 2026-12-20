@@ -347,6 +347,8 @@ export interface ImpactHit {
   readonly targeted: boolean;
   /** Whether a blow was blocked on it (#5499): Splinter Shot's burst, read from the message's `attack-blocked`. */
   readonly blocked: boolean;
+  /** Whether a blow of it crit on this body (#5506): Keen Arrow's glint, read from the `damage` event's `critical`. */
+  readonly critical: boolean;
   /**
    * Whether it was dead in the snapshot when the strike was added, or has
    * died since (#5421): a hex's end trigger fires on death too, at a corpse.
@@ -367,6 +369,11 @@ export interface ImpactFrame {
   readonly hits: readonly ImpactHit[];
   /** Whether the caster gained energy from it. */
   readonly energy: boolean;
+  /**
+   * Whether it lengthened its caster's recharge (#5502): a `recharge-lengthened`
+   * on the caster, as Rage of the Ntouka's trigger puts on each adrenal use.
+   */
+  readonly lengthened: boolean;
   /** The longest Burning it set, s; 0 for none. */
   readonly burnSeconds: number;
   /** The health the caster gave up for it, summed (#5383); 0 for none. */
@@ -392,6 +399,23 @@ export interface ImpactFrame {
    * Tainted Flesh bearer a melee attacker struck; `undefined` for none seen.
    */
   readonly source: Point | undefined;
+  /**
+   * Where its caster shouted from and which way it faced (#5503): its feet,
+   * lifted as `casterFeet`, its facing and its radius, where the shout ring
+   * starts, pinned on the strike's first frame so a bark stays on the ring,
+   * which stays where the caster stood.
+   * `undefined` if the caster was never seen.
+   */
+  readonly shoutedFrom:
+    { readonly at: Point; readonly facing: Point; readonly radius: number } | undefined;
+  /** Whether its caster was knocked down when its message arrived (#5503): I Meant to Do That's wedge. */
+  readonly casterDown: boolean;
+  /**
+   * The feet of its caster's dead allies in compass range as it arrived
+   * (#5503), where each is drawn now, for an art that `wantsFallen`; one
+   * raised or gone is dropped. `[]` for any other.
+   */
+  readonly fallen: readonly Point[];
   /** How long since it landed, s. */
   readonly age: number;
   readonly reducedMotion: boolean;
@@ -419,6 +443,11 @@ export interface ImpactArt {
    * hand, `undefined` once gone; for an art drawn there, a thread between.
    */
   exploitedBounds?(exploited: Point, hand: Point | undefined): Box;
+  /**
+   * What it paints from its caster's hand, `undefined` once gone, to the
+   * dead allies it found (#5503): I Will Avenge You's threads.
+   */
+  fallenBounds?(fallen: readonly Point[], hand: Point | undefined): Box;
   /** What it paints round where its caster stepped from (#5411); for an art drawn there. */
   stepBounds?(from: Point): Box;
   /** What it paints round the body it came from (#5414); for an art drawn from there. */
@@ -442,6 +471,12 @@ export interface ImpactArt {
    */
   readonly energyOnly?: true;
   /**
+   * Whether it plays at its caster for a strike that only lengthened the
+   * caster's recharge and hit nobody (#5502): Rage of the Ntouka's flick. Only
+   * for an art that draws that case, as `energyOnly`.
+   */
+  readonly lengthenOnly?: true;
+  /**
    * Whether a body this strike only took statuses off is one of its hits
    * (#5374): Order of Apostasy's tear. Only for an art that draws that case:
    * any other would start playing on every body a strip touched.
@@ -453,6 +488,8 @@ export interface ImpactArt {
    * any other, as Guilt's stolen motes, plays on a strike with no hit.
    */
   readonly energyLossHits?: true;
+  /** Whether it reads its caster's dead allies (#5503): the scene finds `fallen` only for these. */
+  readonly wantsFallen?: true;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */
@@ -545,6 +582,12 @@ export interface OnBodyFrame {
    * minions Verata bound to it, for an art that `wantsBound`; 0 for any other.
    */
   readonly bound: number;
+  /**
+   * Its body's weapon tip, world px, lifted, where the renderer draws it this
+   * frame (#5502), for an art that `wantsTip`: a signet held in the blade.
+   * `undefined` for any other, knocked down, or holding nothing.
+   */
+  readonly tip: Point | undefined;
   /** Its body's and its status's, so two bodies never move as one. */
   readonly seed: number;
 }
@@ -563,6 +606,8 @@ export interface OnBodyArt {
   readonly wantsMinion?: true;
   /** Whether it counts the minions its body keeps by the eye (#5412): the scene finds `bound` only for these. */
   readonly wantsBound?: true;
+  /** Whether it hangs on its body's weapon tip (#5502): the scene finds `tip` only for these. */
+  readonly wantsTip?: true;
 }
 
 /**
@@ -674,6 +719,13 @@ export function strikeSeen(art: ImpactArt, frame: ImpactFrame, view: Box): boole
     art.sourceBounds !== undefined &&
     frame.source !== undefined &&
     overlaps(art.sourceBounds(frame.source), view)
+  ) {
+    return true;
+  }
+  if (
+    art.fallenBounds !== undefined &&
+    frame.fallen.length > 0 &&
+    overlaps(art.fallenBounds(frame.fallen, frame.caster), view)
   ) {
     return true;
   }

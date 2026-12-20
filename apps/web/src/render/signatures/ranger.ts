@@ -25,6 +25,16 @@ import {
   SAVAGE_SHOT,
 } from "../steel-interrupts.js";
 import {
+  BODY_SHOT,
+  DETERMINED_SHOT,
+  KEEN_ARROW,
+  MARAUDERS_SHOT,
+  OATH_SHOT,
+  PREPARED_SHOT,
+  SLOTH_HUNTERS_SHOT,
+  ZOJUNS_SHOT,
+} from "../steel-payoffs.js";
+import {
   ARCING_SHOT,
   BARRAGE,
   CALLED_SHOT,
@@ -72,4 +82,14 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.forked-arrow": FORKED_ARROW,
   "ranger.called-shot": CALLED_SHOT,
   "ranger.quick-shot": QUICK_SHOT,
+  // Marksmanship and Expertise, the payoffs (#5506).
+  "ranger.determined-shot": DETERMINED_SHOT,
+  "ranger.keen-arrow": KEEN_ARROW,
+  "ranger.prepared-shot": PREPARED_SHOT,
+  "ranger.sloth-hunters-shot": SLOTH_HUNTERS_SHOT,
+  "ranger.marauders-shot": MARAUDERS_SHOT,
+  "ranger.body-shot": BODY_SHOT,
+  "ranger.oath-shot": OATH_SHOT,
+  "ranger.zojuns-shot": ZOJUNS_SHOT,
+  "ranger.point-blank-shot": ZOJUNS_SHOT,
 };

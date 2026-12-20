@@ -35,6 +35,7 @@ const frame: OnBodyFrame = {
   hexed: false,
   minion: undefined,
   bound: 0,
+  tip: undefined,
   seed: 0,
 };
 

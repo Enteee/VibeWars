@@ -27,6 +27,7 @@ import {
   signatureStrikeOf,
   spiritDeathsOf,
   spiritPaymentsOf,
+  strikeInSnapshot,
   swingFlashFor,
   turnBeatsOf,
   type SignatureStrike,
@@ -873,14 +874,18 @@ describe("signature strikes (#5279)", () => {
           raised: false,
           targeted: false,
           blocked: false,
+          critical: false,
         },
       ],
       energy: true,
+      lengthened: false,
       burnSeconds: 3,
       casterPaid: 0,
       casterLost: false,
       casterApplied: [],
       stepped: false,
+      casterDown: false,
+      fallen: [],
     });
   });
 
@@ -932,6 +937,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
       {
         id: "me",
@@ -953,6 +959,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -987,6 +994,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
       {
         id: "me",
@@ -1008,6 +1016,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -1163,6 +1172,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -1205,6 +1215,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
     expect(signatureStrikeOf(burst)?.hits).toEqual([
@@ -1228,6 +1239,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
   });
@@ -1259,6 +1271,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
       },
     ]);
     expect(signatureStrikeOf(flash("me"))?.hits).toEqual([]);
@@ -1300,6 +1313,7 @@ describe("signature strikes (#5279)", () => {
           raised: false,
           targeted: true,
           blocked: false,
+          critical: false,
         },
       ]);
     });
@@ -1426,6 +1440,7 @@ describe("signature strikes (#5279)", () => {
           raised: false,
           targeted: true,
           blocked: false,
+          critical: false,
         },
       ]);
       expect(full("monk.orison-of-healing", "me")).toEqual([]);
@@ -1483,6 +1498,7 @@ describe("signature strikes (#5279)", () => {
           raised: true,
           targeted: false,
           blocked: false,
+          critical: false,
         },
       ]);
     });
@@ -1549,6 +1565,7 @@ describe("signature strikes (#5279)", () => {
       raised: false,
       targeted: false,
       blocked: false,
+      critical: false,
     };
     expect(
       signatureStrikeOf(
@@ -1593,6 +1610,28 @@ describe("signature strikes (#5279)", () => {
     ]);
   });
 
+  it("marks a critical blow on the body it struck, never one of its own or another (#5506)", () => {
+    const keen = (events: CombatMessage["events"]): CombatMessage => ({
+      ...mindBurn,
+      skillId: "ranger.keen-arrow",
+      events,
+    });
+    const blow = (targetId: string, critical: boolean) =>
+      ({ kind: "damage", targetId, amount: 20, unreduced: 20, critical }) as const;
+    // The blow that crit, and the `onCritical` packet after it, which never does.
+    const critical = signatureStrikeOf(keen([blow("them", true), blow("them", false)]));
+    expect(critical?.hits.map(({ id, damage, critical }) => ({ id, damage, critical }))).toEqual([
+      { id: "them", damage: 2, critical: true },
+    ]);
+    const plain = signatureStrikeOf(keen([blow("them", false), blow("near", false)]));
+    expect(plain?.hits.every((hit) => !hit.critical)).toBe(true);
+    const one = signatureStrikeOf(keen([blow("them", true), blow("near", false)]));
+    expect(one?.hits.map(({ id, critical }) => ({ id, critical }))).toEqual([
+      { id: "them", critical: true },
+      { id: "near", critical: false },
+    ]);
+  });
+
   it("makes a plain hit of a Bleeding alone on a foe, what Ulcerous Lungs' cough plays on (#5376)", () => {
     const cough: CombatMessage = {
       ...mindBurn,
@@ -1621,6 +1660,7 @@ describe("signature strikes (#5279)", () => {
         raised: false,
         targeted: false,
         blocked: false,
+        critical: false,
         applied: ["bleeding"],
       },
     ]);
@@ -1817,6 +1857,49 @@ describe("playsAtCaster (#5386)", () => {
       events: [...beat.events, { kind: "heal", targetId: "me", amount: 20 }],
     });
     expect(struck !== undefined && playsAtCaster(struck, other)).toBe(false);
+  });
+});
+
+describe("a lengthened recharge (#5502)", () => {
+  /** Rage of the Ntouka's trigger on an adrenal use: its only event lengthens the bearer's recharge. */
+  const rage: CombatMessage = {
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "warrior.rage-of-the-ntouka",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [
+      { kind: "recharge-lengthened", targetId: "me", skillId: "warrior.bulls-strike", seconds: 3 },
+    ],
+  };
+
+  it("hits nobody and plays at the caster only for an art that draws it", () => {
+    const strike = signatureStrikeOf(rage);
+    const art = signatureOf("warrior.rage-of-the-ntouka")?.impact;
+    const other = signatureOf("elementalist.mind-burn")?.impact;
+    if (strike === undefined || art === undefined || other === undefined) {
+      throw new Error("Rage of the Ntouka and Mind Burn have impacts");
+    }
+    expect(strike).toMatchObject({ onCaster: false, hits: [], lengthened: true, energy: false });
+    expect(playsAtCaster(strike, art)).toBe(true);
+    expect(playsAtCaster(strike, other)).toBe(false);
+    expect(playsAtCaster({ ...strike, lengthened: false }, art)).toBe(false);
+  });
+
+  it("is never set by a recharge lengthened on another body", () => {
+    const strike = signatureStrikeOf({
+      ...rage,
+      events: [
+        {
+          kind: "recharge-lengthened",
+          targetId: "them",
+          skillId: "warrior.bulls-strike",
+          seconds: 3,
+        },
+      ],
+    });
+    expect(strike?.lengthened).toBe(false);
   });
 });
 
@@ -2386,5 +2469,74 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
     });
     expect(spiritDeathsOf(killed("shelter"), lookOf)).toEqual(["shelter"]);
     expect(spiritDeathsOf(killed("rat"), lookOf)).toEqual([]);
+  });
+});
+
+describe("strikeInSnapshot (#5503)", () => {
+  const shout = (skillId: string, targetId: string): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "skill-used", casterId: "me", skillId, targetId }],
+  });
+  const strikeOf = (message: CombatMessage) => {
+    const strike = signatureStrikeOf(message);
+    const art = signatureOf(message.skillId)?.impact;
+    if (strike === undefined || art === undefined) {
+      throw new Error(`${message.skillId} has an impact`);
+    }
+    return { strike, art };
+  };
+  const body = (id: string, at: Partial<PlayerSnapshot>): PlayerSnapshot => ({
+    ...player(id),
+    ...at,
+  });
+
+  it("gives You Will Die the foe as its one hit, targeted, and I Meant to Do That none, at the caster", () => {
+    const die = strikeOf(shout("warrior.you-will-die", "them"));
+    expect(die.strike.hits).toHaveLength(1);
+    expect(die.strike.hits[0]).toMatchObject({ id: "them", targeted: true });
+    const meant = strikeOf(shout("warrior.i-meant-to-do-that", "me"));
+    expect(meant.strike.hits).toEqual([]);
+    expect(playsAtCaster(meant.strike, meant.art)).toBe(true);
+    expect(meant.strike).toMatchObject({ casterDown: false, fallen: [] });
+  });
+
+  it("reads casterDown from the snapshot caster's knockdown", () => {
+    const { strike, art } = strikeOf(shout("warrior.i-meant-to-do-that", "me"));
+    const down = {
+      ...SNAPSHOT,
+      players: [body("me", { knockdownRemaining: 1.5 }), player("them")],
+    };
+    expect(strikeInSnapshot(strike, art, down).casterDown).toBe(true);
+    expect(strikeInSnapshot(strike, art, SNAPSHOT).casterDown).toBe(false);
+  });
+
+  it("finds the caster's dead allies on its layer in compass range, for an art that wants them", () => {
+    const { strike, art } = strikeOf(shout("warrior.i-will-avenge-you", "me"));
+    const snapshot = {
+      ...SNAPSHOT,
+      players: [
+        body("me", { dead: false }),
+        body("near", { dead: true, x: 900 }),
+        body("edge", { dead: true, x: 100 + 1700 }),
+        body("far", { dead: true, x: 100 + 1701 }),
+        body("living", { x: 300 }),
+        body("foe", { dead: true, team: 1, x: 200 }),
+        body("up", { dead: true, layer: 1, x: 200 }),
+      ],
+    };
+    expect(strikeInSnapshot(strike, art, snapshot).fallen).toEqual(["near", "edge"]);
+    // Never the caster, though dead.
+    const deadCaster = {
+      ...snapshot,
+      players: [body("me", { dead: true }), ...snapshot.players.slice(1)],
+    };
+    expect(strikeInSnapshot(strike, art, deadCaster).fallen).not.toContain("me");
+    const other = strikeOf(shout("warrior.i-will-survive", "me"));
+    expect(strikeInSnapshot(other.strike, other.art, snapshot).fallen).toEqual([]);
   });
 });

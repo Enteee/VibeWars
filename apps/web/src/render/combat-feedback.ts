@@ -1,8 +1,10 @@
 import {
   type CreatureLook,
+  distanceWithinRange,
   findStatusDefinition,
   getSkill,
   isWeaponId,
+  RANGE_COMPASS,
   vec2,
   WEAPONS,
 } from "@vibewars/game-core";
@@ -137,6 +139,8 @@ export interface StrikeHit {
   readonly targeted: boolean;
   /** Whether a blow of this strike was blocked on it (#5499): an `attack-blocked` on a body it touched. */
   readonly blocked: boolean;
+  /** Whether a blow of this strike crit on it (#5506): a `damage` with `critical`, Keen Arrow's glint. */
+  readonly critical: boolean;
 }
 
 /** A strike of a skill with a signature impact (#5279, ADR-0070), read from its message. */
@@ -153,6 +157,8 @@ export interface SignatureStrike {
   readonly hits: readonly StrikeHit[];
   /** Whether the caster gained energy from it. */
   readonly energy: boolean;
+  /** Whether it lengthened its caster's recharge (#5502): Rage of the Ntouka's trigger. */
+  readonly lengthened: boolean;
   /** The longest Burning it set, s; 0 for none. */
   readonly burnSeconds: number;
   /** The health its caster gave up for it (#5383): its `sacrifice` events on the caster, summed. */
@@ -171,16 +177,31 @@ export interface SignatureStrike {
   readonly spentId: string | undefined;
   /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
   readonly stepped: boolean;
+  /**
+   * Whether its caster was knocked down in the snapshot it arrived with
+   * (#5503): a shout goes off from the floor, as I Meant to Do That does.
+   */
+  readonly casterDown: boolean;
+  /**
+   * Its caster's dead allies on its layer within compass range in that
+   * snapshot (#5503), for an art that `wantsFallen`: I Will Avenge You's
+   * threads. `[]` for any other.
+   */
+  readonly fallen: readonly string[];
 }
 
 /**
  * Whether a strike that hit nobody plays where its caster stands: one cast on
  * its caster (#5336), or one that only gave it Energy, for an art that draws
- * that (#5386), an Ether sash's beat.
+ * that (#5386), an Ether sash's beat, or only lengthened its recharge (#5502),
+ * Rage of the Ntouka's flick.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
-    strike.hits.length === 0 && (strike.onCaster || (strike.energy && art.energyOnly === true))
+    strike.hits.length === 0 &&
+    (strike.onCaster ||
+      (strike.energy && art.energyOnly === true) ||
+      (strike.lengthened && art.lengthenOnly === true))
   );
 }
 
@@ -204,6 +225,7 @@ interface StrikeTally {
   raised: boolean;
   targeted: boolean;
   blocked: boolean;
+  critical: boolean;
 }
 
 /** One Disease catch (#5414): the diseased body it walked from and the one that caught it. */
@@ -296,6 +318,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       raised: false,
       targeted: false,
       blocked: false,
+      critical: false,
     };
     hits.set(id, known);
     return known;
@@ -309,6 +332,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
   const gained = new Set<string>();
   const blocked = new Set<string>();
   let energy = false;
+  let lengthened = false;
   let burnSeconds = 0;
   let casterPaid = 0;
   let casterLost = false;
@@ -320,7 +344,10 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     }
     if (event.kind === "damage" || event.kind === "life-stolen") {
       // A steal is the foe's damage event, its caster's heal another (#5332).
-      hitOf(event.targetId).damage += 1;
+      const struck = hitOf(event.targetId);
+      struck.damage += 1;
+      // A critical blow marks the body it made a hit of, never one of its own (#5506).
+      struck.critical ||= event.kind === "damage" && event.critical;
     } else if (event.kind === "health-loss") {
       // Health a foe loses to a hex is its damage, as Spoil Victor's bite (#5354);
       // any body's, its caster's too, is counted, as Order of Apostasy's price (#5374).
@@ -366,6 +393,9 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
       blocked.add(event.targetId);
     } else if (event.kind === "energy-gain" && event.targetId === message.casterSessionId) {
       energy = true;
+    } else if (event.kind === "recharge-lengthened" && event.targetId === message.casterSessionId) {
+      // Never a hit: the flick is drawn at the caster (#5502).
+      lengthened = true;
     } else if (event.kind === "energy-gain") {
       // Another body's, as Power Return's refund to its foe, is that hit's (#5476).
       gained.add(event.targetId);
@@ -454,13 +484,46 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     ),
     hits: [...hits].map(([id, hit]) => ({ id, ...hit })),
     energy,
+    lengthened,
     burnSeconds,
     casterPaid,
     casterLost,
     casterApplied: applied.get(message.casterSessionId) ?? [],
     spentId,
     stepped,
+    casterDown: false,
+    fallen: [],
   };
+}
+
+/**
+ * A strike with what its caster's snapshot tells (#5503): whether it was
+ * down, and, for an art that `wantsFallen`, its dead allies, as the
+ * server's `dead-allies-within` counts them, but on its layer alone.
+ */
+export function strikeInSnapshot(
+  strike: SignatureStrike,
+  art: ImpactArt,
+  snapshot: MatchSnapshot,
+): SignatureStrike {
+  const caster = snapshot.players.find((p) => p.sessionId === strike.casterId);
+  if (caster === undefined) {
+    return strike;
+  }
+  const fallen =
+    art.wantsFallen === true
+      ? snapshot.players
+          .filter(
+            (p) =>
+              p.dead &&
+              p.sessionId !== caster.sessionId &&
+              p.team === caster.team &&
+              p.layer === caster.layer &&
+              distanceWithinRange(vec2(p.x, p.y), vec2(caster.x, caster.y), RANGE_COMPASS),
+          )
+          .map((p) => p.sessionId)
+      : [];
+  return { ...strike, casterDown: caster.knockdownRemaining > 0, fallen };
 }
 
 const COLOURS: Record<FloatingCue["tone"], number> = {
@@ -601,8 +664,9 @@ export function showCombatFeedback(
   }
   // A signature strike plays its own look in place of the generic mark.
   const strike = signatureStrikeOf(message);
-  if (strike !== undefined) {
-    scene.addSignatureStrike(strike);
+  const art = signatureOf(message.skillId)?.impact;
+  if (strike !== undefined && art !== undefined) {
+    scene.addSignatureStrike(strikeInSnapshot(strike, art, snapshot));
   }
   if (
     message.events.some(

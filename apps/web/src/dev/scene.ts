@@ -454,14 +454,18 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             raised: false,
             targeted: false,
             blocked: false,
+            critical: false,
           })),
           energy: hits % 3 === 0,
+          lengthened: false,
           burnSeconds: 3,
           casterPaid: 0,
           casterLost: false,
           casterApplied: [],
           spentId: undefined,
           stepped: false,
+          casterDown: false,
+          fallen: [],
         });
       }
       const clock = (performance.now() - startedAt) / 1000;

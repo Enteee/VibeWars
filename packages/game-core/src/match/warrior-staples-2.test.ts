@@ -420,3 +420,217 @@ describe("the texts (#1592)", () => {
     );
   });
 });
+
+describe("the ends and the trigger the signatures read (#5502)", () => {
+  const SIGNETS_BAR = ["warrior.power-attack", SHIELD_STANCE];
+  const POWER_ATTACK = "warrior.power-attack";
+
+  /** `w` swings at `f` once: every log entry until the swing landed or was blocked. */
+  function swung(sim: MatchSimulation) {
+    expect(sim.requestAttack("w", "f")).toEqual({ ok: true });
+    for (let i = 0; i < 4 * RULES.tickRateHz; i += 1) {
+      const entries = sim.step(DT).log.filter((entry) => entry.sourceId === "w");
+      const swing = entries.find(
+        (entry) =>
+          entry.cause === "weapon" &&
+          entry.events.some(
+            (event) =>
+              (event.kind === "damage" && event.targetId === "f") ||
+              event.kind === "attack-blocked",
+          ),
+      );
+      if (swing !== undefined) {
+        return swing;
+      }
+    }
+    throw new Error("w's swing never landed");
+  }
+
+  /** `w` uses the bar's `skillId` on `f`: every log entry until the skill's own was logged. */
+  function usedLogging(sim: MatchSimulation, bar: readonly string[], skillId: string) {
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", bar.indexOf(skillId))?.check).toEqual({ ok: true });
+    const entries = [];
+    for (let i = 0; i < 5 * RULES.tickRateHz; i += 1) {
+      entries.push(...sim.step(DT).log.filter((entry) => entry.sourceId === "w"));
+      if (entries.some((entry) => entry.skillId === skillId)) {
+        // A trigger it fired is logged in the same tick, or the next.
+        entries.push(...sim.step(DT).log.filter((entry) => entry.sourceId === "w"));
+        return entries;
+      }
+    }
+    throw new Error(`${skillId} never landed`);
+  }
+
+  const expired = (events: readonly CombatEvent[], statusId: string): boolean =>
+    events.some(
+      (event) =>
+        event.kind === "status-expired" && event.targetId === "w" && event.statusId === statusId,
+    );
+
+  it("Signet of Strength's last attack, blocked, ends it in the swing's own entry", () => {
+    const sim = match([], warrior({ skillBar: SIGNETS_BAR }));
+    const w = get(sim, "w").combatant;
+    w.statuses.apply("signet-of-strength", Number.POSITIVE_INFINITY, "w", NO_RANKS);
+    const held = w.statuses.get("signet-of-strength");
+    if (held === undefined) {
+      throw new Error("no signet");
+    }
+    held.attacksMadeLeft = 1;
+    get(sim, "f").combatant.statuses.apply("shield-bash", 10, "f", NO_RANKS);
+    const swing = swung(sim);
+    expect(swing.events.some((event) => event.kind === "attack-blocked")).toBe(true);
+    expect(expired(swing.events, "signet-of-strength")).toBe(true);
+    expect(w.statuses.has("signet-of-strength")).toBe(false);
+  });
+
+  it("Signet of Strength's last attack, an attack skill, ends it under that skill", () => {
+    const sim = match([], warrior({ skillBar: SIGNETS_BAR }));
+    const w = get(sim, "w").combatant;
+    gainStrikes(w, 10, 0);
+    w.statuses.apply("signet-of-strength", Number.POSITIVE_INFINITY, "w", NO_RANKS);
+    const held = w.statuses.get("signet-of-strength");
+    if (held === undefined) {
+      throw new Error("no signet");
+    }
+    held.attacksMadeLeft = 1;
+    const entries = usedLogging(sim, SIGNETS_BAR, POWER_ATTACK);
+    const own = entries.filter((entry) => entry.skillId === POWER_ATTACK);
+    expect(own.some((entry) => expired(entry.events, "signet-of-strength"))).toBe(true);
+    expect(w.statuses.has("signet-of-strength")).toBe(false);
+  });
+
+  it("Signet of Stamina ends in a plain hit's entry, and a blocked swing keeps it", () => {
+    const sim = match([], warrior({ skillBar: SIGNETS_BAR }));
+    const w = get(sim, "w").combatant;
+    w.statuses.apply("signet-of-stamina", Number.POSITIVE_INFINITY, "w", NO_RANKS);
+    get(sim, "f").combatant.statuses.apply("shield-bash", 10, "f", NO_RANKS);
+    const blocked = swung(sim);
+    expect(blocked.events.some((event) => event.kind === "attack-blocked")).toBe(true);
+    expect(w.statuses.has("signet-of-stamina")).toBe(true);
+    // Shield Bash knocked `w` down: it stands again first.
+    while (w.knockdownRemaining > 0) {
+      sim.step(DT);
+    }
+    const hit = swung(sim);
+    expect(damageTo(hit.events, "f").length).toBeGreaterThan(0);
+    expect(expired(hit.events, "signet-of-stamina")).toBe(true);
+  });
+
+  it("Rage of the Ntouka logs its own entry, only the lengthened recharge, on an adrenal use", () => {
+    const sim = match([], warrior({ equipment: AXE }));
+    usedQuietly(sim, RAGE_OF_THE_NTOUKA);
+    const entries = usedLogging(sim, BAR, CLEAVE);
+    const rage = entries.filter((entry) => entry.skillId === RAGE_OF_THE_NTOUKA);
+    expect(rage).toHaveLength(1);
+    expect(rage[0]?.cause).toBe("skill");
+    expect(rage[0]?.events).toEqual([
+      { kind: "recharge-lengthened", targetId: "w", skillId: CLEAVE, seconds: 3 },
+    ]);
+  });
+
+  it("Rage of the Ntouka logs nothing of its own on a non-adrenal use", () => {
+    const sim = match();
+    usedQuietly(sim, RAGE_OF_THE_NTOUKA);
+    const entries = usedLogging(sim, BAR, SHIELD_STANCE);
+    expect(entries.filter((entry) => entry.skillId === RAGE_OF_THE_NTOUKA)).toEqual([]);
+  });
+});
+
+describe("the shouts and the breath the signatures read (#5503)", () => {
+  const YOU_WILL_DIE = "warrior.you-will-die";
+  const I_MEANT_TO_DO_THAT = "warrior.i-meant-to-do-that";
+  const I_WILL_AVENGE_YOU = "warrior.i-will-avenge-you";
+  const LIONS_COMFORT = "warrior.lions-comfort";
+  const FLOURISH = "warrior.flourish";
+  const POWER_ATTACK = "warrior.power-attack";
+  const SHOUTS_BAR = [
+    YOU_WILL_DIE,
+    I_MEANT_TO_DO_THAT,
+    I_WILL_AVENGE_YOU,
+    LIONS_COMFORT,
+    FLOURISH,
+    POWER_ATTACK,
+    "warrior.signet-of-strength",
+  ];
+  /** What the wire drops, so the client never sees it (`wire.ts`). */
+  const WIRE_DROPPED = new Set<CombatEvent["kind"]>(["adrenaline-gained", "effect-skipped"]);
+
+  /** `w` uses `skillId` on `f`: that skill's own log entries, once it is logged. */
+  function entriesOf(sim: MatchSimulation, skillId: string) {
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", SHOUTS_BAR.indexOf(skillId))?.check).toEqual({ ok: true });
+    for (let i = 0; i < 5 * RULES.tickRateHz; i += 1) {
+      const own = sim
+        .step(DT)
+        .log.filter((entry) => entry.sourceId === "w" && entry.skillId === skillId);
+      if (own.length > 0) {
+        return own;
+      }
+    }
+    throw new Error(`${skillId} never landed`);
+  }
+  const shouter = (more: readonly ParticipantSpec[] = []) =>
+    match(more, warrior({ skillBar: SHOUTS_BAR }));
+  const kinds = (events: readonly CombatEvent[]) =>
+    events.filter((event) => !WIRE_DROPPED.has(event.kind)).map((event) => event.kind);
+
+  it("You Will Die logs skill-used on the foe and nothing else kept, above and below 90%", () => {
+    for (const share of [1, 0.5]) {
+      const sim = shouter();
+      const f = get(sim, "f").combatant;
+      f.health = f.maxHealth * share;
+      const [entry, ...rest] = entriesOf(sim, YOU_WILL_DIE);
+      expect(rest).toEqual([]);
+      expect(entry?.events[0]).toMatchObject({ kind: "skill-used", targetId: "f" });
+      expect(kinds(entry?.events ?? [])).toEqual(["skill-used"]);
+    }
+  });
+
+  it("I Meant to Do That goes off while knocked down, skill-used on the caster", () => {
+    const sim = shouter();
+    get(sim, "w").combatant.knockdownRemaining = 3;
+    const [entry] = entriesOf(sim, I_MEANT_TO_DO_THAT);
+    expect(entry?.events[0]).toMatchObject({ kind: "skill-used", targetId: "w" });
+    expect(get(sim, "w").combatant.knockdownRemaining).toBeGreaterThan(0);
+  });
+
+  it("I Will Avenge You applies nothing with no dead ally, and 20 s for two in compass range", () => {
+    const alone = entriesOf(shouter(), I_WILL_AVENGE_YOU).flatMap((entry) => entry.events);
+    expect(alone.some((event) => event.kind === "status-applied")).toBe(false);
+    const sim = shouter([
+      spec("a", 0, vec2(300, 0)),
+      spec("b", 0, vec2(0, 1600)),
+      spec("c", 0, vec2(1800, 0)),
+    ]);
+    for (const id of ["a", "b", "c"]) {
+      get(sim, id).combatant.dead = true;
+    }
+    const events = entriesOf(sim, I_WILL_AVENGE_YOU).flatMap((entry) => entry.events);
+    expect(events).toContainEqual({
+      kind: "status-applied",
+      targetId: "w",
+      statusId: "i-will-avenge-you",
+      durationSeconds: 20,
+    });
+  });
+
+  it("Lion's Comfort at full health logs no heal and does disable the signets", () => {
+    const sim = shouter();
+    gainStrikes(get(sim, "w").combatant, 10, 0);
+    const events = entriesOf(sim, LIONS_COMFORT).flatMap((entry) => entry.events);
+    expect(events.some((event) => event.kind === "heal")).toBe(false);
+    expect(events.some((event) => event.kind === "skill-disabled")).toBe(true);
+  });
+
+  it("Flourish logs no energy-gain with nothing recharging, and one on the caster with Power Attack recharging", () => {
+    const idle = entriesOf(shouter(), FLOURISH).flatMap((entry) => entry.events);
+    expect(idle.some((event) => event.kind === "energy-gain")).toBe(false);
+    const sim = shouter();
+    entriesOf(sim, POWER_ATTACK);
+    const events = entriesOf(sim, FLOURISH).flatMap((entry) => entry.events);
+    const gains = events.filter((event) => event.kind === "energy-gain");
+    expect(gains).toHaveLength(1);
+    expect(gains[0]).toMatchObject({ targetId: "w" });
+  });
+});
