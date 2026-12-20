@@ -206,7 +206,7 @@ const rows = [];
     captions: [
       "At 1 px/unit: the plain slash, H's long thin line, A's bite and stamp, nothing left behind; the twin pass, a second blade crossing back in an X; the slash with A's parry at a casting foe's hand; Hundred Blades' teeth on the Warrior's rim and one short cut on each adjacent foe.",
       "The clean cut at study zoom: H's slash unchanged (the faint lead-in from the hand, the thin lit blade at chest height out past the far side), A's bite at 0.8 on its line, A's stamp under the feet. No vein, no mark on the body: the stroke is the whole read.",
-      "The twin pass (Sun and Moon, `damage` counting two): H's slash, then the return in at the far rim, low, rising 6 u across the body toward the Warrior's side and crossing the first a little past the centre. A's bite at 0.8 on each. Two floats, the renderer's.",
+      "The twin pass (Sun and Moon, `damage` counting two): H's slash, then the return in at the far rim, low, rising 18 u across the body, waist to shoulder, toward the Warrior's side and crossing the first a little past the centre. A's bite at 0.8 on each. Two floats, the renderer's.",
       "At 2.4x, Hundred Blades: six small steel teeth on the rim inside C's band, all leaning the same way round, the top sector left free; the splash cut, one short blade through the near rim, aimed from the Warrior and flattened toward level, no bite, no stamp.",
     ],
   });
@@ -461,7 +461,12 @@ rows.push({
     scene({
       ground: weight(HT, HB),
       actors: [bladed(HB, HT, "strike"), foe(HT), foe(HN)],
-      air: slashOn(HB, HT) + splashOn(HB, [HT, HN]) + float(HT, "-44") + float(HN, "-26"),
+      air:
+        slashOn(HB, HT) +
+        splashOn(HB, [HT, HN]) +
+        float(HT, "-44") +
+        float(HT, "-26", FLOAT_HARM, S, 10) +
+        float(HN, "-26"),
     }),
     scene({
       Z: 2.4,
@@ -474,8 +479,8 @@ rows.push({
     }),
   ],
   captions: [
-    "The use: not an attack, so the renderer's cast glow draws (cast-beats.ts:65-66); the teeth close in from 6 u outside the rim to their place over ~300 ms. Its `status-applied` on the Warrior would make a hit there (`marked`, combat-feedback.ts:397-399): the impact skips the caster's own hit.",
-    "Galrath Slash with Hundred Blades worn: H's slash at the target, then the splash's own message (`#logFired`, simulation.ts:7212-7225): one short cut on each foe it hit, the target included, each aimed from the Warrior. No floor ring: the message has no `area` (triggers.ts:689-694).",
+    "The use: not an attack, so the renderer's cast glow draws (cast-beats.ts:65-66; not drawn here); the teeth close in from 6 u out over ~300 ms. Its `status-applied` on the Warrior would make a hit there (`marked`, combat-feedback.ts:397-399): the impact skips the caster's own hit.",
+    "Galrath Slash with Hundred Blades worn: H's slash at the target (-44), then the splash's own message (-26 on each) (`#logFired`, simulation.ts:7212-7225): one short cut on each foe it hit, the target included, each aimed from the Warrior. No floor ring: the message has no `area` (triggers.ts:689-694).",
     "At 2.4x: the teeth sit r-4.5 to r-0.5 inside C's band, each leaning clockwise on screen, lit on its outer edge; the cut is 14 u, 2.2 u wide, through the near rim with its needle inside the disc. It repeats every swing for 15 s, so it stays this light. The 26 never scales it.",
     "A blocked swing: the splash fires hit or not (`bearer-attacks`, statuses/warrior.ts:184-205), so the target still gets its cut under the block float. A swing with no foe adjacent makes no hit and draws nothing. The icon (status-icons.ts:97) is the renderer's.",
   ],
@@ -626,9 +631,9 @@ extraRow(
       twinOn([24, 182], [74, 160], I1) +
       I1.chop([144, 182], [194, 160]) +
       I1.crit([194, 160], [144, 182]) +
-      text(8, 104, "I: the clean cut", 8, C.ink) +
+      text(8, 104, "I: one strike lands", 8, C.ink) +
       text(128, 104, "H: the slash, the vein", 8, C.ink) +
-      text(8, 208, "I: the twin pass", 8, C.ink) +
+      text(8, 208, "I: both land", 8, C.ink) +
       text(128, 208, "E: a crit chop", 8, C.ink),
   });
 
@@ -722,7 +727,7 @@ extraRow(
     [
       [
         cuts,
-        "At 1 px/unit. The clean cut against H's slash with the vein: the same stroke, but the red line on the body is the bleed's alone, so a board I slash never reads as one. The twin pass's X of two thin level-ish lines against E's crit chop, a steep short fan and a pale flash.",
+        "At 1 px/unit. Down the left: Sun and Moon with one strike landing, the clean cut, against both, the X. Across the top: against H's slash with the vein, the same stroke; the red line is the bleed's alone. The X against E's crit chop, a steep short fan and a flash.",
         STUDY,
       ],
       [
@@ -916,7 +921,7 @@ extraRow(
     [
       [
         twinNorth,
-        "Sun and Moon, Warrior north: H's lead-in steps round the foe's band and comes in level; the return crosses back rising only 6 u, from the weapon hand's side, both far under the foe's dashed line. The X stays across the chest.",
+        "Sun and Moon, Warrior north: H's lead-in steps round the foe's band and comes in level; the return crosses back from waist to shoulder, from the weapon hand's side, both far under the foe's dashed line. The X stays across the chest.",
         STUDY,
       ],
       [
@@ -1010,7 +1015,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · slash as H · return r+9 in at the far rim, rising 6 u, to r+11 out · teeth 6, r-4.5 to r-0.5, top 0.5 rad free · splash cut 14 u, ≤2.2 u wide, ≤0.45 off level, chest/waist/knee`,
+    `bodies ${String(BODY)} u · slash as H · return r+9 in at the far rim, waist to shoulder (18 u), to r+11 out · teeth 6, r-4.5 to r-0.5, top 0.5 rad free · splash cut 14 u, ≤2.2 u wide, ≤0.45 off level, chest/waist/knee`,
     10,
     C.inkDim,
   ) +

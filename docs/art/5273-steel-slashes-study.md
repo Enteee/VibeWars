@@ -38,7 +38,7 @@ the foe, only what the stroke itself does:
 
 - **the twin pass** (Sun and Moon Slash, `damage` counting two): H's
   slash, then a second blade crossing back the other way through the
-  body, rising a little toward the Warrior's side, with A's bite at 0.8
+  body from the far waist to the near shoulder, with A's bite at 0.8
   at the far rim where it went in. The two make an X across the chest;
 - **the blade ring** (Hundred Blades worn): six small steel teeth on
   the Warrior's own rim, inside C's rim band, all leaning the same way
@@ -90,7 +90,9 @@ the close-up.
   slash differ by the vein alone, and that is the point.
 - **The twin pass** is drawn only when the hit's `damage` counts two.
   The return goes in at the far rim, r+9 out and low, crosses the body
-  rising 6 u, crosses H's slash a little past the centre, and runs out
+  from the far waist to the near shoulder, 18 u, about 20 degrees off
+  H's level slash so the X still reads at 1 px/unit (row 11), crosses
+  it a little past the centre, and runs out
   past the near rim toward the Warrior to r+11, cut short at the
   Warrior's band or a neighbour's. One bite on each rim, one stamp: one
   blow's weight. Its iron, steel and edge are H's; the stroke is 3 u at
@@ -115,8 +117,8 @@ crit mark E's `#fffbe8`, the hairline A's `#d4a72c`.
 
 - **Against H's slash with the vein:** the same stroke; only H draws the
   red line on the body. A clean cut never reads as a bleed (row 11).
-- **The twin pass against E's crit chop and A's edge:** two thin,
-  level-ish lines crossed on the body, where E's Triple Chop is three
+- **The twin pass against E's crit chop and A's edge:** two thin
+  lines crossed about 20 degrees apart on the body, where E's Triple Chop is three
   steep short fans and A's edge one wide fan round the Warrior.
 - **The blade ring against C's worn steel and B's stance band:** many
   separate teeth all round, inside the rim, where C's yoke is one arc
@@ -206,21 +208,23 @@ with a cast, an on-body and an impact.
    `hundred-blades` (`:1093`); at every sword attack, hit or not, the
    adjacent foes take 26 (`statuses/warrior.ts:184-205`). The use is
    not an attack, so the renderer's cast glow draws
-   (`cast-beats.ts:65-66`) and the teeth close in from 6 u outside the
+   (`cast-beats.ts:65-66`; the board does not draw it) and the teeth close in from 6 u outside the
    rim over about 300 ms; then the blade ring is worn while the status
    holds. Each sword attack's splash comes as its own message
    (`#logFired`, `simulation.ts:7212-7225`, fired at `:6557` for skills
    and `:9736`, `:9759` for plain swings) with `skillId:
 "warrior.hundred-blades"` and one hit per foe it reached: the
-   splash cut on each, the attack's own target included. A blocked
+   splash cut on each, the attack's own target included, which shows two floats (the attack's and the splash's 26). A blocked
    swing still fires it, so the target gets its cut under the block
    float; a swing with no foe adjacent makes no hit and draws nothing.
    The 26 never scales it.
 
 ## Reads apart
 
-Row 11, the five new reads against their neighbours: the clean cut
-against H's slash with the vein at 1 px/unit; the blade ring against
+Row 11, the five new reads against their neighbours. First the pair a
+player will confuse: Sun and Moon with one strike landing (the clean
+cut) against both (the X), at 1 px/unit and the same geometry. Then the
+clean cut against H's slash with the vein; the blade ring against
 C's yoke and sliver and B's stance band at 2x; the splash cuts against
 E's carry and E's fan over the area flash at 1 px/unit; the cut-short
 against E's axe interrupt. In each pair the stroke under the mark

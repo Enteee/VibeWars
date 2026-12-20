@@ -9,7 +9,7 @@
 //
 // - the twin pass (Sun and Moon Slash, `damage` counting two): H's slash,
 //   then a second blade crossing back the other way through the body,
-//   rising a little toward the Warrior's side, with A's bite at 0.8 at the
+//   from the far waist to the near shoulder (about 20 degrees), with A's bite at 0.8 at the
 //   far rim where it went in. One `damage` draws the plain slash.
 // - the blade ring (Hundred Blades worn): six small steel teeth on the
 //   Warrior's own rim, inside C's rim band, all leaning the same way round,
@@ -95,8 +95,9 @@ export const steelSlashVocab = (/** @type {number} */ S) => {
 
   /**
    * The return stroke's geometry: in at the far rim, r+9 out, low; across
-   * the body rising 6 u, crossing H's slash a little past the centre; out
-   * past the near rim toward the Warrior to r+11, the run-out cut short at
+   * the body from the far waist to the near shoulder, 18 u, about 20 degrees off
+   * H's level slash so the X reads at game zoom, crossing it a little past
+   * the centre; out past the near rim toward the Warrior to r+11, the run-out cut short at
    * the Warrior's band or a neighbour's. @param {Pt} c @param {Pt} t
    * @param {{ others?: Pt[] }} [o]
    */
@@ -105,14 +106,14 @@ export const steelSlashVocab = (/** @type {number} */ S) => {
     const s = L.s;
     const x0 = t[0] + s * u(BODY + 9),
       x1 = t[0] - s * u(BODY + 11);
-    const y0 = L.y + u(3),
-      y1 = L.y - u(3);
+    const y0 = L.y + u(9),
+      y1 = L.y - u(9);
     const n = 20;
     /** @type {Pt[]} */
     const pts = [];
     for (let i = 0; i <= n; i++) {
       const k = i / n;
-      pts.push([x0 + (x1 - x0) * k, y0 + (y1 - y0) * k - u(1.2) * Math.sin(Math.PI * k)]);
+      pts.push([x0 + (x1 - x0) * k, y0 + (y1 - y0) * k]);
     }
     const bands = [c, t, ...(o.others ?? [])];
     let last = n;
@@ -122,7 +123,8 @@ export const steelSlashVocab = (/** @type {number} */ S) => {
         break;
       }
     }
-    const at = /** @type {Pt} */ ([t[0] + s * u(BODY - 3), y0 - u(1)]);
+    const kAt = (x0 - (t[0] + s * u(BODY - 3))) / (x0 - x1);
+    const at = /** @type {Pt} */ ([t[0] + s * u(BODY - 3), y0 + (y1 - y0) * kAt]);
     return { s, pts: pts.slice(0, last + 1), at };
   };
 
