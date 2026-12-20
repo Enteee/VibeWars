@@ -15,6 +15,12 @@
 // interrupt has no lodged head, only the spark at the foe's hand and what
 // fell from it. Board B's stance end is a plain fade of the ring; the
 // breaker is three pieces of the ring thrown along the chop.
+//
+// Two clamps keep every mark under r+8, the health bar line, over any body
+// and in any direction: the whirl's height is capped at BODY+2 u above the
+// Warrior's centre, and the breaker's throw never rises more than 0.15 of
+// its length. The renderer's area flash (a team-coloured disc at
+// AREA_ADJACENT under Cyclone Axe and Triple Chop) is drawn for context.
 
 import { disc, f, line, poly } from "./skill-signature-study-lib.mjs";
 import { steelAxeVocab } from "./steel-axe-vocab.mjs";
@@ -99,7 +105,14 @@ export const steelSweepVocab = (/** @type {number} */ S) => {
    * `removedIds` holding a stance. @param {Pt} t @param {Pt} c
    */
   const unstance = (t, c) => {
-    const d = dir(c, t);
+    // The clamp: pieces thrown along a chop aimed up the screen would rise
+    // over the foe's r+8, so the throw keeps at most 0.15 of upward
+    // component and the pieces skid sideways instead (row 13).
+    const raw = dir(c, t);
+    const d =
+      raw[1] < -0.15
+        ? /** @type {Pt} */ ([(Math.sign(raw[0]) || 1) * Math.sqrt(1 - 0.15 * 0.15), -0.15])
+        : raw;
     const a0 = ang(d);
     const r = u(BODY) + u(5);
     let s = "";
@@ -126,20 +139,46 @@ export const steelSweepVocab = (/** @type {number} */ S) => {
   const carry = (t, s, c) => {
     const from = chest(t, c);
     const to = chest(s, c);
-    const mid = add(
-      /** @type {Pt} */ ([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]),
-      rot(dir(from, to), -Math.PI / 2),
-      u(5),
-    );
-    const pts = /** @type {Pt[]} */ ([]);
-    for (let i = 0; i <= 10; i++) {
-      const k = i / 10;
-      const a = 1 - k,
-        b = k;
-      pts.push([
-        a * a * from[0] + 2 * a * b * mid[0] + b * b * to[0],
-        a * a * from[1] + 2 * a * b * mid[1] + b * b * to[1],
-      ]);
+    const chord = dir(from, to);
+    // The bow: 5 u off the chord, to the side that puts it further from the
+    // target's centre. The clamp: when the splashed foe stands behind the
+    // target the chord would run up through the target and across its bar,
+    // so the bow widens, 4 u at a time, until the whole curve clears the
+    // target's bar line (r+8, the body's width) and its disc by 2 u, and
+    // the carry reads as the blade going round the target (row 13).
+    const side0 = rot(chord, -Math.PI / 2);
+    const mid0 = /** @type {Pt} */ ([(from[0] + to[0]) / 2, (from[1] + to[1]) / 2]);
+    const side =
+      dist(add(mid0, side0, u(5)), t) >= dist(add(mid0, side0, -u(5)), t)
+        ? side0
+        : /** @type {Pt} */ ([-side0[0], -side0[1]]);
+    const curve = (/** @type {number} */ bow) => {
+      const mid = add(mid0, side, bow);
+      const pts = /** @type {Pt[]} */ ([]);
+      for (let i = 0; i <= 10; i++) {
+        const k = i / 10;
+        const a = 1 - k,
+          b = k;
+        pts.push([
+          a * a * from[0] + 2 * a * b * mid[0] + b * b * to[0],
+          a * a * from[1] + 2 * a * b * mid[1] + b * b * to[1],
+        ]);
+      }
+      return pts;
+    };
+    const barY = t[1] - u(BODY + 8);
+    // The curve starts at the target's chest, inside its disc, so the disc
+    // test skips the first third; the bar test runs the whole way.
+    const clear = (/** @type {Pt[]} */ pts) =>
+      pts.slice(1, 10).every((q, i) => {
+        const overBar = Math.abs(q[0] - t[0]) <= u(BODY + 2) && Math.abs(q[1] - barY) <= u(4);
+        return !overBar && (i < 2 || dist(q, t) >= u(BODY - 1));
+      });
+    let bow = u(5);
+    let pts = curve(bow);
+    while (!clear(pts) && bow < u(70)) {
+      bow += u(4);
+      pts = curve(bow);
     }
     return (
       line(pts, STEEL.iron, u(3.4), 0.9) +
@@ -170,8 +209,15 @@ export const steelSweepVocab = (/** @type {number} */ S) => {
         dy = (q[1] - centre[1]) / FLAT;
       return { a: Math.atan2(dy, dx), r: Math.hypot(dx, dy) };
     });
-    const ro = polar.reduce((m, q) => m + q.r, 0) / polar.length;
-    const ry = ro * FLAT;
+    const reach = polar.reduce((m, q) => m + q.r, 0) / polar.length;
+    // The clamp: the arc's top is 3 u above the centre plus ry, and its
+    // stroke is 2.3 u each side, so ry is capped at BODY+2 u and every
+    // pixel stays under the Warrior's r+8, the health bar line. A foe due
+    // north would otherwise pull the arc through its own chest and over
+    // the bar; capped, the arc skims under that foe and its wedge stays
+    // where it bit (the board's row 13).
+    const ry = Math.min(reach * FLAT, u(BODY + 2));
+    const ro = ry / FLAT;
     const angles = polar.map((q) => q.a);
     // The shortest clockwise span that covers every struck foe.
     let start = angles[0] ?? 0,
@@ -296,8 +342,29 @@ export const steelSweepVocab = (/** @type {number} */ S) => {
     );
   };
 
+  /**
+   * The renderer's area flash, for context: on any message with an `area`
+   * (combat-feedback.ts:786-799) a disc at the area's centre and radius,
+   * AREA_ADJACENT = RANGE_MELEE = 40 u for Cyclone Axe (centre the caster)
+   * and Triple Chop (centre the target), in the caster's side's colour,
+   * filled at 0.12 and stroked 2 px, gone in 0.4 s (arena-scene.ts:2673-
+   * 2678). Cleave has no `area` and gets none. Drawn as ground, under the
+   * bodies. @param {Pt} c
+   */
+  const areaFlash = (c, fill = "#59c2ff") =>
+    `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(u(40))}" fill="${fill}" fill-opacity="0.12" stroke="${fill}" stroke-width="${f(Math.max(1.4, u(1.4)))}"/>`;
+
+  /** The study's measure: a body's r+8, where the health bar sits, as a dashed amber line. @param {Pt} t */
+  const barLine = (t) => {
+    const y = t[1] - u(BODY + 8);
+    const w = u(BODY + 7);
+    return `<line x1="${f(t[0] - w)}" y1="${f(y)}" x2="${f(t[0] + w)}" y2="${f(y)}" stroke="#ffd166" stroke-width="1" stroke-dasharray="3 2" stroke-opacity="0.9"/>`;
+  };
+
   return {
     ...D,
+    areaFlash,
+    barLine,
     crit,
     drive,
     breakCast,

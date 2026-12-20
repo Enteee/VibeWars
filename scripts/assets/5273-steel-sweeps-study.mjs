@@ -259,7 +259,7 @@ const rows = [];
       }),
       scene({
         Z: 2.4,
-        ground: E2.stamp(T2, C2, 1.4),
+        ground: E2.areaFlash(T2) + E2.stamp(T2, C2, 1.4),
         actors: [warrior(C2, T2, "strike", {}, E2), foe(T2)],
         air: chopOn(C2, T2, E2, { heavy: true }, 1.2),
       }),
@@ -313,7 +313,7 @@ const rows = [];
     captions: [
       "The wind-up, the renderer's pose. The catalog's `criticalWhen: \"always\"` is not read: the mark waits for the hit.",
       "The crit chop: D's chop and wedge, and the mark, a pale six-point flash with a four-point lit core at the wedge's tip. Under it the renderer's own crit: the white tint at 0.8 and the 5 px slide. Keyed on `hit.critical`, as Keen Arrow's glint is.",
-      "At 2.4x: the flash sits on the wedge's tip, on the chop's line, 7.5 u across, its core lit. It does not touch the neck and carries no line, so it is never the headsman's.",
+      "At 2.4x: the flash sits on the wedge's tip, on the chop's line, a six-point star of radius 6.5 u on an iron star of 8, its four-point core 2.8, 3 u past the wedge's tip. It does not touch the neck and carries no line, so it is never the headsman's.",
       "Apart from D's Decapitate: the same flash, but Decapitate's sits at the neck on a level gold-lit cut, over an opener; the crit mark sits lower, at the wedge, alone. Missed: no hit, no flag, nothing.",
     ],
   });
@@ -383,7 +383,7 @@ const rows = [];
     captions: [
       "The wind-up, the renderer's pose.",
       "The pierce: D's chop and wedge, then the drive, a longer dark wedge from the wedge's base past the body's centre, lit on its upper face, and two lit ticks where the rim parted. From the skill id: no event carries the armor penetration.",
-      "At 2.4x: the drive is 15 u long, 4.4 u at the base, its lit face one unbroken line from rim to point. The ticks sit on the rim, not the centre, so it never reads as D's lodged head or the stain.",
+      "At 2.4x: the drive runs 16 u, from 4 u behind the rim point to 12 u past it, 5.6 u wide at the base, its lit face one unbroken line from rim to point. The ticks sit on the rim, not the centre, so it never reads as D's lodged head or the stain.",
       "A crit on it: the crit mark lands at the drive's base, the wedge's tip, and the drive runs on under it. Two marks on one chop, at different depths. The renderer's slide moves the body; both marks move with it.",
     ],
   });
@@ -459,7 +459,7 @@ const rows = [];
     captions: [
       "The wind-up, the foe mid-cast. The renderer's cast bar is the only sign of what the chop will break.",
       "The chop lands and the cast breaks: the family's six-point spark at the foe's hand (D's wrench ends in the same spark) and two iron shards falling from it. Keyed on `interrupted`. A plain chop, not a cash-in: no lodged head, no lever.",
-      "At 2.4x: the spark 6.5 u across at the hand, the shards 3 u each, falling 6 and 11 u below it. Spell or swing is not on the frame (`interrupted` and `attack-interrupted` fold into one flag), so one spark serves both.",
+      "At 2.4x: the spark at the hand, radius 5.5 u on an iron star of 6.5, the shards 3.2 u each, falling 6 and 11 u below it. Spell or swing is not on the frame (`interrupted` and `attack-interrupted` fold into one flag), so one spark serves both.",
       "The end: the disable is `skill-disabled`, drawn by the renderer's lock layer over the foe. Nothing of ours; the 20 s is the catalog's. On an idle foe the chop plays plain, as `interrupt-missed` sets no flag.",
     ],
   });
@@ -492,7 +492,7 @@ const rows = [];
       "The wind-up: the foe in a stance, the renderer's pale ring at r+5. Unblockable, so this foe's guard will not matter.",
       "The chop lands and the ring goes: three pieces of it, each an arc of the same pale line, thrown along the chop on the far side, further and fainter. Keyed on `removedIds` holding a stance (the status catalog's category). The ring's own fade is board B's.",
       "At 2.4x: the pieces keep the ring's radius and weight, so they read as the ring broken, not as a new mark. Nothing at the centre, nothing at the neck; the chop and wedge are plain under them.",
-      "No stance on the foe, or a miss: no `status-removed`, so the plain chop. There is no blocked case: unblockable is the catalog's, and shows only in that the word never floats.",
+      "No stance on the foe: no `status-removed`, so the plain chop. A miss makes no hit (`attack-missed`), so no impact plays and nothing draws. There is no blocked case: unblockable is the catalog's, and shows only in that the word never floats.",
     ],
   });
 }
@@ -539,7 +539,7 @@ const rows = [];
       }),
     ],
     captions: [
-      "The wind-up: the target and two foes adjacent to it. The skill has no `area`, so the frame carries none and no ring is drawn, now or later.",
+      "The wind-up: the target and two foes adjacent to it. The skill has no `area`, so the frame carries none and the renderer draws no area flash: the one sweep without one.",
       "The carry: the heavy chop lands on the target, then a lower, thinner steel arc runs on from the target's chest to each splashed foe, ending in the wedge at 0.75 over the renderer's star. One carry per `targeted: false` hit, drawn from the hit, not from a reach.",
       "At 2.4x: the carry leaves the target's wedge, bows outward, and ends in a small wedge on the next body. Its arc is 2 u wide to the chop's 3.2: a continuation, not a second chop.",
       "A crit on the target: the mark on the target alone. The splash is not a blow (nothing blocks it, nothing crits it) and its hits carry `critical` false, so the carries end plain. Blocked or missed: no hit, no carry.",
@@ -554,6 +554,7 @@ const rows = [];
     beats: [
       scene({ actors: [warrior(RING_C, RING[0], "wind"), ...RING.map((t) => foe(t))] }),
       scene({
+        ground: E.areaFlash(RING_C),
         actors: [
           warrior(RING_C, RING[2], "strike", { under: whirlUnder(RING_C, RING) }),
           ...RING.map((t) => foe(t)),
@@ -562,6 +563,7 @@ const rows = [];
       }),
       scene({
         Z: 2.4,
+        ground: E2.areaFlash([110, 150]),
         actors: [
           warrior(
             [110, 150],
@@ -592,6 +594,7 @@ const rows = [];
         ),
       }),
       scene({
+        ground: E.areaFlash(RING_C),
         actors: [
           warrior(RING_C, RING[0], "strike", {
             under: whirlUnder(RING_C, [RING[0], E.slid(RING[1], RING_C), RING[2]]),
@@ -605,10 +608,10 @@ const rows = [];
       }),
     ],
     captions: [
-      "The wind-up: the Warrior among three foes. The frame carries `area` here (origin caster, the melee path sets it), so the whirl's radius may be the frame's. No ring is drawn from it.",
-      "The whirl: one flat arc at chest height round the Warrior, in the chop's weights, from behind the first struck foe through the last, hooked at its end; a wedge at 0.9 on each body it passes. Drawn from the hits, one wedge per hit. No stamp: nothing was driven back.",
-      "At 2.4x: the arc is an ellipse at 0.45, its top 7 u above the Warrior's centre, under r+8. Its lit edge and beard are D's chop's. Art at the caster: the impact sets `casterBounds` (#5403).",
-      "Each blow crits on its own: here the second foe's hit carries `critical`, so the mark lands on that wedge alone, and that body slides. One foe adjacent: the arc still turns, ending at that one wedge; none: no hit, nothing.",
+      "The wind-up: the Warrior among three foes. The frame carries `area` (origin caster, simulation.ts:6291), so on impact the renderer flashes a disc at 40 u round the Warrior in its side's colour for 0.4 s (combat-feedback.ts:786). Ours sits on it.",
+      "The whirl over the renderer's flash: one flat arc at chest height round the Warrior, in the chop's weights, from behind the first struck foe through the last, hooked at its end; a wedge at 0.9 on each body it passes. One wedge per hit; the flash alone is the radius.",
+      "At 2.4x: the arc is an ellipse at 0.45, its top 3 u above the centre plus 0.45 of its reach, capped at r+2 so the stroke stays under r+8. Centred on `casterFeet` (the frame's `caster` is the hand), with `casterBounds` from the hand sized to the whirl (#5403).",
+      "Each blow crits on its own: here the second foe's hit carries `critical`, so the mark lands on that wedge alone, and that body slides. One foe adjacent: the arc still turns, ending at that one wedge, and the flash still shows; none: no hit, no impact.",
     ],
   });
 }
@@ -621,7 +624,7 @@ const rows = [];
     beats: [
       scene({ actors: [warrior(C10, NEAR[0], "wind"), ...NEAR.map((t) => foe(t))] }),
       scene({
-        ground: E.stamp(NEAR[0], C10, 1.4),
+        ground: E.areaFlash(NEAR[0]) + E.stamp(NEAR[0], C10, 1.4),
         actors: [warrior(C10, NEAR[0], "strike"), ...NEAR.map((t) => foe(t))],
         air: E.fan(C10, NEAR) + NEAR.map((t) => float(t, "-34")).join(""),
       }),
@@ -632,7 +635,7 @@ const rows = [];
         air: E2.fan(C2, [T2, [236, 190]]),
       }),
       scene({
-        ground: E.stamp(NEAR[0], C10, 1.4),
+        ground: E.areaFlash(NEAR[0]) + E.stamp(NEAR[0], C10, 1.4),
         actors: [
           warrior(C10, NEAR[0], "strike"),
           foe(E.slid(NEAR[0], C10)),
@@ -647,10 +650,10 @@ const rows = [];
       }),
     ],
     captions: [
-      "The wind-up: the target and its two neighbours. The frame carries `area` (origin target), unused: the fan is drawn to the struck bodies, never to a radius.",
-      "The fan: D's chop from the raised shoulder, its span opened from the first struck foe to the last, one lit arc, one hooked beard, and a wedge on each body (1 on the target, 0.9 on the rest). The heavy stamp under the target only. One swing, three blows.",
+      "The wind-up: the target and its two neighbours. The frame carries `area` (origin target), so on impact the renderer flashes its disc at 40 u round the target. The fan is drawn to the struck bodies; the flash alone is the radius.",
+      "The fan over the renderer's flash: D's chop from the raised shoulder, its span opened from the first struck foe to the last, one lit arc, one beard, a wedge on each body (1 on the target, 0.9 on the rest), the heavy stamp under the target only. One swing, three blows.",
       "At 2.4x: the fan's heel is the chop's heel, and the arc stays one line across both bodies. Against Cleave: no arc leaves the target; against Cyclone: the pivot is the shoulder, not the Warrior's centre.",
-      "Crits per blow: two of three hits carry `critical`, so two wedges carry the mark and two bodies slide; the third stays plain. A target alone: the fan closes to D's chop. Blocked or missed on the target: no hit anywhere.",
+      "Crits per blow: two of three hits carry `critical`: two wedges carry the mark, two bodies slide, the third stays plain. A target alone: D's chop. Target blocked or missed: the neighbours are their own blows, so the fan opens across those that hit, no heavy stamp.",
     ],
   });
 }
@@ -663,7 +666,7 @@ const GAP = 12;
 const CAPTION_LINES = 7; // the longest caption on this board; a line past the budget lands on the next row's title
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const EXTRA_ROWS = 2;
+const EXTRA_ROWS = 3;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52; // 52: three footer lines
 const HEADS = ["the wind-up", "the swing", "the close-up", "the other case"];
 
@@ -720,7 +723,7 @@ const kitOn = () => {
   const c4 = /** @type {Pt} */ ([160, 190]),
     t4 = /** @type {Pt} */ ([216, 164]);
   return scene({
-    ground: E.stamp(t1, c1) + E.stamp(t2, c2) + E.stamp(t4, c4),
+    ground: E.areaFlash(c3) + E.stamp(t1, c1) + E.stamp(t2, c2) + E.stamp(t4, c4),
     actors: [
       warrior(c1, t1, "strike", { bar: false }),
       foe(t1, { bar: false }),
@@ -811,18 +814,21 @@ extraRow(
     [162, 66],
   ]);
   const hit0 = E.slid(st[0], w);
+  const hit2 = E.slid(st[2], w);
   const stack = scene({
-    ground: E.crippleDust(st[0], AWAY) + E.stamp(st[0], w, 1.4),
+    ground: E.areaFlash(st[0]) + E.crippleDust(st[0], AWAY) + E.stamp(st[0], w, 1.4),
     actors: [
       warrior(w, st[0], "strike", { stance: true }),
       wounded(hit0, { over: E.bleedDrop(hit0) + E.weakWeapon(hit0, w) }),
       armed(st[1], w, { stance: true }),
-      foe(st[2]),
+      foe(hit2),
     ],
     air:
-      E.fan(w, [hit0, st[1], st[2]]) +
+      E.fan(w, [hit0, st[1], hit2]) +
       E.crit(hit0, w) +
+      E.crit(hit2, w, 0.9) +
       E.motion(hit0, AWAY) +
+      E.motion(hit2, dir(w, st[2])) +
       float(st[0], "-34") +
       float(st[1], "-34") +
       float(st[2], "-34"),
@@ -843,7 +849,7 @@ extraRow(
   ]);
   const crowd = scene({
     Z: 1,
-    ground: E1.stamp(en[3], fr[0]),
+    ground: E1.areaFlash(fr[2]) + E1.stamp(en[3], fr[0]),
     actors: [
       { x: fr[0][0], y: fr[0][1], team: C.friend, over: E1.axe(fr[0], en[3], "strike") },
       { x: fr[1][0], y: fr[1][1], team: C.friend },
@@ -907,12 +913,12 @@ extraRow(
     ],
     [
       stack,
-      "The stack: a Triple Chop from a Warrior in a stance (pale ring) on three foes. The target crits (the mark) and wears D's Deep Wound (stain), Bleeding (drop), Weakness (dull weapon) and Crippled (dust); its neighbour is in a stance. Every cue keeps its place.",
+      "The stack: a Triple Chop over the renderer's flash from a Warrior in a stance (pale ring). The target and the far foe crit: two marks, two slides. The target wears D's Deep Wound, Bleeding, Weakness and Crippled; the third foe is in a stance. Every cue keeps its place.",
       STUDY,
     ],
     [
       crowd,
-      "The 4v4 at 1 px/unit. A Cyclone Axe among three foes: the arc round the Warrior and three wedges, no ring. Beside it a Keen Chop: the flash at the wedge on a slid body. Both read in a frame without the floats, and apart from a Strength blow.",
+      "The 4v4 at 1 px/unit. A Cyclone Axe among three foes: the renderer's flash, the arc round the Warrior and three wedges. Beside it a Keen Chop: the flash at the wedge on a slid body. Both read in a frame without the floats, and apart from a Strength blow.",
       STUDY,
     ],
     [
@@ -921,6 +927,89 @@ extraRow(
       STUDY,
     ],
   ]);
+}
+
+// 13 Aimed north: the clamps ------------------------------------------------------
+{
+  const bars = (/** @type {Pt[]} */ ps) => ps.map((q) => E.barLine(q)).join("");
+  const wN = /** @type {Pt} */ ([118, 150]);
+  const fN = /** @type {Pt[]} */ ([
+    [118, 100],
+    [170, 166],
+  ]);
+  const whirlNorth = scene({
+    ground: E.areaFlash(wN),
+    actors: [
+      warrior(wN, fN[0], "strike", { bar: false, under: whirlUnder(wN, fN) }),
+      ...fN.map((t) => foe(t, { bar: false })),
+    ],
+    air: whirlOn(wN, fN) + bars([wN, ...fN]),
+  });
+  const wB = /** @type {Pt} */ ([125, 168]),
+    tB = /** @type {Pt} */ ([125, 116]);
+  const breakNorth = scene({
+    ground: E.stamp(tB, wB),
+    actors: [warrior(wB, tB, "strike", { bar: false }), armed(tB, wB, { bar: false })],
+    air: chopOn(wB, tB) + E.unstance(tB, wB) + bars([wB, tB]),
+  });
+  const wF = /** @type {Pt} */ ([125, 182]),
+    tF = /** @type {Pt[]} */ ([
+      [125, 130],
+      [78, 112],
+      [125, 78],
+    ]);
+  const fanNorth = scene({
+    ground: E.areaFlash(tF[0]) + E.stamp(tF[0], wF, 1.4),
+    actors: [
+      warrior(wF, tF[0], "strike", { bar: false }),
+      ...tF.map((t) => foe(t, { bar: false })),
+    ],
+    air: E.fan(wF, tF) + bars([wF, ...tF]),
+  });
+  const wC = /** @type {Pt} */ ([125, 182]),
+    tC = /** @type {Pt} */ ([125, 130]),
+    sC = /** @type {Pt[]} */ ([
+      [172, 112],
+      [125, 78],
+    ]);
+  const carryNorth = scene({
+    ground: E.stamp(tC, wC, 1.4),
+    actors: [
+      warrior(wC, tC, "strike", { bar: false }),
+      foe(tC, { bar: false }),
+      ...sC.map((t) => foe(t, { bar: false })),
+    ],
+    air:
+      chopOn(wC, tC, E, { heavy: true }, 1.2) +
+      sC.map((t) => E.carry(tC, t, wC)).join("") +
+      bars([wC, tC, ...sC]),
+  });
+  extraRow(
+    rows.length + 2,
+    "Aimed north: the clamps. The dashed amber line is each body's r+8, the health bar's; nothing of ours crosses it, in any direction",
+    [
+      [
+        whirlNorth,
+        "The whirl with a foe due north: its reach would put the arc's top through that foe and over the Warrior's line. Capped at r+2, the arc skims under the north foe, whose wedge stays where it bit. The flash is the renderer's.",
+        STUDY,
+      ],
+      [
+        breakNorth,
+        "The breaker aimed north: pieces thrown along the chop would fly up over the foe's line. The throw keeps at most 0.15 of upward component, so they skid sideways along the ring instead, under it. Still three arcs of the ring, further and fainter.",
+        STUDY,
+      ],
+      [
+        fanNorth,
+        "The fan aimed north with a neighbour behind the target: the arc runs at the mean reach from the shoulder, between the target and the far foe, under every line by construction; the far wedge sits on its body. The flash is at the target.",
+        STUDY,
+      ],
+      [
+        carryNorth,
+        "The carry aimed north with a splashed foe behind the target: each carry leaves the target's chest and bows 5 u off the line between the chests, ending in the far wedge below that body's centre, under its line. No flash: Cleave has no `area`.",
+        STUDY,
+      ],
+    ],
+  );
 }
 
 if (longCaptions.length > 0) {
@@ -963,7 +1052,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · D's chop, wedge, stamp unchanged · the flash 7.5 u at the wedge's tip · the drive 15 u from its base · the whirl at BODY+9 u round the Warrior, 0.45 flat · the carry 2 u · ring pieces at r+5`,
+    `bodies ${String(BODY)} u · D's chop, wedge, stamp unchanged · flash r 6.5 u at the wedge's tip · drive 16 u · whirl 0.45 flat, capped at r+2 · renderer's flash 40 u · carry 2 u · ring pieces r+5`,
     10,
     C.inkDim,
   ) +
