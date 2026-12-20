@@ -135,8 +135,11 @@ describe("the signature registry (#5272)", () => {
  * (#5533), drawn only on a hit it blinded: steel-footwork.test.ts tests it.
  * So is Serpent's Quickness's snap (#5557), drawn only on a hit that lost
  * the stance, and Storm Chaser's catch and Scavenger's Focus's peck
- * (#5558), drawn only with the frame's `energy`: steel-wild.test.ts tests
- * them. So are the Ritualist's weapon spells (#5555), whose strike draws only
+ * (#5558), drawn only with the frame's `energy`: steel-wild.test.ts tests them.
+ * So are Poison Tip Signet's tip and Antidote Signet's cleanse (#5567), drawn
+ * only on a poisoned foe or a Ranger it took something off: steel-venoms.test.ts
+ * tests them.
+ * So are the Ritualist's weapon spells (#5555), whose strike draws only
  * Sundering's rider on a cracked hit and whose lay shows its link count under
  * reduced motion: spirit-weapons.test.ts tests them.
  */
@@ -268,6 +271,8 @@ const FLOURISHES: readonly string[] = [
   "ranger.serpents-quickness",
   "ranger.storm-chaser",
   "ranger.scavengers-focus",
+  "ranger.poison-tip-signet",
+  "ranger.antidote-signet",
   "ritualist.brutal-weapon",
   "ritualist.ghostly-weapon",
   "ritualist.guided-weapon",

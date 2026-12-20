@@ -2098,6 +2098,58 @@ describe("Serpent's Quickness's break (#5557)", () => {
   });
 });
 
+describe("the Ranger's venom messages (#5567)", () => {
+  const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("gives each Incendiary Arrows land one burned hit, not targeted, and no area", () => {
+    const strike = signatureStrikeOf(
+      message("ranger.incendiary-arrows", [
+        { kind: "damage", targetId: "a", amount: 20, unreduced: 20, critical: false },
+        { kind: "status-applied", targetId: "a", statusId: "burning", durationSeconds: 3 },
+      ]),
+    );
+    expect(strike?.area).toBeUndefined();
+    expect(strike?.hits.map((hit) => [hit.id, hit.burned, hit.targeted])).toEqual([
+      ["a", true, false],
+    ]);
+  });
+
+  it("gives Poison Tip Signet's rider one hit on its foe with the poison applied", () => {
+    const strike = signatureStrikeOf(
+      message("ranger.poison-tip-signet", [
+        { kind: "status-applied", targetId: "a", statusId: "poison", durationSeconds: 18 },
+      ]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.applied])).toEqual([["a", ["poison"]]]);
+  });
+
+  it("gives Antidote Signet the Ranger as its one hit with all it took, and no hit when it took nothing", () => {
+    const took = signatureStrikeOf(
+      message("ranger.antidote-signet", [
+        { kind: "status-removed", targetId: "me", statusId: "poison" },
+        { kind: "status-removed", targetId: "me", statusId: "blind" },
+      ]),
+    );
+    expect(took?.hits.map((hit) => [hit.id, hit.removedIds])).toEqual([
+      ["me", ["poison", "blind"]],
+    ]);
+    const nothing = signatureStrikeOf(
+      message("ranger.antidote-signet", [
+        { kind: "skill-used", casterId: "me", skillId: "ranger.antidote-signet", targetId: "me" },
+      ]),
+    );
+    expect(nothing).toMatchObject({ onCaster: true, hits: [] });
+  });
+});
+
 describe("the Ranger's wild feeds (#5558)", () => {
   const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
     casterSessionId: "me",

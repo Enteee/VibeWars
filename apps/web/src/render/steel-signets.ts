@@ -136,6 +136,16 @@ export function offTop(a: number, half: number): number {
   return UP + (d > -1e-9 ? keep : -keep);
 }
 
+/**
+ * The same, slid only clockwise, toward screen-right at the top (#5567): for a
+ * mark whose neighbour sits counter-clockwise of it, so it never slides into it.
+ */
+export function offTopClockwise(a: number, half: number): number {
+  const d = wrap(a - UP);
+  const keep = TOP_FREE + half;
+  return Math.abs(d) >= keep ? a : UP + keep;
+}
+
 /** Where a back mark sits: opposite `facing`, off the top. */
 export function backOf(facing: Point, half: number): number {
   return offTop(angleOf(facing) + Math.PI, half);

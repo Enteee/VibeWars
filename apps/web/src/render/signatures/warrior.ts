@@ -49,6 +49,7 @@ import {
   shoutWorn,
   wornSteel,
 } from "../steel-signets.js";
+import { BACKBREAKER, DEVASTATING_HAMMER, ENRAGED_SMASH, PLAIN_SMASH } from "../steel-hammers.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -131,4 +132,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.cleave": CLEAVE,
   "warrior.cyclone-axe": CYCLONE_AXE,
   "warrior.triple-chop": TRIPLE_CHOP,
+  // Hammer Mastery: the smash, the print and the single knockdowns (#5553).
+  "warrior.hammer-bash": PLAIN_SMASH,
+  "warrior.backbreaker": BACKBREAKER,
+  "warrior.devastating-hammer": DEVASTATING_HAMMER,
+  "warrior.counter-blow": PLAIN_SMASH,
+  "warrior.heavy-blow": PLAIN_SMASH,
+  "warrior.enraged-smash": ENRAGED_SMASH,
 };

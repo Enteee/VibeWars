@@ -723,7 +723,7 @@ function paintCatch(
 }
 
 /** Where the beak sits round a body facing `facing`: front, a little to the shield side, off the rim's top. */
-function beakAngle(facing: Point): number {
+export function beakAngle(facing: Point): number {
   return offTop(angleOf(facing) + BEAK.turn, BEAK.half);
 }
 
@@ -878,7 +878,8 @@ function tokenArt(token: Token): OnBodyArt {
   };
 }
 
-function castAlpha(beat: CastBeat, reducedMotion: boolean): number {
+/** A cast look's alpha: whole while casting, gone when stopped, fading over 0.15 s released. */
+export function castAlpha(beat: CastBeat, reducedMotion: boolean): number {
   if (beat.phase === "casting") {
     return 1;
   }
@@ -889,7 +890,7 @@ function castAlpha(beat: CastBeat, reducedMotion: boolean): number {
 }
 
 /** How far a cast's look has filled: with the bar, whole once released or under reduced motion. */
-function castK(beat: CastBeat, reducedMotion: boolean): number {
+export function castK(beat: CastBeat, reducedMotion: boolean): number {
   return beat.phase === "casting" && !reducedMotion ? clamp01(beat.progress) : 1;
 }
 

@@ -269,3 +269,41 @@ describe("Devastating Hammer (#1357)", () => {
     expectLasting(sim, "weakness", 17);
   });
 });
+
+describe("the Hammer knockdowns' events, what their signatures key on (#5553)", () => {
+  const knocked = (entry: CombatLogEntry): boolean =>
+    entry.events.some((event) => event.kind === "knocked-down" && event.targetId === "t");
+  const weakened = (entry: CombatLogEntry): boolean =>
+    entry.events.some(
+      (event) =>
+        event.kind === "status-applied" && event.targetId === "t" && event.statusId === "weakness",
+    );
+
+  it.each(["none", "balanced-stance", "steady-stance"] as const)(
+    "Devastating Hammer logs Weakness, and knocked-down only on an unguarded foe: %s",
+    (stance) => {
+      const sim = arena();
+      if (stance !== "none") {
+        combatant(sim, "t").statuses.apply(stance, 1000, "t", NO_RANKS);
+      }
+      const entry = swing(sim, "warrior.devastating-hammer");
+      expect(weakened(entry)).toBe(true);
+      expect(knocked(entry)).toBe(stance === "none");
+    },
+  );
+
+  it("Counter Blow logs knocked-down on an attacking foe only", () => {
+    const attacking = arena();
+    expect(attacking.requestAttack("t", "w")).toEqual({ ok: true });
+    wait(attacking, 0.1);
+    expect(knocked(swing(attacking, "warrior.counter-blow"))).toBe(true);
+    expect(knocked(swing(arena(), "warrior.counter-blow"))).toBe(false);
+  });
+
+  it("Heavy Blow logs knocked-down on a weakened foe only", () => {
+    const sim = arena();
+    combatant(sim, "t").statuses.apply("weakness", 1000, "w", NO_RANKS);
+    expect(knocked(swing(sim, "warrior.heavy-blow"))).toBe(true);
+    expect(knocked(swing(arena(), "warrior.heavy-blow"))).toBe(false);
+  });
+});
