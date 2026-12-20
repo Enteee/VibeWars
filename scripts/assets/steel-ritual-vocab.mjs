@@ -109,7 +109,7 @@ export const steelRitualVocab = (S) => {
   const poly = (pts, stroke, w, a = 1, closed = false, fill = "none") =>
     `<path d="M ${pts.map((p) => `${f(p[0])} ${f(p[1])}`).join(" L ")}${closed ? " Z" : ""}" fill="${fill}" stroke="${stroke}" stroke-width="${f(w)}" stroke-opacity="${f(a)}" stroke-linecap="round" stroke-linejoin="round"/>`;
   /** A filled polygon with a stroke. @param {Pt[]} pts @param {string} fill @param {string} stroke */
-  const polygon = (pts, fill, stroke, w, a = 1) =>
+  const polygon = (pts, fill, stroke, /** @type {number} */ w, a = 1) =>
     `<path d="M ${pts.map((p) => `${f(p[0])} ${f(p[1])}`).join(" L ")} Z" fill="${fill}" fill-opacity="${f(a)}" stroke="${stroke}" stroke-width="${f(w)}" stroke-opacity="${f(a)}" stroke-linejoin="round"/>`;
   /** A disc. @param {Pt} p @param {number} r @param {string} fill */
   const dot = (p, r, fill, a = 1) =>
@@ -159,11 +159,11 @@ export const steelRitualVocab = (S) => {
     s += poly([pts[4], pts[5], pts[6]], RITUAL.rimeLit, u(1.1), 0.9 * a);
     // cracks from a point north-east of the centre
     const o = add(p, [0.3, -0.25], u(2.2 * k));
-    for (const [ang0, len] of [
+    for (const [ang0, len] of /** @type {[number, number][]} */ ([
       [0.45, 6.4],
       [2.3, 5.6],
       [4.1, 6.8],
-    ]) {
+    ])) {
       const mid = on(o, u(len * 0.55 * k), ang0 + 0.25);
       s += poly([o, mid, on(o, u(len * k), ang0)], RITUAL.crack, u(0.75), 0.85 * a);
     }

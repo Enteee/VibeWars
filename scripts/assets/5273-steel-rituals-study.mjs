@@ -200,7 +200,6 @@ const AWAY = /** @type {Pt} */ ([214, 78]);
 /** Where the stag lands: SPAWN_GAP beside the Ranger, on the side away from the foe (#5585 walks it there). */
 const STAG = /** @type {Pt} */ ([ME[0] + SPAWN_GAP * S, ME[1] - 4]);
 const STAND = /** @type {Pt} */ ([124, 132]);
-const FAR = /** @type {Pt} */ ([30, 196]);
 
 /** @typedef {{ name: string, beats: [string, string, string, string], captions: [string, string, string, string] }} Row */
 /** @type {Row[]} */
@@ -229,11 +228,11 @@ const standing = (id, /** @type {Actor[]} */ others = [ally([52, 186]), foe([206
   });
 
 const PLANT_CAP = (/** @type {string} */ what) =>
-  `The planting, the 2 s cast: the near hand goes to the ground, a gold ring (the stag's gold) opens past the rim at the feet, r 2 to 9 u over progress, four seed-ticks rising off it, and ${what} sinks from the hand into it. Released: the ring snaps shut in 0.15 s. Stopped: it fades. The message after has skill-used only: the impact draws nothing on it.`;
+  `The planting, the 2 s cast: the near hand to the ground, a gold ring (the stag's gold) opening at the feet, r 2 to 9 u over progress, four seed-ticks off it, ${what} sinking from the hand into it. Released: shut in 0.15 s. Stopped: it fades. The impact draws nothing on the skill-used message after.`;
 const ARRIVE_CAP = (/** @type {string} */ what) =>
-  `The arrival, 400 ms, at the renderer's first sight of a new nature-spirit body (no event; never paired with the cast by time): ${what} opens from its centre under the stag's feet inside a gold ring widening 6 to 22 u and fading, four motes rising. The stag lands 24 u beside the Ranger (#5585). The spirit-up sound already plays.`;
+  `The arrival, 400 ms, at the renderer's first sight of a new nature-spirit body (no event, never paired with the cast): ${what} opens under the stag's feet in a gold ring widening 6 to 22 u, four motes rising. The stag lands 24 u beside the Ranger (#5585); the spirit-up sound already plays.`;
 const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
-  `Standing, the same for both sides: the renderer's stag, bar and green reach ring (1190 u, past every panel), ${what} at its feet, still, and the token in the halo keyed on creatureSkillId. The ally and the foe in reach wear the status and show nothing: ${rule}`;
+  `Standing, both sides alike: the renderer's stag, bar and green reach ring (1190 u, past every panel), ${what} at its feet, still, the halo token keyed on creatureSkillId. Bodies in reach wear the status and show nothing: ${rule}`;
 
 // 0 The Ranger plants a stag, and the ground round it turns -------------------------------
 {
@@ -299,10 +298,10 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
     name: "The Ranger plants a stag, and the ground round it turns: a land patch under the stag, its token in the halo, the planting, the arrival, the ends, two payoffs",
     beats: [patches, tokens, plantAndArrive, endsAndPays],
     captions: [
-      "The land patch, one per ritual at the stag's feet, 14 to 18 u across, flat, lit north-west with a short south-east shadow, still: the rime (a faceted crust), the mud, the sand (gold rim), the thorns (a hedge, the floor showing through), the embers, the greater embers (gold), the frost, the still water, the sprouts, the balance (gold).",
+      "The land patch, one per ritual at the stag's feet, 14 to 18 u across, flat, lit north-west with a short south-east shadow, still: the rime (a faceted crust), the mud, the sand (gold rim), the thorns (a hedge, the floor through it), the embers, the greater embers (gold), the frost, the still water, the sprouts, the balance (gold).",
       "The token: the same ten in small, 7 u, on the ink disc inside the halo the renderer already draws behind the stag's head, under its bar. Keyed on creatureSkillId (on the wire since #5511), never the body's name. One set to learn: the eye reads the halo at range and the patch up close.",
       "The planting is the Ranger's cast art and ends with the cast. The arrival is the renderer's first sight of a new nature-spirit body, wherever it is (24 u beside the Ranger since #5585), never on the scene's first snapshot. Nothing joins them: no event, no timing.",
-      "The ends: the patch closing to its centre (expiry or replacement, nothing sent, 400 ms) and the cracked patch thrown to r+8 (death in the killer's message, 500 ms). The payoffs, at the hit only: Brambles' five canes round a knocked body's far rim with board H's bleed; Quicksand's 8 u whorl at the feet, one Energy mote down it, 300 ms.",
+      "The ends: the patch closing to its centre (expiry or replacement, nothing sent, 400 ms) and the cracked patch thrown to r+8 (death in the killer's message, 500 ms). The payoffs, at the hit only: Brambles' five canes round a knocked body's far rim with board H's bleed; Quicksand's 8 u whorl at the feet, one Energy mote down it.",
     ],
   });
 }
@@ -327,9 +326,9 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
       ARRIVE_CAP("the rime"),
       STAND_CAP(
         "the rime",
-        "preventsResurrection is a rule, not a look; the worn status is the effects monitor's icon. No fill to 1190 u: it would cover the arena.",
+        "preventsResurrection is a rule, not a look; the worn status is the effects monitor's icon. No fill to 1190 u.",
       ),
-      "A Monk tries a resurrection on the fallen ally in reach: the refusal is the refuser's own reject(cannot-resurrect), never a combat message, so nobody else sees a thing. The panel draws nothing for it, as the rule says: the Monk's spark, the corpse, the stag. The rime is the only word for it, and it was already there.",
+      "A Monk tries a resurrection on the fallen ally in reach: the refusal is the refuser's own reject(cannot-resurrect), never a combat message, so nobody else sees a thing. The panel draws nothing for it: the Monk's spark, the corpse, the stag. The rime is the only word for it, and it was already there.",
     ],
   });
 }
@@ -394,7 +393,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
     captions: [
       PLANT_CAP("the sand token"),
       ARRIVE_CAP("the sand, gold-rimmed for the elite, one groove spiralling in"),
-      "The sink, 300 ms, on each message under ranger.quicksand whose source is the stag, with energyLost on the bearer (the art sets energyLossHits): an 8 u whorl at the bearer's feet and one Energy mote going down it, with the renderer's float. A foe casting, an ally swinging: both. An attack skill is two messages: two sinks. Never the amount.",
+      "The sink, 300 ms, on each message under ranger.quicksand with the stag as source and energyLost on the bearer (the art sets energyLossHits): an 8 u whorl at the bearer's feet, one Energy mote going down it, with the renderer's float. A foe casting, an ally swinging: both. An attack skill is two messages: two sinks. Never the amount.",
       "A bearer at 0 Energy loses nothing: the message is empty and never sent, so nothing plays. The sink is tiny and brief on purpose: it fires on every skill and swing in 1190 u, both teams. No thread from the stag: the caster of the message is the stag, up to a screen away, and casterBounds is not asked for.",
     ],
   });
@@ -424,7 +423,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
     captions: [
       PLANT_CAP("the thorns token"),
       ARRIVE_CAP("the thorns, six canes in a ring, the floor between them"),
-      "The thorns, 500 ms, on the message under ranger.brambles (source the stag, no area) with damage and applied bleeding on a knocked body: five canes rise round the lying pose's far rim, never over it, inside r+8, and board H's two drops fall off the near rim. A foe and an ally alike. The knockdown is another message, never joined.",
+      "The thorns, 500 ms, on the message under ranger.brambles (source the stag, no area) with damage and applied bleeding on a knocked body: five canes rise round the lying pose's far rim, never over it, inside r+8; board H's two drops fall off the near rim. Foe and ally alike. The knockdown is another message, never joined.",
       "A knockdown on a body already down fires nothing: the foe lies there with the renderer's bleed drops from the first hit and the thorns are gone. The thorns key on the hit, never on the bleed worn. The pose is the renderer's; the thorns are the only thing Brambles adds to it.",
     ],
   });
@@ -449,7 +448,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
         "the embers",
         "the damage type is a rule on the archer's hits, and nothing marks a bow in reach.",
       ),
-      "An archer in reach shoots: board A's strike, the stuck shaft and the float, unchanged. The damage type is not on the wire (amount and crit only), so no fire tint on the hit: cut. Recolouring the arrow because the archer wears conflagration would join an aura that lags a step to a hit: also cut, named as a gap only.",
+      "An archer in reach shoots: board A's strike, the stuck shaft and the float, unchanged. The damage type is not on the wire (amount and crit only), so no fire tint on the hit: cut. Recolouring the arrow because the archer wears conflagration would join an aura that lags a step to a hit: cut too, named as a gap.",
     ],
   });
 }
@@ -482,7 +481,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
         "the greater embers",
         "the same as Conflagration for every physical hit, and the same nothing on any of them.",
       ),
-      "Both teams' Greater Conflagration: a Ranger's stag and a foe Ranger's side by side, each with its patch, each rimmed in its team's colour by the renderer. One body in reach of both wears the status once, named for the first stag (#projectAuras): nothing on the body says which, and nothing needs to. A foe's same ritual never ends the Ranger's.",
+      "Both teams' Greater Conflagration: a Ranger's stag and a foe Ranger's side by side, each with its patch, each rimmed in its team's colour by the renderer. A body in reach of both wears the status once, named for the first stag (#projectAuras): nothing on the body says which, nor needs to. A foe's ritual never ends the Ranger's.",
     ],
   });
 }
@@ -509,7 +508,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
         "the frost",
         "the damage type taken is not on the wire either; an Elementalist's bolt hits as ever.",
       ),
-      "The replaced end: a second Winter by the same team in reach ends the first as an expiry (#leaving, nothing sent). The old patch closes to its centre, 400 ms, while the new body's arrival plays beside the Ranger. The two are not paired: the old one leaves because its body is gone next snapshot, the new one arrives because it is first seen.",
+      "The replaced end: a second Winter by the same team in reach ends the first as an expiry (#leaving, nothing sent). The old patch closes to its centre, 400 ms, while the new one arrives beside the Ranger. Not paired: the old leaves because its body is gone next snapshot, the new arrives because it is first seen.",
     ],
   });
 }
@@ -548,7 +547,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
         "the still water",
         "a shorter enchantment is a smaller durationSeconds on it, an amount, never drawn.",
       ),
-      "The reach at 0.1 px/u: 1190 u is wider than the whole view, so nothing fills it. The renderer's ring is the only mark of the edge; the patch stays at the stag's feet, a body's width across. A fill or a tint that size would cover the arena and lie about the floor. Bodies in reach wear no mark (the aura walk is not asked for).",
+      "The reach at 0.1 px/u: 1190 u is wider than the whole view, so nothing fills it. The renderer's ring is the only mark of the edge; the patch stays at the stag's feet, a body's width across. A fill that size would cover the arena and lie about the floor. Bodies in reach wear no mark (the aura walk is not asked for).",
     ],
   });
 }
@@ -620,7 +619,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
 const LEFT = 20;
 const TOP = 64; // two title lines, then the column heads
 const GAP = 12;
-const CAPTION_LINES = 8; // the longest caption on this board; a line past the budget lands on the next row's title
+const CAPTION_LINES = 9; // the longest caption on this board; a line past the budget lands on the next row's title
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
 const EXTRA_ROWS = 2;
@@ -693,8 +692,13 @@ const halfFloor = (floor, seed, x0 = PW / 2) => {
   );
 };
 /** Two floors side by side, the kit on each. @param {{ fill: string, dark: string, light: string }} l @param {{ fill: string, dark: string, light: string }} r */
-const twoFloors = (l, r, seed, /** @type {string} */ s1, /** @type {string} */ s2) =>
-  halfFloor(l, seed, 0) + halfFloor(r, seed + 1) + kitHalf(0, s1) + kitHalf(PW / 2, s2);
+const twoFloors = (
+  l,
+  r,
+  /** @type {number} */ seed,
+  /** @type {string} */ s1,
+  /** @type {string} */ s2,
+) => halfFloor(l, seed, 0) + halfFloor(r, seed + 1) + kitHalf(0, s1) + kitHalf(PW / 2, s2);
 
 /** The kit on half a floor, from `x0`: five patches, a stag, a sink and the thorns on a fallen foe. */
 const kitHalf = (/** @type {number} */ x0, /** @type {string} */ sid) => {
@@ -836,7 +840,7 @@ const kitHalf = (/** @type {number} */ x0, /** @type {string} */ sid) => {
   });
   extraRow(
     rows.length + 1,
-    "Reads apart at 1 px/unit: the stag against the binding ghost, the thorns against board I's coil and board H's marks, the ten against each other, and a ritual in a fight",
+    "Reads apart at 1 px/unit: the stag against the binding ghost, the thorns against I's coil and H's marks, the ten against each other, a ritual in a fight",
     [
       [
         apart1,
@@ -845,12 +849,12 @@ const kitHalf = (/** @type {number} */ x0, /** @type {string} */ sid) => {
       ],
       [
         apart2,
-        "Brambles' thorns rise round a body lying down, green canes; board I's coil is iron lying flat at a trap that springs; board H's bleed is two drops and its ember a flame on a standing body. Conflagration's seven embers on ash against Greater Conflagration's nine round five white-hot under gold; neither is H's ember, which is never on the ground.",
+        "Brambles' thorns rise round a body lying down, green canes; board I's coil is iron lying flat at a trap that springs; board H's bleed is two drops and its ember a flame on a standing body. Conflagration's seven embers on ash against Greater Conflagration's nine round five white-hot under gold; neither is H's ember, never on the ground.",
         STUDY,
       ],
       [
         apart3,
-        "The grip three: the rime is faceted and cracked, the mud is dark and printed, the sand is pale and grooved under gold. The cold two: the rime is a hard crust (grey-blue, facets, needles), the frost a soft drift (white, a star). The casting three: the still water is dark and ringed, the sprouts stand, the balance is split. Nothing is the Elementalist's ward ring or ice shard.",
+        "The grip three: the rime faceted and cracked, the mud dark and printed, the sand pale and grooved under gold. The cold two: the rime a hard grey-blue crust, the frost a soft white drift with a star. The casting three: the still water dark and ringed, the sprouts standing, the balance split. None is the Elementalist's ward or ice shard.",
         STUDY,
       ],
       [
@@ -879,7 +883,7 @@ const svg =
   text(
     LEFT,
     40,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px, the stag ${String(D.STAG_TALL)} u tall, the reach 1190 u past every panel); reads-apart rows at 1 px/unit. Stag, halo, bar, reach ring, lying pose, bleed cue, floats: the renderer's.`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px, the stag ${String(D.STAG_TALL)} u tall, the reach 1190 u past every panel); row 12 at 1 px/unit. Stag, halo, bar, ring, lying pose, floats: the renderer's.`,
     11,
     C.inkDim,
   ) +
@@ -895,14 +899,14 @@ const svg =
   text(
     LEFT,
     H - 22,
-    `snow ${RITUAL.snow}, shade ${RITUAL.snowShade} · still ${RITUAL.still}, mirror ${RITUAL.mirror} · turf ${RITUAL.turf}, sprout ${RITUAL.sprout} · day ${RITUAL.day}, night ${RITUAL.night} · elite rim ${RITUAL.elite} · the cues' own: drop ${TRAP.drop} (bleeding), Energy ${FLOAT_ENERGY} · H's venom ${VENOM.venom}`,
+    `snow ${RITUAL.snow}, shade ${RITUAL.snowShade} · still ${RITUAL.still}, mirror ${RITUAL.mirror} · turf ${RITUAL.turf}, sprout ${RITUAL.sprout} · day ${RITUAL.day}, night ${RITUAL.night} · elite rim ${RITUAL.elite} · cues: bleed drop ${TRAP.drop}, Energy ${FLOAT_ENERGY}, H's venom ${VENOM.venom}`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · patches 14 to 18 u, the token 7 u in the halo (r ${f(D.HALO_R)} u at ${f(D.HALO[1])} u, under the bar) · planting ring r 2 to 9 u · arrival ring 6 to 22 u, 400 ms · ends 400 and 500 ms, clods to r+8 · thorns to r+8 of the lying pose, 500 ms · sink 8 u, 300 ms`,
+    `bodies ${String(BODY)} u · patches 14 to 18 u · halo token 7 u (r ${f(D.HALO_R)} u at ${f(D.HALO[1])} u, under the bar) · planting ring r 2 to 9 u · arrival ring 6 to 22 u, 400 ms · ends 400/500 ms · thorns to r+8, 500 ms · sink 8 u, 300 ms`,
     10,
     C.inkDim,
   ) +

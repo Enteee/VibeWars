@@ -202,10 +202,7 @@ export const steelWildVocab = (S) => {
       add(add(tip, d, u(len * 0.6)), side, -u(0.7)),
       add(tip, d, u(len)),
     ];
-    return (
-      line(pts, WILD.boltEdge, u(1.3), a, `stroke-linejoin="miter"`) +
-      line(pts, WILD.bolt, u(0.6), a)
-    );
+    return line(pts, WILD.boltEdge, u(1.3), a) + line(pts, WILD.bolt, u(0.6), a);
   };
 
   /**
