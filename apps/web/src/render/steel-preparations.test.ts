@@ -52,6 +52,7 @@ function casting(id: string, progress: number, at: Partial<CastFrame> = {}): Cas
     feet: { x: 100, y: 120 },
     beat: { phase: "casting", skillId: id, progress, seconds: 2 },
     corpses: [],
+    facing: { x: 1, y: 0 },
     clock: 3,
     reducedMotion: false,
     seed: 1,

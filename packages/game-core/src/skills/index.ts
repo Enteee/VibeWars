@@ -89,6 +89,7 @@ export {
   findStatusDefinition,
   getStatusDefinition,
   isStatusId,
+  isSuppressed,
   preventsAttacks,
   preventsEnchantments,
   preventsResurrection,

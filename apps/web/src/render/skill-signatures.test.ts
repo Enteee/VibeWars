@@ -44,6 +44,21 @@ describe("the signature registry (#5272)", () => {
     expect(signatureOf("no-such-skill")).toBeUndefined();
   });
 
+  it.each([
+    "ritualist.brutal-weapon",
+    "ritualist.ghostly-weapon",
+    "ritualist.guided-weapon",
+    "ritualist.sundering-weapon",
+    "ritualist.vital-weapon",
+    "ritualist.weapon-of-quickening",
+  ])("draws %s with nothing at its caster after the cast (#5555)", (id) => {
+    const signature = signatureOf(id);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.onBody?.wantsTip).toBe(true);
+    expect(signature?.impact).toBeDefined();
+    expect("casterBounds" in (signature?.impact ?? {})).toBe(false);
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -124,6 +139,9 @@ describe("the signature registry (#5272)", () => {
  * So are Poison Tip Signet's tip and Antidote Signet's cleanse (#5567), drawn
  * only on a poisoned foe or a Ranger it took something off: steel-venoms.test.ts
  * tests them.
+ * So are the Ritualist's weapon spells (#5555), whose strike draws only
+ * Sundering's rider on a cracked hit and whose lay shows its link count under
+ * reduced motion: spirit-weapons.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -255,6 +273,12 @@ const FLOURISHES: readonly string[] = [
   "ranger.scavengers-focus",
   "ranger.poison-tip-signet",
   "ranger.antidote-signet",
+  "ritualist.brutal-weapon",
+  "ritualist.ghostly-weapon",
+  "ritualist.guided-weapon",
+  "ritualist.sundering-weapon",
+  "ritualist.vital-weapon",
+  "ritualist.weapon-of-quickening",
 ];
 
 /**
@@ -374,6 +398,7 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
     feet: { x: 100, y: 110 },
     beat: { phase: "casting", skillId: "x", progress: (clock % 2) / 2, seconds: 2 },
     corpses: [],
+    facing: { x: 1, y: 0 },
     clock,
     reducedMotion: false,
     seed: 3,

@@ -4790,6 +4790,7 @@ export class ArenaScene extends Phaser.Scene {
         const frame = {
           hand: tip,
           feet: actor.position,
+          facing: facingOf(actor),
           beat,
           corpses,
           clock: this.clock.read(this.now),

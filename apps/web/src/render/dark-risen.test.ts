@@ -66,6 +66,7 @@ function cast(progress: number, at: Partial<CastFrame> = {}): CastFrame {
   return {
     hand: { x: 100, y: 80 },
     feet: { x: 100, y: 100 },
+    facing: { x: 1, y: 0 },
     beat: { phase: "casting", skillId: "x", progress, seconds: 1 },
     corpses: [{ x: 220, y: 140 }],
     clock: 3,
