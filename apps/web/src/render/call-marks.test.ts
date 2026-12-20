@@ -30,6 +30,7 @@ const CALLED: RenderableActor = {
   secondaryProfession: undefined,
   creatureLook: undefined,
   auraRadius: undefined,
+  creatureSkillId: undefined,
   radius: R,
   team: "enemy",
   health: 500,

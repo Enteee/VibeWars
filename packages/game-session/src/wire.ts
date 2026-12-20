@@ -762,6 +762,7 @@ export function wireIdentity(
           armedAttack: armedAttackSnapshot(participant.armedAttack, elapsedSeconds),
           leaderId: creature.leaderId ?? null,
           auraRadius: creatureAuraRadius(creature),
+          skillId: creature.skillId ?? null,
         },
         bot: false,
         signet: null,

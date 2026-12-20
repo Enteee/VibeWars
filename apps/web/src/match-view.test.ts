@@ -276,6 +276,7 @@ describe("toArenaSnapshot", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     };
     const arena = toArenaSnapshot(
@@ -313,6 +314,7 @@ describe("toArenaSnapshot", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     }));
     const arena = toArenaSnapshot(
@@ -340,6 +342,7 @@ describe("toArenaSnapshot", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
     const pick = (look: "beast" | "guild-lord"): string | undefined =>
@@ -377,6 +380,7 @@ describe("toArenaSnapshot", () => {
             armedAttack: null,
             leaderId: null,
             auraRadius: null,
+            skillId: null,
           },
         })),
       ),

@@ -428,6 +428,25 @@ describe("the bar in Primal Echoes' range (#1920)", () => {
   });
 });
 
+describe("the skill that summoned a creature (#5511)", () => {
+  it("sends a Shelter spirit with the skill that summoned it", () => {
+    let character = setProfessions(newCharacter("c1"), "ritualist", undefined);
+    character = setSkill(character, 0, "ritualist.shelter");
+    const { connection } = targetDummy(character);
+    const spirit = () =>
+      connection.getSnapshot().players.find((p) => p.creature?.ownerId === SELF_ID)?.creature;
+    expect(spirit()).toBeUndefined();
+
+    connection.sendIntent({ kind: "use-skill", slot: 0 });
+    // A binding ritual is a 5 s cast.
+    for (let t = 0; t < 5.5; t += TICK_SECONDS) {
+      connection.advance(TICK_SECONDS);
+    }
+    expect(spirit()?.look).toBe("binding-spirit");
+    expect(spirit()?.skillId).toBe("ritualist.shelter");
+  });
+});
+
 describe("calls in the Training Ground (#443)", () => {
   it("calls the dummy and pings for your team, and the ping runs out", () => {
     const { connection } = targetDummy();

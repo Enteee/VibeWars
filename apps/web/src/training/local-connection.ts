@@ -153,6 +153,7 @@ function toPlayerSnapshot(
             armedAttack: armedAttackSnapshot(participant.armedAttack, elapsedSeconds),
             leaderId: participant.creature.leaderId ?? null,
             auraRadius: creatureAuraRadius(participant.creature),
+            skillId: participant.creature.skillId ?? null,
           },
     // The Training Ground has dummies, not a lobby's bots.
     bot: false,

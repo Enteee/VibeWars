@@ -438,6 +438,7 @@ describe("wireIdentity (#1052)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: "test.summon",
       },
       bot: false,
       signet: null,
@@ -468,6 +469,7 @@ describe("wireIdentity (#1052)", () => {
       armedAttack: null,
       leaderId: null,
       auraRadius: null,
+      skillId: "test.summon",
     });
   });
 
@@ -487,6 +489,25 @@ describe("wireIdentity (#1052)", () => {
     };
     expect(wireIdentity(winds, seats, 0)?.creature?.auraRadius).toBe(1190);
     expect(wireIdentity(minion("p1"), seats, 0)?.creature?.auraRadius).toBeNull();
+  });
+
+  it("sends the skill that summoned a spirit, and null for a creature no skill summoned (#5511)", () => {
+    const shelter = {
+      ...minion("p1"),
+      creature: {
+        ...minion("p1").creature,
+        kind: "spirit" as const,
+        look: "binding-spirit" as const,
+        name: "Shelter",
+        skillId: "ritualist.shelter",
+      },
+    };
+    const rat = {
+      ...minion("p1"),
+      creature: { ...minion("p1").creature, ownerId: undefined, skillId: undefined },
+    };
+    expect(wireIdentity(shelter, seats, 0)?.creature?.skillId).toBe("ritualist.shelter");
+    expect(wireIdentity(rat, seats, 0)?.creature?.skillId).toBeNull();
   });
 
   it("sends a pet's armed attack with when it lapses, to the 0.1 s (#1167)", () => {
@@ -540,6 +561,7 @@ describe("wireIdentity (#1052)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
       bot: false,
       signet: null,

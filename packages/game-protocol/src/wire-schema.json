@@ -7850,7 +7850,8 @@
             "union": ["null", { "literal": "fight" }, { "literal": "guard" }, { "literal": "heel" }]
           }
         },
-        { "name": "ownerId", "optional": false, "type": { "union": ["null", "string"] } }
+        { "name": "ownerId", "optional": false, "type": { "union": ["null", "string"] } },
+        { "name": "skillId", "optional": false, "type": { "union": ["null", "string"] } }
       ]
     },
     "WireDeck": {
@@ -9078,7 +9079,8 @@
                       ]
                     }
                   },
-                  { "name": "ownerId", "optional": false, "type": { "union": ["null", "string"] } }
+                  { "name": "ownerId", "optional": false, "type": { "union": ["null", "string"] } },
+                  { "name": "skillId", "optional": false, "type": { "union": ["null", "string"] } }
                 ]
               }
             ]
@@ -9819,6 +9821,11 @@
                             "name": "ownerId",
                             "optional": false,
                             "type": { "union": ["null", "string"] }
+                          },
+                          {
+                            "name": "skillId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
                           }
                         ]
                       }
@@ -10331,6 +10338,11 @@
                           },
                           {
                             "name": "ownerId",
+                            "optional": false,
+                            "type": { "union": ["null", "string"] }
+                          },
+                          {
+                            "name": "skillId",
                             "optional": false,
                             "type": { "union": ["null", "string"] }
                           }

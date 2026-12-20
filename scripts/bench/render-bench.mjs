@@ -77,6 +77,8 @@
  * signature area, pulse or ward, under every body (`?fireareas`,
  * #5280, #5299). A
  * sixth puts three signature statuses on every body (`?statuses`, #5293).
+ * A seventh binds twelve of its creatures as the twelve Ritualist spirits,
+ * a payment crumbling one every frame and every pile at its cap (`?spirits`, #5511).
  * Each row also gives the update and render JS of a frame (`?frametiming`),
  * where a cost in JS shows on a runner whose frames are bound by fill.
  *
@@ -859,6 +861,7 @@ const CROWD_DRAWS = [
   { label: "figures, fire", query: "&fire" },
   { label: "figures, areas", query: "&fireareas" },
   { label: "figures, statuses", query: "&statuses" },
+  { label: "figures, spirits", query: "&spirits" },
 ];
 
 /**

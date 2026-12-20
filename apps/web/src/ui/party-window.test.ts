@@ -115,6 +115,7 @@ const WOLF = player("me/c1", {
     armedAttack: null,
     leaderId: null,
     auraRadius: null,
+    skillId: null,
   },
 });
 
@@ -130,6 +131,7 @@ function armedWolf(endsAt: number): PlayerSnapshot {
       armedAttack: { skillId: "ranger.brutal-strike", endsAt },
       leaderId: null,
       auraRadius: null,
+      skillId: null,
     },
   };
 }
@@ -208,6 +210,7 @@ describe("partyRows (#1055)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
     expect(partyRows(match([ME, minion]))).toEqual([]);
@@ -232,6 +235,7 @@ describe("partyRows (#1055)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
     const rows = partyRows(match([KAJA, kajaWolf, ME, WOLF]));
@@ -535,6 +539,7 @@ describe("createPartyWindow (#1055)", () => {
             armedAttack: null,
             leaderId: null,
             auraRadius: null,
+            skillId: null,
           },
         },
       ]),

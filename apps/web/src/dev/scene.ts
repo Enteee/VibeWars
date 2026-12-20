@@ -54,6 +54,7 @@ import type {
 } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { ownStatusesOf, SKILL_SIGNATURES } from "../render/skill-signatures.js";
+import { SPIRIT_KINDS } from "../render/spirit-vocab.js";
 import { presetEmblem } from "../render/cape-shape.js";
 import { cosmeticById, type CosmeticEntry } from "../cosmetics/catalog.js";
 import { environment2 } from "../render/environment/env2.js";
@@ -150,6 +151,20 @@ export function withCreatures(snapshot: ArenaSnapshot, scene: DiagramScene): Are
     offhandId: undefined,
   }));
   return { ...snapshot, actors: [...snapshot.actors, ...creatures] };
+}
+
+/** `?spirits`' body: a crowd creature among the first twelve stands as the spirit of its kind (#5511). */
+function bound(actor: RenderableActor, kinds: readonly string[]): RenderableActor {
+  const index = Number(actor.id.replace("scene-creature-", ""));
+  const skillId = actor.id.startsWith("scene-creature-") ? kinds[index] : undefined;
+  return skillId === undefined
+    ? actor
+    : {
+        ...actor,
+        creatureLook: "binding-spirit",
+        creatureSkillId: skillId,
+        radius: CREATURE_DRAWN_RADIUS["binding-spirit"],
+      };
 }
 
 declare global {
@@ -387,6 +402,11 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   );
   const lockouts = locksPicked.length === 0 || locksPicked.includes("flash");
   const lockCaster = lockCasting(lockSkills, lockouts);
+  // `?spirits` binds the crowd's first twelve creatures as the twelve spirits, a payment landing
+  // every frame, so their piles stand at the cap (#5511).
+  const spirits = live && query.has("spirits");
+  const spiritKinds = Object.keys(SPIRIT_KINDS);
+  let paid = 0;
   const blocks = statusLooks && query.has("blocks");
   let blockAt = 0;
   let blocked = 0;
@@ -418,6 +438,16 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             colour: 0xff7b72,
             remainingSeconds: IMPACT_SECONDS,
             sparks: hits % 4 === 0 ? "critical" : "hit",
+          },
+        ]);
+      }
+      if (spirits) {
+        paid += 1;
+        viewport.scene.addSpiritPayments([
+          {
+            spiritId: `scene-creature-${String(paid % spiritKinds.length)}`,
+            statusId: "shelter",
+            amount: 60,
           },
         ]);
       }
@@ -527,6 +557,9 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     }
     viewport.setCamera({ ...scene.camera, targetZoom: scene.camera.zoom }, NO_COVER);
     base = withCreatures(snapshot(), scene);
+    if (spirits) {
+      base = { ...base, actors: base.actors.map((actor) => bound(actor, spiritKinds)) };
+    }
     viewport.scene.setSnapshot(base);
     framesSince = 0;
   });

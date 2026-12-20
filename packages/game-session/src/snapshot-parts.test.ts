@@ -172,6 +172,7 @@ describe("packSnapshot (#662)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
     const players = [

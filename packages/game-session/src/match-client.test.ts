@@ -588,6 +588,7 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
       armedAttack: null,
       leaderId: null,
       auraRadius: null,
+      skillId: null,
     } as const;
     expect(playerSnapshot({ ...WIRE_PLAYER, creature }, new Map(), new Map())?.creature).toEqual(
       creature,
@@ -602,6 +603,7 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
       mode: null,
       armedAttack: null,
       auraRadius: null,
+      skillId: null,
       leaderId: null,
     } as const;
     expect(playerSnapshot({ ...WIRE_PLAYER, creature }, new Map(), new Map())?.creature).toEqual(
@@ -620,6 +622,7 @@ describe("WirePlayer and PlayerSnapshot (#375 §2)", () => {
         armedAttack: { skillId, endsAt: 12.1 },
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
     expect(

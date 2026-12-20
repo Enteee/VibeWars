@@ -282,6 +282,7 @@ describe("deaths and respawns, by whose they are (#3366)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
   const field = snapshot([
@@ -784,6 +785,7 @@ describe("soundsForSkillGround (#3297)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
 

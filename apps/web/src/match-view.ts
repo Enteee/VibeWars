@@ -744,6 +744,7 @@ export function toArenaSnapshot(
         secondaryProfession: player.secondaryProfession,
         creatureLook: player.creature?.look,
         auraRadius: player.creature?.auraRadius ?? undefined,
+        creatureSkillId: player.creature?.skillId ?? undefined,
         // A form draws the body bigger (#3229), not what it collides as.
         radius:
           (player.creature === undefined

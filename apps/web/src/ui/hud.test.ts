@@ -1090,6 +1090,7 @@ describe("the Guild Battle scoreboard (#1226)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
   const players = [
@@ -1274,6 +1275,7 @@ describe("a Ghostly Hero's leader (#1377, #1419)", () => {
         armedAttack: null,
         leaderId,
         auraRadius: null,
+        skillId: null,
       },
     });
   /** A snapshot of both teams' ghosts, team 0's following `ours` and team 1's `theirs`. */

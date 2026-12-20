@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { StatusId } from "@vibewars/game-core";
+import type { CreatureLook, StatusId } from "@vibewars/game-core";
 import type { CombatMessage, MatchSnapshot, PlayerSnapshot } from "@vibewars/game-session";
 
 import { t } from "../i18n/index.js";
@@ -25,6 +25,9 @@ import {
   playsAtCaster,
   showCombatFeedback,
   signatureStrikeOf,
+  spiritDeathsOf,
+  type SpiritPayment,
+  spiritPaymentsOf,
   strikeInSnapshot,
   swingFlashFor,
   turnBeatsOf,
@@ -135,6 +138,9 @@ function floated(
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     },
@@ -228,6 +234,9 @@ describe("showCombatFeedback", () => {
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
+          addSpiritPayments: () => undefined,
+          addSpiritDeaths: () => undefined,
+          knowsSpirit: () => false,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -281,6 +290,9 @@ describe("showCombatFeedback", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -358,6 +370,9 @@ describe("showCombatFeedback", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -403,6 +418,9 @@ describe("a number over a raised body", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -453,6 +471,9 @@ describe("showCombatFeedback and areas", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -543,6 +564,7 @@ describe("swingFlashFor (#161)", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       } as const;
       return { ...base, players: [{ ...me, creature: minion }, them] };
     };
@@ -576,6 +598,9 @@ describe("swingFlashFor (#161)", () => {
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
+          addSpiritPayments: () => undefined,
+          addSpiritDeaths: () => undefined,
+          knowsSpirit: () => false,
           addDiseaseRuns: () => undefined,
         },
         swing("weapon"),
@@ -645,6 +670,9 @@ describe("swingFlashFor (#161)", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
       },
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
@@ -674,6 +702,9 @@ describe("swingFlashFor (#161)", () => {
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
@@ -706,6 +737,9 @@ describe("swingFlashFor (#161)", () => {
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: () => undefined,
     };
     showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
@@ -745,6 +779,9 @@ describe("hit flash (#3365)", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -1652,6 +1689,9 @@ describe("signature strikes (#5279)", () => {
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
+          addSpiritPayments: () => undefined,
+          addSpiritDeaths: () => undefined,
+          knowsSpirit: () => false,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -1692,6 +1732,9 @@ describe("signature strikes (#5279)", () => {
           addBackfires: () => undefined,
           addFavorDrops: () => undefined,
           addMinionBlow: () => undefined,
+          addSpiritPayments: () => undefined,
+          addSpiritDeaths: () => undefined,
+          knowsSpirit: () => false,
           addDiseaseRuns: () => undefined,
           struckTwice: () => undefined,
         },
@@ -1742,6 +1785,9 @@ describe("signature strikes (#5279)", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -1971,6 +2017,9 @@ describe("turnBeatsOf (#5394)", () => {
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2010,6 +2059,9 @@ describe("turnBeatsOf (#5394)", () => {
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: (blow: MinionBlow) => blows.push(blow),
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2021,6 +2073,7 @@ describe("turnBeatsOf (#5394)", () => {
       armedAttack: null,
       leaderId: null,
       auraRadius: null,
+      skillId: null,
     } as const;
     const snapshot = {
       ...SNAPSHOT,
@@ -2082,6 +2135,9 @@ describe("turnBeatsOf (#5394)", () => {
       addBackfires: () => undefined,
       addFavorDrops: (drops: readonly FavorDrop[]) => fed.push([...drops]),
       addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2138,6 +2194,9 @@ describe("turnBeatsOf (#5394)", () => {
       addBackfires: (message: CombatMessage) => fed.push(message),
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: () => undefined,
       struckTwice: () => undefined,
     };
@@ -2260,6 +2319,9 @@ describe("diseaseRunsOf (#5414)", () => {
       addBackfires: () => undefined,
       addFavorDrops: () => undefined,
       addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      knowsSpirit: () => false,
       addDiseaseRuns: (runs: readonly { fromId: string; targetId: string }[]) => fed.push(runs),
       struckTwice: () => undefined,
     };
@@ -2301,6 +2363,9 @@ describe("guard beats (#5392, #5461)", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -2343,6 +2408,9 @@ describe("the gold star under an attack's signature (#5451)", () => {
         addBackfires: () => undefined,
         addFavorDrops: () => undefined,
         addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        knowsSpirit: () => false,
         addDiseaseRuns: () => undefined,
         struckTwice: () => undefined,
       },
@@ -2410,6 +2478,90 @@ describe("the gold star under an attack's signature (#5451)", () => {
     const { impacts, strikes } = shown("ranger.savage-shot", [damage, cut]);
     expect(strikes).toBe(1);
     expect(impacts.map((impact) => impact.anchorId)).toEqual(["foe"]);
+  });
+});
+
+describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
+  /** A holder's payment as the sim logs it: a skill message with no source and no skill. */
+  const paid = (targetId: string, statusId: StatusId, amount: number): CombatMessage => ({
+    casterSessionId: targetId,
+    cause: "skill",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    skillId: "",
+    events: [{ kind: "health-lost", targetId, amount, statusId }],
+  });
+  const looks: Readonly<Record<string, CreatureLook>> = {
+    shelter: "binding-spirit",
+    rat: "rat",
+  };
+  const lookOf = (id: string): CreatureLook | undefined => looks[id];
+
+  it("is a payment for a holder's health-lost on a binding spirit", () => {
+    expect(spiritPaymentsOf(paid("shelter", "shelter", 51), lookOf)).toEqual([
+      { spiritId: "shelter", statusId: "shelter", amount: 51 },
+    ]);
+  });
+
+  it("is nothing on a player or another creature look", () => {
+    expect(spiritPaymentsOf(paid("me", "shelter", 51), lookOf)).toEqual([]);
+    expect(spiritPaymentsOf(paid("rat", "union", 15), lookOf)).toEqual([]);
+  });
+
+  it("is a death on a binding spirit, none on another body", () => {
+    const killed = (id: string): CombatMessage => ({
+      ...paid(id, "shelter", 51),
+      events: [
+        { kind: "health-lost", targetId: id, amount: 51, statusId: "shelter" },
+        { kind: "death", targetId: id },
+      ],
+    });
+    expect(spiritDeathsOf(killed("shelter"), lookOf)).toEqual(["shelter"]);
+    expect(spiritDeathsOf(killed("rat"), lookOf)).toEqual([]);
+  });
+
+  it("crumbles and snaps a spirit the snapshot no longer holds but the scene still knows", () => {
+    const payments: SpiritPayment[] = [];
+    const deaths: string[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: () => undefined,
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addSpiritPayments: (paidNow) => payments.push(...paidNow),
+        addSpiritDeaths: (ids) => deaths.push(...ids),
+        knowsSpirit: (id) => id === "shelter",
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      {
+        ...paid("shelter", "shelter", 51),
+        events: [
+          { kind: "health-lost", targetId: "shelter", amount: 51, statusId: "shelter" },
+          { kind: "death", targetId: "shelter" },
+        ],
+      },
+      SNAPSHOT,
+      0,
+    );
+    expect(SNAPSHOT.players.some((p) => p.sessionId === "shelter")).toBe(false);
+    expect(payments).toEqual([{ spiritId: "shelter", statusId: "shelter", amount: 51 }]);
+    expect(deaths).toEqual(["shelter"]);
   });
 });
 

@@ -1,0 +1,603 @@
+/**
+ * The Spirit vocabulary (#5511, ADR-0070): the Ritualist family's shapes,
+ * after `docs/art/5273-spirit-bindings-study.md` § Family language, ported
+ * from `scripts/assets/spirit-study-vocab.mjs` at one study unit to the
+ * world px. Spirit is binding: a dead thing is called out of the air and
+ * pinned to the ground where it stands. It condenses inward and settles;
+ * ash falls and drifts, it never pools (the risen's) and never flares.
+ *
+ * - **The chain**: short iron links, alternating a flat oval and an edge-on
+ *   bar, iron with a lit edge, from a stake to the hem or from the hand to
+ *   the ground during the bind.
+ * - **The stake**: an iron wedge in the ground, its lit north-west face and
+ *   a ring on top.
+ * - **The stance is the job**: a shooter on one stake and a chain ahead, a
+ *   holder inside three stakes, Restoration on the urn with its faint green
+ *   mouth, the family's only standing glow.
+ * - **The mark is the kind**: a 6 u iron glyph on a disc of ash at the
+ *   chest, lit to the core only on the beat its payoff happened.
+ * - **The ash**: a flake is ash over ash-dark with the pale rim (#5289);
+ *   it drifts up and away, gathers inward, and settles in a pile.
+ *
+ * The figure, its wisp and bob, its ring at `auraRadius`, the bar and the
+ * floats are the renderer's (#4428, #3306) and nothing here repaints them.
+ * The renderer's green and core stay the figure's; the core is spent only
+ * on a payoff instant. Later Ritualist boards import it.
+ */
+
+import { SPIRIT_CORE, SPIRIT_GREEN } from "./creature-shape.js";
+import { type Rnd, TURN } from "./dark-strikes.js";
+import type { Point, SignaturePainter } from "./skill-signatures.js";
+
+// The study's palette (`SPIRIT`).
+export const ASH = 0x8a9088;
+export const ASH_DARK = 0x4c524d;
+/** The pale rim every flake takes, so ash reads on floors darker than it (#5289). */
+export const ASH_PALE = 0xc9cfc4;
+export const IRON = 0x222a24;
+export const IRON_LIT = 0xb4cfae;
+export { SPIRIT_CORE, SPIRIT_GREEN };
+/** The ground shadow under a stake or the urn: the study's. */
+const SHADOW = 0x000000;
+
+export type SpiritStance = "shot" | "aura" | "urn";
+
+export type SpiritMark =
+  | "one shard"
+  | "two shards"
+  | "the shut eye"
+  | "the broken chord"
+  | "the torn ring"
+  | "the pin"
+  | "the roof"
+  | "the two links"
+  | "the shifted bars"
+  | "the anchor"
+  | "the lull"
+  | "the urn";
+
+/** The twelve binding spirits by summoning skill (the study's `KINDS`): the stance each stands in, the mark it wears. */
+export const SPIRIT_KINDS: Readonly<
+  Record<string, { readonly stance: SpiritStance; readonly mark: SpiritMark }>
+> = {
+  "ritualist.pain": { stance: "shot", mark: "one shard" },
+  "ritualist.anguish": { stance: "shot", mark: "two shards" },
+  "ritualist.shadowsong": { stance: "shot", mark: "the shut eye" },
+  "ritualist.dissonance": { stance: "shot", mark: "the broken chord" },
+  "ritualist.disenchantment": { stance: "shot", mark: "the torn ring" },
+  "ritualist.wanderlust": { stance: "shot", mark: "the pin" },
+  "ritualist.shelter": { stance: "aura", mark: "the roof" },
+  "ritualist.union": { stance: "aura", mark: "the two links" },
+  "ritualist.displacement": { stance: "aura", mark: "the shifted bars" },
+  "ritualist.earthbind": { stance: "aura", mark: "the anchor" },
+  "ritualist.soothing": { stance: "aura", mark: "the lull" },
+  "ritualist.restoration": { stance: "urn", mark: "the urn" },
+};
+
+/** The kind of a spirit summoned by `skillId`; `undefined` for none or one not of the twelve. */
+export function spiritKind(
+  skillId: string | undefined,
+): { readonly stance: SpiritStance; readonly mark: SpiritMark } | undefined {
+  return skillId === undefined ? undefined : SPIRIT_KINDS[skillId];
+}
+
+// --- Geometry --------------------------------------------------------------------
+
+export function along(a: Point, b: Point, t: number, lift = 0): Point {
+  return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - lift };
+}
+
+function dir(a: Point, b: Point): Point {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const l = Math.hypot(dx, dy) || 1;
+  return { x: dx / l, y: dy / l };
+}
+
+function step(p: Point, d: Point, k: number): Point {
+  return { x: p.x + d.x * k, y: p.y + d.y * k };
+}
+
+function perp(d: Point): Point {
+  return { x: -d.y, y: d.x };
+}
+
+/** An ellipse's outline round `c`, turned `angle`, as points. */
+function ellipse(c: Point, rx: number, ry: number, angle = 0, count = 10): Point[] {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return Array.from({ length: count }, (_, index) => {
+    const a = (index / count) * TURN;
+    const x = Math.cos(a) * rx;
+    const y = Math.sin(a) * ry;
+    return { x: c.x + x * cos - y * sin, y: c.y + x * sin + y * cos };
+  });
+}
+
+function fillEllipse(
+  painter: SignaturePainter,
+  c: Point,
+  rx: number,
+  ry: number,
+  colour: number,
+  alpha: number,
+): void {
+  painter.fillStyle(colour, alpha);
+  painter.fillPoints(ellipse(c, rx, ry), true);
+}
+
+// --- Ash ---------------------------------------------------------------------------
+
+/** A flake of ash at `p`, `r` px: an irregular quad, ash over ash-dark, inside its pale rim. */
+export function flake(painter: SignaturePainter, p: Point, r: number, rnd: Rnd, alpha = 1): void {
+  const points: Point[] = [];
+  for (let index = 0; index < 4; index += 1) {
+    const angle = (index / 4) * TURN + rnd() * 0.6;
+    const rr = r * (0.7 + rnd() * 0.5);
+    points.push({ x: p.x + Math.cos(angle) * rr, y: p.y + Math.sin(angle) * rr * 0.8 });
+  }
+  painter.lineStyle(0.9, ASH_PALE, 0.8 * alpha);
+  painter.strokePoints(points, true);
+  painter.fillStyle(ASH, alpha);
+  painter.fillPoints(points, true);
+  painter.fillStyle(ASH_DARK, 0.8 * alpha);
+  painter.fillCircle(p.x + r * 0.25, p.y + r * 0.25, r * 0.35);
+}
+
+/** How far a drift's flake goes, px at most, past its source and to its side. */
+export const DRIFT_REACH = 26 * 1.3 + 4;
+
+/** `n` flakes drifting off `p` along `d`, `k` how far they have gone, 0..1, thinning as they go. */
+export function ashDrift(
+  painter: SignaturePainter,
+  p: Point,
+  n: number,
+  d: Point,
+  k: number,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  const side = perp(d);
+  for (let index = 0; index < n; index += 1) {
+    const t = (index + 0.5) / n;
+    const far = (4 + 22 * k) * (0.5 + t * 0.8);
+    const q = step(step(p, d, far), side, (rnd() - 0.5) * (8 + 10 * k));
+    flake(
+      painter,
+      q,
+      (2 + rnd() * 1.6) * (1 - k * 0.4),
+      rnd,
+      alpha * (1 - k * 0.6) * (1 - t * 0.3),
+    );
+  }
+}
+
+/** The ring the arrival's ash gathers in from, px. */
+export const GATHER_RING = 26;
+/** How high over the feet the ash gathers to, px. */
+const GATHER_HEIGHT = 12;
+
+/** `n` flakes condensing toward `c`, on a ring that shrinks as `t` grows: the arrival. */
+export function ashGather(
+  painter: SignaturePainter,
+  c: Point,
+  n: number,
+  t: number,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  const ring = GATHER_RING * (1 - t) + 4;
+  const centre = { x: c.x, y: c.y - GATHER_HEIGHT };
+  for (let index = 0; index < n; index += 1) {
+    const angle = (index / n) * TURN + rnd() * 0.5;
+    const rr = ring * (0.8 + rnd() * 0.5);
+    const p = { x: c.x + Math.cos(angle) * rr, y: centre.y + Math.sin(angle) * rr * 0.7 };
+    flake(painter, p, 1.8 + rnd() * 1.4, rnd, alpha * (0.5 + t * 0.5));
+    // Its motion line, inward.
+    const q = along(p, centre, 0.18);
+    painter.lineStyle(0.6, ASH_PALE, 0.5 * alpha * (1 - t));
+    painter.lineBetween(p.x, p.y, q.x, q.y);
+  }
+}
+
+/** How far a pile's ash reaches from the feet, px. */
+export const PILE_REACH = 9 + 1.8;
+
+/** `n` grains of ash settled at the feet `b`: the renderer never cleans it. */
+export function ashPile(painter: SignaturePainter, b: Point, n: number, rnd: Rnd, alpha = 1): void {
+  for (let index = 0; index < n; index += 1) {
+    const angle = rnd() * TURN;
+    const rr = 2 + rnd() * 7;
+    const r = 1 + rnd() * 0.8;
+    const x = b.x + Math.cos(angle) * rr;
+    const y = b.y + 1 + Math.sin(angle) * rr * 0.4;
+    painter.fillStyle(ASH_PALE, 0.5 * alpha);
+    painter.fillCircle(x, y, r + 0.5);
+    painter.fillStyle(ASH, 0.8 * alpha);
+    painter.fillCircle(x, y, r);
+  }
+}
+
+// --- Iron: the chain, the stake, the urn -------------------------------------------
+
+/** A chain of `n` links from `a` to `b`, sagging `sag` px in the middle (0 taut), at `alpha`. */
+export function chain(
+  painter: SignaturePainter,
+  a: Point,
+  b: Point,
+  n: number,
+  sag = 0,
+  alpha = 1,
+): void {
+  const d = dir(a, b);
+  const angle = Math.atan2(d.y, d.x);
+  for (let index = 0; index < n; index += 1) {
+    const t = (index + 0.5) / n;
+    const p = along(a, b, t, -Math.sin(t * Math.PI) * sag);
+    if (index % 2 === 0) {
+      painter.lineStyle(1.7, IRON, alpha);
+      painter.strokePoints(ellipse(p, 2.6, 1.6, angle), true);
+      painter.lineStyle(0.6, IRON_LIT, 0.9 * alpha);
+      painter.strokePoints(ellipse({ x: p.x - 0.4, y: p.y - 0.4 }, 2.6, 1.6, angle), true);
+    } else {
+      const from = step(p, d, -2);
+      const to = step(p, d, 2);
+      painter.lineStyle(2.4, IRON, alpha);
+      painter.lineBetween(from.x, from.y, to.x, to.y);
+      const litFrom = step(p, d, -1.7);
+      const litTo = step(p, d, 1.5);
+      painter.lineStyle(0.7, IRON_LIT, 0.9 * alpha);
+      painter.lineBetween(litFrom.x, litFrom.y, litTo.x, litTo.y);
+    }
+  }
+}
+
+/** How tall a stake stands over the ground, its ring on top: px. */
+export const STAKE_TALL = 7 + 1.2 + 1.6 + 1.1;
+const STAKE_HIGH = 7;
+
+/** A stake driven into the ground at `p`, at `alpha`. */
+export function stake(painter: SignaturePainter, p: Point, alpha = 1): void {
+  fillEllipse(painter, p, 3.2, 1.4, SHADOW, 0.35 * alpha);
+  painter.fillStyle(IRON, alpha);
+  painter.fillPoints(
+    [
+      { x: p.x - 2.2, y: p.y },
+      { x: p.x + 2.2, y: p.y },
+      { x: p.x + 1.4, y: p.y - STAKE_HIGH },
+      { x: p.x - 1.4, y: p.y - STAKE_HIGH },
+    ],
+    true,
+  );
+  painter.fillStyle(IRON_LIT, 0.85 * alpha);
+  painter.fillPoints(
+    [
+      { x: p.x - 2.2, y: p.y },
+      { x: p.x - 0.4, y: p.y },
+      { x: p.x - 0.2, y: p.y - STAKE_HIGH },
+      { x: p.x - 1.4, y: p.y - STAKE_HIGH },
+    ],
+    true,
+  );
+  const top = p.y - STAKE_HIGH - 1.2;
+  painter.lineStyle(1.1, IRON, alpha);
+  painter.strokeCircle(p.x, top, 1.6);
+  painter.lineStyle(0.5, IRON_LIT, 0.8 * alpha);
+  painter.strokeCircle(p.x, top, 1.6);
+}
+
+/** Where a shooter's stake stands, from its feet `b` facing `d`: ahead, and toward the viewer. */
+export function shotStake(b: Point, d: Point): Point {
+  return { x: b.x + d.x * 20, y: b.y + 11 };
+}
+
+/** Where a holder's three stakes stand round its feet `b`. */
+export function auraStakes(b: Point): Point[] {
+  return [TURN * 0.25, TURN * 0.25 + TURN / 3, TURN * 0.25 - TURN / 3].map((angle) => ({
+    x: b.x + Math.cos(angle) * 23,
+    y: b.y + 4 + Math.sin(angle) * 10,
+  }));
+}
+
+/** Where a stance's chains reach the figure: just over its feet. */
+function hemOf(b: Point): Point {
+  return { x: b.x, y: b.y - 3 };
+}
+
+/** The stake `p` and its chain, sagging `sag` px, to the hem of the figure at `b`. */
+function staked(painter: SignaturePainter, p: Point, b: Point, sag: number, alpha: number): void {
+  stake(painter, p, alpha);
+  chain(painter, { x: p.x, y: p.y - STAKE_HIGH }, hemOf(b), 3, sag, alpha);
+}
+
+/**
+ * The urn under the hem at `b`: a small iron vase, its lit rim, a faint
+ * green in its mouth. `tip` 0 upright, 1 fallen with the mouth toward `d`.
+ */
+export function urn(
+  painter: SignaturePainter,
+  b: Point,
+  tip = 0,
+  d: Point = { x: 1, y: 0 },
+  alpha = 1,
+): void {
+  // A third larger than its sketch: the stance must read under the figure at game zoom.
+  const u = (n: number): number => n * 1.3;
+  const angle = (tip * 80 * Math.sign(d.x || 1) * Math.PI) / 180;
+  const c = { x: b.x + d.x * u(5) * tip, y: b.y + u(1.5) + u(1.5) * tip };
+  const turned = (p: Point): Point => {
+    const dx = p.x - c.x;
+    const dy = p.y - c.y;
+    return {
+      x: c.x + dx * Math.cos(angle) - dy * Math.sin(angle),
+      y: c.y + dx * Math.sin(angle) + dy * Math.cos(angle),
+    };
+  };
+  const outline = (
+    [
+      [-2.2, 3],
+      [2.2, 3],
+      [3.6, -0.5],
+      [2.4, -3.2],
+      [3, -4.2],
+      [-3, -4.2],
+      [-2.4, -3.2],
+      [-3.6, -0.5],
+    ] as const
+  ).map(([x, y]) => turned({ x: c.x + u(x), y: c.y + u(y) }));
+  fillEllipse(painter, b, u(4.5), u(1.8), SHADOW, 0.35 * alpha);
+  painter.fillStyle(IRON, alpha);
+  painter.fillPoints(outline, true);
+  const lip = outline.slice(5, 8).reverse();
+  painter.lineStyle(u(0.8), IRON_LIT, 0.8 * alpha);
+  painter.strokePoints(lip, false);
+  const mouth = turned({ x: c.x, y: c.y - u(4.2) });
+  fillEllipse(painter, mouth, u(3.4), u(1.3) + u(1.6) * tip, SPIRIT_GREEN, 0.5 * alpha);
+  fillEllipse(painter, mouth, u(2.6), u(0.9) + u(1.4) * tip, SPIRIT_GREEN, 0.8 * alpha);
+  fillEllipse(painter, mouth, u(1.4), u(0.5) + u(0.8) * tip, SPIRIT_CORE, 0.9 * alpha);
+}
+
+/** How far a stance reaches from the feet, px: the urn's and the stakes' extent, the shot's stake ahead. */
+export const STANCE_REACH = 23 + 3.2;
+/** How far under the feet a stance reaches, px: the shooter's stake toward the viewer. */
+export const STANCE_BELOW = 11 + 1.4;
+
+/** The `stance` under the figure at `b` facing `d`, its chains `taut` 0 slack to 1, at `alpha`. */
+export function paintStance(
+  painter: SignaturePainter,
+  stance: SpiritStance,
+  b: Point,
+  d: Point,
+  taut = 1,
+  alpha = 1,
+): void {
+  if (stance === "shot") {
+    staked(painter, shotStake(b, d), b, 3 * (1 - taut), alpha);
+  } else if (stance === "aura") {
+    for (const p of auraStakes(b)) {
+      staked(painter, p, b, 2.5 * (1 - taut), alpha);
+    }
+  } else {
+    urn(painter, b, 0, d, alpha);
+  }
+}
+
+// --- The chest marks ------------------------------------------------------------------
+
+/** The mark's disc of ash, px, and its glow when lit. */
+export const MARK_RADIUS = 4.2;
+export const MARK_GLOW = 5.6;
+
+type Glyph =
+  | { readonly line: readonly (readonly [number, number])[]; readonly width?: number }
+  | { readonly ring: readonly [number, number, number] }
+  | { readonly arc: readonly [number, number, number, number, number] };
+
+/** Each mark's strokes in its 6 u box round the chest, the study's, at width 1 unless given. */
+const GLYPHS: Readonly<Record<SpiritMark, readonly Glyph[]>> = {
+  "one shard": [
+    {
+      line: [
+        [0, -2.6],
+        [0, 2.6],
+      ],
+      width: 1.3,
+    },
+    {
+      line: [
+        [-0.9, -1.6],
+        [0, -2.8],
+        [0.9, -1.6],
+      ],
+    },
+  ],
+  "two shards": [
+    {
+      line: [
+        [-1.3, -2.4],
+        [-1.3, 2.6],
+      ],
+      width: 1.1,
+    },
+    {
+      line: [
+        [1.3, -2.6],
+        [1.3, 2.4],
+      ],
+      width: 1.1,
+    },
+  ],
+  "the shut eye": [
+    {
+      line: [
+        [-2.8, 0.4],
+        [-1.4, -0.9],
+        [1.4, -0.9],
+        [2.8, 0.4],
+      ],
+    },
+    {
+      line: [
+        [-2.6, 0.6],
+        [2.6, 0.6],
+      ],
+      width: 0.7,
+    },
+  ],
+  "the broken chord": [
+    {
+      line: [
+        [-2.8, 0],
+        [-1.4, -1.6],
+        [-0.6, 0.6],
+      ],
+    },
+    {
+      line: [
+        [0.6, -0.6],
+        [1.4, 1.6],
+        [2.8, 0],
+      ],
+    },
+  ],
+  // The ring, open on its right, from just below the gap round to just above it.
+  "the torn ring": [
+    { arc: [0, 0, 2.6, 0.48, TURN - 0.48] },
+    {
+      line: [
+        [2, -2.4],
+        [1, -1.1],
+      ],
+      width: 0.8,
+    },
+  ],
+  "the pin": [
+    {
+      line: [
+        [0, -2.8],
+        [0, 2.2],
+      ],
+      width: 1.2,
+    },
+    {
+      line: [
+        [-2.4, 2.4],
+        [2.4, 2.4],
+      ],
+      width: 1.1,
+    },
+  ],
+  "the roof": [
+    {
+      line: [
+        [-2.8, 1.4],
+        [0, -2.4],
+        [2.8, 1.4],
+      ],
+      width: 1.2,
+    },
+  ],
+  "the two links": [{ ring: [-1.2, 0, 1.6] }, { ring: [1.2, 0, 1.6] }],
+  "the shifted bars": [
+    {
+      line: [
+        [-2.8, -1.2],
+        [0.6, -1.2],
+      ],
+      width: 1.2,
+    },
+    {
+      line: [
+        [-0.6, 1.2],
+        [2.8, 1.2],
+      ],
+      width: 1.2,
+    },
+  ],
+  "the anchor": [
+    { ring: [0, -1.8, 0.9] },
+    {
+      line: [
+        [0, -0.9],
+        [0, 2.4],
+      ],
+    },
+    {
+      line: [
+        [-2.2, 1],
+        [0, 2.6],
+        [2.2, 1],
+      ],
+      width: 0.9,
+    },
+  ],
+  "the lull": [
+    {
+      line: [
+        [-2.8, -1.4],
+        [-1.6, -2.2],
+        [-0.6, -0.6],
+        [0.8, 0.2],
+        [2.8, 0.2],
+      ],
+      width: 0.9,
+    },
+  ],
+  "the urn": [
+    {
+      line: [
+        [-1.6, 2.4],
+        [1.6, 2.4],
+        [2.2, 0],
+        [1.2, -1.6],
+        [1.8, -2.6],
+        [-1.8, -2.6],
+        [-1.2, -1.6],
+        [-2.2, 0],
+        [-1.6, 2.4],
+      ],
+      width: 0.9,
+    },
+  ],
+};
+
+/** The `mark` at the chest `p`, lit to the core when its payoff just happened, at `alpha`. */
+export function paintMark(
+  painter: SignaturePainter,
+  mark: SpiritMark,
+  p: Point,
+  lit = false,
+  alpha = 1,
+): void {
+  if (lit) {
+    painter.fillStyle(SPIRIT_CORE, 0.25 * alpha);
+    painter.fillCircle(p.x, p.y, MARK_GLOW);
+  }
+  painter.fillStyle(lit ? SPIRIT_GREEN : ASH, 0.9 * alpha);
+  painter.fillCircle(p.x, p.y, MARK_RADIUS);
+  const colour = lit ? SPIRIT_CORE : IRON;
+  for (const glyph of GLYPHS[mark]) {
+    if ("line" in glyph) {
+      painter.lineStyle(glyph.width ?? 1, colour, alpha);
+      painter.strokePoints(
+        glyph.line.map(([x, y]) => ({ x: p.x + x, y: p.y + y })),
+        false,
+      );
+    } else if ("ring" in glyph) {
+      const [x, y, r] = glyph.ring;
+      painter.lineStyle(1, colour, alpha);
+      painter.strokeCircle(p.x + x, p.y + y, r);
+    } else {
+      const [x, y, r, from, to] = glyph.arc;
+      const count = 12;
+      painter.lineStyle(1, colour, alpha);
+      painter.strokePoints(
+        Array.from({ length: count + 1 }, (_, index) => {
+          const a = from + ((to - from) * index) / count;
+          return { x: p.x + x + Math.cos(a) * r, y: p.y + y + Math.sin(a) * r };
+        }),
+        false,
+      );
+    }
+  }
+}

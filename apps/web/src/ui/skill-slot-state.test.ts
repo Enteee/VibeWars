@@ -274,6 +274,7 @@ describe("outOfRange", () => {
           armedAttack: null,
           leaderId: null,
           auraRadius: null,
+          skillId: null,
         },
       });
     expect(outOfRange([slot(COMFORT)], self({}), foe(5000), pet(500), [], [])).toEqual([true]);
@@ -304,6 +305,7 @@ describe("outOfRange", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
     expect(
@@ -394,6 +396,7 @@ describe("outOfRange", () => {
         armedAttack: null,
         leaderId: null,
         auraRadius: null,
+        skillId: null,
       },
     });
     expect(outOfRange([slot(COMFORT)], steps, undefined, pet, walls(0), [])).toEqual([false]);
