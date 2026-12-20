@@ -48,8 +48,12 @@ import {
 import {
   DODGE,
   ESCAPE,
+  EXPERTS_DEXTERITY,
   LIGHTNING_REFLEXES,
+  PRACTICED_STANCE,
+  THROW_DIRT,
   TRAPPERS_SPEED,
+  WHIRLING_DEFENSE,
   ZOJUNS_HASTE,
 } from "../steel-footwork.js";
 import {
@@ -127,4 +131,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.dodge": DODGE,
   "ranger.zojuns-haste": ZOJUNS_HASTE,
   "ranger.trappers-speed": TRAPPERS_SPEED,
+  // Expertise, the whirl, the worn and the dirt (#5533).
+  "ranger.whirling-defense": WHIRLING_DEFENSE,
+  "ranger.practiced-stance": PRACTICED_STANCE,
+  "ranger.experts-dexterity": EXPERTS_DEXTERITY,
+  "ranger.throw-dirt": THROW_DIRT,
 };
