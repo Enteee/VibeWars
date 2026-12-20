@@ -50,7 +50,8 @@ one idea: **the ashes are carried, and they go where they are spent.**
   quarters) in the off hand at hip height on a two-link wrist loop, a
   thread of ash under the lid. Board D swaps only the plain lid and the
   Vorizun tag for the item's own. The lid's crown is the silhouette
-  read, 2 to 3.4 urn units over the lid centre, iron on ash; the tag
+  read, 2 to 4.25 urn units over the lid centre (measured off the lids
+  as drawn, `CROWNS`; the knot's the tallest), iron on ash; the tag
   sits on the body side of the urn, 7 u in from the seat, inside the
   disc at any zoom, as a cuff's does. One urn, one hue: the ten are
   told apart by lid and tag, never by colour, and the elites wear no
@@ -65,7 +66,9 @@ one idea: **the ashes are carried, and they go where they are spent.**
   (Sogolon, a mouth). The tags on the rim are their small glyphs: dome,
   cup, spikes, lashes, legs, hook, holed ring, loop, lifted bar, bell.
   `lit` spends the core on the lid rim and the tag the beat the item
-  paid out, and only then.
+  paid out, and only then: on the drop it needs the end to say so (a
+  `paid` field on the item's end, § For the renderer), while held it
+  keys on the item's own hit or worn state.
 - **The cast** (`castAshes`): ash gathers from round the off hand into
   the seat and the urn condenses there, the lid shutting last. The
   status land is the settle on the body, not a payout.
@@ -75,7 +78,9 @@ one idea: **the ashes are carried, and they go where they are spent.**
   the floor in a grey fan. That is the holder's `onBody` end and it
   looks the same whether the ashes ran out, were dropped for another
   item or a weapon swap, or were spent. The tag and the lid rim light
-  only when the drop paid: when a drop message exists.
+  only when the drop paid, and the end has to carry that itself: a
+  `paid` field on the item's end, the slice's to add (§ For the
+  renderer). Without it the end plays unlit.
 - **The payouts, at the body the message hit.** The settle (a heal:
   ash condenses in at the feet, a pile forms and one short core stub
   stands to the knee, the glow at the hem; no thread, since whoever
@@ -99,7 +104,8 @@ one idea: **the ashes are carried, and they go where they are spent.**
   stole; the steal is board C's run from the foe to the spirit, the
   hook lit at its end. The shot itself stays board A's shard.
 - **Scale.** Bodies 14 u. The urn seat 6 u over the off hand, the
-  crowns 2 to 3.4 urn units (an urn unit is 0.975 u), the tags 5 u, 7 u
+  crowns 2 to 4.25 urn units, measured (an urn unit is 0.975 u), the
+  tags 5 u, 7 u
   in from the seat. The settle's stub 8 u, the take's ring 18 u, the
   pact's link 5 u on a chain to 8 u, the hook 3 u, the drop's run 10 to
   16 u. Nothing over a body reaches r+8.
@@ -116,18 +122,18 @@ one idea: **the ashes are carried, and they go where they are spent.**
 Numbers at rank 12; durations are the status's. Every item is type
 `item-spell`, target `self`, category `item`.
 
-| Row | Skill                        | Cost, cast, recharge | Held  | The lid, the held look                                                        | The drop pays                                                                      |
-| --- | ---------------------------- | -------------------- | ----- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| 1   | Protective Was Kaolai        | 10, 1 s, 20 s        | 51 s  | the dome; +20 armour is the snapshot's, never shown                           | the settle at every hurt party member, any range; lit tag                          |
-| 2   | Generous Was Tsungrai        | 5, 1 s, 15 s         | 51 s  | the cup; the sacrifice is `casterPaid`, the +122 is the bar's                 | the settle at the holder (the one payout that needs no `casterBounds`)             |
-| 3   | Defiant Was Xinrae (elite)   | 5, 1 s, 20 s         | 51 s  | the spikes; the 20% cap is inside the foe's `amount`, cut                     | the take at each foe nearby, the settle at the holder when it healed; no ring      |
-| 4   | Blind Was Mingson            | 5, 1 s, 20 s         | 51 s  | the shut eye, the widest lid; nothing while held                              | the dusting at each foe nearby; no ring                                            |
-| 5   | Tranquil Was Tanasen (elite) | 5, 1 s, 15 s         | 17 s  | the slab; +22 armour and the uninterruptible cast have no look                | nothing: the plain drop, unlit                                                     |
-| 6   | Vengeful Was Khanhei (elite) | 5, 0.75 s, 15 s      | 9.8 s | the barb; the bite at the attacker per hit that lands, the tag lit that frame | nothing: the plain drop, unlit                                                     |
-| 7   | Pure Was Li Ming             | 5, 1 s, 20 s         | 17 s  | the sieve; faster expiry has no event, cut                                    | board C's cleanse at the holder and each ally in earshot, `removalHits`            |
-| 8   | Resilient Was Xiko           | 5, 1 s, 10 s         | 17 s  | the knot; lit while the holder wears a hex or a condition (board C's active)  | board C's cleanse at the holder, `removalHits`; payout and end on one body         |
-| 9   | Lively Was Naomei            | 15, 6 s, 20 s        | 45 s  | the hinge, propped open; nothing while held                                   | the condense at each dead party member in the area, the holder included on a death |
-| 10  | Vocal Was Sogolon            | 10, 1 s, 30 s        | 60 s  | the bell; the longer shout has no field, cut                                  | nothing: the plain drop, unlit                                                     |
+| Row | Skill                        | Cost, cast, recharge | Held  | The lid, the held look                                                        | The drop pays                                                                              |
+| --- | ---------------------------- | -------------------- | ----- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| 1   | Protective Was Kaolai        | 10, 1 s, 20 s        | 51 s  | the dome; +20 armour is the snapshot's, never shown                           | a heal of 80 on the holder, then the settle at every hurt party member, any range; lit tag |
+| 2   | Generous Was Tsungrai        | 5, 1 s, 15 s         | 51 s  | the cup; the sacrifice is `casterPaid`, the +122 is the bar's                 | the settle at the holder, the only hit (so the one payout that needs no `casterBounds`)    |
+| 3   | Defiant Was Xinrae (elite)   | 5, 1 s, 20 s         | 51 s  | the spikes; the 20% cap is inside the foe's `amount`, cut                     | the take at each foe nearby, the settle at the holder when it healed; no ring              |
+| 4   | Blind Was Mingson            | 5, 1 s, 20 s         | 51 s  | the shut eye, the widest lid; nothing while held                              | the dusting at each foe nearby; no ring                                                    |
+| 5   | Tranquil Was Tanasen (elite) | 5, 1 s, 15 s         | 17 s  | the slab; +22 armour and the uninterruptible cast have no look                | nothing: the plain drop, unlit                                                             |
+| 6   | Vengeful Was Khanhei (elite) | 5, 0.75 s, 15 s      | 9.8 s | the barb; the bite at the attacker per hit that lands, the tag lit that frame | nothing: the plain drop, unlit                                                             |
+| 7   | Pure Was Li Ming             | 5, 1 s, 20 s         | 17 s  | the sieve; faster expiry has no event, cut                                    | board C's cleanse at the holder and each ally in earshot, `removalHits`                    |
+| 8   | Resilient Was Xiko           | 5, 1 s, 10 s         | 17 s  | the knot; lit while the holder wears a hex or a condition (board C's active)  | board C's cleanse at the holder, `removalHits`; payout and end on one body                 |
+| 9   | Lively Was Naomei            | 15, 6 s, 20 s        | 45 s  | the hinge, propped open; nothing while held                                   | the condense at each dead party member in the area, the holder included on a death         |
+| 10  | Vocal Was Sogolon            | 10, 1 s, 30 s        | 60 s  | the bell; the longer shout has no field, cut                                  | nothing: the plain drop, unlit                                                             |
 
 The odd two, neither an item:
 
@@ -140,19 +146,21 @@ Row by row:
 
 - **Protective Was Kaolai** (row 1): the cast, the held dome with its
   tag and thread, the drop with the tag lit, and the payout: the drop
-  message carries a `heal` per hurt body at any range (the splash
-  radius is infinite), each a hit, and the settle plays at each. No
-  thread from the holder. The holder at full Health is no hit, so
-  nothing plays there; recommend nothing. Dropped with nobody hurt,
-  `fire` returns no events, no message, the urn tips unlit.
+  message carries first a `heal` of 80 on the holder
+  (`statuses/ritualist.ts:340`), then a `heal` per hurt party member at
+  any range (the splash radius is infinite), each a hit, and the settle
+  plays at each, the holder's feet included when it was hurt. No thread
+  from the holder. Dropped with nobody hurt, `fire` returns no events,
+  no message, the urn tips unlit.
 - **Generous Was Tsungrai** (row 2): the cast's sacrifice is a
   `sacrifice` event on the caster (the renderer's red float and the
   bar's dip); the kit adds nothing for it, the cup says the price. Held,
   the cup is the hollow one beside the dome. On the drop,
   `#loseRaisedMaxima` shortens the bar first, then one `heal` on the
-  holder when hurt: the settle at the holder's feet, the only payout
-  that lands on the body that dropped. At full Health even then, no
-  message, unlit.
+  holder when hurt: the settle at the holder's feet. A payout on the
+  body that dropped, as Kaolai's bearer heal and Xinrae's and Khanhei's
+  when hurt; the only item whose payout is the holder alone. At full
+  Health even then, no message, unlit.
 - **Defiant Was Xinrae** (row 3): the spikes, the elite's, with no
   gold. The drop's `life-stolen` per foe nearby and `heal` on the holder
   when hurt: the take at each foe, the settle at the holder when it
@@ -236,10 +244,15 @@ Row by row:
   `heldUrn` itself: when the facing lifts the hand, the urn slides down
   its loop until the lid's top sits at r+7.5 (clear of the bar at r+8
   as the weapon mark is), and the clamp uses one height for all ten
-  (`CROWN`, the barb's), so the seat never shifts between items. With
-  it the worst margin is 0.5 u, facing right. The tag never leaves the
-  disc. Board B's own render is 0.8 u stale at one facing and is not
-  reshot here.
+  (`CROWN`, the tallest of `CROWNS`, each measured off its lid as drawn
+  with its stroke: the knot's 4.25, the bell's 4.05, the barb's 3.9),
+  so the seat never shifts between items. The clamp acts facing right,
+  up and up-right, where unclamped the knot would cross the bar by 2.85,
+  3.6 and 7.62 u; clamped, the worst margin is 0.5 u at those three.
+  The script computes every crown against the bar at eight facings and
+  fails on a crossing; the panel's ticks and numbers are that check.
+  The tag never leaves the disc. Board B and the steel wild board are
+  re-rendered with the clamp in this change.
 - **Three heals, three directions** (row 14, panel 2): the settle (an
   urn's) piles at the feet with one core stub to the knee and no
   thread; the mend (a spirit's, board C) runs a thread along the ground
@@ -278,8 +291,9 @@ Row by row:
   `EXCLUSIVE_CATEGORIES` (`skills/status.ts:97-104`); casting a second
   item spell runs `#dropAshes` **before** the new one lands
   (`simulation.ts:6242-6247`), so Kaolai's urn tips and its drop message
-  pays the settle, then Tsungrai's urn condenses in the same hand. The
-  renderer sees the first leave one tick before the second arrives. A
+  pays the settle, then Tsungrai's urn condenses in the same hand, in
+  the same cast resolution: the renderer sees the first's end and the
+  second's start on one tick, so the tip and the new gather overlap. A
   weapon swap, the Drop button, a shadow step and taking a flag or relic
   drop it the same way, all through `#dropAshes`.
 - **An urn and a weapon spell** (row 15, panel 3): the urn in the off
@@ -349,10 +363,11 @@ amount, and the study adds no wire field.
 
 - **The held urn is `onBody` art** on the ten item statuses, a layer on
   the body, never a recolour or a new silhouette: board B's `heldUrn`
-  with the item's lid and tag (`lidded` and `tagged` false, `crown`
-  3.4). The seat is clamped under r+7.5 in the kit itself (§ Reads
-  apart): the web vocab's `heldUrn` carries the same clamp, so Vorizun's
-  seat (#5556) and the ten items' are one function. The weapon stays in
+  with the item's lid and tag (`lidded` and `tagged` false, `crown` the
+  kit's measured `CROWN`, 4.25). The seat is clamped under r+7.5 in the
+  kit itself (§ Reads apart): the web vocab's `heldUrn` must carry the
+  same clamp when #5556 builds it, so Vorizun's seat and the ten items'
+  are one function. The weapon stays in
   the weapon hand; the status icons, pips, bars and floats stay.
 - **The cast** is the `cast` hook on the item's cast message:
   `castAshes` at the caster. The status land (`skill-used` on the
@@ -374,11 +389,13 @@ amount, and the study adds no wire field.
   run-out is a `status-expired` in the bearer's degeneration message,
   and either way `spentBy` and `endedBySwing` stay unset. On the
   holder's death it plays nothing (`arena-scene.ts:5911-5913`). The lit
-  tag and rim on a paying drop are the one join the board allows, and
-  it is not a join of two messages: the end plays `lit` when the drop
-  message's `impact` is in the same frame as the end. If the slice
-  cannot read that in one frame, the end plays unlit and only the
-  payout says it paid; say which.
+  tag and rim on a paying drop need data the end does not carry today:
+  `OnBodyEnd` has no field for it, and pairing the end with the drop
+  message by frame is a timing join the board does not ask for. The
+  slice adds a `paid` flag to the item's end (`#dropAshes` knows whether
+  `fire` returned events) and the end art plays `lit` from it. Until
+  that field exists the end plays unlit and only the payout says it
+  paid.
 - **The payouts, by hit kind:** `heal` on a body (Kaolai, Tsungrai,
   Xinrae's holder, Khanhei's holder) is the settle; `life-stolen` on a
   foe (Xinrae) the take; `life-stolen` from a Khanhei message the bite
@@ -447,9 +464,10 @@ The board cuts in two by what the developer touches:
   Ming, Xiko, Lively: 7): the seven lids and tags on `heldUrn` with the
   clamped seat, the cast, the drop end, the settle, the take, the
   dusting, the cleanse with `removalHits`, the condense, Xiko's active
-  state. Lane: the item `onBody` and `impact` arts, after #5556
-  (`heldUrn` in the web vocab) and board C's slices (#5570 for `mend`,
-  #5571 for `cleanse` and `stealBack`).
+  state, and the `paid` flag on the item's end that lights the tag.
+  Lane: the item `onBody` and `impact` arts, after #5556
+  (`heldUrn` in the web vocab) and board C's slices (`mend` in #5570,
+  `cleanse` and `stealBack` in #5571).
 - **D2, the held ones and the odd two** (Tanasen, Khanhei, Sogolon,
   Death Pact Signet, Spiritleech Aura: 5): three lids and tags, the
   bite on Khanhei's per-hit message, the pact's raise and mark, the

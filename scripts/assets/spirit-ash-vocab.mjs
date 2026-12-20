@@ -115,16 +115,14 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
 
   // ---- the seat ------------------------------------------------------------------------
 
-  /** The tallest crown of the ten, the barb, in the urn's units over the lid centre. */
-  const CROWN = 3.4;
-
   /**
    * Where board B's held urn sits for a body at `c` facing `t`: the same
    * arithmetic as `heldUrn`, so a lid and a tag drawn from here land on the
    * urn it draws. `g` is the urn's own unit (three quarters of board A's).
    * The seat carries board B's clamp with the items' tallest crown (`CROWN`,
-   * the barb's 3.4), the same for all ten so the seat never shifts between
-   * items: the lid's top stays under r+7.5 at every facing.
+   * measured from the lids as drawn, below), the same for all ten so the seat
+   * never shifts between items: the lid's top stays under r+7.5 at every
+   * facing.
    * @param {Pt} c @param {Pt} t @param {{ tip?: number, drop?: number }} [o]
    */
   const seatOf = (c, t, o = {}) => {
@@ -143,9 +141,9 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
   /**
    * A lid on the held urn, by item. Board B's plain lid (the flat iron
    * ellipse with its lit rim and knob) is Vorizun's; each item's lid keeps
-   * the ellipse and swaps the knob for its own crown, a 2 to 3 unit
-   * silhouette over the urn that holds at game zoom. `lit` spends the core
-   * on the rim the beat the item paid out.
+   * the ellipse and swaps the knob for its own crown, a 2 to 4.3 urn unit
+   * silhouette over the urn that holds at game zoom (`CROWNS`, measured).
+   * `lit` spends the core on the rim the beat the item paid out.
    * @param {Item} kind @param {Pt} lidC @param {(n: number) => number} g @param {number} [a] @param {boolean} [lit]
    */
   const lid = (kind, lidC, g, a = 1, lit = false) => {
@@ -338,7 +336,7 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
         break;
       }
       case "naomei": {
-        // the hinge: the lid propped open a crack on its far side, a flake rising from the gap
+        // the hinge: the lid propped open a crack on its far side, the mouth's green showing in the gap
         const hx = x - g(3.6),
           hy = y;
         const tilt = -0.42;
@@ -380,6 +378,43 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
     }
     return s;
   };
+
+  // ---- the crowns, measured ----------------------------------------------------------
+
+  /**
+   * An item's crown: the highest drawn edge of its lid, stroke included, in
+   * urn units over the lid centre, read off the lid as `lid` draws it
+   * (ellipses and circles by centre, radius and half stroke; polygons and
+   * polylines by their points), so a change to a lid moves its crown and the
+   * seat clamp with it.
+   * @param {Item} kind
+   */
+  const crownOf = (kind) => {
+    const svg = lid(kind, [0, 0], (n) => n);
+    const attr = (/** @type {string} */ el, /** @type {string} */ k) => {
+      const m = new RegExp(` ${k}="([^"]*)"`).exec(el);
+      return m ? m[1] : undefined;
+    };
+    let top = 0;
+    for (const el of svg.match(/<[a-z]+ [^>]*\/>/g) ?? []) {
+      const half = Number(attr(el, "stroke-width") ?? 0) / 2;
+      const pts = attr(el, "points");
+      const y =
+        pts === undefined
+          ? Number(attr(el, "cy")) - Number(attr(el, "ry") ?? attr(el, "r"))
+          : Math.min(...pts.split(" ").map((p) => Number(p.split(",")[1])));
+      top = Math.min(top, y - half);
+    }
+    return -top;
+  };
+
+  /** The ten crowns, in urn units over the lid centre. */
+  const CROWNS = /** @type {Record<Item, number>} */ (
+    Object.fromEntries(/** @type {Item[]} */ (Object.keys(ITEMS)).map((k) => [k, crownOf(k)]))
+  );
+
+  /** The tallest crown of the ten (the knot's), the one height the seat clamp uses. */
+  const CROWN = Math.max(...Object.values(CROWNS));
 
   // ---- the ten tags ------------------------------------------------------------------
 
@@ -857,6 +892,8 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
     ...V,
     ITEMS,
     CROWN,
+    CROWNS,
+    crownOf,
     seatOf,
     lid,
     ashTag,

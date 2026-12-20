@@ -302,7 +302,7 @@ const castPanel = (kind, castS, rnd, extraAir = "") =>
 /** The held beat. @param {Item} kind @param {() => number} rnd @param {Partial<Actor>} [extra] @param {Actor[]} [others] @param {string} [air] */
 const heldPanel = (kind, rnd, extra = {}, others = [], air = "") =>
   scene({ actors: [holding(kind, rnd, {}, extra), ...others], air });
-/** The drop beat: the urn tips, the ash goes out, the tag lit when the drop pays. @param {Item} kind @param {() => number} rnd @param {boolean} pays @param {Actor[]} [others] @param {string} [air] */
+/** The drop beat: the urn tips, the ash goes out, the tag lit when the end says it paid (`paid` on the end, the slice's field). @param {Item} kind @param {() => number} rnd @param {boolean} pays @param {Actor[]} [others] @param {string} [air] */
 const dropPanel = (kind, rnd, pays, others = [], air = "") =>
   scene({
     actors: [holding(kind, rnd, { tip: 0.72, drop: 0.72, lit: pays }), ...others],
@@ -364,8 +364,8 @@ const itemDefs =
     caps: [
       castCap("10 Energy, 1 s, 20 s recharge"),
       `Held 51 s: the dome on the urn, the tag on the rim, the thread drifting. The +20 armour is the snapshot's armor and is never shown; a hit taken is the renderer's float. The held urn is the item's whole worn look, a layer on the body, the one look outside the disc by board B's rule. The weapon stays in the weapon hand.`,
-      `The drop, the tag lit: this drop pays. The holder's end is the same tip as every item's; the lit tag and lit lid rim are the one difference, spent only when the drop message exists (a heal happened). Dropped with nobody hurt, the urn tips unlit: fire returns no events, no message, no payout.`,
-      `The payout: the drop message, skillId the item, sourceId the holder, a heal per hurt body at any range (splash radius infinite). The settle at each heal hit: ash piles at the feet, the core stub stands to the knee. No thread from the holder: the healed can be across the map. The holder at full Health is no hit, so nothing plays there without casterBounds; recommend nothing.`,
+      `The drop, the tag lit: this drop pays. The holder's end is the same tip as every item's; the lit tag and lid rim are the one difference, spent only when the end carries paid, a field the slice adds to the item's end. Without it the end plays unlit and the settle alone says it paid. Dropped with nobody hurt, the urn tips unlit: no events, no message, no payout.`,
+      `The payout: the drop message, skillId the item, sourceId the holder. First a heal of 80 on the holder (statuses/ritualist.ts:340), a hit when hurt; then a heal per hurt party member at any range. The settle at each heal hit, the holder's feet included: ash piles at the feet, the core stub stands to the knee. No thread from the holder: the healed can be across the map.`,
     ],
   });
 }
@@ -401,8 +401,8 @@ const itemDefs =
     caps: [
       `The cast (5 Energy, 1 s, 15 s): the same gather, and the sacrifice is a sacrifice event on the caster, casterPaid on the cast: the renderer's red float and the bar's dip. The kit adds nothing for it: a Necromancer's sacrifice is blood, a Ritualist's is the price of the cup, and the cup says it.`,
       `Held 51 s: the cup on the urn, open upward. The +122 maximum is maxHealth on the snapshot, the bar's; the urn never grows for more Health (no amount drives a look). Beside Kaolai's dome at game zoom the cup is the hollow one: open top against a closed shell.`,
-      `The drop: #loseRaisedMaxima runs first (the bar shortens), then the heal. The tag lights when the drop message exists: the holder was hurt after the maximum shrank. At full Health even then, no event, no message, the urn tips unlit.`,
-      `The payout: one heal on the holder, the drop message's only hit. The settle at the holder's feet, the core stub up the shin, the +244 the renderer's float. The one item whose payout is the holder alone, and the one that needs no casterBounds: the holder is the hit.`,
+      `The drop: #loseRaisedMaxima runs first (the bar shortens), then the heal. The tag lights when the end carries paid: the holder was hurt after the maximum shrank. At full Health even then, no event, no message, the urn tips unlit.`,
+      `The payout: one heal on the holder, the drop message's only hit. The settle at the holder's feet, the core stub up the shin, the +244 the renderer's float. A payout on the holder, as Kaolai's bearer heal and Xinrae's and Khanhei's when hurt; the one whose payout is the holder alone, so it needs no casterBounds.`,
     ],
   });
 }
@@ -978,6 +978,50 @@ const HEADS = [
   "the payout, the end",
 ];
 
+// ---- the r+8 margin, measured --------------------------------------------------------------
+
+/**
+ * Each crown's top against the bar line (r+8) for the eight facings, in
+ * units, from the kit's own seat and its crowns measured off the lids as
+ * drawn: positive is under the bar. A crossing fails the render, it is not a
+ * caption. Board B's unclamped seat is measured beside it, for the caption
+ * that says why the clamp exists.
+ */
+const R8 = (() => {
+  const VZ = spiritAshVocab(1);
+  const c = /** @type {Pt} */ ([0, 0]);
+  const barLine = -BODY - 8;
+  /** @type {{ kind: Item, deg: number, margin: number, raw: number }[]} */
+  const rows = [];
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * V.TAU;
+    const t = /** @type {Pt} */ ([Math.cos(ang) * 60, Math.sin(ang) * 60]);
+    const { lidC, g, oh } = VZ.seatOf(c, t);
+    const deg = Math.round((ang * 180) / Math.PI);
+    for (const kind of KINDS) {
+      const crown = g(VZ.CROWNS[kind]);
+      rows.push({
+        kind,
+        deg,
+        margin: lidC[1] - crown - barLine,
+        raw: oh[1] - 6 - g(4.6) - crown - barLine,
+      });
+    }
+  }
+  const worst = rows.reduce((a, b) => (b.margin < a.margin ? b : a));
+  const rawWorst = rows.reduce((a, b) => (b.raw < a.raw ? b : a));
+  const rawRight = rows.find((r) => r.deg === 0 && r.kind === rawWorst.kind) ?? rawWorst;
+  const crossing = rows.filter((r) => r.margin < 0);
+  if (crossing.length > 0)
+    throw new Error(
+      `crowns over the bar line: ${crossing.map((r) => `${r.kind} at ${String(r.deg)} deg by ${f(-r.margin)} u`).join(", ")}`,
+    );
+  return { rows, worst, rawWorst, rawRight, crown: VZ.CROWN, crowns: VZ.CROWNS };
+})();
+console.log(
+  `r+8 margin, tallest crown ${f(R8.crown)} urn units (${R8.rawWorst.kind}): ${f(R8.worst.margin)} u at ${String(R8.worst.deg)} deg with the clamped seat; ${f(R8.rawWorst.raw)} u at ${String(R8.rawWorst.deg)} deg unclamped (positive: under the bar line)`,
+);
+
 /** @type {string[]} */
 const longCaptions = [];
 const checkCaption = (
@@ -1107,7 +1151,8 @@ extraRow(
   labels += ctext(vz[0], vz[1] + 26, "vorizun", 7, C.inkDim);
   const atGame = scene({ Z, actors: urns, air: labels });
 
-  // the ten facing up-right, the facing that lifts the off hand highest: the r+8 check
+  // the ten facing up-right, the facing that lifts the off hand highest: the r+8 check,
+  // computed: the bar line, each crown's measured top as a tick, and its margin in units
   const V1b = spiritAshVocab(1);
   /** @type {Actor[]} */
   const ups = [];
@@ -1116,23 +1161,38 @@ extraRow(
     const col = i % 5,
       row = Math.floor(i / 5);
     const c = /** @type {Pt} */ ([32 + col * 48, 72 + row * 90]);
+    const t = /** @type {Pt} */ ([c[0] + 60, c[1] - 60]);
     ups.push({
       x: c[0],
       y: c[1],
       team: FRIEND,
       health: 0.7,
-      over: V1b.heldAshes(kind, c, [c[0] + 60, c[1] - 60], rnd),
+      over: V1b.heldAshes(kind, c, t, rnd),
     });
-    const top = c[1] - BODY - 8;
+    const bar = c[1] - BODY - 8;
+    const { lidC, g } = V1b.seatOf(c, t);
+    const top = lidC[1] - g(V1b.CROWNS[kind]);
+    const margin = top - bar;
+    if (margin < 0) throw new Error(`${kind} crosses r+8 facing up-right by ${f(-margin)} u`);
     marg += line(
       [
-        [c[0] - 20, top],
-        [c[0] + 20, top],
+        [c[0] - 20, bar],
+        [c[0] + 20, bar],
       ],
       "#ff7b72",
       0.6,
       0.6,
     );
+    marg += line(
+      [
+        [lidC[0] - 6, top],
+        [lidC[0] + 6, top],
+      ],
+      C.ink,
+      0.5,
+      0.8,
+    );
+    marg += ctext(c[0], c[1] + 30, `+${f(margin)} u`, 6.5, C.inkDim);
   });
   const facingUp = scene({
     Z,
@@ -1142,7 +1202,7 @@ extraRow(
       ctext(
         PW / 2,
         206,
-        "facing up-right, the worst facing: the red line is the bar (r+8); the clamped seat keeps every crown under it",
+        "up-right: red the bar (r+8), tick the crown top, its margin",
         7.5,
         C.inkDim,
       ),
@@ -1214,7 +1274,7 @@ extraRow(
       ],
       [
         facingUp,
-        `The r+8 check. Board B's seat puts the lid centre 1.3 u under the bar line facing right and above it at the diagonal: the barb would cross by 2 u and 6.8 u. So the seat is clamped: when the facing lifts the hand the urn slides down its loop until the lid's top sits at r+7.5, one clamp for all ten (the barb's), so the seat never shifts. The tag never leaves the disc.`,
+        `The r+8 check, computed: each crown is measured off its lid as drawn (the knot's ${f(R8.crown)} urn units the tallest) and checked against the bar at every facing; a crossing fails the render. Unclamped, the knot would cross by ${f(-R8.rawRight.raw)} u facing right and ${f(-R8.rawWorst.raw)} u at the diagonal, so the seat slides down its loop until the tallest crown sits at r+7.5, one clamp for all ten. Worst margin ${f(R8.worst.margin)} u.`,
         STUDY,
       ],
       [
@@ -1476,41 +1536,6 @@ extraRow(
   );
 }
 
-// ---- the r+8 margin, measured --------------------------------------------------------------
-
-{
-  // the top of the tallest crown against the bar line, for eight facings, in units
-  const Z = 1;
-  const VZ = spiritAshVocab(Z);
-  const c = /** @type {Pt} */ ([0, 0]);
-  let worst = Number.POSITIVE_INFINITY;
-  let worstAt = "";
-  let rawWorst = Number.POSITIVE_INFINITY;
-  let rawAt = "";
-  for (let i = 0; i < 8; i++) {
-    const ang = (i / 8) * V.TAU;
-    const t = /** @type {Pt} */ ([Math.cos(ang) * 60, Math.sin(ang) * 60]);
-    const { lidC, g, oh } = VZ.seatOf(c, t);
-    const top = lidC[1] - g(VZ.CROWN);
-    const barLine = -BODY - 8;
-    const margin = top - barLine;
-    const deg = `${String(Math.round((ang * 180) / Math.PI))} deg`;
-    if (margin < worst) {
-      worst = margin;
-      worstAt = deg;
-    }
-    // the same crown on board B's unclamped seat
-    const rawTop = oh[1] - 6 - g(4.6) - g(VZ.CROWN);
-    if (rawTop - barLine < rawWorst) {
-      rawWorst = rawTop - barLine;
-      rawAt = deg;
-    }
-  }
-  console.log(
-    `r+8 margin, tallest crown: ${f(worst)} u at ${worstAt} with the clamped seat; ${f(rawWorst)} u at ${rawAt} unclamped (positive: under the bar line)`,
-  );
-}
-
 if (longCaptions.length > 0) {
   throw new Error(`captions over ${String(CAPTION_LINES)} lines:\n  ${longCaptions.join("\n  ")}`);
 }
@@ -1551,7 +1576,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · urn seat 6 u over the off hand · crowns 2 to 3.4 urn units · tags 5 u, 7 u in from the seat · settle stub 8 u · take ring 18 u · pact link 5 u, chain to 8 u · hook 3 u · drop run 10 to 16 u`,
+    `bodies ${String(BODY)} u · urn seat 6 u over the off hand · crowns 2 to ${f(R8.crown)} urn units, measured · tags 5 u, 7 u in from the seat · settle stub 8 u · take ring 18 u · pact link 5 u, chain to 8 u · hook 3 u · drop run 10 to 16 u`,
     10,
     C.inkDim,
   ) +
