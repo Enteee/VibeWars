@@ -183,25 +183,27 @@ const holding = (kind, rnd, o = {}, extra = {}) =>
   // the seat, close: the urn in the off hand with its lid, loop, thread and tag
   const Z = 2.6;
   const VZ = spiritAshVocab(Z);
-  const c = /** @type {Pt} */ ([100, 128]);
-  const t = /** @type {Pt} */ ([240, 118]);
+  // the body low and left, so the seat (off hand, up and right of it) is the
+  // panel's middle and the labels sit beside the parts they name
+  const c = /** @type {Pt} */ ([62, 152]);
+  const t = /** @type {Pt} */ ([202, 142]);
   const seat = scene({
     Z,
     actors: [
-      { x: c[0], y: c[1], team: FRIEND, health: 0.72, over: VZ.heldAshes("kaolai", c, t, rnd) },
+      {
+        x: c[0],
+        y: c[1],
+        team: FRIEND,
+        bar: false,
+        over: VZ.heldAshes("kaolai", c, t, rnd),
+      },
     ],
     air:
-      ctext(168, 28, "the lid: the crown is the item", 9, C.inkDim) +
-      ctext(168, 50, "the loop: two links, lid to wrist", 9, C.inkDim) +
-      ctext(60, 90, "the tag: on the body side, 5 u", 9, C.inkDim) +
-      ctext(200, 72, "the thread: ash leaks under the lid", 9, C.inkDim) +
-      ctext(
-        PW / 2,
-        206,
-        "board B's held urn, as it is: off hand, hip height, three quarters",
-        8,
-        C.inkDim,
-      ),
+      text(112, 72, "ash thread under the lid", 8, C.inkDim) +
+      text(106, 94, "the lid: the crown is the item", 8, C.inkDim) +
+      text(106, 116, "the loop: two links, lid to wrist", 8, C.inkDim) +
+      text(106, 136, "the tag: on the body side, 5 u", 8, C.inkDim) +
+      ctext(PW / 2, 206, "board B's seat: off hand, hip height, three quarters", 8, C.inkDim),
   });
   // the ten lids and the ten tags
   let lids = "";
@@ -221,7 +223,7 @@ const holding = (kind, rnd, o = {}, extra = {}) =>
   lids += ctext(
     PW / 2,
     208,
-    "ten lids, ten tags, one urn and one hue; the lid is the far read, the tag the close one",
+    "ten lids, ten tags, one urn, one hue: lid far, tag close",
     7.5,
     C.inkDim,
   );
@@ -243,8 +245,8 @@ const holding = (kind, rnd, o = {}, extra = {}) =>
     ],
     mid: V.ashOut(hc, FACE, 0.7, rnd),
     air:
-      ctext(56, 40, "the drop: the urn tips", 8, C.inkDim) +
-      ctext(56, 50, "the ash goes out along the floor", 8, C.inkDim) +
+      ctext(68, 40, "the drop: the urn tips", 8, C.inkDim) +
+      ctext(68, 50, "the ash goes out along the floor", 8, C.inkDim) +
       ctext(150, 208, "the settle (a heal)", 8, C.inkDim) +
       ctext(206, 36, "the take (a steal)", 8, C.inkDim) +
       float([al[0], al[1] - R - 26], "+80", HEAL),
@@ -270,18 +272,18 @@ const holding = (kind, rnd, o = {}, extra = {}) =>
       V.leechHook(sp, [-1, 0.2], { lit: true }) +
       spiritBar(sp, 0.9, S),
     air:
-      ctext(52, 52, "the condense: Lively's raise", 8, C.inkDim) +
+      ctext(58, 40, "the condense: Lively's raise", 8, C.inkDim) +
       ctext(130, 52, "the pact: the link at the chest", 8, C.inkDim) +
-      ctext(206, 44, "the leech: the hook at the shot hand", 8, C.inkDim),
+      ctext(184, 32, "the leech: the hook at the hand", 8, C.inkDim),
   });
   rows.push({
     name: "The family: board B's held urn with a lid and a tag of its own; the drop at the holder, the ash where the message says",
     beats: [seat, lids, drop, marks],
     captions: [
-      `The seat is board B's: Vorizun's urn at three quarters in the off hand at hip height on a two-link wrist loop, a thread of ash under the lid. Board D changes nothing there. It swaps the plain lid and the Vorizun tag for the item's own: the lid's crown is the silhouette (dome, spikes, slab, bell, hinge) and the tag sits at the family's size on the body side of the urn, 7 u in from the seat, so it never leaves the disc and reads at any zoom a cuff's tag does.`,
-      `The ten. Row one: the dome (Kaolai, a shell over the party), the cup (Tsungrai, open to give), the spikes (Xinrae, defiant), the shut eye (Mingson, a brim pulled down), the slab (Tanasen, pressed shut, nothing gets in). Row two: the barb (Khanhei, it bites back), the sieve (Li Ming, a cone that strains), the knot (Xiko, a loop that holds), the hinge (Naomei, propped open, something gets out), the bell (Sogolon, a mouth). Iron on ash, no gold on the elites: Spirit has none.`,
-      `Every end is a drop (board B): the urn tips off the hand as the status leaves the snapshot, the lid slides off, the tag falls as a cuff's does, and the emptied ash runs out low along the floor. That is the holder's onBody end. Who the ash reaches is the drop's own message: the settle on each heal hit (ash piles at the feet, a short core stub stands up to the knee), the take on each life-stolen hit (ash lifted off the hem, the ground darkened). Two looks, two sources, never joined by a thread.`,
-      `The two raises and the two marks. Lively's condense: the dead body stands up out of ash gathering in on its spot, board A's arrival on a player, the pile left at the feet. The pact's link: a closed iron ring at the chest with two links hanging to the belt, the one Spirit mark with iron hanging off it. The leech's hook: a 3 u barb on a spirit's shot hand, iron, lit green the shot it stole. A spirit is an actor and wears onBody art; the hook is a layer on board A's ghost.`,
+      `The seat is board B's: Vorizun's urn in the off hand at hip height on a two-link wrist loop, ash threading under the lid. Board D swaps only the plain lid and the Vorizun tag for the item's own: the lid's crown is the silhouette (dome, spikes, slab, bell, hinge) and the tag sits on the body side of the urn, 7 u in from the seat, inside the disc at any zoom, as a cuff's does.`,
+      `The ten. Row one: dome (Kaolai, a shell over the party), cup (Tsungrai, open to give), spikes (Xinrae, defiant), shut eye (Mingson, a brim down), slab (Tanasen, nothing gets in). Row two: barb (Khanhei, bites back), sieve (Li Ming, strains), knot (Xiko, holds), hinge (Naomei, something gets out), bell (Sogolon, a mouth). Iron on ash, no gold: Spirit has none.`,
+      `Every end is a drop (board B): the urn tips off the hand as the status leaves, lid and tag fall, the emptied ash runs low along the floor: the holder's onBody end. Who the ash reaches is the drop's own message: the settle on each heal hit (ash piles at the feet, a core stub to the knee), the take on each life-stolen hit (ash off the hem, ground darkened). Two looks, never joined by a thread.`,
+      `Two raises, two marks. Lively's condense: ash gathers in on the spot and the dead body stands up out of it, a pile left. The pact's link: a closed iron ring at the chest, two links to the belt, the one Spirit mark with iron. The leech's hook: a 3 u iron barb on a spirit's shot hand, lit green the shot it stole. A spirit wears onBody art: the hook is a layer on board A's ghost.`,
     ],
   });
 }
@@ -295,7 +297,7 @@ const castPanel = (kind, castS, rnd, extraAir = "") =>
       holder({ cast: 0.62, over: V.castAshes(kind, HOLDER, FACE, 0.62, rnd) }),
       { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 },
     ],
-    air: ctext(HOLDER[0], 196, `${f(castS)} s cast`, 8, C.inkDim) + extraAir,
+    air: text(8, 196, `${f(castS)} s cast`, 8, C.inkDim) + extraAir,
   });
 /** The held beat. @param {Item} kind @param {() => number} rnd @param {Partial<Actor>} [extra] @param {Actor[]} [others] @param {string} [air] */
 const heldPanel = (kind, rnd, extra = {}, others = [], air = "") =>
@@ -335,32 +337,32 @@ const itemDefs =
     title:
       "Protective Was Kaolai: the dome. Held 51 s, +20 armour; the drop heals the holder 80 and every party member 80, at any range",
     beats: [
-      castPanel("kaolai", 2, rnd),
+      castPanel("kaolai", 1, rnd),
       heldPanel(
         "kaolai",
         rnd,
         {},
         [{ x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        ctext(HOLDER[0], 196, "held: the dome, the tag, the thread", 8, C.inkDim),
+        text(8, 196, "held: the dome, the tag, the thread", 8, C.inkDim),
       ),
       dropPanel(
         "kaolai",
         rnd,
         true,
         [{ x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        ctext(HOLDER[0], 196, "the tag lit: the drop paid", 8, C.inkDim),
+        text(8, 196, "the tag lit: the drop paid", 8, C.inkDim),
       ),
       scene({
         actors: [holder({ health: 1 }), near, far],
         air:
           float([ALLY[0], ALLY[1] - R - 26], "+80", HEAL) +
           float([FAR[0] + 10, FAR[1] - R - 26], "+80", HEAL) +
-          ctext(HOLDER[0], 196, "holder at full: no hit, nothing", 8, C.inkDim) +
+          text(8, 196, "holder at full: no hit, nothing", 8, C.inkDim) +
           ctext(FAR[0] - 20, 20, "across the map", 8, C.inkDim),
       }),
     ],
     caps: [
-      castCap("5 Energy, 2 s, 30 s recharge"),
+      castCap("10 Energy, 1 s, 20 s recharge"),
       `Held 51 s: the dome on the urn, the tag on the rim, the thread drifting. The +20 armour is the snapshot's armor and is never shown; a hit taken is the renderer's float. The held urn is the item's whole worn look, a layer on the body, the one look outside the disc by board B's rule. The weapon stays in the weapon hand.`,
       `The drop, the tag lit: this drop pays. The holder's end is the same tip as every item's; the lit tag and lit lid rim are the one difference, spent only when the drop message exists (a heal happened). Dropped with nobody hurt, the urn tips unlit: fire returns no events, no message, no payout.`,
       `The payout: the drop message, skillId the item, sourceId the holder, a heal per hurt body at any range (splash radius infinite). The settle at each heal hit: ash piles at the feet, the core stub stands to the knee. No thread from the holder: the healed can be across the map. The holder at full Health is no hit, so nothing plays there without casterBounds; recommend nothing.`,
@@ -374,30 +376,30 @@ const itemDefs =
     title:
       "Generous Was Tsungrai: the cup. Sacrifice 10% on the cast; held 51 s, +122 max Health; the drop heals the holder 244",
     beats: [
-      castPanel("tsungrai", 2, rnd, float([HOLDER[0], HOLDER[1] - R - 30], "-56", "#ff7b72")),
+      castPanel("tsungrai", 1, rnd, float([HOLDER[0], HOLDER[1] - R - 30], "-56", "#ff7b72")),
       heldPanel(
         "tsungrai",
         rnd,
         { health: 0.6 },
         [],
-        ctext(HOLDER[0], 196, "the longer bar is the renderer's", 8, C.inkDim),
+        text(8, 196, "the longer bar is the renderer's", 8, C.inkDim),
       ),
       dropPanel(
         "tsungrai",
         rnd,
         true,
         [],
-        ctext(HOLDER[0], 196, "the maximum shrinks first (the bar)", 8, C.inkDim),
+        text(8, 196, "the maximum shrinks first (the bar)", 8, C.inkDim),
       ),
       scene({
         actors: [holder({ health: 0.95, over: V.settle(HOLDER, 0.9, rnd) })],
         air:
           float([HOLDER[0], HOLDER[1] - R - 30], "+244", HEAL) +
-          ctext(HOLDER[0], 196, "the settle on the holder, from the drop message", 8, C.inkDim),
+          text(8, 196, "the settle on the holder, from the drop message", 8, C.inkDim),
       }),
     ],
     caps: [
-      `The cast (5 Energy, 2 s, 30 s): the same gather, and the sacrifice is a sacrifice event on the caster, casterPaid on the cast: the renderer's red float and the bar's dip. The kit adds nothing for it: a Necromancer's sacrifice is blood, a Ritualist's is the price of the cup, and the cup says it.`,
+      `The cast (5 Energy, 1 s, 15 s): the same gather, and the sacrifice is a sacrifice event on the caster, casterPaid on the cast: the renderer's red float and the bar's dip. The kit adds nothing for it: a Necromancer's sacrifice is blood, a Ritualist's is the price of the cup, and the cup says it.`,
       `Held 51 s: the cup on the urn, open upward. The +122 maximum is maxHealth on the snapshot, the bar's; the urn never grows for more Health (no amount drives a look). Beside Kaolai's dome at game zoom the cup is the hollow one: open top against a closed shell.`,
       `The drop: #loseRaisedMaxima runs first (the bar shortens), then the heal. The tag lights when the drop message exists: the holder was hurt after the maximum shrank. At full Health even then, no event, no message, the urn tips unlit.`,
       `The payout: one heal on the holder, the drop message's only hit. The settle at the holder's feet, the core stub up the shin, the +244 the renderer's float. The one item whose payout is the holder alone, and the one that needs no casterBounds: the holder is the hit.`,
@@ -415,14 +417,14 @@ const itemDefs =
     title:
       "Defiant Was Xinrae (elite): the spikes. Held 51 s, no single hit takes more than 20%; the drop steals 41 from each foe nearby",
     beats: [
-      castPanel("xinrae", 2, rnd),
+      castPanel("xinrae", 1, rnd),
       heldPanel(
         "xinrae",
         rnd,
         {},
         [{ x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
         float([HOLDER[0], HOLDER[1] - R - 30], "-112", "#ff7b72") +
-          ctext(HOLDER[0], 196, "a capped hit: the float, nothing of ours", 8, C.inkDim),
+          text(8, 196, "a capped hit: the float, nothing of ours", 8, C.inkDim),
       ),
       dropPanel("xinrae", rnd, true, [
         { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 },
@@ -438,7 +440,7 @@ const itemDefs =
       }),
     ],
     caps: [
-      castCap("10 Energy, 2 s, 30 s recharge"),
+      castCap("5 Energy, 1 s, 20 s recharge"),
       `Held 51 s: the spikes, the elite's. The cap (no hit over 20% of max Health) lives inside the foe's damage amount: the float shows the capped number and the kit draws nothing for it. Cut. No gold on the elite: Spirit's elites are told by the lid as the others are.`,
       `The drop, the tag lit: each foe in the nearby range is a life-stolen hit and the holder a heal hit when hurt. The tip at the holder as ever, the ash out along the floor; no ring for the radius (area is undefined on the message): cut, not invented.`,
       `The payout: the take at each foe (ash lifted off the hem, the ground darkened) and the settle at the holder when it healed. Each steal is one take, the same size for 41 as for anything. No thread foe to holder: at full Health the holder is not in the message's hits, and a thread would need casterBounds. Union can cut a steal to nothing: then no take there.`,
@@ -452,13 +454,13 @@ const itemDefs =
     title:
       "Blind Was Mingson: the shut eye. Held 51 s, nothing; the drop blinds each foe nearby for 7 s",
     beats: [
-      castPanel("mingson", 2, rnd),
+      castPanel("mingson", 1, rnd),
       heldPanel(
         "mingson",
         rnd,
         {},
         [{ x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        ctext(HOLDER[0], 196, "held: the brim, nothing else happens", 8, C.inkDim),
+        text(8, 196, "held: the brim, nothing else happens", 8, C.inkDim),
       ),
       dropPanel("mingson", rnd, true, [
         { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 },
@@ -488,7 +490,7 @@ const itemDefs =
       }),
     ],
     caps: [
-      castCap("5 Energy, 2 s, 30 s recharge"),
+      castCap("5 Energy, 1 s, 20 s recharge"),
       `Held 51 s: the shut eye, a brim wider than the urn pulled down over it, a dark slit across. The widest lid of the ten, so it tells at game zoom as a flat cap where the others rise. Nothing happens while held and nothing is drawn.`,
       `The drop, the tag lit when a foe was near: a status-applied blind per foe, each a hit. No foe near: no message, the urn tips unlit. No ring (no area on the message).`,
       `The payout, the dusting: board A's ash blind as shipped across each foe's eyes, and the pile at its feet that says an urn emptied on it. Shadowsong's blind lands from a spirit's shot (the shard), Weapon of Shadow's from a lit veil on the bearer; Mingson's comes with a pile and no spirit, no weapon. The condition icon and the 7 s are the renderer's.`,
@@ -502,13 +504,13 @@ const itemDefs =
     title:
       "Tranquil Was Tanasen (elite): the slab. Held 17 s, +22 armour, cannot be interrupted; nothing on the drop",
     beats: [
-      castPanel("tanasen", 2, rnd),
+      castPanel("tanasen", 1, rnd),
       heldPanel(
         "tanasen",
         rnd,
         {},
         [{ x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        ctext(HOLDER[0], 196, "held: the slab, pressed shut", 8, C.inkDim),
+        text(8, 196, "held: the slab, pressed shut", 8, C.inkDim),
       ),
       scene({
         actors: [
@@ -516,7 +518,7 @@ const itemDefs =
           { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 },
         ],
         air:
-          ctext(HOLDER[0], 196, "an interrupt refused: the cast bar runs on", 8, C.inkDim) +
+          text(8, 196, "an interrupt refused: the cast bar runs on", 8, C.inkDim) +
           ctext(FOE[0], 70, "the foe's interrupt: its own art", 8, C.inkDim),
       }),
       dropPanel(
@@ -524,13 +526,13 @@ const itemDefs =
         rnd,
         false,
         [],
-        ctext(HOLDER[0], 196, "unlit: no message, nothing arrives", 8, C.inkDim),
+        text(8, 196, "unlit: no message, nothing arrives", 8, C.inkDim),
       ),
     ],
     caps: [
-      castCap("10 Energy, 2 s, 20 s recharge"),
+      castCap("5 Energy, 1 s, 15 s recharge"),
       `Held 17 s: the slab, a thick block on the urn with lugs at the sides, the lid that nothing gets under. The +22 armour is the snapshot's; a hit taken is the float. The held urn is the whole look.`,
-      `An interrupt refused while casting: the sim sends interrupt-missed on the holder (also sent for a wasted interrupt with nothing to cut; GuardBeats keeps the one that paid Energy). A shrug here would need a new web-only beat reading interrupt-missed while tranquil-was-tanasen is in worn and castProgress is not null, the developer's. Recommend cut: the cast bar running on says it.`,
+      `An interrupt refused while casting: the sim sends interrupt-missed on the holder (also for a wasted one; GuardBeats keeps the one that paid Energy). A shrug would need a new web-only beat reading interrupt-missed while tranquil-was-tanasen is worn and castProgress is set, the developer's. Recommend cut: the cast bar running on says it.`,
       dropCapNone,
     ],
   });
@@ -548,8 +550,8 @@ const itemDefs =
         "khanhei",
         rnd,
         {},
-        [{ x: atk[0], y: atk[1], team: C.foe, health: 0.8, over: V.weapon(atk, HOLDER, 0.9) }],
-        ctext(HOLDER[0], 196, "held: the barb, the foe closes", 8, C.inkDim),
+        [{ x: atk[0], y: atk[1], team: C.foe, health: 0.8, over: V.weapon(atk, HOLDER, "wind") }],
+        text(8, 196, "held: the barb, the foe closes", 8, C.inkDim),
       ),
       scene({
         actors: [
@@ -569,7 +571,7 @@ const itemDefs =
             y: atk[1],
             team: C.foe,
             health: 0.7,
-            over: V.weapon(atk, HOLDER, 1) + V.bite(atk, HOLDER, 0.3, rnd),
+            over: V.weapon(atk, HOLDER, "strike") + V.bite(atk, HOLDER, 0.3, rnd),
           },
         ],
         air:
@@ -588,13 +590,13 @@ const itemDefs =
         rnd,
         false,
         [{ x: atk[0], y: atk[1], team: C.foe, health: 0.7 }],
-        ctext(HOLDER[0], 196, "unlit: the drop sends nothing", 8, C.inkDim),
+        text(8, 196, "unlit: the drop sends nothing", 8, C.inkDim),
       ),
     ],
     caps: [
-      castCap("5 Energy, 0.75 s, 20 s recharge"),
+      castCap("5 Energy, 0.75 s, 15 s recharge"),
       `Held 9.8 s: the barb, a hook rising off the lid and curling back. The shortest hold on the board and the one that wants a foe swinging: the look does nothing until a hit lands. The attack itself is the attacker's weapon message, drawn by its own profession's art.`,
-      `The bite: each attack that hits the holder fires a skill message (skillId the item, sourceId the holder: the bearer is the caster) with life-stolen on the attacker and heal on the holder when hurt. The barb flashes lit over the attacker's weapon hand (ashTag lit, 0.8), three flakes lift off it, and the tag on the urn lights for the frame; the settle at the holder only when it healed. Under a melee pack it fires per hit, each the same short bite.`,
+      `The bite: each attack that hits the holder fires a skill message (skillId the item, sourceId the holder) with life-stolen on the attacker and heal on the holder when hurt. The barb flashes lit over the attacker's weapon hand, three flakes lift off it, the urn's tag lights for the frame; the settle at the holder only when it healed. A melee pack fires it per hit.`,
       `The drop, unlit: nothing fires on Khanhei's end. Reads apart from board C's Vengeful Weapon (the same idea on a weapon, the Ritualist its source, an ally its bearer) by the seat: the urn in the hand, not a cuff; and the bite on the attacker's hand, not a steal run along the ground.`,
     ],
   });
@@ -606,13 +608,13 @@ const itemDefs =
     title:
       "Pure Was Li Ming: the sieve. Held 17 s, conditions expire 42% faster; the drop takes up to 3 conditions off the holder and allies in earshot",
     beats: [
-      castPanel("liming", 2, rnd),
+      castPanel("liming", 1, rnd),
       heldPanel(
         "liming",
         rnd,
         { conditioned: true },
         [{ x: ALLY[0], y: ALLY[1], team: FRIEND, health: 0.7, conditioned: true }],
-        ctext(HOLDER[0], 196, "held: the sieve; faster expiry has no event", 8, C.inkDim),
+        text(8, 210, "held: the sieve; faster expiry has no event", 8, C.inkDim),
       ),
       dropPanel("liming", rnd, true, [
         { x: ALLY[0], y: ALLY[1], team: FRIEND, health: 0.7, conditioned: true },
@@ -631,7 +633,7 @@ const itemDefs =
         ],
         air: ctext(
           PW / 2,
-          206,
+          212,
           "board C's cleanse at each status-removed, with removalHits",
           8,
           C.inkDim,
@@ -639,7 +641,7 @@ const itemDefs =
       }),
     ],
     caps: [
-      castCap("5 Energy, 2 s, 20 s recharge"),
+      castCap("5 Energy, 1 s, 20 s recharge"),
       `Held 17 s: the sieve, a low cone with three holes, the lid that strains what passes. Conditions expiring 42% faster has no event: cut, the icons go when they go.`,
       `The drop, the tag lit when the message exists: a status-removed per condition on the holder and on each ally in earshot. A removal is no hit unless the art sets removalHits true (a real-field flag the slice sets); with it each cleansed body is a hit. Nobody with a condition: no message, unlit.`,
       `The payout: board C's cleanse at each hit, the flakes drifting off the shoulders, as it is. Li Ming's is the many-body one (earshot); the pile is not drawn here, the cleanse is already a flake gesture and the urn is at the holder.`,
@@ -659,20 +661,14 @@ const itemDefs =
         rnd,
         { conditioned: true, hexed: true, pips: 6 },
         [{ x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        ctext(
-          HOLDER[0],
-          196,
-          "the active state: the tag lit while hexed or conditioned",
-          8,
-          C.inkDim,
-        ),
+        text(8, 196, "the active state: the tag lit while hexed or conditioned", 8, C.inkDim),
       ),
       scene({
         actors: [
           holding("xiko", rnd, { lit: true }, { conditioned: true, hexed: true, pips: 6 }),
           { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 },
         ],
-        air: ctext(HOLDER[0], 196, "the pips are the renderer's; the lit tag is ours", 8, C.inkDim),
+        air: text(8, 196, "the pips are the renderer's; the lit tag is ours", 8, C.inkDim),
       }),
       scene({
         actors: [
@@ -688,11 +684,11 @@ const itemDefs =
           ),
         ],
         mid: V.ashOut(HOLDER, FACE, 0.72, rnd),
-        air: ctext(HOLDER[0], 196, "the drop and its cleanse on the holder", 8, C.inkDim),
+        air: text(8, 196, "the drop and its cleanse on the holder", 8, C.inkDim),
       }),
     ],
     caps: [
-      castCap("5 Energy, 1 s, 20 s recharge"),
+      castCap("5 Energy, 1 s, 10 s recharge"),
       `Held 17 s: the knot, a loop standing up off the lid with two tails to the rim. Board C's Resilient Weapon precedent: an active state while any id in the holder's worn is a condition or a hex (catalog category, a real frame read), the tag lit for it. Keep it, as board C does.`,
       `The active state, close: the lit tag and lit lid rim while the holder is hexed or conditioned, unlit when clean. The pips are the renderer's and say how much; the lit tag says only that the knot is working. Plain held with nothing on the holder: unlit, as the others.`,
       `The drop: the status-removed on the holder only (a formula, up to 3 at rank 12), removalHits as Li Ming's. Board C's cleanse at the holder as the urn tips: the one item whose payout and whose end are on the same body, two looks from two sources in one frame.`,
@@ -713,7 +709,7 @@ const itemDefs =
           holder({ cast: 0.3, over: V.castAshes("naomei", HOLDER, FACE, 0.3, rnd) }),
           { x: d1[0], y: d1[1], team: FRIEND, dead: true },
         ],
-        air: ctext(HOLDER[0], 196, "6 s cast: the slowest gather on the board", 8, C.inkDim),
+        air: text(8, 196, "6 s cast: the slowest gather on the board", 8, C.inkDim),
       }),
       heldPanel(
         "naomei",
@@ -723,7 +719,7 @@ const itemDefs =
           { x: d1[0], y: d1[1], team: FRIEND, dead: true },
           { x: d2[0], y: d2[1], team: FRIEND, dead: true },
         ],
-        ctext(HOLDER[0], 196, "held: the hinge, propped open a crack", 8, C.inkDim),
+        text(8, 196, "held: the hinge, propped open a crack", 8, C.inkDim),
       ),
       dropPanel("naomei", rnd, true, [
         { x: d1[0], y: d1[1], team: FRIEND, dead: true },
@@ -753,7 +749,7 @@ const itemDefs =
       }),
     ],
     caps: [
-      `The cast (10 Energy, 6 s, 45 s recharge): the longest cast hook on the board, the same gather drawn slow; nothing else is added for the length. The dead ally is the renderer's corpse. Nothing is drawn at the dead until the drop.`,
+      `The cast (15 Energy, 6 s, 20 s recharge): the longest cast hook on the board, the same gather drawn slow; nothing else is added for the length. The dead ally is the renderer's corpse. Nothing is drawn at the dead until the drop.`,
       `Held 45 s: the hinge, the lid propped open a crack on its far side with the green of the mouth showing in the gap and the lit hinge pin: the one lid that is not shut, because something is meant to get out. Nothing happens while held.`,
       `The drop, the tag lit when the message exists: a resurrected per dead party member in the area round the holder, each a raised hit. Nobody dead near: no message, unlit. A death drop (the holder dies holding it) raises the holder too; the dead body plays no urn end (drawActor forgets a dead body's ends), only the condense.`,
       `The payout, the condense: each raised body stands up out of ash gathering in on its spot, board A's arrival drawn on a player, the pile left at the feet. The body fading in is the renderer's. Restoration's raise (board A) runs ash along the ground from the spirit's tipped urn; a Monk's falls as light from above; Lively's comes from nowhere but the spot, as a spirit does.`,
@@ -774,7 +770,7 @@ const itemDefs =
         rnd,
         {},
         [],
-        ctext(HOLDER[0], 196, "held 60 s: the longest hold on the board", 8, C.inkDim),
+        text(8, 196, "held 60 s: the longest hold on the board", 8, C.inkDim),
       ),
       scene({
         actors: [
@@ -788,19 +784,13 @@ const itemDefs =
           },
         ],
         air:
-          ctext(HOLDER[0], 196, "the bell", 8, C.inkDim) +
+          text(8, 196, "the bell", 8, C.inkDim) +
           ctext(vz[0], 196, "Vorizun's plain lid (board B)", 8, C.inkDim),
       }),
-      dropPanel(
-        "sogolon",
-        rnd,
-        false,
-        [],
-        ctext(HOLDER[0], 196, "unlit: nothing arrives", 8, C.inkDim),
-      ),
+      dropPanel("sogolon", rnd, false, [], text(8, 196, "unlit: nothing arrives", 8, C.inkDim)),
     ],
     caps: [
-      castCap("5 Energy, 1 s, 20 s recharge"),
+      castCap("10 Energy, 1 s, 30 s recharge"),
       `Held 60 s: the bell, a flared mouth standing up off the lid, dark inside. The longer shout has no field and no event: cut. The lid and the tag are the item's only read, and a Paragon's shout beside it is its own art.`,
       `Beside Vorizun: board B's plain lid (the flat ellipse, the knob, the Vorizun tag at 0.7 on the urn body) against the bell. The items keep Vorizun's seat and size and tell by the crown and by the tag at the family's size on the rim. Channeling board H's Grasping, Cruel and Destructive Was take the same seat with lids of their own.`,
       dropCapNone,
@@ -831,8 +821,8 @@ itemDefs.forEach((d) => {
       { x: DEAD[0], y: DEAD[1], team: FRIEND, dead: true },
     ],
     air:
-      ctext(CASTER[0], 196, "4 s cast on a dead ally", 8, C.inkDim) +
-      ctext(DEAD[0], 196, "the dead ally: the renderer's corpse", 8, C.inkDim),
+      text(8, 196, "4 s cast on a dead ally", 8, C.inkDim) +
+      ctext(DEAD[0] + 6, 208, "the dead ally: the renderer's corpse", 8, C.inkDim),
   });
   const raise = scene({
     actors: [
@@ -846,7 +836,7 @@ itemDefs.forEach((d) => {
         over: V.pactRaise(DEAD, CASTER, 0.75, rnd),
       },
     ],
-    air: ctext(DEAD[0], 196, "the raise: pulled up on a chain, the link locks", 8, C.inkDim),
+    air: ctext(DEAD[0], 196, "the raise: up a chain, the link locks", 8, C.inkDim),
   });
   const worn = scene({
     actors: [
@@ -854,8 +844,8 @@ itemDefs.forEach((d) => {
       { x: DEAD[0], y: DEAD[1], team: FRIEND, health: 0.7, over: V.pactMark(DEAD) },
     ],
     air:
-      ctext(DEAD[0], 196, "worn 120 s: the link at the chest", 8, C.inkDim) +
-      ctext(CASTER[0], 196, "nothing on the Ritualist", 8, C.inkDim),
+      ctext(DEAD[0] + 6, 208, "worn 120 s: the link at the chest", 8, C.inkDim) +
+      text(8, 196, "nothing on the Ritualist", 8, C.inkDim),
   });
   const end = scene({
     actors: [
@@ -870,18 +860,18 @@ itemDefs.forEach((d) => {
       },
     ],
     air:
-      ctext(DEAD[0], 196, "the ally falls: the mark ends with it, no beat", 8, C.inkDim) +
-      ctext(CASTER[0], 196, "the Ritualist dies: the renderer's fall", 8, C.inkDim) +
-      ctext(DEAD[0] + 70, 46, "120 s up: the link parts", 8, C.inkDim),
+      ctext(DEAD[0] - 6, 208, "the ally falls: the mark ends, no beat", 8, C.inkDim) +
+      text(8, 196, "the Ritualist dies: the renderer's fall", 8, C.inkDim) +
+      ctext(DEAD[0] + 34, 46, "120 s up: the link parts", 8, C.inkDim),
   });
   rows.push({
     name: "Death Pact Signet: the pact. 4 s on a dead ally, raised with the caster's Health and 83% Energy; 120 s, if the ally dies the caster dies",
     beats: [castBeat, raise, worn, end],
     captions: [
       `The cast (signet, 4 s, 12 s recharge, target single-dead-ally): ash gathers in on the Ritualist as board A's bind starts, nothing at the corpse yet. The cast hook on the signet's message. A signet costs nothing, so no sacrifice, no float.`,
-      `The raise: the cast message carries resurrected on the ally (a raised hit) and status-applied death-pact-signet (marked). The pact's raise: a chain comes out of the ground beside the ally, runs taut to the chest and the body stands up it, iron first; the link locks at the chest as it stands. Both ends are the ally's: no chain to the caster, who is not in the frame. The 83% Energy is the bar's.`,
-      `Worn 120 s: the link on the ally's chest, two links hanging to the belt, on the tag's ash disc. The Ritualist wears nothing. A bond thread ally to caster would need casterId on OnBodyFrame (it is on WireStatus, not on the frame), web-only plumbing, the developer's: recommend cut, the mark on the ally is the pact. A Necromancer's blood bond is violet and lives on the Necromancer; this is iron and lives on the raised.`,
-      `The ends. The ally dies: the mark goes with the dead body, no end beat (dead bodies play none), and the sim kills the Ritualist in a skill message whose sourceId and death target are both the Ritualist, no hit in it and nothing naming the ally. The renderer's death fall plays; a "died" hit in signatureStrikeOf would be the developer's, and never a time join to the ally's death. 120 s up: the plain onBody end, the link parts and the links drop.`,
+      `The raise: the cast message carries resurrected on the ally and status-applied death-pact-signet. The pact's raise: a chain comes out of the ground beside the ally, runs taut to the chest and the body stands up it, iron first; the link locks at the chest as it stands. Both ends are the ally's: no chain to the caster, who is out of frame. The 83% Energy is the bar's.`,
+      `Worn 120 s: the link on the ally's chest, two links to the belt, on the tag's ash disc. The Ritualist wears nothing. A thread ally to caster would need casterId on OnBodyFrame (it is on WireStatus, not the frame), web-only, the developer's: recommend cut, the mark on the ally is the pact. A Necromancer's blood bond is violet and lives on the Necromancer; this is iron on the raised.`,
+      `The ends. The ally dies: the mark goes with the body, no end beat; the sim kills the Ritualist in a skill message whose sourceId and death target are both the Ritualist, nothing naming the ally. The renderer's death fall plays; a died hit in signatureStrikeOf would be the developer's, never a time join to the ally's death. 120 s up: the plain onBody end, the link parts, the links drop.`,
     ],
   });
 }
@@ -916,7 +906,7 @@ itemDefs.forEach((d) => {
       spiritBar(SP2, 0.9, S),
     air:
       ctext(CASTER[0], 208, "0.25 s cast", 8, C.inkDim) +
-      ctext(160, 30, "each own spirit in earshot: the hook lands, lit once", 8, C.inkDim),
+      ctext(125, 30, "each own spirit in earshot: the hook lands, lit once", 8, C.inkDim),
   });
   const marked = scene({
     actors: [
@@ -931,7 +921,7 @@ itemDefs.forEach((d) => {
       V.leechHook(SP2, [1, 0], {}) +
       spiritBar(SP2, 0.9, S),
     air:
-      ctext(160, 30, "worn 17 s: the hook, iron, on the shot hand of each", 8, C.inkDim) +
+      ctext(125, 30, "worn 17 s: the hook, iron, on the shot hand of each", 8, C.inkDim) +
       ctext(SP2[0], 212, "an aura spirit: the hook never lights", 8, C.inkDim),
   });
   const steal = scene({
@@ -948,7 +938,7 @@ itemDefs.forEach((d) => {
     air:
       V.leechTake(LFOE, SP1, D1, 0.6, rnd) +
       float([LFOE[0], LFOE[1] - R - 26], "-17", "#ff7b72") +
-      ctext(160, 30, "the steal: board C's run, foe to the spirit; the hook lit", 8, C.inkDim),
+      ctext(125, 30, "the steal: board C's run, foe to the spirit; the hook lit", 8, C.inkDim),
   });
   const none = scene({
     actors: [
@@ -957,7 +947,7 @@ itemDefs.forEach((d) => {
     ],
     air:
       ctext(CASTER[0] + 40, 208, "no spirit in earshot: spent, nothing drawn", 8, C.inkDim) +
-      ctext(160, 30, "skill-used on the caster only: the art must draw nothing", 8, C.inkDim),
+      ctext(125, 30, "skill-used on the caster only: the art must draw nothing", 8, C.inkDim),
   });
   rows.push({
     name: "Spiritleech Aura: the leech. 0.25 s; each own spirit in earshot 17 s: its attacks deal 17 less and each hit steals 17",
@@ -965,7 +955,7 @@ itemDefs.forEach((d) => {
     captions: [
       `The cast (5 Energy, 0.25 s, 20 s recharge): a short gather at the caster, and on the cast message a status-applied per spirit in earshot, each a marked hit: the hook lands on each spirit's shot hand, lit for the frame. The ownStatusesOf walk finds the status inside the splash: no aura-walk gap. The earshot ring is not on the wire: cut.`,
       `Worn 17 s on each spirit: the hook, a 3 u iron barb at the shot hand, on board A's ghost. A spirit is an actor and draws onBody art; the slice checks the spirit body path takes it. On an aura spirit (Shelter here) the hook sits the same and never lights: aura spirits do not attack. The -17 to its shots is inside the shot's amount: cut.`,
-      `The steal: each hit of a marked shooter fires a skill message with the spirit as sourceId, skillId the aura, life-stolen on the foe and heal on the spirit when hurt. Board C's steal run from the foe to the spirit as it is, the hook lit at the spirit's hand. The run is drawn from the source, so the art needs casterBounds with a creature resolved as the frame's caster. The shot itself stays the spirit's weapon message (board A's shard).`,
+      `The steal: each hit of a marked shooter fires a skill message, sourceId the spirit, skillId the aura, life-stolen on the foe and heal on the spirit when hurt. Board C's steal run from the foe to the spirit, the hook lit at the spirit's hand. The run is drawn from the source: it needs casterBounds resolving a creature as the frame's caster. The shot stays board A's shard.`,
       `No spirit in earshot: the skill is spent and the message has only skill-used on the caster, onCaster true, so playsAtCaster would play the impact art at the caster: the art must draw nothing then (no marked hit). The end at 17 s is the plain onBody end on each spirit: the hook fades. The spirit's own end (board A's crumble) takes the hook with it.`,
     ],
   });
@@ -1152,7 +1142,7 @@ extraRow(
       ctext(
         PW / 2,
         206,
-        "facing up: the red line is r+8, the bar line; nothing of ours crosses it",
+        "facing up: the red line is the bar line (r+8); nothing crosses it",
         7.5,
         C.inkDim,
       ),
@@ -1219,7 +1209,7 @@ extraRow(
     [
       [
         atGame,
-        `At 1 px/u the eleven are one urn in one hand: the item read first (a Ritualist carrying ashes), then which. The tag on the rim carries it at this zoom, as a cuff's tag does: dome, cup, spikes, lashes, legs, hook, holed ring, loop, lifted bar, bell, and Vorizun's small one on the urn body. The crowns that rise (spikes, bell, cone, loop, barb) tell second; the brim and the slab tell by width.`,
+        `At 1 px/u the eleven are one urn in one hand: the item read first, then which. The tag on the rim carries it at this zoom, as a cuff's does: dome, cup, spikes, lashes, legs, hook, holed ring, loop, lifted bar, bell, and Vorizun's small one on the body. The crowns that rise (spikes, bell, cone, loop, barb) tell second; the brim and the slab tell by width.`,
         STUDY,
       ],
       [
@@ -1229,12 +1219,12 @@ extraRow(
       ],
       [
         heals,
-        `Three heals, three directions. The settle (an urn's): ash piles at the feet from round the body and one core stub stands up to the knee, no thread, the glow at the hem. The mend (a spirit's): a thread along the ground from the spirit and the core climbs the body from the feet to the chest with two risers. A Monk's: light falling from above. The urn's ash is the only one that arrives from nowhere: whoever dropped it may be across the map.`,
+        `Three heals, three directions. The settle (an urn's): ash piles at the feet, one core stub stands to the knee, no thread, the glow at the hem. The mend (a spirit's): a thread along the ground from the spirit, the core climbs the body feet to chest with two risers. A Monk's: light from above. Only the urn's ash arrives from nowhere: whoever dropped it may be across the map.`,
         STUDY,
       ],
       [
         steals,
-        `Five steals. The take (a drop): ash lifted off the hem, the ground darkened, no run. The bite (Khanhei): the barb lit on the hand that struck, three flakes off it. The leech: board C's run from the foe to the spirit, the hook lit. Board C's steal back: the same run to a bearer, the cuff tag lit. A Necromancer's: violet through the air to the caster. Grey on the ground for every Spirit steal; what tells them is where it goes and what lights.`,
+        `Five steals. The take: ash off the hem, ground darkened, no run. The bite: the barb lit on the hand that struck, three flakes off it. The leech: board C's run foe to spirit, the hook lit. Board C's steal back: the same run to a bearer, the cuff tag lit. A Necromancer's: violet to the caster. Every Spirit steal is grey on the ground; where it goes and what lights tells them apart.`,
         STUDY,
       ],
     ],
@@ -1367,9 +1357,9 @@ extraRow(
     ],
     mid: V.ashOut(s2, [s2[0] + 60, s2[1]], 0.75, rnd),
     air:
-      ctext(s1[0], 206, "1. casting Tsungrai, Kaolai held", 7.5, C.inkDim) +
-      ctext(s2[0], 206, "2. Kaolai drops first, and pays", 7.5, C.inkDim) +
-      ctext(s3[0], 206, "3. then Tsungrai lands", 7.5, C.inkDim),
+      ctext(s1[0] + 16, 196, "1. casting Tsungrai, Kaolai held", 7.5, C.inkDim) +
+      ctext(s2[0] + 10, 208, "2. Kaolai drops first, and pays", 7.5, C.inkDim) +
+      ctext(s3[0], 196, "3. then Tsungrai lands", 7.5, C.inkDim),
   });
   // the stack: the urn with a weapon spell; the pact under a Protection enchantment
   const w1 = /** @type {Pt} */ ([70, 140]);
@@ -1388,8 +1378,8 @@ extraRow(
       { x: wfoe[0], y: wfoe[1], team: C.foe, health: 0.8, bar: false },
     ],
     air:
-      ctext(w1[0], 206, "an urn and a weapon spell: two hands", 7.5, C.inkDim) +
-      ctext(w2[0], 206, "the pact under a Protection enchantment", 7.5, C.inkDim),
+      text(8, 196, "an urn and a weapon spell: two hands", 7.5, C.inkDim) +
+      ctext(w2[0] - 22, 208, "the pact under a Protection enchantment", 7.5, C.inkDim),
   });
   extraRow(
     rows.length + 2,
@@ -1397,22 +1387,22 @@ extraRow(
     [
       [
         raises,
-        `Four raises. Lively's condense: ash gathers in on the spot and the body stands out of it, a pile left. The pact's: a chain out of the ground beside the ally, taut to the chest, the link locking. Restoration's (board A): the spirit's urn tips and ash runs along the ground to the body. A Monk's: light from above (#5383). Each keys on a resurrected hit in its own message; the body fading in is the renderer's in all four.`,
+        `Four raises. Lively's condense: ash gathers in on the spot, the body stands out of it, a pile left. The pact's: a chain out of the ground beside the ally, taut to the chest, the link locking. Restoration's (board A): the spirit's urn tips, ash runs along the ground to the body. A Monk's: light from above. Each keys on its own resurrected hit; the body fading in is the renderer's.`,
         STUDY,
       ],
       [
         blinds,
-        `Three Spirit blinds, one band. Board A's ash blind across the eyes is the shipped look for status-applied blind from a Ritualist, kept for all three. What tells them is the source in the same frame: Mingson's comes with the pile at the feet and no spirit; Shadowsong's with the shard from a lit shooter; Weapon of Shadow's with the lit veil on the bearer. The condition icon is the renderer's.`,
+        `Three Spirit blinds, one band. Board A's ash blind across the eyes is the shipped look for status-applied blind from a Ritualist, kept for all three. The source in the same frame tells them: Mingson's comes with the pile at the feet and no spirit; Shadowsong's with the shard from a lit shooter; Weapon of Shadow's with the lit veil on the bearer.`,
         STUDY,
       ],
       [
         second,
-        `item is exclusive. Casting a second item spell drops the first before the new one lands (#dropAshes runs first, then the land): Kaolai's urn tips and its drop message pays the settle, then Tsungrai's urn condenses in the same hand. Two statuses never overlap, so one hand holds one urn; the renderer sees the first leave the snapshot one tick before the second arrives. A weapon swap, the Drop button, a shadow step and taking a flag drop it the same way.`,
+        `An item is exclusive: casting a second item spell drops the first before the new one lands. Kaolai's urn tips and its drop message pays the settle, then Tsungrai's urn condenses in the same hand. One hand holds one urn: the renderer sees the first leave one tick before the second arrives. A weapon swap, the Drop button, a shadow step and taking a flag drop it the same way.`,
         STUDY,
       ],
       [
         worn,
-        `The urn is in the off hand and a weapon spell's band is at the weapon hand: both on one body, no collision, the tag on the rim between them. A raised ally under the pact and a Protection enchantment: the renderer's ring round the feet, the link at the chest, the enchantment's own art above. The pact is a skill-effect, so it stacks with everything and is never shed by a hex removal.`,
+        `The urn is in the off hand and a weapon spell's band is at the weapon hand: one body, no collision, the tag on the rim between them. A raised ally under the pact and a Protection enchantment: the renderer's ring round the feet, the link at the chest, the enchantment's art above. The pact is a skill-effect: it stacks with everything and no hex removal sheds it.`,
         STUDY,
       ],
     ],
@@ -1522,7 +1512,7 @@ const svg =
   text(
     LEFT,
     22,
-    "#5273 Ritualist slice, Restoration board D: the items, the pact and the leech. One urn, ten lids; the drop at the hand, the ash where it reached",
+    "#5273 Ritualist slice, Restoration board D: the items, the pact, the leech. One urn, ten lids; the drop at the hand",
     16,
     "#f0f3f6",
   ) +
@@ -1552,7 +1542,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · urn at three quarters, seat 6 u over the off hand · crowns 2 to 3.4 urn units · tags 5 u, 7 u in from the seat · settle stub 8 u · take ring 18 u across · pact link 5 u, chain to 8 u · hook 3 u · drop run 10 to 16 u`,
+    `bodies ${String(BODY)} u · urn seat 6 u over the off hand · crowns 2 to 3.4 urn units · tags 5 u, 7 u in from the seat · settle stub 8 u · take ring 18 u · pact link 5 u, chain to 8 u · hook 3 u · drop run 10 to 16 u`,
     10,
     C.inkDim,
   ) +
