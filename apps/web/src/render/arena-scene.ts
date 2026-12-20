@@ -253,21 +253,31 @@ import {
   ARRIVE_SECONDS,
   arrivalLook,
   BINDING_LOOK,
+  BURST_SECONDS,
+  burstBounds,
   CRUMBLE_SECONDS,
   flakesFor,
+  LAND_SECONDS,
+  landBounds,
+  type LandBody,
   LINKS_SECONDS,
   LIT_SECONDS,
   paintArrivalAsh,
   paintCrumble,
+  paintRestorationBurst,
   paintSnapped,
   paintSpiritGround,
+  paintSpiritLand,
   paintSpiritMark,
   paintWindAsh,
   pileAfter,
+  type RestorationBurst,
   type SpiritFrame,
   type SpiritSeen,
   spiritBounds,
   spiritChanges,
+  type SpiritShot,
+  urnOf,
   WIND_FADE_SECONDS,
   WIND_SECONDS,
   windLook,
@@ -1832,6 +1842,25 @@ export class ArenaScene extends Phaser.Scene {
     readonly startedAt: number;
     readonly seed: number;
   }[] = [];
+  /** The shooters' lands playing (#5512), each on its target as last seen and from its shooter. */
+  private spiritLands: {
+    readonly shot: SpiritShot;
+    readonly target: LandBody & { readonly id: string; readonly layer: number };
+    readonly from: { readonly x: number; readonly y: number } | undefined;
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  /** Restoration's bursts playing (#5512): the urn where it last stood, if known, and the raised ids. */
+  private spiritBursts: {
+    readonly urn:
+      | { readonly at: { readonly x: number; readonly y: number }; readonly layer: number }
+      | undefined;
+    readonly raised: readonly string[];
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  /** The Restoration spirits whose urn tipped in a burst (#5512): their wind stands no upright urn. */
+  private readonly spiritTipped = new Set<string>();
   private spiritSeed = 0;
   /** The scene clock at the last frame, seconds, which the match clock runs on from. */
   private now = 0;
@@ -2438,19 +2467,76 @@ export class ArenaScene extends Phaser.Scene {
 
   public addSpiritPayments(payments: readonly SpiritPayment[]): void {
     for (const { spiritId, amount } of payments) {
-      this.spiritSeed += 1;
-      this.spiritCrumbles.push({
-        id: spiritId,
-        flakes: flakesFor(amount),
-        startedAt: this.now,
-        seed: this.spiritSeed,
-      });
-      this.spiritLit.set(spiritId, this.now);
-      // A payment that killed its spirit has no pile left to land on: the wind took it.
-      if (this.spiritSeen?.has(spiritId) === true) {
-        this.spiritPiles.set(spiritId, pileAfter(this.spiritPiles.get(spiritId) ?? 0, amount));
-      }
+      this.crumbleSpirit(spiritId, amount);
     }
+  }
+
+  /** A spirit paid `amount` health (#5511): it crumbles onto its pile and its mark lights. */
+  private crumbleSpirit(spiritId: string, amount: number): void {
+    this.spiritSeed += 1;
+    this.spiritCrumbles.push({
+      id: spiritId,
+      flakes: flakesFor(amount),
+      startedAt: this.now,
+      seed: this.spiritSeed,
+    });
+    this.spiritLit.set(spiritId, this.now);
+    // A payment that killed its spirit has no pile left to land on: the wind took it.
+    if (this.spiritSeen?.has(spiritId) === true) {
+      this.spiritPiles.set(spiritId, pileAfter(this.spiritPiles.get(spiritId) ?? 0, amount));
+    }
+  }
+
+  public addSpiritShot(shot: SpiritShot): void {
+    this.spiritLit.set(shot.spiritId, this.now);
+    // Wanderlust pays for its knockdown in the same message: 7A1's crumble.
+    if (shot.sacrifice > 0) {
+      this.crumbleSpirit(shot.spiritId, shot.sacrifice);
+    }
+    const target = this.drawnActors.find((actor) => actor.id === shot.targetId);
+    if (target === undefined) {
+      return;
+    }
+    this.spiritSeed += 1;
+    this.spiritLands.push({
+      shot,
+      target: this.landBody(target),
+      from: this.drawnActors.find((actor) => actor.id === shot.spiritId)?.position,
+      startedAt: this.now,
+      seed: this.spiritSeed,
+    });
+  }
+
+  public addRestorationBurst(burst: RestorationBurst): void {
+    // The spirit leaves in the burst's own step: drawn still, just gone, or on its wind.
+    const urn = urnOf(burst.ownerId, [
+      ...this.drawnActors.filter((actor) => actor.creatureLook === BINDING_LOOK),
+      ...this.spiritGone.values(),
+      ...this.spiritWinds.map((wind) => wind.seen),
+    ]);
+    if (urn !== undefined) {
+      this.spiritTipped.add(urn.id);
+    }
+    this.spiritSeed += 1;
+    this.spiritBursts.push({
+      urn: urn === undefined ? undefined : { at: urn.position, layer: urn.layer },
+      raised: burst.raised,
+      startedAt: this.now,
+      seed: this.spiritSeed,
+    });
+  }
+
+  /** `actor` as a land draws on it (#5512). */
+  private landBody(
+    actor: RenderableActor,
+  ): LandBody & { readonly id: string; readonly layer: number } {
+    return {
+      id: actor.id,
+      at: actor.position,
+      tall: bodyTall(actor),
+      radius: actor.radius,
+      layer: actor.layer,
+    };
   }
 
   public addSpiritDeaths(ids: readonly string[]): void {
@@ -2471,8 +2557,8 @@ export class ArenaScene extends Phaser.Scene {
     }
   }
 
-  public knowsSpirit(id: string): boolean {
-    return this.spiritSeen?.has(id) === true || this.spiritGone.has(id);
+  public seenSpirit(id: string): SpiritSeen | undefined {
+    return this.spiritSeen?.get(id) ?? this.spiritGone.get(id);
   }
 
   public addMinionBlow(blow: MinionBlow): void {
@@ -4351,6 +4437,9 @@ export class ArenaScene extends Phaser.Scene {
       this.spiritWinds = [];
       this.spiritLinks = [];
       this.spiritCrumbles = [];
+      this.spiritLands = [];
+      this.spiritBursts = [];
+      this.spiritTipped.clear();
       return;
     }
     const { arrived, left, seen } = spiritChanges(this.spiritSeen, this.drawnActors, (actor) =>
@@ -4425,7 +4514,9 @@ export class ArenaScene extends Phaser.Scene {
       const litAt = this.spiritLit.get(actor.id);
       const lit = (litAt !== undefined && this.now - litAt < LIT_SECONDS) || arriving?.lit === true;
       const read = lit || actor.id === this.snapshot.hoverId ? 1 : SPIRIT_MARK_ALPHA;
-      paintSpiritGround(ground, frame, arriving?.taut ?? 1, arriving?.stanceAlpha ?? 1);
+      // A tipped urn is the burst's (#5512): the pile stays, the upright stance goes.
+      const standing = this.spiritTipped.has(actor.id) ? { ...frame, skillId: undefined } : frame;
+      paintSpiritGround(ground, standing, arriving?.taut ?? 1, arriving?.stanceAlpha ?? 1);
       if (arriving !== undefined) {
         const startedAt = this.spiritArrivals.get(actor.id) ?? this.now;
         paintArrivalAsh(air, frame, (this.now - startedAt) / ARRIVE_SECONDS);
@@ -4459,9 +4550,59 @@ export class ArenaScene extends Phaser.Scene {
       }
       return true;
     });
+    const drawnBody = (id: string): RenderableActor | undefined =>
+      this.drawnActors.find((actor) => actor.id === id);
+    this.spiritLands = this.spiritLands.filter((land) => {
+      const t = (this.now - land.startedAt) / LAND_SECONDS;
+      if (t >= 1) {
+        return false;
+      }
+      // The target where it stands now; one the shot killed and took away, where it was last seen.
+      const now = drawnBody(land.target.id);
+      const target = now === undefined ? land.target : this.landBody(now);
+      const ground = this.signatureGroundOf(target.layer);
+      if (ground !== undefined && overlaps(landBounds(target), view)) {
+        paintSpiritLand(
+          air,
+          ground,
+          land.shot,
+          target,
+          land.from,
+          t,
+          this.reducedMotion,
+          land.seed,
+        );
+      }
+      return true;
+    });
+    this.spiritBursts = this.spiritBursts.filter((burst) => {
+      const t = (this.now - burst.startedAt) / BURST_SECONDS;
+      if (t >= 1) {
+        return false;
+      }
+      const raised = burst.raised.flatMap((id) => {
+        const body = drawnBody(id);
+        return body === undefined ? [] : [this.landBody(body)];
+      });
+      const layer = burst.urn?.layer ?? raised[0]?.layer;
+      const ground = layer === undefined ? undefined : this.signatureGroundOf(layer);
+      if (ground !== undefined && overlaps(burstBounds(burst.urn?.at, raised), view)) {
+        paintRestorationBurst(
+          ground,
+          air,
+          burst.urn?.at,
+          raised,
+          t,
+          this.reducedMotion,
+          burst.seed,
+        );
+      }
+      return true;
+    });
     this.spiritWinds = this.spiritWinds.filter((wind) => {
       const t = (this.now - wind.startedAt) / (WIND_SECONDS + WIND_FADE_SECONDS);
       if (t >= 1) {
+        this.spiritTipped.delete(wind.seen.id);
         return false;
       }
       const ground = this.signatureGroundOf(wind.seen.layer);
@@ -4470,7 +4611,8 @@ export class ArenaScene extends Phaser.Scene {
         return true;
       }
       const look = windLook(t, this.reducedMotion);
-      paintSpiritGround(ground, frame, look.taut, look.stanceAlpha);
+      const left = this.spiritTipped.has(wind.seen.id) ? { ...frame, skillId: undefined } : frame;
+      paintSpiritGround(ground, left, look.taut, look.stanceAlpha);
       paintWindAsh(air, frame, t);
       paintSpiritMark(air, frame, false, look.figureAlpha * SPIRIT_MARK_ALPHA);
       const figure =

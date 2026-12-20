@@ -87,14 +87,14 @@ export function along(a: Point, b: Point, t: number, lift = 0): Point {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t - lift };
 }
 
-function dir(a: Point, b: Point): Point {
+export function dir(a: Point, b: Point): Point {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const l = Math.hypot(dx, dy) || 1;
   return { x: dx / l, y: dy / l };
 }
 
-function step(p: Point, d: Point, k: number): Point {
+export function step(p: Point, d: Point, k: number): Point {
   return { x: p.x + d.x * k, y: p.y + d.y * k };
 }
 
@@ -256,16 +256,17 @@ export function chain(
 export const STAKE_TALL = 7 + 1.2 + 1.6 + 1.1;
 const STAKE_HIGH = 7;
 
-/** A stake driven into the ground at `p`, at `alpha`. */
-export function stake(painter: SignaturePainter, p: Point, alpha = 1): void {
+/** A stake driven into the ground at `p`, at `alpha`, `high` 0..1 of it standing out. */
+export function stake(painter: SignaturePainter, p: Point, alpha = 1, high = 1): void {
+  const h = STAKE_HIGH * high;
   fillEllipse(painter, p, 3.2, 1.4, SHADOW, 0.35 * alpha);
   painter.fillStyle(IRON, alpha);
   painter.fillPoints(
     [
       { x: p.x - 2.2, y: p.y },
       { x: p.x + 2.2, y: p.y },
-      { x: p.x + 1.4, y: p.y - STAKE_HIGH },
-      { x: p.x - 1.4, y: p.y - STAKE_HIGH },
+      { x: p.x + 1.4, y: p.y - h },
+      { x: p.x - 1.4, y: p.y - h },
     ],
     true,
   );
@@ -274,12 +275,12 @@ export function stake(painter: SignaturePainter, p: Point, alpha = 1): void {
     [
       { x: p.x - 2.2, y: p.y },
       { x: p.x - 0.4, y: p.y },
-      { x: p.x - 0.2, y: p.y - STAKE_HIGH },
-      { x: p.x - 1.4, y: p.y - STAKE_HIGH },
+      { x: p.x - 0.2, y: p.y - h },
+      { x: p.x - 1.4, y: p.y - h },
     ],
     true,
   );
-  const top = p.y - STAKE_HIGH - 1.2;
+  const top = p.y - h - 1.2;
   painter.lineStyle(1.1, IRON, alpha);
   painter.strokeCircle(p.x, top, 1.6);
   painter.lineStyle(0.5, IRON_LIT, 0.8 * alpha);
@@ -312,7 +313,8 @@ function staked(painter: SignaturePainter, p: Point, b: Point, sag: number, alph
 
 /**
  * The urn under the hem at `b`: a small iron vase, its lit rim, a faint
- * green in its mouth. `tip` 0 upright, 1 fallen with the mouth toward `d`.
+ * green in its mouth. `tip` 0 upright, 1 fallen with the mouth toward `d`;
+ * `scale` grows it again for the burst, where it is the whole beat.
  */
 export function urn(
   painter: SignaturePainter,
@@ -320,9 +322,10 @@ export function urn(
   tip = 0,
   d: Point = { x: 1, y: 0 },
   alpha = 1,
+  scale = 1,
 ): void {
   // A third larger than its sketch: the stance must read under the figure at game zoom.
-  const u = (n: number): number => n * 1.3;
+  const u = (n: number): number => n * 1.3 * scale;
   const angle = (tip * 80 * Math.sign(d.x || 1) * Math.PI) / 180;
   const c = { x: b.x + d.x * u(5) * tip, y: b.y + u(1.5) + u(1.5) * tip };
   const turned = (p: Point): Point => {
@@ -380,6 +383,108 @@ export function paintStance(
   } else {
     urn(painter, b, 0, d, alpha);
   }
+}
+
+// --- The lands (#5512) -----------------------------------------------------------------
+
+/** A plain shot's land at `hit`, flying along `d`: an ash puff drifting up off it, `k` 0..1. */
+export function puff(
+  painter: SignaturePainter,
+  hit: Point,
+  d: Point,
+  k: number,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  ashDrift(painter, hit, 5, { x: -d.x * 0.3, y: -1 }, k, rnd, 0.9 * alpha);
+}
+
+/** Anguish's second hit at `hit`, flying along `d`: a splinter of ash with a core edge either side. */
+export function secondShard(painter: SignaturePainter, hit: Point, d: Point, alpha = 1): void {
+  const side = perp(d);
+  for (const k of [-1, 1]) {
+    const p = step(hit, side, k * 5);
+    const tail = step(p, d, -9);
+    const edge = step(p, d, -5);
+    painter.lineStyle(1.8, ASH, 0.9 * alpha);
+    painter.lineBetween(tail.x, tail.y, p.x, p.y);
+    painter.lineStyle(0.9, SPIRIT_CORE, 0.95 * alpha);
+    painter.lineBetween(edge.x, edge.y, p.x, p.y);
+  }
+}
+
+/** How far the band and the chord reach either side of the body, px. */
+export const LAND_SPAN = 13 + 2.6;
+
+/** Shadowsong's blind across the eyes at `eyes`: a band of ash `k` 0..1 of its width, inside its pale rim. */
+export function ashBand(painter: SignaturePainter, eyes: Point, k: number, alpha = 1): void {
+  const half = 11 * k;
+  painter.lineStyle(4.4, ASH_PALE, 0.5 * alpha);
+  painter.lineBetween(eyes.x - half, eyes.y, eyes.x + half, eyes.y);
+  painter.lineStyle(3.2, ASH, 0.9 * alpha);
+  painter.lineBetween(eyes.x - half, eyes.y, eyes.x + half, eyes.y);
+  painter.lineStyle(0.7, ASH_DARK, 0.8 * alpha);
+  painter.lineBetween(eyes.x - half * 0.82, eyes.y - 0.6, eyes.x + half * 0.82, eyes.y - 0.6);
+}
+
+/** Dissonance's interrupt across the hands at `hands`: a chain snapped at the middle, its halves `gap` px apart, its gap in core. */
+export function brokenChord(
+  painter: SignaturePainter,
+  hands: Point,
+  gap: number,
+  core: number,
+  alpha = 1,
+): void {
+  const { x, y } = hands;
+  chain(painter, { x: x - 13 - gap, y }, { x: x - 2 - gap, y }, 3, 0, alpha);
+  chain(painter, { x: x + 2 + gap, y }, { x: x + 13 + gap, y }, 3, 0, alpha);
+  painter.fillStyle(SPIRIT_CORE, 0.5 * core);
+  painter.fillCircle(x, y, 2.6);
+  painter.fillStyle(SPIRIT_CORE, 0.95 * core);
+  painter.fillCircle(x, y, 1.2);
+}
+
+/** Disenchantment's strip: an enchant ring `r` px round `c` with a bite out, its torn ends in core. */
+export function tornRing(painter: SignaturePainter, c: Point, r: number, alpha = 1): void {
+  const from = -0.9;
+  const to = TURN - 0.9 - 1.2;
+  const points = Array.from({ length: 17 }, (_, index) => {
+    const a = from + ((to - from) * index) / 16;
+    return { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r * 0.45 };
+  });
+  painter.lineStyle(1.4, IRON_LIT, 0.9 * alpha);
+  painter.strokePoints(points, false);
+  painter.fillStyle(SPIRIT_CORE, 0.9 * alpha);
+  for (const end of [points[0], points[points.length - 1]]) {
+    if (end !== undefined) {
+      painter.fillCircle(end.x, end.y, 1.4);
+    }
+  }
+}
+
+/** Where the pin's stake stands from the knocked body's feet `feet`, `radius` px round: in front and aside. */
+export function pinStake(feet: Point, radius: number): Point {
+  return { x: feet.x + 8, y: feet.y + radius * 0.6 + 7 };
+}
+
+/** Wanderlust's pin at a knocked body's feet: a stake `high` 0..1 driven, chained to the feet. */
+export function pin(
+  painter: SignaturePainter,
+  feet: Point,
+  radius: number,
+  high: number,
+  alpha = 1,
+): void {
+  const p = pinStake(feet, radius);
+  stake(painter, p, alpha, high);
+  chain(
+    painter,
+    { x: p.x, y: p.y - STAKE_HIGH * high },
+    { x: feet.x + 1, y: feet.y + 1 },
+    2,
+    0,
+    0.95 * alpha,
+  );
 }
 
 // --- The chest marks ------------------------------------------------------------------
