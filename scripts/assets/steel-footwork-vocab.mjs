@@ -28,7 +28,7 @@
 // - the lashing, at the back: two vanes crossed under an iron knot.
 //   Trapper's Speed.
 // Elites wear a gold quill, board A's rim moved to the vane. The band's top
-// stays free: it is Arcane's.
+// is not kept free: Arcane's charms read apart by their colour and size.
 //
 // The beats: the take is the Warrior's 150 ms pale ring leaving the band
 // (`taken`); the shed is the end that an attack earned (`endedBySwing`, or
