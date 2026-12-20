@@ -21,6 +21,7 @@ import { NO_GUILD } from "@vibewars/game-session";
 import { KnockdownLengths, toArenaSnapshot, toRenderableWall } from "../match-view.js";
 import { hostMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
+import { showCombatFeedback } from "../render/combat-feedback.js";
 import { groundRequest } from "../render/texture-pack/ground-request.js";
 import { NO_COVER, VIEW_ASPECT, VIEW_STEPS, zoomFor } from "../render/camera-rig.js";
 import {
@@ -245,6 +246,14 @@ export async function startSplashFight(
   const walls = map.descriptor.walls.map((wall, at) =>
     toRenderableWall(wall, wallLayers[at] ?? 0, wallRocks[at]),
   );
+  // The skills' looks a match draws from its combat messages, without the
+  // numbers: the backdrop shows art, not damage (#5547). A message only
+  // comes from `advance`, so the snapshot is the step's own.
+  connection.onCombat((message) => {
+    showCombatFeedback(viewport.scene, message, connection.getSnapshot(), structure.ground, {
+      floatingText: false,
+    });
+  });
   const { width, height } = map.descriptor;
   viewport.setArenaBounds(width, height);
   await viewport.scene.loadGround(groundRequest(map.descriptor.id, structure));

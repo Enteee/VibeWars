@@ -518,7 +518,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
         // The same path as a match's: each message through the combat feedback.
         const match = connection.getSnapshot();
         for (const message of lockCaster(base.actors, clock)) {
-          showCombatFeedback(viewport.scene, message, match, ground);
+          showCombatFeedback(viewport.scene, message, match, ground, { floatingText: true });
         }
       }
       if (blocks && base !== undefined) {
@@ -529,7 +529,9 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           blocked += 1;
           const targetId = base.actors[(blocked * 5) % base.actors.length]?.id ?? "";
           const kind = blocked % 3 === 0 ? "attack-missed" : "attack-blocked";
-          showCombatFeedback(viewport.scene, message("", "", [{ kind, targetId }]), match, ground);
+          showCombatFeedback(viewport.scene, message("", "", [{ kind, targetId }]), match, ground, {
+            floatingText: true,
+          });
         }
       }
       if (turns && base !== undefined) {
@@ -542,6 +544,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             message("", "", turnOn(targetId, turned)),
             match,
             ground,
+            { floatingText: true },
           );
         };
         base.actors.forEach((actor, index) => {
@@ -988,7 +991,9 @@ export async function showMapShot(
       connection.advance(TICK_SECONDS);
     }
     connection.onCombat((message) => {
-      showCombatFeedback(viewport.scene, message, connection.getSnapshot(), ground);
+      showCombatFeedback(viewport.scene, message, connection.getSnapshot(), ground, {
+        floatingText: true,
+      });
     });
     viewport.onFrame(() => {
       if (ticks < shotTick) {

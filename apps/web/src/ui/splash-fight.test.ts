@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 
 import { hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { toRenderableWall } from "../match-view.js";
+import type * as CombatFeedback from "../render/combat-feedback.js";
+import { showCombatFeedback } from "../render/combat-feedback.js";
 import { pickSurface } from "../render/layer-surfaces.js";
 import {
   splashConnection,
@@ -143,7 +145,7 @@ const viewport = vi.hoisted(() => {
     bake = resolve;
   });
   return {
-    frame: (): void => step?.(1 / 30),
+    frame: (deltaSeconds = 1 / 30): void => step?.(deltaSeconds),
     bake: (): void => {
       bake();
     },
@@ -171,6 +173,11 @@ vi.mock("../render/arena-viewport.js", () => ({
   createArenaViewport: () => Promise.resolve({ ...viewport.fake, hold: viewport.hold }),
 }));
 
+vi.mock("../render/combat-feedback.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof CombatFeedback>()),
+  showCombatFeedback: vi.fn<typeof showCombatFeedback>(),
+}));
+
 describe("the splash fight's first frame (#4289, #4318)", () => {
   it("waits for its warmup in steps, map, lighting and figures, before it is drawn or held still", async () => {
     const [mapId = ""] = teamArenaMapIds(2);
@@ -193,5 +200,33 @@ describe("the splash fight's first frame (#4289, #4318)", () => {
     viewport.frame();
     await expect(fight.firstFrame).resolves.toBeUndefined();
     expect(viewport.hold).toHaveBeenCalled();
+  });
+});
+
+describe("the splash fight's skill looks (#5547)", () => {
+  const [mapId = ""] = teamArenaMapIds(4);
+
+  it("shows its combat as a match does, without the numbers", async () => {
+    vi.mocked(showCombatFeedback).mockClear();
+    await startSplashFight({} as unknown as HTMLElement, { mapId, teamSize: 4, still: false });
+    for (
+      let tick = 0;
+      tick < 600 && vi.mocked(showCombatFeedback).mock.calls.length === 0;
+      tick += 1
+    ) {
+      viewport.frame(0.1);
+    }
+    const [scene, , , , options] = vi.mocked(showCombatFeedback).mock.calls[0] ?? [];
+    expect(scene).toBe(viewport.fake.scene);
+    expect(options).toEqual({ floatingText: false });
+  });
+
+  it("shows nothing held still, as it never steps", async () => {
+    vi.mocked(showCombatFeedback).mockClear();
+    await startSplashFight({} as unknown as HTMLElement, { mapId, teamSize: 4, still: true });
+    for (let tick = 0; tick < 600; tick += 1) {
+      viewport.frame(0.1);
+    }
+    expect(showCombatFeedback).not.toHaveBeenCalled();
   });
 });

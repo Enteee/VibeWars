@@ -25,6 +25,7 @@ import {
   diseaseRunsOf,
   playsAtCaster,
   showCombatFeedback,
+  type CombatFeedbackOptions,
   signatureStrikeOf,
   spiritDeathsOf,
   type SpiritPayment,
@@ -114,12 +115,14 @@ const SNAPSHOT: MatchSnapshot = {
   chart: undefined,
 };
 
-/** The texts a scene would have been asked to float, for these events. */
-function floated(
+/** The texts and signature strikes a scene would have been asked to show, for these events. */
+function shown(
   events: CombatMessage["events"],
-  cause: CombatMessage["cause"] = "skill",
-): string[] {
+  cause: CombatMessage["cause"],
+  options: CombatFeedbackOptions,
+): { texts: string[]; strikes: SignatureStrike[] } {
   const texts: FloatingText[] = [];
+  const strikes: SignatureStrike[] = [];
   showCombatFeedback(
     {
       addFloatingText: (text) => texts.push(text),
@@ -131,7 +134,7 @@ function floated(
       addShoutMarks: () => undefined,
       addEliteCasts: () => undefined,
       addBodyFlash: () => undefined,
-      addSignatureStrike: () => undefined,
+      addSignatureStrike: (struck) => strikes.push(struck),
       addSkillLocks: () => undefined,
       addGuardBeats: () => undefined,
       addSpentEnds: () => undefined,
@@ -158,8 +161,17 @@ function floated(
     },
     SNAPSHOT,
     0,
+    options,
   );
-  return texts.map((text) => text.text);
+  return { texts: texts.map((text) => text.text), strikes };
+}
+
+/** The texts a scene would have been asked to float, for these events. */
+function floated(
+  events: CombatMessage["events"],
+  cause: CombatMessage["cause"] = "skill",
+): string[] {
+  return shown(events, cause, { floatingText: true }).texts;
 }
 
 /** A binding spirit as the scene last observed it (#5511). */
@@ -270,6 +282,7 @@ describe("showCombatFeedback", () => {
         },
         SNAPSHOT,
         0,
+        { floatingText: true },
       );
       return texts.map((text) => text.weight);
     };
@@ -331,6 +344,7 @@ describe("showCombatFeedback", () => {
       },
       SNAPSHOT,
       0,
+      { floatingText: true },
     );
     expect(texts[0]?.position).toEqual({ x: 118, y: 108 });
 
@@ -346,6 +360,16 @@ describe("showCombatFeedback", () => {
       [118, 108],
       [118, 94],
     ]);
+  });
+
+  it("floats nothing without floating text, while the signature strike still plays (#5547)", () => {
+    const hit: CombatMessage["events"] = [
+      { kind: "damage", targetId: "them", amount: 91, unreduced: 91, critical: false },
+    ];
+    const quiet = shown(hit, "skill", { floatingText: false });
+    expect(quiet.texts).toEqual([]);
+    expect(quiet.strikes).toHaveLength(1);
+    expect(shown(hit, "skill", { floatingText: true }).strikes).toHaveLength(1);
   });
 
   it("skips events about nobody it can see", () => {
@@ -413,6 +437,7 @@ describe("showCombatFeedback", () => {
       },
       SNAPSHOT,
       0,
+      { floatingText: true },
     );
     expect(texts.map((text) => text.anchorId)).toEqual(["them", "me"]);
   });
@@ -460,6 +485,7 @@ describe("a number over a raised body", () => {
       },
       { ...SNAPSHOT, players: raised },
       0,
+      { floatingText: true },
     );
     const subjectY = raised.find((each) => each.sessionId === "them")?.y ?? Number.NaN;
     const expected = subjectY + FLOATING_TEXT_OFFSET_Y - elevationOf(1, 0);
@@ -516,6 +542,7 @@ describe("showCombatFeedback and areas", () => {
       },
       snapshot,
       0,
+      { floatingText: true },
     );
     return flashes;
   }
@@ -635,6 +662,7 @@ describe("swingFlashFor (#161)", () => {
         swing("weapon"),
         snapshot(weaponId),
         0,
+        { floatingText: true },
       );
       return arcs;
     };
@@ -709,6 +737,7 @@ describe("swingFlashFor (#161)", () => {
       { ...swing("skill"), skillId: "warrior.mighty-blow", doubleStrike: true },
       snapshot("daggers"),
       0,
+      { floatingText: true },
     );
     expect(arcs).toBe(1);
   });
@@ -741,9 +770,11 @@ describe("swingFlashFor (#161)", () => {
       addDiseaseRuns: () => undefined,
       struckTwice: (actorId: string) => told.push(actorId),
     };
-    showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0);
+    showCombatFeedback(sink, swing("weapon"), snapshot("daggers"), 0, { floatingText: true });
     expect(told).toEqual([]);
-    showCombatFeedback(sink, { ...swing("weapon"), doubleStrike: true }, snapshot("daggers"), 0);
+    showCombatFeedback(sink, { ...swing("weapon"), doubleStrike: true }, snapshot("daggers"), 0, {
+      floatingText: true,
+    });
     expect(told).toEqual(["me"]);
   });
 
@@ -777,13 +808,14 @@ describe("swingFlashFor (#161)", () => {
       addRestorationBurst: () => undefined,
       addDiseaseRuns: () => undefined,
     };
-    showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0);
+    showCombatFeedback(sink, swing("weapon"), snapshot("sword"), 0, { floatingText: true });
     expect(landed).toEqual([]);
     showCombatFeedback(
       sink,
       { ...swing("skill"), skillId: "warrior.sever-artery" },
       snapshot("sword"),
       0,
+      { floatingText: true },
     );
     expect(landed).toEqual(["them"]);
   });
@@ -833,6 +865,7 @@ describe("hit flash (#3365)", () => {
       },
       { ...SNAPSHOT, players: [{ ...player("me"), x: 50 }, player("them")] },
       0,
+      { floatingText: true },
     );
     return flashes;
   };
@@ -1737,6 +1770,7 @@ describe("signature strikes (#5279)", () => {
         message,
         SNAPSHOT,
         0,
+        { floatingText: true },
       );
     };
     const lock: CombatMessage = {
@@ -1782,6 +1816,7 @@ describe("signature strikes (#5279)", () => {
         message,
         SNAPSHOT,
         0,
+        { floatingText: true },
       );
     };
     const blocked: CombatMessage = {
@@ -1837,6 +1872,7 @@ describe("signature strikes (#5279)", () => {
       mindBurn,
       SNAPSHOT,
       0,
+      { floatingText: true },
     );
     expect(strikes).toHaveLength(1);
     expect(impacts).toEqual([]);
@@ -2074,12 +2110,14 @@ describe("turnBeatsOf (#5394)", () => {
       swing("them", [{ kind: "heal", targetId: "me", amount: 30 }]),
       snapshot,
       0,
+      { floatingText: true },
     );
     showCombatFeedback(
       sink,
       swing("me", [{ kind: "heal", targetId: "me", amount: 30 }]),
       snapshot,
       0,
+      { floatingText: true },
     );
     expect(fed).toEqual([new Map([["me", 30]])]);
   });
@@ -2142,12 +2180,13 @@ describe("turnBeatsOf (#5394)", () => {
       unreduced: 20,
       critical: false,
     } as const;
-    showCombatFeedback(sink, bite([hit]), snapshot, 0);
+    showCombatFeedback(sink, bite([hit]), snapshot, 0, { floatingText: true });
     showCombatFeedback(
       sink,
       bite([hit, { kind: "heal", targetId: "necro", amount: 20 }]),
       snapshot,
       0,
+      { floatingText: true },
     );
     expect(blows).toEqual([
       {
@@ -2208,14 +2247,15 @@ describe("turnBeatsOf (#5394)", () => {
       ...SNAPSHOT,
       players: [{ ...player("me"), statuses: [boon] }, player("them")],
     };
-    showCombatFeedback(sink, favored, plain, 0);
-    showCombatFeedback(sink, favored, booned, 0);
+    showCombatFeedback(sink, favored, plain, 0, { floatingText: true });
+    showCombatFeedback(sink, favored, booned, 0, { floatingText: true });
     // A heal that is not the favor drops nothing.
     showCombatFeedback(
       sink,
       smite("monk.orison-of-healing", [{ kind: "heal", targetId: "them", amount: 70 }]),
       plain,
       0,
+      { floatingText: true },
     );
     expect(fed).toEqual([
       [{ anchorId: "them", doubled: false }],
@@ -2256,7 +2296,7 @@ describe("turnBeatsOf (#5394)", () => {
       { kind: "damage", targetId: "them", amount: 40, unreduced: 40, critical: false },
       { kind: "attack-backfired", targetId: "me" },
     ]);
-    showCombatFeedback(sink, backfired, snapshot, 0);
+    showCombatFeedback(sink, backfired, snapshot, 0, { floatingText: true });
     showCombatFeedback(
       sink,
       swing("them", [
@@ -2264,6 +2304,7 @@ describe("turnBeatsOf (#5394)", () => {
       ]),
       snapshot,
       0,
+      { floatingText: true },
     );
     expect(fed).toEqual([backfired]);
   });
@@ -2379,8 +2420,8 @@ describe("diseaseRunsOf (#5414)", () => {
       struckTwice: () => undefined,
     };
     const snapshot = { ...SNAPSHOT, players: [player("w"), player("a")] };
-    showCombatFeedback(sink, caught("disease", "w", "a"), snapshot, 0);
-    showCombatFeedback(sink, caught("poison", "w", "a"), snapshot, 0);
+    showCombatFeedback(sink, caught("disease", "w", "a"), snapshot, 0, { floatingText: true });
+    showCombatFeedback(sink, caught("poison", "w", "a"), snapshot, 0, { floatingText: true });
     expect(fed).toEqual([[{ fromId: "w", targetId: "a" }]]);
   });
 });
@@ -2427,6 +2468,7 @@ describe("guard beats (#5392, #5461)", () => {
       message,
       SNAPSHOT,
       0,
+      { floatingText: true },
     );
     expect(guarded).toEqual([message]);
   });
@@ -2482,6 +2524,7 @@ describe("the gold star under an attack's signature (#5451)", () => {
       },
       SNAPSHOT,
       0,
+      { floatingText: true },
     );
     return { impacts, strikes };
   }
@@ -2618,6 +2661,7 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
       },
       SNAPSHOT,
       0,
+      { floatingText: true },
     );
     expect(SNAPSHOT.players.some((p) => p.sessionId === "shelter")).toBe(false);
     expect(payments).toEqual([{ spiritId: "shelter", statusId: "shelter", amount: 51 }]);
@@ -2676,6 +2720,7 @@ describe("the shooters' shots and Restoration's burst (#5512)", () => {
       message,
       { ...SNAPSHOT, players },
       0,
+      { floatingText: true },
     );
     return { shots, bursts };
   };
