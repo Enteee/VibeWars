@@ -467,8 +467,9 @@ function entryOn(trail: SmashTrail, feet: Point, radius: number): number {
 /**
  * The through on a smash: two lit notches on the renderer's brass ring round
  * the foe's feet, either side of where the trail comes through it. A notch
- * that would reach over a band (the ring's top over a lying body) slides
- * along the ring, away from its top, until it is under.
+ * that would reach over a band (the ring's top over a lying body), or sit
+ * where the ring runs behind the standing figure, slides along the ring, away
+ * from its top, until it is clear.
  */
 function paintThrough(
   painter: SignaturePainter,
@@ -487,7 +488,13 @@ function paintThrough(
       }));
     const over = (): boolean =>
       ends().some((p) => landing.line.bands.some((band) => overBand(p, band)));
-    for (let tries = 0; tries < NOTCH_TRIES && over(); tries += 1) {
+    // The ring's back runs under the figure, from its feet up to `tall`: a notch there would sit on the body.
+    const behind = (): boolean =>
+      ends().some(
+        (p) =>
+          Math.abs(p.x - hit.at.x) < ACTOR_RADIUS && p.y < hit.at.y && p.y > hit.at.y - hit.tall,
+      );
+    for (let tries = 0; tries < NOTCH_TRIES && (over() || behind()); tries += 1) {
       // Away from the ring's top, -π/2: down whichever side the notch is on.
       angle += Math.cos(angle) >= 0 ? NOTCH_SLIDE : -NOTCH_SLIDE;
     }
@@ -600,10 +607,17 @@ function bandsOf(frame: ImpactFrame): Band[] {
 /**
  * The quake's crack from the target's feet to a fallen neighbour's, half a
  * body out from each: the chord bent at three points to alternate sides, and
- * bowed sideways, a step at a time either way, until no point of it or its
+ * bowed sideways, a step at a time, until no point of it or its
  * rim reaches over a band, as a neighbour due north of a lying target asks.
+ * It tries every bow away from `warrior` first, so it never seems to come
+ * out of it.
  */
-export function crackOf(from: Point, to: Point, bands: readonly Band[]): Point[] {
+export function crackOf(
+  from: Point,
+  to: Point,
+  bands: readonly Band[],
+  warrior: Point | undefined,
+): Point[] {
   const way = along(from, to);
   const start = step(from, way, CRACK_OUT);
   const end = step(to, way, -CRACK_OUT);
@@ -630,9 +644,14 @@ export function crackOf(from: Point, to: Point, bands: readonly Band[]): Point[]
   if (clear(straight)) {
     return straight;
   }
-  for (let bow = QUAKE_BOW; bow <= QUAKE_WIDEST; bow += QUAKE_BOW) {
-    for (const each of [bow, -bow]) {
-      const points = curve(each);
+  const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+  const away =
+    warrior !== undefined && (warrior.x - mid.x) * side.x + (warrior.y - mid.y) * side.y > 0
+      ? -1
+      : 1;
+  for (const sign of [away, -away]) {
+    for (let bow = QUAKE_BOW; bow <= QUAKE_WIDEST; bow += QUAKE_BOW) {
+      const points = curve(sign * bow);
       if (clear(points)) {
         return points;
       }
@@ -690,7 +709,7 @@ function quakeImpact(smash: Smash): ImpactArt {
       if (target !== undefined && alpha > 0) {
         const bands = bandsOf(frame);
         for (const hit of neighbours) {
-          paintCrack(painter, crackOf(target.at, hit.at, bands), alpha);
+          paintCrack(painter, crackOf(target.at, hit.at, bands, frame.casterFeet), alpha);
         }
       }
       for (const hit of neighbours) {
@@ -737,7 +756,10 @@ function paintRound(
     painter.strokePoints(face, true);
     stroke(painter, outer, 5.4, IRON, 0.95 * alpha);
     stroke(painter, outer, 3.4, STEEL, alpha);
-    stroke(painter, outer.slice(run[0] === round[0] ? 2 : 0), 1.3, STEEL_EDGE, alpha);
+    const edge = outer.slice(run[0] === round[0] ? 2 : 0);
+    if (edge.length >= 2) {
+      stroke(painter, edge, 1.3, STEEL_EDGE, alpha);
+    }
     const last = run[run.length - 1];
     if (last !== undefined && last === end) {
       stroke(painter, [last.outer, last.inner], 3, IRON, alpha);

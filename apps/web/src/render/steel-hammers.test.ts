@@ -619,6 +619,11 @@ describe("Hammer Mastery, the block-beaters, the quake and the round smashes (#5
           }
           expect(apart(a, b)).toBeCloseTo(5, 5);
           expect(apart(centre([a, b]), { x: 300, y: 300 })).toBeCloseTo(ring, 5);
+          // Never where the ring runs behind the figure.
+          const tall = frame.hits[0]?.tall ?? 0;
+          for (const p of [a, b]) {
+            expect(Math.abs(p.x - 300) < 14 && p.y < 300 && p.y > 300 - tall).toBe(false);
+          }
         }
       }
     }
@@ -671,6 +676,21 @@ describe("Hammer Mastery, the block-beaters, the quake and the round smashes (#5
     expect(crack.points.some((p) => Math.abs(p.x - 300) > 14 + 8)).toBe(true);
   });
 
+  it("Earth Shaker: the bowed crack bows away from the Warrior", () => {
+    const id = "warrior.earth-shaker";
+    for (const [from, east] of [
+      [WARRIOR, true],
+      [EAST, false],
+    ] as const) {
+      const frame = crowd(0.05, { knocked: true, tall: LYING }, [NEIGHBOURS.north ?? {}], from);
+      const crack = cracks(ground(id, frame))[0];
+      if (crack === undefined) {
+        throw new Error("no crack");
+      }
+      expect(centre(crack.points.slice(1, -1)).x > 300).toBe(east);
+    }
+  });
+
   it.each(ROUND)(
     "%s: one arc, a print at 0.9 on each struck body, its back half under the Warrior",
     (id) => {
@@ -702,6 +722,25 @@ describe("Hammer Mastery, the block-beaters, the quake and the round smashes (#5
     });
     expect(rounds(painted(id, gone))).toEqual([]);
     expect(prints(air(id, gone))).toHaveLength(2);
+  });
+
+  it.each(ROUND)("%s: every stroke has two points, whatever the foes' bearings", (id) => {
+    // A layout from the scene whose arc opened on a two-point run.
+    const frame = strike(0.05, {
+      radius: 40,
+      caster: { x: 300, y: 286 },
+      casterFeet: { x: 300, y: 300 },
+      hits: [
+        hit({ at: { x: 338, y: 300 } }),
+        hit({ at: { x: 296, y: 260 }, knocked: true }),
+        hit({ at: { x: 262, y: 308 } }),
+      ],
+    });
+    const strokes = painted(id, frame).filter((mark) => mark.name === "strokePoints");
+    expect(strokes.length).toBeGreaterThan(0);
+    for (const mark of strokes) {
+      expect(mark.points.length).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it.each(ROUND)("%s: A's fall only under a knocked hit, no stamp under a standing one", (id) => {
