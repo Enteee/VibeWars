@@ -107,6 +107,17 @@ const LOW_UNDER = 3;
 const OVER_LINE = 8;
 /** The turn, rad, by which a chop that would cross a foe's line comes in from the side instead. */
 const SIDE_STEP = 0.1;
+/** The turns tried, a step each, short of a half turn. */
+const SIDE_STEPS = Math.ceil(Math.PI / SIDE_STEP) - 1;
+/** How many chops' lines are kept, so a chop is worked out once rather than twice a frame. */
+const SWINGS_KEPT = 128;
+const swings = new Map<string, AxeSwing>();
+
+function shapeKey(shape: ChopShape): string {
+  return [shape.quick, shape.elite, shape.high, shape.low, shape.catches]
+    .map((flag) => (flag === true ? "1" : "0"))
+    .join("");
+}
 /** How far in from the edge the elite's hairline runs, px. */
 const HAIR_IN = 2.8;
 /** The opener: held whole, then faded, s. */
@@ -181,6 +192,20 @@ export interface AxeSwing {
  */
 export function axeSwingOf(frame: ImpactFrame, hit: ImpactHit, shape: ChopShape): AxeSwing {
   const from = frame.casterFeet ?? step(hit.at, hit.facing, SWING_REACH);
+  const key = [from.x, from.y, hit.at.x, hit.at.y, hit.tall, hit.facing.x, shapeKey(shape)].join();
+  const kept = swings.get(key);
+  if (kept !== undefined) {
+    return kept;
+  }
+  if (swings.size >= SWINGS_KEPT) {
+    swings.clear();
+  }
+  const swing = swingFrom(from, hit, shape);
+  swings.set(key, swing);
+  return swing;
+}
+
+function swingFrom(from: Point, hit: ImpactHit, shape: ChopShape): AxeSwing {
   const rise = PIVOT_RISE + (shape.high === true ? HIGH_RISE : 0);
   const shoulder = step(chestAt(from, CASTER_TALL), { x: 0, y: -1 }, rise);
   const target =
@@ -197,24 +222,41 @@ export function axeSwingOf(frame: ImpactFrame, hit: ImpactHit, shape: ChopShape)
   const beside = step(hit.at, { x: side, y: 0 }, Math.hypot(from.x - hit.at.x, from.y - hit.at.y));
   // Toward the horizontal, and on past it as far as a long reach needs.
   const way = Math.sign(Math.sin(flat - start)) || side;
-  let swing = overhead;
-  for (let turned = SIDE_STEP; turned < Math.PI && crossesLine(swing, shape, hit);) {
-    swing = { pivot: onPivot(bite, start + way * turned, reach), bite, from: beside };
-    turned += SIDE_STEP;
+  const turnedBy = (steps: number): AxeSwing => ({
+    pivot: onPivot(bite, start + way * steps * SIDE_STEP, reach),
+    bite,
+    from: beside,
+  });
+  // Halved down to the least turn that clears the line; `clear` always does, bar the last.
+  let crosses = 0;
+  let clear = SIDE_STEPS;
+  while (clear - crosses > 1) {
+    const steps = Math.floor((crosses + clear) / 2);
+    if (crossesLine(turnedBy(steps), shape, hit)) {
+      crosses = steps;
+    } else {
+      clear = steps;
+    }
   }
-  return swing;
+  return turnedBy(clear);
 }
 
-/** Whether any point of the chop, caught or not, lies over `hit`'s r+8 line within its column. */
+/** Whether any point of the chop, or of it caught for one that catches, lies over `hit`'s r+8 line within its column. */
 function crossesLine(swing: AxeSwing, shape: ChopShape, hit: ImpactHit): boolean {
   const line = hit.at.y - hit.tall - OVER_LINE;
-  return [false, true].some((caught) => {
+  const over = (point: Point): boolean =>
+    point.y < line && Math.abs(point.x - hit.at.x) <= ACTOR_RADIUS + OVER_LINE;
+  const arcCrosses = (caught: boolean): boolean => {
     const { outer, inner, beard, hook } = chopArc(swing, shape, caught);
-    const hair = shape.elite === true ? hairline(swing, outer) : [];
-    return [...outer, ...inner, beard, hook, ...hair].some(
-      (point) => Math.abs(point.x - hit.at.x) <= ACTOR_RADIUS + OVER_LINE && point.y < line,
+    return (
+      outer.some(over) ||
+      inner.some(over) ||
+      over(beard) ||
+      over(hook) ||
+      (shape.elite === true && hairline(swing, outer).some(over))
     );
-  });
+  };
+  return arcCrosses(false) || (shape.catches === true && arcCrosses(true));
 }
 
 /** The elite's gold hairline, just in from the chop's edge. */
