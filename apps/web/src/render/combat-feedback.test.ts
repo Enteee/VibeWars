@@ -36,7 +36,7 @@ import {
   type SignatureStrike,
 } from "./combat-feedback.js";
 import { signatureOf } from "./skill-signatures.js";
-import { seen, strike } from "./signatures/test-support.js";
+import { hit as hitOf, seen, strike } from "./signatures/test-support.js";
 
 function player(sessionId: string): PlayerSnapshot {
   return {
@@ -1986,6 +1986,72 @@ describe("the rider preparations' messages (#5517)", () => {
     });
     expect(strike?.hits).toHaveLength(1);
     expect(strike?.hits[0]).toMatchObject({ id: "them", damage: 0, applied: ["bleeding"] });
+  });
+});
+
+describe("the Ranger's splash and dirt messages (#5533)", () => {
+  const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("gives Whirling Defense's splash a hit on each foe it damaged", () => {
+    const strike = signatureStrikeOf(
+      message("ranger.whirling-defense", [
+        { kind: "damage", targetId: "a", amount: 10, unreduced: 10, critical: false },
+        { kind: "damage", targetId: "b", amount: 10, unreduced: 10, critical: false },
+      ]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.damage])).toEqual([
+      ["a", 1],
+      ["b", 1],
+    ]);
+  });
+
+  it("gives Throw Dirt a hit on each foe it blinded, the blind applied", () => {
+    const strike = signatureStrikeOf(
+      message("ranger.throw-dirt", [
+        { kind: "skill-used", casterId: "me", skillId: "ranger.throw-dirt", targetId: "a" },
+        { kind: "status-applied", targetId: "a", statusId: "blind", durationSeconds: 12.6 },
+        { kind: "status-applied", targetId: "b", statusId: "blind", durationSeconds: 12.6 },
+      ]),
+    );
+    expect(strike?.hits).toHaveLength(2);
+    for (const hit of strike?.hits ?? []) {
+      expect(hit.applied).toContain("blind");
+    }
+  });
+
+  it("gives Whirling Defense's cast no damaged hit, so its splash paints nothing for it", () => {
+    const strike0 = signatureStrikeOf(
+      message("ranger.whirling-defense", [
+        { kind: "skill-used", casterId: "me", skillId: "ranger.whirling-defense", targetId: "me" },
+        {
+          kind: "status-applied",
+          targetId: "me",
+          statusId: "whirling-defense",
+          durationSeconds: 17.6,
+        },
+      ]),
+    );
+    const art = signatureOf("ranger.whirling-defense")?.impact;
+    if (strike0 === undefined || art === undefined) {
+      throw new Error("Whirling Defense has an impact");
+    }
+    // Its own stance going on marks the Ranger, a hit with no damage.
+    expect(strike0.hits.map((hit) => [hit.id, hit.damage, hit.marked])).toEqual([["me", 0, true]]);
+    const frame = strike(0.05, { hits: [{ ...hitOf(), damage: 0, marked: true }] });
+    expect(
+      seen((painter) => {
+        art.paintGround(painter, frame);
+        art.paintAir(painter, frame);
+      }),
+    ).toEqual([]);
   });
 });
 
