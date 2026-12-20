@@ -44,8 +44,8 @@ trap's time left are amounts and never drive a look.
 The board is thirteen rows of four panels at 1.4 px/u, 1076 by 4796 px,
 1756 KB: the family row, one row per skill in its beats, a row of the
 floors, the two views of one spot and the stack, and the reads-apart
-row with traps in a fight and the reduced-motion stills. Every panel
-was inspected at the board's own size and the reads-apart row at
+row with traps in a fight and the reduced-motion stills. Every row
+was inspected, some only downscaled, and the reads-apart row at
 1 px/u. A trap's area is 81 u, 113 px at the study's scale, so the
 spring panels show its flash running past the panel's edge.
 
