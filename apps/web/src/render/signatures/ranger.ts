@@ -35,6 +35,12 @@ import {
   ZOJUNS_SHOT,
 } from "../steel-payoffs.js";
 import {
+  RAPID_FIRE,
+  READ_THE_WIND,
+  SEEKING_ARROWS,
+  TRAPPERS_FOCUS,
+} from "../steel-preparations.js";
+import {
   ARCING_SHOT,
   BARRAGE,
   CALLED_SHOT,
@@ -92,4 +98,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.oath-shot": OATH_SHOT,
   "ranger.zojuns-shot": ZOJUNS_SHOT,
   "ranger.point-blank-shot": ZOJUNS_SHOT,
+  // The preparations, the take and the worn (#5516).
+  "ranger.seeking-arrows": SEEKING_ARROWS,
+  "ranger.read-the-wind": READ_THE_WIND,
+  "ranger.rapid-fire": RAPID_FIRE,
+  "ranger.trappers-focus": TRAPPERS_FOCUS,
 };
