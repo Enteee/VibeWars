@@ -150,7 +150,7 @@ describe("the spirit bindings (#5511)", () => {
   it("gives the twelve the bind and nothing else", () => {
     // The weapon spells (#5555) are the table's other entries; none takes the bind.
     const bound = Object.entries(RITUALIST_SIGNATURES).filter(
-      ([, art]) => art.cast === SPIRIT_BIND,
+      ([, art]) => art?.cast === SPIRIT_BIND,
     );
     expect(bound.map(([id]) => id).sort()).toEqual(Object.keys(SPIRIT_KINDS).sort());
     for (const id of Object.keys(SPIRIT_KINDS)) {
