@@ -276,7 +276,7 @@ rows.push({
     TAKE_CAP + "The fan opens at the band's front: five vanes toward the foe.",
     "Worn: the fan at the front, standing. The widest fan on the board and the only mark on this stance: it blocks everything and quickens the bow, and the quicker bow is the renderer's pose. Nothing in the fan moves or pulses.",
     "Moving: the renderer's three pale streaks draw behind every stance that moves, this one too. No wake on Lightning Reflexes: it is not a speed stance, and the streaks are the renderer's cue, not a claim of ours.",
-    "A block: the renderer's guard beat on the Ranger (attack-blocked, the pale flare and the float). The fan does not react. attack-blocked carries only targetId, so the fan may not say the block was its own: the Ranger could be under Aegis or Guardian. The block tell is cut.",
+    "A block: the renderer's guard beat on the Ranger (attack-blocked, the pale flare and the float). The fan does not react: attack-blocked carries only targetId, so the fan cannot know the block was its own; the Ranger could be under Aegis. The block tell is cut.",
   ],
 });
 
@@ -337,8 +337,8 @@ rows.push({
     captions: [
       TAKE_CAP + "The whirl appears whole: eight canted vanes all round the band.",
       "Worn: the whirl, standing or moving, the same. It is the only all-round mark on the board, and it is canted, so it reads as a spinning guard from across the arena and never as board E's fletch or the Warrior's plates. The 75% is not read.",
-      "Blocked an arrow with two foes adjacent: the renderer's guard beat on the Ranger, then Whirling Defense's own message under ranger.whirling-defense with one damage per adjacent foe. Ours: the vanes flung off the band (casterBounds) and a cut at each foe that took a damage. The float is the renderer's; the 10 is never read.",
-      "Blocked a sword: the guard beat alone. The trigger is bearer-blocks-projectile, so no message is logged and nothing of ours draws. The same when an arrow is blocked with no foe adjacent: no damage, no message, the whirl holds still. The splash draws only from the message's hits.",
+      "Blocked an arrow with two foes adjacent: the renderer's guard beat, then Whirling Defense's own message under ranger.whirling-defense, one damage per adjacent foe. Ours: the vanes flung off the band (casterBounds) and a cut at each foe that took a damage.",
+      "Blocked a sword: the guard beat alone. The trigger is bearer-blocks-projectile, so no message is logged and nothing of ours draws. The same for an arrow blocked with no foe adjacent: no damage, no message, the whirl holds still. The splash draws only from hits.",
     ],
   });
 }
@@ -367,7 +367,7 @@ rows.push({
     TAKE_CAP + "The half fan and the folded sidestep land together.",
     "Worn, standing: three vanes tight at the front (the projectile-only block, half the fan) and one short vane folded behind facing. The 65% and the projectile rule are the catalog's: the half fan says 'arrows', nothing says how many.",
     "Moving: the sidestep, two vanes off the back turned 0.55 rad aside, stepping out of the line, over the renderer's streaks. The sidestep is Dodge's own shape; Zojun's Haste's wake runs straight. Both read apart at 1 px/u by the splay.",
-    "The Ranger shoots: endsWhenBearerAttacks fires at release (bearerAttacked, on the projectile's firing), before the arrow lands. The shed goes with the release, not the landing: the half fan and the sidestep slide off along the shot and fade, 250 ms. A plain shot is endedBySwing; Savage Shot is spentBy.",
+    "The Ranger shoots: endsWhenBearerAttacks fires at release (bearerAttacked, on the projectile's firing), before the arrow lands. The shed goes with the release: half fan and sidestep slide off along the shot and fade, 250 ms. A plain shot is endedBySwing; Savage Shot spentBy.",
   ],
 });
 
@@ -408,7 +408,7 @@ rows.push({
   captions: [
     TAKE_CAP + "The bundle lands at the bow-hand flank, its tie gold.",
     "Worn: three spare vanes bound with a gold tie at the band's front flank, 1.05 rad off facing, the side of the bow hand: the Ranger carries more, ready. It says 'preparations', and nothing about how long. The duration and the recharge are not on the frame.",
-    "With Read the Wind worn and an enchantment: the fletch at the quiver slot (back shoulder, 6 u up), the bundle at the front flank, the brass ring outside the band. Three greens and two rings, none touching. The fletch is not lengthened, brightened or retimed: the Ranger wears it exactly as board E draws it.",
+    "With Read the Wind worn and an enchantment: the fletch at the quiver slot (back shoulder, 6 u up), the bundle at the front flank, the brass ring outside the band. Three greens and two rings, none touching. The fletch is board E's, as worn, untouched.",
     "Run out: the plain 300 ms fade of the mark with the band. No preparation's endsAt is on the frame, and a longer preparation under Practiced Stance tells nothing apart from one cast at a higher rank; comparing durations would be a client heuristic, cut.",
   ],
 });
@@ -453,8 +453,8 @@ rows.push({
   captions: [
     TAKE_CAP + "The lashing lands at the band's back: two vanes crossed under an iron knot.",
     "Worn: the lashing, flat across the band's back, opposite facing: a trapper's knot, quick hands. It says 'the trapper's tools' and nothing about a trap: traps are board I, and no trap set under it is drawn faster. Iron knot, steel pin.",
-    "Moving: the renderer's streaks; the lashing stays at the back, flat, no wake. Trapper's Speed is not a speed stance for the feet, and the mark must not read as one beside Escape's or Zojun's. At the facing where the quiver slot sits over the back, the cross lies below the fletch's reach.",
-    "The Ranger hits: endsWhenBearerHits ends it on the landing (bearerHit, endOnBearerHit), in the hit's own message, so the shed goes with board A's strike and the gold star, not with the release. endedBySwing for a plain arrow, spentBy for an attack skill. A miss ends nothing.",
+    "Moving: the renderer's streaks; the lashing stays at the back, flat, no wake. Trapper's Speed is no speed stance for the feet, and the mark must not read as one beside Escape's or Zojun's. Where the quiver slot sits over the back, the cross lies below the fletch.",
+    "The Ranger hits: endsWhenBearerHits ends it on the landing (bearerHit), in the hit's own message: the shed goes with board A's strike and the gold star, not the release. endedBySwing for an arrow, spentBy for a skill. A miss ends nothing.",
   ],
 });
 
@@ -677,8 +677,8 @@ extraRow(
       }),
     ],
     air:
-      ctext(sL[0], 206, "running down: the wake under the slot", 8) +
-      ctext(sR[0], 206, "lashing behind, fletch above", 8),
+      ctext(PW / 2, 198, "left, running down: the wake passes under the slot", 8) +
+      ctext(PW / 2, 209, "right: the lashing behind, the fletch above", 8),
   });
 
   // the twins close: Dodge and Zojun's Haste standing and running, at 1 px/u
@@ -725,22 +725,22 @@ extraRow(
     [
       [
         apart,
-        "The eight at 1 px/u beside a bare Ranger and a Warrior in Sprint. The band is the same on all; the mark differs in silhouette: a wide fan, a gold fan with a wake, a whirl, a half fan with a splay, a half fan with a run, a bundle, a tight nock, a cross. Green against the Warrior's steel.",
+        "The eight at 1 px/u beside a bare Ranger and a Warrior in Sprint. The band is the same on all; the mark differs in silhouette: wide fan, gold fan with a wake, whirl, half fan with a splay, half fan with a run, bundle, tight nock, cross. Green against steel.",
         STUDY,
       ],
       [
         stack,
-        "The stack: one stance (one band however many), one preparation at the quiver slot, one brass ring. Running straight down, the slot sits over the band's back: the wake's vanes are set 2.6 to 3.6 u off the centre line and pass either side of the fletch, never through it. The lashing lies flat below the slot's reach.",
+        "The stack: one stance (one band however many), one preparation at the quiver slot, one brass ring. Running straight down, the slot sits over the band's back: the wake's vanes sit 2.6 to 3.6 u off centre and pass either side of the fletch, never through it.",
         STUDY,
       ],
       [
         twins1,
-        "Dodge and Zojun's Haste at 1 px/u: standing, kin; running, apart. The splay against the straight run is the whole difference and it is enough at game zoom: two vanes turned out against three in a line. Nothing else may tell them apart, since the catalog gives them the same status.",
+        "Dodge and Zojun's Haste at 1 px/u: standing, kin; running, apart. The splay against the straight run is the whole difference, and enough at game zoom: two vanes turned out against three in a line. Nothing else may tell them apart: the catalog gives them one status.",
         STUDY,
       ],
       [
         stills,
-        "Reduced motion: no take ring; the shed is one frame held 300 ms, the halves apart; the flung whirl stands at half reach; the puff hangs mid-fall; the wake keeps its two states, since they key on moving, not on time. The renderer's streaks are gone under reduced motion already.",
+        "Reduced motion: no take ring; the shed is one frame held 300 ms, the halves apart; the flung whirl stands at half reach; the puff hangs mid-fall; the wake keeps its two states, since they key on moving, not time. The renderer's streaks are already gone under reduced motion.",
         STUDY,
       ],
     ],
@@ -764,7 +764,7 @@ const svg =
   text(
     LEFT,
     40,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); the reads-apart row at 1 px/unit. Numbers: catalog/ranger.ts at rank 12. The band, the streaks, the guard beat, the blind cue, the bow and the floats: the renderer's.`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); the reads-apart row at 1 px/unit. Numbers: catalog/ranger.ts, rank 12. Band, streaks, guard beat, blind cue, bow and floats: the renderer's.`,
     11,
     C.inkDim,
   ) +
@@ -787,7 +787,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · band r+1.25, marks from r+2 · vane 5 by 1.8 u · fan 5 over 2.4 rad, half fan 3 over 1.1 · wake 6 u, 2.6 off centre; run 6.5 u · whirl 8 canted 0.7 · nock 0.3 rad · take 150 ms · shed 2 to 9 u, 250 ms · fade 300 ms · puff 5 to 8 u`,
+    `bodies ${String(BODY)} u · band r+1.25, marks from r+2 · vane 5 by 1.8 · fan 5 over 2.4 rad, half 3 over 1.1 · wake 6 at 2.6 off; run 6.5 · whirl 8 canted 0.7 · nock 0.3 rad · take 150 ms · shed 2 to 9 u, 250 ms`,
     10,
     C.inkDim,
   ) +
