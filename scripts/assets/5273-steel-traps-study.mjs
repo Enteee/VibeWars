@@ -500,10 +500,11 @@ const STAND_CAP = (/** @type {string} */ what) =>
     ground: ground(TRAP_AT, RA, { pool: 0.1 }) + areaFlash(TRAP_AT, RA, C.friend, 0.2),
     actors: [
       ranger(FAR, TRAP_AT),
-      struck("spike-trap", f1, TRAP_AT, hit),
+      struck("spike-trap", f1, TRAP_AT, { damage: 1, applied: ["crippled"] }, { down: true }),
+      struck("spike-trap", f2, TRAP_AT, hit),
       foe([220, 190], { over: dustCue([220, 190], [1, -0.4]) }),
     ],
-    air: D.spikes(TRAP_AT, 0.5) + float(f1, "-34"),
+    air: D.spikes(TRAP_AT, 0.5) + float(f1, "-34") + float(f2, "-34"),
   });
   rows.push({
     name: "Spike Trap (elite): a 2 s cast; springs at its end too; two pulses 1 s apart, area 81: piercing damage, crippled, knockdown. Board; spikes; heave",
@@ -524,7 +525,7 @@ const STAND_CAP = (/** @type {string} */ what) =>
       LAY_CAP("points"),
       STAND_CAP("the board, a gold-rimmed plank with nine short points"),
       "The spring: area, damage, applied crippled and knocked per foe. The spikes, seven points up off the board, 6 to 12 u, round the elite's gold ring, 350 ms; on each foe, in the renderer's lying pose, the heave (three points under its south edge, for knocked, the nick's place) and the jaw.",
-      "The later pulse, a second on, its own message: the same spikes, the heave and jaw again on a foe hit, down or not. The pose is the renderer's (arena-scene.ts:4092); the heave never lifts or turns the body. A foe that left the area: its dust cue only.",
+      "The later pulse, a second on, its own message: the same spikes. A foe still down from the spring (2 s knockdown, effects.ts:1187) gets no knocked: the nick and the jaw only. A foe that walked in is newly knocked: the heave and the jaw. The pose is the renderer's; the heave never lifts or turns the body. A foe that left the area: its dust cue only.",
     ],
   });
 }
@@ -631,7 +632,7 @@ const STAND_CAP = (/** @type {string} */ what) =>
       LAY_CAP("bits of the bomb"),
       STAND_CAP("the bomb, a dark clay ball under a gold band, its fuse unlit"),
       "The spring: the widest area and applied blind and dazed per foe, no damage, no float. The smoke, a ring of dark clouds in the blind cue's smoke rolling out low to 0.5 R round the elite's gold ring, under the bodies, 500 ms; on each foe the veil with its pale dazed star. No nick: no damage.",
-      "A foe casting a spell: Dazed cut it, so its hit has interrupted, and it gets the snuff, a small Energy spark capped in smoke at the near hand, 400 ms. A foe not casting gets no interrupted (interrupt-missed is dropped from the pulse) and no snuff. Not board B's pin, not board H's gas.",
+      "A foe casting a spell: Dazed cut it, so its hit has interrupted, and it gets the snuff, a small Energy spark capped in smoke at the near hand, 400 ms. Dazed cuts only spells, so a foe not casting, or casting a signet or an attack skill, gets no interrupted and no snuff. Not board B's pin, not board H's gas.",
     ],
   });
 }
@@ -707,7 +708,7 @@ const STAND_CAP = (/** @type {string} */ what) =>
     captions: [
       LAY_CAP("steel points"),
       STAND_CAP("the bodkin, one long point standing on an iron plate"),
-      "The spring: area and damage per foe. The bolt, the one bodkin driven up off its plate, 8 to 16 u, a spark at its tip, 300 ms; on each foe the nick. Nothing else: Piercing Trap is the plain one, and reads apart by its bodkin, not by a mark.",
+      "The spring: area and damage per foe. The bolt, the one bodkin driven up off its plate, its tip to 16.8 u, the spark and shards to about 20 u, 300 ms; on each foe the nick. Nothing else: Piercing Trap is the plain one, and reads apart by its bodkin, not by a mark.",
       "A foe wearing Cracked Armor (the renderer's pale flecks) takes two damage events in the one message: one hit with damage 2. The board draws one nick for it all; the second float is the renderer's. An event count reads as an amount, and the cracks already say why.",
     ],
   });

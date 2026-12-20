@@ -93,7 +93,7 @@ spring panels show its flash running past the panel's edge.
   - the **smoke**, a ring of dark clouds in the renderer's blind smoke
     rolling out low to 0.5 of the area round the gold ring: Smoke Trap;
   - the **cinch**, the noose drawn tight to its peg: Snare;
-  - the **bolt**, the one bodkin driven up to 16 u, a spark at its tip:
+  - the **bolt**, the one bodkin driven up, its tip to 16.8 u, a spark and shards to about 20 u:
     Piercing Trap;
   - the **welling**, water rising off the well's stones and a ripple
     out to the area's edge, at each scheduled pulse: Healing Spring.
@@ -207,7 +207,12 @@ its gold rim the elite's. The spring and the later pulse each carry
 and on each foe, in the renderer's lying pose, the heave and the jaw.
 On a knocked hit the heave stands in the nick's place: points up under
 the body are the blow. The pose is the renderer's; the heave never lifts
-or turns the body. The later pulse plays again on a foe already down.
+or turns the body. The later pulse comes a second on, while a foe the
+spring knocked down is still down (`KNOCKDOWN_SECONDS` 2,
+`types.ts:1661`), and a body already down cannot be knocked down
+(`canBeKnockedDown`, `effects.ts:1187`). So that foe's pulse hit has no
+`knocked`: the nick and the jaw only. The pulse heaves only a foe it
+newly knocks down, such as one that walked in after the spring.
 
 ### Viper's Nest (Beast Mastery)
 
@@ -229,7 +234,7 @@ on a foe already crippled (`if target-has-status crippled`). The wire
 stands. On foes that were not crippled the spring carries `area` and
 `damage` only: the twang and the nick. On a foe already crippled its hit
 also has `knocked`, and it gets the trip, the wire across the shins of
-its lying body. The trip is drawn only where `knocked` says so, never
+its lying body, standing in the nick's place. The trip is drawn only where `knocked` says so, never
 guessed from the foe's crippled cue. Under a Barbed Trap laid first on
 the same spot, both spring on one tick in id order, the Barbed message
 cripples and the Tripwire message trips, each its own message.
@@ -240,9 +245,10 @@ A 2 s cast, one spring, area 109, the widest of the ten: blind and
 dazed, no damage. The bomb stands. The spring carries `area` and
 `applied` blind and dazed per foe: the smoke, low under the bodies, and
 on each foe the veil with its pale dazed star. No nick: no damage, no
-float. Applying Dazed interrupts a spell the foe is casting, so a casting
-foe's hit also has `interrupted`, and it gets the snuff at the near
-hand. The pulse drops `interrupt-missed`, so a foe that was not casting
+float. Applying Dazed interrupts only a spell the foe is casting
+(`interruptIfCastingSpell`, `effects.ts:1352-1362`), so a foe casting a
+spell also has `interrupted` on its hit, and it gets the snuff at the
+near hand. A foe casting a signet or an attack skill, or casting nothing,
 gets nothing more. The snuff is blue and smoke, never board B's steel
 pin, never board H's grey-green puff.
 
@@ -332,7 +338,7 @@ pulse plays its flare again in the renderer's plain area next to a fresh
 Barbed spring, and a standing nest lies under an ally and a foe
 fighting, still and flat, the bodies on top of it. Nothing reaches r+8
 over a body or above the bar line: the flare's tongues reach 15 u above
-the trap and its embers fade by 19 u, the spikes 15 u, the bolt 16 u,
+the trap and its embers fade by 19 u, the spikes 15 u, the bolt's tip 16.8 u and its spark and shards about 20 u,
 all under r+8 (22 u) for a body standing on the trap; the clouds stay on
 the ground; every mark is inside the body's own r+8.
 
@@ -497,9 +503,10 @@ Checked against `origin/main` afe64e84f1 on 2026-12-20:
   new condition.
 - **Smoke Trap's interrupt.** Applying Dazed interrupts a spell being
   cast (`effects.ts:1664-1666`; `interruptsSpells`,
-  `statuses/common.ts:34`), which sends `interrupted`. The pulse drops
-  `interrupt-missed` (`simulation.ts:3489`), so a foe that was not
-  casting gets nothing for it.
+  `statuses/common.ts:34`; `interruptIfCastingSpell`,
+  `effects.ts:1352-1362`), which sends `interrupted`. It cuts only
+  spells: a foe casting a signet or an attack skill, or nothing, gets no
+  `interrupted` and no snuff.
 - **Piercing Trap's second blow** is a second `damage` event in the same
   message (`catalog/ranger.ts:6345`), so the hit's `damage` is 2
   (`combat-feedback.ts:118-119`). One nick for any count.
@@ -518,7 +525,7 @@ Checked against `origin/main` afe64e84f1 on 2026-12-20:
   the same way (`arena-scene.ts:5205`).
 - **The bar line.** Nothing reaches r+8 over a body nor above the health
   bar (`OVER_HEAD` 6 u over `tall`, `steel-arrows.ts:80`, `:315`). The
-  tallest things are the bolt (16 u), the flare's tongues (15 u) and its
+  tallest things are the bolt (its tip at 16.8 u, its spark and shards to about 20 u), the flare's tongues (15 u) and its
   embers (fading by 19 u) and the spikes (15 u), all at the trap's centre
   and under r+8 (22 u) even for a body standing on it. The clouds stay on
   the ground, under the bodies; every mark is inside the body's r+8.

@@ -574,7 +574,7 @@ export const steelTrapVocab = (S) => {
 
   /**
    * The bolt: Piercing Trap's spring. The one bodkin driven up off its
-   * plate, 8 to 16 u, a spark at its tip and two shards thrown off;
+   * plate, its tip to 16.8 u, a spark at its tip and two shards thrown off to about 20 u;
    * `k` 0..1 of 300 ms. Air. @param {Pt} p
    */
   const bolt = (p, k = 0.5, a = 1) => {
