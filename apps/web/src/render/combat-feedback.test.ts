@@ -2098,6 +2098,51 @@ describe("Serpent's Quickness's break (#5557)", () => {
   });
 });
 
+describe("the Ranger's wild feeds (#5558)", () => {
+  const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("plays the catch's and the peck's own messages at the Ranger, with Energy and no hit", () => {
+    for (const id of ["ranger.storm-chaser", "ranger.scavengers-focus"]) {
+      const strike = signatureStrikeOf(
+        message(id, [{ kind: "energy-gain", targetId: "me", amount: 4 }]),
+      );
+      const art = signatureOf(id)?.impact;
+      if (strike === undefined || art === undefined) {
+        throw new Error(`${id} has an impact`);
+      }
+      expect(strike, id).toMatchObject({ hits: [], energy: true });
+      expect(playsAtCaster(strike, art), id).toBe(true);
+    }
+  });
+
+  it("gives each one's cast a marked Ranger hit, without Energy", () => {
+    for (const [id, statusId] of [
+      ["ranger.storm-chaser", "storm-chaser"],
+      ["ranger.scavengers-focus", "scavengers-focus"],
+    ] as const) {
+      const strike = signatureStrikeOf(
+        message(id, [
+          { kind: "skill-used", casterId: "me", skillId: id, targetId: "me" },
+          { kind: "status-applied", targetId: "me", statusId, durationSeconds: 14 },
+        ]),
+      );
+      expect(strike?.energy, id).toBe(false);
+      expect(
+        strike?.hits.map((hit) => [hit.id, hit.marked]),
+        id,
+      ).toEqual([["me", true]]);
+    }
+  });
+});
+
 describe("a lengthened recharge (#5502)", () => {
   /** Rage of the Ntouka's trigger on an adrenal use: its only event lengthens the bearer's recharge. */
   const rage: CombatMessage = {
