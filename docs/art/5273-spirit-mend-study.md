@@ -106,20 +106,20 @@ mends, and the mend climbs.**
 Numbers at rank 12. Levels are `spiritBody`'s (20 health a level);
 durations are the status's.
 
-| Row | Skill                | Cost, cast, recharge | Level, life | The look                                                                                                        | End                   |
-| --- | -------------------- | -------------------- | ----------- | --------------------------------------------------------------------------------------------------------------- | --------------------- |
-| 1   | Recuperation         | 25, 3 s, 45 s        | 8.2, 39 s   | three stakes, the ladder; the +3 pips on allies are the renderer's; no event, no thread: the standing           | expired, the wind     |
-| 2   | Life                 | 10, 3 s, 20 s        | 8.2, 20 s   | the lidded urn, the hourglass; nothing for 20 s; at its end the lid lifts and the ash rains on each healed ally | the burst, the rain   |
-| 3   | Preservation (e)     | 5, 3 s, 20 s         | 8.2, 90 s   | one stake facing its pick, the drop; every 4 s the thread to the most hurt ally and the mend, the drop lit      | killed, snapped links |
-| 4   | Rejuvenation         | 10, 3 s, 30 s        | 13, 78 s    | three stakes, the pulse, the earshot ring; a second, a thread to each healed ally; one quiet flake a payment    | spent, a wide pile    |
-| 5   | Recovery             | 15, 3 s, 30 s        | 8.2, 54 s   | three stakes, the taper; conditions run out sooner and nothing says so: the standing                            | expired, the wind     |
-| 6   | Weapon of Warding    | 10, 1 s, 8 s         | 7 s         | the heavy bar, the shield; a block lights the bar and the cuff while the status is worn                         | the shed in the swing |
-| 7   | Spirit Light W. (e)  | 5, 1 s, 5 s          | 10 s        | the pale bar with the core, the lantern; the heal is in the tick, the work is cut                               | expired, the shed     |
-| 8   | Weapon of Remedy (e) | 3, 0.25 s, 3 s       | 8 s         | one link, the hooked bar, the hook; the steal back along the ground, the mend, two flakes off the shoulders     | the steal is the end  |
-| 9   | Vengeful Weapon      | 5, 0.25 s, 3 s       | 8 s         | one link, the thin bar, the fang; the steal back                                                                | the steal is the end  |
-| 10  | Xinrae's Weapon (e)  | 5, 0.25 s, 3 s       | 8 s         | one link, the doubled bar, the barred fang; the steal back; the cap is cut                                      | the steal is the end  |
-| 11  | Resilient Weapon     | 10, 1 s, 6 s         | 10.2 s      | the knot, dim until a hex or condition pulls it tight; the +5 pips are the renderer's                           | expired, the shed     |
-| 12  | Weapon of Shadow     | 10, 1 s, 20 s        | 5.8 s       | the bar with folds, the veil; board A's ash blind at the foe's eyes on both riders                              | expired, the shed     |
+| Row | Skill                | Cost, cast, recharge | Level, life | The look                                                                                                               | End                     |
+| --- | -------------------- | -------------------- | ----------- | ---------------------------------------------------------------------------------------------------------------------- | ----------------------- |
+| 1   | Recuperation         | 25, 3 s, 45 s        | 8.2, 39 s   | three stakes, the ladder; the +3 pips on allies are the renderer's; no event, no thread: the standing                  | expired, the wind       |
+| 2   | Life                 | 10, 3 s, 20 s        | 8.2, 20 s   | the lidded urn, the hourglass; nothing for 20 s; at its end the lid lifts and the ash rains on each healed ally        | the burst, the rain     |
+| 3   | Preservation (e)     | 5, 3 s, 20 s         | 8.2, 90 s   | one stake facing its pick, the drop; every 4 s the thread to the most hurt ally and the mend, the drop lit             | killed, snapped links   |
+| 4   | Rejuvenation         | 10, 3 s, 30 s        | 13, 78 s    | three stakes, the pulse, the earshot ring; a second, a thread to each healed ally; one quiet flake a payment           | spent, a wide pile      |
+| 5   | Recovery             | 15, 3 s, 30 s        | 8.2, 54 s   | three stakes, the taper; conditions run out sooner and nothing says so: the standing                                   | expired, the wind       |
+| 6   | Weapon of Warding    | 10, 1 s, 8 s         | 7 s         | the heavy bar, the shield; a block lights the bar and the cuff while the status is worn                                | the shed in the swing   |
+| 7   | Spirit Light W. (e)  | 5, 1 s, 5 s          | 10 s        | the pale bar with the core, the lantern; the heal is in the tick, the work is cut                                      | expired, the shed       |
+| 8   | Weapon of Remedy (e) | 3, 0.25 s, 3 s       | 8 s         | one link, the hooked bar, the hook; the steal back along the ground, the mend, a flake off a shoulder a condition shed | the steal, a plain fade |
+| 9   | Vengeful Weapon      | 5, 0.25 s, 3 s       | 8 s         | one link, the thin bar, the fang; the steal back                                                                       | the steal, a plain fade |
+| 10  | Xinrae's Weapon (e)  | 5, 0.25 s, 3 s       | 8 s         | one link, the doubled bar, the barred fang; the steal back; the cap is cut                                             | the steal, a plain fade |
+| 11  | Resilient Weapon     | 10, 1 s, 6 s         | 10.2 s      | the knot, dim until a hex or condition pulls it tight; the +5 pips are the renderer's                                  | expired, the shed       |
+| 12  | Weapon of Shadow     | 10, 1 s, 20 s        | 5.8 s       | the bar with folds, the veil; board A's ash blind at the foe's eyes on both riders                                     | expired, the shed       |
 
 Notes on the rows:
 
@@ -147,7 +147,10 @@ Notes on the rows:
   the same for a block those made. Kept, and said: the flare says "the
   bearer blocked while wearing Warding", which is true.
 - Weapon of Warding's end on attacking is a `status-expired` in the
-  bearer's own swing message, so the shed plays in the swing.
+  bearer's own swing message, so the shed plays in the swing. Warding
+  draws the shed on every end beat, `endedBySwing` or not and whatever
+  `spentBy` says; the block flare is on the guard beat, so nothing else
+  draws its end.
 - Spirit Light Weapon's heal is folded into the per-tick `heal` of the
   bearer's degeneration message with every other regeneration, no skill
   id: the work is cut, the float is the renderer's. A brighter "near a
@@ -155,8 +158,13 @@ Notes on the rows:
   on the client, a heuristic: cut.
 - The three steal-backs fire a trigger message sourced by the
   **Ritualist** (the status's caster, not the bearer) with `life-stolen`
-  on the offender, `heal` on the bearer (Remedy also two
-  `status-removed`) and `status-expired` on the bearer. The thread runs
+  on the offender, `heal` on the bearer (Remedy also up to two
+  `status-removed`) and `status-expired` on the bearer. That
+  `status-expired` rides a skill-caused message, so the end beat
+  arrives with `spentBy` set to the weapon spell: the end beat then
+  draws only a plain fade of the bar, and the steal back draws the
+  ash shed itself, running off the bar into the ground. The full shed
+  plays only on an end beat with `spentBy` null. The thread runs
   offender to bearer, both in one message; nothing is drawn at the
   Ritualist. Xinrae's cap is inside the foe's damage amount and nothing
   names it: cut. Vengeful's and Xinrae's steal backs look alike but for
@@ -195,8 +203,8 @@ Notes on the rows:
 - **The three steal-backs from a Necromancer's steal** (row 15, panel
   0): grey ash along the ground against violet smoke through the air,
   the mend climbing the bearer against the Dark pull to the caster's
-  chest. Among the three, Remedy's two flakes off the shoulders; else
-  the tag.
+  chest. Among the three, Remedy's flakes off the shoulders when it
+  shed a condition; else the tag.
 - **Warding's block from a Monk's or a Warrior's guard** (row 15, panel
   1): one event, three places. Warding lights the bar and the cuff on
   the weapon hand; a Monk's Guardian flares its gold arc before the body
@@ -346,9 +354,24 @@ amount, and the study adds no wire field.
   weapon spell, `life-stolen` on the offender, `heal` on the bearer,
   Remedy's `status-removed` on the bearer, `status-expired` on the
   bearer. The art's bounds must cover both hits; nothing is drawn at
-  the frame's caster, so no `casterBounds`. A message with only the
-  `status-expired` (the steal union-cut to nothing, or no heal at full
-  Health) plays the shed alone.
+  the frame's caster, so no `casterBounds`. The `status-expired` is
+  in a skill-caused message, so `SpentEnds` hands the end beat
+  `spentBy` = the weapon spell (`guard-beats.ts:162-170`), and the end
+  beat and the impact fire together. The split: **the end beat with
+  `spentBy` set draws the plain fade only** (the bar at half alpha for
+  0.5 s, no flakes, no run); **the impact draws the steal back and the
+  ash shed**, the bar's flakes running off into the thread. The full
+  shed on the end beat plays only with `spentBy` null (expiry,
+  replacement). A trigger message with no `life-stolen` and no `heal`
+  hit (the steal union-cut to nothing at full Health) draws no impact,
+  and the plain fade is all the end shows.
+- **Remedy's cleanse** rides `status-removed` on the bearer, which
+  makes no hit of its own (`combat-feedback.ts:450-458`): with the
+  bearer at full Health there is no `heal` and so no bearer hit. The
+  art asks for `removalHits: true` so the bearer's hit exists on the
+  removal alone. The flakes are one per entry in the bearer hit's
+  `removedIds`, left shoulder then right, capped at two by the status;
+  nothing removed, no flakes, the steal back draws as Vengeful's.
 - **Resilient's active state** reads the bearer's `worn` ids through
   the catalog's category, as board B's Brutal reads its enchantments.
 - **Weapon of Shadow's blind** is `impact` art at the `status-applied`
