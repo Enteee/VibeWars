@@ -54,6 +54,7 @@ import type {
 } from "../render/arena-snapshot.js";
 import { IMPACT_SECONDS } from "../render/body-impacts.js";
 import { ownStatusesOf, SKILL_SIGNATURES } from "../render/skill-signatures.js";
+import { SPIRIT_SHOOTERS } from "../render/spirit-bindings.js";
 import { SPIRIT_KINDS } from "../render/spirit-vocab.js";
 import { presetEmblem } from "../render/cape-shape.js";
 import { cosmeticById, type CosmeticEntry } from "../cosmetics/catalog.js";
@@ -403,9 +404,11 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   const lockouts = locksPicked.length === 0 || locksPicked.includes("flash");
   const lockCaster = lockCasting(lockSkills, lockouts);
   // `?spirits` binds the crowd's first twelve creatures as the twelve spirits, a payment landing
-  // every frame, so their piles stand at the cap (#5511).
+  // every frame, so their piles stand at the cap (#5511), and a shooter landing on a body with
+  // every payoff at once (#5512).
   const spirits = live && query.has("spirits");
   const spiritKinds = Object.keys(SPIRIT_KINDS);
+  const shooters = spiritKinds.flatMap((kind, index) => (SPIRIT_SHOOTERS.has(kind) ? [index] : []));
   let paid = 0;
   const blocks = statusLooks && query.has("blocks");
   let blockAt = 0;
@@ -450,6 +453,18 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             amount: 60,
           },
         ]);
+        const shooter = shooters[paid % shooters.length] ?? 0;
+        viewport.scene.addSpiritShot({
+          spiritId: `scene-creature-${String(shooter)}`,
+          kind: spiritKinds[shooter] ?? "ritualist.pain",
+          targetId: `scene-${String(paid % setup.participants.length)}`,
+          damages: 2,
+          blinded: true,
+          interrupted: true,
+          removed: true,
+          knockedDown: true,
+          sacrifice: 0,
+        });
       }
       if (fire) {
         hits += 1;

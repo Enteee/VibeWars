@@ -78,7 +78,8 @@
  * #5280, #5299). A
  * sixth puts three signature statuses on every body (`?statuses`, #5293).
  * A seventh binds twelve of its creatures as the twelve Ritualist spirits,
- * a payment crumbling one every frame and every pile at its cap (`?spirits`, #5511).
+ * a payment crumbling one every frame and every pile at its cap (`?spirits`, #5511),
+ * and a shooter landing every payoff at once on a body every frame (#5512).
  * Each row also gives the update and render JS of a frame (`?frametiming`),
  * where a cost in JS shows on a runner whose frames are bound by fill.
  *

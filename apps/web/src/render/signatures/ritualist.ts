@@ -10,4 +10,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.displacement": BINDING_RITUAL,
   "ritualist.earthbind": BINDING_RITUAL,
   "ritualist.soothing": BINDING_RITUAL,
+  // The shooters and Restoration (#5512): the bind; the lands and the burst read their messages.
+  "ritualist.pain": BINDING_RITUAL,
+  "ritualist.anguish": BINDING_RITUAL,
+  "ritualist.shadowsong": BINDING_RITUAL,
+  "ritualist.dissonance": BINDING_RITUAL,
+  "ritualist.disenchantment": BINDING_RITUAL,
+  "ritualist.wanderlust": BINDING_RITUAL,
+  "ritualist.restoration": BINDING_RITUAL,
 };
