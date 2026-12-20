@@ -189,11 +189,17 @@ describe("Boon of Creation (#1316)", () => {
 
 describe("Explosive Growth (#1316)", () => {
   it("strikes the 5 foes nearest the new spirit for lightning damage, and spares the sixth and an ally", () => {
-    // Six foes round the origin, each farther than the last, all nearby.
+    // Six foes round where Shelter stands, beside `r` (#5531), each
+    // farther than the last, all nearby.
+    const spot = vec2(0, RULES.collision.playerRadius + RULES.collision.creatureRadius);
     const foes = [0, 1, 2, 3, 4, 5].map((i) => {
       const angle = (i * Math.PI) / 3;
       const away = 30 + 8 * i;
-      return spec(`f${String(i)}`, 1, vec2(Math.cos(angle) * away, Math.sin(angle) * away));
+      return spec(
+        `f${String(i)}`,
+        1,
+        vec2(spot.x + Math.cos(angle) * away, spot.y + Math.sin(angle) * away),
+      );
     });
     const sim = match([...foes, spec("a", 0, vec2(20, 20))]);
     use(sim, GROWTH);

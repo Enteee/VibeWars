@@ -142,12 +142,13 @@ describe("an attacking spirit (#1239)", () => {
   it("shoots the nearest foe in range, never a farther one, and never moves", () => {
     const sim = match([spec("near", 1, vec2(300, 0)), spec("farther", 1, vec2(-500, 0))]);
     const pain = ritual(sim, PAIN);
+    const planted = pain.position;
     const log = stepFor(sim, 7);
     const events = shots(log, pain.id);
     expect(damaged(events, "near")).toBeGreaterThanOrEqual(3);
     expect(damaged(events, "farther")).toBe(0);
     expect(get(sim, "near").combatant.health).toBeLessThan(get(sim, "near").combatant.maxHealth);
-    expect(pain.position).toEqual(vec2(0, 0));
+    expect(pain.position).toEqual(planted);
   });
 
   it("shoots a farther foe it sees, never a nearer one behind a wall", () => {
@@ -156,35 +157,38 @@ describe("an attacking spirit (#1239)", () => {
       wall,
     ]);
     const pain = ritual(sim, PAIN);
+    const planted = pain.position;
     const events = shots(stepFor(sim, 7), pain.id);
     expect(damaged(events, "seen")).toBeGreaterThanOrEqual(3);
     expect(damaged(events, "hidden")).toBe(0);
-    expect(pain.position).toEqual(vec2(0, 0));
+    expect(pain.position).toEqual(planted);
   });
 
   it("ignores a foe out of range, and shoots one that walks in", () => {
     const sim = match([spec("f", 1, vec2(RANGE_SPIRIT + 200, 0))]);
     const pain = ritual(sim, PAIN);
+    const planted = pain.position;
     expect(shots(stepFor(sim, 5), pain.id)).toEqual([]);
     expect(pain.combatant.attack).toBeUndefined();
-    expect(pain.position).toEqual(vec2(0, 0));
+    expect(pain.position).toEqual(planted);
     sim.setInputDirection("f", vec2(-1, 0));
     stepFor(sim, 1.5);
     sim.setInputDirection("f", vec2(0, 0));
     expect(damaged(shots(stepFor(sim, 5), pain.id), "f")).toBeGreaterThan(0);
-    expect(pain.position).toEqual(vec2(0, 0));
+    expect(pain.position).toEqual(planted);
   });
 
   it("stops shooting a foe that walks out of range, and does not follow it", () => {
     const sim = match([spec("f", 1, vec2(RANGE_SPIRIT - 50, 0))]);
     const pain = ritual(sim, PAIN);
+    const planted = pain.position;
     expect(damaged(shots(stepFor(sim, 4), pain.id), "f")).toBeGreaterThan(0);
     sim.setInputDirection("f", vec2(1, 0));
     stepFor(sim, 1);
     sim.setInputDirection("f", vec2(0, 0));
     expect(shots(stepFor(sim, 5), pain.id)).toEqual([]);
     expect(pain.combatant.attack).toBeUndefined();
-    expect(pain.position).toEqual(vec2(0, 0));
+    expect(pain.position).toEqual(planted);
   });
 
   it("Shadowsong blinds whoever it hits", () => {
