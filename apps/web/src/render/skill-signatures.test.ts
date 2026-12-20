@@ -131,7 +131,8 @@ describe("the signature registry (#5272)", () => {
  * frame's `energy`: steel-signets.test.ts tests them. So are Glass Arrows'
  * shatter and Barbed Arrows' hooks (#5517), drawn only on a bleeding hit, and
  * Marksman's Wager's land, drawn only with the frame's `energy` or
- * `casterLost`: steel-preparations.test.ts tests them. So are the Ritualist's
+ * `casterLost`: steel-preparations.test.ts tests them. So is Throw Dirt's puff
+ * (#5533), drawn only on a hit it blinded: steel-footwork.test.ts tests it. So are the Ritualist's
  * weapon spells (#5555), whose strike draws only Sundering's rider on a cracked
  * hit and whose lay shows its link count under reduced motion:
  * spirit-weapons.test.ts tests them.
@@ -260,6 +261,7 @@ const FLOURISHES: readonly string[] = [
   "ranger.glass-arrows",
   "ranger.barbed-arrows",
   "ranger.marksmans-wager",
+  "ranger.throw-dirt",
   "ritualist.brutal-weapon",
   "ritualist.ghostly-weapon",
   "ritualist.guided-weapon",

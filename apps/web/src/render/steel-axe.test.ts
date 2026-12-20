@@ -58,6 +58,10 @@ const OPENERS = [
 const WARRIOR = { caster: { x: 276, y: 286 }, casterFeet: { x: 262, y: 300 } };
 /** The foe: test-support's hit, feet at 300, 300, 28 px tall, facing the Warrior. */
 const FOE: Partial<ImpactHit> = { facing: { x: -1, y: 0 }, targeted: true };
+const NORTH = { caster: { x: 300, y: 248 }, casterFeet: { x: 300, y: 262 } };
+const SOUTH = { caster: { x: 300, y: 324 }, casterFeet: { x: 300, y: 338 } };
+const GONE = { caster: undefined, casterFeet: undefined };
+const FACING_NORTH: Partial<ImpactHit> = { facing: { x: 0, y: -1 } };
 
 function impactOf(id: string): ImpactArt {
   const impact = signatureOf(id)?.impact;
@@ -207,7 +211,7 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
       expect(Math.hypot(beard.x - chest.x, beard.y - chest.y), JSON.stringify(feet)).toBeLessThan(
         14,
       );
-      // From beside the foe the heel stands above the bite; from north or south it runs down the screen.
+      // From beside the foe the heel stands above the bite; from north it comes in from the side (#5549).
       if (feet.y === 300) {
         expect(heel.y, JSON.stringify(feet)).toBeLessThan(swing.bite.y);
       }
@@ -406,6 +410,7 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
   it.each(FIVE)("%s: nothing reaches r+8 over the foe's head, on any frame", (id) => {
     const foe = hit({ ...FOE });
     const top = foe.at.y - foe.tall - 8;
+    const own = NORTH.casterFeet.y - CASTER_TALL - 8;
     const east = { x: 338, y: 300 };
     for (const frame of [0.01, 0.05, 0.1, 0.2, 0.3, 0.5].flatMap((age) => [
       land(age, { applied: ["deep-wound"] }),
@@ -413,13 +418,226 @@ describe("Axe Mastery, the openers and the heavy chops (#5524)", () => {
       land(age, { applied: ["deep-wound"] }, { casterLost: true }),
       land(age, { applied: ["deep-wound"], blocked: true }),
       killFrame(age),
+      land(age, { applied: ["deep-wound"] }, NORTH),
+      land(age, { applied: ["deep-wound"] }, SOUTH),
+      land(age, { applied: ["deep-wound"], blocked: true }, NORTH),
+      land(age, { applied: ["deep-wound"], ...FACING_NORTH }, GONE),
+      land(age, { applied: ["deep-wound"], ...FACING_NORTH }, { ...GONE, casterLost: true }),
+      killFrame(age, NORTH),
     ])) {
       for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+        const where = `${id} at ${JSON.stringify(point)}`;
         if (Math.abs(point.x - foe.at.x) <= 14 + 8) {
-          expect(point.y, `${id} at ${JSON.stringify(point)}`).toBeGreaterThanOrEqual(top);
+          expect(point.y, where).toBeGreaterThanOrEqual(top);
+        }
+        // From due north the side swing keeps under the Warrior's own line too.
+        if (
+          frame.casterFeet === NORTH.casterFeet &&
+          Math.abs(point.x - NORTH.casterFeet.x) <= 14 + 8
+        ) {
+          expect(point.y, `${where}, over the Warrior`).toBeGreaterThanOrEqual(own);
         }
       }
     }
+  });
+
+  it("from due north, or gone with the foe facing north, comes in from the side the foe faces (#5549)", () => {
+    for (const [facing, side] of [
+      [{ x: -1, y: 0 }, -1],
+      [{ x: 1, y: 0 }, 1],
+      [{ x: 0, y: -1 }, -1],
+    ] as const) {
+      for (const frame of [land(0.05, { facing }, NORTH), land(0.05, { ...FACING_NORTH }, GONE)]) {
+        const foe = frame.hits[0] ?? hit();
+        const swing = axeSwingOf(frame, foe, {});
+        const expected = frame.casterFeet === undefined ? -1 : side;
+        expect(Math.sign(swing.pivot.x - swing.bite.x), JSON.stringify(facing)).toBe(expected);
+      }
+    }
+  });
+
+  it("chops as before from the west, the east, the south and with the Warrior lost (#5549)", () => {
+    const east = { x: 338, y: 300 };
+    const round = (p: Point): Point => ({
+      x: Math.round(p.x * 1000) / 1000,
+      y: Math.round(p.y * 1000) / 1000,
+    });
+    const swings = [
+      WARRIOR,
+      { caster: east, casterFeet: east },
+      SOUTH,
+      { casterLost: true },
+    ].flatMap((where) =>
+      [{}, { high: true }, { low: true }, { quick: true }].map((shape) => {
+        const frame = land(0.05, {}, where);
+        const swing = axeSwingOf(frame, frame.hits[0] ?? hit(), shape);
+        return [round(swing.pivot), round(swing.bite)];
+      }),
+    );
+    expect(swings).toMatchInlineSnapshot(`
+      [
+        [
+          {
+            "x": 262,
+            "y": 276.6,
+          },
+          {
+            "x": 294.52,
+            "y": 283.446,
+          },
+        ],
+        [
+          {
+            "x": 262,
+            "y": 272.6,
+          },
+          {
+            "x": 294.66,
+            "y": 282.914,
+          },
+        ],
+        [
+          {
+            "x": 262,
+            "y": 276.6,
+          },
+          {
+            "x": 295.066,
+            "y": 294.351,
+          },
+        ],
+        [
+          {
+            "x": 262,
+            "y": 276.6,
+          },
+          {
+            "x": 294.52,
+            "y": 283.446,
+          },
+        ],
+        [
+          {
+            "x": 338,
+            "y": 276.6,
+          },
+          {
+            "x": 305.48,
+            "y": 283.446,
+          },
+        ],
+        [
+          {
+            "x": 338,
+            "y": 272.6,
+          },
+          {
+            "x": 305.34,
+            "y": 282.914,
+          },
+        ],
+        [
+          {
+            "x": 338,
+            "y": 276.6,
+          },
+          {
+            "x": 304.934,
+            "y": 294.351,
+          },
+        ],
+        [
+          {
+            "x": 338,
+            "y": 276.6,
+          },
+          {
+            "x": 305.48,
+            "y": 283.446,
+          },
+        ],
+        [
+          {
+            "x": 300,
+            "y": 314.6,
+          },
+          {
+            "x": 300,
+            "y": 290.2,
+          },
+        ],
+        [
+          {
+            "x": 300,
+            "y": 310.6,
+          },
+          {
+            "x": 300,
+            "y": 290.2,
+          },
+        ],
+        [
+          {
+            "x": 300,
+            "y": 314.6,
+          },
+          {
+            "x": 300,
+            "y": 302.6,
+          },
+        ],
+        [
+          {
+            "x": 300,
+            "y": 314.6,
+          },
+          {
+            "x": 300,
+            "y": 290.2,
+          },
+        ],
+        [
+          {
+            "x": 262,
+            "y": 276.6,
+          },
+          {
+            "x": 294.52,
+            "y": 283.446,
+          },
+        ],
+        [
+          {
+            "x": 262,
+            "y": 272.6,
+          },
+          {
+            "x": 294.66,
+            "y": 282.914,
+          },
+        ],
+        [
+          {
+            "x": 262,
+            "y": 276.6,
+          },
+          {
+            "x": 295.066,
+            "y": 294.351,
+          },
+        ],
+        [
+          {
+            "x": 262,
+            "y": 276.6,
+          },
+          {
+            "x": 294.52,
+            "y": 283.446,
+          },
+        ],
+      ]
+    `);
   });
 
   it.each(FIVE)("%s: stills under reduced motion, the stamp held for its life", (id) => {
@@ -591,6 +809,9 @@ describe("Axe Mastery, the cash-ins and the chop on the fallen (#5525)", () => {
         land(age, field),
         land(age, field, { caster: east, casterFeet: east }),
         land(age, field, { caster: undefined, casterFeet: undefined }),
+        land(age, field, NORTH),
+        land(age, field, SOUTH),
+        land(age, { ...field, ...FACING_NORTH }, GONE),
       ])) {
         const boxes = [
           art.bounds(frame.at.x, frame.at.y, frame.radius),

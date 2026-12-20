@@ -337,23 +337,8 @@ describe("Axe Mastery, the crit chop, the pierce and the axe interrupt (#5538)",
   it.each(SIX)("%s: nothing reaches r+8 over the foe's head, on any frame", (id) => {
     const foe = hit({ ...FOE });
     const top = foe.at.y - foe.tall - 8;
-    const plain =
-      id === "warrior.furious-axe" ? "warrior.executioners-strike" : "warrior.dismember";
     for (const frame of hardFrames([0.01, 0.05, 0.1, 0.2, 0.3, 0.5])) {
-      // With the Warrior due north D's own fan crosses the line on its way down, over the
-      // Warrior's body; there, what board E adds over D's chop is held to it.
-      const north = frame.casterFeet?.y === NORTH.casterFeet.y;
-      const d = north
-        ? new Set(
-            painted(plain, frame)
-              .flatMap((mark) => mark.points)
-              .map((p) => JSON.stringify(p)),
-          )
-        : new Set<string>();
-      const ours = painted(id, frame)
-        .flatMap((mark) => mark.points)
-        .filter((p) => !d.has(JSON.stringify(p)));
-      for (const point of ours) {
+      for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
         if (Math.abs(point.x - foe.at.x) <= 14 + 8) {
           expect(point.y, `${id} at ${JSON.stringify(point)}`).toBeGreaterThanOrEqual(top);
         }
