@@ -431,11 +431,19 @@ function sweep(
 /** Every layout the bounds and the bar line must hold over: no, one and two neighbours, from each side, critted, the Warrior gone. */
 function sweepFrames(ages: readonly number[]): ImpactFrame[] {
   return ages.flatMap((age) =>
-    WARRIORS.flatMap((warrior) => {
+    WARRIORS.flatMap((warrior, each) => {
       const feet = warrior.casterFeet;
       const free = SPOTS.filter((spot) => feet === undefined || distance(spot, feet) > 20);
       const layouts = [[], free.slice(0, 1), free.slice(0, 2), free.slice(2, 4), free.slice(1, 3)];
-      return layouts.map((around) => sweep(age, around, warrior, { critical: true }));
+      // Each layout is its own strike, its seed the same at every age.
+      return layouts.map((around, layout) =>
+        sweep(
+          age,
+          around,
+          { ...warrior, seed: each * layouts.length + layout },
+          { critical: true },
+        ),
+      );
     }),
   );
 }
@@ -600,16 +608,28 @@ describe("Axe Mastery, the breaker and the sweeps (#5539)", () => {
     }
   });
 
-  it("a carry no bow clears does not keep a knocked-down target in the same cell from its bow", () => {
+  it("a carry keeps the bow its strike settled on while the bodies move and it still clears", () => {
+    const fallen = hit({ ...FOE, tall: (5 / 12) * 14 });
+    carryOf(fallen, neighbour({ x: 300, y: 272 }), [], undefined, "7:1");
+    const moved = neighbour({ x: 302, y: 274 });
+    const kept = carryOf(fallen, moved, [], undefined, "7:1");
+    expect(kept).not.toEqual(carryOf(fallen, moved));
+    expect(carryOf(fallen, moved, [], undefined, "8:1")).toEqual(carryOf(fallen, moved));
+  });
+
+  it("a carry searches again when its bow stops clearing, three times a strike at most", () => {
     const standing = hit({ ...FOE });
     const fallen = hit({ ...FOE, tall: (5 / 12) * 14 });
     const splashed = neighbour({ x: 300, y: 278 });
-    const searchedFresh = carryOf(fallen, splashed);
-    forgetSearches();
-    const uncleared = carryOf(standing, splashed);
     const cleared = carryOf(fallen, splashed);
-    expect(cleared).toEqual(searchedFresh);
+    const uncleared = carryOf(standing, splashed);
     expect(cleared).not.toEqual(uncleared);
+    // A target knocked down and standing again under one strike: no bow clears it standing.
+    expect(carryOf(standing, splashed, [], undefined, "9:1")).toEqual(uncleared);
+    expect(carryOf(fallen, splashed, [], undefined, "9:1")).toEqual(cleared);
+    expect(carryOf(standing, splashed, [], undefined, "9:1")).toEqual(uncleared);
+    // Its three searches spent, it keeps the first bow it last settled on.
+    expect(carryOf(fallen, splashed, [], undefined, "9:1")).not.toEqual(cleared);
   });
 
   it("Cyclone Axe: one whirl, a wedge at 0.9 on each struck foe, no stamp", () => {

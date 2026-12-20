@@ -307,32 +307,36 @@ function onBodyOver(point: Point, body: Body, hits: readonly Body[]): boolean {
 }
 
 /**
- * What a carry's or a fan's search settled on for bodies standing about here,
- * so a strike checks one shape a frame rather than searching again on each of
- * its frames: the hint is tried first and kept only while it still clears.
+ * What a fan's search settled on for bodies standing about here, so a strike
+ * checks one shape a frame rather than searching again on each of its frames:
+ * the hint is tried first and kept only while it is still the first that clears.
  */
 const searched = new Map<string, number>();
 /**
- * The carries no bow cleared, by their exact bodies: a miss cannot be checked
- * by trying one shape, so it holds only while nothing at all has moved.
+ * What each carry of a strike settled on, by the strike's seed and the splashed
+ * hit: its bow, and how many searches it has spent. Bodies move under a strike
+ * on every frame, so the carry keeps its bow while that still clears, and
+ * searches again only when it stops, at most `CARRY_SEARCHES` times.
  */
-const missed = new Set<string>();
-/** How many hints, and how many misses, are kept before they are all dropped. */
+const settled = new Map<string, { readonly bow: number; readonly searches: number }>();
+/** How many full searches one carry may spend over its strike's life. */
+const CARRY_SEARCHES = 3;
+/** How many hints, and how many settled carries, are kept before they are all dropped. */
 const SEARCHED_MOST = 256;
 /** The grid a hint's key snaps the bodies to, px, so a step or a crit slide keeps it. */
 const SEARCH_GRID = 8;
 
-function searchKey(kind: string, points: readonly Point[], talls: readonly number[] = []): string {
+function searchKey(kind: string, points: readonly Point[]): string {
   const cells = points.map((point) =>
     [point.x, point.y].map((each) => Math.round(each / SEARCH_GRID)).join(","),
   );
-  return `${kind}:${cells.join(";")}:${talls.join(",")}`;
+  return `${kind}:${cells.join(";")}`;
 }
 
-/** Drops every hint and miss, so one test's searches cannot steer the next. */
+/** Drops every hint and settled carry, so one test's searches cannot steer the next. */
 export function forgetSearches(): void {
   searched.clear();
-  missed.clear();
+  settled.clear();
 }
 
 function remember(key: string, value: number): void {
@@ -351,13 +355,15 @@ function overLine(point: Point, at: Point, tall: number): boolean {
  * The carry from the target's chest to a splashed foe's: a quadratic curve
  * bowed `CARRY_BOW` off the chord, on the side away from the target's centre,
  * widened until it clears the target's disc and its r+8 line, so a carry to a
- * foe behind the target goes round it.
+ * foe behind the target goes round it. `strike` names this carry of one
+ * strike: given, the bow it settles on is kept over the strike's frames.
  */
 export function carryOf(
   target: ImpactHit,
   splashed: ImpactHit,
   others: readonly Body[] = [],
   warrior?: Point,
+  strike?: string,
 ): Point[] {
   const from = chestAt(target.at, target.tall);
   const to = chestAt(splashed.at, splashed.tall);
@@ -385,10 +391,15 @@ export function carryOf(
       const line = body.at.y - body.tall - OVER_LINE;
       const atBar =
         Math.abs(point.x - body.at.x) <= ACTOR_RADIUS + OVER_LINE && point.y < line + BAR_HALF;
+      if (!atBar) {
+        return false;
+      }
       const inside = Math.min(distance(point, from), distance(point, to)) <= CARRY_LANDS;
       // Round the target always, even past a splashed foe that stands over its line.
-      const excused = body !== target && onBodyOver(point, body, struck);
-      return atBar && !(inside && point.y < line - BAR_HALF) && !excused;
+      return (
+        !(inside && point.y < line - BAR_HALF) &&
+        (body === target || !onBodyOver(point, body, struck))
+      );
     });
   const clear = (points: readonly Point[]): boolean =>
     points.every(
@@ -400,38 +411,40 @@ export function carryOf(
   if (clear(first)) {
     return first;
   }
-  // The Warrior changes what is struck and what is excused, and a body's height its line,
-  // so both key the hint as the bodies' feet do.
-  const feet = [...bodies.map((body) => body.at), ...(warrior === undefined ? [] : [warrior])];
-  const talls = bodies.map((body) => body.tall);
-  const key = searchKey("carry", feet, talls);
-  const exact = `${feet.map((point) => [point.x, point.y].join(",")).join(";")}:${talls.join(",")}`;
-  if (missed.has(exact)) {
-    return first;
-  }
-  const hinted = searched.get(key);
-  if (hinted !== undefined) {
-    const points = curve(hinted);
-    if (clear(points)) {
+  const was = strike === undefined ? undefined : settled.get(strike);
+  if (was !== undefined) {
+    const points = was.bow === UNCLEARED ? first : curve(was.bow);
+    if (was.bow !== UNCLEARED && clear(points)) {
+      return points;
+    }
+    if (was.searches >= CARRY_SEARCHES) {
       return points;
     }
   }
+  const settle = (bow: number): void => {
+    if (strike !== undefined) {
+      if (settled.size >= SEARCHED_MOST) {
+        settled.clear();
+      }
+      settled.set(strike, { bow, searches: (was?.searches ?? 0) + 1 });
+    }
+  };
   // Widened a step at a time, away from the target first, then the other way round it.
   for (let bow = CARRY_BOW; bow <= CARRY_WIDEST; bow += CARRY_WIDER) {
     for (const way of [bow, -bow]) {
       const points = curve(way);
       if (clear(points)) {
-        remember(key, way);
+        settle(way);
         return points;
       }
     }
   }
-  if (missed.size >= SEARCHED_MOST) {
-    missed.clear();
-  }
-  missed.add(exact);
+  settle(UNCLEARED);
   return first;
 }
+
+/** A settled carry no bow cleared: it keeps the first bow. */
+const UNCLEARED = 0;
 
 /** The swing a carry's wedge bites with: along the carry's last stretch, into the splashed foe's near rim. */
 function carrySwing(carry: readonly Point[], target: ImpactHit): AxeSwing {
@@ -730,7 +743,8 @@ function sweepImpact(sweep: Sweep, axe: SweepAxe): ImpactArt {
           continue;
         }
         const others = hits.filter((each) => each !== primary && each !== hit);
-        const carry = carryOf(primary, hit, withWarrior(others, frame), frame.casterFeet);
+        const strike = [frame.seed, hits.indexOf(hit)].join(":");
+        const carry = carryOf(primary, hit, withWarrior(others, frame), frame.casterFeet, strike);
         if (alpha > 0) {
           paintCarry(painter, carry, alpha);
         }
