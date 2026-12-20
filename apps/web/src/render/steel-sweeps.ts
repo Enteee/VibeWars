@@ -306,6 +306,31 @@ function onBodyOver(point: Point, body: Body, hits: readonly Body[]): boolean {
   );
 }
 
+/**
+ * What a carry's or a fan's search settled on for bodies standing about here,
+ * so a strike checks one shape a frame rather than searching again on each of
+ * its frames: the hint is tried first and kept only while it still clears.
+ */
+const searched = new Map<string, number>();
+/** How many hints are kept before they are all dropped. */
+const SEARCHED_MOST = 256;
+/** The grid a hint's key snaps the bodies to, px, so a step or a crit slide keeps it. */
+const SEARCH_GRID = 8;
+
+function searchKey(kind: string, points: readonly Point[]): string {
+  const cells = points.map((point) =>
+    [point.x, point.y].map((each) => Math.round(each / SEARCH_GRID)).join(","),
+  );
+  return `${kind}:${cells.join(";")}`;
+}
+
+function remember(key: string, value: number): void {
+  if (searched.size >= SEARCHED_MOST) {
+    searched.clear();
+  }
+  searched.set(key, value);
+}
+
 /** Whether `point` lies over `at`'s r+8 line, within its column. */
 function overLine(point: Point, at: Point, tall: number): boolean {
   return point.y < at.y - tall - OVER_LINE && Math.abs(point.x - at.x) <= ACTOR_RADIUS + OVER_LINE;
@@ -360,17 +385,40 @@ export function carryOf(
         !crosses(point) &&
         (index < 3 || index === CARRY_POINTS || distance(point, target.at) >= ACTOR_RADIUS - 1),
     );
+  const first = curve(CARRY_BOW);
+  if (clear(first)) {
+    return first;
+  }
+  const key = searchKey(
+    "carry",
+    bodies.map((body) => body.at),
+  );
+  const hinted = searched.get(key);
+  if (hinted === UNCLEARED) {
+    return first;
+  }
+  if (hinted !== undefined) {
+    const points = curve(hinted);
+    if (clear(points)) {
+      return points;
+    }
+  }
   // Widened a step at a time, away from the target first, then the other way round it.
   for (let bow = CARRY_BOW; bow <= CARRY_WIDEST; bow += CARRY_WIDER) {
     for (const way of [bow, -bow]) {
       const points = curve(way);
       if (clear(points)) {
+        remember(key, way);
         return points;
       }
     }
   }
-  return curve(CARRY_BOW);
+  remember(key, UNCLEARED);
+  return first;
 }
+
+/** The hint for a carry no bow clears: it keeps the first bow. */
+const UNCLEARED = 0;
 
 /** The swing a carry's wedge bites with: along the carry's last stretch, into the splashed foe's near rim. */
 function carrySwing(carry: readonly Point[], target: ImpactHit): AxeSwing {
@@ -537,8 +585,11 @@ export function fanOf(
   const reach =
     bites.reduce((sum, bite) => sum + distance(bite, swing.pivot), 0) / Math.max(1, bites.length) +
     CHOP_PAST;
-  const heel = Math.max(0, ...turns);
-  const tip = Math.max(0, ...turns.map((each) => -each));
+  // The shortest span over every bearing; it holds `primary`'s own, 0, so a start past it wraps.
+  const { start, span } = spanOf(turns);
+  const first = start > 0 ? start - TAU : start;
+  const heel = Math.max(0, first + span);
+  const tip = Math.max(0, -first);
   const opened = { heel, tip, reach };
   // Trimmed, the heel stops at the furthest bearing rather than turning on past it.
   const trimmed = { heel: heel > 0 ? heel - openOf(shape) : 0, tip, reach };
@@ -553,17 +604,27 @@ export function fanOf(
     return { swing, fan: opened };
   }
   const fan = trimmed;
-  let down = 0;
-  let lowered = swing;
-  while (down < FAN_LOWEST && over(lowered, fan)) {
-    down += FAN_DOWN;
-    lowered = {
-      pivot: { x: swing.pivot.x, y: swing.pivot.y + down },
-      bite: { x: swing.bite.x, y: swing.bite.y + down },
-      from: swing.from,
-    };
+  const lowered = (down: number): AxeSwing => ({
+    pivot: { x: swing.pivot.x, y: swing.pivot.y + down },
+    bite: { x: swing.bite.x, y: swing.bite.y + down },
+    from: swing.from,
+  });
+  const key = searchKey("fan", [swing.pivot, ...bites, ...bodies.map((body) => body.at)]);
+  const hinted = searched.get(key);
+  // The hint holds while it is the first drop that clears: under at it, over a step higher.
+  if (
+    hinted !== undefined &&
+    (hinted >= FAN_LOWEST || !over(lowered(hinted), fan)) &&
+    (hinted === 0 || over(lowered(hinted - FAN_DOWN), fan))
+  ) {
+    return { swing: lowered(hinted), fan };
   }
-  return { swing: lowered, fan };
+  let down = 0;
+  while (down < FAN_LOWEST && over(lowered(down), fan)) {
+    down += FAN_DOWN;
+  }
+  remember(key, down);
+  return { swing: lowered(down), fan };
 }
 
 /** `bodies` and the Warrior's, while it stands. */

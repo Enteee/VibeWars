@@ -15,6 +15,9 @@ import { foeHand } from "./steel-blows.js";
 import { STANCE_BAND_OFFSET, STANCE_COLOUR } from "./body-rings.js";
 import {
   carryOf,
+  fanOf,
+  spanOf,
+  whirlOf,
   DRIVE_BACK,
   DRIVE_ON,
   HAND_SPARK,
@@ -626,6 +629,74 @@ describe("Axe Mastery, the breaker and the sweeps (#5539)", () => {
       expect(point.y).toBeGreaterThanOrEqual(feet.y - WHIRL_LIFT - WHIRL_TALLEST - 1e-6);
       expect(point.y).toBeGreaterThan(feet.y - CASTER_TALL - 8);
     }
+  });
+
+  it("Cyclone Axe with the Warrior gone: no arc in either pass, each wedge and its crit mark still", () => {
+    const frame = strike(0.05, {
+      ...GONE,
+      hits: [
+        hit({ ...FOE, critical: true }),
+        neighbour(SPOTS[1] ?? FOE_AT, { critical: true }),
+        neighbour(SPOTS[2] ?? FOE_AT),
+      ],
+    });
+    expect(ground("warrior.cyclone-axe", frame)).toEqual([]);
+    const drawn = air("warrior.cyclone-axe", frame);
+    expect(blades(drawn)).toEqual([]);
+    expect(darkWedges(drawn)).toHaveLength(3);
+    expect(flashes(drawn)).toHaveLength(2);
+  });
+
+  it("the span over bearings on both sides is the short way round", () => {
+    const deg = Math.PI / 180;
+    for (const angles of [
+      [170 * deg, -170 * deg],
+      [-170 * deg, 170 * deg],
+      [-170 * deg, 180 * deg, 170 * deg],
+    ]) {
+      const { start, span } = spanOf(angles);
+      expect(span).toBeCloseTo(20 * deg, 9);
+      expect(start).toBeCloseTo(170 * deg, 9);
+    }
+    expect(spanOf([-30 * deg, 40 * deg]).span).toBeCloseTo(70 * deg, 9);
+  });
+
+  it("Cyclone Axe with foes west of the Warrior, north and south of west, whirls the short way", () => {
+    const feet = WARRIOR.casterFeet;
+    const centre = { x: feet.x, y: feet.y - WHIRL_LIFT };
+    const at = (angle: number): Point => ({
+      x: centre.x + 38 * Math.cos(angle),
+      y: centre.y + 17 * Math.sin(angle) + 28 * 0.6,
+    });
+    const deg = Math.PI / 180;
+    const hits = [hit({ ...FOE, at: at(170 * deg) }), neighbour(at(-170 * deg))];
+    const whirl = whirlOf(feet, hits);
+    for (const point of whirl) {
+      expect(point.outer.x).toBeLessThan(centre.x);
+    }
+  });
+
+  it("Triple Chop with neighbours on both sides behind its aim fans the short way", () => {
+    const frame = strike(0.05, {
+      ...WARRIOR,
+      hits: [hit({ ...FOE }), neighbour({ x: 236, y: 268 }), neighbour({ x: 236, y: 332 })],
+    });
+    const primary = frame.hits[0] ?? hit();
+    const swing = axeSwingOf(frame, primary, {});
+    const bearing = (to: Point): number => Math.atan2(to.y - swing.pivot.y, to.x - swing.pivot.x);
+    const aim = bearing(swing.bite);
+    const turns = frame.hits
+      .map((each) => bearing(axeSwingOf(frame, each, {}).bite) - aim)
+      .map((turn) => Math.atan2(Math.sin(turn), Math.cos(turn)))
+      .sort((x, y) => x - y);
+    // Here 0, one foe about 110° one way and one about 150° the other: the short way is past 0.
+    const gaps = turns.map(
+      (turn, index) => (turns[index + 1] ?? (turns[0] ?? 0) + 2 * Math.PI) - turn,
+    );
+    const short = 2 * Math.PI - Math.max(...gaps);
+    const { fan } = fanOf(frame, primary, frame.hits, {});
+    expect(fan.heel + fan.tip).toBeLessThanOrEqual(short + 1e-9);
+    expect(fan.heel + fan.tip).toBeGreaterThan(short - Math.PI / 4);
   });
 
   it("Triple Chop on its target alone is D's chop at 1 with the heavy stamp", () => {
