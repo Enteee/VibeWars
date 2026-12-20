@@ -68,6 +68,12 @@ import {
   TROLL_UNGUENT,
 } from "../steel-wild.js";
 import {
+  ANTIDOTE_SIGNET,
+  INCENDIARY_ARROWS,
+  POISON_ARROW,
+  POISON_TIP_SIGNET,
+} from "../steel-venoms.js";
+import {
   ARCING_SHOT,
   BARRAGE,
   CALLED_SHOT,
@@ -158,4 +164,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.troll-unguent": TROLL_UNGUENT,
   "ranger.scavengers-focus": SCAVENGERS_FOCUS,
   "ranger.archers-signet": ARCHERS_SIGNET,
+  // Wilderness Survival, the attacks and the signets: the burst, the embers, the bead and the cleanse (#5567).
+  "ranger.poison-arrow": POISON_ARROW,
+  "ranger.incendiary-arrows": INCENDIARY_ARROWS,
+  "ranger.poison-tip-signet": POISON_TIP_SIGNET,
+  "ranger.antidote-signet": ANTIDOTE_SIGNET,
 };

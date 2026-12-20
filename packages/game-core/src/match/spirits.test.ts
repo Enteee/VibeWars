@@ -106,7 +106,10 @@ function wears(sim: MatchSimulation, id: string, statusId: StatusId): boolean {
 }
 
 describe("Winnowing (#1064)", () => {
-  it("plants one spirit where its Ranger stands: 160 Health, armor 50, 198 s", () => {
+  /** Where `r`'s Winnowing stands: beside it, south on a map with no bounds (#5585). */
+  const SPOT = vec2(0, RULES.collision.playerRadius + RULES.collision.creatureRadius);
+
+  it("plants one spirit beside its Ranger: 160 Health, armor 50, 198 s", () => {
     const sim = match();
     ritual(sim, WINNOWING);
     const [spirit, ...others] = spirits(sim);
@@ -117,7 +120,7 @@ describe("Winnowing (#1064)", () => {
       name: "Winnowing",
       skillId: WINNOWING,
     });
-    expect(spirit?.position).toEqual(vec2(0, 0));
+    expect(spirit?.position).toEqual(SPOT);
     expect(spirit?.combatant.maxHealth).toBe(160);
     expect(spirit?.combatant.equipment).toEqual(unarmedResolvedEquipment(50));
     // Planted at the tick its cast ended, half a second and a tick ago.
@@ -131,9 +134,9 @@ describe("Winnowing (#1064)", () => {
     sim.setInputDirection("f", vec2(-1, 0));
     sim.setInputDirection("r", vec2(1, 0));
     stepFor(sim, 3);
-    expect(spirit?.position).toEqual(vec2(0, 0));
+    expect(spirit?.position).toEqual(SPOT);
     const f = get(sim, "f");
-    expect(distance(f.position, vec2(0, 0))).toBeGreaterThanOrEqual(
+    expect(distance(f.position, SPOT)).toBeGreaterThanOrEqual(
       RULES.collision.playerRadius + RULES.collision.creatureRadius - 1e-6,
     );
   });
@@ -504,7 +507,7 @@ describe("a walk that does not steer round its own team's spirit (#1295)", () =>
   });
 });
 
-describe("a binding spirit beside its Ritualist (#5531)", () => {
+describe("a spirit beside its caster (#5531, #5585)", () => {
   const GAP = RULES.collision.playerRadius + RULES.collision.creatureRadius;
   const BOUNDS = { width: 1000, height: 600 };
 
@@ -538,14 +541,26 @@ describe("a binding spirit beside its Ritualist (#5531)", () => {
     expect(spirit).toEqual(vec2(ritualist.x + GAP, ritualist.y));
   });
 
-  it("leaves a nature spirit where its Ranger stands", () => {
+  it("puts a Ranger's nature spirit beside them too, not on them (#5585)", () => {
     const sim = new MatchSimulation({
       seed: "beside",
       bounds: BOUNDS,
       participants: [spec("r", 0, vec2(100, 300))],
     });
     ritual(sim, WINNOWING);
-    expect(spirits(sim)[0]?.position).toEqual(vec2(100, 300));
+    expect(spirits(sim)[0]?.position).toEqual(vec2(100 - GAP, 300));
+  });
+
+  it("puts a nature spirit on its Ranger's side of a wall behind them (#5585)", () => {
+    const wall = 100 - RULES.collision.playerRadius - 2;
+    const sim = new MatchSimulation({
+      seed: "beside",
+      bounds: BOUNDS,
+      walls: [segment(vec2(wall, 0), vec2(wall, BOUNDS.height))],
+      participants: [spec("r", 0, vec2(100, 300))],
+    });
+    ritual(sim, WINNOWING);
+    expect(spirits(sim)[0]?.position).toEqual(vec2(100 + GAP, 300));
   });
 });
 

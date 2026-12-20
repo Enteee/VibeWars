@@ -535,6 +535,9 @@ export const CREATURE_LOOKS = [
 ] as const;
 export type CreatureLook = (typeof CREATURE_LOOKS)[number];
 
+/** The spirit looks (#5531, #5585): a spirit arrives beside its caster, not on it. */
+const SPIRIT_LOOKS: ReadonlySet<CreatureLook> = new Set(["binding-spirit", "nature-spirit"]);
+
 /**
  * A spirit's death burst as it arrived: its rate (#1603), the time of
  * the status it gives (#1956), or the Health it raises with (#2478), on
@@ -2775,8 +2778,8 @@ export class MatchSimulation {
   }
 
   /**
-   * Where `owner`'s binding spirit arrives (#5531): beside it, as a
-   * companion does, so the Ritualist is not drawn under its own spirit.
+   * Where `owner`'s spirit arrives (#5531, #5585): beside it, as a
+   * companion does, so the caster is not drawn under its own spirit.
    * Walked onto standable ground on the owner's layer if a wall is in the
    * way. A spot across a wall from the owner, or pushed back inside its
    * body, is no spot: then the other side of the owner, and the owner's
@@ -6371,8 +6374,8 @@ export class MatchSimulation {
     this.#recordSteps(events);
     this.#recordResurrections(events);
     withRankLoan(record.combatant, loan, skill, () => {
-      // A raised minion rises where its corpse lay (#467), a binding
-      // spirit beside its Ritualist (#5531).
+      // A raised minion rises where its corpse lay (#467), a spirit
+      // beside its caster (#5531, #5585).
       for (const summon of summons) {
         this.#summon(
           record,
@@ -6382,7 +6385,7 @@ export class MatchSimulation {
           summon.at === "target"
             ? (primary?.position ?? record.position)
             : (corpse?.position ??
-                (summon.creature.look === "binding-spirit"
+                (SPIRIT_LOOKS.has(summon.creature.look)
                   ? this.#spiritSpawn(record)
                   : record.position)),
           false,
