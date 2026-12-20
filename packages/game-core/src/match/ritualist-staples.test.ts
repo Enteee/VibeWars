@@ -193,6 +193,48 @@ describe("Wanderlust (#1550)", () => {
     }
     expect(spirit.combatant.health).toBe(spirit.combatant.maxHealth);
   });
+
+  /** Steps until the spirit has knocked `f` down `count` more times, or 20 s. */
+  function knockdowns(sim: MatchSimulation, spiritId: string, count: number): number {
+    let seen = 0;
+    for (let i = 0; i < 20 / DT && seen < count; i += 1) {
+      const { log } = sim.step(DT);
+      seen += eventsOf(log, spiritId).filter((event) => event.kind === "knocked-down").length;
+    }
+    return seen;
+  }
+
+  it("dies on the knockdown that empties it: the 3rd at rank 12, the foe still knocked down (#5537)", () => {
+    const sim = match([spec("f", 1, vec2(300, 0), { skillBar: [] })]);
+    const spirit = ritual(sim, WANDERLUST);
+    const foe = get(sim, "f").combatant;
+    expect(knockdowns(sim, spirit.id, 1)).toBe(1);
+    expect(spirit.combatant.health).toBe(86);
+    expect(knockdowns(sim, spirit.id, 1)).toBe(1);
+    expect(spirit.combatant.health).toBe(32);
+    expect(spirit.combatant.dead).toBe(false);
+    expect(knockdowns(sim, spirit.id, 1)).toBe(1);
+    expect(spirit.combatant.dead).toBe(true);
+    expect(foe.knockdownRemaining).toBeGreaterThan(0);
+  });
+
+  it("lasts a 4th with Spawning Power 6's +24% Health, and the last pays only what is left (#5537)", () => {
+    // Each knockdown lands as the last one ends, so the foe never walks in between: no gap to
+    // regenerate in. The count is the Health over 54.
+    const ranks = new Map([...RANKS, ["ritualist.spawning-power", 6]]);
+    const sim = match([spec("f", 1, vec2(300, 0), { skillBar: [] })], ranks);
+    const spirit = ritual(sim, WANDERLUST);
+    expect(spirit.combatant.maxHealth).toBe(174);
+    expect(knockdowns(sim, spirit.id, 3)).toBe(3);
+    expect(spirit.combatant.health).toBe(12);
+    expect(spirit.combatant.dead).toBe(false);
+    let paid = 0;
+    for (let i = 0; i < 4 / DT && !spirit.combatant.dead; i += 1) {
+      paid += sum(eventsOf(sim.step(DT).log, spirit.id), "sacrifice", spirit.id);
+    }
+    expect(spirit.combatant.dead).toBe(true);
+    expect(paid).toBe(12);
+  });
 });
 
 describe("Soothing (#1550)", () => {
