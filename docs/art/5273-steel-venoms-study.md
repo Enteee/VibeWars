@@ -51,10 +51,11 @@ size and the reads-apart row at 1 px/u.
   arrow in flight. `WireProjectile` carries `attackSkillId` and nothing
   about the shooter's preparations or signets, so an arrow is never
   drawn poisoned, kindled, ignited or gassed on its way. Poison Arrow
-  and Incendiary Arrows fly as board A's elite arrow, the gold hairline
-  on the smear; a prepared plain shot flies as the renderer's plain
-  sprite. The thing the arrow carried shows only when its message says
-  it landed.
+  flies as board A's elite arrow, the gold hairline on the smear;
+  Incendiary Arrows as board C's fan, one fanned smear per foe with the
+  hairline, as Barrage's; a prepared plain shot flies as the renderer's
+  plain sprite. The thing the arrow carried shows only when its message
+  says it landed.
 - **The venom.** The renderer's bubble green `#b4d62c`, the colour of
   the poisoned cue's bubbles, edged dark so it holds on grass. Three
   shapes for the three poisons, apart by message only:
@@ -67,8 +68,8 @@ size and the reads-apart row at 1 px/u.
 - **The ember.** The renderer's flame `#ffa657`, the colour of the
   burning cue, over a char halo so it holds on the pale floors. Four
   shapes:
-  - the **embers**, loose flame dots drifting up off every foe lit,
-    gold-ringed on the target: Incendiary Arrows;
+  - the **embers**, loose flame dots drifting up off every foe an
+    arrow of the fan lit, no ring: Incendiary Arrows;
   - the **kindle**, one upright tongue at the entry over a soft glow:
     Kindle Arrows' rider;
   - the **burst ring**, a flame ring thrown out 3 to 8 u with six
@@ -138,15 +139,22 @@ never read.
 
 ### Incendiary Arrows (elite)
 
-A bow attack, 0 s, the target and up to two foes nearby set burning.
-Board A's elite arrow in flight. The land on the target (`damage`,
-`targeted`, `burned`): board A's strike and the embers, four flame dots
-round the entry drifting up, the elite's gold ring at it. No hot shaft:
-the brand is Burning Arrow's. Every other foe the message marks `burned`
-is a hit of its own and gets the embers without ring or shaft: the fire
-reached it, no arrow did. Beside Burning Arrow, both `burned` from one
-bow: the brand is ON the shaft, the embers are OFF it, and only
-Incendiary spreads to other foes. Never apart by `burnSeconds`.
+A bow attack, 0 s, one arrow at the target and one at each of up to
+two foes nearby, every foe hit set burning: Barrage's volley with fire
+on the land (`catalog/ranger.ts`, `area` nearby, `maxTargets` 3, "as
+Barrage's volley"). In flight, board C's fan: one fanned smear per foe
+with the elite gold hairline, each a `WireProjectile` of its own with
+the same `attackSkillId` and `launchedAt`. Each land (`damage`,
+`burned`) is its own message with one victim: board A's strike and the
+embers, four flame dots round the entry drifting up. No ring: the
+landing entries carry no `skill-used`, so `targeted` is false on every
+hit and no arrow is the primary, board C's rule. No hot shaft: the
+brand is Burning Arrow's. An arrow reached every foe lit; nothing here
+is fire spreading. Beside Burning Arrow, both `burned` from one bow:
+the brand is ON the shaft, the embers are OFF it, and Incendiary is a
+fan of up to three where Burning Arrow is one shot. Beside Barrage the
+fan is the same and the land tells them, embers against the push.
+Never apart by `burnSeconds`.
 
 ### Apply Poison
 
@@ -239,8 +247,15 @@ for the release's 0.15 s. No wipe, no flecks: nothing claims a cleanse.
   skills; the shapes are what tell them at a glance.
 - **Incendiary Arrows from Burning Arrow.** Both `burned` from one bow.
   The brand is on the shaft, its end hot, three tongues at the entry;
-  the embers are off it, loose dots rising, and only Incendiary spreads
-  to the other foes it lit.
+  the embers are off it, loose dots rising; and Incendiary is a fan of
+  up to three arrows where Burning Arrow is one shot.
+- **Incendiary Arrows from Barrage.** The same fan, the same gold, and
+  the land tells them: the embers on every strike against the push on
+  every strike. Two elites apart only on the land, as Poison Arrow and
+  Burning Arrow already are.
+- **Incendiary's embers from Ignite's splash.** Both flame dots on a
+  foe beside the target. The embers always sit on board A's strike, an
+  arrow reached that foe; the splash never does, the explosion did.
 - **Choking Gas from board B's interrupts.** Same hand, different
   stuff: the pin is a steel shaft with a spark, the gas a soft cloud
   with neither. The gas also never comes with board A's strike unless
@@ -277,7 +292,7 @@ drift and fade below it, the cleanse stays inside `bounds`.
 - **Wet sand `#878472`**, the risk for the gas: grey-green on
   grey-brown. It holds on its dark edge and on the body it sits beside,
   never alone on the floor. The venom's dark edge and the embers' char
-  halo keep both; the gold rings show.
+  halo keep both; the burst's gold ring shows.
 - **Training Ground grass `#353926`**, the risk for the venom: green on
   green. The venom is the renderer's bubble green, lighter and yellower
   than any floor, and edged dark; it holds as the cue holds. Embers glow;
@@ -309,14 +324,16 @@ Checked against `origin/main` dbf9cbe638 on 2026-12-20:
 - **The two attacks are board A's `impact` hooks.** Poison Arrow's and
   Incendiary Arrows' lands are their own `cause: "skill"` messages. The
   burst keys on a hit with `applied` containing `poison`; the embers on
-  a hit with `burned`. Incendiary's message carries `area`: the
-  simulation logs the landing of a flying area skill with the area
-  round the target (`simulation.ts`, the landing's `area:` from
-  `skill.area.radius` at `target.position`), and `combat-feedback.ts`
-  passes it as `message.area` (`:497`). The other foes it lit are hits
-  of their own with their own `at`, so `bounds` over the area covers
-  them and no `hitBounds` is needed for Incendiary. The gold ring is
-  the elite's, as board A draws it.
+  a hit with `burned`. Incendiary is a volley: `#releaseSkill`
+  (`simulation.ts`) fires one shot at each victim the skill picked,
+  and each lands through `#land` and `#logShot` as an entry of its
+  own, one victim, no `area` and no `skill-used`. So each message has
+  one hit at its own `at` and `bounds` round that hit covers the
+  embers; `targeted` is false on every one, and no ring can single out
+  the primary, so none is drawn. Its flight is board C's fan:
+  `volleySignature` with `flight: "fan"` in `steel-volleys.ts`, keyed
+  on `ranger.incendiary-arrows` beside Barrage's, with this board's
+  land in place of the push. The gold ring stays Poison Arrow's.
 - **The four preparations are `onBody` plus a rider `impact`.** Each
   is one `apply-status` on the caster whose status id is the skill's
   slug, so `onBodyOf` maps the worn head to its skill as board E's
@@ -440,5 +457,9 @@ beats and floats; sound; mechanics; game code.
   `facing` at the release (drawn), with nothing bridging the flight and
   the poison arriving later as its own message. The alternative, holding
   the bead until the land, would need a client timer and is not offered.
+- **Incendiary's flight:** board C's fan keyed on its id, the tines
+  saying "one of a spread" (recommended, and what the catalog says it
+  is), or board A's elite smear three times from one bow. Either way
+  no land is the primary.
 - **The slice cut:** H1 the attacks and the signets, H2 the preparations
   with the tally gap, as above.

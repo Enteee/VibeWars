@@ -16,8 +16,8 @@
 //   a drip, any weapon) and the TIP (Poison Tip Signet's rider: one bead in
 //   an iron collar at the entry, the charge delivered);
 // - the ember, the renderer's flame orange (#ffa657) with its pale tip
-//   (#ffe890). Incendiary Arrows' EMBERS drift up off every foe it lit,
-//   gold-ringed on the target; Kindle Arrows' KINDLE is one upright tongue
+//   (#ffe890). Incendiary Arrows' EMBERS drift up off every foe one arrow
+//   of its fan lit, no ring; Kindle Arrows' KINDLE is one upright tongue
 //   at the entry; Ignite Arrows' BURST RING is a ring thrown out with six
 //   sparks, and three small embers on each adjacent foe. Burning Arrow's
 //   brand (board A) stays the hot shaft and three tongues: a brand is on the
@@ -207,16 +207,16 @@ export const steelVenomVocab = (S) => {
   // ---- the fires ---------------------------------------------------------------------
 
   /**
-   * The embers: Incendiary Arrows' fire on a foe it lit (`burned`). Four
-   * embers round the entry drifting up `k` 0..1 of the 500 ms; `elite`
-   * rings the entry gold, the target's. No shaft: the brand is board A's.
+   * The embers: Incendiary Arrows' fire on a foe one arrow of its fan lit
+   * (`burned`). Four embers round the entry drifting up `k` 0..1 of the
+   * 500 ms. No ring: every arrow of the fan is the same arrow and the
+   * elite's gold is on the smear in flight, as Barrage's. No shaft: the
+   * brand is board A's.
    * @param {Pt} t @param {Pt} c
    */
-  const embers = (t, c, k = 0.5, elite = false, a = 1) => {
+  const embers = (t, c, k = 0.5, a = 1) => {
     const e = entryOf(t, c);
-    let s = elite
-      ? `<circle cx="${f(e[0])}" cy="${f(e[1])}" r="${f(u(5.2))}" fill="none" stroke="${VENOM.gold}" stroke-width="${f(u(0.9))}" stroke-opacity="${f(0.9 * a)}"/>`
-      : "";
+    let s = "";
     const spots = /** @type {Array<[number, number, number]>} */ ([
       [-3, 3, 1.5],
       [-1, 4.4, 1.8],

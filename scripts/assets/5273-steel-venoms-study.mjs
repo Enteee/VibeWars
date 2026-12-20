@@ -27,6 +27,7 @@
 
 import { C, body, f, panel, render, text, wrapCaption } from "./skill-signature-study-lib.mjs";
 import { steelVenomVocab } from "./steel-venom-vocab.mjs";
+import { steelVolleyVocab } from "./steel-volley-vocab.mjs";
 
 /** @typedef {[number, number]} Pt */
 /** @typedef {ReturnType<typeof steelVenomVocab>} Vocab */
@@ -35,6 +36,7 @@ const S = 1.4;
 const PW = 250;
 const PH = 220;
 const D = steelVenomVocab(S);
+const VOL = steelVolleyVocab(S); // board C's fan, Incendiary Arrows' flight
 const D1 = steelVenomVocab(1); // game zoom
 const { BODY, STEEL, ARROW, VENOM, TRAIN, HALL, WET_SAND, HEAVENLY, dir, rot, add, on, u } = D;
 const R = BODY * S;
@@ -239,7 +241,7 @@ const FADE_CAP =
   const fires = scene({
     actors: [
       ranger(sh, f2, { bar: false, draw: 0.1 }),
-      foe(f1, { bar: false, over: D.strike(f1, sh) + D.embers(f1, sh, 0.5, true) }),
+      foe(f1, { bar: false, over: D.strike(f1, sh) + D.embers(f1, sh, 0.5) }),
       foe(f2, { bar: false, over: plainLand(f2, sh) + D.kindle(f2, sh, 0.6) }),
       foe(f3, { bar: false, over: plainLand(f3, sh) + D.burstRing(f3, sh, 0.6) }),
     ],
@@ -279,7 +281,7 @@ const FADE_CAP =
     beats: [venoms, fires, gasAndCleanse, heads],
     captions: [
       "The venom, the renderer's bubble green #b4d62c: three shapes for three poisons, apart by message only. The burst: drops thrown back along the flight, gold-ringed (Poison Arrow). The smear: one streak down to a drip (Apply Poison). The tip: a bead in an iron collar (Poison Tip Signet).",
-      "The ember, the renderer's flame #ffa657: embers drifting up off every foe lit, gold-ringed on the target (Incendiary Arrows); the kindle, one upright tongue (Kindle Arrows); the burst ring thrown out with six embers (Ignite Arrows). Burning Arrow's brand stays on the shaft.",
+      "The ember, the renderer's flame #ffa657: embers drifting up off every foe an arrow of the fan lit, no ring (Incendiary Arrows); the kindle, one upright tongue (Kindle Arrows); the burst ring thrown out with six embers (Ignite Arrows). Burning Arrow's brand stays on the shaft.",
       "The gas, a grey-green puff #a8c4b4 at the foe's near hand, the hand that cast: Choking Gas. Soft, no shaft; board B's pin is steel and sharp. The cleanse, a pale wipe down the Ranger's own body shedding steel flecks: Antidote Signet. One cleanse, whatever it took.",
       "Worn, the four preparations are board E's fletch with a thing on the head: a venom drop off the tip (dipped), a tongue off the tip (kindled), four embers round it (ember), a puff behind it (gassed). Board E changed the head's steel; board H puts a colour on it.",
     ],
@@ -331,14 +333,30 @@ const FADE_CAP =
 {
   const n1 = /** @type {Pt} */ ([212, 174]),
     n2 = /** @type {Pt} */ ([164, 54]);
-  const spread = scene({
+  const three = [FOE, n1, n2];
+  const fan = scene({
     actors: [
-      ranger(ME, FOE, { draw: 0.1, bar: false }),
-      foe(FOE, { over: D.strike(FOE, ME) + D.embers(FOE, ME, 0.5, true) }),
-      foe(n1, { bar: false, over: D.embers(n1, ME, 0.5) }),
-      foe(n2, { bar: false, over: D.embers(n2, ME, 0.5) }),
+      ranger(ME, FOE, { draw: 0.1 }),
+      foe(FOE),
+      foe(n1, { bar: false }),
+      foe(n2, { bar: false }),
     ],
-    air: float(FOE, "-29") + ctext(PW / 2, 208, "two more foes burned: embers, no ring", 8),
+    air:
+      VOL.fan(ME, three, 0.5, true) +
+      ctext(PW / 2, 208, "board C's fan: one arrow per foe, gold on each", 8),
+  });
+  const lands = scene({
+    actors: [
+      ranger(ME, FOE, { bar: false, draw: 0.1 }),
+      ...three.map((t, i) =>
+        foe(t, { bar: i === 0, over: D.strike(t, ME) + D.embers(t, ME, 0.5) }),
+      ),
+    ],
+    air:
+      float(FOE, "-29") +
+      float(n1, "-29") +
+      float(n2, "-29") +
+      ctext(PW / 2, 208, "three lands, three messages, none the primary", 8),
   });
   const bL = /** @type {Pt} */ ([80, 120]),
     bR = /** @type {Pt} */ ([186, 120]);
@@ -346,34 +364,31 @@ const FADE_CAP =
   const twins = scene({
     actors: [
       foe(bL, { bar: false, over: D.strike(bL, from, { hot: true }) + D.brandFlames(bL, from) }),
-      foe(bR, { bar: false, over: D.strike(bR, from) + D.embers(bR, from, 0.5, true) }),
+      foe(bR, { bar: false, over: D.strike(bR, from) + D.embers(bR, from, 0.5) }),
     ],
     air:
       ctext(bL[0], 190, "A: Burning Arrow, the brand", 8) +
       ctext(bR[0], 190, "H: Incendiary, the embers", 8),
   });
   rows.push({
-    name: "Incendiary Arrows (elite): a bow attack, the target and up to two foes nearby set burning 3 s. Board A's elite arrow; embers on every foe lit",
+    name: "Incendiary Arrows (elite): a bow attack, one arrow at the target and at up to two foes nearby, each set burning 3 s. Board C's fan; the embers on every land",
     beats: [
-      scene({
-        actors: [ranger(ME, FOE, { draw: 0.1 }), foe(FOE)],
-        air: inFlight(ME, FOE, 0.5, { elite: true }),
-      }),
+      fan,
       scene({
         actors: [
           ranger(ME, FOE, { draw: 0.1 }),
-          foe(FOE, { over: D.strike(FOE, ME) + D.embers(FOE, ME, 0.5, true) }),
+          foe(FOE, { over: D.strike(FOE, ME) + D.embers(FOE, ME, 0.5) }),
         ],
         air: float(FOE, "-29"),
       }),
-      spread,
+      lands,
       twins,
     ],
     captions: [
-      "In flight: board A's elite arrow, as Poison Arrow's. The area (81 round the target, three foes) is the land's; nothing in flight claims fire. The two elites read apart only on the land, as Burning Arrow and Poison Arrow already do.",
-      "The land on the target (damage, targeted, burned): board A's strike and the embers, four flame dots round the entry drifting up 500 ms, the elite's gold ring at it. No hot shaft: the brand is Burning Arrow's. The 3 s is an amount, never drawn.",
-      "The spread: every other foe the message marks burned is a hit of its own with its at, and gets the embers without the ring or a shaft: the fire reached it, no arrow did. Up to three. The message carries area (81, on the target), so bounds cover them.",
-      "Beside board A's Burning Arrow, both burned from one bow: the brand is ON the shaft (its end hot, three tongues at the entry); the embers are OFF it, loose dots rising, and only Incendiary's spread to other foes. Never apart by burnSeconds.",
+      "In flight: board C's fan, one fanned smear per foe with the elite gold hairline, each a WireProjectile of its own with the same attackSkillId and launchedAt, as Barrage's. Up to three. Nothing in flight claims fire; beside Barrage the fan is the same and the land tells them.",
+      "A land, its own message with one victim (damage, burned): board A's strike and the embers, four flame dots round the entry drifting up 500 ms. No ring: the landing entries carry no skill-used, so targeted is false on all and no arrow is the primary (board C's rule). No hot shaft: the brand is Burning Arrow's.",
+      "The three lands: every foe an arrow hit gets the same strike and the same embers, each from its own message with its own at, no area. An arrow reached each of them, as Barrage's do; nothing here is fire spreading. Beside Ignite's splash, which never has a strike, the embers always sit on one.",
+      "Beside board A's Burning Arrow, both burned from one bow: the brand is ON the shaft (its end hot, three tongues at the entry); the embers are OFF it, loose dots rising; and Incendiary is a fan of up to three where Burning Arrow is one shot. Never apart by burnSeconds.",
     ],
   });
 }
@@ -698,7 +713,7 @@ extraRow(
     ["burst", (t) => D1.strike(t, from) + D1.burst(t, from, 0.6)],
     ["smear", (t) => plainLand(t, from, D1) + D1.smear(t, from, 0.7)],
     ["tip", (t) => plainLand(t, from, D1) + D1.tip(t, from)],
-    ["embers", (t) => D1.strike(t, from) + D1.embers(t, from, 0.5, true)],
+    ["embers", (t) => D1.strike(t, from) + D1.embers(t, from, 0.5)],
     ["kindle", (t) => plainLand(t, from, D1) + D1.kindle(t, from, 0.6)],
     ["burst ring", (t) => plainLand(t, from, D1) + D1.burstRing(t, from, 0.6)],
   ]);
@@ -767,7 +782,7 @@ extraRow(
     ],
     [[40, 150], "kindle", (t) => plainLand(t, fx, D1) + D1.kindle(t, fx, 0.6)],
     [[100, 150], "ignite", (t) => plainLand(t, fx, D1) + D1.burstRing(t, fx, 0.6)],
-    [[160, 150], "incendiary", (t) => D1.strike(t, fx) + D1.embers(t, fx, 0.5, true)],
+    [[160, 150], "incendiary", (t) => D1.strike(t, fx) + D1.embers(t, fx, 0.5)],
     [[220, 150], "A: burning", (t) => D1.strike(t, fx, { hot: true }) + D1.brandFlames(t, fx)],
   ]);
   const twins = scene({
@@ -786,7 +801,7 @@ extraRow(
   const stills = scene({
     actors: [
       foe(s1, { bar: false, over: D.strike(s1, sx) + D.burst(s1, sx, 0.5) }),
-      foe(s2, { bar: false, over: plainLand(s2, sx) + D.embers(s2, sx, 0.5, true) }),
+      foe(s2, { bar: false, over: plainLand(s2, sx) + D.embers(s2, sx, 0.5) }),
       caster(s3, sx, { bar: false, over: plainLand(s3, sx) + D.gas(s3, sx, 0.5) }),
       ranger(s4, s3, { bar: false, over: D.cleanse(s4, 0.5) }),
       ranger(s5, s3, { bar: false, over: D.beadBreak(s5, dir(s5, s3), 0.5) }),
