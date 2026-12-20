@@ -327,6 +327,13 @@ stance` (`:3389-3397`); the hit carries only the result. The payoff
   `effects.ts:788-800`). Then the slash lands with no payoff. A refresh
   still sends `status-applied`, so a foe already Bleeding or Crippled
   still shows the vein or the hamstring.
+- **An invulnerable foe draws no slash.** The damage stops at
+  `effects.ts:457-459` and the status at `:1644-1646`, each sending
+  `invulnerable` instead, which makes no hit (`combat-feedback.ts`
+  keys hits on `damage` and `status-applied`). With no hit `struck`
+  is empty (`steel-blows.ts:148-150`): no slash, no bite, no vein, no
+  hamstring, no opener and no ringing. Only Knee Cutter's glint can
+  still draw: it keys on the frame's `energy`, not on a hit.
 - **Seeking Blade blocked is the one blocked hit.** By data, not by
   flag, as D's Swift Chop: a sword's block pushes `attack-blocked`
   (`weapon-attack.ts:1728`) and then the skill's `onBlocked` riders on
@@ -362,13 +369,18 @@ stance` (`:3389-3397`); the hit carries only the result. The payoff
   hand is held out of every bar band (r+8 up 16 u, the bar's half width
   either side), stepping out to the band's side, so with the Warrior
   due north it comes down beside the foe's bar and in level from the
-  side, never over the head; a run-out that would reach a neighbour's
-  band is cut short. A's guard spark is set level at chest height on
-  the near side, never on the line between the bodies where it would
-  sit in the foe's band. The vein stays inside the disc; the hamstring
-  and its scuff lie on the floor; G's ringing goes forward and only a
-  little up, its last spark at most 10 u over the bite against a line
-  about 20 u over it.
+  side, never over the head; a run-out that would reach the Warrior's
+  own band or a neighbour's is cut short. With the Warrior due south
+  at melee range its own band lies across the foe's knees, so the leg
+  cut stays at the chest: the tendon parts on that line and no scuff
+  is laid (row 13). A's guard
+  spark is set level at chest height on the near side, never on the
+  line between the bodies where it would sit in the foe's band. The
+  vein stays inside the disc; the hamstring and its scuff lie on the
+  floor; G's ringing goes forward and only a little up, its last spark
+  at most 11 u over the bite, a star's tip included, against a line
+  about 20 u over it. Every pair in rows 12 and 13 stands 38.6 u
+  apart, inside `RANGE_MELEE` 40.
 - **Caster-drawn art needs `casterBounds`** (`skill-signatures.ts:438`,
   #5403): every row draws the lead-in from the Warrior's hand, so each
   sets it; Knee Cutter draws the glint there too.

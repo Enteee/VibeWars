@@ -78,13 +78,17 @@ export const steelSwordVocab = (/** @type {number} */ S) => {
 
   /**
    * The slash's geometry. `low` drops it to the back of the knee (the
-   * hamstring); `others` are bodies whose bands the run-out must not reach.
+   * hamstring), unless the Warrior's own bar band lies across the knee
+   * (the Warrior due south at melee range): then it stays at the chest,
+   * and `low` in the result says which. `others` are the neighbours
+   * whose bands, like the Warrior's own, the run-out must not reach.
    * @param {Pt} c @param {Pt} t
    * @param {{ low?: boolean, others?: Pt[] }} [o]
    */
   const slashLine = (c, t, o = {}) => {
     const s = way(c, t);
-    const y = o.low ? t[1] + u(8) : t[1] - u(3);
+    const low = o.low === true && !inBand([t[0], t[1] + u(8)], u(1.5), c);
+    const y = low ? t[1] + u(8) : t[1] - u(3);
     const x0 = t[0] - s * u(BODY + 9),
       x1 = t[0] + s * u(BODY + 13);
     const n = 20;
@@ -95,19 +99,21 @@ export const steelSwordVocab = (/** @type {number} */ S) => {
       // A shallow downward bow, the blade's arc seen side-on; the leg cut's
       // tip runs down to the floor past the far side.
       let dy = u(1.4) * Math.sin(Math.PI * k);
-      if (o.low && k > 0.72) dy += u(8) * ((k - 0.72) / 0.28) ** 2;
+      if (low && k > 0.72) dy += u(8) * ((k - 0.72) / 0.28) ** 2;
       blade.push([x0 + (x1 - x0) * k, y + dy]);
     }
-    // The run-out stops short of any neighbour's bar band.
+    // The run-out stops short of the Warrior's own bar band and any
+    // neighbour's.
+    const bands = [c, ...(o.others ?? [])];
     let last = n;
     for (let i = Math.round(n / 2); i <= n; i++) {
-      if ((o.others ?? []).some((b) => inBand(blade[i], u(1.5), b))) {
+      if (bands.some((b) => inBand(blade[i], u(1.5), b))) {
         last = i - 1;
         break;
       }
     }
     const at = /** @type {Pt} */ ([t[0] - s * u(BODY - 3), y + u(1.4) * Math.sin(Math.PI * 0.27)]);
-    return { s, y, blade: blade.slice(0, last + 1), at, entry: blade[0] };
+    return { s, y, low, blade: blade.slice(0, last + 1), at, entry: blade[0] };
   };
 
   /**
@@ -237,7 +243,7 @@ export const steelSwordVocab = (/** @type {number} */ S) => {
    * @param {{ low?: boolean }} [o]
    */
   const vein = (c, t, o = {}) => {
-    const { s, y } = slashLine(c, t, o);
+    const { s, y, low } = slashLine(c, t, o);
     const x0 = t[0] - s * u(BODY - 1.5),
       x1 = t[0] + s * u(2);
     /** @type {Pt[]} */
@@ -258,7 +264,7 @@ export const steelSwordVocab = (/** @type {number} */ S) => {
         u(0.4),
         0.6,
       );
-    const fall = o.low ? 0.55 : 1;
+    const fall = low ? 0.55 : 1;
     [0.2, 0.5, 0.8].forEach((k, i) => {
       const b = pts[Math.round(k * 8)];
       svg += disc(b[0], b[1], u(1), SWORD.bead, 1);
@@ -280,7 +286,7 @@ export const steelSwordVocab = (/** @type {number} */ S) => {
    * feet: the renderer's dust is its own. @param {Pt} c @param {Pt} t
    */
   const hamstring = (c, t) => {
-    const { s, y } = slashLine(c, t, { low: true });
+    const { s, y, low } = slashLine(c, t, { low: true });
     const kx = t[0] + s * u(BODY - 4);
     const ky = y + u(1.4) * Math.sin(Math.PI * 0.75);
     const ends = /** @type {Array<[Pt, Pt]>} */ ([
@@ -295,7 +301,10 @@ export const steelSwordVocab = (/** @type {number} */ S) => {
     ]);
     let svg = "";
     for (const e of ends) svg += line(e, STEEL.iron, u(2.4), 1) + line(e, STEEL.edge, u(1.1), 1);
-    // The scuff: a flat lens on the floor where the leg cut's tip came down.
+    // The scuff: a flat lens on the floor where the leg cut's tip came down;
+    // none when the cut stayed at the chest, its floor under the Warrior's
+    // own band.
+    if (!low) return svg;
     const cx = t[0] + s * u(BODY + 12),
       cy = t[1] + u(BODY + 2.5);
     const half = u(8),

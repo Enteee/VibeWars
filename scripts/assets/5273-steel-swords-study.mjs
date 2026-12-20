@@ -7,8 +7,9 @@
 // slash dropped to the knee, the Crippled going on) and the turned blade
 // (Seeking Blade on a block). Row 0 is the family language, rows 1-8 the
 // skills (slice 1 rows 1-4, slice 2 rows 5-8), then the floors, the reads
-// apart, the stack/4v4/reduced-motion row and the r+8 clamps with the
-// Warrior due north of the foe.
+// apart, the stack/4v4/reduced-motion row, the r+8 clamps with the
+// Warrior due north of the foe, and the Warrior's own band with it due
+// south.
 //
 // Output: docs/art/5273-steel-swords-study.png (and the .svg it is rendered
 // from). Run from the repo root: node scripts/assets/5273-steel-swords-study.mjs
@@ -479,7 +480,7 @@ const GAP = 12;
 const CAPTION_LINES = 8; // the longest caption on this board; a line past the budget lands on the next row's title
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12; // caption lines are 11 px at 1.2 em
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const EXTRA_ROWS = 4;
+const EXTRA_ROWS = 5;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52; // 52: three footer lines
 const HEADS = ["the wind-up", "the slash", "the close-up", "the other case"];
 
@@ -841,8 +842,8 @@ extraRow(
 
 // 12 The r+8 clamps, the Warrior due north -------------------------------------------------
 {
-  const nc = /** @type {Pt} */ ([124, 66]),
-    nt = /** @type {Pt} */ ([124, 152]);
+  const nc = /** @type {Pt} */ ([124, 82]),
+    nt = /** @type {Pt} */ ([124, 136]);
   const bars = (/** @type {Pt[]} */ ps) => ps.map((p) => H8.barLine(p)).join("");
   const severNorth = scene({
     ground: weight(nt, nc),
@@ -858,8 +859,8 @@ extraRow(
     actors: [warrior(nc, nt, "strike"), foe(nt, { stance: true })],
     air: turnedOn(nc, nt) + H8.vein(nc, nt) + bars([nc, nt]),
   });
-  const sc = /** @type {Pt} */ ([124, 176]),
-    st = /** @type {Pt} */ ([124, 92]);
+  const sc = /** @type {Pt} */ ([124, 163]),
+    st = /** @type {Pt} */ ([124, 109]);
   const quiverSouth = scene({
     ground: weight(st, sc),
     actors: [warrior(sc, st, "strike"), foe(st, { over: H8.dazed(st) })],
@@ -890,7 +891,40 @@ extraRow(
       ],
       [
         quiverSouth,
-        "The foe due north, Quivering Blade and Knee Cutter's glint: the lead-in steps round the Warrior's own band; the ringing's sparks go forward and only a little up, the last at most 10 u over the bite against a line about 20 u over it. The glint stays at the hand. Nothing of ours crosses a dashed line.",
+        "The foe due north, Quivering Blade and Knee Cutter's glint: the lead-in steps round the Warrior's own band; the ringing's sparks go forward and only a little up, the last at most 11 u over the bite against a line about 20 u over it. The glint stays at the hand. Nothing of ours crosses a dashed line.",
+        STUDY,
+      ],
+    ],
+  );
+}
+
+// 13 The Warrior's own band, the Warrior due south ------------------------------------------
+{
+  const sc = /** @type {Pt} */ ([124, 163]),
+    st = /** @type {Pt} */ ([124, 109]);
+  const bars = (/** @type {Pt[]} */ ps) => ps.map((p) => H8.barLine(p)).join("");
+  const crippleSouth = scene({
+    ground: weight(st, sc),
+    actors: [warrior(sc, st, "strike"), foe(st)],
+    air: legOn(sc, st, H8, { elite: true }) + H8.vein(sc, st, { low: true }) + bars([sc, st]),
+  });
+  const severSouth = scene({
+    ground: weight(st, sc),
+    actors: [warrior(sc, st, "strike"), foe(st)],
+    air: veinOn(sc, st) + bars([sc, st]),
+  });
+  extraRow(
+    rows.length + 4,
+    "The Warrior's own band: the Warrior due south of the foe, at melee range (dashed: each body's health bar line)",
+    [
+      [
+        crippleSouth,
+        "Crippling Slash, Warrior south: at melee range the Warrior's own bar band lies across the foe's knees, so the leg cut stays at the chest: the tendon parts on the chest line and no scuff is laid, its floor being under that band. The Crippled reads from the tendon alone.",
+        STUDY,
+      ],
+      [
+        severSouth,
+        "Sever Artery, Warrior south: the chest line runs above the Warrior's band, so it is drawn whole, its run-out cut only where it would reach a band. Nothing of ours crosses a dashed line.",
         STUDY,
       ],
     ],
