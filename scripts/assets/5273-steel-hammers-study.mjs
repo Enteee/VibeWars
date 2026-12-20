@@ -267,7 +267,7 @@ const rows = [];
       scene({ actors: [warrior(CASTER, FOE, "wind"), foe(FOE)] }),
       scene({
         ground: fall(FOE, CASTER),
-        actors: [warrior(CASTER, FOE, "strike", { over: F.shake(CASTER) }), down(FOE)],
+        actors: [warrior(CASTER, FOE, "strike", { over: F.shake(CASTER, FOE) }), down(FOE)],
         air: smashDown(CASTER, FOE) + float(FOE, "-27"),
       }),
       scene({
@@ -284,7 +284,7 @@ const rows = [];
     ],
     captions: [
       "The wind-up is the renderer's hammer pose (weapon-pose.ts: held back and up, rot 12, dx -8); an attack's cast hook never draws. Nothing of ours yet.",
-      "The smash hooks down onto the near rim; the hit carries `knocked`, so A's fall goes on the floor and the print lies on the fallen body's near side. The body is the renderer's lying pose, the ±0.7 u shake is the Warrior's, the float the renderer's.",
+      "The smash hooks down onto the near rim; the hit carries `knocked`, so A's fall goes on the floor and the print lies on the fallen body's near side. The body is the renderer's lying pose, the ±0.7 u shake is the hammer's (weapon-pose.ts: the weapon's dy in the hold, the body still), the float the renderer's.",
       "At 2.4x: the level run under the Warrior's bar, the hook with its lit outer edge, the blunt end where the head stopped, the slab's lit top edge over the gold star, the corner cracks, the stamp closed into a ring with its ticks.",
       "On a foe already down (an ally's knockdown): `canBeKnockedDown` is false, no `knocked-down` event, `knocked` stays false. The smash comes down low onto the lying body with the print and the 1.4 stamp, no fall. The lost adrenaline has no event: cut.",
     ],
@@ -319,7 +319,7 @@ const rows = [];
       "The renderer's wind-up. Nothing of ours.",
       "The elite weight: the trail thickened to 9 u with A's gold hairline inside the lit edge, the print at 1.25, the fall as Hammer Bash's. From the skill id, never from the 4 s.",
       "At 2.4x: the gold hairline runs the trail's length and stops at the blunt end; the slab is wider than Hammer Bash's. Nothing says four seconds: the lying pose lasts as long as `knockdownRemaining`, and that is the whole read.",
-      "On a foe whose stance stops knockdowns: no `knocked-down`, only a `status-removed` for the spent guard (effects.ts:2824-2830). The heavy smash and print, no fall; the renderer's pale ring fades, board B's plain stance end. Nothing says why.",
+      "On a foe whose stance stops knockdowns: no `knocked-down`. A spent guard (Steady Stance) sends `status-removed` and its ring fades; a standing one (Balanced Stance) sends nothing, the ring stays. Either way the heavy smash and print, no fall. Nothing says why.",
     ],
   });
 }
@@ -358,7 +358,7 @@ const rows = [];
       "The renderer's wind-up; the foe's blade at rest. Nothing of ours.",
       "Backbreaker's elite smash and fall, plus the dulling: three dull grey flakes thrown off the foe's weapon hand along the blow, the renderer's Weakness cue (the dull weapon) about to follow. Keyed on the hit's `applied` holding `weakness`.",
       "At 2.4x: the flakes are D's `dull` and `flake` greys, sized 1.5 u down to 1, so they read as the renderer's own cue leaving the hand, not as a new mark. No seconds: the 17 s is the catalog's.",
-      "On a guarded foe: the fall is stopped by its stance (the ring fading), the Weakness still lands, so the smash, the print and the dulling, no fall. Blocked outright: no hit, nothing of ours, the renderer's word.",
+      "On a guarded foe: the fall is stopped by its stance (the ring fading only if the guard is spent), the Weakness still lands, so the smash, the print and the dulling, no fall. Blocked outright: no hit, nothing of ours, the renderer's word.",
     ],
   });
 }
@@ -581,7 +581,7 @@ const rows = [];
       "The target and two neighbours. The wind-up is the renderer's. Nothing of ours.",
       "The elite smash drops the target (A's fall), and each splashed hit with `knocked` gets a flat crack from the target's feet to its own and the full stamp under it. Drawn from the hits: no `area` on the skill, so no flash and no ring. The splashed hits carry no damage, so no floats on them.",
       "At 2.4x: the crack is 4 u of iron-dark with a 1.4 u pale rim on its upper side, bent four times, with two side splits off the middle bend; it starts half a body out from each pair of feet. Flat: nothing rises (rising is Earth's and Fire's).",
-      "One neighbour already down (no `knocked-down`, no crack), one in a knockdown-stopping stance (a `status-removed` for the guard, its ring fading, no crack): only the target fell. The failure (`spell-failed`, no hit) draws nothing; the client plays its sound.",
+      "One neighbour already down (no `knocked-down`, no crack), one in a knockdown-stopping stance (no `knocked`, no crack; its ring fades only if the guard is spent): only the target fell. The failure (`spell-failed`, no hit) draws nothing; the Warrior's own client plays its sound.",
     ],
   });
 }
@@ -719,7 +719,7 @@ const rows = [];
       "Three foes: one Bleeding (the renderer's coral drop), one clean, one Weak (the dull weapon). The wind-up is the renderer's. Nothing of ours.",
       "The round smash on three; the two with a condition carry `knocked` and get A's fall with the print on the fallen body, the clean one the print on its standing body. Each judged alone, from its own hit. The flash is the renderer's.",
       "At 2.4x on two: the fallen one's print at 0.9 on the lying pose's near side, the standing one's where the arc passes it; the arc is one piece over both. The condition check is the server's; `knocked` per hit is the whole read.",
-      "Failed (Hammer Mastery 4 or less, half the time): `spell-failed` on the Warrior, no hit, no `area`: the swing pose plays, and nothing of ours draws; the client plays only its sound. The lost adrenaline has no event: cut.",
+      "Failed (Hammer Mastery 4 or less, half the time): `spell-failed` on the Warrior, no hit, no `area`: the swing pose plays, and nothing of ours draws; the Warrior's own client plays only its sound. The lost adrenaline has no event: cut.",
     ],
   });
 }
@@ -1002,7 +1002,7 @@ extraRow(
     ],
     [
       stack,
-      "Earth Shaker on three. The target, Weak and Deep Wounded (the renderer's cues) and critted (E's mark at its print, under the renderer's tint and slide), fell under the elite smash. One neighbour was already down, one guarded (ring fading): no crack to either.",
+      "Earth Shaker on three. The target, Weak and Deep Wounded (the renderer's cues) and critted (E's mark at its print, under the renderer's tint and slide), fell under the elite smash. One neighbour was already down, one guarded (a spent guard, its ring fading): no crack to either.",
       STUDY,
     ],
     [
@@ -1125,14 +1125,14 @@ const svg =
   text(
     LEFT,
     H - 22,
-    `gold ${STEEL.gold} is the renderer's star · stain ${STEEL.stain}, drop ${F.AXE.drop}, dull ${F.AXE.dull}, flake ${F.AXE.flake} the renderer's cues · lying pose, ±0.7 u shake, crit tint and slide, area flash, floats: the renderer's`,
+    `gold ${STEEL.gold} is the renderer's star · stain ${STEEL.stain}, drop ${F.AXE.drop}, dull ${F.AXE.dull}, flake ${F.AXE.flake} the renderer's cues · lying pose, the hammer's ±0.7 u shake, crit tint and slide, area flash, floats: the renderer's`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 8,
-    `bodies ${String(BODY)} u · smash 7 u (9 heavy), run under r+8, hook 20 u, lands 3 u low, blunt end · print 9×5.2 u · fall is A's (stamp 2, three ticks) · quake crack 4 u + 1.4 u rim · round 5.4 u, 0.45 flat, capped at r+2 · renderer's flash 40 u`,
+    `bodies ${String(BODY)} u · smash 7 u (9 heavy), run under r+8, hook 20 u, lands 3 u low · print 9×5.2 u · fall is A's · quake crack 4 u + 1.4 u rim · round 5.4 u, 0.45 flat, capped at r+2 · renderer's flash 40 u`,
     10,
     C.inkDim,
   ) +

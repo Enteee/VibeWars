@@ -38,8 +38,8 @@ going on). Every look sits on top of what the renderer already draws
 for a hammer attack, and none of it is repainted:
 
 - the hammer's weapon pose, held back and up on the wind-up and down
-  on the strike, and its impact shake, the body jittered 0.7 u every
-  35 ms (`weapon-pose.ts`);
+  on the strike, and its impact shake, the hammer moved 0.7 u up and
+  down every 35 ms while it is held on the foe (`weapon-pose.ts`);
 - the gold star on every struck body of an attack skill
   (`body-impacts.ts`);
 - the lying pose, the body on the floor for as long as
@@ -168,10 +168,11 @@ renderer's hammer pose.
    edge, the print at 1.25, the fall as Hammer Bash's. From the skill
    id, never from the 4 s: the lying pose lasts as long as
    `knockdownRemaining`, and that is the whole read (decision 2). On a
-   foe whose stance stops knockdowns: no `knocked-down`, only a
-   `status-removed` for the spent guard; the heavy smash and print, no
-   fall, and the renderer's pale ring fades as board B's plain stance
-   end. Nothing says why.
+   foe whose stance stops knockdowns: no `knocked-down`. A spent guard
+   (Steady Stance, Fleeting Stability) sends a `status-removed` and its
+   ring fades, board B's plain stance end; a standing one (Balanced
+   Stance, Dolyak Signet) sends nothing and its ring stays. Either way
+   the heavy smash and print, no fall. Nothing says why.
 3. **Devastating Hammer** (elite, 7 adrenaline): knocked down and
    Weakness for 17 s. Backbreaker's elite smash and fall, plus the
    dulling off the foe's weapon hand, keyed on the hit's `applied`
@@ -225,10 +226,11 @@ renderer's hammer pose.
    to its own and the full stamp under it. No `area` on the skill, so
    no flash and no ring (decision 3). The splashed hits carry no
    damage, so no floats on them. One neighbour already down (no
-   `knocked-down`, no crack) and one in a knockdown-stopping stance (a
-   `status-removed` for the guard, its ring fading, no crack): only
+   `knocked-down`, no crack) and one in a knockdown-stopping stance (no
+   `knocked`, no crack; its ring fades only if the guard is spent): only
    the target fell, and the row is the single smash. The failure
-   (`spell-failed`, no hit) draws nothing; the client plays its sound.
+   (`spell-failed`, no hit) draws nothing; the Warrior's own client
+   plays its sound.
 10. **Crude Swing** (5 Energy, 5 s): attack all adjacent foes for +16
     each. The round smash: E's turn round the Warrior, heavier and
     blunt-ended, a print at 0.9 on each struck body, over the
@@ -247,8 +249,8 @@ renderer's hammer pose.
     clean one the print on its standing body, each judged alone from
     its own hit. The condition check is the server's. Failed:
     `spell-failed` on the Warrior, no hit, no `area`; the swing pose
-    plays and nothing of ours draws. The lost adrenaline has no event:
-    cut.
+    plays and nothing of ours draws; only the Warrior's own client
+    plays the sound. The lost adrenaline has no event: cut.
 
 ## Reads apart
 
@@ -294,7 +296,7 @@ Row 13, panel 2: an Earth Shaker from a Warrior in a Strength stance
 the renderer's Weakness (the dull weapon) and Deep Wound (the stain),
 crits (E's mark at its print, under the renderer's tint and slide) and
 falls under the elite smash. One neighbour was already down from an
-ally's knockdown and one wears a knockdown-stopping stance (its ring
+ally's knockdown and one wears a spent knockdown guard (its ring
 fading): neither has a `knocked` hit, so no crack runs to either, and
 the quake is the target's fall alone. Every cue keeps its place: the
 stain at the centre under the print, the dull weapon with the lying
@@ -366,20 +368,25 @@ Checked against `origin/main` on 2026-12-20:
   - `knocked`, set on the hit only when this strike's own
     `knocked-down` lands (combat-feedback.ts:403-404). A foe already
     down gives no event (`canBeKnockedDown`, effects.ts:1187-1189); a
-    foe whose stance or status stops it gives none either, only a
-    `status-removed` if the guard is spent (effects.ts:2824-2830).
-    Both draw the plain smash. On Earth Shaker and Yeti Smash each
+    foe whose stance or status stops it gives none either: a spent guard
+    (Steady Stance, Fleeting Stability, "Brace Yourself!", Balthazar's
+    Pendulum) sends a `status-removed` and its ring fades, a standing
+    one (Balanced Stance, Dolyak Signet, Aura and Ward of Stability)
+    sends nothing and stays (effects.ts:2824-2830). All draw the plain
+    smash. On Earth Shaker and Yeti Smash each
     body carries its own;
-  - `critical`, from the `damage` event (combat-feedback.ts:351-352),
+  - `critical`, from the `damage` event (combat-feedback.ts:366),
     per struck body, so a round smash may mark one print and not the
     next;
   - `applied`, holding `weakness` on Devastating Hammer's hit;
   - `enchantments`, read from the snapshot (skill-signatures.ts:328),
     for the through;
   - `blocked`, on Irresistible Blow's blocked hit, with `knocked` and
-    the riders' `damage` (simulation.ts:10263-10268);
+    the riders' `damage`: the melee path's `onBlocked` riders
+    (weapon-attack.ts:1795), `knocked` set at combat-feedback.ts:404 and
+    `blocked` put on the same hit at :480-483;
   - `targeted`, set by the client for the body named in `skill-used`
-    (combat-feedback.ts:430-434), so Earth Shaker's and the round
+    (combat-feedback.ts:442-448), so Earth Shaker's and the round
     smashes' other foes are `targeted: false`;
   - the frame's `area`, on Crude Swing and Yeti Smash only
     (simulation.ts:6314-6321, wire.ts:506).
@@ -393,11 +400,12 @@ Checked against `origin/main` on 2026-12-20:
   so every look is `impact`, drawn over the strike pose.
 - **The art sits on the hammer pose and shake.** `weapon-pose.ts`
   holds the hammer back and up on the wind-up and drops it on the
-  strike (:142-147), and jitters the Warrior's body 0.7 u every 35 ms
-  on a hammer hit (:189-191). The trail is drawn from the Warrior's
-  shoulder in world space and is not moved by the shake; the shake is
-  small enough that the trail's heel reads as fixed. Neither is
-  repainted.
+  strike (:142-147), and in the hold after a hammer hit moves the
+  hammer, not the body, 0.7 u up and down every 35 ms (`SHAKE_UNITS`,
+  :190, applied to the weapon's dy at :373-382). The body never
+  moves, so the trail's heel at the shoulder is fixed; the head the
+  smash ends at shakes 0.7 u either side of the blunt end, which is
+  inside the trail's own 7 u width. Neither is repainted.
 - **The lying pose is the body on the floor** (`lying-pose.ts`, #545),
   for as long as the snapshot's `knockdownRemaining` says. The fall is
   drawn on the floor round it, A's way, and the print on its near side
@@ -406,7 +414,7 @@ Checked against `origin/main` on 2026-12-20:
   on the hit, and is not asked for: the pose already lasts that long
   (decision 2).
 - **The crit mark sits under the renderer's crit.** The renderer tints
-  a critted body and slides it (combat-feedback.ts:844-851). E's mark
+  a critted body and slides it (combat-feedback.ts:854-857). E's mark
   is drawn at the hit's `at` by the print, so the slide carries both
   with the body; the flash's lit core is paler than the tint, so both
   read (decision 1).
@@ -414,7 +422,10 @@ Checked against `origin/main` on 2026-12-20:
   `attack-blocked` makes no hit and no impact plays, so no row sets
   `emptyTarget`. Irresistible Blow blocked is the exception: the
   riders' `knocked-down` and `damage` make the hit, with `blocked` and
-  `knocked` on it (simulation.ts:10263-10268), as A's Griffon's Sweep.
+  `knocked` on it, as A's Griffon's Sweep: the melee path runs the
+  rule's `onBlocked` riders (weapon-attack.ts:1795), the client sets
+  `knocked` from their `knocked-down` (combat-feedback.ts:404) and
+  marks the same hit `blocked` (:480-483).
   `steel-blows.ts:149` keeps hits with `damage > 0` or `knocked`, so
   Earth Shaker's damageless splashed hits are kept by `knocked` alone,
   and a neighbour that stayed up (no damage, no `knocked`) is dropped,
@@ -431,8 +442,8 @@ Checked against `origin/main` on 2026-12-20:
 - **The failures draw nothing.** Earth Shaker and Yeti Smash at Hammer
   Mastery 4 or less send `spell-failed` on the Warrior
   (simulation.ts:6656-6670) and no hit: no impact plays, and the
-  client plays only its sound (`audio/combat-sounds.ts:139`). Cut, no
-  field.
+  failing player's own client plays its sound
+  (`audio/combat-sounds.ts:139`); nobody else hears it. Cut, no field.
 - **The quake has no area.** Earth Shaker's splash is `AREA_ADJACENT`
   knockdown only, with `area` left undefined on the skill, so the
   frame carries none and the renderer draws no flash. The quake is
@@ -466,7 +477,7 @@ Checked against `origin/main` on 2026-12-20:
   pose, the condition cues, the stance ring and its fade, the area
   flash and the floats, none of which are repainted.
   `signatures/warrior.ts` has no entry for any of the eleven (the
-  Warrior rows end at lacerating-chop, :110).
+  Warrior rows end at lacerating-chop, :117).
 - **Cuts (decision 4):** the adrenaline lost and gained, the bonus
   damage, Backbreaker's length, the Weakness's seconds and the failure
   chance. All are shown by what the renderer already draws, or by

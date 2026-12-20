@@ -59,7 +59,11 @@ export const steelHammerVocab = (/** @type {number} */ S) => {
    * -10), `rest` the diagonal hold, `low` down onto a body on the floor.
    * @param {Pt} c @param {Pt} t @param {"wind" | "strike" | "rest" | "low"} pose
    */
-  const hammer = (c, t, pose, dim = false) => {
+  const hammerHead = (
+    /** @type {Pt} */ c,
+    /** @type {Pt} */ t,
+    /** @type {"wind" | "strike" | "rest" | "low"} */ pose,
+  ) => {
     const h = hand(c, t);
     const d = dir(c, t);
     const side = Math.sign(d[0] || 1);
@@ -82,6 +86,16 @@ export const steelHammerVocab = (/** @type {number} */ S) => {
       add(add(end, across, -hw), a, hl),
       add(add(end, across, -hw), a, -hl),
     ]);
+    return { h, side, a, end, across, hw, hl, headPts };
+  };
+
+  const hammer = (
+    /** @type {Pt} */ c,
+    /** @type {Pt} */ t,
+    /** @type {"wind" | "strike" | "rest" | "low"} */ pose,
+    dim = false,
+  ) => {
+    const { h, side, a, end, across, hw, hl, headPts } = hammerHead(c, t, pose);
     const faceSide = pose === "wind" ? -side : 1;
     const face = [
       add(add(end, across, hw * faceSide), a, -hl * 0.8),
@@ -405,17 +419,25 @@ export const steelHammerVocab = (/** @type {number} */ S) => {
   // ---- the renderer's cues, for context ---------------------------------------------
 
   /**
-   * The hammer's impact shake, for context: weapon-pose.ts jitters the
-   * Warrior's body ±0.7 u every 35 ms on a hammer strike. The study draws
-   * it as two faint ghost rims either side of the body. @param {Pt} c
+   * The hammer's impact shake, for context: weapon-pose.ts moves the
+   * hammer, not the body, ±0.7 u up and down (the weapon's dy) every 35 ms
+   * while it is held on the foe. The study draws it as two faint ghost
+   * outlines of the head, one 0.7 u above and one below where it rests.
+   * @param {Pt} c @param {Pt} t
    */
-  const shake = (c) =>
-    [-1, 1]
-      .map(
-        (k) =>
-          `<circle cx="${f(c[0] + k * u(1.4))}" cy="${f(c[1])}" r="${f(u(BODY))}" fill="none" stroke="${STEEL.motion}" stroke-width="${f(u(0.8))}" stroke-opacity="0.35"/>`,
+  const shake = (c, t) => {
+    const { headPts } = hammerHead(c, t, "strike");
+    return [-1, 1]
+      .map((k) =>
+        poly(
+          headPts.map((p) => /** @type {Pt} */ ([p[0], p[1] + k * u(0.7)])),
+          "none",
+          1,
+          `stroke="${STEEL.motion}" stroke-width="${f(u(0.8))}" stroke-opacity="0.35" stroke-linejoin="round"`,
+        ),
       )
       .join("");
+  };
 
   return {
     ...E,
