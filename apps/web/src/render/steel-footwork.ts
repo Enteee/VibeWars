@@ -578,7 +578,7 @@ const SPLASH: ImpactArt = {
   },
   paintAir(painter, frame) {
     const hits = frame.hits.filter((hit) => hit.damage >= 1);
-    if (hits.length === 0) {
+    if (hits.length === 0 || (!frame.reducedMotion && frame.age >= SPLASH_SECONDS)) {
       return;
     }
     const k = strikeK(frame, SPLASH_SECONDS);
@@ -655,6 +655,9 @@ const PUFFS: ImpactArt = {
     // The puff is all at the face.
   },
   paintAir(painter, frame) {
+    if (!frame.reducedMotion && frame.age >= PUFF_SECONDS) {
+      return;
+    }
     const k = strikeK(frame, PUFF_SECONDS);
     for (const hit of frame.hits) {
       if (hit.applied.includes("blind")) {
