@@ -46,6 +46,13 @@ import {
   TRAPPERS_FOCUS,
 } from "../steel-preparations.js";
 import {
+  DODGE,
+  ESCAPE,
+  LIGHTNING_REFLEXES,
+  TRAPPERS_SPEED,
+  ZOJUNS_HASTE,
+} from "../steel-footwork.js";
+import {
   ARCING_SHOT,
   BARRAGE,
   CALLED_SHOT,
@@ -114,4 +121,10 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.expert-focus": EXPERT_FOCUS,
   "ranger.barbed-arrows": BARBED_ARROWS,
   "ranger.melandrus-arrows": MELANDRUS_ARROWS,
+  // Expertise, the stances: the vane kit and the shed (#5532).
+  "ranger.lightning-reflexes": LIGHTNING_REFLEXES,
+  "ranger.escape": ESCAPE,
+  "ranger.dodge": DODGE,
+  "ranger.zojuns-haste": ZOJUNS_HASTE,
+  "ranger.trappers-speed": TRAPPERS_SPEED,
 };
