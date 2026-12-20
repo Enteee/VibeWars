@@ -115,18 +115,25 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
 
   // ---- the seat ------------------------------------------------------------------------
 
+  /** The tallest crown of the ten, the barb, in the urn's units over the lid centre. */
+  const CROWN = 3.4;
+
   /**
    * Where board B's held urn sits for a body at `c` facing `t`: the same
    * arithmetic as `heldUrn`, so a lid and a tag drawn from here land on the
    * urn it draws. `g` is the urn's own unit (three quarters of board A's).
+   * The seat carries board B's clamp with the items' tallest crown (`CROWN`,
+   * the barb's 3.4), the same for all ten so the seat never shifts between
+   * items: the lid's top stays under r+7.5 at every facing.
    * @param {Pt} c @param {Pt} t @param {{ tip?: number, drop?: number }} [o]
    */
   const seatOf = (c, t, o = {}) => {
     const tip = o.tip ?? 0;
     const drop = o.drop ?? 0;
     const oh = offHand(c, t);
-    const b = /** @type {Pt} */ ([oh[0], oh[1] - u(6) + drop * u(20)]);
     const g = (/** @type {number} */ n) => n * S * 0.75 * 1.3;
+    const seatY = Math.max(oh[1] - u(6), c[1] - u(V.BODY + 7.5) + g(4.6) + g(CROWN));
+    const b = /** @type {Pt} */ ([oh[0], seatY + drop * u(20)]);
     const lidC = /** @type {Pt} */ ([b[0] + tip * g(2), b[1] - g(4.6) + tip * g(1.5)]);
     return { oh, b, g, lidC };
   };
@@ -552,6 +559,7 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
       drop: o.drop ?? 0,
       lidded: false,
       tagged: false,
+      crown: CROWN,
     });
     const d = dir(c, t);
     const tagP = along(b, c, 0.42);
@@ -848,6 +856,7 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
   return {
     ...V,
     ITEMS,
+    CROWN,
     seatOf,
     lid,
     ashTag,

@@ -1107,7 +1107,7 @@ extraRow(
   labels += ctext(vz[0], vz[1] + 26, "vorizun", 7, C.inkDim);
   const atGame = scene({ Z, actors: urns, air: labels });
 
-  // the ten facing up: the r+8 check
+  // the ten facing up-right, the facing that lifts the off hand highest: the r+8 check
   const V1b = spiritAshVocab(1);
   /** @type {Actor[]} */
   const ups = [];
@@ -1121,7 +1121,7 @@ extraRow(
       y: c[1],
       team: FRIEND,
       health: 0.7,
-      over: V1b.heldAshes(kind, c, [c[0], c[1] - 60], rnd),
+      over: V1b.heldAshes(kind, c, [c[0] + 60, c[1] - 60], rnd),
     });
     const top = c[1] - BODY - 8;
     marg += line(
@@ -1142,7 +1142,7 @@ extraRow(
       ctext(
         PW / 2,
         206,
-        "facing up: the red line is the bar line (r+8); nothing crosses it",
+        "facing up-right, the worst facing: the red line is the bar (r+8); the clamped seat keeps every crown under it",
         7.5,
         C.inkDim,
       ),
@@ -1214,7 +1214,7 @@ extraRow(
       ],
       [
         facingUp,
-        `The r+8 check, facing screen-up, the worst case for the urn: the seat sits at the body's side and the tallest crown (the barb, 3.4 of the urn's units) stays under the bar line by over 3 u. Facing right the urn rides higher on the disc and the crown tops at about r+6. The tag never leaves the disc. Measured by the script; the slice clamps with under as board A's does.`,
+        `The r+8 check. Board B's seat puts the lid centre 1.3 u under the bar line facing right and above it at the diagonal: the barb would cross by 2 u and 6.8 u. So the seat is clamped: when the facing lifts the hand the urn slides down its loop until the lid's top sits at r+7.5, one clamp for all ten (the barb's), so the seat never shifts. The tag never leaves the disc.`,
         STUDY,
       ],
       [
@@ -1485,20 +1485,29 @@ extraRow(
   const c = /** @type {Pt} */ ([0, 0]);
   let worst = Number.POSITIVE_INFINITY;
   let worstAt = "";
+  let rawWorst = Number.POSITIVE_INFINITY;
+  let rawAt = "";
   for (let i = 0; i < 8; i++) {
     const ang = (i / 8) * V.TAU;
     const t = /** @type {Pt} */ ([Math.cos(ang) * 60, Math.sin(ang) * 60]);
-    const { lidC, g } = VZ.seatOf(c, t);
-    const top = lidC[1] - g(3.4);
+    const { lidC, g, oh } = VZ.seatOf(c, t);
+    const top = lidC[1] - g(VZ.CROWN);
     const barLine = -BODY - 8;
     const margin = top - barLine;
+    const deg = `${String(Math.round((ang * 180) / Math.PI))} deg`;
     if (margin < worst) {
       worst = margin;
-      worstAt = `${String(Math.round((ang * 180) / Math.PI))} deg`;
+      worstAt = deg;
+    }
+    // the same crown on board B's unclamped seat
+    const rawTop = oh[1] - 6 - g(4.6) - g(VZ.CROWN);
+    if (rawTop - barLine < rawWorst) {
+      rawWorst = rawTop - barLine;
+      rawAt = deg;
     }
   }
   console.log(
-    `r+8 margin, tallest crown: ${f(worst)} u at ${worstAt} (positive: under the bar line)`,
+    `r+8 margin, tallest crown: ${f(worst)} u at ${worstAt} with the clamped seat; ${f(rawWorst)} u at ${rawAt} unclamped (positive: under the bar line)`,
   );
 }
 

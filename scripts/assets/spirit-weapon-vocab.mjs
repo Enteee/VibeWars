@@ -504,8 +504,11 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
    * spirit's, the held urn the Ritualist's: lidded, lifted and carried. `tip` tips it (the drop), `lit` is unused:
    * nothing happens on the drop. Board D puts its own lids and tags on the
    * same urn: `lidded` false skips the plain lid, `tagged` false the
-   * Vorizun tag, and the seat stays where it is.
-   * @param {Pt} c @param {Pt} t @param {Rnd} rnd @param {{ a?: number, tip?: number, rimmed?: boolean, drop?: number, lidded?: boolean, tagged?: boolean }} [o]
+   * Vorizun tag, and the seat stays where it is. The seat is clamped under
+   * the bar line: when the facing lifts the off hand, the urn slides down its
+   * loop so the top of its lid (`crown` urn units over the lid centre, 2.1
+   * for Vorizun's knob) never passes r+7.5, clear of the health bar at r+8.
+   * @param {Pt} c @param {Pt} t @param {Rnd} rnd @param {{ a?: number, tip?: number, rimmed?: boolean, drop?: number, lidded?: boolean, tagged?: boolean, crown?: number }} [o]
    */
   const heldUrn = (c, t, rnd, o = {}) => {
     const a = o.a ?? 1;
@@ -513,9 +516,12 @@ export const spiritWeaponVocab = (/** @type {number} */ S) => {
     const drop = o.drop ?? 0;
     const lidded = o.lidded ?? true;
     const tagged = o.tagged ?? true;
+    const crown = o.crown ?? 2.1;
     const oh = offHand(c, t);
-    const b = /** @type {Pt} */ ([oh[0], oh[1] - u(6) + drop * u(20)]);
     const g = (/** @type {number} */ n) => n * S * 0.75 * 1.3;
+    // the seat: hip height, clamped so the lid's top stays under r+7.5
+    const seatY = Math.max(oh[1] - u(6), c[1] - u(V.BODY + 7.5) + g(4.6) + g(crown));
+    const b = /** @type {Pt} */ ([oh[0], seatY + drop * u(20)]);
     let s = "";
     // the urn, lidded: the ground urn's body without its mouth, then the lid
     s += V.urn(b, tip, dir(c, t), a, 0.75);
