@@ -103,6 +103,12 @@ const HEAVY_WIDTH = 1.3;
 const QUICK_WIDTH = 0.8;
 /** The chop onto a body on the floor lands this far under its feet' near rim, px. */
 const LOW_UNDER = 3;
+/** How far over a foe's head the chop may reach, px: nothing at r+8. */
+const OVER_LINE = 8;
+/** The turn, rad, by which a chop that would cross a foe's line comes in from the side instead. */
+const SIDE_STEP = 0.1;
+/** How far in from the edge the elite's hairline runs, px. */
+const HAIR_IN = 2.8;
 /** The opener: held whole, then faded, s. */
 export const OPENER_HOLD = 0.4;
 export const OPENER_FADE = 0.2;
@@ -159,16 +165,19 @@ export interface ChopShape {
   readonly catches?: boolean;
 }
 
-/** The chop's line: where it turns round, where it bites, and where the Warrior stands. */
+/** The chop's line: where it turns round, where it bites, and where it comes from. */
 export interface AxeSwing {
   readonly pivot: Point;
   readonly bite: Point;
+  /** Where the Warrior stands; beside the foe, on the Warrior's side, when the chop comes in from the side. */
   readonly from: Point;
 }
 
 /**
  * The chop onto `hit`, from over the Warrior's shoulder; with the Warrior
- * gone, from the side the foe faces, as board A's swing.
+ * gone, from the side the foe faces, as board A's swing. Where that would
+ * cross the foe's r+8 line, as from due north, it comes in from the side
+ * instead, a back-hand cut on the Warrior's side (#5549).
  */
 export function axeSwingOf(frame: ImpactFrame, hit: ImpactHit, shape: ChopShape): AxeSwing {
   const from = frame.casterFeet ?? step(hit.at, hit.facing, SWING_REACH);
@@ -178,7 +187,39 @@ export function axeSwingOf(frame: ImpactFrame, hit: ImpactHit, shape: ChopShape)
     shape.low === true ? { x: hit.at.x, y: hit.at.y - LOW_UNDER } : chestAt(hit.at, hit.tall);
   const bite = step(target, along(target, shoulder), ACTOR_RADIUS * 0.4);
   const reach = Math.min(Math.hypot(shoulder.x - bite.x, shoulder.y - bite.y), CHOP_REACH);
-  return { pivot: step(bite, along(bite, shoulder), reach), bite, from };
+  const overhead = { pivot: step(bite, along(bite, shoulder), reach), bite, from };
+  if (!crossesLine(overhead, shape, hit)) {
+    return overhead;
+  }
+  const side = Math.sign(from.x - hit.at.x) || Math.sign(hit.facing.x) || -1;
+  const flat = side > 0 ? 0 : Math.PI;
+  const start = Math.atan2(overhead.pivot.y - bite.y, overhead.pivot.x - bite.x);
+  const beside = step(hit.at, { x: side, y: 0 }, Math.hypot(from.x - hit.at.x, from.y - hit.at.y));
+  // Toward the horizontal, and on past it as far as a long reach needs.
+  const way = Math.sign(Math.sin(flat - start)) || side;
+  let swing = overhead;
+  for (let turned = SIDE_STEP; turned < Math.PI && crossesLine(swing, shape, hit);) {
+    swing = { pivot: onPivot(bite, start + way * turned, reach), bite, from: beside };
+    turned += SIDE_STEP;
+  }
+  return swing;
+}
+
+/** Whether any point of the chop, caught or not, lies over `hit`'s r+8 line within its column. */
+function crossesLine(swing: AxeSwing, shape: ChopShape, hit: ImpactHit): boolean {
+  const line = hit.at.y - hit.tall - OVER_LINE;
+  return [false, true].some((caught) => {
+    const { outer, inner, beard, hook } = chopArc(swing, shape, caught);
+    const hair = shape.elite === true ? hairline(swing, outer) : [];
+    return [...outer, ...inner, beard, hook, ...hair].some(
+      (point) => Math.abs(point.x - hit.at.x) <= ACTOR_RADIUS + OVER_LINE && point.y < line,
+    );
+  });
+}
+
+/** The elite's gold hairline, just in from the chop's edge. */
+function hairline(swing: AxeSwing, outer: readonly Point[]): Point[] {
+  return outer.slice(1, CHOP_POINTS).map((p) => step(p, along(swing.pivot, p), -HAIR_IN));
 }
 
 /** Which way the chop comes down: -1 swinging right of the pivot, 1 left, so it always comes over the top. */
@@ -240,8 +281,7 @@ function paintChop(
   stroke(painter, blade, 3.2 * w, STEEL, alpha);
   stroke(painter, outer.slice(2), 1.3 * w, STEEL_EDGE, alpha);
   if (shape.elite === true) {
-    const hair = outer.slice(1, CHOP_POINTS).map((p) => step(p, along(swing.pivot, p), -2.8));
-    stroke(painter, hair, 0.8, ELITE_GOLD, alpha);
+    stroke(painter, hairline(swing, outer), 0.8, ELITE_GOLD, alpha);
   }
 }
 
