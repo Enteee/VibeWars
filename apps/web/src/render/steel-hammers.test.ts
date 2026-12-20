@@ -39,6 +39,8 @@ const FACING_NORTH: Partial<ImpactHit> = { facing: { x: 0, y: -1 } };
 const FACING_SOUTH: Partial<ImpactHit> = { facing: { x: 0, y: 1 } };
 /** Every flag a look keys on, at once. */
 const ALL: Partial<ImpactHit> = { knocked: true, critical: true, applied: ["weakness"] };
+/** A knocked foe as drawn: lying, as high as its head lies (`figureTall`). */
+const LYING = (5 / 12) * 14;
 
 function impactOf(id: string): ImpactArt {
   const impact = signatureOf(id)?.impact;
@@ -137,15 +139,17 @@ function weight(frame: ImpactFrame, k: number): Mark[] {
 
 /** Every Warrior placing the clamp is held to, with its fields: west, east, north, south and gone. */
 function hardFrames(age: number): ImpactFrame[] {
-  return [{}, { knocked: true }, { critical: true }, ALL].flatMap((field) => [
-    land(age, field),
-    land(age, field, EAST),
-    land(age, field, NORTH),
-    land(age, field, SOUTH),
-    land(age, { ...field, ...FACING_NORTH }, GONE),
-    land(age, { ...field, ...FACING_SOUTH }, GONE),
-    land(age, { ...field, dead: true }, NORTH),
-  ]);
+  return [{}, { knocked: true, tall: LYING }, { critical: true }, { ...ALL, tall: LYING }].flatMap(
+    (field) => [
+      land(age, field),
+      land(age, field, EAST),
+      land(age, field, NORTH),
+      land(age, field, SOUTH),
+      land(age, { ...field, ...FACING_NORTH }, GONE),
+      land(age, { ...field, ...FACING_SOUTH }, GONE),
+      land(age, { ...field, dead: true }, NORTH),
+    ],
+  );
 }
 
 /** Where the Warrior stands for `frame`: its feet, or with it gone a swing's length off the side the foe faces. */
