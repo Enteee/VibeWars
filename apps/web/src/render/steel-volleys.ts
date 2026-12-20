@@ -115,7 +115,7 @@ type Flight = "plain" | "fan" | "twin" | "fork" | "ghost" | "call" | "cross" | "
 /** How each land adds to board A's strike. */
 type Land = "strike" | "twin" | "fork" | "bullseye" | "burst";
 
-interface Volley {
+export interface Volley {
   readonly arrow: Arrow;
   readonly flight: Flight;
   readonly land: Land;
@@ -286,7 +286,7 @@ function paintLob(
   vanes(painter, back, way);
 }
 
-function flightOf(volley: Volley): ProjectileArt {
+export function flightOf(volley: Volley): ProjectileArt {
   const { arrow } = volley;
   const long = smearLength(arrow.id);
   const art: ProjectileArt = {

@@ -557,7 +557,7 @@ function progressOf(frame: ImpactFrame, seconds: number): number {
 }
 
 /** A land's fade: whole, then gone over the last quarter of \`seconds\`; held whole under reduced motion. */
-function fadeOver(frame: ImpactFrame, seconds: number): number {
+export function fadeOver(frame: ImpactFrame, seconds: number): number {
   return frame.reducedMotion ? 1 : 1 - clamp01((frame.age - seconds * 0.75) / (seconds * 0.25));
 }
 
