@@ -1,6 +1,7 @@
 import { getSkill, RANGE_MELEE } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { DROP_COLOUR, DUST_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
+import { STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import {
   signatureOf,
@@ -1000,3 +1001,321 @@ describe("Swordsmanship, the cash-ins and the leg cut (#5589)", () => {
     expect(openers(late).length > 0).toBe(id === GASH);
   });
 });
+
+const I1 = [
+  "warrior.galrath-slash",
+  "warrior.silverwing-slash",
+  "warrior.pure-strike",
+  "warrior.jaizhenju-strike",
+  "warrior.final-thrust",
+  "warrior.standing-slash",
+] as const;
+/** One id per signature: Galrath's, Pure Strike's, Final Thrust's and Standing Slash's. */
+const I1_SIGNATURES = [
+  "warrior.galrath-slash",
+  "warrior.pure-strike",
+  "warrior.final-thrust",
+  "warrior.standing-slash",
+] as const;
+/** Every field 1H1 and 1H2 key on, none of which a plain slash reads, on a critted foe. */
+const ALL_I1: Partial<ImpactHit> = {
+  critical: true,
+  blocked: true,
+  interrupted: true,
+  applied: ["bleeding", "crippled", "deep-wound", "dazed"],
+};
+/** The fields the clean cut is held to: plain, critted, Bleeding, and everything at once. */
+const I1_FIELDS: readonly Partial<ImpactHit>[] = [
+  {},
+  { critical: true },
+  { applied: ["bleeding"] },
+  ALL_I1,
+];
+
+describe("Swordsmanship, the plain slashes (#5592)", () => {
+  it.each(I1)("%s: an attack with an impact and nothing else, with casterBounds", (id) => {
+    expect(getSkill(id)?.type).toBe("attack");
+    expect(getSkill(id)?.elite).toBe(false);
+    const signature = signatureOf(id);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.cast).toBeUndefined();
+    expect(signature?.onBody).toBeUndefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+  });
+
+  it("the twins share a signature: Galrath and Silverwing, Pure Strike and Jaizhenju", () => {
+    expect(signatureOf("warrior.silverwing-slash")).toBe(signatureOf("warrior.galrath-slash"));
+    expect(signatureOf("warrior.jaizhenju-strike")).toBe(signatureOf("warrior.pure-strike"));
+    expect(new Set(I1_SIGNATURES.map((id) => signatureOf(id))).size).toBe(4);
+  });
+
+  it.each(I1)("%s: one clean cut per struck hit, none on a hit that struck nothing", (id) => {
+    expect(blades(air(id, land(0.05)))).toHaveLength(1);
+    const two = strike(0.05, {
+      radius: 14,
+      ...WARRIOR,
+      hits: [
+        hit({ ...FOE }),
+        hit({ at: { x: 330, y: 340 } }),
+        hit({ at: { x: 330, y: 260 }, damage: 0 }),
+      ],
+    });
+    expect(blades(air(id, two))).toHaveLength(2);
+    expect(painted(id, land(0.05, { ...ALL_I1, damage: 0 }))).toEqual([]);
+    // Knocked with no damage is still a struck hit.
+    expect(blades(air(id, land(0.05, { damage: 0, knocked: true })))).toHaveLength(1);
+  });
+
+  it.each(I1)("%s: 1H1's slash, bite 0.8 and stamp 1, no hairline, no vein", (id) => {
+    for (const field of I1_FIELDS) {
+      const drawn = air(id, land(0.05, field));
+      const [blade] = blades(drawn);
+      if (blade === undefined) {
+        throw new Error("no slash");
+      }
+      expect(blades(drawn)).toHaveLength(1);
+      expect(bladeWidth(blade)).toBeLessThanOrEqual(BLADE_WIDE + 1e-9);
+      expect(bladeWidth(blade)).toBeGreaterThan(BLADE_WIDE * 0.95);
+      expect(bites(drawn)).toHaveLength(1);
+      expect(coloured(drawn, ELITE_GOLD)).toEqual([]);
+      // No vein, no hamstring, no opener, no ringing, no turned blade.
+      expect(beads(drawn)).toEqual([]);
+      expect(coloured(drawn, STAIN)).toEqual([]);
+      expect(coloured(drawn, WOUND)).toEqual([]);
+      expect(tendons(drawn)).toEqual([]);
+      expect(sparks(drawn)).toEqual([]);
+      expect(slivers(drawn)).toEqual([]);
+      expect(ground(id, land(0.05, field))).toEqual(weight(land(0.05)));
+      expect(scuffs(ground(id, land(0.05, field)))).toEqual([]);
+    }
+    // The lead-in starts at the Warrior's hand.
+    expect(leadIns(air(id, land(0.05)))[0]?.points[0]).toEqual(WARRIOR.caster);
+  });
+
+  it.each(I1)("%s: Sever Artery's slash mark for mark, where Sever Artery lays no vein", (id) => {
+    for (const frame of hardFrames(0.05, [{}, { critical: true }])) {
+      expect(painted(id, frame)).toEqual(painted("warrior.sever-artery", frame));
+    }
+  });
+
+  it.each(I1)("%s: the crit mark once per critted struck hit, at the slash's bite", (id) => {
+    expect(coloured(air(id, land(0.05)), CRIT_FLASH)).toEqual([]);
+    const two = strike(0.05, {
+      radius: 14,
+      ...WARRIOR,
+      hits: [
+        hit({ ...FOE, critical: true }),
+        hit({ at: { x: 330, y: 340 }, critical: true }),
+        hit({ at: { x: 330, y: 260 } }),
+        hit({ at: { x: 360, y: 300 }, critical: true, damage: 0 }),
+      ],
+    });
+    const one = coloured(air(id, land(0.05, { critical: true })), CRIT_FLASH);
+    expect(one.length).toBeGreaterThan(0);
+    expect(coloured(air(id, two), CRIT_FLASH)).toHaveLength(2 * one.length);
+    expect(one).toEqual(
+      coloured(air("warrior.sever-artery", land(0.05, { critical: true })), CRIT_FLASH),
+    );
+  });
+
+  it("all four signatures paint identically on the same frame", () => {
+    for (const age of [0.01, 0.05, 0.2, 0.45]) {
+      for (const frame of [
+        ...hardFrames(age, I1_FIELDS),
+        ...I1_FIELDS.flatMap((field) => nearRim(age, field)),
+      ]) {
+        const first = painted(I1_SIGNATURES[0], frame);
+        for (const id of I1_SIGNATURES) {
+          expect(painted(id, frame), id).toEqual(first);
+        }
+      }
+    }
+  });
+
+  it.each(I1)("%s: nothing changes with the damage, a lengthened recharge or any amount", (id) => {
+    for (const field of I1_FIELDS) {
+      const plain = painted(id, land(0.05, field));
+      expect(painted(id, land(0.05, { ...field, damage: 2, healthLost: 60 }))).toEqual(plain);
+      expect(painted(id, land(0.05, { ...field, damage: 60 }))).toEqual(plain);
+      expect(
+        painted(
+          id,
+          land(0.05, field, { lengthened: true, burnSeconds: 9, casterPaid: 12, energy: true }),
+        ),
+      ).toEqual(plain);
+    }
+  });
+
+  it("1H1's and 1H2's rows keep their own signatures", () => {
+    const plain = new Set(I1.map((id) => signatureOf(id)));
+    for (const id of [...FOUR, ...H2]) {
+      expect(plain.has(signatureOf(id)), id).toBe(false);
+    }
+  });
+
+  it.each(I1_SIGNATURES)(
+    "%s: every painted point lies inside its bounds, Warrior lost or not",
+    (id) => {
+      const art = impactOf(id);
+      for (const age of [0.01, 0.05, 0.15, 0.25, 0.45]) {
+        for (const frame of [
+          ...hardFrames(age, I1_FIELDS),
+          ...I1_FIELDS.flatMap((field) => nearRim(age, field)),
+        ]) {
+          const boxes = [
+            art.bounds(frame.at.x, frame.at.y, frame.radius),
+            ...frame.hits.flatMap((each) =>
+              art.hitBounds === undefined ? [] : [art.hitBounds(each.at)],
+            ),
+            ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+          ].filter((box): box is Box => box !== undefined);
+          for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+            expect(
+              boxes.some((box) => inside(box, point)),
+              `${id} at ${JSON.stringify(point)}`,
+            ).toBe(true);
+          }
+        }
+      }
+    },
+  );
+
+  it.each(I1_SIGNATURES)(
+    "%s: nothing reaches r+8 over the foe, a neighbour or the Warrior, on any frame",
+    (id) => {
+      const over: string[] = [];
+      for (const age of [0.01, 0.05, 0.1, 0.15, 0.2, 0.3, 0.45, 0.55]) {
+        for (const frame of [
+          ...hardFrames(age, I1_FIELDS),
+          ...I1_FIELDS.flatMap((field) => nearRim(age, field)),
+        ]) {
+          const foe = frame.hits[0] ?? hit();
+          const feet = warriorFeet(frame);
+          const own = { at: feet, tall: CASTER_TALL };
+          const chest = chestAt(foe.at, foe.tall);
+          const bodies = [
+            ...frame.hits.filter((each) => each === foe || !overBand(chest, each)),
+            ...(overBand(chest, own) ? [] : [own]),
+          ];
+          // A's stamp is held to the foe's and the Warrior's lines, as on board A.
+          const stamps = new Set(weight(frame).map((mark) => JSON.stringify(mark)));
+          for (const mark of painted(id, frame)) {
+            const stamp = stamps.has(JSON.stringify(mark));
+            for (const body of bodies) {
+              const neighbour = body !== foe && body !== own;
+              if (stamp && neighbour) {
+                continue;
+              }
+              for (const point of mark.points) {
+                if (Math.abs(point.x - body.at.x) <= COLUMN && point.y < lineY(body)) {
+                  over.push(
+                    `${JSON.stringify(point)} over ${JSON.stringify(body.at)} at ${String(age)} s`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(over).toEqual([]);
+    },
+  );
+
+  it("the bite and the crit mark are left out only where they cannot clear a line, never exempted", () => {
+    // Each placing, critted: how many bites and whether the crit mark is drawn.
+    const crit = { ...FOE, critical: true };
+    const placings: [string, ImpactFrame][] = [
+      ["west", land(0.05, crit)],
+      ["east", land(0.05, crit, EAST)],
+      ["north", land(0.05, crit, NORTH)],
+      ["south", land(0.05, crit, SOUTH)],
+      ["north, row 12", land(0.05, crit, NORTH_12)],
+      ["south, row 13", land(0.05, crit, SOUTH_13)],
+      ["gone, facing north", land(0.05, { ...crit, ...FACING_NORTH }, GONE)],
+      ["gone, facing south", land(0.05, { ...crit, ...FACING_SOUTH }, GONE)],
+      [
+        "west, neighbours east",
+        land(0.05, {}, { hits: [hit(crit), beside(330, 330), beside(330, 268)] }),
+      ],
+      ["north, neighbour east", land(0.05, {}, { ...NORTH, hits: [hit(crit), beside(338, 300)] })],
+      [
+        "east, neighbour south-west",
+        land(0.05, {}, { ...EAST, hits: [hit(crit), beside(268, 332)] }),
+      ],
+      [
+        "west, neighbour over the near rim",
+        land(0.05, {}, { hits: [hit(crit), beside(282, 272)] }),
+      ],
+      [
+        "west, neighbour south-west, line at the chest",
+        land(0.05, {}, { hits: [hit(crit), beside(278, 318)] }),
+      ],
+      [
+        "west, neighbour south-west, line under the chest",
+        land(0.05, {}, { hits: [hit(crit), beside(278, 322)] }),
+      ],
+    ];
+    const seen = placings.map(([name, frame]) => {
+      const drawn = air(I1_SIGNATURES[0], frame);
+      return [name, bites(drawn).length, coloured(drawn, CRIT_FLASH).length > 0];
+    });
+    expect(seen).toEqual(EXPECTED_MARKS);
+  });
+
+  it.each(I1_SIGNATURES)(
+    "%s: stills under reduced motion, a held line with its bite and stamp",
+    (id) => {
+      const still = (age: number) => land(age, { critical: true }, { reducedMotion: true });
+      const early = air(id, still(0.01));
+      expect(early.length).toBeGreaterThan(0);
+      expect(early.every((mark) => mark.alpha > 0)).toBe(true);
+      expect(blades(early)).toHaveLength(1);
+      expect(bites(early)).toHaveLength(1);
+      expect(air(id, still(0.1))).toEqual(early);
+      // Held as 1H1's, to the over-body cap's still flash, then gone.
+      expect(air(id, still(STILL_FLASH - 0.01))).toEqual(early);
+      expect(air(id, still(STILL_FLASH))).toEqual([]);
+      expect(ground(id, still(0.01))).toEqual(ground(id, still(0.5)));
+      expect(ground(id, still(0.01))).toEqual(weight(still(0.01)));
+    },
+  );
+
+  it.each(I1_SIGNATURES)("%s: nothing of the blow stays once the impact ends", (id) => {
+    expect(blades(air(id, land(BLOW_SECONDS + 0.01, ALL_I1)))).toEqual([]);
+    expect(air(id, land(BLOW_SECONDS + 0.1, ALL_I1))).toEqual([]);
+    const life = impactOf(id).life(land(0, ALL_I1));
+    expect(air(id, land(life, ALL_I1))).toEqual([]);
+    expect(ground(id, land(life, ALL_I1))).toEqual([]);
+  });
+});
+
+/**
+ * The bite and the crit mark per placing, critted: [placing, bites drawn,
+ * crit mark drawn]. Both are left out, never exempted, only where a
+ * neighbour's line sits at the foe's chest just inside its column: there
+ * neither can clear it (#5652, #5589).
+ */
+const EXPECTED_MARKS: readonly (readonly [string, number, boolean])[] = [
+  ["west", 1, true],
+  ["east", 1, true],
+  ["north", 1, true],
+  ["south", 1, true],
+  ["north, row 12", 1, true],
+  ["south, row 13", 1, true],
+  ["gone, facing north", 1, true],
+  ["gone, facing south", 1, true],
+  ["west, neighbours east", 1, true],
+  ["north, neighbour east", 1, true],
+  ["east, neighbour south-west", 1, true],
+  ["west, neighbour over the near rim", 1, true],
+  ["west, neighbour south-west, line at the chest", 0, false],
+  ["west, neighbour south-west, line under the chest", 1, true],
+];
+
+/** Neighbours close by the near rim, whose lines lie over, at and under the foe's chest. */
+function nearRim(age: number, field: Partial<ImpactHit>): ImpactFrame[] {
+  return [beside(282, 272), beside(278, 318), beside(278, 322)].map((neighbour) =>
+    land(age, field, { hits: [hit({ ...FOE, ...field }), neighbour] }),
+  );
+}
