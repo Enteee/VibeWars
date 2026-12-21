@@ -105,8 +105,11 @@ The four G marks, in the places the earlier boards left free:
   (decision 3).
 - **The ringing.** Three sparks in the renderer's Dazed colour thrown
   off the print along the blow and past the body, each smaller and
-  fainter than the last, a short lit tail behind each, gone in 300 ms.
+  fainter than the last, a lit tail behind each, gone in 300 ms.
   Thrown in a line where the renderer's Dazed cue circles the head.
+  Each is a thin sliver along the throw, never the cue's four-point
+  star: on a fallen Dazed foe both show at once, in one colour, so
+  the shape is what tells the strike that rang from the daze (#5574).
 - **The dust.** From the lying body's floor edge, one low chain of
   four puffs in D's cripple tan with a dark underside to each blinded
   neighbour's feet, growing and thinning toward it, never above its

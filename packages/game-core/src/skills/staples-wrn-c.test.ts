@@ -234,6 +234,18 @@ describe("Pulverizing Smash (#2406)", () => {
     expect(foe.statuses.has("deep-wound")).toBe(false);
   });
 
+  it("logs Weakness and Deep Wound on a knocked-down foe only (#5574)", () => {
+    const applied = (events: readonly CombatEvent[]): string[] =>
+      events.flatMap((event) =>
+        event.kind === "status-applied" && event.targetId === "f" ? [event.statusId] : [],
+      );
+    expect(applied(attack(PULVERIZING, warrior(), down()).events).sort()).toEqual([
+      "deep-wound",
+      "weakness",
+    ]);
+    expect(applied(attack(PULVERIZING, warrior(), body("f")).events)).toEqual([]);
+  });
+
   it("a Blinded miss on a knocked-down foe gives nothing", () => {
     const foe = down();
     expect(failed(attack(PULVERIZING, blinded(warrior()), foe, blocking()).events)).toBe(true);
