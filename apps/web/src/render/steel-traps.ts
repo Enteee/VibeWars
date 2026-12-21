@@ -105,7 +105,7 @@ const BOMB = 0x2c2c36;
 const BOMB_LIT = 0x5a5a6a;
 /** The blind cue's smoke edge: `SMOKE_COLOUR`'s own rim. */
 const SMOKE_EDGE = 0x7d7d99;
-const WATER = 0x9fe0d6;
+export const WATER = 0x9fe0d6;
 const WATER_DEEP = 0x2e6e68;
 const STONE = 0x9a958a;
 const STONE_DARK = 0x45413a;
@@ -1120,7 +1120,7 @@ function markBounds(x: number, y: number, radius: number): Box {
 
 function springImpact(trap: Trap): ImpactArt {
   return {
-    life: () => Math.max(trap.seconds, MARK_SECONDS),
+    life: () => Math.max(trap.seconds, MARK_SECONDS, RISE_SECONDS),
     paintGround(painter, frame) {
       // The laying message has no hits: the gather was the take, and it draws nothing.
       if (frame.hits.length > 0 && !trap.air) {

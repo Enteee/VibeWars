@@ -790,7 +790,8 @@ function fireArea(
     dashed: index % 2 === 1,
     endsAt: (round + 1) * FIRE_AREA_SECONDS - index,
     durationSeconds: FIRE_AREA_SECONDS,
-    armed: false,
+    // An ally's trap as the team's list sends it, a foe's as the sprung area everyone sees (#5583).
+    armed: index % 2 === 0,
   };
 }
 

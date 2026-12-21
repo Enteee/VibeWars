@@ -1,20 +1,23 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { DROP_COLOUR, DUST_COLOUR } from "./body-conditions.js";
+import { DROP_COLOUR, DUST_COLOUR, SMOKE_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
 import {
   signatureOf,
   type CastFrame,
   type GroundAuraArt,
   type GroundAuraFrame,
+  type GroundPulseArt,
+  type GroundPulseFrame,
   type ImpactArt,
   type ImpactFrame,
+  type ImpactHit,
   type Point,
 } from "./skill-signatures.js";
 import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
 import { OVER_HEAD } from "./steel-arrows.js";
-import { LAID_FADE, LINE_HALF, SMALL_TALL, WIRE } from "./steel-traps.js";
-import { VENOM } from "./steel-venoms.js";
-import { CASTER_TALL, SPARK } from "./steel-vocab.js";
+import { LAID_FADE, LINE_HALF, SMALL_TALL, WATER, WELL_R, WIRE } from "./steel-traps.js";
+import { EMBER, VENOM } from "./steel-venoms.js";
+import { CASTER_TALL, ENERGY, SPARK } from "./steel-vocab.js";
 
 const BARBED = "ranger.barbed-trap";
 const NEST = "ranger.vipers-nest";
@@ -356,6 +359,263 @@ describe("reduced motion (#5582)", () => {
   });
 
   it.each(FIVE)("%s gathers at its level under reduced motion", (id) => {
+    expect(holding(id, casting(id, 0.1), true)).toEqual(holding(id, casting(id, 0.9), true));
+  });
+});
+
+const FLAME = "ranger.flame-trap";
+const DUST = "ranger.dust-trap";
+const SPIKE = "ranger.spike-trap";
+const SMOKE = "ranger.smoke-trap";
+const SPRING = "ranger.healing-spring";
+const FOUR = [FLAME, DUST, SPIKE, SMOKE] as const;
+const ODD = [...FOUR, SPRING] as const;
+
+function wellOf(): GroundPulseArt {
+  const art = signatureOf(SPRING)?.groundPulse;
+  if (art === undefined) {
+    throw new Error(`${SPRING} has no ground pulse`);
+  }
+  return art;
+}
+
+/** Healing Spring placed at 10 s: five pulses 2 s apart, over at 20. */
+function wellFrame(clock: number, reducedMotion = false): GroundPulseFrame {
+  return {
+    x: TRAP.x,
+    y: TRAP.y,
+    radius: 40,
+    clock,
+    startedAt: 10,
+    endsAt: 20,
+    pulses: [10, 12, 14, 16, 18],
+    reducedMotion,
+    seed: 3,
+  };
+}
+
+/** Every mark at once, for the bar line: the knock, every condition, the snuff and the rise. */
+const everything = (at: Point, tall: number): ImpactHit =>
+  hit({
+    at,
+    tall,
+    damage: 1,
+    burned: true,
+    healed: 1,
+    knocked: true,
+    interrupted: true,
+    applied: ["crippled", "bleeding", "poison", "blind", "dazed"],
+  });
+
+describe("the multi-pulse and odd traps' hooks (#5583)", () => {
+  it.each(FOUR)("%s has a cast, a ground aura and an impact, and nothing else", (id) => {
+    const signature = signatureOf(id);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.groundAura).toBeDefined();
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.groundPulse).toBeUndefined();
+    expect(signature?.projectile).toBeUndefined();
+    expect(signature?.onBody).toBeUndefined();
+  });
+
+  it("gives Healing Spring a cast, a ground pulse and an impact, and no ground aura", () => {
+    const signature = signatureOf(SPRING);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.groundPulse).toBeDefined();
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.groundAura).toBeUndefined();
+  });
+
+  it.each(ODD)("%s declares no caster or hit bounds", (id) => {
+    expect("casterBounds" in impactOf(id)).toBe(false);
+    expect("hitBounds" in impactOf(id)).toBe(false);
+  });
+
+  it.each(FOUR)("%s lies small and still at the trap's centre, fading as it lay", (id) => {
+    const art = auraOf(id);
+    const painted = marks((painter) => art.paintGround(painter, laidFrame));
+    expect(painted.length).toBeGreaterThan(0);
+    expect(marks((painter) => art.paintGround(painter, { ...laidFrame, clock: 40 }))).toEqual(
+      painted,
+    );
+    for (const p of points(painted)) {
+      expect(Math.hypot(p.x - TRAP.x, p.y - TRAP.y)).toBeLessThan(20);
+    }
+    expect(art.aftermathSeconds).toBe(LAID_FADE);
+  });
+
+  it.each(FOUR)("%s draws nothing for the laying message", (id) => {
+    expect(sprung(id, springAt(0.1, []))).toEqual([]);
+  });
+});
+
+describe("the marks (#5583)", () => {
+  it("licks a burned foe and not one unburned", () => {
+    const burned = sprung(FLAME, springAt(0.1, [hit({ damage: 1, burned: true })]));
+    const not = sprung(FLAME, springAt(0.1, [hit({ damage: 1 })]));
+    expect(coloured(burned, EMBER).length).toBeGreaterThan(coloured(not, EMBER).length);
+  });
+
+  it("veils a blinded foe, with the star only when dazed too", () => {
+    const blind = sprung(DUST, springAt(0.1, [hit({ damage: 1, applied: ["blind"] })]));
+    const not = sprung(DUST, springAt(0.1, [hit({ damage: 1 })]));
+    const dazed = sprung(SMOKE, springAt(0.1, [hit({ damage: 0, applied: ["blind", "dazed"] })]));
+    const blindOnly = sprung(SMOKE, springAt(0.1, [hit({ damage: 0, applied: ["blind"] })]));
+    expect(coloured(blind, SMOKE_COLOUR).length).toBeGreaterThan(
+      coloured(not, SMOKE_COLOUR).length,
+    );
+    expect(coloured(blindOnly, SPARK_COLOUR)).toEqual([]);
+    expect(coloured(dazed, SPARK_COLOUR).length).toBeGreaterThan(0);
+  });
+
+  it("heaves a knocked foe in the nick's place, and nicks one still down", () => {
+    const at = { x: 340, y: 300 };
+    const knocked = sprung(SPIKE, springAt(0.1, [hit({ at, damage: 1, knocked: true })]));
+    const down = sprung(SPIKE, springAt(0.1, [hit({ at, damage: 1 })]));
+    const none = sprung(SPIKE, springAt(0.1, [hit({ at, damage: 0 })]));
+    expect(coloured(knocked, SPARK).length).toBe(coloured(none, SPARK).length);
+    expect(coloured(down, SPARK).length).toBeGreaterThan(coloured(none, SPARK).length);
+    expect(knocked.length).toBeGreaterThan(none.length);
+  });
+
+  it("snuffs an interrupted foe and nothing for one not", () => {
+    const veiled = { damage: 0, applied: ["blind", "dazed"] } as const;
+    const snuffed = sprung(SMOKE, springAt(0.1, [hit({ ...veiled, interrupted: true })]));
+    const not = sprung(SMOKE, springAt(0.1, [hit({ ...veiled })]));
+    expect(coloured(snuffed, ENERGY).length).toBeGreaterThan(0);
+    expect(coloured(not, ENERGY)).toEqual([]);
+  });
+
+  it("draws Smoke Trap no nick: its hit has no damage", () => {
+    const painted = sprung(SMOKE, springAt(0.1, [hit({ damage: 0, applied: ["blind"] })]));
+    expect(coloured(painted, SPARK)).toEqual([]);
+  });
+
+  it("raises one rise per body healed, whatever the count, and nothing for none", () => {
+    const one = sprung(SPRING, springAt(0.1, [hit({ damage: 0, healed: 1 })]));
+    const two = sprung(SPRING, springAt(0.1, [hit({ damage: 0, healed: 2 })]));
+    expect(coloured(one, WATER).length).toBeGreaterThan(0);
+    expect(two).toEqual(one);
+    expect(sprung(SPRING, springAt(0.1, [hit({ damage: 0, healed: 0 })]))).toEqual([]);
+  });
+
+  it.each(ODD)("%s is gone by the end of its life", (id) => {
+    const art = impactOf(id);
+    const frame = springAt(art.life(springAt(0, [hit()])) + 0.01, [
+      everything({ x: 320, y: 300 }, 28),
+    ]);
+    expect(sprung(id, frame).filter((mark) => mark.alpha > 0)).toEqual([]);
+  });
+});
+
+describe("the well (#5583)", () => {
+  const welled = (clock: number, reducedMotion = false): Mark[] =>
+    marks((painter) => wellOf().paintBurst(painter, wellFrame(clock, reducedMotion)));
+
+  it("wells at each of the frame's pulses and nothing between", () => {
+    for (const pulse of [10, 12, 14, 16, 18]) {
+      expect(welled(pulse + 0.1).length).toBeGreaterThan(0);
+      expect(welled(pulse + 1)).toEqual([]);
+    }
+    expect(welled(9.9)).toEqual([]);
+  });
+
+  it("lies still round the centre, ten stones inside the ring, and fades as it lay", () => {
+    const art = wellOf();
+    const painted = marks((painter) => art.paintGround(painter, wellFrame(11)));
+    expect(painted.length).toBeGreaterThan(0);
+    expect(marks((painter) => art.paintGround(painter, wellFrame(15)))).toEqual(painted);
+    for (const p of points(painted)) {
+      expect(Math.hypot(p.x - TRAP.x, p.y - TRAP.y)).toBeLessThan(WELL_R + 4);
+    }
+    expect(art.aftermathSeconds).toBe(LAID_FADE);
+    expect(marks((painter) => art.paintAir(painter, wellFrame(10.1)))).toEqual([]);
+  });
+
+  it("runs its ripple out to the area's edge and stays in bounds", () => {
+    const box = wellOf().bounds(TRAP.x, TRAP.y, 40);
+    for (const clock of [10.05, 10.3, 10.55]) {
+      for (const p of points(welled(clock))) {
+        expect(p.x).toBeGreaterThanOrEqual(box.left);
+        expect(p.x).toBeLessThanOrEqual(box.right);
+        expect(p.y).toBeGreaterThanOrEqual(box.top);
+        expect(p.y).toBeLessThanOrEqual(box.bottom);
+      }
+    }
+    const reach = (clock: number): number =>
+      Math.max(...points(welled(clock)).map((p) => Math.hypot(p.x - TRAP.x, p.y - TRAP.y)));
+    expect(reach(10.5)).toBeGreaterThan(reach(10.05));
+    expect(reach(10.5)).toBeGreaterThan(30);
+  });
+
+  it("holds one frame of the welling at half reach under reduced motion", () => {
+    expect(welled(10.05, true)).toEqual(welled(10.4, true));
+    const reach = Math.max(
+      ...points(welled(10.05, true)).map((p) => Math.hypot(p.x - TRAP.x, p.y - TRAP.y)),
+    );
+    expect(reach).toBeLessThan(WELL_R + (40 - WELL_R) * 0.5 + 2);
+  });
+});
+
+describe("the bar line (#5583)", () => {
+  const ages = [0.02, 0.1, 0.2, 0.3, 0.45, 0.55];
+
+  // Every mark at once on 162 frames: the wide clouds take seconds to record.
+  it.each(ODD)(
+    "%s keeps every mark under each body's bar line and inside bounds",
+    { timeout: 30_000 },
+    (id) => {
+      const art = impactOf(id);
+      const box = art.bounds(TRAP.x, TRAP.y, 81);
+      for (const { tall } of BODIES) {
+        for (const at of SPOTS) {
+          for (const age of ages) {
+            const painted = sprung(id, springAt(age, [everything(at, tall)]));
+            const line = at.y - tall - OVER_HEAD;
+            for (const p of points(painted)) {
+              if (Math.abs(p.x - at.x) <= LINE_HALF) {
+                expect(p.y, JSON.stringify({ tall, at, age })).toBeGreaterThanOrEqual(line - 1e-9);
+              }
+              expect(p.x).toBeGreaterThanOrEqual(box.left);
+              expect(p.x).toBeLessThanOrEqual(box.right);
+              expect(p.y).toBeGreaterThanOrEqual(box.top);
+              expect(p.y).toBeLessThanOrEqual(box.bottom);
+            }
+          }
+        }
+      }
+    },
+  );
+
+  it.each([FLAME, SPIKE])(
+    "%s holds its spring under the smallest body standing on the trap",
+    (id) => {
+      for (const age of [0.02, 0.1, 0.2, 0.3]) {
+        const painted = sprung(id, springAt(age, [hit({ at: { x: 380, y: 400 }, damage: 0 })]));
+        const spring = painted.filter((mark) =>
+          mark.points.every((p) => Math.hypot(p.x - TRAP.x, p.y - TRAP.y) < 40),
+        );
+        expect(spring.length).toBeGreaterThan(0);
+        expect(topmost(spring)).toBeGreaterThanOrEqual(TRAP.y - SMALL_TALL - OVER_HEAD - 1e-9);
+      }
+    },
+  );
+});
+
+describe("reduced motion (#5583)", () => {
+  it.each(ODD)("%s holds one still frame of its spring and marks", (id) => {
+    const hits = [everything({ x: 320, y: 300 }, 28)];
+    const early = sprung(id, springAt(0.02, hits, true));
+    expect(early.length).toBeGreaterThan(0);
+    expect(sprung(id, springAt(0.12, hits, true))).toEqual(early);
+  });
+
+  it("stands the flare at its full 15 u", () => {
+    const flare = sprung(FLAME, springAt(0.02, [hit({ at: { x: 380, y: 400 }, damage: 0 })], true));
+    expect(TRAP.y - topmost(coloured(flare, EMBER))).toBeGreaterThanOrEqual(14);
+  });
+
+  it.each(ODD)("%s gathers at its level under reduced motion", (id) => {
     expect(holding(id, casting(id, 0.1), true)).toEqual(holding(id, casting(id, 0.9), true));
   });
 });
