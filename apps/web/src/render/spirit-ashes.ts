@@ -77,8 +77,6 @@ import { CASTER_TALL } from "./steel-vocab.js";
 export const PAYOUT_SECONDS = 0.6;
 /** How long Khanhei's bite plays at the attacker, s (#5604). */
 export const BITE_SECONDS = 0.3;
-/** How long a reduced-motion still that stands "for one frame" shows, s: one at the slowest the scene draws. */
-const STILL_FRAME_SECONDS = 0.05;
 /** How long the urn's thread of ash takes to rise, s: Vorizun's. */
 const THREAD_SECONDS = 1.6;
 /** The share of a payout at its end over which it fades. */
@@ -321,28 +319,23 @@ export function biteBounds(x: number, y: number): Box {
   };
 }
 
-/** How long the bite shows: its 0.3 s, or one frame under reduced motion. */
-function biteLife(reducedMotion: boolean): number {
-  return reducedMotion ? STILL_FRAME_SECONDS : BITE_SECONDS;
-}
-
 /**
  * Khanhei's per-hit message (#5604): the bite at each attacker it took
  * from, the barb lit at its weapon hand, three flakes off it; and 7D1's
  * settle at the holder only when the steal healed it. Nothing for the
- * cast's mark. Under reduced motion the bite is the lit barb for one frame
- * and the settle its settled still.
+ * cast's mark. Under reduced motion the bite is the lit barb held for its
+ * 0.3 s and the settle its settled still.
  */
 const KHANHEI_BITE: ImpactArt = {
   life(frame) {
-    const bite = frame.hits.some(bitten) ? biteLife(frame.reducedMotion) : 0;
+    const bite = frame.hits.some(bitten) ? BITE_SECONDS : 0;
     return Math.max(bite, frame.hits.some(settled) ? PAYOUT_SECONDS : 0);
   },
   paintGround() {
     // The bite is at the hand, the settle in the air.
   },
   paintAir(painter, frame) {
-    if (frame.age < biteLife(frame.reducedMotion)) {
+    if (frame.age < BITE_SECONDS) {
       const t = clamp01(frame.age / BITE_SECONDS);
       frame.hits.forEach((hit, index) => {
         if (bitten(hit)) {

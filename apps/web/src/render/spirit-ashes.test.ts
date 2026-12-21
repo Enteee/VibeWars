@@ -633,15 +633,15 @@ describe("Restoration, the held ashes (#5604)", () => {
       expect(struck(art(), strike(BITE_SECONDS + 0.01, { hits: [attacker] }))).toEqual([]);
     });
 
-    it("is the lit barb for one frame under reduced motion, no flakes", () => {
+    it("is the lit barb held for the bite's life under reduced motion, no flakes", () => {
       const still = (age: number) =>
         struck(art(), strike(age, { hits: [attacker], reducedMotion: true }));
-      expect(art().life(strike(0, { hits: [attacker], reducedMotion: true }))).toBeLessThanOrEqual(
-        0.05,
-      );
+      expect(art().life(strike(0, { hits: [attacker], reducedMotion: true }))).toBe(BITE_SECONDS);
       expect(lit(still(0))).toBe(true);
       expect(still(0).some((m) => m.colour === ASH_PALE)).toBe(false);
-      expect(still(0.06)).toEqual([]);
+      // A frame slower than 20 fps still paints it, and the same still.
+      expect(still(0.1)).toEqual(still(0));
+      expect(still(BITE_SECONDS + 0.01)).toEqual([]);
       // The settle stands as its still for its 0.6 s.
       const settle = (age: number) =>
         struck(art(), strike(age, { hits: [holderHit], reducedMotion: true }));
