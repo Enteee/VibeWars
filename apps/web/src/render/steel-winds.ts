@@ -7,7 +7,7 @@
  * Zephyr, Roaring Winds and Favorable Winds pay nothing.
  *
  * - **The patch** (`spiritBody`), keyed on the body's `creatureSkillId`:
- *   one bold silhouette at the stag's feet, squashed 0.74 down, lit from the
+ *   one bold silhouette at the stag's feet, squashed by `VIEW_SQUASH`, lit from the
  *   north-west, casting its own shape 1.4 u south-east, still. The chaff, a
  *   straw bar combed by two husk grooves; the curl, one leaf-green comma
  *   curling in; the fan, grass laid flat in a wedge opening east from a
@@ -21,6 +21,7 @@
  * nothing fills the reach, and nothing of ours loops.
  */
 
+import { VIEW_SQUASH } from "./camera.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import {
   fill,
@@ -51,8 +52,6 @@ export const DUST = 0xbdb2a0;
 const DUST_LIT = 0xe4dccd;
 const DUST_DARK = 0x5e5649;
 
-/** The ground squash every board K patch shares with J's: across 1, down 0.74. */
-export const SQUASH = 0.74;
 /** How far the chaff and the chevron reach east of the feet, u: the study's `PATCH_R`. */
 export const PATCH_R = {
   winnowing: 8.5,
@@ -61,7 +60,7 @@ export const PATCH_R = {
 
 /** A local point `x` across and `y` down (before the squash) about `p`, opened `k`. */
 function at(p: Point, x: number, y: number, k: number): Point {
-  return { x: p.x + x * k, y: p.y + y * k * SQUASH };
+  return { x: p.x + x * k, y: p.y + y * k * VIEW_SQUASH };
 }
 
 /** The south-east shadow of an outline: the same shape moved 1.4 u down-right, not an oval. */
@@ -108,11 +107,11 @@ function litEdge(
 
 // --- The patches ---------------------------------------------------------------------
 
-/** Winnowing: a straight swath of straw 17 by 6 u, rounded at both ends, a little off east-west, two husk grooves along it. */
+/** Winnowing: a straight swath of straw 17 by 5.6 u, rounded at both ends, a little off east-west, two husk grooves along it. */
 const chaff: Patch = (painter, p, k, alpha) => {
   const long = PATCH_R.winnowing;
-  const half = 3.1;
-  const tilt = -0.12;
+  const half = 2.8;
+  const tilt = -0.09;
   const c = Math.cos(tilt);
   const s = Math.sin(tilt);
   const local = (x: number, y: number): Point => at(p, x * c - y * s, x * s + y * c, k);
@@ -129,7 +128,7 @@ const chaff: Patch = (painter, p, k, alpha) => {
   castShadow(painter, outline, alpha);
   blot(painter, outline, CHAFF, HUSK, alpha);
   litEdge(painter, outline, p, CHAFF_LIT, alpha);
-  for (const y of [-1.05, 1.05]) {
+  for (const y of [-0.95, 0.95]) {
     line(painter, [local(-long + 2.2, y), local(long - 2.2, y)], 0.9, HUSK, 0.9 * alpha);
   }
 };
@@ -201,16 +200,16 @@ const chevron: Patch = (painter, p, k, alpha) => {
   const tip = PATCH_R["favorable-winds"];
   const outline = [
     at(p, tip, 0, k),
-    at(p, -2.6, -8.4, k),
-    at(p, -7.6, -8.4, k),
+    at(p, -2.6, -7.6, k),
+    at(p, -7.6, -7.6, k),
     at(p, 1.6, 0, k),
-    at(p, -7.6, 8.4, k),
-    at(p, -2.6, 8.4, k),
+    at(p, -7.6, 7.6, k),
+    at(p, -2.6, 7.6, k),
   ];
   castShadow(painter, outline, alpha);
   blot(painter, outline, DUST, DUST_DARK, alpha);
-  line(painter, [at(p, -4.6, -7.4, k), at(p, 4.4, -0.6, k)], 1.1, DUST_LIT, 0.85 * alpha);
-  line(painter, [at(p, -4.8, 7, k), at(p, 3, 1.4, k)], 0.8, DUST_DARK, 0.7 * alpha);
+  line(painter, [at(p, -4.6, -6.7, k), at(p, 4.4, -0.6, k)], 1.1, DUST_LIT, 0.85 * alpha);
+  line(painter, [at(p, -4.8, 6.3, k), at(p, 3, 1.3, k)], 0.8, DUST_DARK, 0.7 * alpha);
 };
 
 // --- The tokens ----------------------------------------------------------------------
