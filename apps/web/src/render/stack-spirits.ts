@@ -1,5 +1,6 @@
 import { SPIRIT_CORE, SPIRIT_GREEN } from "./creature-shape.js";
-import { ellipse, type StackSlice } from "./sprite-stack.js";
+import { VIEW_SQUASH } from "./camera.js";
+import { ellipse, STACK_STEP, type StackSlice } from "./sprite-stack.js";
 import type { Point } from "./weapon-mark-geometry.js";
 
 /**
@@ -172,8 +173,8 @@ export function ghostSpiritSlices(): readonly StackSlice[] {
 }
 
 /** Holy gold at `t` 0, its pale light at 1 (#4430): a ranger's spirit, told from the green ghost. */
-const STAG_GOLD = 0xffd96b;
-const STAG_LIGHT = 0xfff8dc;
+export const STAG_GOLD = 0xffd96b;
+export const STAG_LIGHT = 0xfff8dc;
 /** The stag's eye. */
 const STAG_EYE = 0x101418;
 
@@ -235,6 +236,23 @@ const TINE: readonly (readonly [number, number])[] = [
 const HALO_X = 14;
 const HALO_UP = 38;
 const HALO_R = 9;
+
+/**
+ * The centre of the halo a stag of `radius` at `at` draws (#5607), world px:
+ * its slices' centre, forward along `facing` (radians) in the stag's plane,
+ * squashed as `placeSlices` places them, and `bob` px lower as the figure bobs.
+ */
+export function stagHalo(at: Point, facing: number, radius: number, bob: number): Point {
+  const forward = stagX(HALO_X) * radius;
+  return {
+    x: at.x + Math.cos(facing) * forward,
+    y:
+      at.y +
+      Math.sin(facing) * forward * VIEW_SQUASH -
+      (stagLift(HALO_UP) + 1) * STACK_STEP * radius +
+      bob,
+  };
+}
 
 /**
  * A ranger's spirit as a stacked figure (#4430): the holy stag of the

@@ -1,6 +1,7 @@
 import type { CreatureLook } from "@vibewars/game-core";
 import type { CombatMessage } from "@vibewars/game-session";
 
+import { isSpiritLook } from "./creature-shape.js";
 import { seeded } from "./dark-strikes.js";
 import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
@@ -359,9 +360,14 @@ export function spiritBounds(x: number, y: number, tall: number, bob = 0): Box {
 
 // --- Arrivals and departures -------------------------------------------------------
 
-/** Where a binding spirit was last seen: what its wind needs once it is gone. */
+/**
+ * Where a spirit was last seen: what its wind, or a nature spirit's plain end
+ * (#5607), needs once it is gone.
+ */
 export interface SpiritSeen {
   readonly id: string;
+  /** Binding or nature (#5607): the scene ends each its own way. */
+  readonly creatureLook: CreatureLook;
   readonly position: Point;
   readonly layer: number;
   readonly radius: number;
@@ -385,11 +391,11 @@ export interface SpiritBody {
 }
 
 /**
- * The binding spirits that arrived and left between `previous` and
- * `actors`, and what to remember for the next snapshot: `risenChanges`'
- * contract. An arrival is a living binding spirit whose id was not seen; a
- * departure, a seen id that is gone. With no `previous`, a scene's first
- * snapshot, nothing arrived.
+ * The spirits that arrived and left between `previous` and `actors`, and
+ * what to remember for the next snapshot: `risenChanges`' contract. An
+ * arrival is a living spirit, binding or nature (#5607), whose id was not
+ * seen; a departure, a seen id that is gone. With no `previous`, a scene's
+ * first snapshot, nothing arrived.
  */
 export function spiritChanges<T extends SpiritBody>(
   previous: ReadonlyMap<string, SpiritSeen> | undefined,
@@ -399,11 +405,13 @@ export function spiritChanges<T extends SpiritBody>(
   const seen = new Map<string, SpiritSeen>();
   const arrived: T[] = [];
   for (const actor of actors) {
-    if (actor.creatureLook !== BINDING_LOOK || actor.dead) {
+    const look = actor.creatureLook;
+    if (look === undefined || !isSpiritLook(look) || actor.dead) {
       continue;
     }
     seen.set(actor.id, {
       id: actor.id,
+      creatureLook: look,
       position: actor.position,
       layer: actor.layer,
       radius: actor.radius,
