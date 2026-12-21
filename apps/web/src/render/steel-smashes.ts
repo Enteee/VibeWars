@@ -23,8 +23,10 @@
  * payoff is the read. G's own two looks:
  *
  * - **The ringing** (Overbearing Smash, `applied` holding `dazed`): three
- *   sparks in the renderer's Dazed colour thrown off the print along the blow,
- *   at most E's cap upward, each smaller and fainter, on a short lit tail.
+ *   slivers in the renderer's Dazed colour thrown off the print along the blow,
+ *   at most E's cap upward, each smaller and fainter, on a lit tail. Long and
+ *   thin along the throw, never the cue's own four-point stars, so a fallen
+ *   Dazed foe shows the strike that rang and the daze it left apart.
  * - **The dust** (Belly Smash): from the target's floor edge, a low chain of
  *   four tan puffs with a dark underside to each blinded neighbour's feet,
  *   drawn from `frame.hits`, bowed round any column it would cross.
@@ -51,19 +53,21 @@ import {
   type SmashPayoff,
 } from "./steel-hammers.js";
 import { heldStance, paintBreaker, throwOf } from "./steel-sweeps.js";
-import { along, CASTER_TALL, chestAt, star, step, stroke, turn } from "./steel-vocab.js";
+import { along, CASTER_TALL, chestAt, step, stroke, turn } from "./steel-vocab.js";
 
 /** How far A's glint reaches round the Warrior's hand: its star, px. */
 const GLINT_REACH = 5;
 
-/** The ringing's sparks: how far out along the throw, how far to the side of it, and their stars' radii, px. */
+/** The ringing's slivers: how far out along the throw, how far to the side of it, and their half-lengths, px. */
 const SPARK_OUT = [6, 11, 16] as const;
 const SPARK_SIDE = 3.2;
-const SPARK_RADII = [2.4, 1.9, 1.4] as const;
+const SPARK_RADII = [3.2, 2.6, 2] as const;
 /** Each spark's lit tail behind it: long and wide, px. */
-const SPARK_TAIL = 3;
+const SPARK_TAIL = 4;
 const SPARK_TAIL_WIDE = 0.9;
-/** How far out the sparks start, of their way, as they fly. */
+/** A sliver's half-width, of its half-length: a streak, not a star. */
+const SLIVER_WIDE = 0.3;
+/** How far out the slivers start, of their way, as they fly. */
 const SPARK_FROM = 0.6;
 
 /** The dust's dark underside, what keeps the tan puffs on a pale floor. */
@@ -133,9 +137,9 @@ export const FORCEFUL_BLOW = smashSignature(
 export const AUSPICIOUS_BLOW = smashSignature({ print: 1, stamp: 1 }, { frame: [smashGlint] });
 
 /**
- * The ringing, when the smash Dazed the foe: three sparks thrown off the print
+ * The ringing, when the smash Dazed the foe: three slivers thrown off the print
  * along the blow, at most E's cap upward, each smaller and fainter than the
- * last and a little to alternate sides, each with a short lit tail behind it,
+ * last and a little to alternate sides, each with a lit tail behind it,
  * held out of every band as the print is.
  */
 export const ringing: SmashPayoff = (painter, frame, hit, landing, alpha) => {
@@ -151,9 +155,18 @@ export const ringing: SmashPayoff = (painter, frame, hit, landing, alpha) => {
     const radius = SPARK_RADII[index] ?? 0;
     const thrown = step(step(landing.line.print, way, out * flown), side, (index - 1) * SPARK_SIDE);
     const spark = hold(thrown, radius + SPARK_TAIL, landing.line.bands);
-    const tail = step(spark, way, -SPARK_TAIL);
+    const tail = step(spark, way, -radius - SPARK_TAIL);
     stroke(painter, [tail, spark], SPARK_TAIL_WIDE, SPARK_COLOUR, (0.6 - 0.12 * index) * alpha);
-    star(painter, spark, radius, SPARK_COLOUR, (1 - 0.2 * index) * alpha);
+    painter.fillStyle(SPARK_COLOUR, (1 - 0.2 * index) * alpha);
+    painter.fillPoints(
+      [
+        step(spark, way, radius),
+        step(spark, side, radius * SLIVER_WIDE),
+        step(spark, way, -radius),
+        step(spark, side, -radius * SLIVER_WIDE),
+      ],
+      true,
+    );
   });
 };
 

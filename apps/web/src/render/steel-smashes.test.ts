@@ -626,6 +626,19 @@ describe("Hammer Mastery, the smashes on the fallen (#5574)", () => {
     expect(alphas[2]).toBeLessThan(alphas[1] ?? 0);
   });
 
+  it("Overbearing Smash: each spark a sliver, never the Dazed cue's four-point star", () => {
+    for (const spark of sparks(
+      air("warrior.overbearing-smash", land(0.2, { applied: ["dazed"], tall: LYING })),
+    )) {
+      const [tip, left, back, right] = spark.points;
+      if (tip === undefined || left === undefined || back === undefined || right === undefined) {
+        throw new Error("no sliver");
+      }
+      expect(spark.points).toHaveLength(4);
+      expect(apart(tip, back)).toBeGreaterThan(3 * apart(left, right));
+    }
+  });
+
   it("Overbearing Smash aimed up the screen: the sparks skid sideways, rising at most the cap", () => {
     for (const frame of [
       land(0.2, { applied: ["dazed"] }, SOUTH),
