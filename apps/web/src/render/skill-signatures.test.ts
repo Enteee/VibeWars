@@ -174,6 +174,8 @@ describe("the signature registry (#5272)", () => {
  * So are the Ritualist's weapon spells (#5555), whose strike draws only
  * Sundering's rider on a cracked hit and whose lay shows its link count under
  * reduced motion: spirit-weapons.test.ts tests them.
+ * So are Brambles' thorns and Quicksand's sink (#5607), drawn only on a hit
+ * that bled or lost Energy: steel-rituals.test.ts tests them.
  * So are the Restoration weapon spells (#5571), whose strike draws only a
  * steal back with both its ends, or Shadow's blind on a blinded foe:
  * spirit-guards.test.ts tests them.
@@ -310,6 +312,8 @@ const FLOURISHES: readonly string[] = [
   "ranger.antidote-signet",
   "ranger.apply-poison",
   "ranger.choking-gas",
+  "ranger.brambles",
+  "ranger.quicksand",
   "ritualist.brutal-weapon",
   "ritualist.ghostly-weapon",
   "ritualist.guided-weapon",

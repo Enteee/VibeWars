@@ -632,6 +632,39 @@ export interface OnBodyEnd {
   paint(painter: SignaturePainter, frame: OnBodyFrame, t: number): void;
 }
 
+/**
+ * One frame of a standing nature spirit (#5607), as its skill's art sees it:
+ * only what the snapshot already holds, never its life or time left.
+ */
+export interface SpiritBodyFrame {
+  /** Its feet, world px, lifted by its layer. */
+  readonly at: Point;
+  /** The centre of the halo its figure draws, world px, bob and all (`stagHalo`). */
+  readonly halo: Point;
+  /** How tall its figure stands, px: its bar line is `at.y - tall - OVER_HEAD`. */
+  readonly tall: number;
+  /** How far its figure bobs down this frame, px; 0 under reduced motion. */
+  readonly bob: number;
+  readonly reducedMotion: boolean;
+  readonly seed: number;
+}
+
+/**
+ * A nature ritual's look on the spirit it plants (#5607): read by the scene
+ * as `signatureOf(actor.creatureSkillId)?.spiritBody` for a living
+ * `nature-spirit` body. Web only: the skill id is the body's, on the wire.
+ */
+export interface SpiritBodyArt {
+  /** Paints the patch of changed land at its feet, `open` 0..1: on its layer's ground, under bodies. */
+  paintPatch(painter: SignaturePainter, frame: SpiritBodyFrame, open: number): void;
+  /** Paints the token on its ink disc at the halo: over bodies, facing the camera. */
+  paintToken(painter: SignaturePainter, frame: SpiritBodyFrame): void;
+  /** The patch's own earth: the clods its killed end throws are this colour. */
+  readonly earth: number;
+  /** Everything it, its arrival and its ends may paint, world px. */
+  bounds(frame: SpiritBodyFrame): Box;
+}
+
 /** A skill's own look (#5272), on top of the type language of docs/art/3191-skill-visuals.md. */
 export interface SkillSignature {
   /** A pulse ground effect: drawn each frame from its pulse schedule. */
@@ -646,6 +679,8 @@ export interface SkillSignature {
   readonly impact?: ImpactArt;
   /** Its status on the bodies that carry it (#5283). */
   readonly onBody?: OnBodyArt;
+  /** The nature spirit it plants (#5607): the patch at its feet and the token in its halo. */
+  readonly spiritBody?: SpiritBodyArt;
 }
 
 /** Skills' signature looks by skill id (#5330). */

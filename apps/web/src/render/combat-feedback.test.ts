@@ -179,10 +179,15 @@ function floated(
   return shown(events, cause, { floatingText: true }).texts;
 }
 
-/** A binding spirit as the scene last observed it (#5511). */
-function seenSpirit(id: string, creatureSkillId: string): SpiritSeen {
+/** A spirit as the scene last observed it (#5511): a binding one unless `creatureLook` says (#5607). */
+function seenSpirit(
+  id: string,
+  creatureSkillId: string,
+  creatureLook: CreatureLook = "binding-spirit",
+): SpiritSeen {
   return {
     id,
+    creatureLook,
     position: { x: 0, y: 0 },
     layer: 0,
     radius: 10,
@@ -3069,6 +3074,7 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
   });
   const looks: Readonly<Record<string, CreatureLook>> = {
     shelter: "binding-spirit",
+    stag: "nature-spirit",
     rat: "rat",
   };
   const lookOf = (id: string): CreatureLook | undefined => looks[id];
@@ -3100,6 +3106,18 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
     });
     expect(spiritDeathsOf(killed("shelter"), lookOf)).toEqual(["shelter"]);
     expect(spiritDeathsOf(killed("rat"), lookOf)).toEqual([]);
+  });
+
+  it("is a death on a nature spirit too (#5607), and no payment", () => {
+    const killed: CombatMessage = {
+      ...paid("me", "shelter", 0),
+      events: [
+        { kind: "damage", targetId: "stag", amount: 40, unreduced: 40, critical: false },
+        { kind: "death", targetId: "stag" },
+      ],
+    };
+    expect(spiritDeathsOf(killed, lookOf)).toEqual(["stag"]);
+    expect(spiritPaymentsOf(paid("stag", "shelter", 51), lookOf)).toEqual([]);
   });
 
   it("crumbles and snaps a spirit the snapshot no longer holds but the scene still knows", () => {
@@ -3150,6 +3168,100 @@ describe("spiritPaymentsOf and spiritDeathsOf (#5511)", () => {
     expect(SNAPSHOT.players.some((p) => p.sessionId === "shelter")).toBe(false);
     expect(payments).toEqual([{ spiritId: "shelter", statusId: "shelter", amount: 51 }]);
     expect(deaths).toEqual(["shelter"]);
+  });
+});
+
+describe("the ground rituals' messages (#5607)", () => {
+  /** A ritual's message: its cast from the Ranger, or a trigger with the stag as its source. */
+  const message = (
+    casterSessionId: string,
+    skillId: string,
+    events: CombatMessage["events"],
+  ): CombatMessage => ({
+    casterSessionId,
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("gives Brambles' trigger one hit on the knocked body with bleeding applied, not at the stag", () => {
+    const strike = signatureStrikeOf(
+      message("stag", "ranger.brambles", [
+        { kind: "damage", targetId: "foe", amount: 5, unreduced: 5, critical: false },
+        { kind: "status-applied", targetId: "foe", statusId: "bleeding", durationSeconds: 17 },
+      ]),
+    );
+    expect(strike?.onCaster).toBe(false);
+    expect(strike?.hits.map((hit) => [hit.id, hit.damage, hit.applied])).toEqual([
+      ["foe", 1, ["bleeding"]],
+    ]);
+  });
+
+  it("gives Quicksand's trigger a hit on the bearer that lost Energy, whatever the amount", () => {
+    const strike = signatureStrikeOf(
+      message("stag", "ranger.quicksand", [{ kind: "energy-loss", targetId: "foe", amount: 1 }]),
+    );
+    expect(strike?.onCaster).toBe(false);
+    expect(strike?.hits.map((hit) => [hit.id, hit.energyLost])).toEqual([["foe", 1]]);
+  });
+
+  it.each(["ranger.brambles", "ranger.quicksand"])(
+    "gives %s's cast message, skill-used alone, no hit, at the Ranger",
+    (skillId) => {
+      const strike = signatureStrikeOf(
+        message("me", skillId, [{ kind: "skill-used", casterId: "me", skillId, targetId: "me" }]),
+      );
+      expect(strike).toMatchObject({ onCaster: true, hits: [] });
+    },
+  );
+
+  it("kills a nature spirit the scene still knows once it has left the snapshot", () => {
+    const stag: SpiritSeen = seenSpirit("stag", "ranger.brambles", "nature-spirit");
+    const deaths: string[] = [];
+    const payments: SpiritPayment[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: () => undefined,
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: () => undefined,
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addSpiritPayments: (paidNow) => payments.push(...paidNow),
+        addSpiritDeaths: (ids) => deaths.push(...ids),
+        addSignetConsumed: () => undefined,
+        seenSpirit: (id) => (id === "stag" ? stag : undefined),
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
+        addLifeBurst: () => undefined,
+        lightSpirits: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      message("me", "", [
+        { kind: "damage", targetId: "stag", amount: 40, unreduced: 40, critical: false },
+        { kind: "death", targetId: "stag" },
+      ]),
+      SNAPSHOT,
+      0,
+      { floatingText: true },
+    );
+    expect(deaths).toEqual(["stag"]);
+    expect(payments).toEqual([]);
   });
 });
 

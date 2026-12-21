@@ -3,6 +3,7 @@ import {
   getSkill,
   MINIMAL_GW_INSPIRED_PVP_V1 as RULESET,
   MatchSimulation,
+  RANGE_NATURE_RITUAL,
   STARTER_BUILDS,
   type PlayerBuild,
   loadoutOf,
@@ -165,6 +166,53 @@ function bound(actor: RenderableActor, kinds: readonly string[]): RenderableActo
         creatureLook: "binding-spirit",
         creatureSkillId: skillId,
         radius: CREATURE_DRAWN_RADIUS["binding-spirit"],
+      };
+}
+
+/**
+ * `scene` on another floor (#5607): `&map=id&cx=x&cy=y` moves its camera there,
+ * `&zoom=z` sets its zoom, and every body moves with the camera; `&lift=px` raises the camera
+ * alone, for bodies a deck lifts.
+ */
+function onMapAsked(scene: DiagramScene, query: URLSearchParams): DiagramScene {
+  const map = query.get("map");
+  if (map === null) {
+    return scene;
+  }
+  const x = Number(query.get("cx") ?? scene.camera.x);
+  const y = Number(query.get("cy") ?? scene.camera.y);
+  const dx = x - scene.camera.x;
+  const dy = y - scene.camera.y;
+  return {
+    ...scene,
+    map,
+    camera: {
+      ...scene.camera,
+      x,
+      y: y + Number(query.get("lift") ?? 0),
+      zoom: Number(query.get("zoom") ?? scene.camera.zoom),
+    },
+    actors: scene.actors.map((actor) => ({ ...actor, x: actor.x + dx, y: actor.y + dy })),
+    creatures: scene.creatures.map((creature) => ({
+      ...creature,
+      x: creature.x + dx,
+      y: creature.y + dy,
+    })),
+  };
+}
+
+/** `?rituals`' body: a crowd creature among the first of `kinds` stands as the nature spirit of its ritual (#5607). */
+function planted(actor: RenderableActor, kinds: readonly string[]): RenderableActor {
+  const index = Number(actor.id.replace("scene-creature-", ""));
+  const skillId = actor.id.startsWith("scene-creature-") ? kinds[index] : undefined;
+  return skillId === undefined
+    ? actor
+    : {
+        ...actor,
+        creatureLook: "nature-spirit",
+        creatureSkillId: skillId,
+        radius: CREATURE_DRAWN_RADIUS["nature-spirit"],
+        auraRadius: RANGE_NATURE_RITUAL,
       };
 }
 
@@ -352,7 +400,8 @@ async function mountMap(
  * blow every `TURN_EVERY` s, and each body as its statuses change over, so a
  * reversal it wears, or one just leaving, opens on its chest (#5394).
  */
-export async function showScene(parent: HTMLElement, scene: DiagramScene): Promise<void> {
+export async function showScene(parent: HTMLElement, given: DiagramScene): Promise<void> {
+  const scene = onMapAsked(given, new URLSearchParams(window.location.search));
   const setup = sceneSetup(scene);
   const { viewport, snapshot, connection, ground } = await mountMap(
     parent,
@@ -364,7 +413,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   if (scene.altHeld === true) {
     viewport.scene.setHeldBelow(() => true);
   }
-  const live = BENCH_SCENES.includes(scene);
+  const live = BENCH_SCENES.some((bench) => bench.id === scene.id);
   const query = new URLSearchParams(window.location.search);
   viewport.scene.setCreatureFigures(!query.has("discs"));
   const sparks = live && query.has("sparks");
@@ -425,6 +474,16 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   let turnAt = 0;
   let turned = 0;
   const turnRounds: number[] = [];
+  // `?rituals` plants the crowd's first creatures as every ritual with a `spiritBody` (#5607). Each
+  // `RITUAL_CYCLE` one leaves the snapshot and comes back (a plain end, then an arrival), every
+  // other one killed first, a `death` layering its crack over the close; and a stag's Brambles
+  // bleeds a body and its Quicksand drains one, in turn, through the match's feedback path.
+  const rituals = live && query.has("rituals");
+  const ritualKinds = Object.keys(SKILL_SIGNATURES).filter(
+    (id) => SKILL_SIGNATURES[id]?.spiritBody !== undefined,
+  );
+  let ritualRound = -1;
+  let ritualPaid = 0;
   let hits = 0;
   let framesSince = -1;
   let base: ArenaSnapshot | undefined;
@@ -567,7 +626,50 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           turn(base.actors[(turned * 3) % base.actors.length]?.id ?? "");
         }
       }
-      if ((fireAreas || statusLooks || locks) && base !== undefined) {
+      let actors = base?.actors;
+      if (rituals && base !== undefined) {
+        actors = ritualBeat(base.actors, clock, ritualKinds);
+        const round = Math.floor(clock / RITUAL_CYCLE);
+        const into = clock - round * RITUAL_CYCLE;
+        const match = connection.getSnapshot();
+        const feedback = (casterId: string, skillId: string, events: LockEvent[]): void => {
+          showCombatFeedback(viewport.scene, message(casterId, skillId, events), match, ground, {
+            floatingText: true,
+          });
+        };
+        if (round !== ritualRound && into >= RITUAL_GONE) {
+          ritualRound = round;
+          if (round % 2 === 1) {
+            feedback("", "", [
+              { kind: "death", targetId: `scene-creature-${String(round % ritualKinds.length)}` },
+            ]);
+          }
+        }
+        while (ritualPaid * RITUAL_PAY <= clock) {
+          const beat = ritualPaid % RITUAL_PAYOFFS.length;
+          ritualPaid += 1;
+          const [skillId, index, times] = RITUAL_PAYOFFS[beat] ?? ["ranger.brambles", 1, 1];
+          const stag = `scene-creature-${String(ritualKinds.indexOf(skillId))}`;
+          const targetId = base.actors[index]?.id ?? "";
+          for (let paid = 0; paid < times; paid += 1) {
+            feedback(
+              stag,
+              skillId,
+              skillId === "ranger.brambles"
+                ? [
+                    { kind: "damage", targetId, amount: 5, unreduced: 5, critical: false },
+                    { kind: "status-applied", targetId, statusId: "bleeding", durationSeconds: 17 },
+                  ]
+                : [{ kind: "energy-loss", targetId, amount: 1 }],
+            );
+          }
+        }
+      }
+      if (
+        (fireAreas || statusLooks || locks || rituals) &&
+        base !== undefined &&
+        actors !== undefined
+      ) {
         viewport.scene.setSnapshot({
           ...base,
           clock,
@@ -575,8 +677,8 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             ? scene.actors.map((at, index) => fireArea(areaSkills, index, at, clock))
             : base.groundEffects,
           actors: statusLooks
-            ? base.actors.map((actor, index) => wearing(actor, wornIds, index, clock))
-            : base.actors,
+            ? actors.map((actor, index) => wearing(actor, wornIds, index, clock))
+            : actors,
         });
       }
       return;
@@ -585,6 +687,14 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
     base = withCreatures(snapshot(), scene);
     if (spirits) {
       base = { ...base, actors: base.actors.map((actor) => bound(actor, spiritKinds)) };
+    }
+    if (rituals) {
+      base = { ...base, actors: base.actors.map((actor) => planted(actor, ritualKinds)) };
+    }
+    // `&layer=n` stands every body on that layer: a deck's floor (#5607).
+    const layer = query.get("layer");
+    if (layer !== null) {
+      base = { ...base, actors: base.actors.map((actor) => ({ ...actor, layer: Number(layer) })) };
     }
     viewport.scene.setSnapshot(base);
     framesSince = 0;
@@ -624,6 +734,80 @@ const FLASH_SKILLS: readonly string[] = [...SKILLS_BY_ID.values()]
 /** How often a Domination skill is cast, s per body, and a flash lockout lands, s. */
 const LOCK_EVERY = 16;
 const LOCKOUT_EVERY = 0.25;
+/**
+ * `?rituals`' payoffs in turn (#5607): the skill, the body it lands on by index (an ally
+ * and a foe knocked down, a foe casting, an ally swinging) and how many messages at once.
+ */
+const RITUAL_PAYOFFS: readonly (readonly [string, number, number])[] = [
+  ["ranger.brambles", 1, 1],
+  ["ranger.quicksand", 9, 1],
+  ["ranger.brambles", 10, 1],
+  ["ranger.quicksand", 3, 2],
+];
+
+/**
+ * `?rituals`' bodies at `clock` (#5607): each stag faces its own quarter, the Ranger plants
+ * each cycle, the payoffs' bodies lie, cast and swing, and one stag leaves at
+ * `RITUAL_GONE`: back at `RITUAL_BACK` after a killed or plain end, or, every other cycle,
+ * replaced by a new stag of its ritual 24 u beside it for the rest of the cycle.
+ */
+function ritualBeat(
+  bodies: readonly RenderableActor[],
+  clock: number,
+  kinds: readonly string[],
+): RenderableActor[] {
+  const round = Math.floor(clock / RITUAL_CYCLE);
+  const into = clock - round * RITUAL_CYCLE;
+  const leaving = `scene-creature-${String(round % kinds.length)}`;
+  const replaced = round % 2 === 0;
+  const cast = (elapsed: number, total: number): { elapsed: number; total: number } => ({
+    elapsed: elapsed % total,
+    total,
+  });
+  const out: RenderableActor[] = [];
+  for (const [index, actor] of bodies.entries()) {
+    const kind =
+      actor.creatureLook === "nature-spirit" ? kinds.indexOf(actor.creatureSkillId ?? "") : -1;
+    const body: RenderableActor =
+      kind >= 0
+        ? { ...actor, facing: (kind % 4) * (Math.PI / 2) }
+        : actor.profession === "ranger" && actor.team === "ally"
+          ? {
+              ...actor,
+              spellCast:
+                into < RITUAL_CAST
+                  ? { skillId: kinds[round % kinds.length] ?? "", ...cast(into, RITUAL_CAST) }
+                  : undefined,
+            }
+          : index === 1 || index === 10
+            ? { ...actor, knockedDown: true, knockdownRemaining: 1, knockdownTotal: 2 }
+            : index === 9
+              ? { ...actor, spellCast: { skillId: "elementalist.fireball", ...cast(clock, 2) } }
+              : index === 3
+                ? { ...actor, attackCast: cast(clock, 1.33) }
+                : actor;
+    const away = into >= RITUAL_GONE && (replaced || into < RITUAL_BACK);
+    if (actor.id !== leaving || !away) {
+      out.push(body);
+    }
+    if (actor.id === leaving && away && replaced) {
+      out.push({
+        ...body,
+        id: `${actor.id}-r${String(round)}`,
+        position: { x: actor.position.x + 24, y: actor.position.y },
+      });
+    }
+  }
+  return out;
+}
+
+/** `?rituals`' cycle, s: a stag leaves at `RITUAL_GONE` and is back at `RITUAL_BACK`; a payoff each `RITUAL_PAY` (#5607). */
+const RITUAL_CYCLE = 3;
+const RITUAL_GONE = 1.6;
+const RITUAL_BACK = 2.2;
+const RITUAL_PAY = 0.8;
+/** How long `?rituals`' Ranger plants for, s: a nature ritual's 2 s cast. */
+const RITUAL_CAST = 2;
 /** How often `&blocks` blocks a swing, s (#5392). */
 const BLOCK_EVERY = 0.3;
 /** The conditions `?fire` gives its bodies, two each in turn: a clot's and a plague's (#5378). */
