@@ -11,7 +11,13 @@ import {
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
 import { guardSpell } from "../spirit-guards.js";
-import { handHeal } from "../spirit-heals.js";
+import {
+  CAUTERY_SIGNET,
+  DRAW_SPIRIT,
+  FLESH_OF_MY_FLESH,
+  handHeal,
+  SPIRIT_TRANSFER,
+} from "../spirit-heals.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
 import { weaponSpell } from "../spirit-weapons.js";
@@ -84,4 +90,9 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.mending-grip": handHeal("mending-grip"),
   "ritualist.soothing-memories": handHeal("soothing-memories"),
   "ritualist.ghostmirror-light": handHeal("ghostmirror-light"),
+  // Restoration board E, the costly hands (#5619): the raise, the drain, the arrival and the sear.
+  "ritualist.flesh-of-my-flesh": FLESH_OF_MY_FLESH,
+  "ritualist.spirit-transfer": SPIRIT_TRANSFER,
+  "ritualist.draw-spirit": DRAW_SPIRIT,
+  "ritualist.cautery-signet": CAUTERY_SIGNET,
 };
