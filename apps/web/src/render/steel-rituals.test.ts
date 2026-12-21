@@ -14,15 +14,18 @@ import { HEXAGON_SCALE } from "./creature-shape.js";
 import { creatureLayers } from "./sprite-stack.js";
 import { STAG_GOLD, stagHalo, stagSpiritSlices } from "./stack-spirits.js";
 import { OVER_HEAD } from "./steel-arrows.js";
+import { EMBER } from "./steel-venoms.js";
 import {
   ARRIVAL_SECONDS,
   ARRIVAL_TO,
   arrivalOpen,
   CANE,
+  DAY,
   CLOD_REACH,
   FLAT,
   INK,
   INK_R,
+  NIGHT,
   KILLED_END_SECONDS,
   paintArrivalMotes,
   paintArrivalRing,
@@ -31,10 +34,14 @@ import {
   PATCH_REACH,
   PLAIN_END_SECONDS,
   plantSpot,
+  RIME,
   SAND,
   SINK_SECONDS,
   sinkAt,
   SNAP_SECONDS,
+  SNOW,
+  SNOW_SHADE,
+  SPROUT,
   STILL_K,
   THORN,
   THORNS_SECONDS,
@@ -47,6 +54,13 @@ const QUICKSAND = "ranger.quicksand";
 const BRAMBLES = "ranger.brambles";
 const TRANQUILITY = "ranger.tranquility";
 const FIVE = [FROZEN, MUDDY, QUICKSAND, BRAMBLES, TRANQUILITY] as const;
+const CONFLAGRATION = "ranger.conflagration";
+const GREATER = "ranger.greater-conflagration";
+const WINTER = "ranger.winter";
+const RENEWAL = "ranger.natures-renewal";
+const EQUINOX = "ranger.equinox";
+const SEASONS = [CONFLAGRATION, GREATER, WINTER, RENEWAL, EQUINOX] as const;
+const TEN = [...FIVE, ...SEASONS] as const;
 
 /** The nature spirit's drawn radius and how tall its stag stands, px. */
 const STAG_R = 12.5;
@@ -82,6 +96,24 @@ function stag(facing = 0, bob = 0, reducedMotion = false): SpiritBodyFrame {
 
 function points(painted: readonly Mark[]): Point[] {
   return painted.flatMap((mark) => mark.points);
+}
+
+/** How far `p` lies past the stag's team plate, a pointy-top hexagon of circumradius r * HEXAGON_SCALE at the feet; negative inside. */
+function pastPlate(p: Point): number {
+  const dx = Math.abs(p.x - FEET.x);
+  const dy = Math.abs(p.y - FEET.y);
+  const apothem = (STAG_R * HEXAGON_SCALE * Math.sqrt(3)) / 2;
+  return Math.max(dx, dx / 2 + (dy * Math.sqrt(3)) / 2) - apothem;
+}
+
+/** How far a patch's ink, its black shadow aside, reaches past the plate in each quarter: north-west, north-east, south-west, south-east. */
+function pastPlateByQuarter(painted: readonly Mark[]): number[] {
+  const out = [-Infinity, -Infinity, -Infinity, -Infinity];
+  for (const p of points(painted.filter((mark) => mark.colour !== 0x000000))) {
+    const quarter = (p.x < FEET.x ? 0 : 1) + (p.y < FEET.y ? 0 : 2);
+    out[quarter] = Math.max(out[quarter] ?? -Infinity, pastPlate(p));
+  }
+  return out;
 }
 
 function topmost(painted: readonly Mark[]): number {
@@ -146,7 +178,7 @@ function widthOf(mark: Mark | undefined): number {
 }
 
 describe("the ground rituals' hooks (#5607)", () => {
-  it.each(FIVE)("%s plants and stands, and has no area, shot, body look or bounds hook", (id) => {
+  it.each(TEN)("%s plants and stands, and has no area, shot, body look or bounds hook", (id) => {
     const signature = signatureOf(id);
     expect(signature?.cast).toBeDefined();
     expect(signature?.spiritBody).toBeDefined();
@@ -158,22 +190,22 @@ describe("the ground rituals' hooks (#5607)", () => {
     expect(signature?.impact !== undefined && "hitBounds" in signature.impact).toBe(false);
   });
 
-  it("gives only Quicksand and Brambles an impact, Quicksand's on Energy-loss hits", () => {
+  it("gives only Quicksand and Brambles an impact, Quicksand's on Energy-loss hits: the seasons pay nothing", () => {
     expect(signatureOf(QUICKSAND)?.impact?.energyLossHits).toBe(true);
     expect(signatureOf(BRAMBLES)?.impact).toBeDefined();
     expect(signatureOf(BRAMBLES)?.impact?.energyLossHits).toBeUndefined();
-    for (const id of [FROZEN, MUDDY, TRANQUILITY]) {
+    for (const id of [FROZEN, MUDDY, TRANQUILITY, ...SEASONS]) {
       expect(signatureOf(id)?.impact).toBeUndefined();
     }
   });
 
   it("gives each ritual its own earth and a patch of its own", () => {
-    const earths = FIVE.map((id) => bodyOf(id).earth);
-    expect(new Set(earths).size).toBe(5);
-    const looks = FIVE.map((id) =>
+    const earths = TEN.map((id) => bodyOf(id).earth);
+    expect(new Set(earths).size).toBe(10);
+    const looks = TEN.map((id) =>
       JSON.stringify(marks((painter) => bodyOf(id).paintPatch(painter, stag(), 1))),
     );
-    expect(new Set(looks).size).toBe(5);
+    expect(new Set(looks).size).toBe(10);
   });
 });
 
@@ -268,7 +300,7 @@ describe("the token (#5607)", () => {
     }
   });
 
-  it.each(FIVE)(
+  it.each(TEN)(
     "%s draws its token on its ink disc at the halo, at four facings and any bob",
     (id) => {
       for (const facing of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
@@ -291,7 +323,7 @@ describe("the token (#5607)", () => {
     },
   );
 
-  it.each(FIVE)("%s's token stays under the stag's bar line at any bob", (id) => {
+  it.each(TEN)("%s's token stays under the stag's bar line at any bob", (id) => {
     for (const facing of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       for (const bob of [-2, 2]) {
         const frame = stag(facing, bob);
@@ -301,7 +333,7 @@ describe("the token (#5607)", () => {
     }
   });
 
-  it.each(FIVE)("%s's patch and token are still: the same every frame", (id) => {
+  it.each(TEN)("%s's patch and token are still: the same every frame", (id) => {
     const art = bodyOf(id);
     const once = marks((painter) => {
       art.paintPatch(painter, stag(), 1);
@@ -315,17 +347,18 @@ describe("the token (#5607)", () => {
     expect(marks((painter) => art.paintPatch(painter, stag(), 0))).toEqual([]);
   });
 
-  it.each(FIVE)("%s's patch lies at the feet, under the bar line, past the team plate", (id) => {
+  it.each(TEN)("%s's patch lies at the feet, under the bar line, past the team plate", (id) => {
     const patch = marks((painter) => bodyOf(id).paintPatch(painter, stag(), 1));
     expect(topmost(patch)).toBeGreaterThanOrEqual(FEET.y - STAG_TALL - OVER_HEAD);
-    // Some of it shows past the stag's team plate, a hexagon of circumradius r * HEXAGON_SCALE.
-    const plate = STAG_R * HEXAGON_SCALE;
+    // It shows past the stag's team plate in every quarter round the feet, its shadow aside.
+    for (const [quarter, past] of pastPlateByQuarter(patch).entries()) {
+      expect(past, `quarter ${String(quarter)}`).toBeGreaterThanOrEqual(2);
+    }
     const reach = Math.max(...points(patch).map((p) => Math.hypot(p.x - FEET.x, p.y - FEET.y)));
-    expect(reach).toBeGreaterThan(plate + 2);
     expect(reach).toBeLessThanOrEqual(PATCH_REACH + 1e-9);
   });
 
-  it.each(FIVE)("%s's bounds hold its scaled patch, token, arrival and both ends", (id) => {
+  it.each(TEN)("%s's bounds hold its scaled patch, token, arrival and both ends", (id) => {
     const art = bodyOf(id);
     for (const facing of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
       for (const bob of [-2, 2]) {
@@ -355,7 +388,7 @@ describe("the token (#5607)", () => {
 describe("the planting (#5607)", () => {
   const spot = plantSpot({ x: 200, y: 281 }, { x: 1, y: 0 });
 
-  it.each(FIVE)("%s opens its gold ring at the feet, r 2 to 9 u with the bar", (id) => {
+  it.each(TEN)("%s opens its gold ring at the feet, r 2 to 9 u with the bar", (id) => {
     let last = 0;
     for (const progress of [0, 0.25, 0.5, 1]) {
       const [ring] = goldRings(planted(id, casting(id, progress)));
@@ -394,7 +427,7 @@ describe("the planting (#5607)", () => {
     expect(released(0.05).some((mark) => mark.colour === INK)).toBe(false);
   });
 
-  it.each(FIVE)("%s's planting holds under the caster's bar line", (id) => {
+  it.each(TEN)("%s's planting holds under the caster's bar line", (id) => {
     for (const progress of [0, 0.5, 1]) {
       const painted = planted(id, casting(id, progress));
       expect(topmost(painted)).toBeGreaterThanOrEqual(281 - CASTER_TALL - OVER_HEAD);
@@ -509,5 +542,78 @@ describe("the bar line, per body (#5607)", () => {
         (mark) => mark.colour === THORN,
       ),
     ).toBe(true);
+  });
+});
+
+describe("the elements and seasons (#5609)", () => {
+  const patchOf = (id: string, frame = stag()): Mark[] =>
+    marks((painter) => bodyOf(id).paintPatch(painter, frame, 1));
+  const tokenOf = (id: string, frame = stag()): Mark[] =>
+    marks((painter) => bodyOf(id).paintToken(painter, frame));
+  const gold = (painted: readonly Mark[]): Mark[] =>
+    painted.filter((mark) => mark.colour === STAG_GOLD && mark.alpha > 0);
+
+  it("rims the two elites, Greater Conflagration and Equinox, in the stag's gold, the other three not", () => {
+    for (const id of [GREATER, EQUINOX]) {
+      expect(gold(patchOf(id)).length).toBeGreaterThan(0);
+      expect(gold(tokenOf(id)).length).toBeGreaterThan(0);
+    }
+    for (const id of [CONFLAGRATION, WINTER, RENEWAL]) {
+      expect(gold(patchOf(id))).toEqual([]);
+      expect(gold(tokenOf(id))).toEqual([]);
+    }
+  });
+
+  it("tells the greater embers from the embers by size and a white-hot core, not count alone", () => {
+    const span = (painted: readonly Mark[]): number => {
+      const xs = points(painted).map((p) => p.x);
+      return Math.max(...xs) - Math.min(...xs);
+    };
+    expect(span(patchOf(GREATER))).toBeGreaterThan(span(patchOf(CONFLAGRATION)) * 1.15);
+    const white = (painted: readonly Mark[]): number =>
+      painted.filter((mark) => mark.name === "fillCircle" && mark.colour === 0xffffff).length;
+    expect(white(patchOf(GREATER))).toBe(5);
+    expect(white(patchOf(CONFLAGRATION))).toBe(0);
+    expect(white(tokenOf(GREATER))).toBe(1);
+    expect(white(tokenOf(CONFLAGRATION))).toBe(0);
+  });
+
+  it.each([
+    [CONFLAGRATION, EMBER, EMBER],
+    [GREATER, EMBER, EMBER],
+    [WINTER, SNOW_SHADE, SNOW_SHADE],
+    [RENEWAL, SPROUT, SPROUT],
+    [EQUINOX, DAY, NIGHT],
+  ])("lays %s's own mark out past the team plate, west and east", (id, west, east) => {
+    const past = (colour: number, side: number): number =>
+      Math.max(
+        ...points(patchOf(id).filter((mark) => mark.colour === colour))
+          .filter((p) => Math.sign(p.x - FEET.x) === side)
+          .map(pastPlate),
+      );
+    expect(past(west, -1)).toBeGreaterThanOrEqual(1);
+    expect(past(east, 1)).toBeGreaterThanOrEqual(1);
+  });
+
+  it("lays the frost soft white, never the rime's crust, and splits the balance day west, night east", () => {
+    expect(patchOf(WINTER).some((mark) => mark.colour === SNOW)).toBe(true);
+    expect(patchOf(WINTER).some((mark) => mark.colour === RIME)).toBe(false);
+    const centreOf = (colour: number): Point =>
+      middleOf(points(patchOf(EQUINOX).filter((mark) => mark.colour === colour)));
+    expect(centreOf(DAY).x).toBeLessThan(FEET.x);
+    expect(centreOf(NIGHT).x).toBeGreaterThan(FEET.x);
+  });
+
+  it("stands the sprouts' seedlings above the feet and still under the stag's bar line, at any bob", () => {
+    for (const bob of [-2, 0, 2]) {
+      const sprouts = patchOf(RENEWAL, stag(0, bob));
+      const stems = sprouts.filter((mark) => mark.colour === SPROUT);
+      expect(topmost(stems)).toBeLessThan(FEET.y - 8);
+      expect(topmost(sprouts)).toBeGreaterThanOrEqual(FEET.y - STAG_TALL - OVER_HEAD);
+    }
+  });
+
+  it.each(SEASONS)("%s draws nothing for its cast message, which has no hits", (id) => {
+    expect(signatureOf(id)?.impact).toBeUndefined();
   });
 });

@@ -121,16 +121,49 @@ function perp(d: Point): Point {
   return { x: -d.y, y: d.x };
 }
 
+/** A unit circle cut in `count`: the cosines and sines of its steps, `(index / count) * TURN`. */
+export interface UnitRing {
+  readonly cos: readonly number[];
+  readonly sin: readonly number[];
+}
+
+const RINGS = new Map<number, UnitRing>();
+
+/**
+ * The unit circle cut in `count`, worked out once per count (#5604): an
+ * ellipse is drawn hundreds of times a frame, its steps never change.
+ */
+export function unitRing(count: number): UnitRing {
+  let ring = RINGS.get(count);
+  if (ring === undefined) {
+    const steps = Array.from({ length: count }, (_, index) => (index / count) * TURN);
+    ring = { cos: steps.map(Math.cos), sin: steps.map(Math.sin) };
+    RINGS.set(count, ring);
+  }
+  return ring;
+}
+
 /** An ellipse's outline round `c`, turned `angle`, as points. */
 function ellipse(c: Point, rx: number, ry: number, angle = 0, count = 10): Point[] {
+  const ring = unitRing(count);
+  const points: Point[] = new Array<Point>(count);
+  if (angle === 0) {
+    for (let index = 0; index < count; index += 1) {
+      points[index] = {
+        x: c.x + (ring.cos[index] ?? 0) * rx,
+        y: c.y + (ring.sin[index] ?? 0) * ry,
+      };
+    }
+    return points;
+  }
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
-  return Array.from({ length: count }, (_, index) => {
-    const a = (index / count) * TURN;
-    const x = Math.cos(a) * rx;
-    const y = Math.sin(a) * ry;
-    return { x: c.x + x * cos - y * sin, y: c.y + x * sin + y * cos };
-  });
+  for (let index = 0; index < count; index += 1) {
+    const x = (ring.cos[index] ?? 0) * rx;
+    const y = (ring.sin[index] ?? 0) * ry;
+    points[index] = { x: c.x + x * cos - y * sin, y: c.y + x * sin + y * cos };
+  }
+  return points;
 }
 
 function fillEllipse(
@@ -194,7 +227,7 @@ export function ashDrift(
 /** The ring the arrival's ash gathers in from, px. */
 export const GATHER_RING = 26;
 /** How high over the feet the ash gathers to, px. */
-const GATHER_HEIGHT = 12;
+export const GATHER_HEIGHT = 12;
 
 /** `n` flakes condensing toward `c`, on a ring that shrinks as `t` grows: the arrival. */
 export function ashGather(
