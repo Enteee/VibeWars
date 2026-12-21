@@ -151,7 +151,7 @@ const note = (s, y = 206) => {
 const CASTER = /** @type {Pt} */ ([46, 156]); // the Ritualist
 const SP = /** @type {Pt} */ ([112, 96]); // a spirit of hers
 const FOE = /** @type {Pt} */ ([196, 150]); // the foe named
-const FOE2 = /** @type {Pt} */ ([222, 96]); // a foe near the target
+const FOE2 = /** @type {Pt} */ ([210, 96]); // a foe near the target
 const FOE3 = /** @type {Pt} */ ([160, 96]); // another
 const FRIEND = C.friend;
 const FOE_TEAM = C.foe;
@@ -203,19 +203,19 @@ const held = (kind, rnd, o = {}) => V.heldRest(kind, CASTER, FACE, rnd, o);
       foe(bot[2], { bar: false, over: V.tap(bot[2]) }),
     ],
     air:
-      ctext(70, 22, "B: Binding Chains, round the feet", 7.5, C.inkDim) +
-      ctext(180, 22, "B: Dulled Weapon, at the hand", 7.5, C.inkDim) +
+      ctext(62, 22, "B: Chains, round the feet", 7.5, C.inkDim) +
+      ctext(186, 22, "B: Dulled, at the hand", 7.5, C.inkDim) +
       ctext(44, 206, "H: the yoke", 7.5, C.inkDim) +
       ctext(126, 206, "H: the drag", 7.5, C.inkDim) +
       ctext(204, 206, "H: the tap", 7.5, C.inkDim),
   });
   // the three lids, close
-  const Z = 3.2;
+  const Z = 3;
   const VZ = spiritRestVocab(Z);
   const hs = /** @type {Pt[]} */ ([
-    [34, 160],
-    [118, 160],
-    [202, 160],
+    [42, 160],
+    [125, 160],
+    [208, 160],
   ]);
   const kinds = /** @type {RestItem[]} */ (["kuurong", "daoshen", "glaive"]);
   const lids = scene({
@@ -228,9 +228,12 @@ const held = (kind, rnd, o = {}) => V.heldRest(kind, CASTER, FACE, rnd, o);
       over: VZ.heldRest(kinds[i], h, [h[0] + 80, h[1] + 20], rnd),
     })),
     air:
-      ctext(60, 22, "the mallet: Kuurong", 7.5, C.inkDim) +
-      ctext(144, 22, "the crescent: Daoshen", 7.5, C.inkDim) +
-      ctext(228, 22, "the blade: Glaive", 7.5, C.inkDim),
+      ctext(42, 22, "Kuurong", 7.5, C.inkDim) +
+      ctext(42, 32, "the mallet", 7.5, C.inkDim) +
+      ctext(125, 22, "Daoshen", 7.5, C.inkDim) +
+      ctext(125, 32, "the crescent", 7.5, C.inkDim) +
+      ctext(208, 22, "Glaive", 7.5, C.inkDim) +
+      ctext(208, 32, "the blade", 7.5, C.inkDim),
   });
   // the drop that pays
   const h0 = /** @type {Pt} */ ([80, 150]);
@@ -268,10 +271,10 @@ const held = (kind, rnd, o = {}) => V.heldRest(kind, CASTER, FACE, rnd, o);
     name: "The family: nothing new is invented, the hex, the urn and the shard put where the message says",
     beats: [seats, lids, drop, spread],
     captions: [
-      `Five Spirit hex seats on one body each, board B's pin grammar (stake, chain, iron tag, no hue, no band) with only the seat moved. Top, board B: Binding Chains' three stakes round the feet; Dulled Weapon's one stake ahead, chained to the weapon hand. Bottom, board H: the yoke, an iron bar ${String(2 * V.YOKE_HALF)} u wide across the shoulders chained down to a stake at each side (Painful Bond); the drag, one chain laid ${String(V.DRAG_LEN)} u along the ground behind the foe (Lamentation); the tap, one chain from the chest down to a stake ahead of the feet (Renewing Surge).`,
+      `Five Spirit hex seats, board B's pin with only the seat moved. Top, B: Binding Chains' three stakes round the feet; Dulled Weapon's stake ahead, chained to the hand. Bottom, H: the yoke, a ${String(2 * V.YOKE_HALF)} u bar across the shoulders, a stake each side (Painful Bond); the drag, a ${String(V.DRAG_LEN)} u chain laid behind (Lamentation); the tap, a chain from chest to a stake ahead (Renewing Surge).`,
       `Board D's held urn with three lids of its own, at 3.2 px/u: one urn, one hue, a silhouette each, every crown under D's clamp (${f(V.REST_CROWNS.kuurong)}, ${f(V.REST_CROWNS.daoshen)} and ${f(V.REST_CROWNS.glaive)} urn units; D's tallest ${f(V.CROWN)}). The mallet says the drop knocks down; the crescent and the blade are the two edges, told apart by shape only: wide and low with two horns, or one tall edge. The tag on the body side repeats the lid as a glyph.`,
-      "The drop that pays: board B's tip, board D's ash out along the ground at the holder, and board F's shard standing in each foe the message hit, thrown from the urn's seat; board A's pin at each foe the message knocked, the body flat as the renderer lays it. No ring and no run from the holder: the drop's radius is not drawn, who was hit is the message's, and the holder may have stepped away since.",
-      `The spread, Clamor of Souls: board G's hand strike puts the shard in the targeted foe, and out of that foe's chest a straight ${String(V.SPREAD_LEN)} u streak of ash runs toward each other foe the message hit, board F's shard standing in each. Straight, single and grey: never a jagged hop, although the sim's type is lightning. The origin is the struck foe, which tells it from Destruction's urn mouth, Spirit Rift's lens and a drop's fallen urn.`,
+      "The drop that pays: board B's tip, board D's ash out along the ground at the holder, and board F's shard standing in each foe the message hit, thrown from the urn's seat; board A's pin at each foe knocked, the body flat as the renderer lays it. No ring and no run from the holder: the radius is not drawn, who was hit is the message's, and the holder may have stepped away since.",
+      `The spread, Clamor of Souls: board G's hand strike puts the shard in the targeted foe; out of that foe's chest a straight ${String(V.SPREAD_LEN)} u ash streak runs to each other foe the message hit, board F's shard in each. Straight and grey, never a jagged hop, though the sim says lightning. The origin is the struck foe, unlike Destruction's urn mouth, Spirit Rift's lens or a drop's fallen urn.`,
     ],
   });
 }
@@ -345,7 +348,7 @@ const hexBeats = (kind, targets, seed, o) => {
     captions: [
       "15 Energy, 1 s, 12 s. Board B's cast: the Ritualist's lay runs along the ground toward the target, and nothing yet on any foe. The message is one `cause: \"skill\"` entry on the target with `area` at the target (radius 81, kept by `wireCombat`), so `ImpactFrame.at` is the target's centre. No projectile.",
       "The land: `status-applied` `painful-bond` on the target and each foe within 81 of it, each `marked` once the hex has an `onBody` art. On each marked foe the yoke's two stakes drive in at the body's sides and the bar settles across the shoulders, the chains drawing taut. The 81 ring is not drawn: the foes hexed tell the reach.",
-      "Worn for 18 s: the iron bar across the shoulders, wider than the body, lit along its top edge, a chain down each side to its stake, the yoke tag on the bar. Bloodsong shoots the bearer: board F's shot and shard, the float the renderer's. The +18 joins the blow inside the sim (`bonus: blow.bonus + fromSpirit`) and leaves no event: the look adds nothing, and the bar says the hurt is bigger. Cut.",
+      "Worn for 18 s: the iron bar across the shoulders, wider than the body, lit along its top edge, a chain down each side to its stake, the yoke tag on the bar. Bloodsong shoots the bearer: board F's shot and shard, the float the renderer's. The +18 joins the blow inside the sim and leaves no event: the look adds nothing, the bar says the hurt is bigger. Cut.",
       "The end, run out at 18 s or removed: board B's 500 ms `onBody` end on each bearer. The chains crumble to ash from the bar down, the stakes fade, the bar goes with them. Each bearer ends on its own message; there is no join between them.",
     ],
   });
@@ -374,7 +377,7 @@ const hexBeats = (kind, targets, seed, o) => {
     }),
     captions: [
       "10 Energy, 1 s, 15 s. The same cast as Painful Bond's: board B's lay toward the target, `area` at the target, radius 81. Which of a spirit or a fresh corpse within earshot will count is not on the wire and is never computed here.",
-      "The land, with a spirit near: `status-applied` `lamentation` on each foe within 81 (`marked`), and in the same message a `damage` on each. On a hit that is both `marked` and `damage` ≥ 1 the drag bites: the chain laid behind the foe lights along its length, ash is thrown up off it and the tag lights, one size for every hit. The 42 is the float's. With no spirit and no corpse near: the seats settle and nothing bites, and that is true.",
+      "The land, with a spirit near: `status-applied` `lamentation` on each foe within 81 (`marked`) and a `damage` on each in the same message. On a hit both `marked` and `damage` ≥ 1 the drag bites: the laid chain lights along its length, ash is thrown up off it and the tag lights, one size. The 42 is the float's. No spirit or corpse near: nothing bites, and that is true.",
       "Worn for 17 s: one chain laid flat on the ground from the hem back to a stake behind the foe, a dark ash line under it so it reads as lying, the drag tag on the chain. The degeneration is the renderer's pips (`wire.ts` `healthPips`): the board draws nothing for them, as board B drew nothing for Binding Chains' slow.",
       "The end at 17 s or removed: board B's end on each bearer, the chain crumbling to ash from the hem out, the stake fading last. Nothing pays on the end.",
     ],
@@ -400,8 +403,8 @@ const hexBeats = (kind, targets, seed, o) => {
     captions: [
       "5 Energy, 1 s, 15 s. Board B's lay toward the one foe; no `area`. The same cast as the other two hexes: a hex is told by its seat, never by its cast.",
       "The land: `status-applied` `renewing-surge` (`marked`). The tap settles: one stake drives in ahead of the feet, a little to the side, and the chain from the chest draws taut down to its head, the tap tag sitting on the head like a cap.",
-      "Each second for 8 s (eight pulses, `status.ts`; the look reads messages and draws no count): a message under `ritualist.renewing-surge` from the Ritualist with one `damage` on the bearer and no `marked`, as Binding Chains' `bitten`. The tap runs: a core point at the chest spends itself into flakes running down the chain into the stake, a puff at the head as they arrive. One size for every pulse.",
-      "The end, run out or removed or the bearer dead: the bearer's plain `onBody` end. Separately, a message under the same id from the Ritualist with only `energy-gain` on her (`energy` true, no hits): board F's gather closes on her hand with `energyOnly` and `casterBounds`, wherever she stands. Never a thread from the bearer: no event joins them. A full Ritualist gains nothing and nothing is drawn.",
+      "Each second for 8 s (eight pulses; the look reads messages, draws no count): a message under `ritualist.renewing-surge` from the Ritualist with one `damage` on the bearer and no `marked`, as Binding Chains' `bitten`. The tap runs: a core point at the chest spends itself into flakes down the chain into the stake, a puff as they arrive. One size for every pulse.",
+      "The end, run out, removed or the bearer dead: the bearer's plain `onBody` end. Separately, a message under the same id from the Ritualist with only `energy-gain` on her (no hits): board F's gather closes on her hand with `energyOnly` and `casterBounds`, wherever she stands. Never a thread from the bearer: no event joins them. A full Ritualist: nothing is drawn.",
     ],
   });
 }
@@ -464,7 +467,7 @@ const itemBeats = (kind, seed, fourth, o = {}) => {
     captions: [
       "15 Energy, 1.5 s, 25 s, `self`. Board D's cast as it is: `skill-used` on the caster (`onCaster`), ash gathering from round the off hand into the seat, the urn condensing there and the mallet lid shutting last. An item spell drops the held ashes first (`simulation.ts` `#dropAshes`); that drop is its own message, drawn on the earlier item's art.",
       "Held for 51 s: board B's urn in the off hand, board D's seat clamp (the lid's top under r+7.5 at every facing), the mallet standing on the lid and the mallet tag on the body side. The urn is the whole look of the hold; nothing pays while held.",
-      "The drop, by run-out, another item spell, a weapon swap, the Drop button, a shadow step or a flag: the plain `onBody` end at the holder (board B's tip, board D's ash out), and a separate message under the item's id with `damage` and `knocked-down` on each foe within 109 of the holder: board F's shard in each, from the urn's seat, and board A's pin at each foe `knocked`, the body flat. No `area` on the message, so no centre and no ring.",
+      "The drop (run-out, another item spell, a weapon swap, the Drop button, a shadow step, a flag): the plain `onBody` end at the holder (board B's tip, D's ash out), and a separate message under the item's id with `damage` and `knocked-down` on each foe within 109: board F's shard in each from the urn's seat, board A's pin at each foe `knocked`. No `area`: no centre, no ring.",
       "A drop with no foe within 109: the urn falls and nothing else happens, because no payout message is sent. The 2 s and the 63 are the pips' and the float's; the 109 is not drawn. Kuurong's knockdown is iron at the feet, which tells it from Air's wind streaks (row 12).",
     ],
   });
@@ -586,7 +589,7 @@ const itemBeats = (kind, seed, fourth, o = {}) => {
     beats: [cast, land, pay, none],
     captions: [
       "10 Energy, 1 s, 8 s, `single-enemy`. Board E's hand cast toward the target. The message is one entry with `skill-used` on the target and a `damage` on each foe hit, the target's hit `targeted`; no `area` (the splash is an effect, not `skill.area`), so `at` is the first hit's feet and the target is told by `targeted`, never by order.",
-      `The land: board G's release at the hand and the shard in the \`targeted\` foe; then out of that foe's chest, a straight ${String(V.SPREAD_LEN)} u ash streak toward each other hit, board F's shard standing in each. The join is on \`targeted\` inside one message, never on time. The farther foes may lie past \`bounds\`: the art needs \`hitBounds\`. Straight and grey although the type is lightning: the type is not on the wire.`,
+      `The land: board G's release at the hand and the shard in the \`targeted\` foe; then out of that foe's chest a straight ${String(V.SPREAD_LEN)} u ash streak to each other hit, board F's shard standing in each. The join is on \`targeted\` inside one message, never on time. Farther foes may lie past \`bounds\`: the art needs \`hitBounds\`. Straight and grey although the type is lightning: the type is not on the wire.`,
       "With `energy` in the message: board F's gather closes a ring on the casting hand, with `casterBounds`, as Essence Strike's does. The event says only that Energy came; whether a spirit stood in earshot or an urn was in the hand is not on the wire and is never computed. The spirit standing here is scenery.",
       "Without `energy`: the strike and the spread alone, and nothing says why. A full caster gains nothing and `gainEnergy` sends nothing, so even with a spirit near the look may say nothing: that is true. The release has thinned to a hairline by this frame; the shards stay.",
     ],
@@ -636,7 +639,7 @@ const itemBeats = (kind, seed, fourth, o = {}) => {
     captions: [
       "3 Energy, ¼ s, 15 s, `self`. Board E's hand cast at the caster: `skill-used` on her (`onCaster`, so `playsAtCaster`), the hand raised before her, no lay and no flight. There is no target, so the hand faces where she faces.",
       "On `energy`: board F's gather, ash closing a ring onto the hand from nowhere and the core point forming there, as Signet of Spirits' does. The 15.2 is the float's. A full caster sends no `energy-gain`: nothing is drawn, and that is true.",
-      "On `casterPaid` > 0 (a `sacrifice` on the caster, no hit): board E's price at the hem, board D's take read at the caster, the ash off her hem and the ground under her darkened, with three flakes leaning low. Never sized by the 17%. `casterPaid` is 0 exactly when a spirit of any team stood in earshot, so the price's absence is the board's spirit read, as Spirit Light's is on board E.",
+      "On `casterPaid` > 0 (a `sacrifice` on the caster, no hit): board E's price at the hem, board D's take read at the caster, ash off her hem and the ground under her darkened, three flakes leaning low. Never sized by the 17%. `casterPaid` is 0 exactly when a spirit of any team stood in earshot, so the price's absence is the board's spirit read, as Spirit Light's is on board E.",
       "With a spirit near: the gather alone, no price, and the spirit is scenery: the look never finds it. Reads apart from board E's Spirit Light (a heal that runs to an ally, with the same price) by having no run and no ally, and from Essence Strike's gather (board G) by having no shard and no foe.",
     ],
   });
@@ -933,8 +936,8 @@ extraRow(
     ],
     mid: float([b1[0], b1[1] - 32], "10", HURT, 9) + float([b2[0], b2[1] - 32], "24", HURT, 9),
     air:
-      ctext(70, 180, "Renewing Surge's pulse: the tap runs", 7.5, C.inkDim) +
-      ctext(190, 180, "Binding Chains' bite: the tag lit", 7.5, C.inkDim),
+      ctext(62, 180, "Surge's pulse: the tap runs", 7.5, C.inkDim) +
+      ctext(188, 180, "Chains' bite: the tag lit", 7.5, C.inkDim),
   });
   // the five seats on a knocked foe and on a foe facing up the screen
   const k1 = /** @type {Pt} */ ([70, 120]);
@@ -946,8 +949,8 @@ extraRow(
       foe(k2, { hexed: true, over: VZ.drag(k2, [-0.3, -1]) + VZ.tap(k2) }),
     ],
     air:
-      ctext(70, 180, "the yoke on a knocked foe, A's pin", 7.5, C.inkDim) +
-      ctext(190, 180, "the drag on a foe facing up the screen", 7.5, C.inkDim),
+      ctext(62, 180, "the yoke on a knocked foe", 7.5, C.inkDim) +
+      ctext(186, 180, "the drag, facing up-screen", 7.5, C.inkDim),
   });
   extraRow(
     rows.length + 1,
@@ -955,22 +958,22 @@ extraRow(
     [
       [
         seats,
-        `Five seats at game zoom, one foe each. Chains: three stakes wide round the feet. Dulled: one stake 20 u out at the hand side with the blade. Bond: a ${String(2 * V.YOKE_HALF)} u bar across the top of the body. Lamentation: a ${String(V.DRAG_LEN)} u chain on the ground behind. Surge: one chain down the middle to a stake at the front. Each is told by where its iron sits: high and wide, low and long, mid and vertical, round the feet, or out at the hand. No cuff and no band on any. The Dark hex pools violet smoke; the Mesmer's hangs pink charms at the head.`,
+        `Five seats at game zoom, one foe each. Chains: three stakes round the feet. Dulled: a stake 20 u out at the hand side, with the blade. Bond: a ${String(2 * V.YOKE_HALF)} u bar across the top of the body. Lamentation: a ${String(V.DRAG_LEN)} u chain on the ground behind. Surge: a chain down the middle to a stake in front. Each is told by where its iron sits. Dark pools violet smoke, Mesmer hangs pink charms.`,
         STUDY,
       ],
       [
         stacked,
-        "The five stacked on one foe, and board H's three alone. Stacked, the yoke's bar is still the highest iron and the drag the only iron outside the body on the ground, so those two read; the tap and Dulled's chain cross at the front and are told by the blade and the stake's distance. Five hexes on one body is the renderer's hex arc's job, not the seats'. The three alone read as three places: top, ground, front.",
+        "The five stacked on one foe, and board H's three alone. Stacked, the yoke's bar is still the highest iron and the drag the only iron on the ground outside the body, so both read; the tap and Dulled's chain cross at the front, told by the blade and the stake's distance. Five hexes on one body is the renderer's hex arc's job. The three alone read as top, ground, front.",
         STUDY,
       ],
       [
         pulses,
-        "Renewing Surge's pulse against Binding Chains' bite, the same rule (a `damage` on a foe with no `marked`). The bite lights the shackle tag at the chest and draws the chains taut; the tap run leaves the tag where it is and sends ash down the chain into the stake, with a core point at the chest. One is a light at the chest, the other a run down the front: they read apart at 1 px/u by where the motion is.",
+        "Renewing Surge's pulse against Binding Chains' bite, the same rule (a `damage` on a foe with no `marked`). The bite lights the shackle tag at the chest and draws the chains taut; the tap run leaves the tag alone and sends ash down the chain into the stake from a core point at the chest. A light at the chest against a run down the front: apart at 1 px/u by where the motion is.",
         STUDY,
       ],
       [
         odd,
-        "Two awkward bodies. A knocked foe wearing the yoke: the bar stays at the body's top in screen space and board A's pin (Kuurong's knockdown) sits at its feet; nothing of the hex moves with the fall, as nothing of Binding Chains does. A foe facing up the screen: the drag's direction is flattened to the floor and kept down-screen, so the chain trails into view and never hides behind the body.",
+        "Two awkward bodies. A knocked foe wearing the yoke: the bar stays at the body's top in screen space and board A's pin (Kuurong's knockdown) sits at its feet; nothing of the hex moves with the fall, as nothing of Binding Chains does. A foe facing up the screen: the drag is flattened to the floor and kept down-screen, so the chain trails into view and never hides behind the body.",
         STUDY,
       ],
     ],
@@ -1102,10 +1105,10 @@ extraRow(
       VZ.lidBlown(sp, [1, 0.2], spF, 0.5, rnd) +
       bolt,
     air:
-      ctext(60, 110, "Clamor: out of the struck foe", 7.5, C.inkDim) +
-      ctext(180, 110, "F: Destruction, out of the urn's mouth", 7.5, C.inkDim) +
-      ctext(70, 212, "G: the rift's burst, out of the lens", 7.5, C.inkDim) +
-      ctext(190, 212, "Air: Chain Lightning, jagged, from the sky", 7.5, C.inkDim),
+      ctext(60, 110, "Clamor: from the struck foe", 7.5, C.inkDim) +
+      ctext(186, 110, "Destruction: the urn's mouth", 7.5, C.inkDim) +
+      ctext(64, 212, "G: Rift, out of the lens", 7.5, C.inkDim) +
+      ctext(186, 212, "Air: Chain Lightning, jagged", 7.5, C.inkDim),
   });
   // the knockdown and the offering
   const k1 = /** @type {Pt} */ ([60, 70]);
@@ -1143,22 +1146,22 @@ extraRow(
     [
       [
         lids,
-        "Fourteen held urns at game zoom: board H's three (named in ink), Vorizun's plain lid and board D's ten. At 1 px/u the lids are 7 u wide and are the close read; the tags on the body side are the far read, as board D set. The mallet's T, the crescent's U and the blade's slash are each one stroke apart from D's ten glyphs; the mallet and Vorizun's knob are the nearest pair, told by the T's bar.",
+        "Fourteen held urns at game zoom: board H's three (named in ink), Vorizun's plain lid and board D's ten. At 1 px/u the 7 u lids are the close read; the tags on the body side are the far read, as board D set. The mallet's T, the crescent's U and the blade's slash are one stroke apart from D's ten glyphs; the mallet and Vorizun's knob are the nearest pair, told by the T's bar.",
         STUDY,
       ],
       [
         drops,
-        "Kuurong's drop (shards in two foes, pins at their feet, the bodies flat) against board D's Kaolai drop (the settle on each hurt party member, ash falling onto allies, no shard) and against Clamor's spread (the shards come out of a standing foe, not off a fallen urn). Glaive's drop with no foe near: the urn and its ash alone. A drop is told from a spread by the fallen urn and by who wears the shards: foes round a holder, or foes round a struck foe.",
+        "Kuurong's drop (shards in two foes, pins at their feet) against board D's Kaolai drop (the settle on each hurt party member, no shard) and Clamor's spread (shards out of a standing foe, not off a fallen urn). Glaive's drop with no foe near: the urn and its ash alone. A drop is told from a spread by the fallen urn and by who wears the shards: foes round a holder, or round a struck foe.",
         STUDY,
       ],
       [
         spreads,
-        "Four ways shards reach several foes. Clamor: out of the struck foe's chest, the hand's release behind it. Destruction (board F): the lid blown off a spirit's urn, shards flying level from the mouth. Spirit Rift (board G): out of a lens in the ground. Air's Chain Lightning: a jagged pale bolt from the sky hopping foe to foe. Clamor's are straight and grey and start at a body, never at an urn, a lens or the sky.",
+        "Four ways to several foes. Clamor: out of the struck foe's chest, the hand's release behind it. Destruction (board F): the lid blown off a spirit's urn, shards level from the mouth. Spirit Rift (board G): out of a lens in the ground. Air's Chain Lightning: a jagged pale bolt hopping foe to foe. Clamor's are straight, grey and start at a body, never at an urn, a lens or the sky.",
         STUDY,
       ],
       [
         odd,
-        "Kuurong's knockdown against Air's tumble: board A's pin, a stake and a short chain at the knocked foe's feet, iron and ash; Air lays three fading pale wind streaks pointing away from the gust. Offering of Spirit (the gather on the hand and the price at the hem) against Spirit Light (board E: the price at the caster and the heal's run to an ally) and Signet of Spirits (board F: the gather alone, no price). Essence Strike is the gather with a shard in a foe (row 7's third frame).",
+        "Kuurong's knockdown against Air's tumble: board A's pin at the knocked foe's feet; Air lays three pale wind streaks away from the gust. Offering of Spirit (gather on the hand, price at the hem) against Spirit Light (board E: the price and a heal's run to an ally) and Signet of Spirits (board F: the gather alone). Essence Strike: the gather with a shard in a foe (row 7).",
         STUDY,
       ],
     ],
@@ -1171,23 +1174,25 @@ extraRow(
   const rnd = prng(1300);
   // Caretaker's with Glaive held, then Kuurong cast: the strike pays, Glaive drops, Kuurong forms
   const near = /** @type {Pt[]} */ ([
-    [100, 110],
-    [84, 196],
+    [124, 66],
+    [84, 160],
   ]);
+  const sc = /** @type {Pt} */ ([CASTER[0], CASTER[1] - 38]);
+  const sf = /** @type {Pt} */ ([FOE[0], FOE[1] - 38]);
   const st1 = scene({
     actors: [
-      caster({ health: 0.8, over: V.mend(CASTER, 0.6, rnd) }),
-      foe(FOE, { health: 0.4, over: V.shardIn(FOE, V.castHand(CASTER, dir(CASTER, FOE)), rnd) }),
+      caster({ y: sc[1], health: 0.8, over: V.mend(sc, 0.6, rnd) }),
+      foe(sf, { health: 0.4, over: V.shardIn(sf, V.castHand(sc, dir(sc, sf)), rnd) }),
       ...near.map((p) => foe(p, { health: 0.5 })),
     ],
     mid:
-      V.release(CASTER, FOE, 0.9, rnd) +
-      V.gather(CASTER, dir(CASTER, FOE), 0.8, rnd) +
-      V.dropRest("glaive", CASTER, FACE, 0.5, rnd, { foes: near }) +
-      V.ashIn(CASTER, FACE, 0.25, rnd) +
-      float([FOE[0], FOE[1] - 40], "72") +
-      float([CASTER[0] + 24, CASTER[1] - 46], "+7", ENERGY) +
-      float([CASTER[0] - 22, CASTER[1] - 34], "+41", HEAL) +
+      V.release(sc, sf, 0.9, rnd) +
+      V.gather(sc, dir(sc, sf), 0.8, rnd) +
+      V.dropRest("glaive", sc, sf, 0.5, rnd, { foes: near }) +
+      V.ashIn(sc, sf, 0.25, rnd) +
+      float([sf[0], sf[1] - 40], "72") +
+      float([sc[0] + 24, sc[1] - 46], "+7", ENERGY) +
+      float([sc[0] - 22, sc[1] - 34], "+41", HEAL) +
       near.map((p) => float([p[0], p[1] - 40], "71")).join(""),
     air: note(
       "Caretaker's with Glaive, then Kuurong cast: the strike's gather and climb; Glaive tipping, its shards; Kuurong's ash gathering",
@@ -1252,22 +1257,22 @@ extraRow(
   extraRow(rows.length + 3, "The stack: several of the board's looks on one body in one frame", [
     [
       st1,
-      "Three messages in a second, drawn on three arts. Caretaker's Charge with Glaive held: the shard, the gather on the hand and board C's climb at the caster. Then Kuurong's cast: the sim drops the held ashes first, so Glaive's urn tips, its ash runs out and its payout puts shards in the two foes round the holder; and in the same frame Kuurong's cast message has board D's ash gathering into the now empty hand, the mallet urn not yet formed. Nothing is paired by time: each art draws its own message.",
+      "Three messages in a second. Caretaker's Charge with Glaive held: shard, gather on the hand, board C's climb at the caster. Then Kuurong's cast: the sim drops the held ashes first, so Glaive's urn tips, its ash runs out and its payout puts shards in the two foes round the holder; Kuurong's message has D's ash gathering into the now empty hand. Nothing is paired by time.",
       STUDY,
     ],
     [
       st2,
-      "Lamentation and Painful Bond on the same two foes, Bloodsong shooting one: the yoke at the top of each body and the drag on the ground behind each, two seats a body and both still read, because they sit at different heights. The shot and the shard are board F's; Painful Bond's +18 inside the shot has no event and adds nothing. Two hexes on one body is also the renderer's hex arc's.",
+      "Lamentation and Painful Bond on the same two foes, Bloodsong shooting one: the yoke at the top of each body and the drag on the ground behind each, two seats a body at two heights, and both still read. The shot and the shard are board F's; Painful Bond's +18 inside the shot has no event and adds nothing. Two hexes on one body is also the renderer's hex arc's.",
       STUDY,
     ],
     [
       st3,
-      "Renewing Surge ending while Offering of Spirit lands: two `energy-gain` messages at one Ritualist in one second, each with board F's gather on the hand (`energyOnly` for the hex's end), so two rings at two radii closing on one point, two floats. Offering's `casterPaid` adds board E's price at the hem. The hex's end on the far bearer is its own `onBody` end; no thread runs between them.",
+      "Renewing Surge ending while Offering of Spirit lands: two `energy-gain` messages at one Ritualist in one second, each with board F's gather on the hand (`energyOnly` for the hex's end): two rings at two radii closing on one point, two floats. Offering's `casterPaid` adds board E's price at the hem. The far bearer's end is its own `onBody` end; no thread between them.",
       STUDY,
     ],
     [
       st4,
-      "Clamor of Souls into two foes standing in an opening Spirit Rift: the hand's release, the spread out of the targeted foe into the second, and board G's rift burst sending its own shards out of the lens into both, in the same second. Four shards on two bodies: the two from the lens point up out of the ground, the two from the hand and the struck foe point along the floor. The floats carry the amounts; the arts share nothing but the shard.",
+      "Clamor of Souls into two foes standing in an opening Spirit Rift: the hand's release, the spread out of the targeted foe into the second, and board G's rift burst out of the lens into both, in the same second. Four shards on two bodies: the lens's two point up out of the ground, the hand's and the spread's lie along the floor. The floats carry the amounts; the arts share only the shard.",
       STUDY,
     ],
   ]);
@@ -1368,7 +1373,7 @@ const svg =
   text(
     LEFT,
     40,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); reads-apart at 1 px/unit. Numbers: catalog/ritualist.ts and statuses/ritualist.ts, rank 12. Body, bars, floats and standing spirits: the renderer's and boards A to G's.`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); reads-apart at 1 px/unit. Numbers: catalog/ritualist.ts, statuses/ritualist.ts, rank 12. Bodies, bars, floats, spirits: the renderer's and boards A to G's.`,
     11,
     C.inkDim,
   ) +
@@ -1377,14 +1382,14 @@ const svg =
   text(
     LEFT,
     H - 36,
-    `iron ${SPIRIT.iron}, iron lit ${SPIRIT.ironLit} (the seats, the lids, the tags' glyphs) · ash ${SPIRIT.ash} (the spread, the shards, the drag's line, the tags' discs) · ash dark ${SPIRIT.ashDark} (under-strokes) · ash pale ${SPIRIT.ashPale} (dark-floor rims)`,
+    `iron ${SPIRIT.iron}, iron lit ${SPIRIT.ironLit} (seats, lids, tag glyphs) · ash ${SPIRIT.ash} (spread, shards, the drag's line, tag discs) · ash dark ${SPIRIT.ashDark} (under-strokes) · ash pale ${SPIRIT.ashPale} (dark-floor rims)`,
     10,
     C.inkDim,
   ) +
   text(
     LEFT,
     H - 22,
-    `green ${SPIRIT.green}, core ${SPIRIT.core}: the renderer's, spent on a lit tag, a lit rim, the chest point, the hand's point · no new hue; violet, pink and pale blue-white only to read apart from`,
+    `green ${SPIRIT.green}, core ${SPIRIT.core}: the renderer's, spent on a lit tag, a lit rim, the chest point, the hand's point · no new hue; violet, pink and pale blue-white only in the reads-apart rows (Necromancer, Mesmer, Air)`,
     10,
     C.inkDim,
   ) +
