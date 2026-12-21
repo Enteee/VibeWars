@@ -59,6 +59,18 @@ describe("the signature registry (#5272)", () => {
     expect("casterBounds" in (signature?.impact ?? {})).toBe(false);
   });
 
+  it.each([
+    ["ritualist.recuperation", false],
+    ["ritualist.life", false],
+    ["ritualist.preservation", true],
+    ["ritualist.rejuvenation", true],
+    ["ritualist.recovery", false],
+  ])("binds %s, drawing at its spirit after the land only for a thread (#5570)", (id, threads) => {
+    const signature = signatureOf(id);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(threads);
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -311,6 +323,9 @@ const FLOURISHES: readonly string[] = [
  * pay only on Energy, and release, toll or wipe only on a body they
  * stripped, the strip bloom for its own 0.6 s after the release;
  * holy-vow.test.ts tests them.
+ * The Restoration spirits' pulse (#5570) threads and mends only an ally a heal
+ * reached, and its reduced-motion still stands for the pulse's 0.6 s;
+ * spirit-menders.test.ts tests it.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -388,6 +403,8 @@ const HEALS: readonly string[] = [
   "monk.withdraw-hexes",
   "monk.deny-hexes",
   "monk.peace-and-harmony",
+  "ritualist.preservation",
+  "ritualist.rejuvenation",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

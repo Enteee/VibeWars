@@ -256,7 +256,6 @@ import {
   BURST_SECONDS,
   burstBounds,
   CRUMBLE_SECONDS,
-  flakesFor,
   LAND_SECONDS,
   landBounds,
   type LandBody,
@@ -270,7 +269,6 @@ import {
   paintSpiritLand,
   paintSpiritMark,
   paintWindAsh,
-  pileAfter,
   type RestorationBurst,
   type SpiritFrame,
   type SpiritSeen,
@@ -288,6 +286,14 @@ import {
   CONSUMED_SECONDS,
   paintCollarSpring,
 } from "./spirit-hexes.js";
+import {
+  type LifeBurst,
+  lidUrnOf,
+  paintLifeRain,
+  paymentCrumble,
+  RAIN_SECONDS,
+} from "./spirit-menders.js";
+import type { RainUrn } from "./spirit-mend-vocab.js";
 import {
   conditionMarks,
   cuePhase,
@@ -1871,7 +1877,17 @@ export class ArenaScene extends Phaser.Scene {
     readonly startedAt: number;
     readonly seed: number;
   }[] = [];
-  /** The Restoration spirits whose urn tipped in a burst (#5512): their wind stands no upright urn. */
+  /** Life's rains playing (#5570): the urn where it last stood, if found, and the healed ids. */
+  private spiritRains: {
+    readonly urn: (RainUrn & { readonly layer: number }) | undefined;
+    readonly healed: readonly string[];
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  /**
+   * The Restoration spirits whose urn tipped in a burst (#5512), and the Lives whose lid lifted in
+   * their rain (#5570): their wind stands no upright urn, the burst or the rain draws it.
+   */
   private readonly spiritTipped = new Set<string>();
   private spiritSeed = 0;
   /** The scene clock at the last frame, seconds, which the match clock runs on from. */
@@ -2478,24 +2494,34 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   public addSpiritPayments(payments: readonly SpiritPayment[]): void {
-    for (const { spiritId, amount } of payments) {
-      this.crumbleSpirit(spiritId, amount);
+    for (const { spiritId, statusId, amount } of payments) {
+      this.crumbleSpirit(spiritId, amount, statusId);
     }
   }
 
-  /** A spirit paid `amount` health (#5511): it crumbles onto its pile and its mark lights. */
-  private crumbleSpirit(spiritId: string, amount: number): void {
+  /**
+   * A spirit paid `amount` health for `statusId` (#5511): it crumbles onto its pile and its mark
+   * lights. Rejuvenation's payment sheds one flake, whatever the amount (#5570).
+   */
+  private crumbleSpirit(spiritId: string, amount: number, statusId?: string): void {
+    const crumble = paymentCrumble(statusId, amount, this.spiritPiles.get(spiritId) ?? 0);
     this.spiritSeed += 1;
     this.spiritCrumbles.push({
       id: spiritId,
-      flakes: flakesFor(amount),
+      flakes: crumble.flakes,
       startedAt: this.now,
       seed: this.spiritSeed,
     });
     this.spiritLit.set(spiritId, this.now);
     // A payment that killed its spirit has no pile left to land on: the wind took it.
     if (this.spiritSeen?.has(spiritId) === true) {
-      this.spiritPiles.set(spiritId, pileAfter(this.spiritPiles.get(spiritId) ?? 0, amount));
+      this.spiritPiles.set(spiritId, crumble.pile);
+    }
+  }
+
+  public lightSpirits(ids: readonly string[]): void {
+    for (const id of ids) {
+      this.spiritLit.set(id, this.now);
     }
   }
 
@@ -2536,6 +2562,41 @@ export class ArenaScene extends Phaser.Scene {
       startedAt: this.now,
       seed: this.spiritSeed,
     });
+  }
+
+  public addLifeBurst(burst: LifeBurst): void {
+    // Life leaves in its rain's own step: just gone or on its wind first, then drawn still. Two of
+    // one owner's found together lift no lid, and the rain falls at the healed alone.
+    const urn = lidUrnOf<SpiritSeen | RenderableActor>(
+      burst.ownerId,
+      [
+        [...this.spiritGone.values(), ...this.spiritWinds.map((wind) => wind.seen)],
+        this.drawnActors.filter((actor) => actor.creatureLook === BINDING_LOOK && !actor.dead),
+      ],
+      this.spiritTipped,
+    );
+    if (urn !== undefined) {
+      this.spiritTipped.add(urn.id);
+    }
+    this.spiritSeed += 1;
+    this.spiritRains.push({
+      urn:
+        urn === undefined
+          ? undefined
+          : { at: urn.position, tall: this.spiritTall(urn.id, urn.radius), layer: urn.layer },
+      healed: burst.healed,
+      startedAt: this.now,
+      seed: this.spiritSeed,
+    });
+  }
+
+  /** How tall the binding spirit `id`'s figure stands, px, as `spiritFrame` has it; a flat disc unseen. */
+  private spiritTall(id: string, radius: number): number {
+    const body =
+      this.drawnActors.find((actor) => actor.id === id) ??
+      this.spiritBodies.get(id) ??
+      this.spiritWinds.find((wind) => wind.seen.id === id)?.body;
+    return body === undefined ? radius : figureTall(body) * body.radius;
   }
 
   /** `actor` as a land draws on it (#5512). */
@@ -4474,6 +4535,7 @@ export class ArenaScene extends Phaser.Scene {
       this.spiritCrumbles = [];
       this.spiritLands = [];
       this.spiritBursts = [];
+      this.spiritRains = [];
       this.spiritTipped.clear();
       return;
     }
@@ -4642,6 +4704,25 @@ export class ArenaScene extends Phaser.Scene {
           t,
           this.reducedMotion,
           burst.seed,
+        );
+      }
+      return true;
+    });
+    this.spiritRains = this.spiritRains.filter((rain) => {
+      const t = (this.now - rain.startedAt) / RAIN_SECONDS;
+      if (t >= 1) {
+        return false;
+      }
+      // The healed where each stands now; one gone from the frame takes no rain.
+      const healed = rain.healed.flatMap((id) => {
+        const body = drawnBody(id);
+        return body === undefined ? [] : [{ at: body.position, tall: bodyTall(body) }];
+      });
+      const layer = rain.urn?.layer ?? drawnBody(rain.healed[0] ?? "")?.layer;
+      const ground = layer === undefined ? undefined : this.signatureGroundOf(layer);
+      if (ground !== undefined) {
+        paintLifeRain(ground, air, rain.urn, healed, t, this.reducedMotion, rain.seed, (box) =>
+          overlaps(box, view),
         );
       }
       return true;

@@ -54,12 +54,27 @@ export type SpiritMark =
   | "the shifted bars"
   | "the anchor"
   | "the lull"
-  | "the urn";
+  | "the urn"
+  // Restoration board C's menders (#5570).
+  | "the ladder"
+  | "the hourglass"
+  | "the drop"
+  | "the pulse"
+  | "the taper";
 
-/** The twelve binding spirits by summoning skill (the study's `KINDS`): the stance each stands in, the mark it wears. */
-export const SPIRIT_KINDS: Readonly<
-  Record<string, { readonly stance: SpiritStance; readonly mark: SpiritMark }>
-> = {
+/** A binding spirit's kind: its stance and mark, and for Life's urn the iron lid (#5570). */
+export interface SpiritKind {
+  readonly stance: SpiritStance;
+  readonly mark: SpiritMark;
+  /** The urn stands shut under an iron lid, nothing leaking: Life's, a variant of the urn, not a stance. */
+  readonly lid?: true;
+}
+
+/**
+ * The binding spirits by summoning skill (the study's `KINDS`, and board
+ * C's `MENDERS`, #5570): the stance each stands in, the mark it wears.
+ */
+export const SPIRIT_KINDS: Readonly<Record<string, SpiritKind>> = {
   "ritualist.pain": { stance: "shot", mark: "one shard" },
   "ritualist.anguish": { stance: "shot", mark: "two shards" },
   "ritualist.shadowsong": { stance: "shot", mark: "the shut eye" },
@@ -72,12 +87,16 @@ export const SPIRIT_KINDS: Readonly<
   "ritualist.earthbind": { stance: "aura", mark: "the anchor" },
   "ritualist.soothing": { stance: "aura", mark: "the lull" },
   "ritualist.restoration": { stance: "urn", mark: "the urn" },
+  // Restoration board C, the menders (#5570): three auras, Preservation's one stake, Life's lidded urn.
+  "ritualist.recuperation": { stance: "aura", mark: "the ladder" },
+  "ritualist.life": { stance: "urn", mark: "the hourglass", lid: true },
+  "ritualist.preservation": { stance: "shot", mark: "the drop" },
+  "ritualist.rejuvenation": { stance: "aura", mark: "the pulse" },
+  "ritualist.recovery": { stance: "aura", mark: "the taper" },
 };
 
-/** The kind of a spirit summoned by `skillId`; `undefined` for none or one not of the twelve. */
-export function spiritKind(
-  skillId: string | undefined,
-): { readonly stance: SpiritStance; readonly mark: SpiritMark } | undefined {
+/** The kind of a spirit summoned by `skillId`; `undefined` for none or one not in `SPIRIT_KINDS`. */
+export function spiritKind(skillId: string | undefined): SpiritKind | undefined {
   return skillId === undefined ? undefined : SPIRIT_KINDS[skillId];
 }
 
@@ -365,7 +384,10 @@ export const STANCE_REACH = 23 + 3.2;
 /** How far under the feet a stance reaches, px: the shooter's stake toward the viewer. */
 export const STANCE_BELOW = 11 + 1.4;
 
-/** The `stance` under the figure at `b` facing `d`, its chains `taut` 0 slack to 1, at `alpha`. */
+/**
+ * The `stance` under the figure at `b` facing `d`, its chains `taut` 0
+ * slack to 1, at `alpha`; an urn with `lid` stands shut under it (#5570).
+ */
 export function paintStance(
   painter: SignaturePainter,
   stance: SpiritStance,
@@ -373,6 +395,7 @@ export function paintStance(
   d: Point,
   taut = 1,
   alpha = 1,
+  lid = false,
 ): void {
   if (stance === "shot") {
     staked(painter, shotStake(b, d), b, 3 * (1 - taut), alpha);
@@ -382,7 +405,56 @@ export function paintStance(
     }
   } else {
     urn(painter, b, 0, d, alpha);
+    if (lid) {
+      urnLid(painter, b, 0, d, alpha);
+    }
   }
+}
+
+// --- Life's lid (#5570) ----------------------------------------------------------------
+
+/** How far the lid's iron reaches round its centre, px: its rim, its knob turned any way. */
+export const LID_REACH = 1.3 * 4.6 + 0.6;
+/** How high the lid's centre sits over the feet when shut, px: the urn's mouth. */
+export const LID_SEAT = 1.3 * (4.2 - 1.5);
+
+/**
+ * The iron lid on the urn at `b` (Life's, #5570, the mend study's
+ * `lidUrn`): an iron disc with its lit ring and a knob, sat on the mouth
+ * so no green shows. `lift` 0 shut, 1 blown clear: it rises at most
+ * `maxRise` px and tilts off toward `d`.
+ */
+export function urnLid(
+  painter: SignaturePainter,
+  b: Point,
+  lift = 0,
+  d: Point = { x: 1, y: 0 },
+  alpha = 1,
+  maxRise = Infinity,
+): void {
+  const u = (n: number): number => n * 1.3;
+  const rise = Math.min(u(16) * lift * (1 - lift * 0.3), Math.max(0, maxRise));
+  const c = { x: b.x + d.x * u(11) * lift, y: b.y - LID_SEAT - rise };
+  const angle = (lift * 60 * Math.sign(d.x || 1) * Math.PI) / 180;
+  const turned = (x: number, y: number): Point => ({
+    x: c.x + x * Math.cos(angle) - y * Math.sin(angle),
+    y: c.y + x * Math.sin(angle) + y * Math.cos(angle),
+  });
+  const a = alpha * (1 - lift * 0.3);
+  painter.fillStyle(IRON, a);
+  painter.fillPoints(ellipse(c, u(4.6), u(1.9), angle), true);
+  painter.lineStyle(u(0.8), IRON_LIT, a);
+  painter.strokePoints(ellipse(turned(0, -u(0.3)), u(3.9), u(1.3), angle), true);
+  const knob = (high: number): Point[] => [
+    turned(-u(0.9), -u(2.9)),
+    turned(u(0.9), -u(2.9)),
+    turned(u(0.9), -u(2.9) + high),
+    turned(-u(0.9), -u(2.9) + high),
+  ];
+  painter.fillStyle(IRON, a);
+  painter.fillPoints(knob(u(2)), true);
+  painter.fillStyle(IRON_LIT, a);
+  painter.fillPoints(knob(u(0.5)), true);
 }
 
 // --- The lands (#5512) -----------------------------------------------------------------
@@ -496,7 +568,10 @@ export const MARK_GLOW = 5.6;
 type Glyph =
   | { readonly line: readonly (readonly [number, number])[]; readonly width?: number }
   | { readonly ring: readonly [number, number, number] }
-  | { readonly arc: readonly [number, number, number, number, number] };
+  | { readonly arc: readonly [number, number, number, number, number] }
+  // A filled shape and a dot (#5570): the hourglass's sand, the drop.
+  | { readonly fill: readonly (readonly [number, number])[] }
+  | { readonly dot: readonly [number, number, number] };
 
 /** Each mark's strokes in its 6 u box round the chest, the study's, at width 1 unless given. */
 const GLYPHS: Readonly<Record<SpiritMark, readonly Glyph[]>> = {
@@ -664,6 +739,93 @@ const GLYPHS: Readonly<Record<SpiritMark, readonly Glyph[]>> = {
       width: 0.9,
     },
   ],
+  // Restoration board C's menders (#5570), the mend study's `mendMark`.
+  "the ladder": [
+    {
+      line: [
+        [-1.7, -2.7],
+        [-1.7, 2.7],
+      ],
+    },
+    {
+      line: [
+        [1.7, -2.7],
+        [1.7, 2.7],
+      ],
+    },
+    ...[-1.7, 0, 1.7].map((y): Glyph => ({
+      line: [
+        [-1.7, y],
+        [1.7, y],
+      ],
+      width: 0.8,
+    })),
+  ],
+  "the hourglass": [
+    {
+      line: [
+        [-2.3, -2.6],
+        [2.3, -2.6],
+        [-2.3, 2.6],
+        [2.3, 2.6],
+        [-2.3, -2.6],
+      ],
+      width: 0.9,
+    },
+    {
+      fill: [
+        [-1.1, 1.6],
+        [1.1, 1.6],
+        [0, 0.3],
+      ],
+    },
+  ],
+  "the drop": [
+    {
+      fill: [
+        [0, -2.8],
+        [1.7, 0.6],
+        [0, 1.4],
+        [-1.7, 0.6],
+      ],
+    },
+    { dot: [0, 0.8, 1.75] },
+  ],
+  "the pulse": [
+    {
+      line: [
+        [-2.9, 0.5],
+        [-1.5, 0.5],
+        [-0.8, -2.5],
+        [0.4, 2.7],
+        [1.1, 0.5],
+        [2.9, 0.5],
+      ],
+    },
+  ],
+  "the taper": [
+    {
+      line: [
+        [-2.7, -1.9],
+        [2.7, -1.9],
+      ],
+      width: 1.1,
+    },
+    {
+      line: [
+        [-1.8, 0],
+        [1.8, 0],
+      ],
+      width: 1.1,
+    },
+    {
+      line: [
+        [-0.9, 1.9],
+        [0.9, 1.9],
+      ],
+      width: 1.1,
+    },
+  ],
 };
 
 /** The `mark` at the chest `p`, lit to the core when its payoff just happened, at `alpha`. */
@@ -688,6 +850,16 @@ export function paintMark(
         glyph.line.map(([x, y]) => ({ x: p.x + x, y: p.y + y })),
         false,
       );
+    } else if ("fill" in glyph) {
+      painter.fillStyle(colour, alpha);
+      painter.fillPoints(
+        glyph.fill.map(([x, y]) => ({ x: p.x + x, y: p.y + y })),
+        true,
+      );
+    } else if ("dot" in glyph) {
+      const [x, y, r] = glyph.dot;
+      painter.fillStyle(colour, alpha);
+      painter.fillCircle(p.x + x, p.y + y, r);
     } else if ("ring" in glyph) {
       const [x, y, r] = glyph.ring;
       painter.lineStyle(1, colour, alpha);
