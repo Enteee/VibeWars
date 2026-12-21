@@ -142,7 +142,12 @@ export const GROUND_LAY: CastArt = {
     const end = step(frame.feet, frame.facing, BIND_REACH);
     // 7B1's lay ends `LAY_REACH` along its facing: aimed at the ground, that span is the hand's to `end`.
     const facing = { x: (end.x - frame.hand.x) / LAY_REACH, y: (end.y - frame.hand.y) / LAY_REACH };
-    WEAPON_LAY.paintAir(painter, { ...frame, facing });
+    // Under reduced motion the chain lies laid whole from the first frame, not link by link.
+    const beat =
+      frame.reducedMotion && frame.beat.phase === "casting"
+        ? { ...frame.beat, progress: 1 }
+        : frame.beat;
+    WEAPON_LAY.paintAir(painter, { ...frame, facing, beat });
   },
 };
 
@@ -188,6 +193,9 @@ const BITE: ImpactArt = {
     return frame.hits.some(bitten) ? BITE_SECONDS : 0;
   },
   paintGround(painter, frame) {
+    if (frame.age >= BITE_SECONDS) {
+      return;
+    }
     for (const hit of frame.hits.filter(bitten)) {
       if (frame.reducedMotion && frame.age >= BITE_STILL_SECONDS) {
         // Under reduced motion the bite is the lit chains for one beat.
@@ -202,7 +210,7 @@ const BITE: ImpactArt = {
     }
   },
   paintAir(painter, frame) {
-    if (frame.reducedMotion) {
+    if (frame.reducedMotion || frame.age >= BITE_SECONDS) {
       return;
     }
     const k = clamp01(frame.age / BITE_SECONDS);
