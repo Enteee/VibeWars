@@ -47,6 +47,7 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DROP_COLOUR } from "./body-conditions.js";
+import { VIEW_SQUASH } from "./camera.js";
 import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
@@ -136,8 +137,6 @@ export const ARRIVAL_TO = 22 + 8 * PATCH_SCALE;
 export const CLOD_REACH = PATCH_REACH + 8;
 /** A clod's side, u. */
 const CLOD = 1.6 * PATCH_SCALE;
-/** How flat every ring and throw on the floor lies. */
-export const FLAT = 0.7;
 /** How long the payoffs play, s. */
 export const THORNS_SECONDS = 0.5;
 export const SINK_SECONDS = 0.3;
@@ -555,11 +554,11 @@ function plantRing(
   k: number,
   alpha: number,
 ): void {
-  const edge = ellipse(spot, r, r * FLAT, 20);
+  const edge = ellipse(spot, r, r * VIEW_SQUASH, 20);
   fill(painter, edge, STAG_GOLD, 0.12 * alpha);
   line(painter, edge, 1.1, STAG_GOLD, 0.85 * alpha, true);
   for (let index = 0; index < 4; index += 1) {
-    const q = onFlat(spot, r, r * FLAT, (index / 4) * TURN + 0.8);
+    const q = onFlat(spot, r, r * VIEW_SQUASH, (index / 4) * TURN + 0.8);
     line(painter, [q, step(q, UP, 1.2 + 2.2 * k)], 0.8, STAG_LIGHT, 0.9 * alpha);
   }
 }
@@ -619,7 +618,7 @@ function bodyBounds(frame: SpiritBodyFrame): Box {
     left: Math.min(frame.at.x - side, frame.halo.x - INK_R - 1),
     top: Math.min(frame.at.y - ARRIVAL_TO - 4, frame.halo.y - INK_R - 1),
     right: Math.max(frame.at.x + side, frame.halo.x + INK_R + 1),
-    bottom: frame.at.y + Math.max(ARRIVAL_TO, CLOD_REACH) * FLAT + CLOD + 1,
+    bottom: frame.at.y + Math.max(ARRIVAL_TO, CLOD_REACH) * VIEW_SQUASH + CLOD + 1,
   };
 }
 
@@ -660,7 +659,7 @@ export function paintArrivalRing(
   const r = ARRIVAL_FROM + (ARRIVAL_TO - ARRIVAL_FROM) * k;
   line(
     painter,
-    ellipse(frame.at, r, r * FLAT, 28),
+    ellipse(frame.at, r, r * VIEW_SQUASH, 28),
     1.4 * (1 - 0.6 * k),
     STAG_GOLD,
     0.9 * (1 - k),
@@ -679,7 +678,7 @@ export function paintArrivalMotes(
   for (let index = 0; index < 4; index += 1) {
     const a = (index / 4) * TURN + 0.9;
     const spread = (5 + 3 * k) * PATCH_SCALE;
-    const out = onFlat(frame.at, spread, spread * FLAT, a);
+    const out = onFlat(frame.at, spread, spread * VIEW_SQUASH, a);
     const r = 1.3 * (1 - 0.5 * k);
     const q = under(step(out, UP, 4 + 18 * k), top + r);
     painter.fillStyle(STAG_LIGHT, 0.9 * (1 - k * (frame.reducedMotion ? 0 : 1)));
@@ -719,8 +718,8 @@ export function paintKilledEnd(
       painter,
       [
         at,
-        onFlat(at, 8 * PATCH_SCALE * k, 8 * PATCH_SCALE * k * FLAT, a),
-        onFlat(at, 11 * PATCH_SCALE * k, 11 * PATCH_SCALE * k * FLAT, a + 0.3),
+        onFlat(at, 8 * PATCH_SCALE * k, 8 * PATCH_SCALE * k * VIEW_SQUASH, a),
+        onFlat(at, 11 * PATCH_SCALE * k, 11 * PATCH_SCALE * k * VIEW_SQUASH, a + 0.3),
       ],
       0.9 * PATCH_SCALE,
       INK,
@@ -730,7 +729,7 @@ export function paintKilledEnd(
   for (let index = 0; index < 6; index += 1) {
     const a = (index / 6) * TURN + 0.2;
     const reach = 6 * PATCH_SCALE + (CLOD_REACH - 6 * PATCH_SCALE - CLOD) * k;
-    const q = onFlat(at, reach, reach * FLAT, a);
+    const q = onFlat(at, reach, reach * VIEW_SQUASH, a);
     const clod = [q, step(q, { x: 1, y: 0.3 }, CLOD), step(q, { x: 0.4, y: 1 }, CLOD)];
     fill(painter, clod, art.earth, 0.9 * fade);
     line(painter, clod, 0.6, INK, 0.9 * fade, true);
