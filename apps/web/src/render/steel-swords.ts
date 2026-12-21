@@ -1,0 +1,626 @@
+/**
+ * Board H, Swordsmanship's bleeds (#5588, after
+ * `docs/art/5273-steel-swords-study.md`). The sword's weight is what it
+ * leaves on the body: one long thin stroke, and the marks it leaves on it.
+ *
+ * - **The slash**, once per struck hit: a faint lead-in from the Warrior's
+ *   hand, then one thin lit stroke, 3.2 u at its widest, steel with an iron
+ *   outline and a lit top line, level at chest height with a shallow
+ *   downward bow, from r+9 before the near rim to r+13 past the far side,
+ *   ending in a needle point. No fan, no hook, no blunt end. A's bite at 0.8
+ *   on its line at the near rim, over the renderer's gold star; A's stamp at
+ *   1 under the feet. A's gold hairline inside the blade on Crippling Slash.
+ * - **The vein** (`applied` holding `bleeding`): the slash's line left on the
+ *   body from the near rim to just past the centre, a thin red cut on the
+ *   stain's dark line, its upper lip lit, three beads in the renderer's
+ *   Bleeding coral and two drops letting go and falling straight down.
+ *   Inside the disc, gone with A's beat; the renderer's drop then falls
+ *   beside the feet on its own.
+ * - **The hamstring** (Crippling Slash, `applied` holding `crippled`): the
+ *   slash dropped to the knee; at the far rim the tendon parted, two short
+ *   lit-ended iron strokes pried apart across the line; past the far side
+ *   the tip runs down to the floor into one flat scuff, G's dust shade with
+ *   D's tan along its top.
+ * - **The turned blade** (Seeking Blade, `blocked`): the slash stopped on A's
+ *   guard spark, level at chest height 20 u out on the near side, glancing
+ *   off down and back and thinning out. No stamp, no bite.
+ * - **The crit mark** (`hit.critical`): E's flash at the slash's bite.
+ *
+ * The slash carries its own clamp, as F's smash: nothing reaches over a
+ * body's r+8 line within its column. The lead-in from the hand is held out of
+ * every column, so from due north it comes down beside the foe's bar and in
+ * level from the side; a run-out that would reach the Warrior's own column or
+ * a neighbour's is cut short; with the Warrior due south at melee range its
+ * own column lies across the foe's knees, so the leg cut stays at the chest,
+ * the tendon parts on that line and no scuff is laid. No amount drives a
+ * look: the bonus damage, the adrenaline and the conditions' seconds are the
+ * catalog's, and "not in a stance" is on no field.
+ */
+
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { DROP_COLOUR, DUST_COLOUR } from "./body-conditions.js";
+import { capped, clamp01 } from "./fire-signatures.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  ImpactHit,
+  Point,
+  SignaturePainter,
+  SkillSignature,
+} from "./skill-signatures.js";
+import {
+  BLOW_SECONDS,
+  blowAlpha,
+  FALL_SECONDS,
+  floorAlpha,
+  handBounds,
+  paintWeight,
+  STAMP_SECONDS,
+  strikeBounds,
+  struck,
+  swingOf,
+} from "./steel-blows.js";
+import { hold, overBand, type Band, type FramePayoff } from "./steel-hammers.js";
+import { DUST_SHADE } from "./steel-smashes.js";
+import { paintCritFlash } from "./steel-sweeps.js";
+import {
+  CASTER_TALL,
+  chestAt,
+  ELITE_GOLD,
+  IRON,
+  paintBite,
+  paintSpark,
+  STAIN,
+  STEEL,
+  STEEL_EDGE,
+  step,
+  stroke,
+  turn,
+  WOUND,
+} from "./steel-vocab.js";
+
+/** The lead-in's motion grey: the study's one new hex, under its iron underline. */
+export const MOTION = 0x9aa3ad;
+
+/** The slash: from r+9 before the near rim to r+13 past the far side, px. */
+const BEFORE = ACTOR_RADIUS + 9;
+const PAST = ACTOR_RADIUS + 13;
+/** Its height: 3 u over the body's centre, or the knee, 8 u under it, px. */
+const CHEST_UP = 3;
+export const KNEE_DOWN = 8;
+/** Its shallow downward bow at the middle, px. */
+const BOW = 1.4;
+/** The leg cut's tip runs down this far past the far side, from this share of the slash on. */
+const TIP_DOWN = 8;
+const TIP_FROM = 0.72;
+/** The blade, 3.2 u at its widest, there at this share of its length. */
+export const BLADE_WIDE = 3.2;
+const BLADE_PEAK = 0.3;
+/** The turned blade's stroke, widest half way: thick to the guard, then thinning. */
+const TURNED_PEAK = 0.5;
+/** The blade's points, and the lead-in's. */
+const BLADE_POINTS = 20;
+const LEAD_POINTS = 14;
+/** The lead-in's bend: this far back from the slash's entry, level with it, px. */
+const LEAD_BACK = 12;
+/** How far a line's half-width reaches round it, for the clamp, px. */
+const LINE_REACH = 2;
+
+/** A's bite on the slash, and where on the line it sits: in from the near rim, px. */
+export const SLASH_BITE = 0.8;
+const BITE_IN = 3;
+/** E's crit mark: this far past the bite along the slash, at weight 1, px. */
+const MARK_PAST = 3;
+/** E's crit flash's iron under-star, px: what reaches round the mark. */
+const MARK_REACH = 8;
+
+/** The vein: from the near rim (r-1.5) to 2 u past the centre, px. */
+const VEIN_IN = ACTOR_RADIUS - 1.5;
+const VEIN_PAST = 2;
+const VEIN_POINTS = 8;
+/** Its three beads along it, of its length, their radius, and the drops off the inner two, px. */
+const BEADS = [0.2, 0.5, 0.8] as const;
+const BEAD = 1;
+const DROP_FALL = [4.2, 5.8] as const;
+const DROP_RADII = [0.9, 0.75] as const;
+/** The low vein's drops fall shorter, so they stay inside the disc. */
+const LOW_FALL = 0.55;
+/** Where the drops start, of their fall, as they let go. */
+const DROP_FROM = 0.35;
+
+/** The tendon: in from the far rim, its ends' spread across the line and along, px. */
+const TENDON_IN = 4;
+const TENDON_OUT = 4.2;
+const TENDON_IN_END = 1.1;
+const TENDON_ALONG = 1.8;
+
+/** The scuff: its centre past the far side, under the centre, its half length and depth, px. */
+const SCUFF_PAST = ACTOR_RADIUS + 12;
+const SCUFF_UNDER = ACTOR_RADIUS + 2.5;
+export const SCUFF_HALF = 8;
+const SCUFF_DEEP = 1.8;
+const SCUFF_POINTS = 10;
+
+/** The guard spark, 20 u out on the near side, its radius, and its splinters' reach and turn, px. */
+export const GUARD_OUT = ACTOR_RADIUS + 6;
+const GUARD_SPARK = 6;
+const SPLINTER = [5, 10] as const;
+const SPLINTER_TURN = 0.8;
+/** The glance off the guard: down and back by this turn, its points and step, px. */
+const GLANCE_TURN = 1.15;
+const GLANCE_POINTS = 7;
+const GLANCE_STEP = 2;
+const GLANCE_SAG = 0.12;
+
+/** A row's slash: elite, whether it parts the hamstring, whether it turns on a guard. */
+export interface Sword {
+  readonly elite?: boolean;
+  /** Crippling Slash: the slash low and the hamstring, when the hit's `applied` holds `crippled`. */
+  readonly hamstrings?: boolean;
+  /** Seeking Blade: the turned blade, when the hit is `blocked`. */
+  readonly turns?: boolean;
+}
+
+/** The slash onto one hit, as drawn: its way, its height, its points and where its marks sit. */
+export interface Cut {
+  /** Which way the slash runs across the foe, -1 west, 1 east. */
+  readonly way: number;
+  /** The foe's centre: half its height over its feet. */
+  readonly centre: Point;
+  /** The line's height before its bow. */
+  readonly y: number;
+  /** Dropped to the knee: the hamstring's scuff with it. */
+  readonly low: boolean;
+  /** The tendon parted, on the low line or, from due south, the chest. */
+  readonly parted: boolean;
+  /** Stopped on a guard. */
+  readonly turned: boolean;
+  /** The blade's points, cut short of every column. */
+  readonly blade: readonly Point[];
+  /** The lead-in from the Warrior's hand, held out of every column; empty with the Warrior gone. */
+  readonly lead: readonly Point[];
+  /** A's bite, on the line at the near rim. */
+  readonly bite: Point;
+  /** The bodies the slash is held under. */
+  readonly bands: readonly Band[];
+}
+
+/** Whether a mark of `reach` round `p` would lie over any of `bands`. */
+function overAny(p: Point, reach: number, bands: readonly Band[]): boolean {
+  return bands.some((band) =>
+    [-reach, reach].some((dx) => overBand({ x: p.x + dx, y: p.y - reach }, band)),
+  );
+}
+
+/** The bow's drop at `k` of the slash, and the leg cut's run down to the floor. */
+function bowAt(k: number, low: boolean): number {
+  const run = low && k > TIP_FROM ? TIP_DOWN * ((k - TIP_FROM) / (1 - TIP_FROM)) ** 2 : 0;
+  return BOW * Math.sin(Math.PI * k) + run;
+}
+
+/** The point on the slash's line at `x`, its bow included. */
+function onLine(cut: Pick<Cut, "way" | "centre" | "y" | "low">, x: number): Point {
+  const start = cut.centre.x - cut.way * BEFORE;
+  const k = (cut.way * (x - start)) / (BEFORE + PAST);
+  return { x, y: cut.y + bowAt(clamp01(k), cut.low) };
+}
+
+/**
+ * The slash onto `hit`. It comes in from the side the Warrior stands on;
+ * from due north or south, or with the Warrior gone, from the side the foe
+ * faces (#5549), and runs out past the other.
+ */
+export function cutOf(frame: ImpactFrame, hit: ImpactHit, sword: Sword): Cut {
+  const { from } = swingOf(frame, hit);
+  const comes = Math.sign(from.x - hit.at.x) || Math.sign(hit.facing.x) || -1;
+  const way = -comes;
+  const centre = { x: hit.at.x, y: hit.at.y - hit.tall / 2 };
+  const chest = chestAt(hit.at, hit.tall);
+  // Each column is left toward the side the slash comes in from: the foe's
+  // and a neighbour's toward the Warrior, the Warrior's toward the foe.
+  const foe = { at: hit.at, tall: hit.tall, out: comes };
+  const warrior =
+    frame.casterFeet === undefined
+      ? undefined
+      : { at: frame.casterFeet, tall: CASTER_TALL, out: Math.sign(hit.at.x - from.x) || way };
+  const neighbours = frame.hits
+    .filter((other) => other !== hit)
+    .map((other) => ({
+      at: other.at,
+      tall: other.tall,
+      out: Math.sign(hit.at.x - other.at.x) || comes,
+    }));
+  // A foe standing in a body's column, as from due south, is over that line
+  // already, and the slash lands on it there: then that column does not hold.
+  const bands = [
+    foe,
+    ...[...(warrior === undefined ? [] : [warrior]), ...neighbours].filter(
+      (band) => !overBand(chest, band),
+    ),
+  ];
+  const parted = sword.hamstrings === true && hit.applied.includes("crippled");
+  // The leg cut stays at the chest where another body's column lies across
+  // the knee, as the Warrior's due south at melee range (study row 13).
+  const knee = { x: hit.at.x, y: centre.y + KNEE_DOWN };
+  const crossed = [...(warrior === undefined ? [] : [warrior]), ...neighbours];
+  const low = parted && !overAny(knee, LINE_REACH, crossed);
+  const y = low ? centre.y + KNEE_DOWN : centre.y - CHEST_UP;
+  const turned = sword.turns === true && hit.blocked;
+  const line = { way, centre, y, low };
+  const start = centre.x - way * BEFORE;
+  const full: Point[] = [];
+  for (let index = 0; index <= BLADE_POINTS; index += 1) {
+    full.push(onLine(line, start + way * (BEFORE + PAST) * (index / BLADE_POINTS)));
+  }
+  // The run-out stops short of every column it would reach, and so does the
+  // heel, where a neighbour stands on the near side.
+  const half = BLADE_POINTS / 2;
+  let last = BLADE_POINTS;
+  for (let index = half; index <= BLADE_POINTS; index += 1) {
+    if (overAny(full[index] ?? centre, LINE_REACH, bands)) {
+      last = index - 1;
+      break;
+    }
+  }
+  let first = 0;
+  for (let index = half; index >= 0; index -= 1) {
+    if (overAny(full[index] ?? centre, LINE_REACH, bands)) {
+      first = index + 1;
+      break;
+    }
+  }
+  const blade = full.slice(first, last + 1);
+  const bite = onLine(line, centre.x - way * (ACTOR_RADIUS - BITE_IN));
+  const entry = blade[0];
+  const lead =
+    frame.caster === undefined || frame.casterFeet === undefined || entry === undefined
+      ? []
+      : leadOf(frame.caster, entry, way, bands);
+  return { way, centre, y, low, parted, turned, blade, lead, bite, bands };
+}
+
+/**
+ * The lead-in: the blade's travel from the Warrior's `hand` to the slash's
+ * `entry`, arriving level, each point held out of every column, smoothed
+ * once and held again, so it steps round a bar and never crosses a line.
+ */
+function leadOf(hand: Point, entry: Point, way: number, bands: readonly Band[]): Point[] {
+  const bend = { x: entry.x - way * LEAD_BACK, y: entry.y };
+  const raw: Point[] = [];
+  for (let index = 0; index <= LEAD_POINTS; index += 1) {
+    const k = index / LEAD_POINTS;
+    const q = 1 - k;
+    raw.push({
+      x: q * q * hand.x + 2 * q * k * bend.x + k * k * entry.x,
+      y: q * q * hand.y + 2 * q * k * bend.y + k * k * entry.y,
+    });
+  }
+  const held = raw.map((p) => hold(p, LINE_REACH, bands));
+  return held.map((p, index) => {
+    const before = held[index - 1];
+    const after = held[index + 1];
+    if (before === undefined || after === undefined) {
+      return p;
+    }
+    const smooth = { x: (before.x + 2 * p.x + after.x) / 4, y: (before.y + 2 * p.y + after.y) / 4 };
+    return hold(smooth, LINE_REACH, bands);
+  });
+}
+
+/** The lead-in: three thirds, each fainter toward the hand, an iron underline under the motion grey. */
+function paintLead(painter: SignaturePainter, lead: readonly Point[], alpha: number): void {
+  if (lead.length < 2) {
+    return;
+  }
+  const third = Math.round(lead.length / 3);
+  for (let index = 0; index < 3; index += 1) {
+    const part = lead.slice(index * third, index === 2 ? lead.length : (index + 1) * third + 1);
+    if (part.length < 2) {
+      continue;
+    }
+    stroke(painter, part, 2, IRON, (0.18 + 0.12 * index) * alpha);
+    stroke(painter, part, 1, MOTION, (0.3 + 0.2 * index) * alpha);
+  }
+}
+
+/**
+ * A blade along `points`: thin at the heel, `BLADE_WIDE` at `peak` of its
+ * length, a needle at the end; steel, iron-outlined, its upper edge lit, A's
+ * gold hairline inside it on an elite.
+ */
+export function paintBlade(
+  painter: SignaturePainter,
+  points: readonly Point[],
+  peak: number,
+  elite: boolean,
+  alpha: number,
+): void {
+  const last = points.length - 1;
+  if (last < 1) {
+    return;
+  }
+  const up = (index: number): Point => {
+    const a = points[Math.max(index - 1, 0)] ?? points[0];
+    const b = points[Math.min(index + 1, last)] ?? points[last];
+    if (a === undefined || b === undefined) {
+      return { x: 0, y: -1 };
+    }
+    const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const normal = { x: (b.y - a.y) / length, y: -(b.x - a.x) / length };
+    return normal.y > 0 ? { x: -normal.x, y: -normal.y } : normal;
+  };
+  const width = (index: number): number => {
+    const k = index / last;
+    return k < peak
+      ? BLADE_WIDE * (0.3 + 0.7 * (k / peak))
+      : BLADE_WIDE * ((1 - k) / (1 - peak)) ** 0.85;
+  };
+  const top = points.map((p, index) => step(p, up(index), width(index) / 2));
+  const bottom = points.map((p, index) => step(p, up(index), -width(index) / 2));
+  const outline = [...top, ...bottom.slice().reverse()];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(outline, true);
+  painter.lineStyle(0.8, IRON, alpha);
+  painter.strokePoints(outline, true);
+  const lit = top.slice(Math.round(last * 0.08), Math.round(last * 0.88));
+  if (lit.length >= 2) {
+    stroke(painter, lit, 0.8, STEEL_EDGE, alpha);
+  }
+  if (elite) {
+    const hair = points
+      .map((p, index) => step(p, up(index), width(index) * 0.05))
+      .slice(Math.round(last * 0.12), Math.round(last * 0.8));
+    if (hair.length >= 2) {
+      stroke(painter, hair, 0.6, ELITE_GOLD, alpha);
+    }
+  }
+}
+
+/** The guard spark at `at`: A's six-point spark and three splinters thrown along the slash. */
+function paintGuard(painter: SignaturePainter, at: Point, way: number, alpha: number): void {
+  paintSpark(painter, at, GUARD_SPARK, alpha);
+  for (let index = -1; index <= 1; index += 1) {
+    const out = turn({ x: way, y: 0 }, index * SPLINTER_TURN);
+    stroke(
+      painter,
+      [step(at, out, SPLINTER[0]), step(at, out, SPLINTER[1])],
+      1,
+      STEEL_EDGE,
+      0.9 * alpha,
+    );
+  }
+}
+
+/**
+ * The turned blade: the slash run to the guard spark, level at chest height
+ * on the near side, and glancing off down and back toward the Warrior,
+ * thinning out. A spark that would lie over a column is not drawn.
+ */
+function paintTurned(painter: SignaturePainter, cut: Cut, alpha: number): void {
+  const spark = onLine(cut, cut.centre.x - cut.way * GUARD_OUT);
+  const stop = cut.blade.findIndex((p) => cut.way * (p.x - spark.x) >= 0);
+  const run = [...cut.blade.slice(0, stop < 0 ? cut.blade.length : stop), spark];
+  const off = turn({ x: -cut.way, y: 0 }, -cut.way * GLANCE_TURN);
+  const glance: Point[] = [];
+  for (let index = 1; index <= GLANCE_POINTS; index += 1) {
+    const p = step(step(spark, off, GLANCE_STEP * index), { x: 0, y: 1 }, GLANCE_SAG * index ** 2);
+    if (overAny(p, LINE_REACH, cut.bands)) {
+      break;
+    }
+    glance.push(p);
+  }
+  paintBlade(painter, [...run, ...glance], TURNED_PEAK, false, alpha);
+  if (!overAny(spark, SPLINTER[1], cut.bands)) {
+    paintGuard(painter, spark, cut.way, alpha);
+  }
+}
+
+/** The tendon parted at the far rim: two short iron strokes, lit-ended, pried apart across the line. */
+function paintTendon(painter: SignaturePainter, cut: Cut, alpha: number): void {
+  const knee = onLine(cut, cut.centre.x + cut.way * (ACTOR_RADIUS - TENDON_IN));
+  for (const side of [-1, 1]) {
+    const ends = [
+      { x: knee.x, y: knee.y + side * TENDON_OUT },
+      { x: knee.x + cut.way * TENDON_ALONG, y: knee.y + side * TENDON_IN_END },
+    ];
+    if (ends.some((p) => overAny(p, LINE_REACH, cut.bands))) {
+      continue;
+    }
+    stroke(painter, ends, 2.4, IRON, alpha);
+    stroke(painter, ends, 1.1, STEEL_EDGE, alpha);
+  }
+}
+
+/** The scuff's lens: its upper and lower sides along the floor past the far side. */
+function scuffOf(cut: Cut, feet: Point): { top: Point[]; bottom: Point[] } {
+  const at = { x: feet.x + cut.way * SCUFF_PAST, y: cut.centre.y + SCUFF_UNDER };
+  const top: Point[] = [];
+  const bottom: Point[] = [];
+  for (let index = 0; index <= SCUFF_POINTS; index += 1) {
+    const k = index / SCUFF_POINTS;
+    const x = at.x + cut.way * (k * 2 - 1) * SCUFF_HALF;
+    const deep = Math.sin(Math.PI * k) * (0.6 + 0.4 * (1 - k));
+    top.push({ x, y: at.y - SCUFF_DEEP * deep });
+    bottom.push({ x, y: at.y + SCUFF_DEEP * deep * 0.8 });
+  }
+  return { top, bottom };
+}
+
+/**
+ * The hamstring's scuff, on the floor where the leg cut's tip came down:
+ * a flat dark lens with a tan top edge. None when the cut stayed at the
+ * chest, nor where it would lie over a column.
+ */
+function paintScuff(painter: SignaturePainter, cut: Cut, feet: Point, alpha: number): void {
+  const { top, bottom } = scuffOf(cut, feet);
+  if (top.some((p) => overAny(p, 0, cut.bands))) {
+    return;
+  }
+  painter.fillStyle(DUST_SHADE, alpha);
+  painter.fillPoints([...top, ...bottom.slice().reverse()], true);
+  stroke(painter, top.slice(1, SCUFF_POINTS - 1), 1.1, DUST_COLOUR, alpha);
+}
+
+/** A later board's payoff on one slashed hit, over its cut. */
+export type SwordPayoff = (
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  cut: Cut,
+  alpha: number,
+) => void;
+
+/** What a row adds on a slash: per slashed hit, per frame over the bodies, and per frame on the floor. */
+export interface SwordPayoffs {
+  readonly hit?: readonly SwordPayoff[];
+  readonly frame?: readonly FramePayoff[];
+  readonly ground?: readonly FramePayoff[];
+}
+
+/**
+ * The vein, when the slash laid a Bleeding: its line on the body from the
+ * near rim to just past the centre, the stain's dark line under a thin red
+ * cut, its upper lip lit, three coral beads, and two drops letting go from
+ * the inner beads and falling straight down, already below them under
+ * reduced motion. On the low line the drops fall shorter.
+ */
+export const vein: SwordPayoff = (painter, frame, hit, cut, alpha) => {
+  if (!hit.applied.includes("bleeding")) {
+    return;
+  }
+  const from = cut.centre.x - cut.way * VEIN_IN;
+  const to = cut.centre.x + cut.way * VEIN_PAST;
+  const points: Point[] = [];
+  for (let index = 0; index <= VEIN_POINTS; index += 1) {
+    points.push(onLine(cut, from + (to - from) * (index / VEIN_POINTS)));
+  }
+  stroke(painter, points, 2.4, STAIN, 0.95 * alpha);
+  stroke(painter, points, 1.1, WOUND, alpha);
+  stroke(
+    painter,
+    points.slice(1, VEIN_POINTS - 1).map((p) => ({ x: p.x, y: p.y - 0.9 })),
+    0.4,
+    STEEL_EDGE,
+    0.6 * alpha,
+  );
+  const flown = frame.reducedMotion
+    ? 1
+    : DROP_FROM + (1 - DROP_FROM) * clamp01(frame.age / BLOW_SECONDS);
+  const fall = (cut.low ? LOW_FALL : 1) * flown;
+  BEADS.forEach((k, index) => {
+    const bead = points[Math.round(k * VEIN_POINTS)];
+    if (bead === undefined) {
+      return;
+    }
+    painter.fillStyle(DROP_COLOUR, alpha);
+    painter.fillCircle(bead.x, bead.y, BEAD);
+    const drop = DROP_FALL[index - 1];
+    const radius = DROP_RADII[index - 1];
+    if (drop === undefined || radius === undefined) {
+      return;
+    }
+    const at = { x: bead.x, y: bead.y + drop * fall };
+    if (at.y - radius > bead.y + 1.4) {
+      stroke(
+        painter,
+        [
+          { x: bead.x, y: bead.y + 0.8 },
+          { x: at.x, y: at.y - 0.6 },
+        ],
+        0.5,
+        WOUND,
+        0.7 * alpha,
+      );
+    }
+    painter.fillStyle(DROP_COLOUR, 0.95 * alpha);
+    painter.fillCircle(at.x, at.y, radius);
+  });
+};
+
+/** One slash landed on `hit`: the lead-in, the blade or the turned blade, the tendon, A's bite and E's mark. */
+function paintCut(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  cut: Cut,
+  sword: Sword,
+  payoffs: readonly SwordPayoff[],
+  alpha: number,
+): void {
+  paintLead(painter, cut.lead, alpha);
+  if (cut.turned) {
+    paintTurned(painter, cut, alpha);
+  } else {
+    paintBlade(painter, cut.blade, BLADE_PEAK, sword.elite === true, alpha);
+  }
+  for (const payoff of payoffs) {
+    payoff(painter, frame, hit, cut, alpha);
+  }
+  if (cut.parted) {
+    paintTendon(painter, cut, alpha);
+  }
+  const along = { x: cut.way, y: 0 };
+  if (!cut.turned && !overAny(cut.bite, 4, cut.bands)) {
+    paintBite(painter, cut.bite, step(cut.bite, along, -1), SLASH_BITE, alpha);
+  }
+  const mark = step(cut.bite, along, MARK_PAST);
+  if (hit.critical && !overAny(mark, MARK_REACH, cut.bands)) {
+    paintCritFlash(painter, mark, 1, alpha);
+  }
+}
+
+/** A slash's whole impact: the slash, the bite, the stamp, the row's own marks and a later board's payoffs. */
+function swordImpact(sword: Sword, payoffs: SwordPayoffs): ImpactArt {
+  return {
+    life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
+    paintGround(painter, frame) {
+      const alpha = floorAlpha(frame.age, STAMP_SECONDS, frame.reducedMotion);
+      for (const hit of struck(frame)) {
+        const cut = cutOf(frame, hit, sword);
+        // The turned blade did not land its weight.
+        if (!cut.turned) {
+          paintWeight(painter, frame, hit, 1);
+        }
+        if (cut.low && alpha > 0) {
+          paintScuff(painter, cut, hit.at, alpha);
+        }
+      }
+      for (const payoff of payoffs.ground ?? []) {
+        payoff(painter, frame);
+      }
+    },
+    paintAir(painter, frame) {
+      const alpha = blowAlpha(frame.age, frame.reducedMotion);
+      if (alpha > 0) {
+        for (const hit of struck(frame)) {
+          paintCut(painter, frame, hit, cutOf(frame, hit, sword), sword, payoffs.hit ?? [], alpha);
+        }
+      }
+      for (const payoff of payoffs.frame ?? []) {
+        payoff(painter, frame);
+      }
+    },
+    bounds: strikeBounds,
+    casterBounds: handBounds,
+    hitBounds: (at) => strikeBounds(at.x, at.y),
+  };
+}
+
+/** A slash's signature: its impact and a later board's payoffs, held to the over-body cap. */
+export function swordSignature(sword: Sword, payoffs: SwordPayoffs = {}): SkillSignature {
+  return capped({ impact: swordImpact(sword, payoffs) });
+}
+
+// --- Board H1, the slash, the vein, the turned blade and the hamstring --------------------
+
+/** Sever Artery: the slash, and the vein when it laid a Bleeding. */
+export const SEVER_ARTERY = swordSignature({}, { hit: [vein] });
+
+/** Barbarous Slice: Sever Artery's slash and vein; in a stance no Bleeding goes on, and nothing says why. */
+export const BARBAROUS_SLICE = swordSignature({}, { hit: [vein] });
+
+/** Crippling Slash: the elite slash; dropped to the knee with the hamstring when it Crippled, the vein when it Bled. */
+export const CRIPPLING_SLASH = swordSignature({ elite: true, hamstrings: true }, { hit: [vein] });
+
+/** Seeking Blade: the slash; blocked, the turned blade with no stamp, and the vein when the block Bled. */
+export const SEEKING_BLADE = swordSignature({ turns: true }, { hit: [vein] });
