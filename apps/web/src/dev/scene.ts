@@ -479,9 +479,14 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   // other one killed first, a `death` layering its crack over the close; and a stag's Brambles
   // bleeds a body and its Quicksand drains one, in turn, through the match's feedback path.
   const rituals = live && query.has("rituals");
-  const ritualKinds = Object.keys(SKILL_SIGNATURES).filter(
-    (id) => SKILL_SIGNATURES[id]?.spiritBody !== undefined,
-  );
+  // `?rituals=a,b` plants only those, in that order, `?rituals` every one (#5622).
+  const ritualsPicked = (query.get("rituals") ?? "").split(",").filter((id) => id !== "");
+  const ritualKinds =
+    ritualsPicked.length > 0
+      ? ritualsPicked
+      : Object.keys(SKILL_SIGNATURES).filter(
+          (id) => SKILL_SIGNATURES[id]?.spiritBody !== undefined,
+        );
   let ritualRound = -1;
   let ritualPaid = 0;
   let hits = 0;
