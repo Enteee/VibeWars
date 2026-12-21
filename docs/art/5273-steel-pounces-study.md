@@ -21,7 +21,7 @@ pin and the renderer's lock pane
 ([`5273-steel-interrupts-study.md`](5273-steel-interrupts-study.md)),
 board I's bleed ([`5273-steel-traps-study.md`](5273-steel-traps-study.md)),
 the shared kit's knockdown weight, the `slam`
-(`steel-study-vocab.mjs:255-273`), and, for the reads apart, board K's
+(`steel-study-vocab.mjs:260-274`), and, for the reads apart, board K's
 Famine bite ([`5273-steel-winds-study.md`](5273-steel-winds-study.md))
 and board L's paw, rakes and bones
 ([`5273-steel-seasons-study.md`](5273-steel-seasons-study.md)). It adds
@@ -37,7 +37,7 @@ The seven are every skill in `catalog/ranger.ts` with
 `type: "pet-attack"` (listed in `NON_ATTACK`, `catalog/ranger.ts:39`)
 whose name is a Pounce or a Lunge. The file holds exactly 14 pet
 attacks, all top-level `attributeId: "ranger.beast-mastery"`; the other
-seven, a Strike, a Bite, a Mauling or an Assault, are board N's. Each is
+seven, a Strike, a Bite, a Mauling or an Assault, are board N's. Each of the seven is
 `target: "companion"`, `attack: undefined`, its blow in a `petAttack`
 block (`catalog.test.ts:735`): 5 Energy, `activationSeconds: 0`,
 `range: AREA_EARSHOT` (350, `distances.ts:35`), `weaponDamage: 1`,
@@ -54,7 +54,7 @@ in `apps/web/src/render/signatures/ranger.ts`.
 | Predator's Pounce     | `:5056`; +29 (`:5075`); 5 s; heal 41 on the caster, the pet (`:5095-5101`)                               | `damage` on the foe, and a second hit on the pet with `healed` (`mechanics-pets-3.test.ts:139`)                                 |
 | Feral Lunge           | `:2587`; +29 (`:2608`); `target-attacking`: Bleeding 21 s (`:2627-2641`)                                 | `damage`; `applied` includes `bleeding` only on a foe that was attacking (`ranger-staples-4.test.ts:338`)                       |
 | Disrupting Lunge      | `:1033`; +9.8 (`:1054`); interrupt a skill, disable it 20 s (`:1074-1077`)                               | `damage`; `interrupted` only on a foe using a skill, then `skill-disabled` (`pet-attacks.test.ts:171`); else `interrupt-missed` |
-| Enraged Lunge (elite) | `:5274`; +19 per recharging Beast Mastery skill, at most 60 (`:5295-5304`); 5 s; `effects: []` (`:5323`) | `damage` and nothing else (`mechanics-pets-3.test.ts:232`, `:237`); no elite sigil                                              |
+| Enraged Lunge (elite) | `:5274`; +19 per recharging Beast Mastery skill, at most 60 (`:5295-5304`); 5 s; `effects: []` (`:5323`) | `damage` and nothing else (`effects: []`, `:5323`); no elite sigil                                                              |
 
 ## Family language
 
@@ -151,7 +151,7 @@ on it.
 
 The same pounce. On `knocked`, only on a foe casting a spell, the same
 knock ring. A knockdown cancels the cast but is not an interrupt and
-sends no `interrupted` (`knockDown`, `effects.ts:1199-1215`), so no pin
+sends no `interrupted` (`knockDown`, `effects.ts:1205-1216`), so no pin
 plays; the cast bar vanishing is the renderer's. A foe using a skill that
 is not a spell takes the spring alone. The ring never keys on a cast bar
 having been up when the message arrived: that would be a timing join.
@@ -283,9 +283,12 @@ spring and the dust only, over the renderer's lying pose and cues. A
 pet licked while standing on board L's Fertile Season turf: the turf is
 the stag's, under it, the lick over its back. A Disrupting Lunge's lock
 pane opens beside board B's: both are the lock layer's, one per disabled
-skill, never re-timed to the pin. Frequency: one landing per armed blow,
-at most one per 5 s per pet (the shortest recharge), so there is no
-scrum noise problem.
+skill, never re-timed to the pin. Frequency: one landing per armed blow.
+Each pet attack keeps its own recharge, and a second arming only replaces
+the first (`#armPetAttack`, `simulation.ts:4368-4410`), so a Ranger with
+Predator's Pounce, Enraged Lunge and a 10 s pounce can arm nearly every
+blow of one pet. That is still one mark per blow on one foe, so there is
+no scrum noise problem.
 
 ## Floors
 
