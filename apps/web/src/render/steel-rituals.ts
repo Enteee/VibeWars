@@ -230,10 +230,11 @@ export type Token = (painter: SignaturePainter, h: Point) => void;
 /** Frozen Soil: a hard pale-blue crust in eight facets, three dark cracks from north-east of centre, six frost needles. */
 const rime: Patch = (painter, p, k, alpha) => {
   const r = 8 * k;
-  const facets = Array.from({ length: 8 }, (_, index) =>
-    on(p, r * (index % 2 === 1 ? 0.93 : 1), (index / 8) * TURN + 0.2),
-  );
-  shadow(painter, p, r, r * 0.7, alpha);
+  const facets = Array.from({ length: 8 }, (_, index) => {
+    const reach = r * (index % 2 === 1 ? 0.93 : 1);
+    return onFlat(p, reach, reach * VIEW_SQUASH, (index / 8) * TURN + 0.2);
+  });
+  shadow(painter, p, r, r * VIEW_SQUASH, alpha);
   fill(painter, facets, RIME, alpha);
   line(painter, facets, 0.7, RIME_DARK, alpha, true);
   line(painter, facets.slice(4, 7), 1.1, RIME_LIT, 0.9 * alpha);
@@ -253,14 +254,21 @@ const rime: Patch = (painter, p, k, alpha) => {
   }
   for (let index = 0; index < 6; index += 1) {
     const a = (index / 6) * TURN + 0.6;
-    line(painter, [on(p, r, a), on(p, r + 2.2 * k, a)], 0.8, RIME_LIT, 0.9 * alpha);
+    const tip = r + 2.2 * k;
+    line(
+      painter,
+      [onFlat(p, r, r * VIEW_SQUASH, a), onFlat(p, tip, tip * VIEW_SQUASH, a)],
+      0.8,
+      RIME_LIT,
+      0.9 * alpha,
+    );
   }
 };
 
 /** Muddy Terrain: a dark wet blob wider than tall, a wet highlight on its north-west, three hoofprints sunk in it. */
 const mud: Patch = (painter, p, k, alpha) => {
   const rx = 8.5 * k;
-  const ry = 6 * k;
+  const ry = rx * VIEW_SQUASH;
   const edge = Array.from({ length: 12 }, (_, index) => {
     const wobble = 1 + 0.1 * Math.sin(index * 2.7 + 0.4);
     return onFlat(p, rx * wobble, ry * wobble, (index / 12) * TURN);
@@ -291,11 +299,11 @@ const mud: Patch = (painter, p, k, alpha) => {
 /** Quicksand: a pale disc of dry sand, one groove spiralling in, rimmed in the stag's gold. */
 const sand: Patch = (painter, p, k, alpha) => {
   const r = 8 * k;
-  plate(painter, p, r, r * 0.78, { fill: SAND, lit: SAND_LIT, dark: SAND_DARK }, alpha);
-  line(painter, ellipse(p, r, r * 0.78, 24), 0.9, STAG_GOLD, 0.9 * alpha, true);
+  plate(painter, p, r, r * VIEW_SQUASH, { fill: SAND, lit: SAND_LIT, dark: SAND_DARK }, alpha);
+  line(painter, ellipse(p, r, r * VIEW_SQUASH, 24), 0.9, STAG_GOLD, 0.9 * alpha, true);
   const groove = Array.from({ length: 41 }, (_, index) => {
     const reach = r * 0.86 * (1 - index / 44);
-    return onFlat(p, reach, reach * 0.78, (index / 40) * TURN * 2.5);
+    return onFlat(p, reach, reach * VIEW_SQUASH, (index / 40) * TURN * 2.5);
   });
   line(painter, groove, 0.8, SAND_DARK, 0.9 * alpha);
   painter.fillStyle(SAND_DARK, alpha);
@@ -305,13 +313,13 @@ const sand: Patch = (painter, p, k, alpha) => {
 /** Brambles: a ring of six living canes, thorns out, the floor showing between. */
 const thorns: Patch = (painter, p, k, alpha) => {
   const r = 7.6 * k;
-  shadow(painter, p, r + 0.8 * k, (r + 0.8 * k) * 0.7, 0.7 * alpha);
+  shadow(painter, p, r + 0.8 * k, (r + 0.8 * k) * VIEW_SQUASH, 0.7 * alpha);
   for (let index = 0; index < 6; index += 1) {
     const from = (index / 6) * TURN + 0.15;
     const to = from + TURN / 6 + 0.25;
     const cane = Array.from({ length: 7 }, (_, j) => {
       const reach = r * (1 + 0.12 * Math.sin(j * 1.9 + index));
-      return onFlat(p, reach, reach * 0.72, from + ((to - from) * j) / 6);
+      return onFlat(p, reach, reach * VIEW_SQUASH, from + ((to - from) * j) / 6);
     });
     const lit = Math.cos(from + 0.5) < -0.2 && Math.sin(from + 0.5) < 0.3;
     line(painter, cane, 1.9, CANE_DARK, alpha);
@@ -321,7 +329,7 @@ const thorns: Patch = (painter, p, k, alpha) => {
       const a = from + ((to - from) * j) / 6 + 0.5;
       line(
         painter,
-        [q, step(q, { x: Math.cos(a), y: Math.sin(a) * 0.72 }, 1.7 * k)],
+        [q, step(q, { x: Math.cos(a), y: Math.sin(a) * VIEW_SQUASH }, 1.7 * k)],
         0.7,
         THORN,
         0.95 * alpha,
@@ -333,7 +341,7 @@ const thorns: Patch = (painter, p, k, alpha) => {
 /** Tranquility: a dark pool, a mirror streak on its north-west, and one ripple and no more. */
 const stillWater: Patch = (painter, p, k, alpha) => {
   const rx = 8 * k;
-  const ry = 5 * k;
+  const ry = rx * VIEW_SQUASH;
   shadow(painter, p, rx, ry, 0.6 * alpha);
   const edge = ellipse(p, rx, ry, 22);
   fill(painter, edge, STILL, alpha);
@@ -351,9 +359,9 @@ const stillWater: Patch = (painter, p, k, alpha) => {
 function embers(greater: boolean): Patch {
   return (painter, p, k, alpha) => {
     const r = (greater ? 8.8 : 7.5) * k;
-    plate(painter, p, r, r * 0.78, { fill: ASH, lit: ASH_LIT, dark: INK }, alpha);
+    plate(painter, p, r, r * VIEW_SQUASH, { fill: ASH, lit: ASH_LIT, dark: INK }, alpha);
     if (greater) {
-      line(painter, ellipse(p, r, r * 0.78, 24), 0.9, STAG_GOLD, 0.9 * alpha, true);
+      line(painter, ellipse(p, r, r * VIEW_SQUASH, 24), 0.9, STAG_GOLD, 0.9 * alpha, true);
     }
     const ember = (q: Point, rr: number, hot: boolean): void => {
       painter.fillStyle(EMBER, alpha);
@@ -364,7 +372,11 @@ function embers(greater: boolean): Patch {
     };
     const count = greater ? 9 : 7;
     for (let index = 0; index < count; index += 1) {
-      ember(onFlat(p, r * 0.94, r * 0.73, (index / count) * TURN + 0.3), 1.35 * k, false);
+      ember(
+        onFlat(p, r * 0.94, r * 0.94 * VIEW_SQUASH, (index / count) * TURN + 0.3),
+        1.35 * k,
+        false,
+      );
     }
     if (!greater) {
       painter.fillStyle(ASH_LIT, alpha);
@@ -372,7 +384,7 @@ function embers(greater: boolean): Patch {
       return;
     }
     for (let index = 0; index < 5; index += 1) {
-      ember(onFlat(p, r * 0.64, r * 0.5, (index / 5) * TURN + 1.1), 1.05 * k, true);
+      ember(onFlat(p, r * 0.64, r * 0.64 * VIEW_SQUASH, (index / 5) * TURN + 1.1), 1.05 * k, true);
     }
   };
 }
@@ -380,7 +392,7 @@ function embers(greater: boolean): Patch {
 /** Winter: a soft white drift, a blue shade on its south-east, one six-armed star of frost lying on it out to its rim. */
 const frost: Patch = (painter, p, k, alpha) => {
   const rx = 8.6 * k;
-  const ry = 6.9 * k;
+  const ry = rx * VIEW_SQUASH;
   shadow(painter, p, rx, ry, alpha);
   fill(painter, ellipse(p, rx, ry), SNOW, alpha);
   const shade = Array.from({ length: 13 }, (_, index) => onFlat(p, rx, ry, -0.15 + index * 0.25));
@@ -388,7 +400,10 @@ const frost: Patch = (painter, p, k, alpha) => {
   litRim(painter, p, rx, ry, WHITE, alpha, 0.9);
   for (let index = 0; index < 3; index += 1) {
     const a = (index / 3) * Math.PI + 0.25;
-    const ends = [onFlat(p, 7.4 * k, 5.9 * k, a), onFlat(p, 7.4 * k, 5.9 * k, a + Math.PI)];
+    const ends = [
+      onFlat(p, 7.4 * k, 7.4 * k * VIEW_SQUASH, a),
+      onFlat(p, 7.4 * k, 7.4 * k * VIEW_SQUASH, a + Math.PI),
+    ];
     line(painter, ends, 0.8, SNOW_SHADE, 0.9 * alpha);
     for (const end of ends) {
       const back = Math.atan2(p.y - end.y, p.x - end.x);
@@ -401,7 +416,7 @@ const frost: Patch = (painter, p, k, alpha) => {
 /** Nature's Renewal: a turf disc and three seedlings standing on its rim, past the team plate, a stem and two leaves each, lit on the west. */
 const sprouts: Patch = (painter, p, k, alpha) => {
   const r = 8 * k;
-  plate(painter, p, r, r * 0.78, { fill: TURF, lit: TURF_LIT, dark: CANE_DARK }, alpha);
+  plate(painter, p, r, r * VIEW_SQUASH, { fill: TURF, lit: TURF_LIT, dark: CANE_DARK }, alpha);
   for (const [dx, dy, tall] of [
     [-6.4, -1.2, 4.6],
     [7, 0.8, 5.2],
@@ -423,7 +438,7 @@ const sprouts: Patch = (painter, p, k, alpha) => {
 /** Equinox: a disc split down its middle, day on the west and night on the east, a gold rim and a gold seam, a sun and a moon out by the rim. */
 const balance: Patch = (painter, p, k, alpha) => {
   const r = 8.6 * k;
-  const ry = r * 0.8;
+  const ry = r * VIEW_SQUASH;
   shadow(painter, p, r, ry, alpha);
   const half = (from: number): Point[] =>
     Array.from({ length: 13 }, (_, index) => onFlat(p, r, ry, from + (index / 12) * Math.PI));

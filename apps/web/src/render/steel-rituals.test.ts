@@ -571,6 +571,21 @@ describe("the elements and seasons (#5609)", () => {
     }
   });
 
+  it.each([
+    [QUICKSAND, SAND, [1]],
+    [FROZEN, RIME, [1, 0.93]],
+  ] as const)("lies %s's patch as flat as the camera's ground (#5692)", (id, colour, reaches) => {
+    const [outline] = patchOf(id).filter((mark) => mark.colour === colour && mark.alpha > 0);
+    const unsquashed = (outline?.points ?? []).map((p) =>
+      Math.hypot(p.x - FEET.x, (p.y - FEET.y) / VIEW_SQUASH),
+    );
+    expect(unsquashed.length).toBeGreaterThan(0);
+    const far = Math.max(...unsquashed);
+    for (const reach of unsquashed) {
+      expect(reaches.some((r) => Math.abs(reach - far * r) < 1e-6)).toBe(true);
+    }
+  });
+
   it("tells the greater embers from the embers by size and a white-hot core, not count alone", () => {
     const span = (painted: readonly Mark[]): number => {
       const xs = points(painted).map((p) => p.x);
