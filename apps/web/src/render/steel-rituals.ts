@@ -68,7 +68,7 @@ import { castAlpha, topOf } from "./steel-wild.js";
 
 const TURN = 2 * Math.PI;
 /** The north-west light every patch is lit from, a unit vector. */
-const LIGHT: Point = { x: -0.6, y: -0.8 };
+export const LIGHT: Point = { x: -0.6, y: -0.8 };
 const UP: Point = { x: 0, y: -1 };
 
 /** Each patch's earth, the study's `RITUAL`. */
@@ -104,12 +104,12 @@ const GOLD_DARK = 0x8a6a1e;
 /** The token's disc and the killed end's seams. */
 export const INK = 0x0e1116;
 const SHADOW = 0x000000;
-const SHADOW_ALPHA = 0.35;
+export const SHADOW_ALPHA = 0.35;
 const WHITE = 0xffffff;
 
 /** The token's ink disc and the token on it, u: 7 u across. */
 export const INK_R = 3.6;
-const TOKEN_R = 2.9;
+export const TOKEN_R = 2.9;
 /**
  * How much larger than the study's a patch lies in game: the study's 14 to 18 u
  * sit wholly under the renderer's 27 u team plate, so each is drawn a body's
@@ -162,7 +162,7 @@ function ellipse(c: Point, rx: number, ry: number, count = 18): Point[] {
   return Array.from({ length: count }, (_, index) => onFlat(c, rx, ry, (index / count) * TURN));
 }
 
-function line(
+export function line(
   painter: SignaturePainter,
   points: readonly Point[],
   width: number,
@@ -174,7 +174,7 @@ function line(
   painter.strokePoints(points, closed);
 }
 
-function fill(
+export function fill(
   painter: SignaturePainter,
   points: readonly Point[],
   colour: number,
@@ -224,9 +224,9 @@ function plate(
 // --- The patches ---------------------------------------------------------------------
 
 /** A patch at `p` opened `k` of the way (1 full), at `alpha`. */
-type Patch = (painter: SignaturePainter, p: Point, k: number, alpha: number) => void;
+export type Patch = (painter: SignaturePainter, p: Point, k: number, alpha: number) => void;
 /** A token on its ink disc at the halo's centre `h`. */
-type Token = (painter: SignaturePainter, h: Point) => void;
+export type Token = (painter: SignaturePainter, h: Point) => void;
 
 /** Frozen Soil: a hard pale-blue crust in eight facets, three dark cracks from north-east of centre, six frost needles. */
 const rime: Patch = (painter, p, k, alpha) => {
@@ -606,7 +606,7 @@ function planting(token: Token): CastArt {
 // --- The standing patch and token ------------------------------------------------------
 
 /** A ritual's own art: its patch, its token and its earth. */
-interface Ritual {
+export interface Ritual {
   readonly patch: Patch;
   readonly token: Token;
   readonly earth: number;
@@ -940,7 +940,7 @@ const SINK_PAYOFF: ImpactArt = {
   energyLossHits: true,
 };
 
-function ritualSignature(ritual: Ritual, impact?: ImpactArt): SkillSignature {
+export function ritualSignature(ritual: Ritual, impact?: ImpactArt): SkillSignature {
   const signature: SkillSignature = {
     cast: planting(ritual.token),
     spiritBody: spiritBody(ritual),

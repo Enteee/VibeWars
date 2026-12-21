@@ -101,6 +101,7 @@ import {
   TRANQUILITY,
   WINTER,
 } from "../steel-rituals.js";
+import { FAVORABLE_WINDS, QUICKENING_ZEPHYR, ROARING_WINDS, WINNOWING } from "../steel-winds.js";
 import {
   ARCING_SHOT,
   BARRAGE,
@@ -221,6 +222,11 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.winter": WINTER,
   "ranger.natures-renewal": NATURES_RENEWAL,
   "ranger.equinox": EQUINOX,
+  // Wilderness Survival and Marksmanship, the winds: the chaff, the curl, the laid grass and the driven dust (#5622).
+  "ranger.winnowing": WINNOWING,
+  "ranger.quickening-zephyr": QUICKENING_ZEPHYR,
+  "ranger.roaring-winds": ROARING_WINDS,
+  "ranger.favorable-winds": FAVORABLE_WINDS,
   // Wilderness Survival, the preparations: the four heads, the smear, the kindle, the burst ring and the gas (#5568).
   "ranger.apply-poison": APPLY_POISON,
   "ranger.kindle-arrows": KINDLE_ARROWS,
