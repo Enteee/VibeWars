@@ -33,12 +33,14 @@ export class GuardBeats {
    * Take `message`'s blocks and misses as beats at match clock `clock`, each
    * on its target. An `interrupt-missed` on a body that also lost Energy in
    * it is `held`: a guard paid to hold it, as Mantra of Resolve's (#5461).
+   * An out-of-sequence miss is no beat: the attack failed for want of its
+   * lead, not on a guard, and leaves an earlier beat standing (#5686).
    */
   public add(message: CombatMessage, clock: number): void {
     for (const event of message.events) {
       if (event.kind === "attack-blocked") {
         this.#byActor.set(event.targetId, { kind: "blocked", at: clock });
-      } else if (event.kind === "attack-missed") {
+      } else if (event.kind === "attack-missed" && event.reason !== "out-of-sequence") {
         this.#byActor.set(event.targetId, { kind: "missed", at: clock });
       } else if (
         event.kind === "interrupt-missed" &&

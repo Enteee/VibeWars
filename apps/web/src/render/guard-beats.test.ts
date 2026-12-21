@@ -38,6 +38,21 @@ describe("GuardBeats (#5392)", () => {
     expect(beats.beatOf("ally", 11.1)).toEqual({ kind: "missed", at: 11 });
   });
 
+  it("takes no beat from an out-of-sequence miss, and keeps an earlier one (#5686)", () => {
+    const beats = new GuardBeats();
+    beats.add(
+      message([{ kind: "attack-missed", targetId: "ally", reason: "out-of-sequence" }]),
+      10,
+    );
+    expect(beats.beatOf("ally", 10)).toBeUndefined();
+    beats.add(message([{ kind: "attack-missed", targetId: "ally" }]), 11);
+    beats.add(
+      message([{ kind: "attack-missed", targetId: "ally", reason: "out-of-sequence" }]),
+      11.1,
+    );
+    expect(beats.beatOf("ally", 11.1)).toEqual({ kind: "missed", at: 11 });
+  });
+
   it("stands for a clock before it: an end asks at its last worn frame", () => {
     const beats = new GuardBeats();
     beats.add(message([{ kind: "attack-blocked", targetId: "ally" }]), 10);
