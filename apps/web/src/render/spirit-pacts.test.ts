@@ -24,7 +24,7 @@ import {
   STEAL_SECONDS,
   stealHookAt,
 } from "./spirit-pacts.js";
-import { ASH_DARK, IRON, SPIRIT_CORE, SPIRIT_GREEN } from "./spirit-vocab.js";
+import { ASH_DARK, dir, IRON, SPIRIT_CORE, SPIRIT_GREEN } from "./spirit-vocab.js";
 import { hemOf } from "./spirit-weapon-vocab.js";
 import { chestAt } from "./steel-vocab.js";
 
@@ -366,6 +366,14 @@ describe("Restoration, the pact and the leech (#5604)", () => {
       for (const p of points(green)) {
         expect(Math.hypot(p.x - hook.x, p.y - hook.y)).toBeLessThan(3);
       }
+    });
+
+    it("lights the steal's hook on the worn hook's seat, turned to the foe", () => {
+      const d = dir(spiritFeet, foe.at);
+      const worn = shotHandOf(spiritFeet, SPIRIT_BODY.tall, SPIRIT_BODY.radius, d);
+      const lit = stealHookAt(spiritHand, spiritFeet, foe.at);
+      expect(lit.x).toBeCloseTo(worn.x);
+      expect(lit.y).toBeCloseTo(worn.y);
     });
 
     it("climbs the mend on the spirit only when it is a healed hit", () => {

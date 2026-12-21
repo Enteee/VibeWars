@@ -1,4 +1,3 @@
-import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { type Rnd, seeded, TURN } from "./dark-strikes.js";
 import { clamp01 } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
@@ -80,8 +79,6 @@ export const PEG_OUT = 14;
 const FADE = 0.15;
 /** Where the scene puts a caster's hand, a share of its height over its feet (`arena-scene.ts`). */
 const CASTER_HAND = 0.75;
-/** How far out a spirit's shot hand reaches at a steal, px: the ghost's drawn radius. */
-const SPIRIT_REACH = CREATURE_DRAWN_RADIUS["binding-spirit"];
 /** The link's ring, px: the tag's ash disc round it. */
 const LINK_RX = 2.4;
 const LINK_RY = 1.6;
@@ -229,10 +226,15 @@ export function shotHandOf(at: Point, tall: number, radius: number, facing: Poin
   return { x: c.x + facing.x * radius, y: c.y + facing.y * radius * FLAT };
 }
 
-/** The hook at the spirit's hand end of a steal: at its hand, out on the side toward the foe at `foe`. */
+/**
+ * The hook at the spirit's hand end of a steal, on the side toward the foe
+ * at `foe`: the worn hook's own seat, so the lit hook lands on it. The
+ * frame's caster hand gives the spirit's height; a binding spirit stands a
+ * flat body, its height its radius.
+ */
 export function stealHookAt(caster: Point, casterFeet: Point, foe: Point): Point {
-  const d = dir(casterFeet, foe);
-  return { x: caster.x + d.x * SPIRIT_REACH, y: caster.y + d.y * SPIRIT_REACH * FLAT };
+  const tall = spiritTall(caster, casterFeet);
+  return shotHandOf(casterFeet, tall, tall, dir(casterFeet, foe));
 }
 
 /**
