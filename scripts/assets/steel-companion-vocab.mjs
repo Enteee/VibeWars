@@ -35,7 +35,8 @@ export const steelCompanionVocab = (S) => {
   const { u, BODY, POUNCE, PET_R, add, on, rot, lerp } = K;
   const T = POUNCE.tawny,
     TL = POUNCE.tawnyLit,
-    TD = POUNCE.tawnyDark;
+    TD = POUNCE.tawnyDark,
+    GOLD = POUNCE.elite;
 
   const ang = (/** @type {Pt} */ v) => Math.atan2(v[1], v[0]);
   const clamp = (/** @type {number} */ k) => Math.max(0, Math.min(1, k));
@@ -64,7 +65,7 @@ export const steelCompanionVocab = (S) => {
    * and `v` her facing. Under the bar line on every body: the band sits
    * at the chest, never above the head.
    * @param {Pt} c the band's middle @param {Pt} v the way the hand goes
-   * @param {number} len u @param {number} k @param {{ a?: number }} [o]
+   * @param {number} len u @param {number} k @param {{ a?: number, elite?: boolean }} [o] `elite` lays the gold hairline along the band
    */
   const tend = (c, v, len, k, o = {}) => {
     const a = (o.a ?? 1) * fadeOf(k);
@@ -81,6 +82,7 @@ export const steelCompanionVocab = (S) => {
     }
     let s = stroke(pts, 2.4, a);
     s += line(pts.slice(-3), TL, u(1), a);
+    if (o.elite) s += line(pts, GOLD, u(0.6), a);
     const hand = pts[n - 1];
     s += `<circle cx="${f(hand[0])}" cy="${f(hand[1])}" r="${f(u(1.7))}" fill="${TL}" fill-opacity="${f(a)}" stroke="${TD}" stroke-width="${f(u(0.6))}"/>`;
     const back = /** @type {Pt} */ ([-v[0], -v[1]]);
@@ -95,19 +97,19 @@ export const steelCompanionVocab = (S) => {
 
   /**
    * The tend's cast at the hand: three fur ticks gathering into the hand
-   * over the activation (`k` 0..1), from 5 u out to 1.5 u, and the hand
+   * over the activation (`k` 0..1), from 5 u out to 1.5 u, 3 u long, and the hand
    * point forming. `v` is the facing. @param {Pt} h the hand @param {Pt} v
    * @param {number} k @param {number} [a]
    */
   const tendCast = (h, v, k, a = 1) => {
     const kk = clamp(k);
     const a0 = ang(v);
-    let s = `<circle cx="${f(h[0])}" cy="${f(h[1])}" r="${f(u(1.4))}" fill="${TL}" fill-opacity="${f(a * (0.25 + 0.75 * kk))}" stroke="${TD}" stroke-width="${f(u(0.5))}"/>`;
+    let s = `<circle cx="${f(h[0])}" cy="${f(h[1])}" r="${f(u(1.8))}" fill="${TL}" fill-opacity="${f(a * (0.25 + 0.75 * kk))}" stroke="${TD}" stroke-width="${f(u(0.5))}"/>`;
     for (const d of [-0.7, 0, 0.7]) {
       const r0 = 5 - 3.5 * kk;
-      const p0 = on(h, u(r0 + 2.2), a0 + d);
+      const p0 = on(h, u(r0 + 3), a0 + d);
       const p1 = on(h, u(r0), a0 + d);
-      s += line([p0, p1], T, u(1.2), a);
+      s += stroke([p0, p1], 1.3, a);
       s += line([lerp(p0, p1, 0.5), p1], TL, u(0.6), a);
     }
     return s;
@@ -115,11 +117,11 @@ export const steelCompanionVocab = (S) => {
 
   /**
    * The rouse: a raise landed. The beast shakes itself up at `d` (its feet):
-   * a low tawny ring flung out from the rim, r+1 to r+7 over 500 ms (`k`
+   * a low tawny ring flung out from the rim, r+1 to r+7 over 500 ms (the flecks too, never past r+7) (`k`
    * 0..1), its upper half lit, fading out by 1.6, and six fur flecks
    * thrown with it. Nothing on the body itself: the renderer stands it
    * up. The ring is flat on the ground, so it never nears the bar line.
-   * @param {Pt} d the feet @param {number} k @param {{ r?: number, a?: number }} [o]
+   * @param {Pt} d the feet @param {number} k @param {{ r?: number, a?: number, elite?: boolean }} [o] `elite` lays the gold hairline on the lit arc
    */
   const rouse = (d, k, o = {}) => {
     const r = o.r ?? PET_R;
@@ -132,9 +134,11 @@ export const steelCompanionVocab = (S) => {
     let s = `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(rx)}" ry="${f(ry)}" fill="none" stroke="${TD}" stroke-width="${f(u(2.6))}" stroke-opacity="${f(a)}"/>`;
     s += `<ellipse cx="${f(c[0])}" cy="${f(c[1])}" rx="${f(rx)}" ry="${f(ry)}" fill="none" stroke="${T}" stroke-width="${f(u(1.4))}" stroke-opacity="${f(a)}"/>`;
     s += `<path d="M ${f(c[0] - rx)} ${f(c[1])} A ${f(rx)} ${f(ry)} 0 0 1 ${f(c[0] + rx)} ${f(c[1])}" fill="none" stroke="${TL}" stroke-width="${f(u(0.7))}" stroke-opacity="${f(a)}"/>`;
+    if (o.elite)
+      s += `<path d="M ${f(c[0] - rx)} ${f(c[1])} A ${f(rx)} ${f(ry)} 0 0 1 ${f(c[0] + rx)} ${f(c[1])}" fill="none" stroke="${GOLD}" stroke-width="${f(u(0.4))}" stroke-opacity="${f(a)}"/>`;
     for (let i = 0; i < 6; i++) {
       const th = 0.3 + (i * Math.PI) / 3;
-      const p = add(c, [Math.cos(th), Math.sin(th) * 0.5], u(r + 2 + 8 * kk));
+      const p = add(c, [Math.cos(th), Math.sin(th) * 0.5], u(r + 1.5 + 5.5 * kk));
       s += `<circle cx="${f(p[0])}" cy="${f(p[1])}" r="${f(u(1.1))}" fill="${i % 2 ? TL : T}" fill-opacity="${f(a)}" stroke="${TD}" stroke-width="${f(u(0.4))}"/>`;
     }
     return s;
@@ -149,7 +153,7 @@ export const steelCompanionVocab = (S) => {
    * up the screen from the feet, behind the collar; on the Ranger it runs
    * through the centre. Inside r on every body, so under the bar line.
    * @param {Pt} c the body's centre on the spine @param {Pt} v the facing
-   * @param {{ r?: number, k?: number, a?: number, moving?: boolean }} [o]
+   * @param {{ r?: number, k?: number, a?: number, moving?: boolean, elite?: boolean }} [o] `elite` lays the gold hairline along the ridge
    */
   const hackles = (c, v, o = {}) => {
     const r = o.r ?? BODY;
@@ -160,6 +164,7 @@ export const steelCompanionVocab = (S) => {
     const p0 = add(c, v, u(r * 0.25));
     const p1 = add(c, back, u(r * 0.85));
     let s = stroke([p0, p1], 1.4, a);
+    if (o.elite) s += line([p0, p1], GOLD, u(0.5), a);
     for (const t of [0.12, 0.37, 0.62, 0.87]) {
       const b = lerp(p0, p1, t);
       const base0 = add(b, v, u(0.9)),
@@ -185,7 +190,7 @@ export const steelCompanionVocab = (S) => {
    */
   const MARK = {
     ...K.MARK,
-    "rampage-as-one": (c, v, m, a, r) => hackles(c, v, { moving: m, a, r }),
+    "rampage-as-one": (c, v, m, a, r) => hackles(c, v, { moving: m, a, r, elite: true }),
     "feral-aggression": (c, v, _m, a) => K.rakes(c, v, { crossed: true, a, r: PET_R }),
   };
 
