@@ -121,7 +121,8 @@ function shown(
   events: CombatMessage["events"],
   cause: CombatMessage["cause"],
   options: CombatFeedbackOptions,
-): { texts: string[]; strikes: SignatureStrike[] } {
+  snapshot: MatchSnapshot = SNAPSHOT,
+): { texts: string[]; floating: FloatingText[]; strikes: SignatureStrike[] } {
   const texts: FloatingText[] = [];
   const strikes: SignatureStrike[] = [];
   showCombatFeedback(
@@ -163,11 +164,11 @@ function shown(
       doubleStrike: false,
       events,
     },
-    SNAPSHOT,
+    snapshot,
     0,
     options,
   );
-  return { texts: texts.map((text) => text.text), strikes };
+  return { texts: texts.map((text) => text.text), floating: texts, strikes };
 }
 
 /** The texts a scene would have been asked to float, for these events. */
@@ -458,6 +459,58 @@ describe("showCombatFeedback", () => {
       { floatingText: true },
     );
     expect(texts.map((text) => text.anchorId)).toEqual(["them", "me"]);
+  });
+});
+
+describe("a number over an owned body (#5641)", () => {
+  // The owner stands at (100, 100); its spirit beside it, at `x`.
+  const owned = (x: number, owner: Partial<PlayerSnapshot> = {}): MatchSnapshot => ({
+    ...SNAPSHOT,
+    players: [
+      { ...player("me"), ...owner },
+      {
+        ...player("shelter"),
+        x,
+        creature: {
+          ownerId: "me",
+          kind: "spirit",
+          look: "binding-spirit",
+          mode: null,
+          armedAttack: null,
+          leaderId: null,
+          auraRadius: null,
+          skillId: "ritualist.shelter",
+        },
+      },
+    ],
+  });
+  const payment: CombatMessage["events"] = [
+    { kind: "health-lost", targetId: "shelter", amount: 51, statusId: "shelter" },
+  ];
+  const placed = (snapshot: MatchSnapshot, events = payment): FloatingText | undefined =>
+    shown(events, "skill", { floatingText: true }, snapshot).floating[0];
+
+  it("starts left of a spirit whose owner stands to its right, end-aligned", () => {
+    const text = placed(owned(70));
+    expect(text?.position.x).toBeLessThan(70);
+    expect(text?.align).toBe("end");
+  });
+
+  it("starts right of a spirit whose owner stands to its left, as any body's", () => {
+    const text = placed(owned(130));
+    expect(text?.position.x).toBeGreaterThan(130);
+    expect(text?.align).toBe("start");
+  });
+
+  it("starts right of a spirit whose owner is dead or not in the snapshot", () => {
+    expect(placed(owned(70, { dead: true }))?.align).toBe("start");
+    expect(placed(owned(70, { sessionId: "gone" }))?.position.x).toBeGreaterThan(70);
+  });
+
+  it("leaves a heal on the owner where it was", () => {
+    const text = placed(owned(70), [{ kind: "heal", targetId: "me", amount: 20 }]);
+    expect(text?.position.x).toBeGreaterThan(100);
+    expect(text?.align).toBe("start");
   });
 });
 

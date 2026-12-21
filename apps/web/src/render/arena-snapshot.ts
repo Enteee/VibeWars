@@ -409,6 +409,12 @@ export interface FloatingText {
    * critical hit: larger and bold, so it stands out of that stream (#533).
    */
   readonly weight: "normal" | "light" | "critical";
+  /**
+   * Which end of the text sits on `position`: `"start"`, growing rightward,
+   * as for most bodies; `"end"`, growing leftward, for an owned body whose
+   * owner stands to its right, so it never lies over the owner (#5641).
+   */
+  readonly align: "start" | "end";
   /** Seconds of life remaining; the scene fades and removes it. */
   remainingSeconds: number;
 }
