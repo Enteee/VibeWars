@@ -15,7 +15,8 @@
  *   **the drop** tips the urn, slides the lid off, drops the tag and runs
  *   the ash out low along the floor.
  * - **The payouts** are drawn where the ash arrives, at a body the drop's
- *   message hit: the settle, the take, the dusting, the condense.
+ *   message hit: the settle, the take, the dusting, the condense; and
+ *   Khanhei's bite (#5604) at the attacker each hit it takes from.
  *
  * Nothing here reads an amount. Channeling board H's and Spawning board J's
  * "Was" items and board D's second slice add rows, not a second table.
@@ -38,6 +39,7 @@ import {
   SPIRIT_CORE,
   SPIRIT_GREEN,
   step,
+  unitRing,
 } from "./spirit-vocab.js";
 import {
   barLine,
@@ -49,7 +51,7 @@ import {
   urnAt,
   urnLidAt,
 } from "./spirit-weapon-vocab.js";
-import { chestAt } from "./steel-vocab.js";
+import { chestAt, FLAT } from "./steel-vocab.js";
 
 /** The ten items of board D, by the name on the urn. */
 export type AshKind =
@@ -100,6 +102,14 @@ const STUDY_TALL = 30;
 const STUB = 8;
 /** Where board A's blind sits on a body, a share of its height over its feet: the eyes. */
 const EYES_AT = 0.85;
+/** Where a body's weapon hand is, a share of its height over its feet: the scene's caster hand. */
+const HAND_AT = 0.75;
+/** How far out to the hand side a body's weapon hand reaches, a share of its height: a radius on a player. */
+export const HAND_OUT = 0.5;
+/** The bite's tag, a share of board B's: the study's. */
+export const BITE_TAG = 0.8;
+/** The bite's lift: straight up, a touch to the side. */
+const BITE_LIFT: Point = { x: 0.2 / Math.hypot(0.2, 1), y: -1 / Math.hypot(0.2, 1) };
 
 const g = (n: number): number => n * URN_UNIT;
 
@@ -107,10 +117,12 @@ const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 /** An ellipse's outline round `c`, as points, its top and bottom among them. */
 function ellipse(c: Point, rx: number, ry: number, count = 24): Point[] {
-  return Array.from({ length: count }, (_, index) => {
-    const a = (index / count) * TURN;
-    return { x: c.x + Math.cos(a) * rx, y: c.y + Math.sin(a) * ry };
-  });
+  const ring = unitRing(count);
+  const points: Point[] = new Array<Point>(count);
+  for (let index = 0; index < count; index += 1) {
+    points[index] = { x: c.x + (ring.cos[index] ?? 0) * rx, y: c.y + (ring.sin[index] ?? 0) * ry };
+  }
+  return points;
 }
 
 function fill(painter: SignaturePainter, points: Point[], colour: number, alpha: number): void {
@@ -628,4 +640,38 @@ export function condense(
 ): void {
   ashGather(painter, at, 10, t, rnd, alpha);
   ashPile(painter, at, Math.round(2 + 6 * t), rnd, 0.9 * alpha);
+}
+
+// --- The bite, at the attacker (#5604) ------------------------------------------------
+
+/**
+ * A body's weapon hand from its feet `at`, `tall` and `facing`: at hand
+ * height, out to the hand side along the facing, flattened to the
+ * ground's slant. The hit carries all three, so the bite needs no caster.
+ */
+export function weaponHandOf(at: Point, tall: number, facing: Point): Point {
+  const out = tall * HAND_OUT;
+  return { x: at.x + facing.x * out, y: at.y - tall * HAND_AT + facing.y * out * FLAT };
+}
+
+/**
+ * The bite: Khanhei's per-hit steal at the attacker that struck the
+ * holder. The barb tag flashes lit at the attacker's weapon hand and three
+ * flakes lift off it, `t` 0 the hit, 1 gone; one size for every hit.
+ * `still` draws the lit barb alone: reduced motion's one frame.
+ */
+export function bite(
+  painter: SignaturePainter,
+  at: Point,
+  tall: number,
+  facing: Point,
+  t: number,
+  rnd: Rnd,
+  still = false,
+): void {
+  const hand = weaponHandOf(at, tall, facing);
+  ashTag(painter, "khanhei", hand, BITE_TAG, true, still ? 1 : 1 - t * 0.8);
+  if (!still) {
+    ashDrift(painter, { x: hand.x, y: hand.y - 2 }, 3, BITE_LIFT, 0.2 + t * 0.6, rnd, 0.9);
+  }
 }

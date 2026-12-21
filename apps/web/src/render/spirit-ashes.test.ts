@@ -12,8 +12,18 @@ import {
   onBodyOf,
   type Point,
 } from "./skill-signatures.js";
-import { ASH_KINDS, ashSeat, ashTag, CROWN, CROWNS, heldAshes, lid } from "./spirit-ash-vocab.js";
-import { PAYOUT_SECONDS, xikoLit } from "./spirit-ashes.js";
+import {
+  ASH_KINDS,
+  ashSeat,
+  ashTag,
+  ashTagAt,
+  CROWN,
+  CROWNS,
+  heldAshes,
+  lid,
+  weaponHandOf,
+} from "./spirit-ash-vocab.js";
+import { BITE_SECONDS, PAYOUT_SECONDS, xikoLit } from "./spirit-ashes.js";
 import { TALLEST_BODY } from "./spirit-menders.js";
 import { urnLidAt } from "./spirit-weapon-vocab.js";
 import { ASH_DARK, ASH_PALE, SPIRIT_CORE, SPIRIT_GREEN } from "./spirit-vocab.js";
@@ -461,5 +471,248 @@ describe("Restoration, the paying ashes (#5603)", () => {
         }
       },
     );
+  });
+});
+
+const THREE = [
+  ["ritualist.tranquil-was-tanasen", "tranquil-was-tanasen", "tanasen"],
+  ["ritualist.vengeful-was-khanhei", "vengeful-was-khanhei", "khanhei"],
+  ["ritualist.vocal-was-sogolon", "vocal-was-sogolon", "sogolon"],
+] as const;
+const KHANHEI = "ritualist.vengeful-was-khanhei";
+/** A player, a binding spirit's flat body (tall its radius), a short creature and the tallest body. */
+const ALL_BODIES = [
+  { tall: 28, radius: 14 },
+  { tall: 12.5, radius: 12.5 },
+  { tall: 12, radius: 9 },
+  { tall: TALLEST_BODY, radius: 22 },
+];
+
+describe("Restoration, the held ashes (#5604)", () => {
+  /** The marks in `inner` all appear, in order, inside `outer`. */
+  const holds = (outer: Mark[], inner: Mark[]): boolean => {
+    const all = outer.map((m) => JSON.stringify(m)).join("\n");
+    return all.includes(inner.map((m) => JSON.stringify(m)).join("\n"));
+  };
+
+  it.each(THREE)(
+    "%s has a cast, the urn on its holder and an impact, none at its caster",
+    (id, status) => {
+      expect(Object.keys(RITUALIST_SIGNATURES[id] ?? {}).sort()).toEqual([
+        "cast",
+        "impact",
+        "onBody",
+      ]);
+      expect(onBodyOf(status)?.skillId).toBe(id);
+      expect("casterBounds" in signature(id).impact).toBe(false);
+      expect(signature(id).impact.removalHits).toBeUndefined();
+    },
+  );
+
+  it.each(THREE)(
+    "%s: paints its own lid and its own tag on board B's urn, in the one seat",
+    (id, status, kind) => {
+      for (const facing of FACINGS) {
+        const frame = holder(status, { facing });
+        const all = worn(signature(id).onBody, frame);
+        const b = ashSeat({ at: frame.at, tall: 28, radius: 14, facing });
+        expect(
+          holds(
+            all,
+            marks((p) => lid(p, kind, urnLidAt(b, 0, facing))),
+          ),
+        ).toBe(true);
+        expect(
+          holds(
+            all,
+            marks((p) =>
+              ashTag(p, kind, ashTagAt({ at: frame.at, tall: 28, radius: 14, facing }, b)),
+            ),
+          ),
+        ).toBe(true);
+        for (const [, , other] of [...SEVEN, ...THREE]) {
+          if (other !== kind) {
+            expect(
+              holds(
+                all,
+                marks((p) => lid(p, other, urnLidAt(b, 0, facing))),
+              ),
+            ).toBe(false);
+          }
+        }
+      }
+      const looks = [...SEVEN, ...THREE].map(([oid, ostatus]) =>
+        JSON.stringify(worn(signature(oid).onBody, holder(ostatus))),
+      );
+      expect(new Set(looks).size).toBe(10);
+      expect(lit(worn(signature(id).onBody, holder(status, { worn: [status, "bleeding"] })))).toBe(
+        false,
+      );
+    },
+  );
+
+  it.each(THREE)("%s: the plain unlit tip for every end", (id, status) => {
+    const art = signature(id).onBody;
+    expect(art.end?.seconds).toBe(SHED_SECONDS);
+    for (const t of [0.2, 0.6, 0.9]) {
+      const plain = ended(art, holder(status), t);
+      expect(plain.length).toBeGreaterThan(0);
+      expect(lit(plain)).toBe(false);
+      expect(ended(art, holder(status, { spentBy: id }), t)).toEqual(plain);
+      expect(ended(art, holder(status, { endedBySwing: true }), t)).toEqual(plain);
+    }
+  });
+
+  it("Tanasen's and Sogolon's impact draws nothing for the cast's mark", () => {
+    for (const id of ["ritualist.tranquil-was-tanasen", "ritualist.vocal-was-sogolon"]) {
+      const frame = strike(0.1, { hits: [hit({ damage: 0, marked: true })] });
+      expect(signature(id).impact.life(frame)).toBe(0);
+      expect(struck(signature(id).impact, frame)).toEqual([]);
+    }
+  });
+
+  describe("Khanhei's bite", () => {
+    const art = () => signature(KHANHEI).impact;
+    const attacker = hit({ damage: 1, at: { x: 300, y: 300 }, facing: { x: 1, y: 0 } });
+    const holderHit = hit({ damage: 0, healed: 1, at: { x: 330, y: 300 } });
+    const mark = hit({ damage: 0, marked: true, applied: ["vengeful-was-khanhei"] });
+
+    it("bites a hit with damage 1: the barb lit at its weapon hand, three flakes off it", () => {
+      const all = struck(art(), strike(0.1, { hits: [attacker] }));
+      expect(art().life(strike(0, { hits: [attacker] }))).toBe(BITE_SECONDS);
+      const hand = weaponHandOf(attacker.at, attacker.tall, attacker.facing);
+      expect(hand.x).toBeGreaterThan(attacker.at.x);
+      const core = all.filter((m) => m.colour === SPIRIT_CORE);
+      expect(core.length).toBeGreaterThan(0);
+      for (const m of core) {
+        for (const p of m.points) {
+          expect(Math.hypot(p.x - hand.x, p.y - hand.y)).toBeLessThan(5);
+        }
+      }
+      expect(all.some((m) => m.colour === SPIRIT_GREEN)).toBe(false);
+      // The hand follows the facing.
+      const left = struck(
+        art(),
+        strike(0.1, { hits: [hit({ damage: 1, facing: { x: -1, y: 0 } })] }),
+      );
+      const leftCore = left.find((m) => m.colour === SPIRIT_CORE);
+      expect(leftCore?.points[0]?.x ?? 999).toBeLessThan(300);
+    });
+
+    it("settles the holder only when its steal healed, nothing at a hit that only bit", () => {
+      const settled = struck(art(), strike(0.4, { hits: [holderHit] }));
+      expect(settled.some((m) => m.name === "lineBetween" && m.colour === SPIRIT_CORE)).toBe(true);
+      expect(art().life(strike(0, { hits: [holderHit] }))).toBe(PAYOUT_SECONDS);
+      const both = struck(art(), strike(0.1, { hits: [attacker, holderHit] }));
+      expect(both.some((m) => m.points.some((p) => p.x > 320))).toBe(true);
+      expect(
+        struck(art(), strike(0.4, { hits: [attacker] })).some((m) => m.colour === SPIRIT_GREEN),
+      ).toBe(false);
+    });
+
+    it("draws nothing for the cast's mark, nor with no hits", () => {
+      for (const frame of [
+        strike(0.1, { hits: [mark] }),
+        strike(0.1, { hits: [] }),
+        strike(0.1, { hits: [{ ...attacker, marked: true }] }),
+      ]) {
+        expect(art().life(frame)).toBe(0);
+        expect(struck(art(), frame)).toEqual([]);
+      }
+    });
+
+    it("bites each attacker in a pack, one size for every hit, and is gone once played", () => {
+      const pack = [0, 1, 2].map((i) => hit({ damage: 1, at: { x: 260 + 40 * i, y: 300 } }));
+      const all = struck(art(), strike(0.1, { hits: pack }));
+      const lits = all.filter((m) => m.colour === SPIRIT_CORE && m.name === "strokePoints");
+      expect(lits).toHaveLength(3);
+      const big = hit({ damage: 1, healthLost: 200 });
+      expect(struck(art(), strike(0.1, { hits: [big] }))).toEqual(
+        struck(art(), strike(0.1, { hits: [attacker] })),
+      );
+      expect(struck(art(), strike(BITE_SECONDS + 0.01, { hits: [attacker] }))).toEqual([]);
+    });
+
+    it("is the lit barb held for the bite's life under reduced motion, no flakes", () => {
+      const still = (age: number) =>
+        struck(art(), strike(age, { hits: [attacker], reducedMotion: true }));
+      expect(art().life(strike(0, { hits: [attacker], reducedMotion: true }))).toBe(BITE_SECONDS);
+      expect(lit(still(0))).toBe(true);
+      expect(still(0).some((m) => m.colour === ASH_PALE)).toBe(false);
+      // A frame slower than 20 fps still paints it, and the same still.
+      expect(still(0.1)).toEqual(still(0));
+      expect(still(BITE_SECONDS + 0.01)).toEqual([]);
+      // The settle stands as its still for its 0.6 s.
+      const settle = (age: number) =>
+        struck(art(), strike(age, { hits: [holderHit], reducedMotion: true }));
+      expect(settle(0.1)).toEqual(settle(0.5));
+    });
+  });
+
+  describe("on any body, at any facing", () => {
+    function everything(art: OnBodyArt, frame: OnBodyFrame): Mark[] {
+      const out: Mark[] = [];
+      for (const reducedMotion of [false, true]) {
+        const at = { ...frame, reducedMotion };
+        for (const age of [0, 0.1, 0.25, 0.35, 5, 5.7]) {
+          out.push(...worn(art, { ...at, clock: 10 + age }));
+        }
+        for (const t of [0, 0.2, 0.5, 0.8, 1]) {
+          out.push(...ended(art, at, t));
+        }
+      }
+      return out;
+    }
+
+    function everyBite(art: ImpactArt, body: { tall: number }, facing: Point): Mark[] {
+      const hits = [
+        hit({ damage: 1, tall: body.tall, facing }),
+        hit({ damage: 0, healed: 1, tall: body.tall, facing }),
+      ];
+      const out: Mark[] = [];
+      for (const reducedMotion of [false, true]) {
+        for (const age of [0, 0.03, 0.1, 0.2, 0.29, 0.45, 0.59]) {
+          out.push(...struck(art, strike(age, { hits, reducedMotion })));
+        }
+      }
+      return out;
+    }
+
+    it.each(THREE)("%s: no urn point and no bite point reaches r+8 over its body", (id, status) => {
+      const { onBody: art, impact } = signature(id);
+      for (const body of ALL_BODIES) {
+        const line = 300 - body.tall - 8;
+        for (const facing of FACINGS) {
+          const frame = holder(status, { ...body, facing });
+          expect(highest(everything(art, frame))).toBeGreaterThanOrEqual(line - 1e-9);
+          expect(highest(everyBite(impact, body, facing))).toBeGreaterThanOrEqual(line - 1e-9);
+        }
+      }
+    });
+
+    it.each(THREE)("%s: everything stays in its bounds", (id, status) => {
+      const { onBody: art, impact } = signature(id);
+      for (const body of ALL_BODIES) {
+        for (const facing of FACINGS) {
+          const frame = holder(status, { ...body, facing });
+          expect(inside(art.bounds(200, 300, body.tall, body.radius), everything(art, frame))).toBe(
+            true,
+          );
+          const all = everyBite(impact, body, facing);
+          expect(inside(impact.bounds(300, 300, 14), all)).toBe(true);
+          expect(
+            inside(impact.hitBounds?.({ x: 300, y: 300 }) ?? impact.bounds(0, 0, 0), all),
+          ).toBe(true);
+        }
+      }
+    });
+
+    it.each(THREE)("%s: held still under reduced motion", (id, status) => {
+      const art = signature(id).onBody;
+      const at = (clock: number) => worn(art, holder(status, { clock, reducedMotion: true }));
+      expect(at(10.1)).toEqual(at(20));
+      const end = (t: number) => ended(art, holder(status, { reducedMotion: true }), t);
+      expect(end(0.1)).toEqual(end(0.9));
+    });
   });
 });

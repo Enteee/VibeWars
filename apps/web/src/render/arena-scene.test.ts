@@ -1349,3 +1349,65 @@ describe("the ground rituals' standing and ends (#5607)", () => {
     expect(scene.spiritLinks).toHaveLength(1);
   });
 });
+
+const { ASH, IRON_LIT, SPIRIT_CORE } = await import("./spirit-vocab.js");
+
+describe("the leech's hook on a spirit (#5604)", () => {
+  /** A painter keeping the fill colour of each shape it draws. */
+  function painted(): { readonly colours: number[] } & Record<string, unknown> {
+    const colours: number[] = [];
+    let fill = -1;
+    const shape = (): void => {
+      colours.push(fill);
+    };
+    return {
+      colours,
+      fillStyle: (colour: number) => {
+        fill = colour;
+      },
+      lineStyle: () => undefined,
+      fillCircle: shape,
+      strokeCircle: shape,
+      fillPoints: shape,
+      strokePoints: shape,
+      fillTriangle: shape,
+      lineBetween: shape,
+    };
+  }
+
+  const spirit = (statuses: readonly Record<string, unknown>[]): Record<string, unknown> => ({
+    id: "ghost",
+    creatureLook: "binding-spirit",
+    creatureSkillId: "ritualist.pain",
+    position: { x: 40, y: 60 },
+    radius: 12.5,
+    facing: 0,
+    layer: 0,
+    dead: false,
+    knockedDown: false,
+    hexed: false,
+    statuses,
+  });
+
+  function drawn(statuses: readonly Record<string, unknown>[]): number[] {
+    const body = painted();
+    const marks = painted();
+    const scene = Object.assign(new ArenaScene(), {
+      now: 10,
+      reducedMotion: false,
+      drawnActors: [],
+      cameraView: () => EVERYWHERE,
+    }) as unknown as {
+      drawOnBody(band: unknown, actor: unknown, tip: undefined): void;
+    };
+    scene.drawOnBody({ body, marks }, spirit(statuses), undefined);
+    return [...body.colours, ...marks.colours];
+  }
+
+  it("paints the hook on a binding spirit wearing spiritleech-aura, and nothing on one without", () => {
+    const colours = drawn([{ id: "spiritleech-aura", endsAt: 27, durationSeconds: 17 }]);
+    expect(colours).toContain(ASH);
+    expect(colours.some((colour) => colour === IRON_LIT || colour === SPIRIT_CORE)).toBe(true);
+    expect(drawn([])).toEqual([]);
+  });
+});

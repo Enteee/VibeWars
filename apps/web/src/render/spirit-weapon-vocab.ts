@@ -42,6 +42,7 @@ import {
   SPIRIT_CORE,
   stake,
   step,
+  unitRing,
   urn,
 } from "./spirit-vocab.js";
 import { chestAt, turn } from "./steel-vocab.js";
@@ -230,12 +231,14 @@ export function paintTag(
 function ellipse(c: Point, rx: number, ry: number, angle: number, count = 10): Point[] {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
-  return Array.from({ length: count }, (_, index) => {
-    const a = (index / count) * TURN;
-    const x = Math.cos(a) * rx;
-    const y = Math.sin(a) * ry;
-    return { x: c.x + x * cos - y * sin, y: c.y + x * sin + y * cos };
-  });
+  const ring = unitRing(count);
+  const points: Point[] = new Array<Point>(count);
+  for (let index = 0; index < count; index += 1) {
+    const x = (ring.cos[index] ?? 0) * rx;
+    const y = (ring.sin[index] ?? 0) * ry;
+    points[index] = { x: c.x + x * cos - y * sin, y: c.y + x * sin + y * cos };
+  }
+  return points;
 }
 
 export interface CuffLook {

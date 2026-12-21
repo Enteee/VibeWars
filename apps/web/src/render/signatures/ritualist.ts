@@ -12,6 +12,7 @@ import {
 } from "../spirit-hexes.js";
 import { guardSpell } from "../spirit-guards.js";
 import { MEND_PULSE } from "../spirit-menders.js";
+import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
 import { weaponSpell } from "../spirit-weapons.js";
 
 export const RITUALIST_SIGNATURES: SignatureTable = {
@@ -67,4 +68,11 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.pure-was-li-ming": ashItem("liming"),
   "ritualist.resilient-was-xiko": ashItem("xiko"),
   "ritualist.lively-was-naomei": ashItem("naomei"),
+  // Restoration board D, the held ashes and the odd two (#5604): three urns whose drop pays nothing,
+  // Khanhei's bite at each attacker; the pact's chain and link on the ally, the leech's hook on a spirit.
+  "ritualist.tranquil-was-tanasen": ashItem("tanasen"),
+  "ritualist.vengeful-was-khanhei": ashItem("khanhei"),
+  "ritualist.vocal-was-sogolon": ashItem("sogolon"),
+  "ritualist.death-pact-signet": DEATH_PACT,
+  "ritualist.spiritleech-aura": SPIRITLEECH,
 };

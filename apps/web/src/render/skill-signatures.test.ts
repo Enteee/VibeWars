@@ -100,6 +100,24 @@ describe("the signature registry (#5272)", () => {
   );
 
   it.each([
+    ["ritualist.tranquil-was-tanasen", false],
+    ["ritualist.vengeful-was-khanhei", false],
+    ["ritualist.vocal-was-sogolon", false],
+    ["ritualist.death-pact-signet", false],
+    ["ritualist.spiritleech-aura", true],
+  ])(
+    "resolves %s, only Spiritleech Aura drawing at its caster, the spirit (#5604)",
+    (id, atCaster) => {
+      const signature = signatureOf(id);
+      expect(signature?.cast).toBeDefined();
+      expect(signature?.onBody).toBeDefined();
+      expect(signature?.impact).toBeDefined();
+      expect(signature?.impact?.casterBounds !== undefined).toBe(atCaster);
+      expect(signature?.impact?.removalHits).toBeUndefined();
+    },
+  );
+
+  it.each([
     ["ritualist.recuperation", false],
     ["ritualist.life", false],
     ["ritualist.preservation", true],
@@ -204,6 +222,11 @@ describe("the signature registry (#5272)", () => {
  * So are Restoration's paying ashes (#5603), whose strike is the drop's
  * payout, drawn only at a body the drop healed, hurt, blinded, cleansed or
  * raised, never for the cast's mark: spirit-ashes.test.ts tests them.
+ * So are Restoration's held ashes (#5604): Tanasen's and Sogolon's strike is
+ * the same payout, Khanhei's the bite at an attacker and the settle at its
+ * healed holder, spirit-ashes.test.ts; the pact's raise only at a raised
+ * ally and the leech's steal only with its spirit drawn and a foe it stole
+ * from, each a still for its life under reduced motion, spirit-pacts.test.ts.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -359,6 +382,11 @@ const FLOURISHES: readonly string[] = [
   "ritualist.pure-was-li-ming",
   "ritualist.resilient-was-xiko",
   "ritualist.lively-was-naomei",
+  "ritualist.tranquil-was-tanasen",
+  "ritualist.vengeful-was-khanhei",
+  "ritualist.vocal-was-sogolon",
+  "ritualist.death-pact-signet",
+  "ritualist.spiritleech-aura",
 ];
 
 /**
