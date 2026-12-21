@@ -2503,7 +2503,7 @@ export class ArenaScene extends Phaser.Scene {
    * A spirit paid `amount` health for `statusId` (#5511): it crumbles onto its pile and its mark
    * lights. Rejuvenation's payment sheds one flake, whatever the amount (#5570).
    */
-  private crumbleSpirit(spiritId: string, amount: number, statusId?: string): void {
+  private crumbleSpirit(spiritId: string, amount: number, statusId: string | undefined): void {
     const crumble = paymentCrumble(statusId, amount, this.spiritPiles.get(spiritId) ?? 0);
     this.spiritSeed += 1;
     this.spiritCrumbles.push({
@@ -2528,8 +2528,9 @@ export class ArenaScene extends Phaser.Scene {
   public addSpiritShot(shot: SpiritShot): void {
     this.spiritLit.set(shot.spiritId, this.now);
     // Wanderlust pays for its knockdown in the same message: 7A1's crumble.
+    // A sacrifice, not a status payment: no status id, board A's amount-keyed crumble.
     if (shot.sacrifice > 0) {
-      this.crumbleSpirit(shot.spiritId, shot.sacrifice);
+      this.crumbleSpirit(shot.spiritId, shot.sacrifice, undefined);
     }
     const target = this.drawnActors.find((actor) => actor.id === shot.targetId);
     if (target === undefined) {
@@ -4714,11 +4715,13 @@ export class ArenaScene extends Phaser.Scene {
         return false;
       }
       // The healed where each stands now; one gone from the frame takes no rain.
-      const healed = rain.healed.flatMap((id) => {
+      const drawn = rain.healed.flatMap((id) => {
         const body = drawnBody(id);
-        return body === undefined ? [] : [{ at: body.position, tall: bodyTall(body) }];
+        return body === undefined ? [] : [body];
       });
-      const layer = rain.urn?.layer ?? drawnBody(rain.healed[0] ?? "")?.layer;
+      const healed = drawn.map((body) => ({ at: body.position, tall: bodyTall(body) }));
+      // No urn: the rain falls on the layer of the first healed body still drawn.
+      const layer = rain.urn?.layer ?? drawn[0]?.layer;
       const ground = layer === undefined ? undefined : this.signatureGroundOf(layer);
       if (ground !== undefined) {
         paintLifeRain(ground, air, rain.urn, healed, t, this.reducedMotion, rain.seed, (box) =>
