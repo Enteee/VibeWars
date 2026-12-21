@@ -828,14 +828,21 @@ interface EffectTree {
 /** A status a skill gives its own caster, as Vampiric Spirit does (#5354). */
 type CasterGainsStatusEffect = Extract<Skill["effects"][number], { kind: "caster-gains-status" }>;
 
+/** A status a skill gives its caster's pet, as Strike as One does (#5666). */
+type CompanionGainsStatusEffect = Extract<
+  Skill["effects"][number],
+  { kind: "companion-gains-status" }
+>;
+
 /** A ground effect a skill lays, as a well is (#5384): an aura gives its status to whoever stands in it. */
 type GroundEffect = Extract<Skill["effects"][number], { kind: "create-ground-effect" }>;
 
 /**
  * The statuses `skill` applies that are its own (#5283): every
  * `apply-status` among its effects, the one it maintains (#5352) and
- * every status it gives its caster (#5354), held ones too, and the one
- * its ground aura gives those inside (#5384), but no condition, which a
+ * every status it gives its caster (#5354), held ones too, every one it
+ * gives its caster's pet (#5666), and the one its ground aura gives
+ * those inside (#5384), but no condition, which a
  * great many skills share (Burning Speed sets you on fire).
  */
 export function ownStatusesOf(skill: Skill): string[] {
@@ -846,12 +853,14 @@ export function ownStatusesOf(skill: Skill): string[] {
       | ApplyStatusEffect
       | MaintainStatusEffect
       | CasterGainsStatusEffect
+      | CompanionGainsStatusEffect
       | GroundEffect,
   ): void => {
     if (
       (effect.kind === "apply-status" ||
         effect.kind === "maintain-status" ||
-        effect.kind === "caster-gains-status") &&
+        effect.kind === "caster-gains-status" ||
+        effect.kind === "companion-gains-status") &&
       "statusId" in effect
     ) {
       if (findStatusDefinition(effect.statusId)?.category !== "condition") {

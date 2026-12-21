@@ -1,9 +1,11 @@
-import { getSkill } from "@vibewars/game-core";
+import { getSkill, SKILLS_BY_ID, type Skill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import {
   areaArtOf,
+  onBodyOf,
+  ownStatusesOf,
   pulsesBetween,
   pulseTimes,
   SIGNATURE_TABLES,
@@ -940,5 +942,60 @@ describe("areaArtOf: a trap's laid thing only while armed (#5583)", () => {
   ])("still draws %s, always armed", (id) => {
     expect(areaArtOf(id, true)).toBe(signatureOf(id)?.groundAura);
     expect(areaArtOf(id, true)).toBeDefined();
+  });
+});
+
+describe("a status given to the pet is the skill's own (#5666)", () => {
+  const ownOf = (id: string): string[] => {
+    const skill = getSkill(id);
+    expect(skill, id).toBeDefined();
+    return skill === undefined ? [] : ownStatusesOf(skill);
+  };
+  /** Every status id a skill gives a pet, top-level, as the catalog writes them. */
+  const petStatuses = (skill: Skill): string[] =>
+    skill.effects.flatMap((effect) =>
+      effect.kind === "companion-gains-status" ? [effect.statusId] : [],
+    );
+  const givers = [...SKILLS_BY_ID.values()].filter((skill) => petStatuses(skill).length > 0);
+
+  it("takes Strike as One's pet half, Feral Aggression's and Run as One's once", () => {
+    expect(ownOf("ranger.strike-as-one")).toEqual(
+      expect.arrayContaining(["strike-as-one", "strike-as-one-pet"]),
+    );
+    expect(ownOf("ranger.feral-aggression")).toContain("feral-aggression");
+    expect(ownOf("ranger.run-as-one").filter((id) => id === "run-as-one")).toHaveLength(1);
+  });
+
+  it("finds the three skills that give their pet a status", () => {
+    expect(givers.map((skill) => skill.id).sort()).toEqual([
+      "ranger.feral-aggression",
+      "ranger.run-as-one",
+      "ranger.strike-as-one",
+    ]);
+  });
+
+  it("shares no pet status with another skill's own statuses", () => {
+    for (const giver of givers) {
+      for (const statusId of petStatuses(giver)) {
+        const others = [...SKILLS_BY_ID.values()].filter(
+          (skill) => skill.id !== giver.id && ownStatusesOf(skill).includes(statusId),
+        );
+        expect(
+          others.map((skill) => skill.id),
+          statusId,
+        ).toEqual([]);
+      }
+    }
+  });
+
+  it("wears a pet status as its giver's look, and nothing while the giver has none", () => {
+    for (const giver of givers) {
+      const look = signatureOf(giver.id)?.onBody;
+      for (const statusId of petStatuses(giver)) {
+        expect(onBodyOf(statusId)?.skillId, statusId).toBe(
+          look === undefined ? undefined : giver.id,
+        );
+      }
+    }
   });
 });
