@@ -154,7 +154,7 @@ const float = (p, txt, col = HEAL, size = 11) =>
 const ctext = (x, y, s, size, col) =>
   `<text x="${f(x)}" y="${f(y)}" font-family="DejaVu Sans" font-size="${String(size)}" text-anchor="middle" fill="${col}">${s}</text>`;
 /** The small corner note every panel carries. @param {string} s */
-const note = (s) => text(8, 206, s, 8, C.inkDim);
+const note = (s, y = 206) => text(8, y, s, 8, C.inkDim);
 
 // ---- the places ------------------------------------------------------------------
 
@@ -276,7 +276,7 @@ const castPanel = (castS, t, others, air = "", casterExtra = {}) => {
       caster({ cast: 0.62, over: V.handCast(CASTER, t, 0.62, rnd), ...casterExtra }),
       ...others,
     ],
-    air: note(`${f(castS)} s cast`) + air,
+    air: note(`${f(castS)} s cast`, air ? 196 : 206) + air,
   });
 };
 /** The run beat: the land message, the spout done, the trail half way. @param {number} tt @param {Actor[]} others @param {string} [air] @param {Partial<Actor>} [allyExtra] */
@@ -634,7 +634,7 @@ const runCap =
     ],
     captions: [
       "The cast (5 energy, 0.25 s, 5 s recharge): the reaching hand at the far spirit, the core point in the palm. The skill-used targets the spirit, so onCaster is false; the cast hook plays at the caster as always.",
-      "The snap: the sim moves the spirit beside the caster (pull-to-caster, stepBeside) and sends a teleported, which the renderer does not read; the scene draws the snapshot position straight, so the body jumps. Where it came from is not on the frame. Cut (recommended): nothing at the old spot, no trail across the map; a web-only moved-from read would be the developer's, as step was.",
+      "The snap: the sim moves the spirit beside the caster (stepBeside) and sends a teleported, which the renderer does not read; the scene draws the snapshot position straight, so the body jumps. Where it came from is not on the frame. Cut (recommended): nothing at the old spot, no trail; a web-only moved-from read would be the developer's, as step was.",
       "The arrival: with emptyTarget the spirit is a hit where it stands now, and it stands up out of ash gathering at its feet, short and thin at first. No stake (board A's bind drives one in on the cast) and nothing falls from the air (Lively's condense): the ground gives it back. The one spirit on the board that is lit, because the message names it.",
       "Standing: board A's spirit as it was, its kind, mark, bar and timer unchanged, 24 u beside the caster. The timer is the status's and keeps running. Draw Spirit on a spirit already beside the caster: the same snap to the same place and the same arrival; it is still what happened.",
     ],
@@ -937,9 +937,9 @@ extraRow(
     mid: V.handRun(hc, h1, 1, rnd) + V.necroHeal(nc, h2, rnd),
     air:
       V.monkHeal(h3, rnd) +
-      ctext(h1[0], 210, "Ritualist: ash off the ground", 7.5, C.inkDim) +
-      ctext(h2[0], 210, "Necromancer: violet, through the air", 7.5, C.inkDim) +
-      ctext(h3[0], 210, "Monk: gold, from above", 7.5, C.inkDim),
+      note("left: Ritualist, ash off the ground", 14) +
+      note("middle: Necromancer, violet, through the air", 23) +
+      note("right: Monk, gold, from above", 32),
   });
 
   // the raises
@@ -1002,9 +1002,9 @@ extraRow(
       V.drain(d3, d4, 1, rnd) +
       V.necroSteal(d5, d6, 1, rnd),
     air:
-      ctext(d2[0], 206, "C: steal back, foe to bearer", 7.5, C.inkDim) +
-      ctext(d4[0], 206, "E: the drain, spirit to ally", 7.5, C.inkDim) +
-      ctext(d6[0], 206, "Necromancer: through the air", 7.5, C.inkDim),
+      note("left: board C's steal back, foe to bearer", 190) +
+      note("middle: board E's drain, spirit to ally", 198) +
+      note("right: Necromancer, through the air", 206),
   });
 
   extraRow(
@@ -1013,7 +1013,7 @@ extraRow(
     [
       [
         atGame,
-        `At 1 px/u the eight are one heal: the spout off the caster (${f(spoutLen)} u), the trail, the climb. Four tells still read: the price's dark ring at the caster (${String(takeW)} u wide: Spirit Light, Flesh), a run that starts at a spirit (Transfer), a run that ends at a corpse (Flesh), the return trail (Ghostmirror). The boon's fork (${f(boonLen)} u) reads at a glance. The grip's drop, the lid's light and the cleanse are 1.4 to 4 u: close reads only, so Mend Body and Soul, Grip and Soothing share the family look at game zoom and their floats tell.`,
+        `At 1 px/u the eight are one heal: spout (${f(spoutLen)} u), trail, climb. Tells that read: the price's ring at the caster (${String(takeW)} u: Spirit Light, Flesh), a run from a spirit (Transfer) or to a corpse (Flesh), the return trail (Ghostmirror), the fork (${f(boonLen)} u). Drop, lid light and cleanse (1.4 to 4 u) are close reads: Mend Body and Soul, Grip and Soothing share the family look; floats tell.`,
         STUDY,
       ],
       [
@@ -1102,7 +1102,7 @@ extraRow(
     [
       [
         stack1,
-        "Three heals land on one ally within a second: a mender's thread (board C), board D's settle and the hand run. Each is its own message and its own art, and they share the climb: three threads up one torso would be a tangle, so the mend is drawn once per hit and the three show as three arrivals at the feet (the thread's head, the pile, the spout's run). The floats tell the amounts; the art tells the sources.",
+        "Three heals land on one ally within a second: a mender's thread (board C), board D's settle and the hand run. Each is its own message and art, and they share the climb: three threads up one torso would tangle, so the mend is drawn once per hit and the three show as three arrivals at the feet (thread head, pile, spout run). Floats tell the amounts; the art tells the sources.",
         STUDY,
       ],
       [
@@ -1199,14 +1199,14 @@ const svg =
   text(
     LEFT,
     22,
-    "#5273 Ritualist slice, Restoration board E: the heals. Board C's mend from the caster's hand; only the helper the message names is lit",
+    "#5273 Ritualist slice, Restoration board E: the heals. Board C's mend from the caster's hand; only the named helper is lit",
     16,
     "#f0f3f6",
   ) +
   text(
     LEFT,
     40,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); reads-apart at 1 px/unit. Numbers: catalog/ritualist.ts, rank 12. Body, rings, bars, pips, floats and the spirits' standing looks are the renderer's and boards A to D's.`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); reads-apart at 1 px/unit. Numbers: catalog/ritualist.ts, rank 12. Body, rings, bars, pips, floats and standing spirits: the renderer's and boards A to D's.`,
     11,
     C.inkDim,
   ) +
@@ -1222,7 +1222,7 @@ const svg =
   text(
     LEFT,
     H - 22,
-    `green ${SPIRIT.green}, core ${SPIRIT.core}: the renderer's, spent on the cast's point, the trail's head, the climb and the boon's fork · no new hue; the Necromancer's violet and the Monk's gold are drawn only to read apart from`,
+    `green ${SPIRIT.green}, core ${SPIRIT.core}: the renderer's, spent on the cast's point, the trail's head, the climb and the boon's fork · no new hue; Necromancer violet and Monk gold are drawn only to read apart from`,
     10,
     C.inkDim,
   ) +
