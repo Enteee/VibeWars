@@ -49,6 +49,7 @@ import {
   biteAt,
   CASTER_TALL,
   chestAt,
+  clearedCentre,
   ELITE_GOLD,
   type CutShape,
   ENERGY,
@@ -74,6 +75,7 @@ import {
   step,
   stroke,
   star,
+  SWING_FLAT,
   SWING_REACH,
   swingCentre,
   swingRadius,
@@ -109,6 +111,8 @@ const BROW_LOWER = 0.3;
 const BROW_GONE = 0.15;
 /** What a strike paints round the foe, and round the Warrior's hand, px. */
 const STRIKE_REACH = SWING_REACH + 2 * ACTOR_RADIUS;
+/** Across: an edge turned to the side keeps its swing radius, up to `SWING_REACH / SWING_FLAT` (#5652). */
+const STRIKE_WIDE = SWING_REACH / SWING_FLAT + 2 * ACTOR_RADIUS;
 const HAND_REACH = 2 * ACTOR_RADIUS + 12;
 
 /** The blow's air strength at `age`: whole, then gone by `BLOW_SECONDS`; whole under reduced motion. */
@@ -142,6 +146,25 @@ export function swingOf(frame: ImpactFrame, hit: ImpactHit): Swing {
   const chest = chestAt(hit.at, hit.tall);
   const feet = frame.casterFeet ?? step(hit.at, hit.facing, SWING_REACH);
   return { centre: swingCentre(chestAt(feet, CASTER_TALL), chest), chest, from: feet };
+}
+
+/**
+ * Where `swing`'s edge of `shape` turns round, held out of the Warrior's and
+ * the foe's bar bands (#5652): from the Warrior's side when it must move,
+ * else the side the foe faces, else west. None when no turn clears.
+ */
+export function edgeCentre(
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  swing: Swing,
+  shape: EdgeShape,
+  quick: boolean,
+): Point | undefined {
+  const side = Math.sign(swing.from.x - swing.chest.x) || Math.sign(hit.facing.x) || -1;
+  const foe = { at: hit.at, tall: hit.tall };
+  const bodies =
+    frame.casterFeet === undefined ? [foe] : [{ at: frame.casterFeet, tall: CASTER_TALL }, foe];
+  return clearedCentre(swing.centre, swing.chest, shape, side, bodies, quick);
 }
 
 /** The hits a blow lands on: those it struck, and a blocked sweep's fallen foe. */
@@ -199,9 +222,9 @@ export function paintWeight(
 /** Everything a strike paints round the foe at `x`, `y`: the swing back toward the Warrior and the stamp. */
 export function strikeBounds(x: number, y: number): Box {
   return {
-    left: x - STRIKE_REACH,
+    left: x - STRIKE_WIDE,
     top: y - STRIKE_REACH - ACTOR_RADIUS,
-    right: x + STRIKE_REACH,
+    right: x + STRIKE_WIDE,
     bottom: y + STRIKE_REACH,
   };
 }
@@ -233,10 +256,13 @@ function blowImpact(blow: Blow, payoff?: Payoff): ImpactArt {
           if (blow.edge !== undefined) {
             const caught = blow.caught === true && hit.knocked;
             const edge = caught ? { ...blow.edge, stop: CAUGHT } : blow.edge;
-            paintEdge(painter, swing.centre, swing.chest, edge, alpha);
-          }
-          if (blow.quick === true) {
-            paintSpeed(painter, swing.centre, swing.chest, alpha);
+            const centre = edgeCentre(frame, hit, swing, edge, blow.quick === true);
+            if (centre !== undefined) {
+              paintEdge(painter, centre, swing.chest, edge, alpha);
+              if (blow.quick === true) {
+                paintSpeed(painter, centre, swing.chest, alpha);
+              }
+            }
           }
           paintBite(painter, biteFor(blow, hit, swing), swing.centre, blow.bite, alpha);
         }

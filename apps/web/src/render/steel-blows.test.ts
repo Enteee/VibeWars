@@ -10,8 +10,18 @@ import {
   type SignaturePainter,
 } from "./skill-signatures.js";
 import { bodyArt, hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
-import { BLOW_SECONDS, CAUGHT, FALL_AT, kiteOn } from "./steel-blows.js";
-import { ENERGY, IRON, SPARK, STEEL_EDGE, WOUND } from "./steel-vocab.js";
+import { BLOW_SECONDS, CAUGHT, FALL_AT, kiteOn, swingOf } from "./steel-blows.js";
+import {
+  CASTER_TALL,
+  type EdgeShape,
+  ENERGY,
+  IRON,
+  paintEdge,
+  paintSpeed,
+  SPARK,
+  STEEL_EDGE,
+  WOUND,
+} from "./steel-vocab.js";
 
 const BLOWS = [
   "warrior.power-attack",
@@ -257,6 +267,158 @@ describe("Strength, the blows (#5451)", () => {
           }),
         ),
       ).toEqual([]);
+    }
+  });
+});
+
+/** The edge's marks, and the quick blow's speed lines: the fan and its strokes, never the bite or a payoff. */
+const EDGE_WIDTHS = [0.8, 4.2, 2.6, 1.1, 0.7, 1];
+function edgeOf(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) =>
+      mark.name === "fillPoints" ||
+      (mark.name === "strokePoints" && EDGE_WIDTHS.includes(mark.width)),
+  );
+}
+
+/** Whether `p` lies in the bar band of a body at `feet`, `tall`: its r+8 line up 16 u, r+7 either side. */
+function inBand(p: Point, feet: Point, tall: number): boolean {
+  const line = feet.y - tall - 8;
+  return Math.abs(p.x - feet.x) <= 14 + 7 && p.y <= line && p.y >= line - 16;
+}
+
+const SWEEPS = ["warrior.griffons-sweep", "warrior.leviathans-sweep"];
+/** Each blow's edge, as `steel-blows.ts` shapes it. */
+const EDGES: Record<(typeof BLOWS)[number], EdgeShape> = {
+  "warrior.power-attack": {},
+  "warrior.bulls-strike": {},
+  "warrior.protectors-strike": { short: true },
+  "warrior.griffons-sweep": { low: "dive" },
+  "warrior.magehunter-strike": { elite: true },
+  "warrior.body-blow": {},
+  "warrior.leviathans-sweep": { low: "rise" },
+  "warrior.disarm": {},
+  "warrior.counterattack": {},
+};
+/** The Warrior every 5 degrees round the foe at 30, 45 and 70 u, then lost with the foe facing each way. */
+const ROUND: Partial<ImpactFrame>[] = [30, 45, 70].flatMap((away) =>
+  Array.from({ length: 72 }, (_, index) => {
+    const angle = (index * 5 * Math.PI) / 180;
+    const feet = { x: 300 + Math.cos(angle) * away, y: 300 + Math.sin(angle) * away };
+    return { caster: feet, casterFeet: feet };
+  }),
+);
+const LOST_FACING: Point[] = [
+  { x: 0, y: -1 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+  { x: 1, y: 0 },
+];
+/** Every swept frame of `id`: plain, and caught on the guard for the sweeps. */
+function sweptFrames(id: string): ImpactFrame[] {
+  const hits: Partial<ImpactHit>[] = SWEEPS.includes(id) ? [{}, { knocked: true }] : [{}];
+  return hits.flatMap((variant) => [
+    ...ROUND.map((where) => land(0.05, variant, where)),
+    ...LOST_FACING.map((facing) =>
+      land(0.05, { ...variant, facing }, { caster: undefined, casterFeet: undefined }),
+    ),
+  ]);
+}
+
+describe("Strength, the edge out of the bar bands (#5652)", () => {
+  it.each(BLOWS)(
+    "%s: no edge point enters the Warrior's or the foe's bar band, from any side",
+    (id) => {
+      for (const frame of sweptFrames(id)) {
+        const foe = frame.hits[0] ?? hit();
+        for (const point of edgeOf(air(id, frame)).flatMap((mark) => mark.points)) {
+          const where = `${id} from ${JSON.stringify(frame.casterFeet)} at ${JSON.stringify(point)}`;
+          expect(inBand(point, foe.at, foe.tall), `${where}, the foe's`).toBe(false);
+          if (frame.casterFeet !== undefined) {
+            expect(inBand(point, frame.casterFeet, CASTER_TALL), `${where}, the Warrior's`).toBe(
+              false,
+            );
+          }
+        }
+      }
+    },
+  );
+
+  it("still cuts the foe from due north and due south, from the side", () => {
+    // From 30 u due south the foe's chest, where the edge lands, is in the Warrior's own band.
+    for (const away of [40, 55, 70, 90]) {
+      for (const y of [300 - away, 300 + away, ...(away === 40 ? [270] : [])]) {
+        const feet = { x: 300, y };
+        const drawn = edgeOf(
+          air("warrior.power-attack", land(0.05, {}, { caster: feet, casterFeet: feet })),
+        );
+        expect(drawn.length, `from ${JSON.stringify(feet)}`).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it.each(BLOWS)(
+    "%s: paints exactly today's edge wherever today's already clears: from the west always, and east or lost when it does",
+    (id) => {
+      const east = { x: 338, y: 300 };
+      const lost = { caster: undefined, casterFeet: undefined };
+      const listed = [
+        land(0.05),
+        land(0.05, {}, { caster: east, casterFeet: east }),
+        land(0.05, { facing: { x: 1, y: 0 } }, lost),
+        land(0.05, { facing: { x: -1, y: 0 } }, lost),
+      ];
+      const variants: Partial<ImpactHit>[] = SWEEPS.includes(id) ? [{}, { knocked: true }] : [{}];
+      const frames = [
+        ...variants.flatMap((variant) =>
+          listed.map((base) => ({ ...base, hits: [hit({ ...base.hits[0], ...variant })] })),
+        ),
+        ...sweptFrames(id),
+      ];
+      for (const frame of frames) {
+        const foe = frame.hits[0] ?? hit();
+        const swing = swingOf(frame, foe);
+        const shape: EdgeShape = { ...EDGES[id], ...(foe.knocked ? { stop: CAUGHT } : {}) };
+        const today = edgeOf(
+          marks((painter) => {
+            paintEdge(painter, swing.centre, swing.chest, shape, 1);
+            if (shape.short === true) {
+              paintSpeed(painter, swing.centre, swing.chest, 1);
+            }
+          }),
+        );
+        // Today's clears when no point, widened by half the iron outline, enters a band.
+        const widened = (p: Point, feet: Point, tall: number) =>
+          [-2.1, 0, 2.1].some((dx) =>
+            [-2.1, 0, 2.1].some((dy) => inBand({ x: p.x + dx, y: p.y + dy }, feet, tall)),
+          );
+        const clears = today
+          .flatMap((mark) => mark.points)
+          .every(
+            (p) =>
+              !widened(p, foe.at, foe.tall) &&
+              (frame.casterFeet === undefined || !widened(p, frame.casterFeet, CASTER_TALL)),
+          );
+        if (frame.casterFeet === WARRIOR.casterFeet) {
+          expect(clears, "from the west").toBe(true);
+        }
+        if (clears) {
+          expect(edgeOf(air(id, frame))).toEqual(today);
+        }
+      }
+    },
+  );
+
+  it.each(BLOWS)("%s: the moved edge stays inside its bounds and its casterBounds", (id) => {
+    const art = impactOf(id);
+    for (const frame of sweptFrames(id)) {
+      const boxes = [
+        art.bounds(frame.at.x, frame.at.y, frame.radius),
+        ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+      ];
+      for (const point of edgeOf(air(id, frame)).flatMap((mark) => mark.points)) {
+        expect(boxes.some((box) => box !== undefined && inside(box, point))).toBe(true);
+      }
     }
   });
 });

@@ -58,6 +58,17 @@ const FAN_POINTS = 16;
 const LOW_FLAT = 0.45;
 export const LOW_DROP = 8;
 const LOW_SLOPE = 7;
+/** The edge's iron outline, its widest stroke, and how far in from it the elite's hairline runs, px. */
+const EDGE_WIDTH = 4.2;
+const HAIR_IN = 2.6;
+/** A body's bar band (K's measure, #5652): from 8 u over its head up 16 u, r+7 either side, px. */
+const BAR_OVER = 8;
+const BAR_HIGH = 16;
+const BAR_SIDE = ACTOR_RADIUS + 7;
+/** The turn, rad, by which an edge that would enter a band comes in from the side, and the most tried. */
+const CLEAR_STEP = 0.1;
+const CLEAR_TURN = 2.2;
+const CLEAR_STEPS = Math.round(CLEAR_TURN / CLEAR_STEP);
 
 export function along(from: Point, to: Point): Point {
   const dx = to.x - from.x;
@@ -187,6 +198,23 @@ export function onSwing(centre: Point, angle: number, radius: number): Point {
   };
 }
 
+/** The edge's points as painted: both rims heel to tip, and the elite's gold hairline. */
+interface EdgePoints {
+  readonly outer: Point[];
+  readonly inner: Point[];
+  readonly hair: Point[];
+}
+
+function edgePoints(centre: Point, to: Point, shape: EdgeShape): EdgePoints {
+  const outer = fanSide(centre, to, shape, fanOuter(centre, to));
+  const inner = fanSide(centre, to, shape, FAN_INNER);
+  const hair =
+    shape.elite === true
+      ? outer.slice(1, FAN_POINTS).map((p) => step(p, along(centre, p), -HAIR_IN))
+      : [];
+  return { outer, inner, hair };
+}
+
 /** The edge: the swing, drawn once, from `centre` over the foe's chest `to`. */
 export function paintEdge(
   painter: SignaturePainter,
@@ -195,20 +223,75 @@ export function paintEdge(
   shape: EdgeShape,
   alpha: number,
 ): void {
-  const outer = fanSide(centre, to, shape, fanOuter(centre, to));
-  const inner = fanSide(centre, to, shape, FAN_INNER);
+  const { outer, inner, hair } = edgePoints(centre, to, shape);
   const fan = [...inner, ...outer.slice().reverse()];
   painter.fillStyle(STEEL, 0.22 * alpha);
   painter.fillPoints(fan, true);
   painter.lineStyle(0.8, IRON, 0.7 * alpha);
   painter.strokePoints(fan, true);
-  stroke(painter, outer, 4.2, IRON, 0.95 * alpha);
+  stroke(painter, outer, EDGE_WIDTH, IRON, 0.95 * alpha);
   stroke(painter, outer, 2.6, STEEL, alpha);
   stroke(painter, outer.slice(0, FAN_POINTS), 1.1, STEEL_EDGE, alpha);
-  if (shape.elite === true) {
-    const hair = outer.slice(1, FAN_POINTS).map((p) => step(p, along(centre, p), -2.6));
+  if (hair.length > 0) {
     stroke(painter, hair, 0.7, ELITE_GOLD, alpha);
   }
+}
+
+/** A body whose health bar the edge stays out of: its feet and height. */
+export interface BarBody {
+  readonly at: Point;
+  readonly tall: number;
+}
+
+/** Whether `p`, widened by `reach`, lies in `body`'s bar band: its r+8 line up 16 u, r+7 either side (K's measure). */
+function inBand(p: Point, body: BarBody, reach: number): boolean {
+  const line = body.at.y - body.tall - BAR_OVER;
+  return (
+    Math.abs(p.x - body.at.x) <= BAR_SIDE + reach &&
+    p.y <= line + reach &&
+    p.y >= line - BAR_HIGH - reach
+  );
+}
+
+/**
+ * Where the edge of `shape`, with the quick blow's speed lines when
+ * `quick`, swings from onto the foe's chest `to` so that no point of it,
+ * widened by half the iron outline, enters a bar band of `bodies` (#5652): `centre` itself when
+ * it already clears; else turned about `to`, keeping its swing radius, a step
+ * at a time, first toward `side` (-1 west, 1 east), then the other way, up to
+ * `CLEAR_TURN`. None when no position clears: the edge is left out.
+ */
+export function clearedCentre(
+  centre: Point,
+  to: Point,
+  shape: EdgeShape,
+  side: number,
+  bodies: readonly BarBody[],
+  quick: boolean,
+): Point | undefined {
+  const clears = (at: Point): boolean => {
+    const { outer, inner, hair } = edgePoints(at, to, shape);
+    const speed = quick ? speedLines(at, to).flat() : [];
+    return [...outer, ...inner, ...hair, ...speed].every((p) =>
+      bodies.every((body) => !inBand(p, body, EDGE_WIDTH / 2)),
+    );
+  };
+  if (clears(centre)) {
+    return centre;
+  }
+  const radius = swingRadius(to, centre);
+  const start = swingAngle(to, centre);
+  // The turn that first moves the centre's x toward `side`.
+  const way = Math.sign(-Math.sin(start)) * side || side;
+  for (let index = 1; index <= CLEAR_STEPS; index += 1) {
+    for (const turned of [way, -way]) {
+      const at = onSwing(to, start + turned * index * CLEAR_STEP, radius);
+      if (clears(at)) {
+        return at;
+      }
+    }
+  }
+  return undefined;
 }
 
 /** The quick blow's two speed lines, trailing the edge's heel. */
@@ -218,19 +301,20 @@ export function paintSpeed(
   to: Point,
   alpha: number,
 ): void {
+  for (const line of speedLines(centre, to)) {
+    stroke(painter, line, 1, STEEL_EDGE, 0.7 * alpha);
+  }
+}
+
+/** The speed lines' ends, round the swing from `centre` behind the heel. */
+function speedLines(centre: Point, to: Point): Point[][] {
   const facing = swingAngle(centre, to);
   const reach = swingRadius(centre, to);
-  for (let index = 0; index < 2; index += 1) {
+  return [0, 1].map((index) => {
     const angle = facing + 0.62 + index * 0.16;
     const r = reach - 3 + index * 4;
-    stroke(
-      painter,
-      [onSwing(centre, angle, r), onSwing(centre, angle + 0.18, r)],
-      1,
-      STEEL_EDGE,
-      0.7 * alpha,
-    );
-  }
+    return [onSwing(centre, angle, r), onSwing(centre, angle + 0.18, r)];
+  });
 }
 
 /** Where the blow lands on the foe: its chest, at its near side toward `centre`. */
