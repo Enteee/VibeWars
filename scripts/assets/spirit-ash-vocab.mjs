@@ -139,6 +139,21 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
   // ---- the ten lids ------------------------------------------------------------------
 
   /**
+   * The lid's base, shared by every item's lid: board B's flat iron
+   * ellipse with its lit rim, without Vorizun's knob. The crown each item
+   * stands on it is the lid's own; Channeling board H's three stand theirs
+   * on the same base.
+   * @param {Pt} lidC @param {(n: number) => number} g @param {number} [a] @param {boolean} [lit]
+   */
+  const lidBase = (lidC, g, a = 1, lit = false) => {
+    const [x, y] = lidC;
+    const edge = lit ? SPIRIT.core : SPIRIT.ironLit;
+    let b = `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(g(3.8))}" ry="${f(g(1.5))}" fill="${SPIRIT.iron}" opacity="${f(a)}"/>`;
+    b += `<ellipse cx="${f(x - g(0.3))}" cy="${f(y - g(0.4))}" rx="${f(g(3.0))}" ry="${f(g(1.0))}" fill="none" stroke="${edge}" stroke-width="${f(g(0.5))}" opacity="${f(0.9 * a)}"/>`;
+    return b;
+  };
+
+  /**
    * A lid on the held urn, by item. Board B's plain lid (the flat iron
    * ellipse with its lit rim and knob) is Vorizun's; each item's lid keeps
    * the ellipse and swaps the knob for its own crown, a 2 to 4.3 urn unit
@@ -150,11 +165,7 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
     const [x, y] = lidC;
     const edge = lit ? SPIRIT.core : SPIRIT.ironLit;
     let s = "";
-    const base = () => {
-      let b = `<ellipse cx="${f(x)}" cy="${f(y)}" rx="${f(g(3.8))}" ry="${f(g(1.5))}" fill="${SPIRIT.iron}" opacity="${f(a)}"/>`;
-      b += `<ellipse cx="${f(x - g(0.3))}" cy="${f(y - g(0.4))}" rx="${f(g(3.0))}" ry="${f(g(1.0))}" fill="none" stroke="${edge}" stroke-width="${f(g(0.5))}" opacity="${f(0.9 * a)}"/>`;
-      return b;
-    };
+    const base = () => lidBase(lidC, g, a, lit);
     /** An arc of points over the lid. @param {number} rx @param {number} h @param {number} [n] */
     const arch = (rx, h, n = 9) => {
       const pts = /** @type {Pt[]} */ ([]);
@@ -622,7 +633,18 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
    * condenses there, the lid shutting last. `t` 0 the start, 1 the land.
    * @param {Item} kind @param {Pt} c @param {Pt} t @param {number} tt @param {Rnd} rnd @param {boolean} [rimmed]
    */
-  const castAshes = (kind, c, t, tt, rnd, rimmed = false) => {
+  const castAshes = (kind, c, t, tt, rnd, rimmed = false) =>
+    ashIn(c, t, tt, rnd, rimmed) +
+    (tt > 0.35 ? heldAshes(kind, c, t, rnd, { a: c01((tt - 0.35) / 0.5), rimmed }) : "");
+
+  /**
+   * The cast's ash alone: the flakes gathering from round the off hand
+   * into the seat, without the urn that condenses there. Every item spell's
+   * cast, this board's ten and Channeling board H's three, draws this ring
+   * and then its own held urn.
+   * @param {Pt} c @param {Pt} t @param {number} tt @param {Rnd} rnd @param {boolean} [rimmed]
+   */
+  const ashIn = (c, t, tt, rnd, rimmed = false) => {
     const { b } = seatOf(c, t);
     let s = "";
     const R = u(16) * (1 - tt) + u(3);
@@ -637,7 +659,6 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
       s += flake(p, u(1.4 + rnd() * 1.2), rnd, 0.5 + tt * 0.4, rimmed);
       s += line([p, along(p, [b[0], b[1] - u(2)], 0.2)], SPIRIT.ashPale, u(0.5), 0.5 * (1 - tt));
     }
-    if (tt > 0.35) s += heldAshes(kind, c, t, rnd, { a: c01((tt - 0.35) / 0.5), rimmed });
     return s;
   };
 
@@ -895,10 +916,12 @@ export const spiritAshVocab = (/** @type {number} */ S) => {
     CROWNS,
     crownOf,
     seatOf,
+    lidBase,
     lid,
     ashTag,
     heldAshes,
     castAshes,
+    ashIn,
     ashOut,
     settle,
     take,

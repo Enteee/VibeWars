@@ -61,6 +61,23 @@ describe("the signature registry (#5272)", () => {
   });
 
   it.each([
+    "ritualist.weapon-of-warding",
+    "ritualist.spirit-light-weapon",
+    "ritualist.weapon-of-remedy",
+    "ritualist.vengeful-weapon",
+    "ritualist.xinraes-weapon",
+    "ritualist.resilient-weapon",
+    "ritualist.weapon-of-shadow",
+  ])("draws %s with nothing at its caster, only Remedy on a removal alone (#5571)", (id) => {
+    const signature = signatureOf(id);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.onBody?.wantsTip).toBe(true);
+    expect(signature?.impact).toBeDefined();
+    expect("casterBounds" in (signature?.impact ?? {})).toBe(false);
+    expect(signature?.impact?.removalHits === true).toBe(id === "ritualist.weapon-of-remedy");
+  });
+
+  it.each([
     ["ritualist.recuperation", false],
     ["ritualist.life", false],
     ["ritualist.preservation", true],
@@ -159,6 +176,9 @@ describe("the signature registry (#5272)", () => {
  * reduced motion: spirit-weapons.test.ts tests them.
  * So are Brambles' thorns and Quicksand's sink (#5607), drawn only on a hit
  * that bled or lost Energy: steel-rituals.test.ts tests them.
+ * So are the Restoration weapon spells (#5571), whose strike draws only a
+ * steal back with both its ends, or Shadow's blind on a blinded foe:
+ * spirit-guards.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -300,6 +320,13 @@ const FLOURISHES: readonly string[] = [
   "ritualist.sundering-weapon",
   "ritualist.vital-weapon",
   "ritualist.weapon-of-quickening",
+  "ritualist.weapon-of-warding",
+  "ritualist.spirit-light-weapon",
+  "ritualist.weapon-of-remedy",
+  "ritualist.vengeful-weapon",
+  "ritualist.xinraes-weapon",
+  "ritualist.resilient-weapon",
+  "ritualist.weapon-of-shadow",
 ];
 
 /**

@@ -51,8 +51,8 @@ import { chestAt } from "./steel-vocab.js";
  * onto the blade and the cuff shuts, 400 ms from the status's own start;
  * it is worn as the band on the blade, the cuff at the hand and the tag
  * hung off it; it ends in the shed, the cuff springing open, 500 ms. The
- * six differ only by band and tag. Restoration, Channeling and Spawning
- * call `weaponSpell` with their own kind.
+ * six differ only by band and tag. Restoration's guards (#5571,
+ * `spirit-guards.ts`) take its lay, seat, settle clock and bounds.
  */
 
 // --- The lay -----------------------------------------------------------------------
@@ -137,32 +137,37 @@ export const SHED_SECONDS = 0.5;
 export const QUICKENING_STEP = 0.25;
 
 /** Where a weapon spell sits on a body this frame: the hand and its cuff's way out, and the blade if any. */
-interface Seat {
+export interface Seat {
   readonly hand: Point;
   readonly out: Point;
   readonly band: { readonly tip: Point; readonly share: number } | undefined;
   readonly top: number;
 }
 
-/** The seat on `frame`'s body: on the blade to its tip, or at the rim's front with no blade. */
-export function seatOf(frame: OnBodyFrame, kind: BandKind): Seat {
+/** Where a weapon spell's cuff sits on a body this frame: the hand, its way out, the line over it. */
+export type HandSeat = Omit<Seat, "band">;
+
+/**
+ * The cuff's seat on `frame`'s body: the hand a blade back from the tip, or
+ * the rim's front with no blade. Board C's guards sit on it too (#5571).
+ */
+export function handSeat(frame: OnBodyFrame): HandSeat {
   const top = barLine(frame.at, frame.tall);
   const chest = chestAt(frame.at, frame.tall);
   if (frame.tip === undefined) {
-    return {
-      hand: step(chest, frame.facing, frame.radius),
-      out: frame.facing,
-      band: undefined,
-      top,
-    };
+    return { hand: step(chest, frame.facing, frame.radius), out: frame.facing, top };
   }
   const hand = handOf(frame.tip, frame.at, frame.tall);
   const away = Math.hypot(hand.x - chest.x, hand.y - chest.y) > 0.5;
+  return { hand, out: away ? dir(chest, hand) : frame.facing, top };
+}
+
+/** The seat on `frame`'s body: on the blade to its tip, or at the rim's front with no blade. */
+export function seatOf(frame: OnBodyFrame, kind: BandKind): Seat {
+  const seat = handSeat(frame);
   return {
-    hand,
-    out: away ? dir(chest, hand) : frame.facing,
-    band: bandTip(hand, frame.tip, kind, top),
-    top,
+    ...seat,
+    band: frame.tip === undefined ? undefined : bandTip(seat.hand, frame.tip, kind, seat.top),
   };
 }
 
@@ -208,7 +213,7 @@ function paintWorn(
 }
 
 /** How far into its settle the status is, 0..1; `undefined` past it or with no start. */
-function settleOf(frame: OnBodyFrame): number | undefined {
+export function settleOf(frame: OnBodyFrame): number | undefined {
   if (frame.startedAt === null) {
     return undefined;
   }
@@ -287,7 +292,7 @@ function shedOf(kind: BandKind): OnBodyEnd {
 }
 
 /** Everything a weapon spell paints round a body: the farthest blade, Guided's point, the drift and the tag. */
-function bearerBounds(x: number, y: number, tall: number, radius: number): Box {
+export function bearerBounds(x: number, y: number, tall: number, radius: number): Box {
   const reach = 2 * tall + radius + GUIDED_REACH + DRIFT_REACH + TAG_OUT + TAG_DISC;
   return { left: x - reach, top: y - tall - BAR_OVER, right: x + reach, bottom: y + reach };
 }
