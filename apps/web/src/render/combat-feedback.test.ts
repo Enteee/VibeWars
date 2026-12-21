@@ -3416,6 +3416,95 @@ describe("Communing's hexes and the Signet (#5556)", () => {
   });
 });
 
+describe("Restoration's paying ashes (#5603)", () => {
+  /** What a scene is asked to show for `message`: its signature strikes and its consumed creatures. */
+  function sent(message: CombatMessage): { strikes: SignatureStrike[]; consumed: string[] } {
+    const strikes: SignatureStrike[] = [];
+    const consumed: string[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: () => undefined,
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: (struck) => strikes.push(struck),
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        addSignetConsumed: (ids) => consumed.push(...ids),
+        seenSpirit: () => undefined,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
+        addLifeBurst: () => undefined,
+        lightSpirits: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      message,
+      SNAPSHOT,
+      0,
+      { floatingText: true },
+    );
+    return { strikes, consumed };
+  }
+
+  const item = (events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: "ritualist.protective-was-kaolai",
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("hands a Kaolai drop, no skill-used, to addSignatureStrike with each healed body a hit", () => {
+    const { strikes } = sent(
+      item([
+        { kind: "heal", targetId: "me", amount: 80 },
+        { kind: "heal", targetId: "them", amount: 80 },
+      ]),
+    );
+    expect(strikes).toHaveLength(1);
+    expect(strikes[0]?.hits.map((struck) => [struck.id, struck.healed, struck.marked])).toEqual([
+      ["me", 1, false],
+      ["them", 1, false],
+    ]);
+  });
+
+  it("gives Kaolai's cast only the holder's marked hit, which its art skips", () => {
+    const cast = item([
+      {
+        kind: "skill-used",
+        casterId: "me",
+        skillId: "ritualist.protective-was-kaolai",
+        targetId: "me",
+      },
+      {
+        kind: "status-applied",
+        targetId: "me",
+        statusId: "protective-was-kaolai",
+        durationSeconds: 30,
+      },
+    ]);
+    const struck = signatureStrikeOf(cast);
+    expect(struck?.hits.map((one) => [one.id, one.marked])).toEqual([["me", true]]);
+    const art = signatureOf("ritualist.protective-was-kaolai")?.impact;
+    expect(art?.life(strike(0.1, { hits: [hitOf({ damage: 0, marked: true })] }))).toBe(0);
+  });
+});
+
 describe("Restoration's spirits: Life's rain and the menders' pulse (#5570)", () => {
   const keeper: PlayerSnapshot = {
     ...player("keeper"),

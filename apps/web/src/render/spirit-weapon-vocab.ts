@@ -636,9 +636,16 @@ export function offHandOf(at: Point, tall: number, radius: number, facing: Point
 /** The held urn's scale against board A's, and its own unit. */
 const URN_SCALE = 0.75;
 const g = (n: number): number => n * 1.3 * URN_SCALE;
-/** How far the urn's base sits over the hand, and how far its lid's knob rises over its base, px. */
+/** The held urn's own unit, px: three quarters of board A's (#5603 draws its lids in it). */
+export const URN_UNIT = g(1);
+/** How far the urn's base sits over the hand, px. */
 const URN_LIFT = 6;
-export const URN_CROWN = g(4.6 + 1.2 + 0.9);
+/** How far the lid's centre sits over the urn's base, in urn units. */
+const URN_LID = 4.6;
+/** How far Vorizun's knob rises over the lid's centre, in urn units: the default crown. */
+export const VORIZUN_CROWN = 1.2 + 0.9;
+/** How far Vorizun's lid's knob rises over its base, px. */
+export const URN_CROWN = g(URN_LID + VORIZUN_CROWN);
 /** How far the urn falls on the drop, px. */
 export const URN_DROP = 20;
 
@@ -654,18 +661,45 @@ export interface UrnLook {
   readonly alpha?: number;
   /** The health bar line it stays under, world px. */
   readonly top: number;
+  /** Vorizun's plain lid; `false` for an item that puts its own on (#5603). */
+  readonly lidded?: boolean;
+  /** Vorizun's tag on the urn; `false` for an item that hangs its own (#5603). */
+  readonly tagged?: boolean;
+  /** How far the lid's top rises over its centre, urn units: the seat clamp's height (#5603). */
+  readonly crown?: number;
 }
 
-/** Where the urn's base sits for the off hand `hand`: over it, slid down its loop under the line `top`. */
-export function urnAt(hand: Point, drop: number, top: number): Point {
-  return { x: hand.x, y: Math.max(hand.y - URN_LIFT, top + 0.5 + URN_CROWN) + drop * URN_DROP };
+/**
+ * Where the urn's base sits for the off hand `hand`: over it, slid down its
+ * loop so its lid's top, `crown` urn units over the lid's centre, stays at
+ * r+7.5 under the line `top`.
+ */
+export function urnAt(hand: Point, drop: number, top: number, crown = VORIZUN_CROWN): Point {
+  return {
+    x: hand.x,
+    y: Math.max(hand.y - URN_LIFT, top + 0.5 + g(URN_LID + crown)) + drop * URN_DROP,
+  };
+}
+
+/** The lid's centre on an urn whose base is `b`, tipped `tip` toward `d`. */
+export function urnLidAt(b: Point, tip: number, d: Point): Point {
+  return { x: b.x + tip * g(2) * Math.sign(d.x || 1), y: b.y - g(URN_LID) + tip * g(1.5) };
+}
+
+/** The lid's flat iron ellipse and its rim round `lid`, without a knob: every held urn's base (#5603). */
+export function paintLidBase(painter: SignaturePainter, lid: Point, alpha = 1, lit = false): void {
+  painter.fillStyle(IRON, alpha);
+  painter.fillPoints(ellipse(lid, g(3.8), g(1.5), 0), true);
+  painter.lineStyle(g(0.5), lit ? SPIRIT_CORE : IRON_LIT, 0.9 * alpha);
+  painter.strokePoints(ellipse({ x: lid.x - g(0.3), y: lid.y - g(0.4) }, g(3), g(1), 0), true);
 }
 
 /**
  * Mighty Was Vorizun: board A's urn at three quarters, lidded, held in
  * the off hand `hand` on a two-link loop, a thread of ash leaking from
  * under the lid, its tag on it. `tip` tips it off the hand; past half the
- * lid is gone and the ashes pour.
+ * lid is gone and the ashes pour. Board D's items (#5603) hold the same
+ * urn with `lidded` and `tagged` off and their own crown.
  */
 export function heldUrn(
   painter: SignaturePainter,
@@ -676,14 +710,11 @@ export function heldUrn(
 ): void {
   const alpha = look.alpha ?? 1;
   const tip = look.tip ?? 0;
-  const b = urnAt(hand, look.drop ?? 0, look.top);
+  const b = urnAt(hand, look.drop ?? 0, look.top, look.crown);
   urn(painter, b, tip, d, alpha, URN_SCALE);
-  const lid = { x: b.x + tip * g(2) * Math.sign(d.x || 1), y: b.y - g(4.6) + tip * g(1.5) };
-  if (tip < 0.5) {
-    painter.fillStyle(IRON, alpha);
-    painter.fillPoints(ellipse(lid, g(3.8), g(1.5), 0), true);
-    painter.lineStyle(g(0.5), IRON_LIT, 0.9 * alpha);
-    painter.strokePoints(ellipse({ x: lid.x - g(0.3), y: lid.y - g(0.4) }, g(3), g(1), 0), true);
+  const lid = urnLidAt(b, tip, d);
+  if ((look.lidded ?? true) && tip < 0.5) {
+    paintLidBase(painter, lid, alpha);
     painter.fillStyle(IRON, alpha);
     painter.fillCircle(lid.x, lid.y - g(1.2), g(0.9));
   }
@@ -697,7 +728,7 @@ export function heldUrn(
     rnd,
     0.8 * alpha,
   );
-  if (tip <= 0.5) {
+  if ((look.tagged ?? true) && tip <= 0.5) {
     paintTag(painter, "vorizun", { x: b.x, y: b.y - g(0.6) }, 0.7, look.lit ?? false, alpha);
   }
 }
