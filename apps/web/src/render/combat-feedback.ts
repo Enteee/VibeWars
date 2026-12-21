@@ -42,6 +42,7 @@ import {
 import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
+import { signetConsumedOf } from "./spirit-hexes.js";
 import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
 import { SHOOTING_LOOKS } from "./projectiles.js";
 import {
@@ -101,6 +102,8 @@ export interface FloatingTextSink {
   addSpiritPayments(payments: readonly SpiritPayment[]): void;
   /** Binding spirits were killed (#5511): the snapped links at each. */
   addSpiritDeaths(ids: readonly string[]): void;
+  /** Creatures ran out under the Signet of Ghostly Might (#5556): its collar springs open at each. */
+  addSignetConsumed(ids: readonly string[]): void;
   /**
    * The binding spirit `id` as the scene last observed it, drawn or just gone (#5511): a payment,
    * or Wanderlust's knockdown (#5512), may kill it before its message is read.
@@ -776,6 +779,10 @@ export function showCombatFeedback(
   const killed = spiritDeathsOf(message, lookOf);
   if (killed.length > 0) {
     scene.addSpiritDeaths(killed);
+  }
+  const consumed = signetConsumedOf(message);
+  if (consumed.length > 0) {
+    scene.addSignetConsumed(consumed);
   }
   // An attack keeps its gold star under its signature (#5451): the blow draws over it.
   const attack = message.cause === "skill" && getSkill(message.skillId)?.type === "attack";
