@@ -12,9 +12,10 @@
 //   no clamp of its own, and with the foe due north of the Warrior its hand
 //   sits in the Warrior's bar band. The feint keeps K's rule: drawn as A
 //   draws it when it clears every bar band; else mirrored across the
-//   Warrior's line of swing; else squashed toward level about its cross
-//   (K's 0.75, 0.55, then 0.4) and stepped down by up to 9 u or up the foe's
-//   rim by up to 24 u, 3 u at a time; left out if nothing clears.
+//   Warrior's line of swing; else stepped at full size, down by up to 9 u or
+//   up the foe's rim by up to 24 u, 3 u at a time, plain then mirrored; else
+//   the same steps squashed toward level about its cross (K's 0.75, then
+//   0.55, then 0.4); left out if nothing clears. `TRIES` holds that order.
 // - the clinch (Grapple): K's push from the hand to the foe's near rim, A's
 //   fall under the foe on its `knocked`, K's self-fall under the Warrior on
 //   its own `knocked`, ticks thrown away from the foe, both with K's clamp.

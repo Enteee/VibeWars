@@ -172,7 +172,7 @@ Line numbers on `origin/main` ff434ae74f. Catalog lines are
 | --------------------------------------------------------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Distracting Blow (`:155`; attack `:176-191`, effect `:197`)                 | 5e, 1/2 s, 10 s     | the foe's hit with `interrupted` (`combat-feedback.ts:408-410`); `damage` 0                                                                                                           | `damage` 0 is not `struck` (`steel-blows.ts:148-150`); `interrupt-missed` is no hit (`effects.ts:2809-2813`); the cut skill's id; the scythe splash (`:171-172`)                                                            |
 | Distracting Strike (`:6088`; attack `:6105-6120`, effects `:6128-6135`)     | 5e, 1/2 s, 15 s     | as Distracting Blow; the disable is a `skill-disabled`, the lock layer's (`skill-locks.ts:191-200`)                                                                                   | the Cracked Armor test is the server's (`effects.ts:3454`); the 30 s                                                                                                                                                        |
-| Skull Crack (`:4314`; attack `:4330-4345`, effects `:4354-4361`)            | 6 adr, 1/4 s, 0 s   | a struck hit with `interrupted`, `critical` (`:369`), `applied` holding `dazed` (`effects.ts:3791-3795`)                                                                              | spell or swing is on the frame only through `dazed`; an idle foe gets the blow alone; the adrenaline                                                                                                                        |
+| Skull Crack (`:4314`; attack `:4330-4345`, effects `:4354-4361`)            | 6 adr, 1/4 s, 0 s   | a struck hit with `interrupted`, `critical` (`combat-feedback.ts:369`), `applied` holding `dazed` (`effects.ts:3791-3795`)                                                            | spell or swing is on the frame only through `dazed`; an idle foe gets the blow alone; the adrenaline                                                                                                                        |
 | Wild Blow (`:4698`; `losesAllAdrenaline` `:4710`, attack `:4717-4732`)      | 5e, 0 s, 8 s        | a struck hit with `critical`; `removedIds` holding the stance (`combat-feedback.ts:455-462`), read by E's `heldStance` (`steel-sweeps.ts:242`)                                        | "unblockable" (`:4723`) is on no field; the lost adrenaline is not on the wire (`wire.ts:481-483`); a miss runs no effect                                                                                                   |
 | Symbolic Strike (`:6138`; attack `:6156-6176`, `bonusPer` `:6161-6165`)     | 4 adr, 0 s, 0 s     | a struck hit (`damage`, `critical`)                                                                                                                                                   | the signet count (`bar-skills`) and the bonus are amounts                                                                                                                                                                   |
 | Grapple (`:6013`; `touch` `:6030`, effects `:6043-6047`)                    | 5e, 3/4 s, 8 s      | the `CastFrame`; each fallen body a hit with `knocked` (`combat-feedback.ts:406-407`, no caster check), the Warrior's at `casterFeet`; its lost stance in `removedIds` on its own hit | no damage: a body that does not fall is no hit (`canBeKnockedDown`, `effects.ts:1187`; `preventsKnockdown`, `:2825`); with both stopped nothing plays without `emptyTarget` (`:437-451`); the frame's `at` is the first hit |
@@ -268,12 +268,14 @@ crosses the Warrior's line (row 18 measures it). The feint keeps K's
 rule instead: drawn as A draws it when its blades and its spark clear
 every bar band (K's measure, r+8 up 16 u, r+7 either side); else
 mirrored across the Warrior's line of swing (the foe's blade knocked
-wide the other way); else squashed toward level about its cross (K's
-0.75 and 0.55, then 0.4) and stepped down by up to 9 u or up the foe's
-rim by up to 24 u, 3 u at a time; left out if nothing clears, as K's push
-is. The script checks every degree round the foe at 30 to 70 u: the
+wide the other way); else stepped at full size, down by up to 9 u or up
+the foe's rim by up to 24 u, 3 u at a time, plain then mirrored at each
+step; else the same steps squashed toward level about its cross, K's
+0.75, then 0.55, then 0.4 (the order of `TRIES`,
+`steel-brawl-vocab.mjs:97-103`); left out if nothing clears, as K's
+push is. The script checks every degree round the foe at 30 to 70 u: the
 parry is drawn as A draws it at 43.5% of places, moved at 56.1%, and left
-out at 0.3% (a foe up and to the left at 42-46 u). Skull Crack's parry
+out at 0.3% (a foe up and to the right of the Warrior at 42-46 u, 133-144 deg). Skull Crack's parry
 takes the same clamp.
 
 ## Reads apart
