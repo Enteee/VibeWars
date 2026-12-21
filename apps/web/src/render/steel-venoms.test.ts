@@ -6,16 +6,31 @@ import {
   type CastFrame,
   type ImpactArt,
   type ImpactFrame,
+  type ImpactHit,
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
 import { STILL_FLASH } from "./fire-signatures.js";
 import { bodyArt, hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
-import { BRAND_FLAME, OVER_HEAD } from "./steel-arrows.js";
+import { BRAND_FLAME, OVER_HEAD, PLAIN } from "./steel-arrows.js";
+import { pinned } from "./steel-interrupts.js";
 import { FADE_SECONDS, SPEND_SECONDS } from "./steel-stances.js";
 import { CASTER_TALL, ELITE_GOLD, IRON, STEEL, STEEL_EDGE } from "./steel-vocab.js";
 import { BONE } from "./steel-wild.js";
-import { beadAngle, beadOf, EMBER, VENOM } from "./steel-venoms.js";
+import { fletchToken, plainHead, readiedSpark, slotOf, type Head } from "./steel-preparations.js";
+import {
+  beadAngle,
+  beadOf,
+  dippedHead,
+  EMBER,
+  emberHead,
+  GAS,
+  GAS_DARK,
+  gassedHead,
+  kindledHead,
+  VENOM,
+  VENOM_DARK,
+} from "./steel-venoms.js";
 
 const POISON_ARROW = "ranger.poison-arrow";
 const INCENDIARY = "ranger.incendiary-arrows";
@@ -463,5 +478,338 @@ describe("the Ranger's venoms (#5567)", () => {
     expect(
       holding(TIP_SIGNET, { phase: "released", skillId: TIP_SIGNET, since: 0.01 }, true),
     ).toEqual([]);
+  });
+});
+
+const APPLY = "ranger.apply-poison";
+const KINDLE = "ranger.kindle-arrows";
+const IGNITE = "ranger.ignite-arrows";
+const GAS_ID = "ranger.choking-gas";
+const PREPARATIONS = [APPLY, KINDLE, IGNITE, GAS_ID] as const;
+const HEADS: Record<(typeof PREPARATIONS)[number], Head> = {
+  [APPLY]: dippedHead,
+  [KINDLE]: kindledHead,
+  [IGNITE]: emberHead,
+  [GAS_ID]: gassedHead,
+};
+/** What each rider keys on, as its own message gives it. */
+const KEYED: Record<(typeof PREPARATIONS)[number], Partial<ImpactHit>> = {
+  [APPLY]: { damage: 0, applied: ["poison"] },
+  [KINDLE]: { damage: 1 },
+  [IGNITE]: { damage: 1 },
+  [GAS_ID]: { damage: 0, interrupted: true },
+};
+/** The four ways an adjacent foe stands off the struck one, 40 u: `AREA_ADJACENT`. */
+const ADJACENT: readonly Point[] = [
+  { x: 40, y: 0 },
+  { x: 0, y: 40 },
+  { x: -40, y: 0 },
+  { x: 0, y: -40 },
+];
+/** A tall body, so nothing of a worn head is held at the bar line, facing any way. */
+const TALL = { radius: 14, tall: 60 } as const;
+const holdingFrame: CastFrame = {
+  hand: { x: 200, y: 260 },
+  feet: { x: 200, y: 281 },
+  facing: { x: 1, y: 0 },
+  beat: casting(APPLY, 0),
+  corpses: [],
+  clock: 0,
+  reducedMotion: false,
+  seed: 1,
+};
+
+function wornOf(id: string, frame: OnBodyFrame): Mark[] {
+  const art = bodyArt(id);
+  return marks((painter) => {
+    art.paintUnder(painter, frame);
+    art.paintOver(painter, frame);
+  });
+}
+
+function headMarks(head: Head): Mark[] {
+  return marks((painter) => head(painter, { x: 50, y: 50 }, { x: 0, y: -1 }, { x: 1, y: 0 }, 1, 1));
+}
+
+function ringsOf(painted: readonly Mark[]): Mark[] {
+  return painted.filter((mark) => mark.name === "strokeCircle" && mark.colour === EMBER);
+}
+
+describe("the Ranger's preparations (#5568)", () => {
+  it("hook the four to board E's take, a worn head with no end, and a rider land; only Ignite and Choking Gas reach past the struck body", () => {
+    for (const id of PREPARATIONS) {
+      const signature = signatureOf(id);
+      expect(signature?.cast, id).toBeDefined();
+      expect(signature?.onBody, id).toBeDefined();
+      expect(signature?.onBody?.end, id).toBeUndefined();
+      expect(signature?.impact, id).toBeDefined();
+      expect(signature?.projectile, id).toBeUndefined();
+      expect(signature?.impact?.casterBounds === undefined, id).toBe(true);
+      expect(signature?.impact?.hitBounds !== undefined, id).toBe(id === IGNITE || id === GAS_ID);
+      expect(onBodyOf(id.replace("ranger.", ""))?.skillId, id).toBe(id);
+      const spark = readiedSpark({ token: fletchToken(HEADS[id]), elite: false });
+      for (const beat of [
+        casting(id, 0.2),
+        casting(id, 0.9),
+        { phase: "released", skillId: id, since: 0.05 } as const,
+      ]) {
+        const board = marks((painter) => {
+          spark.paintAir(painter, { ...holdingFrame, beat });
+        });
+        expect(holding(id, beat), id).toEqual(board);
+      }
+    }
+  });
+
+  it("make each head board E's plain head plus its thing, worn at the slot and lit in the take's heart, never banded", () => {
+    const plain = headMarks(plainHead);
+    const things: Record<(typeof PREPARATIONS)[number], (painted: Mark[]) => boolean> = {
+      [APPLY]: (painted) => fills(painted, VENOM).length === 1,
+      [KINDLE]: (painted) =>
+        painted.filter((mark) => mark.name === "fillPoints" && mark.colour === EMBER).length === 1,
+      [IGNITE]: (painted) => fills(painted, EMBER).length === 4,
+      [GAS_ID]: (painted) =>
+        fills(painted, GAS).length === 3 && fills(painted, GAS_DARK).length === 3,
+    };
+    for (const id of PREPARATIONS) {
+      const head = headMarks(HEADS[id]);
+      expect(head, id).toEqual(expect.arrayContaining(plain));
+      expect(head.length, id).toBeGreaterThan(plain.length);
+      expect(things[id](head), id).toBe(true);
+      for (const facing of FACINGS) {
+        const frame = onBody(12, { ...TALL, facing });
+        const atSlot = marks((painter) => {
+          fletchToken(HEADS[id])(painter, slotOf(frame), 1, 1);
+        });
+        const painted = wornOf(id, frame);
+        expect(painted, id).toEqual(atSlot);
+        expect(
+          painted.filter((mark) => mark.colour === ELITE_GOLD),
+          id,
+        ).toEqual([]);
+        expect(things[id](painted), id).toBe(true);
+      }
+      // Lit in the heart over the last third, at the hand; the plain spark before.
+      const lit = holding(id, casting(id, 0.95));
+      expect(things[id](lit), id).toBe(true);
+      expect(
+        lit.filter((mark) => mark.colour === ELITE_GOLD),
+        id,
+      ).toEqual([]);
+      for (const p of lit.flatMap((mark) => mark.points)) {
+        expect(Math.hypot(p.x - 200, p.y - 260), id).toBeLessThan(10);
+      }
+      expect(things[id](holding(id, casting(id, 0.5))), id).toBe(false);
+    }
+  });
+
+  it("smear a poisoned hit with venom down from the entry, any weapon, and nothing on the Ranger's own cast", () => {
+    const painted = landed(APPLY, strike(0.2, { hits: [hit(KEYED[APPLY])] }));
+    const streaks = painted.filter((mark) => mark.name === "lineBetween");
+    expect(streaks.map((mark) => mark.colour)).toEqual([VENOM_DARK, VENOM]);
+    const [from, to] = streaks[1]?.points ?? [];
+    expect(to?.x).toBeCloseTo(from?.x ?? 0, 9);
+    expect((to?.y ?? 0) - (from?.y ?? 0)).toBeGreaterThanOrEqual(2);
+    expect((to?.y ?? 0) - (from?.y ?? 0)).toBeLessThanOrEqual(8);
+    const own = strike(0.2, {
+      hits: [hit({ at: FEET, damage: 0, marked: true, applied: ["apply-poison"] })],
+    });
+    expect(landed(APPLY, own)).toEqual([]);
+    // A reapply sends the poison again: the smear again. A blocked blow sends none.
+    expect(landed(APPLY, strike(0.2, { hits: [hit({ ...KEYED[APPLY], blocked: true })] }))).toEqual(
+      [],
+    );
+  });
+
+  it("kindle the first damage hit with one upright tongue, and nothing without damage", () => {
+    const painted = landed(KINDLE, strike(0.2, { hits: [hit(KEYED[KINDLE])] }));
+    const tongue = painted.find((mark) => mark.name === "fillPoints" && mark.colour === EMBER);
+    const [left, tip, right] = tongue?.points ?? [];
+    // Up: the tip over the root, square.
+    expect(tip?.y).toBeLessThan(Math.min(left?.y ?? 0, right?.y ?? 0) - 8);
+    expect(tip?.x).toBeCloseTo(((left?.x ?? 0) + (right?.x ?? 0)) / 2, 9);
+    expect(ringsOf(painted)).toEqual([]);
+    expect(
+      landed(KINDLE, strike(0.2, { hits: [hit({ damage: 0, applied: ["kindle-arrows"] })] })),
+    ).toEqual([]);
+  });
+
+  it("throw the burst ring out on the struck foe and splash each other foe it damaged; a lone foe the ring only", () => {
+    const lone = landed(IGNITE, strike(0.2, { hits: [hit()] }));
+    expect(ringsOf(lone)).toHaveLength(1);
+    expect(fills(lone, EMBER)).toHaveLength(7);
+    const others = [
+      { x: 340, y: 300 },
+      { x: 300, y: 340 },
+    ];
+    const pack = landed(
+      IGNITE,
+      strike(0.2, { radius: 14, hits: [hit(), ...others.map((at) => hit({ at }))] }),
+    );
+    expect(ringsOf(pack)).toHaveLength(1);
+    expect(fills(pack, EMBER)).toHaveLength(7 + 3 * others.length);
+    for (const at of others) {
+      const near = fills(pack, EMBER).filter((mark) => {
+        const p = middleOf(mark.points);
+        return Math.hypot(p.x - at.x, p.y - (at.y - 14)) < 14;
+      });
+      expect(near).toHaveLength(3);
+    }
+    // The ring goes out with time; the two fires read apart by shape.
+    const radius = (age: number) =>
+      radiusOf(ringsOf(landed(IGNITE, strike(age, { radius: 14, hits: [hit({ tall: 40 })] })))[0]);
+    expect(radius(0.3)).toBeGreaterThan(radius(0.02));
+    expect(
+      landed(IGNITE, strike(0.2, { hits: [hit({ damage: 0, applied: ["ignite-arrows"] })] })),
+    ).toEqual([]);
+  });
+
+  it("gas each foe whose spell it cut, at its hand, and nothing with no hit or a hit with no cut", () => {
+    const cut = landed(
+      GAS_ID,
+      strike(0.2, {
+        hits: [hit(KEYED[GAS_ID]), hit({ ...KEYED[GAS_ID], at: { x: 340, y: 300 } })],
+      }),
+    );
+    expect(fills(cut, GAS)).toHaveLength(6);
+    // Soft: no shaft, no spark, never board B's pin.
+    expect(cut.every((mark) => mark.colour === GAS || mark.colour === GAS_DARK)).toBe(true);
+    expect(landed(GAS_ID, strike(0.2, { hits: [] }))).toEqual([]);
+    expect(landed(GAS_ID, strike(0.2, { hits: [hit({ damage: 1 })] }))).toEqual([]);
+    // At board B's pin place, the hand toward the archer.
+    const at = strike(0.02, { radius: 14, hits: [hit(KEYED[GAS_ID])] });
+    const hand = pinned(at, at.hits[0] ?? hit(), { ...PLAIN, id: GAS_ID }).hand;
+    const puff = fills(landed(GAS_ID, at), GAS)[2];
+    expect(middleOf(puff?.points ?? []).x).toBeCloseTo(hand.x, 9);
+    // It rises as it thins.
+    const height = (age: number) =>
+      Math.min(
+        ...fills(landed(GAS_ID, strike(age, { radius: 14, hits: [hit(KEYED[GAS_ID])] })), GAS).map(
+          (m) => middleOf(m.points).y,
+        ),
+      );
+    expect(height(0.4)).toBeLessThan(height(0.02));
+  });
+
+  it("hold the splash and the gas at a body 40 u off inside that body's hit bounds", () => {
+    for (const id of [IGNITE, GAS_ID] as const) {
+      const art = impactOf(id);
+      for (const offset of ADJACENT) {
+        const at = { x: FOE.x + offset.x, y: FOE.y + offset.y };
+        const lone = landed(
+          id,
+          strike(0.2, { radius: 14, hits: [hit({ ...KEYED[id], tall: 28 })] }),
+        );
+        const both = landed(
+          id,
+          strike(0.2, {
+            radius: 14,
+            hits: [hit({ ...KEYED[id], tall: 28 }), hit({ ...KEYED[id], at, tall: 28 })],
+          }),
+        );
+        const theirs = both.slice(lone.length);
+        expect(theirs.length, id).toBeGreaterThan(0);
+        const box = art.hitBounds?.(at);
+        for (const p of theirs.flatMap((mark) => mark.points)) {
+          expect(p.x, id).toBeGreaterThanOrEqual(box?.left ?? Infinity);
+          expect(p.x, id).toBeLessThanOrEqual(box?.right ?? -Infinity);
+          expect(p.y, id).toBeGreaterThanOrEqual(box?.top ?? Infinity);
+          expect(p.y, id).toBeLessThanOrEqual(box?.bottom ?? -Infinity);
+        }
+      }
+    }
+  });
+
+  it("keep every head and mark inside its box and under its body's bar line, small or tall, shot from each way, the pack each way", () => {
+    for (const body of BODIES) {
+      for (const id of PREPARATIONS) {
+        const art = impactOf(id);
+        for (const caster of FROMS) {
+          for (const offset of ADJACENT) {
+            const adjacent = { x: FOE.x + offset.x, y: FOE.y + offset.y };
+            // Apply Poison and Kindle Arrows land on the struck foe alone.
+            const bodies = art.hitBounds === undefined ? [FOE] : [FOE, adjacent];
+            for (const age of [0.02, 0.1, 0.2, 0.3, 0.45]) {
+              const frame = strike(age, {
+                radius: body.radius,
+                caster,
+                hits: bodies.map((at) => hit({ ...KEYED[id], at, tall: body.tall })),
+              });
+              for (const p of landed(id, frame).flatMap((mark) => mark.points)) {
+                // Each point is its nearest body's: the struck one's in `bounds`, an adjacent one's in `hitBounds`.
+                const mid = (at: Point) => Math.hypot(p.x - at.x, p.y - (at.y - body.tall / 2));
+                const own = bodies.reduce((best, at) => (mid(at) < mid(best) ? at : best));
+                expect(p.y, id).toBeGreaterThanOrEqual(own.y - body.tall - OVER_HEAD - 1e-9);
+                const boxes = [
+                  art.bounds(FOE.x, FOE.y, body.radius),
+                  ...bodies.flatMap((at) =>
+                    art.hitBounds === undefined ? [] : [art.hitBounds(at)],
+                  ),
+                ];
+                const inside = boxes.some(
+                  (box) =>
+                    p.x >= box.left && p.x <= box.right && p.y >= box.top && p.y <= box.bottom,
+                );
+                expect(inside, id).toBe(true);
+              }
+            }
+          }
+        }
+        const box = bodyArt(id).bounds(FEET.x, FEET.y, body.tall, body.radius);
+        for (const facing of FACINGS) {
+          const frame = onBody(12, { ...body, facing });
+          for (const p of wornOf(id, frame).flatMap((mark) => mark.points)) {
+            expect(p.y, id).toBeGreaterThanOrEqual(FEET.y - body.tall - OVER_HEAD - 1e-9);
+            expect(p.x, id).toBeGreaterThanOrEqual(box.left);
+            expect(p.x, id).toBeLessThanOrEqual(box.right);
+            expect(p.y, id).toBeGreaterThanOrEqual(box.top);
+            expect(p.y, id).toBeLessThanOrEqual(box.bottom);
+          }
+        }
+      }
+    }
+    const top = 281 - CASTER_TALL - OVER_HEAD;
+    for (const id of PREPARATIONS) {
+      for (const progress of [0, 0.7, 1]) {
+        for (const p of holding(id, casting(id, progress)).flatMap((mark) => mark.points)) {
+          expect(p.y, id).toBeGreaterThanOrEqual(top - 1e-9);
+        }
+      }
+    }
+  });
+
+  it("hold their stills under reduced motion: the smear, the splash and the gas halfway, the kindle and the ring at mid-size, the heads and the take whole", () => {
+    const pack = (id: (typeof PREPARATIONS)[number]) => ({
+      radius: 14,
+      hits: [
+        hit({ ...KEYED[id], tall: 40 }),
+        hit({ ...KEYED[id], at: { x: 340, y: 300 }, tall: 40 }),
+      ],
+    });
+    for (const id of PREPARATIONS) {
+      const [early, late] = [0.02, STILL_FLASH - 0.01].map((age) =>
+        landed(id, strike(age, { reducedMotion: true, ...pack(id) })),
+      );
+      expect(early?.length, id).toBeGreaterThan(0);
+      expect(early, id).toEqual(late);
+      expect(
+        landed(id, strike(STILL_FLASH + 0.01, { reducedMotion: true, ...pack(id) })),
+        id,
+      ).toEqual([]);
+      const still = [10.5, 15.5].map((clock) =>
+        wornOf(id, onBody(clock, { ...TALL, reducedMotion: true })),
+      );
+      expect(still[0], id).toEqual(still[1]);
+      expect(still[0], id).toEqual(wornOf(id, onBody(12, TALL)));
+      const take = holding(id, casting(id, 0.1), true);
+      expect(take, id).toEqual(holding(id, casting(id, 1)));
+    }
+    const ring = ringsOf(landed(IGNITE, strike(0.05, { reducedMotion: true, ...pack(IGNITE) })));
+    expect(radiusOf(ring[0])).toBeCloseTo(3 + 5 * 0.5, 9);
+    const smear = landed(APPLY, strike(0.05, { reducedMotion: true, ...pack(APPLY) })).find(
+      (mark) => mark.name === "lineBetween" && mark.colour === VENOM,
+    );
+    const [from, to] = smear?.points ?? [];
+    expect((to?.y ?? 0) - (from?.y ?? 0)).toBeCloseTo(2 + 6 * 0.5, 9);
   });
 });

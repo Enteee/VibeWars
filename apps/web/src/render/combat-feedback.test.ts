@@ -2206,6 +2206,58 @@ describe("the Ranger's trap messages (#5582)", () => {
   });
 });
 
+describe("the Ranger's preparation riders (#5568)", () => {
+  const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("gives Ignite Arrows' rider the struck foe then each adjacent foe it damaged, in that order", () => {
+    const strike = signatureStrikeOf(
+      message("ranger.ignite-arrows", [
+        { kind: "damage", targetId: "a", amount: 15, unreduced: 15, critical: false },
+        { kind: "damage", targetId: "b", amount: 15, unreduced: 15, critical: false },
+        { kind: "damage", targetId: "c", amount: 15, unreduced: 15, critical: false },
+      ]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.damage, hit.targeted])).toEqual([
+      ["a", 1, false],
+      ["b", 1, false],
+      ["c", 1, false],
+    ]);
+  });
+
+  it("gives Choking Gas's rider a hit only on a foe whose spell it cut, and none for a miss alone", () => {
+    const cut = signatureStrikeOf(
+      message("ranger.choking-gas", [
+        { kind: "interrupted", targetId: "a", skillId: "elementalist.fireball" },
+        { kind: "interrupt-missed", targetId: "b", refusedSkillId: null },
+      ]),
+    );
+    expect(cut?.hits.map((hit) => [hit.id, hit.interrupted])).toEqual([["a", true]]);
+    const missed = signatureStrikeOf(
+      message("ranger.choking-gas", [
+        { kind: "interrupt-missed", targetId: "b", refusedSkillId: null },
+      ]),
+    );
+    expect(missed?.hits ?? []).toEqual([]);
+  });
+
+  it("gives Apply Poison's rider one hit with the poison applied", () => {
+    const strike = signatureStrikeOf(
+      message("ranger.apply-poison", [
+        { kind: "status-applied", targetId: "a", statusId: "poison", durationSeconds: 15 },
+      ]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.applied])).toEqual([["a", ["poison"]]]);
+  });
+});
+
 describe("the Ranger's wild feeds (#5558)", () => {
   const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
     casterSessionId: "me",

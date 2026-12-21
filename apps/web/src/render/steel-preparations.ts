@@ -460,7 +460,7 @@ function snap(head: Head): OnBodyEnd {
 }
 
 /** A preparation: the token it wears, whether it is elite, and the head its snap breaks (Seeking Arrows only). */
-interface Preparation {
+export interface Preparation {
   readonly token: Token;
   readonly elite: boolean;
   readonly snaps?: Head;
@@ -552,7 +552,7 @@ const bled = (hit: ImpactHit): boolean => hit.applied.includes("bleeding");
 const harmed = (hit: ImpactHit): boolean => hit.damage >= 1;
 
 /** A land's time: 0 to 1 over \`seconds\`, eased, and whole under reduced motion. */
-function progressOf(frame: ImpactFrame, seconds: number): number {
+export function progressOf(frame: ImpactFrame, seconds: number): number {
   return frame.reducedMotion ? 1 : easeOut(clamp01(frame.age / seconds));
 }
 
@@ -717,7 +717,7 @@ const WAGER_LAND: ImpactArt = {
 };
 
 /** A rider preparation: the take and the token, and its land. */
-function riderSignature(preparation: Preparation, impact: ImpactArt): SkillSignature {
+export function riderSignature(preparation: Preparation, impact: ImpactArt): SkillSignature {
   return capped({
     cast: readiedSpark({ token: preparation.token, elite: preparation.elite }),
     onBody: worn(preparation),
