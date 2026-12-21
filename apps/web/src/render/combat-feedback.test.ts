@@ -1290,6 +1290,50 @@ describe("signature strikes (#5279)", () => {
     expect(heart?.hits).toEqual([expect.objectContaining({ id: "them", applied: ["poison"] })]);
   });
 
+  it("reads the multi-pulse and odd traps' fields off their messages (#5583)", () => {
+    const smoke = signatureStrikeOf({
+      ...mindBurn,
+      skillId: "ranger.smoke-trap",
+      events: [
+        { kind: "status-applied", targetId: "them", statusId: "blind", durationSeconds: 5 },
+        { kind: "status-applied", targetId: "them", statusId: "dazed", durationSeconds: 5 },
+        { kind: "interrupted", targetId: "them", skillId: "elementalist.fireball" },
+      ],
+    });
+    expect(smoke?.hits).toEqual([
+      expect.objectContaining({
+        id: "them",
+        damage: 0,
+        applied: ["blind", "dazed"],
+        interrupted: true,
+      }),
+    ]);
+    const spike = signatureStrikeOf({
+      ...mindBurn,
+      skillId: "ranger.spike-trap",
+      events: [
+        { kind: "damage", targetId: "them", amount: 20, unreduced: 20, critical: false },
+        { kind: "status-applied", targetId: "them", statusId: "crippled", durationSeconds: 10 },
+        { kind: "knocked-down", targetId: "them", durationSeconds: 2 },
+      ],
+    });
+    expect(spike?.hits).toEqual([
+      expect.objectContaining({ id: "them", damage: 1, applied: ["crippled"], knocked: true }),
+    ]);
+    const spring = signatureStrikeOf({
+      ...mindBurn,
+      skillId: "ranger.healing-spring",
+      events: [
+        { kind: "heal", targetId: "me", amount: 40 },
+        { kind: "heal", targetId: "ally", amount: 40 },
+      ],
+    });
+    expect(spring?.hits).toEqual([
+      expect.objectContaining({ id: "me", healed: 1 }),
+      expect.objectContaining({ id: "ally", healed: 1 }),
+    ]);
+  });
+
   it("makes no hit of a body a strike only stripped, unless its art asks (#5368, #5374)", () => {
     const strip: CombatMessage = {
       ...mindBurn,

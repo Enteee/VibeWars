@@ -635,8 +635,8 @@ export function toArenaSnapshot(
   // the scoreboard reads it first (#1199, #480).
   const side = self?.team ?? 0;
   const groundEffects = [
-    ...match.groundEffects.map((effect) => toRenderableGroundEffect(effect, self?.team)),
-    ...match.traps.map((effect) => toRenderableGroundEffect(effect, self?.team)),
+    ...match.groundEffects.map((effect) => toRenderableGroundEffect(effect, self?.team, false)),
+    ...match.traps.map((effect) => toRenderableGroundEffect(effect, self?.team, true)),
   ];
 
   return {

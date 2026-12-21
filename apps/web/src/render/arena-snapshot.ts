@@ -642,15 +642,22 @@ export interface RenderableGroundEffect {
   /** The match clock it ends at, and how long it lasts in all. */
   readonly endsAt: number;
   readonly durationSeconds: number;
+  /**
+   * It came in the viewer's team's own trap list (#5583), not the ground
+   * everyone sees: a trap still waiting, whose laid thing only its team may see.
+   */
+  readonly armed: boolean;
 }
 
 /**
  * `effect` as the arena draws it, for a viewer on `selfTeam`, or a
- * watcher, who reads sides as team 0's (`toArenaSnapshot`).
+ * watcher, who reads sides as team 0's (`toArenaSnapshot`); `armed` if it
+ * came in the team's own trap list.
  */
 export function toRenderableGroundEffect(
   effect: GroundEffectSnapshot,
   selfTeam: number | undefined,
+  armed: boolean,
 ): RenderableGroundEffect {
   const reach = groundReach(effect.skillId);
   const owner = teamSide(effect.team, selfTeam ?? 0);
@@ -665,6 +672,7 @@ export function toRenderableGroundEffect(
     dashed: harmsViewer(reach, owner, selfTeam === undefined),
     endsAt: effect.endsAt,
     durationSeconds: effect.durationSeconds,
+    armed,
   };
 }
 
