@@ -12,7 +12,7 @@ import {
 } from "./skill-signatures.js";
 import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
 import { OVER_HEAD } from "./steel-arrows.js";
-import { LAID_FADE, SMALL_TALL, WIRE } from "./steel-traps.js";
+import { LAID_FADE, LINE_HALF, SMALL_TALL, WIRE } from "./steel-traps.js";
 import { VENOM } from "./steel-venoms.js";
 import { CASTER_TALL, SPARK } from "./steel-vocab.js";
 
@@ -30,10 +30,14 @@ const BODIES = [
   { tall: 28, label: "standard" },
   { tall: 48, label: "tall" },
 ] as const;
-/** Where a foe stands round the trap: north, south, east, west, and on its centre. */
+/** Where a foe stands round the trap: north, south (near and far), east, west, and on its centre. */
 const SPOTS: readonly Point[] = [
   { x: TRAP.x, y: TRAP.y - 50 },
+  { x: TRAP.x, y: TRAP.y + 20 },
+  { x: TRAP.x, y: TRAP.y + 25 },
+  { x: TRAP.x, y: TRAP.y + 35 },
   { x: TRAP.x, y: TRAP.y + 50 },
+  { x: TRAP.x + 15, y: TRAP.y + 40 },
   { x: TRAP.x + 50, y: TRAP.y },
   { x: TRAP.x - 50, y: TRAP.y },
   TRAP,
@@ -295,9 +299,13 @@ describe("the bar line (#5582)", () => {
           });
           const air = marks((painter) => art.paintAir(painter, springAt(age, [one])));
           const ground = marks((painter) => art.paintGround(painter, springAt(age, [one])));
-          const top = Math.min(at.y - tall - OVER_HEAD, TRAP.y - SMALL_TALL - OVER_HEAD);
+          const line = at.y - tall - OVER_HEAD;
+          const top = Math.min(line, TRAP.y - SMALL_TALL - OVER_HEAD);
           for (const p of points([...air, ...ground])) {
             expect(p.y).toBeGreaterThanOrEqual(top - 1e-9);
+            if (Math.abs(p.x - at.x) <= LINE_HALF) {
+              expect(p.y, JSON.stringify({ tall, at, age })).toBeGreaterThanOrEqual(line - 1e-9);
+            }
             expect(p.x).toBeGreaterThanOrEqual(box.left);
             expect(p.x).toBeLessThanOrEqual(box.right);
             expect(p.y).toBeGreaterThanOrEqual(box.top);
@@ -307,6 +315,25 @@ describe("the bar line (#5582)", () => {
       }
     }
   });
+
+  it.each(FIVE)(
+    "%s holds its spring under each of two foes' lines, south of it either side",
+    (id) => {
+      const foes = [
+        hit({ at: { x: TRAP.x - 14, y: TRAP.y + 30 }, tall: 28, damage: 1 }),
+        hit({ at: { x: TRAP.x + 16, y: TRAP.y + 22 }, tall: 10, damage: 1 }),
+      ];
+      for (const age of ages) {
+        for (const p of points(sprung(id, springAt(age, foes)))) {
+          for (const foe of foes) {
+            if (Math.abs(p.x - foe.at.x) <= LINE_HALF) {
+              expect(p.y).toBeGreaterThanOrEqual(foe.at.y - foe.tall - OVER_HEAD - 1e-9);
+            }
+          }
+        }
+      }
+    },
+  );
 
   it.each(FIVE)("%s holds its spring under the smallest body standing on the trap", (id) => {
     for (const age of ages) {

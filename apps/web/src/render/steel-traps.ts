@@ -23,8 +23,9 @@
  *   trap, never the Ranger, so a dead owner's trap draws the same.
  *
  * Nothing reaches a body's bar line (`underLine`); the spring holds under
- * the smallest body's standing on the trap's centre. No amount drives a
- * look, and nothing of ours loops.
+ * the smallest body's standing on the trap's centre and, in each sprung
+ * body's column, under that body's own line (`underLines`). No amount
+ * drives a look, and nothing of ours loops.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
@@ -82,6 +83,8 @@ export const LAID_FADE = 0.3;
 const LAID_REACH = 18;
 /** The smallest standing body: the spring holds under its bar line on the trap's centre. */
 export const SMALL_TALL = 10;
+/** How far either side of a body its bar line reaches, u: half the health bar and a little over. */
+export const LINE_HALF = 22;
 /** How far past the spring's area a mark reaches, u: the trip along a lying body, the bleed's drops. */
 const MARK_REACH = 40;
 /** How long each mark lasts, s. */
@@ -629,12 +632,53 @@ function showing(frame: ImpactFrame, seconds: number): boolean {
   return frame.reducedMotion || frame.age < seconds;
 }
 
-/** The spring, held under the bar line of the smallest body standing on the trap's centre. */
+/**
+ * `painter` holding every point under `top` and, in each body's column (`LINE_HALF` either side),
+ * under that body's own bar line.
+ */
+function underLines(
+  painter: SignaturePainter,
+  top: number,
+  hits: readonly ImpactHit[],
+): SignaturePainter {
+  // The highest line over any column from `x - r` to `x + r`.
+  const topAt = (x: number, r = 0): number =>
+    hits.reduce(
+      (most, hit) =>
+        Math.abs(x - hit.at.x) <= LINE_HALF + r ? Math.max(most, topOf(hit.at, hit.tall)) : most,
+      top,
+    );
+  const hold = (p: Point): Point => ({ x: p.x, y: Math.max(p.y, topAt(p.x)) });
+  return {
+    fillStyle: (colour, alpha) => painter.fillStyle(colour, alpha),
+    lineStyle: (width, colour, alpha) => painter.lineStyle(width, colour, alpha),
+    fillCircle: (x, y, r) => painter.fillCircle(x, Math.max(y, topAt(x, r) + r), r),
+    strokeCircle: (x, y, r) => painter.strokeCircle(x, Math.max(y, topAt(x, r) + r), r),
+    fillPoints: (points, close) => painter.fillPoints(points.map(hold), close),
+    strokePoints: (points, close) => painter.strokePoints(points.map(hold), close),
+    fillTriangle: (x0, y0, x1, y1, x2, y2) =>
+      painter.fillTriangle(
+        x0,
+        Math.max(y0, topAt(x0)),
+        x1,
+        Math.max(y1, topAt(x1)),
+        x2,
+        Math.max(y2, topAt(x2)),
+      ),
+    lineBetween: (x0, y0, x1, y1) =>
+      painter.lineBetween(x0, Math.max(y0, topAt(x0)), x1, Math.max(y1, topAt(x1))),
+  };
+}
+
+/**
+ * The spring, held under the bar line of the smallest body standing on the trap's centre and
+ * under each sprung body's own line in its column.
+ */
 function paintSpring(painter: SignaturePainter, frame: ImpactFrame, trap: Trap): void {
   if (!showing(frame, trap.seconds)) {
     return;
   }
-  const held = underLine(painter, frame.at.y - SMALL_TALL - OVER_HEAD);
+  const held = underLines(painter, frame.at.y - SMALL_TALL - OVER_HEAD, frame.hits);
   trap.spring(held, frame.at, kOf(frame, trap.seconds), fadeOf(frame, trap.seconds));
 }
 
