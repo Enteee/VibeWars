@@ -22,9 +22,11 @@
 //
 // The main hand is A's `hand` (0.55 rad right of the line), the off hand A's
 // `offHand` (0.75 rad left); the landing is A's chest point turned toward the
-// flank in 0.1 rad steps until it and the blade's tip lie in no bar band (K's
-// band: r+8 up 16 u, r+7 either side), and the blade, the blur and the shadow
-// are cut where they would enter one. Nothing reaches r+8 over any body.
+// flank in 0.1 rad steps until it and the blade's tip lie in no bar band
+// (#5652's `overBand`: everything over a body's r+8 line within its column,
+// r+8 either side, open upward), and the blade, the blur and the shadow are
+// cut where they would enter one. When no turn clears the landing, the band
+// wins and nothing of ours is drawn: the renderer's own pieces carry the hit.
 //
 // Palette: nothing new is mixed. STEEL from A; the shadow is the figure's
 // cloth; elites take A's gold hairline.
@@ -34,7 +36,7 @@ import { steelSlashVocab } from "./steel-slash-vocab.mjs";
 
 /** @typedef {[number, number]} Pt */
 /** @typedef {"main" | "off"} Hand */
-/** @typedef {{ p: Pt, a: number, turned: number }} Landing */
+/** @typedef {{ p: Pt, a: number, turned: number, clear: boolean }} Landing */
 
 /** @param {number} S px per game unit */
 export const steelDaggerVocab = (S) => {
@@ -47,18 +49,19 @@ export const steelDaggerVocab = (S) => {
   const ARC = "#ff8a3d";
   /** The blade, u: half of A's sword. */
   const BLADE = 9;
-  /** K's bar band over a body: from r+8 up 16 u, r+7 either side. */
-  const BAND_LOW = BODY + 8;
-  const BAND_HIGH = BODY + 24;
-  const BAND_HALF = BODY + 7;
+  /**
+   * The bar band over a body, #5652's `overBand` (steel-vocab.ts): everything
+   * over the r+8 line (`lineY`) within the body's column, r+8 (`COLUMN`)
+   * either side, with no top: the health bar sits some 30 u higher still.
+   */
+  const BAND_LINE = BODY + 8;
+  const COLUMN = BODY + 8;
 
   const ang = (/** @type {Pt} */ v) => Math.atan2(v[1], v[0]);
   const dist = (/** @type {Pt} */ a, /** @type {Pt} */ b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-  /** Whether `p`, grown by `hw` px, lies in body `b`'s bar band. @param {Pt} p @param {Pt} b */
+  /** Whether `p`, grown by `hw` px, lies over body `b`'s r+8 line in its column. @param {Pt} p @param {Pt} b */
   const inBand = (p, b, hw = 0) =>
-    Math.abs(p[0] - b[0]) <= u(BAND_HALF) + hw &&
-    p[1] - hw <= b[1] - u(BAND_LOW) &&
-    p[1] + hw >= b[1] - u(BAND_HIGH);
+    Math.abs(p[0] - b[0]) <= u(COLUMN) + hw && p[1] - hw <= b[1] - u(BAND_LINE);
   /** @param {Pt} p @param {Pt[]} bodies */
   const inAnyBand = (p, bodies, hw = 0) => bodies.some((b) => inBand(p, b, hw));
   /** The hand a thrust comes from. @param {Pt} c @param {Pt} t @param {Hand} which */
@@ -66,33 +69,34 @@ export const steelDaggerVocab = (S) => {
 
   /**
    * The landing: where the dagger meets the foe. A's chest point (r-3 in
-   * from the rim on the caster's side, 3 u up), turned toward the flank on
-   * the hand's side in 0.1 rad steps, at most 2 rad, until it sits in no
-   * body's bar band. The same point for the lead and the answer, since both
-   * start from the line between the bodies, so the answer lands where the
+   * from the rim on the caster's side, 3 u up), turned about the foe's
+   * centre in 0.1 rad steps until it lies in no body's bar band: the
+   * shorter way round of the two, at most 2.2 rad either way, as #5652's
+   * `clearingTurn` tries both ways for the sword's edge. `clear` is false
+   * when neither way clears, and the lead, the answer and the dual then
+   * draw nothing. The hand plays no part, so the answer lands where the
    * lead opened. @param {Pt} t the foe @param {Pt} c the Assassin
-   * @param {Hand} [which] @param {Pt[]} [others] neighbours whose bands count
+   * @param {Hand} [_which] unused, kept for the callers' shape
+   * @param {Pt[]} [others] neighbours whose bands count
    * @returns {Landing}
    */
-  const landing = (t, c, which = "main", others = []) => {
+  const landing = (t, c, _which = "main", others = []) => {
     const bodies = [c, t, ...others];
     const a0 = ang(dir(t, c));
-    const h = handOf(c, t, which);
-    const goal = h[0] >= t[0] ? 0 : Math.PI;
-    let delta = goal - a0;
-    while (delta > Math.PI) delta -= 2 * Math.PI;
-    while (delta < -Math.PI) delta += 2 * Math.PI;
-    const step = 0.1 * Math.sign(delta || 1);
     const at = (/** @type {number} */ a) => add(on(t, u(BODY - 3), a), [0, -1], u(3));
-    let a = a0;
-    let p = at(a);
-    let turned = 0;
-    for (let i = 0; i < 20 && inAnyBand(p, bodies, u(1.5)); i++) {
-      a += step;
-      turned += Math.abs(step);
-      p = at(a);
-    }
-    return { p, a, turned };
+    /** The steps that clear going `sign`-wise, or Infinity. */
+    const steps = (/** @type {number} */ sign) => {
+      for (let i = 0; i <= 22; i++) {
+        if (!inAnyBand(at(a0 + sign * 0.1 * i), bodies, u(1.5))) return i;
+      }
+      return Infinity;
+    };
+    const right = steps(-1); // -0.1 rad turns toward the right of the line between the bodies
+    const left = steps(1);
+    const n = Math.min(right, left);
+    if (n === Infinity) return { p: at(a0), a: a0, turned: 0, clear: false };
+    const a = a0 + (right <= left ? -0.1 : 0.1) * n;
+    return { p: at(a), a, turned: 0.1 * n, clear: true };
   };
 
   /**
@@ -195,6 +199,7 @@ export const steelDaggerVocab = (S) => {
     const others = o.others ?? [];
     const bodies = [c, t, ...others];
     const P = plan(c, t, which, others, o.land);
+    if (!P.land.clear) return "";
     const { h, d, hilt, shown } = P;
     const tip = P.land.p;
     const side = rot(d, Math.PI / 2);
@@ -296,6 +301,7 @@ export const steelDaggerVocab = (S) => {
    */
   const opening = (t, c, o = {}) => {
     const L = o.land ?? landing(t, c, o.which ?? "main", o.others ?? []);
+    if (!L.clear) return "";
     const n = notch(L, t, o.elite);
     return star(add(n.mouth, n.out, u(1.2)), u(2.6), STEEL.gold) + n.svg;
   };
@@ -309,6 +315,7 @@ export const steelDaggerVocab = (S) => {
    */
   const answer = (t, c, o = {}) => {
     const L = o.land ?? landing(t, c, "off", o.others ?? []);
+    if (!L.clear) return "";
     const n = notch(L, t);
     const a = add(n.mouth, n.side, u(4.2));
     const b = add(n.mouth, n.side, -u(4.2));
@@ -331,6 +338,7 @@ export const steelDaggerVocab = (S) => {
    */
   const dual = (c, t, o = {}) => {
     const L = landing(t, c, "main", o.others ?? []);
+    if (!L.clear) return "";
     return (
       thrust(c, t, "main", { ...o, land: L }) +
       thrust(c, t, "off", { ...o, land: L }) +

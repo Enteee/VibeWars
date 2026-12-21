@@ -7,7 +7,7 @@ and the plan for boards B to K. It is a study: a doc, a board and the
 script that regenerates both; nothing here is in the game yet
 (`apps/web/src/render/signatures/assassin.ts` is an empty table).
 
-- Board: `5273-steel-daggers-study.png` (1076 x 7450, 2042 KB), drawn by
+- Board: `5273-steel-daggers-study.png` (1076 x 7450, 2057 KB), drawn by
   `scripts/assets/5273-steel-daggers-study.mjs` at 2 px/unit (bodies
   28 px), with close-ups at 2.6x and game-zoom panels at 1 px/unit.
 - Kit: `scripts/assets/steel-dagger-vocab.mjs`, stacked on the Warrior's
@@ -111,8 +111,9 @@ feet and A's edge fan are not used on any dagger.
   the near rim; the thrust is 9 u and points in. H's vein is a sword's
   line and is not Jagged Strike's; I's twin pass is not the dual.
 - **Warrior K, M** (`5273-steel-footing-study.md`,
-  `5273-steel-brawl-study.md`): K's bar band (r+8 up 16 u, r+7 either
-  side) is measured here for every body; M's feint (the parry alone) is
+  `5273-steel-brawl-study.md`): K's bar band is measured here for every
+  body as #5652's `overBand` (over the r+8 line, r+8 either side, open
+  upward); M's feint (the parry alone) is
   the third amount of steel on Disrupting Stab's cross (row 6).
 - **Ranger A** (`5273-steel-arrows-study.md`): the model for a second
   Steel profession. The fletch is on the vanes and nowhere else; the
@@ -148,7 +149,7 @@ field the frame lacks is in § For the renderer, named and cut.
 
 Rows 1 to 7 are the leads and rows 8 to 13 the off-hands, each with
 the land, the payoff, the case left and a game-zoom or close-up panel.
-Three stack scenes live in skill rows: the blocked lead (row 5), two
+Four stack scenes live in skill rows: the blocked lead (row 5), two
 Assassins on one foe (row 7), the broken chain and the guard-beat bug
 (row 8), the elite answer beside the bar (row 13).
 
@@ -242,8 +243,11 @@ Row 16, and the three scenes folded into skill rows:
   (`swingFlashFor` takes the missed event's target) and the word.
 - **Two Assassins on one foe** (row 7): two notches, each at its
   attacker's landing. Marks are per attacker per foe (`chain.ts:6-8`).
-- **A blocked lead** (row 5): the thrust drawn to 6 u short of the rim,
-  no opening. `markChain` runs on a hit only (`weapon-attack.ts:1780`).
+- **A blocked lead** (row 5): `attack-blocked` with no damage, and no
+  hit: `signatureStrikeOf` sets `blocked` only on a body that already
+  has a hit (`combat-feedback.ts:488-495`, #5499). Nothing of ours; the
+  renderer's float carries it. The chain did not open (`markChain` runs
+  on a hit only, `weapon-attack.ts:1780`).
 - **Jungle on a Crippled foe with two neighbours, beside a sound foe**
   (row 10): the spokes against the answer alone.
 - **Wild Strike on a foe in a stance** (row 9): the breaker off the
@@ -266,12 +270,18 @@ dark-decal rule asks. On the hall the charcoal is within a step of the
 floor and the 0.45 u rim is the shadow; the notch stays dark inside the
 lit body and reads by its lips.
 
-**The bar band.** Nothing of ours reaches r+8 over any body, measured as
-K's band: from r+8 up 16 u, r+7 either side, for the Assassin, the foe
-and every neighbour (`others`). Three rules carry it, in order:
+**The bar band.** Nothing of ours lies over any body's r+8 line within
+its column, measured as #5652's `overBand` (`steel-vocab.ts`): the line
+at r+8, the column r+8 either side, open upward, for the Assassin, the
+foe and every neighbour (`others`). K's bounded box, r+8 up 16 u, was
+what the first draft measured; QA proved it wrong on #5652, since the
+health bar itself sits some 56 to 60 u over the feet, above that box.
+Three rules carry it, in order:
 
-1. the landing turns toward the flank on the hand's side in 0.1 rad
-   steps, at most 2 rad, until it lies in no band;
+1. the landing turns about the foe's centre in 0.1 rad steps, the
+   shorter way round of the two, at most 2.2 rad either way (the
+   renderer's `clearingTurn` cap), until it lies over no line; when
+   neither way clears, the band wins and nothing of ours is drawn;
 2. the blade turns about the landing toward the landing's inward normal,
    so its hilt stays outside the foe on that flank, in 0.1 rad steps (the
    chop's rule from #5549), until blade and blur are clear;
@@ -280,20 +290,24 @@ and every neighbour (`others`). Three rules carry it, in order:
 
 The script measures the lead over 360 facings of the pair at 39 u:
 
-| Facings at 39 u                | Share |
-| ------------------------------ | ----- |
-| landing turned                 | 28.6% |
-| blade swung                    | 46.4% |
-| blade cut by a band            | 6.4%  |
-| blade wholly gone (notch only) | 4.7%  |
+| Facings at 39 u             | Share |
+| --------------------------- | ----- |
+| landing turned              | 18.3% |
+| blade swung                 | 29.7% |
+| blade cut by a band         | 3.6%  |
+| blade gone, the notch alone | 3.1%  |
+| nothing of ours             | 10.3% |
 
-The 4.7% is the foe within about 8° of due north at 36 to 39 u, where
-its whole lower half lies in the Assassin's own band: the lead is then
-the notch on the flank and the star (row 16, panel 1, left), and at 46 u
-the thrust returns (right). The band wins; the study draws nothing over
-it. With the Assassin north of the foe (panel 2) the landing sits at the
-foe's top, 14 u above its centre and 8 u under its line, and nothing
-turns.
+The 10.3% is the foe within 19° of due north: it stands wholly over the
+Assassin's own line inside her column, and no turn of a landing on a
+body r wide gets out of a column r+8 wide (row 16, panel 1, left). The
+lead is then the renderer's alone: the swing flash, the orange arc, the
+float and the gold star carry the hit, and the lit off-hands in the
+skill bar carry the opening, as #5652 leaves the sword's edge out where
+no swing clears. Past 19° the landing turns the shorter way to the far
+flank, out of the column, and the blade swings about it (right). With
+the Assassin north of the foe (panel 2) the landing sits at the foe's
+top, 14 u above its centre and 8 u under its line, and nothing turns.
 
 ## Reduced motion
 
@@ -339,8 +353,8 @@ change. Every art that draws at the hand sets `casterBounds`
   struck hit (`damage` > 0), the thrust from `caster` and the opening at
   the landing, 400 ms from `ImpactFrame.age` then the fade; on
   `critical`, E's crit flash at the landing. The cues (`bleeding`,
-  `crippled`) are the renderer's. A `blocked` hit: the thrust to 6 u
-  short of the rim, no opening.
+  `crippled`) are the renderer's. A blocked blow is no hit
+  (§ Gaps).
 - **`assassin.golden-lotus-strike`**: as above, and A's glint at `caster`
   when the frame's `energy` is set.
 - **`assassin.black-mantis-thrust`**: as above. No `cast` hook.
@@ -352,7 +366,7 @@ change. Every art that draws at the hand sets `casterBounds`
   A's glint. No `emptyTarget`: an out-of-sequence miss makes no hit and
   plays nothing.
 - **`assassin.wild-strike`**: as above, and E's breaker on `removedIds`
-  holding a stance, through `heldStance` (`steel-sweeps.ts:240`).
+  holding a stance, through `heldStance` (`steel-sweeps.ts:222`, called at `:242`).
 - **`assassin.jungle-strike`**: as above; when the targeted hit's
   `damage` counts 2, the spokes from the targeted hit's `at` to every
   other hit's `at` and a small star at each. `hitBounds` round every hit.
@@ -382,6 +396,11 @@ developer's card.
   still.
 - **The hand the pose used**: not on the frame. The role is the read.
 - **Unblockable** (Fox Fangs, Wild Strike, Golden Fox): no field. Cut.
+- **A blocked lead** (row 5): `attack-blocked` carries no damage, and
+  `signatureStrikeOf` sets `blocked` only on a body that already has a
+  hit, never making one (`combat-feedback.ts:488-495`, #5499). No
+  `ImpactHit` reaches the frame: nothing of ours; the renderer's float
+  carries it. Cut.
 - **"Moving", "hexed", "enchanted"**: read only through `crippled` in
   `applied` and the frame's `energy`. Never from the snapshot.
 - **Desperate Strike's health test**: a snapshot read and a client game
@@ -404,7 +423,7 @@ developer's card.
   thrust from the main hand, the opening, the shadow, the band rules,
   and the borrowed parry, glint and crit, in a new `steel-daggers.ts`.
   Everything it keys on (`damage`, `critical`, `interrupted`, `energy`,
-  `blocked`, `caster`, `casterFeet`) is on `ImpactFrame` today.
+  `caster`, `casterFeet`) is on `ImpactFrame` today.
 - **A2, the answers** (rows 8 to 13): Fox Fangs, Wild Strike, Jungle
   Strike, Golden Fang Strike, Lotus Strike, Temple Strike. The off-hand
   thrust, the answer, E's breaker, D's opener, Jungle's count, spokes
@@ -433,7 +452,10 @@ dagger attack (B, C, D); the opening and the answer for the skills that
 place or read a chain mark (C; D's Palm Strike; F's Dancing Daggers,
 Iron Palm, Mantis Touch, Impale, Entangling Asp; H's Signet of Deadly
 Corruption and Way of the Empty Palm; I's Blinding Powder; K's Assault
-Enchantments). B names the dual on A's reference and draws it.
+Enchantments). B names the dual on A's reference and draws it. D's leads, Black Lotus
+Strike and Unsuspecting Strike, take A's lead whole; D's duals, Twisting
+Fangs, Critical Strike and Shattering Assault, and F's Vampiric Assault,
+a dagger dual, take B's.
 
 ## Out of scope
 

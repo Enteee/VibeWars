@@ -163,12 +163,19 @@ const castBar = (c, k, Z = S, fill = CAST) => {
 const cutCast = (t, Z = S) => `<g opacity="0.45">${castBar(t, 0.55, Z, "#b39ddb")}</g>`;
 /** The renderer's Energy bar under the Assassin, up a notch (the glint's companion). @param {Pt} c @param {number} k */
 const energyBar = (c, k, Z = S) => castBar(c, k, Z, ENERGY_BAR);
-/** The dashed r+8 of a body and its bar band, K's measure: r+8 up 16 u, r+7 either side. @param {Pt} c */
+/**
+ * The dashed r+8 of a body and its bar band, #5652's `overBand`: the column
+ * r+8 either side over the r+8 line, open upward, boxed in red with no top
+ * and a faint red wash. @param {Pt} c
+ */
 const bands = (c, Z = S) => {
   const u = (/** @type {number} */ n) => n * Z;
+  const line = c[1] - u(BODY + 8);
+  const x0 = c[0] - u(BODY + 8);
+  const x1 = c[0] + u(BODY + 8);
   return (
     `<circle cx="${f(c[0])}" cy="${f(c[1])}" r="${f(u(BODY + 8))}" fill="none" stroke="#e6e6e6" stroke-width="0.8" stroke-dasharray="3 3" stroke-opacity="0.75"/>` +
-    `<rect x="${f(c[0] - u(BODY + 7))}" y="${f(c[1] - u(BODY + 24))}" width="${f(u(2 * (BODY + 7)))}" height="${f(u(16))}" fill="none" stroke="#ffb3b3" stroke-width="0.8" stroke-opacity="0.8"/>`
+    `<path d="M${f(x0)} ${f(line - u(90))} V${f(line)} H${f(x1)} V${f(line - u(90))}" fill="#ffb3b3" fill-opacity="0.07" stroke="#ffb3b3" stroke-width="0.8" stroke-opacity="0.8"/>`
   );
 };
 /** The renderer's hex halo, for context: the #3191 broken hexagon's violet at r+3.25. @param {Pt} t */
@@ -271,30 +278,52 @@ const closeUp = (
 };
 
 // ---- the band measurements ------------------------------------------------------------
-// The lead at 39 u over 360 facings: how often the landing turns to the flank,
-// the blade swings toward the horizontal, is cut by a band, or is wholly gone.
+// The lead at 39 u over 360 facings: how often the landing turns about the
+// foe, the blade swings toward the horizontal, is cut by a band, is wholly
+// gone (the notch alone), or the landing clears no band and nothing of ours
+// is drawn; and the bearing off due north at which the landing first clears.
 const MEASURE = (() => {
   const steps = 360;
   let turned = 0,
     swung = 0,
     cut = 0,
-    gone = 0;
+    notchOnly = 0,
+    nothing = 0;
   const far = 39 * S;
+  const c = /** @type {Pt} */ ([0, 0]);
   for (let i = 0; i < steps; i++) {
     const a = (i / steps) * 2 * Math.PI;
-    const c = /** @type {Pt} */ ([0, 0]);
     const t = /** @type {Pt} */ ([Math.cos(a) * far, Math.sin(a) * far]);
     const P = D.plan(c, t, "main");
+    if (!P.land.clear) {
+      nothing++;
+      continue;
+    }
     if (P.land.turned > 0) turned++;
     if (P.swung > 0) swung++;
-    if (P.shown < 0.98) cut++;
-    if (P.shown < 0.08) gone++;
+    if (P.shown < 0.98 && P.shown >= 0.08) cut++;
+    if (P.shown < 0.08) notchOnly++;
+  }
+  let firstClear = 90;
+  for (let deg = 0; deg <= 90; deg += 0.5) {
+    const r = (deg * Math.PI) / 180;
+    if (D.plan(c, [Math.sin(r) * far, -Math.cos(r) * far], "main").land.clear) {
+      firstClear = deg;
+      break;
+    }
   }
   const pct = (/** @type {number} */ n) => `${((100 * n) / steps).toFixed(1)}%`;
-  return { turned: pct(turned), swung: pct(swung), cut: pct(cut), gone: pct(gone) };
+  return {
+    turned: pct(turned),
+    swung: pct(swung),
+    cut: pct(cut),
+    notchOnly: pct(notchOnly),
+    nothing: pct(nothing),
+    firstClear: `${String(firstClear)}°`,
+  };
 })();
 console.log(
-  `lead at 39 u over 360 facings: landing turned on ${MEASURE.turned}, blade swung on ${MEASURE.swung}, blade cut by a band on ${MEASURE.cut}, blade wholly gone on ${MEASURE.gone}`,
+  `lead at 39 u over 360 facings: landing turned on ${MEASURE.turned}, blade swung on ${MEASURE.swung}, blade cut by a band on ${MEASURE.cut}, blade gone and the notch alone on ${MEASURE.notchOnly}, nothing of ours on ${MEASURE.nothing}; the landing first clears ${MEASURE.firstClear} off due north`,
 );
 
 /** @typedef {{ name: string, beats: [string, string, string, string], captions: [string, string, string, string] }} Row */
@@ -434,41 +463,24 @@ rows.push({
 
 // 5 Golden Fox Strike -------------------------------------------------------------------
 rows.push({
-  name: "Golden Fox Strike: the lead; unblockable if enchanted is on no field and is cut; a blocked lead opens nothing",
+  name: "Golden Fox Strike: the lead; unblockable if enchanted is on no field and is cut; a blocked lead is no hit",
   beats: [
     leadScene({ me: { over: D.enchantRing(ME) } }),
     scene({
       actors: [assassin(ME, FOE, "main", "", {}), foe(FOE, { over: D.shield(FOE, ME, true) })],
       air:
-        D.thrust(ME, FOE, "main", {
-          k: 0.4,
-          land: {
-            p: add(D.landing(FOE, ME).p, dir(FOE, ME), D.u(6)),
-            a: D.landing(FOE, ME).a,
-            turned: 0,
-          },
-        }) +
         float(FOE, "Blocked") +
-        note(8, 206, "`blocked`: the thrust stops short, no opening"),
+        note(8, 196, "`attack-blocked`, no damage, no hit:") +
+        note(8, 206, "nothing of ours; the renderer's float is the read"),
     }),
     leadScene({ air: note(8, 206, "unblockable: the same lead; no tell exists") }),
-    zoomRow(
-      [
-        (c, t) => lead(c, t, {}, D1),
-        (c, t) =>
-          D1.thrust(c, t, "main", {
-            k: 0.4,
-            land: { p: add(D1.landing(t, c).p, dir(t, c), 6), a: D1.landing(t, c).a, turned: 0 },
-          }),
-      ],
-      ["landed", "blocked"],
-    ),
+    zoomRow([(c, t) => lead(c, t, {}, D1), () => ""], ["landed", "blocked"]),
   ],
   captions: [
     "The land (`:2109-2152`, 5e, 0 s, 4 s): the lead's thrust and opening. The +26 is an amount. The Assassin is enchanted here, which the renderer's ring shows and the frame does not.",
-    "The stack: a lead that is blocked. The hit is `blocked`, no `damage`, not `struck` (`steel-blows.ts:148-150`): the thrust is drawn to 6 u short of the rim and no opening is cut, because `markChain` runs on a hit only (`weapon-attack.ts:1780`) and the chain did not open. The renderer's float says the rest.",
+    "The stack: a lead that is blocked. A blocked blow sends `attack-blocked` with no damage, and `signatureStrikeOf` sets `blocked` only on a body that already has a hit, never making one (`combat-feedback.ts:488-495`, #5499): no `ImpactHit` reaches the frame, nothing of ours is drawn, and the chain did not open. The renderer's float is the whole read.",
     "The cut: 'unblockable if enchanted' (`unblockable` `:2136`) is on no frame field, as Warrior M's Wild Blow was. A Golden Fox that went through a guard looks like any lead that landed. Named here, not drawn.",
-    "Game zoom: landed against blocked. The short thrust with no notch and no star is the blocked read; the renderer's float is the first read.",
+    "Game zoom: landed against blocked. Right, nothing of ours: no thrust, no notch, no star; the renderer's float, drawn here in the stack only, is the read.",
   ],
 });
 
@@ -575,7 +587,7 @@ rows.push({
     closeUp((c, t, V) => answer(c, t, {}, V) + V.unstance(t, c), "off", { band: true }),
   ],
   captions: [
-    "The land (`:159-202`, 5e, 0 s, 6 s): the off-hand thrust and the answer, and E's breaker, three arcs of the stance band thrown off, on `removedIds` holding the stance (`combat-feedback.ts:468`), which `heldStance` reads (`steel-sweeps.ts:240`). The +30 is an amount; unblockable is cut.",
+    "The land (`:159-202`, 5e, 0 s, 6 s): the off-hand thrust and the answer, and E's breaker, three arcs of the stance band thrown off, on `removedIds` holding the stance (`combat-feedback.ts:468`), which `heldStance` reads (`steel-sweeps.ts:222`). The +30 is an amount; unblockable is cut.",
     "The other case: the foe was in no stance. Nothing is removed, and only the answer plays. The look never reads the foe's statuses to say 'no stance to break'.",
     "Reads apart at game zoom: Wild Strike is a thrust with the breaker; Whirling Axe is A's edge fan, bite and stamp with the same breaker. The breaker is E's and the weapon under it is the difference.",
     "Close-up, 2.6x: the latch across the notch, the off-hand blade from the low side, the shadow, and the breaker's arcs leaving the band.",
@@ -747,7 +759,7 @@ rows.push({
   captions: [
     "The land (`:2403-2461`, 15e, 0 s, 20 s): the off-hand thrust and the answer with A's gold hairline along the blade's back and the latch, the only elite on this board. `applied` holds `dazed` and `blind`: the renderer's cues, sparks at the head and the smudge. `interrupt only: \"spell\"` (`:2445`): on a caster, `interrupted`, so A's parry and the float.",
     'The other case: a swordsman. Not interrupted (`only: "spell"`), so no `interrupted`, no parry and no float; the cues still come, because `applied` still holds both. The look keys on the event, not on what the foe was doing.',
-    "The stack: the elite answer next to the foe's health bar, each body's r+8 dashed and K's band boxed. The latch sits at the landing, 3 u up the near rim; the parry at the foe's hand; the hairline inside the blade. Nothing over any line.",
+    "The stack: the elite answer next to the foe's health bar, each body's r+8 dashed and its column boxed in red, open upward (#5652's `overBand`). The latch sits at the landing, 3 u up the near rim; the parry at the foe's hand; the hairline inside the blade. Nothing over any line.",
     "Reads apart at game zoom: Temple Strike's daze is the renderer's two sparks; Skull Crack is A's elite edge with the bite at the head; Ranger B's daze is three stars from the hand to the head. Recommend the renderer's cues alone for Temple Strike, not B's stars: the dagger adds no head mark.",
   ],
 });
@@ -849,10 +861,11 @@ rows.push({
 
 // 16 The stack -----------------------------------------------------------------------------------
 {
-  const nMe = /** @type {Pt} */ ([64, 196]);
-  const nFoe = /** @type {Pt} */ ([64, 196 - 36 * S]);
-  const fMe = /** @type {Pt} */ ([180, 200]);
-  const fFoe = /** @type {Pt} */ ([180, 200 - 46 * S]);
+  const nMe = /** @type {Pt} */ ([64, 200]);
+  const nFoe = /** @type {Pt} */ ([64, 200 - 39 * S]);
+  const fMe = /** @type {Pt} */ ([168, 200]);
+  const OFF = (25 * Math.PI) / 180;
+  const fFoe = /** @type {Pt} */ ([168 + 39 * S * Math.sin(OFF), 200 - 39 * S * Math.cos(OFF)]);
   const sMe = /** @type {Pt} */ ([125, 56]);
   const sFoe = /** @type {Pt} */ ([125, 56 + 39 * S]);
   const D16 = steelDaggerVocab(1.6);
@@ -886,8 +899,8 @@ rows.push({
           bands(fMe) +
           lead(nMe, nFoe) +
           lead(fMe, fFoe) +
-          ctext(64, 14, "due north, 36 u", 8) +
-          ctext(180, 14, "due north, 46 u", 8),
+          ctext(58, 14, "due north: nothing of ours", 8) +
+          ctext(186, 14, "25° east of north: the flank", 8),
       }),
       scene({
         actors: [assassin(sMe, sFoe, "off", ""), foe(sFoe)],
@@ -912,9 +925,9 @@ rows.push({
     ],
     captions: [
       "An Assassin leads (Jagged Strike) and answers (Fox Fangs) on one foe: two messages, two complete looks. The answer is drawn wholly at its own hit. Nothing joins them: no line, no fade from the lead, no timing. 'This off-hand follows that lead' is never found by pairing two messages in time, and the opening is never kept alive by a client-side 15 s clock.",
-      "A foe due north. At 36 u its whole lower half lies in the Assassin's own bar band (r+8 up 16 u, r+7 either side): the landing turns to the flank and the blade swings about it toward the horizontal (#5549's rule for the chop) until blade and blur are clear; what still would enter a band is cut. At 46 u nothing turns. The band wins; the study draws nothing over it.",
-      "The Assassin north of the foe: the landing sits at the foe's top, 3 u up the near rim, 14 u above its centre and 8 u under its r+8 line; the thrust comes down onto it from the off hand and the shadow falls toward the foe's centre. No turn needed. The foe's own band is above its bar, where nothing of ours goes.",
-      `Neighbours on every side with each body's r+8 dashed and K's band boxed. The landing counts every neighbour's band (\`others\`), the blade and blur stop at any, and the shadow too. Over 360 facings of the pair at 39 u: the landing turns on ${MEASURE.turned}, the blade swings on ${MEASURE.swung}, is cut on ${MEASURE.cut} and is wholly gone on ${MEASURE.gone}.`,
+      `Left, due north at 39 u: the whole foe stands over the Assassin's r+8 line in her column; no landing turn clears. Nothing of ours: the renderer's flash, arc, float and star carry the hit. Right, 25° east of north: the landing turns the shorter way to the east flank, out of the column; the blade swings about it, hilt outside the foe. First clear: ${MEASURE.firstClear} off north.`,
+      "The Assassin north of the foe: the landing sits at the foe's top, 3 u up the near rim, 14 u above its centre and 8 u under its r+8 line; the thrust comes down onto it from the off hand and the shadow falls toward the foe's centre. No turn needed. The foe's own column opens over its r+8 line, where nothing of ours goes.",
+      `Neighbours on every side with each body's r+8 dashed and its column boxed, open upward. The landing counts every neighbour's band (\`others\`), the blade and blur stop at any, and the shadow too. Over 360 facings of the pair at 39 u: the landing turns on ${MEASURE.turned}, the blade swings on ${MEASURE.swung}, is cut on ${MEASURE.cut}, is gone with the notch alone on ${MEASURE.notchOnly}, and nothing of ours shows on ${MEASURE.nothing}.`,
     ],
   });
 }
@@ -1090,7 +1103,7 @@ const svg =
   text(
     LEFT,
     H - 8,
-    `main hand at r+1, 0.55 rad right of the line (A's hand); off hand 0.75 rad left (A's offHand) · landing at r-3 in, 3 u up, turned to the flank in 0.1 rad steps out of any band · bar band: r+8 up 16 u, r+7 either side`,
+    `main hand at r+1, 0.55 rad right of the line (A's hand); off hand 0.75 rad left · landing at r-3 in, 3 u up, turned about the foe ≤ 2.2 rad out of any band, or nothing · band: over r+8, r+8 wide, open up`,
     10,
     C.inkDim,
   ) +
