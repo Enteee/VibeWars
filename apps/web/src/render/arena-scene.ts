@@ -283,6 +283,12 @@ import {
   windLook,
 } from "./spirit-bindings.js";
 import {
+  type CollarBody,
+  collarBounds,
+  CONSUMED_SECONDS,
+  paintCollarSpring,
+} from "./spirit-hexes.js";
+import {
   conditionMarks,
   cuePhase,
   figureCueMarks,
@@ -1835,6 +1841,12 @@ export class ArenaScene extends Phaser.Scene {
     readonly startedAt: number;
     readonly seed: number;
   }[] = [];
+  /** The Signet's collars springing open where their creatures were consumed (#5556), from `startedAt` (scene s). */
+  private signetCollars: {
+    readonly body: CollarBody;
+    readonly layer: number;
+    readonly startedAt: number;
+  }[] = [];
   /** The crumbles falling (#5511), each off its spirit by id. */
   private spiritCrumbles: {
     readonly id: string;
@@ -2552,6 +2564,28 @@ export class ArenaScene extends Phaser.Scene {
           layer: body.layer,
           startedAt: this.now,
           seed: this.spiritSeed,
+        });
+      }
+    }
+  }
+
+  public addSignetConsumed(ids: readonly string[]): void {
+    for (const id of ids) {
+      // The creature leaves in the destroy's own step: drawn still, a spirit whose wind is blowing, or a minion.
+      const body =
+        this.drawnActors.find((actor) => actor.id === id) ??
+        this.spiritWinds.find((wind) => wind.seen.id === id)?.body ??
+        this.risenGone.get(id);
+      if (body !== undefined) {
+        this.signetCollars.push({
+          body: {
+            at: body.position,
+            tall: bodyTall(body),
+            radius: body.radius,
+            facing: facingOf(body),
+          },
+          layer: body.layer,
+          startedAt: this.now,
         });
       }
     }
@@ -4436,6 +4470,7 @@ export class ArenaScene extends Phaser.Scene {
       this.spiritLit.clear();
       this.spiritWinds = [];
       this.spiritLinks = [];
+      this.signetCollars = [];
       this.spiritCrumbles = [];
       this.spiritLands = [];
       this.spiritBursts = [];
@@ -4572,6 +4607,18 @@ export class ArenaScene extends Phaser.Scene {
           this.reducedMotion,
           land.seed,
         );
+      }
+      return true;
+    });
+    this.signetCollars = this.signetCollars.filter((spring) => {
+      const t = (this.now - spring.startedAt) / CONSUMED_SECONDS;
+      const marks = this.bandOf(spring.layer)?.marks;
+      if (t >= 1) {
+        return false;
+      }
+      const { at, tall, radius } = spring.body;
+      if (marks !== undefined && overlaps(collarBounds(at.x, at.y, tall, radius), view)) {
+        paintCollarSpring(marks, spring.body, t, this.reducedMotion);
       }
       return true;
     });

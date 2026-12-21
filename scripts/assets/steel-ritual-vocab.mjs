@@ -474,6 +474,11 @@ export const steelRitualVocab = (S) => {
 
   // ---- the token in the halo --------------------------------------------------------
 
+  /** The tokens a later board adds, keyed on `creatureSkillId`, as it adds to `PATCH`. @type {Record<string, (h: Pt, a: number) => string>} */
+  const TOKEN = {};
+  /** The colour of the bits a later board's killed patch throws, keyed as `PATCH`. @type {Record<string, string>} */
+  const BITS = {};
+
   /**
    * The ritual's token, the patch in small, drawn inside the stag's halo
    * ring: a 7 u thing on the ink disc that the halo already holds. Keyed on
@@ -482,6 +487,8 @@ export const steelRitualVocab = (S) => {
    * @param {string} id @param {Pt} h the halo centre
    */
   const token = (id, h, a = 1) => {
+    const later = TOKEN[id];
+    if (later !== undefined) return later(h, a);
     const r = u(2.9);
     let s = dot(h, u(3.6), RITUAL.ink, 0.8 * a);
     switch (id) {
@@ -708,7 +715,8 @@ export const steelRitualVocab = (S) => {
         b[1] + Math.sin(t) * u(6 + 14 * k) * 0.7,
       ]);
       const fill =
-        id === "brambles"
+        BITS[id] ??
+        (id === "brambles"
           ? RITUAL.cane
           : id === "winter"
             ? RITUAL.snow
@@ -724,7 +732,7 @@ export const steelRitualVocab = (S) => {
                       ? RITUAL.sand
                       : id === "equinox"
                         ? RITUAL.day
-                        : RITUAL.mudLit;
+                        : RITUAL.mudLit);
       s += polygon(
         [q, add(q, [1, 0.3], u(1.6)), add(q, [0.4, 1], u(1.6))],
         fill,
@@ -838,6 +846,8 @@ export const steelRitualVocab = (S) => {
     lowHand,
     planting,
     plantingHand,
+    TOKEN,
+    BITS,
     planted,
     arrival,
     arrivalMotes,
