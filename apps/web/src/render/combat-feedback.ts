@@ -43,6 +43,7 @@ import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
 import { signetConsumedOf } from "./spirit-hexes.js";
+import { lifeBurstOf, spiritMendsOf, type LifeBurst } from "./spirit-menders.js";
 import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
 import { SHOOTING_LOOKS } from "./projectiles.js";
 import {
@@ -113,6 +114,10 @@ export interface FloatingTextSink {
   addSpiritShot(shot: SpiritShot): void;
   /** Restoration raised bodies as it ended (#5512): the urn tips and its ash runs to each. */
   addRestorationBurst(burst: RestorationBurst): void;
+  /** Life healed allies as it ended (#5570): its urn's lid lifts and its ash rains on each. */
+  addLifeBurst(burst: LifeBurst): void;
+  /** Binding spirits whose heal a message is (#5570): each lights its mark. */
+  lightSpirits(ids: readonly string[]): void;
 }
 
 /** A body a signature strike touched, by id, and what it did to it. */
@@ -264,12 +269,13 @@ export function diseaseRunsOf(message: CombatMessage): DiseaseRun[] {
   return runs;
 }
 
-/** The statuses a binding spirit pays health for (#5511): the four holders' auras. */
+/** The statuses a binding spirit pays health for (#5511): the four holders' auras, and Rejuvenation's heals (#5570). */
 const SPIRIT_PAYMENTS: ReadonlySet<string> = new Set([
   "shelter",
   "union",
   "displacement",
   "earthbind",
+  "rejuvenation",
 ]);
 
 /** One payment a binding spirit made for its aura (#5511): its `health-lost` event. */
@@ -767,6 +773,10 @@ export function showCombatFeedback(
   if (burst !== undefined) {
     scene.addRestorationBurst(burst);
   }
+  const life = lifeBurstOf(message);
+  if (life !== undefined) {
+    scene.addLifeBurst(life);
+  }
   // A spirit's payment may kill it, and leave the snapshot, before its message is read and
   // before the scene has observed that snapshot (#5511): the scene still knows it either way.
   const lookOf = (id: string): CreatureLook | undefined =>
@@ -775,6 +785,11 @@ export function showCombatFeedback(
   const payments = spiritPaymentsOf(message, lookOf);
   if (payments.length > 0) {
     scene.addSpiritPayments(payments);
+  }
+  // Preservation's and Rejuvenation's pulses come from the spirit, which lights its mark (#5570).
+  const mended = spiritMendsOf(message, lookOf);
+  if (mended !== undefined) {
+    scene.lightSpirits([mended]);
   }
   const killed = spiritDeathsOf(message, lookOf);
   if (killed.length > 0) {

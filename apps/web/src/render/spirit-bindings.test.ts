@@ -147,20 +147,23 @@ describe("the spirit bindings (#5511)", () => {
     expect(pileAfter(25, 60)).toBe(PILE_CAP);
   });
 
-  it("gives the twelve the bind and nothing else", () => {
+  it("gives every binding spirit the bind, and only the menders' pulse besides (#5570)", () => {
     // The weapon spells (#5555) are the table's other entries; none takes the bind.
     const bound = Object.entries(RITUALIST_SIGNATURES).filter(
       ([, art]) => art?.cast === SPIRIT_BIND,
     );
     expect(bound.map(([id]) => id).sort()).toEqual(Object.keys(SPIRIT_KINDS).sort());
     for (const id of Object.keys(SPIRIT_KINDS)) {
-      expect(Object.keys(RITUALIST_SIGNATURES[id] ?? {})).toEqual(["cast"]);
+      const menders = id === "ritualist.preservation" || id === "ritualist.rejuvenation";
+      expect(Object.keys(RITUALIST_SIGNATURES[id] ?? {})).toEqual(
+        menders ? ["cast", "impact"] : ["cast"],
+      );
     }
   });
 
-  it("maps each of the twelve to its stance and mark, an unknown id to none", () => {
-    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(12);
-    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(12);
+  it("maps each of the seventeen to its stance and mark, an unknown id to none", () => {
+    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(17);
+    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(17);
     expect(spiritKind("ritualist.pain")).toEqual({ stance: "shot", mark: "one shard" });
     expect(spiritKind("ritualist.shelter")).toEqual({ stance: "aura", mark: "the roof" });
     expect(spiritKind("ritualist.restoration")).toEqual({ stance: "urn", mark: "the urn" });

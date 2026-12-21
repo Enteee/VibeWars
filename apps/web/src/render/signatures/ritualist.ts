@@ -1,7 +1,7 @@
 /** The Ritualist's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import type { SignatureTable } from "../skill-signatures.js";
-import { BINDING_RITUAL } from "../spirit-bindings.js";
+import { BINDING_RITUAL, SPIRIT_BIND } from "../spirit-bindings.js";
 import {
   ARMOR_OF_UNFEELING,
   BINDING_CHAINS,
@@ -9,6 +9,7 @@ import {
   MIGHTY_WAS_VORIZUN,
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
+import { MEND_PULSE } from "../spirit-menders.js";
 import { weaponSpell } from "../spirit-weapons.js";
 
 export const RITUALIST_SIGNATURES: SignatureTable = {
@@ -39,4 +40,11 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.armor-of-unfeeling": ARMOR_OF_UNFEELING,
   "ritualist.mighty-was-vorizun": MIGHTY_WAS_VORIZUN,
   "ritualist.signet-of-ghostly-might": SIGNET_OF_GHOSTLY_MIGHT,
+  // Restoration board C, the menders (#5570): the bind; the two that heal one ally at a time thread
+  // their pulse along the ground, Life's rain reads its own message.
+  "ritualist.recuperation": BINDING_RITUAL,
+  "ritualist.life": BINDING_RITUAL,
+  "ritualist.preservation": { cast: SPIRIT_BIND, impact: MEND_PULSE },
+  "ritualist.rejuvenation": { cast: SPIRIT_BIND, impact: MEND_PULSE },
+  "ritualist.recovery": BINDING_RITUAL,
 };
