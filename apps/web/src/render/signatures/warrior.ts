@@ -59,7 +59,17 @@ import {
   PLAIN_SMASH,
   ROUND_SMASH,
 } from "../steel-hammers.js";
-import { AUSPICIOUS_BLOW, FIERCE_BLOW, FORCEFUL_BLOW, STAGGERING_BLOW } from "../steel-smashes.js";
+import {
+  AUSPICIOUS_BLOW,
+  BELLY_SMASH,
+  CRUSHING_BLOW,
+  FIERCE_BLOW,
+  FORCEFUL_BLOW,
+  OVERBEARING_SMASH,
+  PULVERIZING_SMASH,
+  RENEWING_SMASH,
+  STAGGERING_BLOW,
+} from "../steel-smashes.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -162,4 +172,10 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.forceful-blow": FORCEFUL_BLOW,
   "warrior.auspicious-blow": AUSPICIOUS_BLOW,
   "warrior.mokele-smash": PLAIN_SMASH,
+  // Hammer Mastery: the smashes on the fallen (#5574).
+  "warrior.crushing-blow": CRUSHING_BLOW,
+  "warrior.overbearing-smash": OVERBEARING_SMASH,
+  "warrior.belly-smash": BELLY_SMASH,
+  "warrior.pulverizing-smash": PULVERIZING_SMASH,
+  "warrior.renewing-smash": RENEWING_SMASH,
 };

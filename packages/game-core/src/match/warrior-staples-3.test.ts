@@ -448,6 +448,39 @@ describe("Fierce Blow's events, what its signature keys on (#5573)", () => {
   });
 });
 
+describe("the knocked-down smashes' events, what their signatures key on (#5574)", () => {
+  /** Each status-applied event's `[targetId, statusId]`. */
+  const applied = (events: readonly CombatEvent[]): [string, string][] =>
+    events.flatMap((event) =>
+      event.kind === "status-applied" ? [[event.targetId, event.statusId] as [string, string]] : [],
+    );
+
+  it("Overbearing Smash logs Dazed on a knocked-down foe only", () => {
+    expect(applied(hit(OVERBEARING_SMASH, "knocked-down").events)).toEqual([["f", "dazed"]]);
+    expect(applied(hit(OVERBEARING_SMASH, "still").events)).toEqual([]);
+  });
+
+  it("Belly Smash on a knocked-down foe logs Blind on each foe adjacent to it, not on it", () => {
+    const foes = [
+      spec("f", 1, vec2(RANGE_MELEE / 2, 0)),
+      spec("g1", 1, vec2(RANGE_MELEE / 2, 30)),
+      spec("g2", 1, vec2(RANGE_MELEE / 2, -30)),
+    ];
+    const logged = (knockedDown: boolean): [string, string][] => {
+      const sim = match(BELLY_SMASH, foes);
+      if (knockedDown) {
+        get(sim, "f").combatant.knockdownRemaining = 1000;
+      }
+      return applied(used(sim, BELLY_SMASH));
+    };
+    expect(logged(true).sort()).toEqual([
+      ["g1", "blind"],
+      ["g2", "blind"],
+    ]);
+    expect(logged(false)).toEqual([]);
+  });
+});
+
 describe("the Sword attacks (#1658)", () => {
   it("Seeking Blade blocked: 16 damage and Bleeding for 25 s, and it recharges as ever", () => {
     const sim = match(SEEKING_BLADE);
