@@ -12,6 +12,9 @@
  *   tip, its shape the kind.
  * - **The tag names it**: a 5 u iron glyph on an ash disc, hung 7 u out
  *   from the cuff on a link; the eleven of `TAGS`.
+ * - **The other seats** (#5556): a hex pins to the ground (`staked`,
+ *   `pinnedBlade`), the shell on the shoulders, the held urn in the off
+ *   hand, the collar at a creature's hem.
  *
  * The weapon is the renderer's, posed as `weapon-pose.ts` poses it, and
  * nothing here redraws it. Nothing reaches a body's health bar line: the
@@ -20,21 +23,28 @@
  * import the kit as it is.
  */
 
+import { FOCUS_ANGLE } from "./arena-snapshot.js";
 import { type Rnd, TURN } from "./dark-strikes.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 import {
   along,
   ASH,
   ASH_DARK,
+  ASH_PALE,
   ashDrift,
+  auraStakes,
+  chain,
   dir,
   flake,
   IRON,
   IRON_LIT,
+  shotStake,
   SPIRIT_CORE,
+  stake,
   step,
+  urn,
 } from "./spirit-vocab.js";
-import { chestAt } from "./steel-vocab.js";
+import { chestAt, turn } from "./steel-vocab.js";
 
 /** The eleven tags of board B. */
 export type WeaponTag =
@@ -416,4 +426,307 @@ export function paintBand(
       break;
     }
   }
+}
+
+// --- The hexes: the pins (#5556) ---------------------------------------------------
+
+/** How high board A's stake stands over the ground, without its ring, px. */
+const STAKE_HIGH = 7;
+/** The pinned blade's sag, and Binding Chains' slack worn sag, px. */
+export const PIN_SAG = 2.5;
+
+/** Where a chain leaves a stake at `p`, `high` of it standing out. */
+function stakeTop(p: Point, high: number): Point {
+  return { x: p.x, y: p.y - STAKE_HIGH * high };
+}
+
+/** Where chains reach a figure standing at `b`: just over its feet, board A's hem. */
+export function hemOf(b: Point): Point {
+  return { x: b.x, y: b.y - 3 };
+}
+
+export interface PinLook {
+  /** How much of each stake stands out, 0..1: it drives in on the settle. */
+  readonly high?: number;
+  /** How far each chain has run from its stake, 0..1. */
+  readonly reach?: number;
+  /** How far each chain sags, px: 0 taut. */
+  readonly sag?: number;
+  /** The bite's core along the taut chains. */
+  readonly lit?: boolean;
+  readonly alpha?: number;
+}
+
+/** A chain from the stake at `p` toward `to`, `n` links when it reaches, as `look` has it. */
+function pinChain(painter: SignaturePainter, p: Point, to: Point, n: number, look: PinLook): void {
+  const alpha = look.alpha ?? 1;
+  const reach = look.reach ?? 1;
+  const from = stakeTop(p, look.high ?? 1);
+  const end = along(from, to, reach);
+  if (reach <= 0) {
+    return;
+  }
+  chain(
+    painter,
+    from,
+    end,
+    Math.max(1, Math.ceil(n * reach)),
+    (look.sag ?? PIN_SAG) * reach,
+    alpha,
+  );
+  if (look.lit === true) {
+    painter.lineStyle(1, SPIRIT_CORE, 0.9 * alpha);
+    painter.lineBetween(from.x, from.y, end.x, end.y);
+  }
+}
+
+/**
+ * Binding Chains on a foe standing at `b`: board A's three stakes round
+ * its feet, chains to its hem; slack worn, taut and lit on the bite.
+ */
+export function staked(painter: SignaturePainter, b: Point, look: PinLook = {}): void {
+  for (const p of auraStakes(b)) {
+    stake(painter, p, look.alpha ?? 1, look.high ?? 1);
+    pinChain(painter, p, hemOf(b), 3, look);
+  }
+}
+
+/** Where Dulled Weapon's one stake stands for a foe at `b` facing `d`: board A's shooter's, ahead. */
+export function bladeStakeAt(b: Point, d: Point): Point {
+  return shotStake(b, d);
+}
+
+/** Dulled Weapon's stake ahead of a foe at `b` facing `d`: on the ground, under the body. */
+export function bladeStake(
+  painter: SignaturePainter,
+  b: Point,
+  d: Point,
+  look: PinLook = {},
+): void {
+  stake(painter, bladeStakeAt(b, d), look.alpha ?? 1, look.high ?? 1);
+}
+
+/**
+ * Dulled Weapon's pin over the body: the chain from its stake up to the
+ * weapon hand `hand`, and, with a blade to `tip`, four flakes falling off
+ * it to the ground, `fall` 0..1 of their way down. The blade sheds; it
+ * never bands.
+ */
+export function pinnedBlade(
+  painter: SignaturePainter,
+  b: Point,
+  d: Point,
+  hand: Point,
+  tip: Point | undefined,
+  rnd: Rnd,
+  fall: number,
+  look: PinLook = {},
+): void {
+  const alpha = look.alpha ?? 1;
+  pinChain(painter, bladeStakeAt(b, d), hand, 4, look);
+  if (tip === undefined) {
+    return;
+  }
+  for (let index = 0; index < 4; index += 1) {
+    const k = (fall + index / 4) % 1;
+    const p = along(hand, tip, 0.3 + index * 0.2);
+    flake(
+      painter,
+      { x: p.x + (rnd() - 0.5) * 2, y: p.y + 3 + k * PIN_FALL },
+      1.4,
+      rnd,
+      alpha * (0.9 - k * 0.6),
+    );
+  }
+}
+
+/** How far Dulled's flakes fall under the blade, px. */
+export const PIN_FALL = 14;
+
+// --- The shell (#5556) -------------------------------------------------------------
+
+/** How high up a body its shoulders are, of its height. */
+const SHOULDERS = 0.7;
+/** How far the shell's arcs stand off the body's rim, px. */
+export const SHELL_OUT = 3;
+/** The braced rim's reach past the arcs, and its own half width, px. */
+const SHELL_RIM = 2.4 + 0.4;
+
+/** A body's shoulders, where Armor of Unfeeling's shell sits. */
+export function shouldersAt(feet: Point, tall: number): Point {
+  return { x: feet.x, y: feet.y - tall * SHOULDERS };
+}
+
+/** The upper half of an ellipse round `c`, `rx` by `ry`, from `from` to `to` of its turn (0 the left end, 1 the right). */
+function dome(c: Point, rx: number, ry: number, from: number, to: number): Point[] {
+  return Array.from({ length: 9 }, (_, index) => {
+    const a = Math.PI * (1 + from + ((to - from) * index) / 8);
+    return { x: c.x + Math.cos(a) * rx, y: c.y + Math.sin(a) * ry };
+  });
+}
+
+export interface ShellLook {
+  /** Casting a binding ritual: the crust thick, its rim iron-lit, never the core. */
+  readonly braced?: boolean;
+  /** How far the arcs have closed from the two sides, 0..1. */
+  readonly close?: number;
+  readonly alpha?: number;
+  /** The health bar line it stays under, world px. */
+  readonly top: number;
+}
+
+/** The shell's arcs: how wide and how high, kept under the line `top`. */
+export function shellSize(c: Point, radius: number, top: number): { rx: number; ry: number } {
+  const rx = radius + SHELL_OUT;
+  const room = c.y - 1 - (top + SHELL_RIM + 2.3);
+  return { rx, ry: Math.max(1, Math.min(rx * 0.55, room)) };
+}
+
+/** Armor of Unfeeling: two arcs of ash-dark under ash over the shoulders `c`, the pale rim. */
+export function shell(painter: SignaturePainter, c: Point, radius: number, look: ShellLook): void {
+  const alpha = look.alpha ?? 1;
+  const braced = look.braced ?? false;
+  const close = look.close ?? 1;
+  const { rx, ry } = shellSize(c, radius, look.top);
+  const base = { x: c.x, y: c.y - 1 };
+  const arcs = (dx: number, width: number, colour: number, al: number): void => {
+    painter.lineStyle(width, colour, al * alpha);
+    if (close >= 1) {
+      painter.strokePoints(dome(base, rx + dx, ry + dx, 0, 1), false);
+      return;
+    }
+    painter.strokePoints(dome(base, rx + dx, ry + dx, 0, close / 2), false);
+    painter.strokePoints(dome(base, rx + dx, ry + dx, 1 - close / 2, 1), false);
+  };
+  arcs(0, braced ? 4.6 : 3.2, ASH_DARK, 0.9);
+  arcs(0, braced ? 2.4 : 1.6, ASH, 0.9);
+  arcs(braced ? 2.4 : 1.6, 0.8, braced ? IRON_LIT : ASH_PALE, braced ? 0.95 : 0.6);
+}
+
+/** Where the shell's loose flake leaves it: its far end. */
+export function shellEnd(c: Point, radius: number, top: number): Point {
+  const { rx } = shellSize(c, radius, top);
+  return { x: c.x + rx, y: c.y - 1 };
+}
+
+// --- The held ashes (#5556) --------------------------------------------------------
+
+/** The off hand of a body at `at`, `tall` high, `radius` round, facing `facing`: chest high on the shield side. */
+export function offHandOf(at: Point, tall: number, radius: number, facing: Point): Point {
+  return step(chestAt(at, tall), turn(facing, -FOCUS_ANGLE), radius);
+}
+
+/** The held urn's scale against board A's, and its own unit. */
+const URN_SCALE = 0.75;
+const g = (n: number): number => n * 1.3 * URN_SCALE;
+/** How far the urn's base sits over the hand, and how far its lid's knob rises over its base, px. */
+const URN_LIFT = 6;
+export const URN_CROWN = g(4.6 + 1.2 + 0.9);
+/** How far the urn falls on the drop, px. */
+export const URN_DROP = 20;
+
+export interface UrnLook {
+  /** How far it has tipped, 0..1: the drop. */
+  readonly tip?: number;
+  /** How far it has fallen off the hand, 0..1. */
+  readonly drop?: number;
+  /** How far its thread of ash has risen, 0..1. */
+  readonly thread?: number;
+  /** Its tag's one lit frame, as it forms whole. */
+  readonly lit?: boolean;
+  readonly alpha?: number;
+  /** The health bar line it stays under, world px. */
+  readonly top: number;
+}
+
+/** Where the urn's base sits for the off hand `hand`: over it, slid down its loop under the line `top`. */
+export function urnAt(hand: Point, drop: number, top: number): Point {
+  return { x: hand.x, y: Math.max(hand.y - URN_LIFT, top + 0.5 + URN_CROWN) + drop * URN_DROP };
+}
+
+/**
+ * Mighty Was Vorizun: board A's urn at three quarters, lidded, held in
+ * the off hand `hand` on a two-link loop, a thread of ash leaking from
+ * under the lid, its tag on it. `tip` tips it off the hand; past half the
+ * lid is gone and the ashes pour.
+ */
+export function heldUrn(
+  painter: SignaturePainter,
+  hand: Point,
+  d: Point,
+  rnd: Rnd,
+  look: UrnLook,
+): void {
+  const alpha = look.alpha ?? 1;
+  const tip = look.tip ?? 0;
+  const b = urnAt(hand, look.drop ?? 0, look.top);
+  urn(painter, b, tip, d, alpha, URN_SCALE);
+  const lid = { x: b.x + tip * g(2) * Math.sign(d.x || 1), y: b.y - g(4.6) + tip * g(1.5) };
+  if (tip < 0.5) {
+    painter.fillStyle(IRON, alpha);
+    painter.fillPoints(ellipse(lid, g(3.8), g(1.5), 0), true);
+    painter.lineStyle(g(0.5), IRON_LIT, 0.9 * alpha);
+    painter.strokePoints(ellipse({ x: lid.x - g(0.3), y: lid.y - g(0.4) }, g(3), g(1), 0), true);
+    painter.fillStyle(IRON, alpha);
+    painter.fillCircle(lid.x, lid.y - g(1.2), g(0.9));
+  }
+  chain(painter, { x: lid.x, y: lid.y - g(1) }, { x: hand.x, y: hand.y - 2 }, 2, 0, alpha);
+  ashDrift(
+    painter,
+    { x: lid.x + g(3), y: lid.y },
+    tip > 0.5 ? 6 : 2,
+    { x: 0.29, y: -0.96 },
+    look.thread ?? 0.35,
+    rnd,
+    0.8 * alpha,
+  );
+  if (tip <= 0.5) {
+    paintTag(painter, "vorizun", { x: b.x, y: b.y - g(0.6) }, 0.7, look.lit ?? false, alpha);
+  }
+}
+
+// --- The collar (#5556) ------------------------------------------------------------
+
+export interface CollarLook {
+  /** How far it has sprung open, 0..1: the links part and drop. */
+  readonly open?: number;
+  /** The core on its links' edge and its crown: the last of its settle. */
+  readonly lit?: boolean;
+  readonly alpha?: number;
+}
+
+/** How far an open collar's links drop, px. */
+export const COLLAR_DROP = 6;
+
+/**
+ * Signet of Ghostly Might on a creature standing at `b`, facing `d`, `tall`
+ * high: the collar, two links shut round its hem, and the crown at its
+ * chest. No elite gold: gold is the nature spirit's.
+ */
+export function collar(
+  painter: SignaturePainter,
+  b: Point,
+  d: Point,
+  tall: number,
+  look: CollarLook = {},
+): void {
+  const alpha = look.alpha ?? 1;
+  const open = look.open ?? 0;
+  const lit = look.lit ?? false;
+  const hem = hemOf(b);
+  const across = perp(d);
+  const angle = Math.atan2(across.y, across.x);
+  for (let index = 0; index < 2; index += 1) {
+    const side = index === 0 ? -1 : 1;
+    const c = {
+      x: hem.x + d.x * side * (1.3 + open * 2),
+      y: hem.y + d.y * side * 1.3 + open * COLLAR_DROP * (index === 0 ? 1 : 0.6),
+    };
+    const turned = angle + ((side * 40 * open) / 180) * Math.PI;
+    painter.lineStyle(1.7, IRON, alpha);
+    painter.strokePoints(ellipse(c, 3.7, 2.4, turned), true);
+    painter.lineStyle(0.6, lit ? SPIRIT_CORE : IRON_LIT, 0.9 * alpha);
+    painter.strokePoints(ellipse({ x: c.x - 0.4, y: c.y - 0.4 }, 3.7, 2.4, turned), true);
+  }
+  paintTag(painter, "might", chestAt(b, tall), 1, lit, alpha * (1 - open * 0.6));
 }
