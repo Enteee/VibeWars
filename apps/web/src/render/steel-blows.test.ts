@@ -310,17 +310,6 @@ function traced(mark: Mark): Point[] {
   return out.length > 0 ? out : [...mark.points];
 }
 
-/**
- * The Warrior's feet when its band counts: not when the foe's chest, where
- * the edge lands, stands in it (as the smash's bands, `steel-hammers.ts`).
- */
-function ownBand(frame: ImpactFrame, foe: ImpactHit): Point | undefined {
-  const feet = frame.casterFeet;
-  return feet === undefined || inBand(swingOf(frame, foe).chest, feet, CASTER_TALL)
-    ? undefined
-    : feet;
-}
-
 /** A standing body's height, as `bodyTall` gives it. */
 const STANDING = STACK_HEIGHT * ACTOR_RADIUS;
 /** `drawHealthBar`'s bar (`arena-scene.ts`): its width and height, and its top over the body's edge, px. */
@@ -398,7 +387,7 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
       const entered: string[] = [];
       for (const frame of sweptFrames(id)) {
         const foe = frame.hits[0] ?? hit();
-        const own = ownBand(frame, foe);
+        const own = frame.casterFeet;
         for (const point of edgeOf(air(id, frame)).flatMap(traced)) {
           const where = `from ${JSON.stringify(frame.casterFeet)} at ${JSON.stringify(point)}`;
           if (inBand(point, foe.at, foe.tall)) {
@@ -413,16 +402,33 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
     },
   );
 
-  it("still cuts the foe from due north and due south, from the side", () => {
+  it("still cuts the foe from due north, from the side; from due south, where its chest is in the Warrior's band, the edge is left out", () => {
     // Farther north the kept swing radius lifts the fan's tip over the foe's line from either side.
     for (const away of [40, 45]) {
-      for (const y of [300 - away, 300 + away]) {
+      const edgeFrom = (y: number) => {
         const feet = { x: 300, y };
-        const drawn = edgeOf(
+        return edgeOf(
           air("warrior.power-attack", blow(0.05, {}, { caster: feet, casterFeet: feet })),
         );
-        expect(drawn.length, `from ${JSON.stringify(feet)}`).toBeGreaterThan(0);
+      };
+      expect(edgeFrom(300 - away).length, `from ${String(away)} u north`).toBeGreaterThan(0);
+      expect(edgeFrom(300 + away), `from ${String(away)} u south`).toEqual([]);
+    }
+  });
+
+  it("from 40 u south at 75 degrees, nothing of the edge is over the Warrior's line in its column, and the bite stays", () => {
+    const angle = (75 * Math.PI) / 180;
+    const feet = { x: 300 + Math.cos(angle) * 40, y: 300 + Math.sin(angle) * 40 };
+    for (const id of BLOWS) {
+      const frame = blow(0.05, { tall: STANDING }, { caster: feet, casterFeet: feet });
+      const drawn = air(id, frame);
+      for (const point of edgeOf(drawn).flatMap(traced)) {
+        expect(
+          overBand(point, { at: feet, tall: CASTER_TALL }),
+          `${id} at ${JSON.stringify(point)}`,
+        ).toBe(false);
       }
+      expect(coloured(drawn, STEEL_EDGE).length, id).toBeGreaterThan(0);
     }
   });
 
@@ -466,8 +472,7 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
           .every(
             (p) =>
               !widened(p, foe.at, foe.tall) &&
-              (ownBand(frame, foe) === undefined ||
-                !widened(p, ownBand(frame, foe) ?? p, CASTER_TALL)),
+              (frame.casterFeet === undefined || !widened(p, frame.casterFeet, CASTER_TALL)),
           );
         if (frame.casterFeet === WARRIOR.casterFeet) {
           expect(clears, "from the west").toBe(true);

@@ -62,7 +62,6 @@ import {
   KITE_WIDE,
   lerpPoint,
   LOW_DROP,
-  overBand,
   paintBite,
   paintCut,
   paintEdge,
@@ -184,11 +183,9 @@ export function edgeCentre(
   if (fresh) {
     const side = Math.sign(swing.from.x - swing.chest.x) || Math.sign(hit.facing.x) || -1;
     const foe = { at: hit.at, tall: hit.tall };
-    // The Warrior's band but when the foe's chest stands in it, as the smash's
-    // (`steel-hammers.ts`): the edge lands on that chest, so nothing could clear.
-    const warrior =
-      frame.casterFeet === undefined ? undefined : { at: frame.casterFeet, tall: CASTER_TALL };
-    const bodies = warrior === undefined || overBand(swing.chest, warrior) ? [foe] : [warrior, foe];
+    // Both bands always: where the foe's chest stands in the Warrior's, no fan clears, and the edge is left out.
+    const bodies =
+      frame.casterFeet === undefined ? [foe] : [{ at: frame.casterFeet, tall: CASTER_TALL }, foe];
     turn = clearingTurn(swing.centre, swing.chest, shape, side, bodies, quick);
     if (turns.size >= TURNS_KEPT) {
       turns.clear();
