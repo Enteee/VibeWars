@@ -128,7 +128,7 @@ export function floorAlpha(age: number, seconds: number, reducedMotion: boolean)
 }
 
 /** The blow's line: the turning point of the swing, the foe's chest, and where the Warrior stands. */
-interface Swing {
+export interface Swing {
   readonly centre: Point;
   readonly chest: Point;
   readonly from: Point;
@@ -138,14 +138,14 @@ interface Swing {
  * The swing onto `hit` from the Warrior's chest; with the Warrior gone, from
  * the side the foe faces, a swing's length off.
  */
-function swingOf(frame: ImpactFrame, hit: ImpactHit): Swing {
+export function swingOf(frame: ImpactFrame, hit: ImpactHit): Swing {
   const chest = chestAt(hit.at, hit.tall);
   const feet = frame.casterFeet ?? step(hit.at, hit.facing, SWING_REACH);
   return { centre: swingCentre(chestAt(feet, CASTER_TALL), chest), chest, from: feet };
 }
 
 /** The hits a blow lands on: those it struck, and a blocked sweep's fallen foe. */
-function struck(frame: ImpactFrame): ImpactHit[] {
+export function struck(frame: ImpactFrame): ImpactHit[] {
   return frame.hits.filter((hit) => hit.damage > 0 || hit.knocked);
 }
 
@@ -175,7 +175,7 @@ function biteFor(blow: Blow, hit: ImpactHit, swing: Swing): Point {
 }
 
 /** The blow's stamp, or its fall when it knocked the foe down. */
-function paintWeight(
+export function paintWeight(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,

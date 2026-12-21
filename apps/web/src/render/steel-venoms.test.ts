@@ -106,6 +106,7 @@ function holding(id: string, beat: CastFrame["beat"], reducedMotion = false): Ma
   const frame: CastFrame = {
     hand: { x: 200, y: 260 },
     feet: { x: 200, y: 281 },
+    facing: { x: 1, y: 0 },
     beat,
     corpses: [],
     clock: 0,
@@ -510,6 +511,7 @@ const TALL = { radius: 14, tall: 60 } as const;
 const holdingFrame: CastFrame = {
   hand: { x: 200, y: 260 },
   feet: { x: 200, y: 281 },
+  facing: { x: 1, y: 0 },
   beat: casting(APPLY, 0),
   corpses: [],
   clock: 0,

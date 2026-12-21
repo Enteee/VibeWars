@@ -332,6 +332,7 @@ function throwing(beat: CastFrame["beat"], reducedMotion = false): CastFrame {
   return {
     hand: { x: 200, y: 260 },
     feet: { x: 200, y: 281 },
+    facing: { x: 1, y: 0 },
     beat,
     corpses: [],
     clock: 0,

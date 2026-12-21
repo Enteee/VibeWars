@@ -370,6 +370,7 @@ describe("the web and the night (#5486)", () => {
       feet: { x: 200, y: 281 },
       beat: { phase: "casting", skillId: "mesmer.signet-of-midnight", progress, seconds: 2 },
       corpses: [],
+      facing: { x: 1, y: 0 },
       clock: 0,
       reducedMotion: false,
       seed: 1,

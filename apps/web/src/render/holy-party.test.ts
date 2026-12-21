@@ -107,6 +107,7 @@ function cast(clock: number, at: Partial<CastFrame> = {}): CastFrame {
     feet: { x: 100, y: 110 },
     beat: { phase: "casting", skillId: "x", progress: (clock % 2) / 2, seconds: 2 },
     corpses: [],
+    facing: { x: 1, y: 0 },
     clock,
     reducedMotion: false,
     seed: 3,
