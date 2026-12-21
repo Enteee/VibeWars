@@ -740,7 +740,9 @@ const twoFloors = (
   ];
   const stills = scene({
     ground:
-      D.arrival("pestilence", st[0], 0.5) + D.ending("winnowing", st[1], 0.5) + D.famineBite(st[2], 0.6),
+      D.arrival("pestilence", st[0], 0.5) +
+      D.ending("winnowing", st[1], 0.5) +
+      D.famineBite(st[2], 0.6),
     actors: [
       stagOf("pestilence", st[0], 1, C.friend, { under: "", bar: false }),
       stagOf("winnowing", st[1], 1, C.friend, { under: "", fade: 0.5, bar: false }),
@@ -760,7 +762,7 @@ const twoFloors = (
     [
       [
         apart1,
-        "The four winds by silhouette before colour: a straight band, a comma, a wedge, a point. Nothing of J's ten is straight, hooked, wedged or pointed, and board L's Energizing Wind keeps off all four. The stag against the Ritualist's binding ghost: a gold animal on a patch of changed ground, against a green-grey human on stakes; both rings are the renderer's green.",
+        "The four winds by silhouette before colour: a straight band, a comma, a wedge, a point. None of J's ten, nor board L's Energizing Wind, takes any of the four. The stag against the Ritualist's binding ghost: a gold animal on a patch of changed ground, against a green-grey human on stakes; both rings are the renderer's green.",
         STUDY,
       ],
       [

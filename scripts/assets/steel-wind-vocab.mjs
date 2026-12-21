@@ -42,7 +42,7 @@ import { f } from "./skill-signature-study-lib.mjs";
  */
 export const steelWindVocab = (S) => {
   const R = steelRitualVocab(S);
-  const { u, BODY, TAU, RITUAL, add, on, ell, ring, poly, polygon, dot, litRim } = R;
+  const { u, BODY, TAU, RITUAL, add, on, ell, ring, poly, polygon, dot } = R;
 
   /** Board K's palette: one earth or air per patch, the gold and ink are J's. */
   const WIND = {
