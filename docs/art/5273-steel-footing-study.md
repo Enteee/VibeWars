@@ -26,7 +26,11 @@ their format. The board is
 `scripts/assets/steel-footing-vocab.mjs`, which builds on J's
 `steel-block-vocab.mjs` (and through it on H's, G's, F's, E's, D's, B's
 and A's vocabularies) and on C's `steel-signet-vocab.mjs` for the
-breath. This doc holds the reasoning and the renderer notes. The name
+breath. Two small hooks sit under it, both output-neutral for the
+boards that already use them: A's `stampShape` (the stamp's geometry,
+for the fall's clamp) and J's `bandTest` (the bar-band test at a given
+half width, with J's `skin`, `ang`, `lineOf` and `BAR_BAND` exported).
+This doc holds the reasoning and the renderer notes. The name
 `5273-steel-stances-study.*` is board B's, so K is the footing.
 
 **The board.** `catalog/warrior.ts` has exactly 30 skills with a
@@ -126,10 +130,11 @@ status icon names the stance, as it already does.
   bars. Lit and dim are a state at body scale, never an amount.
 - **The self-fall**: A's fall (the stamp at 2, a full ring, three iron
   ticks) on the Warrior's own feet, ticks thrown away from the foe it
-  struck, with no lead-in from anywhere. The shape is A's; what K adds is
-  where it lands and its clamp: the ring flattens (0.75, 0.55), then is
-  cut where it would enter a bar band, and each tick turns toward level
-  or is left out.
+  struck, with no lead-in from anywhere. It is A's `slam`, drawn by A and never
+  redrawn; what K adds is where it lands and a clamp on top: the whole
+  fall flattens about the feet (0.75, 0.55) until A's own rim
+  (`stampShape`) clears every bar band, and whatever of the ring or the
+  ticks still lies in a band is cut away.
 - **The push**: H's faint lead-in from the hand, then a 12 u blunt level
   ram with two iron chevrons pointing in and the elite's hairline,
   ending on a flat palm pressed to the near rim. It rides H's slash line
@@ -172,7 +177,7 @@ catalog's at rank 12 (`catalog/warrior.ts`). No amount ever changes a
 mark.
 
 1. **Healing Signet** (signet, 2 s, 4 s, `:411`; `whileActivating`
-   `:430`; heal `:435-440`; status `statuses/warrior.ts:368-372`): heal
+   `:430`; heal `:437-441`; status `statuses/warrior.ts:368-372`): heal
    154; -40 armor while activating (`healing-signet-armor`,
    `skill-effect`). _Cast_: the renderer's cast bar and glow at the hand
    (`CastFrame.beat`), nothing of ours; the cast beat says "planted" for
@@ -183,7 +188,7 @@ mark.
    float only. _The other case_: at full health no `heal` event comes,
    the strike still plays at the caster (`onCaster`, no hit), and the art
    **paints nothing** (decision 5).
-2. **Balanced Stance** (5e, 30 s, `:614`; `:161-165`): 18 s, cannot be
+2. **Balanced Stance** (5e, 30 s, `:614`; `:161-165`): 17.6 s (`:643`), cannot be
    knocked down (`preventsKnockdown`), no extra crit damage
    (`ignoresCriticalDamage`); a stop does not end it. _Taken_: the sole
    with two cleats and B's pale ring, 150 ms. _On-body_: the sole. _A
@@ -384,7 +389,8 @@ right), and `stanceStreak` is now `body-rings.ts:232` (J cited `:209`).
   `knockdown-prevented` change with the fired trigger
   (`status.ts:4993`); `triggers.ts:335-345` fires it with the status's
   source, the Warrior, as `sourceId`, so `frame.caster` is the Warrior.
-  Its `adrenaline-gain` is dropped (`wire.ts:481-483`); its
+  Its `adrenaline-gain` effect emits an `adrenaline-gained` event, which
+  the wire drops (`wire.ts:481-483`); its
   `energy-gain` sets the frame's `energy` (`combat-feedback.ts:410-411`)
   and plays at the caster for an `energyOnly` art (`playsAtCaster`,
   `:214-222`). At full Energy `gainEnergy` emits nothing
@@ -435,8 +441,8 @@ right), and `stanceStreak` is now `body-rings.ts:232` (J cited `:209`).
   slash line at the foe's chest, which sits above the Warrior's band
   with the foe due north; it rises 3 u when its palm would dip into that
   band, and steps to the waist or knee when a neighbour's band covers
-  the chest; H's lead-in steps round every band. The fall's ring
-  flattens, then is cut; its ticks turn toward level or are left out.
+  the chest; H's lead-in steps round every band. The fall (A's
+  `slam`) flattens about the feet, then has every band cut out of it.
   In a crowd at 1 px/unit, much of the fall is cut, and that is the rule
   working.
 - **Dead or invulnerable foes** take no hit and draw nothing (`struck`,

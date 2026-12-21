@@ -21,9 +21,9 @@
 //   stride, lit (a spark-white tick at each tip) while `worn` holds a shout or
 //   chant, at 40% while it does not, as J's Soldier's Defense bars.
 // - the fall, clamped: A's fall (the stamp at 2, a full ring, three iron
-//   ticks thrown off its far side) with K's clamp on it. The ring is
-//   flattened, then cut, and each tick turned toward level, then left out,
-//   until nothing enters any body's bar band. The self-fall is this fall on
+//   ticks thrown off its far side), drawn by A, with K's clamp on top: the
+//   whole of it flattened about the feet, then cut where a body's bar band
+//   would hold any part, until nothing enters one. The self-fall is this fall on
 //   the Warrior's own body, its ticks thrown away from the foe it struck;
 //   the shove's fall is the same on the foe.
 // - the push (Shove): H's lead-in from the Warrior's hand to the foe's near
@@ -39,7 +39,7 @@
 // when a neighbour's band covers the chest; the lead-in is H's, which steps
 // round every band.
 
-import { disc, line, poly, f } from "./skill-signature-study-lib.mjs";
+import { disc, line, f } from "./skill-signature-study-lib.mjs";
 import { steelBlockVocab } from "./steel-block-vocab.mjs";
 import { steelSignetVocab } from "./steel-signet-vocab.mjs";
 
@@ -50,31 +50,17 @@ import { steelSignetVocab } from "./steel-signet-vocab.mjs";
 export const steelFootingVocab = (/** @type {number} */ S) => {
   const J = steelBlockVocab(S);
   const C2 = steelSignetVocab(S);
-  const { u, BODY, STEEL, add, on, dir, star, slashLine, leadIn } = J;
+  const { u, BODY, STEEL, add, on, star, slashLine, leadIn } = J;
 
   // K ships no new hex: the sole and the ram are A's steel, edge and iron,
   // the hairline A's elite gold, the drill's tick A's spark.
 
-  const ang = (/** @type {Pt} */ v) => Math.atan2(v[1], v[0]);
-
+  const { ang, skin } = J;
   // A body's bar band, measured to the dashed line the board draws: from its
-  // r+8 line up 16 u, r+7 either side.
-  const BAR_BAND = u(16);
-  const HALF = u(BODY + 7);
-  const lineOf = (/** @type {Pt} */ b) => b[1] - u(BODY + 8);
-  const inBand = (/** @type {Pt} */ p, /** @type {number} */ hw, /** @type {Pt} */ b) =>
-    Math.abs(p[0] - b[0]) <= HALF + hw && p[1] - hw < lineOf(b) && p[1] + hw > lineOf(b) - BAR_BAND;
-  const clear = (/** @type {Pt[]} */ pts, /** @type {number} */ hw, /** @type {Pt[]} */ bodies) =>
-    pts.every((p) => bodies.every((b) => !inBand(p, hw, b)));
-
-  /** Iron-outlined steel, the sole's and the ram's skin. @param {Pt[]} pts */
-  const skin = (pts, fill = STEEL.steel) =>
-    poly(
-      pts,
-      fill,
-      1,
-      `stroke="${STEEL.iron}" stroke-width="${f(u(0.8))}" stroke-linejoin="round"`,
-    );
+  // r+8 line up 16 u, r+7 either side. Wider than J's 17 u, so it has its
+  // own names: J's `inBand` and `clear` stay H's.
+  const LINE_HALF = u(BODY + 7);
+  const { inBand: inLineBand, clear: clearOfLines } = J.bandTest(LINE_HALF);
 
   // ---- the footing mark --------------------------------------------------------------
 
@@ -160,101 +146,62 @@ export const steelFootingVocab = (/** @type {number} */ S) => {
 
   // ---- the fall, clamped -------------------------------------------------------------
 
+  /** Every fall's mask needs an id of its own on the board. */
+  let cutCount = 0;
+
   /**
-   * A's fall with K's clamp: the stamp at 2 (a full ring under the feet)
-   * and three iron ticks thrown off its far side, away from `from`. The
-   * ring is flattened (0.75, 0.55), then cut where it would enter a bar
-   * band; each tick is turned toward level, then left out, until it clears
-   * every band in `others` (and the fallen body's own). `t` the body that
-   * falls, `from` the body that threw it (for the self-fall, the foe it
-   * struck). @param {Pt} t @param {Pt} from @param {Rnd} rnd @param {Pt[]} [others]
+   * A's fall with K's clamp on top: A's `slam` (the stamp at 2, a full ring,
+   * and three iron ticks thrown off its far side, away from `from`), drawn
+   * by A and never redrawn here. The clamp only flattens it about the feet
+   * (0.75, then 0.55) until A's own rim (`stampShape`) clears every bar
+   * band, and then, if it still does not, cuts away whatever of the ring and
+   * the ticks lies in a band. `t` the body that falls, `from` the body that
+   * threw it (for the self-fall, the foe it struck), `others` the other
+   * bodies whose bands it must keep out of.
+   * @param {Pt} t @param {Pt} from @param {Rnd} rnd @param {Pt[]} [others]
    */
   const fall = (t, from, rnd, others = []) => {
     const bodies = [t, ...others];
-    const d = dir(from, t);
-    const a0 = ang(d);
-    const feet = /** @type {Pt} */ ([t[0], t[1] + u(BODY) * 0.55]);
-    const rx = u(BODY + 6) * 1.3;
-    const w = u(3) * 1.3;
+    const { feet, rim } = J.stampShape(t, from, 2);
     const hw = u(0.8);
-    const n = 36;
-    /** @param {number} r @param {number} sq @param {number} i */
-    const at = (r, sq, i) => {
-      const a = (i / n) * Math.PI * 2;
-      return /** @type {Pt} */ ([feet[0] + Math.cos(a) * r, feet[1] + Math.sin(a) * r * 0.42 * sq]);
-    };
-    const ring = (/** @type {number} */ sq) => {
-      /** @type {Pt[]} */
-      const outer = [],
-        inner = [],
-        rim = [];
-      for (let i = 0; i <= n; i++) {
-        outer.push(at(rx + w, sq, i));
-        inner.push(at(rx, sq, i));
-        rim.push(at(rx + w + u(0.9), sq, i));
-      }
-      return { outer, inner, rim };
-    };
-    let s = "";
-    let sq = 1;
-    let drawn = false;
-    for (const k of [1, 0.75, 0.55]) {
-      const R = ring(k);
-      if (!clear(R.rim, hw, bodies)) continue;
-      sq = k;
-      s +=
-        poly([...R.outer, ...R.inner.slice().reverse()], STEEL.ironDark, 0.95) +
-        line(R.rim, STEEL.stance, u(1.6), 0.9);
-      drawn = true;
-      break;
+    /** A's rim flattened about the feet by `sq`. @param {number} sq */
+    const flat = (sq) =>
+      rim.map((p) => /** @type {Pt} */ ([p[0], feet[1] + (p[1] - feet[1]) * sq]));
+    const sq = [1, 0.75, 0.55].find((k) => clearOfLines(flat(k), hw, bodies)) ?? 0.55;
+    let s = J.slam(t, from, rnd);
+    if (sq < 1) {
+      // The flatten: A's shape scaled about the feet, its strokes kept at A's widths.
+      s =
+        `<g class="k-flat" transform="translate(0 ${f(feet[1] * (1 - sq))}) scale(1 ${f(sq)})">` +
+        `<style>.k-flat * { vector-effect: non-scaling-stroke; }</style>${s}</g>`;
     }
-    if (!drawn) {
-      // Cut: the flattest ring, drawn only in the runs that clear.
-      sq = 0.55;
-      const R = ring(sq);
-      /** @type {Pt[][]} */
-      const runs = [];
-      /** @type {Pt[]} */
-      let run = [];
-      R.rim.forEach((p, i) => {
-        const ok = clear([p, R.inner[i]], hw, bodies);
-        if (ok) run.push(/** @type {Pt} */ ([i, 0]));
-        if ((!ok || i === n) && run.length > 1) runs.push(run);
-        if (!ok) run = [];
-      });
-      for (const r of runs) {
-        const idx = r.map((q) => q[0]);
-        const o2 = idx.map((i) => R.outer[i]);
-        const i2 = idx.map((i) => R.inner[i]);
-        s +=
-          poly([...o2, ...i2.slice().reverse()], STEEL.ironDark, 0.95) +
-          line(
-            idx.map((i) => R.rim[i]),
-            STEEL.stance,
-            u(1.6),
-            0.9,
-          );
-      }
-    }
-    for (let i = 0; i < 3; i++) {
-      const jitter = (rnd() - 0.5) * 0.2;
-      const len = u(4 + rnd() * 3);
-      const aim = a0 + (i - 1) * 0.5 + jitter;
-      const level = Math.cos(aim) >= 0 ? 0 : Math.PI;
-      for (const flat of [0, 0.5, 0.8, 1]) {
-        const a = aim + Math.atan2(Math.sin(level - aim), Math.cos(level - aim)) * flat;
-        const way = /** @type {Pt} */ ([Math.cos(a), Math.sin(a) * 0.42 * sq]);
-        const p0 = /** @type {Pt} */ ([
-          feet[0] + Math.cos(a) * u(BODY + 10),
-          feet[1] + Math.sin(a) * u(BODY + 10) * 0.42 * sq,
-        ]);
-        const p1 = add(p0, way, len);
-        if (!clear([p0, p1], hw, bodies)) continue;
-        s += line([p0, p1], STEEL.iron, u(1.6), 0.95);
-        break;
-      }
-    }
-    return s;
+    // The cut: each band that reaches the fall's box (A's ticks run out to
+    // r+18 from the feet) is masked out of it.
+    const rx = u(BODY + 18);
+    const ry = u(BODY + 18) * 0.42 * sq;
+    const box = { x0: feet[0] - rx, x1: feet[0] + rx, y0: feet[1] - ry, y1: feet[1] + ry };
+    const holes = bodies
+      .map((b) => ({
+        x0: b[0] - LINE_HALF - hw,
+        x1: b[0] + LINE_HALF + hw,
+        y0: J.lineOf(b) - J.BAR_BAND - hw,
+        y1: J.lineOf(b) + hw,
+      }))
+      .filter((h) => h.x0 < box.x1 && h.x1 > box.x0 && h.y0 < box.y1 && h.y1 > box.y0);
+    if (holes.length === 0) return s;
+    cutCount += 1;
+    const id = `k-cut-${String(S).replace(".", "_")}-${String(cutCount)}`;
+    const rect = (
+      /** @type {{ x0: number, x1: number, y0: number, y1: number }} */ r,
+      /** @type {string} */ fill,
+    ) =>
+      `<rect x="${f(r.x0)}" y="${f(r.y0)}" width="${f(r.x1 - r.x0)}" height="${f(r.y1 - r.y0)}" fill="${fill}"/>`;
+    return (
+      `<mask id="${id}" maskUnits="userSpaceOnUse" x="${f(box.x0)}" y="${f(box.y0)}" width="${f(box.x1 - box.x0)}" height="${f(box.y1 - box.y0)}">` +
+      rect(box, "white") +
+      holes.map((h) => rect(h, "black")).join("") +
+      `</mask><g mask="url(#${id})">${s}</g>`
+    );
   };
 
   /**
@@ -295,7 +242,7 @@ export const steelFootingVocab = (/** @type {number} */ S) => {
       const root = /** @type {Pt} */ ([tip[0] - sx * u(RAM), y]);
       const palmTop = /** @type {Pt} */ ([tip[0], y - u(PALM)]);
       const palmBot = /** @type {Pt} */ ([tip[0], y + u(PALM)]);
-      if (!clear([root, tip, palmTop, palmBot], hw, bodies)) continue;
+      if (!clearOfLines([root, tip, palmTop, palmBot], hw, bodies)) continue;
       const lead = leadIn(c, t, root, others);
       const third = Math.round(lead.length / 3);
       let s = "";
@@ -370,7 +317,9 @@ export const steelFootingVocab = (/** @type {number} */ S) => {
     breath: C2.breath,
     shoutRing: C2.shoutRing,
     DIM,
-    inBand,
+    LINE_HALF,
+    inLineBand,
+    clearOfLines,
     footing,
     drill,
     fall,

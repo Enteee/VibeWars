@@ -263,7 +263,7 @@ const rows = [];
 {
   const mark = (/** @type {Pt} */ c, a = 1) => K.footing(c, "balanced", { a });
   rows.push({
-    name: "Balanced Stance (5e, 30 s): for 18 s, you cannot be knocked down and take no extra damage from critical hits. The two-cleated sole",
+    name: "Balanced Stance (5e, 30 s): for 17.6 s, you cannot be knocked down and take no extra damage from critical hits. The two-cleated sole",
     beats: [
       scene({ actors: [warrior(ME, FOE, "rest", mark(ME)), foe(FOE)], air: taken(ME) }),
       scene({
@@ -401,7 +401,7 @@ const rows = [];
     ],
     captions: [
       "The take: an instant attack has no cast, so the take is the renderer's wind-up pose (weapon-pose.ts), and nothing of ours. As on B, the cast is the take.",
-      "A hit: A's edge, bite and stamp at 1 on the foe, the skill id's plain weight. The strikes are an `adrenaline-gain`, dropped on the wire (wire.ts:481-483), and 'more Health' compares two amounts: both cut.",
+      "A hit: A's edge, bite and stamp at 1 on the foe, the skill id's plain weight. The strikes' `adrenaline-gained` event is dropped on the wire (wire.ts:481-483), and 'more Health' compares two amounts: both cut.",
       "`critical`: E's crit mark at the bite, one per critted body, over the renderer's crit tint and slide. The +36 never scales any of it.",
       "Blocked: `attack-blocked` counts only on a body the strike touched and makes no hit of its own, so no hit, nothing of ours; the 'block' float and sound carry it. No edge either: the art plays on hits only.",
     ],
@@ -746,7 +746,10 @@ extraRow(
     tC = /** @type {Pt} */ ([110, 172]);
   const falls = scene({
     Z: 1,
-    ground: K1.selfFall(sA, tA, prng(31)) + K1.slam(tB, sB, prng(32)) + K1.slam(tC, sC, prng(33)),
+    ground:
+      K1.selfFall(sA, tA, prng(31)) +
+      K1.fall(tB, sB, prng(32), [sB]) +
+      K1.fall(tC, sC, prng(33), [sC]),
     actors: [
       lying(sA, { bar: false }),
       foe(tA, { bar: false }),
@@ -1011,7 +1014,7 @@ extraRow(
       ],
       [
         selfAll,
-        "The self-fall at 1 px/unit with a foe on every side: the ring is flattened, then cut where a southern neighbour's band would hold it; each tick turns toward level, or is left out. The blow on the north foe is A's, at its chest.",
+        "The self-fall at 1 px/unit with a foe on every side: the ring is flattened, then cut where a southern neighbour's band would hold it; a tick in a band is cut too. The blow on the north foe is A's, at its chest.",
         STUDY,
       ],
       [

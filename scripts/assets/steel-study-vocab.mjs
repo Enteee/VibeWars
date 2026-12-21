@@ -214,14 +214,11 @@ export const steelVocab = (/** @type {number} */ S) => {
   };
 
   /**
-   * The weight: the stamp on the floor where the blow drove the foe. A
-   * flattened half-ring under the foe's far side, opening toward the
-   * caster, an iron-dark band with a pale steel rim on its outer edge, so
-   * it reads on a dark floor by the rim and on snow by the band. `k` 1 is
-   * a blow, 1.4 the heavy ones, 2 the slam, which closes into a full ring.
-   * @param {Pt} t @param {Pt} c
+   * The stamp's geometry, for a later board that has to test where it lies
+   * (K's clamp): its feet, the band's outline and the rim's points, exactly
+   * as `stamp` draws them. @param {Pt} t @param {Pt} c
    */
-  const stamp = (t, c, k = 1) => {
+  const stampShape = (t, c, k = 1) => {
     const d = dir(c, t);
     const a0 = ang(d);
     const feet = /** @type {Pt} */ ([t[0], t[1] + u(BODY) * 0.55]);
@@ -239,6 +236,19 @@ export const steelVocab = (/** @type {number} */ S) => {
     }
     const band = [...outer, ...inner.slice().reverse()];
     const rim = outer.map((p) => add(p, dir(feet, p), u(0.9)));
+    return { feet, band, rim };
+  };
+
+  /**
+   * The weight: the stamp on the floor where the blow drove the foe. A
+   * flattened half-ring under the foe's far side, opening toward the
+   * caster, an iron-dark band with a pale steel rim on its outer edge, so
+   * it reads on a dark floor by the rim and on snow by the band. `k` 1 is
+   * a blow, 1.4 the heavy ones, 2 the slam, which closes into a full ring.
+   * @param {Pt} t @param {Pt} c
+   */
+  const stamp = (t, c, k = 1) => {
+    const { band, rim } = stampShape(t, c, k);
     return poly(band, STEEL.ironDark, 0.95) + line(rim, STEEL.stance, u(1.6), 0.9);
   };
 
@@ -552,6 +562,7 @@ export const steelVocab = (/** @type {number} */ S) => {
     bite,
     star,
     stamp,
+    stampShape,
     slam,
     gash,
     stain,
