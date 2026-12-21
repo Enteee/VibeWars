@@ -255,15 +255,16 @@ describe("Restoration, the weapon spells (#5571)", () => {
 
   describe("the end", () => {
     it.each(SEVEN.filter(([id]) => id !== WARDING))(
-      "%s: spent by its own steal, the plain fade at half alpha; run out, the full shed",
+      "%s: spent by its own steal, the plain fade at half alpha; run out or spent by another skill, the full shed",
       (id, status) => {
         const art = signature(id).onBody;
         const spent = bearer(status, { spentBy: id });
         expect(ended(art, spent, 0.2)).toEqual(ended(art, spent, 0.8));
         expect(Math.max(...links(ended(art, spent, 0.5)).map((m) => m.alpha))).toBeCloseTo(0.5);
-        const out = bearer(status);
-        expect(cuffLit(ended(art, out, 0.5))).toBe(false);
-        expect(linkY(ended(art, out, 0.9))).toBeGreaterThan(linkY(ended(art, out, 0)) + 3);
+        for (const out of [bearer(status), bearer(status, { spentBy: "ranger.power-shot" })]) {
+          expect(cuffLit(ended(art, out, 0.5))).toBe(false);
+          expect(linkY(ended(art, out, 0.9))).toBeGreaterThan(linkY(ended(art, out, 0)) + 3);
+        }
       },
     );
 

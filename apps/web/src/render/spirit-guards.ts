@@ -166,17 +166,30 @@ function paintSettle(
   );
 }
 
+/** Each guard's own skill: the one whose steal back spends it. */
+const SKILL_OF: Readonly<Record<GuardKind, string>> = {
+  warding: "ritualist.weapon-of-warding",
+  light: "ritualist.spirit-light-weapon",
+  remedy: "ritualist.weapon-of-remedy",
+  vengeful: "ritualist.vengeful-weapon",
+  xinrae: "ritualist.xinraes-weapon",
+  resilient: "ritualist.resilient-weapon",
+  shadow: "ritualist.weapon-of-shadow",
+};
+
 /**
  * A guard's end: the plain shed (the cuff springing open unlit, the links
- * and the tag dropping, the bar's ash drifting up) when it ran out or was
- * replaced, and for Warding on every end; the plain fade, the worn look at
- * half alpha, when its own steal back spent it.
+ * and the tag dropping, the bar's ash drifting up) when it ran out, was
+ * replaced or was spent by any other skill, and for Warding on every end;
+ * the plain fade, the worn look at half alpha, when its own steal back
+ * spent it.
  */
 function shedOf(kind: GuardKind): OnBodyEnd {
+  const own = SKILL_OF[kind];
   return {
     seconds: SHED_SECONDS,
     paint(painter, frame, t) {
-      const spent = kind !== "warding" && frame.spentBy !== null;
+      const spent = kind !== "warding" && frame.spentBy === own;
       if (frame.reducedMotion || spent) {
         paintWorn(painter, frame, kind, { alpha: 0.5, lit: false, barLit: false, open: 0 });
         return;
