@@ -473,6 +473,7 @@ describe("The trigger (#5361)", () => {
             ? { phase, skillId: id, progress: 0.5, seconds: 1 }
             : { phase, skillId: id, since: 0.1 },
         corpses: [],
+        facing: { x: 1, y: 0 },
         clock: 3,
         reducedMotion: false,
         seed: 1,

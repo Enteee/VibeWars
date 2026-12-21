@@ -2,6 +2,7 @@
 
 import type { SignatureTable } from "../skill-signatures.js";
 import { BINDING_RITUAL } from "../spirit-bindings.js";
+import { weaponSpell } from "../spirit-weapons.js";
 
 export const RITUALIST_SIGNATURES: SignatureTable = {
   // Communing board A, the holders (#5511): the bind; the spirit's looks are keyed on its body.
@@ -18,4 +19,11 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.disenchantment": BINDING_RITUAL,
   "ritualist.wanderlust": BINDING_RITUAL,
   "ritualist.restoration": BINDING_RITUAL,
+  // Communing board B, the weapon spells (#5555): the lay, the cuff and band on the bearer, the shed.
+  "ritualist.brutal-weapon": weaponSpell("brutal"),
+  "ritualist.ghostly-weapon": weaponSpell("ghostly"),
+  "ritualist.guided-weapon": weaponSpell("guided"),
+  "ritualist.sundering-weapon": weaponSpell("sundering"),
+  "ritualist.vital-weapon": weaponSpell("vital"),
+  "ritualist.weapon-of-quickening": weaponSpell("quickening"),
 };
