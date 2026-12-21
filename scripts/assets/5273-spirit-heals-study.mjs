@@ -18,8 +18,8 @@
 //
 // Every number is the catalog's at rank 12 (`catalog/ritualist.ts`), not
 // the wiki's. A family row, ten skill rows (the cast, the run, the climb,
-// the payoff), then the floors, the reads-apart row, the stack and the
-// reduced-motion stills.
+// the payoff), then the floors, two reads-apart rows, the full-Health row,
+// the stack and the reduced-motion stills.
 //
 //   node scripts/assets/5273-spirit-heals-study.mjs
 //
@@ -225,7 +225,7 @@ const spiritAt = (b, health, kind = "shelter") =>
   const climb = scene({
     Z: Z3,
     actors: [{ x: a3[0], y: a3[1], team: FRIEND, health: 0.7, over: VZ3.mend(a3, 1, rnd) }],
-    mid: VZ3.run([30, 168], [a3[0] - BODY * Z3 * 0.9, a3[1]], 1, rnd, 1, false),
+    mid: VZ3.mendThread([30, 168], a3, 1, rnd, 1, false, { fromOut: 0, climb: false }),
     air:
       ctext(150, 44, "the climb: board C's mend, hem to chest", 8, C.inkDim) +
       ctext(150, 56, "the core stops at the chest, under r+8", 8, C.inkDim),
@@ -348,7 +348,7 @@ const runCap =
     captions: [
       castCap("5 energy, 1 s, 4 s recharge"),
       "The land with the price: a sacrifice on the caster puts casterPaid above 0, and the price plays at the caster with casterBounds: board D's take read at the hem, the ash lifted off it and the ground darkened, three flakes leaning into the run. Never sized by the amount. The run leaves the hand as always; the spout and the price share the caster's frame.",
-      "The climb: the mend at the ally, the price scattered behind. Spirit Light is the board's one real spirit read: casterPaid is 0 exactly when a spirit of any team stood in earshot of the caster. So the price's absence says a spirit helped, without lighting one. Ally at full Health: no heal hit; set emptyTarget, or the price plays alone on the caster.",
+      "The climb: the mend at the ally. The one real spirit read: casterPaid is 0 exactly when a spirit of any team stood in earshot, so the price's absence says a spirit helped, without lighting one. Ally at full Health: no heal hit, and playsAtCaster ignores casterPaid, so without emptyTarget nothing plays, the price included. The art sets it: the price and the run, no climb (row 14).",
       "The payoff with a spirit near: no sacrifice, no price, the heal alone, and the spirit is not lit. At game zoom the two cases are told by the take's dark ring at the caster (18 u wide), the strongest mark the board adds, § Reads apart. The spirit's standing look is board A's or C's own.",
     ],
   });
@@ -515,7 +515,7 @@ const runCap =
       castCap("10 energy, 0.25 s, 5 s recharge") + " A spirit stands in earshot of the caster.",
       "The drain: the land carries a health-loss on the spirit (healthLost 1, counted as damage too) and a heal on the ally (targeted). The spirit is picked as the hit with healthLost that is not targeted, never by damage. The take plays at its feet: the ash off its hem, the ground darkened. No spout: the caster's hand gave nothing here.",
       "The run leaves the spirit's feet for the ally's: both are hits of one message, so the run may join them (hitBounds). It is board C's thread turned on a spirit that pays: the mender's thread (row 0) has no take at its start. A foe's spirit drained looks the same, which is true. The drain killing the spirit is board A's crumble.",
-      "The climb at the ally, the spirit's bar down 41. No spirit near: no events at all, nothing plays. Ally at full Health: the spirit still pays and no heal lands, so the take plays alone at the spirit and the run is cut, there being no second hit. Apart from board C's steal back (foe to bearer) and D's leech (foe to spirit) by its source: a spirit, and its end: an ally.",
+      "The climb at the ally, the spirit's bar down 41. No spirit near: no events, nothing plays. Ally at full Health: the spirit still pays and no heal lands; the art sets emptyTarget, so the take plays at the spirit and the run goes to the named ally without the climb (row 14). Apart from C's steal back and D's leech by its source, a spirit, and its end, an ally.",
     ],
   });
 
@@ -604,7 +604,7 @@ const runCap =
 
   // 9 Draw Spirit
   const farSpot = /** @type {Pt} */ ([218, 70]);
-  const beside = /** @type {Pt} */ ([104, 158]);
+  const beside = /** @type {Pt} */ ([CASTER[0] + 28 * S, CASTER[1] + 2]); // two radii out
   rows.push({
     name: "Draw Spirit (no attribute): an allied spirit is moved beside the caster, keeping its owner and its timer",
     beats: [
@@ -616,27 +616,27 @@ const runCap =
       ),
       scene({
         actors: [caster(), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        mid: V.arrive("pain", beside, [1, 0.2], FRIEND, 0.1, rnd),
+        mid: V.standUp("pain", beside, [1, 0.2], FRIEND, 0.1, rnd),
         air:
           ctext(farSpot[0], farSpot[1] - 10, "gone: the body snaps", 7.5, C.inkDim) +
           note("teleported is no hit; the far spot shows nothing"),
       }),
       scene({
         actors: [caster(), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        mid: V.arrive("pain", beside, [1, 0.2], FRIEND, 0.55, rnd),
+        mid: V.standUp("pain", beside, [1, 0.2], FRIEND, 0.55, rnd),
         air: note("emptyTarget: the spirit is the hit, where it stands now"),
       }),
       scene({
         actors: [caster(), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
-        mid: V.arrive("pain", beside, [1, 0.2], FRIEND, 1, rnd) + spiritBar(beside, 0.8, S),
+        mid: V.standUp("pain", beside, [1, 0.2], FRIEND, 1, rnd) + spiritBar(beside, 0.8, S),
         air: note("standing: board A's spirit, its own kind, bar and timer"),
       }),
     ],
     captions: [
       "The cast (5 energy, 0.25 s, 5 s recharge): the reaching hand at the far spirit, the core point in the palm. The skill-used targets the spirit, so onCaster is false; the cast hook plays at the caster as always.",
-      "The snap: the sim moves the spirit beside the caster (stepBeside) and sends a teleported, which the renderer does not read; the scene draws the snapshot position straight, so the body jumps. Where it came from is not on the frame. Cut (recommended): nothing at the old spot, no trail; a web-only moved-from read would be the developer's, as step was.",
+      "The snap: the sim moves the spirit beside the caster (stepBeside) and sends a teleported, which the renderer does not read; liftActors draws the snapshot position straight, so the body jumps. Where it came from is not on the frame. Cut (recommended): nothing at the old spot, no trail; a web-only moved-from read would be the developer's, as step was.",
       "The arrival: with emptyTarget the spirit is a hit where it stands now, and it stands up out of ash gathering at its feet, short and thin at first. No stake (board A's bind drives one in on the cast) and nothing falls from the air (Lively's condense): the ground gives it back. The one spirit on the board that is lit, because the message names it.",
-      "Standing: board A's spirit as it was, its kind, mark, bar and timer unchanged, 24 u beside the caster. The timer is the status's and keeps running. Draw Spirit on a spirit already beside the caster: the same snap to the same place and the same arrival; it is still what happened.",
+      "Standing: board A's spirit as it was, its kind, mark, bar and timer unchanged, two radii (28 u) beside the caster, where stepBeside puts it (on the caster itself with no line of sight to that spot). The timer is the status's and keeps running. Draw Spirit on a spirit already beside the caster: the same snap to the same place and the same arrival.",
     ],
   });
 
@@ -690,7 +690,7 @@ const GAP = 12;
 const CAPTION_LINES = 10;
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12;
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const EXTRA_ROWS = 4;
+const EXTRA_ROWS = 6;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52;
 const HEADS = ["the cast", "the land, the run", "the climb, the payoff", "the helper lit, or not"];
 
@@ -972,39 +972,57 @@ extraRow(
       { x: fc[0], y: fc[1], team: FRIEND, health: 0.36, bar: false },
       { x: r4[0], y: r4[1], team: FRIEND, health: 0.36, fade: 0.8, bar: false },
     ],
-    mid: V.price(fc, dir(fc, r4), 1, rnd) + V.handRun(fc, r4, 1, rnd),
+    mid:
+      V.urn([r1[0] - 24, r1[1] + 12], 1, [1, 0], 0.9) +
+      V.ashOut([r1[0] - 24, r1[1] + 12], r1, 1, rnd) +
+      V.price(fc, dir(fc, r4), 1, rnd) +
+      V.handRun(fc, r4, 1, rnd),
     air:
       V.monkHeal(r3, rnd) +
-      ctext(r1[0], 40, "Lively: the condense", 7.5, C.inkDim) +
-      ctext(r2[0], 40, "Death Pact: the chain", 7.5, C.inkDim) +
-      ctext(r3[0], 40, "Monk: from above", 7.5, C.inkDim) +
-      ctext(r4[0] + 30, 212, "Flesh: the hand run, the price", 7.5, C.inkDim),
+      note("top left: Lively, the urn and the condense", 14) +
+      note("top middle: Death Pact, the chain", 23) +
+      note("top right: Monk, from above", 32) +
+      note("bottom: Flesh of My Flesh, the hand run and the price", 41),
   });
 
-  // the drains and steals
-  const d1 = /** @type {Pt} */ ([40, 70]);
-  const d2 = /** @type {Pt} */ ([56, 160]);
-  const d3 = /** @type {Pt} */ ([150, 70]);
-  const d4 = /** @type {Pt} */ ([150, 160]);
-  const d5 = /** @type {Pt} */ ([228, 70]);
-  const d6 = /** @type {Pt} */ ([228, 160]);
+  // the drains, five of them: source on top, taker below
+  const xs = [30, 80, 130, 180, 230];
+  const TOPY = 82,
+    BOTY = 180;
+  const sp3 = /** @type {Pt} */ ([xs[2], BOTY]);
+  const sp4 = /** @type {Pt} */ ([xs[3], TOPY]);
   const steals = scene({
     actors: [
-      { x: d1[0], y: d1[1], team: C.foe, health: 0.7, bar: false },
-      { x: d2[0], y: d2[1], team: FRIEND, health: 0.6, bar: false },
-      { x: d4[0], y: d4[1], team: FRIEND, health: 0.5, bar: false },
-      { x: d5[0], y: d5[1], team: C.foe, health: 0.7, bar: false },
-      { x: d6[0], y: d6[1], team: FRIEND, health: 0.6, bar: false },
+      { x: xs[0], y: TOPY, team: C.foe, health: 0.7, bar: false },
+      { x: xs[0], y: BOTY, team: FRIEND, health: 0.6, bar: false },
+      { x: xs[1], y: TOPY, team: C.foe, health: 0.7, bar: false },
+      {
+        x: xs[1],
+        y: BOTY,
+        team: FRIEND,
+        health: 0.6,
+        bar: false,
+        over: V.heldAshes("khanhei", [xs[1], BOTY], [xs[1], TOPY], rnd, {}),
+      },
+      { x: xs[2], y: TOPY, team: C.foe, health: 0.7, bar: false },
+      { x: xs[3], y: BOTY, team: FRIEND, health: 0.5, bar: false },
+      { x: xs[4], y: TOPY, team: C.foe, health: 0.7, bar: false },
+      { x: xs[4], y: BOTY, team: FRIEND, health: 0.6, bar: false },
     ],
     mid:
-      V.stealBack(d1, d2, 1, rnd) +
-      V.spirit("shelter", d3, [0, 1], FRIEND, {}) +
-      V.drain(d3, d4, 1, rnd) +
-      V.necroSteal(d5, d6, 1, rnd),
+      V.stealBack([xs[0], TOPY], [xs[0], BOTY], 1, rnd) +
+      V.bite([xs[1], TOPY], [xs[1], BOTY], 0.6, rnd) +
+      V.spirit("shelter", sp3, [0, -1], FRIEND, {}) +
+      V.leechTake([xs[2], TOPY], sp3, [0, -1], 1, rnd) +
+      V.spirit("shelter", sp4, [0, 1], FRIEND, {}) +
+      V.drain(sp4, [xs[3], BOTY], 1, rnd) +
+      V.necroSteal([xs[4], TOPY], [xs[4], BOTY], 1, rnd),
     air:
-      note("left: board C's steal back, foe to bearer", 190) +
-      note("middle: board E's drain, spirit to ally", 198) +
-      note("right: Necromancer, through the air", 206),
+      note("1 board C's steal back: foe to bearer", 14) +
+      note("2 board D's bite: attacker to holder", 23) +
+      note("3 board D's leech: foe to spirit", 32) +
+      note("4 board E's drain: spirit to ally", 41) +
+      note("5 Necromancer: foe to caster, through the air", 50),
   });
 
   extraRow(
@@ -1023,19 +1041,230 @@ extraRow(
       ],
       [
         raises,
-        "Four raises. Lively's condense: ash gathers in on the spot, the body stands out of it, a pile left, no caster mark. The pact's: a chain out of the ground beside the ally, the link locked at the chest. The Monk's: gold from above. Flesh of My Flesh: the hand run to a corpse with the price at the caster's hem, the only raise that costs the caster something you can see.",
+        "Four raises. Lively's condense: the urn tipped where it fell, its ash fanning to the dead, who stands out of ash gathering on the spot; no caster mark. The pact's: a chain out of the ground beside the ally, locked at the chest. The Monk's: gold from above. Flesh of My Flesh: the hand run to a corpse, the price at the caster's hem, the one raise that visibly costs the caster.",
         STUDY,
       ],
       [
         steals,
-        "Three drains. Board C's steal back: foe to bearer, along the ground, the foe's ash lifted. Board E's drain: the take at a spirit's feet, its ground darkened, the run to an ally, the climb. The Necromancer's steal: through the air, violet, foe to caster. Spirit Transfer is the one whose source is a spirit and whose end is a heal; board D's leech runs the other way, foe to spirit.",
+        "Five drains, left to right: board C's steal back, foe to bearer along the ground; D's bite, the barb lit over the attacker's weapon hand, flakes off it to the holder; D's leech, foe to the spirit that shot it, the hook lit; E's drain, the take at a spirit's feet, the run to an ally, the climb; the Necromancer's, through the air, violet. Transfer alone starts at a spirit and ends in a heal.",
         STUDY,
       ],
     ],
   );
 }
 
-// ---- row 13: the stack -------------------------------------------------------------------------
+// ---- row 13: reads apart II, the cleanses and the arrivals ----------------------------------
+
+{
+  const rnd = prng(1250);
+  const V1 = spiritHealVocab(1);
+  const b1 = /** @type {Pt} */ ([45, 128]);
+  const b2 = /** @type {Pt} */ ([125, 128]);
+  const b2t = /** @type {Pt} */ ([185, 128]);
+  const b3 = /** @type {Pt} */ ([205, 128]);
+  const cleanses = scene({
+    actors: [
+      { x: b1[0], y: b1[1], team: FRIEND, health: 0.6, bar: false, over: V.cleanse(b1, 0.8, rnd) },
+      {
+        x: b2[0],
+        y: b2[1],
+        team: FRIEND,
+        health: 0.6,
+        bar: false,
+        over: V.gripCleanse(b2, b2t, 0.8, rnd),
+      },
+      { x: b3[0], y: b3[1], team: FRIEND, health: 0.6, bar: false, over: V.sear(b3, 0.8, rnd) },
+    ],
+    mid: V.wornWeapon(b2, b2t, "vital", rnd, {}),
+    air:
+      note("left: board C's cleanse, two flakes off the shoulders", 14) +
+      note("middle: the grip cleanse, one flake off the weapon hand", 23) +
+      note("right: the sear, the char at the chest", 32),
+  });
+  // Cautery at game zoom beside Mend Body and Soul's cleanse
+  const cc = /** @type {Pt} */ ([70, 150]);
+  const party1 = [
+    /** @type {Pt} */ ([40, 60]),
+    /** @type {Pt} */ ([110, 80]),
+    /** @type {Pt} */ ([150, 190]),
+  ];
+  const mc = /** @type {Pt} */ ([180, 70]);
+  const ma = /** @type {Pt} */ ([225, 110]);
+  const cleansesGame = scene({
+    Z: 1,
+    actors: [
+      { x: cc[0], y: cc[1], team: FRIEND, health: 0.7, bar: false, over: V1.sear(cc, 0.8, rnd) },
+      ...party1.map((p) => ({
+        x: p[0],
+        y: p[1],
+        team: FRIEND,
+        health: 0.6,
+        bar: false,
+        over: V1.cleanse(p, 0.8, rnd),
+      })),
+      { x: mc[0], y: mc[1], team: FRIEND, health: 0.7, bar: false },
+      { x: ma[0], y: ma[1], team: FRIEND, health: 0.5, bar: false, over: V1.cleanse(ma, 0.8, rnd) },
+    ],
+    mid: V1.handRun(mc, ma, 1, rnd),
+    air:
+      note("left: Cautery, the party at range, no run", 198) +
+      note("right: Mend Body and Soul, the cleanse on the run's heels", 206),
+  });
+  // the arrivals at study zoom
+  const ac = /** @type {Pt} */ ([45, 56]);
+  const a1 = /** @type {Pt} */ ([45, 150]);
+  const a2 = /** @type {Pt} */ ([125, 150]);
+  const a3 = /** @type {Pt} */ ([205, 150]);
+  const arrivals = scene({
+    actors: [
+      { x: ac[0], y: ac[1], team: FRIEND, health: 0.7, bar: false },
+      {
+        x: a3[0],
+        y: a3[1],
+        team: FRIEND,
+        health: 0.5,
+        fade: 0.6,
+        bar: false,
+        over: V.condense(a3, 0.6, rnd),
+      },
+    ],
+    mid:
+      V.bind(V.hand(ac, a1), a1, [1, 0.2], 0.7, "released", rnd) +
+      V.arrive("pain", a1, [1, 0.2], FRIEND, 0.6, rnd) +
+      V.standUp("pain", a2, [1, 0.2], FRIEND, 0.6, rnd) +
+      V.urn([a3[0] - 24, a3[1] + 12], 1, [1, 0], 0.9),
+    air:
+      note("left: board A's bind, chains and stake, the spirit from above", 190) +
+      note("middle: Draw Spirit, out of the ground, no stake", 198) +
+      note("right: Lively, a player from above, the urn beside", 206),
+  });
+  // the arrivals at game zoom, arriving (top) and settled (bottom)
+  const g = (/** @type {number} */ x, /** @type {number} */ y) => /** @type {Pt} */ ([x, y]);
+  const arrivalsGame = scene({
+    Z: 1,
+    actors: [
+      { x: 30, y: 70, team: FRIEND, health: 0.7, bar: false },
+      { x: 110, y: 70, team: FRIEND, health: 0.7, bar: false },
+      {
+        x: 210,
+        y: 70,
+        team: FRIEND,
+        health: 0.5,
+        fade: 0.6,
+        bar: false,
+        over: V1.condense(g(210, 70), 0.6, rnd),
+      },
+      { x: 30, y: 160, team: FRIEND, health: 0.7, bar: false },
+      { x: 110, y: 160, team: FRIEND, health: 0.7, bar: false },
+      { x: 210, y: 160, team: FRIEND, health: 0.9, bar: false },
+    ],
+    mid:
+      V1.bind(V1.hand(g(30, 70), g(70, 70)), g(70, 70), [1, 0], 0.7, "released", rnd) +
+      V1.arrive("pain", g(70, 70), [1, 0], FRIEND, 0.6, rnd) +
+      V1.standUp("pain", g(138, 70), [1, 0], FRIEND, 0.6, rnd) +
+      V1.urn(g(190, 82), 1, [1, 0], 0.9) +
+      V1.spirit("pain", g(70, 160), [1, 0], FRIEND, {}) +
+      V1.spirit("pain", g(138, 160), [1, 0], FRIEND, {}),
+    air:
+      note("top: arriving; bottom: settled, bound and drawn alike", 198) +
+      note("the drawn one stands 28 u from its caster, two radii", 206),
+  });
+  extraRow(
+    rows.length + 2,
+    "Reads apart II: the three cleanses and the three arrivals, at study zoom and at 1 px/u",
+    [
+      [
+        cleanses,
+        "Three ways a condition leaves. Board C's cleanse: two flakes off the shoulders, wherever a removal hit lands (Mend Body and Soul, Cautery's party). The grip cleanse: one flake off the weapon hand, where the cuff sits (Mending Grip). The sear: the conditions come in and char at the chest, a smudge under them (Cautery, the caster). The seat tells them: shoulders, hand, chest.",
+        STUDY,
+      ],
+      [
+        cleansesGame,
+        "At 1 px/u Cautery is the one cleanse with no run: flakes lift off every cleared body at any range, nothing joins them, and the char sits on the caster. Mend Body and Soul's cleanse arrives on the run's heels and reads as the heal's. The sear's ring is 9 u closing to 2.5; the char smudge under it is the lasting read, the ring the beat.",
+        STUDY,
+      ],
+      [
+        arrivals,
+        "Three arrivals. Board A's bind: chains from the caster's hand, the stake driven, the spirit condensing from above onto them. Draw Spirit's stand-up: no hand, no stake, nothing from the air; ash gathers at the new spot and the spirit rises out of it, short and thin. Lively's condense: a player, from the air, the tipped urn beside it. Above with chains, below, above with an urn.",
+        STUDY,
+      ],
+      [
+        arrivalsGame,
+        "At 1 px/u the bound and the drawn spirit stand the same once settled (bottom); the difference is the second they arrive (top): chains and a stake under the bound one, bare gathered ash under the drawn one, 28 u from its caster, two radii. Lively's is a player, not a spirit: body, bar and fade-in are the renderer's; the urn and the ash are board D's.",
+        STUDY,
+      ],
+    ],
+  );
+}
+
+// ---- row 14: at full Health -------------------------------------------------------------------
+
+{
+  const rnd = prng(1400);
+  const full = scene({
+    actors: [caster(), ally({ health: 1, over: V.cleanse(ALLY, 0.8, rnd) })],
+    mid:
+      V.spirit("shelter", SP, [1, 0.25], FRIEND, {}) +
+      spiritBar(SP, 0.6, S) +
+      V.handRun(CASTER, ALLY, 1, rnd, 1, false, false),
+    air: note("removed 1, healed 0: the trail, the cleanse, no climb"),
+  });
+  const boonFull = scene({
+    actors: [caster(), ally({ health: 1 }), { x: FOE[0], y: FOE[1], team: C.foe, health: 0.8 }],
+    mid:
+      V.wornWeapon(ALLY, FOE, "vital", rnd, {}) + V.handRun(CASTER, ALLY, 1, rnd, 1, false, false),
+    air: note("no hit: emptyTarget names the ally; the trail, no climb, no fork"),
+  });
+  const soothFull = scene({
+    actors: [
+      caster({ over: V.heldAshes("kaolai", CASTER, ALLY, rnd, { lit: true }) }),
+      ally({ health: 1 }),
+    ],
+    mid: V.handRun(CASTER, ALLY, 1, rnd, 1, false, false),
+    air:
+      float([CASTER[0], CASTER[1] - 36], "+3", "#79c0ff") +
+      note("energy on the frame: the lid lights; the urn is kept"),
+  });
+  const mirrorFull = scene({
+    actors: [caster({ health: 0.6 }), { x: OTHER[0], y: OTHER[1], team: FRIEND, health: 1 }],
+    mid:
+      V.spirit("shelter", SP, [1, 0.25], FRIEND, {}) +
+      spiritBar(SP, 0.6, S) +
+      V.handRun(CASTER, OTHER, 1, rnd, 1, false, false) +
+      V.mirrorRun(OTHER, CASTER, 1, rnd),
+    air:
+      float([CASTER[0], CASTER[1] - 36], "+75") +
+      note("other at full: no climb; the mirror climbs the caster"),
+  });
+  extraRow(
+    rows.length + 3,
+    "At full Health: the hand gives, the trail runs, and only a body that took something climbs",
+    [
+      [
+        full,
+        "Mend Body and Soul on an ally at full Health with a condition and a spirit near: the heal applies nothing and sends no event (applyHeal returns before the push), the removal still lands. With removalHits the ally is a hit (removed 1, healed 0): the hand gives, the spout and the trail run, the cleanse lifts, nothing climbs. The climb keys on healed above 0, the family's rule from here on.",
+        STUDY,
+      ],
+      [
+        boonFull,
+        "Wielder's Boon on a bearer at full Health: no heal, no event, no hit; without emptyTarget nothing plays and the cast looks like a misfire. The art sets emptyTarget on every hand heal, so the frame names the ally: the trail runs to its feet and stops. No climb, no fork, the cuff unlit: the bonus is a heal and there was none.",
+        STUDY,
+      ],
+      [
+        soothFull,
+        "Soothing Memories on an ally at full Health while the caster holds Kaolai's urn: the energy-gain still fires, energy is set on the frame and the lid lights at the caster (casterBounds); the trail runs, nothing climbs. The urn is kept: the sim drops ashes only on an item-spell cast and Soothing Memories is a spell. At full Energy too: nothing lights, the trail alone.",
+        STUDY,
+      ],
+      [
+        mirrorFull,
+        "Ghostmirror Light on another ally at full Health with a spirit near and the caster hurt: the ally's hit is missing and emptyTarget names it, the trail runs there without a climb; the caster's heal is the message's one real hit, so the mirror turns back and climbs the caster. Spirit Light and Spirit Transfer at full: rows 2 and 6, the price or the take, then the run without the climb.",
+        STUDY,
+      ],
+    ],
+  );
+}
+
+// ---- row 15: the stack -------------------------------------------------------------------------
 
 {
   const rnd = prng(1301);
@@ -1097,7 +1326,7 @@ extraRow(
     air: note("the sear at the chest, the cuff on the hand: no overlap"),
   });
   extraRow(
-    rows.length + 2,
+    rows.length + 4,
     "The stack: three heals in one second, the boon on a bearer, the held urn, the sear on a weapon-spell bearer",
     [
       [
@@ -1124,27 +1353,18 @@ extraRow(
   );
 }
 
-// ---- row 14: reduced motion ----------------------------------------------------------------
+// ---- row 16: reduced motion ----------------------------------------------------------------
 
 {
   const rnd = prng(1401);
   extraRow(
-    rows.length + 3,
+    rows.length + 5,
     "Reduced motion: every beat is its last frame; nothing spills, runs, climbs or chars",
     [
       [
         scene({
           actors: [caster(), ally({ over: V.mend(ALLY, 1, rnd) })],
-          mid:
-            V.spout(CASTER, dir(CASTER, ALLY), 1, rnd, 1, false) +
-            V.run(
-              V.footOf(CASTER, dir(CASTER, ALLY), 1.1),
-              [ALLY[0] - R * 0.9, ALLY[1]],
-              1,
-              rnd,
-              1,
-              false,
-            ),
+          mid: V.handRun(CASTER, ALLY, 1, rnd, 1, false, false),
         }),
         "The hand run as a still: the spout laid whole from hand to ground, the trail whole with its head at the ally's feet, the mend settled at the chest. Drawn once for the art's life, then gone. The flakes do not fall; the three at the ally's feet are drawn where they land.",
         STUDY,
@@ -1154,15 +1374,7 @@ extraRow(
           actors: [caster({ health: 0.55 }), ally({ over: V.mend(ALLY, 1, rnd) })],
           mid:
             V.price(CASTER, dir(CASTER, ALLY), 1, rnd) +
-            V.spout(CASTER, dir(CASTER, ALLY), 1, rnd, 1, false) +
-            V.run(
-              V.footOf(CASTER, dir(CASTER, ALLY), 1.1),
-              [ALLY[0] - R * 0.9, ALLY[1]],
-              1,
-              rnd,
-              1,
-              false,
-            ),
+            V.handRun(CASTER, ALLY, 1, rnd, 1, false, false),
         }),
         "The price as a still: the take's dark ring at the hem and its flakes drawn scattered, no lift. Beside the laid run it still says the heal cost something, which is the read. Spirit Light with a spirit near shows the same still without the ring.",
         STUDY,
@@ -1171,7 +1383,7 @@ extraRow(
         scene({
           actors: [caster()],
           mid:
-            V.arrive("pain", [104, 158], [1, 0.2], FRIEND, 1, rnd) + spiritBar([104, 158], 0.8, S),
+            V.standUp("pain", [104, 158], [1, 0.2], FRIEND, 1, rnd) + spiritBar([104, 158], 0.8, S),
         }),
         "Draw Spirit as a still: the spirit standing beside the caster at full height with the gather drawn settled at its feet, for the art's life. It never rises; it is there. The snap is the sim's and happens either way.",
         STUDY,

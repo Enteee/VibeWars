@@ -19,8 +19,9 @@
 //     first and climbs the caster;
 //   - the DRAIN (Spirit Transfer): the take at a spirit's feet, the run from
 //     there to the ally, the climb;
-//   - the ARRIVAL (Draw Spirit): a spirit stands up out of gathered ash
-//     beside the caster, no stake and nothing from the air;
+//   - the ARRIVAL (Draw Spirit, `standUp`): a spirit stands up out of
+//     gathered ash beside the caster, no stake and nothing from the air
+//     (board A's `arrive` condenses one from above);
 //   - the SEAR (Cautery Signet): the cleared conditions char at the chest.
 //
 // Nothing here recolours a board A to D look. Everything is drawn at `S`
@@ -32,12 +33,6 @@ import { spiritAshVocab } from "./spirit-ash-vocab.mjs";
 /** @typedef {[number, number]} Pt */
 /** @typedef {() => number} Rnd */
 /** @typedef {import("./spirit-study-vocab.mjs").Kind} Kind */
-
-/** The other professions' heals, drawn only to read apart from. */
-const OTHER = {
-  darkRim: "#8d74a8",
-  darkMaroon: "#a04458",
-};
 
 export const spiritHealVocab = (/** @type {number} */ S) => {
   const V = spiritAshVocab(S);
@@ -60,7 +55,6 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
     hand,
     handOf,
     clamp,
-    mend,
     take,
     spirit,
   } = V;
@@ -92,29 +86,6 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
   const castHand = (c, d) => {
     const h = handOf(c, d);
     return /** @type {Pt} */ ([h[0], Math.max(h[1], c[1] - u(BAR - CAST_CORE - CAST_CLEAR))]);
-  };
-
-  // ---- the run, shared by the hand heal, the mirror and the drain -------------------------
-
-  /**
-   * Ash runs low along the ground from `g0` to `g1`, `reach` of the way: the
-   * dark trail, the flakes on it, the core head where it has arrived. Board
-   * C's thread without its start; the callers say where it starts.
-   * @param {Pt} g0 @param {Pt} g1 @param {number} reach @param {Rnd} rnd @param {number} a @param {boolean} rimmed
-   */
-  const run = (g0, g1, reach, rnd, a, rimmed) => {
-    if (reach <= 0) return "";
-    const side = perp(dir(g0, g1));
-    let s = line([g0, along(g0, g1, reach)], SPIRIT.ashDark, u(1.6), 0.35 * a);
-    const n = 8;
-    for (let i = 0; i < n; i++) {
-      const k = (i + 0.5) / n;
-      const p = step(along(g0, g1, k), side, (rnd() - 0.5) * u(4));
-      const r = u(1.7 + rnd() * 1.0);
-      if (k <= reach) s += flake(p, r, rnd, 0.9 * a, rimmed);
-    }
-    if (reach >= 1) s += disc(g1[0], g1[1], u(2.4), SPIRIT.core, 0.5 * a);
-    return s;
   };
 
   // ---- the hand cast --------------------------------------------------------------------
@@ -177,22 +148,16 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
    * (0.2 to 0.7) and climbs it as board C's mend (0.55 on). `tt` 0 the land
    * message, 1 settled. Both ends are one message's: the caster's hand by
    * `casterBounds`, the ally the hit.
-   * @param {Pt} c @param {Pt} to @param {number} tt @param {Rnd} rnd @param {number} [a] @param {boolean} [rimmed]
+   * The trail and the climb are board C's `mendThread` started at the foot;
+   * `climb` false (the ally at full Health: no heal hit) runs without it.
+   * @param {Pt} c @param {Pt} to @param {number} tt @param {Rnd} rnd @param {number} [a] @param {boolean} [rimmed] @param {boolean} [climb]
    */
-  const handRun = (c, to, tt, rnd, a = 1, rimmed = false) => {
-    const d = dir(c, to);
-    let s = spout(c, d, clamp(tt / 0.3), rnd, a, rimmed);
-    s += run(
-      footOf(c, d, 1.1),
-      step(to, d, -u(BODY) * 0.9),
-      clamp((tt - 0.2) / 0.5),
-      rnd,
-      a,
-      rimmed,
-    );
-    if (tt > 0.55) s += mend(to, (tt - 0.55) / 0.45, rnd, a, rimmed);
-    return s;
-  };
+  const handRun = (c, to, tt, rnd, a = 1, rimmed = false, climb = true) =>
+    spout(c, dir(c, to), clamp(tt / 0.3), rnd, a, rimmed) +
+    V.mendThread(c, to, clamp((tt - 0.2) / 0.8), rnd, a, rimmed, {
+      fromOut: BODY * 1.1,
+      climb,
+    });
 
   // ---- the price ---------------------------------------------------------------------------
 
@@ -268,11 +233,9 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
   const mirrorRun = (from, c, tt, rnd, a = 1, rimmed = false) => {
     const d = dir(from, c);
     const side = perp(d);
-    const g0 = step(footOf(from, d, 0.9), side, u(3));
-    const g1 = step(step(c, d, -u(BODY) * 0.9), side, u(3));
-    let s = run(g0, g1, clamp(tt / 0.6), rnd, a, rimmed);
-    if (tt > 0.55) s += mend(c, (tt - 0.55) / 0.45, rnd, a, rimmed);
-    return s;
+    return V.mendThread(step(from, side, u(3)), step(c, side, u(3)), tt, rnd, a, rimmed, {
+      fromOut: BODY * 0.9,
+    });
   };
 
   // ---- the drain ----------------------------------------------------------------------------
@@ -282,22 +245,13 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
    * ground darkened), the run from there to the ally, the climb. The spirit
    * is the hit with `healthLost`, the ally the `targeted` one: both one
    * message's, so the run may join them. No spout: no hand gave this.
-   * @param {Pt} sp @param {Pt} to @param {number} tt @param {Rnd} rnd @param {number} [a] @param {boolean} [rimmed]
+   * The run is board C's `mendThread` as it is; `climb` false (the ally at
+   * full Health) runs without the mend.
+   * @param {Pt} sp @param {Pt} to @param {number} tt @param {Rnd} rnd @param {number} [a] @param {boolean} [rimmed] @param {boolean} [climb]
    */
-  const drain = (sp, to, tt, rnd, a = 1, rimmed = false) => {
-    const d = dir(sp, to);
-    let s = take(sp, clamp(tt / 0.6), rnd, rimmed);
-    s += run(
-      step(sp, d, u(7)),
-      step(to, d, -u(BODY) * 0.9),
-      clamp((tt - 0.15) / 0.55),
-      rnd,
-      a,
-      rimmed,
-    );
-    if (tt > 0.55) s += mend(to, (tt - 0.55) / 0.45, rnd, a, rimmed);
-    return s;
-  };
+  const drain = (sp, to, tt, rnd, a = 1, rimmed = false, climb = true) =>
+    take(sp, clamp(tt / 0.6), rnd, rimmed) +
+    V.mendThread(sp, to, clamp((tt - 0.1) / 0.9), rnd, a, rimmed, { climb });
 
   // ---- the arrival ---------------------------------------------------------------------------
 
@@ -308,7 +262,7 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
    * (Lively's condense). `tt` 0 the snap, 1 standing.
    * @param {Kind} kind @param {Pt} b @param {Pt} d @param {string} team @param {number} tt @param {Rnd} rnd @param {boolean} [rimmed]
    */
-  const arrive = (kind, b, d, team, tt, rnd, rimmed = false) =>
+  const standUp = (kind, b, d, team, tt, rnd, rimmed = false) =>
     ashGather(b, 10, clamp(tt * 1.4), rnd, 0.9, rimmed) +
     spirit(kind, b, d, team, { k: 0.55 + 0.45 * clamp(tt), a: clamp(tt * 1.2) });
 
@@ -351,31 +305,29 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
     /** @type {Pt[]} */
     const pts = [];
     for (let i = 0; i <= 8; i++) pts.push(quad(h, bow, ch, i / 8));
-    let s = line(pts, OTHER.darkRim, u(1.6), 0.55);
+    let s = line(pts, V.OTHERS.darkRim, u(1.6), 0.55);
     for (let i = 0; i < 6; i++) {
       const p = quad(h, bow, ch, 0.15 + rnd() * 0.7);
       s += disc(
         p[0] + (rnd() - 0.5) * u(4),
         p[1] + (rnd() - 0.5) * u(4),
         u(1.2),
-        OTHER.darkMaroon,
+        V.OTHERS.darkMaroon,
         0.9,
       );
     }
-    s += disc(ch[0], ch[1], u(3), OTHER.darkRim, 0.5);
+    s += disc(ch[0], ch[1], u(3), V.OTHERS.darkRim, 0.5);
     return s;
   };
 
   return {
     ...V,
-    OTHER,
     BAR,
     CAST_CORE,
     BOON_RISE,
     footOf,
     castHand,
     boonHand,
-    run,
     spout,
     handCast,
     handRun,
@@ -384,7 +336,7 @@ export const spiritHealVocab = (/** @type {number} */ S) => {
     gripCleanse,
     mirrorRun,
     drain,
-    arrive,
+    standUp,
     sear,
     necroHeal,
   };
