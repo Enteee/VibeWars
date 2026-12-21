@@ -186,7 +186,7 @@ edge but the pennant to r+5.
 - **The plate beside K's drill:** K's drill (Soldier's Stance's teeth,
   Soldier's Speed's stride) and J's Soldier's Defense light while `worn`
   holds a status whose category is `shout` or `chant`
-  (`5273-steel-footing-study.md:122-127`, `:400-403`;
+  (`5273-steel-footing-study.md:126-130`, `:406-409`;
   `5273-steel-blocks-study.md:425-427`). The plate is the visible half of
   that same fact for L's six, C2's stitches and pennant for C2's two. A
   lit drill therefore always has a shout mark beside it, except under a
@@ -462,10 +462,10 @@ branch.
   C2's You Will Die (`steel-signets.ts:794-796`). The breath keys on the
   caster's hit with `healed`, as `BREATH` does (`:949-971`); the glint
   on the frame's `energy`, as `paintGlint` does
-  (`steel-blows.ts:358-375`), with `casterBounds`. `firstCondition`
+  (`steel-blows.ts:361-378`), with `casterBounds`. `firstCondition`
   (`skill-signatures.ts:334-339`) is not used.
 - **"None Shall Pass!".** Each knocked foe is a hit with `knocked`
-  (`combat-feedback.ts:403-404`). `RIDER_FALL` (`steel-blows.ts:478-489`)
+  (`combat-feedback.ts:403-404`). `RIDER_FALL` (`steel-blows.ts:481-492`)
   already paints a fall under each knocked hit, from the caster's feet
   (`swingOf`, `:141-145`); the sweep throws its ticks from
   `shoutedFrom.at` instead, so a Warrior that has stepped since still
@@ -480,7 +480,7 @@ branch.
 - **Nothing reaches r+8 over any body**, the health bar line, in any
   direction (#5549). Rows 13 and 14 ask it the hard way with each body's
   line dashed, measured as K does (r+8 up 16 u, r+7 either side,
-  `5273-steel-footing-study.md:432-433`). The plate stays inside the
+  `5273-steel-footing-study.md:438-439`). The plate stays inside the
   body's edge; C2's pennant tops out at r+5. The sweep's fall is K's
   clamped fall: with the foe due north it flattens to clear the
   Warrior's line; with a running foe on every side most of each ring is
