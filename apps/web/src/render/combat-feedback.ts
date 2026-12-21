@@ -39,6 +39,7 @@ import {
   slideAway,
   type BodyFlash,
 } from "./body-reactions.js";
+import { isSpiritLook } from "./creature-shape.js";
 import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
@@ -307,13 +308,13 @@ export function spiritPaymentsOf(
   return payments;
 }
 
-/** The binding spirits `message` killed (#5511): its `death` events on them, by id. */
+/** The spirits `message` killed (#5511), binding or nature (#5607): its `death` events on them, by id. */
 export function spiritDeathsOf(
   message: CombatMessage,
   lookOf: (id: string) => CreatureLook | undefined,
 ): string[] {
   return message.events.flatMap((event) =>
-    event.kind === "death" && lookOf(event.targetId) === BINDING_LOOK ? [event.targetId] : [],
+    event.kind === "death" && isSpiritLook(lookOf(event.targetId)) ? [event.targetId] : [],
   );
 }
 /** `message` as a signature strike, or `undefined` when its skill has no signature impact. */
@@ -764,7 +765,7 @@ export function showCombatFeedback(
     const seen = scene.seenSpirit(id);
     return seen === undefined
       ? undefined
-      : { look: BINDING_LOOK, skillId: seen.creatureSkillId ?? null };
+      : { look: seen.creatureLook, skillId: seen.creatureSkillId ?? null };
   });
   if (shot !== undefined) {
     scene.addSpiritShot(shot);
@@ -781,7 +782,7 @@ export function showCombatFeedback(
   // before the scene has observed that snapshot (#5511): the scene still knows it either way.
   const lookOf = (id: string): CreatureLook | undefined =>
     snapshot.players.find((p) => p.sessionId === id)?.creature?.look ??
-    (scene.seenSpirit(id) !== undefined ? BINDING_LOOK : undefined);
+    scene.seenSpirit(id)?.creatureLook;
   const payments = spiritPaymentsOf(message, lookOf);
   if (payments.length > 0) {
     scene.addSpiritPayments(payments);

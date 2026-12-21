@@ -89,6 +89,7 @@ import {
   TRIPWIRE,
   VIPERS_NEST,
 } from "../steel-traps.js";
+import { BRAMBLES, FROZEN_SOIL, MUDDY_TERRAIN, QUICKSAND, TRANQUILITY } from "../steel-rituals.js";
 import {
   ARCING_SHOT,
   BARRAGE,
@@ -197,6 +198,12 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.spike-trap": SPIKE_TRAP,
   "ranger.smoke-trap": SMOKE_TRAP,
   "ranger.healing-spring": HEALING_SPRING,
+  // Wilderness Survival, the ground that grips: the rime, the mud, the sand, the thorns and the still water (#5607).
+  "ranger.frozen-soil": FROZEN_SOIL,
+  "ranger.muddy-terrain": MUDDY_TERRAIN,
+  "ranger.quicksand": QUICKSAND,
+  "ranger.brambles": BRAMBLES,
+  "ranger.tranquility": TRANQUILITY,
   // Wilderness Survival, the preparations: the four heads, the smear, the kindle, the burst ring and the gas (#5568).
   "ranger.apply-poison": APPLY_POISON,
   "ranger.kindle-arrows": KINDLE_ARROWS,

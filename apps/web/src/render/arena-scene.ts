@@ -294,6 +294,17 @@ import {
   RAIN_SECONDS,
 } from "./spirit-menders.js";
 import type { RainUrn } from "./spirit-mend-vocab.js";
+import { stagHalo } from "./stack-spirits.js";
+import {
+  ARRIVAL_SECONDS,
+  arrivalOpen,
+  KILLED_END_SECONDS,
+  paintArrivalMotes,
+  paintArrivalRing,
+  paintKilledEnd,
+  paintPlainEnd,
+  PLAIN_END_SECONDS,
+} from "./steel-rituals.js";
 import {
   conditionMarks,
   cuePhase,
@@ -518,6 +529,8 @@ import {
   type ProjectileArt,
   type ProjectileFrame,
   type Shake,
+  type SpiritBodyArt,
+  type SpiritBodyFrame,
 } from "./skill-signatures.js";
 import { OnBodyEnds } from "./on-body-ends.js";
 import {
@@ -956,6 +969,8 @@ interface WaterOverTunnel {
 }
 
 const TARGET_RING = 0xffd866;
+/** A ranger's nature spirit (#5607): its ritual draws its patch and token by its skill. */
+const NATURE_LOOK: CreatureLook = "nature-spirit";
 /** The `condition` orange: your team's called foe wears its chevron (#443). */
 const CALL_CHEVRON = 0xffa657;
 /**
@@ -1820,11 +1835,11 @@ export class ArenaScene extends Phaser.Scene {
     readonly look: RisenSeen;
     readonly startedAt: number;
   }[] = [];
-  /** The binding spirits the last snapshot held (#5511); `undefined` before a scene's first with bodies. */
+  /** The spirits the last snapshot held (#5511), binding and nature (#5607); `undefined` before a scene's first with bodies. */
   private spiritSeen: ReadonlyMap<string, SpiritSeen> | undefined;
   /** The snapshot `spiritSeen` was read off. */
   private spiritSnapshot: ArenaSnapshot | undefined;
-  /** Each binding spirit's body as last drawn (#5511): its figure is what the wind thins. */
+  /** Each spirit's body as last drawn (#5511): a binding one's figure is what the wind thins. */
   private spiritBodies: ReadonlyMap<string, RenderableActor> = new Map();
   /** The binding spirits that left at the last snapshot change (#5511), by id: a payment may kill one first. */
   private spiritGone: ReadonlyMap<string, SpiritSeen> = new Map();
@@ -1839,6 +1854,17 @@ export class ArenaScene extends Phaser.Scene {
     readonly seen: SpiritSeen;
     readonly body: RenderableActor;
     readonly pile: number;
+    readonly startedAt: number;
+  }[] = [];
+  /**
+   * The nature spirits' ends playing (#5607), each where its body was last seen: the plain end
+   * as it leaves the snapshot, the killed end on its `death`. Both play for a killed one, layered.
+   */
+  private ritualEnds: {
+    readonly art: SpiritBodyArt;
+    readonly frame: SpiritBodyFrame;
+    readonly layer: number;
+    readonly killed: boolean;
     readonly startedAt: number;
   }[] = [];
   /** The snapped links lying at killed spirits' feet (#5511). */
@@ -2620,7 +2646,23 @@ export class ArenaScene extends Phaser.Scene {
         this.drawnActors.find((actor) => actor.id === id) ??
         this.spiritSeen?.get(id) ??
         this.spiritGone.get(id);
-      if (body !== undefined) {
+      if (body === undefined) {
+        continue;
+      }
+      if (body.creatureLook !== BINDING_LOOK) {
+        // A nature spirit's killed end (#5607), over its plain end as it leaves: never joined to it.
+        const ritual = this.ritualOf(body.creatureLook, body.creatureSkillId);
+        const last = this.drawnActors.find((actor) => actor.id === id) ?? this.spiritBodies.get(id);
+        if (ritual !== undefined && last !== undefined) {
+          this.ritualEnds.push({
+            art: ritual,
+            frame: this.ritualFrame(last),
+            layer: last.layer,
+            killed: true,
+            startedAt: this.now,
+          });
+        }
+      } else {
         this.spiritSeed += 1;
         this.spiritLinks.push({
           at: body.position,
@@ -4514,9 +4556,9 @@ export class ArenaScene extends Phaser.Scene {
   }
 
   /**
-   * The binding spirits that came and went since the last snapshot (#5511):
-   * an arrival for each that came, the wind where each that left last stood,
-   * its pile going with it. None for the bodies of a scene's first snapshot,
+   * The spirits that came and went since the last snapshot (#5511): an
+   * arrival for each that came; the wind where each binding spirit that left
+   * last stood, its pile going with it, and a nature spirit's plain end (#5607). None for the bodies of a scene's first snapshot,
    * and none when the bodies all go at once, as a match ends or the scene is left.
    */
   private observeSpirits(): void {
@@ -4532,6 +4574,7 @@ export class ArenaScene extends Phaser.Scene {
       this.spiritArrivals.clear();
       this.spiritLit.clear();
       this.spiritWinds = [];
+      this.ritualEnds = [];
       this.spiritLinks = [];
       this.signetCollars = [];
       this.spiritCrumbles = [];
@@ -4549,9 +4592,19 @@ export class ArenaScene extends Phaser.Scene {
     }
     for (const last of left) {
       const body = this.spiritBodies.get(last.id);
-      if (body !== undefined) {
+      // A binding spirit leaves on its wind; a nature spirit's patch closes where it stood (#5607).
+      const ritual = this.ritualOf(last.creatureLook, last.creatureSkillId);
+      if (body !== undefined && last.creatureLook === BINDING_LOOK) {
         const pile = this.spiritPiles.get(last.id) ?? 0;
         this.spiritWinds.push({ seen: last, body, pile, startedAt: this.now });
+      } else if (body !== undefined && ritual !== undefined) {
+        this.ritualEnds.push({
+          art: ritual,
+          frame: this.ritualFrame(body),
+          layer: last.layer,
+          killed: false,
+          startedAt: this.now,
+        });
       }
       this.spiritPiles.delete(last.id);
       this.spiritArrivals.delete(last.id);
@@ -4584,6 +4637,85 @@ export class ArenaScene extends Phaser.Scene {
       reducedMotion: this.reducedMotion,
       seed: cuePhase(body.id),
     };
+  }
+
+  /** The ritual art a spirit of `look` planted by `skillId` stands in (#5607): a nature spirit's, if its skill has one. */
+  private ritualOf(
+    look: CreatureLook | undefined,
+    skillId: string | undefined,
+  ): SpiritBodyArt | undefined {
+    return look === NATURE_LOOK && skillId !== undefined
+      ? signatureOf(skillId)?.spiritBody
+      : undefined;
+  }
+
+  /** A nature spirit's frame for its ritual's art (#5607): its feet, and its halo as its figure draws it. */
+  private ritualFrame(body: RenderableActor): SpiritBodyFrame {
+    const bob = spiritBob(this.now, cuePhase(body.id), this.reducedMotion);
+    // The heading its figure is drawn at, without turning it: `figureHeading` steps the turn.
+    const heading = this.bodyMotion.get(body.id)?.turn?.drawn ?? headingBucket(body.facing);
+    return {
+      at: body.position,
+      halo: stagHalo(body.position, bucketFacing(heading), body.radius, bob),
+      tall: figureTall(body) * body.radius,
+      bob,
+      reducedMotion: this.reducedMotion,
+      seed: cuePhase(body.id),
+    };
+  }
+
+  /**
+   * The nature spirits' rituals (#5607), culled to the camera: under each
+   * living one whose skill has a `spiritBody` its patch, on its layer's
+   * ground, opening as it arrives, and its token at the halo, in the air;
+   * then the plain ends, then the killed ends over them.
+   */
+  private drawRituals(air: Phaser.GameObjects.Graphics, view: Box): void {
+    const standing = this.drawnActors
+      .filter((actor) => actor.creatureLook === NATURE_LOOK && !actor.dead)
+      .sort((a, b) => a.position.y - b.position.y);
+    for (const actor of standing) {
+      const art = this.ritualOf(actor.creatureLook, actor.creatureSkillId);
+      const ground = this.signatureGroundOf(actor.layer);
+      if (art === undefined || ground === undefined) {
+        continue;
+      }
+      const frame = this.ritualFrame(actor);
+      if (!overlaps(art.bounds(frame), view)) {
+        continue;
+      }
+      const startedAt = this.spiritArrivals.get(actor.id);
+      const t = startedAt === undefined ? 1 : (this.now - startedAt) / ARRIVAL_SECONDS;
+      art.paintPatch(ground, frame, t < 1 ? arrivalOpen(t, this.reducedMotion) : 1);
+      if (t < 1) {
+        paintArrivalRing(ground, frame, t);
+        paintArrivalMotes(air, frame, t);
+      }
+      art.paintToken(air, frame);
+    }
+    this.ritualEnds = this.ritualEnds.filter(
+      (end) =>
+        (this.now - end.startedAt) / (end.killed ? KILLED_END_SECONDS : PLAIN_END_SECONDS) < 1,
+    );
+    for (const killed of [false, true]) {
+      for (const end of this.ritualEnds) {
+        const ground = this.signatureGroundOf(end.layer);
+        if (
+          end.killed !== killed ||
+          ground === undefined ||
+          !overlaps(end.art.bounds(end.frame), view)
+        ) {
+          continue;
+        }
+        const t = (this.now - end.startedAt) / (killed ? KILLED_END_SECONDS : PLAIN_END_SECONDS);
+        const frame = { ...end.frame, reducedMotion: this.reducedMotion };
+        if (killed) {
+          paintKilledEnd(ground, end.art, frame, t);
+        } else {
+          paintPlainEnd(ground, end.art, frame, t);
+        }
+      }
+    }
   }
 
   /**
@@ -4622,6 +4754,7 @@ export class ArenaScene extends Phaser.Scene {
       }
       paintSpiritMark(air, frame, lit, (arriving?.markAlpha ?? 1) * read, arriving?.lift ?? 0);
     }
+    this.drawRituals(air, view);
     const bodyOf = (id: string): RenderableActor | undefined =>
       this.drawnActors.find((actor) => actor.id === id) ??
       this.spiritWinds.find((wind) => wind.seen.id === id)?.body;

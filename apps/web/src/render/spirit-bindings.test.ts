@@ -192,6 +192,25 @@ describe("the spirit bindings (#5511)", () => {
     expect(dim.some((mark) => mark.colour === SPIRIT_CORE)).toBe(false);
   });
 
+  it("finds a nature spirit's arrival and departure with its look and skill (#5607)", () => {
+    const stag = (id: string, at: Partial<SpiritBody> = {}): SpiritBody =>
+      body(id, { creatureLook: "nature-spirit", creatureSkillId: "ranger.brambles", ...at });
+    const first = spiritChanges(undefined, [stag("s"), body("a")], () => 0);
+    expect(first.arrived).toEqual([]);
+    expect(first.left).toEqual([]);
+    expect(first.seen.get("s")?.creatureLook).toBe("nature-spirit");
+    expect(first.seen.get("a")?.creatureLook).toBe("binding-spirit");
+    const next = spiritChanges(
+      first.seen,
+      [body("a"), stag("t", { creatureSkillId: "ranger.quicksand" })],
+      () => 0,
+    );
+    expect(next.arrived.map(({ id }) => id)).toEqual(["t"]);
+    expect(
+      next.left.map(({ id, creatureLook, creatureSkillId }) => [id, creatureLook, creatureSkillId]),
+    ).toEqual([["s", "nature-spirit", "ranger.brambles"]]);
+  });
+
   it("finds arrivals and departures, ignores other bodies, and none arrive on the first snapshot", () => {
     const first = spiritChanges(
       undefined,

@@ -1242,3 +1242,110 @@ describe("the Signet's collar (#5556)", () => {
     ]);
   });
 });
+
+const { CANE, INK } = await import("./steel-rituals.js");
+
+describe("the ground rituals' standing and ends (#5607)", () => {
+  /** A painter keeping the fill colour of each shape it draws. */
+  function painted(): { readonly colours: number[] } & Record<string, unknown> {
+    const colours: number[] = [];
+    let fill = -1;
+    const shape = (): void => {
+      colours.push(fill);
+    };
+    return {
+      colours,
+      fillStyle: (colour: number) => {
+        fill = colour;
+      },
+      lineStyle: (_width: number, colour: number) => {
+        fill = colour;
+      },
+      fillCircle: shape,
+      strokeCircle: shape,
+      fillPoints: shape,
+      strokePoints: shape,
+      fillTriangle: shape,
+      lineBetween: shape,
+    };
+  }
+
+  const body = (id: string, at: Record<string, unknown> = {}): Record<string, unknown> => ({
+    id,
+    creatureLook: "nature-spirit",
+    creatureSkillId: "ranger.brambles",
+    position: { x: 40, y: 60 },
+    radius: 12.5,
+    facing: 0,
+    layer: 2,
+    dead: false,
+    knockedDown: false,
+    ...at,
+  });
+
+  interface RitualScene {
+    drawRituals(air: unknown, view: Box): void;
+    addSpiritDeaths(ids: readonly string[]): void;
+    ritualEnds: { killed: boolean; layer: number }[];
+    spiritLinks: unknown[];
+  }
+
+  /** A scene holding `drawnActors`, every layer's ground the one recorded painter. */
+  function ritualScene(drawnActors: readonly Record<string, unknown>[]): {
+    ground: ReturnType<typeof painted>;
+    layers: number[];
+    scene: RitualScene;
+  } {
+    const ground = painted();
+    const layers: number[] = [];
+    const scene = Object.assign(new ArenaScene(), {
+      drawnActors,
+      now: 10,
+      reducedMotion: false,
+      spiritSeen: undefined,
+      spiritGone: new Map(),
+      spiritBodies: new Map(),
+      spiritArrivals: new Map(),
+      spiritLinks: [],
+      ritualEnds: [],
+      spiritSeed: 0,
+      signatureGroundOf: (layer: number) => {
+        layers.push(layer);
+        return ground;
+      },
+    }) as unknown as RitualScene;
+    return { ground, layers, scene };
+  }
+
+  it("draws a planted ritual's patch on its layer's ground and its token in the air", () => {
+    const { ground, layers, scene } = ritualScene([body("stag")]);
+    const air = painted();
+    scene.drawRituals(air, EVERYWHERE);
+    expect(layers).toEqual([2]);
+    expect(ground.colours).toContain(CANE);
+    expect(ground.colours).not.toContain(INK);
+    expect(air.colours).toContain(INK);
+  });
+
+  it("draws nothing new for a nature spirit whose skill has no spirit body, nor a binding one", () => {
+    const { ground, scene } = ritualScene([
+      body("fire", { creatureSkillId: "ranger.conflagration" }),
+      body("ghost", { creatureLook: "binding-spirit", creatureSkillId: "ritualist.shelter" }),
+      body("gone", { dead: true }),
+    ]);
+    const air = painted();
+    scene.drawRituals(air, EVERYWHERE);
+    expect(ground.colours).toEqual([]);
+    expect(air.colours).toEqual([]);
+  });
+
+  it("gives a killed nature spirit its killed end, and a binding one its snapped links", () => {
+    const { scene } = ritualScene([
+      body("stag"),
+      body("ghost", { creatureLook: "binding-spirit", creatureSkillId: "ritualist.shelter" }),
+    ]);
+    scene.addSpiritDeaths(["stag", "ghost"]);
+    expect(scene.ritualEnds.map((end) => [end.killed, end.layer])).toEqual([[true, 2]]);
+    expect(scene.spiritLinks).toHaveLength(1);
+  });
+});
