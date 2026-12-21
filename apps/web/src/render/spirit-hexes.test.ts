@@ -253,6 +253,15 @@ describe("Communing, the hexes and the odd ones (#5556)", () => {
       ).toEqual([]);
     });
 
+    it("ends as nothing when run out, leaving the consume to the spring; stripped early, opens", () => {
+      const art = bodyArt("ritualist.signet-of-ghostly-might");
+      const runOut = bearer("signet-of-ghostly-might", { endsAt: 20 });
+      const stripped = bearer("signet-of-ghostly-might", { endsAt: 25 });
+      expect(ended(art, runOut, 0.4)).toEqual([]);
+      expect(ended(art, stripped, 0.4).length).toBeGreaterThan(0);
+      expect(lit(ended(art, stripped, 0.4))).toBe(false);
+    });
+
     it("springs open unlit, held open under reduced motion", () => {
       const body = { at: { x: 200, y: 300 }, tall: 16, radius: 16, facing: { x: 1, y: 0 } };
       const spring = (t: number, reducedMotion: boolean): Mark[] =>

@@ -534,8 +534,17 @@ function signetOver(painter: SignaturePainter, frame: OnBodyFrame, k: number): v
   });
 }
 
-/** Stripped early: the plain end, the collar opening unlit. */
+/** An end this long before its `endsAt` was a strip, not the 10 s consume, s. */
+const SIGNET_ENDED_EARLY = 0.5;
+
+/**
+ * Stripped early: the plain end, the collar opening unlit. Run out, it draws
+ * nothing: the consume's destroy springs the collar (`paintCollarSpring`).
+ */
 function signetEnd(painter: SignaturePainter, frame: OnBodyFrame, t: number): void {
+  if (frame.endsAt === null || frame.endsAt - frame.clock <= SIGNET_ENDED_EARLY) {
+    return;
+  }
   collar(
     painter,
     frame.at,
