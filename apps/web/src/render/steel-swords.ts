@@ -60,7 +60,7 @@ import {
   struck,
   swingOf,
 } from "./steel-blows.js";
-import { hold, overBand, type Band, type FramePayoff } from "./steel-hammers.js";
+import { hold, type Band, type FramePayoff } from "./steel-hammers.js";
 import { DUST_SHADE } from "./steel-smashes.js";
 import { paintCritFlash } from "./steel-sweeps.js";
 import {
@@ -68,6 +68,7 @@ import {
   chestAt,
   ELITE_GOLD,
   IRON,
+  overBand,
   paintBite,
   paintSpark,
   STAIN,

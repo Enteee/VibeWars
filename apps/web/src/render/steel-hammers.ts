@@ -65,6 +65,9 @@ import {
   along,
   CASTER_TALL,
   chestAt,
+  COLUMN,
+  lineY,
+  overBand,
   ELITE_GOLD,
   IRON,
   IRON_DARK,
@@ -101,9 +104,6 @@ const RUN_POINTS = 4;
 const HOOK_POINTS = 14;
 /** Points of the trail closer than this are one, px. */
 const MIN_STEP = 0.5;
-/** A body's health bar line over its head, and its column either side of its centre, px. */
-const OVER_LINE = 8;
-const COLUMN = ACTOR_RADIUS + OVER_LINE;
 /** How many times a point is pushed out of the bands before it is dropped below them. */
 const HOLD_PASSES = 3;
 
@@ -238,16 +238,6 @@ function lineOf(frame: ImpactFrame, hit: ImpactHit, smash: Smash): SmashLine {
   const print = hit.knocked ? fell : { x: rim.x, y: rim.y - AIM_UNDER };
   const held = under(print, PRINT_REACH * smash.print, bands);
   return { own, ownLine: lineY(warrior), chest, aim, print: held, side, bands };
-}
-
-/** Whether `p` lies over `band`'s r+8 line, within its column. */
-export function overBand(p: Point, band: Pick<Band, "at" | "tall">): boolean {
-  return Math.abs(p.x - band.at.x) <= COLUMN && p.y < lineY(band);
-}
-
-/** A body's r+8 line. */
-function lineY(band: Pick<Band, "at" | "tall">): number {
-  return band.at.y - band.tall - OVER_LINE;
 }
 
 /** `p` with `reach` round it held out of every band: pushed out of a column it would cross, then dropped below the line if still in one. */

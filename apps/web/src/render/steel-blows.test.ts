@@ -1,5 +1,6 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { Box } from "./graphics-cull.js";
 import {
   signatureOf,
@@ -10,12 +11,16 @@ import {
   type SignaturePainter,
 } from "./skill-signatures.js";
 import { bodyArt, hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
+import { STACK_HEIGHT, stackOverheadRise } from "./sprite-stack.js";
 import { BLOW_SECONDS, CAUGHT, edgeCentre, FALL_AT, kiteOn, swingOf } from "./steel-blows.js";
 import {
   CASTER_TALL,
+  COLUMN,
   type EdgeShape,
   ENERGY,
   IRON,
+  lineY,
+  overBand,
   paintEdge,
   paintSpeed,
   SPARK,
@@ -281,11 +286,47 @@ function edgeOf(drawn: readonly Mark[]): Mark[] {
   );
 }
 
-/** Whether `p` lies in the bar band of a body at `feet`, `tall`: its r+8 line up 16 u, r+7 either side. */
+/** Whether `p` lies in the bar band of a body at `feet`, `tall`: over its r+8 line, in its column. */
 function inBand(p: Point, feet: Point, tall: number): boolean {
-  const line = feet.y - tall - 8;
-  return Math.abs(p.x - feet.x) <= 14 + 7 && p.y <= line && p.y >= line - 16;
+  return overBand(p, { at: feet, tall });
 }
+
+/** Every half unit along `mark`'s lines: the fan and its outline closed, a stroke open. */
+function traced(mark: Mark): Point[] {
+  const closed = mark.name === "fillPoints" || mark.width === 0.8;
+  const ends = closed ? [...mark.points, ...mark.points.slice(0, 1)] : mark.points;
+  const out: Point[] = [];
+  for (let index = 1; index < ends.length; index += 1) {
+    const a = ends[index - 1];
+    const b = ends[index];
+    if (a === undefined || b === undefined) {
+      continue;
+    }
+    const steps = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5));
+    for (let k = 0; k <= steps; k += 1) {
+      out.push({ x: a.x + ((b.x - a.x) * k) / steps, y: a.y + ((b.y - a.y) * k) / steps });
+    }
+  }
+  return out.length > 0 ? out : [...mark.points];
+}
+
+/**
+ * The Warrior's feet when its band counts: not when the foe's chest, where
+ * the edge lands, stands in it (as the smash's bands, `steel-hammers.ts`).
+ */
+function ownBand(frame: ImpactFrame, foe: ImpactHit): Point | undefined {
+  const feet = frame.casterFeet;
+  return feet === undefined || inBand(swingOf(frame, foe).chest, feet, CASTER_TALL)
+    ? undefined
+    : feet;
+}
+
+/** A standing body's height, as `bodyTall` gives it. */
+const STANDING = STACK_HEIGHT * ACTOR_RADIUS;
+/** `drawHealthBar`'s bar (`arena-scene.ts`): its width and height, and its top over the body's edge, px. */
+const HEALTH_BAR_WIDTH = 34;
+const HEALTH_BAR_HEIGHT = 4;
+const HEALTH_BAR_RISE = 12;
 
 const SWEEPS = ["warrior.griffons-sweep", "warrior.leviathans-sweep"];
 /** Each blow's edge, as `steel-blows.ts` shapes it. */
@@ -329,7 +370,7 @@ function blow(
 function sweptFrames(id: string): ImpactFrame[] {
   const hits: Partial<ImpactHit>[] = SWEEPS.includes(id) ? [{}, { knocked: true }] : [{}];
   return hits.flatMap((variant) => [
-    ...ROUND.map((where) => blow(0.05, variant, where)),
+    ...ROUND.map((where) => blow(0.05, { ...variant, tall: STANDING }, where)),
     ...LOST_FACING.map((facing) =>
       blow(0.05, { ...variant, facing }, { caster: undefined, casterFeet: undefined }),
     ),
@@ -337,28 +378,45 @@ function sweptFrames(id: string): ImpactFrame[] {
 }
 
 describe("Strength, the edge out of the bar bands (#5652)", () => {
+  it("bands every standing body under its drawn health bar: the line under the bar, the column round it", () => {
+    for (const tall of [STANDING, CASTER_TALL]) {
+      const feet = { x: 300, y: 300 };
+      const barBottom =
+        feet.y -
+        ACTOR_RADIUS -
+        stackOverheadRise(ACTOR_RADIUS, STANDING / ACTOR_RADIUS) -
+        HEALTH_BAR_RISE +
+        HEALTH_BAR_HEIGHT;
+      expect(lineY({ at: feet, tall })).toBeGreaterThanOrEqual(barBottom);
+    }
+    expect(HEALTH_BAR_WIDTH / 2).toBeLessThanOrEqual(COLUMN);
+  });
+
   it.each(BLOWS)(
     "%s: no edge point enters the Warrior's or the foe's bar band, from any side",
     (id) => {
+      const entered: string[] = [];
       for (const frame of sweptFrames(id)) {
         const foe = frame.hits[0] ?? hit();
-        for (const point of edgeOf(air(id, frame)).flatMap((mark) => mark.points)) {
-          const where = `${id} from ${JSON.stringify(frame.casterFeet)} at ${JSON.stringify(point)}`;
-          expect(inBand(point, foe.at, foe.tall), `${where}, the foe's`).toBe(false);
-          if (frame.casterFeet !== undefined) {
-            expect(inBand(point, frame.casterFeet, CASTER_TALL), `${where}, the Warrior's`).toBe(
-              false,
-            );
+        const own = ownBand(frame, foe);
+        for (const point of edgeOf(air(id, frame)).flatMap(traced)) {
+          const where = `from ${JSON.stringify(frame.casterFeet)} at ${JSON.stringify(point)}`;
+          if (inBand(point, foe.at, foe.tall)) {
+            entered.push(`${where}, the foe's`);
+          }
+          if (own !== undefined && inBand(point, own, CASTER_TALL)) {
+            entered.push(`${where}, the Warrior's`);
           }
         }
       }
+      expect(entered.slice(0, 5)).toEqual([]);
     },
   );
 
   it("still cuts the foe from due north and due south, from the side", () => {
-    // From 30 u due south the foe's chest, where the edge lands, is in the Warrior's own band.
-    for (const away of [40, 55, 70, 90]) {
-      for (const y of [300 - away, 300 + away, ...(away === 40 ? [270] : [])]) {
+    // Farther north the kept swing radius lifts the fan's tip over the foe's line from either side.
+    for (const away of [40, 45]) {
+      for (const y of [300 - away, 300 + away]) {
         const feet = { x: 300, y };
         const drawn = edgeOf(
           air("warrior.power-attack", blow(0.05, {}, { caster: feet, casterFeet: feet })),
@@ -398,17 +456,18 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
             }
           }),
         );
-        // Today's clears when no point, widened by half the iron outline, enters a band.
+        // Today's clears when nothing along its lines, widened by half the iron outline, enters a band.
         const widened = (p: Point, feet: Point, tall: number) =>
           [-2.1, 0, 2.1].some((dx) =>
             [-2.1, 0, 2.1].some((dy) => inBand({ x: p.x + dx, y: p.y + dy }, feet, tall)),
           );
         const clears = today
-          .flatMap((mark) => mark.points)
+          .flatMap(traced)
           .every(
             (p) =>
               !widened(p, foe.at, foe.tall) &&
-              (frame.casterFeet === undefined || !widened(p, frame.casterFeet, CASTER_TALL)),
+              (ownBand(frame, foe) === undefined ||
+                !widened(p, ownBand(frame, foe) ?? p, CASTER_TALL)),
           );
         if (frame.casterFeet === WARRIOR.casterFeet) {
           expect(clears, "from the west").toBe(true);
@@ -431,21 +490,21 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
       return edgeCentre(frame, foe, swingOf(frame, foe), {}, false);
     };
     // Fresh, each side of due north turns its own way.
-    const east = centreAt(0.02, at(85), 1);
-    const west = centreAt(0.02, at(95), 2);
+    const east = centreAt(0.02, at(80), 1);
+    const west = centreAt(0.02, at(90), 2);
     expect(Math.sign((east?.x ?? 300) - 300)).toBe(1);
     expect(Math.sign((west?.x ?? 300) - 300)).toBe(-1);
-    // One blow, the Warrior walking from 85 to 95 degrees: it stays east, a step at a time.
-    let before = centreAt(0.02, at(85), 3);
+    // One blow, the Warrior walking from 80 to 90 degrees: it stays east, a step at a time.
+    let before = centreAt(0.02, at(80), 3);
     for (let step = 1; step <= 10; step += 1) {
-      const now = centreAt(0.02 + step * 0.02, at(85 + step), 3);
-      expect(Math.sign((now?.x ?? 300) - 300), `at ${String(85 + step)} degrees`).toBe(1);
+      const now = centreAt(0.02 + step * 0.02, at(80 + step), 3);
+      expect(Math.sign((now?.x ?? 300) - 300), `at ${String(80 + step)} degrees`).toBe(1);
       const moved = Math.hypot((now?.x ?? 0) - (before?.x ?? 0), (now?.y ?? 0) - (before?.y ?? 0));
       expect(moved).toBeLessThan(5);
       before = now;
     }
     // The blow is over: the next strike with that seed chooses again.
-    expect(Math.sign((centreAt(0.01, at(95), 3)?.x ?? 300) - 300)).toBe(-1);
+    expect(Math.sign((centreAt(0.01, at(90), 3)?.x ?? 300) - 300)).toBe(-1);
   });
 
   it.each(BLOWS)("%s: the moved edge stays inside its bounds and its casterBounds", (id) => {

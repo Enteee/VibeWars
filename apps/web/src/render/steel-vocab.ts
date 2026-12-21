@@ -21,6 +21,7 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
@@ -58,13 +59,12 @@ const FAN_POINTS = 16;
 const LOW_FLAT = 0.45;
 export const LOW_DROP = 8;
 const LOW_SLOPE = 7;
+/** A body's health bar line, this far over its head, and its column either side of its centre, px. */
+export const OVER_LINE = 8;
+export const COLUMN = ACTOR_RADIUS + OVER_LINE;
 /** The edge's iron outline, its widest stroke, and how far in from it the elite's hairline runs, px. */
 const EDGE_WIDTH = 4.2;
 const HAIR_IN = 2.6;
-/** A body's bar band (K's measure, #5652): from 8 u over its head up 16 u, r+7 either side, px. */
-const BAR_OVER = 8;
-const BAR_HIGH = 16;
-const BAR_SIDE = ACTOR_RADIUS + 7;
 /** The turn, rad, by which an edge that would enter a band comes in from the side, and the most tried. */
 const CLEAR_STEP = 0.1;
 const CLEAR_TURN = 2.2;
@@ -237,29 +237,100 @@ export function paintEdge(
   }
 }
 
-/** A body whose health bar the edge stays out of: its feet and height. */
+/** A body whose bars the Warrior's art stays under: its feet and height. */
 export interface BarBody {
   readonly at: Point;
   readonly tall: number;
 }
 
-/** Whether `p`, widened by `reach`, lies in `body`'s bar band: its r+8 line up 16 u, r+7 either side (K's measure). */
-function inBand(p: Point, body: BarBody, reach: number): boolean {
-  const line = body.at.y - body.tall - BAR_OVER;
-  return (
-    Math.abs(p.x - body.at.x) <= BAR_SIDE + reach &&
-    p.y <= line + reach &&
-    p.y >= line - BAR_HIGH - reach
-  );
+/** A body's r+8 line, its health bar's: everything over it, in its column, is the bars'. */
+export function lineY(body: BarBody): number {
+  return body.at.y - body.tall - OVER_LINE;
+}
+
+/** Whether `p` lies over `body`'s r+8 line, within its column. */
+export function overBand(p: Point, body: BarBody): boolean {
+  return Math.abs(p.x - body.at.x) <= COLUMN && p.y < lineY(body);
+}
+
+/** `body`'s band, `overBand`'s column and line, as a box open upward. */
+function bandBox(body: BarBody): Box {
+  return {
+    left: body.at.x - COLUMN,
+    right: body.at.x + COLUMN,
+    top: -Infinity,
+    bottom: lineY(body),
+  };
+}
+
+/** Whether the segment `a`-`b` meets `box` widened by `reach` (Liang-Barsky). */
+function segmentMeets(a: Point, b: Point, box: Box, reach: number): boolean {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let enter = 0;
+  let leave = 1;
+  const sides: readonly [number, number][] = [
+    [-dx, a.x - (box.left - reach)],
+    [dx, box.right + reach - a.x],
+    [-dy, a.y - (box.top - reach)],
+    [dy, box.bottom + reach - a.y],
+  ];
+  for (const [p, q] of sides) {
+    if (p === 0) {
+      if (q < 0) {
+        return false;
+      }
+    } else {
+      const t = q / p;
+      if (p < 0) {
+        enter = Math.max(enter, t);
+      } else {
+        leave = Math.min(leave, t);
+      }
+    }
+  }
+  return enter <= leave;
+}
+
+/** Whether the polyline `points` (closed when `closed`) meets `box` widened by `reach`. */
+function lineMeets(points: readonly Point[], closed: boolean, box: Box, reach: number): boolean {
+  const count = closed ? points.length : points.length - 1;
+  for (let index = 0; index < count; index += 1) {
+    const a = points[index];
+    const b = points[(index + 1) % points.length];
+    if (a !== undefined && b !== undefined && segmentMeets(a, b, box, reach)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether `p` lies inside the polygon `points` (even-odd). */
+function insidePolygon(p: Point, points: readonly Point[]): boolean {
+  let inside = false;
+  for (let index = 0, last = points.length - 1; index < points.length; last = index, index += 1) {
+    const a = points[index];
+    const b = points[last];
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      a.y > p.y !== b.y > p.y &&
+      p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }
 
 /**
  * How far to turn the edge of `shape` (with the quick blow's speed lines
- * when `quick`) about the foe's chest `to`, rad, so that no point of it,
- * widened by half the iron outline, enters a bar band of `bodies` (#5652):
- * 0 when it already clears from `centre`; else a step at a time, first
- * toward `side` (-1 west, 1 east), then the other way, up to `CLEAR_TURN`.
- * None when no turn clears: the edge is left out. `turnedCentre` applies it.
+ * when `quick`) about the foe's chest `to`, rad, so that nothing it
+ * paints, its strokes widened by half the iron outline, its translucent fan
+ * included, meets the band of any of `bodies` (#5652, `overBand`): 0 when it already clears from
+ * `centre`; else a step at a time, first toward `side` (-1 west, 1 east),
+ * then the other way, up to `CLEAR_TURN`. None when no turn clears: the
+ * edge is left out. `turnedCentre` applies it.
  */
 export function clearingTurn(
   centre: Point,
@@ -270,13 +341,19 @@ export function clearingTurn(
   quick: boolean,
 ): number | undefined {
   const reach = EDGE_WIDTH / 2;
+  const bars = bodies.map(bandBox);
   const clears = (at: Point): boolean => {
-    const enters = (p: Point): boolean => bodies.some((body) => inBand(p, body, reach));
     const { outer, inner, hair } = edgePoints(at, to, shape);
-    if (outer.some(enters) || inner.some(enters) || hair.some(enters)) {
-      return false;
-    }
-    return !quick || !speedLines(at, to).some((line) => line.some(enters));
+    const fan = [...inner, ...outer.slice().reverse()];
+    const speed = quick ? speedLines(at, to) : [];
+    return bars.every(
+      (box) =>
+        !lineMeets(fan, true, box, reach) &&
+        !lineMeets(hair, false, box, reach) &&
+        !speed.some((line) => lineMeets(line, false, box, reach)) &&
+        // A band's line wholly under the fan's body meets none of its lines.
+        !insidePolygon({ x: (box.left + box.right) / 2, y: box.bottom }, fan),
+    );
   };
   if (clears(centre)) {
     return 0;
