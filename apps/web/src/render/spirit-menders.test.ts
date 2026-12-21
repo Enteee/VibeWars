@@ -341,6 +341,21 @@ describe("the mend and the thread under the line (#5570)", () => {
     },
   );
 
+  it("starts the thread where `fromOut` says and leaves the mend off with `climb: false` (#5618)", () => {
+    const from = { x: 200, y: 300 };
+    const to = { x: 300, y: 300 };
+    const thread = (options?: { fromOut?: number; climb?: boolean }) =>
+      marks((p) => mendThread(p, p, from, to, 28, 0.9, seeded(4), 1, options));
+    expect(thread()).toEqual(thread({ fromOut: THREAD_OUT, climb: true }));
+    const start = (all: ReturnType<typeof thread>) =>
+      all.find((mark) => mark.name === "lineBetween" && mark.colour === ASH_DARK)?.points[0]?.x;
+    expect(start(thread({ fromOut: 15.4 }))).toBeCloseTo(215.4);
+    const green = (all: ReturnType<typeof thread>) =>
+      all.some((mark) => mark.colour === SPIRIT_GREEN);
+    expect(green(thread())).toBe(true);
+    expect(green(thread({ climb: false }))).toBe(false);
+  });
+
   it.each(Object.entries(TALLS))(
     "keeps Life's lid on a %s's urn under its line, shut or lifting",
     (_, tall) => {

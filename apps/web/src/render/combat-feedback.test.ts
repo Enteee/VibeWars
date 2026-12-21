@@ -1658,6 +1658,36 @@ describe("signature strikes (#5279)", () => {
       expect(full("elementalist.mind-burn", "them")).toEqual([]);
     });
 
+    it("names the ally of a Ritualist's hand heal, and reads the caster's price, mirror and Energy (#5618)", () => {
+      const light = signatureStrikeOf(
+        heal("ritualist.spirit-light", [
+          used("ritualist.spirit-light", "ally"),
+          { kind: "sacrifice", targetId: "me", amount: 80 },
+        ]),
+      );
+      expect(light?.casterPaid).toBe(80);
+      expect(light?.hits).toMatchObject([{ id: "ally", targeted: true, healed: 0 }]);
+      const mirror = signatureStrikeOf(
+        heal("ritualist.ghostmirror-light", [
+          used("ritualist.ghostmirror-light", "ally"),
+          { kind: "heal", targetId: "ally", amount: 75 },
+          { kind: "heal", targetId: "me", amount: 75 },
+        ]),
+      );
+      expect(mirror?.hits).toMatchObject([
+        { id: "ally", targeted: true, healed: 1 },
+        { id: "me", targeted: false, healed: 1 },
+      ]);
+      const soothing = signatureStrikeOf(
+        heal("ritualist.soothing-memories", [
+          used("ritualist.soothing-memories", "ally"),
+          { kind: "heal", targetId: "ally", amount: 82 },
+          { kind: "energy-gain", targetId: "me", amount: 3 },
+        ]),
+      );
+      expect(soothing?.energy).toBe(true);
+    });
+
     it("keeps a hex taken off a full-health ally on the empty hit, and makes no hit of a removal alone", () => {
       const cure = heal("monk.cure-hex", [
         used("monk.cure-hex", "ally"),

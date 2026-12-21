@@ -420,6 +420,9 @@ const FLOURISHES: readonly string[] = [
  * The Restoration spirits' pulse (#5570) threads and mends only an ally a heal
  * reached, and its reduced-motion still stands for the pulse's 0.6 s;
  * spirit-menders.test.ts tests it.
+ * The Restoration hand heals (#5618) climb only an ally a heal reached,
+ * Ghostmirror Light runs only on its heal, and the climb stands for the
+ * heal's own span; spirit-heals.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -499,6 +502,12 @@ const HEALS: readonly string[] = [
   "monk.peace-and-harmony",
   "ritualist.preservation",
   "ritualist.rejuvenation",
+  "ritualist.mend-body-and-soul",
+  "ritualist.spirit-light",
+  "ritualist.wielders-boon",
+  "ritualist.mending-grip",
+  "ritualist.soothing-memories",
+  "ritualist.ghostmirror-light",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
