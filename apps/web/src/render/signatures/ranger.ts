@@ -89,7 +89,18 @@ import {
   TRIPWIRE,
   VIPERS_NEST,
 } from "../steel-traps.js";
-import { BRAMBLES, FROZEN_SOIL, MUDDY_TERRAIN, QUICKSAND, TRANQUILITY } from "../steel-rituals.js";
+import {
+  BRAMBLES,
+  CONFLAGRATION,
+  EQUINOX,
+  FROZEN_SOIL,
+  GREATER_CONFLAGRATION,
+  MUDDY_TERRAIN,
+  NATURES_RENEWAL,
+  QUICKSAND,
+  TRANQUILITY,
+  WINTER,
+} from "../steel-rituals.js";
 import {
   ARCING_SHOT,
   BARRAGE,
@@ -204,6 +215,12 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.quicksand": QUICKSAND,
   "ranger.brambles": BRAMBLES,
   "ranger.tranquility": TRANQUILITY,
+  // Wilderness Survival, the elements and seasons: the embers, the greater embers, the frost, the sprouts and the balance (#5609).
+  "ranger.conflagration": CONFLAGRATION,
+  "ranger.greater-conflagration": GREATER_CONFLAGRATION,
+  "ranger.winter": WINTER,
+  "ranger.natures-renewal": NATURES_RENEWAL,
+  "ranger.equinox": EQUINOX,
   // Wilderness Survival, the preparations: the four heads, the smear, the kindle, the burst ring and the gas (#5568).
   "ranger.apply-poison": APPLY_POISON,
   "ranger.kindle-arrows": KINDLE_ARROWS,
