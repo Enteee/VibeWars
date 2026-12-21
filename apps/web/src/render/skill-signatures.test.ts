@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import {
+  areaArtOf,
   pulsesBetween,
   pulseTimes,
   SIGNATURE_TABLES,
@@ -637,13 +638,17 @@ const WELLS = [
   "necromancer.well-of-suffering",
   "necromancer.well-of-the-profane",
 ] as const;
-/** The single-spring traps (#5582): the laid thing for the Ranger's team, tested in steel-traps.test.ts. */
+/** The traps (#5582, #5583): the laid thing for the Ranger's team while armed, tested in steel-traps.test.ts. */
 const TRAPS = [
   "ranger.barbed-trap",
   "ranger.vipers-nest",
   "ranger.tripwire",
   "ranger.snare",
   "ranger.piercing-trap",
+  "ranger.flame-trap",
+  "ranger.dust-trap",
+  "ranger.spike-trap",
+  "ranger.smoke-trap",
 ] as const;
 
 function auraArt(id: string): GroundAuraArt {
@@ -839,5 +844,38 @@ describe("strikeSeen (#5403)", () => {
     expect(strikeSeen(farArt, far, view)).toBe(true);
     expect(strikeSeen(hitArt, far, view)).toBe(false);
     expect(strikeSeen(farArt, { ...far, hits: [hit({ at: offView })] }, view)).toBe(false);
+  });
+});
+
+describe("areaArtOf: a trap's laid thing only while armed (#5583)", () => {
+  const FLAME = "ranger.flame-trap";
+
+  it("gives an armed Flame Trap its pot and the sprung area nothing", () => {
+    expect(areaArtOf(FLAME, true)).toBe(signatureOf(FLAME)?.groundAura);
+    expect(areaArtOf(FLAME, true)).toBeDefined();
+    expect(areaArtOf(FLAME, false)).toBeUndefined();
+  });
+
+  it("keeps a ward's aura either way: it is no trap", () => {
+    const ward = "elementalist.ward-against-melee";
+    expect(areaArtOf(ward, true)).toBe(signatureOf(ward)?.groundAura);
+    expect(areaArtOf(ward, false)).toBe(signatureOf(ward)?.groundAura);
+  });
+
+  it("keeps Healing Spring's well for everyone: a pulse area", () => {
+    const spring = "ranger.healing-spring";
+    expect(areaArtOf(spring, false)).toBe(signatureOf(spring)?.groundPulse);
+    expect(areaArtOf(spring, false)).toBeDefined();
+  });
+
+  it.each([
+    "ranger.barbed-trap",
+    "ranger.vipers-nest",
+    "ranger.tripwire",
+    "ranger.snare",
+    "ranger.piercing-trap",
+  ])("still draws %s, always armed", (id) => {
+    expect(areaArtOf(id, true)).toBe(signatureOf(id)?.groundAura);
+    expect(areaArtOf(id, true)).toBeDefined();
   });
 });

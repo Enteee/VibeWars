@@ -498,6 +498,7 @@ import {
   type SpiritPayment,
 } from "./combat-feedback.js";
 import {
+  areaArtOf,
   castCorpses,
   closestMinion,
   exploitedBy,
@@ -7202,8 +7203,7 @@ export class ArenaScene extends Phaser.Scene {
     clock: number,
     view: Box,
   ): { art: AreaArt; frame: GroundPulseFrame; seen: boolean } | undefined {
-    const signature = signatureOf(effect.skillId);
-    const art = signature?.groundPulse ?? signature?.groundAura;
+    const art = areaArtOf(effect.skillId, effect.armed);
     const skill = getSkill(effect.skillId);
     if (art === undefined || skill === undefined) {
       return undefined;

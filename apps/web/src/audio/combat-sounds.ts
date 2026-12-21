@@ -484,7 +484,7 @@ export function soundsForSkillGround(
       !known.has(effect.id) &&
       effect.layer === self.layer &&
       away(effect.x, effect.y) - effect.radius <= AREA_WARN_REACH &&
-      toRenderableGroundEffect(effect, self.team).dashed,
+      toRenderableGroundEffect(effect, self.team, false).dashed,
   );
   if (warns) {
     sounds.push("area-warn");
