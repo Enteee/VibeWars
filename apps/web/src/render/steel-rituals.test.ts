@@ -14,6 +14,7 @@ import { HEXAGON_SCALE } from "./creature-shape.js";
 import { creatureLayers } from "./sprite-stack.js";
 import { STAG_GOLD, stagHalo, stagSpiritSlices } from "./stack-spirits.js";
 import { OVER_HEAD } from "./steel-arrows.js";
+import { EMBER } from "./steel-venoms.js";
 import {
   ARRIVAL_SECONDS,
   ARRIVAL_TO,
@@ -39,6 +40,7 @@ import {
   sinkAt,
   SNAP_SECONDS,
   SNOW,
+  SNOW_SHADE,
   SPROUT,
   STILL_K,
   THORN,
@@ -94,6 +96,24 @@ function stag(facing = 0, bob = 0, reducedMotion = false): SpiritBodyFrame {
 
 function points(painted: readonly Mark[]): Point[] {
   return painted.flatMap((mark) => mark.points);
+}
+
+/** How far `p` lies past the stag's team plate, a pointy-top hexagon of circumradius r * HEXAGON_SCALE at the feet; negative inside. */
+function pastPlate(p: Point): number {
+  const dx = Math.abs(p.x - FEET.x);
+  const dy = Math.abs(p.y - FEET.y);
+  const apothem = (STAG_R * HEXAGON_SCALE * Math.sqrt(3)) / 2;
+  return Math.max(dx, dx / 2 + (dy * Math.sqrt(3)) / 2) - apothem;
+}
+
+/** How far a patch's ink, its black shadow aside, reaches past the plate in each quarter: north-west, north-east, south-west, south-east. */
+function pastPlateByQuarter(painted: readonly Mark[]): number[] {
+  const out = [-Infinity, -Infinity, -Infinity, -Infinity];
+  for (const p of points(painted.filter((mark) => mark.colour !== 0x000000))) {
+    const quarter = (p.x < FEET.x ? 0 : 1) + (p.y < FEET.y ? 0 : 2);
+    out[quarter] = Math.max(out[quarter] ?? -Infinity, pastPlate(p));
+  }
+  return out;
 }
 
 function topmost(painted: readonly Mark[]): number {
@@ -330,10 +350,11 @@ describe("the token (#5607)", () => {
   it.each(TEN)("%s's patch lies at the feet, under the bar line, past the team plate", (id) => {
     const patch = marks((painter) => bodyOf(id).paintPatch(painter, stag(), 1));
     expect(topmost(patch)).toBeGreaterThanOrEqual(FEET.y - STAG_TALL - OVER_HEAD);
-    // Some of it shows past the stag's team plate, a hexagon of circumradius r * HEXAGON_SCALE.
-    const plate = STAG_R * HEXAGON_SCALE;
+    // It shows past the stag's team plate in every quarter round the feet, its shadow aside.
+    for (const [quarter, past] of pastPlateByQuarter(patch).entries()) {
+      expect(past, `quarter ${String(quarter)}`).toBeGreaterThanOrEqual(2);
+    }
     const reach = Math.max(...points(patch).map((p) => Math.hypot(p.x - FEET.x, p.y - FEET.y)));
-    expect(reach).toBeGreaterThan(plate + 2);
     expect(reach).toBeLessThanOrEqual(PATCH_REACH + 1e-9);
   });
 
@@ -555,6 +576,23 @@ describe("the elements and seasons (#5609)", () => {
     expect(white(patchOf(CONFLAGRATION))).toBe(0);
     expect(white(tokenOf(GREATER))).toBe(1);
     expect(white(tokenOf(CONFLAGRATION))).toBe(0);
+  });
+
+  it.each([
+    [CONFLAGRATION, EMBER, EMBER],
+    [GREATER, EMBER, EMBER],
+    [WINTER, SNOW_SHADE, SNOW_SHADE],
+    [RENEWAL, SPROUT, SPROUT],
+    [EQUINOX, DAY, NIGHT],
+  ])("lays %s's own mark out past the team plate, west and east", (id, west, east) => {
+    const past = (colour: number, side: number): number =>
+      Math.max(
+        ...points(patchOf(id).filter((mark) => mark.colour === colour))
+          .filter((p) => Math.sign(p.x - FEET.x) === side)
+          .map(pastPlate),
+      );
+    expect(past(west, -1)).toBeGreaterThanOrEqual(1);
+    expect(past(east, 1)).toBeGreaterThanOrEqual(1);
   });
 
   it("lays the frost soft white, never the rime's crust, and splits the balance day west, night east", () => {
