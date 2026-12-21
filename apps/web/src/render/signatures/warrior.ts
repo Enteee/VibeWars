@@ -59,6 +59,7 @@ import {
   PLAIN_SMASH,
   ROUND_SMASH,
 } from "../steel-hammers.js";
+import { AUSPICIOUS_BLOW, FIERCE_BLOW, FORCEFUL_BLOW, STAGGERING_BLOW } from "../steel-smashes.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -154,4 +155,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.earth-shaker": EARTH_SHAKER,
   "warrior.crude-swing": ROUND_SMASH,
   "warrior.yeti-smash": ROUND_SMASH,
+  // Hammer Mastery: the standing blows (#5573).
+  "warrior.mighty-blow": PLAIN_SMASH,
+  "warrior.staggering-blow": STAGGERING_BLOW,
+  "warrior.fierce-blow": FIERCE_BLOW,
+  "warrior.forceful-blow": FORCEFUL_BLOW,
+  "warrior.auspicious-blow": AUSPICIOUS_BLOW,
+  "warrior.mokele-smash": PLAIN_SMASH,
 };

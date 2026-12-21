@@ -436,6 +436,18 @@ describe("the Hammer attacks (#1658)", () => {
   });
 });
 
+describe("Fierce Blow's events, what its signature keys on (#5573)", () => {
+  const applied = (events: readonly CombatEvent[]): string[] =>
+    events.flatMap((event) =>
+      event.kind === "status-applied" && event.targetId === "f" ? [event.statusId] : [],
+    );
+
+  it("logs Deep Wound on a Weak foe only, and no Weakness", () => {
+    expect(applied(hit(FIERCE_BLOW, "weakness").events)).toEqual(["deep-wound"]);
+    expect(applied(hit(FIERCE_BLOW, "still").events)).toEqual([]);
+  });
+});
+
 describe("the Sword attacks (#1658)", () => {
   it("Seeking Blade blocked: 16 damage and Bleeding for 25 s, and it recharges as ever", () => {
     const sim = match(SEEKING_BLADE);
