@@ -254,44 +254,53 @@ function inBand(p: Point, body: BarBody, reach: number): boolean {
 }
 
 /**
- * Where the edge of `shape`, with the quick blow's speed lines when
- * `quick`, swings from onto the foe's chest `to` so that no point of it,
- * widened by half the iron outline, enters a bar band of `bodies` (#5652): `centre` itself when
- * it already clears; else turned about `to`, keeping its swing radius, a step
- * at a time, first toward `side` (-1 west, 1 east), then the other way, up to
- * `CLEAR_TURN`. None when no position clears: the edge is left out.
+ * How far to turn the edge of `shape` (with the quick blow's speed lines
+ * when `quick`) about the foe's chest `to`, rad, so that no point of it,
+ * widened by half the iron outline, enters a bar band of `bodies` (#5652):
+ * 0 when it already clears from `centre`; else a step at a time, first
+ * toward `side` (-1 west, 1 east), then the other way, up to `CLEAR_TURN`.
+ * None when no turn clears: the edge is left out. `turnedCentre` applies it.
  */
-export function clearedCentre(
+export function clearingTurn(
   centre: Point,
   to: Point,
   shape: EdgeShape,
   side: number,
   bodies: readonly BarBody[],
   quick: boolean,
-): Point | undefined {
+): number | undefined {
+  const reach = EDGE_WIDTH / 2;
   const clears = (at: Point): boolean => {
+    const enters = (p: Point): boolean => bodies.some((body) => inBand(p, body, reach));
     const { outer, inner, hair } = edgePoints(at, to, shape);
-    const speed = quick ? speedLines(at, to).flat() : [];
-    return [...outer, ...inner, ...hair, ...speed].every((p) =>
-      bodies.every((body) => !inBand(p, body, EDGE_WIDTH / 2)),
-    );
+    if (outer.some(enters) || inner.some(enters) || hair.some(enters)) {
+      return false;
+    }
+    return !quick || !speedLines(at, to).some((line) => line.some(enters));
   };
   if (clears(centre)) {
-    return centre;
+    return 0;
   }
-  const radius = swingRadius(to, centre);
   const start = swingAngle(to, centre);
   // The turn that first moves the centre's x toward `side`.
   const way = Math.sign(-Math.sin(start)) * side || side;
   for (let index = 1; index <= CLEAR_STEPS; index += 1) {
     for (const turned of [way, -way]) {
-      const at = onSwing(to, start + turned * index * CLEAR_STEP, radius);
-      if (clears(at)) {
-        return at;
+      const turn = turned * index * CLEAR_STEP;
+      if (clears(turnedCentre(centre, to, turn))) {
+        return turn;
       }
     }
   }
   return undefined;
+}
+
+/** `centre` turned `turn` rad about `to`, keeping its swing radius; `centre` itself for no turn. */
+export function turnedCentre(centre: Point, to: Point, turn: number): Point {
+  if (turn === 0) {
+    return centre;
+  }
+  return onSwing(to, swingAngle(to, centre) + turn, swingRadius(to, centre));
 }
 
 /** The quick blow's two speed lines, trailing the edge's heel. */

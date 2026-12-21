@@ -10,7 +10,7 @@ import {
   type SignaturePainter,
 } from "./skill-signatures.js";
 import { bodyArt, hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
-import { BLOW_SECONDS, CAUGHT, FALL_AT, kiteOn, swingOf } from "./steel-blows.js";
+import { BLOW_SECONDS, CAUGHT, edgeCentre, FALL_AT, kiteOn, swingOf } from "./steel-blows.js";
 import {
   CASTER_TALL,
   type EdgeShape,
@@ -314,13 +314,24 @@ const LOST_FACING: Point[] = [
   { x: -1, y: 0 },
   { x: 1, y: 0 },
 ];
+/** A fresh strike: its own seed, as the renderer gives each, so no turn kept from another carries over. */
+let strikes = 1000;
+function blow(
+  age: number,
+  at: Partial<ImpactHit> = {},
+  frame: Partial<ImpactFrame> = {},
+): ImpactFrame {
+  strikes += 1;
+  return land(age, at, { seed: strikes, ...frame });
+}
+
 /** Every swept frame of `id`: plain, and caught on the guard for the sweeps. */
 function sweptFrames(id: string): ImpactFrame[] {
   const hits: Partial<ImpactHit>[] = SWEEPS.includes(id) ? [{}, { knocked: true }] : [{}];
   return hits.flatMap((variant) => [
-    ...ROUND.map((where) => land(0.05, variant, where)),
+    ...ROUND.map((where) => blow(0.05, variant, where)),
     ...LOST_FACING.map((facing) =>
-      land(0.05, { ...variant, facing }, { caster: undefined, casterFeet: undefined }),
+      blow(0.05, { ...variant, facing }, { caster: undefined, casterFeet: undefined }),
     ),
   ]);
 }
@@ -350,7 +361,7 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
       for (const y of [300 - away, 300 + away, ...(away === 40 ? [270] : [])]) {
         const feet = { x: 300, y };
         const drawn = edgeOf(
-          air("warrior.power-attack", land(0.05, {}, { caster: feet, casterFeet: feet })),
+          air("warrior.power-attack", blow(0.05, {}, { caster: feet, casterFeet: feet })),
         );
         expect(drawn.length, `from ${JSON.stringify(feet)}`).toBeGreaterThan(0);
       }
@@ -363,10 +374,10 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
       const east = { x: 338, y: 300 };
       const lost = { caster: undefined, casterFeet: undefined };
       const listed = [
-        land(0.05),
-        land(0.05, {}, { caster: east, casterFeet: east }),
-        land(0.05, { facing: { x: 1, y: 0 } }, lost),
-        land(0.05, { facing: { x: -1, y: 0 } }, lost),
+        blow(0.05),
+        blow(0.05, {}, { caster: east, casterFeet: east }),
+        blow(0.05, { facing: { x: 1, y: 0 } }, lost),
+        blow(0.05, { facing: { x: -1, y: 0 } }, lost),
       ];
       const variants: Partial<ImpactHit>[] = SWEEPS.includes(id) ? [{}, { knocked: true }] : [{}];
       const frames = [
@@ -408,6 +419,34 @@ describe("Strength, the edge out of the bar bands (#5652)", () => {
       }
     },
   );
+
+  it("keeps the side it chose for the blow's life while the Warrior walks across due north of the foe", () => {
+    const at = (degrees: number): Point => {
+      const angle = (-degrees * Math.PI) / 180;
+      return { x: 300 + Math.cos(angle) * 45, y: 300 + Math.sin(angle) * 45 };
+    };
+    const centreAt = (age: number, feet: Point, seed: number): Point | undefined => {
+      const frame = land(age, {}, { caster: feet, casterFeet: feet, seed });
+      const foe = frame.hits[0] ?? hit();
+      return edgeCentre(frame, foe, swingOf(frame, foe), {}, false);
+    };
+    // Fresh, each side of due north turns its own way.
+    const east = centreAt(0.02, at(85), 1);
+    const west = centreAt(0.02, at(95), 2);
+    expect(Math.sign((east?.x ?? 300) - 300)).toBe(1);
+    expect(Math.sign((west?.x ?? 300) - 300)).toBe(-1);
+    // One blow, the Warrior walking from 85 to 95 degrees: it stays east, a step at a time.
+    let before = centreAt(0.02, at(85), 3);
+    for (let step = 1; step <= 10; step += 1) {
+      const now = centreAt(0.02 + step * 0.02, at(85 + step), 3);
+      expect(Math.sign((now?.x ?? 300) - 300), `at ${String(85 + step)} degrees`).toBe(1);
+      const moved = Math.hypot((now?.x ?? 0) - (before?.x ?? 0), (now?.y ?? 0) - (before?.y ?? 0));
+      expect(moved).toBeLessThan(5);
+      before = now;
+    }
+    // The blow is over: the next strike with that seed chooses again.
+    expect(Math.sign((centreAt(0.01, at(95), 3)?.x ?? 300) - 300)).toBe(-1);
+  });
 
   it.each(BLOWS)("%s: the moved edge stays inside its bounds and its casterBounds", (id) => {
     const art = impactOf(id);

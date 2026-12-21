@@ -49,7 +49,7 @@ import {
   biteAt,
   CASTER_TALL,
   chestAt,
-  clearedCentre,
+  clearingTurn,
   ELITE_GOLD,
   type CutShape,
   ENERGY,
@@ -80,6 +80,7 @@ import {
   swingCentre,
   swingRadius,
   turn,
+  turnedCentre,
 } from "./steel-vocab.js";
 
 /** The blow's air: whole for its first beat, gone by its end, s. */
@@ -148,10 +149,25 @@ export function swingOf(frame: ImpactFrame, hit: ImpactHit): Swing {
   return { centre: swingCentre(chestAt(feet, CASTER_TALL), chest), chest, from: feet };
 }
 
+/** A hit's turn, chosen when its blow first painted, and that frame's age; `undefined` turn for none. */
+interface KeptTurn {
+  readonly age: number;
+  readonly turn: number | undefined;
+}
+/** How many hits' turns are kept, by strike and hit (#5652). */
+const TURNS_KEPT = 128;
+const turns = new Map<string, KeptTurn>();
+
 /**
  * Where `swing`'s edge of `shape` turns round, held out of the Warrior's and
  * the foe's bar bands (#5652): from the Warrior's side when it must move,
  * else the side the foe faces, else west. None when no turn clears.
+ *
+ * The turn is chosen once, on the blow's first painted frame, and kept for
+ * its life, applied to each frame's live swing: so a body moving through
+ * the blow neither costs the search again nor flips the edge across the
+ * foe. A frame of the same strike at the same age or earlier, or past the
+ * blow, is a fresh blow, and chooses again.
  */
 export function edgeCentre(
   frame: ImpactFrame,
@@ -160,11 +176,22 @@ export function edgeCentre(
   shape: EdgeShape,
   quick: boolean,
 ): Point | undefined {
-  const side = Math.sign(swing.from.x - swing.chest.x) || Math.sign(hit.facing.x) || -1;
-  const foe = { at: hit.at, tall: hit.tall };
-  const bodies =
-    frame.casterFeet === undefined ? [foe] : [{ at: frame.casterFeet, tall: CASTER_TALL }, foe];
-  return clearedCentre(swing.centre, swing.chest, shape, side, bodies, quick);
+  const key = `${String(frame.seed)}:${String(frame.hits.indexOf(hit))}`;
+  const kept = turns.get(key);
+  const fresh = kept === undefined || frame.age <= kept.age || frame.age - kept.age > BLOW_SECONDS;
+  let turn = kept?.turn;
+  if (fresh) {
+    const side = Math.sign(swing.from.x - swing.chest.x) || Math.sign(hit.facing.x) || -1;
+    const foe = { at: hit.at, tall: hit.tall };
+    const bodies =
+      frame.casterFeet === undefined ? [foe] : [{ at: frame.casterFeet, tall: CASTER_TALL }, foe];
+    turn = clearingTurn(swing.centre, swing.chest, shape, side, bodies, quick);
+    if (turns.size >= TURNS_KEPT) {
+      turns.clear();
+    }
+    turns.set(key, { age: frame.age, turn });
+  }
+  return turn === undefined ? undefined : turnedCentre(swing.centre, swing.chest, turn);
 }
 
 /** The hits a blow lands on: those it struck, and a blocked sweep's fallen foe. */
