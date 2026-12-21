@@ -2571,10 +2571,10 @@ export class ArenaScene extends Phaser.Scene {
 
   public addSignetConsumed(ids: readonly string[]): void {
     for (const id of ids) {
-      // The creature leaves in the destroy's own step: drawn still, a spirit just gone, or a minion.
+      // The creature leaves in the destroy's own step: drawn still, a spirit whose wind is blowing, or a minion.
       const body =
         this.drawnActors.find((actor) => actor.id === id) ??
-        (this.seenSpirit(id) === undefined ? undefined : this.spiritBodies.get(id)) ??
+        this.spiritWinds.find((wind) => wind.seen.id === id)?.body ??
         this.risenGone.get(id);
       if (body !== undefined) {
         this.signetCollars.push({
