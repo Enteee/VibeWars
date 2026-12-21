@@ -37,7 +37,8 @@
  * - **The leg cut** (Hamstring, `applied` holding `crippled`): the hamstring
  *   above, on the plain blade.
  * - **The glint** (Knee Cutter, the frame's `energy`): A's at the Warrior's
- *   hand, held out of each struck body's column as board G holds it.
+ *   hand, held out of each struck body's column as board G holds it, and
+ *   left out where it still reaches over any body's line (Warrior due north).
  * - **The ringing** (Quivering Blade, `applied` holding `dazed`): G's three
  *   slivers thrown off the slash's bite along it and a little up, at G's 0.15
  *   cap. `interrupted` is not read.
@@ -718,14 +719,82 @@ export const swordRinging: SwordPayoff = (painter, frame, hit, cut, alpha) => {
   }
 };
 
+/**
+ * Whether `paint` would lay any point over the r+8 line of `bodies`, within
+ * its column: a painter that only looks, circles by their four extremes.
+ */
+function reachesOver(
+  paint: (painter: SignaturePainter) => void,
+  bodies: readonly { readonly at: Point; readonly tall: number }[],
+): boolean {
+  let over = false;
+  const see = (points: readonly Point[]): void => {
+    over ||= points.some((p) => bodies.some((body) => overBand(p, body)));
+  };
+  const round = (x: number, y: number, r: number): void => {
+    see([
+      { x: x - r, y },
+      { x: x + r, y },
+      { x, y: y - r },
+      { x, y: y + r },
+    ]);
+  };
+  paint({
+    fillStyle: () => undefined,
+    lineStyle: () => undefined,
+    fillCircle: round,
+    strokeCircle: round,
+    fillPoints: (points) => {
+      see(points);
+    },
+    strokePoints: (points) => {
+      see(points);
+    },
+    fillTriangle: (x0, y0, x1, y1, x2, y2) => {
+      see([
+        { x: x0, y: y0 },
+        { x: x1, y: y1 },
+        { x: x2, y: y2 },
+      ]);
+    },
+    lineBetween: (x0, y0, x1, y1) => {
+      see([
+        { x: x0, y: y0 },
+        { x: x1, y: y1 },
+      ]);
+    },
+  });
+  return over;
+}
+
+/**
+ * Knee Cutter's glint: A's, at the Warrior's hand as board G places it, left
+ * out whole where any of it would reach over a body's r+8 line, the foe's,
+ * a neighbour's or the Warrior's own, as with the Warrior due north (#5652);
+ * the slash still reads.
+ */
+export const swordGlint: FramePayoff = (painter, frame) => {
+  const bodies = [
+    ...frame.hits.map((hit) => ({ at: hit.at, tall: hit.tall })),
+    ...(frame.casterFeet === undefined ? [] : [{ at: frame.casterFeet, tall: CASTER_TALL }]),
+  ];
+  if (
+    !reachesOver((probe) => {
+      smashGlint(probe, frame);
+    }, bodies)
+  ) {
+    smashGlint(painter, frame);
+  }
+};
+
 /** Gash: the slash, and D's opener along it when it opened a Deep Wound. */
 export const GASH = swordSignature({}, { frame: [swordOpener] });
 
 /** Hamstring: the slash, dropped to the knee with the hamstring when it Crippled. */
 export const HAMSTRING = swordSignature({ hamstrings: true });
 
-/** Knee Cutter: the plain slash, and A's glint at the Warrior's hand when it took Energy back. */
-export const KNEE_CUTTER = swordSignature({}, { frame: [smashGlint] });
+/** Knee Cutter: the plain slash, and A's glint at the Warrior's hand when it took Energy back and it clears every line. */
+export const KNEE_CUTTER = swordSignature({}, { frame: [swordGlint] });
 
 /** Quivering Blade: the elite slash, and G's ringing off its bite when it Dazed the foe. */
 export const QUIVERING_BLADE = swordSignature({ elite: true }, { hit: [swordRinging] });

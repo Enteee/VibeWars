@@ -781,6 +781,28 @@ describe("Swordsmanship, the cash-ins and the leg cut (#5589)", () => {
     },
   );
 
+  it("Knee Cutter: no glint where it would reach a line, the Warrior due north; whole from west and east", () => {
+    const foe = hit(FOE);
+    for (const where of [NORTH, NORTH_12]) {
+      const frame = land(0.15, {}, { ...where, energy: true });
+      const drawn = air(KNEE_CUTTER, frame);
+      expect(coloured(drawn, ENERGY)).toEqual([]);
+      expect(blades(drawn)).toHaveLength(1);
+      for (const p of drawn.flatMap((mark) => mark.points)) {
+        expect(overBand(p, foe), JSON.stringify(p)).toBe(false);
+      }
+    }
+    for (const where of [WARRIOR, EAST]) {
+      const shown = coloured(air(KNEE_CUTTER, land(0.15, {}, { ...where, energy: true })), ENERGY);
+      expect(shown).toHaveLength(3);
+      const star = centre(shown[0]?.points ?? []);
+      expect(Math.hypot(star.x - where.caster.x, star.y - where.caster.y)).toBeLessThan(0.01);
+    }
+    // Board G's own glint is unchanged: Auspicious Blow still glints from due north.
+    const g = strike(0.15, { radius: 14, ...NORTH, energy: true, hits: [hit({ ...FOE })] });
+    expect(coloured(air("warrior.auspicious-blow", g), ENERGY).length).toBeGreaterThan(0);
+  });
+
   it("Knee Cutter on an invulnerable foe: no slash, the glint alone", () => {
     const frame = land(0.15, { damage: 0 }, { energy: true });
     const drawn = painted(KNEE_CUTTER, frame);
@@ -936,11 +958,6 @@ describe("Swordsmanship, the cash-ins and the leg cut (#5589)", () => {
             for (const body of bodies) {
               const neighbour = body !== foe && body !== own;
               if (stamp && neighbour) {
-                continue;
-              }
-              // The glint is on the Warrior's own hand and chest: with the Warrior
-              // due north, its body is over the foe's line already, as on board G.
-              if (mark.colour === ENERGY && overBand(chestAt(feet, CASTER_TALL), body)) {
                 continue;
               }
               for (const point of mark.points) {
