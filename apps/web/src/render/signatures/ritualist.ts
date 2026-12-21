@@ -2,6 +2,13 @@
 
 import type { SignatureTable } from "../skill-signatures.js";
 import { BINDING_RITUAL } from "../spirit-bindings.js";
+import {
+  ARMOR_OF_UNFEELING,
+  BINDING_CHAINS,
+  DULLED_WEAPON,
+  MIGHTY_WAS_VORIZUN,
+  SIGNET_OF_GHOSTLY_MIGHT,
+} from "../spirit-hexes.js";
 import { weaponSpell } from "../spirit-weapons.js";
 
 export const RITUALIST_SIGNATURES: SignatureTable = {
@@ -26,4 +33,10 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.sundering-weapon": weaponSpell("sundering"),
   "ritualist.vital-weapon": weaponSpell("vital"),
   "ritualist.weapon-of-quickening": weaponSpell("quickening"),
+  // The hexes and the odd ones (#5556): each at its own seat, on the same kit.
+  "ritualist.binding-chains": BINDING_CHAINS,
+  "ritualist.dulled-weapon": DULLED_WEAPON,
+  "ritualist.armor-of-unfeeling": ARMOR_OF_UNFEELING,
+  "ritualist.mighty-was-vorizun": MIGHTY_WAS_VORIZUN,
+  "ritualist.signet-of-ghostly-might": SIGNET_OF_GHOSTLY_MIGHT,
 };
