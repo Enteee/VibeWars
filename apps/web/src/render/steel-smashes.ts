@@ -177,45 +177,56 @@ interface Puff {
   readonly up: number;
 }
 
-/**
- * The dust's chain from the target's feet to a blinded neighbour's, half a
- * body out from each: four puffs growing toward the neighbour, bowed sideways
- * a step at a time until no puff reaches over a band; every bow away from the
- * Warrior first. Where its far end would lie in the target's column, as a
- * neighbour due north of a lying target asks, it swings out and comes in to
- * the neighbour's feet from the side.
- */
-export function dustOf(
-  from: Point,
-  to: Point,
-  bands: readonly Band[],
-  warrior: Point | undefined,
-): Puff[] {
+/** How the dust's chain bends: sideways by `bow` px, swung out to come in from the side or not. */
+interface Bow {
+  readonly bow: number;
+  readonly swing: boolean;
+}
+
+/** The dust's four puffs from `from` to `to`, half a body out from each, bent by `bow` and `swing`. */
+function chainOf(from: Point, to: Point, { bow, swing }: Bow): Puff[] {
   const way = along(from, to);
   const start = step(from, way, DUST_OUT);
   const end = step(to, way, -DUST_OUT);
   const side = turn(way, Math.PI / 2);
-  const chain = (bow: number, swing = false): Puff[] =>
-    Array.from({ length: PUFFS }, (_, index) => {
-      const k = index / (PUFFS - 1);
-      const chord = { x: start.x + (end.x - start.x) * k, y: start.y + (end.y - start.y) * k };
-      return {
-        at: step(chord, side, bow * (swing ? k * (2 - k) : 4 * k * (1 - k))),
-        across: PUFF_ACROSS[0] + PUFF_ACROSS[1] * k,
-        up: PUFF_UP[0] + PUFF_UP[1] * k,
-      };
-    });
-  const clear = (puffs: readonly Puff[]): boolean =>
-    puffs.every((puff) =>
+  return Array.from({ length: PUFFS }, (_, index) => {
+    const k = index / (PUFFS - 1);
+    const chord = { x: start.x + (end.x - start.x) * k, y: start.y + (end.y - start.y) * k };
+    return {
+      at: step(chord, side, bow * (swing ? k * (2 - k) : 4 * k * (1 - k))),
+      across: PUFF_ACROSS[0] + PUFF_ACROSS[1] * k,
+      up: PUFF_UP[0] + PUFF_UP[1] * k,
+    };
+  });
+}
+
+/**
+ * How the dust's chain from the target's feet to a blinded neighbour's bends:
+ * straight, else bowed sideways a step at a time until no puff reaches over a
+ * band; every bow away from the Warrior first. Where its far end would lie in
+ * the target's column, as a neighbour due north of a lying target asks, it
+ * swings out and comes in to the neighbour's feet from the side. Straight when
+ * nothing clears.
+ */
+export function bowOf(
+  from: Point,
+  to: Point,
+  bands: readonly Band[],
+  warrior: Point | undefined,
+): Bow {
+  const clear = (bend: Bow): boolean =>
+    chainOf(from, to, bend).every((puff) =>
       [-puff.across, puff.across].every((dx) =>
         bands.every((band) => !overBand({ x: puff.at.x + dx, y: puff.at.y - puff.up }, band)),
       ),
     );
-  const straight = chain(0);
+  const straight = { bow: 0, swing: false };
   if (clear(straight)) {
     return straight;
   }
-  const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+  const way = along(from, to);
+  const side = turn(way, Math.PI / 2);
+  const mid = { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 };
   const away =
     warrior !== undefined && (warrior.x - mid.x) * side.x + (warrior.y - mid.y) * side.y > 0
       ? -1
@@ -223,14 +234,24 @@ export function dustOf(
   for (const swing of [false, true]) {
     for (const sign of [away, -away]) {
       for (let bow = DUST_BOW; bow <= DUST_WIDEST; bow += DUST_BOW) {
-        const puffs = chain(sign * bow, swing);
-        if (clear(puffs)) {
-          return puffs;
+        const bend = { bow: sign * bow, swing };
+        if (clear(bend)) {
+          return bend;
         }
       }
     }
   }
   return straight;
+}
+
+/** The dust's chain from the target's feet to a blinded neighbour's, bent as `bowOf` settles it. */
+export function dustOf(
+  from: Point,
+  to: Point,
+  bands: readonly Band[],
+  warrior: Point | undefined,
+): Puff[] {
+  return chainOf(from, to, bowOf(from, to, bands, warrior));
 }
 
 /** An ellipse round `at`, `across` by `up`. */
@@ -258,6 +279,15 @@ function blinded(hits: readonly ImpactHit[]): ImpactHit[] {
 }
 
 /**
+ * Each blinded neighbour's bend, settled on the strike's first frame and kept
+ * for its floor life, keyed on the neighbour's `applied`: the array its strike
+ * message carries for it alone, the same every frame. The bodies move under
+ * it; searching again each frame would cost a tenth of a frame's budget in an
+ * 8v8 clump, and the chain would jump from side to side.
+ */
+const settled = new WeakMap<readonly string[], Bow>();
+
+/**
  * The dust, on the floor: from the targeted hit to each blinded neighbour,
  * read off `frame.hits` itself, since a neighbour the hammer never touched has
  * no damage and no fall. Its puffs roll out toward the neighbour, all at once
@@ -274,7 +304,12 @@ export const dust: FramePayoff = (painter, frame) => {
   const chest = chestAt(target.at, target.tall);
   const bands = bandsOf(frame).filter((band) => band.at === target.at || !overBand(chest, band));
   for (const hit of blinded(frame.hits)) {
-    dustOf(target.at, hit.at, bands, frame.casterFeet).forEach((puff, index) => {
+    let bend = settled.get(hit.applied);
+    if (bend === undefined) {
+      bend = bowOf(target.at, hit.at, bands, frame.casterFeet);
+      settled.set(hit.applied, bend);
+    }
+    chainOf(target.at, hit.at, bend).forEach((puff, index) => {
       if (frame.reducedMotion || frame.age >= index * PUFF_STEP) {
         paintPuff(painter, puff, index / (PUFFS - 1), alpha);
       }

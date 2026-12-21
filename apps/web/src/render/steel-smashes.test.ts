@@ -420,11 +420,20 @@ const FALLEN: Partial<ImpactHit> = {
 function blind(x: number, y: number, applied: readonly string[] = ["blind"]): ImpactHit {
   return hit({ at: { x, y }, damage: 0, applied });
 }
+// Fresh hits each time: the dust settles its bow per hit, as for one strike.
 const BESIDE = {
-  east: blind(340, 300),
-  west: blind(260, 300),
-  north: blind(300, 260),
-  south: blind(300, 340),
+  get east() {
+    return blind(340, 300);
+  },
+  get west() {
+    return blind(260, 300);
+  },
+  get north() {
+    return blind(300, 260);
+  },
+  get south() {
+    return blind(300, 340);
+  },
 };
 
 /** A Belly Smash on the lying target with `neighbours` beside it. */
@@ -711,6 +720,33 @@ describe("Hammer Mastery, the smashes on the fallen (#5574)", () => {
         expect(point.y).toBeGreaterThanOrEqual(target.at.y - target.tall - 8);
       }
     }
+  });
+
+  it("Belly Smash in an all-blocked 8v8 clump: the bow is searched on the first frame only", () => {
+    // 16 bodies 30 by 20 px apart, 40 tall, 8 of them Blinded: most bows reach a band.
+    let reads = 0;
+    const counted = (x: number, y: number): Point => ({
+      get x() {
+        reads += 1;
+        return x;
+      },
+      y,
+    });
+    const bodies = Array.from({ length: 16 }, (_, index) => {
+      const at = counted(255 + 30 * (index % 4), 270 + 20 * Math.floor(index / 4));
+      return index === 5
+        ? hit({ ...FOE, at, tall: LYING })
+        : hit({ at, tall: 40, damage: 0, applied: index % 2 === 0 ? ["blind"] : [] });
+    });
+    const paint = (age: number): number => {
+      reads = 0;
+      ground("warrior.belly-smash", strike(age, { radius: 14, ...WARRIOR, hits: bodies }));
+      return reads;
+    };
+    const first = paint(0.05);
+    const later = paint(0.3);
+    expect(first).toBeGreaterThan(1_000);
+    expect(later).toBeLessThan(first / 50);
   });
 
   it.each(FIVE)("%s: every painted point lies inside its bounds, Warrior lost or not", (id) => {

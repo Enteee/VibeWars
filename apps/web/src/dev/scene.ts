@@ -329,7 +329,10 @@ async function mountMap(
  * fourth a critical hit, in turn: a team fight's sparks at their busiest
  * (#4659). With `?fire`, a Fire Magic signature strike lands every frame,
  * each skill in turn, on a body and the two beside it, every other one as
- * an area: eight fire elementalists at their busiest (#5279). With
+ * an area: eight fire elementalists at their busiest (#5279);
+ * `&firehits=<n>` lands each on a body and the `n - 1` after it, the first
+ * targeted, and `&fireapplied=<id>,<id>` gives every hit those in place of
+ * two conditions: a smash's Blind or Daze in a clump (#5574). With
  * `?fireareas`, a signature area, pulse or ward, lies under every body,
  * each skill in turn, laid again as it runs out: their floors, pulses,
  * edges and aftermaths at once (#5280, #5299); `?fireareas=<id>,<id>` keeps
@@ -373,6 +376,11 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
       SKILL_SIGNATURES[id]?.impact !== undefined &&
       (firePicked.length === 0 || firePicked.includes(id)),
   );
+  const fireHits = Number(query.get("firehits") ?? 3);
+  const fireApplied = query
+    .get("fireapplied")
+    ?.split(",")
+    .filter((id) => id !== "");
   const fireAreas = live && query.has("fireareas");
   // `?fireareas=a,b` lays only those areas, `?fireareas` every one.
   const areasPicked = (query.get("fireareas") ?? "").split(",").filter((id) => id !== "");
@@ -476,7 +484,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
           casterId: `scene-${String((target + count / 2) % count)}`,
           area: hits % 2 === 0 && at !== undefined ? { x: at.x, y: at.y, radius: 109 } : undefined,
           onCaster: false,
-          hits: [target, target + 1, target + 2].map((index) => ({
+          hits: Array.from({ length: fireHits }, (_, index) => target + index).map((index) => ({
             id: `scene-${String(index % count)}`,
             damage: index === target + 1 ? 2 : 1,
             burned: true,
@@ -489,7 +497,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             healthLost: 0,
             energyLost: 0,
             energyGained: false,
-            applied: [
+            applied: fireApplied?.slice() ?? [
               SCENE_CONDITIONS[index % 4] ?? "poison",
               SCENE_CONDITIONS[(index + 1) % 4] ?? "poison",
             ],
@@ -497,7 +505,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
             marked: false,
             interrupted: false,
             raised: false,
-            targeted: false,
+            targeted: index === target && query.has("firehits"),
             blocked: false,
             critical: false,
           })),
