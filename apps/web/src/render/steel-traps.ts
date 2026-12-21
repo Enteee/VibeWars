@@ -1,26 +1,37 @@
 /**
- * The Steel traps (#5582), after `docs/art/5273-steel-traps-study.md`: the
- * Ranger leaves something on the ground, and it goes off later, away from
- * the Ranger. This is the trap kit and the five that spring once and are
- * gone: Barbed Trap, Viper's Nest, Tripwire, Snare and Piercing Trap.
+ * The Steel traps (#5582, #5583), after `docs/art/5273-steel-traps-study.md`:
+ * the Ranger leaves something on the ground, and it goes off later, away
+ * from the Ranger. This is the trap kit, the five that spring once and are
+ * gone (Barbed Trap, Viper's Nest, Tripwire, Snare and Piercing Trap), the
+ * three that spring and pulse on (Flame, Dust and Spike Trap), Smoke Trap,
+ * and Healing Spring, a trap by type only.
  *
  * - **The laid thing**, a `groundAura` drawn only from the Ranger's team's
  *   own trap list (the host sends a foe none): one small flat shape at the
  *   centre, lit from the north-west with a short south-east shadow, still.
- *   The coil, the nest, the wire, the noose, the bodkin. No trigger ring:
- *   the trigger radius is not on the wire. When the trap leaves the list it
- *   fades as it lay, never a spring.
+ *   The coil, the nest, the wire, the noose, the bodkin, the pot, the bag,
+ *   the board, the bomb. No trigger ring: the trigger radius is not on the
+ *   wire. When the trap leaves the list it fades as it lay, never a spring.
+ *   The pulse area a sprung trap leaves under the same id is not `armed`, so
+ *   it draws none (`areaArtOf`): the renderer's plain area, for everyone.
+ * - **The well** (Healing Spring), a `groundPulse` everyone sees: a ring of
+ *   water and ten stones round the renderer's icon, and the welling at each
+ *   pulse on its schedule, whether or not anyone was healed.
  * - **The gather** (the cast): four bits of the trap drawn in to the
  *   Ranger's rim at the diagonals over the bar, gone under the body at the
  *   release.
  * - **The spring**, at the trap's centre (the message's `area`), over the
  *   renderer's area flash: the snap, the lash, the twang, the cinch, the
- *   bolt. The laying message has no hits and draws nothing.
+ *   bolt, the flare, the billow, the spikes, the smoke. Each later pulse of a
+ *   sprung trap is its own message and replays the spring. The laying
+ *   message has no hits and draws nothing.
  * - **The marks** on each body hit, keyed on its own fields, in the colour
  *   of the renderer's cue each hands over to: the nick (`damage`), the jaw
- *   (`crippled`), the bleed (`bleeding`), the fangs (`poison`), and
- *   Tripwire's trip (`knocked`) in the nick's place. Every mark faces the
- *   trap, never the Ranger, so a dead owner's trap draws the same.
+ *   (`crippled`), the bleed (`bleeding`), the fangs (`poison`), the lick
+ *   (`burned`), the veil (`blind`, its star with `dazed`), the snuff
+ *   (`interrupted`), the rise (`healed`), and Tripwire's trip or Spike
+ *   Trap's heave (`knocked`) in the nick's place. Every mark faces the trap,
+ *   never the Ranger, so a dead owner's trap draws the same.
  *
  * Nothing reaches a body's bar line (`underLine`); the spring holds under
  * the smallest body's standing on the trap's centre and, in each sprung
@@ -29,13 +40,15 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
-import { DROP_COLOUR, DUST_COLOUR } from "./body-conditions.js";
+import { DROP_COLOUR, DUST_COLOUR, SMOKE_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
 import { capped, clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
   CastArt,
   GroundAuraArt,
   GroundAuraFrame,
+  GroundPulseArt,
+  GroundPulseFrame,
   ImpactArt,
   ImpactFrame,
   ImpactHit,
@@ -44,11 +57,23 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { underLine } from "./spirit-weapon-vocab.js";
-import { OVER_HEAD } from "./steel-arrows.js";
-import { CHAR, VENOM, VENOM_DARK } from "./steel-venoms.js";
+import { OVER_HEAD, PLAIN, type Arrow } from "./steel-arrows.js";
+import { pinned } from "./steel-interrupts.js";
+import {
+  CHAR,
+  EMBER,
+  EMBER_TIP,
+  paintEmber,
+  paintTongue,
+  VENOM,
+  VENOM_DARK,
+} from "./steel-venoms.js";
 import {
   along,
   CASTER_TALL,
+  ELITE_GOLD,
+  ENERGY,
+  headAt,
   IRON,
   IRON_DARK,
   SPARK,
@@ -61,6 +86,8 @@ import {
 import { castAlpha, castK, topOf } from "./steel-wild.js";
 
 const TURN = 2 * Math.PI;
+const X: Point = { x: 1, y: 0 };
+const Y: Point = { x: 0, y: 1 };
 
 /** Board I's wood and rope, the study's `TRAP`. */
 const WOOD_LIT = 0xa8845a;
@@ -68,6 +95,20 @@ const WOOD_DARK = 0x3a2a18;
 const TWIG = 0x6e5432;
 const ROPE = 0xc8a874;
 const ROPE_DARK = 0x5e4a2c;
+const WOOD = 0x7a5a36;
+const CLAY = 0x6a4030;
+const CLAY_LIT = 0x9a6444;
+const GRIT = 0xa39478;
+const GRIT_LIT = 0xc4b698;
+const GRIT_DARK = 0x4a4234;
+const BOMB = 0x2c2c36;
+const BOMB_LIT = 0x5a5a6a;
+/** The blind cue's smoke edge: `SMOKE_COLOUR`'s own rim. */
+const SMOKE_EDGE = 0x7d7d99;
+const WATER = 0x9fe0d6;
+const WATER_DEEP = 0x2e6e68;
+const STONE = 0x9a958a;
+const STONE_DARK = 0x45413a;
 /** The bleed's dark edge under the cue's drop red. */
 const BLOOD_DARK = 0x3a0e0c;
 const SHADOW = 0x000000;
@@ -90,7 +131,16 @@ const MARK_REACH = 40;
 /** How long each mark lasts, s. */
 const NICK_SECONDS = 0.4;
 const MARK_SECONDS = 0.5;
-const TRIP_SECONDS = 0.4;
+const KNOCK_SECONDS = 0.4;
+const LICK_SECONDS = 0.45;
+const SNUFF_SECONDS = 0.4;
+const RISE_SECONDS = 0.6;
+/** Where the well's stones sit, u: outside the icon a pulse area keeps at its centre. */
+export const WELL_R = 15;
+/** How long the welling takes at each pulse, s. */
+export const WELLING_SECONDS = 0.6;
+/** Nothing caps a point by a body's line: the held painter has done it. */
+const NO_TOP = -Infinity;
 /** Under reduced motion a spring and its marks hold this far through. */
 const STILL_K = 0.5;
 
@@ -284,6 +334,111 @@ function bodkin(painter: SignaturePainter, p: Point, alpha: number): void {
   point(painter, { x: p.x, y: p.y + 0.8 }, 8, 2, alpha);
 }
 
+/** The pot: Flame Trap. A clay pot r 5.8 u seen from above, its lid split by an ember cross. */
+function pot(painter: SignaturePainter, p: Point, alpha: number): void {
+  shadow(painter, p, 6.5, 5, alpha);
+  painter.fillStyle(CLAY, alpha);
+  painter.fillCircle(p.x, p.y, 5.8);
+  painter.fillStyle(CLAY_LIT, alpha);
+  painter.fillCircle(p.x - 1.2, p.y - 1.2, 3.6);
+  ring(painter, p, 5.8, 0.8, WOOD_DARK, alpha);
+  for (const [half, width, colour] of [
+    [2.8, 1.8, CHAR],
+    [2.4, 0.9, EMBER],
+  ] as const) {
+    line(painter, [step(p, X, -half), step(p, X, half)], width, colour, alpha);
+    line(painter, [step(p, Y, -half), step(p, Y, half)], width, colour, alpha);
+  }
+  painter.fillStyle(EMBER_TIP, alpha);
+  painter.fillCircle(p.x, p.y, 0.9);
+}
+
+/** The bag: Dust Trap. A lumpy grit sack, dark under-lumps, a lit north-west face, its neck tied north. */
+function bag(painter: SignaturePainter, p: Point, alpha: number): void {
+  const lumps = [
+    [-2.4, 1, 4],
+    [2.4, 1.2, 3.8],
+    [0, -1, 4.2],
+  ] as const;
+  shadow(painter, p, 7, 5, alpha);
+  painter.fillStyle(GRIT_DARK, alpha);
+  for (const [dx, dy, r] of lumps) {
+    painter.fillCircle(p.x + dx, p.y + dy, r + 0.6);
+  }
+  painter.fillStyle(GRIT, alpha);
+  for (const [dx, dy, r] of lumps) {
+    painter.fillCircle(p.x + dx, p.y + dy, r);
+  }
+  painter.fillStyle(GRIT_LIT, alpha);
+  painter.fillCircle(p.x - 1.4, p.y - 1.6, 2.2);
+  const neck = { x: p.x, y: p.y - 4.8 };
+  line(painter, [step(neck, X, -1.6), step(neck, X, 1.6)], 1.6, ROPE_DARK, alpha);
+  painter.fillStyle(GRIT, alpha);
+  painter.fillPoints(
+    [
+      step(neck, X, -1.8),
+      { x: neck.x + 1.2, y: neck.y - 3 },
+      { x: neck.x - 1.2, y: neck.y - 3 },
+      step(neck, X, 1.8),
+    ],
+    true,
+  );
+}
+
+/** The board: Spike Trap, the elite. A plank 12 u across, gold-rimmed, a three-by-three grid of short points. */
+function board(painter: SignaturePainter, p: Point, alpha: number): void {
+  const plank = (inset: number): Point[] => [
+    { x: p.x - 6 + inset, y: p.y - 4.8 + inset },
+    { x: p.x + 6 - inset, y: p.y - 4.8 + inset },
+    { x: p.x + 6 - inset, y: p.y + 4.8 - inset },
+    { x: p.x - 6 + inset, y: p.y + 4.8 - inset },
+  ];
+  shadow(painter, p, 7.5, 5.5, alpha);
+  painter.fillStyle(WOOD_DARK, alpha);
+  painter.fillPoints(plank(0), true);
+  painter.fillStyle(WOOD, alpha);
+  painter.fillPoints(plank(0.8), true);
+  painter.lineStyle(0.8, ELITE_GOLD, alpha);
+  painter.strokePoints(plank(0), true);
+  for (let i = -1; i <= 1; i += 1) {
+    for (let j = -1; j <= 1; j += 1) {
+      point(painter, { x: p.x + i * 3.6, y: p.y + j * 3 + 1 }, 2.8, 0.9, alpha);
+    }
+  }
+}
+
+/** The bomb: Smoke Trap, the elite. A dark clay ball r 5.2 u under a gold band, a lit cap, its fuse unlit. */
+function bomb(painter: SignaturePainter, p: Point, alpha: number): void {
+  const fuse = on(p, 5, -Math.PI / 4);
+  shadow(painter, p, 6, 4.6, alpha);
+  painter.fillStyle(BOMB, alpha);
+  painter.fillCircle(p.x, p.y, 5.2);
+  painter.fillStyle(BOMB_LIT, alpha);
+  painter.fillCircle(p.x - 1.5, p.y - 1.5, 2.2);
+  ring(painter, p, 3.6, 0.8, ELITE_GOLD, alpha);
+  line(
+    painter,
+    [fuse, on(fuse, 3.2, -1.1), on(on(fuse, 3.2, -1.1), 4.6, -0.4)],
+    1,
+    ROPE_DARK,
+    alpha,
+  );
+}
+
+/** The well: Healing Spring. A ring of water r 12 to 15 u and ten stones on it, round the renderer's icon. */
+function well(painter: SignaturePainter, p: Point, alpha: number): void {
+  ring(painter, { x: p.x + 0.84, y: p.y + 1.12 }, WELL_R, 4, SHADOW, 0.3 * alpha);
+  ring(painter, p, WELL_R - 1.5, 4, WATER_DEEP, alpha);
+  ring(painter, p, WELL_R - 2, 1.6, WATER, 0.85 * alpha);
+  for (let index = 0; index < 10; index += 1) {
+    const q = on(p, WELL_R, (index * TURN) / 10 + 0.3);
+    painter.fillStyle(STONE_DARK, alpha);
+    painter.fillCircle(q.x, q.y, 2.2);
+    painter.fillStyle(STONE, alpha);
+    painter.fillCircle(q.x - 0.4, q.y - 0.5, 1.5);
+  }
+}
+
 // --- The gather: the cast ----------------------------------------------------------
 
 /** How far out the gather's bits start past the rim, and where they end inside it, u. */
@@ -314,6 +469,30 @@ const LOOP_BIT: Bit = (painter, p, _d, alpha) => {
 };
 const POINT_BIT: Bit = (painter, p, _d, alpha) => {
   point(painter, { x: p.x, y: p.y + 1.6 * BIT_SCALE }, 4 * BIT_SCALE, 1.1 * BIT_SCALE, alpha);
+};
+const EMBER_BIT: Bit = (painter, p, _d, alpha) => {
+  paintEmber(painter, p, 1.3 * BIT_SCALE, NO_TOP, alpha);
+};
+const GRIT_BIT: Bit = (painter, p, _d, alpha) => {
+  painter.fillStyle(GRIT_DARK, alpha);
+  painter.fillCircle(p.x, p.y, 2 * BIT_SCALE);
+  painter.fillStyle(GRIT, alpha);
+  painter.fillCircle(p.x, p.y, 1.4 * BIT_SCALE);
+};
+const SPIKE_BIT: Bit = (painter, p, _d, alpha) => {
+  point(painter, { x: p.x, y: p.y + 1.2 * BIT_SCALE }, 3 * BIT_SCALE, BIT_SCALE, alpha);
+};
+const BOMB_BIT: Bit = (painter, p, _d, alpha) => {
+  painter.fillStyle(BOMB, alpha);
+  painter.fillCircle(p.x, p.y, 1.8 * BIT_SCALE);
+  painter.fillStyle(ELITE_GOLD, alpha);
+  painter.fillCircle(p.x, p.y, 0.8 * BIT_SCALE);
+};
+const STONE_BIT: Bit = (painter, p, _d, alpha) => {
+  painter.fillStyle(STONE_DARK, alpha);
+  painter.fillCircle(p.x, p.y, 1.7 * BIT_SCALE);
+  painter.fillStyle(WATER, alpha);
+  painter.fillCircle(p.x, p.y, 1.1 * BIT_SCALE);
 };
 
 /** The gather: four bits drawn in from r+14 to the rim at the four diagonals over the bar. */
@@ -372,8 +551,14 @@ function laidAura(laid: Laid): GroundAuraArt {
 
 // --- The springs: at the trap's centre ---------------------------------------------
 
-/** A spring at `p`, `k` 0..1 through, faded `alpha`. */
-type Spring = (painter: SignaturePainter, p: Point, k: number, alpha: number) => void;
+/** A spring at `p`, `k` 0..1 through, faded `alpha`, for an area `radius` px across. */
+type Spring = (
+  painter: SignaturePainter,
+  p: Point,
+  k: number,
+  alpha: number,
+  radius: number,
+) => void;
 
 /** The snap: the coil broken open, its barbs thrown out flat 7 to 17 u, four bleeding flecks. */
 const snap: Spring = (painter, p, k, alpha) => {
@@ -482,6 +667,124 @@ const bolt: Spring = (painter, p, k, alpha) => {
     line(painter, [step(tip, d, 2), step(tip, d, 5)], 0.7, STEEL_EDGE, fade);
   }
 };
+
+/** The flare: board H's tongue three times off the pot, 9 to 15 u up, and six embers rising under the line. */
+const flare: Spring = (painter, p, k, alpha) => {
+  const h = 9 + 6 * Math.sin(Math.PI * k);
+  const fade = alpha * (1 - 0.4 * k);
+  painter.fillStyle(EMBER, 0.25 * fade);
+  painter.fillCircle(p.x, p.y, 7);
+  paintTongue(
+    painter,
+    step(p, X, -3),
+    unitAt(-Math.PI / 2 - 0.25),
+    { h: h * 0.75, w: 2.2 },
+    NO_TOP,
+    fade,
+  );
+  paintTongue(
+    painter,
+    step(p, X, 3),
+    unitAt(-Math.PI / 2 + 0.25),
+    { h: h * 0.75, w: 2.2 },
+    NO_TOP,
+    fade,
+  );
+  paintTongue(painter, p, { x: 0, y: -1 }, { h, w: 2.8 }, NO_TOP, fade);
+  for (let index = 0; index < 6; index += 1) {
+    const q = { x: p.x + (index - 2.5) * 2.6, y: p.y - (5 + 8 * k + (index % 2) * 1.5) };
+    paintEmber(painter, q, 1.1, NO_TOP, fade * (1 - 0.4 * k));
+  }
+};
+
+/** A soft cloud of four discs round `p`, `r` u, edged `dark`. */
+function cloud(
+  painter: SignaturePainter,
+  p: Point,
+  r: number,
+  fill: number,
+  dark: number,
+  alpha: number,
+): void {
+  const parts = [
+    [-0.75, 0.2, 0.7],
+    [0.75, 0.25, 0.65],
+    [0, -0.3, 1],
+    [0, 0.45, 0.6],
+  ] as const;
+  painter.fillStyle(dark, 0.9 * alpha);
+  for (const [dx, dy, share] of parts) {
+    painter.fillCircle(p.x + r * dx, p.y + r * dy, r * share + 0.6);
+  }
+  painter.fillStyle(fill, alpha);
+  for (const [dx, dy, share] of parts) {
+    painter.fillCircle(p.x + r * dx, p.y + r * dy, r * share);
+  }
+}
+
+/** The billow: eight grit clouds rolling out low from the bag to 0.45 of the area, under the bodies. */
+const billow: Spring = (painter, p, k, alpha, radius) => {
+  const fade = alpha * (1 - 0.55 * k);
+  cloud(painter, p, 4.5, GRIT_LIT, GRIT_DARK, fade);
+  for (let index = 0; index < 8; index += 1) {
+    const q = on(p, 6 + (radius * 0.45 - 6) * k, (index * TURN) / 8 + 0.4);
+    cloud(painter, q, 2.6 + 1.6 * k, GRIT, GRIT_DARK, 0.85 * fade);
+  }
+};
+
+/** Where the spikes stand off the board, u, and how tall each is at full thrust. */
+const SPIKES = [
+  [-7, 1, 9],
+  [-3.5, -2.5, 12],
+  [0, 2, 15],
+  [3.5, -2.5, 12.5],
+  [7, 1, 9.5],
+  [-3, 5, 10],
+  [3.5, 5.5, 10.5],
+] as const;
+
+/** The spikes: seven steel points thrust up 9 to 15 u round the elite's gold ring, settling a little. */
+const spikes: Spring = (painter, p, k, alpha) => {
+  const up = k < 0.25 ? k / 0.25 : 1 - (0.3 * (k - 0.25)) / 0.75;
+  const fade = alpha * (1 - 0.3 * k);
+  ring(painter, p, 8, 0.9, ELITE_GOLD, 0.9 * fade);
+  for (const [dx, dy, h] of SPIKES) {
+    point(painter, { x: p.x + dx, y: p.y + dy }, h * Math.max(0.2, up), 2.1, fade);
+  }
+};
+
+/** The smoke: a ring of the blind cue's dark clouds rolling out low to 0.5 of the area round the gold ring. */
+const smoke: Spring = (painter, p, k, alpha, radius) => {
+  const fade = alpha * (1 - 0.5 * k);
+  ring(painter, p, 7, 0.9, ELITE_GOLD, 0.9 * fade);
+  cloud(painter, p, 5, SMOKE_COLOUR, SMOKE_EDGE, 0.95 * fade);
+  for (let index = 0; index < 10; index += 1) {
+    const q = on(p, 8 + (radius * 0.5 - 8) * k, (index * TURN) / 10);
+    cloud(painter, q, 3 + 2 * k, SMOKE_COLOUR, SMOKE_EDGE, 0.8 * fade);
+  }
+};
+
+/** The welling: water rising off the stones and a ripple running out to the area's edge, `k` through. */
+function welling(
+  painter: SignaturePainter,
+  p: Point,
+  radius: number,
+  k: number,
+  alpha: number,
+): void {
+  const fade = alpha * (1 - 0.6 * k);
+  ring(painter, p, WELL_R + (radius - WELL_R) * k, 1.2, WATER, 0.85 * fade);
+  ring(painter, p, WELL_R + (radius - WELL_R) * 0.6 * k, 0.7, WATER, 0.5 * fade);
+  ring(painter, p, WELL_R - 1.5, 3, WATER, 0.6 * fade);
+  for (let index = 0; index < 6; index += 1) {
+    const q = on(p, WELL_R - 1.5, (index * TURN) / 6 + 0.55);
+    const y = q.y - (2 + 4 * Math.sin(Math.PI * k));
+    painter.fillStyle(WATER_DEEP, fade);
+    painter.fillCircle(q.x, y, 1.3);
+    painter.fillStyle(WATER, fade);
+    painter.fillCircle(q.x, y, 0.85);
+  }
+}
 
 // --- The marks on each body the spring took ----------------------------------------
 
@@ -603,18 +906,99 @@ function trip(painter: SignaturePainter, t: Point, alpha: number): void {
   );
 }
 
+/** The heave: three points standing up under the renderer's lying body along its south edge. */
+function heave(painter: SignaturePainter, t: Point, alpha: number): void {
+  for (const dx of [-7, 0, 7]) {
+    point(painter, { x: t.x + dx, y: t.y + 12.5 }, dx === 0 ? 6 : 4.5, 1.3, alpha);
+  }
+}
+
+/** The lick: two of board H's tongues off the legs and an ember, `k` through. */
+function lick(painter: SignaturePainter, t: Point, k: number, alpha: number): void {
+  const l = legs(t);
+  const h = 5 + 3 * Math.sin(Math.PI * k);
+  paintTongue(painter, step(l, X, -3), { x: 0, y: -1 }, { h, w: 1.8 }, NO_TOP, alpha);
+  paintTongue(painter, step(l, X, 2.6), { x: 0, y: -1 }, { h: h * 0.8, w: 1.6 }, NO_TOP, alpha);
+  paintEmber(painter, { x: l.x + 0.2 * (h + 1), y: l.y - (h + 1) }, 1, NO_TOP, alpha);
+}
+
+/** The veil: a band of the blind cue's smoke across the head, edged; with `dazed` one pale star at its end. */
+function veil(painter: SignaturePainter, hit: ImpactHit, dazed: boolean, alpha: number): void {
+  const head = headAt(hit.at, hit.tall);
+  const h = { x: head.x, y: head.y + 2 };
+  const band = [
+    { x: h.x - 8.5, y: h.y + 1 },
+    { x: h.x, y: h.y - 0.5 },
+    { x: h.x + 8.5, y: h.y + 1 },
+  ];
+  line(painter, band, 4.6, SMOKE_EDGE, 0.9 * alpha);
+  line(painter, band, 3.2, SMOKE_COLOUR, 0.95 * alpha);
+  if (dazed) {
+    star(
+      painter,
+      { x: h.x + 9.5, y: Math.max(h.y + 0.5, topOf(hit.at, hit.tall) + 2.8) },
+      2.8,
+      SPARK_COLOUR,
+      alpha,
+    );
+  }
+}
+
+/** Smoke Trap's snuff as board B places it: the near hand, faced to the trap. */
+const SNUFFED: Arrow = { ...PLAIN, id: "ranger.smoke-trap" };
+
+/** The snuff: an Energy-blue spark at the near hand, half put out under a cap of the blind smoke. */
+function snuff(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit, alpha: number): void {
+  const { hand } = pinned({ ...frame, caster: frame.at }, hit, SNUFFED);
+  const h = { x: hand.x, y: hand.y + 1 };
+  star(painter, h, 5, ENERGY, 0.9 * alpha);
+  painter.fillStyle(STEEL_EDGE, alpha);
+  painter.fillCircle(h.x, h.y, 1.2);
+  const cap = ellipse({ x: h.x, y: h.y - 2.2 }, 4.6, 2.4);
+  painter.fillStyle(SMOKE_COLOUR, 0.95 * alpha);
+  painter.fillPoints(cap, true);
+  painter.lineStyle(0.8, SMOKE_EDGE, alpha);
+  painter.strokePoints(cap, true);
+}
+
+/** The rise: a pale water ring at the body's feet and three drops up its south side, `k` through. */
+function rise(painter: SignaturePainter, t: Point, k: number, alpha: number): void {
+  const l = { x: t.x, y: t.y + ACTOR_RADIUS + 2 };
+  painter.lineStyle(1, WATER, 0.9 * alpha * (1 - 0.4 * k));
+  painter.strokePoints(ellipse(l, 7 + 3 * k, 2.6 + k), true);
+  for (const [dx, dy] of [
+    [-5, 2],
+    [0, 5],
+    [5, 3],
+  ] as const) {
+    const q = { x: l.x + dx, y: l.y - (dy + 6 * k) };
+    painter.fillStyle(WATER_DEEP, alpha);
+    painter.fillCircle(q.x, q.y, 1.3);
+    painter.fillStyle(WATER, alpha);
+    painter.fillCircle(q.x, q.y, 0.85);
+  }
+}
+
 // --- The impact --------------------------------------------------------------------
 
-/** One single-spring trap: its laid thing, its gather's bit, its spring and how long that takes. */
+/** A knockdown's look in the nick's place, at the lying body's centre. */
+type Knock = (painter: SignaturePainter, t: Point, alpha: number) => void;
+
+/** One trap: its laid thing, its gather's bit, its spring and how long that takes. */
 interface Trap {
   readonly laid: Laid;
   readonly bit: Bit;
   readonly spring: Spring;
   readonly seconds: number;
-  /** Whether the spring flies (over bodies): the bolt. Every other one lies on the ground. */
+  /** Whether the spring flies (over bodies): the bolt, the flare, the spikes. Every other one lies on the ground. */
   readonly air: boolean;
-  /** Whether its `knocked` is the trip, drawn in the nick's place: Tripwire. */
-  readonly trips: boolean;
+  /**
+   * Whether it rolls out wide over the area, the billow and the smoke: held only under the
+   * lines of the bodies it took, never flattened to the centre's.
+   */
+  readonly wide: boolean;
+  /** Its `knocked`, drawn in the nick's place: Tripwire's trip, Spike Trap's heave. */
+  readonly knock: Knock | undefined;
 }
 
 /** How far through `seconds` a beat is, eased; held at `STILL_K` under reduced motion. */
@@ -671,45 +1055,67 @@ function underLines(
 }
 
 /**
- * The spring, held under the bar line of the smallest body standing on the trap's centre and
- * under each sprung body's own line in its column.
+ * The spring, held under each sprung body's own line in its column and, unless it rolls out
+ * wide, under the bar line of the smallest body standing on the trap's centre.
  */
 function paintSpring(painter: SignaturePainter, frame: ImpactFrame, trap: Trap): void {
   if (!showing(frame, trap.seconds)) {
     return;
   }
-  const held = underLines(painter, frame.at.y - SMALL_TALL - OVER_HEAD, frame.hits);
-  trap.spring(held, frame.at, kOf(frame, trap.seconds), fadeOf(frame, trap.seconds));
+  const top = trap.wide ? NO_TOP : frame.at.y - SMALL_TALL - OVER_HEAD;
+  const held = underLines(painter, top, frame.hits);
+  trap.spring(held, frame.at, kOf(frame, trap.seconds), fadeOf(frame, trap.seconds), frame.radius);
 }
 
-/** The marks on one body the spring took, keyed on its own fields, facing the trap. */
+/** The marks on one body a trap took, keyed on its own fields, facing the trap. */
 function paintMarks(
   painter: SignaturePainter,
   frame: ImpactFrame,
   hit: ImpactHit,
-  trap: Trap,
+  knock: Knock | undefined,
 ): void {
   const held = underLine(painter, topOf(hit.at, hit.tall));
-  if (hit.knocked && trap.trips) {
-    if (showing(frame, TRIP_SECONDS)) {
-      trip(held, hit.at, fadeOf(frame, TRIP_SECONDS));
+  if (hit.knocked && knock !== undefined) {
+    if (showing(frame, KNOCK_SECONDS)) {
+      knock(held, hit.at, fadeOf(frame, KNOCK_SECONDS));
     }
   } else if (hit.damage >= 1 && showing(frame, NICK_SECONDS)) {
     nick(held, hit.at, frame.at, fadeOf(frame, NICK_SECONDS));
   }
-  if (!showing(frame, MARK_SECONDS)) {
-    return;
+  if (showing(frame, MARK_SECONDS)) {
+    const alpha = fadeOf(frame, MARK_SECONDS);
+    if (hit.applied.includes("crippled")) {
+      jaw(held, hit.at, alpha);
+    }
+    if (hit.applied.includes("bleeding")) {
+      bleed(held, hit.at, alpha);
+    }
+    if (hit.applied.includes("poison")) {
+      fangs(held, hit.at, kOf(frame, MARK_SECONDS), alpha);
+    }
+    if (hit.applied.includes("blind")) {
+      veil(held, hit, hit.applied.includes("dazed"), alpha);
+    }
   }
-  const alpha = fadeOf(frame, MARK_SECONDS);
-  if (hit.applied.includes("crippled")) {
-    jaw(held, hit.at, alpha);
+  if (hit.burned && showing(frame, LICK_SECONDS)) {
+    lick(held, hit.at, kOf(frame, LICK_SECONDS), fadeOf(frame, LICK_SECONDS));
   }
-  if (hit.applied.includes("bleeding")) {
-    bleed(held, hit.at, alpha);
+  if (hit.interrupted && showing(frame, SNUFF_SECONDS)) {
+    snuff(held, frame, hit, fadeOf(frame, SNUFF_SECONDS));
   }
-  if (hit.applied.includes("poison")) {
-    fangs(held, hit.at, kOf(frame, MARK_SECONDS), alpha);
+  if (hit.healed >= 1 && showing(frame, RISE_SECONDS)) {
+    rise(held, hit.at, kOf(frame, RISE_SECONDS), fadeOf(frame, RISE_SECONDS));
   }
+}
+
+/** The bounds of every mark round an area at `x`, `y`. */
+function markBounds(x: number, y: number, radius: number): Box {
+  return {
+    left: x - radius - MARK_REACH,
+    top: y - radius - MARK_REACH,
+    right: x + radius + MARK_REACH,
+    bottom: y + radius + MARK_REACH,
+  };
 }
 
 function springImpact(trap: Trap): ImpactArt {
@@ -729,15 +1135,10 @@ function springImpact(trap: Trap): ImpactArt {
         paintSpring(painter, frame, trap);
       }
       for (const hit of frame.hits) {
-        paintMarks(painter, frame, hit, trap);
+        paintMarks(painter, frame, hit, trap.knock);
       }
     },
-    bounds: (x, y, radius): Box => ({
-      left: x - radius - MARK_REACH,
-      top: y - radius - MARK_REACH,
-      right: x + radius + MARK_REACH,
-      bottom: y + radius + MARK_REACH,
-    }),
+    bounds: markBounds,
   };
 }
 
@@ -755,7 +1156,8 @@ export const BARBED_TRAP = trapSignature({
   spring: snap,
   seconds: 0.4,
   air: false,
-  trips: false,
+  wide: false,
+  knock: undefined,
 });
 export const VIPERS_NEST = trapSignature({
   laid: nest,
@@ -763,7 +1165,8 @@ export const VIPERS_NEST = trapSignature({
   spring: lash,
   seconds: 0.45,
   air: false,
-  trips: false,
+  wide: false,
+  knock: undefined,
 });
 export const TRIPWIRE = trapSignature({
   laid: wire,
@@ -771,7 +1174,8 @@ export const TRIPWIRE = trapSignature({
   spring: twang,
   seconds: 0.3,
   air: false,
-  trips: true,
+  wide: false,
+  knock: trip,
 });
 export const SNARE = trapSignature({
   laid: noose,
@@ -779,7 +1183,8 @@ export const SNARE = trapSignature({
   spring: cinch,
   seconds: 0.3,
   air: false,
-  trips: false,
+  wide: false,
+  knock: undefined,
 });
 export const PIERCING_TRAP = trapSignature({
   laid: bodkin,
@@ -787,5 +1192,114 @@ export const PIERCING_TRAP = trapSignature({
   spring: bolt,
   seconds: 0.3,
   air: true,
-  trips: false,
+  wide: false,
+  knock: undefined,
+});
+
+// The multi-pulse and odd traps (#5583): each later pulse of a sprung trap is its own message
+// under the same id, and replays the spring.
+
+export const FLAME_TRAP = trapSignature({
+  laid: pot,
+  bit: EMBER_BIT,
+  spring: flare,
+  seconds: 0.45,
+  air: true,
+  wide: false,
+  knock: undefined,
+});
+export const DUST_TRAP = trapSignature({
+  laid: bag,
+  bit: GRIT_BIT,
+  spring: billow,
+  seconds: 0.5,
+  air: false,
+  wide: true,
+  knock: undefined,
+});
+export const SPIKE_TRAP = trapSignature({
+  laid: board,
+  bit: SPIKE_BIT,
+  spring: spikes,
+  seconds: 0.35,
+  air: true,
+  wide: false,
+  knock: heave,
+});
+export const SMOKE_TRAP = trapSignature({
+  laid: bomb,
+  bit: BOMB_BIT,
+  spring: smoke,
+  seconds: 0.5,
+  air: false,
+  wide: true,
+  knock: undefined,
+});
+
+/** The welling's `k` and fade at `clock` for each pulse still welling; one held frame under reduced motion. */
+function wellings(frame: GroundPulseFrame): { k: number; alpha: number }[] {
+  return frame.pulses.flatMap((pulse) => {
+    const age = frame.clock - pulse;
+    if (age < 0 || age >= WELLING_SECONDS) {
+      return [];
+    }
+    return frame.reducedMotion
+      ? [{ k: STILL_K, alpha: 1 }]
+      : [
+          {
+            k: easeOut(age / WELLING_SECONDS),
+            alpha: 1 - clamp01((age / WELLING_SECONDS - 0.6) / 0.4),
+          },
+        ];
+  });
+}
+
+/** The well: a pulse area everyone sees, the welling at each scheduled pulse. */
+const WELL: GroundPulseArt = {
+  paintGround(painter, frame) {
+    if (frame.clock < frame.endsAt) {
+      well(painter, frame, 1);
+    }
+  },
+  paintBurst(painter, frame) {
+    for (const { k, alpha } of wellings(frame)) {
+      welling(painter, frame, frame.radius, k, alpha);
+    }
+  },
+  paintAir() {
+    // The welling lies on the ground, under the bodies it heals.
+  },
+  paintAftermath(painter, frame, alpha) {
+    well(painter, frame, alpha);
+  },
+  poolShare: () => POOL_SHARE,
+  aftermathSeconds: LAID_FADE,
+  shake: { ms: 0, intensity: 0 },
+  ownFire: false,
+  bounds: (x, y, radius) => ({
+    left: x - radius - 2,
+    top: y - radius - 2,
+    right: x + radius + 2,
+    bottom: y + radius + 2,
+  }),
+};
+
+/** Healing Spring's pulse messages: the rise on each body healed, nothing of the well's own. */
+const RISE_LAND: ImpactArt = {
+  life: () => RISE_SECONDS,
+  paintGround() {
+    // The welling is the well's, on its schedule: a pulse that healed nobody sends no message.
+  },
+  paintAir(painter, frame) {
+    for (const hit of frame.hits) {
+      paintMarks(painter, frame, hit, undefined);
+    }
+  },
+  bounds: markBounds,
+};
+
+export const HEALING_SPRING = capped({
+  cast: gather(STONE_BIT),
+  groundPulse: WELL,
+  impact: RISE_LAND,
 });

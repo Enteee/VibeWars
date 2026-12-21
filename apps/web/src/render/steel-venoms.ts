@@ -203,7 +203,7 @@ function paintDrop(
 }
 
 /** An ember at `p`: a flame dot of `r` u with a pale core over a char halo. */
-function paintEmber(
+export function paintEmber(
   painter: SignaturePainter,
   at: Point,
   r: number,
@@ -594,7 +594,7 @@ const UP: Point = { x: 0, y: -1 };
 const DOWN: Point = { x: 0, y: 1 };
 
 /** A flame tongue standing `h` u off `base` along `d`, `w` u wide at its root, a pale core; each point under `top`. */
-function paintTongue(
+export function paintTongue(
   painter: SignaturePainter,
   base: Point,
   d: Point,

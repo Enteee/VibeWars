@@ -790,6 +790,7 @@ function fireArea(
     dashed: index % 2 === 1,
     endsAt: (round + 1) * FIRE_AREA_SECONDS - index,
     durationSeconds: FIRE_AREA_SECONDS,
+    armed: false,
   };
 }
 

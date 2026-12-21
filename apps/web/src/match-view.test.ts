@@ -121,6 +121,35 @@ describe("outcomeArrived (#2692)", () => {
 });
 
 describe("toArenaSnapshot", () => {
+  it("arms the team's own traps only, never the ground everyone sees (#5583)", () => {
+    const ground = {
+      id: 7,
+      skillId: "ranger.flame-trap",
+      team: 0,
+      x: 100,
+      y: 100,
+      layer: 0,
+      radius: 81,
+      endsAt: 3,
+      durationSeconds: 3,
+    };
+    const trap = { ...ground, id: 8, endsAt: 90, durationSeconds: 90 };
+    const snapshot = { ...match([player("me", 0)]), groundEffects: [ground], traps: [trap] };
+    const arena = toArenaSnapshot(
+      snapshot,
+      new KnockdownLengths(),
+      [],
+      [],
+      undefined,
+      undefined,
+      undefined,
+    );
+    expect(arena.groundEffects.map(({ id, armed }) => [id, armed])).toEqual([
+      [7, false],
+      [8, true],
+    ]);
+  });
+
   it("drops the target ring once Esc's clear lands (#1151, #4413)", () => {
     const foe = { ...player("foe", 0), team: 1 };
     const targeted = match([{ ...player("me", 0), targetSessionId: "foe" }, foe]);
