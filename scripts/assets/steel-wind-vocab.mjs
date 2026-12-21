@@ -508,5 +508,12 @@ export const steelWindVocab = (S) => {
     PATCH_K,
     famineBite,
     caught,
+    // the patch grammar, for board L to draw in
+    at,
+    blot,
+    castShadow,
+    goldRim,
+    litEdge,
+    SQ,
   };
 };
