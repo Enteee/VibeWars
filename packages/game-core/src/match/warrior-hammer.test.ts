@@ -380,6 +380,13 @@ describe("the standing blows' events, what their signatures key on (#5573)", () 
     expect(applied(swing(arena(), "warrior.staggering-blow"))).toEqual(["weakness"]);
   });
 
+  it("Crushing Blow logs Deep Wound on a knocked-down foe only (#5574)", () => {
+    expect(applied(swing(arena(), "warrior.crushing-blow"))).toEqual([]);
+    const sim = arena();
+    combatant(sim, "t").knockdownRemaining = KNOCKDOWN_SECONDS;
+    expect(applied(swing(sim, "warrior.crushing-blow"))).toEqual(["deep-wound"]);
+  });
+
   it("Mighty Blow logs a damage and no status", () => {
     const entry = swing(arena(), "warrior.mighty-blow");
     expect(damageTo(entry, "t")).toBeGreaterThan(0);

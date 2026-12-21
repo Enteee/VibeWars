@@ -1,6 +1,6 @@
 import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { FLAKE_COLOUR } from "./body-conditions.js";
+import { DUST_COLOUR, FLAKE_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
 import { STANCE_BAND_OFFSET, STANCE_COLOUR } from "./body-rings.js";
 import type { Box } from "./graphics-cull.js";
 import {
@@ -15,6 +15,7 @@ import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
 import { CRIT_FLASH } from "./steel-axe.js";
 import { BLOW_SECONDS, paintWeight, struck } from "./steel-blows.js";
 import { overBand, PRINT_HALF, SMASH_WIDE } from "./steel-hammers.js";
+import { DUST_SHADE } from "./steel-smashes.js";
 import { THROW_RISE } from "./steel-sweeps.js";
 import {
   CASTER_TALL,
@@ -399,5 +400,429 @@ describe("Hammer Mastery, the standing blows (#5573)", () => {
   it.each(SIX)("%s: gone by the blow's end, the glint a frame after", (id) => {
     expect(smashes(air(id, land(BLOW_SECONDS + 0.01, ALL, { energy: true })))).toEqual([]);
     expect(air(id, land(BLOW_SECONDS + 0.1, ALL, { energy: true }))).toEqual([]);
+  });
+});
+
+const FIVE = [
+  "warrior.crushing-blow",
+  "warrior.overbearing-smash",
+  "warrior.belly-smash",
+  "warrior.pulverizing-smash",
+  "warrior.renewing-smash",
+] as const;
+const WOUNDS: readonly string[] = ["warrior.crushing-blow", "warrior.pulverizing-smash"];
+/** Every payoff the five key on, at once, on a critted foe. */
+const FALLEN: Partial<ImpactHit> = {
+  critical: true,
+  applied: ["weakness", "deep-wound", "dazed"],
+};
+/** A neighbour the splash Blinded: no damage, no fall, not the target. */
+function blind(x: number, y: number, applied: readonly string[] = ["blind"]): ImpactHit {
+  return hit({ at: { x, y }, damage: 0, applied });
+}
+// Fresh hits each time: the dust settles its bow per hit, as for one strike.
+const BESIDE = {
+  get east() {
+    return blind(340, 300);
+  },
+  get west() {
+    return blind(260, 300);
+  },
+  get north() {
+    return blind(300, 260);
+  },
+  get south() {
+    return blind(300, 340);
+  },
+};
+
+/** A Belly Smash on the lying target with `neighbours` beside it. */
+function belly(
+  age: number,
+  neighbours: readonly ImpactHit[],
+  frame: Partial<ImpactFrame> = {},
+  at: Partial<ImpactHit> = {},
+): ImpactFrame {
+  return strike(age, {
+    radius: 14,
+    ...WARRIOR,
+    hits: [hit({ ...FOE, tall: LYING, ...at }), ...neighbours],
+    ...frame,
+  });
+}
+
+/** Every Warrior placing, target and neighbour the clamps are held to. */
+function fallenFrames(age: number): ImpactFrame[] {
+  const placings = [
+    { warrior: WARRIOR, beside: [BESIDE.east, BESIDE.north, BESIDE.south] },
+    { warrior: EAST, beside: [BESIDE.west, BESIDE.north, BESIDE.south] },
+    { warrior: NORTH, beside: [BESIDE.east, BESIDE.west, BESIDE.south] },
+    { warrior: SOUTH, beside: [BESIDE.east, BESIDE.west, BESIDE.north] },
+  ];
+  return [{}, FALLEN, { tall: LYING }, { ...FALLEN, tall: LYING }].flatMap((field) => [
+    ...placings.flatMap(({ warrior, beside }) => [
+      land(age, field, { ...warrior, energy: true }),
+      belly(age, beside, { ...warrior, energy: true }, field),
+      ...beside.map((one) => belly(age, [one], { ...warrior, energy: true }, field)),
+    ]),
+    land(age, { ...field, ...FACING_NORTH }, { ...GONE, energy: true }),
+    land(age, { ...field, ...FACING_SOUTH }, { ...GONE, energy: true }),
+    belly(age, [BESIDE.north, BESIDE.east], GONE, { ...field, ...FACING_SOUTH }),
+    land(age, { ...field, dead: true }, { ...NORTH, energy: true }),
+  ]);
+}
+
+/** The dust's tan puffs. */
+function puffs(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.name === "fillPoints" && mark.colour === DUST_COLOUR);
+}
+
+/** The ringing's sparks, and their lit tails. */
+function sparks(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.name === "fillPoints" && mark.colour === SPARK_COLOUR);
+}
+
+function tails(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.name === "strokePoints" && mark.colour === SPARK_COLOUR);
+}
+
+function extent(points: readonly Point[]): { across: number; up: number } {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  return {
+    across: Math.max(...xs) - Math.min(...xs),
+    up: Math.max(...ys) - Math.min(...ys),
+  };
+}
+
+describe("Hammer Mastery, the smashes on the fallen (#5574)", () => {
+  it.each(FIVE)("%s: an attack with an impact and nothing else, with casterBounds", (id) => {
+    expect(getSkill(id)?.type).toBe("attack");
+    const signature = signatureOf(id);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.cast).toBeUndefined();
+    expect(signature?.onBody).toBeUndefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+    expect(getSkill(id)?.elite === true).toBe(false);
+  });
+
+  it.each(FIVE)(
+    "%s: Hammer Bash's smash on a standing and a lying foe alike, no lying branch",
+    (id) => {
+      for (const tall of [28, LYING]) {
+        for (const frame of [land(0.05, { tall }), land(0.05, { tall, critical: true }, SOUTH)]) {
+          expect(painted(id, frame)).toEqual(painted("warrior.hammer-bash", frame));
+        }
+      }
+    },
+  );
+
+  it.each(FIVE)(
+    "%s: one smash and one print per struck hit, 7 u, print 1, stamp 1, no hairline",
+    (id) => {
+      const drawn = air(id, land(0.05, { tall: LYING }));
+      expect(smashes(drawn)).toHaveLength(1);
+      expect(prints(drawn)).toHaveLength(1);
+      expect(capWidth(drawn)).toBeCloseTo(SMASH_WIDE, 5);
+      expect(printAcross(drawn)).toBeCloseTo(2 * PRINT_HALF, 5);
+      expect(coloured(drawn, ELITE_GOLD)).toEqual([]);
+      for (const age of [0.05, 0.3]) {
+        const frame = land(age, { ...FALLEN, tall: LYING });
+        expect(ground(id, frame)).toEqual(weight(frame));
+      }
+    },
+  );
+
+  it.each(FIVE)("%s: no smash, print or weight on a Belly Smash neighbour", (id) => {
+    const frame = belly(0.05, [BESIDE.east, BESIDE.north]);
+    expect(smashes(air(id, frame))).toHaveLength(1);
+    expect(prints(air(id, frame))).toHaveLength(1);
+    const weights = ground(id, frame).filter((mark) => mark.colour !== DUST_COLOUR);
+    expect(weights.filter((mark) => mark.colour !== DUST_SHADE)).toEqual(weight(frame));
+  });
+
+  it.each(FIVE)("%s: nothing changes with the damage", (id) => {
+    expect(painted(id, land(0.05, { ...FALLEN, damage: 40 }))).toEqual(
+      painted(id, land(0.05, FALLEN)),
+    );
+  });
+
+  it.each(FIVE)("%s: the crit mark once per critted struck hit", (id) => {
+    expect(coloured(air(id, land(0.05)), CRIT_FLASH)).toEqual([]);
+    const two = strike(0.05, {
+      radius: 14,
+      ...WARRIOR,
+      hits: [
+        hit({ ...FOE, critical: true }),
+        hit({ at: { x: 330, y: 330 }, critical: true }),
+        hit({ at: { x: 330, y: 270 } }),
+        hit({ at: { x: 360, y: 300 }, critical: true, damage: 0 }),
+      ],
+    });
+    const one = coloured(air(id, land(0.05, { critical: true })), CRIT_FLASH).length;
+    expect(one).toBeGreaterThan(0);
+    expect(coloured(air(id, two), CRIT_FLASH)).toHaveLength(2 * one);
+  });
+
+  it.each(FIVE)(
+    "%s: the wound at the print only with a Deep Wound, on Crushing and Pulverizing",
+    (id) => {
+      expect(coloured(air(id, land(0.05)), WOUND)).toEqual([]);
+      expect(coloured(air(id, land(0.05, { applied: ["weakness", "dazed"] })), WOUND)).toEqual([]);
+      const drawn = air(id, land(0.05, { applied: ["deep-wound"], tall: LYING }));
+      expect(coloured(drawn, WOUND)).toHaveLength(WOUNDS.includes(id) ? 1 : 0);
+      if (WOUNDS.includes(id)) {
+        expect(coloured(drawn, WOUND)).toEqual(
+          coloured(
+            air("warrior.fierce-blow", land(0.05, { applied: ["deep-wound"], tall: LYING })),
+            WOUND,
+          ),
+        );
+      }
+    },
+  );
+
+  it.each(FIVE)("%s: the dulling only with Weakness, on Pulverizing Smash only", (id) => {
+    const dulls = id === "warrior.pulverizing-smash";
+    expect(flakes(air(id, land(0.05, { applied: ["weakness"] })))).toHaveLength(dulls ? 3 : 0);
+    expect(flakes(air(id, land(0.05, { applied: ["deep-wound", "dazed"] })))).toEqual([]);
+  });
+
+  it("Pulverizing Smash critted with both payoffs: the gash, the flakes and the mark each once", () => {
+    const drawn = air("warrior.pulverizing-smash", land(0.05, { ...FALLEN, tall: LYING }));
+    expect(coloured(drawn, WOUND)).toHaveLength(1);
+    expect(flakes(drawn)).toHaveLength(3);
+    expect(coloured(drawn, CRIT_FLASH).length).toBeGreaterThan(0);
+  });
+
+  it.each(FIVE)("%s: the glint only with the frame's energy, on Renewing Smash only", (id) => {
+    const glints = id === "warrior.renewing-smash";
+    expect(coloured(air(id, land(0.15)), ENERGY)).toEqual([]);
+    const frame = land(0.15, { tall: LYING }, { energy: true });
+    expect(coloured(air(id, frame), ENERGY).length > 0).toBe(glints);
+    if (glints) {
+      expect(coloured(air(id, frame), ENERGY)).toEqual(
+        coloured(air("warrior.auspicious-blow", frame), ENERGY),
+      );
+    }
+    expect(coloured(air(id, land(0.15, FACING_NORTH, { ...GONE, energy: true })), ENERGY)).toEqual(
+      [],
+    );
+  });
+
+  it.each(FIVE)("%s: the ringing only with Dazed, on Overbearing Smash only", (id) => {
+    const rings = id === "warrior.overbearing-smash";
+    expect(sparks(air(id, land(0.05, { applied: ["deep-wound", "weakness"] })))).toEqual([]);
+    expect(sparks(air(id, land(0.05, { applied: ["dazed"] })))).toHaveLength(rings ? 3 : 0);
+    expect(tails(air(id, land(0.05, { applied: ["dazed"] })))).toHaveLength(rings ? 3 : 0);
+  });
+
+  it("Overbearing Smash: three sparks thrown past the print along the blow, each smaller and fainter", () => {
+    const drawn = air("warrior.overbearing-smash", land(0.2, { applied: ["dazed"], tall: LYING }));
+    const print = centre(prints(drawn)[0]?.points ?? []);
+    const thrown = sparks(drawn);
+    const out = thrown.map((spark) => centre(spark.points).x - print.x);
+    // From the west: thrown east, each farther out.
+    expect(out[0]).toBeGreaterThan(0);
+    expect(out[1]).toBeGreaterThan(out[0] ?? 0);
+    expect(out[2]).toBeGreaterThan(out[1] ?? 0);
+    const sizes = thrown.map((spark) => extent(spark.points).up);
+    expect(sizes[1]).toBeLessThan(sizes[0] ?? 0);
+    expect(sizes[2]).toBeLessThan(sizes[1] ?? 0);
+    const alphas = thrown.map((spark) => spark.alpha);
+    expect(alphas[1]).toBeLessThan(alphas[0] ?? 0);
+    expect(alphas[2]).toBeLessThan(alphas[1] ?? 0);
+  });
+
+  it("Overbearing Smash: each spark a sliver, never the Dazed cue's four-point star", () => {
+    for (const spark of sparks(
+      air("warrior.overbearing-smash", land(0.2, { applied: ["dazed"], tall: LYING })),
+    )) {
+      const [tip, left, back, right] = spark.points;
+      if (tip === undefined || left === undefined || back === undefined || right === undefined) {
+        throw new Error("no sliver");
+      }
+      expect(spark.points).toHaveLength(4);
+      expect(apart(tip, back)).toBeGreaterThan(3 * apart(left, right));
+    }
+  });
+
+  it("Overbearing Smash aimed up the screen: the sparks skid sideways, rising at most the cap", () => {
+    for (const frame of [
+      land(0.2, { applied: ["dazed"] }, SOUTH),
+      land(0.2, { applied: ["dazed"], tall: LYING }, SOUTH),
+      land(0.2, { applied: ["dazed"], ...FACING_SOUTH }, GONE),
+    ]) {
+      for (const tail of tails(air("warrior.overbearing-smash", frame))) {
+        const [from, to] = tail.points;
+        if (from === undefined || to === undefined) {
+          throw new Error("no tail");
+        }
+        expect(-(to.y - from.y) / apart(from, to)).toBeLessThanOrEqual(THROW_RISE + 1e-9);
+      }
+    }
+  });
+
+  it("Belly Smash: one chain of four puffs to each blinded neighbour, on the floor only", () => {
+    const id = "warrior.belly-smash";
+    expect(puffs(ground(id, belly(0.2, [])))).toEqual([]);
+    expect(puffs(ground(id, belly(0.2, [BESIDE.east])))).toHaveLength(4);
+    expect(puffs(ground(id, belly(0.2, [BESIDE.east, BESIDE.north])))).toHaveLength(8);
+    // An immune neighbour has no Blind: no chain to it.
+    expect(
+      puffs(
+        ground(id, belly(0.2, [BESIDE.east, blind(300, 260, []), blind(300, 340, ["weakness"])])),
+      ),
+    ).toHaveLength(4);
+    expect(coloured(ground(id, belly(0.2, [BESIDE.east])), DUST_SHADE)).toHaveLength(4);
+    expect(coloured(air(id, belly(0.2, [BESIDE.east])), DUST_COLOUR)).toEqual([]);
+    // No target named: no dust.
+    const untargeted = belly(0.2, [BESIDE.east], {}, { targeted: false });
+    expect(puffs(ground(id, untargeted))).toEqual([]);
+    for (const other of FIVE.filter((each) => each !== id)) {
+      expect(puffs(ground(other, belly(0.2, [BESIDE.east])))).toEqual([]);
+    }
+  });
+
+  it("Belly Smash: the puffs grow and thin toward the neighbour, flat on the floor", () => {
+    const chain = puffs(ground("warrior.belly-smash", belly(0.2, [BESIDE.east])));
+    const at = chain.map((puff) => centre(puff.points));
+    const size = chain.map((puff) => extent(puff.points));
+    for (let index = 1; index < chain.length; index += 1) {
+      expect(at[index]?.x).toBeGreaterThan(at[index - 1]?.x ?? 0);
+      expect(size[index]?.across).toBeGreaterThan(size[index - 1]?.across ?? 0);
+      expect(chain[index]?.alpha).toBeLessThan(chain[index - 1]?.alpha ?? 0);
+    }
+    // Half a body out from each pair of feet, never higher than a knee.
+    expect(at[0]?.x).toBeCloseTo(307, 5);
+    expect(at[3]?.x).toBeCloseTo(333, 5);
+    for (const each of size) {
+      expect(each.up).toBeLessThanOrEqual(CASTER_TALL / 4);
+    }
+  });
+
+  it("Belly Smash: the dust is sized by nothing but the hits", () => {
+    const frame = belly(0.2, [BESIDE.east, BESIDE.south]);
+    expect(ground("warrior.belly-smash", { ...frame, radius: 40 })).toEqual(
+      ground("warrior.belly-smash", frame),
+    );
+  });
+
+  it("Belly Smash to a neighbour due north: the chain bows round the target's column", () => {
+    const frame = belly(0.2, [BESIDE.north]);
+    const chain = puffs(ground("warrior.belly-smash", frame));
+    expect(chain).toHaveLength(4);
+    const target = frame.hits[0] ?? hit();
+    expect(chain.some((puff) => Math.abs(centre(puff.points).x - target.at.x) > 1)).toBe(true);
+    for (const point of chain.flatMap((puff) => puff.points)) {
+      if (Math.abs(point.x - target.at.x) <= 14 + 8) {
+        expect(point.y).toBeGreaterThanOrEqual(target.at.y - target.tall - 8);
+      }
+    }
+  });
+
+  it("Belly Smash in an all-blocked 8v8 clump: the bow is searched on the first frame only", () => {
+    // 16 bodies 30 by 20 px apart, 40 tall, 8 of them Blinded: most bows reach a band.
+    let reads = 0;
+    const counted = (x: number, y: number): Point => ({
+      get x() {
+        reads += 1;
+        return x;
+      },
+      y,
+    });
+    const bodies = Array.from({ length: 16 }, (_, index) => {
+      const at = counted(255 + 30 * (index % 4), 270 + 20 * Math.floor(index / 4));
+      return index === 5
+        ? hit({ ...FOE, at, tall: LYING })
+        : hit({ at, tall: 40, damage: 0, applied: index % 2 === 0 ? ["blind"] : [] });
+    });
+    const paint = (age: number): number => {
+      reads = 0;
+      ground("warrior.belly-smash", strike(age, { radius: 14, ...WARRIOR, hits: bodies }));
+      return reads;
+    };
+    const first = paint(0.05);
+    const later = paint(0.3);
+    expect(first).toBeGreaterThan(1_000);
+    expect(later).toBeLessThan(first / 50);
+  });
+
+  it.each(FIVE)("%s: every painted point lies inside its bounds, Warrior lost or not", (id) => {
+    const art = impactOf(id);
+    for (const frame of [0.01, 0.05, 0.15, 0.25, 0.5].flatMap(fallenFrames)) {
+      const boxes = [
+        art.bounds(frame.at.x, frame.at.y, frame.radius),
+        ...frame.hits.flatMap((each) =>
+          art.hitBounds === undefined ? [] : [art.hitBounds(each.at)],
+        ),
+        ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+      ].filter((box): box is Box => box !== undefined);
+      for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+        expect(
+          boxes.some((box) => inside(box, point)),
+          `${id} at ${JSON.stringify(point)}`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it.each(FIVE)("%s: nothing reaches r+8 over the Warrior, the target or a neighbour", (id) => {
+    const over: string[] = [];
+    for (const frame of [0.01, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5].flatMap(fallenFrames)) {
+      const foe = frame.hits[0] ?? hit();
+      const feet = warriorFeet(frame);
+      const own = { at: feet, tall: CASTER_TALL };
+      // A body over the Warrior's line already, as a foe due south, the
+      // Warrior's band cannot hold; and the glint is on the Warrior's own
+      // hand, which from due north is over the foe's line already.
+      const ownHolds = !overBand(chestAt(foe.at, foe.tall), own);
+      // A neighbour the target stands over the line of already, as one due
+      // south, holds nothing either: the smash lands on the target there.
+      const others = frame.hits.filter(
+        (body) => body !== foe && !overBand(chestAt(foe.at, foe.tall), body),
+      );
+      const bodies = [foe, ...others, ...(ownHolds ? [own] : [])];
+      for (const mark of painted(id, frame)) {
+        for (const point of mark.points) {
+          for (const body of bodies) {
+            if (mark.colour === ENERGY && overBand(chestAt(feet, CASTER_TALL), body)) {
+              continue;
+            }
+            if (Math.abs(point.x - body.at.x) <= 14 + 8 && point.y < body.at.y - body.tall - 8) {
+              over.push(
+                `${JSON.stringify(point)} over ${JSON.stringify(body.at)}, ${String(frame.age)} s`,
+              );
+            }
+          }
+        }
+      }
+    }
+    expect(over).toEqual([]);
+  });
+
+  it.each(FIVE)("%s: stills under reduced motion", (id) => {
+    const still = (age: number) =>
+      belly(age, [BESIDE.east, BESIDE.north], { reducedMotion: true, energy: true }, FALLEN);
+    const early = painted(id, still(0.01));
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((mark) => mark.alpha > 0)).toBe(true);
+    expect(painted(id, still(0.1))).toEqual(early);
+    expect(ground(id, still(0.25))).toEqual(ground(id, still(0.01)));
+    expect(air(id, still(0.3))).toEqual([]);
+  });
+
+  it("Belly Smash: the dust rolls out toward the neighbour, all at once when motion is reduced", () => {
+    const id = "warrior.belly-smash";
+    expect(puffs(ground(id, belly(0, [BESIDE.east])))).toHaveLength(1);
+    expect(puffs(ground(id, belly(0, [BESIDE.east], { reducedMotion: true })))).toHaveLength(4);
+    expect(puffs(ground(id, belly(0.6, [BESIDE.east])))).toEqual([]);
+  });
+
+  it.each(FIVE)("%s: gone by the blow's end, the glint a frame after", (id) => {
+    const frame = (age: number) => land(age, FALLEN, { energy: true });
+    expect(smashes(air(id, frame(BLOW_SECONDS + 0.01)))).toEqual([]);
+    expect(air(id, frame(BLOW_SECONDS + 0.1))).toEqual([]);
   });
 });

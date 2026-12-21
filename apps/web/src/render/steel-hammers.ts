@@ -438,10 +438,11 @@ export type SmashPayoff = (
 /** A later board's payoff once per frame, on its own clock. */
 export type FramePayoff = (painter: SignaturePainter, frame: ImpactFrame) => void;
 
-/** What a later board adds on a smash: per smashed hit, and per frame. */
+/** What a later board adds on a smash: per smashed hit, per frame over the bodies, and per frame on the floor. */
 export interface SmashPayoffs {
   readonly hit?: readonly SmashPayoff[];
   readonly frame?: readonly FramePayoff[];
+  readonly ground?: readonly FramePayoff[];
 }
 
 function landingOf(frame: ImpactFrame, hit: ImpactHit, smash: Smash): Landing {
@@ -527,6 +528,9 @@ function smashImpact(smash: Smash, payoffs: SmashPayoffs): ImpactArt {
     paintGround(painter, frame) {
       for (const hit of struck(frame)) {
         paintWeight(painter, frame, hit, smash.stamp);
+      }
+      for (const payoff of payoffs.ground ?? []) {
+        payoff(painter, frame);
       }
     },
     paintAir(painter, frame) {
@@ -621,7 +625,7 @@ export const MAGEHUNTERS_SMASH = smashSignature({
 });
 
 /** The bodies a floor mark keeps under: every hit, and the Warrior while it stands. */
-function bandsOf(frame: ImpactFrame): Band[] {
+export function bandsOf(frame: ImpactFrame): Band[] {
   const bodies = frame.hits.map((hit) => ({ at: hit.at, tall: hit.tall, out: 0 }));
   return frame.casterFeet === undefined
     ? bodies
