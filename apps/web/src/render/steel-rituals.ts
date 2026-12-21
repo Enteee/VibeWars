@@ -4,9 +4,10 @@
  * halo, its bar and its green reach ring are the renderer's; a ritual owns
  * the planting, the patch of changed land at the stag's feet, the token in
  * its halo that names it, the arrival, the two ends and two payoffs. It is
- * neutral land: both teams see all of it. This is the ground that grips,
- * Frozen Soil, Muddy Terrain, Quicksand, Brambles and Tranquility; the kit
- * is shared so the elements and seasons (#5609) add only patches and tokens.
+ * neutral land: both teams see all of it. The ground that grips: Frozen
+ * Soil, Muddy Terrain, Quicksand, Brambles and Tranquility. The elements and
+ * seasons (#5609): Conflagration, Greater Conflagration, Winter, Nature's
+ * Renewal and Equinox, which add only patches and tokens and pay nothing.
  *
  * - **The patch** (`spiritBody`), keyed on the body's `creatureSkillId`,
  *   never its name: one flat shape 14 to 18 u across at the stag's feet, lit
@@ -14,7 +15,12 @@
  *   faceted grey-blue crust with three dark cracks; the mud, a dark wet disc
  *   with three hoofprints; the sand, pale with one groove spiralling in,
  *   rimmed in the stag's gold; the thorns, six canes in a ring with the floor
- *   between; the still water, a dark pool with one ripple.
+ *   between; the still water, a dark pool with one ripple. The embers, seven
+ *   round an ash disc; the greater embers, a wider disc, nine round five
+ *   white-hot ones, gold-rimmed; the frost, a soft white drift with one star
+ *   lying on it; the sprouts, three seedlings off a turf disc; the balance,
+ *   day west and night east under a gold rim. Gold is the stag's: only the
+ *   sand and the two elites wear it.
  * - **The token**, the same patch in small on its own ink disc at the
  *   halo's centre (`stagHalo`), a flat disc facing the camera whatever the
  *   stag's facing. It reads by colour and silhouette; its inner strokes are
@@ -56,6 +62,7 @@ import type {
 } from "./skill-signatures.js";
 import { STAG_GOLD, STAG_LIGHT } from "./stack-spirits.js";
 import { ageOf, OVER_HEAD, under } from "./steel-arrows.js";
+import { EMBER, EMBER_TIP } from "./steel-venoms.js";
 import { CASTER_TALL, ENERGY, step } from "./steel-vocab.js";
 import { castAlpha, topOf } from "./steel-wild.js";
 
@@ -83,6 +90,17 @@ export const THORN = 0xd8d2b8;
 export const STILL = 0x1b3645;
 const STILL_LIT = 0x4e8099;
 const MIRROR = 0xd6ecf6;
+export const ASH = 0x2c2622;
+const ASH_LIT = 0x4a423c;
+export const SNOW = 0xedf5fd;
+const SNOW_SHADE = 0x9dbfdc;
+const TURF = 0x3a5428;
+const TURF_LIT = 0x55743a;
+export const SPROUT = 0x6fbf44;
+const SPROUT_LIT = 0xb5ec7e;
+export const DAY = 0xe9e2c9;
+export const NIGHT = 0x1f1b26;
+const GOLD_DARK = 0x8a6a1e;
 /** The token's disc and the killed end's seams. */
 export const INK = 0x0e1116;
 const SHADOW = 0x000000;
@@ -326,6 +344,105 @@ const stillWater: Patch = (painter, p, k, alpha) => {
   line(painter, ellipse(p, rx * 0.45, ry * 0.45, 14), 0.6, STILL_LIT, 0.7 * alpha, true);
 };
 
+/**
+ * Conflagration: a dark ash disc with seven embers round its rim, each a flame
+ * dot with a pale tip. Greater Conflagration's is wider: nine embers round five
+ * white-hot ones, under the stag's gold rim. Told apart by size, core and rim.
+ */
+function embers(greater: boolean): Patch {
+  return (painter, p, k, alpha) => {
+    const r = (greater ? 8.6 : 7) * k;
+    plate(painter, p, r, r * 0.78, { fill: ASH, lit: ASH_LIT, dark: INK }, alpha);
+    if (greater) {
+      line(painter, ellipse(p, r, r * 0.78, 24), 0.9, STAG_GOLD, 0.9 * alpha, true);
+    }
+    const ember = (q: Point, rr: number, hot: boolean): void => {
+      painter.fillStyle(EMBER, alpha);
+      painter.fillCircle(q.x, q.y, rr);
+      const tip = step(q, { x: -0.3, y: -0.35 }, rr * 0.6);
+      painter.fillStyle(hot ? WHITE : EMBER_TIP, alpha);
+      painter.fillCircle(tip.x, tip.y, rr * 0.45);
+    };
+    const count = greater ? 9 : 7;
+    for (let index = 0; index < count; index += 1) {
+      ember(onFlat(p, r * 0.68, r * 0.53, (index / count) * TURN + 0.3), 1.15 * k, false);
+    }
+    if (!greater) {
+      painter.fillStyle(ASH_LIT, alpha);
+      painter.fillCircle(p.x, p.y, 0.9 * k);
+      return;
+    }
+    for (let index = 0; index < 5; index += 1) {
+      ember(onFlat(p, r * 0.3, r * 0.234, (index / 5) * TURN + 1.1), 1.05 * k, true);
+    }
+  };
+}
+
+/** Winter: a soft white drift, a blue shade on its south-east, one six-armed star of frost lying on it. */
+const frost: Patch = (painter, p, k, alpha) => {
+  const rx = 8 * k;
+  const ry = 5.5 * k;
+  shadow(painter, p, rx, ry, alpha);
+  fill(painter, ellipse(p, rx, ry), SNOW, alpha);
+  const shade = Array.from({ length: 13 }, (_, index) => onFlat(p, rx, ry, -0.15 + index * 0.25));
+  line(painter, shade, 1.4, SNOW_SHADE, 0.75 * alpha);
+  litRim(painter, p, rx, ry, WHITE, alpha, 0.9);
+  for (let index = 0; index < 3; index += 1) {
+    const a = (index / 3) * Math.PI + 0.2;
+    const ends = [onFlat(p, 4.2 * k, 2.94 * k, a), onFlat(p, 4.2 * k, 2.94 * k, a + Math.PI)];
+    line(painter, ends, 0.8, SNOW_SHADE, 0.9 * alpha);
+    for (const end of ends) {
+      const back = Math.atan2(p.y - end.y, p.x - end.x);
+      const chevron = [on(end, 1.4 * k, back + 0.7), end, on(end, 1.4 * k, back - 0.7)];
+      line(painter, chevron, 0.7, SNOW_SHADE, 0.9 * alpha);
+    }
+  }
+};
+
+/** Nature's Renewal: a turf disc and three seedlings standing off it, a stem and two leaves each, lit on the west. */
+const sprouts: Patch = (painter, p, k, alpha) => {
+  const r = 7 * k;
+  plate(painter, p, r, r * 0.74, { fill: TURF, lit: TURF_LIT, dark: CANE_DARK }, alpha);
+  for (const [dx, dy, tall] of [
+    [-3.2, 1.6, 5.2],
+    [0.6, -1.2, 6.4],
+    [3.6, 1.8, 4.6],
+  ] as const) {
+    const base = { x: p.x + dx * k, y: p.y + dy * k };
+    const stem = [base, step(base, { x: 0.1, y: -1 }, tall * k)];
+    line(painter, stem, 1.5, CANE_DARK, alpha);
+    line(painter, stem, 0.8, SPROUT, alpha);
+    const mid = step(base, { x: 0.05, y: -1 }, tall * 0.6 * k);
+    for (const side of [-1, 1]) {
+      const leaf = [mid, step(mid, { x: side, y: -0.55 }, 2.4 * k)];
+      line(painter, leaf, 2.2, CANE_DARK, alpha);
+      line(painter, leaf, 1.4, side < 0 ? SPROUT_LIT : SPROUT, alpha);
+    }
+  }
+};
+
+/** Equinox: a disc split down its middle, day on the west and night on the east, a gold rim and a gold seam. */
+const balance: Patch = (painter, p, k, alpha) => {
+  const r = 8 * k;
+  const ry = r * 0.78;
+  shadow(painter, p, r, ry, alpha);
+  const half = (from: number): Point[] =>
+    Array.from({ length: 13 }, (_, index) => onFlat(p, r, ry, from + (index / 12) * Math.PI));
+  fill(painter, half(Math.PI / 2), DAY, alpha);
+  fill(painter, half(-Math.PI / 2), NIGHT, alpha);
+  const seam = [
+    { x: p.x, y: p.y - ry },
+    { x: p.x, y: p.y + ry },
+  ];
+  line(painter, seam, 0.9, STAG_GOLD, 0.95 * alpha);
+  line(painter, ellipse(p, r, ry, 24), 0.9, STAG_GOLD, 0.9 * alpha, true);
+  litRim(painter, p, r, ry, STAG_LIGHT, alpha, 0.8);
+  painter.fillStyle(GOLD_DARK, 0.9 * alpha);
+  painter.fillCircle(p.x - r * 0.25, p.y, 1.4 * k);
+  painter.fillStyle(STAG_LIGHT, 0.9 * alpha);
+  painter.fillCircle(p.x + r * 0.25, p.y, 1.4 * k);
+};
+
 // --- The tokens ----------------------------------------------------------------------
 
 /** The ink disc every token sits on: its own, the halo holds none. */
@@ -375,6 +492,52 @@ const stillToken: Token = (painter, h) => {
   fill(painter, edge, STILL, 1);
   line(painter, edge, 0.5, STILL_LIT, 1, true);
   fill(painter, ellipse(step(h, LIGHT, r * 0.3), r * 0.45, r * 0.15, 8), MIRROR, 0.8);
+};
+
+const embersToken: Token = (painter, h) => {
+  const r = TOKEN_R;
+  painter.fillStyle(EMBER, 1);
+  painter.fillCircle(h.x, h.y, r * 0.9);
+  const tip = step(h, LIGHT, r * 0.3);
+  painter.fillStyle(EMBER_TIP, 1);
+  painter.fillCircle(tip.x, tip.y, r * 0.4);
+};
+
+const greaterEmbersToken: Token = (painter, h) => {
+  const r = TOKEN_R;
+  painter.fillStyle(EMBER, 1);
+  painter.fillCircle(h.x, h.y, r);
+  painter.fillStyle(WHITE, 1);
+  painter.fillCircle(h.x, h.y, r * 0.5);
+  painter.lineStyle(0.5, STAG_GOLD, 1);
+  painter.strokeCircle(h.x, h.y, r);
+};
+
+const frostToken: Token = (painter, h) => {
+  const r = TOKEN_R;
+  for (let index = 0; index < 3; index += 1) {
+    const a = (index / 3) * Math.PI;
+    line(painter, [on(h, r, a), on(h, r, a + Math.PI)], 0.7, SNOW, 1);
+  }
+};
+
+const sproutsToken: Token = (painter, h) => {
+  const r = TOKEN_R;
+  const base = { x: h.x, y: h.y + 0.9 * r };
+  line(painter, [base, { x: base.x, y: base.y - 1.7 * r }], 0.6, SPROUT, 1);
+  const mid = { x: base.x, y: base.y - r };
+  line(painter, [mid, step(mid, { x: -0.9, y: -0.5 }, r)], 1, SPROUT_LIT, 1);
+  line(painter, [mid, step(mid, { x: 0.9, y: -0.5 }, r)], 1, SPROUT, 1);
+};
+
+const balanceToken: Token = (painter, h) => {
+  const r = TOKEN_R;
+  const half = (from: number): Point[] =>
+    Array.from({ length: 9 }, (_, index) => on(h, r, from + (index / 8) * Math.PI));
+  fill(painter, half(Math.PI / 2), DAY, 1);
+  fill(painter, half(-Math.PI / 2), NIGHT, 1);
+  painter.lineStyle(0.5, STAG_GOLD, 1);
+  painter.strokeCircle(h.x, h.y, r);
 };
 
 // --- The planting: the cast --------------------------------------------------------------
@@ -802,3 +965,23 @@ export const TRANQUILITY = ritualSignature({
   token: stillToken,
   earth: STILL_LIT,
 });
+
+// Wilderness Survival, the elements and seasons (#5609).
+
+export const CONFLAGRATION = ritualSignature({
+  patch: embers(false),
+  token: embersToken,
+  earth: ASH_LIT,
+});
+export const GREATER_CONFLAGRATION = ritualSignature({
+  patch: embers(true),
+  token: greaterEmbersToken,
+  earth: EMBER,
+});
+export const WINTER = ritualSignature({ patch: frost, token: frostToken, earth: SNOW });
+export const NATURES_RENEWAL = ritualSignature({
+  patch: sprouts,
+  token: sproutsToken,
+  earth: SPROUT,
+});
+export const EQUINOX = ritualSignature({ patch: balance, token: balanceToken, earth: DAY });
