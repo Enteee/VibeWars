@@ -18,7 +18,7 @@
 //
 // Every number is the catalog's at rank 12 (`catalog/ritualist.ts`), not
 // the wiki's. A family row, ten skill rows (the cast, the run, the climb,
-// the payoff), then the floors, two reads-apart rows, the stack and the
+// the payoff), then the floors, the reads-apart row, the stack and the
 // reduced-motion stills.
 //
 //   node scripts/assets/5273-spirit-heals-study.mjs
@@ -258,7 +258,7 @@ const spiritAt = (b, health, kind = "shelter") =>
     captions: [
       `The cast: ash rises from the ground into the reaching hand and a core point forms in the palm. No urn condenses (board D's cast fills the off hand and shuts a lid); the hand stays a hand. The hand is clamped under the bar line (r+${f(V.BAR - V.CAST_CORE - 0.8)} u) so a cast at an ally up the screen keeps its point under r+8. The cast hook, on the caster's cast message.`,
       `The run: on the land the ash spills off the hand to the ground at the caster's foot (the spout, a pale fall) and runs low along the floor to the ally, board C's trail with its head. The spout stays for the whole run: it is the one mark that says this heal came from a hand, not from a spirit's feet. Both ends are the one message's (casterBounds, the hit).`,
-      `The climb: board C's mend unchanged. Ash gathers inward at the ally's feet and a core thread climbs the hem to the chest, where it settles; three flakes fall. The thread's crown sits at r+7.8 at its last frame (measured, § Reads apart). The Monk's heal falls from above; the Ritualist's rises off the ground, the family's direction.`,
+      `The climb: board C's mend unchanged. Ash gathers inward at the ally's feet and a core thread climbs the hem to the chest, where it settles; three flakes fall. The crown sits at r+8.2 at its last frame, 0.2 u over the bar line (§ Reads apart; board C's to lower in #5570). The Monk's heal falls from above; the Ritualist's rises off the ground, the family's direction.`,
       `Three sources, one climb. Board E's hand run (left): the spout off the caster, the trail from its foot. Board C's thread (middle): from a mender's feet, no spout, the spirit is the source. Board D's settle (right): no trail at all, the ash piles at the feet and one stub stands. At game zoom the three are told by where the ash starts, never by hue.`,
     ],
   });
@@ -690,7 +690,7 @@ const GAP = 12;
 const CAPTION_LINES = 10;
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12;
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const EXTRA_ROWS = 5;
+const EXTRA_ROWS = 4;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52;
 const HEADS = ["the cast", "the land, the run", "the climb, the payoff", "the helper lit, or not"];
 
