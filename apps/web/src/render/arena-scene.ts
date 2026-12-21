@@ -498,6 +498,7 @@ import {
   type SpiritPayment,
 } from "./combat-feedback.js";
 import {
+  areaArtOf,
   castCorpses,
   closestMinion,
   exploitedBy,
@@ -7202,8 +7203,7 @@ export class ArenaScene extends Phaser.Scene {
     clock: number,
     view: Box,
   ): { art: AreaArt; frame: GroundPulseFrame; seen: boolean } | undefined {
-    const signature = signatureOf(effect.skillId);
-    const art = signature?.groundPulse ?? signature?.groundAura;
+    const art = areaArtOf(effect.skillId, effect.armed);
     const skill = getSkill(effect.skillId);
     if (art === undefined || skill === undefined) {
       return undefined;
@@ -7771,8 +7771,9 @@ export class ArenaScene extends Phaser.Scene {
           stroke: TEXT_EDGE,
           strokeThickness: 3,
         });
-        // Left-aligned, bottom on the position: it grows away from the bar.
-        object.setOrigin(0, 1).setDepth(OVERLAY_DEPTH);
+        // Bottom on the position: it grows away from the bar, and from an
+        // owner to its right when end-aligned (#5641).
+        object.setOrigin(floating.align === "start" ? 0 : 1, 1).setDepth(OVERLAY_DEPTH);
         this.floatingTextObjects.set(floating.id, object);
       }
 

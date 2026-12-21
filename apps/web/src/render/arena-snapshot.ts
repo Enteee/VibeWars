@@ -409,6 +409,12 @@ export interface FloatingText {
    * critical hit: larger and bold, so it stands out of that stream (#533).
    */
   readonly weight: "normal" | "light" | "critical";
+  /**
+   * Which end of the text sits on `position`: `"start"`, growing rightward,
+   * as for most bodies; `"end"`, growing leftward, for an owned body whose
+   * owner stands to its right, so it never lies over the owner (#5641).
+   */
+  readonly align: "start" | "end";
   /** Seconds of life remaining; the scene fades and removes it. */
   remainingSeconds: number;
 }
@@ -636,15 +642,22 @@ export interface RenderableGroundEffect {
   /** The match clock it ends at, and how long it lasts in all. */
   readonly endsAt: number;
   readonly durationSeconds: number;
+  /**
+   * It came in the viewer's team's own trap list (#5583), not the ground
+   * everyone sees: a trap still waiting, whose laid thing only its team may see.
+   */
+  readonly armed: boolean;
 }
 
 /**
  * `effect` as the arena draws it, for a viewer on `selfTeam`, or a
- * watcher, who reads sides as team 0's (`toArenaSnapshot`).
+ * watcher, who reads sides as team 0's (`toArenaSnapshot`); `armed` if it
+ * came in the team's own trap list.
  */
 export function toRenderableGroundEffect(
   effect: GroundEffectSnapshot,
   selfTeam: number | undefined,
+  armed: boolean,
 ): RenderableGroundEffect {
   const reach = groundReach(effect.skillId);
   const owner = teamSide(effect.team, selfTeam ?? 0);
@@ -659,6 +672,7 @@ export function toRenderableGroundEffect(
     dashed: harmsViewer(reach, owner, selfTeam === undefined),
     endsAt: effect.endsAt,
     durationSeconds: effect.durationSeconds,
+    armed,
   };
 }
 

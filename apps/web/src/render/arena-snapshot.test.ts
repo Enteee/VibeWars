@@ -235,7 +235,7 @@ describe("toRenderableGroundEffect (#1087, #3283)", () => {
   const well = { ...ward, skillId: "necromancer.well-of-darkness" };
 
   it("draws a ward where it was placed, at its radius, with its skill and its reach", () => {
-    expect(toRenderableGroundEffect(ward, 1)).toEqual({
+    expect(toRenderableGroundEffect(ward, 1, false)).toEqual({
       id: 4,
       skillId: "elementalist.ward-against-melee",
       position: { x: 120, y: 80 },
@@ -246,19 +246,25 @@ describe("toRenderableGroundEffect (#1087, #3283)", () => {
       dashed: false,
       endsAt: 19,
       durationSeconds: 17,
+      armed: false,
     });
   });
 
+  it("keeps which list it came in (#5583): armed only from the team's own traps", () => {
+    expect(toRenderableGroundEffect(ward, 1, true).armed).toBe(true);
+    expect(toRenderableGroundEffect(ward, 1, false).armed).toBe(false);
+  });
+
   it("dashes what can hurt your side: a foe's well, not yours, nor a foe's ward", () => {
-    expect(toRenderableGroundEffect(well, 0).dashed).toBe(true);
-    expect(toRenderableGroundEffect(well, 0).owner).toBe("enemy");
-    expect(toRenderableGroundEffect(well, 1).dashed).toBe(false);
-    expect(toRenderableGroundEffect(ward, 0).dashed).toBe(false);
+    expect(toRenderableGroundEffect(well, 0, false).dashed).toBe(true);
+    expect(toRenderableGroundEffect(well, 0, false).owner).toBe("enemy");
+    expect(toRenderableGroundEffect(well, 1, false).dashed).toBe(false);
+    expect(toRenderableGroundEffect(ward, 0, false).dashed).toBe(false);
   });
 
   it("shows a watcher the skill's own reach", () => {
-    expect(toRenderableGroundEffect(well, undefined).dashed).toBe(true);
-    expect(toRenderableGroundEffect(ward, undefined).dashed).toBe(false);
+    expect(toRenderableGroundEffect(well, undefined, false).dashed).toBe(true);
+    expect(toRenderableGroundEffect(ward, undefined, false).dashed).toBe(false);
   });
 });
 
@@ -768,6 +774,7 @@ describe("placeFloatingText", () => {
       lift: 0,
       colour: 0xff7b72,
       weight: "normal",
+      align: "start",
       remainingSeconds,
     };
   };

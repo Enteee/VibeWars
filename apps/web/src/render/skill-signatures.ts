@@ -689,6 +689,26 @@ export function signatureOf(skillId: string): SkillSignature | undefined {
 }
 
 /**
+ * The art an area of `skillId` draws (#5583): its pulse art, else its aura
+ * art. A trap's aura is its laid thing, hidden information, so it draws only
+ * for an `armed` area, one from the team's own trap list, and never on the
+ * sprung pulse area everyone sees under the same id.
+ */
+export function areaArtOf(
+  skillId: string,
+  armed: boolean,
+): GroundPulseArt | GroundAuraArt | undefined {
+  const signature = signatureOf(skillId);
+  if (signature?.groundPulse !== undefined) {
+    return signature.groundPulse;
+  }
+  const trap = getSkill(skillId)?.effects.some(
+    (effect) => effect.kind === "create-ground-effect" && effect.act.kind === "trap",
+  );
+  return armed || trap !== true ? signature?.groundAura : undefined;
+}
+
+/**
  * When each pulse of `skill`'s ground effect lands, match clock s, for an
  * area that began at `startedAt` (its `endsAt - durationSeconds`): none
  * for a skill whose ground effect does not pulse.
