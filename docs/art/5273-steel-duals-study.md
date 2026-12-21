@@ -477,10 +477,10 @@ developer's card.
 - **A broken chain and Fox's Promise**: an out-of-sequence failure pushes
   no `bearerMissed` (`weapon-attack.ts:1694`), so the pledge stands. Noted,
   not changed: whether a broken chain should end the promise is game-core.
-- **The guard beat on a broken chain**: still on `origin/main`
-  (`guard-beats.ts:37-41` records every `attack-missed` as `"missed"`,
-  `reason` unread). It does not touch a look that keys on `"blocked"`.
-  A's developer card stands.
+- **The guard beat on a broken chain**: fixed on `origin/main` by #5693
+  (`guard-beats.ts:43` takes no beat from an `attack-missed` whose
+  `reason` is `"out-of-sequence"`, so an earlier beat stands). It never
+  touched a look that keys on `"blocked"`; nothing on B changes.
 - **`SpentEnds` and whose message**: `SpentEnds` takes `status-expired`
   from any skill or weapon message (`guard-beats.ts:164-174`), not only
   the bearer's. For Fox's Promise the only skill or weapon message that
@@ -535,7 +535,6 @@ counter's reach for J's stances that block.
   the gold star, the crit tint, the knockdown, the category rings, the
   cast glow, the condition cues, the lock layer, the floats and the
   combat log.
-- The guard-beat out-of-sequence bug, named by A for a developer's card.
 - Any game-core or wire change, including whether a broken chain should
   end Fox's Promise, a per-strike index, a chain mark on the wire, an
   unblockable flag, an Overcast event, an "alone", "Crippled" or
