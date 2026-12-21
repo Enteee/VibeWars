@@ -20,6 +20,7 @@ import { findStatusDefinition } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET, STANCE_COLOUR } from "./body-rings.js";
 import { capped, clamp01 } from "./fire-signatures.js";
+import type { Box } from "./graphics-cull.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -493,7 +494,7 @@ const WHIRL_HOOK = 2.2;
 const WHIRL_REACH = 2 * ACTOR_RADIUS + WHIRL_TALLEST / WHIRL_FLAT + 2 * WHIRL_BEARD;
 
 /** One point of the whirl: on the outer and inner edges, and whether it is behind the Warrior. */
-interface WhirlPoint {
+export interface WhirlPoint {
   readonly outer: Point;
   readonly inner: Point;
   readonly behind: boolean;
@@ -520,9 +521,14 @@ const TAU = 2 * Math.PI;
  * The whirl round the Warrior's feet through every struck chest's bearing: a
  * flat ellipse, its half-height the mean reach's, capped at `WHIRL_TALLEST`, so
  * a foe due north is skimmed under; from a little before the first foe through
- * a little past the last.
+ * a little past the last: by default E's ends, `before` and `after` rad.
  */
-export function whirlOf(feet: Point, hits: readonly ImpactHit[]): WhirlPoint[] {
+export function whirlOf(
+  feet: Point,
+  hits: readonly ImpactHit[],
+  before = WHIRL_BEFORE,
+  after = WHIRL_AFTER,
+): WhirlPoint[] {
   const centre = { x: feet.x, y: feet.y - WHIRL_LIFT };
   const polar = hits.map((hit) => {
     const chest = chestAt(hit.at, hit.tall);
@@ -534,8 +540,8 @@ export function whirlOf(feet: Point, hits: readonly ImpactHit[]): WhirlPoint[] {
   const ry = Math.min(reach * WHIRL_FLAT, WHIRL_TALLEST);
   const rx = ry / WHIRL_FLAT;
   const { start, span } = spanOf(polar.map((each) => each.angle));
-  const first = start - WHIRL_BEFORE;
-  const last = start + span + WHIRL_AFTER;
+  const first = start - before;
+  const last = start + span + after;
   const points: WhirlPoint[] = [];
   for (let index = 0; index <= WHIRL_POINTS; index += 1) {
     const angle = first + ((last - first) * index) / WHIRL_POINTS;
@@ -550,15 +556,8 @@ export function whirlOf(feet: Point, hits: readonly ImpactHit[]): WhirlPoint[] {
   return points;
 }
 
-/** The whirl's runs behind the Warrior (`behind`) or in front of it, each painted in the chop's weights; the beard on the run that ends it. */
-function paintWhirl(
-  painter: SignaturePainter,
-  feet: Point,
-  whirl: readonly WhirlPoint[],
-  behind: boolean,
-  alpha: number,
-): void {
-  const centre = { x: feet.x, y: feet.y - WHIRL_LIFT };
+/** `whirl`'s runs behind the Warrior (`behind`) or in front of it, each run's points in order. */
+export function whirlRuns(whirl: readonly WhirlPoint[], behind: boolean): WhirlPoint[][] {
   const runs: WhirlPoint[][] = [];
   let run: WhirlPoint[] = [];
   for (const point of whirl) {
@@ -572,6 +571,29 @@ function paintWhirl(
   if (run.length > 0) {
     runs.push(run);
   }
+  return runs;
+}
+
+/** What a whirl paints round the Warrior's hand: the hand off the feet, the widest whirl, its stroke and beard. */
+export function whirlBounds(hand: Point): Box {
+  return {
+    left: hand.x - WHIRL_REACH,
+    top: hand.y - WHIRL_REACH,
+    right: hand.x + WHIRL_REACH,
+    bottom: hand.y + WHIRL_REACH,
+  };
+}
+
+/** The whirl's runs behind the Warrior (`behind`) or in front of it, each painted in the chop's weights; the beard on the run that ends it. */
+function paintWhirl(
+  painter: SignaturePainter,
+  feet: Point,
+  whirl: readonly WhirlPoint[],
+  behind: boolean,
+  alpha: number,
+): void {
+  const centre = { x: feet.x, y: feet.y - WHIRL_LIFT };
+  const runs = whirlRuns(whirl, behind);
   const end = whirl[whirl.length - 1];
   for (const each of runs) {
     if (each.length < 2) {
@@ -762,15 +784,7 @@ function sweepImpact(sweep: Sweep, axe: SweepAxe): ImpactArt {
       }
     },
     bounds: strikeBounds,
-    casterBounds: (hand) =>
-      sweep === "whirl"
-        ? {
-            left: hand.x - WHIRL_REACH,
-            top: hand.y - WHIRL_REACH,
-            right: hand.x + WHIRL_REACH,
-            bottom: hand.y + WHIRL_REACH,
-          }
-        : handBounds(hand),
+    casterBounds: (hand) => (sweep === "whirl" ? whirlBounds(hand) : handBounds(hand)),
     hitBounds: (at) => strikeBounds(at.x, at.y),
   };
 }

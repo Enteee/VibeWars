@@ -29,6 +29,7 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { ENCHANT_RING_OFFSET } from "./body-rings.js";
 import { FLAKE_COLOUR } from "./body-conditions.js";
 import { capped } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
@@ -44,6 +45,7 @@ import { DULL } from "./steel-axe.js";
 import {
   blowAlpha,
   FALL_SECONDS,
+  floorAlpha,
   foeHand,
   HEAVY,
   paintWeight,
@@ -52,7 +54,13 @@ import {
   struck,
   swingOf,
 } from "./steel-blows.js";
-import { paintCritFlash } from "./steel-sweeps.js";
+import {
+  paintCritFlash,
+  whirlBounds,
+  whirlOf,
+  whirlRuns,
+  type WhirlPoint,
+} from "./steel-sweeps.js";
 import {
   along,
   CASTER_TALL,
@@ -60,6 +68,7 @@ import {
   ELITE_GOLD,
   IRON,
   IRON_DARK,
+  RIM,
   STEEL,
   STEEL_EDGE,
   step,
@@ -112,6 +121,44 @@ const MARK_PAST = 3;
 /** Everything the print and its mark reach round its centre, at weight 1, px. */
 const PRINT_REACH = 11;
 
+/** The stopped smash (Irresistible Blow on a guard): how far down its drop it ends, and its print. */
+const STOP = 0.78;
+const STOPPED_PRINT = 0.9;
+/** Irresistible Blow's print when it lands. */
+export const IRRESISTIBLE_PRINT = 1.1;
+
+/** The through's notches: off the trail's entry either way, rad, and long, px. */
+export const NOTCH_OFF = 0.42;
+const NOTCH_LONG = 5;
+/** How far a notch over a band slides down the ring each try, rad, and the most tries. */
+const NOTCH_SLIDE = 0.1;
+const NOTCH_TRIES = 16;
+
+/** The quake's crack: how far out from each pair of feet it starts and ends, px. */
+const CRACK_OUT = ACTOR_RADIUS / 2;
+/** Its three bends off the chord, alternate sides, px. */
+const CRACK_BENDS = [1.4, -1.8, 1.1] as const;
+/** Its line and its pale rim, px wide, and how far up the rim sits. */
+export const QUAKE_WIDE = 4;
+const RIM_WIDE = 1.4;
+const RIM_UP = 1.6;
+/** Its two flat splits off the middle bend: out to the side and on along it, px. */
+const SPLITS = [
+  [5, 1.5],
+  [-4.5, -1],
+] as const;
+/** How far up the crack, its rim and its splits reach from its line, px. */
+const QUAKE_REACH = 6;
+/** How much the crack bows each try round a column it would cross, and the most, px. */
+const QUAKE_BOW = 4;
+const QUAKE_WIDEST = 60;
+
+/** The round smash: how far before the first foe it starts and past the last it ends, rad. */
+const ROUND_BEFORE = 0.5;
+const ROUND_AFTER = 0.2;
+/** The print on each body a round smash passes. */
+const ROUND_PRINT: Smash = { print: 0.9, stamp: 0 };
+
 /** The dulling's three flakes: how far off the foe's hand, their radii and the dull core's, px. */
 export const FLAKE_ALONG = [3, 6.5, 10] as const;
 const FLAKE_RADII = [1.5, 1.25, 1] as const;
@@ -129,6 +176,10 @@ export interface Smash {
   readonly stamp: number;
   /** Devastating Hammer: the dulling, when the hit's `applied` holds `weakness`. */
   readonly dulls?: boolean;
+  /** Irresistible Blow: the smash stopped on a guard, when the hit is `blocked`. */
+  readonly stops?: boolean;
+  /** Magehunter's Smash: A's through, when the hit carries an enchantment. */
+  readonly through?: boolean;
 }
 
 /** The smash's trail: its outer and inner sides from heel to end, and the elite's hairline. */
@@ -173,7 +224,17 @@ function lineOf(frame: ImpactFrame, hit: ImpactHit, smash: Smash): SmashLine {
   // band holds.
   const warrior = { at: from, tall: CASTER_TALL, out: Math.sign(hit.at.x - from.x) || side };
   const foe = { at: hit.at, tall: hit.tall, out: Math.sign(from.x - hit.at.x) || side };
-  const bands = overBand(chest, warrior) ? [foe] : [warrior, foe];
+  // The frame's other bodies hold it too, each left on the side away from it,
+  // but for one whose band the foe already stands in.
+  const others = frame.hits
+    .filter((other) => other !== hit)
+    .map((other) => ({
+      at: other.at,
+      tall: other.tall,
+      out: Math.sign(hit.at.x - other.at.x) || side,
+    }))
+    .filter((other) => !overBand(chest, other));
+  const bands = [...(overBand(chest, warrior) ? [foe] : [warrior, foe]), ...others];
   const print = hit.knocked ? fell : { x: rim.x, y: rim.y - AIM_UNDER };
   const held = under(print, PRINT_REACH * smash.print, bands);
   return { own, ownLine: lineY(warrior), chest, aim, print: held, side, bands };
@@ -219,8 +280,8 @@ function under(p: Point, reach: number, bands: readonly Band[]): Point {
   return { x: p.x, y };
 }
 
-/** The smash's trail along `line`: the level run, the hook, held out of both bands and smoothed once. */
-function smashTrail(line: SmashLine, smash: Smash): SmashTrail {
+/** The smash's trail along `line`: the level run, the hook to `drop` of its way down, held out of both bands and smoothed once. */
+function smashTrail(line: SmashLine, smash: Smash, drop: number): SmashTrail {
   const { own, ownLine, aim, side, bands } = line;
   const wide = smash.heavy === true ? HEAVY_WIDE : SMASH_WIDE;
   const reach = wide / 2 + OUTER_PAST;
@@ -233,7 +294,7 @@ function smashTrail(line: SmashLine, smash: Smash): SmashTrail {
     path.push({ x: heel.x + (runEnd.x - heel.x) * k, y: heel.y });
   }
   for (let index = 1; index <= HOOK_POINTS; index += 1) {
-    const k = index / HOOK_POINTS;
+    const k = (drop * index) / HOOK_POINTS;
     const q = 1 - k;
     path.push({
       x: q * q * runEnd.x + 2 * q * k * lift.x + k * k * aim.x,
@@ -357,7 +418,91 @@ export function heelBounds(hand: Point): Box {
   };
 }
 
-/** A smash's whole impact: the trail, the print, the crit mark and the dulling, over A's weight. */
+/** Where the smash onto `hit` lands: its trail, its print and the print's weight, stopped on a guard when the row stops. */
+interface Landing {
+  readonly line: SmashLine;
+  readonly way: Point;
+  readonly trail: SmashTrail;
+  readonly print: number;
+}
+
+function landingOf(frame: ImpactFrame, hit: ImpactHit, smash: Smash): Landing {
+  const stopped = smash.stops === true && hit.blocked;
+  const print = stopped ? STOPPED_PRINT : smash.print;
+  const line = lineOf(frame, hit, { ...smash, print });
+  const trail = smashTrail(line, smash, stopped ? STOP : 1);
+  return { line, way: along(line.own, line.chest), trail, print };
+}
+
+/** The crit mark at a print of weight `k`: E's flash past its far edge on the blow's line. */
+function paintPrintMark(
+  painter: SignaturePainter,
+  print: Point,
+  way: Point,
+  k: number,
+  alpha: number,
+): void {
+  paintCritFlash(painter, step(print, way, MARK_PAST * k), k, alpha);
+}
+
+/** Where the trail's middle first comes through a ring of `radius` round `feet`, as a bearing; its end's bearing when it never does. */
+function entryOn(trail: SmashTrail, feet: Point, radius: number): number {
+  const middle = trail.outer.map((p, index) => {
+    const q = trail.inner[index] ?? p;
+    return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+  });
+  const off = (p: Point): number => Math.hypot(p.x - feet.x, p.y - feet.y) - radius;
+  for (let index = middle.length - 1; index > 0; index -= 1) {
+    const a = middle[index - 1];
+    const b = middle[index];
+    if (a !== undefined && b !== undefined && off(a) >= 0 && off(b) < 0) {
+      const k = off(a) / (off(a) - off(b));
+      return Math.atan2(a.y + (b.y - a.y) * k - feet.y, a.x + (b.x - a.x) * k - feet.x);
+    }
+  }
+  const end = middle[middle.length - 1] ?? feet;
+  return Math.atan2(end.y - feet.y, end.x - feet.x);
+}
+
+/**
+ * The through on a smash: two lit notches on the renderer's brass ring round
+ * the foe's feet, either side of where the trail comes through it. A notch
+ * that would reach over a band (the ring's top over a lying body), or sit
+ * where the ring runs behind the standing figure, slides along the ring, away
+ * from its top, until it is clear.
+ */
+function paintThrough(
+  painter: SignaturePainter,
+  hit: ImpactHit,
+  landing: Landing,
+  alpha: number,
+): void {
+  const radius = ACTOR_RADIUS + ENCHANT_RING_OFFSET;
+  const entry = entryOn(landing.trail, hit.at, radius);
+  for (const side of [-1, 1]) {
+    let angle = entry + side * NOTCH_OFF;
+    const ends = (): Point[] =>
+      [radius - NOTCH_LONG / 2, radius + NOTCH_LONG / 2].map((r) => ({
+        x: hit.at.x + Math.cos(angle) * r,
+        y: hit.at.y + Math.sin(angle) * r,
+      }));
+    const over = (): boolean =>
+      ends().some((p) => landing.line.bands.some((band) => overBand(p, band)));
+    // The ring's back runs under the figure, from its feet up to `tall`: a notch there would sit on the body.
+    const behind = (): boolean =>
+      ends().some(
+        (p) =>
+          Math.abs(p.x - hit.at.x) < ACTOR_RADIUS && p.y < hit.at.y && p.y > hit.at.y - hit.tall,
+      );
+    for (let tries = 0; tries < NOTCH_TRIES && (over() || behind()); tries += 1) {
+      // Away from the ring's top, -π/2: down whichever side the notch is on.
+      angle += Math.cos(angle) >= 0 ? NOTCH_SLIDE : -NOTCH_SLIDE;
+    }
+    stroke(painter, ends(), 1.8, STEEL_EDGE, alpha);
+  }
+}
+
+/** A smash's whole impact: the trail, the print, the crit mark, the dulling and the through, over A's weight. */
 function smashImpact(smash: Smash): ImpactArt {
   return {
     life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
@@ -372,27 +517,35 @@ function smashImpact(smash: Smash): ImpactArt {
         return;
       }
       for (const hit of struck(frame)) {
-        const line = lineOf(frame, hit, smash);
-        const way = along(line.own, line.chest);
-        paintSmash(painter, smashTrail(line, smash), smash, alpha);
-        paintPrint(painter, line.print, way, smash.print, alpha);
-        if (hit.critical) {
-          paintCritFlash(
-            painter,
-            step(line.print, way, MARK_PAST * smash.print),
-            smash.print,
-            alpha,
-          );
-        }
-        if (smash.dulls === true && hit.applied.includes("weakness")) {
-          paintDulling(painter, line, alpha);
-        }
+        paintLanding(painter, hit, landingOf(frame, hit, smash), smash, alpha);
       }
     },
     bounds: strikeBounds,
     casterBounds: heelBounds,
     hitBounds: (at) => strikeBounds(at.x, at.y),
   };
+}
+
+/** One smash landed on `hit`: its trail, its print and what the row adds on that hit. */
+function paintLanding(
+  painter: SignaturePainter,
+  hit: ImpactHit,
+  landing: Landing,
+  smash: Smash,
+  alpha: number,
+): void {
+  const { line, way, trail, print } = landing;
+  paintSmash(painter, trail, smash, alpha);
+  paintPrint(painter, line.print, way, print, alpha);
+  if (hit.critical) {
+    paintPrintMark(painter, line.print, way, print, alpha);
+  }
+  if (smash.dulls === true && hit.applied.includes("weakness")) {
+    paintDulling(painter, line, alpha);
+  }
+  if (smash.through === true && hit.enchantments >= 1) {
+    paintThrough(painter, hit, landing, alpha);
+  }
 }
 
 /** A smash's signature: its impact, held to the over-body cap. */
@@ -424,3 +577,237 @@ export const DEVASTATING_HAMMER = smashSignature({
 
 /** The elite smash at plain weight. */
 export const ENRAGED_SMASH = smashSignature({ elite: true, print: 1, stamp: 1 });
+
+// --- Board F, the block-beaters, the quake and the round smashes (#5554) -----------------
+
+/** Irresistible Blow: the heavy smash, print 1.1 and the heavy stamp; on a guard, stopped at 0.78, print 0.9. */
+export const IRRESISTIBLE_BLOW = smashSignature({
+  heavy: true,
+  print: IRRESISTIBLE_PRINT,
+  stamp: HEAVY,
+  stops: true,
+});
+
+/** Magehunter's Smash: the elite smash, and A's through on an enchanted foe. */
+export const MAGEHUNTERS_SMASH = smashSignature({
+  elite: true,
+  print: 1,
+  stamp: 1,
+  through: true,
+});
+
+/** The bodies a floor mark keeps under: every hit, and the Warrior while it stands. */
+function bandsOf(frame: ImpactFrame): Band[] {
+  const bodies = frame.hits.map((hit) => ({ at: hit.at, tall: hit.tall, out: 0 }));
+  return frame.casterFeet === undefined
+    ? bodies
+    : [...bodies, { at: frame.casterFeet, tall: CASTER_TALL, out: 0 }];
+}
+
+/**
+ * The quake's crack from the target's feet to a fallen neighbour's, half a
+ * body out from each: the chord bent at three points to alternate sides, and
+ * bowed sideways, a step at a time, until no point of it or its
+ * rim reaches over a band, as a neighbour due north of a lying target asks.
+ * It tries every bow away from `warrior` first, so it never seems to come
+ * out of it.
+ */
+export function crackOf(
+  from: Point,
+  to: Point,
+  bands: readonly Band[],
+  warrior: Point | undefined,
+): Point[] {
+  const way = along(from, to);
+  const start = step(from, way, CRACK_OUT);
+  const end = step(to, way, -CRACK_OUT);
+  const side = turn(way, Math.PI / 2);
+  const curve = (bow: number): Point[] => {
+    const points: Point[] = [start];
+    CRACK_BENDS.forEach((bend, index) => {
+      const k = (index + 1) / (CRACK_BENDS.length + 1);
+      const chord = {
+        x: start.x + (end.x - start.x) * k,
+        y: start.y + (end.y - start.y) * k,
+      };
+      points.push(step(chord, side, bend + 4 * bow * k * (1 - k)));
+    });
+    points.push(end);
+    return points;
+  };
+  // Its ends lie in the two bodies it joins, which hide any line they stand over.
+  const clear = (points: readonly Point[]): boolean =>
+    points
+      .slice(1, -1)
+      .every((p) => bands.every((band) => !overBand({ x: p.x, y: p.y - QUAKE_REACH }, band)));
+  const straight = curve(0);
+  if (clear(straight)) {
+    return straight;
+  }
+  const mid = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
+  const away =
+    warrior !== undefined && (warrior.x - mid.x) * side.x + (warrior.y - mid.y) * side.y > 0
+      ? -1
+      : 1;
+  for (const sign of [away, -away]) {
+    for (let bow = QUAKE_BOW; bow <= QUAKE_WIDEST; bow += QUAKE_BOW) {
+      const points = curve(sign * bow);
+      if (clear(points)) {
+        return points;
+      }
+    }
+  }
+  return straight;
+}
+
+/** The crack: the iron-dark line, the pale rim on its upper side, two flat splits off its middle bend. */
+function paintCrack(painter: SignaturePainter, crack: readonly Point[], alpha: number): void {
+  const first = crack[0];
+  const last = crack[crack.length - 1];
+  const middle = crack[Math.floor(crack.length / 2)];
+  if (first === undefined || last === undefined || middle === undefined) {
+    return;
+  }
+  const way = along(first, last);
+  const side = turn(way, Math.PI / 2);
+  stroke(painter, crack, QUAKE_WIDE, IRON_DARK, 0.95 * alpha);
+  stroke(
+    painter,
+    crack.map((p) => ({ x: p.x, y: p.y - RIM_UP })),
+    RIM_WIDE,
+    RIM,
+    0.85 * alpha,
+  );
+  for (const [out, on] of SPLITS) {
+    stroke(painter, [middle, step(step(middle, side, out), way, on)], 2, IRON_DARK, 0.9 * alpha);
+  }
+}
+
+/** The quake's whole impact: the elite smash on the target, a crack and A's fall to each neighbour it dropped. */
+function quakeImpact(smash: Smash): ImpactArt {
+  // The target, else (a frame that names none) every struck hit takes the smash.
+  const smashed = (frame: ImpactFrame): ImpactHit[] => {
+    const hits = struck(frame);
+    const target = hits.find((hit) => hit.targeted);
+    return target === undefined ? hits : [target];
+  };
+  const fallen = (frame: ImpactFrame): ImpactHit[] => {
+    const target = frame.hits.find((hit) => hit.targeted);
+    return target === undefined
+      ? []
+      : frame.hits.filter((hit) => hit !== target && !hit.targeted && hit.knocked);
+  };
+  return {
+    life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
+    paintGround(painter, frame) {
+      for (const hit of smashed(frame)) {
+        paintWeight(painter, frame, hit, smash.stamp);
+      }
+      const target = frame.hits.find((hit) => hit.targeted);
+      const neighbours = fallen(frame);
+      const alpha = floorAlpha(frame.age, FALL_SECONDS, frame.reducedMotion);
+      if (target !== undefined && alpha > 0) {
+        const bands = bandsOf(frame);
+        for (const hit of neighbours) {
+          paintCrack(painter, crackOf(target.at, hit.at, bands, frame.casterFeet), alpha);
+        }
+      }
+      for (const hit of neighbours) {
+        paintWeight(painter, frame, hit, smash.stamp);
+      }
+    },
+    paintAir(painter, frame) {
+      const alpha = blowAlpha(frame.age, frame.reducedMotion);
+      if (alpha <= 0) {
+        return;
+      }
+      for (const hit of smashed(frame)) {
+        paintLanding(painter, hit, landingOf(frame, hit, smash), smash, alpha);
+      }
+    },
+    bounds: strikeBounds,
+    casterBounds: heelBounds,
+    hitBounds: (at) => strikeBounds(at.x, at.y),
+  };
+}
+
+/** Earth Shaker: the quake, the elite smash dropping the target and a crack to each neighbour it dropped. */
+export const EARTH_SHAKER: SkillSignature = capped({
+  impact: quakeImpact({ elite: true, print: 1, stamp: 1 }),
+});
+
+/** The round smash's runs behind the Warrior (`behind`) or in front: E's whirl, heavier, the lit edge outside, a blunt end. */
+function paintRound(
+  painter: SignaturePainter,
+  round: readonly WhirlPoint[],
+  behind: boolean,
+  alpha: number,
+): void {
+  const end = round[round.length - 1];
+  for (const run of whirlRuns(round, behind)) {
+    if (run.length < 2) {
+      continue;
+    }
+    const outer = run.map((point) => point.outer);
+    const face = [...run.map((point) => point.inner), ...outer.slice().reverse()];
+    painter.fillStyle(STEEL, 0.2 * alpha);
+    painter.fillPoints(face, true);
+    painter.lineStyle(0.9, IRON, 0.7 * alpha);
+    painter.strokePoints(face, true);
+    stroke(painter, outer, 5.4, IRON, 0.95 * alpha);
+    stroke(painter, outer, 3.4, STEEL, alpha);
+    const edge = outer.slice(run[0] === round[0] ? 2 : 0);
+    if (edge.length >= 2) {
+      stroke(painter, edge, 1.3, STEEL_EDGE, alpha);
+    }
+    const last = run[run.length - 1];
+    if (last !== undefined && last === end) {
+      stroke(painter, [last.outer, last.inner], 3, IRON, alpha);
+    }
+  }
+}
+
+/** A round smash's whole impact: one arc round the Warrior, a print on each struck body, A's fall under each it knocked. */
+function roundImpact(): ImpactArt {
+  return {
+    life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
+    paintGround(painter, frame) {
+      const hits = struck(frame);
+      for (const hit of hits) {
+        if (hit.knocked) {
+          paintWeight(painter, frame, hit, 0);
+        }
+      }
+      const alpha = blowAlpha(frame.age, frame.reducedMotion);
+      if (frame.casterFeet !== undefined && hits.length > 0 && alpha > 0) {
+        const round = whirlOf(frame.casterFeet, hits, ROUND_BEFORE, ROUND_AFTER);
+        paintRound(painter, round, true, alpha);
+      }
+    },
+    paintAir(painter, frame) {
+      const hits = struck(frame);
+      const alpha = blowAlpha(frame.age, frame.reducedMotion);
+      if (hits.length === 0 || alpha <= 0) {
+        return;
+      }
+      if (frame.casterFeet !== undefined) {
+        const round = whirlOf(frame.casterFeet, hits, ROUND_BEFORE, ROUND_AFTER);
+        paintRound(painter, round, false, alpha);
+      }
+      for (const hit of hits) {
+        const line = lineOf(frame, hit, ROUND_PRINT);
+        const way = along(line.own, line.chest);
+        paintPrint(painter, line.print, way, ROUND_PRINT.print, alpha);
+        if (hit.critical) {
+          paintPrintMark(painter, line.print, way, ROUND_PRINT.print, alpha);
+        }
+      }
+    },
+    bounds: strikeBounds,
+    casterBounds: whirlBounds,
+    hitBounds: (at) => strikeBounds(at.x, at.y),
+  };
+}
+
+/** Crude Swing and Yeti Smash: the round smash; Yeti Smash's falls are each hit's own `knocked`. */
+export const ROUND_SMASH: SkillSignature = capped({ impact: roundImpact() });
