@@ -480,7 +480,10 @@ name it hides is your target's.
 
 - **They rise beside the body, not over it.** Left-aligned at x = r + 4 to
   the right of the centre, clear of the 34-px bar, with the first line's
-  bottom at y = 8 below the centre.
+  bottom at y = 8 below the centre. An owned body (a spirit, a pet) puts
+  them on the side away from its living owner instead, right-aligned at
+  x = r + 4 to the left when the owner stands to its right, so a spirit's
+  Health payment never floats over its caster (#5641).
 - **They rise straight up, 24 px a second for 1.2 s**, so at full zoom a
   single number ends with its top at 34 above the centre, still under the name.
 - **Numbers landing together stack a line apart, upward, at most four** (#54).

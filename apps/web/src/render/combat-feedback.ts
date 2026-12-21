@@ -907,19 +907,25 @@ export function showCombatFeedback(
       continue;
     }
 
+    // An owned body (a spirit, a pet) stands right beside its owner, so its
+    // numbers go on the side away from the owner, chosen once (#5641).
+    const ownerId = subject.creature?.ownerId;
+    const owner = snapshot.players.find((p) => p.sessionId === ownerId && !p.dead);
+    const align = owner !== undefined && owner.x > subject.x ? "end" : "start";
     nextFloatingId += 1;
     scene.addFloatingText({
       id: nextFloatingId,
       anchorId: subject.sessionId,
       text: cue.text,
       position: vec2(
-        subject.x + FLOATING_TEXT_OFFSET_X,
+        subject.x + (align === "start" ? FLOATING_TEXT_OFFSET_X : -FLOATING_TEXT_OFFSET_X),
         subject.y + FLOATING_TEXT_OFFSET_Y - elevationOf(subject.layer, ground),
       ),
       lift: 0,
       colour: COLOURS[cue.tone],
       remainingSeconds: FLOATING_TEXT_SECONDS,
       weight: cue.critical ? "critical" : message.cause === "weapon" ? "light" : "normal",
+      align,
     });
   }
 }

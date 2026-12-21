@@ -372,6 +372,111 @@ describe("showCombatFeedback", () => {
     ]);
   });
 
+  describe("an owned body's numbers sit on the side away from its owner (#5641)", () => {
+    const shelter = (x: number, ownerId: string | null): PlayerSnapshot => ({
+      ...player("shelter"),
+      x,
+      creature: {
+        ownerId,
+        kind: "spirit",
+        look: "binding-spirit",
+        mode: null,
+        armedAttack: null,
+        leaderId: null,
+        auraRadius: null,
+        skillId: "ritualist.shelter",
+      },
+    });
+    const placed = (
+      players: readonly PlayerSnapshot[],
+      events: CombatMessage["events"],
+    ): { anchorId: string; x: number; align: FloatingText["align"] }[] => {
+      const texts: FloatingText[] = [];
+      showCombatFeedback(
+        {
+          addFloatingText: (text) => texts.push(text),
+          addAreaFlash: () => undefined,
+          addSwingFlash: () => undefined,
+          addBeaconBolt: () => undefined,
+          addImpacts: () => undefined,
+          addParticleBursts: () => undefined,
+          addShoutMarks: () => undefined,
+          addEliteCasts: () => undefined,
+          addBodyFlash: () => undefined,
+          addSignatureStrike: () => undefined,
+          addSkillLocks: () => undefined,
+          addGuardBeats: () => undefined,
+          addSpentEnds: () => undefined,
+          addTurnBeats: () => undefined,
+          addBackfires: () => undefined,
+          addFavorDrops: () => undefined,
+          addMinionBlow: () => undefined,
+          addSpiritPayments: () => undefined,
+          addSpiritDeaths: () => undefined,
+          addSignetConsumed: () => undefined,
+          seenSpirit: () => undefined,
+          addSpiritShot: () => undefined,
+          addRestorationBurst: () => undefined,
+          addLifeBurst: () => undefined,
+          lightSpirits: () => undefined,
+          addDiseaseRuns: () => undefined,
+          struckTwice: () => undefined,
+        },
+        {
+          casterSessionId: "shelter",
+          cause: "skill",
+          skillId: "ritualist.shelter",
+          weaponId: "",
+          attributeId: "",
+          doubleStrike: false,
+          events,
+        },
+        { ...SNAPSHOT, players },
+        0,
+        { floatingText: true },
+      );
+      return texts.map((text) => ({
+        anchorId: text.anchorId,
+        x: text.position.x,
+        align: text.align,
+      }));
+    };
+    const payment: CombatMessage["events"] = [
+      { kind: "health-lost", targetId: "shelter", amount: 20, statusId: "shelter" },
+    ];
+
+    it("ends left of a spirit whose owner stands to its right", () => {
+      // The owner at 100, the spirit 30 to its left.
+      expect(placed([player("me"), shelter(70, "me")], payment)).toEqual([
+        { anchorId: "shelter", x: 52, align: "end" },
+      ]);
+    });
+
+    it("starts right of a spirit whose owner stands to its left, as any body's", () => {
+      expect(placed([player("me"), shelter(130, "me")], payment)).toEqual([
+        { anchorId: "shelter", x: 148, align: "start" },
+      ]);
+    });
+
+    it("starts right of a spirit whose owner is not in the snapshot, or is dead", () => {
+      expect(placed([shelter(70, "me")], payment)).toEqual([
+        { anchorId: "shelter", x: 88, align: "start" },
+      ]);
+      expect(placed([{ ...player("me"), dead: true }, shelter(70, "me")], payment)).toEqual([
+        { anchorId: "shelter", x: 88, align: "start" },
+      ]);
+      expect(placed([player("me"), shelter(70, null)], payment)).toEqual([
+        { anchorId: "shelter", x: 88, align: "start" },
+      ]);
+    });
+
+    it("leaves a heal on the owner where it was", () => {
+      expect(
+        placed([player("me"), shelter(70, "me")], [{ kind: "heal", targetId: "me", amount: 20 }]),
+      ).toEqual([{ anchorId: "me", x: 118, align: "start" }]);
+    });
+  });
+
   it("floats nothing without floating text, while the signature strike still plays (#5547)", () => {
     const hit: CombatMessage["events"] = [
       { kind: "damage", targetId: "them", amount: 91, unreduced: 91, critical: false },

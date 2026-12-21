@@ -7771,8 +7771,9 @@ export class ArenaScene extends Phaser.Scene {
           stroke: TEXT_EDGE,
           strokeThickness: 3,
         });
-        // Left-aligned, bottom on the position: it grows away from the bar.
-        object.setOrigin(0, 1).setDepth(OVERLAY_DEPTH);
+        // Bottom on the position, so it grows away from the bar; its start
+        // or its end on it, so an owned body's grows away from its owner.
+        object.setOrigin(floating.align === "start" ? 0 : 1, 1).setDepth(OVERLAY_DEPTH);
         this.floatingTextObjects.set(floating.id, object);
       }
 
