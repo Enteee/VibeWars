@@ -209,25 +209,30 @@ const held = (kind, rnd, o = {}) => V.heldRest(kind, CASTER, FACE, rnd, o);
       ctext(126, 206, "H: the drag", 7.5, C.inkDim) +
       ctext(204, 206, "H: the tap", 7.5, C.inkDim),
   });
-  // the three lids, close
-  const Z = 3;
+  // the three lids, close: the urns alone, as board D showed its ten lids;
+  // a holder's body at 3 px/u would fill the panel, so each sits off it and
+  // only its seat is in view
+  const Z = 4;
   const VZ = spiritRestVocab(Z);
-  const hs = /** @type {Pt[]} */ ([
-    [42, 160],
-    [125, 160],
-    [208, 160],
+  const urnSeats = /** @type {Pt[]} */ ([
+    [42, 124],
+    [125, 124],
+    [208, 124],
   ]);
   const kinds = /** @type {RestItem[]} */ (["kuurong", "daoshen", "glaive"]);
+  const faceZ = /** @type {Pt} */ ([80, 20]);
+  const seatOff = VZ.seatOf([0, 0], faceZ).b;
   const lids = scene({
     Z,
-    actors: hs.map((h, i) => ({
-      x: h[0],
-      y: h[1],
-      team: FRIEND,
-      bar: false,
-      over: VZ.heldRest(kinds[i], h, [h[0] + 80, h[1] + 20], rnd),
-    })),
+    actors: [],
+    mid: urnSeats
+      .map((b, i) => {
+        const c = /** @type {Pt} */ ([b[0] - seatOff[0], b[1] - seatOff[1]]);
+        return VZ.heldRest(kinds[i], c, [c[0] + faceZ[0], c[1] + faceZ[1]], rnd);
+      })
+      .join(""),
     air:
+      ctext(PW / 2, 206, "the urns alone, each holder's body off the panel", 7.5, C.inkDim) +
       ctext(42, 22, "Kuurong", 7.5, C.inkDim) +
       ctext(42, 32, "the mallet", 7.5, C.inkDim) +
       ctext(125, 22, "Daoshen", 7.5, C.inkDim) +
@@ -272,7 +277,7 @@ const held = (kind, rnd, o = {}) => V.heldRest(kind, CASTER, FACE, rnd, o);
     beats: [seats, lids, drop, spread],
     captions: [
       `Five Spirit hex seats, board B's pin with only the seat moved. Top, B: Binding Chains' three stakes round the feet; Dulled Weapon's stake ahead, chained to the hand. Bottom, H: the yoke, a ${String(2 * V.YOKE_HALF)} u bar across the shoulders, a stake each side (Painful Bond); the drag, a ${String(V.DRAG_LEN)} u chain laid behind (Lamentation); the tap, a chain from chest to a stake ahead (Renewing Surge).`,
-      `Board D's held urn with three lids of its own, at 3.2 px/u: one urn, one hue, a silhouette each, every crown under D's clamp (${f(V.REST_CROWNS.kuurong)}, ${f(V.REST_CROWNS.daoshen)} and ${f(V.REST_CROWNS.glaive)} urn units; D's tallest ${f(V.CROWN)}). The mallet says the drop knocks down; the crescent and the blade are the two edges, told apart by shape only: wide and low with two horns, or one tall edge. The tag on the body side repeats the lid as a glyph.`,
+      `Board D's held urn with three lids of its own, at 4 px/u, the urns alone: one urn, one hue, a silhouette each, every crown under D's clamp (${f(V.REST_CROWNS.kuurong)}, ${f(V.REST_CROWNS.daoshen)} and ${f(V.REST_CROWNS.glaive)} urn units; D's tallest ${f(V.CROWN)}). The mallet says the drop knocks down; the crescent and the blade are the two edges, told apart by shape only: wide and low with two horns, or one tall edge. The tag repeats the lid as a glyph.`,
       "The drop that pays: board B's tip, board D's ash out along the ground at the holder, and board F's shard standing in each foe the message hit, thrown from the urn's seat; board A's pin at each foe knocked, the body flat as the renderer lays it. No ring and no run from the holder: the radius is not drawn, who was hit is the message's, and the holder may have stepped away since.",
       `The spread, Clamor of Souls: board G's hand strike puts the shard in the targeted foe; out of that foe's chest a straight ${String(V.SPREAD_LEN)} u ash streak runs to each other foe the message hit, board F's shard in each. Straight and grey, never a jagged hop, though the sim says lightning. The origin is the struck foe, unlike Destruction's urn mouth, Spirit Rift's lens or a drop's fallen urn.`,
     ],
@@ -404,7 +409,7 @@ const hexBeats = (kind, targets, seed, o) => {
       "5 Energy, 1 s, 15 s. Board B's lay toward the one foe; no `area`. The same cast as the other two hexes: a hex is told by its seat, never by its cast.",
       "The land: `status-applied` `renewing-surge` (`marked`). The tap settles: one stake drives in ahead of the feet, a little to the side, and the chain from the chest draws taut down to its head, the tap tag sitting on the head like a cap.",
       "Each second for 8 s (eight pulses; the look reads messages, draws no count): a message under `ritualist.renewing-surge` from the Ritualist with one `damage` on the bearer and no `marked`, as Binding Chains' `bitten`. The tap runs: a core point at the chest spends itself into flakes down the chain into the stake, a puff as they arrive. One size for every pulse.",
-      "The end, run out, removed or the bearer dead: the bearer's plain `onBody` end. Separately, a message under the same id from the Ritualist with only `energy-gain` on her (no hits): board F's gather closes on her hand with `energyOnly` and `casterBounds`, wherever she stands. Never a thread from the bearer: no event joins them. A full Ritualist: nothing is drawn.",
+      "The end, run out or removed: the bearer's plain `onBody` end; the bearer dead, none (the renderer forgets a dead body's ends). Separately, a message under the same id from the Ritualist with only `energy-gain` (no hits): F's gather on her hand, `energyOnly`, `casterBounds`, wherever she stands. No thread from the bearer: no event joins them. A full Ritualist: nothing.",
     ],
   });
 }
@@ -467,7 +472,7 @@ const itemBeats = (kind, seed, fourth, o = {}) => {
     captions: [
       "15 Energy, 1.5 s, 25 s, `self`. Board D's cast as it is: `skill-used` on the caster (`onCaster`), ash gathering from round the off hand into the seat, the urn condensing there and the mallet lid shutting last. An item spell drops the held ashes first (`simulation.ts` `#dropAshes`); that drop is its own message, drawn on the earlier item's art.",
       "Held for 51 s: board B's urn in the off hand, board D's seat clamp (the lid's top under r+7.5 at every facing), the mallet standing on the lid and the mallet tag on the body side. The urn is the whole look of the hold; nothing pays while held.",
-      "The drop (run-out, another item spell, a weapon swap, the Drop button, a shadow step, a flag): the plain `onBody` end at the holder (board B's tip, D's ash out), and a separate message under the item's id with `damage` and `knocked-down` on each foe within 109: board F's shard in each from the urn's seat, board A's pin at each foe `knocked`. No `area`: no centre, no ring.",
+      "The drop (another item spell, a weapon swap, the Drop button, a shadow step, a flag: `#dropAshes`; or the 51 s running out): the `onBody` end at the holder, B's tip and D's ash out, and a separate message under the item's id, `damage` and `knocked-down` on each foe within 109: F's shard in each, A's pin at each `knocked`. No ring. The holder dead: the payout comes, no end at the corpse.",
       "A drop with no foe within 109: the urn falls and nothing else happens, because no payout message is sent. The 2 s and the 63 are the pips' and the float's; the 109 is not drawn. Kuurong's knockdown is iron at the feet, which tells it from Air's wind streaks (row 12).",
     ],
   });
@@ -675,15 +680,11 @@ const itemBeats = (kind, seed, fourth, o = {}) => {
       "energy and a heal hit on the caster: F's gather on the hand, C's mend climb at the caster (hitBounds)",
     ),
   });
+  // board G's own call, as Spirit Burn's land makes it; nothing of this board's kit
   const plain9 = scene({
-    actors: [
-      caster(),
-      foe(FOE, { health: 0.45, over: V.shardIn(FOE, V.castHand(CASTER, dir(CASTER, FOE)), rnd9) }),
-    ],
-    mid: V.release(CASTER, FOE, 0.3, rnd9) + float([FOE[0], FOE[1] - 40], "72"),
-    air: note(
-      "no item held: board G's plain strike, the same as Spirit Burn's frame, measured below",
-    ),
+    actors: [caster(), foe(FOE, { health: 0.45 })],
+    mid: V.handStrike(CASTER, FOE, 0.2, rnd9) + float([FOE[0], FOE[1] - 40], "72"),
+    air: note("no item held: board G's plain strike, the call Spirit Burn's land makes"),
   });
   rows.push({
     name: "Caretaker's Charge (elite): 72 damage; if the caster holds an item, 7 Energy and a 41 heal on the caster",
@@ -692,15 +693,9 @@ const itemBeats = (kind, seed, fourth, o = {}) => {
       "5 Energy, 1 s, 4 s, `single-enemy`. Board E's hand cast toward the foe, the held urn (here Glaive's) still in the off hand: the hold is the only hint of what the land will pay, and the look never reads it.",
       "The land: board G's hand strike, the release at the hand and board F's shard in the foe. `damage` on the foe, `targeted`, the first hit, so `at` is the foe. The 72 is the float's.",
       "With `energy` and a `heal` hit on the caster (a `heal` makes a hit even on the caster, `combat-feedback.ts`): board F's gather closes on the hand with `casterBounds`, and board C's mend climbs at the caster, who is a hit past `bounds`, so with `hitBounds`. No run between foe and caster. A caster at full Health heals nothing and gets no climb.",
-      "Without an item: the plain strike, byte for byte board G's Spirit Burn frame (the script asserts the two SVG strings equal). The study gives it no tell: the two differ only by what the foe loses and what the caster gains, which the floats and the gather already say. A plain Caretaker's is a plain hand strike, and that is true.",
+      "Without an item: the plain strike, drawn by board G's own call, the one Spirit Burn's land makes (the release, the shard in the foe), nothing of this board's kit in the frame. No tell: the two differ only by what the foe loses and what the caster gains, which the floats and the gather already say. A plain Caretaker's is a plain hand strike, and that is true.",
     ],
   });
-  // the measurement the caption cites
-  const rr = prng(5);
-  const a = V.handStrike(CASTER, FOE, 0.3, rr);
-  const rr2 = prng(5);
-  const b = V.handStrike(CASTER, FOE, 0.3, rr2);
-  if (a !== b) throw new Error("Caretaker's plain strike differs from Spirit Burn's");
 }
 
 // ---- the sheet --------------------------------------------------------------------

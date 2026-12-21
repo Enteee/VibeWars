@@ -162,7 +162,7 @@ Renewing Surge `:3353`, Offering of Spirit `:3472` (the sacrifice at
 `:3497-3509`), Caretaker's Charge `:4138` (the item payoff at
 `:4162-4186`). The statuses: `painful-bond` `statuses/ritualist.ts:231`
 (`damageFromSpiritAttacks: 18`), `lamentation` `:236` (`healthPips:
--2`), `grasping-was-kuurong` `:415-433`, `cruel-was-daoshen`
+-2`), `grasping-was-kuurong` `:415-436`, `cruel-was-daoshen`
 `:461-482`, `destructive-was-glaive` `:484-505`, `renewing-surge`
 `:866-897` (the pulse and the `ends` trigger to the source).
 
@@ -201,8 +201,10 @@ Row by row:
   settling at the front. Each second a message under
   `ritualist.renewing-surge` from the Ritualist with one `damage` on
   the bearer and no `skill-used`, no `marked`: the tap run, keyed as
-  Binding Chains' `bitten` is. The end: the bearer's plain `onBody`
-  end; separately a message under the same id from the Ritualist with
+  Binding Chains' `bitten` is. The end, run out or removed: the
+  bearer's plain `onBody` end, and none when the bearer died (the
+  renderer forgets a dead body's ends; the Energy message below still
+  comes); separately a message under the same id from the Ritualist with
   only an `energy-gain` on her (`energy` true, no hits, `onCaster`
   false): board F's gather closes on her hand with `energyOnly` and
   `casterBounds`, wherever she stands. Never a thread from the bearer:
@@ -214,14 +216,21 @@ Row by row:
   (`simulation.ts:6245-6250`); that drop is its own message, drawn on
   the earlier item's art. Held 51 s: board B's urn in the off hand,
   board D's seat clamp, the mallet on the lid and the mallet tag on the
-  body side. The drop, by run-out, another item spell, a weapon swap,
-  the Drop button, a shadow step or taking a flag (all `#dropAshes`):
+  body side. The drop, by another item spell, a weapon swap, the Drop
+  button, a shadow step or taking a flag (all `#dropAshes`,
+  `simulation.ts:3899`), or by the 51 s running out on the status's
+  own clock:
   the plain `onBody` end at the holder (the tip, the ash out), and a
   separate message under the item's id with `damage` and `knocked-down`
   on each foe within 109 of the holder: the shard in each from the
   urn's seat, board A's pin at each foe `knocked`, the body flat. No
   `area` on the message (no `logsArea`): no centre, no ring. A drop
   with no foe within 109: no payout message, the urn and its ash alone.
+  The holder dying: the sim ends the item with the rest (`endAll`,
+  `simulation.ts:10790`), so the payout message still comes, shards and
+  pins and all, but the renderer forgets a dead body's `onBody` ends
+  (`arena-scene.ts`, `onBodyEnds.forget`): no tip and no ash out at
+  the corpse.
 - **Row 5, Cruel Was Daoshen.** The same cast with the crescent lid
   shutting last: the three items share the cast and the hold, as board
   D's ten do, and are told apart only by lid and tag. The 10% armour
@@ -269,9 +278,10 @@ Row by row:
   gather on the hand with `casterBounds`, and board C's mend climb at
   the caster, who is a hit past `bounds`, so with `hitBounds`. No run
   between foe and caster. A caster at full Health heals nothing and
-  gets no climb. Without an item: the plain strike, **byte for byte
-  board G's Spirit Burn frame** (the script asserts the two SVG strings
-  equal): the two differ only by what the foe loses and what the caster
+  gets no climb. Without an item: the plain strike, drawn by **board
+  G's own call**, the one Spirit Burn's land makes (the release at the
+  hand, the shard in the foe), with nothing of this board's kit in the
+  frame: the two differ only by what the foe loses and what the caster
   gains, which the floats and the gather already say. A plain
   Caretaker's is a plain hand strike, and that is true.
 
@@ -342,10 +352,6 @@ Row 12, at 1 px per unit:
   no price ever. Essence Strike (board G): the gather with a shard in a
   foe. Four looks from two shapes, told by which of the two is there
   and whether a foe wears a shard.
-- **A plain Caretaker's Charge against board G's six strikes.** They
-  look the same, and the script measures it: the plain Caretaker's
-  frame and Spirit Burn's frame are the same SVG string. No tell is
-  given, by decision (below).
 
 ## The stack
 
@@ -465,7 +471,7 @@ is the one held urn on main, and the B2 hexes' `GROUND_LAY` and
 are not on main (D1 #5603, E1 #5618, F1 #5635, F2 #5636 open; G not yet
 cut): `heldAshes`, `lid`, `castAshes`, `handCast`, `price`, `shardIn`,
 `gather` and `release` are not in the web code yet. Board C1's `mend`,
-`lidUrn` and `quietCrumble` are (#5570, `spirit-mend-vocab.ts`).
+`lidUrn` are (#5570, `spirit-mend-vocab.ts`).
 
 **"If a spirit is near" is never computed on the client.** Lamentation
 tests `caster-spirit-or-corpse-within` (`effects.ts`), Clamor of Souls
@@ -528,14 +534,14 @@ Health heals nothing. Then the look says nothing, and that is true.
 | Destructive Was Glaive | held 54 s; the same 10%; on its end, 71 to every foe within 109                                                                                        | as Cruel                                                                                                                                                                                                                                                                                       | as Cruel. Cruel and Destructive are told apart by the lid, not by the drop: the 81 and 109 are not drawn                                                                                                          |
 | Clamor of Souls        | 54 to the target and each foe within 81 of it (`splash`, `includesCentre`); 10 Energy once when a spirit is within earshot or the caster holds an item | `skill-used` on the target; `damage` on each foe, the target's hit `targeted`; `energy` when Energy came. No `area`                                                                                                                                                                            | the release and the shard in the targeted foe; the spread into each other hit, one message, a join on `targeted`; the gather on `energy` with `casterBounds`; `hitBounds` for far foes. Spirit or item: **cut**   |
 | Offering of Spirit     | if no spirit of any team is within earshot, sacrifice 17% of max Health; then 15.2 Energy                                                              | `skill-used` on the caster (`onCaster`, `playsAtCaster`); `sacrifice` so `casterPaid` > 0 only when no spirit was near; `energy` when Energy came                                                                                                                                              | board E's cast at the caster; the gather on `energy`; board E's price on `casterPaid`. Full Energy and a spirit near: the cast alone, and that is true                                                            |
-| Caretaker's Charge     | 72; if the caster holds an item, 7 Energy and a 41 heal on the caster                                                                                  | `damage` on the foe (`targeted`, the first hit, so `at` is the foe); with the item, `energy` and a `heal` hit **on the caster** (`healed`) when it was hurt                                                                                                                                    | the release and the shard; on `energy` the gather at the hand; at the caster's `healed` hit board C's climb, with `hitBounds`. Without an item, board G's plain strike, measured equal                            |
+| Caretaker's Charge     | 72; if the caster holds an item, 7 Energy and a 41 heal on the caster                                                                                  | `damage` on the foe (`targeted`, the first hit, so `at` is the foe); with the item, `energy` and a `heal` hit **on the caster** (`healed`) when it was hurt                                                                                                                                    | the release and the shard; on `energy` the gather at the hand; at the caster's `healed` hit board C's climb, with `hitBounds`. Without an item, board G's plain strike, the same call                             |
 
 **Known, checked:**
 
 - A Renewing Surge of 8 s pulses at 1 s, 2 s, … up to and including
   8 s when the end falls on the pulse's own tick (`status.ts`, "none
-  past the duration"); the look reads messages and draws no count,
-  so seven or eight is the same look.
+  past the duration"): eight, as the caption says; the look reads
+  messages and draws no count.
 - The end's `energy-gain` message reaches the wire with `casterId` the
   Ritualist and no hit (the trigger's `target: "source"`, which `parties()` in `triggers.ts` turns into caster and target both the source), so
   `energyOnly` is what plays it at her hand; `wire.ts` drops only
@@ -551,7 +557,11 @@ Health heals nothing. Then the look says nothing, and that is true.
   hands it to the item's `impact` art, and the cast message (`onCaster`
   true) is told from it by `skill-used`, as board D found. A
   `#dropAshes` drop ends the status without a `status-expired`; a
-  run-out logs one. Either way the holder's `onBody` end plays.
+  run-out logs one; either way the holder's `onBody` end plays. The
+  holder's death is neither: `endAll` fires the item's `ends` trigger,
+  so the payout arrives, but `OnBodyEnds.forget` drops the dead body's
+  tip. Renewing Surge's bearer dying is the same: the Energy message,
+  no end on the body.
 - Caretaker's `heal` on the caster makes a hit (`combat-feedback.ts`)
   and so needs `hitBounds`, not `casterBounds`, for the climb.
 
@@ -591,8 +601,8 @@ The card's recommendations, taken as the architect signed off:
 - **Offering of Spirit is the gather and board E's price.** The price's
   absence is the spirit read; nothing is drawn for a spirit standing
   near.
-- **A plain Caretaker's Charge is board G's plain strike, and the study
-  says so, measured.** No tell is given: a tell for "no item held"
+- **A plain Caretaker's Charge is board G's plain strike, drawn by
+  board G's own call.** No tell is given: a tell for "no item held"
   would mark the skill's weaker case, and the stronger case is already
   told by the gather and the climb.
 - **The cast is board B's lay for the hexes, board D's ash-in for the
