@@ -2150,6 +2150,62 @@ describe("the Ranger's venom messages (#5567)", () => {
   });
 });
 
+describe("the Ranger's trap messages (#5582)", () => {
+  const spring = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    area: { x: 400, y: 300, radius: 81 },
+    events,
+  });
+
+  it("gives a Barbed Trap spring one hit with both its conditions applied, at the trap", () => {
+    const strike = signatureStrikeOf(
+      spring("ranger.barbed-trap", [
+        { kind: "damage", targetId: "a", amount: 30, unreduced: 30, critical: false },
+        { kind: "status-applied", targetId: "a", statusId: "crippled", durationSeconds: 15 },
+        { kind: "status-applied", targetId: "a", statusId: "bleeding", durationSeconds: 15 },
+      ]),
+    );
+    expect(strike?.area).toEqual({ x: 400, y: 300, radius: 81 });
+    expect(strike?.hits.map((hit) => [hit.id, hit.damage, hit.applied])).toEqual([
+      ["a", 1, ["crippled", "bleeding"]],
+    ]);
+  });
+
+  it("gives a Tripwire spring that knocks its foe a knocked hit", () => {
+    const strike = signatureStrikeOf(
+      spring("ranger.tripwire", [
+        { kind: "damage", targetId: "a", amount: 20, unreduced: 20, critical: false },
+        { kind: "knocked-down", targetId: "a", durationSeconds: 2 },
+      ]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.knocked])).toEqual([["a", true]]);
+  });
+
+  it("gives a Snare spring a hit with no damage, the cripple alone", () => {
+    const strike = signatureStrikeOf(
+      spring("ranger.snare", [
+        { kind: "status-applied", targetId: "a", statusId: "crippled", durationSeconds: 15 },
+      ]),
+    );
+    expect(strike?.hits.map((hit) => [hit.id, hit.damage, hit.applied])).toEqual([
+      ["a", 0, ["crippled"]],
+    ]);
+  });
+
+  it("gives the laying no hit, on the Ranger", () => {
+    const { area: _area, ...laying } = spring("ranger.barbed-trap", [
+      { kind: "skill-used", casterId: "me", skillId: "ranger.barbed-trap", targetId: "me" },
+    ]);
+    const strike = signatureStrikeOf(laying);
+    expect(strike).toMatchObject({ onCaster: true, hits: [] });
+  });
+});
+
 describe("the Ranger's preparation riders (#5568)", () => {
   const message = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
     casterSessionId: "me",
