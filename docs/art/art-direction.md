@@ -481,6 +481,8 @@ name it hides is your target's.
 - **They rise beside the body, not over it.** Left-aligned at x = r + 4 to
   the right of the centre, clear of the 34-px bar, with the first line's
   bottom at y = 8 below the centre.
+  A spirit's or pet's numbers sit on the side away from its owner, so an
+  owned body left of its owner mirrors them, right-aligned at x = −(r + 4) (#5641).
 - **They rise straight up, 24 px a second for 1.2 s**, so at full zoom a
   single number ends with its top at 34 above the centre, still under the name.
 - **Numbers landing together stack a line apart, upward, at most four** (#54).

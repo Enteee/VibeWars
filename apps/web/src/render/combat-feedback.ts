@@ -907,19 +907,25 @@ export function showCombatFeedback(
       continue;
     }
 
+    // A spirit or pet stands beside its owner, either side: its numbers go
+    // the side away from it, so they never read as the owner's (#5641).
+    const owner = snapshot.players.find(
+      (p) => p.sessionId === subject.creature?.ownerId && !p.dead && p.x > subject.x,
+    );
     nextFloatingId += 1;
     scene.addFloatingText({
       id: nextFloatingId,
       anchorId: subject.sessionId,
       text: cue.text,
       position: vec2(
-        subject.x + FLOATING_TEXT_OFFSET_X,
+        subject.x + (owner === undefined ? FLOATING_TEXT_OFFSET_X : -FLOATING_TEXT_OFFSET_X),
         subject.y + FLOATING_TEXT_OFFSET_Y - elevationOf(subject.layer, ground),
       ),
       lift: 0,
       colour: COLOURS[cue.tone],
       remainingSeconds: FLOATING_TEXT_SECONDS,
       weight: cue.critical ? "critical" : message.cause === "weapon" ? "light" : "normal",
+      align: owner === undefined ? "start" : "end",
     });
   }
 }

@@ -768,6 +768,7 @@ describe("placeFloatingText", () => {
       lift: 0,
       colour: 0xff7b72,
       weight: "normal",
+      align: "start",
       remainingSeconds,
     };
   };
