@@ -18,6 +18,9 @@ import type {
 import {
   type AshKind,
   ashOut,
+  bite,
+  BITE_TAG,
+  HAND_OUT,
   ashSeat,
   castAshes,
   condense,
@@ -32,7 +35,14 @@ import { cleanse } from "./spirit-guard-vocab.js";
 import { HEADROOM, underBar } from "./spirit-mend-vocab.js";
 import { TALLEST_BODY } from "./spirit-menders.js";
 import { ashDrift, ashGather, ashPile, DRIFT_REACH, GATHER_RING } from "./spirit-vocab.js";
-import { BAR_OVER, barLine, offHandOf, underLine, URN_DROP } from "./spirit-weapon-vocab.js";
+import {
+  BAR_OVER,
+  barLine,
+  offHandOf,
+  TAG_DISC,
+  underLine,
+  URN_DROP,
+} from "./spirit-weapon-vocab.js";
 import { SHED_SECONDS, settleOf } from "./spirit-weapons.js";
 import { CASTER_TALL } from "./steel-vocab.js";
 
@@ -55,12 +65,20 @@ import { CASTER_TALL } from "./steel-vocab.js";
  *   cleanse on one that lost a status, the take on one a steal hurt, the
  *   settle on one a heal reached. Nothing for the cast's own mark.
  *
+ * Restoration board D's second slice (#5604) adds Tranquil Was Tanasen,
+ * Vengeful Was Khanhei and Vocal Was Sogolon on the same urn: no drop of
+ * theirs pays, and Khanhei's per-hit steal bites at each attacker instead.
+ *
  * Nothing is drawn at the frame's caster; nothing reads an amount; nothing
  * reaches a body's health bar line.
  */
 
 /** How long a payout plays at its hit, s. */
 export const PAYOUT_SECONDS = 0.6;
+/** How long Khanhei's bite plays at the attacker, s (#5604). */
+export const BITE_SECONDS = 0.3;
+/** How long a reduced-motion still that stands "for one frame" shows, s: one at the slowest the scene draws. */
+const STILL_FRAME_SECONDS = 0.05;
 /** How long the urn's thread of ash takes to rise, s: Vorizun's. */
 const THREAD_SECONDS = 1.6;
 /** The share of a payout at its end over which it fades. */
@@ -277,7 +295,98 @@ function payoutOf(kind: AshKind): ImpactArt {
   return CLEANSING.includes(kind) ? { ...art, removalHits: true } : art;
 }
 
-/** An item's signature (#5603): the cast, the urn held, the drop, and the drop's payout. */
+// --- Khanhei's bite (#5604) -----------------------------------------------------------
+
+/** Whether `hit` is bitten: an attacker Khanhei took from, never the cast's own mark. */
+export function bitten(hit: ImpactHit): boolean {
+  return !hit.marked && hit.damage >= 1;
+}
+
+/** Whether `hit` is settled: the holder Khanhei's steal healed, never the cast's own mark. */
+export function settled(hit: ImpactHit): boolean {
+  return !hit.marked && hit.healed >= 1;
+}
+
+/** How far the bite reaches round the attacker's feet, px: the hand out on the tallest body, the tag, the lift. */
+const BITE_REACH = TALLEST_BODY * HAND_OUT + TAG_DISC * BITE_TAG + DRIFT_REACH;
+
+/** Everything Khanhei's message paints round the feet at `x`, `y`: the bite or the settle. */
+export function biteBounds(x: number, y: number): Box {
+  const reach = Math.max(PAYOUT_REACH, BITE_REACH);
+  return {
+    left: x - reach,
+    top: y - TALLEST_BODY - HEADROOM,
+    right: x + reach,
+    bottom: y + reach,
+  };
+}
+
+/** How long the bite shows: its 0.3 s, or one frame under reduced motion. */
+function biteLife(reducedMotion: boolean): number {
+  return reducedMotion ? STILL_FRAME_SECONDS : BITE_SECONDS;
+}
+
+/**
+ * Khanhei's per-hit message (#5604): the bite at each attacker it took
+ * from, the barb lit at its weapon hand, three flakes off it; and 7D1's
+ * settle at the holder only when the steal healed it. Nothing for the
+ * cast's mark. Under reduced motion the bite is the lit barb for one frame
+ * and the settle its settled still.
+ */
+const KHANHEI_BITE: ImpactArt = {
+  life(frame) {
+    const bite = frame.hits.some(bitten) ? biteLife(frame.reducedMotion) : 0;
+    return Math.max(bite, frame.hits.some(settled) ? PAYOUT_SECONDS : 0);
+  },
+  paintGround() {
+    // The bite is at the hand, the settle in the air.
+  },
+  paintAir(painter, frame) {
+    if (frame.age < biteLife(frame.reducedMotion)) {
+      const t = clamp01(frame.age / BITE_SECONDS);
+      frame.hits.forEach((hit, index) => {
+        if (bitten(hit)) {
+          bite(
+            underBar(painter, hit.at, hit.tall),
+            hit.at,
+            hit.tall,
+            hit.facing,
+            t,
+            seeded(frame.seed + 37 * index + 3),
+            frame.reducedMotion,
+          );
+        }
+      });
+    }
+    if (frame.age < PAYOUT_SECONDS) {
+      const { t, fade } = payoutAt(frame);
+      frame.hits.forEach((hit, index) => {
+        if (settled(hit)) {
+          settle(
+            underBar(painter, hit.at, hit.tall),
+            hit.at,
+            hit.tall,
+            t,
+            seeded(frame.seed + 31 * index + 5),
+            fade,
+          );
+        }
+      });
+    }
+  },
+  bounds: (x, y) => biteBounds(x, y),
+  hitBounds: (at) => biteBounds(at.x, at.y),
+};
+
+/**
+ * An item's signature (#5603): the cast, the urn held, the drop, and the
+ * drop's payout; Khanhei's impact is its bite instead (#5604), Tanasen's and
+ * Sogolon's never fire past the cast's mark, having no drop message.
+ */
 export function ashItem(kind: AshKind): SkillSignature {
-  return { cast: castOf(kind), onBody: heldOf(kind), impact: payoutOf(kind) };
+  return {
+    cast: castOf(kind),
+    onBody: heldOf(kind),
+    impact: kind === "khanhei" ? KHANHEI_BITE : payoutOf(kind),
+  };
 }

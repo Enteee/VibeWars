@@ -194,7 +194,7 @@ export function ashDrift(
 /** The ring the arrival's ash gathers in from, px. */
 export const GATHER_RING = 26;
 /** How high over the feet the ash gathers to, px. */
-const GATHER_HEIGHT = 12;
+export const GATHER_HEIGHT = 12;
 
 /** `n` flakes condensing toward `c`, on a ring that shrinks as `t` grows: the arrival. */
 export function ashGather(
