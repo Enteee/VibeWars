@@ -10,7 +10,7 @@ import { ADRENALINE_PER_STRIKE, MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js
 import { vec2 } from "../vec2.js";
 import { getSkill } from "./catalog.js";
 import { applyEffects, resolveSkillEffects, type CombatEvent } from "./effects.js";
-import { NO_RANKS, aggregateModifiers } from "./status.js";
+import { NO_RANKS, StatusSet, aggregateModifiers } from "./status.js";
 import { makeCombatant } from "./testing.js";
 import type { Combatant, Skill } from "./types.js";
 import { resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
@@ -253,6 +253,56 @@ describe("Barbarous Slice (#2316)", () => {
     const { events } = attack("warrior.barbarous-slice", caster, foe);
     expect(damageTo(events, "f")).toEqual([plainBlow(RANK_12) + 25]);
     expect(foe.statuses.has("bleeding")).toBe(false);
+  });
+});
+
+/** The statuses `events` logged going on `targetId`, in order. */
+const appliedTo = (events: readonly CombatEvent[], targetId: string): string[] =>
+  events.flatMap((event) =>
+    event.kind === "status-applied" && event.targetId === targetId ? [event.statusId] : [],
+  );
+
+/** A foe no Bleeding lands on: not fleshy (#3881). */
+const unbleeding = (id: string): Combatant =>
+  makeCombatant({
+    id,
+    team: 1,
+    energy: 30,
+    health: 1e6,
+    maxHealth: 1e6,
+    statuses: new StatusSet("non-fleshy"),
+  });
+
+describe("the sword bleeds log what the renderer reads (#5588)", () => {
+  it("Sever Artery logs Bleeding going on, again on a foe already Bleeding, none on an immune foe", () => {
+    const foe = body("f");
+    expect(appliedTo(attack("warrior.sever-artery", warrior(), foe).events, "f")).toEqual([
+      "bleeding",
+    ]);
+    expect(appliedTo(attack("warrior.sever-artery", warrior(), foe).events, "f")).toEqual([
+      "bleeding",
+    ]);
+    const { events } = attack("warrior.sever-artery", warrior(), unbleeding("f"));
+    expect(damageTo(events, "f")).toHaveLength(1);
+    expect(appliedTo(events, "f")).toEqual([]);
+  });
+
+  it("Barbarous Slice logs Bleeding only without a stance", () => {
+    expect(appliedTo(attack("warrior.barbarous-slice", warrior(), body("f")).events, "f")).toEqual([
+      "bleeding",
+    ]);
+    const caster = warrior();
+    caster.statuses.apply("tiger-stance", 10, "w", NO_RANKS);
+    expect(appliedTo(attack("warrior.barbarous-slice", caster, body("f")).events, "f")).toEqual([]);
+  });
+
+  it("Crippling Slash logs Crippled and Bleeding; on a foe immune to Bleeding, Crippled alone", () => {
+    expect(
+      appliedTo(attack("warrior.crippling-slash", warrior(), body("f")).events, "f").sort(),
+    ).toEqual(["bleeding", "crippled"]);
+    expect(
+      appliedTo(attack("warrior.crippling-slash", warrior(), unbleeding("f")).events, "f"),
+    ).toEqual(["crippled"]);
   });
 });
 

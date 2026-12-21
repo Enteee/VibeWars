@@ -71,6 +71,7 @@ import {
   STAGGERING_BLOW,
 } from "../steel-smashes.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
+import { BARBAROUS_SLICE, CRIPPLING_SLASH, SEEKING_BLADE, SEVER_ARTERY } from "../steel-swords.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
   // Strength: the blows (#5451).
@@ -178,4 +179,9 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.belly-smash": BELLY_SMASH,
   "warrior.pulverizing-smash": PULVERIZING_SMASH,
   "warrior.renewing-smash": RENEWING_SMASH,
+  // Swordsmanship: the slash, the vein, the turned blade and the hamstring (#5588).
+  "warrior.sever-artery": SEVER_ARTERY,
+  "warrior.barbarous-slice": BARBAROUS_SLICE,
+  "warrior.crippling-slash": CRIPPLING_SLASH,
+  "warrior.seeking-blade": SEEKING_BLADE,
 };

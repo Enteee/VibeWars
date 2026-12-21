@@ -499,6 +499,27 @@ describe("the Sword attacks (#1658)", () => {
     expect(hit(SEEKING_BLADE, "still").foe.statuses.has("bleeding")).toBe(false);
   });
 
+  it("Seeking Blade logs what the renderer reads (#5588): blocked, the block, the damage and the Bleeding; landing, no Bleeding", () => {
+    const sim = match(SEEKING_BLADE);
+    get(sim, "f").combatant.statuses.apply("shield-bash", 10, "f", NO_RANKS);
+    const blocked = used(sim, SEEKING_BLADE);
+    const kinds = blocked.map((event) => event.kind);
+    expect(kinds).toContain("attack-blocked");
+    expect(kinds.indexOf("attack-blocked")).toBeLessThan(kinds.indexOf("damage"));
+    expect(damageTo(blocked, "f")).toHaveLength(1);
+    expect(
+      blocked.filter(
+        (event) =>
+          event.kind === "status-applied" &&
+          event.targetId === "f" &&
+          event.statusId === "bleeding",
+      ),
+    ).toHaveLength(1);
+    const landed = hit(SEEKING_BLADE, "still").events;
+    expect(landed.some((event) => event.kind === "attack-blocked")).toBe(false);
+    expect(landed.some((event) => event.kind === "status-applied")).toBe(false);
+  });
+
   it("Silverwing Slash: a +32 sword blow for 7 strikes", () => {
     expect(skill(SILVERWING_SLASH)).toMatchObject({
       cost: { kind: "adrenaline", amount: 7 },
