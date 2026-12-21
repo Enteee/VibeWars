@@ -11,7 +11,7 @@ It is a study: a doc, a board and the script that regenerates both;
 nothing here is in the game yet (`apps/web/src/render/signatures/assassin.ts`
 is an empty table).
 
-- Board: `5273-steel-duals-study.png` (PNG_DIMS, PNG_KB KB), drawn by
+- Board: `5273-steel-duals-study.png` (1076 x 5520, 1870 KB), drawn by
   `scripts/assets/5273-steel-duals-study.mjs` at 2 px/unit (bodies
   28 px), with close-ups at 2.6x and game-zoom panels at 1 px/unit.
 - Kit: `scripts/assets/steel-dual-vocab.mjs`, stacked on A's
@@ -331,16 +331,16 @@ it unchanged, the landing shared by both blades:
 
 The script measures the dual over 360 facings of the pair at 39 u:
 
-| Facings at 39 u            | Share           |
-| -------------------------- | --------------- |
-| landing turned             | MEASURE_TURNED  |
-| a blade swung              | MEASURE_SWUNG   |
-| a blade cut by a band      | MEASURE_CUT     |
-| one blade gone             | MEASURE_ONEGONE |
-| both gone, the stars alone | MEASURE_BOTH    |
-| nothing of ours            | MEASURE_NOTHING |
+| Facings at 39 u            | Share |
+| -------------------------- | ----- |
+| landing turned             | 18.3% |
+| a blade swung              | 46.1% |
+| a blade cut by a band      | 5.0%  |
+| one blade gone             | 1.9%  |
+| both gone, the stars alone | 2.2%  |
+| nothing of ours            | 10.3% |
 
-The "nothing" share is A's: the foe within MEASURE_FIRST of due north
+The "nothing" share is A's: the foe within 19° of due north
 stands wholly over the Assassin's line inside her column and no turn of
 the shared landing clears it (row 11, panel 1, left). The dual is then
 the renderer's alone: the swing flash, the orange arc, the floats and the

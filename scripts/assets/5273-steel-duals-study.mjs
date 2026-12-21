@@ -124,7 +124,9 @@ const N2 = /** @type {Pt} */ ([198, 173]);
 /** An ally adjacent to the foe, for Horns of the Ox's other case. */
 const ALLY = /** @type {Pt} */ ([196, 100]);
 /** An archer 85 u off, for Flashing Blades' counter at range. */
-const ARCHER = /** @type {Pt} */ ([214, 62]);
+const ARCHER = /** @type {Pt} */ ([182, 50]);
+/** The Assassin for the archer scene: moved down-left so 85 u fits the panel with margins. */
+const ME_R = /** @type {Pt} */ ([52, 160]);
 const EAST = /** @type {Pt} */ ([1, 0]);
 
 /**
@@ -234,8 +236,23 @@ const fallScene = (
     air: D.dualLand(ME, FOE, { count: o.count ?? 2 }) + (o.air ?? ""),
   });
 /**
+ * A game-zoom label at 8 px: over 14 characters it breaks into two lines at the break
+ * nearest its middle, so three labels 74 px apart never run into each other.
+ */
+const zoomLabel = (/** @type {number} */ x, /** @type {number} */ y, /** @type {string} */ s) => {
+  if (s.length <= 14) return ctext(x, y, s, 8);
+  const mid = s.length / 2;
+  let best = -1;
+  for (const m of s.matchAll(/[,:]? /g)) {
+    const at = m.index + m[0].length;
+    if (best < 0 || Math.abs(at - mid) < Math.abs(best - mid)) best = at;
+  }
+  if (best < 0) return ctext(x, y, s, 8);
+  return ctext(x, y, s.slice(0, best).trimEnd(), 8) + ctext(x, y + 10, s.slice(best), 8);
+};
+/**
  * Three pairs at game zoom in one panel: `looks` draws each pair's air art
- * at 1 px/u, bodies 14 px, 39 u apart; `hands` says which daggers are out.
+ * at 1 px/u, bodies 14 px, 39 u apart, the pairs 74 px apart with 18 px to each edge; `hands` says which daggers are out.
  * @param {Array<(c: Pt, t: Pt) => string>} looks
  * @param {string[]} [labels] @param {Array<"main" | "off" | "both" | "none">} [hands]
  */
@@ -250,7 +267,7 @@ const zoomRow = (
   scene({
     Z: 1,
     actors: looks.flatMap((_, i) => {
-      const c = /** @type {Pt} */ ([30 + i * 82, y]);
+      const c = /** @type {Pt} */ ([32 + i * 74, y]);
       const t = /** @type {Pt} */ ([c[0] + 38, y - 9]);
       return [
         assassin(c, t, hands[i] ?? "both", "", { bar: true, ...(me[i] ?? {}) }, D1),
@@ -260,11 +277,11 @@ const zoomRow = (
     air:
       looks
         .map((look, i) => {
-          const c = /** @type {Pt} */ ([30 + i * 82, y]);
+          const c = /** @type {Pt} */ ([32 + i * 74, y]);
           const t = /** @type {Pt} */ ([c[0] + 38, y - 9]);
           return look(c, t);
         })
-        .join("") + labels.map((l, i) => ctext(49 + i * 82, y + 46, l, 8)).join(""),
+        .join("") + labels.map((l, i) => zoomLabel(51 + i * 74, y + 46, l)).join(""),
   });
 /** A close-up of the pair at 2.6x, the Assassin left. */
 const closeUp = (
@@ -410,22 +427,28 @@ rows.push({
 rows.push({
   name: "Death Blossom: the dual; both blows splash, so the shadow is thrown to every adjacent foe the frame lists",
   beats: [
-    scene({
-      ground: D.spokes(FOE_J, [N1, N2]),
-      actors: [
-        assassin(ME_J, FOE_J, "both", ""),
-        foe(FOE_J),
-        foe(N1, { health: 0.7 }),
-        foe(N2, { health: 0.7 }),
-      ],
-      air:
-        D.dualLand(ME_J, FOE_J, { others: [N1, N2] }) +
-        D.splashStars(FOE_J, N1, 2) +
-        D.splashStars(FOE_J, N2, 1) +
-        float(FOE_J, "-30 -30", FLOAT_HARM) +
-        float(N1, "-24 -24", FLOAT_HARM) +
-        float(N2, "-24 Blocked", FLOAT_HARM),
-    }),
+    (() => {
+      // the neighbours sit lower than N1/N2 so the top float clears the panel, and the
+      // lower neighbour's float is drawn mid-rise, clear of the upper body
+      const n1 = /** @type {Pt} */ ([196, 101]),
+        n2 = /** @type {Pt} */ ([196, 177]);
+      return scene({
+        ground: D.spokes(FOE_J, [n1, n2]),
+        actors: [
+          assassin(ME_J, FOE_J, "both", ""),
+          foe(FOE_J),
+          foe(n1, { health: 0.7 }),
+          foe(n2, { health: 0.7 }),
+        ],
+        air:
+          D.dualLand(ME_J, FOE_J, { others: [n1, n2] }) +
+          D.splashStars(FOE_J, n1, 2) +
+          D.splashStars(FOE_J, n2, 1) +
+          float(FOE_J, "-30 -30", FLOAT_HARM) +
+          float(n1, "-24 -24", FLOAT_HARM) +
+          float([n2[0] - 22, n2[1] + 40], "-24 Blocked", FLOAT_HARM),
+      });
+    })(),
     scene({
       actors: [assassin(ME_J, FOE_J, "both", ""), foe(FOE_J)],
       air:
@@ -434,14 +457,14 @@ rows.push({
         note(8, 196, "a lone foe: the targeted hit only, no other hits, no spokes"),
     }),
     (() => {
-      const c1 = /** @type {Pt} */ ([22, 118]),
-        t1 = /** @type {Pt} */ ([60, 109]);
-      const n1 = /** @type {Pt} */ ([99, 88]),
-        n2 = /** @type {Pt} */ ([99, 130]);
-      const c2 = /** @type {Pt} */ ([120, 118]),
-        t2 = /** @type {Pt} */ ([158, 109]);
-      const m1 = /** @type {Pt} */ ([197, 88]),
-        m2 = /** @type {Pt} */ ([197, 130]);
+      const c1 = /** @type {Pt} */ ([32, 118]),
+        t1 = /** @type {Pt} */ ([70, 109]);
+      const n1 = /** @type {Pt} */ ([109, 88]),
+        n2 = /** @type {Pt} */ ([109, 130]);
+      const c2 = /** @type {Pt} */ ([130, 118]),
+        t2 = /** @type {Pt} */ ([168, 109]);
+      const m1 = /** @type {Pt} */ ([207, 88]),
+        m2 = /** @type {Pt} */ ([207, 130]);
       return scene({
         Z: 1,
         ground: D1.spokes(t1, [n1, n2]) + D1.spokes(t2, [m1, m2]),
@@ -462,14 +485,14 @@ rows.push({
           answer(c2, t2, { others: [m1, m2] }, D1) +
           D1.splashBite(t2, m1) +
           D1.splashBite(t2, m2) +
-          ctext(60, 164, "Death Blossom: a dual with spokes", 8) +
-          ctext(158, 164, "Jungle Strike: an answer with spokes", 8),
+          zoomLabel(70, 164, "Death Blossom: a dual with spokes") +
+          zoomLabel(168, 164, "Jungle Strike: an answer with spokes"),
       });
     })(),
     closeUp((c, t, V) => V.dualLand(c, t)),
   ],
   captions: [
-    "The land (`:204-264`, 5e, 0 s, 6 s): the dual, and A's SPOKES: the shadow thrown flat from the foe's feet to each neighbour the frame lists as a hit, a small star where each arrives, a second when that neighbour's own `damage` counts 2 (the splash runs once per landed strike, `weapon-attack.ts:1790`, and excludes the target, `effects.ts:1766`). Needs `hitBounds` (#5486). Ground art.",
+    "The land (`:204-264`, 5e, 0 s, 6 s): the dual, and A's SPOKES: the shadow thrown flat from the foe's feet to each neighbour the frame lists as a hit, a small star where each arrives, a second when that neighbour's `damage` counts 2 (once per landed strike, `weapon-attack.ts:1790`; target excluded, `effects.ts:1766`). Needs `hitBounds` (#5486). Ground art.",
     "The other case: a lone foe. The targeted hit alone, no other hits, so the dual alone. The message carries no `area` and plays at the first body; who was adjacent is read from the hits the frame lists, never from the snapshot. The +40 and the 40 piercing are amounts with no tell.",
     "Reads apart at game zoom: Death Blossom's spokes come off a dual (two blades, two streaks), Jungle's off an answer (one blade from the low side, the latch). The spokes are the same shadow thrown and are meant to be: both say 'the splash went there'. A 'blossom' of its own round the foe is not needed and is not proposed.",
     "Close-up of the land at 2.6x: the two blades meeting at A's landing (r-3 in, 3 u up, turned out of any band), the renderer's star at the rim and the second star 5 u past it along the normal. Two shadows, one from each hand, converge under the blades.",
@@ -591,7 +614,7 @@ rows.push({
     ),
   ],
   captions: [
-    "The land (`:1784-1832`, 5e, 1/2 s, 8 s): the dual, and on `interrupted` A's PARRY at the foe's hand (the crossed blades with the spark, `combat-feedback.ts:415-417`). Its chain `follows: \"lead\"`, so this hit proves a lead mark where the other five prove an off-hand's; the land is the same. The 1/2 s wind-up is the renderer's pose, no cast art (`cast-beats.ts:65`, as A decided).",
+    "The land (`:1784-1832`, 5e, 1/2 s, 8 s): the dual, and on `interrupted` A's PARRY at the foe's hand (crossed blades and spark, `combat-feedback.ts:415-417`). Its chain `follows: \"lead\"`, so this hit proves a lead mark where the other five prove an off-hand's; the land is the same. The 1/2 s wind-up is the renderer's pose, no cast art (`cast-beats.ts:65`).",
     "On an attacker mid-swing: the interrupt takes any action, so `interrupted` and the parry again. The Overcast (10, only `if interrupted-spell`, `effects.ts:2934-2938`) pushes no event and gets no tell: whether the action was a spell is on no field. A caster and a swordsman interrupted look the same from the frame, which is what the frame knows.",
     "On an idle foe: `interrupt-missed`, so the blows alone, both stars, no parry and no float of ours. When the interrupt lands but the damage was reduced to nothing, `interrupted` is still on the hit: the dual's thrust is drawn then too, since the hit landed, and the stars follow `damage` (none).",
     "Reads apart at game zoom: Exhausting Assault is two blades with the parry; Disrupting Stab is one blade from the high side with the notch and the parry; Warrior M's feint is the parry alone. The parry is the Steel family's interrupt mark and the steel in front of it says whose.",
@@ -710,7 +733,7 @@ rows.push({
   ],
   captions: [
     "Worn (`:3900-3933`, 10e, 1 s, 20 s; status `statuses/assassin.ts:403-408`): THE PLEDGE. The two rest daggers at the hips cast their shadows on the floor, A's shadow in A's place under each blade, the elite's gold thread along the rim: the blades promise to land. An `onBody` look over the renderer's brass enchantment ring; ground art. The 1 s cast is the renderer's glow. No fox.",
-    "THE BREAK: the promise ends the next time she fails to hit, and that end is in her own attack message (`bearerMissed`, `weapon-attack.ts:1281-1285`), so the frame's `spentBy` is her attack skill or `endedBySwing` is set. Each shadow is cut across and its halves part along the blade with a spark at the cut, 250 ms, going. Her miss here is Blind's; the cause is never read.",
+    "THE BREAK: the promise ends on her next failed hit, in her own attack message (`bearerMissed`, `weapon-attack.ts:1281-1285`), so the frame's `spentBy` is her attack skill or `endedBySwing` is set. Each shadow is cut and its halves part along the blade with a spark at the cut, 250 ms, going. Her miss here is Blind's; the cause is never read.",
     "The run-out at 17 s: neither field is set and the pledge takes the plain 300 ms fade with the ring. A broken chain is not a miss (`weapon-attack.ts:1694` pushes no `bearerMissed`), so an out-of-sequence dual leaves the pledge standing; the study only notes it. 'Unblockable' has no field and no tell. The 17 s is an amount.",
     "Reads apart at game zoom: the pledge is two dark streaks on the floor at the hips under a brass ring; Warrior B's plate is four iron plates on a steel stance band; a Dark enchantment is violet smoke. The accent holds its four lines: hard-edged charcoal with a steel rim, never smoke, glass or red.",
   ],
@@ -741,15 +764,17 @@ rows.push({
     }),
     scene({
       actors: [
-        assassin(ME, ARCHER, "none", "", { band: true, over: D.bladesUp(ME) }),
-        foe(ARCHER, { health: 0.9, over: R2.bow(ARCHER, ME, 0.6, true) }),
+        assassin(ME_R, ARCHER, "none", "", { band: true, over: D.bladesUp(ME_R) }),
+        foe(ARCHER, { health: 0.9, over: R2.bow(ARCHER, ME_R, 0.6, true) }),
       ],
       air:
-        D.bladesFlare(ME, dir(ME, ARCHER)) +
-        D.counter(ME, ARCHER) +
-        float(ME, "Blocked") +
-        float(ARCHER, "-15", FLOAT_HARM) +
-        note(8, 196, "an archer blocked, 85 u off: the flare; the counter's star alone"),
+        D.bladesFlare(ME_R, dir(ME_R, ARCHER)) +
+        D.counter(ME_R, ARCHER) +
+        float(ME_R, "Blocked") +
+        // the archer's float drawn mid-rise, beside the bow: at the renderer's height it is off the panel
+        float([ARCHER[0] - 60, ARCHER[1] + 110], "-15", FLOAT_HARM) +
+        note(8, 14, "an archer blocked, 85 u off:") +
+        note(8, 24, "the flare; the counter's star alone"),
     }),
     scene({
       actors: [
@@ -764,8 +789,8 @@ rows.push({
     }),
   ],
   captions: [
-    "Worn (`:4079-4113`, 10e, 0 s, 30 s; status `:497-519`): THE BLADES UP, two daggers stood upright on the renderer's stance band at J's two flanks, points up, gold hairline along each. The stance blocks only while attacking (`blockWhileAttacking`, the server's test at `tick.ts:748`), which is on no field, so the mark stands the same attacking or idle. The 25 s and the 75% are amounts.",
-    "The flare and THE COUNTER. `attack-blocked` on her is a `\"blocked\"` beat (`guard-beats.ts:37-41`): J's guard flare, A's spark and splinters at the place nearest the attacker. Then the `bearer-blocks` trigger's own message, caster the Assassin, one hit on the attacker (`statuses/assassin.ts:503-515`): A's thrust from her main hand to it, with its shadow and the renderer's star, `casterBounds` set.",
+    "Worn (`:4079-4113`, 10e, 0 s, 30 s; status `:497-519`): THE BLADES UP, two daggers stood upright on the renderer's stance band at J's flanks, gold hairline along each. The stance blocks only while attacking (`blockWhileAttacking`, `tick.ts:748`), which is on no field, so the mark stands the same attacking or idle. The 25 s and the 75% are amounts.",
+    "The flare and THE COUNTER. `attack-blocked` on her is a `\"blocked\"` beat (`guard-beats.ts:37-41`): J's guard flare, A's spark and splinters nearest the attacker. Then `bearer-blocks`' own message, the Assassin casting, one hit on the attacker (`statuses/assassin.ts:503-515`): A's main-hand thrust to it, its shadow and the renderer's star, `casterBounds` set.",
     "At range: the block is `against: \"all\"`, so an archer's shot is blocked and countered too. The counter's hit is on the frame, but her hand is 60 u from the landing: past the blade's REACH (the blade and its blur, 24 u) the thrust is not drawn and the star alone marks the hit. Reach is geometry from `casterFeet` and the hit's `at`, not a range test.",
     "Idle and struck: the server rolled no block, so no `attack-blocked`, no beat, no flare, no counter; the Warrior's blow lands as any blow. A `\"missed\"` beat is not a block and lights nothing. Which status rolled a block is not on `attack-blocked` (J's gap); the look does not need it.",
   ],
@@ -861,7 +886,7 @@ rows.push({
           float(t1, "Out of sequence", FLOAT_INFO, 1.5) +
           D15.dualLand(c2, t2) +
           D15.parry(t2, c2) +
-          float(t2, "Interrupted", FLOAT_INFO, 1.5) +
+          float([t2[0], t2[1] - 14], "Interrupted", FLOAT_INFO, 1.5) +
           ctext(64, 14, "Death Blossom on a lead mark: nothing", 8) +
           ctext(176, 24, "Exhausting Assault on it: lands", 8),
       }),
@@ -869,7 +894,10 @@ rows.push({
         [
           (c, t) => D1.dualLand(c, t, { count: 1 }) + float(t, "-30 Blocked", FLOAT_HARM, 1),
           (c, t) => D1.dualLand(c, t) + float(t, "-30 -30", FLOAT_HARM, 1),
-          (c, t) => D1.skillArc(c, t) + float(t, "Blocked Blocked", FLOAT_INFO, 1),
+          (c, t) =>
+            D1.skillArc(c, t) +
+            float(t, "Blocked", FLOAT_INFO, 1) +
+            float([t[0], t[1] - 11], "Blocked", FLOAT_INFO, 1),
         ],
         ["one landed, one blocked", "both landed", "both blocked: nothing"],
         ["both", "both", "none"],
@@ -922,7 +950,7 @@ rows.push({
           bands(fMe) +
           D.dualLand(nMe, nFoe) +
           D.dualLand(fMe, fFoe) +
-          ctext(58, 14, "due north: nothing of ours", 8) +
+          ctext(62, 14, "due north: nothing of ours", 8) +
           ctext(186, 14, "25° east of north: the flank", 8),
       }),
       scene({
@@ -1117,7 +1145,7 @@ const svg =
   text(
     LEFT,
     40,
-    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, game zoom 1 px/unit. Slice B1: rows 1-6 (the duals); slice B2: rows 7-8 (the elites). Pose, arc, star, floats, knockdown, rings, cues: the renderer's.`,
+    `study at ${f(S)} px/unit (bodies ${f(R)} px); close-ups 2.6x, game zoom 1 px/unit. B1: rows 1-6, the duals; B2: rows 7-8, the elites. Pose, arc, star, floats, knockdown, rings, cues: the renderer's.`,
     11,
     C.inkDim,
   ) +
@@ -1133,7 +1161,7 @@ const svg =
   text(
     LEFT,
     H - 22,
-    `borrowed: A's thrust, shadow, landing, spokes, slam and parry · E's crit · J's guard flare · B's spend timing · the renderer's arc ${D.ARC}, lying pose, dust and blind cues · bodies ${String(BODY)} u, blade ${String(D.BLADE)} u, second star +${String(D.STAR_STEP)} u, reach ${String(D.REACH)} u`,
+    `borrowed: A's thrust, shadow, landing, spokes, slam, parry · E's crit · J's guard flare · B's spend timing · the renderer's arc ${D.ARC}, lying pose, dust, blind cue · bodies ${String(BODY)} u, blade ${String(D.BLADE)} u, star +${String(D.STAR_STEP)} u, reach ${String(D.REACH)} u`,
     10,
     C.inkDim,
   ) +
