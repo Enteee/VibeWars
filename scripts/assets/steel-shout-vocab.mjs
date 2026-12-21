@@ -11,9 +11,11 @@
 // - the rally mark (Watch Yourself!, "Charge!", "Retreat!", "Shields Up!",
 //   To the Limit!, "Fear Me!" worn): one small iron-outlined steel plate on
 //   the body's own rim (C's rim band, r-4.5..r-0.5, inside the stance band),
-//   ±0.24 rad wide, beside C2's stitches on the back of the rim: from 1.45
-//   rad round the stitches' own centre, stepped round until it clears the
-//   top (Arcane's), the stitches, C's yoke and sliver and C2's pennant. Each
+//   ±0.24 rad wide, in the middle of the free run of the rim just past C's
+//   front place, clear of the top (Arcane's), the stitches, C's yoke and
+//   sliver and C2's pennant; where that run closes it crossfades into the
+//   run behind the front, so it moves with the facing alone and changes sides
+//   only where C's own marks do (`rallyPlaces`). Each
 //   status engraves its own small iron shape on the plate: an eye (Watch
 //   Yourself!), a chevron out (Charge, with A's gold hairline, the elite), a
 //   chevron in (Retreat), a bracket (Shields Up), a capped bar (To the
@@ -89,12 +91,16 @@ export const steelShoutVocab = (/** @type {number} */ S) => {
   /** Endure Pain's wide yoke's half-span, rad: the widest mark on the back. */
   const YOKE = 1.05;
   const SHIELD_SIDE = 0.2;
-  /** The plate: its half-width, rad, and how far round from the stitches' centre it sits. */
+  /** The plate: its half-width, rad. */
   const HALF = 0.24;
-  const OFF = 1.45;
+  /** The place search: its step, how far round it looks, and the run width the fade starts at, rad. */
+  const STEP = 0.01;
+  const REACH = 1.9;
+  const FADE = 0.25;
 
   const ang = (/** @type {Pt} */ v) => Math.atan2(v[1], v[0]);
   const wrap = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const away = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(wrap(a - b));
   /** C's slide off the top, the nearer way. @param {number} a @param {number} half */
   const offTop = (a, half) => {
     const d = wrap(a - UP);
@@ -112,37 +118,69 @@ export const steelShoutVocab = (/** @type {number} */ S) => {
     return back;
   };
   /**
-   * The plate's centre, rad. It starts 1.45 rad round from C2's stitches'
-   * centre, beside them on the back, and steps round the rim by 0.05 rad,
-   * on or back, until it is free: clear of the top (Arcane's), of the stitches, of
-   * Endure Pain's wide yoke (C, 1.05 rad), of C's front sliver (facing -
-   * 0.2, ±0.5) and of the pennant's root, each where C slides it. Both ways
-   * are tried at each step, the side farther from the pennant first; the
-   * first free place wins. @param {Pt} v the facing
+   * Whether the plate's centre may sit at `a` for a body facing `v`: clear of
+   * the top (Arcane's), of C2's stitches, of Endure Pain's wide yoke (C, 1.05
+   * rad), of C's front sliver (facing - 0.2, ±0.5) and of the pennant's root,
+   * each where C slides it. @param {Pt} v the facing
    */
-  const rallyAngle = (v) => {
+  const freeFor = (v) => {
     const mid = backOf(v, THREAD_SPAN);
     const yoke = backOf(v, YOKE);
     const p = pennantAt(v);
     const front = offTop(ang(v) - SHIELD_SIDE, SLIVER);
-    const away = (/** @type {number} */ a, /** @type {number} */ b) => Math.abs(wrap(a - b));
-    const free = (/** @type {number} */ a) =>
+    return (/** @type {number} */ a) =>
       away(a, UP) >= TOP_FREE + HALF &&
       away(a, mid) >= THREAD_SPAN + HALF &&
       away(a, yoke) >= YOKE + HALF &&
       away(a, front) >= SLIVER + HALF &&
       away(a, p) >= POLE_HALF + HALF;
-    const sides = away(mid + OFF, p) >= away(mid - OFF, p) ? [1, -1] : [-1, 1];
-    for (let step = 0; step <= 60; step++) {
-      for (const side of sides) {
-        for (const d of step === 0 ? [0] : [step, -step]) {
-          const a = mid + side * (OFF + d * 0.05);
-          if (free(a)) return a;
-        }
-      }
-    }
-    return mid + OFF;
   };
+  /**
+   * The free run of the rim next to C's front place, going `dir` from it:
+   * the first free centre within REACH, then on while it stays free. Its
+   * middle and its width, rad, or null when nothing is free within reach.
+   * @param {(a: number) => boolean} free @param {number} front @param {number} dir
+   * @returns {{ mid: number, width: number } | null}
+   */
+  const runBeside = (free, front, dir) => {
+    let a = front;
+    while (!free(a)) {
+      a += dir * STEP;
+      if (Math.abs(a - front) > REACH) return null;
+    }
+    const first = a;
+    while (free(a + dir * STEP) && Math.abs(a - first) < Math.PI * 2) a += dir * STEP;
+    return { mid: (first + a) / 2, width: Math.abs(a - first) };
+  };
+  /**
+   * Where the plate sits, rad, and how much of it, 0..1. It keeps to the
+   * middle of the free run just past C's front place, round the rim the
+   * positive way, and slides with it as the body turns. When that run
+   * narrows under FADE it crossfades, by the run's width alone, into the
+   * middle of the run on the other side of the front place. Both
+   * places are free throughout the fade. So the place is a function of the facing alone, continuous
+   * everywhere except where C's own marks change sides: the back marks
+   * at a back straight up (facing 90° on screen), the pennant at a back
+   * straight down (270°), and the sliver at a front straight up (281.5°).
+   * There the plate moves with them. No other place exists: with all five keep-outs, every
+   * continuous path round the facing needs two more jumps (row 15).
+   * @param {Pt} v the facing @returns {{ a: number, w: number }[]}
+   */
+  const rallyPlaces = (v) => {
+    const free = freeFor(v);
+    const front = offTop(ang(v) - SHIELD_SIDE, SLIVER);
+    const ahead = runBeside(free, front, 1);
+    const behind = runBeside(free, front, -1);
+    const x = Math.min(1, (ahead?.width ?? 0) / FADE);
+    const w = behind === null ? 1 : x * x * (3 - 2 * x);
+    /** @type {{ a: number, w: number }[]} */
+    const out = [];
+    if (ahead !== null && w > 0) out.push({ a: ahead.mid, w });
+    if (behind !== null && w < 1) out.push({ a: behind.mid, w: 1 - w });
+    return out;
+  };
+  /** The plate's main place, the one it mostly sits at. @param {Pt} v */
+  const rallyAngle = (v) => rallyPlaces(v).reduce((m, p) => (p.w > m.w ? p : m)).a;
 
   /** Iron-outlined steel, the plate's skin. @param {Pt[]} pts */
   const skin = (pts, a = 1) =>
@@ -188,15 +226,26 @@ export const steelShoutVocab = (/** @type {number} */ S) => {
   };
 
   /**
-   * The rally mark: the plate on the rim at `rallyAngle(v)` with `kind`'s
+   * Draws `at` at each of `rallyPlaces(v)`, faded by its share: one plate, or
+   * two halves of one across a crossfade. @param {Pt} v
+   * @param {(a0: number) => string} at @param {number} [a] a further fade
+   */
+  const atPlaces = (v, at, a = 1) =>
+    rallyPlaces(v)
+      .map(({ a: a0, w }) => (w * a < 1 ? `<g opacity="${f(w * a)}">${at(a0)}</g>` : at(a0)))
+      .join("");
+
+  /**
+   * The rally mark: the plate on the rim at `rallyPlaces(v)` with `kind`'s
    * shape. Charge carries the gold hairline along its inner edge (the
    * elite). `moving` lights the outer edge spark-white for Charge and
    * Retreat. `a` fades it (the end).
    * @param {Pt} c @param {Pt} v the facing @param {RallyKind} kind
    * @param {{ moving?: boolean, a?: number }} [o]
    */
-  const rally = (c, v, kind, o = {}) => {
-    const a0 = rallyAngle(v);
+  const rally = (c, v, kind, o = {}) => atPlaces(v, (a0) => plateAt(c, a0, kind, o), o.a);
+  /** One plate at `a0`. @param {Pt} c @param {number} a0 @param {RallyKind} kind @param {{ moving?: boolean }} o */
+  const plateAt = (c, a0, kind, o) => {
     let s = plateOf(c, a0 - HALF, a0 + HALF);
     s += line(arc(c, u(RIM_OUT - 0.5), a0 - HALF * 0.8, a0 + HALF * 0.8, 6), STEEL.edge, u(0.5), 1);
     const mid = on(c, u((RIM_IN + RIM_OUT) / 2), a0);
@@ -212,7 +261,7 @@ export const steelShoutVocab = (/** @type {number} */ S) => {
       );
     if (o.moving && (kind === "charge" || kind === "retreat"))
       s += line(arc(c, u(RIM_OUT - 0.2), a0 - HALF, a0 + HALF, 6), STEEL.spark, u(0.9), 1);
-    return o.a !== undefined && o.a < 1 ? `<g opacity="${f(o.a)}">${s}</g>` : s;
+    return s;
   };
 
   /**
@@ -249,8 +298,9 @@ export const steelShoutVocab = (/** @type {number} */ S) => {
    * the rim by up to 0.2 rad and fade, 250 ms; `t` 0..1. No spark, no
    * splinter, nothing thrown off the body. @param {Pt} c @param {Pt} v @param {number} t
    */
-  const rallyBreak = (c, v, t) => {
-    const a0 = rallyAngle(v);
+  const rallyBreak = (c, v, t) => atPlaces(v, (a0) => breakAt(c, a0, t));
+  /** The break at `a0`. @param {Pt} c @param {number} a0 @param {number} t */
+  const breakAt = (c, a0, t) => {
     const gap = 0.04 + 0.2 * t;
     const a = 1 - t * 0.8;
     let s = plateOf(c, a0 - HALF - gap, a0 - gap, a) + plateOf(c, a0 + gap, a0 + HALF + gap, a);
@@ -301,7 +351,10 @@ export const steelShoutVocab = (/** @type {number} */ S) => {
     stitches: C2.stitches,
     pennant: C2.pennant,
     yoke: C2.yoke,
+    sliver: C2.sliver,
     rallyAngle,
+    rallyPlaces,
+    rallyFree: freeFor,
     rally,
     rallyFor,
     slots,

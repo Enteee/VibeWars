@@ -111,21 +111,36 @@ and the Monk's pour are drawn only as context.
 
 **The place.** The plate lies on the body's own rim, C's rim band
 (r-4.5..r-0.5, `steel-signets.ts:68-69`), inside the body's edge and so
-inside any stance band, ±0.24 rad wide. It starts 1.45 rad round from
-C2's stitches' centre, beside them on the back, and steps round the rim
-by 0.05 rad, on or back, until it is free: clear of the top (Arcane's,
-C's `TOP_FREE`, `:72`), of the stitches (±0.9 rad, `:566`), of Endure
-Pain's wide yoke (±1.05 rad, `:75`), of C's front sliver (the facing
-less 0.2 rad, ±0.5, `:76-78`) and of the pennant's root (±0.35 rad,
-`:571`), each where C slides it. At each step both ways are tried, the
-side farther from the pennant first; the first free place wins. The
-study script checks every whole-degree facing: the plate always finds a
-place, between 1.40 and 2.15 rad from the stitches' centre, with every
-clearance at or above zero (the yoke and the top by 0.01 rad at their
-tightest, a south-facer and a north-facer, both drawn). So the plate,
-the stitches, the pennant and C's yoke and sliver can all be worn at
-once without touching, and the plate never enters B's band, J's guard
-places or K's sole.
+inside any stance band, ±0.24 rad wide. Its centre keeps clear of the
+top (Arcane's, C's `TOP_FREE`, `:72`), of the stitches (±0.9 rad,
+`:566`), of Endure Pain's wide yoke (±1.05 rad, `:75`), of C's front
+sliver (the facing less 0.2 rad, ±0.5, `:76-78`) and of the pennant's
+root (±0.35 rad, `:571`), each where C slides it. **The rule
+(`rallyPlaces`):** the plate sits in the middle of the free run of the
+rim just past C's front place, going round the positive way, and
+slides with it as the body turns. When that run narrows under 0.25 rad,
+the plate crossfades (smoothstep, by the run's width alone) into the
+middle of the free run just behind the front place, and both places are
+free throughout the fade. **It is a function of the facing alone, and
+continuous** everywhere except at C's own three flips: a back straight
+up (facing 90° on screen), where C's yoke, stitches and pennant change
+sides; a back straight down (270°), where the pennant does; and a front
+straight up (281.5°), where the sliver does. There the plate goes with
+them in the same frame. No renderer state and no hysteresis are needed.
+Facing jitter near a fade only nudges two opacities, so nothing flickers.
+
+No place is continuous across those flips while also keeping all five
+clearances. A search over the whole (facing, rim) grid finds that any
+place that only slides needs at least two jumps of its own per turn,
+beyond C's flips. The free run past the front closes near 75° and again
+near 190°. The earlier search jumped there, and lead-dev measured jumps
+at 75.8°, 90°, 127.2° and 270.1°. The fades replace the two own jumps.
+The study script checks every tenth of a degree of facing: each place
+is free, and the places move only by sliding or fading, apart from C's
+flips. Row 15 turns one body through the old jump facings with the yoke,
+sliver and pennant on. So the plate, the stitches, the pennant and C's
+yoke and sliver can all be worn at once without touching, and the plate
+never enters B's band, J's guard places or K's sole.
 
 **The six shapes**, engraved in iron on the plate: an **eye** (Watch
 Yourself!), a **chevron out** with A's gold hairline along the plate's
@@ -430,6 +445,12 @@ branch.
   list on the frame would be a render-only field and a developer's
   card; not wanted, since the shapes collapse at game zoom anyway
   (decision 2).
+- **The plate's place is a pure function of the facing.** Port
+  `rallyPlaces` (`scripts/assets/steel-shout-vocab.mjs`): one place, or two
+  with shares that sum to 1 across a fade. Paint the plate at each place,
+  at alpha times its share. It needs no per-body state. It jumps only
+  where C's own marks do, so it adds no flicker of its own (see The
+  place, and row 15).
 - **The plate's end with others still worn.** An end beat is painted
   from the look's last worn frame (`on-body-ends.ts:53-75`, `:85-90`;
   `arena-scene.ts:6264-6283`), whose `worn` still holds the other
@@ -541,11 +562,16 @@ branch.
   first by id. The alternative is a render-only start list on
   `OnBodyFrame`; recommended against, since the shapes do not hold
   apart at game zoom.
-- **The plate's place moves round the rim.** It is placed by a search,
-  not at one fixed angle, because C's own marks (yoke, sliver, pennant)
-  slide with the facing and fill different arcs. Its range is 1.40 to
-  2.15 rad from the stitches. A fixed angle would collide with C's
-  sliver for a north-facer and with the yoke for a south-facer.
+- **The plate's place moves round the rim, continuously.** C's own marks
+  (yoke, sliver, pennant) slide with the facing and fill different arcs,
+  so no fixed angle works: one would collide with C's sliver for a
+  north-facer and with the yoke for a south-facer. The plate slides in
+  the run past the front and crossfades to the run behind it where that
+  run closes (near 75° and 190°). It changes sides only at C's own flips
+  (90°, 270°, 281.5°). With all five clearances, nothing better exists
+  (see The place). If the two fades read badly in motion, the other way
+  out is to let the plate overlap C's sliver, a Strength elite's mark.
+  Dropping that clearance leaves at most one jump of its own.
 - **The moving edge.** The card asks for "lit or leaning while moving";
   the study lights the plate's outer edge spark-white. K's drill also
   uses a spark tick for "lit", but in the band's front, not on the rim.

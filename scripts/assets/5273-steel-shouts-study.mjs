@@ -578,7 +578,7 @@ const GAP = 12;
 const CAPTION_LINES = 7; // the longest caption on this board; a line past the budget lands on the next row's title
 const ROW_H = 18 + PH + Math.ceil(CAPTION_LINES * 13.2 + 4) + 12;
 const W = LEFT * 2 + 4 * (PW + GAP) - GAP;
-const EXTRA_ROWS = 6;
+const EXTRA_ROWS = 7;
 const H = TOP + (rows.length + EXTRA_ROWS) * ROW_H + 52;
 const HEADS = ["the shout", "worn, or the payoff", "the other case", "the end, or the case left"];
 
@@ -1233,6 +1233,91 @@ extraRow(
       [
         sweepS,
         '"None Shall Pass!" on a foe due south: the fall lies under it, its ticks thrown down, away from the Warrior. Nothing of ours crosses a dashed line.',
+        STUDY,
+      ],
+    ],
+  );
+}
+
+// The plate's place, checked at every tenth of a degree of facing: each place free
+// of every keep-out, and the places moving only by sliding or fading, except at C's
+// own flips (a back straight up at 90°, straight down at 270°, a front straight up
+// at 281.5°), where C's marks change sides and the plate goes with them.
+{
+  const C_FLIPS = [90, 270.1, 281.5];
+  const wrapA = (/** @type {number} */ a) => Math.atan2(Math.sin(a), Math.cos(a));
+  /** @type {{ a: number, w: number }[] | null} */
+  let before = null;
+  for (let i = 0; i <= 3600; i++) {
+    const deg = i / 10;
+    const v = /** @type {Pt} */ ([
+      Math.cos((deg * Math.PI) / 180),
+      Math.sin((deg * Math.PI) / 180),
+    ]);
+    const now = L.rallyPlaces(v);
+    const free = L.rallyFree(v);
+    for (const p of now)
+      if (!free(p.a)) throw new Error(`the plate overlaps a mark at facing ${String(deg)}°`);
+    const flip = C_FLIPS.some((d) => Math.abs(d - deg) < 0.05);
+    const was = before;
+    if (was !== null && !flip)
+      for (const p of now) {
+        const near = was.find((q) => Math.abs(wrapA(q.a - p.a)) < 0.1);
+        if (Math.abs((near?.w ?? 0) - p.w) > 0.2)
+          throw new Error(`the plate snaps at facing ${String(deg)}°`);
+      }
+    before = now;
+  }
+}
+
+// The plate as the body turns ------------------------------------------------------
+{
+  const spots = /** @type {Pt[]} */ ([
+    [64, 58],
+    [186, 58],
+    [64, 158],
+    [186, 158],
+  ]);
+  /** Four Warriors at `degs` (screen degrees, y down), each wearing every mark the plate keeps clear of. @param {number[]} degs */
+  const turning = (degs) => {
+    let labels = "";
+    const actors = degs.map((d, i) => {
+      const c = spots[i] ?? ME;
+      const v = /** @type {Pt} */ ([Math.cos((d * Math.PI) / 180), Math.sin((d * Math.PI) / 180)]);
+      const s = `${String(d)}°`;
+      labels += text(c[0] - s.length * 3, c[1] + 44, s, 11, C.ink);
+      return warrior(
+        c,
+        [c[0] + v[0] * 40, c[1] + v[1] * 40],
+        "rest",
+        L.yoke(c, v) + L.sliver(c, v) + L.pennant(c, v) + L.rally(c, v, "watch"),
+        { bar: false },
+      );
+    });
+    return scene({ actors, air: labels });
+  };
+  extraRow(
+    rows.length + 6,
+    "The plate as the body turns: a function of the facing alone, sliding, crossfading where its run closes, changing sides only with C's own marks",
+    [
+      [
+        turning([60, 70, 75, 80]),
+        "The first fade. Endure Pain's yoke, C's sliver and C2's pennant on every body (the stitches' place lies inside the yoke's). The run past the front narrows; under 0.25 rad the plate fades into the run behind the front, by width alone. No state, no flicker.",
+        STUDY,
+      ],
+      [
+        turning([89, 91, 127, 150]),
+        "C's own flip. At 90° the back is straight up, and C's yoke, stitches and pennant change sides. The plate goes with them in the same frame, a run past the front again. At 127° (the old search jumped here) it slides on, clear.",
+        STUDY,
+      ],
+      [
+        turning([180, 186, 192, 200]),
+        "The second fade. The run past the front closes against the top, and the plate fades into the run behind the front over the same width.",
+        STUDY,
+      ],
+      [
+        turning([268, 272, 280, 283]),
+        "C's other flips. At 270° the back is straight down and the pennant changes sides; at 281.5° the front is straight up and the sliver does. The plate moves with each, and nowhere else.",
         STUDY,
       ],
     ],
