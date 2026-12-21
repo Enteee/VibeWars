@@ -249,16 +249,18 @@ export const steelBondVocab = (S) => {
    * toward `v`, from r+2.2 to r+6.8. `crossed` false is Heket's Rampage,
    * three parallel rakes 0.34 rad apart; true is Tiger's Fury and Bestial
    * Fury, two rakes crossing at r+4.5, one look for the twins.
-   * @param {Pt} c @param {Pt} v the facing @param {{ crossed?: boolean, a?: number }} [o]
+   * `r` is the body's radius (board P puts them on the pet).
+   * @param {Pt} c @param {Pt} v the facing @param {{ crossed?: boolean, a?: number, r?: number }} [o]
    */
   const rakes = (c, v, o = {}) => {
     const a0 = ang(v);
     const a = o.a ?? 1;
+    const r = o.r ?? BODY;
     if (o.crossed ?? false) {
       let s = "";
       for (const d of [-1, 1]) {
-        const p0 = on(c, u(BODY + 2.2), a0 + d * 0.26);
-        const p1 = on(c, u(BODY + 6.8), a0 - d * 0.26);
+        const p0 = on(c, u(r + 2.2), a0 + d * 0.26);
+        const p1 = on(c, u(r + 6.8), a0 - d * 0.26);
         s += stroke([p0, p1], 1.6, a);
         s += line([K.lerp(p0, p1, 0.55), p1], TL, u(0.6), a);
       }
@@ -266,8 +268,8 @@ export const steelBondVocab = (S) => {
     }
     let s = "";
     for (const d of [-0.34, 0, 0.34]) {
-      const p0 = on(c, u(BODY + 2.2), a0 + d);
-      const p1 = on(c, u(BODY + 6.8), a0 + d * 1.1);
+      const p0 = on(c, u(r + 2.2), a0 + d);
+      const p1 = on(c, u(r + 6.8), a0 + d * 1.1);
       s += stroke([p0, p1], 1.6, a);
       s += line([K.lerp(p0, p1, 0.5), p1], TL, u(0.6), a);
     }
