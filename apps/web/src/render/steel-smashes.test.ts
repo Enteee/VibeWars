@@ -14,13 +14,14 @@ import {
 import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
 import { CRIT_FLASH } from "./steel-axe.js";
 import { BLOW_SECONDS, paintWeight, struck } from "./steel-blows.js";
-import { overBand, PRINT_HALF, SMASH_WIDE } from "./steel-hammers.js";
+import { PRINT_HALF, SMASH_WIDE } from "./steel-hammers.js";
 import { DUST_SHADE } from "./steel-smashes.js";
 import { THROW_RISE } from "./steel-sweeps.js";
 import {
   CASTER_TALL,
   chestAt,
   ELITE_GOLD,
+  overBand,
   ENERGY,
   IRON,
   STEEL,

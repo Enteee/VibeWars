@@ -49,6 +49,7 @@ import {
   biteAt,
   CASTER_TALL,
   chestAt,
+  clearingTurn,
   ELITE_GOLD,
   type CutShape,
   ENERGY,
@@ -74,10 +75,12 @@ import {
   step,
   stroke,
   star,
+  SWING_FLAT,
   SWING_REACH,
   swingCentre,
   swingRadius,
   turn,
+  turnedCentre,
 } from "./steel-vocab.js";
 
 /** The blow's air: whole for its first beat, gone by its end, s. */
@@ -109,6 +112,8 @@ const BROW_LOWER = 0.3;
 const BROW_GONE = 0.15;
 /** What a strike paints round the foe, and round the Warrior's hand, px. */
 const STRIKE_REACH = SWING_REACH + 2 * ACTOR_RADIUS;
+/** Across: an edge turned to the side keeps its swing radius, up to `SWING_REACH / SWING_FLAT` (#5652). */
+const STRIKE_WIDE = SWING_REACH / SWING_FLAT + 2 * ACTOR_RADIUS;
 const HAND_REACH = 2 * ACTOR_RADIUS + 12;
 
 /** The blow's air strength at `age`: whole, then gone by `BLOW_SECONDS`; whole under reduced motion. */
@@ -142,6 +147,52 @@ export function swingOf(frame: ImpactFrame, hit: ImpactHit): Swing {
   const chest = chestAt(hit.at, hit.tall);
   const feet = frame.casterFeet ?? step(hit.at, hit.facing, SWING_REACH);
   return { centre: swingCentre(chestAt(feet, CASTER_TALL), chest), chest, from: feet };
+}
+
+/** A hit's turn, chosen when its blow first painted, and that frame's age; `undefined` turn for none. */
+interface KeptTurn {
+  readonly age: number;
+  readonly turn: number | undefined;
+}
+/** How many hits' turns are kept, by strike and hit (#5652). */
+const TURNS_KEPT = 128;
+const turns = new Map<string, KeptTurn>();
+
+/**
+ * Where `swing`'s edge of `shape` turns round, held out of the Warrior's and
+ * the foe's bar bands (#5652): from the Warrior's side when it must move,
+ * else the side the foe faces, else west. None when no turn clears.
+ *
+ * The turn is chosen once, on the blow's first painted frame, and kept for
+ * its life, applied to each frame's live swing: so a body moving through
+ * the blow neither costs the search again nor flips the edge across the
+ * foe. A frame of the same strike at the same age or earlier, or past the
+ * blow, is a fresh blow, and chooses again.
+ */
+export function edgeCentre(
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  swing: Swing,
+  shape: EdgeShape,
+  quick: boolean,
+): Point | undefined {
+  const key = `${String(frame.seed)}:${String(frame.hits.indexOf(hit))}`;
+  const kept = turns.get(key);
+  const fresh = kept === undefined || frame.age <= kept.age || frame.age - kept.age > BLOW_SECONDS;
+  let turn = kept?.turn;
+  if (fresh) {
+    const side = Math.sign(swing.from.x - swing.chest.x) || Math.sign(hit.facing.x) || -1;
+    const foe = { at: hit.at, tall: hit.tall };
+    // Both bands always: where the foe's chest stands in the Warrior's, no fan clears, and the edge is left out.
+    const bodies =
+      frame.casterFeet === undefined ? [foe] : [{ at: frame.casterFeet, tall: CASTER_TALL }, foe];
+    turn = clearingTurn(swing.centre, swing.chest, shape, side, bodies, quick);
+    if (turns.size >= TURNS_KEPT) {
+      turns.clear();
+    }
+    turns.set(key, { age: frame.age, turn });
+  }
+  return turn === undefined ? undefined : turnedCentre(swing.centre, swing.chest, turn);
 }
 
 /** The hits a blow lands on: those it struck, and a blocked sweep's fallen foe. */
@@ -199,9 +250,9 @@ export function paintWeight(
 /** Everything a strike paints round the foe at `x`, `y`: the swing back toward the Warrior and the stamp. */
 export function strikeBounds(x: number, y: number): Box {
   return {
-    left: x - STRIKE_REACH,
+    left: x - STRIKE_WIDE,
     top: y - STRIKE_REACH - ACTOR_RADIUS,
-    right: x + STRIKE_REACH,
+    right: x + STRIKE_WIDE,
     bottom: y + STRIKE_REACH,
   };
 }
@@ -233,10 +284,13 @@ function blowImpact(blow: Blow, payoff?: Payoff): ImpactArt {
           if (blow.edge !== undefined) {
             const caught = blow.caught === true && hit.knocked;
             const edge = caught ? { ...blow.edge, stop: CAUGHT } : blow.edge;
-            paintEdge(painter, swing.centre, swing.chest, edge, alpha);
-          }
-          if (blow.quick === true) {
-            paintSpeed(painter, swing.centre, swing.chest, alpha);
+            const centre = edgeCentre(frame, hit, swing, edge, blow.quick === true);
+            if (centre !== undefined) {
+              paintEdge(painter, centre, swing.chest, edge, alpha);
+              if (blow.quick === true) {
+                paintSpeed(painter, centre, swing.chest, alpha);
+              }
+            }
           }
           paintBite(painter, biteFor(blow, hit, swing), swing.centre, blow.bite, alpha);
         }

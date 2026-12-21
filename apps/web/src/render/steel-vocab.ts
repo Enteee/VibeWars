@@ -21,6 +21,7 @@
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import type { Box } from "./graphics-cull.js";
 import { noise } from "./meteor-shower.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
 
@@ -58,6 +59,16 @@ const FAN_POINTS = 16;
 const LOW_FLAT = 0.45;
 export const LOW_DROP = 8;
 const LOW_SLOPE = 7;
+/** A body's health bar line, this far over its head, and its column either side of its centre, px. */
+export const OVER_LINE = 8;
+export const COLUMN = ACTOR_RADIUS + OVER_LINE;
+/** The edge's iron outline, its widest stroke, and how far in from it the elite's hairline runs, px. */
+const EDGE_WIDTH = 4.2;
+const HAIR_IN = 2.6;
+/** The turn, rad, by which an edge that would enter a band comes in from the side, and the most tried. */
+const CLEAR_STEP = 0.1;
+const CLEAR_TURN = 2.2;
+const CLEAR_STEPS = Math.round(CLEAR_TURN / CLEAR_STEP);
 
 export function along(from: Point, to: Point): Point {
   const dx = to.x - from.x;
@@ -187,6 +198,23 @@ export function onSwing(centre: Point, angle: number, radius: number): Point {
   };
 }
 
+/** The edge's points as painted: both rims heel to tip, and the elite's gold hairline. */
+interface EdgePoints {
+  readonly outer: Point[];
+  readonly inner: Point[];
+  readonly hair: Point[];
+}
+
+function edgePoints(centre: Point, to: Point, shape: EdgeShape): EdgePoints {
+  const outer = fanSide(centre, to, shape, fanOuter(centre, to));
+  const inner = fanSide(centre, to, shape, FAN_INNER);
+  const hair =
+    shape.elite === true
+      ? outer.slice(1, FAN_POINTS).map((p) => step(p, along(centre, p), -HAIR_IN))
+      : [];
+  return { outer, inner, hair };
+}
+
 /** The edge: the swing, drawn once, from `centre` over the foe's chest `to`. */
 export function paintEdge(
   painter: SignaturePainter,
@@ -195,20 +223,161 @@ export function paintEdge(
   shape: EdgeShape,
   alpha: number,
 ): void {
-  const outer = fanSide(centre, to, shape, fanOuter(centre, to));
-  const inner = fanSide(centre, to, shape, FAN_INNER);
+  const { outer, inner, hair } = edgePoints(centre, to, shape);
   const fan = [...inner, ...outer.slice().reverse()];
   painter.fillStyle(STEEL, 0.22 * alpha);
   painter.fillPoints(fan, true);
   painter.lineStyle(0.8, IRON, 0.7 * alpha);
   painter.strokePoints(fan, true);
-  stroke(painter, outer, 4.2, IRON, 0.95 * alpha);
+  stroke(painter, outer, EDGE_WIDTH, IRON, 0.95 * alpha);
   stroke(painter, outer, 2.6, STEEL, alpha);
   stroke(painter, outer.slice(0, FAN_POINTS), 1.1, STEEL_EDGE, alpha);
-  if (shape.elite === true) {
-    const hair = outer.slice(1, FAN_POINTS).map((p) => step(p, along(centre, p), -2.6));
+  if (hair.length > 0) {
     stroke(painter, hair, 0.7, ELITE_GOLD, alpha);
   }
+}
+
+/** A body whose bars the Warrior's art stays under: its feet and height. */
+export interface BarBody {
+  readonly at: Point;
+  readonly tall: number;
+}
+
+/** A body's r+8 line, its health bar's: everything over it, in its column, is the bars'. */
+export function lineY(body: BarBody): number {
+  return body.at.y - body.tall - OVER_LINE;
+}
+
+/** Whether `p` lies over `body`'s r+8 line, within its column. */
+export function overBand(p: Point, body: BarBody): boolean {
+  return Math.abs(p.x - body.at.x) <= COLUMN && p.y < lineY(body);
+}
+
+/** `body`'s band, `overBand`'s column and line, as a box open upward. */
+function bandBox(body: BarBody): Box {
+  return {
+    left: body.at.x - COLUMN,
+    right: body.at.x + COLUMN,
+    top: -Infinity,
+    bottom: lineY(body),
+  };
+}
+
+/** Whether the segment `a`-`b` meets `box` widened by `reach` (Liang-Barsky). */
+function segmentMeets(a: Point, b: Point, box: Box, reach: number): boolean {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  let enter = 0;
+  let leave = 1;
+  const sides: readonly [number, number][] = [
+    [-dx, a.x - (box.left - reach)],
+    [dx, box.right + reach - a.x],
+    [-dy, a.y - (box.top - reach)],
+    [dy, box.bottom + reach - a.y],
+  ];
+  for (const [p, q] of sides) {
+    if (p === 0) {
+      if (q < 0) {
+        return false;
+      }
+    } else {
+      const t = q / p;
+      if (p < 0) {
+        enter = Math.max(enter, t);
+      } else {
+        leave = Math.min(leave, t);
+      }
+    }
+  }
+  return enter <= leave;
+}
+
+/** Whether the polyline `points` (closed when `closed`) meets `box` widened by `reach`. */
+function lineMeets(points: readonly Point[], closed: boolean, box: Box, reach: number): boolean {
+  const count = closed ? points.length : points.length - 1;
+  for (let index = 0; index < count; index += 1) {
+    const a = points[index];
+    const b = points[(index + 1) % points.length];
+    if (a !== undefined && b !== undefined && segmentMeets(a, b, box, reach)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Whether `p` lies inside the polygon `points` (even-odd). */
+function insidePolygon(p: Point, points: readonly Point[]): boolean {
+  let inside = false;
+  for (let index = 0, last = points.length - 1; index < points.length; last = index, index += 1) {
+    const a = points[index];
+    const b = points[last];
+    if (
+      a !== undefined &&
+      b !== undefined &&
+      a.y > p.y !== b.y > p.y &&
+      p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x
+    ) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/**
+ * How far to turn the edge of `shape` (with the quick blow's speed lines
+ * when `quick`) about the foe's chest `to`, rad, so that nothing it
+ * paints, its strokes widened by half the iron outline, its translucent fan
+ * included, meets the band of any of `bodies` (#5652, `overBand`): 0 when it already clears from
+ * `centre`; else a step at a time, first toward `side` (-1 west, 1 east),
+ * then the other way, up to `CLEAR_TURN`. None when no turn clears: the
+ * edge is left out. `turnedCentre` applies it.
+ */
+export function clearingTurn(
+  centre: Point,
+  to: Point,
+  shape: EdgeShape,
+  side: number,
+  bodies: readonly BarBody[],
+  quick: boolean,
+): number | undefined {
+  const reach = EDGE_WIDTH / 2;
+  const bars = bodies.map(bandBox);
+  const clears = (at: Point): boolean => {
+    const { outer, inner, hair } = edgePoints(at, to, shape);
+    const fan = [...inner, ...outer.slice().reverse()];
+    const speed = quick ? speedLines(at, to) : [];
+    return bars.every(
+      (box) =>
+        !lineMeets(fan, true, box, reach) &&
+        !lineMeets(hair, false, box, reach) &&
+        !speed.some((line) => lineMeets(line, false, box, reach)) &&
+        // A band's line wholly under the fan's body meets none of its lines.
+        !insidePolygon({ x: (box.left + box.right) / 2, y: box.bottom }, fan),
+    );
+  };
+  if (clears(centre)) {
+    return 0;
+  }
+  const start = swingAngle(to, centre);
+  // The turn that first moves the centre's x toward `side`.
+  const way = Math.sign(-Math.sin(start)) * side || side;
+  for (let index = 1; index <= CLEAR_STEPS; index += 1) {
+    for (const turned of [way, -way]) {
+      const turn = turned * index * CLEAR_STEP;
+      if (clears(turnedCentre(centre, to, turn))) {
+        return turn;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** `centre` turned `turn` rad about `to`, keeping its swing radius; `centre` itself for no turn. */
+export function turnedCentre(centre: Point, to: Point, turn: number): Point {
+  if (turn === 0) {
+    return centre;
+  }
+  return onSwing(to, swingAngle(to, centre) + turn, swingRadius(to, centre));
 }
 
 /** The quick blow's two speed lines, trailing the edge's heel. */
@@ -218,19 +387,20 @@ export function paintSpeed(
   to: Point,
   alpha: number,
 ): void {
+  for (const line of speedLines(centre, to)) {
+    stroke(painter, line, 1, STEEL_EDGE, 0.7 * alpha);
+  }
+}
+
+/** The speed lines' ends, round the swing from `centre` behind the heel. */
+function speedLines(centre: Point, to: Point): Point[][] {
   const facing = swingAngle(centre, to);
   const reach = swingRadius(centre, to);
-  for (let index = 0; index < 2; index += 1) {
+  return [0, 1].map((index) => {
     const angle = facing + 0.62 + index * 0.16;
     const r = reach - 3 + index * 4;
-    stroke(
-      painter,
-      [onSwing(centre, angle, r), onSwing(centre, angle + 0.18, r)],
-      1,
-      STEEL_EDGE,
-      0.7 * alpha,
-    );
-  }
+    return [onSwing(centre, angle, r), onSwing(centre, angle + 0.18, r)];
+  });
 }
 
 /** Where the blow lands on the foe: its chest, at its near side toward `centre`. */

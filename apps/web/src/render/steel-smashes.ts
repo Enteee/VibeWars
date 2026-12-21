@@ -46,14 +46,13 @@ import { BLOW_SECONDS, floorAlpha, paintGash, paintGlint, STAMP_SECONDS } from "
 import {
   bandsOf,
   hold,
-  overBand,
   smashSignature,
   type Band,
   type FramePayoff,
   type SmashPayoff,
 } from "./steel-hammers.js";
 import { heldStance, paintBreaker, throwOf } from "./steel-sweeps.js";
-import { along, CASTER_TALL, chestAt, step, stroke, turn } from "./steel-vocab.js";
+import { along, CASTER_TALL, chestAt, overBand, step, stroke, turn } from "./steel-vocab.js";
 
 /** How far A's glint reaches round the Warrior's hand: its star, px. */
 const GLINT_REACH = 5;
