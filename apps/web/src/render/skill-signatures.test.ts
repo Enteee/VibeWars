@@ -138,7 +138,9 @@ describe("the signature registry (#5272)", () => {
  * (#5558), drawn only with the frame's `energy`: steel-wild.test.ts tests them.
  * So are Poison Tip Signet's tip and Antidote Signet's cleanse (#5567), drawn
  * only on a poisoned foe or a Ranger it took something off: steel-venoms.test.ts
- * tests them.
+ * tests them. So are Apply Poison's smear and Choking Gas's gas (#5568), drawn
+ * only on a poisoned foe or one whose spell it cut: steel-venoms.test.ts tests
+ * them.
  * So are the Ritualist's weapon spells (#5555), whose strike draws only
  * Sundering's rider on a cracked hit and whose lay shows its link count under
  * reduced motion: spirit-weapons.test.ts tests them.
@@ -273,6 +275,8 @@ const FLOURISHES: readonly string[] = [
   "ranger.scavengers-focus",
   "ranger.poison-tip-signet",
   "ranger.antidote-signet",
+  "ranger.apply-poison",
+  "ranger.choking-gas",
   "ritualist.brutal-weapon",
   "ritualist.ghostly-weapon",
   "ritualist.guided-weapon",
