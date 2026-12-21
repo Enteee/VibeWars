@@ -373,9 +373,9 @@ Checked against `origin/main` 4b3290ca7c on 2026-12-21:
   event: the arrival is the renderer's first sight of a new
   `nature-spirit` body, not on the scene's first snapshot, as the
   binding study's. Widening those three reads to the nature-spirit
-  look is game code and the developer's card on J1. Until it ships, J1
-  is the planting, the standing patch and the token, and the two
-  payoffs, which need none of it.
+  look is client code (`apps/web`, no wire change) and part of the
+  developer's card on J1, with the standing hook below. Until it
+  ships, J1 is the planting and the two payoffs, which need none of it.
 - **The spawn spot.** #5585 walks the stag 24 u beside the Ranger
   (`#spiritSpawn`, `simulation.ts:2788`, chosen at `:6388`; the gap is
   the player's radius 14 plus the creature's 10, `ruleset.ts:142-143`),
@@ -384,12 +384,22 @@ Checked against `origin/main` 4b3290ca7c on 2026-12-21:
   sits under the Ranger only with a wall on both sides, and then the
   stag stands over the Ranger by feet y and the token still names it.
   No card.
-- **The standing look is a state read.** The patch is a `groundAura`
-  look on the spirit body: the body's `position` and `layer`, the patch
-  on its deck as the ring is (`drawSpiritRings`, `arena-scene.ts:7131-7139`),
-  under the body by feet y. The token is drawn on the halo's ink disc
-  from `creatureSkillId`.
-  Neither needs a frame field that is not on main.
+- **The standing look has no hook on main.** `groundAura` is read only
+  for a `RenderableGroundEffect` (`signatureFrameOf`,
+  `arena-scene.ts:7075`), with the effect's own radius, `endsAt` and
+  `durationSeconds`; a spirit body is not a ground effect, and its
+  `auraRadius` is the 1190 reach. Standing spirit art is drawn only for
+  `creatureLook === BINDING_LOOK`, by the fixed `paintSpiritGround` and
+  `paintSpiritMark` (`arena-scene.ts:4506-4525`), not by a per-skill
+  signature. So the patch and the token need client plumbing of their
+  own: a spirit-body hook on the signature, keyed on `creatureSkillId`,
+  that draws on the body's `position` and `layer`, on its deck as the
+  ring is (`drawSpiritRings`, `arena-scene.ts:7131-7139`), under the
+  body by feet y, with the token on the halo's ink disc; and the
+  nature-spirit look admitted to that loop. The hook reads the
+  snapshot and needs no frame field that is not on main: it is client
+  code (`apps/web`, no wire change), on the developer's card on J1
+  with the arrival and the end. J2 depends on that card.
 - **The reach is 1190** and the ring is the renderer's
   (`SPIRIT_RING_ALPHA`, `arena-snapshot.ts:1082`; `isSpiritLook` gives a
   nature spirit its ring). Nothing fills it; nothing is drawn at the
@@ -464,20 +474,24 @@ Checked against `origin/main` 4b3290ca7c on 2026-12-21:
 
 - **J1, the ground that grips:** Frozen Soil, Muddy Terrain, Quicksand,
   Brambles, Tranquility. Five `cast` hooks (the planting with its
-  token), five `groundAura` patches on the spirit body with the halo
+  token), five standing patches on the spirit body with the halo
   token keyed on `creatureSkillId`, and two `impact` payoffs keyed on
   `applied` `bleeding` (Brambles) and `energyLost` (Quicksand), each
   telling the cast message apart by `onCaster` with no hits. The one
-  developer-card gap belongs here: the nature-spirit arrival and end in
-  the scene (`spiritChanges`, `observeSpirits`, `spiritDeathsOf` read
-  only the binding look), without which the arrival ring and the two
-  ends do not play. The patch, the token and the payoffs ship without
-  it.
+  developer card belongs here, client code only (`apps/web`, no wire
+  change): the spirit-body signature hook keyed on `creatureSkillId`,
+  with the nature-spirit look admitted to the standing-spirit loop,
+  without which the patch and the token have nowhere to draw; and the
+  nature-spirit arrival and end in the scene (`spiritChanges`,
+  `observeSpirits`, `spiritDeathsOf` read only the binding look),
+  without which the arrival ring and the two ends do not play. Only
+  the planting and the payoffs ship without it.
 - **J2, the elements and seasons:** Conflagration, Greater
   Conflagration, Winter, Nature's Renewal, Equinox. Five `cast` hooks
-  and five `groundAura` patches with their tokens; no payoff and no
-  gap. Nothing on any hit, by the rules above. J2 picks up the arrival
-  and the ends for free once J1's card has shipped.
+  and five standing patches with their tokens on J1's spirit-body
+  hook; no payoff. Nothing on any hit, by the rules above. J2 depends
+  on J1's developer card: the patches, the tokens, the arrival and the
+  ends all draw through it.
 
 ## Out of scope
 
@@ -485,7 +499,8 @@ Boards A to I and their slices (issues 5464, 5472, 5474, 5488, 5491,
 5499, 5500, 5506, 5508, 5516, 5517, 5519, 5532, 5533, 5542, 5557, 5558,
 5560, 5567, 5568, 5576, 5582 and 5583). Board K, the air and body
 rituals (Winnowing, Quickening Zephyr, Roaring Winds, Favorable Winds,
-Pestilence, Toxicity, Lacerate), and board L; Beast Mastery and pets
+Infuriating Heat, Famine, Pestilence), and board L (Toxicity and
+Lacerate among them); Beast Mastery and pets
 (boards M to P); the renderer's stag, halo, health bar, reach ring,
 lying pose, condition cues, floats and spirit sounds; the aura walk;
 sound; mechanics; game code.
@@ -497,9 +512,11 @@ sound; mechanics; game code.
   the winds and the body.
 - **The aura walk:** not wanted for board J, as recommended. The
   standing stag with its patch and token is the whole look.
-- **The nature-spirit arrival and end:** the developer's card on J1, as
-  recommended. The stag's spawn on the Ranger is already fixed by #5585
-  (24 u beside the caster), so no sim card is raised.
+- **The developer's card on J1:** the spirit-body signature hook for
+  the patch and the token, and the nature-spirit arrival and end, as
+  recommended; client code only (`apps/web`, no wire change), and J2
+  depends on it. The stag's spawn on the Ranger is already fixed by
+  issue #5585 (24 u beside the caster), so no sim card is raised.
 - **Conflagration, Greater Conflagration and Winter:** any hit tint is
   cut, as recommended; no arrow recolour from the worn status either.
 - **The impact on the cast message:** draws nothing, as recommended.
