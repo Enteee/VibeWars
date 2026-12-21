@@ -620,6 +620,14 @@ const WELLS = [
   "necromancer.well-of-suffering",
   "necromancer.well-of-the-profane",
 ] as const;
+/** The single-spring traps (#5582): the laid thing for the Ranger's team, tested in steel-traps.test.ts. */
+const TRAPS = [
+  "ranger.barbed-trap",
+  "ranger.vipers-nest",
+  "ranger.tripwire",
+  "ranger.snare",
+  "ranger.piercing-trap",
+] as const;
 
 function auraArt(id: string): GroundAuraArt {
   const art = signatureOf(id)?.groundAura;
@@ -645,7 +653,7 @@ function wardShapes(art: GroundAuraArt, at: GroundAuraFrame): Shapes {
 describe("ground auras: wards that never pulse (#5299)", () => {
   it("draws every aura from a skill whose ground effect never pulses", () => {
     const auras = Object.entries(SKILL_SIGNATURES).filter(([, signature]) => signature?.groundAura);
-    expect(auras.map(([id]) => id).sort()).toEqual([...WARDS, ...WELLS].sort());
+    expect(auras.map(([id]) => id).sort()).toEqual([...WARDS, ...WELLS, ...TRAPS].sort());
     for (const [id] of auras) {
       const skill = getSkill(id);
       expect(

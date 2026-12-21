@@ -77,6 +77,7 @@ import {
   POISON_ARROW,
   POISON_TIP_SIGNET,
 } from "../steel-venoms.js";
+import { BARBED_TRAP, PIERCING_TRAP, SNARE, TRIPWIRE, VIPERS_NEST } from "../steel-traps.js";
 import {
   ARCING_SHOT,
   BARRAGE,
@@ -173,6 +174,12 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.incendiary-arrows": INCENDIARY_ARROWS,
   "ranger.poison-tip-signet": POISON_TIP_SIGNET,
   "ranger.antidote-signet": ANTIDOTE_SIGNET,
+  // The single-spring traps: the coil, the nest, the wire, the noose and the bodkin (#5582).
+  "ranger.barbed-trap": BARBED_TRAP,
+  "ranger.vipers-nest": VIPERS_NEST,
+  "ranger.tripwire": TRIPWIRE,
+  "ranger.snare": SNARE,
+  "ranger.piercing-trap": PIERCING_TRAP,
   // Wilderness Survival, the preparations: the four heads, the smear, the kindle, the burst ring and the gas (#5568).
   "ranger.apply-poison": APPLY_POISON,
   "ranger.kindle-arrows": KINDLE_ARROWS,

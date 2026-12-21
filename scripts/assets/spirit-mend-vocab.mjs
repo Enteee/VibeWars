@@ -350,13 +350,18 @@ export const spiritMendVocab = (/** @type {number} */ S) => {
    * the ally's feet at `to` over `t`, and the mend climbs the body once it
    * arrives. A spirit's heal is a message with the spirit as source and the
    * ally as target, so the thread's two ends are one message's.
+   * `o.fromOut` moves the start out from `from` (units; 7 by default, a
+   * spirit's feet; board E's hand run starts at the caster's foot) and
+   * `o.climb` false leaves the mend off (board E: a heal that found the
+   * ally at full Health runs and does not climb).
    * @param {Pt} from @param {Pt} to @param {number} t @param {Rnd} rnd @param {number} [a] @param {boolean} [rimmed]
+   * @param {{ fromOut?: number, climb?: boolean }} [o]
    */
-  const mendThread = (from, to, t, rnd, a = 1, rimmed = false) => {
+  const mendThread = (from, to, t, rnd, a = 1, rimmed = false, o = {}) => {
     const d = dir(from, to);
     const side = perp(d);
     const reach = clamp(t * 1.5);
-    const a0 = step(from, d, u(7));
+    const a0 = step(from, d, u(o.fromOut ?? 7));
     const a1 = step(to, d, -u(BODY) * 0.9);
     let s = "";
     const trail = step(a0, side, 0);
@@ -371,7 +376,7 @@ export const spiritMendVocab = (/** @type {number} */ S) => {
       const head = along(a0, a1, 1);
       s += disc(head[0], head[1], u(2.4), SPIRIT.core, 0.5 * a);
     }
-    if (t > 0.5) s += mend(to, (t - 0.5) / 0.5, rnd, a, rimmed);
+    if (o.climb !== false && t > 0.5) s += mend(to, (t - 0.5) / 0.5, rnd, a, rimmed);
     return s;
   };
 

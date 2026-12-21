@@ -1216,3 +1216,29 @@ describe("ArenaScene a Dervish not holding its scythe (#4919)", () => {
     ).toHaveLength(1);
   });
 });
+
+describe("the Signet's collar (#5556)", () => {
+  it("springs under a binding spirit whose wind blows, once the frame has let it go", () => {
+    const spirit = {
+      id: "spirit",
+      creatureLook: "binding-spirit",
+      position: { x: 40, y: 60 },
+      radius: 12,
+      facing: 0,
+      layer: 0,
+    };
+    const scene = Object.assign(new ArenaScene(), {
+      drawnActors: [],
+      spiritWinds: [{ seen: { id: "spirit" }, body: spirit, pile: 0, startedAt: 0 }],
+      risenGone: new Map(),
+      signetCollars: [],
+    }) as unknown as {
+      signetCollars: { body: { at: { x: number; y: number }; tall: number } }[];
+      addSignetConsumed(ids: readonly string[]): void;
+    };
+    scene.addSignetConsumed(["spirit", "nobody"]);
+    expect(scene.signetCollars.map((collar) => collar.body)).toEqual([
+      { at: { x: 40, y: 60 }, tall: 12, radius: 12, facing: { x: 1, y: 0 } },
+    ]);
+  });
+});
