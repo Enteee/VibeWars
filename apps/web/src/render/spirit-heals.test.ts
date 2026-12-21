@@ -334,6 +334,16 @@ describe("Restoration board E, the hand heals (#5618)", () => {
     });
   });
 
+  it("draws nothing once the heal's life has passed", () => {
+    for (const id of SIX) {
+      const at = { hits: [ally({ healed: 2, removed: 1, removedIds: ["a"] })], casterPaid: 5 };
+      const life = signature(id).impact.life(strike(0, at));
+      expect(life).toBe(HEAL_SECONDS);
+      expect(land(id, life + 0.01, at)).toEqual([]);
+      expect(land(id, life + 0.01, { ...at, reducedMotion: true })).toEqual([]);
+    }
+  });
+
   it("stands as one still under reduced motion", () => {
     for (const id of SIX) {
       const still = (age: number) =>
@@ -393,6 +403,18 @@ describe("Restoration board E, the hand heals (#5618)", () => {
       expect(point(0)).toBeCloseTo(1.6);
       expect(point(1)).toBeCloseTo(3.2);
       expect(cast(casting({ beat: { phase: "released", skillId: "x", since: 0 } }))).toEqual([]);
+    });
+
+    it("stands gathered under reduced motion, whatever the progress", () => {
+      const at = (progress: number, reducedMotion: boolean) =>
+        cast(
+          casting({
+            beat: { phase: "casting", skillId: "x", progress, seconds: 1 },
+            reducedMotion,
+          }),
+        );
+      expect(at(0.2, true)).toEqual(at(0.65, true));
+      expect(at(0, true)).toEqual(at(1, false));
     });
 
     it("stays under the bar line at every facing", () => {

@@ -86,7 +86,9 @@ export const HAND_CAST: CastArt = {
       }
       return;
     }
-    handCast(painter, frame.feet, CASTER_TALL, frame.facing, clamp01(beat.progress), rnd);
+    // Under reduced motion it stands gathered, whatever the progress.
+    const k = frame.reducedMotion ? 1 : clamp01(beat.progress);
+    handCast(painter, frame.feet, CASTER_TALL, frame.facing, k, rnd);
   },
 };
 
