@@ -271,6 +271,29 @@ export function paintCuff(
   kind: WeaponTag,
   look: CuffLook,
 ): void {
+  paintLinks(painter, hand, d, look);
+  const h = cuffAt(hand, look.top);
+  const alpha = look.alpha ?? 1;
+  const tp = tagLink(painter, h, d, look);
+  paintTag(painter, kind, tp, TAG_SCALE, look.lit ?? false, alpha);
+}
+
+/**
+ * The link from a cuff at `h` (already `cuffAt`) out to its tag, sprung
+ * `look.open`: where the tag hangs. Board C's guards hang their own tag
+ * off it (#5571).
+ */
+export function tagLink(painter: SignaturePainter, h: Point, d: Point, look: CuffLook): Point {
+  const tp = tagAt(h, d, look.open ?? 0, look.top);
+  const from = step(h, d, 3);
+  const to = step(tp, dir(h, tp), -TAG_DISC * TAG_SCALE);
+  painter.lineStyle(1, IRON, look.alpha ?? 1);
+  painter.lineBetween(from.x, from.y, to.x, to.y);
+  return tp;
+}
+
+/** The cuff's links round the hand `hand`, turned along `d`, with no tag. */
+export function paintLinks(painter: SignaturePainter, hand: Point, d: Point, look: CuffLook): void {
   const alpha = look.alpha ?? 1;
   const open = look.open ?? 0;
   const links = look.links ?? 2;
@@ -291,12 +314,6 @@ export function paintCuff(
     painter.lineStyle(0.6, lit ? SPIRIT_CORE : IRON_LIT, 0.9 * alpha);
     painter.strokePoints(ellipse({ x: c.x - 0.4, y: c.y - 0.4 }, 3.4, 2.2, angle), true);
   }
-  const tp = tagAt(h, d, open, look.top);
-  const from = step(h, d, 3);
-  const to = step(tp, dir(h, tp), -TAG_DISC * TAG_SCALE);
-  painter.lineStyle(1, IRON, alpha);
-  painter.lineBetween(from.x, from.y, to.x, to.y);
-  paintTag(painter, kind, tp, TAG_SCALE, lit, alpha);
 }
 
 // --- The band ----------------------------------------------------------------------

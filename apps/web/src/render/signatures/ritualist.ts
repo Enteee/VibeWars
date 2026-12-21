@@ -9,6 +9,7 @@ import {
   MIGHTY_WAS_VORIZUN,
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
+import { guardSpell } from "../spirit-guards.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { weaponSpell } from "../spirit-weapons.js";
 
@@ -47,4 +48,13 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.preservation": { cast: SPIRIT_BIND, impact: MEND_PULSE },
   "ritualist.rejuvenation": { cast: SPIRIT_BIND, impact: MEND_PULSE },
   "ritualist.recovery": BINDING_RITUAL,
+  // Restoration board C, the weapon spells (#5571): board B's lay, the guard across the blade, the
+  // shed; the steal backs and Shadow's blind read their messages.
+  "ritualist.weapon-of-warding": guardSpell("warding"),
+  "ritualist.spirit-light-weapon": guardSpell("light"),
+  "ritualist.weapon-of-remedy": guardSpell("remedy"),
+  "ritualist.vengeful-weapon": guardSpell("vengeful"),
+  "ritualist.xinraes-weapon": guardSpell("xinrae"),
+  "ritualist.resilient-weapon": guardSpell("resilient"),
+  "ritualist.weapon-of-shadow": guardSpell("shadow"),
 };
