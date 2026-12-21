@@ -25,7 +25,7 @@
 //   symbiotic-bond      10e  0 s 55 s  shout, living-companion; 264 s: +3 pips, half physical damage to the Ranger
 //   otyughs-cry          5e  0 s 30 s  shout, living-companion; 13 s: +24 armor, unblockable
 //   predatory-bond      10e  0 s 30 s  shout, living-companion; 17 s: each pet hit heals the owner 25
-//   strike-as-one E     10e  0 s 20 s  shout, single-enemy; the pet steps to the foe; pet: Bleeding on its next attack; Ranger: Crippled on the next hit
+//   strike-as-one E     5e   0 s 10 s  shout, single-enemy; the pet steps to the foe; pet: Bleeding on its next attack; Ranger: Crippled on the next hit
 //   run-as-one           5e  0 s 15 s  stance, self; 13 s both run x1.25 (one status id on both bodies)
 //   hekets-rampage       5e  0 s 10 s  stance, self; attacks x0.67; ends when an attack skill starts
 //   tigers-fury         10e  0 s 10 s  stance, self; attacks x0.75; non-attack skills disabled 5 s
@@ -653,7 +653,7 @@ const refused = (
       ),
   });
   rows.push({
-    name: "Strike as One (elite): 10e, 20 s; the pet steps to the foe, bleeds on its next bite; the Ranger's next hit cripples. The call at the foe, the fang",
+    name: "Strike as One (elite): 5e, 10 s; the pet steps to the foe, bleeds on its next bite; the Ranger's next hit cripples. The call at the foe, the fang",
     beats: [cast, worn, pay, edge],
     captions: [
       "The cast, a shout at a foe: skill-used on the foe; caster-gains-status strike-as-one (casterApplied, no hit); companion-gains-status strike-as-one-pet (status-applied on the pet: a hit); companion-steps-to-target (a companion-stepped event, wire.ts:441, unread by the frame: step is the caster's shadow step). The call rides the ring toward the foe, gold hairline; the fang fades in.",
