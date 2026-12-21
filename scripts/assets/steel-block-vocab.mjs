@@ -67,10 +67,22 @@ export const steelBlockVocab = (/** @type {number} */ S) => {
   const BAR_BAND = u(16);
   const HALF = u(17);
   const lineOf = (/** @type {Pt} */ b) => b[1] - u(BODY + 8);
-  const inBand = (/** @type {Pt} */ p, /** @type {number} */ hw, /** @type {Pt} */ b) =>
-    Math.abs(p[0] - b[0]) <= HALF + hw && p[1] - hw < lineOf(b) && p[1] + hw > lineOf(b) - BAR_BAND;
-  const clear = (/** @type {Pt[]} */ pts, /** @type {number} */ hw, /** @type {Pt[]} */ bodies) =>
-    pts.every((p) => bodies.every((b) => !inBand(p, hw, b)));
+  /**
+   * The band test at half width `half`: `inBand` says whether a point, `hw`
+   * thick, lies in a body's bar band; `clear` whether every point stays out
+   * of every body's. J's own is H's 17 u; a later board may measure wider.
+   * @param {number} half
+   */
+  const bandTest = (half) => {
+    const inBand = (/** @type {Pt} */ p, /** @type {number} */ hw, /** @type {Pt} */ b) =>
+      Math.abs(p[0] - b[0]) <= half + hw &&
+      p[1] - hw < lineOf(b) &&
+      p[1] + hw > lineOf(b) - BAR_BAND;
+    const clear = (/** @type {Pt[]} */ pts, /** @type {number} */ hw, /** @type {Pt[]} */ bodies) =>
+      pts.every((p) => bodies.every((b) => !inBand(p, hw, b)));
+    return { inBand, clear };
+  };
+  const { inBand, clear } = bandTest(HALF);
 
   // ---- the guard mark ---------------------------------------------------------------
 
@@ -439,7 +451,13 @@ export const steelBlockVocab = (/** @type {number} */ S) => {
     spend: B.spend,
     PLACES,
     BRACKET,
+    BAR_BAND,
+    ang,
+    lineOf,
+    bandTest,
     inBand,
+    clear,
+    skin,
     guardMark,
     guardGlyph,
     flareAt,

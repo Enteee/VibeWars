@@ -369,3 +369,20 @@ describe("the block-beaters' and the quake's events, what their signatures key o
     throw new Error("Gladiator's Defense never blocked");
   });
 });
+
+describe("the standing blows' events, what their signatures key on (#5573)", () => {
+  const applied = (entry: CombatLogEntry): string[] =>
+    entry.events.flatMap((event) =>
+      event.kind === "status-applied" && event.targetId === "t" ? [event.statusId] : [],
+    );
+
+  it("Staggering Blow logs Weakness on the foe", () => {
+    expect(applied(swing(arena(), "warrior.staggering-blow"))).toEqual(["weakness"]);
+  });
+
+  it("Mighty Blow logs a damage and no status", () => {
+    const entry = swing(arena(), "warrior.mighty-blow");
+    expect(damageTo(entry, "t")).toBeGreaterThan(0);
+    expect(applied(entry)).toEqual([]);
+  });
+});

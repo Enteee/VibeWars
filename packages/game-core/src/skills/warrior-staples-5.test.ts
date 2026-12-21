@@ -351,6 +351,37 @@ describe("Auspicious Blow (#2315), the PvP split's numbers", () => {
   });
 });
 
+describe("Forceful Blow's and Auspicious Blow's events, what their signatures key on (#5573)", () => {
+  const on = (events: readonly CombatEvent[], kind: CombatEvent["kind"], targetId: string) =>
+    events.filter(
+      (event) => event.kind === kind && "targetId" in event && event.targetId === targetId,
+    );
+
+  it("Forceful Blow logs the stance's end and Weakness; no end on a foe in no stance", () => {
+    const { events } = attack("warrior.forceful-blow", warrior(12), [stanced(body("f"))]);
+    expect(on(events, "status-removed", "f")).toEqual([
+      expect.objectContaining({ statusId: "sprint" }),
+    ]);
+    expect(on(events, "status-applied", "f")).toEqual([
+      expect.objectContaining({ statusId: "weakness" }),
+    ]);
+    const bare = attack("warrior.forceful-blow", warrior(12), [body("f")]).events;
+    expect(on(bare, "status-removed", "f")).toEqual([]);
+    expect(on(bare, "status-applied", "f")).toHaveLength(1);
+  });
+
+  it("Auspicious Blow logs energy-gain on the caster, none at full Energy", () => {
+    expect(
+      on(attack("warrior.auspicious-blow", warrior(12), [body("f")]).events, "energy-gain", "w"),
+    ).toHaveLength(1);
+    const full = warrior(12);
+    full.energy = 50;
+    expect(
+      on(attack("warrior.auspicious-blow", full, [body("f")]).events, "energy-gain", "w"),
+    ).toEqual([]);
+  });
+});
+
 describe("Critical Chop (#2315)", () => {
   it.each([
     [12, 17],

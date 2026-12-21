@@ -174,7 +174,7 @@ export interface Smash {
   readonly elite?: boolean;
   readonly print: number;
   readonly stamp: number;
-  /** Devastating Hammer: the dulling, when the hit's `applied` holds `weakness`. */
+  /** Devastating Hammer, Staggering and Forceful Blow: the dulling, when the hit's `applied` holds `weakness`. */
   readonly dulls?: boolean;
   /** Irresistible Blow: the smash stopped on a guard, when the hit is `blocked`. */
   readonly stops?: boolean;
@@ -197,7 +197,7 @@ export interface Band {
 }
 
 /** The smash's line: the Warrior's chest and r+8 line, the foe's chest, where it lands and where the print lies. */
-interface SmashLine {
+export interface SmashLine {
   readonly own: Point;
   readonly ownLine: number;
   readonly chest: Point;
@@ -251,7 +251,7 @@ function lineY(band: Pick<Band, "at" | "tall">): number {
 }
 
 /** `p` with `reach` round it held out of every band: pushed out of a column it would cross, then dropped below the line if still in one. */
-function hold(p: Point, reach: number, bands: readonly Band[]): Point {
+export function hold(p: Point, reach: number, bands: readonly Band[]): Point {
   const half = COLUMN + reach;
   let x = p.x;
   for (let pass = 0; pass < HOLD_PASSES; pass += 1) {
@@ -419,11 +419,29 @@ export function heelBounds(hand: Point): Box {
 }
 
 /** Where the smash onto `hit` lands: its trail, its print and the print's weight, stopped on a guard when the row stops. */
-interface Landing {
+export interface Landing {
   readonly line: SmashLine;
   readonly way: Point;
   readonly trail: SmashTrail;
   readonly print: number;
+}
+
+/** A later board's payoff on one smashed hit, over its landing. */
+export type SmashPayoff = (
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  landing: Landing,
+  alpha: number,
+) => void;
+
+/** A later board's payoff once per frame, on its own clock. */
+export type FramePayoff = (painter: SignaturePainter, frame: ImpactFrame) => void;
+
+/** What a later board adds on a smash: per smashed hit, and per frame. */
+export interface SmashPayoffs {
+  readonly hit?: readonly SmashPayoff[];
+  readonly frame?: readonly FramePayoff[];
 }
 
 function landingOf(frame: ImpactFrame, hit: ImpactHit, smash: Smash): Landing {
@@ -502,8 +520,8 @@ function paintThrough(
   }
 }
 
-/** A smash's whole impact: the trail, the print, the crit mark, the dulling and the through, over A's weight. */
-function smashImpact(smash: Smash): ImpactArt {
+/** A smash's whole impact: the trail, the print, the crit mark, the dulling, the through and a later board's payoffs, over A's weight. */
+function smashImpact(smash: Smash, payoffs: SmashPayoffs): ImpactArt {
   return {
     life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
     paintGround(painter, frame) {
@@ -513,11 +531,17 @@ function smashImpact(smash: Smash): ImpactArt {
     },
     paintAir(painter, frame) {
       const alpha = blowAlpha(frame.age, frame.reducedMotion);
-      if (alpha <= 0) {
-        return;
+      if (alpha > 0) {
+        for (const hit of struck(frame)) {
+          const landing = landingOf(frame, hit, smash);
+          paintLanding(painter, hit, landing, smash, alpha);
+          for (const payoff of payoffs.hit ?? []) {
+            payoff(painter, frame, hit, landing, alpha);
+          }
+        }
       }
-      for (const hit of struck(frame)) {
-        paintLanding(painter, hit, landingOf(frame, hit, smash), smash, alpha);
+      for (const payoff of payoffs.frame ?? []) {
+        payoff(painter, frame);
       }
     },
     bounds: strikeBounds,
@@ -548,9 +572,9 @@ function paintLanding(
   }
 }
 
-/** A smash's signature: its impact, held to the over-body cap. */
-export function smashSignature(smash: Smash): SkillSignature {
-  return capped({ impact: smashImpact(smash) });
+/** A smash's signature: its impact and a later board's payoffs, held to the over-body cap. */
+export function smashSignature(smash: Smash, payoffs: SmashPayoffs = {}): SkillSignature {
+  return capped({ impact: smashImpact(smash, payoffs) });
 }
 
 // --- Board F, the smash, the print and the single knockdowns ----------------------------

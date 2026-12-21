@@ -242,13 +242,30 @@ export const breaker: AxePayoff = (painter, frame, hit, swing) => {
   if (alpha <= 0 || !heldStance(hit.removedIds)) {
     return;
   }
-  const way = throwOf(swing.from, hit.at);
+  paintBreaker(
+    painter,
+    frame,
+    hit.at,
+    ACTOR_RADIUS + STANCE_BAND_OFFSET,
+    throwOf(swing.from, hit.at),
+    alpha,
+  );
+};
+
+/** The breaker's pieces: three arcs of a band of `radius` round `feet`, thrown along `way`, out as the blow plays. */
+export function paintBreaker(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  feet: Point,
+  radius: number,
+  way: Point,
+  alpha: number,
+): void {
   const aim = Math.atan2(way.y, way.x);
-  const radius = ACTOR_RADIUS + STANCE_BAND_OFFSET;
   const thrown = frame.reducedMotion ? 1 : clamp01(frame.age / BLOW_SECONDS);
   for (let index = 0; index < 3; index += 1) {
     const out = (PIECE_OUT + index * PIECE_FURTHER) * thrown * (2 - thrown);
-    const centre = step(hit.at, turn(way, (index - 1) * PIECE_FAN), out);
+    const centre = step(feet, turn(way, (index - 1) * PIECE_FAN), out);
     const from = aim + PIECE_FROM + index * PIECE_NEXT;
     const piece: Point[] = [];
     for (let j = 0; j <= PIECE_POINTS; j += 1) {
@@ -261,7 +278,7 @@ export const breaker: AxePayoff = (painter, frame, hit, swing) => {
     stroke(painter, piece, 2.8, IRON, (0.75 - index * 0.1) * alpha);
     stroke(painter, piece, 1.4, STANCE_COLOUR, (0.95 - index * 0.2) * alpha);
   }
-};
+}
 
 /** Whirling Axe: the chop at 1; the breaker when it took a stance, the crit mark when it crit. */
 export const WHIRLING_AXE = axeSignature({ chop: {}, wedge: 1, stamp: 1 }, [breaker, critMark(1)]);
