@@ -99,7 +99,11 @@ function fadeOf(frame: ImpactFrame, age: number): number {
  * `foeHand`), flattened as the floor is. Of the two turns, the raised one.
  * Its size is the plain strike's on every row.
  */
-function pinned(frame: ImpactFrame, hit: ImpactHit, arrow: Arrow): Landing & { hand: Point } {
+export function pinned(
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  arrow: Arrow,
+): Landing & { hand: Point } {
   const base = landing(frame, hit, arrow, HAND_AT);
   const back = { x: -base.way.x, y: -base.way.y };
   const [left, right] = [turn(back, HAND_TURN), turn(back, -HAND_TURN)];

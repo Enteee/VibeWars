@@ -253,6 +253,12 @@ describe("Mokele Smash (#2406)", () => {
     expect(strikesTo(events, "w")).toEqual([2]);
   });
 
+  it("logs a damage and no status, all its signature has (#5573)", () => {
+    const { events } = attack(MOKELE, warrior(RANK_12, [MOKELE, PULVERIZING]), body("f"));
+    expect(damageTo(events, "f")).toHaveLength(1);
+    expect(events.filter((event) => event.kind === "status-applied")).toEqual([]);
+  });
+
   it("blocked, or missed Blind, gains none", () => {
     const caster = warrior(RANK_12, [MOKELE, PULVERIZING]);
     const block = attack(MOKELE, caster, guarded(), blocking()).events;

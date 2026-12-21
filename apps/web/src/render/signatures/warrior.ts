@@ -49,7 +49,17 @@ import {
   shoutWorn,
   wornSteel,
 } from "../steel-signets.js";
-import { BACKBREAKER, DEVASTATING_HAMMER, ENRAGED_SMASH, PLAIN_SMASH } from "../steel-hammers.js";
+import {
+  BACKBREAKER,
+  DEVASTATING_HAMMER,
+  EARTH_SHAKER,
+  ENRAGED_SMASH,
+  IRRESISTIBLE_BLOW,
+  MAGEHUNTERS_SMASH,
+  PLAIN_SMASH,
+  ROUND_SMASH,
+} from "../steel-hammers.js";
+import { AUSPICIOUS_BLOW, FIERCE_BLOW, FORCEFUL_BLOW, STAGGERING_BLOW } from "../steel-smashes.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -139,4 +149,17 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.counter-blow": PLAIN_SMASH,
   "warrior.heavy-blow": PLAIN_SMASH,
   "warrior.enraged-smash": ENRAGED_SMASH,
+  // Hammer Mastery: the block-beaters, the quake and the round smashes (#5554).
+  "warrior.irresistible-blow": IRRESISTIBLE_BLOW,
+  "warrior.magehunters-smash": MAGEHUNTERS_SMASH,
+  "warrior.earth-shaker": EARTH_SHAKER,
+  "warrior.crude-swing": ROUND_SMASH,
+  "warrior.yeti-smash": ROUND_SMASH,
+  // Hammer Mastery: the standing blows (#5573).
+  "warrior.mighty-blow": PLAIN_SMASH,
+  "warrior.staggering-blow": STAGGERING_BLOW,
+  "warrior.fierce-blow": FIERCE_BLOW,
+  "warrior.forceful-blow": FORCEFUL_BLOW,
+  "warrior.auspicious-blow": AUSPICIOUS_BLOW,
+  "warrior.mokele-smash": PLAIN_SMASH,
 };

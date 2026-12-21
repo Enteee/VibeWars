@@ -89,7 +89,7 @@ export const STAMP_SECONDS = 0.6;
 export const FALL_AT = 0.08;
 export const FALL_SECONDS = 0.8;
 /** The glint comes the frame after the blow, and plays the blow's time. */
-const GLINT_AT = 0.08;
+export const GLINT_AT = 0.08;
 /** A sweep caught on a guard runs this much of its swing. */
 export const CAUGHT = 0.55;
 /** The heavy blows' stamp, and Body Blow's bite. */
@@ -256,7 +256,7 @@ function blowSignature(blow: Blow, payoff?: Payoff): SkillSignature {
 // --- The payoffs ----------------------------------------------------------------------
 
 /** The gash's cut: one lit upper lip, no drops. */
-const GASH: CutShape = {
+export const GASH: CutShape = {
   stain: 3.4,
   wound: 1.6,
   lips: [{ from: 0, off: [-0.6, -0.8], width: 0.6 }],
@@ -270,14 +270,17 @@ const gash: Payoff = (painter, frame, hit, swing) => {
   if (!hit.applied.includes("deep-wound") || alpha <= 0) {
     return;
   }
-  const way = along(swing.centre, swing.chest);
+  paintGash(painter, biteAt(swing.chest, swing.centre), along(swing.centre, swing.chest), alpha);
+};
+
+/** The gash centred on `at`, the blow along `way`: down the body, bowed along the blow, lit on its upper lip. */
+export function paintGash(painter: SignaturePainter, at: Point, way: Point, alpha: number): void {
   const side = turn(way, Math.PI / 2);
-  const at = biteAt(swing.chest, swing.centre);
   const top = step(step(at, side, -4), { x: 0, y: -1 }, 5);
   const bottom = step(step(at, side, 5), { x: 0, y: 1 }, 4);
   const mid = step(lerpPoint(top, bottom, 0.5), way, 1.5);
   paintCut(painter, [top, mid, bottom], side, way, GASH, alpha);
-};
+}
 
 /** A foe's weapon hand toward `toward`, as the study's: on the rim of its chest, a quarter turn off the line. */
 export function foeHand(chest: Point, toward: Point): Point {
@@ -355,7 +358,7 @@ const glint: Payoff = (painter, frame) => {
 };
 
 /** The glint's paint, at `frame.caster`: nothing without Energy taken back or with the Warrior gone. */
-function paintGlint(painter: SignaturePainter, frame: ImpactFrame): void {
+export function paintGlint(painter: SignaturePainter, frame: ImpactFrame): void {
   const hand = frame.caster;
   const feet = frame.casterFeet;
   if (!frame.energy || hand === undefined || feet === undefined) {

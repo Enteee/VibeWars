@@ -307,3 +307,82 @@ describe("the Hammer knockdowns' events, what their signatures key on (#5553)", 
     expect(knocked(swing(arena(), "warrior.heavy-blow"))).toBe(false);
   });
 });
+
+describe("the block-beaters' and the quake's events, what their signatures key on (#5554)", () => {
+  const knockedOn = (entry: CombatLogEntry, id: string): boolean =>
+    entry.events.some((event) => event.kind === "knocked-down" && event.targetId === id);
+  const blocked = (entry: CombatLogEntry): boolean =>
+    entry.events.some(({ kind }) => kind === "attack-blocked");
+
+  it("Irresistible Blow blocked logs attack-blocked, then knocked-down and an uncritted damage on the target", () => {
+    for (let seed = 0; seed < 50; seed += 1) {
+      const sim = arena(`block-${String(seed)}`);
+      combatant(sim, "t").statuses.apply("gladiators-defense", 6, "t", NO_RANKS);
+      const entry = swing(sim, "warrior.irresistible-blow");
+      if (blocked(entry)) {
+        const kinds = entry.events.map(({ kind }) => kind);
+        expect(kinds.indexOf("attack-blocked")).toBeLessThan(kinds.indexOf("knocked-down"));
+        expect(knockedOn(entry, "t")).toBe(true);
+        const damage = entry.events.filter(
+          (event) => event.kind === "damage" && event.targetId === "t",
+        );
+        expect(damage).toHaveLength(1);
+        expect(damage.every((event) => event.kind === "damage" && !event.critical)).toBe(true);
+        return;
+      }
+    }
+    throw new Error("Gladiator's Defense never blocked");
+  });
+
+  it("Irresistible Blow unblocked logs no knocked-down", () => {
+    const entry = swing(arena(), "warrior.irresistible-blow");
+    expect(blocked(entry)).toBe(false);
+    expect(knockedOn(entry, "t")).toBe(false);
+    expect(damageTo(entry, "t")).toBeGreaterThan(0);
+  });
+
+  it("Earth Shaker logs knocked-down on the target and each adjacent foe that can fall, none on one already down", () => {
+    const sim = arena("hammer", [
+      spec("side", 1, vec2(AREA_ADJACENT - 10, AREA_ADJACENT - 10)),
+      spec("lying", 1, vec2(AREA_ADJACENT - 10, -(AREA_ADJACENT - 10))),
+    ]);
+    combatant(sim, "lying").knockdownRemaining = KNOCKDOWN_SECONDS;
+    const entry = swing(sim, "warrior.earth-shaker");
+    expect(["t", "side", "lying"].filter((id) => knockedOn(entry, id))).toEqual(["t", "side"]);
+    // The neighbours took no damage: their hits exist by the knockdown alone.
+    expect(damageTo(entry, "side")).toBe(0);
+  });
+
+  it("Earth Shaker blocked splashes nothing", () => {
+    for (let seed = 0; seed < 50; seed += 1) {
+      const sim = arena(`shake-block-${String(seed)}`, [
+        spec("side", 1, vec2(AREA_ADJACENT - 10, AREA_ADJACENT - 10)),
+      ]);
+      combatant(sim, "t").statuses.apply("gladiators-defense", 6, "t", NO_RANKS);
+      const entry = swing(sim, "warrior.earth-shaker");
+      if (blocked(entry)) {
+        expect(knockedOn(entry, "t")).toBe(false);
+        expect(knockedOn(entry, "side")).toBe(false);
+        return;
+      }
+    }
+    throw new Error("Gladiator's Defense never blocked");
+  });
+});
+
+describe("the standing blows' events, what their signatures key on (#5573)", () => {
+  const applied = (entry: CombatLogEntry): string[] =>
+    entry.events.flatMap((event) =>
+      event.kind === "status-applied" && event.targetId === "t" ? [event.statusId] : [],
+    );
+
+  it("Staggering Blow logs Weakness on the foe", () => {
+    expect(applied(swing(arena(), "warrior.staggering-blow"))).toEqual(["weakness"]);
+  });
+
+  it("Mighty Blow logs a damage and no status", () => {
+    const entry = swing(arena(), "warrior.mighty-blow");
+    expect(damageTo(entry, "t")).toBeGreaterThan(0);
+    expect(applied(entry)).toEqual([]);
+  });
+});

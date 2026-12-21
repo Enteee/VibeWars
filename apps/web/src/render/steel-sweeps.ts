@@ -20,6 +20,7 @@ import { findStatusDefinition } from "@vibewars/game-core";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET, STANCE_COLOUR } from "./body-rings.js";
 import { capped, clamp01 } from "./fire-signatures.js";
+import type { Box } from "./graphics-cull.js";
 import type {
   ImpactArt,
   ImpactFrame,
@@ -241,13 +242,30 @@ export const breaker: AxePayoff = (painter, frame, hit, swing) => {
   if (alpha <= 0 || !heldStance(hit.removedIds)) {
     return;
   }
-  const way = throwOf(swing.from, hit.at);
+  paintBreaker(
+    painter,
+    frame,
+    hit.at,
+    ACTOR_RADIUS + STANCE_BAND_OFFSET,
+    throwOf(swing.from, hit.at),
+    alpha,
+  );
+};
+
+/** The breaker's pieces: three arcs of a band of `radius` round `feet`, thrown along `way`, out as the blow plays. */
+export function paintBreaker(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  feet: Point,
+  radius: number,
+  way: Point,
+  alpha: number,
+): void {
   const aim = Math.atan2(way.y, way.x);
-  const radius = ACTOR_RADIUS + STANCE_BAND_OFFSET;
   const thrown = frame.reducedMotion ? 1 : clamp01(frame.age / BLOW_SECONDS);
   for (let index = 0; index < 3; index += 1) {
     const out = (PIECE_OUT + index * PIECE_FURTHER) * thrown * (2 - thrown);
-    const centre = step(hit.at, turn(way, (index - 1) * PIECE_FAN), out);
+    const centre = step(feet, turn(way, (index - 1) * PIECE_FAN), out);
     const from = aim + PIECE_FROM + index * PIECE_NEXT;
     const piece: Point[] = [];
     for (let j = 0; j <= PIECE_POINTS; j += 1) {
@@ -260,7 +278,7 @@ export const breaker: AxePayoff = (painter, frame, hit, swing) => {
     stroke(painter, piece, 2.8, IRON, (0.75 - index * 0.1) * alpha);
     stroke(painter, piece, 1.4, STANCE_COLOUR, (0.95 - index * 0.2) * alpha);
   }
-};
+}
 
 /** Whirling Axe: the chop at 1; the breaker when it took a stance, the crit mark when it crit. */
 export const WHIRLING_AXE = axeSignature({ chop: {}, wedge: 1, stamp: 1 }, [breaker, critMark(1)]);
@@ -493,7 +511,7 @@ const WHIRL_HOOK = 2.2;
 const WHIRL_REACH = 2 * ACTOR_RADIUS + WHIRL_TALLEST / WHIRL_FLAT + 2 * WHIRL_BEARD;
 
 /** One point of the whirl: on the outer and inner edges, and whether it is behind the Warrior. */
-interface WhirlPoint {
+export interface WhirlPoint {
   readonly outer: Point;
   readonly inner: Point;
   readonly behind: boolean;
@@ -520,9 +538,14 @@ const TAU = 2 * Math.PI;
  * The whirl round the Warrior's feet through every struck chest's bearing: a
  * flat ellipse, its half-height the mean reach's, capped at `WHIRL_TALLEST`, so
  * a foe due north is skimmed under; from a little before the first foe through
- * a little past the last.
+ * a little past the last: by default E's ends, `before` and `after` rad.
  */
-export function whirlOf(feet: Point, hits: readonly ImpactHit[]): WhirlPoint[] {
+export function whirlOf(
+  feet: Point,
+  hits: readonly ImpactHit[],
+  before = WHIRL_BEFORE,
+  after = WHIRL_AFTER,
+): WhirlPoint[] {
   const centre = { x: feet.x, y: feet.y - WHIRL_LIFT };
   const polar = hits.map((hit) => {
     const chest = chestAt(hit.at, hit.tall);
@@ -534,8 +557,8 @@ export function whirlOf(feet: Point, hits: readonly ImpactHit[]): WhirlPoint[] {
   const ry = Math.min(reach * WHIRL_FLAT, WHIRL_TALLEST);
   const rx = ry / WHIRL_FLAT;
   const { start, span } = spanOf(polar.map((each) => each.angle));
-  const first = start - WHIRL_BEFORE;
-  const last = start + span + WHIRL_AFTER;
+  const first = start - before;
+  const last = start + span + after;
   const points: WhirlPoint[] = [];
   for (let index = 0; index <= WHIRL_POINTS; index += 1) {
     const angle = first + ((last - first) * index) / WHIRL_POINTS;
@@ -550,15 +573,8 @@ export function whirlOf(feet: Point, hits: readonly ImpactHit[]): WhirlPoint[] {
   return points;
 }
 
-/** The whirl's runs behind the Warrior (`behind`) or in front of it, each painted in the chop's weights; the beard on the run that ends it. */
-function paintWhirl(
-  painter: SignaturePainter,
-  feet: Point,
-  whirl: readonly WhirlPoint[],
-  behind: boolean,
-  alpha: number,
-): void {
-  const centre = { x: feet.x, y: feet.y - WHIRL_LIFT };
+/** `whirl`'s runs behind the Warrior (`behind`) or in front of it, each run's points in order. */
+export function whirlRuns(whirl: readonly WhirlPoint[], behind: boolean): WhirlPoint[][] {
   const runs: WhirlPoint[][] = [];
   let run: WhirlPoint[] = [];
   for (const point of whirl) {
@@ -572,6 +588,29 @@ function paintWhirl(
   if (run.length > 0) {
     runs.push(run);
   }
+  return runs;
+}
+
+/** What a whirl paints round the Warrior's hand: the hand off the feet, the widest whirl, its stroke and beard. */
+export function whirlBounds(hand: Point): Box {
+  return {
+    left: hand.x - WHIRL_REACH,
+    top: hand.y - WHIRL_REACH,
+    right: hand.x + WHIRL_REACH,
+    bottom: hand.y + WHIRL_REACH,
+  };
+}
+
+/** The whirl's runs behind the Warrior (`behind`) or in front of it, each painted in the chop's weights; the beard on the run that ends it. */
+function paintWhirl(
+  painter: SignaturePainter,
+  feet: Point,
+  whirl: readonly WhirlPoint[],
+  behind: boolean,
+  alpha: number,
+): void {
+  const centre = { x: feet.x, y: feet.y - WHIRL_LIFT };
+  const runs = whirlRuns(whirl, behind);
   const end = whirl[whirl.length - 1];
   for (const each of runs) {
     if (each.length < 2) {
@@ -762,15 +801,7 @@ function sweepImpact(sweep: Sweep, axe: SweepAxe): ImpactArt {
       }
     },
     bounds: strikeBounds,
-    casterBounds: (hand) =>
-      sweep === "whirl"
-        ? {
-            left: hand.x - WHIRL_REACH,
-            top: hand.y - WHIRL_REACH,
-            right: hand.x + WHIRL_REACH,
-            bottom: hand.y + WHIRL_REACH,
-          }
-        : handBounds(hand),
+    casterBounds: (hand) => (sweep === "whirl" ? whirlBounds(hand) : handBounds(hand)),
     hitBounds: (at) => strikeBounds(at.x, at.y),
   };
 }
