@@ -98,11 +98,25 @@ const scene = (o) => {
 /** A floating number as the renderer's, for the frame's amount. @param {Pt} p @param {string} txt @param {string} [col] @param {number} [size] */
 const float = (p, txt, col = HURT, size = 11) =>
   `<text x="${f(p[0])}" y="${f(p[1])}" font-family="DejaVu Sans" font-size="${String(size)}" font-weight="bold" text-anchor="middle" fill="${col}" stroke="#000" stroke-width="0.6" paint-order="stroke">${txt}</text>`;
-/** Centred small label. @param {number} x @param {number} y @param {string} s @param {number} size @param {string} col */
-const ctext = (x, y, s, size, col) =>
-  `<text x="${f(x)}" y="${f(y)}" font-family="DejaVu Sans" font-size="${String(size)}" text-anchor="middle" fill="${col}">${s}</text>`;
-/** The small corner note every panel carries. @param {string} s */
-const note = (s, y = 206) => text(8, y, s, 8, C.inkDim);
+/**
+ * Centred small label, slid along its line so it ends inside the panel: a
+ * label glued to a thing near an edge stays nearest that thing, whole.
+ * @param {number} x @param {number} y @param {string} s @param {number} size @param {string} col
+ */
+const ctext = (x, y, s, size, col) => {
+  const hw = s.length * size * 0.29;
+  const cx = Math.min(Math.max(x, 6 + hw), PW - 6 - hw);
+  return `<text x="${f(cx)}" y="${f(y)}" font-family="DejaVu Sans" font-size="${String(size)}" text-anchor="middle" fill="${col}">${s}</text>`;
+};
+/**
+ * The small corner note every panel carries, wrapped to the panel so no line
+ * runs off its right edge; the last line sits at `y` and longer notes stack up.
+ * @param {string} s @param {number} [y]
+ */
+const note = (s, y = 206) => {
+  const lines = wrapCaption(s, PW - 16, 8);
+  return lines.map((l, i) => text(8, y - (lines.length - 1 - i) * 10, l, 8, C.inkDim)).join("");
+};
 
 /**
  * The renderer's Burning on a body: three flames standing on the upper rim
@@ -261,7 +275,9 @@ const strikeOn = (t, k, rnd) => V.handStrike(CASTER, t, k, rnd);
         7.5,
         C.inkDim,
       ),
-    air: ctext(125, 30, "against board F's gather: a full ring, no spirit (row 11)", 7.5, C.inkDim),
+    air:
+      ctext(125, 24, "against board F's gather (row 11):", 7.5, C.inkDim) +
+      ctext(125, 34, "a full ring, no spirit", 7.5, C.inkDim),
   });
   rows.push({
     name: "The family: the Ritualist's own hurt is board F's shard, sent from the hand, and what a spirit adds shows only as its event",
@@ -534,7 +550,7 @@ const strikeOn = (t, k, rnd) => V.handStrike(CASTER, t, k, rnd);
           note("the burst message at 3 s: area and hits; paintBurst and impact"),
       }),
       scene({
-        actors: [caster(), foe(RF1, { x: 110, y: 196 }), foe(RF2, { x: 232, y: 80 })],
+        actors: [caster(), foe(RF1, { x: 112, y: 76 }), foe(RF2, { x: 208, y: 80 })],
         ground: V.riftClose(RP, 0.7, rnd),
         air: note("nobody adjacent: no message; the rift closes empty over its ash"),
       }),
@@ -895,13 +911,8 @@ extraRow(
       ctext(a1[0], 160, "G: the hand's shard", 7.5, C.inkDim) +
       ctext(a2[0], 160, "Air: the bolt", 7.5, C.inkDim) +
       ctext(a3[0], 160, "Smiting: the ray", 7.5, C.inkDim) +
-      ctext(
-        125,
-        206,
-        "1 px/unit; every G packet is lightning in the sim, none looks it",
-        7.5,
-        C.inkDim,
-      ),
+      ctext(125, 196, "1 px/unit", 7.5, C.inkDim) +
+      ctext(125, 206, "every G packet is lightning in the sim, none looks it", 7.5, C.inkDim),
   });
   // Spirit Rift against Destruction, Ray of Judgment and Eruption
   const r1 = /** @type {Pt} */ ([44, 100]);
@@ -1018,7 +1029,7 @@ extraRow(
       VZ.siphon(g3s, g3, 0.85, rnd),
     air:
       ctext(g1[0], 206, "Signet: the gather", 7.5, C.inkDim) +
-      ctext(g2[0], 206, "Essence: gather + shard", 7.5, C.inkDim) +
+      ctext(g2[0], 196, "Essence: gather + shard", 7.5, C.inkDim) +
       ctext(g3[0], 206, "Siphon: one line, a spirit", 7.5, C.inkDim),
   });
   // the drains
@@ -1026,7 +1037,7 @@ extraRow(
   const d1a = /** @type {Pt} */ ([100, 170]);
   const d2s = /** @type {Pt} */ ([140, 56]);
   const d2c = /** @type {Pt} */ ([130, 176]);
-  const d3f = /** @type {Pt} */ ([226, 60]);
+  const d3f = /** @type {Pt} */ ([216, 60]);
   const d3c = /** @type {Pt} */ ([216, 176]);
   const drains = scene({
     Z,
@@ -1044,7 +1055,7 @@ extraRow(
       VZ.mesmerDrain(d3f, d3c, 0.6),
     air:
       ctext(70, 206, "E: Spirit Transfer, the ground", 7.5, C.inkDim) +
-      ctext(140, 30, "G: the air, the hand", 7.5, C.inkDim) +
+      ctext(140, 16, "G: the air, the hand", 7.5, C.inkDim) +
       ctext(222, 206, "Mesmer: pink hairlines", 7.5, C.inkDim),
   });
   // the blinds
@@ -1092,7 +1103,7 @@ extraRow(
       ctext(bl3[0], 206, "Blinding Flash (Air)", 7.5, C.inkDim),
   });
   // the six strikes against each other
-  const sixC = /** @type {Pt} */ ([24, 196]);
+  const sixC = /** @type {Pt} */ ([222, 160]);
   const six = /** @type {Pt[]} */ ([
     [44, 70],
     [110, 70],
@@ -1124,13 +1135,9 @@ extraRow(
       VZ.spirit("pain", sixSp, [-1, 0], FRIEND, { a: 0.9 }) +
       VZ.mend(sixSp, 0.7, rnd) +
       six.map((p, i) => ctext(p[0], p[1] + 30, names[i], 7.5, C.inkDim)).join(""),
-    air: ctext(
-      125,
-      206,
-      "the shard the same six times; the payoff carries the skill, when it happened",
-      7.5,
-      C.inkDim,
-    ),
+    air:
+      ctext(125, 196, "the shard the same six times;", 7.5, C.inkDim) +
+      ctext(125, 206, "the payoff carries the skill, when it happened", 7.5, C.inkDim),
   });
   extraRow(
     rows.length + 2,
