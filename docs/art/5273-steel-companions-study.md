@@ -49,15 +49,15 @@ strikes (N), 10 shouts and stances (O), 7 here. No later Ranger board is
 named anywhere in the plan. None of the seven is signed in
 `apps/web/src/render/signatures/ranger.ts`.
 
-| Skill                  | Catalog (`ranger.ts`)                                                                                                                                                                                                                           | What the frame carries                                                                                                                                                                                                                  |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Charm Animal           | `:856`; 10e, 10 s, 0 s, `self`; `effects: []` (`:881`), `companion: WOLF` (`:879`); never cast (`:876-878`)                                                                                                                                     | nothing, ever: no `skill-used` carries its id (`pets.test.ts:149`)                                                                                                                                                                      |
-| Comfort Animal         | `:884`; 10e, 1 s, 1 s, `companion`; `heal` 104 on a living pet (`:912`), `resurrect` 48.4% `at: "corpse"` on a dead one (`:919`)                                                                                                                | `skill-used` on the pet, the pet `hits[0]` and `targeted`; then either `heal` (`healed`, `pets.test.ts:313`) or `resurrected` (`raised`, `:323`), never both                                                                            |
-| Revive Animal          | `:1176`; 5e, 0.25 s, 5 s, `self`; `resurrect-companions` 77.2% within `AREA_NEARBY` (`:1202`), an ally's pets too                                                                                                                               | `skill-used` on the Ranger with no target hit; one `resurrected` per raised pet, each a `raised` hit on its own body (`pet-calls.test.ts:236-257`)                                                                                      |
-| Companionship          | `:4407`; 5e, 2 s, 10 s, `self`; `caster-health-below-companion` heals the Ranger 102 (`:4435-4438`), `companion-health-below-caster` heals the pet 102 (`:4447-4450`)                                                                           | `skill-used` on the Ranger; one `heal` on whichever was lower, a `healed` hit on that body (`pets-2.test.ts:215`, `:221-227`); equal Health, no `heal` at all                                                                           |
-| Rampage as One (elite) | `:4460`; 25e, 0 s, 10 s, `living-companion`, `range: PET_REACH`; `apply-status rampage-as-one` 12.6 s on the pet (`:4486`), `caster-gains-status` 13 s on the Ranger (`:4492`); the status `statuses/ranger.ts:575`: attacks x0.67, moves x1.25 | `skill-used` on the pet, the pet `hits[0]`, `targeted` and `marked` (once the skill has an `onBody`); the Ranger's `casterApplied` has the same id. Refused without a living pet (`invalid-target-dead`, `pets-2.test.ts:234-241`)      |
-| Heal as One (elite)    | `:5326`; 5e, 1 s, 8 s, `companion`; `if` either body under 75% (`:5355`): `heal` 121 on the pet (`:5365`) and on the caster (`:5370`); `resurrect` 50% `at: "corpse"` (`:5378`)                                                                 | `skill-used` on the pet; a living pet under the bar: two `heal`s, two `healed` hits (`mechanics-pets-3.test.ts:243`, `:255`); a dead pet: `resurrected` alone, `raised`; both well: no `heal`, no `resurrected`, nothing lands (`:277`) |
-| Feral Aggression       | `:6369`; 15e, 0 s with `aftercast: true` (`:6382`), 20 s, `self`; `companion-gains-status feral-aggression` 17 s (`:6397`); the status `statuses/ranger.ts:854`: attacks x0.67, +3 to 8.6 damage                                                | `skill-used` on the Ranger, `status-applied` on the pet: a hit, not `marked`, since `ownStatusesOf` skips the kind (the gap below). No living pet: nothing at all (`:6393`, `staples-ranger-a.test.ts:486`)                             |
+| Skill                  | Catalog (`ranger.ts`)                                                                                                                                                                                                                           | What the frame carries                                                                                                                                                                                                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Charm Animal           | `:856`; 10e, 10 s, 0 s, `self`; `effects: []` (`:881`), `companion: WOLF` (`:879`); never cast (`:876-878`)                                                                                                                                     | nothing, ever: no `skill-used` carries its id (`pets.test.ts:149`)                                                                                                                                                                                                                                                                             |
+| Comfort Animal         | `:884`; 10e, 1 s, 1 s, `companion`; `heal` 104 on a living pet (`:912`), `resurrect` 48.4% `at: "corpse"` on a dead one (`:919`)                                                                                                                | `skill-used` on the pet, the pet `hits[0]` and `targeted`; then either `heal` (`healed`, `pets.test.ts:313`) or `resurrected` (`raised`, `:323`), never both                                                                                                                                                                                   |
+| Revive Animal          | `:1176`; 5e, 0.25 s, 5 s, `self`; `resurrect-companions` 77.2% within `AREA_NEARBY` (`:1202`), an ally's pets too                                                                                                                               | `skill-used` on the Ranger with no target hit; one `resurrected` per raised pet, each a `raised` hit on its own body (`pet-calls.test.ts:236-257`)                                                                                                                                                                                             |
+| Companionship          | `:4407`; 5e, 2 s, 10 s, `self`; `caster-health-below-companion` heals the Ranger 102 (`:4435-4438`), `companion-health-below-caster` heals the pet 102 (`:4447-4450`)                                                                           | `skill-used` on the Ranger; one `heal` on whichever was lower, a `healed` hit on that body (`pets-2.test.ts:215`, `:221-227`); equal Health, no `heal` at all                                                                                                                                                                                  |
+| Rampage as One (elite) | `:4460`; 25e, 0 s, 10 s, `living-companion`, `range: PET_REACH`; `apply-status rampage-as-one` 12.6 s on the pet (`:4486`), `caster-gains-status` 13 s on the Ranger (`:4492`); the status `statuses/ranger.ts:575`: attacks x0.67, moves x1.25 | `skill-used` on the pet, the pet `hits[0]`, `targeted` and `marked` (once the skill has an `onBody`); the Ranger's `casterApplied` has the same id, and her own `status-applied` marks her a hit too (`combat-feedback.ts:407-409`), harmless with no `impact`. Refused without a living pet (`invalid-target-dead`, `pets-2.test.ts:234-241`) |
+| Heal as One (elite)    | `:5326`; 5e, 1 s, 8 s, `companion`; `if` either body under 75% (`:5355`): `heal` 121 on the pet (`:5365`) and on the caster (`:5370`); `resurrect` 50% `at: "corpse"` (`:5378`)                                                                 | `skill-used` on the pet; a living pet under the bar: two `heal`s, two `healed` hits (`mechanics-pets-3.test.ts:243`, `:255`); a dead pet: `resurrected` alone, `raised`; both well: no `heal`, no `resurrected`, nothing lands (`:277`)                                                                                                        |
+| Feral Aggression       | `:6369`; 15e, 0 s with `aftercast: true` (`:6382`), 20 s, `self`; `companion-gains-status feral-aggression` 17 s (`:6397`); the status `statuses/ranger.ts:854`: attacks x0.67, +3 to 8.6 damage                                                | `skill-used` on the Ranger, `status-applied` on the pet: a hit, not `marked`, since `ownStatusesOf` skips the kind (the gap below). No living pet: nothing at all (`:6393`, `staples-ranger-a.test.ts:486`)                                                                                                                                    |
 
 GW1 (the vendored corpus, `packages/game-data`): Charm Animal "Once
 charmed, your animal companion will travel with you whenever you have
@@ -233,7 +233,9 @@ the 2 s cast before it. **The heal on the Ranger lands on her body as a
 hit, not at `casterBounds`**: `signatureStrikeOf` makes the caster's
 own body `hits[0]` when the `heal` targets her, and the look keys on
 that hit's `healed` like any other. The two positions coincide, and the
-rule stays "art lands where the hit is". Equal Health: `skill-used` on
+rule stays "art lands where the hit is". Whose body the hit is comes
+from the frame, not the hit: it is hers when its `at` equals
+`ImpactFrame.casterFeet`, otherwise the pet's (§ For the renderer). Equal Health: `skill-used` on
 the Ranger with no `heal`, no hit `healed`, nothing of ours after the
 cast. No "nothing happened" mark: the frame says a skill was used and
 nothing landed, which is what the player saw.
@@ -242,9 +244,12 @@ nothing landed, which is what the player saw.
 
 The land, 0 s, `target: living-companion`, `range: PET_REACH`:
 `apply-status rampage-as-one` on the pet and `caster-gains-status` on
-the Ranger, one id (`:4486-4492`), 13 s. The frame is `skill-used` on
-the pet, the pet `hits[0]`, `targeted` and `marked`, the Ranger's
-`casterApplied` with the same id. The hackles rise on both spines over
+the Ranger, one id (`:4486-4492`), 12.6 s on the pet and 13 s on the
+Ranger. The frame is `skill-used` on the pet, the pet `hits[0]`,
+`targeted` and `marked`, the Ranger's `casterApplied` with the same id;
+once the id has an `onBody`, her own `status-applied` marks her a hit
+as well (`combat-feedback.ts:407-409`), which is harmless: the skill
+has no `impact` to read it. The hackles rise on both spines over
 300 ms, gold-ridged. Worn: the ridge along each spine for the status's
 length, the teeth leaning back while that body moves, from the frame's
 `moving` of that body (the pet runs while the Ranger stands, and only
@@ -272,8 +277,9 @@ each read from the hits:
   `raised`, the rouse with the gold arc, and nothing on the Ranger
   because the heals did not run.
 - **Both at or over 75%** (`:277`): `skill-used` on the pet with no
-  `heal` and no `resurrected`; the hit is neither `healed` nor `raised`,
-  and nothing of ours plays after the cast.
+  `heal` and no `resurrected`; no impact ran, so `hits` is empty
+  (`combat-feedback.ts:441-447`), and nothing of ours plays after the
+  cast.
 
 Against Comfort Animal the eye has the gold and the cast's skill id;
 the frame has the same `healed` against `raised`.
@@ -315,8 +321,8 @@ band. With no living pet nothing happens at all (`:6393`,
 - **Heal or raise: from the hit, never from the skill.** `healed`
   against `raised` on the pet's hit, for Comfort Animal and Heal as One
   alike; a cast is one of the two, never both. Heal as One's two heals
-  are two hits and two tends. Both well: a `skill-used` with a hit
-  that is neither, and nothing plays. No wasted mark.
+  are two hits and two tends. Both well: a `skill-used` with `hits`
+  empty, and nothing plays. No wasted mark.
 - **Revive Animal: one rouse per raised pet, no area.** The frame has
   no radius and the look needs none.
 - **Companionship: the healed hit alone.** The look shows where, never
@@ -411,20 +417,30 @@ Hooks per skill id, from what `signatureStrikeOf`
 (`combat-feedback.ts:321`) already builds. No wire field, no game-core
 change.
 
+- **Whose body, what radius.** `ImpactHit` (`skill-signatures.ts:295`)
+  carries `at`, `tall` and `facing`: no radius and no id, and with no
+  area `ImpactFrame.radius` is `ACTOR_RADIUS` (`arena-scene.ts:5486`),
+  not the pet's. So a hit is the Ranger's when its `at` equals
+  `ImpactFrame.casterFeet`, the read `endSplash` already uses
+  (`fire-statuses.ts:524`), and is drawn at `ACTOR_RADIUS` (14). Every
+  other hit of these skills is a pet, drawn at
+  `CREATURE_DRAWN_RADIUS.beast` (10) as a constant. Never from `tall`: a
+  knocked-down player is low too.
 - **`ranger.charm-animal`**: nothing. Leave it unsigned.
 - **`ranger.comfort-animal`**: `cast`: the ticks gathering at the hand
   from `casterBounds` and the facing, over the activation. `impact`,
   keyed by `hits[0]`: `healed`: the tend along the pet's spine at
   `hits[0].at`, head to tail from the pet's facing, 400 ms from
-  `ImpactFrame.age`; `raised`: the rouse at `hits[0].at`, 500 ms, at the
-  pet's radius. Never both.
+  `ImpactFrame.age`; `raised`: the rouse at `hits[0].at`, 500 ms, at
+  `CREATURE_DRAWN_RADIUS.beast`. Never both.
 - **`ranger.revive-animal`**: `cast` as above. `impact`: for every hit
   with `raised`, the rouse at that hit's `at`; nothing for the caster,
   nothing when `hits` is empty.
 - **`ranger.companionship`**: `cast` as above. `impact`: for the one hit
-  with `healed`, the tend on that hit's body: along the spine when the
-  hit is the pet (its radius is 10), across the chest along the facing
-  when it is the Ranger (radius 14). Nothing when no hit is `healed`.
+  with `healed`, the tend on that hit's body: across the chest along the
+  facing at `ACTOR_RADIUS` when its `at` is `casterFeet`, along the
+  spine at `CREATURE_DRAWN_RADIUS.beast` otherwise. Nothing when no hit
+  is `healed`.
 - **`ranger.rampage-as-one`**: `onBody`: the hackles at `OnBodyFrame.at`
   along `facing`, at the frame's `radius` (the pet's 10 or a body's 14),
   the teeth rising over the first 300 ms, leaning back from `moving`,
@@ -434,7 +450,8 @@ change.
 - **`ranger.heal-as-one`**: `cast` as above. `impact`, keyed per hit:
   every `healed` hit gets the tend on its own body (two when both
   landed), with the elite hairline; a `raised` hit gets the rouse with
-  the gold arc. A hit that is neither: nothing.
+  the gold arc, each at the radius the `casterFeet` read gives. Both
+  well: `hits` is empty and nothing plays.
 - **`ranger.feral-aggression`**: `onBody`: board O's crossed rakes at
   `facing`, at the pet's radius, with no band. **Blocked on #5666** (§
   Gaps, named): until `companion-gains-status` is walked, `onBodyOf`
@@ -484,8 +501,9 @@ change.
 - **P1, the heals and the raises (four skills)**: Comfort Animal, Revive
   Animal, Companionship, Heal as One: one `cast` and one `impact` per
   skill id, the cast, the tend and the rouse, with the elite hairline on
-  Heal as One's. Everything it keys on (`healed`, `raised`, per hit) is
-  on `ImpactFrame` today. No developer card ahead of it.
+  Heal as One's. Everything it keys on (`healed`, `raised`, per hit;
+  `casterFeet` for whose body; the pet's radius a constant) is on
+  `ImpactFrame` today. No developer card ahead of it.
 - **P2, the as One pair (two skills)**: Rampage as One and Feral
   Aggression: one `onBody` per skill id, the hackles on both bodies and
   the rakes on the pet. **After #5666**, which Feral Aggression needs
