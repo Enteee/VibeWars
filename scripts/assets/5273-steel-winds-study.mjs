@@ -261,7 +261,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
       D.ending("quickening-zephyr", k1, 0.45) +
       D.cracked("favorable-winds", k2, 0.45) +
       D.patch("roaring-winds", k3, 0.5, 0.55) +
-      D.bite(bt, 0.3),
+      D.famineBite(bt, 0.3),
     actors: [caster(bt, k3, { bar: false }), foe(ct, { bar: false, over: D.dropCue(ct) })],
     air:
       D.caught(ct, 0.5) +
@@ -445,7 +445,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
   const cf = /** @type {Pt} */ ([200, 108]),
     al = /** @type {Pt} */ ([64, 184]);
   const pays = scene({
-    ground: D.reachRing(STAND) + D.bite(cf, 0.3) + D.bite(al, 0.5),
+    ground: D.reachRing(STAND) + D.famineBite(cf, 0.3) + D.famineBite(al, 0.5),
     actors: [stagOf("famine", STAND), caster(cf, STAND), ally(al)],
     air: float(cf, "-60") + float(al, "-60"),
   });
@@ -505,7 +505,7 @@ const STAND_CAP = (/** @type {string} */ what, /** @type {string} */ rule) =>
     captions: [
       PLANT_CAP("the blight token"),
       ARRIVE_CAP("the blight, a lobed blot with no ring round it,"),
-      "The catch, 500 ms, on each hit with applied under ranger.pestilence (source the stag, no area): a mustard ring closes on the catcher's rim with three violet blotches, both teams. The well foe bore no condition and catches nothing. Nothing at the corpse, no line from it: the corpse is not in the message.",
+      "The catch, 500 ms, on each hit with applied under ranger.pestilence (source the stag, no area): a mustard ring closes on the catcher's rim with two violet blotches, both teams. The well foe bore no condition and catches nothing. Nothing at the corpse, no line from it: the corpse is not in the message.",
       "Standing: the blight and the token, and no ring: Pestilence has no aura, so auraRadius is null and the renderer draws none; the patch and token name it. A second Pestilence by the same team does not end the first (#summon only replaces an aura), and one skill answers a death once. A death with nobody sick near sends nothing.",
     ],
   });
@@ -601,7 +601,7 @@ const kitHalf = (/** @type {number} */ x0, /** @type {string} */ sid) => {
       D.patch("favorable-winds", at(104, 30)) +
       D.patch("roaring-winds", at(28, 74)) +
       D.patch("pestilence", at(104, 74)) +
-      D.bite(bt, 0.3),
+      D.famineBite(bt, 0.3),
     actors: [
       stagOf(sid, at(66, 126), 1, C.friend, { bar: false }),
       foe(bt, { bar: false }),
@@ -626,7 +626,7 @@ const twoFloors = (
     b2 = /** @type {Pt} */ ([200, 96]);
   const vic = /** @type {Pt} */ ([132, 186]);
   const stack = scene({
-    ground: D.reachRing(b1) + D.reachRing(b2) + D.bite(vic, 0.3) + D.sink(vic, 0.4),
+    ground: D.reachRing(b1) + D.reachRing(b2) + D.famineBite(vic, 0.3) + D.sink(vic, 0.4),
     actors: [
       stagOf("famine", b1),
       stagOf("quicksand", b2, -1, C.foe),
@@ -697,7 +697,7 @@ const twoFloors = (
       D1.patch("famine", [x3[0], 118]) +
       D1.patch("muddy-terrain", [x3[1], 118]) +
       D1.patch("quicksand", [x3[2], 118]) +
-      D1.bite([44, 180], 0.3) +
+      D1.famineBite([44, 180], 0.3) +
       D1.sink([124, 180], 0.4),
     actors: [
       foe([44, 180], { bar: false }),
@@ -740,7 +740,7 @@ const twoFloors = (
   ];
   const stills = scene({
     ground:
-      D.arrival("pestilence", st[0], 0.5) + D.ending("winnowing", st[1], 0.5) + D.bite(st[2], 0.6),
+      D.arrival("pestilence", st[0], 0.5) + D.ending("winnowing", st[1], 0.5) + D.famineBite(st[2], 0.6),
     actors: [
       stagOf("pestilence", st[0], 1, C.friend, { under: "", bar: false }),
       stagOf("winnowing", st[1], 1, C.friend, { under: "", fade: 0.5, bar: false }),
@@ -760,7 +760,7 @@ const twoFloors = (
     [
       [
         apart1,
-        "The four winds by silhouette before colour: a straight band, a comma, a wedge, a point. Nothing of J's ten is straight, hooked, wedged or pointed. The stag against the Ritualist's binding ghost: a gold animal on a patch of changed ground, against a green-grey human on stakes; both rings are the renderer's green.",
+        "The four winds by silhouette before colour: a straight band, a comma, a wedge, a point. Nothing of J's ten is straight, hooked, wedged or pointed, and board L's Energizing Wind keeps off all four. The stag against the Ritualist's binding ghost: a gold animal on a patch of changed ground, against a green-grey human on stakes; both rings are the renderer's green.",
         STUDY,
       ],
       [

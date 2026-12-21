@@ -103,8 +103,8 @@ radius: AREA_IN_THE_AREA }` (109, `distances.ts:22`; `catalog :3663`,
   pointing in, snap shut on the rim at 0.6 and fade. Ground part, drawn
   under the body, inside r+8. _Pestilence's catch_, 500 ms, on each hit
   with `applied` under `ranger.pestilence`: a mustard ring closes from
-  r+5 to the catcher's rim carrying three violet blotches at fixed
-  angles (west, east, south-west), and fades on landing. Air part,
+  r+5 to the catcher's rim carrying two violet blotches at fixed
+  angles (south-east, south-west), and fades on landing. Air part,
   inside r+8 and under the bar. Both on friend and foe alike.
 - **Gold stays the stag's.** `#ffd96b`, the renderer's stag colour,
   in J's planting and arrival rings; the elite rim `#d4a72c` on the
@@ -255,10 +255,17 @@ together, no ring on either, and nobody sick near a death: nothing.
   The blight is a lobed mustard blot with violet in it; the still water
   a dark oval with one ring; H's gas a grey-green puff in the air at a
   caster's hand. The catch is a mustard ring on the rim with violet
-  blotches, clear of the top (the renderer's flames) and the bottom
-  (its drops, board I's bleed); board H's burst is green drops thrown
+  blotches on its lower diagonals, clear of the top (the renderer's
+  flames), the upper flanks (its bubbles), the sides (the figure cues)
+  and the bottom (its drops, board I's bleed); board H's burst is green drops thrown
   back along a flight. One catch per hit, never one per condition and
   never coloured by which, so it never reads as a condition cue.
+- **The four winds against board L's Energizing Wind.** Energizing
+  Wind (`catalog/ranger.ts:3676`) is board L's, a Beast Mastery ritual
+  named for wind but acting on Energy, so it must not borrow K's air
+  grammar: no band, comma, wedge or point. Board L draws its patch from
+  its own Energy and beast reads, and K's four keep the wind shapes to
+  themselves. Its token likewise stays off K's four silhouettes.
 - **The stag against the binding ghost.** As J: a gold animal on a patch
   of changed ground against a green-grey human on stakes; both rings
   the renderer's green, except Pestilence's, which has none.
@@ -446,7 +453,9 @@ Checked against `origin/main` c1c3e3474e on 2026-12-21:
   renderer's. The catch keeps off the condition cues' places
   (`body-conditions.ts`: flames on the top edge, drops off the bottom,
   bubbles on the upper flanks, at most two per body): its ring closes
-  to the rim and its blotches sit west, east and south-west. The bite
+  to the rim and its two blotches sit on the lower diagonals, south-east
+  and south-west (0.25π and 0.75π), clear of the bubbles (-π/2 ± 1), the
+  drops (π/2) and the figure cues at the torso's sides (0 and π). The bite
   is drawn under the body, so the death pose and the floats stay on
   top.
 - **Reduced motion.** J's stills; the patches never animate; the bite

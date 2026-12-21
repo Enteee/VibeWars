@@ -27,7 +27,7 @@
 //   - Famine's BITE: two grey jaws closing at the bearer's feet on the
 //     `damage` hit under ranger.famine;
 //   - Pestilence's CATCH: a mustard ring closing on the catcher's rim with
-//     three violet blotches, on each hit with `applied` under
+//     two violet blotches on its lower diagonals, on each hit with `applied` under
 //     ranger.pestilence; never from the corpse, which is not in the message.
 // Everything is in game units through `u`, so one kit draws every zoom.
 
@@ -354,8 +354,7 @@ export const steelWindVocab = (S) => {
    * same ink disc, the same silhouettes as the patches.
    * @param {string} id @param {Pt} h the halo centre
    */
-  const token = (id, h, a = 1) => {
-    if (!(id in PATCH_K)) return R.token(id, h, a);
+  const windToken = (id, h, a = 1) => {
     const r = u(2.9);
     const q = (/** @type {number} */ x, /** @type {number} */ y) =>
       /** @type {Pt} */ ([h[0] + r * x, h[1] + r * y]);
@@ -419,12 +418,6 @@ export const steelWindVocab = (S) => {
     return s;
   };
 
-  /** The planting's air part, J's, with board K's tokens. @param {string} id @param {Pt} c @param {Pt} t @param {number} k */
-  const plantingHand = (id, c, t, k, a = 1) => {
-    const h = R.lowHand(c, t, k);
-    return dot(h, u(2.2), RITUAL.goldLight, 0.9 * a) + token(id, add(h, [0, -1], u(4.2)), a);
-  };
-
   /** The colour of the bits a killed board K patch throws. @type {Record<string, string>} */
   const BITS = {
     winnowing: WIND.chaff,
@@ -435,38 +428,11 @@ export const steelWindVocab = (S) => {
     famine: WIND.bare,
     pestilence: WIND.blight,
   };
-  /**
-   * J's killed end, 500 ms, with board K's bits in each patch's own colour.
-   * @param {string} id @param {Pt} b @param {number} k
-   */
-  const cracked = (id, b, k) => {
-    if (!(id in PATCH_K)) return R.cracked(id, b, k);
-    let s = R.patch(id, b, 1 - k * 0.7, 1);
-    for (let i = 0; i < 3; i++) {
-      const t = (i / 3) * TAU + 0.4;
-      s += poly(
-        [b, on(b, u(8 * k), t), on(b, u(11 * k), t + 0.3)],
-        RITUAL.ink,
-        u(0.9),
-        0.85 * (1 - k * 0.5),
-      );
-    }
-    for (let i = 0; i < 6; i++) {
-      const t = (i / 6) * TAU + 0.2;
-      const q = /** @type {Pt} */ ([
-        b[0] + Math.cos(t) * u(6 + 14 * k),
-        b[1] + Math.sin(t) * u(6 + 14 * k) * 0.7,
-      ]);
-      s += polygon(
-        [q, add(q, [1, 0.3], u(1.6)), add(q, [0.4, 1], u(1.6))],
-        BITS[id],
-        RITUAL.ink,
-        u(0.4),
-        0.9 * (1 - k),
-      );
-    }
-    return s;
-  };
+  // J's `token`, `plantingHand` and `cracked` read these tables, so they draw board K's seven with no copy.
+  for (const id of Object.keys(PATCH_K)) {
+    R.TOKEN[id] = (h, a) => windToken(id, h, a);
+  }
+  Object.assign(R.BITS, BITS);
 
   // ---- the two payoffs ---------------------------------------------------------
 
@@ -480,7 +446,7 @@ export const steelWindVocab = (S) => {
    * the amount.
    * @param {Pt} t the bearer @param {number} k
    */
-  const bite = (t, k = 0.5) => {
+  const famineBite = (t, k = 0.5) => {
     const shut = Math.min(1, k / 0.6);
     const fade = k > 0.6 ? 1 - (k - 0.6) / 0.4 : 1;
     const inner = BODY + 0.6 + 3 * (1 - shut);
@@ -508,11 +474,13 @@ export const steelWindVocab = (S) => {
   /**
    * Pestilence's payoff, 500 ms, on each hit with `applied` under
    * ranger.pestilence (source the stag, no area): a mustard ring closes
-   * from r+5 to the catcher's rim (`k` its progress) carrying three violet
-   * blotches at fixed angles, west, east and south-west, and fades on
-   * landing. Never from the corpse, never one per condition. Air part,
-   * inside r+8 and under the bar; the blotches keep off the top (the
-   * flames' place) and the bottom (the drops').
+   * from r+5 to the catcher's rim (`k` its progress) carrying two violet
+   * blotches on the lower diagonals, south-east and south-west, and fades
+   * on landing. Never from the corpse, never one per condition. Air part,
+   * inside r+8 and under the bar; the blotches keep off every condition
+   * cue's place (body-conditions.ts): the flames on the top, the bubbles on
+   * the upper flanks (-PI/2 ± 1), the drops off the bottom, and the
+   * figure's own cues at its torso's sides.
    * @param {Pt} t the catcher @param {number} k
    */
   const caught = (t, k = 0.5) => {
@@ -520,7 +488,7 @@ export const steelWindVocab = (S) => {
     const a = k > 0.8 ? 1 - (k - 0.8) / 0.2 : 1;
     let s = ring(t, r, WIND.blightDark, u(2.6), 0.7 * a);
     s += ring(t, r, WIND.blight, u(1.6), a);
-    for (const th of [Math.PI * 0.98, Math.PI * 0.02, Math.PI * 0.7]) {
+    for (const th of [Math.PI * 0.25, Math.PI * 0.75]) {
       const q = on(t, r, th);
       s += dot(q, u(2.6), WIND.blightDark, 0.9 * a);
       s += dot(q, u(1.8), WIND.sick, a);
@@ -533,17 +501,12 @@ export const steelWindVocab = (S) => {
     WIND,
     chaff,
     curl,
-    fan,
     chevron,
     bakedClay,
     bittenEarth,
     blight,
     PATCH_K,
-    token,
-    plantingHand,
-    cracked,
-    bite,
+    famineBite,
     caught,
-    litRim,
   };
 };
