@@ -154,7 +154,7 @@ export function withCreatures(snapshot: ArenaSnapshot, scene: DiagramScene): Are
   return { ...snapshot, actors: [...snapshot.actors, ...creatures] };
 }
 
-/** `?spirits`' body: a crowd creature among the first twelve stands as the spirit of its kind (#5511). */
+/** `?spirits`' body: a crowd creature among the first of `SPIRIT_KINDS` stands as the spirit of its kind (#5511, #5570). */
 function bound(actor: RenderableActor, kinds: readonly string[]): RenderableActor {
   const index = Number(actor.id.replace("scene-creature-", ""));
   const skillId = actor.id.startsWith("scene-creature-") ? kinds[index] : undefined;
@@ -403,7 +403,7 @@ export async function showScene(parent: HTMLElement, scene: DiagramScene): Promi
   );
   const lockouts = locksPicked.length === 0 || locksPicked.includes("flash");
   const lockCaster = lockCasting(lockSkills, lockouts);
-  // `?spirits` binds the crowd's first twelve creatures as the twelve spirits, a payment landing
+  // `?spirits` binds the crowd's first creatures as every kind in `SPIRIT_KINDS`, a payment landing
   // every frame, so their piles stand at the cap (#5511), and a shooter landing on a body with
   // every payoff at once (#5512).
   const spirits = live && query.has("spirits");

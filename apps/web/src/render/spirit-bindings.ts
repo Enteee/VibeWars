@@ -270,7 +270,7 @@ export function paintSpiritGround(
   }
   const kind = spiritKind(frame.skillId);
   if (kind !== undefined) {
-    paintStance(painter, kind.stance, frame.at, facingOf(frame), taut, alpha);
+    paintStance(painter, kind.stance, frame.at, facingOf(frame), taut, alpha, kind.lid === true);
   }
 }
 
