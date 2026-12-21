@@ -1,6 +1,7 @@
 /** The Ritualist's signature looks (#5330): one table per profession, see skill-signatures.ts. */
 
 import type { SignatureTable } from "../skill-signatures.js";
+import { ashItem } from "../spirit-ashes.js";
 import { BINDING_RITUAL, SPIRIT_BIND } from "../spirit-bindings.js";
 import {
   ARMOR_OF_UNFEELING,
@@ -57,4 +58,13 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.xinraes-weapon": guardSpell("xinrae"),
   "ritualist.resilient-weapon": guardSpell("resilient"),
   "ritualist.weapon-of-shadow": guardSpell("shadow"),
+  // Restoration board D, the paying ashes (#5603): the urn in the off hand, told by lid and tag; the
+  // drop tips it unlit and its message pays at the bodies it hit.
+  "ritualist.protective-was-kaolai": ashItem("kaolai"),
+  "ritualist.generous-was-tsungrai": ashItem("tsungrai"),
+  "ritualist.defiant-was-xinrae": ashItem("xinrae"),
+  "ritualist.blind-was-mingson": ashItem("mingson"),
+  "ritualist.pure-was-li-ming": ashItem("liming"),
+  "ritualist.resilient-was-xiko": ashItem("xiko"),
+  "ritualist.lively-was-naomei": ashItem("naomei"),
 };

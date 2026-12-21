@@ -78,6 +78,28 @@ describe("the signature registry (#5272)", () => {
   });
 
   it.each([
+    "ritualist.protective-was-kaolai",
+    "ritualist.generous-was-tsungrai",
+    "ritualist.defiant-was-xinrae",
+    "ritualist.blind-was-mingson",
+    "ritualist.pure-was-li-ming",
+    "ritualist.resilient-was-xiko",
+    "ritualist.lively-was-naomei",
+  ])(
+    "draws %s with nothing at its caster, only Li Ming and Xiko on a removal alone (#5603)",
+    (id) => {
+      const signature = signatureOf(id);
+      expect(signature?.cast).toBeDefined();
+      expect(signature?.onBody).toBeDefined();
+      expect(signature?.impact).toBeDefined();
+      expect("casterBounds" in (signature?.impact ?? {})).toBe(false);
+      expect(signature?.impact?.removalHits === true).toBe(
+        id === "ritualist.pure-was-li-ming" || id === "ritualist.resilient-was-xiko",
+      );
+    },
+  );
+
+  it.each([
     ["ritualist.recuperation", false],
     ["ritualist.life", false],
     ["ritualist.preservation", true],
@@ -179,6 +201,9 @@ describe("the signature registry (#5272)", () => {
  * So are the Restoration weapon spells (#5571), whose strike draws only a
  * steal back with both its ends, or Shadow's blind on a blinded foe:
  * spirit-guards.test.ts tests them.
+ * So are Restoration's paying ashes (#5603), whose strike is the drop's
+ * payout, drawn only at a body the drop healed, hurt, blinded, cleansed or
+ * raised, never for the cast's mark: spirit-ashes.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -327,6 +352,13 @@ const FLOURISHES: readonly string[] = [
   "ritualist.xinraes-weapon",
   "ritualist.resilient-weapon",
   "ritualist.weapon-of-shadow",
+  "ritualist.protective-was-kaolai",
+  "ritualist.generous-was-tsungrai",
+  "ritualist.defiant-was-xinrae",
+  "ritualist.blind-was-mingson",
+  "ritualist.pure-was-li-ming",
+  "ritualist.resilient-was-xiko",
+  "ritualist.lively-was-naomei",
 ];
 
 /**

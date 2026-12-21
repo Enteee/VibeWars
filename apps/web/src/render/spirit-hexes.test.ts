@@ -19,6 +19,15 @@ import {
   urnHand,
 } from "./spirit-hexes.js";
 import { ASH_PALE, IRON_LIT, SPIRIT_CORE } from "./spirit-vocab.js";
+import { CROWNS } from "./spirit-ash-vocab.js";
+import {
+  barLine,
+  heldUrn,
+  offHandOf,
+  URN_UNIT,
+  urnAt,
+  VORIZUN_CROWN,
+} from "./spirit-weapon-vocab.js";
 import { SETTLE_SECONDS } from "./spirit-weapons.js";
 import { chestAt } from "./steel-vocab.js";
 
@@ -215,6 +224,37 @@ describe("Communing, the hexes and the odd ones (#5556)", () => {
       const chest = chestAt(frame.at, frame.tall);
       const across = facing.x * (hand.y - chest.y) - facing.y * (hand.x - chest.x);
       expect(across).toBeLessThan(0);
+    });
+
+    it("keeps Vorizun's knob under the line at eight facings, the seat clamped (#5603)", () => {
+      for (const body of BODIES) {
+        const top = barLine({ x: 200, y: 300 }, body.tall);
+        for (let index = 0; index < 8; index += 1) {
+          const a = (index / 8) * 2 * Math.PI;
+          const facing = { x: Math.cos(a), y: Math.sin(a) };
+          const hand = offHandOf({ x: 200, y: 300 }, body.tall, body.radius, facing);
+          const knob = marks((painter) =>
+            heldUrn(painter, hand, facing, () => 0.5, { top, tagged: false, thread: 0 }),
+          ).filter((m) => m.name === "fillCircle" && Math.abs(m.width - URN_UNIT * 0.9) < 1e-9);
+          expect(knob).toHaveLength(1);
+          const knobTop = Math.min(...knob.flatMap((m) => m.points.map((q) => q.y)));
+          expect(knobTop).toBeGreaterThanOrEqual(top + 0.5 - 1e-9);
+        }
+      }
+    });
+
+    it("seats the urn the same for every crown wherever the hand is low, each crown under the line (#5603)", () => {
+      const top = 100;
+      const low = { x: 0, y: 200 };
+      const crowns = [VORIZUN_CROWN, ...Object.values(CROWNS)];
+      expect(new Set(crowns.map((crown) => JSON.stringify(urnAt(low, 0, top, crown)))).size).toBe(
+        1,
+      );
+      const high = { x: 0, y: top };
+      for (const crown of crowns) {
+        expect(urnAt(high, 0, top, crown).y - URN_UNIT * (4.6 + crown)).toBeCloseTo(top + 0.5);
+      }
+      expect(urnAt(high, 0, top)).toEqual(urnAt(high, 0, top, VORIZUN_CROWN));
     });
 
     it("tips off the hand on the drop, and only fades in it under reduced motion", () => {
