@@ -391,6 +391,36 @@ describe("Knee Cutter (#2181)", () => {
   });
 });
 
+describe("Hamstring and Knee Cutter's events, what their signatures key on (#5589)", () => {
+  const applied = (events: readonly CombatEvent[]): string[] =>
+    events.flatMap((event) =>
+      event.kind === "status-applied" && event.targetId === "f" ? [event.statusId] : [],
+    );
+  const gained = (events: readonly CombatEvent[]): string[] =>
+    events.flatMap((event) => (event.kind === "energy-gain" ? [event.targetId] : []));
+
+  it("Hamstring logs Crippled on the foe, and again on a foe already Crippled", () => {
+    expect(applied(attack("warrior.hamstring", warrior(), body("f")).events)).toEqual(["crippled"]);
+    const limping = body("f");
+    limping.statuses.apply("crippled", 10, "w", NO_RANKS);
+    expect(applied(attack("warrior.hamstring", warrior(), limping).events)).toEqual(["crippled"]);
+  });
+
+  it("Knee Cutter logs energy-gain on the caster off a Crippled foe only, none at full Energy", () => {
+    const crippled = (): Combatant => {
+      const foe = body("f");
+      foe.statuses.apply("crippled", 10, "w", NO_RANKS);
+      return foe;
+    };
+    expect(gained(attack("warrior.knee-cutter", warrior(), crippled()).events)).toEqual(["w"]);
+    expect(gained(attack("warrior.knee-cutter", warrior(), body("f")).events)).toEqual([]);
+    const full = warrior();
+    full.energy = full.maxEnergy;
+    expect(gained(attack("warrior.knee-cutter", full, crippled()).events)).toEqual([]);
+    expect(applied(attack("warrior.knee-cutter", warrior(), crippled()).events)).toEqual([]);
+  });
+});
+
 describe("Standing Slash (#2181)", () => {
   it("strikes for +17, and +17 more in a stance", () => {
     const [bare] = damageTo(attack("warrior.standing-slash", warrior(), body("f")).events, "f");

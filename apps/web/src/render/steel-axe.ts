@@ -124,8 +124,8 @@ const HAIR_IN = 2.8;
 export const OPENER_HOLD = 0.4;
 export const OPENER_FADE = 0.2;
 /** The opener's length along the chop, back and on from the bite, px, and how far it bows out. */
-const OPENER_BACK = 7;
-const OPENER_ON = 6;
+export const OPENER_BACK = 7;
+export const OPENER_ON = 6;
 const OPENER_BOW = 1.2;
 /** The headsman's line, px back and on from the neck: short on a survivor, clean through on a kill. */
 const LINE_NEAR = 8;
@@ -382,18 +382,31 @@ export type AxePayoff = (
 /** A mark of the whole strike, drawn once over its chops: the threads, the drain. */
 export type AxeMark = (painter: SignaturePainter, frame: ImpactFrame) => void;
 
+/**
+ * The opener's cut at `bite` along the blow's `way`: `OPENER_BACK` back and
+ * `OPENER_ON` on, bowed out to the side, lips lit and pried apart, drops
+ * thrown on. D's on the chop, and Gash's on the slash (#5589).
+ */
+export function paintOpener(
+  painter: SignaturePainter,
+  bite: Point,
+  way: Point,
+  alpha: number,
+): void {
+  const side = turn(way, Math.PI / 2);
+  const top = step(bite, way, -OPENER_BACK);
+  const bottom = step(bite, way, OPENER_ON);
+  const mid = step(lerpPoint(top, bottom, 0.5), side, OPENER_BOW);
+  paintCut(painter, [top, mid, bottom], side, way, OPENER, alpha);
+}
+
 /** The opener: a long cut on the near rim along the chop, lips lit and pried apart, drops thrown on, when it opened a Deep Wound. */
 export const opener: AxePayoff = (painter, frame, hit, swing) => {
   const alpha = openerAlpha(frame.age, frame.reducedMotion);
   if (!hit.applied.includes("deep-wound") || alpha <= 0) {
     return;
   }
-  const way = along(swing.pivot, swing.bite);
-  const side = turn(way, Math.PI / 2);
-  const top = step(swing.bite, way, -OPENER_BACK);
-  const bottom = step(swing.bite, way, OPENER_ON);
-  const mid = step(lerpPoint(top, bottom, 0.5), side, OPENER_BOW);
-  paintCut(painter, [top, mid, bottom], side, way, OPENER, alpha);
+  paintOpener(painter, swing.bite, along(swing.pivot, swing.bite), alpha);
 };
 
 /** The headsman's line: a level lit cut across the neck under a pale flash, clean through on a kill. */

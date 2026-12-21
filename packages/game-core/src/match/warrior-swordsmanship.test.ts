@@ -159,6 +159,16 @@ describe("Gash (#1354)", () => {
     expect(damageTo(wounding, "t") - damageTo(plain, "t")).toBe(17);
     expect(combatant(clean, "t").statuses.has("deep-wound")).toBe(false);
     expect(combatant(bleeding, "t").statuses.has("deep-wound")).toBe(true);
+    // What its signature keys on (#5589): the Deep Wound logged on the Bleeding foe only.
+    const wounded = (entry: CombatLogEntry): boolean =>
+      entry.events.some(
+        (event) =>
+          event.kind === "status-applied" &&
+          event.targetId === "t" &&
+          event.statusId === "deep-wound",
+      );
+    expect(wounded(plain)).toBe(false);
+    expect(wounded(wounding)).toBe(true);
   });
 });
 

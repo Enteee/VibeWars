@@ -41,7 +41,7 @@ import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { DUST_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { clamp01 } from "./fire-signatures.js";
-import type { ImpactHit, Point, SignaturePainter } from "./skill-signatures.js";
+import type { ImpactFrame, ImpactHit, Point, SignaturePainter } from "./skill-signatures.js";
 import { BLOW_SECONDS, floorAlpha, paintGash, paintGlint, STAMP_SECONDS } from "./steel-blows.js";
 import {
   bandsOf,
@@ -142,18 +142,32 @@ export const AUSPICIOUS_BLOW = smashSignature({ print: 1, stamp: 1 }, { frame: [
  * held out of every band as the print is.
  */
 export const ringing: SmashPayoff = (painter, frame, hit, landing, alpha) => {
-  if (!hit.applied.includes("dazed")) {
-    return;
+  if (hit.applied.includes("dazed")) {
+    const way = throwOf(landing.line.own, landing.line.chest);
+    paintRinging(painter, frame, landing.line.print, way, landing.line.bands, alpha);
   }
-  const way = throwOf(landing.line.own, landing.line.chest);
+};
+
+/**
+ * The ringing's three slivers thrown from `at` along `way`, each held out of
+ * `bands`: G's off the print, and Quivering Blade's off the slash's bite (#5589).
+ */
+export function paintRinging(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  at: Point,
+  way: Point,
+  bands: readonly Band[],
+  alpha: number,
+): void {
   const side = turn(way, Math.PI / 2);
   const flown = frame.reducedMotion
     ? 1
     : SPARK_FROM + (1 - SPARK_FROM) * clamp01(frame.age / BLOW_SECONDS);
   SPARK_OUT.forEach((out, index) => {
     const radius = SPARK_RADII[index] ?? 0;
-    const thrown = step(step(landing.line.print, way, out * flown), side, (index - 1) * SPARK_SIDE);
-    const spark = hold(thrown, radius + SPARK_TAIL, landing.line.bands);
+    const thrown = step(step(at, way, out * flown), side, (index - 1) * SPARK_SIDE);
+    const spark = hold(thrown, radius + SPARK_TAIL, bands);
     const tail = step(spark, way, -radius - SPARK_TAIL);
     stroke(painter, [tail, spark], SPARK_TAIL_WIDE, SPARK_COLOUR, (0.6 - 0.12 * index) * alpha);
     painter.fillStyle(SPARK_COLOUR, (1 - 0.2 * index) * alpha);
@@ -167,7 +181,7 @@ export const ringing: SmashPayoff = (painter, frame, hit, landing, alpha) => {
       true,
     );
   });
-};
+}
 
 /** A puff of the dust: its centre and its radii across and up. */
 interface Puff {

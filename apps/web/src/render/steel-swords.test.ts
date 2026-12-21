@@ -1,6 +1,6 @@
 import { getSkill, RANGE_MELEE } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
-import { DROP_COLOUR, DUST_COLOUR } from "./body-conditions.js";
+import { DROP_COLOUR, DUST_COLOUR, SPARK_COLOUR } from "./body-conditions.js";
 import type { Box } from "./graphics-cull.js";
 import {
   signatureOf,
@@ -25,12 +25,16 @@ import {
 import {
   CASTER_TALL,
   chestAt,
+  COLUMN,
   ELITE_GOLD,
+  ENERGY,
   IRON,
+  lineY,
   overBand,
   SPARK,
   STAIN,
   STEEL,
+  STEEL_EDGE,
   SWING_REACH,
   WOUND,
 } from "./steel-vocab.js";
@@ -176,21 +180,36 @@ function beside(x: number, y: number): ImpactHit {
   return hit({ at: { x, y }, damage: 0 });
 }
 
+/** The fields 1H1's looks key on, each alone and at once. */
+const H1_FIELDS: readonly Partial<ImpactHit>[] = [
+  {},
+  ALL,
+  { applied: ["crippled"] },
+  { applied: ["bleeding"] },
+];
+
 /** Every Warrior placing and field the clamp is held to: west, east, north, south and gone, rows 12 and 13, and neighbours. */
-function hardFrames(age: number): ImpactFrame[] {
-  return [{}, ALL, { applied: ["crippled"] }, { applied: ["bleeding"] }].flatMap((field) => [
-    land(age, field),
-    land(age, field, EAST),
-    land(age, field, NORTH),
-    land(age, field, SOUTH),
-    land(age, field, NORTH_12),
-    land(age, field, SOUTH_13),
-    land(age, { ...field, ...FACING_NORTH }, GONE),
-    land(age, { ...field, ...FACING_SOUTH }, GONE),
-    land(age, { ...field, dead: true }, NORTH),
-    land(age, field, { hits: [hit({ ...FOE, ...field }), beside(330, 330), beside(330, 268)] }),
-    land(age, field, { ...NORTH, hits: [hit({ ...FOE, ...field }), beside(338, 300)] }),
-    land(age, field, { ...EAST, hits: [hit({ ...FOE, ...field }), beside(268, 332)] }),
+function hardFrames(
+  age: number,
+  fields: readonly Partial<ImpactHit>[] = H1_FIELDS,
+  extra: Partial<ImpactFrame> = {},
+): ImpactFrame[] {
+  return fields.flatMap((field) => [
+    land(age, field, extra),
+    land(age, field, { ...EAST, ...extra }),
+    land(age, field, { ...NORTH, ...extra }),
+    land(age, field, { ...SOUTH, ...extra }),
+    land(age, field, { ...NORTH_12, ...extra }),
+    land(age, field, { ...SOUTH_13, ...extra }),
+    land(age, { ...field, ...FACING_NORTH }, { ...GONE, ...extra }),
+    land(age, { ...field, ...FACING_SOUTH }, { ...GONE, ...extra }),
+    land(age, { ...field, dead: true }, { ...NORTH, ...extra }),
+    land(age, field, {
+      ...extra,
+      hits: [hit({ ...FOE, ...field }), beside(330, 330), beside(330, 268)],
+    }),
+    land(age, field, { ...NORTH, ...extra, hits: [hit({ ...FOE, ...field }), beside(338, 300)] }),
+    land(age, field, { ...EAST, ...extra, hits: [hit({ ...FOE, ...field }), beside(268, 332)] }),
   ]);
 }
 
@@ -468,7 +487,7 @@ describe("Swordsmanship, the slash, the vein, the turned blade and the hamstring
 
   it.each(FOUR)("%s: every painted point lies inside its bounds, Warrior lost or not", (id) => {
     const art = impactOf(id);
-    for (const frame of [0.01, 0.05, 0.15, 0.25].flatMap(hardFrames)) {
+    for (const frame of [0.01, 0.05, 0.15, 0.25].flatMap((age) => hardFrames(age))) {
       const boxes = [
         art.bounds(frame.at.x, frame.at.y, frame.radius),
         ...frame.hits.flatMap((each) =>
@@ -488,7 +507,9 @@ describe("Swordsmanship, the slash, the vein, the turned blade and the hamstring
   it.each(FOUR)(
     "%s: nothing reaches r+8 over the foe, a neighbour or the Warrior, on any frame",
     (id) => {
-      for (const frame of [0.01, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5].flatMap(hardFrames)) {
+      for (const frame of [0.01, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5].flatMap((age) =>
+        hardFrames(age),
+      )) {
         const foe = frame.hits[0] ?? hit();
         const feet = warriorFeet(frame);
         const chest = chestAt(foe.at, foe.tall);
@@ -536,5 +557,446 @@ describe("Swordsmanship, the slash, the vein, the turned blade and the hamstring
   it.each(FOUR)("%s: gone by the blow's end", (id) => {
     expect(blades(air(id, land(BLOW_SECONDS + 0.01, ALL)))).toEqual([]);
     expect(air(id, land(BLOW_SECONDS + 0.1, ALL))).toEqual([]);
+  });
+});
+
+const H2 = [
+  "warrior.gash",
+  "warrior.hamstring",
+  "warrior.knee-cutter",
+  "warrior.quivering-blade",
+] as const;
+const GASH = "warrior.gash";
+const HAMSTRING = "warrior.hamstring";
+const KNEE_CUTTER = "warrior.knee-cutter";
+const QUIVERING = "warrior.quivering-blade";
+/** Every field a 1H2 look keys on, at once, on a critted foe. */
+const ALL_H2: Partial<ImpactHit> = {
+  critical: true,
+  applied: ["deep-wound", "crippled", "dazed"],
+};
+/** The fields 1H2's looks key on, each alone and at once. */
+const H2_FIELDS: readonly Partial<ImpactHit>[] = [
+  {},
+  ALL_H2,
+  { applied: ["deep-wound"] },
+  { applied: ["crippled"] },
+  { applied: ["dazed"] },
+  { ...ALL_H2, interrupted: true },
+];
+
+/** D's opener: its wound line, the stain under it, its two lit lips and its three drops. */
+function openers(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) =>
+      (mark.name === "strokePoints" && mark.colour === WOUND && mark.width === 2.2) ||
+      (mark.name === "strokePoints" && mark.colour === STAIN && mark.width === 4.4) ||
+      (mark.name === "strokePoints" && mark.colour === STEEL_EDGE && mark.width === 0.7) ||
+      (mark.name === "fillCircle" && mark.colour === STAIN),
+  );
+}
+
+/** The opener's wound line alone. */
+function openerLine(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter(
+    (mark) => mark.name === "strokePoints" && mark.colour === WOUND && mark.width === 2.2,
+  );
+}
+
+/** G's ringing: its three slivers. */
+function slivers(drawn: readonly Mark[]): Mark[] {
+  return drawn.filter((mark) => mark.name === "fillPoints" && mark.colour === SPARK_COLOUR);
+}
+
+/** A mark's shape without its place: what it is, its colour, width, strength and point count. */
+function shapeOf(mark: Mark): string {
+  return `${mark.name} ${String(mark.colour)} ${String(mark.width)} ${String(mark.alpha)} ${String(mark.points.length)}`;
+}
+
+describe("Swordsmanship, the cash-ins and the leg cut (#5589)", () => {
+  it.each(H2)("%s: an attack with an impact and nothing else, with casterBounds", (id) => {
+    expect(getSkill(id)?.type).toBe("attack");
+    const signature = signatureOf(id);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.cast).toBeUndefined();
+    expect(signature?.onBody).toBeUndefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+  });
+
+  it.each(H2)("%s: the elite is the catalog's, Quivering Blade alone", (id) => {
+    expect(getSkill(id)?.elite === true).toBe(id === QUIVERING);
+  });
+
+  it.each(H2)("%s: one slash per struck hit, none on a hit that struck nothing", (id) => {
+    expect(blades(air(id, land(0.05)))).toHaveLength(1);
+    const two = strike(0.05, {
+      radius: 14,
+      ...WARRIOR,
+      hits: [
+        hit({ ...FOE }),
+        hit({ at: { x: 330, y: 340 } }),
+        hit({ at: { x: 330, y: 260 }, damage: 0 }),
+      ],
+    });
+    expect(blades(air(id, two))).toHaveLength(2);
+    expect(painted(id, land(0.05, { ...ALL_H2, damage: 0 }))).toEqual([]);
+  });
+
+  it.each(H2)(
+    "%s: 1H1's slash, bite 0.8 and stamp 1; the hairline on Quivering Blade only",
+    (id) => {
+      for (const field of [{}, ALL_H2]) {
+        const drawn = air(id, land(0.05, field));
+        const [blade] = blades(drawn);
+        if (blade === undefined) {
+          throw new Error("no slash");
+        }
+        expect(bladeWidth(blade)).toBeLessThanOrEqual(BLADE_WIDE + 1e-9);
+        expect(bites(drawn)).toHaveLength(1);
+        expect(coloured(drawn, ELITE_GOLD).length > 0).toBe(id === QUIVERING);
+      }
+      // The plain slash is Sever Artery's, mark for mark.
+      expect(blades(air(id, land(0.05)))[0]?.points).toEqual(
+        blades(air("warrior.sever-artery", land(0.05)))[0]?.points,
+      );
+      expect(leadIns(air(id, land(0.05)))).toEqual(
+        leadIns(air("warrior.sever-artery", land(0.05))),
+      );
+      for (const age of [0.05, 0.3]) {
+        expect(ground(id, land(age, { critical: true }, { energy: true }))).toEqual(
+          weight(land(age)),
+        );
+      }
+    },
+  );
+
+  it.each(H2)("%s: the opener on Gash only, and only with a Deep Wound", (id) => {
+    expect(openers(air(id, land(0.05)))).toEqual([]);
+    expect(openers(air(id, land(0.05, { applied: ["bleeding", "crippled", "dazed"] })))).toEqual(
+      [],
+    );
+    const shown = openers(air(id, land(0.05, { applied: ["deep-wound"] })));
+    expect(shown.length > 0).toBe(id === GASH);
+    // Gash lays no Bleeding: no vein.
+    expect(beads(air(id, land(0.05, { applied: ["deep-wound"] })))).toEqual([]);
+  });
+
+  it("Gash: D's opener unchanged in shape, colour and clock, laid on the slash's line inside the near rim", () => {
+    for (const age of [0.05, 0.35, 0.5]) {
+      const frame = land(age, { applied: ["deep-wound"] });
+      const sword = openers(air(GASH, frame)).map(shapeOf);
+      const axe = openers(air("warrior.dismember", frame)).map(shapeOf);
+      expect(sword).toEqual(axe);
+      expect(sword).toHaveLength(7);
+    }
+    expect(openers(air(GASH, land(0.61, { applied: ["deep-wound"] })))).toEqual([]);
+    // Beside a neighbour whose column its drops would reach, it slides back along the line, whole.
+    for (const [where, neighbour] of [
+      [WARRIOR, beside(330, 330)],
+      [EAST, beside(268, 332)],
+    ] as const) {
+      const wound = { ...FOE, applied: ["deep-wound"] };
+      const crowded = land(0.05, {}, { ...where, hits: [hit(wound), neighbour] });
+      const alone = land(0.05, {}, { ...where, hits: [hit(wound)] });
+      expect(openers(air(GASH, crowded)).map(shapeOf)).toEqual(
+        openers(air(GASH, alone)).map(shapeOf),
+      );
+      expect(openers(air(GASH, crowded))).not.toEqual(openers(air(GASH, alone)));
+    }
+    for (const [where, side] of [
+      [WARRIOR, -1],
+      [EAST, 1],
+      [NORTH_12, -1],
+      [SOUTH_13, -1],
+    ] as const) {
+      const foe = hit(FOE);
+      const middle = { x: foe.at.x, y: foe.at.y - foe.tall / 2 };
+      const [line] = openerLine(air(GASH, land(0.05, { applied: ["deep-wound"] }, where)));
+      const points = line?.points ?? [];
+      expect(points).toHaveLength(3);
+      for (const p of points) {
+        expect(Math.hypot(p.x - middle.x, p.y - middle.y)).toBeLessThanOrEqual(14);
+        expect(Math.abs(p.y - (middle.y - 3))).toBeLessThan(3);
+      }
+      // From the near rim toward the centre, on the Warrior's side.
+      expect(Math.sign((points[0]?.x ?? 300) - middle.x)).toBe(side);
+    }
+  });
+
+  it.each(H2)("%s: the hamstring on Hamstring only, and only with Crippled", (id) => {
+    const foe = hit(FOE);
+    const middle = foe.at.y - foe.tall / 2;
+    const drawn = air(id, land(0.05, { applied: ["crippled"] }));
+    const low = id === HAMSTRING;
+    expect(tendons(drawn)).toHaveLength(low ? 2 : 0);
+    expect(scuffs(ground(id, land(0.05, { applied: ["crippled"] })))).toHaveLength(low ? 1 : 0);
+    expect(blades(drawn)[0]?.points[0]?.y ?? 0).toBeCloseTo(
+      low ? middle + KNEE_DOWN : middle - 3,
+      0,
+    );
+    expect(tendons(air(id, land(0.05, { applied: ["deep-wound", "dazed"] })))).toEqual([]);
+    // The low line is Crippling Slash's, on the plain blade.
+    if (low) {
+      expect(tendons(drawn)).toEqual(
+        tendons(air(CRIPPLING, land(0.05, { applied: ["crippled"] }))),
+      );
+    }
+  });
+
+  it("Hamstring from due south: the tendon at chest height, no scuff", () => {
+    const foe = hit(FOE);
+    const middle = foe.at.y - foe.tall / 2;
+    const frame = land(0.05, { applied: ["crippled"] }, SOUTH_13);
+    const drawn = air(HAMSTRING, frame);
+    expect(tendons(drawn)).toHaveLength(2);
+    for (const tendon of tendons(drawn)) {
+      expect(Math.abs(centre(tendon.points).y - (middle - 3))).toBeLessThan(5);
+    }
+    expect(scuffs(ground(HAMSTRING, frame))).toEqual([]);
+  });
+
+  it.each(H2)(
+    "%s: the glint on Knee Cutter only, with the frame's energy and the Warrior there",
+    (id) => {
+      const glints = id === KNEE_CUTTER;
+      expect(coloured(air(id, land(0.15)), ENERGY)).toEqual([]);
+      const shown = coloured(air(id, land(0.15, {}, { energy: true })), ENERGY);
+      expect(shown.length > 0).toBe(glints);
+      if (glints) {
+        // A's star on the Warrior's hand, two motes toward its chest.
+        expect(shown).toHaveLength(3);
+        const star = centre(shown[0]?.points ?? []);
+        expect(Math.hypot(star.x - WARRIOR.caster.x, star.y - WARRIOR.caster.y)).toBeLessThan(0.01);
+        // Not before A's beat.
+        expect(coloured(air(id, land(0.05, {}, { energy: true })), ENERGY)).toEqual([]);
+      }
+      for (const gone of [GONE, { caster: undefined }, { casterFeet: undefined }] as const) {
+        expect(
+          coloured(air(id, land(0.15, FACING_NORTH, { ...gone, energy: true })), ENERGY),
+        ).toEqual([]);
+      }
+      // No hamstring: Knee Cutter lays no Crippled.
+      expect(tendons(air(id, land(0.15, {}, { energy: true })))).toEqual([]);
+    },
+  );
+
+  it("Knee Cutter: no glint where it would reach a line, the Warrior due north; whole from west and east", () => {
+    const foe = hit(FOE);
+    for (const where of [NORTH, NORTH_12]) {
+      const frame = land(0.15, {}, { ...where, energy: true });
+      const drawn = air(KNEE_CUTTER, frame);
+      expect(coloured(drawn, ENERGY)).toEqual([]);
+      expect(blades(drawn)).toHaveLength(1);
+      for (const p of drawn.flatMap((mark) => mark.points)) {
+        expect(overBand(p, foe), JSON.stringify(p)).toBe(false);
+      }
+    }
+    for (const where of [WARRIOR, EAST]) {
+      const shown = coloured(air(KNEE_CUTTER, land(0.15, {}, { ...where, energy: true })), ENERGY);
+      expect(shown).toHaveLength(3);
+      const star = centre(shown[0]?.points ?? []);
+      expect(Math.hypot(star.x - where.caster.x, star.y - where.caster.y)).toBeLessThan(0.01);
+    }
+    // Board G's own glint is unchanged: Auspicious Blow still glints from due north.
+    const g = strike(0.15, { radius: 14, ...NORTH, energy: true, hits: [hit({ ...FOE })] });
+    expect(coloured(air("warrior.auspicious-blow", g), ENERGY).length).toBeGreaterThan(0);
+  });
+
+  it("Knee Cutter on an invulnerable foe: no slash, the glint alone", () => {
+    const frame = land(0.15, { damage: 0 }, { energy: true });
+    const drawn = painted(KNEE_CUTTER, frame);
+    expect(blades(drawn)).toEqual([]);
+    expect(coloured(drawn, ENERGY)).toHaveLength(3);
+  });
+
+  it.each(H2)("%s: the ringing on Quivering Blade only, and only with Dazed", (id) => {
+    expect(slivers(air(id, land(0.05)))).toEqual([]);
+    expect(slivers(air(id, land(0.05, { applied: ["deep-wound", "crippled"] })))).toEqual([]);
+    expect(slivers(air(id, land(0.05, { applied: ["dazed"] })))).toHaveLength(
+      id === QUIVERING ? 3 : 0,
+    );
+  });
+
+  it("Quivering Blade: three slivers off the bite, forward along the slash, at most 0.15 up, each smaller and fainter", () => {
+    const foe = hit(FOE);
+    const middle = foe.at.y - foe.tall / 2;
+    for (const [where, way] of [
+      [WARRIOR, 1],
+      [EAST, -1],
+      [NORTH_12, 1],
+      [SOUTH_13, 1],
+    ] as const) {
+      for (const age of [0.01, 0.15, 0.29]) {
+        const shown = slivers(air(QUIVERING, land(age, { applied: ["dazed"] }, where)));
+        expect(shown).toHaveLength(3);
+        const sizes: number[] = [];
+        for (const sliver of shown) {
+          const [head, , tail] = sliver.points;
+          if (head === undefined || tail === undefined) {
+            throw new Error("no sliver");
+          }
+          const length = Math.hypot(head.x - tail.x, head.y - tail.y);
+          sizes.push(length);
+          expect(Math.sign(head.x - tail.x)).toBe(way);
+          expect(-(head.y - tail.y) / length).toBeLessThanOrEqual(0.15 + 1e-9);
+          expect(-(head.y - tail.y) / length).toBeGreaterThanOrEqual(0);
+          // At most 11 u over the bite, a tip included.
+          for (const p of sliver.points) {
+            expect(p.y).toBeGreaterThanOrEqual(middle - 3 - 11);
+          }
+        }
+        expect(sizes[1] ?? 0).toBeLessThan(sizes[0] ?? 0);
+        expect(sizes[2] ?? 0).toBeLessThan(sizes[1] ?? 0);
+        expect(shown[1]?.alpha ?? 1).toBeLessThan(shown[0]?.alpha ?? 0);
+        expect(shown[2]?.alpha ?? 1).toBeLessThan(shown[1]?.alpha ?? 0);
+      }
+    }
+  });
+
+  it.each(H2)("%s: nothing changes with interrupted: no interrupt spark", (id) => {
+    for (const field of [{}, ALL_H2]) {
+      for (const where of [WARRIOR, NORTH, SOUTH_13]) {
+        expect(painted(id, land(0.05, { ...field, interrupted: true }, where))).toEqual(
+          painted(id, land(0.05, field, where)),
+        );
+      }
+    }
+  });
+
+  it.each(H2)("%s: the crit mark once per critted struck hit, at the slash's bite", (id) => {
+    expect(coloured(air(id, land(0.05)), CRIT_FLASH)).toEqual([]);
+    const two = strike(0.05, {
+      radius: 14,
+      ...WARRIOR,
+      hits: [
+        hit({ ...FOE, critical: true }),
+        hit({ at: { x: 330, y: 340 }, critical: true }),
+        hit({ at: { x: 330, y: 260 } }),
+        hit({ at: { x: 360, y: 300 }, critical: true, damage: 0 }),
+      ],
+    });
+    const one = coloured(air(id, land(0.05, { critical: true })), CRIT_FLASH);
+    expect(one.length).toBeGreaterThan(0);
+    expect(coloured(air(id, two), CRIT_FLASH)).toHaveLength(2 * one.length);
+    expect(one).toEqual(
+      coloured(air("warrior.sever-artery", land(0.05, { critical: true })), CRIT_FLASH),
+    );
+  });
+
+  it("the stack: a Gash crit with a Deep Wound, the mark at the bite and the opener on the line, both whole", () => {
+    const drawn = air(GASH, land(0.05, { critical: true, applied: ["deep-wound"] }));
+    expect(coloured(drawn, CRIT_FLASH).length).toBeGreaterThan(0);
+    expect(bites(drawn)).toHaveLength(1);
+    expect(openers(drawn)).toHaveLength(7);
+    expect(blades(drawn)).toHaveLength(1);
+  });
+
+  it.each(H2)("%s: nothing changes with the damage, a lengthened recharge or any amount", (id) => {
+    for (const field of [{}, ALL_H2]) {
+      const energy = { energy: id === KNEE_CUTTER };
+      const plain = painted(id, land(0.15, field, energy));
+      expect(painted(id, land(0.15, { ...field, damage: 60, healthLost: 60 }, energy))).toEqual(
+        plain,
+      );
+      expect(
+        painted(
+          id,
+          land(0.15, field, {
+            ...energy,
+            lengthened: true,
+            burnSeconds: 9,
+            casterPaid: 12,
+          }),
+        ),
+      ).toEqual(plain);
+      if (id !== KNEE_CUTTER) {
+        expect(painted(id, land(0.15, field, { energy: true }))).toEqual(plain);
+      }
+    }
+  });
+
+  it.each(H2)("%s: every painted point lies inside its bounds, Warrior lost or not", (id) => {
+    const art = impactOf(id);
+    for (const age of [0.01, 0.05, 0.15, 0.25, 0.45]) {
+      for (const frame of hardFrames(age, H2_FIELDS, { energy: true })) {
+        const boxes = [
+          art.bounds(frame.at.x, frame.at.y, frame.radius),
+          ...frame.hits.flatMap((each) =>
+            art.hitBounds === undefined ? [] : [art.hitBounds(each.at)],
+          ),
+          ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+        ].filter((box): box is Box => box !== undefined);
+        for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+          expect(
+            boxes.some((box) => inside(box, point)),
+            `${id} at ${JSON.stringify(point)}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it.each(H2)(
+    "%s: nothing reaches r+8 over the foe, a neighbour or the Warrior, on any frame",
+    (id) => {
+      const over: string[] = [];
+      for (const age of [0.01, 0.05, 0.1, 0.15, 0.2, 0.3, 0.45, 0.55]) {
+        for (const frame of hardFrames(age, H2_FIELDS, { energy: true })) {
+          const foe = frame.hits[0] ?? hit();
+          const feet = warriorFeet(frame);
+          const own = { at: feet, tall: CASTER_TALL };
+          const chest = chestAt(foe.at, foe.tall);
+          const bodies = [
+            ...frame.hits.filter((each) => each === foe || !overBand(chest, each)),
+            ...(overBand(chest, own) ? [] : [own]),
+          ];
+          // A's stamp is held to the foe's and the Warrior's lines, as on board A.
+          const stamps = new Set(weight(frame).map((mark) => JSON.stringify(mark)));
+          for (const mark of painted(id, frame)) {
+            const stamp = stamps.has(JSON.stringify(mark));
+            for (const body of bodies) {
+              const neighbour = body !== foe && body !== own;
+              if (stamp && neighbour) {
+                continue;
+              }
+              for (const point of mark.points) {
+                if (Math.abs(point.x - body.at.x) <= COLUMN && point.y < lineY(body)) {
+                  over.push(
+                    `${JSON.stringify(point)} over ${JSON.stringify(body.at)} at ${String(age)} s`,
+                  );
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(over).toEqual([]);
+    },
+  );
+
+  it.each(H2)("%s: stills under reduced motion", (id) => {
+    const still = (age: number) => land(age, ALL_H2, { reducedMotion: true, energy: true });
+    const early = air(id, still(0.01));
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((mark) => mark.alpha > 0)).toBe(true);
+    expect(air(id, still(0.1))).toEqual(early);
+    expect(air(id, still(0.3))).toEqual([]);
+    expect(ground(id, still(0.01))).toEqual(ground(id, still(0.5)));
+    // The opener a held cut, the ringing three slivers held off the bite, the glint whole.
+    expect(openers(early).length).toBe(id === GASH ? 7 : 0);
+    expect(slivers(early)).toHaveLength(id === QUIVERING ? 3 : 0);
+    expect(coloured(early, ENERGY)).toHaveLength(id === KNEE_CUTTER ? 3 : 0);
+    if (id === QUIVERING) {
+      const moving = slivers(air(id, land(0.01, ALL_H2)));
+      expect(slivers(early)).not.toEqual(moving);
+    }
+  });
+
+  it.each(H2)("%s: the slash gone by the blow's end; the opener on D's clock", (id) => {
+    expect(blades(air(id, land(BLOW_SECONDS + 0.01, ALL_H2, { energy: true })))).toEqual([]);
+    const late = air(id, land(BLOW_SECONDS + 0.1, ALL_H2, { energy: true }));
+    expect(late.filter((mark) => !openers([mark]).length)).toEqual([]);
+    expect(openers(late).length > 0).toBe(id === GASH);
   });
 });
