@@ -39,6 +39,7 @@ import {
   SPIRIT_CORE,
   SPIRIT_GREEN,
   step,
+  unitRing,
 } from "./spirit-vocab.js";
 import {
   barLine,
@@ -116,10 +117,12 @@ const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));
 
 /** An ellipse's outline round `c`, as points, its top and bottom among them. */
 function ellipse(c: Point, rx: number, ry: number, count = 24): Point[] {
-  return Array.from({ length: count }, (_, index) => {
-    const a = (index / count) * TURN;
-    return { x: c.x + Math.cos(a) * rx, y: c.y + Math.sin(a) * ry };
-  });
+  const ring = unitRing(count);
+  const points: Point[] = new Array<Point>(count);
+  for (let index = 0; index < count; index += 1) {
+    points[index] = { x: c.x + (ring.cos[index] ?? 0) * rx, y: c.y + (ring.sin[index] ?? 0) * ry };
+  }
+  return points;
 }
 
 function fill(painter: SignaturePainter, points: Point[], colour: number, alpha: number): void {

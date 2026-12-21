@@ -31,6 +31,7 @@ import {
   SPIRIT_CORE,
   SPIRIT_GREEN,
   step,
+  unitRing,
 } from "./spirit-vocab.js";
 import { hemOf } from "./spirit-weapon-vocab.js";
 import { SHED_SECONDS } from "./spirit-weapons.js";
@@ -91,10 +92,12 @@ const HOOK_DISC = 2.6;
 const UP: Point = { x: 0, y: -1 };
 
 function ellipse(c: Point, rx: number, ry: number, count = 16): Point[] {
-  return Array.from({ length: count }, (_, index) => {
-    const a = (index / count) * TURN;
-    return { x: c.x + Math.cos(a) * rx, y: c.y + Math.sin(a) * ry };
-  });
+  const ring = unitRing(count);
+  const points: Point[] = new Array<Point>(count);
+  for (let index = 0; index < count; index += 1) {
+    points[index] = { x: c.x + (ring.cos[index] ?? 0) * rx, y: c.y + (ring.sin[index] ?? 0) * ry };
+  }
+  return points;
 }
 
 function disc(painter: SignaturePainter, p: Point, r: number, colour: number, alpha: number): void {
