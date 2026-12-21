@@ -26,6 +26,22 @@
  *   off down and back and thinning out. No stamp, no bite.
  * - **The crit mark** (`hit.critical`): E's flash at the slash's bite.
  *
+ * Board H2, the cash-ins and the leg cut (#5589): the same slash, with the
+ * marks earlier boards own re-placed onto it, and no new one:
+ *
+ * - **The opener** (Gash, `applied` holding `deep-wound`): D's, unchanged in
+ *   shape, colour and `openerAlpha`, laid along the slash's line inside the
+ *   near rim where the vein would lie; beside a neighbour whose column its
+ *   drops would reach, slid back along the line or laid the other way
+ *   round. No vein: Gash lays no Bleeding.
+ * - **The leg cut** (Hamstring, `applied` holding `crippled`): the hamstring
+ *   above, on the plain blade.
+ * - **The glint** (Knee Cutter, the frame's `energy`): A's at the Warrior's
+ *   hand, held out of each struck body's column as board G holds it.
+ * - **The ringing** (Quivering Blade, `applied` holding `dazed`): G's three
+ *   slivers thrown off the slash's bite along it and a little up, at G's 0.15
+ *   cap. `interrupted` is not read.
+ *
  * The slash carries its own clamp, as F's smash: nothing reaches over a
  * body's r+8 line within its column. The lead-in from the hand is held out of
  * every column, so from due north it comes down beside the foe's bar and in
@@ -60,9 +76,10 @@ import {
   struck,
   swingOf,
 } from "./steel-blows.js";
+import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
 import { hold, type Band, type FramePayoff } from "./steel-hammers.js";
-import { DUST_SHADE } from "./steel-smashes.js";
-import { paintCritFlash } from "./steel-sweeps.js";
+import { DUST_SHADE, paintRinging, smashGlint } from "./steel-smashes.js";
+import { paintCritFlash, throwOf } from "./steel-sweeps.js";
 import {
   CASTER_TALL,
   chestAt,
@@ -128,6 +145,10 @@ const DROP_RADII = [0.9, 0.75] as const;
 const LOW_FALL = 0.55;
 /** Where the drops start, of their fall, as they let go. */
 const DROP_FROM = 0.35;
+
+/** D's opener: how far its last thrown drop reaches on past its bottom (`paintCut`), and round its line, px. */
+const OPENER_DROPS = 4 + 2 * 3.5 + 1.4;
+const OPENER_REACH = 3;
 
 /** The tendon: in from the far rim, its ends' spread across the line and along, px. */
 const TENDON_IN = 4;
@@ -625,3 +646,86 @@ export const CRIPPLING_SLASH = swordSignature({ elite: true, hamstrings: true },
 
 /** Seeking Blade: the slash; blocked, the turned blade with no stamp, and the vein when the block Bled. */
 export const SEEKING_BLADE = swordSignature({ turns: true }, { hit: [vein] });
+
+// --- Board H2, the cash-ins and the leg cut ----------------------------------------------
+
+/** Where D's opener lies: its bite and the way its drops are thrown. */
+interface OpenerAt {
+  readonly bite: Point;
+  readonly way: Point;
+}
+
+/**
+ * Where D's opener lies on `cut`: its top where the vein would start inside
+ * the near rim, its bottom just past the centre, its drops thrown on across
+ * the body. Where they would reach a neighbour's column it slides back along
+ * the line toward the near side, at most its own length; where that does not
+ * clear, it lies the other way round on the same stretch of line, its drops
+ * thrown back out past the near rim. None where neither clears.
+ */
+function openerOn(cut: Cut): OpenerAt | undefined {
+  const on = { x: cut.way, y: 0 };
+  const back = { x: -cut.way, y: 0 };
+  const tries: OpenerAt[] = [];
+  for (let slide = 0; slide <= OPENER_BACK; slide += 1) {
+    tries.push({
+      bite: onLine(cut, cut.centre.x - cut.way * (VEIN_IN - OPENER_BACK + slide)),
+      way: on,
+    });
+  }
+  for (let slide = 0; slide <= OPENER_BACK; slide += 1) {
+    tries.push({
+      bite: onLine(cut, cut.centre.x - cut.way * (VEIN_IN - OPENER_ON - slide)),
+      way: back,
+    });
+  }
+  return tries.find(({ bite, way }) =>
+    [step(bite, way, -OPENER_BACK), step(bite, way, OPENER_ON + OPENER_DROPS)].every(
+      (p) => !overAny(p, OPENER_REACH, cut.bands),
+    ),
+  );
+}
+
+/**
+ * The opener, when the slash opened a Deep Wound: D's cut laid along the
+ * slash's line from where the vein would start inside the near rim toward
+ * the centre, at chest height, held and faded on D's own clock.
+ */
+export const swordOpener: FramePayoff = (painter, frame) => {
+  const alpha = openerAlpha(frame.age, frame.reducedMotion);
+  if (alpha <= 0) {
+    return;
+  }
+  for (const hit of struck(frame)) {
+    if (hit.applied.includes("deep-wound")) {
+      const cut = cutOf(frame, hit, {});
+      const at = openerOn(cut);
+      if (at !== undefined) {
+        paintOpener(painter, at.bite, at.way, alpha);
+      }
+    }
+  }
+};
+
+/**
+ * The ringing, when the slash Dazed the foe: G's three slivers thrown off the
+ * slash's bite along it and up at G's cap, held out of the slash's columns.
+ */
+export const swordRinging: SwordPayoff = (painter, frame, hit, cut, alpha) => {
+  if (hit.applied.includes("dazed")) {
+    const way = throwOf(cut.bite, { x: cut.bite.x + cut.way, y: cut.bite.y - 1 });
+    paintRinging(painter, frame, cut.bite, way, cut.bands, alpha);
+  }
+};
+
+/** Gash: the slash, and D's opener along it when it opened a Deep Wound. */
+export const GASH = swordSignature({}, { frame: [swordOpener] });
+
+/** Hamstring: the slash, dropped to the knee with the hamstring when it Crippled. */
+export const HAMSTRING = swordSignature({ hamstrings: true });
+
+/** Knee Cutter: the plain slash, and A's glint at the Warrior's hand when it took Energy back. */
+export const KNEE_CUTTER = swordSignature({}, { frame: [smashGlint] });
+
+/** Quivering Blade: the elite slash, and G's ringing off its bite when it Dazed the foe. */
+export const QUIVERING_BLADE = swordSignature({ elite: true }, { hit: [swordRinging] });

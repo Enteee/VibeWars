@@ -536,6 +536,16 @@ describe("the Sword attacks (#1658)", () => {
     expect(hit(QUIVERING_BLADE, "still").foe.statuses.has("dazed")).toBe(false);
   });
 
+  it("Quivering Blade logs Dazed on a moving foe only, what its signature keys on (#5589)", () => {
+    const dazed = (events: readonly CombatEvent[]): boolean =>
+      events.some(
+        (event) =>
+          event.kind === "status-applied" && event.targetId === "f" && event.statusId === "dazed",
+      );
+    expect(dazed(hit(QUIVERING_BLADE, "moving").events)).toBe(true);
+    expect(dazed(hit(QUIVERING_BLADE, "still").events)).toBe(false);
+  });
+
   it("Steelfang Slash: 1...5 strikes back by Swordsmanship, on a knocked-down foe only (#4209)", () => {
     const back = (rank: number) =>
       hit(STEELFANG_SLASH, "knocked-down", rank).strikes -
