@@ -506,3 +506,34 @@ describe("Charging Strike, in a match (#2316)", () => {
     }
   });
 });
+
+describe("Healing Signet at full health, what its signature keys on (#5616)", () => {
+  it("logs a skill-used on the caster and no heal", () => {
+    const sim = new MatchSimulation({
+      seed: "staples-warrior-b",
+      participants: [
+        {
+          id: "w",
+          team: 0,
+          skillBar: ["warrior.healing-signet"],
+          attributeRanks: RANK_12,
+          equipment: SWORD,
+          maxHealth: 1e4,
+          maxEnergy: 50,
+          spawn: vec2(0, 0),
+          facing: 0,
+        },
+      ],
+    });
+    expect(sim.requestSkill("w", 0)?.check).toEqual({ ok: true });
+    const log: CombatLogEntry[] = [];
+    for (let i = 0; i < 4 / DT; i += 1) {
+      log.push(...sim.step(DT).log);
+    }
+    const events = log
+      .filter((entry) => entry.skillId === "warrior.healing-signet")
+      .flatMap((entry) => entry.events);
+    expect(events).toContainEqual(expect.objectContaining({ kind: "skill-used", targetId: "w" }));
+    expect(events.some(({ kind }) => kind === "heal")).toBe(false);
+  });
+});

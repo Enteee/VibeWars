@@ -72,7 +72,7 @@ const EDGE = 0.6;
 const CLEAT_EDGE = 0.5;
 const HAIR = 0.5;
 
-/** The drill's lit tick: a six-point spark on each tip, u. */
+/** The drill's lit tick: a six-point spark on each tip, u across. */
 export const TICK = 1.6;
 
 function round(angle: number): Point {
@@ -165,14 +165,14 @@ export function paintDrill(
   if (lit) {
     const tips = kind === "teeth" ? teethTips(frame, at, "tooth") : [strideTip(frame, at)];
     for (const tip of tips) {
-      star(painter, tip, TICK, SPARK, a, 6);
+      star(painter, tip, TICK / 2, SPARK, a, 6);
     }
   }
 }
 
 /** A footing stance's bounds: B's teeth and stride, the tick past them, and the spend's throw. */
 function footingBounds(x: number, y: number, _tall: number, radius: number) {
-  const reach = radius + STANCE_REACH + TICK + THROWN + OUTLINE;
+  const reach = radius + STANCE_REACH + TICK / 2 + THROWN + OUTLINE;
   return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
 }
 
