@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { signatureOf, type OnBodyFrame, type Point } from "./skill-signatures.js";
 import {
   bodyArt,
@@ -9,6 +11,7 @@ import {
   strike,
   type Mark,
 } from "./signatures/test-support.js";
+import { STACK_HEIGHT } from "./sprite-stack.js";
 import { FALL_AT } from "./steel-blows.js";
 import {
   DRAG_REACH,
@@ -17,7 +20,7 @@ import {
   STANCE_REACH,
   TAKEN_SECONDS,
 } from "./steel-stances.js";
-import { ELITE_GOLD, ENERGY, IRON, SPARK, WOUND } from "./steel-vocab.js";
+import { ELITE_GOLD, ENERGY, IRON, overBand, SPARK, WOUND } from "./steel-vocab.js";
 
 const STANCES = [
   "warrior.sprint",
@@ -453,5 +456,62 @@ describe("Warrior's Endurance's Energy (#5490)", () => {
   it("draws nothing with the Warrior gone", () => {
     const land = strike(0.15, { radius: R, energy: true, hits: [], caster: undefined });
     expect(marks((painter) => impact?.paintAir(painter, land))).toHaveLength(0);
+  });
+});
+
+describe("the spend's spark (#5704)", () => {
+  /** A figure's height over its feet, a standing body's `tall`. */
+  const FIGURE = STACK_HEIGHT * ACTOR_RADIUS;
+  const EIGHT: readonly Point[] = Array.from({ length: 8 }, (_, index) => ({
+    x: Math.cos((index * Math.PI) / 4),
+    y: Math.sin((index * Math.PI) / 4),
+  }));
+  const spent = (id: string, frame: OnBodyFrame, t: number): Mark[] =>
+    spendSparks(ending(id, { ...frame, spentBy: "warrior.power-attack" }, t));
+
+  it("reaches nothing over r+8 of the bearer or a body at melee range in any of the eight directions, on any frame", () => {
+    for (const id of [...STANCES, ...TEETH_AND_PLATE]) {
+      for (const facing of EIGHT) {
+        for (const tall of [14, FIGURE]) {
+          const bodies = [
+            { at: FEET, tall },
+            ...EIGHT.map((way) => ({
+              at: { x: FEET.x + way.x * 2 * R, y: FEET.y + way.y * 2 * R },
+              tall: FIGURE,
+            })),
+          ];
+          for (const reducedMotion of [false, true]) {
+            for (const age of [0, 0.05, 0.1, 0.2, 0.24]) {
+              const frame = onBody(12, { facing, tall, reducedMotion });
+              const painted = spent(id, frame, age / FADE_SECONDS);
+              const where = `${id} facing ${JSON.stringify(facing)}, tall ${String(tall)}, reduced ${String(reducedMotion)}, at ${String(age)}`;
+              expect(painted, where).toHaveLength(1);
+              const over = painted
+                .flatMap((mark) => mark.points)
+                .filter((p) => bodies.some((body) => overBand(p, body)));
+              expect(over, where).toEqual([]);
+            }
+          }
+        }
+      }
+    }
+  });
+
+  it("stays at the band's front facing south, and steps down the band, never up, facing north", () => {
+    const centre = (facing: Point): Point => {
+      const [spark] = spent("warrior.frenzy", onBody(12, { facing, tall: FIGURE }), 0);
+      const all = spark?.points ?? [];
+      return {
+        x: all.reduce((sum, p) => sum + p.x, 0) / all.length - FEET.x,
+        y: all.reduce((sum, p) => sum + p.y, 0) / all.length - FEET.y,
+      };
+    };
+    const south = centre({ x: 0, y: 1 });
+    expect(south.x).toBeCloseTo(0);
+    expect(south.y).toBeCloseTo(R + STANCE_BAND_OFFSET + 1.75);
+    const north = centre({ x: 0, y: -1 });
+    // Clockwise from straight up, to the east, still above the feet.
+    expect(north.x).toBeGreaterThan(0);
+    expect(north.y).toBeLessThan(0);
   });
 });

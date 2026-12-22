@@ -24,8 +24,6 @@
  */
 
 import { findStatusDefinition } from "@vibewars/game-core";
-import { STACK_HEIGHT } from "./sprite-stack.js";
-import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { capped } from "./fire-signatures.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
@@ -37,7 +35,7 @@ import type {
   SkillSignature,
 } from "./skill-signatures.js";
 import { paintGuard, TRIGGER_GLINT } from "./steel-blows.js";
-import { paintTaken, stanceEnd, THROWN } from "./steel-stances.js";
+import { EIGHT, meleeBodies, paintTaken, stanceEnd, THROWN } from "./steel-stances.js";
 import { BRASS, IRON, IRON_DARK, overBand, step, STEEL, STEEL_EDGE, turn } from "./steel-vocab.js";
 
 /** The six worn guards' shapes, one per stance. */
@@ -60,15 +58,6 @@ export const DIM = 0.4;
 const SPARK_RADIUS = 6;
 const SPLINTER_END = 10;
 const SPLINTER_FAN = 0.8;
-/**
- * A body standing at melee range, rims touching, as the flare's place keeps
- * clear of it: no frame names a neighbour, so one is assumed in each of the
- * eight directions, standing at a figure's height.
- */
-const NEIGHBOUR_TALL = STACK_HEIGHT * ACTOR_RADIUS;
-const EIGHT: readonly Point[] = Array.from({ length: 8 }, (_, index) =>
-  turn({ x: 1, y: 0 }, (index * Math.PI) / 4),
-);
 
 /** A way round the band: `angle` rad off the right. */
 function round(angle: number): Point {
@@ -202,10 +191,7 @@ function flarePoints(m: Point, out: Point): Point[] {
  * range; `undefined` when none does.
  */
 export function flarePlace(frame: OnBodyFrame): number | undefined {
-  const bodies = [
-    { at: frame.at, tall: frame.tall },
-    ...EIGHT.map((way) => ({ at: step(frame.at, way, 2 * frame.radius), tall: NEIGHBOUR_TALL })),
-  ];
+  const bodies = meleeBodies(frame);
   const facing = Math.atan2(frame.facing.y, frame.facing.x);
   const off = (angle: number): number =>
     Math.abs(Math.atan2(Math.sin(angle - facing), Math.cos(angle - facing)));
