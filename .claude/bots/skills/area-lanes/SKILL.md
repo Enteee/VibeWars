@@ -8,7 +8,7 @@ description: One card per code area in flight, so parallel developers do not col
 Parallel developers editing the same subsystem produce conflicts, and
 conflicts mean re-done PRs. Labels keep them apart.
 
-Labels: `area:render`, `area:render-2`, `area:render-3`, `area:game-core`, `area:maps`, `area:maps-2`,
+Labels: `area:render`, `area:render-2`, `area:render-3`, `area:render-4`, `area:render-5`, `area:game-core`, `area:maps`, `area:maps-2`,
 `area:maps-3`, `area:ui`, `area:net`, `area:i18n`, `area:bots-ai`,
 `area:audio`, `area:tooling`.
 
@@ -21,8 +21,9 @@ Labels: `area:render`, `area:render-2`, `area:render-3`, `area:game-core`, `area
   lane. Two maps in flight that both touch a shared map file (the biome
   dressing, `net/maps.ts`, `docs/player/modes.md`) merge `main` before their
   PR and rerun typecheck; #3493 shows what happens otherwise.
-  Render runs in up to three lanes (`area:render`, `area:render-2`,
-  `area:render-3`) for the skill-signature slices of epic #5273, one
+  Render runs in up to five lanes (`area:render` … `area:render-5`;
+  render-4 is Warrior 1M1, then Assassin, render-5 is Ranger board P, then
+  Paragon/Dervish slices, Q342) for the skill-signature slices of epic #5273, one
   profession per lane after #5330. A card that edits `skill-signatures.ts`
   or `arena-scene.ts` takes `area:render`.
 - **Developer:** take a Ready card in an area no other `In Progress` card
