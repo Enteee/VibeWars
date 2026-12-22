@@ -8,7 +8,7 @@
  * - **The lid is the silhouette, the tag the close read**: one urn, one
  *   hand, one hue; each item stands its own crown on board B's flat lid
  *   (`lid`) and hangs its own glyph on the urn's body side (`ashTag`).
- * - **One seat for all**: the seat clamp uses the tallest crown of the ten
+ * - **One seat for all**: the seat clamp uses the tallest crown of the thirteen
  *   (`CROWN`, measured off the lids as drawn), so the urn never moves
  *   between items.
  * - **The cast** gathers ash into the off hand and shuts the lid last;
@@ -19,7 +19,10 @@
  *   Khanhei's bite (#5604) at the attacker each hit it takes from.
  *
  * Nothing here reads an amount. Channeling board H's and Spawning board J's
- * "Was" items and board D's second slice add rows, not a second table.
+ * "Was" items and board D's second slice add rows, not a second table:
+ * board H's three (#5661) are the mallet, the crescent and the blade,
+ * ported from `scripts/assets/spirit-rest-vocab.mjs`'s `restLid` and
+ * `restTag`, each crown under the knot's.
  */
 
 import { type Rnd, TURN } from "./dark-strikes.js";
@@ -53,7 +56,7 @@ import {
 } from "./spirit-weapon-vocab.js";
 import { chestAt, FLAT } from "./steel-vocab.js";
 
-/** The ten items of board D, by the name on the urn. */
+/** The ten items of board D and board H's three (#5661), by the name on the urn. */
 export type AshKind =
   | "kaolai"
   | "tsungrai"
@@ -64,9 +67,12 @@ export type AshKind =
   | "liming"
   | "xiko"
   | "naomei"
-  | "sogolon";
+  | "sogolon"
+  | "kuurong"
+  | "daoshen"
+  | "glaive";
 
-/** Every item, in the study's order. */
+/** Every item, in the studies' order: board D's ten, then board H's three. */
 export const ASH_KINDS: readonly AshKind[] = [
   "kaolai",
   "tsungrai",
@@ -78,6 +84,9 @@ export const ASH_KINDS: readonly AshKind[] = [
   "xiko",
   "naomei",
   "sogolon",
+  "kuurong",
+  "daoshen",
+  "glaive",
 ];
 
 /** A body holding an urn: where it stands, how tall and round, the way it faces. */
@@ -281,6 +290,43 @@ export function lid(
       fill(painter, ellipse(at(0, -3), g(2.6), g(0.8)), ASH_DARK, alpha);
       stroke(painter, ellipse(at(0, -3), g(2.6), g(0.8)), edge, g(0.5), alpha, true);
       break;
+    case "kuurong": // The mallet (#5661): a short stem, a heavy rounded head across it.
+      paintLidBase(painter, lidC, alpha, lit);
+      fill(painter, [at(-0.5, -0.2), at(0.5, -0.2), at(0.5, -1.9), at(-0.5, -1.9)], IRON, alpha);
+      fill(
+        painter,
+        [at(-2.6, -1.85), at(2.6, -1.85), at(2.6, -3.35), at(-2.6, -3.35)],
+        IRON,
+        alpha,
+      );
+      disc(painter, x - g(2.6), y - g(2.6), g(0.75), IRON, alpha);
+      disc(painter, x + g(2.6), y - g(2.6), g(0.75), IRON, alpha);
+      stroke(painter, [at(-2.4, -3.1), at(2.4, -3.1)], edge, g(0.5), 0.9 * alpha);
+      break;
+    case "daoshen": {
+      // The crescent (#5661): a wide low bowl lying on the lid, two horns up at its ends.
+      paintLidBase(painter, lidC, alpha, lit);
+      const n = 10;
+      const low: Point[] = [];
+      const high: Point[] = [];
+      for (let index = 0; index <= n; index += 1) {
+        const dx = -3.2 + (6.4 * index) / n;
+        const dy = -0.2 - 2.2 * (dx / 3.2) ** 2;
+        low.push(at(dx, dy));
+        high.push(at(dx, dy - 1.1 * (1 - (Math.abs(dx) / 3.2) ** 1.5)));
+      }
+      fill(painter, [...low, ...high.slice().reverse()], IRON, alpha);
+      stroke(painter, high.slice(1, n), edge, g(0.5), 0.9 * alpha);
+      break;
+    }
+    case "glaive": {
+      // The blade (#5661): one tall edge standing off centre, leaning, its front edge lit.
+      paintLidBase(painter, lidC, alpha, lit);
+      const blade = [at(-0.8, -0.2), at(0.9, -0.2), at(1.3, -2), at(0.6, -4), at(-0.4, -2.4)];
+      fill(painter, blade, IRON, alpha);
+      stroke(painter, blade.slice(1, 4), edge, g(0.5), 0.9 * alpha);
+      break;
+    }
   }
 }
 
@@ -330,12 +376,12 @@ export function crownOf(kind: AshKind): number {
   return -top / URN_UNIT;
 }
 
-/** The ten crowns, urn units over the lid's centre, measured. */
+/** The thirteen crowns, urn units over the lid's centre, measured. */
 export const CROWNS: Readonly<Record<AshKind, number>> = Object.fromEntries(
   ASH_KINDS.map((kind) => [kind, crownOf(kind)]),
 ) as Record<AshKind, number>;
 
-/** The tallest crown of the ten (the knot's): the one height the seat clamp uses for every item. */
+/** The tallest crown of the thirteen (the knot's): the one height the seat clamp uses for every item. */
 export const CROWN = Math.max(...Object.values(CROWNS));
 
 // --- The tags ----------------------------------------------------------------------
@@ -425,6 +471,16 @@ export function ashTag(
       break;
     case "sogolon": // The bell: a flared trapezoid, mouth up.
       fill(painter, [at(-1, 1.6), at(1, 1.6), at(2.2, -1.8), at(-2.2, -1.8)], ink, alpha);
+      break;
+    case "kuurong": // The mallet (#5661): a head on a stem.
+      st([at(-2.4, -1.4), at(2.4, -1.4)], 1.8);
+      st([at(0, -1.4), at(0, 2.4)]);
+      break;
+    case "daoshen": // The crescent (#5661): a bowl with two horns up.
+      st([at(-2.4, -2.2), at(-1.9, 1), at(0, 1.9), at(1.9, 1), at(2.4, -2.2)], 1.2);
+      break;
+    case "glaive": // The blade (#5661): one tall slanted edge with a hooked tip.
+      st([at(-1.4, 2.4), at(0.6, -2.4), at(2.2, -1.4)], 1.3);
       break;
   }
 }
