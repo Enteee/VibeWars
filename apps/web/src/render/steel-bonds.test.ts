@@ -12,7 +12,7 @@ import {
 import { hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
 import { STACK_STEP, creatureSlices, stackLifts } from "./sprite-stack.js";
 import { OVER_HEAD } from "./steel-arrows.js";
-import { CALL_OF, FEED_SECONDS, collarPainter, fangOf } from "./steel-bonds.js";
+import { CALL_OF, FEED_SECONDS, bandOf, collarPainter, fangOf } from "./steel-bonds.js";
 import { TAWNY, TAWNY_DARK, forgetSides } from "./steel-pounces.js";
 import { ELITE_GOLD } from "./steel-vocab.js";
 
@@ -425,6 +425,55 @@ describe("the collar", () => {
         }
       }
     }
+  });
+
+  it("sits the band at the drawn beast's neck and hangs every pendant above its legs", () => {
+    // The beast's slices: its body's top is its 8th lift, its head's underside its 10th, its top its 13th.
+    const lift = (n: number): number => (n / 12) * PET_R;
+    // Side on, east and west, how high a point stands is how far up the screen it is.
+    for (const facing of [
+      { x: 1, y: 0 },
+      { x: -1, y: 0 },
+    ]) {
+      const frame = pet("call-of-haste", WORN_ALL, { facing, clock: 12 });
+      const [top, bottom] = bandOf(frame);
+      expect(PET.y - top.y).toBeGreaterThan(lift(8));
+      expect(PET.y - top.y).toBeLessThan(lift(13));
+      expect(PET.y - bottom.y).toBeGreaterThan(lift(5));
+      for (const end of [top, bottom]) {
+        const forward = (end.x - PET.x) * facing.x;
+        expect(forward).toBeGreaterThan(0.6 * PET_R);
+        expect(forward).toBeLessThan(PET_R);
+      }
+      const points = over(bodyOf(HASTE), frame).flatMap((mark) => mark.points);
+      for (const point of points) {
+        expect(PET.y - point.y).toBeGreaterThan(lift(2));
+      }
+    }
+  });
+
+  it("keeps a staying call's pendant where it hung when an earlier call ends", () => {
+    const plate = (drawn: readonly Mark[]): Point[] =>
+      drawn
+        .filter((mark) => mark.name === "fillPoints" && mark.points.length === 5)
+        .flatMap((mark) => mark.points);
+    const worn = ["call-of-haste", "call-of-protection"];
+    const before = plate(over(bodyOf(HASTE), pet("call-of-haste", worn, { clock: 12 })));
+    const during = plate([
+      ...over(bodyOf(PROTECTION), pet("call-of-protection", ["call-of-protection"], { clock: 12 })),
+      ...ended(bodyOf(HASTE), pet("call-of-haste", worn, { clock: 12 }), 0.4),
+    ]);
+    expect(before.length).toBeGreaterThan(0);
+    expect(during).toEqual(before);
+  });
+
+  it("fades the band out when every call ends on one tick", () => {
+    const worn = ["call-of-haste", "call-of-protection"];
+    const band = (drawn: readonly Mark[]): Mark[] =>
+      drawn.filter((mark) => mark.name !== "fillPoints" && mark.colour === TAWNY_DARK);
+    const haste = ended(bodyOf(HASTE), pet("call-of-haste", worn), 0.5);
+    const protection = ended(bodyOf(PROTECTION), pet("call-of-protection", worn), 0.5);
+    expect(band(haste).length).toBeGreaterThan(band(protection).length);
   });
 
   it("draws the same collar whatever the status's end", () => {

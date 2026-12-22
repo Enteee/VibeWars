@@ -6,9 +6,10 @@
  * - **The call** (impact, on the ground with the ring): board C2's bark in
  *   board M's tawny, riding the renderer's shout ring toward the hit the
  *   shout named (`targeted`); Strike as One's carries the gold hairline.
- * - **The collar** (onBody, on the pet): a tawny band at the neck, drawn once
- *   per body by the first call id in `worn`, hanging one pendant per call
- *   worn, in sorted order: the spur, the plate, the fang, the drop, the link.
+ * - **The collar** (onBody, on the pet): a tawny band at the drawn beast's
+ *   neck, drawn once per body by the first call id in `worn`, hanging one
+ *   pendant per call worn, each at its call's own slot from the throat aft:
+ *   the spur, the plate, the fang, the drop, the link.
  * - **The feed** (Predatory Bond's heal, impact): the drop rising at the
  *   Ranger, keyed on `healed`, never its amount.
  * - **The fang** (onBody, on the Ranger): Strike as One waiting, a hooked
@@ -17,6 +18,7 @@
  *
  * Nothing is drawn between the two bodies, and no amount is ever read.
  */
+import { VIEW_SQUASH } from "./camera.js";
 import { clamp01, capped } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
@@ -66,18 +68,27 @@ const FEED_STILL = 0.5;
 /** How long the collar and the fang fade in from `startedAt`, s. */
 export const SETTLE_SECONDS = 0.3;
 
-/** The pet's neck, u, along its facing and up from its feet: the collar runs from `NECK_TOP` up to `NECK_BOTTOM` down. */
-const NECK_FORWARD = 6.6;
-const NECK_TOP = 8.4;
-const NECK_BOTTOM = 0.8;
-const NECK_LEAN = 0.3;
+/**
+ * The drawn beast's neck (`stack-beasts.ts`), where its body's top (8 of its
+ * 14 lifts) meets its head's underside (10): along its facing in radii, and
+ * up from its feet in its height. The collar runs from `NECK_TOP` down to
+ * `NECK_BOTTOM`, leaning `NECK_LEAN` radii forward at the throat.
+ */
+const NECK_FORWARD = 0.78;
+const NECK_TOP = 0.8;
+const NECK_BOTTOM = 0.5;
+const NECK_LEAN = 0.08;
 const COLLAR_WIDE = 2.2;
 /** The dark outline round every tawny stroke, u past its width. */
 const OUTLINE = 1.2;
-/** The pendants: the first one's place along the facing and down, how far apart, their height, u. */
-const PENDANT_FORWARD = NECK_FORWARD + 0.4;
-const PENDANT_DOWN = NECK_BOTTOM + 4;
-const PENDANT_APART = 3.6;
+/**
+ * The pendants: the first slot's place along the facing, in radii, under the
+ * throat; how far aft each next slot hangs, radii; how high, in the figure's
+ * height; and their own height, u.
+ */
+const PENDANT_FORWARD = NECK_FORWARD + NECK_LEAN;
+const PENDANT_APART = 0.2;
+const PENDANT_UP = 0.38;
 const PENDANT_TALL = 3.2;
 
 /** The fang on the Ranger's rim, u past it: its base and tip, its half-base, its hook. */
@@ -255,11 +266,12 @@ function paintPendant(
 
 // --- The collar --------------------------------------------------------------------
 
-/** A point on the pet, `forward` along its facing and `down` from its feet, u. */
-function petPoint(frame: OnBodyFrame, forward: number, down: number): Point {
+/** A point on the drawn pet, `forward` radii along its facing (squashed as the ground is) and `up` of its height over its feet. */
+function petPoint(frame: OnBodyFrame, forward: number, up: number): Point {
+  const d = forward * frame.radius;
   return {
-    x: frame.at.x + frame.facing.x * forward,
-    y: frame.at.y + frame.facing.y * forward + down,
+    x: frame.at.x + frame.facing.x * d,
+    y: frame.at.y + frame.facing.y * d * VIEW_SQUASH - up * frame.tall,
   };
 }
 
@@ -268,32 +280,33 @@ function headSide(frame: OnBodyFrame): number {
   return frame.facing.x < 0 ? -1 : 1;
 }
 
-/** Where the pendant at `index` of the calls worn hangs: at the throat, then strung aft along the belly. */
-export function pendantAt(frame: OnBodyFrame, index: number): Point {
-  return petPoint(frame, PENDANT_FORWARD - index * PENDANT_APART, PENDANT_DOWN);
+/**
+ * Where a call's pendant hangs: at its own slot in `CALL_OF`'s order, the
+ * first under the throat and each next one aft, so a pendant never moves
+ * when another call comes or goes.
+ */
+export function pendantAt(frame: OnBodyFrame, id: CallId): Point {
+  const slot = Object.keys(CALL_OF).indexOf(id);
+  return petPoint(frame, PENDANT_FORWARD - slot * PENDANT_APART, PENDANT_UP);
+}
+
+/** The collar's band, from its top at the neck to its bottom at the throat. */
+export function bandOf(frame: OnBodyFrame): [Point, Point] {
+  return [
+    petPoint(frame, NECK_FORWARD, NECK_TOP),
+    petPoint(frame, NECK_FORWARD + NECK_LEAN, NECK_BOTTOM),
+  ];
 }
 
 /** The collar's band across the neck, lit on its top end. */
 function paintBand(painter: SignaturePainter, frame: OnBodyFrame, alpha: number): void {
-  tawnyLine(
-    painter,
-    [
-      petPoint(frame, NECK_FORWARD, -NECK_TOP),
-      petPoint(frame, NECK_FORWARD + NECK_LEAN, NECK_BOTTOM),
-    ],
-    COLLAR_WIDE,
-    alpha,
-  );
-  stroke(
-    painter,
-    [
-      petPoint(frame, NECK_FORWARD - 0.7, -NECK_TOP + 0.4),
-      petPoint(frame, NECK_FORWARD - 0.4, -NECK_TOP + 3.4),
-    ],
-    0.7,
-    TAWNY_LIT,
-    alpha,
-  );
+  const [top, bottom] = bandOf(frame);
+  tawnyLine(painter, [top, bottom], COLLAR_WIDE, alpha);
+  const lit = (k: number): Point => ({
+    x: top.x + (bottom.x - top.x) * k - frame.facing.x * 0.6,
+    y: top.y + (bottom.y - top.y) * k,
+  });
+  stroke(painter, [lit(0.1), lit(0.45)], 0.7, TAWNY_LIT, alpha);
 }
 
 /**
@@ -320,26 +333,29 @@ function collarOver(painter: SignaturePainter, frame: OnBodyFrame): void {
   }
   paintBand(painter, frame, alpha);
   const fx = headSide(frame);
-  callsIn(frame.worn).forEach((id, index) => {
-    paintPendant(painter, CALL_OF[id], pendantAt(frame, index), fx, alpha);
-  });
+  for (const id of callsIn(frame.worn)) {
+    paintPendant(painter, CALL_OF[id], pendantAt(frame, id), fx, alpha);
+  }
 }
 
-/** A call's end: its own pendant fading where it hung, and the collar with it only if it was the last call. */
+/**
+ * A call's end: its own pendant fading at its slot, and the band fading with
+ * it when it painted the band. While another call stays, that call's band
+ * lies whole under the fading one; when every call ends on one tick, the
+ * first one's fade is the band's.
+ */
 const COLLAR_END: OnBodyEnd = {
   seconds: FADE_SECONDS,
   paint(painter, frame, t) {
-    const calls = callsIn(frame.worn);
     const own = frame.statusId;
-    const index = calls.findIndex((id) => id === own);
-    if (frame.reducedMotion || !isCall(own) || index < 0) {
+    if (frame.reducedMotion || !isCall(own) || !frame.worn.includes(own)) {
       return;
     }
     const alpha = 1 - clamp01(t);
-    if (calls.length === 1) {
+    if (collarPainter(frame.worn) === own) {
       paintBand(painter, frame, alpha);
     }
-    paintPendant(painter, CALL_OF[own], pendantAt(frame, index), headSide(frame), alpha);
+    paintPendant(painter, CALL_OF[own], pendantAt(frame, own), headSide(frame), alpha);
   },
 };
 
