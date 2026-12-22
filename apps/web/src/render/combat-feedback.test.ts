@@ -3953,3 +3953,110 @@ describe("Channeling's spirits: Destruction's burst, Gaze of Fury's turn and Ago
     expect(strikes[0]?.hits.map((struck) => [struck.id, struck.healthLost])).toEqual([["them", 1]]);
   });
 });
+
+describe("Channeling's weapon spell riders (#5636)", () => {
+  const route = (message: CombatMessage): { strikes: SignatureStrike[]; impacts: Impact[] } => {
+    const strikes: SignatureStrike[] = [];
+    const impacts: Impact[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: (added) => impacts.push(...added),
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: (struck) => strikes.push(struck),
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        addSignetConsumed: () => undefined,
+        seenSpirit: () => undefined,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
+        addLifeBurst: () => undefined,
+        addDestructionBurst: () => undefined,
+        addSpiritTurns: () => undefined,
+        lightSpirits: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      message,
+      { ...SNAPSHOT, players: [...SNAPSHOT.players, player("other")] },
+      0,
+      { floatingText: true },
+    );
+    return { strikes, impacts };
+  };
+  /** A rider's message as `applyRiders` sends it: the bearer its source, under the weapon spell's id. */
+  const rider = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("gives Splinter's rider a damage hit on each foe it splashed, and no generic impact", () => {
+    const { strikes, impacts } = route(
+      rider("ritualist.splinter-weapon", [
+        { kind: "damage", targetId: "them", amount: 33, unreduced: 33, critical: false },
+        { kind: "damage", targetId: "other", amount: 33, unreduced: 33, critical: false },
+      ]),
+    );
+    expect(strikes).toHaveLength(1);
+    expect(strikes[0]?.casterId).toBe("me");
+    expect(strikes[0]?.hits.map((struck) => [struck.id, struck.damage])).toEqual([
+      ["them", 1],
+      ["other", 1],
+    ]);
+    expect(impacts).toEqual([]);
+  });
+
+  it("gives Warmonger's rider one interrupted hit for a cut, and none for a miss", () => {
+    const cut = signatureStrikeOf(
+      rider("ritualist.warmongers-weapon", [
+        { kind: "interrupted", targetId: "them", skillId: "elementalist.fireball" },
+      ]),
+    );
+    expect(cut?.hits.map((struck) => [struck.id, struck.interrupted])).toEqual([["them", true]]);
+    const missed = signatureStrikeOf(
+      rider("ritualist.warmongers-weapon", [
+        { kind: "interrupt-missed", targetId: "them", refusedSkillId: null },
+      ]),
+    );
+    expect(missed?.hits ?? []).toEqual([]);
+  });
+
+  it("gives Wailing's rider an interrupted hit for a swing cut", () => {
+    const cut = signatureStrikeOf(
+      rider("ritualist.wailing-weapon", [{ kind: "attack-interrupted", targetId: "them" }]),
+    );
+    expect(cut?.hits.map((struck) => [struck.id, struck.interrupted])).toEqual([["them", true]]);
+  });
+
+  it("gives Nightmare's rider the foe's damage hit and the bearer's healed hit", () => {
+    const steal = signatureStrikeOf(
+      rider("ritualist.nightmare-weapon", [
+        { kind: "life-stolen", targetId: "them", amount: 42 },
+        { kind: "heal", targetId: "me", amount: 42 },
+      ]),
+    );
+    expect(steal?.casterId).toBe("me");
+    expect(steal?.hits.map((struck) => [struck.id, struck.damage, struck.healed])).toEqual([
+      ["them", 1, 0],
+      ["me", 0, 1],
+    ]);
+  });
+});

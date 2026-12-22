@@ -145,6 +145,21 @@ describe("the signature registry (#5272)", () => {
     expect(signature?.impact?.casterBounds !== undefined).toBe(atCaster);
   });
 
+  it.each([
+    ["ritualist.weapon-of-aggression", false],
+    ["ritualist.splinter-weapon", true],
+    ["ritualist.warmongers-weapon", false],
+    ["ritualist.wailing-weapon", false],
+    ["ritualist.nightmare-weapon", true],
+    ["ritualist.weapon-of-fury", false],
+  ])("resolves %s with a cast, the rider on the blade and a strike (#5636)", (id, atCaster) => {
+    const signature = signatureOf(id);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.onBody?.wantsTip).toBe(true);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(atCaster);
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -249,6 +264,10 @@ describe("the signature registry (#5272)", () => {
  * only on a hit that lost health, the signet's gather only with the frame's
  * `energy`, each a still for its life under reduced motion:
  * spirit-channel.test.ts tests them.
+ * So are Channeling's weapon spells (#5636), whose strike draws only
+ * Splinter's shards at each foe its rider splashed, the cut on an
+ * interrupted hit, or Nightmare's steal back with both its ends, each a
+ * still for its life under reduced motion: spirit-riders.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  */
@@ -414,6 +433,12 @@ const FLOURISHES: readonly string[] = [
   "ranger.pestilence",
   "ritualist.agony",
   "ritualist.signet-of-spirits",
+  "ritualist.weapon-of-aggression",
+  "ritualist.splinter-weapon",
+  "ritualist.warmongers-weapon",
+  "ritualist.wailing-weapon",
+  "ritualist.nightmare-weapon",
+  "ritualist.weapon-of-fury",
   "warrior.bonettis-defense",
   "warrior.wary-stance",
 ];
