@@ -214,8 +214,9 @@ Each claim the issue left to the study, against `b9f061013c`:
   there), and a Wearying Strike whose Dervish had exactly one enchantment
   then reads `caster-lacks` on the second pass and takes Weakness as well.
   For the art this changes nothing (one ring per message, keyed on
-  `casterRemoved`, never on Weakness); for game-core it is a question for
-  the architect, out of this study's scope (§ Gaps).
+  `casterRemoved`, never on Weakness); the game-core fix is #5749 (miss
+  riders fire only when the attack hit no one), out of this study's scope
+  (§ Gaps).
 - **The payoffs are real fields.** `applied` (`skill-signatures.ts:327`),
   `knocked` (`:341`), `removedEnchantments` (`:317`), `removedIds` (`:319`),
   `damage` (`:302`) and `healed` (`:309`) on `ImpactHit`; `casterApplied`
@@ -399,8 +400,9 @@ Each needs data the client lacks. None is added; each is cut or is a card.
 - **A splash from a blow** (Pious Assault, A's gap): no flag. A missed Pious
   beside a neighbour makes splash hits that draw as A's reap.
 - **The double spend in a mixed message** (§ What the frame says): a
-  game-core question, not a look's. The architect decides whether the loss
-  should run once per use, as GW1's "lose 1 Dervish enchantment" reads.
+  game-core bug, not a look's, fixed by #5749: miss riders fire only when
+  the attack hit no one, so the loss runs once per use, as GW1's "lose 1
+  Dervish enchantment" reads.
 - **Unblockable, the recharge, the amounts**: +8, +8, +13, +17, 35, 75%,
   18, 26, 17 s, 13 s, 9 s, 3 s: none drives anything.
 - **"Enchanted"**: never read from the snapshot or the effect bar; only
