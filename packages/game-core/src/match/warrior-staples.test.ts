@@ -359,6 +359,18 @@ describe('"Charge!" (#1549)', () => {
     expect(get(sim, "w").combatant.statuses.has("charge")).toBe(true);
     expect(statusMoveSpeed(aggregateModifiers(ally.statuses.active))).toBe(1.33);
   });
+
+  it("removes a hearer's Crippled in its own message, beside the status it applies (#5629)", () => {
+    const sim = match([spec("a", 0, vec2(-200, 0))]);
+    get(sim, "a").combatant.statuses.apply("crippled", 30, "f", NO_RANKS);
+    const events = used(sim, CHARGE);
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "status-removed", targetId: "a", statusId: "crippled" }),
+    );
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "status-applied", targetId: "a", statusId: "charge" }),
+    );
+  });
 });
 
 describe("Enraging Charge (#1549)", () => {

@@ -243,6 +243,15 @@ describe('"Retreat!" (#2096)', () => {
     expect(get(sim, "w").statuses.has("retreat")).toBe(false);
     expect(get(sim, "a").statuses.has("retreat")).toBe(false);
   });
+
+  it("with nobody dead in earshot, applies nothing and logs its use on the caster (#5629)", () => {
+    const sim = party(400);
+    const entry = cast(sim, "w");
+    expect(entry.events).toContainEqual(
+      expect.objectContaining({ kind: "skill-used", casterId: "w", targetId: "w" }),
+    );
+    expect(entry.events.some(({ kind }) => kind === "status-applied")).toBe(false);
+  });
 });
 
 describe("Protector's Defense (#2096)", () => {

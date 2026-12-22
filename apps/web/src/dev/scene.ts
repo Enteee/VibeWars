@@ -382,7 +382,10 @@ async function mountMap(
  * targeted, and `&fireapplied=<id>,<id>` gives every hit those in place of
  * two conditions: a smash's Blind or Daze in a clump (#5574); `&firehealed`
  * gives every hit a heal, the body healed (#5616), and `&fireinterrupted`
- * interrupts every hit: board B's pin, beside another board (#5642). With
+ * interrupts every hit: board B's pin, beside another board (#5642);
+ * `&fireremoved=<n>` gives every hit `n` conditions removed: a counted
+ * cleanse, and `&fireevery=<s>` lands one every `s` seconds, not every
+ * frame, so a single payoff reads alone (#5672). With
  * `?fireareas`, a signature area, pulse or ward, lies under every body,
  * each skill in turn, laid again as it runs out: their floors, pulses,
  * edges and aftermaths at once (#5280, #5299); `?fireareas=<id>,<id>` keeps
@@ -432,6 +435,9 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   const fireHits = Number(query.get("firehits") ?? 3);
   const fireHealed = query.has("firehealed") ? 1 : 0;
   const fireInterrupted = query.has("fireinterrupted");
+  const fireRemoved = Number(query.get("fireremoved") ?? 0);
+  const fireEvery = Number(query.get("fireevery") ?? 0) * 1000;
+  let firedAt = -Infinity;
   const fireApplied = query
     .get("fireapplied")
     ?.split(",")
@@ -572,7 +578,8 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           sacrifice: 0,
         });
       }
-      if (fire) {
+      if (fire && performance.now() - firedAt >= fireEvery) {
+        firedAt = performance.now();
         hits += 1;
         const count = scene.actors.length;
         const target = hits % count;
@@ -588,7 +595,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             burned: true,
             healed: fireHealed,
             healedFor: fireHealed,
-            removed: 0,
+            removed: fireRemoved,
             removedHexes: 0,
             removedEnchantments: 0,
             removedIds: [],

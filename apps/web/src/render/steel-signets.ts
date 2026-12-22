@@ -72,8 +72,8 @@ export const UP = -Math.PI / 2;
 export const TOP_FREE = 0.5;
 /** The marks' half-spans, rad. */
 const HEAVY_SPAN = 0.75;
-const WIDE_SPAN = 1.05;
-const SLIVER_SPAN = 0.5;
+export const WIDE_SPAN = 1.05;
+export const SLIVER_SPAN = 0.5;
 /** The sliver's place off `facing`, toward the shield side, rad. */
 const SHIELD_SIDE = 0.2;
 /** Dolyak's pegs: their place each side of the yoke's middle, rad; their feet past the edge, u. */
@@ -110,7 +110,7 @@ const PANE = 0x8d939b;
 const RIM_REACH = PEG_FOOT + PEG_TRAIL + PEG_FOOT_RADIUS + 1;
 
 /** A signed angle wrapped to (-π, π]. */
-function wrap(a: number): number {
+export function wrap(a: number): number {
   return Math.atan2(Math.sin(a), Math.cos(a));
 }
 
@@ -156,7 +156,7 @@ export function frontOf(facing: Point, half: number): number {
   return offTop(angleOf(facing) - SHIELD_SIDE, half);
 }
 
-function arc(c: Point, r: number, a0: number, a1: number, n = 8): Point[] {
+export function arc(c: Point, r: number, a0: number, a1: number, n = 8): Point[] {
   const points: Point[] = [];
   for (let index = 0; index <= n; index += 1) {
     points.push(on(c, r, a0 + ((a1 - a0) * index) / n));
@@ -552,8 +552,8 @@ const BARK_SHRINK = 0.12;
 /** The bark's depth either side of the ring, u, and where its leading edge is lit. */
 const BARK_DEEP = 2.2;
 const BARK_LIT = 1.6;
-/** How far inside the ring an elite bark's hairline runs, u. */
-const BARK_INNER = 1;
+/** Where an elite bark's gold hairline runs, in from the ring, u (#5629). */
+const BARK_HAIR = 0.9;
 /** The wedge: its height off the ring's front as it leaves and as it goes, u, and its half-base. */
 const WEDGE_TALL = 10;
 const WEDGE_GROW = 5;
@@ -565,12 +565,12 @@ const SIGHT_ARM = 5.5;
 const SIGHT_RISE = 0.9;
 /** The stitches' thread, in from the body's edge, u, its half-span, and the stitches' step and lean, rad. */
 const THREAD_IN = 3;
-const THREAD_SPAN = 0.9;
+export const THREAD_SPAN = 0.9;
 const STITCH_STEP = 0.42;
 const STITCH_LEAN = 0.09;
 const STITCHES = 4;
 /** The pennant: its pole's place on the back, its height, its strip's reach, u. */
-const POLE_HALF = 0.35;
+export const POLE_HALF = 0.35;
 const POLE_TALL = 12;
 const POLE_TOP = 5;
 const STRIP_OUT = 7.5;
@@ -590,8 +590,8 @@ const BREATH_NEAR = 3;
 /** How far over the hand a bark's box reaches, u: the ring at earshot, the wedge over it, the caster's height. */
 export const BARK_REACH = AREA_EARSHOT + BARK_DEEP + WEDGE_TALL + WEDGE_GROW + CASTER_TALL + 1;
 
-/** Which of the four Strength shouts barks. */
-export type Shout = "die" | "survive" | "avenge" | "meant";
+/** Which of the four Strength shouts barks, or a Tactics order (#5629), along the facing. */
+export type Shout = "die" | "survive" | "avenge" | "meant" | "order";
 
 /** How long a still bark holds under reduced motion, s: a beat past the still ring's 0.3 s. */
 export const STILL_BARK_SECONDS = 0.5;
@@ -626,7 +626,7 @@ export function barkWay(shout: Shout, frame: ImpactFrame): Point | undefined {
   return named === undefined ? from.facing : along(from.at, named.at);
 }
 
-/** A bark's colours: its fill, outline and lit leading edge, and an optional hairline inside it. */
+/** A bark's colours: its fill, outline and lit leading edge, and an optional gold hairline inside it. */
 export interface BarkColours {
   readonly fill: number;
   readonly outline: number;
@@ -634,8 +634,9 @@ export interface BarkColours {
   readonly inner?: number;
 }
 
-/** C2's steel bark. */
+/** C2's steel bark, and an elite's (#5629) with A's gold hairline along its inner edge. */
 const STEEL_BARK: BarkColours = { fill: STEEL, outline: IRON, lit: STEEL_EDGE };
+const ELITE_BARK: BarkColours = { ...STEEL_BARK, inner: ELITE_GOLD };
 
 /** The bark: a short outlined arc on the ring's front, lit on its leading edge, in `colours`. */
 export function paintBark(
@@ -660,8 +661,8 @@ export function paintBark(
   if (colours.inner !== undefined) {
     stroke(
       painter,
-      arc(c, r - BARK_INNER, a - span * 0.8, a + span * 0.8),
-      0.6,
+      arc(c, r - BARK_HAIR, a - span * 0.8, a + span * 0.8),
+      ELITE_WIDTH,
       colours.inner,
       alpha,
     );
@@ -749,9 +750,10 @@ function paintThreads(
  * from where the caster shouted, toward `barkWay`, and leaves with it. You
  * Will Die adds the sight on the foe it named; I Will Avenge You the
  * threads to each dead ally; I Meant to Do That from the floor stands the
- * wedge in place of the arc.
+ * wedge in place of the arc. A Tactics order (#5629) barks along the
+ * facing; `elite` ("Charge!") adds A's gold hairline.
  */
-export function bark(shout: Shout): ImpactArt {
+export function bark(shout: Shout, elite = false): ImpactArt {
   const art: ImpactArt = {
     life: (frame) =>
       shout === "die"
@@ -780,7 +782,15 @@ export function bark(shout: Shout): ImpactArt {
       }
       const way = barkWay(shout, frame);
       if (way !== undefined) {
-        paintBark(painter, from.at, ring.radius, angleOf(way), ringAge(frame), ring.alpha);
+        paintBark(
+          painter,
+          from.at,
+          ring.radius,
+          angleOf(way),
+          ringAge(frame),
+          ring.alpha,
+          elite ? ELITE_BARK : STEEL_BARK,
+        );
       }
     },
     paintAir(painter, frame) {
@@ -875,6 +885,13 @@ function paintStitches(painter: SignaturePainter, frame: OnBodyFrame, alpha: num
   }
 }
 
+/** Where the pennant's pole roots on the rim, rad: on the back, never lower than the shoulder. */
+export function poleAngle(facing: Point): number {
+  const back = backOf(facing, POLE_HALF);
+  const d = wrap(back - UP);
+  return Math.abs(d) > SHOULDER ? UP + (d > -1e-9 ? SHOULDER : -SHOULDER) : back;
+}
+
 /** The pennant's pole and strip: its root on the back of the rim, its top, the strip's tip and foot. */
 export function pennantOf(frame: OnBodyFrame): {
   root: Point;
@@ -883,11 +900,7 @@ export function pennantOf(frame: OnBodyFrame): {
   low: Point;
 } {
   const c = frame.at;
-  let back = backOf(frame.facing, POLE_HALF);
-  const d = wrap(back - UP);
-  if (Math.abs(d) > SHOULDER) {
-    back = UP + (d > -1e-9 ? SHOULDER : -SHOULDER);
-  }
+  const back = poleAngle(frame.facing);
   const root = on(c, frame.radius - RIM_OUT, back);
   // Screen-up, leaning out as the root nears the shoulder.
   const lean =
