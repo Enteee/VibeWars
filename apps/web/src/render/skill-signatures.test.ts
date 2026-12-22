@@ -293,6 +293,8 @@ describe("the signature registry (#5272)", () => {
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
  * steel-blocks.test.ts tests it.
+ * So are Predatory Season's feed and Lacerate's rake (#5632), drawn only on a
+ * hit that healed or bled: steel-seasons.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -470,6 +472,8 @@ const FLOURISHES: readonly string[] = [
   "ritualist.gaze-from-beyond",
   "ritualist.channeled-strike",
   "ritualist.wielders-strike",
+  "ranger.predatory-season",
+  "ranger.lacerate",
 ];
 
 /**
