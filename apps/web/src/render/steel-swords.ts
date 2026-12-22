@@ -140,9 +140,9 @@ const LINE_REACH = 2;
 export const SLASH_BITE = 0.8;
 const BITE_IN = 3;
 /** E's crit mark: this far past the bite along the slash, at weight 1, px. */
-const MARK_PAST = 3;
+export const MARK_PAST = 3;
 /** E's crit flash's iron under-star, px: what reaches round the mark. */
-const MARK_REACH = 8;
+export const MARK_REACH = 8;
 
 /** The vein: from the near rim (r-1.5) to 2 u past the centre, px. */
 const VEIN_IN = ACTOR_RADIUS - 1.5;
@@ -220,7 +220,7 @@ export interface Cut {
 }
 
 /** Whether a mark of `reach` round `p` would lie over any of `bands`. */
-function overAny(p: Point, reach: number, bands: readonly Band[]): boolean {
+export function overAny(p: Point, reach: number, bands: readonly Band[]): boolean {
   return bands.some((band) =>
     [-reach, reach].some((dx) => overBand({ x: p.x + dx, y: p.y - reach }, band)),
   );
@@ -342,7 +342,7 @@ function leadOf(hand: Point, entry: Point, way: number, bands: readonly Band[]):
 }
 
 /** The lead-in: three thirds, each fainter toward the hand, an iron underline under the motion grey. */
-function paintLead(painter: SignaturePainter, lead: readonly Point[], alpha: number): void {
+export function paintLead(painter: SignaturePainter, lead: readonly Point[], alpha: number): void {
   if (lead.length < 2) {
     return;
   }
@@ -603,7 +603,7 @@ function paintCut(
 }
 
 /** A slash's whole impact: the slash, the bite, the stamp, the row's own marks and a later board's payoffs. */
-function swordImpact(sword: Sword, payoffs: SwordPayoffs): ImpactArt {
+export function swordImpact(sword: Sword, payoffs: SwordPayoffs): ImpactArt {
   return {
     life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
     paintGround(painter, frame) {
@@ -963,6 +963,27 @@ function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Band[] {
  * With the Warrior gone, aimed from the side the foe faces.
  */
 export function splashOf(frame: ImpactFrame, hit: ImpactHit): Point[] {
+  return splashPlaced(frame, hit, LINE_REACH, (mid, along) => {
+    const points: Point[] = [];
+    for (let index = 0; index <= SPLASH_POINTS; index += 1) {
+      points.push(step(mid, along, -SPLASH_HALF + (2 * SPLASH_HALF * index) / SPLASH_POINTS));
+    }
+    return points;
+  });
+}
+
+/**
+ * The splash cut's placement, for any cut `shape` lays round `mid` along
+ * `along` (Deflect Arrows' kinked cut too, #5601): the first tilt, slide and
+ * drop at which no point of the shape comes within `reach` of a column;
+ * none where nothing clears.
+ */
+export function splashPlaced(
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  reach: number,
+  shape: (mid: Point, along: Point) => Point[],
+): Point[] {
   const { from } = swingOf(frame, hit);
   const way = -(Math.sign(from.x - hit.at.x) || Math.sign(hit.facing.x) || -1);
   const aimed = Math.max(
@@ -976,12 +997,8 @@ export function splashOf(frame: ImpactFrame, hit: ImpactHit): Point[] {
     for (let slide = 0; slide <= SPLASH_SLIDE; slide += 1) {
       for (const drop of SPLASH_DROPS) {
         const rim = { x: centre.x - way * (ACTOR_RADIUS - SPLASH_IN), y: centre.y + drop };
-        const mid = step(rim, along, slide);
-        const points: Point[] = [];
-        for (let index = 0; index <= SPLASH_POINTS; index += 1) {
-          points.push(step(mid, along, -SPLASH_HALF + (2 * SPLASH_HALF * index) / SPLASH_POINTS));
-        }
-        if (!points.some((p) => overAny(p, LINE_REACH, bands))) {
+        const points = shape(step(rim, along, slide), along);
+        if (!points.some((p) => overAny(p, reach, bands))) {
           return points;
         }
       }

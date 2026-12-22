@@ -211,6 +211,19 @@ describe("Deflect Arrows (#1329)", () => {
     expect(get(match, "bow").combatant.statuses.has("bleeding")).toBe(false);
   });
 
+  it("a blocked arrow's Bleeding comes in one message from the Warrior, cause skill, with no area (#5601)", () => {
+    const match = fight([archer(), foe("east", vec2(AREA_ADJACENT / 2, 0))]);
+    get(match, "w").combatant.statuses.apply("deflect-arrows", 1000, "w", NO_RANKS);
+    expect(match.requestAttack("bow", "w")).toEqual({ ok: true });
+    let entries: CombatLogEntry[] = [];
+    for (let i = 0; i < 20 / DT && entries.length === 0; i += 1) {
+      entries = match.step(DT).log.filter((entry) => entry.skillId === "warrior.deflect-arrows");
+    }
+    expect(entries).toHaveLength(1);
+    expect(entries[0]?.cause).toBe("skill");
+    expect(entries[0]?.sourceId).toBe("w");
+    expect(entries[0]?.area).toBeUndefined();
+  });
   it("a blocked swing Bleeds nobody", () => {
     const match = fight([swordsman(), foe("east", vec2(0, AREA_ADJACENT / 2))]);
     const log = attacked(match, "sword", "deflect-arrows");
@@ -235,6 +248,19 @@ describe("Gladiator's Defense (#1329)", () => {
     expect(backlash(log)).toEqual(Array.from({ length: blocked }, () => 29));
   });
 
+  it("each counter is its own message from the Warrior, cause skill, one damage on the attacker (#5601)", () => {
+    const match = fight([swordsman()]);
+    const log = attacked(match, "sword", "gladiators-defense");
+    const counters = log.filter((entry) => entry.skillId === "warrior.gladiators-defense");
+    expect(counters.length).toBe(blocksOnWarrior(log));
+    for (const entry of counters) {
+      expect(entry.cause).toBe("skill");
+      expect(entry.sourceId).toBe("w");
+      expect(entry.events.filter((event) => event.kind === "damage")).toEqual([
+        expect.objectContaining({ targetId: "sword" }),
+      ]);
+    }
+  });
   it("a blocked arrow deals nothing", () => {
     const match = fight([archer()]);
     const log = attacked(match, "bow", "gladiators-defense");
