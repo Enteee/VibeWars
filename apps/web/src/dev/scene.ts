@@ -743,7 +743,8 @@ const LOCK_EVERY = 16;
 const LOCKOUT_EVERY = 0.25;
 /**
  * `?rituals`' payoffs in turn (#5607): the skill, the body it lands on by index (an ally
- * and a foe knocked down, a foe casting, an ally swinging) and how many messages at once.
+ * and a foe knocked down, a foe casting, an ally swinging, two standing clear of the
+ * crowd scene's block) and how many messages at once.
  */
 const RITUAL_PAYOFFS: readonly (readonly [string, number, number])[] = [
   ["ranger.brambles", 1, 1],
@@ -754,9 +755,9 @@ const RITUAL_PAYOFFS: readonly (readonly [string, number, number])[] = [
   ["ranger.pestilence", 3, 1],
   ["ranger.famine", 1, 1],
   ["ranger.pestilence", 9, 1],
-  ["ranger.predatory-season", 10, 1],
+  ["ranger.predatory-season", 13, 1],
   ["ranger.edge-of-extinction", 3, 1],
-  ["ranger.lacerate", 9, 1],
+  ["ranger.lacerate", 12, 1],
   ["ranger.predatory-season", 3, 1],
   ["ranger.edge-of-extinction", 1, 1],
   ["ranger.lacerate", 1, 1],
