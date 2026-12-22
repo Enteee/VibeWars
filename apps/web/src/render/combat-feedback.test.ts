@@ -33,6 +33,7 @@ import {
   type SpiritPayment,
   spiritPaymentsOf,
   strikeInSnapshot,
+  strikeSourceId,
   swingFlashFor,
   turnBeatsOf,
   type SignatureStrike,
@@ -1072,6 +1073,7 @@ describe("signature strikes (#5279)", () => {
       stepped: false,
       casterDown: false,
       fallen: [],
+      bearerId: undefined,
     });
   });
 
@@ -4204,5 +4206,202 @@ describe("Channeling's hand strikes: Gaze from Beyond's blind and Essence Strike
     expect(gained[0]?.hits).toMatchObject([{ id: "them", targeted: true, damage: 1 }]);
     const full = route(strikeBy("ritualist.essence-strike", [damage]));
     expect(full[0]?.energy).toBe(false);
+  });
+});
+
+describe("Channeling past the foe: the rage's bearer, the siphon's spirit, the rift's burst (#5647)", () => {
+  const route = (message: CombatMessage, snapshot: MatchSnapshot = SNAPSHOT): SignatureStrike[] => {
+    const strikes: SignatureStrike[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: () => undefined,
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: (struck) => strikes.push(struck),
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        addSignetConsumed: () => undefined,
+        seenSpirit: () => undefined,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
+        addLifeBurst: () => undefined,
+        addDestructionBurst: () => undefined,
+        addSpiritTurns: () => undefined,
+        lightSpirits: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      message,
+      snapshot,
+      0,
+      { floatingText: true },
+    );
+    return strikes;
+  };
+  const by = (
+    skillId: string,
+    events: CombatMessage["events"],
+    area?: CombatMessage["area"],
+  ): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+    ...(area === undefined ? {} : { area }),
+  });
+  const damage = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "damage",
+    targetId,
+    amount: 41,
+    unreduced: 41,
+    critical: false,
+  });
+  const raging = (casterId: string) => ({
+    id: "ancestors-rage" as StatusId,
+    endsAt: 3,
+    durationSeconds: 3,
+    casterId,
+  });
+  const wearing = (id: string, ...casters: string[]): PlayerSnapshot => ({
+    ...player(id),
+    statuses: casters.map(raging),
+  });
+  const pulse = by("ritualist.ancestors-rage", [damage("them")]);
+  const rageArt = signatureOf("ritualist.ancestors-rage")?.impact;
+
+  it("sets bearerId to the one player wearing ancestors-rage from the strike's caster", () => {
+    const strike = signatureStrikeOf(pulse);
+    if (strike === undefined || rageArt === undefined) {
+      throw new Error("Ancestors' Rage has an impact");
+    }
+    expect(strike.bearerId).toBeUndefined();
+    const at = (players: PlayerSnapshot[]) =>
+      strikeInSnapshot(strike, rageArt, { ...SNAPSHOT, players: [player("me"), ...players] })
+        .bearerId;
+    expect(at([wearing("ally", "me"), player("them")])).toBe("ally");
+    // Another caster's rage, none, and two bearers: no join.
+    expect(at([wearing("ally", "other"), player("them")])).toBeUndefined();
+    expect(at([player("ally"), player("them")])).toBeUndefined();
+    expect(at([wearing("ally", "me"), wearing("other-ally", "me")])).toBeUndefined();
+    // On herself: her own status, her own casterId.
+    const self = strikeInSnapshot(strike, rageArt, {
+      ...SNAPSHOT,
+      players: [wearing("me", "me"), player("them")],
+    });
+    expect(self.bearerId).toBe("me");
+    // Through the feedback, as a match plays it.
+    const routed = route(pulse, {
+      ...SNAPSHOT,
+      players: [player("me"), wearing("ally", "me"), player("them")],
+    });
+    expect(routed[0]?.bearerId).toBe("ally");
+  });
+
+  it("leaves bearerId undefined for an art without bearerStatus", () => {
+    const burn = by("ritualist.spirit-burn", [
+      { kind: "skill-used", casterId: "me", skillId: "ritualist.spirit-burn", targetId: "them" },
+      damage("them"),
+    ]);
+    const strike = signatureStrikeOf(burn);
+    const art = signatureOf("ritualist.spirit-burn")?.impact;
+    if (strike === undefined || art === undefined) {
+      throw new Error("Spirit Burn has an impact");
+    }
+    expect(art.bearerStatus).toBeUndefined();
+    const snapshot = { ...SNAPSHOT, players: [player("me"), wearing("them", "me")] };
+    expect(strikeInSnapshot(strike, art, snapshot).bearerId).toBeUndefined();
+  });
+
+  it("gives the bearer as the strike's source, before Tainted Flesh's rule, and keeps Tainted Flesh's", () => {
+    const strike = signatureStrikeOf(pulse);
+    if (strike === undefined) {
+      throw new Error("Ancestors' Rage makes a strike");
+    }
+    const body = (id: string, x: number, statuses: { id: string }[] = []) => ({
+      id,
+      position: { x, y: 100 },
+      radius: 14,
+      statuses,
+    });
+    const bodies = [body("me", 0), body("ally", 200), body("them", 240)];
+    expect(strikeSourceId({ ...strike, bearerId: "ally" }, bodies)).toBe("ally");
+    expect(strikeSourceId(strike, bodies)).toBeUndefined();
+    const tainted = signatureStrikeOf(
+      by("necromancer.tainted-flesh", [
+        { kind: "status-applied", targetId: "them", statusId: "disease", durationSeconds: 10 },
+      ]),
+    );
+    if (tainted === undefined) {
+      throw new Error("Tainted Flesh makes a strike");
+    }
+    const withBearer = [...bodies, body("bearer", 260, [{ id: "tainted-flesh" }])];
+    expect(strikeSourceId(tainted, withBearer)).toBe("bearer");
+  });
+
+  it("makes Spirit Siphon's spirit a hit with energyLost 1 on energy-loss, with no energy-gain", () => {
+    const snapshot = { ...SNAPSHOT, players: [player("me"), player("them"), player("ghost")] };
+    const drained = route(
+      by("ritualist.spirit-siphon", [
+        { kind: "skill-used", casterId: "me", skillId: "ritualist.spirit-siphon", targetId: "me" },
+        { kind: "energy-loss", targetId: "ghost", amount: 12 },
+      ]),
+      snapshot,
+    );
+    expect(drained).toHaveLength(1);
+    expect(drained[0]?.energy).toBe(false);
+    expect(drained[0]?.hits).toMatchObject([{ id: "ghost", energyLost: 1, damage: 0 }]);
+    const gained = route(
+      by("ritualist.spirit-siphon", [
+        { kind: "skill-used", casterId: "me", skillId: "ritualist.spirit-siphon", targetId: "me" },
+        { kind: "energy-loss", targetId: "ghost", amount: 12 },
+        { kind: "energy-gain", targetId: "me", amount: 6 },
+      ]),
+      snapshot,
+    );
+    expect(gained[0]?.energy).toBe(true);
+  });
+
+  it("hands Spirit Rift's burst to addSignatureStrike with its area; the cast yields no hit", () => {
+    const area = { x: 240, y: 180, radius: 40 };
+    const burst = route(
+      by(
+        "ritualist.spirit-rift",
+        [
+          damage("them"),
+          {
+            kind: "status-applied",
+            targetId: "them",
+            statusId: "cracked-armor",
+            durationSeconds: 16.2,
+          },
+        ],
+        area,
+      ),
+    );
+    expect(burst).toHaveLength(1);
+    expect(burst[0]?.area).toEqual(area);
+    expect(burst[0]?.hits).toMatchObject([{ id: "them", damage: 1, applied: ["cracked-armor"] }]);
+    const cast = route(
+      by("ritualist.spirit-rift", [
+        { kind: "skill-used", casterId: "me", skillId: "ritualist.spirit-rift", targetId: "them" },
+      ]),
+    );
+    expect(cast.flatMap((struck) => struck.hits)).toEqual([]);
   });
 });

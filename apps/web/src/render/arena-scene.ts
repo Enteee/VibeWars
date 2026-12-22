@@ -514,6 +514,7 @@ import { layerZoom, mapLayerChanged, type MapLayer } from "./map-layer.js";
 import { shakeIfSeen } from "./camera-shake.js";
 import {
   playsAtCaster,
+  strikeSourceId,
   type DiseaseRun,
   type SignatureStrike,
   type SpiritPayment,
@@ -618,7 +619,6 @@ import { shrineGround, shrineOccluders, shrinePlinth, shrineVessel } from "./shr
 import {
   paintWalkAir,
   paintWalkGround,
-  taintedSourceOf,
   WALK_SECONDS,
   walkBounds,
   type DiseaseWalk,
@@ -1049,8 +1049,6 @@ const FLOATING_FONT_SIZE: Readonly<Record<FloatingText["weight"], string>> = {
   normal: "13px",
   critical: "17px",
 };
-/** Tainted Flesh (#5414): the one strike drawn from the body it came from. */
-const TAINTED_FLESH_ID = "necromancer.tainted-flesh";
 const INK = "#d7dee8";
 /**
  * The outline under every floating number and cue: `BODY_EDGE` as a CSS
@@ -2503,14 +2501,11 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * The body a strike came from (#5414), where its art draws from there:
-   * for Tainted Flesh, the bearer its first hit, the attacker, struck.
+   * its bearer when the strike names one (#5647), Ancestors' Rage's; for
+   * Tainted Flesh, the bearer its first hit, the attacker, struck.
    */
   private sourceOf(strike: SignatureStrike): string | undefined {
-    if (strike.skillId !== TAINTED_FLESH_ID) {
-      return undefined;
-    }
-    const attacker = this.snapshot.actors.find((actor) => actor.id === strike.hits[0]?.id);
-    return attacker === undefined ? undefined : taintedSourceOf(attacker, this.snapshot.actors);
+    return strikeSourceId(strike, this.snapshot.actors);
   }
 
   /** A message disabled skills (#5373): its marks start now on the match clock. */
