@@ -4654,3 +4654,77 @@ describe("Spawning Power board I: the fields the gifts key on (#5671)", () => {
     expect(strikes[0]).toMatchObject({ energy: true, hits: [{ id: "me", marked: true }] });
   });
 });
+
+describe("Spawning Power board I: the creation triggers' fields (#5672)", () => {
+  const by = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const strikeOf = (message: CombatMessage) => {
+    const struck = signatureStrikeOf(message);
+    if (struck === undefined) {
+      throw new Error(`${message.skillId} makes a strike`);
+    }
+    return struck;
+  };
+  const damage = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "damage",
+    targetId,
+    amount: 56,
+    unreduced: 56,
+    critical: false,
+  });
+
+  it("hands the scene a Boon trigger with her healed hit and energy, not on its caster", () => {
+    const struck = strikeOf(
+      by("ritualist.boon-of-creation", [
+        { kind: "heal", targetId: "me", amount: 41 },
+        { kind: "energy-gain", targetId: "me", amount: 5 },
+      ]),
+    );
+    expect(struck).toMatchObject({
+      onCaster: false,
+      energy: true,
+      hits: [{ id: "me", healed: 1 }],
+    });
+  });
+
+  it("gives a Boon trigger at full Health no hit, only energy, played at her", () => {
+    const struck = strikeOf(
+      by("ritualist.boon-of-creation", [{ kind: "energy-gain", targetId: "me", amount: 5 }]),
+    );
+    expect(struck).toMatchObject({ onCaster: false, energy: true, hits: [] });
+    const art = signatureOf("ritualist.boon-of-creation")?.impact;
+    expect(art).toBeDefined();
+    if (art !== undefined) {
+      expect(playsAtCaster(struck, art)).toBe(true);
+    }
+  });
+
+  it("hands the scene an Explosive Growth trigger as a hit on each foe struck, no area", () => {
+    const struck = strikeOf(by("ritualist.explosive-growth", [damage("foe-1"), damage("foe-2")]));
+    expect(struck.area).toBeUndefined();
+    expect(struck.hits).toMatchObject([
+      { id: "foe-1", damage: 1 },
+      { id: "foe-2", damage: 1 },
+    ]);
+  });
+
+  it("makes a Spirit's Gift removal its own hit, beside the healed ally", () => {
+    const struck = strikeOf(
+      by("ritualist.spirits-gift", [
+        { kind: "heal", targetId: "ally-1", amount: 41 },
+        { kind: "status-removed", targetId: "ally-2", statusId: "bleeding" },
+      ]),
+    );
+    expect(struck.hits).toMatchObject([
+      { id: "ally-1", healed: 1, removed: 0 },
+      { id: "ally-2", healed: 0, removed: 1 },
+    ]);
+  });
+});

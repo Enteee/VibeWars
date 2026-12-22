@@ -65,7 +65,9 @@ export type SpiritMark =
   | "the crossed shards"
   | "the cup"
   | "the star"
-  | "the pinch";
+  | "the pinch"
+  // Spawning Power board I's aura spirit (#5672).
+  | "the raised chevrons";
 
 /** A binding spirit's kind: its stance and mark, and for Life's and Destruction's urn the iron lid (#5570). */
 export interface SpiritKind {
@@ -104,6 +106,8 @@ export const SPIRIT_KINDS: Readonly<Record<string, SpiritKind>> = {
   "ritualist.bloodsong": { stance: "shot", mark: "the cup" },
   "ritualist.destruction": { stance: "urn", mark: "the star", lid: true },
   "ritualist.agony": { stance: "aura", mark: "the pinch" },
+  // Spawning Power board I (#5672): Empowerment, three stakes.
+  "ritualist.empowerment": { stance: "aura", mark: "the raised chevrons" },
 };
 
 /** The kind of a spirit summoned by `skillId`; `undefined` for none or one not in `SPIRIT_KINDS`. */
@@ -956,6 +960,25 @@ const GLYPHS: Readonly<Record<SpiritMark, readonly Glyph[]>> = {
       ],
     },
     { dot: [0, 0, 0.9] },
+  ],
+  // Two chevrons stacked, pointing up (#5672).
+  "the raised chevrons": [
+    {
+      line: [
+        [-2.6, -0.2],
+        [0, -2.6],
+        [2.6, -0.2],
+      ],
+      width: 1.2,
+    },
+    {
+      line: [
+        [-2.6, 2.4],
+        [0, 0],
+        [2.6, 2.4],
+      ],
+      width: 1.2,
+    },
   ],
 };
 

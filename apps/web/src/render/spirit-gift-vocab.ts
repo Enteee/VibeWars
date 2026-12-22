@@ -14,13 +14,21 @@
  *   shoulders, every flake under its place on the dome; the band crumbling
  *   off and its ash falling to the feet.
  *
+ * - **The counted cleanse** (#5672): board C's flakes off the shoulders,
+ *   one per condition removed, drifting out level.
+ * - **The upright shard** (#5672): board F's shard dropped in from
+ *   straight over the body, pointing at nothing.
+ *
  * At 1 px per unit, as the study's board. Nothing reaches a body's line:
  * the dome is held under it by `shellSize`, and the forming only climbs to
  * the dome and the shed only falls.
  */
 
 import { type Rnd } from "./dark-strikes.js";
+import { clamp01 } from "./fire-signatures.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
+import { type ChannelBody, shardIn } from "./spirit-channel-vocab.js";
+import { underBar } from "./spirit-mend-vocab.js";
 import { dome, paintLinks, shellSize } from "./spirit-weapon-vocab.js";
 import {
   along,
@@ -574,4 +582,70 @@ export function shellShed(
     flake(painter, p, 1.6, rnd, 0.9 * (1 - t * 0.4));
   }
   ashPile(painter, feet, Math.round(t * 6), rnd, 0.9);
+}
+
+// --- The creation payoffs (#5672) -------------------------------------------------------
+
+/** Where the counted cleanse leaves a body, a share of its height over the feet: the shoulders. */
+export const CLEANSE_SHOULDERS = 16 / 30;
+/** How far out a cleanse flake's trail starts, and how far its flake drifts, px from the middle. */
+export const CLEANSE_START = 6;
+export const CLEANSE_FROM = 9;
+export const CLEANSE_TO = 21;
+/** How far a cleanse flake lifts as it drifts, px at most, and how far apart its rows are. */
+export const CLEANSE_LIFT = 2;
+export const CLEANSE_ROW = 4;
+/** A cleanse flake's radius, px. */
+const CLEANSE_FLAKE = 2;
+
+/**
+ * The counted cleanse (the study's `cleanseOf`), `t` 0..1 of its drift:
+ * one flake per condition removed (`n`, a count of events, never an
+ * amount) off alternate shoulders of the body at `at`, `tall` high, in
+ * rows of two, each drifting out level and lifting at most
+ * `CLEANSE_LIFT`, with a short pale trail, fading by 40%. Held under the
+ * body's line. Board C's own `cleanse`, drifting up, is another look.
+ */
+export function countedCleanse(
+  painter: SignaturePainter,
+  at: Point,
+  tall: number,
+  n: number,
+  t: number,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  const k = clamp01(t);
+  const held = underBar(painter, at, tall);
+  const shoulders = at.y - tall * CLEANSE_SHOULDERS;
+  for (let index = 0; index < n; index += 1) {
+    const side = index % 2 === 0 ? -1 : 1;
+    const y = shoulders + Math.floor(index / 2) * CLEANSE_ROW;
+    const p = {
+      x: at.x + side * (CLEANSE_FROM + (CLEANSE_TO - CLEANSE_FROM) * k),
+      y: y - CLEANSE_LIFT * k,
+    };
+    flake(held, p, CLEANSE_FLAKE, rnd, 0.95 * (1 - 0.4 * k) * alpha);
+    held.lineStyle(0.6, ASH_PALE, 0.5 * (1 - k * 0.5) * alpha);
+    held.lineBetween(at.x + side * CLEANSE_START, y, p.x - side * 2, p.y);
+  }
+}
+
+/** How far over a body's feet the upright shard is thrown from, px at least. */
+export const GROWTH_RISE = 60;
+
+/**
+ * The upright shard (the study's `growthShard`): board F's `shardIn`,
+ * unlit, thrown from straight over `body`, so it stands upright in it and
+ * points at no creature, no urn and no foe. Thrown from at least the
+ * body's height, so it points down on the tallest body too.
+ */
+export function growthShard(
+  painter: SignaturePainter,
+  body: ChannelBody,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  const from = { x: body.at.x, y: body.at.y - Math.max(GROWTH_RISE, body.tall) };
+  shardIn(painter, body, from, rnd, { lit: false, alpha });
 }
