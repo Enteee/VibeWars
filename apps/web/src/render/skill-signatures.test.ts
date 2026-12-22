@@ -475,6 +475,8 @@ describe("the signature registry (#5272)", () => {
  * Offering's gather only with `energy` and its price only on `casterPaid`,
  * each a still for its life under reduced motion: spirit-rest-ashes.test.ts
  * tests them.
+ * So is Spirit Channeling's gather (#5671), 7F1's as it is, only with
+ * `energy`: spirit-gifts.test.ts tests it.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -677,6 +679,7 @@ const FLOURISHES: readonly string[] = [
   "ritualist.cruel-was-daoshen",
   "ritualist.destructive-was-glaive",
   "ritualist.offering-of-spirit",
+  "ritualist.spirit-channeling",
 ];
 
 /**
