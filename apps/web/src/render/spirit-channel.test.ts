@@ -196,8 +196,9 @@ describe("Channeling board F's kinds (#5635)", () => {
     for (const [id, kind] of Object.entries(EARLIER)) {
       expect(SPIRIT_KINDS[id], id).toEqual(kind);
     }
-    expect(Object.keys(SPIRIT_KINDS).sort()).toEqual(
-      [...Object.keys(EARLIER), ...Object.keys(CHANNELERS)].sort(),
+    // The whole table, board I's Empowerment with it, is spirit-bindings.test.ts's (#5672).
+    expect(Object.keys(SPIRIT_KINDS)).toEqual(
+      expect.arrayContaining([...Object.keys(EARLIER), ...Object.keys(CHANNELERS)]),
     );
   });
 

@@ -178,9 +178,13 @@ describe("the spirit bindings (#5511)", () => {
     }
   });
 
-  it("maps each of the twenty-one to its stance and mark, an unknown id to none", () => {
-    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(21);
-    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(21);
+  it("maps each of the twenty-two to its stance and mark, an unknown id to none", () => {
+    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(22);
+    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(22);
+    expect(spiritKind("ritualist.empowerment")).toEqual({
+      stance: "aura",
+      mark: "the raised chevrons",
+    });
     expect(spiritKind("ritualist.pain")).toEqual({ stance: "shot", mark: "one shard" });
     expect(spiritKind("ritualist.shelter")).toEqual({ stance: "aura", mark: "the roof" });
     expect(spiritKind("ritualist.restoration")).toEqual({ stance: "urn", mark: "the urn" });
@@ -190,6 +194,23 @@ describe("the spirit bindings (#5511)", () => {
     const bare = spirit({ skillId: undefined });
     expect(both((p) => paintSpiritGround(p, bare))).toEqual([]);
     expect(both((p) => paintSpiritMark(p, bare, true))).toEqual([]);
+  });
+
+  it("stands Empowerment inside three stakes, wearing two chevrons pointing up (#5672)", () => {
+    const empowerment = spirit({ skillId: "ritualist.empowerment" });
+    const stakes = both((p) => paintSpiritGround(p, empowerment)).filter(
+      (mark) => mark.name === "strokeCircle" && mark.colour === IRON,
+    );
+    expect(stakes).toHaveLength(3);
+    const chevrons = both((p) => paintSpiritMark(p, empowerment, false)).filter(
+      (mark) => mark.name === "strokePoints" && mark.colour === IRON,
+    );
+    expect(chevrons).toHaveLength(2);
+    for (const chevron of chevrons) {
+      const [left, apex, right] = chevron.points;
+      expect(apex?.y ?? 0).toBeLessThan(left?.y ?? 0);
+      expect(apex?.y ?? 0).toBeLessThan(right?.y ?? 0);
+    }
   });
 
   it("stands a shooter on one stake, a holder inside three, Restoration on the urn", () => {

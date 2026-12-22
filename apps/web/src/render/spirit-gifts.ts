@@ -6,12 +6,26 @@ import type { Box } from "./graphics-cull.js";
 import type {
   CastArt,
   CastFrame,
+  ImpactArt,
+  ImpactFrame,
+  ImpactHit,
   OnBodyArt,
   OnBodyFrame,
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
+  gatherBounds,
+  gatherCasterBounds,
+  SHARDS_SECONDS,
+  shardsBounds,
+  SPIRIT_GATHER,
+} from "./spirit-channel.js";
+import {
+  CLEANSE_LIFT,
+  CLEANSE_SHOULDERS,
+  CLEANSE_TO,
+  countedCleanse,
   type Dome,
   domeOf,
   type Family,
@@ -20,6 +34,7 @@ import {
   GIFTS,
   type GiftTag,
   giftShell,
+  growthShard,
   paintGiftTag,
   SHED_FALL,
   SHED_OUT,
@@ -31,6 +46,8 @@ import {
   tagSlot,
 } from "./spirit-gift-vocab.js";
 import { bearerArt } from "./spirit-hexes.js";
+import { mend } from "./spirit-mend-vocab.js";
+import { MEND_SECONDS, pulseBounds, TALLEST_BODY } from "./spirit-menders.js";
 import { ashDrift, PILE_REACH } from "./spirit-vocab.js";
 import { barLine, SHELL_OUT, shouldersAt, underLine } from "./spirit-weapon-vocab.js";
 import { handSeat, SETTLE_LIT_SECONDS, SETTLE_SECONDS, SHED_SECONDS } from "./spirit-weapons.js";
@@ -56,6 +73,11 @@ import { CASTER_TALL, chestAt } from "./steel-vocab.js";
  *   or Renewing Memories is worn beside an item.
  * - **The shed**: the last of the seated family crumbles off and falls to
  *   the feet; any other drops its tag.
+ *
+ * - **The creation payoffs** (#5672): Boon of Creation's climb and gather,
+ *   Explosive Growth's upright shards and Spirit's Gift's climb and counted
+ *   cleanse, each its enchantment's own `impact` on the trigger's message,
+ *   drawn at its hits and never from the creature that set it off.
  *
  * "If a spirit is near" is never computed here, and no amount drives a look.
  */
@@ -291,3 +313,159 @@ export function giftEnchantment(tag: GiftTag): Required<Pick<SkillSignature, "ca
   LOOKS.add(statusId);
   return { cast: FORMINGS[family], onBody: GIFT_WORN };
 }
+
+// --- The creation payoffs (#5672) -------------------------------------------------------
+
+/** The share of a payoff at its end over which it fades. */
+const PAYOFF_FADE = 0.2;
+
+function payoffFade(t: number, reducedMotion: boolean): number {
+  return reducedMotion ? 1 : 1 - clamp01((t - (1 - PAYOFF_FADE)) / PAYOFF_FADE);
+}
+
+/** How far a payoff is, 0..1, over `seconds`: whole under reduced motion. */
+function payoffAt(frame: ImpactFrame, seconds: number): number {
+  return frame.reducedMotion ? 1 : clamp01(frame.age / seconds);
+}
+
+function union(...boxes: Box[]): Box {
+  return {
+    left: Math.min(...boxes.map((box) => box.left)),
+    top: Math.min(...boxes.map((box) => box.top)),
+    right: Math.max(...boxes.map((box) => box.right)),
+    bottom: Math.max(...boxes.map((box) => box.bottom)),
+  };
+}
+
+function healedOf(frame: ImpactFrame): ImpactHit[] {
+  return frame.hits.filter((hit) => hit.healed >= 1);
+}
+
+/** Board C's climb at each of `hits`, from its feet, over `MEND_SECONDS`: no thread, no hand fall. */
+function paintClimbs(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hits: readonly ImpactHit[],
+): void {
+  if (frame.age >= MEND_SECONDS) {
+    return;
+  }
+  const t = payoffAt(frame, MEND_SECONDS);
+  const alpha = payoffFade(t, frame.reducedMotion);
+  hits.forEach((hit, index) => {
+    mend(painter, hit.at, hit.tall, t, seeded(frame.seed + 97 + index), alpha);
+  });
+}
+
+/** Everything the counted cleanse paints round a body at `x`, `y`: its rows on the tallest body. */
+function cleanseBounds(x: number, y: number): Box {
+  const side = CLEANSE_TO + 3;
+  return {
+    left: x - side,
+    top: y - TALLEST_BODY * CLEANSE_SHOULDERS - CLEANSE_LIFT - 3,
+    right: x + side,
+    bottom: y + 3,
+  };
+}
+
+/**
+ * Boon of Creation's payoff (#5672), on the trigger's own message: the
+ * climb at her own `healed` hit and 7F1's gather at her hand on
+ * `energy`. At full Health the gather alone, played at her by
+ * `energyOnly`; at full Energy the climb alone. Her cast message: nothing.
+ */
+export const BOON_PAYOFF: ImpactArt = {
+  life: (frame) =>
+    Math.max(healedOf(frame).length > 0 ? MEND_SECONDS : 0, SPIRIT_GATHER.life(frame)),
+  paintGround() {
+    // The climb and the gather are in the air, on her.
+  },
+  paintAir(painter, frame) {
+    SPIRIT_GATHER.paintAir(painter, frame);
+    paintClimbs(painter, frame, healedOf(frame));
+  },
+  bounds: (x, y, radius) => union(pulseBounds(x, y, radius), gatherBounds(x, y, radius)),
+  casterBounds: gatherCasterBounds,
+  hitBounds: (at) => pulseBounds(at.x, at.y, 0),
+  energyOnly: true,
+};
+
+function struckOf(frame: ImpactFrame): ImpactHit[] {
+  return frame.hits.filter((hit) => hit.damage >= 1);
+}
+
+/** Everything an upright shard paints in a foe at `x`, `y`, on the tallest body. */
+function growthBounds(x: number, y: number, radius: number): Box {
+  return shardsBounds(undefined, {
+    at: { x, y },
+    tall: TALLEST_BODY,
+    radius: Math.max(radius, ACTOR_RADIUS),
+  });
+}
+
+/**
+ * Explosive Growth's payoff (#5672): an upright shard standing in each
+ * foe with `damage`, thrown from straight over it, the same for any
+ * count. The creature's place is not on the wire, so nothing points at
+ * it. Her cast message: nothing.
+ */
+export const GROWTH_SHARDS: ImpactArt = {
+  life: (frame) => (struckOf(frame).length > 0 ? SHARDS_SECONDS : 0),
+  paintGround() {
+    // The shards stand in the foes.
+  },
+  paintAir(painter, frame) {
+    if (frame.age >= SHARDS_SECONDS) {
+      return;
+    }
+    const alpha = payoffFade(payoffAt(frame, SHARDS_SECONDS), frame.reducedMotion);
+    struckOf(frame).forEach((hit, index) => {
+      growthShard(
+        painter,
+        { at: hit.at, tall: hit.tall, radius: ACTOR_RADIUS },
+        seeded(frame.seed + 101 + index),
+        alpha,
+      );
+    });
+  },
+  bounds: growthBounds,
+  hitBounds: (at) => growthBounds(at.x, at.y, 0),
+};
+
+/**
+ * Spirit's Gift's payoff (#5672): the climb on each hit with `healed`,
+ * hers included, and the counted cleanse on each with `removed`, one flake
+ * per condition. An ally at full Health with a condition: the flakes
+ * alone, its hit made by `removalHits`. Her cast message: nothing.
+ */
+export const GIFT_PAYOFF: ImpactArt = {
+  life: (frame) =>
+    frame.hits.some((hit) => hit.healed >= 1 || hit.removed >= 1) ? MEND_SECONDS : 0,
+  paintGround() {
+    // The climbs and the flakes are on the allies.
+  },
+  paintAir(painter, frame) {
+    paintClimbs(painter, frame, healedOf(frame));
+    if (frame.age >= MEND_SECONDS) {
+      return;
+    }
+    const t = payoffAt(frame, MEND_SECONDS);
+    const alpha = payoffFade(t, frame.reducedMotion);
+    frame.hits.forEach((hit, index) => {
+      if (hit.removed >= 1) {
+        countedCleanse(
+          painter,
+          hit.at,
+          hit.tall,
+          hit.removed,
+          t,
+          seeded(frame.seed + 103 + index),
+          alpha,
+        );
+      }
+    });
+  },
+  bounds: (x, y, radius) => union(pulseBounds(x, y, radius), cleanseBounds(x, y)),
+  hitBounds: (at) => union(pulseBounds(at.x, at.y, 0), cleanseBounds(at.x, at.y)),
+  removalHits: true,
+};

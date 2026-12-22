@@ -12,7 +12,7 @@ import {
   RENEWING_SURGE,
 } from "./spirit-rest.js";
 import { SPIRIT_GATHER } from "./spirit-channel.js";
-import { GIFT_WORN } from "./spirit-gifts.js";
+import { BOON_PAYOFF, GIFT_PAYOFF, GIFT_WORN, GROWTH_SHARDS } from "./spirit-gifts.js";
 import { ASH_PAYOUT, OFFERING } from "./spirit-rest-ashes.js";
 import {
   BOON_STRIKE,
@@ -330,21 +330,30 @@ describe("the signature registry (#5272)", () => {
     expect(onBodyOf(status)).toEqual({ skillId, art: signatureOf(skillId)?.onBody });
   });
 
+  /** The gift enchantments with an `impact`: Channeling's gather and the creation payoffs. */
+  const PAYOFFS: Readonly<Record<string, ImpactArt>> = {
+    "ritualist.spirit-channeling": SPIRIT_GATHER,
+    "ritualist.boon-of-creation": BOON_PAYOFF,
+    "ritualist.explosive-growth": GROWTH_SHARDS,
+    "ritualist.spirits-gift": GIFT_PAYOFF,
+  };
+
   it.each([
     ["spirit-channeling", "ritualist.spirit-channeling"],
     ["sight-beyond-sight", "ritualist.sight-beyond-sight"],
     ["ghostly-haste", "ritualist.ghostly-haste"],
     ["spirits-strength", "ritualist.spirits-strength"],
     ["renewing-memories", "ritualist.renewing-memories"],
+    ["boon-of-creation", "ritualist.boon-of-creation"],
+    ["explosive-growth", "ritualist.explosive-growth"],
+    ["spirits-gift", "ritualist.spirits-gift"],
   ] as const)(
-    "resolves %s to the gift look, its forming and its shell (#5671)",
+    "resolves %s to the gift look, its forming and its shell (#5671, #5672)",
     (status, skillId) => {
       const signature = signatureOf(skillId);
       expect(signature?.cast).toBeDefined();
       expect(signature?.onBody).toBe(GIFT_WORN);
-      expect(signature?.impact).toBe(
-        skillId === "ritualist.spirit-channeling" ? SPIRIT_GATHER : undefined,
-      );
+      expect(signature?.impact).toBe(PAYOFFS[skillId]);
       expect(onBodyOf(status)).toEqual({ skillId, art: GIFT_WORN });
     },
   );
@@ -477,6 +486,10 @@ describe("the signature registry (#5272)", () => {
  * tests them.
  * So is Spirit Channeling's gather (#5671), 7F1's as it is, only with
  * `energy`: spirit-gifts.test.ts tests it.
+ * So are the creation triggers' payoffs (#5672): Boon's climb only on her
+ * `healed` hit and its gather only with `energy`, Growth's shard only in a
+ * foe hurt, Gift's climb only on a hit healed and its flakes only on one
+ * cleansed: spirit-gifts.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -680,6 +693,9 @@ const FLOURISHES: readonly string[] = [
   "ritualist.destructive-was-glaive",
   "ritualist.offering-of-spirit",
   "ritualist.spirit-channeling",
+  "ritualist.boon-of-creation",
+  "ritualist.explosive-growth",
+  "ritualist.spirits-gift",
 ];
 
 /**
