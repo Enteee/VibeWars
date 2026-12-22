@@ -348,6 +348,9 @@ describe("the signature registry (#5272)", () => {
  * steel-blocks.test.ts tests it.
  * So are Predatory Season's feed and Lacerate's rake (#5632), drawn only on a
  * hit that healed or bled: steel-seasons.test.ts tests them.
+ * So are Healing Signet's breath (#5616), drawn only on a hit a heal reached,
+ * and Steady Stance's glint, only with the trigger's `energy`:
+ * steel-footing.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -520,6 +523,8 @@ const FLOURISHES: readonly string[] = [
   "warrior.bonettis-defense",
   "warrior.wary-stance",
   "warrior.deflect-arrows",
+  "warrior.healing-signet",
+  "warrior.steady-stance",
   "ritualist.spirit-burn",
   "ritualist.essence-strike",
   "ritualist.gaze-from-beyond",
