@@ -301,6 +301,9 @@ describe("the worn guards (#5600)", () => {
               ...ending(id, { ...frame, spentBy: "warrior.frenzy" }, age * 4),
             ];
             expect(over(b, [bearer]), where).toEqual([]);
+            // The spend's spark (#5704), against every body.
+            const spark = sparks(ending(id, { ...frame, spentBy: "warrior.frenzy" }, age * 4));
+            expect(over(spark, bodies), where).toEqual([]);
           }
         }
       }

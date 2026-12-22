@@ -22,6 +22,7 @@ import {
 } from "../spirit-heals.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
+import { riderSpell } from "../spirit-riders.js";
 import { HAND_STRIKE } from "../spirit-strikes.js";
 import { WEAPON_LAY, weaponSpell } from "../spirit-weapons.js";
 
@@ -106,6 +107,15 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.destruction": BINDING_RITUAL,
   "ritualist.agony": { cast: SPIRIT_BIND, impact: AGONY_PINCH },
   "ritualist.signet-of-spirits": { impact: SPIRIT_GATHER },
+  // Channeling board F, the weapon spells (#5636): board B's lay (Aggression's wrap round its own
+  // wrist), one plain band, the two-link cuff and the tag; Splinter's shards, the two cuts and the
+  // nightmare steal read the riders' messages.
+  "ritualist.weapon-of-aggression": riderSpell("aggression"),
+  "ritualist.splinter-weapon": riderSpell("splinter"),
+  "ritualist.warmongers-weapon": riderSpell("warmongers"),
+  "ritualist.wailing-weapon": riderSpell("wailing"),
+  "ritualist.nightmare-weapon": riderSpell("nightmare"),
+  "ritualist.weapon-of-fury": riderSpell("fury"),
   // Channeling board G, the hand strikes (#5646): the Ritualist throws the shard herself, the
   // release at the hand and the shard in the foe; Essence Strike's gather on Energy, Gaze from
   // Beyond's band on Blind. Spirit Burn's Burning is the renderer's; the other two have no payoff.

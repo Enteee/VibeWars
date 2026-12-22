@@ -101,6 +101,7 @@ import {
   TRANQUILITY,
   WINTER,
 } from "../steel-rituals.js";
+import { ENERGIZING_WIND, FERTILE_SEASON, PRIMAL_ECHOES, SYMBIOSIS } from "../steel-seasons.js";
 import {
   FAMINE,
   FAVORABLE_WINDS,
@@ -244,4 +245,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.infuriating-heat": INFURIATING_HEAT,
   "ranger.famine": FAMINE,
   "ranger.pestilence": PESTILENCE,
+  // Beast Mastery, the seasons and the costs: the fertile turf, the knot, the horseshoe and the seal-stone (#5631).
+  "ranger.fertile-season": FERTILE_SEASON,
+  "ranger.symbiosis": SYMBIOSIS,
+  "ranger.energizing-wind": ENERGIZING_WIND,
+  "ranger.primal-echoes": PRIMAL_ECHOES,
 };

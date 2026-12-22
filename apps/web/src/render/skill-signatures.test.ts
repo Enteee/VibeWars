@@ -148,6 +148,21 @@ describe("the signature registry (#5272)", () => {
   });
 
   it.each([
+    ["ritualist.weapon-of-aggression", false],
+    ["ritualist.splinter-weapon", true],
+    ["ritualist.warmongers-weapon", false],
+    ["ritualist.wailing-weapon", false],
+    ["ritualist.nightmare-weapon", true],
+    ["ritualist.weapon-of-fury", false],
+  ])("resolves %s with a cast, the rider on the blade and a strike (#5636)", (id, atCaster) => {
+    const signature = signatureOf(id);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.onBody?.wantsTip).toBe(true);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(atCaster);
+  });
+
+  it.each([
     "ritualist.spirit-burn",
     "ritualist.essence-strike",
     "ritualist.gaze-from-beyond",
@@ -266,6 +281,10 @@ describe("the signature registry (#5272)", () => {
  * only on a hit that lost health, the signet's gather only with the frame's
  * `energy`, each a still for its life under reduced motion:
  * spirit-channel.test.ts tests them.
+ * So are Channeling's weapon spells (#5636), whose strike draws only
+ * Splinter's shards at each foe its rider splashed, the cut on an
+ * interrupted hit, or Nightmare's steal back with both its ends, each a
+ * still for its life under reduced motion: spirit-riders.test.ts tests them.
  * So are Channeling's hand strikes (#5646): the release and the shard drawn
  * only on the `targeted` hit with damage, the gather only with `energy`,
  * the band only on `blind`, each a still for its life under reduced motion:
@@ -435,6 +454,12 @@ const FLOURISHES: readonly string[] = [
   "ranger.pestilence",
   "ritualist.agony",
   "ritualist.signet-of-spirits",
+  "ritualist.weapon-of-aggression",
+  "ritualist.splinter-weapon",
+  "ritualist.warmongers-weapon",
+  "ritualist.wailing-weapon",
+  "ritualist.nightmare-weapon",
+  "ritualist.weapon-of-fury",
   "warrior.bonettis-defense",
   "warrior.wary-stance",
   "ritualist.spirit-burn",
