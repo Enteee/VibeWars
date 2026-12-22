@@ -164,3 +164,45 @@ describe("the knockdowns' events, what their signatures key on (#5553)", () => {
     expect(standing).not.toContain("status-removed");
   });
 });
+
+describe("Steady Stance's stop, what its signature keys on (#5616)", () => {
+  /** Backbreaker into `t` on Steady Stance with `t`'s Energy at `energy`: every entry of the tick it lands. */
+  function stopped(energy: "full" | "short"): CombatLogEntry[] {
+    const sim = arena();
+    const target = combatant(sim, "t");
+    target.statuses.apply("steady-stance", 1000, "t", NO_RANKS);
+    target.energy = energy === "full" ? target.maxEnergy : 0;
+    const slot = [HAMMER_BASH, BACKBREAKER, WATCH_YOURSELF].indexOf(BACKBREAKER);
+    expect(sim.requestSkill("w", slot)?.check).toEqual({ ok: true });
+    for (let tick = 0; tick < 3 / DT; tick += 1) {
+      const log = sim.step(DT).log;
+      if (log.some(({ skillId }) => skillId === BACKBREAKER)) {
+        return [...log];
+      }
+    }
+    throw new Error("Backbreaker never resolved");
+  }
+  const trigger = (log: readonly CombatLogEntry[]) =>
+    log.find((entry) => entry.cause === "skill" && entry.skillId === "warrior.steady-stance");
+
+  it("below max Energy logs the Warrior's own message: an energy-gain on it, under warrior.steady-stance", () => {
+    const entry = trigger(stopped("short"));
+    expect(entry?.sourceId).toBe("t");
+    expect(entry?.events).toContainEqual(
+      expect.objectContaining({ kind: "energy-gain", targetId: "t" }),
+    );
+  });
+
+  it("at full Energy gains none: nothing but the adrenaline the wire drops is left in it", () => {
+    const log = stopped("full");
+    expect(log.flatMap(({ events }) => events)).toContainEqual({
+      kind: "status-removed",
+      targetId: "t",
+      statusId: "steady-stance",
+    });
+    const entry = trigger(log);
+    const kinds = entry?.events.map(({ kind }) => kind) ?? [];
+    expect(kinds).not.toContain("energy-gain");
+    expect(kinds.every((kind) => kind === "adrenaline-gained")).toBe(true);
+  });
+});

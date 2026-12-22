@@ -198,7 +198,7 @@ export function sparkPlace(frame: OnBodyFrame): Point | undefined {
 }
 
 /** The stride: two spurs on the band's back along `moving`, or one folded behind `facing` standing. */
-function paintStride(
+export function paintStride(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   at: Point,
@@ -228,6 +228,13 @@ function paintStride(
       stroke(painter, [left, tip, right], ELITE_WIDTH, ELITE_GOLD, alpha);
     }
   }
+}
+
+/** The stride's first spur's tip round feet `at`: where board K's drill lights it (#5616). */
+export function strideTip(frame: OnBodyFrame, at: Point): Point {
+  const way = frame.moving ?? frame.facing;
+  const shape = frame.moving === undefined ? SPUR_FOLDED : SPUR;
+  return step(at, way, -(frame.radius + SPUR_BACK) + shape.tip);
 }
 
 /** The charge: a chevron round from `facing` on the weapon hand's side, pointing along it. */
@@ -280,7 +287,7 @@ function plateOf(
 }
 
 /** The teeth: three of `tooth` off the band's front, the middle gold-haired on an elite. They hold still. */
-function paintTeeth(
+export function paintTeeth(
   painter: SignaturePainter,
   frame: OnBodyFrame,
   at: Point,
@@ -322,6 +329,14 @@ function paintTeeth(
       stroke(painter, [out(0, base + 0.6), out(0, tip - 1)], ELITE_WIDTH, ELITE_GOLD, alpha);
     }
   }
+}
+
+/** The three teeth's tips round feet `at`: where board K's drill lights them (#5616). */
+export function teethTips(frame: OnBodyFrame, at: Point, tooth: Tooth): Point[] {
+  const far = frame.radius + TOOTH_BASE + TOOTH_SHAPE[tooth].long;
+  return [-1, 0, 1].map((index) =>
+    step(at, turn(frame.facing, TEETH_TURN + index * TEETH_APART), far),
+  );
 }
 
 /** The nicks: two dark red cuts across the band at the flanks, iron under, one lit lip. */

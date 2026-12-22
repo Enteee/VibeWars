@@ -56,7 +56,7 @@ const CLOCKS = [0, 2.5, 6, 13, 40];
 const INDEXES = [0, 1, 2, 7];
 
 function idsWorn(wornIds: readonly string[], index: number, clock: number): string[] {
-  return wearing(BODY, wornIds, index, clock).statuses.map((status) => status.id);
+  return wearing(BODY, wornIds, index, clock, false).statuses.map((status) => status.id);
 }
 
 describe("?statuses' bodies (#5716)", () => {
@@ -81,7 +81,7 @@ describe("?statuses' bodies (#5716)", () => {
     for (const clock of CLOCKS) {
       for (const index of INDEXES) {
         const round = Math.floor((clock + index) / 6);
-        const worn = wearing(BODY, ids, index, clock).statuses;
+        const worn = wearing(BODY, ids, index, clock, false).statuses;
         expect(worn.map((status) => status.id)).toEqual(
           [0, 1, 2].map((turn) => ids[(round * 3 + index + turn) % ids.length]),
         );
