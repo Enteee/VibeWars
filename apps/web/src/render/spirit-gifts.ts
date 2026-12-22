@@ -6,12 +6,25 @@ import type { Box } from "./graphics-cull.js";
 import type {
   CastArt,
   CastFrame,
+  ImpactArt,
+  ImpactFrame,
+  ImpactHit,
   OnBodyArt,
   OnBodyFrame,
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
 import {
+  gatherBounds,
+  gatherCasterBounds,
+  SHARDS_SECONDS,
+  SPIRIT_GATHER,
+} from "./spirit-channel.js";
+import {
+  CLEANSE_DRIFT,
+  CLEANSE_FLAKE,
+  CLEANSE_FROM,
+  countedCleanse,
   type Dome,
   domeOf,
   type Family,
@@ -20,6 +33,7 @@ import {
   GIFTS,
   type GiftTag,
   giftShell,
+  growthShard,
   paintGiftTag,
   SHED_FALL,
   SHED_OUT,
@@ -31,6 +45,8 @@ import {
   tagSlot,
 } from "./spirit-gift-vocab.js";
 import { bearerArt } from "./spirit-hexes.js";
+import { mend } from "./spirit-mend-vocab.js";
+import { MEND_SECONDS, pulseBounds } from "./spirit-menders.js";
 import { ashDrift, PILE_REACH } from "./spirit-vocab.js";
 import { barLine, SHELL_OUT, shouldersAt, underLine } from "./spirit-weapon-vocab.js";
 import { handSeat, SETTLE_LIT_SECONDS, SETTLE_SECONDS, SHED_SECONDS } from "./spirit-weapons.js";
@@ -291,3 +307,157 @@ export function giftEnchantment(tag: GiftTag): Required<Pick<SkillSignature, "ca
   LOOKS.add(statusId);
   return { cast: FORMINGS[family], onBody: GIFT_WORN };
 }
+
+// --- The creation payoffs (#5672) -------------------------------------------------------
+
+/** How long the counted cleanse drifts, s: the study's 0.6 s, the climb's. */
+export const CLEANSE_SECONDS = 0.6;
+/** The share of a payoff at its end over which it fades. */
+const PAYOFF_FADE = 0.2;
+
+function payoffFade(t: number, reducedMotion: boolean): number {
+  return reducedMotion ? 1 : 1 - clamp01((t - (1 - PAYOFF_FADE)) / PAYOFF_FADE);
+}
+
+function union(...boxes: Box[]): Box {
+  return {
+    left: Math.min(...boxes.map((box) => box.left)),
+    top: Math.min(...boxes.map((box) => box.top)),
+    right: Math.max(...boxes.map((box) => box.right)),
+    bottom: Math.max(...boxes.map((box) => box.bottom)),
+  };
+}
+
+function healed(hit: ImpactHit): boolean {
+  return hit.healed >= 1;
+}
+
+function struck(hit: ImpactHit): boolean {
+  return hit.damage >= 1;
+}
+
+function cleansed(hit: ImpactHit): boolean {
+  return hit.removed >= 1;
+}
+
+/** Each `healed` hit's climb, `frame.age` into `MEND_SECONDS`; settled under reduced motion. */
+function paintClimbs(painter: SignaturePainter, frame: ImpactFrame, seed: number): void {
+  if (frame.age >= MEND_SECONDS) {
+    return;
+  }
+  const t = frame.reducedMotion ? 1 : clamp01(frame.age / MEND_SECONDS);
+  const fade = payoffFade(t, frame.reducedMotion);
+  frame.hits.filter(healed).forEach((hit, index) => {
+    mend(painter, hit.at, hit.tall, t, seeded(frame.seed + seed + index), fade);
+  });
+}
+
+/** Everything a climb paints round a body at `x`, `y`: 7C1's pulse box. */
+function climbBounds(x: number, y: number): Box {
+  return pulseBounds(x, y, 0);
+}
+
+/** The counted cleanse's flakes and trails round a body at `x`, `y`, up to the climb's top. */
+function cleanseBounds(x: number, y: number): Box {
+  const reach = CLEANSE_FROM + CLEANSE_DRIFT + CLEANSE_FLAKE * 1.2 + 1;
+  return { left: x - reach, top: climbBounds(x, y).top, right: x + reach, bottom: y };
+}
+
+/**
+ * Boon of Creation's payoff (#5672), on the trigger's own message: 7C1's
+ * mend climbing her `healed` hit over `MEND_SECONDS`, with no hand fall,
+ * and 7F1's gather at her hand on `energy`, played at her by `energyOnly`.
+ * Full Health, the gather alone; full Energy, the climb alone. The same for
+ * any amount. Nothing for the cast's `marked` hit. Under reduced motion
+ * the climb settled and the gather 7F1's still.
+ */
+export const BOON_PAYOFF: ImpactArt = {
+  life: (frame) => Math.max(frame.hits.some(healed) ? MEND_SECONDS : 0, SPIRIT_GATHER.life(frame)),
+  paintGround() {
+    // The climb and the gather are in the air.
+  },
+  paintAir(painter, frame) {
+    SPIRIT_GATHER.paintAir(painter, frame);
+    paintClimbs(painter, frame, 89);
+  },
+  bounds: (x, y, radius) => union(climbBounds(x, y), gatherBounds(x, y, radius)),
+  casterBounds: gatherCasterBounds,
+  hitBounds: (at) => climbBounds(at.x, at.y),
+  energyOnly: true,
+};
+
+/** How long Explosive Growth's shards stand, s: 7F1's shards. */
+export const GROWTH_SECONDS = SHARDS_SECONDS;
+
+/** Everything a growth shard paints round a body at `x`, `y`, up to the climb's top. */
+function shardBounds(x: number, y: number): Box {
+  const reach = ACTOR_RADIUS + 6;
+  return { left: x - reach, top: climbBounds(x, y).top, right: x + reach, bottom: y };
+}
+
+/**
+ * Explosive Growth's payoff (#5672): on each hit with damage, board F's
+ * shard dropped in from straight over the foe, standing upright and
+ * pointing at nothing, since the message does not say where the creature
+ * stood. Grey, never electric. The same for any amount. Under reduced
+ * motion each shard stands for its life.
+ */
+export const GROWTH_SHARDS: ImpactArt = {
+  life: (frame) => (frame.hits.some(struck) ? GROWTH_SECONDS : 0),
+  paintGround() {
+    // The shards stand in the foes.
+  },
+  paintAir(painter, frame) {
+    if (frame.age >= GROWTH_SECONDS) {
+      return;
+    }
+    const t = frame.reducedMotion ? 1 : clamp01(frame.age / GROWTH_SECONDS);
+    const fade = payoffFade(t, frame.reducedMotion);
+    const rnd = seeded(frame.seed + 97);
+    for (const hit of frame.hits.filter(struck)) {
+      growthShard(painter, { at: hit.at, tall: hit.tall, radius: ACTOR_RADIUS }, rnd, fade);
+    }
+  },
+  bounds: (x, y) => shardBounds(x, y),
+  hitBounds: (at) => shardBounds(at.x, at.y),
+};
+
+/**
+ * Spirit's Gift's payoff (#5672): the climb on each `healed` hit, hers
+ * included, and the counted cleanse on each hit with `removed`, one flake
+ * per condition; `removalHits` brings an ally only cleansed. No thread
+ * joins them to her or to the creature. Under reduced motion the climb
+ * settled and each flake at its end.
+ */
+export const GIFT_PAYOFF: ImpactArt = {
+  life: (frame) =>
+    Math.max(
+      frame.hits.some(healed) ? MEND_SECONDS : 0,
+      frame.hits.some(cleansed) ? CLEANSE_SECONDS : 0,
+    ),
+  paintGround() {
+    // The climbs and the flakes are in the air.
+  },
+  paintAir(painter, frame) {
+    paintClimbs(painter, frame, 101);
+    if (frame.age >= CLEANSE_SECONDS) {
+      return;
+    }
+    const t = frame.reducedMotion ? 1 : clamp01(frame.age / CLEANSE_SECONDS);
+    const fade = payoffFade(t, frame.reducedMotion);
+    frame.hits.filter(cleansed).forEach((hit, index) => {
+      countedCleanse(
+        painter,
+        hit.at,
+        hit.tall,
+        hit.removed,
+        t,
+        seeded(frame.seed + 103 + index),
+        fade,
+      );
+    });
+  },
+  bounds: (x, y) => union(climbBounds(x, y), cleanseBounds(x, y)),
+  hitBounds: (at) => union(climbBounds(at.x, at.y), cleanseBounds(at.x, at.y)),
+  removalHits: true,
+};

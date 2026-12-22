@@ -4654,3 +4654,64 @@ describe("Spawning Power board I: the fields the gifts key on (#5671)", () => {
     expect(strikes[0]).toMatchObject({ energy: true, hits: [{ id: "me", marked: true }] });
   });
 });
+
+describe("Spawning Power board I: the creation triggers' fields (#5672)", () => {
+  /** A creation trigger's message: under the enchantment's id, from her, with no skill-used. */
+  const trigger = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("hands Boon of Creation her healed hit and energy, not at the caster", () => {
+    const struck = signatureStrikeOf(
+      trigger("ritualist.boon-of-creation", [
+        { kind: "heal", targetId: "me", amount: 41 },
+        { kind: "energy-gain", targetId: "me", amount: 5 },
+      ]),
+    );
+    expect(struck).toMatchObject({
+      energy: true,
+      onCaster: false,
+      hits: [{ id: "me", healed: 1 }],
+    });
+  });
+
+  it("hands Boon of Creation's Energy alone with no hit", () => {
+    const struck = signatureStrikeOf(
+      trigger("ritualist.boon-of-creation", [{ kind: "energy-gain", targetId: "me", amount: 5 }]),
+    );
+    expect(struck).toMatchObject({ energy: true, hits: [] });
+  });
+
+  it("hands Explosive Growth a hit per foe struck, and no area", () => {
+    const struck = signatureStrikeOf(
+      trigger("ritualist.explosive-growth", [
+        { kind: "damage", targetId: "a", amount: 56, unreduced: 56, critical: false },
+        { kind: "damage", targetId: "b", amount: 56, unreduced: 56, critical: false },
+      ]),
+    );
+    expect(struck?.area).toBeUndefined();
+    expect(struck?.hits).toMatchObject([
+      { id: "a", damage: 1 },
+      { id: "b", damage: 1 },
+    ]);
+  });
+
+  it("hands Spirit's Gift an ally healed and an ally only cleansed", () => {
+    const struck = signatureStrikeOf(
+      trigger("ritualist.spirits-gift", [
+        { kind: "heal", targetId: "a", amount: 41 },
+        { kind: "status-removed", targetId: "b", statusId: "bleeding" },
+      ]),
+    );
+    expect(struck?.hits).toMatchObject([
+      { id: "a", healed: 1 },
+      { id: "b", removed: 1 },
+    ]);
+  });
+});

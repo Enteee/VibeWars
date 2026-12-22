@@ -12,7 +12,8 @@ import {
   RENEWING_SURGE,
 } from "./spirit-rest.js";
 import { SPIRIT_GATHER } from "./spirit-channel.js";
-import { GIFT_WORN } from "./spirit-gifts.js";
+import { BINDING_RITUAL } from "./spirit-bindings.js";
+import { BOON_PAYOFF, GIFT_PAYOFF, GIFT_WORN, GROWTH_SHARDS } from "./spirit-gifts.js";
 import { ASH_PAYOUT, OFFERING } from "./spirit-rest-ashes.js";
 import {
   BOON_STRIKE,
@@ -349,6 +350,22 @@ describe("the signature registry (#5272)", () => {
     },
   );
 
+  it.each([
+    ["boon-of-creation", "ritualist.boon-of-creation", BOON_PAYOFF],
+    ["explosive-growth", "ritualist.explosive-growth", GROWTH_SHARDS],
+    ["spirits-gift", "ritualist.spirits-gift", GIFT_PAYOFF],
+  ] as const)("resolves %s to the gift look and its payoff (#5672)", (status, skillId, impact) => {
+    const signature = signatureOf(skillId);
+    expect(signature?.cast).toBeDefined();
+    expect(signature?.onBody).toBe(GIFT_WORN);
+    expect(signature?.impact).toBe(impact);
+    expect(onBodyOf(status)).toEqual({ skillId, art: GIFT_WORN });
+  });
+
+  it("resolves Empowerment to board A's bind (#5672)", () => {
+    expect(signatureOf("ritualist.empowerment")).toBe(BINDING_RITUAL);
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -477,6 +494,11 @@ describe("the signature registry (#5272)", () => {
  * tests them.
  * So is Spirit Channeling's gather (#5671), 7F1's as it is, only with
  * `energy`: spirit-gifts.test.ts tests it.
+ * So are Spawning's creation payoffs (#5672): Boon's climb only on a
+ * `healed` hit and its gather only with `energy`, Explosive Growth's shards
+ * only on hits with damage, held 7F1's 0.8 s, and Spirit's Gift's climb and
+ * flakes only on hits healed or cleansed, each a still for its life under
+ * reduced motion: spirit-gifts.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -680,6 +702,9 @@ const FLOURISHES: readonly string[] = [
   "ritualist.destructive-was-glaive",
   "ritualist.offering-of-spirit",
   "ritualist.spirit-channeling",
+  "ritualist.boon-of-creation",
+  "ritualist.explosive-growth",
+  "ritualist.spirits-gift",
 ];
 
 /**

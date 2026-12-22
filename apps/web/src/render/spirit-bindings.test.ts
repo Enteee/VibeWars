@@ -178,9 +178,9 @@ describe("the spirit bindings (#5511)", () => {
     }
   });
 
-  it("maps each of the twenty-one to its stance and mark, an unknown id to none", () => {
-    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(21);
-    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(21);
+  it("maps each of the twenty-two to its stance and mark, an unknown id to none", () => {
+    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(22);
+    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(22);
     expect(spiritKind("ritualist.pain")).toEqual({ stance: "shot", mark: "one shard" });
     expect(spiritKind("ritualist.shelter")).toEqual({ stance: "aura", mark: "the roof" });
     expect(spiritKind("ritualist.restoration")).toEqual({ stance: "urn", mark: "the urn" });
@@ -200,6 +200,35 @@ describe("the spirit bindings (#5511)", () => {
     expect(stakes("ritualist.pain")).toBe(1);
     expect(stakes("ritualist.union")).toBe(3);
     expect(stakes("ritualist.restoration")).toBe(0);
+  });
+
+  it("stands Empowerment inside three stakes with the raised chevrons, the others as they were (#5672)", () => {
+    expect(spiritKind("ritualist.empowerment")).toEqual({
+      stance: "aura",
+      mark: "the raised chevrons",
+    });
+    const empowerment = spirit({ skillId: "ritualist.empowerment" });
+    const ground = both((p) => paintSpiritGround(p, empowerment));
+    expect(ground).toEqual(both((p) => paintSpiritGround(p, spirit())));
+    const mark = both((p) => paintSpiritMark(p, empowerment, false));
+    // Two chevrons, each three points pointing up: the middle one the highest.
+    const chevrons = mark.filter((m) => m.name === "strokePoints" && m.colour === IRON);
+    expect(chevrons).toHaveLength(2);
+    for (const { points } of chevrons) {
+      expect(points).toHaveLength(3);
+      expect(points[1]?.y ?? 0).toBeLessThan(Math.min(points[0]?.y ?? 0, points[2]?.y ?? 0));
+    }
+    expect(mark).not.toEqual(both((p) => paintSpiritMark(p, spirit(), false)));
+    // Every mark under the spirit's bar line.
+    for (const skillId of Object.keys(SPIRIT_KINDS)) {
+      const frame = spirit({ skillId });
+      for (const lit of [false, true]) {
+        const seen = both((p) => paintSpiritMark(p, frame, lit));
+        for (const q of seen.flatMap((m) => m.points)) {
+          expect(q.y, skillId).toBeGreaterThanOrEqual(frame.at.y - frame.tall - 8);
+        }
+      }
+    }
   });
 
   it("lights the mark to the core only when asked", () => {

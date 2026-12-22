@@ -1,18 +1,26 @@
 import { describe, expect, it } from "vitest";
 import { RITUALIST_SIGNATURES } from "./signatures/ritualist.js";
-import { marks, onBody, strike, type Mark } from "./signatures/test-support.js";
+import { BINDING_RITUAL } from "./spirit-bindings.js";
+import { hit, marks, nearCaster, onBody, strike, type Mark } from "./signatures/test-support.js";
 import {
   onBodyOf,
   type CastFrame,
+  type ImpactArt,
+  type ImpactFrame,
   type OnBodyFrame,
   type Point,
   type SignaturePainter,
 } from "./skill-signatures.js";
 import { SPIRIT_GATHER } from "./spirit-channel.js";
+import { SHARD_W } from "./spirit-channel-vocab.js";
 import {
   ARMED_LEN,
   BEAD_ANGLES,
   beadAt,
+  CLEANSE_FLAKE,
+  CLEANSE_LIFT,
+  CLEANSE_SHOULDERS,
+  countedCleanse,
   domeOf,
   GIFTS,
   type Family,
@@ -25,7 +33,10 @@ import {
 } from "./spirit-gift-vocab.js";
 import {
   armed,
+  BOON_PAYOFF,
+  GIFT_PAYOFF,
   giftBounds,
+  GROWTH_SHARDS,
   GIFT_WORN,
   seatedFamily,
   shellForming,
@@ -455,5 +466,206 @@ describe("Spawning Power board I, the shell and the quiet ones (#5671)", () => {
         }
       }
     });
+  });
+});
+
+const THREE = [
+  ["ritualist.boon-of-creation", "boon-of-creation", BOON_PAYOFF],
+  ["ritualist.explosive-growth", "explosive-growth", GROWTH_SHARDS],
+  ["ritualist.spirits-gift", "spirits-gift", GIFT_PAYOFF],
+] as const;
+
+/** Everything `art` paints for `frame`. */
+function paid(art: ImpactArt, frame: ImpactFrame): Mark[] {
+  return marks((painter) => {
+    art.paintGround(painter, frame);
+    art.paintAir(painter, frame);
+  });
+}
+
+/** The cast's own message: her `marked` hit, nothing healed, struck or removed, no Energy. */
+const CAST = { hits: [hit({ marked: true, damage: 0 })], energy: false };
+/** A body healed, a foe struck, a body cleansed of `removed` conditions. */
+const healedHit = (at = { x: 300, y: 300 }) => hit({ at, damage: 0, healed: 1, healedFor: 41 });
+const struckHit = (at = { x: 300, y: 300 }) => hit({ at, damage: 1 });
+const cleansedHit = (removed: number, at = { x: 300, y: 300 }) => hit({ at, damage: 0, removed });
+/** The cleanse's flakes: each flake's dark centre, 0.35 of its radius. */
+const flakes = (all: readonly Mark[]): Mark[] =>
+  all.filter(
+    (mark) =>
+      mark.name === "fillCircle" &&
+      mark.colour === ASH_DARK &&
+      Math.abs(mark.width - CLEANSE_FLAKE * 0.35) < 1e-6,
+  );
+/** A growth shard's ash stroke. */
+const shards = (all: readonly Mark[]): Mark[] =>
+  all.filter(
+    (mark) => mark.name === "lineBetween" && mark.colour === ASH && mark.width === SHARD_W,
+  );
+const centre = (mark: Mark): Point => ({
+  x: mark.points.reduce((sum, q) => sum + q.x, 0) / mark.points.length,
+  y: mark.points.reduce((sum, q) => sum + q.y, 0) / mark.points.length,
+});
+const inBox = (box: { left: number; top: number; right: number; bottom: number }, q: Point) =>
+  q.x >= box.left && q.x <= box.right && q.y >= box.top && q.y <= box.bottom;
+
+describe("Spawning Power board I, the creation triggers and the spirit (#5672)", () => {
+  it.each(THREE)("%s wears the split shell and pays by its own impact", (id, status, art) => {
+    const row = RITUALIST_SIGNATURES[id];
+    expect(Object.keys(row ?? {}).sort()).toEqual(["cast", "impact", "onBody"]);
+    expect(row?.impact).toBe(art);
+    expect(onBodyOf(status)).toEqual({ skillId: id, art: GIFT_WORN });
+    expect(seatedFamily([status])).toBe("creation");
+  });
+
+  it("binds Empowerment as board A's ritual", () => {
+    expect(RITUALIST_SIGNATURES["ritualist.empowerment"]).toBe(BINDING_RITUAL);
+  });
+
+  it.each(THREE)("%s draws nothing for the cast's marked hit", (_id, _status, art) => {
+    const frame = strike(0.1, CAST);
+    expect(art.life(frame)).toBe(0);
+    expect(paid(art, frame)).toEqual([]);
+  });
+
+  describe("BOON_PAYOFF", () => {
+    it("climbs her healed hit, and gathers at her hand only with Energy", () => {
+      const climb = paid(BOON_PAYOFF, strike(0.2, { hits: [healedHit()] }));
+      expect(climb.length).toBeGreaterThan(0);
+      const box = BOON_PAYOFF.hitBounds?.({ x: 300, y: 300 });
+      expect(box).toBeDefined();
+      expect(points(climb).every((q) => box !== undefined && inBox(box, q))).toBe(true);
+      const both = paid(BOON_PAYOFF, strike(0.2, { hits: [healedHit()], energy: true }));
+      const gather = paid(SPIRIT_GATHER, strike(0.2, { hits: [healedHit()], energy: true }));
+      expect(gather.length).toBeGreaterThan(0);
+      expect(both).toEqual([...gather, ...climb]);
+    });
+
+    it("gathers alone for Energy with no hit, played at her", () => {
+      expect(BOON_PAYOFF.energyOnly).toBe(true);
+      const frame = strike(0.2, { hits: [], energy: true });
+      expect(BOON_PAYOFF.life(frame)).toBeGreaterThan(0);
+      expect(paid(BOON_PAYOFF, frame)).toEqual(paid(SPIRIT_GATHER, frame));
+    });
+
+    it("climbs the same for 1 and 500 healed", () => {
+      const one = hit({ damage: 0, healed: 1, healedFor: 1 });
+      const many = hit({ damage: 0, healed: 1, healedFor: 500 });
+      expect(paid(BOON_PAYOFF, strike(0.3, { hits: [one] }))).toEqual(
+        paid(BOON_PAYOFF, strike(0.3, { hits: [many] })),
+      );
+    });
+
+    it("keeps the gather inside casterBounds, the only payoff to declare it", () => {
+      const frame = strike(0.2, { hits: [], energy: true });
+      const { near, outside } = nearCaster(BOON_PAYOFF, frame, 60);
+      expect(near).toBeGreaterThan(0);
+      expect(outside).toEqual([]);
+      expect("casterBounds" in GROWTH_SHARDS).toBe(false);
+      expect("casterBounds" in GIFT_PAYOFF).toBe(false);
+    });
+  });
+
+  describe("GROWTH_SHARDS", () => {
+    it("stands one upright shard in each foe hit, whatever the caster", () => {
+      const foes = [struckHit({ x: 300, y: 300 }), struckHit({ x: 420, y: 330 })];
+      for (const caster of [
+        { caster: { x: 200, y: 260 }, casterFeet: { x: 200, y: 281 } },
+        { caster: { x: 500, y: 460 }, casterFeet: { x: 500, y: 481 } },
+        { caster: undefined, casterFeet: undefined },
+      ]) {
+        const seen = shards(paid(GROWTH_SHARDS, strike(0.3, { hits: foes, ...caster })));
+        expect(seen).toHaveLength(2);
+        for (const mark of seen) {
+          expect(mark.points[0]?.x).toBeCloseTo(mark.points[1]?.x ?? Number.NaN, 6);
+        }
+        expect(seen.map((mark) => mark.points[0]?.x)).toEqual([300, 420]);
+      }
+    });
+
+    it("is the same for 1 and 3 damage, and grey: no core", () => {
+      expect(paid(GROWTH_SHARDS, strike(0.3, { hits: [struckHit()] }))).toEqual(
+        paid(GROWTH_SHARDS, strike(0.3, { hits: [hit({ damage: 3 })] })),
+      );
+      expect(lit(paid(GROWTH_SHARDS, strike(0.3, { hits: [struckHit()] })))).toBe(false);
+    });
+  });
+
+  describe("GIFT_PAYOFF", () => {
+    it("climbs each healed hit and drops removed flakes per hit, declaring removalHits", () => {
+      expect(GIFT_PAYOFF.removalHits).toBe(true);
+      const frame = strike(0.3, {
+        hits: [{ ...healedHit({ x: 300, y: 300 }), removed: 2 }, healedHit({ x: 400, y: 300 })],
+      });
+      const seen = paid(GIFT_PAYOFF, frame);
+      expect(flakes(seen)).toHaveLength(2);
+      expect(points(seen).some((q) => Math.abs(q.x - 400) < 20)).toBe(true);
+    });
+
+    it("drops the flake alone on a body only cleansed", () => {
+      const seen = paid(GIFT_PAYOFF, strike(0.3, { hits: [cleansedHit(1)] }));
+      expect(flakes(seen)).toHaveLength(1);
+      const climbOnly = paid(GIFT_PAYOFF, strike(0.3, { hits: [healedHit()] }));
+      expect(flakes(climbOnly)).toHaveLength(0);
+    });
+  });
+
+  describe("countedCleanse", () => {
+    it.each([1, 2, 3])("paints %i flakes, each rising at most the lift", (n) => {
+      const at = { x: 300, y: 300 };
+      const shoulders = at.y - 28 * CLEANSE_SHOULDERS;
+      for (const t of [0, 0.5, 1]) {
+        const seen = flakes(
+          marks((painter) => {
+            countedCleanse(painter, at, 28, n, t, () => 0.5);
+          }),
+        );
+        expect(seen).toHaveLength(n);
+        for (const mark of seen) {
+          // The dark centre sits a quarter radius under and right of the flake's.
+          const y = centre(mark).y - CLEANSE_FLAKE * 0.25;
+          expect(y).toBeGreaterThanOrEqual(shoulders - CLEANSE_LIFT - 1e-9);
+        }
+      }
+    });
+  });
+
+  it("keeps every payoff under r+8 of the body it is on, and inside its hitBounds, at every facing", () => {
+    for (const { tall } of BODIES) {
+      for (const facing of FACINGS) {
+        const at = { x: 300, y: 300 };
+        const one = hit({ at, tall, facing, damage: 1, healed: 1, removed: 3 });
+        for (const [, , art] of THREE) {
+          for (const reducedMotion of [false, true]) {
+            for (const age of [0, 0.1, 0.3, 0.5, 0.7]) {
+              const seen = points(paid(art, strike(age, { hits: [one], reducedMotion })));
+              const box = art.hitBounds?.(at);
+              expect(box).toBeDefined();
+              for (const q of seen) {
+                expect(q.y).toBeGreaterThanOrEqual(at.y - tall - 8);
+                expect(box !== undefined && inBox(box, q)).toBe(true);
+              }
+            }
+          }
+        }
+      }
+    }
+    // The gather at her hand, under her own line.
+    for (const age of [0, 0.2, 0.4]) {
+      const frame = strike(age, { hits: [], energy: true });
+      for (const q of points(paid(BOON_PAYOFF, frame))) {
+        expect(q.y).toBeGreaterThanOrEqual((frame.casterFeet?.y ?? 0) - CASTER_TALL - 8);
+      }
+    }
+  });
+
+  it("draws still under reduced motion: one look for its whole life, nothing after", () => {
+    const one = hit({ damage: 1, healed: 1, removed: 2 });
+    for (const [, , art] of THREE) {
+      const at = (age: number) => paid(art, strike(age, { hits: [one], reducedMotion: true }));
+      expect(at(0).length).toBeGreaterThan(0);
+      expect(at(0.3)).toEqual(at(0));
+      expect(at(art.life(strike(0, { hits: [one] })))).toEqual([]);
+    }
   });
 });

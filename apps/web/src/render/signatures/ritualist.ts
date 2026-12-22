@@ -11,7 +11,7 @@ import {
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
 import { AGONY_PINCH, SPIRIT_GATHER } from "../spirit-channel.js";
-import { giftEnchantment } from "../spirit-gifts.js";
+import { BOON_PAYOFF, GIFT_PAYOFF, giftEnchantment, GROWTH_SHARDS } from "../spirit-gifts.js";
 import { guardSpell } from "../spirit-guards.js";
 import {
   CAUTERY_SIGNET,
@@ -171,4 +171,10 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.ghostly-haste": giftEnchantment("haste"),
   "ritualist.spirits-strength": giftEnchantment("strength"),
   "ritualist.renewing-memories": giftEnchantment("memories"),
+  // Spawning Power board I, the creation triggers and the spirit (#5672): the split shell, each
+  // payoff on the trigger's own message, never from the creature; Empowerment board A's bind.
+  "ritualist.boon-of-creation": { ...giftEnchantment("boon"), impact: BOON_PAYOFF },
+  "ritualist.explosive-growth": { ...giftEnchantment("explosive"), impact: GROWTH_SHARDS },
+  "ritualist.spirits-gift": { ...giftEnchantment("gift"), impact: GIFT_PAYOFF },
+  "ritualist.empowerment": BINDING_RITUAL,
 };

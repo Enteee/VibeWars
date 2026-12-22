@@ -20,7 +20,10 @@
  */
 
 import { type Rnd } from "./dark-strikes.js";
+import { clamp01 } from "./fire-signatures.js";
 import type { Point, SignaturePainter } from "./skill-signatures.js";
+import { type ChannelBody, shardIn } from "./spirit-channel-vocab.js";
+import { underBar } from "./spirit-mend-vocab.js";
 import { dome, paintLinks, shellSize } from "./spirit-weapon-vocab.js";
 import {
   along,
@@ -574,4 +577,65 @@ export function shellShed(
     flake(painter, p, 1.6, rnd, 0.9 * (1 - t * 0.4));
   }
   ashPile(painter, feet, Math.round(t * 6), rnd, 0.9);
+}
+
+// --- The creation payoffs (#5672) -------------------------------------------------------
+
+/** The counted cleanse's shoulders, a share of the body's `tall` over its feet: the study's 16 of 30. */
+export const CLEANSE_SHOULDERS = 16 / 30;
+/** How far out each flake starts and its thread leaves, px from the body's middle. */
+export const CLEANSE_FROM = 9;
+export const CLEANSE_THREAD = 6;
+/** How far each flake drifts out level, px, and lifts at most. */
+export const CLEANSE_DRIFT = 12;
+export const CLEANSE_LIFT = 2;
+/** How far apart the rows of two flakes stand, px. */
+export const CLEANSE_ROW = 4;
+/** A cleanse flake's radius, px. */
+export const CLEANSE_FLAKE = 2;
+
+/**
+ * The counted cleanse (the study's `cleanseOf`): one flake per condition
+ * removed off the body at `at`, `tall` high (`n`, a count of events,
+ * never an amount), from alternate shoulders, rows of two, drifting out
+ * level, `t` of the way, each with a short pale trail and fading by 40%.
+ * Held under the line by `underBar`. Board C's rising `cleanse` is not this.
+ */
+export function countedCleanse(
+  painter: SignaturePainter,
+  at: Point,
+  tall: number,
+  n: number,
+  t: number,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  const k = clamp01(t);
+  const held = underBar(painter, at, tall);
+  const shoulders = at.y - tall * CLEANSE_SHOULDERS;
+  for (let index = 0; index < n; index += 1) {
+    const side = index % 2 === 0 ? -1 : 1;
+    const y = shoulders + Math.floor(index / 2) * CLEANSE_ROW;
+    const p = { x: at.x + side * (CLEANSE_FROM + CLEANSE_DRIFT * k), y: y - CLEANSE_LIFT * k };
+    flake(held, p, CLEANSE_FLAKE, rnd, 0.95 * (1 - 0.4 * k) * alpha);
+    held.lineStyle(0.6, ASH_PALE, 0.5 * (1 - k * 0.5) * alpha);
+    held.lineBetween(at.x + side * CLEANSE_THREAD, y, p.x - side * 2, p.y);
+  }
+}
+
+/** How far straight over a foe's feet Explosive Growth's shard comes from, px. */
+export const GROWTH_FROM = 60;
+
+/**
+ * Explosive Growth's upright shard (the study's `growthShard`): board F's
+ * `shardIn` dropped in from straight over the body, unlit, so it stands
+ * upright and points at no creature, no urn and no struck foe.
+ */
+export function growthShard(
+  painter: SignaturePainter,
+  body: ChannelBody,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  shardIn(painter, body, { x: body.at.x, y: body.at.y - GROWTH_FROM }, rnd, { lit: false, alpha });
 }
