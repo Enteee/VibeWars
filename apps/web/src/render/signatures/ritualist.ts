@@ -11,6 +11,7 @@ import {
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
 import { AGONY_PINCH, SPIRIT_GATHER } from "../spirit-channel.js";
+import { giftEnchantment } from "../spirit-gifts.js";
 import { guardSpell } from "../spirit-guards.js";
 import {
   CAUTERY_SIGNET,
@@ -162,4 +163,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.cruel-was-daoshen": restItem("daoshen"),
   "ritualist.destructive-was-glaive": restItem("glaive"),
   "ritualist.offering-of-spirit": OFFERING_OF_SPIRIT,
+  // Spawning Power board I, the shell and the quiet ones (#5671): the forming onto the shoulders,
+  // the beaded shell and the half shell on board B's dome, the tag row, the armed state, the shed;
+  // Channeling's gather on Energy.
+  "ritualist.spirit-channeling": { ...giftEnchantment("channeling"), impact: SPIRIT_GATHER },
+  "ritualist.sight-beyond-sight": giftEnchantment("sight"),
+  "ritualist.ghostly-haste": giftEnchantment("haste"),
+  "ritualist.spirits-strength": giftEnchantment("strength"),
+  "ritualist.renewing-memories": giftEnchantment("memories"),
 };
