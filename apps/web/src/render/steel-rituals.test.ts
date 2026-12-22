@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DROP_COLOUR } from "./body-conditions.js";
+import { VIEW_SQUASH } from "./camera.js";
 import {
   signatureOf,
   type CastFrame,
@@ -22,7 +23,6 @@ import {
   CANE,
   DAY,
   CLOD_REACH,
-  FLAT,
   INK,
   INK_R,
   NIGHT,
@@ -471,6 +471,13 @@ describe("the arrival and the ends (#5607)", () => {
     expect(arrivalOpen(1, false)).toBe(1);
   });
 
+  it("lies its ring as flat as the camera's ground (#5692)", () => {
+    const [ring] = goldRings(arrival(0.5).ground);
+    const ys = ring?.points.map((p) => p.y) ?? [];
+    const height = Math.max(...ys) - Math.min(...ys);
+    expect(height / widthOf(ring)).toBeCloseTo(VIEW_SQUASH, 6);
+  });
+
   it("is one still under reduced motion: the patch full, the ring at mid width", () => {
     const frame = stag(0, 0, true);
     expect(arrival(0.1, frame)).toEqual(arrival(0.8, frame));
@@ -503,7 +510,7 @@ describe("the arrival and the ends (#5607)", () => {
     // Flat: no clod rises above the floor's ellipse round the feet.
     for (const p of points(killed(0.99))) {
       const dx = (p.x - FEET.x) / CLOD_REACH;
-      const dy = (p.y - FEET.y) / (CLOD_REACH * FLAT);
+      const dy = (p.y - FEET.y) / (CLOD_REACH * VIEW_SQUASH);
       expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(1.1);
     }
     // Under reduced motion, one still: the clods lying at their far spots.
@@ -561,6 +568,21 @@ describe("the elements and seasons (#5609)", () => {
     for (const id of [CONFLAGRATION, WINTER, RENEWAL]) {
       expect(gold(patchOf(id))).toEqual([]);
       expect(gold(tokenOf(id))).toEqual([]);
+    }
+  });
+
+  it.each([
+    [QUICKSAND, SAND, [1]],
+    [FROZEN, RIME, [1, 0.93]],
+  ] as const)("lies %s's patch as flat as the camera's ground (#5692)", (id, colour, reaches) => {
+    const [outline] = patchOf(id).filter((mark) => mark.colour === colour && mark.alpha > 0);
+    const unsquashed = (outline?.points ?? []).map((p) =>
+      Math.hypot(p.x - FEET.x, (p.y - FEET.y) / VIEW_SQUASH),
+    );
+    expect(unsquashed.length).toBeGreaterThan(0);
+    const far = Math.max(...unsquashed);
+    for (const reach of unsquashed) {
+      expect(reaches.some((r) => Math.abs(reach - far * r) < 1e-6)).toBe(true);
     }
   });
 
