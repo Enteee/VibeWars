@@ -163,7 +163,7 @@ export function paintDrill(
     paintStride(painter, frame, at, false, a);
   }
   if (lit) {
-    const tips = kind === "teeth" ? teethTips(frame, at, "tooth") : [strideTip(frame, at)];
+    const tips = kind === "teeth" ? teethTips(frame, at, "tooth") : strideTip(frame, at);
     for (const tip of tips) {
       star(painter, tip, TICK / 2, SPARK, a, 6);
     }

@@ -246,7 +246,7 @@ describe("the worn footing (#5616)", () => {
     }
   });
 
-  it("reaches nothing over r+8 of the bearer, facing every way; the sole under a body at melee range all round, the drill under the one it faces", () => {
+  it("reaches nothing over r+8 of the bearer or a body at melee range all round, facing every way (#5714)", () => {
     const over = (painted: readonly Mark[], bodies: readonly { at: Point; tall: number }[]) =>
       points(painted).filter((p) => bodies.some((body) => overBand(p, body)));
     const near = (way: Point) => ({
@@ -261,12 +261,9 @@ describe("the worn footing (#5616)", () => {
             for (const age of [0.01, 0.05, 0.1, 0.2]) {
               const frame = onBody(10 + age, { facing, moving, tall, worn: [SHOUT] });
               const where = `${id} facing ${JSON.stringify(facing)}, tall ${String(tall)}, at ${String(age)}`;
-              // The marks, the take and the fade, under the bearer's own line: the sole on any
-              // body, the drill, B's teeth and stride in B's place, over a standing figure.
+              // The marks, the take and the fade, under the bearer's own line on any body.
               const own = [...worn(id, frame), ...ending(id, frame, age * 4)];
-              if (tall === FIGURE || id === BALANCED || id === STEADY) {
-                expect(over(own, [bearer]), "own " + where).toEqual([]);
-              }
+              expect(over(own, [bearer]), "own " + where).toEqual([]);
               // B's spend, unchanged, as B holds it: its spark always (dim, so no tick is
               // taken for it), the thrown marks over a standing figure.
               const spend = ending(id, { ...frame, spentBy: "warrior.frenzy" }, age * 4);
@@ -278,12 +275,8 @@ describe("the worn footing (#5616)", () => {
                 expect(over(spend, [bearer]), where).toEqual([]);
               }
               const still = [...worn(id, { ...frame, startedAt: null }), ...ending(id, frame, age)];
-              // The sole under every neighbour. The drill keeps B's place: the teeth under the
-              // body faced; the stride, behind `facing`, lies on the bearer's own upper figure
-              // facing south, where a southern neighbour's line already crosses it.
-              const faced = id === SPEED && facing.y > 0.5 ? [] : [near(facing)];
-              const bodies = id === BALANCED || id === STEADY ? EIGHT.map(near) : faced;
-              expect(over(still, bodies), "still " + where).toEqual([]);
+              // The sole and the drill, its ticks with it, under every neighbour.
+              expect(over(still, EIGHT.map(near)), "still " + where).toEqual([]);
             }
           }
         }

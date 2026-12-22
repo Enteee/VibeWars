@@ -15,10 +15,18 @@ import { STACK_HEIGHT } from "./sprite-stack.js";
 import { FALL_AT } from "./steel-blows.js";
 import {
   DRAG_REACH,
+  EIGHT,
   FADE_SECONDS,
+  paintStride,
+  paintTeeth,
   SPEND_SECONDS,
   STANCE_REACH,
+  stridePlace,
+  strideTip,
   TAKEN_SECONDS,
+  teethPlace,
+  teethTips,
+  type Tooth,
 } from "./steel-stances.js";
 import { ELITE_GOLD, ENERGY, IRON, overBand, SPARK, WOUND } from "./steel-vocab.js";
 
@@ -245,6 +253,7 @@ const ELITES_B2 = [
 ];
 const IMPACTS = ["warrior.dwarven-battle-stance", "warrior.warriors-endurance"];
 const WEST = { x: -1, y: 0 };
+const SOUTH = { x: 0, y: 1 };
 
 /** What `id` paints on the floor, under the body: the drag. */
 function under(id: string, frame: OnBodyFrame): Mark[] {
@@ -279,19 +288,21 @@ describe("the teeth and the plate (#5490)", () => {
       "warrior.berserker-stance",
       "warrior.burst-of-aggression",
     ]) {
-      const east = centreOf(over(id, onBody(12)));
-      expect(east.x, id).toBeGreaterThan(R);
-      // Facing east, 0.3 rad off toward -y, away from the charge.
-      expect(east.y, id).toBeLessThan(0);
+      // Facing south, where nothing crosses a line (#5714), 0.3 rad off toward +x, away from the charge.
+      const south = centreOf(over(id, onBody(12, { facing: SOUTH })));
+      expect(south.y, id).toBeGreaterThan(R);
+      expect(south.x, id).toBeGreaterThan(0);
       const west = centreOf(over(id, onBody(12, { facing: WEST })));
       expect(west.x, id).toBeLessThan(-R);
       // Walking changes nothing: the teeth hold to the facing.
-      expect(over(id, onBody(12, WALKING))).toEqual(over(id, onBody(12)));
+      expect(over(id, onBody(12, { ...WALKING, facing: SOUTH }))).toEqual(
+        over(id, onBody(12, { facing: SOUTH })),
+      );
     }
   });
 
   it("give each stance its own tooth: the stub shortest, the hammer head next, the points longest", () => {
-    const of = (id: string) => reach(over(id, onBody(12)));
+    const of = (id: string) => reach(over(id, onBody(12, { facing: SOUTH })));
     expect(of("warrior.burst-of-aggression")).toBeLessThan(of("warrior.dwarven-battle-stance"));
     expect(of("warrior.dwarven-battle-stance")).toBeLessThan(of("warrior.frenzy"));
     expect(of("warrior.frenzy")).toBeLessThanOrEqual(R + 6.6 + 0.5);
@@ -462,10 +473,6 @@ describe("Warrior's Endurance's Energy (#5490)", () => {
 describe("the spend's spark (#5704)", () => {
   /** A figure's height over its feet, a standing body's `tall`. */
   const FIGURE = STACK_HEIGHT * ACTOR_RADIUS;
-  const EIGHT: readonly Point[] = Array.from({ length: 8 }, (_, index) => ({
-    x: Math.cos((index * Math.PI) / 4),
-    y: Math.sin((index * Math.PI) / 4),
-  }));
   const spent = (id: string, frame: OnBodyFrame, t: number): Mark[] =>
     spendSparks(ending(id, { ...frame, spentBy: "warrior.power-attack" }, t));
 
@@ -513,5 +520,85 @@ describe("the spend's spark (#5704)", () => {
     // Clockwise from straight up, to the east, still above the feet.
     expect(north.x).toBeGreaterThan(0);
     expect(north.y).toBeLessThan(0);
+  });
+});
+
+describe("the teeth and the stride under the lines (#5714)", () => {
+  /** A figure's height over its feet, a standing body's `tall`. */
+  const FIGURE = STACK_HEIGHT * ACTOR_RADIUS;
+  const TEETH: readonly Tooth[] = ["tooth", "claw", "heavy", "block", "short"];
+  /** K's tick on a tip (#5616): 1.6 u across. */
+  const tick = (tip: Point): Point[] =>
+    [-0.8, 0.8].flatMap((dx) => [-0.8, 0.8].map((dy) => ({ x: tip.x + dx, y: tip.y + dy })));
+  const bodies = (tall: number) => [
+    { at: FEET, tall },
+    ...EIGHT.map((way) => ({
+      at: { x: FEET.x + way.x * 2 * R, y: FEET.y + way.y * 2 * R },
+      tall: FIGURE,
+    })),
+  ];
+  const teeth = (frame: OnBodyFrame, tooth: Tooth): Mark[] =>
+    marks((painter) => {
+      paintTeeth(painter, frame, frame.at, tooth, true, 1);
+    });
+  const stride = (frame: OnBodyFrame): Mark[] =>
+    marks((painter) => {
+      paintStride(painter, frame, frame.at, true, 1);
+    });
+
+  it("reach nothing over r+8 of the bearer or a standing body at melee range all round, the ticks on their tips neither", () => {
+    for (const facing of EIGHT) {
+      for (const moving of [undefined, facing, { x: -facing.y, y: facing.x }]) {
+        for (const tall of [14, FIGURE]) {
+          const frame = onBody(12, { facing, moving, tall });
+          const where = `facing ${JSON.stringify(facing)}, moving ${JSON.stringify(moving)}, tall ${String(tall)}`;
+          const over = (all: readonly Point[]) =>
+            all.filter((p) => bodies(tall).some((body) => overBand(p, body)));
+          const striding = stride(frame);
+          expect(spurs(striding).length, where).toBeGreaterThan(0);
+          expect(
+            over([...points(striding), ...strideTip(frame, FEET).flatMap(tick)]),
+            where,
+          ).toEqual([]);
+          for (const tooth of TEETH) {
+            const tips = teethTips(frame, FEET, tooth);
+            expect(tips, `${tooth} ${where}`).toHaveLength(3);
+            expect(
+              over([...points(teeth(frame, tooth)), ...tips.flatMap(tick)]),
+              `${tooth} ${where}`,
+            ).toEqual([]);
+          }
+        }
+      }
+    }
+  });
+
+  it("keep their place on the facings that already clear: the teeth full length facing south or west, the stride behind", () => {
+    for (const facing of [SOUTH, WEST]) {
+      const frame = onBody(12, { facing, tall: FIGURE });
+      expect(teethPlace(frame, FEET, "tooth")).toEqual({ facing, long: 6 });
+      expect(reach(teeth(frame, "tooth"))).toBeCloseTo(R + 6.6);
+    }
+    // Facing east, standing, the spur sits straight behind; walking north, straight south.
+    const standing = stridePlace(onBody(12), FEET);
+    expect(standing?.x).toBeCloseTo(-1);
+    expect(standing?.y).toBeCloseTo(0);
+    const walking = stridePlace(onBody(12, WALKING), FEET);
+    expect(walking?.x).toBeCloseTo(0);
+    expect(walking?.y).toBeCloseTo(1);
+  });
+
+  it("shorten the teeth before they move, and slide them down the band, never up, when that is not enough", () => {
+    // Facing east the top tooth crosses a southern neighbour's line: shortened, still on the facing.
+    const east = teethPlace(onBody(12), FEET, "tooth");
+    expect(east?.facing).toEqual({ x: 1, y: 0 });
+    expect(east?.long).toBeLessThan(6);
+    // Facing north even the band's edge crosses: slid round to the west, down the screen.
+    const north = teethPlace(onBody(12, { facing: { x: 0, y: -1 } }), FEET, "tooth");
+    expect(north?.facing.x).toBeLessThan(0);
+    expect(north?.facing.y).toBeGreaterThan(-1);
+    // Facing south, the stride slides off the top of the band.
+    const behind = stridePlace(onBody(12, { facing: SOUTH }), FEET);
+    expect(behind?.y).toBeGreaterThan(-1);
   });
 });
