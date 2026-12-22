@@ -247,6 +247,8 @@ describe("the signature registry (#5272)", () => {
  * only on a hit that lost health, the signet's gather only with the frame's
  * `energy`, each a still for its life under reduced motion:
  * spirit-channel.test.ts tests them.
+ * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
+ * with the trigger's `energy`: steel-blocks.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -409,6 +411,8 @@ const FLOURISHES: readonly string[] = [
   "ritualist.spiritleech-aura",
   "ritualist.agony",
   "ritualist.signet-of-spirits",
+  "warrior.bonettis-defense",
+  "warrior.wary-stance",
 ];
 
 /**

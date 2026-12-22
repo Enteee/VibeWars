@@ -113,9 +113,9 @@ function paintShape(
       return;
     case "buckler":
       painter.fillStyle(STEEL, alpha);
-      painter.fillCircle(m.x, m.y, 2.4 * K);
+      painter.fillCircle(m.x, m.y, 2.3 * K);
       painter.lineStyle(OUTLINE, IRON, alpha);
-      painter.strokeCircle(m.x, m.y, 2.4 * K);
+      painter.strokeCircle(m.x, m.y, 2.3 * K);
       painter.fillStyle(BRASS, alpha);
       painter.fillCircle(m.x, m.y, 0.9 * K);
       return;
@@ -149,8 +149,8 @@ function paintShape(
       for (let index = 0; index <= 8; index += 1) {
         const k = index / 8;
         const h = Math.sin(Math.PI * k) * 1.5;
-        top.push(at(h, -2.6 + 5.2 * k));
-        bottom.push(at(-h, -2.6 + 5.2 * k));
+        top.push(at(h, -2.5 + 5 * k));
+        bottom.push(at(-h, -2.5 + 5 * k));
       }
       skin(painter, [...top, ...bottom.slice(1, -1).reverse()], alpha);
       lit(painter, top.slice(2, 7), alpha);
