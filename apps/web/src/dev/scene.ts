@@ -478,6 +478,16 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   let turnAt = 0;
   let turned = 0;
   const turnRounds: number[] = [];
+  // `?pounces` lands board M's pet attacks (#5642): each of the seven by its own pet on its
+  // own foe, from the west one round and the east the next, every frame through the match's
+  // feedback path. In turn, Predator's Pounce heals its pet or finds it at full Health,
+  // Disrupting Lunge cuts a cast or misses, and Enraged Lunge kills or not.
+  // `?pounces=a,b` lands only those, in that order.
+  const pounces = live && query.has("pounces");
+  const pouncesPicked = (query.get("pounces") ?? "").split(",").filter((id) => id !== "");
+  const pounceKinds = pouncesPicked.length > 0 ? pouncesPicked : POUNCE_SKILLS;
+  let pounceRound = -1;
+  let pounceLanded = 0;
   // `?rituals` plants the crowd's first creatures as every ritual with a `spiritBody` (#5607). Each
   // `RITUAL_CYCLE` one leaves the snapshot and comes back (a plain end, then an arrival), every
   // other one killed first, a `death` layering its crack over the close; and a stag's Brambles
@@ -682,8 +692,34 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           }
         }
       }
+      if (pounces && base !== undefined) {
+        const centre = { x: scene.camera.x, y: scene.camera.y + POUNCE_DROP };
+        actors = pounceBeat(actors ?? base.actors, clock, pounceKinds, centre);
+        const round = Math.floor(clock / POUNCE_CYCLE);
+        if (round !== pounceRound) {
+          pounceRound = round;
+          pounceLanded = 0;
+        }
+        const into = clock - round * POUNCE_CYCLE;
+        const match = connection.getSnapshot();
+        while (
+          pounceLanded < pounceKinds.length &&
+          POUNCE_AT + pounceLanded * POUNCE_APART <= into
+        ) {
+          const skillId = pounceKinds[pounceLanded] ?? "ranger.pounce";
+          const events = pounceEvents(skillId, pounceLanded, Math.floor(round / 2) % 2 === 1);
+          showCombatFeedback(
+            viewport.scene,
+            message(`scene-creature-${String(pounceLanded)}`, skillId, events),
+            match,
+            ground,
+            { floatingText: true },
+          );
+          pounceLanded += 1;
+        }
+      }
       if (
-        (fireAreas || statusLooks || locks || rituals) &&
+        (fireAreas || statusLooks || locks || rituals || pounces) &&
         base !== undefined &&
         actors !== undefined
       ) {
@@ -905,6 +941,131 @@ const RITUAL_BACK = 2.2;
 const RITUAL_PAY = 0.8;
 /** How long `?rituals`' Ranger plants for, s: a nature ritual's 2 s cast. */
 const RITUAL_CAST = 2;
+
+/** `?pounces`' skills (#5642): board M, the seven pet attacks named a Pounce or a Lunge. */
+const POUNCE_SKILLS: readonly string[] = [
+  "ranger.pounce",
+  "ranger.bestial-pounce",
+  "ranger.savage-pounce",
+  "ranger.predators-pounce",
+  "ranger.feral-lunge",
+  "ranger.disrupting-lunge",
+  "ranger.enraged-lunge",
+];
+/** `?pounces`' foes, by index: the crowd scene's enemy row. */
+const POUNCE_FOES = 8;
+/** `?pounces`' cycle, s, when its first pet lands, s in, and how far apart the next land, s. */
+const POUNCE_CYCLE = 2;
+const POUNCE_AT = 0.3;
+const POUNCE_APART = 0.15;
+/** How far apart each pair stands, px, how far the pet stands off its foe, px, and the row's drop under the camera, px. */
+const POUNCE_PAIRS = 64;
+const POUNCE_OFF = 28;
+const POUNCE_DROP = 70;
+/** How long a pounced foe lies, s. */
+const POUNCE_DOWN = 1.2;
+
+/**
+ * `?pounces`' bodies at `clock` (#5642): each of `kinds` a pair, a crowd creature standing
+ * as a pet beside its foe, west of it on even rounds and east on odd ones, facing it, in one
+ * row under the camera's `centre`; the other creatures gone. Disrupting Lunge's foe casts
+ * until its pet lands, a knockdown pounce's lies after, and Enraged Lunge's dies on a
+ * killing round.
+ */
+function pounceBeat(
+  bodies: readonly RenderableActor[],
+  clock: number,
+  kinds: readonly string[],
+  centre: { readonly x: number; readonly y: number },
+): RenderableActor[] {
+  const round = Math.floor(clock / POUNCE_CYCLE);
+  const into = clock - round * POUNCE_CYCLE;
+  const side = round % 2 === 0 ? -1 : 1;
+  const second = Math.floor(round / 2) % 2 === 1;
+  const pairAt = (pair: number): number =>
+    centre.x + (pair - (kinds.length - 1) / 2) * POUNCE_PAIRS;
+  const out: RenderableActor[] = [];
+  for (const [index, actor] of bodies.entries()) {
+    const pet = actor.id.startsWith("scene-creature-")
+      ? Number(actor.id.replace("scene-creature-", ""))
+      : -1;
+    const pair = index - POUNCE_FOES;
+    if (pet >= 0) {
+      if (pet < kinds.length) {
+        out.push({
+          ...actor,
+          creatureLook: "beast",
+          creatureSkillId: undefined,
+          team: "ally",
+          radius: CREATURE_DRAWN_RADIUS.beast,
+          position: { x: pairAt(pet) + side * POUNCE_OFF, y: centre.y },
+          facing: side < 0 ? 0 : Math.PI,
+        });
+      }
+      continue;
+    }
+    if (actor.team !== "enemy" || pair < 0 || pair >= kinds.length) {
+      out.push(actor);
+      continue;
+    }
+    const landed = into >= POUNCE_AT + pair * POUNCE_APART;
+    const skillId = kinds[pair] ?? "";
+    const knocks = ["ranger.pounce", "ranger.bestial-pounce", "ranger.savage-pounce"].includes(
+      skillId,
+    );
+    const down = knocks && landed && into < POUNCE_AT + pair * POUNCE_APART + POUNCE_DOWN;
+    out.push({
+      ...actor,
+      position: { x: pairAt(pair), y: centre.y },
+      facing: side < 0 ? Math.PI : 0,
+      knockedDown: down,
+      knockdownRemaining: down ? 1 : 0,
+      knockdownTotal: down ? 2 : 0,
+      dead: actor.dead || (skillId === "ranger.enraged-lunge" && second && landed),
+      spellCast:
+        skillId === "ranger.disrupting-lunge" && !second && !landed
+          ? { skillId: "elementalist.fireball", elapsed: into, total: 2 }
+          : actor.spellCast,
+    });
+  }
+  return out;
+}
+
+/**
+ * The landing of `skillId` by pair `pair`'s pet on its foe, as `#landArmedAttack` logs it
+ * (#5642): the blow's damage and its rider. On a `second` round Predator's Pounce finds its
+ * pet at full Health, Disrupting Lunge finds nothing to cut and Enraged Lunge kills.
+ */
+function pounceEvents(skillId: string, pair: number, second: boolean): LockEvent[] {
+  const foe = `scene-${String(POUNCE_FOES + pair)}`;
+  const pet = `scene-creature-${String(pair)}`;
+  const blow = damage(foe, 18);
+  switch (skillId) {
+    case "ranger.pounce":
+    case "ranger.bestial-pounce":
+    case "ranger.savage-pounce":
+      return [blow, { kind: "knocked-down", targetId: foe, durationSeconds: 2 }];
+    case "ranger.predators-pounce":
+      return second ? [blow] : [blow, { kind: "heal", targetId: pet, amount: 41 }];
+    case "ranger.feral-lunge":
+      return [
+        blow,
+        { kind: "status-applied", targetId: foe, statusId: "bleeding", durationSeconds: 21 },
+      ];
+    case "ranger.disrupting-lunge":
+      return second
+        ? [blow, { kind: "interrupt-missed", targetId: foe, refusedSkillId: null }]
+        : [
+            blow,
+            { kind: "interrupted", targetId: foe, skillId: "elementalist.fireball" },
+            disable(foe, "elementalist.fireball", 20),
+          ];
+    case "ranger.enraged-lunge":
+      return second ? [blow, { kind: "death", targetId: foe }] : [blow];
+    default:
+      return [blow];
+  }
+}
 /** How often `&blocks` blocks a swing, s (#5392). */
 const BLOCK_EVERY = 0.3;
 /** The conditions `?fire` gives its bodies, two each in turn: a clot's and a plague's (#5378). */
