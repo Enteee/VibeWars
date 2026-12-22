@@ -49,6 +49,7 @@ import {
   shoutWorn,
   wornSteel,
 } from "../steel-signets.js";
+import { rally } from "../steel-shouts.js";
 import {
   BACKBREAKER,
   DEVASTATING_HAMMER,
@@ -271,4 +272,9 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.soldiers-strike": SOLDIERS_STRIKE,
   "warrior.drunken-blow": DESPERATION_BLOW,
   "warrior.shove": SHOVE,
+  // Tactics: the party shouts (#5629).
+  "warrior.watch-yourself": capped({ impact: bark("order"), onBody: rally("watch") }),
+  "warrior.charge": capped({ impact: bark("order", true), onBody: rally("charge") }),
+  "warrior.retreat": capped({ impact: bark("order"), onBody: rally("retreat") }),
+  "warrior.shields-up": capped({ impact: bark("order"), onBody: rally("shields") }),
 };
