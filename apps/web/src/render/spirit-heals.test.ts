@@ -429,3 +429,269 @@ describe("Restoration board E, the hand heals (#5618)", () => {
     });
   });
 });
+
+const COSTLY = [
+  "ritualist.flesh-of-my-flesh",
+  "ritualist.spirit-transfer",
+  "ritualist.draw-spirit",
+  "ritualist.cautery-signet",
+] as const;
+type Costly = (typeof COSTLY)[number];
+
+function costly(id: Costly) {
+  const found = RITUALIST_SIGNATURES[id];
+  if (found?.cast === undefined || found.impact === undefined) {
+    throw new Error(`${id} lacks a hook`);
+  }
+  return { cast: found.cast, impact: found.impact };
+}
+
+function aired(art: ImpactArt, frame: ImpactFrame): Mark[] {
+  return marks((painter) => {
+    art.paintAir(painter, frame);
+  });
+}
+
+/** No caster on the frame: what is drawn is drawn at the hits alone. */
+const casterless: Partial<ImpactFrame> = { caster: undefined, casterFeet: undefined };
+
+/** A spirit 50 px left of the ally, drained. */
+const spiritHit = (at: Partial<ImpactHit> = {}): ImpactHit =>
+  hit({ at: { x: 250, y: 300 }, tall: 24, healthLost: 1, damage: 1, ...at });
+/** The sear's char: six dark points on the chest. */
+const chars = (all: Mark[]): number =>
+  all.filter((m) => m.name === "fillCircle" && m.colour === ASH_DARK).length;
+/** The gather's inward motion lines. */
+const gathered = (all: Mark[]): number =>
+  all.filter((m) => m.name === "lineBetween" && m.colour === ASH_PALE && m.width === 0.6).length;
+
+describe("Restoration board E, the costly hands (#5619)", () => {
+  it("gives the four 7E1's cast and an impact with the hooks the card names", () => {
+    const cast = signature("ritualist.spirit-light").cast;
+    for (const id of COSTLY) {
+      const { cast: own, impact } = costly(id);
+      expect(own).toBe(cast);
+      expect(impact.emptyTarget === true).toBe(
+        id === "ritualist.spirit-transfer" || id === "ritualist.draw-spirit",
+      );
+      expect(impact.removalHits === true).toBe(id === "ritualist.cautery-signet");
+      expect(impact.casterBounds !== undefined).toBe(id === "ritualist.flesh-of-my-flesh");
+      expect(impact.hitBounds !== undefined).toBe(true);
+      expect(signatureOf(id)).toBeDefined();
+    }
+  });
+
+  describe("Flesh of My Flesh", () => {
+    const art = costly("ritualist.flesh-of-my-flesh").impact;
+    const corpse = hit({ raised: true, damage: 0, targeted: true });
+
+    it("spouts, runs and climbs the body it raised", () => {
+      const all = struck(art, strike(settledAge, { hits: [corpse] }));
+      expect(spouted(all)).toBe(true);
+      expect(trails(all)).toBe(1);
+      expect(climbs(all)).toBe(1);
+      expect(priced(all)).toBe(false);
+    });
+
+    it("pays the same price for any half, none when it paid nothing", () => {
+      const paid = (casterPaid: number) =>
+        struck(art, strike(settledAge, { hits: [corpse], casterPaid }));
+      expect(priced(paid(1))).toBe(true);
+      expect(paid(1)).toEqual(paid(900));
+    });
+
+    it("draws nothing without a raise", () => {
+      const none = strike(0.5, { hits: [ally({ healed: 1 })], casterPaid: 300 });
+      expect(art.life(none)).toBe(0);
+      expect(struck(art, none)).toEqual([]);
+    });
+  });
+
+  describe("Spirit Transfer", () => {
+    const art = costly("ritualist.spirit-transfer").impact;
+
+    it("takes at the spirit, runs to the ally and climbs it, no spout", () => {
+      const all = struck(art, strike(settledAge, { hits: [spiritHit(), ally({ healed: 1 })] }));
+      expect(priced(all)).toBe(true);
+      expect(trails(all)).toBe(1);
+      expect(climbs(all)).toBe(1);
+      expect(spouted(all)).toBe(false);
+    });
+
+    it("runs to an ally at full Health without a climb", () => {
+      const all = struck(art, strike(settledAge, { hits: [spiritHit(), ally()] }));
+      expect(trails(all)).toBe(1);
+      expect(climbs(all)).toBe(0);
+    });
+
+    it("runs to the caster it healed when cast on itself", () => {
+      const self = hit({ at: { x: 200, y: 281 }, damage: 0, healed: 1 });
+      const all = struck(art, strike(settledAge, { hits: [spiritHit(), self] }));
+      expect(trails(all)).toBe(1);
+      expect(climbs(all)).toBe(1);
+    });
+
+    it("draws nothing with no spirit drained, and never takes damage for a drain", () => {
+      for (const hits of [[ally({ healed: 1 })], [spiritHit({ healthLost: 0 }), ally()]]) {
+        const none = strike(0.5, { hits });
+        expect(art.life(none)).toBe(0);
+        expect(struck(art, none)).toEqual([]);
+      }
+    });
+  });
+
+  describe("Draw Spirit", () => {
+    const art = costly("ritualist.draw-spirit").impact;
+
+    it("gathers ash at the drawn spirit where it stands, and nothing elsewhere", () => {
+      const drawn = hit({ at: { x: 230, y: 290 }, tall: 24, damage: 0, targeted: true });
+      const all = struck(art, strike(0.3, { hits: [drawn] }));
+      expect(gathered(all)).toBe(10);
+      const box = art.hitBounds?.(drawn.at);
+      expect(box).toBeDefined();
+      expect(inside(box ?? { left: 0, top: 0, right: 0, bottom: 0 }, all)).toBe(true);
+      expect(struck(art, strike(0.3, { hits: [] }))).toEqual([]);
+    });
+  });
+
+  describe("Cautery Signet", () => {
+    const art = costly("ritualist.cautery-signet").impact;
+    const caster = hit({ at: { x: 200, y: 281 }, damage: 0, burned: true });
+    const far = (at: Partial<ImpactHit> = {}) =>
+      hit({ at: { x: 900, y: 900 }, damage: 0, removed: 2, removedIds: ["a", "b", "c"], ...at });
+
+    it("cleanses every body it cleared at any range, two flakes at most", () => {
+      const clear = (removedIds: string[]) =>
+        flakes(aired(art, strike(0.5, { ...casterless, hits: [far({ removedIds })] })));
+      expect(clear(["a"])).toBeGreaterThan(0);
+      expect(clear(["a", "b", "c"])).toBe(clear(["a", "b"]));
+      expect(clear(["a", "b"])).toBeGreaterThan(clear(["a"]));
+    });
+
+    it("sears only the burning caster, the same for any burn", () => {
+      const sears = (burnSeconds: number) =>
+        aired(art, strike(0.5, { ...casterless, hits: [caster], burnSeconds }));
+      expect(chars(sears(1))).toBe(6);
+      expect(sears(1)).toEqual(sears(8));
+      const both = aired(art, strike(0.5, { ...casterless, hits: [caster, far()] }));
+      const alone = aired(art, strike(0.5, { ...casterless, hits: [far()] }));
+      expect(chars(both) - chars(alone)).toBe(6);
+    });
+
+    it("plays nothing when nothing was cleared", () => {
+      for (const hits of [[], [hit({ damage: 0 })]]) {
+        const dry = strike(0.5, { hits });
+        expect(art.life(dry)).toBe(0);
+        expect(struck(art, dry)).toEqual([]);
+      }
+    });
+  });
+
+  /** Each costly hand's air marks at one body of `tall`, facing `facing`, at 300, 300. */
+  const atBody = (tall: number, facing: Point): [Costly, ImpactFrame][] => {
+    const at = { x: 300, y: 300 };
+    const below = { x: 300, y: 700 };
+    return [
+      [
+        "ritualist.flesh-of-my-flesh",
+        strike(0, {
+          ...casterless,
+          hits: [hit({ at, tall, facing, raised: true, targeted: true })],
+        }),
+      ],
+      [
+        "ritualist.spirit-transfer",
+        strike(0, { ...casterless, hits: [hit({ at, tall, facing, healthLost: 1 })] }),
+      ],
+      [
+        "ritualist.spirit-transfer",
+        strike(0, {
+          ...casterless,
+          hits: [
+            hit({ at: below, healthLost: 1 }),
+            hit({ at, tall, facing, healed: 1, targeted: true }),
+          ],
+        }),
+      ],
+      [
+        "ritualist.draw-spirit",
+        strike(0, { ...casterless, hits: [hit({ at, tall, facing, targeted: true })] }),
+      ],
+      [
+        "ritualist.cautery-signet",
+        strike(0, {
+          ...casterless,
+          hits: [hit({ at, tall, facing, burned: true, removed: 2, removedIds: ["a", "b"] })],
+        }),
+      ],
+    ];
+  };
+  const SPIRIT_BODY = { tall: 24 };
+
+  it("stays under the health bar line of the body it is drawn on, per body and facing", () => {
+    for (const { tall } of [...BODIES, SPIRIT_BODY]) {
+      for (const facing of COMPASS) {
+        for (const [id, frame] of atBody(tall, facing)) {
+          for (const age of [0, 0.15, 0.4, 0.8, 1.1]) {
+            const all = aired(costly(id).impact, { ...frame, age });
+            expect(
+              highest(all),
+              `${id} tall ${String(tall)} at ${String(age)}`,
+            ).toBeGreaterThanOrEqual(300 - tall - 8);
+          }
+        }
+      }
+    }
+  });
+
+  it("holds what is drawn at a hit in hitBounds", () => {
+    for (const { tall } of [...BODIES, SPIRIT_BODY]) {
+      for (const [id, frame] of atBody(tall, { x: 1, y: 0 })) {
+        const box = costly(id).impact.hitBounds?.({ x: 300, y: 300 });
+        expect(box).toBeDefined();
+        for (const age of [0, 0.4, 1.1]) {
+          const all = aired(costly(id).impact, { ...frame, age }).filter((m) =>
+            m.points.every((p) => p.y < 600),
+          );
+          expect(inside(box ?? { left: 0, top: 0, right: 0, bottom: 0 }, all), id).toBe(true);
+        }
+      }
+    }
+  });
+
+  it("holds Flesh of My Flesh's spout and price round its caster in casterBounds", () => {
+    const art = costly("ritualist.flesh-of-my-flesh").impact;
+    const far = hit({ at: { x: 1200, y: 900 }, raised: true, targeted: true });
+    const box = art.casterBounds?.({ x: 200, y: 260 });
+    expect(box).toBeDefined();
+    for (const age of [0, 0.3, 0.8]) {
+      const all = aired(art, strike(age, { hits: [far], casterPaid: 50 })).filter((m) =>
+        m.points.every((p) => p.y < 600),
+      );
+      expect(all.length).toBeGreaterThan(0);
+      expect(inside(box ?? { left: 0, top: 0, right: 0, bottom: 0 }, all)).toBe(true);
+    }
+  });
+
+  it("stands as one still under reduced motion", () => {
+    const frames: [Costly, Partial<ImpactFrame>][] = [
+      [
+        "ritualist.flesh-of-my-flesh",
+        { hits: [hit({ raised: true, targeted: true })], casterPaid: 5 },
+      ],
+      ["ritualist.spirit-transfer", { hits: [spiritHit(), ally({ healed: 1 })] }],
+      ["ritualist.draw-spirit", { hits: [hit({ targeted: true, damage: 0 })] }],
+      [
+        "ritualist.cautery-signet",
+        { hits: [hit({ burned: true, removed: 1, removedIds: ["a"] })] },
+      ],
+    ];
+    for (const [id, at] of frames) {
+      const art = costly(id).impact;
+      const still = (age: number) => struck(art, strike(age, { ...at, reducedMotion: true }));
+      expect(still(0.05)).toEqual(still(1));
+      expect(still(0.05).length).toBeGreaterThan(0);
+      expect(struck(art, strike(HEAL_SECONDS + 0.01, at))).toEqual([]);
+    }
+  });
+});
