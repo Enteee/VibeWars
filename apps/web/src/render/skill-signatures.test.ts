@@ -2,6 +2,8 @@ import { getSkill, SKILLS_BY_ID, type Skill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
+import { HAND_CAST } from "./spirit-heals.js";
+import { HAND_STRIKE } from "./spirit-strikes.js";
 import {
   areaArtOf,
   onBodyOf,
@@ -160,6 +162,21 @@ describe("the signature registry (#5272)", () => {
     expect(signature?.impact?.casterBounds !== undefined).toBe(atCaster);
   });
 
+  it.each([
+    "ritualist.spirit-burn",
+    "ritualist.essence-strike",
+    "ritualist.gaze-from-beyond",
+    "ritualist.channeled-strike",
+    "ritualist.wielders-strike",
+  ])("resolves %s to 7E1's hand cast and the hand strike (#5646)", (id) => {
+    const signature = signatureOf(id);
+    expect(signature?.cast).toBe(HAND_CAST);
+    expect(signature?.impact).toBe(HAND_STRIKE);
+    expect(signature?.projectile).toBeUndefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -268,6 +285,10 @@ describe("the signature registry (#5272)", () => {
  * Splinter's shards at each foe its rider splashed, the cut on an
  * interrupted hit, or Nightmare's steal back with both its ends, each a
  * still for its life under reduced motion: spirit-riders.test.ts tests them.
+ * So are Channeling's hand strikes (#5646): the release and the shard drawn
+ * only on the `targeted` hit with damage, the gather only with `energy`,
+ * the band only on `blind`, each a still for its life under reduced motion:
+ * spirit-strikes.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -444,6 +465,11 @@ const FLOURISHES: readonly string[] = [
   "warrior.bonettis-defense",
   "warrior.wary-stance",
   "warrior.deflect-arrows",
+  "ritualist.spirit-burn",
+  "ritualist.essence-strike",
+  "ritualist.gaze-from-beyond",
+  "ritualist.channeled-strike",
+  "ritualist.wielders-strike",
 ];
 
 /**

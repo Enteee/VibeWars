@@ -604,7 +604,7 @@ export interface LandBody {
 
 /** Where on a body `tall` px high a land sits: the hit at the chest, the band at the eyes, the chord at the hands. */
 const HIT_AT = 0.55;
-const EYES_AT = 0.85;
+export const EYES_AT = 0.85;
 const HANDS_AT = 0.45;
 
 function heightOf(body: LandBody, share: number): Point {
