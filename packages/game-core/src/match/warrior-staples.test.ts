@@ -608,3 +608,22 @@ describe("the texts (#1549)", () => {
     );
   });
 });
+
+describe("Riposte's answer, in the log (#5601)", () => {
+  it("beside a stance, a blocked swing ends Riposte in its own message, cause skill, with its damage on the attacker", () => {
+    const sim = match();
+    const w = get(sim, "w").combatant;
+    w.statuses.apply("disciplined-stance", 13, "w", NO_RANKS);
+    w.statuses.apply("riposte", 8, "w", NO_RANKS);
+    expect(sim.requestAttack("f", "w")).toEqual({ ok: true });
+    const entries: CombatLogEntry[] = [];
+    for (let i = 0; i < 2 * RULES.tickRateHz; i += 1) {
+      entries.push(...sim.step(DT).log);
+    }
+    expect(endedBy(entries, "riposte")).toEqual([{ cause: "skill", skillId: "warrior.riposte" }]);
+    const own = entries.filter((entry) => entry.skillId === "warrior.riposte");
+    expect(own).toHaveLength(1);
+    expect(own[0]?.sourceId).toBe("w");
+    expect(damageTo(own[0]?.events ?? [], "f")).toHaveLength(1);
+  });
+});

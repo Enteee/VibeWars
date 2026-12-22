@@ -213,6 +213,21 @@ describe("statusSnapshot (#803)", () => {
       casterId: "ranger/c1",
     });
   });
+
+  it("sends Protector's Defense's projected block on an ally with no times (#5601)", () => {
+    const block = {
+      ...status("protectors-defense-block", Infinity),
+      durationSeconds: Infinity,
+      sourceId: "w",
+      projected: { ageSeconds: 0 },
+    };
+    expect(statusSnapshot(block, 4, undefined)).toEqual({
+      id: "protectors-defense-block",
+      endsAt: null,
+      durationSeconds: null,
+      casterId: "w",
+    });
+  });
 });
 
 describe("groundEffectSnapshot (#1087)", () => {
