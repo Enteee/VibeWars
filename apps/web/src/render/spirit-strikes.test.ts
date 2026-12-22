@@ -205,6 +205,25 @@ describe("the release's far end (#5646)", () => {
     const up = releaseEnd(at, tall, { x: at.x, y: at.y - 60 });
     expect(up.y).toBeCloseTo(lineOf(at, tall) + RELEASE_CEIL, 6);
   });
+
+  it("keeps its flakes whole under the line, never pressed flat into a hairline along it", () => {
+    for (const body of Object.values(BODIES)) {
+      for (let index = 0; index < 16; index += 1) {
+        const a = (index / 16) * 2 * Math.PI;
+        const to = { x: body.at.x + Math.cos(a) * 60, y: body.at.y + Math.sin(a) * 60 };
+        for (const k of [0, 0.5, 1]) {
+          const flakes = marks((p) => {
+            release(p, body.at, body.tall, to, k, seeded(index + 1));
+          }).filter((mark) => mark.name === "fillPoints");
+          expect(flakes).toHaveLength(2);
+          for (const flake of flakes) {
+            const ys = flake.points.map((p) => p.y);
+            expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.5);
+          }
+        }
+      }
+    }
+  });
 });
 
 describe("the hand strike under the line (#5646)", () => {

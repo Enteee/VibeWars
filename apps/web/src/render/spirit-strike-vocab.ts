@@ -46,6 +46,8 @@ export const RELEASE_CEIL = 0.5 + RELEASE_W / 2;
 const RELEASE_CORE = 0.6;
 /** How much the streak thins over the strike: to a hairline. */
 const RELEASE_THIN = 0.6;
+/** The most a release flake reaches over its centre, px: the largest flake, its rim counted. */
+const FLAKE_TOP = 4;
 
 /**
  * The far end of the release from a caster at `feet`, `tall` px high,
@@ -58,6 +60,23 @@ export function releaseEnd(feet: Point, tall: number, foe: Point): Point {
   const h = castHand(feet, tall, dir(feet, foe));
   const e = step(h, dir(h, chestAt(foe, tall)), RELEASE_LEN);
   return { x: e.x, y: Math.max(e.y, lineOf(feet, tall) + RELEASE_CEIL) };
+}
+
+/**
+ * Where the release's two flakes drift from, off its end `e` along `d`,
+ * `k` how far they have gone, and which way: up and toward the foe, as the
+ * study draws them, but never past the caster's line `top`. A foe high on
+ * the screen holds the end at the ceiling, and a flake that rose there would
+ * be pressed flat by the hold into a hairline along the line; so the flakes
+ * start no higher than a flake under it, and rise only as far as there is
+ * room (none, for a foe straight up: they stay at the end).
+ */
+function releaseDrift(e: Point, d: Point, k: number, top: number): { from: Point; d: Point } {
+  const from = { x: e.x, y: Math.max(e.y, top + FLAKE_TOP) };
+  // `ashDrift`'s farthest flake up the drift, and its sideways scatter's rise.
+  const rise = (4 + 22 * k) * 1.3 + Math.abs(d.x) * 0.25 * (8 + 10 * k);
+  const lift = clamp01((from.y - top - FLAKE_TOP) / rise);
+  return { from, d: { x: d.x * 0.5, y: -lift } };
 }
 
 /**
@@ -92,7 +111,8 @@ export function release(
     held.lineStyle(0.9 * (1 - spent), SPIRIT_CORE, 0.95 * alpha);
     held.lineBetween(h.x, h.y, core.x, core.y);
   }
-  ashDrift(held, e, 2, { x: d.x * 0.5, y: -1 }, 0.3 + spent * 0.4, rnd, 0.8 * alpha);
+  const drift = releaseDrift(e, d, 0.3 + spent * 0.4, lineOf(feet, tall) + RELEASE_CEIL);
+  ashDrift(held, drift.from, 2, drift.d, 0.3 + spent * 0.4, rnd, 0.8 * alpha);
   if (spent < 1) {
     painter.fillStyle(SPIRIT_CORE, 0.45 * alpha);
     painter.fillCircle(h.x, h.y, CAST_CORE * (1 - spent));
