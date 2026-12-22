@@ -754,11 +754,19 @@ const RITUAL_PAYOFFS: readonly (readonly [string, number, number])[] = [
   ["ranger.pestilence", 3, 1],
   ["ranger.famine", 1, 1],
   ["ranger.pestilence", 9, 1],
+  ["ranger.predatory-season", 10, 1],
+  ["ranger.edge-of-extinction", 3, 1],
+  ["ranger.lacerate", 9, 1],
+  ["ranger.predatory-season", 3, 1],
+  ["ranger.edge-of-extinction", 1, 1],
+  ["ranger.lacerate", 1, 1],
 ];
 
 /**
  * One `?rituals` payoff's events: Brambles' bleed, Quicksand's drain, Famine's 60 on an
- * emptied bearer (#5623) and Pestilence's catch on two sick bodies beside a corpse.
+ * emptied bearer (#5623) and Pestilence's catch on two sick bodies beside a corpse;
+ * Predatory Season's feed on one attacker, Edge of Extinction's cull and Lacerate's
+ * bleed on two bodies side by side (#5632).
  */
 function ritualPayoff(skillId: string, targetId: string, besideId: string): LockEvent[] {
   switch (skillId) {
@@ -769,6 +777,23 @@ function ritualPayoff(skillId: string, targetId: string, besideId: string): Lock
       ];
     case "ranger.famine":
       return [{ kind: "damage", targetId, amount: 60, unreduced: 60, critical: false }];
+    case "ranger.predatory-season":
+      return [{ kind: "heal", targetId, amount: 5 }];
+    case "ranger.edge-of-extinction":
+      return [targetId, besideId].map((id) => ({
+        kind: "damage",
+        targetId: id,
+        amount: 43,
+        unreduced: 43,
+        critical: false,
+      }));
+    case "ranger.lacerate":
+      return [targetId, besideId].map((id) => ({
+        kind: "status-applied",
+        targetId: id,
+        statusId: "bleeding",
+        durationSeconds: 10,
+      }));
     case "ranger.pestilence":
       return [targetId, besideId].map((id) => ({
         kind: "status-applied",
