@@ -111,13 +111,19 @@ export const CHAR = 0x3a2a22;
 export const GAS = 0xa8c4b4;
 export const GAS_DARK = 0x4a5e52;
 
-/** The burst's four drops: each an angle off the line back, rad, and how far it flies, u. */
-const BURST = [
+/** A burst's drop: its angle off the line back, rad, and how far it flies, u. */
+export interface BurstDrop {
+  readonly turn: number;
+  readonly reach: number;
+}
+
+/** The burst's four drops. */
+const BURST: readonly BurstDrop[] = [
   { turn: -1.15, reach: 6.5 },
   { turn: -0.6, reach: 8.5 },
   { turn: 0.6, reach: 8.5 },
   { turn: 1.15, reach: 6.5 },
-] as const;
+];
 const BURST_FROM = 2.5;
 const BURST_DROP = { long: 3.8, radius: 1.8 } as const;
 const BURST_RING = { radius: 5.2, width: 0.9 } as const;
@@ -233,16 +239,37 @@ function paintBeadAt(painter: SignaturePainter, p: Point, alpha: number, k = 1):
 
 /** The burst at `place`, `k` through: the gold ring and four drops thrown back along the flight. */
 function paintBurst(painter: SignaturePainter, place: Landing, k: number, alpha: number): void {
-  const entry = under(place.entry, place.top + BURST_RING.radius + BURST_RING.width / 2);
-  painter.lineStyle(BURST_RING.width, ELITE_GOLD, 0.9 * alpha);
-  painter.strokeCircle(entry.x, entry.y, BURST_RING.radius);
-  painter.fillStyle(VENOM, alpha);
-  painter.fillCircle(entry.x, entry.y, BURST_CORE);
   const back = { x: -place.way.x, y: -place.way.y };
-  for (const drop of BURST) {
+  paintVenomBurst(painter, place.entry, back, place.top, k, alpha, BURST, true);
+}
+
+/**
+ * A venom burst at `entry`, `k` through, never over `top`: the venom core,
+ * the `drops` thrown out round `back`, and the gold ring round the core when
+ * `ring`. Board H's burst, four drops and the ring; board N's venom, three
+ * drops and no ring (#5656).
+ */
+export function paintVenomBurst(
+  painter: SignaturePainter,
+  entry: Point,
+  back: Point,
+  top: number,
+  k: number,
+  alpha: number,
+  drops: readonly BurstDrop[],
+  ring: boolean,
+): void {
+  const core = under(entry, top + (ring ? BURST_RING.radius + BURST_RING.width / 2 : BURST_CORE));
+  if (ring) {
+    painter.lineStyle(BURST_RING.width, ELITE_GOLD, 0.9 * alpha);
+    painter.strokeCircle(core.x, core.y, BURST_RING.radius);
+  }
+  painter.fillStyle(VENOM, alpha);
+  painter.fillCircle(core.x, core.y, BURST_CORE);
+  for (const drop of drops) {
     const d = turn(back, drop.turn);
-    const p = step(place.entry, d, BURST_FROM + drop.reach * k);
-    paintDrop(painter, p, d, BURST_DROP, place.top, alpha * (1 - 0.3 * k));
+    const p = step(entry, d, BURST_FROM + drop.reach * k);
+    paintDrop(painter, p, d, BURST_DROP, top, alpha * (1 - 0.3 * k));
   }
 }
 
