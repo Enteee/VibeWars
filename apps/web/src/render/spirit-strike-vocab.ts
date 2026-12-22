@@ -63,20 +63,22 @@ export function releaseEnd(feet: Point, tall: number, foe: Point): Point {
 }
 
 /**
- * Where the release's two flakes drift from, off its end `e` along `d`,
- * `k` how far they have gone, and which way: up and toward the foe, as the
- * study draws them, but never past the caster's line `top`. A foe high on
- * the screen holds the end at the ceiling, and a flake that rose there would
- * be pressed flat by the hold into a hairline along the line; so the flakes
- * start no higher than a flake under it, and rise only as far as there is
- * room (none, for a foe straight up: they stay at the end).
+ * Where a drift held under a body's line `top` starts, off `p` along `d`
+ * (`ashDrift`'s direction, rising), `k` how far it has gone, and which
+ * way: as drawn, but never past the line. Near the line, a flake that rose
+ * past it would be pressed flat by the hold into a hairline along it (a
+ * foe high on the screen holds the release's end at the ceiling; the
+ * band sits at the eyes); so the flakes start low enough for their scatter
+ * and rise only as far as there is room (none: they stay where they start).
+ * 7G2 holds its own drifts the same way.
  */
-function releaseDrift(e: Point, d: Point, k: number, top: number): { from: Point; d: Point } {
-  const from = { x: e.x, y: Math.max(e.y, top + FLAKE_TOP) };
-  // `ashDrift`'s farthest flake up the drift, and its sideways scatter's rise.
-  const rise = (4 + 22 * k) * 1.3 + Math.abs(d.x) * 0.25 * (8 + 10 * k);
-  const lift = clamp01((from.y - top - FLAKE_TOP) / rise);
-  return { from, d: { x: d.x * 0.5, y: -lift } };
+export function driftUnder(p: Point, d: Point, k: number, top: number): { from: Point; d: Point } {
+  // `ashDrift`'s farthest flake along a rising drift, and its sideways scatter's rise.
+  const ahead = (4 + 22 * k) * 1.3 * Math.max(0, -d.y);
+  const scatter = Math.abs(d.x) * 0.5 * (8 + 10 * k);
+  const from = { x: p.x, y: Math.max(p.y, top + FLAKE_TOP + scatter) };
+  const lift = ahead <= 0 ? 1 : clamp01((from.y - top - FLAKE_TOP - scatter) / ahead);
+  return { from, d: { x: d.x, y: d.y * lift } };
 }
 
 /**
@@ -111,7 +113,12 @@ export function release(
     held.lineStyle(0.9 * (1 - spent), SPIRIT_CORE, 0.95 * alpha);
     held.lineBetween(h.x, h.y, core.x, core.y);
   }
-  const drift = releaseDrift(e, d, 0.3 + spent * 0.4, lineOf(feet, tall) + RELEASE_CEIL);
+  const drift = driftUnder(
+    e,
+    { x: d.x * 0.5, y: -1 },
+    0.3 + spent * 0.4,
+    lineOf(feet, tall) + RELEASE_CEIL,
+  );
   ashDrift(held, drift.from, 2, drift.d, 0.3 + spent * 0.4, rnd, 0.8 * alpha);
   if (spent < 1) {
     painter.fillStyle(SPIRIT_CORE, 0.45 * alpha);

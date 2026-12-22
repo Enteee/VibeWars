@@ -20,9 +20,9 @@ import {
   SHARD_W,
   shardIn,
 } from "./spirit-channel-vocab.js";
-import { HEADROOM, underBar } from "./spirit-mend-vocab.js";
+import { HEADROOM, lineOf, underBar } from "./spirit-mend-vocab.js";
 import { TALLEST_BODY } from "./spirit-menders.js";
-import { handStrike, RELEASE_LEN } from "./spirit-strike-vocab.js";
+import { driftUnder, handStrike, RELEASE_CEIL, RELEASE_LEN } from "./spirit-strike-vocab.js";
 import { ashBand, ashDrift, dir, DRIFT_REACH } from "./spirit-vocab.js";
 
 /**
@@ -121,7 +121,9 @@ function paintBand(
   const eyes = { x: hit.at.x, y: hit.at.y - hit.tall * EYES_AT };
   ashBand(held, eyes, reducedMotion ? 1 : easeOut(clamp01(k / 0.3)), fade);
   if (!reducedMotion) {
-    ashDrift(held, eyes, 4, UP, k * 0.6, seeded(seed), 0.7 * fade);
+    // Held under the line by where it starts and how far it rises, never pressed flat on it.
+    const drift = driftUnder(eyes, UP, k * 0.6, lineOf(hit.at, hit.tall) + RELEASE_CEIL);
+    ashDrift(held, drift.from, 4, drift.d, k * 0.6, seeded(seed), 0.7 * fade);
   }
 }
 

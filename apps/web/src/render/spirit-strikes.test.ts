@@ -224,6 +224,26 @@ describe("the release's far end (#5646)", () => {
       }
     }
   });
+
+  it.each(Object.entries(BODIES))(
+    "keeps the band's drift whole under the line of a %s, never pressed flat",
+    (_, body) => {
+      for (const age of [0.05, 0.15, 0.3, 0.45]) {
+        const band = strike(age, {
+          caster: undefined,
+          casterFeet: undefined,
+          hits: [foe({ at: body.at, tall: body.tall, damage: 0, applied: ["blind"] })],
+        });
+        const flakes = visible(marks((p) => HAND_STRIKE.paintAir(p, band))).filter(
+          (mark) => mark.name === "fillPoints",
+        );
+        for (const flake of flakes) {
+          const ys = flake.points.map((p) => p.y);
+          expect(Math.max(...ys) - Math.min(...ys)).toBeGreaterThan(0.5);
+        }
+      }
+    },
+  );
 });
 
 describe("the hand strike under the line (#5646)", () => {
