@@ -398,6 +398,22 @@ describe("Sun and Moon Slash (#1592)", () => {
     expect(events.some((event) => event.kind === "attack-blocked")).toBe(false);
     expect(damageTo(events, "f")).toHaveLength(2);
   });
+
+  it("logs both strikes' damage in one skill message (#5593)", () => {
+    const sim = match();
+    gainStrikes(get(sim, "w").combatant, 8, 0);
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", BAR.indexOf(SUN_AND_MOON_SLASH))?.check).toEqual({ ok: true });
+    for (let i = 0; i < 5 * RULES.tickRateHz; i += 1) {
+      const logged = sim.step(DT).log.filter((entry) => entry.skillId === SUN_AND_MOON_SLASH);
+      if (logged.length > 0) {
+        expect(logged).toHaveLength(1);
+        expect(damageTo(logged[0]?.events ?? [], "f")).toHaveLength(2);
+        return;
+      }
+    }
+    throw new Error("Sun and Moon Slash never landed");
+  });
 });
 
 describe("the texts (#1592)", () => {
