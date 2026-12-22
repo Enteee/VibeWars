@@ -111,6 +111,15 @@ import {
   SAVAGE_POUNCE,
 } from "../steel-pounces.js";
 import {
+  BESTIAL_MAULING,
+  BRUTAL_STRIKE,
+  FEROCIOUS_STRIKE,
+  MAIMING_STRIKE,
+  MELANDRUS_ASSAULT,
+  POISONOUS_BITE,
+  SCAVENGER_STRIKE,
+} from "../steel-strikes.js";
+import {
   EDGE_OF_EXTINCTION,
   ENERGIZING_WIND,
   FERTILE_SEASON,
@@ -281,4 +290,12 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.feral-lunge": FERAL_LUNGE,
   "ranger.disrupting-lunge": DISRUPTING_LUNGE,
   "ranger.enraged-lunge": ENRAGED_LUNGE,
+  // Beast Mastery, the strikes: the tear, the hobble, the venom, the daze, the spread and the gold rim (#5656).
+  "ranger.brutal-strike": BRUTAL_STRIKE,
+  "ranger.maiming-strike": MAIMING_STRIKE,
+  "ranger.poisonous-bite": POISONOUS_BITE,
+  "ranger.bestial-mauling": BESTIAL_MAULING,
+  "ranger.scavenger-strike": SCAVENGER_STRIKE,
+  "ranger.ferocious-strike": FEROCIOUS_STRIKE,
+  "ranger.melandrus-assault": MELANDRUS_ASSAULT,
 };

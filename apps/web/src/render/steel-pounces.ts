@@ -58,7 +58,7 @@ export const DUST = 0xd9c4a0;
 export const DUST_DARK = 0x5c4a32;
 export const LICK = 0xffb766;
 export const LICK_CORE = 0xfff1d6;
-const SHADOW = 0x000000;
+export const SHADOW = 0x000000;
 
 /** How far past the foe's rim anything of ours reaches, px: a hair inside r+8. */
 export const REACH_PAST = 7.6;
@@ -74,14 +74,26 @@ const LUNGE_STILL = 0.4;
 const KNOCK_STILL = 0.5;
 const LICK_STILL = 0.5;
 /** How long a held still stays under reduced motion, s: the knock ring's life, so every board M still lasts alike. */
-const STILL_SECONDS = 0.5;
+export const STILL_SECONDS = 0.5;
 /** The bleed's drops, lifted a pixel off board I's jaw so the lower one stays inside r+8. */
 const BLEED_LIFT = 1;
 /** The pin's hand, px out past the foe's rim, as board B's. */
 const HAND_PAST = 1;
 
-/** The near side of each strike, by its seed: +1 east, -1 west, read on its first frame. */
-const sides = new Map<number, number>();
+/** What a strike reads once of a hit (board N, #5656): the way it faces, +1 east, -1 west, and its `tall` then. */
+export interface HitRead {
+  readonly side: number;
+  readonly tall: number;
+}
+
+/** What each strike read on its first frame, by its seed: the pet's side, and board N's reads of each hit by its index. */
+interface Read {
+  readonly side: number;
+  readonly hits: Map<number, HitRead>;
+}
+
+/** Each strike's reads, by its seed. */
+const sides = new Map<number, Read>();
 /** How many strikes' sides are kept before they are all dropped. */
 const SIDES_MOST = 256;
 
@@ -90,13 +102,8 @@ export function forgetSides(): void {
   sides.clear();
 }
 
-/**
- * The pet's side of the foe, read once on the strike's first frame: east if
- * its feet are east of the foe's, else west, a pet straight north or south
- * or gone counting as west, the lit side. Kept by the strike's seed and
- * never read again, so the mark is one fixed shape and its mirror.
- */
-function sideOf(frame: ImpactFrame, foe: ImpactHit): number {
+/** The strike's reads, made on its first frame. */
+function readOf(frame: ImpactFrame, foe: ImpactHit): Read {
   const kept = sides.get(frame.seed);
   if (kept !== undefined) {
     return kept;
@@ -105,27 +112,59 @@ function sideOf(frame: ImpactFrame, foe: ImpactHit): number {
   if (sides.size >= SIDES_MOST) {
     sides.clear();
   }
-  sides.set(frame.seed, side);
-  return side;
+  const read = { side, hits: new Map<number, HitRead>() };
+  sides.set(frame.seed, read);
+  return read;
+}
+
+/**
+ * The pet's side of the foe, read once on the strike's first frame: east if
+ * its feet are east of the foe's, else west, a pet straight north or south
+ * or gone counting as west, the lit side. Kept by the strike's seed and
+ * never read again, so the mark is one fixed shape and its mirror.
+ */
+export function sideOf(frame: ImpactFrame, foe: ImpactHit): number {
+  return readOf(frame, foe).side;
+}
+
+/**
+ * Board N's read of the hit at `index` (#5656), made by `read` on the first
+ * frame it shows and kept in the strike's entry beside the pet's side, so a
+ * foe that stands up or a pet that walks on changes nothing.
+ */
+export function hitReadOf(
+  frame: ImpactFrame,
+  foe: ImpactHit,
+  index: number,
+  read: () => HitRead,
+): HitRead {
+  const hits = readOf(frame, foe).hits;
+  const kept = hits.get(index);
+  if (kept !== undefined) {
+    return kept;
+  }
+  const made = read();
+  hits.set(index, made);
+  return made;
 }
 
 /** Where a beat of `seconds` stands, 0 to 1, held at `still` under reduced motion. */
-function progressOf(frame: ImpactFrame, seconds: number, still: number): number {
+export function progressOf(frame: ImpactFrame, seconds: number, still: number): number {
   return frame.reducedMotion ? still : clamp01(frame.age / seconds);
 }
 
 /** Whole until `from`, then gone by the end. */
-function fadeOf(k: number, from: number): number {
+export function fadeOf(k: number, from: number): number {
   return k > from ? 1 - (k - from) / (1 - from) : 1;
 }
 
 /** A body's bar line: nothing of ours goes above it. */
-function barOf(hit: ImpactHit): number {
+export function barOf(hit: ImpactHit): number {
   return hit.at.y - hit.tall - OVER_HEAD;
 }
 
 /** The foe's frame for the spring: its feet, its side, the reach and the bar line. */
-interface Foe {
+export interface Foe {
   readonly at: Point;
   readonly side: number;
   readonly radius: number;
@@ -137,7 +176,7 @@ interface Foe {
  * A local point about the foe, mirrored to its side, held inside its reach
  * and under its bar line: by `edge` more, for a dot of that radius on it.
  */
-function loc(foe: Foe, x: number, y: number, edge = 0): Point {
+export function loc(foe: Foe, x: number, y: number, edge = 0): Point {
   const d = Math.hypot(x, y);
   const reach = foe.reach - edge;
   const k = d > reach ? reach / d : 1;
@@ -153,7 +192,7 @@ function oval(c: Point, rx: number, ry: number, count = 12): Point[] {
 }
 
 /** A filled outline with a dark edge. */
-function shape(
+export function shape(
   painter: SignaturePainter,
   points: readonly Point[],
   colour: number,

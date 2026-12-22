@@ -143,22 +143,29 @@ function pin(
 
 /**
  * The daze: three stars in the cue's own yellow, iron-rimmed, thrown from
- * `from` up over the head in the handover's 400 ms; still, they stand halfway.
+ * `from` up over `hit`'s head in the handover's 400 ms, never over `top`;
+ * still, they stand halfway. Board B's, and board N's off the tear (#5656).
  */
-function daze(painter: SignaturePainter, frame: ImpactFrame, place: Landing, from: Point): void {
+export function daze(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  top: number,
+  from: Point,
+): void {
   const age = ageOf(frame);
   if (!frame.reducedMotion && age >= HANDOVER_SECONDS) {
     return;
   }
   const t = frame.reducedMotion ? 0.5 : clamp01(age / HANDOVER_SECONDS);
   const alpha = frame.reducedMotion ? 1 : 1 - t * t;
-  const head = { x: place.hit.at.x, y: place.hit.at.y - place.hit.tall };
+  const head = { x: hit.at.x, y: hit.at.y - hit.tall };
   for (const [index, offset] of DAZE_SPREAD.entries()) {
     const to = { x: head.x + offset, y: head.y - (index === 1 ? 2 : 0) };
     const k = easeOut(clamp01(t * 1.25 - index * 0.1));
     const at = under(
       { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k },
-      place.top + DAZE_STAR + 1,
+      top + DAZE_STAR + 1,
     );
     star(painter, at, DAZE_STAR + 0.9, IRON, alpha, 4);
     star(painter, at, DAZE_STAR, SPARK_COLOUR, alpha, 4);
@@ -236,7 +243,7 @@ function land(shot: Shot): ImpactArt {
         strikeAir(painter, frame, hit, arrow);
       }
       if (hit.applied.includes("dazed")) {
-        daze(painter, frame, chest, from);
+        daze(painter, frame, hit, chest.top, from);
       }
     },
     bounds: pinBounds,
