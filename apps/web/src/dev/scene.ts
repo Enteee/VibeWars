@@ -657,18 +657,17 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           const beat = ritualPaid % RITUAL_PAYOFFS.length;
           ritualPaid += 1;
           const [skillId, index, times] = RITUAL_PAYOFFS[beat] ?? ["ranger.brambles", 1, 1];
-          const stag = `scene-creature-${String(ritualKinds.indexOf(skillId))}`;
+          const planted = ritualKinds.indexOf(skillId);
+          if (planted < 0) {
+            continue;
+          }
+          const stag = `scene-creature-${String(planted)}`;
           const targetId = base.actors[index]?.id ?? "";
           for (let paid = 0; paid < times; paid += 1) {
             feedback(
               stag,
               skillId,
-              skillId === "ranger.brambles"
-                ? [
-                    { kind: "damage", targetId, amount: 5, unreduced: 5, critical: false },
-                    { kind: "status-applied", targetId, statusId: "bleeding", durationSeconds: 17 },
-                  ]
-                : [{ kind: "energy-loss", targetId, amount: 1 }],
+              ritualPayoff(skillId, targetId, base.actors[index + 1]?.id ?? ""),
             );
           }
         }
@@ -751,7 +750,36 @@ const RITUAL_PAYOFFS: readonly (readonly [string, number, number])[] = [
   ["ranger.quicksand", 9, 1],
   ["ranger.brambles", 10, 1],
   ["ranger.quicksand", 3, 2],
+  ["ranger.famine", 9, 1],
+  ["ranger.pestilence", 3, 1],
+  ["ranger.famine", 1, 1],
+  ["ranger.pestilence", 9, 1],
 ];
+
+/**
+ * One `?rituals` payoff's events: Brambles' bleed, Quicksand's drain, Famine's 60 on an
+ * emptied bearer (#5623) and Pestilence's catch on two sick bodies beside a corpse.
+ */
+function ritualPayoff(skillId: string, targetId: string, besideId: string): LockEvent[] {
+  switch (skillId) {
+    case "ranger.brambles":
+      return [
+        { kind: "damage", targetId, amount: 5, unreduced: 5, critical: false },
+        { kind: "status-applied", targetId, statusId: "bleeding", durationSeconds: 17 },
+      ];
+    case "ranger.famine":
+      return [{ kind: "damage", targetId, amount: 60, unreduced: 60, critical: false }];
+    case "ranger.pestilence":
+      return [targetId, besideId].map((id) => ({
+        kind: "status-applied",
+        targetId: id,
+        statusId: "poison",
+        durationSeconds: 15,
+      }));
+    default:
+      return [{ kind: "energy-loss", targetId, amount: 1 }];
+  }
+}
 
 /**
  * `?rituals`' bodies at `clock` (#5607): each stag faces its own quarter, the Ranger plants
