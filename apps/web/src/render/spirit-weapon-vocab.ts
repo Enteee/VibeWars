@@ -578,7 +578,7 @@ export function shouldersAt(feet: Point, tall: number): Point {
 }
 
 /** The upper half of an ellipse round `c`, `rx` by `ry`, from `from` to `to` of its turn (0 the left end, 1 the right). */
-function dome(c: Point, rx: number, ry: number, from: number, to: number): Point[] {
+export function dome(c: Point, rx: number, ry: number, from: number, to: number): Point[] {
   return Array.from({ length: 9 }, (_, index) => {
     const a = Math.PI * (1 + from + ((to - from) * index) / 8);
     return { x: c.x + Math.cos(a) * rx, y: c.y + Math.sin(a) * ry };

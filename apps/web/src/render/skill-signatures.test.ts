@@ -11,6 +11,8 @@ import {
   PAINFUL_BOND,
   RENEWING_SURGE,
 } from "./spirit-rest.js";
+import { SPIRIT_GATHER } from "./spirit-channel.js";
+import { GIFT_WORN } from "./spirit-gifts.js";
 import { ASH_PAYOUT, OFFERING } from "./spirit-rest-ashes.js";
 import {
   BOON_STRIKE,
@@ -327,6 +329,25 @@ describe("the signature registry (#5272)", () => {
     expect(skill === undefined ? [] : ownStatusesOf(skill)).toEqual([status]);
     expect(onBodyOf(status)).toEqual({ skillId, art: signatureOf(skillId)?.onBody });
   });
+
+  it.each([
+    ["spirit-channeling", "ritualist.spirit-channeling"],
+    ["sight-beyond-sight", "ritualist.sight-beyond-sight"],
+    ["ghostly-haste", "ritualist.ghostly-haste"],
+    ["spirits-strength", "ritualist.spirits-strength"],
+    ["renewing-memories", "ritualist.renewing-memories"],
+  ] as const)(
+    "resolves %s to the gift look, its forming and its shell (#5671)",
+    (status, skillId) => {
+      const signature = signatureOf(skillId);
+      expect(signature?.cast).toBeDefined();
+      expect(signature?.onBody).toBe(GIFT_WORN);
+      expect(signature?.impact).toBe(
+        skillId === "ritualist.spirit-channeling" ? SPIRIT_GATHER : undefined,
+      );
+      expect(onBodyOf(status)).toEqual({ skillId, art: GIFT_WORN });
+    },
+  );
 
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
