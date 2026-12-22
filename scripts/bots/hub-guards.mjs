@@ -487,6 +487,8 @@ export const AREA_LABELS = [
   "area:render",
   "area:render-2",
   "area:render-3",
+  "area:render-4",
+  "area:render-5",
   "area:game-core",
   "area:maps",
   "area:maps-2",

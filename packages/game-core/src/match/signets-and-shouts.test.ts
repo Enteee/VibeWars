@@ -235,4 +235,60 @@ describe('"Watch Yourself!" (#524)', () => {
     expect(events(log).some((event) => event.kind === "attack-missed")).toBe(true);
     expect(get(match, "w").combatant.statuses.has("watch-yourself")).toBe(true);
   });
+
+  /** The entry whose events end `watch-yourself` on `w`, stepping up to 10 s. */
+  function spending(match: MatchSimulation): CombatLogEntry {
+    for (let i = 0; i < 10 / DT; i += 1) {
+      const entry = match
+        .step(DT)
+        .log.find((logged) =>
+          logged.events.some(
+            (event) =>
+              event.kind === "status-expired" &&
+              event.targetId === "w" &&
+              event.statusId === "watch-yourself",
+          ),
+        );
+      if (entry !== undefined) {
+        return entry;
+      }
+    }
+    throw new Error("watch-yourself was never spent");
+  }
+
+  it("is spent by a plain swing's third blow in the attacker's own weapon message (#5629)", () => {
+    const match = shoutMatch();
+    match.requestSkill("w", 1);
+    stepFor(match, DT);
+    match.setTarget("foe", "w");
+    match.requestAttack("foe", "w");
+    const entry = spending(match);
+    expect(entry.cause).toBe("weapon");
+    expect(entry.sourceId).toBe("foe");
+  });
+
+  it("is spent by an attack skill's blow in that skill's message (#5629)", () => {
+    const match = new MatchSimulation({
+      seed: "shout",
+      participants: [
+        warrior("w", 0, vec2(0, 0)),
+        { ...warrior("foe", 1, vec2(40, 0)), skillBar: ["warrior.power-attack"] },
+      ],
+    });
+    chargeAdrenaline(get(match, "w").combatant);
+    match.requestSkill("w", 1);
+    stepFor(match, DT);
+    const status = get(match, "w").combatant.statuses.get("watch-yourself");
+    if (status === undefined) {
+      throw new Error("no watch-yourself on w");
+    }
+    // Two counted attacks already taken: the skill's blow is the third.
+    status.attacksLeft = 1;
+    match.setTarget("foe", "w");
+    expect(match.requestSkill("foe", 0)?.check).toEqual({ ok: true });
+    const entry = spending(match);
+    expect(entry.cause).toBe("skill");
+    expect(entry.skillId).toBe("warrior.power-attack");
+    expect(entry.sourceId).toBe("foe");
+  });
 });
