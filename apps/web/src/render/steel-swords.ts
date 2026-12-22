@@ -52,6 +52,13 @@
  * the tendon parts on that line and no scuff is laid. No amount drives a
  * look: the bonus damage, the adrenaline and the conditions' seconds are the
  * catalog's, and "not in a stance" is on no field.
+ *
+ * Board I1, the plain slashes (#5592, after
+ * `docs/art/5273-steel-slashes-study.md`): Galrath Slash and Silverwing
+ * Slash, Pure Strike and Jaizhenju Strike, Final Thrust and Standing Slash
+ * draw only the clean cut, the slash above with A's bite and stamp and the
+ * crit mark, and no vein: none lays a condition, so `applied` is not read.
+ * Stance, "below half" and the bonus damage are on no field and are cut.
  */
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
@@ -798,3 +805,23 @@ export const KNEE_CUTTER = swordSignature({}, { frame: [swordGlint] });
 
 /** Quivering Blade: the elite slash, and G's ringing off its bite when it Dazed the foe. */
 export const QUIVERING_BLADE = swordSignature({ elite: true }, { hit: [swordRinging] });
+
+// --- Board I1, the plain slashes --------------------------------------------------------
+
+/**
+ * Galrath Slash and Silverwing Slash: the clean cut, 1H1's slash with A's
+ * bite and stamp and the crit mark, and no vein. The +32 is the float's.
+ */
+export const GALRATH_SLASH = swordSignature({});
+
+/**
+ * Pure Strike and Jaizhenju Strike: the clean cut. Unblockable out of a
+ * stance is the server's; blocked, no hit and nothing of ours.
+ */
+export const PURE_STRIKE = swordSignature({});
+
+/** Final Thrust: the clean cut, not a thrust; below half only the float differs. */
+export const FINAL_THRUST = swordSignature({});
+
+/** Standing Slash: the clean cut in a stance and out of one; the stance ring is the renderer's. */
+export const STANDING_SLASH = swordSignature({});

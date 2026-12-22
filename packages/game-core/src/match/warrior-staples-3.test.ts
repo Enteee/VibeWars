@@ -531,6 +531,13 @@ describe("the Sword attacks (#1658)", () => {
     });
   });
 
+  it("Silverwing Slash logs one damage on a hit and no status, what its signature keys on (#5592)", () => {
+    const { events, damage } = hit(SILVERWING_SLASH, "still");
+    expect(damage).toHaveLength(1);
+    expect(events.filter((event) => event.kind === "damage")).toHaveLength(1);
+    expect(events.some((event) => event.kind === "status-applied")).toBe(false);
+  });
+
   it("Quivering Blade: Dazed for 10 s on a moving foe only", () => {
     expect(hit(QUIVERING_BLADE, "moving").foe.statuses.get("dazed")?.durationSeconds).toBe(10);
     expect(hit(QUIVERING_BLADE, "still").foe.statuses.has("dazed")).toBe(false);

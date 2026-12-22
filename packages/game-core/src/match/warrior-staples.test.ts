@@ -266,6 +266,24 @@ describe("Jaizhenju Strike (#1549)", () => {
       },
     });
   });
+
+  it("logs what its signature keys on (#5592): one damage and no status; blocked in a stance, no damage", () => {
+    // Out of a stance, through Riposte: a plain hit.
+    const through = match();
+    get(through, "f").combatant.statuses.apply("riposte", 10, "f", NO_RANKS);
+    const landing = used(through, JAIZHENJU_STRIKE);
+    expect(landing.some((event) => event.kind === "attack-blocked")).toBe(false);
+    expect(damageTo(landing, "f")).toHaveLength(1);
+    expect(landing.filter((event) => event.kind === "damage")).toHaveLength(1);
+    expect(landing.some((event) => event.kind === "status-applied")).toBe(false);
+    // In a stance, Riposte blocks it: the block and no damage.
+    const stanced = match();
+    get(stanced, "w").combatant.statuses.apply("tiger-stance", 10, "w", NO_RANKS);
+    get(stanced, "f").combatant.statuses.apply("riposte", 10, "f", NO_RANKS);
+    const blocked = used(stanced, JAIZHENJU_STRIKE);
+    expect(blocked.some((event) => event.kind === "attack-blocked")).toBe(true);
+    expect(damageTo(blocked, "f")).toEqual([]);
+  });
 });
 
 describe("Riposte and Deadly Riposte (#1549)", () => {
