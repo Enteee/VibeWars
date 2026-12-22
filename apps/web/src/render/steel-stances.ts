@@ -431,8 +431,19 @@ export function spentOf(frame: OnBodyFrame): boolean {
   return frame.spentBy !== null || frame.endedBySwing;
 }
 
+/** Paints a stance's marks round feet moved to `at`, at `alpha`: what its end beat throws. */
+export type StanceMarks = (
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  at: Point,
+  alpha: number,
+) => void;
+
+/** How far the spend throws the marks along `facing`, at most, u. */
+export const THROWN = THROW_FROM + THROW;
+
 /** The end beat: the spend when a use or swing ended it, the fade otherwise. */
-function stanceEnd(stance: SteelStance): OnBodyEnd {
+export function stanceEnd(paintMarks: StanceMarks): OnBodyEnd {
   return {
     seconds: FADE_SECONDS,
     paint(painter, frame, t) {
@@ -440,7 +451,7 @@ function stanceEnd(stance: SteelStance): OnBodyEnd {
       const front = step(frame.at, frame.facing, frame.radius + SPARK_OUT);
       if (!spentOf(frame)) {
         if (!frame.reducedMotion) {
-          paintMarks(painter, frame, stance, frame.at, 1 - t);
+          paintMarks(painter, frame, frame.at, 1 - t);
         }
         return;
       }
@@ -454,7 +465,7 @@ function stanceEnd(stance: SteelStance): OnBodyEnd {
         return;
       }
       const thrown = step(frame.at, frame.facing, THROW_FROM + THROW * k);
-      paintMarks(painter, frame, stance, thrown, 1 - 0.85 * k);
+      paintMarks(painter, frame, thrown, 1 - 0.85 * k);
       paintSpark(painter, front, SPARK_RADIUS * (1 - 0.4 * k), 1 - 0.5 * k);
     },
   };
@@ -484,6 +495,8 @@ export function steelStance(stance: SteelStance): OnBodyArt {
       paintTaken(painter, frame);
     },
     bounds: stanceBounds(stance),
-    end: stanceEnd(stance),
+    end: stanceEnd((painter, frame, at, alpha) => {
+      paintMarks(painter, frame, stance, at, alpha);
+    }),
   };
 }

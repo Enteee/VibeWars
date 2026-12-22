@@ -155,6 +155,22 @@ describe("Wary Stance (#1978)", () => {
     expect(strikesOf(get(sim, "w"), "warrior.backbreaker")).toBe(1);
   });
 
+  it("logs its Energy as its own skill message, the glint's (#5600)", () => {
+    const sim = duel();
+    get(sim, "w").energy = 50;
+    get(sim, "w").statuses.apply("wary-stance", 1000, "w", NO_RANKS);
+    get(sim, "f").energy = 100;
+    sim.setTarget("f", "w");
+    expect(sim.requestSkill("f", 0)?.check).toEqual({ ok: true });
+    const log: CombatLogEntry[] = [];
+    for (let tick = 0; tick < 5 / DT && get(sim, "w").energy === 50; tick += 1) {
+      log.push(...sim.step(DT).log);
+    }
+    const wary = log.filter(({ skillId }) => skillId === "warrior.wary-stance");
+    expect(wary.map(({ cause }) => cause)).toEqual(["skill"]);
+    expect(wary[0]?.events).toContainEqual({ kind: "energy-gain", targetId: "w", amount: 5 });
+  });
+
   it("ends when the bearer uses a skill", () => {
     const sim = duel(["warrior.frenzy"]);
     get(sim, "w").energy = 50;
