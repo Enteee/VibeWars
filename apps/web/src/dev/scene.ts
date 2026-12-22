@@ -381,7 +381,8 @@ async function mountMap(
  * `&firehits=<n>` lands each on a body and the `n - 1` after it, the first
  * targeted, and `&fireapplied=<id>,<id>` gives every hit those in place of
  * two conditions: a smash's Blind or Daze in a clump (#5574); `&firehealed`
- * gives every hit a heal, the body healed (#5616). With
+ * gives every hit a heal, the body healed (#5616), and `&fireinterrupted`
+ * interrupts every hit: board B's pin, beside another board (#5642). With
  * `?fireareas`, a signature area, pulse or ward, lies under every body,
  * each skill in turn, laid again as it runs out: their floors, pulses,
  * edges and aftermaths at once (#5280, #5299); `?fireareas=<id>,<id>` keeps
@@ -429,6 +430,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   );
   const fireHits = Number(query.get("firehits") ?? 3);
   const fireHealed = query.has("firehealed") ? 1 : 0;
+  const fireInterrupted = query.has("fireinterrupted");
   const fireApplied = query
     .get("fireapplied")
     ?.split(",")
@@ -482,10 +484,12 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   // own foe, from the west one round and the east the next, every frame through the match's
   // feedback path. In turn, Predator's Pounce heals its pet or finds it at full Health,
   // Disrupting Lunge cuts a cast or misses, and Enraged Lunge kills or not.
-  // `?pounces=a,b` lands only those, in that order.
+  // `?pounces=a,b` lands only those, in that order; `&foeview` is the foe's view: their pets
+  // lunging on our row.
   const pounces = live && query.has("pounces");
   const pouncesPicked = (query.get("pounces") ?? "").split(",").filter((id) => id !== "");
   const pounceKinds = pouncesPicked.length > 0 ? pouncesPicked : POUNCE_SKILLS;
+  const foeView = pounces && query.has("foeview");
   let pounceRound = -1;
   let pounceLanded = 0;
   // `?rituals` plants the crowd's first creatures as every ritual with a `spiritBody` (#5607). Each
@@ -585,7 +589,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             ],
             knocked: hits % 2 === 1,
             marked: false,
-            interrupted: false,
+            interrupted: fireInterrupted,
             raised: false,
             targeted: index === target && query.has("firehits"),
             blocked: false,
@@ -694,7 +698,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
       }
       if (pounces && base !== undefined) {
         const centre = { x: scene.camera.x, y: scene.camera.y + POUNCE_DROP };
-        actors = pounceBeat(actors ?? base.actors, clock, pounceKinds, centre);
+        actors = pounceBeat(actors ?? base.actors, clock, pounceKinds, centre, foeView);
         const round = Math.floor(clock / POUNCE_CYCLE);
         if (round !== pounceRound) {
           pounceRound = round;
@@ -964,19 +968,24 @@ const POUNCE_OFF = 28;
 const POUNCE_DROP = 70;
 /** How long a pounced foe lies, s. */
 const POUNCE_DOWN = 1.2;
+/** How long a knockdown pounce's foe walks at its pet before it lands, s, and how fast, px/s. */
+const POUNCE_WALK = 0.3;
+const POUNCE_STRIDE = 60;
 
 /**
  * `?pounces`' bodies at `clock` (#5642): each of `kinds` a pair, a crowd creature standing
  * as a pet beside its foe, west of it on even rounds and east on odd ones, facing it, in one
  * row under the camera's `centre`; the other creatures gone. Disrupting Lunge's foe casts
- * until its pet lands, a knockdown pounce's lies after, and Enraged Lunge's dies on a
- * killing round.
+ * until its pet lands, a knockdown pounce's walks at its pet until it lands and lies after,
+ * and Enraged Lunge's dies on a killing round. In the `foeView` the pets are the enemy's
+ * and the foes ours.
  */
 function pounceBeat(
   bodies: readonly RenderableActor[],
   clock: number,
   kinds: readonly string[],
   centre: { readonly x: number; readonly y: number },
+  foeView: boolean,
 ): RenderableActor[] {
   const round = Math.floor(clock / POUNCE_CYCLE);
   const into = clock - round * POUNCE_CYCLE;
@@ -996,7 +1005,7 @@ function pounceBeat(
           ...actor,
           creatureLook: "beast",
           creatureSkillId: undefined,
-          team: "ally",
+          team: foeView ? "enemy" : "ally",
           radius: CREATURE_DRAWN_RADIUS.beast,
           position: { x: pairAt(pet) + side * POUNCE_OFF, y: centre.y },
           facing: side < 0 ? 0 : Math.PI,
@@ -1008,15 +1017,18 @@ function pounceBeat(
       out.push(actor);
       continue;
     }
-    const landed = into >= POUNCE_AT + pair * POUNCE_APART;
+    const landsAt = POUNCE_AT + pair * POUNCE_APART;
+    const landed = into >= landsAt;
     const skillId = kinds[pair] ?? "";
     const knocks = ["ranger.pounce", "ranger.bestial-pounce", "ranger.savage-pounce"].includes(
       skillId,
     );
-    const down = knocks && landed && into < POUNCE_AT + pair * POUNCE_APART + POUNCE_DOWN;
+    const down = knocks && landed && into < landsAt + POUNCE_DOWN;
+    const walking = knocks && !landed ? Math.min(landsAt - into, POUNCE_WALK) : 0;
     out.push({
       ...actor,
-      position: { x: pairAt(pair), y: centre.y },
+      team: foeView ? "ally" : actor.team,
+      position: { x: pairAt(pair) - side * walking * POUNCE_STRIDE, y: centre.y },
       facing: side < 0 ? Math.PI : 0,
       knockedDown: down,
       knockdownRemaining: down ? 1 : 0,
