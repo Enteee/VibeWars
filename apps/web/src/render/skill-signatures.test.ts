@@ -458,6 +458,8 @@ describe("the signature registry (#5272)", () => {
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
  * steel-blocks.test.ts tests it.
+ * So are Predatory Season's feed and Lacerate's rake (#5632), drawn only on a
+ * hit that healed or bled: steel-seasons.test.ts tests them.
  * So are Healing Signet's breath (#5616), drawn only on a hit a heal reached,
  * and Steady Stance's glint, only with the trigger's `energy`:
  * steel-footing.test.ts tests them.
@@ -644,6 +646,8 @@ const FLOURISHES: readonly string[] = [
   "ritualist.spirit-rift",
   "ritualist.ancestors-rage",
   "ritualist.spirit-siphon",
+  "ranger.predatory-season",
+  "ranger.lacerate",
   "ritualist.lamentation",
   "ritualist.renewing-surge",
   "ritualist.clamor-of-souls",

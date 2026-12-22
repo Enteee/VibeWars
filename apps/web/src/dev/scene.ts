@@ -454,7 +454,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
       ? []
       : ownStatusesOf(skill).slice(0, 1);
   });
-  const wornIds = picked.length > 0 ? picked : signatureIds;
+  const wornIds = wornIdsOf(picked, signatureIds);
   const facings = statusLooks && query.has("facings");
   const locks = live && query.has("locks");
   // `?locks=a,b` casts only those, `?locks` all twelve and the flash lockouts.
@@ -481,7 +481,8 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   // `?rituals` plants the crowd's first creatures as every ritual with a `spiritBody` (#5607). Each
   // `RITUAL_CYCLE` one leaves the snapshot and comes back (a plain end, then an arrival), every
   // other one killed first, a `death` layering its crack over the close; and a stag's Brambles
-  // bleeds a body and its Quicksand drains one, in turn, through the match's feedback path.
+  // bleeds a body and its Quicksand drains one, in turn, through the match's feedback path. A
+  // leaving Lacerate bursts as it goes, killed or not, under the Ranger (#5632).
   const rituals = live && query.has("rituals");
   // `?rituals=a,b` plants only those, in that order, `?rituals` every one (#5622).
   const ritualsPicked = (query.get("rituals") ?? "").split(",").filter((id) => id !== "");
@@ -657,11 +658,15 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
               { kind: "death", targetId: `scene-creature-${String(round % ritualKinds.length)}` },
             ]);
           }
+          if (ritualKinds[round % ritualKinds.length] === "ranger.lacerate") {
+            const ranger = base.actors[RITUAL_RANGER]?.id ?? "";
+            feedback(ranger, "ranger.lacerate", lacerateBurst(base.actors, ranger));
+          }
         }
         while (ritualPaid * RITUAL_PAY <= clock) {
           const beat = ritualPaid % RITUAL_PAYOFFS.length;
           ritualPaid += 1;
-          const [skillId, index, times] = RITUAL_PAYOFFS[beat] ?? ["ranger.brambles", 1, 1];
+          const [skillId, index, times, kills] = RITUAL_PAYOFFS[beat] ?? ["ranger.brambles", 1, 1];
           const planted = ritualKinds.indexOf(skillId);
           if (planted < 0) {
             continue;
@@ -672,7 +677,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             feedback(
               stag,
               skillId,
-              ritualPayoff(skillId, targetId, base.actors[index + 1]?.id ?? ""),
+              ritualPayoff(skillId, targetId, base.actors[index + 1]?.id ?? "", kills === true),
             );
           }
         }
@@ -748,9 +753,10 @@ const LOCK_EVERY = 16;
 const LOCKOUT_EVERY = 0.25;
 /**
  * `?rituals`' payoffs in turn (#5607): the skill, the body it lands on by index (an ally
- * and a foe knocked down, a foe casting, an ally swinging) and how many messages at once.
+ * and a foe knocked down, a foe casting, an ally swinging, two standing clear of the
+ * crowd scene's block), how many messages at once, and whether it kills the body beside.
  */
-const RITUAL_PAYOFFS: readonly (readonly [string, number, number])[] = [
+const RITUAL_PAYOFFS: readonly (readonly [string, number, number, boolean?])[] = [
   ["ranger.brambles", 1, 1],
   ["ranger.quicksand", 9, 1],
   ["ranger.brambles", 10, 1],
@@ -759,13 +765,41 @@ const RITUAL_PAYOFFS: readonly (readonly [string, number, number])[] = [
   ["ranger.pestilence", 3, 1],
   ["ranger.famine", 1, 1],
   ["ranger.pestilence", 9, 1],
+  ["ranger.predatory-season", 13, 1],
+  ["ranger.edge-of-extinction", 3, 1],
+  ["ranger.predatory-season", 3, 1],
+  ["ranger.edge-of-extinction", 12, 1, true],
 ];
+
+/** `?rituals`' Ranger, by index: the ally who plants, Lacerate's caster (#5632). */
+const RITUAL_RANGER = 2;
+/** The bodies Lacerate's burst bleeds, by index: the knocked ally Brambles bled, and a foe clear of the block. */
+const LACERATE_BLED: readonly number[] = [1, 12];
+/** The foe a Toxicity stag stands over, Poisoned, by index: nothing of ours on it (#5632). */
+const RITUAL_POISONED = 14;
+
+/** Lacerate's burst as the server sends it (#5632): a bleed on each body beside, and the Ranger's own. */
+function lacerateBurst(bodies: readonly RenderableActor[], rangerId: string): LockEvent[] {
+  return [...LACERATE_BLED.map((index) => bodies[index]?.id ?? ""), rangerId].map((id) => ({
+    kind: "status-applied",
+    targetId: id,
+    statusId: "bleeding",
+    durationSeconds: 10,
+  }));
+}
 
 /**
  * One `?rituals` payoff's events: Brambles' bleed, Quicksand's drain, Famine's 60 on an
- * emptied bearer (#5623) and Pestilence's catch on two sick bodies beside a corpse.
+ * emptied bearer (#5623) and Pestilence's catch on two sick bodies beside a corpse;
+ * Predatory Season's feed on one attacker, Edge of Extinction's cull on two bodies side
+ * by side, the second killed when `kills` (#5632).
  */
-function ritualPayoff(skillId: string, targetId: string, besideId: string): LockEvent[] {
+function ritualPayoff(
+  skillId: string,
+  targetId: string,
+  besideId: string,
+  kills: boolean,
+): LockEvent[] {
   switch (skillId) {
     case "ranger.brambles":
       return [
@@ -774,6 +808,19 @@ function ritualPayoff(skillId: string, targetId: string, besideId: string): Lock
       ];
     case "ranger.famine":
       return [{ kind: "damage", targetId, amount: 60, unreduced: 60, critical: false }];
+    case "ranger.predatory-season":
+      return [{ kind: "heal", targetId, amount: 5 }];
+    case "ranger.edge-of-extinction":
+      return [
+        ...[targetId, besideId].map((id): LockEvent => ({
+          kind: "damage",
+          targetId: id,
+          amount: 43,
+          unreduced: 43,
+          critical: false,
+        })),
+        ...(kills ? [{ kind: "death" as const, targetId: besideId }] : []),
+      ];
     case "ranger.pestilence":
       return [targetId, besideId].map((id) => ({
         kind: "status-applied",
@@ -788,7 +835,8 @@ function ritualPayoff(skillId: string, targetId: string, besideId: string): Lock
 
 /**
  * `?rituals`' bodies at `clock` (#5607): each stag faces its own quarter, the Ranger plants
- * each cycle, the payoffs' bodies lie, cast and swing, and one stag leaves at
+ * each cycle, the payoffs' bodies lie, cast and swing, the stack body bleeds and a foe is
+ * Poisoned (#5632), and one stag leaves at
  * `RITUAL_GONE`: back at `RITUAL_BACK` after a killed or plain end, or, every other cycle,
  * replaced by a new stag of its ritual 24 u beside it for the rest of the cycle.
  */
@@ -821,12 +869,20 @@ function ritualBeat(
                   : undefined,
             }
           : index === 1 || index === 10
-            ? { ...actor, knockedDown: true, knockdownRemaining: 1, knockdownTotal: 2 }
+            ? {
+                ...actor,
+                knockedDown: true,
+                knockdownRemaining: 1,
+                knockdownTotal: 2,
+                conditionCues: index === 1 ? ["bleeding"] : actor.conditionCues,
+              }
             : index === 9
               ? { ...actor, spellCast: { skillId: "elementalist.fireball", ...cast(clock, 2) } }
               : index === 3
                 ? { ...actor, attackCast: cast(clock, 1.33) }
-                : actor;
+                : index === RITUAL_POISONED
+                  ? { ...actor, conditionCues: ["poisoned"] }
+                  : actor;
     const away = into >= RITUAL_GONE && (replaced || into < RITUAL_BACK);
     if (actor.id !== leaving || !away) {
       out.push(body);
@@ -1032,11 +1088,22 @@ function fireArea(
 const STATUS_SECONDS = 6;
 
 /**
- * The `index`th body at `clock` wearing three of `wornIds`, in turn, each
- * put on for `STATUS_SECONDS`, the bodies a second apart; every other body
- * walks to and fro along x.
+ * The statuses `?statuses` puts on the bodies: the `picked` ones, or every
+ * `signatureIds` one when none is, in order, an id named twice worn once (#5716).
  */
-function wearing(
+export function wornIdsOf(
+  picked: readonly string[],
+  signatureIds: readonly string[],
+): readonly string[] {
+  return [...new Set(picked.length > 0 ? picked : signatureIds)];
+}
+
+/**
+ * The `index`th body at `clock` wearing up to three of `wornIds`, in turn,
+ * each at most once (#5716), each put on for `STATUS_SECONDS`, the bodies a
+ * second apart; every other body walks to and fro along x.
+ */
+export function wearing(
   actor: RenderableActor,
   wornIds: readonly string[],
   index: number,
@@ -1044,7 +1111,7 @@ function wearing(
   facings: boolean,
 ): RenderableActor {
   const round = Math.floor((clock + index) / STATUS_SECONDS);
-  const statuses = [0, 1, 2].map((worn) => ({
+  const statuses = Array.from({ length: Math.min(3, wornIds.length) }, (_, worn) => ({
     id: wornIds[(round * 3 + index + worn) % wornIds.length] ?? "glyph-of-swiftness",
     endsAt: (round + 1) * STATUS_SECONDS - index,
     durationSeconds: STATUS_SECONDS,

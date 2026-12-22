@@ -3352,15 +3352,74 @@ describe("the ground rituals' messages (#5607)", () => {
     ]);
   });
 
-  it.each(["ranger.brambles", "ranger.quicksand", "ranger.famine", "ranger.pestilence"])(
-    "gives %s's cast message, skill-used alone, no hit, at the Ranger",
-    (skillId) => {
-      const strike = signatureStrikeOf(
-        message("me", skillId, [{ kind: "skill-used", casterId: "me", skillId, targetId: "me" }]),
-      );
-      expect(strike).toMatchObject({ onCaster: true, hits: [] });
-    },
-  );
+  it("gives Predatory Season's feed one hit on the attacker it healed, not at the caster (#5632)", () => {
+    const strike = signatureStrikeOf(
+      message("foe", "ranger.predatory-season", [{ kind: "heal", targetId: "foe", amount: 5 }]),
+    );
+    expect(strike?.onCaster).toBe(false);
+    expect(strike?.hits.map((hit) => [hit.id, hit.healed])).toEqual([["foe", 1]]);
+  });
+
+  it("gives Edge of Extinction's answer one hit per body it damaged, not at the stag (#5632)", () => {
+    const strike = signatureStrikeOf(
+      message("stag", "ranger.edge-of-extinction", [
+        { kind: "damage", targetId: "foe", amount: 43, unreduced: 43, critical: false },
+        { kind: "damage", targetId: "ally", amount: 43, unreduced: 43, critical: false },
+      ]),
+    );
+    expect(strike?.onCaster).toBe(false);
+    expect(strike?.hits.map((hit) => [hit.id, hit.damage])).toEqual([
+      ["foe", 1],
+      ["ally", 1],
+    ]);
+  });
+
+  it("gives Lacerate's burst one hit per bled body, the Ranger's own bleed casterApplied (#5632)", () => {
+    const bleed = (targetId: string): CombatMessage["events"][number] => ({
+      kind: "status-applied",
+      targetId,
+      statusId: "bleeding",
+      durationSeconds: 10,
+    });
+    const strike = signatureStrikeOf(
+      message("me", "ranger.lacerate", [bleed("foe"), bleed("ally"), bleed("me")]),
+    );
+    expect(strike?.onCaster).toBe(false);
+    expect(strike?.hits.map((hit) => [hit.id, hit.applied])).toEqual([
+      ["foe", ["bleeding"]],
+      ["ally", ["bleeding"]],
+    ]);
+    expect(strike?.casterApplied).toEqual(["bleeding"]);
+  });
+
+  it("plays nothing for a Lacerate burst that bled only the Ranger (#5632)", () => {
+    const strike = signatureStrikeOf(
+      message("me", "ranger.lacerate", [
+        { kind: "status-applied", targetId: "me", statusId: "bleeding", durationSeconds: 10 },
+      ]),
+    );
+    const art = signatureOf("ranger.lacerate")?.impact;
+    if (strike === undefined || art === undefined) {
+      throw new Error("Lacerate's burst is a strike, and Lacerate has an impact");
+    }
+    expect(strike.hits).toEqual([]);
+    expect(playsAtCaster(strike, art)).toBe(false);
+  });
+
+  it.each([
+    "ranger.brambles",
+    "ranger.quicksand",
+    "ranger.famine",
+    "ranger.pestilence",
+    "ranger.predatory-season",
+    "ranger.edge-of-extinction",
+    "ranger.lacerate",
+  ])("gives %s's cast message, skill-used alone, no hit, at the Ranger", (skillId) => {
+    const strike = signatureStrikeOf(
+      message("me", skillId, [{ kind: "skill-used", casterId: "me", skillId, targetId: "me" }]),
+    );
+    expect(strike).toMatchObject({ onCaster: true, hits: [] });
+  });
 
   it("kills a nature spirit the scene still knows once it has left the snapshot", () => {
     const stag: SpiritSeen = seenSpirit("stag", "ranger.brambles", "nature-spirit");
