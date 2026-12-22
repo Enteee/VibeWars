@@ -39,7 +39,16 @@ import {
   type SpiritBody,
   type SpiritFrame,
 } from "./spirit-bindings.js";
-import { ASH, IRON, SPIRIT_CORE, SPIRIT_KINDS, spiritKind } from "./spirit-vocab.js";
+import { SHARD_W } from "./spirit-channel-vocab.js";
+import {
+  ASH,
+  ASH_DARK,
+  IRON,
+  SPIRIT_CORE,
+  SPIRIT_GREEN,
+  SPIRIT_KINDS,
+  spiritKind,
+} from "./spirit-vocab.js";
 
 const HOLDERS = [
   "ritualist.shelter",
@@ -147,23 +156,31 @@ describe("the spirit bindings (#5511)", () => {
     expect(pileAfter(25, 60)).toBe(PILE_CAP);
   });
 
-  it("gives every binding spirit the bind, and only the menders' pulse besides (#5570)", () => {
-    // The weapon spells (#5555) are the table's other entries; none takes the bind.
+  it("gives every binding spirit the bind but Fury's turn, and only the menders' pulse and Agony's pinch besides (#5570, #5635)", () => {
+    // The weapon spells (#5555) are the table's other entries; none takes the bind. Gaze of Fury
+    // lays board B's chain to the spirit it turns (#5635).
     const bound = Object.entries(RITUALIST_SIGNATURES).filter(
       ([, art]) => art?.cast === SPIRIT_BIND,
     );
-    expect(bound.map(([id]) => id).sort()).toEqual(Object.keys(SPIRIT_KINDS).sort());
+    expect(bound.map(([id]) => id).sort()).toEqual(
+      Object.keys(SPIRIT_KINDS)
+        .filter((id) => id !== "ritualist.gaze-of-fury")
+        .sort(),
+    );
     for (const id of Object.keys(SPIRIT_KINDS)) {
-      const menders = id === "ritualist.preservation" || id === "ritualist.rejuvenation";
+      const impact =
+        id === "ritualist.preservation" ||
+        id === "ritualist.rejuvenation" ||
+        id === "ritualist.agony";
       expect(Object.keys(RITUALIST_SIGNATURES[id] ?? {})).toEqual(
-        menders ? ["cast", "impact"] : ["cast"],
+        impact ? ["cast", "impact"] : ["cast"],
       );
     }
   });
 
-  it("maps each of the seventeen to its stance and mark, an unknown id to none", () => {
-    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(17);
-    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(17);
+  it("maps each of the twenty-one to its stance and mark, an unknown id to none", () => {
+    expect(Object.keys(SPIRIT_KINDS)).toHaveLength(21);
+    expect(new Set(Object.values(SPIRIT_KINDS).map(({ mark }) => mark)).size).toBe(21);
     expect(spiritKind("ritualist.pain")).toEqual({ stance: "shot", mark: "one shard" });
     expect(spiritKind("ritualist.shelter")).toEqual({ stance: "aura", mark: "the roof" });
     expect(spiritKind("ritualist.restoration")).toEqual({ stance: "urn", mark: "the urn" });
@@ -429,6 +446,8 @@ describe("the shooters' lands and Restoration's burst (#5512)", () => {
     interrupted: false,
     removed: false,
     knockedDown: false,
+    drank: false,
+    stoleBack: false,
     sacrifice: 0,
     ...at,
   });
@@ -663,5 +682,190 @@ describe("the shooters' lands and Restoration's burst (#5512)", () => {
     // Reduced motion: the tipped urn and the ash settled, held; no running flakes between.
     const still = both((p) => paintRestorationBurst(p, p, urnAt, raised, 0.1, true, 4));
     expect(still).toEqual(both((p) => paintRestorationBurst(p, p, urnAt, raised, 0.7, true, 4)));
+  });
+});
+
+describe("Channeling board F's shooters: Fury's land and Bloodsong's drink (#5635)", () => {
+  const weapon = (casterSessionId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId,
+    cause: "weapon",
+    skillId: "",
+    weaponId: "unarmed",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const damage = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "damage",
+    targetId,
+    amount: 17,
+    unreduced: 17,
+    critical: false,
+  });
+  const stolen = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "life-stolen",
+    targetId,
+    amount: 21,
+  });
+  const healed = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "heal",
+    targetId,
+    amount: 21,
+  });
+  const creatureOf = (id: string): ShotCreature | undefined =>
+    id in SPIRIT_KINDS ? { look: "binding-spirit", skillId: id } : undefined;
+  const shotBy = (kind: string, events: CombatMessage["events"]) =>
+    spiritShotOf(weapon(kind, events), creatureOf);
+  const foe: LandBody = { at: { x: 300, y: 300 }, tall: 40, radius: 14 };
+  const spirit: LandBody = { at: { x: 200, y: 300 }, tall: 30, radius: 12.5 };
+  /** The shard's dark under-stroke: one per shard standing. */
+  const shards = (painted: Mark[]): number =>
+    painted.filter(
+      (mark) =>
+        mark.name === "lineBetween" && mark.colour === ASH_DARK && mark.width === SHARD_W + 0.8,
+    ).length;
+  /** The mend's green risers: two per climb. */
+  const climbs = (painted: Mark[]): number =>
+    painted.filter((mark) => mark.name === "lineBetween" && mark.colour === SPIRIT_GREEN).length /
+    2;
+  /** The steal back's run: its dark underline along the ground. */
+  const runs = (painted: Mark[]): number =>
+    painted.filter(
+      (mark) => mark.name === "lineBetween" && mark.colour === ASH_DARK && mark.width === 1.6,
+    ).length;
+
+  it("reads Fury's shot as Pain's: one damage on the target and no payoff", () => {
+    expect(SPIRIT_SHOOTERS.has("ritualist.gaze-of-fury")).toBe(true);
+    expect(shotBy("ritualist.gaze-of-fury", [damage("foe")])).toEqual({
+      spiritId: "ritualist.gaze-of-fury",
+      kind: "ritualist.gaze-of-fury",
+      targetId: "foe",
+      damages: 1,
+      blinded: false,
+      interrupted: false,
+      removed: false,
+      knockedDown: false,
+      drank: false,
+      stoleBack: false,
+      sacrifice: 0,
+    });
+  });
+
+  it("reads Bloodsong's drink off its life-stolen, and the steal back only off a heal on itself", () => {
+    const both = shotBy("ritualist.bloodsong", [stolen("foe"), healed("ritualist.bloodsong")]);
+    expect(both).toMatchObject({ targetId: "foe", damages: 0, drank: true, stoleBack: true });
+    expect(shotBy("ritualist.bloodsong", [stolen("foe")])).toMatchObject({
+      targetId: "foe",
+      drank: true,
+      stoleBack: false,
+    });
+    // A heal on another body is not the spirit's steal back.
+    expect(shotBy("ritualist.bloodsong", [stolen("foe"), healed("ally")])?.stoleBack).toBe(false);
+    // A steal cut to nothing logs no life-stolen: no land.
+    expect(shotBy("ritualist.bloodsong", [healed("ritualist.bloodsong")])).toBeUndefined();
+    expect(shotBy("ritualist.bloodsong", [])).toBeUndefined();
+  });
+
+  it("still draws the drink for a Bloodsong message with both a damage and a life-stolen", () => {
+    const read = shotBy("ritualist.bloodsong", [damage("other"), stolen("foe")]);
+    expect(read).toMatchObject({ targetId: "foe", drank: true });
+    if (read === undefined) {
+      throw new Error("no shot");
+    }
+    const painted = both((p) =>
+      paintSpiritLand(p, p, read, foe, spirit.at, 0.5, false, 3, spirit.tall),
+    );
+    expect(shards(painted)).toBe(1);
+  });
+
+  it("leaves the six earlier shooters as they were: no drink, no steal back, a life-stolen ignored", () => {
+    for (const kind of [
+      "ritualist.pain",
+      "ritualist.anguish",
+      "ritualist.shadowsong",
+      "ritualist.dissonance",
+      "ritualist.disenchantment",
+      "ritualist.wanderlust",
+    ]) {
+      expect(SPIRIT_SHOOTERS.has(kind)).toBe(true);
+      expect(shotBy(kind, [damage("foe"), stolen("foe"), healed(kind)])).toMatchObject({
+        targetId: "foe",
+        damages: 1,
+        drank: false,
+        stoleBack: false,
+      });
+      expect(shotBy(kind, [stolen("foe")])).toBeUndefined();
+    }
+    expect(SPIRIT_SHOOTERS.size).toBe(8);
+  });
+
+  it("stands the shard in the foe and runs the steal back to the spirit only on its heal", () => {
+    const drank = (stoleBack: boolean): SpiritShot => ({
+      spiritId: "song",
+      kind: "ritualist.bloodsong",
+      targetId: "foe",
+      damages: 0,
+      blinded: false,
+      interrupted: false,
+      removed: false,
+      knockedDown: false,
+      drank: true,
+      stoleBack,
+      sacrifice: 0,
+    });
+    const back = both((p) =>
+      paintSpiritLand(p, p, drank(true), foe, spirit.at, 0.9, false, 3, spirit.tall),
+    );
+    expect(shards(back)).toBe(1);
+    expect(runs(back)).toBe(1);
+    expect(climbs(back)).toBe(1);
+    const full = both((p) =>
+      paintSpiritLand(p, p, drank(false), foe, spirit.at, 0.9, false, 3, spirit.tall),
+    );
+    expect(shards(full)).toBe(1);
+    expect(runs(full)).toBe(0);
+    expect(climbs(full)).toBe(0);
+    // The shooter gone: the drink at the foe from straight on, no run back to nothing.
+    const gone = both((p) => paintSpiritLand(p, p, drank(true), foe, undefined, 0.9, false, 3));
+    expect(shards(gone)).toBe(1);
+    expect(runs(gone)).toBe(0);
+  });
+
+  it("keeps the drink and the steal back inside the land's box with its shooter, and lays them whole under reduced motion", () => {
+    const read: SpiritShot = {
+      spiritId: "song",
+      kind: "ritualist.bloodsong",
+      targetId: "foe",
+      damages: 0,
+      blinded: false,
+      interrupted: false,
+      removed: false,
+      knockedDown: false,
+      drank: true,
+      stoleBack: true,
+      sacrifice: 0,
+    };
+    for (const at of [
+      { x: 100, y: 300 },
+      { x: 500, y: 300 },
+      { x: 300, y: 100 },
+      { x: 300, y: 500 },
+    ]) {
+      const shooter = { ...spirit, at };
+      const box = landBounds(foe, shooter);
+      for (const reducedMotion of [false, true]) {
+        for (const t of [0, 0.3, 0.6, 0.95]) {
+          const painted = both((p) =>
+            paintSpiritLand(p, p, read, foe, at, t, reducedMotion, 5, shooter.tall),
+          );
+          expect(inside(box, painted)).toBe(true);
+        }
+      }
+      const still = (t: number) =>
+        both((p) => paintSpiritLand(p, p, read, foe, at, t, true, 5, shooter.tall));
+      expect(runs(still(0.1))).toBe(1);
+      expect(climbs(still(0.1))).toBe(1);
+      expect(still(0.1)).toEqual(still(0.5));
+    }
   });
 });

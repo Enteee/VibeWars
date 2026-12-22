@@ -44,6 +44,7 @@ import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
 import { signetConsumedOf } from "./spirit-hexes.js";
+import { destructionBurstOf, spiritTurnsOf, type DestructionBurst } from "./spirit-channel.js";
 import { lifeBurstOf, spiritMendsOf, type LifeBurst } from "./spirit-menders.js";
 import { minionBlowOf, type MinionBlow } from "./minion-blows.js";
 import { SHOOTING_LOOKS } from "./projectiles.js";
@@ -117,6 +118,10 @@ export interface FloatingTextSink {
   addRestorationBurst(burst: RestorationBurst): void;
   /** Life healed allies as it ended (#5570): its urn's lid lifts and its ash rains on each. */
   addLifeBurst(burst: LifeBurst): void;
+  /** Destruction hit foes as it ended (#5635): a shard flies out of its urn's mouth into each. */
+  addDestructionBurst(burst: DestructionBurst): void;
+  /** Gaze of Fury destroyed allied spirits (#5635): each leaves on the turn, its mark knocked off. */
+  addSpiritTurns(ids: readonly string[]): void;
   /** Binding spirits whose heal a message is (#5570): each lights its mark. */
   lightSpirits(ids: readonly string[]): void;
 }
@@ -270,13 +275,17 @@ export function diseaseRunsOf(message: CombatMessage): DiseaseRun[] {
   return runs;
 }
 
-/** The statuses a binding spirit pays health for (#5511): the four holders' auras, and Rejuvenation's heals (#5570). */
+/**
+ * The statuses a binding spirit pays health for (#5511): the four holders'
+ * auras, Rejuvenation's heals (#5570) and Agony's pulses (#5635).
+ */
 const SPIRIT_PAYMENTS: ReadonlySet<string> = new Set([
   "shelter",
   "union",
   "displacement",
   "earthbind",
   "rejuvenation",
+  "agony",
 ]);
 
 /** One payment a binding spirit made for its aura (#5511): its `health-lost` event. */
@@ -777,6 +786,16 @@ export function showCombatFeedback(
   const life = lifeBurstOf(message);
   if (life !== undefined) {
     scene.addLifeBurst(life);
+  }
+  // Destruction's burst names its owner, never its spirit (#5635): the scene joins it to the urn.
+  const destruction = destructionBurstOf(message);
+  if (destruction !== undefined) {
+    scene.addDestructionBurst(destruction);
+  }
+  // Gaze of Fury's destroy, joined by id to the old spirit's own departure, whichever comes first.
+  const spiritTurns = spiritTurnsOf(message);
+  if (spiritTurns.length > 0) {
+    scene.addSpiritTurns(spiritTurns);
   }
   // A spirit's payment may kill it, and leave the snapshot, before its message is read and
   // before the scene has observed that snapshot (#5511): the scene still knows it either way.
