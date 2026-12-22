@@ -101,7 +101,16 @@ import {
   TRANQUILITY,
   WINTER,
 } from "../steel-rituals.js";
-import { ENERGIZING_WIND, FERTILE_SEASON, PRIMAL_ECHOES, SYMBIOSIS } from "../steel-seasons.js";
+import {
+  EDGE_OF_EXTINCTION,
+  ENERGIZING_WIND,
+  FERTILE_SEASON,
+  LACERATE,
+  PREDATORY_SEASON,
+  PRIMAL_ECHOES,
+  SYMBIOSIS,
+  TOXICITY,
+} from "../steel-seasons.js";
 import {
   FAMINE,
   FAVORABLE_WINDS,
@@ -250,4 +259,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.symbiosis": SYMBIOSIS,
   "ranger.energizing-wind": ENERGIZING_WIND,
   "ranger.primal-echoes": PRIMAL_ECHOES,
+  // Beast Mastery, the predators: the toadstools, the paw, the long bone and the claw rakes (#5632).
+  "ranger.toxicity": TOXICITY,
+  "ranger.predatory-season": PREDATORY_SEASON,
+  "ranger.edge-of-extinction": EDGE_OF_EXTINCTION,
+  "ranger.lacerate": LACERATE,
 };
