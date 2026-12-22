@@ -336,3 +336,75 @@ describe("the plain slashes' events, what their signatures key on (#5592)", () =
     throw new Error("Pure Strike was never blocked");
   });
 });
+
+describe("board I2's events, what their signatures key on (#5593)", () => {
+  it("Savage Slash logs interrupted only on a foe that is casting", () => {
+    const idle = use(arena("savage-idle"), SAVAGE_SLASH);
+    expect(idle.events.some(({ kind }) => kind === "interrupted")).toBe(false);
+    const sim = arena("savage-casting");
+    sim.setTarget("t", "w");
+    expect(sim.requestSkill("t", 0)?.check).toEqual({ ok: true });
+    sim.step(DT);
+    const cut = use(sim, SAVAGE_SLASH);
+    expect(cut.events.filter(({ kind }) => kind === "interrupted")).toHaveLength(1);
+  });
+
+  /** The splash is its own skill message: no area, one damage on each adjacent foe. */
+  function expectSplash(fired: readonly CombatLogEntry[]): void {
+    expect(fired).toHaveLength(1);
+    const [entry] = fired;
+    if (entry === undefined) {
+      throw new Error("no splash");
+    }
+    expect(entry).toMatchObject({ cause: "skill", skillId: HUNDRED_BLADES, area: undefined });
+    const targets = entry.events.flatMap((event) =>
+      event.kind === "damage" ? [event.targetId] : [],
+    );
+    expect(targets.sort()).toEqual(["side", "t"]);
+  }
+
+  /** Steps `sim` until `w`'s swing or `skillId` is logged: that step's entries. */
+  function until(
+    sim: MatchSimulation,
+    swung: (entry: CombatLogEntry) => boolean,
+  ): CombatLogEntry[] {
+    for (let tick = 0; tick < 4 / DT; tick += 1) {
+      const { log } = sim.step(DT);
+      if (log.some(swung)) {
+        return [...log];
+      }
+    }
+    throw new Error("w never swung");
+  }
+
+  it("Hundred Blades' splash follows a skill's attack, as its own message", () => {
+    const sim = arena("blades-skill", "sword", true);
+    use(sim, HUNDRED_BLADES);
+    chargeAdrenaline(combatant(sim, "w"), GALRATH_SLASH);
+    expect(sim.requestSkill("w", BAR.indexOf(GALRATH_SLASH))?.check).toEqual({ ok: true });
+    const log = until(sim, ({ skillId }) => skillId === GALRATH_SLASH);
+    expectSplash(log.filter(({ skillId }) => skillId === HUNDRED_BLADES));
+  });
+
+  it("Hundred Blades' splash follows a plain swing, hit or blocked", () => {
+    for (const block of [false, true]) {
+      let seen = false;
+      for (let seed = 0; seed < 50 && !seen; seed += 1) {
+        const sim = arena(`blades-swing-${String(block)}-${String(seed)}`, "sword", true);
+        use(sim, HUNDRED_BLADES);
+        if (block) {
+          combatant(sim, "t").statuses.apply("gladiators-defense", 10, "t", NO_RANKS);
+        }
+        expect(sim.requestAttack("w", "t")?.ok).toBe(true);
+        const log = until(sim, ({ weaponId }) => weaponId !== undefined);
+        const swing = log.find(({ weaponId }) => weaponId !== undefined);
+        if (swing === undefined || blocked(swing) !== block) {
+          continue;
+        }
+        expectSplash(log.filter(({ skillId }) => skillId === HUNDRED_BLADES));
+        seen = true;
+      }
+      expect(seen).toBe(true);
+    }
+  });
+});

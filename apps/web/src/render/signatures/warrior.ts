@@ -74,16 +74,21 @@ import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 import {
   BARBAROUS_SLICE,
   CRIPPLING_SLASH,
+  DRAGON_SLASH,
   FINAL_THRUST,
   GALRATH_SLASH,
   GASH,
   HAMSTRING,
+  HUNDRED_BLADES,
   KNEE_CUTTER,
   PURE_STRIKE,
   QUIVERING_BLADE,
+  SAVAGE_SLASH,
   SEEKING_BLADE,
   SEVER_ARTERY,
   STANDING_SLASH,
+  STEELFANG_SLASH,
+  SUN_AND_MOON_SLASH,
 } from "../steel-swords.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -209,4 +214,10 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.jaizhenju-strike": PURE_STRIKE,
   "warrior.final-thrust": FINAL_THRUST,
   "warrior.standing-slash": STANDING_SLASH,
+  // Swordsmanship: the twin pass, the cut-short and the hundred blades (#5593).
+  "warrior.steelfang-slash": STEELFANG_SLASH,
+  "warrior.dragon-slash": DRAGON_SLASH,
+  "warrior.savage-slash": SAVAGE_SLASH,
+  "warrior.sun-and-moon-slash": SUN_AND_MOON_SLASH,
+  "warrior.hundred-blades": HUNDRED_BLADES,
 };

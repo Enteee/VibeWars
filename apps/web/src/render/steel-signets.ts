@@ -68,8 +68,8 @@ import {
 export const RIM_IN = 4.5;
 export const RIM_OUT = 0.5;
 /** Screen-up in a y-down world, and the rad each side of it the rim's top keeps free. */
-const UP = -Math.PI / 2;
-const TOP_FREE = 0.5;
+export const UP = -Math.PI / 2;
+export const TOP_FREE = 0.5;
 /** The marks' half-spans, rad. */
 const HEAVY_SPAN = 0.75;
 const WIDE_SPAN = 1.05;
@@ -118,7 +118,7 @@ function angleOf(v: Point): number {
   return Math.atan2(v.y, v.x);
 }
 
-function on(c: Point, r: number, a: number): Point {
+export function on(c: Point, r: number, a: number): Point {
   return { x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r };
 }
 

@@ -214,7 +214,12 @@ interface Blow {
 }
 
 /** A payoff drawn over the blow, on one hit, in its own place. */
-type Payoff = (painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit, swing: Swing) => void;
+export type Payoff = (
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  swing: Swing,
+) => void;
 
 /** The bite's point for `blow` on the foe. */
 function biteFor(blow: Blow, hit: ImpactHit, swing: Swing): Point {
@@ -347,7 +352,7 @@ function level(way: Point): Point {
 }
 
 /** The parry: two blades crossing at the foe's hand, its own knocked wide, a spark at the cross, when it cut a swing short. */
-const parry: Payoff = (painter, frame, hit, swing) => {
+export const parry: Payoff = (painter, frame, hit, swing) => {
   const alpha = blowAlpha(frame.age, frame.reducedMotion);
   if (!hit.interrupted || alpha <= 0) {
     return;
