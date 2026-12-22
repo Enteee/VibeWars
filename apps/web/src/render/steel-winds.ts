@@ -102,12 +102,16 @@ export const PATCH_R = {
 } as const;
 
 /** A local point `x` across and `y` down (before the squash) about `p`, opened `k`. */
-function at(p: Point, x: number, y: number, k: number): Point {
+export function at(p: Point, x: number, y: number, k: number): Point {
   return { x: p.x + x * k, y: p.y + y * k * VIEW_SQUASH };
 }
 
 /** The south-east shadow of an outline: the same shape moved 1.4 u down-right, not an oval. */
-function castShadow(painter: SignaturePainter, outline: readonly Point[], alpha: number): void {
+export function castShadow(
+  painter: SignaturePainter,
+  outline: readonly Point[],
+  alpha: number,
+): void {
   fill(
     painter,
     outline.map((q) => step(q, LIGHT, -1.4)),
@@ -117,7 +121,7 @@ function castShadow(painter: SignaturePainter, outline: readonly Point[], alpha:
 }
 
 /** An outline filled and edged dark. */
-function blot(
+export function blot(
   painter: SignaturePainter,
   outline: readonly Point[],
   colour: number,
@@ -129,7 +133,7 @@ function blot(
 }
 
 /** The lit edge along the outline's sides whose outward normal faces the north-west light. */
-function litEdge(
+export function litEdge(
   painter: SignaturePainter,
   outline: readonly Point[],
   centre: Point,
@@ -258,7 +262,7 @@ const chevron: Patch = (painter, p, k, alpha) => {
 // --- The tokens ----------------------------------------------------------------------
 
 /** A point `x`, `y` token radii about the halo `h`. */
-function tokenAt(h: Point, x: number, y: number): Point {
+export function tokenAt(h: Point, x: number, y: number): Point {
   return { x: h.x + TOKEN_R * x, y: h.y + TOKEN_R * y };
 }
 
