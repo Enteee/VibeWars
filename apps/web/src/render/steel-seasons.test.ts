@@ -225,6 +225,17 @@ describe("the patches (#5631)", () => {
     const westEdge = Math.max(...(loop?.points ?? []).map((p) => p.x));
     const eastEdge = Math.min(...(tan[0]?.points ?? []).map((p) => p.x));
     expect(westEdge).toBeGreaterThan(eastEdge);
+    // Linked: a green mark painted after the tan runner passes over it at the upper crossing,
+    // x = 0 in the knot's own frame (turned -0.25 rad), north of the feet.
+    const tanAt = painted.findIndex((mark) => mark.colour === RUNNER);
+    const over = painted.slice(tanAt + 1).filter((mark) => mark.colour === VINE);
+    expect(over).toHaveLength(1);
+    const arc = over[0]?.points ?? [];
+    const crossing = arc[Math.floor(arc.length / 2)] ?? FEET;
+    const dx = crossing.x - FEET.x;
+    const dy = (crossing.y - FEET.y) / VIEW_SQUASH;
+    expect(Math.abs(dx * Math.cos(-0.25) + dy * Math.sin(-0.25))).toBeLessThan(1);
+    expect(crossing.y).toBeLessThan(FEET.y);
   });
 
   it("opens the horseshoe east for any stag facing: seven stones, none due east of the feet", () => {

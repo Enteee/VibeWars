@@ -214,7 +214,7 @@ export const steelSeasonVocab = (S) => {
     s += poly(west, SEASON.vine, w, a, true);
     s += poly(east, SEASON.runner, w, a, true);
     // linked: the green runner passes back over the tan at the upper crossing
-    const tc = Math.acos(-cx / rx); // where the west loop meets x = 0
+    const tc = Math.acos(cx / rx); // where the west loop meets x = 0
     s += poly(arc(-cx, -tc - 0.42, -tc + 0.42, 8), SEASON.vineDark, w + u(1.4), a);
     s += poly(arc(-cx, -tc - 0.4, -tc + 0.4, 8), SEASON.vine, w, a);
     // the north-west light along each loop's upper edge

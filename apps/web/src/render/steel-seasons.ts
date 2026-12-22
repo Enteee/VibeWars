@@ -166,7 +166,7 @@ const knot: Patch = (painter, p, k, alpha) => {
   line(painter, west, width, VINE, alpha, true);
   line(painter, east, width, RUNNER, alpha, true);
   // Linked: the green runner passes back over the tan at the upper crossing.
-  const cross = Math.acos(-KNOT.cx / KNOT.rx);
+  const cross = Math.acos(KNOT.cx / KNOT.rx);
   line(
     painter,
     arc(-KNOT.cx, -cross - 0.42, -cross + 0.42, 8),
