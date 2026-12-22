@@ -101,7 +101,15 @@ import {
   TRANQUILITY,
   WINTER,
 } from "../steel-rituals.js";
-import { FAVORABLE_WINDS, QUICKENING_ZEPHYR, ROARING_WINDS, WINNOWING } from "../steel-winds.js";
+import {
+  FAMINE,
+  FAVORABLE_WINDS,
+  INFURIATING_HEAT,
+  PESTILENCE,
+  QUICKENING_ZEPHYR,
+  ROARING_WINDS,
+  WINNOWING,
+} from "../steel-winds.js";
 import {
   ARCING_SHOT,
   BARRAGE,
@@ -232,4 +240,8 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.kindle-arrows": KINDLE_ARROWS,
   "ranger.ignite-arrows": IGNITE_ARROWS,
   "ranger.choking-gas": CHOKING_GAS,
+  // Wilderness Survival and Expertise, the body rituals: the baked clay, the bitten earth and the blight (#5623).
+  "ranger.infuriating-heat": INFURIATING_HEAT,
+  "ranger.famine": FAMINE,
+  "ranger.pestilence": PESTILENCE,
 };

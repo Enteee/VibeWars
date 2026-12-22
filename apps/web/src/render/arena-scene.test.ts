@@ -1329,7 +1329,7 @@ describe("the ground rituals' standing and ends (#5607)", () => {
 
   it("draws nothing new for a nature spirit whose skill has no spirit body, nor a binding one", () => {
     const { ground, scene } = ritualScene([
-      body("heat", { creatureSkillId: "ranger.infuriating-heat" }),
+      body("toxic", { creatureSkillId: "ranger.toxicity" }),
       body("ghost", { creatureLook: "binding-spirit", creatureSkillId: "ritualist.shelter" }),
       body("gone", { dead: true }),
     ]);

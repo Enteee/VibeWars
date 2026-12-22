@@ -3322,7 +3322,32 @@ describe("the ground rituals' messages (#5607)", () => {
     expect(strike?.hits.map((hit) => [hit.id, hit.energyLost])).toEqual([["foe", 1]]);
   });
 
-  it.each(["ranger.brambles", "ranger.quicksand"])(
+  it("gives Famine's trigger one hit on the bearer it damaged, not at the stag (#5623)", () => {
+    const strike = signatureStrikeOf(
+      message("stag", "ranger.famine", [
+        { kind: "damage", targetId: "foe", amount: 60, unreduced: 60, critical: false },
+      ]),
+    );
+    expect(strike?.onCaster).toBe(false);
+    expect(strike?.hits.map((hit) => [hit.id, hit.damage])).toEqual([["foe", 1]]);
+  });
+
+  it("gives Pestilence's answer one hit per catcher with what it caught (#5623)", () => {
+    const strike = signatureStrikeOf(
+      message("stag", "ranger.pestilence", [
+        { kind: "status-applied", targetId: "foe", statusId: "bleeding", durationSeconds: 5 },
+        { kind: "status-applied", targetId: "foe", statusId: "poison", durationSeconds: 5 },
+        { kind: "status-applied", targetId: "ally", statusId: "bleeding", durationSeconds: 5 },
+      ]),
+    );
+    expect(strike?.onCaster).toBe(false);
+    expect(strike?.hits.map((hit) => [hit.id, hit.applied])).toEqual([
+      ["foe", ["bleeding", "poison"]],
+      ["ally", ["bleeding"]],
+    ]);
+  });
+
+  it.each(["ranger.brambles", "ranger.quicksand", "ranger.famine", "ranger.pestilence"])(
     "gives %s's cast message, skill-used alone, no hit, at the Ranger",
     (skillId) => {
       const strike = signatureStrikeOf(
