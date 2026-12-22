@@ -614,12 +614,20 @@ const BASH: ImpactArt = {
   casterBounds: handBounds,
 };
 
-/** The guard: a six-point spark on the kite's face and three splinters off it. */
-function paintGuard(painter: SignaturePainter, kite: Point, alpha: number): void {
-  paintSpark(painter, kite, 6, alpha);
+/**
+ * The guard: a six-point spark on `at` and three splinters off it, fanned
+ * round `outward`: up off the kite's face, out along a band place (#5600).
+ */
+export function paintGuard(
+  painter: SignaturePainter,
+  at: Point,
+  alpha: number,
+  outward: Point = { x: 0, y: -1 },
+): void {
+  paintSpark(painter, at, 6, alpha);
   for (let index = -1; index <= 1; index += 1) {
-    const out = turn({ x: 0, y: -1 }, index * 0.8);
-    stroke(painter, [step(kite, out, 5), step(kite, out, 10)], 1, STEEL_EDGE, 0.9 * alpha);
+    const out = turn(outward, index * 0.8);
+    stroke(painter, [step(at, out, 5), step(at, out, 10)], 1, STEEL_EDGE, 0.9 * alpha);
   }
 }
 
