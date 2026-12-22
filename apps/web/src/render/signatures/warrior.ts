@@ -71,9 +71,15 @@ import {
   STAGGERING_BLOW,
 } from "../steel-smashes.js";
 import {
+  AUSPICIOUS_PARRY,
   BONETTIS_DEFENSE,
+  DEADLY_RIPOSTE,
   DEFENSIVE_STANCE,
+  DEFLECT_ARROWS,
   DISCIPLINED_STANCE,
+  GLADIATORS_DEFENSE,
+  PROTECTORS_DEFENSE,
+  RIPOSTE,
   SHIELD_STANCE,
   SOLDIERS_DEFENSE,
   WARY_STANCE,
@@ -235,4 +241,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.soldiers-defense": SOLDIERS_DEFENSE,
   "warrior.bonettis-defense": BONETTIS_DEFENSE,
   "warrior.wary-stance": WARY_STANCE,
+  // Tactics: the guards that answer (#5601).
+  "warrior.gladiators-defense": GLADIATORS_DEFENSE,
+  "warrior.deflect-arrows": DEFLECT_ARROWS,
+  "warrior.auspicious-parry": AUSPICIOUS_PARRY,
+  "warrior.riposte": RIPOSTE,
+  "warrior.deadly-riposte": DEADLY_RIPOSTE,
+  "warrior.protectors-defense": PROTECTORS_DEFENSE,
 };

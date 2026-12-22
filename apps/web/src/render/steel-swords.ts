@@ -116,7 +116,7 @@ export const MOTION = 0x9aa3ad;
 const BEFORE = ACTOR_RADIUS + 9;
 const PAST = ACTOR_RADIUS + 13;
 /** Its height: 3 u over the body's centre, or the knee, 8 u under it, px. */
-const CHEST_UP = 3;
+export const CHEST_UP = 3;
 export const KNEE_DOWN = 8;
 /** Its shallow downward bow at the middle, px. */
 const BOW = 1.4;
@@ -140,9 +140,9 @@ const LINE_REACH = 2;
 export const SLASH_BITE = 0.8;
 const BITE_IN = 3;
 /** E's crit mark: this far past the bite along the slash, at weight 1, px. */
-const MARK_PAST = 3;
+export const MARK_PAST = 3;
 /** E's crit flash's iron under-star, px: what reaches round the mark. */
-const MARK_REACH = 8;
+export const MARK_REACH = 8;
 
 /** The vein: from the near rim (r-1.5) to 2 u past the centre, px. */
 const VEIN_IN = ACTOR_RADIUS - 1.5;
@@ -220,7 +220,7 @@ export interface Cut {
 }
 
 /** Whether a mark of `reach` round `p` would lie over any of `bands`. */
-function overAny(p: Point, reach: number, bands: readonly Band[]): boolean {
+export function overAny(p: Point, reach: number, bands: readonly Band[]): boolean {
   return bands.some((band) =>
     [-reach, reach].some((dx) => overBand({ x: p.x + dx, y: p.y - reach }, band)),
   );
@@ -342,7 +342,7 @@ function leadOf(hand: Point, entry: Point, way: number, bands: readonly Band[]):
 }
 
 /** The lead-in: three thirds, each fainter toward the hand, an iron underline under the motion grey. */
-function paintLead(painter: SignaturePainter, lead: readonly Point[], alpha: number): void {
+export function paintLead(painter: SignaturePainter, lead: readonly Point[], alpha: number): void {
   if (lead.length < 2) {
     return;
   }
@@ -603,7 +603,7 @@ function paintCut(
 }
 
 /** A slash's whole impact: the slash, the bite, the stamp, the row's own marks and a later board's payoffs. */
-function swordImpact(sword: Sword, payoffs: SwordPayoffs): ImpactArt {
+export function swordImpact(sword: Sword, payoffs: SwordPayoffs): ImpactArt {
   return {
     life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
     paintGround(painter, frame) {
@@ -850,7 +850,7 @@ const SPLASH_POINTS = 10;
 /** Its most off level, rad. */
 export const SPLASH_TILT = 0.45;
 /** Its heights tried in turn: the chest, the waist, the knee, under the foe's centre, px. */
-const SPLASH_DROPS = [-CHEST_UP, 4, KNEE_DOWN] as const;
+export const SPLASH_DROPS = [-CHEST_UP, 4, KNEE_DOWN] as const;
 /** How far in along its line it may slide: its needle still inside the disc, 1 u short of the far rim, px. */
 const SPLASH_SLIDE = 2 * ACTOR_RADIUS - SPLASH_IN - SPLASH_HALF - 1;
 /** How long a splash cut holds and fades, s. */
@@ -941,7 +941,7 @@ export const cutShort: SwordPayoff = (painter, frame, hit, cut) => {
 };
 
 /** The bodies a splash cut onto `hit` is held under: the Warrior and the other hits, but a column the foe's chest already lies in. */
-function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Band[] {
+export function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Band[] {
   const chest = chestAt(hit.at, hit.tall);
   return [
     ...(frame.casterFeet === undefined ? [] : [{ at: from, tall: CASTER_TALL, out: 0 }]),

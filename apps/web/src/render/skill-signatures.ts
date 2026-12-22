@@ -842,7 +842,8 @@ type GroundEffect = Extract<Skill["effects"][number], { kind: "create-ground-eff
  * `apply-status` among its effects, the one it maintains (#5352) and
  * every status it gives its caster (#5354), held ones too, every one it
  * gives its caster's pet (#5666), and the one its ground aura gives
- * those inside (#5384), but no condition, which a
+ * those inside (#5384), and what any of those projects on allies (#5601),
+ * but no condition, which a
  * great many skills share (Burning Speed sets you on fire).
  */
 export function ownStatusesOf(skill: Skill): string[] {
@@ -878,6 +879,14 @@ export function ownStatusesOf(skill: Skill): string[] {
     }
   };
   skill.effects.forEach(walk);
+  // What a found status projects on others wears its look too (#5601):
+  // Protector's Defense's block on each ally.
+  for (const id of [...found]) {
+    const projected = findStatusDefinition(id)?.projectsAura?.statusId;
+    if (projected !== undefined) {
+      found.push(projected);
+    }
+  }
   return [...new Set(found)];
 }
 
