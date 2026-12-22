@@ -430,6 +430,17 @@ describe("Standing Slash (#2181)", () => {
     expect(bare).toBe(plainBlow() + 17);
     expect(inStance).toBe(plainBlow() + 34);
   });
+
+  it("logs one damage and no status, in a stance and out, what its signature keys on (#5592)", () => {
+    const stanced = warrior();
+    stanced.statuses.apply("sprint", 10, "w", NO_RANKS);
+    for (const caster of [warrior(), stanced]) {
+      const { events } = attack("warrior.standing-slash", caster, body("f"));
+      expect(events.filter((event) => event.kind === "damage")).toHaveLength(1);
+      expect(damageTo(events, "f")).toHaveLength(1);
+      expect(events.some((event) => event.kind === "status-applied")).toBe(false);
+    }
+  });
 });
 
 describe("Soldier's Strike (#2181)", () => {

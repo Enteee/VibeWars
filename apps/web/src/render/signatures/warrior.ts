@@ -74,12 +74,16 @@ import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 import {
   BARBAROUS_SLICE,
   CRIPPLING_SLASH,
+  FINAL_THRUST,
+  GALRATH_SLASH,
   GASH,
   HAMSTRING,
   KNEE_CUTTER,
+  PURE_STRIKE,
   QUIVERING_BLADE,
   SEEKING_BLADE,
   SEVER_ARTERY,
+  STANDING_SLASH,
 } from "../steel-swords.js";
 
 export const WARRIOR_SIGNATURES: SignatureTable = {
@@ -198,4 +202,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.hamstring": HAMSTRING,
   "warrior.knee-cutter": KNEE_CUTTER,
   "warrior.quivering-blade": QUIVERING_BLADE,
+  // Swordsmanship: the plain slashes (#5592).
+  "warrior.galrath-slash": GALRATH_SLASH,
+  "warrior.silverwing-slash": GALRATH_SLASH,
+  "warrior.pure-strike": PURE_STRIKE,
+  "warrior.jaizhenju-strike": PURE_STRIKE,
+  "warrior.final-thrust": FINAL_THRUST,
+  "warrior.standing-slash": STANDING_SLASH,
 };

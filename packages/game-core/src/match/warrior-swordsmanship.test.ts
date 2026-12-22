@@ -300,3 +300,39 @@ describe("Dragon Slash (#1354)", () => {
     expect(strikesAfter(DRAGON_SLASH, true)).toBe(0);
   });
 });
+
+describe("the plain slashes' events, what their signatures key on (#5592)", () => {
+  const damages = (entry: CombatLogEntry): number =>
+    entry.events.filter((event) => event.kind === "damage").length;
+  const statused = (entry: CombatLogEntry): boolean =>
+    entry.events.some((event) => event.kind === "status-applied");
+
+  it.each([GALRATH_SLASH, PURE_STRIKE, FINAL_THRUST])(
+    "%s logs one damage on a hit and no status",
+    (id) => {
+      for (const health of [1000, 400]) {
+        const sim = arena(`plain-${id}`);
+        combatant(sim, "t").health = health;
+        chargeAdrenaline(combatant(sim, "w"), id);
+        const entry = use(sim, id);
+        expect(damages(entry)).toBe(1);
+        expect(damageTo(entry, "t")).toBeGreaterThan(0);
+        expect(statused(entry)).toBe(false);
+      }
+    },
+  );
+
+  it("Pure Strike blocked in a stance logs attack-blocked and no damage", () => {
+    for (let seed = 0; seed < 50; seed += 1) {
+      const sim = arena(`pure-${String(seed)}`);
+      combatant(sim, "t").statuses.apply("gladiators-defense", 10, "t", NO_RANKS);
+      combatant(sim, "w").statuses.apply("balanced-stance", 10, "w", NO_RANKS);
+      const entry = use(sim, PURE_STRIKE);
+      if (blocked(entry)) {
+        expect(damageTo(entry, "t")).toBe(0);
+        return;
+      }
+    }
+    throw new Error("Pure Strike was never blocked");
+  });
+});

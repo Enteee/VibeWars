@@ -1711,6 +1711,39 @@ describe("signature strikes (#5279)", () => {
       expect(soothing?.energy).toBe(true);
     });
 
+    it("reads Spirit Transfer's spirit, Draw Spirit's drawn spirit and Cautery's cleared bodies (#5619)", () => {
+      const transfer = signatureStrikeOf(
+        heal("ritualist.spirit-transfer", [
+          used("ritualist.spirit-transfer", "ally"),
+          { kind: "health-loss", targetId: "spirit", amount: 41 },
+          { kind: "heal", targetId: "ally", amount: 205 },
+        ]),
+      );
+      expect(transfer?.hits).toMatchObject([
+        { id: "spirit", targeted: false, healthLost: 1 },
+        { id: "ally", targeted: true, healed: 1 },
+      ]);
+      const draw = signatureStrikeOf(
+        heal("ritualist.draw-spirit", [
+          used("ritualist.draw-spirit", "spirit"),
+          { kind: "teleported", targetId: "spirit", toId: "me" },
+        ]),
+      );
+      expect(draw?.hits).toMatchObject([{ id: "spirit", targeted: true, damage: 0 }]);
+      const cautery = signatureStrikeOf(
+        heal("ritualist.cautery-signet", [
+          used("ritualist.cautery-signet", "me"),
+          { kind: "status-removed", targetId: "me", statusId: "bleeding" },
+          { kind: "status-removed", targetId: "ally", statusId: "poison" },
+          { kind: "status-removed", targetId: "far", statusId: "blind" },
+          { kind: "status-applied", targetId: "me", statusId: "burning", durationSeconds: 3 },
+        ]),
+      );
+      expect(cautery?.hits).toHaveLength(3);
+      expect(cautery?.hits.filter((hit) => hit.removed >= 1)).toHaveLength(3);
+      expect(cautery?.hits.filter((hit) => hit.burned).map((hit) => hit.id)).toEqual(["me"]);
+    });
+
     it("keeps a hex taken off a full-health ally on the empty hit, and makes no hit of a removal alone", () => {
       const cure = heal("monk.cure-hex", [
         used("monk.cure-hex", "ally"),

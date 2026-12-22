@@ -12,7 +12,13 @@ import {
 } from "../spirit-hexes.js";
 import { AGONY_PINCH, SPIRIT_GATHER } from "../spirit-channel.js";
 import { guardSpell } from "../spirit-guards.js";
-import { handHeal } from "../spirit-heals.js";
+import {
+  CAUTERY_SIGNET,
+  DRAW_SPIRIT,
+  FLESH_OF_MY_FLESH,
+  handHeal,
+  SPIRIT_TRANSFER,
+} from "../spirit-heals.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
 import { WEAPON_LAY, weaponSpell } from "../spirit-weapons.js";
@@ -85,6 +91,11 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.mending-grip": handHeal("mending-grip"),
   "ritualist.soothing-memories": handHeal("soothing-memories"),
   "ritualist.ghostmirror-light": handHeal("ghostmirror-light"),
+  // Restoration board E, the costly hands (#5619): the raise, the drain, the arrival and the sear.
+  "ritualist.flesh-of-my-flesh": FLESH_OF_MY_FLESH,
+  "ritualist.spirit-transfer": SPIRIT_TRANSFER,
+  "ritualist.draw-spirit": DRAW_SPIRIT,
+  "ritualist.cautery-signet": CAUTERY_SIGNET,
   // Channeling board F, the spirits (#5635): Gaze of Fury lays its chain along the facing to the
   // spirit it turns, the three binds; Agony pinches each foe a pulse hurt, the signet gathers ash
   // into its caster's hand on Energy. The shots, the burst and the turn read their messages.
