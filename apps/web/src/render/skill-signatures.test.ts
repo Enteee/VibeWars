@@ -229,6 +229,8 @@ describe("the signature registry (#5272)", () => {
  * healed holder, spirit-ashes.test.ts; the pact's raise only at a raised
  * ally and the leech's steal only with its spirit drawn and a foe it stole
  * from, each a still for its life under reduced motion, spirit-pacts.test.ts.
+ * So is Pestilence's catch (#5623), drawn only on a hit that caught a
+ * condition: steel-winds.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -389,6 +391,7 @@ const FLOURISHES: readonly string[] = [
   "ritualist.vocal-was-sogolon",
   "ritualist.death-pact-signet",
   "ritualist.spiritleech-aura",
+  "ranger.pestilence",
 ];
 
 /**
