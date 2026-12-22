@@ -120,6 +120,14 @@ import {
   SCAVENGER_STRIKE,
 } from "../steel-strikes.js";
 import {
+  CALL_OF_HASTE,
+  CALL_OF_PROTECTION,
+  OTYUGHS_CRY,
+  PREDATORY_BOND,
+  STRIKE_AS_ONE,
+  SYMBIOTIC_BOND,
+} from "../steel-bonds.js";
+import {
   EDGE_OF_EXTINCTION,
   ENERGIZING_WIND,
   FERTILE_SEASON,
@@ -298,4 +306,11 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.scavenger-strike": SCAVENGER_STRIKE,
   "ranger.ferocious-strike": FEROCIOUS_STRIKE,
   "ranger.melandrus-assault": MELANDRUS_ASSAULT,
+  // Beast Mastery, the shouts: the call, the collar and its pendants, the feed and the gold fang (#5668).
+  "ranger.call-of-haste": CALL_OF_HASTE,
+  "ranger.call-of-protection": CALL_OF_PROTECTION,
+  "ranger.symbiotic-bond": SYMBIOTIC_BOND,
+  "ranger.otyughs-cry": OTYUGHS_CRY,
+  "ranger.predatory-bond": PREDATORY_BOND,
+  "ranger.strike-as-one": STRIKE_AS_ONE,
 };
