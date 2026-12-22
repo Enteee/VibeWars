@@ -70,6 +70,14 @@ import {
   RENEWING_SMASH,
   STAGGERING_BLOW,
 } from "../steel-smashes.js";
+import {
+  BONETTIS_DEFENSE,
+  DEFENSIVE_STANCE,
+  DISCIPLINED_STANCE,
+  SHIELD_STANCE,
+  SOLDIERS_DEFENSE,
+  WARY_STANCE,
+} from "../steel-blocks.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 import {
   BARBAROUS_SLICE,
@@ -220,4 +228,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.savage-slash": SAVAGE_SLASH,
   "warrior.sun-and-moon-slash": SUN_AND_MOON_SLASH,
   "warrior.hundred-blades": HUNDRED_BLADES,
+  // Tactics: the worn guards (#5600).
+  "warrior.disciplined-stance": DISCIPLINED_STANCE,
+  "warrior.defensive-stance": DEFENSIVE_STANCE,
+  "warrior.shield-stance": SHIELD_STANCE,
+  "warrior.soldiers-defense": SOLDIERS_DEFENSE,
+  "warrior.bonettis-defense": BONETTIS_DEFENSE,
+  "warrior.wary-stance": WARY_STANCE,
 };

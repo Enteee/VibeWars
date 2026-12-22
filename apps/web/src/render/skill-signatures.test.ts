@@ -268,6 +268,8 @@ describe("the signature registry (#5272)", () => {
  * Splinter's shards at each foe its rider splashed, the cut on an
  * interrupted hit, or Nightmare's steal back with both its ends, each a
  * still for its life under reduced motion: spirit-riders.test.ts tests them.
+ * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
+ * with the trigger's `energy`: steel-blocks.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -437,6 +439,8 @@ const FLOURISHES: readonly string[] = [
   "ritualist.wailing-weapon",
   "ritualist.nightmare-weapon",
   "ritualist.weapon-of-fury",
+  "warrior.bonettis-defense",
+  "warrior.wary-stance",
 ];
 
 /**
