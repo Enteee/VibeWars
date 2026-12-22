@@ -52,20 +52,20 @@ import { IRON, STEEL, STEEL_EDGE, paintSpark, star, turn } from "./steel-vocab.j
  */
 
 /** Where the pinned hand is, as a share of the body's height up. */
-const HAND_AT = 0.55;
+export const HAND_AT = 0.55;
 /** How far through the hand the shaft's tip sits, px. */
 const THROUGH = 1.5;
 /** How far round the rim the hand is off the line back to the archer, rad, and the floor's flattening: the parry's. */
 const HAND_TURN = 0.55;
 const HAND_FLAT = 0.5;
 /** The parry's spark at the entry, px, and how long it holds and fades, s. */
-const PIN_SPARK = 5;
-const SPARK_HOLD = 0.2;
-const SPARK_FADE = 0.15;
+export const PIN_SPARK = 5;
+export const SPARK_HOLD = 0.2;
+export const SPARK_FADE = 0.15;
 /** The two ticks behind the hand: how far past it, how long, how far apart, px. */
-const TICK_PAST = 3;
-const TICK_LONG = 4.5;
-const TICK_APART = 2.2;
+export const TICK_PAST = 3;
+export const TICK_LONG = 4.5;
+export const TICK_APART = 2.2;
 /** The daze: three stars, px across, and where they reach over the head, px apart. */
 const DAZE_STAR = 2.6;
 const DAZE_SPREAD = [-4, 0, 4] as const;

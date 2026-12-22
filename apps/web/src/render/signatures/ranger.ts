@@ -102,6 +102,15 @@ import {
   WINTER,
 } from "../steel-rituals.js";
 import {
+  BESTIAL_POUNCE,
+  DISRUPTING_LUNGE,
+  ENRAGED_LUNGE,
+  FERAL_LUNGE,
+  POUNCE,
+  PREDATORS_POUNCE,
+  SAVAGE_POUNCE,
+} from "../steel-pounces.js";
+import {
   EDGE_OF_EXTINCTION,
   ENERGIZING_WIND,
   FERTILE_SEASON,
@@ -264,4 +273,12 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.predatory-season": PREDATORY_SEASON,
   "ranger.edge-of-extinction": EDGE_OF_EXTINCTION,
   "ranger.lacerate": LACERATE,
+  // Beast Mastery, the pounces: the arch, the drive, the knock ring, the lick, the bleed, the shaftless pin and the gold rim (#5642).
+  "ranger.pounce": POUNCE,
+  "ranger.bestial-pounce": BESTIAL_POUNCE,
+  "ranger.savage-pounce": SAVAGE_POUNCE,
+  "ranger.predators-pounce": PREDATORS_POUNCE,
+  "ranger.feral-lunge": FERAL_LUNGE,
+  "ranger.disrupting-lunge": DISRUPTING_LUNGE,
+  "ranger.enraged-lunge": ENRAGED_LUNGE,
 };
