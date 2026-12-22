@@ -46,6 +46,7 @@ import type {
 } from "./skill-signatures.js";
 import {
   along,
+  type BarBody,
   biteAt,
   CASTER_TALL,
   chestAt,
@@ -97,9 +98,9 @@ export const GLINT_AT = 0.08;
 export const CAUGHT = 0.55;
 /** The heavy blows' stamp, and Body Blow's bite. */
 export const HEAVY = 1.4;
-const HEAVY_BITE = 1.3;
+export const HEAVY_BITE = 1.3;
 /** The quick blow's lighter stamp. */
-const LIGHT = 0.8;
+export const LIGHT = 0.8;
 /** The raised kite, between the bodies, a size up; and the worn kite's off-hand slot, radii. */
 const RAISED = 1.25;
 const OFF_HAND = { x: 0.82, y: 0.1 };
@@ -167,7 +168,8 @@ const turns = new Map<string, KeptTurn>();
  * its life, applied to each frame's live swing: so a body moving through
  * the blow neither costs the search again nor flips the edge across the
  * foe. A frame of the same strike at the same age or earlier, or past the
- * blow, is a fresh blow, and chooses again.
+ * blow, is a fresh blow, and chooses again. A later board may hold it out
+ * of `others` too (#5617).
  */
 export function edgeCentre(
   frame: ImpactFrame,
@@ -175,6 +177,7 @@ export function edgeCentre(
   swing: Swing,
   shape: EdgeShape,
   quick: boolean,
+  others: readonly BarBody[] = [],
 ): Point | undefined {
   const key = `${String(frame.seed)}:${String(frame.hits.indexOf(hit))}`;
   const kept = turns.get(key);
@@ -184,8 +187,11 @@ export function edgeCentre(
     const side = Math.sign(swing.from.x - swing.chest.x) || Math.sign(hit.facing.x) || -1;
     const foe = { at: hit.at, tall: hit.tall };
     // Both bands always: where the foe's chest stands in the Warrior's, no fan clears, and the edge is left out.
-    const bodies =
-      frame.casterFeet === undefined ? [foe] : [{ at: frame.casterFeet, tall: CASTER_TALL }, foe];
+    const bodies = [
+      ...(frame.casterFeet === undefined ? [] : [{ at: frame.casterFeet, tall: CASTER_TALL }]),
+      foe,
+      ...others,
+    ];
     turn = clearingTurn(swing.centre, swing.chest, shape, side, bodies, quick);
     if (turns.size >= TURNS_KEPT) {
       turns.clear();
@@ -201,7 +207,7 @@ export function struck(frame: ImpactFrame): ImpactHit[] {
 }
 
 /** A blow's own shape: the edge, the bite's size and place, the stamp's weight. */
-interface Blow {
+export interface Blow {
   /** The swing; none for Headbutt, whose blow is the brow. */
   readonly edge: EdgeShape | undefined;
   readonly bite: number;
@@ -272,24 +278,43 @@ export function handBounds(hand: Point): Box {
   };
 }
 
-/** A blow's whole impact: the edge, the bite and the stamp, and its payoff over them. */
-function blowImpact(blow: Blow, payoff?: Payoff): ImpactArt {
+/**
+ * A blow's whole impact: the edge, the bite and the stamp, and its payoff
+ * over them, on every struck hit but those `skip` passes over, the edge
+ * held out of the bands of whatever bodies `held` names too (#5617: the
+ * Warrior's own fall is struck, and never swung at; the crowd holds it).
+ */
+export function blowImpact(
+  blow: Blow,
+  payoff?: Payoff,
+  skip?: (frame: ImpactFrame, hit: ImpactHit) => boolean,
+  held?: (frame: ImpactFrame, hit: ImpactHit) => readonly BarBody[],
+): ImpactArt {
+  const landed = (frame: ImpactFrame): ImpactHit[] =>
+    skip === undefined ? struck(frame) : struck(frame).filter((hit) => !skip(frame, hit));
   return {
     life: (frame) => (frame.hits.some((hit) => hit.knocked) ? FALL_SECONDS : STAMP_SECONDS),
     paintGround(painter, frame) {
-      for (const hit of struck(frame)) {
+      for (const hit of landed(frame)) {
         paintWeight(painter, frame, hit, blow.stamp);
       }
     },
     paintAir(painter, frame) {
       const alpha = blowAlpha(frame.age, frame.reducedMotion);
-      for (const hit of struck(frame)) {
+      for (const hit of landed(frame)) {
         const swing = swingOf(frame, hit);
         if (alpha > 0) {
           if (blow.edge !== undefined) {
             const caught = blow.caught === true && hit.knocked;
             const edge = caught ? { ...blow.edge, stop: CAUGHT } : blow.edge;
-            const centre = edgeCentre(frame, hit, swing, edge, blow.quick === true);
+            const centre = edgeCentre(
+              frame,
+              hit,
+              swing,
+              edge,
+              blow.quick === true,
+              held?.(frame, hit),
+            );
             if (centre !== undefined) {
               paintEdge(painter, centre, swing.chest, edge, alpha);
               if (blow.quick === true) {
@@ -324,7 +349,7 @@ export const GASH: CutShape = {
 };
 
 /** The wound: the gash down the chest along the blow, lit on its upper lip, when it opened a Deep Wound. */
-const gash: Payoff = (painter, frame, hit, swing) => {
+export const gash: Payoff = (painter, frame, hit, swing) => {
   const alpha = blowAlpha(frame.age, frame.reducedMotion);
   if (!hit.applied.includes("deep-wound") || alpha <= 0) {
     return;
@@ -672,7 +697,7 @@ const KITE_WORN: OnBodyArt = {
 
 // --- The eleven --------------------------------------------------------------------------
 
-const PLAIN: Blow = { edge: {}, bite: 1, stamp: 1 };
+export const PLAIN: Blow = { edge: {}, bite: 1, stamp: 1 };
 
 /** Power Attack (#5451): the baseline, edge, bite and stamp. */
 export const POWER_ATTACK = blowSignature(PLAIN);

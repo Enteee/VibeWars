@@ -35,6 +35,7 @@ const POWER_ATTACK = "warrior.power-attack";
 const HEALING_SIGNET = "warrior.healing-signet";
 const EVISCERATE = "warrior.eviscerate";
 const SWIFT_CHOP = "warrior.swift-chop";
+const DRUNKEN_BLOW = "warrior.drunken-blow";
 const BAR = [
   DISARM,
   DESPERATION_BLOW,
@@ -43,6 +44,7 @@ const BAR = [
   SHIELDS_UP,
   WATCH_YOURSELF,
   SWIFT_CHOP,
+  DRUNKEN_BLOW,
 ];
 const CONDITIONS = ["deep-wound", "weakness", "bleeding", "crippled"] as const;
 
@@ -469,4 +471,85 @@ describe("Swift Chop (#5524): a block is still a hit", () => {
     expect(events).toContainEqual(expect.objectContaining({ kind: "damage", targetId: "f" }));
     expect(events.some((event) => event.kind === "status-applied")).toBe(false);
   });
+});
+
+describe("Desperation Blow and Drunken Blow, what their signature keys on (#5617)", () => {
+  /** `w` uses `skillId` on `f`: the messages its skill logged on the step it landed. */
+  function messages(sim: MatchSimulation, skillId: string) {
+    sim.setTarget("w", "f");
+    expect(sim.requestSkill("w", BAR.indexOf(skillId))?.check).toEqual({ ok: true });
+    for (let i = 0; i < 5 * RULES.tickRateHz; i += 1) {
+      const logged = sim
+        .step(DT)
+        .log.filter((entry) => entry.sourceId === "w" && entry.skillId === skillId);
+      if (logged.length > 0) {
+        return logged;
+      }
+    }
+    throw new Error(`${skillId} never landed`);
+  }
+
+  const fall = { kind: "knocked-down", targetId: "w", durationSeconds: 2 };
+
+  it.each([DESPERATION_BLOW, DRUNKEN_BLOW])(
+    "%s landing: one message holds the foe's damage, the rolled condition and the caster's knockdown",
+    (id) => {
+      const logged = messages(match(SWORD), id);
+      expect(logged).toHaveLength(1);
+      const events = logged[0]?.events ?? [];
+      expect(events).toContainEqual(expect.objectContaining({ kind: "damage", targetId: "f" }));
+      const rolled = events.filter(
+        (event) =>
+          event.kind === "status-applied" &&
+          event.targetId === "f" &&
+          (CONDITIONS as readonly string[]).includes(event.statusId),
+      );
+      expect(rolled).toHaveLength(1);
+      expect(events).toContainEqual(fall);
+    },
+  );
+
+  it.each([DESPERATION_BLOW, DRUNKEN_BLOW])(
+    "%s blocked or missed: attack-blocked or attack-missed and the caster's knockdown in one message",
+    (id) => {
+      const seen = new Set<string>();
+      for (let i = 0; i < 40 && seen.size < 2; i += 1) {
+        const sim = match(SWORD, [], `fail-${String(i)}`);
+        if (i % 2 === 0) {
+          get(sim, "f").combatant.statuses.apply("gladiators-defense", 1000, "f", NO_RANKS);
+        } else {
+          get(sim, "w").combatant.statuses.apply("blind", 1000, "f", NO_RANKS);
+        }
+        const logged = messages(sim, id);
+        const events = logged[0]?.events ?? [];
+        const failed = events.find(
+          (event) => event.kind === "attack-blocked" || event.kind === "attack-missed",
+        );
+        if (failed === undefined) {
+          continue;
+        }
+        expect(logged).toHaveLength(1);
+        expect(events).toContainEqual(fall);
+        expect(events.some((event) => event.kind === "damage" && event.targetId === "f")).toBe(
+          false,
+        );
+        seen.add(failed.kind);
+      }
+      expect([...seen].sort()).toEqual(["attack-blocked", "attack-missed"]);
+    },
+  );
+
+  it.each([DESPERATION_BLOW, DRUNKEN_BLOW])(
+    "%s with the caster in Balanced Stance: no knockdown on the caster",
+    (id) => {
+      const sim = match(SWORD);
+      get(sim, "w").combatant.statuses.apply("balanced-stance", 1000, "w", NO_RANKS);
+      const events = messages(sim, id).flatMap((entry) => entry.events);
+      expect(events).toContainEqual(expect.objectContaining({ kind: "damage", targetId: "f" }));
+      expect(events.some((event) => event.kind === "knocked-down" && event.targetId === "w")).toBe(
+        false,
+      );
+      expect(get(sim, "w").combatant.knockdownRemaining).toBe(0);
+    },
+  );
 });
