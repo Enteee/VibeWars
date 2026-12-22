@@ -454,7 +454,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
       ? []
       : ownStatusesOf(skill).slice(0, 1);
   });
-  const wornIds = picked.length > 0 ? picked : signatureIds;
+  const wornIds = wornIdsOf(picked, signatureIds);
   const facings = statusLooks && query.has("facings");
   const locks = live && query.has("locks");
   // `?locks=a,b` casts only those, `?locks` all twelve and the flash lockouts.
@@ -1032,11 +1032,22 @@ function fireArea(
 const STATUS_SECONDS = 6;
 
 /**
- * The `index`th body at `clock` wearing three of `wornIds`, in turn, each
- * put on for `STATUS_SECONDS`, the bodies a second apart; every other body
- * walks to and fro along x.
+ * The statuses `?statuses` puts on the bodies: the `picked` ones, or every
+ * `signatureIds` one when none is, in order, an id named twice worn once (#5716).
  */
-function wearing(
+export function wornIdsOf(
+  picked: readonly string[],
+  signatureIds: readonly string[],
+): readonly string[] {
+  return [...new Set(picked.length > 0 ? picked : signatureIds)];
+}
+
+/**
+ * The `index`th body at `clock` wearing up to three of `wornIds`, in turn,
+ * each at most once (#5716), each put on for `STATUS_SECONDS`, the bodies a
+ * second apart; every other body walks to and fro along x.
+ */
+export function wearing(
   actor: RenderableActor,
   wornIds: readonly string[],
   index: number,
@@ -1044,7 +1055,7 @@ function wearing(
   facings: boolean,
 ): RenderableActor {
   const round = Math.floor((clock + index) / STATUS_SECONDS);
-  const statuses = [0, 1, 2].map((worn) => ({
+  const statuses = Array.from({ length: Math.min(3, wornIds.length) }, (_, worn) => ({
     id: wornIds[(round * 3 + index + worn) % wornIds.length] ?? "glyph-of-swiftness",
     endsAt: (round + 1) * STATUS_SECONDS - index,
     durationSeconds: STATUS_SECONDS,
