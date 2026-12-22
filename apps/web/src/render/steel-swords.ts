@@ -957,8 +957,9 @@ function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Band[] {
  * the disc; stepped down to the waist, then the knee, where its line would
  * cross a column. Where a neighbour's column still takes it, as with eight
  * foes round the Warrior, where the far one's bar stands over the Warrior,
- * it slides in along its line, the needle kept inside the disc; where the aim still lifts it into a column, as from the
- * Warrior's own side up close, it lies level. None where nothing clears.
+ * it slides in along its line, the needle kept inside the disc; where the aim
+ * still lifts it into a column, as from the Warrior's own side up close, it
+ * lies level. None where nothing clears.
  * With the Warrior gone, aimed from the side the foe faces.
  */
 export function splashOf(frame: ImpactFrame, hit: ImpactHit): Point[] {
