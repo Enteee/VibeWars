@@ -36,6 +36,11 @@ import {
   mirrorRun,
   price,
   priceRing,
+  drainRun,
+  drainTake,
+  drainAt,
+  sear,
+  standUp,
   runAt,
   spout,
   spoutAt,
@@ -258,3 +263,187 @@ export function handHeal(kind: HandHeal): SkillSignature {
   const removal = kind === "mend-body-and-soul" || kind === "mending-grip";
   return { cast: HAND_CAST, impact: removal ? { ...impact, removalHits: true } : impact };
 }
+
+// --- Board E's second slice (#5619) ------------------------------------------------
+
+/** A costly hand's art: plays for `HEAL_SECONDS` when the frame has a hit of its kind, else never. */
+function costly(
+  has: (frame: ImpactFrame) => boolean,
+  art: Pick<ImpactArt, "paintGround" | "paintAir">,
+): ImpactArt {
+  return {
+    life: (frame) => (has(frame) ? HEAL_SECONDS : 0),
+    paintGround(painter, frame) {
+      if (frame.age < HEAL_SECONDS && has(frame)) {
+        art.paintGround(painter, frame);
+      }
+    },
+    paintAir(painter, frame) {
+      if (frame.age < HEAL_SECONDS && has(frame)) {
+        art.paintAir(painter, frame);
+      }
+    },
+    bounds: (x, y, radius) => pulseBounds(x, y, radius),
+    hitBounds: (at) => pulseBounds(at.x, at.y, 0),
+  };
+}
+
+/** Flesh of My Flesh's raised body: the corpse it stood up. */
+function raisedOf(frame: ImpactFrame): ImpactHit | undefined {
+  return frame.hits.find((hit) => hit.raised);
+}
+
+/**
+ * Flesh of My Flesh's raise: 7E1's spout and run from the caster's hand to
+ * the corpse and the mend climbing it as it stands; the price at the
+ * caster's hem when it paid. No raise: nothing.
+ */
+const FLESH_RAISE: ImpactArt = {
+  ...costly((frame) => raisedOf(frame) !== undefined, {
+    paintGround(painter, frame) {
+      const raised = raisedOf(frame);
+      const caster = casterOf(frame);
+      if (raised === undefined || caster === undefined) {
+        return;
+      }
+      const t = healAt(frame);
+      const alpha = fadeOf(t, frame.reducedMotion);
+      if (frame.casterPaid > 0) {
+        priceRing(painter, caster.feet, t, alpha);
+      }
+      handRun(painter, caster.feet, raised.at, runAt(t), seeded(frame.seed + 47), alpha);
+    },
+    paintAir(painter, frame) {
+      const raised = raisedOf(frame);
+      if (raised === undefined) {
+        return;
+      }
+      const t = healAt(frame);
+      const alpha = fadeOf(t, frame.reducedMotion);
+      const caster = casterOf(frame);
+      if (caster !== undefined) {
+        const d = dir(caster.feet, raised.at);
+        spout(painter, caster.feet, caster.tall, d, spoutAt(t), seeded(frame.seed + 43), alpha);
+        if (frame.casterPaid > 0) {
+          price(painter, caster.feet, caster.tall, d, t, seeded(frame.seed + 61), alpha);
+        }
+      }
+      const arrived = threadClimb(runAt(t));
+      if (arrived > 0) {
+        mend(painter, raised.at, raised.tall, arrived, seeded(frame.seed + 53), alpha);
+      }
+    },
+  }),
+  casterBounds: (hand) => healCasterBounds(hand),
+};
+
+/** Spirit Transfer's spirit: the body it drained, never picked by `damage`. */
+function drainedOf(frame: ImpactFrame): ImpactHit | undefined {
+  return frame.hits.find((hit) => !hit.targeted && hit.healthLost >= 1);
+}
+
+/** Spirit Transfer's ally: the body it was cast on, or, cast on the caster, the one it healed. */
+function drainedTo(frame: ImpactFrame, spirit: ImpactHit): ImpactHit | undefined {
+  return (
+    frame.hits.find((hit) => hit.targeted) ??
+    frame.hits.find((hit) => hit !== spirit && hit.healed >= 1)
+  );
+}
+
+/**
+ * Spirit Transfer's drain: board D's take at the spirit's feet, board C's
+ * thread from there to the ally and the mend climbing it where a heal
+ * landed. No spout. No spirit: nothing.
+ */
+const SPIRIT_DRAIN: ImpactArt = {
+  ...costly((frame) => drainedOf(frame) !== undefined, {
+    paintGround(painter, frame) {
+      const spirit = drainedOf(frame);
+      if (spirit === undefined) {
+        return;
+      }
+      const t = healAt(frame);
+      const alpha = fadeOf(t, frame.reducedMotion);
+      const ally = drainedTo(frame, spirit);
+      drainRun(painter, spirit.at, ally?.at, t, seeded(frame.seed + 47), alpha);
+    },
+    paintAir(painter, frame) {
+      const spirit = drainedOf(frame);
+      if (spirit === undefined) {
+        return;
+      }
+      const t = healAt(frame);
+      const alpha = fadeOf(t, frame.reducedMotion);
+      drainTake(painter, spirit.at, spirit.tall, t, seeded(frame.seed + 61), alpha);
+      const ally = drainedTo(frame, spirit);
+      const arrived = threadClimb(drainAt(t));
+      if (ally !== undefined && ally.healed >= 1 && arrived > 0) {
+        mend(painter, ally.at, ally.tall, arrived, seeded(frame.seed + 53), alpha);
+      }
+    },
+  }),
+  emptyTarget: true,
+};
+
+/** Draw Spirit's spirit: the one it was cast on, where it stands now. */
+function drawnOf(frame: ImpactFrame): ImpactHit | undefined {
+  return frame.hits.find((hit) => hit.targeted);
+}
+
+/** Draw Spirit's arrival: ash gathering at the drawn spirit's feet, where it stands now. */
+const SPIRIT_DRAW: ImpactArt = {
+  ...costly((frame) => drawnOf(frame) !== undefined, {
+    paintGround() {
+      // The gather stands off the ground.
+    },
+    paintAir(painter, frame) {
+      const spirit = drawnOf(frame);
+      if (spirit === undefined) {
+        return;
+      }
+      const t = healAt(frame);
+      const alpha = fadeOf(t, frame.reducedMotion);
+      standUp(painter, spirit.at, spirit.tall, t, seeded(frame.seed + 79), alpha);
+    },
+  }),
+  emptyTarget: true,
+};
+
+/** Whether Cautery Signet cleared anything: a body it took a condition off, or its caster burning. */
+function seared(frame: ImpactFrame): boolean {
+  return frame.hits.some((hit) => hit.removed >= 1 || hit.burned);
+}
+
+/**
+ * Cautery Signet: board C's cleanse at every body it cleared, at any range,
+ * and the sear at its burning caster's chest. No run. Nothing cleared:
+ * nothing.
+ */
+const CAUTERY: ImpactArt = {
+  ...costly(seared, {
+    paintGround() {
+      // The cleanse and the sear stand on the bodies.
+    },
+    paintAir(painter, frame) {
+      const t = healAt(frame);
+      const alpha = fadeOf(t, frame.reducedMotion);
+      frame.hits.forEach((hit, index) => {
+        if (hit.removed >= 1) {
+          const held = underBar(painter, hit.at, hit.tall);
+          const rnd = seeded(frame.seed + 83 + index);
+          cleanse(held, hit.at, hit.tall, hit.removedIds.length, t, rnd, alpha);
+        }
+        if (hit.burned) {
+          sear(painter, hit.at, hit.tall, t, seeded(frame.seed + 89 + index), alpha);
+        }
+      });
+    },
+  }),
+  removalHits: true,
+};
+
+/** Board E's costly hands (#5619): 7E1's cast and the impact of each. */
+export const FLESH_OF_MY_FLESH: SkillSignature = { cast: HAND_CAST, impact: FLESH_RAISE };
+export const SPIRIT_TRANSFER: SkillSignature = { cast: HAND_CAST, impact: SPIRIT_DRAIN };
+export const DRAW_SPIRIT: SkillSignature = { cast: HAND_CAST, impact: SPIRIT_DRAW };
+export const CAUTERY_SIGNET: SkillSignature = { cast: HAND_CAST, impact: CAUTERY };
