@@ -62,6 +62,7 @@ import {
   obj,
   parseProposalNotice,
   parseSleepNotice,
+  parseOperatorNotice,
   parseQuestions,
   parseRegistry,
   planSends,
@@ -1016,6 +1017,11 @@ function drainSystem(company, mirror) {
     const sleep = parseSleepNotice(payload);
     if (sleep !== null) {
       sleepNotice(company, mirror, sleep);
+      return;
+    }
+    const operatorNotice = parseOperatorNotice(payload);
+    if (operatorNotice !== null) {
+      mirror.push({ operator: { text: operatorNotice.operatorNotice, entities: [] } });
       return;
     }
     const delivered = deliverSystem(payload, {

@@ -3283,6 +3283,38 @@ describe("hubd hiring and firing", () => {
     expect(hired.code, String(hired.reason)).toBe(0);
   }, 20_000);
 
+  it("tells the operator once per window when a hire is refused for the 7-day budget (#5724)", async () => {
+    const hubd = await startHubd(5000);
+    employ(hubd, 9);
+    const kpis = path.join(hubd.hub, "kpis.json");
+    await until(() => fs.existsSync(kpis), "kpis.json");
+    const operatorNotices = () =>
+      outboxEntries(hubd).flatMap(({ message }) =>
+        typeof message.operatorNotice === "string" ? [message.operatorNotice] : [],
+      );
+    const projectedAt = Math.floor(Date.now() / 1000) + 3600;
+    const sevenDay = { utilization: 0.9, resetsAt: projectedAt + 86_400, projectedAt };
+    writeAtomic(hubd.hub, "kpis.json", JSON.stringify({ claude: { sevenDay } }));
+
+    await hubd.request("manager", "staff", ["hire", "qa-tester", "x"]);
+    await hubd.request("manager", "staff", ["hire", "architect", "x"]);
+    expect(operatorNotices()).toHaveLength(1);
+    expect(operatorNotices()[0]).toMatch(
+      /^7-day token budget projected to run out at \d\d:\d\d UTC; a reset is needed\. Window resets \d{4}-\d\d-\d\d \d\d:\d\d UTC\.$/,
+    );
+    expect(typeof readJson(path.join(hubd.hub, "budget-told.json")).window).toBe("string");
+  }, 20_000);
+
+  it("does not tell the operator of a hire refused for another reason (#5724)", async () => {
+    const hubd = await startHubd(5000);
+    employ(hubd, 4);
+    await hubd.request("manager", "staff", ["fire", "qa-tester", "no QA work"]);
+    const again = await hubd.request("manager", "staff", ["fire", "qa-tester", "x"]);
+    expect(again.allow).toBe(false);
+    const notices = outboxEntries(hubd).filter(({ message }) => "operatorNotice" in message);
+    expect(notices).toEqual([]);
+  }, 20_000);
+
   it("tells a fired employee alone to wrap up, and records its company ready (#383)", async () => {
     const hubd = await startHubd(5000);
     employ(hubd, 4);
