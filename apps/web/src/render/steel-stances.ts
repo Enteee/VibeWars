@@ -26,6 +26,7 @@
  * front. No amount drives a look.
  */
 
+import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import type {
   OnBodyArt,
@@ -34,11 +35,14 @@ import type {
   Point,
   SignaturePainter,
 } from "./skill-signatures.js";
+import { STACK_HEIGHT } from "./sprite-stack.js";
 import {
+  type BarBody,
   ELITE_GOLD,
   ENERGY,
   IRON,
   IRON_DARK,
+  overBand,
   paintSpark,
   RIM,
   SPARK,
@@ -145,6 +149,53 @@ const THROW = 6;
 /** The spend's spark: past the band's front, u; its radius. */
 const SPARK_OUT = OUT + 1;
 const SPARK_RADIUS = 3.4;
+/** How far each try moves the spark round the band toward the bottom, rad. */
+const SPARK_STEP = Math.PI / 16;
+
+/**
+ * A body standing at melee range, rims touching, as end beats and flares
+ * keep clear of it: no frame names a neighbour, so one is assumed in each of
+ * the eight directions, standing at a figure's height.
+ */
+const NEIGHBOUR_TALL = STACK_HEIGHT * ACTOR_RADIUS;
+export const EIGHT: readonly Point[] = Array.from({ length: 8 }, (_, index) =>
+  turn({ x: 1, y: 0 }, (index * Math.PI) / 4),
+);
+
+/** The body itself and a standing neighbour at melee range in each of the eight directions. */
+export function meleeBodies(frame: OnBodyFrame): BarBody[] {
+  return [
+    { at: frame.at, tall: frame.tall },
+    ...EIGHT.map((way) => ({ at: step(frame.at, way, 2 * frame.radius), tall: NEIGHBOUR_TALL })),
+  ];
+}
+
+/**
+ * The spend's spark (#5704): at the band's front along `facing` where its
+ * box at full size stays under the body's own bar line and every melee
+ * neighbour's; else stepped round the band toward the bottom until it does,
+ * clockwise from straight up. `undefined` when no place clears.
+ */
+export function sparkPlace(frame: OnBodyFrame): Point | undefined {
+  const bodies = meleeBodies(frame);
+  const from = Math.atan2(frame.facing.y, frame.facing.x);
+  // The way round that first moves the spark down the screen.
+  const way = Math.sign(Math.cos(from)) || 1;
+  const down = Math.abs(Math.atan2(Math.sin(Math.PI / 2 - from), Math.cos(Math.PI / 2 - from)));
+  for (let index = 0; index * SPARK_STEP <= down + 1e-9; index += 1) {
+    const at = step(
+      frame.at,
+      turn(frame.facing, way * index * SPARK_STEP),
+      frame.radius + SPARK_OUT,
+    );
+    // The box's top corners: a box narrower than a column meets its band only through them.
+    const top = [-1, 1].map((side) => ({ x: at.x + side * SPARK_RADIUS, y: at.y - SPARK_RADIUS }));
+    if (top.every((corner) => bodies.every((body) => !overBand(corner, body)))) {
+      return at;
+    }
+  }
+  return undefined;
+}
 
 /** The stride: two spurs on the band's back along `moving`, or one folded behind `facing` standing. */
 function paintStride(
@@ -448,7 +499,6 @@ export function stanceEnd(paintMarks: StanceMarks): OnBodyEnd {
     seconds: FADE_SECONDS,
     paint(painter, frame, t) {
       const age = t * FADE_SECONDS;
-      const front = step(frame.at, frame.facing, frame.radius + SPARK_OUT);
       if (!spentOf(frame)) {
         if (!frame.reducedMotion) {
           paintMarks(painter, frame, frame.at, 1 - t);
@@ -457,7 +507,10 @@ export function stanceEnd(paintMarks: StanceMarks): OnBodyEnd {
       }
       if (frame.reducedMotion) {
         // One frame, held: the spark at the band's front, the band bare.
-        paintSpark(painter, front, SPARK_RADIUS, 1);
+        const front = sparkPlace(frame);
+        if (front !== undefined) {
+          paintSpark(painter, front, SPARK_RADIUS, 1);
+        }
         return;
       }
       const k = age / SPEND_SECONDS;
@@ -466,7 +519,10 @@ export function stanceEnd(paintMarks: StanceMarks): OnBodyEnd {
       }
       const thrown = step(frame.at, frame.facing, THROW_FROM + THROW * k);
       paintMarks(painter, frame, thrown, 1 - 0.85 * k);
-      paintSpark(painter, front, SPARK_RADIUS * (1 - 0.4 * k), 1 - 0.5 * k);
+      const front = sparkPlace(frame);
+      if (front !== undefined) {
+        paintSpark(painter, front, SPARK_RADIUS * (1 - 0.4 * k), 1 - 0.5 * k);
+      }
     },
   };
 }
