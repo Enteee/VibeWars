@@ -4619,3 +4619,38 @@ describe("Channeling's ashes and the offering: the fields each look keys on (#56
     expect(playsAtCaster(struck, OFFERING)).toBe(true);
   });
 });
+
+describe("Spawning Power board I: the fields the gifts key on (#5671)", () => {
+  it("hands the scene Spirit Channeling with her marked hit and energy", () => {
+    const strikes: SignatureStrike[] = [];
+    const message: CombatMessage = {
+      casterSessionId: "me",
+      cause: "skill",
+      skillId: "ritualist.spirit-channeling",
+      weaponId: "",
+      attributeId: "",
+      doubleStrike: false,
+      events: [
+        {
+          kind: "skill-used",
+          casterId: "me",
+          skillId: "ritualist.spirit-channeling",
+          targetId: "me",
+        },
+        {
+          kind: "status-applied",
+          targetId: "me",
+          statusId: "spirit-channeling",
+          durationSeconds: 12,
+        },
+        { kind: "energy-gain", targetId: "me", amount: 10.2 },
+      ],
+    };
+    const struck = signatureStrikeOf(message);
+    if (struck !== undefined) {
+      strikes.push(struck);
+    }
+    expect(strikes).toHaveLength(1);
+    expect(strikes[0]).toMatchObject({ energy: true, hits: [{ id: "me", marked: true }] });
+  });
+});
