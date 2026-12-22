@@ -380,13 +380,15 @@ async function mountMap(
  * an area: eight fire elementalists at their busiest (#5279);
  * `&firehits=<n>` lands each on a body and the `n - 1` after it, the first
  * targeted, and `&fireapplied=<id>,<id>` gives every hit those in place of
- * two conditions: a smash's Blind or Daze in a clump (#5574). With
+ * two conditions: a smash's Blind or Daze in a clump (#5574); `&firehealed`
+ * gives every hit a heal, the body healed (#5616). With
  * `?fireareas`, a signature area, pulse or ward, lies under every body,
  * each skill in turn, laid again as it runs out: their floors, pulses,
  * edges and aftermaths at once (#5280, #5299); `?fireareas=<id>,<id>` keeps
  * to those (#5318). With `?statuses`, every body wears three
  * signature statuses, in turn, put on again as they run out, and every
- * other body walks to and fro: their looks on a crowd, still and moving (#5293).
+ * other body walks to and fro: their looks on a crowd, still and moving (#5293);
+ * `&facings` turns them east, south, west and north in turn (#5616).
  * `?statuses=<status>,<status>,...` keeps to those, such as a three-status
  * stack (#5305). With `?locks`, Domination Magic's twelve (#5373) are cast
  * between the bodies in turn, seeded, through the combat feedback as real
@@ -426,6 +428,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
       (firePicked.length === 0 || firePicked.includes(id)),
   );
   const fireHits = Number(query.get("firehits") ?? 3);
+  const fireHealed = query.has("firehealed") ? 1 : 0;
   const fireApplied = query
     .get("fireapplied")
     ?.split(",")
@@ -452,6 +455,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
       : ownStatusesOf(skill).slice(0, 1);
   });
   const wornIds = picked.length > 0 ? picked : signatureIds;
+  const facings = statusLooks && query.has("facings");
   const locks = live && query.has("locks");
   // `?locks=a,b` casts only those, `?locks` all twelve and the flash lockouts.
   const locksPicked = (query.get("locks") ?? "").split(",").filter((id) => id !== "");
@@ -555,8 +559,8 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             id: `scene-${String(index % count)}`,
             damage: index === target + 1 ? 2 : 1,
             burned: true,
-            healed: 0,
-            healedFor: 0,
+            healed: fireHealed,
+            healedFor: fireHealed,
             removed: 0,
             removedHexes: 0,
             removedEnchantments: 0,
@@ -685,7 +689,7 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
             ? scene.actors.map((at, index) => fireArea(areaSkills, index, at, clock))
             : base.groundEffects,
           actors: statusLooks
-            ? actors.map((actor, index) => wearing(actor, wornIds, index, clock))
+            ? actors.map((actor, index) => wearing(actor, wornIds, index, clock, facings))
             : actors,
         });
       }
@@ -1037,6 +1041,7 @@ function wearing(
   wornIds: readonly string[],
   index: number,
   clock: number,
+  facings: boolean,
 ): RenderableActor {
   const round = Math.floor((clock + index) / STATUS_SECONDS);
   const statuses = [0, 1, 2].map((worn) => ({
@@ -1048,6 +1053,7 @@ function wearing(
   return {
     ...actor,
     position: { x: actor.position.x + walk, y: actor.position.y },
+    facing: facings ? (index % 4) * (Math.PI / 2) : actor.facing,
     statuses,
   };
 }
