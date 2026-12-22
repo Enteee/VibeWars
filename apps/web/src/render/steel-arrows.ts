@@ -415,11 +415,25 @@ export function push(
 
 /** The barb's dust: three puffs behind the feet, the way the arrow drove. */
 function dust(painter: SignaturePainter, land: Landing, t: number): void {
-  const feet = land.hit.at;
   const ground = unit(land.way.x, land.way.y);
-  const across = side(ground);
+  dustPuffs(painter, land.hit.at, land.radius * 0.35, ground, side(ground), t);
+}
+
+/**
+ * The barb's three dust puffs, `t` through their life: from `out` px past
+ * `feet` on along `ground`, set out along `across`, swelling, rising and
+ * fading. Board A's dust, and board N's hobble behind a foe's feet (#5656).
+ */
+export function dustPuffs(
+  painter: SignaturePainter,
+  feet: Point,
+  out: number,
+  ground: Point,
+  across: Point,
+  t: number,
+): void {
   for (const [index, offset] of [-1, 0, 1].entries()) {
-    const puff = ahead(ahead(feet, ground, land.radius * 0.35 + index * 2.5), across, offset * 4.5);
+    const puff = ahead(ahead(feet, ground, out + index * 2.5), across, offset * 4.5);
     const radius = 2.2 + 1.4 * easeOut(t);
     const alpha = 1 - t * t;
     painter.fillStyle(BARB_DUST, 0.85 * alpha);

@@ -486,12 +486,22 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
   // Disrupting Lunge cuts a cast or misses, and Enraged Lunge kills or not.
   // `?pounces=a,b` lands only those, in that order; `&foeview` is the foe's view: their pets
   // lunging on our row.
-  const pounces = live && query.has("pounces");
-  const pouncesPicked = (query.get("pounces") ?? "").split(",").filter((id) => id !== "");
-  const pounceKinds = pouncesPicked.length > 0 ? pouncesPicked : POUNCE_SKILLS;
+  // `?strikes` does the same with board N's seven (#5656): on a second pair of rounds Brutal
+  // Strike kills and Bestial Mauling's pet Pounces its foe down first, then mauls it lying; the
+  // enemy row's spare foes stand round Melandru's Assault's foe for its splash (three when it
+  // lands alone, `?strikes=ranger.melandrus-assault`). `?strikes=a,b` lands only those.
+  const strikes = live && query.has("strikes");
+  const pounces = live && (query.has("pounces") || strikes);
+  const pouncesPicked = (query.get(strikes ? "strikes" : "pounces") ?? "")
+    .split(",")
+    .filter((id) => id !== "");
+  const pounceKinds =
+    pouncesPicked.length > 0 ? pouncesPicked : strikes ? STRIKE_SKILLS : POUNCE_SKILLS;
   const foeView = pounces && query.has("foeview");
+  const mauling = pounceKinds.indexOf("ranger.bestial-mauling");
   let pounceRound = -1;
   let pounceLanded = 0;
+  let maulLed = false;
   // `?rituals` plants the crowd's first creatures as every ritual with a `spiritBody` (#5607). Each
   // `RITUAL_CYCLE` one leaves the snapshot and comes back (a plain end, then an arrival), every
   // other one killed first, a `death` layering its crack over the close; and a stag's Brambles
@@ -703,15 +713,36 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
         if (round !== pounceRound) {
           pounceRound = round;
           pounceLanded = 0;
+          maulLed = false;
         }
         const into = clock - round * POUNCE_CYCLE;
         const match = connection.getSnapshot();
+        if (
+          mauling >= 0 &&
+          !maulLed &&
+          secondRound(round) &&
+          POUNCE_AT + mauling * POUNCE_APART - MAUL_LEAD <= into
+        ) {
+          // Board M's Pounce first, its own message: the knock ring under the falling foe.
+          showCombatFeedback(
+            viewport.scene,
+            message(
+              `scene-creature-${String(mauling)}`,
+              "ranger.pounce",
+              pounceEvents("ranger.pounce", mauling, true, pounceKinds),
+            ),
+            match,
+            ground,
+            { floatingText: true },
+          );
+          maulLed = true;
+        }
         while (
           pounceLanded < pounceKinds.length &&
           POUNCE_AT + pounceLanded * POUNCE_APART <= into
         ) {
           const skillId = pounceKinds[pounceLanded] ?? "ranger.pounce";
-          const events = pounceEvents(skillId, pounceLanded, Math.floor(round / 2) % 2 === 1);
+          const events = pounceEvents(skillId, pounceLanded, secondRound(round), pounceKinds);
           showCombatFeedback(
             viewport.scene,
             message(`scene-creature-${String(pounceLanded)}`, skillId, events),
@@ -972,12 +1003,45 @@ const POUNCE_DOWN = 1.2;
 const POUNCE_WALK = 0.3;
 const POUNCE_STRIDE = 60;
 
+/** `?strikes`' skills (#5656): board N, the seven pet attacks not named a Pounce or a Lunge. */
+const STRIKE_SKILLS: readonly string[] = [
+  "ranger.brutal-strike",
+  "ranger.maiming-strike",
+  "ranger.poisonous-bite",
+  "ranger.bestial-mauling",
+  "ranger.scavenger-strike",
+  "ranger.ferocious-strike",
+  "ranger.melandrus-assault",
+];
+/** How long before Bestial Mauling its pet's Pounce knocks the foe down, s, on a lying round. */
+const MAUL_LEAD = 0.45;
+/** Where each spare foe Melandru's Assault's splash strikes stands off its foe, px: south-west, south-east and north, clear of the next pair. */
+const SPLASHED = [
+  { x: -14, y: 34 },
+  { x: 16, y: 34 },
+  { x: 2, y: -36 },
+] as const;
+
+/** Whether `?pounces`' round `round` is a second one: a pair's other case. */
+function secondRound(round: number): boolean {
+  return Math.floor(round / 2) % 2 === 1;
+}
+
+/** How many spare foes stand round Melandru's Assault's foe among `kinds`: the enemy row's left over, at most three. */
+function splashCount(kinds: readonly string[]): number {
+  return kinds.includes("ranger.melandrus-assault")
+    ? Math.max(0, Math.min(SPLASHED.length, POUNCE_FOES - kinds.length))
+    : 0;
+}
+
 /**
  * `?pounces`' bodies at `clock` (#5642): each of `kinds` a pair, a crowd creature standing
  * as a pet beside its foe, west of it on even rounds and east on odd ones, facing it, in one
  * row under the camera's `centre`; the other creatures gone. Disrupting Lunge's foe casts
  * until its pet lands, a knockdown pounce's walks at its pet until it lands and lies after,
- * and Enraged Lunge's dies on a killing round. In the `foeView` the pets are the enemy's
+ * and Enraged Lunge's dies on a killing round. With board N's (#5656), Bestial Mauling's foe
+ * lies from its pet's Pounce on a second round, and the spare foes of the enemy row stand
+ * round Melandru's Assault's foe for its splash. In the `foeView` the pets are the enemy's
  * and the foes ours.
  */
 function pounceBeat(
@@ -990,7 +1054,9 @@ function pounceBeat(
   const round = Math.floor(clock / POUNCE_CYCLE);
   const into = clock - round * POUNCE_CYCLE;
   const side = round % 2 === 0 ? -1 : 1;
-  const second = Math.floor(round / 2) % 2 === 1;
+  const second = secondRound(round);
+  const splashed = splashCount(kinds);
+  const assaulted = kinds.indexOf("ranger.melandrus-assault");
   const pairAt = (pair: number): number =>
     centre.x + (pair - (kinds.length - 1) / 2) * POUNCE_PAIRS;
   const out: RenderableActor[] = [];
@@ -1013,6 +1079,21 @@ function pounceBeat(
       }
       continue;
     }
+    const spare = SPLASHED[pair - kinds.length];
+    if (
+      actor.team === "enemy" &&
+      pair >= kinds.length &&
+      pair < kinds.length + splashed &&
+      spare !== undefined
+    ) {
+      out.push({
+        ...actor,
+        team: foeView ? "ally" : actor.team,
+        position: { x: pairAt(assaulted) + spare.x, y: centre.y + spare.y },
+        facing: side < 0 ? Math.PI : 0,
+      });
+      continue;
+    }
     if (actor.team !== "enemy" || pair < 0 || pair >= kinds.length) {
       out.push(actor);
       continue;
@@ -1023,7 +1104,8 @@ function pounceBeat(
     const knocks = ["ranger.pounce", "ranger.bestial-pounce", "ranger.savage-pounce"].includes(
       skillId,
     );
-    const down = knocks && landed && into < landsAt + POUNCE_DOWN;
+    const mauled = skillId === "ranger.bestial-mauling" && second && into >= landsAt - MAUL_LEAD;
+    const down = (knocks && landed) || mauled ? into < landsAt + POUNCE_DOWN : false;
     const walking = knocks && !landed ? Math.min(landsAt - into, POUNCE_WALK) : 0;
     out.push({
       ...actor,
@@ -1033,7 +1115,11 @@ function pounceBeat(
       knockedDown: down,
       knockdownRemaining: down ? 1 : 0,
       knockdownTotal: down ? 2 : 0,
-      dead: actor.dead || (skillId === "ranger.enraged-lunge" && second && landed),
+      dead:
+        actor.dead ||
+        ((skillId === "ranger.enraged-lunge" || skillId === "ranger.brutal-strike") &&
+          second &&
+          landed),
       spellCast:
         skillId === "ranger.disrupting-lunge" && !second && !landed
           ? { skillId: "elementalist.fireball", elapsed: into, total: 2 }
@@ -1046,9 +1132,16 @@ function pounceBeat(
 /**
  * The landing of `skillId` by pair `pair`'s pet on its foe, as `#landArmedAttack` logs it
  * (#5642): the blow's damage and its rider. On a `second` round Predator's Pounce finds its
- * pet at full Health, Disrupting Lunge finds nothing to cut and Enraged Lunge kills.
+ * pet at full Health, Disrupting Lunge finds nothing to cut and Enraged Lunge kills. Board N's
+ * (#5656): Brutal Strike kills on a second round, Bestial Mauling dazes its lying foe, and
+ * Melandru's Assault's splash strikes each spare foe of `kinds` round its foe.
  */
-function pounceEvents(skillId: string, pair: number, second: boolean): LockEvent[] {
+function pounceEvents(
+  skillId: string,
+  pair: number,
+  second: boolean,
+  kinds: readonly string[],
+): LockEvent[] {
   const foe = `scene-${String(POUNCE_FOES + pair)}`;
   const pet = `scene-creature-${String(pair)}`;
   const blow = damage(foe, 18);
@@ -1073,7 +1166,29 @@ function pounceEvents(skillId: string, pair: number, second: boolean): LockEvent
             disable(foe, "elementalist.fireball", 20),
           ];
     case "ranger.enraged-lunge":
+    case "ranger.brutal-strike":
       return second ? [blow, { kind: "death", targetId: foe }] : [blow];
+    case "ranger.maiming-strike":
+      return [
+        blow,
+        { kind: "status-applied", targetId: foe, statusId: "crippled", durationSeconds: 7 },
+      ];
+    case "ranger.poisonous-bite":
+      return [
+        blow,
+        { kind: "status-applied", targetId: foe, statusId: "poison", durationSeconds: 15 },
+      ];
+    case "ranger.bestial-mauling":
+      return second
+        ? [blow, { kind: "status-applied", targetId: foe, statusId: "dazed", durationSeconds: 10 }]
+        : [blow];
+    case "ranger.melandrus-assault":
+      return [
+        blow,
+        ...Array.from({ length: splashCount(kinds) }, (_, spare) =>
+          damage(`scene-${String(POUNCE_FOES + kinds.length + spare)}`, 29),
+        ),
+      ];
     default:
       return [blow];
   }
