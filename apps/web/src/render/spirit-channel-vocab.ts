@@ -24,9 +24,15 @@
  *
  * Nothing reaches a body's health bar line (`at.y - tall - 8`): heights are
  * fractions of the body's `tall` and every look is held under the line
- * (`underBar`) as the last guard. No amount drives any of it. Board F's
- * weapon spells (7F2) import the shard and the flight and add their riders
- * here.
+ * (`underBar`) as the last guard. No amount drives any of it.
+ *
+ * Board F's weapon spells (#5636) add their riders on 7B1's kit: one
+ * plain band along the blade, the two-link cuff with a tag naming the
+ * skill (`riderTag`, `riderCuff`, `riderBand`, `wornRider`), board B's
+ * settle and shed (`settleRider`, `shedRider`), Aggression's coil round
+ * the caster's own wrist (`wristWrap`), Splinter's shard from the
+ * bearer's side (`splinter`) and the cut, one link shut on a foe's hand
+ * (`cut`).
  */
 
 import { type Rnd, TURN } from "./dark-strikes.js";
@@ -40,14 +46,27 @@ import {
   ASH_DARK,
   ASH_PALE,
   ashDrift,
+  ashGather,
+  chain,
   dir,
   flake,
+  IRON,
   LID_SEAT,
   paintMark,
   SPIRIT_CORE,
   type SpiritMark,
   step,
 } from "./spirit-vocab.js";
+import {
+  cuffAt,
+  type CuffLook,
+  paintLinks,
+  TAG_DISC,
+  TAG_SCALE,
+  tagLink,
+  underLine,
+} from "./spirit-weapon-vocab.js";
+import { turn as rotate } from "./steel-vocab.js";
 
 /** How far under the body centre the shard stands, px: under the chest, far under the line. */
 export const SHARD_DROP = 2;
@@ -401,4 +420,352 @@ export function gatherPoint(
   painter.fillCircle(h.x, h.y, CAST_CORE * formed);
   painter.fillStyle(SPIRIT_CORE, 0.95 * alpha);
   painter.fillCircle(h.x, h.y, 1.5 * formed);
+}
+
+// --- The riders: six weapon spells (#5636) ------------------------------------------
+
+/** The six weapon spells of board F. */
+export type Rider = "aggression" | "splinter" | "warmongers" | "wailing" | "nightmare" | "fury";
+
+/** The six, the links in their cuff and the tag each hangs: the study's `RIDERS`. */
+export const RIDERS: Readonly<Record<Rider, { readonly links: number; readonly mark: string }>> = {
+  aggression: { links: 2, mark: "the spur" },
+  splinter: { links: 2, mark: "the fan" },
+  warmongers: { links: 2, mark: "the stop" },
+  wailing: { links: 2, mark: "the cry" },
+  nightmare: { links: 2, mark: "the crescent" },
+  fury: { links: 2, mark: "the rising bars" },
+};
+
+/**
+ * How far under a body's line the tag's centre stays at least, px: its
+ * disc's top 0.6 px under the line, 7B1's clamp (`tagAt`). Unheld, the tag
+ * would cross by 2.45 px on a body facing up and left.
+ */
+export const TAG_CEIL = TAG_DISC * TAG_SCALE + 0.6;
+/** How far Aggression's coil reaches from its centre, px: the side swing, the drop, the link. */
+export const WRAP_REACH = 4.8 + 1 + 1.3 + 3.45;
+/** How far under a body's line the coil's centre stays at least, px: its links 0.5 px under. */
+export const WRAP_CEIL = WRAP_REACH + 0.5;
+/** The cut's flash round the hand, px: its centre stays this far under the line. */
+export const CUT_GLOW = 4.6;
+
+/** An ellipse's outline round `c`, upright, as points. */
+function oval(c: Point, rx: number, ry: number, count = 10): Point[] {
+  return Array.from({ length: count }, (_, index) => {
+    const a = (index / count) * TURN;
+    return { x: c.x + Math.cos(a) * rx, y: c.y + Math.sin(a) * ry };
+  });
+}
+
+/**
+ * The tag of `kind` at `p` (the study's `riderTag`): board B's grammar, a
+ * 5 u iron glyph on the 3.6 u ash disc, `k` its size. `lit` spends the
+ * core on the one beat its payoff really happened.
+ */
+export function riderTag(
+  painter: SignaturePainter,
+  kind: Rider,
+  p: Point,
+  k = 1,
+  lit = false,
+  alpha = 1,
+): void {
+  const g = (n: number): number => n * k;
+  const at = (x: number, y: number): Point => ({ x: p.x + g(x), y: p.y + g(y) });
+  const ink = lit ? SPIRIT_CORE : IRON;
+  const stroke = (points: Point[], width = 1.2): void => {
+    painter.lineStyle(g(width), ink, alpha);
+    painter.strokePoints(points, false);
+  };
+  painter.fillStyle(ASH, 0.9 * alpha);
+  painter.fillCircle(p.x, p.y, g(TAG_DISC));
+  painter.fillStyle(ASH_DARK, 0.5 * alpha);
+  painter.fillCircle(p.x + g(0.5), p.y + g(0.5), g(3.2));
+  switch (kind) {
+    case "aggression": // the spur: two chevrons forward
+      stroke([at(-2.4, -2), at(-0.6, 0), at(-2.4, 2)]);
+      stroke([at(0.2, -2), at(2, 0), at(0.2, 2)]);
+      break;
+    case "splinter": // the fan: three shards out of one point
+      for (const angle of [-0.65, 0, 0.65]) {
+        stroke([at(0, 2.2), at(Math.sin(angle) * 4.4, 2.2 - Math.cos(angle) * 4.4)], 1);
+      }
+      break;
+    case "warmongers": // the stop: a ring struck through
+      painter.lineStyle(g(1), ink, alpha);
+      painter.strokeCircle(p.x, p.y, g(2.2));
+      stroke([at(-1.6, 1.6), at(1.6, -1.6)], 1);
+      break;
+    case "wailing": // the cry: an open mouth and its sound
+      painter.fillStyle(ink, alpha);
+      painter.fillPoints(oval(at(-1, 0), g(1.1), g(2)), true);
+      stroke([at(1, -1.6), at(1.8, 0), at(1, 1.6)], 0.8);
+      stroke([at(2.2, -2.4), at(3.2, 0), at(2.2, 2.4)], 0.8);
+      break;
+    case "nightmare": // the crescent: a moon with its bite
+      painter.fillStyle(ink, alpha);
+      painter.fillCircle(p.x - g(0.4), p.y, g(2.6));
+      painter.fillStyle(ASH, alpha);
+      painter.fillCircle(p.x + g(0.9), p.y - g(0.5), g(2.1));
+      break;
+    case "fury": // the rising bars: three bars, short to tall
+      painter.fillStyle(ink, alpha);
+      for (let index = 0; index < 3; index += 1) {
+        const high = 1.6 + index * 1.3;
+        const left = -2.4 + index * 1.7;
+        painter.fillPoints(
+          [at(left, 2.2), at(left + 1.1, 2.2), at(left + 1.1, 2.2 - high), at(left, 2.2 - high)],
+          true,
+        );
+      }
+      break;
+  }
+}
+
+/**
+ * The cuff with a rider's tag (the study's `riderCuff`): board B's two
+ * links shut round the hand, the tag hanging outward along `d`, held under
+ * the line `look.top` by 7B1's clamp (`TAG_CEIL`) when the facing lifts
+ * the hand. The links come from the kind (`RIDERS`).
+ */
+export function riderCuff(
+  painter: SignaturePainter,
+  hand: Point,
+  d: Point,
+  kind: Rider,
+  look: CuffLook,
+): void {
+  const links = { ...look, links: RIDERS[kind].links };
+  paintLinks(painter, hand, d, links);
+  const tp = tagLink(painter, cuffAt(hand, look.top), d, links);
+  riderTag(painter, kind, tp, TAG_SCALE, look.lit ?? false, look.alpha ?? 1);
+}
+
+/**
+ * The one band the six share (the study's `riderBand`): board B's plain
+ * ash along the blade from 4 px past the hand to `tip` (already shortened
+ * under the line), five flakes on it. A per-skill band shape does not
+ * measure apart at game zoom.
+ */
+export function riderBand(
+  painter: SignaturePainter,
+  hand: Point,
+  tip: Point,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  const d = dir(hand, tip);
+  const side = perp(d);
+  const from = step(hand, d, 4);
+  painter.lineStyle(2, ASH, 0.7 * alpha);
+  painter.lineBetween(from.x, from.y, tip.x, tip.y);
+  for (let index = 0; index < 5; index += 1) {
+    const t = 0.1 + ((index + 0.5) / 5) * 0.85;
+    const p = step(along(from, tip, t), side, (rnd() - 0.5) * 2.6);
+    flake(painter, p, 1.5 + rnd() * 0.7, rnd, alpha);
+  }
+}
+
+/** Where a rider sits on a body this frame: the hand and its cuff's way out, the band's tip if any, the line. */
+export interface RiderSeat {
+  readonly hand: Point;
+  readonly out: Point;
+  readonly tip: Point | undefined;
+  readonly top: number;
+}
+
+/** How a rider is worn this frame: its alpha, the cuff lit, how far sprung. */
+export interface RiderLook {
+  readonly alpha?: number;
+  readonly lit?: boolean;
+  readonly open?: number;
+}
+
+/**
+ * The worn rider on `seat` (the study's `wornRider`, the weapon being the
+ * renderer's): the band on the blade, the cuff at the hand with its tag
+ * out. With no tip, no band, the cuff at the rim's front. Held under the line.
+ */
+export function wornRider(
+  painter: SignaturePainter,
+  seat: RiderSeat,
+  kind: Rider,
+  rnd: Rnd,
+  look: RiderLook = {},
+): void {
+  const held = underLine(painter, seat.top);
+  const alpha = look.alpha ?? 1;
+  if (seat.tip !== undefined) {
+    riderBand(held, seat.hand, seat.tip, rnd, alpha);
+  }
+  riderCuff(held, seat.hand, seat.out, kind, {
+    lit: look.lit ?? false,
+    open: look.open ?? 0,
+    alpha,
+    top: seat.top,
+  });
+}
+
+/**
+ * The settle (the study's `settleRider`), board B's land: the band filling
+ * in, ash condensing from a ring onto the blade's middle, the cuff shut,
+ * `lit` its core edge for the last beat. `k` 0..1. Held under the line.
+ */
+export function settleRider(
+  painter: SignaturePainter,
+  seat: RiderSeat,
+  kind: Rider,
+  k: number,
+  lit: boolean,
+  rnd: Rnd,
+): void {
+  wornRider(painter, seat, kind, rnd, { alpha: 0.3 + 0.7 * k, lit });
+  const mid = seat.tip === undefined ? seat.hand : along(seat.hand, seat.tip, 0.5);
+  ashGather(underLine(painter, seat.top), { x: mid.x, y: mid.y + 12 }, 8, k, rnd);
+}
+
+/**
+ * The shed (the study's `shedRider`), board B's end: the cuff springing
+ * open unlit, the links and the tag dropping, the band's ash drifting up
+ * off the blade. `k` 0 worn, 1 bare. Held under the line.
+ */
+export function shedRider(
+  painter: SignaturePainter,
+  seat: RiderSeat,
+  kind: Rider,
+  k: number,
+  rnd: Rnd,
+): void {
+  const held = underLine(painter, seat.top);
+  const shed = clamp01(k);
+  if (seat.tip !== undefined) {
+    riderBand(held, seat.hand, seat.tip, rnd, 1 - shed * 0.8);
+    ashDrift(held, along(seat.hand, seat.tip, 0.55), 5, { x: 0.29, y: -0.96 }, shed, rnd, 0.9);
+  }
+  riderCuff(held, seat.hand, seat.out, kind, {
+    open: shed,
+    alpha: 1 - shed * 0.4,
+    top: seat.top,
+  });
+}
+
+/**
+ * Weapon of Aggression's lay (the study's `wristWrap`), the profession's
+ * one self-cast weapon spell: no chain through the air. Three links coil
+ * round the caster's own weapon wrist `wrist`, the forearm running along
+ * `d`, at once over the cast, `k` 0..1, ash rising off it and the coil
+ * flashing at 1. The coil's centre slides down the forearm to stay
+ * `WRAP_CEIL` under the line `top`. `lit` sets the flash; `still` draws it coiled, no ash.
+ */
+export function wristWrap(
+  painter: SignaturePainter,
+  wrist: Point,
+  d: Point,
+  top: number,
+  k: number,
+  rnd: Rnd,
+  options: { readonly still?: boolean; readonly lit?: boolean; readonly alpha?: number } = {},
+): void {
+  const alpha = options.alpha ?? 1;
+  const coiled = options.still === true ? 1 : clamp01(k);
+  const held = underLine(painter, top);
+  const h = { x: wrist.x, y: Math.max(wrist.y, top + WRAP_CEIL) };
+  const side = perp(d);
+  for (let index = 0; index < 3; index += 1) {
+    const angle = (index / 3) * TURN * clamp01(coiled * 1.2) + 0.4;
+    const p = step(step(h, side, Math.cos(angle) * 4.2), d, Math.sin(angle) * 2.4 - 1);
+    chain(held, p, step(p, rotate(side, 0.9), 2.6), 1, 0, (0.4 + 0.6 * coiled) * alpha);
+  }
+  if (options.still !== true) {
+    ashDrift(held, h, 3, { x: 0.1, y: -1 }, 0.3 + coiled * 0.3, rnd, 0.8 * alpha);
+  }
+  if (options.lit ?? coiled >= 0.95) {
+    held.fillStyle(SPIRIT_CORE, 0.3 * alpha);
+    held.fillCircle(h.x, h.y, 4);
+    held.fillStyle(SPIRIT_CORE, 0.9 * alpha);
+    held.fillCircle(h.x, h.y, 1.8);
+  }
+}
+
+/**
+ * Where Splinter's shard is thrown from (#5636): the bearer at `feet`,
+ * `tall` high, its side toward `to` at the shard's height, so it flies
+ * level.
+ */
+export function bearerSide(feet: Point, tall: number, radius: number, to: Point): Point {
+  const level = { x: feet.x, y: feet.y - tall * CENTRE_AT + SHARD_DROP };
+  return step(level, dir(feet, to), radius);
+}
+
+/**
+ * Splinter's payoff at a splashed foe `body` (the study's `splinter`): a
+ * shard flying level from `from`, the bearer's side, and standing in the
+ * foe, two chips dropping off it at the land. `t` 0 the start, 1 in. With
+ * no bearer to throw from (`from` undefined), the shard stands alone from
+ * the start, thrown from straight on. No thread from the foe struck: it is
+ * not in the message.
+ */
+export function splinter(
+  ground: SignaturePainter,
+  air: SignaturePainter,
+  body: ChannelBody,
+  from: Point | undefined,
+  t: number,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  if (from !== undefined && t < 1) {
+    flight(ground, from, body, t, alpha);
+    return;
+  }
+  shardIn(air, body, from ?? { x: body.at.x, y: body.at.y + 100 }, rnd, { alpha });
+  const held = underBar(air, body.at, body.tall);
+  const c = shardCentre(body);
+  for (const sx of [-1, 1]) {
+    flake(held, { x: c.x + sx * 5, y: c.y + 6 + rnd() * 3 }, 1.2, rnd, 0.9 * alpha);
+  }
+}
+
+/**
+ * The cut (the study's `cut`), Warmonger's and Wailing's interrupt: one
+ * iron link shut on `hand` with a core flash. `cast` true is Warmonger's on
+ * the foe's casting hand, the cast's glow on it and its ash dropping off;
+ * false is Wailing's on the weapon hand. `k` 0..1 how far the ash has
+ * dropped; `flash` the flash's share left. Held under the line `top`, the
+ * flash whole.
+ */
+export function cut(
+  painter: SignaturePainter,
+  hand: Point,
+  d: Point,
+  top: number,
+  cast: boolean,
+  k: number,
+  flash: number,
+  rnd: Rnd,
+  alpha = 1,
+): void {
+  const held = underLine(painter, top);
+  const h = { x: hand.x, y: Math.max(hand.y, top + CUT_GLOW) };
+  ashDrift(
+    held,
+    { x: h.x, y: h.y + 2 },
+    cast ? 4 : 3,
+    { x: 0, y: 1 },
+    clamp01(k),
+    rnd,
+    0.8 * alpha,
+  );
+  if (cast) {
+    held.fillStyle(ASH_PALE, 0.25 * alpha);
+    held.fillCircle(h.x, h.y, 3.4);
+  }
+  paintLinks(held, h, d, { lit: true, links: 1, alpha, top });
+  if (flash > 0) {
+    held.fillStyle(SPIRIT_CORE, 0.3 * alpha * flash);
+    held.fillCircle(h.x, h.y, CUT_GLOW);
+    held.fillStyle(SPIRIT_CORE, 0.95 * alpha * flash);
+    held.fillCircle(h.x, h.y, 1.8);
+  }
 }

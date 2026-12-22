@@ -262,15 +262,20 @@ export interface Steal {
  * missing. Never the cast's own mark.
  */
 export function stealOf(kind: GuardKind, frame: Pick<ImpactFrame, "hits">): Steal | undefined {
-  if (!STEALS.includes(kind)) {
-    return undefined;
-  }
+  return STEALS.includes(kind) ? stealBetween(frame, kind === "remedy") : undefined;
+}
+
+/**
+ * The two ends of a steal back on `frame`: a hit that took damage (the
+ * offender, `life-stolen` counting) and another a heal reached or, with
+ * `removal`, one a status was taken off (the bearer); `undefined` with
+ * either missing. Never the cast's own mark. Channeling's Nightmare Weapon
+ * (#5636) finds its steal by it.
+ */
+export function stealBetween(frame: Pick<ImpactFrame, "hits">, removal = false): Steal | undefined {
   const offender = frame.hits.find((hit) => !hit.marked && hit.damage >= 1);
   const bearer = frame.hits.find(
-    (hit) =>
-      hit !== offender &&
-      !hit.marked &&
-      (hit.healed >= 1 || (kind === "remedy" && hit.removed >= 1)),
+    (hit) => hit !== offender && !hit.marked && (hit.healed >= 1 || (removal && hit.removed >= 1)),
   );
   return offender === undefined || bearer === undefined ? undefined : { offender, bearer };
 }
@@ -287,6 +292,41 @@ function fadeOf(t: number, reducedMotion: boolean, share = FADE): number {
 /** Where the steal back is, 0..1; a reduced-motion still stands whole. */
 function stealAt(frame: ImpactFrame): number {
   return frame.reducedMotion ? 1 : clamp01(frame.age / STEAL_SECONDS);
+}
+
+/** How far the steal back has faded at its end, 1 whole; a reduced-motion still never fades. */
+export function stealFade(frame: ImpactFrame): number {
+  return fadeOf(stealAt(frame), frame.reducedMotion);
+}
+
+/**
+ * The steal back's ground (#5571): the ash run along the ground from the
+ * offender's feet to the bearer's, and the flakes taken off the offender.
+ * Nightmare Weapon's steal (#5636) plays it as it is.
+ */
+export function paintStealRun(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  { offender, bearer }: Steal,
+): void {
+  const t = stealAt(frame);
+  const fade = fadeOf(t, frame.reducedMotion);
+  mendRun(painter, offender.at, bearer.at, t, seeded(frame.seed + 61), fade);
+  if (!frame.reducedMotion) {
+    taking(painter, offender.at, bearer.at, t, seeded(frame.seed + 67), fade);
+  }
+}
+
+/** The steal back's climb (#5571): the mend climbing the bearer once the run arrives. */
+export function paintStealClimb(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  { bearer }: Steal,
+): void {
+  const climb = threadClimb(stealAt(frame));
+  if (climb > 0) {
+    mend(painter, bearer.at, bearer.tall, climb, seeded(frame.seed + 71), stealFade(frame));
+  }
 }
 
 /** Where a body's tag hangs off its cuff at the rim's front, with no blade to read: board B's seat. */
@@ -319,13 +359,7 @@ function workOf(kind: GuardKind): ImpactArt {
       if (steal === undefined || frame.age >= STEAL_SECONDS) {
         return;
       }
-      const t = stealAt(frame);
-      const fade = fadeOf(t, frame.reducedMotion);
-      const { offender, bearer } = steal;
-      mendRun(painter, offender.at, bearer.at, t, seeded(frame.seed + 61), fade);
-      if (!frame.reducedMotion) {
-        taking(painter, offender.at, bearer.at, t, seeded(frame.seed + 67), fade);
-      }
+      paintStealRun(painter, frame, steal);
     },
     paintAir(painter, frame) {
       const steal = stealOf(kind, frame);
@@ -357,14 +391,12 @@ function paintSteal(
   painter: SignaturePainter,
   frame: ImpactFrame,
   kind: GuardKind,
-  { bearer }: Steal,
+  steal: Steal,
 ): void {
+  const { bearer } = steal;
   const t = stealAt(frame);
   const fade = fadeOf(t, frame.reducedMotion);
-  const climb = threadClimb(t);
-  if (climb > 0) {
-    mend(painter, bearer.at, bearer.tall, climb, seeded(frame.seed + 71), fade);
-  }
+  paintStealClimb(painter, frame, steal);
   const held = underBar(painter, bearer.at, bearer.tall);
   if (frame.age < STEAL_LIT_SECONDS) {
     paintGuardTag(held, kind, rimTagAt(bearer), TAG_SCALE, true, fade);
