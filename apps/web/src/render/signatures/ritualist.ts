@@ -22,6 +22,13 @@ import {
 } from "../spirit-heals.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
+import {
+  CARETAKER_STRIKE,
+  CLAMOR_SPREAD,
+  LAMENTATION,
+  PAINFUL_BOND,
+  RENEWING_SURGE,
+} from "../spirit-rest.js";
 import { riderSpell } from "../spirit-riders.js";
 import {
   BOON_STRIKE,
@@ -139,4 +146,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.spirit-rift": { cast: HAND_CAST, groundPulse: SPIRIT_RIFT, impact: RIFT_SHARDS },
   "ritualist.ancestors-rage": { cast: HAND_CAST, onBody: RAGE_RING, impact: RAGE_PULSE },
   "ritualist.spirit-siphon": { cast: HAND_CAST, impact: SPIRIT_SIPHON },
+  // Channeling board H, the hexes and the hand strikes (#5660): board B's pin at a seat each, the
+  // yoke, the drag and the tap, each hex's payoff on its own iron; Clamor's spread out of the struck
+  // foe and Caretaker's climb at the caster on board G's hand strike.
+  "ritualist.painful-bond": PAINFUL_BOND,
+  "ritualist.lamentation": LAMENTATION,
+  "ritualist.renewing-surge": RENEWING_SURGE,
+  "ritualist.clamor-of-souls": { cast: HAND_CAST, impact: CLAMOR_SPREAD },
+  "ritualist.caretakers-charge": { cast: HAND_CAST, impact: CARETAKER_STRIKE },
 };

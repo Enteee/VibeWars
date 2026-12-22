@@ -20,7 +20,9 @@ import type { FavorDrop } from "./favor-drops.js";
 import type { MinionBlow } from "./minion-blows.js";
 import type { RestorationBurst, SpiritSeen, SpiritShot } from "./spirit-bindings.js";
 import type { DestructionBurst } from "./spirit-channel.js";
+import { bitten } from "./spirit-hexes.js";
 import type { LifeBurst } from "./spirit-menders.js";
+import { SURGE_TAP } from "./spirit-rest.js";
 import { elevationOf } from "./render-order.js";
 import {
   beaconBoltFor,
@@ -4403,5 +4405,92 @@ describe("Channeling past the foe: the rage's bearer, the siphon's spirit, the r
       ]),
     );
     expect(cast.flatMap((struck) => struck.hits)).toEqual([]);
+  });
+});
+
+describe("Channeling's hexes and hand strikes: the fields each payoff keys on (#5660)", () => {
+  const by = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const damage = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "damage",
+    targetId,
+    amount: 42,
+    unreduced: 42,
+    critical: false,
+  });
+  const used = (skillId: string, targetId: string): CombatMessage["events"][number] => ({
+    kind: "skill-used",
+    casterId: "me",
+    skillId,
+    targetId,
+  });
+  const strikeOf = (message: CombatMessage) => {
+    const struck = signatureStrikeOf(message);
+    if (struck === undefined) {
+      throw new Error(`${message.skillId} makes a strike`);
+    }
+    return struck;
+  };
+
+  it("gives a Lamentation hit with status-applied and damage marked and damage 1", () => {
+    const struck = strikeOf(
+      by("ritualist.lamentation", [
+        used("ritualist.lamentation", "them"),
+        { kind: "status-applied", targetId: "them", statusId: "lamentation", durationSeconds: 17 },
+        damage("them"),
+      ]),
+    );
+    expect(struck.hits).toMatchObject([{ id: "them", marked: true, damage: 1 }]);
+  });
+
+  it("gives a Renewing Surge pulse a bitten hit", () => {
+    const struck = strikeOf(by("ritualist.renewing-surge", [damage("them")]));
+    expect(struck.hits).toMatchObject([{ id: "them", marked: false, damage: 1 }]);
+    expect(struck.hits.map((hit) => bitten(hitOf(hit)))).toEqual([true]);
+  });
+
+  it("gives Renewing Surge's end energy, no hits, and plays it at the caster for SURGE_TAP", () => {
+    const struck = strikeOf(
+      by("ritualist.renewing-surge", [{ kind: "energy-gain", targetId: "me", amount: 6.6 }]),
+    );
+    expect(struck).toMatchObject({ onCaster: false, energy: true, hits: [] });
+    expect(playsAtCaster(struck, SURGE_TAP)).toBe(true);
+  });
+
+  it("marks only Clamor's skill-used target targeted", () => {
+    const struck = strikeOf(
+      by("ritualist.clamor-of-souls", [
+        used("ritualist.clamor-of-souls", "them"),
+        damage("near"),
+        damage("them"),
+      ]),
+    );
+    expect(struck.hits).toMatchObject([
+      { id: "near", targeted: false, damage: 1 },
+      { id: "them", targeted: true, damage: 1 },
+    ]);
+  });
+
+  it("gives Caretaker's heal on the caster a hit with healed 1 that is not targeted", () => {
+    const struck = strikeOf(
+      by("ritualist.caretakers-charge", [
+        used("ritualist.caretakers-charge", "them"),
+        damage("them"),
+        { kind: "energy-gain", targetId: "me", amount: 7 },
+        { kind: "heal", targetId: "me", amount: 41 },
+      ]),
+    );
+    expect(struck.energy).toBe(true);
+    expect(struck.hits).toMatchObject([
+      { id: "them", targeted: true, damage: 1 },
+      { id: "me", targeted: false, healed: 1, damage: 0 },
+    ]);
   });
 });

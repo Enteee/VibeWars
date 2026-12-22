@@ -3,6 +3,14 @@ import { describe, expect, it } from "vitest";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import { HAND_CAST } from "./spirit-heals.js";
+import { GROUND_LAY } from "./spirit-hexes.js";
+import {
+  CARETAKER_STRIKE,
+  CLAMOR_SPREAD,
+  LAMENTATION,
+  PAINFUL_BOND,
+  RENEWING_SURGE,
+} from "./spirit-rest.js";
 import {
   BOON_STRIKE,
   HAND_STRIKE,
@@ -226,6 +234,55 @@ describe("the signature registry (#5272)", () => {
     expect(skill === undefined ? [] : ownStatusesOf(skill)).toEqual(["ancestors-rage"]);
   });
 
+  it("resolves Channeling's hexes and hand strikes to their hooks (#5660)", () => {
+    for (const [id, signature] of [
+      ["ritualist.painful-bond", PAINFUL_BOND],
+      ["ritualist.lamentation", LAMENTATION],
+      ["ritualist.renewing-surge", RENEWING_SURGE],
+    ] as const) {
+      expect(signatureOf(id)).toBe(signature);
+      expect(signature.cast).toBe(GROUND_LAY);
+      expect(signature.onBody).toBeDefined();
+    }
+    // Painful Bond's +18 has no event: no impact, the cast keeps the generic hex mark.
+    expect(PAINFUL_BOND.impact).toBeUndefined();
+    expect(LAMENTATION.impact?.hitBounds !== undefined).toBe(true);
+    expect(RENEWING_SURGE.impact?.energyOnly).toBe(true);
+    expect(RENEWING_SURGE.impact?.casterBounds !== undefined).toBe(true);
+    expect(signatureOf("ritualist.clamor-of-souls")).toEqual({
+      cast: HAND_CAST,
+      impact: CLAMOR_SPREAD,
+    });
+    expect(signatureOf("ritualist.caretakers-charge")).toEqual({
+      cast: HAND_CAST,
+      impact: CARETAKER_STRIKE,
+    });
+    for (const art of [CLAMOR_SPREAD, CARETAKER_STRIKE]) {
+      expect(art.casterBounds !== undefined && art.hitBounds !== undefined).toBe(true);
+    }
+    for (const id of [
+      "ritualist.painful-bond",
+      "ritualist.lamentation",
+      "ritualist.renewing-surge",
+      "ritualist.clamor-of-souls",
+      "ritualist.caretakers-charge",
+    ]) {
+      expect(signatureOf(id)?.projectile).toBeUndefined();
+      expect(signatureOf(id)?.impact?.emptyTarget).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ["painful-bond", "ritualist.painful-bond", PAINFUL_BOND],
+    ["lamentation", "ritualist.lamentation", LAMENTATION],
+    ["renewing-surge", "ritualist.renewing-surge", RENEWING_SURGE],
+  ] as const)(
+    "names %s as the look of the hex %s puts on (#5660)",
+    (status, skillId, signature) => {
+      expect(onBodyOf(status)).toEqual({ skillId, art: signature.onBody });
+    },
+  );
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -342,6 +399,11 @@ describe("the signature registry (#5272)", () => {
  * spirit a heal reached beside its hand strike, the rift's shards and the
  * rage's only at a foe hurt, the siphon only at a spirit it drained, each a
  * still for its life under reduced motion: spirit-strikes.test.ts tests them.
+ * So are Channeling's hexes and hand strikes (#5660): Lamentation's bite only
+ * on a hit both marked and hurt, Renewing Surge's run only on a pulse's
+ * bitten hit and its gather only on the end's Energy, Clamor's spread and
+ * Caretaker's climb beside the hand strike, each a still for its life
+ * under reduced motion: spirit-rest.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -536,6 +598,10 @@ const FLOURISHES: readonly string[] = [
   "ritualist.spirit-siphon",
   "ranger.predatory-season",
   "ranger.lacerate",
+  "ritualist.lamentation",
+  "ritualist.renewing-surge",
+  "ritualist.clamor-of-souls",
+  "ritualist.caretakers-charge",
 ];
 
 /**

@@ -92,7 +92,7 @@ function round(x: number, y: number, tall: number, reach: number, below = reach)
 }
 
 /** A look's art from its three states: settling `k` of the way, worn, ended `t` of the way. */
-interface Looks {
+export interface Looks {
   readonly under?: (painter: SignaturePainter, frame: OnBodyFrame, k: number) => void;
   readonly over: (painter: SignaturePainter, frame: OnBodyFrame, k: number) => void;
   readonly end: (painter: SignaturePainter, frame: OnBodyFrame, t: number) => void;
@@ -104,7 +104,7 @@ interface Looks {
  * A hex's or an odd one's art on its bearer: each layer handed how far its
  * settle is (1 once worn), every point held under the body's bar line.
  */
-function bearerArt(looks: Looks): OnBodyArt {
+export function bearerArt(looks: Looks): OnBodyArt {
   const held = (painter: SignaturePainter, frame: OnBodyFrame): SignaturePainter =>
     underLine(painter, barLine(frame.at, frame.tall));
   const end: OnBodyEnd = {
