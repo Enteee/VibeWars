@@ -3953,3 +3953,90 @@ describe("Channeling's spirits: Destruction's burst, Gaze of Fury's turn and Ago
     expect(strikes[0]?.hits.map((struck) => [struck.id, struck.healthLost])).toEqual([["them", 1]]);
   });
 });
+
+describe("Channeling's hand strikes: Gaze from Beyond's blind and Essence Strike's Energy (#5646)", () => {
+  const route = (message: CombatMessage): SignatureStrike[] => {
+    const strikes: SignatureStrike[] = [];
+    showCombatFeedback(
+      {
+        addFloatingText: () => undefined,
+        addAreaFlash: () => undefined,
+        addSwingFlash: () => undefined,
+        addBeaconBolt: () => undefined,
+        addImpacts: () => undefined,
+        addParticleBursts: () => undefined,
+        addShoutMarks: () => undefined,
+        addEliteCasts: () => undefined,
+        addBodyFlash: () => undefined,
+        addSignatureStrike: (struck) => strikes.push(struck),
+        addSkillLocks: () => undefined,
+        addGuardBeats: () => undefined,
+        addSpentEnds: () => undefined,
+        addTurnBeats: () => undefined,
+        addBackfires: () => undefined,
+        addFavorDrops: () => undefined,
+        addMinionBlow: () => undefined,
+        addSpiritPayments: () => undefined,
+        addSpiritDeaths: () => undefined,
+        addSignetConsumed: () => undefined,
+        seenSpirit: () => undefined,
+        addSpiritShot: () => undefined,
+        addRestorationBurst: () => undefined,
+        addLifeBurst: () => undefined,
+        addDestructionBurst: () => undefined,
+        addSpiritTurns: () => undefined,
+        lightSpirits: () => undefined,
+        addDiseaseRuns: () => undefined,
+        struckTwice: () => undefined,
+      },
+      message,
+      SNAPSHOT,
+      0,
+      { floatingText: true },
+    );
+    return strikes;
+  };
+  const strikeBy = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events: [{ kind: "skill-used", casterId: "me", skillId, targetId: "them" }, ...events],
+  });
+  const damage: CombatMessage["events"][number] = {
+    kind: "damage",
+    targetId: "them",
+    amount: 56,
+    unreduced: 56,
+    critical: false,
+  };
+
+  it("hands Gaze from Beyond to addSignatureStrike with blind in the foe's targeted hit's applied", () => {
+    const strikes = route(
+      strikeBy("ritualist.gaze-from-beyond", [
+        damage,
+        { kind: "status-applied", targetId: "them", statusId: "blind", durationSeconds: 5.2 },
+      ]),
+    );
+    expect(strikes).toHaveLength(1);
+    expect(strikes[0]?.hits).toMatchObject([
+      { id: "them", targeted: true, damage: 1, applied: ["blind"], marked: false },
+    ]);
+  });
+
+  it("sets energy on Essence Strike's energy-gain on its caster, and not without it", () => {
+    const gained = route(
+      strikeBy("ritualist.essence-strike", [
+        damage,
+        { kind: "energy-gain", targetId: "me", amount: 7 },
+      ]),
+    );
+    expect(gained).toHaveLength(1);
+    expect(gained[0]?.energy).toBe(true);
+    expect(gained[0]?.hits).toMatchObject([{ id: "them", targeted: true, damage: 1 }]);
+    const full = route(strikeBy("ritualist.essence-strike", [damage]));
+    expect(full[0]?.energy).toBe(false);
+  });
+});

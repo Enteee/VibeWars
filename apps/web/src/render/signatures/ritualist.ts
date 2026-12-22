@@ -16,11 +16,13 @@ import {
   CAUTERY_SIGNET,
   DRAW_SPIRIT,
   FLESH_OF_MY_FLESH,
+  HAND_CAST,
   handHeal,
   SPIRIT_TRANSFER,
 } from "../spirit-heals.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
+import { HAND_STRIKE } from "../spirit-strikes.js";
 import { WEAPON_LAY, weaponSpell } from "../spirit-weapons.js";
 
 export const RITUALIST_SIGNATURES: SignatureTable = {
@@ -104,4 +106,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.destruction": BINDING_RITUAL,
   "ritualist.agony": { cast: SPIRIT_BIND, impact: AGONY_PINCH },
   "ritualist.signet-of-spirits": { impact: SPIRIT_GATHER },
+  // Channeling board G, the hand strikes (#5646): the Ritualist throws the shard herself, the
+  // release at the hand and the shard in the foe; Essence Strike's gather on Energy, Gaze from
+  // Beyond's band on Blind. Spirit Burn's Burning is the renderer's; the other two have no payoff.
+  "ritualist.spirit-burn": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.essence-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.gaze-from-beyond": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.channeled-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
+  "ritualist.wielders-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
 };
