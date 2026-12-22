@@ -3,7 +3,15 @@ import { describe, expect, it } from "vitest";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import { HAND_CAST } from "./spirit-heals.js";
-import { HAND_STRIKE } from "./spirit-strikes.js";
+import {
+  BOON_STRIKE,
+  HAND_STRIKE,
+  RAGE_PULSE,
+  RAGE_RING,
+  RIFT_SHARDS,
+  SPIRIT_RIFT,
+  SPIRIT_SIPHON,
+} from "./spirit-strikes.js";
 import {
   areaArtOf,
   onBodyOf,
@@ -177,6 +185,47 @@ describe("the signature registry (#5272)", () => {
     expect(signature?.impact?.emptyTarget).toBeUndefined();
   });
 
+  it("resolves Channeling's four past the foe to their hooks (#5647)", () => {
+    const boon = signatureOf("ritualist.spirit-boon-strike");
+    expect(boon).toEqual({ cast: HAND_CAST, impact: BOON_STRIKE });
+    expect(boon?.impact?.casterBounds !== undefined && boon.impact.hitBounds !== undefined).toBe(
+      true,
+    );
+    const rift = signatureOf("ritualist.spirit-rift");
+    expect(rift).toEqual({ cast: HAND_CAST, groundPulse: SPIRIT_RIFT, impact: RIFT_SHARDS });
+    expect(rift?.impact?.hitBounds !== undefined).toBe(true);
+    const rage = signatureOf("ritualist.ancestors-rage");
+    expect(rage).toEqual({ cast: HAND_CAST, onBody: RAGE_RING, impact: RAGE_PULSE });
+    expect(rage?.impact?.bearerStatus).toBe("ancestors-rage");
+    expect(rage?.impact?.sourceBounds !== undefined && rage.impact.hitBounds !== undefined).toBe(
+      true,
+    );
+    const siphon = signatureOf("ritualist.spirit-siphon");
+    expect(siphon).toEqual({ cast: HAND_CAST, impact: SPIRIT_SIPHON });
+    expect(siphon?.impact?.energyLossHits).toBe(true);
+    expect(
+      siphon?.impact?.casterBounds !== undefined && siphon.impact.hitBounds !== undefined,
+    ).toBe(true);
+    for (const id of [
+      "ritualist.spirit-boon-strike",
+      "ritualist.spirit-rift",
+      "ritualist.ancestors-rage",
+      "ritualist.spirit-siphon",
+    ]) {
+      expect(signatureOf(id)?.projectile).toBeUndefined();
+      expect(signatureOf(id)?.impact?.emptyTarget).toBeUndefined();
+    }
+  });
+
+  it("names Ancestors' Rage as the look of the status it puts on its bearer (#5647)", () => {
+    expect(onBodyOf("ancestors-rage")).toEqual({
+      skillId: "ritualist.ancestors-rage",
+      art: RAGE_RING,
+    });
+    const skill = getSkill("ritualist.ancestors-rage");
+    expect(skill === undefined ? [] : ownStatusesOf(skill)).toEqual(["ancestors-rage"]);
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -289,6 +338,10 @@ describe("the signature registry (#5272)", () => {
  * only on the `targeted` hit with damage, the gather only with `energy`,
  * the band only on `blind`, each a still for its life under reduced motion:
  * spirit-strikes.test.ts tests them.
+ * So are Channeling's four past the foe (#5647): Boon's climb only at a
+ * spirit a heal reached beside its hand strike, the rift's shards and the
+ * rage's only at a foe hurt, the siphon only at a spirit it drained, each a
+ * still for its life under reduced motion: spirit-strikes.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  */
@@ -467,6 +520,10 @@ const FLOURISHES: readonly string[] = [
   "ritualist.gaze-from-beyond",
   "ritualist.channeled-strike",
   "ritualist.wielders-strike",
+  "ritualist.spirit-boon-strike",
+  "ritualist.spirit-rift",
+  "ritualist.ancestors-rage",
+  "ritualist.spirit-siphon",
 ];
 
 /**
