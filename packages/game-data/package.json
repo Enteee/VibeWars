@@ -28,8 +28,11 @@
     "tools": "node dist/run-cli.js"
   },
   "dependencies": {
-    "cheerio": "1.2.0",
-    "zod": "4.6.7",
-    "@vibewars/game-core": "workspace:*"
+    "@vibewars/game-core": "workspace:*",
+    "css-select": "7.0.0",
+    "domhandler": "6.0.1",
+    "domutils": "4.1.2",
+    "htmlparser2": "12.0.0",
+    "zod": "4.6.7"
   }
 }
