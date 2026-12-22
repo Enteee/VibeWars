@@ -150,10 +150,16 @@ in
           set -euo pipefail
           export PATH=${pkgs.nodejs_24}/bin:$PATH
           ${pkgs.pnpm_10}/bin/pnpm exec tsc --build tsconfig.build.json
-          # One process lints every staged file, so it needs the same heap
-          # headroom the whole-repo run once did (run 45653597158 ran out).
           export NODE_OPTIONS=--max-old-space-size=6144
-          exec ${config.git-hooks.hooks.eslint.package}/bin/eslint --fix "$@"
+          # One eslint process over every file outgrew even that heap (runs
+          # 51160765021, 51153935098): the type-aware program grows with each
+          # file it lints. Serial batches each start from a fresh heap. Any
+          # failing batch makes xargs exit 123, which fails the hook.
+          batch=250
+          if [ "$#" -eq 0 ]; then exit 0; fi
+          printf '%s\0' "$@" \
+            | ${pkgs.findutils}/bin/xargs -0 -n "$batch" \
+              ${config.git-hooks.hooks.eslint.package}/bin/eslint --fix
         ''
       );
       require_serial = true;
