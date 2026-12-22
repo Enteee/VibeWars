@@ -391,7 +391,7 @@ export function selfFallFrom(frame: ImpactFrame, own: ImpactHit): Point {
 }
 
 /** The self-fall: A's fall, clamped, under the Warrior's own fallen hit, in the blow's own strike. */
-function paintSelfFall(painter: SignaturePainter, frame: ImpactFrame): void {
+export function paintSelfFall(painter: SignaturePainter, frame: ImpactFrame): void {
   for (const own of frame.hits) {
     if (own.knocked && ownHit(frame, own)) {
       paintClampedFall(painter, frame, own.at, selfFallFrom(frame, own));
@@ -400,7 +400,7 @@ function paintSelfFall(painter: SignaturePainter, frame: ImpactFrame): void {
 }
 
 /** E's crit mark on a critted foe hit: the flash on the point of A's bite of `blow`, held off every band. */
-function critOn(blow: Blow): Payoff {
+export function critOn(blow: Blow): Payoff {
   return (painter, frame, hit, swing) => {
     const alpha = blowAlpha(frame.age, frame.reducedMotion);
     if (!hit.critical || alpha <= 0) {
@@ -533,11 +533,16 @@ export function pushOf(frame: ImpactFrame, hit: ImpactHit): Push | undefined {
 
 /**
  * The push: H's lead-in, then the blunt level ram, iron-outlined steel lit
- * along its top, two iron chevrons on it pointing in and A's gold hairline
- * (the elite), ending on the flat palm pressed to the foe's near rim, its
+ * along its top, two iron chevrons on it pointing in and, for an `elite`, A's
+ * gold hairline, ending on the flat palm pressed to the foe's near rim, its
  * face lit, a spark at the contact.
  */
-function paintPush(painter: SignaturePainter, push: Push, alpha: number): void {
+export function paintPush(
+  painter: SignaturePainter,
+  push: Push,
+  alpha: number,
+  elite: boolean,
+): void {
   const { way, y, root, tip } = push;
   paintLead(painter, push.lead, alpha);
   const back = tip.x - way * RAM_END;
@@ -561,16 +566,18 @@ function paintPush(painter: SignaturePainter, push: Push, alpha: number): void {
     STEEL_EDGE,
     alpha,
   );
-  stroke(
-    painter,
-    [
-      { x: root.x + way, y: y + 0.3 },
-      { x: back, y: y + 0.3 },
-    ],
-    HAIR,
-    ELITE_GOLD,
-    alpha,
-  );
+  if (elite) {
+    stroke(
+      painter,
+      [
+        { x: root.x + way, y: y + 0.3 },
+        { x: back, y: y + 0.3 },
+      ],
+      HAIR,
+      ELITE_GOLD,
+      alpha,
+    );
+  }
   for (const k of CHEVRONS) {
     const x = root.x + way * RAM * k;
     stroke(
@@ -627,7 +634,7 @@ const SHOVE_IMPACT: ImpactArt = {
     for (const hit of struck(frame)) {
       const push = ownHit(frame, hit) ? undefined : pushOf(frame, hit);
       if (push !== undefined) {
-        paintPush(painter, push, alpha);
+        paintPush(painter, push, alpha, true);
       }
     }
   },
