@@ -1,11 +1,16 @@
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { seeded } from "./dark-strikes.js";
+import { live } from "./fire-areas.js";
 import { clamp01, easeOut } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
 import type {
+  GroundPulseArt,
+  GroundPulseFrame,
   ImpactArt,
   ImpactFrame,
   ImpactHit,
+  OnBodyArt,
+  OnBodyFrame,
   Point,
   SignaturePainter,
 } from "./skill-signatures.js";
@@ -20,9 +25,31 @@ import {
   SHARD_W,
   shardIn,
 } from "./spirit-channel-vocab.js";
-import { HEADROOM, lineOf, underBar } from "./spirit-mend-vocab.js";
-import { TALLEST_BODY } from "./spirit-menders.js";
-import { driftUnder, handStrike, RELEASE_CEIL, RELEASE_LEN } from "./spirit-strike-vocab.js";
+import { CAST_CORE } from "./spirit-heal-vocab.js";
+import { HEADROOM, lineOf, mend, underBar } from "./spirit-mend-vocab.js";
+import { MEND_SECONDS, pulseBounds, TALLEST_BODY } from "./spirit-menders.js";
+import {
+  driftUnder,
+  handStrike,
+  rageFlash,
+  RAGE_DROP,
+  RAGE_RX,
+  RAGE_RY,
+  RAGE_SHARD,
+  rageRing,
+  rageShards,
+  RELEASE_CEIL,
+  RELEASE_LEN,
+  rift,
+  riftClose,
+  riftFlash,
+  riftShards,
+  RIFT_LENS,
+  RIFT_R,
+  RIFT_UNDER,
+  RUN_REACH,
+  siphon,
+} from "./spirit-strike-vocab.js";
 import { ashBand, ashDrift, dir, DRIFT_REACH } from "./spirit-vocab.js";
 
 /**
@@ -42,6 +69,16 @@ import { ashBand, ashDrift, dir, DRIFT_REACH } from "./spirit-vocab.js";
  * "If a spirit is near" is never computed here: each payoff keys on its
  * own event, and Spirit Burn's Burning is the renderer's. No amount drives
  * any look, and nothing reaches a body's line.
+ *
+ * Slice 7G2 (#5647) adds the four whose look reaches past the foe, each on
+ * its own hook: Spirit Boon Strike's `BOON_STRIKE` (the hand strike and 7C1's
+ * climb at each spirit healed, `hitBounds`), Spirit Rift's `SPIRIT_RIFT`
+ * (`groundPulse`: the lens, its flash at the pulse, its close) and
+ * `RIFT_SHARDS` (the burst message's shards out of the lens), Ancestors'
+ * Rage's `RAGE_RING` (`onBody`) and `RAGE_PULSE` (the shards from the
+ * bearer's ring, the bearer joined by `bearerStatus` and fed as `source`),
+ * and Spirit Siphon's `SPIRIT_SIPHON` (the take on `energyLossHits`, the run
+ * to the hand only on `energy`).
  */
 
 /** How long a hand strike plays, s: the shard's stand and the release's thinning, the gather's beat. */
@@ -212,4 +249,359 @@ export function strikeCasterBounds(hand: Point): Box {
     right: hand.x + side,
     bottom: hand.y + TALLEST_BODY * (CASTER_HAND - CENTRE_AT) + side,
   });
+}
+
+// --- Board G's second slice: past the foe (#5647) ----------------------------------
+
+/** How long the rift's flash plays from its pulse, s. */
+export const FLASH_SECONDS = 0.5;
+/** How long the rift takes to narrow shut once its flash is spent, s. */
+const CLOSE_SECONDS = 0.6;
+/** How long the rift's aftermath lasts in all, s: the flash's tail, the close and the pile's fade. */
+const RIFT_AFTERMATH = 1.4;
+/** How long a rift's shards play from the burst message, s: the flight and the stand. */
+export const RIFT_SECONDS = STRIKE_SECONDS;
+/** How long a rage pulse plays, s: the ring lit and the shards flown in. */
+export const PULSE_SECONDS = STRIKE_SECONDS;
+/** How long Spirit Siphon plays, s: the take and the run to the hand. */
+export const SIPHON_SECONDS = STRIKE_SECONDS;
+/** How the rift's rising ash cycles, s a round. */
+const RISE_SECONDS = 2.5;
+/** The share of the status life over which the worn ring forms, and fades in its last beat. */
+const RING_FORM = 0.08;
+const RING_FADE = 0.2;
+/** How far the worn ring fades in its last beat: to the sheet's fourth panel. */
+const RING_FADED = 0.45;
+
+/** A bearer or a foe the second slice draws at, a hit's. */
+function hitBodies(hits: readonly ImpactHit[]): ChannelBody[] {
+  return hits.map(bodyOf);
+}
+
+/** The foes a strike hurt: its hits with damage. */
+function hurtOf(frame: ImpactFrame): ImpactHit[] {
+  return frame.hits.filter((hit) => hit.damage >= 1);
+}
+
+// --- Spirit Boon Strike ---
+
+/** Spirit Boon Strike's spirits: each hit healed that is not the foe it was cast on. */
+function boonedOf(frame: ImpactFrame): ImpactHit[] {
+  return frame.hits.filter((hit) => !hit.targeted && hit.healed >= 1);
+}
+
+/**
+ * Spirit Boon Strike (#5647): 7G1's hand strike on the foe and, at each of
+ * the caster's spirits a heal reached, 7C1's mend climbing it as a healing
+ * spirit's own does, over `MEND_SECONDS`. No run from the foe and no thread
+ * from the caster: no event says where the heal came from. A spirit at
+ * full Health sends no heal and climbs nothing. Under reduced motion the
+ * climb stands at its top.
+ */
+export const BOON_STRIKE: ImpactArt = {
+  life: (frame) => Math.max(HAND_STRIKE.life(frame), boonedOf(frame).length > 0 ? MEND_SECONDS : 0),
+  paintGround() {
+    // The strike and the climbs are all on the bodies.
+  },
+  paintAir(painter, frame) {
+    HAND_STRIKE.paintAir(painter, frame);
+    if (frame.age >= MEND_SECONDS) {
+      return;
+    }
+    const t = frame.reducedMotion ? 1 : clamp01(frame.age / MEND_SECONDS);
+    const fade = fadeOf(t, frame.reducedMotion);
+    boonedOf(frame).forEach((hit, index) => {
+      mend(painter, hit.at, hit.tall, t, seeded(frame.seed + 53 + index), fade);
+    });
+  },
+  bounds: strikeBounds,
+  casterBounds: strikeCasterBounds,
+  hitBounds: (at) => union(strikeBounds(at.x, at.y, 0), pulseBounds(at.x, at.y, 0)),
+};
+
+// --- Spirit Rift ---
+
+/** How far through its flash the rift is at `clock`, 0..1, or `undefined` with no flash playing. */
+function flashOf(frame: GroundPulseFrame, clock: number): number | undefined {
+  if (frame.reducedMotion) {
+    return undefined;
+  }
+  let latest: number | undefined;
+  for (const pulse of frame.pulses) {
+    const age = clock - pulse;
+    if (age >= 0 && age < FLASH_SECONDS) {
+      latest = latest === undefined ? age / FLASH_SECONDS : Math.min(latest, age / FLASH_SECONDS);
+    }
+  }
+  return latest;
+}
+
+/** The rift's centre. */
+function riftAt(frame: GroundPulseFrame): Point {
+  return { x: frame.x, y: frame.y };
+}
+
+/** How far round its cycle the rift's rising ash is; still under reduced motion. */
+function riseOf(frame: GroundPulseFrame): number | undefined {
+  return frame.reducedMotion ? undefined : (frame.clock - frame.startedAt) / RISE_SECONDS;
+}
+
+/**
+ * Spirit Rift's area (#5647): the lens open in the ground for the area's
+ * life with the reach ring round it (`paintGround`); at its one pulse the
+ * lens flashes and throws its ash up (`paintBurst`), the shards being the
+ * burst message's; once the area has gone, the flash's tail plays out and
+ * the lens narrows to a hairline over an ash pile, then fades
+ * (`paintAftermath`). With nobody adjacent the same: no message, no shard.
+ * Under reduced motion the lens open with its ash still, no flash, and the
+ * close in one step.
+ */
+export const SPIRIT_RIFT: GroundPulseArt = live({
+  paintGround(painter, frame) {
+    rift(painter, riftAt(frame), 1, seeded(frame.seed + 131), { rise: riseOf(frame) });
+  },
+  paintBurst(painter, frame) {
+    const flash = flashOf(frame, frame.clock);
+    if (flash !== undefined) {
+      riftFlash(painter, riftAt(frame), flash, seeded(frame.seed + 137));
+    }
+  },
+  paintAir() {
+    // The shards are the burst message's: RIFT_SHARDS.
+  },
+  paintAftermath(painter, frame, alpha) {
+    if (alpha <= 0) {
+      return;
+    }
+    const p = riftAt(frame);
+    const since = (1 - alpha) * RIFT_AFTERMATH;
+    const gone = frame.clock - since;
+    // What was left of the flash as the area went, played out before the lens narrows.
+    const played = frame.pulses.filter((pulse) => pulse <= gone);
+    const last = played.length > 0 ? Math.max(...played) : undefined;
+    const tail =
+      last === undefined || frame.reducedMotion ? 0 : Math.max(0, last + FLASH_SECONDS - gone);
+    const shut = frame.reducedMotion ? 1 : clamp01((since - tail) / CLOSE_SECONDS);
+    const fade = clamp01(alpha / 0.25);
+    riftClose(painter, p, shut, seeded(frame.seed + 131), fade, riseOf(frame));
+    const flash = flashOf(frame, frame.clock);
+    if (flash !== undefined) {
+      riftFlash(painter, p, flash, seeded(frame.seed + 137), fade);
+    }
+  },
+  poolShare: () => 0.4,
+  aftermathSeconds: RIFT_AFTERMATH,
+  shake: { ms: 0, intensity: 0 },
+  ownFire: false,
+  bounds: riftBounds,
+});
+
+/**
+ * Everything the rift paints round an area at `x`, `y`: its reach ring,
+ * the burst's thrown ash, the pile; all held under the shortest body's
+ * line over the lens.
+ */
+export function riftBounds(x: number, y: number, radius: number): Box {
+  const side = Math.max(radius, RIFT_R, RIFT_LENS * 0.8 + DRIFT_REACH) + 1;
+  return {
+    left: x - side,
+    top: y - Math.max(RIFT_UNDER + HEADROOM, Math.max(radius, RIFT_R) * 0.5 + 1),
+    right: x + side,
+    bottom: y + Math.max(radius, RIFT_R) * 0.5 + 2,
+  };
+}
+
+/**
+ * Spirit Rift's shards (#5647), the burst message's `impact`: from the
+ * frame's `at`, the area centre and so the lens, board F's shard flying
+ * flat out of it to each hit with damage, then standing in it, unlit.
+ * Cracked Armor gets no mark: the worn look is the renderer's. The cast
+ * message has no hit and draws nothing. Under reduced motion every shard
+ * stands at once.
+ */
+export const RIFT_SHARDS: ImpactArt = {
+  life: (frame) => (hurtOf(frame).length > 0 ? RIFT_SECONDS : 0),
+  paintGround() {
+    // The flights and the shards are in the air.
+  },
+  paintAir(painter, frame) {
+    if (frame.age >= RIFT_SECONDS) {
+      return;
+    }
+    const t = frame.reducedMotion ? 1 : clamp01(frame.age / RIFT_SECONDS);
+    const fade = fadeOf(t, frame.reducedMotion);
+    const foes = hitBodies(hurtOf(frame));
+    riftShards(painter, frame.at, foes, t, seeded(frame.seed + 149), fade, frame.reducedMotion);
+  },
+  bounds: (x, y, radius) => {
+    // Every foe hurt stands within the reach and its own radius of the lens.
+    const reach = radius + ACTOR_RADIUS * 2;
+    return union(
+      riftBounds(x, y, radius),
+      strikeBounds(x, y - reach, reach),
+      strikeBounds(x, y + reach, reach),
+    );
+  },
+  hitBounds: (at) => strikeBounds(at.x, at.y, 0),
+};
+
+// --- Ancestors' Rage ---
+
+/** How far through the status life the worn ring is, 0..1; 0 with no end. */
+function ringPhase(frame: OnBodyFrame): number {
+  if (frame.startedAt === null || frame.endsAt === null || frame.endsAt <= frame.startedAt) {
+    return 0;
+  }
+  return clamp01((frame.clock - frame.startedAt) / (frame.endsAt - frame.startedAt));
+}
+
+/** The worn ring's alpha at phase `t`: forming, whole, fading in its last beat. */
+function ringAlpha(t: number, reducedMotion: boolean): number {
+  if (reducedMotion) {
+    return 1;
+  }
+  return (
+    clamp01(t / RING_FORM) * (1 - (1 - RING_FADED) * clamp01((t - (1 - RING_FADE)) / RING_FADE))
+  );
+}
+
+/**
+ * Ancestors' Rage worn (#5647): the rage ring at the bearer's hem, unlit,
+ * turning once over the status life from the frame's `startedAt` and
+ * `endsAt`, forming as it goes on and fading in its last beat. The ring
+ * and its back shards lie under the body, its front shards over it. The
+ * same on a spirit, at the ghost's feet. Under reduced motion, one phase.
+ */
+export const RAGE_RING: OnBodyArt = {
+  paintUnder(painter, frame) {
+    const t = frame.reducedMotion ? 0 : ringPhase(frame);
+    const alpha = ringAlpha(ringPhase(frame), frame.reducedMotion);
+    rageRing(painter, frame.at, t, seeded(frame.seed + 151), { alpha, half: "back" });
+  },
+  paintOver(painter, frame) {
+    const t = frame.reducedMotion ? 0 : ringPhase(frame);
+    const alpha = ringAlpha(ringPhase(frame), frame.reducedMotion);
+    const held = underBar(painter, frame.at, frame.tall);
+    rageRing(held, frame.at, t, seeded(frame.seed + 151), { alpha, half: "front" });
+  },
+  bounds: (x, y) => ringBounds(x, y),
+};
+
+/** Everything the ring paints round a bearer whose feet are at `x`, `y`: its shards, lit tips and ash. */
+export function ringBounds(x: number, y: number): Box {
+  const side = RAGE_RX + RAGE_SHARD + CAST_CORE + 1;
+  return {
+    left: x - side,
+    top: y + RAGE_DROP - DRIFT_REACH,
+    right: x + side,
+    bottom: y + RAGE_DROP + RAGE_RY + RAGE_SHARD + CAST_CORE + 1,
+  };
+}
+
+/**
+ * Ancestors' Rage's pulse (#5647), each pulse message's `impact`: at the
+ * bearer (`frame.source`, the snapshot's join), the ring's ellipse and
+ * the point each shard leaves it flash core, and board F's shard flies
+ * flat from there into each foe hurt, then stands in it, unlit. With the
+ * bearer not joined, the land only: a shard upright in each foe. The cast
+ * message's `marked` hit has no damage and draws nothing; `caster` is
+ * never read, the shards come from the bearer. Under reduced motion the
+ * ring lit and the shards standing, no flight.
+ */
+export const RAGE_PULSE: ImpactArt = {
+  life: (frame) => (hurtOf(frame).length > 0 ? PULSE_SECONDS : 0),
+  paintGround() {
+    // The ring's light and the shards are drawn over the bodies.
+  },
+  paintAir(painter, frame) {
+    if (frame.age >= PULSE_SECONDS) {
+      return;
+    }
+    const hurt = hurtOf(frame);
+    if (hurt.length === 0) {
+      return;
+    }
+    const t = frame.reducedMotion ? 0 : clamp01(frame.age / PULSE_SECONDS);
+    const fade = fadeOf(t, frame.reducedMotion);
+    if (frame.source !== undefined) {
+      rageFlash(
+        painter,
+        frame.source,
+        hurt.map((hit) => hit.at),
+        t,
+        fade,
+      );
+    }
+    rageShards(
+      painter,
+      frame.source,
+      hitBodies(hurt),
+      t,
+      seeded(frame.seed + 157),
+      fade,
+      frame.reducedMotion,
+    );
+  },
+  bounds: strikeBounds,
+  sourceBounds: (source) => ringBounds(source.x, source.y),
+  hitBounds: (at) => strikeBounds(at.x, at.y, 0),
+  bearerStatus: "ancestors-rage",
+};
+
+// --- Spirit Siphon ---
+
+/** The spirits Spirit Siphon drained: its hits with Energy lost. */
+function siphonedOf(frame: ImpactFrame): ImpactHit[] {
+  return frame.hits.filter((hit) => hit.energyLost >= 1);
+}
+
+/**
+ * Spirit Siphon (#5647): board D's take at the feet of each spirit it
+ * drained, and, only when its caster gained (`energy`) and is still
+ * drawn, the run from the spirit's chest on one straight line to the
+ * caster's hand, the core point forming there. No hit: nothing. Under
+ * reduced motion the take scattered and the line whole with its point.
+ */
+export const SPIRIT_SIPHON: ImpactArt = {
+  life: (frame) => (siphonedOf(frame).length > 0 ? SIPHON_SECONDS : 0),
+  paintGround() {
+    // The take and the run stand off the ground.
+  },
+  paintAir(painter, frame) {
+    if (frame.age >= SIPHON_SECONDS) {
+      return;
+    }
+    const t = frame.reducedMotion ? 1 : clamp01(frame.age / SIPHON_SECONDS);
+    const fade = fadeOf(t, frame.reducedMotion);
+    const caster = frame.energy ? casterOf(frame) : undefined;
+    siphonedOf(frame).forEach((hit, index) => {
+      siphon(painter, hit, index === 0 ? caster : undefined, t, seeded(frame.seed + 163), fade);
+    });
+  },
+  bounds: (x, y) => siphonBounds(x, y),
+  casterBounds: siphonCasterBounds,
+  hitBounds: (at) => siphonBounds(at.x, at.y),
+  energyLossHits: true,
+};
+
+/** Everything the siphon paints at a spirit whose feet are at `x`, `y`: the take's scatter, the run's start at its chest. */
+export function siphonBounds(x: number, y: number): Box {
+  const side = ACTOR_RADIUS + DRIFT_REACH + RUN_REACH;
+  return {
+    left: x - side,
+    top: y - TALLEST_BODY - HEADROOM - 1,
+    right: x + side,
+    bottom: y + DRIFT_REACH,
+  };
+}
+
+/** What the siphon paints round its caster, from the frame's caster `hand` (#5403): the run's end and the point. */
+export function siphonCasterBounds(hand: Point): Box {
+  const side = ACTOR_RADIUS + RUN_REACH + CAST_CORE;
+  return {
+    left: hand.x - side,
+    top: hand.y - TALLEST_BODY * (1 - CASTER_HAND) - HEADROOM - 1,
+    right: hand.x + side,
+    bottom: hand.y + TALLEST_BODY * (CASTER_HAND - CENTRE_AT) + side,
+  };
 }

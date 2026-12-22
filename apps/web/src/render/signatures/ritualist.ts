@@ -23,7 +23,15 @@ import {
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
 import { riderSpell } from "../spirit-riders.js";
-import { HAND_STRIKE } from "../spirit-strikes.js";
+import {
+  BOON_STRIKE,
+  HAND_STRIKE,
+  RAGE_PULSE,
+  RAGE_RING,
+  RIFT_SHARDS,
+  SPIRIT_RIFT,
+  SPIRIT_SIPHON,
+} from "../spirit-strikes.js";
 import { WEAPON_LAY, weaponSpell } from "../spirit-weapons.js";
 
 export const RITUALIST_SIGNATURES: SignatureTable = {
@@ -124,4 +132,11 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.gaze-from-beyond": { cast: HAND_CAST, impact: HAND_STRIKE },
   "ritualist.channeled-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
   "ritualist.wielders-strike": { cast: HAND_CAST, impact: HAND_STRIKE },
+  // Channeling board G, past the foe (#5647): Boon's climb at each spirit it healed; the rift in the
+  // ground, its shards out of the lens from the burst message; the rage ring at the bearer's hem,
+  // its shards from the ring on each pulse; the siphon's take at a spirit and its run to the hand.
+  "ritualist.spirit-boon-strike": { cast: HAND_CAST, impact: BOON_STRIKE },
+  "ritualist.spirit-rift": { cast: HAND_CAST, groundPulse: SPIRIT_RIFT, impact: RIFT_SHARDS },
+  "ritualist.ancestors-rage": { cast: HAND_CAST, onBody: RAGE_RING, impact: RAGE_PULSE },
+  "ritualist.spirit-siphon": { cast: HAND_CAST, impact: SPIRIT_SIPHON },
 };

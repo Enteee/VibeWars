@@ -501,6 +501,12 @@ export interface ImpactArt {
   readonly energyLossHits?: true;
   /** Whether it reads its caster's dead allies (#5503): the scene finds `fallen` only for these. */
   readonly wantsFallen?: true;
+  /**
+   * The status whose bearer it comes from (#5647): the one body wearing it
+   * from the strike's caster, found in the snapshot as the strike arrives
+   * and fed as the frame's `source`. Ancestors' Rage's pulse names no bearer.
+   */
+  readonly bearerStatus?: string;
 }
 
 /** One frame of a signature status on a body (#5283), as its art sees it. */

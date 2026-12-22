@@ -40,6 +40,7 @@ import {
   type BodyFlash,
 } from "./body-reactions.js";
 import { isSpiritLook } from "./creature-shape.js";
+import { taintedSourceOf } from "./dark-chills.js";
 import { eliteCastsIn, type EliteCast } from "./elite-moments.js";
 import { elevationOf } from "./render-order.js";
 import { shoutMarksFor, type ShoutMark } from "./shout-marks.js";
@@ -216,6 +217,12 @@ export interface SignatureStrike {
    * threads. `[]` for any other.
    */
   readonly fallen: readonly string[];
+  /**
+   * The one body wearing its art's `bearerStatus` from its caster in that
+   * snapshot (#5647): Ancestors' Rage's bearer, whose ring its pulse leaves.
+   * `undefined` for none, for more than one, and for any other art.
+   */
+  readonly bearerId: string | undefined;
 }
 
 /**
@@ -528,13 +535,27 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     stepped,
     casterDown: false,
     fallen: [],
+    bearerId: undefined,
   };
+}
+
+/**
+ * The one body in `snapshot` wearing `statusId` from `casterId` (#5647);
+ * `undefined` for none and for more than one. The join is by id alone.
+ */
+function bearerOf(snapshot: MatchSnapshot, statusId: string, casterId: string): string | undefined {
+  const bearers = snapshot.players.filter((p) =>
+    p.statuses.some((status) => status.id === statusId && status.casterId === casterId),
+  );
+  return bearers.length === 1 ? bearers[0]?.sessionId : undefined;
 }
 
 /**
  * A strike with what its caster's snapshot tells (#5503): whether it was
  * down, and, for an art that `wantsFallen`, its dead allies, as the
- * server's `dead-allies-within` counts them, but on its layer alone.
+ * server's `dead-allies-within` counts them, but on its layer alone; for
+ * an art with a `bearerStatus`, the one body wearing it from the caster
+ * (#5647), Ancestors' Rage's bearer.
  */
 export function strikeInSnapshot(
   strike: SignatureStrike,
@@ -558,7 +579,34 @@ export function strikeInSnapshot(
           )
           .map((p) => p.sessionId)
       : [];
-  return { ...strike, casterDown: caster.knockdownRemaining > 0, fallen };
+  const bearerId =
+    art.bearerStatus === undefined
+      ? undefined
+      : bearerOf(snapshot, art.bearerStatus, strike.casterId);
+  return { ...strike, casterDown: caster.knockdownRemaining > 0, fallen, bearerId };
+}
+
+/** Tainted Flesh (#5414): a strike drawn from the bearer its attacker struck. */
+const TAINTED_FLESH_ID = "necromancer.tainted-flesh";
+
+/**
+ * The body a strike came from, where its art draws from there: its bearer,
+ * found as it arrived (#5647), Ancestors' Rage's; else, for Tainted Flesh,
+ * the bearer its first hit, the attacker, struck (#5414); else none. The
+ * scene feeds that body's drawn feet as the frame's `source`.
+ */
+export function strikeSourceId(
+  strike: SignatureStrike,
+  bodies: Parameters<typeof taintedSourceOf>[1],
+): string | undefined {
+  if (strike.bearerId !== undefined) {
+    return strike.bearerId;
+  }
+  if (strike.skillId !== TAINTED_FLESH_ID) {
+    return undefined;
+  }
+  const attacker = bodies.find((body) => body.id === strike.hits[0]?.id);
+  return attacker === undefined ? undefined : taintedSourceOf(attacker, bodies);
 }
 
 const COLOURS: Record<FloatingCue["tone"], number> = {
