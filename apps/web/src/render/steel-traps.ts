@@ -835,7 +835,7 @@ function jaw(painter: SignaturePainter, t: Point, alpha: number): void {
 }
 
 /** The bleed: two drops in the cue's red falling off the jaw onto the ground. */
-function bleed(painter: SignaturePainter, t: Point, alpha: number): void {
+export function bleed(painter: SignaturePainter, t: Point, alpha: number): void {
   const l = legs(t);
   for (const [dx, dy, r] of [
     [3.4, 5.6, 1.5],
