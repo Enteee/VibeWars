@@ -39,7 +39,7 @@ import { STACK_HEIGHT } from "./sprite-stack.js";
  *   no heal draws nothing; a spirit not drawn, the mend alone.
  * - **The lit mark** (`spiritMendsOf`): a binding spirit's heal lights its
  *   mark through the scene's `spiritLit`, as a payment does.
- * - **The quiet payment** (`paymentCrumble`): Rejuvenation sheds one flake
+ * - **The quiet payment** (`paymentCrumble`): Rejuvenation (and Agony, #5635) sheds one flake
  *   a payment, keyed on its status id, never on the amount or the rate.
  * - **The rain** (`lifeBurstOf`, `lidUrnOf`, `paintLifeRain`): Life's end
  *   lifts the lid off its urn, a column of ash rises and rains onto each
@@ -177,13 +177,13 @@ export function spiritMendsOf(
 
 // --- The quiet payment -------------------------------------------------------------------
 
-/** The status whose payments shed one flake each: Rejuvenation's. */
-export const QUIET_PAYMENT = "rejuvenation";
+/** The statuses whose payments shed one flake each: Rejuvenation's, and Agony's (#5635). */
+export const QUIET_PAYMENTS: ReadonlySet<string> = new Set(["rejuvenation", "agony"]);
 
 /**
  * What a payment of `amount` for `statusId` sheds onto a pile of `pile`
- * flakes (#5570): Rejuvenation's one flake and one more on the pile,
- * whatever the amount and however often; any other, board A's
+ * flakes (#5570): Rejuvenation's and Agony's one flake and one more on
+ * the pile, whatever the amount and however often; any other, board A's
  * `flakesFor` and `pileAfter`.
  */
 export function paymentCrumble(
@@ -191,7 +191,7 @@ export function paymentCrumble(
   amount: number,
   pile: number,
 ): { readonly flakes: number; readonly pile: number } {
-  return statusId === QUIET_PAYMENT
+  return statusId !== undefined && QUIET_PAYMENTS.has(statusId)
     ? { flakes: 1, pile: Math.min(PILE_CAP, pile + 1) }
     : { flakes: flakesFor(amount), pile: pileAfter(pile, amount) };
 }
@@ -223,9 +223,10 @@ export interface LidBody {
 }
 
 /**
- * `ownerId`'s Life whose rain this is (#5570): its binding spirit summoned
- * by `ritualist.life`, not one already `opened`, searched group by group
- * (the just-left before the drawn). Life is not one per owner, so two may
+ * `ownerId`'s Life whose rain this is (#5570), or with `skillId` its
+ * Destruction whose shards these are (#5635): its binding spirit summoned
+ * by that skill, not one already `opened`, searched group by group
+ * (the just-left before the drawn). Neither is one per owner, so two may
  * stand: the first group with any candidate names the urn only when it
  * holds exactly one. An id join and a count, never a time.
  */
@@ -233,15 +234,12 @@ export function lidUrnOf<T extends LidBody>(
   ownerId: string,
   groups: readonly Iterable<T>[],
   opened: ReadonlySet<string>,
+  skillId = "ritualist.life",
 ): T | undefined {
   for (const group of groups) {
     const found = new Map<string, T>();
     for (const body of group) {
-      if (
-        body.ownerId === ownerId &&
-        body.creatureSkillId === "ritualist.life" &&
-        !opened.has(body.id)
-      ) {
+      if (body.ownerId === ownerId && body.creatureSkillId === skillId && !opened.has(body.id)) {
         found.set(body.id, body);
       }
     }

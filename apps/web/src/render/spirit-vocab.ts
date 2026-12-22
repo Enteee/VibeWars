@@ -60,19 +60,25 @@ export type SpiritMark =
   | "the hourglass"
   | "the drop"
   | "the pulse"
-  | "the taper";
+  | "the taper"
+  // Channeling board F's channelers (#5635).
+  | "the crossed shards"
+  | "the cup"
+  | "the star"
+  | "the pinch";
 
-/** A binding spirit's kind: its stance and mark, and for Life's urn the iron lid (#5570). */
+/** A binding spirit's kind: its stance and mark, and for Life's and Destruction's urn the iron lid (#5570). */
 export interface SpiritKind {
   readonly stance: SpiritStance;
   readonly mark: SpiritMark;
-  /** The urn stands shut under an iron lid, nothing leaking: Life's, a variant of the urn, not a stance. */
+  /** The urn stands shut under an iron lid, nothing leaking: Life's and Destruction's, a variant of the urn. */
   readonly lid?: true;
 }
 
 /**
- * The binding spirits by summoning skill (the study's `KINDS`, and board
- * C's `MENDERS`, #5570): the stance each stands in, the mark it wears.
+ * The binding spirits by summoning skill (the study's `KINDS`, board C's
+ * `MENDERS`, #5570, and board F's `CHANNELERS`, #5635): the stance each
+ * stands in, the mark it wears.
  */
 export const SPIRIT_KINDS: Readonly<Record<string, SpiritKind>> = {
   "ritualist.pain": { stance: "shot", mark: "one shard" },
@@ -93,6 +99,11 @@ export const SPIRIT_KINDS: Readonly<Record<string, SpiritKind>> = {
   "ritualist.preservation": { stance: "shot", mark: "the drop" },
   "ritualist.rejuvenation": { stance: "aura", mark: "the pulse" },
   "ritualist.recovery": { stance: "aura", mark: "the taper" },
+  // Channeling board F, the channelers (#5635): two shooters, Destruction's lidded urn, Agony's three stakes.
+  "ritualist.gaze-of-fury": { stance: "shot", mark: "the crossed shards" },
+  "ritualist.bloodsong": { stance: "shot", mark: "the cup" },
+  "ritualist.destruction": { stance: "urn", mark: "the star", lid: true },
+  "ritualist.agony": { stance: "aura", mark: "the pinch" },
 };
 
 /** The kind of a spirit summoned by `skillId`; `undefined` for none or one not in `SPIRIT_KINDS`. */
@@ -858,6 +869,93 @@ const GLYPHS: Readonly<Record<SpiritMark, readonly Glyph[]>> = {
       ],
       width: 1.1,
     },
+  ],
+  // Channeling board F's channelers (#5635), the channel study's `chanMark`.
+  // Pain's shard twice, crossed, heads up: the one diagonal mark.
+  "the crossed shards": [
+    {
+      line: [
+        [-2.2, 2.4],
+        [2.0, -2.2],
+      ],
+      width: 1.2,
+    },
+    {
+      line: [
+        [2.2, 2.4],
+        [-2.0, -2.2],
+      ],
+      width: 1.2,
+    },
+    {
+      fill: [
+        [2.6, -2.8],
+        [0.9, -2.4],
+        [2.2, -1.0],
+      ],
+    },
+    {
+      fill: [
+        [-2.6, -2.8],
+        [-0.9, -2.4],
+        [-2.2, -1.0],
+      ],
+    },
+  ],
+  // A filled bowl on a stem: the drink in it.
+  "the cup": [
+    {
+      fill: [
+        [-2.6, -2.4],
+        [2.6, -2.4],
+        [1.6, 0.2],
+        [-1.6, 0.2],
+      ],
+    },
+    {
+      line: [
+        [0, 0.2],
+        [0, 2.0],
+      ],
+    },
+    {
+      line: [
+        [-1.8, 2.4],
+        [1.8, 2.4],
+      ],
+      width: 1.1,
+    },
+  ],
+  // Six rays round a full dot: the burst.
+  "the star": [
+    { dot: [0, 0, 1.3] },
+    ...Array.from({ length: 6 }, (_, index): Glyph => {
+      const angle = -TURN / 4 + (index / 6) * TURN;
+      return {
+        line: [
+          [Math.cos(angle) * 1.6, Math.sin(angle) * 1.6],
+          [Math.cos(angle) * 2.9, Math.sin(angle) * 2.9],
+        ],
+      };
+    }),
+  ],
+  // Two chevrons closing on a point.
+  "the pinch": [
+    {
+      line: [
+        [-2.8, -2.0],
+        [-1.0, 0],
+        [-2.8, 2.0],
+      ],
+    },
+    {
+      line: [
+        [2.8, -2.0],
+        [1.0, 0],
+        [2.8, 2.0],
+      ],
+    },
+    { dot: [0, 0, 0.9] },
   ],
 };
 

@@ -10,11 +10,12 @@ import {
   MIGHTY_WAS_VORIZUN,
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
+import { AGONY_PINCH, SPIRIT_GATHER } from "../spirit-channel.js";
 import { guardSpell } from "../spirit-guards.js";
 import { handHeal } from "../spirit-heals.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
-import { weaponSpell } from "../spirit-weapons.js";
+import { WEAPON_LAY, weaponSpell } from "../spirit-weapons.js";
 
 export const RITUALIST_SIGNATURES: SignatureTable = {
   // Communing board A, the holders (#5511): the bind; the spirit's looks are keyed on its body.
@@ -84,4 +85,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.mending-grip": handHeal("mending-grip"),
   "ritualist.soothing-memories": handHeal("soothing-memories"),
   "ritualist.ghostmirror-light": handHeal("ghostmirror-light"),
+  // Channeling board F, the spirits (#5635): Gaze of Fury lays its chain along the facing to the
+  // spirit it turns, the three binds; Agony pinches each foe a pulse hurt, the signet gathers ash
+  // into its caster's hand on Energy. The shots, the burst and the turn read their messages.
+  "ritualist.gaze-of-fury": { cast: WEAPON_LAY },
+  "ritualist.bloodsong": BINDING_RITUAL,
+  "ritualist.destruction": BINDING_RITUAL,
+  "ritualist.agony": { cast: SPIRIT_BIND, impact: AGONY_PINCH },
+  "ritualist.signet-of-spirits": { impact: SPIRIT_GATHER },
 };

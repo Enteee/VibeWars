@@ -12,6 +12,8 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
+import { drink, SHARD_DROP, SHARD_LEN, SHARD_W } from "./spirit-channel-vocab.js";
+import { lineOf, MEND_SPREAD, mendThread } from "./spirit-mend-vocab.js";
 import {
   along,
   ashBand,
@@ -433,7 +435,10 @@ export function spiritChanges<T extends SpiritBody>(
 
 // --- The shooters' lands and Restoration's burst (#5512) ---------------------------
 
-/** The six binding spirits that shoot: their own weapon message carries their land. */
+/**
+ * The binding spirits that shoot: their own weapon message carries their
+ * land. Board A's six, and Channeling board F's Fury and Bloodsong (#5635).
+ */
 export const SPIRIT_SHOOTERS: ReadonlySet<string> = new Set([
   "ritualist.pain",
   "ritualist.anguish",
@@ -441,6 +446,8 @@ export const SPIRIT_SHOOTERS: ReadonlySet<string> = new Set([
   "ritualist.dissonance",
   "ritualist.disenchantment",
   "ritualist.wanderlust",
+  "ritualist.gaze-of-fury",
+  "ritualist.bloodsong",
 ]);
 
 /** How long a land plays, s; the shooter's lit mark is `LIT_SECONDS`. */
@@ -459,7 +466,7 @@ export interface SpiritShot {
   readonly spiritId: string;
   /** The skill that summoned the shooter: one of `SPIRIT_SHOOTERS`. */
   readonly kind: string;
-  /** The body it landed on: the first `damage`'s, else the first payoff's. */
+  /** The body it landed on: Bloodsong's `life-stolen`'s, else the first `damage`'s, else the first payoff's. */
   readonly targetId: string | undefined;
   /** Its `damage` events on the target: Anguish's double is 2. */
   readonly damages: number;
@@ -468,6 +475,10 @@ export interface SpiritShot {
   readonly interrupted: boolean;
   readonly removed: boolean;
   readonly knockedDown: boolean;
+  /** Bloodsong's drink (#5635): a `life-stolen` on the target. */
+  readonly drank: boolean;
+  /** Bloodsong's steal back (#5635): a `heal` on the spirit itself in the same message, as it drank. */
+  readonly stoleBack: boolean;
   /** The health it paid for the shot, its `sacrifice` on itself (Wanderlust's 54); 0 for none. */
   readonly sacrifice: number;
 }
@@ -478,6 +489,8 @@ const PAYOFF: Readonly<Record<string, string>> = {
   "ritualist.dissonance": "interrupted",
   "ritualist.disenchantment": "status-removed",
   "ritualist.wanderlust": "knocked-down",
+  // Its blow deals 0 and logs no `damage` (#5635): the steal is the land.
+  "ritualist.bloodsong": "life-stolen",
 };
 
 /**
@@ -504,9 +517,12 @@ export function spiritShotOf(
       event.kind === PAYOFF[kind] &&
       (event.kind !== "status-applied" || event.statusId === "blind"),
   );
+  const payoffTarget = payoff !== undefined && "targetId" in payoff ? payoff.targetId : undefined;
+  // Bloodsong's drink is preferred over a `damage` that also lands (#5635): its target is the steal's.
   const targetId =
+    (PAYOFF[kind] === "life-stolen" ? payoffTarget : undefined) ??
     message.events.find((event) => event.kind === "damage")?.targetId ??
-    (payoff !== undefined && "targetId" in payoff ? payoff.targetId : undefined);
+    payoffTarget;
   const on = (kinds: string): boolean =>
     PAYOFF[kind] === kinds &&
     payoff !== undefined &&
@@ -520,6 +536,7 @@ export function spiritShotOf(
       event.kind === "sacrifice" && event.targetId === spiritId ? sum + event.amount : sum,
     0,
   );
+  const drank = on("life-stolen");
   const shot = {
     spiritId,
     kind,
@@ -529,10 +546,18 @@ export function spiritShotOf(
     interrupted: on("interrupted"),
     removed: on("status-removed"),
     knockedDown: on("knocked-down"),
+    drank,
+    stoleBack:
+      drank && message.events.some((event) => event.kind === "heal" && event.targetId === spiritId),
     sacrifice,
   };
   const landed =
-    damages > 0 || shot.blinded || shot.interrupted || shot.removed || shot.knockedDown;
+    damages > 0 ||
+    shot.blinded ||
+    shot.interrupted ||
+    shot.removed ||
+    shot.knockedDown ||
+    shot.drank;
   return landed || sacrifice > 0 ? shot : undefined;
 }
 
@@ -590,8 +615,12 @@ function heightOf(body: LandBody, share: number): Point {
  * `shot`'s land on `target`, `t` 0..1 over `LAND_SECONDS`, shot from
  * `from` (the shooter's feet; straight on when unknown): on `air` the
  * puff, the second shard, the band, the chord and the torn ring, on
- * `ground` the pin. Under reduced motion each is a still held the whole
- * land, the torn ring at its half-way frame; the puff, one frame.
+ * `ground` the pin. Bloodsong's drink (#5635) takes the puff's place on
+ * `air`, and its steal back runs on `ground` from the target's feet to the
+ * shooter's, `fromTall` px high, the mend climbing it on `air`, only on its
+ * heal and with the shooter known. Under reduced motion each is a still
+ * held the whole land, the torn ring at its half-way frame, the steal back
+ * laid whole; the puff, one frame.
  */
 export function paintSpiritLand(
   air: SignaturePainter,
@@ -602,12 +631,29 @@ export function paintSpiritLand(
   t: number,
   reducedMotion: boolean,
   seed: number,
+  fromTall?: number,
 ): void {
   const k = clamp01(t);
   const fade = 1 - clamp01((k - 0.7) / 0.3);
   const d = from === undefined ? { x: 0, y: 1 } : dir(from, target.at);
   const hit = step(heightOf(target, HIT_AT), d, -target.radius * 0.6);
-  if (shot.damages > 0 && (!reducedMotion || k * LAND_SECONDS < PUFF_STILL_SECONDS)) {
+  if (shot.drank) {
+    // The drink is preferred over the plain land whenever the steal landed (#5635).
+    const thrower = from ?? step(target.at, d, -100);
+    drink(air, target, thrower, reducedMotion ? 1 : k, seeded(seed + 37), fade);
+    if (shot.stoleBack && from !== undefined && fromTall !== undefined) {
+      mendThread(
+        ground,
+        air,
+        target.at,
+        from,
+        fromTall,
+        reducedMotion ? 1 : k,
+        seeded(seed + 43),
+        fade,
+      );
+    }
+  } else if (shot.damages > 0 && (!reducedMotion || k * LAND_SECONDS < PUFF_STILL_SECONDS)) {
     puff(air, hit, d, reducedMotion ? 0.3 : k, seeded(seed + 37), fade);
   }
   if (shot.kind === "ritualist.anguish" && shot.damages >= 2) {
@@ -637,15 +683,31 @@ export function paintSpiritLand(
 /** How long the reduced-motion puff shows, s: one frame at the slowest frame the scene draws. */
 const PUFF_STILL_SECONDS = 0.05;
 
-/** Everything a land may paint on a body at `at`, `tall` px high and `radius` round. */
-export function landBounds({ at, tall, radius }: LandBody): Box {
+/**
+ * Everything a land may paint on a body at `at`, `tall` px high and
+ * `radius` round; with `back`, Bloodsong's shooter (#5635), its steal back
+ * along the ground to it and the mend climbing it.
+ */
+export function landBounds({ at, tall, radius }: LandBody, back?: LandBody): Box {
   const side = Math.max(radius + DRIFT_REACH, radius + 9 + 2, LAND_SPAN + 6);
-  const below = Math.max(radius * 0.6 + 7 + 2, (radius + 9) * 0.45 + 2);
-  return {
+  // The drink's shard thrown from straight under, and its flakes pulled out toward a shooter below.
+  const drunk = radius * 0.45 + SHARD_LEN + SHARD_W + SHARD_DROP + 2;
+  const below = Math.max(radius * 0.6 + 7 + 2, (radius + 9) * 0.45 + 2, drunk + 6);
+  const land: Box = {
     left: at.x - side,
     top: at.y - Math.max(tall * HIT_AT, tall * EYES_AT) - DRIFT_REACH - 4,
     right: at.x + side,
     bottom: at.y + below + 2,
+  };
+  if (back === undefined) {
+    return land;
+  }
+  const spread = MEND_SPREAD + 2;
+  return {
+    left: Math.min(land.left, back.at.x - spread),
+    top: Math.min(land.top, lineOf(back.at, back.tall) - 1),
+    right: Math.max(land.right, back.at.x + spread),
+    bottom: Math.max(land.bottom, back.at.y + back.tall * 0.2 + 9),
   };
 }
 
