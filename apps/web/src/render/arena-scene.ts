@@ -281,6 +281,16 @@ import {
   windLook,
 } from "./spirit-bindings.js";
 import {
+  type BurstUrn,
+  type DestructionBurst,
+  paintBlownLid,
+  paintDestructionBurst,
+  paintSpiritTurn,
+  SHARDS_SECONDS,
+  turnBounds,
+  turnLook,
+} from "./spirit-channel.js";
+import {
   type CollarBody,
   collarBounds,
   CONSUMED_SECONDS,
@@ -1892,9 +1902,23 @@ export class ArenaScene extends Phaser.Scene {
     readonly shot: SpiritShot;
     readonly target: LandBody & { readonly id: string; readonly layer: number };
     readonly from: { readonly x: number; readonly y: number } | undefined;
+    /** How tall the shooter stands, px, for Bloodsong's steal back to climb it (#5635); unknown once gone. */
+    readonly fromTall: number | undefined;
     readonly startedAt: number;
     readonly seed: number;
   }[] = [];
+  /** Destruction's shards playing (#5635): its urn where it last stood, if found uniquely, and the struck ids. */
+  private spiritShards: {
+    readonly urn: (BurstUrn & { readonly layer: number }) | undefined;
+    readonly struck: readonly string[];
+    readonly startedAt: number;
+    readonly seed: number;
+  }[] = [];
+  /**
+   * The spirits Gaze of Fury destroyed (#5635), by id: each one's wind draws the turn, read every
+   * frame, so the cast message may come before or after the snapshot it leaves in.
+   */
+  private readonly spiritTurned = new Set<string>();
   /** Restoration's bursts playing (#5512): the urn where it last stood, if known, and the raised ids. */
   private spiritBursts: {
     readonly urn:
@@ -2528,7 +2552,8 @@ export class ArenaScene extends Phaser.Scene {
 
   /**
    * A spirit paid `amount` health for `statusId` (#5511): it crumbles onto its pile and its mark
-   * lights. Rejuvenation's payment sheds one flake, whatever the amount (#5570).
+   * lights. Rejuvenation's payment sheds one flake, whatever the amount (#5570), and so does
+   * Agony's (#5635): `paymentCrumble`'s quiet rule, keyed on the status id.
    */
   private crumbleSpirit(spiritId: string, amount: number, statusId: string | undefined): void {
     const crumble = paymentCrumble(statusId, amount, this.spiritPiles.get(spiritId) ?? 0);
@@ -2564,13 +2589,42 @@ export class ArenaScene extends Phaser.Scene {
       return;
     }
     this.spiritSeed += 1;
+    const shooter = this.drawnActors.find((actor) => actor.id === shot.spiritId);
     this.spiritLands.push({
       shot,
       target: this.landBody(target),
-      from: this.drawnActors.find((actor) => actor.id === shot.spiritId)?.position,
+      from: shooter?.position,
+      fromTall: shooter === undefined ? undefined : this.spiritTall(shooter.id, shooter.radius),
       startedAt: this.now,
       seed: this.spiritSeed,
     });
+  }
+
+  public addDestructionBurst(burst: DestructionBurst): void {
+    // Destruction leaves in its burst's own step: just gone or on its wind first, then drawn still.
+    // Two of one owner's found together fly no shard: each stands alone at its foe (#5635).
+    const urn = lidUrnOf<SpiritSeen | RenderableActor>(
+      burst.ownerId,
+      [
+        [...this.spiritGone.values(), ...this.spiritWinds.map((wind) => wind.seen)],
+        this.drawnActors.filter((actor) => actor.creatureLook === BINDING_LOOK && !actor.dead),
+      ],
+      this.spiritTipped,
+      "ritualist.destruction",
+    );
+    this.spiritSeed += 1;
+    this.spiritShards.push({
+      urn: urn === undefined ? undefined : { at: urn.position, layer: urn.layer },
+      struck: burst.struck,
+      startedAt: this.now,
+      seed: this.spiritSeed,
+    });
+  }
+
+  public addSpiritTurns(ids: readonly string[]): void {
+    for (const id of ids) {
+      this.spiritTurned.add(id);
+    }
   }
 
   public addRestorationBurst(burst: RestorationBurst): void {
@@ -4579,9 +4633,11 @@ export class ArenaScene extends Phaser.Scene {
       this.signetCollars = [];
       this.spiritCrumbles = [];
       this.spiritLands = [];
+      this.spiritShards = [];
       this.spiritBursts = [];
       this.spiritRains = [];
       this.spiritTipped.clear();
+      this.spiritTurned.clear();
       return;
     }
     const { arrived, left, seen } = spiritChanges(this.spiritSeen, this.drawnActors, (actor) =>
@@ -4793,7 +4849,12 @@ export class ArenaScene extends Phaser.Scene {
       const now = drawnBody(land.target.id);
       const target = now === undefined ? land.target : this.landBody(now);
       const ground = this.signatureGroundOf(target.layer);
-      if (ground !== undefined && overlaps(landBounds(target), view)) {
+      // Bloodsong's steal back runs to its shooter and climbs it (#5635): its box holds both ends.
+      const back =
+        land.shot.stoleBack && land.from !== undefined && land.fromTall !== undefined
+          ? { at: land.from, tall: land.fromTall, radius: 0 }
+          : undefined;
+      if (ground !== undefined && overlaps(landBounds(target, back), view)) {
         paintSpiritLand(
           air,
           ground,
@@ -4803,6 +4864,34 @@ export class ArenaScene extends Phaser.Scene {
           t,
           this.reducedMotion,
           land.seed,
+          land.fromTall,
+        );
+      }
+      return true;
+    });
+    this.spiritShards = this.spiritShards.filter((shards) => {
+      const t = (this.now - shards.startedAt) / SHARDS_SECONDS;
+      if (t >= 1) {
+        return false;
+      }
+      // The struck where each stands now; one gone from the frame takes no shard.
+      const drawn = shards.struck.flatMap((id) => {
+        const body = drawnBody(id);
+        return body === undefined ? [] : [body];
+      });
+      // No urn: the shards stand on the layer of the first struck body still drawn.
+      const layer = shards.urn?.layer ?? drawn[0]?.layer;
+      const ground = layer === undefined ? undefined : this.signatureGroundOf(layer);
+      if (ground !== undefined) {
+        paintDestructionBurst(
+          ground,
+          air,
+          shards.urn,
+          drawn.map((body) => this.landBody(body)),
+          t,
+          this.reducedMotion,
+          shards.seed,
+          (box) => overlaps(box, view),
         );
       }
       return true;
@@ -4868,18 +4957,35 @@ export class ArenaScene extends Phaser.Scene {
       const t = (this.now - wind.startedAt) / (WIND_SECONDS + WIND_FADE_SECONDS);
       if (t >= 1) {
         this.spiritTipped.delete(wind.seen.id);
+        this.spiritTurned.delete(wind.seen.id);
         return false;
       }
       const ground = this.signatureGroundOf(wind.seen.layer);
       const frame = this.spiritFrame(wind.body, wind.pile);
-      if (ground === undefined || !inView(frame)) {
+      const shown = overlaps(
+        turnBounds(frame.at.x, frame.at.y, frame.tall, Math.abs(frame.bob)),
+        view,
+      );
+      if (ground === undefined || !shown) {
         return true;
       }
-      const look = windLook(t, this.reducedMotion);
-      const left = this.spiritTipped.has(wind.seen.id) ? { ...frame, skillId: undefined } : frame;
-      paintSpiritGround(ground, left, look.taut, look.stanceAlpha);
-      paintWindAsh(air, frame, t);
-      paintSpiritMark(air, frame, false, look.figureAlpha * SPIRIT_MARK_ALPHA);
+      // Destruction throws its lid on every departure (#5635), and carries the swap when Gaze of
+      // Fury destroyed it: no knocked mark then. Another spirit Gaze destroyed leaves on the turn.
+      const blown = wind.seen.creatureSkillId === "ritualist.destruction";
+      const turned = !blown && this.spiritTurned.has(wind.seen.id);
+      const look = turned ? turnLook(t, this.reducedMotion) : windLook(t, this.reducedMotion);
+      if (blown) {
+        paintBlownLid(ground, frame, t, look.stanceAlpha);
+      } else if (turned) {
+        paintSpiritTurn(ground, air, frame, t);
+      } else {
+        const left = this.spiritTipped.has(wind.seen.id) ? { ...frame, skillId: undefined } : frame;
+        paintSpiritGround(ground, left, look.taut, look.stanceAlpha);
+      }
+      if (!turned) {
+        paintWindAsh(air, frame, t);
+        paintSpiritMark(air, frame, false, look.figureAlpha * SPIRIT_MARK_ALPHA);
+      }
       const figure =
         look.figureAlpha > 0 && this.creatureFigures
           ? this.stackAtlas?.frame(

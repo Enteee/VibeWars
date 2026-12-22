@@ -526,15 +526,18 @@ export async function showScene(parent: HTMLElement, given: DiagramScene): Promi
           },
         ]);
         const shooter = shooters[paid % shooters.length] ?? 0;
+        const kind = spiritKinds[shooter] ?? "ritualist.pain";
         viewport.scene.addSpiritShot({
           spiritId: `scene-creature-${String(shooter)}`,
-          kind: spiritKinds[shooter] ?? "ritualist.pain",
+          kind,
           targetId: `scene-${String(paid % setup.participants.length)}`,
           damages: 2,
           blinded: true,
           interrupted: true,
           removed: true,
           knockedDown: true,
+          drank: kind === "ritualist.bloodsong",
+          stoleBack: kind === "ritualist.bloodsong",
           sacrifice: 0,
         });
       }

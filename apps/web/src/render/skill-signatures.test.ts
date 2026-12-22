@@ -131,6 +131,20 @@ describe("the signature registry (#5272)", () => {
     expect(signature?.impact?.casterBounds !== undefined).toBe(threads);
   });
 
+  it.each([
+    ["ritualist.gaze-of-fury", true, false, false],
+    ["ritualist.bloodsong", true, false, false],
+    ["ritualist.destruction", true, false, false],
+    ["ritualist.agony", true, true, false],
+    ["ritualist.signet-of-spirits", false, true, true],
+  ])("resolves %s, only the signet drawing at its caster (#5635)", (id, cast, impact, atCaster) => {
+    const signature = signatureOf(id);
+    expect(signature).toBeDefined();
+    expect(signature?.cast !== undefined).toBe(cast);
+    expect(signature?.impact !== undefined).toBe(impact);
+    expect(signature?.impact?.casterBounds !== undefined).toBe(atCaster);
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -231,6 +245,10 @@ describe("the signature registry (#5272)", () => {
  * from, each a still for its life under reduced motion, spirit-pacts.test.ts.
  * So is Pestilence's catch (#5623), drawn only on a hit that caught a
  * condition: steel-winds.test.ts tests it.
+ * So are Channeling's Agony and Signet of Spirits (#5635): Agony's pinch drawn
+ * only on a hit that lost health, the signet's gather only with the frame's
+ * `energy`, each a still for its life under reduced motion:
+ * spirit-channel.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -392,6 +410,8 @@ const FLOURISHES: readonly string[] = [
   "ritualist.death-pact-signet",
   "ritualist.spiritleech-aura",
   "ranger.pestilence",
+  "ritualist.agony",
+  "ritualist.signet-of-spirits",
 ];
 
 /**

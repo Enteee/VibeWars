@@ -146,8 +146,9 @@ describe("the menders' kinds (#5570)", () => {
     for (const [id, kind] of Object.entries(BOARD_A)) {
       expect(SPIRIT_KINDS[id], id).toEqual(kind);
     }
-    expect(Object.keys(SPIRIT_KINDS).sort()).toEqual(
-      [...Object.keys(BOARD_A), ...Object.keys(MENDERS)].sort(),
+    // The whole table, board F's channelers with it, is spirit-channel.test.ts's (#5635).
+    expect(Object.keys(SPIRIT_KINDS)).toEqual(
+      expect.arrayContaining([...Object.keys(BOARD_A), ...Object.keys(MENDERS)]),
     );
   });
 
