@@ -270,6 +270,8 @@ describe("the signature registry (#5272)", () => {
  * still for its life under reduced motion: spirit-riders.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
+ * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
+ * steel-blocks.test.ts tests it.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -441,6 +443,7 @@ const FLOURISHES: readonly string[] = [
   "ritualist.weapon-of-fury",
   "warrior.bonettis-defense",
   "warrior.wary-stance",
+  "warrior.deflect-arrows",
 ];
 
 /**
