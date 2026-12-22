@@ -454,7 +454,10 @@ export const TAKE: ImpactArt = {
   ...TAKE_BARK,
   life: (frame) => Math.max(TAKE_BARK.life(frame), BREATH.life(frame), GLINT_AT + BLOW_SECONDS),
   paintAir(painter, frame) {
-    BREATH.paintAir(painter, frame);
+    // C's breath holds its last stroke past its fade: the take ends it there.
+    if (frame.age <= BREATH.life(frame)) {
+      BREATH.paintAir(painter, frame);
+    }
     paintGlint(painter, frame);
   },
   bounds(x, y, radius) {
