@@ -116,7 +116,7 @@ export const MOTION = 0x9aa3ad;
 const BEFORE = ACTOR_RADIUS + 9;
 const PAST = ACTOR_RADIUS + 13;
 /** Its height: 3 u over the body's centre, or the knee, 8 u under it, px. */
-const CHEST_UP = 3;
+export const CHEST_UP = 3;
 export const KNEE_DOWN = 8;
 /** Its shallow downward bow at the middle, px. */
 const BOW = 1.4;
@@ -318,7 +318,7 @@ export function cutOf(frame: ImpactFrame, hit: ImpactHit, sword: Sword): Cut {
  * `entry`, arriving level, each point held out of every column, smoothed
  * once and held again, so it steps round a bar and never crosses a line.
  */
-function leadOf(hand: Point, entry: Point, way: number, bands: readonly Band[]): Point[] {
+export function leadOf(hand: Point, entry: Point, way: number, bands: readonly Band[]): Point[] {
   const bend = { x: entry.x - way * LEAD_BACK, y: entry.y };
   const raw: Point[] = [];
   for (let index = 0; index <= LEAD_POINTS; index += 1) {
@@ -449,7 +449,7 @@ function paintTurned(painter: SignaturePainter, cut: Cut, alpha: number): void {
 }
 
 /** The tendon parted at the far rim: two short iron strokes, lit-ended, pried apart across the line. */
-function paintTendon(painter: SignaturePainter, cut: Cut, alpha: number): void {
+export function paintTendon(painter: SignaturePainter, cut: Cut, alpha: number): void {
   const knee = onLine(cut, cut.centre.x + cut.way * (ACTOR_RADIUS - TENDON_IN));
   for (const side of [-1, 1]) {
     const ends = [
@@ -850,7 +850,7 @@ const SPLASH_POINTS = 10;
 /** Its most off level, rad. */
 export const SPLASH_TILT = 0.45;
 /** Its heights tried in turn: the chest, the waist, the knee, under the foe's centre, px. */
-const SPLASH_DROPS = [-CHEST_UP, 4, KNEE_DOWN] as const;
+export const SPLASH_DROPS = [-CHEST_UP, 4, KNEE_DOWN] as const;
 /** How far in along its line it may slide: its needle still inside the disc, 1 u short of the far rim, px. */
 const SPLASH_SLIDE = 2 * ACTOR_RADIUS - SPLASH_IN - SPLASH_HALF - 1;
 /** How long a splash cut holds and fades, s. */

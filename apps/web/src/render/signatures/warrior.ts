@@ -86,10 +86,14 @@ import {
 } from "../steel-blocks.js";
 import {
   BALANCED_STANCE,
+  DESPERATION_BLOW,
   HEALING_SIGNET,
+  SHOVE,
   SOLDIERS_SPEED,
   SOLDIERS_STANCE,
+  SOLDIERS_STRIKE,
   STEADY_STANCE,
+  THRILL_OF_VICTORY,
 } from "../steel-footing.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 import {
@@ -261,4 +265,10 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.steady-stance": STEADY_STANCE,
   "warrior.soldiers-stance": SOLDIERS_STANCE,
   "warrior.soldiers-speed": SOLDIERS_SPEED,
+  // Tactics: the blows (#5617).
+  "warrior.thrill-of-victory": THRILL_OF_VICTORY,
+  "warrior.desperation-blow": DESPERATION_BLOW,
+  "warrior.soldiers-strike": SOLDIERS_STRIKE,
+  "warrior.drunken-blow": DESPERATION_BLOW,
+  "warrior.shove": SHOVE,
 };

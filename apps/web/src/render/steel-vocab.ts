@@ -480,16 +480,22 @@ function stampSize(k: number): { readonly across: number; readonly band: number 
 export const STAMP_REACH = ACTOR_RADIUS + 10 + 7 + 1;
 
 /**
- * The stamp: the weight on the floor behind the foe at `feet`, opening
- * toward the Warrior's `from`: 1 a blow, 1.4 the heavy blows, 2 a full ring.
+ * K's clamp on a stamp or a fall (#5617): the whole of it flattened about
+ * the feet by `flat`, then only the ring segments and ticks whose every
+ * point `keep` holds are drawn. The painter has no mask: it cuts by segment.
  */
-export function paintStamp(
-  painter: SignaturePainter,
+export interface StampClamp {
+  readonly flat: number;
+  readonly keep: (p: Point) => boolean;
+}
+
+/** The stamp's band, outer and inner, and its rim, round `feet` opening toward `from` at weight `k`, flattened by `flat`. */
+export function stampRing(
   feet: Point,
   from: Point,
   k: number,
-  alpha: number,
-): void {
+  flat = 1,
+): { readonly outer: Point[]; readonly inner: Point[]; readonly rim: Point[] } {
   const facing = Math.atan2((feet.y - from.y) / FLAT, feet.x - from.x);
   const { across, band } = stampSize(k);
   const span = k >= 2 ? TURN : Math.PI * (0.55 + 0.15 * k);
@@ -501,39 +507,83 @@ export function paintStamp(
     const angle = facing - span / 2 + (span * index) / count;
     const c = Math.cos(angle);
     const s = Math.sin(angle);
-    outer.push({ x: feet.x + c * (across + band), y: feet.y + s * (across + band) * FLAT });
-    inner.push({ x: feet.x + c * across, y: feet.y + s * across * FLAT });
+    outer.push({ x: feet.x + c * (across + band), y: feet.y + s * (across + band) * FLAT * flat });
+    inner.push({ x: feet.x + c * across, y: feet.y + s * across * FLAT * flat });
     rim.push({
       x: feet.x + c * (across + band + 0.9),
-      y: feet.y + s * (across + band + 0.9) * FLAT,
+      y: feet.y + s * (across + band + 0.9) * FLAT * flat,
     });
   }
-  painter.fillStyle(IRON_DARK, 0.95 * alpha);
-  painter.fillPoints([...outer, ...inner.slice().reverse()], true);
-  stroke(painter, rim, 1.6, RIM, 0.9 * alpha);
+  return { outer, inner, rim };
 }
 
-/** The fall: the stamp closed at 2 and three iron ticks thrown off its far side. */
+/**
+ * The stamp: the weight on the floor behind the foe at `feet`, opening
+ * toward the Warrior's `from`: 1 a blow, 1.4 the heavy blows, 2 a full ring.
+ * Under K's `clamp`, flattened, and drawn segment by segment where it keeps.
+ */
+export function paintStamp(
+  painter: SignaturePainter,
+  feet: Point,
+  from: Point,
+  k: number,
+  alpha: number,
+  clamp?: StampClamp,
+): void {
+  const { outer, inner, rim } = stampRing(feet, from, k, clamp?.flat);
+  painter.fillStyle(IRON_DARK, 0.95 * alpha);
+  if (clamp === undefined || [...outer, ...inner, ...rim].every((p) => clamp.keep(p))) {
+    painter.fillPoints([...outer, ...inner.slice().reverse()], true);
+    stroke(painter, rim, 1.6, RIM, 0.9 * alpha);
+    return;
+  }
+  const runs: Point[][] = [];
+  let run: Point[] = [];
+  for (let index = 0; index < rim.length - 1; index += 1) {
+    const quad = [outer[index], outer[index + 1], inner[index + 1], inner[index]];
+    const lip = [rim[index], rim[index + 1]];
+    const parts = [...quad, ...lip].filter((p): p is Point => p !== undefined);
+    if (parts.length < 6 || !parts.every((p) => clamp.keep(p))) {
+      run = [];
+      continue;
+    }
+    painter.fillPoints(parts.slice(0, 4), true);
+    if (run.length === 0) {
+      runs.push(run);
+      run.push(...parts.slice(4));
+    } else {
+      run.push(...parts.slice(5));
+    }
+  }
+  for (const kept of runs) {
+    stroke(painter, kept, 1.6, RIM, 0.9 * alpha);
+  }
+}
+
+/**
+ * The fall: the stamp closed at 2 and three iron ticks thrown off its far
+ * side. Under K's `clamp`, the ticks flattened with the ring, and a tick
+ * with a point it does not keep cut away.
+ */
 export function paintFall(
   painter: SignaturePainter,
   feet: Point,
   from: Point,
   seed: number,
   alpha: number,
+  clamp?: StampClamp,
 ): void {
-  paintStamp(painter, feet, from, 2, alpha);
+  paintStamp(painter, feet, from, 2, alpha, clamp);
   const facing = Math.atan2((feet.y - from.y) / FLAT, feet.x - from.x);
   for (let index = 0; index < 3; index += 1) {
     const angle = facing + (index - 1) * 0.5 + (noise(seed, 900 + index) - 0.5) * 0.2;
-    const way = { x: Math.cos(angle), y: Math.sin(angle) * FLAT };
+    const way = { x: Math.cos(angle), y: Math.sin(angle) * FLAT * (clamp?.flat ?? 1) };
     const start = step(feet, way, ACTOR_RADIUS + 10);
-    stroke(
-      painter,
-      [start, step(start, way, 4 + noise(seed, 910 + index) * 3)],
-      1.6,
-      IRON,
-      0.95 * alpha,
-    );
+    const tick = [start, step(start, way, 4 + noise(seed, 910 + index) * 3)];
+    if (clamp !== undefined && !tick.every((p) => clamp.keep(p))) {
+      continue;
+    }
+    stroke(painter, tick, 1.6, IRON, 0.95 * alpha);
   }
 }
 

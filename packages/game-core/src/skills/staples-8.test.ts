@@ -346,4 +346,18 @@ describe("Shove (#2278)", () => {
       expect.objectContaining({ kind: "knocked-down", targetId: "foe" }),
     );
   });
+  it("logs the stance's removal before the knockdown, in one message (#5617)", () => {
+    const match = arena([SHOVE], R12);
+    get(match, "foe").statuses.apply("balanced-stance", 30, "foe", NO_RANKS);
+    const entries = cast(match, "c", 0, "foe", 1.2).filter((entry) => entry.skillId === SHOVE);
+    expect(entries).toHaveLength(1);
+    const kinds = (entries[0]?.events ?? [])
+      .filter((event) => event.targetId === "foe")
+      .map((event) =>
+        event.kind === "status-removed" ? `${event.kind}:${event.statusId}` : event.kind,
+      );
+    const removed = kinds.indexOf("status-removed:balanced-stance");
+    expect(removed).toBeGreaterThanOrEqual(0);
+    expect(kinds.indexOf("knocked-down")).toBeGreaterThan(removed);
+  });
 });
