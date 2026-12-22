@@ -85,7 +85,7 @@ describe("the worn guards (#5600)", () => {
       expect(signature?.onBody?.end, id).toBeDefined();
       expect(signature?.cast, id).toBeUndefined();
       expect(signature?.groundPulse, id).toBeUndefined();
-      expect(signature?.emptyTarget, id).toBeUndefined();
+      expect(signature?.impact?.emptyTarget, id).toBeUndefined();
       expect(signature?.impact !== undefined, id).toBe(GLINTS.includes(id));
       expect(statusOf(id)).toBe(id.slice("warrior.".length));
     }
