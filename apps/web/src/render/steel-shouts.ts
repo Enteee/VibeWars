@@ -1,0 +1,400 @@
+/**
+ * The Steel shouts (#5629), after `docs/art/5273-steel-shouts-study.md`:
+ * board L, Tactics, the orders heard. The party shouts:
+ *
+ * - **The order bark** (Watch Yourself!, "Charge!", "Retreat!", "Shields
+ *   Up!"): C2's bark on the renderer's ring, along the shouter's facing,
+ *   "Charge!"'s with A's gold hairline (`bark("order", true)`).
+ * - **The rally plate**: one small iron-outlined steel plate on the body's
+ *   own rim (C's rim band, r-4.5..r-0.5), ±0.24 rad wide, lit on its outer
+ *   edge, with the status's shape engraved in iron at its middle: an eye
+ *   (Watch Yourself!), a chevron out ("Charge!", with A's gold hairline), a
+ *   chevron in ("Retreat!"), a bracket ("Shields Up!"). In game it reads
+ *   only as "under a shout"; which shout is the status icon's to say.
+ * - **The place** (`rallyPlaces`): a function of the facing alone, mid the
+ *   free run of the rim just past C's front place, clear of the top, C2's
+ *   stitches, Endure Pain's wide yoke, C's front sliver and the pennant's
+ *   root; it crossfades to the run behind the front place where that run
+ *   closes, and jumps only at C's own flips.
+ * - **The stacking rule**: one plate per body, the first rally id in `worn`
+ *   (sorted by id), as Arcane's burdens pick their owner.
+ * - **The moving edge** ("Charge!", "Retreat!"): the plate's outer edge lit
+ *   spark-white while the body moves. A state, never the 33%.
+ * - **The break** (Watch Yourself! spent by its last counted attack): the
+ *   plate cracks across its middle and its halves slide apart and fade,
+ *   250 ms, owner or not. Otherwise C2's 300 ms fade, only when no other
+ *   rally status is left to take the plate.
+ *
+ * No amount drives a look.
+ */
+
+import type { OnBodyArt, OnBodyFrame, Point, SignaturePainter } from "./skill-signatures.js";
+import {
+  arc,
+  backOf,
+  frontOf,
+  on,
+  poleAngle,
+  RIM_IN,
+  RIM_OUT,
+  SLIVER_SPAN,
+  THREAD_SPAN,
+  TOP_FREE,
+  UP,
+  WIDE_SPAN,
+  POLE_HALF,
+  wrap,
+} from "./steel-signets.js";
+import { FADE_SECONDS, spentOf } from "./steel-stances.js";
+import { ELITE_GOLD, IRON, IRON_DARK, SPARK, STEEL, STEEL_EDGE, stroke } from "./steel-vocab.js";
+
+/** The four party shouts' plates: an eye, a chevron out, a chevron in, a bracket. */
+export type RallyKind = "watch" | "charge" | "retreat" | "shields";
+
+/**
+ * The rally statuses with a registered look, sorted by id as `worn` is, and
+ * each one's shape. Only those with a look: an id here that paints nothing
+ * would take the plate from the one that does.
+ */
+export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
+  ["charge", "charge"],
+  ["retreat", "retreat"],
+  ["shields-up", "shields"],
+  ["watch-yourself", "watch"],
+]);
+
+/** The plate's half-width round the rim, rad. */
+export const PLATE_HALF = 0.24;
+/** The place search: its step and how far round the front place it looks, rad. */
+const SEARCH_STEP = 0.01;
+const SEARCH_REACH = 1.9;
+/** The free run's width under which the plate crossfades to the run behind, rad. */
+export const FADE_RUN = 0.25;
+/** The plate's lit outer edge and the moving edge, in from the body's edge, u. */
+const LIT_AT = 1.0;
+const MOVING_AT = 0.7;
+/** The engraved shape's middle and Charge's hairline, in from the body's edge, u. */
+const GLYPH_AT = 2.5;
+const HAIR_AT = 4.0;
+/** How much of the plate's width its lit edge and hairline run. */
+const LIT_SHARE = 0.8;
+const OUTLINE = 0.8;
+const EDGE = 0.5;
+const ENGRAVE = 0.75;
+const HAIR = 0.5;
+const MOVING_WIDTH = 0.9;
+const ARC_STEPS = 6;
+/** The break's life, s; its first gap and its slide along the rim, rad; how much the halves fade. */
+export const BREAK_SECONDS = 0.25;
+const BREAK_GAP = 0.04;
+export const BREAK_SLIDE = 0.2;
+const BREAK_FADE = 0.8;
+const CRACK = 0.9;
+
+/** The plate's owner among `worn`: the first rally id in it, as the renderer sorts it. */
+export function rallyOwner(worn: readonly string[]): string | undefined {
+  return worn.find((id) => RALLY.has(id));
+}
+
+/** A keep-out round the rim: no plate centre within `keep` rad of `centre`. */
+interface KeepOut {
+  readonly centre: number;
+  readonly keep: number;
+}
+
+const TURN = Math.PI * 2;
+
+/** `a` taken round into [0, 2π). */
+function turned(a: number): number {
+  return ((a % TURN) + TURN) % TURN;
+}
+
+/**
+ * The plate centre's five keep-outs for a body facing `facing`: the top, C2's
+ * stitches, Endure Pain's wide yoke, C's front sliver and the pennant's root,
+ * each where C slides it, widened by the plate's half-width.
+ */
+function keepOuts(facing: Point): KeepOut[] {
+  return [
+    { centre: UP, keep: TOP_FREE + PLATE_HALF },
+    { centre: backOf(facing, THREAD_SPAN), keep: THREAD_SPAN + PLATE_HALF },
+    { centre: backOf(facing, WIDE_SPAN), keep: WIDE_SPAN + PLATE_HALF },
+    { centre: frontOf(facing, SLIVER_SPAN), keep: SLIVER_SPAN + PLATE_HALF },
+    { centre: poleAngle(facing), keep: POLE_HALF + PLATE_HALF },
+  ];
+}
+
+/** Whether the plate's centre may sit at an angle for a body facing `facing`: clear of all five keep-outs. */
+export function rallyFree(facing: Point): (a: number) => boolean {
+  const outs = keepOuts(facing);
+  return (a) => outs.every(({ centre, keep }) => Math.abs(wrap(a - centre)) >= keep);
+}
+
+/**
+ * The free run of the rim beside the front place, going `way` round from
+ * it, on a `SEARCH_STEP` grid: the first free centre within reach, then on
+ * while it stays free. Its middle and width, rad; `undefined` with nothing
+ * free within reach. Found from the keep-outs' edges, not by stepping.
+ */
+function runBeside(
+  outs: readonly KeepOut[],
+  front: number,
+  way: number,
+): { mid: number; width: number } | undefined {
+  // How far round from the front the first free angle lies: out past every keep-out it is in.
+  let out = 0;
+  for (let pass = 0; pass <= outs.length; pass += 1) {
+    let past = 0;
+    for (const { centre, keep } of outs) {
+      const along = wrap(front + way * out - centre) * way;
+      if (Math.abs(along) < keep) {
+        past = Math.max(past, keep - along);
+      }
+    }
+    if (past === 0) {
+      break;
+    }
+    out += past;
+  }
+  const steps = Math.ceil(out / SEARCH_STEP - 1e-9);
+  if (steps * SEARCH_STEP > SEARCH_REACH) {
+    return undefined;
+  }
+  const first = front + way * steps * SEARCH_STEP;
+  // How far on it stays free: to the nearest keep-out's near edge.
+  let room = TURN;
+  for (const { centre, keep } of outs) {
+    room = Math.min(room, turned((centre - first) * way - keep));
+  }
+  const width = Math.floor(room / SEARCH_STEP + 1e-9) * SEARCH_STEP;
+  return { mid: first + (way * width) / 2, width };
+}
+
+/**
+ * Where the plate sits for a body facing `facing`, rad, and each place's
+ * share, summing to 1: mid the free run just past C's front place the
+ * positive way, crossfading (smoothstep on the run's width alone) into mid
+ * the run just behind it as the first narrows under `FADE_RUN`. A function
+ * of the facing alone: no per-body state, no hysteresis.
+ */
+export function rallyPlaces(facing: Point): { angle: number; share: number }[] {
+  const outs = keepOuts(facing);
+  const front = frontOf(facing, SLIVER_SPAN);
+  const ahead = runBeside(outs, front, 1);
+  const behind = runBeside(outs, front, -1);
+  const x = Math.min(1, (ahead?.width ?? 0) / FADE_RUN);
+  const share = behind === undefined ? 1 : x * x * (3 - 2 * x);
+  const places: { angle: number; share: number }[] = [];
+  if (ahead !== undefined && share > 0) {
+    places.push({ angle: ahead.mid, share });
+  }
+  if (behind !== undefined && share < 1) {
+    places.push({ angle: behind.mid, share: 1 - share });
+  }
+  return places;
+}
+
+/** Iron-outlined steel on the rim between `a0` and `a1`. */
+function paintSkin(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  a0: number,
+  a1: number,
+  alpha: number,
+): void {
+  const c = frame.at;
+  const r = frame.radius;
+  const points = [
+    ...arc(c, r - RIM_IN, a0, a1, ARC_STEPS),
+    ...arc(c, r - RIM_OUT, a1, a0, ARC_STEPS),
+  ];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(points, true);
+  painter.lineStyle(OUTLINE, IRON, alpha);
+  painter.strokePoints(points, true);
+}
+
+/**
+ * The engraved shape's strokes on a plate at `a`, in iron: each a run of
+ * points `x` along the rim and `y` out from the body, u, round its middle.
+ */
+export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[][] {
+  const mid = on(frame.at, frame.radius - GLYPH_AT, a);
+  const out = { x: Math.cos(a), y: Math.sin(a) };
+  const along = { x: -Math.sin(a), y: Math.cos(a) };
+  const p = (x: number, y: number): Point => ({
+    x: mid.x + along.x * x + out.x * y,
+    y: mid.y + along.y * x + out.y * y,
+  });
+  if (kind === "watch") {
+    const ring: Point[] = [];
+    for (let index = 0; index <= 12; index += 1) {
+      const q = (index / 12) * Math.PI * 2;
+      ring.push(p(Math.cos(q) * 1.35, Math.sin(q)));
+    }
+    return [ring];
+  }
+  if (kind === "charge") {
+    return [[p(-1.5, -1), p(0, 1), p(1.5, -1)]];
+  }
+  if (kind === "retreat") {
+    return [[p(-1.5, 1), p(0, -1), p(1.5, 1)]];
+  }
+  return [[p(-1.5, -1.1), p(-1.5, 0.7), p(1.5, 0.7), p(1.5, -1.1)]];
+}
+
+/** The eye's iron pupil on a plate at `a`. */
+function pupilOf(frame: OnBodyFrame, a: number): Point[] {
+  const mid = on(frame.at, frame.radius - GLYPH_AT, a);
+  const out = { x: Math.cos(a), y: Math.sin(a) };
+  const along = { x: -Math.sin(a), y: Math.cos(a) };
+  return [
+    [-0.35, -0.35],
+    [0.35, -0.35],
+    [0.35, 0.35],
+    [-0.35, 0.35],
+  ].map(([x = 0, y = 0]) => ({
+    x: mid.x + along.x * x + out.x * y,
+    y: mid.y + along.y * x + out.y * y,
+  }));
+}
+
+/** Whether `kind`'s plate lights its outer edge while the body moves. */
+function movesLit(kind: RallyKind): boolean {
+  return kind === "charge" || kind === "retreat";
+}
+
+/** One plate of `kind` centred on `a`: the skin, its lit edge, the shape, Charge's hairline and the moving edge. */
+function paintPlate(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  kind: RallyKind,
+  a: number,
+  alpha: number,
+): void {
+  const c = frame.at;
+  const r = frame.radius;
+  paintSkin(painter, frame, a - PLATE_HALF, a + PLATE_HALF, alpha);
+  const lit = PLATE_HALF * LIT_SHARE;
+  stroke(painter, arc(c, r - LIT_AT, a - lit, a + lit, ARC_STEPS), EDGE, STEEL_EDGE, alpha);
+  for (const line of glyphOf(kind, frame, a)) {
+    stroke(painter, line, ENGRAVE, IRON, alpha);
+  }
+  if (kind === "watch") {
+    painter.fillStyle(IRON, alpha);
+    painter.fillPoints(pupilOf(frame, a), true);
+  }
+  if (kind === "charge") {
+    stroke(painter, arc(c, r - HAIR_AT, a - lit, a + lit, ARC_STEPS), HAIR, ELITE_GOLD, alpha);
+  }
+  if (frame.moving !== undefined && movesLit(kind)) {
+    stroke(
+      painter,
+      arc(c, r - MOVING_AT, a - PLATE_HALF, a + PLATE_HALF, ARC_STEPS),
+      MOVING_WIDTH,
+      SPARK,
+      alpha,
+    );
+  }
+}
+
+/** The plate of `kind` at each of `rallyPlaces`, at `alpha` times each place's share. */
+function paintRally(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  kind: RallyKind,
+  alpha: number,
+): void {
+  for (const { angle, share } of rallyPlaces(frame.facing)) {
+    paintPlate(painter, frame, kind, angle, alpha * share);
+  }
+}
+
+/**
+ * How far a half slides `way` round the rim from the plate at `a`: `gap`,
+ * or less where the top's keep-out (Arcane's, and every body's r+8 line
+ * above) begins.
+ */
+function slideOf(a: number, way: number, gap: number): number {
+  const ahead = wrap(UP - (a + way * PLATE_HALF)) * way;
+  return ahead > 0 ? Math.max(0, Math.min(gap, ahead - TOP_FREE)) : gap;
+}
+
+/**
+ * The break at `a`, `k` 0..1 through its 250 ms: the plate split across its
+ * middle, an iron-dark crack for the first half, the halves sliding apart
+ * along the rim and fading, never into the rim's top. Nothing thrown off
+ * the body.
+ */
+function paintBreak(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  a: number,
+  k: number,
+  alpha: number,
+): void {
+  const gap = BREAK_GAP + BREAK_SLIDE * k;
+  const fade = alpha * (1 - k * BREAK_FADE);
+  const low = slideOf(a, -1, gap);
+  const high = slideOf(a, 1, gap);
+  paintSkin(painter, frame, a - PLATE_HALF - low, a - low, fade);
+  paintSkin(painter, frame, a + high, a + PLATE_HALF + high, fade);
+  if (k < 0.5) {
+    const c = frame.at;
+    const r = frame.radius;
+    const crack = [
+      on(c, r - RIM_IN + 0.3, a - 0.03),
+      on(c, r - GLYPH_AT, a + 0.03),
+      on(c, r - RIM_OUT - 0.3, a - 0.02),
+    ];
+    stroke(painter, crack, CRACK, IRON_DARK, alpha * (1 - k));
+  }
+}
+
+/** Whether the end frame's `worn` holds a rally id besides its own: the next owner takes the plate. */
+function othersWorn(frame: OnBodyFrame): boolean {
+  return frame.worn.some((id) => id !== frame.statusId && RALLY.has(id));
+}
+
+/** What a plate may paint round a body: its own rim and the outline's half-width. */
+function rallyBounds(x: number, y: number, _tall: number, radius: number) {
+  const reach = radius + OUTLINE;
+  return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+}
+
+/**
+ * A party shout's worn look (#5629): `kind`'s plate on the rim while its
+ * status owns it, and its end, Watch Yourself!'s break or C2's fade.
+ */
+export function rally(kind: RallyKind): OnBodyArt {
+  return {
+    paintUnder() {
+      // The plate is on the rim, over the body.
+    },
+    paintOver(painter, frame) {
+      if (rallyOwner(frame.worn) === frame.statusId) {
+        paintRally(painter, frame, kind, 1);
+      }
+    },
+    bounds: rallyBounds,
+    end: {
+      seconds: FADE_SECONDS,
+      paint(painter, frame, t) {
+        if (kind === "watch" && spentOf(frame)) {
+          const age = t * FADE_SECONDS;
+          if (age > BREAK_SECONDS) {
+            return;
+          }
+          const k = frame.reducedMotion ? 0 : age / BREAK_SECONDS;
+          for (const { angle, share } of rallyPlaces(frame.facing)) {
+            paintBreak(painter, frame, angle, k, share);
+          }
+          return;
+        }
+        if (!frame.reducedMotion && !othersWorn(frame)) {
+          paintRally(painter, frame, kind, 1 - t);
+        }
+      },
+    },
+  };
+}
