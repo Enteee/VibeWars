@@ -70,25 +70,26 @@ export const SETTLE_SECONDS = 0.3;
 
 /**
  * The drawn beast's neck (`stack-beasts.ts`), where its body's top (8 of its
- * 14 lifts) meets its head's underside (10): along its facing in radii, and
- * up from its feet in its height. The collar runs from `NECK_TOP` down to
+ * 14 lifts) meets its head's underside (10), its lifts twelve to a radius:
+ * along its facing and up from its feet, both in radii. A creature's frame
+ * `tall` is its disc's, not its figure's (`bodyTall`), so it is not read. The collar runs from `NECK_TOP` down to
  * `NECK_BOTTOM`, leaning `NECK_LEAN` radii forward at the throat.
  */
 const NECK_FORWARD = 0.78;
-const NECK_TOP = 0.8;
-const NECK_BOTTOM = 0.5;
+const NECK_TOP = 0.85;
+const NECK_BOTTOM = 0.55;
 const NECK_LEAN = 0.08;
 const COLLAR_WIDE = 2.2;
 /** The dark outline round every tawny stroke, u past its width. */
 const OUTLINE = 1.2;
 /**
  * The pendants: the first slot's place along the facing, in radii, under the
- * throat; how far aft each next slot hangs, radii; how high, in the figure's
- * height; and their own height, u.
+ * throat; how far aft each next slot hangs and how high, radii; and their own
+ * height, u.
  */
 const PENDANT_FORWARD = NECK_FORWARD + NECK_LEAN;
 const PENDANT_APART = 0.2;
-const PENDANT_UP = 0.38;
+const PENDANT_UP = 0.42;
 const PENDANT_TALL = 3.2;
 
 /** The fang on the Ranger's rim, u past it: its base and tip, its half-base, its hook. */
@@ -266,12 +267,12 @@ function paintPendant(
 
 // --- The collar --------------------------------------------------------------------
 
-/** A point on the drawn pet, `forward` radii along its facing (squashed as the ground is) and `up` of its height over its feet. */
+/** A point on the drawn pet, `forward` radii along its facing (squashed as the ground is) and `up` radii over its feet. */
 function petPoint(frame: OnBodyFrame, forward: number, up: number): Point {
   const d = forward * frame.radius;
   return {
     x: frame.at.x + frame.facing.x * d,
-    y: frame.at.y + frame.facing.y * d * VIEW_SQUASH - up * frame.tall,
+    y: frame.at.y + frame.facing.y * d * VIEW_SQUASH - up * frame.radius,
   };
 }
 
