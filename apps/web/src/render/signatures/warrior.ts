@@ -84,6 +84,13 @@ import {
   SOLDIERS_DEFENSE,
   WARY_STANCE,
 } from "../steel-blocks.js";
+import {
+  BALANCED_STANCE,
+  HEALING_SIGNET,
+  SOLDIERS_SPEED,
+  SOLDIERS_STANCE,
+  STEADY_STANCE,
+} from "../steel-footing.js";
 import { BULL, ENRAGING, steelStance, STRIKE } from "../steel-stances.js";
 import {
   BARBAROUS_SLICE,
@@ -248,4 +255,10 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.riposte": RIPOSTE,
   "warrior.deadly-riposte": DEADLY_RIPOSTE,
   "warrior.protectors-defense": PROTECTORS_DEFENSE,
+  // Tactics: the worn footing (#5616).
+  "warrior.healing-signet": HEALING_SIGNET,
+  "warrior.balanced-stance": BALANCED_STANCE,
+  "warrior.steady-stance": STEADY_STANCE,
+  "warrior.soldiers-stance": SOLDIERS_STANCE,
+  "warrior.soldiers-speed": SOLDIERS_SPEED,
 };
