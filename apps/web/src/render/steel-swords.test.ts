@@ -1515,10 +1515,12 @@ describe("Swordsmanship, the twin pass, the cut-short and the hundred blades (#5
   });
 
   it("Hundred Blades' splash: one splash cut per struck hit, no lead-in, bite, stamp or crit mark, within 0.45 rad of level", () => {
-    for (const frame of [land(0.05), land(0.05, { critical: true }, NORTH), ringOfFoes(0.05)]) {
+    const ring = ringOfFoes(0.05);
+    for (const frame of [land(0.05), land(0.05, { critical: true }, NORTH), ring]) {
       const drawn = air(HUNDRED, frame);
       const cuts = blades(drawn);
-      expect(cuts).toHaveLength(struck(frame).length);
+      // The ring's foe due north is the one left out, below.
+      expect(cuts).toHaveLength(struck(frame).length - (frame === ring ? 1 : 0));
       for (const cut of cuts) {
         expect(bladeWidth(cut)).toBeLessThanOrEqual(SPLASH_WIDE + 1e-9);
         expect(Math.abs(tiltOf(cut))).toBeLessThanOrEqual(SPLASH_TILT + 1e-9);
@@ -1530,6 +1532,15 @@ describe("Swordsmanship, the twin pass, the cut-short and the hundred blades (#5
       expect(leadIns(drawn)).toEqual([]);
       expect(coloured(drawn, CRIT_FLASH)).toEqual([]);
       expect(ground(HUNDRED, frame)).toEqual([]);
+    }
+    // The ring: seven cuts of eight. The foe due north gets none, its chest, waist and
+    // knee lines each crossing another foe's column; the cut is left out rather than
+    // shortened or tilted to fit (#5593).
+    const ringCuts = blades(air(HUNDRED, ring)).map((mark) => centre(mark.points));
+    expect(ringCuts).toHaveLength(7);
+    const north = { x: WARRIOR.casterFeet.x, y: WARRIOR.casterFeet.y - APART };
+    for (const at of ringCuts) {
+      expect(Math.hypot(at.x - north.x, at.y - north.y)).toBeGreaterThan(25);
     }
     // Through the near rim, the needle inside the disc.
     const [cut] = blades(air(HUNDRED, land(0.05)));
