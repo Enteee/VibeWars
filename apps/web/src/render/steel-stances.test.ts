@@ -576,22 +576,26 @@ describe("the teeth and the stride under the lines (#5714)", () => {
   it("keep their place on the facings that already clear: the teeth full length facing south or west, the stride behind", () => {
     for (const facing of [SOUTH, WEST]) {
       const frame = onBody(12, { facing, tall: FIGURE });
-      expect(teethPlace(frame, FEET, "tooth")).toEqual({ facing, long: 6 });
+      const place = teethPlace(frame, FEET, "tooth");
+      expect(place?.long).toBe(6);
+      expect(place?.facing.x).toBeCloseTo(facing.x);
+      expect(place?.facing.y).toBeCloseTo(facing.y);
       expect(reach(teeth(frame, "tooth"))).toBeCloseTo(R + 6.6);
     }
     // Facing east, standing, the spur sits straight behind; walking north, straight south.
     const standing = stridePlace(onBody(12), FEET);
-    expect(standing?.x).toBeCloseTo(-1);
-    expect(standing?.y).toBeCloseTo(0);
+    expect(standing?.back.x).toBeCloseTo(-1);
+    expect(standing?.back.y).toBeCloseTo(0);
     const walking = stridePlace(onBody(12, WALKING), FEET);
-    expect(walking?.x).toBeCloseTo(0);
-    expect(walking?.y).toBeCloseTo(1);
+    expect(walking?.back.x).toBeCloseTo(0);
+    expect(walking?.back.y).toBeCloseTo(1);
   });
 
   it("shorten the teeth before they move, and slide them down the band, never up, when that is not enough", () => {
     // Facing east the top tooth crosses a southern neighbour's line: shortened, still on the facing.
     const east = teethPlace(onBody(12), FEET, "tooth");
-    expect(east?.facing).toEqual({ x: 1, y: 0 });
+    expect(east?.facing.x).toBeCloseTo(1);
+    expect(east?.facing.y).toBeCloseTo(0);
     expect(east?.long).toBeLessThan(6);
     // Facing north even the band's edge crosses: slid round to the west, down the screen.
     const north = teethPlace(onBody(12, { facing: { x: 0, y: -1 } }), FEET, "tooth");
@@ -599,6 +603,71 @@ describe("the teeth and the stride under the lines (#5714)", () => {
     expect(north?.facing.y).toBeGreaterThan(-1);
     // Facing south, the stride slides off the top of the band.
     const behind = stridePlace(onBody(12, { facing: SOUTH }), FEET);
-    expect(behind?.y).toBeGreaterThan(-1);
+    expect(behind?.back.y).toBeGreaterThan(-1);
+  });
+
+  it("hold still or step one way round at a time while the body turns, each place with its one length, and stay under the lines", () => {
+    const STEP = Math.PI / 16;
+    const angleOf = (p: Point) => Math.atan2(p.y, p.x);
+    const apart = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const fine = Array.from({ length: 720 }, (_, index) => ({
+      x: Math.cos((index * Math.PI) / 360),
+      y: Math.sin((index * Math.PI) / 360),
+    }));
+    for (const tall of [14, FIGURE]) {
+      const over = (all: readonly Point[]) =>
+        all.filter((p) => bodies(tall).some((body) => overBand(p, body)));
+      for (const tooth of TEETH) {
+        const lengths = new Map<number, number>();
+        let jumps = 0;
+        let last: number | undefined;
+        for (const facing of fine) {
+          const frame = onBody(12, { facing, tall });
+          const place = teethPlace(frame, FEET, tooth);
+          const where = `${tooth} facing ${String(angleOf(facing))}, tall ${String(tall)}`;
+          expect(place, where).toBeDefined();
+          if (place === undefined) {
+            continue;
+          }
+          const at = Math.round(angleOf(place.facing) / STEP);
+          expect(lengths.get(at) ?? place.long, where).toBe(place.long);
+          lengths.set(at, place.long);
+          if (last !== undefined && apart(last, angleOf(place.facing)) > STEP + 1e-6) {
+            jumps += 1;
+          }
+          last = angleOf(place.facing);
+          expect(
+            over([...points(teeth(frame, tooth)), ...teethTips(frame, FEET, tooth).flatMap(tick)]),
+            where,
+          ).toEqual([]);
+        }
+        // Past straight up the slide turns the other way round: one flip there, no other.
+        expect(jumps, `${tooth} tall ${String(tall)}`).toBeLessThanOrEqual(1);
+      }
+      for (const moving of [false, true]) {
+        let jumps = 0;
+        let last: number | undefined;
+        for (const facing of fine) {
+          const frame = onBody(12, { facing, moving: moving ? facing : undefined, tall });
+          const place = stridePlace(frame, FEET);
+          const where = `stride facing ${String(angleOf(facing))}, moving ${String(moving)}, tall ${String(tall)}`;
+          expect(place, where).toBeDefined();
+          if (place === undefined) {
+            continue;
+          }
+          if (last !== undefined && apart(last, angleOf(place.back)) > STEP + 1e-6) {
+            jumps += 1;
+          }
+          last = angleOf(place.back);
+          expect(
+            over([...points(stride(frame)), ...strideTip(frame, FEET).flatMap(tick)]),
+            where,
+          ).toEqual([]);
+        }
+        expect(jumps, `stride moving ${String(moving)} tall ${String(tall)}`).toBeLessThanOrEqual(
+          1,
+        );
+      }
+    }
   });
 });

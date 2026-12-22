@@ -191,6 +191,44 @@ function towardBottom(from: Point): Point[] {
   return ways;
 }
 
+/**
+ * `way` turned to the nearest of the fixed ways `SLIDE_STEP` apart round the
+ * band: a worn mark's place depends only on that way, so it holds still
+ * while the body turns within one step and never pulses (#5714).
+ */
+function snapped(way: Point): Point {
+  const index = Math.round(Math.atan2(way.y, way.x) / SLIDE_STEP);
+  return { x: Math.cos(index * SLIDE_STEP), y: Math.sin(index * SLIDE_STEP) };
+}
+
+/** How many places each store keeps before it starts again. */
+const PLACES_KEPT = 512;
+
+/**
+ * `place()` for `key` on `frame` with feet `at`, worked out once into
+ * `store`: the bodies it keeps clear of move only with the bearer, so the
+ * same snapped way, radius, height and feet offset give the same place.
+ */
+function kept<T>(
+  store: Map<string, { readonly place: T }>,
+  frame: OnBodyFrame,
+  at: Point,
+  key: string,
+  place: () => T,
+): T {
+  const full = [key, frame.radius, frame.tall, at.x - frame.at.x, at.y - frame.at.y].join(" ");
+  const known = store.get(full);
+  if (known !== undefined) {
+    return known.place;
+  }
+  const worked = { place: place() };
+  if (store.size >= PLACES_KEPT) {
+    store.clear();
+  }
+  store.set(full, worked);
+  return worked.place;
+}
+
 /** Whether no point of `points` lies over a line of `bodies`. */
 function clearOf(points: readonly Point[], bodies: readonly BarBody[]): boolean {
   return points.every((p) => bodies.every((body) => !overBand(p, body)));
@@ -232,11 +270,10 @@ interface Spur {
 
 /**
  * The stride's spurs round feet `at`, nearest first: on the band at `back`,
- * each further one `SPUR_GAP` further out, pointing along `moving`, or
- * standing one folded spur along `facing`.
+ * each further one `SPUR_GAP` further out, pointing along `way`, two when
+ * moving, or standing one folded spur.
  */
-function spursAt(frame: OnBodyFrame, at: Point, back: Point): Spur[] {
-  const way = frame.moving ?? frame.facing;
+function spursAt(frame: OnBodyFrame, at: Point, { way, back }: StridePlace): Spur[] {
   const shape = frame.moving === undefined ? SPUR_FOLDED : SPUR;
   const count = frame.moving === undefined ? 1 : 2;
   const side = turn(way, Math.PI / 2);
@@ -252,20 +289,33 @@ function spursAt(frame: OnBodyFrame, at: Point, back: Point): Spur[] {
   });
 }
 
+/** Where the stride sits: the `way` its spurs point, snapped, and where round the band they sit. */
+export interface StridePlace {
+  readonly way: Point;
+  readonly back: Point;
+}
+
+const stridePlaces = new Map<string, { readonly place: StridePlace | undefined }>();
+
 /**
  * Where round the band the stride sits (#5714): behind `moving`, or
- * `facing` standing, where every spur and the tick on the first stay under
- * the body's own line and every melee neighbour's; else slid round the band
- * toward the bottom until they do. `undefined` when no place clears.
+ * `facing` standing, snapped, where every spur and the tick on the first
+ * stay under the body's own line and every melee neighbour's; else slid
+ * round the band toward the bottom until they do. `undefined` when no place
+ * clears.
  */
-export function stridePlace(frame: OnBodyFrame, at: Point): Point | undefined {
-  const bodies = meleeBodies(frame);
-  const way = frame.moving ?? frame.facing;
-  return towardBottom({ x: -way.x, y: -way.y }).find((back) => {
-    const spurs = spursAt(frame, at, back);
-    const points = spurs.flatMap((spur) => [spur.tip, spur.left, spur.inner, spur.right]);
-    const first = spurs[0];
-    return first !== undefined && clearOf([...points, ...around(first.tip, TIP_CLEAR)], bodies);
+export function stridePlace(frame: OnBodyFrame, at: Point): StridePlace | undefined {
+  const way = snapped(frame.moving ?? frame.facing);
+  const key = `${String(frame.moving !== undefined)} ${String(way.x)} ${String(way.y)}`;
+  return kept(stridePlaces, frame, at, key, () => {
+    const bodies = meleeBodies(frame);
+    const back = towardBottom({ x: -way.x, y: -way.y }).find((back) => {
+      const spurs = spursAt(frame, at, { way, back });
+      const points = spurs.flatMap((spur) => [spur.tip, spur.left, spur.inner, spur.right]);
+      const first = spurs[0];
+      return first !== undefined && clearOf([...points, ...around(first.tip, TIP_CLEAR)], bodies);
+    });
+    return back === undefined ? undefined : { way, back };
   });
 }
 
@@ -294,36 +344,44 @@ function teethPoints(frame: OnBodyFrame, at: Point, tooth: Tooth, place: TeethPl
   });
 }
 
+const teethPlaces = new Map<string, { readonly place: TeethPlace | undefined }>();
+
 /**
- * Where the teeth of `tooth` sit round feet `at` (#5714): off `facing` at
- * full length where they and the ticks on their tips stay under the body's
- * own line and every melee neighbour's; else shortened toward the band, down
- * to its outer edge; else slid round the band toward the bottom, the
- * longest that clears at the first place any does. `undefined` when none.
+ * Where the teeth of `tooth` sit round feet `at` (#5714): off `facing`,
+ * snapped, at full length where they and the ticks on their tips stay under
+ * the body's own line and every melee neighbour's; else shortened toward the
+ * band, down to its outer edge; else slid round the band toward the bottom,
+ * the longest that clears at the first place any does. `undefined` when none.
+ * Each place round the band has its one length, so a turning body's teeth
+ * shorten or stop, never shrink and spring back.
  */
 export function teethPlace(frame: OnBodyFrame, at: Point, tooth: Tooth): TeethPlace | undefined {
-  const bodies = meleeBodies(frame);
-  const full = TOOTH_SHAPE[tooth].long;
-  const shortest = OUT - TOOTH_BASE;
-  const lengths: number[] = [];
-  for (let long = full; long > shortest; long -= TOOTH_SHORTEN) {
-    lengths.push(long);
-  }
-  lengths.push(shortest);
-  for (const centre of towardBottom(turn(frame.facing, TEETH_TURN))) {
-    const facing = turn(centre, -TEETH_TURN);
-    const clears = (long: number) =>
-      clearOf(teethPoints(frame, at, tooth, { facing, long }), bodies);
-    // The shortest first: where even it crosses, no length here clears.
-    if (!clears(shortest)) {
-      continue;
+  const facing = snapped(frame.facing);
+  const key = `${tooth} ${String(facing.x)} ${String(facing.y)}`;
+  return kept(teethPlaces, frame, at, key, () => {
+    const bodies = meleeBodies(frame);
+    const full = TOOTH_SHAPE[tooth].long;
+    const shortest = OUT - TOOTH_BASE;
+    const lengths: number[] = [];
+    for (let long = full; long > shortest; long -= TOOTH_SHORTEN) {
+      lengths.push(long);
     }
-    const long = lengths.find(clears);
-    if (long !== undefined) {
-      return { facing, long };
+    lengths.push(shortest);
+    for (const centre of towardBottom(turn(facing, TEETH_TURN))) {
+      const laid = turn(centre, -TEETH_TURN);
+      const clears = (long: number) =>
+        clearOf(teethPoints(frame, at, tooth, { facing: laid, long }), bodies);
+      // The shortest first: where even it crosses, no length here clears.
+      if (!clears(shortest)) {
+        continue;
+      }
+      const long = lengths.find(clears);
+      if (long !== undefined) {
+        return { facing: laid, long };
+      }
     }
-  }
-  return undefined;
+    return undefined;
+  });
 }
 
 /** The stride: two spurs on the band's back along `moving`, or one folded behind `facing` standing. */
@@ -334,11 +392,11 @@ export function paintStride(
   elite: boolean,
   alpha: number,
 ): void {
-  const back = stridePlace(frame, at);
-  if (back === undefined) {
+  const place = stridePlace(frame, at);
+  if (place === undefined) {
     return;
   }
-  const spurs = spursAt(frame, at, back);
+  const spurs = spursAt(frame, at, place);
   // The far spur first, so the near one lies over it.
   for (let index = spurs.length - 1; index >= 0; index -= 1) {
     const placed = spurs[index];
@@ -361,8 +419,8 @@ export function paintStride(
 
 /** The stride's first spur's tip round feet `at`, as placed: where board K's drill lights it (#5616). */
 export function strideTip(frame: OnBodyFrame, at: Point): Point[] {
-  const back = stridePlace(frame, at);
-  const first = back === undefined ? undefined : spursAt(frame, at, back)[0];
+  const place = stridePlace(frame, at);
+  const first = place === undefined ? undefined : spursAt(frame, at, place)[0];
   return first === undefined ? [] : [first.tip];
 }
 
