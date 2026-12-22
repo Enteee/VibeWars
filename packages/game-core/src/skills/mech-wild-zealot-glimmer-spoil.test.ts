@@ -182,6 +182,13 @@ describe("Wild Blow (#2282)", () => {
     expect(events).toContainEqual(
       expect.objectContaining({ kind: "damage", targetId: "f", critical: true }),
     );
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        kind: "status-removed",
+        targetId: "f",
+        statusId: "gladiators-defense",
+      }),
+    );
     expect(foe.statuses.has("gladiators-defense")).toBe(false);
   });
 

@@ -292,6 +292,15 @@ describe("Skull Crack (#2181)", () => {
     expect(foe.statuses.has("dazed")).toBe(false);
   });
 
+  it("interrupts an attacking foe's swing and does not daze (#5649)", () => {
+    const foe = body("f");
+    foe.attack = { targetId: "w", swingElapsed: 0.8, unreachableSeconds: 0 };
+    const { events } = attack("warrior.skull-crack", warrior(), foe);
+    expect(events).toContainEqual({ kind: "attack-interrupted", targetId: "f" });
+    expect(events).not.toContainEqual(expect.objectContaining({ kind: "status-applied" }));
+    expect(foe.statuses.has("dazed")).toBe(false);
+  });
+
   it("does nothing when blocked", () => {
     const foe = guarded(body("f"));
     foe.cast.beginCast("elementalist.fireball", "f", 3, undefined);

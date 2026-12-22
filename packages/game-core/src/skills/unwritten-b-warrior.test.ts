@@ -278,6 +278,31 @@ describe("Grapple (#2500)", () => {
     expect(caster.statuses.has("sprint")).toBe(false);
   });
 
+  it("sends both knockdowns and the stance's end in the one use's events (#5649)", () => {
+    const caster = warrior(12);
+    caster.statuses.apply("sprint", 10, caster.id, NO_RANKS);
+    const events = use(GRAPPLE, caster, [body("f")]);
+    const knocked = events.flatMap((event) =>
+      event.kind === "knocked-down" ? [event.targetId] : [],
+    );
+    expect(knocked).toEqual(["f", "w"]);
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "status-removed", targetId: "w", statusId: "sprint" }),
+    );
+  });
+
+  it("in Balanced Stance, knocks the foe down and not its user (#5649)", () => {
+    const caster = warrior(12);
+    caster.statuses.apply("balanced-stance", 10, caster.id, NO_RANKS);
+    const foe = body("f");
+    const events = use(GRAPPLE, caster, [foe]);
+    const knocked = events.flatMap((event) =>
+      event.kind === "knocked-down" ? [event.targetId] : [],
+    );
+    expect(knocked).toEqual(["f"]);
+    expect(caster.knockdownRemaining).toBe(0);
+  });
+
   it("knocks both down with no stance to lose", () => {
     const caster = warrior(12);
     const foe = body("f");
