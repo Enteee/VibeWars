@@ -8,10 +8,13 @@ import {
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyArt,
+  type OnBodyFrame,
   type Point,
   type SignaturePainter,
 } from "./skill-signatures.js";
-import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
+import { bodyArt, hit, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
+import { RIM_IN, RIM_OUT, TOP_FREE, UP } from "./steel-signets.js";
 import { CRIT_FLASH } from "./steel-axe.js";
 import { BLOW_SECONDS, paintWeight, struck } from "./steel-blows.js";
 import { DUST_SHADE } from "./steel-smashes.js";
@@ -20,8 +23,13 @@ import {
   GUARD_OUT,
   KNEE_DOWN,
   MOTION,
+  RETURN_WIDE,
+  RING_OUT,
+  RING_SECONDS,
   SCUFF_HALF,
   SLASH_BITE,
+  SPLASH_TILT,
+  SPLASH_WIDE,
 } from "./steel-swords.js";
 import {
   CASTER_TALL,
@@ -29,6 +37,7 @@ import {
   COLUMN,
   ELITE_GOLD,
   ENERGY,
+  FOE_STEEL,
   IRON,
   lineY,
   overBand,
@@ -1319,3 +1328,396 @@ function nearRim(age: number, field: Partial<ImpactHit>): ImpactFrame[] {
     land(age, field, { hits: [hit({ ...FOE, ...field }), neighbour] }),
   );
 }
+
+const I2_ATTACKS = [
+  "warrior.steelfang-slash",
+  "warrior.dragon-slash",
+  "warrior.savage-slash",
+  "warrior.sun-and-moon-slash",
+] as const;
+const STEELFANG = "warrior.steelfang-slash";
+const DRAGON = "warrior.dragon-slash";
+const SAVAGE = "warrior.savage-slash";
+const SUN_AND_MOON = "warrior.sun-and-moon-slash";
+const HUNDRED = "warrior.hundred-blades";
+const I2 = [...I2_ATTACKS, HUNDRED] as const;
+/** Every field board I2 keys on, at once: both strikes, the cut-short and the crit. */
+const ALL_I2: Partial<ImpactHit> = { critical: true, interrupted: true, damage: 2 };
+/** The fields the board's marks are held to: plain, each alone and at once. */
+const I2_FIELDS: readonly Partial<ImpactHit>[] = [
+  {},
+  { critical: true },
+  { interrupted: true },
+  { damage: 2 },
+  ALL_I2,
+];
+
+/** Eight foes round the Warrior, one on every side, each 38.6 u off, as study row 13. */
+function ringOfFoes(age: number, extra: Partial<ImpactFrame> = {}): ImpactFrame {
+  const feet = WARRIOR.casterFeet;
+  const hits = Array.from({ length: 8 }, (_, index) => {
+    const a = (index * Math.PI) / 4;
+    return hit({
+      at: { x: feet.x + Math.cos(a) * APART, y: feet.y + Math.sin(a) * APART },
+      facing: { x: -Math.cos(a), y: -Math.sin(a) },
+    });
+  });
+  return strike(age, { radius: 14, ...WARRIOR, hits, ...extra });
+}
+
+/** A blade's heel and needle on its middle line: its upper and lower edges meet at the needle. */
+function endsOf(blade: Mark): { heel: Point; tip: Point } {
+  const top = blade.points[0];
+  const bottom = blade.points[blade.points.length - 1];
+  const tip = blade.points[blade.points.length / 2 - 1];
+  if (top === undefined || bottom === undefined || tip === undefined) {
+    throw new Error("no blade");
+  }
+  return { heel: { x: (top.x + bottom.x) / 2, y: (top.y + bottom.y) / 2 }, tip };
+}
+
+/** The angle off level of a blade, from its heel to its needle. */
+function tiltOf(blade: Mark): number {
+  const { heel, tip } = endsOf(blade);
+  return Math.atan2(tip.y - heel.y, Math.abs(tip.x - heel.x));
+}
+
+/** The blade ring's teeth: their steel fills. */
+function teeth(art: OnBodyArt, frame: OnBodyFrame): Mark[] {
+  return blades(
+    marks((painter) => {
+      art.paintUnder(painter, frame);
+      art.paintOver(painter, frame);
+    }),
+  );
+}
+
+/** How far round from screen-up a point lies about `c`, rad, 0..pi. */
+function offUp(c: Point, p: Point): number {
+  const d = Math.atan2(p.y - c.y, p.x - c.x) - UP;
+  return Math.abs(Math.atan2(Math.sin(d), Math.cos(d)));
+}
+
+describe("Swordsmanship, the twin pass, the cut-short and the hundred blades (#5593)", () => {
+  it.each(I2_ATTACKS)("%s: an attack with an impact and nothing else, with casterBounds", (id) => {
+    expect(getSkill(id)?.type).toBe("attack");
+    const signature = signatureOf(id);
+    expect(signature?.impact).toBeDefined();
+    expect(signature?.cast).toBeUndefined();
+    expect(signature?.onBody).toBeUndefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+  });
+
+  it("Hundred Blades: onBody and impact, no cast, the impact with casterBounds and hitBounds", () => {
+    const signature = signatureOf(HUNDRED);
+    expect(getSkill(HUNDRED)?.elite).toBe(true);
+    expect(signature?.onBody).toBeDefined();
+    expect(signature?.impact?.casterBounds !== undefined).toBe(true);
+    expect(signature?.impact?.hitBounds !== undefined).toBe(true);
+    expect(signature?.impact?.emptyTarget).toBeUndefined();
+    expect(signature?.cast).toBeUndefined();
+  });
+
+  it.each(I2_ATTACKS)("%s: one clean cut per struck hit, bite 0.8, stamp 1", (id) => {
+    for (const field of [{}, { critical: true }]) {
+      const drawn = air(id, land(0.05, field));
+      const [blade] = blades(drawn);
+      if (blade === undefined) {
+        throw new Error("no slash");
+      }
+      expect(blades(drawn)).toHaveLength(1);
+      expect(bladeWidth(blade)).toBeLessThanOrEqual(BLADE_WIDE + 1e-9);
+      expect(bites(drawn)).toHaveLength(1);
+      expect(beads(drawn)).toEqual([]);
+      expect(ground(id, land(0.05, field))).toEqual(weight(land(0.05)));
+    }
+    expect(painted(id, land(0.05, { ...ALL_I2, damage: 0 }))).toEqual([]);
+  });
+
+  it("the gold hairline on Dragon Slash alone", () => {
+    for (const id of I2) {
+      const drawn = id === HUNDRED ? air(id, land(0.05)) : air(id, land(0.05, ALL_I2));
+      expect(coloured(drawn, ELITE_GOLD).length > 0, id).toBe(id === DRAGON);
+    }
+  });
+
+  it("Steelfang Slash, Dragon Slash and Savage Slash plain, and Sun and Moon on one strike, paint as 1I1's clean cut", () => {
+    for (const frame of hardFrames(0.05, [{}, { critical: true }, { damage: 1, dead: true }])) {
+      const clean = painted("warrior.galrath-slash", frame);
+      expect(painted(STEELFANG, frame)).toEqual(clean);
+      expect(painted(SAVAGE, frame)).toEqual(clean);
+      expect(painted(SUN_AND_MOON, frame)).toEqual(clean);
+    }
+    // Every field at once, but for the one each reads, is still the clean cut.
+    const all = land(0.05, ALL_I2);
+    expect(painted(STEELFANG, all)).toEqual(painted("warrior.galrath-slash", all));
+    expect(painted(SAVAGE, land(0.05, { ...ALL_I2, interrupted: false }))).toEqual(
+      painted("warrior.galrath-slash", all),
+    );
+    expect(painted(SUN_AND_MOON, land(0.05, { ...ALL_I2, damage: 1 }))).toEqual(
+      painted("warrior.galrath-slash", all),
+    );
+  });
+
+  it("Sun and Moon on both strikes: the twin pass crossing the slash past the centre, two bites, one stamp", () => {
+    const frame = land(0.05, { damage: 2 });
+    const drawn = air(SUN_AND_MOON, frame);
+    const [slash, back] = blades(drawn);
+    if (slash === undefined || back === undefined) {
+      throw new Error("no X");
+    }
+    expect(blades(drawn)).toHaveLength(2);
+    expect(bites(drawn)).toHaveLength(2);
+    expect(ground(SUN_AND_MOON, frame)).toEqual(weight(frame));
+    expect(bladeWidth(back)).toBeLessThanOrEqual(RETURN_WIDE + 1e-9);
+    expect(bladeWidth(back)).toBeGreaterThan(RETURN_WIDE * 0.95);
+    // About 20 degrees off level, in at the far (east) rim low, out toward the Warrior high.
+    const tilt = Math.abs(tiltOf(back));
+    expect(tilt).toBeGreaterThan(0.3);
+    expect(tilt).toBeLessThan(0.42);
+    const { heel, tip } = endsOf(back);
+    expect(heel.x).toBeGreaterThan(300 + 14);
+    expect(tip.x).toBeLessThan(300 - 14);
+    expect(heel.y).toBeGreaterThan(tip.y);
+    // It crosses the slash's chest line a little past the centre, toward the Warrior.
+    const chestY = 300 - 14 - 3;
+    const k = (heel.y - chestY) / (heel.y - tip.y);
+    const crossX = heel.x + (tip.x - heel.x) * k;
+    expect(crossX).toBeLessThan(300);
+    expect(crossX).toBeGreaterThan(300 - 4);
+    // The crit mark sits once, at the first bite: as the clean cut's.
+    const crit = land(0.05, { damage: 2, critical: true });
+    expect(coloured(air(SUN_AND_MOON, crit), CRIT_FLASH)).toEqual(
+      coloured(air("warrior.galrath-slash", crit), CRIT_FLASH),
+    );
+  });
+
+  it("the twin pass only on Sun and Moon, the parry only on Savage Slash with `interrupted`", () => {
+    for (const id of [STEELFANG, DRAGON, SAVAGE]) {
+      expect(blades(air(id, land(0.05, { damage: 2 }))), id).toHaveLength(1);
+    }
+    for (const id of [STEELFANG, DRAGON, SUN_AND_MOON]) {
+      expect(sparks(air(id, land(0.05, { interrupted: true }))), id).toEqual([]);
+    }
+    const cut = air(SAVAGE, land(0.05, { interrupted: true }));
+    expect(sparks(cut).length).toBeGreaterThan(0);
+    expect(blades(cut)).toHaveLength(1);
+    expect(coloured(cut, FOE_STEEL).length).toBeGreaterThan(0);
+    // The parry is A's, mark for mark, laid over the clean cut.
+    const parried = air("warrior.disarm", land(0.05, { interrupted: true }));
+    const plain = air("warrior.disarm", land(0.05));
+    const parry = parried.slice(plain.length);
+    expect(parry.length).toBeGreaterThan(0);
+    for (const mark of parry) {
+      expect(cut).toContainEqual(mark);
+    }
+  });
+
+  it("Hundred Blades' splash: one splash cut per struck hit, no lead-in, bite, stamp or crit mark, within 0.45 rad of level", () => {
+    for (const frame of [land(0.05), land(0.05, { critical: true }, NORTH), ringOfFoes(0.05)]) {
+      const drawn = air(HUNDRED, frame);
+      const cuts = blades(drawn);
+      expect(cuts).toHaveLength(struck(frame).length);
+      for (const cut of cuts) {
+        expect(bladeWidth(cut)).toBeLessThanOrEqual(SPLASH_WIDE + 1e-9);
+        expect(Math.abs(tiltOf(cut))).toBeLessThanOrEqual(SPLASH_TILT + 1e-9);
+        // 14 u from heel to needle.
+        const { heel, tip } = endsOf(cut);
+        expect(Math.hypot(tip.x - heel.x, tip.y - heel.y)).toBeCloseTo(14, 0);
+      }
+      expect(bites(drawn)).toEqual([]);
+      expect(leadIns(drawn)).toEqual([]);
+      expect(coloured(drawn, CRIT_FLASH)).toEqual([]);
+      expect(ground(HUNDRED, frame)).toEqual([]);
+    }
+    // Through the near rim, the needle inside the disc.
+    const [cut] = blades(air(HUNDRED, land(0.05)));
+    if (cut === undefined) {
+      throw new Error("no splash cut");
+    }
+    const { tip } = endsOf(cut);
+    expect(Math.hypot(tip.x - 300, tip.y - 286)).toBeLessThan(14);
+  });
+
+  it("Hundred Blades' use paints nothing: the Warrior's own marked hit struck nothing", () => {
+    const use = strike(0.05, {
+      radius: 14,
+      ...WARRIOR,
+      hits: [hit({ at: WARRIOR.casterFeet, damage: 0, marked: true, applied: ["hundred-blades"] })],
+    });
+    expect(painted(HUNDRED, use)).toEqual([]);
+    // A swing with no foe adjacent makes no hit and draws nothing.
+    expect(painted(HUNDRED, strike(0.05, { radius: 14, ...WARRIOR, hits: [] }))).toEqual([]);
+  });
+
+  it("the splash cut steps down to the waist, then the knee, where its chest line crosses a column", () => {
+    const at = (frame: ImpactFrame): number => {
+      const [cut] = blades(air(HUNDRED, frame));
+      return cut === undefined ? Number.NaN : centre(cut.points).y;
+    };
+    const chest = at(land(0.05));
+    expect(chest).toBeCloseTo(300 - 14 - 3, 0);
+    // A neighbour south-west, its line over the foe's chest on the near side.
+    expect(at(land(0.05, {}, { hits: [hit(FOE), beside(286, 318)] }))).toBeGreaterThan(chest + 3);
+  });
+
+  it("nothing changes with any amount", () => {
+    for (const id of I2) {
+      for (const field of I2_FIELDS) {
+        const plain = painted(id, land(0.05, field));
+        expect(painted(id, land(0.05, { ...field, healthLost: 60 })), id).toEqual(plain);
+        expect(
+          painted(id, land(0.05, field, { lengthened: true, casterPaid: 12, energy: true })),
+          id,
+        ).toEqual(plain);
+      }
+    }
+  });
+
+  it.each(I2)(
+    "%s: nothing reaches r+8 over the foe, a neighbour or the Warrior, on any frame",
+    (id) => {
+      const over: string[] = [];
+      for (const age of [0.01, 0.05, 0.1, 0.2, 0.3, 0.45]) {
+        for (const frame of [
+          ...hardFrames(age, I2_FIELDS),
+          ...I2_FIELDS.flatMap((field) => nearRim(age, field)),
+          ...(id === HUNDRED ? [ringOfFoes(age)] : []),
+        ]) {
+          const feet = warriorFeet(frame);
+          const own = { at: feet, tall: CASTER_TALL };
+          const stamps = new Set(weight(frame).map((mark) => JSON.stringify(mark)));
+          for (const foe of struck(frame)) {
+            // One struck foe at a time, so each mark is held to that foe's exemptions.
+            const alone = { ...frame, hits: [foe, ...frame.hits.filter((each) => each !== foe)] };
+            const chest = chestAt(foe.at, foe.tall);
+            const bodies = [
+              ...frame.hits.filter((each) => each === foe || !overBand(chest, each)),
+              ...(overBand(chest, own) ? [] : [own]),
+            ];
+            const mine = painted(id, {
+              ...alone,
+              hits: alone.hits.map((each) =>
+                each === foe ? each : { ...each, damage: 0, knocked: false },
+              ),
+            });
+            for (const mark of mine) {
+              const stamp = stamps.has(JSON.stringify(mark));
+              for (const body of bodies) {
+                if (stamp && body !== foe && body !== own) {
+                  continue;
+                }
+                for (const point of mark.points) {
+                  if (Math.abs(point.x - body.at.x) <= COLUMN && point.y < lineY(body)) {
+                    over.push(
+                      `${JSON.stringify(point)} over ${JSON.stringify(body.at)} at ${String(age)} s`,
+                    );
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+      expect(over).toEqual([]);
+    },
+  );
+
+  it.each(I2)("%s: every painted point lies inside its bounds, Warrior lost or not", (id) => {
+    const art = impactOf(id);
+    for (const age of [0.01, 0.05, 0.15, 0.45]) {
+      for (const frame of [
+        ...hardFrames(age, I2_FIELDS),
+        ...I2_FIELDS.flatMap((field) => nearRim(age, field)),
+        ringOfFoes(age),
+      ]) {
+        const boxes = [
+          art.bounds(frame.at.x, frame.at.y, frame.radius),
+          ...frame.hits.flatMap((each) =>
+            art.hitBounds === undefined ? [] : [art.hitBounds(each.at)],
+          ),
+          ...(frame.caster === undefined ? [] : [art.casterBounds?.(frame.caster)]),
+        ].filter((box): box is Box => box !== undefined);
+        for (const point of painted(id, frame).flatMap((mark) => mark.points)) {
+          expect(
+            boxes.some((box) => inside(box, point)),
+            `${id} at ${JSON.stringify(point)}`,
+          ).toBe(true);
+        }
+      }
+    }
+  });
+
+  it.each(I2)("%s: stills under reduced motion, held to the over-body cap's still flash", (id) => {
+    const still = (age: number) => land(age, ALL_I2, { reducedMotion: true });
+    const early = air(id, still(0.01));
+    expect(early.length).toBeGreaterThan(0);
+    expect(early.every((mark) => mark.alpha > 0)).toBe(true);
+    expect(air(id, still(0.1))).toEqual(early);
+    expect(air(id, still(STILL_FLASH - 0.01))).toEqual(early);
+    expect(air(id, still(STILL_FLASH))).toEqual([]);
+    expect(ground(id, still(0.01))).toEqual(ground(id, still(0.5)));
+  });
+
+  it("the blade ring: six teeth inside the rim band, none in the top sector, with any facing", () => {
+    const art = bodyArt(HUNDRED);
+    for (const facing of [
+      { x: 1, y: 0 },
+      { x: -1, y: 0 },
+      { x: 0, y: -1 },
+      { x: 0, y: 1 },
+    ]) {
+      const frame = onBody(12, { facing, radius: 14 });
+      const worn = teeth(art, frame);
+      expect(worn).toHaveLength(6);
+      for (const point of worn.flatMap((mark) => mark.points)) {
+        const r = Math.hypot(point.x - frame.at.x, point.y - frame.at.y);
+        expect(r).toBeGreaterThanOrEqual(14 - RIM_IN - 1e-9);
+        expect(r).toBeLessThanOrEqual(14 - RIM_OUT + 1e-9);
+        expect(offUp(frame.at, point)).toBeGreaterThan(TOP_FREE);
+      }
+      expect(teeth(art, frame)).toEqual(teeth(art, onBody(12, { radius: 14 })));
+    }
+    // Their lit outer edges.
+    const lit = marks((painter) => {
+      art.paintOver(painter, onBody(12));
+    }).filter((mark) => mark.colour === STEEL_EDGE);
+    expect(lit).toHaveLength(6);
+  });
+
+  it("the blade ring closes in from 6 u out over 300 ms from `startedAt`; in place under reduced motion or with none", () => {
+    const art = bodyArt(HUNDRED);
+    const settled = teeth(art, onBody(12));
+    const reach = (worn: readonly Mark[]): number =>
+      Math.max(...worn.flatMap((mark) => mark.points.map((p) => Math.hypot(p.x - 200, p.y - 300))));
+    expect(reach(teeth(art, onBody(10)))).toBeCloseTo(14 - RIM_OUT + RING_OUT, 5);
+    expect(reach(teeth(art, onBody(10 + RING_SECONDS / 2)))).toBeCloseTo(
+      14 - RIM_OUT + RING_OUT / 2,
+      5,
+    );
+    expect(teeth(art, onBody(10 + RING_SECONDS))).toEqual(settled);
+    expect(teeth(art, onBody(10, { reducedMotion: true }))).toEqual(settled);
+    expect(teeth(art, onBody(10, { startedAt: null }))).toEqual(settled);
+    // Reapplied: the arrival plays again from the new `startedAt`.
+    expect(teeth(art, onBody(20, { startedAt: 20 }))).toEqual(teeth(art, onBody(10)));
+    // Never in the top sector, closing in or not, and inside its bounds.
+    for (const clock of [10, 10.1, 10.2, 12]) {
+      const frame = onBody(clock);
+      const box = art.bounds(frame.at.x, frame.at.y, frame.tall, frame.radius);
+      for (const point of teeth(art, frame).flatMap((mark) => mark.points)) {
+        expect(offUp(frame.at, point)).toBeGreaterThan(TOP_FREE);
+        expect(inside(box, point)).toBe(true);
+      }
+    }
+    expect(art.end).toBeUndefined();
+  });
+
+  it("1H1's, 1H2's and 1I1's rows keep their own signatures", () => {
+    const mine = new Set(I2.map((id) => signatureOf(id)));
+    for (const id of [...FOUR, ...H2, ...I1]) {
+      expect(mine.has(signatureOf(id)), id).toBe(false);
+    }
+    expect(mine.size).toBe(5);
+  });
+});

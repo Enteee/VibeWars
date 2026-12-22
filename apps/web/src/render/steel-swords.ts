@@ -68,6 +68,8 @@ import type {
   ImpactArt,
   ImpactFrame,
   ImpactHit,
+  OnBodyArt,
+  OnBodyFrame,
   Point,
   SignaturePainter,
   SkillSignature,
@@ -79,6 +81,7 @@ import {
   floorAlpha,
   handBounds,
   paintWeight,
+  parry,
   STAMP_SECONDS,
   strikeBounds,
   struck,
@@ -87,6 +90,7 @@ import {
 import { OPENER_BACK, OPENER_ON, openerAlpha, paintOpener } from "./steel-axe.js";
 import { hold, type Band, type FramePayoff } from "./steel-hammers.js";
 import { DUST_SHADE, paintRinging, smashGlint } from "./steel-smashes.js";
+import { on, RIM_IN, RIM_OUT, TOP_FREE, UP } from "./steel-signets.js";
 import { paintCritFlash, throwOf } from "./steel-sweeps.js";
 import {
   CASTER_TALL,
@@ -354,7 +358,7 @@ function paintLead(painter: SignaturePainter, lead: readonly Point[], alpha: num
 }
 
 /**
- * A blade along `points`: thin at the heel, `BLADE_WIDE` at `peak` of its
+ * A blade along `points`: thin at the heel, `wide` (`BLADE_WIDE`) at `peak` of its
  * length, a needle at the end; steel, iron-outlined, its upper edge lit, A's
  * gold hairline inside it on an elite.
  */
@@ -364,6 +368,7 @@ export function paintBlade(
   peak: number,
   elite: boolean,
   alpha: number,
+  wide = BLADE_WIDE,
 ): void {
   const last = points.length - 1;
   if (last < 1) {
@@ -381,9 +386,7 @@ export function paintBlade(
   };
   const width = (index: number): number => {
     const k = index / last;
-    return k < peak
-      ? BLADE_WIDE * (0.3 + 0.7 * (k / peak))
-      : BLADE_WIDE * ((1 - k) / (1 - peak)) ** 0.85;
+    return k < peak ? wide * (0.3 + 0.7 * (k / peak)) : wide * ((1 - k) / (1 - peak)) ** 0.85;
   };
   const top = points.map((p, index) => step(p, up(index), width(index) / 2));
   const bottom = points.map((p, index) => step(p, up(index), -width(index) / 2));
@@ -825,3 +828,260 @@ export const FINAL_THRUST = swordSignature({});
 
 /** Standing Slash: the clean cut in a stance and out of one; the stance ring is the renderer's. */
 export const STANDING_SLASH = swordSignature({});
+
+// --- Board I2, the twin pass, the cut-short and the hundred blades ---------------------
+
+/** The return: in at the far rim r+9 out, out past the near rim to r+11, 9 u under and over the slash's line, px. */
+const RETURN_IN = ACTOR_RADIUS + 9;
+const RETURN_OUT = ACTOR_RADIUS + 11;
+const RETURN_RISE = 9;
+/** Its stroke, 3 u at its widest, there at this share of its length. */
+export const RETURN_WIDE = 3;
+const RETURN_PEAK = 0.28;
+/** Its bite, in from the far rim, px. */
+const RETURN_BITE_IN = 3;
+
+/** The splash cut: 14 u long through the near rim, 2 u in from it, at most 2.2 u wide, px. */
+const SPLASH_HALF = 7;
+const SPLASH_IN = 2;
+export const SPLASH_WIDE = 2.2;
+const SPLASH_PEAK = 0.35;
+const SPLASH_POINTS = 10;
+/** Its most off level, rad. */
+export const SPLASH_TILT = 0.45;
+/** Its heights tried in turn: the chest, the waist, the knee, under the foe's centre, px. */
+const SPLASH_DROPS = [-CHEST_UP, 4, KNEE_DOWN] as const;
+/** How far in along its line it may slide: its needle still inside the disc, 1 u short of the far rim, px. */
+const SPLASH_SLIDE = 2 * ACTOR_RADIUS - SPLASH_IN - SPLASH_HALF - 1;
+/** How long a splash cut holds and fades, s. */
+const SPLASH_SECONDS = BLOW_SECONDS;
+
+/** The blade ring's six teeth, past the rim's free top by this much more, rad. */
+const TEETH = 6;
+const TEETH_CLEAR = 0.35;
+/** A tooth's root either side of its angle, its point leaning on clockwise, its lit edge's start, rad. */
+const ROOT_SPREAD = 0.16;
+const TIP_LEAN = 0.34;
+const EDGE_LEAN = 0.1;
+/** The arrival: the teeth close in from this far outside the rim over this long, px and s. */
+export const RING_OUT = 6;
+export const RING_SECONDS = 0.3;
+
+/** Where the return's line is at `k`, 0 at the far rim, 1 out toward the Warrior. */
+function returnAt(cut: Cut, k: number): Point {
+  const from = { x: cut.centre.x + cut.way * RETURN_IN, y: cut.y + RETURN_RISE };
+  const to = { x: cut.centre.x - cut.way * RETURN_OUT, y: cut.y - RETURN_RISE };
+  return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+}
+
+/**
+ * The return's points: from the far waist to the near shoulder, crossing the
+ * slash a little past the centre, cut short of every column the slash is
+ * held under, from the middle out both ways, as the slash is.
+ */
+function returnOf(cut: Cut): Point[] {
+  const full: Point[] = [];
+  for (let index = 0; index <= BLADE_POINTS; index += 1) {
+    full.push(returnAt(cut, index / BLADE_POINTS));
+  }
+  const half = BLADE_POINTS / 2;
+  let last = BLADE_POINTS;
+  for (let index = half; index <= BLADE_POINTS; index += 1) {
+    if (overAny(full[index] ?? cut.centre, LINE_REACH, cut.bands)) {
+      last = index - 1;
+      break;
+    }
+  }
+  let first = 0;
+  for (let index = half; index >= 0; index -= 1) {
+    if (overAny(full[index] ?? cut.centre, LINE_REACH, cut.bands)) {
+      first = index + 1;
+      break;
+    }
+  }
+  return full.slice(first, last + 1);
+}
+
+/**
+ * The twin pass, when both strikes landed (`damage` 2): a second blade
+ * crossing back through the body, 3 u at its widest, with A's bite at 0.8
+ * at the far rim where it went in. One stamp, the slash's: one blow's weight.
+ */
+export const twinPass: SwordPayoff = (painter, _frame, hit, cut, alpha) => {
+  if (hit.damage < 2 || cut.turned) {
+    return;
+  }
+  paintBlade(painter, returnOf(cut), RETURN_PEAK, false, alpha, RETURN_WIDE);
+  const bite = returnAt(
+    cut,
+    (RETURN_IN - (ACTOR_RADIUS - RETURN_BITE_IN)) / (RETURN_IN + RETURN_OUT),
+  );
+  if (!overAny(bite, 4, cut.bands)) {
+    paintBite(painter, bite, step(bite, { x: cut.way, y: 0 }, 1), SLASH_BITE, alpha);
+  }
+};
+
+/**
+ * The cut-short, when the slash interrupted (`interrupted`): A's parry at the
+ * foe's hand, the foe's blade knocked wide and ours across it, the slash
+ * running on through. Left out whole where any of it would reach a line the
+ * slash is held under.
+ */
+export const cutShort: SwordPayoff = (painter, frame, hit, cut) => {
+  if (!hit.interrupted) {
+    return;
+  }
+  const swing = swingOf(frame, hit);
+  const draw = (into: SignaturePainter): void => {
+    parry(into, frame, hit, swing);
+  };
+  if (!reachesOver(draw, cut.bands)) {
+    draw(painter);
+  }
+};
+
+/** The bodies a splash cut onto `hit` is held under: the Warrior and the other hits, but a column the foe's chest already lies in. */
+function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Band[] {
+  const chest = chestAt(hit.at, hit.tall);
+  return [
+    ...(frame.casterFeet === undefined ? [] : [{ at: from, tall: CASTER_TALL, out: 0 }]),
+    ...frame.hits
+      .filter((other) => other !== hit)
+      .map((other) => ({ at: other.at, tall: other.tall, out: 0 })),
+  ].filter((band) => !overBand(chest, band));
+}
+
+/**
+ * The splash cut onto `hit`: 14 u through the near rim at the chest, aimed
+ * from the Warrior but held within `SPLASH_TILT` of level, the needle inside
+ * the disc; stepped down to the waist, then the knee, where its line would
+ * cross a column. Where a neighbour's column still takes it, as with eight
+ * foes round the Warrior, where the far one's bar stands over the Warrior,
+ * it slides in along its line, the needle kept inside the disc; where the aim still lifts it into a column, as from the
+ * Warrior's own side up close, it lies level. None where nothing clears.
+ * With the Warrior gone, aimed from the side the foe faces.
+ */
+export function splashOf(frame: ImpactFrame, hit: ImpactHit): Point[] {
+  const { from } = swingOf(frame, hit);
+  const way = -(Math.sign(from.x - hit.at.x) || Math.sign(hit.facing.x) || -1);
+  const aimed = Math.max(
+    -SPLASH_TILT,
+    Math.min(SPLASH_TILT, Math.atan2(hit.at.y - from.y, Math.abs(hit.at.x - from.x))),
+  );
+  const centre = { x: hit.at.x, y: hit.at.y - hit.tall / 2 };
+  const bands = splashBands(frame, hit, from);
+  for (const tilt of aimed === 0 ? [0] : [aimed, 0]) {
+    const along = { x: way * Math.cos(tilt), y: Math.sin(tilt) };
+    for (let slide = 0; slide <= SPLASH_SLIDE; slide += 1) {
+      for (const drop of SPLASH_DROPS) {
+        const rim = { x: centre.x - way * (ACTOR_RADIUS - SPLASH_IN), y: centre.y + drop };
+        const mid = step(rim, along, slide);
+        const points: Point[] = [];
+        for (let index = 0; index <= SPLASH_POINTS; index += 1) {
+          points.push(step(mid, along, -SPLASH_HALF + (2 * SPLASH_HALF * index) / SPLASH_POINTS));
+        }
+        if (!points.some((p) => overAny(p, LINE_REACH, bands))) {
+          return points;
+        }
+      }
+    }
+  }
+  return [];
+}
+
+/**
+ * Hundred Blades' splash, its own message: one splash cut per struck hit,
+ * no lead-in, no bite, no stamp, no crit mark, light enough to repeat every
+ * swing. The use's own hit on the Warrior struck nothing and draws nothing.
+ */
+const SPLASH: ImpactArt = {
+  life: () => SPLASH_SECONDS,
+  paintGround() {
+    // No stamp: it repeats every swing for 15 s.
+  },
+  paintAir(painter, frame) {
+    const alpha = blowAlpha(frame.age, frame.reducedMotion);
+    if (alpha <= 0) {
+      return;
+    }
+    for (const hit of struck(frame)) {
+      paintBlade(painter, splashOf(frame, hit), SPLASH_PEAK, false, alpha, SPLASH_WIDE);
+    }
+  },
+  bounds: strikeBounds,
+  casterBounds: handBounds,
+  hitBounds: (at) => strikeBounds(at.x, at.y),
+};
+
+/** The teeth's angles: spread round the rim from past its free top on one side to the other. */
+function toothAngles(): number[] {
+  const from = UP + TOP_FREE + TEETH_CLEAR;
+  const to = UP + 2 * Math.PI - TOP_FREE - TEETH_CLEAR;
+  return Array.from({ length: TEETH }, (_, index) => from + ((to - from) * index) / (TEETH - 1));
+}
+
+/** One tooth at `a`: its root on the rim band's inner edge, its point leaning clockwise round the rim, lit along its outer edge. */
+function paintTooth(
+  painter: SignaturePainter,
+  frame: OnBodyFrame,
+  a: number,
+  out: number,
+  alpha: number,
+): void {
+  const inner = frame.radius - RIM_IN + out;
+  const outer = frame.radius - RIM_OUT + out;
+  const tip = on(frame.at, outer, a + TIP_LEAN);
+  const edge = on(frame.at, outer - 0.4, a + EDGE_LEAN);
+  const points = [
+    on(frame.at, inner, a - ROOT_SPREAD),
+    edge,
+    tip,
+    on(frame.at, inner, a + ROOT_SPREAD),
+  ];
+  painter.fillStyle(STEEL, alpha);
+  painter.fillPoints(points, true);
+  painter.lineStyle(0.7, IRON, alpha);
+  painter.strokePoints(points, true);
+  stroke(painter, [edge, tip], 0.6, STEEL_EDGE, alpha);
+}
+
+/**
+ * The blade ring, Hundred Blades worn: six steel teeth on the Warrior's rim
+ * inside C's band, the top left free, not tied to facing. They close in from
+ * `RING_OUT` outside the rim over `RING_SECONDS` from `startedAt`, as C's
+ * setting ring is timed; in place under reduced motion or with no
+ * `startedAt`. No end beat: the ring goes with the status.
+ */
+export const BLADE_RING: OnBodyArt = {
+  paintUnder() {
+    // Nothing on the floor.
+  },
+  paintOver(painter, frame) {
+    const k =
+      frame.reducedMotion || frame.startedAt === null
+        ? 1
+        : clamp01((frame.clock - frame.startedAt) / RING_SECONDS);
+    for (const a of toothAngles()) {
+      paintTooth(painter, frame, a, RING_OUT * (1 - k), 0.35 + 0.65 * k);
+    }
+  },
+  bounds(x, y, _tall, radius) {
+    const reach = radius + RING_OUT + 1;
+    return { left: x - reach, top: y - reach, right: x + reach, bottom: y + reach };
+  },
+};
+
+/** Steelfang Slash: the clean cut, on a standing foe and a fallen one; "knocked down" is on no field. */
+export const STEELFANG_SLASH = swordSignature({});
+
+/** Dragon Slash: the elite clean cut, A's gold hairline its only tell; the +34 never makes it heavier. */
+export const DRAGON_SLASH = swordSignature({ elite: true });
+
+/** Savage Slash: the clean cut, and A's parry at the foe's hand when it cut an action short. */
+export const SAVAGE_SLASH = swordSignature({}, { hit: [cutShort] });
+
+/** Sun and Moon Slash: the clean cut, and the twin pass's X when both strikes landed. */
+export const SUN_AND_MOON_SLASH = swordSignature({}, { hit: [twinPass] });
+
+/** Hundred Blades: the blade ring worn, and a splash cut on each foe its splash struck. */
+export const HUNDRED_BLADES = capped({ onBody: BLADE_RING, impact: SPLASH });
