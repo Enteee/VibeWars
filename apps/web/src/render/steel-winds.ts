@@ -462,8 +462,8 @@ function paintBite(painter: SignaturePainter, hit: ImpactHit, radius: number, k:
   const outer = inner + 4.2;
   const top = topOf(hit.at, hit.tall);
   for (const [from, to] of [
-    [-0.35, 1.25],
-    [Math.PI - 1.25, Math.PI + 0.35],
+    [0, 1.25],
+    [Math.PI - 1.25, Math.PI],
   ] as const) {
     const out: Point[] = [];
     const teeth: Point[] = [];
