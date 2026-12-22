@@ -11,6 +11,7 @@ import {
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
 import { guardSpell } from "../spirit-guards.js";
+import { handHeal } from "../spirit-heals.js";
 import { MEND_PULSE } from "../spirit-menders.js";
 import { DEATH_PACT, SPIRITLEECH } from "../spirit-pacts.js";
 import { weaponSpell } from "../spirit-weapons.js";
@@ -75,4 +76,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.vocal-was-sogolon": ashItem("sogolon"),
   "ritualist.death-pact-signet": DEATH_PACT,
   "ritualist.spiritleech-aura": SPIRITLEECH,
+  // Restoration board E, the hand heals (#5618): the spout off the hand, the run along the floor, the
+  // climb where a heal landed; one helper each, keyed on a frame field.
+  "ritualist.mend-body-and-soul": handHeal("mend-body-and-soul"),
+  "ritualist.spirit-light": handHeal("spirit-light"),
+  "ritualist.wielders-boon": handHeal("wielders-boon"),
+  "ritualist.mending-grip": handHeal("mending-grip"),
+  "ritualist.soothing-memories": handHeal("soothing-memories"),
+  "ritualist.ghostmirror-light": handHeal("ghostmirror-light"),
 };
