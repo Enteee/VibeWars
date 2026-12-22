@@ -29,6 +29,7 @@ import {
   PAINFUL_BOND,
   RENEWING_SURGE,
 } from "../spirit-rest.js";
+import { OFFERING_OF_SPIRIT, restItem } from "../spirit-rest-ashes.js";
 import { riderSpell } from "../spirit-riders.js";
 import {
   BOON_STRIKE,
@@ -154,4 +155,11 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.renewing-surge": RENEWING_SURGE,
   "ritualist.clamor-of-souls": { cast: HAND_CAST, impact: CLAMOR_SPREAD },
   "ritualist.caretakers-charge": { cast: HAND_CAST, impact: CARETAKER_STRIKE },
+  // Channeling board H, the ashes and the offering (#5661): the mallet, the crescent and the blade on
+  // board D's urn, its cast, hold and unlit drop; the drop message's shard in each foe hurt and board
+  // A's pin at each foe knocked. Offering's gather on Energy and its price on the Health it paid.
+  "ritualist.grasping-was-kuurong": restItem("kuurong"),
+  "ritualist.cruel-was-daoshen": restItem("daoshen"),
+  "ritualist.destructive-was-glaive": restItem("glaive"),
+  "ritualist.offering-of-spirit": OFFERING_OF_SPIRIT,
 };

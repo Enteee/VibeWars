@@ -23,6 +23,7 @@ import type { DestructionBurst } from "./spirit-channel.js";
 import { bitten } from "./spirit-hexes.js";
 import type { LifeBurst } from "./spirit-menders.js";
 import { SURGE_TAP } from "./spirit-rest.js";
+import { OFFERING } from "./spirit-rest-ashes.js";
 import { elevationOf } from "./render-order.js";
 import {
   beaconBoltFor,
@@ -4433,5 +4434,129 @@ describe("Channeling's hexes and hand strikes: the fields each payoff keys on (#
       { id: "them", targeted: true, damage: 1 },
       { id: "me", targeted: false, healed: 1, damage: 0 },
     ]);
+  });
+});
+
+describe("Channeling's ashes and the offering: the fields each look keys on (#5661)", () => {
+  const by = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const damage = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "damage",
+    targetId,
+    amount: 63,
+    unreduced: 63,
+    critical: false,
+  });
+  const knocked = (targetId: string): CombatMessage["events"][number] => ({
+    kind: "knocked-down",
+    targetId,
+    durationSeconds: 2,
+  });
+  const strikeOf = (message: CombatMessage) => {
+    const struck = signatureStrikeOf(message);
+    if (struck === undefined) {
+      throw new Error(`${message.skillId} makes a strike`);
+    }
+    return struck;
+  };
+
+  it("hands the scene a Kuurong drop with both foes hit, hurt and knocked", () => {
+    const strikes: SignatureStrike[] = [];
+    const sink = {
+      addFloatingText: () => undefined,
+      addAreaFlash: () => undefined,
+      addSwingFlash: () => undefined,
+      addBeaconBolt: () => undefined,
+      addImpacts: () => undefined,
+      addParticleBursts: () => undefined,
+      addShoutMarks: () => undefined,
+      addEliteCasts: () => undefined,
+      addBodyFlash: () => undefined,
+      addSignatureStrike: (struck: SignatureStrike) => strikes.push(struck),
+      addSkillLocks: () => undefined,
+      addGuardBeats: () => undefined,
+      addSpentEnds: () => undefined,
+      addTurnBeats: () => undefined,
+      addBackfires: () => undefined,
+      addFavorDrops: () => undefined,
+      addMinionBlow: () => undefined,
+      addSpiritPayments: () => undefined,
+      addSpiritDeaths: () => undefined,
+      addSignetConsumed: () => undefined,
+      seenSpirit: () => undefined,
+      addSpiritShot: () => undefined,
+      addRestorationBurst: () => undefined,
+      addLifeBurst: () => undefined,
+      addDestructionBurst: () => undefined,
+      addSpiritTurns: () => undefined,
+      lightSpirits: () => undefined,
+      addDiseaseRuns: () => undefined,
+      struckTwice: () => undefined,
+    };
+    const snapshot = { ...SNAPSHOT, players: [player("me"), player("them"), player("near")] };
+    // The drop's `ends` trigger: no skill-used, the holder its own source.
+    showCombatFeedback(
+      sink,
+      by("ritualist.grasping-was-kuurong", [
+        damage("them"),
+        knocked("them"),
+        damage("near"),
+        knocked("near"),
+      ]),
+      snapshot,
+      0,
+      { floatingText: true },
+    );
+    expect(strikes).toHaveLength(1);
+    expect(strikes[0]?.skillId).toBe("ritualist.grasping-was-kuurong");
+    expect(strikes[0]?.hits).toMatchObject([
+      { id: "them", damage: 1, knocked: true, marked: false },
+      { id: "near", damage: 1, knocked: true, marked: false },
+    ]);
+  });
+
+  it("gives an item's cast only the holder's marked hit", () => {
+    const struck = strikeOf(
+      by("ritualist.grasping-was-kuurong", [
+        {
+          kind: "skill-used",
+          casterId: "me",
+          skillId: "ritualist.grasping-was-kuurong",
+          targetId: "me",
+        },
+        {
+          kind: "status-applied",
+          targetId: "me",
+          statusId: "grasping-was-kuurong",
+          durationSeconds: 51,
+        },
+      ]),
+    );
+    expect(struck.hits).toMatchObject([{ id: "me", marked: true, damage: 0, knocked: false }]);
+  });
+
+  it("gives Offering of Spirit's price and Energy no hit, on the caster", () => {
+    const struck = strikeOf(
+      by("ritualist.offering-of-spirit", [
+        {
+          kind: "skill-used",
+          casterId: "me",
+          skillId: "ritualist.offering-of-spirit",
+          targetId: "me",
+        },
+        { kind: "sacrifice", targetId: "me", amount: 82 },
+        { kind: "energy-gain", targetId: "me", amount: 15.2 },
+      ]),
+    );
+    expect(struck).toMatchObject({ onCaster: true, energy: true, hits: [] });
+    expect(struck.casterPaid).toBeGreaterThan(0);
+    expect(playsAtCaster(struck, OFFERING)).toBe(true);
   });
 });

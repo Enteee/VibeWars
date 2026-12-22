@@ -11,6 +11,7 @@ import {
   PAINFUL_BOND,
   RENEWING_SURGE,
 } from "./spirit-rest.js";
+import { ASH_PAYOUT, OFFERING } from "./spirit-rest-ashes.js";
 import {
   BOON_STRIKE,
   HAND_STRIKE,
@@ -283,6 +284,50 @@ describe("the signature registry (#5272)", () => {
     },
   );
 
+  it("resolves Channeling's ashes and the offering to their hooks (#5661)", () => {
+    for (const id of [
+      "ritualist.grasping-was-kuurong",
+      "ritualist.cruel-was-daoshen",
+      "ritualist.destructive-was-glaive",
+    ]) {
+      const signature = signatureOf(id);
+      expect(signature?.cast).toBeDefined();
+      expect(signature?.onBody).toBeDefined();
+      expect(signature?.impact).toBe(ASH_PAYOUT);
+    }
+    // The three are 7D1's urn with three new lids: the cast and the hold differ only by kind.
+    expect(signatureOf("ritualist.grasping-was-kuurong")?.cast).not.toBe(
+      signatureOf("ritualist.cruel-was-daoshen")?.cast,
+    );
+    expect(ASH_PAYOUT.hitBounds !== undefined).toBe(true);
+    expect("casterBounds" in ASH_PAYOUT).toBe(false);
+    expect(signatureOf("ritualist.offering-of-spirit")).toEqual({
+      cast: HAND_CAST,
+      impact: OFFERING,
+    });
+    expect(OFFERING.casterBounds !== undefined).toBe(true);
+    for (const id of [
+      "ritualist.grasping-was-kuurong",
+      "ritualist.cruel-was-daoshen",
+      "ritualist.destructive-was-glaive",
+      "ritualist.offering-of-spirit",
+    ]) {
+      expect(signatureOf(id)?.projectile).toBeUndefined();
+      expect(signatureOf(id)?.impact?.emptyTarget).toBeUndefined();
+      expect(signatureOf(id)?.impact?.energyOnly).toBeUndefined();
+    }
+  });
+
+  it.each([
+    ["grasping-was-kuurong", "ritualist.grasping-was-kuurong"],
+    ["cruel-was-daoshen", "ritualist.cruel-was-daoshen"],
+    ["destructive-was-glaive", "ritualist.destructive-was-glaive"],
+  ] as const)("names %s as the look of the item %s puts on (#5661)", (status, skillId) => {
+    const skill = getSkill(skillId);
+    expect(skill === undefined ? [] : ownStatusesOf(skill)).toEqual([status]);
+    expect(onBodyOf(status)).toEqual({ skillId, art: signatureOf(skillId)?.onBody });
+  });
+
   it("keeps each look in its own profession's table (#5330)", () => {
     for (const [profession, table] of Object.entries(SIGNATURE_TABLES)) {
       for (const id of Object.keys(table)) {
@@ -404,6 +449,11 @@ describe("the signature registry (#5272)", () => {
  * bitten hit and its gather only on the end's Energy, Clamor's spread and
  * Caretaker's climb beside the hand strike, each a still for its life
  * under reduced motion: spirit-rest.test.ts tests them.
+ * So are Channeling's ashes and the offering (#5661): the drop's shard only
+ * at a foe hurt and its pin only at a foe knocked, standing 7F1's 0.8 s,
+ * Offering's gather only with `energy` and its price only on `casterPaid`,
+ * each a still for its life under reduced motion: spirit-rest-ashes.test.ts
+ * tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -598,6 +648,10 @@ const FLOURISHES: readonly string[] = [
   "ritualist.renewing-surge",
   "ritualist.clamor-of-souls",
   "ritualist.caretakers-charge",
+  "ritualist.grasping-was-kuurong",
+  "ritualist.cruel-was-daoshen",
+  "ritualist.destructive-was-glaive",
+  "ritualist.offering-of-spirit",
 ];
 
 /**

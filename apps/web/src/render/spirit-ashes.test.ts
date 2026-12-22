@@ -150,15 +150,15 @@ describe("Restoration, the paying ashes (#5603)", () => {
   });
 
   describe("the lids and the tags", () => {
-    it("draws each of the ten its own lid and its own tag", () => {
+    it("draws each of the thirteen its own lid and its own tag (#5661)", () => {
       const lids = ASH_KINDS.map((kind) =>
         JSON.stringify(marks((p) => lid(p, kind, { x: 0, y: 0 }))),
       );
       const tags = ASH_KINDS.map((kind) =>
         JSON.stringify(marks((p) => ashTag(p, kind, { x: 0, y: 0 }))),
       );
-      expect(new Set(lids).size).toBe(10);
-      expect(new Set(tags).size).toBe(10);
+      expect(new Set(lids).size).toBe(13);
+      expect(new Set(tags).size).toBe(13);
     });
 
     it("measures the crowns off the lids, the knot's the tallest at 4.25 urn units", () => {
