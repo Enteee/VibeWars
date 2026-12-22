@@ -188,12 +188,19 @@ export function startReaction<T extends { id: string }>(list: T[], next: T): voi
   }
 }
 
-/** The skills whose rise stands in for the respawn column (#5383): the resurrections, and Rebirth (#5395). */
+/**
+ * The skills whose rise stands in for the respawn column (#5383): the
+ * resurrections, Rebirth (#5395), and the Ranger's pet raises, whose flat
+ * rouse is the pet's return (#5682).
+ */
 export const RISE_SKILLS: ReadonlySet<string> = new Set([
   "monk.restore-life",
   "monk.resurrection-chant",
   "monk.renew-life",
   "monk.rebirth",
+  "ranger.comfort-animal",
+  "ranger.revive-animal",
+  "ranger.heal-as-one",
 ]);
 
 /** The bodies a live resurrection's strike is raising (#5383). */

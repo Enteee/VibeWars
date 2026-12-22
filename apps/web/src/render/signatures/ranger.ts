@@ -150,6 +150,7 @@ import {
   SPLINTER_SHOT,
   VOLLEY,
 } from "../steel-volleys.js";
+import { COMFORT_ANIMAL, COMPANIONSHIP, HEAL_AS_ONE, REVIVE_ANIMAL } from "../steel-companions.js";
 import type { SignatureTable } from "../skill-signatures.js";
 
 export const RANGER_SIGNATURES: SignatureTable = {
@@ -298,4 +299,9 @@ export const RANGER_SIGNATURES: SignatureTable = {
   "ranger.scavenger-strike": SCAVENGER_STRIKE,
   "ranger.ferocious-strike": FEROCIOUS_STRIKE,
   "ranger.melandrus-assault": MELANDRUS_ASSAULT,
+  // Beast Mastery, the heals and the raises: the hand across and the beast shaking itself up (#5682).
+  "ranger.comfort-animal": COMFORT_ANIMAL,
+  "ranger.revive-animal": REVIVE_ANIMAL,
+  "ranger.companionship": COMPANIONSHIP,
+  "ranger.heal-as-one": HEAL_AS_ONE,
 };

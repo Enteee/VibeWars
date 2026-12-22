@@ -732,6 +732,8 @@ const FLOURISHES: readonly string[] = [
  * heal's own span; spirit-heals.test.ts tests them, and board E's costly
  * hands (#5619), which play only on a raise, a drained spirit, a drawn
  * spirit or a cleared body.
+ * The Ranger's heals and raises (#5682) tend only a body a heal reached and
+ * rouse only one raised; steel-companions.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -821,6 +823,10 @@ const HEALS: readonly string[] = [
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
   "ritualist.cautery-signet",
+  "ranger.comfort-animal",
+  "ranger.revive-animal",
+  "ranger.companionship",
+  "ranger.heal-as-one",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */
