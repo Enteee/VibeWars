@@ -1,4 +1,7 @@
-import * as cheerio from "cheerio";
+import { selectAll, selectOne } from "css-select";
+import type { AnyNode, Element } from "domhandler";
+import { getAttributeValue, prevElementSibling, textContent } from "domutils";
+import { parseDocument } from "htmlparser2";
 
 import type { NormalizedSkill } from "../schema.js";
 
@@ -44,17 +47,20 @@ export interface ParseGwMemorialSkillInput {
 }
 
 export function parseGwMemorialSkill(input: ParseGwMemorialSkillInput): GwMemorialParseResult {
-  const $ = cheerio.load(input.html);
+  const document = parseDocument(input.html);
+  const textOf = (node: Element | null): string => (node === null ? "" : textContent(node));
 
-  const nameEl = $(
+  const nameEl = selectOne<AnyNode, Element>(
     ".skill_prim_info.skill_infoCurrent .typo_li_b, .skill_prim_info.skill_infoCurrent .typo_li_elite_b",
-  ).first();
-  const name = nameEl.text().trim();
+    document,
+  );
+  const name = textOf(nameEl).trim();
   if (name === "") {
     return { kind: "unsupported", reason: "could not find a skill name" };
   }
 
-  const dotsRow = $(".skill_info.skill_infoCurrent").eq(0);
+  const infoRows = selectAll<AnyNode, Element>(".skill_info.skill_infoCurrent", document);
+  const dotsRow = infoRows[0];
   const unmapped: Record<string, unknown> = {};
   let cost: NormalizedSkill["cost"];
   let overcast = 0;
@@ -63,11 +69,13 @@ export function parseGwMemorialSkill(input: ParseGwMemorialSkillInput): GwMemori
   let upkeep = false;
   let refusal: string | undefined;
 
-  dotsRow.find("span.skillsDotsRevision").each((_index, el) => {
-    const span = $(el);
-    const classes = (span.attr("class") ?? "").split(/\s+/);
+  for (const span of dotsRow === undefined
+    ? []
+    : selectAll<AnyNode, Element>("span.skillsDotsRevision", dotsRow)) {
+    const classes = (getAttributeValue(span, "class") ?? "").split(/\s+/);
     const kind = classes.find((c) => c !== "skillsDotsRevision");
-    const valueText = span.prev("b").text();
+    const before = prevElementSibling(span);
+    const valueText = before?.name === "b" ? textContent(before) : "";
     const value = parseDotValue(valueText);
 
     if (kind === undefined || value === undefined) {
@@ -75,7 +83,7 @@ export function parseGwMemorialSkill(input: ParseGwMemorialSkillInput): GwMemori
         classes,
         valueText,
       };
-      return;
+      continue;
     }
 
     switch (kind) {
@@ -107,13 +115,13 @@ export function parseGwMemorialSkill(input: ParseGwMemorialSkillInput): GwMemori
         // An unrecognized resource-dot kind: preserved, not guessed at.
         unmapped[`cost.${kind}`] = value;
     }
-  });
+  }
 
   if (refusal !== undefined) {
     return { kind: "unsupported", reason: refusal };
   }
 
-  const attributeLine = $(".skill_info.skill_infoCurrent").eq(1).text();
+  const attributeLine = textOf(infoRows[1] ?? null);
   const attributeMatch = /Attribute:\s*([^·]+?)\s*(?:·|$)/.exec(attributeLine);
   const campaignMatch = /Campaign:\s*([^.]+)\./.exec(attributeLine);
   const attribute = attributeMatch?.[1]?.trim();
@@ -125,12 +133,15 @@ export function parseGwMemorialSkill(input: ParseGwMemorialSkillInput): GwMemori
     return { kind: "unsupported", reason: "could not find a Campaign: line" };
   }
 
-  const descriptionBlock = $(".historyDescription_prim").eq(0);
-  const skillType = descriptionBlock.find(".skill-type").first().text().trim();
+  const descriptionBlock = selectOne<AnyNode, Element>(".historyDescription_prim", document);
+  const skillType =
+    descriptionBlock === null
+      ? ""
+      : textOf(selectOne<AnyNode, Element>(".skill-type", descriptionBlock)).trim();
   if (skillType === "") {
     return { kind: "unsupported", reason: "could not find a skill-type sentence" };
   }
-  const fullText = descriptionBlock.text().trim();
+  const fullText = textOf(descriptionBlock).trim();
   const description = fullText.startsWith(skillType)
     ? fullText.slice(skillType.length).trim()
     : fullText;
