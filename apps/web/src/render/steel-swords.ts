@@ -116,7 +116,7 @@ export const MOTION = 0x9aa3ad;
 const BEFORE = ACTOR_RADIUS + 9;
 const PAST = ACTOR_RADIUS + 13;
 /** Its height: 3 u over the body's centre, or the knee, 8 u under it, px. */
-export const CHEST_UP = 3;
+const CHEST_UP = 3;
 export const KNEE_DOWN = 8;
 /** Its shallow downward bow at the middle, px. */
 const BOW = 1.4;
@@ -850,7 +850,7 @@ const SPLASH_POINTS = 10;
 /** Its most off level, rad. */
 export const SPLASH_TILT = 0.45;
 /** Its heights tried in turn: the chest, the waist, the knee, under the foe's centre, px. */
-export const SPLASH_DROPS = [-CHEST_UP, 4, KNEE_DOWN] as const;
+const SPLASH_DROPS = [-CHEST_UP, 4, KNEE_DOWN] as const;
 /** How far in along its line it may slide: its needle still inside the disc, 1 u short of the far rim, px. */
 const SPLASH_SLIDE = 2 * ACTOR_RADIUS - SPLASH_IN - SPLASH_HALF - 1;
 /** How long a splash cut holds and fades, s. */
@@ -941,7 +941,7 @@ export const cutShort: SwordPayoff = (painter, frame, hit, cut) => {
 };
 
 /** The bodies a splash cut onto `hit` is held under: the Warrior and the other hits, but a column the foe's chest already lies in. */
-export function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Band[] {
+function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Band[] {
   const chest = chestAt(hit.at, hit.tall);
   return [
     ...(frame.casterFeet === undefined ? [] : [{ at: from, tall: CASTER_TALL, out: 0 }]),
@@ -963,6 +963,27 @@ export function splashBands(frame: ImpactFrame, hit: ImpactHit, from: Point): Ba
  * With the Warrior gone, aimed from the side the foe faces.
  */
 export function splashOf(frame: ImpactFrame, hit: ImpactHit): Point[] {
+  return splashPlaced(frame, hit, LINE_REACH, (mid, along) => {
+    const points: Point[] = [];
+    for (let index = 0; index <= SPLASH_POINTS; index += 1) {
+      points.push(step(mid, along, -SPLASH_HALF + (2 * SPLASH_HALF * index) / SPLASH_POINTS));
+    }
+    return points;
+  });
+}
+
+/**
+ * The splash cut's placement, for any cut `shape` lays round `mid` along
+ * `along` (Deflect Arrows' kinked cut too, #5601): the first tilt, slide and
+ * drop at which no point of the shape comes within `reach` of a column;
+ * none where nothing clears.
+ */
+export function splashPlaced(
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  reach: number,
+  shape: (mid: Point, along: Point) => Point[],
+): Point[] {
   const { from } = swingOf(frame, hit);
   const way = -(Math.sign(from.x - hit.at.x) || Math.sign(hit.facing.x) || -1);
   const aimed = Math.max(
@@ -976,12 +997,8 @@ export function splashOf(frame: ImpactFrame, hit: ImpactHit): Point[] {
     for (let slide = 0; slide <= SPLASH_SLIDE; slide += 1) {
       for (const drop of SPLASH_DROPS) {
         const rim = { x: centre.x - way * (ACTOR_RADIUS - SPLASH_IN), y: centre.y + drop };
-        const mid = step(rim, along, slide);
-        const points: Point[] = [];
-        for (let index = 0; index <= SPLASH_POINTS; index += 1) {
-          points.push(step(mid, along, -SPLASH_HALF + (2 * SPLASH_HALF * index) / SPLASH_POINTS));
-        }
-        if (!points.some((p) => overAny(p, LINE_REACH, bands))) {
+        const points = shape(step(rim, along, slide), along);
+        if (!points.some((p) => overAny(p, reach, bands))) {
           return points;
         }
       }

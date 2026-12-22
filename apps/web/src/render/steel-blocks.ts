@@ -46,7 +46,6 @@
  */
 
 import { findStatusDefinition } from "@vibewars/game-core";
-import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { capped } from "./fire-signatures.js";
 import { GUARD_BEAT_SECONDS } from "./guard-beats.js";
@@ -70,7 +69,6 @@ import {
   paintGuard,
   strikeBounds,
   struck,
-  swingOf,
   TRIGGER_GLINT,
 } from "./steel-blows.js";
 import {
@@ -88,8 +86,7 @@ import {
   MARK_REACH,
   overAny,
   paintLead,
-  SPLASH_DROPS,
-  splashBands,
+  splashPlaced,
   swordImpact,
   vein,
 } from "./steel-swords.js";
@@ -176,13 +173,9 @@ const CUT_IN = 6;
 const CUT_ON = 2;
 const GLANCE_ALONG = 2.4;
 const GLANCE_OFF = 3.2;
-/** How far inside the rim the cut meets it, u. */
-const CUT_RIM_IN = 3;
-/** How far toward level each try flattens the aim. */
-const FLATTEN = [0, 0.5, 0.8, 1] as const;
 /** The cut's iron under its steel, half of which reaches past its line, u. */
 const CUT_IRON = 2.8;
-/** Steps a cut's leg is checked at, between its points. */
+/** Steps each leg of the cut is laid in, so the placement checks along it. */
 const CUT_CHECKS = 4;
 
 /** A way round the band: `angle` rad off the right. */
@@ -717,44 +710,22 @@ function legsOf(points: readonly Point[]): Point[] {
 }
 
 /**
- * The deflection cut on a bled foe `hit` (#5601): 6 u in along the aim from
- * the Warrior to 2 u past the near rim, then a glance off to the side. The
- * aim is flattened toward level, then the cut stepped to the waist and the
- * knee (I's splash drops), until no leg reaches over a column; none if
+ * The deflection cut on a bled foe `hit` (#5601): 6 u in along I's splash
+ * line to 2 u past the near rim, then a glance off and down. Placed as I's
+ * splash cut is (aimed from the Warrior, held toward level, stepped to the
+ * waist and the knee, slid in), every leg clear of a column; none if
  * nothing clears. With the Warrior gone, aimed from the side the foe faces.
  */
 export function deflectionOf(frame: ImpactFrame, hit: ImpactHit): Point[] {
-  const { from } = swingOf(frame, hit);
-  const bands = splashBands(frame, hit, from);
-  const dx = hit.at.x - from.x;
-  const dy = hit.at.y - from.y;
-  const length = Math.hypot(dx, dy) || 1;
-  const raw = { x: dx / length, y: dy / length };
-  const side = Math.sign(raw.x) || Math.sign(-hit.facing.x) || 1;
-  const centre = { x: hit.at.x, y: hit.at.y - hit.tall / 2 };
-  for (const flat of FLATTEN) {
-    const ax = raw.x * (1 - flat) + side * flat;
-    const ay = raw.y * (1 - flat);
-    const norm = Math.hypot(ax, ay) || 1;
-    const aim = { x: ax / norm, y: ay / norm };
-    const off = turn(aim, aim.x >= 0 ? Math.PI / 2 : -Math.PI / 2);
-    for (const drop of SPLASH_DROPS) {
-      const rim = {
-        x: centre.x - aim.x * (ACTOR_RADIUS - CUT_RIM_IN),
-        y: centre.y + drop - aim.y * CUT_RIM_IN,
-      };
-      const p1 = step(rim, aim, CUT_ON);
-      const points = [
-        step(rim, aim, -CUT_IN),
-        p1,
-        step(step(p1, aim, GLANCE_ALONG), off, GLANCE_OFF),
-      ];
-      if (!legsOf(points).some((p) => overAny(p, CUT_IRON / 2, bands))) {
-        return points;
-      }
-    }
-  }
-  return [];
+  return splashPlaced(frame, hit, CUT_IRON / 2, (mid, along) => {
+    const off = turn(along, along.x >= 0 ? Math.PI / 2 : -Math.PI / 2);
+    const p1 = step(mid, along, CUT_ON);
+    return legsOf([
+      step(mid, along, -CUT_IN),
+      p1,
+      step(step(p1, along, GLANCE_ALONG), off, GLANCE_OFF),
+    ]);
+  });
 }
 
 /** The unit way from `a` to `b`. */
@@ -763,16 +734,17 @@ function aimOf(a: Point, b: Point): Point {
   return { x: (b.x - a.x) / length, y: (b.y - a.y) / length };
 }
 
-/** The deflection cut: iron under steel, its run in lit, the glance's lip wound red. */
+/** The deflection cut along `points` (`deflectionOf`'s): iron under steel, its run in lit, the glance's lip wound red. */
 function paintDeflection(painter: SignaturePainter, points: readonly Point[], alpha: number): void {
-  const [p0, p1, p2] = points;
-  if (p0 === undefined || p1 === undefined || p2 === undefined) {
+  const p0 = points[0];
+  const p1 = points[CUT_CHECKS];
+  if (p0 === undefined || p1 === undefined) {
     return;
   }
   stroke(painter, points, CUT_IRON, IRON, alpha);
   stroke(painter, points, 1.5, STEEL, alpha);
   stroke(painter, [step(p0, aimOf(p0, p1), 1), p1], HAIR, STEEL_EDGE, alpha);
-  stroke(painter, [p1, p2], 0.8, WOUND, alpha);
+  stroke(painter, points.slice(CUT_CHECKS), 0.8, WOUND, alpha);
 }
 
 /** Deflect Arrows' trigger message: the deflection cut on each foe it bled; the use's own frame bleeds none. */

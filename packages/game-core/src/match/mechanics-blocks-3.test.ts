@@ -257,6 +257,24 @@ describe("Auspicious Parry (#1978)", () => {
     expect(get(sim, "w").statuses.has("auspicious-parry")).toBe(false);
     expect(strikesOf(get(sim, "w"), "warrior.backbreaker")).toBe(3);
   });
+
+  it("ends in the blocked attack's own message, beside its attack-blocked (#5601)", () => {
+    const sim = duel();
+    get(sim, "w").statuses.apply("auspicious-parry", 8, "w", NO_RANKS);
+    expect(sim.requestAttack("f", "w")).toEqual({ ok: true });
+    const log: CombatLogEntry[] = [];
+    for (let tick = 0; tick < 10 / DT && eventsOn(log, "w", "attack-blocked") === 0; tick += 1) {
+      log.push(...sim.step(DT).log);
+    }
+    const ended = log.filter((entry) =>
+      entry.events.some(
+        (event) => event.kind === "status-expired" && event.statusId === "auspicious-parry",
+      ),
+    );
+    expect(ended).toHaveLength(1);
+    expect(ended[0]?.sourceId).toBe("f");
+    expect(ended[0]?.events.some((event) => event.kind === "attack-blocked")).toBe(true);
+  });
 });
 
 describe("block while attacking (#2374)", () => {
