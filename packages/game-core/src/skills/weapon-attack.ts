@@ -1793,7 +1793,9 @@ export function resolveAttackSkillOutcome(
         : land({ ...resolution, targets: hit, targetsHit: hit.length }, events.slice(since))),
       ...riders(rule?.onCritical ?? [], critical),
       ...riders(rule?.onBlocked ?? [], blocked),
-      ...riders(rule?.onFailedToHit ?? [], failed),
+      // A cleave that hits one victim already spent its use on it: the
+      // miss rider is for a use that hit nobody (#5749).
+      ...riders(rule?.onFailedToHit ?? [], hit.length === 0 ? failed : []),
     );
     // The skill saw each victim as it was struck; only then do the
     // attacker's critical-hit riders fire (#5480).

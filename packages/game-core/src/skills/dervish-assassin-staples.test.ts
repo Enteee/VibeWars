@@ -243,6 +243,26 @@ describe("in a match (#1551)", () => {
     get(sim, "c").statuses.apply("mystic-regeneration", 15, "c", NO_RANKS);
   }
 
+  /** `id` blocks the next melee blow at it, as Riposte's. */
+  function blockedBy(sim: MatchSimulation, id: string): void {
+    get(sim, id).statuses.apply("riposte", 10, id, NO_RANKS);
+  }
+
+  /** Who blocked a blow of `skillId` in `log`. */
+  function blockedIn(log: readonly CombatLogEntry[], skillId: string): string[] {
+    return log
+      .filter((entry) => entry.skillId === skillId)
+      .flatMap((entry) => entry.events)
+      .flatMap((event) => (event.kind === "attack-blocked" ? [event.targetId] : []));
+  }
+
+  /** How many of Mystic Regeneration and Fleeting Stability `c` still has on. */
+  function dervishEnchantments(sim: MatchSimulation): number {
+    return [...get(sim, "c").statuses.active].filter(
+      (status) => status.id === "mystic-regeneration" || status.id === "fleeting-stability",
+    ).length;
+  }
+
   describe("Mystic Sandstorm", () => {
     it("strikes the foes near where it was cast 3 times, 34 earth each", () => {
       const sim = match();
@@ -380,6 +400,28 @@ describe("in a match (#1551)", () => {
       expect(recharge).toBeLessThanOrEqual(3);
     });
 
+    it("spends one Dervish enchantment, once, on a cleave that hits f and is blocked by h (#5749)", () => {
+      const sim = match();
+      enchant(sim);
+      get(sim, "c").statuses.apply("fleeting-stability", 15, "c", NO_RANKS);
+      blockedBy(sim, "h");
+      const log = use(sim, "dervish.pious-assault");
+      expect(blockedIn(log, "dervish.pious-assault")).toEqual(["h"]);
+      expect(dervishEnchantments(sim)).toBe(1);
+      // One splash: f's adjacent foe h takes 35 once, and no blow of its own.
+      expect(dealt(log, "dervish.pious-assault", "h")).toBe(35);
+    });
+
+    it("spends one Dervish enchantment, once, when every victim is missed (#5749)", () => {
+      const sim = match();
+      enchant(sim);
+      get(sim, "c").statuses.apply("fleeting-stability", 15, "c", NO_RANKS);
+      get(sim, "c").statuses.apply("blind", 10, "f", NO_RANKS);
+      const log = use(sim, "dervish.pious-assault");
+      expect(dervishEnchantments(sim)).toBe(1);
+      expect(dealt(log, "dervish.pious-assault", "h")).toBe(35);
+    });
+
     it("does nothing more without one", () => {
       const sim = match();
       const log = use(sim, "dervish.pious-assault");
@@ -437,6 +479,17 @@ describe("in a match (#1551)", () => {
       expect(secondsOf(sim, "f", "deep-wound")).toBeCloseTo(9, 0);
       expect(hasStatus(sim, "c", "mystic-regeneration")).toBe(false);
       expect(hasStatus(sim, "c", "weakness")).toBe(false);
+    });
+
+    it("spends its one Dervish enchantment and does not weaken, on a cleave that hits f and is blocked by h (#5749)", () => {
+      const sim = match();
+      enchant(sim);
+      blockedBy(sim, "h");
+      const log = use(sim, "dervish.wearying-strike");
+      expect(blockedIn(log, "dervish.wearying-strike")).toEqual(["h"]);
+      expect(hasStatus(sim, "c", "mystic-regeneration")).toBe(false);
+      expect(hasStatus(sim, "c", "weakness")).toBe(false);
+      expect(secondsOf(sim, "f", "deep-wound")).toBeCloseTo(9, 0);
     });
 
     it("weakens the Dervish for 10 s with only another profession's enchantment on", () => {

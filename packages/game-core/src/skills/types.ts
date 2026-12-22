@@ -2291,7 +2291,8 @@ export interface AttackSkillRule {
    * or an obstruction. Spear of Redemption's "if it fails to hit, you
    * lose one condition". A melee chain attack out of sequence fails too,
    * once for the use (#1757): Repeating Strike's "if it misses". A victim
-   * that died in flight is neither.
+   * that died in flight is neither. A cleave that hits any victim fails
+   * to hit none: its effects already ran once (#5749).
    */
   readonly onFailedToHit: readonly SkillEffect[];
   /** Its place in a dagger chain (#831); `undefined`: not a chain attack. */
