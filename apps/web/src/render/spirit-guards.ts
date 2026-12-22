@@ -24,6 +24,7 @@ import {
 } from "./spirit-guard-vocab.js";
 import { mend, mendRun, threadClimb, underBar } from "./spirit-mend-vocab.js";
 import { pulseBounds } from "./spirit-menders.js";
+import { HAND_GATHER } from "./spirit-gifts.js";
 import { ashBand, ashDrift, ashGather, dir } from "./spirit-vocab.js";
 import { barLine, cuffAt, TAG_SCALE, tagAt, underLine } from "./spirit-weapon-vocab.js";
 import {
@@ -59,7 +60,9 @@ import { chestAt } from "./steel-vocab.js";
  *
  * Nothing is drawn at the frame's caster: the steal backs and Shadow's
  * struck-back come from the Ritualist, wherever it stands. Spawning board
- * I's Weapon of Renewal calls `guardSpell` with its own kind.
+ * I's Weapon of Renewal calls `guardSpell` with its own kind (#5673): the
+ * steal backs' plain bar, one link and the return; its work is the gather
+ * at the bearer's hand, and every end the plain shed.
  */
 
 /** How long the steal back plays, s, and its tag stays lit at the bearer. */
@@ -175,6 +178,7 @@ const SKILL_OF: Readonly<Record<GuardKind, string>> = {
   xinrae: "ritualist.xinraes-weapon",
   resilient: "ritualist.resilient-weapon",
   shadow: "ritualist.weapon-of-shadow",
+  renewal: "ritualist.weapon-of-renewal",
 };
 
 /**
@@ -414,7 +418,15 @@ function paintSteal(
   }
 }
 
-/** A guard's signature (#5571): board B's lay, the guard on the bearer, and its work. */
+/**
+ * A guard's signature (#5571): board B's lay, the guard on the bearer, and
+ * its work. Weapon of Renewal's work is 7F1's gather at the bearer's hand,
+ * on the rider message the bearer's own attack skill sends (#5673).
+ */
 export function guardSpell(kind: GuardKind): SkillSignature {
-  return { cast: WEAPON_LAY, onBody: bearerArt(kind), impact: workOf(kind) };
+  return {
+    cast: WEAPON_LAY,
+    onBody: bearerArt(kind),
+    impact: kind === "renewal" ? HAND_GATHER : workOf(kind),
+  };
 }
