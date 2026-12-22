@@ -395,8 +395,11 @@ function paintArrival(painter: SignaturePainter, frame: OnBodyFrame, at: Point):
  * The break (#5601), a one-shot guard's end: on its own block (`brokeOn`,
  * read every frame, as Shield Bash's kite does), `flare` on the mark and
  * the mark at half, both gone with the beat; else the plain fade, cut under
- * reduced motion. `spentBy` and `endedBySwing` are not read: they name the
- * attack it blocked or its own trigger, not a use that spent it.
+ * reduced motion. Once a block stands for this end (a beat from
+ * `GUARD_BEAT_SECONDS` before its start on), it is the break for the rest
+ * of its life: nothing after the flare, never the fade's tail. `spentBy`
+ * and `endedBySwing` are not read: they name the attack it blocked or its
+ * own trigger, not a use that spent it.
  */
 function guardBreak(
   paintWorn: (painter: SignaturePainter, frame: OnBodyFrame, alpha: number) => void,
@@ -405,7 +408,11 @@ function guardBreak(
   return {
     seconds: FADE_SECONDS,
     paint(painter, frame, t) {
-      if (brokeOn(frame)) {
+      const beat = frame.guardBeat;
+      const start = frame.clock - t * FADE_SECONDS;
+      const stands =
+        beat?.kind === "blocked" && beat.at >= start - GUARD_BEAT_SECONDS && beat.at <= frame.clock;
+      if (stands || brokeOn(frame)) {
         const alpha = flareAlpha(frame);
         if (alpha !== undefined) {
           paintWorn(painter, frame, 0.5 * alpha);

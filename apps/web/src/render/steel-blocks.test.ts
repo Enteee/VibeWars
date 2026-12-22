@@ -632,11 +632,21 @@ describe("the guards that answer (#5601)", () => {
           id,
         ).toBe(true);
         expect(ending(id, { ...broken, ...extra }, 0.1), id).toEqual(drawn);
-        // Past the beat, nothing is left: no fade after.
-        expect(
-          ending(id, { ...broken, ...extra, clock: 12 + GUARD_BEAT_SECONDS }, 0.9),
-          id,
-        ).toEqual(ending(id, { ...onBody(12 + GUARD_BEAT_SECONDS), ...extra }, 0.9));
+        // Past the beat, nothing is left to the end's last frame: no fade after,
+        // whether the block landed in the end or a tick before it began.
+        for (const before of [0, 0.01, GUARD_BEAT_SECONDS - 0.01]) {
+          const start = 12 + before;
+          for (const t of [0.9, 0.95, 1 - 1e-6]) {
+            const late = {
+              ...broken,
+              ...extra,
+              clock: start + t * (bodyArt(id).end?.seconds ?? 0),
+            };
+            if (late.clock - 12 >= GUARD_BEAT_SECONDS) {
+              expect(ending(id, late, t), `${id} ${String(before)} ${String(t)}`).toEqual([]);
+            }
+          }
+        }
         const faded = ending(id, onBody(12, extra), 0.5);
         expect(sparks(faded), id).toHaveLength(0);
         expect(
