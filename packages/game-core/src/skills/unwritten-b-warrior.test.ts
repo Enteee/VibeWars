@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { AREA_ADJACENT } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -9,7 +10,7 @@ import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, type StatusId } from "./status.js";
-import { makeCombatant } from "./testing.js";
+import { makeCombatant, strikesOf } from "./testing.js";
 import type { Combatant, Skill } from "./types.js";
 import { resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -27,7 +28,9 @@ const ranksAt = (rank: number): ReadonlyMap<string, number> =>
   new Map(ATTRIBUTES.map((id) => [id, rank]));
 
 const DRUNKEN_BLOW = "warrior.drunken-blow";
+const YETI_SMASH = "warrior.yeti-smash";
 const GRAPPLE = "warrior.grapple";
+const I_MEANT_TO = "warrior.i-meant-to-do-that";
 const DISTRACTING_STRIKE = "warrior.distracting-strike";
 const SYMBOLIC_STRIKE = "warrior.symbolic-strike";
 
@@ -174,6 +177,63 @@ describe("Drunken Blow (#2500)", () => {
 });
 
 describe("Yeti Smash (#2500)", () => {
+  it("loses all adrenaline, strikes the adjacent foes and fails half the time below Hammer Mastery 5", () => {
+    expect(skill(YETI_SMASH)).toMatchObject({
+      losesAllAdrenaline: true,
+      area: { radius: AREA_ADJACENT, origin: "caster", affects: "enemies" },
+      attack: { weapon: "hammer" },
+      // It fails, it does not miss (#5315).
+      failChanceUnless: { attributeId: "warrior.hammer-mastery", rank: 5, chance: 0.5 },
+    });
+    expect(skill(YETI_SMASH).attack?.missChanceAtOrBelowRank).toBeUndefined();
+  });
+
+  it("knocks down each struck foe that suffers a condition, and only that one", () => {
+    const caster = warrior(12, "hammer");
+    const bleeding = body("bleeding");
+    bleeding.statuses.apply("bleeding", 10, caster.id, NO_RANKS);
+    const clean = body("clean");
+    const { events } = attack(YETI_SMASH, caster, [bleeding, clean]);
+    expect(damageTo(events, "bleeding")).toHaveLength(1);
+    expect(damageTo(events, "clean")).toHaveLength(1);
+    expect(bleeding.knockdownRemaining).toBeGreaterThan(0);
+    expect(clean.knockdownRemaining).toBe(0);
+    // Each hit's own `knocked-down`, what its signature's fall keys on (#5554).
+    const knocked = events.flatMap((event) =>
+      event.kind === "knocked-down" ? [event.targetId] : [],
+    );
+    expect(knocked).toEqual(["bleeding"]);
+  });
+});
+
+describe("Grapple (#2500)", () => {
+  it("is a touch skill on one foe", () => {
+    expect(skill(GRAPPLE)).toMatchObject({ touch: true, target: "single-enemy" });
+  });
+
+  it("knocks down its user and the foe, and ends its user's stance", () => {
+    const caster = warrior(12);
+    caster.statuses.apply("sprint", 10, caster.id, NO_RANKS);
+    const foe = body("f");
+    use(GRAPPLE, caster, [foe]);
+    expect(foe.knockdownRemaining).toBeGreaterThan(0);
+    expect(caster.knockdownRemaining).toBeGreaterThan(0);
+    expect(caster.statuses.has("sprint")).toBe(false);
+  });
+
+  it("sends both knockdowns and the stance's end in the one use's events (#5649)", () => {
+    const caster = warrior(12);
+    caster.statuses.apply("sprint", 10, caster.id, NO_RANKS);
+    const events = use(GRAPPLE, caster, [body("f")]);
+    const knocked = events.flatMap((event) =>
+      event.kind === "knocked-down" ? [event.targetId] : [],
+    );
+    expect(knocked).toEqual(["f", "w"]);
+    expect(events).toContainEqual(
+      expect.objectContaining({ kind: "status-removed", targetId: "w", statusId: "sprint" }),
+    );
+  });
+
   it("in Balanced Stance, knocks the foe down and not its user (#5649)", () => {
     const caster = warrior(12);
     caster.statuses.apply("balanced-stance", 10, caster.id, NO_RANKS);
@@ -196,6 +256,36 @@ describe("Yeti Smash (#2500)", () => {
 });
 
 describe('"I Meant to Do That!" (#2500)', () => {
+  it("is used on oneself", () => {
+    expect(skill(I_MEANT_TO).target).toBe("self");
+  });
+
+  it.each([
+    [12, 5],
+    [0, 1],
+  ])("at Strength %i a knocked-down user gains %i strikes", (rank, strikes) => {
+    const caster = warrior(rank, "sword", [I_MEANT_TO, YETI_SMASH]);
+    caster.knockdownRemaining = 2;
+    use(I_MEANT_TO, caster, [caster]);
+    expect(strikesOf(caster, YETI_SMASH)).toBe(strikes);
+  });
+
+  it("gives a standing user nothing", () => {
+    const caster = warrior(12, "sword", [I_MEANT_TO, YETI_SMASH]);
+    use(I_MEANT_TO, caster, [caster]);
+    expect(strikesOf(caster, YETI_SMASH)).toBe(0);
+  });
+
+  it("says its user is the one knocked down", () => {
+    expect(
+      describeSkill(skill(I_MEANT_TO), ranksAt(12), EN_WORDS, EN_NAMES).effects.map(
+        ({ text }) => text,
+      ),
+    ).toEqual(["If you are knocked down: gain 5 strikes of adrenaline"]);
+  });
+});
+
+describe("Distracting Strike (#2500)", () => {
   function casting(cracked: boolean): Combatant {
     const foe = makeCombatant({ id: "foe", team: 1, skillBar: ["elementalist.fireball"] });
     foe.cast.beginCast("elementalist.fireball", foe.id, 3, undefined);

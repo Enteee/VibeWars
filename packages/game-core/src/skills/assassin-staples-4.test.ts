@@ -154,6 +154,22 @@ function plainBlow(): number {
   return (blow ?? 0) - 22;
 }
 
+it.each([
+  "assassin.black-mantis-thrust",
+  "assassin.black-spider-strike",
+  "assassin.golden-fox-strike",
+  "assassin.golden-fang-strike",
+  "assassin.lotus-strike",
+  "assassin.falling-lotus-strike",
+  "assassin.nine-tail-strike",
+  "assassin.disrupting-stab",
+  "assassin.temple-strike",
+  "assassin.vampiric-assault",
+  "assassin.shattering-assault",
+])("%s is a full dagger blow", (id) => {
+  expect(skill(id).attack).toMatchObject({ weapon: "daggers", weaponDamage: 1 });
+});
+
 describe("Black Mantis Thrust", () => {
   it("strikes for +18 and opens a chain; cripples only a hexed foe, for 13 s", () => {
     const caster = assassin();

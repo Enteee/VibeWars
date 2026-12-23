@@ -966,6 +966,16 @@ describe("spear attacks (#1030)", () => {
   const durationOn = (match: MatchSimulation, statusId: StatusId): number | undefined =>
     foe(match).statuses.get(statusId)?.durationSeconds;
 
+  it.each([
+    "paragon.barbed-spear",
+    "paragon.maiming-spear",
+    "paragon.merciless-spear",
+    "paragon.stunning-strike",
+    "paragon.harriers-toss",
+  ])("%s needs a spear", (id) => {
+    expect(getSkill(id)?.attack?.weapon).toBe("spear");
+  });
+
   it("Barbed Spear bleeds for 17 s when it hits", () => {
     const match = arena();
     expect(kinds(thrown(match, 0))).toEqual(["damage", "status-applied", "adrenaline-gained"]);

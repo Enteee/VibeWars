@@ -355,6 +355,22 @@ describe("riders on a blow that fails to hit (#1486)", () => {
 });
 
 describe("Paragon spears (#1486)", () => {
+  it.each([
+    "paragon.blazing-spear",
+    "paragon.mighty-throw",
+    "paragon.unblockable-throw",
+    "paragon.wearying-spear",
+    "paragon.vicious-attack",
+    "paragon.disrupting-throw",
+    "paragon.slayers-spear",
+    "paragon.swift-javelin",
+    "paragon.chest-thumper",
+    "paragon.spear-of-redemption",
+    "paragon.spear-swipe",
+  ])("%s needs a spear", (id) => {
+    expect(getSkill(id)?.attack?.weapon).toBe("spear");
+  });
+
   it("Blazing Spear hits 21 harder than a plain spear and burns for 3 s", () => {
     const plain = damageOf(thrown(arena([BARBED]), 0));
     const match = arena([BLAZING]);
