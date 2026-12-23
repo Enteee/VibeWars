@@ -9,6 +9,7 @@
 
 import type { LobbyMode } from "./protocol.js";
 import { PROTOCOL_VERSION } from "./protocol-version.js";
+import { HEX_32_BYTES, HEX_64_BYTES } from "./wire-validate.js";
 
 /**
  * What a player can queue for. Which of these the menu offers is Q97's
@@ -237,10 +238,10 @@ export interface TicketParty {
   readonly consents: readonly string[];
 }
 
-const TICKET_ID = /^[0-9a-f]{64}$/;
+const TICKET_ID = HEX_32_BYTES;
 /** A group id is a sha256, as hex. */
 const GROUP_ID = TICKET_ID;
-const CONSENT = /^[0-9a-f]{128}$/;
+const CONSENT = HEX_64_BYTES;
 const TICKET_FIELDS = 12;
 const PARTY_FIELDS = 2;
 /** Longer than any `PROTOCOL_VERSION`, short enough to cost nothing. */
