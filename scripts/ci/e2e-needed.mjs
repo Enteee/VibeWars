@@ -4,8 +4,8 @@
  * never goes missing.
  *
  * Skipped only when every changed file is one of: an icon SVG served by URL,
- * an asset generator, a doc outside docs/player (that one is bundled into
- * the client), or a top-level markdown file. An empty list is not asset-only:
+ * an asset generator the web build does not run, a doc outside docs/player
+ * (that one is bundled into the client), or a top-level markdown file. An empty list is not asset-only:
  * a diff that failed must run e2e.
  *
  * Usage:
@@ -18,7 +18,8 @@ import { fileURLToPath } from "node:url";
 /** @type {RegExp[]} */
 const SKIPPABLE = [
   /^apps\/web\/public\/icons\//,
-  /^scripts\/assets\//,
+  // The web build runs render-sfx.mjs.
+  /^scripts\/assets\/(?!render-sfx\.mjs$)/,
   /^docs\/(?!player\/)/,
   /^[^/]+\.md$/,
 ];

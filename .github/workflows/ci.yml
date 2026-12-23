@@ -293,12 +293,15 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           SHARD: ${{ matrix.shard }}
-          RUN_NUMBER: ${{ github.run_number }}
         run: |
           # A main push covers one third of the suite, rotating: shards
-          # 1-2, 3-4 or 5-6 of 6 by run number. A pull request runs its own.
+          # 1-2, 3-4 or 5-6 of 6 by main's commit count, which pull request
+          # runs do not advance. A pull request runs its own.
           k=$SHARD
-          if [ "$EVENT" = push ]; then k=$(( (RUN_NUMBER % 3) * 2 + SHARD )); fi
+          if [ "$EVENT" = push ]; then
+            git fetch -q --unshallow --filter=tree:0 --no-tags origin "$GITHUB_SHA"
+            k=$(( ($(git rev-list --count HEAD) % 3) * 2 + SHARD ))
+          fi
           echo "e2e shard $k of 6"
           devenv shell -- node scripts/ci/shard-e2e.mjs "$k" 6
 
