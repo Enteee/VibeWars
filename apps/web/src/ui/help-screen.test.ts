@@ -158,6 +158,7 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   vi.stubGlobal("document", {
     body,
+    documentElement: {},
     createElement: (tag: string) => new FakeElement(tag),
     createTextNode: (text: string) =>
       Object.assign(new FakeElement("#text"), { textContent: text }),

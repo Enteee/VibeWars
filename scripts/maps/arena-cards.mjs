@@ -29,9 +29,9 @@ const cards = fs
   .map(({ name }) => name)
   .sort()
   .map((directory) => {
-    const map = /** @type {MapFile} */ (
-      JSON.parse(fs.readFileSync(path.join(MAPS, directory, "map.json"), "utf8"))
-    );
+    /** @type {unknown} */
+    const file = JSON.parse(fs.readFileSync(path.join(MAPS, directory, "map.json"), "utf8"));
+    const map = /** @type {MapFile} */ (file);
     return {
       id: map.id,
       name: map.name,

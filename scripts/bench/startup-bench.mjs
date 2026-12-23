@@ -20,8 +20,6 @@ import { serveClient } from "../lib/serve-client.mjs";
 
 import { median } from "./verdict.mjs";
 
-/* global performance -- in page.evaluate, which runs in the page */
-
 const PORT = 4190;
 const LOADS = Number(process.env.BENCH_LOADS ?? "10");
 const VIEWPORT = { width: 1280, height: 720 };
@@ -83,6 +81,7 @@ try {
   });
   // Unmeasured: the browser's own first start.
   await load(browser, url);
+  /** @type {Awaited<ReturnType<typeof load>>[]} */
   const loads = [];
   for (let at = 0; at < LOADS; at += 1) {
     loads.push(await load(browser, url));

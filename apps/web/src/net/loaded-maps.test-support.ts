@@ -1,5 +1,5 @@
 /** Every arena's file, loaded before the test file that imports this runs (#5798). */
-import type { MapData } from "@vibewars/game-maps";
+import type { MapData } from "@vibewars/game-maps/schema";
 
 import { ARENA_CARDS, loadArenaMap } from "./maps.js";
 

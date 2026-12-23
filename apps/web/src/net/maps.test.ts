@@ -1,4 +1,4 @@
-import type { MapData } from "@vibewars/game-maps";
+import type { MapData } from "@vibewars/game-maps/schema";
 import { mapMatchRules } from "@vibewars/game-maps/match-fields";
 import {
   ASCENT_ACTS,
