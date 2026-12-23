@@ -62,7 +62,7 @@ Sommige ![Houding](../../../apps/web/public/icons/skill-type/stance.svg) **houdi
 op jou gericht is. Geen enkele stopt neergeslagen worden.
 
 **Neergeslagen** kun je even niet bewegen, aanvallen of een skill gebruiken,
-behalve een ![Kreet](../../../apps/web/public/icons/skill-type/shout.svg) **kreet** of een houding, en een lopende cast mislukt.
+behalve een ![Kreet](../../../apps/web/public/icons/skill-type/shout.svg) **kreet**, een houding of een andere skill zonder casttijd, en een lopende cast mislukt.
 
 ## Condities, vloeken en betoveringen
 
@@ -110,6 +110,7 @@ modi halen de doden in golven terug, of vanzelf; zie [Modi](modes.md).
 Zolang je dood bent, telt een regel onder het scorebord af tot je terug
 bent, of zegt hij dat je moet wachten tot je tot leven wordt gewekt. Het
 groepsvenster toont het aftellen naast elke dode bondgenoot.
+Je skills laden gewoon verder op terwijl je dood bent.
 
 Elke dood kost je 15% **moraal**, tot -60%: je maximale Gezondheid en Energie
 krimpen mee. Elke vijand die je team doodt, levert 2% terug op, tot 0. In een

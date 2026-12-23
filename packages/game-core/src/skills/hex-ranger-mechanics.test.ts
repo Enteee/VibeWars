@@ -359,7 +359,7 @@ describe("in a match (#2189)", () => {
     expect(get(sim, "m").cast.rechargeRemaining.get("monk.withdraw-hexes")).toBeCloseTo(4.75);
   });
 
-  it("Withdraw Hexes fails half the time below Divine Favor 5: paid, base recharge, no hex removed", () => {
+  it("Withdraw Hexes fails half the time below Divine Favor 5: paid, ready at once, no hex removed", () => {
     const low = new Map([...RANKS, ["monk.divine-favor", 4]]);
     const outcomes = Array.from({ length: 12 }, (_, i) => {
       const sim = match(low, `withdraw-fail-${String(i)}`);
@@ -372,7 +372,7 @@ describe("in a match (#2189)", () => {
       if (failed) {
         expect(get(sim, "a").statuses.has("faintheartedness")).toBe(true);
         expect(get(sim, "m").energy).toBeLessThan(before);
-        expect(get(sim, "m").cast.rechargeRemaining.get("monk.withdraw-hexes")).toBeCloseTo(4.75);
+        expect(get(sim, "m").cast.rechargeRemaining.has("monk.withdraw-hexes")).toBe(false);
       } else {
         expect(get(sim, "a").statuses.has("faintheartedness")).toBe(false);
       }

@@ -64,7 +64,7 @@ Mantra of Concentration gibi bazı ![Duruş](../../../apps/web/public/icons/skil
 durdurur. Hiçbiri yere düşmeyi durdurmaz.
 
 **Yere düştün** mü, bir an hareket edemez, saldıramaz ya da beceri
-kullanamazsın, ![Haykırış](../../../apps/web/public/icons/skill-type/shout.svg) **haykırış** ya da duruş hariç; süren bir yapım da başarısız
+kullanamazsın, ![Haykırış](../../../apps/web/public/icons/skill-type/shout.svg) **haykırış**, duruş ya da yapım süresi olmayan başka bir beceri hariç; süren bir yapım da başarısız
 olur.
 
 ## Rahatsızlıklar, lanetler ve tılsımlar
@@ -118,6 +118,7 @@ Signet gibi bir beceriyle **diriltene** kadar yerde kalır. Bazı modlar
 Ölüyken skor tablosunun altındaki bir satır dönüşüne kadar geri sayar ya
 da diriltilmeyi beklemeni söyler. Grup penceresi, ölen her müttefikin
 yanında geri sayımı gösterir.
+Ölüyken de becerilerin dolmaya devam eder.
 
 Her ölüm sana %15 **moral** kaybettirir, -%60'a kadar: en yüksek Can ve
 Enerjin de onunla birlikte küçülür. Takımının öldürdüğü her düşman

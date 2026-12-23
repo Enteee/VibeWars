@@ -62,7 +62,7 @@ Algunas ![Postura](../../../apps/web/public/icons/skill-type/stance.svg) **postu
 dirigida a ti. Ninguna detiene un derribo.
 
 **Derribado**, no puedes moverte, atacar ni usar una habilidad durante un
-momento, salvo un ![Grito](../../../apps/web/public/icons/skill-type/shout.svg) **grito** o una postura, y el lanzamiento en curso falla.
+momento, salvo un ![Grito](../../../apps/web/public/icons/skill-type/shout.svg) **grito**, una postura u otra habilidad sin tiempo de lanzamiento, y el lanzamiento en curso falla.
 
 ## Condiciones, maleficios y encantamientos
 
@@ -113,6 +113,7 @@ sí solos; consulta [Modos](modes.md).
 Mientras estás muerto, una línea bajo el marcador cuenta atrás hasta que
 vuelvas, o te dice que esperes a que te resuciten. La ventana del grupo
 muestra la cuenta atrás junto a cada aliado muerto.
+Tus habilidades siguen recargándose mientras estás muerto.
 
 Cada muerte te cuesta un 15% de **moral**, hasta -60%: tu salud y energía
 máximas bajan con ella. Cada enemigo que mata tu equipo recupera un 2%,

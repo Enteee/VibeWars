@@ -442,9 +442,11 @@ steal for their bearer, not their Ritualist, and only once.
 
 A knockdown puts its target on the ground for its duration (Backbreaker:
 4 s on a hit, nothing on a miss). Lying down you cannot move, attack or
-use skills: a cast in progress fails, paid for and recharging, and a
-skill queued or walking in, a walk and the auto-attack all end. Clicks,
-skills and Space while down are refused, not saved for rising; press
+use skills, except one with no activation time and no aftercast: a shout,
+a stance, an instant signet (#5828, GW1 wiki "Knock down"). A cast in
+progress fails, paid for and recharging, and a skill queued or walking
+in, a walk and the auto-attack all end. Clicks, other skills and Space
+while down are refused, not saved for rising; press
 Space again to attack once you are up. A movement key held through the
 knockdown walks you off the moment you stand.
 

@@ -250,6 +250,8 @@ describe('"Can\'t Touch This!" (#1966)', () => {
     };
     for (let i = 0; i < 4; i += 1) {
       expect(touches()).toEqual({ failed: 1, landed: 0 });
+      // A failed skill does not recharge (#5828).
+      expect(get(sim, "a").combatant.cast.rechargeRemaining.has(VAMPIRIC_TOUCH)).toBe(false);
     }
     expect(r.statuses.has("cant-touch-this")).toBe(false);
     expect(touches()).toEqual({ failed: 0, landed: 1 });

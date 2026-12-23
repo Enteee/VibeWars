@@ -59,7 +59,7 @@ Some ![Stance](../../apps/web/public/icons/skill-type/stance.svg) **stances**, s
 at you. None of them stops a knockdown.
 
 **Knocked down**, you cannot move, attack or use a skill for a moment,
-except a ![Shout](../../apps/web/public/icons/skill-type/shout.svg) **shout** or a stance, and a cast in progress fails.
+except a ![Shout](../../apps/web/public/icons/skill-type/shout.svg) **shout**, a stance or another skill with no cast time, and a cast in progress fails.
 
 ## Conditions, hexes and enchantments
 
@@ -107,6 +107,7 @@ bring the dead back in waves, or on their own; see [Modes](modes.md).
 While you are dead, a line under the scoreboard counts down to when you
 are back, or tells you to wait for a resurrection. Your party window
 shows each dead ally's count beside them.
+Your skills keep recharging while you are dead.
 
 Every death costs you 15% **morale**, down to -60%: your maximum Health
 and Energy shrink with it. Each foe your team kills wins 2% of it back,

@@ -63,7 +63,7 @@ Certaines ![Posture](../../../apps/web/public/icons/skill-type/stance.svg) **pos
 qui te vise. Aucune n'arrête une mise à terre.
 
 **À terre**, tu ne peux ni bouger, ni attaquer, ni utiliser une compétence
-pendant un moment, sauf un ![Cri](../../../apps/web/public/icons/skill-type/shout.svg) **cri** ou une posture, et une incantation en cours
+pendant un moment, sauf un ![Cri](../../../apps/web/public/icons/skill-type/shout.svg) **cri**, une posture ou une autre compétence sans temps d'incantation, et une incantation en cours
 échoue.
 
 ## Altérations, maléfices et enchantements
@@ -117,6 +117,7 @@ seuls ; voir [Modes](modes.md).
 Tant que tu es mort, une ligne sous le tableau des scores décompte
 jusqu'à ton retour, ou te dit d'attendre qu'on te ressuscite. La fenêtre
 du groupe affiche le décompte à côté de chaque allié mort.
+Tes compétences continuent de se recharger pendant que tu es mort.
 
 Chaque mort te coûte 15% de **moral**, jusqu'à -60% : ta santé et ton énergie
 maximales baissent d'autant. Chaque ennemi tué par ton équipe t'en rend 2%,

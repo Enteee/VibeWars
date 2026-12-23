@@ -86,9 +86,9 @@ import {
   paintAdrenalineFill,
   paintCastFill,
   paintKnockdown,
-  midAction,
   slotAffordable,
   silenced,
+  usableDown,
   wrongWeapon,
 } from "./skill-slot-state.js";
 import { createSlotTooltips, type SlotTooltips } from "./slot-tooltip.js";
@@ -2239,7 +2239,7 @@ export function updateHud(
   const far = outOfRange(skillBar, self, target, companion, walls, decks);
   const unwielded = wrongWeapon(skillBar, self);
   const barred = silenced(skillBar, self);
-  const lit = midAction(skillBar);
+  const lit = usableDown(skillBar);
   hud.slotTips.casting(fill?.slot);
   hud.slotTips.refresh();
   paintKnockdown(hud.skillBar, self.knockdownRemaining);
@@ -2263,7 +2263,7 @@ export function updateHud(
     );
     button.classList.toggle("is-wrong-weapon", unwielded[index] === true);
     button.classList.toggle("is-silenced", barred[index] === true);
-    button.classList.toggle("is-mid-action", lit[index] === true);
+    button.classList.toggle("is-usable-down", lit[index] === true);
     // An echo's copy drains its strip as its time runs out (#1154).
     if (now !== undefined) {
       paintEchoStrip(button, slot, now, reducedMotion);

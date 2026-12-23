@@ -30,7 +30,7 @@ Většina přerušení zastaví i obyčejný útok uprostřed máchnutí: rána 
 
 Některé ![Postoj](../../../apps/web/public/icons/skill-type/stance.svg) **postoje**, například Mantra of Concentration, zastaví přerušení mířené na tebe. Žádný z nich nezastaví sražení.
 
-Když jsi **sražený**, chvíli se nemůžeš hýbat, útočit ani použít dovednost, s výjimkou ![Pokřik](../../../apps/web/public/icons/skill-type/shout.svg) **pokřiku** nebo postoje, a probíhající sesílání selže.
+Když jsi **sražený**, chvíli se nemůžeš hýbat, útočit ani použít dovednost, s výjimkou ![Pokřik](../../../apps/web/public/icons/skill-type/shout.svg) **pokřiku**, postoje nebo jiné dovednosti bez doby sesílání, a probíhající sesílání selže.
 
 ## Stavy, prokletí a očarování
 
@@ -66,5 +66,6 @@ Ve většině režimů mrtví zůstanou ležet, dokud je spojenec **neoživí** 
 Když jsi mrtvý, řádek pod skóre odpočítává do tvého návratu, nebo ti
 řekne, ať počkáš na oživení. Okno družiny ukazuje odpočet u každého
 mrtvého spojence.
+Tvé dovednosti se obnovují, i když jsi mrtvý.
 
 Každá smrt tě stojí 15 % **morálky**, až na -60 %: spolu s ní se snižuje tvoje maximální zdraví a energie. Každý nepřítel, kterého tvůj tým zabije, z ní 2 % vrátí, až po 0. V Bitvě cechů ji držení stojanu vlajky zvedá i výš, až na +10 %.

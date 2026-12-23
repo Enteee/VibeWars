@@ -60,7 +60,7 @@ Sebagian ![Kuda-kuda](../../../apps/web/public/icons/skill-type/stance.svg) **ku
 kepadamu. Tak satu pun menghentikan knockdown.
 
 **Terjatuh**, kamu tidak bisa bergerak, menyerang atau memakai skill untuk sesaat,
-kecuali ![Teriakan](../../../apps/web/public/icons/skill-type/shout.svg) **teriakan** atau kuda-kuda, dan rapalan yang sedang berjalan gagal.
+kecuali ![Teriakan](../../../apps/web/public/icons/skill-type/shout.svg) **teriakan**, kuda-kuda atau skill lain tanpa waktu rapal, dan rapalan yang sedang berjalan gagal.
 
 ## Kondisi, kutukan dan berkah
 
@@ -108,6 +108,7 @@ menghidupkan kembali yang mati secara bergelombang, atau dengan sendirinya; liha
 Selama kamu mati, sebuah baris di bawah papan skor menghitung mundur
 sampai kamu kembali, atau memintamu menunggu dibangkitkan. Jendela tim
 menampilkan hitungan itu di samping setiap sekutu yang mati.
+Cooldown skillmu tetap berjalan selama kamu mati.
 
 Setiap kematian membuatmu kehilangan 15% **moral**, sampai -60%: Darah maksimum
 dan Energi-mu menyusut bersamanya. Setiap musuh yang dibunuh timmu memulihkan 2%,

@@ -58,7 +58,7 @@ Neki ![Stav](../../../apps/web/public/icons/skill-type/stance.svg) **stavovi**, 
 na tebe. Nijedan ne zaustavlja obaranje.
 
 **Oboren** nakratko ne možeš hodati, napadati ni koristiti vještinu,
-osim ![Povik](../../../apps/web/public/icons/skill-type/shout.svg) **povika** ili stava, a bacanje u tijeku ne uspijeva.
+osim ![Povik](../../../apps/web/public/icons/skill-type/shout.svg) **povika**, stava ili druge vještine bez vremena bacanja, a bacanje u tijeku ne uspijeva.
 
 ## Stanja, uroci i začaranja
 
@@ -106,6 +106,7 @@ vraćaju mrtve u valovima ili same od sebe; vidi [Načine](modes.md).
 Dok si mrtav, redak ispod semafora odbrojava do tvog povratka ili ti
 kaže da čekaš uskrsnuće. Prozor družine prikazuje odbrojavanje uz svakog
 mrtvog saveznika.
+Tvoje se vještine nastavljaju obnavljati dok si mrtav.
 
 Svaka smrt stoji te 15% **morala**, do -60%: tvoje najveće zdravlje
 i energija smanjuju se s njim. Svaki neprijatelj kojeg tvoj tim ubije vraća 2%,

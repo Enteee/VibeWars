@@ -1623,8 +1623,9 @@ export function resolveAttackSkillOutcome(
   let rechargeFraction = 0;
   let rechargeShorterSeconds = 0;
   let rechargeLongerSeconds = 0;
+  const splashedOnce = new Set<string>();
   const land = (landing: SkillResolution, earlier: readonly CombatEvent[]): CombatEvent[] => {
-    const outcome = resolveSkillEffects(landing, earlier);
+    const outcome = resolveSkillEffects({ ...landing, splashedOnce }, earlier);
     rechargeFraction = Math.max(rechargeFraction, outcome.rechargeFraction);
     rechargeShorterSeconds += outcome.rechargeShorterSeconds;
     rechargeLongerSeconds += outcome.rechargeLongerSeconds;

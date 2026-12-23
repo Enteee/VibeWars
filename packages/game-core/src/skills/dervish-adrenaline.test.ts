@@ -447,22 +447,23 @@ describe("a cleave spends its Dervish enchantment once, hit or miss (#5749)", ()
   const weakened = (self: Combatant): boolean =>
     self.statuses.active.some(({ id }) => id === "weakness");
 
-  // The splash lands once for each foe the skill's effects reached, 3 foes
-  // around it each time: the hit ones, or all 3 on a total miss. A miss
-  // beside a hit adds none.
+  // The splash is one for the whole attack (#5828): each foe beside a
+  // foe the skill's effects reached takes it once. A miss beside a hit
+  // adds none.
   it.each([
     ["two misses", ["near1", "near2"], 3],
-    ["one miss", ["near2"], 6],
-    ["no miss", [], 9],
-    ["all missed", ["target", "near1", "near2"], 9],
-  ])(
-    "Pious Assault with %s: one enchantment, no splash for a miss beside a hit",
-    (_, missed, splashes) => {
-      const { events } = cleave("dervish.pious-assault", missed, 2);
-      expect(spent(events)).toBe(1);
-      expect(splashed(events)).toBe(splashes);
-    },
-  );
+    ["one miss", ["near2"], 4],
+    ["no miss", [], 4],
+    ["all missed", ["target", "near1", "near2"], 4],
+  ])("Pious Assault with %s: one enchantment, and one splash a foe", (_, missed, splashes) => {
+    const { events } = cleave("dervish.pious-assault", missed, 2);
+    expect(spent(events)).toBe(1);
+    expect(splashed(events)).toBe(splashes);
+    const struck = events.flatMap((event) =>
+      event.kind === "damage" && event.amount === 35 ? [event.targetId] : [],
+    );
+    expect(new Set(struck).size).toBe(struck.length);
+  });
 
   it.each([
     ["two misses", ["near1", "near2"]],

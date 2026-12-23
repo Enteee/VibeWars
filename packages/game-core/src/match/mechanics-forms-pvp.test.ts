@@ -23,7 +23,7 @@ const DT = 1 / RULES.tickRateHz;
 const ARMOR = RULES.combat.armorReferenceLevel;
 
 describe("Shadow Form (#1951)", () => {
-  it("fails a foe's spell at its bearer: paid for, recharging, and nothing else", () => {
+  it("fails a foe's spell at its bearer: paid for, ready at once, and nothing else", () => {
     const match = sim([
       body("s", 0, vec2(0, 0)),
       body("e", 1, vec2(300, 0), ["elementalist.fireball"]),
@@ -34,7 +34,7 @@ describe("Shadow Form (#1951)", () => {
     const log = cast(match, "e", 0, "s", 4);
     expect(get(match, "s").combatant.health).toBe(480);
     expect(foe.energy).toBeLessThan(energy - 9);
-    expect(foe.cast.rechargeRemaining.size).toBe(1);
+    expect(foe.cast.rechargeRemaining.size).toBe(0);
     expect(events(log)).toContainEqual({
       kind: "spell-failed",
       targetId: "e",

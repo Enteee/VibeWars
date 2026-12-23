@@ -59,7 +59,7 @@ Niektóre ![Postawa](../../../apps/web/public/icons/skill-type/stance.svg) **pos
 w ciebie. Żadna z nich nie zatrzymuje powalenia.
 
 **Powalony** przez chwilę nie możesz się ruszać, atakować ani użyć umiejętności,
-poza ![Okrzyk](../../../apps/web/public/icons/skill-type/shout.svg) **okrzykiem** lub postawą, a trwające rzucanie kończy się niepowodzeniem.
+poza ![Okrzyk](../../../apps/web/public/icons/skill-type/shout.svg) **okrzykiem**, postawą lub inną umiejętnością bez czasu rzucania, a trwające rzucanie kończy się niepowodzeniem.
 
 ## Dolegliwości, klątwy i zaczarowania
 
@@ -108,6 +108,7 @@ tryby przywracają poległych falami albo samoczynnie; zobacz [Tryby](modes.md).
 Gdy nie żyjesz, wiersz pod tablicą wyników odlicza czas do twojego
 powrotu albo mówi, że musisz czekać na wskrzeszenie. Okno drużyny
 pokazuje odliczanie przy każdym poległym sojuszniku.
+Twoje umiejętności odnawiają się także wtedy, gdy nie żyjesz.
 
 Każda śmierć kosztuje 15% **morale**, do -60%: wraz z nim maleją twoje maksymalne
 Zdrowie i Energia. Każdy wróg zabity przez drużynę odzyskuje 2%, do poziomu 0.

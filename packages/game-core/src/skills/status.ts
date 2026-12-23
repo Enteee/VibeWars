@@ -890,7 +890,7 @@ export interface StatusDefinition {
   /**
    * A foe's spell whose chosen target is the bearer fails as it finishes
    * (#1951): Shadow Form's "hostile spells that target you fail". It is
-   * paid for and recharges, as an interrupted one, and does nothing else.
+   * paid for, ready again at once (#5828), and does nothing else.
    * Unlike `untargetableByFoeSpells` it may be started; an area or a
    * splash still reaches the bearer.
    */
@@ -1649,14 +1649,14 @@ export interface StatusDefinition {
   /**
    * The next spell the bearer finishes on a target of this side fails, and
    * the status ends (#1475): Guilt's and Mistrust's foe, Shame's ally. The
-   * spell is paid for and recharges, as an interrupted one, and does
-   * nothing else. `undefined`: spells go off.
+   * spell is paid for, ready again at once (#5828), and does nothing
+   * else. `undefined`: spells go off.
    */
   readonly failsNextSpell: FailsNextSpell | undefined;
   /**
    * The next this many touch skills a foe uses on the bearer fail, and
    * the status ends after the last (#1966): "Can't Touch This!". Each is
-   * paid for and recharges, as a failed spell. `undefined`: they land.
+   * paid for and ready again at once, as a failed spell. `undefined`: they land.
    */
   readonly failsFoeTouchSkills: number | undefined;
   /**

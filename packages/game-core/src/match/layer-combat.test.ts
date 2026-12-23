@@ -221,6 +221,31 @@ describe("melee across layers (ADR-0051)", () => {
     expect(get(spell, "a").combatant.cast.activeCast).toBeUndefined();
   });
 
+  it("fails a melee skill whose foe leaves its floor in the wind-up, ready again at once (#5828)", () => {
+    const POWER_ATTACK = "warrior.power-attack";
+    // Under the deck, its foe at the top of the ramp: on both floors
+    // until it takes a step.
+    const sim = arena([
+      spec("a", 0, vec2(535, 400), 0, {
+        ...swordOf(),
+        skillBar: [POWER_ATTACK, null, null, null, null, null, null, null],
+      }),
+      spec("foe", 1, vec2(512, 400), 1),
+    ]);
+    sim.setTarget("a", "foe");
+    sim.requestSkill("a", 0);
+    run(sim, DT);
+    const cast = get(sim, "a").combatant.cast;
+    expect(cast.activeCast?.skillId).toBe(POWER_ATTACK);
+    sim.walkTo("foe", vec2(560, 400), 1);
+    const kinds: string[] = [];
+    for (let i = 0; cast.isCasting && i < 3 / DT; i += 1) {
+      kinds.push(...sim.step(DT).log.flatMap((entry) => entry.events.map(({ kind }) => kind)));
+    }
+    expect(kinds).toEqual(["attack-obstructed"]);
+    expect(cast.rechargeRemaining.has(POWER_ATTACK)).toBe(false);
+  });
+
   it("stops striking when its foe climbs off its floor", () => {
     const sim = arena([
       spec("a", 0, vec2(300, 400), 0, {

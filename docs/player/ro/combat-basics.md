@@ -63,7 +63,7 @@ Unele ![Postură](../../../apps/web/public/icons/skill-type/stance.svg) **postur
 spre tine. Niciuna nu oprește o doborâre.
 
 **Doborât**, nu te poți mișca, nu poți ataca și nu poți folosi o abilitate
-pentru un moment, în afară de un ![Strigăt](../../../apps/web/public/icons/skill-type/shout.svg) **strigăt** sau o postură, iar o lansare în curs
+pentru un moment, în afară de un ![Strigăt](../../../apps/web/public/icons/skill-type/shout.svg) **strigăt**, o postură sau altă abilitate fără timp de lansare, iar o lansare în curs
 eșuează.
 
 ## Afecțiuni, blesteme și farmece
@@ -113,6 +113,7 @@ moduri îi readuc pe morți în valuri sau de la sine; vezi [Moduri](modes.md).
 Cât timp ești mort, un rând sub tabela de scor numără invers până revii
 sau îți spune să aștepți să fii reînviat. Fereastra grupului arată
 numărătoarea lângă fiecare aliat mort.
+Abilitățile tale continuă să se reîncarce cât timp ești mort.
 
 Fiecare moarte te costă 15% **moral**, până la -60%: Viața și Energia ta maximă
 se micșorează odată cu el. Fiecare inamic ucis de echipa ta recuperează 2%,
