@@ -61,13 +61,30 @@ export function runMirrorBench({
   return wins;
 }
 
-/** Each team's players who died; with `mirror`, both sides play the same builds. */
-function fight(
-  size: number,
-  seed: string,
-  seconds: number,
-  mirror: boolean,
-): readonly [number, number] {
+/**
+ * What each tick of the fights took, in `now`'s unit (#5794): the caller
+ * hands the clock in, as game-core has none.
+ */
+export function runBotTickBench({
+  size,
+  seeds,
+  seconds,
+  now,
+}: BotBenchOptions & { readonly now: () => number }): { readonly tickMs: readonly number[] } {
+  const tickMs: number[] = [];
+  for (const seed of seeds) {
+    const sim = botMatch(size, seed, false);
+    for (let t = 0; t < seconds; t += DT) {
+      const before = now();
+      sim.step(DT);
+      tickMs.push(now() - before);
+    }
+  }
+  return { tickMs };
+}
+
+/** A fight before its first tick; with `mirror`, both sides play the same builds. */
+function botMatch(size: number, seed: string, mirror: boolean): MatchSimulation {
   const participants: ParticipantSpec[] = [];
   for (const team of [0, 1]) {
     for (let i = 0; i < size; i += 1) {
@@ -98,7 +115,17 @@ function fight(
       });
     }
   }
-  const sim = new MatchSimulation({ seed, ruleset: RULESET, bounds: BOUNDS, participants });
+  return new MatchSimulation({ seed, ruleset: RULESET, bounds: BOUNDS, participants });
+}
+
+/** Each team's players who died; with `mirror`, both sides play the same builds. */
+function fight(
+  size: number,
+  seed: string,
+  seconds: number,
+  mirror: boolean,
+): readonly [number, number] {
+  const sim = botMatch(size, seed, mirror);
   const dead = new Set<string>();
   const deaths: [number, number] = [0, 0];
   for (let t = 0; t < seconds; t += DT) {

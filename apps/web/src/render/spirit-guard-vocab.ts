@@ -45,11 +45,11 @@ import {
   tagLink,
 } from "./spirit-weapon-vocab.js";
 
-/** The seven guards of board C. */
+/** The seven guards of board C, and Spawning board I's Weapon of Renewal (#5673). */
 export type GuardKind =
-  "warding" | "light" | "remedy" | "vengeful" | "xinrae" | "resilient" | "shadow";
+  "warding" | "light" | "remedy" | "vengeful" | "xinrae" | "resilient" | "shadow" | "renewal";
 
-/** The seven, the links in their cuff (one for a one-use spell) and the mark their tag carries: the study's `GUARDS`. */
+/** The eight, the links in their cuff (one for a one-use spell) and the mark their tag carries: the study's `GUARDS`. */
 export const GUARDS: Readonly<
   Record<GuardKind, { readonly links: number; readonly mark: string }>
 > = {
@@ -60,6 +60,7 @@ export const GUARDS: Readonly<
   xinrae: { links: 1, mark: "the barred fang" },
   resilient: { links: 2, mark: "the knot" },
   shadow: { links: 2, mark: "the veil" },
+  renewal: { links: 1, mark: "the return" },
 };
 
 /** How far past the hand along the blade the bar lies, px. */
@@ -158,6 +159,18 @@ export function paintGuardTag(
         stroke([at(dx, -2.1), at(dx, -2.1 + length)], 0.8);
       }
       break;
+    case "renewal": {
+      // the return: a ring turned round to an arrowhead at its end
+      const ring = Array.from({ length: 46 }, (_, index) => {
+        const angle = ((120 + index * 6) * Math.PI) / 180;
+        return at(Math.cos(angle) * 2.1, -Math.sin(angle) * 2.1);
+      });
+      stroke(ring, 1.1);
+      const ex = Math.cos(Math.PI / 6) * 2.1;
+      const ey = -Math.sin(Math.PI / 6) * 2.1;
+      stroke([at(ex - 1.6, ey - 0.2), at(ex, ey), at(ex + 0.3, ey - 1.6)]);
+      break;
+    }
   }
 }
 
@@ -182,6 +195,7 @@ function barReach(kind: GuardKind, bd: Point): number {
       return Math.max(bar(0, 5.5, 1.7), ...hook);
     }
     case "vengeful":
+    case "renewal":
       return bar(0, 5.5, 1.7);
     case "xinrae":
       return Math.max(bar(0, 5.5, 1.7), bar(5.5, 4.5, 1.5));
@@ -267,6 +281,7 @@ export function paintGuardBand(
       break;
     }
     case "vengeful":
+    case "renewal":
       bar(c, 5.5, 5, 1.7);
       break;
     case "xinrae":

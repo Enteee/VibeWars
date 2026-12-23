@@ -125,6 +125,23 @@ above `main`'s are the bar. The counts are deterministic, so a
 difference is a real one, but a seed set is small: read a few deaths
 either way as noise.
 
+The script runs
+`BENCH_BOTS=1 vitest run packages/game-core/src/tools/bot-bench.test.ts`.
+Under `BENCH_BOTS` it also
+times the ticks of one 8v8 on seed `a`, 90 s long (#5794), and prints their
+p50, p95 and max without the first 50, which hold the JIT's warm-up:
+
+```text
+8v8 bots, ticks 50–N: p50 x ms, p95 y ms, max z ms
+```
+
+A change to how bots think posts this line from before and after, taken on
+the same machine in the same session, beside the death counts. Deaths stay
+the bar; the tick line is the perf evidence. The match is deterministic, so
+a run is noisy only in time, not in what happens. Single runs were still
+too noisy to judge #5794 by: its PR (#5825) took each tick's minimum over
+eight alternating runs a side.
+
 ## The ranking bench
 
 `pnpm run bench:ranking` (#3571) rates 10 000 2v2 receipts among 400
@@ -248,10 +265,32 @@ The crowd case (`--crowd` runs only it, #4171) is not part of CI's
 run and no gate judges it. It draws the bench scene `creature-crowd`
 (`apps/web/src/dev/diagram-scenes.ts`, which the bench's build serves):
 16 bodies, 8 spirits and 16 bone minions on `ember-pits`, the minions
-discs until they get figures (#4172). It draws for `BENCH_SECONDS` with the
-creatures as baked figures, then again with `?discs`, the flat discs they
-replaced, and prints each one's p50 and p95 and the figures' p50 over the
-discs'. Stacked creatures must not draw slower than discs: a ratio
+discs until they get figures (#4172). It draws the
+scene eight times, for `BENCH_SECONDS` each, on a fresh page whose query
+adds the row's own:
+
+| Row                       | Adds                       | What it draws                                                                  |
+| ------------------------- | -------------------------- | ------------------------------------------------------------------------------ |
+| `figures`                 | nothing                    | the creatures as baked figures                                                 |
+| `discs`                   | `&discs`                   | the flat discs the figures replaced                                            |
+| `figures, sparks`         | `&sparks`                  | a hit's sparks off one body every frame (#4659)                                |
+| `figures, fire`           | `&fire`                    | a Fire Magic signature strike every frame (#5279)                              |
+| `figures, areas`          | `&fireareas`               | a signature area, pulse or ward, under every body (#5280, #5299)               |
+| `figures, statuses`       | `&statuses`                | three signature statuses on every body (#5293)                                 |
+| `figures, spirits`        | `&spirits`                 | twelve Ritualist spirits, a payment and every payoff each frame (#5511, #5512) |
+| `figures, all signatures` | `&fire&fireareas&statuses` | the strike, the areas and the statuses together (#5791)                        |
+
+It prints a line for each, under this head:
+
+```text
+| crowd | frames | p50 ms | p95 ms | p50 / discs | update p50 ms | render p50 ms |
+```
+
+`p50 / discs` is the row's own p50 over the `discs` row's, on every row and
+not only the figures'. The last two columns are the update and render JS of
+a frame: where fill bounds the frames, a cost in JS shows only there.
+
+Stacked creatures must not draw slower than discs: a `figures` ratio
 clearly over 1 is a perf card. In a loaded agent sandbox on software GL
 (`BENCH_SECONDS=15`), the figures drew at 0.97 times the discs' p50 (302 ms against 310 ms) on #4171, and 1.05 in a 5 s run: the same, within the noise.
 

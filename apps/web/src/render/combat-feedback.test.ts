@@ -20,9 +20,11 @@ import type { FavorDrop } from "./favor-drops.js";
 import type { MinionBlow } from "./minion-blows.js";
 import type { RestorationBurst, SpiritSeen, SpiritShot } from "./spirit-bindings.js";
 import type { DestructionBurst } from "./spirit-channel.js";
+import { SpentEnds } from "./guard-beats.js";
 import { bitten } from "./spirit-hexes.js";
 import type { LifeBurst } from "./spirit-menders.js";
 import { SURGE_TAP } from "./spirit-rest.js";
+import { LEE_SA_DROP } from "./spirit-spends.js";
 import { OFFERING } from "./spirit-rest-ashes.js";
 import { elevationOf } from "./render-order.js";
 import {
@@ -4854,6 +4856,80 @@ describe("Spawning Power board J: the spent spirits' fields (#5681)", () => {
   });
 });
 
+describe("Spawning Power board I: the weapon-spell hands' fields (#5673)", () => {
+  const by = (
+    skillId: string,
+    events: CombatMessage["events"],
+    casterSessionId = "me",
+  ): CombatMessage => ({
+    casterSessionId,
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const strikeOf = (message: CombatMessage) => {
+    const struck = signatureStrikeOf(message);
+    if (struck === undefined) {
+      throw new Error(`${message.skillId} makes a strike`);
+    }
+    return struck;
+  };
+
+  it("hands the scene Renewal's rider from the bearer: no hit, energy, played at the bearer", () => {
+    const struck = strikeOf(
+      by(
+        "ritualist.weapon-of-renewal",
+        [{ kind: "energy-gain", targetId: "bearer", amount: 6 }],
+        "bearer",
+      ),
+    );
+    expect(struck).toMatchObject({ casterId: "bearer", onCaster: false, energy: true, hits: [] });
+    const art = signatureOf("ritualist.weapon-of-renewal")?.impact;
+    expect(art).toBeDefined();
+    if (art !== undefined) {
+      expect(playsAtCaster(struck, art)).toBe(true);
+    }
+  });
+
+  it("records Renewal's end as spent by the attack skill whose message carried it", () => {
+    const ends = new SpentEnds();
+    ends.add(
+      by(
+        "warrior.sever-artery",
+        [{ kind: "status-expired", targetId: "bearer", statusId: "weapon-of-renewal" }],
+        "bearer",
+      ),
+      10,
+    );
+    expect(ends.of("bearer", "weapon-of-renewal", 10)).toBe("warrior.sever-artery");
+  });
+
+  it("gives a Zeal trigger no hit, only energy, played at her", () => {
+    const struck = strikeOf(
+      by("ritualist.wielders-zeal", [{ kind: "energy-gain", targetId: "me", amount: 4 }]),
+    );
+    expect(struck).toMatchObject({ onCaster: false, energy: true, hits: [] });
+    const art = signatureOf("ritualist.wielders-zeal")?.impact;
+    expect(art).toBeDefined();
+    if (art !== undefined) {
+      expect(playsAtCaster(struck, art)).toBe(true);
+    }
+  });
+
+  it("makes a Remedy trigger's two removals one hit on the ally, removed 2", () => {
+    const struck = strikeOf(
+      by("ritualist.wielders-remedy", [
+        { kind: "status-removed", targetId: "ally-1", statusId: "bleeding" },
+        { kind: "status-removed", targetId: "ally-1", statusId: "poison" },
+      ]),
+    );
+    expect(struck.hits).toMatchObject([{ id: "ally-1", removed: 2 }]);
+  });
+});
+
 describe("Spawning Power board J: the signets' and the lords' fields (#5678)", () => {
   const by = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
     casterSessionId: "me",
@@ -4900,5 +4976,41 @@ describe("Spawning Power board J: the signets' and the lords' fields (#5678)", (
     expect(struck?.hits ?? []).toEqual([]);
     expect(struck?.onCaster ?? false).toBe(false);
     expect(struck?.casterPaid ?? 0).toBe(0);
+  });
+});
+
+describe("Energetic Was Lee Sa: the drop and the cast, two messages (#5679)", () => {
+  const LEE_SA = "ritualist.energetic-was-lee-sa";
+  const by = (events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: LEE_SA,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("plays the drop at the holder on its Energy alone, with no hit", () => {
+    const struck = signatureStrikeOf(by([{ kind: "energy-gain", targetId: "me", amount: 8 }]));
+    expect(struck).toMatchObject({ onCaster: false, energy: true, hits: [] });
+    expect(struck !== undefined && playsAtCaster(struck, LEE_SA_DROP)).toBe(true);
+  });
+
+  it("gives the cast only the holder's marked hit, and no Energy", () => {
+    const struck = signatureStrikeOf(
+      by([
+        { kind: "skill-used", casterId: "me", skillId: LEE_SA, targetId: "me" },
+        {
+          kind: "status-applied",
+          targetId: "me",
+          statusId: "energetic-was-lee-sa",
+          durationSeconds: 13,
+        },
+      ]),
+    );
+    expect(struck?.energy).toBe(false);
+    expect(struck?.hits).toMatchObject([{ id: "me", marked: true }]);
+    expect(struck?.hits).toHaveLength(1);
   });
 });

@@ -63,7 +63,7 @@ const TURN = 2 * Math.PI;
 /** A dark mark's lit rim (#5289), the strikes board's. */
 const RIM = 0xa996dd;
 /** The study's pale violet-white, between the core and the glow. */
-const PALE = 0xe9e2ff;
+export const PALE = 0xe9e2ff;
 
 /** A strike reaching adjacent round its first body: its box. */
 function adjacentBounds(x: number, y: number, radius: number): ReturnType<typeof airBounds> {

@@ -11,7 +11,14 @@ import {
   SIGNET_OF_GHOSTLY_MIGHT,
 } from "../spirit-hexes.js";
 import { AGONY_PINCH, SPIRIT_GATHER } from "../spirit-channel.js";
-import { BOON_PAYOFF, GIFT_PAYOFF, giftEnchantment, GROWTH_SHARDS } from "../spirit-gifts.js";
+import {
+  BOON_PAYOFF,
+  GIFT_PAYOFF,
+  giftEnchantment,
+  GROWTH_SHARDS,
+  HAND_GATHER,
+  REMEDY_CLEANSE,
+} from "../spirit-gifts.js";
 import { guardSpell } from "../spirit-guards.js";
 import {
   CAUTERY_SIGNET,
@@ -35,6 +42,7 @@ import { riderSpell } from "../spirit-riders.js";
 import {
   CONSUME_SOUL,
   FEAST_OF_SOULS,
+  LEE_SA_DROP,
   LORD_PRICE,
   LORD_WORN,
   RECLAIM_ESSENCE,
@@ -189,6 +197,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.explosive-growth": { ...giftEnchantment("explosive"), impact: GROWTH_SHARDS },
   "ritualist.spirits-gift": { ...giftEnchantment("gift"), impact: GIFT_PAYOFF },
   "ritualist.empowerment": BINDING_RITUAL,
+  // Spawning Power board I, the weapon-spell hands (#5673): Renewal is board C's guard with the
+  // return, its gather at the bearer's hand on its rider; Zeal's gather at her hand and Remedy's
+  // counted cleanse on the ally, each on its trigger's own message, under the half shell.
+  "ritualist.weapon-of-renewal": guardSpell("renewal"),
+  "ritualist.wielders-zeal": { ...giftEnchantment("zeal"), impact: HAND_GATHER },
+  "ritualist.wielders-remedy": { ...giftEnchantment("remedy"), impact: REMEDY_CLEANSE },
   // Spawning Power board J, the spent spirits (#5681): board E's hand cast, then one spend at the
   // spirit the message destroyed last, level and out under its wind, and each payoff at its hits:
   // Rupture's shards thrown from the spend and its band, the climbs, Consume's take, Reclaim's gather.
@@ -205,4 +219,9 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.doom": { cast: HAND_CAST, impact: HAND_STRIKE },
   "ritualist.ritual-lord": { onBody: LORD_WORN, impact: LORD_PRICE },
   "ritualist.soul-twisting": { onBody: LORD_WORN },
+  // Spawning Power board J, the last ashes (#5679): 7D1's urn with the pip, the tuning fork and the
+  // crossed stakes; Lee Sa's drop gathers at the holder's hand on its own message's Energy.
+  "ritualist.energetic-was-lee-sa": { ...ashItem("leesa"), impact: LEE_SA_DROP },
+  "ritualist.attuned-was-songkai": ashItem("songkai"),
+  "ritualist.anguished-was-lingwah": ashItem("lingwah"),
 };

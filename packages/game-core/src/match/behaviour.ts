@@ -4,7 +4,7 @@ import type { Projectile } from "../skills/projectile.js";
 import type { StatusId } from "../skills/status.js";
 import { effectiveMaxHealth } from "../skills/tick.js";
 import { distance, dot, normalize, sub, vec2, ZERO, type Vec2 } from "../vec2.js";
-import { guard, playBuild, prepareInBubble } from "./bot/play-build.js";
+import { guard, pace, thinkPlayBuild, thinkPrepare } from "./bot/play-build.js";
 import { followerWander } from "./bot/rules/idle-wander.js";
 import type { FlankPlace, HoldPlace } from "./bot/plan.js";
 import type { PlanOverride } from "./bot/stalemate.js";
@@ -690,10 +690,22 @@ export function decide(
   cursor: BehaviourCursor,
   context: BehaviourContext,
 ): BehaviourIntent {
+  return (
+    pace(behaviour, cursor, context.self, context.dt, context.preMatch !== undefined) ??
+    decideNow(behaviour, cursor, context)
+  );
+}
+
+/** `decide` on a tick `pace` left to it: a `play-build` bot thinks, whatever its timers say. */
+export function decideNow(
+  behaviour: Behaviour,
+  cursor: BehaviourCursor,
+  context: BehaviourContext,
+): BehaviourIntent {
   // Before the start, a bot prepares and wanders (#3910); nothing else acts.
   if (context.preMatch !== undefined) {
     return behaviour.kind === "play-build"
-      ? prepareInBubble(behaviour, cursor, context, context.preMatch.secondsLeft)
+      ? thinkPrepare(behaviour, cursor, context, context.preMatch.secondsLeft)
       : STAND_STILL;
   }
   switch (behaviour.kind) {
@@ -739,7 +751,7 @@ export function decide(
     case "heal-when-hurt":
       return healWhenHurt(behaviour, context);
     case "play-build":
-      return playBuild(behaviour, cursor, context);
+      return thinkPlayBuild(behaviour, cursor, context);
     case "guard":
       return guard(behaviour, cursor, context);
   }

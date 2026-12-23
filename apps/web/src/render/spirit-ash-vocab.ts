@@ -8,7 +8,7 @@
  * - **The lid is the silhouette, the tag the close read**: one urn, one
  *   hand, one hue; each item stands its own crown on board B's flat lid
  *   (`lid`) and hangs its own glyph on the urn's body side (`ashTag`).
- * - **One seat for all**: the seat clamp uses the tallest crown of the thirteen
+ * - **One seat for all**: the seat clamp uses the tallest crown of the sixteen
  *   (`CROWN`, measured off the lids as drawn), so the urn never moves
  *   between items.
  * - **The cast** gathers ash into the off hand and shuts the lid last;
@@ -22,7 +22,9 @@
  * "Was" items and board D's second slice add rows, not a second table:
  * board H's three (#5661) are the mallet, the crescent and the blade,
  * ported from `scripts/assets/spirit-rest-vocab.mjs`'s `restLid` and
- * `restTag`, each crown under the knot's.
+ * `restTag`, each crown under the knot's. Spawning board J's three (#5679)
+ * are the pip, the tuning fork and the crossed stakes, ported from
+ * `scripts/assets/spirit-spend-vocab.mjs`'s `spendLid` and `spendTag`.
  */
 
 import { type Rnd, TURN } from "./dark-strikes.js";
@@ -56,7 +58,7 @@ import {
 } from "./spirit-weapon-vocab.js";
 import { chestAt, FLAT } from "./steel-vocab.js";
 
-/** The ten items of board D and board H's three (#5661), by the name on the urn. */
+/** The ten items of board D, board H's three (#5661) and board J's three (#5679), by the name on the urn. */
 export type AshKind =
   | "kaolai"
   | "tsungrai"
@@ -70,9 +72,12 @@ export type AshKind =
   | "sogolon"
   | "kuurong"
   | "daoshen"
-  | "glaive";
+  | "glaive"
+  | "leesa"
+  | "songkai"
+  | "lingwah";
 
-/** Every item, in the studies' order: board D's ten, then board H's three. */
+/** Every item, in the studies' order: board D's ten, then board H's three, then board J's. */
 export const ASH_KINDS: readonly AshKind[] = [
   "kaolai",
   "tsungrai",
@@ -87,6 +92,9 @@ export const ASH_KINDS: readonly AshKind[] = [
   "kuurong",
   "daoshen",
   "glaive",
+  "leesa",
+  "songkai",
+  "lingwah",
 ];
 
 /** A body holding an urn: where it stands, how tall and round, the way it faces. */
@@ -327,6 +335,37 @@ export function lid(
       stroke(painter, blade.slice(1, 4), edge, g(0.5), 0.9 * alpha);
       break;
     }
+    case "leesa": // The pip (#5679): a slim post up from the lid, a round ball on it.
+      paintLidBase(painter, lidC, alpha, lit);
+      fill(
+        painter,
+        [at(-0.45, -0.2), at(0.45, -0.2), at(0.45, -2.2), at(-0.45, -2.2)],
+        IRON,
+        alpha,
+      );
+      disc(painter, x, y - g(2.9), g(1.1), IRON, alpha);
+      disc(painter, x - g(0.35), y - g(3.25), g(0.4), edge, 0.9 * alpha);
+      break;
+    case "songkai": // The tuning fork (#5679): a short stem, two prongs up from a bridge.
+      paintLidBase(painter, lidC, alpha, lit);
+      stroke(painter, [at(0, -0.2), at(0, -1.5)], IRON, g(0.9), alpha);
+      stroke(
+        painter,
+        [at(-1.3, -3.3), at(-1.3, -1.5), at(1.3, -1.5), at(1.3, -3.3)],
+        IRON,
+        g(0.9),
+        alpha,
+      );
+      stroke(painter, [at(1.55, -3.1), at(1.55, -1.7)], edge, g(0.35), 0.9 * alpha);
+      break;
+    case "lingwah": // The crossed stakes (#5679): two hex pins crossed, a head on each upper end.
+      paintLidBase(painter, lidC, alpha, lit);
+      for (const side of [-1, 1]) {
+        stroke(painter, [at(side * 1.9, -0.3), at(side * -1.5, -2.8)], IRON, g(0.85), alpha);
+        disc(painter, x - side * g(1.6), y - g(3.05), g(0.55), IRON, alpha);
+      }
+      stroke(painter, [at(-1.5, -2.6), at(0.2, -1.5)], edge, g(0.3), 0.9 * alpha);
+      break;
   }
 }
 
@@ -376,12 +415,12 @@ export function crownOf(kind: AshKind): number {
   return -top / URN_UNIT;
 }
 
-/** The thirteen crowns, urn units over the lid's centre, measured. */
+/** The sixteen crowns, urn units over the lid's centre, measured. */
 export const CROWNS: Readonly<Record<AshKind, number>> = Object.fromEntries(
   ASH_KINDS.map((kind) => [kind, crownOf(kind)]),
 ) as Record<AshKind, number>;
 
-/** The tallest crown of the thirteen (the knot's): the one height the seat clamp uses for every item. */
+/** The tallest crown of the sixteen (the knot's): the one height the seat clamp uses for every item. */
 export const CROWN = Math.max(...Object.values(CROWNS));
 
 // --- The tags ----------------------------------------------------------------------
@@ -481,6 +520,20 @@ export function ashTag(
       break;
     case "glaive": // The blade (#5661): one tall slanted edge with a hooked tip.
       st([at(-1.4, 2.4), at(0.6, -2.4), at(2.2, -1.4)], 1.3);
+      break;
+    case "leesa": // The pip (#5679): a ball on a post.
+      st([at(0, 2.4), at(0, -0.4)], 1.2);
+      disc(painter, p.x, p.y - s(1.4), s(1.5), ink, alpha);
+      break;
+    case "songkai": // The tuning fork (#5679): a U on a stem.
+      st([at(-1.5, -2.4), at(-1.5, 0.2), at(1.5, 0.2), at(1.5, -2.4)]);
+      st([at(0, 0.2), at(0, 2.4)]);
+      break;
+    case "lingwah": // The crossed stakes (#5679): an X, a head on each upper end.
+      st([at(-2.2, 2.2), at(1.8, -1.8)]);
+      st([at(2.2, 2.2), at(-1.8, -1.8)]);
+      disc(painter, p.x - s(1.9), p.y - s(1.9), s(0.75), ink, alpha);
+      disc(painter, p.x + s(1.9), p.y - s(1.9), s(0.75), ink, alpha);
       break;
   }
 }
