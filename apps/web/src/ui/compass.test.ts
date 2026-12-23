@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AREA_EARSHOT, RANGE_COMPASS, RANGE_SPELL, vec2 } from "@vibewars/game-core";
 import { PING_SECONDS } from "@vibewars/game-session";
@@ -19,6 +19,7 @@ import {
   capturePointStroke,
   compassReach,
   compassView,
+  createCompass,
   createStrokeRecorder,
   isDrag,
   strokeAlpha,
@@ -514,5 +515,64 @@ describe("drawing on the compass (#2391)", () => {
     expect(strokeAlpha(4 - 4, false)).toBe(0);
     expect(strokeAlpha(4 - 3.5, true)).toBe(1);
     expect(strokeAlpha(4 - 4, true)).toBe(0);
+  });
+});
+
+describe("the compass's canvas (#5798)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("reads its layout as it is made and as it resizes, never as it draws", () => {
+    let box = SIZE;
+    let reads = 0;
+    const canvas = {
+      className: "",
+      width: 0,
+      height: 0,
+      hidden: false,
+      get clientWidth(): number {
+        reads += 1;
+        return box;
+      },
+      addEventListener: vi.fn(),
+      getContext: () => null,
+      remove: vi.fn(),
+    };
+    let resize = (): void => undefined;
+    const disconnect = vi.fn();
+    vi.stubGlobal("document", { createElement: () => canvas });
+    vi.stubGlobal("window", {
+      devicePixelRatio: 1,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    });
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe = vi.fn();
+        disconnect = disconnect;
+      },
+    );
+    const parent = { appendChild: vi.fn() } as unknown as HTMLElement;
+    const compass = createCompass(parent, RANGE_COMPASS, { onPing: vi.fn(), onStroke: vi.fn() });
+    expect(reads).toBe(1);
+
+    compass.update(arena({}), "me");
+    compass.update(arena({ actors: [actor("foe", 1200, 1000)] }), "me");
+    expect(canvas.width).toBe(SIZE);
+    expect(reads).toBe(1);
+
+    box = SIZE / 2;
+    resize();
+    compass.update(arena({}), "me");
+    expect(canvas.width).toBe(SIZE / 2);
+    expect(reads).toBe(2);
+
+    compass.dispose();
+    expect(disconnect).toHaveBeenCalledOnce();
   });
 });
