@@ -5,6 +5,7 @@ import { TEAM_FORMAT_VERSION } from "../apps/web/src/storage/team-transfer.js";
 import { encodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { PROFESSIONS } from "../packages/game-core/src/professions.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
+import { paste } from "./helpers/clipboard.js";
 import { openLibraryGroup } from "./helpers/library.js";
 import { joinFriend, openRail } from "./helpers/menu.js";
 import { hostLobby, openPeers, proposeTeam, setTeamSize } from "./helpers/peers.js";
@@ -37,17 +38,6 @@ function waitingNames(page: Page): Locator {
 /** `text` as a regular expression that matches it literally. */
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Paste `text` onto `target`, as Ctrl+V would. */
-async function paste(target: Locator, text: string): Promise<void> {
-  await target.evaluate((element, pasted) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", pasted);
-    element.dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
 }
 
 /**
