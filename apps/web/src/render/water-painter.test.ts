@@ -251,9 +251,16 @@ describe("water too narrow for its rings (#5105)", () => {
     }
   });
 
-  it("keeps every ring on wide water, as before", () => {
-    expect(pulseRings(wide, 0)).toHaveLength(WATER_LOOK.deep.rings);
-    expect(pulseRings(wide, 1)).toMatchSnapshot();
+  it("keeps every ring on wide water, each inside the last", () => {
+    for (const seconds of [0, 1]) {
+      const rings = pulseRings(wide, seconds);
+      expect(rings).toHaveLength(WATER_LOOK.deep.rings);
+      const insets = rings.map((ring) => Math.min(...ring.flat().map(({ x }) => x)));
+      expect(insets[0]).toBeGreaterThan(0);
+      for (const [i, inset] of insets.slice(1).entries()) {
+        expect(inset).toBeGreaterThan(insets[i] ?? Number.POSITIVE_INFINITY);
+      }
+    }
   });
 
   it("keeps every ripple's ellipse inside narrow water, however it drifts", () => {

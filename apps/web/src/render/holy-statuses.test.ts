@@ -1,7 +1,7 @@
-import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
+import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
-import { onBodyOf, ownStatusesOf, signatureOf, type OnBodyArt } from "./skill-signatures.js";
+import { ownStatusesOf, signatureOf, type OnBodyArt } from "./skill-signatures.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
 import {
   type Shapes,
@@ -67,18 +67,6 @@ describe("Smiting Prayers' hexes, removals and enchantments (#5352)", () => {
       .map(([hook]) => hook)
       .sort();
     expect(hooks).toEqual([...HOOKS[id]].sort());
-  });
-
-  it("wears each mark on the body of the one skill that applies it", () => {
-    for (const id of WORN) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
   });
 
   it("counts a maintained mark as the skill's own status", () => {

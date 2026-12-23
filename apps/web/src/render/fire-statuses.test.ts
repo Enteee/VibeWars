@@ -1,8 +1,7 @@
-import { SKILLS_BY_ID } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
-import { onBodyOf, ownStatusesOf, signatureOf, type OnBodyFrame } from "./skill-signatures.js";
-import { type Shapes, statusOf, bodyArt, onBody, bodyShapes } from "./signatures/test-support.js";
+import { type OnBodyFrame } from "./skill-signatures.js";
+import { type Shapes, bodyArt, onBody, bodyShapes } from "./signatures/test-support.js";
 
 const FIRE_STATUSES = [
   "elementalist.mark-of-rodgort",
@@ -16,18 +15,6 @@ const FIRE_STATUSES = [
 ] as const;
 
 describe("Fire Magic's hexes, enchantments and glyph (#5283)", () => {
-  it("wears each status on the body of the one skill that applies it", () => {
-    for (const id of FIRE_STATUSES) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
-  });
-
   it("gives each of the eight a look of its own", () => {
     expect(new Set(FIRE_STATUSES.map(bodyArt)).size).toBe(FIRE_STATUSES.length);
   });

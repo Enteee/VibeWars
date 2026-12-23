@@ -79,15 +79,75 @@ function paint(body: StandingBody): string[] {
   return calls;
 }
 
+/** The points of a recorded `fillPoints`. */
+function pointsOf(call = ""): Point[] {
+  return [...call.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map(([, x, y]) => ({
+    x: Number(x),
+    y: Number(y),
+  }));
+}
+
 describe("paintStandingBody (#1250)", () => {
   it("draws a sword and shield body as pinned", () => {
-    expect(paint(BODY)).toMatchSnapshot();
+    expect(paint(BODY)).toMatchInlineSnapshot(`
+      [
+        "fillStyle(5882623, 1)",
+        "fillCircle(100, 50, 14)",
+        "lineStyle(1.5, 724756, 1)",
+        "strokeCircle(100, 50, 13.25)",
+        "lineStyle(2, 14147304, 1)",
+        "strokeCircle(100, 50, 12)",
+        "lineStyle(5, 724756, 1)",
+        "beginPath()",
+        "arc(100, 50, 17.5, -1.83, -0.79)",
+        "strokePath()",
+        "lineStyle(3, 14147304, 1)",
+        "beginPath()",
+        "arc(100, 50, 17.5, -1.83, -0.79)",
+        "strokePath()",
+        "lineStyle(4, 724756, 1)",
+        "beginPath()",
+        "moveTo(101, 59)",
+        "lineTo(116, 59)",
+        "moveTo(105, 56)",
+        "lineTo(105, 62)",
+        "strokePath()",
+        "lineStyle(2, 14147304, 1)",
+        "beginPath()",
+        "moveTo(101, 59)",
+        "lineTo(116, 59)",
+        "moveTo(105, 56)",
+        "lineTo(105, 62)",
+        "strokePath()",
+        "fillStyle(14147304, 1)",
+      ]
+    `);
   });
 
-  it("draws a bow body as pinned, string included", () => {
-    expect(
-      paint({ ...BODY, team: "enemy", weaponId: "longbow", offhandId: undefined }),
-    ).toMatchSnapshot();
+  it("draws a bow's string from tip to tip of its stave, and no off-hand", () => {
+    const calls = paint({ ...BODY, team: "enemy", weaponId: "longbow", offhandId: undefined });
+    // Each stroke's points: the stave's edge and fill, then the string's.
+    const strokes = calls
+      .join("\n")
+      .split("beginPath()")
+      .slice(1)
+      .map((path) =>
+        [...path.matchAll(/(?:moveTo|lineTo)\((\S+), (\S+)\)/g)].map(([, x, y]) => ({
+          x: Number(x),
+          y: Number(y),
+        })),
+      );
+    expect(strokes).toHaveLength(4);
+    const [stave = [], , string = [], lit = []] = strokes;
+    expect(string).toHaveLength(3);
+    expect(lit).toEqual(string);
+    expect([string[0], string[2]]).toEqual([stave[0], stave.at(-1)]);
+    // Drawn back toward the body, off the stave's belly.
+    expect(string[1]?.x).toBeLessThan(string[0]?.x ?? 0);
+    expect(Math.max(...stave.map(({ x }) => x))).toBeGreaterThan(string[0]?.x ?? Infinity);
+    // An off-hand is an arc round the body.
+    expect(calls.some((call) => call.startsWith("arc("))).toBe(false);
+    expect(paint(BODY).some((call) => call.startsWith("arc("))).toBe(true);
   });
 
   it("rims only your own body", () => {
@@ -121,16 +181,19 @@ describe("paintStandingBody (#1250)", () => {
     expect([...calls.slice(disc, band), ...calls.slice(band + 8)]).toEqual(paint(BODY));
   });
 
-  it("draws a folded cape as pinned", () => {
-    expect(
-      paint({
-        ...BODY,
-        cape: { look: LOOK, motion: newCapeMotion(), emblemFrame: undefined },
-      }),
-    ).toMatchSnapshot();
+  it("hides a folded cape's cloth under the disc", () => {
+    const calls = paint({
+      ...BODY,
+      cape: { look: LOOK, motion: newCapeMotion(), emblemFrame: undefined },
+    });
+    const cloth = pointsOf(calls[1]);
+    expect(cloth.length).toBeGreaterThan(2);
+    for (const { x, y } of cloth) {
+      expect(Math.hypot(x - BODY.x, y - BODY.y)).toBeLessThan(BODY.r);
+    }
   });
 
-  it("draws a cape unfolded by a walk to +x as pinned, trailing to -x", () => {
+  it("trails a cape unfolded by a walk to +x to -x, its emblem on the cloth", () => {
     const motion = newCapeMotion();
     for (let i = 0; i < 60; i++) {
       stepCapeMotion(motion, 1 / 60, { x: 100, y: 50, r: 14, vx: 180, vy: 0, wind: 0 });
@@ -139,9 +202,20 @@ describe("paintStandingBody (#1250)", () => {
       ...BODY,
       cape: { look: LOOK, motion, emblemFrame: undefined },
     });
-    // Root, then the left hem point, about 32 units behind the centre.
-    expect(calls[1]).toMatch(/^fillPoints\([\d.]+ [\d.]+, 6\d/);
-    expect(calls).toMatchSnapshot();
+    const disc = calls.indexOf("fillCircle(100, 50, 14)");
+    const [cloth = [], ...emblem] = calls
+      .slice(0, disc)
+      .filter((call) => call.startsWith("fillPoints("))
+      .map(pointsOf);
+    const xs = cloth.map(({ x }) => x);
+    // The hem, about 32 units behind the centre.
+    expect(Math.min(...xs)).toBeLessThan(BODY.x - 2 * BODY.r);
+    expect(Math.max(...xs)).toBeLessThan(BODY.x);
+    expect(emblem.length).toBeGreaterThan(0);
+    for (const { x } of emblem.flat()) {
+      expect(x).toBeGreaterThan(Math.min(...xs));
+      expect(x).toBeLessThan(Math.max(...xs));
+    }
   });
 
   it("puts the marks on their own layer when given one", () => {
@@ -222,18 +296,28 @@ describe("a body in a form (#3229)", () => {
     expect(ash.main).not.toBe(ash.trim);
   });
 
-  it("paints a 1.35× body with its ash cape as pinned", () => {
-    expect(
-      paint({
-        ...BODY,
-        r: 14 * 1.35,
-        cape: {
-          look: ashCape(LOOK),
-          motion: newCapeMotion(),
-          emblemFrame: undefined,
-        },
-      }),
-    ).toMatchSnapshot();
+  it("paints a 1.35× body over its ash cape, its rings in order: rim, edge, cape band, shield", () => {
+    const r = 14 * 1.35;
+    const ash = ashCape(LOOK);
+    const calls = paint({
+      ...BODY,
+      r,
+      cape: { look: ash, motion: newCapeMotion(), emblemFrame: undefined },
+    });
+    expect(calls[0]).toBe(`fillStyle(${String(ash.main)}, 1)`);
+    expect(calls).toContain("fillCircle(100, 50, 18.9)");
+    const radii = (name: string): number[] =>
+      calls
+        .filter((call) => call.startsWith(`${name}(`))
+        .map((call) => Number(call.slice(name.length + 1, -1).split(", ")[2]));
+    const [edge = 0, rim = 0] = radii("strokeCircle");
+    const [band = 0, bandLit, shield = 0, shieldLit] = radii("arc");
+    expect([bandLit, shieldLit]).toEqual([band, shield]);
+    expect(rim).toBeGreaterThan(0);
+    expect(edge).toBeGreaterThan(rim);
+    expect(r).toBeGreaterThan(edge);
+    expect(band).toBeGreaterThan(r);
+    expect(shield).toBeGreaterThan(band);
   });
 });
 

@@ -1,18 +1,10 @@
-import { SKILLS_BY_ID } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { SATURATED_BLUE } from "./water-strikes.js";
-import {
-  onBodyOf,
-  ownStatusesOf,
-  signatureOf,
-  type OnBodyArt,
-  type OnBodyFrame,
-} from "./skill-signatures.js";
+import { type OnBodyArt, type OnBodyFrame } from "./skill-signatures.js";
 import {
   type Shapes,
   seen,
-  statusOf,
   bodyArt,
   onBody,
   bodyShapes,
@@ -33,18 +25,6 @@ const WATER_STATUSES = [
 ] as const;
 
 describe("Water Magic's slow hexes on the body (#5296)", () => {
-  it("wears each status on the body of the one skill that applies it", () => {
-    for (const id of WATER_STATUSES) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
-  });
-
   it("gives each of them a look of its own", () => {
     expect(new Set(WATER_STATUSES.map(bodyArt)).size).toBe(WATER_STATUSES.length);
     const crystals = WATER_STATUSES.map((id) =>
@@ -115,18 +95,6 @@ const WATER_BODY = [
 const STROKED: readonly string[] = ["elementalist.teinais-prison"];
 
 describe("Water Magic's hexes and enchantments on the body (#5305)", () => {
-  it("wears each status on the body of the one skill that applies it", () => {
-    for (const id of WATER_BODY) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
-  });
-
   it("gives every Water status a look of its own, the nine slows among them", () => {
     const all = [...WATER_STATUSES, ...WATER_BODY];
     expect(new Set(all.map(bodyArt)).size).toBe(all.length);

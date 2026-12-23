@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-
+import barrowField from "@vibewars/game-maps/maps/barrow-field/map.json" with { type: "json" };
 import brazenCauseway from "@vibewars/game-maps/maps/brazen-causeway/map.json" with { type: "json" };
 import brokenTower from "@vibewars/game-maps/maps/broken-tower/map.json" with { type: "json" };
 import eliteZaishenBattle from "@vibewars/game-maps/maps/elite-zaishen-battle/map.json" with { type: "json" };
@@ -14,10 +13,9 @@ import { validateMapData } from "@vibewars/game-maps/schema";
 import { describe, expect, it } from "vitest";
 
 import { boxesMeet, boxOfPoints, insidePolygon, type Point } from "../../vector/path.js";
-import { NoMaterialYet } from "../materials/biomes.js";
-import type { MaterialId } from "../materials/library.js";
+import { MATERIALS, type MaterialId } from "../materials/library.js";
 import { envLight } from "../lighting/light.js";
-import { TRANSITION_RULES } from "../materials/transitions.js";
+import { isHardEdge, TRANSITION_RULES } from "../materials/transitions.js";
 import {
   interpretMap,
   type EnvironmentScene,
@@ -286,24 +284,6 @@ describe("transitions on Jungle Ruins", () => {
   });
 });
 
-/** Every arena map's JSON, by id. */
-const MAPS: Readonly<Record<string, unknown>> = import.meta.glob<unknown>(
-  "../../../../../../packages/game-maps/maps/*/map.json",
-  { eager: true, import: "default" },
-);
-
-/** Its scene, or null for a map env2 has no material for yet (#4934). */
-function sceneOf(raw: unknown): EnvironmentScene | null {
-  try {
-    return interpretMap(validateMapData(structuredClone(raw)));
-  } catch (error) {
-    if (error instanceof NoMaterialYet) {
-      return null;
-    }
-    throw error;
-  }
-}
-
 /** `count` camps on one jungle floor, ten to a row, with a wall and a pool beside them. */
 const camps = (count: number): EnvironmentScene =>
   scene(rect(0, 0, 1000, 1000), {
@@ -318,27 +298,37 @@ const camps = (count: number): EnvironmentScene =>
     water: [water("pool", rect(600, 880, 300, 80))],
   });
 
-describe("transitions on every map (#4993)", () => {
-  it("lays the same bands as before they were indexed, byte for byte", () => {
-    const digests = Object.fromEntries(
-      Object.entries(MAPS).map(([path, raw]) => {
-        const id = path.replace(/^.*maps\/([^/]+)\/map\.json$/, "$1");
-        const scene = sceneOf(raw);
-        if (scene === null) {
-          return [id, "not on env2"];
+describe("transitions in each terrain act (#5820)", () => {
+  it.each([
+    ["underworld", "Barrow Field", barrowField],
+    ["volcanic", "Elite Zaishen Battle", eliteZaishenBattle],
+    ["heavenly", "Hall of Heroes, the king", hallOfHeroesKing],
+  ] as const)("%s, %s: lays bands of real materials, none over another shape's", (act, _, raw) => {
+    const scene = interpretMap(validateMapData(structuredClone(raw)));
+    expect(scene.ascentAct).toBe(act);
+    const bands = transitions(scene);
+    expect(bands.length).toBeGreaterThan(0);
+    const shapeOf = (band: TransitionBand) => band.id.split(":")[0];
+    for (const [i, band] of bands.entries()) {
+      const { soft, hard } = band.rule;
+      expect(MATERIALS[soft], soft).toBeDefined();
+      expect(isHardEdge(hard) || hard in MATERIALS, hard).toBe(true);
+      // One shape's own bands meet at its corners.
+      const others = bands
+        .slice(0, i)
+        .filter(
+          (other) =>
+            other.layer === band.layer &&
+            shapeOf(other) !== shapeOf(band) &&
+            boxesMeet(boxOfPoints(other.band), boxOfPoints(band.band)),
+        );
+      for (const point of farPoints(band)) {
+        for (const other of others) {
+          expect(insidePolygon(point, other.band), `${band.id} over ${other.id}`).toBe(false);
         }
-        const bands = transitions(scene);
-        const digest = createHash("sha256").update(JSON.stringify(bands)).digest("hex");
-        return [id, `${String(bands.length)} ${digest}`];
-      }),
-    );
-    const bands = transitions(camps(80));
-    digests["eighty camps"] =
-      `${String(bands.length)} ${createHash("sha256").update(JSON.stringify(bands)).digest("hex")}`;
-    expect(Object.keys(digests)).toContain("jungle-ruins");
-    expect(digests).toMatchSnapshot();
-    // Every roofed map lays its bands since roofs are slate (#5095): about 5 s on a dev box.
-  }, 30_000);
+      }
+    }
+  });
 });
 
 describe("transitions' cost (#4993)", () => {

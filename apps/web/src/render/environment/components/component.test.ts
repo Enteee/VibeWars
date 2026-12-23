@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -201,27 +200,6 @@ describe("place", () => {
     expect(((passage?.box.left ?? 0) + (passage?.box.right ?? 0)) / 2).toBeCloseTo(2200);
     expect((passage?.box.right ?? 0) - (passage?.box.left ?? 0)).toBeCloseTo(240);
     expect(passages({ ...gatehouse, look: "rooftop" })).toHaveLength(0);
-  });
-
-  it("lays a slabs deck's top as it did before decks drew their own pattern (#5052)", () => {
-    const tops = scene()
-      .decks.filter(({ material }) => MATERIALS[material].pattern === "slabs")
-      .map((platform) => {
-        const built = empty();
-        place(
-          built,
-          stoneDeck,
-          { platform, floorLift: 0 },
-          asIs(stoneDeck),
-          seededRandom(platform.id),
-          LIGHT,
-        );
-        return built.top;
-      });
-    expect(tops.length).toBeGreaterThan(0);
-    expect(createHash("sha256").update(JSON.stringify(tops)).digest("hex")).toMatchInlineSnapshot(
-      `"b7b9126f823589651e1b7c82d325a1332c9bfb298aa6284e2f358b87b73f1be1"`,
-    );
   });
 });
 

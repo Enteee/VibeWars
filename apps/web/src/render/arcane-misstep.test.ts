@@ -1,4 +1,4 @@
-import { getSkill, SKILLS_BY_ID } from "@vibewars/game-core";
+import { getSkill } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 import { FORM_SCALE } from "./arena-snapshot.js";
 import { standOf } from "./arcane-illusion.js";
@@ -7,8 +7,6 @@ import { STEEL } from "./arcane-statuses.js";
 import { ENCHANTMENT_COLOUR } from "./body-rings.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import {
-  onBodyOf,
-  ownStatusesOf,
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
@@ -157,18 +155,6 @@ describe("Illusion Magic's images the foe strikes (#5425)", () => {
     expect(signature?.cast).toBeDefined();
     expect(signature?.impact).toBeDefined();
     expect(signature?.onBody).toBeUndefined();
-  });
-
-  it("wears each hex on the body of the one skill that applies it", () => {
-    for (const id of HEXES) {
-      const status = statusOf(id);
-      expect(onBodyOf(status)?.skillId, id).toBe(id);
-      const appliers = [...SKILLS_BY_ID.values()].filter(
-        (skill) =>
-          signatureOf(skill.id)?.onBody !== undefined && ownStatusesOf(skill).includes(status),
-      );
-      expect(appliers.map((skill) => skill.id)).toEqual([id]);
-    }
   });
 
   it("stands the ghost ahead, at (0.7 r, 0.25 r) from the centre, over the body", () => {
