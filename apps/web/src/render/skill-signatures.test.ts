@@ -490,6 +490,11 @@ describe("the signature registry (#5272)", () => {
  * `healed` hit and its gather only with `energy`, Growth's shard only in a
  * foe hurt, Gift's climb only on a hit healed and its flakes only on one
  * cleansed: spirit-gifts.test.ts tests them.
+ * So are the spent spirits (#5681): the spend only at `spent`, Rupture's and
+ * Consume's shards only in a foe hurt, standing 7F1's 0.8 s, the band only
+ * on `blind`, the climbs only on a hit healed, the take only on the
+ * `targeted` hit hurt and Reclaim's gather only with `energy`, each a
+ * still for its life under reduced motion: spirit-spends.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -702,6 +707,11 @@ const FLOURISHES: readonly string[] = [
   "ritualist.boon-of-creation",
   "ritualist.explosive-growth",
   "ritualist.spirits-gift",
+  "ritualist.rupture-soul",
+  "ritualist.spirit-to-flesh",
+  "ritualist.feast-of-souls",
+  "ritualist.reclaim-essence",
+  "ritualist.consume-soul",
 ];
 
 /**

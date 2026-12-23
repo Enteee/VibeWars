@@ -4797,3 +4797,53 @@ describe("Spawning Power board I: the creation triggers' fields (#5672)", () => 
     ]);
   });
 });
+
+describe("Spawning Power board J: the spent spirits' fields (#5681)", () => {
+  const by = (skillId: string, events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+  const strikeOf = (message: CombatMessage) => {
+    const struck = signatureStrikeOf(message);
+    if (struck === undefined) {
+      throw new Error(`${message.skillId} makes a strike`);
+    }
+    return struck;
+  };
+
+  it("hands the scene a Feast of Souls with the last spirit spent and each member healed", () => {
+    const struck = strikeOf(
+      by("ritualist.feast-of-souls", [
+        { kind: "skill-used", casterId: "me", skillId: "ritualist.feast-of-souls", targetId: "me" },
+        { kind: "creature-destroyed", targetId: "spirit-1" },
+        { kind: "creature-destroyed", targetId: "spirit-2" },
+        { kind: "creature-destroyed", targetId: "spirit-3" },
+        { kind: "heal", targetId: "me", amount: 270 },
+        { kind: "heal", targetId: "ally", amount: 270 },
+      ]),
+    );
+    expect(struck.spentId).toBe("spirit-3");
+    expect(struck.onCaster).toBe(true);
+    expect(struck.hits).toMatchObject([
+      { id: "me", healed: 1 },
+      { id: "ally", healed: 1 },
+    ]);
+  });
+
+  it("hands the scene a Rupture Soul with the foe's Blind and the spirit spent", () => {
+    const struck = strikeOf(
+      by("ritualist.rupture-soul", [
+        { kind: "damage", targetId: "foe", amount: 122, unreduced: 122, critical: false },
+        { kind: "status-applied", targetId: "foe", statusId: "blind", durationSeconds: 10.2 },
+        { kind: "creature-destroyed", targetId: "spirit" },
+      ]),
+    );
+    expect(struck.spentId).toBe("spirit");
+    expect(struck.hits).toMatchObject([{ id: "foe", damage: 1, applied: ["blind"] }]);
+  });
+});

@@ -1243,6 +1243,52 @@ describe("the Signet's collar (#5556)", () => {
   });
 });
 
+describe("where a spent body stood (#5681)", () => {
+  /** A scene with nothing drawn, `gone` spirits left at the last change, `winds` blowing and `risen` gone. */
+  function spending(
+    gone: readonly [string, number][],
+    winds: readonly [string, number][],
+    risen: readonly [string, number][] = [],
+  ): { spentAt(id: string | undefined): { x: number; y: number } | undefined } {
+    const seen = (id: string, x: number) => ({ id, position: { x, y: 60 } });
+    return Object.assign(new ArenaScene(), {
+      drawnActors: [],
+      spiritGone: new Map(gone.map(([id, x]) => [id, seen(id, x)])),
+      spiritWinds: winds.map(([id, x]) => ({ seen: seen(id, x), body: {}, pile: 0, startedAt: 0 })),
+      risenGone: new Map(risen.map(([id, x]) => [id, seen(id, x)])),
+    });
+  }
+
+  it("finds a binding spirit that left at the last change, by its id", () => {
+    expect(spending([["spirit", 40]], []).spentAt("spirit")).toEqual({ x: 40, y: 60 });
+  });
+
+  it("finds one whose wind still blows, by its id", () => {
+    expect(
+      spending(
+        [],
+        [
+          ["other", 10],
+          ["spirit", 70],
+        ],
+      ).spentAt("spirit"),
+    ).toEqual({ x: 70, y: 60 });
+  });
+
+  it("finds a minion among the risen gone first", () => {
+    expect(spending([["minion", 40]], [], [["minion", 90]]).spentAt("minion")).toEqual({
+      x: 90,
+      y: 60,
+    });
+  });
+
+  it("finds nothing for an id in none, or no id", () => {
+    const scene = spending([["spirit", 40]], [["spirit", 40]]);
+    expect(scene.spentAt("nobody")).toBeUndefined();
+    expect(scene.spentAt(undefined)).toBeUndefined();
+  });
+});
+
 const { CANE, INK } = await import("./steel-rituals.js");
 
 describe("the ground rituals' standing and ends (#5607)", () => {
