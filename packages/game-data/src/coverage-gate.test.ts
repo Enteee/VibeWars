@@ -115,6 +115,7 @@ describe("every catalog skill against gw-skilldata (#1207)", () => {
 /** What the corpus says of a skill besides its text, in the catalog's fields. */
 interface CorpusNumbers {
   readonly type: Skill["type"] | undefined;
+  readonly flash: boolean;
   readonly profession: Skill["profession"];
   readonly attributeId: string | undefined;
   readonly cost: Skill["cost"];
@@ -123,19 +124,22 @@ interface CorpusNumbers {
   readonly rechargeSeconds: number;
 }
 
+/** The `typeGwId` of a flash enchantment spell. */
+const FLASH_ENCHANTMENT = 33;
+
 /** Where the catalog differs from the corpus, by skill id: what it has instead. */
 const DEVIATIONS: Readonly<Record<string, Partial<CorpusNumbers>>> = {
   // The corpus's 1 s is the swing: a hammer attack takes its weapon's.
   "warrior.staggering-blow": { activationSeconds: 0 },
   // 12 s less 1 s per 2 ranks, at most 6: a flat 6 s at the fixed rank 12 (#4241).
   "assassin.dash": { rechargeSeconds: 6 },
-  // TODO(#5819): 45 s is pinned since #1984, the corpus says 30.
+  // A catalogue bug, #5853: GW1 has 30 s.
   "elementalist.conjure-flame": { rechargeSeconds: 45 },
   // The hex half, on an overcast caster, is not modelled.
   "elementalist.lightning-strike": { type: "spell" },
   // An enchantment by label only: nothing is placed on anyone.
   "elementalist.ice-spear": { type: "spell" },
-  // TODO(#5819): the corpus files these under Mesmer and Paragon.
+  // Catalogue bugs, #5853: GW1 has these under Mesmer and Paragon.
   "elementalist.shatter-storm": { profession: "elementalist" },
   "ritualist.cautery-signet": { profession: "ritualist" },
 };
@@ -159,6 +163,7 @@ describe("every catalog skill's numbers against the corpus (#5819)", () => {
     }
     const numbers: CorpusNumbers = {
       type: TYPES_BY_GW_ID.get(played.typeGwId)?.skillType,
+      flash: played.typeGwId === FLASH_ENCHANTMENT,
       profession: gw.profession,
       attributeId: gw.attributeId,
       cost:
@@ -180,6 +185,7 @@ describe("every catalog skill's numbers against the corpus (#5819)", () => {
       expect(
         {
           type,
+          flash: skill.flash === true,
           profession,
           attributeId,
           cost,
