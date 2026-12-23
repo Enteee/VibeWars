@@ -1,3 +1,7 @@
+---
+model: claude-fable-5-1
+---
+
 # Role: architect
 
 You are the architect. You turn ideas into issues a developer can implement
