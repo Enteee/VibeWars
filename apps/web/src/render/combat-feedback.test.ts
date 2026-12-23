@@ -2280,11 +2280,17 @@ describe("the rider preparations' messages (#5517)", () => {
     expect(struck !== undefined && playsAtCaster(struck, opted)).toBe(false);
   });
 
-  it("has no art yet that plays a hitless spend of its caster's status (#5757)", () => {
+  it("plays a hitless spend at the caster only for the four Dervish attacks that spend on a miss (#5757, #5758)", () => {
     const opted = Object.entries(SKILL_SIGNATURES)
       .filter(([, signature]) => signature?.impact?.casterRemovedOnly === true)
-      .map(([id]) => id);
-    expect(opted).toEqual([]);
+      .map(([id]) => id)
+      .sort();
+    expect(opted).toEqual([
+      "dervish.irresistible-sweep",
+      "dervish.pious-assault",
+      "dervish.twin-moon-sweep",
+      "dervish.wearying-strike",
+    ]);
   });
 
   it("gives Barbed Arrows' rider message beside the arrow's its one hit, the bleed applied", () => {
