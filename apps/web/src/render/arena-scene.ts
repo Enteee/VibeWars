@@ -1703,7 +1703,7 @@ export class ArenaScene extends Phaser.Scene {
         | undefined;
     }
   >();
-  /** Flying spells' trails under their sprites, and their cores over them (#3292). */
+  /** Flying spells' trails under their sprites, and their cores over them (#3292); an attack skill's look the same (#5756). */
   private shotTrails: Phaser.GameObjects.Graphics | undefined;
   private shotCores: Phaser.GameObjects.Graphics | undefined;
   private readonly clock = new MatchClock();
@@ -5990,6 +5990,9 @@ export class ArenaScene extends Phaser.Scene {
         const frame = this.shotFrame(shot, position, clock);
         if (this.seesShot(frame, view, attack)) {
           attack.paintAir(trails, frame);
+          if (cores !== undefined) {
+            attack.paintOver?.(cores, frame);
+          }
         }
       }
       const spell = this.projectileImages.get(shot.id)?.spell;

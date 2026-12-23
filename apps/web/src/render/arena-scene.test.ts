@@ -1457,3 +1457,73 @@ describe("the leech's hook on a spirit (#5604)", () => {
     expect(drawn([])).toEqual([]);
   });
 });
+
+describe("ArenaScene an attack skill's shot (#5472, #5756)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.doUnmock("./skill-signatures.js");
+    vi.resetModules();
+  });
+
+  /** Draws one frame of a shot carrying `attackSkillId`; which graphics each hook painted on. */
+  async function drawn(attackSkillId: string | undefined): Promise<string[]> {
+    const calls: string[] = [];
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    vi.resetModules();
+    vi.doMock("./skill-signatures.js", async (original) => ({
+      ...(await original<Record<string, unknown>>()),
+      signatureOf: () => ({
+        projectile: {
+          paintGround: () => undefined,
+          paintAir: (painter: { name: string }) => calls.push(`air on ${painter.name}`),
+          paintOver: (painter: { name: string }) => calls.push(`over on ${painter.name}`),
+        },
+      }),
+    }));
+    const { ArenaScene } = await import("./arena-scene.js");
+    const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
+    const graphics = (name: string): unknown => ({ name, clear: () => undefined });
+    const image: Record<string, unknown> = { scaleX: 1, x: 0, y: 0 };
+    for (const set of ["setDepth", "setRotation", "setTint", "setAlpha", "setPosition"]) {
+      image[set] = () => image;
+    }
+    const scene = Object.assign(new ArenaScene(), {
+      clock: { read: () => 0.1 },
+      shotTrails: graphics("trails"),
+      shotCores: graphics("cores"),
+      add: { image: () => image },
+      cameraView: () => EVERYWHERE,
+      waterAt: () => undefined,
+      snapshot: {
+        structure: FLAT_STRUCTURE,
+        lifts: [],
+        projectiles: [
+          {
+            id: 1,
+            skillId: undefined,
+            attackSkillId,
+            sprite: "spear",
+            from: { x: 0, y: 0 },
+            to: { x: 100, y: 0 },
+            fromLayer: 0,
+            toLayer: 0,
+            launchedAt: 0,
+            flightSeconds: 0.2,
+            colour: 0,
+            spell: false,
+          },
+        ],
+      },
+    }) as unknown as { updateProjectiles(now: number): void };
+    scene.updateProjectiles(0);
+    return calls;
+  }
+
+  it("paints its look under the sprite and what sits on the head over it, once a frame", async () => {
+    expect(await drawn("paragon.barbed-spear")).toEqual(["air on trails", "over on cores"]);
+  });
+
+  it("paints neither round a weapon's plain shot", async () => {
+    expect(await drawn(undefined)).toEqual([]);
+  });
+});

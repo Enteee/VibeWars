@@ -284,6 +284,8 @@ export interface ProjectileArt {
   paintGround(painter: SignaturePainter, frame: ProjectileFrame): void;
   /** Paints the shot itself and its trail: over bodies, like any shot. */
   paintAir(painter: SignaturePainter, frame: ProjectileFrame): void;
+  /** Paints over the shot's sprite (#5756): what sits on the head itself. Only for an attack skill's shot, which keeps its sprite. */
+  paintOver?(painter: SignaturePainter, frame: ProjectileFrame): void;
   /**
    * The box it draws in past its flown line, world px (#5499): a lob's apex
    * or a call to its target, so the scene does not cull it while on screen.
