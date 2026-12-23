@@ -1,4 +1,5 @@
 import type { Vec2 } from "../vec2.js";
+import type { Participant } from "./simulation.js";
 
 /**
  * Facing as an angle in radians, `atan2` convention, in (−π, π], 0 = +x
@@ -56,4 +57,13 @@ export function spawnFacing(
  */
 export function showsBackTo(position: Vec2, facing: number, from: Vec2): boolean {
   return Math.cos(facing) * (from.x - position.x) + Math.sin(facing) * (from.y - position.y) < 0;
+}
+
+/** Turn to face `point`; one exactly underfoot has no direction, so facing stays. */
+export function faceToward(record: Participant, point: Vec2): void {
+  const dx = point.x - record.position.x;
+  const dy = point.y - record.position.y;
+  if (dx !== 0 || dy !== 0) {
+    record.facing = directionAngle(dx, dy);
+  }
 }
