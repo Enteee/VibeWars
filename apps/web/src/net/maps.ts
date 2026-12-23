@@ -190,7 +190,9 @@ export async function loadArenaMap(mapId: string): Promise<MapData> {
   if (known !== undefined) {
     return known;
   }
-  const load = mapFiles().get(`../../../../packages/game-maps/maps/${mapId}/map.json`);
+  // Keyed by our own card's id, never by the caller's string.
+  const card = arenaMap(mapId);
+  const load = card && mapFiles().get(`../../../../packages/game-maps/maps/${card.id}/map.json`);
   if (load === undefined) {
     throw new Error(`no arena named ${JSON.stringify(mapId)}`);
   }
