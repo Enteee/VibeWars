@@ -41,6 +41,13 @@ import {
   SHIELD_BASH,
 } from "../steel-blows.js";
 import {
+  DISTRACTING_BLOW,
+  GRAPPLE,
+  SKULL_CRACK,
+  SYMBOLIC_STRIKE,
+  WILD_BLOW,
+} from "../steel-brawl.js";
+import {
   bark,
   BREATH,
   gather,
@@ -282,4 +289,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.fear-me": capped({ impact: bark("order"), onBody: rally("fear") }),
   "warrior.victory-is-mine": capped({ impact: TAKE }),
   "warrior.none-shall-pass": capped({ impact: SWEEP }),
+  // No attribute: the steel (#5649).
+  "warrior.distracting-blow": DISTRACTING_BLOW,
+  "warrior.distracting-strike": DISTRACTING_BLOW,
+  "warrior.skull-crack": SKULL_CRACK,
+  "warrior.wild-blow": WILD_BLOW,
+  "warrior.symbolic-strike": SYMBOLIC_STRIKE,
+  "warrior.grapple": GRAPPLE,
 };

@@ -376,26 +376,44 @@ function level(way: Point): Point {
   return { x: way.x, y: way.y * HAND_FLAT };
 }
 
-/** The parry: two blades crossing at the foe's hand, its own knocked wide, a spark at the cross, when it cut a swing short. */
-export const parry: Payoff = (painter, frame, hit, swing) => {
-  const alpha = blowAlpha(frame.age, frame.reducedMotion);
-  if (!hit.interrupted || alpha <= 0) {
-    return;
-  }
+/** The parry as drawn: the foe's hand, its blade knocked `wide`, the Warrior's blade `a` to `b` across it, and the `cross`. */
+export interface ParryShape {
+  readonly hand: Point;
+  readonly wide: Point;
+  readonly a: Point;
+  readonly b: Point;
+  readonly cross: Point;
+}
+
+/** The parry on `swing`, as A draws it: the foe's blade knocked wide 16 u from its hand, the Warrior's across it at the hand. */
+export function parryShape(swing: Swing): ParryShape {
   const hand = foeHand(swing.chest, swing.centre);
   const toward = along(swing.chest, swing.centre);
   const wide = step(hand, level(turn(toward, 1.9)), 16);
   const ours = along(swing.centre, swing.chest);
   const cross = step(hand, ours, -2);
   const slant = turn(ours, 0.35);
-  const a = step(cross, slant, -9);
-  const b = step(cross, slant, 9);
+  return { hand, wide, a: step(cross, slant, -9), b: step(cross, slant, 9), cross };
+}
+
+/** `shape`'s two blades, iron under steel, the Warrior's lit, and A's six-point spark at the cross. */
+export function paintParry(painter: SignaturePainter, shape: ParryShape, alpha: number): void {
+  const { hand, wide, a, b, cross } = shape;
   stroke(painter, [hand, wide], 3, IRON, alpha);
   stroke(painter, [hand, wide], 1.6, FOE_STEEL, alpha);
   stroke(painter, [a, b], 3, IRON, alpha);
   stroke(painter, [a, b], 1.6, STEEL, alpha);
   stroke(painter, [lerpPoint(a, b, 0.1), lerpPoint(a, b, 0.9)], 0.6, STEEL_EDGE, 0.9 * alpha);
   paintSpark(painter, cross, 5, alpha);
+}
+
+/** The parry: two blades crossing at the foe's hand, its own knocked wide, a spark at the cross, when it cut a swing short. */
+export const parry: Payoff = (painter, frame, hit, swing) => {
+  const alpha = blowAlpha(frame.age, frame.reducedMotion);
+  if (!hit.interrupted || alpha <= 0) {
+    return;
+  }
+  paintParry(painter, parryShape(swing), alpha);
 };
 
 /** Where the edge's lit arc crosses a ring of `radius` round `feet`: its points, at most two. */

@@ -585,6 +585,21 @@ describe("resolveAttackSkill (ADR-0029)", () => {
       expect(target.health).toBe(target.maxHealth);
     });
 
+    it("under Signet of Strength, interrupts and lands the signet's small damage (#5649)", () => {
+      const sword = attacker(WEAPONS.sword, "warrior.swordsmanship");
+      sword.statuses.apply("signet-of-strength", Number.POSITIVE_INFINITY, sword.id, NO_RANKS);
+      const target = casting();
+      const events = resolve(blow, sword, [target]);
+      expect(events).toContainEqual({
+        kind: "interrupted",
+        targetId: "t",
+        skillId: "ranger.troll-unguent",
+      });
+      const [dealt, ...more] = damages(events);
+      expect(more).toEqual([]);
+      expect(dealt).toBeGreaterThan(0);
+    });
+
     it("blinded, misses and interrupts nothing", () => {
       const sword = attacker(WEAPONS.sword, "warrior.swordsmanship");
       sword.statuses.apply("blind", 10, "foe", NO_RANKS);
