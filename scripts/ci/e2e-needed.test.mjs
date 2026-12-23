@@ -9,6 +9,11 @@ describe("e2eNeeded", () => {
     );
   });
 
+  it("runs for the sound renderer the web build runs, not for other generators", () => {
+    expect(e2eNeeded(["scripts/assets/render-sfx.mjs"])).toBe(true);
+    expect(e2eNeeded(["scripts/assets/other.mjs"])).toBe(false);
+  });
+
   it("skips docs and top-level markdown", () => {
     expect(e2eNeeded(["docs/adr/0001-x.md", "README.md", "CLAUDE.md"])).toBe(false);
   });
