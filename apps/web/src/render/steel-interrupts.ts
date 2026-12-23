@@ -115,15 +115,28 @@ export function pinned(
   return { ...base, hand, entry: under(ahead(hand, base.way, THROUGH), base.top), scale: 1 };
 }
 
-/** The pin: the shaft through the hand, board A's sparks, the parry's spark and the two ticks. */
+/** The pin: the shaft through the hand, and the pin's marks. */
 function pin(
   painter: SignaturePainter,
   frame: ImpactFrame,
   place: Landing & { hand: Point },
 ): void {
   const age = ageOf(frame);
+  shaft(painter, place, fadeOf(frame, age), { barbed: false, hot: false, needle: false });
+  pinMarks(painter, frame, place);
+}
+
+/**
+ * The pin without its shaft: board A's sparks, the parry's spark and the two
+ * ticks. The Paragon's spear pin stands its own spear through them (#5756).
+ */
+export function pinMarks(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  place: Landing & { hand: Point },
+): void {
+  const age = ageOf(frame);
   const fade = fadeOf(frame, age);
-  shaft(painter, place, fade, { barbed: false, hot: false, needle: false });
   sparks(painter, place, age);
   const across = side(place.way);
   for (const sign of [1, -1]) {

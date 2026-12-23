@@ -455,13 +455,16 @@ function cut(painter: SignaturePainter, land: Landing, t: number): void {
   }
 }
 
-/** The brand: three tongues of flame at the entry. */
-function brand(painter: SignaturePainter, land: Landing, t: number): void {
+/**
+ * The brand: three tongues of flame at `entry`, `t` through their life, held
+ * under `top`. Board A's, and the Paragon's off a standing spear (#5756).
+ */
+export function paintBrand(painter: SignaturePainter, entry: Point, top: number, t: number): void {
   const alpha = 1 - t * t;
   for (const [index, offset] of [-3, 0, 3].entries()) {
     const tall = (index === 1 ? 6 : 4.5) * (0.7 + 0.3 * Math.sin(Math.PI * clamp01(t * 2)));
-    const base = { x: land.entry.x + offset, y: land.entry.y };
-    const peak = under({ x: base.x + offset * 0.2, y: base.y - tall }, land.top);
+    const base = { x: entry.x + offset, y: entry.y };
+    const peak = under({ x: base.x + offset * 0.2, y: base.y - tall }, top);
     painter.fillStyle(BRAND_FLAME, alpha);
     painter.fillTriangle(base.x - 1.6, base.y, base.x + 1.6, base.y, peak.x, peak.y);
   }
@@ -569,7 +572,7 @@ export function strikeAir(
     cut(painter, place, t);
   }
   if (burning) {
-    brand(painter, place, t);
+    paintBrand(painter, place.entry, place.top, t);
   }
   if (hit.energyLost >= 1) {
     drain(painter, place, t);

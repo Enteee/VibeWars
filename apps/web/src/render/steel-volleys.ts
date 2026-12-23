@@ -203,8 +203,21 @@ function paintGhost(painter: SignaturePainter, frame: ProjectileFrame, long: num
   smear(painter, ahead(head, way, -long), way, reach, SMEAR_HALF, GHOST_ALPHA);
 }
 
-/** The call: a thin bright line from the head to where the arrow lands. */
-function paintCall(painter: SignaturePainter, frame: ProjectileFrame): void {
+/** Draws one stroke of the call, from `a` to `b`. */
+type CallStroke = (a: Point, b: Point, width: number, colour: number, alpha: number) => void;
+
+/**
+ * The call: a thin bright line from the head to where the arrow lands, drawn
+ * by `line`: straight, or cut at the bars as the Paragon's is (#5756).
+ */
+export function paintCall(
+  painter: SignaturePainter,
+  frame: ProjectileFrame,
+  line: CallStroke = (a, b, width, colour, alpha) => {
+    painter.lineStyle(width, colour, alpha);
+    painter.lineBetween(a.x, a.y, b.x, b.y);
+  },
+): void {
   const { head } = headOf(frame);
   const way = wayOf(frame.heading);
   // Never past the target: the line runs out as the head reaches it.
@@ -212,10 +225,8 @@ function paintCall(painter: SignaturePainter, frame: ProjectileFrame): void {
   if (left <= 0) {
     return;
   }
-  painter.lineStyle(1.8, IRON, 0.45 * CALL_ALPHA);
-  painter.lineBetween(head.x, head.y, frame.to.x, frame.to.y);
-  painter.lineStyle(0.7, STEEL_EDGE, CALL_ALPHA);
-  painter.lineBetween(head.x, head.y, frame.to.x, frame.to.y);
+  line(head, frame.to, 1.8, IRON, 0.45 * CALL_ALPHA);
+  line(head, frame.to, 0.7, STEEL_EDGE, CALL_ALPHA);
 }
 
 /** The cross: a short second streak crossing the smear behind the head. */
@@ -256,7 +267,7 @@ export function lobBounds(frame: ProjectileFrame): Box {
 }
 
 /** The call's box: the head to the target. */
-function callBounds(frame: ProjectileFrame): Box {
+export function callBounds(frame: ProjectileFrame): Box {
   return {
     left: Math.min(frame.at.x, frame.to.x),
     top: Math.min(frame.at.y, frame.to.y),
