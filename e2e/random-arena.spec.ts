@@ -10,7 +10,7 @@ import {
   setTeamSize,
   waitForMatchStart,
 } from "./helpers/peers.js";
-import { namePlayer, ownPlayerKey } from "./helpers/player.js";
+import { namePlayer, ownPlayerKey, seedTicketKeys } from "./helpers/player.js";
 import { bringStarter, starterKey } from "./helpers/starter.js";
 import {
   parseReceipt,
@@ -32,29 +32,6 @@ import { key } from "./keys.js";
  * character would be handed a random starter build by the host.
  */
 const BUILD = "Elementalist/Mesmer";
-
-/**
- * Make `page`'s ticket keys from `seed`, so its group's map is known.
- * The map follows from the tickets' ids (`formGroups`), and the map
- * decides the mode (#476): a 1v1 drawn onto Ember Pits would play Kill
- * Count, where Bob respawns and one kill wins nothing. Pinning the keys
- * keeps the product free of a test hook. Only 48-byte draws are seeded,
- * which is what @noble/secp256k1 makes a secret key from, each the same
- * whatever drew before it; every other draw stays random. Seeds 1 and 2
- * meet on Long Hall, an Annihilation map; the test checks it, so a
- * change to formation fails here, loudly.
- */
-async function seedTicketKeys(page: Page, seed: number): Promise<void> {
-  // Source text, as the e2e tsconfig has no DOM lib (see builds.spec.ts).
-  await page.addInitScript(`
-    const random = crypto.getRandomValues.bind(crypto);
-    crypto.getRandomValues = (array) => {
-      if (!(array instanceof Uint8Array) || array.length !== 48) return random(array);
-      for (let i = 0; i < 48; i += 1) array[i] = (${String(seed)} * 97 + i * 13) & 0xff;
-      return array;
-    };
-  `);
-}
 
 /** Make a character and choose it: the queue needs one. */
 async function makeCharacter(page: Page): Promise<void> {
