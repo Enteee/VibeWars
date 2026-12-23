@@ -92,11 +92,11 @@ describe("the eight are the corpus's (#1551)", () => {
     "%s: gwId %i, %s, elite %s, flash %s, %s, %s %i, %d s, %i s recharge",
     (id, gwId, type, elite, flash, attribute, cost, amount, activation, recharge) => {
       const profession = id.split(".")[0];
+      expect(skill(id).flash === true).toBe(flash);
       expect(skill(id)).toMatchObject({
         gwId,
         type,
         elite,
-        flash,
         attributeId: `${profession ?? ""}.${attribute}`,
         cost: { kind: cost, amount },
         activationSeconds: activation,

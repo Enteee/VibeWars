@@ -64,7 +64,6 @@ describe("the four are the corpus's (#2479)", () => {
         elite,
         attributeId,
         cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        overcast: 0,
         activationSeconds: activation,
         rechargeSeconds: recharge,
         range: RANGE_SPELL,

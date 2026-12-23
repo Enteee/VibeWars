@@ -292,10 +292,7 @@ describe("Anthem of Envy (#1505): +18 in the blow, against a foe above half Heal
 /** The parts of a chant every one of these shares (#1483). */
 const CHANT = {
   type: "chant",
-  flash: false,
-  disabledAfterUseSeconds: undefined,
   profession: "paragon",
-  overcast: 0,
   target: "self",
   area: { origin: "caster", affects: "allies", includesCaster: true },
 };

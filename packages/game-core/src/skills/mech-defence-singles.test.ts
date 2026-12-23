@@ -86,14 +86,13 @@ describe("the eight are the corpus's (#2503)", () => {
   ] as const)(
     "%s: gwId %i, %s, elite %s, flash %s, %s, %i energy, %d s, %i s recharge",
     (id, gwId, type, elite, flash, attributeId, energy, activation, recharge, target) => {
+      expect(skill(id).flash === true).toBe(flash);
       expect(skill(id)).toMatchObject({
         gwId,
         type,
         elite,
-        flash,
         attributeId,
         cost: { kind: "energy", amount: energy },
-        overcast: 0,
         activationSeconds: activation,
         rechargeSeconds: recharge,
         range: RANGE_SPELL,
