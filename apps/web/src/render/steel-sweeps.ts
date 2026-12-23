@@ -75,7 +75,7 @@ import {
 
 /** The crit mark at weight 1: the flash, its iron under-star and lit core, px. */
 export const MARK_RADIUS = 6.5;
-const MARK_UNDER = 8;
+export const MARK_UNDER = 8;
 const MARK_CORE = 2.8;
 /** How far past the wedge's tip the mark sits, along the chop, at weight 1. */
 const MARK_PAST = 3;
