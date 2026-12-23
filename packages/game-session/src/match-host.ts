@@ -75,7 +75,7 @@ import {
   type WireTeam,
 } from "@vibewars/game-protocol";
 
-import { createCallBoard, type Team } from "./calls.js";
+import { TEAMS, createCallBoard, type Team } from "./calls.js";
 import { packCombat, packMatchChart } from "./combat-batches.js";
 import { MESSAGE_BURST, MESSAGES_PER_SECOND, MessageBudget } from "./intent-budget.js";
 import { MATCH_RECORD_VERSION, recordTemplate, type MatchRecord } from "./match-record.js";
@@ -116,6 +116,7 @@ import {
   statusWireIndex,
   wireCombat,
   wireStatuses,
+  wireTeam,
   wireIdentity,
   wireWeaponSets,
   type WireIdentity,
@@ -449,10 +450,6 @@ function round(value: number, places: number): number {
   return Math.round(value * scale) / scale;
 }
 
-function wireTeam(team: number | null | undefined): WireTeam | null {
-  return team === 0 || team === 1 || team === 2 ? team : null;
-}
-
 /** The charts as the wire carries them (#3564): a team there is a `WireTeam`. */
 function wireChart(chart: MatchChartResult): WireMatchChart {
   return {
@@ -650,15 +647,9 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
    */
   const callsDirty = new Set<Team>();
   /** The trap ids each team was last sent (#1105), to send again only on a change. */
-  const trapsSent = new Map<Team, string>([
-    [0, ""],
-    [1, ""],
-  ]);
+  const trapsSent = new Map<Team, string>(TEAMS.map((team) => [team, ""]));
   /** The respawns each team was last sent (#3367), to send again only on a change. */
-  const respawnsSent = new Map<Team, string>([
-    [0, "[]"],
-    [1, "[]"],
-  ]);
+  const respawnsSent = new Map<Team, string>(TEAMS.map((team) => [team, "[]"]));
   let seated = 0;
   /** The player keys of the humans whose seats were freed (`MatchEnding.leavers`). */
   const freedKeys = new Set<string>();
@@ -1798,7 +1789,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       callsDirty.add(team);
     }
     // After the step, so a call on a foe that just died is followed at once.
-    for (const team of [0, 1, 2] as const) {
+    for (const team of TEAMS) {
       botCall(team);
     }
     for (const team of callsDirty) {
@@ -1815,12 +1806,11 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       sendCalls(team);
     }
     callsDirty.clear();
-    sendStrokes(0);
-    sendStrokes(1);
-    sendTraps(0);
-    sendTraps(1);
-    sendRespawns(0);
-    sendRespawns(1);
+    for (const team of TEAMS) {
+      sendStrokes(team);
+      sendTraps(team);
+      sendRespawns(team);
+    }
     // To the players, never the room (#480): a spectator in it watches
     // through `delayed` alone. One send to them all, so each part is
     // serialized once, not once per player.
