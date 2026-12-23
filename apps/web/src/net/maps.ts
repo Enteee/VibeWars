@@ -160,10 +160,14 @@ export function arenaMap(mapId: string): MapCard | undefined {
   return ARENA_CARDS.find((candidate) => candidate.id === mapId);
 }
 
-/** Each arena's file, a chunk of its own: its directory is its id (`maps.test.ts`). */
-const MAP_FILES = import.meta.glob<MapData>("../../../../packages/game-maps/maps/*/map.json", {
-  import: "default",
-});
+/**
+ * Each arena's file, a chunk of its own: its directory is its id (`maps.test.ts`). A function,
+ * since the e2e specs import this module in Node, which has no `import.meta.glob`.
+ */
+const mapFiles = (): Record<string, () => Promise<MapData>> =>
+  import.meta.glob<MapData>("../../../../packages/game-maps/maps/*/map.json", {
+    import: "default",
+  });
 
 /** The arena files this page has loaded, the bench's from the start. */
 const loaded = new Map<string, MapData>(BENCH_MAPS.map((map) => [map.id, map]));
@@ -182,7 +186,7 @@ export async function loadArenaMap(mapId: string): Promise<MapData> {
   if (known !== undefined) {
     return known;
   }
-  const load = MAP_FILES[`../../../../packages/game-maps/maps/${mapId}/map.json`];
+  const load = mapFiles()[`../../../../packages/game-maps/maps/${mapId}/map.json`];
   if (load === undefined) {
     throw new Error(`no arena named ${JSON.stringify(mapId)}`);
   }
