@@ -701,11 +701,14 @@ describe("the stances (#5669)", () => {
         const drawn = over(bodyOf(id), frame);
         expect(drawn.length, id).toBeGreaterThan(0);
         const bodies = meleeBodies(frame);
-        for (const p of drawn.flatMap(inkOf)) {
-          const onFigure = p.y < frame.at.y && Math.abs(p.x - frame.at.x) < 0.6 * frame.radius;
-          expect(onFigure, `${id} ${String(index)}`).toBe(false);
-          expect(bodies.some((body) => overBand(p, body))).toBe(false);
-        }
+        const lying = drawn
+          .flatMap(inkOf)
+          .filter(
+            (p) =>
+              (p.y < frame.at.y && Math.abs(p.x - frame.at.x) < 0.6 * frame.radius) ||
+              bodies.some((body) => overBand(p, body)),
+          );
+        expect(lying, `${id} ${String(index)}`).toEqual([]);
       }
     }
   });
