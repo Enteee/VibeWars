@@ -572,3 +572,31 @@ export const LORD_WORN: OnBodyArt = {
     },
   },
 };
+
+// --- The last ashes (#5679) -----------------------------------------------------------
+
+/** Whether `frame` is Lee Sa's drop: Energy to the holder and nobody hit, never the cast's `marked` hit. */
+function leeSaDropped(frame: ImpactFrame): boolean {
+  return frame.energy && frame.hits.length === 0;
+}
+
+/**
+ * Energetic Was Lee Sa's drop (#5679, study row 9): 7F1's gather at the
+ * holder's hand on the drop message's own Energy, played at the holder by
+ * `energyOnly`. The urn's tip is the status's end, 7D1's, unlit, and never
+ * joined to this. At full Energy no message comes and the tip plays alone.
+ */
+export const LEE_SA_DROP: ImpactArt = {
+  life: (frame) => (leeSaDropped(frame) ? SPIRIT_GATHER.life(frame) : 0),
+  paintGround() {
+    // The gather is all in the air, round the holder.
+  },
+  paintAir(painter, frame) {
+    if (leeSaDropped(frame)) {
+      SPIRIT_GATHER.paintAir(painter, frame);
+    }
+  },
+  bounds: gatherBounds,
+  casterBounds: gatherCasterBounds,
+  energyOnly: true,
+};

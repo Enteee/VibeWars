@@ -11,6 +11,7 @@ import {
   PAINFUL_BOND,
   RENEWING_SURGE,
 } from "./spirit-rest.js";
+import { LEE_SA_DROP } from "./spirit-spends.js";
 import { SPIRIT_GATHER } from "./spirit-channel.js";
 import {
   BOON_PAYOFF,
@@ -338,6 +339,33 @@ describe("the signature registry (#5272)", () => {
     expect(onBodyOf(status)).toEqual({ skillId, art: signatureOf(skillId)?.onBody });
   });
 
+  it("resolves the last ashes to 7D1's urn, Lee Sa's drop its own payout (#5679)", () => {
+    for (const id of [
+      "ritualist.energetic-was-lee-sa",
+      "ritualist.attuned-was-songkai",
+      "ritualist.anguished-was-lingwah",
+    ]) {
+      const signature = signatureOf(id);
+      expect(signature?.cast).toBeDefined();
+      expect(signature?.onBody).toBeDefined();
+      expect(signature?.impact).toBeDefined();
+      expect(signature?.projectile).toBeUndefined();
+    }
+    expect(signatureOf("ritualist.energetic-was-lee-sa")?.impact).toBe(LEE_SA_DROP);
+    expect(LEE_SA_DROP.energyOnly).toBe(true);
+    expect(LEE_SA_DROP.casterBounds !== undefined).toBe(true);
+  });
+
+  it.each([
+    ["energetic-was-lee-sa", "ritualist.energetic-was-lee-sa"],
+    ["attuned-was-songkai", "ritualist.attuned-was-songkai"],
+    ["anguished-was-lingwah", "ritualist.anguished-was-lingwah"],
+  ] as const)("names %s as the look of the item %s puts on (#5679)", (status, skillId) => {
+    const skill = getSkill(skillId);
+    expect(skill === undefined ? [] : ownStatusesOf(skill)).toEqual([status]);
+    expect(onBodyOf(status)).toEqual({ skillId, art: signatureOf(skillId)?.onBody });
+  });
+
   /** The gift enchantments with an `impact`: Channeling's gather and the creation payoffs. */
   const PAYOFFS: Readonly<Record<string, ImpactArt>> = {
     "ritualist.spirit-channeling": SPIRIT_GATHER,
@@ -541,6 +569,8 @@ describe("the signature registry (#5272)", () => {
  * Doom's hand strike as Channeling's, Ritual Lord's price only when she paid,
  * each a still for its life under reduced motion: spirit-spends.test.ts,
  * spirit-channel.test.ts and spirit-strikes.test.ts test them.
+ * So are the last ashes (#5679): 7D1's urn pays only at a body its drop hit, and Lee
+ * Sa's gather only on the drop's own `energy`: spirit-spends.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -759,6 +789,9 @@ const FLOURISHES: readonly string[] = [
   "ritualist.signet-of-binding",
   "ritualist.doom",
   "ritualist.ritual-lord",
+  "ritualist.energetic-was-lee-sa",
+  "ritualist.attuned-was-songkai",
+  "ritualist.anguished-was-lingwah",
 ];
 
 /**

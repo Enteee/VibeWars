@@ -12,8 +12,18 @@ import {
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
+import {
+  ASH_KINDS,
+  ashSeat,
+  ashTag,
+  ashTagAt,
+  CROWN,
+  CROWNS,
+  crownOf,
+  lid,
+} from "./spirit-ash-vocab.js";
 import { bindLinks } from "./spirit-bindings.js";
-import { SPIRIT_GATHER } from "./spirit-channel.js";
+import { GATHER_SECONDS, SPIRIT_GATHER } from "./spirit-channel.js";
 import { castHand } from "./spirit-heal-vocab.js";
 import { SHARD_W } from "./spirit-channel-vocab.js";
 import { HAND_CAST } from "./spirit-heals.js";
@@ -22,6 +32,7 @@ import { TALLEST_BODY } from "./spirit-menders.js";
 import {
   CONSUME_SOUL,
   FEAST_OF_SOULS,
+  LEE_SA_DROP,
   LORD_PRICE,
   LORD_WORN,
   RECLAIM_ESSENCE,
@@ -43,7 +54,8 @@ import {
   spentReach,
   spentRing,
 } from "./spirit-spend-vocab.js";
-import { ASH, ASH_DARK, IRON, IRON_LIT, SPIRIT_CORE } from "./spirit-vocab.js";
+import { ASH, ASH_DARK, IRON, IRON_LIT, SPIRIT_CORE, SPIRIT_GREEN } from "./spirit-vocab.js";
+import { urnLidAt } from "./spirit-weapon-vocab.js";
 import { SETTLE_LIT_SECONDS, SETTLE_SECONDS } from "./spirit-weapons.js";
 import { CASTER_TALL } from "./steel-vocab.js";
 
@@ -884,5 +896,249 @@ describe("Spawning Power board J, the signets and the lords (#5678)", () => {
         }
       },
     );
+  });
+});
+
+describe("Spawning Power board J, the last ashes (#5679)", () => {
+  const ITEMS = [
+    ["ritualist.energetic-was-lee-sa", "energetic-was-lee-sa", "leesa"],
+    ["ritualist.attuned-was-songkai", "attuned-was-songkai", "songkai"],
+    ["ritualist.anguished-was-lingwah", "anguished-was-lingwah", "lingwah"],
+  ] as const;
+  const BODIES = [
+    { name: "a player", tall: 28, radius: ACTOR_RADIUS },
+    { name: "a short creature", tall: 7, radius: 6 },
+    { name: "the tallest body", tall: TALLEST_BODY, radius: 26 },
+  ];
+  const FEET = { x: 200, y: 300 };
+
+  const isStroke = (mark: Mark): boolean =>
+    mark.name === "strokePoints" || mark.name === "lineBetween" || mark.name === "strokeCircle";
+  /** The highest any of `seen` reaches, world y: a stroke's half width counted. */
+  const topOf = (seen: readonly Mark[]): number =>
+    Math.min(
+      ...seen.flatMap((mark) =>
+        mark.points.map((p) => p.y - (isStroke(mark) ? mark.width / 2 : 0)),
+      ),
+    );
+  /** The highest point of `seen`: 7D1's measure for the urn it draws. */
+  const highest = (seen: readonly Mark[]): number =>
+    Math.min(...seen.flatMap((mark) => mark.points.map((p) => p.y)));
+
+  const signature = (id: string) => {
+    const found = signatureOf(id);
+    if (found?.cast === undefined || found.onBody === undefined || found.impact === undefined) {
+      throw new Error(`${id} lacks a hook`);
+    }
+    return { cast: found.cast, onBody: found.onBody, impact: found.impact };
+  };
+
+  /** Lee Sa's drop message on a holder `tall` high, facing `facing`: Energy, nobody hit. */
+  const dropped = (
+    age: number,
+    at: Partial<ImpactFrame> = {},
+    tall = 28,
+    facing: Point = { x: 1, y: 0 },
+  ): ImpactFrame =>
+    strike(age, {
+      at: FEET,
+      casterFeet: FEET,
+      caster: { x: FEET.x, y: FEET.y - tall * 0.75 },
+      hits: [],
+      energy: true,
+      shoutedFrom: { at: FEET, facing, radius: ACTOR_RADIUS },
+      ...at,
+    });
+
+  const held = (statusId: string, at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
+    onBody(20, { statusId, at: FEET, tall: 28, worn: [statusId], endsAt: 61, ...at });
+
+  describe("LEE_SA_DROP", () => {
+    it("paints the gather at the hand on the drop message alone", () => {
+      const seen = paid(LEE_SA_DROP, dropped(0.3));
+      expect(seen.length).toBeGreaterThan(0);
+      expect(seen).toEqual(paid(SPIRIT_GATHER, dropped(0.3)));
+      expect(LEE_SA_DROP.life(dropped(0.3))).toBe(GATHER_SECONDS);
+      const point = paid(LEE_SA_DROP, dropped(0, { reducedMotion: true }));
+      const hand = castHand(FEET, 28, { x: 1, y: 0 });
+      expect(point.length).toBeGreaterThan(0);
+      for (const p of point.flatMap((mark) => mark.points)) {
+        expect(Math.hypot(p.x - hand.x, p.y - hand.y)).toBeLessThanOrEqual(8);
+      }
+    });
+
+    it("paints nothing on the cast message, even one that gave Energy", () => {
+      const marked = [hit({ at: FEET, marked: true, damage: 0 })];
+      for (const energy of [false, true]) {
+        const cast = dropped(0.3, { energy, hits: marked });
+        expect(paid(LEE_SA_DROP, cast)).toEqual([]);
+        expect(LEE_SA_DROP.life(cast)).toBe(0);
+      }
+      expect(LEE_SA_DROP.life(dropped(0.3, { energy: false }))).toBe(0);
+    });
+
+    it("paints nothing once the holder has gone", () => {
+      const gone = dropped(0.3, { caster: undefined, casterFeet: undefined });
+      expect(paid(LEE_SA_DROP, gone)).toEqual([]);
+      expect(LEE_SA_DROP.life(gone)).toBe(0);
+    });
+
+    it("stands closed from the frame the message arrives under reduced motion", () => {
+      const still = (age: number) => paid(LEE_SA_DROP, dropped(age, { reducedMotion: true }));
+      expect(still(0)).toEqual(still(GATHER_SECONDS / 2));
+      expect(still(0).every((mark) => mark.colour === SPIRIT_CORE)).toBe(true);
+    });
+
+    it.each(BODIES)("keeps the gather in its bounds and under r+8 on $name", ({ tall }) => {
+      expect(LEE_SA_DROP.energyOnly).toBe(true);
+      // The frame reads a holder no shorter than its hand's 8 px floor.
+      const line = FEET.y - Math.max(tall, 8 / 0.75) - 8;
+      for (const facing of FACINGS) {
+        for (const reducedMotion of [false, true]) {
+          for (const age of [0, 0.1, 0.3, 0.5, GATHER_SECONDS - 0.01]) {
+            const frame = dropped(age, { reducedMotion }, tall, facing);
+            const seen = paid(LEE_SA_DROP, frame);
+            expect(topOf(seen)).toBeGreaterThanOrEqual(line - 1e-6);
+            const boxes = [
+              LEE_SA_DROP.casterBounds?.({ x: FEET.x, y: FEET.y - tall * 0.75 }),
+              LEE_SA_DROP.bounds(FEET.x, FEET.y, ACTOR_RADIUS),
+            ];
+            for (const box of boxes) {
+              for (const mark of seen) {
+                const w = isStroke(mark) ? mark.width / 2 : 0;
+                for (const p of mark.points) {
+                  expect(p.x - w).toBeGreaterThanOrEqual(box?.left ?? Infinity);
+                  expect(p.x + w).toBeLessThanOrEqual(box?.right ?? -Infinity);
+                  expect(p.y - w).toBeGreaterThanOrEqual(box?.top ?? Infinity);
+                  expect(p.y + w).toBeLessThanOrEqual(box?.bottom ?? -Infinity);
+                }
+              }
+            }
+          }
+        }
+      }
+    });
+  });
+
+  describe("the lids and the tags", () => {
+    it("paints each new item a lid and a tag of its own, never lit", () => {
+      const drawn = (paint: typeof lid | typeof ashTag) =>
+        ASH_KINDS.map((kind) => JSON.stringify(marks((p) => paint(p, kind, { x: 0, y: 0 }))));
+      expect(new Set(drawn(lid)).size).toBe(ASH_KINDS.length);
+      expect(new Set(drawn(ashTag)).size).toBe(ASH_KINDS.length);
+      for (const [, , kind] of ITEMS) {
+        const seen = marks((p) => {
+          lid(p, kind, { x: 0, y: 0 });
+          ashTag(p, kind, { x: 10, y: 0 });
+        });
+        expect(seen.some((m) => m.colour === SPIRIT_CORE || m.colour === SPIRIT_GREEN)).toBe(false);
+      }
+    });
+
+    it("stands each crown under the knot's, so the seat never moves", () => {
+      expect(CROWNS.leesa).toBeCloseTo(4, 9);
+      expect(CROWNS.songkai).toBeCloseTo(3.75, 9);
+      expect(CROWNS.lingwah).toBeCloseTo(3.6, 9);
+      for (const [, , kind] of ITEMS) {
+        expect(crownOf(kind)).toBeLessThan(crownOf("xiko"));
+      }
+      expect(CROWN).toBe(crownOf("xiko"));
+    });
+
+    it("leaves board D's ten and board H's three painting exactly as they did", () => {
+      const text = JSON.stringify(
+        ASH_KINDS.slice(0, 13).map((kind) =>
+          marks((p) => {
+            lid(p, kind, { x: 100, y: 200 });
+            ashTag(p, kind, { x: 120, y: 210 });
+          }).map((m) => [
+            m.name,
+            m.colour,
+            +m.width.toFixed(4),
+            +m.alpha.toFixed(4),
+            m.points.map((q) => [+q.x.toFixed(3), +q.y.toFixed(3)]),
+          ]),
+        ),
+      );
+      let hash = 0;
+      for (let index = 0; index < text.length; index += 1) {
+        hash = (Math.imul(hash, 31) + text.charCodeAt(index)) >>> 0;
+      }
+      // Measured on main before board J's three were added.
+      expect(hash).toBe(2477940543);
+    });
+  });
+
+  describe("the three on 7D1's urn", () => {
+    it.each(ITEMS)("%s holds its own lid on 7D1's urn, in the same seat", (id, status) => {
+      const over = (skillId: string, statusId: string) =>
+        marks((p) => {
+          signature(skillId).onBody.paintOver(p, held(statusId));
+        });
+      const plain = over("ritualist.protective-was-kaolai", "protective-was-kaolai");
+      expect(over(id, status)).not.toEqual(plain);
+      expect(over(id, status)[0]).toEqual(plain[0]);
+    });
+
+    it.each(ITEMS)("%s tips unlit, the same for any end", (id, status) => {
+      const { end } = signature(id).onBody;
+      const ended = (at: Partial<OnBodyFrame>, t: number) =>
+        marks((p) => end?.paint(p, held(status, at), t));
+      expect(ended({}, 0.6).length).toBeGreaterThan(0);
+      expect(ended({ spentBy: id }, 0.6)).toEqual(ended({}, 0.6));
+      // The urn's own thread is a core fill; nothing else is lit.
+      expect(ended({}, 0.6).some((m) => m.colour === SPIRIT_CORE && m.name !== "fillPoints")).toBe(
+        false,
+      );
+      // Reduced motion: on the ground at once.
+      expect(ended({ reducedMotion: true }, 0)).toEqual(ended({ reducedMotion: true }, 0.9));
+    });
+
+    it.each(ITEMS)("%s reaches r+8 over no body, forming, held or dropped", (id, status, kind) => {
+      const { cast, onBody: art } = signature(id);
+      for (const { tall, radius } of BODIES) {
+        const line = FEET.y - tall - 8;
+        for (const facing of FACINGS) {
+          const seen: Mark[] = [];
+          for (const reducedMotion of [false, true]) {
+            const frame = held(status, { tall, radius, facing, reducedMotion });
+            for (const age of [0, SETTLE_SECONDS / 2, 0.35, 5, 5.7]) {
+              seen.push(...marks((p) => art.paintOver(p, { ...frame, clock: 10 + age })));
+            }
+            for (const t of [0, 0.2, 0.5, 0.8, 1]) {
+              seen.push(...marks((p) => art.end?.paint(p, frame, t)));
+            }
+          }
+          expect(highest(seen)).toBeGreaterThanOrEqual(line - 1e-6);
+          // The lid and tag at their seat as drawn, stroke widths counted.
+          const holder = { at: FEET, tall, radius, facing };
+          const seat = ashSeat(holder);
+          const worn = marks((p) => {
+            lid(p, kind, urnLidAt(seat, 0, facing));
+            ashTag(p, kind, ashTagAt(holder, seat));
+          });
+          expect(topOf(worn)).toBeGreaterThanOrEqual(line - 1e-6);
+        }
+      }
+      for (const facing of FACINGS) {
+        for (const progress of [0, 0.3, 0.6, 1]) {
+          const frame: CastFrame = {
+            hand: { x: 210, y: 280 },
+            feet: FEET,
+            facing,
+            beat: { phase: "casting", skillId: id, progress, seconds: 1 },
+            corpses: [],
+            clock: 20,
+            reducedMotion: false,
+            seed: 3,
+          };
+          const forming = marks((p) => {
+            cast.paintGround(p, frame);
+            cast.paintAir(p, frame);
+          });
+          expect(highest(forming)).toBeGreaterThanOrEqual(FEET.y - CASTER_TALL - 8 - 1e-6);
+        }
+      }
+    });
   });
 });
