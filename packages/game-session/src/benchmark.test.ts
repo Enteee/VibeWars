@@ -9,11 +9,10 @@ import { messageBytes, type Transport } from "./transport.js";
 import { testCosmetics } from "./player-key.test-support.js";
 
 /**
- * The load benchmark (brief §26), run as a test so it cannot rot: CI
- * plays every scenario and prints the numbers, and `BENCH_SESSION=1`
- * holds them to the tick budget. Moved here from the old server (#404),
- * where it timed a Colyseus room; now the host is a page, so it times
- * `MatchHost`.
+ * The load benchmark (brief §26), run as a test so it cannot rot: a change
+ * that doubles a host's tick cost fails CI the day it lands, with the
+ * numbers printed. Moved here from the old server (#404), where it timed
+ * a Colyseus room; now the host is a page, so it times `MatchHost`.
  *
  * What is timed is `advance` for one tick: the simulation, building each
  * peer's snapshot, and handing every message to the transport, which
@@ -53,11 +52,10 @@ interface Result {
   readonly bytesPerPeerPerSecond: number;
 }
 
-// Real time, which no test here fakes, the console the numbers go to and
-// the flag's environment: the package sees no Node types.
+// Real time, which no test here fakes, and the console the numbers go
+// to: globals.d.ts declares only `console.error` for the package.
 declare const performance: { now(): number };
 declare const console: { info(...data: unknown[]): void };
-declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
 
 /** `transport`, counting the JSON bytes it sends to each receiver. */
 function metered(transport: Transport, peers: () => number): Transport & { bytes: number } {
@@ -204,36 +202,27 @@ function format(results: readonly Result[]): string {
   ].join("\n");
 }
 
-/** `BENCH_SESSION=1`: a shared CI runner is too noisy to hold a wall clock to (#5822). */
-const HOLD_BUDGET = process.env.BENCH_SESSION === "1";
-
 describe("load benchmark", () => {
-  it(
-    "times every scenario, and under BENCH_SESSION holds each to the tick budget",
-    { timeout: 120_000 },
-    async () => {
-      const results: Result[] = [];
-      for (const scenario of SCENARIOS) {
-        results.push(await runScenario(scenario));
-      }
-      // Printed unconditionally: the point of a benchmark is the numbers.
-      console.info(`\n${format(results)}\n`);
+  it("holds the tick budget at every scenario", { timeout: 120_000 }, async () => {
+    const results: Result[] = [];
+    for (const scenario of SCENARIOS) {
+      results.push(await runScenario(scenario));
+    }
+    // Printed unconditionally: the point of a benchmark is the numbers.
+    console.info(`\n${format(results)}\n`);
 
-      for (const result of results) {
-        // A tick must finish inside its own interval, or the host falls
-        // behind the clock it promised its peers.
-        if (HOLD_BUDGET) {
-          expect(
-            result.p95Ms,
-            `${result.label} p95 tick time exceeded the ${String(BUDGET_MS)}ms budget`,
-          ).toBeLessThan(BUDGET_MS);
-        }
-        // Enough ticks ran for the percentile to mean something.
-        expect(result.samples).toBeGreaterThan(20);
-        // Every peer is being sent state: zero would mean the benchmark
-        // timed a host talking to nobody.
-        expect(result.bytesPerPeerPerSecond).toBeGreaterThan(0);
-      }
-    },
-  );
+    for (const result of results) {
+      // A tick must finish inside its own interval, or the host falls
+      // behind the clock it promised its peers.
+      expect(
+        result.p95Ms,
+        `${result.label} p95 tick time exceeded the ${String(BUDGET_MS)}ms budget`,
+      ).toBeLessThan(BUDGET_MS);
+      // Enough ticks ran for the percentile to mean something.
+      expect(result.samples).toBeGreaterThan(20);
+      // Every peer is being sent state: zero would mean the benchmark
+      // timed a host talking to nobody.
+      expect(result.bytesPerPeerPerSecond).toBeGreaterThan(0);
+    }
+  });
 });

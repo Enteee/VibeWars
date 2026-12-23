@@ -16,13 +16,11 @@ rest. A job under 5 minutes (a screenshot, one spec) goes
 3 in a row, so long ones are not starved) and is killed at 10 minutes (#3582).
 
 ```sh
-BENCH_SESSION=1 pnpm exec vitest run packages/game-session/src/benchmark.test.ts
+pnpm exec vitest run packages/game-session/src/benchmark.test.ts
 ```
 
 It runs as a test rather than a standalone script so it cannot quietly
-rot: CI runs every scenario and checks that ticks ran and peers got state.
-Only `BENCH_SESSION=1` holds the p95 to the tick budget: a shared CI runner
-is too noisy to fail a change on its wall clock.
+rot: a change that doubles a host's tick cost fails CI the day it lands.
 It takes under a second: match time is stepped as fast as the host can
 run it, not waited out.
 
