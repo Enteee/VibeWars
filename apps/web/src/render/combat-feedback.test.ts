@@ -23,6 +23,7 @@ import type { DestructionBurst } from "./spirit-channel.js";
 import { bitten } from "./spirit-hexes.js";
 import type { LifeBurst } from "./spirit-menders.js";
 import { SURGE_TAP } from "./spirit-rest.js";
+import { LEE_SA_DROP } from "./spirit-spends.js";
 import { OFFERING } from "./spirit-rest-ashes.js";
 import { elevationOf } from "./render-order.js";
 import {
@@ -4900,5 +4901,41 @@ describe("Spawning Power board J: the signets' and the lords' fields (#5678)", (
     expect(struck?.hits ?? []).toEqual([]);
     expect(struck?.onCaster ?? false).toBe(false);
     expect(struck?.casterPaid ?? 0).toBe(0);
+  });
+});
+
+describe("Energetic Was Lee Sa: the drop and the cast, two messages (#5679)", () => {
+  const LEE_SA = "ritualist.energetic-was-lee-sa";
+  const by = (events: CombatMessage["events"]): CombatMessage => ({
+    casterSessionId: "me",
+    cause: "skill",
+    skillId: LEE_SA,
+    weaponId: "",
+    attributeId: "",
+    doubleStrike: false,
+    events,
+  });
+
+  it("plays the drop at the holder on its Energy alone, with no hit", () => {
+    const struck = signatureStrikeOf(by([{ kind: "energy-gain", targetId: "me", amount: 8 }]));
+    expect(struck).toMatchObject({ onCaster: false, energy: true, hits: [] });
+    expect(struck !== undefined && playsAtCaster(struck, LEE_SA_DROP)).toBe(true);
+  });
+
+  it("gives the cast only the holder's marked hit, and no Energy", () => {
+    const struck = signatureStrikeOf(
+      by([
+        { kind: "skill-used", casterId: "me", skillId: LEE_SA, targetId: "me" },
+        {
+          kind: "status-applied",
+          targetId: "me",
+          statusId: "energetic-was-lee-sa",
+          durationSeconds: 13,
+        },
+      ]),
+    );
+    expect(struck?.energy).toBe(false);
+    expect(struck?.hits).toMatchObject([{ id: "me", marked: true }]);
+    expect(struck?.hits).toHaveLength(1);
   });
 });

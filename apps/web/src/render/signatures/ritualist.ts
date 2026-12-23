@@ -35,6 +35,7 @@ import { riderSpell } from "../spirit-riders.js";
 import {
   CONSUME_SOUL,
   FEAST_OF_SOULS,
+  LEE_SA_DROP,
   LORD_PRICE,
   LORD_WORN,
   RECLAIM_ESSENCE,
@@ -205,4 +206,9 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.doom": { cast: HAND_CAST, impact: HAND_STRIKE },
   "ritualist.ritual-lord": { onBody: LORD_WORN, impact: LORD_PRICE },
   "ritualist.soul-twisting": { onBody: LORD_WORN },
+  // Spawning Power board J, the last ashes (#5679): 7D1's urn with the pip, the tuning fork and the
+  // crossed stakes; Lee Sa's drop gathers at the holder's hand on its own message's Energy.
+  "ritualist.energetic-was-lee-sa": { ...ashItem("leesa"), impact: LEE_SA_DROP },
+  "ritualist.attuned-was-songkai": ashItem("songkai"),
+  "ritualist.anguished-was-lingwah": ashItem("lingwah"),
 };
