@@ -1061,6 +1061,25 @@ function companionDown(skillId: string, second: boolean): boolean {
   );
 }
 
+/** Whether a `skillId` pair's Ranger (`ranger`) or pet stands hurt until its cast lands on a round's `second` case. */
+function companionHurt(skillId: string, second: boolean, ranger: boolean): boolean {
+  switch (skillId) {
+    case "ranger.comfort-animal":
+      return !ranger && !second;
+    case "ranger.companionship":
+      return ranger !== second;
+    case "ranger.heal-as-one":
+      return ranger || !second;
+    default:
+      return false;
+  }
+}
+
+/** A hurt `?companions` body's health: two fifths of its `maxHealth`. */
+function companionWounded(actor: RenderableActor): number {
+  return Math.round(actor.maxHealth * 0.4);
+}
+
 /**
  * `?companions`' bodies at `clock` (#5682): each of `kinds` a pair, an enemy-row body standing
  * as an allied Ranger casting it and a crowd creature as her pet beside her, west of her on even
@@ -1103,6 +1122,10 @@ function companionBeat(
         position: { x: pairAt(pair) + way * POUNCE_OFF, y: centre.y },
         facing: way < 0 ? 0 : Math.PI,
         dead: companionDown(skillId, second) && into < companionLands(kinds, pair),
+        health:
+          !spare && companionHurt(skillId, second, false) && into < companionLands(kinds, pair)
+            ? companionWounded(actor)
+            : actor.health,
       });
       continue;
     }
@@ -1124,6 +1147,10 @@ function companionBeat(
       spellCast: casting
         ? { skillId, elapsed: into - starts, total: COMPANION_CASTS[skillId] ?? 1 }
         : undefined,
+      health:
+        companionHurt(skillId, second, true) && into < companionLands(kinds, pair)
+          ? companionWounded(actor)
+          : actor.health,
     });
   }
   return out;
