@@ -9,10 +9,11 @@ import { messageBytes, type Transport } from "./transport.js";
 import { testCosmetics } from "./player-key.test-support.js";
 
 /**
- * The load benchmark (brief §26), run as a test so it cannot rot: a change
- * that doubles a host's tick cost fails CI the day it lands, with the
- * numbers printed. Moved here from the old server (#404), where it timed
- * a Colyseus room; now the host is a page, so it times `MatchHost`.
+ * The load benchmark (brief §26), run as a test so it cannot rot: CI
+ * plays every scenario and prints the numbers, and `BENCH_SESSION=1`
+ * holds them to the tick budget. Moved here from the old server (#404),
+ * where it timed a Colyseus room; now the host is a page, so it times
+ * `MatchHost`.
  *
  * What is timed is `advance` for one tick: the simulation, building each
  * peer's snapshot, and handing every message to the transport, which
@@ -52,10 +53,11 @@ interface Result {
   readonly bytesPerPeerPerSecond: number;
 }
 
-// Real time, which no test here fakes, and the console the numbers go
-// to: globals.d.ts declares only `console.error` for the package.
+// Real time, which no test here fakes, the console the numbers go to and
+// the flag's environment: the package sees no Node types.
 declare const performance: { now(): number };
 declare const console: { info(...data: unknown[]): void };
+declare const process: { readonly env: Readonly<Record<string, string | undefined>> };
 
 /** `transport`, counting the JSON bytes it sends to each receiver. */
 function metered(transport: Transport, peers: () => number): Transport & { bytes: number } {
