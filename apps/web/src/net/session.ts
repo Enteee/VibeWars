@@ -72,6 +72,7 @@ import {
   hostMap,
   loadArenaMap,
   loadArenaMaps,
+  loadFileMap,
   lobbyMapsAhead,
   mapTeamSizes,
   modeMapIds,
@@ -1423,15 +1424,37 @@ export async function connectMatchFor(
   return connection;
 }
 
+/**
+ * `connection` with its map loaded (#5798): a watcher learns which only from
+ * the host. Rejects if the host is lost meanwhile, as nobody listens yet.
+ */
+export async function withItsMap(connection: ObserverConnection): Promise<ObserverConnection> {
+  let state: ConnectionState = "online";
+  connection.onConnectionChange((next) => {
+    state = next;
+  });
+  try {
+    await loadFileMap(connection.map.id);
+    if (matchEndedNotice(state) !== undefined) {
+      throw new Error("the host was lost while the match's map loaded");
+    }
+  } catch (error) {
+    void connection.disconnect();
+    throw error;
+  }
+  return connection;
+}
+
 /** Watch the lobby's match `watch` names (#480), from no team. */
-export function observeMatchFor(
+export async function observeMatchFor(
   lobby: LobbyConnection,
   watch: MatchToWatch,
 ): Promise<ObserverConnection> {
-  return connectObserver({
+  const connection = await connectObserver({
     transport: watch.transport,
     hostId: lobby.getSnapshot().hostId,
     matchId: watch.matchId,
     timeoutMs: MATCH_TIMEOUT_MS,
   });
+  return withItsMap(connection);
 }

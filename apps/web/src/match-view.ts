@@ -129,7 +129,6 @@ import {
 import { labelWeaponSets, renderWeaponSets, weaponSetSlots } from "./ui/weapon-set-slots.js";
 import {
   fileMap,
-  loadFileMap,
   mapFlagField,
   mapMode,
   mapAltarLayer,
@@ -884,15 +883,6 @@ export async function startMatchView(
     viewed = await viewedMatch(options);
   } catch (error) {
     // Refused, or the host never answered: no arena to leave behind.
-    void viewport?.destroy();
-    notice?.remove();
-    throw error;
-  }
-  // Loaded before a player connects; a watcher learns its map from the match.
-  try {
-    await loadFileMap(viewed.map.id);
-  } catch (error) {
-    void viewed.disconnect();
     void viewport?.destroy();
     notice?.remove();
     throw error;
