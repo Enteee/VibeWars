@@ -23,6 +23,7 @@
 
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
 import type { CastBeat } from "./attack-clock.js";
+import { VIEW_SQUASH } from "./camera.js";
 import { FIZZLE_SECONDS, FLASH_SECONDS } from "./cast-beats.js";
 import { CREATURE_DRAWN_RADIUS } from "./creature-shape.js";
 import { AIR_CAP, capped, clamp01, STILL_FLASH } from "./fire-signatures.js";
@@ -60,10 +61,9 @@ const BULGE = 1.6;
 const BAND_POINTS = 9;
 const HAND_R = 1.7;
 const TICK_APART = 4;
-/** The rouse's fling, r+1 to r+7, its squash, and its drop below the feet, px. */
+/** The rouse's fling, r+1 to r+7, and its drop below the feet, px. */
 const ROUSE_FROM = 1;
 const ROUSE_TO = 7;
-const ROUSE_SQUASH = 0.38;
 const ROUSE_DROP = 2;
 /** The cast's hand point: forward of the feet by a share of the body, and up, px. */
 const HAND_FORWARD = 0.8 * ACTOR_RADIUS;
@@ -203,7 +203,7 @@ function paintRouse(
 ): void {
   const c = { x: feet.x, y: feet.y + ROUSE_DROP };
   const rx = PET_RADIUS + ROUSE_FROM + (ROUSE_TO - ROUSE_FROM) * k;
-  const ry = rx * ROUSE_SQUASH;
+  const ry = rx * VIEW_SQUASH;
   const ring = arc(c, rx, ry, 0, 2 * Math.PI, 24);
   painter.lineStyle(2.6, TAWNY_DARK, alpha);
   painter.strokePoints(ring, true);
