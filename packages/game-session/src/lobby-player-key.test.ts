@@ -14,7 +14,7 @@ import {
   provenPeer,
   type TestLobby,
 } from "./lobby-harness.test-support.js";
-import { LOBBY_PROOF_MS } from "./lobby-host.js";
+import { LOBBY_PROOF_MS, RESYNC_BURST, RESYNC_INTERVAL_MS } from "./lobby-host.js";
 import { settle } from "./match-harness.test-support.js";
 import type { PlayerKey, VerifyPlayerProof } from "./player-key.js";
 import { testCosmetics, testPlayerKey, verifyTestProof } from "./player-key.test-support.js";
@@ -212,6 +212,29 @@ describe("the lobby host's player-key proof (#2706)", () => {
     expect(guest.nonces).toEqual([nonce]);
     expect(guest.refusals).toEqual([]);
     expect(lobby.host.connection.getSnapshot().players).toEqual(before);
+  });
+
+  it("sends a member flooding valid joins its state no more than RESYNC_BURST times at once (#5810)", async () => {
+    const lobby = await openLobby();
+    const key = testPlayerKey();
+    const guest = await handPeer(lobby);
+    const nonce = await challenged(guest, joinOf("Guest", key));
+    await prove(guest, key.signLobbyProof(fieldsOf(guest, nonce)));
+    let states = 0;
+    guest.transport.on("lobby-state", () => (states += 1));
+    // Joins without the token spend none of it.
+    for (let i = 0; i < 100; i += 1) {
+      guest.transport.send("lobby-join", joinOf("Guest", key, i < 10 ? null : guest.token), "host");
+    }
+    await settle();
+    expect(states).toBe(RESYNC_BURST);
+
+    lobby.lobby.advance(RESYNC_INTERVAL_MS / 1000);
+    for (let i = 0; i < 10; i += 1) {
+      guest.transport.send("lobby-join", joinOf("Guest", key, guest.token), "host");
+    }
+    await settle();
+    expect(states).toBe(RESYNC_BURST + 1);
   });
 
   it("takes a seat back only with its token and the key it proved, on a fresh nonce", async () => {

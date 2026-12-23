@@ -524,6 +524,11 @@ What it does not defend against:
   under its peer id is ignored, not refused, so a prober cannot tell the
   seat exists. A peer posing as the host could still relay a token; the
   match layer accepts the same residual.
+- A `lobby-join` from a member still present, with its seat's token and
+  key, makes the host send that member its lobby state again (#5810) and
+  changes nothing about the seat. That is about 20 KB in a full lobby, so
+  it has its own budget: one per member every 2 s (`RESYNC_INTERVAL_MS`),
+  at most 3 at once (`RESYNC_BURST`). Without the token it is ignored.
 - A reloaded or reopened page takes its held seat back under a new peer id
   (#4110). The host moves an away seat to the new id only when the join
   carries that seat's lobby token and the same player key, and only after

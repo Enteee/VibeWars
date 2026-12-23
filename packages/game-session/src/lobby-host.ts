@@ -143,6 +143,14 @@ export const SHARE_INTERVAL_MS = 10_000;
 export const PROFILE_INTERVAL_MS = 2000;
 
 /**
+ * How often a present member is sent everything again (#5810), and how many
+ * times at once, for a link that flaps: a resend costs the host far more
+ * than the join that asks for it.
+ */
+export const RESYNC_INTERVAL_MS = 2000;
+export const RESYNC_BURST = 3;
+
+/**
  * From a party's proposal, on the lobby's clock, until each member must
  * have sent a consent that verifies, or the team splits (#1078).
  */
@@ -796,6 +804,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
   const chatBudget = new MessageBudget(CHAT_LINES_PER_SECOND, CHAT_BURST, () => undefined);
   const shareBudget = new MessageBudget(1000 / SHARE_INTERVAL_MS, 1, () => undefined);
   const profileBudget = new MessageBudget(1000 / PROFILE_INTERVAL_MS, 1, () => undefined);
+  const resyncBudget = new MessageBudget(1000 / RESYNC_INTERVAL_MS, RESYNC_BURST, () => undefined);
   const trackIds = new Set(options.trackIds);
   /** Peers already told their lines are dropped, until one gets through: once a burst. */
   const throttled = new Set<string>();
@@ -2927,7 +2936,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
       // It lost this host for a moment, unseen here (#5810). Without its
       // token it is nobody's resync, and told nothing.
       const again = parsePeerLobbyJoin(data);
-      if (again !== undefined && mayReturn(present, again)) {
+      if (again !== undefined && mayReturn(present, again) && resyncBudget.take(from, nowMs())) {
         resend(present);
       }
       return;
@@ -4053,6 +4062,7 @@ export function createLobbyHost(options: LobbyHostOptions): LobbyHost {
     chatBudget.forget(peerId);
     shareBudget.forget(peerId);
     profileBudget.forget(peerId);
+    resyncBudget.forget(peerId);
     throttled.delete(peerId);
     welcomed.delete(peerId);
     judged.delete(peerId);
