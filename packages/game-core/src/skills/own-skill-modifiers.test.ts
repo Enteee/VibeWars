@@ -121,6 +121,7 @@ describe("the rule (#1761)", () => {
       activationMultiplier: 1,
       activationSecondsLess: 0,
       rechargeFaster: 0,
+      rechargeFasterCancelled: 0,
       rechargeSlower: 0,
       durationMultiplier: 1,
       healMultiplier: 0.8,
