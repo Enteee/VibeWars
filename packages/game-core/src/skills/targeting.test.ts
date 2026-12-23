@@ -21,7 +21,8 @@ function withArea(area: AreaRule | undefined): Skill {
   if (fireball === undefined) {
     throw new Error("no fireball");
   }
-  return { ...fireball, area };
+  const { area: _area, ...rest } = fireball;
+  return area === undefined ? rest : { ...rest, area };
 }
 
 function at(id: string, team: number, position: Vec2, dead = false): TargetCandidate {

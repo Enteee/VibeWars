@@ -189,7 +189,6 @@ describe("the seven are the corpus's (#2367)", () => {
         attributeId,
         target,
         range: RANGE_SPELL,
-        overcast: 0,
       });
       expect(found.cost).toEqual(
         energy === undefined ? undefined : { kind: "energy", amount: energy },
