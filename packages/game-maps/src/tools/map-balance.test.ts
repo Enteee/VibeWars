@@ -50,6 +50,17 @@ const SIDE_SEEDS = 10;
 
 const percent = (share: number): string => (share * 100).toFixed(1);
 
+/** Holds a two-team map's `walk0` and `walk1`, lengths or areas, within `share` of the larger. */
+function within([walk0 = 0, walk1 = 0]: readonly number[], share: number): void {
+  expect(walk0).toBeGreaterThan(0);
+  expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
+}
+
+/** `map` with its breakable walls standing. */
+function unbroken(map: MapData): MapData {
+  return { ...map, walls: [...map.walls, ...(map.breakables ?? []).map(({ wall }) => wall)] };
+}
+
 function result(wins: readonly number[], draws = 0): MapBalanceResult {
   return { wins, draws, meanSeconds: 60, stuckShare: 0, apartShare: 0, stuckCells: [] };
 }
@@ -205,12 +216,6 @@ describe("walks and high ground (#3070)", () => {
       expect(walk0).toBeGreaterThan(0);
       expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(0.05);
     });
-
-    it("gives the teams high ground within 10 % of each other", () => {
-      const [ground0 = 0, ground1 = 0] = highGround(map);
-      expect(ground0).toBeGreaterThan(0);
-      expect(Math.abs(ground0 - ground1) / Math.max(ground0, ground1)).toBeLessThanOrEqual(0.1);
-    }, 60_000);
   });
 
   // Sunken Bastion (#3400): the centre is the drawbridge over the moat, a deck on layer 2, so the
@@ -219,10 +224,6 @@ describe("walks and high ground (#3070)", () => {
   // cellar and the north walk with the team's own bridge ramp shut too, so they climb the far one.
   describe("Sunken Bastion", () => {
     const loaded = loadMap("sunken-bastion");
-    const map = {
-      ...loaded,
-      walls: [...loaded.walls, ...(loaded.breakables ?? []).map(({ wall }) => wall)],
-    };
     const bridge = { x: 1350, y: 905 };
     const cellar = ["cellar-west-steps", "cellar-east-steps"];
     const northWalk = ["north-walk-stair-west", "north-walk-stair-east"];
@@ -249,12 +250,6 @@ describe("walks and high ground (#3070)", () => {
         expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(0.1);
       },
     );
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      const [ground0 = 0, ground1 = 0] = highGround(map);
-      expect(ground0).toBeGreaterThan(0);
-      expect(Math.abs(ground0 - ground1) / Math.max(ground0, ground1)).toBeLessThanOrEqual(0.25);
-    }, 60_000);
   });
 
   // Shiverpeak Pass (#3401): the centre is the rope bridge over the chasm, so the walks end on it.
@@ -262,10 +257,7 @@ describe("walks and high ground (#3070)", () => {
   // south pass through the ice wall. A route is walked with the other two shut.
   describe("Shiverpeak Pass", () => {
     const loaded = loadMap("shiverpeak-pass");
-    const map = {
-      ...loaded,
-      walls: [...loaded.walls, ...(loaded.breakables ?? []).map(({ wall }) => wall)],
-    };
+    const map = unbroken(loaded);
     const bridge = { x: 2635, y: 1260 };
     const cave = ["cave-mouth-west", "cave-mouth-east"];
     const stairs = [
@@ -306,12 +298,6 @@ describe("walks and high ground (#3070)", () => {
       expect(walksTo(pulled, spawn(1), 1)[0]).toBeGreaterThan(0);
       expect(walksTo(pulled, spawn(0), 1)[1]).toBeGreaterThan(0);
     });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      const [ground0 = 0, ground1 = 0] = highGround(map);
-      expect(ground0).toBeGreaterThan(0);
-      expect(Math.abs(ground0 - ground1) / Math.max(ground0, ground1)).toBeLessThanOrEqual(0.25);
-    }, 60_000);
   });
 
   // Canthan Terraces (#3399): three routes to the court by the drain shaft, each walked with the
@@ -358,10 +344,6 @@ describe("walks and high ground (#3070)", () => {
     const arch = { x: 2270, y: 820 };
     const mouths = ["passage-mouth-west", "passage-mouth-east"];
     const lifts = ["west-lift", "north-east-lift"];
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     const highRoad = (on: typeof map, broken: readonly string[]): number[] => {
       const up = walksByRoute(on, arch, 2, (team) => ({
         through: [lifts[team] ?? ""],
@@ -424,12 +406,6 @@ describe("walks and high ground (#3070)", () => {
       within(walksByRoute(map, mouth, 0, toMouth), 0.05);
       expect(() => walksByRoute(shut, mouth, 0, toMouth)).toThrow(/cannot reach/);
     });
-
-    it("gives the teams high ground within 10 % of each other", () => {
-      const [ground0 = 0, ground1 = 0] = highGround(map);
-      expect(ground0).toBeGreaterThan(0);
-      expect(Math.abs(ground0 - ground1) / Math.max(ground0, ground1)).toBeLessThanOrEqual(0.1);
-    }, 60_000);
   });
 
   // Barrow Field (#3433): the centre is the standing stones on the moor. Three ways there: the moor
@@ -452,10 +428,6 @@ describe("walks and high ground (#3070)", () => {
     ];
     const stairs = ["west-barrow-stair", "east-barrow-stair"];
     const barrowStairs = [...stairs, "north-barrow-stair", "south-barrow-stair"];
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     /** `on` with each team's one spawn at `points[team]` on `layer`. */
     const from = (on: MapData, points: readonly Vec2[], layer = 1): MapData => ({
       ...on,
@@ -567,10 +539,6 @@ describe("walks and high ground (#3070)", () => {
       );
     });
 
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
-
     it("paths off every drop-off straight down, not round by the stairs", () => {
       const layers = matchLayers(map);
       const finder = createLayeredPathFinder(
@@ -631,10 +599,6 @@ describe("walks and high ground (#3070)", () => {
       through,
       shut: bridge.filter((id) => !through.includes(id)),
     });
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     const from = (on: MapData, points: readonly Vec2[], layer = 1): MapData => ({
       ...on,
       spawnPoints: points.map((position, team) => ({ team, layer, position })),
@@ -731,13 +695,6 @@ describe("walks and high ground (#3070)", () => {
       );
     }, 60_000);
 
-    it("walks each priest from its shrine to the mill within 10 % of the other", () => {
-      within(
-        toMill(from(map, shrines), () => ({ through: [] })),
-        0.1,
-      );
-    });
-
     it("keeps the walks within 10 % with the gates open and the weir broken", () => {
       const broken = ["west-silted-weir", "east-silted-weir"];
       within(walksByRoute(map, mill, 2, { through: [], broken }), 0.1);
@@ -746,10 +703,6 @@ describe("walks and high ground (#3070)", () => {
         0.1,
       );
     });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
 
   // The Brazen Causeway (#3435): the centre is the storm beacon in the middle of the causeway.
@@ -780,10 +733,6 @@ describe("walks and high ground (#3070)", () => {
       through,
       shut: onto.filter((id) => !through.includes(id)),
     });
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     const from = (on: MapData, points: readonly Vec2[], layer = 1): MapData => ({
       ...on,
       spawnPoints: points.map((position, team) => ({ team, layer, position })),
@@ -924,13 +873,6 @@ describe("walks and high ground (#3070)", () => {
       });
     });
 
-    it("walks each priest from its shrine to the centre within 10 % of the other", () => {
-      within(
-        toCentre(from(map, shrines), () => ({ through: [] })),
-        0.1,
-      );
-    });
-
     it("keeps the walks within 10 % with the gates open and the palisades broken", () => {
       const broken = ["west-rotten-palisade", "east-rotten-palisade"];
       within(walksByRoute(map, centre, 2, { through: [], broken }), 0.1);
@@ -939,10 +881,6 @@ describe("walks and high ground (#3070)", () => {
         0.1,
       );
     });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
 
   // Jungle Ruins (#3436): the centre is the storm beacon on the pyramid's summit. The river splits
@@ -977,10 +915,6 @@ describe("walks and high ground (#3070)", () => {
     /** The ford on the river's arm by `team`'s own face (north-west for team 1) and the far one. */
     const nearFord = (team: number): string => (team === 0 ? "north-ford" : "south-ford");
     const farFord = (team: number): string => (team === 0 ? "south-ford" : "north-ford");
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     /** Each team's own walk to `to[team]`, on a map and by a route of its own. */
     const each = (
       on: (team: number) => MapData,
@@ -1067,18 +1001,6 @@ describe("walks and high ground (#3070)", () => {
       );
     });
 
-    it("walks each priest from its shrine to the centre within 10 % of the other", () => {
-      within(
-        walksByRoute(
-          { ...map, spawnPoints: shrines.map((position, team) => ({ team, layer: 1, position })) },
-          centre,
-          3,
-          { through: [] },
-        ),
-        0.1,
-      );
-    });
-
     it("keeps the walks within 10 % with the doors open and the vine walls broken", () => {
       const broken = ["west-vine-wall", "east-vine-wall"];
       within(walksByRoute(map, centre, 3, { through: [], broken }), 0.1);
@@ -1092,10 +1014,6 @@ describe("walks and high ground (#3070)", () => {
         0.1,
       );
     });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
 
   describe("Broken Tower", () => {
@@ -1119,10 +1037,6 @@ describe("walks and high ground (#3070)", () => {
     ];
     const terraces = ["west-terrace-stair", "east-terrace-stair"];
     const mouths = ["cellar-west-steps", "cellar-east-steps"];
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     /** Each team's own walk to the altar on `on`, by a route of its own. */
     const toAltar = (on: MapData, route: (team: number) => Route): number[] =>
       [0, 1].map(
@@ -1189,10 +1103,6 @@ describe("walks and high ground (#3070)", () => {
       within(walksByRoute(map, altar, 3, { through: [], broken }), 0.1);
       within(walksByRoute(carrier(map), altar, 3, { through: [], broken }), 0.1);
     });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
   // Mosslit Cairns (#3439): five capture points on cairn hills, the map mirrored west to east. Each
   // team's walk to a point is matched with the other team's walk to the mirrored point. A route is a
@@ -1209,10 +1119,6 @@ describe("walks and high ground (#3070)", () => {
       { side: "west", north: "north-west", south: "south-west" },
       { side: "east", north: "north-east", south: "south-east" },
     ];
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     type Point = NonNullable<typeof centre>;
     /** Each team's walk to its own point of `to`, along its own route. */
     const toOwn = (
@@ -1310,10 +1216,6 @@ describe("walks and high ground (#3070)", () => {
         within(toOwn(map, pair, open), 0.1);
     }, 60_000);
 
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
-
     it("stands the south points a layer above the north ones, so the outer cairns are not four equal plinths", () => {
       expect([northWest, northEast].map((point) => point?.layer)).toEqual([2, 2]);
       expect([southWest, southEast].map((point) => point?.layer)).toEqual([3, 3]);
@@ -1357,10 +1259,6 @@ describe("walks and high ground (#3070)", () => {
     const faces = ["north", "south", "west", "east"] as const;
     /** A team's own side, and the far one. */
     const side = (team: number, far = false): string => own[far ? 1 - team : team] ?? "";
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     /** Onto `deck` by its stair on `face`, its other stairs shut. */
     const by = (deck: string, face: string): Route => ({
       through: [`${deck}-${face}-stair`],
@@ -1459,10 +1357,6 @@ describe("walks and high ground (#3070)", () => {
       const broken = ["west-statue", "east-statue"];
       within(walksByRoute(map, centre, 3, { through: [], broken }), 0.1);
     });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
   });
 
   // Guild Hall Isle (#3445): team 1's half is team 0's turned 180° about the flag dais, so every
@@ -1755,10 +1649,6 @@ describe("walks and high ground (#3070)", () => {
     /** Team 0's point, or its turn for team 1. */
     const at = (team: number, point: Vec2): Vec2 =>
       team === 0 ? point : { x: map.width - point.x, y: map.height - point.y };
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     /** Through the team's own `ids`, every other transition shut. */
     const only =
       (ids: readonly string[]) =>
@@ -1841,10 +1731,6 @@ describe("walks and high ground (#3070)", () => {
       const broken = (map.breakables ?? []).map(({ id }) => id);
       within(walksByRoute(map, line, 1, { through: [], broken }), 0.1);
     });
-
-    it("gives the teams high ground within 25 % of each other", () => {
-      within(highGround(map), 0.25);
-    }, 60_000);
 
     // A body on a ramp collides only with its own layer's walls, so a portcullis on the stair would
     // let a keyboard walk through it shut; pathing cannot catch that (#3446).
@@ -1934,10 +1820,6 @@ describe("walks and high ground (#3070)", () => {
       through,
       shut: ways.filter((id) => !through.includes(id)),
     });
-    const within = ([walk0 = 0, walk1 = 0]: readonly number[], share: number): void => {
-      expect(walk0).toBeGreaterThan(0);
-      expect(Math.abs(walk0 - walk1) / Math.max(walk0, walk1)).toBeLessThanOrEqual(share);
-    };
     const under = (walks: readonly number[], cap: number): void => {
       for (const walk of walks) expect(walk / seconds).toBeLessThan(cap);
     };
@@ -2073,11 +1955,10 @@ describe("walks and high ground (#3070)", () => {
       );
     });
 
-    it("gives the teams high ground within 25 % of each other, the crown the highest deck", () => {
-      within(highGround(map), 0.25);
+    it("stands the crown on the highest deck", () => {
       const top = Math.max(...map.decks.map(({ layer }) => layer));
       expect(map.decks.filter(({ layer }) => layer === top).map(({ id }) => id)).toEqual(["crown"]);
-    }, 60_000);
+    });
   });
 
   // Threefold Keep (#3443, #4098): one piece turned by 120° for three teams, each stair turned with
@@ -2181,6 +2062,59 @@ describe("walks and high ground (#3070)", () => {
       60_000,
     );
   });
+
+  // Ashen Courtyard's west keeps the bigger tower by design: its own test above holds it.
+  it.each([
+    ["Moss Vale", 10, loadMap("moss-vale")],
+    ["Sunken Bastion", 25, unbroken(loadMap("sunken-bastion"))],
+    ["Shiverpeak Pass", 25, unbroken(loadMap("shiverpeak-pass"))],
+    ["Elonian Plateau", 10, loadMap("elonian-plateau")],
+    ["Barrow Field", 25, loadMap("barrow-field")],
+    ["Blackwater Ford", 25, loadMap("blackwater-ford")],
+    ["The Brazen Causeway", 25, loadMap("brazen-causeway")],
+    ["Jungle Ruins", 25, loadMap("jungle-ruins")],
+    ["Broken Tower", 25, loadMap("broken-tower")],
+    ["Mosslit Cairns", 25, loadMap("mosslit-cairns")],
+    ["The Warden's Gallery", 25, loadMap("wardens-gallery")],
+    ["The Elite Zaishen Battle", 25, loadMap("elite-zaishen-battle")],
+    ["The Hollow Deep", 25, loadMap("hollow-deep")],
+  ])(
+    "%s gives the teams high ground within %i % of each other",
+    (_name, percentApart, map) => {
+      within(highGround(map), percentApart / 100);
+    },
+    60_000,
+  );
+
+  it.each([
+    {
+      name: "Blackwater Ford",
+      map: loadMap("blackwater-ford"),
+      shrines: [vec2(800, 1000), vec2(4424, 1784)],
+      centre: vec2(2600, 1512),
+      layer: 2,
+    },
+    {
+      name: "The Brazen Causeway",
+      map: loadMap("brazen-causeway"),
+      shrines: [vec2(800, 1100), vec2(4824, 1684)],
+      centre: vec2(2800, 1400),
+      layer: 2,
+    },
+    {
+      name: "Jungle Ruins",
+      map: loadMap("jungle-ruins"),
+      shrines: [vec2(900, 1000), vec2(4500, 1800)],
+      centre: vec2(2700, 1400),
+      layer: 3,
+    },
+  ])(
+    "$name walks each priest from its shrine to the centre within 10 % of the other",
+    ({ map, shrines, centre, layer }) => {
+      const priests = shrines.map((position, team) => ({ team, layer: 1, position }));
+      within(walksByRoute({ ...map, spawnPoints: priests }, centre, layer, { through: [] }), 0.1);
+    },
+  );
 
   it("counts no high ground on a map without decks", () => {
     expect(highGround({ ...loadMap("arena-canyon"), decks: [] })).toEqual([0, 0]);
