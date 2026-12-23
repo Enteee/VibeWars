@@ -237,6 +237,8 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "Nepoznata primarna profesija.",
   "storage.unknownSecondaryProfession": "Nepoznata sekundarna profesija {profession}.",
   "storage.unnamedMember": "bez imena",
+  "storage.unreadable":
+    "Tvoji likovi nisu se mogli pročitati. Ponovno učitaj stranicu za novi pokušaj.",
 
   "topbar.closed": "Zatvoreno",
   "topbar.closedName": "Soba zatvorena",

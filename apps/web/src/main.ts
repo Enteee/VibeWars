@@ -82,6 +82,7 @@ import { cosmeticsStore } from "./cosmetics/store.js";
 import { setOwnPubkey } from "./cosmetics/view.js";
 import { keySignet } from "./identity/key-signet.js";
 import { createProfilePacer } from "./profile-pacer.js";
+import { readQueueEntry, seatQueued } from "./queue-entry.js";
 import { mapName } from "./i18n/game-names.js";
 import { locale, t } from "./i18n/index.js";
 import { loadLocale } from "./i18n/load-locale.js";
@@ -1302,7 +1303,12 @@ async function main(): Promise<void> {
       return;
     }
     void (async () => {
-      const { characters: list, problems } = await characters.list();
+      const { characters: list, problems } = await characters.list().catch((error: unknown) => {
+        console.error("[web] could not list the characters", error);
+        // Said once: the notice may be this one already (#5815).
+        const notice = t("storage.unreadable");
+        return { characters: [], problems: menuNotice === notice ? [] : [notice] };
+      });
       // Host, Join or Random Arena clicked on the old menu while this
       // awaited (#1513): that screen has it now, so draw nothing over it.
       if (!turn()) {
@@ -2331,22 +2337,26 @@ async function main(): Promise<void> {
     joiningQueue = true;
     // A join still waiting for its host is over (#1526).
     joinTurns.take();
-    let stored: StoredCharacter | undefined;
-    let entrant: Entrant;
-    try {
-      stored = await characters.load(id);
-      entrant = await readEntrant();
-      if (stored !== undefined) {
-        // Closed before the ticket: a join landing meanwhile is refused, not seated.
-        await closeLobby();
-      }
-    } finally {
-      joiningQueue = false;
-    }
-    if (stored === undefined) {
+    const entry = await readQueueEntry({
+      load: () => characters.load(id),
+      readEntrant,
+      closeLobby: () => closeLobby(),
+      // A requeue is still in its match's lobby; the player's own stays open.
+      leaveFinished: async () => {
+        if (lobby !== undefined && matchmadeLobbies.has(lobby)) {
+          await closeLobby();
+        }
+      },
+    });
+    joiningQueue = false;
+    if (entry.kind !== "ready") {
       from.party?.board.close();
+      if (entry.kind === "failed") {
+        dropToMenu(t("storage.unreadable"));
+      }
       return false;
     }
+    const { entrant } = entry;
     menuNotice = undefined;
     /** A state the queue says while it is still being entered waits for its place. */
     let entered = false;
@@ -2391,29 +2401,31 @@ async function main(): Promise<void> {
       {
         onState,
         onLobby: (joined, host) => {
-          void (async () => {
-            // The queued character as it is now: edits made while queued count.
-            const found = await characters.load(id);
-            const fresh: Entrant = {
+          void seatQueued({
+            load: () => characters.load(id),
+            readEntrant: async (): Promise<Entrant> => ({
               build: await activeBuild(id),
               characterId: id,
               guild: playerGuild(),
-            };
-            const current = queue;
-            if (current?.place !== place || found === undefined) {
+            }),
+            stillQueued: () => queue?.place === place,
+            seat: (found, fresh) => {
+              if (queue === undefined) {
+                return;
+              }
+              queue.screen = foundScreen(mode, found.name, name);
+              paintQueue();
+              hosted = host;
+              seatLobby(name, joined, fresh, true);
+            },
+            leave: () => {
               void host?.close();
               void joined.disconnect();
-              // Deleted in another tab while queued: out of the queue, told why.
-              if (current?.place === place) {
-                dropToMenu(t("queue.characterDeleted"));
-              }
-              return;
-            }
-            current.screen = foundScreen(mode, found.name, name);
-            paintQueue();
-            hosted = host;
-            seatLobby(name, joined, fresh, true);
-          })();
+            },
+            drop: (why) => {
+              dropToMenu(t(why === "deleted" ? "queue.characterDeleted" : "storage.unreadable"));
+            },
+          });
         },
         onRefused: (notice) => {
           if (queue?.screen === undefined) {

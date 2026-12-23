@@ -224,6 +224,7 @@ export default {
   "storage.unknownPrimaryProfessionPlain": "알 수 없는 주 직업.",
   "storage.unknownSecondaryProfession": "알 수 없는 보조 직업 {profession}.",
   "storage.unnamedMember": "이름 없음",
+  "storage.unreadable": "캐릭터를 읽을 수 없어요. 페이지를 새로고침해 다시 시도하세요.",
 
   "topbar.closed": "닫힘",
   "topbar.closedName": "로비 닫힘",
