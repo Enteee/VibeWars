@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
-import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
+import { hudCorner, hudMenuRow, leaveMatch } from "./helpers/hud-menu.js";
 import { leaveVote, openRail } from "./helpers/menu.js";
 import {
   expectTeamSize,
@@ -336,12 +336,6 @@ async function meetInMatch(alice: Page, bob: Page): Promise<void> {
       timeout: 60_000,
     });
   }
-}
-
-async function leaveMatch(page: Page): Promise<void> {
-  const leave = await hudMenuRow(page, "leave");
-  await leave.getByRole("button", { name: "leave match" }).click();
-  await leave.getByRole("button", { name: "yes" }).click();
 }
 
 test("#2905: the host leaving a queued match tells the guest the host left", async ({
