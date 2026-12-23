@@ -4,12 +4,13 @@ import { describe, expect, it } from "vitest";
 import { createRng } from "../rng.js";
 import { vec2 } from "../vec2.js";
 import { canActivate, payCost } from "./activation.js";
+import { NO_CAST_RULE } from "./cast-state.js";
 import { getSkill } from "./catalog.js";
 import { applyEffects } from "./effects.js";
 import { makeCombatant } from "./testing.js";
 import { advanceStatuses } from "./tick.js";
 import type { Combatant, SkillEffect } from "./types.js";
-import { NO_RANKS } from "./status.js";
+import { NO_RANKS, type StatusId } from "./status.js";
 
 /**
  * Interrupts (brief §14 — "a critical GW1-inspired mechanic").
@@ -437,5 +438,48 @@ describe("interrupting a plain swing (#1709)", () => {
       { kind: "interrupted", targetId: "victim", skillId: "ranger.troll-unguent" },
     ]);
     expect(victim.attack.swingElapsed).toBe(0.8);
+  });
+});
+
+describe("a cancelled cast recharges as if used (ADR-0029, #5812)", () => {
+  /** Seconds `skillId` recharges after `effect` cancels its cast, its caster under `statusId`. */
+  function rechargeAfter(
+    effect: SkillEffect,
+    skillId: string,
+    statusId?: StatusId,
+    rule = NO_CAST_RULE,
+  ): number | undefined {
+    const victim = makeCombatant({ id: "victim", team: 1 });
+    if (statusId !== undefined) {
+      victim.statuses.apply(statusId, 30, "victim", NO_RANKS);
+    }
+    victim.cast.beginCast(skillId, undefined, 2, undefined, skillId, rule);
+    applyEffects([effect], {
+      surroundings: new Map(),
+      caster: makeCombatant({ id: "ranger", team: 0 }),
+      target: victim,
+      rng: createRng(1),
+      rules: MINIMAL_GW_INSPIRED_PVP_V1.combat,
+    });
+    expect(victim.cast.isCasting).toBe(false);
+    return victim.cast.rechargeRemaining.get(skillId);
+  }
+
+  const SKILL = "dervish.signet-of-pious-light";
+  const cancels: readonly SkillEffect[] = [
+    { kind: "interrupt" },
+    { kind: "knockdown", durationSeconds: 2 },
+  ];
+
+  it.each(cancels)("$kind: Serpent's Quickness takes 33% off its 20 s", (effect) => {
+    expect(rechargeAfter(effect, SKILL)).toBe(20);
+    expect(rechargeAfter(effect, SKILL, "serpents-quickness")).toBeCloseTo(13.4, 9);
+  });
+
+  it.each(cancels)("$kind: a glyph's hold on the cast counts", (effect) => {
+    const longer = { ...NO_CAST_RULE, extraRechargeSeconds: 30 };
+    expect(rechargeAfter(effect, SKILL, undefined, longer)).toBe(50);
+    const instantly = { ...longer, rechargesInstantly: true };
+    expect(rechargeAfter(effect, SKILL, undefined, instantly) ?? 0).toBe(0);
   });
 });

@@ -195,6 +195,7 @@ import {
   energyFloor,
   recoverOvercast,
 } from "../skills/overcast.js";
+import { usedRecharge } from "../skills/recharge.js";
 import { resolveMagnitude, resolveMagnitudeAtRanks, statAt } from "../skills/scaling.js";
 import { nearestSpiritWithin, resolveTargets, spiritsWithin } from "../skills/targeting.js";
 import {
@@ -6328,62 +6329,19 @@ export class MatchSimulation {
         beginRecharge(record.combatant.cast, skill, rechargeLongerSeconds, cast.key);
       }
     } else {
-      // A spell recharges faster under Mantra of Recovery (#938) or Weapon
-      // of Quickening (#975), and a binding ritual under Weapon of
-      // Quickening (#1064), read now: one that ends later leaves this
-      // recharge as it started. Read after the spell resolved, so Weapon of
-      // Quickening cast on yourself already shortens its own. An
-      // enchantment of Avatar of Lyssa's profession (#1455) takes its share
-      // too. Serpent's Quickness's share (#1539) is any skill's.
-      // Ghostly Haste's (#2504) holds for a spell finished in earshot of a
-      // spirit, read now as the rest are.
-      const modifiers = aggregateModifiers(record.combatant.statuses.active);
-      const nearSpiritShares =
-        modifiers.spellRechargeFasterNearSpirit.length > 0 &&
-        spiritsWithin(this.#participants.values(), record, AREA_EARSHOT) > 0
-          ? modifiers.spellRechargeFasterNearSpirit
-          : [];
-      const enchantmentShares = modifiers.enchantmentRechargeFaster
-        .filter(({ profession }) => skill.type === "enchantment" && skill.profession === profession)
-        .map(({ share }) => share);
-      const typeShares = isSpell(skill.type)
-        ? [...modifiers.spellRechargeFaster, ...nearSpiritShares, ...enchantmentShares]
-        : skill.type === "binding-ritual"
-          ? modifiers.bindingRitualRechargeFaster
-          : [];
-      // A status on the caster's skills of its kind (#1761), as Practiced
-      // Stance's preparations, as its use was paid for.
-      // Every source multiplies, two or more at most halving it (#4089).
-      const faster = stackedRechargeFaster([
-        ...modifiers.skillRechargeFaster,
-        ...typeShares,
-        cast.rule.own.rechargeFaster,
-        cast.rule.rechargeFaster,
-      ]);
-      // A glyph's hold on the spell (#1730): Renewal's 0 over Sacrifice's 30 more.
-      // Of Memory's chance (#2011) halves the whole of it.
+      // Read now, after the spell resolved, so Weapon of Quickening cast on
+      // yourself already shortens its own; a status that ends later leaves
+      // this recharge as it started.
       beginRecharge(
         record.combatant.cast,
         skill,
-        cast.rule.rechargesInstantly
-          ? 0
-          : // Energizing Wind's slower share (#1886), once the faster is off.
-            // "None Shall Pass!"'s seconds (#2320), never below 0 s.
-            (Math.max(
-              0,
-              reducedRecharge(skill.rechargeSeconds * (1 - rechargeFraction), faster) -
-                rechargeShorterSeconds,
-            ) *
-              (1 + cast.rule.own.rechargeSlower) +
-              rechargeLongerSeconds +
-              cast.rule.extraRechargeSeconds) *
-              (spellModComesUp(
-                record.combatant.equipment.spellMods.rechargeHalves,
-                skill,
-                this.#rng,
-              )
-                ? 0.5
-                : 1),
+        usedRecharge(
+          record.combatant,
+          skill,
+          cast.rule,
+          { rng: this.#rng, surroundings: this.#participants },
+          { rechargeFraction, rechargeShorterSeconds, rechargeLongerSeconds },
+        ),
         cast.key,
       );
       // A form's "disabled for 45 seconds" (#1437), beside its recharge.
@@ -9314,6 +9272,7 @@ export class MatchSimulation {
         if (attacker !== undefined) {
           bearerFailedToHit(attacker.combatant, projectile.weaponSnapshot.mainHand.weapon, events);
         }
+        events.push(...riders(skillHit?.skill.attack?.onFailedToHit ?? []));
         continue;
       }
       if (this.#landBlow(projectile, skillHit, target, attacker, events, fired, riders)) {
@@ -10084,7 +10043,10 @@ export class MatchSimulation {
     );
     for (const { combatant } of reached) {
       for (const condition of conditions) {
-        landCaughtCondition(combatant, condition, events, this.#participants);
+        landCaughtCondition(combatant, condition, events, {
+          rng: this.#rng,
+          surroundings: this.#participants,
+        });
       }
     }
     return events;
