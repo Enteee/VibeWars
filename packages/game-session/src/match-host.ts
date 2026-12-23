@@ -1305,9 +1305,22 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     return current === undefined || current === seat;
   };
 
-  /** The result to a peer asking for `held` back after the end; an observer's comes with its delay. */
+  /** Who `tellEnded` told, until they leave the room: it asks no proof, and a chart is long. */
+  const toldEnded = new Set<string>();
+
+  /**
+   * The result to a peer asking for `held` back after the end, once. Never
+   * to a spectator: its result comes with the observers' delay.
+   */
   const tellEnded = (held: Seat | undefined, from: string): void => {
-    if (held !== undefined && claimable(held, from) && !observers.has(from)) {
+    if (
+      held !== undefined &&
+      claimable(held, from) &&
+      !observers.has(from) &&
+      !options.isSpectator(from) &&
+      !toldEnded.has(from)
+    ) {
+      toldEnded.add(from);
       sendResult(from);
     }
   };
@@ -1562,6 +1575,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   transport.onPeerLeave((peerId) => {
     budget.forget(peerId);
     departed.delete(peerId);
+    toldEnded.delete(peerId);
     const plan = awaited.delete(peerId) ? planned?.get(peerId) : undefined;
     syncAwaitedTeams();
     if (plan !== undefined && !finished) {
@@ -1615,7 +1629,8 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       return;
     }
     const held = seats.get(playerId);
-    if (finished) {
+    // A seat given up before the end is still said to be gone.
+    if (finished && held !== undefined) {
       tellEnded(held, peerId);
       return;
     }

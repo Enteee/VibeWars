@@ -242,13 +242,17 @@ describe("reconnection over P2P (#375)", () => {
     expect(seated()).toEqual(before);
   });
 
-  it("tells the result to a player back after the end, never to an observer (#5808)", async () => {
+  it("tells the result to a player back after the end once, never to a spectator (#5808)", async () => {
     const matchRules = { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: 0.5 };
     const player = await reloaded({ matchRules });
     await player.match.step(1);
     player.ask();
     await settle();
     expect(player.heard).toEqual(["ended", "refuse"]);
+    // The result is long and asks no proof: once per connection.
+    player.ask();
+    await settle();
+    expect(player.heard).toEqual(["ended", "refuse", "refuse"]);
 
     const observer = await reloaded({ matchRules, spectators: ["page"] });
     observer.page.send(
@@ -260,6 +264,12 @@ describe("reconnection over P2P (#375)", () => {
     observer.ask();
     await settle();
     expect(observer.heard).toEqual(["refuse"]);
+
+    const spectator = await reloaded({ matchRules, spectators: ["page"] });
+    await spectator.match.step(1);
+    spectator.ask();
+    await settle();
+    expect(spectator.heard).toEqual(["refuse"]);
   });
 
   it("does not let a seated player take a second seat with another player's token", async () => {

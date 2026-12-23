@@ -891,8 +891,8 @@ describe("connectMatch, when the host's peer drops", () => {
     match.network.heal();
     await settle();
 
-    // Told as its peer is heard again, and again as it asks.
-    expect(heard).toEqual(["ended", "ended", "refuse"]);
+    // Told as its peer is heard again, not again as it asks.
+    expect(heard).toEqual(["ended", "refuse"]);
     expect(states).toEqual(["reconnecting", "online"]);
     const { phase, summary, chart } = connection.getSnapshot();
     expect(phase).toBe("finished");
@@ -932,6 +932,23 @@ describe("connectMatch, when the host's peer drops", () => {
     await settle();
 
     expect(states).toEqual(["reconnecting", "lost"]);
+  });
+
+  it("is lost too when only the host saw the drop (#5808)", async () => {
+    const timeLimitSeconds = RECONNECT_WINDOW_SECONDS + 5;
+    const match = startMatch({ matchRules: { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds } });
+    const { connection, transport } = await match.join();
+    await match.step(0.05);
+    const states: string[] = [];
+    connection.onConnectionChange((state) => states.push(state));
+
+    match.network.stall("host", transport.selfId);
+    await match.step(timeLimitSeconds + 1);
+    expect(match.host.phase).toBe("finished");
+    match.network.wake("host", transport.selfId);
+    await settle();
+
+    expect(states.at(-1)).toBe("lost");
   });
 
   it("gets its own window for each drop", async () => {
