@@ -367,7 +367,7 @@ export function clampOf(feet: Point, from: Point, bodies: readonly BarBody[]): S
 }
 
 /** A's fall at `feet`, its ticks thrown away from `from`, with A's timing and K's clamp. */
-function paintClampedFall(
+export function paintClampedFall(
   painter: SignaturePainter,
   frame: ImpactFrame,
   feet: Point,
