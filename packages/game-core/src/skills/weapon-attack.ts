@@ -1564,7 +1564,8 @@ export function resolveSwing(swing: Swing): {
  * attacker, as Wounding Strike's lost enchantment (#845), needs a hit
  * too. A victim that blocks gets the skill's `onBlocked` effects instead
  * (#534), and then its `onFailedToHit` (#1486), as one a blow misses
- * does; one a blow crits gets its `onCritical` after its effects; an `unblockable` one rolls no block at all (Wild Throw, #523),
+ * does, but only when the blow hit no one: a cleave that hit one foe ran
+ * the skill once already (#5749); one a blow crits gets its `onCritical` after its effects; an `unblockable` one rolls no block at all (Wild Throw, #523),
  * and a conditionally unblockable one none while its state holds (#1354).
  * A chain attack on a victim without the mark it follows, or for which
  * its `requires` does not hold (#1041), misses it outright, before
@@ -1793,7 +1794,9 @@ export function resolveAttackSkillOutcome(
         : land({ ...resolution, targets: hit, targetsHit: hit.length }, events.slice(since))),
       ...riders(rule?.onCritical ?? [], critical),
       ...riders(rule?.onBlocked ?? [], blocked),
-      ...riders(rule?.onFailedToHit ?? [], failed),
+      // A miss rider runs only when the strike hit no one: on a cleave that
+      // hit one foe, the hit path already ran the skill once (#5749).
+      ...riders(rule?.onFailedToHit ?? [], hit.length === 0 ? failed : []),
     );
     // The skill saw each victim as it was struck; only then do the
     // attacker's critical-hit riders fire (#5480).
