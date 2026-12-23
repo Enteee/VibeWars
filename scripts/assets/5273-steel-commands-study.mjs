@@ -549,7 +549,6 @@ rows.push({
     beats: [
       call(L.command(N, RIGHT, "guard")),
       scene({
-        ground: L.shoutRing(ME, 0.35),
         actors: [
           ally(ME, fading(L.command(ME, FACE, "guard"))),
           swinging(knocker, ME),
@@ -562,7 +561,7 @@ rows.push({
     ],
     captions: [
       "The call: the guard plate on the ally named. The bark is painted for the cast alone, on the hit marked `targeted`.",
-      "Saved: the bearer stays up, which is the read, and a near foe takes the float. C draws no thread to that foe. The renderer replays its ring here, under the shout's id. The status is removed, not expired, so the plate fades: a gap, named.",
+      "Saved: the bearer stays up, which is the read, and a near foe takes the float. C draws no thread to that foe. The renderer's ring replays at the Paragon, off this panel. The status is removed, not expired, so the plate fades: a gap, named.",
       "Worn: Stand Your Ground!'s plate, on one body. The icon tells the two apart.",
       "Run out: the same fade as saved. The body still standing beside a hurt foe is the whole difference.",
     ],
