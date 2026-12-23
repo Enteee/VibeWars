@@ -41,11 +41,17 @@ import {
   SHIELD_BASH,
 } from "../steel-blows.js";
 import {
+  COWARD,
   DISTRACTING_BLOW,
+  FLURRY,
+  FOR_GREAT_JUSTICE,
+  FRENZIED_DEFENSE,
   GRAPPLE,
+  ON_YOUR_KNEES,
   SKULL_CRACK,
   SYMBOLIC_STRIKE,
   WILD_BLOW,
+  YOURE_ALL_ALONE,
 } from "../steel-brawl.js";
 import {
   bark,
@@ -296,4 +302,11 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.wild-blow": WILD_BLOW,
   "warrior.symbolic-strike": SYMBOLIC_STRIKE,
   "warrior.grapple": GRAPPLE,
+  // No attribute: the stance and the voice (#5650).
+  "warrior.frenzied-defense": FRENZIED_DEFENSE,
+  "warrior.flurry": FLURRY,
+  "warrior.for-great-justice": FOR_GREAT_JUSTICE,
+  "warrior.coward": COWARD,
+  "warrior.youre-all-alone": YOURE_ALL_ALONE,
+  "warrior.on-your-knees": ON_YOUR_KNEES,
 };

@@ -108,9 +108,18 @@ import {
   WOUND,
 } from "./steel-vocab.js";
 
-/** The six worn guards' shapes, one per stance. */
+/** The worn guards' shapes, one per stance; the swallowtail is Frenzied Defense's (#5650). */
 export type GuardKind =
-  "stud" | "wedge" | "buckler" | "bars" | "bell" | "lens" | "lozenge" | "slant" | "hook";
+  | "stud"
+  | "wedge"
+  | "buckler"
+  | "bars"
+  | "bell"
+  | "lens"
+  | "lozenge"
+  | "slant"
+  | "hook"
+  | "swallowtail";
 
 /** How far above level the flanks sit, rad: clear of B's plate on the diagonals. */
 export const FLANK = 0.3;
@@ -296,6 +305,13 @@ function paintShape(
         inner.slice(2, 9).map((q) => step(q, out, 0.5)),
         alpha,
       );
+      return;
+    }
+    case "swallowtail": {
+      const notch = at(0.9, 0);
+      skin(painter, [at(-2.2, -2.3), at(2.4, -2.3), notch, at(2.4, 2.3), at(-2.2, 2.3)], alpha);
+      lit(painter, [at(2.4, -2.3), notch], alpha);
+      lit(painter, [at(2.4, 2.3), notch], alpha);
       return;
     }
   }
