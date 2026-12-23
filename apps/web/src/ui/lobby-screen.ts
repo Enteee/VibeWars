@@ -1,5 +1,4 @@
 import type { MatchMode, RelicCarry } from "@vibewars/game-core";
-import { isHallsMap } from "@vibewars/game-maps/match-fields";
 import type { SizeClass } from "@vibewars/game-maps/size-class";
 import type { LobbyPlayerSnapshot, LobbySnapshot } from "@vibewars/game-session";
 
@@ -173,7 +172,7 @@ const HALLS_MODE_NAMES: Readonly<Partial<Record<MatchMode, MessageKey>>> = {
  * one place (#2700).
  */
 export function mapLabel(map: LobbyMap): string {
-  const hallsMode = isHallsMap(arenaMap(map.id)) ? HALLS_MODE_NAMES[map.mode] : undefined;
+  const hallsMode = arenaMap(map.id)?.halls === true ? HALLS_MODE_NAMES[map.mode] : undefined;
   const qualifier = hallsMode === undefined ? t(SIZE_NAMES[map.size]) : t(hallsMode);
   return t("lobby.mapLabel", { name: mapName(map.id), size: qualifier });
 }

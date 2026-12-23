@@ -3,19 +3,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { Lexer, marked } from "marked";
-import { afterEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 import {
   PLAYER_DOC_PAGES,
   PLAYER_DOC_SOURCES,
   headingAnchors,
-  helpDocPages,
-  loadPlayerDocs,
+  loadPlayerDocPages,
   playerDocPages,
   renderPlayerDoc,
-  type DocNode,
   type DocTargets,
-} from "./player-docs.js";
+} from "./player-docs-source.js";
+import { loadedPlayerDocs, loadPlayerDocs, type DocNode } from "./player-docs.js";
 
 const TARGETS: DocTargets = {
   pages: new Set(["getting-started", "controls"]),
@@ -68,10 +67,6 @@ function brokenAnchors(sources: ReadonlyMap<string, string>): string[] {
 }
 
 describe("docs/player in other languages (#2665)", () => {
-  afterEach(async () => {
-    await loadPlayerDocs("en", {});
-  });
-
   it("every language folder has exactly the English file set", () => {
     const english = [...PLAYER_DOC_SOURCES.keys()].sort();
     for (const [code, sources] of TRANSLATED_DOCS) {
@@ -142,22 +137,37 @@ describe("docs/player in other languages (#2665)", () => {
   });
 
   it("shows English for a language with no folder", async () => {
-    await loadPlayerDocs("de", { "../../docs/player/fr/index.md": () => Promise.resolve("") });
-    expect(helpDocPages()).toBe(PLAYER_DOC_PAGES);
+    expect(
+      await loadPlayerDocPages("de", {
+        "../../docs/player/fr/index.md": () => Promise.resolve(""),
+      }),
+    ).toBe(PLAYER_DOC_PAGES);
   });
 
   it("shows a language's pages in the order of its own index.md", async () => {
     const page = (markdown: string) => () => Promise.resolve(markdown);
-    await loadPlayerDocs("de", {
+    const pages = await loadPlayerDocPages("de", {
       "../../docs/player/de/index.md": page("- [Zwei](two.md)\n- [Eins](one.md)\n"),
       "../../docs/player/de/one.md": page("# Eins\n"),
       "../../docs/player/de/two.md": page("# Zwei\n"),
       "../../docs/player/fr/one.md": page("# Un\n"),
     });
-    expect(helpDocPages().map((doc) => [doc.id, doc.title, doc.markdown])).toEqual([
+    expect(pages.map((doc) => [doc.id, doc.title, doc.markdown])).toEqual([
       ["two", "Zwei", "# Zwei\n"],
       ["one", "Eins", "# Eins\n"],
     ]);
+  });
+});
+
+describe("loadPlayerDocs (#5798)", () => {
+  it("has a language's docs once they are loaded, and keeps them", async () => {
+    expect(loadedPlayerDocs("de")).toBeUndefined();
+    const docs = await loadPlayerDocs("de");
+    expect(loadedPlayerDocs("de")).toBe(docs);
+    expect(await loadPlayerDocs("de")).toBe(docs);
+    expect(docs.pages.map(({ id }) => id)).toEqual(PLAYER_DOC_PAGES.map(({ id }) => id));
+    const [first] = docs.pages;
+    expect(first === undefined ? [] : docs.render(first)).not.toEqual([]);
   });
 });
 

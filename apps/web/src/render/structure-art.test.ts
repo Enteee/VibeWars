@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { pointInShape } from "@vibewars/game-maps/geometry";
 import { ASCENT_ACTS, BIOMES, DECK_LOOKS, TRANSITION_LOOKS } from "@vibewars/game-maps/schema";
 
-import { arenaMap } from "../net/maps.js";
+import "../net/loaded-maps.test-support.js";
+import { fileMap } from "../net/maps.js";
 
 import { arenaPalette, BIOME, grade, materialsOf, SWITCHED_DECK_LOOK } from "./arena-palette.js";
 import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
@@ -345,7 +346,7 @@ describe("the way under an arch (#3312)", () => {
   });
 
   it("hides no one under Canyon's arch: all its walkable ground fades the top, inside its footprint", () => {
-    const canyon = arenaMap("arena-canyon");
+    const canyon = fileMap("arena-canyon");
     const arch = canyon?.decks.find(({ id }) => id === "stone-arch");
     if (canyon === undefined || arch === undefined) throw new Error("no Canyon arch");
     expect(FADING_TOP_LOOKS.has(arch.look)).toBe(true);

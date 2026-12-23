@@ -19,7 +19,7 @@ import { allWallSegments } from "@vibewars/game-maps/geometry";
 import { NO_GUILD } from "@vibewars/game-session";
 
 import { KnockdownLengths, toArenaSnapshot, toRenderableWall } from "../match-view.js";
-import { hostMap, mapStructure } from "../net/maps.js";
+import { hostMap, loadFileMap, mapStructure } from "../net/maps.js";
 import { createArenaViewport } from "../render/arena-viewport.js";
 import { showCombatFeedback } from "../render/combat-feedback.js";
 import { groundRequest } from "../render/texture-pack/ground-request.js";
@@ -233,6 +233,7 @@ export async function startSplashFight(
   parent: HTMLElement,
   fight: SplashFightOptions,
 ): Promise<SplashFight> {
+  await loadFileMap(fight.mapId);
   const map = hostMap(fight.mapId);
   if (map === undefined) {
     throw new Error(`no map ${fight.mapId} for the splash fight`);

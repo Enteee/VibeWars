@@ -1,6 +1,7 @@
 import { createRng, getStatusDefinition, MAINTAINED_STATUSES } from "@vibewars/game-core";
 import { describe, expect, it } from "vitest";
 
+import "../net/loaded-maps.test-support.js";
 import {
   BLESSING_HELD,
   BLESSING_POOL,

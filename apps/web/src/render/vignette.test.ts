@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from "vitest";
 import { pointInPolygon } from "@vibewars/game-core";
 import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
-import { ARENA_MAPS, structureOf } from "../net/maps.js";
+import { ARENA_MAPS } from "../net/loaded-maps.test-support.js";
+import { structureOf } from "../net/maps.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { FLAT_STRUCTURE, type MapStructure } from "./arena-snapshot.js";
 import {

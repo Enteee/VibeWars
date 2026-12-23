@@ -5,9 +5,11 @@ import {
   MatchRefusedError,
   createMemoryBoard,
   createQueueClient,
+  type ConnectionState,
+  type ObserverConnection,
   type QueueBoardEvent,
 } from "@vibewars/game-session";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   followHost,
@@ -28,9 +30,11 @@ import {
   STAY_TOGETHER_SECONDS,
   STAY_TOGETHER_WINDOW_SECONDS,
   watchHostMove,
+  withItsMap,
   type FollowSteps,
 } from "./session.js";
 import { t } from "../i18n/index.js";
+import { fileMap } from "./maps.js";
 
 describe("the notice for a match that would not start (#1268)", () => {
   it("says a new version is out when the match chunk is gone, not that the connection was lost", () => {
@@ -67,6 +71,54 @@ describe("the notice for a match that ended under the player (#2905)", () => {
   it("says nothing while the host may still be there", () => {
     expect(matchEndedNotice("online")).toBeUndefined();
     expect(matchEndedNotice("reconnecting")).toBeUndefined();
+  });
+});
+
+describe("a watched match's map (#5798)", () => {
+  const watched = (
+    id: string,
+  ): {
+    connection: ObserverConnection;
+    disconnect: () => Promise<void>;
+    tell: (state: ConnectionState) => void;
+  } => {
+    const disconnect = vi.fn(() => Promise.resolve());
+    let tell = (_state: ConnectionState): void => undefined;
+    const connection = {
+      map: { id },
+      onConnectionChange: (handler: (state: ConnectionState) => void) => {
+        tell = handler;
+      },
+      disconnect,
+    } as unknown as ObserverConnection;
+    return {
+      connection,
+      disconnect,
+      tell: (state) => {
+        tell(state);
+      },
+    };
+  };
+
+  it("is loaded once the watcher is in", async () => {
+    const { connection } = watched("ember-pits");
+    expect(() => fileMap("ember-pits")).toThrow();
+    expect(await withItsMap(connection)).toBe(connection);
+    expect(fileMap("ember-pits")?.id).toBe("ember-pits");
+  });
+
+  it("turns the watcher away when the host is lost while it loads, not when it only drops", async () => {
+    const gone = watched("arena-crossroads");
+    const lost = withItsMap(gone.connection);
+    gone.tell("host-left");
+    await expect(lost).rejects.toThrow("the host was lost");
+    expect(gone.disconnect).toHaveBeenCalledOnce();
+
+    const back = watched("arena-canyon");
+    const kept = withItsMap(back.connection);
+    back.tell("reconnecting");
+    expect(await kept).toBe(back.connection);
+    expect(back.disconnect).not.toHaveBeenCalled();
   });
 });
 
