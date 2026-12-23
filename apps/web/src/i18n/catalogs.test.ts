@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { en, type Catalog, type MessageKey } from "./en.js";
 import { ENGLISH_NAMES, type GameNames } from "./game-names.js";
+import { GROUPS, type Group } from "./groups.js";
 import { LANGUAGES, LOCALES } from "./languages.js";
 import type { Message } from "./message.js";
 
@@ -14,6 +15,15 @@ const catalogs: [string, Catalog][] = [
     module.default,
   ]),
 ];
+
+/** Every group file (#5778), English's and each locale's, by its path. */
+const groupFiles = {
+  ...import.meta.glob<{ default: Readonly<Record<string, Message>> }>("./en/*.ts", { eager: true }),
+  ...import.meta.glob<{ default: Readonly<Record<string, Message>> }>("./locales/*/ui/*.ts", {
+    eager: true,
+  }),
+};
+const prefix = (key: string): string => key.split(".")[0] ?? key;
 
 const placeholders = (message: Message): string[] =>
   (typeof message === "string" ? [message] : Object.values(message))
@@ -40,6 +50,24 @@ describe.each(catalogs)("the %s catalog (#2648)", (code, catalog) => {
     }
   });
 
+  it("is the disjoint union of its group files (#5778)", () => {
+    const dir = code === "en" ? "./en/" : `./locales/${code}/ui/`;
+    const groups = Object.entries(groupFiles)
+      .filter(([path]) => path.startsWith(dir))
+      .map(
+        ([path, module]) =>
+          [path.slice(dir.length, -".ts".length) as Group, module.default] as const,
+      );
+    expect(groups.map(([group]) => group).sort()).toEqual(Object.keys(GROUPS).sort());
+    let total = 0;
+    for (const [group, entries] of groups) {
+      const own: readonly string[] = GROUPS[group];
+      for (const key of Object.keys(entries)) expect(own, key).toContain(prefix(key));
+      total += Object.keys(entries).length;
+    }
+    expect(total).toBe(Object.keys(catalog).length);
+  });
+
   it("covers every plural category the language has", () => {
     const categories = new Intl.PluralRules(code).resolvedOptions().pluralCategories;
     for (const key of keys) {
@@ -48,6 +76,14 @@ describe.each(catalogs)("the %s catalog (#2648)", (code, catalog) => {
         expect(Object.keys(message).sort(), key).toEqual([...categories].sort());
       }
     }
+  });
+});
+
+describe("the string groups (#5778)", () => {
+  it("give every prefix English has to exactly one group, and know no other", () => {
+    const prefixes = Object.values(GROUPS).flat();
+    expect(new Set(prefixes).size).toBe(prefixes.length);
+    expect([...prefixes].sort()).toEqual([...new Set(Object.keys(en).map(prefix))].sort());
   });
 });
 

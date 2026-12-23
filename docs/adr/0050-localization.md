@@ -10,7 +10,7 @@ Every player-facing string in `apps/web` is an English literal at the point it i
 
 ## Decision
 
-**English is a TypeScript table, the source of truth.** `apps/web/src/i18n/en.ts` is an `as const` object of `"<screen>.<camelCase>"` keys to messages. A message is text with `{name}` placeholders, or a plural `{ zero?, one?, two?, few?, many?, other }` that `Intl.PluralRules` picks by the `count` parameter. Each language is a folder, `i18n/locales/<code>/`, whose `ui.ts` is `satisfies Catalog`: the same keys as English, no other. `tsc` therefore catches a missing key, an extra one and a typo in `t("…")`, with no loader and no JSON schema. `catalogs.test.ts` checks every locale has English's placeholders and its language's plural categories.
+**English is a TypeScript table, the source of truth.** `apps/web/src/i18n/en.ts` is an `as const` object of `"<screen>.<camelCase>"` keys to messages, spread from one file per group of screens, `en/<group>.ts`; `groups.ts` gives each key prefix to exactly one group, and a key in the wrong group file is a `tsc` error (#5778). A message is text with `{name}` placeholders, or a plural `{ zero?, one?, two?, few?, many?, other }` that `Intl.PluralRules` picks by the `count` parameter. Each language is a folder, `i18n/locales/<code>/`, whose `ui.ts` is `satisfies Catalog`: the same keys as English, no other, spread from `ui/<group>.ts` files that each `satisfies CatalogGroup<group>`. `tsc` therefore catches a missing key, an extra one and a typo in `t("…")`, with no loader and no JSON schema. `catalogs.test.ts` checks every locale has English's placeholders and its language's plural categories.
 
 **No i18n library.** `t()`, `formatNumber()` and `formatList()` are a few lines over `Intl` (`PluralRules`, `NumberFormat`, `ListFormat`), which covers everything the game says.
 
@@ -18,7 +18,7 @@ Every player-facing string in `apps/web` is an English literal at the point it i
 
 **`t()` runs at render, never on data.** Nothing stored, sent or signed is translated: default build and character names, match records, chat and system lines, and wire reasons stay codes or English data, and the UI words a code when it shows it. A German host never writes German into anyone else's record. Strings built in `game-core` or `game-session` that the UI shows become codes worded in the UI (the wire refusals card); anything else found stays English and is listed here.
 
-**Keys stay sorted and grouped by screen** in `en.ts` and every locale. A new key is inserted in its place, never appended, so parallel PRs touch different hunks.
+**Keys stay sorted and grouped by screen** in each group file, English's and every locale's. A new key is inserted in its place, never appended, so parallel PRs touch different hunks.
 
 **A lint rule ratchets it in.** `eslint/no-raw-ui-text.mjs` reports a literal with a letter in it passed to `h()` as text, to `button()` as its label, assigned to `textContent`, `innerText`, `title`, `placeholder` or `alt`, set as `aria-label`, `title` or `placeholder`, or exported from `ui/` as a `*_LINE`/`*_HINT`/`*_MESSAGE`/`*_LABEL`/`*_NOTE`/`*_TEXT`/`*_GOAL` constant. It looks through `?:`, `||`, `??` and template literals. `eslint.config.mjs` lists the files not yet moved over; each extraction card deletes its files from that list, and the last deletes the list.
 
