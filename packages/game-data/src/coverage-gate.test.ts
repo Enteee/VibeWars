@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -7,9 +9,10 @@ import {
   resolveMagnitudeAtRanks,
   unmaintainedUpkeepSkills,
   type LevelScaling,
+  type Skill,
 } from "@vibewars/game-core";
 
-import { corpusSkills } from "./corpus.js";
+import { TYPES_BY_GW_ID, corpusSkills } from "./corpus.js";
 import { generateSkillBundle } from "./generate.js";
 import { gwSkillDataDir, readGwSkillData } from "./sources/gw-skilldata.js";
 
@@ -106,6 +109,99 @@ describe("every catalog skill against gw-skilldata (#1207)", () => {
     expect(
       IMPLEMENTED_SKILLS.filter((skill) => skill.gwId === undefined).map((skill) => skill.id),
     ).toEqual(["necromancer.blood-renewal-lite"]);
+  });
+});
+
+/** What the corpus says of a skill besides its text, in the catalog's fields. */
+interface CorpusNumbers {
+  readonly type: Skill["type"] | undefined;
+  readonly profession: Skill["profession"];
+  readonly attributeId: string | undefined;
+  readonly cost: Skill["cost"];
+  readonly overcast: number;
+  readonly activationSeconds: number;
+  readonly rechargeSeconds: number;
+}
+
+/** Where the catalog differs from the corpus, by skill id: what it has instead. */
+const DEVIATIONS: Readonly<Record<string, Partial<CorpusNumbers>>> = {
+  // The corpus's 1 s is the swing: a hammer attack takes its weapon's.
+  "warrior.staggering-blow": { activationSeconds: 0 },
+  // 12 s less 1 s per 2 ranks, at most 6: a flat 6 s at the fixed rank 12 (#4241).
+  "assassin.dash": { rechargeSeconds: 6 },
+  // TODO(#5819): 45 s is pinned since #1984, the corpus says 30.
+  "elementalist.conjure-flame": { rechargeSeconds: 45 },
+  // The hex half, on an overcast caster, is not modelled.
+  "elementalist.lightning-strike": { type: "spell" },
+  // An enchantment by label only: nothing is placed on anyone.
+  "elementalist.ice-spear": { type: "spell" },
+  // TODO(#5819): the corpus files these under Mesmer and Paragon.
+  "elementalist.shatter-storm": { profession: "elementalist" },
+  "ritualist.cautery-signet": { profession: "ritualist" },
+};
+
+describe("every catalog skill's numbers against the corpus (#5819)", () => {
+  const records = readGwSkillData(gwSkillDataDir());
+  const corpus = new Map(corpusSkills().map((skill) => [skill.gwId, skill]));
+
+  /** The record it is played by: its PvP split's, where there is one. */
+  const playedRecord = (gwId: number) => {
+    const base = records.get(gwId);
+    const split = base?.splitId === undefined ? undefined : records.get(base.splitId);
+    return split?.pvp === true ? split : base;
+  };
+
+  const compared = IMPLEMENTED_SKILLS.flatMap((skill) => {
+    const gw = skill.gwId === undefined ? undefined : corpus.get(skill.gwId);
+    const played = skill.gwId === undefined ? undefined : playedRecord(skill.gwId);
+    if (gw === undefined || played === undefined) {
+      return [];
+    }
+    const numbers: CorpusNumbers = {
+      type: TYPES_BY_GW_ID.get(played.typeGwId)?.skillType,
+      profession: gw.profession,
+      attributeId: gw.attributeId,
+      cost:
+        gw.adrenaline > 0
+          ? { kind: "adrenaline", amount: gw.adrenaline }
+          : gw.energy > 0
+            ? { kind: "energy", amount: gw.energy }
+            : undefined,
+      overcast: played.overcast,
+      activationSeconds: gw.activation,
+      rechargeSeconds: gw.recharge,
+    };
+    return [{ skill, numbers }];
+  });
+
+  it("gives each its type, profession, attribute, cost, activation and recharge", () => {
+    for (const { skill, numbers } of compared) {
+      const { type, profession, attributeId, cost, activationSeconds, rechargeSeconds } = skill;
+      expect(
+        {
+          type,
+          profession,
+          attributeId,
+          cost,
+          overcast: skill.overcast ?? 0,
+          activationSeconds,
+          rechargeSeconds,
+        },
+        skill.id,
+      ).toEqual({ ...numbers, ...DEVIATIONS[skill.id] });
+    }
+    // Every skill but this game's own Vital Transfer.
+    expect(compared).toHaveLength(IMPLEMENTED_SKILLS.length - 1);
+  });
+
+  it("lists a deviation only where there is one", () => {
+    const stale = compared.flatMap(({ skill, numbers }) => {
+      const deviation = DEVIATIONS[skill.id];
+      return deviation !== undefined && isDeepStrictEqual({ ...numbers, ...deviation }, numbers)
+        ? [skill.id]
+        : [];
+    });
+    expect(stale).toEqual([]);
   });
 });
 
