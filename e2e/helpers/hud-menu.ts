@@ -38,3 +38,10 @@ export async function hudMenuRow(page: Page, row: HudRow): Promise<Locator> {
   }
   return page.locator(`.hud-menu .hud-${row}`);
 }
+
+/** Quit the match with the HUD's leave button, which asks first (#160). */
+export async function leaveMatch(page: Page): Promise<void> {
+  const leave = await hudMenuRow(page, "leave");
+  await leave.getByRole("button", { name: "leave match" }).click();
+  await leave.getByRole("button", { name: "yes" }).click();
+}

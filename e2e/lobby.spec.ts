@@ -4,7 +4,7 @@ import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { STARTER_TEAMS } from "../packages/game-core/src/starter-teams.js";
 import { sanitizeCharacterName } from "../packages/game-session/src/names.js";
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
-import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
+import { hudCorner, leaveMatch } from "./helpers/hud-menu.js";
 import { openLibraryGroup } from "./helpers/library.js";
 import {
   INVITE_URL,
@@ -46,13 +46,6 @@ async function openMenu(page: Page, playerName: string): Promise<void> {
   await expect(page).toHaveTitle("VibeWars");
   await expect(page.getByRole("heading", { name: "VibeWars" })).toBeVisible();
   await namePlayer(page, playerName);
-}
-
-/** Quit the match with the HUD's leave button, which asks first (#160). */
-async function leaveMatch(page: Page): Promise<void> {
-  const leave = await hudMenuRow(page, "leave");
-  await leave.getByRole("button", { name: "leave match" }).click();
-  await leave.getByRole("button", { name: "yes" }).click();
 }
 
 /** Host a lobby and return the invite link the host sends its friends (#2100). */

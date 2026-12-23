@@ -7,7 +7,7 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../packages/game-core/src/ruleset.js
 import { STORAGE_NAMESPACE } from "./helpers/base.js";
 import { projection } from "./camera.js";
 import { key, skillKey } from "./keys.js";
-import { hudMenuRow } from "./helpers/hud-menu.js";
+import { hudMenuRow, leaveMatch } from "./helpers/hud-menu.js";
 import { joinFriend } from "./helpers/menu.js";
 import {
   hostLobby,
@@ -235,14 +235,6 @@ async function startLobbyMatch(
   // full screen no more than a person can see it (#2012).
   await host.bringToFront();
   return host.locator("#viewport canvas:not(.compass)");
-}
-
-/** Leave by the button, which leaves for good: a closed page is held for its reconnection. */
-async function leaveMatch(page: Page): Promise<void> {
-  const leave = await hudMenuRow(page, "leave");
-  await leave.getByRole("button", { name: "leave match" }).click();
-  await leave.getByRole("button", { name: "yes" }).click();
-  await expect(page.locator(".hud-bar-health")).toHaveCount(0);
 }
 
 /** Energy as the HUD reports it, e.g. "50 / 50 en" -> 50. */
@@ -824,6 +816,7 @@ test("Tab targets the nearest enemy (#55)", async ({ page }) => {
 
   // Cleared again when the target leaves.
   await leaveMatch(opponent);
+  await expect(opponent.locator(".hud-bar-health")).toHaveCount(0);
   await expect(target).toBeHidden();
   await opponent.close();
 });
@@ -893,6 +886,7 @@ test("the target panel shows the target's professions before its name (#281)", a
 
   // Gone with the target, when it leaves.
   await leaveMatch(opponent);
+  await expect(opponent.locator(".hud-bar-health")).toHaveCount(0);
   await expect(glyph).toHaveCount(0);
   await expect(icons).toHaveCount(0);
   await opponent.close();
