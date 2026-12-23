@@ -70,14 +70,38 @@ type Guard = Extract<Behaviour, { kind: "guard" }>;
  */
 const GUARD_HOME_UNITS = 30;
 
-export function playBuild(
+/**
+ * The tick of a `play-build` bot that does not think: its timers run,
+ * and it holds what it last asked for. `undefined` when it is to think
+ * now, by `decideNow`, and for any other behaviour, nothing touched then.
+ * Asked before the context is built, which most ticks then never need (#5794).
+ */
+export function pace(
+  behaviour: Behaviour,
+  cursor: BehaviourCursor,
+  self: Participant,
+  dt: number,
+  preMatch: boolean,
+): BehaviourIntent | undefined {
+  if (behaviour.kind !== "play-build") {
+    return undefined;
+  }
+  if (preMatch) {
+    // Its wander's wait runs every tick, not only as it thinks.
+    cursor.wanderSeconds -= dt;
+  }
+  return holdTick(cursor, self, dt);
+}
+
+/** `play-build`'s think, on a tick `pace` does not hold. */
+export function thinkPlayBuild(
   behaviour: PlayBuild,
   cursor: BehaviourCursor,
   context: BehaviourContext,
 ): BehaviourIntent {
   const hold = (thinks: number) =>
     reactionSeconds(behaviour.reaction, context.seed, context.self.id, thinks);
-  return paced(hold, cursor, context, () => {
+  return thinkPaced(hold, cursor, () => {
     const foes = livingFoes(context);
     const front = foeFront(context, foes, cursor.front);
     cursor.front = front;
@@ -99,10 +123,10 @@ export function playBuild(
 }
 
 /**
- * `play-build` before the start (#3910), at the same pace: prepare
+ * `play-build`'s think before the start (#3910), at the same pace: prepare
  * where it may, else wander about the bubble.
  */
-export function prepareInBubble(
+export function thinkPrepare(
   behaviour: PlayBuild,
   cursor: BehaviourCursor,
   context: BehaviourContext,
@@ -110,12 +134,9 @@ export function prepareInBubble(
 ): BehaviourIntent {
   const hold = (thinks: number) =>
     reactionSeconds(behaviour.reaction, context.seed, context.self.id, thinks);
-  // Its wait runs every tick, not only as it thinks.
-  cursor.wanderSeconds -= context.dt;
-  return paced(
+  return thinkPaced(
     hold,
     cursor,
-    context,
     () => prepare(context, secondsLeft) ?? idleWander(context, cursor),
   );
 }
@@ -195,16 +216,24 @@ function paced(
   context: BehaviourContext,
   decide: () => BehaviourIntent,
 ): BehaviourIntent {
-  const self = context.self;
+  return holdTick(cursor, context.self, context.dt) ?? thinkPaced(hold, cursor, decide);
+}
+
+/** `paced`'s tick without a think: the timers run, and what it holds; `undefined` when it is to think. */
+function holdTick(
+  cursor: BehaviourCursor,
+  self: Participant,
+  dt: number,
+): BehaviourIntent | undefined {
   const cast = self.combatant.cast;
   const holding = { ...NOTHING, targetId: self.targetId };
-  cursor.waitSeconds = Math.max(0, cursor.waitSeconds - context.dt);
-  cursor.upkeepDropSeconds = Math.max(0, cursor.upkeepDropSeconds - context.dt);
+  cursor.waitSeconds = Math.max(0, cursor.waitSeconds - dt);
+  cursor.upkeepDropSeconds = Math.max(0, cursor.upkeepDropSeconds - dt);
   if (cursor.spikeTargetId !== undefined) {
-    cursor.spikeHeldSeconds += context.dt;
+    cursor.spikeHeldSeconds += dt;
   }
   if (cursor.spikeReadySeconds !== undefined) {
-    cursor.spikeReadySeconds += context.dt;
+    cursor.spikeReadySeconds += dt;
   }
   // Nothing new while what it last asked for is still going: the retry
   // bound, so it never presses twice for one skill.
@@ -214,6 +243,15 @@ function paced(
   if (cursor.waitSeconds > 0) {
     return { ...holding, ...cursor.heldMove };
   }
+  return undefined;
+}
+
+/** `paced`'s think: `decide`, held from here. */
+function thinkPaced(
+  hold: (thinks: number) => number,
+  cursor: BehaviourCursor,
+  decide: () => BehaviourIntent,
+): BehaviourIntent {
   cursor.waitSeconds = hold(cursor.thinks);
   cursor.thinks += 1;
   const intent = decide();

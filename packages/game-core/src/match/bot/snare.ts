@@ -4,6 +4,7 @@ import type { Skill, SkillEffect } from "../../skills/types.js";
 import { distance } from "../../vec2.js";
 import type { Participant } from "../simulation.js";
 import { diverOn } from "./peel.js";
+import { perSkill } from "./per-skill.js";
 import { atElbow } from "./rules/shared.js";
 
 /**
@@ -12,7 +13,7 @@ import { atElbow } from "./rules/shared.js";
  * of its effects. The first, if it has more than one. `undefined` for a
  * skill that slows nobody, or only its caster.
  */
-export function snareStatus(skill: Skill): StatusId | undefined {
+export const snareStatus = perSkill((skill): StatusId | undefined => {
   const walk = (effects: readonly SkillEffect[]): StatusId | undefined => {
     for (const effect of effects) {
       if (effect.kind === "if") {
@@ -31,7 +32,7 @@ export function snareStatus(skill: Skill): StatusId | undefined {
     return undefined;
   };
   return skill.target === "single-enemy" ? walk(skill.effects) : undefined;
-}
+});
 
 /**
  * The foe to cast `skill` at instead of the team's target (#4156): a foe
