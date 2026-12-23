@@ -12,7 +12,7 @@ import {
   type ProjectileArt,
   type ProjectileFrame,
 } from "./skill-signatures.js";
-import { hit, marks, shot, strike, type Mark } from "./signatures/test-support.js";
+import { hit, marks, recorder, shot, strike, type Mark } from "./signatures/test-support.js";
 import { notchOf, SHADOW, type Landing } from "./steel-daggers.js";
 import {
   BITE_WHOLE,
@@ -319,10 +319,21 @@ describe("the bite (#5734)", () => {
   });
 
   it("keeps the line chosen on the strike's first frame", () => {
+    const painter = recorder();
     const frame = land(0.05, {}, { seed: 42 });
-    const way = keptWay(frame, firstHit(frame));
+    const way = keptWay(painter, frame, firstHit(frame));
     const moved = { ...frame, ...from(90), age: 0.2 };
-    expect(keptWay(moved, firstHit(moved))).toEqual(way);
+    expect(keptWay(painter, moved, firstHit(moved))).toEqual(way);
+  });
+
+  it("never lends a line to another scene's strike under the same seed", () => {
+    // Each scene paints through its own painter, and its strike seeds restart at 1.
+    const old = land(0.016, {}, { ...from(180), seed: 1 });
+    const oldWay = keptWay(recorder(), old, firstHit(old));
+    const fresh = land(0.033, {}, { ...from(0), seed: 1 });
+    const way = keptWay(recorder(), fresh, firstHit(fresh));
+    expect(way).not.toEqual(oldWay);
+    expect(way.x).toBeLessThan(0);
   });
 
   it("with the Paragon gone, lands against the way the foe faces", () => {
@@ -465,7 +476,7 @@ describe("the acceptance criteria (#5734)", () => {
     for (const age of [0.05, 0.2, 0.34]) {
       const frame = frameAt(age);
       const target = firstHit(frame);
-      const way = keptWay(frame, target);
+      const way = keptWay(recorder(), frame, target);
       const entry = entryOf(target, way, false);
       expect(standLength(entry, way, bodiesOf(frame))).toBe(0);
       const bite = painted(BARBED, frame);
@@ -508,7 +519,7 @@ describe("the acceptance criteria (#5734)", () => {
       for (let degrees = 0; degrees < 360; degrees += 1) {
         const frame = land(0.1, { tall: CASTER_TALL }, from(degrees, distance));
         const target = firstHit(frame);
-        const way = keptWay(frame, target);
+        const way = keptWay(recorder(), frame, target);
         cut.push(standLength(entryOf(target, way, false), way, bodiesOf(frame)) === 0);
       }
       const share = cut.filter(Boolean).length / 360;
@@ -531,7 +542,7 @@ describe("the acceptance criteria (#5734)", () => {
   it("shows the whole spear due south", () => {
     const frame = land(0.1, {}, from(90));
     const target = firstHit(frame);
-    const way = keptWay(frame, target);
+    const way = keptWay(recorder(), frame, target);
     expect(standLength(entryOf(target, way, false), way, bodiesOf(frame))).toBe(SHOWING);
   });
 });

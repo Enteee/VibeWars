@@ -325,16 +325,27 @@ interface KeptWay {
   readonly age: number;
   readonly way: Point;
 }
-/** How many hits' lines are kept, by strike and hit. */
+/** How many hits' lines a painter keeps, by strike and hit. */
 const WAYS_KEPT = 128;
-const ways = new Map<string, KeptWay>();
+/**
+ * The kept lines by painter. Each scene paints through its own, and its
+ * strike seeds restart with it, so one scene's strike never meets the line
+ * another scene kept under the same seed.
+ */
+const waysByPainter = new WeakMap<SignaturePainter, Map<string, KeptWay>>();
 
 /**
- * The line onto `hit`, chosen once on the strike's first painted frame and
- * kept for its life (decision 7). A frame of the same strike at the same age
- * or earlier, or past its life, is a fresh strike and chooses again.
+ * The line onto `hit`, chosen once on the strike's first frame `painter`
+ * paints and kept for its life (decision 7). A frame of the same strike at
+ * the same age or earlier, or past its life, is a fresh strike and chooses
+ * again.
  */
-export function keptWay(frame: ImpactFrame, hit: ImpactHit): Point {
+export function keptWay(painter: SignaturePainter, frame: ImpactFrame, hit: ImpactHit): Point {
+  let ways = waysByPainter.get(painter);
+  if (ways === undefined) {
+    ways = new Map();
+    waysByPainter.set(painter, ways);
+  }
   const key = `${String(frame.seed)}:${String(frame.hits.indexOf(hit))}`;
   const kept = ways.get(key);
   if (kept !== undefined && frame.age > kept.age && frame.age - kept.age <= AIR_CAP) {
@@ -510,9 +521,14 @@ export function hitBands(frame: ImpactFrame): BarBody[] {
   return frame.hits.map((hit) => ({ at: hit.at, tall: hit.tall }));
 }
 
-/** The land on `hit`, its line kept for the strike's life; low when `low` says so. */
-export function landOf(frame: ImpactFrame, hit: ImpactHit, low: boolean): SpearLand {
-  const way = keptWay(frame, hit);
+/** The land on `hit`, its line kept for the strike's life by `painter`; low when `low` says so. */
+export function landOf(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  hit: ImpactHit,
+  low: boolean,
+): SpearLand {
+  const way = keptWay(painter, frame, hit);
   return { hit, way, entry: entryOf(hit, way, low), bodies: hitBands(frame) };
 }
 
@@ -538,7 +554,7 @@ export function paintSpearLand(
     return;
   }
   for (const hit of struck(frame)) {
-    const land = landOf(frame, hit, look.low?.(hit) ?? false);
+    const land = landOf(painter, frame, hit, look.low?.(hit) ?? false);
     paintChips(painter, land, alpha);
     look.payoff?.(painter, frame, land);
     paintStanding(painter, land, look.elite, alpha);
