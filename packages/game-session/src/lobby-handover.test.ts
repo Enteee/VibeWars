@@ -325,6 +325,49 @@ describe("the party host's connection dropping (#4803)", () => {
     expect(closed).toEqual(["host-left", "host-left"]);
   });
 
+  it("sends a member back from a drop to the heir named while it was away (#5810)", async () => {
+    const { lobby, members } = await party(["Bo", "Cy", "Ann"]);
+    const [bo, cy, ann] = members as [Member, Member, Member];
+    const successors: (string | null)[] = [];
+    ann.connection.onMove((_, successor) => successors.push(successor));
+    const cyHeard = heardBy(cy);
+    lobby.network.partition(lobby.room.selfId, ann.transport.selfId);
+    await settle();
+    // Bo was the heir Ann last heard of.
+    await bo.connection.disconnect();
+    await settle();
+    lobby.network.heal();
+    await until(() => ann.connection.getSnapshot().players.every(({ name }) => name !== "Bo"));
+
+    await lobby.room.leave();
+    await settle();
+    vi.advanceTimersByTime(HEIR_GRACE_MS);
+    await settle();
+
+    const cyKey = cy.connection.getSnapshot().players.find(({ name }) => name === "Cy");
+    expect(cyHeard).toEqual([`handover ${NEW_CODE}`]);
+    expect(successors).toEqual([cyKey?.playerPubkey]);
+  });
+
+  it("tells a guest whose link stalled over the match start that there is no heir now (#5810)", async () => {
+    const { lobby, members } = await party(["Ann"]);
+    const [ann] = members as [Member];
+    await seat([lobby.host, ann], [0, 1]);
+    const heard = heardBy(ann);
+    lobby.network.stall(ann.transport.selfId, lobby.room.selfId);
+    await settle();
+    await start(lobby);
+    lobby.network.wake(ann.transport.selfId, lobby.room.selfId);
+    await until(() => ann.starts.length === 1);
+
+    await lobby.room.leave();
+    await settle();
+    vi.advanceTimersByTime(HEIR_GRACE_MS);
+    await settle();
+
+    expect(heard).toEqual([]);
+  });
+
   it("hands over at once when the host leaves on purpose", async () => {
     const { lobby, members } = await party(["Ann", "Bo"]);
     const [ann, bo] = members as [Member, Member];
