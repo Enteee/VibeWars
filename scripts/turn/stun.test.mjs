@@ -1,6 +1,6 @@
 import dgram from "node:dgram";
 
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ALLOCATE_ADDRESSES, allocate, binding, decode, encode } from "./stun.mjs";
 
@@ -20,6 +20,7 @@ let server = null;
 afterEach(() => {
   server?.close();
   server = null;
+  vi.useRealTimers();
 });
 
 /**
@@ -124,8 +125,10 @@ describe("retransmission (#2935)", () => {
 
   it("sends once when the first is answered", async () => {
     const { port, received } = await fakeStun(1);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     await binding("127.0.0.1", port);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(vi.getTimerCount()).toBe(0);
+    await vi.advanceTimersByTimeAsync(600);
     expect(received).toHaveLength(1);
   });
 

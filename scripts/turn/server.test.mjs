@@ -37,6 +37,43 @@ function freeUdp() {
   });
 }
 
+/** As wide as the deployed 49160-49200: each permission probe is an
+ * allocation of its own (#1379), and a released one holds its port a moment. */
+const RELAY_PORTS = 41;
+
+/** @param {number} port @returns {Promise<boolean>} whether nobody holds this UDP port */
+function isFreeUdp(port) {
+  return new Promise((resolve) => {
+    const s = dgram.createSocket("udp4");
+    s.once("error", () => {
+      s.close();
+      resolve(false);
+    });
+    s.bind(port, "127.0.0.1", () => {
+      s.close(() => {
+        resolve(true);
+      });
+    });
+  });
+}
+
+/**
+ * A run of UDP ports free right now, below the ports the kernel gives to
+ * sockets that ask for any.
+ *
+ * @returns {Promise<{ min: number, max: number }>}
+ */
+async function freeRelayPorts() {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    const min = 20_000 + Math.floor(Math.random() * 12_000);
+    const ports = Array.from({ length: RELAY_PORTS }, (_, i) => min + i);
+    if ((await Promise.all(ports.map(isFreeUdp))).every(Boolean)) {
+      return { min, max: min + RELAY_PORTS - 1 };
+    }
+  }
+  throw new Error("no free run of relay ports");
+}
+
 /** @returns {Promise<number>} a TCP port free right now */
 function freeTcp() {
   return new Promise((resolve) => {
@@ -71,7 +108,6 @@ function turn(args) {
 
 beforeAll(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "vibewars-turn-"));
-  const relay = 40000 + Math.floor(Math.random() * 20000);
   settings = parseSettings({
     realm: "turn.test",
     host: "127.0.0.1",
@@ -80,9 +116,7 @@ beforeAll(async () => {
     listeningIps: ["127.0.0.1"],
     listeningPort: await freeUdp(),
     tlsPort: await freeTcp(),
-    // As wide as the deployed 49160-49200: each permission probe is an
-    // allocation of its own (#1379), and a released one holds its port a moment.
-    relayPorts: { min: relay, max: relay + 40 },
+    relayPorts: await freeRelayPorts(),
     cert: null,
     key: null,
     stateDir: path.join(dir, "state"),
