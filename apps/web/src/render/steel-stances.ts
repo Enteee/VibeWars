@@ -180,7 +180,7 @@ export function meleeBodies(frame: OnBodyFrame): BarBody[] {
  * `from` first: the way round that first moves a mark down the screen,
  * clockwise from straight up.
  */
-function towardBottom(from: Point): Point[] {
+export function towardBottom(from: Point): Point[] {
   const angle = Math.atan2(from.y, from.x);
   const way = Math.sign(Math.cos(angle)) || 1;
   const down = Math.abs(Math.atan2(Math.sin(Math.PI / 2 - angle), Math.cos(Math.PI / 2 - angle)));
@@ -196,7 +196,7 @@ function towardBottom(from: Point): Point[] {
  * band: a worn mark's place depends only on that way, so it holds still
  * while the body turns within one step and never pulses (#5714).
  */
-function snapped(way: Point): Point {
+export function snapped(way: Point): Point {
   const index = Math.round(Math.atan2(way.y, way.x) / SLIDE_STEP);
   return { x: Math.cos(index * SLIDE_STEP), y: Math.sin(index * SLIDE_STEP) };
 }
@@ -209,7 +209,7 @@ const PLACES_KEPT = 512;
  * `store`: the bodies it keeps clear of move only with the bearer, so the
  * same snapped way, radius, height and feet offset give the same place.
  */
-function kept<T>(
+export function kept<T>(
   store: Map<string, { readonly place: T }>,
   frame: OnBodyFrame,
   at: Point,
@@ -230,12 +230,12 @@ function kept<T>(
 }
 
 /** Whether no point of `points` lies over a line of `bodies`. */
-function clearOf(points: readonly Point[], bodies: readonly BarBody[]): boolean {
+export function clearOf(points: readonly Point[], bodies: readonly BarBody[]): boolean {
   return points.every((p) => bodies.every((body) => !overBand(p, body)));
 }
 
 /** The box round `tip`, `reach` each way: what a mark drawn at the tip covers. */
-function around(tip: Point, reach: number): Point[] {
+export function around(tip: Point, reach: number): Point[] {
   return [-1, 1].flatMap((sx) =>
     [-1, 1].map((sy) => ({ x: tip.x + sx * reach, y: tip.y + sy * reach })),
   );
