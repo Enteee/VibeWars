@@ -5,6 +5,7 @@ import {
   signatureOf,
   type ImpactArt,
   type ImpactFrame,
+  type ImpactHit,
   type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
@@ -20,6 +21,8 @@ import {
 } from "./signatures/test-support.js";
 import { STACK_HEIGHT } from "./sprite-stack.js";
 import { shouted } from "./steel-blocks.js";
+import { BLOW_SECONDS, FALL_SECONDS, GLINT_AT } from "./steel-blows.js";
+import { clampOf } from "./steel-footing.js";
 import {
   BREAK_SECONDS,
   BREAK_SLIDE,
@@ -29,10 +32,12 @@ import {
   rallyFree,
   rallyOwner,
   rallyPlaces,
+  sweepFrom,
   type RallyKind,
 } from "./steel-shouts.js";
 import {
   backOf,
+  BREATH,
   frontOf,
   poleAngle,
   RIM_IN,
@@ -45,33 +50,68 @@ import {
   POLE_HALF,
 } from "./steel-signets.js";
 import { FADE_SECONDS } from "./steel-stances.js";
-import { ELITE_GOLD, IRON, IRON_DARK, overBand, SPARK, STEEL, STEEL_EDGE } from "./steel-vocab.js";
+import {
+  CASTER_TALL,
+  ELITE_GOLD,
+  ENERGY,
+  FLAT,
+  IRON,
+  IRON_DARK,
+  overBand,
+  RIM,
+  SPARK,
+  STAMP_REACH,
+  STEEL,
+  STEEL_EDGE,
+} from "./steel-vocab.js";
 
 const WATCH = "warrior.watch-yourself";
 const CHARGE = "warrior.charge";
 const RETREAT = "warrior.retreat";
 const SHIELDS = "warrior.shields-up";
+const LIMIT = "warrior.to-the-limit";
+const FEAR = "warrior.fear-me";
+const VICTORY = "warrior.victory-is-mine";
+const NONE_SHALL_PASS = "warrior.none-shall-pass";
 const FOUR = [WATCH, CHARGE, RETREAT, SHIELDS] as const;
+/** The party shouts and the self shouts (#5630): every skill with a rally plate. */
+const SIX = [...FOUR, LIMIT, FEAR] as const;
+type Rally = (typeof SIX)[number];
 /** Each skill's status and the shape its plate engraves. */
-const STATUS: Readonly<Record<(typeof FOUR)[number], string>> = {
+const STATUS: Readonly<Record<Rally, string>> = {
   [WATCH]: "watch-yourself",
   [CHARGE]: "charge",
   [RETREAT]: "retreat",
   [SHIELDS]: "shields-up",
+  [LIMIT]: "to-the-limit",
+  [FEAR]: "fear-me",
 };
 const KIND: Readonly<Record<string, RallyKind>> = {
   "watch-yourself": "watch",
   charge: "charge",
   retreat: "retreat",
   "shields-up": "shields",
+  "to-the-limit": "limit",
+  "fear-me": "fear",
 };
-const SKILL_OF: Readonly<Record<string, (typeof FOUR)[number]>> = {
+const SKILL_OF: Readonly<Record<string, Rally>> = {
   "watch-yourself": WATCH,
   charge: CHARGE,
   retreat: RETREAT,
   "shields-up": SHIELDS,
+  "to-the-limit": LIMIT,
+  "fear-me": FEAR,
 };
-const RALLY_IDS = ["charge", "retreat", "shields-up", "watch-yourself"] as const;
+const RALLY_IDS = [
+  "charge",
+  "fear-me",
+  "retreat",
+  "shields-up",
+  "to-the-limit",
+  "watch-yourself",
+] as const;
+/** A shout with no plate of its own. */
+const UNREGISTERED = "for-great-justice";
 
 /** test-support's body: feet at 200, 300, radius 14. */
 const FEET = { x: 200, y: 300 };
@@ -104,7 +144,7 @@ function points(painted: readonly Mark[]): Point[] {
 }
 
 /** The frame of `skill`'s status on a body wearing `worn` besides it. */
-function frameOf(skill: (typeof FOUR)[number], at: Partial<OnBodyFrame> = {}): OnBodyFrame {
+function frameOf(skill: Rally, at: Partial<OnBodyFrame> = {}): OnBodyFrame {
   const own = STATUS[skill];
   const worn = [...new Set([own, ...(at.worn ?? [])])].sort();
   return onBody(WORN, { statusId: own, ...at, worn });
@@ -157,7 +197,7 @@ const coloured = (painted: readonly Mark[], colour: number): Mark[] =>
 
 describe("the party shouts (#5629)", () => {
   it("are each an impact and an onBody from their own status; none casts, pulses, targets empty or waits on Energy", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       const signature = signatureOf(skill);
       expect(signature?.impact, skill).toBeDefined();
       expect(signature?.onBody?.end, skill).toBeDefined();
@@ -169,7 +209,7 @@ describe("the party shouts (#5629)", () => {
       expect(statusOf(skill)).toBe(STATUS[skill]);
       expect(findStatusDefinition(STATUS[skill])?.category, skill).toBe("shout");
     }
-    // The owner list holds only the four with a look.
+    // The owner list holds only the six with a look.
     expect([...RALLY.keys()]).toEqual([...RALLY_IDS]);
   });
 });
@@ -187,7 +227,7 @@ describe("the order bark (#5629)", () => {
             hits: [hit({ at }), hit({ at: { x: 260, y: 300 } })],
             shoutedFrom: { at: FROM, facing, radius: ACTOR_RADIUS },
           });
-          for (const skill of FOUR) {
+          for (const skill of SIX) {
             const painted = drawn(skill, frame);
             const arc = steelOf(painted);
             expect(arc, skill).toHaveLength(1);
@@ -233,7 +273,7 @@ describe("the order bark (#5629)", () => {
   });
 
   it('paints once, never per hit, and alone at the caster with no hit ("Retreat!" with nobody dead)', () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       const one = drawn(skill, strike(0.1, { hits: [hit()] }));
       expect(drawn(skill, strike(0.1, { hits: [hit(), hit(), hit()] })), skill).toEqual(one);
       expect(drawn(skill, strike(0.1, { hits: [] })), skill).toEqual(one);
@@ -260,7 +300,7 @@ describe("the order bark (#5629)", () => {
   });
 
   it("stays inside its caster bounds, the ring at earshot", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       for (const age of [0, 0.1, 0.2, 0.29]) {
         for (const facing of EIGHT) {
           const frame = strike(age, {
@@ -276,7 +316,7 @@ describe("the order bark (#5629)", () => {
   });
 
   it("holds C2's still bark under reduced motion: half earshot, 0.5 s, then gone", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       const still = (age: number) => drawn(skill, strike(age, { hits: [], reducedMotion: true }));
       expect(still(0.05), skill).toEqual(still(0.45));
       for (const p of points(steelOf(still(0.05)))) {
@@ -346,7 +386,7 @@ describe("the rally plate (#5629)", () => {
   it("lies only inside r-4.5..r-0.5 and ±0.24 rad round its places, every facing", () => {
     for (const facing of facings(3)) {
       const places = rallyPlaces(facing);
-      for (const skill of FOUR) {
+      for (const skill of SIX) {
         for (const moving of [undefined, facing]) {
           const painted = worn(skill, frameOf(skill, { facing, moving }));
           expect(plates(painted).length, skill).toBe(places.length);
@@ -378,9 +418,9 @@ describe("the rally plate (#5629)", () => {
     expect(seen).toBeGreaterThan(0);
   });
 
-  it("is iron-outlined steel, lit on its outer edge; the four shapes distinct in data, Charge's with the hairline", () => {
+  it("is iron-outlined steel, lit on its outer edge; the six shapes distinct in data, Charge's with the hairline", () => {
     const shapes = new Set<string>();
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       const painted = worn(skill, frameOf(skill, { facing: { x: 0, y: 1 } }));
       expect(plates(painted), skill).toHaveLength(1);
       expect(
@@ -399,9 +439,9 @@ describe("the rally plate (#5629)", () => {
       // Drawn at one angle so only the shape tells them apart.
       shapes.add(JSON.stringify(glyphOf(kind, frame, 0)));
     }
-    expect(shapes.size).toBe(4);
+    expect(shapes.size).toBe(6);
     // The engraved strokes sit round the plate's middle, r-2.5, inside the plate.
-    for (const kind of ["watch", "charge", "retreat", "shields"] as const) {
+    for (const kind of ["watch", "charge", "retreat", "shields", "limit", "fear"] as const) {
       for (const p of glyphOf(kind, onBody(WORN), 1).flat()) {
         const { angle, inset } = polar(p);
         expect(inset).toBeGreaterThan(RIM_OUT);
@@ -411,8 +451,8 @@ describe("the rally plate (#5629)", () => {
     }
   });
 
-  it("stacks: for every set of the four worn, exactly one look paints, in the first id's shape", () => {
-    for (let mask = 1; mask < 16; mask += 1) {
+  it("stacks: for every set of the six worn, exactly one look paints, in the first id's shape", () => {
+    for (let mask = 1; mask < 1 << RALLY_IDS.length; mask += 1) {
       const set = RALLY_IDS.filter((_, index) => (mask & (1 << index)) !== 0);
       // C2's stitches and pennant and a stance beside, sorted as the renderer sorts.
       const all = [...set, "i-will-avenge-you", "i-will-survive", "soldiers-stance"].sort();
@@ -424,10 +464,10 @@ describe("the rally plate (#5629)", () => {
       expect(rallyOwner(all)).toBe(set[0]);
     }
     // An unregistered shout first in `worn` never takes the plate: the eye shows.
-    const limit = ["to-the-limit", "watch-yourself"];
-    expect(worn(WATCH, onBody(WORN, { statusId: "watch-yourself", worn: limit })).length).toBe(
-      worn(WATCH, frameOf(WATCH)).length,
-    );
+    const unregistered = [UNREGISTERED, "watch-yourself"];
+    expect(
+      worn(WATCH, onBody(WORN, { statusId: "watch-yourself", worn: unregistered })).length,
+    ).toBe(worn(WATCH, frameOf(WATCH)).length);
     // The stacked Warrior's one plate is Charge's.
     const stacked = ["charge", "shields-up", "watch-yourself", "i-will-survive"];
     expect(
@@ -436,7 +476,7 @@ describe("the rally plate (#5629)", () => {
   });
 
   it("lights its outer edge spark-white only while moving, and only Charge's and Retreat's", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       for (const facing of EIGHT) {
         const standing = worn(skill, frameOf(skill, { facing }));
         const moving = worn(skill, frameOf(skill, { facing, moving: { x: 0, y: 1 } }));
@@ -478,14 +518,14 @@ describe("the rally plate (#5629)", () => {
   });
 
   it("changes with no amount: the same plate however long it has left", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       expect(worn(skill, frameOf(skill, { endsAt: 40 }))).toEqual(worn(skill, frameOf(skill)));
       expect(worn(skill, frameOf(skill, { endsAt: null }))).toEqual(worn(skill, frameOf(skill)));
     }
   });
 
   it("holds still under reduced motion, the moving edge a state", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       for (const moving of [undefined, { x: 1, y: 0 }]) {
         const at = (clock: number) =>
           worn(skill, frameOf(skill, { clock, moving, reducedMotion: true }));
@@ -528,7 +568,7 @@ describe("the rally plate's ends (#5629)", () => {
   });
 
   it("fades otherwise, C2's 300 ms, only when no other rally status is left", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       const ways: Partial<OnBodyFrame>[] = skill === WATCH ? [{}] : [{}, ...spentWays];
       for (const way of ways) {
         const last = frameOf(skill, way);
@@ -543,7 +583,7 @@ describe("the rally plate's ends (#5629)", () => {
         expect(ending(skill, frameOf(skill, { ...way, worn: [other] }), 0.5), skill).toEqual([]);
         // An unregistered shout left over does not hold the fade back.
         expect(
-          plates(ending(skill, frameOf(skill, { ...way, worn: ["to-the-limit"] }), 0.5)),
+          plates(ending(skill, frameOf(skill, { ...way, worn: [UNREGISTERED] }), 0.5)),
           skill,
         ).toHaveLength(1);
       }
@@ -558,7 +598,7 @@ describe("the rally plate's ends (#5629)", () => {
       expect(ending(WATCH, last, 0.2 / FADE_SECONDS)).toEqual(held);
       expect(ending(WATCH, last, (BREAK_SECONDS + 0.01) / FADE_SECONDS)).toEqual([]);
     }
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       expect(ending(skill, frameOf(skill, { reducedMotion: true }), 0.5), skill).toEqual([]);
     }
   });
@@ -566,7 +606,7 @@ describe("the rally plate's ends (#5629)", () => {
 
 describe("the rally plate's reach (#5629)", () => {
   it("paints inside its bounds, worn and ending, facing and moving every way", () => {
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       const box = bodyArt(skill).bounds(FEET.x, FEET.y, 14, R);
       for (const facing of facings(5)) {
         for (const moving of [undefined, facing]) {
@@ -577,10 +617,10 @@ describe("the rally plate's reach (#5629)", () => {
             ...ending(skill, { ...frame, endedBySwing: true }, 0.1),
             ...ending(skill, { ...frame, endedBySwing: true }, 0.7),
           ];
-          for (const p of points(painted)) {
-            expect(p.x >= box.left && p.x <= box.right, skill).toBe(true);
-            expect(p.y >= box.top && p.y <= box.bottom, skill).toBe(true);
-          }
+          const outside = points(painted).filter(
+            (p) => p.x < box.left || p.x > box.right || p.y < box.top || p.y > box.bottom,
+          );
+          expect(outside, skill).toEqual([]);
         }
       }
     }
@@ -593,7 +633,7 @@ describe("the rally plate's reach (#5629)", () => {
       at: { x: FEET.x + way.x * 2 * R, y: FEET.y + way.y * 2 * R },
       tall,
     });
-    for (const skill of FOUR) {
+    for (const skill of SIX) {
       for (const facing of facings(2)) {
         for (const moving of [undefined, facing]) {
           for (const tall of [14, FIGURE]) {
@@ -617,5 +657,274 @@ describe("the rally plate's reach (#5629)", () => {
         }
       }
     }
+  });
+});
+
+/** `frame` with its shout's every look painted, ground then air. */
+function sweepParts(frame: ImpactFrame): { bark: Mark[]; fall: Mark[] } {
+  const all = drawn(NONE_SHALL_PASS, frame);
+  const bark = drawn(CHARGE, frame).filter((mark) => mark.colour !== ELITE_GOLD);
+  return { bark: all.slice(0, bark.length), fall: all.slice(bark.length) };
+}
+
+/** A knocked foe at `at`, facing the Warrior. */
+function knocked(at: Point): ImpactHit {
+  return hit({ at, knocked: true, damage: 0, tall: 14 });
+}
+
+/** The fall's ticks: iron strokes of two points. */
+const ticks = (fall: readonly Mark[]): Mark[] =>
+  fall.filter((mark) => mark.colour === IRON && mark.points.length === 2);
+
+/** Ages across a fall's life, and its still under reduced motion. */
+const FALL_AGES = [0, 0.1, 0.3, 0.5, 0.79];
+
+describe("the self shouts and the payoffs (#5630)", () => {
+  it("To the Limit! and Fear Me! are an impact and an onBody; the take and the sweep impacts alone", () => {
+    for (const skill of [LIMIT, FEAR, VICTORY, NONE_SHALL_PASS]) {
+      const signature = signatureOf(skill);
+      expect(signature?.impact?.casterBounds !== undefined, skill).toBe(true);
+      expect(signature?.cast, skill).toBeUndefined();
+      expect(signature?.groundPulse, skill).toBeUndefined();
+      expect(signature?.impact?.energyOnly, skill).toBeUndefined();
+      expect(signature?.impact?.energyLossHits, skill).toBeUndefined();
+    }
+    for (const skill of [LIMIT, FEAR] as const) {
+      expect(signatureOf(skill)?.onBody?.end, skill).toBeDefined();
+      expect(signatureOf(skill)?.impact?.emptyTarget, skill).toBeUndefined();
+      expect(statusOf(skill)).toBe(STATUS[skill]);
+    }
+    expect(signatureOf(VICTORY)?.onBody).toBeUndefined();
+    expect(signatureOf(VICTORY)?.impact?.emptyTarget).toBe(true);
+    expect(signatureOf(VICTORY)?.impact?.hitBounds === undefined).toBe(true);
+    expect(signatureOf(NONE_SHALL_PASS)?.onBody).toBeUndefined();
+    expect(signatureOf(NONE_SHALL_PASS)?.impact?.emptyTarget).toBeUndefined();
+    expect(signatureOf(NONE_SHALL_PASS)?.impact?.hitBounds !== undefined).toBe(true);
+  });
+
+  it("one plate on a Warrior with To the Limit! and a hearer's Watch Yourself!: the capped bar", () => {
+    const both = ["to-the-limit", "watch-yourself"];
+    expect(rallyOwner(both)).toBe("to-the-limit");
+    expect(worn(WATCH, onBody(WORN, { statusId: "watch-yourself", worn: both }))).toEqual([]);
+    expect(worn(LIMIT, onBody(WORN, { statusId: "to-the-limit", worn: both }))).toEqual(
+      worn(LIMIT, frameOf(LIMIT)),
+    );
+    // To the Limit! ending under Charge!: no fade, Charge's plate stays.
+    const charged = ["charge", "to-the-limit"];
+    expect(ending(LIMIT, onBody(WORN, { statusId: "to-the-limit", worn: charged }), 0.5)).toEqual(
+      [],
+    );
+  });
+});
+
+describe("the take (#5630)", () => {
+  const FOE = { x: 260, y: 240 };
+  const foe = hit({ at: FOE, targeted: true, damage: 0 });
+  const warrior = hit({ at: FROM, healed: 40, damage: 0, facing: { x: 1, y: 0 } });
+  const wayToFoe = (() => {
+    const dx = FOE.x - FROM.x;
+    const dy = FOE.y - FROM.y;
+    const length = Math.hypot(dx, dy);
+    return { x: dx / length, y: dy / length };
+  })();
+
+  it("barks at the foe it named with the elite hairline, every time, and never draws the sight", () => {
+    for (const age of [0, 0.1, 0.2]) {
+      for (const at of [FOE, FROM, { x: 500, y: 100 }]) {
+        const frame = strike(age, { at, hits: [foe] });
+        const painted = drawn(VICTORY, frame);
+        // The order bark, turned at the foe, with the hairline: the take's whole look here.
+        const turned = drawn(CHARGE, {
+          ...frame,
+          shoutedFrom: { at: FROM, facing: wayToFoe, radius: ACTOR_RADIUS },
+        });
+        expect(painted, `age ${String(age)}`).toEqual(turned);
+        expect(coloured(painted, ELITE_GOLD).length).toBeGreaterThan(0);
+      }
+    }
+  });
+
+  it("adds C's breath only on a healed hit and A's glint only with Energy", () => {
+    const age = 0.12;
+    const bare = drawn(VICTORY, strike(age, { hits: [foe] }));
+    const breath = marks((painter) => BREATH.paintAir(painter, strike(age, { hits: [warrior] })));
+    expect(breath.length).toBeGreaterThan(0);
+    const healed = drawn(VICTORY, strike(age, { hits: [warrior, foe] }));
+    expect(healed).toEqual([...bare, ...breath]);
+    const energised = drawn(VICTORY, strike(age, { hits: [foe], energy: true }));
+    expect(coloured(bare, ENERGY)).toEqual([]);
+    expect(coloured(energised, ENERGY).length).toBeGreaterThan(0);
+    const both = drawn(VICTORY, strike(age, { hits: [warrior, foe], energy: true }));
+    expect(coloured(both, ENERGY)).toEqual(coloured(energised, ENERGY));
+    expect(both.slice(0, healed.length)).toEqual(healed);
+    // The count of conditions is never read: the same look with three as with one.
+    const three = hit({ ...warrior, healed: 120, healedFor: 120 });
+    expect(drawn(VICTORY, strike(age, { hits: [three, foe], energy: true }))).toEqual(both);
+  });
+
+  it("lives as long as the longest of the bark, the breath and the glint", () => {
+    const art = impactOf(VICTORY);
+    expect(art.life(strike(0))).toBeCloseTo(
+      Math.max(0.3, FADE_SECONDS, GLINT_AT + BLOW_SECONDS),
+      9,
+    );
+  });
+
+  it("stays inside its caster bounds facing every way; the breath and glint off the Warrior's line", () => {
+    const art = impactOf(VICTORY);
+    for (const facing of facings(15)) {
+      const own = hit({ ...warrior, facing });
+      for (const age of [0, 0.05, 0.12, 0.2, 0.3]) {
+        for (const reducedMotion of [false, true]) {
+          const frame = strike(age, {
+            hits: [own, foe],
+            energy: true,
+            reducedMotion,
+            shoutedFrom: { at: FROM, facing, radius: ACTOR_RADIUS },
+          });
+          expect(nearCaster(art, frame, 0).outside).toEqual([]);
+          const air = marks((painter) => art.paintAir(painter, frame));
+          const over = points(air).filter((p) => overBand(p, { at: FROM, tall: CASTER_TALL }));
+          expect(over, JSON.stringify(facing)).toEqual([]);
+        }
+      }
+    }
+  });
+});
+
+describe("the sweep (#5630)", () => {
+  it("is the order bark alone with nobody knocked", () => {
+    for (const age of [0, 0.1, 0.25]) {
+      const at = strike(age, { at: FROM, hits: [hit({ at: FROM, damage: 0 })] });
+      const { fall } = sweepParts(at);
+      expect(fall).toEqual([]);
+      const standing = strike(age, { hits: [hit({ damage: 0 })] });
+      expect(sweepParts(standing).fall).toEqual([]);
+    }
+  });
+
+  it("lays A's fall under each knocked foe alone, a full ring with three ticks", () => {
+    const runner = knocked({ x: 300, y: 300 });
+    const stander = hit({ at: { x: 200, y: 360 }, damage: 0 });
+    const frame = strike(0.3, { hits: [runner, stander] });
+    const { fall } = sweepParts(frame);
+    expect(coloured(fall, RIM).length).toBeGreaterThan(0);
+    for (const p of points(fall)) {
+      expect(Math.hypot(p.x - runner.at.x, (p.y - runner.at.y) / FLAT)).toBeLessThan(
+        STAMP_REACH / FLAT,
+      );
+    }
+    expect(ticks(fall).length).toBeLessThanOrEqual(3);
+    expect(ticks(fall).length).toBeGreaterThan(0);
+    // Two knocked: two falls.
+    const two = sweepParts(strike(0.3, { hits: [runner, knocked({ x: 480, y: 480 })] })).fall;
+    expect(coloured(two, RIM).length).toBe(2 * coloured(fall, RIM).length);
+  });
+
+  it("throws its ticks away from where the Warrior shouted, not where it stands now", () => {
+    const feet = { x: 300, y: 300 };
+    for (const facing of EIGHT) {
+      const from = { x: feet.x - facing.x * 40, y: feet.y - facing.y * 40 };
+      // The Warrior has stepped since, past the foe, beside its column: thrown from
+      // where it stands now, the ticks would point back at the shout.
+      const now = {
+        x: feet.x + facing.x * 60 + (Math.abs(facing.x) < 0.5 ? 70 : 0),
+        y: feet.y + facing.y * 60,
+      };
+      const frame = strike(0.3, {
+        hits: [knocked(feet)],
+        casterFeet: now,
+        caster: { x: now.x, y: now.y - 20 },
+        shoutedFrom: { at: from, facing, radius: ACTOR_RADIUS },
+      });
+      const shown = ticks(sweepParts(frame).fall);
+      expect(shown.length, JSON.stringify(facing)).toBeGreaterThan(0);
+      const away = Math.atan2((feet.y - from.y) / FLAT, feet.x - from.x);
+      for (const tick of shown) {
+        const start = tick.points[0] ?? feet;
+        const off = Math.atan2(start.y - feet.y, start.x - feet.x);
+        // Unflattening only stretches y, so the tick keeps its side of the line.
+        const toward = Math.cos(off) * Math.cos(away) + Math.sin(off) * Math.sin(away);
+        expect(toward, JSON.stringify(facing)).toBeGreaterThan(0);
+      }
+    }
+    // The Warrior never seen: A's `swingOf` source.
+    const unseen = strike(0.3, { hits: [knocked(feet)], shoutedFrom: undefined });
+    expect(ticks(sweepParts(unseen).fall).length).toBeGreaterThan(0);
+    expect(sweepFrom(unseen, knocked(feet))).toEqual(unseen.casterFeet);
+  });
+
+  it("flattens 1, 0.75 or 0.55, never less, and keeps out of every bar band: due north, south, east, west and in a crowd", () => {
+    const warrior = { x: 200, y: 281 };
+    const reach = 2 * ACTOR_RADIUS;
+    const ways = [
+      { x: 0, y: -1 },
+      { x: 0, y: 1 },
+      { x: 1, y: 0 },
+      { x: -1, y: 0 },
+    ];
+    const layouts: ImpactHit[][] = ways.map((way) => [
+      knocked({ x: warrior.x + way.x * reach, y: warrior.y + way.y * reach }),
+    ]);
+    // A crowd: a runner with a body on every side.
+    const centre = { x: 300, y: 300 };
+    layouts.push([
+      knocked(centre),
+      ...EIGHT.map((way) =>
+        knocked({ x: centre.x + way.x * reach, y: centre.y + way.y * reach * FLAT }),
+      ),
+    ]);
+    for (const hits of layouts) {
+      const bodies = [{ at: warrior, tall: CASTER_TALL }, ...hits.map((each) => each)];
+      for (const each of hits) {
+        const clamp = clampOf(each.at, FROM, bodies);
+        expect(clamp.flat).toBeGreaterThanOrEqual(0.55);
+        expect([1, 0.75, 0.55]).toContain(clamp.flat);
+      }
+      for (const age of FALL_AGES) {
+        for (const reducedMotion of [false, true]) {
+          const frame = strike(age, { hits, reducedMotion, casterFeet: warrior });
+          const { fall } = sweepParts(frame);
+          const over = points(fall).filter((p) => bodies.some((body) => overBand(p, body)));
+          expect(over, `${String(hits.length)} at ${String(age)}`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("paints inside its bounds, casterBounds or hitBounds", () => {
+    const art = impactOf(NONE_SHALL_PASS);
+    const hand = { x: 200, y: 260 };
+    for (const facing of EIGHT) {
+      const hits = [
+        knocked({ x: 200 + facing.x * 30, y: 281 + facing.y * 30 }),
+        knocked({ x: 200 + facing.x * 150, y: 281 + facing.y * 150 }),
+      ];
+      for (const age of FALL_AGES) {
+        const at = hits[0]?.at ?? FROM;
+        const frame = strike(age, { at, hits, shoutedFrom: { at: FROM, facing, radius: R } });
+        const boxes = [
+          art.bounds(at.x, at.y, 40),
+          ...(art.casterBounds === undefined ? [] : [art.casterBounds(hand)]),
+          ...hits.flatMap((each) => (art.hitBounds === undefined ? [] : [art.hitBounds(each.at)])),
+        ];
+        const outside = points(drawn(NONE_SHALL_PASS, frame)).filter(
+          (p) =>
+            !boxes.some(
+              (box) => p.x >= box.left && p.x <= box.right && p.y >= box.top && p.y <= box.bottom,
+            ),
+        );
+        expect(outside).toEqual([]);
+      }
+    }
+  });
+
+  it("lives the fall's 0.8 s with a knocked foe, the bark's otherwise; reduced motion lays the fall at once", () => {
+    const art = impactOf(NONE_SHALL_PASS);
+    expect(art.life(strike(0, { hits: [knocked({ x: 300, y: 300 })] }))).toBe(FALL_SECONDS);
+    expect(art.life(strike(0, { hits: [hit({ damage: 0 })] }))).toBe(0.3);
+    const still = strike(0, { hits: [knocked({ x: 300, y: 300 })], reducedMotion: true });
+    expect(coloured(sweepParts(still).fall, RIM).length).toBeGreaterThan(0);
+    expect(sweepParts({ ...still, age: 0.4 }).fall).toEqual(sweepParts(still).fall);
   });
 });
