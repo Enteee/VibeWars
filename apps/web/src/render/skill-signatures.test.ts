@@ -499,6 +499,9 @@ describe("the signature registry (#5272)", () => {
  * So are Healing Signet's breath (#5616), drawn only on a hit a heal reached,
  * and Steady Stance's glint, only with the trigger's `energy`:
  * steel-footing.test.ts tests them.
+ * So are the feint (#5649), drawn only on an `interrupted` hit, and the
+ * clinch, its push only toward a `targeted` hit and its falls only under a
+ * `knocked` one: steel-brawl.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -673,6 +676,9 @@ const FLOURISHES: readonly string[] = [
   "warrior.deflect-arrows",
   "warrior.healing-signet",
   "warrior.steady-stance",
+  "warrior.distracting-blow",
+  "warrior.distracting-strike",
+  "warrior.grapple",
   "ritualist.spirit-burn",
   "ritualist.essence-strike",
   "ritualist.gaze-from-beyond",
