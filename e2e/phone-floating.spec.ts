@@ -38,7 +38,7 @@ for (const [phone, device] of [
         const icon = await page.locator(".chat-toggle").boundingBox();
         expect(icon).not.toBeNull();
         if (icon === null) return;
-        expect(Math.abs(icon.width - 28)).toBeLessThanOrEqual(-1);
+        expect(Math.abs(icon.width - 28)).toBeLessThanOrEqual(1);
         expect(Math.abs(icon.height - 28)).toBeLessThanOrEqual(1);
 
         // Scrolled to its end, the editor ends above the icon: its last
