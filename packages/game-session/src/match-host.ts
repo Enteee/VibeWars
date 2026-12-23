@@ -58,6 +58,7 @@ import {
   type MatchRecordTeam,
   type WireEnded,
   type WireMatchChart,
+  type WireMatchChartPart,
   type WirePlayer,
   type WireSkillBar,
   type WireSnapshot,
@@ -531,7 +532,7 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   const departed = new Set<string>();
   /**
    * The peers whose seat this host dropped, by the player that sat there,
-   * until the match ends (#3772). The drop may be the host's alone: a
+   * until the host retires (#3772). The drop may be the host's alone: a
    * page that stalled past the transport's timeout never saw the host go,
    * so when it is heard again it is told, or it would never ask back in.
    */
@@ -634,7 +635,10 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       }),
     };
   };
-  /** At most one per peer: a new rejoin hello kills the old nonce. */
+  /**
+   * At most one per peer: a hello repeated for the same seat is sent the
+   * same nonce, one for another seat kills it.
+   */
   const challenges = new Map<string, Challenge>();
   /**
    * The proof being checked for each peer, until it leaves the room: only
@@ -747,6 +751,21 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
   });
   let accumulator = 0;
   let finished = false;
+  /** The result as the players were sent it, for one back after the end (#5808). */
+  let finalResult: {
+    readonly ended: WireEnded;
+    readonly chart: readonly WireMatchChartPart[];
+  } | null = null;
+  const sendResult = (to: string | readonly string[]): void => {
+    if (finalResult === null) {
+      return;
+    }
+    transport.send("ended", finalResult.ended, to);
+    // After the summary, so its size never holds the summary up.
+    for (const part of finalResult.chart) {
+      transport.send("match-chart", part, to);
+    }
+  };
   /** Handed its room on: see `MatchHost.retire`. */
   let retired = false;
   /** Its replay hashing, not yet sent (#3572): the room stays until it is. */
@@ -1206,14 +1225,23 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     if (hello === undefined) {
       return;
     }
+    const { rejoin } = hello;
+    const held = rejoin === null ? undefined : seats.get(rejoin.playerId);
     if (finished) {
+      tellEnded(held, from);
       refuse(from, "match-over");
       return;
     }
+    const pending = challenges.get(from);
     challenges.delete(from);
-    const { rejoin } = hello;
-    const held = rejoin === null ? undefined : seats.get(rejoin.playerId);
     if (held !== undefined && claimable(held, from)) {
+      // Said again before the answer came: the proof on its way is for this nonce.
+      if (pending?.playerId === held.playerId) {
+        challenges.set(from, pending);
+        const again: PeerRejoinChallenge = { playerId: pending.playerId, nonce: pending.nonce };
+        transport.send("rejoin-challenge", again, from);
+        return;
+      }
       // Asked, not told: the token never crosses the wire again, so a
       // peer posing as this host learns nothing it could take the seat with.
       const challenge: PeerRejoinChallenge = { playerId: held.playerId, nonce: newToken() };
@@ -1275,6 +1303,13 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     }
     const current = seatOfPeer.get(peerId);
     return current === undefined || current === seat;
+  };
+
+  /** The result to a peer asking for `held` back after the end; an observer's comes with its delay. */
+  const tellEnded = (held: Seat | undefined, from: string): void => {
+    if (held !== undefined && claimable(held, from) && !observers.has(from)) {
+      sendResult(from);
+    }
   };
 
   /** A hello that is not, or failed to be, a rejoin: a fresh join, if this peer may have one. */
@@ -1351,7 +1386,10 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     });
   });
 
-  /** Seat `from` back in the challenged seat if its proof holds, else treat it as a fresh hello. */
+  /**
+   * Seat `from` back in the challenged seat if its proof holds. If not, it
+   * is refused while that seat is held, and a fresh hello once it is gone.
+   */
   const prove = async (
     challenge: Challenge,
     playerId: string,
@@ -1370,20 +1408,27 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
     if (proving.get(from) !== attempt || departed.has(from) || retired) {
       return;
     }
+    const held = seats.get(challenge.playerId);
     if (finished) {
+      tellEnded(held, from);
       refuse(from, "match-over");
       return;
     }
-    const held = seats.get(challenge.playerId);
+    if (held === undefined) {
+      join(challenge.hello, from);
+      return;
+    }
     if (
-      held === undefined ||
       held !== before ||
       held.token !== token ||
       playerId !== challenge.playerId ||
       proof !== expected ||
       !claimable(held, from)
     ) {
-      join(challenge.hello, from);
+      // One seated meanwhile, by an earlier proof, needs no answer.
+      if (!seatOfPeer.has(from)) {
+        refuse(from, "match-full");
+      }
       return;
     }
     // The player may be back before the host has seen its old peer go:
@@ -1566,10 +1611,14 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
       return;
     }
     const playerId = droppedPeers.get(peerId);
-    if (playerId === undefined || finished || retired) {
+    if (playerId === undefined || retired) {
       return;
     }
     const held = seats.get(playerId);
+    if (finished) {
+      tellEnded(held, peerId);
+      return;
+    }
     const dropped: PeerSeatDropped = {
       playerId,
       expired: held?.droppedAt === undefined,
@@ -1857,14 +1906,11 @@ export function createMatchHost(options: MatchHostOptions): MatchHost {
         clearSeconds: sim.clearSeconds,
         teams: recordTeams(),
       };
-      transport.send("ended", ended, live);
-      // After the summary, so its size never holds the summary up.
-      for (const part of packMatchChart(
-        wireChart(chart.result([...everSeated.keys()])),
-        MAX_MESSAGE_BYTES,
-      )) {
-        transport.send("match-chart", part, live);
-      }
+      finalResult = {
+        ended,
+        chart: packMatchChart(wireChart(chart.result([...everSeated.keys()])), MAX_MESSAGE_BYTES),
+      };
+      sendResult(live);
       sendReplay(live);
       // The Elite Zaishen Battle has no opposing players to record (#2692),
       // and a warmup counts for nothing (#4418).

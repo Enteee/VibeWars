@@ -877,13 +877,57 @@ describe("connectMatch, when the host's peer drops", () => {
     expect(states).toEqual(["reconnecting", "lost"]);
   });
 
-  it("is lost when the host turns the rejoin away because the match is over", async () => {
-    const match = startMatch({
-      matchRules: { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: 0.5 },
-    });
-    const { states } = await dropped(match);
+  const shortMatch = () =>
+    startMatch({ matchRules: { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: 0.5 } });
+
+  it("gets the result when the match ended while it was away (#5808)", async () => {
+    const { match, connection, transport, states } = await dropped(shortMatch());
+    const heard: string[] = [];
+    for (const channel of ["ended", "refuse"] as const) {
+      transport.on(channel, () => heard.push(channel));
+    }
 
     await match.step(1);
+    match.network.heal();
+    await settle();
+
+    // Told as its peer is heard again, and again as it asks.
+    expect(heard).toEqual(["ended", "ended", "refuse"]);
+    expect(states).toEqual(["reconnecting", "online"]);
+    const { phase, summary, chart } = connection.getSnapshot();
+    expect(phase).toBe("finished");
+    expect(summary?.map(({ id }) => id)).toContain(connection.selfSessionId);
+    expect(chart).toBeDefined();
+    // The window it was waiting out is off.
+    vi.advanceTimersByTime(WINDOW_MS);
+    expect(states).toEqual(["reconnecting", "online"]);
+  });
+
+  it("gets the result when only the host saw the drop, and the match ended meanwhile (#5808)", async () => {
+    const match = shortMatch();
+    const { connection, transport } = await match.join();
+    await match.step(0.05);
+    const states: string[] = [];
+    connection.onConnectionChange((state) => states.push(state));
+
+    match.network.stall("host", transport.selfId);
+    await match.step(1);
+    expect(connection.getSnapshot().phase).toBe("active");
+    match.network.wake("host", transport.selfId);
+    await settle();
+
+    expect(connection.getSnapshot().phase).toBe("finished");
+    expect(states).toEqual([]);
+  });
+
+  it("is lost when the match is over and its seat was given up before the end", async () => {
+    const seconds = RECONNECT_WINDOW_SECONDS + 5;
+    const { match, states } = await dropped(
+      startMatch({ matchRules: { ...ANNIHILATION_MATCH_RULES, timeLimitSeconds: seconds } }),
+    );
+
+    await match.step(seconds + 1);
+    expect(match.host.phase).toBe("finished");
     match.network.heal();
     await settle();
 
