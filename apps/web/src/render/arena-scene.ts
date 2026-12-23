@@ -5597,6 +5597,7 @@ export class ArenaScene extends Phaser.Scene {
       casterPaid: strike.casterPaid,
       casterLost: strike.casterLost,
       casterApplied: strike.casterApplied,
+      casterRemoved: strike.casterRemoved,
       spent: live.spent,
       exploited: live.exploited,
       step: live.step,
