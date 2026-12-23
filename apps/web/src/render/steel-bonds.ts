@@ -438,14 +438,22 @@ function paintFang(painter: SignaturePainter, frame: OnBodyFrame, alpha: number)
   stroke(painter, [back, tip], 0.5, TAWNY_LIT, alpha);
 }
 
+/** How far a worn mark has settled since `startedAt`, 0..1: whole with none, or under reduced motion. */
+export function settled(frame: OnBodyFrame): number {
+  return frame.reducedMotion || frame.startedAt === null
+    ? 1
+    : clamp01((frame.clock - frame.startedAt) / SETTLE_SECONDS);
+}
+
 /**
  * A mark worn over the body for `statusId` alone: fading in from
- * `startedAt`, a plain fade whatever ended it, whole and cut under reduced
- * motion.
+ * `startedAt`, or as `fadeIn` says, a plain fade whatever ended it, whole
+ * and cut under reduced motion.
  */
-function wornMark(
+export function wornMark(
   statusId: string,
   paint: (painter: SignaturePainter, frame: OnBodyFrame, alpha: number) => void,
+  fadeIn: (frame: OnBodyFrame) => number = settled,
 ): OnBodyArt {
   return {
     paintUnder() {
@@ -455,10 +463,7 @@ function wornMark(
       if (frame.statusId !== statusId) {
         return;
       }
-      const k =
-        frame.reducedMotion || frame.startedAt === null
-          ? 1
-          : clamp01((frame.clock - frame.startedAt) / SETTLE_SECONDS);
+      const k = fadeIn(frame);
       if (k > 0) {
         paint(painter, frame, k);
       }
@@ -532,7 +537,8 @@ function paintRakes(rakes: readonly Rake[], clear: readonly Rake[]) {
   };
 }
 
-const CROSSED_RAKES = paintRakes(CROSSED, CROSSED_ASIDE);
+/** The furies' X, which Feral Aggression lends the pet (#5683). */
+export const CROSSED_RAKES = paintRakes(CROSSED, CROSSED_ASIDE);
 
 // --- The skills --------------------------------------------------------------------
 

@@ -4,17 +4,21 @@ import type { CastBeat } from "./attack-clock.js";
 import { FIZZLE_SECONDS, FLASH_SECONDS } from "./cast-beats.js";
 import { AIR_CAP, STILL_FLASH } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
-import { hit, marks, strike, type Mark } from "./signatures/test-support.js";
+import { hit, inkOf, marks, onBody, strike, type Mark } from "./signatures/test-support.js";
 import {
+  onBodyOf,
   signatureOf,
   type CastArt,
   type CastFrame,
   type ImpactArt,
   type ImpactFrame,
   type ImpactHit,
+  type OnBodyArt,
+  type OnBodyFrame,
   type Point,
 } from "./skill-signatures.js";
-import { castHand, PET_RADIUS, ROUSE_LIFE, tendLength } from "./steel-companions.js";
+import { CROSSED_RAKES } from "./steel-bonds.js";
+import { castHand, PET_RADIUS, ridgeOf, ROUSE_LIFE, tendLength } from "./steel-companions.js";
 import { TAWNY, TAWNY_LIT } from "./steel-pounces.js";
 import {
   creatureSlices,
@@ -415,5 +419,178 @@ describe("the tend's way", () => {
     const round = (all: readonly Point[]): string[] =>
       all.map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`).sort();
     expect(round(west)).toEqual(round(mirrored));
+  });
+});
+
+describe("the as One pair (#5683)", () => {
+  const RAMPAGE = "ranger.rampage-as-one";
+  const FERAL = "ranger.feral-aggression";
+  const PAIR = [RAMPAGE, FERAL] as const;
+  const FACINGS: Point[] = Array.from({ length: 16 }, (_, index) => {
+    const a = (index / 16) * 2 * Math.PI;
+    return { x: Math.cos(a), y: Math.sin(a) };
+  });
+
+  function bodyOf(id: string): OnBodyArt {
+    const art = signatureOf(id)?.onBody;
+    if (art === undefined) {
+      throw new Error(`${id} has no onBody`);
+    }
+    return art;
+  }
+
+  /** `id` worn by the pet, whole at 12 s from its start at 10. */
+  function petWears(id: string, at: Partial<OnBodyFrame> = {}): OnBodyFrame {
+    const statusId = id.replace("ranger.", "");
+    return onBody(12, {
+      statusId,
+      at: PET,
+      radius: PET_RADIUS,
+      tall: PET_TALL,
+      worn: [statusId],
+      ...at,
+    });
+  }
+  /** Rampage as One worn by the Ranger. */
+  const rangerWears = (at: Partial<OnBodyFrame> = {}): OnBodyFrame =>
+    petWears(RAMPAGE, { at: RANGER, radius: ACTOR_RADIUS, tall: STANDING, ...at });
+  const over = (id: string, frame: OnBodyFrame): Mark[] =>
+    marks((painter) => {
+      bodyOf(id).paintUnder(painter, frame);
+      bodyOf(id).paintOver(painter, frame);
+    });
+  const ended = (id: string, frame: OnBodyFrame, t: number): Mark[] =>
+    marks((painter) => bodyOf(id).end?.paint(painter, frame, t));
+  const alphas = (drawn: readonly Mark[]): number[] => drawn.map((mark) => mark.alpha);
+  /** Each tooth's height off the ridge and its lean back from its root, px, facing east. */
+  const teeth = (frame: OnBodyFrame): { tall: number; lean: number }[] =>
+    over(RAMPAGE, frame)
+      .filter((mark) => mark.name === "fillPoints")
+      .map(({ points: [front = PET, back = PET, apex = PET] }) => ({
+        tall: front.y - apex.y,
+        lean: (front.x + back.x) / 2 - apex.x,
+      }));
+
+  it("gives both an onBody and nothing else, each on its own status", () => {
+    for (const id of PAIR) {
+      expect(Object.keys(signatureOf(id) ?? {}), id).toEqual(["onBody"]);
+      expect(onBodyOf(id.replace("ranger.", ""))?.skillId, id).toBe(id);
+    }
+  });
+
+  it("runs the ridge along the pet's back and through the Ranger's centre, turning with the facing", () => {
+    for (const facing of FACINGS) {
+      for (const [frame, up] of [
+        [petWears(RAMPAGE, { facing }), 3.6],
+        [rangerWears({ facing }), 0],
+      ] as const) {
+        const [front, back] = ridgeOf(frame);
+        expect(front.x).toBeCloseTo(frame.at.x + 0.25 * frame.radius * facing.x, 5);
+        expect(front.y).toBeCloseTo(frame.at.y - up + 0.25 * frame.radius * facing.y, 5);
+        expect(back.x).toBeCloseTo(frame.at.x - 0.85 * frame.radius * facing.x, 5);
+        expect(back.y).toBeCloseTo(frame.at.y - up - 0.85 * frame.radius * facing.y, 5);
+        const gold = over(RAMPAGE, frame).filter((mark) => mark.colour === ELITE_GOLD);
+        expect(gold.map((mark) => mark.points)).toEqual([[front, back]]);
+      }
+    }
+  });
+
+  it("raises four teeth over 300 ms, and again on a recast without a second fade", () => {
+    for (const wears of [rangerWears, (at: Partial<OnBodyFrame>) => petWears(RAMPAGE, at)]) {
+      for (const [at, tall] of [
+        [{ clock: 10.15 }, 1.1],
+        [{ clock: 10.3 }, 2.2],
+        [{ clock: 10, startedAt: null }, 2.2],
+        [{ clock: 10, reducedMotion: true }, 2.2],
+        [{ clock: 10, renewedAt: 10 }, 0],
+        [{ clock: 10.15, renewedAt: 10 }, 1.1],
+      ] as const) {
+        const drawn = teeth(wears(at));
+        expect(drawn).toHaveLength(4);
+        for (const tooth of drawn) {
+          expect(tooth.tall).toBeCloseTo(tall, 5);
+        }
+      }
+    }
+  });
+
+  it("leans the teeth back only while that body moves, still under reduced motion", () => {
+    for (const reducedMotion of [false, true]) {
+      for (const tooth of teeth(petWears(RAMPAGE, { moving: EAST, reducedMotion }))) {
+        expect(tooth.lean).toBeCloseTo(1.1, 5);
+      }
+      for (const tooth of teeth(rangerWears({ reducedMotion }))) {
+        expect(tooth.lean).toBeCloseTo(0, 5);
+      }
+    }
+  });
+
+  it("puts the furies' own crossed rakes on the pet's rim, with no band", () => {
+    for (const facing of FACINGS) {
+      const frame = petWears(FERAL, { facing });
+      const drawn = over(FERAL, frame);
+      expect(drawn).toEqual(
+        marks((painter) => {
+          CROSSED_RAKES(painter, frame, 1);
+        }),
+      );
+      const rakes = drawn.filter((mark) => mark.colour === TAWNY);
+      expect(rakes).toHaveLength(2);
+      for (const { points: ends } of rakes) {
+        const [root, tip] = ends.map((p) => Math.hypot(p.x - PET.x, p.y - PET.y));
+        expect(root).toBeCloseTo(PET_RADIUS + 2.2, 5);
+        expect(tip).toBeCloseTo(PET_RADIUS + 6.8, 5);
+      }
+    }
+  });
+
+  it("fades in once, never on a recast, and out the same whatever ended it", () => {
+    for (const id of PAIR) {
+      expect(Math.max(...alphas(over(id, petWears(id, { clock: 10.15 }))))).toBeCloseTo(0.5, 5);
+      for (const whole of [{ startedAt: null }, { reducedMotion: true }, { renewedAt: 10 }]) {
+        const drawn = alphas(over(id, petWears(id, { clock: 10, ...whole })));
+        expect(drawn.length, id).toBeGreaterThan(0);
+        expect(drawn.every((alpha) => alpha === 1)).toBe(true);
+      }
+      expect(bodyOf(id).end?.seconds).toBe(0.3);
+      const plain = ended(id, petWears(id), 0.25);
+      expect(plain.length).toBeGreaterThan(0);
+      expect(alphas(plain).every((alpha) => alpha === 0.75)).toBe(true);
+      expect(ended(id, petWears(id, { spentBy: "ranger.power-shot" }), 0.25)).toEqual(plain);
+      expect(ended(id, petWears(id, { endedBySwing: true }), 0.25)).toEqual(plain);
+      expect(ended(id, petWears(id, { reducedMotion: true }), 0.25)).toEqual([]);
+    }
+  });
+
+  it("draws the same marks for any time left", () => {
+    for (const id of PAIR) {
+      expect(over(id, petWears(id, { endsAt: 16 }))).toEqual(
+        over(id, petWears(id, { endsAt: 400 })),
+      );
+    }
+  });
+
+  it("stays inside r+8, under the bar line and in its box, standing, running and knocked down", () => {
+    for (const facing of FACINGS) {
+      for (const moving of [undefined, facing]) {
+        for (const [id, frame] of [
+          [RAMPAGE, petWears(RAMPAGE, { facing, moving })],
+          [FERAL, petWears(FERAL, { facing, moving })],
+          [RAMPAGE, rangerWears({ facing, moving })],
+          [RAMPAGE, rangerWears({ facing, moving, tall: LYING })],
+        ] as const) {
+          const { at, radius, tall } = frame;
+          const box = bodyOf(id).bounds(at.x, at.y, tall, radius);
+          for (const mark of [...over(id, frame), ...ended(id, frame, 0.3)]) {
+            for (const p of inkOf(mark)) {
+              expect(Math.hypot(p.x - at.x, p.y - at.y)).toBeLessThan(radius + 8);
+              expect(overBand(p, frame)).toBe(false);
+              expect(p.x >= box.left && p.x <= box.right).toBe(true);
+              expect(p.y >= box.top && p.y <= box.bottom).toBe(true);
+            }
+          }
+        }
+      }
+    }
   });
 });
