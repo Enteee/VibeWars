@@ -1,7 +1,12 @@
+import { AREA_NEARBY } from "@vibewars/game-core";
+import { PALE as AIR_PALE } from "./air-statuses.js";
+import { GLOW as AIR_GLOW } from "./air-strikes.js";
 import { ACTOR_RADIUS } from "./arena-snapshot.js";
+import { STANCE_BAND_OFFSET } from "./body-rings.js";
 import { PARAGON_TONES } from "./character/definitions/paragon.js";
-import { AIR_CAP, capped, clamp01 } from "./fire-signatures.js";
+import { AIR_CAP, capped, clamp01, easeOut, PALE as FLAME_TIP } from "./fire-signatures.js";
 import type { Box } from "./graphics-cull.js";
+import { HOLY_CORE, HOLY_EDGE, HOLY_LIGHT } from "./holy-strikes.js";
 import { SPRITE_HEAD } from "./projectiles.js";
 import type {
   ImpactArt,
@@ -13,11 +18,20 @@ import type {
   SignaturePainter,
   SkillSignature,
 } from "./skill-signatures.js";
-import { ahead, side, unit } from "./steel-arrows.js";
+import {
+  ahead,
+  BRAND_FLAME,
+  HANDOVER_SECONDS,
+  paintBrand,
+  PLAIN,
+  side,
+  unit,
+} from "./steel-arrows.js";
 import { OPENER, openerAlpha } from "./steel-axe.js";
 import { struck } from "./steel-blows.js";
 import { inBands } from "./steel-daggers.js";
-import { MARK_UNDER, paintCritFlash } from "./steel-sweeps.js";
+import { daze, HAND_AT, pinMarks, pinned } from "./steel-interrupts.js";
+import { heldStance, MARK_UNDER, paintBreaker, paintCritFlash, throwOf } from "./steel-sweeps.js";
 import {
   type BarBody,
   CASTER_TALL,
@@ -25,13 +39,17 @@ import {
   ELITE_GOLD,
   IRON,
   IRON_DARK,
+  lineY,
   LOW_DROP,
   paintCut,
+  star,
   STEEL,
   step,
   stroke,
   WOUND,
 } from "./steel-vocab.js";
+import { callBounds, paintCall } from "./steel-volleys.js";
+import { ellipse } from "./water-strikes.js";
 
 /**
  * The steel spears (#5734, Paragon slice 1A of #5273): Spear Mastery board
@@ -47,6 +65,14 @@ import {
  * column: what would is cut, never moved. The release has no art: an attack
  * has no cast. Under reduced motion the land is the house's still flash at
  * full reach, and the flight a still round the sprite.
+ *
+ * Board B, the throws (#5756, slice 1B), from
+ * `docs/art/5273-steel-throws-study.md`: the rider rides A's bite. Each adds
+ * one thing keyed on one real field of the hit, or on the skill for a flight:
+ * the element on the blade and the smear's edges, never on the gold spine;
+ * the long smear and its call; the entry spark, the brand, the daze, the
+ * breaker, the spear pin and the holy splash. Where the field is empty the
+ * look is A's, plain.
  */
 
 /** The Paragon's own colours, `PARAGON_TONES` converted once: no new hex. */
@@ -64,6 +90,15 @@ const SHAFT_WIDE = 1.9;
 /** The smear: 38 u times the spear's 700 u/s over the longbow's 880, and its half width at the head. */
 export const SMEAR = Math.round((38 * 700) / 880);
 const SMEAR_HALF = 4.4;
+/** Mighty Throw's smear: three times as long, u, as its spear flies three times as fast. */
+export const LONG_SMEAR = 3 * SMEAR;
+/** The element's lines along the smear's two long edges, u wide, and how far back they run, of its length. */
+const EDGE_WIDE = 0.8;
+const EDGE_BACK = 0.5;
+/** The element's fill on the blade: from the tip back to the waist, and its half width there, u. */
+const BLADE_TIP = 0.6;
+const BLADE_WAIST = HEAD * 0.42;
+const BLADE_HALF = 2.1;
 /** How long a piece of a clipped stroke or smear is, u. */
 const CLIP_PIECE = 1;
 /** The standing spear: how much shows, its width, the least that may show, and how far in it starts, u. */
@@ -97,6 +132,24 @@ export const BITE_WHOLE = 0.35;
 const BITE_FADE = AIR_CAP - BITE_WHOLE;
 export const TEAR_WHOLE = 0.4;
 const TEAR_FADE = AIR_CAP - TEAR_WHOLE;
+
+/** The entry spark: five sparks, their spread, from and to how far out, every other one further, and its star, u. */
+const SPARKS = 5;
+const SPARK_SPREAD = 0.42;
+const SPARK_FROM = 3.2;
+const SPARK_TO = 6;
+const SPARK_FURTHER = 2.5;
+const SPARK_STAR = 3;
+/** How far a brand, a daze and a pin reach round their middle, u, when tried against the bands. */
+const BRAND_REACH = 5;
+const DAZE_REACH = 4;
+const PIN_REACH = 9;
+/** The spoke: how far off each chest it stops, u. */
+const SPOKE_OFF = ACTOR_RADIUS / 2;
+/** The holy feet: the flash's half width, its flattening, and how high the middle tick stands, u. */
+const FEET_HALF = 7;
+const FEET_FLAT = 0.36;
+const FEET_TICK = 7;
 
 /** What a spear adds over its bite, on one struck hit, where it entered. */
 export type SpearPayoff = (painter: SignaturePainter, frame: ImpactFrame, land: SpearLand) => void;
@@ -144,18 +197,34 @@ export function shotBodies(frame: ProjectileFrame): BarBody[] {
   ];
 }
 
+/** An element on a spear: its colour on the blade and on the smear's edges. */
+interface Element {
+  readonly blade: number;
+  readonly edge: number;
+}
+const LIGHTNING: Element = { blade: AIR_PALE, edge: AIR_GLOW };
+const FLAME: Element = { blade: BRAND_FLAME, edge: FLAME_TIP };
+
+/** How a spear flies: the elite hairline, the element on it, and whether it is thrown long. */
+export interface SpearShot {
+  readonly elite: boolean;
+  readonly element?: Element;
+  /** Mighty Throw's: the long smear and the call ahead. */
+  readonly long?: boolean;
+}
+
 /**
  * The smear behind the head's neck: a tapered steel streak `reach` u back,
  * an iron hairline on its lower edge, its spine gold for the first two
- * thirds, the elite's hairline on its top edge. Drawn in slices along its
- * length, a slice with a corner in a band left out: cut, not shortened.
+ * thirds, the elite's hairline on its top edge, the element's lines on both.
+ * Drawn in slices along its length, a slice with a corner in a band left out: cut, not shortened.
  */
 function paintSmear(
   painter: SignaturePainter,
   back: Point,
   way: Point,
   reach: number,
-  elite: boolean,
+  { elite, element }: SpearShot,
   bodies: readonly BarBody[],
 ): void {
   const across = side(way);
@@ -205,6 +274,43 @@ function paintSmear(
       0.95,
     );
   }
+  if (element !== undefined) {
+    const middle = ahead(back, way, -reach * EDGE_BACK);
+    for (const sign of [-1, 1]) {
+      clippedLine(
+        painter,
+        ahead(back, across, sign * SMEAR_HALF * 0.95),
+        ahead(middle, across, sign * SMEAR_HALF * 0.55),
+        bodies,
+        0,
+        EDGE_WIDE,
+        element.edge,
+        0.85,
+      );
+    }
+  }
+}
+
+/** The element on the blade, tip to waist; left out where it would reach a band. */
+function paintBlade(
+  painter: SignaturePainter,
+  point: Point,
+  way: Point,
+  colour: number,
+  bodies: readonly BarBody[],
+): void {
+  const across = side(way);
+  const waist = ahead(point, way, -BLADE_WAIST);
+  const blade = [
+    ahead(point, way, -BLADE_TIP),
+    ahead(waist, across, -BLADE_HALF),
+    ahead(waist, across, BLADE_HALF),
+  ];
+  if (blade.some((p) => inBands(p, bodies))) {
+    return;
+  }
+  painter.fillStyle(colour, 0.9);
+  painter.fillPoints(blade, true);
 }
 
 /**
@@ -260,20 +366,31 @@ function paintShaft(
 export function paintSpearFlight(
   painter: SignaturePainter,
   frame: ProjectileFrame,
-  elite: boolean,
+  look: SpearShot,
 ): void {
   const way = { x: Math.cos(frame.heading), y: Math.sin(frame.heading) };
   const point = ahead(frame.at, way, SPRITE_HEAD.spear.along);
   const flown = Math.hypot(point.x - frame.from.x, point.y - frame.from.y);
   const bodies = shotBodies(frame);
   const neck = ahead(point, way, -HEAD);
-  const smear = Math.min(SMEAR, flown - HEAD - 1);
+  const smear = Math.min(look.long === true ? LONG_SMEAR : SMEAR, flown - HEAD - 1);
   if (smear > 0) {
-    paintSmear(painter, ahead(point, way, -HEAD - 1), way, smear, elite, bodies);
+    paintSmear(painter, ahead(point, way, -HEAD - 1), way, smear, look, bodies);
   }
   const shaft = Math.min(SHAFT, flown - HEAD);
   if (shaft > 0) {
-    paintShaft(painter, neck, way, shaft, SHAFT_WIDE, { bind: true, elite, alpha: 1 }, bodies);
+    paintShaft(
+      painter,
+      neck,
+      way,
+      shaft,
+      SHAFT_WIDE,
+      { bind: true, elite: look.elite, alpha: 1 },
+      bodies,
+    );
+  }
+  if (look.element !== undefined && flown > BLADE_WAIST) {
+    paintBlade(painter, point, way, look.element.blade, bodies);
   }
   const spine = Math.min(HEAD - 0.8, flown);
   if (spine > 1.4) {
@@ -288,16 +405,22 @@ export function paintSpearFlight(
       1,
     );
   }
+  if (look.long === true) {
+    paintCall(painter, frame, (a, b, width, colour, alpha) => {
+      clippedLine(painter, a, b, bodies, 0, width, colour, alpha);
+    });
+  }
 }
 
-function flight(elite: boolean): ProjectileArt {
+function flight(look: SpearShot): ProjectileArt {
   return {
     paintGround() {
       // The shot's ground line is the renderer's.
     },
     paintAir(painter, frame) {
-      paintSpearFlight(painter, frame, elite);
+      paintSpearFlight(painter, frame, look);
     },
+    ...(look.long === true && { bounds: callBounds }),
   };
 }
 
@@ -511,6 +634,184 @@ function paintCrit(painter: SignaturePainter, frame: ImpactFrame, land: SpearLan
   paintCritFlash(painter, land.entry, 1, alpha);
 }
 
+// --- The riders (#5756) ------------------------------------------------------------------
+
+/** How far a payoff is through its handover at `frame`; whole under reduced motion, `undefined` once over. */
+function handover(
+  frame: ImpactFrame,
+): { readonly out: number; readonly alpha: number } | undefined {
+  if (frame.reducedMotion) {
+    return { out: 1, alpha: 1 };
+  }
+  const t = clamp01(frame.age / HANDOVER_SECONDS);
+  return t >= 1 ? undefined : { out: easeOut(t), alpha: 1 - t * t };
+}
+
+/** The entry spark, lightning's land: five short sparks thrown back out of the entry, and a pale star on its dot. */
+const entrySpark: SpearPayoff = (painter, frame, { entry, way, bodies }) => {
+  const beat = handover(frame);
+  if (beat === undefined) {
+    return;
+  }
+  const { out, alpha } = beat;
+  const back = Math.atan2(-way.y, -way.x);
+  for (let index = 0; index < SPARKS; index += 1) {
+    const angle = back + (index - (SPARKS - 1) / 2) * SPARK_SPREAD;
+    const dir = { x: Math.cos(angle), y: Math.sin(angle) };
+    const reach = SPARK_TO + (index % 2) * SPARK_FURTHER - SPARK_FROM;
+    const spark = [step(entry, dir, SPARK_FROM), step(entry, dir, SPARK_FROM + reach * out)];
+    if (spark.some((p) => inBands(p, bodies, 1))) {
+      continue;
+    }
+    stroke(painter, spark, 1.6, AIR_GLOW, 0.6 * alpha);
+    stroke(painter, spark, 0.7, AIR_PALE, alpha);
+  }
+  if (!inBands(entry, bodies, SPARK_STAR)) {
+    star(painter, entry, SPARK_STAR + 0.8, AIR_GLOW, 0.9 * alpha, 4);
+    star(painter, entry, SPARK_STAR, AIR_PALE, alpha, 4);
+  }
+};
+
+/** The brand on a hit it set Burning: Ranger A's three tongues at the entry. */
+const brandPayoff: SpearPayoff = (painter, frame, { hit, entry, bodies }) => {
+  const t = frame.reducedMotion ? 0.25 : clamp01(frame.age / HANDOVER_SECONDS);
+  if (!hit.burned || t >= 1 || inBands(entry, bodies, BRAND_REACH)) {
+    return;
+  }
+  paintBrand(painter, entry, lineY(hit), t);
+};
+
+/** The daze on a hit it Dazed: Ranger B's three stars, from the entry to the head. */
+const dazePayoff: SpearPayoff = (painter, frame, { hit, entry, bodies }) => {
+  const head = { x: hit.at.x, y: hit.at.y - hit.tall };
+  const ends = [
+    entry,
+    { x: head.x - DAZE_REACH, y: head.y },
+    { x: head.x + DAZE_REACH, y: head.y },
+  ];
+  if (!hit.applied.includes("dazed") || ends.some((p) => inBands(p, bodies, DAZE_REACH))) {
+    return;
+  }
+  daze(painter, frame, hit, lineY(hit), entry);
+};
+
+/** The breaker on a hit it took a stance off: Warrior E's three arcs, thrown off along the flight. */
+const breakerPayoff: SpearPayoff = (painter, frame, { hit, way, bodies }) => {
+  if (!heldStance(hit.removedIds)) {
+    return;
+  }
+  paintBreaker(
+    painter,
+    frame,
+    hit.at,
+    ACTOR_RADIUS + STANCE_BAND_OFFSET,
+    throwOf(ahead(hit.at, way, -1), hit.at),
+    biteAlpha(frame.age, frame.reducedMotion),
+    bodies,
+  );
+};
+
+/**
+ * Where the spear pin stands: Ranger B's hand on `hit`, found along the line
+ * kept for the strike's life rather than from the thrower's hand now.
+ */
+export function pinPlace(frame: ImpactFrame, { hit, way }: SpearLand): ReturnType<typeof pinned> {
+  const middle = { x: hit.at.x, y: hit.at.y - hit.tall * HAND_AT };
+  return pinned({ ...frame, caster: ahead(middle, way, -SMEAR) }, hit, PLAIN);
+}
+
+/** The spear pin: Ranger B's pin at the near hand, A's standing spear through it in place of the arrow. */
+function paintSpearPin(
+  painter: SignaturePainter,
+  frame: ImpactFrame,
+  land: SpearLand,
+  elite: boolean,
+  alpha: number,
+): void {
+  const place = pinPlace(frame, land);
+  const atHand = { ...land, way: place.way, entry: place.hand };
+  paintStanding(painter, atHand, elite, alpha);
+  paintDot(painter, atHand, alpha);
+  if (!inBands(place.hand, land.bodies, PIN_REACH)) {
+    pinMarks(painter, frame, place);
+  }
+}
+
+/** The spoke: a steel hairline over iron from the target's chest to a splashed foe's, cut at every band. */
+function paintSpoke(
+  painter: SignaturePainter,
+  target: ImpactHit,
+  hit: ImpactHit,
+  bodies: readonly BarBody[],
+  alpha: number,
+): void {
+  const from = chestAt(target.at, target.tall);
+  const to = chestAt(hit.at, hit.tall);
+  const long = Math.hypot(to.x - from.x, to.y - from.y);
+  if (long <= 2 * SPOKE_OFF) {
+    return;
+  }
+  const way = unit(to.x - from.x, to.y - from.y);
+  const a = ahead(from, way, SPOKE_OFF);
+  const b = ahead(to, way, -SPOKE_OFF);
+  clippedLine(painter, a, b, bodies, 0, 1.6, IRON, 0.5 * alpha);
+  clippedLine(painter, a, b, bodies, 0, 0.6, STEEL, 0.9 * alpha);
+}
+
+/**
+ * The holy feet: a low flash at a splashed foe's feet, Holy's light in its
+ * warm edge round a white core, and three ticks that stop under the body's
+ * middle. Never a ray, never the Paragon's gold.
+ */
+function paintHolyFeet(
+  painter: SignaturePainter,
+  feet: Point,
+  bodies: readonly BarBody[],
+  beat: { readonly out: number; readonly alpha: number },
+): void {
+  const { out, alpha } = beat;
+  const half = FEET_HALF * (0.6 + 0.4 * out);
+  const ring = ellipse(feet, half, FEET_FLAT);
+  if (!ring.some((p) => inBands(p, bodies))) {
+    painter.fillStyle(HOLY_LIGHT, 0.55 * alpha);
+    painter.fillPoints(ring, true);
+    painter.lineStyle(0.9, HOLY_EDGE, alpha);
+    painter.strokePoints(ring, true);
+    painter.fillStyle(HOLY_CORE, 0.95 * alpha);
+    painter.fillPoints(ellipse(feet, half * 0.45, FEET_FLAT), true);
+  }
+  for (const index of [-1, 0, 1]) {
+    const foot = { x: feet.x + index * half * 0.5, y: feet.y - half * FEET_FLAT * 0.3 };
+    const top = { x: foot.x, y: feet.y - FEET_TICK * (index === 0 ? 1 : 0.7) * out };
+    clippedLine(painter, foot, top, bodies, 0, 1.5, HOLY_EDGE, 0.7 * alpha);
+    clippedLine(painter, foot, top, bodies, 0, 0.7, HOLY_CORE, alpha);
+  }
+}
+
+/**
+ * Holy Spear's splash: a spoke from the struck target to each other struck
+ * hit and the holy feet under it. With no target struck there is no centre
+ * to guess: the feet alone.
+ */
+function paintHolySplash(painter: SignaturePainter, frame: ImpactFrame): void {
+  const beat = handover(frame);
+  if (beat === undefined) {
+    return;
+  }
+  const hits = struck(frame);
+  const target = hits.find((hit) => hit.targeted);
+  const splashed = hits.filter((hit) => !hit.targeted);
+  const bodies = hitBands(frame);
+  if (target !== undefined) {
+    for (const hit of splashed) {
+      paintSpoke(painter, target, hit, bodies, beat.alpha);
+    }
+  }
+  for (const hit of splashed) {
+    paintHolyFeet(painter, hit.at, bodies, beat);
+  }
+}
+
 /**
  * The bands every mark at a hit stays under: the hits' own, each with its
  * `tall`. The thrower's is left out: nothing of the land is drawn at the
@@ -532,29 +833,41 @@ export function landOf(
   return { hit, way, entry: entryOf(hit, way, low), bodies: hitBands(frame) };
 }
 
-/** A spear skill's look: the elite hairline, the payoff over its bite, E's crit flash, the low land and the tear. */
-export interface SpearLook {
-  readonly elite: boolean;
+/** A spear skill's look: its flight, the payoffs under and over its bite, E's crit flash, the low land and the tear. */
+export interface SpearLook extends SpearShot {
   readonly payoff?: SpearPayoff;
+  /** The payoff over the standing spear and its dot: board B's riders. */
+  readonly rider?: SpearPayoff;
   readonly crit: boolean;
+  /** Whether an interrupt pins the hand in place of the bite: Disrupting Throw's. */
+  readonly pins?: true;
   /** Whether the hit lands low: Maiming Spear's when it set it Crippled. */
   readonly low?: (hit: ImpactHit) => boolean;
   /** Whether the tear takes the dot's place: Barbed Spear's when it set it Bleeding. */
   readonly tear?: (land: SpearLand) => boolean;
 }
 
-/** Paints the bite on every struck hit: the chips, the payoff, the standing spear, the dot or the tear, the crit flash. */
+/**
+ * Paints the bite on each of `hits`, every struck one unless told: the chips,
+ * the payoff, the standing spear, the dot or the tear, the crit flash, the
+ * rider; the spear pin alone where it pins.
+ */
 export function paintSpearLand(
   painter: SignaturePainter,
   frame: ImpactFrame,
   look: SpearLook,
+  hits: readonly ImpactHit[] = struck(frame),
 ): void {
   const alpha = biteAlpha(frame.age, frame.reducedMotion);
   if (alpha <= 0) {
     return;
   }
-  for (const hit of struck(frame)) {
+  for (const hit of hits) {
     const land = landOf(painter, frame, hit, look.low?.(hit) ?? false);
+    if (look.pins === true && hit.interrupted) {
+      paintSpearPin(painter, frame, land, look.elite, alpha);
+      continue;
+    }
     paintChips(painter, land, alpha);
     look.payoff?.(painter, frame, land);
     paintStanding(painter, land, look.elite, alpha);
@@ -566,6 +879,7 @@ export function paintSpearLand(
     if (look.crit) {
       paintCrit(painter, frame, land);
     }
+    look.rider?.(painter, frame, land);
   }
 }
 
@@ -579,6 +893,17 @@ export function spearBounds(x: number, y: number): Box {
     top: y - 2 * CASTER_TALL - LAND_WIDE,
     right: x + LAND_WIDE,
     bottom: y + LAND_WIDE,
+  };
+}
+
+/** A splashed foe's box: its holy feet, and its spoke back to a target up to nearby. */
+function splashBounds(at: Point): Box {
+  const reach = AREA_NEARBY + LAND_WIDE;
+  return {
+    left: at.x - reach,
+    top: at.y - 2 * CASTER_TALL - reach,
+    right: at.x + reach,
+    bottom: at.y + reach,
   };
 }
 
@@ -597,7 +922,7 @@ function land(look: SpearLook): ImpactArt {
 
 /** A spear skill's signature: the flight and the land, its air art capped. */
 function spear(look: SpearLook): SkillSignature {
-  return capped({ projectile: flight(look.elite), impact: land(look) });
+  return capped({ projectile: flight(look), impact: land(look) });
 }
 
 // --- The seven --------------------------------------------------------------------------
@@ -626,3 +951,59 @@ export const CHEST_THUMPER = spear({ elite: false, crit: false, payoff: spearOpe
 
 /** Vicious Attack (#5734): the bite, E's crit flash on a critical, the opener on its Deep Wound. */
 export const VICIOUS_ATTACK = spear({ elite: false, crit: true, payoff: spearOpener });
+
+// --- The twelve (#5756) -----------------------------------------------------------------
+
+/** Board A's look, plain: what a throw with no field to show draws. */
+const PLAIN_SPEAR: SpearLook = { elite: false, crit: false };
+
+/** Wild Throw (#5756): the bite, the breaker when it took a stance. */
+export const WILD_THROW = spear({ ...PLAIN_SPEAR, rider: breakerPayoff });
+
+/** Stunning Strike (#5756), elite: the hairline, the daze when it set Dazed. */
+export const STUNNING_STRIKE = spear({ elite: true, crit: false, rider: dazePayoff });
+
+/** Harrier's Toss (#5756): plain; the bonus on a moving foe is the float's. */
+export const HARRIERS_TOSS = spear(PLAIN_SPEAR);
+
+/** Spear of Lightning (#5756): Air's violet on the blade and the smear's edges, the entry spark. */
+export const SPEAR_OF_LIGHTNING = spear({ ...PLAIN_SPEAR, element: LIGHTNING, rider: entrySpark });
+
+/** Blazing Spear (#5756): the flame on the blade and the smear's edges, the brand when it set Burning. */
+export const BLAZING_SPEAR = spear({ ...PLAIN_SPEAR, element: FLAME, rider: brandPayoff });
+
+/** Mighty Throw (#5756): the long smear and the call ahead, the bite. */
+export const MIGHTY_THROW = spear({ ...PLAIN_SPEAR, long: true });
+
+/** Unblockable Throw (#5756): plain; nothing marks what cannot happen to it. */
+export const UNBLOCKABLE_THROW = spear(PLAIN_SPEAR);
+
+/** Wearying Spear (#5756): plain; the Weakness on the Paragon is the renderer's cue. */
+export const WEARYING_SPEAR = spear(PLAIN_SPEAR);
+
+/** Disrupting Throw (#5756): the spear pin at the hand when it interrupted, the bite otherwise. */
+export const DISRUPTING_THROW = spear({ ...PLAIN_SPEAR, pins: true });
+
+/** Swift Javelin (#5756): plain; its speed is the sprite's. */
+export const SWIFT_JAVELIN = spear(PLAIN_SPEAR);
+
+/** Spear of Redemption (#5756): plain; a miss lands nowhere and draws nothing. */
+export const SPEAR_OF_REDEMPTION = spear(PLAIN_SPEAR);
+
+/** Holy Spear (#5756): the bite on its target only, the splash on every other struck foe. */
+export const HOLY_SPEAR = capped({
+  projectile: flight(PLAIN_SPEAR),
+  impact: {
+    ...land(PLAIN_SPEAR),
+    paintAir(painter, frame) {
+      paintHolySplash(painter, frame);
+      paintSpearLand(
+        painter,
+        frame,
+        PLAIN_SPEAR,
+        struck(frame).filter((hit) => hit.targeted),
+      );
+    },
+    hitBounds: splashBounds,
+  },
+});
