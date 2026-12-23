@@ -5,7 +5,8 @@ import { segment, type Segment } from "../geometry.js";
 import type * as Pathing from "../pathing.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { add, distance, vec2, type Vec2 } from "../vec2.js";
-import { MatchSimulation, REPLAN_GOAL_UNITS, type Participant } from "./simulation.js";
+import { MatchSimulation, type Participant } from "./simulation.js";
+import { REPLAN_GOAL_UNITS } from "./walk-planner.js";
 
 /**
  * A walker's route is kept from tick to tick (#1157): A* runs again only
