@@ -5,6 +5,7 @@ import { TEAM_FORMAT_VERSION } from "../apps/web/src/storage/team-transfer.js";
 import { encodeTeamCode } from "../apps/web/src/storage/team-code.js";
 import { STARTER_BUILDS } from "../packages/game-core/src/starter-builds.js";
 import { TICKET_TTL_MS } from "../packages/game-protocol/src/queue.js";
+import { paste } from "./helpers/clipboard.js";
 import { hudCorner, hudMenuRow } from "./helpers/hud-menu.js";
 import { joinFriend, lobbyWindow, openRail, shutLobbyWindow } from "./helpers/menu.js";
 import {
@@ -26,17 +27,6 @@ import { namePlayer, ownPlayerKey } from "./helpers/player.js";
 
 /** The second to fifth starter builds (#2554), each with a skill in its first slot. */
 const QUAD = STARTER_BUILDS.slice(1, 5);
-
-/** Paste `text` onto `target`, as Ctrl+V would. */
-async function paste(target: Locator, text: string): Promise<void> {
-  await target.evaluate((element, pasted) => {
-    const data = new DataTransfer();
-    data.setData("text/plain", pasted);
-    element.dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
-  }, text);
-}
 
 /** A team code of `members`, as Share writes one (see team-lobby.spec.ts). */
 function teamCode(name: string, members: readonly (typeof STARTER_BUILDS)[number][]): string {
