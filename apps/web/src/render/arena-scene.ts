@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 
-import type { MapAtmosphere, MapBounds, MapData, MapLighting } from "@vibewars/game-maps/schema";
+import type { MapAtmosphere, MapData, MapLighting } from "@vibewars/game-maps/schema";
 import type { CombatMessage } from "@vibewars/game-session";
 
 import {
@@ -108,16 +108,7 @@ import {
 } from "./stack-atlas.js";
 import { runInSteps, type Schedule, type Warmup } from "./warmup.js";
 import {
-  ARENA_BACKGROUND,
   BRIDGE_DUST_LOOK,
-  DECK_LIP,
-  pitFloor,
-  pitLip,
-  pitRampPalette,
-  pitWall,
-  tunnelMouth,
-  TUNNEL_MOUTH_STEPS,
-  WALL_STROKE,
   arenaPalette,
   type ArenaPalette,
   breakableLook,
@@ -143,27 +134,13 @@ import {
   occludersOf,
   overhangAt,
   pickSurface,
-  mouthBands,
-  type PitMouth,
-  mouthShadow,
   pitDrawing,
-  pitLipBands,
-  pitRim,
-  openEdges,
-  sharedDeckEdge,
   besideDropOff,
-  brokenLip,
-  rampDrawing,
-  rampFrame,
   RING_PATH,
   traceHiddenOutline,
   seenFrom,
   tunnelCoverBox,
   tunnelCoverPieces,
-  boxWithout,
-  segmentInBox,
-  tunnelFloor,
-  tunnelOutline,
   visibleTunnelOutlines,
   fadeTunnelOutline,
   tunnelsHolding,
@@ -586,14 +563,12 @@ import {
   litOverhangColours,
   litStructurePalette,
   baseTint,
-  structureTint,
 } from "./lighting-pass.js";
 import {
   bodyUnder,
   overhangAlpha,
   paintOverhang,
   paintStoneRim,
-  type OverhangCover,
   type OverhangPainter,
 } from "./overhang-art.js";
 import {
@@ -633,24 +608,14 @@ import {
 } from "./dark-chills.js";
 import { DECOR_TEXTURE_SCALE, DecorTextureKeys, decorBounds, packDecor } from "./decor-bake.js";
 import {
-  DECK_ART,
-  FADING_TOP_LOOKS,
-  SWITCHED_DECK_ART,
-  TRANSITION_ART,
-  deckLookColours,
-  deckPalette,
-  deckTile,
-  stairLook,
-  transitionPalette,
-  type DeckFrame,
-} from "./structure-art.js";
+  StructurePainter,
+  fillConvex,
+  shapeTriangles,
+  type TexturedWall,
+} from "./structure-painter.js";
+import { deckLookColours, deckPalette, transitionPalette } from "./structure-art.js";
 import {
-  EVERYWHERE,
   clipToBox,
-  clippedPainter,
-  coverPieces,
-  liftedCovers,
-  outlineArea,
   splitZones,
   wallPieces,
   type CoverPiece,
@@ -751,27 +716,13 @@ import {
   phaseProgressAt,
   zoneMarksBox,
 } from "./hazard-marks.js";
-import {
-  OUTSIDE_TILE,
-  outsideCover,
-  outsideFrame,
-  paintOutsideEdge,
-  paintOutsideTile,
-  type OutsidePainter,
-} from "./outside-land.js";
 import { groundBaker, type GroundRequest } from "./texture-pack/ground-bake.js";
 import { zoneMaterialKey, type ZoneBake, type ZoneMaterialArt } from "./zone-material.js";
 import { shoreMaterialOf, zoneMaterialOf } from "./zone-material-art.js";
-import {
-  groundTextures,
-  type GroundTextures,
-  type SurfaceTile,
-} from "./texture-pack/ground-textures.js";
-import { TILE } from "./texture-pack/materials.js";
+import { groundTextures, type GroundTextures } from "./texture-pack/ground-textures.js";
 import { CombatParticles } from "./combat-particles.js";
-import { boxOfPoints, faceShades, stencilSteps, type DrawnWall } from "./wall-tops.js";
+import { boxOfPoints, faceShades } from "./wall-tops.js";
 import { withZoneLights } from "./zone-light.js";
-import { shownFill } from "./cell-cover.js";
 import {
   AtmosphereParticles,
   fogArtOf,
@@ -888,27 +839,11 @@ const HEX_SHARD_RING = 8;
 /** A respawn's motes climb this close round its light column, px (#4662). */
 const RESPAWN_MOTE_SPREAD = 3;
 
-/** How far apart the side face's stacked outlines lay, in world units: where its top still ends. */
-const SIDE_FACE_SLICE = 2;
 /** How far outside the view a moving decor prop is still redrawn (#4013): a crown reaches this far. */
 const DECOR_VIEW_MARGIN = 80;
 /** The key of the image a knocked-down body's lying figure draws in (#4286), beside its standing one's. */
 const lyingImage = (id: string): string => `${id}#lying`;
 
-/** The cell, world units, a fill leaves out where a deck covers it (#3162), and how far past the deck's edge. */
-const SHOWN_FILL_CELL = 32;
-const SHOWN_FILL_MARGIN = 2;
-/** Line widths, in CSS px: a deck's lip and a wall's lit edge. */
-const DECK_LIP_WIDTH = 3;
-/** The dark of a drop-off's broken lip, under its pale crumbled edge (#3069). */
-const DROP_OFF_CRACK = 0x2a2420;
-const WALL_LIT_WIDTH = 2;
-/** A covered tunnel's outline (#3236, #4402): its line, in CSS px, and a grating slot's bars across it. */
-const TUNNEL_OUTLINE_WIDTH = 2;
-const GRATING_BARS = 3;
-/** A tunnel's mouth (#4814): its jambs' black and the shadow it casts on the pit's floor, at its darkest. */
-const MOUTH_JAMB_ALPHA = 0.35;
-const MOUTH_SHADOW_ALPHA = 0.35;
 /** Zone grounds made so far: each texture gets a key of its own, across maps and restarts. */
 let zoneGroundTextures = 0;
 
@@ -1126,8 +1061,6 @@ const IMPACT_OUTLINE_COLOUR = 0x0e1116;
  * cover a badge's top edge.
  */
 const GROUND_DEPTH = renderOrder({ kind: "ground-effect", layer: 0 });
-/** The land outside a ground outline (#3066): under the floor. */
-const OUTSIDE_DEPTH = renderOrder({ kind: "outside" });
 /** The floor's edge (#3484), over the ground. */
 const GRAIN_LINES_DEPTH = renderOrder({ kind: "ground-grain", part: "lines" });
 /** The wards on a lit map: over its light, which never darkens them (ADR-0052). */
@@ -1260,12 +1193,15 @@ export class ArenaScene extends Phaser.Scene {
   private zoneBakes: ReadonlyMap<string, ZoneBake> = new Map();
   /** Settles once the zones' materials `loadGround` asked for are in. */
   private zonesDone: Promise<void> = Promise.resolve();
-  /** The floor's grid and the outline's edge, over its grain (#3484). */
-  private floorLines: Phaser.GameObjects.Graphics | undefined;
+  /** Paints the map's structure (#5776); `drawMap` still says in which order. */
+  private readonly structurePainter = new StructurePainter({
+    scene: this,
+    arena: () => this.arena,
+    snapshot: () => this.snapshot,
+    surface: () => this.surface(),
+  });
   /** The grid, the arena's edge and the walls (#1353), over the wards; drawn when they change. */
   private mapGraphics: Phaser.GameObjects.Graphics | undefined;
-  /** The land outside a ground outline (#3066), while the map has one. */
-  private outside: OutsideLand | undefined;
   /** What `mapGraphics` shows; `undefined` until it is first drawn. */
   private drawnMap: MapLayer | undefined;
   /**
@@ -1334,19 +1270,6 @@ export class ArenaScene extends Phaser.Scene {
     readonly marks: Phaser.GameObjects.Graphics;
     readonly bar: Phaser.GameObjects.Graphics;
   }[] = [];
-  /** The static structure, one object per place in `renderOrder`. */
-  private readonly structureGraphics = new Map<number, Phaser.GameObjects.Graphics>();
-  /**
-   * The ground over each tunnel (#3234) and its seam over the paving
-   * (#3236), by its index: both faded while the local body is in it.
-   */
-  private readonly tunnelCovers = new Map<
-    number,
-    {
-      readonly ground: Phaser.GameObjects.Graphics;
-      readonly seam: Phaser.GameObjects.Graphics;
-    }
-  >();
   /**
    * Each decor prop that moves (#4013): a brazier's flame, a tree's
    * crown, a fern's fronds, each its own graphics, redrawn every frame.
@@ -1372,44 +1295,12 @@ export class ArenaScene extends Phaser.Scene {
       }
     | undefined;
   private readonly decorSheets = new DecorTextureKeys("decor");
-  /**
-   * Each overhang (#3293) and arch top (#3312) as drawn, and where it
-   * hangs: faded while a body is under it.
-   */
-  private coversDrawn: {
-    readonly cover: OverhangCover;
-    /** Its art, or the baked stone under a stone top (#4310). */
-    readonly graphics: Phaser.GameObjects.Graphics | Phaser.GameObjects.TileSprite;
-    /** The tunnel it is over, for a deck's top split by one (#3352): it fades with its cover too. */
-    readonly tunnel: number | undefined;
-    /** How far it has faded as an overhang, before the cut-away. */
-    overhang: number;
-  }[] = [];
-  /**
-   * What of the decks over each tunnel draws on its own (#3352), by the
-   * tunnel's index: tops and side faces, faded with its cover.
-   */
-  private readonly decksOverTunnels = new Map<number, Phaser.GameObjects.Graphics[]>();
-  /**
-   * What of the walls over each tunnel draws on its own (#3418, #4544):
-   * boxes, gates and the edges over their stone, faded with its cover and
-   * while its outline shows.
-   */
-  private readonly wallsOverTunnels = new Map<number, Phaser.GameObjects.Graphics[]>();
-  /** The wall-top texture sprites over each tunnel (#3808), faded as its walls are. */
-  private readonly wallTexturesOverTunnels = new Map<number, Phaser.GameObjects.TileSprite[]>();
-  /** The deck texture sprites over each tunnel (#3808), faded with its cover. */
-  private readonly deckTexturesOverTunnels = new Map<number, Phaser.GameObjects.TileSprite[]>();
-  /** The outside land's texture on the wall tops (#3808): stencils, sprites, light and edges. */
-  private wallTextures: Phaser.GameObjects.GameObject[] = [];
   /** The floor, map and structure graphics, cut to the camera every frame (#3240). */
   private readonly staticCull = new StaticGraphicsCull();
   /** Each lift's platform graphics (#3079), by depth: cleared and drawn every frame. */
   private readonly liftGraphics = new Map<number, Phaser.GameObjects.Graphics>();
   /** Each lift as its art draws it, in the snapshot's `lifts` order; set when the map is drawn. */
   private liftFrames: readonly { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
-  /** Each lift's landing pad (#4380), in the baked paving stone; set when the map is drawn. */
-  private liftPads: Phaser.GameObjects.TileSprite[] = [];
   /**
    * The map's water (#2984), built when the map changes: each body split
    * by the tunnel covers under it (#3350).
@@ -2898,7 +2789,7 @@ export class ArenaScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.DESTROY, () => {
       this.shutdown();
     });
-    this.floorLines = this.add.graphics().setDepth(GRAIN_LINES_DEPTH);
+    this.structurePainter.floorLines = this.add.graphics().setDepth(GRAIN_LINES_DEPTH);
     this.mapGraphics = this.add.graphics().setDepth(MAP_DEPTH);
     this.bands = Array.from({ length: CHARACTER_BANDS }, (_, band) => ({
       body: this.add.graphics().setDepth(renderOrder({ kind: "character", band, part: "body" })),
@@ -3626,13 +3517,13 @@ export class ArenaScene extends Phaser.Scene {
       fillStyle: (colour, alpha) => g.fillStyle(colour, alpha),
       lineStyle: (width, colour, alpha) => g.lineStyle(width, colour, alpha),
       fillShape: (shape) => {
-        this.fillShape(g, shape);
+        this.structurePainter.fillShape(g, shape);
       },
       strokeShape: (shape) => {
-        this.strokeShape(g, shape);
+        this.structurePainter.strokeShape(g, shape);
       },
       fillColumn: (shape, height, colour) => {
-        this.drawColumn(g, shape, 0, height, colour);
+        this.structurePainter.drawColumn(g, shape, 0, height, colour);
       },
       lineBetween: (x1, y1, x2, y2) => g.lineBetween(x1, y1, x2, y2),
     };
@@ -8117,7 +8008,7 @@ export class ArenaScene extends Phaser.Scene {
     const lighting = this.activeLighting();
     const textures = [
       (): void => {
-        this.drawOutside(structure.bounds, lighting);
+        this.structurePainter.drawOutside(structure.bounds, lighting);
       },
       (): void => {
         this.zoneGroundsOf(structure);
@@ -8197,7 +8088,7 @@ export class ArenaScene extends Phaser.Scene {
     const line = 1 / next.zoom;
     const palette = arenaPalette(next.structure);
     const { ground } = next.structure;
-    this.drawFloor(line);
+    this.structurePainter.drawFloor(line);
     this.environment ??= env2.layer(
       this,
       { left: 0, top: 0, right: this.arena.width, bottom: this.arena.height },
@@ -8225,7 +8116,7 @@ export class ArenaScene extends Phaser.Scene {
     this.environment.setTint(
       next.lighting === undefined ? 0xffffff : baseTint(next.lighting, false),
     );
-    this.drawOutside(next.structure.bounds, next.lighting);
+    this.structurePainter.drawOutside(next.structure.bounds, next.lighting);
     // env2 bakes every deck but the switched ones, which change in play.
     const decks = next.structure.decks.filter(({ switched }) => switched !== null);
     paintDeckShadows(
@@ -8235,13 +8126,13 @@ export class ArenaScene extends Phaser.Scene {
         translateCanvas: (x, y) => g.translateCanvas(x, y),
         fillStyle: (colour, alpha) => g.fillStyle(colour, alpha),
         fillShape: (shape) => {
-          this.fillShape(g, shape);
+          this.structurePainter.fillShape(g, shape);
         },
       },
       { ...next.structure, decks },
       next.lightShadows,
     );
-    for (const graphics of this.structureGraphics.values()) {
+    for (const graphics of this.structurePainter.structureGraphics.values()) {
       graphics.clear();
     }
     this.splitWater(next.structure);
@@ -8259,9 +8150,9 @@ export class ArenaScene extends Phaser.Scene {
         this.zonesOverTunnels.delete(at);
       }
     }
-    this.drawPits(next.structure, line, palette);
+    this.structurePainter.drawPits(next.structure, line, palette);
     const lifts: { readonly frame: LiftFrame; readonly upperLayer: number }[] = [];
-    this.dropLiftPads();
+    this.structurePainter.dropLiftPads();
     for (const transition of next.structure.transitions) {
       if (env2.drawsStair(transition, ground)) {
         continue;
@@ -8273,20 +8164,20 @@ export class ArenaScene extends Phaser.Scene {
         transition.from,
       );
       if (transition.lift === null) {
-        this.drawRamp(next.structure, transition, line, lit);
+        this.structurePainter.drawRamp(next.structure, transition, line, lit);
       } else {
         const frame = liftFrame(next.structure, transition, line, lit);
         const upperLayer = Math.max(transition.from, transition.to);
-        this.drawLiftPad(frame, upperLayer, transition, next.lighting);
-        liftShaft(this.structureAt({ kind: "ramp", upperLayer }), frame);
+        this.structurePainter.drawLiftPad(frame, upperLayer, transition, next.lighting);
+        liftShaft(this.structurePainter.structureAt({ kind: "ramp", upperLayer }), frame);
         lifts.push({ frame, upperLayer });
       }
     }
     this.liftFrames = lifts;
-    for (const { graphics } of this.coversDrawn) {
+    for (const { graphics } of this.structurePainter.coversDrawn) {
       graphics.destroy();
     }
-    this.coversDrawn = [];
+    this.structurePainter.coversDrawn = [];
     for (const { prop, graphics } of this.decorMoving) {
       // A moving tall prop went with the covers.
       if (!tallDecor(prop.kind)) {
@@ -8294,22 +8185,22 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     this.decorMoving = [];
-    for (const graphics of [...this.decksOverTunnels.values()].flat()) {
+    for (const graphics of [...this.structurePainter.decksOverTunnels.values()].flat()) {
       graphics.destroy();
     }
-    this.decksOverTunnels.clear();
-    for (const graphics of [...this.wallsOverTunnels.values()].flat()) {
+    this.structurePainter.decksOverTunnels.clear();
+    for (const graphics of [...this.structurePainter.wallsOverTunnels.values()].flat()) {
       graphics.destroy();
     }
-    this.wallsOverTunnels.clear();
+    this.structurePainter.wallsOverTunnels.clear();
     for (const sprite of [
-      ...[...this.wallTexturesOverTunnels.values()].flat(),
-      ...[...this.deckTexturesOverTunnels.values()].flat(),
+      ...[...this.structurePainter.wallTexturesOverTunnels.values()].flat(),
+      ...[...this.structurePainter.deckTexturesOverTunnels.values()].flat(),
     ]) {
       sprite.destroy();
     }
-    this.wallTexturesOverTunnels.clear();
-    this.deckTexturesOverTunnels.clear();
+    this.structurePainter.wallTexturesOverTunnels.clear();
+    this.structurePainter.deckTexturesOverTunnels.clear();
     const covers = tunnelCoverBoxes(next.structure);
     // What each wall draws, by layer, for its top's and faces' textures (#3808, #4310).
     const drawnWalls = new Map<number, TexturedWall[]>();
@@ -8318,7 +8209,7 @@ export class ArenaScene extends Phaser.Scene {
     };
     for (const wall of next.walls) {
       const held = deckHeldBy(wall, next.structure);
-      const g = this.structureAt(
+      const g = this.structurePainter.structureAt(
         held === undefined
           ? { kind: "wall", layer: wall.layer }
           : { kind: "support", deckLayer: held.layer },
@@ -8341,9 +8232,9 @@ export class ArenaScene extends Phaser.Scene {
         // Over Map 2.0's baked walls, on its own depth (#5204).
         const shut =
           over !== undefined
-            ? this.wallOverTunnel(over, wall.layer)
+            ? this.structurePainter.wallOverTunnel(over, wall.layer)
             : env2.drawsWall(wall.layer, ground)
-              ? this.structureAt({ kind: "door", layer: wall.layer })
+              ? this.structurePainter.structureAt({ kind: "door", layer: wall.layer })
               : g;
         shut.save();
         shut.translateCanvas(0, -base);
@@ -8364,22 +8255,22 @@ export class ArenaScene extends Phaser.Scene {
       if (held === undefined) {
         const top = base + WALL_HEIGHT;
         if (over !== undefined) {
-          this.drawWallBoxOverTunnels(g, wall, base, line, lit, pieces);
+          this.structurePainter.drawWallBoxOverTunnels(g, wall, base, line, lit, pieces);
           for (const piece of pieces) {
             drawn(wall.layer, texturedWall(wall, base, top, lit, piece));
           }
         } else {
-          this.drawWallBox(g, wall, base, line, lit);
+          this.structurePainter.drawWallBox(g, wall, base, line, lit);
           drawn(wall.layer, texturedWall(wall, base, top, lit, undefined));
         }
       } else {
         const depth = renderOrder({ kind: "support", deckLayer: held.layer });
         const hidden = deckCovers(next.structure, next.walls, depth);
         const high = deckSideLow(held, next.walls, ground);
-        this.drawColumn(g, wall, base, high, lit.support, false, hidden);
+        this.structurePainter.drawColumn(g, wall, base, high, lit.support, false, hidden);
       }
     }
-    this.drawWallTextures(drawnWalls, line, next.lighting);
+    this.structurePainter.drawWallTextures(drawnWalls, line, next.lighting);
     // Each breakable wall's material, cracks and fall, worked out once per
     // map drawn; `drawBreakables` draws it every frame it changes (#3370).
     const look = breakableLook(next.structure);
@@ -8423,7 +8314,7 @@ export class ArenaScene extends Phaser.Scene {
     for (const light of next.structure.lighting?.lights ?? []) {
       const key = lightMarkKey(light.id);
       if (key !== undefined) {
-        const g = this.structureAt({ kind: "light-mark", layer: light.layer });
+        const g = this.structurePainter.structureAt({ kind: "light-mark", layer: light.layer });
         g.save();
         g.translateCanvas(0, -elevationOf(light.layer, ground));
         LIGHT_MARK_ART[key](g, light.position);
@@ -8431,7 +8322,7 @@ export class ArenaScene extends Phaser.Scene {
       }
     }
     for (const deck of [...decks, ...next.structure.downDecks]) {
-      this.drawDeck(
+      this.structurePainter.drawDeck(
         next.structure,
         deck,
         next.walls,
@@ -8457,7 +8348,7 @@ export class ArenaScene extends Phaser.Scene {
     );
     this.drawOverhangs(next.structure, next.lighting, line);
     for (const dropOff of next.structure.dropOffs) {
-      this.drawDropOff(dropOff, ground, line);
+      this.structurePainter.drawDropOff(dropOff, ground, line);
     }
     this.mapOccluders = occludersOf(next.walls, next.structure);
     this.occluders = [
@@ -8467,13 +8358,16 @@ export class ArenaScene extends Phaser.Scene {
     this.drawnMap = next;
     this.drawDecor(next.structure, next.walls, next.lighting);
     this.staticCull.capture([
-      ...(this.floorLines === undefined ? [] : [this.floorLines]),
+      ...(this.structurePainter.floorLines === undefined ? [] : [this.structurePainter.floorLines]),
       g,
-      ...this.structureGraphics.values(),
-      ...[...this.tunnelCovers.values()].flatMap(({ ground, seam }) => [ground, seam]),
-      ...[...this.decksOverTunnels.values()].flat(),
-      ...[...this.wallsOverTunnels.values()].flat(),
-      ...this.coversDrawn.flatMap(({ graphics }) =>
+      ...this.structurePainter.structureGraphics.values(),
+      ...[...this.structurePainter.tunnelCovers.values()].flatMap(({ ground, seam }) => [
+        ground,
+        seam,
+      ]),
+      ...[...this.structurePainter.decksOverTunnels.values()].flat(),
+      ...[...this.structurePainter.wallsOverTunnels.values()].flat(),
+      ...this.structurePainter.coversDrawn.flatMap(({ graphics }) =>
         graphics instanceof Phaser.GameObjects.Graphics ? [graphics] : [],
       ),
     ]);
@@ -8581,7 +8475,7 @@ export class ArenaScene extends Phaser.Scene {
       this.alt?.held() === true,
       this.heldBelow(),
     );
-    for (const [at, { ground, seam }] of this.tunnelCovers) {
+    for (const [at, { ground, seam }] of this.structurePainter.tunnelCovers) {
       const target = inside.has(at) ? TUNNEL_CUTAWAY_ALPHA : 1;
       const alpha = ground.alpha;
       if (alpha !== target) {
@@ -8596,17 +8490,17 @@ export class ArenaScene extends Phaser.Scene {
       seam.setAlpha(outline);
       seam.visible = outline > 0;
       this.vignette?.fadeTunnel(at, ground.alpha);
-      for (const piece of this.decksOverTunnels.get(at) ?? []) {
+      for (const piece of this.structurePainter.decksOverTunnels.get(at) ?? []) {
         piece.setAlpha(ground.alpha);
       }
-      for (const sprite of this.deckTexturesOverTunnels.get(at) ?? []) {
+      for (const sprite of this.structurePainter.deckTexturesOverTunnels.get(at) ?? []) {
         sprite.setAlpha(ground.alpha);
       }
       // A wall over it also fades while its outline shows (#4544), so the
       // outline is not under it; what is under the ground over it stays hidden.
       const walls = [
-        ...(this.wallsOverTunnels.get(at) ?? []),
-        ...(this.wallTexturesOverTunnels.get(at) ?? []),
+        ...(this.structurePainter.wallsOverTunnels.get(at) ?? []),
+        ...(this.structurePainter.wallTexturesOverTunnels.get(at) ?? []),
       ];
       const wallTarget = inside.has(at) || shown ? TUNNEL_CUTAWAY_ALPHA : 1;
       const wallAlpha = walls[0]?.alpha ?? wallTarget;
@@ -8628,7 +8522,10 @@ export class ArenaScene extends Phaser.Scene {
     for (const [id, { graphics }] of this.breakableDrawings) {
       const tunnels = this.breakableStyle?.walls.get(id)?.tunnels ?? [];
       graphics.setAlpha(
-        Math.min(1, ...tunnels.map((at) => this.tunnelCovers.get(at)?.ground.alpha ?? 1)),
+        Math.min(
+          1,
+          ...tunnels.map((at) => this.structurePainter.tunnelCovers.get(at)?.ground.alpha ?? 1),
+        ),
       );
     }
   }
@@ -8639,12 +8536,14 @@ export class ArenaScene extends Phaser.Scene {
    * footprint is empty. At once under reduced motion.
    */
   private fadeOverhangs(dt: number): void {
-    for (const drawn of this.coversDrawn) {
+    for (const drawn of this.structurePainter.coversDrawn) {
       const covering = bodyUnder(drawn.cover, this.drawnActors, this.liftOf);
       drawn.overhang = overhangAlpha(drawn.overhang, covering, dt, this.reducedMotion);
       // A top over a tunnel takes the lower of its fade and the cut-away's (#3352).
       const cut =
-        drawn.tunnel === undefined ? 1 : (this.tunnelCovers.get(drawn.tunnel)?.ground.alpha ?? 1);
+        drawn.tunnel === undefined
+          ? 1
+          : (this.structurePainter.tunnelCovers.get(drawn.tunnel)?.ground.alpha ?? 1);
       const next = Math.min(drawn.overhang, cut);
       if (next !== drawn.graphics.alpha) {
         drawn.graphics.setAlpha(next);
@@ -8708,7 +8607,7 @@ export class ArenaScene extends Phaser.Scene {
         );
       paintDecor(graphics, decorCommands(prop, colours, this.now, this.reducedMotion), tint, lift);
       if (tall) {
-        this.coversDrawn.push({
+        this.structurePainter.coversDrawn.push({
           cover: { layer: prop.layer + 1, outline: decorOutline(prop), top: lift },
           graphics,
           tunnel: undefined,
@@ -8779,7 +8678,7 @@ export class ArenaScene extends Phaser.Scene {
       bake(renderOrder(item), () => ({ commands, tint, lift }));
       return;
     }
-    paintDecor(this.overTunnel(over, item), commands, tint, lift);
+    paintDecor(this.structurePainter.overTunnel(over, item), commands, tint, lift);
   }
 
   /**
@@ -8890,16 +8789,26 @@ export class ArenaScene extends Phaser.Scene {
       const graphics = this.overhangGraphics(depth, top, (painter) => {
         paintOverhang(painter, overhang.look, overhang.footprint, colours, line);
       });
-      this.coversDrawn.push({ cover, graphics, tunnel: undefined, overhang: 1 });
+      this.structurePainter.coversDrawn.push({ cover, graphics, tunnel: undefined, overhang: 1 });
       if (overhang.look === "stone") {
         const stone = this.overhangStone(overhang.footprint, top, depth);
         if (stone !== undefined) {
-          this.coversDrawn.push({ cover, graphics: stone, tunnel: undefined, overhang: 1 });
+          this.structurePainter.coversDrawn.push({
+            cover,
+            graphics: stone,
+            tunnel: undefined,
+            overhang: 1,
+          });
         }
         const rim = this.overhangGraphics(depth, top, (painter) => {
           paintStoneRim(painter, overhang.footprint, colours, line);
         });
-        this.coversDrawn.push({ cover, graphics: rim, tunnel: undefined, overhang: 1 });
+        this.structurePainter.coversDrawn.push({
+          cover,
+          graphics: rim,
+          tunnel: undefined,
+          overhang: 1,
+        });
       }
     }
   }
@@ -8917,7 +8826,7 @@ export class ArenaScene extends Phaser.Scene {
       fillStyle: (colour, alpha) => graphics.fillStyle(colour, alpha),
       lineStyle: (width, colour, alpha) => graphics.lineStyle(width, colour, alpha),
       fillShape: (shape) => {
-        this.fillShape(graphics, shape);
+        this.structurePainter.fillShape(graphics, shape);
       },
       fillCircle: (x, y, radius) => graphics.fillCircle(x, y, radius),
       lineBetween: (ax, ay, bx, by) => graphics.lineBetween(ax, ay, bx, by),
@@ -8945,14 +8854,18 @@ export class ArenaScene extends Phaser.Scene {
     }
     const [x, y] = [Math.floor(box.left) - 1, Math.floor(box.top) - 1];
     const [w, h] = [Math.ceil(box.right) + 1 - x, Math.ceil(box.bottom) + 1 - y];
-    this.stencilRegion(depth, 1, (g) => g.fillRect(x, y, w, h));
-    this.stencilRegion(depth, 0, (g) => {
+    this.structurePainter.stencilRegion(depth, 1, (g) => g.fillRect(x, y, w, h));
+    this.structurePainter.stencilRegion(depth, 0, (g) => {
       for (const corners of lifted) {
         fillConvex(g, corners);
       }
     });
-    const sprite = this.tiledSprite({ x, y, w, h }, this.surface().decks.stone, depth);
-    this.stencilRegion(depth, 0, (g) => g.fillRect(x, y, w, h));
+    const sprite = this.structurePainter.tiledSprite(
+      { x, y, w, h },
+      this.surface().decks.stone,
+      depth,
+    );
+    this.structurePainter.stencilRegion(depth, 0, (g) => g.fillRect(x, y, w, h));
     return sprite;
   }
 
@@ -9021,978 +8934,12 @@ export class ArenaScene extends Phaser.Scene {
     });
   }
 
-  /**
-   * A lift's landing pad (#4380): the baked paving stone over its box,
-   * lit where it stands as its structure's colours are, under its rim and
-   * frame. Dropped when the map is drawn again.
-   */
-  private drawLiftPad(
-    frame: LiftFrame,
-    upperLayer: number,
-    transition: MapStructure["transitions"][number],
-    lighting: MapLighting | undefined,
-  ): void {
-    const { left, top, right, bottom, foot } = frame;
-    const pad = this.tiledSprite(
-      { x: left, y: top - foot, w: right - left, h: bottom - top },
-      this.surface().paving,
-      renderOrder({ kind: "lift-pad", upperLayer }),
-    );
-    if (lighting !== undefined) {
-      pad.setTint(structureTint(lighting, transition.area, transition.from));
-    }
-    this.liftPads.push(pad);
-  }
-
-  /** Drops the lifts' landing pads, if any. */
-  private dropLiftPads(): void {
-    for (const pad of this.liftPads) {
-      pad.destroy();
-    }
-    this.liftPads = [];
-  }
-
-  /** The static graphics at `item`'s place in the draw order. */
-  private structureAt(item: RenderItem): Phaser.GameObjects.Graphics {
-    const depth = renderOrder(item);
-    let graphics = this.structureGraphics.get(depth);
-    if (graphics === undefined) {
-      graphics = this.add.graphics().setDepth(depth);
-      this.structureGraphics.set(depth, graphics);
-    }
-    return graphics;
-  }
-
-  /** A ramp sloping from its lower layer's height to its upper's, chevrons pointing uphill. */
-  private drawRamp(
-    structure: MapStructure,
-    ramp: MapStructure["transitions"][number],
-    line: number,
-    lit: ArenaPalette,
-  ): void {
-    const upperLayer = Math.max(ramp.from, ramp.to);
-    // A ramp up out of a pit draws in it, under the ground's near lip (#2973).
-    const g = this.structureAt(
-      upperLayer > structure.ground ? { kind: "ramp", upperLayer } : { kind: "pit" },
-    );
-    // It darkens from the rim to the pit's floor, no lit ramp in a hole (#5137).
-    const inPit = Math.min(ramp.from, ramp.to) < structure.ground;
-    const palette = inPit ? pitRampPalette(lit) : lit;
-    const look = stairLook(structure, ramp);
-    const drawing = rampDrawing(structure, ramp);
-    g.fillStyle(palette.slab, 1);
-    this.fillFan(g, drawing.side);
-    g.fillStyle(palette.rampTop, 1);
-    this.fillFan(g, drawing.slope);
-    TRANSITION_ART[ramp.look](g, {
-      drawing,
-      frame: rampFrame(structure, ramp),
-      line,
-      palette,
-      stair: inPit ? { ...look, tread: palette.rampTop, foot: palette.rampChevron } : look,
-    });
-  }
-
-  /** Fills the convex outline `points`, as triangles from its first. */
-  private fillFan(g: Phaser.GameObjects.Graphics, points: readonly Vec2[]): void {
-    const [first] = points;
-    if (first === undefined) {
-      return;
-    }
-    for (let i = 1; i + 1 < points.length; i += 1) {
-      const [b, c] = [points[i], points[i + 1]];
-      if (b !== undefined && c !== undefined) {
-        g.fillTriangle(first.x, first.y, b.x, b.y, c.x, c.y);
-      }
-    }
-  }
-
-  /**
-   * A deck at its layer's height, its side face reaching down one layer,
-   * drawn as its look (#3067).
-   */
-  private drawDeck(
-    structure: MapStructure,
-    deck: MapStructure["decks"][number],
-    walls: readonly RenderableWall[],
-    line: number,
-    palette: ArenaPalette,
-    covers: readonly TunnelCoverBox[],
-  ): void {
-    const { ground } = structure;
-    const art = DECK_ART[deck.look];
-    const frame: DeckFrame = {
-      footprint: deck.footprint,
-      open: openEdges(structure, deck),
-      top: elevationOf(deck.layer, ground),
-      low: deckSideLow(deck, walls, ground),
-      base: elevationOf(deck.layer - 1, ground),
-      line,
-      palette,
-    };
-    const pieces =
-      deck.layer > ground
-        ? coverPieces(shapeOutline(deck.footprint), EVERYWHERE, liftedCovers(covers, frame.top))
-        : [];
-    if (pieces.some(({ tunnel, outline }) => tunnel !== undefined && outlineArea(outline) > 0)) {
-      this.drawDeckOverTunnels(structure, deck, frame, pieces);
-      return;
-    }
-    const switched = deck.switched;
-    if (switched !== null && !switched.up) {
-      // Gone down (#3068): nothing spans it but what is left of it.
-      const face = this.structureAt({ kind: "deck", deckLayer: deck.layer });
-      face.save();
-      face.translateCanvas(0, -frame.top);
-      if (switched.hinge !== null) {
-        SWITCHED_DECK_ART.raised(face, frame, switched.hinge);
-      } else if (deck.look === "bridge-plank" && switched.afterCrossings === null) {
-        SWITCHED_DECK_ART.cut(face, frame);
-      } else {
-        SWITCHED_DECK_ART.fallen(face, frame);
-      }
-      face.restore();
-      return;
-    }
-    const side = this.structureAt({ kind: "side-face", deckLayer: deck.layer });
-    this.drawColumn(side, deck.footprint, frame.low, frame.top, palette.slab, true);
-    art.side(side, frame);
-    const face = this.deckTop(deck, frame.top);
-    face.save();
-    face.translateCanvas(0, -frame.top);
-    this.deckTexture(deck, frame.top, shapeTriangles(deck.footprint), undefined);
-    face.lineStyle(line, palette.wallStroke, 1);
-    const outline = shapeOutline(deck.footprint);
-    outline.forEach((from, k) => {
-      const to = outline[(k + 1) % outline.length] ?? from;
-      if (!sharedDeckEdge(structure, deck, from, to)) {
-        face.lineBetween(from.x, from.y, to.x, to.y);
-      }
-    });
-    face.lineStyle(line * DECK_LIP_WIDTH, DECK_LIP, 1);
-    for (const { from, to } of southFacingEdges(deck.footprint)) {
-      face.lineBetween(from.x, from.y, to.x, to.y);
-    }
-    art.top(face, frame);
-    if (switched !== null && switched.afterCrossings !== null && switched.cracks > 0) {
-      SWITCHED_DECK_ART.cracks(face, frame, switched.cracks, switched.afterCrossings);
-    }
-    face.restore();
-  }
-
-  /**
-   * A deck over a tunnel (#3352), drawn as `drawDeck` draws it but in
-   * pieces: what is over each tunnel, its top and the stretch of its side
-   * faces in front of it, in graphics of its own that fade with that
-   * tunnel's cover; the rest where the deck would draw whole. Every piece
-   * is the whole deck's art clipped to its box, so they meet with no seam.
-   */
-  private drawDeckOverTunnels(
-    structure: MapStructure,
-    deck: MapStructure["decks"][number],
-    frame: DeckFrame,
-    pieces: readonly CoverPiece[],
-  ): void {
-    const art = DECK_ART[deck.look];
-    const { palette, line } = frame;
-    const switched = deck.switched;
-    const down = switched !== null && !switched.up;
-    const tops = new Map<number | undefined, Phaser.GameObjects.Graphics>();
-    const topOf = (tunnel: number | undefined): Phaser.GameObjects.Graphics => {
-      let top = tops.get(tunnel);
-      if (top === undefined) {
-        top =
-          tunnel === undefined
-            ? down
-              ? this.structureAt({ kind: "deck", deckLayer: deck.layer })
-              : this.deckTop(deck, frame.top)
-            : this.deckTopOverTunnel(deck, frame.top, tunnel, down);
-        tops.set(tunnel, top);
-      }
-      return top;
-    };
-    for (const piece of pieces) {
-      const face = topOf(piece.tunnel);
-      const painter = clippedPainter(face, piece.box);
-      face.save();
-      face.translateCanvas(0, -frame.top);
-      if (switched !== null && !switched.up) {
-        if (switched.hinge !== null) {
-          SWITCHED_DECK_ART.raised(painter, frame, switched.hinge);
-        } else if (deck.look === "bridge-plank" && switched.afterCrossings === null) {
-          SWITCHED_DECK_ART.cut(painter, frame);
-        } else {
-          SWITCHED_DECK_ART.fallen(painter, frame);
-        }
-        face.restore();
-        continue;
-      }
-      const area: RenderableShape = { kind: "polygon", points: piece.outline };
-      if (outlineArea(piece.outline) > 0) {
-        this.deckTexture(deck, frame.top, shapeTriangles(area), piece.tunnel);
-      }
-      painter.lineStyle(line, palette.wallStroke, 1);
-      for (const [from, to] of piece.shore) {
-        if (sharedDeckEdge(structure, deck, from, to)) {
-          continue;
-        }
-        painter.lineBetween(from.x, from.y, to.x, to.y);
-      }
-      painter.lineStyle(line * DECK_LIP_WIDTH, DECK_LIP, 1);
-      for (const { from, to } of southFacingEdges(deck.footprint)) {
-        painter.lineBetween(from.x, from.y, to.x, to.y);
-      }
-      art.top(painter, frame);
-      if (switched !== null && switched.afterCrossings !== null && switched.cracks > 0) {
-        SWITCHED_DECK_ART.cracks(painter, frame, switched.cracks, switched.afterCrossings);
-      }
-      face.restore();
-    }
-    if (down) {
-      return;
-    }
-    for (const { tunnel, box } of sideStretches(deck.footprint, pieces)) {
-      const side =
-        tunnel === undefined
-          ? this.structureAt({ kind: "side-face", deckLayer: deck.layer })
-          : this.overTunnel(tunnel, { kind: "side-face", deckLayer: deck.layer });
-      const painter = clippedPainter(side, box);
-      painter.fillStyle(palette.slab, 1);
-      for (const [a, b, c, d] of sweptEdges(deck.footprint, frame.low, frame.top)) {
-        if (a !== undefined && b !== undefined && c !== undefined && d !== undefined) {
-          painter.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-          painter.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
-        }
-      }
-      art.side(painter, frame);
-    }
-  }
-
-  /**
-   * The graphics the top of `deck` over `tunnel` draws in (#3352): faded
-   * with the tunnel's cover, and as an overhang too for a top walked under.
-   */
-  private deckTopOverTunnel(
-    deck: MapStructure["decks"][number],
-    top: number,
-    tunnel: number,
-    down: boolean,
-  ): Phaser.GameObjects.Graphics {
-    const item: RenderItem = { kind: "deck", deckLayer: deck.layer };
-    if (down || !FADING_TOP_LOOKS.has(deck.look)) {
-      return this.overTunnel(tunnel, item);
-    }
-    const graphics = this.add.graphics().setDepth(renderOrder(item));
-    this.coversDrawn.push({
-      cover: { layer: deck.layer, outline: shapeOutline(deck.footprint), top },
-      graphics,
-      tunnel,
-      overhang: 1,
-    });
-    return graphics;
-  }
-
-  /** New graphics at `item`'s place in the draw order, faded with `tunnel`'s cover (#3352). */
-  private overTunnel(tunnel: number, item: RenderItem): Phaser.GameObjects.Graphics {
-    const graphics = this.add.graphics().setDepth(renderOrder(item));
-    const over = this.decksOverTunnels.get(tunnel) ?? [];
-    over.push(graphics);
-    this.decksOverTunnels.set(tunnel, over);
-    return graphics;
-  }
-
-  /** Graphics of its own for a wall over `tunnel`, at its layer's wall depth (#4544). */
-  private wallOverTunnel(tunnel: number, layer: number): Phaser.GameObjects.Graphics {
-    const graphics = this.add.graphics().setDepth(renderOrder({ kind: "wall", layer }));
-    this.wallsOverTunnels.set(tunnel, [...(this.wallsOverTunnels.get(tunnel) ?? []), graphics]);
-    return graphics;
-  }
-
-  /**
-   * The graphics `deck`'s top draws in: its layer's, or its own for a top
-   * walked under, faded as an overhang is while a body is under it (#3312).
-   */
-  private deckTop(deck: MapStructure["decks"][number], top: number): Phaser.GameObjects.Graphics {
-    const item: RenderItem = { kind: "deck", deckLayer: deck.layer };
-    if (!FADING_TOP_LOOKS.has(deck.look)) {
-      return this.structureAt(item);
-    }
-    const graphics = this.add.graphics().setDepth(renderOrder(item));
-    this.coversDrawn.push({
-      cover: { layer: deck.layer, outline: shapeOutline(deck.footprint), top },
-      graphics,
-      tunnel: undefined,
-      overhang: 1,
-    });
-    return graphics;
-  }
-
-  /**
-   * A drop-off (#3069) as a broken lip on its deck's edge: the crumbled
-   * stretch you can step off, where the rest of the edge is whole.
-   */
-  private drawDropOff(
-    dropOff: MapStructure["dropOffs"][number],
-    ground: number,
-    line: number,
-  ): void {
-    const face = this.structureAt({ kind: "deck", deckLayer: dropOff.layer });
-    const lip = brokenLip(dropOff.from, dropOff.to, dropOff.deck);
-    face.save();
-    face.translateCanvas(0, -elevationOf(dropOff.layer, ground));
-    face.lineStyle(line * DECK_LIP_WIDTH, DROP_OFF_CRACK, 1);
-    face.strokePoints(lip.map((point) => new Phaser.Math.Vector2(point.x, point.y)));
-    face.lineStyle(line, DECK_LIP, 1);
-    face.strokePoints(lip.map((point) => new Phaser.Math.Vector2(point.x, point.y)));
-    face.restore();
-  }
-
-  /**
-   * Each pit sunk a step (#2973): its floor, its far wall with the mouths
-   * of the tunnels leaving it, under whoever is in it. The ground in front
-   * of it and over each tunnel then draws as a deck of the ground's layer,
-   * so it covers them, each tunnel's seam over its paving (#3236).
-   */
-  private drawPits(structure: MapStructure, line: number, palette: ArenaPalette): void {
-    for (const [at, { ground, seam }] of this.tunnelCovers) {
-      if (at >= structure.tunnels.length) {
-        ground.destroy();
-        seam.destroy();
-        this.tunnelCovers.delete(at);
-      }
-    }
-    if (structure.pits.length === 0 && structure.tunnels.length === 0) {
-      return;
-    }
-    const pit = this.structureAt({ kind: "pit" });
-    // Over the ramp down into the pit, which runs into its tunnel (#4814).
-    const mouths = this.structureAt({ kind: "pit-mouth" });
-    const rim = this.structureAt({ kind: "pit-rim", deckLayer: structure.ground });
-    // Under its cover, seen only while that is cut away (#3234); a pit draws over it.
-    // A tunnel's floor is the ground's: its roof, and the light under it, make it dark (#3329).
-    const tunnelGround = palette.floor ?? ARENA_BACKGROUND;
-    pit.fillStyle(tunnelGround, 1);
-    for (const tunnel of structure.tunnels) {
-      this.fillFan(pit, tunnelFloor(structure, tunnel));
-    }
-    const floor = pitFloor(palette);
-    for (const each of structure.pits) {
-      const drawing = pitDrawing(structure, each);
-      // A polygon pit's rim has coves: its floor and wall are not convex (#4703).
-      const fill = (points: readonly Vec2[]): void => {
-        if (each.footprint.kind === "polygon") {
-          pit.fillPoints(
-            points.map(({ x, y }) => new Phaser.Math.Vector2(x, y)),
-            true,
-          );
-        } else {
-          this.fillFan(pit, points);
-        }
-      };
-      pit.fillStyle(pitWall(palette), 1);
-      fill(drawing.farWall);
-      pit.fillStyle(floor, 1);
-      fill(drawing.floor);
-      for (const mouth of drawing.mouths) {
-        this.drawMouth(mouths, mouth);
-      }
-      // Where a tunnel runs on north, its floor shows, lit by its layer (#3329).
-      pit.fillStyle(tunnelGround, 1);
-      for (const passage of drawing.passages) {
-        this.fillFan(pit, passage);
-      }
-      // Its near lip is env2's ground (#5094); its rim carries the lip (#5137):
-      // the ground lit where the light falls on it, the dark edge on top.
-      rim.fillStyle(pitLip(palette), 1);
-      for (const band of pitLipBands(pitRim(structure, each), line * 3)) {
-        rim.fillPoints(
-          band.map(({ x, y }) => new Phaser.Math.Vector2(x, y)),
-          true,
-        );
-      }
-      rim.lineStyle(line, palette.wallStroke, 1);
-      this.strokeShape(rim, each.footprint);
-    }
-    for (const [at, tunnel] of structure.tunnels.entries()) {
-      let drawn = this.tunnelCovers.get(at);
-      if (drawn === undefined) {
-        const deckLayer = structure.ground;
-        drawn = {
-          ground: this.add.graphics().setDepth(renderOrder({ kind: "tunnel-cover", deckLayer })),
-          seam: this.add
-            .graphics()
-            .setDepth(renderOrder({ kind: "tunnel-seam", deckLayer }))
-            .setAlpha(0)
-            .setVisible(false),
-        };
-        this.tunnelCovers.set(at, drawn);
-      }
-      drawn.ground.clear();
-      drawn.seam.clear();
-      // Its ground is env2's (#5094): this cover stays, unfilled, for the cut-away's alpha.
-      this.drawTunnelSeam(drawn.seam, structure, tunnel, line, palette);
-    }
-  }
-
-  /**
-   * A tunnel's mouth in a pit (#4814): a soft shadow on the floor in front
-   * of it, then `TUNNEL_MOUTH_STEPS` of black over the ramp, darkening from
-   * that floor to the wall, each a band of `mouthBands`, and its jambs
-   * darker still.
-   */
-  private drawMouth(g: Phaser.GameObjects.Graphics, mouth: PitMouth): void {
-    const shadow = mouthShadow(mouth);
-    const [far, near] = mouth.wall === "east" ? [0, MOUTH_SHADOW_ALPHA] : [MOUTH_SHADOW_ALPHA, 0];
-    g.fillGradientStyle(0, 0, 0, 0, far, near, far, near).fillRect(
-      shadow.left,
-      shadow.top,
-      shadow.right - shadow.left,
-      shadow.bottom - shadow.top,
-    );
-    for (const [at, band] of mouthBands(mouth).entries()) {
-      g.fillStyle(0x000000, TUNNEL_MOUTH_STEPS[at] ?? 1).fillRect(
-        band.left,
-        band.top,
-        band.right - band.left,
-        band.bottom - band.top,
-      );
-    }
-    g.fillStyle(0x000000, MOUTH_JAMB_ALPHA);
-    for (const jamb of mouth.jambs) {
-      g.fillRect(jamb.left, jamb.top, jamb.right - jamb.left, jamb.bottom - jamb.top);
-    }
-  }
-
-  /**
-   * The outline a covered tunnel shows while Alt is held (#3236, #4402):
-   * one line where a body in it is drawn, and grating slots along its
-   * middle, in the biome's rock, so from above it reads as a passage
-   * running under. Each hole its shafts go down by (#3329) is left open.
-   */
-  private drawTunnelSeam(
-    g: Phaser.GameObjects.Graphics,
-    structure: MapStructure,
-    tunnel: MapStructure["tunnels"][number],
-    line: number,
-    palette: ArenaPalette,
-  ): void {
-    const seam = tunnelOutline(structure, tunnel);
-    g.lineStyle(line * TUNNEL_OUTLINE_WIDTH, palette.wallLit, 1);
-    for (const { from, to } of seam.edges) {
-      g.lineBetween(from.x, from.y, to.x, to.y);
-    }
-    for (const slot of seam.slots) {
-      g.fillStyle(tunnelMouth(palette), 1);
-      this.fillFan(g, slot);
-      g.lineStyle(line * WALL_LIT_WIDTH, palette.wallFace, 1);
-      const [nw, ne, se, sw] = slot;
-      if (nw === undefined || ne === undefined || se === undefined || sw === undefined) {
-        continue;
-      }
-      // Bars across the slot's long side, its south edge lit.
-      const lengthwise = ne.x - nw.x < sw.y - nw.y;
-      for (let bar = 1; bar <= GRATING_BARS; bar += 1) {
-        const at = bar / (GRATING_BARS + 1);
-        if (lengthwise) {
-          const y = nw.y + (sw.y - nw.y) * at;
-          g.lineBetween(nw.x, y, ne.x, y);
-        } else {
-          const x = nw.x + (ne.x - nw.x) * at;
-          g.lineBetween(x, nw.y, x, sw.y);
-        }
-      }
-      g.lineStyle(line, palette.wallLit, 1);
-      g.lineBetween(sw.x, sw.y, se.x, se.y);
-    }
-  }
-
-  /**
-   * `shape` stacked from lift `low` up to `high`: a side face, or a pillar.
-   * A `capped` column has `shape` drawn opaque at `high` after it, a deck
-   * or a wall's top: its own top is all under that, so it is only its
-   * south sides, swept the whole way up (#3162). Of an uncapped one's top,
-   * what `hidden` covers is left out.
-   */
-  private drawColumn(
-    g: Phaser.GameObjects.Graphics,
-    shape: RenderableShape,
-    low: number,
-    high: number,
-    colour: number,
-    capped = false,
-    hidden: readonly (readonly Vec2[])[] = [],
-  ): void {
-    if (high <= low) {
-      return;
-    }
-    // Up to the last of the outlines it once stacked, so nothing it shows moves.
-    const top = low + (Math.ceil((high - low) / SIDE_FACE_SLICE) - 1) * SIDE_FACE_SLICE;
-    g.fillStyle(colour, 1);
-    if (!capped) {
-      g.save();
-      g.translateCanvas(0, -top);
-      this.fillShapeShown(
-        g,
-        shape,
-        hidden.map((outline) => outline.map(({ x, y }) => ({ x, y: y + top }))),
-      );
-      g.restore();
-    }
-    // A parallelogram each: two triangles, never a path Phaser earcuts every frame.
-    // A top cut round what is hidden meets its sides edge to part of an
-    // edge, which leaves pixels between them: the sides reach into it.
-    const reach = capped ? high : hidden.length > 0 ? top + 1 : top;
-    for (const [a, b, c, d] of sweptEdges(shape, low, reach)) {
-      if (a !== undefined && b !== undefined && c !== undefined && d !== undefined) {
-        g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-        g.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
-      }
-    }
-  }
-
-  private drawFlatWall(
-    g: Phaser.GameObjects.Graphics,
-    wall: RenderableWall,
-    line: number,
-    palette: ArenaPalette,
-  ): void {
-    g.fillStyle(palette.wallTop, 1);
-    g.lineStyle(line, palette.wallStroke, 1);
-    this.fillShape(g, wall);
-    this.strokeShape(g, wall);
-  }
-
-  /** A wall with height: its front face, its top, and a lit edge along the top's front. */
-  private drawWallBox(
-    g: Phaser.GameObjects.Graphics,
-    wall: RenderableWall,
-    base: number,
-    line: number,
-    palette: ArenaPalette,
-  ): void {
-    const top = base + WALL_HEIGHT;
-    this.drawColumn(g, wall, base, top, palette.wallFace, true);
-    g.save();
-    g.translateCanvas(0, -top);
-    this.drawFlatWall(g, wall, line, palette);
-    g.lineStyle(line * WALL_LIT_WIDTH, palette.wallLit, 1);
-    for (const { from, to } of southFacingEdges(wall)) {
-      g.lineBetween(from.x, from.y, to.x, to.y);
-    }
-    g.restore();
-  }
-
-  /**
-   * A wall box split by the tunnel covers it draws over (#3418): the art of
-   * `drawWallBox`, lifts taken off, drawn once through each piece's box,
-   * its part over a tunnel into graphics faded with that tunnel's cover.
-   * A cut meets the next piece's exactly, so the wall shows no seam.
-   */
-  private drawWallBoxOverTunnels(
-    g: Phaser.GameObjects.Graphics,
-    wall: RenderableWall,
-    base: number,
-    line: number,
-    palette: ArenaPalette,
-    pieces: readonly WallPiece[],
-  ): void {
-    const top = base + WALL_HEIGHT;
-    const triangles = shapeTriangles(wall);
-    for (const { tunnel, box } of pieces) {
-      const painter = clippedPainter(
-        tunnel === undefined ? g : this.wallOverTunnel(tunnel, wall.layer),
-        box,
-      );
-      painter.fillStyle(palette.wallFace, 1);
-      for (const [a, b, c, d] of sweptEdges(wall, base, top)) {
-        if (a !== undefined && b !== undefined && c !== undefined && d !== undefined) {
-          painter.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-          painter.fillTriangle(a.x, a.y, c.x, c.y, d.x, d.y);
-        }
-      }
-      painter.fillStyle(palette.wallTop, 1);
-      for (const [a, b, c] of triangles) {
-        if (a !== undefined && b !== undefined && c !== undefined) {
-          painter.fillTriangle(a.x, a.y - top, b.x, b.y - top, c.x, c.y - top);
-        }
-      }
-      painter.lineStyle(line, palette.wallStroke, 1);
-      const outline = shapeOutline(wall);
-      outline.forEach((from, at) => {
-        const to = outline[(at + 1) % outline.length] ?? from;
-        painter.lineBetween(from.x, from.y - top, to.x, to.y - top);
-      });
-      painter.lineStyle(line * WALL_LIT_WIDTH, palette.wallLit, 1);
-      for (const { from, to } of southFacingEdges(wall)) {
-        painter.lineBetween(from.x, from.y - top, to.x, to.y - top);
-      }
-    }
-  }
-
-  /**
-   * The biome's baked stone on the walls (#3808, #4310): per layer, its
-   * faces as they show into the stencil, one tiled sprite of the face tile
-   * through it, shaded darker to their foot and by each wall's light; then
-   * its tops, one sprite of the top tile, each wall's light multiplied
-   * over, and the top's stroke and lit edge drawn again over the texture.
-   * A wall's pieces over a tunnel are a group of their own, faded with its
-   * cover.
-   */
-  private drawWallTextures(
-    layers: ReadonlyMap<number, readonly TexturedWall[]>,
-    line: number,
-    lighting: MapLighting | undefined,
-  ): void {
-    this.dropWallTextures();
-    const { face, top } = this.surface();
-    for (const [layer, walls] of layers) {
-      // A piece over a tunnel draws after the whole layer, in graphics of its own.
-      const ordered = [
-        ...walls.filter(({ drawn }) => drawn.group === undefined),
-        ...walls.filter(({ drawn }) => drawn.group !== undefined),
-      ];
-      const depth = renderOrder({ kind: "wall-texture", layer });
-      const stone = ordered.filter(({ drawn }) => drawn.textured);
-      for (const group of new Set(stone.map(({ drawn }) => drawn.group))) {
-        const mine = stone.filter(({ drawn }) => drawn.group === group);
-        const box = boxOfPoints(...mine.flatMap(({ drawn }) => [...drawn.faces, ...drawn.top]));
-        if (box === undefined) {
-          continue;
-        }
-        const [x, y] = [Math.floor(box.left) - 1, Math.floor(box.top) - 1];
-        const [w, h] = [Math.ceil(box.right) + 1 - x, Math.ceil(box.bottom) + 1 - y];
-        const region = (value: number, fill: (g: Phaser.GameObjects.Graphics) => void): void => {
-          this.stencilRegion(depth, value, fill);
-        };
-        const sprites: Phaser.GameObjects.TileSprite[] = [];
-        const faded: Phaser.GameObjects.Graphics[] = [];
-        const textured = (part: "faces" | "top", tile: SurfaceTile): void => {
-          region(1, (g) => g.fillRect(x, y, w, h));
-          for (const step of stencilSteps(
-            ordered.map(({ drawn }) => drawn),
-            group,
-            part,
-          )) {
-            region(step.open ? 0 : 1, (g) => {
-              for (const polygon of step.polygons) {
-                fillConvex(g, polygon);
-              }
-            });
-          }
-          sprites.push(this.tiledSprite({ x, y, w, h }, tile, depth));
-        };
-        textured("faces", face);
-        const shade = this.add.graphics().setDepth(depth).setBlendMode(Phaser.BlendModes.MULTIPLY);
-        for (const { drawn, shades, wall } of mine) {
-          const light = lighting === undefined ? 0xffffff : structureTint(lighting, wall, layer);
-          drawn.faces.forEach((polygon, at) => {
-            const lit = (shades[at] ?? []).map((share) => multiplyColour(light, greyOf(share)));
-            shadeFan(shade, polygon, lit);
-          });
-        }
-        faded.push(shade);
-        textured("top", top);
-        if (lighting !== undefined) {
-          const light = this.add
-            .graphics()
-            .setDepth(depth)
-            .setBlendMode(Phaser.BlendModes.MULTIPLY);
-          for (const { drawn, wall } of mine) {
-            light.fillStyle(structureTint(lighting, wall, layer), 1);
-            for (const polygon of drawn.top) {
-              fillConvex(light, polygon);
-            }
-          }
-          faded.push(light);
-        }
-        const edges = this.add.graphics().setDepth(depth);
-        for (const { wall, top: lift, lit } of mine) {
-          edges.save();
-          edges.translateCanvas(0, -lift);
-          edges.lineStyle(line, lit.wallStroke, 1);
-          this.strokeShape(edges, wall);
-          edges.lineStyle(line * WALL_LIT_WIDTH, lit.wallLit, 1);
-          for (const { from, to } of southFacingEdges(wall)) {
-            edges.lineBetween(from.x, from.y, to.x, to.y);
-          }
-          edges.restore();
-        }
-        faded.push(edges);
-        region(0, (g) => g.fillRect(x, y, w, h));
-        if (group === undefined) {
-          this.wallTextures.push(...sprites, ...faded);
-        } else {
-          this.wallsOverTunnels.set(group, [...(this.wallsOverTunnels.get(group) ?? []), ...faded]);
-          this.wallTexturesOverTunnels.set(group, [
-            ...(this.wallTexturesOverTunnels.get(group) ?? []),
-            ...sprites,
-          ]);
-        }
-      }
-    }
-  }
-
-  /**
-   * A stencil step at `depth`: what `fill` covers set to `value`, 0 to let
-   * the sprites after it show there, 1 to shut them out. Dropped with the
-   * walls' textures.
-   */
-  private stencilRegion(
-    depth: number,
-    value: number,
-    fill: (g: Phaser.GameObjects.Graphics) => void,
-  ): void {
-    const g = this.make.graphics({}, false);
-    g.fillStyle(0xffffff, 1);
-    fill(g);
-    this.wallTextures.push(
-      this.add
-        .stencil(0, 0, [g], { stencilLayerMode: "clearRegion", stencilClearValue: value })
-        .setDepth(depth),
-    );
-  }
-
-  /**
-   * `tile` over the box at (x, y) at `depth`, in world units and laid from
-   * the world's origin, so the stones of two walls or decks meet (#4310).
-   * A box drawn `lift` above where it stands is laid from where it stands,
-   * so a top over the same stone a layer down does not read as glass (#4680).
-   */
-  private tiledSprite(
-    box: { readonly x: number; readonly y: number; readonly w: number; readonly h: number },
-    tile: SurfaceTile,
-    depth: number,
-    lift = 0,
-  ): Phaser.GameObjects.TileSprite {
-    const k = tile.scale / TILE;
-    return this.add
-      .tileSprite(box.x, box.y, box.w, box.h, tile.key)
-      .setOrigin(0, 0)
-      .setTileScale(k, k)
-      .setTilePosition(box.x / k, (box.y + lift) / k)
-      .setDepth(depth);
-  }
-
-  /**
-   * The baked top of `deck` where `triangles` cover it: the deck stone
-   * (#4310), or its look's boards, logs, tiles, earth or snow (#4713). A
-   * tiled sprite through a stencil of them, under the deck's outline and
-   * art. It fades with `tunnel`'s cover, and as an overhang for a top
-   * walked under, as its art does.
-   */
-  private deckTexture(
-    deck: MapStructure["decks"][number],
-    top: number,
-    triangles: readonly (readonly Vec2[])[],
-    tunnel: number | undefined,
-  ): void {
-    const lifted = triangles.map((corners) => corners.map(({ x, y }) => ({ x, y: y - top })));
-    const box = boxOfPoints(...lifted);
-    if (box === undefined) {
-      return;
-    }
-    const depth = renderOrder({ kind: "deck-texture", deckLayer: deck.layer });
-    const [x, y] = [Math.floor(box.left) - 1, Math.floor(box.top) - 1];
-    const [w, h] = [Math.ceil(box.right) + 1 - x, Math.ceil(box.bottom) + 1 - y];
-    this.stencilRegion(depth, 1, (g) => g.fillRect(x, y, w, h));
-    this.stencilRegion(depth, 0, (g) => {
-      for (const corners of lifted) {
-        fillConvex(g, corners);
-      }
-    });
-    const sprite = this.tiledSprite(
-      { x, y, w, h },
-      this.surface().decks[deckTile(deck.look, deck.footprint)],
-      depth,
-      top,
-    );
-    this.stencilRegion(depth, 0, (g) => g.fillRect(x, y, w, h));
-    if (FADING_TOP_LOOKS.has(deck.look)) {
-      this.coversDrawn.push({
-        cover: { layer: deck.layer, outline: shapeOutline(deck.footprint), top },
-        graphics: sprite,
-        tunnel,
-        overhang: 1,
-      });
-    } else if (tunnel !== undefined) {
-      this.deckTexturesOverTunnels.set(tunnel, [
-        ...(this.deckTexturesOverTunnels.get(tunnel) ?? []),
-        sprite,
-      ]);
-    } else {
-      this.wallTextures.push(sprite);
-    }
-  }
-
-  /** Drops the walls' and decks' textures drawn last, if any. */
-  private dropWallTextures(): void {
-    for (const object of this.wallTextures) {
-      object.destroy();
-    }
-    this.wallTextures = [];
-  }
-
-  private fillShape(g: Phaser.GameObjects.Graphics, wall: RenderableShape): void {
-    if (wall.kind === "rect") {
-      g.fillRect(wall.x, wall.y, wall.width, wall.height);
-      return;
-    }
-    for (const [a, b, c] of shapeTriangles(wall)) {
-      if (a !== undefined && b !== undefined && c !== undefined) {
-        g.fillTriangle(a.x, a.y, b.x, b.y, c.x, c.y);
-      }
-    }
-  }
-
-  /**
-   * `shape` filled but where `hidden`, in the same coordinates (#3162):
-   * what decks drawn after it cover anyway, so the floor or a cliff under
-   * a terrace does not cost a frame twice.
-   */
-  private fillShapeShown(
-    g: Phaser.GameObjects.Graphics,
-    shape: RenderableShape,
-    hidden: readonly (readonly Vec2[])[],
-  ): void {
-    if (hidden.length === 0) {
-      this.fillShape(g, shape);
-      return;
-    }
-    const { boxes, pieces } = shownFill(
-      shapeOutline(shape),
-      shapeTriangles(shape),
-      hidden,
-      SHOWN_FILL_CELL,
-      SHOWN_FILL_MARGIN,
-    );
-    for (const { x, y, width, height } of boxes) {
-      g.fillRect(x, y, width, height);
-    }
-    for (const piece of pieces) {
-      this.fillFan(g, piece);
-    }
-  }
-
-  private strokeShape(g: Phaser.GameObjects.Graphics, wall: RenderableShape): void {
-    if (wall.kind === "rect") {
-      g.strokeRect(wall.x, wall.y, wall.width, wall.height);
-      return;
-    }
-    const points = wall.points.map((p) => new Phaser.Math.Vector2(p.x, p.y));
-    g.strokePoints(points, true);
-  }
-
-  /**
-   * The floor's edge, under the water and the ward circles on it (#2984),
-   * over the floor `drawGrain` lays in its material (#4309): the arena's
-   * rectangle edged in `wall-stroke`, or on a map with a ground outline
-   * (#3066) that outline traced. It is on `floorLines`, over the floor's
-   * grain (#3484).
-   */
-  private drawFloor(line: number): void {
-    const lines = this.floorLines;
-    if (lines === undefined) {
-      return;
-    }
-    lines.clear();
-    const { bounds } = this.snapshot.structure;
-    if (bounds.kind === "rect") {
-      const { width, height } = this.arena;
-      lines.lineStyle(line, WALL_STROKE, 1);
-      lines.strokeRect(0, 0, width, height);
-    } else {
-      paintOutsideEdge(
-        {
-          lineStyle: (width, colour, alpha) => lines.lineStyle(width, colour, alpha),
-          strokeOutline: (points) => {
-            this.strokeShape(lines, { kind: "polygon", points });
-          },
-          strokeLine: (points) => {
-            lines.strokePoints(
-              points.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
-              false,
-            );
-          },
-          fillStyle: (colour, alpha) => lines.fillStyle(colour, alpha),
-          fillPolygon: (points) => {
-            lines.fillPoints(
-              points.map((p) => new Phaser.Math.Vector2(p.x, p.y)),
-              true,
-            );
-          },
-        },
-        bounds.outside,
-        bounds.outline,
-        bounds.rim,
-      );
-    }
-  }
-
-  /**
-   * The land outside the ground's outline (#3066), under the floor: tiled
-   * sprites over the rectangle where the floor leaves it showing (#3162),
-   * lit there by the light map, and four round it, which no light map
-   * covers, so tinted by the map's ambient and sun instead. Built once
-   * per outline.
-   */
-  private drawOutside(bounds: MapBounds, lighting: MapLighting | undefined): void {
-    if (this.outside?.bounds !== bounds) {
-      this.dropOutside();
-      if (bounds.kind === "outline") {
-        this.outside = this.buildOutside(bounds);
-      }
-    }
-    const tint = lighting === undefined ? 0xffffff : baseTint(lighting, false);
-    for (const band of this.outside?.frame ?? []) {
-      band.setTint(tint);
-    }
-  }
-
   /** The map's baked ground (#4309); drawing before `loadGround` baked it is a bug. */
   private surface(): GroundTextures {
     if (this.ground === undefined) {
       throw new Error("ground: drawn before loadGround baked it");
     }
     return this.ground;
-  }
-
-  private buildOutside(bounds: OutlineBounds): OutsideLand {
-    const key = `outside-${bounds.outside}`;
-    if (!this.textures.exists(key)) {
-      const painter = this.make.graphics({}, false);
-      paintOutsideTile(outsidePainter(painter), bounds.outside);
-      painter.generateTexture(key, OUTSIDE_TILE, OUTSIDE_TILE);
-      painter.destroy();
-    }
-    // Each tiled from the world's origin, so the four bands and the
-    // rectangle meet without a seam.
-    const tiled = (x: number, y: number, w: number, h: number): Phaser.GameObjects.TileSprite =>
-      this.add
-        .tileSprite(x, y, w, h, key)
-        .setOrigin(0, 0)
-        .setTilePosition(x, y)
-        .setDepth(OUTSIDE_DEPTH);
-    const { width, height } = this.arena;
-    return {
-      bounds,
-      inside: outsideCover(bounds.outline, width, height).map((box) =>
-        tiled(box.x, box.y, box.width, box.height),
-      ),
-      frame: outsideFrame(width, height).map((band) =>
-        tiled(band.x, band.y, band.width, band.height),
-      ),
-    };
-  }
-
-  /** Drops the land outside the outline drawn last, if any. */
-  private dropOutside(): void {
-    if (this.outside === undefined) {
-      return;
-    }
-    for (const band of [...this.outside.inside, ...this.outside.frame]) {
-      band.destroy();
-    }
-    this.outside = undefined;
   }
 
   /**
@@ -10197,12 +9144,12 @@ export class ArenaScene extends Phaser.Scene {
         const fill = zoneFillAlpha(look, this.now, this.reducedMotion);
         if (pieces.length <= 1) {
           g.fillStyle(look.fill, fill);
-          this.fillShape(g, zone.area);
+          this.structurePainter.fillShape(g, zone.area);
         }
         for (const { outline, graphics } of pieces.length <= 1 ? [] : pieces) {
           if (outline.length >= 3) {
             graphics.fillStyle(look.fill, fill);
-            this.fillShape(graphics, { kind: "polygon", points: outline });
+            this.structurePainter.fillShape(graphics, { kind: "polygon", points: outline });
           }
         }
       } else if (painted.art !== undefined) {
@@ -10244,7 +9191,7 @@ export class ArenaScene extends Phaser.Scene {
           look.edge,
           hazard === "boulder" ? 0.4 : 1,
         );
-        this.strokeShape(g, drawn);
+        this.structurePainter.strokeShape(g, drawn);
       }
       if (zone.kind === "draining-spire") {
         this.drawSpire(g, drawn, line);
@@ -10280,7 +9227,7 @@ export class ArenaScene extends Phaser.Scene {
 
   /** How far tunnel `at`'s cover is cut away (#3272): its alpha, 1 when none or none is given. */
   private cutAwayOf(at: number | undefined): number {
-    return at === undefined ? 1 : (this.tunnelCovers.get(at)?.ground.alpha ?? 1);
+    return at === undefined ? 1 : (this.structurePainter.tunnelCovers.get(at)?.ground.alpha ?? 1);
   }
 
   /**
@@ -10446,7 +9393,7 @@ export class ArenaScene extends Phaser.Scene {
   /** A draining spire (#3028): a faint violet ring on its edge; its obelisk stands in its painted ground. */
   private drawSpire(g: Phaser.GameObjects.Graphics, area: RenderableShape, line: number): void {
     g.lineStyle(ZONE_EDGE_WIDTH * 3 * line, SPIRE_LOOK.ring, SPIRE_LOOK.ringAlpha);
-    this.strokeShape(g, area);
+    this.structurePainter.strokeShape(g, area);
   }
 
   /**
@@ -10673,10 +9620,10 @@ export class ArenaScene extends Phaser.Scene {
     this.heldAtlas?.destroy();
     this.heldAtlas = undefined;
     this.heldImages.clear();
-    this.dropOutside();
+    this.structurePainter.dropOutside();
     this.dropZoneGrounds();
-    this.dropWallTextures();
-    this.dropLiftPads();
+    this.structurePainter.dropWallTextures();
+    this.structurePainter.dropLiftPads();
     this.environment?.destroy();
     this.environment = undefined;
     this.dropDecorBake();
@@ -10735,10 +9682,10 @@ export class ArenaScene extends Phaser.Scene {
       },
       lineBetween: (x1, y1, x2, y2) => g.lineBetween(x1, y1, x2, y2),
       fillOutline: (outline) => {
-        this.fillShape(g, { kind: "polygon", points: outline });
+        this.structurePainter.fillShape(g, { kind: "polygon", points: outline });
       },
       strokeOutline: (outline) => {
-        this.strokeShape(g, { kind: "polygon", points: outline });
+        this.structurePainter.strokeShape(g, { kind: "polygon", points: outline });
       },
     };
   }
@@ -10798,7 +9745,7 @@ export class ArenaScene extends Phaser.Scene {
       fillStyle: (colour, alpha) => g.fillStyle(colour, alpha),
       lineStyle: (width, colour, alpha) => g.lineStyle(width, colour, alpha),
       fillOutline: (outline) => {
-        this.fillShape(g, { kind: "polygon", points: outline });
+        this.structurePainter.fillShape(g, { kind: "polygon", points: outline });
       },
       lineBetween: (x1, y1, x2, y2) => g.lineBetween(x1, y1, x2, y2),
       strokeEllipse: (x, y, width, height) => g.strokeEllipse(x, y, width, height),
@@ -10806,65 +9753,6 @@ export class ArenaScene extends Phaser.Scene {
         outline.map((a, k) => [a, outline[(k + 1) % outline.length] ?? a] as const),
     };
   }
-}
-
-/** Fills convex `polygon` as a fan of triangles. */
-function fillConvex(g: Phaser.GameObjects.Graphics, polygon: readonly Vec2[]): void {
-  const [first, ...rest] = polygon;
-  if (first === undefined) {
-    return;
-  }
-  for (let at = 0; at + 1 < rest.length; at += 1) {
-    const [b, c] = [rest[at], rest[at + 1]];
-    if (b !== undefined && c !== undefined) {
-      g.fillTriangle(first.x, first.y, b.x, b.y, c.x, c.y);
-    }
-  }
-}
-
-/**
- * Fills convex `polygon` as a fan of triangles, each corner in its own
- * colour of `colours`, blended across: a wall face's shade (#4310).
- */
-function shadeFan(
-  g: Phaser.GameObjects.Graphics,
-  polygon: readonly Vec2[],
-  colours: readonly number[],
-): void {
-  const [first, ...rest] = polygon;
-  const [head = 0xffffff, ...tail] = colours;
-  if (first === undefined) {
-    return;
-  }
-  for (let at = 0; at + 1 < rest.length; at += 1) {
-    const [b, c] = [rest[at], rest[at + 1]];
-    if (b !== undefined && c !== undefined) {
-      // A triangle takes the top-left, top-right and bottom-left colours, corner by corner.
-      const [cb = head, cc = head] = [tail[at], tail[at + 1]];
-      g.fillGradientStyle(head, cb, cc, cc, 1);
-      g.fillTriangle(first.x, first.y, b.x, b.y, c.x, c.y);
-    }
-  }
-}
-
-/** The grey `share` of white. */
-function greyOf(share: number): number {
-  const v = Math.round(Math.max(0, Math.min(1, share)) * 255);
-  return (v << 16) | (v << 8) | v;
-}
-
-/**
- * A wall as its textures need it (#3808, #4310): what it draws, how
- * bright each corner of each of its faces is, where its top is, and its
- * lit colours.
- */
-interface TexturedWall {
-  readonly drawn: DrawnWall;
-  /** Per face in `drawn.faces`, per corner: `faceShades`. */
-  readonly shades: readonly (readonly number[])[];
-  readonly wall: RenderableWall;
-  readonly top: number;
-  readonly lit: ArenaPalette;
 }
 
 /**
@@ -10907,30 +9795,6 @@ function texturedWall(
 }
 
 /**
- * `shape` as triangles, corner by corner. A polygon is triangulated here,
- * once per map, and filled as triangles: Phaser earcuts a `fillPoints`
- * path again on every frame it renders (#1353).
- */
-function shapeTriangles(shape: RenderableShape): readonly (readonly Vec2[])[] {
-  const points = shapeOutline(shape);
-  const corners =
-    shape.kind === "rect"
-      ? [0, 1, 2, 0, 2, 3]
-      : Phaser.Geom.Polygon.Earcut(points.flatMap((p) => [p.x, p.y]));
-  const triangles: (readonly Vec2[])[] = [];
-  for (let i = 0; i + 2 < corners.length; i += 3) {
-    const triangle = [corners[i], corners[i + 1], corners[i + 2]].flatMap((index) => {
-      const corner = index === undefined ? undefined : points[index];
-      return corner === undefined ? [] : [corner];
-    });
-    if (triangle.length === 3) {
-      triangles.push(triangle);
-    }
-  }
-  return triangles;
-}
-
-/**
  * The rectangle `width` by `height` less `outline`, as triangles: the
  * outline is a hole in it (#3484).
  */
@@ -10962,9 +9826,6 @@ export function outsideTriangles(
   return triangles;
 }
 
-/** A map's bounds when they are an outline. */
-type OutlineBounds = Extract<MapBounds, { readonly kind: "outline" }>;
-
 /** The map's ground, baked off the main thread in one worker for the session (#4309). */
 const bakeGroundOffThread = groundBaker();
 
@@ -10975,29 +9836,6 @@ const bakeGroundOffThread = groundBaker();
 async function environmentFor(mapId: string): Promise<Environment2> {
   const { mapEnvironment2 } = await import("./environment/env2.js");
   return mapEnvironment2(mapId);
-}
-
-/** The land outside a ground outline (#3066), tiled. */
-interface OutsideLand {
-  readonly bounds: OutlineBounds;
-  /** Over the rectangle where the floor leaves it showing (#3162), under the floor. */
-  readonly inside: readonly Phaser.GameObjects.TileSprite[];
-  /** Round the rectangle, out to the margin. */
-  readonly frame: readonly Phaser.GameObjects.TileSprite[];
-}
-
-/** `g` as the painter an outside tile is drawn through. */
-function outsidePainter(g: Phaser.GameObjects.Graphics): OutsidePainter {
-  return {
-    fillStyle: (colour, alpha) => g.fillStyle(colour, alpha),
-    lineStyle: (width, colour, alpha) => g.lineStyle(width, colour, alpha),
-    fillRect: (x, y, width, height) => g.fillRect(x, y, width, height),
-    fillCircle: (x, y, radius) => g.fillCircle(x, y, radius),
-    fillEllipse: (x, y, width, height) => g.fillEllipse(x, y, width, height),
-    strokeEllipse: (x, y, width, height) => g.strokeEllipse(x, y, width, height),
-    fillTriangle: (x1, y1, x2, y2, x3, y3) => g.fillTriangle(x1, y1, x2, y2, x3, y3),
-    lineBetween: (x1, y1, x2, y2) => g.lineBetween(x1, y1, x2, y2),
-  };
 }
 
 /** Each layer's painter, made once: a body is painted every frame. */
@@ -11095,44 +9933,6 @@ function tracePath(g: Phaser.GameObjects.Graphics, points: readonly Point[], clo
   if (closed) {
     g.closePath();
   }
-}
-
-/**
- * Where a split deck's side faces draw (#3352): a side face stands in
- * front of the deck, lifted off its south edge, so it goes with the piece
- * that edge runs through, cut by x alone. Each south edge's stretch over a
- * tunnel is a band of the plane, top to bottom, for that tunnel's piece;
- * where two overlap the earlier owns it, and the rest is the deck's.
- */
-function sideStretches(
-  footprint: RenderableShape,
-  pieces: readonly CoverPiece[],
-): readonly { readonly tunnel: number | undefined; readonly box: Box }[] {
-  const owned: Box[] = [];
-  const over = pieces.flatMap(({ tunnel, box }) =>
-    tunnel === undefined
-      ? []
-      : southFacingEdges(footprint).flatMap(({ from, to }) => {
-          const share = segmentInBox(from, to, box);
-          if (share === undefined) {
-            return [];
-          }
-          const xs = share.map((t) => from.x + (to.x - from.x) * t);
-          const band: Box = {
-            left: Math.min(...xs),
-            top: -Infinity,
-            right: Math.max(...xs),
-            bottom: Infinity,
-          };
-          if (band.right <= band.left) {
-            return [];
-          }
-          const bands = boxWithout(band, owned).map((piece) => ({ tunnel, box: piece }));
-          owned.push(band);
-          return bands;
-        }),
-  );
-  return [...over, ...boxWithout(EVERYWHERE, owned).map((box) => ({ tunnel: undefined, box }))];
 }
 
 /**
