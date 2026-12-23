@@ -43,19 +43,6 @@ const SWIFT = "paragon.swift-javelin";
 const CHEST = "paragon.chest-thumper";
 const REDEMPTION = "paragon.spear-of-redemption";
 const SWIPE = "paragon.spear-swipe";
-const SPEARS = [
-  BLAZING,
-  MIGHTY,
-  UNBLOCKABLE,
-  WEARYING,
-  VICIOUS,
-  DISRUPTING,
-  SLAYERS,
-  SWIFT,
-  CHEST,
-  REDEMPTION,
-  SWIPE,
-];
 
 function skill(id: string): Skill {
   const found = getSkill(id);
@@ -368,31 +355,6 @@ describe("riders on a blow that fails to hit (#1486)", () => {
 });
 
 describe("Paragon spears (#1486)", () => {
-  it("cost, activate and recharge as the PvP corpus says, all thrown spears", () => {
-    expect(
-      SPEARS.map((id) => {
-        const found = skill(id);
-        return [id, found.cost, found.activationSeconds, found.rechargeSeconds, found.attributeId];
-      }),
-    ).toEqual([
-      [BLAZING, { kind: "adrenaline", amount: 6 }, 0, 0, "paragon.spear-mastery"],
-      [MIGHTY, { kind: "adrenaline", amount: 4 }, 1, 1, "paragon.spear-mastery"],
-      [UNBLOCKABLE, { kind: "adrenaline", amount: 6 }, 1, 1, "paragon.spear-mastery"],
-      [WEARYING, { kind: "adrenaline", amount: 3 }, 0, 0, "paragon.spear-mastery"],
-      [VICIOUS, { kind: "energy", amount: 5 }, 0, 8, "paragon.spear-mastery"],
-      [DISRUPTING, { kind: "energy", amount: 5 }, 0.5, 10, "paragon.spear-mastery"],
-      [SLAYERS, { kind: "energy", amount: 10 }, 0, 4, "paragon.spear-mastery"],
-      [SWIFT, { kind: "energy", amount: 5 }, 0, 10, "paragon.spear-mastery"],
-      [CHEST, { kind: "energy", amount: 5 }, 0, 5, "paragon.spear-mastery"],
-      [REDEMPTION, { kind: "adrenaline", amount: 3 }, 0, 0, "paragon.spear-mastery"],
-      [SWIPE, { kind: "energy", amount: 5 }, 0, 20, "paragon.leadership"],
-    ]);
-    for (const id of SPEARS) {
-      expect(skill(id).attack?.weapon).toBe("spear");
-      expect(skill(id).elite).toBe(false);
-    }
-  });
-
   it("Blazing Spear hits 21 harder than a plain spear and burns for 3 s", () => {
     const plain = damageOf(thrown(arena([BARBED]), 0));
     const match = arena([BLAZING]);

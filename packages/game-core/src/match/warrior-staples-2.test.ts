@@ -274,7 +274,7 @@ describe("Shield Stance (#1592)", () => {
 });
 
 describe("Rage of the Ntouka (#1592)", () => {
-  it("is an elite of 6 strikes at Strength 12 (1...7), each adrenal skill capped at its cost", () => {
+  it("is 6 strikes at Strength 12 (1...7), each adrenal skill capped at its cost", () => {
     expect(skill(RAGE_OF_THE_NTOUKA)).toMatchObject({
       effects: [
         {
@@ -327,7 +327,7 @@ describe("Cleave (#1592)", () => {
     spec("g3", 1, vec2(RANGE_MELEE / 2 + 30, 0)),
   ];
 
-  it("an elite axe blow of +34 that hits 2 adjacent foes for 34 slashing", () => {
+  it("an axe blow of +34 that hits 2 adjacent foes for 34 slashing", () => {
     expect(skill(CLEAVE)).toMatchObject({
       attack: {
         weapon: "axe",

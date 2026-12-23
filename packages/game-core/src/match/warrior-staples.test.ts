@@ -202,7 +202,7 @@ describe("a bearer-blocks trigger bound to melee (#1549)", () => {
 });
 
 describe("Flail (#1549)", () => {
-  it("attacks 33% faster and moves 33% slower for 12 s, for 4 adrenaline", () => {
+  it("attacks 33% faster and moves 33% slower for 12 s", () => {
     expect(skill(FLAIL)).toMatchObject({
       effects: [
         {
@@ -223,7 +223,7 @@ describe("Flail (#1549)", () => {
 });
 
 describe("Defy Pain (#1549)", () => {
-  it("is an elite stance of +258 Health and +20 armor for 20 s", () => {
+  it("is a stance of +258 Health and +20 armor for 20 s", () => {
     expect(skill(DEFY_PAIN)).toMatchObject({
       effects: [{ kind: "apply-status", statusId: "defy-pain", durationSeconds: { flat: 20 } }],
     });

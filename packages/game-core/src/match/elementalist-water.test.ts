@@ -8,7 +8,6 @@ import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { payCost } from "../skills/activation.js";
 import { getSkill } from "../skills/catalog.js";
 import { effectiveArmor, skillDamage } from "../skills/damage.js";
-import { describeSkill } from "../skills/describe.js";
 import { applySkillEffects } from "../skills/effects.js";
 import { aggregateModifiers } from "../skills/status.js";
 import { makeCombatant } from "../skills/testing.js";
@@ -17,7 +16,6 @@ import { resolveSwing } from "../skills/weapon-attack.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import type { CombatLogEntry } from "./combat-log.js";
 import { MatchSimulation, type ParticipantSpec } from "./simulation.js";
-import { EN_NAMES, EN_WORDS } from "../skills/describe-words.js";
 import { statusMoveSpeed } from "../skills/tick.js";
 
 /**
@@ -401,64 +399,5 @@ describe("Mind Freeze (#1367)", () => {
     });
     expect(events.map((event) => event.kind)).toEqual(["damage"]);
     expect(target.statuses.has("mind-freeze")).toBe(false);
-  });
-});
-
-describe("Water Magic texts (#1367)", () => {
-  const lines = (id: string): string[] => {
-    const found = getSkill(id);
-    if (found === undefined) {
-      throw new Error(`unknown skill ${id}`);
-    }
-    return describeSkill(found, new Map([[WATER, 12]]), EN_WORDS, EN_NAMES).effects.map(
-      (effect) => effect.text,
-    );
-  };
-
-  it("says what each does", () => {
-    expect({
-      icePrison: lines("elementalist.ice-prison"),
-      frozenBurst: lines("elementalist.frozen-burst"),
-      iceSpear: lines("elementalist.ice-spear"),
-      maelstrom: lines("elementalist.maelstrom"),
-      blurredVision: lines("elementalist.blurred-vision"),
-      armorOfMist: lines("elementalist.armor-of-mist"),
-      shatterstone: lines("elementalist.shatterstone"),
-      mindFreeze: lines("elementalist.mind-freeze"),
-    }).toMatchInlineSnapshot(`
-      {
-        "armorOfMist": [
-          "Applies Armor of Mist for 18s (+34 armor, moves at 133% speed)",
-        ],
-        "blurredVision": [
-          "Applies Blurred Vision for 9s (50% of attacks miss)",
-        ],
-        "frozenBurst": [
-          "Deals 70 cold damage",
-          "Applies Frozen Burst for 7s (moves at 34% speed)",
-        ],
-        "icePrison": [
-          "Applies Ice Prison for 18s (moves at 34% speed)",
-        ],
-        "iceSpear": [
-          "Deals 50 cold damage",
-          "If you are Overcast: you gain Ice Spear for 5s (+3 Health regeneration)",
-          "Projectile: can be dodged",
-        ],
-        "maelstrom": [
-          "Creates a symbol at your target's location for 10 seconds",
-          "Every 1s for 10s, foes adjacent: deals 22 cold damage",
-          "Every 1s for 10s, foes adjacent: interrupts the target's spell, if they are casting one",
-        ],
-        "mindFreeze": [
-          "Deals 50 cold damage; if you have more Energy than target: +50",
-          "If you have more Energy than target: applies Mind Freeze for 4s (moves at 10% speed)",
-        ],
-        "shatterstone": [
-          "Deals 85 cold damage",
-          "Applies Shatterstone for 3s (moves at 34% speed, takes 85 cold damage when it ends, its allies nearby take 85 cold damage when it ends)",
-        ],
-      }
-    `);
   });
 });

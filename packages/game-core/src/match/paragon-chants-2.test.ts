@@ -368,7 +368,7 @@ describe("the twelve chants (#1483)", () => {
     });
   });
 
-  it("Hexbreaker Aria: a hex lost with the next spell; no attribute", () => {
+  it("Hexbreaker Aria: a hex lost with the next spell", () => {
     expect(skill("paragon.hexbreaker-aria")).toMatchObject({
       ...CHANT,
       effects: [

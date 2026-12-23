@@ -351,7 +351,7 @@ describe('"Coward!": its events, what its signature keys on (#5650)', () => {
 });
 
 describe("Triple Chop (#1658)", () => {
-  it("an elite +34 blow on the target and each foe adjacent to it, not to you", () => {
+  it("a +34 blow on the target and each foe adjacent to it, not to you", () => {
     expect(skill(TRIPLE_CHOP)).toMatchObject({
       area: { origin: "target", affects: "enemies" },
     });
@@ -542,7 +542,7 @@ describe("the Sword attacks (#1658)", () => {
     expect(landed.some((event) => event.kind === "status-applied")).toBe(false);
   });
 
-  it("Silverwing Slash: a +32 sword blow for 7 strikes", () => {
+  it("Silverwing Slash: a +32 sword blow", () => {
     expect(skill(SILVERWING_SLASH)).toMatchObject({
       attack: {
         weapon: "sword",
@@ -586,7 +586,7 @@ describe("the Sword attacks (#1658)", () => {
 });
 
 describe("the Strength attacks (#1658)", () => {
-  it("Magehunter Strike: an elite +21 melee blow a block stops unless the foe is enchanted", () => {
+  it("Magehunter Strike: a melee blow a block stops unless the foe is enchanted", () => {
     expect(skill(MAGEHUNTER_STRIKE)).toMatchObject({
       attack: { weapon: "melee", unblockable: { kind: "target-has", category: "enchantment" } },
     });
@@ -654,7 +654,7 @@ describe("the texts (#1658)", () => {
 });
 
 describe("the GW1 audit numbers (#4209)", () => {
-  it("Executioner's Strike: 7 strikes, +15...45, so +39 at Axe Mastery 12", () => {
+  it("Executioner's Strike: +15...45, so +39 at Axe Mastery 12", () => {
     const strike = skill(EXECUTIONERS_STRIKE);
     const bonus = strike.attack?.bonusDamage;
     expect(bonus).toBeDefined();
@@ -665,7 +665,7 @@ describe("the GW1 audit numbers (#4209)", () => {
     }
   });
 
-  it("Disrupting Chop: 5 strikes and no recharge, so it is ready as soon as they are back", () => {
+  it("Disrupting Chop has no recharge: it is ready as soon as they are back", () => {
     const sim = match(DISRUPTING_CHOP);
     used(sim, DISRUPTING_CHOP);
     const w = get(sim, "w").combatant;

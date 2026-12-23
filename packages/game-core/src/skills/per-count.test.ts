@@ -252,7 +252,7 @@ describe('"Victory Is Mine!" (#1760)', () => {
     expect(use(caster({ health: 100 }), "warrior.victory-is-mine", [foe("f")])).toEqual([]);
   });
 
-  it("is an elite shout, and says so per condition", () => {
+  it("says so per condition", () => {
     expect(lines("warrior.victory-is-mine")).toEqual([
       "You gain 56 Health for each condition on target foe",
       "Gain 6 energy for each condition on target foe",

@@ -154,7 +154,7 @@ function disabled(events: readonly CombatEvent[]): Map<string, number> {
 }
 
 describe("Focused Shot (#1914)", () => {
-  it("is a 5-energy bow attack, +34 at rank 12, unblockable, three times as fast", () => {
+  it("is a bow attack, +34 at rank 12, unblockable, three times as fast", () => {
     expect(skill(FOCUSED_SHOT)).toMatchObject({
       attack: {
         weapon: "bow",

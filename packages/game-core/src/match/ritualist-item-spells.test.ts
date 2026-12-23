@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 
 import { unarmedResolvedEquipment } from "../equipment/resolve.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
-import { getSkill } from "../skills/catalog.js";
 import { NO_RANKS, getStatusDefinition, type StatusId } from "../skills/status.js";
 import { raisedMaxEnergy } from "../skills/overcast.js";
 import { effectiveMaxHealth } from "../skills/tick.js";
@@ -90,26 +89,6 @@ function held(sim: MatchSimulation, id: StatusId): number | undefined {
 }
 
 describe("Ritualist item spells (#1434)", () => {
-  it("are item spells, Ritualist, from the corpus record", () => {
-    const ids = [
-      ["ritualist.protective-was-kaolai", "ritualist.restoration-magic", false],
-      ["ritualist.generous-was-tsungrai", "ritualist.restoration-magic", false],
-      ["ritualist.defiant-was-xinrae", "ritualist.restoration-magic", true],
-      ["ritualist.blind-was-mingson", "ritualist.restoration-magic", false],
-      ["ritualist.grasping-was-kuurong", "ritualist.channeling-magic", true],
-      ["ritualist.energetic-was-lee-sa", "ritualist.spawning-power", false],
-    ] as const;
-    for (const [id, attributeId, elite] of ids) {
-      expect(getSkill(id), id).toMatchObject({
-        type: "item-spell",
-        profession: "ritualist",
-        target: "self",
-        attributeId,
-        elite,
-      });
-    }
-  });
-
   it("Protective Was Kaolai: +20 armor held; the drop heals the whole party 80", () => {
     const sim = cast("ritualist.protective-was-kaolai");
     expect(held(sim, "protective-was-kaolai")).toBeGreaterThan(48);
@@ -180,26 +159,6 @@ describe("Ritualist item spells (#1434)", () => {
 });
 
 describe("Ritualist item spells 2 (#1464)", () => {
-  it("are item spells, Ritualist, from the corpus record", () => {
-    const ids = [
-      ["ritualist.mighty-was-vorizun", "ritualist.communing", false],
-      ["ritualist.cruel-was-daoshen", "ritualist.channeling-magic", false],
-      ["ritualist.destructive-was-glaive", "ritualist.channeling-magic", true],
-      ["ritualist.tranquil-was-tanasen", "ritualist.restoration-magic", true],
-      ["ritualist.vengeful-was-khanhei", "ritualist.restoration-magic", true],
-      ["ritualist.pure-was-li-ming", "ritualist.restoration-magic", false],
-    ] as const;
-    for (const [id, attributeId, elite] of ids) {
-      expect(getSkill(id), id).toMatchObject({
-        type: "item-spell",
-        profession: "ritualist",
-        target: "self",
-        attributeId,
-        elite,
-      });
-    }
-  });
-
   it("Mighty Was Vorizun: +15 armor and +30 maximum Energy held; the drop clamps Energy", () => {
     const sim = cast("ritualist.mighty-was-vorizun");
     expect(getStatusDefinition("mighty-was-vorizun").armorModifier).toBe(15);

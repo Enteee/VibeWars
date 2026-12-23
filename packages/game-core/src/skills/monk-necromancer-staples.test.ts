@@ -406,7 +406,7 @@ describe("profession on enchantments (#944)", () => {
 });
 
 describe("Necromancer audit (#4235)", () => {
-  it("Insidious Parasite costs 10 Energy and recharges in 8 s", () => {
+  it("Insidious Parasite costs its caster 10 Energy", () => {
     const necro = caster();
     use(necro, "necromancer.insidious-parasite", foe());
     expect(necro.energy).toBe(20);

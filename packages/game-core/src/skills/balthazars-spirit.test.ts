@@ -65,7 +65,7 @@ function hit(bearer: Combatant, foe: Combatant, everyone: readonly Combatant[]):
 }
 
 describe("Balthazar's Spirit (#2302)", () => {
-  it("is the corpus's: gwId 242, a maintained Smiting enchantment, 10 energy, 2 s, no recharge", () => {
+  it("is maintained on an ally", () => {
     expect(skill("monk.balthazars-spirit")).toMatchObject({
       range: RANGE_SPELL,
       target: "single-ally",

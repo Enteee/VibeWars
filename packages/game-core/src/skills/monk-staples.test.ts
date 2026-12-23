@@ -84,7 +84,7 @@ describe("Heal Other (#987)", () => {
 });
 
 describe("Reversal of Fortune (#987)", () => {
-  it("is a 5 e, ¼ s, 2 s enchantment on any ally for 8 s", () => {
+  it("is on any ally for 8 s", () => {
     expect(skill("monk.reversal-of-fortune")).toMatchObject({
       target: "single-ally",
       effects: [

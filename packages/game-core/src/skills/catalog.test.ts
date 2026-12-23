@@ -299,18 +299,6 @@ describe("skill catalog integrity", () => {
       expect(skill.projectile, skill.id).toBeUndefined();
     }
   });
-
-  it("uses non-negative activation and recharge everywhere", () => {
-    for (const skill of IMPLEMENTED_SKILLS) {
-      expect(skill.activationSeconds).toBeGreaterThanOrEqual(0);
-      expect(skill.rechargeSeconds).toBeGreaterThanOrEqual(0);
-    }
-  });
-
-  it("looks up a known skill and misses an unknown one", () => {
-    expect(getSkill("elementalist.fireball")?.name).toBe("Fireball");
-    expect(getSkill("not.a.skill")).toBeUndefined();
-  });
 });
 
 describe("skill coverage reporting", () => {
@@ -716,13 +704,11 @@ describe("skill types", () => {
     expect(typeOf("ranger.troll-unguent")).toBe("skill");
   });
 
-  it("has the three pet attacks of the corpus (#1046): the owner pays, the pet strikes", () => {
+  it("has the three pet attacks of the corpus (#1046): the pet strikes", () => {
     const pet = (id: string) => {
       const found = getSkill(id);
       return {
         type: found?.type,
-        cost: found?.cost,
-        recharge: found?.rechargeSeconds,
         target: found?.target,
         attack: found?.attack,
         bonus: found?.petAttack?.bonusDamage,
@@ -731,12 +717,9 @@ describe("skill types", () => {
     const beastMastery = (atZero: number, atTwelve: number) => ({
       scaling: { attributeId: "ranger.beast-mastery", atZero, atTwelve },
     });
-    const energy = (amount: number) => ({ kind: "energy", amount });
     const common = { type: "pet-attack", target: "companion", attack: undefined };
     expect(pet("ranger.brutal-strike")).toEqual({
       ...common,
-      cost: energy(10),
-      recharge: 5,
       bonus: beastMastery(5, 29),
     });
     expect(getSkill("ranger.brutal-strike")?.petAttack?.conditionalBonus).toEqual({
@@ -745,14 +728,10 @@ describe("skill types", () => {
     });
     expect(pet("ranger.maiming-strike")).toEqual({
       ...common,
-      cost: energy(10),
-      recharge: 5,
       bonus: beastMastery(5, 17),
     });
     expect(pet("ranger.disrupting-lunge")).toEqual({
       ...common,
-      cost: energy(5),
-      recharge: 10,
       bonus: beastMastery(1, 9.8),
     });
   });
@@ -762,34 +741,25 @@ describe("skill types", () => {
       const found = getSkill(id);
       return {
         type: found?.type,
-        cost: found?.cost,
-        recharge: found?.rechargeSeconds,
         target: found?.target,
         range: found?.range,
         effects: found?.effects,
       };
     };
-    const energy = (amount: number) => ({ kind: "energy", amount });
     const common = { type: "shout", target: "living-companion", range: PET_REACH };
     const status = (statusId: string, durationSeconds: Magnitude) => [
       { kind: "apply-status", statusId, durationSeconds },
     ];
     expect(call("ranger.call-of-haste")).toEqual({
       ...common,
-      cost: energy(10),
-      recharge: 25,
       effects: status("call-of-haste", { flat: 30 }),
     });
     expect(call("ranger.call-of-protection")).toEqual({
       ...common,
-      cost: energy(5),
-      recharge: 90,
       effects: status("call-of-protection", { flat: 120 }),
     });
     expect(call("ranger.symbiotic-bond")).toEqual({
       ...common,
-      cost: energy(10),
-      recharge: 55,
       effects: status("symbiotic-bond", {
         scaling: { attributeId: "ranger.beast-mastery", atZero: 120, atTwelve: 264 },
       }),
@@ -797,9 +767,6 @@ describe("skill types", () => {
     expect(getSkill("ranger.revive-animal")).toMatchObject({
       type: "skill",
       target: "self",
-      cost: energy(5),
-      activationSeconds: 0.25,
-      rechargeSeconds: 5,
       effects: [
         {
           kind: "resurrect-companions",

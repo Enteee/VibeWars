@@ -88,7 +88,7 @@ describe("Weaken Armor (#763)", () => {
     expect(cracked(sim, "target")).toBe(false);
   });
 
-  it("costs what the import says, and says what it does", () => {
+  it("says what it does", () => {
     const skill = getSkill(WEAKEN_ARMOR);
     expect(describeStatus("cracked-armor", undefined, EN_WORDS, EN_NAMES)).toBe(
       "−20 armor (not below 60)",

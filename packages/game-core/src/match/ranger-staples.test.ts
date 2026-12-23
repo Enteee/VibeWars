@@ -94,7 +94,7 @@ function swing(attacker: Combatant, seed = 1): CombatEvent[] {
 }
 
 describe("the four skills (#976)", () => {
-  it("cost, activate and recharge as the PvP corpus says, at rank 12", () => {
+  it("last as long as the PvP corpus says", () => {
     expect(skill("ranger.lightning-reflexes")).toMatchObject({
       target: "self",
       effects: [

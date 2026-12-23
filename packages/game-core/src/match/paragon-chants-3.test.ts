@@ -298,7 +298,7 @@ const CHANT = {
 };
 
 describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
-  it("Song of Concentration: 8 adrenaline, 2 s, 5 s recharge, no attribute", () => {
+  it("Song of Concentration lasts 10 s", () => {
     expect(skill("paragon.song-of-concentration")).toMatchObject({
       ...CHANT,
       effects: [
@@ -307,7 +307,7 @@ describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
     });
   });
 
-  it("Anthem of Guidance, elite: 2 adrenaline, 1 s, Command", () => {
+  it("Anthem of Guidance lasts 10 s", () => {
     expect(skill("paragon.anthem-of-guidance")).toMatchObject({
       ...CHANT,
       effects: [
@@ -316,7 +316,7 @@ describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
     });
   });
 
-  it("Energizing Chorus: 3 adrenaline, 1 s, Motivation", () => {
+  it("Energizing Chorus lasts 10 s", () => {
     expect(skill("paragon.energizing-chorus")).toMatchObject({
       ...CHANT,
       effects: [
@@ -325,7 +325,7 @@ describe("the four chants (#1505), numbers from the corpus at rank 12", () => {
     });
   });
 
-  it("Anthem of Envy (PvP): 6 adrenaline, 1 s, 6 s recharge, Command", () => {
+  it("Anthem of Envy lasts 10 s", () => {
     expect(skill("paragon.anthem-of-envy")).toMatchObject({
       ...CHANT,
       effects: [

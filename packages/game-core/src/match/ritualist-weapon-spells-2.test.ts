@@ -105,7 +105,7 @@ function burn(dealer: Combatant, target: Combatant): void {
 }
 
 describe("the four skills (#1022)", () => {
-  it("are the corpus's PvP numbers at rank 12", () => {
+  it("last as long as the PvP corpus says", () => {
     expect(skill("ritualist.weapon-of-remedy")).toMatchObject({
       target: "single-ally",
       effects: [

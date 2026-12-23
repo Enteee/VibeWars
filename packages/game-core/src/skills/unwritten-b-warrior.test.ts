@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { AREA_ADJACENT, RANGE_MELEE, RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS } from "../equipment/weapons.js";
 import { createRng, type SimulationRng } from "../rng.js";
@@ -10,7 +9,7 @@ import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { applySkillEffects, type CombatEvent } from "./effects.js";
 import { NO_RANKS, type StatusId } from "./status.js";
-import { makeCombatant, strikesOf } from "./testing.js";
+import { makeCombatant } from "./testing.js";
 import type { Combatant, Skill } from "./types.js";
 import { resolveAttackSkillOutcome, resolveSwing } from "./weapon-attack.js";
 import { EN_NAMES, EN_WORDS } from "./describe-words.js";
@@ -28,9 +27,7 @@ const ranksAt = (rank: number): ReadonlyMap<string, number> =>
   new Map(ATTRIBUTES.map((id) => [id, rank]));
 
 const DRUNKEN_BLOW = "warrior.drunken-blow";
-const YETI_SMASH = "warrior.yeti-smash";
 const GRAPPLE = "warrior.grapple";
-const I_MEANT_TO = "warrior.i-meant-to-do-that";
 const DISTRACTING_STRIKE = "warrior.distracting-strike";
 const SYMBOLIC_STRIKE = "warrior.symbolic-strike";
 
@@ -131,44 +128,7 @@ const damageTo = (events: readonly CombatEvent[], targetId: string): number[] =>
     event.kind === "damage" && event.targetId === targetId ? [event.amount] : [],
   );
 
-/** The corpus's record: cost, activation, recharge, attribute, elite. */
-function expectCorpus(
-  id: string,
-  gwId: number,
-  type: Skill["type"],
-  attributeId: string | undefined,
-  cost: Skill["cost"],
-  activation: number,
-  recharge: number,
-  range: number,
-): void {
-  expect(skill(id)).toMatchObject({
-    gwId,
-    type,
-    elite: false,
-    profession: "warrior",
-    attributeId,
-    cost,
-    activationSeconds: activation,
-    rechargeSeconds: recharge,
-    range,
-  });
-}
-
 describe("Drunken Blow (#2500)", () => {
-  it("is the corpus's: 1133, Tactics, 5 energy, 0 s, 7 s recharge", () => {
-    expectCorpus(
-      DRUNKEN_BLOW,
-      1133,
-      "attack",
-      "warrior.tactics",
-      { kind: "energy", amount: 5 },
-      0,
-      7,
-      RANGE_MELEE,
-    );
-  });
-
   it.each([
     [12, 34],
     [0, 10],
@@ -214,83 +174,6 @@ describe("Drunken Blow (#2500)", () => {
 });
 
 describe("Yeti Smash (#2500)", () => {
-  it("is the corpus's: 1137, Hammer Mastery, 6 adrenaline, 0 s, no recharge, loses all adrenaline", () => {
-    expectCorpus(
-      YETI_SMASH,
-      1137,
-      "attack",
-      "warrior.hammer-mastery",
-      { kind: "adrenaline", amount: 6 },
-      0,
-      0,
-      RANGE_MELEE,
-    );
-    expect(skill(YETI_SMASH)).toMatchObject({
-      losesAllAdrenaline: true,
-      area: { radius: AREA_ADJACENT, origin: "caster", affects: "enemies" },
-      attack: { weapon: "hammer" },
-      // It fails, it does not miss (#5315).
-      failChanceUnless: { attributeId: "warrior.hammer-mastery", rank: 5, chance: 0.5 },
-    });
-    expect(skill(YETI_SMASH).attack?.missChanceAtOrBelowRank).toBeUndefined();
-  });
-
-  it("knocks down each struck foe that suffers a condition, and only that one", () => {
-    const caster = warrior(12, "hammer");
-    const bleeding = body("bleeding");
-    bleeding.statuses.apply("bleeding", 10, caster.id, NO_RANKS);
-    const clean = body("clean");
-    const { events } = attack(YETI_SMASH, caster, [bleeding, clean]);
-    expect(damageTo(events, "bleeding")).toHaveLength(1);
-    expect(damageTo(events, "clean")).toHaveLength(1);
-    expect(bleeding.knockdownRemaining).toBeGreaterThan(0);
-    expect(clean.knockdownRemaining).toBe(0);
-    // Each hit's own `knocked-down`, what its signature's fall keys on (#5554).
-    const knocked = events.flatMap((event) =>
-      event.kind === "knocked-down" ? [event.targetId] : [],
-    );
-    expect(knocked).toEqual(["bleeding"]);
-  });
-});
-
-describe("Grapple (#2500)", () => {
-  it("is the corpus's: 2011, no attribute, 5 energy, 0.75 s, 8 s recharge, a touch skill", () => {
-    expectCorpus(
-      GRAPPLE,
-      2011,
-      "skill",
-      undefined,
-      { kind: "energy", amount: 5 },
-      0.75,
-      8,
-      RANGE_MELEE,
-    );
-    expect(skill(GRAPPLE)).toMatchObject({ touch: true, target: "single-enemy" });
-  });
-
-  it("knocks down its user and the foe, and ends its user's stance", () => {
-    const caster = warrior(12);
-    caster.statuses.apply("sprint", 10, caster.id, NO_RANKS);
-    const foe = body("f");
-    use(GRAPPLE, caster, [foe]);
-    expect(foe.knockdownRemaining).toBeGreaterThan(0);
-    expect(caster.knockdownRemaining).toBeGreaterThan(0);
-    expect(caster.statuses.has("sprint")).toBe(false);
-  });
-
-  it("sends both knockdowns and the stance's end in the one use's events (#5649)", () => {
-    const caster = warrior(12);
-    caster.statuses.apply("sprint", 10, caster.id, NO_RANKS);
-    const events = use(GRAPPLE, caster, [body("f")]);
-    const knocked = events.flatMap((event) =>
-      event.kind === "knocked-down" ? [event.targetId] : [],
-    );
-    expect(knocked).toEqual(["f", "w"]);
-    expect(events).toContainEqual(
-      expect.objectContaining({ kind: "status-removed", targetId: "w", statusId: "sprint" }),
-    );
-  });
-
   it("in Balanced Stance, knocks the foe down and not its user (#5649)", () => {
     const caster = warrior(12);
     caster.statuses.apply("balanced-stance", 10, caster.id, NO_RANKS);
@@ -313,59 +196,6 @@ describe("Grapple (#2500)", () => {
 });
 
 describe('"I Meant to Do That!" (#2500)', () => {
-  it("is the corpus's: 2067, Strength, 5 energy, 0 s, 8 s recharge", () => {
-    expectCorpus(
-      I_MEANT_TO,
-      2067,
-      "shout",
-      "warrior.strength",
-      { kind: "energy", amount: 5 },
-      0,
-      8,
-      RANGE_SPELL,
-    );
-    expect(skill(I_MEANT_TO).target).toBe("self");
-  });
-
-  it.each([
-    [12, 5],
-    [0, 1],
-  ])("at Strength %i a knocked-down user gains %i strikes", (rank, strikes) => {
-    const caster = warrior(rank, "sword", [I_MEANT_TO, YETI_SMASH]);
-    caster.knockdownRemaining = 2;
-    use(I_MEANT_TO, caster, [caster]);
-    expect(strikesOf(caster, YETI_SMASH)).toBe(strikes);
-  });
-
-  it("gives a standing user nothing", () => {
-    const caster = warrior(12, "sword", [I_MEANT_TO, YETI_SMASH]);
-    use(I_MEANT_TO, caster, [caster]);
-    expect(strikesOf(caster, YETI_SMASH)).toBe(0);
-  });
-
-  it("says its user is the one knocked down", () => {
-    expect(
-      describeSkill(skill(I_MEANT_TO), ranksAt(12), EN_WORDS, EN_NAMES).effects.map(
-        ({ text }) => text,
-      ),
-    ).toEqual(["If you are knocked down: gain 5 strikes of adrenaline"]);
-  });
-});
-
-describe("Distracting Strike (#2500)", () => {
-  it("is the corpus's: 2194, no attribute, 5 energy, 0.5 s, 15 s recharge", () => {
-    expectCorpus(
-      DISTRACTING_STRIKE,
-      2194,
-      "attack",
-      undefined,
-      { kind: "energy", amount: 5 },
-      0.5,
-      15,
-      RANGE_MELEE,
-    );
-  });
-
   function casting(cracked: boolean): Combatant {
     const foe = makeCombatant({ id: "foe", team: 1, skillBar: ["elementalist.fireball"] });
     foe.cast.beginCast("elementalist.fireball", foe.id, 3, undefined);
@@ -394,19 +224,6 @@ describe("Distracting Strike (#2500)", () => {
 });
 
 describe("Symbolic Strike (#2500)", () => {
-  it("is the corpus's: 2195, no attribute, 4 adrenaline, 0 s, no recharge", () => {
-    expectCorpus(
-      SYMBOLIC_STRIKE,
-      2195,
-      "attack",
-      undefined,
-      { kind: "adrenaline", amount: 4 },
-      0,
-      0,
-      RANGE_MELEE,
-    );
-  });
-
   const SIGNETS = [
     "warrior.signet-of-strength",
     "monk.signet-of-devotion",

@@ -118,7 +118,7 @@ function fiends(sim: MatchSimulation): Participant[] {
 }
 
 describe("the two are the corpus's (#2250)", () => {
-  it("Animate Bone Fiend: gwId 84, a Death Magic spell, 15 energy, 1 s, 5 s recharge", () => {
+  it("Animate Bone Fiend takes a corpse in spell range", () => {
     expect(getSkill(FIEND)).toMatchObject({
       corpse: { radius: RANGE_SPELL },
     });

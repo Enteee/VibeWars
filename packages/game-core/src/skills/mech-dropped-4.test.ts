@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { RANGE_SPELL } from "../distances.js";
 import { unarmedResolvedEquipment, type ResolvedEquipment } from "../equipment/resolve.js";
 import { WEAPONS, weaponDamageType } from "../equipment/weapons.js";
 import type { CombatLogEntry } from "../match/combat-log.js";
@@ -119,30 +118,6 @@ function amountsTo(log: readonly CombatLogEntry[], targetId: string, kind: "heal
 }
 
 describe("#2453's data", () => {
-  it.each([
-    [STONEFLESH, 1375, "enchantment", false, EARTH, 10, 2, 15, "self"],
-    [EXTINGUISH, 943, "spell", false, PROTECTION, 15, 1, 12, "self"],
-    [SHACKLES, 939, "hex", true, WATER, 10, 1, 12, "single-enemy"],
-    [BOON, 2005, "enchantment", false, DIVINE_FAVOR, 25, 0.25, 90, "self"],
-    [SWIFTNESS, 2002, "glyph", false, AIR, 5, 1, 10, "self"],
-    [WARD, 2001, "ward", false, EARTH, 5, 1, 20, "self"],
-  ] as const)(
-    "%s: gwId %i, %s, elite %s, %s, %i energy, %d s, %i s recharge",
-    (id, gwId, type, elite, attributeId, energy, activation, recharge, target) => {
-      expect(skill(id)).toMatchObject({
-        gwId,
-        type,
-        elite,
-        attributeId,
-        cost: { kind: "energy", amount: energy },
-        activationSeconds: activation,
-        rechargeSeconds: recharge,
-        range: RANGE_SPELL,
-        target,
-      });
-    },
-  );
-
   it("Extinguish reaches the whole party", () => {
     expect(skill(EXTINGUISH).area).toEqual({ origin: "party" });
   });

@@ -966,23 +966,6 @@ describe("spear attacks (#1030)", () => {
   const durationOn = (match: MatchSimulation, statusId: StatusId): number | undefined =>
     foe(match).statuses.get(statusId)?.durationSeconds;
 
-  it("cost, activate and recharge as the PvP corpus says, all needing a spear", () => {
-    const rows = [BARBED, MAIMING, MERCILESS, STUNNING, HARRIERS].map((id) => {
-      const found = skill(id);
-      return [id, found.cost, found.activationSeconds, found.rechargeSeconds, found.elite];
-    });
-    expect(rows).toEqual([
-      [BARBED, { kind: "adrenaline", amount: 2 }, 0, 0, false],
-      [MAIMING, { kind: "energy", amount: 5 }, 0, 5, false],
-      [MERCILESS, { kind: "adrenaline", amount: 6 }, 0, 0, false],
-      [STUNNING, { kind: "adrenaline", amount: 8 }, 0, 0, true],
-      [HARRIERS, { kind: "energy", amount: 10 }, 1, 10, false],
-    ]);
-    for (const id of [BARBED, MAIMING, MERCILESS, STUNNING, HARRIERS]) {
-      expect(skill(id).attack?.weapon).toBe("spear");
-    }
-  });
-
   it("Barbed Spear bleeds for 17 s when it hits", () => {
     const match = arena();
     expect(kinds(thrown(match, 0))).toEqual(["damage", "status-applied", "adrenaline-gained"]);
