@@ -2299,6 +2299,12 @@ async function main(): Promise<void> {
       load: () => characters.load(id),
       readEntrant,
       closeLobby: () => closeLobby(),
+      // A requeue is still in its match's lobby; the player's own stays open.
+      leaveFinished: async () => {
+        if (lobby !== undefined && matchmadeLobbies.has(lobby)) {
+          await closeLobby();
+        }
+      },
     });
     joiningQueue = false;
     if (entry.kind !== "ready") {

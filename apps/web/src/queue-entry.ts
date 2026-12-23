@@ -10,11 +10,31 @@ export type QueueEntry<Stored, Entrant> =
   | { readonly kind: "gone" }
   | { readonly kind: "failed" };
 
-export async function readQueueEntry<Stored, Entrant>(steps: {
+interface QueueEntrySteps<Stored, Entrant> {
   readonly load: () => Promise<Stored | undefined>;
   readonly readEntrant: () => Promise<Entrant>;
   readonly closeLobby: () => Promise<void>;
-}): Promise<QueueEntry<Stored, Entrant>> {
+  /** Not queued: out of the finished match's lobby, if a requeue left this player in it. */
+  readonly leaveFinished: () => Promise<void>;
+}
+
+export async function readQueueEntry<Stored, Entrant>(
+  steps: QueueEntrySteps<Stored, Entrant>,
+): Promise<QueueEntry<Stored, Entrant>> {
+  const entry = await readEntry(steps);
+  if (entry.kind !== "ready") {
+    try {
+      await steps.leaveFinished();
+    } catch (error) {
+      console.error("[web] queue: the finished lobby did not close", error);
+    }
+  }
+  return entry;
+}
+
+async function readEntry<Stored, Entrant>(
+  steps: QueueEntrySteps<Stored, Entrant>,
+): Promise<QueueEntry<Stored, Entrant>> {
   try {
     const stored = await steps.load();
     const entrant = await steps.readEntrant();

@@ -17,6 +17,7 @@ describe("entering the queue (#5815)", () => {
     load: vi.fn(() => Promise.resolve<string | undefined>("stored")),
     readEntrant: vi.fn(() => Promise.resolve("entrant")),
     closeLobby: vi.fn(() => Promise.resolve()),
+    leaveFinished: vi.fn(() => Promise.resolve()),
   });
 
   it("reads the character, then closes the lobby", async () => {
@@ -27,15 +28,21 @@ describe("entering the queue (#5815)", () => {
       entrant: "entrant",
     });
     expect(entry.closeLobby).toHaveBeenCalledTimes(1);
+    expect(entry.leaveFinished).not.toHaveBeenCalled();
   });
 
-  it("keeps the lobby when the character is gone or cannot be read", async () => {
-    const gone = { ...steps(), load: () => Promise.resolve(undefined) };
-    expect(await readQueueEntry(gone)).toEqual({ kind: "gone" });
-    const failed = { ...steps(), load: broken };
-    expect(await readQueueEntry(failed)).toEqual({ kind: "failed" });
-    expect(gone.closeLobby).not.toHaveBeenCalled();
-    expect(failed.closeLobby).not.toHaveBeenCalled();
+  it.each([
+    { kind: "gone", load: () => Promise.resolve(undefined) },
+    { kind: "failed", load: broken },
+  ])("$kind: leaves only a finished match's lobby, once", async ({ kind, load }) => {
+    const entry = { ...steps(), load };
+    expect(await readQueueEntry(entry)).toEqual({ kind });
+    expect(entry.closeLobby).not.toHaveBeenCalled();
+    expect(entry.leaveFinished).toHaveBeenCalledTimes(1);
+
+    const stuck = { ...steps(), load, leaveFinished: vi.fn(broken) };
+    expect(await readQueueEntry(stuck)).toEqual({ kind });
+    expect(stuck.leaveFinished).toHaveBeenCalledTimes(1);
   });
 
   it("fails, not rejects, when the lobby does not close", async () => {
