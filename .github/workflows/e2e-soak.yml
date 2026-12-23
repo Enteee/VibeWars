@@ -64,23 +64,11 @@ jobs:
           node scripts/ci/shard-e2e.mjs "$SHARD" "$SHARDS"
           --repeat-each=5 --retries=0 --workers=1
 
-      - name: Print failed tests
+      - name: Report failed e2e tests
         if: failure()
-        # Ends red on purpose: `hub run view --log-failed` shows only failed
-        # steps. The job is already red here (if: failure()), so this decides nothing.
-        run: |
-          node scripts/ci/print-failures.mjs || true
-          exit 1
-
-      - name: Upload Playwright output
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: ./.github/actions/e2e-report
         with:
           name: e2e-soak-output-${{ matrix.shard }}
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore
 
   # The bots' spike-gain check (#2898): 128 60 s simulations (64 seeds, pooled), too slow and
   # too load-sensitive for the per-pull-request suite. A red night means a bot
