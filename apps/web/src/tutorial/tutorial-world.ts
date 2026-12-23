@@ -33,7 +33,7 @@ import { mapMatchRules } from "@vibewars/game-maps/match-fields";
 import type { Shape } from "@vibewars/game-maps/schema";
 
 import { toRenderableWall } from "../match-view.js";
-import { arenaMap, hostMap, mapStructure } from "../net/maps.js";
+import { fileMap, hostMap, mapStructure } from "../net/maps.js";
 import { DEFAULT_STEP, VIEW_ASPECT, VIEW_STEPS, type Size } from "../render/camera-rig.js";
 import { pickSurface, shapeOutline } from "../render/layer-surfaces.js";
 import { elevationOf } from "../render/render-order.js";
@@ -541,7 +541,7 @@ function fightOn(
     kind === "battlefield"
       ? SPLASH_RULES
       : {
-          ...mapMatchRules(arenaMap(fight.mapId), map.mode),
+          ...mapMatchRules(fileMap(fight.mapId), map.mode),
           timeLimitSeconds: TUTORIAL_FRONT_SECONDS,
         };
   const simulation =

@@ -1,11 +1,11 @@
 import { versionLine } from "../build-info.js";
-import { t } from "../i18n/index.js";
+import { locale, t } from "../i18n/index.js";
 import { SOURCE_URL } from "../source.js";
 import { mountFlyoutRail, type FlyoutRailEntry } from "./flyout-rail.js";
 import { h, overlayClose } from "./kit.js";
 import { mountLicences } from "./licences-section.js";
-import { helpDocPages, playerDocTargets, renderPlayerDoc, type DocNode } from "./player-docs.js";
-import { attachTopbarPopover, closeTopbarPopover } from "./topbar-popover.js";
+import { loadedPlayerDocs, loadPlayerDocs, type DocNode } from "./player-docs.js";
+import { attachTopbarPopover, closeTopbarPopover, type PopoverContent } from "./topbar-popover.js";
 import { mountTrailer } from "./trailer-section.js";
 
 /**
@@ -28,7 +28,7 @@ const TRAILER_PAGE = {
   },
 };
 
-/** The licences page, after the docs: not a doc page, so not in `helpDocPages()`. */
+/** The licences page, after the docs: not a doc page, so not among the player docs. */
 const LICENCES_PAGE = {
   id: "licences",
   get title() {
@@ -52,8 +52,30 @@ export interface HelpWindowOptions {
 /** The [?]s that open Help, the latest attached last: `openHelp` uses it. */
 const openers: ((pageId?: string) => void)[] = [];
 
-/** The page the next opening shows; the first page when none. */
+/** The page `openHelp` asks the next opening for; the first page when none. */
 let nextPage: string | undefined;
+
+/** The page the opening under way shows, once the docs are there. */
+let openingPage: string | undefined;
+
+/**
+ * Before Help opens: nothing to wait for once the player docs are loaded, as
+ * they are soon after the menu (#5798). Without them, it opens on the pages
+ * that are not docs.
+ */
+function docsReady(): Promise<void> | undefined {
+  openingPage = nextPage;
+  nextPage = undefined;
+  if (loadedPlayerDocs(locale()) !== undefined) {
+    return undefined;
+  }
+  return loadPlayerDocs(locale()).then(
+    () => undefined,
+    (error: unknown) => {
+      console.warn("[web] could not load the player docs", error);
+    },
+  );
+}
 
 /** Whether Help is open, page-wide. */
 let helpOpen = false;
@@ -67,9 +89,8 @@ export function attachHelpWindow(
   trigger: HTMLButtonElement,
   { onClose, restartTutorial }: HelpWindowOptions = {},
 ): { dispose(): void } {
-  const popover = attachTopbarPopover(trigger, document.body, (close) => {
-    const help = helpPanel(close, nextPage, restartTutorial);
-    nextPage = undefined;
+  const build = (close: () => void): PopoverContent => {
+    const help = helpPanel(close, openingPage, restartTutorial);
     help.panel.style.setProperty(
       "--help-top",
       `${String(trigger.getBoundingClientRect().bottom)}px`,
@@ -83,7 +104,8 @@ export function attachHelpWindow(
         onClose?.();
       },
     };
-  });
+  };
+  const popover = attachTopbarPopover(trigger, document.body, build, docsReady);
   const open = (pageId?: string): void => {
     // Open on another page: shut first, so the window is built anew on it.
     closeTopbarPopover();
@@ -122,7 +144,8 @@ function helpPanel(
   panel.tabIndex = -1;
   panel.appendChild(overlayClose(close));
 
-  const pages = helpDocPages();
+  const docs = loadedPlayerDocs(locale());
+  const pages = docs?.pages ?? [];
   const pane = h("article", "help-page");
   const footer = h("div", "help-footer");
   // The AGPL's network clause: whoever plays it is offered the source (#1442).
@@ -137,7 +160,6 @@ function helpPanel(
     h("p", "help-version", versionLine(__VIBEWARS_RELEASE__, __VIBEWARS_BUILD__)),
   );
 
-  const targets = playerDocTargets();
   // The section a link asked for, scrolled to once its page is drawn.
   let anchor: string | undefined;
   const show = (id: string): void => {
@@ -151,11 +173,11 @@ function helpPanel(
       mountLicences(pane);
     } else {
       const page = pages.find((candidate) => candidate.id === id);
-      if (page === undefined) {
+      if (docs === undefined || page === undefined) {
         return;
       }
       pane.dataset.page = page.id;
-      pane.replaceChildren(...renderPlayerDoc(page.markdown, targets).map(toDom));
+      pane.replaceChildren(...docs.render(page).map(toDom));
     }
     pane.scrollTop = 0;
     // A link to a section opens at its heading (#3812). Looked up in the

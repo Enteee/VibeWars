@@ -256,7 +256,7 @@ export type CombatEvent =
     }
   /**
    * A spell `targetId` finished that a status on it failed (#1475):
-   * Guilt's. Paid for and recharging, as an interrupted one; nothing of
+   * Guilt's. Paid for and ready again at once (#5828); nothing of
    * it landed. Or a touch skill its target's status failed (#1966),
    * "Can't Touch This!"'s.
    */
@@ -3021,6 +3021,12 @@ export function applyEffect(
     case "splash": {
       const { centre, reached } = splashTargets(effect, context, earlier);
       for (const combatant of reached) {
+        if (effect.once === true) {
+          if (context.splashedOnce?.has(combatant.id) === true) {
+            continue;
+          }
+          context.splashedOnce?.add(combatant.id);
+        }
         for (const inner of effect.effects) {
           // Its own events so far count as earlier (#2289): Rust's disable
           // reads the interrupt beside it.
@@ -4067,6 +4073,8 @@ export interface SkillResolution {
   readonly corpseId?: string | undefined;
   /** Foes the attack landing hit (#2438), `SkillContext.targetsHit`. */
   readonly targetsHit?: number | undefined;
+  /** `SkillContext.splashedOnce`, shared by the resolutions of one use (#5828); absent, its own. */
+  readonly splashedOnce?: Set<string> | undefined;
   /** A ground pulse's pulses so far (#2459), `SkillContext.heldSeconds`. */
   readonly heldSeconds?: number | undefined;
 }
@@ -4201,6 +4209,7 @@ export function resolveSkillEffects(
     own,
     corpseId,
     targetsHit,
+    splashedOnce = new Set<string>(),
     heldSeconds,
   } = resolution;
   const held = new Map(
@@ -4235,6 +4244,7 @@ export function resolveSkillEffects(
         own,
         corpseId,
         targetsHit,
+        splashedOnce,
         heldSeconds,
       };
       const before = [...earlier, ...events];

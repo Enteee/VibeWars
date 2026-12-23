@@ -12,7 +12,7 @@ import {
   type SkillProfession,
 } from "@vibewars/game-core";
 
-import { ARENA_MAPS } from "../net/maps.js";
+import { ARENA_CARDS } from "../net/maps.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { t, type MessageKey } from "./index.js";
 
@@ -51,7 +51,7 @@ export const ENGLISH_NAMES: GameNames = {
     ...Object.values(UNIVERSAL_RUNES),
     ...WEAPON_MODS,
   ]),
-  maps: byId([...ARENA_MAPS, ...TRAINING_MAPS.values()]),
+  maps: byId([...ARENA_CARDS, ...TRAINING_MAPS.values()]),
 };
 
 let names: GameNames = ENGLISH_NAMES;

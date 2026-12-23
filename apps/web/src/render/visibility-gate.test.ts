@@ -64,7 +64,8 @@ vi.mock("phaser", async () => {
 
 const { ArenaScene, outsideTriangles, paintDecor } = await import("./arena-scene.js");
 const { gateWalls, toRenderableWall } = await import("../match-view.js");
-const { ARENA_MAPS, breakableDescriptors, gateDescriptor, mapStructure, wallDescriptor } =
+const { ARENA_MAPS } = await import("../net/loaded-maps.test-support.js");
+const { breakableDescriptors, gateDescriptor, mapStructure, wallDescriptor } =
   await import("../net/maps.js");
 const { TRAINING_MAPS } = await import("../training/maps.js");
 const { drawsStair, drawsWall, ENV2_DECOR } =
@@ -91,11 +92,13 @@ interface GatedScene {
   make: unknown;
   textures: unknown;
   occluders: readonly Occluder[];
-  coversDrawn: readonly { cover: OverhangCover; graphics: RecordingGraphics }[];
+  structurePainter: {
+    coversDrawn: readonly { cover: OverhangCover; graphics: RecordingGraphics }[];
+    structureAt(item: RenderItem): RecordingGraphics;
+  };
   drawnActors: readonly OverhangBody[];
   reducedMotion: boolean;
   fadeOverhangs(dt: number): void;
-  structureAt(item: RenderItem): RecordingGraphics;
   drawMap(): void;
   setEnvironment(env2: Environment2): void;
   bakeDecor(depth: number, entries: readonly BakedDecor[]): readonly unknown[];
@@ -154,14 +157,15 @@ function paint(
     decks: Object.fromEntries(DECK_TILES.map((tile) => [tile, { key: "", scale: 1 }])),
   };
   scene.mapGraphics = graphics().setDepth(renderOrder({ kind: "terrain" }));
-  const structureAt = scene.structureAt.bind(scene);
-  scene.structureAt = (item) => {
+  const painter = scene.structurePainter;
+  const structureAt = painter.structureAt.bind(painter);
+  painter.structureAt = (item) => {
     const g = structureAt(item);
     g.what = JSON.stringify(item);
     return g;
   };
   scene.drawMap();
-  const covers = new Map(scene.coversDrawn.map(({ cover, graphics: g }) => [g, cover]));
+  const covers = new Map(painter.coversDrawn.map(({ cover, graphics: g }) => [g, cover]));
   return {
     fills: made.flatMap((g) =>
       g.fills.map(({ polygon }) => ({
@@ -330,7 +334,7 @@ describe("overhangs (#3293)", () => {
     expect(awning.length).toBeGreaterThan(0);
     expect(awning.every(({ depth }) => depth > bodyOn(0).depth)).toBe(true);
     expect(hiddenSpots({ fills, occluders, bodies: [bodyOn(0)] })).toEqual([]);
-    const [drawn] = scene.coversDrawn;
+    const [drawn] = scene.structurePainter.coversDrawn;
     scene.reducedMotion = true;
     scene.drawnActors = [];
     scene.fadeOverhangs(1 / 60);

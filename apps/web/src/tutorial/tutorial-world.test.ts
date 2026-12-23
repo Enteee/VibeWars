@@ -11,6 +11,7 @@ import { ELEVATION_STEP } from "@vibewars/game-maps/schema";
 
 import { t } from "../i18n/index.js";
 import { toRenderableWall } from "../match-view.js";
+import "../net/loaded-maps.test-support.js";
 import { arenaIds, arenaMap, hostMap, mapStructure, teamArenaMapIds } from "../net/maps.js";
 import { ACTOR_RADIUS, type RenderableWall } from "../render/arena-snapshot.js";
 import { DEFAULT_STEP, zoomFor } from "../render/camera-rig.js";
@@ -48,6 +49,7 @@ import {
 vi.stubGlobal("__VIBEWARS_BENCH_REFERENCE__", true);
 vi.resetModules();
 const benchMaps = await import("../net/maps.js");
+await import("../net/loaded-maps.test-support.js");
 const benchWorld = await import("./tutorial-world.js");
 vi.unstubAllGlobals();
 

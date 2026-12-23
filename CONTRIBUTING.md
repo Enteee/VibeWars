@@ -101,7 +101,9 @@ Concretely:
 
 Generated files: `packages/game-protocol/src/wire-schema.json`, the roles
 snapshot (`packages/game-core/src/skills/__snapshots__/roles.test.ts.snap`),
-and the SVGs in `apps/web/public/icons/`. Never hand-merge them. The icon
+`apps/web/src/net/arena-cards.json` (what the menus know of each map in
+`packages/game-maps/maps/`; run it after changing one), and the SVGs in
+`apps/web/public/icons/`. Never hand-merge them. The icon
 rows and glyphs under `scripts/assets/` are hand-written, one file per card,
 so they do not conflict.
 
@@ -115,7 +117,7 @@ pnpm run regen
 git add <file>
 ```
 
-The icon, snapshot and wire tests fail in CI on a stale result.
+The icon, snapshot, wire and arena card tests fail in CI on a stale result.
 
 ## Documentation
 

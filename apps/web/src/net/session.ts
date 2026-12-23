@@ -68,8 +68,12 @@ import { holdBots } from "./hold-bots.js";
 import { preMatchTimes } from "./pre-match-times.js";
 import {
   arenaIds,
-  arenaMap,
+  fileMap,
   hostMap,
+  loadArenaMap,
+  loadArenaMaps,
+  loadFileMap,
+  lobbyMapsAhead,
   mapTeamSizes,
   modeMapIds,
   ASCENT_PROGRESSION,
@@ -218,7 +222,25 @@ async function sha256(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
 }
 
-/** Build the match the lobby planned, on its map and by its mode. Throws for a map it does not have. */
+/**
+ * Load the maps `lobby` may play next as it moves on (#5798), so its host
+ * builds a match, and its members draw it, without waiting for one. A file
+ * that does not come is asked for again on the lobby's next change.
+ */
+function loadMapsOf(lobby: LobbyConnection): void {
+  const load = (): void => {
+    loadArenaMaps(lobbyMapsAhead(lobby.getSnapshot())).catch((error: unknown) => {
+      console.warn("[web] could not load the lobby's maps", error);
+    });
+  };
+  lobby.onChange(load);
+  load();
+}
+
+/**
+ * Build the match the lobby planned, on its map and by its mode. Throws for
+ * a map it does not have, or whose file is not loaded.
+ */
 function startMatch(plan: MatchPlan) {
   const map = hostMap(plan.mapId, plan.teamCount);
   const made = hostMap(plan.mapId);
@@ -233,7 +255,7 @@ function startMatch(plan: MatchPlan) {
     // A two-team match on a three-team map (#2683) plays, and says, two.
     map,
     seed: matchSeed(import.meta.env.VITE_VIBEWARS_LOBBY_SEED, plan.transport.selfId, plan.matchId),
-    matchRules: mapMatchRules(arenaMap(plan.mapId), map.mode),
+    matchRules: mapMatchRules(fileMap(plan.mapId), map.mode),
     // Seeded too with a lobby seed (#4866): it draws a joiner's build.
     random: lobbyRandom(import.meta.env.VITE_VIBEWARS_LOBBY_SEED),
     maxPlayers: MAX_LOBBY_PLAYERS,
@@ -486,6 +508,7 @@ export async function hostLobby(
       ...(ranked === undefined ? {} : { ranked }),
     });
     holdInLobby(lobby, hold);
+    loadMapsOf(lobby);
     return {
       lobby,
       done,
@@ -630,6 +653,7 @@ export async function joinLobbyByCode(
       holdLobbyRelay(lobbyRoom, roomSelfId(), () => name),
       guest,
     );
+    loadMapsOf(joined);
     return joined;
   } catch (error) {
     window.removeEventListener("pagehide", onPageHide);
@@ -907,6 +931,8 @@ export function enterQueue(
     let lobby: LobbyConnection;
     let hosted: HostedLobby | undefined;
     try {
+      // Its one map (#5798): the match starts as soon as the group is seated.
+      await loadArenaMap(group.mapId);
       if (group.hostTicketId === key.ticketId) {
         // A queued lobby plays its group's size, never a Hosted Game's.
         hosted = await hostLobby(
@@ -1398,15 +1424,37 @@ export async function connectMatchFor(
   return connection;
 }
 
+/**
+ * `connection` with its map loaded (#5798): a watcher learns which only from
+ * the host. Rejects if the host is lost meanwhile, as nobody listens yet.
+ */
+export async function withItsMap(connection: ObserverConnection): Promise<ObserverConnection> {
+  let state: ConnectionState = "online";
+  connection.onConnectionChange((next) => {
+    state = next;
+  });
+  try {
+    await loadFileMap(connection.map.id);
+    if (matchEndedNotice(state) !== undefined) {
+      throw new Error("the host was lost while the match's map loaded");
+    }
+  } catch (error) {
+    void connection.disconnect();
+    throw error;
+  }
+  return connection;
+}
+
 /** Watch the lobby's match `watch` names (#480), from no team. */
-export function observeMatchFor(
+export async function observeMatchFor(
   lobby: LobbyConnection,
   watch: MatchToWatch,
 ): Promise<ObserverConnection> {
-  return connectObserver({
+  const connection = await connectObserver({
     transport: watch.transport,
     hostId: lobby.getSnapshot().hostId,
     matchId: watch.matchId,
     timeoutMs: MATCH_TIMEOUT_MS,
   });
+  return withItsMap(connection);
 }

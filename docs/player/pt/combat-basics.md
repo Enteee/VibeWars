@@ -64,7 +64,7 @@ Algumas ![Postura](../../../apps/web/public/icons/skill-type/stance.svg) **postu
 mirada em você. Nenhuma delas impede uma derrubada.
 
 **Derrubado**, você não pode andar, atacar nem usar habilidades por um
-instante, exceto um ![Grito](../../../apps/web/public/icons/skill-type/shout.svg) **grito** ou uma postura, e uma conjuração em andamento
+instante, exceto um ![Grito](../../../apps/web/public/icons/skill-type/shout.svg) **grito**, uma postura ou outra habilidade sem tempo de conjuração, e uma conjuração em andamento
 falha.
 
 ## Condições, maldições e encantamentos
@@ -116,6 +116,7 @@ ou sozinhos; veja [Modos](modes.md).
 Enquanto você está morto, uma linha abaixo do placar faz a contagem
 regressiva até você voltar, ou diz para esperar ser ressuscitado. A
 janela do grupo mostra a contagem ao lado de cada aliado morto.
+Suas habilidades continuam recarregando enquanto você está morto.
 
 Cada morte custa 15% de **moral**, até -60%: sua vida e sua energia
 máximas diminuem junto. Cada inimigo morto pela sua equipe devolve 2%,

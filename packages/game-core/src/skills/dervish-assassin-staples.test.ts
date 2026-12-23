@@ -420,6 +420,20 @@ describe("in a match (#1551)", () => {
       expect(taken(log, "g")).toEqual([]);
     });
 
+    it("splashes once for each low victim, so foes side by side take it twice (#5828)", () => {
+      const sim = match();
+      get(sim, "c").health = 6000;
+      get(sim, "f").health = 5000;
+      get(sim, "h").health = 5000;
+      const log = use(sim, "dervish.chilling-victory");
+      for (const id of ["f", "h"]) {
+        expect(
+          taken(log, id).filter((amount) => amount === 26),
+          id,
+        ).toHaveLength(2);
+      }
+    });
+
     it("adds nothing when no victim has less Health than the Dervish", () => {
       const sim = match();
       get(sim, "c").health = 3000;

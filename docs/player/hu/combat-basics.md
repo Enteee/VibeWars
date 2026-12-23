@@ -66,7 +66,7 @@ Egyes ![Állás](../../../apps/web/public/icons/skill-type/stance.svg) **állás
 irányuló megszakítást. Egyikük sem állítja meg a leütést.
 
 **Leütve** egy pillanatig nem tudsz mozogni, támadni vagy készséget
-használni, kivéve egy ![Kiáltás](../../../apps/web/public/icons/skill-type/shout.svg) **kiáltást** vagy egy állást, és a folyamatban lévő
+használni, kivéve egy ![Kiáltás](../../../apps/web/public/icons/skill-type/shout.svg) **kiáltást**, egy állást vagy más, varázslási idő nélküli készséget, és a folyamatban lévő
 varázslás meghiúsul.
 
 ## Kórok, átkok és bűbájok
@@ -121,6 +121,7 @@ Amíg halott vagy, az eredményjelző alatti sor visszaszámol a
 visszatérésedig, vagy szól, hogy várd meg, hogy feltámasszanak. A
 csapatablak minden halott szövetséges mellett mutatja a
 visszaszámlálást.
+A készségeid halott állapotban is tovább töltődnek.
 
 Minden halál 15% **morálodba** kerül, legfeljebb -60%-ig: vele együtt
 csökken a maximális Életerőd és Energiád. Minden ellenség, amelyet a

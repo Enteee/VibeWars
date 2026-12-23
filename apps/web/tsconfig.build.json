@@ -13,6 +13,7 @@
     "src/**/*.ts",
     "src/music/tracks/manifest.json",
     "src/music/stings/manifest.json",
+    "src/net/arena-cards.json",
     "src/net/transport/relays.json"
   ],
   "exclude": ["src/**/*.test.ts"],

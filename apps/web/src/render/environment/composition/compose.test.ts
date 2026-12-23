@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import trainingHall from "@vibewars/game-maps/training/training-hall/map.json" with { type: "json" };
 import { validateMapData } from "@vibewars/game-maps/schema";
 
-import { ARENA_MAPS, fileMap } from "../../../net/maps.js";
+import { ARENA_MAPS } from "../../../net/loaded-maps.test-support.js";
+import { fileMap } from "../../../net/maps.js";
 import { TRAINING_MAPS } from "../../../training/maps.js";
 import { TUTORIAL_CANYON } from "../../../tutorial/canyon-map.js";
 import type { Paint, Placed } from "../../vector/display-list.js";

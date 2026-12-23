@@ -17,7 +17,7 @@ import {
   preventsSpells,
   targetLivenessAllows,
   targetRuleAllows,
-  usableMidAction,
+  usableKnockedDown,
   wieldsFor,
   type DeckFootprint,
   type Segment,
@@ -246,13 +246,13 @@ export function silenced(skillBar: readonly (SkillSlot | null)[], self: PlayerSn
 }
 
 /**
- * Which slots hold a shout or a stance (#1725): lit through a knockdown,
- * which greys the rest of the bar, since they still go off.
+ * Which slots hold a skill that still goes off knocked down (#5828): lit
+ * through a knockdown, which greys the rest of the bar.
  */
-export function midAction(skillBar: readonly (SkillSlot | null)[]): boolean[] {
+export function usableDown(skillBar: readonly (SkillSlot | null)[]): boolean[] {
   return skillBar.map((slot) => {
     const skill = slot === null ? undefined : getSkill(slot.id);
-    return skill !== undefined && usableMidAction(skill);
+    return skill !== undefined && usableKnockedDown(skill);
   });
 }
 

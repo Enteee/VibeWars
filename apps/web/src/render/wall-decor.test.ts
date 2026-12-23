@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { ARENA_MAPS, structureOf } from "../net/maps.js";
+import { ARENA_MAPS } from "../net/loaded-maps.test-support.js";
+import { structureOf } from "../net/maps.js";
 import { TRAINING_MAPS } from "../training/maps.js";
 import { BIOME } from "./arena-palette.js";
 import type { MapDeck, RenderableWall } from "./arena-snapshot.js";

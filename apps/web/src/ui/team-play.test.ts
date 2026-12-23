@@ -2,7 +2,7 @@ import { defaultBuildEquipment } from "@vibewars/game-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { t } from "../i18n/index.js";
-import { ARENA_MAPS, modeMapIds } from "../net/maps.js";
+import { ARENA_CARDS, modeMapIds } from "../net/maps.js";
 import {
   TEAM_SCHEMA_VERSION,
   type StoredTeam,
@@ -58,23 +58,23 @@ function warrior(name: string): TeamCharacter {
   };
 }
 
-/** The ids of the arenas `entry`'s lobby lets its host pick (#1526), in `ARENA_MAPS`' order. */
+/** The ids of the arenas `entry`'s lobby lets its host pick (#1526), in `ARENA_CARDS`' order. */
 function hostMapIds(entry: HostEntry): string[] {
   const ids = modeMapIds()[entry];
-  return ARENA_MAPS.map((map) => map.id).filter((id) => ids.includes(id));
+  return ARENA_CARDS.map((map) => map.id).filter((id) => ids.includes(id));
 }
 
 describe("the lobby screens' maps (#1453, #1525, #1526)", () => {
   it("host on every map from Hosted Game, but the one only a run starts (#2692)", () => {
     expect(hostMapIds("hosted-game")).toEqual(
-      ARENA_MAPS.map((map) => map.id).filter((id) => id !== "elite-zaishen-battle"),
+      ARENA_CARDS.map((map) => map.id).filter((id) => id !== "elite-zaishen-battle"),
     );
   });
 
   it("host on each team mode's own maps", () => {
     const modesOf = (entry: HostEntry): string[] => {
       const ids = hostMapIds(entry);
-      return [...new Set(ARENA_MAPS.filter((map) => ids.includes(map.id)).map((map) => map.mode))];
+      return [...new Set(ARENA_CARDS.filter((map) => ids.includes(map.id)).map((map) => map.mode))];
     };
     expect(modesOf("team-arena").sort()).toEqual(
       ["annihilation", "kill-count", "priest-annihilation"].sort(),

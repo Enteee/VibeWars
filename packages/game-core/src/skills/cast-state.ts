@@ -448,13 +448,10 @@ export class CastState {
   }
 
   /**
-   * Advance time by `dt` seconds. Returns the cast that completed on this
-   * tick, if any — the caller is responsible for actually applying its
-   * effects, because only the caller knows whether the target is still
-   * valid by the time the cast lands. An aftercast the caller begins on
-   * resolving it counts down from the next call.
+   * Recharges and disables run `dt` seconds on, and nothing else: all that
+   * does for the dead, as in GW1 (#5828).
    */
-  public advance(dt: number): ActiveCast | undefined {
+  public advanceTimers(dt: number): void {
     for (const waits of [this.#recharge, this.#disabled]) {
       for (const [skillId, [remaining, total]] of waits) {
         const next = remaining - dt;
@@ -468,6 +465,17 @@ export class CastState {
     for (const skillId of [...this.#rechargeRemaining.keys()]) {
       this.#show(skillId);
     }
+  }
+
+  /**
+   * Advance time by `dt` seconds. Returns the cast that completed on this
+   * tick, if any — the caller is responsible for actually applying its
+   * effects, because only the caller knows whether the target is still
+   * valid by the time the cast lands. An aftercast the caller begins on
+   * resolving it counts down from the next call.
+   */
+  public advance(dt: number): ActiveCast | undefined {
+    this.advanceTimers(dt);
     // A copy that ends gives its slot back, and the echo skill there
     // starts its own recharge (#469).
     for (const [slot, copy] of [...this.#overrides]) {

@@ -58,7 +58,7 @@ Một số ![Tư thế](../../../apps/web/public/icons/skill-type/stance.svg) **
 Không tư thế nào chặn được quật ngã.
 
 **Bị quật ngã**, bạn không thể di chuyển, tấn công hay dùng kỹ năng trong
-chốc lát, trừ ![Tiếng hô](../../../apps/web/public/icons/skill-type/shout.svg) **tiếng hô** hoặc tư thế, và lần thi triển đang dở sẽ thất bại.
+chốc lát, trừ ![Tiếng hô](../../../apps/web/public/icons/skill-type/shout.svg) **tiếng hô**, tư thế hoặc kỹ năng khác không có thời gian thi triển, và lần thi triển đang dở sẽ thất bại.
 
 ## Dị trạng, Nguyền và Phù phép
 
@@ -108,6 +108,7 @@ Một số chế độ đưa người chết trở lại theo từng đợt, ho�
 Khi bạn chết, một dòng dưới bảng điểm đếm ngược đến lúc bạn trở lại,
 hoặc bảo bạn chờ được hồi sinh. Cửa sổ nhóm hiển thị số đếm bên cạnh mỗi
 đồng minh đã chết.
+Kỹ năng của bạn vẫn tiếp tục hồi chiêu khi bạn chết.
 
 Mỗi lần chết khiến bạn mất 15% **sĩ khí**, xuống tới -60%: Máu và Năng lượng
 tối đa của bạn giảm theo. Mỗi địch mà đội bạn hạ gục lấy lại 2%, tối đa về 0.

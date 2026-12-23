@@ -55,6 +55,7 @@ import {
   shapeOutline,
   tunnelsHolding,
 } from "./layer-surfaces.js";
+import "../net/loaded-maps.test-support.js";
 import { arenaIds, mapStructure } from "../net/maps.js";
 
 import { atRest } from "./pick.test-support.js";

@@ -94,7 +94,7 @@ function eventsOf(entries: readonly CombatLogEntry[], skillId: string) {
 }
 
 describe("the next spell fails (#1475)", () => {
-  it("Guilt fails a hex on a foe: paid for, recharging, and 12 energy stolen", () => {
+  it("Guilt fails a hex on a foe: paid for, ready at once, and 12 energy stolen", () => {
     const match = sim();
     cast(match, "m", 0, "b");
     const bearer = get(match, "b");
@@ -108,10 +108,10 @@ describe("the next spell fails (#1475)", () => {
       { kind: "energy-gain", targetId: "m", amount: 12 },
     ]);
     expect(log.find((entry) => entry.skillId === GUILT)?.sourceId).toBe("m");
-    // Nothing of Barbs landed, and Barbs recharges.
+    // Nothing of Barbs landed, and Barbs does not recharge (#5828).
     expect(eventsOf(log, BARBS)).toEqual([]);
     expect(get(match, "m").statuses.has("barbs")).toBe(false);
-    expect(bearer.cast.rechargeRemaining.get(BARBS)).toBeGreaterThan(0);
+    expect(bearer.cast.rechargeRemaining.has(BARBS)).toBe(false);
     expect(bearer.statuses.has("guilt")).toBe(false);
   });
 

@@ -463,8 +463,10 @@ describe("the company sidecar", () => {
     // first, a link pass could deliver "stuck" before the check.
     try {
       await until(() => co.inbox("architect").length >= 1, "the inbox");
-      await new Promise((resolve) => setTimeout(resolve, 1500));
-      expect(co.inbox("architect").map((m) => m.text)).toEqual(["next"]);
+      // Every outbox is read again, the manager's too, before this arrives.
+      co.send("lead-dev", "architect", "after");
+      await until(() => co.inbox("architect").some((m) => m.text === "after"), "the next pass");
+      expect(co.inbox("architect").map((m) => m.text)).toEqual(["next", "after"]);
     } finally {
       fs.chmodSync(path.join(co.bus, "manager", "outbox"), 0o700);
     }

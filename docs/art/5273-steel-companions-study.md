@@ -35,7 +35,7 @@ the Ranger tends the beast, and the beast runs with the Ranger.** A heal
 is the tend, the Ranger's hand passing across the healed body, sideways,
 where the frame says it landed. A raise is the rouse, the beast shaking
 itself up where it fell. The two as One are the hackles, a ridge of
-raised fur along the spine, and the fury, board O's rakes worn by the
+raised fur on the spine, and the fury, board O's rakes worn by the
 pet. Everything is tawny and every shape is one the family already owns
 (a hand, fur, a ridge, a claw). It is neutral: both sides see the same.
 Nothing is drawn between the two bodies, even when the heal went both
@@ -112,14 +112,19 @@ hairline `POUNCE.elite`); nothing new was mixed. The shapes:
   renderer stands the pet up, and the rouse is the dust of it. It fades
   by 1.6 s.
 - **The hackles** (Rampage as One, worn on both bodies). A ridge of
-  raised fur along the spine: a tawny band 1.4 u wide from 0.25 r ahead
-  of the centre to 0.85 r behind it along the facing, with four lit
-  teeth standing 2.2 u up the screen off it. The teeth rise over 300 ms
-  at the land and lean 1.1 u back while that body moves (board L's
-  moving read, from the frame's `moving`). On the pet the spine is 3.6 u
-  up the screen from the feet, behind the collar; on the Ranger the
-  ridge runs through the centre. The elite's gold hairline runs the
-  ridge. No stance band under it: this is a skill.
+  raised fur along the spine: a tawny band 1.4 u wide and 1.1 r long,
+  with four lit teeth standing 2.2 u up the screen off it. The teeth
+  rise over 300 ms at the land and lean 1.1 u back while that body
+  moves (board L's moving read, from the frame's `moving`). On the pet
+  the ridge runs along the facing, 0.25 r ahead of the centre to 0.85 r
+  behind, on the drawn back behind the collar (3.6 u up the screen on
+  the board's figure; the renderer takes the back from the figure's own
+  slices). A player's spine stands, so on the Ranger the ridge runs
+  across the screen, 0.55 r either side of the body's axis, at the
+  shoulders, 1.7 r up the screen from the feet, whatever she faces; the
+  teeth stand up the screen off it and lean against the screen-x of
+  `moving`. The elite's gold hairline runs the ridge. No stance band
+  under it: this is a skill.
 - **The fury** (Feral Aggression, worn on the pet). Board O's crossed
   rakes, the furies' shape, at the pet's own rim, r+2.2 to r+6.8 on its
   front, with no band: the pet is in no stance. The one mark this board
@@ -250,7 +255,7 @@ Ranger. The frame is `skill-used` on the pet, the pet `hits[0]`,
 once the id has an `onBody`, her own `status-applied` marks her a hit
 as well (`combat-feedback.ts:407-409`), which is harmless: the skill
 has no `impact` to read it. The hackles rise on both spines over
-300 ms, gold-ridged. Worn: the ridge along each spine for the status's
+300 ms, gold-ridged. Worn: the ridge on each spine for the status's
 length, the teeth leaning back while that body moves, from the frame's
 `moving` of that body (the pet runs while the Ranger stands, and only
 the pet's teeth lean). No stance band and no streaks, though the status
@@ -379,11 +384,11 @@ prints on the band at the back, the ridge along the spine, the rakes at
 the rim. Four places, no overlap, each inside the pet's r+8. A Ranger
 running in Run as One with Strike as One's fang, the ridge and a tend
 landing: the prints at the band's back, the fang on the rim's front, the
-ridge through the centre, the band across the chest above it. A
+ridge across the shoulders, the tend across the chest under it. A
 Bleeding, Crippled pet under Symbiotic Bond being tended: the renderer's
 drop and dust cues on the flank and behind the feet, the collar at the
-neck, the tend along the spine. The tend and the ridge cross on the
-Ranger (chest against centre) and are told apart by the hand point and
+neck, the tend along the spine. The tend and the ridge stack on the
+Ranger (chest under shoulders) and are told apart by the hand point and
 the teeth.
 
 ## Floors
@@ -441,12 +446,16 @@ change.
   facing at `ACTOR_RADIUS` when its `at` is `casterFeet`, along the
   spine at `CREATURE_DRAWN_RADIUS.beast` otherwise. Nothing when no hit
   is `healed`.
-- **`ranger.rampage-as-one`**: `onBody`: the hackles at `OnBodyFrame.at`
-  along `facing`, at the frame's `radius` (the pet's 10 or a body's 14),
-  the teeth rising over the first 300 ms, leaning back from `moving`,
-  the elite hairline. The pet's spine is 3.6 u up the screen from its
-  feet (board O's figure); a player's ridge runs through the centre.
-  No `impact`: the land is the ridge's first 300 ms.
+- **`ranger.rampage-as-one`**: `onBody`: the hackles on the body at
+  `OnBodyFrame.at`, at the frame's `radius` (the pet's 10 or a body's
+  14), the teeth rising over the first 300 ms, leaning back from
+  `moving`, the elite hairline. The pet's ridge runs along `facing` on
+  the drawn back, its height from the figure's own slices (3.6 u up the
+  screen on board O's figure). A player's ridge runs across the screen
+  at the shoulders, 1.7 r up the screen from `at` (the garments'
+  `shoulderY`), following `tall` when knocked down; its lean is against
+  the screen-x of `moving` (#5683). No `impact`: the land is the ridge's
+  first 300 ms.
 - **`ranger.heal-as-one`**: `cast` as above. `impact`, keyed per hit:
   every `healed` hit gets the tend on its own body (two when both
   landed), with the elite hairline; a `raised` hit gets the rouse with
@@ -463,14 +472,19 @@ change.
 - **Bounds**: `casterBounds` (#5403) for the cast only, which is at the
   caster's hand; every landing is at a hit's `at` and every worn mark at
   a body's.
-- **Nothing reaches r+8**: the tend's band crosses the chest 4.9 u up
+- **Nothing reaches r+8 but the Ranger's ridge, upward**: the tend's
+  band crosses the chest 4.9 u up
   with its ticks to 9.6 u on a 14 u body (r+8 = 22) and sits on the
   pet's spine with its ticks to 8.5 u over the feet on a 10 u pet (r+8
   = 18); its ends overhang the rim by 2 u sideways, under r+8 by 6. The
   cast's farthest tick is 19.2 u ahead of the Ranger's centre, 2.5 u up.
-  The rouse is capped at r+7, flat, 2 u below the feet. The hackles end
-  0.85 r behind the centre and the teeth stand 2.2 u up off a ridge
-  inside r. The rakes end at r+6.8.
+  The rouse is capped at r+7, flat, 2 u below the feet. The pet's
+  hackles end 0.85 r behind the centre and the teeth stand 2.2 u up off
+  a ridge inside r. The Ranger's ridge runs 0.55 r either side of the
+  axis at the shoulder line, 1.7 r = 23.8 u up from the feet, and its
+  teeth top out near 26 u: past r+8 = 22 up the screen, the one mark on
+  this board that does, but under the head's crown and the bar line, and
+  inside r+8 sideways. The rakes end at r+6.8.
 
 ### Gaps, named
 

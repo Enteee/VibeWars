@@ -30,7 +30,7 @@ La maggior parte delle interruzioni ferma anche un semplice attacco a metà colp
 
 Alcune ![Posizione](../../../apps/web/public/icons/skill-type/stance.svg) **posizioni**, come Mantra of Concentration, fermano un'interruzione diretta a te. Nessuna ferma un atterramento.
 
-**A terra** non puoi muoverti, attaccare o usare abilità per un momento, tranne un ![Grido](../../../apps/web/public/icons/skill-type/shout.svg) **grido** o una posizione, e un lancio in corso fallisce.
+**A terra** non puoi muoverti, attaccare o usare abilità per un momento, tranne un ![Grido](../../../apps/web/public/icons/skill-type/shout.svg) **grido**, una posizione o un'altra abilità senza tempo di lancio, e un lancio in corso fallisce.
 
 ## Condizioni, malefici e incantamenti
 
@@ -66,5 +66,6 @@ Nella maggior parte delle modalità i morti restano a terra finché un alleato n
 Mentre sei morto, una riga sotto il punteggio conta alla rovescia fino
 al tuo ritorno, o ti dice di aspettare che ti resuscitino. La finestra
 del gruppo mostra il conto alla rovescia accanto a ogni alleato morto.
+Le tue abilità continuano a ricaricarsi mentre sei morto.
 
 Ogni morte ti costa il 15% di **morale**, fino a -60%: la Salute e l'Energia massime calano di conseguenza. Ogni nemico ucciso dalla tua squadra ne restituisce il 2%, fino a 0. In una Battaglia di gilda, tenere la Base bandiera lo porta oltre, fino a +10%.

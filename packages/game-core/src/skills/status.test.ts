@@ -744,6 +744,17 @@ describe("StatusSet duration advance", () => {
     expect(set.has("bleeding")).toBe(false);
   });
 
+  it.each([1, 3, 5, 8, 20])("ends a %i s status on its last tick (#5813)", (seconds) => {
+    const { tickRateHz } = MINIMAL_GW_INSPIRED_PVP_V1;
+    const set = new StatusSet("fleshy");
+    set.apply("bleeding", seconds, "a", NO_RANKS);
+    for (let tick = 1; tick < seconds * tickRateHz; tick += 1) {
+      expect(set.advance(1 / tickRateHz, false)).toEqual([]);
+    }
+    expect(set.has("bleeding")).toBe(true);
+    expect(set.advance(1 / tickRateHz, false)).toEqual(["bleeding"]);
+  });
+
   it("expires several at once", () => {
     const set = new StatusSet("fleshy");
     set.apply("bleeding", 1, "a", NO_RANKS);

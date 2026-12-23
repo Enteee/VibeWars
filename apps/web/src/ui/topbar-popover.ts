@@ -46,13 +46,18 @@ export function isTopbarPopoverOpen(): boolean {
  * time it opens, handed the popover's own close, and the content is disposed
  * of each time it shuts. The popover keeps no state of its own. `open`
  * opens it as a press on `trigger` would, and leaves it be if it is open.
+ * `ready`, asked at each opening, may give what `build` has to wait for; it
+ * never rejects. Whatever would shut the popover calls off one still waiting.
  */
 export function attachTopbarPopover(
   trigger: HTMLButtonElement,
   parent: HTMLElement,
   build: (close: () => void) => PopoverContent,
+  ready?: () => Promise<void> | undefined,
 ): { readonly open: () => void; dispose(): void } {
   let open: PopoverContent | undefined;
+  /** What the opening under way waits for. */
+  let waiting: Promise<void> | undefined;
   const onKeydown = (event: KeyboardEvent): void => {
     // Esc here is this popover's, never an overlay's under it.
     event.stopPropagation();
@@ -62,14 +67,15 @@ export function attachTopbarPopover(
     }
   };
   const shut = (refocus: boolean): void => {
+    waiting = undefined;
+    if (shutOpen === quiet) {
+      shutOpen = undefined;
+    }
     if (open === undefined) {
       return;
     }
     const closing = open;
     open = undefined;
-    if (shutOpen === quiet) {
-      shutOpen = undefined;
-    }
     closing.element.removeEventListener("keydown", onKeydown);
     closing.dispose();
     closing.element.remove();
@@ -85,10 +91,25 @@ export function attachTopbarPopover(
     shut(false);
   };
   const show = (): void => {
-    if (open !== undefined) {
+    if (open !== undefined || waiting !== undefined) {
       return;
     }
     closeTopbarPopover();
+    const wait = ready?.();
+    if (wait === undefined) {
+      showNow();
+      return;
+    }
+    waiting = wait;
+    shutOpen = quiet;
+    void wait.then(() => {
+      if (waiting === wait) {
+        waiting = undefined;
+        showNow();
+      }
+    });
+  };
+  const showNow = (): void => {
     open = build(close);
     open.element.setAttribute("role", "dialog");
     open.element.addEventListener("keydown", onKeydown);
@@ -106,7 +127,9 @@ export function attachTopbarPopover(
   };
   const onOutside = (event: PointerEvent): void => {
     const target = event.target;
-    if (
+    if (waiting !== undefined && target instanceof Node && !trigger.contains(target)) {
+      quiet();
+    } else if (
       open !== undefined &&
       target instanceof Node &&
       !open.element.contains(target) &&

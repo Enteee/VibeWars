@@ -7,6 +7,7 @@ import { ANNIHILATION_MATCH_RULES, type MatchRules } from "../match-rules.js";
 import { BASE_ENERGY_PIPS_BY_PROFESSION } from "../equipment/armor.js";
 import { MINIMAL_GW_INSPIRED_PVP_V1 } from "../ruleset.js";
 import { getSkill } from "../skills/catalog.js";
+import { beginRecharge } from "../skills/cast-state.js";
 import { NO_RANKS, ENERGY_PER_PIP } from "../skills/status.js";
 import { chargeAdrenaline, strikesOf } from "../skills/testing.js";
 import { distance, vec2, type Vec2 } from "../vec2.js";
@@ -346,6 +347,31 @@ describe("previously uncovered branches", () => {
     expect(b.position).toEqual(vec2(200, 0));
   });
 
+  it("recharges and disables run on while dead, and nothing else does (#5828)", () => {
+    const sim = duel(MATCH);
+    const { combatant } = participant(sim, "b");
+    const { cast } = combatant;
+    const fireball = getSkill(FIREBALL);
+    if (fireball === undefined) {
+      throw new Error("no Fireball");
+    }
+    beginRecharge(cast, fireball, 20);
+    cast.disable(BACKBREAKER, 20);
+    combatant.statuses.apply("burning", 10, "a", NO_RANKS);
+    combatant.health = 0.2;
+    stepFor(sim, DT);
+    expect(combatant.dead).toBe(true);
+    const { energy } = combatant;
+    const before = cast.rechargeRemaining.get(FIREBALL) ?? 0;
+    const disabled = cast.rechargeRemaining.get(BACKBREAKER) ?? 0;
+
+    stepFor(sim, 5);
+    expect(combatant.dead).toBe(true);
+    expect(combatant.energy).toBe(energy);
+    expect(cast.rechargeRemaining.get(FIREBALL)).toBeCloseTo(before - 5, 6);
+    expect(cast.rechargeRemaining.get(BACKBREAKER)).toBeCloseTo(disabled - 5, 6);
+  });
+
   it("a degeneration death cancels the cast, credits the other team and schedules a respawn", () => {
     const sim = duel(MATCH);
     const a = participant(sim, "a");
@@ -428,6 +454,31 @@ describe("previously uncovered branches", () => {
       expect(diedAt).toBeLessThan(5);
       expect(roseAt).toBeCloseTo(5, 9);
     });
+  });
+
+  it.each([400, 1200])("a death on wave tick %i waits a whole wave (#5813)", (tick) => {
+    const sim = duel({ ...MATCH, timeLimitSeconds: 600, respawnSeconds: 20, respawnOnWave: true });
+    const b = participant(sim, "b");
+    const steps = (count: number) => {
+      for (let i = 0; i < count; i += 1) {
+        sim.step(DT);
+      }
+    };
+    steps(tick - 1);
+    b.combatant.statuses.apply("burning", 10, "a", NO_RANKS);
+    b.combatant.health = 0.01;
+    steps(1);
+    expect(b.combatant.dead).toBe(true);
+    steps(399);
+    expect(b.combatant.dead).toBe(true);
+    steps(1);
+    expect(b.combatant.dead).toBe(false);
+  });
+
+  it("refuses a respawn wave that is no whole number of ticks (#5813)", () => {
+    expect(() => duel({ ...MATCH, respawnSeconds: 5.01, respawnOnWave: true })).toThrow(
+      "no whole number of ticks",
+    );
   });
 
   it("living bodies block, corpses do not", () => {

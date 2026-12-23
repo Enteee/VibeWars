@@ -63,7 +63,7 @@ Vissa ![Ställning](../../../apps/web/public/icons/skill-type/stance.svg) **stä
 riktas mot dig. Ingen av dem stoppar en nedslagning.
 
 **Nedslagen** kan du inte röra dig, attackera eller använda en förmåga en
-stund, utom ett ![Rop](../../../apps/web/public/icons/skill-type/shout.svg) **rop** eller en ställning, och en pågående kastning misslyckas.
+stund, utom ett ![Rop](../../../apps/web/public/icons/skill-type/shout.svg) **rop**, en ställning eller en annan förmåga utan kasttid, och en pågående kastning misslyckas.
 
 ## Åkommor, förbannelser och förtrollningar
 
@@ -113,6 +113,7 @@ Vissa lägen tar tillbaka de döda i vågor, eller av sig själva; se
 Medan du är död räknar en rad under resultattavlan ned tills du är
 tillbaka, eller säger åt dig att vänta på att bli återupplivad.
 Gruppfönstret visar nedräkningen bredvid varje död allierad.
+Dina förmågor fortsätter att återladdas medan du är död.
 
 Varje död kostar dig 15 % **moral**, ned till -60 %: din maximala hälsa
 och energi krymper med den. Varje fiende ditt lag dödar vinner tillbaka

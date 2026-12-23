@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ARENA_ATLAS_JSON, ARENA_ATLAS_SVG } from "./arena-atlas.js";
 import type { Box } from "./graphics-cull.js";
+import type { StructureHost } from "./structure-painter.js";
 
 // Phaser probes for a browser when it loads: the scene and the ground quad only need base classes.
 vi.mock("phaser", () => ({
@@ -72,10 +73,19 @@ const { ArenaScene, DIAGRAM_RING_SCALE, MAX_QUEUED_EFFECTS, drawDiagramRing, dra
   await import("./arena-scene.js");
 // Loaded once here, not in the tunnel tests: the first import is most of
 // their time (#3672).
+await import("../net/loaded-maps.test-support.js");
 const { mapStructure } = await import("../net/maps.js");
 const { FLAT_STRUCTURE } = await import("./arena-snapshot.js");
 const { ZONE_LOOK } = await import("./zone-look.js");
 const { splitZones } = await import("./cover-pieces.js");
+const { StructurePainter } = await import("./structure-painter.js");
+
+/** A scene with `fields` put on it, and `painted` on its structure painter. */
+function sceneWith(fields: object, painted: object): InstanceType<typeof ArenaScene> {
+  const scene = Object.assign(new ArenaScene(), fields);
+  Object.assign((scene as unknown as { structurePainter: object }).structurePainter, painted);
+  return scene;
+}
 
 describe("ArenaScene preload (#1671)", () => {
   it("queues the icon sheet and its map, and nothing else, whatever the catalog", () => {
@@ -206,13 +216,15 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
     let altHeld = false;
     let heldBelow = false;
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map(covers.map((cover, at) => [at, cover])),
-      alt: { held: () => altHeld, dispose: () => undefined },
-      heldBelow: () => heldBelow,
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const scene = sceneWith(
+      {
+        snapshot: { structure, actors: [self] },
+        alt: { held: () => altHeld, dispose: () => undefined },
+        heldBelow: () => heldBelow,
+        reducedMotion: true,
+      },
+      { tunnelCovers: new Map(covers.map((cover, at) => [at, cover])) },
+    ) as unknown as { cutAwayTunnels(dt: number): void };
     const seams = (): [number, boolean][] => covers.map(({ seam }) => [seam.alpha, seam.visible]);
 
     expect(structure.tunnels.length).toBeGreaterThan(1);
@@ -244,19 +256,23 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const overOther = { ripples: fading() };
     const outside = fading();
     const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map([
-        [0, cover],
-        [1, otherCover],
-      ]),
-      waterOverTunnels: new Map([
-        [0, over],
-        [1, overOther],
-      ]),
-      structureGraphics: new Map([["water", outside]]),
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const scene = sceneWith(
+      {
+        snapshot: { structure, actors: [self] },
+        waterOverTunnels: new Map([
+          [0, over],
+          [1, overOther],
+        ]),
+        reducedMotion: true,
+      },
+      {
+        tunnelCovers: new Map([
+          [0, cover],
+          [1, otherCover],
+        ]),
+        structureGraphics: new Map([["water", outside]]),
+      },
+    ) as unknown as { cutAwayTunnels(dt: number): void };
 
     scene.cutAwayTunnels(0.016);
     expect(cover.ground.alpha).toBeLessThan(1);
@@ -282,13 +298,15 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const over = fading();
     const outside = fading();
     const self = { team: "self", position: { x: 2250, y: 1460 }, layer: structure.ground - 1 };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map([[0, cover]]),
-      zonesOverTunnels: new Map([[0, new Map([[structure.ground, over]])]]),
-      zoneGraphics: new Map([[structure.ground, outside]]),
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const scene = sceneWith(
+      {
+        snapshot: { structure, actors: [self] },
+        zonesOverTunnels: new Map([[0, new Map([[structure.ground, over]])]]),
+        zoneGraphics: new Map([[structure.ground, outside]]),
+        reducedMotion: true,
+      },
+      { tunnelCovers: new Map([[0, cover]]) },
+    ) as unknown as { cutAwayTunnels(dt: number): void };
 
     scene.cutAwayTunnels(0.016);
     expect(cover.ground.alpha).toBeLessThan(1);
@@ -335,16 +353,18 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
           : [{ tunnel: undefined, image: image(), caustics: undefined }],
     }));
     const cover = { ground: { alpha: 0.3 } };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [], clock: 0 },
-      tunnelCovers: new Map([[0, cover]]),
-      zoneGrounds: { ...structure, grounds, shores: [] },
-      zoneGraphics: new Map([[structure.ground, chain()]]),
-      zonesOverTunnels: new Map([[0, new Map([[structure.ground, chain()]])]]),
-      add: { graphics: chain },
-      now: 0,
-      reducedMotion: true,
-    }) as unknown as { drawZones(view: Box): void };
+    const scene = sceneWith(
+      {
+        snapshot: { structure, actors: [], clock: 0 },
+        zoneGrounds: { ...structure, grounds, shores: [] },
+        zoneGraphics: new Map([[structure.ground, chain()]]),
+        zonesOverTunnels: new Map([[0, new Map([[structure.ground, chain()]])]]),
+        add: { graphics: chain },
+        now: 0,
+        reducedMotion: true,
+      },
+      { tunnelCovers: new Map([[0, cover]]) },
+    ) as unknown as { drawZones(view: Box): void };
 
     scene.drawZones(EVERYWHERE);
     expect(overTube.alpha).toBe(0.3);
@@ -370,19 +390,20 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const overOther = fading();
     const solid = fading();
     const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map([
-        [0, cover],
-        [1, otherCover],
-      ]),
-      decksOverTunnels: new Map([
-        [0, [top, side]],
-        [1, [overOther]],
-      ]),
-      structureGraphics: new Map([["deck", solid]]),
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const scene = sceneWith(
+      { snapshot: { structure, actors: [self] }, reducedMotion: true },
+      {
+        tunnelCovers: new Map([
+          [0, cover],
+          [1, otherCover],
+        ]),
+        decksOverTunnels: new Map([
+          [0, [top, side]],
+          [1, [overOther]],
+        ]),
+        structureGraphics: new Map([["deck", solid]]),
+      },
+    ) as unknown as { cutAwayTunnels(dt: number): void };
 
     scene.cutAwayTunnels(0.016);
     expect(cover.ground.alpha).toBeLessThan(1);
@@ -411,23 +432,27 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const [iceOver, iceElsewhere] = [fading(), fading()];
     const style = (tunnels: readonly number[]) => ({ tunnels });
     const self = { team: "self", position: { x: 1620, y: 1450 }, layer: structure.ground - 1 };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map([[0, cover]]),
-      wallsOverTunnels: new Map([[0, [wallOver]]]),
-      structureGraphics: new Map([["wall", tunnelWall]]),
-      breakableDrawings: new Map([
-        ["ice-wall", { graphics: iceOver }],
-        ["far-wall", { graphics: iceElsewhere }],
-      ]),
-      breakableStyle: {
-        walls: new Map([
-          ["ice-wall", style([0])],
-          ["far-wall", style([])],
+    const scene = sceneWith(
+      {
+        snapshot: { structure, actors: [self] },
+        breakableDrawings: new Map([
+          ["ice-wall", { graphics: iceOver }],
+          ["far-wall", { graphics: iceElsewhere }],
         ]),
+        breakableStyle: {
+          walls: new Map([
+            ["ice-wall", style([0])],
+            ["far-wall", style([])],
+          ]),
+        },
+        reducedMotion: true,
       },
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
+      {
+        tunnelCovers: new Map([[0, cover]]),
+        wallsOverTunnels: new Map([[0, [wallOver]]]),
+        structureGraphics: new Map([["wall", tunnelWall]]),
+      },
+    ) as unknown as { cutAwayTunnels(dt: number): void };
 
     scene.cutAwayTunnels(0.016);
     expect(cover.ground.alpha).toBeLessThan(1);
@@ -456,16 +481,20 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     const [box, stone, deck] = [fading(), fading(), fading()];
     const self = { team: "self", position: { x: 2400, y: 600 }, layer: structure.ground };
     let altHeld = false;
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map([[0, cover]]),
-      wallsOverTunnels: new Map([[0, [box]]]),
-      wallTexturesOverTunnels: new Map([[0, [stone]]]),
-      decksOverTunnels: new Map([[0, [deck]]]),
-      alt: { held: () => altHeld, dispose: () => undefined },
-      heldBelow: () => false,
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const scene = sceneWith(
+      {
+        snapshot: { structure, actors: [self] },
+        alt: { held: () => altHeld, dispose: () => undefined },
+        heldBelow: () => false,
+        reducedMotion: true,
+      },
+      {
+        tunnelCovers: new Map([[0, cover]]),
+        wallsOverTunnels: new Map([[0, [box]]]),
+        wallTexturesOverTunnels: new Map([[0, [stone]]]),
+        decksOverTunnels: new Map([[0, [deck]]]),
+      },
+    ) as unknown as { cutAwayTunnels(dt: number): void };
 
     expect(structure.tunnels.length).toBeGreaterThan(0);
     scene.cutAwayTunnels(0.016);
@@ -498,14 +527,18 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
     }));
     const decks = structure.tunnels.map(() => fading());
     const self = { team: "self", position: { x: 2400, y: 600 }, layer: structure.ground };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map(covers.map((cover, at) => [at, cover])),
-      decksOverTunnels: new Map(decks.map((deck, at) => [at, [deck]])),
-      alt: { held: () => true, dispose: () => undefined },
-      heldBelow: () => false,
-      reducedMotion: true,
-    }) as unknown as { cutAwayTunnels(dt: number): void };
+    const scene = sceneWith(
+      {
+        snapshot: { structure, actors: [self] },
+        alt: { held: () => true, dispose: () => undefined },
+        heldBelow: () => false,
+        reducedMotion: true,
+      },
+      {
+        tunnelCovers: new Map(covers.map((cover, at) => [at, cover])),
+        decksOverTunnels: new Map(decks.map((deck, at) => [at, [deck]])),
+      },
+    ) as unknown as { cutAwayTunnels(dt: number): void };
 
     scene.cutAwayTunnels(0.016);
     expect(covers.every(({ seam }) => seam.alpha === 1)).toBe(true);
@@ -533,29 +566,29 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
       position: { x: 1620, y: 1450 },
       layer: structure.ground - 1,
     };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, actors: [self] },
-      tunnelCovers: new Map([[0, cover]]),
-      coversDrawn: [
-        {
-          cover: {
-            layer: structure.ground + 1,
-            outline: [
-              { x: 1570, y: 1400 },
-              { x: 1670, y: 1400 },
-              { x: 1670, y: 1500 },
-              { x: 1570, y: 1500 },
-            ],
-            top: 40,
+    const scene = sceneWith(
+      { snapshot: { structure, actors: [self] }, drawnActors: [self], reducedMotion: true },
+      {
+        tunnelCovers: new Map([[0, cover]]),
+        coversDrawn: [
+          {
+            cover: {
+              layer: structure.ground + 1,
+              outline: [
+                { x: 1570, y: 1400 },
+                { x: 1670, y: 1400 },
+                { x: 1670, y: 1500 },
+                { x: 1570, y: 1500 },
+              ],
+              top: 40,
+            },
+            graphics: arch,
+            tunnel: 0,
+            overhang: 1,
           },
-          graphics: arch,
-          tunnel: 0,
-          overhang: 1,
-        },
-      ],
-      drawnActors: [self],
-      reducedMotion: true,
-    }) as unknown as {
+        ],
+      },
+    ) as unknown as {
       cutAwayTunnels(dt: number): void;
       fadeOverhangs(dt: number): void;
     };
@@ -581,46 +614,38 @@ describe("ArenaScene tunnel cutaway (#3272)", () => {
 
 describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
   /** A scene whose factories write down the sprites they make. */
-  const sceneLog = (): {
-    scene: object;
-    sprites: string[];
-    stencils: number[];
-    wallTextures: unknown[];
-    overTunnels: Map<number, unknown[]>;
-  } => {
+  const painterLog = (): { painter: Draws; sprites: string[]; stencils: number[] } => {
     const sprites: string[] = [];
     const stencils: number[] = [];
     const chain = (): object =>
       new Proxy({}, { get: (_target, name) => (name === "then" ? undefined : () => chain()) });
-    const overTunnels = new Map<number, unknown[]>();
     const tile = (key: string) => ({ key, scale: 128 });
-    const scene = Object.assign(new ArenaScene(), {
-      wallTextures: [],
-      decksOverTunnels: new Map(),
-      wallTexturesOverTunnels: overTunnels,
-      ground: { face: tile("ground-face"), top: tile("ground-top") },
-      make: { graphics: chain },
-      add: {
-        graphics: chain,
-        tileSprite: (_x: number, _y: number, _w: number, _h: number, key: string) => {
-          sprites.push(key);
-          return chain();
-        },
-        stencil: (_x: number, _y: number, _c: unknown, options: { stencilClearValue: number }) => {
-          stencils.push(options.stencilClearValue);
-          return chain();
+    const host = {
+      scene: {
+        make: { graphics: chain },
+        add: {
+          graphics: chain,
+          tileSprite: (_x: number, _y: number, _w: number, _h: number, key: string) => {
+            sprites.push(key);
+            return chain();
+          },
+          stencil: (
+            _x: number,
+            _y: number,
+            _c: unknown,
+            options: { stencilClearValue: number },
+          ) => {
+            stencils.push(options.stencilClearValue);
+            return chain();
+          },
         },
       },
-    });
-    return {
-      scene,
-      sprites,
-      stencils,
-      get wallTextures() {
-        return (scene as unknown as { wallTextures: unknown[] }).wallTextures;
-      },
-      overTunnels,
+      arena: () => ({ width: 0, height: 0 }),
+      snapshot: () => ({}),
+      surface: () => ({ face: tile("ground-face"), top: tile("ground-top") }),
     };
+    const painter = new StructurePainter(host as unknown as StructureHost);
+    return { painter, sprites, stencils };
   };
   const square = [
     { x: 0, y: 0 },
@@ -644,11 +669,13 @@ describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
     ]);
   interface Draws {
     drawWallTextures(...args: unknown[]): void;
+    readonly wallTextures: readonly unknown[];
+    readonly wallTexturesOverTunnels: ReadonlyMap<number, readonly unknown[]>;
   }
 
   it("lays the face stone, then the top stone, each through a stencil shut round it", () => {
-    const { scene, sprites, stencils } = sceneLog();
-    (scene as Draws).drawWallTextures(layers(undefined), 1, undefined);
+    const { painter, sprites, stencils } = painterLog();
+    painter.drawWallTextures(layers(undefined), 1, undefined);
     expect(sprites).toEqual(["ground-face", "ground-top"]);
     // The box is shut first, and opened again after the tops.
     expect(stencils[0]).toBe(1);
@@ -656,11 +683,11 @@ describe("ArenaScene wall tops and faces (#3808, #4310)", () => {
   });
 
   it("puts the stone of a wall over a tunnel with that tunnel, to fade with its cover", () => {
-    const log = sceneLog();
-    (log.scene as Draws).drawWallTextures(layers(7), 1, undefined);
-    expect(log.overTunnels.get(7)).toHaveLength(2);
+    const { painter, stencils } = painterLog();
+    painter.drawWallTextures(layers(7), 1, undefined);
+    expect(painter.wallTexturesOverTunnels.get(7)).toHaveLength(2);
     // Only the stencils stay with the map's own textures.
-    expect(log.wallTextures).toHaveLength(log.stencils.length);
+    expect(painter.wallTextures).toHaveLength(stencils.length);
   });
 });
 
@@ -747,27 +774,29 @@ describe("ArenaScene warmup in steps (#4318)", () => {
     const record = (unit: string) => (): void => {
       ran.push(unit);
     };
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure: { ...FLAT_STRUCTURE, layerCount: 2 }, walls: [], actors: [] },
-      arena: { width: 400, height: 400 },
-      schedule: (task: () => void) => tasks.push(task),
-      activeLighting: () => undefined,
-      drawOutside: record("outside"),
-      zoneGroundsOf: record("zone grounds"),
-      drawMap: record("map"),
-      lightingPass: {
-        destroy: () => undefined,
-        showInSteps: (...args: unknown[]) => {
-          const schedule = args[6] as (task: () => void) => void;
-          return new Promise<void>((resolve) => {
-            schedule(() => {
-              ran.push("lighting");
-              resolve();
+    const scene = sceneWith(
+      {
+        snapshot: { structure: { ...FLAT_STRUCTURE, layerCount: 2 }, walls: [], actors: [] },
+        arena: { width: 400, height: 400 },
+        schedule: (task: () => void) => tasks.push(task),
+        activeLighting: () => undefined,
+        zoneGroundsOf: record("zone grounds"),
+        drawMap: record("map"),
+        lightingPass: {
+          destroy: () => undefined,
+          showInSteps: (...args: unknown[]) => {
+            const schedule = args[6] as (task: () => void) => void;
+            return new Promise<void>((resolve) => {
+              schedule(() => {
+                ran.push("lighting");
+                resolve();
+              });
             });
-          });
+          },
         },
       },
-    }) as unknown as {
+      { drawOutside: record("outside") },
+    ) as unknown as {
       readonly warm: boolean;
       setWarmup(warmup: "now" | "steps"): void;
       warmedUp(): Promise<void>;
@@ -857,15 +886,19 @@ describe("ArenaScene zones before their materials (#4311)", () => {
     expect(structure.zones.length).toBeGreaterThan(0);
     const { calls, graphics } = recording();
     const filled: unknown[] = [];
-    const scene = Object.assign(new ArenaScene(), {
-      snapshot: { structure, clock: 0 },
-      add: { graphics: () => graphics },
-      now: 0,
-      reducedMotion: true,
-      zoneGroundsOf: () => structure.zones.map(() => undefined),
-      fillShape: (_: unknown, shape: unknown) => filled.push(shape),
-      strokeShape: () => undefined,
-    }) as unknown as { drawZones(view: Box): void };
+    const scene = sceneWith(
+      {
+        snapshot: { structure, clock: 0 },
+        add: { graphics: () => graphics },
+        now: 0,
+        reducedMotion: true,
+        zoneGroundsOf: () => structure.zones.map(() => undefined),
+      },
+      {
+        fillShape: (_: unknown, shape: unknown) => filled.push(shape),
+        strokeShape: () => undefined,
+      },
+    ) as unknown as { drawZones(view: Box): void };
 
     scene.drawZones(EVERYWHERE);
     const fills = calls.filter((call) => call.name === "fillStyle").map((call) => call.args[0]);

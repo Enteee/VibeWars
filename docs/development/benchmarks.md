@@ -861,3 +861,15 @@ real network, add the WebRTC round trip between the two browsers.
 
 **Memory.** The host's heap is a browser tab's, which a Node process does
 not stand for.
+
+## The startup bench
+
+`company heavy pnpm run bench:startup` (#5798) builds the client and opens
+it `BENCH_LOADS` (10) times with nothing cached. It prints when each load
+drew its first menu and how much JavaScript arrived before it, then the
+medians. `--url <url>` measures a client served already. It gates nothing:
+compare two builds on one machine, back to back.
+
+The menu must not wait for what it does not show. The arenas' files and the
+player docs are chunks of their own, loaded when they are wanted
+(`loadFileMap`, `loadPlayerDocs`).

@@ -1,6 +1,7 @@
 import type Phaser from "phaser";
 import { describe, expect, it, vi } from "vitest";
 
+import "../../net/loaded-maps.test-support.js";
 import { fileMap } from "../../net/maps.js";
 import { ZOOM_RATE } from "../camera-rig.js";
 import { fill, placed } from "../vector/display-list.js";

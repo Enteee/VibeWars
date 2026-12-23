@@ -78,7 +78,8 @@ import {
 } from "@vibewars/game-session";
 import { describe, expect, it } from "vitest";
 
-import { ARENA_MAPS, hostMap } from "./maps.js";
+import { ARENA_MAPS } from "./loaded-maps.test-support.js";
+import { hostMap } from "./maps.js";
 
 /**
  * Every message fits in one Trystero chunk (#403): the worst case of each
