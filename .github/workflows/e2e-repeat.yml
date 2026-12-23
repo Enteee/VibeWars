@@ -131,20 +131,8 @@ jobs:
           # A pass that ran nothing (every test skipped) is not a pass.
           node scripts/ci/select-e2e-specs.mjs --assert-ran e2e-repeat.json
 
-      - name: Print failed tests
+      - name: Report failed e2e tests
         if: failure()
-        # Ends red on purpose: `hub run view --log-failed` shows only failed
-        # steps. The job is already red here (if: failure()), so this decides nothing.
-        run: |
-          node scripts/ci/print-failures.mjs || true
-          exit 1
-
-      - name: Upload Playwright output
-        if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: ./.github/actions/e2e-report
         with:
           name: e2e-repeat-output-${{ matrix.job }}
-          path: |
-            playwright-report/
-            test-results/
-          if-no-files-found: ignore

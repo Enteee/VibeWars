@@ -4,6 +4,8 @@ import { en } from "../apps/web/src/i18n/en.js";
 import arUi from "../apps/web/src/i18n/locales/ar/ui.js";
 import ruUi from "../apps/web/src/i18n/locales/ru/ui.js";
 import { key } from "./keys.js";
+import type { Box } from "./helpers/boxes.js";
+import { overlaps } from "./helpers/boxes.js";
 import { hudMenuRow } from "./helpers/hud-menu.js";
 import { openLibraryGroup } from "./helpers/library.js";
 import { openRail, pickCharacter } from "./helpers/menu.js";
@@ -24,13 +26,6 @@ import {
  * at 360x740. A Pixel 8a held either way (#3778) also keeps the arena's
  * middle free, its skill bar one row of finger-sized slots.
  */
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
 
 const PARTS = [
   ".hud-scoreboard",
@@ -54,10 +49,6 @@ const PHONES = [
 interface Phone {
   readonly width: number;
   readonly height: number;
-}
-
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 }
 
 /** Every box of one frame, each part's, null where hidden; and the window's size. */

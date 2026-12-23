@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { overlaps } from "./helpers/boxes.js";
 import { openRail, type RailLabel } from "./helpers/menu.js";
 import { scrollToEnd } from "./helpers/overlay.js";
 import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
@@ -9,17 +10,6 @@ import { PIXEL_8A_PORTRAIT } from "./helpers/phone.js";
  * chat's icon, bottom left. The icon is 28 px on every screen (#4487)
  * and no screen's end stays under it.
  */
-
-interface Box {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-}
-
-function overlaps(a: Box, b: Box): boolean {
-  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-}
 
 /** A Rail screen's editor, opened by its New button. */
 const EDITORS = [

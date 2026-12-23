@@ -18,6 +18,7 @@ import { startSoloMatch } from "./helpers/peers.js";
 import { openLibraryGroup } from "./helpers/library.js";
 import { openRail } from "./helpers/menu.js";
 import { scrollToEnd, underChatIcon } from "./helpers/overlay.js";
+import { settleCamera } from "./helpers/training.js";
 import { projection, type Projection } from "./camera.js";
 import { key, skillKey } from "./keys.js";
 
@@ -126,23 +127,6 @@ async function wholeMap(page: Page): Promise<void> {
   await page.mouse.wheel(0, 100);
   await expect(stage).toHaveAttribute("data-zoom-step", "Wide");
   await settleCamera(page);
-}
-
-/** Until the camera's zoom and centre hold still. */
-async function settleCamera(page: Page): Promise<void> {
-  const stage = page.locator(".training-stage");
-  let last = "";
-  await expect
-    .poll(
-      async () => {
-        const now = `${String(await stage.getAttribute("data-zoom"))} ${String(await stage.getAttribute("data-camera"))}`;
-        const settled = now === last;
-        last = now;
-        return settled;
-      },
-      { intervals: [250] },
-    )
-    .toBe(true);
 }
 
 async function holdKey(page: Page, key: string, ms: number): Promise<void> {
