@@ -64,6 +64,7 @@ import {
   IRON,
   IRON_DARK,
   lerpPoint,
+  overBand,
   paintSpark,
   paintStamp,
   STEEL,

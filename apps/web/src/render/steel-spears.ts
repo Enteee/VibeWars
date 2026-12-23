@@ -20,6 +20,7 @@ import type {
 } from "./skill-signatures.js";
 import {
   ahead,
+  type Arrow,
   BRAND_FLAME,
   HANDOVER_SECONDS,
   paintBrand,
@@ -140,6 +141,8 @@ const SPARK_FROM = 3.2;
 const SPARK_TO = 6;
 const SPARK_FURTHER = 2.5;
 const SPARK_STAR = 3;
+/** How much wider the star's glow is, u. */
+const SPARK_GLOW = 0.8;
 /** How far a brand, a daze and a pin reach round their middle, u, when tried against the bands. */
 const BRAND_REACH = 5;
 const DAZE_REACH = 4;
@@ -666,8 +669,8 @@ const entrySpark: SpearPayoff = (painter, frame, { entry, way, bodies }) => {
     stroke(painter, spark, 1.6, AIR_GLOW, 0.6 * alpha);
     stroke(painter, spark, 0.7, AIR_PALE, alpha);
   }
-  if (!inBands(entry, bodies, SPARK_STAR)) {
-    star(painter, entry, SPARK_STAR + 0.8, AIR_GLOW, 0.9 * alpha, 4);
+  if (!inBands(entry, bodies, SPARK_STAR + SPARK_GLOW)) {
+    star(painter, entry, SPARK_STAR + SPARK_GLOW, AIR_GLOW, 0.9 * alpha, 4);
     star(painter, entry, SPARK_STAR, AIR_PALE, alpha, 4);
   }
 };
@@ -711,13 +714,16 @@ const breakerPayoff: SpearPayoff = (painter, frame, { hit, way, bodies }) => {
   );
 };
 
+/** The arrow Ranger B's hand is asked for: the plain one, for its size. */
+const PIN_ARROW: Arrow = { ...PLAIN, id: "paragon.disrupting-throw" };
+
 /**
  * Where the spear pin stands: Ranger B's hand on `hit`, found along the line
  * kept for the strike's life rather than from the thrower's hand now.
  */
 export function pinPlace(frame: ImpactFrame, { hit, way }: SpearLand): ReturnType<typeof pinned> {
   const middle = { x: hit.at.x, y: hit.at.y - hit.tall * HAND_AT };
-  return pinned({ ...frame, caster: ahead(middle, way, -SMEAR) }, hit, PLAIN);
+  return pinned({ ...frame, caster: ahead(middle, way, -SMEAR) }, hit, PIN_ARROW);
 }
 
 /** The spear pin: Ranger B's pin at the near hand, A's standing spear through it in place of the arrow. */
