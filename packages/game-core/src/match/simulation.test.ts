@@ -430,6 +430,31 @@ describe("previously uncovered branches", () => {
     });
   });
 
+  it.each([400, 1200])("a death on wave tick %i waits a whole wave (#5813)", (tick) => {
+    const sim = duel({ ...MATCH, timeLimitSeconds: 600, respawnSeconds: 20, respawnOnWave: true });
+    const b = participant(sim, "b");
+    const steps = (count: number) => {
+      for (let i = 0; i < count; i += 1) {
+        sim.step(DT);
+      }
+    };
+    steps(tick - 1);
+    b.combatant.statuses.apply("burning", 10, "a", NO_RANKS);
+    b.combatant.health = 0.01;
+    steps(1);
+    expect(b.combatant.dead).toBe(true);
+    steps(399);
+    expect(b.combatant.dead).toBe(true);
+    steps(1);
+    expect(b.combatant.dead).toBe(false);
+  });
+
+  it("refuses a respawn wave that is no whole number of ticks (#5813)", () => {
+    expect(() => duel({ ...MATCH, respawnSeconds: 5.01, respawnOnWave: true })).toThrow(
+      "no whole number of ticks",
+    );
+  });
+
   it("living bodies block, corpses do not", () => {
     const sim = duel();
     const a = participant(sim, "a");

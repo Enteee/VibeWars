@@ -1794,6 +1794,11 @@ export class MatchSimulation {
   >();
 
   #tick = 0;
+  /** Steps the match clock ran: `#tick` without the held ones. Whole, so it never drifts (#5813). */
+  #clockTicks = 0;
+  /** How long a clock tick is: the last step's `dt`. */
+  #tickSeconds: number;
+  /** The match clock: `#clockTicks` in seconds, not a sum of `dt`. */
   #elapsedSeconds = 0;
   /** When each statue (#4581) was last hit, by its index in the breakables. */
   readonly #statueHits = new Map<number, number>();
@@ -1940,7 +1945,16 @@ export class MatchSimulation {
 
   public constructor(options: MatchSimulationOptions) {
     this.#ruleset = options.ruleset ?? MINIMAL_GW_INSPIRED_PVP_V1;
+    this.#tickSeconds = 1 / this.#ruleset.tickRateHz;
     this.#matchRules = options.matchRules;
+    if (
+      this.#matchRules?.respawnOnWave === true &&
+      !Number.isInteger(this.#matchRules.respawnSeconds * this.#ruleset.tickRateHz)
+    ) {
+      throw new Error(
+        `a respawn wave of ${String(this.#matchRules.respawnSeconds)} s is no whole number of ticks`,
+      );
+    }
     this.#teamCount = options.teamCount ?? 2;
     const victory = this.#matchRules?.victory;
     if (this.#teamCount !== 2 && victory !== undefined && TWO_TEAM_MODES.includes(victory)) {
@@ -4790,7 +4804,9 @@ export class MatchSimulation {
     this.#held = false;
     this.#started = true;
     this.#tick += 1;
-    this.#elapsedSeconds += dt;
+    this.#clockTicks += 1;
+    this.#tickSeconds = dt;
+    this.#elapsedSeconds = this.#clockTicks * dt;
     this.#refillLossCaps();
     this.#trackStalemates();
     this.checkMatchEnd();
@@ -10795,9 +10811,12 @@ export class MatchSimulation {
       return Number.POSITIVE_INFINITY;
     }
     const { respawnSeconds, respawnOnWave } = this.#matchRules;
-    return respawnOnWave
-      ? respawnSeconds - (this.#elapsedSeconds % respawnSeconds)
-      : respawnSeconds;
+    if (!respawnOnWave) {
+      return respawnSeconds;
+    }
+    // In ticks: a death on the wave's own tick waits a whole wave (#5813).
+    const ticksPerWave = Math.round(respawnSeconds / this.#tickSeconds);
+    return (ticksPerWave - (this.#clockTicks % ticksPerWave)) * this.#tickSeconds;
   }
 
   /**
