@@ -4,6 +4,7 @@ import { vec2, type Vec2 } from "@vibewars/game-core";
 
 import { captureClock } from "../capture-clock.js";
 import type { ArenaScene } from "./arena-scene.js";
+import { installRoundArcs } from "./round-arcs.js";
 import type { Warmup } from "./warmup.js";
 import { ARENA_BACKGROUND } from "./arena-palette.js";
 import { loadCanvasFont } from "./canvas-font.js";
@@ -144,6 +145,8 @@ const DESTROY_WAIT_MS = 500;
  * default) drops every path point that close to the one before, and a cape
  * emblem's cells are about half a px at Default zoom: they collapsed to
  * nothing. Zero keeps every point; a `Graphics` cannot go below the game's.
+ * It drops points an arc was already cut into and so moves its outline: how
+ * many an arc gets is `installRoundArcs`'s (#5791).
  */
 export const ARENA_RENDER = { pathDetailThreshold: 0 } as const;
 
@@ -168,6 +171,7 @@ export async function createArenaViewport(
     import("./arena-scene.js"),
     loadCanvasFont(),
   ]);
+  installRoundArcs(Phaser.GameObjects.Graphics.prototype);
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent,
