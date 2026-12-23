@@ -552,8 +552,10 @@ describe("Spawning Power board J, the signets and the lords (#5678)", () => {
       );
     });
 
-    it("draws nothing while casting under reduced motion", () => {
+    it("draws nothing while casting under reduced motion, nor when stopped", () => {
       expect(laid(castOf(casting(0.6), { reducedMotion: true }))).toEqual([]);
+      const stopped = { phase: "stopped", skillId: "x", since: 0.1, progress: 0.5 } as const;
+      expect(laid(castOf(stopped, { reducedMotion: true }))).toEqual([]);
     });
 
     it("holds the lay under her bar line at every facing", () => {

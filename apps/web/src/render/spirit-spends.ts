@@ -398,7 +398,7 @@ function takenSpiritOf(frame: ImpactFrame): ImpactHit | undefined {
 export const SPIRIT_TAKE_CAST: CastArt = {
   paintGround(painter, frame) {
     const { beat } = frame;
-    if (beat.phase !== "stopped" || beat.since >= BIND_END_SECONDS) {
+    if (frame.reducedMotion || beat.phase !== "stopped" || beat.since >= BIND_END_SECONDS) {
       return;
     }
     const fade = 1 - clamp01(beat.since / BIND_END_SECONDS);
