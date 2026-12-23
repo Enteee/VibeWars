@@ -308,6 +308,17 @@ describe('"On Your Knees!" (#2320)', () => {
     expect(w.cast.rechargeRemaining.get("warrior.fear-me")).toBe(4);
   });
 
+  it("logs no event of its own, recharge or not: the client sees only its use (#5650)", () => {
+    const w = warrior();
+    beginRecharge(w.cast, skill("warrior.burst-of-aggression"), 12);
+    const down = foe("d");
+    down.knockdownRemaining = 1;
+    const near = cast("warrior.on-your-knees", w, around(w, [[down, vec2(AREA_ADJACENT - 10, 0)]]));
+    expect(near.events).toEqual([]);
+    const none = cast("warrior.on-your-knees", warrior(), around(w, [[foe("up"), vec2(10, 0)]]));
+    expect(none.events).toEqual([]);
+  });
+
   it("recharges nothing with no adjacent foe down", () => {
     const w = warrior();
     beginRecharge(w.cast, skill("warrior.burst-of-aggression"), 12);
