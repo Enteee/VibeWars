@@ -516,6 +516,11 @@ describe("the signature registry (#5272)", () => {
  * So are the weapon-spell hands' payoffs (#5673): Renewal's and Zeal's
  * gather only with `energy`, Remedy's flakes only on a hit cleansed:
  * spirit-guards.test.ts and spirit-gifts.test.ts test them.
+ * So are the spent spirits (#5681): the spend only at `spent`, Rupture's and
+ * Consume's shards only in a foe hurt, standing 7F1's 0.8 s, the band only
+ * on `blind`, the climbs only on a hit healed, the take only on the
+ * `targeted` hit hurt and Reclaim's gather only with `energy`, each a
+ * still for its life under reduced motion: spirit-spends.test.ts tests them.
  * So are Bonetti's Defense's and Wary Stance's glint (#5600), drawn only
  * with the trigger's `energy`: steel-blocks.test.ts tests it.
  * So is Deflect Arrows' cut (#5601), drawn only on a hit that bled:
@@ -525,6 +530,9 @@ describe("the signature registry (#5272)", () => {
  * So are Healing Signet's breath (#5616), drawn only on a hit a heal reached,
  * and Steady Stance's glint, only with the trigger's `energy`:
  * steel-footing.test.ts tests them.
+ * So are the feint (#5649), drawn only on an `interrupted` hit, and the
+ * clinch, its push only toward a `targeted` hit and its falls only under a
+ * `knocked` one: steel-brawl.test.ts tests them.
  */
 const FLOURISHES: readonly string[] = [
   "warrior.shield-bash",
@@ -699,6 +707,9 @@ const FLOURISHES: readonly string[] = [
   "warrior.deflect-arrows",
   "warrior.healing-signet",
   "warrior.steady-stance",
+  "warrior.distracting-blow",
+  "warrior.distracting-strike",
+  "warrior.grapple",
   "ritualist.spirit-burn",
   "ritualist.essence-strike",
   "ritualist.gaze-from-beyond",
@@ -725,6 +736,11 @@ const FLOURISHES: readonly string[] = [
   "ritualist.weapon-of-renewal",
   "ritualist.wielders-zeal",
   "ritualist.wielders-remedy",
+  "ritualist.rupture-soul",
+  "ritualist.spirit-to-flesh",
+  "ritualist.feast-of-souls",
+  "ritualist.reclaim-essence",
+  "ritualist.consume-soul",
 ];
 
 /**
@@ -761,6 +777,8 @@ const FLOURISHES: readonly string[] = [
  * heal's own span; spirit-heals.test.ts tests them, and board E's costly
  * hands (#5619), which play only on a raise, a drained spirit, a drawn
  * spirit or a cleared body.
+ * The Ranger's heals and raises (#5682) tend only a body a heal reached and
+ * rouse only one raised; steel-companions.test.ts tests them.
  */
 const HEALS: readonly string[] = [
   "monk.orison-of-healing",
@@ -850,6 +868,10 @@ const HEALS: readonly string[] = [
   "ritualist.spirit-transfer",
   "ritualist.draw-spirit",
   "ritualist.cautery-signet",
+  "ranger.comfort-animal",
+  "ranger.revive-animal",
+  "ranger.companionship",
+  "ranger.heal-as-one",
 ];
 
 /** Every strike with a signature, whatever its profession (#5279, #5330). */

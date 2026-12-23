@@ -174,6 +174,26 @@ describe("a rise in place of the respawn column (#5383)", () => {
     expect(after).toEqual([]);
   });
 
+  it("lets each pet raise's rouse stand in for the column in either arrival order (#5682)", () => {
+    for (const skillId of ["ranger.comfort-animal", "ranger.revive-animal", "ranger.heal-as-one"]) {
+      const before: BodyRespawn[] = [];
+      startRespawns(before, ["wolf"], risingIds([raise(skillId, "wolf")]));
+      expect(before).toEqual([]);
+      const after: BodyRespawn[] = [];
+      startRespawns(after, ["wolf"], new Set());
+      startRespawns(after, [], risingIds([raise(skillId, "wolf")]));
+      expect(after).toEqual([]);
+    }
+  });
+
+  it("leaves Companionship's heal and Heal as One's healed Ranger out of the rise (#5682)", () => {
+    const rising = risingIds([
+      raise("ranger.companionship", "ann", false),
+      raise("ranger.heal-as-one", "ann", false),
+    ]);
+    expect(rising.size).toBe(0);
+  });
+
   it("keeps the column for a shrine or match respawn", () => {
     const list: BodyRespawn[] = [];
     startRespawns(list, ["ann"], risingIds([raise("monk.heal-area", "ann")]));

@@ -1,6 +1,7 @@
 /**
- * The Steel shouts (#5629), after `docs/art/5273-steel-shouts-study.md`:
- * board L, Tactics, the orders heard. The party shouts:
+ * The Steel shouts (#5629, #5630), after `docs/art/5273-steel-shouts-study.md`:
+ * board L, Tactics, the orders heard. The party shouts, the self shouts and
+ * the payoffs:
  *
  * - **The order bark** (Watch Yourself!, "Charge!", "Retreat!", "Shields
  *   Up!"): C2's bark on the renderer's ring, along the shouter's facing,
@@ -9,7 +10,8 @@
  *   own rim (C's rim band, r-4.5..r-0.5), ±0.24 rad wide, lit on its outer
  *   edge, with the status's shape engraved in iron at its middle: an eye
  *   (Watch Yourself!), a chevron out ("Charge!", with A's gold hairline), a
- *   chevron in ("Retreat!"), a bracket ("Shields Up!"). In game it reads
+ *   chevron in ("Retreat!"), a bracket ("Shields Up!"), and on the Warrior
+ *   alone a capped bar (To the Limit!) and a sawtooth ("Fear Me!"). In game it reads
  *   only as "under a shout"; which shout is the status icon's to say.
  * - **The place** (`rallyPlaces`): a function of the facing alone, mid the
  *   free run of the rim just past C's front place, clear of the top, C2's
@@ -24,13 +26,31 @@
  *   plate cracks across its middle and its halves slide apart and fade,
  *   250 ms, owner or not. Otherwise C2's 300 ms fade, only when no other
  *   rally status is left to take the plate.
+ * - **The take** (Victory Is Mine!): the bark turned at the foe it named,
+ *   with A's gold hairline, every time; then C's breath at the Warrior on
+ *   its heal and A's glint on its Energy, each only when it came.
+ * - **The sweep** ("None Shall Pass!"): the order bark, then A's fall under
+ *   each knocked foe, its ticks thrown away from where the Warrior shouted,
+ *   under K's clamp. Nothing struck them: no bite, no edge, no lead-in.
  *
  * No amount drives a look.
  */
 
-import type { OnBodyArt, OnBodyFrame, Point, SignaturePainter } from "./skill-signatures.js";
+import type {
+  ImpactArt,
+  ImpactFrame,
+  ImpactHit,
+  OnBodyArt,
+  OnBodyFrame,
+  Point,
+  SignaturePainter,
+} from "./skill-signatures.js";
+import { BLOW_SECONDS, FALL_SECONDS, GLINT_AT, paintGlint, swingOf } from "./steel-blows.js";
+import { paintClampedFall } from "./steel-footing.js";
 import {
   arc,
+  bark,
+  BREATH,
   backOf,
   frontOf,
   on,
@@ -46,10 +66,23 @@ import {
   wrap,
 } from "./steel-signets.js";
 import { FADE_SECONDS, spentOf } from "./steel-stances.js";
-import { ELITE_GOLD, IRON, IRON_DARK, SPARK, STEEL, STEEL_EDGE, stroke } from "./steel-vocab.js";
+import {
+  ELITE_GOLD,
+  IRON,
+  IRON_DARK,
+  SPARK,
+  STAMP_REACH,
+  STEEL,
+  STEEL_EDGE,
+  stroke,
+} from "./steel-vocab.js";
 
-/** The four party shouts' plates: an eye, a chevron out, a chevron in, a bracket. */
-export type RallyKind = "watch" | "charge" | "retreat" | "shields";
+/**
+ * The rally plates' shapes: the four party shouts' eye, chevron out, chevron
+ * in and bracket, the two self shouts' capped bar and sawtooth (#5630), and
+ * "For Great Justice!"'s crossed blades (#5650).
+ */
+export type RallyKind = "watch" | "charge" | "retreat" | "shields" | "limit" | "fear" | "justice";
 
 /**
  * The rally statuses with a registered look, sorted by id as `worn` is, and
@@ -58,8 +91,11 @@ export type RallyKind = "watch" | "charge" | "retreat" | "shields";
  */
 export const RALLY: ReadonlyMap<string, RallyKind> = new Map([
   ["charge", "charge"],
+  ["fear-me", "fear"],
+  ["for-great-justice", "justice"],
   ["retreat", "retreat"],
   ["shields-up", "shields"],
+  ["to-the-limit", "limit"],
   ["watch-yourself", "watch"],
 ]);
 
@@ -240,7 +276,22 @@ export function glyphOf(kind: RallyKind, frame: OnBodyFrame, a: number): Point[]
   if (kind === "retreat") {
     return [[p(-1.5, 1), p(0, -1), p(1.5, 1)]];
   }
-  return [[p(-1.5, -1.1), p(-1.5, 0.7), p(1.5, 0.7), p(1.5, -1.1)]];
+  if (kind === "shields") {
+    return [[p(-1.5, -1.1), p(-1.5, 0.7), p(1.5, 0.7), p(1.5, -1.1)]];
+  }
+  if (kind === "limit") {
+    return [
+      [p(0, -1.3), p(0, 1)],
+      [p(-1.5, 1), p(1.5, 1)],
+    ];
+  }
+  if (kind === "justice") {
+    return [
+      [p(-1.5, -1.1), p(1.5, 1.1)],
+      [p(-1.5, 1.1), p(1.5, -1.1)],
+    ];
+  }
+  return [[p(-1.8, -0.7), p(-0.9, 0.9), p(0, -0.7), p(0.9, 0.9), p(1.8, -0.7)]];
 }
 
 /** The eye's iron pupil on a plate at `a`. */
@@ -398,3 +449,91 @@ export function rally(kind: RallyKind): OnBodyArt {
     },
   };
 }
+
+const TAKE_BARK = bark("take", true);
+
+/**
+ * Victory Is Mine!'s take (#5630): the bark at the foe it named, with the
+ * elite's hairline, every time it is used; then C's breath at the Warrior
+ * on its heal and A's glint at the hand on its Energy, each unchanged and
+ * only when it came. No condition on the foe: the bark alone.
+ */
+export const TAKE: ImpactArt = {
+  ...TAKE_BARK,
+  life: (frame) => Math.max(TAKE_BARK.life(frame), BREATH.life(frame), GLINT_AT + BLOW_SECONDS),
+  paintAir(painter, frame) {
+    // C's breath holds its last stroke past its fade: the take ends it there.
+    if (frame.age <= BREATH.life(frame)) {
+      BREATH.paintAir(painter, frame);
+    }
+    paintGlint(painter, frame);
+  },
+  bounds(x, y, radius) {
+    const ring = TAKE_BARK.bounds(x, y, radius);
+    const breath = BREATH.bounds(x, y, radius);
+    return {
+      left: Math.min(ring.left, breath.left),
+      top: Math.min(ring.top, breath.top),
+      right: Math.max(ring.right, breath.right),
+      bottom: Math.max(ring.bottom, breath.bottom),
+    };
+  },
+};
+
+const ORDER_BARK = bark("order");
+
+/**
+ * Where the sweep's ticks are thrown from under `hit`: where the Warrior
+ * shouted; with that never seen, A's `swingOf` source.
+ */
+export function sweepFrom(frame: ImpactFrame, hit: ImpactHit): Point {
+  return frame.shoutedFrom?.at ?? swingOf(frame, hit).from;
+}
+
+/** A box `STAMP_REACH` round `at`: one fall and its ticks. */
+function fallBox(at: Point) {
+  return {
+    left: at.x - STAMP_REACH,
+    top: at.y - STAMP_REACH,
+    right: at.x + STAMP_REACH,
+    bottom: at.y + STAMP_REACH,
+  };
+}
+
+/**
+ * The sweep (#5630): `shout`'s bark, then A's fall under each knocked foe
+ * with A's timing, its ticks thrown away from where the Warrior shouted,
+ * under K's clamp against the Warrior and every hit. Nobody knocked: the
+ * bark alone.
+ */
+export function sweep(shout: ImpactArt): ImpactArt {
+  return {
+    ...shout,
+    life: (frame) =>
+      frame.hits.some((hit) => hit.knocked)
+        ? Math.max(shout.life(frame), FALL_SECONDS)
+        : shout.life(frame),
+    paintGround(painter, frame) {
+      shout.paintGround(painter, frame);
+      for (const hit of frame.hits) {
+        if (hit.knocked) {
+          paintClampedFall(painter, frame, hit.at, sweepFrom(frame, hit));
+        }
+      }
+    },
+    bounds(x, y, radius) {
+      const ring = shout.bounds(x, y, radius);
+      const fall = fallBox({ x, y });
+      return {
+        left: Math.min(ring.left, fall.left),
+        top: Math.min(ring.top, fall.top),
+        right: Math.max(ring.right, fall.right),
+        bottom: Math.max(ring.bottom, fall.bottom),
+      };
+    },
+    hitBounds: fallBox,
+  };
+}
+
+/** "None Shall Pass!"'s sweep (#5630): the order bark's. */
+export const SWEEP = sweep(ORDER_BARK);

@@ -2374,14 +2374,15 @@ export interface Skill {
    * A GW1 flash enchantment (#1421): instant, it keeps the caster's swing
    * and stride, and disables the caster's other flash skills for
    * `FLASH_LOCKOUT_SECONDS`. Always a 0 s enchantment on the caster.
+   * Absent: not a flash enchantment.
    */
-  readonly flash: boolean;
+  readonly flash?: true;
   /**
    * GW1's "This skill is disabled for N seconds" (#1437): used, it is
    * disabled this long, beyond the recharge it shows. A longer recharge
-   * left is kept. `undefined`: only its recharge.
+   * left is kept. Absent: only its recharge.
    */
-  readonly disabledAfterUseSeconds: number | undefined;
+  readonly disabledAfterUseSeconds?: number;
   /**
    * The profession this skill belongs to, and therefore who may equip it:
    * a character whose primary or secondary it is (brief §6's skill shape).
@@ -2407,9 +2408,9 @@ export interface Skill {
   readonly losesAllAdrenaline?: true;
   /**
    * Maximum energy it takes away when activation starts, on top of its
-   * cost (#461): GW1's overcast, once called exhaustion. `0` for none.
+   * cost (#461): GW1's overcast, once called exhaustion. Absent: none.
    */
-  readonly overcast: number;
+  readonly overcast?: number;
   /** Cast time in seconds. `0` is instant. */
   readonly activationSeconds: number;
   /**
@@ -2467,31 +2468,32 @@ export interface Skill {
   readonly range: number;
   /** What must be selected, and whether the cast is legal. */
   readonly target: TargetRule;
-  /** Who else is caught once it lands. `undefined`: only the target. */
-  readonly area: AreaRule | undefined;
+  /** Who else is caught once it lands. Absent: only the target. */
+  readonly area?: AreaRule;
   /** Set exactly when `type === "attack"` (ADR-0029). */
   readonly attack: AttackSkillRule | undefined;
   /** Set exactly when `type === "pet-attack"` (#1046); `attack` is then `undefined`. */
-  readonly petAttack: PetAttackRule | undefined;
+  readonly petAttack?: PetAttackRule;
   /**
    * A status the caster bears while activating it, gone the moment the
    * cast ends however it ends (#524): Healing Signet's armor loss.
+   * Absent: none.
    */
-  readonly whileActivating: StatusId | undefined;
+  readonly whileActivating?: StatusId;
   /**
    * A spell that flies (#535): at cast completion it leaves the caster as
    * a led shot, and its effects and area land with it, or not at all if
-   * it is dodged. `undefined`: it lands at once.
+   * it is dodged. Absent: it lands at once.
    */
-  readonly projectile: SkillProjectile | undefined;
-  /** `undefined`: it needs no corpse. */
-  readonly corpse: CorpseRule | undefined;
+  readonly projectile?: SkillProjectile;
+  /** Absent: it needs no corpse. */
+  readonly corpse?: CorpseRule;
   /**
    * The creature this skill brings while it is on its owner's bar (#1046),
    * as Charm Animal's "travels with you whenever you have Charm Animal
-   * equipped"; `undefined`: none. Such a skill is never cast in a match.
+   * equipped". Absent: none. Such a skill is never cast in a match.
    */
-  readonly companion: CreatureTemplate | undefined;
+  readonly companion?: CreatureTemplate;
   readonly effects: readonly SkillEffect[];
 }
 

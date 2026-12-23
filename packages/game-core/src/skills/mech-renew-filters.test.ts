@@ -63,7 +63,6 @@ describe("the nine are the corpus's (#2501)", () => {
         elite,
         attributeId,
         cost: energy === 0 ? undefined : { kind: "energy", amount: energy },
-        overcast: 0,
         activationSeconds: activation,
         rechargeSeconds: recharge,
         range: RANGE_SPELL,

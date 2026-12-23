@@ -9,6 +9,7 @@ import { getSkill } from "../skills/catalog.js";
 import { describeSkill } from "../skills/describe.js";
 import type { CombatEvent } from "../skills/effects.js";
 import type { Skill } from "../skills/types.js";
+import type { StatusId } from "../skills/status.js";
 import { vec2, type Vec2 } from "../vec2.js";
 import { MatchSimulation, type Participant, type ParticipantSpec } from "./simulation.js";
 import { NO_RANKS } from "../skills/status.js";
@@ -318,6 +319,36 @@ describe("Enraged Smash's events, what its signature keys on (#5553)", () => {
       events.some((event) => event.kind === "knocked-down" && event.targetId === "f");
     expect(knocked(hit(ENRAGED_SMASH, "moving").events)).toBe(true);
     expect(knocked(hit(ENRAGED_SMASH, "still").events)).toBe(false);
+  });
+});
+
+describe('"Coward!": its events, what its signature keys on (#5650)', () => {
+  const knocked = (events: readonly CombatEvent[]): boolean =>
+    events.some((event) => event.kind === "knocked-down" && event.targetId === "f");
+
+  /** "Coward!" on `f` once it has walked a step east, in `stance` if given. */
+  const onRunner = (stance?: StatusId): CombatEvent[] => {
+    const sim = match(COWARD);
+    const foe = get(sim, "f").combatant;
+    foe.statuses.apply("crippled", 1000, "w", NO_RANKS);
+    if (stance !== undefined) {
+      foe.statuses.apply(stance, 1000, "f", NO_RANKS);
+    }
+    sim.setInputDirection("f", vec2(1, 0));
+    // The shout is instant: let the foe be seen moving first.
+    sim.step(DT);
+    sim.step(DT);
+    return used(sim, COWARD);
+  };
+
+  it("logs knocked-down on a moving foe only", () => {
+    expect(knocked(onRunner())).toBe(true);
+    expect(knocked(hit(COWARD, "still").events)).toBe(false);
+    expect(knocked(hit(COWARD, "knocked-down").events)).toBe(false);
+  });
+
+  it("logs no knocked-down on a moving foe in Balanced Stance", () => {
+    expect(knocked(onRunner("balanced-stance"))).toBe(false);
   });
 });
 

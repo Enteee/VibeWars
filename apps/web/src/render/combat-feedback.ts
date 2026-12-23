@@ -202,6 +202,12 @@ export interface SignatureStrike {
    * of Midnight's Blind: a `status-applied` on the caster, which is never a hit.
    */
   readonly casterApplied: readonly string[];
+  /**
+   * The status ids it took off its own caster (#5757), in event order, as a
+   * Dervish attack spends one of its enchantments: a `status-removed` on the
+   * caster, which is a hit only when the caster is one for another reason.
+   */
+  readonly casterRemoved: readonly string[];
   /** The minion it destroyed (#5408), as Feast for the Dead spends one: its `creature-destroyed` target. */
   readonly spentId: string | undefined;
   /** Whether it shadow stepped its caster (#5411), as Consume Corpse does: its `shadow-stepped` event on the caster. */
@@ -230,7 +236,8 @@ export interface SignatureStrike {
  * its caster (#5336), or one that only gave it Energy, for an art that draws
  * that (#5386), an Ether sash's beat, only lengthened its recharge (#5502),
  * Rage of the Ntouka's flick, or only took Energy from it (#5517), Marksman's
- * Wager lost.
+ * Wager lost, or only took a status off it, for an art that draws that
+ * (#5757): a Dervish attack that missed but spent its enchantment.
  */
 export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean {
   return (
@@ -238,7 +245,8 @@ export function playsAtCaster(strike: SignatureStrike, art: ImpactArt): boolean 
     (strike.onCaster ||
       (strike.energy && art.energyOnly === true) ||
       (strike.lengthened && art.lengthenOnly === true) ||
-      (strike.casterLost && art.casterLostOnly === true))
+      (strike.casterLost && art.casterLostOnly === true) ||
+      (strike.casterRemoved.length > 0 && art.casterRemovedOnly === true))
   );
 }
 
@@ -531,6 +539,7 @@ export function signatureStrikeOf(message: CombatMessage): SignatureStrike | und
     casterPaid,
     casterLost,
     casterApplied: applied.get(message.casterSessionId) ?? [],
+    casterRemoved: removed.get(message.casterSessionId)?.ids ?? [],
     spentId,
     stepped,
     casterDown: false,

@@ -70,9 +70,9 @@ describe("briefing.mjs", () => {
     expect(result).toEqual({ code: 0, stdout: "claude-sonnet-5-5\n", stderr: "" });
   });
 
-  it("prints claude-opus-5-5 for a briefing that names none", () => {
-    expect(DEFAULT_MODEL).toBe("claude-opus-5-5");
-    expect(briefing("model", "# Role: developer\n").stdout).toBe("claude-opus-5-5\n");
+  it("prints claude-opus-5-6 for a briefing that names none", () => {
+    expect(DEFAULT_MODEL).toBe("claude-opus-5-6");
+    expect(briefing("model", "# Role: developer\n").stdout).toBe("claude-opus-5-6\n");
   });
 
   it.each(["claude-opus-5-5[1m]", "gpt-4", ""])("refuses %j with exit 2", (model) => {

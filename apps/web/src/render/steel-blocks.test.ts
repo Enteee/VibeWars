@@ -58,6 +58,8 @@ const GUARDS = [
   "warrior.soldiers-defense",
   "warrior.bonettis-defense",
   "warrior.wary-stance",
+  // Frenzied Defense's swallowtail (#5650): J's guard, a tenth shape.
+  "warrior.frenzied-defense",
 ] as const;
 const GLINTS = ["warrior.bonettis-defense", "warrior.wary-stance"];
 
@@ -173,7 +175,7 @@ describe("the worn guards (#5600)", () => {
     }
   });
 
-  it("are iron-outlined steel, and six distinct outlines in data", () => {
+  it("are iron-outlined steel, and distinct outlines in data", () => {
     const looks = new Set<string>();
     for (const id of GUARDS) {
       const painted = worn(id, onBody(12, { worn: [SHOUT] }));

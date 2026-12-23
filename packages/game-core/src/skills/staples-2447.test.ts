@@ -101,7 +101,6 @@ describe("the seven are the corpus's (#2447)", () => {
         elite,
         attributeId,
         cost: { kind: "energy", amount: energy },
-        overcast: 0,
         activationSeconds: activation,
         rechargeSeconds: recharge,
         range,

@@ -11,7 +11,7 @@ import { beginRecharge } from "./cast-state.js";
 import { getSkill } from "./catalog.js";
 import { describeSkill } from "./describe.js";
 import { resolveSkillEffects } from "./effects.js";
-import { aggregateModifiers } from "./status.js";
+import { NO_RANKS, aggregateModifiers } from "./status.js";
 import { makeCombatant } from "./testing.js";
 import type { Combatant, Skill, Surroundings } from "./types.js";
 import { criticalChance, weaponSnapshotOf } from "./weapon-attack.js";
@@ -214,6 +214,14 @@ describe('"Fear Me!" (#2320)', () => {
     expect(poor.energy).toBe(0);
   });
 
+  it("sends no energy-loss for a foe already at 0 Energy (#5630)", () => {
+    const w = warrior();
+    const drained = foe("d");
+    drained.energy = 0;
+    const { events } = cast("warrior.fear-me", w, around(w, [[drained, vec2(10, 0)]]));
+    expect(events.filter((event) => event.kind === "energy-loss")).toEqual([]);
+  });
+
   it("gives a bow nothing, still foe or not", () => {
     const w = warrior(RANK_12, BOW);
     cast("warrior.fear-me", w, around(w, []));
@@ -264,6 +272,24 @@ describe('"None Shall Pass!" (#2320)', () => {
     },
   );
 
+  it("knocks down no moving foe in Balanced Stance, and says nothing of it (#5630)", () => {
+    const w = warrior();
+    const runner = moving("runner");
+    const steadied = moving("steadied");
+    steadied.statuses.apply("balanced-stance", 30, "steadied", NO_RANKS);
+    const { events } = cast(
+      "warrior.none-shall-pass",
+      w,
+      around(w, [
+        [runner, vec2(10, 0)],
+        [steadied, vec2(20, 0)],
+      ]),
+    );
+    expect(steadied.knockdownRemaining).toBe(0);
+    const downs = events.filter((event) => event.kind === "knocked-down");
+    expect(downs.map((event) => event.targetId)).toEqual(["runner"]);
+  });
+
   it("shortens nothing when it knocks nobody down", () => {
     const w = warrior();
     expect(cast("warrior.none-shall-pass", w, around(w, [])).rechargeShorterSeconds).toBe(0);
@@ -280,6 +306,17 @@ describe('"On Your Knees!" (#2320)', () => {
     cast("warrior.on-your-knees", w, around(w, [[down, vec2(AREA_ADJACENT - 10, 0)]]));
     expect(w.cast.rechargeRemaining.get("warrior.burst-of-aggression") ?? 0).toBe(0);
     expect(w.cast.rechargeRemaining.get("warrior.fear-me")).toBe(4);
+  });
+
+  it("logs no event of its own, recharge or not: the client sees only its use (#5650)", () => {
+    const w = warrior();
+    beginRecharge(w.cast, skill("warrior.burst-of-aggression"), 12);
+    const down = foe("d");
+    down.knockdownRemaining = 1;
+    const near = cast("warrior.on-your-knees", w, around(w, [[down, vec2(AREA_ADJACENT - 10, 0)]]));
+    expect(near.events).toEqual([]);
+    const none = cast("warrior.on-your-knees", warrior(), around(w, [[foe("up"), vec2(10, 0)]]));
+    expect(none.events).toEqual([]);
   });
 
   it("recharges nothing with no adjacent foe down", () => {

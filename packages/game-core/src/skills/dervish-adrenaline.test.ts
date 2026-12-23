@@ -413,3 +413,71 @@ describe("fillPools (#977)", () => {
     expect(self.lastCombatAt).toBe(9);
   });
 });
+
+describe("a cleave spends its Dervish enchantment once, hit or miss (#5749)", () => {
+  /** The crowd's target and its two cleave victims, `missed` of them in Shadow Form. */
+  function cleave(
+    id: string,
+    missed: readonly string[],
+    worn: number,
+  ): {
+    readonly self: Combatant;
+    readonly events: CombatEvent[];
+  } {
+    const self = dervish();
+    for (const statusId of (["mystic-regeneration", "fleeting-stability"] as const).slice(
+      0,
+      worn,
+    )) {
+      self.statuses.apply(statusId, 10, "dervish", NO_RANKS);
+    }
+    const { foes, surroundings } = crowd(self);
+    for (const victim of foes.filter((each) => missed.includes(each.id))) {
+      victim.statuses.apply("shadow-form", 10, victim.id, NO_RANKS);
+    }
+    const events = attack(self, id, foes[0] ?? foe("missing"), surroundings);
+    return { self, events };
+  }
+
+  const spent = (events: readonly CombatEvent[]): number =>
+    events.filter((event) => event.kind === "status-removed" && event.targetId === "dervish")
+      .length;
+  const splashed = (events: readonly CombatEvent[]): number =>
+    events.filter((event) => event.kind === "damage" && event.amount === 35).length;
+  const weakened = (self: Combatant): boolean =>
+    self.statuses.active.some(({ id }) => id === "weakness");
+
+  // The splash lands once for each foe the skill's effects reached, 3 foes
+  // around it each time: the hit ones, or all 3 on a total miss. A miss
+  // beside a hit adds none.
+  it.each([
+    ["two misses", ["near1", "near2"], 3],
+    ["one miss", ["near2"], 6],
+    ["no miss", [], 9],
+    ["all missed", ["target", "near1", "near2"], 9],
+  ])(
+    "Pious Assault with %s: one enchantment, no splash for a miss beside a hit",
+    (_, missed, splashes) => {
+      const { events } = cleave("dervish.pious-assault", missed, 2);
+      expect(spent(events)).toBe(1);
+      expect(splashed(events)).toBe(splashes);
+    },
+  );
+
+  it.each([
+    ["two misses", ["near1", "near2"]],
+    ["one miss", ["near2"]],
+    ["all missed", ["target", "near1", "near2"]],
+  ])("Wearying Strike with %s and one enchantment: it is spent, no Weakness", (_, missed) => {
+    const { self, events } = cleave("dervish.wearying-strike", missed, 1);
+    expect(spent(events)).toBe(1);
+    expect(weakened(self)).toBe(false);
+  });
+
+  it("Wearying Strike with a miss and no enchantment: Weakness once", () => {
+    const { self, events } = cleave("dervish.wearying-strike", ["near1", "near2"], 0);
+    expect(spent(events)).toBe(0);
+    expect(weakened(self)).toBe(true);
+    expect(self.statuses.active.filter(({ id }) => id === "weakness")).toHaveLength(1);
+  });
+});

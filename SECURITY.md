@@ -843,13 +843,12 @@ Currently reported as real: none.
 Accepted advisories, which `pnpm audit` ignores: none. The picomatch
 ignore (#3525) was dropped once its advisory was withdrawn (2026-11-18).
 
-Known moderates below the audit gate: css-what 6.2.2 (GHSA-2xp8-p559-r942,
-GHSA-4x64-245j-54h4, GHSA-9j36-46c5-8qff), fixed in 8.1.0. It is reached
-only through `cheerio` in `packages/game-data`, the offline importer that
-parses our own selectors over fetched skill pages, and is never in the
-player bundle. cheerio 1.2.0 still pins css-what ^6 through
-cheerio-select 2.1.0. Bump when cheerio does, not by forcing a major
-override.
+Known moderates below the audit gate: none. `packages/game-data`, the offline
+importer that parses our own selectors over fetched skill pages and is never in
+the player bundle, reads HTML with htmlparser2 12, css-select 7 and domutils 4
+(#5739; cheerio pinned unpatched domutils 3 and css-what 6). Their ranges still
+admit css-what <8.1.0 and domutils <4.1.0, so `pnpm-workspace.yaml` overrides
+those two to the patched floors.
 
 Three checks in CI (#133, #175):
 

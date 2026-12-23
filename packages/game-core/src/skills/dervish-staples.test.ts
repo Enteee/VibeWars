@@ -57,7 +57,6 @@ describe("the five are the corpus's (#2207)", () => {
         gwId,
         type,
         elite,
-        flash: false,
         attributeId: `dervish.${attribute}`,
         cost: { kind: "energy", amount },
         activationSeconds: activation,

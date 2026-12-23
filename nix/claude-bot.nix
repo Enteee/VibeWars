@@ -625,7 +625,7 @@ let
     "<role>: ...". Add a role by writing .claude/bots/<name>.md — the file is
     that agent's charter, and is appended to its system prompt. A first
     line of `---`, then `model: claude-…` and `---`, picks its model;
-    without one it runs on claude-opus-5-5.
+    without one it runs on claude-opus-5-6.
 
     inside the sandbox:
       tg roster                  who is working, idle or down; who is not hired

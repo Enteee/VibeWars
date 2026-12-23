@@ -21,6 +21,7 @@ import path from "node:path";
 import process from "node:process";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { budgetOutNotice } from "./budget-notice.mjs";
 import { GITHUB_TOKEN_VARS, paths } from "./creds.mjs";
 import { GIT_ENV, GIT_SSH_VARS, remoteHardening } from "./git-hardening.mjs";
 import {
@@ -348,6 +349,8 @@ const CI_HISTORY = path.join(HUB, "ci-history.jsonl");
 const CI_JOBS = path.join(HUB, "ci-jobs.jsonl");
 /** The KPI snapshot (kpi.mjs), written every `KPI_EVERY_MS`; every jail reads it. */
 const KPIS = path.join(HUB, "kpis.json");
+/** The 7-day window the operator was told the budget ran out in (#5724). */
+const BUDGET_TOLD = path.join(HUB, "budget-told.json");
 /**
  * What `hub wiki` read (#1381). Beside hub/, not in it: every jail binds
  * hub/ read-only, and this is host-only.
@@ -2610,7 +2613,7 @@ function tellCompany(name, text, { to = "all", nudge = null, direct = false } = 
  * about the same thing, in the same millisecond, are two files, not one.
  *
  * @param {string} name what the file is about
- * @param {{ proposal: string } | { proposalClosed: string, outcome: string, note: string }} notice
+ * @param {{ proposal: string } | { proposalClosed: string, outcome: string, note: string } | { operatorNotice: string }} notice
  * @returns {void}
  */
 function tellSidecar(name, notice) {
@@ -4069,13 +4072,53 @@ function readReboot() {
  * @returns {number | null} unix seconds
  */
 function readSevenDayProjectedAt() {
+  return readSevenDay().projectedAt;
+}
+
+/**
+ * The 7-day reading in `kpis.json`: fraction used, reset and projected
+ * run-out in unix seconds. Any of it missing is null.
+ *
+ * @returns {{ utilization: number | null, resetsAt: number | null, projectedAt: number | null }}
+ */
+function readSevenDay() {
   try {
     const kpis = obj(JSON.parse(fs.readFileSync(KPIS, "utf8")));
-    const projectedAt = obj(obj(kpis.claude).sevenDay).projectedAt;
-    return typeof projectedAt === "number" ? projectedAt : null;
+    const sevenDay = obj(obj(kpis.claude).sevenDay);
+    const num = (/** @type {unknown} */ v) => (typeof v === "number" ? v : null);
+    return {
+      utilization: num(sevenDay.utilization),
+      resetsAt: num(sevenDay.resetsAt),
+      projectedAt: num(sevenDay.projectedAt),
+    };
   } catch {
-    return null;
+    return { utilization: null, resetsAt: null, projectedAt: null };
   }
+}
+
+/**
+ * Tell the operator, once per 7-day window, that the budget is spent and a
+ * reset is needed (#5724). The window told is kept on disk, so a hubd
+ * restart does not repeat it.
+ *
+ * @param {boolean} refused a hire was just refused for the projection
+ * @returns {void}
+ */
+function noticeBudgetOut(refused) {
+  const told = (() => {
+    try {
+      const raw = obj(JSON.parse(fs.readFileSync(BUDGET_TOLD, "utf8"))).window;
+      return typeof raw === "string" ? raw : null;
+    } catch {
+      return null;
+    }
+  })();
+  const notice = budgetOutNotice({ ...readSevenDay(), refused, now: Date.now(), told });
+  if (notice === null) {
+    return;
+  }
+  writeAtomic(BUDGET_TOLD, JSON.stringify({ window: notice.window }));
+  tellSidecar("budget-out", { operatorNotice: notice.text });
 }
 
 /**
@@ -4457,6 +4500,9 @@ function recordStaff(role, argv, cfg) {
     sevenDayProjectedAt: readSevenDayProjectedAt(),
   });
   if (!allowed.ok) {
+    if (allowed.reason.startsWith("the 7-day budget runs out")) {
+      noticeBudgetOut(true);
+    }
     return refuse(allowed.reason);
   }
   writeStaff(STAFF, applyStaff(current, request, allowed.employee, now));
@@ -6071,6 +6117,7 @@ async function writeKpis(cfg) {
     });
     writeAtomic(KPIS, JSON.stringify(kpis));
     lastSnapshot = kpis;
+    noticeBudgetOut(false);
     if (!(ciRuns instanceof Error)) {
       startCiJobs(now, ciRuns, cfg);
     }

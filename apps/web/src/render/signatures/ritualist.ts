@@ -40,6 +40,13 @@ import {
 import { OFFERING_OF_SPIRIT, restItem } from "../spirit-rest-ashes.js";
 import { riderSpell } from "../spirit-riders.js";
 import {
+  CONSUME_SOUL,
+  FEAST_OF_SOULS,
+  RECLAIM_ESSENCE,
+  RUPTURE_SOUL,
+  SPIRIT_TO_FLESH,
+} from "../spirit-spends.js";
+import {
   BOON_STRIKE,
   HAND_STRIKE,
   RAGE_PULSE,
@@ -191,4 +198,12 @@ export const RITUALIST_SIGNATURES: SignatureTable = {
   "ritualist.weapon-of-renewal": guardSpell("renewal"),
   "ritualist.wielders-zeal": { ...giftEnchantment("zeal"), impact: HAND_GATHER },
   "ritualist.wielders-remedy": { ...giftEnchantment("remedy"), impact: REMEDY_CLEANSE },
+  // Spawning Power board J, the spent spirits (#5681): board E's hand cast, then one spend at the
+  // spirit the message destroyed last, level and out under its wind, and each payoff at its hits:
+  // Rupture's shards thrown from the spend and its band, the climbs, Consume's take, Reclaim's gather.
+  "ritualist.rupture-soul": { cast: HAND_CAST, impact: RUPTURE_SOUL },
+  "ritualist.spirit-to-flesh": { cast: HAND_CAST, impact: SPIRIT_TO_FLESH },
+  "ritualist.feast-of-souls": { cast: HAND_CAST, impact: FEAST_OF_SOULS },
+  "ritualist.reclaim-essence": { cast: HAND_CAST, impact: RECLAIM_ESSENCE },
+  "ritualist.consume-soul": { cast: HAND_CAST, impact: CONSUME_SOUL },
 };

@@ -94,11 +94,11 @@ describe("the eleven are GW1's (#1667)", () => {
   ] as const)(
     "%s: gwId %i, %s, elite %s, flash %s, %s, %s %i, %d s, %i s recharge",
     (id, gwId, type, elite, flash, attribute, cost, amount, activation, recharge) => {
+      expect(skill(`dervish.${id}`).flash === true).toBe(flash);
       expect(skill(`dervish.${id}`)).toMatchObject({
         gwId,
         type,
         elite,
-        flash,
         attributeId: `dervish.${attribute}`,
         cost: { kind: cost, amount },
         activationSeconds: activation,

@@ -133,7 +133,7 @@ describe("the five are the corpus's (#2232)", () => {
     expect(found.cost).toEqual({ kind: "energy", amount: energy });
     expect(found.activationSeconds).toBe(activation);
     expect(found.rechargeSeconds).toBe(recharge);
-    expect(found.overcast).toBe(overcast);
+    expect(found.overcast ?? 0).toBe(overcast);
   });
 });
 

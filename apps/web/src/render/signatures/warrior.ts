@@ -41,6 +41,19 @@ import {
   SHIELD_BASH,
 } from "../steel-blows.js";
 import {
+  COWARD,
+  DISTRACTING_BLOW,
+  FLURRY,
+  FOR_GREAT_JUSTICE,
+  FRENZIED_DEFENSE,
+  GRAPPLE,
+  ON_YOUR_KNEES,
+  SKULL_CRACK,
+  SYMBOLIC_STRIKE,
+  WILD_BLOW,
+  YOURE_ALL_ALONE,
+} from "../steel-brawl.js";
+import {
   bark,
   BREATH,
   gather,
@@ -49,7 +62,7 @@ import {
   shoutWorn,
   wornSteel,
 } from "../steel-signets.js";
-import { rally } from "../steel-shouts.js";
+import { rally, SWEEP, TAKE } from "../steel-shouts.js";
 import {
   BACKBREAKER,
   DEVASTATING_HAMMER,
@@ -277,4 +290,23 @@ export const WARRIOR_SIGNATURES: SignatureTable = {
   "warrior.charge": capped({ impact: bark("order", true), onBody: rally("charge") }),
   "warrior.retreat": capped({ impact: bark("order"), onBody: rally("retreat") }),
   "warrior.shields-up": capped({ impact: bark("order"), onBody: rally("shields") }),
+  // Tactics: the self shouts and the payoffs (#5630).
+  "warrior.to-the-limit": capped({ impact: bark("order"), onBody: rally("limit") }),
+  "warrior.fear-me": capped({ impact: bark("order"), onBody: rally("fear") }),
+  "warrior.victory-is-mine": capped({ impact: TAKE }),
+  "warrior.none-shall-pass": capped({ impact: SWEEP }),
+  // No attribute: the steel (#5649).
+  "warrior.distracting-blow": DISTRACTING_BLOW,
+  "warrior.distracting-strike": DISTRACTING_BLOW,
+  "warrior.skull-crack": SKULL_CRACK,
+  "warrior.wild-blow": WILD_BLOW,
+  "warrior.symbolic-strike": SYMBOLIC_STRIKE,
+  "warrior.grapple": GRAPPLE,
+  // No attribute: the stance and the voice (#5650).
+  "warrior.frenzied-defense": FRENZIED_DEFENSE,
+  "warrior.flurry": FLURRY,
+  "warrior.for-great-justice": FOR_GREAT_JUSTICE,
+  "warrior.coward": COWARD,
+  "warrior.youre-all-alone": YOURE_ALL_ALONE,
+  "warrior.on-your-knees": ON_YOUR_KNEES,
 };

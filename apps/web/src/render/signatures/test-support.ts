@@ -164,6 +164,7 @@ export function strike(age: number, at: Partial<ImpactFrame> = {}): ImpactFrame 
     casterPaid: 0,
     casterLost: false,
     casterApplied: [],
+    casterRemoved: [],
     spent: undefined,
     exploited: undefined,
     step: undefined,
