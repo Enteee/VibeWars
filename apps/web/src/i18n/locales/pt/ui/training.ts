@@ -1,0 +1,250 @@
+import type { CatalogGroup } from "../../../en.js";
+
+export default {
+  "training.arena": "arena de treino",
+  "training.attacking": "atacando",
+  "training.cannotTest": "Esta build não pode ser testada: {problem}",
+  "training.collapse": "Recolher",
+  "training.collapseLabel": "recolher campo de treino",
+  "training.expand": "Expandir",
+  "training.expandLabel": "expandir campo de treino",
+  "training.hintAttack": "{key}/clique duplo ataca",
+  "training.hintCast": "{first}–{last} lançam",
+  "training.hintMove": "{keys} movem",
+  "training.hintMoveArrows": "setas movem",
+  "training.hintRelease": "esc para soltar",
+  "training.hintTarget": "{key}/clique direito para mirar",
+  "training.touchHintCast": "toque numa habilidade para lançar",
+  "training.touchHintLook": "arraste para olhar, use dois dedos para zoom",
+  "training.touchHintTarget": "toque num inimigo para mirar, de novo para atacar",
+  "training.touchHintWalk": "toque no chão para andar",
+  "training.label": "campo de treino",
+  "training.newest": "↓ recentes",
+  "training.rearmed": "rearmado",
+  "training.reset": "reiniciar",
+  "training.resetDivider": "reinício",
+  "training.scenario": "cenário",
+  "training.scenario.physical-vs-elemental.label": "Físico vs elemental",
+  "training.scenario.physical-vs-elemental.teaches":
+    "Que a armadura responde a um tipo de dano: um Guerreiro com Insígnia Robusta amortece uma espada e não uma Bola de Fogo, um Patrulheiro amortece uma Bola de Fogo e não uma espada.",
+  "training.scenario.condition-pressure.label": "Pressão de condições",
+  "training.scenario.condition-pressure.teaches":
+    "Que condições são um relógio de morte: Sangramento, Veneno e Queimadura drenam 20 de vida por segundo, o máximo possível, e aplicar mais renova em vez de acumular.",
+  "training.scenario.condition-removal.label": "Remoção de condições",
+  "training.scenario.condition-removal.teaches":
+    "Que uma remoção de condição tira só o que diz: um aliado com 192 de 480 carrega cinco condições, e Ferida Profunda entre elas tira 96 ao ser aplicada e limita suas curas a 384.",
+  "training.scenario.armor-ladder.label": "Escada de armadura",
+  "training.scenario.armor-ladder.teaches":
+    "A curva de mitigação: o mesmo golpe contra 40 a 104 de armadura, lado a lado.",
+  "training.scenario.healing-throughput.label": "Rendimento de cura",
+  "training.scenario.healing-throughput.teaches":
+    "Quanto valem suas curas sob pressão real, e que a armadura é amiga do curandeiro: a mesma Bola de Fogo tira 91 de um Monge e 64 de um Guerreiro.",
+  "training.scenario.interrupt-timing.label": "Tempo de interrupção",
+  "training.scenario.interrupt-timing.teaches":
+    "Que interromper é questão de tempo: pegue um lançamento de 3 segundos antes que termine. Um conjurador Atordoado leva o dobro do tempo para lançar, e qualquer golpe o interrompe.",
+  "training.scenario.blind-denial.label": "Cegueira",
+  "training.scenario.blind-denial.teaches":
+    "Que um atacante com Cegueira erra nove golpes em dez: dois arqueiros, um deles cego.",
+  "training.scenario.obstacles-and-los.label": "Visão e alcance",
+  "training.scenario.obstacles-and-los.teaches":
+    "Que ver um inimigo não é alcançá-lo: uma habilidade num alvo atrás do pilar faz você contorná-lo, e num alvo fora de alcance faz você se aproximar.",
+  "training.scenario.block.label": "Bloqueio",
+  "training.scenario.block.teaches":
+    "Que Guardião desvia metade dos seus golpes, e um feitiço passa direto por ele (#534).",
+  "training.scenario.survivability.label": "Sobrevivência",
+  "training.scenario.survivability.teaches":
+    "Quanto tempo você dura contra três conjuradores, e que a armadura é sua maior alavanca: com 80, uma Bola de Fogo tira 30% menos do que com 60.",
+  "training.scenario.aoe-cluster.label": "Área: o grupo",
+  "training.scenario.aoe-cluster.teaches":
+    "Que o dano em área se centra no alvo: uma Bola de Fogo no centro queima os cinco, e nenhum dos retardatários.",
+  "training.scenario.moving-targets.label": "Alvos em movimento",
+  "training.scenario.moving-targets.teaches":
+    "Acertar o que se move: mire à frente de quem corre, alcance quem foge e vire-se contra quem te persegue.",
+  "training.scenario.heights.label": "Alturas",
+  "training.scenario.heights.teaches":
+    "Que a altura é um lugar de onde lutar: plataformas escondem quem está embaixo, rampas são o único caminho entre camadas, e seu próprio tiro de arco lá de cima acerta mais forte.",
+  "training.scenario.wilds.label": "Ermos",
+  "training.scenario.wilds.teaches":
+    "Que o próprio chão importa: o chão queimado, a lava, a névoa tóxica, o lamaçal, a água fétida e a contaminada e as torres que drenam energia ferem-te ou abrandam-te, enquanto as nascentes curam e os bosques te tornam mais rápido. As alavancas abrem portões.",
+  "training.soundOff": "Som desligado.",
+  "training.soundOn": "Som ligado.",
+  "training.you": "Você",
+
+  "tutorial.blind.cry": "AAAH! Não vejo nada!",
+  "tutorial.blind.intro":
+    "O pó cegou-me. Cegueira é uma condição, um efeito mau como Sangramento ou Aleijamento: os meus ataques falham quase sempre. As condições passam, ou alguma coisa as remove.",
+  "tutorial.bridge.down": "Lá vem ela! Agora atravessa-a.",
+  "tutorial.bridge.ground": "Daqui de baixo não dá para ver. Sobe à saliência.",
+  "tutorial.bridge.hint": "Da saliência, acerta no alvo atrás do muro.",
+  "tutorial.bridge.how": "Prime {keys} para o arco e depois clica duas vezes no alvo.",
+  "tutorial.bridge.intro": "Sobe a rampa e tira o arco com {keys}.",
+  "tutorial.bridge.praise": "Do alto vê-se mais longe.",
+  "tutorial.chamber.blessed":
+    "Tu e eu temos a Bênção do santuário: quatro encantamentos cada um, e um novo sempre que um acaba.",
+  "tutorial.chamber.hint":
+    "Apanha a relíquia junto ao fantasma e leva-a até ao santuário ao fundo do salão.",
+  "tutorial.chamber.how":
+    "Clique com o botão direito na relíquia, depois pressione {keys}, ou clique duas vezes nela. Leve-a para o santuário.",
+  "tutorial.chamber.intro":
+    "Um fantasma fala: «Traz a relíquia ao santuário, viajante, e recebe a Bênção do santuário.»",
+  "tutorial.chamber.praise":
+    "Os encantamentos mantêm-te no combate. Repara neles também nos teus aliados.",
+  "tutorial.chamber.source": "Bênção do santuário",
+  "tutorial.lever.hint":
+    "Puxa a alavanca junto à parede norte e depois entra no teletransportador.",
+  "tutorial.lever.how":
+    "Clique com o botão direito na alavanca, depois pressione {keys}, ou clique duas vezes nela.",
+  "tutorial.lever.intro": "O fantasma fala: «Puxa a alavanca para voltares à batalha.»",
+  "tutorial.lever.dead": "Os mortos se erguem para lutar conosco! Eles me seguirão até o front.",
+  "tutorial.lever.praise":
+    "Uma alavanca escondida e um caminho de volta. Repare no que uma alavanca aciona.",
+  "tutorial.call.t": "É isso. {keys} encontra o alvo marcado.",
+  "tutorial.high.bow": "Toma. Agora sobe lá acima e acerta no alvo.",
+  "tutorial.high.come": "Desce aqui até mim, tenho um arco para ti.",
+  "tutorial.high.hint": "Desce até mim, por baixo da plataforma alta.",
+  "tutorial.high.how":
+    "Clique onde quer ficar. Alt+clique (Option no Mac) escolhe o chão de baixo.",
+  "tutorial.high.intro": "Vejo uma ponte levadiça à frente, e um alvo atrás dela.",
+  "tutorial.high.under": "Segure Alt e clique. O anel tracejado está abaixo de você.",
+  "tutorial.coach.lost": "Volta atrás para continuar o tutorial.",
+  "tutorial.dodge.hint":
+    "Espera junto a um círculo pela sua sombra, afasta-te e depois alcança-me.",
+  "tutorial.dodge.hit": "Ai! Uma sombra que cresce quer dizer: mexa-se.",
+  "tutorial.dodge.how": "Clique com o botão esquerdo no chão, ou ande com {keys}.",
+  "tutorial.dodge.intro": "Aqui caem pedras. Quando uma sombra crescer, saia de lado!",
+  "tutorial.dodge.praise": "Pés ligeiros! As pedras não te pegam.",
+  "tutorial.ground.burning": "Quente! A barra esvazia e depois some.",
+  "tutorial.ground.health": "Essa barra verde é você. Mantenha-a cheia.",
+  "tutorial.ground.hint": "Passa a lama: por dentro ou à volta.",
+  "tutorial.ground.how": "Clique com o botão esquerdo no chão, ou ande com {keys}.",
+  "tutorial.ground.intro": "A lama te atrasa. A lava queima. Você decide.",
+  "tutorial.ground.mired": "Vê esse ícone? Lama. Passa logo.",
+  "tutorial.ground.praise": "Atravessou! Agora você sabe o que o chão faz.",
+  "tutorial.front.charge": "AO ATAAAAAQUE!",
+  "tutorial.front.end": "Já sabes o básico. Até lá fora!",
+  "tutorial.front.menu": "Voltar ao menu",
+  "tutorial.menu.arena.farewell": "Você está na fila. Boa sorte.",
+  "tutorial.menu.arena.open":
+    "Abra a Arena de Equipes e leve para a luta a equipe que você acabou de montar.",
+  "tutorial.menu.arena.openDone": "Abra a Arena de Equipes",
+  "tutorial.menu.arena.queue":
+    "Escolha o personagem que você quer jogar. A partida começa assim que todos escolhem; os lugares livres são preenchidos com bots.",
+  "tutorial.menu.arena.queueDone": "Entre na fila",
+  "tutorial.menu.arena.signup":
+    "Abra Suas Builds de Equipe e escolha a equipe que você criou para propô-la.",
+  "tutorial.menu.arena.signupDone": "Proponha sua equipe",
+  "tutorial.menu.arena.signupVotePicked": "A votação escolheu uma equipa por ti.",
+  "tutorial.menu.arena.size":
+    "Defina o tamanho da equipe como 2v2. Só equipes do mesmo tamanho se enfrentam.",
+  "tutorial.menu.arena.sizeDone": "Escolha 2v2",
+  "tutorial.menu.arena.title": "Prove sua equipe em uma partida 2v2 na Arena de Equipes.",
+  "tutorial.menu.arena.voteFirst": "Primeiro vote na sua equipe.",
+  "tutorial.menu.skipAsk": "Pular o resto do tutorial?",
+  "tutorial.menu.spec.attributes":
+    "Gaste todos os seus pontos de atributo: cada nível deixa as habilidades desse atributo mais fortes.",
+  "tutorial.menu.spec.attributesDone": "Gaste todos os pontos de atributo",
+  "tutorial.menu.spec.gear":
+    "Armadura, runas e insígnias: escolha uma peça na figura e depois o que vai nela.",
+  "tutorial.menu.spec.gearDone": "Troque uma peça de equipamento",
+  "tutorial.menu.spec.lead":
+    "Este é o menu principal. Na lateral estão os modos de jogar e de montar sua equipe.",
+  "tutorial.menu.spec.new": "Crie o seu: aperte {newCharacter}.",
+  "tutorial.menu.spec.newDone": "Aperte {newCharacter}",
+  "tutorial.menu.spec.open": "Abra {characters}.",
+  "tutorial.menu.spec.openDone": "Abra {characters}",
+  "tutorial.menu.spec.professions":
+    "Suas profissões decidem suas habilidades. Troque sua primeira ou segunda profissão.",
+  "tutorial.menu.spec.professionsDone": "Troque uma profissão",
+  "tutorial.menu.spec.save": "Salve seu personagem para manter a nova build.",
+  "tutorial.menu.spec.saveDone": "Salvar",
+  "tutorial.menu.spec.skills":
+    "Estes 8 espaços são sua barra de habilidades: as habilidades que você leva para a luta. Escolha uma habilidade para cada espaço.",
+  "tutorial.menu.spec.skillsDone": "Preencha os 8 espaços",
+  "tutorial.menu.spec.title": "Mude sua especialização.",
+  "tutorial.menu.spec.weapons": "Escolha na lista uma arma para seu conjunto de armas.",
+  "tutorial.menu.spec.weaponsDone": "Troque uma arma",
+  "tutorial.menu.team.character":
+    "Arraste seu personagem de Meus personagens para um membro. O membro vira uma cópia dele.",
+  "tutorial.menu.team.characterDone": "Coloque seu personagem na equipe",
+  "tutorial.menu.team.characterTouch": "Toca na tua personagem e depois em Pôr aqui num membro.",
+  "tutorial.menu.team.fill": "Dê uma build a cada membro, até a equipe não ter mais problemas.",
+  "tutorial.menu.team.fillDone": "Complete a equipe",
+  "tutorial.menu.team.memberBack":
+    "Esta é a build desse membro. Carrega em Voltar para regressares à tua equipa.",
+  "tutorial.menu.team.new": "Agora crie uma nova build de equipe.",
+  "tutorial.menu.team.newDone": "Comece uma equipe de 2",
+  "tutorial.menu.team.size": "Defina o tamanho da equipe como 2v2.",
+  "tutorial.menu.team.sizeDone": "O tamanho da equipe é 2v2",
+  "tutorial.menu.team.open": "Abra Equipes, onde ficam suas builds de equipe.",
+  "tutorial.menu.team.openDone": "Abra Equipes",
+  "tutorial.menu.team.save": "Salve sua equipe.",
+  "tutorial.menu.team.saveDone": "Salvar",
+  "tutorial.menu.team.title": "Monte uma equipe para ter sucesso.",
+  "tutorial.heal.energy": "Essa barra azul é energia. As habilidades a gastam.",
+  "tutorial.heal.hint": "Primeiro clique no meu nome na lista do grupo.",
+  "tutorial.heal.how": "Clique no meu nome na lista do grupo e aperte {keys}.",
+  "tutorial.heal.intro": "Pela brecha, até a clareira. Siga-me!",
+  "tutorial.heal.ow": "Ai! A pedra me acertou. Uma ajudinha?",
+  "tutorial.heal.praise": "Muito melhor, obrigado! Você também sabe curar.",
+  "tutorial.learn": "Aprender a jogar",
+  "tutorial.look.hint": "Arrasta a vista para norte. Encontra o teletransportador!",
+  "tutorial.look.how": "Mantém o botão direito e arrasta para olhar.",
+  "tutorial.look.intro":
+    "Esta guerra nunca acaba. Um teletransportador a norte pode levar-nos à volta do campo de batalha. Olha para norte!",
+  "tutorial.look.praise": "Ali está! O nosso caminho à volta da luta.",
+  "tutorial.offer": "Novo por aqui? O seu tutor mostra-lhe o básico.",
+  "tutorial.offerTitle": "Primeira vez?",
+  "tutorial.ping.how":
+    "Clica com a roda no chão, clica na bússola ou arrasta na bússola para traçar uma linha.",
+  "tutorial.rats.again": "Tenta outra habilidade neste.",
+  "tutorial.rats.big": "Um grande. Bata nele até {bash} acender, derrube-o e use {crush}.",
+  "tutorial.rats.hint": "Usa duas habilidades diferentes nos ratos.",
+  "tutorial.rats.how": "Seleciona um rato com {keys}, ou clica nele.",
+  "tutorial.rats.intro": "Ratos! Habilidades diferentes, tarefas diferentes.",
+  "tutorial.rats.praise": "Bem lutado! Cada habilidade tem a sua tarefa.",
+  "tutorial.rats.runs": "Está a fugir. Um inimigo em movimento sofre mais com {skill}.",
+  "tutorial.skip": "Saltar",
+  "tutorial.skipTutorial": "Saltar tutorial",
+  "tutorial.statues.hint": "Marca uma estátua e eu golpeio-a. Tu golpeias a outra.",
+  "tutorial.statues.how":
+    "Clica numa estátua e depois na barra de alvo para a marcar. {keys} mira o que a tua equipa marcou.",
+  "tutorial.statues.intro": "Temos de golpear as duas estátuas ao mesmo tempo para abrir a porta.",
+  "tutorial.statues.praise": "Juntos! A porta está aberta.",
+  "tutorial.statues.same": "Essa não — a outra!",
+  "tutorial.stepIn.hint": "Sobe para a plataforma do teletransportador. Estou mesmo ao teu lado.",
+  "tutorial.stepIn.how": "Clique esquerdo na plataforma, ou anda com {keys}.",
+  "tutorial.stepIn.intro": "Anda, para o teletransportador comigo!",
+  "tutorial.stepIn.praise": "Juntos. Sustém a respiração.",
+  "tutorial.touch.leverHow": "Toca na alavanca e toca de novo para a puxar.",
+  "tutorial.touch.chamberHow":
+    "Toca na relíquia e toca outra vez para a apanhar. Leva-a até ao santuário.",
+  "tutorial.touch.bridgeHow":
+    "Toca no conjunto de armas 2, à esquerda das tuas perícias, e depois toca duas vezes no alvo.",
+  "tutorial.touch.bridgeIntro": "Sobe a rampa e toca no conjunto de armas 2 para o arco.",
+  "tutorial.touch.callT": "É isso. Agora você está no alvo marcado.",
+  "tutorial.touch.highHow": "Toque onde quer ficar. Tocar e segurar escolhe o chão de baixo.",
+  "tutorial.touch.highUnder": "Toque e segure. O anel tracejado está abaixo de você.",
+  "tutorial.touch.healHint":
+    "Primeiro toque no meu nome na lista do grupo. Toque em Grupo se a lista estiver fechada.",
+  "tutorial.touch.healHow":
+    "Toque em Grupo se a lista estiver fechada, depois no meu nome e depois na habilidade que brilha.",
+  "tutorial.touch.look": "Arraste um dedo para olhar.",
+  "tutorial.touch.pingHow": "Toque na bússola ou arraste nela para traçar uma linha.",
+  "tutorial.touch.ratsHow": "Toque num rato para selecioná-lo.",
+  "tutorial.touch.statuesHow": "Toca numa estátua e depois na barra de alvo para a marcar.",
+  "tutorial.touch.walk": "Toque no chão para andar até lá.",
+  "tutorial.touch.wallHint": "Primeiro toque no muro, depois golpeie.",
+  "tutorial.touch.wallHow": "Toque no muro e toque de novo para golpeá-lo.",
+  "tutorial.touch.wallIntro": "Um muro bloqueia a trilha. Toque nele e golpeie.",
+  "tutorial.tutor": "Tutor",
+  "tutorial.wall.firstHit": "Isso! Está rachando. Continue.",
+  "tutorial.wall.hint": "Primeiro clique com o botão direito no muro, depois golpeie.",
+  "tutorial.wall.how":
+    "Clique com o botão direito no muro, depois pressione {keys}, ou clique duas vezes nele.",
+  "tutorial.wall.intro": "Um muro bloqueia a trilha. Clique com o botão direito nele e golpeie.",
+  "tutorial.wall.praise": "Caiu! A trilha está aberta.",
+  "tutorial.wash.hint": "Assinala a água, e eu vou a pé até lá.",
+  "tutorial.wash.intro": "Há água mesmo aqui à frente. Guia-me: assinala para onde devo ir!",
+  "tutorial.wash.praise": "Ahh, já consigo ver!",
+  "tutorial.wash.wrong": "Isso não é água… Procura o charco junto aos juncos.",
+} satisfies CatalogGroup<"training">;

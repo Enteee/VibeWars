@@ -15,6 +15,7 @@
  * only, and nothing here logs a config, a secret, a key or an offer.
  */
 import {
+  HEX_16_BYTES,
   isRelayPub,
   MAX_RELAY_PEER_ID,
   TICKET_HEARTBEAT_MS,
@@ -165,7 +166,7 @@ function topicMessage(value: unknown): TopicMessage | undefined {
   }
   const { to, epk, iv, ct } = seal as Record<string, unknown>;
   return typeof to === "string" &&
-    /^[0-9a-f]{32}$/.test(to) &&
+    HEX_16_BYTES.test(to) &&
     typeof epk === "string" &&
     BASE64URL.test(epk) &&
     typeof iv === "string" &&

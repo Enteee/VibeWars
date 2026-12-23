@@ -14,7 +14,7 @@
 
 /** @typedef {NonNullable<ReturnType<import("eslint").SourceCode["getNodeByRangeIndex"]>>} Node An ESTree node; eslint does not re-export the type */
 
-const MESSAGE = "Player-facing text goes through t() and i18n/en.ts";
+const MESSAGE = "Player-facing text goes through t() and i18n/en/<group>.ts";
 const SHOWN_PROPERTIES = new Set(["textContent", "innerText", "title", "placeholder", "alt"]);
 const SHOWN_ATTRIBUTES = new Set(["aria-label", "title", "placeholder"]);
 const APPENDING_METHODS = new Set(["append", "prepend", "replaceChildren"]);

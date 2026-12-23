@@ -1,5 +1,6 @@
 import { MORALE_CEILING, MORALE_FLOOR, parsePlayerBuild } from "@vibewars/game-core";
 import {
+  fields,
   LOBBY_MODES,
   parseClientIntent,
   type ClientIntent,
@@ -97,14 +98,7 @@ export function replayHash(replay: MatchReplay, sha256: Sha256): Promise<string>
   return textHash(encodeReplay(replay), sha256);
 }
 
-type Fields = Record<string, unknown>;
-
-function fields(value: unknown): Fields | undefined {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Fields)
-    : undefined;
-}
-
+/** Safe integers only, unlike the wire's `isCount`, which takes any past 2^53. */
 function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }

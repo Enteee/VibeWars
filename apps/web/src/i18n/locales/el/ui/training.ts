@@ -1,0 +1,250 @@
+import type { CatalogGroup } from "../../../en.js";
+
+export default {
+  "training.arena": "αρένα εξάσκησης",
+  "training.attacking": "επίθεση",
+  "training.cannotTest": "Αυτή η σύνθεση δεν μπορεί να δοκιμαστεί: {problem}",
+  "training.collapse": "Σύμπτυξη",
+  "training.collapseLabel": "σύμπτυξη πεδίου εξάσκησης",
+  "training.expand": "Ανάπτυξη",
+  "training.expandLabel": "ανάπτυξη πεδίου εξάσκησης",
+  "training.hintAttack": "{key}/διπλό κλικ για επίθεση",
+  "training.hintCast": "{first}–{last} ρίψη",
+  "training.hintMove": "{keys} κίνηση",
+  "training.hintMoveArrows": "βέλη για κίνηση",
+  "training.hintRelease": "esc για απελευθέρωση",
+  "training.hintTarget": "{key}/δεξί κλικ για στόχευση",
+  "training.touchHintCast": "άγγιξε δεξιότητα για ρίψη",
+  "training.touchHintLook": "σύρε για να κοιτάξεις, τσίμπησε για ζουμ",
+  "training.touchHintTarget": "άγγιξε εχθρό για στόχευση, ξανά για επίθεση",
+  "training.touchHintWalk": "άγγιξε το έδαφος για κίνηση",
+  "training.label": "πεδίο εξάσκησης",
+  "training.newest": "↓ νεότερα",
+  "training.rearmed": "επανοπλίστηκε",
+  "training.reset": "επαναφορά",
+  "training.resetDivider": "επαναφορά",
+  "training.scenario": "σενάριο",
+  "training.scenario.physical-vs-elemental.label": "Φυσική έναντι στοιχειακής",
+  "training.scenario.physical-vs-elemental.teaches":
+    "Ότι η πανοπλία απαντά σε τύπο ζημιάς: ένας Πολεμιστής και το Έμβλημα στιβαρότητας μετριάζουν ένα σπαθί και όχι μια Πύρινη σφαίρα, ένας Ιχνηλάτης μετριάζει μια Πύρινη σφαίρα και όχι ένα σπαθί.",
+  "training.scenario.condition-pressure.label": "Πίεση παθήσεων",
+  "training.scenario.condition-pressure.teaches":
+    "Ότι οι παθήσεις είναι ρολόι θανάτου: Αιμορραγία, Δηλητηρίαση και Έγκαυμα αφαιρούν 20 υγεία το δευτερόλεπτο, το μέγιστο που υπάρχει, και οι επιπλέον ανανεώνουν αντί να στοιβάζονται.",
+  "training.scenario.condition-removal.label": "Αφαίρεση παθήσεων",
+  "training.scenario.condition-removal.teaches":
+    "Ότι μια αφαίρεση πάθησης βγάζει μόνο ό,τι λέει: ένας σύμμαχος στα 192 από 480 έχει πέντε παθήσεις, και η Βαθιά πληγή ανάμεσά τους αφαιρεί 96 μόλις πέσει και περιορίζει τις θεραπείες σου στα 384.",
+  "training.scenario.armor-ladder.label": "Κλίμακα πανοπλίας",
+  "training.scenario.armor-ladder.teaches":
+    "Η καμπύλη μετριασμού: το ίδιο χτύπημα σε πανοπλία 40 έως 104, δίπλα δίπλα.",
+  "training.scenario.healing-throughput.label": "Απόδοση θεραπείας",
+  "training.scenario.healing-throughput.teaches":
+    "Πόσο αξίζουν οι θεραπείες σου απέναντι σε πραγματική πίεση, και ότι η πανοπλία είναι φίλη του θεραπευτή: η ίδια Πύρινη σφαίρα αφαιρεί 91 από έναν Μοναχό και 64 από έναν Πολεμιστή.",
+  "training.scenario.interrupt-timing.label": "Συγχρονισμός διακοπής",
+  "training.scenario.interrupt-timing.teaches":
+    "Ότι η διακοπή είναι θέμα συγχρονισμού: πρόλαβε μια εκτέλεση 3 δευτερολέπτων πριν ολοκληρωθεί. Με Ζάλη, τα ξόρκια ενός μάγου κρατούν τα διπλά, και κάθε χτύπημα τα σταματά.",
+  "training.scenario.blind-denial.label": "Τύφλωση",
+  "training.scenario.blind-denial.teaches":
+    "Ότι ένας τυφλωμένος επιτιθέμενος αστοχεί σε εννέα χτυπήματα στα δέκα: δύο τοξότες, ο ένας τυφλός.",
+  "training.scenario.obstacles-and-los.label": "Ορατότητα και εμβέλεια",
+  "training.scenario.obstacles-and-los.teaches":
+    "Ότι το να βλέπεις έναν εχθρό δεν σημαίνει ότι τον φτάνεις: μια ικανότητα σε κάποιον πίσω από την κολόνα την παρακάμπτει, και σε κάποιον εκτός εμβέλειας πλησιάζει.",
+  "training.scenario.block.label": "Απόκρουση",
+  "training.scenario.block.teaches":
+    "Ότι ο Φύλακας αποκρούει τα μισά σου χτυπήματα, ενώ ένα ξόρκι περνά (#534).",
+  "training.scenario.survivability.label": "Αντοχή",
+  "training.scenario.survivability.teaches":
+    "Πόσο αντέχεις απέναντι σε τρεις μάγους, και ότι η πανοπλία είναι ο μεγαλύτερος μοχλός σου: στα 80 μια Πύρινη σφαίρα αφαιρεί 30% λιγότερα απ' ό,τι στα 60.",
+  "training.scenario.aoe-cluster.label": "Περιοχή: η ομάδα",
+  "training.scenario.aoe-cluster.teaches":
+    "Ότι η ζημιά περιοχής κεντράρεται στον στόχο της: μια Πύρινη σφαίρα στο κέντρο καίει και τους πέντε και κανέναν από τους δύο ουραγούς.",
+  "training.scenario.moving-targets.label": "Κινούμενοι στόχοι",
+  "training.scenario.moving-targets.teaches":
+    "Να χτυπάς ό,τι κινείται: σημάδεψε μπροστά από έναν δρομέα, πρόλαβε κάποιον που φεύγει και γύρνα σε όποιον σε κυνηγά.",
+  "training.scenario.heights.label": "Ύψη",
+  "training.scenario.heights.teaches":
+    "Ότι το ύψος είναι θέση μάχης: οι εξέδρες κρύβουν ποιος είναι από κάτω, οι ράμπες είναι ο μόνος δρόμος ανάμεσα στα επίπεδα, και η δική σου βολή με τόξο από ψηλά χτυπά πιο δυνατά.",
+  "training.scenario.wilds.label": "Άγρια γη",
+  "training.scenario.wilds.teaches":
+    "Ότι το ίδιο το έδαφος μετράει: το καμένο έδαφος, η λάβα, η τοξική ομίχλη, ο βάλτος, το βρόμικο και το μολυσμένο νερό και οι οβελοί που απορροφούν ενέργεια σε πληγώνουν ή σε επιβραδύνουν, ενώ οι πηγές θεραπεύουν και τα άλση σε επιταχύνουν. Οι μοχλοί ανοίγουν πύλες.",
+  "training.soundOff": "Ήχος κλειστός.",
+  "training.soundOn": "Ήχος ανοιχτός.",
+  "training.you": "Εσύ",
+
+  "tutorial.blind.cry": "ΑΑΑΑ! Δεν βλέπω!",
+  "tutorial.blind.intro":
+    "Η σκόνη με τύφλωσε. Η Τύφλωση είναι πάθηση, μια κακή επίδραση όπως η Αιμορραγία ή η Χωλότητα: οι επιθέσεις μου αστοχούν σχεδόν πάντα. Οι παθήσεις περνούν με τον καιρό ή κάτι τις αφαιρεί.",
+  "tutorial.bridge.down": "Να τη, κατεβαίνει! Τώρα πέρνα απέναντι.",
+  "tutorial.bridge.ground": "Από εδώ κάτω δεν φαίνεται. Ανέβα στο πεζούλι.",
+  "tutorial.bridge.hint": "Από το πεζούλι, χτύπα τον στόχο πίσω από τον τοίχο.",
+  "tutorial.bridge.how": "Πάτα {keys} για το τόξο σου, μετά κάνε διπλό κλικ στον στόχο.",
+  "tutorial.bridge.intro": "Ανέβα τη ράμπα, μετά βγάλε το τόξο σου με {keys}.",
+  "tutorial.bridge.praise": "Από ψηλά βλέπεις πιο μακριά.",
+  "tutorial.chamber.blessed":
+    "Εσύ κι εγώ έχουμε την Ευλογία του ιερού: τέσσερις γητειές ο καθένας, και μια καινούργια κάθε φορά που τελειώνει μία.",
+  "tutorial.chamber.hint":
+    "Σήκωσε το κειμήλιο δίπλα στο φάντασμα και πήγαινέ το στο ιερό στην άλλη άκρη της αίθουσας.",
+  "tutorial.chamber.how":
+    "Δεξί κλικ στο κειμήλιο, μετά πάτα {keys} ή κάνε διπλό κλικ πάνω του. Μετάφερέ το στο ιερό.",
+  "tutorial.chamber.intro":
+    "Ένα φάντασμα μιλά: «Φέρε το κειμήλιο στο ιερό, ταξιδιώτη, και λάβε την Ευλογία του ιερού.»",
+  "tutorial.chamber.praise": "Οι γητειές σε κρατούν στη μάχη. Πρόσεχέ τες και στους συμμάχους σου.",
+  "tutorial.chamber.source": "Ευλογία του ιερού",
+  "tutorial.lever.hint": "Τράβα τον μοχλό στον βόρειο τοίχο και μετά μπες στον τηλεμεταφορέα.",
+  "tutorial.lever.how": "Δεξί κλικ στον μοχλό, μετά πάτα {keys} ή κάνε διπλό κλικ πάνω του.",
+  "tutorial.lever.intro": "Το φάντασμα μιλά: «Τράβα τον μοχλό για να γυρίσεις στη μάχη.»",
+  "tutorial.lever.dead":
+    "Οι νεκροί σηκώνονται να πολεμήσουν μαζί μας! Θα με ακολουθήσουν ως το μέτωπο.",
+  "tutorial.lever.praise": "Ένας κρυφός μοχλός κι ένας δρόμος πίσω. Πρόσεχε τι κινεί ένας μοχλός.",
+  "tutorial.call.t": "Αυτό είναι. Το {keys} βρίσκει τον δηλωμένο στόχο.",
+  "tutorial.high.bow": "Πάρ' το. Τώρα ανέβα εκεί πάνω και χτύπα τον στόχο.",
+  "tutorial.high.come": "Έλα εδώ κάτω σε μένα, έχω ένα τόξο για σένα.",
+  "tutorial.high.hint": "Κάτω σε μένα, κάτω από το ύψωμα.",
+  "tutorial.high.how":
+    "Κάνε κλικ εκεί που θες να σταθείς. Alt+κλικ (Option σε Mac) διαλέγει το έδαφος από κάτω.",
+  "tutorial.high.intro": "Βλέπω μια κινητή γέφυρα μπροστά, και έναν στόχο πίσω της.",
+  "tutorial.high.under": "Κράτα το Alt και κάνε κλικ. Ο διακεκομμένος κύκλος είναι από κάτω σου.",
+  "tutorial.coach.lost": "Γύρνα πίσω για να συνεχίσεις τον οδηγό.",
+  "tutorial.dodge.hint":
+    "Περίμενε δίπλα σε έναν κύκλο τη σκιά του, απομακρύνσου, μετά πρόφτασέ με.",
+  "tutorial.dodge.hit": "Αχ! Σκιά που μεγαλώνει σημαίνει: κουνήσου.",
+  "tutorial.dodge.how": "Αριστερό κλικ στο έδαφος, ή περπάτα με {keys}.",
+  "tutorial.dodge.intro": "Εδώ πέφτουν βράχια. Όταν μια σκιά μεγαλώνει, παραμέρισε!",
+  "tutorial.dodge.praise": "Γρήγορα πόδια! Οι βράχοι δεν σε πιάνουν.",
+  "tutorial.ground.burning": "Καίει! Η μπάρα αδειάζει και μετά χάνεται.",
+  "tutorial.ground.health": "Η πράσινη μπάρα είσαι εσύ. Κράτα τη ψηλά.",
+  "tutorial.ground.hint": "Πέρνα τη λάσπη: μέσα από αυτήν ή γύρω της.",
+  "tutorial.ground.how": "Αριστερό κλικ στο έδαφος, ή περπάτα με {keys}.",
+  "tutorial.ground.intro": "Η λάσπη σε καθυστερεί. Η λάβα καίει. Εσύ διαλέγεις.",
+  "tutorial.ground.mired": "Βλέπεις το εικονίδιο; Λάσπη. Θα περάσει.",
+  "tutorial.ground.praise": "Πέρασες! Τώρα ξέρεις τι κάνει το έδαφος.",
+  "tutorial.front.charge": "ΕΦΟΡΜΗΗΗΗΗ!",
+  "tutorial.front.end": "Τώρα ξέρεις τα βασικά. Τα λέμε εκεί έξω!",
+  "tutorial.front.menu": "Πίσω στο μενού",
+  "tutorial.menu.arena.farewell": "Είσαι στην ουρά. Καλή τύχη.",
+  "tutorial.menu.arena.open":
+    "Άνοιξε την Αρένα Ομάδων και πάρε στη μάχη την ομάδα που μόλις έφτιαξες.",
+  "tutorial.menu.arena.openDone": "Άνοιξε την Αρένα Ομάδων",
+  "tutorial.menu.arena.queue":
+    "Διάλεξε τον χαρακτήρα που θέλεις να παίξεις. Το παιχνίδι ξεκινά μόλις διαλέξουν όλοι· οι ελεύθερες θέσεις συμπληρώνονται με bots.",
+  "tutorial.menu.arena.queueDone": "Μπες στην ουρά",
+  "tutorial.menu.arena.signup":
+    "Άνοιξε τις Συνθέσεις ομάδας σου και διάλεξε την ομάδα που έφτιαξες για να την προτείνεις.",
+  "tutorial.menu.arena.signupDone": "Πρότεινε την ομάδα σου",
+  "tutorial.menu.arena.signupVotePicked": "Η ψηφοφορία διάλεξε μια ομάδα για σένα.",
+  "tutorial.menu.arena.size":
+    "Όρισε το μέγεθος ομάδας σε 2v2. Αντιμέτωπες βρίσκονται μόνο ομάδες ίδιου μεγέθους.",
+  "tutorial.menu.arena.sizeDone": "Διάλεξε 2v2",
+  "tutorial.menu.arena.title": "Απόδειξε την ομάδα σου σε αγώνα 2v2 στην Αρένα Ομάδων.",
+  "tutorial.menu.arena.voteFirst": "Ψήφισε πρώτα την ομάδα σου.",
+  "tutorial.menu.skipAsk": "Παράλειψη του υπόλοιπου οδηγού;",
+  "tutorial.menu.spec.attributes":
+    "Μοίρασε όλους τους πόντους χαρακτηριστικών: κάθε βαθμίδα δυναμώνει τις ικανότητες του χαρακτηριστικού.",
+  "tutorial.menu.spec.attributesDone": "Μοίρασε όλους τους πόντους χαρακτηριστικών",
+  "tutorial.menu.spec.gear":
+    "Πανοπλία, ρούνοι και διακριτικά: διάλεξε ένα κομμάτι στη φιγούρα, μετά τι μπαίνει πάνω του.",
+  "tutorial.menu.spec.gearDone": "Άλλαξε ένα κομμάτι εξοπλισμού",
+  "tutorial.menu.spec.lead":
+    "Αυτό είναι το κύριο μενού. Στο πλάι είναι οι τρόποι να παίξεις και να φτιάξεις την ομάδα σου.",
+  "tutorial.menu.spec.new": "Φτιάξε τον δικό σου: πάτησε «{newCharacter}».",
+  "tutorial.menu.spec.newDone": "Πάτησε «{newCharacter}»",
+  "tutorial.menu.spec.open": "Άνοιξε: «{characters}».",
+  "tutorial.menu.spec.openDone": "Άνοιξε: «{characters}»",
+  "tutorial.menu.spec.professions":
+    "Τα επαγγέλματά σου καθορίζουν τις ικανότητές σου. Άλλαξε το πρώτο ή το δεύτερο επάγγελμά σου.",
+  "tutorial.menu.spec.professionsDone": "Άλλαξε ένα επάγγελμα",
+  "tutorial.menu.spec.save": "Αποθήκευσε τον χαρακτήρα σου για να κρατήσεις το νέο build.",
+  "tutorial.menu.spec.saveDone": "Αποθήκευση",
+  "tutorial.menu.spec.skills":
+    "Αυτές οι 8 θέσεις είναι η μπάρα ικανοτήτων σου: οι ικανότητες που παίρνεις στη μάχη. Διάλεξε μια ικανότητα για κάθε θέση.",
+  "tutorial.menu.spec.skillsDone": "Γέμισε και τις 8 θέσεις",
+  "tutorial.menu.spec.title": "Άλλαξε την ειδίκευσή σου.",
+  "tutorial.menu.spec.weapons": "Διάλεξε από τη λίστα ένα όπλο για το σετ όπλων σου.",
+  "tutorial.menu.spec.weaponsDone": "Άλλαξε ένα όπλο",
+  "tutorial.menu.team.character":
+    "Σύρε τον χαρακτήρα σου από το «Οι χαρακτήρες μου» σε ένα μέλος. Το μέλος γίνεται αντίγραφό του.",
+  "tutorial.menu.team.characterDone": "Βάλε τον χαρακτήρα σου στην ομάδα",
+  "tutorial.menu.team.characterTouch":
+    "Πάτησε τον χαρακτήρα σου, μετά το «Βάλ' το εδώ» σε ένα μέλος.",
+  "tutorial.menu.team.fill":
+    "Δώσε build σε κάθε μέλος, μέχρι να μη μείνει κανένα πρόβλημα στην ομάδα.",
+  "tutorial.menu.team.fillDone": "Συμπλήρωσε την ομάδα",
+  "tutorial.menu.team.memberBack":
+    "Αυτό είναι το build αυτού του μέλους. Πάτα Πίσω για να γυρίσεις στην ομάδα σου.",
+  "tutorial.menu.team.new": "Τώρα φτιάξε μια νέα σύνθεση ομάδας.",
+  "tutorial.menu.team.newDone": "Ξεκίνα μια ομάδα των 2",
+  "tutorial.menu.team.size": "Όρισε το μέγεθος ομάδας σε 2v2.",
+  "tutorial.menu.team.sizeDone": "Το μέγεθος ομάδας είναι 2v2",
+  "tutorial.menu.team.open": "Άνοιξε τις Ομάδες, όπου είναι οι συνθέσεις ομάδων σου.",
+  "tutorial.menu.team.openDone": "Άνοιξε τις Ομάδες",
+  "tutorial.menu.team.save": "Αποθήκευσε την ομάδα σου.",
+  "tutorial.menu.team.saveDone": "Αποθήκευση",
+  "tutorial.menu.team.title": "Φτιάξε μια ομάδα για να πετύχεις.",
+  "tutorial.heal.energy": "Η μπλε μπάρα είναι ενέργεια. Οι δεξιότητες την ξοδεύουν.",
+  "tutorial.heal.hint": "Κάνε πρώτα κλικ στο όνομά μου στη λίστα της ομάδας.",
+  "tutorial.heal.how": "Κάνε κλικ στο όνομά μου στη λίστα της ομάδας, μετά πάτα {keys}.",
+  "tutorial.heal.intro": "Από το άνοιγμα, στο ξέφωτο. Ακολούθα με!",
+  "tutorial.heal.ow": "Άου! Με χτύπησε η πέτρα. Λίγη βοήθεια;",
+  "tutorial.heal.praise": "Πολύ καλύτερα, ευχαριστώ! Ξέρεις και να θεραπεύεις.",
+  "tutorial.learn": "Μάθε να παίζεις",
+  "tutorial.look.hint": "Σύρε τη θέα βόρεια. Βρες τον τηλεμεταφορέα!",
+  "tutorial.look.how": "Κράτα το δεξί κουμπί και σύρε για να κοιτάξεις.",
+  "tutorial.look.intro":
+    "Αυτός ο πόλεμος δεν τελειώνει. Ένας τηλεμεταφορέας στα βόρεια ίσως μάς βγάλει γύρω από το πεδίο της μάχης. Κοίτα βόρεια!",
+  "tutorial.look.praise": "Να τος! Ο δρόμος μας γύρω από τη μάχη.",
+  "tutorial.offer": "Νέος εδώ; Ο δάσκαλός σου θα σου δείξει τα βασικά.",
+  "tutorial.offerTitle": "Πρώτη φορά;",
+  "tutorial.ping.how":
+    "Κλικ με τη ροδέλα στο έδαφος, κλικ στην πυξίδα ή σύρε πάνω στην πυξίδα για να τραβήξεις γραμμή.",
+  "tutorial.rats.again": "Δοκίμασε άλλη ικανότητα σε αυτόν.",
+  "tutorial.rats.big":
+    "Μεγάλος. Χτύπα τον μέχρι να ανάψει το {bash}, ρίξ' τον κάτω και μετά {crush}.",
+  "tutorial.rats.hint": "Χρησιμοποίησε δύο διαφορετικές ικανότητες στους αρουραίους.",
+  "tutorial.rats.how": "Στόχευσε αρουραίο με {keys} ή κάνε κλικ πάνω του.",
+  "tutorial.rats.intro": "Αρουραίοι! Άλλη ικανότητα, άλλη δουλειά.",
+  "tutorial.rats.praise": "Ωραία μάχη! Κάθε ικανότητα έχει τη δουλειά της.",
+  "tutorial.rats.runs": "Τρέχει. Ένας εχθρός σε κίνηση δέχεται περισσότερη ζημιά από {skill}.",
+  "tutorial.skip": "Παράλειψη",
+  "tutorial.skipTutorial": "Παράλειψη εκμάθησης",
+  "tutorial.statues.hint": "Σήμανε ένα άγαλμα και θα το χτυπήσω. Εσύ χτύπα το άλλο.",
+  "tutorial.statues.how":
+    "Κάνε κλικ σε ένα άγαλμα και μετά στη μπάρα στόχου για να το σημάνεις. Το {keys} στοχεύει ό,τι σήμανε η ομάδα σου.",
+  "tutorial.statues.intro":
+    "Πρέπει να χτυπήσουμε και τα δύο αγάλματα ταυτόχρονα για να ανοίξει η πόρτα.",
+  "tutorial.statues.praise": "Μαζί! Η πόρτα άνοιξε.",
+  "tutorial.statues.same": "Όχι αυτό — το άλλο!",
+  "tutorial.stepIn.hint": "Πάτα στην πλατφόρμα του τηλεμεταφορέα. Είμαι ακριβώς δίπλα σου.",
+  "tutorial.stepIn.how": "Αριστερό κλικ στην πλατφόρμα, ή περπάτα με {keys}.",
+  "tutorial.stepIn.intro": "Έλα, μέσα στον τηλεμεταφορέα μαζί μου!",
+  "tutorial.stepIn.praise": "Μαζί. Κράτα την ανάσα σου.",
+  "tutorial.touch.leverHow": "Άγγιξε τον μοχλό, μετά άγγιξέ τον ξανά για να τον τραβήξεις.",
+  "tutorial.touch.chamberHow": "Πάτα το κειμήλιο και ξανά για να το σηκώσεις. Πήγαινέ το στο ιερό.",
+  "tutorial.touch.bridgeHow":
+    "Πάτησε το σετ όπλων 2, αριστερά από τις δεξιότητές σου, μετά πάτησε δύο φορές τον στόχο.",
+  "tutorial.touch.bridgeIntro": "Ανέβα τη ράμπα, μετά πάτα το σετ όπλων 2 για το τόξο σου.",
+  "tutorial.touch.callT": "Αυτό είναι. Τώρα είσαι στον δηλωμένο στόχο.",
+  "tutorial.touch.highHow":
+    "Άγγιξε όπου θες να σταθείς. Το παρατεταμένο πάτημα διαλέγει το έδαφος από κάτω.",
+  "tutorial.touch.highUnder": "Πάτα παρατεταμένα. Ο διακεκομμένος κύκλος είναι από κάτω σου.",
+  "tutorial.touch.healHint":
+    "Άγγιξε πρώτα το όνομά μου στη λίστα της ομάδας. Άγγιξε Παρέα αν η λίστα είναι κλειστή.",
+  "tutorial.touch.healHow":
+    "Άγγιξε Παρέα αν η λίστα είναι κλειστή, μετά το όνομά μου και μετά την ικανότητα που λάμπει.",
+  "tutorial.touch.look": "Σύρε ένα δάχτυλο για να κοιτάξεις.",
+  "tutorial.touch.pingHow": "Άγγιξε την πυξίδα ή σύρε πάνω της για να τραβήξεις γραμμή.",
+  "tutorial.touch.ratsHow": "Άγγιξε έναν αρουραίο για να τον στοχεύσεις.",
+  "tutorial.touch.statuesHow": "Πάτα ένα άγαλμα και μετά τη μπάρα στόχου για να το σημάνεις.",
+  "tutorial.touch.walk": "Άγγιξε το έδαφος για να περπατήσεις εκεί.",
+  "tutorial.touch.wallHint": "Άγγιξε πρώτα τον τοίχο, μετά χτύπα τον.",
+  "tutorial.touch.wallHow": "Άγγιξε τον τοίχο, μετά άγγιξέ τον ξανά για να τον χτυπήσεις.",
+  "tutorial.touch.wallIntro": "Ένας τοίχος κλείνει το μονοπάτι. Άγγιξέ τον και χτύπα τον.",
+  "tutorial.tutor": "Δάσκαλος",
+  "tutorial.wall.firstHit": "Εκεί! Ραγίζει. Συνέχισε.",
+  "tutorial.wall.hint": "Κάνε πρώτα δεξί κλικ στον τοίχο, μετά χτύπα τον.",
+  "tutorial.wall.how": "Δεξί κλικ στον τοίχο, μετά πάτα {keys} ή κάνε διπλό κλικ πάνω του.",
+  "tutorial.wall.intro": "Ένας τοίχος κλείνει το μονοπάτι. Δεξί κλικ πάνω του και χτύπα τον.",
+  "tutorial.wall.praise": "Πέφτει! Το μονοπάτι άνοιξε.",
+  "tutorial.wash.hint": "Σημάδεψε το νερό και θα περπατήσω ως εκεί.",
+  "tutorial.wash.intro": "Λίγο πιο μπροστά έχει νερό. Οδήγησέ με: σημάδεψε πού να πάω!",
+  "tutorial.wash.praise": "Αχ, βλέπω ξανά!",
+  "tutorial.wash.wrong": "Αυτό δεν είναι νερό… Ψάξε τη λιμνούλα δίπλα στα καλάμια.",
+} satisfies CatalogGroup<"training">;

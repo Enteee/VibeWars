@@ -154,7 +154,7 @@ const NICK_APART = 4;
 const NICK_LONG = 5;
 
 /** The opener's cut: the gash pried apart, both lips lit, three drops thrown on. */
-const OPENER: CutShape = {
+export const OPENER: CutShape = {
   stain: 4.4,
   wound: 2.2,
   lips: [
