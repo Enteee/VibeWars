@@ -94,7 +94,7 @@ const SMEAR_HALF = 4.4;
 /** Mighty Throw's smear: three times as long, u, as its spear flies three times as fast. */
 export const LONG_SMEAR = 3 * SMEAR;
 /** The element's lines along the smear's two long edges, u wide, and how far back they run, of its length. */
-const EDGE_WIDE = 0.8;
+const EDGE_WIDE = 1.2;
 const EDGE_BACK = 0.5;
 /**
  * The sprite's head, read off `public/icons/projectile/spear.svg`: its notch,
