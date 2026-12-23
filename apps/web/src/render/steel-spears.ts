@@ -35,6 +35,7 @@ import { daze, HAND_AT, pinMarks, pinned } from "./steel-interrupts.js";
 import { heldStance, MARK_UNDER, paintBreaker, paintCritFlash, throwOf } from "./steel-sweeps.js";
 import {
   type BarBody,
+  COLUMN,
   CASTER_TALL,
   chestAt,
   ELITE_GOLD,
@@ -166,6 +167,16 @@ export type SpearPayoff = (painter: SignaturePainter, frame: ImpactFrame, land: 
 
 // --- The clip ---------------------------------------------------------------------------
 
+/** Those of `bodies` whose band the box round `a` and `b`, grown by `grown`, could meet: none, for most of a flight. */
+function bandsNear(a: Point, b: Point, grown: number, bodies: readonly BarBody[]): BarBody[] {
+  const left = Math.min(a.x, b.x) - grown;
+  const right = Math.max(a.x, b.x) + grown;
+  const top = Math.min(a.y, b.y) - grown;
+  return bodies.filter(
+    (body) => left <= body.at.x + COLUMN && right >= body.at.x - COLUMN && top < lineY(body),
+  );
+}
+
 /** The stroke `a` to `b`, its pieces whose points (grown by `reach`) lie in a band left out. */
 function clippedLine(
   painter: SignaturePainter,
@@ -177,6 +188,11 @@ function clippedLine(
   colour: number,
   alpha: number,
 ): void {
+  const near = bandsNear(a, b, reach, bodies);
+  if (near.length === 0) {
+    stroke(painter, [a, b], width, colour, alpha);
+    return;
+  }
   const pieces = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / CLIP_PIECE));
   let run: Point[] = [];
   const flush = (): void => {
@@ -188,7 +204,7 @@ function clippedLine(
   for (let index = 0; index <= pieces; index += 1) {
     const k = index / pieces;
     const p = { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
-    if (inBands(p, bodies, reach)) {
+    if (inBands(p, near, reach)) {
       flush();
     } else {
       run.push(p);
@@ -240,24 +256,26 @@ function paintSmear(
   const across = side(way);
   const halfAt = (k: number): number =>
     SMEAR_HALF * (k <= 0.5 ? 1 - 0.8 * k : 0.6 * (1 - (k - 0.5) / 0.5));
-  const slices = Math.max(1, Math.ceil(reach / CLIP_PIECE));
+  const end = ahead(back, way, -reach);
+  const near = bandsNear(back, end, SMEAR_HALF, bodies);
+  // Clear of every band, its two straight tapers are enough.
+  const slices = near.length === 0 ? 2 : Math.max(1, Math.ceil(reach / CLIP_PIECE));
   painter.fillStyle(STEEL, 0.36);
   for (let index = 0; index < slices; index += 1) {
     const k0 = index / slices;
     const k1 = (index + 1) / slices;
-    const near = ahead(back, way, -reach * k0);
-    const far = ahead(back, way, -reach * k1);
+    const front = ahead(back, way, -reach * k0);
+    const rear = ahead(back, way, -reach * k1);
     const corners = [
-      ahead(near, across, halfAt(k0)),
-      ahead(far, across, halfAt(k1)),
-      ahead(far, across, -halfAt(k1)),
-      ahead(near, across, -halfAt(k0)),
+      ahead(front, across, halfAt(k0)),
+      ahead(rear, across, halfAt(k1)),
+      ahead(rear, across, -halfAt(k1)),
+      ahead(front, across, -halfAt(k0)),
     ];
-    if (!corners.some((p) => inBands(p, bodies))) {
+    if (!corners.some((p) => inBands(p, near))) {
       painter.fillPoints(corners, true);
     }
   }
-  const end = ahead(back, way, -reach);
   clippedLine(
     painter,
     ahead(back, across, SMEAR_HALF * 0.9),
