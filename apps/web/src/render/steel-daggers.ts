@@ -43,7 +43,7 @@ import {
   chestAt,
   IRON,
   lerpPoint,
-  overBand,
+  overBandAt,
   STEEL,
   STEEL_EDGE,
   step,
@@ -125,9 +125,17 @@ export function sideOf(skillId: string): number {
 
 /** Whether `p`, grown by `reach`, lies over any of `bodies`' r+8 line within its column. */
 export function inBands(p: Point, bodies: readonly BarBody[], reach = 0): boolean {
-  return bodies.some((body) =>
-    [-reach, 0, reach].some((dx) => overBand({ x: p.x + dx, y: p.y - reach }, body)),
-  );
+  // Asked for every sampled point of a shot, every frame: no array or point is allocated here (#5756).
+  const y = p.y - reach;
+  for (const body of bodies) {
+    if (
+      overBandAt(p.x, y, body) ||
+      (reach !== 0 && (overBandAt(p.x - reach, y, body) || overBandAt(p.x + reach, y, body)))
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /** The farthest point from `from` toward `to` before a band, sampled; `from` when the first step is in one. */
